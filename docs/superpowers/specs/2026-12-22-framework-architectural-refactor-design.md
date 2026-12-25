@@ -1,7 +1,8 @@
 # Spec A: Framework Architectural Refactor (`v2` Clean Architecture)
 
 - **Status:** Draft for a hard spec audit. No code has been written.
-- **Amended 2026-12-23:** one `three` renderer for 2D and 3D takes the place of PixiJS and of the framework's own GPU layer (A14). Golden pictures may be recorded again for that swap, and numbers may not (A15). Outside packages are chosen by measurement (A16). Phases 0 and 1 had merged by then and phase 2 goes on as written. The amendment changes phase 3, phase 3b and the roadmap after Gate A. Its sources are `docs/superpowers/audits/three-renderer-spike/README.md` and `docs/superpowers/audits/dependency-replacement-audit/README.md`. Two independent audits then read the amendment, and one of them ran the pinned packages. Their findings are in section 3.11 and in the rules they led to. They split two units of phase 3, so the spec has 84 units.
+- **Amended 2026-12-23:** one `three` renderer for 2D and 3D takes the place of PixiJS and of the framework's own GPU layer (A14). Golden pictures may be recorded again for that swap, and numbers may not (A15). Outside packages are chosen by measurement (A16). Phases 0 and 1 had merged by then and phase 2 goes on as written. The amendment changes phase 3, phase 3b and the roadmap after Gate A. Its sources are `docs/superpowers/audits/three-renderer-spike/README.md` and `docs/superpowers/audits/dependency-replacement-audit/README.md`. Two independent audits then read the amendment, and one of them ran the pinned packages. Their findings are in section 3.11 and in the rules they led to. They split two units of phase 3, so the spec had 84 units then.
+- **Amended 2026-12-24:** one sprite, three shading modes and one light model (A17). A sprite is a textured quad in the world, on a 2D stage and in a 3D scene alike. Every material and every drawn thing is `lit`, `unlit` or `raw`. The light of a 2D game is the light of a look, so the second light pipeline that the first drafts planned for `2d` is withdrawn: `Atmosphere2D`, `lamp2D` and `LightNode2D` were plans and never code. The amendment adds three units, A-24e, A-25j and A-25k, and changes the work of A-25c. A-24d and its record under rule P3 stay as they were written. The spec has 87 units.
 - **Repository baseline:** `main` at `925c44fb`. Every count and symbol below was read at that commit unless a line says otherwise.
 - **Version line:** `0.0.1-preview`. This is a clean break. There are no deprecated aliases and no compatibility packages.
 - **Starts after:** RF-11 (`#487`) merges and Gate RF passes.
@@ -9,7 +10,7 @@
 
 **Evidence labels.** *Measured* means a script or a command counted it at the baseline. *Inferred* means it follows from code that was read. *Planned* means this spec proposes it and nothing has tested it yet. Tables of current code are measured. Tables of the result are planned.
 
-**Decision labels.** `A1` to `A16`, `C1`, `C2` and `Q1` are owner decisions and are fixed. `S1` onward are choices this spec makes to carry them out. The audit may reject any `S` choice. Open decisions marked `[!]` are listed in section 10.6. The closed ones stand below them.
+**Decision labels.** `A1` to `A17`, `C1`, `C2` and `Q1` are owner decisions and are fixed. `S1` onward are choices this spec makes to carry them out. The audit may reject any `S` choice. Open decisions marked `[!]` are listed in section 10.6. The closed ones stand below them.
 
 **Read section 1.5 first.** It holds the engineering standards and the review checklist that blocks every pull request in this spec.
 
@@ -23,7 +24,7 @@
 | A6 | One `automata export` command and one runtime `HostPort` for `web`, `itch`, `ruken`, `wavedash`, `desktop` and `mobile`. |
 | A7 | Game Director and Scene Director are separate, and seven data and runtime contracts let Spec B plug in with no later rewrite. No editor interface code lives in the Framework. |
 | A8.1 | One `FeelTable` in `core`, stored as `config/feel.json`, turns gameplay events into sound, particles, camera, hitstop, slow motion, flash, squash and haptics. It works the same in 2D and 3D, takes the largest impact in a tick once, and obeys the player's access settings. |
-| A8.2 | `@automataframework/2d` stays lean: crisp sprites and tilemaps, plus opt-in render nodes for depth planes with haze, 2D light and shadow, water reflection, bloom and palette snap, plus forgiving platformer movement. High-effort painting and scene craft belong in the examples and in the `author-2d-scene` skill, not in a package. |
+| A8.2 | `@automataframework/2d` stays lean: crisp sprites and tilemaps, plus opt-in render nodes for depth planes with haze, 2D light and shadow, water reflection, bloom and palette snap, plus forgiving platformer movement. High-effort painting and scene craft belong in the examples and in the `author-2d-scene` skill, not in a package. *Replaced in part by A17:* light, shadow and bloom in a 2D game come from a look. Haze is a mix on the card, palette snap is a screen filter, and water reflection is a stock shader. No light node is built. |
 | A8.3 | Directors gain `holdControls` per beat, named values for qualities, a configurable music crossfade, and schemas for missions, world state, character schedules and pacing. |
 | A8.4 | This repository is free and open source. It holds no billing, telemetry, sign-in or Studio code. Automata Studio is a separate closed-source product and uses only public contracts. A11.5 makes every package MIT. |
 | A8.5 | Full words in every name, with no exception. `createMesh*` and `createImage*`, never a shortened prefix. Type names that clash today are resolved in the clean break. |
@@ -41,11 +42,12 @@
 | A11.8 | Garments and splats follow general rules. A new outfit needs no code. The part that changes a bake waits until after Gate A, so no bake changes in this spec. |
 | A11.9 | Base figures are templates in files, so any project can bring its own. The two of today are the defaults. |
 | A11.10 | The queued rows `8-i` (smooth motion on fast screens), `8-n` (a load forgets held buttons), and `9-data` (formats, ids, references) are part of this spec. The shell and 2D contracts of row `14-api` are finished work, and this spec keeps them. |
-| A12 | **Presets only, and no separate modes** (2026-12-22). There is one flat `LookSettings3D` on one render graph. `vintage` and `modern` are named starting presets. `low`, `medium`, `high` and `ultra` are starting presets over pass settings, each of which is changed alone, and only the device limits them. The same holds for 2D light and for cameras. No setting is refused because of another setting. The approved looks are held through Gate A: the two presets keep their settings and their numbers, and their pictures change only by rule P3 (A15). What only holds them still is a temporary shim, and M4A.0 removes it. A4 stays, as a fact about the device. |
+| A12 | **Presets only, and no separate modes** (2026-12-22). There is one flat `LookSettings3D` on one render graph. `vintage` and `modern` are named starting presets. `low`, `medium`, `high` and `ultra` are starting presets over pass settings, each of which is changed alone, and only the device limits them. The same holds for cameras. Since A17 the light of a 2D game is the light of a look, so the same file holds it. No setting is refused because of another setting. The approved looks are held through Gate A: the two presets keep their settings and their numbers, and their pictures change only by rule P3 (A15). What only holds them still is a temporary shim, and M4A.0 removes it. A4 stays, as a fact about the device. |
 | A13 | **Five bundles of contracts** (2026-12-22): rendering and shaders, skeletons and animation, adaptive audio, 2D depth and level data, and stable ids with tool, screen and language contracts. This spec makes each contract and seam once, in M1 to M3b. Each is off, empty or absent by default. The heavy passes and solvers come in M4A and M4B (section 10.5). Section 12.11 lists them as F-22 to F-29. |
 | A14 | **One renderer for 2D and 3D** (2026-12-23). `pixi.js` and the framework's own GPU layer go. `three`, pinned at exactly 0.188.0, draws both through `WebGPURenderer`, into one picture with one depth buffer. Shaders are TSL. WebGL2 is the automatic fallback of that renderer. The classic `WebGLRenderer` is used only if Safari, WebKit or SwiftShader stops `WebGPURenderer`, and that is a new question for the owner. Phase 2 goes on while phase 3 is revised. This replaces the renderer parts of A3, A4 and A11.6. |
 | A15 | **Pictures may change for the swap. Numbers may not** (2026-12-23). A golden picture may be recorded again where a unit moves drawing onto `three`. An independent visual review checks each new picture, and the owner signs it off. State hashes, replays and every bake digest stay equal, bit for bit, through Gate A. So a new encoder, simplifier or light baker waits for M4A or M4B. Rule P3 in section 1.3 is the working form. |
 | A16 | **Outside packages by measurement** (2026-12-23). The audit of that day measured each candidate. Section 8.6 is the list: what is adopted and at which unit, what is tried first, what waits and what stays the framework's own code. Each package still needs the owner's approval at its unit, an exact version and a line in the third-party notices. The light baker of M4B.2 is a Rust program behind a boundary of plain binary and JSON files, and a shipped game stays TypeScript and `three` only. |
+| A17 | **One sprite, three shading modes, one light model** (2026-12-24). *One sprite:* a sprite is a real textured quad in the world, with a pivot, flips, a sorting layer and order, `pixelsPerUnit` and crisp sampling, on a 2D stage and in a 3D scene alike. In 3D it may turn to the camera in one of three ways. The quad and its unlit shader live in `core/render`. `2d` never depends on `3d`, and a 2D game that lights nothing ships no shader of a look. *Three modes:* every material and every drawn thing is `lit`, `unlit` or `raw`, and `lit` is the default of a material. `unlit` skips lights and shadows and stays in the scene pass, so it takes fog, the tone curve, bloom and the screen filters. `raw` is drawn after the tone step in display values, with the depth test of rule S29, so a texel keeps its bytes. One model, figure or sprite may override its material for itself. *One light model:* `Light3D`, `Material3D` and `Atmosphere3D` light a lit sprite and a 3D thing alike. The separate 2D light pipeline of A8.2 is not built, and its stylizations are a screen filter and small opt-in passes. *Timing:* all of it lands in this spec, before Gate A. Shading comes right after A-24d, which stays as it was written, and sprites come beside A-25b and A-26. Every approved picture, every preset file of A-24 and every frame of the record stays as it is. Rule S30 in section 5.1 and rule S31 in section 3.6 are the working form. |
 | C1 | Content principle. Every game content kind is editable data with annotated, versioned Zod schemas, stable ids, reference checks, migrations and one `AtomicOp` protocol. |
 | C2 | Module policy. Cohesive modules with a soft budget of about 400 to 500 lines replace micro-folders. Dependency and boundary tests stay strict. |
 | Q1 | Sequencing. This spec is M1, M2, M3a and M3b of the roadmap in section 10.5. It runs right after RF-11 and Gate RF, and work goes straight on from the approved specs. |
@@ -104,7 +106,7 @@ A game is plain functions in a list. Each one receives the simulation, asks it f
 1. **What never changes through Gate A.** State hashes, replays and every bake digest stay equal, bit for bit. So do the numbers that a pure function hands to a shader: uniform blocks, light blocks, material numbers, vertex data, the names of the render nodes and their order. None of these depends on the renderer, so each keeps the proof that its unit names. A new encoder, a new simplifier and a new light baker all move a bake digest, so each of them waits for M4A or M4B (section 8.6).
 2. **What may change, and where.** A recorded frame hash or a golden picture may change only in a unit whose row in section 10.2 names this rule, or in one whose row names the frames that change and the reason. Two units name this rule, and they are the units that move drawing onto `three`: A-22 for the 2D stage and A-24d for 3D. Three more name frames of their own, as point 2 of section 10.3 lists them: A-13a, A-25a and A-27. Those three change what a game does and not what draws it, so this rule gives them nothing beyond their row. Every other unit compares with the newest record. Phase 2 has no unit of either kind.
 3. **How a changed picture is accepted.** The unit shows the approved picture, the new one and a picture of their difference side by side, for every frame of the corpus that changed. It gives the count of pixels that differ by more than one colour level, and where they lie. An independent visual reviewer on Opus 5.5, who had no part in the unit, accepts a difference only when the renderer explains it: one level of rounding, the filtering of an edge, or the order of samples in a blur. A change of shape, light, colour grade or draw order is a defect of the unit, and so is anything a player would call another look. Where a pass starts from a node of `three` in place of the framework's own arithmetic (section 5.4), the row names that pass, and the reviewer judges it against the approved look. If the node cannot match the look, the unit keeps the framework's arithmetic, written in TSL.
-4. **Who says yes.** The owner signs off every new picture, and no reviewer's yes stands in for that. A unit merges with its new pictures as a provisional record, and the tests compare with that record from then on. The approved golden picture stays in the repository beside it, unchanged and under its own name, until the owner has said yes. The unit asks the owner as soon as the reviewer has passed its pictures. Gate A does not pass while one picture is unsigned (section 10.6). **A repair that the owner asks for counts under the unit that recorded the picture.** When the owner sends a picture back, the repair is a pull request of its own that names that unit and this rule. It shows the same three pictures, gets the same review and records again, and no other unit's row has to name it. **The signature for 3D comes early.** A-24b does not merge before the owner has signed the 3D record of A-24d. If the owner sends a picture back, its repair comes first. So taking the swap back never has to cross the units that follow it (section 10.1, rule 8).
+4. **Who says yes.** The owner signs off every new picture, and no reviewer's yes stands in for that. A unit merges with its new pictures as a provisional record, and the tests compare with that record from then on. The approved golden picture stays in the repository beside it, unchanged and under its own name, until the owner has said yes. The unit asks the owner as soon as the reviewer has passed its pictures. Gate A does not pass while one picture is unsigned (section 10.6). **A repair that the owner asks for counts under the unit that recorded the picture.** When the owner sends a picture back, the repair is a pull request of its own that names that unit and this rule. It shows the same three pictures, gets the same review and records again, and no other unit's row has to name it. **The signature for 3D comes early.** A-24e and A-24b do not merge before the owner has signed the 3D record of A-24d. If the owner sends a picture back, its repair comes first. So taking the swap back never has to cross the units that follow it (section 10.1, rule 8).
 
 The first drafts of this spec asked for equal frames, bit for bit, in every unit of phase 3. Where a later section still says "frames equal", it now means: equal to the newest record, and a record changes only by this rule.
 
@@ -131,7 +133,7 @@ The first drafts of this spec asked for equal frames, bit for bit, in every unit
 | Replay and rollback | `Play` format 1, `Memento`, 13 mementos for 12 rollback ticks, input delay 2, hash exchange every 30 ticks, duplicate-effect filtering in `collectEffects` |
 | Saves | Slots `auto`, `1`, `2`, `3`, version steps, checkpoints, episode carry-over, New Game+ |
 | 2D and shell contracts | The six contracts of row `14-api`, listed in section 3.4 |
-| 2D | What a 2D game draws and in which order: sprites from an atlas, words made with Canvas 2D, tinted shapes, the edge-blur copy and `drawEntities2D`. The PixiJS 8 renderer under them is replaced by the shared `three` renderer (A14, unit A-22). A game that adds no lighting node draws the same picture as today, by the measure of rule P3. |
+| 2D | What a 2D game draws and in which order: sprites from an atlas, words made with Canvas 2D, tinted shapes, the edge-blur copy and `drawEntities2D`. The PixiJS 8 renderer under them is replaced by the shared `three` renderer (A14, unit A-22). A game that lights no sprite draws the same picture as today, by the measure of rule P3. |
 | 3D geometry and content | GLB reader and writer, PNG codec, Gaussian splat reader and sorter, rigs, clips, two-bone solver, feet and reach solvers, shoulder and orbit cameras, camera collision, wall fade |
 | Vintage rendering | Native 360-line grid, hybrid screen, edge reconstruction, retro light, contact pools, reflections, rain, decals, splat figures |
 | Modern rendering | PBR, clustered lights, cascades, GTAO, temporal AA, bloom, exposure, ACES and AgX tone maps, water, skinned PBR, irradiance volumes, lightmaps, the `modernTiers3D` budget table |
@@ -172,7 +174,7 @@ The first drafts of this spec asked for equal frames, bit for bit, in every unit
 
 ### 1.4 Non-goals
 
-- No new 3D visual feature except the CRT and LCD filters and seeded particle emitters. Approved looks do not move, and their pictures change only by rule P3. The contracts of A13 are seams and data. Each is off, empty or absent by default, so none draws or sounds in an approved picture or play. Their heavy passes and solvers are work for M4A and M4B.
+- No new 3D visual feature except the CRT and LCD filters, seeded particle emitters, and sprites in the world with the two unlit modes (A17). Each of these is off or absent by default. Approved looks do not move, and their pictures change only by rule P3. The contracts of A13 are seams and data. Each is off, empty or absent by default, so none draws or sounds in an approved picture or play. Their heavy passes and solvers are work for M4A and M4B.
 - No 2D art tool in a package. Procedural painters, creature and body plans, figure rigs, cloth, ropes, global light bounce, light shafts, bitmap fonts and a music sequencer stay in the examples. Section 3.7 lists them.
 - Smooth motion between ticks (row `8-i`) is the one visible change to every game. It changes no state.
 - No new gameplay system beyond the feel table and 2D platformer movement. Observers, scenes, tweens, timelines and the two directors give existing patterns one form.
@@ -1255,6 +1257,8 @@ export type FigureOptions3D = {
   layerMask?: number
   /** Muted bark with a vertical grain, for the trunk of a tree. Only the retro light draws it today (section 5.2). */
   bark?: boolean
+  /** How this figure takes light, in place of the `shading` of its material (rule S30). Added in A-24e. */
+  shading?: Shading
 }
 export declare function drawFigure3D(renderer: Renderer, figure: string, pose: FigurePose3D, options?: FigureOptions3D): void
 export type Placement3D = {
@@ -1267,6 +1271,8 @@ export type Placement3D = {
   owner?: number
   /** Muted bark with a vertical grain, for the trunk of a tree. Only the retro light draws it today (section 5.2). */
   bark?: boolean
+  /** How this one thing takes light, in place of the `shading` of its material (rule S30). Added in A-24e. */
+  shading?: Shading
 }
 export declare function drawModel3D(renderer: Renderer, asset: string, placement: Placement3D): void
 ```
@@ -1471,19 +1477,19 @@ One small renderer with three layers. A game uses only the layers it needs.
 | Layer | What a game gets | Cost when unused |
 | --- | --- | --- |
 | **Sprites** | Crisp sprites, shapes, text and tilemaps. The shared `three` renderer draws them (A14): a sprite is a card from an atlas, a word is a Canvas 2D picture, and a shape is a tinted white picture. | This is the base |
-| **Light and air** | Depth planes with haze, a key light and lamps with shadows, water reflection, bloom, palette snap. Each is an opt-in light node. | None. It does not run and is not in the bundle. |
+| **Light and air** | Depth planes with haze, a palette snap filter and a water reflection shader. A sprite that says `lit` takes the lights, the shadows, the fog and the bloom of a look (A17, section 3.6). | None. A game that lights nothing loads no look, and what it does not name is not in the bundle. |
 | **Movement** | A forgiving side-view platformer mover | None. Not in the bundle. |
 
-**2D is a 3D view with an orthographic camera.** A 2D picture is what an orthographic camera sees when it looks straight along `z`. A plane is a depth. A sprite is a flat card. So 2D and 3D share one camera type, one projection type and one light model (sections 5.4 and 6.2). A 3D prop can stand in a 2D scene, and a sprite can stand in a 3D one, with no second set of rules. A 2D game still writes `x` and `y` in pixels and never sees a matrix.
+**2D is a 3D view with an orthographic camera.** A 2D picture is what an orthographic camera sees when it looks straight along `z`. A plane is a depth. A sprite is a flat card. So 2D and 3D share one camera type, one projection type and one light model (sections 5.4 and 6.2). A 3D prop can stand in a 2D scene, and a sprite can stand in a 3D one, with no second set of rules. Section 3.6 has the one sprite and the one light for both (A17). A 2D game still writes `x` and `y` in pixels and never sees a matrix.
 
-**S17. One renderer, not two (A14).** One `three` renderer draws every sprite, shape and letter, and the 3D world as well. It belongs to `core/render`, and `2d` and `3d` both draw through it (section 5.3). The light nodes read the pictures it made and run on it too (section 3.6). Two spikes led here, and section 3.11 keeps both records.
+**S17. One renderer, not two (A14).** One `three` renderer draws every sprite, shape and letter, and the 3D world as well. It belongs to `core/render`, and `2d` and `3d` both draw through it (section 5.3). A screen filter reads the picture it made and runs on it too (section 5.7). Two spikes led here, and section 3.11 keeps both records.
 
 - **Sprites** of one atlas that follow each other in the draw order are one instanced draw, with nearest sampling and flips. The spike placed 58 of them and matched a CPU copy of the atlas in every byte. A draw that lies between two of them is kept between them (section 3.2).
 - **Words stay Canvas 2D pictures.** `drawText2D` writes a word on a Canvas 2D picture and uploads it, and `label2D` uses that. PixiJS never laid out the framework's text, so nothing is lost. On `three` the same picture was equal in every byte on Chromium and within one colour level on WebKit.
 - **Shapes stay tinted white pictures.** A rectangle, a circle and a line are drawn as today.
 - **No typography package.** `@pmndrs/glyph` 0.1.0 gives sharp text at any size, and it was measured and turned down: 626 KB with its WebAssembly, about twice the renderer, and it needs fonts baked beforehand. Section 8.6 says when to look again.
 
-**Idea source.** The planes, the light model, the palette snap and the platformer feel follow ideas in the MIT-licensed `xikhar/pixelcore`, read at commit `8c77ab4`. This package is new TypeScript and new shader code. Section 9.5 says what to do if a unit ports a function from it.
+**Idea source.** The planes, the palette snap and the platformer feel follow ideas in the MIT-licensed `xikhar/pixelcore`, read at commit `8c77ab4`. This package is new TypeScript and new shader code. Section 9.5 says what to do if a unit ports a function from it.
 
 ### 3.2 What stays and what moves
 
@@ -1505,6 +1511,7 @@ That table is unit A-08, which merged with PixiJS under it. **A-22 then changes 
 - **Two tests hold the blend.** White at half opacity over black reads between 110 and 145 on both backends. The soft edge of a word made with Canvas 2D, over a dark and over a light ground, is within one colour level of the PixiJS record on every edge pixel.
 - `pixelArt` keeps its meaning: nearest sampling and whole-pixel placement. The spike drew one scene at three times the size and the small picture grown three times, and both matched in all 2,073,600 bytes.
 - The words of a long session are new ground. The spike drew, changed and removed one label. A-22 ports the picture cache of `drawText2D` and proves it with many labels over 600 frames, with no texture left behind.
+- **The card becomes the one quad (A17, unit A-25j).** A-22 put the batch of cards and its shader into `packages/2d`. A sprite in a 3D scene needs the same two, and `3d` may not import `2d`. So A-25j moves them into `core/render` and changes no byte of a 2D picture (section 3.6).
 
 ### 3.3 The module
 
@@ -1520,8 +1527,10 @@ export type ModuleOptions2D = {
   filters?: readonly ScreenFilter[]
   /** Added in A-25. A studio's own TSL modules, which a `shader` file with `use: 'filter'` names. Section 5.5. */
   shaders?: readonly ShaderSource[]
-  /** Added in A-25c. Light nodes, or a game's own. Without any, sprites go straight to the screen as today. */
-  nodes?: readonly LightNode2D[]
+  /** Added in A-25b. How many pixels of the stage are one unit of the world. 1 when left out. Section 3.6. */
+  pixelsPerUnit?: number
+  /** Added in A-25c. How the stage is drawn in a game with a look, for every card that names no `shading` of its own. `unlit` when left out. Rule S30. */
+  shading?: 'unlit' | 'raw'
 }
 export declare function module2D(options?: ModuleOptions2D): Module
 
@@ -1540,7 +1549,7 @@ export declare function drawCircle2D(renderer: Renderer, x: number, y: number, r
 
 `module2D()` does these things and no more:
 
-1. `build` adds the traits `sprite2D`, `shape2D` and `label2D`. A-25b adds `plane2D`, A-25c adds `lamp2D`, and each kind in 3.5, 3.6 and 3.9 comes with its unit.
+1. `build` adds the traits `sprite2D`, `shape2D` and `label2D`. A-25b adds `plane2D`, A-25j adds `spriteStyle2D`, and each kind in 3.5, 3.6 and 3.9 comes with its unit. No trait for a lamp is made: a light in a 2D scene is the component `light3D` (section 3.6).
 2. `build` adds the group `draw entities 2D` to `onPrepare`, which calls today's `drawEntities2D`. A game that draws by hand is unaffected, because an empty query draws nothing.
 3. `build` adds the group `begin 2D` to `onPrepare` before all others, and `present 2D` to `onDraw` after all others. They are today's `beginFrame` and `present`.
 4. The draw calls take a thing where they took two numbers. `drawCircle2D(renderer, player, 8, 'white')` draws the player and follows it from tick to tick, so it moves smoothly (section 2.4). Two numbers still work, for a fixed point.
@@ -1645,9 +1654,13 @@ export type Plane2D = {
   id: string
   /** 0 stands still like the sky. 1 moves with the player's plane. More than 1 is nearer than the player. */
   parallax: number
-  /** Share of the haze colour, from 0 to 1. */
+  /** Share of the haze colour of the scene, from 0 to 1. The stage mixes it into each card of the plane. */
   haze: number
+  /** Where the sheet stands along `z`, in units of the world. More is nearer to the camera. Left out, it is `parallax - 1`, so the player's plane stands at 0. */
+  depth?: number
+  /** What `castsShadow` of a sprite on this plane is when the sprite leaves it out. */
   castsShadow: boolean
+  /** False draws every `lit` sprite of the plane as `unlit`. */
   receivesLight: boolean
 }
 
@@ -1750,118 +1763,121 @@ export declare function copyBackBuffer2D(renderer: Renderer, copy?: BackBuffer2D
 
 - **The camera is simulation state,** as the 3D cameras are. `cameras2D` says how it follows: the still area in the middle, the limits, the zoom and the named shots. `cameraRig2D` moves it once per tick. `useCamera2D` and `useCamera3D` share one request stack in `core`, so a cutscene takes the camera and gives it back in the same way in both. A game that calls none of these has no camera state, and its hash is unchanged.
 - A block of tiles is baked once and drawn again only when a cell in it changes. The file uses the same blocks, so changing one cell in a large map is a small edit (section 4.4).
-- **Planes are listed in the scene file,** in `planes` of `scene2D` (section 3.9), from back to front. A-25b adds that field together with `Plane2D`. An entity names its plane with the trait `plane2D`. Without one it is on the player's plane. `haze`, `castsShadow` and `receivesLight` are read by the light nodes of A-25c and do nothing before that.
+- **Planes are listed in the scene file,** in `planes` of `scene2D` (section 3.9), from back to front. A-25b adds that field together with `Plane2D`. An entity names its plane with the trait `plane2D`. Without one it is on the player's plane. **A plane is also the sorting layer of its sprites:** a later plane is drawn over an earlier one, and `order` sorts inside one plane (section 3.6). `haze` is a mix on the card and needs no pass. `parallax` shifts a plane under the camera of the stage, which is orthographic and sees no depth. `depth`, `castsShadow` and `receivesLight` are read where a look lights the scene (unit A-25c), and they change nothing in a game without one.
 - The camera moves by whole pixels when `pixelArt` is on. Each plane rounds by itself, so a slow plane does not shimmer.
 - Camera trauma and kick from the feel table are added in the renderer and never change the saved place.
 - **Terrains (A13, unit A-25h).** A painter chooses "grass" and not a tile number. `paintTerrain2D` gives the tiles for the painted cells and for their neighbours, from the bits of each tile. A file still holds tile numbers only, so a game that reads a map needs no terrain code. Where two tiles fit, the column and the row of the cell pick one, so two machines write equal bytes. A map with no `terrains` is painted and read as before.
 - **Paths (A13, unit A-25h).** `path2D` is a file of points. One curve function in the module `numbers` of `core` gives the place between two points for any number of coordinates, so `path2D` and `path3D` share it. It is the curve of the paused rail draft `#396`. A-25h moves that one function into `core` and changes nothing in it, and A-26 ports the rest of the draft. A thing follows a path by asking `pathPoint2D` for a place in `onTick`. The answer depends on the file and on `at` alone, so a replay repeats it.
 - **Groups and the back buffer (A13, unit A-25i).** A figure made of several sprites that fades as one, and a pane of glass that bends what is behind it, both need a picture of pictures. `drawGroup2D` and `copyBackBuffer2D` do that for a game that draws by hand, and the components `group2D` and `backBuffer2D` do it for a thing in a scene file (section 3.9). *Planned:* a group is drawn into a target of the shared renderer and laid down as one card. `copyBackBuffer2D` copies what is drawn so far into a second target, and a shader reads that copy as a picture. The spike tried neither, so the unit proves both on WebGPU and on WebGL2 before it builds on them. A game that uses neither draws as before.
 
-### 3.6 Light and air: opt-in render nodes
+### 3.6 Sprites, light and air
 
-`module2D({ nodes: lightNodes2D('harbour') })` adds light to a game. `harbour` names an `atmosphere2D` file. Each block in the file is optional, and an absent block adds no node. A game that never calls `lightNodes2D` does not ship its code, because the package is marked free of side effects as `core` is.
+**S31. One sprite, on a 2D stage and in a 3D scene (A17).** A sprite is a textured quad that stands in the world. `drawSprite2D` puts it on the 2D stage, in pixels. `drawSprite3D` puts it into a 3D scene, in metres (section 5.6). Both hand the same quad to one batch in `core/render`, and one shader draws it. There is no second sprite and no `Material2D`. A sprite that wants more than its picture names a `shader` file, or the one `Material3D`.
+
+The first drafts planned a light pipeline of its own for 2D in this section, with the kind `atmosphere2D`, the trait `lamp2D` and the type `LightNode2D`. A17 withdraws it. None of the three was ever code. A lit sprite takes the light of a look, and the table below says where each part of the old plan went.
 
 ```ts
-export type Atmosphere2D = {
-  format: 1
-  id: string
-  uid?: ResourceUID
-  kind: 'atmosphere2D'
-  hazeColour: string
-  /** The light where nothing shines. */
-  ambientColour: string
-  keyLight?: {
-    direction2D: Vector2D
-    /** Degrees above the picture. A low light makes long shadows. */
-    height: number
-    colour: string
-    strength: number
-    /** Pixels. 0 turns cast shadows off. */
-    shadowLength: number
-    /** The soft dark edge where a thing touches what is behind it. */
-    contactShadow: number
-  }
-  water?: { y: number; colour: string; strength: number; ripple: number }
-  bloom?: { fromBrightness: number; strength: number; radius: number }
-  paletteSnap?: { colours: readonly string[]; dither: number }
-  /** For each quality level, which parts run. The schema defaults are `lightPresets2D`, so a file writes only the cells it changes. */
-  passes: Readonly<Record<QualityLevel, LightPasses2D>>
+/** How a drawn thing takes light. Rule S30 in section 5.1. In `core`. */
+export type Shading = 'lit' | 'unlit' | 'raw'
+/** How a quad turns to the camera. `free` keeps its own turn. `y` turns round the upright axis alone. `camera` faces the camera fully. In `core`. */
+export type Billboard = 'free' | 'y' | 'camera'
+/** What a sprite has on a 2D stage and in a 3D scene. In `core`, as plain data with no type of `three`. */
+export type QuadOptions = {
+  /** A cell of a row of square pictures, as today. Left out, the whole picture. */
+  frame?: number
+  /** The point of the picture that stands at the place, from 0 to 1 across and down. The quad turns and flips on it. */
+  pivot?: readonly [number, number]
+  flipX?: boolean
+  flipY?: boolean
+  /** Multiplies the picture. `#ffffff` when left out. */
+  colour?: string
+  /** From 0 to 1. */
+  alpha?: number
+  /** How many pixels of the picture are one unit of the world. */
+  pixelsPerUnit?: number
+  /** `nearest` keeps pixel art crisp at any size and angle. Left out, the filter that the picture was loaded with. */
+  filter?: 'nearest' | 'linear'
+  /** A share of alpha, from 0 to 1. A texel below it is not drawn, and the rest is solid. 0 blends the sprite. */
+  cutout?: number
+  /** Lower is drawn first among the sprites of one sorting layer. 0 when left out. */
+  order?: number
+  /** Left out, `unlit`, or the `shading` of `material` when the sprite names one. */
+  shading?: Shading
+  /** A `material3D` id (section 5.6). The picture of the sprite takes the place of its colour map. It needs `module3D`. */
+  material?: string
+  /** A `shader` id with `use: 'material'`, and the values of its fields (section 5.5). It needs no `module3D`. */
+  shader?: string
+  params?: Readonly<Record<string, Json>>
+  /** A picture id. Left out, the picture named `<id>-normal` when the game has one, and else a flat face. Only `lit` reads it. */
+  normalMap?: string
+  /** Needs a `cutout` above 0. Left out, false, or what the plane of the sprite says. */
+  castsShadow?: boolean
+  /** The picking id, as `owner` of a `Placement3D` (section 6.4). */
+  owner?: number
 }
-/** Which parts of the light run at one quality level. Each is changed alone, and none needs another. */
-export type LightPasses2D = {
-  shadows: boolean
-  lamps: boolean
-  water: boolean
-  bloom: boolean
-  paletteSnap: boolean
-  /** The share of `shadowLength` that is drawn, from 0 to 1. */
-  shadowReach: number
-}
-/** The four starting presets. */
-export declare const lightPresets2D: Readonly<Record<QualityLevel, LightPasses2D>>
-/** A trait. A torch, a window or a spell on any entity. */
-export declare const lamp2D: TraitDefinition<{ radius: number; strength: number; colour: string; height: number }>
-/** A component. A shape that blocks light and that nobody sees. It gives a sharper shadow than the picture of a plane can. */
+
+/** In `2d`. `scale` and `rotation` are those of today. */
+export type SpriteOptions2D = QuadOptions & { scale?: number; rotation?: number }
+export declare function drawSprite2D(renderer: Renderer, id: string, thing: Drawn2D, options?: SpriteOptions2D): void
+export declare function drawSprite2D(renderer: Renderer, id: string, x: number, y: number, options?: SpriteOptions2D): void
+/** A trait beside `sprite2D`, for a thing that needs more than the six fields of that trait. The three that are left out are fields of `sprite2D` already. */
+export declare const spriteStyle2D: TraitDefinition<Omit<QuadOptions, 'frame' | 'flipX' | 'alpha'>>
+
+/** A component. A shape that blocks light and that nobody sees. It gives a sharper shadow than the picture of a sprite can. */
 export type Occluder2D = {
   /** Pixels, round the place of the thing. The shape is closed. */
   polygon: readonly Vector2D[]
   /** Blocks from the front only, for a wall that is seen from above. */
   oneWay?: boolean
 }
-
-export type FrameView2D = FrameView & {
-  readonly camera: Camera2D
-  readonly planes: readonly Plane2D[]
-  readonly atmosphere: Atmosphere2D | undefined
-}
-/** One full-screen step of the light. It says what it reads and what to compute, and never who draws it. */
-export type LightNode2D = {
-  readonly name: string
-  /** `colour` and `normals` are the pictures of the planes. Any other name is an earlier node. This gives the order. */
-  readonly reads: readonly string[]
-  /** A TSL function (section 5.5). It gets each name in `reads` as a picture, and gives the colour of a pixel. */
-  readonly shader: ScreenShader
-  /** The size of its picture next to the screen. 0.5 is half. Default 1. */
-  readonly scale?: number
-  when?(frame: FrameView2D): boolean
-  /** The uniforms of this frame, by name. */
-  values(frame: FrameView2D): Readonly<Record<string, number | readonly number[]>>
-}
-export declare function lightNodes2D(atmosphere: string): readonly LightNode2D[]
+/** In `core/render`. Section 5.7. */
+export declare const paletteSnapFilter: ScreenFilter
+/** In `2d`. A `ShaderSource` for a quad with `backBuffer2D`: it mirrors what is drawn so far above a line, with a ripple. */
+export declare const waterShader2D: ShaderSource
 ```
 
-| Node | Reads | What it does |
-| --- | --- | --- |
-| `planes-2d`, made by the package | Sprites | The stage draws each plane into one colour picture and one normal picture. A sprite with a picture named `<id>-normal` uses it. Any other sprite counts as flat and facing the player. |
-| `shadows-2d` | Colour | Marks where shadow-casting planes block the key light and the lamps, plus contact shadow |
-| `occluders-2d`, only in a scene that has an `occluder2D` | The shapes | Draws how far each pixel is from the nearest shape, at half size. `shadows-2d` reads it and then also marks what a shape blocks. Unit A-25i. |
-| `light-2d` | All of the above | Adds ambient, key light, lamps and haze |
-| `water-2d` | Lit picture | Mirrors the picture above a line, with ripple |
-| `bloom-2d` | Lit picture | Glow from bright parts |
-| `palette-snap-2d` | Final picture | Moves each pixel to the nearest colours of the palette, with an ordered dither between two |
+- **Where each field starts.** A field that is left out has the value of today, so a game that sets none draws as before. On the 2D stage a sprite stands with its top left corner at the place and turns on its middle, a pixel of the picture is a pixel of the stage, and `cutout` is 0, so the sprite blends. In a 3D scene the pivot is the middle, `pixelsPerUnit` is 100, the number that Unity starts a sprite with, and `cutout` is 0.5.
+- **The trait `sprite2D` keeps its six fields.** A trait is saved state. A new field in it would change the hash of every game that has one. So the new fields are the second trait `spriteStyle2D`, which only a thing that needs one carries, and no state hash changes.
+- **Order.** A frame of the stage is drawn plane by plane, from back to front (section 3.5). Inside one plane the draws are sorted by `order`, and equal ones keep the order of their calls. A shape or a word has no `order` and counts as 0. So a game that sets none is drawn in the order of its calls, as today, and sprites of one atlas that follow each other are still one instanced draw (section 3.2).
+- **What is shared, and what a game ships.** The batch, the shader of the plain quad and `QuadOptions` are in `core` and `core/render`. `2d` and `3d` both use them, and neither imports the other (section 8.2). The shader of the plain quad holds no light. A 2D game that lights nothing therefore ships no shader of a look and no light function, and a bundle test holds that.
 
-- The nodes are sorted by `reads` with the `ordered` function that sorts systems. A cycle or an unknown name is an error when the stage opens.
-- **One shader source.** A 2D game must run on every phone. Each node is one TSL function, and `three` builds it for WebGPU and for WebGL2. They are fragment passes. None needs compute. The lit plane of the spike ran as one such function and matched plain TypeScript in all 65,536 bytes on eight setups (section 3.11).
-- **Quality is a starting preset, and each part is changed alone (A12).** `lightPresets2D` holds the four presets:
+**The stage is a view of the world (A17, unit A-25b).** A place of the stage, `x` and `y` in pixels on a plane of depth `z`, is the place `(x / p, -y / p, z)` of the world, where `p` is `pixelsPerUnit` of the stage. `y` turns over, because it grows downwards on the stage and upwards in the world. With `p` left out a unit is a pixel, and a game that names no light never meets the rule. A game with lights sets `p` so that a `range` in metres means what its author expects: with 32, a lamp of range 4 reaches 128 pixels. The camera of the stage is an orthographic `CameraView3D` that looks along `-z` (section 5.4). In a game with both stages each keeps its own camera, and both draw into one picture with one depth buffer (rule S29).
 
-  | Level | `shadows` | `lamps` | `water` | `bloom` | `paletteSnap` | `shadowReach` |
-  | --- | --- | --- | --- | --- | --- | --- |
-  | `low` | Off | Off | Off | Off | Off | 0 |
-  | `medium` | On | On | On | Off | On | 0.5 |
-  | `high`, `ultra` | On | On | On | On | On | 1 |
+**Light on a 2D stage is the light of a look (A17, unit A-25c).** `module2D()` beside `module3D({ looks: [vintageLook3D()] })` is a lit 2D game. It needs no 3D scene and no 3D camera.
 
-  A file changes one cell of this table in `passes`, such as `{ "low": { "lamps": true } }`, and everything else follows the preset. No part needs another one. `light-2d` runs at a level where at least one part is on, because each of them reads the lit picture. With all five off no light node runs. That is the `low` preset: the plain sprite picture, which must stay playable. A test for each atmosphere checks that the player and the hazards are still visible there. The numbers of `medium` are *planned*, and A-25c fixes them with the phone measurement of section 3.10. A changed preset counts as a format change (section 4.5), because files rely on it.
-- **A device limit lowers a part and says so.** A part that the device cannot run is turned off for that device alone. The file keeps its value, and `Stage.looks` reports the part and the reason. Nothing is refused when the file is read.
+- **A sprite that says `lit`** is drawn by the look, in its scene pass, through the camera of the stage. It takes the sun and the lamps of the scene, their shadows, the fog of the `atmosphere3D` and the bloom of the look. Its normals come from `normalMap`. With none it is a flat face that looks at the camera, which is how a lamp in front of a wall lights it.
+- **A light is the component `light3D`,** the one `Light3D` of section 5.6, on an object of the `scene2D`. `module3D` registers that component, so a 2D scene may carry it only in a game with a look. Its place in the world follows from the place of the object by the rule above.
+- **A shadow is a real one.** A sprite with a `cutout` and `castsShadow` is drawn into the shadow maps of the look with its clear texels left out. A plane in front then shades a plane behind it, and a low sun makes a long shadow, by the direction of the light and the depths of the planes. An `occluder2D` is an unseen shape that casts into the same maps (unit A-25i).
+- **A sprite that says `unlit`** is drawn in the same pass and takes no light (rule S30). One that says `raw` is drawn after the tone step and keeps its bytes.
+- **With no look in the game** nothing tones the picture, and `unlit` and `raw` are one draw with the bytes of A-22. A sprite that says `lit` is then drawn as `unlit`. In development the console says so once, and `automata check` writes a note with the fix: add `module3D` with a look.
+- **Quality is the look's.** The lit part of a 2D game reads the `passes` of its `look3D` file, with `qualityPresets3D` as the start, and `fit` and `lowered` say what a device turned down (section 5.2). There is no second table of presets.
+- **The physical light follows in A-26.** A-25c proves a lit stage under the retro light. Its sun shadow is an orthographic map round a focus and needs no fit to the camera, and it draws on WebGL2, so it is the light for a phone. The cascades, the clusters and the screen passes of the physical light learn the orthographic camera in A-26 (section 6.2). Until then a `lit` sprite of the stage is drawn `unlit` under the physical light, and `lowered` has one entry with `pass: 'shading'` that says so.
+
+| The first plan | Now |
+| --- | --- |
+| `atmosphere2D` with `hazeColour` | `hazeColour` of the `scene2D` (section 3.9). The stage mixes it into each card of a plane by the `haze` of that plane. It is a feature of the quad shader and no pass. |
+| `ambientColour` and `keyLight` | The sky and the `sun` of the `atmosphere3D`. `shadowLength` follows from the direction of the sun and the depths of the planes. |
+| The trait `lamp2D` | The component `light3D`, with a point or a spot light |
+| `planes-2d`, with a normal picture for each plane | `normalMap` of the sprite, and the rule for `<id>-normal` |
+| `shadows-2d` | The shadow maps of the look, with `cutout` and `castsShadow` |
+| `occluders-2d` | `occluder2D` as an unseen shape in the same shadow maps |
+| `light-2d` | The light of the look |
+| `water-2d` | `waterShader2D` on a quad with `backBuffer2D` (unit A-25i) |
+| `bloom-2d` | `bloom` in the `passes` of the look |
+| `palette-snap-2d` | `paletteSnapFilter`, a `ScreenFilter` (section 5.7) |
+| `LightPasses2D` and `lightPresets2D` | `passes` of the `look3D` file, and `on` of each filter in a list |
+| `LightNode2D`, `lightNodes2D` and `FrameView2D` | A `ScreenFilter` in `module2D({ filters })`, or a `RenderNode3D` beside a look |
+
 - Colours in palette snap are compared in Oklab with the shared `colour` functions from unit A-05a.
-- `atmosphere2D` has one state and no clock. An example that wants a day cycle writes a new state through the same type.
+- **The screen filters of a scene are a list in its file.** `filters` of a `scene2D` holds them as the list of a `look3D` does, with `settings` and `on` for each (section 5.7). The palette of a scene is the `settings` of its `paletteSnap` entry.
+- **The low level stays playable.** A lit 2D scene at `low` may turn every shadow off. A test for each lit example checks that the player and the hazards are still visible there.
 
-**Who runs a node.** `LightNode2D` does not say, so the answer could change and no game did. The first drafts held three ways through PixiJS. A14 leaves one:
+**Who draws what.**
 
-1. The stage draws the planes into two targets of the shared renderer, one for colour and one for normals.
-2. Each node runs as one full-screen pass into a target of its own, in the order that `reads` gives. Each name in `reads` is bound as a picture. The runner is private to `core/render`, and screen filters use the same one (section 5.7).
-3. The last picture goes to the canvas, through the screen filters if the game has any.
+1. *With no look.* The stage draws its cards plane by plane into the picture of the render owner, in display values. The screen filters of the game follow, in the runner for full-screen steps of `core/render` (section 5.7). This is the path of A-22, and it loads nothing of `3d`.
+2. *With a look.* The look draws the `lit` and the `unlit` cards of the stage in its scene pass, through the camera of the stage. The `raw` cards follow the last pass that tones, as rule S29 says. Then the filters run. Shapes, words and tiles have no `shading` of their own. They and every sprite that names none take `shading` of `module2D`, which is `unlit` when left out. A stage that is a crisp layer over a world says `raw` there once.
 
-There is one library and one device, and no state to repair between two owners. The runner is not the 3D render graph, so a 2D game still never depends on the 3D package (S18). The lighting functions are TSL functions in `packages/2d`. A function that the retro light of 3D also needs has one home in `core/src/render/shaders`.
+There is one library and one device, and no state to repair between two owners. The runner is not the 3D render graph, so the package `2d` never depends on the package `3d` (S18).
 
 ### 3.7 What stays out of the package
 
@@ -1871,14 +1887,14 @@ The high-effort look is made in the examples, where a person can read it, copy i
 | --- | --- |
 | Procedural painters for rock, wood, roofs, plants and crowds | Each serves one picture |
 | Surface painting from shape, form and material | It is an art method. The package only needs the pictures and normals it makes. |
-| Global light bounce and light shafts | Costly, and not every scene wants them. An example adds them as its own `LightNode2D`. |
+| Global light bounce and light shafts | Costly, and not every scene wants them. An example adds them as its own `ScreenFilter`, or as a `RenderNode3D` beside its look. |
 | Figure rigs, walk cycles, body plans, cloth, ropes | A game can use sprites. A rig is a choice of style. |
 | Time-of-day tables and weather | One example's data |
 | Bitmap fonts and in-canvas menus | The shell draws text and menus |
 | Its own store, input, loop, save or event code | `core` and `shell` already do this |
 | A step sequencer and music voices | One example's music |
 
-**The test for a new package feature.** Two finished examples need it, and it is the same code in both. Until then it stays in the example. A test in unit A-25c adds a light-bounce node from an example folder to prove that no package change is needed.
+**The test for a new package feature.** Two finished examples need it, and it is the same code in both. Until then it stays in the example. A test in unit A-25c adds a light-bounce screen filter from an example folder to prove that no package change is needed.
 
 ### 3.8 Forgiving platformer movement
 
@@ -1953,7 +1969,7 @@ export declare function movePlatformer2D(
 
 ### 3.9 2D in Automata Studio
 
-Automata Studio must open a 2D game as fully as a 3D one. A tilemap and a light file are not enough for that. These kinds are the rest. Unit A-13a adds the smallest `scene2D` that the starter needs, A-25b adds `planes`, `camera` and `tilemaps` to it, and A-25g adds the rest.
+Automata Studio must open a 2D game as fully as a 3D one. A tilemap alone is not enough for that. These kinds are the rest. Unit A-13a adds the smallest `scene2D` that the starter needs, A-25b adds `planes`, `hazeColour`, `camera` and `tilemaps` to it, A-25c adds `atmosphere` and `filters`, A-25j makes `clip2D`, and A-25g adds the rest.
 
 ```ts
 export type Object2D = {
@@ -1968,7 +1984,7 @@ export type Object2D = {
   tags?: readonly string[]
   prefab?: string
   overrides?: Readonly<Record<string, Json>>
-  /** `sprite2D`, `shape2D`, `label2D`, `clip2D`, `lamp2D`, `occluder2D`, `group2D`, `backBuffer2D`, `body2D`, `area2D`, `interact2D`, `effector2D`, or a game's own. */
+  /** `sprite2D` with the fields of `SpriteOptions2D`, `shape2D`, `label2D`, `clip2D`, `occluder2D`, `group2D`, `backBuffer2D`, `body2D`, `area2D`, `interact2D`, `effector2D`, `light3D` in a game with a look (section 3.6), or a game's own. */
   components?: Readonly<Record<string, Json>>
 }
 export type Scene2D = {
@@ -1976,7 +1992,12 @@ export type Scene2D = {
   id: string
   uid?: ResourceUID
   kind: 'scene2D'
+  /** The colour that `haze` of a plane mixes in, as `#rrggbb`. Left out, haze does nothing. */
+  hazeColour?: string
+  /** An `atmosphere3D` id: the sun, the sky and the fog of a lit scene. It needs `module3D` with a look (section 3.6). */
   atmosphere?: string
+  /** The screen filters of this scene, in their order, as `filters` of a `look3D` (section 5.7). */
+  filters?: readonly { id: string; name: string; settings: Json; on: boolean }[]
   camera?: string
   tilemaps?: readonly string[]
   /** From back to front. Section 3.5. */
@@ -1990,7 +2011,7 @@ export declare function placeOf2D(scene: DeepReadonly<Scene2D>, name: string): V
 /** Changes a thing of the scene in this run only. It is saved state. */
 export declare function changeObject2D(simulation: Simulation, name: string, change: Partial<Object2D>): void
 
-/** A picture that changes over time, with names for its important moments. */
+/** A picture that changes over time, with names for its important moments. The kind and its two functions live in `core` since A-25j, and `2d` exports them too, so a sprite in a 3D scene plays the same file. */
 export type Clip2D = {
   format: 1
   id: string
@@ -2005,6 +2026,8 @@ export type Clip2D = {
 }
 export declare const clip2D: ContentKind<Clip2D>
 export declare function playClip2D(simulation: Simulation, entity: Entity, clip: string): void
+/** The picture of the frame that the clip of this entity shows now. Undefined when it plays none. */
+export declare function clipPicture2D(simulation: SimulationView, entity: Entity): string | undefined
 ```
 
 | Studio needs | 3D has | 2D gets |
@@ -2020,6 +2043,8 @@ export declare function playClip2D(simulation: Simulation, entity: Entity, clip:
 | Lines that things follow | `path3D` (section 6.2) | `path2D`, with the same curve |
 | One picture of several things, and what lies behind a thing | Render textures and filters | `group2D` and `backBuffer2D`. A thing with `group2D` draws its children as one picture. |
 | Shadows from a drawn shape | Meshes | `occluder2D` (section 3.6) |
+| A picture that stands in the world | `sprite3D` (section 5.6) | `sprite2D`. Both hold the one `QuadOptions` (section 3.6). |
+| Lights and air | `light3D`, `atmosphere3D` | The same two, in a game with a look (section 3.6) |
 
 - The two samples in section 2.5 read their places from the scene file. An edit in Studio is a content edit, so `contentReloaded` runs `placeThingsAgain` and the live object moves. An edit in another file moves nothing.
 - `editorModule2D()` adds the same overlay as in 3D (section 5.8), and A-29 adds `drawGizmoLine2D`, `drawGizmoBox2D` and `drawGizmoText2D` to it. A build without it contains none of its code.
@@ -2027,15 +2052,16 @@ export declare function playClip2D(simulation: Simulation, entity: Entity, clip:
 
 ### 3.10 Acceptance
 
-- With no light nodes, the 2D golden pictures and the eight `packages/2d` browser specs pass with no changed picture, and the bundle holds no light shader. "No changed picture" is measured against the record of A-22, the unit that moved the stage onto `three` under rule P3.
+- With no look and no sprite that says `lit`, the 2D golden pictures and the eight `packages/2d` browser specs pass with no changed picture, and the bundle holds no shader of a look and no light function. "No changed picture" is measured against the record of A-22, the unit that moved the stage onto `three` under rule P3.
 - A test compiles the first two samples of section 2.5. They share one shape and differ only in the module, the numbers and what draws.
 - Importing a 2D game in Node loads no file of `three`. A search of the repository finds no `pixi.js` after A-22.
 - One small lit scene gives equal pictures on WebGPU and WebGL2 within the tolerance the 3D tests use.
-- **A real phone holds the budget.** The lit scene of A-25c has three planes, one key light, eight lamps and all nodes of `medium`. On the phone that the owner names, 600 frames in a row keep the middle frame at or under 16.7 milliseconds and the slowest one in twenty at or under 20. The light nodes together take at most 5 milliseconds of the graphics processor where the device can measure it. The owner makes this measurement, when a phone is at hand. The report names the phone, its system and browser versions, and the screen resolution. Until then the desktop measurement of section 3.11 stands in, with its label. An emulated phone never counts as a phone.
+- **A real phone holds the budget.** The lit scene of A-25c has three planes, one sun with a shadow, eight point lights and the retro light at `medium`. On the phone that the owner names, 600 frames in a row keep the middle frame at or under 16.7 milliseconds and the slowest one in twenty at or under 20. The scene pass and the shadow maps together take at most 5 milliseconds of the graphics processor where the device can measure it. The owner makes this measurement, when a phone is at hand. The report names the phone, its system and browser versions, and the screen resolution. Until then the desktop measurement of section 3.11 stands in, with its label. An emulated phone never counts as a phone.
 - A recorded platformer run replays to one hash in Node, Chromium and WebKit. The late jump, early press, short hop, corner slide and platform ride each have a test that names the tick. A rollback into each of them gives an equal hash.
 - Moving the camera for 600 frames at a slow speed shows no shimmer in the flicker measurement that `REVIEW.md` names.
 - Editing the coin's place in the 2D starter's scene file moves the live coin, and the recorded play with that edit replays to an equal hash.
 - A scene with no `terrains`, no `path2D`, no `group2D`, no `backBuffer2D` and no `occluder2D` gives the pictures and hashes it gave before those units. Each of the five has one test of its own (units A-25h and A-25i).
+- **One sprite and one light (A17).** A sprite that is drawn with the six fields of today gives the bytes of A-22 after A-25j, for every picture of that record. `packages/2d` imports no file of `packages/3d`. `QuadOptions`, `Shading` and `Billboard` are plain data in `core`, and no `.d.ts` at the root of a package imports `three/webgpu`. A search of `packages` and `tools` finds none of `Atmosphere2D`, `atmosphere2D`, `lamp2D`, `LightNode2D`, `lightNodes2D`, `LightPasses2D`, `lightPresets2D` and `FrameView2D`.
 - The package stays small. `packages/2d` holds at most eight modules and stays under 3,500 source lines, shaders not counted. Going over is a sign that example code moved in.
 
 <a name="311-the-renderer-spike-pixi3d-before-any-code-a-01b"></a>
@@ -2130,9 +2156,9 @@ The classic `WebGLRenderer` also passed its 12 runs and is 95 KB smaller. It is 
 1. The unit gives the owner one page to open and one button to press. The page draws its 600 frames and shows the numbers as text to copy. The spike's `benchmark.html` is the first such page, and its report says how to build it.
 2. Until the owner has done it, the unit measures the same page in Chromium on a desktop computer, at the size of a phone. The report puts the words `Real-device performance not measured` above those numbers, and never calls them a phone.
 3. A desktop computer is faster, so its no is a no, and its yes is only a guess.
-4. The phone's numbers are signed off at `[!]` Gate A at the latest. If the phone says no where the desktop said yes, A-25c lowers the `medium` preset of 2D light to half-size light pictures and fewer lamps, shows that picture next to the full one, and is mended before M4.
+4. The phone's numbers are signed off at `[!]` Gate A at the latest. If the phone says no where the desktop said yes, A-25c lowers what a lit 2D scene asks of its look at `medium`, to a smaller shadow map and fewer lights, shows that picture next to the full one, and is mended before M4.
 
-**Nothing waits for a spike any more.** The public types `LightNode2D`, `RenderNode3D` and `ScreenFilter` keep their names. `RenderCore` and its `wrapTexture` were plans and never code. `RenderOwner` takes the place of the first, and the second has no use, because no second library owns a texture (section 5.3).
+**Nothing waits for a spike any more.** The public types `RenderNode3D` and `ScreenFilter` keep their names. A third one, the light node of 2D, was withdrawn by A17 before it was code (section 3.6). `RenderCore` and its `wrapTexture` were plans and never code. `RenderOwner` takes the place of the first, and the second has no use, because no second library owns a texture (section 5.3).
 
 ---
 
@@ -2331,8 +2357,8 @@ export declare function contentKey(text: string): Result<string>
 | Words in each language | `messages` | JSON files in `messages/`, with no schema of ours | New kind in A-14a. See below. |
 | What a translator must know about a text | `messageNotes` | None | New kind in A-14c: `context` and `plurals` for the texts of one area. See below. |
 | 3D scenes, entities, transforms | `scene3D` | Yes, opaque | Structural schema. Objects already have ids. |
-| 2D scenes, clips and cameras | `scene2D`, `clip2D`, `cameras2D` | None | New kinds, section 3.9 |
-| 2D tilemaps, light and movement | `tilemap2D`, `atmosphere2D`, `movement2D` | None | New kinds, sections 3.5, 3.6 and 3.8. A tilemap may hold `terrains`. An atmosphere may hold `passes`. |
+| 2D scenes, clips and cameras | `scene2D`, `clip2D`, `cameras2D` | None | New kinds, section 3.9. `clip2D` is made in `core` (A-25j), so a sprite in a 3D scene plays it too. |
+| 2D tilemaps and movement | `tilemap2D`, `movement2D` | None | New kinds, sections 3.5 and 3.8. A tilemap may hold `terrains`. The light of a 2D scene has no kind of its own: it is `atmosphere3D` and the component `light3D` (A17, section 3.6). |
 | Lines that things follow: camera rails, platforms, patrols, cables | `path2D`, `path3D` | None | New kinds, sections 3.5 and 6.2. A camera rail is a `path3D`. |
 | Prefabs in their own file | `prefab3D` | Only inside a scene | New kind, section 12.3 |
 | Levels, 2D places | `places` | Yes | Annotations |
@@ -3050,17 +3076,33 @@ A row that nothing matches stays the error it is today. Nothing is guessed: `rep
 
 | Entry | Holds | May import |
 | --- | --- | --- |
-| `@automataframework/core/render` | The owner of the `three` renderer, programs, targets, the runner for full-screen steps, screen filters and the TSL functions that 2D and 3D share. No 2D and no 3D idea in it. | `core`, `three/webgpu`, `three/tsl` |
+| `@automataframework/core/render` | The owner of the `three` renderer, programs, targets, the runner for full-screen steps, screen filters, the batch of sprite quads with its unlit shader (A17), and the TSL functions that 2D and 3D share. No 2D and no 3D idea in it, and no light. | `core`, `three/webgpu`, `three/tsl` |
 | `@automataframework/3d` | The render graph, materials, lights, cameras, figures, `module3D`, and the small `plainLook3D()` | `core`, `core/render`, `three/webgpu`, `three/tsl` |
 | `@automataframework/3d/vintage` | `vintageLook3D()`, its nodes and TSL modules | `core/render`, `three/tsl`, and `3d` internals listed in the layer map |
 | `@automataframework/3d/modern` | `modernLook3D()`, its nodes and TSL modules | Same |
 | `@automataframework/3d/scene`, `/bake` | As today: usable in Node with no GPU and with no file of `three`. `/scene` gains the `sectors3D` schema. | `core` |
 
-**S18. The render graph lives in `3d`. What 2D and 3D share lives in `core/render`.** Only 3D needs a graph: a Modern frame on Ultra has more than 20 passes, and many read each other's pictures (section 5.4). 2D light is a short list of full-screen steps, and a small runner in `core/render` puts those in order (section 3.6). So the graph has one user, and it stays with that user, under the names `RenderNode3D`, `RenderGraph3D`, `createRenderGraph3D` and `NodeTrace3D`. A 2D game never depends on the 3D package.
+**S18. The render graph lives in `3d`. What 2D and 3D share lives in `core/render`.** Only 3D needs a graph: a Modern frame on Ultra has more than 20 passes, and many read each other's pictures (section 5.4). The screen filters of a 2D game are a short list of full-screen steps, and a small runner in `core/render` puts those in order (section 5.7). So the graph has one user, and it stays with that user, under the names `RenderNode3D`, `RenderGraph3D`, `createRenderGraph3D` and `NodeTrace3D`. The package `2d` never depends on the package `3d`. A game that lights its sprites names both modules, and then the look draws the lit cards (A17, section 3.6).
 
-**S29. One picture and one depth buffer.** A canvas has one render owner. `module2D()` and `module3D()` in one game get the same one, whichever opens first. The cards of the 2D stage and the things of the 3D world can then be drawn into the same colour and depth targets. A card at a depth is hidden by what stands in front of it, and it hides what stands behind. This is what A11.6 means by "2D is orthographic 3D", and the spike measured it with an orthographic and with a perspective camera (section 3.11). The targets of the render owner hold depth in a 2D game too. A-22 proves the shared buffer with the two fixtures of the spike: strips that pass behind, in front of and through a turned box, and a crisp layer of pixel art laid over a world in perspective. No unit before Gate A gives a game a new way to place a sprite in the world. The first user is the `layers` pane of A-25b, which tilts the planes of a 2D scene in space (section 5.8).
+**S29. One picture and one depth buffer.** A canvas has one render owner. `module2D()` and `module3D()` in one game get the same one, whichever opens first. The cards of the 2D stage and the things of the 3D world can then be drawn into the same colour and depth targets. A card at a depth is hidden by what stands in front of it, and it hides what stands behind. This is what A11.6 means by "2D is orthographic 3D", and the spike measured it with an orthographic and with a perspective camera (section 3.11). The targets of the render owner hold depth in a 2D game too. A-22 proves the shared buffer with the two fixtures of the spike: strips that pass behind, in front of and through a turned box, and a crisp layer of pixel art laid over a world in perspective. The first user is the `layers` pane of A-25b, which tilts the planes of a 2D scene in space (section 5.8). Since A17 a game also places a sprite in the world itself, with `drawSprite3D` of unit A-25k (section 5.6).
 
-**Where display values and linear light meet (S29).** A 2D card holds display values, which are the bytes of its picture, and it blends in them (section 3.2). A 3D look works in linear light by its own arithmetic: its shader turns a colour into linear numbers, and its tone step turns the result back, as today. The library converts neither (section 5.3). One rule joins the two: **a card is drawn into the shared picture only where that picture holds display values, which is after the last pass of the look that tones.** Modern at `low` tones inside its forward program, so the cards follow `forward`. Vintage tones in its screen pass, and Modern from `medium` up in `composite`, so the cards follow those. The cards are tested against the depth picture of the scene, at the size at which the look drew it, and they keep their own order among themselves. Where that size is not the size of the toned picture, the card shader samples the depth texture of the scene and compares in the shader. Vintage is the case: its scene and its depth have the 360-line grid, and its screen pass writes a picture of full size. A depth of one size is never attached to a colour target of another. Where the two sizes are equal, the pass may attach the depth and let the GPU test it. So a thing of the world in front of a card still hides it. A card is never drawn into a target of linear light. It is therefore not lit, not toned and not bloomed, and its edge blends as it does in a 2D game. One limit follows and is accepted: a clear thing of the world was blended before the cards were drawn, so it does not tint a card behind it. A-22 proves the rule with fixtures in flat colours. A-24d proves it again with a look that tones in its forward program and with one that tones in a later pass.
+**Where display values and linear light meet (S29).** A 2D card holds display values, which are the bytes of its picture, and it blends in them (section 3.2). A 3D look works in linear light by its own arithmetic: its shader turns a colour into linear numbers, and its tone step turns the result back, as today. The library converts neither (section 5.3). One rule joins the two: **a card is drawn into the shared picture only where that picture holds display values, which is after the last pass of the look that tones.** Modern at `low` tones inside its forward program, so the cards follow `forward`. Vintage tones in its screen pass, and Modern from `medium` up in `composite`, so the cards follow those. The cards are tested against the depth picture of the scene, at the size at which the look drew it, and they keep their own order among themselves. Where that size is not the size of the toned picture, the card shader samples the depth texture of the scene and compares in the shader. Vintage is the case: its scene and its depth have the 360-line grid, and its screen pass writes a picture of full size. A depth of one size is never attached to a colour target of another. Where the two sizes are equal, the pass may attach the depth and let the GPU test it. So a thing of the world in front of a card still hides it. A card that is drawn by this rule never goes into a target of linear light. It is therefore not lit, not toned and not bloomed, and its edge blends as it does in a 2D game. **Since A17 this rule has a name, the mode `raw`, and it is one of three.** Rule S30 adds `unlit` and `lit`, which a look draws in its scene pass. A-22 and A-24d prove `raw`, and their fixtures name it from A-25c on. One limit follows and is accepted: a clear thing of the world was blended before the cards were drawn, so it does not tint a card behind it. A-22 proves the rule with fixtures in flat colours. A-24d proves it again with a look that tones in its forward program and with one that tones in a later pass.
+
+**S30. Three shading modes, on every material and every drawn thing (A17).** A mesh, a figure and a sprite each take light in one of three ways. `Shading` in `core` is the type.
+
+| Mode | Lights and shadows on it | Drawn | Fog, tone curve, grade and bloom | Depth |
+| --- | --- | --- | --- | --- |
+| `lit` | Yes | In the scene pass of the look | Yes | Tests and writes, as today |
+| `unlit` | None | In the same pass, by the same program without its light term | Yes | Tests and writes, as today |
+| `raw` | None | After the last pass that tones, in display values (rule S29) | None | Tests against the depth of the scene, at the size of that depth, and writes none |
+
+- **Where the mode comes from.** A `Material3D` has `shading`, and `lit` is its value when the file leaves it out (section 5.6). One drawn thing may say its own: `shading` of `Placement3D`, of `FigureOptions3D`, of a sprite, and of the components `material3D` and `sprite3D` of a scene. The thing wins over its material. A sprite that names no material is `unlit`.
+- **`unlit` is the picture without the light.** The standard shader of the look, or the `shader` of the material, gives the base colour as before: the colour map, the colour and the fade. The light term is left out: no sun, no lamp, no shadow on it, no light of the sky, no light field and no ambient occlusion. The colour is read as a colour map is, so the tone step gives back nearly what the picture holds. The passes after it treat the thing as any other: fog lies over it, the tone curve and the grade change it, a bright texel blooms, and every screen filter covers it. It writes depth and its owner id as a lit thing does. A mesh casts its shadow as before, because a caster is a matter of shape. A sprite casts one only with `castsShadow`.
+- **`raw` is for exact bytes.** A texel of full alpha keeps the bytes of its picture or of its palette, at any quality level and in any air. Nothing of the look touches it. A filter that a game turns on comes after it and covers it, as it covers the whole picture, apart from `grade`, which a look draws inside its toning passes (section 5.7). A `raw` thing casts no shadow and writes no owner id. `Picking` finds a `raw` sprite by its quad (section 6.4). The limit of rule S29 holds: a clear thing of the world does not tint a `raw` thing behind it.
+- **One program more, and only where it is asked for.** `unlit` is the feature `UNLIT` of the same TSL module (section 5.5). `raw` is the feature `RAW`, which leaves out the light and the step into linear light, and holds the depth test of rule S29. A sprite with no material needs neither: the plain quad shader of `core/render` draws it. A program with it is built when the first thing asks, and the list of programs to warm holds it for a game whose files name the mode. A feature that is off adds no text, so no program of today gets another hash, and `shaders.snap` gains lines and changes none.
+- **With no look in the game** nothing tones the picture. `unlit` and `raw` are then one draw, with the bytes of A-22, and a thing that says `lit` is drawn `unlit` with a note (section 3.6). Under `plainLook3D()` an `unlit` thing leaves out the one fixed light of that look.
+- **The 2D stage in a game with a look (unit A-25c).** Until A-25c every card of a stage is drawn by rule S29, which is `raw`. From A-25c a card is `unlit` unless it or `module2D({ shading })` says otherwise, so it takes the fog and the tone of the world it stands in. A game that wants the crisp layer of before says `raw`. No approved picture holds a stage beside a look, and the fixtures of A-22 and A-24d say `raw`.
+- **Nothing that is approved moves.** The 22 material files of A-24 leave `shading` out, and so does every scene of the corpus. They are `lit`, by the programs they had. No frame of A-01, no golden picture of A-22 and no picture of the record of A-24d changes, and a test of A-24e reads equal program hashes for all of them.
 
 `core/render` is a second entry point of `core` and not a new package, because A1 asks for fewer packages. The root entry of `core` never imports it, so rules and tests still run in Node with no GPU and with no file of `three`, and a bundle test proves it. `three` is an exact dependency of each package that imports it, which is `core`, `2d` and `3d`. A test fails when two of them name different versions (section 8.6).
 
@@ -3477,7 +3519,7 @@ A test draws every colour of a palette atlas and reads the same bytes back. A se
 
 **A draw that blends writes nothing to `owner`.** That is the rule of today: the old pipelines give the owner target a write mask of zero for such a draw (`modern/surface/draw.ts:106`, `vintage/scene/draw.ts:160`). Through `three` a mask cannot hold it on WebGL2. Where the browser lacks `OES_draw_buffers_indexed`, the library blends every target of a pass with the blending of the material, and a half-clear thing would mix its id into the id behind it. So the pass holds the rule, and no device has to: a scene pass with the output `owner` takes only draws that do not blend. Clear and additive things are drawn by a pass without that output, over the same colour and depth (section 5.4), and a graph that gives `owner` to a pass of clear draws is refused when it is built. The owner target then keeps the id of the solid thing behind them. A fade by ordered coverage does not blend, so it writes its id as today. A test draws a half-clear thing and an additive thing with one id in front of a solid thing with another, and reads the id of the solid one. It runs on WebGPU, on WebGL2, and on WebGL2 with that extension hidden from the library.
 
-**Global values (A13, unit A-24c).** Grass, flags, water and cloth all want the same wind. Today each material would need its own copy of the number, and each copy would have to be set. `globalUniforms` holds such a value once. A game declares the names in `module3D({ globalUniforms: { wind: 'vec3' } })` and sets them with `setGlobalUniform3D`. A TSL module reads one through `globals('wind')` of its build context (section 5.5), which gives the one uniform node of that name. The nodes are made from the declared names, in the order in which they were declared, before any program is built. Only a module that asks can see one, so no existing program changes. A value is presentation: no tick reads it, and a game that sets one from the simulation does so in `onPrepare`. The type lives in `core/render`, so a 2D light node can read the same values.
+**Global values (A13, unit A-24c).** Grass, flags, water and cloth all want the same wind. Today each material would need its own copy of the number, and each copy would have to be set. `globalUniforms` holds such a value once. A game declares the names in `module3D({ globalUniforms: { wind: 'vec3' } })` and sets them with `setGlobalUniform3D`. A TSL module reads one through `globals('wind')` of its build context (section 5.5), which gives the one uniform node of that name. The nodes are made from the declared names, in the order in which they were declared, before any program is built. Only a module that asks can see one, so no existing program changes. A value is presentation: no tick reads it, and a game that sets one from the simulation does so in `onPrepare`. The type lives in `core/render`, so the shader of a sprite and a screen filter of a 2D game can read the same values.
 
 ```ts
 export type RenderTextureDescription = {
@@ -3663,7 +3705,7 @@ The passes that make a look what it is stay the framework's own in every case: t
 
 **A shader is written once, in TSL (A14).** TSL is the shader language of `three`. A shader is a TypeScript function that builds a tree of nodes, and the library writes WGSL from it for WebGPU and GLSL for WebGL2. The first drafts asked for every shader twice, as a `.wgsl` file and a `.glsl` file, joined by a generator. That plan is withdrawn, and this section takes its place.
 
-**Modules.** Shaders sit in the package that uses them. A-21 makes `core/render` with `core/src/render/shaders`, for the functions that 2D and 3D share: colour, full-screen drawing and filters. It also makes `3d/src/shaders/shared` and `3d/src/shaders/plain`. A-21b makes `3d/src/shaders/vintage`, and A-21c makes `3d/src/shaders/modern`. `2d/src/shaders` comes with the sprite card of A-22. The baseline had one WGSL program in `build-3d`, for measurement. At `0b58ac94` every shader stage is in `packages/3d/src`, in 23 files, so `build-3d` holds none and never imports `three`.
+**Modules.** Shaders sit in the package that uses them. A-21 makes `core/render` with `core/src/render/shaders`, for the functions that 2D and 3D share: colour, full-screen drawing and filters. It also makes `3d/src/shaders/shared` and `3d/src/shaders/plain`. A-21b makes `3d/src/shaders/vintage`, and A-21c makes `3d/src/shaders/modern`. `2d/src/shaders` comes with the sprite card of A-22. A-25j moves that module into `core/src/render/shaders` under the name `quadCard`, because a sprite in a 3D scene is drawn by it too (A17). The baseline had one WGSL program in `build-3d`, for measurement. At `0b58ac94` every shader stage is in `packages/3d/src`, in 23 files, so `build-3d` holds none and never imports `three`.
 
 **What the strings do today.** 163 places put a value or a piece of text into a shader with `${...}` (measured, in 32 files). Two more places build a shader by other means. They fall into seven groups, and each has one replacement:
 
@@ -3910,7 +3952,7 @@ export type ShaderFile = {
 | Modern Low | WGSL and GLSL: low forward, contact, FXAA, fog, image light, shadow filter, skinned PBR and splats, water-low | TSL |
 | Modern Medium to Ultra | WGSL only: GTAO, bloom, exposure, light clusters, motion vectors, high forward, screen, resolve, post, water surface, cascades | TSL. Through Gate A they are still offered on WebGPU alone (A4, and point 3 of section 5.2). |
 | Measurement | WGSL only. `build-3d` `measure.ts`, 31 lines. | Not there any more at `0b58ac94`. `build-3d` imports no `three`. |
-| 2D light nodes and filters | None | TSL from their first day |
+| Screen filters, and the quad of a sprite | None | TSL from their first day |
 
 ### 5.6 Materials, lights and atmosphere
 
@@ -3939,6 +3981,8 @@ export type Material3D = {
   params?: Readonly<Record<string, Json>>
   /** Tests or writes the stencil when it is drawn. Section 5.4. Added in A-24c. */
   stencil?: StencilState3D
+  /** How a thing with this material takes light: rule S30 in section 5.1. `lit` when left out. Added in A-24e. */
+  shading?: Shading
   /** @deprecated Temporary, only where the retro light needs another value to match its approved picture. M4A.0 deletes it. */
   retro?: Partial<RetroMaterial3D>
   /** @deprecated Temporary, for the same reason and the physical light. M4A.0 deletes it. */
@@ -4086,6 +4130,7 @@ export type Atmosphere3D = {
   - **Roughness, wear and the tile.** The physical light adds the wear of the mesh to its roughness, up to 1, and to its `normalStrength`, as `material-settings/settings.ts:74` and `:75` do. For a material with a `tile` it writes `repeat` and its roughness with the wear, less `referenceRoughness`. With no `tile` those three numbers stay 0, as today. The physical light draws every surface solid (measured: `material-settings/settings.ts:85` packs no alpha), so it does not read `opacity`, and glass is solid in its pictures as before.
   - **Proof.** A test of A-24 gives each of the 22 files to the material-packing function of each look (which becomes `material()` in A-24d). The numbers that reach the vertices and the uniforms are those of the two tables at the base commit, bit for bit: all 22 names for the retro light, and the 10 names and the 12 fallbacks for the physical light. `examples-3d/modern` changes four materials for the physical light alone (`public/content/materials.json` and `src/main.ts:24`), so its own four files differ from the stock ones only in `physical.albedo` and `physical.emission`.
 - **A cone is two cosines, and a flicker has a seed (unit A-24, measured at `65cf8ee4`).** `cone.inner` and `cone.outer` are the cosines of the two half-angles, as `innerCos` and `outerCos` of today's retro light are (`vintage-3d/src/features/settings/settings.ts:30`). The light is full inside `inner` and gone outside `outer`, so `inner` is the larger number, and both lie between -1 and 1. `vintage-3d/src/features/point-lights/lights.ts:25` and `:26` pack the two as the file holds them, with no `Math.cos` on the way, so no angle is rounded. Only the retro light draws a cone today (measured: no light of `modern-3d/src` has one). `flicker` is today's `amplitude`, `rate` and `seed` under the names `amount`, `speed` and `seed`. The strength is multiplied by `Math.max(0, 1 + amount * Math.sin(time * speed * 2 * Math.PI + seed))`, as `point-lights/lights.ts:18` and `:19` do. `seed` is a phase in radians, which sets two lamps of one speed apart. Left out, it is 0. `lessMotion` holds the flicker still, as today.
+- **Shading on a material and on one drawn thing (A17, unit A-24e).** `shading` of a material is `lit`, `unlit` or `raw`, by rule S30 of section 5.1. A thing in a scene may say its own in `shading` of its `material3D` component. A game that draws by hand says it in `shading` of a `Placement3D`, and a figure in `shading` of its `FigureOptions3D`. Things with one material and two modes are one draw for each mode. The field is optional and no file of today holds it, so the kind `material3D` keeps its format and the 22 files keep their bytes. It is not a shim and M4A.0 keeps it. There is still one material: `unlit` and `raw` are ways to draw it, and no second type.
 - **Values for each instance (A13, unit A-24c).** A field of a `shader` file with `per: 'instance'` is not a uniform of the material. It is a line of the instance block, so a hundred crates with one material and a hundred tints are one draw. A thing in a scene sets its values in `instanceUniforms` of its `material3D` component, and a game that draws by hand gives an `InstanceUniforms3D` with the draw. A value that is left out is the field's `start`. A block holds at most 16 numbers, and a shader that asks for more is an error with its name. Pictures stay fields of the material.
 - **A mood is a file that holds every number of the mood (A12, unit A-24a, measured at `65cf8ee4`).** Today the physical light takes a mood from four tables in code: `lightingMoods3D` in `modern-3d/src/features/exposure/moods.ts`, `moodGrades3D` in `3d/src/features/grade/grade.ts:31`, `moodSun3D`, and `moods3D`, which `modern-3d/src/features/tone-map/grade.ts:4` puts together. Each number has one field and goes into its file as the code holds it. The paths in the table are in `modern-3d/src/features`.
 
@@ -4151,6 +4196,37 @@ export type Atmosphere3D = {
 - **Cloth keeps its simulation in `characters-3d`.** Only the last step, which reads a finished panel in the shader, becomes the TSL module `shared/cloth`.
 - **The `figure` example is the proof that is not traded away.** `packages/examples-3d/figure` shows these characters as mesh, as splats and side by side, with cloth in the wind, in both looks. The owner names it `E3-04` and asks that it draws through the swap. A-22a proves the drawing on fixtures: the robot against the CPU raster, the approved splat pictures `statue.txt` and `crate.txt` through the test that reads them with neither file changed, `bone-rows` on both backends, and a clothed figure against the vertices that plain TypeScript works out. A-24d then moves the example itself, and its pictures are part of the review of rule P3. The spike tried no skin and no cloth, so A-22a is the first proof of both.
 
+**Sprites in the world (A17, unit A-25k).** A sprite in a 3D scene is the quad of section 3.6 at a place in metres. Pixel-art figures in a lit room of meshes, the style that is known as HD-2D, need nothing else.
+
+```ts
+/** A sprite in a 3D scene. `QuadOptions`, `Shading` and `Billboard` are in section 3.6. */
+export type Sprite3D = QuadOptions & {
+  /** Where the pivot of the sprite stands. */
+  position3D: Vector3D
+  /** Read with `billboard: 'free'` alone. Left out, the sprite faces along `+z`. */
+  rotation3D?: Quaternion3D
+  /** Multiplies the size. 1 when left out. */
+  scale?: number
+  /** `free` when left out. */
+  billboard?: Billboard
+  /** A name from `sortingLayers` of the scene. It orders blended sprites. Left out, the first layer. */
+  sortingLayer?: string
+}
+export declare function drawSprite3D(renderer: Renderer, id: string, sprite: Sprite3D): void
+```
+
+- **Size and place.** A picture of `w` by `h` pixels is a quad of `w / pixelsPerUnit` by `h / pixelsPerUnit` metres, times `scale`. With `pixelsPerUnit` left out, 100 pixels are a metre. The pivot stands at `position3D`, and it is the middle when it is left out. A figure that stands on a floor says `pivot: [0.5, 1]`.
+- **Three ways to face.** `free` keeps `rotation3D`, for a poster on a wall. `y` turns the quad round the upright axis until it faces the camera, so a figure stays upright. `camera` lays it parallel to the screen, for a spark or a marker. The turn is worked out in the vertex stage from the view of the frame. It costs no draw, it follows every pane and every camera, and in a shadow map the quad keeps the facing that it has for the camera of the frame.
+- **Shading.** A sprite is `unlit` when it says nothing, `lit` when it says so or names a material that is, and `raw` for exact bytes (rule S30). A `lit` sprite takes the sun, the lamps and their shadows on the face of its quad, bent by `normalMap`. Both sides are lit: the normal turns to the viewer. With `material`, the picture takes the place of the colour map, and the roughness, the metal, the glow and the `shader` of the material hold. With none, a lit sprite is matte.
+- **Crisp pixel art.** `filter: 'nearest'` reads one texel and uses no smaller copy of the picture, so a turned, tilted or scaled sprite keeps hard texels.
+- **Cutout and shadows.** `cutout` is 0.5 when it is left out. A texel under that share of alpha is not drawn, and the rest is solid: it writes depth and its owner id, and the depth buffer puts it in order with the meshes. With `castsShadow` it is drawn into the shadow maps by the feature `DEPTH_ONLY` with the same test, so the shadow has the outline of the picture.
+- **Blended sprites.** `cutout: 0` blends the sprite by its alpha. It is drawn with the clear things of the scene, after the solid ones, in the order of `sortingLayer`, then `order`, then from far to near. It writes no depth and no owner id, as every draw that blends (section 5.3), and it casts no shadow.
+- **Picking.** A solid sprite answers through its owner id. A blended or a `raw` one is found by its quad (section 6.4).
+- **Clips.** A thing with the components `sprite3D` and `clip2D` shows the picture of the clip, frame by frame. A game that draws by hand asks `clipPicture2D` for the id. The kind and both functions are in `core`, so `3d` imports nothing of `2d`.
+- **One draw for many.** Sprites of one atlas, one mode and one material that follow each other are one instanced draw, by the batch of `core/render` that the 2D stage uses.
+- **In a scene file.** The component `sprite3D` holds `picture` and the fields of `Sprite3D` but the place and the turn, which are the object's. `sortingLayers` of a `scene3D` lists the layer names from back to front. Both are optional, so `scene3D` keeps its format, and a scene with neither builds no new program.
+- *Planned, not measured.* The spike drew cards against the depth of a 3D scene, with both cameras (section 3.11). It lit no card and cast no shadow from one. The first commit of A-25k is the fixture that proves a lit quad equal to a wall of the same material at the same place.
+
 ### 5.7 Filters
 
 ```ts
@@ -4182,11 +4258,12 @@ export declare const lcdFilter: ScreenFilter
 | `crt` | display | New. Beam width, scan lines, mask, warp and glow. Off by default. |
 | `lcd` | display | New. Sub-pixel grid and slight persistence. Off by default. |
 | `pixel` | scene | Name reserved. Vintage Low/High Pixel is a later spec. |
+| `paletteSnap` | scene | New in A-25c, as `paletteSnapFilter`. Each colour goes to the nearest one of a palette, compared in Oklab. Its settings name a `palette` file. Off unless a list names it. |
 | Custom | either | A studio's own `ScreenFilter`, or a `shader` file with `use: 'filter'` |
 
-- `ScreenFilter` lives in `core/render`, so the same three filters work over 2D and 3D pictures.
+- `ScreenFilter` lives in `core/render`, so the same filters work over 2D and 3D pictures. A `scene2D` may hold a list of its own, in the same form (section 3.9).
 - Filters are a list in `look3D`: `filters: [{ id, name, settings, on }]`. Order in the list is order on screen inside one space. The list is edited with the same ops as other content.
-- **A filter is a function from picture to picture, and a list of filters is a fold.** The spike swapped two filters, and the picture changed as the fold says (section 3.11). In 3D the graph makes one render node of each filter but `grade`, so it gets tracing, budgets and errors for free. In 2D the runner for full-screen steps in `core/render` runs the same list after the light nodes (section 3.6). The shader is one `ScreenShader` for both. There is no second form of it and no binding to fill in.
+- **A filter is a function from picture to picture, and a list of filters is a fold.** The spike swapped two filters, and the picture changed as the fold says (section 3.11). In 3D the graph makes one render node of each filter but `grade`, so it gets tracing, budgets and errors for free. In a 2D game with no look the runner for full-screen steps in `core/render` runs the same list over the picture of the stage. In a game with a look the filters cover the stage and the world together, because both are in one picture (rule S29). The shader is one `ScreenShader` for both. There is no second form of it and no binding to fill in.
 - **`grade` is one function, and in 3D the passes that tone call it (unit A-25).** Today `tone` in `look/shaders.ts` is the grade and the tone curve in one. Exposure and white balance come before the curve, and contrast, saturation, the vignette and the grain come after it. Four places call it: the two forward programs of Modern (`pbr/low.ts`, `pbr/high.ts`), `composite` of Modern (`post/post.ts`), which also sharpens, and the screen pass of Vintage (`vintage/screen/shaders.ts`). A node of its own after those passes would grade a picture that is toned already, and every frame would change. So `gradeFilter` in `core/render` is that one function with its `GradeSettings`, written once in TSL, and the same passes call it where they call `tone` today. No pass is split. In a 3D look the entry `grade` of the filter list holds the settings and says whether a grade is drawn, and it adds no node. Its place is fixed by the passes, before every other filter of the list, and `automata check` notes a list that puts another scene filter in front of it. In a 2D game no pass holds it, so there `gradeFilter` is a step of the runner like any other filter. The tone curve is off in 2D. A 2D picture holds display values already, and `tone` skips both of its curves when the curve setting is below zero (`film[4].x < 0`), which is the value that 2D gives. So neutral settings leave a 2D picture unchanged, and a test of A-25 reads equal bytes. Whether the grade of 3D becomes a node of its own is a question for M4A.0, with pictures that the owner approves.
 - **The CRT filter is written from the physics of the screen and not from another shader.** The author of A-25 starts from the signal: a line of light with a Gaussian profile, whose width grows with brightness, a mask of red, green and blue stripes, and a curved glass. The unit writes these equations in its description first. Nobody opens an existing CRT shader for it. If somebody wants to use published code instead, its licence is read at the original source and recorded in `THIRD_PARTY_NOTICES.md` before a line is copied.
 - The shell's HUD and menus are HTML above the canvas, so a filter never distorts text. A screen inside the scene uses a `RenderTexture` with its own filter list.
@@ -4288,7 +4365,9 @@ export declare function editorPanes(renderer: Renderer, panes: readonly ViewPane
 | Splat figures | Yes | Yes |
 | Orthographic cameras | Yes | Yes |
 | `grade`, `crt`, `lcd` filters | Yes | Yes |
-| 2D sprites, tilemaps, planes, light nodes, bloom, palette snap | Yes | Yes |
+| 2D sprites, tilemaps, planes, haze and palette snap | Yes | Yes |
+| Sprites in a 3D scene, the three ways to face, `unlit` and `raw` on every drawn thing | Yes | Yes |
+| Lit sprites with cutout shadows, on a 2D stage and in a 3D scene | Yes | Yes, with the passes that the level has there |
 | Custom filter or material | Yes, one TSL module | Yes, the same module. One that needs compute is left out there, with a note of `automata check`. |
 | Compute nodes, `light-clusters` | Yes | No. `fit` turns `clusteredLights` off, the forward pass tests every light, and `lowered` gives the reason (A12). A node of a game with `compute: 'optional'` is left out in the same way. Only a node that says `compute: 'required'` stops the graph when it is built, with its name (section 5.4). |
 | `RenderTexture`, `owner` picking, editor overlay | Yes | Yes. The owner id is two 8-bit channels on both, because an integer target fails here. A draw that blends writes no id on either, with `OES_draw_buffers_indexed` or without it (section 5.3). |
@@ -4322,8 +4401,8 @@ The budgets of `modernTiers3D` do not change: passes, triangles, draws, figures,
 | Time | `timerAfter(simulation, ticks)`, `timerDone`, `gameTick`, `startTween`, `startTimeline`, `startScene`, `stopScene` |
 | Sound and words | `playSound(simulation, id)`, `playMusic`, `popup`, `notice`, `hint` |
 | 2D | `clear2D(renderer)`, `drawRect2D`, `drawCircle2D`, `drawLine2D`, `drawText2D`, `drawSprite2D`, `drawTilemap2D`, `drawEntities2D`, `view2D` |
-| 2D scene, camera and movement | `playClip2D`, `cameraRig2D`, `useCamera2D`, `lightNodes2D(id)`, `drawOnPlane2D`, `lamp2D`, `movePlatformer2D` |
-| 3D scene | `loadScene3D`, `loadEnvironment3D`, `loadCharacter3D`, `spawnFigure3D`, `playClip3D`, `changeObject3D`, `placeOf3D` |
+| 2D scene, camera and movement | `playClip2D`, `cameraRig2D`, `useCamera2D`, `drawOnPlane2D`, `movePlatformer2D` |
+| 3D scene | `loadScene3D`, `loadEnvironment3D`, `loadCharacter3D`, `spawnFigure3D`, `drawSprite3D`, `playClip3D`, `changeObject3D`, `placeOf3D` |
 | 3D view | `cameraRig3D`, `useCamera3D`, `cameraRay3D`, `project3D` |
 | 3D shapes | `createMeshBox3D`, `createMeshSphere3D`, `createMeshCapsule3D`, `createMeshCylinder3D`, `createMeshPlane3D`, `createMeshHeightmap3D` |
 | Images | `createImageColour`, `createImageGradient`, `createImageChecked`, `createImageNoise` |
@@ -4540,6 +4619,7 @@ export declare const picking: RendererKey<Picking>
 `PickResult` and `Picking` live in `core`. The name does not hide TypeScript's own `Pick`. A 2D stage answers with entities and interface elements, and a 3D stage uses all four layers.
 
 - `object` picks read one pixel of the `owner` target, so they match what the player sees, including splats and cut-out materials. The read is asynchronous on WebGPU.
+- **A sprite is picked as it is drawn (A17, units A-25k and A-29).** A solid sprite writes its `owner`, so a clear texel of its picture lets the pick through to what stands behind. A blended or a `raw` sprite writes none. `Picking` finds it with a ray against its quad, on the layer `object`, and the nearer of the two answers is the result. A 2D stage answers in the same way.
 - `ground` picks use `worldQuery3D().ray`, which is exact and immediate.
 - **A ray against a mesh is fast for a tool (A16, unit A-29).** The `owner` target says which thing is under the pointer. An editor also asks where on its mesh, and a ray against every triangle is slow: 300 rays took 1,335 ms on the test mesh of the audit. `three-mesh-bvh` 0.10.1 builds a tree for a mesh once, in 27 to 41 ms, and the same rays then took 16 ms with equal distances. `Picking` and the rays of an editor use it, on the meshes that the renderer already holds. `rayMesh3D` keeps its plain form for code that has no renderer.
 - **A tree never changes what is drawn.** Every tree is built with `indirect: true`. Without that option `MeshBVH` sorts the index of the geometry that it is given, and 3,046 of the 3,072 entries of the audit's mesh moved. The renderer draws from the same index. A test hashes the index and the vertex data of a mesh before and after its tree is built and finds them equal.
@@ -4740,7 +4820,8 @@ A play or a test state that holds one of these can only be replayed with `develo
 | A content kind | `engine.kinds(kind({...}))` or a JSON Schema file in `content/kinds/` | None |
 | An action for rules, or a step for sequences | `action({...})` with a schema for its settings | None |
 | A material effect | A `shader` file, and `Material3D.shader` that names it | None |
-| A render pass | `RenderNode3D` in `module3D({ nodes })`, or `LightNode2D` in `module2D({ nodes })` | None |
+| A render pass | `RenderNode3D` in `module3D({ nodes })`. A 2D game adds a full-screen step as a `ScreenFilter`. | None |
+| The look of a sprite | A `shader` file with `use: 'material'`, which `shader` of a sprite names, or a `material3D` file | None |
 | A change to what one frame draws | `beforeDraw3D` | None |
 | A screen effect | `ScreenFilter` in the `filters` of either module | None |
 | A portal, an outline through a wall, a mask | `stencil` on a material or on a node (section 5.4) | None |
@@ -4998,7 +5079,7 @@ The workspace has 18 package folders today and 16 after this spec.
 | Package | Source lines | Feature folders | After | Change |
 | --- | ---: | ---: | --- | --- |
 | `core` | 6,334 | 30 | Kept | Gains engine, feel, content operations, assets, sync and host, and the `/render` entry, which holds the one `three` renderer (A14) |
-| `2d` | 978 | 8 | Kept | `module2D`, scenes, clips, cameras, tilemaps, light nodes, platformer movement. Loses `pixi.js` in A-22. |
+| `2d` | 978 | 8 | Kept | `module2D`, scenes, clips, cameras, tilemaps, sprites on the shared quad, platformer movement. Loses `pixi.js` in A-22, and its card batch to `core/render` in A-25j. |
 | `3d` | 8,792 | 83 | Kept | Gains `/vintage` and `/modern`, the render graph, and the `sectors3D` schema in `/scene`. Loses its own GPU layer in A-24d. |
 | `vintage-3d` | 2,839 | 20 | **Deleted** | Moves to `3d/src/vintage` |
 | `modern-3d` | 3,860 | 30 | **Deleted** | Moves to `3d/src/modern` |
@@ -5033,7 +5114,7 @@ removed   shell -> 2d, vintage-3d -> 3d, modern-3d -> 3d
 added     rooms/sync -> core
           2d, 3d -> core/render
           tools -> art, build-3d -> art
-kept out  3d -> build-3d, 3d -> worlds, 2d -> 3d
+kept out  3d -> build-3d, 3d -> worlds, 2d -> 3d, 3d -> 2d
 
 outside   three <- core (the /render entry only), 2d, 3d     added in A-21, A14
           pixi.js <- 2d                                       removed in A-22
@@ -5042,6 +5123,8 @@ kept out  three <- the root of core, 3d/scene, 3d/bake, build-3d, and every file
 ```
 
 Section 8.6 has the list of outside packages, with the unit and the version of each.
+
+**`2d` and `3d` never import each other (A17).** A sprite is drawn in both, so what it needs is below both: `QuadOptions`, `Shading`, `Billboard` and the kind `clip2D` in `core`, and the batch of quads with its unlit shader in `core/render`. A lit 2D game names both modules in its own `defineGame`, and that is the only place where the two meet. `tests/package-boundaries.test.ts` holds both edges out.
 
 **`art` sits at the bottom.** It imports no package of this repository. `tools` uses its check in `automata check`, and `build-3d` uses it in `asset prepare` (section 9.6, A-01c). Both read the entry `@automataframework/art/pixels`, which has no Node import, so the same check runs in a page.
 
@@ -5099,7 +5182,7 @@ Line counts are measured at the baseline for the listed folders. RF-11 changes t
 | `rules` | rules, rule-parameters, episodes | 488 |
 | `view` | stage contract | 209 |
 | New | `engine` (with events), `schedule`, `scenes`, `tweens`, `feel`, `operations`, `references`, `assets`, `sync`, `host`, `remote` | Planned, each under 500. The camera request stack goes into `view`. |
-| New, `/render` entry only | `owner`, `programs`, `screen-steps`, `filters` | Planned, each under 500. Made in A-21 to A-25. `owner` holds the `three` renderer, and `screen-steps` runs full-screen steps for 2D light and for filters. None takes a line from the GPU layer of the looks, which is deleted (A14). The graph is a module of `3d` (rule S18). |
+| New, `/render` entry only | `owner`, `programs`, `screen-steps`, `filters`, `quads` | Planned, each under 500. Made in A-21 to A-25, and `quads` in A-25j from the card batch of `2d`. `owner` holds the `three` renderer, and `screen-steps` runs full-screen steps for filters. None takes a line from the GPU layer of the looks, which is deleted (A14). The graph is a module of `3d` (rule S18). |
 
 **`extensions`: 55 to 18**
 
@@ -5308,7 +5391,7 @@ Measured at the baseline: `README.md`, `LICENSE` (MIT), `AGENTS.md`, `REVIEW.md`
 | `.github/pull_request_template.md` | Why, what changed, proof, preview link, and the nine questions from section 1.5 |
 | `THIRD_PARTY_NOTICES.md` | Every outside work this repository contains or ports code from, with its licence text. Section 9.5. |
 | `docs/cheatsheet.md` | Section 6.1 |
-| `docs/guides/` | One page and one picture each: first 2D game, first 3D game, how a hit feels, 2D light and depth, looks and filters, materials and lights, characters, rooms and portals, cutscenes and missions, saves and replays, editing content, writing an extension, exporting |
+| `docs/guides/` | One page and one picture each: first 2D game, first 3D game, how a hit feels, sprites, light and depth in 2D and 3D, looks and filters, materials and lights, characters, rooms and portals, cutscenes and missions, saves and replays, editing content, writing an extension, exporting |
 | `docs/architecture.md` | The diagram in 1.2, the package graph and the module policy |
 
 Pictures in guides come from `automata shot` on a named test state, so they can be made again. A test checks that each picture's source still exists. It does not compare pixels.
@@ -5531,7 +5614,7 @@ The package's texts still name a palette it used at first. The 256-colour list s
 7. Units run in the order of the rows, one at a time. The numbers are names, not an order. *Needs* lists what a unit uses directly. A row never needs a later row. A script checked the table for that.
 8. **Every unit can be taken back.** It is one merge commit, and reverting it leaves `main` green as long as no unit that needs it has merged. The *Undo* column says what else is needed, above all for file formats. "Revert" means nothing else is. A-24d has the most units after it. So its pictures are signed before the next unit of phase 3 merges (rule P3, part 4), and the packet of Gate A names the way back for both moves.
 9. Sizes are relative: S, M, L. They describe the amount of change and are not time estimates. Nothing larger than L is allowed. A unit that grows past it is split before review.
-10. **The work runs without waiting for the owner until Gate A.** Gate 1 and Gate 2 are checks by machine and by an independent reviewer. A new picture gets an independent visual review before its merge, and the owner sees all of them together at Gate A. A picture that rule P3 records again is put to the owner as soon as its review has passed, and it is signed at Gate A at the latest. Phase 3 waits for the owner at three named points, and phase 2 goes on at each: the dependency and the `K16` question in A-21, and the 3D record of A-24d, which A-24b waits for (section 10.6). Apart from those, the work pauses at once and asks the owner in these cases only:
+10. **The work runs without waiting for the owner until Gate A.** Gate 1 and Gate 2 are checks by machine and by an independent reviewer. A new picture gets an independent visual review before its merge, and the owner sees all of them together at Gate A. A picture that rule P3 records again is put to the owner as soon as its review has passed, and it is signed at Gate A at the latest. Phase 3 waits for the owner at three named points, and phase 2 goes on at each: the dependency and the `K16` question in A-21, and the 3D record of A-24d, which A-24e and A-24b wait for (section 10.6). Apart from those, the work pauses at once and asks the owner in these cases only:
     - A state hash changes that the unit's row does not name.
     - A frame hash or an approved golden picture changes in a unit whose row names neither rule P3 nor that change, or in a unit of rule P3 beyond what its reviewer accepted.
     - A bake digest changes.
@@ -5609,7 +5692,7 @@ A-01a and A-01b are named because no unit of phase 1 needs them. With them the g
 
 **Phase 3: render, on `three` (A14)**
 
-The phase builds the new renderer beside the old one and moves each stage across once. A-21 is the go or no-go: it brings in `three`, puts two questions to the owner, opens the render owner and builds the shader tools with the shared shaders. A-22 moves the 2D stage, which CI can test. A-21b and A-21c write the Vintage and the Modern shaders in TSL. A-22a, A-23 and A-24 build figures, the graph and materials on the render owner and prove them with fixtures, while the old GPU layer still draws every 3D frame. A-24a puts the looks and the atmospheres into files on that old renderer, with every frame equal bit for bit. A-24d then moves all of 3D in one unit and deletes the old layer. A-24b, A-25 and A-24c work on the new record. **Two units record pictures again under rule P3: A-22 for 2D and A-24d for 3D.** No other unit of this spec may. The audit of this amendment split two units that had grown past L (rule 9): A-21 into A-21, A-21b and A-21c, and A-24a into A-24a and A-24d. The render owner moved from A-22 into A-21 with that, because the tools of A-21 need it.
+The phase builds the new renderer beside the old one and moves each stage across once. A-21 is the go or no-go: it brings in `three`, puts two questions to the owner, opens the render owner and builds the shader tools with the shared shaders. A-22 moves the 2D stage, which CI can test. A-21b and A-21c write the Vintage and the Modern shaders in TSL. A-22a, A-23 and A-24 build figures, the graph and materials on the render owner and prove them with fixtures, while the old GPU layer still draws every 3D frame. A-24a puts the looks and the atmospheres into files on that old renderer, with every frame equal bit for bit. A-24d then moves all of 3D in one unit and deletes the old layer. A-24e, A-24b, A-25 and A-24c work on the new record. A-24e adds the shading modes of rule S30 and changes no picture of that record (A17). **Two units record pictures again under rule P3: A-22 for 2D and A-24d for 3D.** No other unit of this spec may. The audit of this amendment split two units that had grown past L (rule 9): A-21 into A-21, A-21b and A-21c, and A-24a into A-24a and A-24d. The render owner moved from A-22 into A-21 with that, because the tools of A-21 need it.
 
 | Unit | Needs | Work | Size | Accepted when | Undo |
 | --- | --- | --- | --- | --- | --- |
@@ -5623,41 +5706,46 @@ The phase builds the new renderer beside the old one and moves each stage across
 | **A-24** Materials, lights, shaders | A-23, A-17a | `material3D` with `linearColour` and `emissiveStrength`, and the 22 files that hold both material tables (section 5.6). Unified `Light3D` with `lamp`, `linearColour`, the `seed` of a flicker and a cone as two cosines, and with `kelvin`, `ambient`, `sunKey` and `shadowRadius` on a sun. The one rule for the colour of a light, with its two checks. The kind `shader` as the name of a TSL module, with `shaders` in `ModuleOptions3D` (section 5.5), the name table in 5.6, and `tests/gate-a-shims.test.ts` with the first three shims. The node materials of both lights, built on the render owner beside the old ones. `ClusteredLighting` of `three` as a candidate for the node `light-clusters`, beside the framework's node, by the two steps of section 5.4. | L | Frames equal through the override blocks, bit for bit, because the old pipeline still draws. Each sun of `moodSun3D`, and one with no `ambient`, gives the colour, the sky and the power of `sunlight3D` at the base commit, number for number. A sun whose `colour` is not the rounding of its `kelvin` is a problem with a fix, and so is a light whose `colour` is not the rounding of its `linearColour`. A sun with both `kelvin` and `linearColour` is a problem. Each of the 22 material files gives both lights the numbers of `surfaceMaterials3D` and of `modernMaterials3D` at the base commit, bit for bit, the 12 fallbacks of the physical light among them. A Vintage sun with `linearColour`, `sunKey` and `shadowRadius`, and a lamp with a cone and a flicker, pack the light block of the base commit, number for number. A `shader` file that names a test module draws on the render owner, on both backends. A file that names a module nobody offers is a problem with the closest names. Each node material is within one colour level of its TypeScript reference for a lit sphere. The candidate for `light-clusters` builds on WebGPU and lights a fixture of many lamps within one colour level of the framework's node, or the report says where it differs. Its look is judged in A-24d. The shim test fails on a planted fourth block. | Revert, with its files |
 | **A-24a** Looks and atmosphere as files | A-24 | On the old renderer, which still draws every frame. `look3D` and `atmosphere3D` as files. `look3D` is the flat `LookSettings3D` of section 5.2 from its first day, with `passes` and `qualityPresets3D`, and with `gridLines`, `jitter`, `ditherFades` and `splatSky`. `LookAdapter3D` hands the old pipelines the numbers of the files, in the two settings types that they read today. `bark` in `Placement3D` (for `drawModel3D` and shape draws) and `FigureOptions3D` takes the place of the function of the look. The stage takes the `pixelRatio` cell of the look before the cap of the shell (section 5.2). The eleven atmosphere files of section 5.6, with `meter`, `gains`, `figureRim` and `grade`, and with `daylight`, `knee`, `emissiveReflection`, `lowSun`, `lightKey` and `ambientStrength` for the retro light, the type `GradeSettings`, and the one rule that joins the grade of the air and of the look. `module3D` draws with the first look of `looks` when none has the `lighting` of the file (section 5.2, point 6). The nodes of A-23, which draw no game yet, read their line of `passes` by the table of section 5.2. `hybridScreen` joins the shim test. | L | **Every frame hash of A-01 is equal, bit for bit,** and so are the trace, the shader text snapshots, the state hashes and the bake digests. This is the proof that the files hold today's numbers, and it comes before any 3D picture may move. Presets load from files. For each of the six atmosphere files of `modern`, the numbers that reach the grade and the fog of a frame are those of today's tables, one by one. For each of the five files of `vintage`, the uniforms of a frame are those of the base commit, number for number. A search of `3d/vintage` finds no comparison with the name of a mood and no table by one. A file with a `lighting` that no look of the game draws is drawn by the first look, and nothing throws. The canvas of every example has the size of A-01 at each level, and that of `examples-3d/modern` follows its four cells. Each node of A-23 gets from each preset, at each level, the numbers that the old pipeline gets, one by one. | Revert, with its files |
 | **A-24d** The move of 3D onto `three` | A-24a, A-21a | **The move (A14), and nothing else.** `module3D` draws the plain look, Vintage and Modern through the graph of A-23 on the render owner, with the figures of A-22a and the materials of A-24, from the files of A-24a. `nodes` and the full `LookDefinition3D`. The candidate nodes of `three` from A-23 and A-24 draw the corpus and are judged (section 5.4). `packages/3d/src/gpu.ts`, `gpu/`, `gpu-webgl2/` and `gpu-webgpu/`, the old pipelines with `LookAdapter3D`, `FramePipeline3D`, the two settings types and their `RangeError`, and the last shader strings are deleted. The pipeline manifests of the looks. The six harnesses and the three recording tests of section 5.3 change to the extension helper, and the runs on the old pipeline go with it. **Rule P3 applies to every 3D picture.** | L | Rule P3 for both presets at every level and in every atmosphere that the corpus of A-01 holds, and for the `figure` example: each frame beside its approved picture and their difference, reviewed, with each pass named that runs on a node of the library. A pass whose candidate the reviewer or the owner rejects runs on the framework's arithmetic of A-23, and the report says so. The frames, the trace and the shader hashes are then recorded again in the setup of rule 3. The approved pictures stay beside the new record until the owner signs (`[!]`). The owner is asked at once, because A-24b waits for the signature (rule P3, part 4). State hashes and bake digests are equal, bit for bit. The numbers that reach each node are those that A-24a proved, one by one. `pnpm test:browser:3d` passes locally on Linux and on a Mac. A search finds no file of the old GPU layer and no shader string. No integer target is made on WebGL2, and no test asks WebGL2 for an extension outside the recorded list. The two fixtures of rule S29 pass with a look that tones in its forward program and with one that tones in a later pass. No pipeline is made after the first frame of a warmed 3D example. The budget tests pass with the counts of section 5.9, and the bundle of one 3D game is recorded. Nothing names the four deleted types. A search of the nodes finds no test of the name of a level and no read of `modernTiers3D`. The `vintage` preset draws its halo with `bloom: 1` and adds no node of the bloom chain. | Revert. The old GPU layer and the old pipelines come back with it. The files of A-24a stay. |
+| **A-24e** Shading on every material and draw | A-24d | Rule S30 of section 5.1, and section 5.6: the type `Shading` in `core`, and `shading` on `Material3D`, on `Placement3D`, on `FigureOptions3D` and on the component `material3D`. The feature `UNLIT` of the standard shader of the plain look and of each light, for meshes, skinned figures and splats, and the feature `RAW` with the draw after the last pass that tones, by the depth rule of S29. No file of the presets and no scene of the corpus names the field. **It does not merge before the owner has signed the 3D record of A-24d** (rule P3, part 4). | L | The owner's signature of the 3D record is in the description. No frame of the record of A-24d, no program hash of today and no bake digest changes. `shaders.snap` gains lines and changes none, and the 22 material files are equal byte for byte. A fixture draws one box, one skinned figure and one splat figure in each mode under each preset. The `lit` one is the frame of today. The `unlit` one equals its base colour after the fog and the tone that plain TypeScript works out, within the tolerance the 3D tests use. It takes no shadow, and the box still casts one. The `raw` one holds the bytes of its picture at every level, behind and in front of a thing of the world, with a look that tones in its forward program and with one that tones in a later pass. `shading` of one draw wins over its material. A hundred boxes with one material and one mode are one draw in the trace. A game that names no mode builds no new program. Equal on WebGPU and WebGL2. | Revert |
 | **A-24b** Every pass setting alone | A-24d | Section 5.2, points 2, 3, 5 and 6: `fit` with its reasons, which on WebGL2 sets each line that differs from its `low` value, `Render3D.lowered` and `LookPort.lowered` with the entries for a line, for `lighting` and for a node that was left out, the notes of `automata check` for a pass that is left out and for a setting that nobody reads, `modernTiers3D` cut down to its ten budgets, and `effectQuality3D` deleted with its test case. **It does not merge before the owner has signed the 3D record of A-24d, repairs included** (rule P3, part 4). | M | The owner's signature of the 3D record is in the description. Frames equal to the record of A-24d for both presets at every level. A test changes each line of `PassSettings3D` alone and sees what the table of section 5.2 names for that line, so no line is without an effect. The two mixes of point 5 build a graph, draw, and name what was left out. On WebGL2 the list of what was turned down names each line and its reason, `clusteredLights` among them and `shadowReach`, which goes from 8 to 16, and the graph is built. Each of `gridLines`, `jitter`, `ditherFades` and `splatSky` alone changes what point 5 names for it. A game with only `vintageLook3D()` and a file with `lighting: 'physical'` draws, and `lowered` holds the one entry of point 6. A search finds no place that refuses a setting because of another one. | Revert |
 | **A-25** Filters, editor overlay and panes | A-24d, A-22 | `ScreenFilter` in both modules, with its shader as a TSL function from picture to picture and the runner for full-screen steps in `core/render` (section 5.7). `gradeFilter` as the one name of the grade function, which the passes that tone go on calling where they stand, so no pass is split. `crt` and `lcd` added, both off by default. `editorModule3D`, `editorOverlay` and `editorPanes`, with own targets and history for each pane, for the panes `game`, `free` in perspective and `flat` (section 5.8). It adds the sizes `phone-390` and `computer-1920` to `automata shot` and makes the CRT and LCD stills with them (section 5.7). | L | No frame of the newest record and no golden picture changes, and no program hash of a pass that grades moves. A 2D game with `gradeFilter` in its list draws the grade that plain TypeScript works out, with the tone curve off, and neutral settings leave its picture equal byte for byte. An independent visual review looks at the CRT and LCD stills. They are provisional until the owner signs them off at `[!]` Gate A. The overlay never appears in a capture. Three panes show no trace of each other's last frame. | Revert |
 | **A-24c** Stencil, global values, values for each instance, debanding | A-24d, A-25 | Sections 5.3 to 5.7: `stencil` on `DrawState`, `Material3D` and `RenderNode3D` with the format `depth24plus-stencil8`, `globalUniforms` with `setGlobalUniform3D` and `globals` in the build context of a shader, `per: 'instance'` with the instance buffer, and `deband` in `grade`. *First the proof that a stencil works through `three` on WebGPU and on WebGL2,* which the spike did not try. | L | No frame of the newest record, no program hash and no count of GPU bytes changes, because nothing uses any of the four. A fixture draws a square only where a mask wrote the stencil, equal on both backends. A hundred boxes with one material and a hundred tints are one draw in the trace. A value that is set once reaches two shaders. A capture with `deband` on is equal twice. | Revert |
 
-**Gate 2, after phase 3.** It works like Gate 1 and needs A-17d, A-18a, A-20, A-21a, A-24b and A-24c. It passes when all of these hold. The browser suite is green, with the six 3D packages run locally through `pnpm test:browser:3d`, because CI has no GPU runner. Every frame hash equals the newest record. Every picture that rule P3 recorded again has its review. State hashes and bake digests equal those of A-01, bit for bit. The times are within the limit of rule 3 on Linux and on a Mac. Both looks run for 600 frames on the phone that the owner names, if the owner has one at hand. If not, desktop Chromium stands in, the report says `Real-device performance not measured`, and the gate passes. The phone is then signed off at `[!]` Gate A (section 3.11). An independent visual review compares both looks with the pictures from A-01 at full size, by rule P3, and an independent reviewer answers the checklist for phases 2 and 3. If the work stops here, the repository has one finished renderer, and it draws 2D and 3D.
+**Gate 2, after phase 3.** It works like Gate 1 and needs A-17d, A-18a, A-20, A-21a, A-24e, A-24b and A-24c. It passes when all of these hold. The browser suite is green, with the six 3D packages run locally through `pnpm test:browser:3d`, because CI has no GPU runner. Every frame hash equals the newest record. Every picture that rule P3 recorded again has its review. State hashes and bake digests equal those of A-01, bit for bit. The times are within the limit of rule 3 on Linux and on a Mac. Both looks run for 600 frames on the phone that the owner names, if the owner has one at hand. If not, desktop Chromium stands in, the report says `Real-device performance not measured`, and the gate passes. The phone is then signed off at `[!]` Gate A (section 3.11). An independent visual review compares both looks with the pictures from A-01 at full size, by rule P3, and an independent reviewer answers the checklist for phases 2 and 3. If the work stops here, the repository has one finished renderer, and it draws 2D and 3D.
 
-**Phase 3b: game feel and 2D**
+**Phase 3b: game feel, sprites and 2D**
+
+The sprite units stand beside the 2D units on purpose (A17). A-25j makes the one quad before planes use it. A-25k puts it into a 3D scene, and A-25c lights it on a 2D stage. So a sprite is already there when cameras (A-26), animation states (A-28), picking (A-29) and the Studio contracts (A-25g, A-30b) are built, and each of those names it.
 
 | Unit | Needs | Work | Size | Accepted when | Undo |
 | --- | --- | --- | --- | --- | --- |
 | **A-25f** Emitters | Gate 2, A-24d | The kind `emitter` and its runtime for 2D and 3D (section 12.7). It takes a plain tick, and callers give it `state.tick`. | M | The same emitter gives equal particles on two machines and after a seek | Revert |
 | **A-25a** Feel table, hitstop, slow motion | A-25f, A-12, A-17a, A-18 | Section 2.14, with `gameTick`. The callers of emitters change to it. Room **protocol 3**, because a saved frame holds `frozenPresses` and `frozenCommands`. Rename the shell's `createFeel`. Change two tests on purpose: case A23 in `feel.test.ts`, and `effects.test.ts:61`. | L | Ten hits in one tick give the moment of one hit. A run with hitstop replays and rolls back to an equal hash. A press and a command during a freeze are not lost. A game with none keeps its hash. The same table runs in a 2D and a 3D game. Frames that change because two shakes no longer add up are listed one by one. | Revert client and room together |
-| **A-25b** 2D cameras, planes and tilemaps | A-13a, A-14b, A-25 | Section 3.5: `cameras2D`, `Plane2D`, `tilemap2D`, and their three fields in `scene2D`. The pane `layers`, which tilts the planes and pulls them apart (section 5.8), and with that the first cards and depth in one picture (rule S29). | M | Pictures with no plane are unchanged. A `layers` pane shows every plane in its order and changes nothing in the game's picture. A changed cell redraws one block. No shimmer in the slow camera test. | Revert |
-| **A-25c** 2D light nodes | A-22, A-25, A-25b | Section 3.6: the light nodes as TSL functions on the runner for full-screen steps of `core/render`, with `lamp2D`, the light file, and `passes` with `lightPresets2D` | L | Section 3.10. A test turns each part of `LightPasses2D` on and off alone. The lit plane equals the same light worked out in plain TypeScript, on both backends. The owner measures the frame budget on the phone that the owner names. Until then the desktop numbers stand in, labelled `Real-device performance not measured`, and the phone is signed off at `[!]` Gate A. A game with no light node draws as before. An independent visual review looks at one lit picture, and the owner sees it at Gate A. An example adds its own light-bounce node with no package change. | Revert |
+| **A-25j** The shared sprite quad | Gate 2, A-22, A-21a, A-24e | Rule S31 of section 3.6. The batch of cards and its shader move from `packages/2d` into `core/render`, as the module `quads` and the TSL module `quadCard`, with their line of the pipeline manifest. `QuadOptions` and `Billboard` in `core`. `SpriteOptions2D` on `drawSprite2D`, with `pivot`, `flipY`, `colour`, `pixelsPerUnit`, `filter`, `cutout`, `order`, and `shader` with `params`. The trait `spriteStyle2D` beside `sprite2D`, which keeps its six fields. The kind `clip2D` with `playClip2D` and `clipPicture2D` in `core`, which `2d` exports too. `shading`, `material`, `normalMap`, `castsShadow` and `owner` are fields from this unit on. A-25k and A-25c read them. | M | Every golden picture of A-22 and each of the eight browser specs of `packages/2d` is equal byte for byte. Every state hash is equal, because `sprite2D` has the fields it had. `shaders.snap` shows the card under its new name with the text it had. A test for each new field draws it and reads the bytes that plain TypeScript works out: a pivot at a corner, a flip on each axis, a tint, `nearest` on a turned sprite, a cutout edge, and three sprites whose `order` goes against their calls. Sprites of one atlas that follow each other are still one draw. A clip shows each picture for its ticks and replays to one hash. `packages/2d` imports no file of `packages/3d`, and `tests/package-boundaries.test.ts` holds both directions out. `tests/dimension-names.test.ts` passes with the new names. The bundle of the 2D starter holds no shader of a look and is within the 5% of section 3.11. | Revert. The batch and its shader go back to `packages/2d`. |
+| **A-25b** 2D cameras, planes and tilemaps | A-13a, A-14b, A-25, A-25j | Section 3.5: `cameras2D`, `Plane2D`, `tilemap2D`, and their three fields in `scene2D`, with `hazeColour`. A plane is the sorting layer of its sprites, with `order` inside it, and `haze` is a mix on the card. `pixelsPerUnit` of `module2D`, and the rule that makes a place of the stage a place of the world (section 3.6). The pane `layers`, which tilts the planes and pulls them apart (section 5.8), and with that the first cards and depth in one picture (rule S29). | M | Pictures with no plane are unchanged. A plane with `haze: 0.5` equals the mix that plain TypeScript works out, byte for byte, and a scene with no `hazeColour` draws as before. A place of the stage maps to the world and back for three values of `pixelsPerUnit`. A `layers` pane shows every plane in its order, at its `depth`, and changes nothing in the game's picture. A changed cell redraws one block. No shimmer in the slow camera test. | Revert |
+| **A-25k** Sprites in the world | A-17b, A-24e, A-25j | Section 5.6: `drawSprite3D` with `Sprite3D`, the component `sprite3D`, and `sortingLayers` in `scene3D`. The three values of `billboard`. The modes `lit`, `unlit` and `raw` of rule S30, with `material` and `normalMap`. `cutout` with `castsShadow` into the shadow maps of both lights, `nearest` sampling, the owner id of a solid sprite, blended sprites in the order of layer, `order` and depth, and one instanced draw for the sprites of one atlas and one mode. A thing with `sprite3D` and `clip2D` plays a clip. One example scene in the HD-2D style: pixel-art figures that face the camera, in a lit room of meshes. *First the fixture that proves a lit quad equal to a wall,* which the spike did not try. | L | No frame of the newest record, no golden picture and no program hash of today changes, and a scene with no sprite builds no new program. A fixture for each value of `billboard` has the corners that plain TypeScript works out, from three camera places. A `lit` sprite with a flat face takes the light of a wall of the same material at the same place, within the tolerance the 3D tests use, under both presets. With a normal map its lit side follows the lamp. A sprite with `cutout` and `castsShadow` throws a shadow with the outline of its picture, and takes one. An `unlit` sprite equals its picture after the fog and the tone that plain TypeScript works out. A `raw` one holds its bytes behind and in front of a box, with a look that tones in its forward program and with one that tones in a later pass. A turned sprite with `nearest` shows no mixed texel. A pick on a solid sprite gives its owner on both backends, and a clear texel gives what stands behind. A hundred sprites of one atlas are one draw in the trace. A clip changes the picture on the ticks of its frames and replays to one hash. Equal on WebGPU and WebGL2 within that tolerance. `packages/3d` imports no file of `packages/2d`, and the bundle of the 2D starter is the one of A-25j. An independent visual review looks at the HD-2D picture. It is a new file, and it is provisional until the owner signs it off at `[!]` Gate A. | Revert |
+| **A-25c** Lit sprites in 2D, and the palette snap filter | A-22, A-25, A-25b, A-25k | Section 3.6. A card of the 2D stage that is `lit` or `unlit` is drawn by a look of `module3D`, in its scene pass, through the camera of the stage. The component `light3D` in a `scene2D`, with `atmosphere` and `filters` of the scene. The rule for `<id>-normal`. Shadows from `cutout` and `castsShadow`, with what a plane says for its sprites. `shading` of `module2D`, and the note for a `lit` sprite that no look lights. The retro light draws the lit stage. Under the physical light a `lit` sprite of the stage is `unlit` until A-26, and `lowered` says so. `paletteSnapFilter` in `core/render` (section 5.7). The fixtures of rule S29 name `raw`. None of the names that A17 withdrew is made. | L | Section 3.10. A game with no look and no `lit` sprite draws as before, byte for byte, and its bundle holds no shader of a look. One lit scene of three planes equals the same light worked out in plain TypeScript, on both backends, within the tolerance the 3D tests use: a lamp in front of a wall, a normal map, a sprite of a near plane that shades a far one, and fog by depth. A test turns each of shadows, bloom and palette snap on and off alone, through `passes` of the look and `on` of the filter. `paletteSnapFilter` gives every colour of a test picture the nearest colour of its palette in Oklab, as plain TypeScript works it out. The fixtures of rule S29 pass unchanged with `raw`, and the same stage with `unlit` takes the fog and the tone of the look. A game with `module2D` alone that names a `lit` sprite draws it `unlit` and gets the note once. The owner measures the frame budget on the phone that the owner names. Until then the desktop numbers stand in, labelled `Real-device performance not measured`, and the phone is signed off at `[!]` Gate A. The bundle of the lit example is recorded. An independent visual review looks at one lit picture, and the owner sees it at Gate A. An example adds its own light-bounce screen filter with no package change. The search of section 3.10 finds none of the withdrawn names. | Revert |
 | **A-25d** Platformer movement | A-25a, A-25b | Section 3.8. One jump timing function for 2D and 3D. | M | The 3D movement hashes are equal. A test names the tick for each kind of forgiveness and for a platform ride. | Revert |
 | **A-25e** Sounds without files | A-17a | `playVoice` in section 2.14 and the `voice` field of the `sound` kind | S | The same voice gives equal samples twice in an offline audio context. The shell's tones sound as before. | Revert |
-| **A-25g** 2D in Automata Studio | A-17b, A-25, A-25a, A-25b, A-25c | Section 3.9: the rest of `scene2D`, `clip2D`, prefabs in 2D, the 2D components and `editorModule2D()`. Frame markers, `interact2D` and `effector2D` come in A-28. | L | Every other row of the table in 3.9 has a test. A 2D prefab change reaches its copies. | Revert |
+| **A-25g** 2D in Automata Studio | A-17b, A-25, A-25a, A-25b, A-25c, A-25j | Section 3.9: the rest of `scene2D`, prefabs in 2D, the 2D components and `editorModule2D()`. The component `sprite2D` holds every field of `SpriteOptions2D`, and the component `clip2D` plays the kind that A-25j made. A light in a 2D scene is the component `light3D`, and a handle of the editor moves it as in 3D. Frame markers, `interact2D` and `effector2D` come in A-28. | L | Every other row of the table in 3.9 has a test. A 2D prefab change reaches its copies. | Revert |
 | **A-25h** Terrains and paths in 2D | A-25b | Section 3.5: `terrains` with `paintTerrain2D`, the kind `path2D` with `pathPoint2D` and `pathLength2D`, the control `path2D`, and the curve function in `core`, moved from the draft `#396` with no change. | M | Each of the 16 and of the 47 neighbour cases gets a tile that fits, and painting the same cells twice writes equal bytes. A map with no `terrains` is read and drawn as before. A place on a path is equal on two machines and after a seek. | Revert |
-| **A-25i** Groups, the back buffer and occluders in 2D | A-25c, A-25g | Sections 3.5, 3.6 and 3.9: `drawGroup2D` and `copyBackBuffer2D` with the components `group2D` and `backBuffer2D`, and `occluder2D` with the node `occluders-2d`. First the proof that a group drawn into a target and a copy of the back buffer work through `three` on both backends, which the spike did not try (section 3.5). | M | A group at half opacity shows no seam where two of its sprites overlap. A shader reads what was drawn before it. A shape gives a sharp shadow where the picture of a plane gives none. Each is equal on WebGPU and WebGL2 within the tolerance of section 3.10. A scene with none of the three gives the picture of A-25c. The frame budget of section 3.10 holds with one occluder. An independent visual review looks at one picture of each, and the owner sees them at Gate A. | Revert |
+| **A-25i** Groups, the back buffer and occluders in 2D | A-25c, A-25g | Sections 3.5, 3.6 and 3.9: `drawGroup2D` and `copyBackBuffer2D` with the components `group2D` and `backBuffer2D`, `occluder2D` as an unseen shape that casts into the shadow maps of the look, and the stock `waterShader2D` on a quad with `backBuffer2D`. First the proof that a group drawn into a target and a copy of the back buffer work through `three` on both backends, which the spike did not try (section 3.5). | M | A group at half opacity shows no seam where two of its sprites overlap. A shader reads what was drawn before it. The water shader mirrors what stands above its line. A shape gives a sharp shadow where the picture of a sprite gives none. An occluder in a game with no look does nothing and gets a note of `automata check`. Each is equal on WebGPU and WebGL2 within the tolerance of section 3.10. A scene with none of the three gives the picture of A-25c. The frame budget of section 3.10 holds with one occluder. An independent visual review looks at one picture of each, and the owner sees them at Gate A. | Revert |
 
 **Phase 4: ergonomics and Studio contracts**
 
 | Unit | Needs | Work | Size | Accepted when | Undo |
 | --- | --- | --- | --- | --- | --- |
-| **A-26** Cameras and orthographic 3D | A-14, A-24d, A-25, A-25b, A-25h | Section 6.2: the rig, five modes, the five starting presets in `cameraPresets3D`, the kind `path3D` with the rail on it (from the draft `#396`), `cameras3D` format 3 with `turns` and `preset`, `cameraMatrices3D` and the new `projectWithDepth3D`, and `Projection` in every place of the table. The panes `plan` and orthographic `free` (section 5.8). | L | Orbit and shoulder journeys equal. Perspective frames equal, bit for bit. A rig from each preset gives the pose of its row. Each of the six request patterns of section 6.2 runs through `useCamera3D`, `releaseCamera3D` and `cameraRig3D` and gives the pose of the reference of 2026-12-20 at every tick. So does each one that is saved and loaded in the middle. No `sequence` file is read here. A box has the same size near and far in an orthographic view, in both looks and as a splat. | Revert, with camera files |
+| **A-26** Cameras and orthographic 3D | A-14, A-24d, A-25, A-25b, A-25c, A-25h, A-25k | Section 6.2: the rig, five modes, the five starting presets in `cameraPresets3D`, the kind `path3D` with the rail on it (from the draft `#396`), `cameras3D` format 3 with `turns` and `preset`, `cameraMatrices3D` and the new `projectWithDepth3D`, and `Projection` in every place of the table. The panes `plan` and orthographic `free` (section 5.8). The cascades, the clusters and the screen passes of the physical light under an orthographic camera, so that it lights a 2D stage too (section 3.6). | L | Orbit and shoulder journeys equal. Perspective frames equal, bit for bit. A rig from each preset gives the pose of its row. Each of the six request patterns of section 6.2 runs through `useCamera3D`, `releaseCamera3D` and `cameraRig3D` and gives the pose of the reference of 2026-12-20 at every tick. So does each one that is saved and loaded in the middle. No `sequence` file is read here. A box has the same size near and far in an orthographic view, in both looks and as a splat. So has a sprite, with each value of `billboard`. The lit 2D scene of A-25c draws under the physical light, and its `lowered` entry for `shading` is gone. | Revert, with camera files |
 | **A-26a** Sockets | A-26 | `BoneSocket3D`, section 6.3 | S | A sword stays in the hand through a walk, a jump and a load | Revert |
 | **A-27** Scene Director | A-12, A-14a, A-25a, A-25b, A-25f, A-25g, A-26 | Section 12.1: `GameAction` and the built-in actions that the table gives to A-27, `sequence` format 3 with `block`, `sequence` and `parallel` steps, `until`, `maxTicks` and `skippable`, the two rules for protected steps, the skip prompt in `packages/extensions/src/features/ui-skip-hold/hold.ts:63-75` that asks about the running steps and not only the file, the condition `near` and `filter` on a sequence's triggers through `findSubject`, `placeSubject` for a `move` that is skipped, talks that can be skipped, saved step paths, `SequenceState` with `ConditionTrace`, camera steps in 2D and 3D, and the upgrade of old `sequence` files. The drafts `#400`, `#403` and `#407` are the source for the camera director, for giving the camera back, and for the runner. | L | A setpiece with an `if` inside a lane saves, reloads and goes on at the same step with an equal hash. A step put in front of it changes nothing. An old file with the six camera calls is upgraded with every field, replays, and gives the poses that A-26 tested. A `parallel` ends by `until`, by `maxTicks` and by its last lane, each with the same end result after a load. A skip takes only the part that may be skipped. A skip that is pressed before a `block` with `skippable: false` finishes what stands before it, begins nothing in it, and leaves its choice to the player. The same is tested in the branch that an `if` takes, in a `sequence` step, and in one lane of a `parallel` while the other lane finishes. A second skip after the `block` works. In a file that may not be skipped, `skippableRun` offers a skip inside a `block` and inside a `parallel` with `skippable: true`. In a file that may be skipped, it offers none during a step with `skippable: false`, and offers it again after. In each case it agrees with `skip`. A hold that is under way when a protected step begins skips nothing. A step with `skippable: false` inside a `parallel` with `until`, and inside one with `maxTicks`, is an error in `automata check` and in `build()`, also when an `if` or a `sequence` step brings it in. The same step after that `parallel` is accepted, and after an early end it is played in full. A skip and an early end while a talk is open each close it in the same tick, run what its lines still had to do, choose nothing, and go on, also for cards that lead in a circle. `near` with `player` holds in both starters with no line added to them. Plays that stop inside a sequence get new hashes, listed. | Revert, with its files. Saves made since cannot be read. |
 | **A-27a** Game Director | A-27 | `director` with the five rules for its phases, the action `phase`, `worldState`, `mission`, `schedule`, `any`, `all` and `named` conditions, `filter` and `else` on a rule, and `RuleTrace` with one entry for each condition | L | A mission runs from file to end with no code. A new game starts in the first phase. Two phases whose lists begin to hold in one tick, a request by `phase` in the same tick, and a load in between each give the phase that the rules name. One test for each row of the table of parents checks the order of `leave` and `enter`. Renaming a quality's label changes no hash. The trace of a rule that did not fire names the condition that failed and the value it found. | Revert |
 | **A-27b** Pacing and music | A-27a | `pacing`, the kind `music`, crossfade, and the action `music` with `fadeSeconds` and `resume` | M | Tension never flickers between two bands. The default crossfade sounds as today. A sequence fades to another music state, and with `resume` that one goes on where it stopped. | Revert |
 | **A-27c** Buses as a file, and sounds from a pool | A-17a, A-27b | Section 12.1: the kind `audioBusLayout` with routing and gain, and `source` in the kind `sound` with `randomizer` and `playlist`, with their checks. | M | A game with no bus file gives equal samples to those before the unit, in an offline audio context. A sound on a new bus is turned by that bus and by `master`. A pool of four never plays one twice in a row, and a replay picks the same ones. No state hash changes. | Revert |
 | **A-27d** Stems and music that keep time | A-27c | Section 12.1: the sources `synchronized` and `interactive`, and `tempo`, `transitions` and stingers in `music`, all on one player. | M | Two stems stay within one sample of each other for a minute in an offline audio context. A change `at: 'bar'` begins on the next bar and not before, and its stinger plays once. A file with no `tempo` sounds as in A-27b. No state hash changes. | Revert |
-| **A-28** Animation states, markers, tags, effectors, mouth shapes | A-12, A-17, A-25a, A-25f, A-25g, A-27a | Sections 7.2 and 12.4: `animation3D`, `animation2D`, the action `animation`, markers in 2D and 3D, `effector2D` and `effector3D` with the condition `inside`, `interact2D` and `interact3D` with the event `interacted`, named mouth shapes from text and from markers | L | Markers fire on the same ticks at 30, 60 and 144 drawn frames a second. One state file with the same names drives a 2D clip and a 3D clip. A rule with `who: "player"` starts a sequence when the player enters one zone, and not when a guard does or in another zone. This is tested in both starters, where the player is an object in `yard` and the guard an entity, and in a game where both are entities. The same holds for `interacted`. A load inside a zone fires nothing. The same text gives the same mouth cues on two machines. | Revert |
+| **A-28** Animation states, markers, tags, effectors, mouth shapes | A-12, A-17, A-25a, A-25f, A-25g, A-25k, A-27a | Sections 7.2 and 12.4: `animation3D`, `animation2D`, the action `animation`, markers in 2D and 3D, `effector2D` and `effector3D` with the condition `inside`, `interact2D` and `interact3D` with the event `interacted`, named mouth shapes from text and from markers | L | Markers fire on the same ticks at 30, 60 and 144 drawn frames a second. One state file with the same names drives a 2D clip and a 3D clip. One `animation2D` file drives a `sprite2D` on the stage and a `sprite3D` in the world, with its markers on the same ticks. A rule with `who: "player"` starts a sequence when the player enters one zone, and not when a guard does or in another zone. This is tested in both starters, where the player is an object in `yard` and the guard an entity, and in a game where both are entities. The same holds for `interacted`. A load inside a zone fires nothing. The same text gives the same mouth cues on two machines. | Revert |
 | **A-28a** Blend spaces, modifiers and tracks | A-17c, A-26, A-28 | Section 12.4: `blendSpaces` with `blendWeights3D`, the ordered `modifiers` with `twoBoneIK` on today's solver and the other types as checked data, and `propertyTracks` in `clip3D` and `clip2D`. | L | A figure with none of the three keeps its hash and its pictures. The shares of a blend space add up to 1 for every value, on a line and in a field. Two modifiers in one file run in the order of the file, and the other order gives another pose. For two that write one joint `automata check` writes a note with both names in the order in which they run, and no problem. A type that has no solver yet is a note with its milestone and moves nothing. A track gives equal values at 30, 60 and 144 drawn frames a second, after a seek and after a rollback. | Revert |
 | **A-28b** Links and obstacles for walking | A-28 | Section 12.4: the components `navigationLink3D` and `navigationObstacle3D`, their three checks, and the links that the build step writes. With the owner's yes (`[!]` dependency: `navcat` 0.5.0 and `math` 0.2.0, which it depends on, both exact, in `build-3d` and outside its `/kinds` entry, section 8.6), the build step also writes a navigation mesh, in a file of its own, for an environment that asks for one. | M | Every bake digest equal, bit for bit, because no environment has a link and none asks for a mesh. An environment that asks gets its file, a path over two floors is complete, a goal that cannot be reached comes back as partial, and no byte of an existing output changes. A fixture with one link holds it in its built file. An end in the air is a problem that gives the distance. The lockfile holds `navcat` and `math` at one exact version each, both have their line in the notices, and `build-3d/kinds` imports neither. | Revert |
-| **A-29** Meshes, images, rays, gizmos, picking | A-25, A-25d, A-25g, A-26, A-26a | Sections 6.1, 6.4 and 6.5, with `drawGizmo*2D` and `drawGizmo*3D`, `PlacedThing`, and a pick in each pane. `three-mesh-bvh` 0.10.1 for the mesh rays of `Picking` and of an editor, every tree built with `indirect: true` (`[!]` dependency, section 8.6). | M | Every line of the cheatsheet compiles. A pick matches the owner target on both backends, in both projections and in each pane. A mesh ray with the tree gives the distance of the plain `rayMesh3D`. The index and the vertex data of a mesh have equal hashes before and after its tree is built. A search finds no use of the tree in a system, in `physics`, in `worlds` or in `build-3d`. | Revert |
+| **A-29** Meshes, images, rays, gizmos, picking | A-25, A-25d, A-25g, A-25k, A-26, A-26a | Sections 6.1, 6.4 and 6.5, with `drawGizmo*2D` and `drawGizmo*3D`, `PlacedThing`, and a pick in each pane. A sprite is picked by its owner id, or by its quad where it writes none. `three-mesh-bvh` 0.10.1 for the mesh rays of `Picking` and of an editor, every tree built with `indirect: true` (`[!]` dependency, section 8.6). | M | Every line of the cheatsheet compiles. A pick matches the owner target on both backends, in both projections and in each pane. A pick on a blended and on a `raw` sprite finds its quad, on a 2D stage and in a 3D scene, and what stands nearer wins. A mesh ray with the tree gives the distance of the plain `rayMesh3D`. The index and the vertex data of a mesh have equal hashes before and after its tree is built. A search finds no use of the tree in a system, in `physics`, in `worlds` or in `build-3d`. | Revert |
 | **A-30a** Time travel, test states, two clients | A-19, A-25a, A-27a | Section 12.5: `TimeTravel` with a memento every 30 ticks for the last 600 and a new branch after going back, `createTimeTravel` in Node, `developModule()` with it, the kind `testState`, `automata play --state`, the check of old saves in `automata check`, and `previewRoom` with delay and loss from a seed | M | A seek equals a fresh replay to the same tick. A drag inside the last 600 ticks replays at most 29. Playing on from an earlier tick offers the old branch as a file. A save of an older version that no longer loads fails `automata check`. Two clients with the same seed for delay and loss end with one hash, twice. No time travel code in a build. | Revert |
 | **A-30b** `Remote` | A-19, A-25, A-27, A-27b, A-29, A-30a | Section 6.6: the three transports, every method group but *Trying things out* and *Screens*, pictures as bytes, going through a sequence with marks (section 12.1), the three recorded commands in `developModule()`, `monitor` with the topic `develop.monitors`, and `window.__automata` as a client of the same handlers | L | Every one of its methods has a test in both starters. A value given to `monitor` reaches a listener, and a play with a listener and one without have one hash. Before any value is given, `plan.order` lists the game's channels in `monitors`, and `render.look` lists `lowered` and the declared `globalUniforms`. The same messages work over the Vite socket, over `postMessage` and in memory. A mark stops the game in the tick before its step. A play with a development command replays to an equal hash, and a production build refuses it. The browser journeys that use `window.__automata` pass unchanged. No bridge code in a build. | Revert |
 | **A-30c** Previews and the screen check | A-17a, A-25a, A-27d, A-28, A-30b | Section 6.6: `feel.preview`, `sound.preview`, `sound.heard`, `sound.moveEar`, `animation.preview`, `access.preview` and `screens.check` with its nine checks | L | No preview changes the state, its hash or a file, and each one ends when the connection closes. The product of `why` is the loudness of each sound. `sound.preview` picks from a pool, drives stems by single or named quality, steps a playlist with `next`, plays a transition with its stinger once, and stops on `null`, all without changing any simulation hash. A fixture screen with one planted fault for each of the nine checks gives nine problems, and the shell's own screens are listed with what is found. | Revert |
@@ -5682,7 +5770,7 @@ The phase builds the new renderer beside the old one and moves each stage across
 
 1. The whole browser suite on `main`, the corpus with every approved change, and the tables of times.
 2. A hard, independent review of the public API list.
-3. The new pictures with their reviews: the pixel art of A-01c, both starters of A-13a, the CRT and LCD stills of A-25 at desktop and phone size, the lit 2D picture of A-25c, the three 2D pictures of A-25i, and the skinned screen of A-31c. Each was a provisional yes until now. If the owner says no to one, it is mended before M4.
+3. The new pictures with their reviews: the pixel art of A-01c, both starters of A-13a, the CRT and LCD stills of A-25 at desktop and phone size, the lit 2D picture of A-25c, the HD-2D picture of A-25k, the three 2D pictures of A-25i, and the skinned screen of A-31c. Each was a provisional yes until now. If the owner says no to one, it is mended before M4.
 4. The pictures that rule P3 recorded again: every 2D frame that A-22 changed and every 3D frame of A-24d, each beside its approved picture and their difference, with the reviews. The owner signs each one or sends it back. Any that the owner signed earlier is listed as signed. With them the two spike reports of section 3.11, the sizes of one 2D and one 3D game before and after, and the list of every outside package that was added, with its version and the owner's yes (section 8.6).
 5. The phone numbers of the `three` spike, A-25c and Gate 2, measured by the owner, or the page that measures them, ready to open. Until they are there, each report says `Real-device performance not measured`.
 6. The commit of A-01c that takes `playwright-core` out of `art`, as a record. The owner approved it beforehand on 2026-12-22 (section 9.6).
@@ -5691,7 +5779,7 @@ The phase builds the new renderer beside the old one and moves each stage across
 9. The record of the renderer from A-21: the owner's answer to the `K16` question with the recorded list of extensions, the results of the spike's checks on each reference setup, and Safari's result or the words `Safari not measured`.
 10. The way back. For the move of 2D (A-22) and for the move of 3D (A-24d): the merge commit that takes it back, what comes back with it, and which later units would have to be taken back first. Each repair that the owner asked for under rule P3 is listed with the unit it counts under.
 
-**Total: 84 units and three gates.** The amendment of 2026-12-23 changed the work of phase 3. Its audit then split two units that had grown past L, which added three: A-21b, A-21c and A-24d. Four adapter units follow outside the refactor and need their own approval:
+**Total: 87 units and three gates.** The amendment of 2026-12-23 changed the work of phase 3. Its audit then split two units that had grown past L, which added three: A-21b, A-21c and A-24d. The amendment of 2026-12-24 (A17) added three more, A-24e, A-25j and A-25k, and gave A-25c other work under its old id. Four adapter units follow outside the refactor and need their own approval:
 
 | Unit | Work |
 | --- | --- |
@@ -5721,6 +5809,9 @@ The phase builds the new renderer beside the old one and moves each stage across
 17. A search of the packages finds no `RetroLook3D`, no `PhysicalLook3D` and no error that refuses a look setting because of another one. `tests/gate-a-shims.test.ts` lists exactly the four shims of section 5.6, and no content file outside the presets and the fixtures of A-01 uses one.
 18. Every content file with an envelope holds a `uid`, every manifest row holds the `uid` of its file, and `automata check` is clean on every starter and example. One transaction mends each row of the table of repairs in section 4.11.
 19. A search of the packages finds no `pixi.js`, no file of the old GPU layer and no shader text in WGSL or GLSL. The lockfile holds one version of `three`. Each outside package that was added has the exact version of section 8.6, its line in the notices and the owner's yes.
+20. One batch draws every sprite. A search of the packages finds one module that builds the quad of a sprite, in `core/render`. `packages/2d` imports no file of `packages/3d`, and `packages/3d` none of `packages/2d`.
+21. Each of `lit`, `unlit` and `raw` has a picture test on a mesh, on a figure and on a sprite, on both backends. Every material file and every scene that names no `shading` draws the frame of the newest record.
+22. The search of section 3.10 finds none of the names that A17 withdrew. A 2D game that lights nothing holds no shader of a look in its bundle.
 
 ### 10.4 Risk and trade-off register
 
@@ -5728,7 +5819,7 @@ Written for the hard audit. *Chance* and *harm* are judgments.
 
 | Id | Risk | Chance | Harm | Answer | How the audit can break it |
 | --- | --- | --- | --- | --- | --- |
-| K-01 | **The spec is long.** 84 units delay the visible roadmap. | High | High | No unit is larger than L, each is useful alone, and each can be taken back. After Gate 1 and after Gate 2 the work can stop with one finished runtime or one finished renderer. | Name the units that the 3D work of M4 truly needs. If phases 2 to 5 are not needed first, the order is wrong. |
+| K-01 | **The spec is long.** 87 units delay the visible roadmap. | High | High | No unit is larger than L, each is useful alone, and each can be taken back. After Gate 1 and after Gate 2 the work can stop with one finished runtime or one finished renderer. | Name the units that the 3D work of M4 truly needs. If phases 2 to 5 are not needed first, the order is wrong. |
 | K-02 | **A-06 touches every game at once.** | High | High | It is done by the migration tool only, changes no hash, and makes nothing nicer. The reviewer runs the tool again and compares. | Run the tool on one example now and count the edits it cannot make |
 | K-03 | **Hidden order changes.** A hash moves because a system or an observer runs in another place. | Medium | High | A-01 records hashes per tick, so the first different tick is known | Find a game in the repository that the corpus does not cover |
 | K-04 | **`sample-3d` is frozen until `R5-7`**, but deleting `openStage3D` breaks it. | Certain | Low | Closed by A10.1. One mechanical commit in each of A-06 to A-10, with its 91 recorded hashes equal and no content, art or gameplay change. | Find a line in those commits that is not an API change |
@@ -5753,7 +5844,7 @@ Written for the hard audit. *Chance* and *harm* are judgments.
 | K-23 | **`owner` ids stop at 65,535.** A dense built scene could pass that. | Low | Medium | Clear error at build time | Count owners in the largest baked environment |
 | K-24 | **Beginner cost.** `simulation` and `renderer` add words to each call. | Certain | Low | The words say what the thing is. Samples name the game's own things first and use them on every line. | Give both starters to a new person and watch where they stop |
 | K-25 | **The renderer question is open.** `@pixi/3d` may back the renderer, stay beside it, or fail. | None | None | *Closed by A14.* `@pixi/3d` failed in A-01b, and `three` passed its spike (section 3.11). What that leaves open is in K-46 to K-55. | Name a public type in section 5 that still speaks of PixiJS or of a GPU layer of the framework's own |
-| K-26 | **2D grows into an art tool.** The reference project has far more than a package should hold. | High | Medium | Section 3.7 lists what stays out, section 3.10 sets a size limit, and a feature needs two finished examples first | Look for a parameter in `atmosphere2D` that only one picture needs |
+| K-26 | **2D grows into an art tool.** The reference project has far more than a package should hold. | High | Medium | Section 3.7 lists what stays out, section 3.10 sets a size limit, and a feature needs two finished examples first | Look for a field of `QuadOptions` or of `Plane2D` that only one picture needs |
 | K-27 | **Hitstop splits time into two clocks.** Code that reads `state.tick` runs on during a freeze. | Low | Medium | Section 2.14 lists every reader and its clock. `tests/tick-readers.test.ts` fails on a new one. | Find a reader that the table does not name |
 | K-28 | **The same-tick rule changes an existing game's shake.** | Medium | Low | A8.1 asks for it. A-25a lists each changed frame and the two tests it changes. | Find an example that depends on two shakes adding up |
 | K-29 | **Joining copies changes the last digit of a result.** | Medium | High | Copies join only when the corpus is equal. A copy that rounds differently stays, with its reason. | Compare the seven smooth curves for input outside 0 to 1 |
@@ -5764,7 +5855,7 @@ Written for the hard audit. *Chance* and *harm* are judgments.
 | K-34 | **A measured landmark is wrong** on an unusual head. | Medium | Low | `validate-template` prints the measured values and draws them, and the file may overrule each one | Give it a figure with a hat or a long nose |
 | K-35 | **Smooth motion shows the game up to one tick late.** | Certain | Low | At most 16.7 milliseconds. Input is still read on the next tick. | Play the platformer on a 120 Hz screen with it on and off |
 | K-36 | **An extension runs with full trust.** | Medium | Medium | Reading its manifest runs nothing. A registry package is off until the project names it. | Install a package with a manifest and check that nothing of it runs |
-| K-37 | **A new picture is merged before the owner has seen it.** | Medium | Medium | Only six units make a new one, and each is off by default, in a starter or in a fixture. Two more, A-22 and A-24d, record existing pictures again under rule P3, and there the approved picture stays beside the new record until the owner signs. An independent visual review looks at each before the merge. Gate A can still say no, and each unit can be taken back alone. | Find a unit that changes an existing picture and does not say so in its row |
+| K-37 | **A new picture is merged before the owner has seen it.** | Medium | Medium | Only seven units make a new one, and each is off by default, in a starter, in an example or in a fixture. Two more, A-22 and A-24d, record existing pictures again under rule P3, and there the approved picture stays beside the new record until the owner signs. An independent visual review looks at each before the merge. Gate A can still say no, and each unit can be taken back alone. | Find a unit that changes an existing picture and does not say so in its row |
 | K-38 | **The development tools are three units, and `Remote` is the largest.** The table in 6.6 is long. | Medium | Medium | Time travel, the bridge and the previews are A-30a, A-30b and A-30c. None is larger than L, and each works without the next. The methods are thin and call what earlier units made. | Count the methods of A-30b that hold logic of their own |
 | K-39 | **An old client meets a new room.** The protocol changes twice, in A-18 and in A-25a. | Low | Medium | The room checks the number first and refuses with a clear sentence. Client and room go out together. | Join a room of protocol 3 with a client from before A-18 |
 | K-40 | **A new Chromium changes every frame hash.** | Medium | Medium | The version is pinned with Playwright. An update is a pull request of its own that records again and changes nothing else (rule 3). The same holds for a new `three`. | Look for a frame test that starts a browser with other options |
@@ -5782,7 +5873,11 @@ Written for the hard audit. *Chance* and *harm* are judgments.
 | K-52 | **An outside package feeds a hash by accident.** A path of `navcat`, a spring bone or an IK solver may give other bits in another engine. | Medium | High | Rule 3 of section 8.6. An import test, added with the first such package, fails when a system or a simulation file imports one. A crowd is never state. | Import `navcat` in an `onTick` system and see which test fails |
 | K-53 | **The swap makes a frame slower.** The spike found no difference on a desktop, where frame pacing set every median, and measured no phone. | Medium | Medium | Rule 3 compares times in A-22 and in A-24d like in every unit, and more than 10% pauses the work. The script of a frame took about 0.9 ms in the spike. | Measure the 3D starter on a phone before and after A-24d |
 | K-54 | **The library asks WebGL2 for extensions, and `K16` allows none.** The backend of `three` asks for twelve when it starts. | Certain | High | The owner answers in A-21, before anything merges (section 5.3). After a yes the framework's own code still asks for none but `WEBGL_lose_context`, the library's names are a recorded list that a test holds, and the fixtures also draw with every name answered by `null`. | Hide every extension from the library and compare each picture of the corpus |
-| K-55 | **Phase 3 waits for the owner three times before Gate A:** for the dependency, for the `K16` answer, and for the 3D record of A-24d. | Medium | Medium | Each question is put as early as its unit can put it, with everything the owner needs to answer in one reading. Phase 2 goes on at each. A-25 and A-24c need A-24d alone, so their work is prepared while A-24b waits, and merges after it. | Count the days between each question and its answer |
+| K-55 | **Phase 3 waits for the owner three times before Gate A:** for the dependency, for the `K16` answer, and for the 3D record of A-24d. | Medium | Medium | Each question is put as early as its unit can put it, with everything the owner needs to answer in one reading. Phase 2 goes on at each. A-24e, A-25 and A-24c need A-24d alone, so their work is prepared while A-24b waits, and merges after it. | Count the days between each question and its answer |
+| K-56 | **A lit 2D game ships the 3D package.** The light of a sprite is the light of a look, so such a game loads `3d` and one look. | Certain | Low | A game that lights nothing names no look and ships none, and a bundle test holds that. The lit example records its size in A-25c. One light model is what the owner chose over a second, smaller one (A17). | Measure the bundle of the lit 2D example against that of the 2D starter |
+| K-57 | **A stage beside a look changes its picture at A-25c.** Its cards were drawn by rule S29, which is `raw`, and they are `unlit` from that unit on. | Low | Medium | No approved picture holds a stage beside a look. The fixtures say `raw`, `module2D({ shading: 'raw' })` gives the old draw back in one line, and the change log names it. | Search the examples for a game with both modules |
+| K-58 | **The physical light draws no 2D stage before A-26.** Its cascades and its screen passes know no orthographic camera until then. | Certain | Low | The retro light draws lit 2D from A-25c on, and it is the light for a phone. Under the physical light a `lit` sprite of the stage is `unlit` until A-26, and `lowered` says so. | Find the `lowered` entry for `shading` after A-26 |
+| K-59 | **A-24e touches every forward program right after the record of A-24d.** A feature that is off must add no text. | Medium | High | The unit merges only with equal program hashes and equal frames for the whole record, and only after the owner has signed that record. | Compare `shaders.snap` before and after the unit |
 
 ### 10.5 Order of the whole roadmap, and hand-off
 
@@ -5792,7 +5887,7 @@ The owner fixed this order (Q1). Work goes straight from the approved specs into
 | --- | --- | --- |
 | M1 | Phase 0: behaviour locked, files moved, one engine core behind the old calls | Yes |
 | M2 | Phases 1 and 2: one runtime, then content. Gate 1 lies between them. | Yes |
-| M3a | Phases 3 and 3b: the one `three` renderer for 2D and 3D (A14), then feel and 2D light. Gate 2 lies between them. | Yes |
+| M3a | Phases 3 and 3b: the one `three` renderer for 2D and 3D (A14), then feel, sprites and lit 2D. Gate 2 lies between them. | Yes |
 | M3b | Phases 4 and 5: directors, Studio contracts, tools and the front door | Yes, ends with `[!]` Gate A |
 | M4 | All of 3D is finished, in two parts, M4A and M4B | No |
 | M5 | First the packages go out (M5.0). Then the 2D and 3D examples are made again, and the local-first Automata Studio. | No |
@@ -5819,7 +5914,7 @@ The owner fixed this order (Q1). Work goes straight from the approved specs into
 | M4B.7, sound behind walls | `sound.heard`, which then gives `wall` as a reason | A second list of what plays |
 | M4B.8, the private bridge | The public seams alone: `ScreenFilter`, `RenderNode3D`, `LookDefinition3D`, `baseFigureTemplate3D` and tool modules. It shows, outside this repository, that the hybrid CRT and LCD screen and other private looks plug in. | Any private name or file in this repository |
 | M5.0, packages | The owner publishes the first version of the seven packages that npm does not have after A-09, and the first MIT version of `art`. Then a preview counts the needs of the 3D starter too (A-08a). No unit from M1 to M3b waits for this. | A second version line |
-| M5, examples | Both modules, the feel table, light nodes, tilemaps, cheatsheet, content kinds. The launch gallery follows the owner's vertical-slice plan: 8 Phase-1 engine/craft Must-Haves, 16 single-purpose Must-Have extension examples (all 15 first-party `@automataframework/extensions/*` plus 1 custom `ExtensionManifest`), and 8 Phase-1 core v2 migrations (with Phase-2 follow-ups and 17 redundant items pruned or kept strictly as internal test fixtures). Each example is one idea in one short `main.ts`. The 2D ones hold the high-effort painting, rigs and scene craft of section 3.7. Any retained playable 2D example written before the contracts of row `14-api` drops its workarounds. | `studioShell`-style helpers, or a second renderer, store or input layer |
+| M5, examples | Both modules, the feel table, lit sprites, tilemaps, cheatsheet, content kinds. The launch gallery follows the owner's vertical-slice plan: 8 Phase-1 engine/craft Must-Haves, 16 single-purpose Must-Have extension examples (all 15 first-party `@automataframework/extensions/*` plus 1 custom `ExtensionManifest`), and 8 Phase-1 core v2 migrations (with Phase-2 follow-ups and 17 redundant items pruned or kept strictly as internal test fixtures). Each example is one idea in one short `main.ts`. The 2D ones hold the high-effort painting, rigs and scene craft of section 3.7. Any retained playable 2D example written before the contracts of row `14-api` drops its workarounds. | `studioShell`-style helpers, or a second renderer, store or input layer |
 | M5, Spec B, Automata Studio | Annotated kinds, ops, groups, references, `SyncPort`, `Remote`, overlay, panes, picking, time travel, extensions, `ExportTarget` | Any change to `Simulation` or the renderer |
 | M6, the owner's 3D sample game remake, `R5-7` | Both directors, scenes, portals, checkpoints, test states | The mechanical migration, already done |
 
@@ -5827,15 +5922,15 @@ The owner fixed this order (Q1). Work goes straight from the approved specs into
 
 ### 10.6 Decisions, open and closed
 
-**Open, each marked `[!]`.** None of them stops the work before Gate A, with the exceptions that A14 brings. A-21 does not merge without the owner's yes to `three` at its exact version and the owner's answer to the `K16` question. A blocker on a reference setup sends the renderer question back to the owner. And A-24b does not merge before the owner has signed the 3D record of A-24d. Phase 2 goes on in each of these cases.
+**Open, each marked `[!]`.** None of them stops the work before Gate A, with the exceptions that A14 brings. A-21 does not merge without the owner's yes to `three` at its exact version and the owner's answer to the `K16` question. A blocker on a reference setup sends the renderer question back to the owner. And A-24e and A-24b do not merge before the owner has signed the 3D record of A-24d. Phase 2 goes on in each of these cases.
 
 | `[!]` | What the owner decides | When | Until then |
 | --- | --- | --- | --- |
 | A-25 | The look of the CRT and LCD filters, from stills at desktop and phone size | Gate A | Provisional. Both are off by default. |
-| A-01c, A-13a, A-25c, A-25i, A-31c | The other new pictures | Gate A | Provisional, after an independent visual review |
+| A-01c, A-13a, A-25c, A-25i, A-25k, A-31c | The other new pictures | Gate A | Provisional, after an independent visual review |
 | The `three` spike, A-25c, Gate 2 | The times on a real phone, which the owner runs | When a phone is at hand, at Gate A at the latest | Desktop numbers with the label `Real-device performance not measured` |
 | A-22 | Each 2D picture that rule P3 recorded again, beside its approved picture and their difference | As soon as its review has passed, at Gate A at the latest | The new record is provisional, and the approved picture stays beside it |
-| A-24d | Each 3D picture that rule P3 recorded again, in the same form, with each pass named that runs on a node of the library | As soon as its review has passed, and before A-24b merges | The new record is provisional, and the approved picture stays beside it. A-24b and the units of phase 3 after it wait. |
+| A-24d | Each 3D picture that rule P3 recorded again, in the same form, with each pass named that runs on a node of the library | As soon as its review has passed, and before A-24e and A-24b merge | The new record is provisional, and the approved picture stays beside it. A-24e, A-24b and the units of phase 3 after them wait. |
 | A-21 | The dependency `three` 0.188.0, with `@types/three`, at its exact version | Before the commit that adds it | The checks of the spike run from a throwaway install, and nothing merges |
 | A-21 | The classic renderer, only if `WebGPURenderer` alone is stopped on a reference setup or in Safari | When A-21 reports it | Phase 3 waits |
 | A-21 | Whether `K16` binds the library, which asks WebGL2 for twelve extensions when it starts, `KHR_parallel_shader_compile` among them (section 5.3) | With the dependency, before A-21 merges | The checks of the spike run from a throwaway install, and nothing merges. If the answer is that `K16` binds the library, the renderer question goes back to the owner. |
@@ -5855,6 +5950,10 @@ The owner fixed this order (Q1). Work goes straight from the approved specs into
 | Bevy's words or plain words? | Plain words, with Bevy's model behind them | A11.1, 2.1 |
 | Which style do guides teach first? | `systems` with plain functions and `group`. `update` is the short form. | A11.2, 2.5 |
 | Does `plainLook3D()` go? | Not yet. It stays small until `R5-8`. | A11.3, 5.2 |
+| Does 2D get a light pipeline of its own? | No. A lit sprite takes the light of a look, and a game that lights nothing loads none. | A17, 3.6 |
+| Is there a second sprite or a second material for 3D? | No. One quad in `core/render`, one `QuadOptions` and one `Material3D`. | A17, 3.6, 5.6 |
+| What does `unlit` mean? | No light and no shadow on the thing, inside the scene pass, so fog, tone, bloom and filters hold. `raw` is the mode for exact bytes. | A17, 5.1 rule S30 |
+| When do sprites and shading land? | Before Gate A: A-24e right after A-24d, A-25j and A-25k beside A-25b, and lit 2D in A-25c. | A17, 10.2 |
 | May public documents name Automata Studio? | Yes | A11.4, 9.5 |
 | Is one package allowed another licence? | No. All are MIT. | A11.5, 9.6 |
 | What does 2D stand on? | Orthographic 3D with 2D sprites, drawn by the one `three` renderer | A11.6, A14, 3.11 |
@@ -5863,8 +5962,8 @@ The owner fixed this order (Q1). Work goes straight from the approved specs into
 | In which language is the light baker of M4B.2 written? | Rust, behind a boundary of plain files. A shipped game stays TypeScript and `three`. Blood was tried and dropped. | A16, 8.6 |
 | Is a typography package added for text? | No. Words stay Canvas 2D pictures. `@pmndrs/glyph` was measured and turned down. | 3.1, 8.6 |
 | Do the 3D browser tests run on CI? | Not until a GPU runner exists. They run locally with `pnpm test:browser:3d`, on each pull request that touches 3D rendering and at each gate. | 10.1 rule 4 |
-| Where does the work stop for the owner? | At `[!]` Gate A for the whole refactor, after M3b and before M4. Phase 3 also waits for the owner at three points, and phase 2 goes on at each: the dependency `three` and the answer to the `K16` question, both in A-21, and the signature of the 3D record of A-24d, before A-24b merges. Gate 1 and Gate 2 are checks by machine and by an independent reviewer. | 1.3 rule P3, 10.1 rule 10, 10.2, 10.6 |
-| Who looks at a new picture before its merge? | An independent visual reviewer. The owner's own look is at Gate A, at the latest, for A-01c, A-13a, A-25, A-25c, A-25i and A-31c and for each 2D picture that A-22 records again. The 3D pictures that A-24d records again are not part of that batch: the owner signs them before A-24b merges. | 1.3 rule P3, 10.2 |
+| Where does the work stop for the owner? | At `[!]` Gate A for the whole refactor, after M3b and before M4. Phase 3 also waits for the owner at three points, and phase 2 goes on at each: the dependency `three` and the answer to the `K16` question, both in A-21, and the signature of the 3D record of A-24d, before A-24e and A-24b merge. Gate 1 and Gate 2 are checks by machine and by an independent reviewer. | 1.3 rule P3, 10.1 rule 10, 10.2, 10.6 |
+| Who looks at a new picture before its merge? | An independent visual reviewer. The owner's own look is at Gate A, at the latest, for A-01c, A-13a, A-25, A-25c, A-25i, A-25k and A-31c and for each 2D picture that A-22 records again. The 3D pictures that A-24d records again are not part of that batch: the owner signs them before A-24e and A-24b merge. | 1.3 rule P3, 10.2 |
 | May an approved golden picture change on the way? | Only for the renderer swap, in A-22 and A-24d, by rule P3: an independent visual review and then the owner's signature. Anywhere else the work pauses at once and asks. | A15, 1.3, 10.1 rule 10 |
 | Is the change of the quantizer approved? | Yes, on 2026-12-22. It covers the quantizer alone, not the dependency or the runner setup. | 9.6, A-01c |
 | May `playwright-core` leave `packages/art/package.json`, and may the runner setup compare two versions in place of three? | Yes. The owner approved it beforehand on 2026-12-22 with M0.4c, point A3 (`docs/owner-rules.md:252` at `65cf8ee4`). It stays a commit of its own in A-01c, and the unit is green before it and after it. | 9.6, A-01c |
@@ -6218,7 +6317,7 @@ export type Rule = {
 | `sound` | `sound`, and optionally `at` (a thing) and `volume` | Plays a sound, here or at a thing | `core` | A-27 |
 | `music` | `state`, and optionally `fadeSeconds` and `resume` | Asks for a music state. With `resume: true` the music goes on from where it stopped the last time. While a phase of the Game Director sets its own state, that one is heard. This one is heard when the phase ends. | `extensions` | A-27b |
 | `light` | `light` (a thing, or a list of things), and optionally `on`, `strength` (a factor), `colour`, `ticks`, `flicker` | Changes one light or all in the list, at once or over some ticks. The type is `string \| readonly string[]`. `flicker` is a number of ticks. The light flickers for so long and then has its new value. The pattern comes from the tick and the light's name, so a replay repeats it. A player who wants less flashing sees it dim once. | `2d`, `3d` | A-27 |
-| `weather` | `atmosphere`, and optionally `strength` and `ticks` | Goes to another `atmosphere2D` or `atmosphere3D` file. `strength` from 0 to 1 says how far it goes, and 1 is all the way. In 3D the grade follows, because it is part of the file (section 5.6). | `2d`, `3d` | A-27 |
+| `weather` | `atmosphere`, and optionally `strength` and `ticks` | Goes to another `atmosphere3D` file, in a 3D scene and in a lit 2D one (section 3.6). `strength` from 0 to 1 says how far it goes, and 1 is all the way. In 3D the grade follows, because it is part of the file (section 5.6). | `2d`, `3d` | A-27 |
 | `door` | `door` (a thing), `open`, and optionally `ticks` | Opens or closes a door area or a portal, with its collider and its way for walkers | `2d`, `worlds` | A-27 |
 | `objective` | `goal`, `status`: `open`, `done` or `closed` | Changes one goal of a `goals` file | `extensions` | A-27 |
 | `animation` | `who`, `name`, `value` | Sets a parameter of an animation file (section 12.4) | `2d`, `3d` | A-28 |
@@ -6823,7 +6922,7 @@ export type NavigationObstacle3D = {
 }
 ```
 
-- **One runner for both.** Choosing the next state is a pure function in `core`. It reads the parameters and the tick and knows nothing of joints or pictures. `animation3D` gives its answer to the clip layers below. `animation2D` gives it to `playClip2D` (section 3.9). One test runs the same file, apart from its clips, through both and compares the states tick by tick.
+- **One runner for both.** Choosing the next state is a pure function in `core`. It reads the parameters and the tick and knows nothing of joints or pictures. `animation3D` gives its answer to the clip layers below. `animation2D` gives it to `playClip2D` (section 3.9), whose clip a `sprite2D` on the stage and a `sprite3D` in the world both show (A17). One test runs the same file, apart from its clips, through both and compares the states tick by tick.
 - In 3D the runner drives today's clip layers (`playClip3D`, `clips3D`, `pose3D`), which already count ticks in saved state. A character's walk code can still add layers after it.
 - **Marker rule, for `clip3D` and `clip2D`.** A clip layer has a position before and after each tick, in clip ticks. A marker fires when `before < marker <= after`. A marker at frame 0 fires on the tick the clip starts. A loop is split at its end, so a marker at the last frame and one at the first both fire. A fast clip that passes three markers in one tick fires all three, in frame order and then by id.
 - Entities are visited in serialized order. A layer that is blending out fires no markers.
@@ -6995,7 +7094,7 @@ An agent's work is one group. A person sees one label and accepts or reverts it 
 
 ### 12.7 Shared material, and seeded emitters for 2D and 3D
 
-`Material3D` is in section 5.6 and serves both looks from one file.
+`Material3D` is in section 5.6 and serves both looks from one file. Since A17 it also serves a sprite, on a 2D stage and in a 3D scene, and its `shading` says how each thing takes light (rule S30). There is no material for 2D alone.
 
 The schema for emitters exists in `effects3D` as `particles`, with a `seed`, a count, a life, a speed range and a `lessMotion` choice. A search finds no runtime code that draws them. Today's only burst is `drawPuff3D`. The contract moves the schema into its own kind `emitter` in `core`, fixes the evaluation rule and adds the runtime in A-25f. One field is renamed: `colors` becomes `colours`. The feel table names an emitter by id, in 2D and in 3D.
 
@@ -7170,7 +7269,7 @@ Panels, selection, handles, timelines, graphs, accounts, permissions, review scr
 
 ### 12.11 What Spec B asked for, and where it is
 
-Spec B asked the Framework for 21 things, F-1 to F-21. The owner's decisions of 2026-12-22 (A12 and A13) add eight, F-22 to F-29. Automata Studio shows and edits each of them, so they stand in the same list. This table is the only list of them. A row is done when its unit is merged, or when its milestone is reached.
+Spec B asked the Framework for 21 things, F-1 to F-21. The owner's decisions of 2026-12-22 (A12 and A13) add eight, F-22 to F-29, and the decision of 2026-12-24 (A17) adds one, F-30. Automata Studio shows and edits each of them, so they stand in the same list. This table is the only list of them. A row is done when its unit is merged, or when its milestone is reached.
 
 | Id | Asked for | Section | Unit or milestone |
 | --- | --- | --- | --- |
@@ -7195,7 +7294,7 @@ Spec B asked the Framework for 21 things, F-1 to F-21. The owner's decisions of 
 | F-19 | The kind `messages`, and one form of every value | 4.3, 4.4 | A-14a, A-17, A-15 |
 | F-20 | The other `Remote` methods, and closer mementos | 6.6, 12.5 | A-30b, A-30c. Mementos: A-15 keeps the format, A-30a the window. |
 | F-21 | Leaks found by layer number, for mesh and splats, with no GPU | 12.9 | A-17d. As a gate: M4A.1. |
-| F-22 | Presets and no modes. One flat `look3D` with `preset`, `lighting` and `passes` for each quality level, each pass changed alone, and `lowered` with the reason for what a device turned down, which a tool reads in `render.look`. `lightPresets2D` with `passes` in `atmosphere2D`. `cameraPresets3D`. No setting is refused because of another one. | 3.4, 3.6, 5.1, 5.2, 5.6, 5.9, 6.2, 6.6 | A-24, A-24a, A-24d, A-24b, A-25c, A-26, A-30b. The four shims, the two texture generators and the hybrid screen leave in M4A.0, before M5.0. |
+| F-22 | Presets and no modes. One flat `look3D` with `preset`, `lighting` and `passes` for each quality level, each pass changed alone, and `lowered` with the reason for what a device turned down, which a tool reads in `render.look`. A lit 2D scene reads the same `passes` (A17). `cameraPresets3D`. No setting is refused because of another one. | 3.4, 3.6, 5.1, 5.2, 5.6, 5.9, 6.2, 6.6 | A-24, A-24a, A-24d, A-24b, A-25c, A-26, A-30b. The four shims, the two texture generators and the hybrid screen leave in M4A.0, before M5.0. |
 | F-23 | Render seams: `warmPipelines` with the kind `pipelines`, `stencil` on a material and on a node, `globalUniforms` with its declared names in `render.look`, `instanceUniforms`, and `deband` in the grade filter | 5.3, 5.4, 5.5, 5.6, 5.7, 5.9, 6.6 | A-21a, A-24c, A-30b. The passes that use them: M4B.1, M4B.2, M4B.4 and M4B.6. |
 | F-24 | Skeleton and animation data: the ordered `modifiers`, `blendSpaces`, `propertyTracks`, and `boneMap` on a base figure template and on asset settings | 3.9, 12.2, 12.4, 12.8 | A-17c, A-28a, A-32. The solvers after `twoBoneIK`, retargeting and the rag doll: M4A.1 and M4B.7. |
 | F-25 | Adaptive audio: the kind `audioBusLayout`, the sources `randomizer`, `synchronized`, `interactive` and `playlist` in `sound`, `tempo`, `transitions` and stingers in `music`, and `sound.preview` on `Remote` | 4.3, 6.6, 12.1 | A-27c, A-27d, A-30c. Effects on a bus, sound round the head and walls: M4B.7. |
@@ -7203,6 +7302,7 @@ Spec B asked the Framework for 21 things, F-1 to F-21. The owner's decisions of 
 | F-27 | `ResourceUID`: a `uid` in every content file, in asset settings and in each manifest row, a check for one that is there twice, and the repair of a move, a rename or a copy made outside a tool | 4.2, 4.6, 4.11, 12.2 | A-14a, A-16, A-18a, A-32 |
 | F-28 | Tool contracts: `overrides` by tag in `automata.json`, `actions` on a field and `inspectorActions` of an extension, and `monitors` with the topic `develop.monitors` and the declared channels in `plan.order` | 4.2, 4.3, 6.6, 7.3, 11.2 | A-14, A-14a, A-14c, A-30b, A-31b, A-32b |
 | F-29 | Screens and words: `nineSlice` skins in `theme`, and `context`, `plurals` and `direction` for `messages` | 4.3 | A-14a, A-14c, A-17, A-31c. Mirroring every screen for a language written from right to left: the shell sweep of M3b, before Gate A. |
+| F-30 | One sprite for 2D and 3D: `QuadOptions`, `sprite2D` and `sprite3D` with the three ways to face, the shading modes `lit`, `unlit` and `raw` on every material and every drawn thing, and lit 2D through a look with `light3D` | 3.6, 3.9, 5.1, 5.6, 5.7, 6.4 | A-24e, A-25j, A-25k, A-25c, A-25g, A-26, A-28, A-29 |
 
 ---
 

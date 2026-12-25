@@ -66,7 +66,7 @@ export function physicalNodes(
       sky.write(pixels, { layer: face, mipLevel: level })
   }
   upload(lighting.sun)
-  const camera = cameraFrame3D(settings, hdr, width, height)
+  const camera = cameraFrame3D(settings, passes, width, height)
   const history = poseHistory3D()
   let previous: Float32Array | undefined
   const film = new Float32Array(64)

@@ -88,23 +88,32 @@ test('RST-25 shared grading preserves the outdoor meter and neutral Night bounce
   expect(Array.from(night.slice(58, 61))).toEqual(Array.from(new Float32Array([1, 0.25, 0.226])))
   expect(filmData3D(filmFor('night'))[60]).toBe(night[60])
 })
+test('only temporal anti-aliasing jitters the camera, independently of HDR', () => {
+  const matrix = new Float32Array(16)
+  matrix[15] = 1
+  const fast = { ...qualityPresets3D.high, antiAliasing: 'fast' as const, hdr: true }
+  const temporal = { ...qualityPresets3D.low, antiAliasing: 'temporal' as const, hdr: false }
+  expect(cameraFrame3D({ film: { jitter: true } }, fast, 100, 200)(matrix, eye).projection).toEqual(matrix)
+  expect(cameraFrame3D({}, temporal, 100, 200)(matrix, eye).projection).not.toEqual(matrix)
+})
+
 test('RST-60 Less motion stops jitter and keeps history until a resize', () => {
   const matrix = new Float32Array(16)
   matrix[15] = 1
   const settings = { film: { lessMotion: true, grade: { grain: 1 } } }
-  const frame = cameraFrame3D(settings, true, 100, 200)
+  const frame = cameraFrame3D(settings, qualityPresets3D.high, 100, 200)
   const first = frame(matrix, eye),
     second = frame(matrix, eye)
   expect([first.data[15], first.data[25], second.data[25]]).toEqual([0, 0, 1])
   expect(first.projection).toEqual(matrix)
   expect(second.projection).toEqual(matrix)
   settings.film.lessMotion = false
-  const moving = cameraFrame3D(settings, true, 100, 200)
+  const moving = cameraFrame3D(settings, qualityPresets3D.high, 100, 200)
   expect(moving(matrix, eye).projection[13]).toBeCloseTo(-1 / 600, 6)
   expect(moving(matrix, eye).projection[12]).toBeCloseTo(-0.005, 6)
   expect(halton3D(3, 3)).toBeCloseTo(1 / 9)
-  expect(cameraFrame3D(settings, true, 50, 100)(matrix, eye).data[25]).toBe(0)
-  expect(cameraFrame3D(settings, false, 100, 200)(matrix, eye).projection).toEqual(matrix)
+  expect(cameraFrame3D(settings, qualityPresets3D.high, 50, 100)(matrix, eye).data[25]).toBe(0)
+  expect(cameraFrame3D(settings, qualityPresets3D.low, 100, 200)(matrix, eye).projection).toEqual(matrix)
   expect(matrix[12]).toBe(0)
 })
 const pose = (id: number, x: number) => {

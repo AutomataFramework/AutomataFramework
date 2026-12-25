@@ -51,7 +51,8 @@ test('the camera and the two lamp classes follow the same five moods across tier
     const lights = lights3D(qualityPresets3D['low'], { points, film, sun: suns[name] })
     lights.update(origin)
     gains.push([lights.data[88], lights.data[96]].map((x) => Number(x!.toFixed(2))))
-    const frame = (hdr: boolean) => cameraFrame3D({ film }, hdr, 640, 360)(new Float32Array(16), origin).data
+    const frame = (hdr: boolean) =>
+      cameraFrame3D({ film }, { ...qualityPresets3D.low, hdr }, 640, 360)(new Float32Array(16), origin).data
     expect(frame(true)[0]).toBe(frame(false)[0])
     expect(frame(true)[59]! * bloomLimit3D).toBeLessThanOrEqual(0.4)
   }

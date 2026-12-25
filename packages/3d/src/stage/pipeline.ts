@@ -25,8 +25,7 @@ export function selectLook3D(
   let level: QualityLevel = 'medium',
     lessMotion = false
   const warned = new Set<string>()
-  function fit(quality: QualityLevel) {
-    const passes = settings.passes[quality]
+  function fit(passes: LookSettings3D['passes'][QualityLevel]) {
     return gpu ? selected.fit(gpu, passes) : { passes, lowered: [] }
   }
   let fitted: ReturnType<typeof fit>
@@ -39,7 +38,7 @@ export function selectLook3D(
     return [{ pass: 'lighting', from, to: selected.lighting, reason }, ...fitted.lowered]
   }
   function configure() {
-    fitted = fit(level)
+    fitted = fit(settings.passes[level])
     if (
       settings.lighting !== selected.lighting &&
       (import.meta as { env?: { DEV?: boolean } }).env?.DEV &&
@@ -97,7 +96,10 @@ export function selectLook3D(
   return {
     lowered,
     passes: () => fitted.passes,
-    qualities: () => (Object.keys(settings.passes) as QualityLevel[]).filter((quality) => !fit(quality).lowered.length),
+    qualities: () =>
+      (Object.keys(selected.start.passes) as QualityLevel[]).filter(
+        (quality) => fit(selected.start.passes[quality]).lowered.length === 0,
+      ),
     current: () => selected.name,
     selected: () => selected,
     state: () => states.get(selected),

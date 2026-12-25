@@ -79,6 +79,15 @@ test('Plain uploads built meshes once, refreshes opacity and releases every buff
   expect(backend.bytes()).toBe(0)
 })
 
+test('WebGL2 offers Modern Low even when the Vintage file requests bloom', () => {
+  const gpu = { api: 'webgl2' } as RenderOwner['gpu']
+  const selection = selectLook3D([modernLook3D()], new Map(), 'vintage', undefined, gpu)
+  expect(selection.current()).toBe('modern')
+  expect(selection.look3D().lighting).toBe('retro')
+  expect(selection.look3D().passes.low.bloom).toBe(1)
+  expect(selection.qualities()).toEqual(['low'])
+})
+
 test('WebGL2 fits every changed program line to A4 and preserves the three sizes', () => {
   const modern = modernLook3D()
   const gpu = { api: 'webgl2' } as RenderOwner['gpu']

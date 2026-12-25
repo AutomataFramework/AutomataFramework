@@ -20,10 +20,14 @@ export function passNotes3D(look: LookSettings3D, passes: PassSettings3D, defaul
     if (!passes.bloom && passes.exposure === 'bloom-histogram')
       omitted.exposure = { node: 'histogram', input: 'bloom-down-1' }
   }
+  if (look.gridLines) unread.push('resolutionScale', 'minimumScale')
   if (defaults && look.lighting === 'retro')
     for (const key of Object.keys(omitted) as (keyof PassSettings3D)[])
       if (passes[key] === defaults[key]) delete omitted[key]
-  return { unread: unread.filter((key) => Object.hasOwn(passes, key) || Object.hasOwn(look, key)), omitted }
+  return {
+    unread: [...new Set(unread)].filter((key) => Object.hasOwn(passes, key) || Object.hasOwn(look, key)),
+    omitted,
+  }
 }
 
 export function lookNotes3D(raw: unknown) {

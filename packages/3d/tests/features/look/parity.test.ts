@@ -152,7 +152,7 @@ import { skyCubes3D } from '../../../src/modern/sky/cube.ts'
 import { cameraFrame3D } from '../../../src/modern/post/frame.ts'
 import { irradianceVolume3D } from '../../../src/modern/baked-light/field.ts'
 import type { LightField3D } from '../../../src/light/field.ts'
-import { lookNotes3D } from '../../../src/look/notes.ts'
+import { lookNotes3D, passNotes3D } from '../../../src/look/notes.ts'
 test('individual pass cells control cascade, light, probe and target sizes', () => {
   const high = qualityPresets3D.high
   const lighting = (change: Partial<typeof high>) => lights3D({ ...high, ...change }, {})
@@ -197,7 +197,7 @@ test('jitter alone changes the projection and minimumScale alone limits slow fra
   matrix[15] = 1
   for (const jitter of [true, false]) {
     const film = filmFromLook(adaptLook3D({ ...lookPresets3D.modern, jitter }, 'high', false))
-    const { projection } = cameraFrame3D({ film }, true, 320, 180)(matrix, eye)
+    const { projection } = cameraFrame3D({ film }, qualityPresets3D.high, 320, 180)(matrix, eye)
     expect(projection[13] !== 0).toBe(jitter)
   }
   const passes = structuredClone(qualityPresets3D)
@@ -206,6 +206,14 @@ test('jitter alone changes the projection and minimumScale alone limits slow fra
   expect(Array.from({ length: 16 }, () => frame(45)).at(-1)?.scale).toBe(0.82)
 })
 const preset = (name: string) => JSON.parse(readFileSync('packages/3d/src/look-presets/' + name + '.json', 'utf8'))
+test('a fixed grid leaves both scale settings unread once', () => {
+  for (const look of [lookPresets3D.modern, lookPresets3D.vintage]) {
+    for (const resolutionScale of ['dynamic', 0.75] as const) {
+      const { unread } = passNotes3D({ ...look, gridLines: 90 }, { ...look.passes.low, resolutionScale })
+      expect(unread.filter((key) => key.endsWith('Scale')).toSorted()).toEqual(['minimumScale', 'resolutionScale'])
+    }
+  }
+})
 test('only authored cells generate notes for missing pictures and unread settings', () => {
   for (const id of ['modern', 'vintage']) expect(lookNotes3D(preset(id))).toEqual([])
   expect(lookNotes3D({ ...preset('modern'), edges: true })).toEqual(['edges is unread.'])

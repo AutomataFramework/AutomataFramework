@@ -35,8 +35,11 @@ export function drawing3D(renderer: Renderer, backend: BatchStore3D) {
   const draws: Batch3D[] = []
   const drawing = renderer.shared(commands3D)
   return {
-    async load(options: Pick<Parameters<OpenStage>[0], 'read' | 'manifest'>) {
-      await loadFinishes(options, finishes)
+    async load(
+      options: Pick<Parameters<OpenStage>[0], 'read' | 'manifest'>,
+      definitions?: Parameters<typeof loadFinishes>[2],
+    ) {
+      await loadFinishes(options, finishes, definitions)
       for (const finish of finishes.values()) if (finish.shading) drawing.shading.add(finish.shading)
       for (const [id, model] of await loadModels3D(backend, surface, options)) models.set(id, model)
     },
@@ -82,6 +85,10 @@ export function drawing3D(renderer: Renderer, backend: BatchStore3D) {
           const layer = prepared.layer ?? 0
           if (figure && !((shape.data.layerMask >>> layer) & 1)) return
           const batch = (pool[batches++] ??= { geometry: prepared, uniforms: new Float32Array(40) })
+          if (placement.material) batch.material = placement.material
+          else delete batch.material
+          if (placement.instanceUniforms) batch.instanceUniforms = placement.instanceUniforms
+          else delete batch.instanceUniforms
           batch.geometry = prepared
           delete batch.instances
           if (shading) batch.shading = shading
@@ -101,7 +108,7 @@ export function drawing3D(renderer: Renderer, backend: BatchStore3D) {
             if (prepared.regions) part.regionBuffer = prepared.regions
             group.push(part)
             count('figure3D')
-          } else if (shape === 'box' && shading && weight === 1) boxes.add(group, batch, placement)
+          } else if (shape === 'box' && shading && !finish?.custom && weight === 1) boxes.add(group, batch, placement)
           else group.push(batch)
         }
         if (typeof shape !== 'string') {

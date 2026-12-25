@@ -15,7 +15,7 @@ import type { Batch3D } from '../../geometry/batches.ts'
 import { poseUniforms } from './poses.ts'
 import { plainMesh } from '../../shaders/plain/mesh.ts'
 import { plainSplat } from '../../shaders/plain/splat.ts'
-import { nextMesh, geometryFor, clipTransform } from './geometry.ts'
+import { nextMesh, batchStencil, stencilMesh, geometryFor, clipTransform } from './geometry.ts'
 import type { ClothBinding3D } from './shared.ts'
 
 const identity = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0])
@@ -137,10 +137,13 @@ function bindings(owner: RenderOwner, colour: GpuTexture, look?: FigureLook, ble
       features.push('FADED')
       inputs.sceneDepth = sceneDepth
     }
+    const stencil = batchStencil.get(batch)
     const program = owner.programs.program(
       source,
       { features },
-      raw ? { blend: 'premultiplied', depth: { test: false, write: false } } : blend ? { blend: 'over' } : {},
+      raw
+        ? { blend: 'premultiplied', depth: { test: false, write: false } }
+        : { ...(blend && { blend: 'over' }), ...(stencil && { stencil }) },
     )
     return {
       material: program.material,
@@ -182,6 +185,7 @@ export function renderBatches(
   frame: { draws: readonly Draw[]; look?: FigureLook; blend?: boolean; sceneDepth?: GpuTexture },
   camera: Camera,
   scene = new Scene(),
+  prepare?: (scene: Scene) => void,
 ) {
   scene.clear()
   const prepared = [false, true].map(() => new Map<object, ReturnType<typeof geometryFor>>())
@@ -199,9 +203,11 @@ export function renderBatches(
       }
       const { material, inputs } = bind(batch, splat)
       const mesh = nextMesh(scene, geometry, material)
+      stencilMesh(mesh, batchStencil.get(batch))
       if (batch.shading !== 'raw') setOwner(mesh, batch.uniforms[35]!)
       setInputs(mesh, inputs)
     }
+    prepare?.(scene)
     owner.renderer.render(scene, camera)
   } finally {
     for (const cache of prepared) for (const geometry of cache.values()) geometry.dispose()

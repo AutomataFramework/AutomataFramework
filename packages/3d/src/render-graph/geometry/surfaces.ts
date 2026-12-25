@@ -9,7 +9,7 @@ import {
 } from '@automataframework/core/render'
 import { srgbToLinear } from '@automataframework/core'
 import { type BufferGeometry } from 'three/webgpu'
-import { geometryFor } from '../../figure-draw/render/geometry.ts'
+import { batchStencil, geometryFor } from '../../figure-draw/render/geometry.ts'
 import type { ClothBinding3D } from '../../figure-draw/render/shared.ts'
 import type { Batch3D, TextureSource3D } from '../../geometry/batches.ts'
 import { poseUniforms } from '../../figure-draw/render/poses.ts'
@@ -27,6 +27,7 @@ type Command = {
   unlit?: boolean
 }
 export type Surface = {
+  stencil?: import('../../materials/material.ts').StencilState3D | undefined
   geometry: BufferGeometry
   id: number
   inputs: Record<string, InputValue>
@@ -176,6 +177,7 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
       source,
       features,
       inputs,
+      stencil: batch && batchStencil.get(batch),
       id: command.unlit ? 0 : batch ? data[35]! : (vertices[16] ?? 0),
     }
   }

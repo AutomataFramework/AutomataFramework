@@ -3239,6 +3239,29 @@ exports[`prefab3D editor schema 1`] = `
               "material3D": {
                 "additionalProperties": false,
                 "properties": {
+                  "instanceUniforms": {
+                    "additionalProperties": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                        },
+                        {
+                          "items": {
+                            "type": "number",
+                          },
+                          "type": "array",
+                        },
+                      ],
+                      "x-automata": {
+                        "label": "Instance value",
+                        "unitless": "Defined by the shader",
+                      },
+                    },
+                    "propertyNames": {
+                      "type": "string",
+                    },
+                    "type": "object",
+                  },
                   "material": {
                     "pattern": "^[a-z][a-z0-9-]*$",
                     "type": "string",
@@ -5264,6 +5287,29 @@ exports[`prefab3D editor schema 1`] = `
                     "material3D": {
                       "additionalProperties": false,
                       "properties": {
+                        "instanceUniforms": {
+                          "additionalProperties": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                              },
+                              {
+                                "items": {
+                                  "type": "number",
+                                },
+                                "type": "array",
+                              },
+                            ],
+                            "x-automata": {
+                              "label": "Instance value",
+                              "unitless": "Defined by the shader",
+                            },
+                          },
+                          "propertyNames": {
+                            "type": "string",
+                          },
+                          "type": "object",
+                        },
                         "material": {
                           "pattern": "^[a-z][a-z0-9-]*$",
                           "type": "string",

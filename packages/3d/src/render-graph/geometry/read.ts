@@ -1,4 +1,4 @@
-import { attachment } from '../geometry/attachment.ts'
+import { attachment } from '../../geometry/attachment.ts'
 import type { RenderOwner } from '@automataframework/core/render'
 
 /** A scene filter must see the toned grid before any reconstruction at display resolution. */

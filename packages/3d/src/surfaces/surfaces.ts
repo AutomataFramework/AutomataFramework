@@ -10,6 +10,7 @@ export type Placement3D = {
   scale3D?: Vector3D
   shading?: Shading
   material?: string
+  instanceUniforms?: import('../geometry/batches.ts').InstanceUniforms3D
   color?: string
   fade?: number | undefined
   owner?: number

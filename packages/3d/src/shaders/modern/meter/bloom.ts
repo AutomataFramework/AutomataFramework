@@ -86,7 +86,7 @@ export const modernBloomUp: ShaderSource = {
 }
 export const modernComposite: ShaderSource = {
   name: 'modern composite',
-  features: ['HISTOGRAM'],
+  features: ['HISTOGRAM', 'DEBAND'],
   parameters: [],
   inputs: [filmInput, ...pictures('image', 'glow', 'meter')],
   build({ input, choice }) {
@@ -98,7 +98,12 @@ export const modernComposite: ShaderSource = {
     const radiance = detail.add(imageAt(input, 'glow').sample(screenUV).level(float(0)).rgb.mul(film(14).w))
     return {
       colour: vec4(
-        gradeFilter.tone(filmRows(input), radiance.mul(film(4).w.greaterThan(0).select(1, light)), screenUV),
+        gradeFilter.tone(
+          filmRows(input),
+          radiance.mul(film(4).w.greaterThan(0).select(1, light)),
+          screenUV,
+          choice.features.includes('DEBAND'),
+        ),
         1,
       ),
     }

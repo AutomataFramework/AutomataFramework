@@ -1,6 +1,7 @@
 import { WebGLCoordinateSystem, Mesh, type BufferGeometry, type Material, type Scene } from 'three/webgpu'
 import { attachment } from '../../geometry/attachment.ts'
 
+import type { StencilState3D } from '../../materials/material.ts'
 import { programGeometry } from '@automataframework/core/render'
 import type { Batch3D } from '../../geometry/batches.ts'
 
@@ -64,10 +65,23 @@ export function nextMesh(scene: Scene, geometry: BufferGeometry, material: Mater
   }
   const index = scene.children.length
   const mesh = (meshes[index] ??= new Mesh(geometry, material))
+  stencilOrder.delete(mesh)
+  mesh.onBeforeRender = Mesh.prototype.onBeforeRender
   mesh.geometry = geometry
   mesh.material = material
   mesh.frustumCulled = false
   mesh.renderOrder = index
   scene.add(mesh)
   return mesh
+}
+
+export const batchStencil = attachment<Batch3D, StencilState3D>()
+export const stencilOrder = attachment<object, number>()
+export function stencilMesh(mesh: Mesh, state?: StencilState3D) {
+  if (!state) return
+  stencilOrder.set(mesh, state.order ?? 0)
+  // The program is shared across references. Three reads this value just before issuing the draw.
+  mesh.onBeforeRender = (_renderer, _scene, _camera, _geometry, material) => {
+    material.stencilRef = state.reference
+  }
 }

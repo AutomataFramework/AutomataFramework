@@ -7,7 +7,16 @@
 - Set `shading` on a material, scene component, placement or figure. A draw overrides its material. The default is `lit`.
 - Use `unlit` for colours that keep fog and tone without receiving light or shadow. Use `raw` for display bytes that respect scene depth and screen filters.
 
-<!-- Public API: 315a5d55dba0d3a913ab0cbbfcb8408cebb421cde6aaa376c5e7836938b77be7 -->
+<!-- Public API: 57214b2abd7afbcb1545360d92bf4ba5337b625fb237ce3ba5c2c652e65116a7 -->
+
+### A-24c · Stencil masks, shader values and debanding
+
+- Set `stencil` on a material or render node to draw through a mask. Only graphs that use it request a stencil attachment.
+- Declare `globalUniforms` in `module3D` and call `setGlobalUniform3D` once in `onPrepare` to share values across shaders.
+- Use [instance values](docs/examples/instance-uniforms.md) to tint many boxes with a single draw.
+- Set `deband: true` in the grade to dither the final colour without changing the pattern between captures.
+
+<!-- Public API: aac5a9cf1f9d0d0d383d18008fc22a8ecde9af6b05a272a39cc0fe480a61dd5a -->
 
 ### A-24b · Change each 3D pass independently
 

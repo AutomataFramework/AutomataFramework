@@ -1,43 +1,21 @@
+import { finishSolids } from '../material-draw/instances.ts'
+import { withStencil } from './order/stencil.ts'
 import { attachment } from '../geometry/attachment.ts'
-import {
-  Color,
-  Vector4,
-  Scene,
-  OrthographicCamera,
-  PerspectiveCamera,
-  type Camera,
-  type RenderTarget,
-} from 'three/webgpu'
+import { Color, Vector4, Scene, type Camera, type RenderTarget } from 'three/webgpu'
 import { texture } from 'three/tsl'
 import type { RenderOwner } from '@automataframework/core/render'
 import { renderBatches } from '../figure-draw/render/pass.ts'
-import type { CameraView3D } from '../figure-draw/frame.ts'
+import { viewCamera } from './geometry/camera.ts'
 import type { FrameView3D, ScenePass3D } from './types.ts'
-
-function viewCamera() {
-  const perspective = new PerspectiveCamera()
-  const orthographic = new OrthographicCamera()
-  return (view: CameraView3D, aspect: number) => {
-    const { projection, position3D, target3D, up3D = { x: 0, y: 1, z: 0 }, near, far } = view
-    const camera = projection.type === 'perspective' ? perspective : orthographic
-    if (projection.type === 'perspective') Object.assign(perspective, { aspect, fov: projection.fieldOfView })
-    else {
-      const half = projection.height / 2
-      Object.assign(orthographic, { top: half, bottom: -half, left: -aspect * half, right: aspect * half })
-    }
-    camera.near = near
-    camera.far = far
-    camera.position.copy(position3D)
-    camera.up.copy(up3D)
-    camera.lookAt(target3D.x, target3D.y, target3D.z)
-    camera.updateProjectionMatrix()
-    return camera
-  }
-}
 
 export const afterSolid = attachment<FrameView3D, () => void>()
 function draw(owner: RenderOwner, pass: ScenePass3D, frame: FrameView3D, camera: Camera, scene: Scene) {
+  const prepare =
+    pass.draws === 'solid' && pass.outputs?.includes('owner')
+      ? (group: Scene) => finishSolids(group, frame.draws)
+      : undefined
   if (pass.scene) {
+    prepare?.(pass.scene)
     const previous = owner.renderer.lighting
     try {
       if (pass.lighting) owner.renderer.lighting = pass.lighting
@@ -49,14 +27,18 @@ function draw(owner: RenderOwner, pass: ScenePass3D, frame: FrameView3D, camera:
   }
   const colour = pass.into?.texture ?? owner.targets.get(pass.colour ?? 'colour')
   const { solid, faded } = frame.draws
-  if (pass.draws !== 'clear') renderBatches(owner, colour, solid, camera, scene)
+  if (pass.draws !== 'clear') renderBatches(owner, colour, solid, camera, scene, prepare)
   if (pass.draws && pass.draws !== 'clear') return
   if (pass.draws === 'clear' && owner.renderer.autoClear) owner.renderer.clear()
   owner.renderer.autoClear = false
   for (const group of faded) renderBatches(owner, colour, { draws: group.draws, blend: true }, camera)
 }
 
-export function scenePass(owner: RenderOwner, pass: ScenePass3D) {
+export function scenePass(
+  owner: RenderOwner,
+  pass: ScenePass3D,
+  stencil?: import('../materials/material.ts').StencilState3D,
+) {
   const { renderer, targets } = owner
   const { outputs = [], into, clear, colour = 'colour', depth = 'depth' } = pass
   if (
@@ -66,6 +48,7 @@ export function scenePass(owner: RenderOwner, pass: ScenePass3D) {
     throw Error(`"${pass.name}" can write owner only for solid draws.`)
   const target = (): RenderTarget =>
     into?.target ?? owner.target([targets.get(colour), ...outputs.map((name) => targets.get(name))], targets.get(depth))
+  if (stencil && !into) targets.stencil(depth, true)
   const initial = target()
   const attachments = [colour, ...outputs]
   const pictures = Object.fromEntries(
@@ -104,7 +87,8 @@ export function scenePass(owner: RenderOwner, pass: ScenePass3D) {
         renderer.setRenderTarget(current)
         renderer.autoClear = !!background
         if (background) renderer.setClearColor(background, clear?.[3] ?? 1)
-        draw(owner, pass, frame, view, scene)
+        if (stencil) withStencil(renderer, stencil, () => draw(owner, pass, frame, view, scene))
+        else draw(owner, pass, frame, view, scene)
         if (pass.draws === 'solid' && outputs.includes('owner')) afterSolid.get(frame)?.()
       } finally {
         current.viewport.copy(viewport)

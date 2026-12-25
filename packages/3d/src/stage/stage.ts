@@ -1,3 +1,4 @@
+import { loadMaterials } from '../material-draw/library.ts'
 import { cell3D } from '../look/cell.ts'
 import {
   motionLevel,
@@ -95,6 +96,7 @@ export async function openSurface3D(
     filters = [],
     light,
     shaders = [],
+    globalUniforms = {},
     look: initial,
     appearance,
     scene = null,
@@ -106,6 +108,7 @@ export async function openSurface3D(
     look?: string | LookSettings3D
     beforeDraw3D?(draws: FrameDraws3D, renderer: Renderer): void
     looks?: readonly LookDefinition3D[]
+    globalUniforms?: Readonly<Record<string, import('@automataframework/core').GlobalUniformType>>
     shaders?: readonly import('@automataframework/core').ShaderModule[]
     filters?: readonly import('@automataframework/core').ScreenFilter[]
     nodes?: readonly RenderNode3D[]
@@ -145,6 +148,7 @@ export async function openSurface3D(
   const backend = batchStore3D()
   const { begin, drawing, list, load } = drawing3D(renderer, backend)
   try {
+    for (const [name, type] of Object.entries(globalUniforms)) owner.globalUniforms.declare(name, type)
     await Promise.all(
       available.map(async (look) => {
         const state = await definitionOf(look)?.load(owner, graph.controls, scene)
@@ -154,7 +158,12 @@ export async function openSurface3D(
         await state.prepare?.(scene)
       }),
     )
-    await load(await loadFigureDraws3D(backend, { ...options, manifest: assets }, own))
+    const definitions = await loadMaterials(
+      owner,
+      { manifest: assets, read: options.read },
+      shaders as readonly import('@automataframework/core/render').ShaderSource[],
+    )
+    await load(await loadFigureDraws3D(backend, { ...options, manifest: assets }, own), definitions)
     await warm(
       owner,
       renderer,

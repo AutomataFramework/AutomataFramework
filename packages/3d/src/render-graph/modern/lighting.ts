@@ -1,4 +1,4 @@
-import { nextMesh } from '../../figure-draw/render/geometry.ts'
+import { nextMesh, stencilMesh } from '../../figure-draw/render/geometry.ts'
 import { Scene, type BufferGeometry } from 'three/webgpu'
 import { float, int, screenCoordinate, storage, vec4 } from 'three/tsl'
 import {
@@ -31,6 +31,7 @@ function probeRows(draw: Float32Array, reduced: Float32Array) {
 }
 
 type Surface = {
+  stencil?: import('../../materials/material.ts').StencilState3D | undefined
   geometry: BufferGeometry
   id: number
   inputs: Record<string, InputValue>
@@ -43,6 +44,7 @@ export type View = {
   lights: Float32Array<ArrayBuffer>
   surfaces: readonly Surface[]
   dynamic?: boolean
+  deband?: boolean
   clear?: [number, number, number, number]
   transparent?: Scene
   casters?: (index: number, layer: number) => boolean
@@ -97,13 +99,15 @@ function surfaces(owner: RenderOwner, settings: LightingSettings, view: View, la
   function fill() {
     scene.clear()
     refresh.length = 0
-    for (const [index, { geometry, inputs, id, features, source = modernScene }] of view.surfaces.entries()) {
+    for (const [index, { geometry, inputs, id, features, stencil, source = modernScene }] of view.surfaces.entries()) {
       if (layer !== undefined && view.casters && !view.casters(index, layer)) continue
       const choice = forwardChoice(settings, source, layer !== undefined)
       for (const feature of features ?? [])
         if (layer === undefined || feature === 'INSTANCES') choice.features.push(feature)
-      const program = owner.programs.program(source, choice)
+      if (view.deband && layer === undefined && !choice.features.includes('HDR')) choice.features.push('DEBAND')
+      const program = owner.programs.program(source, choice, layer === undefined && stencil ? { stencil } : {})
       const mesh = nextMesh(scene, geometry, program.material)
+      if (layer === undefined) stencilMesh(mesh, stencil)
       setOwner(mesh, id)
       const values: Record<string, InputValue> = { ...inputs, lights: view.uniform ?? view.lights, film: view.film }
       if (

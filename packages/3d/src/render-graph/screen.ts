@@ -41,6 +41,7 @@ export function screenNode({ name, output, source, inputs, choice = {} }: Screen
       }
       const defaults = Object.fromEntries(source.parameters.map((parameter) => [parameter.name, parameter.default]))
       const { colour } = source.build({
+        globals: context.owner.globalUniforms.node,
         choice: { features: choice.features ?? [], parameters: { ...defaults, ...choice.parameters } },
         input(key) {
           const node = bindings.get(key)

@@ -50,7 +50,7 @@ export function openTransport(
   const timeout = setTimeout(failed, timeoutMs)
   let reply: ReturnType<typeof setTimeout> | undefined
   function transmit(message: ClientMessage) {
-    if ((message.type === 'make' || message.type === 'join') && message.protocol === 2) {
+    if ((message.type === 'make' || message.type === 'join') && (message.protocol ?? 1) > 1) {
       clearTimeout(timeout)
       clearTimeout(reply)
       reply = setTimeout(() => {

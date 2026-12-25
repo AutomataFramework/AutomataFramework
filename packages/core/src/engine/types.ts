@@ -1,4 +1,5 @@
 /// <reference lib="esnext.disposable" preserve="true" />
+import type { AssetServer } from '../assets/server.ts'
 import type { ConfigurableTrait, Entity, QueryParameter, QueryResult, World } from 'koota'
 import type { PipelineManifest } from '../pipelines/types.ts'
 import type { Place, Stage } from '../view/stage.ts'
@@ -187,7 +188,11 @@ export type Module = {
   load?(context: LoadContext): Promise<void>
   openRenderer?(renderer: Renderer): Promise<void>
 }
-export type LoadContext = { read(path: string): Promise<Uint8Array>; readonly signal: AbortSignal }
+export type LoadContext = {
+  readonly assets: AssetServer
+  read(path: string): Promise<Uint8Array>
+  readonly signal: AbortSignal
+}
 export type Engine = {
   add(...modules: readonly Module[]): Engine
   systems<GameState = unknown>(systems: Pick<Systems<GameState>, ScheduleName>): Engine
@@ -199,7 +204,7 @@ export type Engine = {
   kinds(...kinds: readonly ContentKind[]): Engine
   versions(...steps: readonly VersionStep[]): Engine
   /** Pass null when the host loads content with its own extensions after module registration. */
-  build(options?: Partial<LoadContext> & { content?: ContentSet | null }): Promise<BuiltEngine>
+  build(options?: Partial<Pick<LoadContext, 'read' | 'signal'>> & { content?: ContentSet | null }): Promise<BuiltEngine>
 }
 export type BuiltEngine = { readonly plan: EnginePlan; readonly content: ContentSet }
 export type EnginePlan = {

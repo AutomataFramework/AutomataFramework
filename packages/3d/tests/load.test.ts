@@ -1,8 +1,9 @@
 import { test, expect } from 'bun:test'
 import { createAssetServer } from '@automataframework/core'
 import { loadScene3D } from '../src/index.ts'
+import clay from '../../../docs/examples/blue-clay.json' with { type: 'json' }
 
-test('a missing texture leaves the previous scene and shared model on screen', async () => {
+test('a missing colour map leaves the previous scene and shared model on screen', async () => {
   const files: Record<string, unknown> = {}
   for (const id of ['yard', 'hall'])
     files[id] = {
@@ -17,8 +18,8 @@ test('a missing texture leaves the previous scene and shared model on screen', a
         },
       ],
     }
-  files['yard-paint'] = { texture: 'wood' }
-  files['hall-paint'] = { texture: 'missing' }
+  files['yard-paint'] = { ...clay, id: 'yard-paint', maps: { colour: 'wood' }, physical: { baked: 'light' } }
+  files['hall-paint'] = { ...clay, id: 'hall-paint', maps: { colour: 'missing' } }
   const released: string[] = []
   const assets = createAssetServer({
     manifest: {
@@ -46,6 +47,7 @@ test('a missing texture leaves the previous scene and shared model on screen', a
       }),
     ).rejects.toThrow('missing texture')
     expect(shown.textures.wood).toEqual(new TextEncoder().encode('wood'))
+    expect(shown.textures.light).toEqual(new TextEncoder().encode('light'))
     expect(shown.models.gate).toEqual({ name: 'gate' })
     expect(shown.sounds.bell).toEqual(new TextEncoder().encode('bell'))
     expect(released).toEqual([])

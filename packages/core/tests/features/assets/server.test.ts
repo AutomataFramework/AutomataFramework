@@ -1,7 +1,14 @@
 import { hash } from 'node:crypto'
 import { assetDigest } from '../../../src/assets/digest.ts'
 import { expect, test } from 'bun:test'
-import { createAssetServer, firstUid, type AssetProgress, type Loader } from '../../../src/index.ts'
+import {
+  createEngine,
+  createAssetServer,
+  type AssetServer,
+  firstUid,
+  type AssetProgress,
+  type Loader,
+} from '../../../src/index.ts'
 
 const bytes = (text: string) => new TextEncoder().encode(text)
 const sha256 = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'
@@ -120,4 +127,33 @@ test('development checks the same bytes as the CLI across block boundaries', () 
     const view = Uint8Array.from({ length: size + 3 }, (_, index) => index % 251).subarray(3)
     expect(assetDigest(view)).toBe(hash('sha256', view))
   }
+})
+
+test('extensionless ids stay raw even when they name a registered extension', async () => {
+  const server = createAssetServer({ read: async (path) => bytes(path) })
+  server.add({ kind: 'sound', extensions: ['wav'], read: async () => 'decoded' })
+  try {
+    expect(await server.ready(server.load('wav'))).toEqual(bytes('wav'))
+    expect(await server.ready(server.load('folder.wav/wav'))).toEqual(bytes('folder.wav/wav'))
+    expect(await server.ready(server.load('bell.WAV'))).toBe('decoded')
+  } finally {
+    server.destroy()
+  }
+})
+
+test('modules can load assets until the plan is destroyed', async () => {
+  let server: AssetServer
+  const { plan } = await createEngine()
+    .add({
+      name: 'pictures',
+      build() {},
+      async load({ assets }) {
+        server = assets
+        expect(await assets.ready(assets.load('yard'))).toEqual(bytes('yard'))
+      },
+    })
+    .build({ read: async (path) => bytes(path) })
+  expect(await server!.ready(server!.load('hall'))).toEqual(bytes('hall'))
+  plan.destroy()
+  expect(() => server.load('gate')).toThrow('destroyed')
 })

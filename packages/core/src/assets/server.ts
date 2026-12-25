@@ -198,7 +198,8 @@ export function createAssetServer({ read, manifest, development = checking }: Op
     }
     const file = files.get(id)
     const path = file?.path ?? id
-    const extension = path.split('.').at(-1)!.toLowerCase()
+    const dot = path.lastIndexOf('.')
+    const extension = dot > path.lastIndexOf('/') ? path.slice(dot + 1).toLowerCase() : ''
     const loader = (file && loaders.get(file.kind)) ?? extensions.get(extension)
     const handle = Object.freeze({
       id,

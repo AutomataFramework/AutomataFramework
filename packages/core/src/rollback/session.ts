@@ -75,6 +75,7 @@ function session<GameState>(game: Playable<GameState>, start: Start, options: Ro
       if (loads?.waiting()) {
         // A prediction may already have run beyond the portal. Preserve sent inputs for the replay.
         if (state.tick > confirmed) {
+          loads.prune(confirmed)
           state = restoreMemento(ring.at(confirmed), own)
           gameRun(playable(game, own), state).state = state
         }
@@ -104,6 +105,7 @@ function session<GameState>(game: Playable<GameState>, start: Start, options: Ro
         state = restoreMemento(ring.at(earliest), own)
         run.state = state
         while (state.tick < present && state.outcome === null) simulate()
+        if (state.tick < present) loads?.prune(state.tick)
       } finally {
         run.correcting = false
       }
@@ -154,6 +156,7 @@ function session<GameState>(game: Playable<GameState>, start: Start, options: Ro
     sampledUntil = 0
     const previous = state.tick
     state = restoreMemento(saved, own)
+    loads?.prune(saved.tick)
     silentUntil = Math.max(silentUntil, previous)
     ring = createRing(structuredClone(saved), places)
     ahead = 0

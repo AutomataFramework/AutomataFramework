@@ -1,3 +1,4 @@
+import { createAssetServer } from '../assets/server.ts'
 import type { GameDefinition } from './definition.ts'
 import type { ContentKind } from '../kinds/kind.ts'
 import { contentSet, loadGame } from '../content/load-game-content.ts'
@@ -221,29 +222,34 @@ export function builder(game: PlanOptions = {}) {
     versions: (...steps) => register(entries.versions, steps),
     async build({ signal = new AbortController().signal, read, content } = {}) {
       const { sorted, plan } = prepare(signal)
-      const context = {
-        signal,
-        read:
-          read ??
-          (async (path: string) => {
-            throw Error(`Provide read to load "${path}".`)
-          }),
-      }
-      for (const module of sorted) {
-        // oxlint-disable-next-line no-await-in-loop -- a module can use what its prerequisites loaded
-        if (module.load) await module.load(context)
-        signal.throwIfAborted()
-      }
-      if (content === undefined && read && plan.kinds.size) {
-        const target = createSimulationHost()
-        const loaded = await loadGame(async (path) => new TextDecoder().decode(await read(path)), target, {
-          kinds: Object.fromEntries(plan.kinds),
+      const readFile =
+        read ??
+        (async (path: string) => {
+          throw Error(`Provide read to load "${path}".`)
         })
-        signal.throwIfAborted()
-        if (!loaded.ok) throw Error(loaded.problems.map((problem) => problem.message + ' ' + problem.fix).join(' '))
-        content = contentSet(target)
+      const assets = createAssetServer({ read: readFile })
+      plan[details].own(assets)
+      const context = { signal, read: readFile, assets }
+      try {
+        for (const module of sorted) {
+          // oxlint-disable-next-line no-await-in-loop -- a module can use what its prerequisites loaded
+          if (module.load) await module.load(context)
+          signal.throwIfAborted()
+        }
+        if (content === undefined && read && plan.kinds.size) {
+          const target = createSimulationHost()
+          const loaded = await loadGame(async (path) => new TextDecoder().decode(await read(path)), target, {
+            kinds: Object.fromEntries(plan.kinds),
+          })
+          signal.throwIfAborted()
+          if (!loaded.ok) throw Error(loaded.problems.map((problem) => problem.message + ' ' + problem.fix).join(' '))
+          content = contentSet(target)
+        }
+        return Object.freeze({ plan, content: content ?? snapshotOf([], {}, 0) })
+      } catch (error) {
+        plan.destroy()
+        throw error
       }
-      return Object.freeze({ plan, content: content ?? snapshotOf([], {}, 0) })
     },
   }
   function registerModules(signal?: AbortSignal) {

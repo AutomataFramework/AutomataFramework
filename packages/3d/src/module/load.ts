@@ -1,6 +1,7 @@
 import { contentValue, loadAssetBundle, type AssetServer } from '@automataframework/core'
 import { z } from 'zod'
 import { effectComponents3D } from '../effects/lighting.ts'
+import { material3D } from '../materials/material.ts'
 import { prefabReferences } from '../prefabs/links.ts'
 import { type Prefab3D, sceneKind3D, prefabKind3D } from '../scene/schema.ts'
 import { resolveScene3D } from '../scene/resolve.ts'
@@ -12,7 +13,6 @@ const components = {
 }
 const sceneKind = sceneKind3D({ components })
 const prefabKind = prefabKind3D({ components })
-const materialFile = z.object({ texture: z.string().optional(), normal: z.string().optional() }).passthrough()
 
 type Read = (ids: readonly string[]) => Promise<Record<string, unknown>>
 
@@ -56,9 +56,9 @@ export function loadScene3D(assets: AssetServer, id: string) {
         return [name, parsed.value]
       }),
     )
-    const materials = Object.fromEntries([...finishes].map((name) => [name, materialFile.parse(files[name])]))
-    const pictures = Object.values(materials).flatMap(({ texture, normal }) =>
-      [texture, normal].filter((value) => value !== undefined),
+    const materials = Object.fromEntries([...finishes].map((name) => [name, contentValue(material3D, files[name])]))
+    const pictures = Object.values(materials).flatMap((material) =>
+      [...Object.values(material.maps), material.physical?.baked].filter((value) => value !== undefined),
     )
     return {
       content,

@@ -73,6 +73,9 @@ export function createLoadBoundary(prepare?: PrepareLoad, room?: Room) {
   return {
     predict,
     confirm,
+    prune(afterTick: number) {
+      for (const tick of pending.keys()) if (tick > afterTick) discard(tick)
+    },
     hold(tick: number, confirmed: number) {
       if (tick < confirmed) return
       remote = tick

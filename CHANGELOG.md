@@ -4,11 +4,12 @@
 
 ### A-18 · Asset loading and room protocol 2
 
+- Use `context.assets` in a module's `load` hook. Destroying the engine plan releases its assets.
 - Load a scene, environment or character as a group. A failed file leaves the current group in place.
 - Cross a portal at a confirmed tick. Protocol 2 rooms wait up to a minute for everyone to load. Older clients can still play together.
 - Run `automata check --write` to record asset sizes and SHA-256 digests. A unique match repairs a moved file, and the edit can be undone.
 
-<!-- Public API: 1b0aa797ce94fe0b1ef6d460fbe50ab3400aca5ebd4775c64f5a96116f8a388d -->
+<!-- Public API: e116e8defac2b5f58e688737a64b3c196f3fa431afdea5bc66e0513fddd3dcb8 -->
 
 ### A-24 · Materials, lights and studio shaders
 

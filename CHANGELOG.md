@@ -9,7 +9,14 @@
 - Cross a portal at a confirmed tick. Protocol 2 rooms wait up to a minute for everyone to load. Older clients can still play together.
 - Run `automata check --write` to record asset sizes and SHA-256 digests. A unique match repairs a moved file, and the edit can be undone.
 
-<!-- Public API: e116e8defac2b5f58e688737a64b3c196f3fa431afdea5bc66e0513fddd3dcb8 -->
+<!-- Public API: 1bce645b9cc6971e741972a56698fed48e123e38b187ecab11fa8716fe3b74c9 -->
+
+### A-17d · Garment layers and leak reports
+
+- Set a garment's `layer` in `outfit3D` format 3. Upgrading preserves the previous order. Inline recipes still work.
+- Use `findLayerLeaks3D` from `@automataframework/3d/bake` to check a mesh and optional splats on the CPU. Figure authoring, splat bakes and `validate-template` report leaks without rejecting the figure.
+
+<!-- Public API: 526c5a75833347175aa1dbc6047f265f80d742c69091767dc3228d792b59868e -->
 
 ### A-24 · Materials, lights and studio shaders
 

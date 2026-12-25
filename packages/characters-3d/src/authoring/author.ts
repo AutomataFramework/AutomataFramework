@@ -8,7 +8,8 @@ import { madeFrom, type Appearance3D, type AppearanceFile3D } from '../recipe/sc
 import { sculptBody3D } from '../body/body.ts'
 
 import type { Result } from '@automataframework/core'
-import { bakeDigest3D, bounds3D, packGlb3D } from '@automataframework/3d/bake'
+import { bakeDigest3D, findLayerLeaks3D, type LayerLeak3D } from '@automataframework/3d/bake'
+import { figureFile } from '../figure-file/write.ts'
 import { z } from 'zod'
 import { baseSchema3D } from '../recipe/controls.ts'
 import { kindFor } from '../recipe-files/palette.ts'
@@ -28,7 +29,11 @@ const mark = z.strictObject({
   triangles: z.int().positive(),
 })
 export type AuthorRecord3D = z.infer<typeof mark>
-export type AuthoredFigure3D = { bytes: Uint8Array; record: AuthorRecord3D }
+export type AuthoredFigure3D = {
+  bytes: Uint8Array
+  record: AuthorRecord3D
+  readonly layerLeaks: readonly LayerLeak3D[]
+}
 function shapeBase3D(base: Base3D | PreparedFigure3D, body: Appearance3D['body']) {
   const { template, bytes, baseSha256 } = verified(base)
   const shaped = sculptBody3D(template, body, readBody3D(template, bytes))
@@ -88,7 +93,8 @@ export function bakeFigure3D(
     const hair = fitHair3D(body, recipe.hair, fitting.figure())
     const regions = bodyRegions3D(body, shaped.faceFrame.reference)
     const { coordinates, png } = buildAtlas3D(body, garment, hair, recipe, palette, regions)
-    const { parts, particles, mask, covered } = outfitLayers3D(body, garment, hair, recipe.outfit, coordinates)
+    const layers = outfitLayers3D(body, garment, hair, recipe.outfit, coordinates)
+    const { parts } = layers
     const digested = madeFrom(recipe)
     const record: AuthorRecord3D = {
       base: id,
@@ -101,99 +107,11 @@ export function bakeFigure3D(
       vertices: [...new Set(parts.map(({ mesh }) => mesh.positions))].reduce((sum, { length }) => sum + length / 3, 0),
       triangles: parts.reduce((total, { mesh }) => total + mesh.indices.length / 3, 0),
     }
-    const pieces: Buffer[] = []
-    const bufferViews: { buffer: number; byteOffset: number; byteLength: number; byteStride?: number }[] = []
-    const accessors: object[] = []
-    let byteLength = 0
-    function view(array: Uint8Array | Float32Array | Uint32Array, padded = false) {
-      const data = padded
-        ? Buffer.alloc(array.length * 4)
-        : Buffer.from(array.buffer, array.byteOffset, array.byteLength)
-      if (padded) array.forEach((value, index) => (data[index * 4] = value))
-      pieces.push(data)
-      bufferViews.push({ buffer: 0, byteOffset: byteLength, byteLength: data.length, ...(padded && { byteStride: 4 }) })
-      byteLength += data.length
-      return bufferViews.length - 1
+    const output = figureFile(body, layers, { regions, png, record })
+    return {
+      ok: true,
+      value: { bytes: output, record, layerLeaks: findLayerLeaks3D(output, undefined, { width: 48, height: 96 }) },
     }
-    function add(array: Uint8Array | Float32Array | Uint32Array, width: number) {
-      const componentType = array instanceof Float32Array ? 5126 : array instanceof Uint32Array ? 5125 : 5121
-      const type = width === 16 ? 'MAT4' : width === 1 ? 'SCALAR' : 'VEC' + width
-      const limits = width === 3 && array instanceof Float32Array ? bounds3D(array) : {}
-      return (
-        accessors.push({
-          bufferView: view(array, width === 1 && componentType === 5121),
-          componentType,
-          count: array.length / width,
-          type,
-          ...limits,
-        }) - 1
-      )
-    }
-    // Seen and covered skin are two sets of triangles over the same vertices.
-    const written = new Map<Float32Array, Record<string, number>>()
-    function attributes({ mesh, uv, binding, extras }: (typeof parts)[number]) {
-      const known = written.get(mesh.positions)
-      if (known) return known
-      const tag = extras.automataLayer === 31 ? 5 : 16 + extras.automataLayer
-      const result = {
-        _REGION: add(
-          mesh.positions === body.positions ? regions : new Uint8Array(mesh.positions.length / 3).fill(tag),
-          1,
-        ),
-        POSITION: add(mesh.positions, 3),
-        NORMAL: add(mesh.normals, 3),
-        TEXCOORD_0: add(new Float32Array(uv), 2),
-        JOINTS_0: add(new Uint8Array(mesh.joints), 4),
-        WEIGHTS_0: add(new Float32Array(mesh.weights), 4),
-        _CLOTH_PARTICLES: add(binding['_CLOTH_PARTICLES'], 4),
-        _CLOTH_WEIGHTS: add(binding['_CLOTH_WEIGHTS'], 4),
-      }
-      written.set(mesh.positions, result)
-      return result
-    }
-    const primitives = parts.map((part) => ({
-      attributes: attributes(part),
-      indices: add(new Uint32Array(part.mesh.indices), 1),
-      material: 0,
-      extras: part.extras,
-    }))
-    const { joints } = body.rig
-    const children = (parent: number) => joints.flatMap((joint, i) => (joint.parent === parent ? [i + 1] : []))
-    const nodes = joints.map(({ name, position3D, rotation3D, scale3D }, i) => ({
-      name,
-      translation: Object.values(position3D),
-      rotation: [rotation3D.x, rotation3D.y, rotation3D.z, rotation3D.w],
-      scale: Object.values(scale3D),
-      children: children(i).length ? children(i) : undefined,
-    }))
-    const inverseBindMatrices = add(new Float32Array(joints.flatMap((joint) => [...joint.inverseBind])), 16)
-    const image = view(png)
-    pieces.push(Buffer.alloc((4 - (byteLength % 4)) % 4))
-    const binary = Buffer.concat(pieces)
-    const output = packGlb3D(
-      {
-        extras: {
-          automataRegions: 1,
-          automataCovered: covered,
-          automataLayerMask: mask,
-          automataCloth: particles,
-        },
-        asset: { version: '2.0', extras: { automataAuthor: record } },
-        buffers: [{ byteLength }],
-        bufferViews,
-        accessors,
-        meshes: [{ primitives }],
-        nodes: [{ mesh: 0, skin: 0 }, ...nodes],
-        skins: [{ joints: joints.map((_, i) => i + 1), inverseBindMatrices }],
-        scenes: [{ nodes: [0, ...children(-1)] }],
-        scene: 0,
-        materials: [{ doubleSided: true, pbrMetallicRoughness: { baseColorTexture: { index: 0 }, metallicFactor: 0 } }],
-        textures: [{ source: 0 }],
-        images: [{ bufferView: image, mimeType: 'image/png' }],
-      },
-      binary,
-    )
-    return { ok: true, value: { bytes: output, record } }
   } catch (error) {
     return {
       ok: false,

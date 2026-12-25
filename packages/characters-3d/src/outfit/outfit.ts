@@ -99,7 +99,7 @@ export function outfitLayers3D(
   const covered: number[] = []
   const layers = garment.layers.map((mesh, index) => {
     const layer = index + 1
-    const { slot, worn } = outfit[index]!
+    const { slot, worn, layer: order } = outfit[index]!
     if (worn) mask |= 1 << layer
     // Format 2 bakes sample a single surface in the default outfit.
     else for (let i = 0; i < mesh.indices.length / 3; i++) covered.push(triangles + i)
@@ -108,7 +108,11 @@ export function outfitLayers3D(
     start += mesh.joints.length
     return {
       mesh,
-      extras: { automataLayer: layer, automataSlot: slot },
+      extras: {
+        automataLayer: layer,
+        automataSlot: slot,
+        ...(order !== undefined && order !== layer && { automataLayerOrder: order }),
+      },
       uv: coordinates.garment.slice(offset / 2, start / 2),
       binding: {
         _CLOTH_PARTICLES: cloth.garment['_CLOTH_PARTICLES'].subarray(offset, start),

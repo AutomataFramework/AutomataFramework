@@ -8,7 +8,15 @@
 - Inspect unread settings and missing inputs in the trace. The checker prints notes for authored cells.
 - Use `qualityPresets3D` for drawing settings. `modernTiers3D` contains only budgets. Remove the unused `effectQuality3D` table.
 
-<!-- Public API: 6fe672692355ca1e1afc24f84e639a17372594b79eadb0a7992ca4bf7ee682ca -->
+<!-- Public API: 2eaaef774503e63999db5a03f53a36f6c259c76cc3c8dfb184ab3bf8002a3eae -->
+
+### A-25 · Screen filters and editor views
+
+- Apply a grade to a 2D stage or register CRT and LCD display filters in either renderer. The existing 3D passes still apply the grade.
+- Add an editor module to draw marks and up to three views with separate histories. Captures keep the game picture.
+- Capture a 390 × 844 phone at 3× or a 1920 × 1080 desktop with `automata shot --size phone-390` or `--size computer-1920`.
+
+<!-- Public API: fc26a54cc2881c84670e631f34d88d89c2f88cf292499d18e3c6d95bec7c020b -->
 
 ### A-24d · Move 3D rendering onto three
 

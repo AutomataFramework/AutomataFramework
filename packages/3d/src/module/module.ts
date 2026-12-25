@@ -34,6 +34,7 @@ import type { FrameDraws3D } from '../figure-draw/frame.ts'
 
 export type ModuleOptions3D<Source extends ShaderModule = ShaderModule> = {
   looks: readonly LookDefinition3D[]
+  filters?: readonly import('@automataframework/core').ScreenFilter[]
   nodes?: readonly import('../render-graph/types.ts').RenderNode3D[]
   shaders?: readonly Source[]
   scene?: string

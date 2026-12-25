@@ -1,3 +1,4 @@
+export { editorModule3D, editorCamera3D } from './editor.ts'
 export type { Stage3D } from '../stage/stage.ts'
 export { module3D, render3D, type Render3D, type ModuleOptions3D } from './module.ts'
 export {

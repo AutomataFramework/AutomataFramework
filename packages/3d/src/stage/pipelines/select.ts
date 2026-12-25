@@ -1,13 +1,13 @@
 import type { QualityLevel } from '@automataframework/core'
-import type { LookDefinition3D, LookState } from '../look-definition/definition.ts'
-import { adaptLook3D, type Appearance3D } from '../look/adapter.ts'
+import type { LookDefinition3D, LookState } from '../../look-definition/definition.ts'
+import { adaptLook3D, type Appearance3D } from '../../look/adapter.ts'
 import {
   lookSettings3D,
   lookPresets3D,
   type LookSettings3D,
   type LookChanges3D,
   type LookPreset3D,
-} from '../look/appearance-settings.ts'
+} from '../../look/appearance-settings.ts'
 
 export function selectLook3D(
   looks: readonly LookDefinition3D[],

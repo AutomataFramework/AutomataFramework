@@ -1,6 +1,7 @@
 import { qualityPresets3D } from '../appearance/passes.ts'
 import { passNotes3D } from '../look/notes.ts'
-import { nativeColour, readPhysical } from '../render-graph/read.ts'
+import { screenFilters } from '../filters/nodes.ts'
+import { nativeColour, nativeScreen, readPhysical } from '../render-graph/read.ts'
 import { afterSolid } from '../render-graph/scene.ts'
 import { fadedObjects } from '../render-graph/fade.ts'
 import { unpackOwner, unpackDepth, type RenderOwner } from '@automataframework/core/render'
@@ -11,9 +12,17 @@ import type { RenderNode3D, FrameView3D } from '../render-graph/types.ts'
 import type { FrameTargets3D, DrawList3D, Shot3D } from '../draw/list.ts'
 import type { FrameHooks3D } from './listener.ts'
 import type { QualityLevel } from '@automataframework/core'
-import type { selectLook3D } from './pipeline.ts'
-export function graphView(owner: RenderOwner, extra: readonly RenderNode3D[], now: () => number) {
+import type { selectLook3D } from './pipelines/select.ts'
+export function graphView(
+  owner: RenderOwner,
+  extra: readonly RenderNode3D[],
+  now: () => number,
+  filters: readonly import('@automataframework/core/render').ScreenFilter[] = [],
+  motion = () => 0,
+  secondary = false,
+) {
   const { targets, renderer } = owner
+  const tail: RenderNode3D[] = []
   let fade: ReturnType<typeof fadedObjects> | undefined
   let graph: ReturnType<typeof buildGraph> | undefined
   let key = ''
@@ -38,7 +47,9 @@ export function graphView(owner: RenderOwner, extra: readonly RenderNode3D[], no
     }
     targets.destroy()
   }
-  const readScreen = () => owner.read(targets.get('screen'))
+  let output = 'screen'
+  let picture: ReturnType<typeof texture>
+  const readScreen = () => owner.read(targets.get(output))
   async function read() {
     const { width, height } = targets
     const [colour, labels, packed] = await Promise.all([
@@ -68,18 +79,28 @@ export function graphView(owner: RenderOwner, extra: readonly RenderNode3D[], no
         : (state?.scale?.() ?? 1)
     const width = Math.max(1, Math.round(across * scale)),
       height = Math.max(1, Math.round(down * scale))
+    const enabled = settings.filters.filter((entry) => entry.on && entry.name !== 'grade')
     const scene = JSON.stringify([look.name, passes, settings.hybridScreen, state?.revision?.()])
-    const next = [width, height, across, down, scene].join('/')
+    const next = [tail.length, width, height, across, down, scene, JSON.stringify(enabled)].join('/')
     if (next === key && graph) return
     close(sceneKey === scene)
     sceneKey = scene
-    releaseScene = state?.releaseScene
+    if (!secondary) releaseScene = state?.releaseScene
     renderer.setSize(across, down, false)
     targets.resize(width, height)
-    const nodes = look.nodes(owner, { ...settings, lighting: look.lighting }, passes)
-    graph = buildGraph(owner, nodes, extra, now)
+    nativeScreen.set(
+      owner,
+      enabled.some((entry) => filters.some((item) => item.name === entry.name && item.space === 'scene')),
+    )
+    const nodes = (secondary && state ? state : look).nodes(owner, { ...settings, lighting: look.lighting }, passes)
+    const effects = screenFilters(owner, filters, enabled, motion, () => frames)
+    output = effects.output
+    const passesInOrder = [...nodes, ...effects.nodes]
+    const last = tail.map((node) => ({ ...node, after: [...passesInOrder, ...extra].map((pass) => pass.name) }))
+    graph = buildGraph(owner, [...passesInOrder, ...last], extra, now)
     material = new NodeMaterial()
-    material.fragmentNode = texture(targets.get('screen').texture)
+    picture = texture(targets.get(output).texture)
+    material.fragmentNode = picture
     material.depthTest = false
     material.depthWrite = false
     quad = new QuadMesh(material)
@@ -111,6 +132,7 @@ export function graphView(owner: RenderOwner, extra: readonly RenderNode3D[], no
   }
   return {
     controls,
+    tail,
     shutdown: () => graph?.shutdown(),
     read,
     readScreen,
@@ -142,7 +164,12 @@ export function graphView(owner: RenderOwner, extra: readonly RenderNode3D[], no
       selection = looks
       level = quality
     },
-    draw(draws: DrawList3D, shot: Shot3D, hooks: FrameHooks3D) {
+    draw(
+      draws: DrawList3D,
+      shot: Shot3D,
+      hooks: FrameHooks3D,
+      projection?: import('@automataframework/core').Projection,
+    ) {
       resize(renderer.domElement.width, renderer.domElement.height)
       const frame: FrameView3D = {
         width: targets.width,
@@ -158,10 +185,10 @@ export function graphView(owner: RenderOwner, extra: readonly RenderNode3D[], no
           ...shot,
           near: shot.near ?? 0.1,
           far: shot.far ?? 400,
-          projection: { type: 'perspective', fieldOfView: shot.fieldOfView ?? 50 },
+          projection: projection ?? { type: 'perspective', fieldOfView: shot.fieldOfView ?? 50 },
         },
       }
-      selection.state()?.observe?.(frame)
+      if (!secondary) selection.state()?.observe?.(frame)
       draws.faded.sort((a, b) => b.distance - a.distance || a.owner - b.owner)
       if (first) {
         targets.forget()
@@ -171,8 +198,9 @@ export function graphView(owner: RenderOwner, extra: readonly RenderNode3D[], no
       graph!.run(frame)
       hooks.beforePresent(frameTargets)
       renderer.setRenderTarget(null)
+      picture.value = targets.get(output).texture
       quad.render(renderer)
-      selection.state()?.end?.()
+      if (!secondary) selection.state()?.end?.()
     },
   }
 }

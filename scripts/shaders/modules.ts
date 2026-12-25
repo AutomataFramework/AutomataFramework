@@ -1,3 +1,4 @@
+import { crtScreen, lcdScreen } from '../../packages/core/src/render/shaders/display.ts'
 import {
   depthReader,
   grade,
@@ -68,6 +69,8 @@ const modules: Record<string, Module> = {
   litSurface: { source: litSurface, targets: ['rgba8unorm', 'depth24plus'], geometry: () => 'mesh' },
   depthReader: { source: depthReader, ...step },
   grade: { source: grade, ...step },
+  crtScreen: { source: crtScreen, ...step },
+  lcdScreen: { source: lcdScreen, ...step },
   targetWriter: { source: targetWriter, targets: surface, geometry: () => 'screen' },
   automataLook: { source: automataLook, ...step },
   plainLook: { source: plainLook, ...step },

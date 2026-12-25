@@ -54,3 +54,47 @@ for (const api of ['webgpu', 'webgl2'] as const)
       })
     })
   })
+
+import { toneReference } from '../../../../core/tests/features/render/shader-reference.ts'
+import type * as Filters from '../../lib/filters.ts'
+for (const api of ['webgpu', 'webgl2'] as const)
+  test(api + ' A-25 grades 2D bytes without a tone curve and keeps three LCD histories separate', async ({ page }) => {
+    const errors: string[] = []
+    page.on('console', (message) => {
+      if (message.type() === 'error') errors.push(message.text())
+    })
+    await openShaderPage(page)
+    if (api === 'webgl2') await page.evaluate(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
+    const module = await loadShaders<typeof Filters>(page, 'packages/2d/tests/lib/filters.ts')
+    const result = await module.evaluate((value) => value.filters())
+    expect(errors).toEqual([])
+    expect(result.api).toBe(api)
+    expect(result.unchanged).toBe(true)
+    expect(result.neutral).toEqual(result.original)
+    expect(result.clean).toEqual(result.original)
+    expect(result.sizes).toEqual({ grid: { width: 96, height: 32 }, display: [192, 64] })
+    const film = [1, 0, -0.3, 0, 0, 0, 0, 0.1, 0, 0, -0.35, 0, 1, 1, 0.25, 0, -1, 0, 0, 0]
+    const expected = result.original.flatMap((_, index) => {
+      if (index % 4) return []
+      const rgb = result.original.slice(index, index + 3).map((value) => value / 255)
+      return [
+        ...toneReference(film, rgb, (((index / 4) % 96) + 0.5) / 96, (Math.floor(index / 384) + 0.5) / 32).map(
+          (value) => value * 255,
+        ),
+        255,
+      ]
+    })
+    expect(Math.max(...expected.map((value, index) => Math.abs(value - result.graded[index]!)))).toBeLessThanOrEqual(1)
+    expect(result.first).toEqual([
+      [255, 0, 0],
+      [0, 255, 0],
+      [0, 0, 255],
+    ])
+    expect(result.history).toEqual([
+      [128, 0, 0],
+      [0, 128, 0],
+      [0, 0, 128],
+    ])
+    expect(result.zoom).toEqual(Array.from({ length: 3 }, () => [0, 255, 0]))
+    expect(result.marks).toEqual(Array.from({ length: 3 }, () => [255, 255, 255]))
+  })

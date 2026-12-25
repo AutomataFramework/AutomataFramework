@@ -1,6 +1,6 @@
 import { referenceBackend3D } from './reference-backend.ts'
 import type { FrameTargets3D, DrawList3D, Shot3D } from '../../src/draw/list.ts'
-import type { selectLook3D } from '../../src/stage/pipeline.ts'
+import type { selectLook3D } from '../../src/stage/pipelines/select.ts'
 import type { FrameHooks3D } from '../../src/stage/listener.ts'
 export async function openView(canvas: HTMLCanvasElement) {
   const raster = referenceBackend3D()

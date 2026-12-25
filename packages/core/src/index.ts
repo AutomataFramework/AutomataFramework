@@ -1,3 +1,15 @@
+export {
+  editorOverlay,
+  editorPanes,
+  editorLayer,
+  type EditorView2D,
+  type OverlayScene,
+  type OverlayMark,
+  type ViewPane,
+  type PaneRenderer,
+} from './editor/panes.ts'
+export { gradeSchema } from './colour/settings.ts'
+export { gradeData, type GradeOptions } from './colour/film.ts'
 export type { GradeControl, GradeSettings } from './colour/grade.ts'
 import type { SimulationHost } from './world/host.ts'
 import { type Content, type LoadOptions, type Read, loadGame as loadWith } from './content/load-game-content.ts'
@@ -11,8 +23,8 @@ import { pipelines } from './pipelines/schema.ts'
 import { shader } from './pipelines/shader-file.ts'
 export { shader, shaderKind, type ShaderFile } from './pipelines/shader-file.ts'
 export type { ShaderModule } from './pipelines/shader.ts'
-import type { RenderTypes } from './pipelines/shader.ts'
-export type RenderType<Key extends string> = Key extends keyof RenderTypes ? RenderTypes[Key] : object
+export type { RenderType } from './pipelines/render-type.ts'
+export type * from './view/filters.ts'
 export type { PipelineManifest } from './pipelines/types.ts'
 import { manifestKind } from './kinds/manifest.ts'
 import { messagesKind } from './words/messages.ts'

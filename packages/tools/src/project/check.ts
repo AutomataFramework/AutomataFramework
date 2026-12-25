@@ -62,8 +62,16 @@ export const check = {
     const looks = files.filter((file) => file.kind === 'look3D')
     if (looks.length) {
       const reader = await readerFor(io.cwd)
-      for (const file of looks)
+      for (const file of looks) {
         for (const note of reader?.lookNotes3D?.(file.value) ?? []) io.say('Note: ' + file.path + ' ' + note)
+        const { filters } = file.value as { filters?: { name: string }[] }
+        const grade = filters?.findIndex((entry) => entry.name === 'grade') ?? -1
+        if (grade > 0 && filters?.slice(0, grade).some((entry) => !['crt', 'lcd'].includes(entry.name)))
+          io.say(
+            file.path +
+              ': The 3D passes apply grade before every other scene filter. Move grade first to show the drawing order.',
+          )
+      }
     }
     const manifestText = gated.manifest ? readFileSync(join(io.cwd, 'public/automata.json'), 'utf8') : ''
     const words = playerWords(io.env)

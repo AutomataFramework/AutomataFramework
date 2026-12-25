@@ -27,7 +27,10 @@ export const shot = {
       .max(36_000)
       .default(0)
       .describe('Take the picture once the game reaches this tick.'),
-    size: z.enum(['phone', 'tablet', 'computer']).default('phone').describe('The screen to look at it on.'),
+    size: z
+      .enum(['phone', 'tablet', 'computer', 'phone-390', 'computer-1920'])
+      .default('phone')
+      .describe('The screen to look at it on.'),
     file: z
       .string()
       .regex(/\.png$/, 'end the name with .png')

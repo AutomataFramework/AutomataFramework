@@ -92,7 +92,10 @@ export function modernState3D(initial: ModernLookOptions3D & { film?: ModernSett
   }
   void update(initial)
   let assets: ReturnType<typeof physicalAssets> | undefined
+  let assetOwner: Parameters<LookState['nodes']>[0] | undefined
   const nodes: LookState['nodes'] = (owner, _, passes) => {
+    if (assetOwner && assetOwner !== owner) return physicalNodes(owner, passes, settings, scene)
+    assetOwner = owner
     assets ??= physicalAssets(owner, passes, settings, scene)
     return physicalNodes(owner, passes, settings, scene, false, assets)
   }
@@ -102,6 +105,7 @@ export function modernState3D(initial: ModernLookOptions3D & { film?: ModernSett
     releaseScene() {
       assets?.cache.destroy()
       assets = undefined
+      assetOwner = undefined
     },
     frameTime,
     revision: () => version,

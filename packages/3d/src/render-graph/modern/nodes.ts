@@ -1,5 +1,6 @@
 import { storage, uintBitsToFloat, vec4 } from 'three/tsl'
 import type { TextureNode } from 'three/webgpu'
+import { nativeScreen } from '../read.ts'
 import type { RenderOwner } from '@automataframework/core/render'
 import { modernBlur, modernOcclusion } from '../../shaders/modern/occlusion/horizons.ts'
 import { modernCopy, modernPresent, modernTemporal } from '../../shaders/modern/screen/resolve.ts'
@@ -202,7 +203,10 @@ function finishFrame({ owner, nodes, settings, view, add }: Steps, image: string
   if (count) nodes[nodes.length - 1] = histogram(owner, nodes[start]!, nodes.at(-1)!, image)
   targets.add('screen', {
     format: 'rgba8unorm',
-    ...(view.dynamic && { size: { width: owner.renderer.domElement.width, height: owner.renderer.domElement.height } }),
+    ...(view.dynamic &&
+      !nativeScreen.get(owner) && {
+        size: { width: owner.renderer.domElement.width, height: owner.renderer.domElement.height },
+      }),
   })
   const present = {
     name: 'present',

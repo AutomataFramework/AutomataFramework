@@ -140,6 +140,10 @@ For tests that assemble a title at runtime, the table shows the title expression
 
 | Journey | Test file | Test |
 | --- | --- | --- |
+| Grade a stage and inspect independent LCD histories in three flat panes | `packages/2d/tests/features/run/webgpu.spec.ts` | "A-25 grades 2D bytes without a tone curve and keeps three LCD histories separate" |
+| Move an editor camera and inspect marks without changing captured pixels | `packages/3d/tests/features/render-graph/graph.spec.ts` | "A-25 keeps overlays out of captures and each pane has its own history" |
+| Check which filters run after the 3D grade | `packages/tools/tests/features/check/looks.test.ts` | "automata check notes a scene filter before grade and leaves display filters alone" |
+| Capture full HD and high-density phone pictures | `packages/tools/tests/features/commands/registry.test.ts` | "shot preserves the three original profiles and accepts full HD and a 390 point phone" |
 | Prepare a 2D stage while the loading bar advances, with identical pictures on both backends | `packages/tools/tests/journeys/pipelines.spec.ts` | "warms before play and matches all cold frames" |
 | Ignore stale shader names and surface real build errors | `packages/core/tests/features/render/programs.spec.ts` | "warming skips stale names and rejects a broken shader even when compilation resolves" |
 | Record a game's startup pipelines with a screenshot | `packages/tools/tests/features/commands/shot.spec.ts` | "shot --pipelines records the built starter and lists its canonical file once" |

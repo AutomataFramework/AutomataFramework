@@ -60,3 +60,38 @@ test('automata check explains only authored 3D cells without failing the game', 
     rmSync(root, { recursive: true, force: true })
   }
 })
+
+test('automata check notes a scene filter before grade and leaves display filters alone', async () => {
+  const root = templateGame()
+  try {
+    const file = join(root, 'public/automata.json')
+    const manifest = JSON.parse(readFileSync(file, 'utf8'))
+    const path = join(root, 'package.json')
+    const game = JSON.parse(readFileSync(path, 'utf8'))
+    game.dependencies['@automataframework/3d'] = '*'
+    writeFileSync(path, JSON.stringify(game))
+    const modules = join(root, 'node_modules/@automataframework')
+    mkdirSync(modules, { recursive: true })
+    symlinkSync(join(import.meta.dirname, '../../../../3d'), join(modules, '3d'), 'junction')
+    const look = JSON.parse(
+      readFileSync(join(import.meta.dirname, '../../../../3d/src/look-presets/vintage.json'), 'utf8'),
+    )
+    manifest.content.push({ id: look.id, uid: look.uid, kind: 'look3D', path: 'content/vintage.json' })
+    writeFileSync(file, JSON.stringify(manifest))
+    const check = (name: string) => {
+      writeFileSync(
+        join(root, 'public/content/vintage.json'),
+        JSON.stringify({ ...look, filters: [{ id: 'effect', name, settings: {}, on: true }, ...look.filters] }),
+      )
+      return cli(root, ['check'])
+    }
+    const scene = await check('custom')
+    expect(scene.said).toContain('apply grade before every other scene filter')
+    expect(scene.code, scene.said).toBe(0)
+    const display = await check('crt')
+    expect(display.said).not.toContain('apply grade before')
+    expect(display.code, display.said).toBe(0)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})

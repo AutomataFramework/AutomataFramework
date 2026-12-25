@@ -2,7 +2,7 @@ import { vintageScene, vintageDecal } from '../../shaders/vintage/scene/scene.ts
 import { vintageMesh } from '../../shaders/vintage/figures/figure.ts'
 import { vintageSplat } from '../../shaders/vintage/figures/splat.ts'
 import { vintageRain } from '../../shaders/vintage/scene/rain.ts'
-import { nativeColour } from '../../render-graph/read.ts'
+import { nativeColour, nativeScreen } from '../../render-graph/read.ts'
 import { Mesh, Scene } from 'three/webgpu'
 import { screenPass, setInputs, setOwner, type RenderOwner } from '@automataframework/core/render'
 import { environment3D } from '../settings/grid.ts'
@@ -28,6 +28,7 @@ export function vintageNodes(
 ): RenderNode3D[] {
   const { targets, renderer } = owner
   const { width, height } = targets
+  const screenSize = nativeScreen.get(owner) ? targets : renderer.domElement
   const cache = surfaceCache(owner, false)
   const meshes = scene?.meshes ?? []
   const environment = environment3D(meshes, settings)
@@ -43,7 +44,7 @@ export function vintageNodes(
   targets.add('owner', { format: 'rgba8unorm' })
   targets.add('screen', {
     format: 'rgba8unorm',
-    size: { width: renderer.domElement.width, height: renderer.domElement.height },
+    size: { width: screenSize.width, height: screenSize.height },
   })
   const screen = new Float32Array(36)
   nativeColour.set(owner, async () => {
@@ -120,8 +121,8 @@ export function vintageNodes(
       pass.drawFaded(draws.faded)
       pass.finish(submit)
       const data = screenData3D(settings, time, gridOffset3D(draws.projection, width, height))(
-        renderer.domElement.width,
-        renderer.domElement.height,
+        screenSize.width,
+        screenSize.height,
         false,
       )
       screen.set(data.subarray(0, 36))

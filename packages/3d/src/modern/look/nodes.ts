@@ -100,6 +100,8 @@ export function physicalNodes(
     },
     library,
   )
+  const accumulated =
+    passes.antiAliasing === 'temporal' ? 'resolved' : passes.ambientOcclusion !== 'off' ? 'occlusion' : undefined
   const first = nodes[0]!
   const refresh = first.update
   const close = first.destroy
@@ -110,6 +112,8 @@ export function physicalNodes(
     } = frame
     const { projection, data: values } = camera(draws.projection, eye)
     film.set(values)
+    // A new run can reuse the graph after the owner has discarded its previous pictures.
+    if (accumulated && !owner.targets.previous(accumulated)) film[25] = 0
     Object.assign(clear, skyClear3D(values, hdr))
     const cascades = lighting.update(eye, upload)
     shadowViews.forEach((matrix, index) => {

@@ -107,3 +107,11 @@ for (const api of ['webgpu', 'webgl2'] as const)
       else expect(line.gpuMilliseconds).toBeUndefined()
     }
   })
+
+test('A-24d Modern discards temporal history when a run ends', async ({ page }) => {
+  const errors = await openRenderPage(page, new URL('./tiers.ts', import.meta.url))
+  const result = await run<typeof Tiers, 'restart'>(page, 'restart', 'webgpu')
+  expect(errors).toEqual([])
+  expect(result.colours).toBeGreaterThan(2)
+  expect(result.changed).toBe(0)
+})

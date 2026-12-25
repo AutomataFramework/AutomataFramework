@@ -1,5 +1,4 @@
-import { limitExtensions, threeExtensions } from '../../../../tests/lib/three-extensions.ts'
-import { chromium3DLaunchOptions } from '../../../../scripts/chromium-3d.ts'
+import { chromium3DLaunchOptions, limitExtensions, threeExtensions } from '../../../../scripts/chromium-3d.ts'
 import { rearPoses, markLayers } from './rear.ts'
 import { automataBase3D } from '@automataframework/base-3d'
 import { test, expect, type Page } from '@playwright/test'
@@ -354,14 +353,17 @@ for (const backend of ['webgl2', 'webgpu']) {
             const frames = new Map<number, FrameRequestCallback>()
             let next = 0
             const schedule = requestAnimationFrame
-            window.requestAnimationFrame = (callback) => {
+            const queue = (callback: FrameRequestCallback) => {
               frames.set(++next, callback)
               return next
             }
+            window.requestAnimationFrame = queue
             window.cancelAnimationFrame = (id) => {
               frames.delete(id)
             }
             schedule((time) => {
+              // Three polls WebGL2 readback fences on native frames between shell ticks.
+              window.requestAnimationFrame = schedule
               // Keep the pre-shell cloth reference canvas. Its header and footer took 154 px, plus a 56 px phone row.
               const { stage } = host['__automata3D']
               stage.fit(innerWidth, innerHeight - (innerWidth <= 580 ? 210 : 154))
@@ -377,7 +379,12 @@ for (const backend of ['webgl2', 'webgpu']) {
                 const now = time + 1 + (++frame * 1000) / 60
                 const current = [...frames.values()]
                 frames.clear()
-                for (const callback of current) callback(now)
+                window.requestAnimationFrame = queue
+                try {
+                  for (const callback of current) callback(now)
+                } finally {
+                  window.requestAnimationFrame = schedule
+                }
               }
               resolve()
             })

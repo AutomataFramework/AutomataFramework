@@ -63,6 +63,7 @@
   "3d/tests/features/render-graph/cards.spec.ts / S29 cards cross a post-toned world on webgl2",
   "3d/tests/features/render-graph/cards.spec.ts / S29 cards cross a post-toned world on webgpu",
   "3d/tests/features/render-graph/graph.spec.ts / A-23 candidate pictures agree on WebGPU and WebGL2",
+  "3d/tests/features/render-graph/graph.spec.ts / A-24d Modern discards temporal history when a run ends",
   "3d/tests/features/render-graph/graph.spec.ts / webgl2 A-23 exact grids, shared attachments, pane, validation and trace",
   "3d/tests/features/render-graph/graph.spec.ts / webgl2 A-23 executes the recorded Modern passes on every tier",
   "3d/tests/features/render-graph/graph.spec.ts / webgpu A-23 exact grids, shared attachments, pane, validation and trace",

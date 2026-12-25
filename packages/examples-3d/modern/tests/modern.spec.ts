@@ -1,5 +1,4 @@
-import { limitExtensions } from '../../../../tests/lib/three-extensions.ts'
-import { chromium3DLaunchOptions } from '../../../../scripts/chromium-3d.ts'
+import { chromium3DLaunchOptions, limitExtensions } from '../../../../scripts/chromium-3d.ts'
 import { test, expect, type Page } from '@playwright/test'
 import { join } from 'node:path'
 import { buildModern } from '../../../../scripts/preview.ts'

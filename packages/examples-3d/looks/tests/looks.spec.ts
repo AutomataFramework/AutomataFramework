@@ -1,5 +1,4 @@
-import { limitExtensions } from '../../../../tests/lib/three-extensions.ts'
-import { chromium3DLaunchOptions } from '../../../../scripts/chromium-3d.ts'
+import { chromium3DLaunchOptions, limitExtensions } from '../../../../scripts/chromium-3d.ts'
 import type { uploads } from './textures.ts'
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'

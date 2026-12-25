@@ -1,5 +1,4 @@
-import { limitExtensions } from '../../../../tests/lib/three-extensions.ts'
-import { chromium3DLaunchOptions } from '../../../../scripts/chromium-3d.ts'
+import { chromium3DLaunchOptions, limitExtensions } from '../../../../scripts/chromium-3d.ts'
 import { expect, test, type Page } from '@playwright/test'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { join } from 'node:path'

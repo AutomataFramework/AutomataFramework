@@ -814,6 +814,7 @@
     "Sha256",
     "ShaderFile",
     "ShaderModule",
+    "Shading",
     "SharedKey",
     "SharedObject",
     "SharedThings",

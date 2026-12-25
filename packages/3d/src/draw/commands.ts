@@ -1,4 +1,5 @@
 import {
+  type Shading,
   type Renderer,
   type Vector3D,
   type SimulationHost,
@@ -29,6 +30,7 @@ export type ContactPool3D = { position3D: Vector3D; radius: number; strength: nu
 export function frameCommands3D(own: SimulationHost) {
   return {
     own,
+    shading: new Set<Shading>(),
     anonymous: new Map<string, () => void>(),
     warned: new Set<string>(),
     contactPools: [] as ContactPool3D[],
@@ -73,6 +75,8 @@ function queue(renderer: Renderer, shape: Shape, placement: Placement3D) {
   saved.bark = placement.bark ?? false
   if (placement.owner !== undefined) saved.owner = placement.owner
   else delete saved.owner
+  if (placement.shading) saved.shading = placement.shading
+  else delete saved.shading
   if (placement.material) saved.material = placement.material
   else delete saved.material
   if (placement.instanceUniforms) saved.instanceUniforms = placement.instanceUniforms
@@ -101,7 +105,8 @@ export function drawScene3D(
   for (const [index, item] of scene.objects.entries()) {
     if (!item.visible || !item.model) continue
     const world = worldAt(renderer, item.id, item.world, scene.currentWorld && (() => scene.currentWorld!(item.id)))
-    const finish = item.components?.material3D as Pick<Placement3D, 'material' | 'instanceUniforms'> | undefined
+    const finish = item.components?.material3D as
+      Pick<Placement3D, 'material' | 'shading' | 'instanceUniforms'> | undefined
     queue(
       renderer,
       { asset: item.model, surface: item.surface, world: world.slice() },

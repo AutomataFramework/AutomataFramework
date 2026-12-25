@@ -1,7 +1,7 @@
 import { finishSolids } from '../material-draw/instances.ts'
 import { withStencil } from './order/stencil.ts'
 import { attachment } from '../geometry/attachment.ts'
-import { Color, Vector4, type Camera, type RenderTarget } from 'three/webgpu'
+import { Color, Vector4, Scene, type Camera, type RenderTarget } from 'three/webgpu'
 import { texture } from 'three/tsl'
 import type { RenderOwner } from '@automataframework/core/render'
 import { renderBatches } from '../figure-draw/render/pass.ts'
@@ -9,10 +9,10 @@ import { viewCamera } from './geometry/camera.ts'
 import type { FrameView3D, ScenePass3D } from './types.ts'
 
 export const afterSolid = attachment<FrameView3D, () => void>()
-function draw(owner: RenderOwner, pass: ScenePass3D, frame: FrameView3D, camera: Camera) {
+function draw(owner: RenderOwner, pass: ScenePass3D, frame: FrameView3D, camera: Camera, scene: Scene) {
   const prepare =
     pass.draws === 'solid' && pass.outputs?.includes('owner')
-      ? (scene: import('three/webgpu').Scene) => finishSolids(scene, frame.draws)
+      ? (group: Scene) => finishSolids(group, frame.draws)
       : undefined
   if (pass.scene) {
     prepare?.(pass.scene)
@@ -27,7 +27,7 @@ function draw(owner: RenderOwner, pass: ScenePass3D, frame: FrameView3D, camera:
   }
   const colour = pass.into?.texture ?? owner.targets.get(pass.colour ?? 'colour')
   const { solid, faded } = frame.draws
-  if (pass.draws !== 'clear') renderBatches(owner, colour, solid, camera, prepare)
+  if (pass.draws !== 'clear') renderBatches(owner, colour, solid, camera, scene, prepare)
   if (pass.draws && pass.draws !== 'clear') return
   if (pass.draws === 'clear' && owner.renderer.autoClear) owner.renderer.clear()
   owner.renderer.autoClear = false
@@ -59,6 +59,7 @@ export function scenePass(
     }),
   )
   if (initial.depthTexture) pictures[depth] = texture(initial.depthTexture)
+  const scene = new Scene()
   const camera = viewCamera()
   const previous = new Color()
   const viewport = new Vector4()
@@ -86,8 +87,8 @@ export function scenePass(
         renderer.setRenderTarget(current)
         renderer.autoClear = !!background
         if (background) renderer.setClearColor(background, clear?.[3] ?? 1)
-        if (stencil) withStencil(renderer, stencil, () => draw(owner, pass, frame, view))
-        else draw(owner, pass, frame, view)
+        if (stencil) withStencil(renderer, stencil, () => draw(owner, pass, frame, view, scene))
+        else draw(owner, pass, frame, view, scene)
         if (pass.draws === 'solid' && outputs.includes('owner')) afterSolid.get(frame)?.()
       } finally {
         current.viewport.copy(viewport)

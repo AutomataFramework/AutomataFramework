@@ -45,7 +45,7 @@ export function figures3D(settings: ModernSettings3D, bindProbes = settings.bind
       batch,
       vertices: geometry.vertices,
       data,
-      image: albedo(settings.modelTextures?.[data[35]!] ?? geometry.texture),
+      image: albedo(batch.picture ?? settings.modelTextures?.[data[35]!] ?? geometry.texture),
       cloth,
       blend: opacity < 1,
     }

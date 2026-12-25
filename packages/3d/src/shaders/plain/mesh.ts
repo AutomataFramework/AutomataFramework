@@ -1,3 +1,5 @@
+import { instance } from '../shared/instances.ts'
+import { rawInputs, displayColour } from '../shared/raw.ts'
 import { clothInputs, panelOffset } from '../shared/cloth.ts'
 import { Discard, Fn, attribute, mat3, normalize, varying, vec4 } from 'three/tsl'
 import type { Node, TextureNode, UniformArrayNode } from 'three/webgpu'
@@ -9,7 +11,7 @@ import { boneRows, skinMatrix } from '../shared/skin.ts'
 /** A model in the plain look. Its light goes to alpha, so that a look can turn it into steps. */
 export const plainMesh: ShaderSource = {
   name: 'plain mesh',
-  features: ['FADED', 'SKINNED', 'CLOTH'],
+  features: ['FADED', 'SKINNED', 'CLOTH', 'UNLIT', 'RAW', 'INSTANCES'],
   parameters: [],
   inputs: [
     { name: 'transform', type: 'mat4' },
@@ -21,6 +23,7 @@ export const plainMesh: ShaderSource = {
     { name: 'sceneDepth', type: 'depth', feature: 'FADED' },
     boneRows,
     ...clothInputs,
+    ...rawInputs,
   ],
   build({ input, choice }) {
     const place = vec4(attribute<'vec3'>('position', 'vec3'), 1)
@@ -32,21 +35,31 @@ export const plainMesh: ShaderSource = {
         attribute<'uvec4'>('joints', 'uvec4'),
         attribute<'vec4'>('weights', 'vec4'),
       )
-    const posed = skin ? skin.mul(place) : place
+    const box = instance(choice)
+    const posed = box ? box.model.mul(place) : skin ? skin.mul(place) : place
     const dressed = choice.features.includes('CLOTH') ? posed.add(vec4(panelOffset(input, false), 0)) : posed
     const position = (input('transform') as Node<'mat4'>).mul(dressed)
     // WebGPU used to leave the normals matrix out for a skin, and WebGL2 did not. Both use it here.
-    const side = mat3(input('normals') as Node<'mat4'>).mul(skin ? normalize(mat3(skin).mul(normal)) : normal)
+    const side = mat3(input('normals') as Node<'mat4'>).mul(
+      box ? box.normals.mul(normal) : skin ? normalize(mat3(skin).mul(normal)) : normal,
+    )
     const direction = varying(side)
     const uv = varying(attribute<'vec2'>('coordinates', 'vec2'))
-    const factor = varying(attribute<'vec3'>('tint', 'vec3'))
+    const factor = varying(box ? box.tint : attribute<'vec3'>('tint', 'vec3'))
     const clip = varying(position)
     const colour = Fn(() => {
       if (choice.features.includes('FADED')) Discard(behindScene(input('sceneDepth') as TextureNode, clip))
+      if (choice.features.includes('RAW') || choice.features.includes('UNLIT')) {
+        const picture = (input('picture') as TextureNode).sample(uv)
+        const base = vec4((input('tint') as Node<'vec3'>).mul(factor).mul(picture.rgb), picture.a)
+        if (choice.features.includes('RAW')) return displayColour(input, clip, base)
+        Discard(picture.a.lessThan(0.5))
+        return vec4(base.rgb, 1)
+      }
       const lit = retroLight(normalize(direction), input('light') as Node<'vec4'>, input('surface') as Node<'vec2'>)
       const picture = (input('picture') as TextureNode).sample(uv).rgb
       return vec4((input('tint') as Node<'vec3'>).mul(factor).mul(picture), lit)
     })()
-    return { position, colour }
+    return { position, colour, ...(box && !choice.features.includes('RAW') && { outputs: box.outputs }) }
   },
 }

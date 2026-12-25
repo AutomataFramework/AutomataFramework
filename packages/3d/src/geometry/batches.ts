@@ -1,3 +1,4 @@
+import type { Shading } from '@automataframework/core'
 export type TextureSource3D = {
   width: number
   height: number
@@ -22,6 +23,10 @@ export type Program3D = ProgramSource3D
 export type Texture3D = TextureSource3D
 export type InstanceUniforms3D = Readonly<Record<string, number | readonly number[]>>
 export type Batch3D = {
+  shading?: Shading
+  opacity?: number
+  picture?: TextureSource3D
+  instances?: Float32Array
   material?: string
   instanceUniforms?: InstanceUniforms3D
   bark?: boolean

@@ -52,7 +52,7 @@ const target = z.enum([
   'depth32float',
   'depth24plus-stencil8',
 ])
-const geometry = z.enum(['screen', 'sprite2D', 'card', 'mesh', 'skinned', 'splat', 'skinnedSplat'])
+const geometry = z.enum(['screen', 'sprite2D', 'card', 'mesh', 'skinned', 'splat', 'skinnedSplat', 'instances'])
 const entry = z.object({
   id: field(z.string().min(1), { label: 'Pipeline key' }),
   source: field(z.string().min(1), { label: 'Shader' }),

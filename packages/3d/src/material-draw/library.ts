@@ -18,6 +18,7 @@ export async function loadMaterials(
   if (!manifest.content.some((entry) => entry.kind === 'material3D')) return
   const materials = new Map<string, Entry>()
   materialLibrary.set(owner.programs, materials)
+  const definitions = new Map<string, Material3D>()
   const files = new Map<string, ShaderFile>()
   const pictures: Record<string, GpuTexture> = {}
   async function image(id: string) {
@@ -45,6 +46,7 @@ export async function loadMaterials(
       if (entry.kind === 'shader') files.set(entry.id, contentValue(shader, data))
       else {
         const material = contentValue(material3D, data)
+        definitions.set(entry.id, material)
         if (material.stencil || material.shader) materials.set(material.id, { material })
       }
     }),
@@ -68,4 +70,5 @@ export async function loadMaterials(
     entry.custom = { ...shaders.get(file.id)!, inputs: parameters(file, { material, pictures }) }
   }
   if (shaders.size) owner.programs.add([...shaders.values()].map((item) => item.shader))
+  return definitions
 }

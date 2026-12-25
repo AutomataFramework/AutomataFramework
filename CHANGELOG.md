@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### A-24e · Choose how a 3D draw takes light
+
+- Set `shading` on a material, scene component, placement or figure. A draw overrides its material. The default is `lit`.
+- Use `unlit` for colours that keep fog and tone without receiving light or shadow. Use `raw` for display bytes that respect scene depth and screen filters.
+
+<!-- Public API: 57214b2abd7afbcb1545360d92bf4ba5337b625fb237ce3ba5c2c652e65116a7 -->
+
 ### A-24c · Stencil masks, shader values and debanding
 
 - Set `stencil` on a material or render node to draw through a mask. Only graphs that use it request a stencil attachment.

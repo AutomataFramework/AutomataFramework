@@ -1,6 +1,6 @@
 import { type Batch3D } from '../../index.ts'
 import { modelColumn } from '../../figure-draw/render/shared.ts'
-import type { Vector3D } from '@automataframework/core'
+import { srgbToLinear, type Vector3D } from '@automataframework/core'
 import { uniforms3D } from '../pbr/vertices.ts'
 import { type ModernSettings3D } from '../materials/settings.ts'
 
@@ -14,6 +14,7 @@ export function figureData3D(
 ) {
   const data = uniforms3D()
   data.set(batch.uniforms)
+  if (batch.shading === 'unlit') data.set(data.subarray(32, 35).map(srgbToLinear), 32)
   data.set(projection)
   for (const column of [0, 4, 8, 12]) {
     const { x, y, z } = modelColumn(projection, batch.uniforms, column)
@@ -21,6 +22,6 @@ export function figureData3D(
   }
   const rim = batch.joints ? (settings.film?.figureRim ?? 0) : 0
   data.set([0.46 * rim, 0.72 * rim, rim, opacity], 40)
-  bindProbes?.(root, data)
+  if (batch.shading !== 'unlit') bindProbes?.(root, data)
   return data
 }

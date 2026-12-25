@@ -12,6 +12,7 @@ export type QualityTier3D = 1 | 2 | 3
 export type DrawList3D = {
   projection: Matrix4
   solid: SurfaceFrame3D
+  raw?: import('../geometry/batches.ts').Batch3D[]
   faded: (FadedFrame3D[number] & { distance: number; owner: number })[]
 }
 

@@ -1,6 +1,7 @@
 import { ordered } from '@automataframework/core'
 type Step = {
   readonly name: string
+  readonly stencil?: { readonly order?: number | undefined }
   readonly reads: readonly string[]
   readonly writes: readonly string[]
   readonly before?: readonly string[]
@@ -53,6 +54,15 @@ export function orderedNodes<Node extends Step>(nodes: readonly Node[], omitted 
     return { sorted, earlier }
   }
 
+  const users = steps
+    .filter((step) => step.node.stencil)
+    .toSorted((a, b) => (a.node.stencil?.order ?? 0) - (b.node.stencil?.order ?? 0))
+  for (const [index, step] of users.entries()) {
+    const previous = users[index - 1]
+    if (previous) step.after.add(previous.name)
+    for (const other of steps)
+      if (!other.node.stencil && other.node.writes.includes('depth')) step.after.add(other.name)
+  }
   const explicit = sort().earlier
   for (const step of steps) {
     for (const name of step.node.reads) {

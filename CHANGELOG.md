@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### A-24c · Stencil masks, shader values and debanding
+
+- Set `stencil` on a material or render node to draw through a mask. Only graphs that use it request a stencil attachment.
+- Declare `globalUniforms` in `module3D` and call `setGlobalUniform3D` once in `onPrepare` to share values across shaders.
+- Use [instance values](docs/examples/instance-uniforms.md) to tint many boxes with a single draw.
+- Set `deband: true` in the grade to dither the final colour without changing the pattern between captures.
+
+<!-- Public API: aac5a9cf1f9d0d0d383d18008fc22a8ecde9af6b05a272a39cc0fe480a61dd5a -->
+
 ### A-24b · Change each 3D pass independently
 
 - Implement `fit(gpu, passes)` on custom looks. Read device adjustments, lighting fallbacks and omitted nodes with `render.lowered()`. The original settings remain available from `look()`.

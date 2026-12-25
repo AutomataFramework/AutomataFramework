@@ -9,6 +9,8 @@ of one unchanged build. Each check opens a fresh browser.
 The reference is `148aaf22ebbb67a90d77f8326173ceb93b4fab35`, Node 24.19.0 and Playwright 1.65.1
 in Ubuntu 24.04 on x86-64 under WSL. The renderer uses [the shared launch options](../lib/chromium-3d.ts)
 and the bundled headless Chromium. Both backends use SwiftShader. Keep Linux as the reference.
+On native Windows, keep the checkout's LF endings. The figure verifier compares each row of
+the published checksum table through its final character. A trailing carriage return prevents a match.
 Run characterization separately from the shell build-lock test. That test creates the lock directory itself
 and fails with `EEXIST` if a preview build already holds it.
 For a different driver, record the base on that machine in a disposable checkout and compare

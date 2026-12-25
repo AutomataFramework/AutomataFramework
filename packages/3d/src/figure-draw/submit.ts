@@ -19,6 +19,7 @@ export type FigureOptions3D = {
   bark?: boolean
   owner?: number
   material?: string
+  instanceUniforms?: import('../geometry/batches.ts').InstanceUniforms3D
   colour?: Colour3D
   layerMask?: number
   tag?: object
@@ -87,6 +88,7 @@ export function drawFigure3D(renderer: Renderer, figure: string, source: FigureP
     { parts, root, data: { figure, joints, layerMask: mask, tag } },
     {
       ...(material && { material }),
+      ...(options.instanceUniforms && { instanceUniforms: options.instanceUniforms }),
       position3D: { x: 0, y: 0, z: 0 },
       color: colour,
       bark: options.bark ?? false,

@@ -21,13 +21,24 @@ export function filterSteps(filters: readonly ScreenFilter[], entries: readonly 
 
 type Step = ReturnType<typeof filterSteps>[number]
 /** Texture inputs are image and optional previous. Other inputs consume the uniform block in declaration order. */
-export function filterStep({ filter, settings }: Step) {
+export function filterStep(
+  { filter, settings }: Step,
+  globals: RenderOwner['globalUniforms']['node'] = (name) => {
+    throw Error('Unknown global uniform ' + name)
+  },
+) {
   const { shader } = filter
   const bindings = new Map(shader.inputs.map((input) => [input.name, shaderInput(input)]))
-  const sharp = filter.name === 'grade' && (settings as { sharpness?: number }).sharpness
+  const features: string[] = []
+  if (filter.name === 'grade') {
+    const { sharpness, deband } = settings as import('../../colour/grade.ts').GradeSettings
+    if (sharpness) features.push('SHARPEN')
+    if (deband) features.push('DEBAND')
+  }
   const { colour } = shader.build({
+    globals,
     choice: {
-      features: sharp ? ['SHARPEN'] : [],
+      features,
       parameters: Object.fromEntries(shader.parameters.map((p) => [p.name, p.default])),
     },
     input(name): ShaderNode {
@@ -62,7 +73,7 @@ export function filterStep({ filter, settings }: Step) {
 export function filterRunner(owner: RenderOwner, filters: readonly ScreenFilter[], entries: readonly FilterEntry[]) {
   const { renderer } = owner
   const steps = filterSteps(filters, entries).map((step) => {
-    const { colour, history, update } = filterStep(step)
+    const { colour, history, update } = filterStep(step, owner.globalUniforms.node)
     const material = new NodeMaterial()
     material.fragmentNode = colour
     const quad = new QuadMesh(material)

@@ -15,7 +15,18 @@ export const effectComponents3D = {
     lamp: field(name, { label: 'Lamp' }),
     on: field(zod.boolean().optional(), { label: 'On' }),
   }),
-  material3D: zod.strictObject({ material: field(name, { label: 'Material' }) }),
+  material3D: zod.strictObject({
+    material: field(name, { label: 'Material' }),
+    instanceUniforms: zod
+      .record(
+        zod.string(),
+        field(zod.union([zod.number(), zod.array(zod.number())]), {
+          label: 'Instance value',
+          unitless: 'Defined by the shader',
+        }),
+      )
+      .optional(),
+  }),
 }
 export type EffectComponents3D = {
   [Key in keyof typeof effectComponents3D]?: zod.infer<(typeof effectComponents3D)[Key]>

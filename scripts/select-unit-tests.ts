@@ -62,6 +62,7 @@ export const rootReads: Record<string, readonly string[] | '*'> = {
 
 /** The notes that tests outside the root guards read, by path or folder, each with the test that reads it. */
 export const noteReaders: Record<string, string> = {
+  'docs/examples/instance-uniforms.md': 'packages/3d/tests/features/materials/instances.test.ts',
   'docs/superpowers/flaky/': 'tests/scripts/select-browser-tests.test.ts',
   'docs/superpowers/specs/2026-12-20-step-23-3d-reset-builders-and-modern-design.md':
     'packages/build-3d/tests/plan.test.ts',

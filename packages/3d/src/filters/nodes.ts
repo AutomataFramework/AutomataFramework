@@ -19,7 +19,7 @@ export function screenFilters(
   const nodes = filterSteps(filters, entries).map((item): RenderNode3D => {
     const source = output
     const name = (output = 'filter:' + item.id)
-    const step = filterStep(item)
+    const step = filterStep(item, owner.globalUniforms.node)
     const size = item.filter.space === 'display' ? owner.renderer.domElement : targets
     const { width, height } = size
     targets.add(name, { size: { width, height }, format: 'rgba8unorm', history: step.history, frame: frameNumber })

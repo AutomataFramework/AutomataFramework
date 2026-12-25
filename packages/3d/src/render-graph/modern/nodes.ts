@@ -1,6 +1,6 @@
 import { storage, uintBitsToFloat, vec4 } from 'three/tsl'
 import type { TextureNode } from 'three/webgpu'
-import { nativeScreen } from '../read.ts'
+import { nativeScreen } from '../geometry/read.ts'
 import type { RenderOwner } from '@automataframework/core/render'
 import { modernBlur, modernOcclusion } from '../../shaders/modern/occlusion/horizons.ts'
 import { modernCopy, modernPresent, modernTemporal } from '../../shaders/modern/screen/resolve.ts'
@@ -231,7 +231,13 @@ function finishFrame({ owner, nodes, settings, view, add }: Steps, image: string
     glow: bloom ? glow : constant('no bloom', 0),
     meter: measured ? 'meter' : constant('unit exposure', 255),
   }
-  const composite = screenNode({ name: 'composite', source: modernComposite, output: 'screen', inputs })
+  const composite = screenNode({
+    name: 'composite',
+    source: modernComposite,
+    choice: { features: view.deband ? ['DEBAND'] : [] },
+    output: 'screen',
+    inputs,
+  })
   nodes.push({
     ...composite,
     destroy: () => {

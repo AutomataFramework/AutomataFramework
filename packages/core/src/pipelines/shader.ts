@@ -1,4 +1,4 @@
-import type { ShaderChoice } from './types.ts'
+import type { GlobalUniformType, ShaderChoice } from './types.ts'
 export type ShaderParameter = {
   readonly name: string
   readonly type: 'u32' | 'i32' | 'f32' | 'bool'
@@ -8,7 +8,7 @@ export type ShaderParameter = {
 export type ShaderInput = {
   readonly name: string
   /** `depth` is a picture in a depth format, which a shader reads as one number. */
-  readonly type: 'f32' | 'vec2' | 'vec3' | 'vec4' | 'mat4' | 'texture' | 'cube' | 'depth'
+  readonly type: GlobalUniformType | 'mat4' | 'texture' | 'cube' | 'depth'
   /** Makes it an array of this many, such as the bone rows of a skin. */
   readonly length?: number
   /** Read only when this feature is chosen, so a thing without a skin gives no bones. */
@@ -18,12 +18,15 @@ export type ShaderModule<ShaderNode = object> = {
   readonly name: string
   readonly features: readonly string[]
   readonly parameters: readonly ShaderParameter[]
+  readonly instanceUniforms?: readonly { readonly name: string; readonly type: GlobalUniformType }[]
   readonly inputs: readonly ShaderInput[]
   /** Builds the nodes of one program for one choice. */
   build(context: ShaderContext<ShaderNode>): ShaderResult<ShaderNode>
 }
 export type ShaderContext<ShaderNode> = {
   readonly choice: Required<ShaderChoice>
+  /** One node per name, shared by every program on this owner. */
+  globals(name: string): ShaderNode
   /** The node of a declared input. */
   input(name: string): ShaderNode
 }

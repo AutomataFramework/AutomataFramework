@@ -2,7 +2,7 @@ import { vintageScene, vintageDecal } from '../../shaders/vintage/scene/scene.ts
 import { vintageMesh } from '../../shaders/vintage/figures/figure.ts'
 import { vintageSplat } from '../../shaders/vintage/figures/splat.ts'
 import { vintageRain } from '../../shaders/vintage/scene/rain.ts'
-import { nativeColour, nativeScreen } from '../../render-graph/read.ts'
+import { nativeColour, nativeScreen } from '../../render-graph/geometry/read.ts'
 import { Mesh, Scene } from 'three/webgpu'
 import { screenPass, setInputs, setOwner, type RenderOwner } from '@automataframework/core/render'
 import { environment3D } from '../settings/grid.ts'
@@ -17,7 +17,7 @@ import type { RenderNode3D } from '../../render-graph/types.ts'
 import { surfaceCache } from '../../render-graph/geometry/surfaces.ts'
 import type { Command3D } from '../scene/scene.ts'
 import { rain3D } from '../scene/rain.ts'
-import { clipTransform } from '../../figure-draw/render/geometry.ts'
+import { batchStencil, stencilMesh, clipTransform } from '../../figure-draw/render/geometry.ts'
 
 export const sources = [vintageScene, vintageDecal, vintageMesh, vintageSplat, vintageRain] as const
 
@@ -46,6 +46,7 @@ export function vintageNodes(
     format: 'rgba8unorm',
     size: { width: screenSize.width, height: screenSize.height },
   })
+  const features = settings.grade?.deband ? ['DEBAND'] : []
   const screen = new Float32Array(36)
   nativeColour.set(owner, async () => {
     const output = owner.renderTexture('native Vintage', { width, height, colour: 'rgba8unorm' })
@@ -55,7 +56,7 @@ export function vintageNodes(
     values[3] = 0
     values.set([width, height], 12)
     try {
-      pass.draw(owner.programs.program(vintageScreen), output.target, {
+      pass.draw(owner.programs.program(vintageScreen, { features }), output.target, {
         picture: targets.get('colour'),
         owners: targets.get('owner'),
         depth: targets.get('depth'),
@@ -95,9 +96,15 @@ export function vintageNodes(
           environment: grid,
           shadow: targets.get('shadow'),
         }
-        const program = owner.programs.program(source, {}, command.blend ? { blend: 'over' } : {})
+        const stencil = command.batch && batchStencil.get(command.batch)
+        const program = owner.programs.program(
+          source,
+          {},
+          { ...(command.blend && { blend: 'over' }), ...(stencil && { stencil }) },
+        )
         const mesh = new Mesh(geometry, program.material)
         mesh.frustumCulled = false
+        stencilMesh(mesh, stencil)
         setOwner(mesh, id)
         const valuesForDraw = Object.fromEntries(program.inputs.map(({ name }) => [name, bindings[name]!]))
         setInputs(mesh, valuesForDraw)
@@ -162,7 +169,7 @@ export function vintageNodes(
     screenNode({
       name: 'screen',
       source: vintageScreen,
-      choice: { features: settings.hybridScreen ? ['HYBRID'] : [] },
+      choice: { features: settings.hybridScreen ? ['HYBRID', ...features] : features },
       output: 'screen',
       inputs: {
         picture: 'colour',

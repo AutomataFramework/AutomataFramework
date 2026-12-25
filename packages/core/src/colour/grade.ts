@@ -16,4 +16,4 @@ export type GradeControl =
   | 'vignette'
   | 'grain'
   | 'sharpness'
-export type GradeSettings = Readonly<Partial<Record<GradeControl, number>>>
+export type GradeSettings = Readonly<Partial<Record<GradeControl, number>>> & { readonly deband?: boolean }

@@ -9,6 +9,7 @@ export type Placement3D = {
   rotation3D?: Quaternion3D
   scale3D?: Vector3D
   material?: string
+  instanceUniforms?: import('../geometry/batches.ts').InstanceUniforms3D
   color?: string
   fade?: number | undefined
   owner?: number

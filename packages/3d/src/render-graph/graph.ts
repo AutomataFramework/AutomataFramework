@@ -1,3 +1,4 @@
+import { applyStencil } from '@automataframework/core/render'
 import { Timer, GPUTimer, NodeMaterial, QuadMesh, RenderPipeline, type ComputeNode } from 'three/webgpu'
 import { texture } from 'three/tsl'
 import type { RenderOwner, RenderTexture, ShaderNode } from '@automataframework/core/render'
@@ -44,12 +45,12 @@ function picture(build: Build, name: string, previous = false) {
   return node
 }
 
-function screen(build: Build, name: string, output: ShaderNode, last: boolean): Step {
+function screen(build: Build, name: string, output: ShaderNode, last: boolean, stencil: RenderNode3D['stencil']): Step {
   const { owner, release } = build
   const { renderer } = owner
-  const target = () => owner.target([owner.targets.get(name)])
+  const target = () => owner.target([owner.targets.get(name)], stencil ? owner.targets.get('depth') : undefined)
   picture(build, name)
-  if (last) {
+  if (last && !stencil) {
     const pipeline = new RenderPipeline(renderer, output)
     pipeline.outputColorTransform = false
     release.push(() => pipeline.dispose())
@@ -61,11 +62,21 @@ function screen(build: Build, name: string, output: ShaderNode, last: boolean): 
   const material = new NodeMaterial()
   material.fragmentNode = output
   material.name = name
+  if (stencil) {
+    applyStencil(material, stencil, stencil.reference)
+    material.depthTest = material.depthWrite = false
+  }
   const quad = new QuadMesh(material)
   release.push(() => material.dispose())
   return () => {
     renderer.setRenderTarget(target())
-    quad.render(renderer)
+    const clear = renderer.autoClear
+    try {
+      if (stencil) renderer.autoClear = false
+      quad.render(renderer)
+    } finally {
+      renderer.autoClear = clear
+    }
   }
 }
 
@@ -79,7 +90,7 @@ function compile(build: Build, node: RenderNode3D, last: boolean) {
     read: (name) => picture(build, name),
     previous: (name) => picture(build, name, true),
     scene(pass) {
-      const scene = scenePass(owner, pass)
+      const scene = scenePass(owner, pass, node.stencil)
       steps.push(scene.run)
       for (const value of Object.values(scene.pictures)) scenes.add(value)
       return scene.pictures
@@ -93,7 +104,7 @@ function compile(build: Build, node: RenderNode3D, last: boolean) {
     const value = result[name]
     if (!value) throw Error(`"${node.name}" did not build "${name}".`)
     if (scenes.has(value)) pictures.set(name, value)
-    else steps.push(screen(build, name, value, last && name === node.writes.at(-1)))
+    else steps.push(screen(build, name, value, last && name === node.writes.at(-1), node.stencil))
   }
   return steps
 }
@@ -170,6 +181,7 @@ export function buildGraph(
   nodes: readonly RenderNode3D[],
   extra: readonly RenderNode3D[],
   now: () => number,
+  materialStencil = false,
 ) {
   const all = [...nodes, ...extra]
   const omitted = missingInputs(all, (node) => owner.gpu.api === 'webgl2' && node.compute === 'optional')
@@ -181,6 +193,8 @@ export function buildGraph(
   const noCompute = owner.gpu.api === 'webgl2'
   const required = sorted.find((node) => node.compute === 'required')
   if (noCompute && required) throw Error(`"${required.name}" requires compute, unavailable on WebGL2.`)
+  const stencil = materialStencil || sorted.some((node) => node.stencil)
+  owner.targets.stencil('depth', stencil)
   const build: Build = { owner, pictures: new Map(), release: [], refresh: [] }
   let traces: NodeTrace3D[] = []
   let destroyed = false
@@ -207,6 +221,7 @@ export function buildGraph(
       runs.push((frame) => ({ ...skip(frame), reason }))
     }
     return {
+      stencil,
       names: sorted.map((node) => node.name),
       shutdown() {
         for (const node of sorted.toReversed()) if (!noCompute || node.compute !== 'optional') node.shutdown?.()

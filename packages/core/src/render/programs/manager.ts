@@ -23,7 +23,10 @@ type Program = {
   readonly handle: ShaderProgram
   sourceError?: string
   reportedError?: string
-  readonly entry: Pick<PipelineEntry, 'source'> & { choice: Required<ShaderChoice>; state: Required<DrawState> }
+  readonly entry: Pick<PipelineEntry, 'source'> & {
+    choice: Required<ShaderChoice>
+    state: ReturnType<typeof completeState>
+  }
   readonly inputs: ReturnType<typeof makeProgram>['inputs']
   /** The names of the extra outputs, in the order of their targets. */
   readonly outputs: readonly string[]
@@ -67,7 +70,11 @@ type LibraryNodes = {
   getForRender(draw: LibraryDraw, ...rest: unknown[]): { vertexShader: string; fragmentShader: string }
 }
 
-export function programManager(renderer: WebGPURenderer, api: GpuInfo['api']): ProgramManager {
+export function programManager(
+  renderer: WebGPURenderer,
+  api: GpuInfo['api'],
+  globals: import('../contract/types.ts').GlobalUniforms['node'],
+): ProgramManager {
   const sources = new Map<string, ShaderSource>()
   const programs = new Map<string, Program>()
   const byMaterial = new WeakMap<Material, Program>()
@@ -91,7 +98,7 @@ export function programManager(renderer: WebGPURenderer, api: GpuInfo['api']): P
     let result: Pick<Program, 'inputs' | 'outputs'> & { material: NodeMaterial }
     let buildError: string | undefined
     try {
-      result = makeProgram(source, entry.choice, entry.state, key)
+      result = makeProgram(source, entry.choice, entry.state, globals, key)
     } catch (error) {
       if (!preparing) throw error
       // A module can throw before Three receives a node. Keep its failed handle for the fallback.
@@ -108,6 +115,7 @@ export function programManager(renderer: WebGPURenderer, api: GpuInfo['api']): P
       handle: {
         name: source.name,
         key,
+        instanceUniforms: source.instanceUniforms ?? [],
         inputs: source.inputs.filter(({ name }) => inputs.has(name)),
         material,
         get ready() {

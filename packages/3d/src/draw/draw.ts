@@ -71,6 +71,10 @@ export function drawing3D(renderer: Renderer, backend: BatchStore3D) {
           const layer = prepared.layer ?? 0
           if (figure && !((shape.data.layerMask >>> layer) & 1)) return
           const batch = (pool[batches++] ??= { geometry: prepared, uniforms: new Float32Array(40) })
+          if (placement.material) batch.material = placement.material
+          else delete batch.material
+          if (placement.instanceUniforms) batch.instanceUniforms = placement.instanceUniforms
+          else delete batch.instanceUniforms
           batch.geometry = prepared
           batch.bark = placement.bark ?? false
           surface.draw(batch, placement, projection, light, index + 1)

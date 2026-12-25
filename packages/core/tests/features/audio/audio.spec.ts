@@ -516,6 +516,35 @@ test('B26: the left edge favours the left channel and an unplaced sound is centr
   expect(levels.centre.left).toBeCloseTo(levels.centre.right, 4)
 })
 
+test('invalid voices create no audio nodes', async ({ page }) => {
+  const count = await page.evaluate(async () => {
+    const { playVoice } = await import('/core.js' as string)
+    const context = new OfflineAudioContext(1, 4800, 48000)
+    let created = 0
+    context.createGain = () => {
+      created++
+      return new GainNode(context)
+    }
+    const seconds = { attack: 0.01, hold: 0.03, release: 0.05 }
+    const hertz = { from: 800, to: 400 }
+    const voice = { wave: 'noise', seconds, hertz }
+    const output = context.destination
+    playVoice(context, output, { ...voice, seconds: { attack: 0, hold: 0, release: 0 } }, 1)
+    for (const value of [-0.01, NaN, Infinity, -Infinity, 0]) {
+      playVoice(context, output, voice, value)
+      playVoice(context, output, { ...voice, hertz: { ...hertz, from: value } }, 1)
+      playVoice(context, output, { ...voice, wave: 'sine', hertz: { ...hertz, to: value } }, 1)
+      if (value === 0) continue
+      playVoice(context, output, voice, 1, value)
+      for (const phase of ['attack', 'hold', 'release']) {
+        playVoice(context, output, { ...voice, seconds: { ...seconds, [phase]: value } }, 1)
+      }
+    }
+    return created
+  })
+  expect(count).toBe(0)
+})
+
 test('waves and seeded noise give equal nonzero samples on repeated offline renders', async ({ page }) => {
   const results = await page.evaluate(async () => {
     const { playVoice } = await import('/core.js' as string)

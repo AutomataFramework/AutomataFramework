@@ -19,9 +19,13 @@ export function playVoice(
   gain: number,
   start = context.currentTime,
 ): void {
-  if (gain <= 0) return
+  if (!Number.isFinite(gain) || gain <= 0 || !Number.isFinite(start) || start < 0) return
   const { wave, hertz, seconds, seed } = voice
-  const end = start + duration(voice)
+  if (!Number.isFinite(hertz.from) || hertz.from <= 0 || !Number.isFinite(hertz.to) || hertz.to <= 0) return
+  if (seconds.attack < 0 || seconds.hold < 0 || seconds.release < 0) return
+  const total = duration(voice)
+  const end = start + total
+  if (!Number.isFinite(end) || total <= 0) return
   const envelope = context.createGain()
   const level = envelope.gain
   const peak = start + seconds.attack
@@ -35,7 +39,7 @@ export function playVoice(
     // A filter can keep ringing after its input stops.
     level.setValueAtTime(0, end + 1 / context.sampleRate)
     const noise = context.createBufferSource()
-    const buffer = context.createBuffer(1, Math.ceil(duration(voice) * context.sampleRate), context.sampleRate)
+    const buffer = context.createBuffer(1, Math.ceil(total * context.sampleRate), context.sampleRate)
     const samples = buffer.getChannelData(0)
     const random = seededRandom(seed ?? 0)
     for (let index = 0; index < samples.length; index++) samples[index] = random() * 2 - 1

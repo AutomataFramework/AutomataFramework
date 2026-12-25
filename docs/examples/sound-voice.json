@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "id": "alert",
+  "uid": "uid://50t6jarg4pnr5",
+  "kind": "sound",
+  "voice": {
+    "wave": "noise",
+    "hertz": {
+      "from": 800,
+      "to": 400
+    },
+    "seconds": {
+      "attack": 0,
+      "hold": 0.1,
+      "release": 0.2
+    },
+    "seed": 7
+  }
+}

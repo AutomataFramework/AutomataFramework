@@ -9,6 +9,7 @@ type Audio = {
   setGain(bus: string, value: number): void
   mute(on: boolean): void
   gain(bus: string): number
+  define(sound: import('../../../src/index.ts').SoundFile): Promise<void>
   load(id: string, bytes: ArrayBuffer): Promise<void>
   playQueued(simulation: import('../../../src/index.ts').Simulation): import('../../../src/index.ts').Heard[]
   played(): number
@@ -513,4 +514,71 @@ test('B26: the left edge favours the left channel and an unplaced sound is centr
   expect(levels.edge.left).toBeGreaterThanOrEqual(4 * levels.edge.right)
   expect(levels.centre.left).toBeGreaterThan(0.05)
   expect(levels.centre.left).toBeCloseTo(levels.centre.right, 4)
+})
+
+test('waves and seeded noise give equal nonzero samples on repeated offline renders', async ({ page }) => {
+  const results = await page.evaluate(async () => {
+    const { playVoice } = await import('/core.js' as string)
+    async function samples(wave: string, seed: number) {
+      const context = new OfflineAudioContext(1, 4800, 48000)
+      playVoice(
+        context,
+        context.destination,
+        {
+          wave,
+          seed,
+          hertz: { from: 800, to: 400 },
+          seconds: { attack: 0.01, hold: 0.03, release: 0.05 },
+        },
+        0.5,
+      )
+      return (await context.startRendering()).getChannelData(0)
+    }
+    return Promise.all(
+      ['sine', 'triangle', 'square', 'saw', 'noise'].map(async (wave) => {
+        const [first, second, other] = await Promise.all([samples(wave, 7), samples(wave, 7), samples(wave, 8)])
+        return (
+          first.some(Boolean) &&
+          first.every((value, index) => value === second[index]) &&
+          first.some((value, index) => value !== other[index]) === (wave === 'noise') &&
+          !first.slice(4400).some(Boolean)
+        )
+      }),
+    )
+  })
+  expect(results).toEqual([true, true, true, true, true])
+})
+
+test('playSound uses a voice without fetching a recording and respects its mix', async ({ page }) => {
+  await page.mouse.click(5, 5)
+  const mix = await page.evaluate(async () => {
+    const { playSound, firstUid } = await import('/core.js' as string)
+    const { audio, audioSimulation, made, sources } = window
+    await audio.define({
+      format: 1,
+      kind: 'sound',
+      uid: firstUid('sound', 'alert'),
+      id: 'alert',
+      voice: { wave: 'triangle', hertz: { from: 320, to: 640 }, seconds: { attack: 0, hold: 0.1, release: 0 } },
+      gain: 0.5,
+      bus: 'background',
+      pitchSpread: 0,
+    })
+    const destinations: AudioNode[] = []
+    const connect = AudioNode.prototype.connect
+    AudioNode.prototype.connect = function (this: AudioNode, node: AudioNode) {
+      destinations.push(node)
+      return connect.call(this, node as never)
+    } as typeof connect
+    playSound(audioSimulation, 'alert', { volume: 0.5 })
+    audio.playQueued(audioSimulation)
+    const source = sources[0]!.node
+    return [
+      source.buffer!.getChannelData(0).some(Boolean),
+      source.playbackRate.value,
+      made[4]!.gain.value,
+      destinations.includes(made[3]!),
+    ]
+  })
+  expect(mix).toEqual([true, 1, 0.25, true])
 })

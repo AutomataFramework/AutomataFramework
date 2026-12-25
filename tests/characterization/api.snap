@@ -825,6 +825,7 @@
     "SimulationView",
     "SoundFile",
     "SoundOptions",
+    "SoundVoice",
     "Spring",
     "Stage",
     "Start",
@@ -1172,6 +1173,7 @@
     "LoopEnv",
     "browserStore",
     "createAudio",
+    "playVoice",
     "readInputs",
     "startLoop",
     "takeCues"

@@ -622,6 +622,10 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Check both ends of a portal between environments | `tests/prefab-links.test.ts` | "a portal checks its arrival in the named environment and keeps only its local route" |
 | Check a link to another environment on disk | `packages/worlds/tests/features/environment/check.test.ts` | "automata check accepts a complete link to a second environment" |
 | Check a [prop](../examples/prop3D.json) and its attachment points | `tests/kit-kinds.test.ts` | "a prop links its model and each material slot and checks its collider and sockets" |
+| Render repeatable waves and noise | `packages/core/tests/features/audio/audio.spec.ts` | "waves and seeded noise give equal nonzero samples on repeated offline renders" |
+| Play a synthesized effect through its bus | `packages/core/tests/features/audio/audio.spec.ts` | "playSound uses a voice without fetching a recording and respects its mix" |
+| Preserve the shell cue in both channels | `packages/shell/tests/features/access/tones.spec.ts` | "the shell cue keeps both pitches, timing, gain envelope and left pan" |
+| Validate a [sound without a recording](../examples/sound-voice.json) | `tests/kit-kinds.test.ts` | "a sound takes exactly one recording or voice and a voice needs no asset" |
 | Link a [sound](../examples/sound.json) to a recording | `tests/kit-kinds.test.ts` | "a sound needs an audio asset even when a content file has the same id" |
 | Compile a [blueprint](../examples/blueprint3D.json) from code or a file | `tests/kit-kinds.test.ts` | "all 21 packaged kits are canonical and compile from either form" |
 | Upgrade a kit and inspect the three schemas | `packages/tools/tests/features/check/kit-kinds.test.ts` | "check saves a legacy kit once and content describes the kit, prop and sound fields" |

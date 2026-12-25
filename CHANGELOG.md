@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### A-25e · Sounds without files
+
+- Give a format 1 sound a `voice` instead of a `file` to play a wave or seeded noise with `playSound`. Set the start and end frequencies in hertz and the attack, hold and release in seconds.
+- Use `SoundVoice` from `@automataframework/core` and `playVoice` from `@automataframework/core/browser` to play one voice through a Web Audio node.
+
+<!-- Public API: e7ca7599fa351a1c6740d8cf27d3f4b8bed059dc5e65316850282fe46cf8f5aa -->
+
 ### A-20 · Authoritative project sync
 
 - Use `@automataframework/rooms/sync` to share a project log in memory or bind it to Durable Object SQLite and R2. Transactions and individual files each have a 1 MB JSON limit.

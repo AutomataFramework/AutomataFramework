@@ -64,7 +64,8 @@ test('RST-22, RST-23, RST-24, RST-85 nearest lights, soft contacts and moving su
     expect(single[40]).toBe(0)
     expect(single.slice(1).every((v, i) => v <= single[i]! && single[i]! - v <= 6)).toBe(true)
     expect(opened).toBe(0)
-    expect(sized).toBe(1024 ** 2 * 8 + 640 * 360 * 16)
+    // The shadow atlas uses four bytes per pixel for depth alone since #579 removed shadow-colour.
+    expect(sized).toBe(1024 ** 2 * 4 + 640 * 360 * 16)
     expect(wide - sized).toBe(160 * 360 * 16)
     expect(restored).toBe(sized)
     expect(used).toBeGreaterThan(restored)

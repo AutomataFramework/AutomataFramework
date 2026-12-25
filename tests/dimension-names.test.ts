@@ -36,8 +36,6 @@ function typescriptGlobals() {
 const dimensionFree: Record<string, string> = {
   LedgerLine: 'A spending record in the art ledger.',
   Matrix4: 'The number specifies the matrix size.',
-  boneRowsGLSL: 'GLSL declaration of the fixed mat3x4 buffer layout.',
-  boneRowsWGSL: 'WGSL declaration of the same buffer layout.',
   // Both 2D and 3D implement the same renderer strategy.
   Stage: 'Renderer-independent stage',
   createStats: 'shared frame counter',
@@ -136,17 +134,7 @@ export function nameProblems(folder: string, names: string[]): string[] {
 }
 
 test('every name a package gives a game says 2D or 3D when it could be either', () => {
-  const entries = [
-    'index.ts',
-    'scene.ts',
-    'bake.ts',
-    'kinds.ts',
-    'play.ts',
-    'vintage.ts',
-    'modern.ts',
-    'gpu.ts',
-    'render.ts',
-  ]
+  const entries = ['index.ts', 'scene.ts', 'bake.ts', 'kinds.ts', 'play.ts', 'vintage.ts', 'modern.ts', 'render.ts']
   const problems = readdirSync(packages).flatMap((folder) => {
     return entries.flatMap((entry) => {
       const index = join(packages, folder, 'src', entry)

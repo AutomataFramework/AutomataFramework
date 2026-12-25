@@ -33,7 +33,7 @@ export const foundSchema = z
           group: field(id, { label: 'Group' }),
           name: ownName,
           says: field(word.optional(), { label: 'Explanation', control: 'words' }),
-          icon: field(word, { label: 'Picture', reference: 'image' }),
+          icon: field(word, { label: 'Picture' }),
         }),
       )
       .superRefine(uniqueIds),

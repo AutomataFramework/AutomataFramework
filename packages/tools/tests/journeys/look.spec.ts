@@ -67,9 +67,14 @@ for (const backend of ['webgl2', 'webgpu'])
       return driver.switchFrames()
     })
     expect(errors).toEqual([])
-    expect(result.missing).toBe(
-      'The look asks for "physical" lighting, but the game did not hand in modernLook3D. Pass it to module3D({ looks: [...] }).',
-    )
+    expect(result.missing).toEqual([
+      {
+        pass: 'lighting',
+        from: 'physical',
+        to: 'retro',
+        reason: 'No look of this game draws the physical light. Add modernLook3D() to looks.',
+      },
+    ])
     expect(result.native).toEqual({ kind: backend, counts: [0, 512, 0] })
     expect(new Set(result.edits).size).toBe(4)
     expect(result.closed).toBe(0)
@@ -77,7 +82,7 @@ for (const backend of ['webgl2', 'webgpu'])
     for (const [i, frame] of result.frames.entries()) {
       expect(frame.hash).toBe(first.hash)
       expect(frame.point).toEqual(first.point)
-      expect(frame.format).toEqual(['rgba8unorm', 'depth24plus', 'r16uint'])
+      expect(frame.format).toEqual(['rgba8unorm', 'depth24plus', 'rgba8unorm'])
       expect(frame.owners.map((pixel) => pixel.id)).toEqual([82, 4302])
       for (const pixel of frame.owners) {
         expect(pixel.depth).toBeLessThan(1)

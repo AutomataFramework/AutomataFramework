@@ -84,13 +84,9 @@ export async function switchFrames() {
     }
   }
   const alone = fixtureStage({ looks: [vintage], look: 'modern' }, own)
-  const missing = await alone({ parent, manifest: settings, pixelArt: false, read }).then(
-    (stage) => {
-      stage.release()
-      return ''
-    },
-    (error: Error) => error.message,
-  )
+  const missingStage = await alone({ parent, manifest: settings, pixelArt: false, read })
+  const missing = missingStage.lowered()
+  missingStage.release()
   const wall = vintageBox3D('brick', { x: 0, y: 1, z: -0.65 }, { x: 10, y: 6, z: 0.1 }, 4302)
   const scene = { meshes: [wall] }
   let active: FrameTargets3D

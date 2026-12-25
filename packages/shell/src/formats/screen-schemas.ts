@@ -398,7 +398,23 @@ const colours = z.object({
   focus: tint('Focus ring'),
   player: field(z.array(colour).optional(), { label: 'Each player', control: 'colour' }),
 })
-const font = (use: string) => field(z.string().optional(), { label: use, reference: 'font' })
+const genericFont = z.enum([
+  'serif',
+  'sans-serif',
+  'monospace',
+  'cursive',
+  'fantasy',
+  'math',
+  'emoji',
+  'fangsong',
+  'system-ui',
+  'ui-serif',
+  'ui-sans-serif',
+  'ui-monospace',
+  'ui-rounded',
+])
+const font = (use: string) =>
+  field(z.union([genericFont, field(z.string(), { label: use, reference: 'font' })]).optional(), { label: use })
 /** The `theme` content kind. Every key is optional: a missing one takes the shell's own look. Formats may change. */
 export const themeSchema = z.looseObject({
   ...envelope('theme', 1, id),

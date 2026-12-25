@@ -98,7 +98,7 @@ async function exercise() {
     const page = await (await fetch(base, { headers })).text()
     assert(page.includes('automata-dev') && !page.includes(token))
     // A second origin on the wildcard listener exercises LAN behavior without an external network.
-    const second = address.replace('127.0.0.1', '127.0.0.2')
+    const second = address.replace('127.0.0.1', 'localhost')
     const opened = await fetch(second, { redirect: 'manual' })
     const lan = socket(new URL(second).origin, opened.headers.get('set-cookie')!.split(';')[0]!)
     assert(await lan.connected)

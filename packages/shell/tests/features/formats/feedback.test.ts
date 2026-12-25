@@ -1,4 +1,4 @@
-import { type ContentKind, contentValue } from '@automataframework/core'
+import { type ContentKind, contentValue, loadGame } from '@automataframework/core'
 import { expect, test } from 'bun:test'
 import {
   type Screen,
@@ -61,4 +61,27 @@ test('bars accept a maximum or path, play can count down and palettes keep statu
   const colours = { good: '#008800', warn: '#ee8800', bad: '#880000' }
   const theme: Theme = { format: 1, id: 'theme', kind: 'theme', colours, palettes: { red: colours } }
   expect(themeSchema.parse(theme)).toEqual(theme)
+})
+
+test('a theme accepts a generic family but checks custom font assets', async () => {
+  const manifest = {
+    format: 1,
+    id: 'game',
+    name: 'Game',
+    size: [320, 180],
+    languages: ['en'],
+    start: 'play',
+    assets: [],
+    content: [{ id: 'theme', kind: 'theme', path: 'config/theme.json' }],
+  }
+  function loadTheme(title: string) {
+    const theme = { format: 1, id: 'theme', kind: 'theme', fonts: { title } }
+    return loadGame(async (path) => JSON.stringify(path === 'automata.json' ? manifest : theme), undefined, {
+      kinds: formatKinds,
+    })
+  }
+  expect((await loadTheme('monospace')).ok).toBe(true)
+  const missing = await loadTheme('missing-font')
+  if (missing.ok) throw new Error('An unlisted font should not load')
+  expect(missing.problems.map((problem) => problem.message)).toEqual(['No font asset named "missing-font" is listed.'])
 })

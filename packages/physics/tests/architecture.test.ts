@@ -98,9 +98,9 @@ test('the 3D entry and built 2D game include no physics modules', () => {
     const bundle=await rolldown({input:'../3d/src/index.ts',tsconfig:'../../tsconfig.json'})
     const drawing=await bundle.generate({format:'esm'})
     await bundle.close()
-    const aliases=['core/browser','core','shell','2d','extensions'].map(name=>({
+    const aliases=['core/browser','core/render','core','shell','2d','extensions'].map(name=>({
       find:name==='extensions'?'@automataframework/extensions':new RegExp('^@automataframework/'+name+'$'),
-      replacement:resolve('..',name==='extensions'?'extensions/src/entries':name==='core/browser'?'core/src/browser.ts':name+'/src/index.ts')
+      replacement:resolve('..',name==='extensions'?'extensions/src/entries':name.startsWith('core/')?name.replace('core/','core/src/')+'.ts':name+'/src/index.ts')
     }))
     const game=await oneAtATime(lockPath,()=>build({root:gameDir,plugins:[tailwindcss()],logLevel:'silent',resolve:{alias:[...debugAliases,...aliases]},build:{write:false}}))
     for(const output of [drawing.output,game.output]){

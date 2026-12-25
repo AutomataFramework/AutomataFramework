@@ -1,3 +1,4 @@
+import type { ScreenFilter, FilterEntry } from '@automataframework/core'
 import { coreKinds, type Module, type Place, type Renderer, group, pagePoint2D } from '@automataframework/core'
 import { type Shown, type Rectangle, insideView, viewOf } from '../renderer/fit.ts'
 import {
@@ -28,6 +29,8 @@ const place = (element: HTMLElement, at: Rectangle): void => {
 }
 
 export type ModuleOptions2D = {
+  filters?: readonly ScreenFilter[]
+  filterList?: readonly FilterEntry[]
   pixelArt?: boolean
   canvas?: HTMLCanvasElement
   /** The id of a `scene2D` file. `findSubject` and `changeObject2D` then know its things by name. */
@@ -69,6 +72,7 @@ async function open(renderer: Renderer, options: ModuleOptions2D) {
   canvas.style.touchAction = 'none'
   canvas.style.imageRendering = pixelArt ? 'pixelated' : 'auto'
   const live = await startRenderer(renderer, { canvas, width, height })
+  if (options.filters?.length) live.cards.configure(options.filters, options.filterList)
   if (!supplied) parent.append(canvas)
   const edge = edgeFill(renderer, canvas)
   live.copyEdge = edge.copy
@@ -162,6 +166,13 @@ function layout(
     // at the size it is shown, on this screen's own pixel grid (or fewer pixels, under the graphics setting's cap).
     const wanted = pixelArt ? undefined : scale * Math.min(cap, globalThis.devicePixelRatio || 1)
     showArea(renderer, drawn, shown.view, wanted)
+    const { cards } = started(renderer)
+    if (cards.display()) {
+      const density = globalThis.devicePixelRatio || 1
+      const across = Math.round(at.width * density),
+        down = Math.round(at.height * density)
+      if (canvas.width !== across || canvas.height !== down) cards.owner.renderer.setSize(across, down, false)
+    }
     updateUncovered()
     edge.show(at, boxWidth, boxHeight)
   }

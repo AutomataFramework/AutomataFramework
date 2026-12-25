@@ -99,7 +99,8 @@ export function targetSet(make: Make, frame: () => number): TargetSet {
   }
   /** The first use in a new frame turns the picture of the last one into the earlier picture. */
   function turn(target: Target) {
-    if (!target.options.history || target.drawnAt === undefined || target.drawnAt === frame()) return
+    if (!target.options.history || target.drawnAt === undefined || target.drawnAt === (target.options.frame ?? frame)())
+      return
     const spare = target.before
     if (target.now) target.before = target.now
     if (spare) target.now = spare
@@ -128,7 +129,7 @@ export function targetSet(make: Make, frame: () => number): TargetSet {
         filter: target.options.filter ?? 'nearest',
         use: storage ? ['read', 'storage'] : ['read', 'target'],
       })
-      target.drawnAt = frame()
+      target.drawnAt = (target.options.frame ?? frame)()
       return target.now
     },
     hasHistory: (name) => !!find(name).options.history,

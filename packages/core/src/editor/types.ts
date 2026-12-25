@@ -1,0 +1,55 @@
+import type { Vector2D } from '../numbers/vector-2d.ts'
+import type { Vector3D } from '../numbers/vector-3d.ts'
+import type { Quaternion3D } from '../numbers/quaternion-3d.ts'
+import type { Place, Projection } from '../view/stage.ts'
+import type { Rectangle } from '../view/fit-rectangle.ts'
+
+export type EditorView2D = { position2D: Vector2D; zoom: number }
+export type OverlayMark =
+  | { type: 'line'; from: Place; to: Place; width: number }
+  | { type: 'box'; low: Place; high: Place; turn?: Quaternion3D }
+  | { type: 'ring'; centre: Place; radius: number; facing?: Vector3D }
+  | { type: 'cone'; tip: Place; direction: Place; angle: number; length: number }
+  | { type: 'outline'; thing: string }
+  | { type: 'label'; at: Place; text: string }
+export type OverlayScene = {
+  readonly marks: readonly (OverlayMark & {
+    readonly id?: string
+    readonly layer: string
+    readonly colour: string
+    readonly behind: 'faint' | 'hidden' | 'onTop'
+  })[]
+}
+export type ViewPane = {
+  readonly id: string
+  readonly area: Rectangle
+  readonly view:
+    | { type: 'game' }
+    | {
+        type: 'free'
+        camera: {
+          readonly position3D: Vector3D
+          readonly target3D: Vector3D
+          readonly up3D?: Vector3D
+          readonly near: number
+          readonly far: number
+          readonly projection: Extract<Projection, { type: 'perspective' }>
+        }
+      }
+    | { type: 'flat'; view: EditorView2D }
+  readonly resolution: number
+  readonly framesPerSecond: number
+  readonly show: readonly string[]
+}
+
+export type OverlayTargets = {
+  width: number
+  height: number
+  owner: Uint16Array
+  depth: Float32Array
+  find(thing: string): number
+}
+export type PaneFrame = { project: Project; read?(): Promise<OverlayTargets> }
+export type PaneRenderer = { draw(pane: ViewPane, width: number, height: number): PaneFrame; destroy(): void }
+
+export type Project = (point: Place) => { x: number; y: number; depth?: number }

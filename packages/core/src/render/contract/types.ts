@@ -98,6 +98,8 @@ export type TargetSet = {
       size?: { width: number; height: number }
       filter?: 'nearest' | 'linear'
       history?: boolean
+      /** The view clock keeps auxiliary draws from advancing an effect twice. */
+      frame?: () => number
       storage?: boolean
     },
   ): void

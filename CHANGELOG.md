@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-25 · Screen filters and editor views
+
+- Apply a grade to a 2D stage or register CRT and LCD display filters in either renderer. The existing 3D passes still apply the grade.
+- Add an editor module to draw marks and up to three views with separate histories. Captures keep the game picture.
+- Capture a 390 × 844 phone at 3× or a 1920 × 1080 desktop with `automata shot --size phone-390` or `--size computer-1920`.
+
+<!-- Public API: fc26a54cc2881c84670e631f34d88d89c2f88cf292499d18e3c6d95bec7c020b -->
+
 ### A-24d · Move 3D rendering onto three
 
 - Supply a `LookDefinition3D` with a starting look, render nodes and a material binding. Add passes with `module3D({ nodes })`. The former GPU and frame pipeline interfaces have been removed.

@@ -49,6 +49,7 @@
   "render-graph/modern",
   "material-draw",
   "look-definition",
+  "filters",
   "stage",
   "module",
   "vintage/settings",

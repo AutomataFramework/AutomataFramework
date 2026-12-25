@@ -45,6 +45,12 @@ test('RST-45 single-look games never bundle the other renderer', async () => {
         expect(modules.length > 0, look + ' includes ' + name).toBe(look === name)
         expect(code.includes(shader), look + ' includes ' + shader).toBe(look === name)
       }
+      for (const chunk of chunks)
+        for (const [path, module] of Object.entries(chunk.modules)) {
+          if (/\/(?:core|3d)\/dist\/(?:editor\/|module\/(?:editor|overlay)\.js)/.test(path.replaceAll('\\', '/')))
+            expect(module.renderedLength, path).toBe(0)
+        }
+      expect(code).not.toContain('editor-overlay')
       if (look === 'plain') expect(files.filter((file) => file.includes('grade-shaders'))).toEqual([])
     }),
   )

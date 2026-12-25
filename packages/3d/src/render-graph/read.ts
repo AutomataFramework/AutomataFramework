@@ -1,6 +1,9 @@
 import { attachment } from '../geometry/attachment.ts'
 import type { RenderOwner } from '@automataframework/core/render'
 
+/** A scene filter must see the toned grid before any reconstruction at display resolution. */
+export const nativeScreen = attachment<RenderOwner, boolean>()
+
 // Some looks finish at display resolution. Inspection samples their native grid before display reconstruction.
 export const nativeColour = attachment<RenderOwner, () => Promise<Uint8Array>>()
 

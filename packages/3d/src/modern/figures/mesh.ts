@@ -10,6 +10,7 @@ export function figureData3D(
   root: Vector3D,
   settings: ModernSettings3D,
   opacity: number,
+  bindProbes = settings.bindProbes,
 ) {
   const data = uniforms3D()
   data.set(batch.uniforms)
@@ -20,6 +21,6 @@ export function figureData3D(
   }
   const rim = batch.joints ? (settings.film?.figureRim ?? 0) : 0
   data.set([0.46 * rim, 0.72 * rim, rim, opacity], 40)
-  settings.bindProbes?.(root, data)
+  bindProbes?.(root, data)
   return data
 }

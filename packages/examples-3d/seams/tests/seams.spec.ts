@@ -1,3 +1,4 @@
+import { limitExtensions } from '../../../../tests/lib/three-extensions.ts'
 import { chromium3DLaunchOptions } from '../../../../scripts/chromium-3d.ts'
 import { expect, test, type Page } from '@playwright/test'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -23,6 +24,7 @@ test.afterAll(() => {
 })
 
 async function start(page: Page, backend: string, width: number, height: number, query = '') {
+  await limitExtensions(page)
   page.setDefaultTimeout(60000)
   const errors: string[] = []
   page.on('console', (message) => {
@@ -142,7 +144,8 @@ for (const backend of ['webgl2', 'webgpu'])
         }
         const pixels = await page.evaluate(wings)
         expect(pixels.backend).toBe(backend)
-        expect(pixels.look).toMatchObject({ lighting: 'retro', bloom: false })
+        expect(pixels.look.lighting).toBe('retro')
+        for (const passes of Object.values(pixels.look.passes)) expect(passes.bloom).toBe(0)
         if (process.env.SEAMS_SHOTS)
           await page.screenshot({
             path: join(process.env.SEAMS_SHOTS, `${backend}-${width}x${height}-${phase}-${marks}-${tint}.png`),

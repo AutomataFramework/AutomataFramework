@@ -47,8 +47,8 @@ export async function uploads(look: 'vintage' | 'modern', textures: 'source' | '
       hashes.push(crypto.subtle.digest('SHA-256', new Uint8Array(data)).then((hash) => new Uint8Array(hash).toHex()))
   }
   const gl = WebGL2RenderingContext.prototype
-  const upload = gl.texImage2D
-  gl.texImage2D = new Proxy(upload, {
+  const upload = gl.texSubImage2D
+  gl.texSubImage2D = new Proxy(upload, {
     apply(target, receiver, args) {
       if (args[1] === 0) record(args[8])
       return Reflect.apply(target, receiver, args)
@@ -96,7 +96,7 @@ export async function uploads(look: 'vintage' | 'modern', textures: 'source' | '
       plan.destroy()
     }
   } finally {
-    gl.texImage2D = upload
+    gl.texSubImage2D = upload
     if (queue && write) queue.writeTexture = write
   }
 }

@@ -177,6 +177,7 @@ export async function play({ name, timing, quality, ultra, look }: Run) {
       owner: await digest(owner),
       depth: await digest(depth),
       passes: order,
+      nodes: scene.trace3D().map((trace) => ({ node: trace.node, passes: trace.passes, skipped: trace.skipped })),
     },
   }
 }

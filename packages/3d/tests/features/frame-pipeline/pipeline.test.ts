@@ -24,6 +24,7 @@ test('unmatched lighting draws with the first pipeline and leaves the file intac
   expect(pipelines.current()).toBe('studio')
   expect(pipelines.look3D().lighting).toBe('unavailable')
   pipelines.setLook3D('vintage')
+  expect(pipelines.look3D().textures).toBe('palette')
   expect(pipelines.current()).toBe('studio')
   expect(pipelines.look3D().lighting).toBe('retro')
   pipelines.setLook3D('plain')

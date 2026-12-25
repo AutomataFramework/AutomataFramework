@@ -15,6 +15,23 @@
         "render screen",
         "render screen",
         "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "shadow",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "screen",
+          "passes": 1,
+          "skipped": false
+        }
       ]
     },
     "capsule": {
@@ -31,6 +48,23 @@
         "render screen",
         "render screen",
         "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "shadow",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "screen",
+          "passes": 1,
+          "skipped": false
+        }
       ]
     },
     "figure": {
@@ -45,6 +79,18 @@
         "render scene",
         "render screen",
         "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        }
       ]
     },
     "looks": {
@@ -61,6 +107,23 @@
         "render screen",
         "render screen",
         "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "shadow",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "screen",
+          "passes": 1,
+          "skipped": false
+        }
       ]
     },
     "modern": {
@@ -90,6 +153,83 @@
         "render screen",
         "render screen",
         "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "light-clusters",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-1",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "colour-copy",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "clear-and-water",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "temporal-aa",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "exposure",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-1",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-3",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-3",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-1",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "composite",
+          "passes": 1,
+          "skipped": false
+        }
       ]
     },
     "orbit": {
@@ -106,6 +246,23 @@
         "render screen",
         "render screen",
         "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "shadow",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "screen",
+          "passes": 1,
+          "skipped": false
+        }
       ]
     },
     "physics": {
@@ -122,6 +279,23 @@
         "render screen",
         "render screen",
         "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "shadow",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "screen",
+          "passes": 1,
+          "skipped": false
+        }
       ]
     },
     "pose": {
@@ -138,6 +312,23 @@
         "render screen",
         "render screen",
         "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "shadow",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "screen",
+          "passes": 1,
+          "skipped": false
+        }
       ]
     },
     "props": {
@@ -154,6 +345,23 @@
         "render screen",
         "render screen",
         "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "shadow",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "screen",
+          "passes": 1,
+          "skipped": false
+        }
       ]
     },
     "seams": {
@@ -170,6 +378,23 @@
         "render screen",
         "render screen",
         "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "shadow",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "screen",
+          "passes": 1,
+          "skipped": false
+        }
       ]
     },
     "sectors": {
@@ -186,6 +411,23 @@
         "render screen",
         "render screen",
         "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "shadow",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "screen",
+          "passes": 1,
+          "skipped": false
+        }
       ]
     },
     "troupe": {
@@ -202,6 +444,23 @@
         "render screen",
         "render screen",
         "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "shadow",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "screen",
+          "passes": 1,
+          "skipped": false
+        }
       ]
     },
     "world": {
@@ -218,6 +477,23 @@
         "render screen",
         "render screen",
         "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "shadow",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "screen",
+          "passes": 1,
+          "skipped": false
+        }
       ]
     },
     "sample-3d": {
@@ -232,6 +508,18 @@
         "render scene",
         "render screen",
         "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        }
       ]
     },
     "starter-3d": {
@@ -248,6 +536,23 @@
         "render screen",
         "render screen",
         "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "shadow",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "screen",
+          "passes": 1,
+          "skipped": false
+        }
       ]
     },
     "webgpu/plain/low": {
@@ -262,6 +567,18 @@
         "render scene",
         "render screen",
         "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        }
       ]
     },
     "webgpu/plain/medium": {
@@ -276,6 +593,18 @@
         "render scene",
         "render screen",
         "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        }
       ]
     },
     "webgpu/plain/high": {
@@ -290,6 +619,18 @@
         "render scene",
         "render screen",
         "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        }
       ]
     },
     "webgpu/plain/ultra": {
@@ -304,6 +645,18 @@
         "render scene",
         "render screen",
         "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        }
       ]
     },
     "webgpu/automata/low": {
@@ -318,6 +671,18 @@
         "render scene",
         "render screen",
         "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        }
       ]
     },
     "webgpu/automata/medium": {
@@ -332,6 +697,18 @@
         "render scene",
         "render screen",
         "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        }
       ]
     },
     "webgpu/automata/high": {
@@ -346,6 +723,18 @@
         "render scene",
         "render screen",
         "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        }
       ]
     },
     "webgpu/automata/ultra": {
@@ -360,6 +749,18 @@
         "render scene",
         "render screen",
         "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        }
       ]
     },
     "webgpu/vintage/low": {
@@ -376,6 +777,23 @@
         "render screen",
         "render screen",
         "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "shadow",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "screen",
+          "passes": 1,
+          "skipped": false
+        }
       ]
     },
     "webgpu/vintage/medium": {
@@ -392,6 +810,23 @@
         "render screen",
         "render screen",
         "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "shadow",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "screen",
+          "passes": 1,
+          "skipped": false
+        }
       ]
     },
     "webgpu/vintage/high": {
@@ -408,6 +843,23 @@
         "render screen",
         "render screen",
         "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "shadow",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "screen",
+          "passes": 1,
+          "skipped": false
+        }
       ]
     },
     "webgpu/vintage/ultra": {
@@ -424,6 +876,23 @@
         "render screen",
         "render screen",
         "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "shadow",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "screen",
+          "passes": 1,
+          "skipped": false
+        }
       ]
     },
     "webgpu/modern/low": {
@@ -440,6 +909,23 @@
         "render screen",
         "render screen",
         "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "shadow-cascade-1",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        }
       ]
     },
     "webgpu/modern/medium": {
@@ -469,6 +955,83 @@
         "render screen",
         "render screen",
         "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "light-clusters",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-1",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "colour-copy",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "clear-and-water",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "temporal-aa",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "exposure",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-1",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-3",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-3",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-1",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "composite",
+          "passes": 1,
+          "skipped": false
+        }
       ]
     },
     "webgpu/modern/high": {
@@ -512,6 +1075,113 @@
         "render screen",
         "render screen",
         "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "light-clusters",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-1",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-3",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "shadow-local-1",
+          "passes": 6,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "ambient-occlusion",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "blur-x",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "blur-y",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "colour-copy",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "clear-and-water",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "temporal-aa",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-1",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-3",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-4",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-4",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-3",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-1",
+          "passes": 3,
+          "skipped": false
+        },
+        {
+          "node": "composite",
+          "passes": 1,
+          "skipped": false
+        }
       ]
     },
     "webgpu/modern/ultra": {
@@ -560,6 +1230,138 @@
         "render screen",
         "render screen",
         "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "light-clusters",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-1",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-3",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-4",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "shadow-local-1",
+          "passes": 6,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "ambient-occlusion",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "blur-x",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "blur-y",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "colour-copy",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "clear-and-water",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "temporal-aa",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-1",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-3",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-4",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-5",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-6",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-6",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-5",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-4",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-3",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-1",
+          "passes": 3,
+          "skipped": false
+        },
+        {
+          "node": "composite",
+          "passes": 1,
+          "skipped": false
+        }
       ]
     },
     "webgl2/plain/low": {
@@ -576,6 +1378,18 @@
         "6f2d3d9c25335414837be493790cdb85fb629ee73f78a5ca6c944d1aa179f613 16974,6216,11532,960,10530,1758,10548,14028,5664,11532,1440,12768,1038,10812",
         "06fef0bea7949ac54f00345cd16ac2fee5d09af9b4f40869de355d539d2484a2 3",
         "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
+      ],
+      "nodes": [
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        }
       ]
     },
     "webgl2/plain/medium": {
@@ -592,6 +1406,18 @@
         "6f2d3d9c25335414837be493790cdb85fb629ee73f78a5ca6c944d1aa179f613 16974,6216,11532,960,10530,1758,10548,14028,5664,11532,1440,12768,1038,10812",
         "06fef0bea7949ac54f00345cd16ac2fee5d09af9b4f40869de355d539d2484a2 3",
         "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
+      ],
+      "nodes": [
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        }
       ]
     },
     "webgl2/plain/high": {
@@ -608,6 +1434,18 @@
         "6f2d3d9c25335414837be493790cdb85fb629ee73f78a5ca6c944d1aa179f613 16974,6216,11532,960,10530,1758,10548,14028,5664,11532,1440,12768,1038,10812",
         "06fef0bea7949ac54f00345cd16ac2fee5d09af9b4f40869de355d539d2484a2 3",
         "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
+      ],
+      "nodes": [
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        }
       ]
     },
     "webgl2/plain/ultra": {
@@ -624,6 +1462,18 @@
         "6f2d3d9c25335414837be493790cdb85fb629ee73f78a5ca6c944d1aa179f613 16974,6216,11532,960,10530,1758,10548,14028,5664,11532,1440,12768,1038,10812",
         "06fef0bea7949ac54f00345cd16ac2fee5d09af9b4f40869de355d539d2484a2 3",
         "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
+      ],
+      "nodes": [
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        }
       ]
     },
     "webgl2/automata/low": {
@@ -640,6 +1490,18 @@
         "6f2d3d9c25335414837be493790cdb85fb629ee73f78a5ca6c944d1aa179f613 16974,6216,11532,960,10530,1758,10548,14028,5664,11532,1440,12768,1038,10812",
         "a7952d7923796a03e9c3c71ecb7d6d5a4892d3435a3f1893a4812e10ce285610 3",
         "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
+      ],
+      "nodes": [
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        }
       ]
     },
     "webgl2/automata/medium": {
@@ -656,6 +1518,18 @@
         "6f2d3d9c25335414837be493790cdb85fb629ee73f78a5ca6c944d1aa179f613 16974,6216,11532,960,10530,1758,10548,14028,5664,11532,1440,12768,1038,10812",
         "a7952d7923796a03e9c3c71ecb7d6d5a4892d3435a3f1893a4812e10ce285610 3",
         "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
+      ],
+      "nodes": [
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        }
       ]
     },
     "webgl2/automata/high": {
@@ -672,6 +1546,18 @@
         "6f2d3d9c25335414837be493790cdb85fb629ee73f78a5ca6c944d1aa179f613 16974,6216,11532,960,10530,1758,10548,14028,5664,11532,1440,12768,1038,10812",
         "a7952d7923796a03e9c3c71ecb7d6d5a4892d3435a3f1893a4812e10ce285610 3",
         "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
+      ],
+      "nodes": [
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        }
       ]
     },
     "webgl2/automata/ultra": {
@@ -688,6 +1574,18 @@
         "6f2d3d9c25335414837be493790cdb85fb629ee73f78a5ca6c944d1aa179f613 16974,6216,11532,960,10530,1758,10548,14028,5664,11532,1440,12768,1038,10812",
         "a7952d7923796a03e9c3c71ecb7d6d5a4892d3435a3f1893a4812e10ce285610 3",
         "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
+      ],
+      "nodes": [
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        }
       ]
     },
     "webgl2/vintage/low": {
@@ -718,6 +1616,23 @@
         "07672425572c06ee9243c6be5c960109b5c0c16f0891eb80a2b2880481214a1e 16974,6216,11532,960,10530,1758,10548,14028,5664,11532,1440,12768,1038,10812",
         "b62d62d3fbc4c2303c95064c46ac5658cf3901127cd222adc3f9e0aa0f705df0 3",
         "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
+      ],
+      "nodes": [
+        {
+          "node": "shadow",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "screen",
+          "passes": 1,
+          "skipped": false
+        }
       ]
     },
     "webgl2/vintage/medium": {
@@ -748,6 +1663,23 @@
         "07672425572c06ee9243c6be5c960109b5c0c16f0891eb80a2b2880481214a1e 16974,6216,11532,960,10530,1758,10548,14028,5664,11532,1440,12768,1038,10812",
         "b62d62d3fbc4c2303c95064c46ac5658cf3901127cd222adc3f9e0aa0f705df0 3",
         "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
+      ],
+      "nodes": [
+        {
+          "node": "shadow",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "screen",
+          "passes": 1,
+          "skipped": false
+        }
       ]
     },
     "webgl2/vintage/high": {
@@ -778,6 +1710,23 @@
         "07672425572c06ee9243c6be5c960109b5c0c16f0891eb80a2b2880481214a1e 16974,6216,11532,960,10530,1758,10548,14028,5664,11532,1440,12768,1038,10812",
         "b62d62d3fbc4c2303c95064c46ac5658cf3901127cd222adc3f9e0aa0f705df0 3",
         "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
+      ],
+      "nodes": [
+        {
+          "node": "shadow",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "screen",
+          "passes": 1,
+          "skipped": false
+        }
       ]
     },
     "webgl2/vintage/ultra": {
@@ -808,6 +1757,23 @@
         "07672425572c06ee9243c6be5c960109b5c0c16f0891eb80a2b2880481214a1e 16974,6216,11532,960,10530,1758,10548,14028,5664,11532,1440,12768,1038,10812",
         "b62d62d3fbc4c2303c95064c46ac5658cf3901127cd222adc3f9e0aa0f705df0 3",
         "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
+      ],
+      "nodes": [
+        {
+          "node": "shadow",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "screen",
+          "passes": 1,
+          "skipped": false
+        }
       ]
     },
     "webgl2/modern/low": {
@@ -826,6 +1792,23 @@
         "80ff1c47dfea9e1283e9240a4191f2e9bdf5c514dad09a7f98104202f47c5fb0 16974,6216,11532,960,10530,1758,10548",
         "c8a1f7ed9d97ddaac0ccdd575465562de8513a88fbabf14ed55bdcba3df887e5 3",
         "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
+      ],
+      "nodes": [
+        {
+          "node": "shadow-cascade-1",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        }
       ]
     },
     "webgl2/modern/medium": {
@@ -844,6 +1827,23 @@
         "80ff1c47dfea9e1283e9240a4191f2e9bdf5c514dad09a7f98104202f47c5fb0 16974,6216,11532,960,10530,1758,10548",
         "c8a1f7ed9d97ddaac0ccdd575465562de8513a88fbabf14ed55bdcba3df887e5 3",
         "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
+      ],
+      "nodes": [
+        {
+          "node": "shadow-cascade-1",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        }
       ]
     },
     "webgl2/modern/high": {
@@ -862,6 +1862,23 @@
         "80ff1c47dfea9e1283e9240a4191f2e9bdf5c514dad09a7f98104202f47c5fb0 16974,6216,11532,960,10530,1758,10548",
         "c8a1f7ed9d97ddaac0ccdd575465562de8513a88fbabf14ed55bdcba3df887e5 3",
         "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
+      ],
+      "nodes": [
+        {
+          "node": "shadow-cascade-1",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        }
       ]
     },
     "webgl2/modern/ultra": {
@@ -880,6 +1897,23 @@
         "80ff1c47dfea9e1283e9240a4191f2e9bdf5c514dad09a7f98104202f47c5fb0 16974,6216,11532,960,10530,1758,10548",
         "c8a1f7ed9d97ddaac0ccdd575465562de8513a88fbabf14ed55bdcba3df887e5 3",
         "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
+      ],
+      "nodes": [
+        {
+          "node": "shadow-cascade-1",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        }
       ]
     }
   }

@@ -9,7 +9,7 @@ import { figureData3D } from './mesh.ts'
 import type { Command3D } from '../pbr/vertices.ts'
 const channels = Uint8Array.from({ length: 256 }, (_, i) => Math.round(255 * srgbToLinear(i / 255)))
 const identity = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0])
-export function figures3D(settings: ModernSettings3D) {
+export function figures3D(settings: ModernSettings3D, bindProbes = settings.bindProbes) {
   const textures = new WeakMap<TextureSource3D, TextureSource3D>()
   function albedo(source?: TextureSource3D) {
     if (!source) return
@@ -23,7 +23,7 @@ export function figures3D(settings: ModernSettings3D) {
     const { geometry } = batch
     const splat = (geometry.program ?? frame.solid.program).pass === 'splat'
     const root = origin3D(frame.projection, batch)
-    const data = figureData3D(batch, frame.projection, root, settings, opacity)
+    const data = figureData3D(batch, frame.projection, root, settings, opacity, bindProbes)
 
     if (splat && !batch.joints) {
       data[47] = settings.splatSky ?? 0

@@ -26,15 +26,29 @@ export const sources = [modernScene, modernMesh, modernSplat, modernPond] as con
 // An absent normal map must leave the interpolated normal unchanged.
 const flatNormal = { width: 1, height: 1, bytes: new Uint8Array([128, 128, 255, 255]) }
 
+// Geometry and uploaded materials belong to the scene. A change in resolution replaces only the view targets.
+export function physicalAssets(
+  owner: RenderOwner,
+  passes: PassSettings3D,
+  settings: ModernSettings3D,
+  scene: BuiltScene3D | null,
+) {
+  const field = settings.lightField && irradianceVolume3D(settings.lightField, passes.lightFieldCoefficients)
+  const figure = figures3D(settings, settings.bindProbes ?? probeBinding3D(field))
+  const meshes: Command3D[] = sceneCommands3D(scene?.meshes ?? [], settings, neutral3D, !passes.refraction)
+  return { cache: surfaceCache(owner, true), figure, meshes }
+}
+
 export function physicalNodes(
   owner: RenderOwner,
   passes: PassSettings3D,
   settings: ModernSettings3D,
   scene: BuiltScene3D | null,
   library = false,
+  assets?: ReturnType<typeof physicalAssets>,
 ) {
   const { width, height } = owner.targets
-  const cache = surfaceCache(owner, true)
+  const { cache, figure, meshes } = assets ?? physicalAssets(owner, passes, settings, scene)
   const { hdr, shadowCascades, skyCubeSize } = passes
   const lighting = lights3D(passes, settings)
   const cube = skyCubes3D({})
@@ -57,9 +71,6 @@ export function physicalNodes(
     }
   }
   upload(lighting.sun)
-  const field = settings.lightField && irradianceVolume3D(settings.lightField, passes.lightFieldCoefficients)
-  const figure = figures3D({ ...settings, bindProbes: settings.bindProbes ?? probeBinding3D(field) })
-  const meshes: Command3D[] = sceneCommands3D(scene?.meshes ?? [], settings, neutral3D, !passes.refraction)
   const camera = cameraFrame3D(settings, hdr, width, height)
   const history = poseHistory3D()
   let previous: Float32Array | undefined
@@ -162,7 +173,7 @@ export function physicalNodes(
   first.destroy = () => {
     close?.()
     sky.destroy()
-    cache.destroy()
+    if (!assets) cache.destroy()
   }
   return nodes
 }

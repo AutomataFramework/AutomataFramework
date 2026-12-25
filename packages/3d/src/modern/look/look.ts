@@ -2,7 +2,7 @@ import { filmFromLook } from '../post/grade.ts'
 import type { PlaceLamp3D, LookState } from '../../look-definition/definition.ts'
 import type { TextureSource3D, BuiltScene3D } from '../../index.ts'
 import type { FrameLook3D } from '../../look/adapter.ts'
-import { physicalNodes, sources } from './nodes.ts'
+import { physicalAssets, physicalNodes, sources } from './nodes.ts'
 import { dynamicResolution3D, resolutionFeedback3D } from '../tiers/scale.ts'
 import { frameClock3D } from '../tiers/time.ts'
 import type { QualityLevel } from '@automataframework/core'
@@ -91,10 +91,18 @@ export function modernState3D(initial: ModernLookOptions3D & { film?: ModernSett
     return Promise.resolve()
   }
   void update(initial)
-  const nodes: LookState['nodes'] = (owner, _, passes) => physicalNodes(owner, passes, settings, scene)
+  let assets: ReturnType<typeof physicalAssets> | undefined
+  const nodes: LookState['nodes'] = (owner, _, passes) => {
+    assets ??= physicalAssets(owner, passes, settings, scene)
+    return physicalNodes(owner, passes, settings, scene, false, assets)
+  }
   return {
     nodes,
     sources,
+    releaseScene() {
+      assets?.cache.destroy()
+      assets = undefined
+    },
     frameTime,
     revision: () => version,
     activeQuality: () => active,

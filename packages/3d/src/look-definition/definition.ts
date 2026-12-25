@@ -48,6 +48,7 @@ export type LookState = {
   activeQuality?(): QualityLevel
   scale?(): number
   shutdown?(): void
+  releaseScene?(): void
   destroy?(): void
   revision?(): number
   begin?(): void

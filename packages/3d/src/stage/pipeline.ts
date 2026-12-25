@@ -17,6 +17,7 @@ export function selectLook3D(
 ) {
   let selected = looks[0]!
   let settings = selected.start
+  let configured = false
   let weather: { id: string; strength: number } | undefined
   let level: QualityLevel = 'medium',
     lessMotion = false
@@ -40,7 +41,15 @@ export function selectLook3D(
             change +
             '", but the game did not hand it in. Pass it to module3D({ looks: [...] }).',
         )
-    } else value = lookSettings3D(settings, change)
+      // Switching a preset preserves the player's texture choices. An explicit look file supplies its own.
+      const preset = Object.hasOwn(lookPresets3D, change)
+      if (!file && preset && configured)
+        value = { ...value, textures: settings.textures, textureFilter: settings.textureFilter }
+      configured = !!file || preset
+    } else {
+      value = lookSettings3D(settings, change)
+      configured = true
+    }
     if (value.lighting !== next.lighting) next = looks.find((item) => item.lighting === value.lighting) ?? looks[0]!
     if (value.atmosphere !== settings.atmosphere) weather = undefined
     settings = value

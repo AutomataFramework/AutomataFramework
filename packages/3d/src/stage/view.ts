@@ -15,6 +15,8 @@ export function graphView(owner: RenderOwner, extra: readonly RenderNode3D[], no
   let fade: ReturnType<typeof fadedObjects> | undefined
   let graph: RenderGraph3D | undefined
   let key = ''
+  let sceneKey = ''
+  let releaseScene: (() => void) | undefined
   let level: QualityLevel = 'medium'
   let selection: ReturnType<typeof selectLook3D>
   let frameTargets: FrameTargets3D
@@ -22,12 +24,16 @@ export function graphView(owner: RenderOwner, extra: readonly RenderNode3D[], no
   let quad: QuadMesh
   let frames = 0,
     first = true
-  function close() {
+  function close(keepScene = false) {
     fade?.destroy()
     fade = undefined
     graph?.destroy()
     material?.dispose()
     graph = undefined
+    if (!keepScene) {
+      releaseScene?.()
+      releaseScene = undefined
+    }
     targets.destroy()
   }
   const readScreen = () => owner.read(targets.get('screen'))
@@ -60,18 +66,12 @@ export function graphView(owner: RenderOwner, extra: readonly RenderNode3D[], no
         : (state?.scale?.() ?? 1)
     const width = Math.max(1, Math.round(across * scale)),
       height = Math.max(1, Math.round(down * scale))
-    const next = JSON.stringify([
-      look.name,
-      width,
-      height,
-      across,
-      down,
-      passes,
-      settings.hybridScreen,
-      state?.revision?.(),
-    ])
+    const scene = JSON.stringify([look.name, passes, settings.hybridScreen, state?.revision?.()])
+    const next = [width, height, across, down, scene].join('/')
     if (next === key && graph) return
-    close()
+    close(sceneKey === scene)
+    sceneKey = scene
+    releaseScene = state?.releaseScene
     renderer.setSize(across, down, false)
     targets.resize(width, height)
     const nodes = look.nodes(owner, settings, passes)
@@ -98,7 +98,10 @@ export function graphView(owner: RenderOwner, extra: readonly RenderNode3D[], no
   const controls = {
     close,
     resize,
-    targets: () => frameTargets,
+    targets() {
+      if (graph) resize(renderer.domElement.width, renderer.domElement.height)
+      return frameTargets
+    },
     bytes() {
       const { textures, buffers } = owner.bytes()
       return textures + buffers

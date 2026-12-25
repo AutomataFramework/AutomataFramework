@@ -1,3 +1,4 @@
+import { limitExtensions } from '../../../../tests/lib/three-extensions.ts'
 import { chromium3DLaunchOptions } from '../../../../scripts/chromium-3d.ts'
 import type { uploads } from './textures.ts'
 import { readFileSync } from 'node:fs'
@@ -348,6 +349,7 @@ async function laptop(page: Page) {
 
 for (const backend of ['webgl2', 'webgpu'])
   test('RST-111 both looks bind the same material bytes on ' + backend, async ({ page }) => {
+    await limitExtensions(page)
     const root = join(import.meta.dirname, '../public/built/courtyard')
     await page.route('http://localhost/**', (route) => {
       const path = new URL(route.request().url()).pathname

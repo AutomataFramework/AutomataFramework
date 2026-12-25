@@ -96,8 +96,10 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
   }
   function build({ batch, vertices, unlit }: Command) {
     if (batch) {
-      const geometry = geometryFor(batch.geometry, batch.geometry.program?.pass === 'splat', true)
-      if (physical) {
+      const splat = batch.geometry.program?.pass === 'splat'
+      const geometry = geometryFor(batch.geometry, splat, true)
+      // Mesh tint is a linear multiplier. Splat pigment is stored in display space.
+      if (physical && splat) {
         const tint = geometry.getAttribute('tint')
         for (let i = 0; i < tint.count; i++)
           tint.setXYZ(i, srgbToLinear(tint.getX(i)), srgbToLinear(tint.getY(i)), srgbToLinear(tint.getZ(i)))

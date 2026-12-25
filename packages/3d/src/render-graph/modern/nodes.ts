@@ -114,7 +114,7 @@ function resolveImage({ add, nodes, settings, view }: Omit<Steps, 'owner'>) {
       name: 'colour-copy',
       source: modernCopy,
       output: 'copy',
-      inputs: occluded ? { image, occlusion: 'occlusion' } : { image },
+      inputs: occluded ? { image, normal: 'normal', occlusion: 'occlusion' } : { image },
       choice: { features: occluded ? ['OCCLUSION'] : [] },
     })
     image = 'copy'

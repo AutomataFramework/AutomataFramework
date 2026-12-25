@@ -3,6 +3,7 @@ export const width = 4,
 export const shades = [40, 48, 192, 200, 48, 64, 200, 216, 56, 64, 208, 224, 72, 80, 120, 232]
 export const depths = [0.8, 0.86, 0.81, 0.8, 0.89, 0.62, 0.73, 0.8, 0.8, 0.85, 0.86, 1, 0.8, 0.8, 0.8, 0.8]
 export const distances = depths.map((depth) => (depth === 1 ? 0 : depth))
+export const roughness = shades.map((_, i) => (i === 0 ? 0 : 0.7))
 export const identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
 export const clamp = (x: number, low = 0, high = 1) => Math.min(high, Math.max(low, x))
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t
@@ -126,7 +127,9 @@ const pixels = (read: (x: number, y: number) => number[]) =>
 export function screenReference() {
   return {
     copy: pixels((x, y) => grey(at(x, y))),
-    occluded: pixels((x, y) => grey(at(x, y, distances) > 0 ? at(x, y) ** 2 / 255 : at(x, y))),
+    occluded: pixels((x, y) =>
+      grey(at(x, y, distances) > 0 && at(x, y, roughness) > 0 ? at(x, y) ** 2 / 255 : at(x, y)),
+    ),
     temporal: pixels((x, y) => grey(temporal(x, y))),
     present: pixels((x, y) => grey(edge(x, y))),
     horizontal: pixels((x, y) => blur(x, y, false)),

@@ -13,9 +13,11 @@ import {
 import { modernCopy, modernPresent, modernTemporal } from '../../../src/shaders/modern/screen/resolve.ts'
 import { modernBlur, modernOcclusion } from '../../../src/shaders/modern/occlusion/horizons.ts'
 import { modernWater } from '../../../src/shaders/modern/water/surface.ts'
-import { width, height, filmData, shades, depths, distances, grey } from './modern-screen.ts'
+import { width, height, filmData, shades, depths, distances, roughness, grey } from './modern-screen.ts'
 export { numbers } from './modern-samples.ts'
 export { compute } from './modern-compute.ts'
+
+const normals = roughness.flatMap((value) => [0.5, 1, 0.5, value])
 
 export const screens = (api: Api) =>
   withOwner(api, async (owner) => {
@@ -48,6 +50,7 @@ export const screens = (api: Api) =>
       'light',
       shades.flatMap(() => grey(128)),
     )
+    const normal = picture(owner, 'normal', normals, true)
     const occlusion = picture(
       owner,
       'ao',
@@ -69,7 +72,7 @@ export const screens = (api: Api) =>
       gpu: owner.gpu.name,
       results: {
         copy: await draw(modernCopy, { image }),
-        occluded: await draw(modernCopy, { image, occlusion }, ['OCCLUSION']),
+        occluded: await draw(modernCopy, { image, normal, occlusion }, ['OCCLUSION']),
         temporal: await draw(modernTemporal, { image, film, velocity, history }),
         present: await draw(modernPresent, { image }),
         horizontal: await draw(modernBlur, { image: occlusion }),
@@ -89,18 +92,13 @@ export const surfaces = (api: Api) =>
     const film = filmData()
     const image = picture(owner, 'scene', shades.flatMap(grey))
     const depth = depthPicture(owner, depths)
-    const normals = picture(
-      owner,
-      'normals',
-      shades.flatMap((_, i) => [0.5, 1, 0.5, i === 0 ? 0 : 0.7]),
-      true,
-    )
+    const normal = picture(owner, 'normals', normals, true)
     const lights = new Float32Array(565 * 4)
     lights.set([0, 1, 0, 0, 0.7, 0.5, 0.3, 0])
     const inputs = { image, film, lights, shadows: depth, depth }
     const size = { width, height }
     return {
-      ao: [...(await drawScreen(owner, modernOcclusion, size, { inputs: { depth, film, normals } }))],
+      ao: [...(await drawScreen(owner, modernOcclusion, size, { inputs: { depth, film, normals: normal } }))],
       water: [...(await drawScreen(owner, modernWater, size, { inputs }))],
       caustics: [
         ...(await drawScreen(owner, modernWater, size, {

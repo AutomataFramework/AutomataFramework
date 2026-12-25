@@ -89,11 +89,17 @@ export const modernCopy: ShaderSource = {
   name: 'modern colour copy',
   features: ['OCCLUSION'],
   parameters: [],
-  inputs: [...pictures('image'), { name: 'occlusion', type: 'texture', feature: 'OCCLUSION' }],
+  inputs: [
+    ...pictures('image'),
+    { name: 'normal', type: 'texture', feature: 'OCCLUSION' },
+    { name: 'occlusion', type: 'texture', feature: 'OCCLUSION' },
+  ],
   build({ input, choice }) {
     const original = pixelAt(imageAt(input))
     if (!choice.features.includes('OCCLUSION')) return { colour: original }
     const current = imageAt(input, 'occlusion').sample(screenUV).level(float(0))
-    return { colour: vec4(original.rgb.mul(current.y.greaterThan(0).select(current.x, 1)), 1) }
+    // Filtered occlusion can cross onto an unlit surface. Check the full-resolution pixel.
+    const lit = current.y.greaterThan(0).and(pixelAt(imageAt(input, 'normal')).w.greaterThan(0))
+    return { colour: vec4(original.rgb.mul(lit.select(current.x, 1)), 1) }
   },
 }

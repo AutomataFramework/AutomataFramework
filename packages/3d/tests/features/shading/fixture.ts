@@ -2,7 +2,7 @@ import { createSimulationHost, type Shading, type QualityLevel } from '@automata
 import { unpackOwner, unpackDepth, type RenderOwner } from '@automataframework/core/render'
 import { withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
 import { drawBox3D, drawFigure3D } from '../../../src/index.ts'
-import { compose3D, registerFigure3D, qualityPresets3D } from '../../../src/scene.ts'
+import { compose3D, projection3D, registerFigure3D, qualityPresets3D } from '../../../src/scene.ts'
 import { batchStore3D } from '../../../src/geometry/batches.ts'
 import { drawing3D } from '../../../src/draw/draw.ts'
 import { draws } from '../../../src/figure-draw/submit.ts'
@@ -17,11 +17,10 @@ import { createRenderGraph3D } from '../../../src/render-graph/graph.ts'
 import { manifest } from '../../lib/blockout/game.ts'
 import brick from '../../../presets/materials/brick.json' with { type: 'json' }
 import { fixtureRenderer } from '../../lib/renderer.ts'
-import { cloud, mesh, rig, origin } from '../figure-live/parts.ts'
+import { cloud, mesh, rig } from '../figure-live/parts.ts'
 import { frame } from '../render-graph/frame.ts'
 
 const size = 96
-const projection = compose3D(origin)
 const colour = '#ad2e5b'
 const pigment = new Uint8Array([173, 46, 91, 255])
 const fog = { colour: [0.23, 0.12, 0.4] as const, density: 0.15, height: 0, falloff: 0 }
@@ -35,7 +34,7 @@ function scene(owner: RenderOwner, look: Look) {
   targets.resize(width, width)
   renderer.setSize(size, size, false)
   const { atmosphere, splatLod } = vintageDefaults3D
-  const direction = { x: 1, y: 0, z: -1 }
+  const direction = { x: 1, y: 0, z: 1 }
   const sun = { direction3D: direction, sunKey: 'day', colour: [1, 1, 1] as const, strength: 1 }
   const settings = { ...vintageDefaults3D, sun, bloom: false, atmosphere: { ...atmosphere, fog } }
   const nodes =
@@ -88,10 +87,24 @@ async function exercise(owner: RenderOwner, look: Look) {
     rig,
   )
   const { graph, view, width } = scene(owner, look)
+  const { near, far, position3D } = view.camera
+  // The camera looks down -Z, so the near plane maps to zero and the far plane to one.
+  const projection = compose3D({ x: 0, y: 0, z: (position3D.z - near) / (far - near) }, undefined, {
+    x: 1,
+    y: 1,
+    z: -1 / (far - near),
+  })
   const { targets, programs } = owner
   function objects(shading?: Shading, z = 0.4) {
     const options = shading ? { material: 'paint', shading } : {}
-    drawBox3D(renderer, { ...options, owner: 11, position3D: { x: -0.6, y: 0, z }, scale3D, color: colour })
+    // Keep the visible face half a box depth behind the figures for the fog reference.
+    drawBox3D(renderer, {
+      ...options,
+      owner: 11,
+      position3D: { x: -0.6, y: 0, z: z - scale3D.z },
+      scale3D,
+      color: colour,
+    })
     for (const [index, name] of ['skin', 'cloud'].entries()) {
       const matrices = [...compose3D({ x: index * 0.6, y: 0, z })]
       drawFigure3D(renderer, name, { matrices }, { ...options, owner: 12 + index })
@@ -136,18 +149,18 @@ async function exercise(owner: RenderOwner, look: Look) {
     return render()
   }
   const world = await cover()
-  const behind = await cover(0.8)
-  const front = await cover(0.2)
+  const behind = await cover(0.2)
+  const front = await cover(0.8)
   async function shadow(receiver: Shading, caster: Shading) {
     drawing.begin()
     drawBox3D(renderer, {
-      position3D: { x: 0, y: 0, z: 0.75 },
+      position3D: { x: 0, y: 0, z: 0.25 },
       scale3D: { x: 1.7, y: 1.7, z: 0.1 },
       owner: 42,
       color: '#705045',
       shading: receiver,
     })
-    drawBox3D(renderer, { position3D: { x: 0.45, y: 0, z: 0.25 }, scale3D, owner: 43, shading: caster })
+    drawBox3D(renderer, { position3D: { x: 0.45, y: 0, z: 0.75 }, scale3D, owner: 43, shading: caster })
     return (await render()).pixels[1]!
   }
   const shadowed = await shadow('lit', 'unlit')
@@ -184,4 +197,54 @@ export async function modes(api: Api) {
     results.push(await withOwner(api, (owner) => exercise(owner, look)))
   }
   return results
+}
+
+async function corner(owner: RenderOwner, look: 'high' | 'ultra') {
+  using host = createSimulationHost()
+  const renderer = fixtureRenderer(host)
+  const drawing = drawing3D(renderer, batchStore3D())
+  const { graph, view } = scene(owner, look)
+  const camera = {
+    ...view.camera,
+    position3D: { x: 0.5, y: 0.8, z: 2 },
+    projection: { type: 'perspective' as const, fieldOfView: 50 },
+  }
+  const projection = projection3D(camera, [size, size], { left: 0, top: 0, right: size, bottom: size })
+  drawing.begin()
+  drawBox3D(renderer, { owner: 1, position3D: { x: 0, y: -0.25, z: 0.8 }, scale3D: { x: 3, y: 0.1, z: 2 } })
+  drawBox3D(renderer, { owner: 2, position3D: { x: 0, y: 0.8, z: -0.25 }, scale3D: { x: 3, y: 2, z: 0.1 } })
+  drawBox3D(renderer, {
+    owner: 3,
+    shading: 'unlit',
+    position3D: { x: 0, y: 0, z: -0.1 },
+    scale3D: { x: 0.5, y: 0.4, z: 0.2 },
+    color: colour,
+  })
+  graph.run({ ...view, camera, draws: drawing.list(projection, () => {}) })
+  const ids = unpackOwner(await owner.read(owner.targets.get('owner')))
+  async function read(name: string) {
+    const bytes = await owner.read(owner.targets.get(name))
+    return new Uint16Array(bytes.buffer, bytes.byteOffset, bytes.byteLength / 2)
+  }
+  const original = await read('colour')
+  const copy = await read('copy')
+  let unlit = 0,
+    changed = 0,
+    darkened = 0
+  for (const [pixel, id] of ids.entries()) {
+    const offset = pixel * 4
+    if (id === 3) {
+      unlit++
+      if (original.subarray(offset, offset + 4).some((channel, i) => channel !== copy[offset + i])) changed++
+    } else if ((id === 1 || id === 2) && copy[offset]! < original[offset]!) darkened++
+  }
+  const scale = owner.targets.get('occlusion').description.width / size
+  graph.destroy()
+  return { look, api: owner.gpu.api, scale, unlit, changed, darkened }
+}
+export async function corners(api: Api) {
+  return [
+    await withOwner(api, (owner) => corner(owner, 'high')),
+    await withOwner(api, (owner) => corner(owner, 'ultra')),
+  ]
 }

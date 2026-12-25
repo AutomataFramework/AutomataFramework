@@ -884,6 +884,7 @@
     "applyTransaction",
     "arcCosine",
     "assetDigest",
+    "assetHashes",
     "brightness",
     "builtInTags",
     "buzz",
@@ -1054,6 +1055,7 @@
     "randomPick",
     "readContent",
     "rebase",
+    "reconcile",
     "recordChanges",
     "recordId",
     "recordPlay",
@@ -1553,6 +1555,19 @@
   ],
   "@automataframework/rooms": [
     "startRoomServer"
+  ],
+  "@automataframework/rooms/sync": [
+    "AuthoritativeLog",
+    "BlobStore",
+    "LiveLog",
+    "LogRows",
+    "LogStorage",
+    "authoritativeLog",
+    "durableLogStorage",
+    "memoryBlobStore",
+    "memoryLogStorage",
+    "r2BlobStore",
+    "syncClients"
   ],
   "@automataframework/rooms/protocol": [
     "ClientMessage",

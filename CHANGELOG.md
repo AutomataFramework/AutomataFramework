@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-20 · Authoritative project sync
+
+- Use `@automataframework/rooms/sync` to share a project log in memory or bind it to Durable Object SQLite and R2. Transactions and individual files each have a 1 MB JSON limit.
+- Reopen a disconnected client to rebase pending edits. Compaction keeps transaction IDs and returns a full snapshot to older clients.
+- Core now exports `assetHashes` and `reconcile` so storage adapters share the same Git import rules.
+
+<!-- Public API: 4c356a8c1ccec5c0b19c8c95018ae25327be3a80f9445d3917872b0a095aaedc -->
+
 ### A-19 · Local editing and Git reconciliation
 
 - Use `SyncPort` to submit edits, upload assets and read history. The starters now open a local log during development.

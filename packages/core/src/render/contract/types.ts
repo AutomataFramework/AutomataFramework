@@ -53,9 +53,9 @@ export type RenderOwner = {
   renderTexture(name: string, description: RenderTextureDescription): RenderTexture
   /**
    * Joins pictures into the one target that a pass draws into. The first takes the colour of a program, and each
-   * other one takes the output with its name. Equal pictures give the same target.
+   * other one takes the output with its name. Pass [] for depth alone. Equal pictures give the same target.
    */
-  target(colours: readonly [GpuTexture, ...GpuTexture[]], depth?: GpuTexture): RenderTarget
+  target(colours: readonly GpuTexture[], depth?: GpuTexture): RenderTarget
   /**
    * Reads a picture back, top row first on both backends. A depth picture comes as three bytes and 255 for each
    * pixel, which `unpackDepth` turns into numbers. A float picture comes as the bytes of its numbers.

@@ -16,6 +16,7 @@
     "test:pkg": "bun scripts/test.ts --package",
     "build": "pnpm --recursive --if-present build",
     "test:browser": "playwright test",
+    "test:browser:3d:webkit": "playwright test --config=playwright.webkit.config.ts",
     "test:browser:3d": "node scripts/test-browser.ts --3d",
     "test:browser:pkg": "node scripts/test-browser.ts --package"
   },

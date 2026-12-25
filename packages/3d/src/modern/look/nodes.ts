@@ -1,13 +1,14 @@
 import { modernMesh } from '../../shaders/modern/figures/figure.ts'
 import { modernSplat } from '../../shaders/modern/figures/splat.ts'
 import { modernScene, modernPond } from '../../shaders/modern/forward/scene.ts'
+import { meshPool } from '../../render-graph/geometry/pool.ts'
 import { Scene } from 'three/webgpu'
 import { setInputs, type RenderOwner } from '@automataframework/core/render'
 import { surfaceCache, type Surface } from '../../render-graph/geometry/surfaces.ts'
 import { modernNodes } from '../../render-graph/modern/nodes.ts'
 import type { BuiltScene3D, PassSettings3D } from '../../index.ts'
 import type { ModernSettings3D } from '../materials/settings.ts'
-import { nextMesh, stencilMesh, clipTransform } from '../../figure-draw/render/geometry.ts'
+import { stencilMesh, clipTransform } from '../../figure-draw/render/geometry.ts'
 import { figures3D } from '../figures/splats.ts'
 import { cameraFrame3D } from '../post/frame.ts'
 import { lights3D } from '../lights/lights.ts'
@@ -73,6 +74,7 @@ export function physicalNodes(
   const shadowViews = Array.from({ length: shadowCascades + lighting.slots.length * 6 }, () => new Float32Array(16))
   const surfaces: Surface[] = []
   const transparent = new Scene()
+  const pool = meshPool(transparent)
   const clear: [number, number, number, number] = [0, 0, 0, 1]
   const nodes = modernNodes(
     owner,
@@ -124,7 +126,7 @@ export function physicalNodes(
     })
     const remember = history()
     cache.begin()
-    transparent.clear()
+    pool.begin()
     surfaces.length = 0
     function submit(command: Command3D) {
       const { data } = command
@@ -154,7 +156,7 @@ export function physicalNodes(
         },
         { blend: 'over', ...(surface.stencil && { stencil: surface.stencil }) },
       )
-      const mesh = nextMesh(transparent, geometry, program.material)
+      const mesh = pool.add(geometry, program.material)
       stencilMesh(mesh, surface.stencil)
       const bindings: Record<string, import('@automataframework/core/render').InputValue> = {
         ...inputs,
@@ -170,10 +172,12 @@ export function physicalNodes(
     for (const batch of draws.solid.draws) submit(figure(batch, draws, width, height))
     for (const group of draws.faded)
       for (const batch of group.draws) submit(figure(batch, draws, width, height, group.weight))
+    pool.finish()
     previous = draws.projection.slice()
     refresh?.(frame)
   }
   first.destroy = () => {
+    pool.destroy()
     close?.()
     sky.destroy()
     if (!assets) cache.destroy()

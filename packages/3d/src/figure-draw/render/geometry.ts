@@ -65,8 +65,6 @@ export function nextMesh(scene: Scene, geometry: BufferGeometry, material: Mater
   }
   const index = scene.children.length
   const mesh = (meshes[index] ??= new Mesh(geometry, material))
-  stencilOrder.delete(mesh)
-  mesh.onBeforeRender = Mesh.prototype.onBeforeRender
   mesh.geometry = geometry
   mesh.material = material
   mesh.frustumCulled = false
@@ -78,6 +76,8 @@ export function nextMesh(scene: Scene, geometry: BufferGeometry, material: Mater
 export const batchStencil = attachment<Batch3D, StencilState3D>()
 export const stencilOrder = attachment<object, number>()
 export function stencilMesh(mesh: Mesh, state?: StencilState3D) {
+  stencilOrder.delete(mesh)
+  mesh.onBeforeRender = Mesh.prototype.onBeforeRender
   if (!state) return
   stencilOrder.set(mesh, state.order ?? 0)
   // The program is shared across references. Three reads this value just before issuing the draw.

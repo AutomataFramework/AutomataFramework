@@ -36,18 +36,21 @@ export function targetGroups(renderer: WebGPURenderer) {
   }
   return {
     /** The first picture takes the colour of a program. Each other one takes the output with its name. */
-    of(colours: readonly [GpuTexture, ...GpuTexture[]], depth?: GpuTexture): RenderTarget {
+    of(colours: readonly GpuTexture[], depth?: GpuTexture): RenderTarget {
       const key = [...colours.map(numberOf), '|', depth ? numberOf(depth) : ''].join()
       const found = groups.get(key)
       if (found) return found.target
-      const { width, height } = colours[0].description
+      const first = colours[0] ?? depth
+      if (!first) throw Error('A render target needs a colour or depth picture.')
+      const { width, height } = first.description
       const parts = depth ? [...colours, depth] : colours
       for (const { name, description } of parts)
         if (description.width !== width || description.height !== height)
           throw Error(
-            `"${name}" is ${description.width} × ${description.height}, and "${colours[0].name}" is ${width} × ${height}. One pass draws one size.`,
+            `"${name}" is ${description.width} × ${description.height}, and "${first.name}" is ${width} × ${height}. One pass draws one size.`,
           )
       const target = new RenderTarget(width, height, {
+        count: colours.length,
         depthBuffer: Boolean(depth),
         stencilBuffer: depth?.description.format === 'depth24plus-stencil8',
         ...(depth && { depthTexture: depth.texture as DepthTexture }),

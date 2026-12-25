@@ -50,7 +50,8 @@ export type ScenePass3D = {
   readonly scene?: Scene
   readonly lighting?: Lighting
   readonly into?: RenderTexture
-  readonly colour?: string
+  /** null draws depth alone. */
+  readonly colour?: string | null
   readonly depth?: string
   /** A shadow tile in pixels of the atlas. */
   readonly viewport?: readonly [number, number, number, number]

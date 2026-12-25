@@ -92,6 +92,7 @@ export const alone: Record<string, string> = {
   'examples-3d/props/tests/props.spec.ts': swiftShaderRecord,
   'examples-3d/sectors/tests/sectors.spec.ts': swiftShaderRecord,
   'examples-3d/troupe/tests/troupe.spec.ts': swiftShaderRecord,
+  'examples-3d/world/tests/sustained.spec.ts': swiftShaderRecord,
   'examples-3d/world/tests/world.spec.ts': swiftShaderRecord,
   '3d/tests/vintage/vintage-lights-shadows.spec.ts': swiftShaderRecord,
   '3d/tests/vintage/vintage-surfaces.spec.ts': swiftShaderRecord,

@@ -83,6 +83,7 @@ export function prepareMaterials(owner: RenderOwner, list: DrawList3D) {
     prepared.delete(list)
     for (const mesh of meshes) {
       mesh.removeFromParent()
+      mesh.dispatchEvent({ type: 'dispose' })
       mesh.geometry.dispose()
     }
   }

@@ -126,7 +126,7 @@ class ProgramMaterial extends NodeMaterial {
   outputs: Readonly<Record<string, Node>> = {}
   override setupOutput(builder: NodeBuilder, colour: Node) {
     const target = builder.renderer.getRenderTarget()
-    if (!target) return colour
+    if (!target?.textures.length) return colour
     const shared = builder.renderer.getMRT()
     const written = mrt({ ...this.outputs, [target.texture.name]: colour })
     return shared ? shared.merge(written) : written

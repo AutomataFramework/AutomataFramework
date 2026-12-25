@@ -31,7 +31,7 @@ function draw(owner: RenderOwner, pass: ScenePass3D, frame: FrameView3D, camera:
   if (pass.draws && pass.draws !== 'clear') return
   if (pass.draws === 'clear' && owner.renderer.autoClear) owner.renderer.clear()
   owner.renderer.autoClear = false
-  for (const group of faded) renderBatches(owner, colour, { draws: group.draws, blend: true }, camera)
+  for (const group of faded) renderBatches(owner, colour, { draws: group.draws, blend: true }, camera, scene)
 }
 
 export function scenePass(
@@ -46,11 +46,17 @@ export function scenePass(
     pass.draws !== 'solid'
   )
     throw Error(`"${pass.name}" can write owner only for solid draws.`)
+  if (colour === null && (!pass.scene || into || outputs.length))
+    throw Error(`"${pass.name}" needs a prepared scene and no colour outputs to draw depth alone.`)
+  const attachments = colour === null ? [] : [colour, ...outputs]
   const target = (): RenderTarget =>
-    into?.target ?? owner.target([targets.get(colour), ...outputs.map((name) => targets.get(name))], targets.get(depth))
+    into?.target ??
+    owner.target(
+      attachments.map((name) => targets.get(name)),
+      targets.get(depth),
+    )
   if (stencil && !into) targets.stencil(depth, true)
   const initial = target()
-  const attachments = [colour, ...outputs]
   const pictures = Object.fromEntries(
     attachments.map((name, index) => {
       const part = initial.textures[index]

@@ -3,6 +3,7 @@ import { vintageMesh } from '../../shaders/vintage/figures/figure.ts'
 import { vintageSplat } from '../../shaders/vintage/figures/splat.ts'
 import { vintageRain } from '../../shaders/vintage/scene/rain.ts'
 import { nativeColour, nativeScreen } from '../../render-graph/geometry/read.ts'
+import { meshPool } from '../../render-graph/geometry/pool.ts'
 import { Scene } from 'three/webgpu'
 import { screenPass, setInputs, setOwner, type RenderOwner } from '@automataframework/core/render'
 import { environment3D } from '../settings/grid.ts'
@@ -17,7 +18,7 @@ import type { RenderNode3D } from '../../render-graph/types.ts'
 import { surfaceCache } from '../../render-graph/geometry/surfaces.ts'
 import type { Command3D } from '../scene/scene.ts'
 import { rain3D } from '../scene/rain.ts'
-import { nextMesh, batchStencil, stencilMesh, clipTransform } from '../../figure-draw/render/geometry.ts'
+import { batchStencil, stencilMesh, clipTransform } from '../../figure-draw/render/geometry.ts'
 
 export const sources = [vintageScene, vintageDecal, vintageMesh, vintageSplat, vintageRain] as const
 
@@ -36,8 +37,11 @@ export function vintageNodes(
   const solid = new Scene(),
     clear = new Scene(),
     casters = new Scene()
+  const opaque = meshPool(solid)
+  const transparent = meshPool(clear)
+  const shadows = meshPool(casters)
+  const pools = [opaque, transparent, shadows]
   const size = { width: resolution, height: resolution }
-  targets.add('shadow-colour', { format: 'rgba8unorm', size })
   targets.add('shadow', { format: 'depth24plus', size })
   targets.add('colour', { format: 'rgba8unorm', filter: 'linear' })
   targets.add('depth', { format: 'depth24plus' })
@@ -72,12 +76,10 @@ export function vintageNodes(
   const shadow: RenderNode3D = {
     name: 'shadow',
     reads: [],
-    writes: ['shadow-colour', 'shadow'],
+    writes: ['shadow'],
     update({ draws, camera }) {
       cache.begin()
-      solid.clear()
-      clear.clear()
-      casters.clear()
+      for (const pool of pools) pool.begin()
       const time = settings.time?.() ?? 0
       const lights = lighting3D(settings, camera.target3D, time)
       const air = environment()
@@ -103,8 +105,7 @@ export function vintageNodes(
           { features: surfaceFeatures },
           { ...(command.blend && { blend: 'over' }), ...(stencil && { stencil }) },
         )
-        const group = command.blend ? clear : solid
-        const mesh = nextMesh(group, geometry, program.material)
+        const mesh = (command.blend ? transparent : opaque).add(geometry, program.material)
         stencilMesh(mesh, stencil)
         setOwner(mesh, id)
         const valuesForDraw = Object.fromEntries(program.inputs.map(({ name }) => [name, bindings[name]!]))
@@ -113,7 +114,7 @@ export function vintageNodes(
           const depth = owner.programs.program(source, {
             features: ['DEPTH_ONLY', ...surfaceFeatures.filter((feature) => feature === 'INSTANCES')],
           })
-          const caster = nextMesh(casters, geometry, depth.material)
+          const caster = shadows.add(geometry, depth.material)
           // Shadow casters keep the depth sort used by the recorded Vintage pass.
           caster.renderOrder = 0
           const values = draw.slice()
@@ -127,6 +128,7 @@ export function vintageNodes(
         submit(rain3D(draws.projection, camera.position3D, settings.lessMotion ? 0 : time))
       pass.drawFaded(draws.faded)
       pass.finish(submit)
+      for (const pool of pools) pool.finish()
       const data = screenData3D(settings, time, gridOffset3D(draws.projection, width, height))(
         screenSize.width,
         screenSize.height,
@@ -139,11 +141,12 @@ export function vintageNodes(
         name: 'shadow',
         scene: casters,
         draws: 'shadow-casters',
-        colour: 'shadow-colour',
+        colour: null,
         depth: 'shadow',
         clear: [0, 0, 0, 0],
       }),
     destroy() {
+      for (const pool of pools) pool.destroy()
       nativeColour.delete(owner)
       cache.destroy()
     },

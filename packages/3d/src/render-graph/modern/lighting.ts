@@ -1,4 +1,5 @@
-import { nextMesh, stencilMesh } from '../../figure-draw/render/geometry.ts'
+import { meshPool } from '../geometry/pool.ts'
+import { stencilMesh } from '../../figure-draw/render/geometry.ts'
 import { Scene, type BufferGeometry } from 'three/webgpu'
 import { float, int, screenCoordinate, storage, vec4 } from 'three/tsl'
 import {
@@ -95,9 +96,10 @@ export function forwardChoice(settings: PassSettings3D, source: ShaderSource, sh
 function surfaces(owner: RenderOwner, settings: LightingSettings, view: View, layer?: number) {
   const { targets } = owner
   const scene = new Scene()
+  const pool = meshPool(scene)
   const refresh: (() => void)[] = []
   function fill() {
-    scene.clear()
+    pool.begin()
     refresh.length = 0
     for (const [index, { geometry, inputs, id, features, stencil, source = modernScene }] of view.surfaces.entries()) {
       if (layer !== undefined && view.casters && !view.casters(index, layer)) continue
@@ -106,7 +108,7 @@ function surfaces(owner: RenderOwner, settings: LightingSettings, view: View, la
         if (layer === undefined || feature === 'INSTANCES') choice.features.push(feature)
       if (view.deband && layer === undefined && !choice.features.includes('HDR')) choice.features.push('DEBAND')
       const program = owner.programs.program(source, choice, layer === undefined && stencil ? { stencil } : {})
-      const mesh = nextMesh(scene, geometry, program.material)
+      const mesh = pool.add(geometry, program.material)
       if (layer === undefined) stencilMesh(mesh, stencil)
       setOwner(mesh, id)
       const values: Record<string, InputValue> = { ...inputs, lights: view.uniform ?? view.lights, film: view.film }
@@ -138,10 +140,12 @@ function surfaces(owner: RenderOwner, settings: LightingSettings, view: View, la
         })
       setInputs(mesh, bindings)
     }
+    pool.finish()
   }
   fill()
   return {
     scene,
+    destroy: pool.destroy,
     update() {
       if (view.dynamic) fill()
       for (const apply of refresh) apply()
@@ -165,7 +169,6 @@ export function lightingNodes(owner: RenderOwner, settings: LightingSettings, vi
   const local = Math.min(settings.localShadows, Math.floor((view.shadowViews.length - shadowCascades) / 6))
   const layers = shadowCascades + Math.ceil(local / 4)
   const { columns, size } = shadowAtlas(width, layers, owner.gpu.limits.maxTextureSize)
-  targets.add('shadow-colour', { format: 'rgba8unorm', size })
   targets.add('shadows', { format: 'depth24plus', size })
   for (let layer = 0; layer < layers; layer++) {
     const cascade = layer < shadowCascades
@@ -174,16 +177,16 @@ export function lightingNodes(owner: RenderOwner, settings: LightingSettings, vi
     const first = (layer - shadowCascades) * 4
     const views = cascade ? 1 : 6 * Math.min(4, local - first)
     const tile = cascade ? width : width / 8
-    const updates: (() => void)[] = []
+    const tiles: ReturnType<typeof surfaces>[] = []
     const passes = Array.from({ length: views }, (_, index): ScenePass3D => {
       const matrix = cascade ? layer : shadowCascades + first * 6 + index
-      const { scene, update } = surfaces(owner, settings, view, matrix)
-      updates.push(update)
+      const tileScene = surfaces(owner, settings, view, matrix)
+      tiles.push(tileScene)
       return {
         name,
         draws: 'shadow-casters',
-        scene,
-        colour: 'shadow-colour',
+        scene: tileScene.scene,
+        colour: null,
         depth: 'shadows',
         viewport: [
           (layer % columns) * width + (index % 6) * tile,
@@ -197,9 +200,12 @@ export function lightingNodes(owner: RenderOwner, settings: LightingSettings, vi
     nodes.push({
       name,
       reads: [],
-      writes: ['shadow-colour', 'shadows'],
+      writes: ['shadows'],
       update: () => {
-        for (const refresh of updates) refresh()
+        for (const surface of tiles) surface.update()
+      },
+      destroy() {
+        for (const surface of tiles) surface.destroy()
       },
       after: previous ? [previous.name] : [],
       build: (context) => passes.map((pass) => context.scene(pass)).at(-1)!,
@@ -210,13 +216,14 @@ export function lightingNodes(owner: RenderOwner, settings: LightingSettings, vi
   const outputs = ['owner']
   if (hdr || settings.extra) outputs.unshift('velocity', 'normal')
   for (const name of outputs) targets.add(name, { format: name === 'velocity' ? 'rg16float' : 'rgba8unorm' })
-  const { scene, update } = surfaces(owner, settings, view)
+  const { scene, update, destroy } = surfaces(owner, settings, view)
   const reads = clusteredLights && owner.gpu.api === 'webgpu' ? ['shadows', 'grid'] : ['shadows']
   nodes.push({
     name: 'forward',
     reads,
     writes: ['colour', 'depth', ...outputs],
     update,
+    destroy,
     build(context) {
       const result = context.scene({
         name: 'forward',

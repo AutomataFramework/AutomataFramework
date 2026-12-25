@@ -1,3 +1,4 @@
+import { reportDevice } from './device/page.ts'
 import type { Problem } from '@automataframework/core'
 import { mount, unmount } from 'svelte'
 import { type Change, contentEvent } from './event.ts'
@@ -44,6 +45,8 @@ function openCard(): Card {
 
 /** Listens for the dev server's changes (Observer) and hands each to the game: the page side of the live change. */
 export function startLive(hot: { on(event: string, listener: (change: Change) => void): void }): void {
+  if (document.querySelector('meta[name="automata-dev"][content="preview"]'))
+    reportDevice(hot as unknown as Parameters<typeof reportDevice>[0])
   const card = openCard()
   hot.on(contentEvent, (change) => heardChange(change, (window as { ['__automata']?: Port })['__automata'] ?? {}, card))
 }

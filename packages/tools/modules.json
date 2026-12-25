@@ -10,5 +10,6 @@
   "sync",
   "project",
   "play-commands",
+  "dev",
   "commands"
 ]

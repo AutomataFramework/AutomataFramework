@@ -3,6 +3,13 @@
 The `automata` command: `automata check` looks for mistakes in a game and says how to fix each one, and `automata
 link` puts the game on a link anyone can open. Formats may change.
 
+Run `npx automata dev` in the game folder for a local preview. On the same Wi-Fi network, run
+`npx automata dev --lan` and scan the terminal code. Use `--host <ip>` to pick another adapter.
+For WebGPU or gamepads on mobile, install cloudflared and run `npx automata dev --tunnel` for HTTPS.
+Keep the code and links private. Anyone with the link can read the game source. Content writes on shared
+previews require `--allow-writes`. Press `q` to repeat the code, `o` to open the local game, `r` to reload all
+pages or `t` to toggle the tunnel. After a toggle, scan the new code on each other device.
+
 `automata check` checks every content file against its kind: the framework's own, read from the shell beside the game,
 and the game's own, written as JSON Schema files in `public/content/kinds/` and listed under `"kinds"` in
 `public/automata.json`. A kind of file with no shape written down is named. `automata content` lists each file with

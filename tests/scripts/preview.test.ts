@@ -106,10 +106,30 @@ test('the harbour preview includes its compiled shell and relative entry', async
   expect(readFileSync(shellEntry(to), 'utf8')).toContain('harbour')
   expect(readFileSync(join(to, 'built/harbour/shell.glb'), 'utf8').slice(0, 4)).toBe('glTF')
 }, 30_000)
+function expectNoDevicePreview(folder: string) {
+  const files = readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter(
+    (file) => file.endsWith('.js') || file.endsWith('.html'),
+  )
+  expect(files.length).toBeGreaterThan(0)
+  for (const file of files) {
+    const text = readFileSync(join(folder, file), 'utf8')
+    expect(text, file).not.toMatch(
+      /node_modules\/uqr\/|renderUnicodeCompact|automata:report|automata:restart|x-automata-reconnect|\?automata=/,
+    )
+  }
+}
+
 describe('buildStarter', () => {
+  test('the 3D starter ships without device preview code', async () => {
+    const to = join(mkdtempSync(join(tmpdir(), 'preview-starter-')), 'starter-3d')
+    await buildStarter(to, 'template-3d')
+    expectNoDevicePreview(to)
+  }, 60_000)
+
   test('builds the starter’s 2D game, with its name filled in, so the preview plays it under /starter/', async () => {
     const to = join(mkdtempSync(join(tmpdir(), 'preview-starter-')), 'starter')
     await buildStarter(to)
+    expectNoDevicePreview(to)
     expect(existsSync(join(to, 'index.html'))).toBe(true)
     const manifest = JSON.parse(readFileSync(join(to, 'automata.json'), 'utf8')) as { id: string; name: string }
     expect(manifest).toMatchObject({ id: 'my-game', name: 'My game' })

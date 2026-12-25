@@ -33,6 +33,7 @@
   "hud",
   "notices",
   "live",
+  "live/device",
   "hints",
   "controls-banner",
   "hint-layout",

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### 3D rendering during sustained play
+
+- Release obsolete draw objects when figures, surfaces or looks change. Vintage and Modern now store only depth for shadows.
+- Use `owner.target([], depth)` or set `colour: null` on a prepared scene pass to draw depth alone.
+
+<!-- Public API: a8f15b9f6f7d5b90d97224661751ed0aa9c4e55f0b223a49601c29c432aab4c1 -->
+
 ### A-25 · Screen filters and editor views
 
 - Apply a grade to a 2D stage or register CRT and LCD display filters in either renderer. The existing 3D passes still apply the grade.

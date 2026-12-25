@@ -182,6 +182,8 @@ export function renderBatches(
     }
     owner.renderer.render(scene, camera)
   } finally {
+    for (const mesh of scene.children) mesh.dispatchEvent({ type: 'dispose' })
+    scene.dispatchEvent({ type: 'dispose' })
     for (const cache of prepared) for (const geometry of cache.values()) geometry.dispose()
     destroy()
   }

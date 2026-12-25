@@ -108,6 +108,19 @@ export const scene = (api: Api) =>
     }
     const base = plane(false),
       overlay = plane(true)
+    const missingAttachments = refusal(() => owner.target([]))
+    const shadow = createRenderGraph3D(owner, [
+      {
+        name: 'shadow',
+        reads: [],
+        writes: ['depth'],
+        build: (context) => context.scene({ name: 'shadow', scene: base, colour: null, clear: [0, 0, 0, 0] }),
+      },
+    ])
+    shadow.run(view)
+    const shadowDepth = [...unpackDepth(await owner.read(targets.get('depth')))]
+    const attachments = owner.target([], targets.get('depth')).textures.length
+    shadow.destroy()
     let builds = 0,
       updates = 0
     const solid: RenderNode3D = {
@@ -179,6 +192,9 @@ export const scene = (api: Api) =>
     geometry.dispose()
     pane.destroy()
     return {
+      shadowDepth,
+      attachments,
+      missingAttachments,
       history: await history(owner),
       lifecycle,
       count,

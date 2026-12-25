@@ -5,7 +5,7 @@
   "kind": "pipelines",
   "entries": [
     {
-      "id": "vintage scene | DEPTH_ONLY | blend none | cull none | depth test | depth write | rgba8unorm + depth24plus | mesh",
+      "id": "vintage scene | DEPTH_ONLY | blend none | cull none | depth test | depth write | depth24plus | mesh",
       "source": "vintage scene",
       "choice": {
         "features": [
@@ -22,13 +22,12 @@
         }
       },
       "targets": [
-        "rgba8unorm",
         "depth24plus"
       ],
       "geometry": "mesh"
     },
     {
-      "id": "vintage mesh | DEPTH_ONLY | blend none | cull none | depth test | depth write | rgba8unorm + depth24plus | skinned",
+      "id": "vintage mesh | DEPTH_ONLY | blend none | cull none | depth test | depth write | depth24plus | skinned",
       "source": "vintage mesh",
       "choice": {
         "features": [
@@ -45,13 +44,12 @@
         }
       },
       "targets": [
-        "rgba8unorm",
         "depth24plus"
       ],
       "geometry": "skinned"
     },
     {
-      "id": "vintage splat | DEPTH_ONLY | blend none | cull none | depth test | depth write | rgba8unorm + depth24plus | skinnedSplat",
+      "id": "vintage splat | DEPTH_ONLY | blend none | cull none | depth test | depth write | depth24plus | skinnedSplat",
       "source": "vintage splat",
       "choice": {
         "features": [
@@ -68,7 +66,6 @@
         }
       },
       "targets": [
-        "rgba8unorm",
         "depth24plus"
       ],
       "geometry": "skinnedSplat"
@@ -207,7 +204,7 @@
       "geometry": "skinned"
     },
     {
-      "id": "modern scene | DEPTH_ONLY | lights=64 | blend none | cull none | depth test | depth write | rgba8unorm + depth24plus | mesh",
+      "id": "modern scene | DEPTH_ONLY | lights=64 | blend none | cull none | depth test | depth write | depth24plus | mesh",
       "source": "modern scene",
       "choice": {
         "features": [
@@ -226,13 +223,12 @@
         }
       },
       "targets": [
-        "rgba8unorm",
         "depth24plus"
       ],
       "geometry": "mesh"
     },
     {
-      "id": "modern mesh | DEPTH_ONLY | lights=64 | blend none | cull none | depth test | depth write | rgba8unorm + depth24plus | skinned",
+      "id": "modern mesh | DEPTH_ONLY | lights=64 | blend none | cull none | depth test | depth write | depth24plus | skinned",
       "source": "modern mesh",
       "choice": {
         "features": [
@@ -251,7 +247,6 @@
         }
       },
       "targets": [
-        "rgba8unorm",
         "depth24plus"
       ],
       "geometry": "skinned"
@@ -381,7 +376,7 @@
       "geometry": "skinnedSplat"
     },
     {
-      "id": "modern scene | DEPTH_ONLY | lights=4 | blend none | cull none | depth test | depth write | rgba8unorm + depth24plus | mesh",
+      "id": "modern scene | DEPTH_ONLY | lights=4 | blend none | cull none | depth test | depth write | depth24plus | mesh",
       "source": "modern scene",
       "choice": {
         "features": [
@@ -400,13 +395,12 @@
         }
       },
       "targets": [
-        "rgba8unorm",
         "depth24plus"
       ],
       "geometry": "mesh"
     },
     {
-      "id": "modern mesh | DEPTH_ONLY | lights=4 | blend none | cull none | depth test | depth write | rgba8unorm + depth24plus | skinned",
+      "id": "modern mesh | DEPTH_ONLY | lights=4 | blend none | cull none | depth test | depth write | depth24plus | skinned",
       "source": "modern mesh",
       "choice": {
         "features": [
@@ -425,7 +419,6 @@
         }
       },
       "targets": [
-        "rgba8unorm",
         "depth24plus"
       ],
       "geometry": "skinned"

@@ -21,6 +21,9 @@ export function screenPass(renderer: WebGPURenderer) {
         renderer.setRenderTarget(before)
       }
     },
-    destroy: () => cover.geometry.dispose(),
+    destroy() {
+      cover.dispatchEvent({ type: 'dispose' })
+      cover.geometry.dispose()
+    },
   }
 }

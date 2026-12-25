@@ -1,7 +1,8 @@
 import { modernMesh } from '../../shaders/modern/figures/figure.ts'
 import { modernSplat } from '../../shaders/modern/figures/splat.ts'
 import { modernScene, modernPond } from '../../shaders/modern/forward/scene.ts'
-import { Scene, Mesh } from 'three/webgpu'
+import { meshPool } from '../../render-graph/geometry/pool.ts'
+import { Scene } from 'three/webgpu'
 import { setInputs, type RenderOwner } from '@automataframework/core/render'
 import { surfaceCache, type Surface } from '../../render-graph/geometry/surfaces.ts'
 import { modernNodes } from '../../render-graph/modern/nodes.ts'
@@ -73,6 +74,7 @@ export function physicalNodes(
   const shadowViews = Array.from({ length: shadowCascades + lighting.slots.length * 6 }, () => new Float32Array(16))
   const surfaces: Surface[] = []
   const transparent = new Scene()
+  const pool = meshPool(transparent)
   const clear: [number, number, number, number] = [0, 0, 0, 1]
   const nodes = modernNodes(
     owner,
@@ -121,7 +123,7 @@ export function physicalNodes(
       )
     })
     const remember = history()
-    transparent.clear()
+    pool.begin()
     surfaces.length = 0
     function submit(command: Command3D) {
       const { data } = command
@@ -148,9 +150,7 @@ export function physicalNodes(
         { features: hdr ? ['HDR'] : [], parameters: { lights: passes.lights } },
         { blend: 'over' },
       )
-      const mesh = new Mesh(geometry, program.material)
-      mesh.frustumCulled = false
-      mesh.renderOrder = transparent.children.length
+      const mesh = pool.add(geometry, program.material)
       const bindings: Record<string, import('@automataframework/core/render').InputValue> = {
         ...inputs,
         lights: lighting.data,
@@ -159,17 +159,18 @@ export function physicalNodes(
         ...(passes.clusteredLights && { grid: owner.targets.get('grid') }),
       }
       setInputs(mesh, Object.fromEntries(program.inputs.map(({ name }) => [name, bindings[name]!])))
-      transparent.add(mesh)
     }
     scene?.meshes.forEach(({ owner: id }, i) => (meshes[i]!.data[39] = scene.opacity?.(id) ?? 1))
     for (const mesh of meshes) submit(mesh)
     for (const batch of draws.solid.draws) submit(figure(batch, draws, width, height))
     for (const group of draws.faded)
       for (const batch of group.draws) submit(figure(batch, draws, width, height, group.weight))
+    pool.finish()
     previous = draws.projection.slice()
     refresh?.(frame)
   }
   first.destroy = () => {
+    pool.destroy()
     close?.()
     sky.destroy()
     if (!assets) cache.destroy()

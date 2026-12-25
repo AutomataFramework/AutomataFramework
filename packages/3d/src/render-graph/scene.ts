@@ -56,10 +56,16 @@ export function scenePass(owner: RenderOwner, pass: ScenePass3D) {
     pass.draws !== 'solid'
   )
     throw Error(`"${pass.name}" can write owner only for solid draws.`)
+  if (colour === null && (!pass.scene || into || outputs.length))
+    throw Error(`"${pass.name}" needs a prepared scene and no colour outputs to draw depth alone.`)
+  const attachments = colour === null ? [] : [colour, ...outputs]
   const target = (): RenderTarget =>
-    into?.target ?? owner.target([targets.get(colour), ...outputs.map((name) => targets.get(name))], targets.get(depth))
+    into?.target ??
+    owner.target(
+      attachments.map((name) => targets.get(name)),
+      targets.get(depth),
+    )
   const initial = target()
-  const attachments = [colour, ...outputs]
   const pictures = Object.fromEntries(
     attachments.map((name, index) => {
       const part = initial.textures[index]

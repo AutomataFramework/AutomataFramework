@@ -56,6 +56,16 @@ Follow the [owner rules](docs/owner-rules.md) unless superseded. Finish routine,
 - Set a frame-time budget and measure it on real target hardware. Playwright emulation cannot establish device performance.
 - Run heavy rendering and playtest suites on main. Use private GPU runners when needed.
 
+## 3D rendering PRs
+
+- Frame-zero stills cannot clear a 3D rendering PR or an Opus Rule P3 visual review. Show a multi-station
+  walkthrough, a 360° camera strip and moving and settled frames at identical poses. Walk and pan across
+  shadow frustum edges for each look (`plain`, `vintage`, `modern`) at `low`, `medium`, `high` and `ultra`.
+- Before marking ready, run `node scripts/preview.ts build <empty-output-directory>`. Serve the build locally
+  in WebKit and inspect motion frames while dragging the camera, walking the route and switching looks and tiers.
+- Before merge, report a passing `pnpm test:browser:3d:webkit` on a Mac with Apple WebKit. Check camera motion,
+  the walkthrough and flat GPU bytes and listener counts on phone, tablet and desktop in portrait and landscape.
+
 ## Delivery
 
 - Work on a branch and run fast checks locally before pushing. Never push to main or force-push.

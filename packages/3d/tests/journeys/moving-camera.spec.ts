@@ -27,14 +27,17 @@ async function open(page: Page, example: 'modern' | 'world') {
   await page.waitForFunction(() => !!window.corpus)
 }
 
-test('Modern High keeps occlusion on the doorway from frame zero through a pan', async ({ page }) => {
+async function doorway(page: Page, quality: 'high' | 'ultra') {
   await open(page, 'modern')
-  const result = await page.evaluate(async () => {
+  const renderer = await page.evaluate(() => window.corpus.stage.rendererName())
+  if (quality === 'ultra') test.skip(renderer === 'webgl2', 'Ultra requires WebGPU')
+  const result = await page.evaluate(async (tier) => {
     const { game, stage, newState, step } = window.corpus
     const scene = stage as typeof stage & Surface3D
-    stage.looks!.setQuality('high')
+    stage.looks!.setQuality(tier)
     stage.fit(320, 480)
     let state = newState(game, { players: 1, seed: 3 })
+    const webgpu = stage.rendererName() === 'webgpu'
     const { owner } = scene.views
     const { targets } = owner
     const read = async (name: string) => {
@@ -43,9 +46,9 @@ test('Modern High keeps occlusion on the doorway from frame zero through a pan',
     }
     async function capture() {
       stage.draw(game, state)
-      const colour = await read('colour')
-      const copy = await read('copy')
-      const velocity = await read('velocity')
+      const colour = webgpu && (await read('colour'))
+      const copy = webgpu && (await read('copy'))
+      const velocity = webgpu && (await read('velocity'))
       const screen = await scene.readScreen3D()
       let darkened = 0,
         moving = 0
@@ -55,8 +58,8 @@ test('Modern High keeps occlusion on the doorway from frame zero through a pan',
         for (let x = 80; x < 130; x++) {
           const pixel = y * targets.width + x
           const index = pixel * 4
-          if (copy[index]! < colour[index]!) darkened++
-          if (velocity[pixel * 2]! & 0x7fff) moving++
+          if (copy && colour && copy[index]! < colour[index]!) darkened++
+          if (velocity && velocity[pixel * 2]! & 0x7fff) moving++
           profile.push(0.2126 * screen[index]! + 0.7152 * screen[index + 1]! + 0.0722 * screen[index + 2]!)
         }
       return { darkened, moving, profile }
@@ -72,20 +75,93 @@ test('Modern High keeps occlusion on the doorway from frame zero through a pan',
     const settled = await capture()
     const differences = last.profile.map((value, index) => Math.abs(value - settled.profile[index]!))
     return {
-      renderer: stage.rendererName(),
-      width: targets.get('occlusion').description.width,
+      width: webgpu ? targets.get('occlusion').description.width : undefined,
+      lowered: scene.lowered(),
+      changed: first.profile.filter((value, index) => Math.abs(value - last.profile[index]!) > 1).length,
       darkened: [first.darkened, middle.darkened, last.darkened, settled.darkened],
       moving: [middle.moving, last.moving, settled.moving],
       error: differences.reduce((sum, value) => sum + value) / differences.length,
     }
-  })
-  expect(result.renderer).toBe('webgpu')
-  expect(result.width).toBe(160)
-  expect(Math.min(...result.darkened)).toBeGreaterThan(100)
-  expect(result.moving[0]).toBeGreaterThan(1000)
-  expect(result.moving[1]).toBeGreaterThan(1000)
-  expect(result.moving[2]).toBe(0)
+  }, quality)
+  if (renderer === 'webgl2') {
+    // Modern fits High to Low on WebGL2. The pan must still move and settle without AO or velocity targets.
+    expect(result.lowered).toContainEqual(
+      expect.objectContaining({ pass: 'ambientOcclusion', from: 'half', to: 'off' }),
+    )
+    expect(result.changed).toBeGreaterThan(100)
+  } else {
+    expect(result.width).toBe(quality === 'high' ? 160 : 320)
+    expect(Math.min(...result.darkened)).toBeGreaterThan(100)
+    expect(result.moving[0]).toBeGreaterThan(1000)
+    expect(result.moving[1]).toBeGreaterThan(1000)
+    expect(result.moving[2]).toBe(0)
+  }
   expect(result.error).toBeLessThan(1)
+  return renderer
+}
+
+test('Modern High keeps occlusion on the doorway from frame zero through a pan', async ({ page, browserName }) => {
+  const renderer = await doorway(page, 'high')
+  if (browserName === 'chromium') expect(renderer).toBe('webgpu')
+})
+
+test('Modern Ultra keeps occlusion on the doorway from frame zero through a pan', async ({ page }) => {
+  await doorway(page, 'ultra')
+})
+
+test('Modern walkthrough compares moving and settled views through a full turn at Bay and Hall', async ({ page }) => {
+  await open(page, 'modern')
+  const turns = await page.evaluate(async () => {
+    const { game, stage, newState, step } = window.corpus
+    const scene = stage as typeof stage & Surface3D
+    stage.looks!.setQuality('high')
+    stage.fit(320, 180)
+    let state = newState(game, { players: 1, seed: 3 })
+    const pose = () => state.game as { station: string; yaw: number }
+    const drag = (distance: number) => {
+      state = step(game, state, [{ down: [], sticks: { 'look-drag': [distance, 0] } }])
+      stage.draw(game, state)
+    }
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- runs inside the page
+    const differences = (first: Uint8Array, second: Uint8Array) => {
+      let sum = 0
+      for (let index = 0; index < first.length; index++)
+        if (index % 4 !== 3) sum += Math.abs(first[index]! - second[index]!)
+      return sum / (first.length * 0.75)
+    }
+    async function turn() {
+      const start = pose().yaw
+      const errors = []
+      let previous: Uint8Array | undefined
+      const changes = []
+      for (let angle = 0; angle < 12; angle++) {
+        // Approach each 30° station with a final 2° pan so the comparison starts in motion.
+        drag(0.7)
+        drag(0.05)
+        // oxlint-disable-next-line no-await-in-loop -- capture before settling the same pose
+        const moving = await scene.readScreen3D()
+        for (let frame = 0; frame < 6; frame++) stage.draw(game, state)
+        // oxlint-disable-next-line no-await-in-loop -- compare before turning again
+        const settled = await scene.readScreen3D()
+        errors.push(differences(moving, settled))
+        if (previous) changes.push(differences(previous, settled))
+        previous = settled
+      }
+      return { station: pose().station, rotation: pose().yaw - start, errors, changes }
+    }
+    const bay = await turn()
+    for (let tick = 0; tick < 48; tick++) {
+      state = step(game, state, [{ down: tick === 0 ? ['walk'] : [], sticks: {} }])
+      if (tick % 4 === 0) stage.draw(game, state)
+    }
+    return [bay, await turn()]
+  })
+  expect(turns.map((turn) => turn.station)).toEqual(['Bay', 'Hall'])
+  for (const turn of turns) {
+    expect(turn.rotation).toBeCloseTo(2 * Math.PI)
+    expect(Math.min(...turn.changes)).toBeGreaterThan(1)
+    expect(Math.max(...turn.errors), turn.station).toBeLessThan(2)
+  }
 })
 
 test('Vintage keeps the market wall in shadow while walking to the pier', async ({ page }) => {

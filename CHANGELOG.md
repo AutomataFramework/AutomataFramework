@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### A-24f · Live device preview
+
+- Run `automata dev --lan` and scan the code on a phone. For HTTPS, install cloudflared and use `--tunnel`. Keep the printed links private. Press `t` to switch the tunnel on or off and invalidate earlier links.
+- Read device errors, renderer and frame times in the terminal. Shared previews require `--allow-writes` for content edits.
+
+<!-- Public API: 44e8621f12efd090b8acc0793b1c718d8d07d6722e6c4c643dc70637add95c40 -->
+
 ### A-13b · Game state in Nano Stores
 
 - Register `sharedAtom`, `sharedMap` or `sharedDeepMap` in a game. Each simulation owns its stores. Read through `get()` and write through `set` or `setKey`. Existing saves and plain shared games still work.

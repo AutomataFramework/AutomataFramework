@@ -8,6 +8,12 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`, or `pnpm test:browser:
 The rest run with `pnpm test`, or `pnpm test:pkg <package>` after `pnpm build`.
 For tests that assemble a title at runtime, the table shows the title expression from the test file.
 
+## Live device preview
+
+| Journey | Test | Title |
+| --- | --- | --- |
+| Preview a game on a phone and rotate access | `packages/tools/tests/features/dev/preview.test.ts` | "a tunnel keeps local hot reload and rotating it ends remote access" |
+
 ## Simulation-owned stores
 
 | Journey | Test file | Test |

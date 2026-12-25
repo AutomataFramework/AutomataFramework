@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import type { SyncPort } from '@automataframework/core'
 import type { Plugin } from 'vite'
+import { deviceReports, type Preview } from './device/reports.ts'
 import { findFile } from './find-file.ts'
 import { type Change, contentEvent } from './event.ts'
 
@@ -64,6 +65,7 @@ const pageScript = `import { startLive } from '@automataframework/shell/live'\ni
  */
 export function liveContent(options: { root?: string; sync?: (root: string) => Promise<SyncPort> } = {}): Plugin {
   let root = options.root ?? process.cwd()
+  let preview: Preview | undefined
   return {
     name: 'automata-live',
     apply: 'serve',
@@ -71,6 +73,8 @@ export function liveContent(options: { root?: string; sync?: (root: string) => P
       root = options.root ?? config.root
     },
     configureServer(server) {
+      preview = (server.httpServer as { automataPreview?: Preview } | null)?.automataPreview
+      if (preview) server.ws.on('automata:report', deviceReports(preview, setTimeout))
       const last = new Map<string, string>()
       function send(change: Change) {
         if (last.get(change.path) === change.text) return
@@ -78,6 +82,10 @@ export function liveContent(options: { root?: string; sync?: (root: string) => P
         server.ws.send({ type: 'custom', event: contentEvent, data: change })
       }
       server.middlewares.use('/__automata/locate', (request, response, next) => {
+        if (preview && !preview.guard(request, 'read')) {
+          response.writeHead(403).end('Open the current address from the terminal.')
+          return
+        }
         const uid = new URL(request.url ?? '/', 'http://localhost').searchParams.get('uid')
         const lookup = uid?.startsWith('uid://') ? findFile(join(root, 'public'), uid) : Promise.resolve(undefined)
         void lookup
@@ -142,7 +150,7 @@ export function liveContent(options: { root?: string; sync?: (root: string) => P
             "globalThis.__automataLocate = async uid => (await (await fetch('/__automata/locate?uid=' + encodeURIComponent(uid))).json()) ?? undefined",
           injectTo: 'head-prepend',
         },
-        { tag: 'meta', attrs: { name: 'automata-dev', content: 'true' }, injectTo: 'head' },
+        { tag: 'meta', attrs: { name: 'automata-dev', content: preview ? 'preview' : 'true' }, injectTo: 'head' },
       ],
     },
   }

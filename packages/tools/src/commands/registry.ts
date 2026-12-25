@@ -28,13 +28,15 @@ const help = (commands: Command[], c?: Command): string =>
 
 export async function main(args: string[], io: Io): Promise<number> {
   const [group = '', verb] = args
+  if (group === 'dev') return (await import('../dev/command.ts')).dev(args.slice(1), io)
   if (group === 'mcp') {
     const { serve } = await import('./mcp.ts')
     await serve(io)
     return 0
   }
   const commands = await loadCommands(io.cwd)
-  if (!group || group === '--help' || group === '-h') return (io.say(help(commands)), 0)
+  if (!group || group === '--help' || group === '-h')
+    return (io.say(help(commands) + '\n  dev: Preview a game on this computer or another device.'), 0)
   const pair = commands.find((command) => command.name === `${group} ${verb}`)
   const command = pair ?? commands.find((one) => one.name === group)
   if (!command) {

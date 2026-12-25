@@ -4,7 +4,8 @@
 - **Amended 2026-12-23:** one `three` renderer for 2D and 3D takes the place of PixiJS and of the framework's own GPU layer (A14). Golden pictures may be recorded again for that swap, and numbers may not (A15). Outside packages are chosen by measurement (A16). Phases 0 and 1 had merged by then and phase 2 goes on as written. The amendment changes phase 3, phase 3b and the roadmap after Gate A. Its sources are `docs/superpowers/audits/three-renderer-spike/README.md` and `docs/superpowers/audits/dependency-replacement-audit/README.md`. Two independent audits then read the amendment, and one of them ran the pinned packages. Their findings are in section 3.11 and in the rules they led to. They split two units of phase 3, so the spec had 84 units then.
 - **Amended 2026-12-24:** one sprite, three shading modes and one light model (A17). A sprite is a textured quad in the world, on a 2D stage and in a 3D scene alike. Every material and every drawn thing is `lit`, `unlit` or `raw`. The light of a 2D game is the light of a look, so the second light pipeline that the first drafts planned for `2d` is withdrawn: `Atmosphere2D`, `lamp2D` and `LightNode2D` were plans and never code. The amendment adds three units, A-24e, A-25j and A-25k, and changes the work of A-25c. A-24d and its record under rule P3 stay as they were written. The spec had 87 units then.
 - **Amended 2026-12-24, second part:** five more owner decisions (A18 to A22). The state of a game is held in Nano Stores that belong to its simulation, which takes back rule S14 (A18). The camera library `@pmndrs/klipp` draws the camera behind one adapter, and the simulation keeps its own camera numbers (A19). One command makes a file of any content kind and one deletes it, and an optional `scaffold_code` writes the first lines of a system, a shader or a module (A20). Three packages and the shared names lose a `3D` that says nothing, in one unit right before the front door (A21). Every public example speaks all six languages, and a public 2D sample game stands beside the 3D one (A22). The amendment adds two units, A-13b and A-33b, and gives A-26, A-30a, A-31, A-34 and A-35 more work or one more need under their old ids. The spec had 89 units then.
-- **Amended 2026-12-24, third part:** an independent plan audit read both parts of that day, and this part folds its findings in. A thing in a store keeps one name, so it still moves smoothly, and `findSubject` and `placeSubject` read and write through a store (rule S32, points 9 and 10). The nested store comes from `@nanostores/deepmap`, pinned at exactly 1.0.0, which the owner approved, because `nanostores` 1.5.5 marks its own `deepMap` as deprecated. The value that a store hands out is read only. The adapter of the camera library is a unit of its own, A-26b, and a rig asks for every part of the library by name. The MCP tools carry the plain names of the live ones. The spec has 90 units.
+- **Amended 2026-12-24, third part:** an independent plan audit read both parts of that day, and this part folds its findings in. A thing in a store keeps one name, so it still moves smoothly, and `findSubject` and `placeSubject` read and write through a store (rule S32, points 9 and 10). The nested store comes from `@nanostores/deepmap`, pinned at exactly 1.0.0, which the owner approved, because `nanostores` 1.5.5 marks its own `deepMap` as deprecated. The value that a store hands out is read only. The adapter of the camera library is a unit of its own, A-26b, and a rig asks for every part of the library by name. The MCP tools carry the plain names of the live ones. The spec had 90 units then.
+- **Amended 2026-12-24, fourth part:** one more owner decision (A23). 2D physics is the 2D build of Rapier, and a game opts into it through the new entry `@automataframework/physics/2d`. A body is `static`, `rigidbody` or `kinematic`, in 2D and in 3D. The floating capsule is the one default character controller of both, with a side view and a top-down mode in 2D. So the pure TypeScript mover that the first form of section 3.8 planned is withdrawn: `PlatformerBody2D`, `PlatformerSettings2D`, `MovingPlatform2D` and `movePlatformer2D` were plans and never code. A-25d gets other work under its old id and is sized L. The controller is a unit of its own, A-25l. The spec has 91 units.
 - **Repository baseline:** `main` at `925c44fb`. Every count and symbol below was read at that commit unless a line says otherwise.
 - **Version line:** `0.0.1-preview`. This is a clean break. There are no deprecated aliases and no compatibility packages.
 - **Starts after:** RF-11 (`#487`) merges and Gate RF passes.
@@ -12,7 +13,7 @@
 
 **Evidence labels.** *Measured* means a script or a command counted it at the baseline. *Inferred* means it follows from code that was read. *Planned* means this spec proposes it and nothing has tested it yet. Tables of current code are measured. Tables of the result are planned.
 
-**Decision labels.** `A1` to `A22`, `C1`, `C2` and `Q1` are owner decisions and are fixed. `S1` onward are choices this spec makes to carry them out. The audit may reject any `S` choice. Open decisions marked `[!]` are listed in section 10.6. The closed ones stand below them.
+**Decision labels.** `A1` to `A23`, `C1`, `C2` and `Q1` are owner decisions and are fixed. `S1` onward are choices this spec makes to carry them out. The audit may reject any `S` choice. Open decisions marked `[!]` are listed in section 10.6. The closed ones stand below them.
 
 **Read section 1.5 first.** It holds the engineering standards and the review checklist that blocks every pull request in this spec.
 
@@ -26,7 +27,7 @@
 | A6 | One `automata export` command and one runtime `HostPort` for `web`, `itch`, `ruken`, `wavedash`, `desktop` and `mobile`. |
 | A7 | Game Director and Scene Director are separate, and seven data and runtime contracts let Spec B plug in with no later rewrite. No editor interface code lives in the Framework. |
 | A8.1 | One `FeelTable` in `core`, stored as `config/feel.json`, turns gameplay events into sound, particles, camera, hitstop, slow motion, flash, squash and haptics. It works the same in 2D and 3D, takes the largest impact in a tick once, and obeys the player's access settings. |
-| A8.2 | `@automataframework/2d` stays lean: crisp sprites and tilemaps, plus opt-in render nodes for depth planes with haze, 2D light and shadow, water reflection, bloom and palette snap, plus forgiving platformer movement. High-effort painting and scene craft belong in the examples and in the `author-2d-scene` skill, not in a package. *Replaced in part by A17:* light, shadow and bloom in a 2D game come from a look. Haze is a mix on the card, palette snap is a screen filter, and water reflection is a stock shader. No light node is built. |
+| A8.2 | `@automataframework/2d` stays lean: crisp sprites and tilemaps, plus opt-in render nodes for depth planes with haze, 2D light and shadow, water reflection, bloom and palette snap, plus forgiving platformer movement. High-effort painting and scene craft belong in the examples and in the `author-2d-scene` skill, not in a package. *Replaced in part by A17:* light, shadow and bloom in a 2D game come from a look. Haze is a mix on the card, palette snap is a screen filter, and water reflection is a stock shader. No light node is built. *Replaced in part by A23:* the platformer movement is the floating capsule of `@automataframework/physics/2d`, and `2d` holds no mover. |
 | A8.3 | Directors gain `holdControls` per beat, named values for qualities, a configurable music crossfade, and schemas for missions, world state, character schedules and pacing. |
 | A8.4 | This repository is free and open source. It holds no billing, telemetry, sign-in or Studio code. Automata Studio is a separate closed-source product and uses only public contracts. A11.5 makes every package MIT. |
 | A8.5 | Full words in every name, with no exception. `createMesh*` and `createImage*`, never a shortened prefix. Type names that clash today are resolved in the clean break. |
@@ -55,6 +56,7 @@
 | A20 | **One way to make and to delete content, and an optional scaffold** (2026-12-24). `create_content` and `delete_content` work for every registered content kind from its schema alone, as `automata create <kind> <id>` and `automata delete <kind> <id>` and as MCP tools of those two names. Automata Studio and an agent use the same code. `scaffold_code`, which is `automata new system\|shader\|module <name>`, writes the first lines of a TypeScript file and wires it in. It is a paved road and no gate: a TypeScript file is still edited directly. A-31 makes the three, and A-35 teaches them with `edit`, `rename` and `press` as the default way to work. Section 7.3 is the form. |
 | A21 | **Names lose a `3D` that says nothing** (2026-12-24). `@automataframework/2d` and `@automataframework/3d` stay two packages. `base-3d` becomes `base-figures`, `characters-3d` becomes `characters` and `build-3d` becomes `world-builder`. A shared idea such as a sprite, a material, a light, a camera, a shader or grade settings carries no suffix. `2D` stays on what is 2D alone, and `3D` stays only where a real pair of a 2D and a 3D form needs it. One mechanical unit, A-33b, does it right before A-34 and A-35, so the front door and the skills publish the final names and phases 2 to 4 see no rename. Section 8.1 is the form. |
 | A22 | **Six languages in every public example, and a public 2D sample game** (2026-12-24). Every public example has complete message files for `en`, `es`, `pt`, `ja`, `zh` and `ko`, and `automata check` holds that. The internal `packages/examples-3d/*` keep `["en"]` through Gate A, so the hashes of A-01 stay frozen. A public 2D sample game is made beside the remake of the 3D one: a playable vertical slice with tilemaps and terrains, forgiving platformer movement, sprite clips, lit and unlit sprites in 2D and 2.5D, pixel art and all six languages. `xikhar/pixelcore` at `8c77ab40` stays the reference for the art, the feel and the craft of 2D. The Site shows 2D, 2.5D and 3D as equals. All of it is work after Gate A (section 10.5), and `docs/queue.md` carries it. |
+| A23 | **Opt-in 2D physics, one set of body types, one character controller** (2026-12-24). *2D physics:* `@dimforge/rapier2d-deterministic-compat`, pinned at exactly 0.21.0 under Apache-2.0, lives in `@automataframework/physics` behind the entry `/2d`, beside the 3D entry of today. A game that does not import that entry downloads none of it. The entry loads no file of `@automataframework/3d`, of `three` or of the 3D build of Rapier, and `2d` and `3d` never import `physics`. It gives saves and rollbacks by snapshot, layers and masks, sensors, ground tags, `worldQuery2D`, `touches2D`, the shapes `box`, `circle`, `capsule` and `hull`, and merged static colliders made from the `solid` table of a `tilemap2D`. *Body types:* a body is `static`, `rigidbody` or `kinematic` in `bodySchema2D` and in `bodySchema3D`. A file that says `fixed` or `dynamic` is still read, as `static` and as `rigidbody`, and no state hash and no frame hash of A-01 moves. A kinematic body is moved by a velocity or to a place, in 2D and in 3D. *Character controller:* the floating capsule is the default one in 2D and in 3D, and one pure function in `core` holds the jump timing of both. In 2D it has the modes `sideView` and `topDown`. This takes the place of the pure TypeScript mover of A8.2. In 3D its movement hashes stay equal, bit for bit, and it gains the scene component `characterController3D`. Every name of such a pair keeps its `2D` or `3D` (A21). A-25d and A-25l do it, before Gate A. Rule S33 in section 3.8 is the form. |
 | C1 | Content principle. Every game content kind is editable data with annotated, versioned Zod schemas, stable ids, reference checks, migrations and one `AtomicOp` protocol. |
 | C2 | Module policy. Cohesive modules with a soft budget of about 400 to 500 lines replace micro-folders. Dependency and boundary tests stay strict. |
 | Q1 | Sequencing. This spec is M1, M2, M3a and M3b of the roadmap in section 10.5. It runs right after RF-11 and Gate RF, and work goes straight on from the approved specs. |
@@ -184,7 +186,7 @@ The first drafts of this spec asked for equal frames, bit for bit, in every unit
 - No new 3D visual feature except the CRT and LCD filters, seeded particle emitters, and sprites in the world with the two unlit modes (A17). Each of these is off or absent by default. Approved looks do not move, and their pictures change only by rule P3. The contracts of A13 are seams and data. Each is off, empty or absent by default, so none draws or sounds in an approved picture or play. Their heavy passes and solvers are work for M4A and M4B.
 - No 2D art tool in a package. Procedural painters, creature and body plans, figure rigs, cloth, ropes, global light bounce, light shafts, bitmap fonts and a music sequencer stay in the examples. Section 3.7 lists them.
 - Smooth motion between ticks (row `8-i`) is the one visible change to every game. It changes no state.
-- No new gameplay system beyond the feel table and 2D platformer movement. Observers, scenes, tweens, timelines and the two directors give existing patterns one form.
+- No new gameplay system beyond the feel table, opt-in 2D physics and the character controller of A23. Observers, scenes, tweens, timelines and the two directors give existing patterns one form.
 - No editor interface code. The Framework ships schemas, ops, hooks and reports. Spec B draws them.
 - No worker-thread simulation, no `SharedArrayBuffer` and no cross-origin isolation requirement.
 - No claim of bit-equal floating point between different browser engines. The guarantee stays what the current tests check.
@@ -273,7 +275,7 @@ A unit names the patterns it uses in its description and says which problem each
 | Edit distance, and the "Add ... to extensions" message | `core` and `tools` | `core` | A-05a |
 | Line number of a key in a JSON text | 4 equal formulas in `shell` and `tools` | `core`, beside `locate` | A-05a |
 | The `issue(path, message, fix)` helper in schemas | 14 local copies in 13 files | `explain` and `check` on `kind()` | A-14 |
-| Jump forgiveness: late jump, early press, short hop, light top of the jump | In `physics` for 3D. 2D would need a second one. | One pure function in `core` for both | A-25d |
+| Jump forgiveness: late jump, early press, short hop, light top of the jump | In `physics` for 3D. 2D would need a second one. | One pure function in `core` for both | A-25l |
 
 Two copies join only when the characterization corpus stays equal, because rule P1 protects arithmetic. If two copies round differently, the unit keeps both and writes down why. The small PNG reader and writer in `art` stay apart from `readRgba3D` in `3d/bake` and `writePng` in `build-3d`. `art` depends on no other package of this repository, and `tools` and `build-3d` depend on `art` (section 8.2). `writePng` cannot change either, because its bytes are in the bake digests.
 
@@ -1560,13 +1562,13 @@ This is one function and no sequencer. Music without files belongs to an example
 
 ### 3.1 What it is
 
-One small renderer with three layers. A game uses only the layers it needs.
+One small renderer with two layers, and movement from another package beside them. A game uses only what it needs.
 
 | Layer | What a game gets | Cost when unused |
 | --- | --- | --- |
 | **Sprites** | Crisp sprites, shapes, text and tilemaps. The shared `three` renderer draws them (A14): a sprite is a card from an atlas, a word is a Canvas 2D picture, and a shape is a tinted white picture. | This is the base |
 | **Light and air** | Depth planes with haze, a palette snap filter and a water reflection shader. A sprite that says `lit` takes the lights, the shadows, the fog and the bloom of a look (A17, section 3.6). | None. A game that lights nothing loads no look, and what it does not name is not in the bundle. |
-| **Movement** | A forgiving side-view platformer mover | None. Not in the bundle. |
+| **Movement** | Not in this package since A23. Bodies and the character controller come from `@automataframework/physics/2d` (section 3.8). | None. A game that does not import that entry ships no physics. |
 
 **2D is a 3D view with an orthographic camera.** A 2D picture is what an orthographic camera sees when it looks straight along `z`. A plane is a depth. A sprite is a flat card. So 2D and 3D share one camera type, one projection type and one light model (sections 5.4 and 6.2). A 3D prop can stand in a 2D scene, and a sprite can stand in a 3D one, with no second set of rules. Section 3.6 has the one sprite and the one light for both (A17). A 2D game still writes `x` and `y` in pixels and never sees a matrix.
 
@@ -1985,76 +1987,223 @@ The high-effort look is made in the examples, where a person can read it, copy i
 
 **The test for a new package feature.** Two finished examples need it, and it is the same code in both. Until then it stays in the example. A test in unit A-25c adds a light-bounce screen filter from an example folder to prove that no package change is needed.
 
-### 3.8 Forgiving platformer movement
+### 3.8 2D physics and the one character controller
+
+This is owner decision A23. A 2D game that wants bodies imports `@automataframework/physics/2d`. A game that does not pays nothing for it. The floating capsule moves a character in 2D and in 3D, so there is one default character controller and not two.
+
+**Withdrawn.** The first form of this section planned a mover in pure TypeScript inside `2d`, on boxes, with its own platforms. `PlatformerSettings2D`, `PlatformerBody2D`, `PlatformerInput2D`, `MovingPlatform2D`, `createPlatformer2D` and `movePlatformer2D` were plans and never code. The archived row 13a, which parked the 2D build of Rapier, is open again and is done here.
+
+**S33. 2D physics is opt-in, and it stands apart from 3D.**
+
+1. *Three entries, one package.* `@automataframework/physics` gains one entry and keeps two.
+
+   | Entry | Holds | Loads |
+   | --- | --- | --- |
+   | `@automataframework/physics` | The 3D physics of today | `@dimforge/rapier3d-deterministic-compat` |
+   | `@automataframework/physics/2d` | `loadPhysics2D`, `physicsModule2D`, bodies, `worldQuery2D`, `touches2D`, `addTilemapColliders2D` and the 2D character controller | `@dimforge/rapier2d-deterministic-compat` 0.21.0 (section 8.6) |
+   | `@automataframework/physics/kinds` | The schemas and the kinds of both: `physics2D`, `movement2D`, `bodySchema2D`, `shapeSchema2D` beside the 3D ones | No WebAssembly. Node, `automata check` and Automata Studio read it. |
+
+2. *Nothing crosses.* No file that the `/2d` entry reaches imports `@automataframework/3d`, `three` or the 3D build of Rapier, and no file that the root entry reaches imports the 2D build. The `/kinds` entry imports neither build. `@automataframework/2d` and `@automataframework/3d` never import `physics`. `tests/package-boundaries.test.ts` holds each of these, and a bundle test holds the first.
+3. *What is shared is a file of plain TypeScript.* The words for a body type, the fields of a shape that have no dimension, the touch phases, the layers and the snapshot envelope are written once inside the package, and both entries import them. Neither entry imports the other.
+4. *The WebAssembly loads in `build()`,* as rule S2 says for 3D. `loadPhysics2D()` is called once, and a retry, a replay or a test then makes a simulation with no `await`.
+5. *A 2D game still writes pixels.* The kind `physics2D` holds `pixelsPerMetre`, and the adapter divides and multiplies by it at its boundary, so Rapier works with sizes near 1. Left out, it is 16. Gravity, speeds and sizes in a 2D file are in pixels, and `y` grows downward as on the stage.
+6. *Saved state is a snapshot.* `physicsModule2D` saves and loads as `physicsModule3D` does today: the bytes of the Rapier world, the handles by id, the touches and the ground tags, under the key `physics2D`. A rollback restores them, and the next tick gives the result of the first run.
+
+**What the 2D entry holds.** Each 3D function of today has a 2D twin with the same arguments, and `Vector2D` where the 3D one takes `Vector3D`. A rotation is one number, in degrees.
+
+| 3D, as today | 2D, new in A-25d |
+| --- | --- |
+| `loadPhysics3D`, `physicsModule3D`, `physics3D` | `loadPhysics2D`, `physicsModule2D`, `physics2D` |
+| `bodySchema3D`, `shapeSchema3D`, `physicsComponents3D` with `body3D` | `bodySchema2D`, `shapeSchema2D`, `physicsComponents2D` with `body2D` |
+| `addBody3D`, `removeBody3D`, `placeBody3D`, `addSceneBodies3D` | `addBody2D`, `removeBody2D`, `placeBody2D`, `addSceneBodies2D` |
+| `bodyPosition3D`, `bodyRotation3D`, `bodyVelocity3D`, `setBodyVelocity3D` | `bodyPosition2D`, `bodyRotation2D`, `bodyVelocity2D`, `setBodyVelocity2D` |
+| `setBodyGravityScale3D`, `setShapeEnabled3D` | `setBodyGravityScale2D`, `setShapeEnabled2D` |
+| `worldQuery3D` with `ray` and `ground` | `worldQuery2D` with `ray`, `ground` and `shape`, which casts a shape and names what it meets |
+| `touches3D` with `enter`, `stay` and `leave` | `touches2D`, with the same three phases |
+| Shapes `box`, `sphere`, `capsule`, `cylinder`, `mesh`, `hull` | Shapes `box`, `circle`, `capsule`, `hull` |
+| `layer`, `mask`, `sensor`, `friction`, `bounce`, `density`, `ground` on a shape | The same seven fields |
 
 ```ts
-export type PlatformerSettings2D = {
+/** One set of words for 2D and 3D. `/kinds` exports it. */
+export type BodyType = 'static' | 'rigidbody' | 'kinematic'
+
+export type ShapeDescription2D = ShapeFields2D &
+  (
+    | { shape: 'box'; size2D: Vector2D }
+    | { shape: 'circle'; radius: number }
+    | { shape: 'capsule'; radius: number; height: number }
+    /** From 3 to 64 points. The hull round them is the shape. */
+    | { shape: 'hull'; points2D: readonly Vector2D[] }
+  )
+export type ShapeFields2D = {
+  id?: string
+  position2D?: Vector2D
+  /** Degrees. */
+  rotation?: number
+  layer?: string
+  mask?: readonly string[]
+  sensor?: boolean
+  friction?: number
+  bounce?: number
+  density?: number
+  ground?: string
+  /** A floor that a character passes from below and stands on from above. */
+  oneWay?: boolean
+}
+export type BodyDescription2D = {
+  type: BodyType
+  shapes: readonly ShapeDescription2D[]
+  velocity2D?: Vector2D
+  lockRotation?: boolean
+  gravityScale?: number
+  /** Of a kinematic body alone. Left out, it is `velocity`. */
+  movedBy?: 'velocity' | 'position'
+}
+
+/** Where a kinematic body with `movedBy: 'position'` stands after the next step. */
+export declare function moveBodyTo2D(source: PhysicsSource, id: string, position2D: Vector2D, rotation?: number): void
+export declare function moveBodyTo3D(source: PhysicsSource, id: string, position3D: Vector3D, rotation3D?: Quaternion3D): void
+
+/** One static body with the merged colliders of the `solid` table of a tilemap. */
+export declare function addTilemapColliders2D(
+  source: PhysicsSource,
+  tilemap: string,
+  options?: { layer?: string; ground?: string },
+): void
+```
+
+**Body types, in 2D and in 3D.**
+
+- **Three words.** `static` never moves. `rigidbody` is moved by forces, by gravity and by what it meets. `kinematic` is moved by the game and pushes what it meets. `bodySchema2D` and `bodySchema3D` hold the same enum, and the TypeScript types take these three words alone, so code that says `fixed` or `dynamic` does not compile after A-25d (A2).
+- **An old file is still read.** `fixed` is read as `static` and `dynamic` as `rigidbody`. That is a version step of the component `body3D`, run where a file is parsed and nowhere else (C1). A-25d writes the new word into each file that it may change.
+- **No hash moves.** The word of a body type is in no save: `SavedPhysics3D` holds the bytes of the Rapier world, the handles, the touches and the ground tags (*measured*, `packages/physics/src/bodies/part.ts` at `3d217b7e`). Rapier gets the same body in the same order, so the snapshot has equal bytes, and every state hash and frame hash of A-01 is equal.
+- **A name that is data keeps its bytes.** A-25d rewrites a content file only where no bake digest and no recorded hash covers its bytes. A file that one covers keeps `fixed` or `dynamic` through Gate A, is read through the version step, and stands on the list of section 8.1 with its reason. Two places in code read or write the old word today, `packages/3d/src/cameras/targets.ts:25` and `packages/worlds/src/environment/compile.ts:12`. Both go through the schema after the unit.
+- **A kinematic body moves in two ways.** With `movedBy: 'velocity'` the game calls `setBodyVelocity2D` or `setBodyVelocity3D`. That is the kinematic body of today, so a game of today builds the same world. With `movedBy: 'position'` the game calls `moveBodyTo2D` or `moveBodyTo3D` with the place for the next step, and Rapier works out the speed, so a platform, a lift or a door carries and pushes what it meets. `moveBodyTo*` on any other body is an error that names the body and its type.
+
+**Colliders from a tilemap.** `addTilemapColliders2D` reads the `solid` table of a `tilemap2D` (section 3.5) and adds one `static` body, `tilemap:<id>`.
+
+- A run of `solid` cells in a row is one box, and equal runs in the rows below join it. A body that slides along a floor then meets one edge and not a seam at every tile.
+- A run of `slope-up` or `slope-down` cells on one diagonal is one `hull` of three points.
+- A `one-way` cell gives a thin box along its top edge, with `oneWay`, and a run of them is one box.
+- The cells are read row by row from the top left, so every machine makes the same colliders in the same order, and their handles in a snapshot are equal.
+- An edit of the cells makes the body again in that order. A recorded play with that edit replays to an equal hash.
+- A tilemap with no `solid` table gives no body. `physicsModule2D` calls the function for each tilemap of the `scene2D`, and a game calls it for a map that it makes itself.
+
+**The character controller.** The floating capsule that `physics` holds today for `movement3D`, which came from the owner's old template, is the default controller of both dimensions. It is a `rigidbody` capsule that never turns. Rays below it find the ground, and a spring holds it at a set height above that ground, so it crosses a step, a slope and uneven ground with no snag, and it still pushes a crate and is pushed by one.
+
+```ts
+/** The kind `movement2D`, in `config/movement.json`. It holds the two blocks of `movement3D`, and `mode`. */
+export type Movement2D = {
   format: 1
   id: string
   uid?: ResourceUID
   kind: 'movement2D'
-  walkSpeed: number
-  /** Pixels per second gained in each second. */
-  acceleration: number
-  airSteer: number
-  jumpSpeed: number
-  gravity: number
-  fallSpeedLimit: number
-  /** Ticks after leaving a ledge in which a jump still works. */
-  coyoteTicks: number
-  /** Ticks before landing in which an early press still counts. */
-  jumpBufferTicks: number
-  /** Share of upward speed kept when jump is released early. */
-  hopCut: number
-  apexSpeed: number
-  apexGravity: number
-  /** Pixels a head or foot may slide round a corner. */
-  cornerNudge: number
+  /** Left out, it is `sideView`. */
+  mode?: 'sideView' | 'topDown'
+  floating?: FloatingSettings2D
+  movement?: MovementSettings2D
+}
+export type FloatingSettings2D = {
+  radius?: number
+  height?: number
+  hoverHeight?: number
+  /** Pixels from the centre ray to each of the two outer rays. */
+  raySpan?: number
+  reach?: number
+  hoverFrequency?: number
+  /** Left out, it is 1: the capsule settles with no bounce. */
+  dampingRatio?: number
+  heightTolerance?: number
+  settleSpeed?: number
+  maxUpSpeed?: number
+  maxDownSpeed?: number
+  groundedFrames?: number
+  groundMask?: readonly string[]
+}
+export type MovementSettings2D = {
+  speed?: number
+  acceleration?: number
+  deceleration?: number
+  airSteer?: number
+  groundFriction?: number
+  airFriction?: number
+  /** Degrees. Side view alone. */
+  slopeLimit?: number
+  jumpSpeed?: number
+  coyoteTicks?: number
+  jumpBufferTicks?: number
+  airJumps?: number
+  hopCut?: number
+  apexSpeed?: number
+  apexGravity?: number
+  cornerNudge?: number
+  /** Ticks in which the rays skip a one-way floor after `dropDown`. */
+  dropTicks?: number
   wallSlideSpeed?: number
   wallJump?: { away: number; up: number }
 }
-/** Everything the mover needs to continue after a save or a rollback. */
-export type PlatformerBody2D = {
-  x: number
-  y: number
-  width: number
-  height: number
-  velocityX: number
-  velocityY: number
+/** What a save keeps of a character. It holds the fields of `FloatingCapsule3D` with `Vector2D`, and the jump timers. */
+export type FloatingCapsule2D = {
+  id: string
+  mode: 'sideView' | 'topDown'
   grounded: boolean
-  facing: 'left' | 'right'
-  /** The game tick until which a late jump still works. */
-  coyoteUntil: number
-  /** The game tick until which an early press still counts. */
-  jumpWantedUntil: number
-  jumping: boolean
-  /** The moving platform it stands on. */
-  standingOn?: string
+  steadyFrames: number
+  hits: number
+  ground: string | null
+  slopeNormal2D: Vector2D
+  facing2D: Vector2D
+  /** The body under the nearest ray. */
+  standingOn: string | null
+  /** The game tick until which the rays skip a one-way floor. */
+  dropUntil: number
+  landed: { tick: number; drop: number; speed: number; ground: string; position2D: Vector2D } | null
 }
-export type PlatformerInput2D = {
-  /** From -1 for left to 1 for right. */
-  walk: number
+/** The input of `moveFloatingCapsule3D` of today, with a name. */
+export type CharacterInput3D = { direction3D: Vector3D; jumpPressed: boolean; jumpHeld: boolean; sprint: boolean }
+export type CharacterInput2D = {
+  /** Each part from -1 to 1. Side view reads `x` alone. */
+  direction2D: Vector2D
   jumpPressed: boolean
   jumpHeld: boolean
   dropDown: boolean
 }
-/** A solid box that the game moves. It carries what stands on it and pushes what it meets. */
-export type MovingPlatform2D = { id: string; box: Rectangle; oneWay?: boolean; velocityX: number; velocityY: number }
-export declare function createPlatformer2D(place: Vector2D, size: { width: number; height: number }): PlatformerBody2D
-export declare function movePlatformer2D(
-  simulation: Simulation,
-  body: PlatformerBody2D,
-  input: PlatformerInput2D,
-  options?: { settings?: string; platforms?: readonly MovingPlatform2D[] },
+
+export declare function addFloatingCapsule2D(
+  source: PhysicsSource,
+  id: string,
+  position2D: Vector2D,
+  settings?: Pick<Movement2D, 'mode' | 'floating'>,
+): FloatingCapsule2D
+/** One tick of the hover and of the movement. `'crushed'` when the capsule has no room left. */
+export declare function moveFloatingCapsule2D(
+  source: PhysicsSource,
+  capsule: FloatingCapsule2D,
+  input: CharacterInput2D,
+  tick: number,
+  settings?: MovementSettings2D,
 ): 'free' | 'crushed'
+
+/** The scene components. `movement` is the id of a `movement2D` or of a `movement3D` file. */
+export type CharacterController2D = { movement?: string }
+export type CharacterController3D = { movement?: string }
+/** Moves the thing of the scene that holds the component, and triggers its events. */
+export declare function moveCharacter2D(simulation: Simulation, name: string, input: CharacterInput2D): 'free' | 'crushed'
+export declare function moveCharacter3D(simulation: Simulation, name: string, input: CharacterInput3D): void
 ```
 
-- **The two timers are in the body.** `coyoteUntil` and `jumpWantedUntil` are saved with it. A rollback into the middle of a jump then gives the same jump. They use `gameTick`, so a freeze does not use them up.
-- `coyoteTicks`, `jumpBufferTicks`, `hopCut`, `apexSpeed`, `apexGravity` and `cornerNudge` have these names in `movement3D` today. One pure function in `core` holds the jump timing for both. The 3D result does not change.
-- It collides with the tilemap's `solid` table (walls, floors, one-way floors, slopes) and with `platforms`. A platform moves first and carries what stands on it. It then pushes. When the body has no room left the function returns `'crushed'`, and the game decides what that means.
-- It uses addition, multiplication, division and square roots only, so it gives equal results in every browser.
-- It triggers `Events.jump`, `Events.land` with the fall height as strength, and `Events.step`. The feel table does the rest.
-- **It is not a physics engine.** Rapier's 2D build (archived row 13a) stays parked. A game that needs stacks of crates waits for that row.
+- **Side view is the default.** Three rays point down, one in the centre and one at each side by `raySpan`. `dampingRatio` is 1 and `heightTolerance` is small when a file names neither, so the capsule settles in a few ticks and does not bob. That is what a pixel-art platformer needs. A file may loosen both.
+- **Forgiveness is one function.** `coyoteTicks`, `jumpBufferTicks`, `hopCut`, `apexSpeed`, `apexGravity`, `cornerNudge` and `airJumps` have these names in `movement3D` today. One pure function in `core`, `jumpTiming`, takes the timers, the input, the tick and the settings and says whether to jump, to cut the hop or to lighten gravity. Both controllers call it. The timers are in the capsule and are saved with it, so a rollback into the middle of a jump gives the same jump. They count `gameTick`, so a freeze does not use them up.
+- **Moving platforms.** The capsule reads the velocity of the body under its nearest ray and adds it to its own, so it rides a kinematic platform and a `rigidbody` raft alike. `standingOn` in the capsule names that body.
+- **One-way floors.** The capsule shape never meets a shape with `oneWay`. Its rays hit one only while the feet are above it and the capsule does not rise. `dropDown` makes the rays skip such floors for `dropTicks`. A `rigidbody` that is no character meets a one-way floor as a floor from both sides.
+- **Walls.** With `wallSlideSpeed`, a capsule that falls along a wall and is steered into it falls no faster than that speed. With `wallJump`, a jump there pushes it away and up. A file with neither has no wall move.
+- **Crushing.** When a kinematic body or the ground leaves the capsule no room for a set number of ticks, the function returns `'crushed'`, and the game decides what that means.
+- **Top down.** `mode: 'topDown'` sets the gravity scale of the capsule to 0 and turns the hover and the jump off. `direction2D` then steers on both axes with the same `speed`, `acceleration`, `deceleration` and `groundFriction`, the capsule faces where it goes, and Rapier slides it along what it meets. It is the same component, the same functions and the same file.
+- **Events.** `moveCharacter2D` and `moveCharacter3D` trigger `Events.jump`, `Events.land` with the fall height as strength, and `Events.step`. The feel table does the rest (section 2.14).
+- **Arithmetic.** Outside Rapier the 2D controller adds, multiplies, divides and takes square roots, and the spring of `core` does the same. What needs an angle uses the trigonometry of `core/numbers`.
+
+**3D keeps its numbers.** `addFloatingCapsule3D`, `updateFloatingCapsule3D` and `moveFloatingCapsule3D` keep their arguments, their order of operations and their results. A-25l moves the jump timing into `core` only with every 3D movement hash of A-01 equal, bit for bit. If one hash moves, rule P1 holds: the 3D copy stays, and the unit writes down why. 3D gains what 2D has from the start: the scene component `characterController3D` beside `body3D`, and `moveCharacter3D`, which calls the two functions of today in the order of today. A 2D scene and a 3D scene then name a character in the same way.
+
+**Names (A21).** Each of these has a 2D and a 3D form, so each keeps its suffix: `body2D` and `body3D`, `physicsModule2D` and `physicsModule3D`, `movement2D` and `movement3D`, `FloatingCapsule2D` and `FloatingCapsule3D`, `characterController2D` and `characterController3D`, `worldQuery2D` and `worldQuery3D`, `touches2D` and `touches3D`. `BodyType` is one type for both and has none.
 
 ### 3.9 2D in Automata Studio
 
@@ -2073,7 +2222,7 @@ export type Object2D = {
   tags?: readonly string[]
   prefab?: string
   overrides?: Readonly<Record<string, Json>>
-  /** `sprite2D` with the fields of `SpriteOptions2D`, `shape2D`, `label2D`, `clip2D`, `occluder2D`, `group2D`, `backBuffer2D`, `body2D`, `area2D`, `interact2D`, `effector2D`, `light3D` in a game with a look (section 3.6), or a game's own. */
+  /** `sprite2D` with the fields of `SpriteOptions2D`, `shape2D`, `label2D`, `clip2D`, `occluder2D`, `group2D`, `backBuffer2D`, `area2D`, `interact2D`, `effector2D`, `light3D` in a game with a look (section 3.6), `body2D` and `characterController2D` in a game with `physicsModule2D` (section 3.8), or a game's own. */
   components?: Readonly<Record<string, Json>>
 }
 export type Scene2D = {
@@ -2126,6 +2275,7 @@ export declare function clipPicture2D(simulation: SimulationView, entity: Entity
 | Frame markers for hitboxes and footsteps | `clip3D`, `clipMarker3D` | `clip2D`, `clipMarker2D` |
 | Cameras in a sequence | `cameras3D`, `useCamera3D` | `cameras2D`, `useCamera2D` (section 3.5) |
 | Prompts, triggers and forces | `interact3D`, `area3D`, `effector3D` | `interact2D`, `area2D`, `effector2D`, with the same fields and `Vector2D` |
+| Bodies and a character | `body3D`, `characterController3D` | `body2D`, `characterController2D`, in a game with `physicsModule2D` (section 3.8). A scene that holds one of them in a game without that module is a problem that `automata check` names. |
 | Handles, grids and selection | `editorModule3D()` | `editorModule2D()` |
 | Painting | Sector plans | Tilemap cells, as `setCells` edits |
 | Painting by terrain | Blueprint kits | `terrains` and `paintTerrain2D` (section 3.5) |
@@ -2146,7 +2296,8 @@ export declare function clipPicture2D(simulation: SimulationView, entity: Entity
 - Importing a 2D game in Node loads no file of `three`. `waterShader2D` builds TSL nodes, so `@automataframework/2d/shaders` exports it and the root `@automataframework/2d` does not. A test imports the root in Node, reads its `.d.ts` and finds no import and no type of `three` in either. A search of the repository finds no `pixi.js` after A-22.
 - One small lit scene gives equal pictures on WebGPU and WebGL2 within the tolerance the 3D tests use.
 - **A real phone holds the budget.** The lit scene of A-25c has three planes, one sun with a shadow, eight point lights and the retro light at `medium`. On the phone that the owner names, 600 frames in a row keep the middle frame at or under 16.7 milliseconds and the slowest one in twenty at or under 20. The scene pass and the shadow maps together take at most 5 milliseconds of the graphics processor where the device can measure it. The owner makes this measurement, when a phone is at hand. The report names the phone, its system and browser versions, and the screen resolution. Until then the desktop measurement of section 3.11 stands in, with its label. An emulated phone never counts as a phone.
-- A recorded platformer run replays to one hash in Node, Chromium and WebKit. The late jump, early press, short hop, corner slide and platform ride each have a test that names the tick. A rollback into each of them gives an equal hash.
+- A recorded platformer run on the 2D character controller replays to one hash in Node, Chromium and WebKit, and so does a recorded top-down run. The late jump, early press, short hop, corner slide, platform ride, drop through a one-way floor and wall jump each have a test that names the tick. A rollback into each of them gives an equal hash.
+- **Opt-in physics (A23).** The 2D starter imports no physics. It holds no file of Rapier and has the size that it had before A-25d. A 2D game that imports `@automataframework/physics/2d` holds no module of `@automataframework/3d`, of `three` or of the 3D build of Rapier. Importing `@automataframework/physics/kinds` in Node loads no WebAssembly.
 - Moving the camera for 600 frames at a slow speed shows no shimmer in the flicker measurement that `REVIEW.md` names.
 - Editing the coin's place in the 2D starter's scene file moves the live coin, and the recorded play with that edit replays to an equal hash.
 - A scene with no `terrains`, no `path2D`, no `group2D`, no `backBuffer2D` and no `occluder2D` gives the pictures and hashes it gave before those units. Each of the five has one test of its own (units A-25h and A-25i).
@@ -2485,6 +2636,7 @@ export declare function contentKey(text: string): Result<string>
 | Adaptive music | `music` | Code calls | New kind, section 12.1, with tempo, transitions and stingers |
 | Where sound flows before it reaches the player | `audioBusLayout` | Four bus names in code | New kind, `config/audio.json`, section 12.1 |
 | Physics layers and bodies, movement feel | `physics3D`, `movement3D` | Yes | Annotations |
+| The same two for 2D (A23) | `physics2D`, `movement2D` | No | New kinds, section 3.8. Their schemas are in `@automataframework/physics/kinds`. |
 | Effects | `effects3D` | Yes, opaque | Structural schema. Its `particles` move to `emitter`. |
 | Particle emitters, 2D and 3D | `emitter` | `particles` in `effects3D`. They are seeded, and nothing draws them yet. | New kind and a runtime, section 12.7 |
 | Audio | `sound` | Manifest path plus options in code | New kind: a file, a small voice (section 2.14) or a `source` made of other sounds (section 12.1), gain, pitch spread, distance, bus, loop points |
@@ -4490,12 +4642,12 @@ The budgets of `modernTiers3D` do not change: passes, triangles, draws, figures,
 | Time | `timerAfter(simulation, ticks)`, `timerDone`, `gameTick`, `startTween`, `startTimeline`, `startScene`, `stopScene` |
 | Sound and words | `playSound(simulation, id)`, `playMusic`, `popup`, `notice`, `hint` |
 | 2D | `clear2D(renderer)`, `drawRect2D`, `drawCircle2D`, `drawLine2D`, `drawText2D`, `drawSprite2D`, `drawTilemap2D`, `drawEntities2D`, `view2D` |
-| 2D scene, camera and movement | `playClip2D`, `cameraRig2D`, `useCamera2D`, `drawOnPlane2D`, `movePlatformer2D` |
+| 2D scene, camera and movement | `playClip2D`, `cameraRig2D`, `useCamera2D`, `drawOnPlane2D` |
 | 3D scene | `loadScene3D`, `loadEnvironment3D`, `loadCharacter3D`, `spawnFigure3D`, `drawSprite3D`, `playClip3D`, `changeObject3D`, `placeOf3D` |
 | 3D view | `cameraRig3D`, `useCamera3D`, `cameraRay3D`, `project3D` |
 | 3D shapes | `createMeshBox3D`, `createMeshSphere3D`, `createMeshCapsule3D`, `createMeshCylinder3D`, `createMeshPlane3D`, `createMeshHeightmap3D` |
 | Images | `createImageColour`, `createImageGradient`, `createImageChecked`, `createImageNoise` |
-| Questions | `distance2D`, `distance3D`, `rayBox3D`, `raySphere3D`, `rayTriangle3D`, `rayMesh3D`, `boxesTouch3D`, `worldQuery3D` |
+| Questions | `distance2D`, `distance3D`, `rayBox3D`, `raySphere3D`, `rayTriangle3D`, `rayMesh3D`, `boxesTouch3D`, `worldQuery3D`, `worldQuery2D` |
 | Debug | `drawGizmoLine3D`, `drawGizmoBox3D`, `drawGizmoSphere3D`, `drawGizmoText3D` |
 
 **S11. Full words, no exception (A8.5).** The mesh and image names say `create` in full, so the full-word check has no allow-list entry for them. `createImage*` lives in `core`, because 2D games need it too, so it needs no suffix.
@@ -5227,11 +5379,11 @@ The workspace has 18 package folders today and 16 after this spec.
 | Package | Source lines | Feature folders | After | Change |
 | --- | ---: | ---: | --- | --- |
 | `core` | 6,334 | 30 | Kept | Gains engine, feel, content operations, assets, sync and host, and the `/render` entry, which holds the one `three` renderer (A14) |
-| `2d` | 978 | 8 | Kept | `module2D`, scenes, clips, cameras, tilemaps, sprites on the shared quad, platformer movement. Loses `pixi.js` in A-22, and its card batch to `core/render` in A-25j. |
+| `2d` | 978 | 8 | Kept | `module2D`, scenes, clips, cameras, tilemaps, sprites on the shared quad. Loses `pixi.js` in A-22, and its card batch to `core/render` in A-25j. |
 | `3d` | 8,792 | 83 | Kept | Gains `/vintage` and `/modern`, the render graph, and the `sectors3D` schema in `/scene`. Loses its own GPU layer in A-24d. |
 | `vintage-3d` | 2,839 | 20 | **Deleted** | Moves to `3d/src/vintage` |
 | `modern-3d` | 3,860 | 30 | **Deleted** | Moves to `3d/src/modern` |
-| `physics` | 1,220 | 15 | Kept | A module, effectors, collider switch |
+| `physics` | 1,220 | 15 | Kept | A module, effectors, collider switch. The entry `/2d` on the 2D build of Rapier, one set of body types, and the floating capsule in 2D (A23, section 3.8). |
 | `worlds` | 1,267 | 15 | Kept | Structural schema, `loadEnvironment3D` |
 | `characters-3d` | 6,083 | 46 | Kept | Source modules, new content kinds, base figure templates, garment layers |
 | `build-3d` | 7,671 | 51 | Kept | Source modules, a tool module. Its `sectors3D` schema moves to `3d/scene`. |
@@ -5258,8 +5410,8 @@ The workspace has 18 package folders today and 16 after this spec.
 **The rule for a suffix.** `tests/dimension-names.test.ts` holds it from A-33b on.
 
 1. A name for one idea that 2D and 3D share has no suffix: `Sprite`, `Material`, `Light`, `Shader`, `GradeSettings`, and `Camera` where one type serves both.
-2. `2D` stays on what is 2D alone and on the 2D half of a pair: `Tilemap2D`, `Platformer2D`, `Vector2D`, `position2D`.
-3. `3D` stays only on the 3D half of a real pair, where the 2D form exists or a unit of this spec makes it: `position3D` beside `position2D`, `module3D` beside `module2D`, `scene3D` beside `scene2D`, `useCamera3D` beside `useCamera2D`.
+2. `2D` stays on what is 2D alone and on the 2D half of a pair: `Tilemap2D`, `Plane2D`, `Vector2D`, `position2D`.
+3. `3D` stays only on the 3D half of a real pair, where the 2D form exists or a unit of this spec makes it: `position3D` beside `position2D`, `module3D` beside `module2D`, `scene3D` beside `scene2D`, `useCamera3D` beside `useCamera2D`, and since A23 `body3D` beside `body2D` and `movement3D` beside `movement2D`.
 
 A script of the unit writes the list. For each export that ends in `3D` it looks for the same name with `2D` in the public API list. Without one the suffix goes. Where the bare name would meet another export or a TypeScript global such as `Pick`, the name stays and the list says why. The reviewer reads the whole list before the unit merges.
 
@@ -5283,6 +5435,7 @@ added     rooms/sync -> core
           2d, 3d -> core/render
           tools -> art, build-3d -> art
 kept out  3d -> build-3d, 3d -> worlds, 2d -> 3d, 3d -> 2d
+          2d -> physics, 3d -> physics, physics/2d -> 3d       A23
 
 outside   three <- core (the /render entry only), 2d, 3d     added in A-21, A14
           pixi.js <- 2d                                       removed in A-22
@@ -5290,6 +5443,8 @@ outside   three <- core (the /render entry only), 2d, 3d     added in A-21, A14
           nanostores <- core, shell                           back in core in A-13b, A18
           @nanostores/deepmap <- core                         added in A-13b, A18
           @pmndrs/klipp <- 3d (src/cameras only)              added in A-26b, A19
+          @dimforge/rapier3d-deterministic-compat <- physics (the root entry only)
+          @dimforge/rapier2d-deterministic-compat <- physics (the /2d entry only)   added in A-25d, A23
 kept out  three <- the root of core, 3d/scene, 3d/bake, build-3d, and every file that Node loads for a game
 ```
 
@@ -5302,6 +5457,8 @@ Section 8.6 has the list of outside packages, with the unit and the version of e
 **Two moves keep the graph free of cycles.** `module3D` registers the kind `sectors3D`, and its schema is in `build-3d` today. Registering it from there would make `3d` import `build-3d`, which imports `3d`. So `plan-schema/schema.ts` and `loops.ts`, 203 lines with no other import, move down into `3d/scene`. `build-3d` imports them from there. `tests/package-boundaries.test.ts:101-115` checks the old place and moves with it. The second is `loadEnvironment3D`. It needs colliders and navigation, so it lives in `worlds`, which already sits above `3d` and `physics`.
 
 `physics -> 3d` is four `import type` lines from the Node-safe `/scene` entry (`Model3D`, `ResolvedScene3D`, `Scene3D`, `Quaternion3D`). They vanish at build time, so the edge stays. After A-05a the last one comes from `core`.
+
+**The `/2d` entry of `physics` reaches none of that (A23).** No file that it reaches imports `3d`, `three` or the 3D build of Rapier, and no file that the root entry reaches imports the 2D build (section 3.8, rule S33). The package still names `@automataframework/3d` and both builds in its `package.json`. So a 2D game that installs `physics` has all three on disk and none of them in its bundle, and a 2D game that does not install it has nothing. `2d` and `3d` import no file of `physics`, as today.
 
 ### 8.3 Module policy
 
@@ -5366,7 +5523,7 @@ Line counts are measured at the baseline for the listed folders. RF-11 changes t
 | items (with stats) | 398 | ui-items | 212 | ui-journal | 384 |
 | progression (skills, difficulty) | 247 | ui-wheel | 497 | ui-tips | 321 |
 
-**`physics`: 15 to 3.** world 377, bodies 382, movement 412. **`worlds`: 15 to 3.** environment 427, play 480, agents 332. **`2d`: 8 to 3.** draw 294, renderer 246, stage 426 before `run` is deleted. The 2D units add `scenes`, `cameras`, `tiles`, `light` and `platformer`, which makes eight. **`art`: 4 to 1.** make 365.
+**`physics`: 15 to 3.** world 377, bodies 382, movement 412. A-25d and A-25l add the 2D entry beside them, with a module for each of the same three and one for what both entries share (section 3.8). **`worlds`: 15 to 3.** environment 427, play 480, agents 332. **`2d`: 8 to 3.** draw 294, renderer 246, stage 426 before `run` is deleted. The 2D units add `scenes`, `cameras`, `tiles` and `light`, which makes seven. Since A23 the mover is no module of `2d`. **`art`: 4 to 1.** make 365.
 
 **`characters-3d`: 46 to 15**
 
@@ -5466,7 +5623,7 @@ Files that name packages or folders and must change in the same unit as the move
 
 ### 8.6 Outside packages (A16)
 
-The audit of 2026-12-23 installed and measured each candidate in a throwaway folder (`docs/superpowers/audits/dependency-replacement-audit/README.md`, base `7a391194`). This section is its result as a plan. Nothing here is installed by this spec's text. **Every package below still needs the owner's approval in the unit that adds it.** That is a `[!]` of section 10.6, and `AGENTS.md` asks for it. Three have it already, by a decision that names the exact version: `nanostores` (A18), `@nanostores/deepmap` (A18, in the answer to the plan audit of 2026-12-24) and `@pmndrs/klipp` (A19). Their units ask again only where the version, or what the package brings with it, is not what the owner named.
+The audit of 2026-12-23 installed and measured each candidate in a throwaway folder (`docs/superpowers/audits/dependency-replacement-audit/README.md`, base `7a391194`). This section is its result as a plan. Nothing here is installed by this spec's text. **Every package below still needs the owner's approval in the unit that adds it.** That is a `[!]` of section 10.6, and `AGENTS.md` asks for it. Four have it already, by a decision that names the exact version: `nanostores` (A18), `@nanostores/deepmap` (A18, in the answer to the plan audit of 2026-12-24), `@pmndrs/klipp` (A19) and `@dimforge/rapier2d-deterministic-compat` (A23). Their units ask again only where the version, or what the package brings with it, is not what the owner named.
 
 **Five rules for every outside package.**
 
@@ -5484,6 +5641,7 @@ The audit of 2026-12-23 installed and measured each candidate in a throwaway fol
 | `nanostores` | 1.5.5 | MIT | A-13b. Approved (A18). | `core`, for the stores of a simulation (section 2.2, rule S32). `shell` holds the same exact version today, so the lockfile gains no package. A-06 took it out of `core`, and A18 puts it back. A game never imports it for its state. | Not measured by the audit. Every game loads it through `shell` today. A-13b measures both starters before and after. | Rule S14 stays, and A-13b is not done |
 | `@nanostores/deepmap` | 1.0.0 | MIT | A-13b. Approved (A18): the owner said yes to this exact version on 2026-12-24, in the answer to the plan audit. | `core`, for `sharedDeepMap` alone. It is the package of the Nano Stores project for a nested store. `nanostores` 1.5.5 marks its own `deepMap` as deprecated and names this package, so the framework never calls the deprecated one. Its one peer is `nanostores` `^1.4.0`, which the pin of 1.5.5 meets. It has no dependency of its own, and the registry does not mark it as deprecated. It does not export the constraint of its store by name, so `core` writes the same type as `NestedData` (rule S32). `shell` does not import it, and a game never imports it for its state. | Not measured by the audit. A-13b measures both starters before and after. | `sharedDeepMap` is not made. A nested thing is then a `sharedMap` whose top keys are written whole. |
 | `@pmndrs/klipp`, and `math`, which it depends on | 0.20.1, and `math` 0.0.0-canary-20261203-14f51529 | MIT, both | A-26b. Approved (A19). `[!]` for the version of `math`. | `3d`, under `src/cameras/` alone, for the drawn pose of a camera (section 6.2). Never in the simulation. It is below 1.0 and a canary of it comes out most days, so the pin matters. Its five peers, `three` among them, are optional, and the adapter imports the core entry, which names none. **It names `math` at one exact canary of 2026-12-03, and `navcat` names `math` as `^0.2.0`, which A-28b pins at 0.2.0.** A-26b first sets an override of the workspace that gives the library `math` 0.2.0, and runs the pose tests of its adapter under both versions. The plan audit ran one probe of 240 frames that way and got one digest under 0.2.0 and under the canary. A probe is a hint, so the unit still runs every pose test under both. If every pose is equal, the lockfile holds one `math`, at 0.2.0, and A-28b changes nothing there. If one differs, the lockfile holds exactly two, each exact and each with its line in the notices, and a test names the pair. That is then the one exception to the single version of rule 1. | Not measured by the audit. The package is 1.0 MB unpacked with all five entries. A-26b measures the core entry in the 3D starter before it merges. | The adapter is not built. Every rig draws the pose of the simulation, as today. |
+| `@dimforge/rapier2d-deterministic-compat` | 0.21.0 | Apache-2.0 | A-25d. Approved (A23): the owner said yes to this exact version on 2026-12-24. | `physics`, behind the entry `/2d` alone, for opt-in 2D bodies (section 3.8, rule S33). It is the 2D build of the engine that `physics` uses for 3D, at the same version. The registry lists no dependency for it. It steps a world inside `onTick`, like the 3D build, and its snapshot is saved state. It gets its line in `THIRD_PARTY_NOTICES.md` beside the 3D build. | About 1.3 MB of WebAssembly, about 450 KB compressed, runtime, and only in a game that imports the entry. These are the numbers of the owner's decision, and the audit of 2026-12-23 did not measure them. A-25d measures the 2D starter with the entry and without it. | It has the yes. If the version that installs is not 0.21.0, the unit asks again, and 2D bodies and the 2D character controller wait. |
 | `fflate` | 0.8.4 | MIT | A-31b `[!]` | `tools`, behind `packZip`, always with one fixed `mtime` (section 11.5) | 4,671 runtime | `packZip` uses the browser's `CompressionStream`, and its bytes may differ between engines |
 | `three-mesh-bvh` | 0.10.1 | MIT | A-29 `[!]` | `3d`, for picking and for the rays of an editor (section 6.4). Never for a ray of the simulation, and not in the light baker before Gate A. | 15,468 runtime | The plain `rayMesh3D`. A pick still reads the `owner` target. |
 | `navcat`, and `math`, which it depends on | 0.5.0, and `math` 0.2.0 | MIT, both | A-28b `[!]` for the baked mesh. M4B.7 for paths in a game. | `build-3d`, outside its `/kinds` entry, for an optional navigation mesh in a file of its own (section 12.4). `navcat` was changed on the day of the audit and is below 1.0, so the pin matters. It names `math` as `^0.2.0`, which is a range. A-28b pins `math` at exactly 0.2.0 with an override of the workspace, so the lockfile holds one exact version of each. Since A19 `@pmndrs/klipp` brings `math` first, in A-26, and the row of that package says how the two pins meet. The owner's yes at A-28b names both packages. | 24,081 build only. 10,998 runtime from M4B.7. | A-28b ships the links and obstacles alone |
@@ -5527,7 +5685,6 @@ The audit of 2026-12-23 installed and measured each candidate in a throwaway fol
 | Blood 0.0.21 | Early pre-alpha, and it needs Clang 16 or newer to compile. The owner chose Rust in its place. | Not planned |
 | `three-bvh-csg`, `manifold-3d` | The owner keeps CSG out of the editor | Not planned |
 | `flatbush`, `potpack`, `maxrects-packer` | No profile shows a need. The layout of today's packer is part of the bake digests. | A profile does |
-| `@dimforge/rapier2d-deterministic-compat` | 2D rigid bodies are parked (section 3.8), and one copy costs 1.3 MB | That row returns, as an optional extension |
 | `three.quarks`, `three-gpu-pathtracer`, `@sparkjsdev/spark` | GPU particles, reference pictures and large splat scenes are not work of this spec | M4B.7 or later |
 
 **Stays the framework's own.** Seeded random, the trigonometry of `core/numbers`, eases, state hashes, canonical JSON, `AtomicOp`, the PNG, JPEG and WAV codecs, loudness, colour, pixel art, autotiling and path curves, cloth and garments, gamepad and haptics. Each either feeds a hash, or is part of a bake digest, or is smaller than the package that would replace it.
@@ -5901,7 +6058,8 @@ The sprite units stand beside the 2D units on purpose (A17). A-25j makes the one
 | **A-25b** 2D cameras, planes and tilemaps | A-13a, A-14b, A-25, A-25j | Section 3.5: `cameras2D`, `Plane2D`, `tilemap2D`, and their three fields in `scene2D`, with `hazeColour`. A plane is the sorting layer of its sprites, with `order` inside it, and `haze` is a mix on the card. `pixelsPerUnit` of `module2D`, and the rule that makes a place of the stage a place of the world (section 3.6). The pane `layers`, which tilts the planes and pulls them apart (section 5.8), and with that the first cards and depth in one picture (rule S29). | M | Pictures with no plane are unchanged. A plane with `haze: 0.5` equals the mix that plain TypeScript works out, byte for byte, and a scene with no `hazeColour` draws as before. A place of the stage maps to the world and back for three values of `pixelsPerUnit`. A `layers` pane shows every plane in its order, at its `depth`, and changes nothing in the game's picture. A changed cell redraws one block. No shimmer in the slow camera test. | Revert |
 | **A-25k** Sprites in the world | A-17b, A-24e, A-25j | Section 5.6: `drawSprite3D` with `Sprite3D`, the component `sprite3D`, and `sortingLayers` in `scene3D`. The three values of `billboard`. The modes `lit`, `unlit` and `raw` of rule S30, with `material` and `normalMap`. `cutout` with `castsShadow` into the shadow maps of both lights, `nearest` sampling, the owner id of a solid sprite, blended sprites in the order of layer, `order` and depth, and one instanced draw for the sprites of one atlas and one mode. A thing with `sprite3D` and `clip2D` plays a clip. One example scene in the HD-2D style: pixel-art figures that face the camera, in a lit room of meshes. *First the fixture that proves a lit quad equal to a wall,* which the spike did not try. | L | No frame of the newest record, no golden picture and no program hash of today changes, and a scene with no sprite builds no new program. A fixture for each value of `billboard` has the corners that plain TypeScript works out, from three camera places. A `lit` sprite with a flat face takes the light of a wall of the same material at the same place, within the tolerance the 3D tests use, under both presets. With a normal map its lit side follows the lamp. A sprite with `cutout` and `castsShadow` throws a shadow with the outline of its picture, and takes one. An `unlit` sprite equals its picture after the fog and the tone that plain TypeScript works out. A `raw` one holds its bytes behind and in front of a box, with a look that tones in its forward program and with one that tones in a later pass. A turned sprite with `nearest` shows no mixed texel. A pick on a solid sprite gives its owner on both backends, and a clear texel gives what stands behind. A hundred sprites of one atlas are one draw in the trace. A clip changes the picture on the ticks of its frames and replays to one hash. Equal on WebGPU and WebGL2 within that tolerance. `packages/3d` imports no file of `packages/2d`, and the bundle of the 2D starter is the one of A-25j. An independent visual review looks at the HD-2D picture. It is a new file, and it is provisional until the owner signs it off at `[!]` Gate A. | Revert |
 | **A-25c** Lit sprites in 2D, and the palette snap filter | A-22, A-25, A-25b, A-25k | Section 3.6. A card of the 2D stage that is `lit` or `unlit` is drawn by a look of `module3D`, in its scene pass, through the camera of the stage. The component `light3D` in a `scene2D`, with `atmosphere` and `filters` of the scene. The rule for `<id>-normal`. Shadows from `cutout` and `castsShadow`, with what a plane says for its sprites. `shading` of `module2D`, and the note for a `lit` sprite that no look lights. The retro light draws the lit stage, and its haze goes by view depth under an orthographic camera and by the distance from the eye under a perspective one. Under the physical light a `lit` sprite of the stage is `unlit` until A-26, and `lowered` says so. `paletteSnapFilter` in `core/render` (section 5.7). The fixtures of rule S29 name `raw`. None of the names that A17 withdrew is made. | L | Section 3.10. A game with no look and no `lit` sprite draws as before, byte for byte, and its bundle holds no shader of a look. One lit scene of three planes equals the same light worked out in plain TypeScript, on both backends, within the tolerance the 3D tests use: a lamp in front of a wall, a normal map, a sprite of a near plane that shades a far one, and haze by view depth. Two planes at two depths differ in haze, one plane has the same haze at its middle and at its edge, and every perspective frame of the record is equal, bit for bit. A test turns each of shadows, bloom and palette snap on and off alone, through `passes` of the look and `on` of the filter. `paletteSnapFilter` gives every colour of a test picture the nearest colour of its palette in Oklab, as plain TypeScript works it out. The fixtures of rule S29 pass unchanged with `raw`, and the same stage with `unlit` takes the fog and the tone of the look. A game with `module2D` alone that names a `lit` sprite draws it `unlit` and gets the note once. The owner measures the frame budget on the phone that the owner names. Until then the desktop numbers stand in, labelled `Real-device performance not measured`, and the phone is signed off at `[!]` Gate A. The bundle of the lit example is recorded. An independent visual review looks at one lit picture, and the owner sees it at Gate A. An example adds its own light-bounce screen filter with no package change. The search of section 3.10 finds none of the withdrawn names. | Revert |
-| **A-25d** Platformer movement | A-25a, A-25b | Section 3.8. One jump timing function for 2D and 3D. | M | The 3D movement hashes are equal. A test names the tick for each kind of forgiveness and for a platform ride. | Revert |
+| **A-25d** Opt-in 2D physics, and one set of body types | A-25b | Section 3.8, rule S33 (A23). The entry `@automataframework/physics/2d` on `@dimforge/rapier2d-deterministic-compat` 0.21.0, with its line in the notices: `loadPhysics2D`, `physicsModule2D`, the kind `physics2D` with `pixelsPerMetre`, bodies and the component `body2D`, the four shapes, layers and masks, sensors, ground tags, `worldQuery2D`, `touches2D`, saves and rollbacks by snapshot, and `addTilemapColliders2D`. The 2D schemas in `/kinds`. `BodyType` with `static`, `rigidbody` and `kinematic` in `bodySchema2D` and in `bodySchema3D`, the version step that reads `fixed` and `dynamic`, and the list of files that keep an old word because a digest covers them. `movedBy` with `moveBodyTo2D` and `moveBodyTo3D`. The boundary tests and the bundle test of rule S33. | L | Every state hash, frame hash and bake digest of A-01 is equal. A file that says `fixed` and one that says `static` build equal snapshots. A stack of crates on a tilemap replays to one hash in Node, Chromium and WebKit, and a rollback into it gives an equal hash. A body that slides over a floor of forty tiles never leaves it. A platform with `movedBy: 'position'` carries a crate, in 2D and in 3D. The 2D starter has the size it had before, and a game with the entry holds no module of `3d`, of `three` or of the 3D build of Rapier. | Revert, with the files that the unit rewrote |
+| **A-25l** The floating capsule in 2D and in 3D | A-25a, A-25d | Section 3.8 (A23). A unit of its own by rule 9. The kind `movement2D` with `mode`. `addFloatingCapsule2D` and `moveFloatingCapsule2D` with the three rays, the ride on a moving body, one-way floors with `dropDown`, the wall slide and the wall jump, `'crushed'`, and the mode `topDown`. `jumpTiming` in `core`, which both controllers call. The components `characterController2D` and `characterController3D` with `moveCharacter2D` and `moveCharacter3D`, and the events `jump`, `land` and `step`. | L | Every 3D movement hash of A-01 is equal, bit for bit. A recorded side-view run and a recorded top-down run each replay to one hash in Node, Chromium and WebKit. A test names the tick for each kind of forgiveness, for a platform ride, for a drop through a one-way floor and for a wall jump, and a rollback into each gives an equal hash. With the default file a capsule that lands moves toward its height and never past it. A capsule pushes a crate, and it climbs a step and a slope. | Revert |
 | **A-25e** Sounds without files | A-17a | `playVoice` in section 2.14 and the `voice` field of the `sound` kind | S | The same voice gives equal samples twice in an offline audio context. The shell's tones sound as before. | Revert |
 | **A-25g** 2D in Automata Studio | A-17b, A-25, A-25a, A-25b, A-25c, A-25j | Section 3.9: the rest of `scene2D`, prefabs in 2D, the 2D components and `editorModule2D()`. The component `sprite2D` holds every field of `SpriteOptions2D`, and the component `clip2D` plays the kind that A-25j made. A light in a 2D scene is the component `light3D`, and a handle of the editor moves it as in 3D. Frame markers, `interact2D` and `effector2D` come in A-28. | L | Every other row of the table in 3.9 has a test. A 2D prefab change reaches its copies. | Revert |
 | **A-25h** Terrains and paths in 2D | A-25b | Section 3.5: `terrains` with `paintTerrain2D`, the kind `path2D` with `pathPoint2D` and `pathLength2D`, the control `path2D`, and the curve function in `core`, moved from the draft `#396` with no change. | M | Each of the 16 and of the 47 neighbour cases gets a tile that fits, and painting the same cells twice writes equal bytes. A map with no `terrains` is read and drawn as before. A place on a path is equal on two machines and after a seek. | Revert |
@@ -5922,7 +6080,7 @@ The sprite units stand beside the 2D units on purpose (A17). A-25j makes the one
 | **A-28** Animation states, markers, tags, effectors, mouth shapes | A-12, A-17, A-25a, A-25f, A-25g, A-25k, A-27a | Sections 7.2 and 12.4: `animation3D`, `animation2D`, the action `animation`, markers in 2D and 3D, `effector2D` and `effector3D` with the condition `inside`, `interact2D` and `interact3D` with the event `interacted`, named mouth shapes from text and from markers | L | Markers fire on the same ticks at 30, 60 and 144 drawn frames a second. One state file with the same names drives a 2D clip and a 3D clip. One `animation2D` file drives a `sprite2D` on the stage and a `sprite3D` in the world, with its markers on the same ticks. A rule with `who: "player"` starts a sequence when the player enters one zone, and not when a guard does or in another zone. This is tested in both starters, where the player is an object in `yard` and the guard an entity, and in a game where both are entities. The same holds for `interacted`. A load inside a zone fires nothing. The same text gives the same mouth cues on two machines. | Revert |
 | **A-28a** Blend spaces, modifiers and tracks | A-17c, A-26, A-28 | Section 12.4: `blendSpaces` with `blendWeights3D`, the ordered `modifiers` with `twoBoneIK` on today's solver and the other types as checked data, and `propertyTracks` in `clip3D` and `clip2D`. | L | A figure with none of the three keeps its hash and its pictures. The shares of a blend space add up to 1 for every value, on a line and in a field. Two modifiers in one file run in the order of the file, and the other order gives another pose. For two that write one joint `automata check` writes a note with both names in the order in which they run, and no problem. A type that has no solver yet is a note with its milestone and moves nothing. A track gives equal values at 30, 60 and 144 drawn frames a second, after a seek and after a rollback. | Revert |
 | **A-28b** Links and obstacles for walking | A-28 | Section 12.4: the components `navigationLink3D` and `navigationObstacle3D`, their three checks, and the links that the build step writes. With the owner's yes (`[!]` dependency: `navcat` 0.5.0 and `math` 0.2.0, which it depends on, both exact, in `build-3d` and outside its `/kinds` entry, section 8.6), the build step also writes a navigation mesh, in a file of its own, for an environment that asks for one. | M | Every bake digest equal, bit for bit, because no environment has a link and none asks for a mesh. An environment that asks gets its file, a path over two floors is complete, a goal that cannot be reached comes back as partial, and no byte of an existing output changes. A fixture with one link holds it in its built file. An end in the air is a problem that gives the distance. The lockfile holds `navcat` and `math` at one exact version each, both have their line in the notices, and `build-3d/kinds` imports neither. | Revert |
-| **A-29** Meshes, images, rays, gizmos, picking | A-25, A-25d, A-25g, A-25k, A-26, A-26a | Sections 6.1, 6.4 and 6.5, with `drawGizmo*2D` and `drawGizmo*3D`, `PlacedThing`, and a pick in each pane. A sprite is picked by its owner id, or by its quad where it writes none. `three-mesh-bvh` 0.10.1 for the mesh rays of `Picking` and of an editor, every tree built with `indirect: true` (`[!]` dependency, section 8.6). | M | Every line of the cheatsheet compiles. A pick matches the owner target on both backends, in both projections and in each pane. A pick on a blended and on a `raw` sprite finds its quad, on a 2D stage and in a 3D scene, and what stands nearer wins. A mesh ray with the tree gives the distance of the plain `rayMesh3D`. The index and the vertex data of a mesh have equal hashes before and after its tree is built. A search finds no use of the tree in a system, in `physics`, in `worlds` or in `build-3d`. | Revert |
+| **A-29** Meshes, images, rays, gizmos, picking | A-25, A-25d, A-25g, A-25k, A-25l, A-26, A-26a | Sections 6.1, 6.4 and 6.5, with `drawGizmo*2D` and `drawGizmo*3D`, `PlacedThing`, and a pick in each pane. A sprite is picked by its owner id, or by its quad where it writes none. `three-mesh-bvh` 0.10.1 for the mesh rays of `Picking` and of an editor, every tree built with `indirect: true` (`[!]` dependency, section 8.6). | M | Every line of the cheatsheet compiles. A pick matches the owner target on both backends, in both projections and in each pane. A pick on a blended and on a `raw` sprite finds its quad, on a 2D stage and in a 3D scene, and what stands nearer wins. A mesh ray with the tree gives the distance of the plain `rayMesh3D`. The index and the vertex data of a mesh have equal hashes before and after its tree is built. A search finds no use of the tree in a system, in `physics`, in `worlds` or in `build-3d`. | Revert |
 | **A-30a** Time travel, test states, two clients | A-13b, A-19, A-25a, A-27a | Section 12.5: `TimeTravel` with a memento every 30 ticks for the last 600 and a new branch after going back, `createTimeTravel` in Node, `developModule()` with it, the kind `testState`, `automata play --state`, the check of old saves in `automata check`, and `previewRoom` with delay and loss from a seed | M | A seek equals a fresh replay to the same tick. A drag inside the last 600 ticks replays at most 29. Playing on from an earlier tick offers the old branch as a file. A save of an older version that no longer loads fails `automata check`. Two clients with the same seed for delay and loss end with one hash, twice. No time travel code in a build. | Revert |
 | **A-30b** `Remote` | A-19, A-25, A-27, A-27b, A-29, A-30a | Section 6.6: the three transports, every method group but *Trying things out* and *Screens*, pictures as bytes, going through a sequence with marks (section 12.1), the three recorded commands in `developModule()`, `monitor` with the topic `develop.monitors`, and `window.__automata` as a client of the same handlers | L | Every one of its methods has a test in both starters. A value given to `monitor` reaches a listener, and a play with a listener and one without have one hash. Before any value is given, `plan.order` lists the game's channels in `monitors`, and `render.look` lists `lowered` and the declared `globalUniforms`. The same messages work over the Vite socket, over `postMessage` and in memory. A mark stops the game in the tick before its step. A play with a development command replays to an equal hash, and a production build refuses it. The browser journeys that use `window.__automata` pass unchanged. No bridge code in a build. | Revert |
 | **A-30c** Previews and the screen check | A-17a, A-25a, A-27d, A-28, A-30b | Section 6.6: `feel.preview`, `sound.preview`, `sound.heard`, `sound.moveEar`, `animation.preview`, `access.preview` and `screens.check` with its nine checks | L | No preview changes the state, its hash or a file, and each one ends when the connection closes. The product of `why` is the loudness of each sound. `sound.preview` picks from a pool, drives stems by single or named quality, steps a playlist with `next`, plays a transition with its stinger once, and stops on `null`, all without changing any simulation hash. A fixture screen with one planted fault for each of the nine checks gives nine problems, and the shell's own screens are listed with what is found. | Revert |
@@ -5938,11 +6096,11 @@ The sprite units stand beside the 2D units on purpose (A17). A-25j makes the one
 | **A-32** Asset settings and budgets for each target | A-01c, A-17, A-17c, A-31b | Section 12.2, with the pixel-art check for pictures that have settings or no mark, and for pictures inside a `.glb`. The settings file holds the `uid` of its asset, and `boneMap`. | M | A re-import keeps every author setting. A model that was moved by hand is found by its digest and keeps its settings. A budget failure names the asset, the number and the limit. A picture with 2,000 colours and no mark is found, alone and inside a `.glb`. | Revert |
 | **A-32a** Extension manifests | A-14a, A-27, A-31b | Section 7.3: `extension.json`, found by itself, `offers` checked, `strip` and `refuse` with `extensionTargets`, and `extensions/index.ts` made with no Node import | L | Tests 5 to 7 of section 7.4. An extension set to `strip` for one target is missing from that build and present in the other. | Revert |
 | **A-32b** What an extension shows a tool | A-30b, A-31, A-32a | Sections 4.2, 6.6 and 7.3: `inspectorActions` and `monitors` in `extension.json` with their checks, `fieldActionOps`, and the command `automata press` for the CLI and MCP. | M | Test 8 of section 7.4. A press of a `set` button is one transaction that can be undone. A button with `tool` runs that command with the key and the path. A button that names no command, and a `monitor` call with a channel that the file does not list, are problems with a fix. The channels of an extension that is on are in `monitors` of `plan.order`. | Revert |
-| **A-33** The whole outside package | A-01c, A-17d, A-20, A-25c, A-25d, A-25e, A-28, A-31b, A-32a, A-32b | Section 7.4, all seams | M | All eight tests pass from packed tarballs. `automata export --help` lists its target. | Revert |
+| **A-33** The whole outside package | A-01c, A-17d, A-20, A-25c, A-25d, A-25e, A-25l, A-28, A-31b, A-32a, A-32b | Section 7.4, all seams | M | All eight tests pass from packed tarballs. `automata export --help` lists its target. | Revert |
 | **A-33a** Every example opens | A-30b, A-33 | The test `every-example-opens`, and one small scene file for each example that has no thing to move (section 7.4). `packages/sample-3d` is not touched. | M | All 17 projects pass the five steps of section 7.4. Every hash and picture equal. | Revert |
 | **A-33b** Final names | A-33a | Section 8.1 (A21), by the move tool and one script, with no change of behaviour. Packages: `base-3d` to `base-figures`, `characters-3d` to `characters` and `build-3d` to `world-builder`, with their folders, imports, CI maps, templates, `modules.json`, the change log, the docs and the skills. Exports: every name that the rule of section 8.1 takes the `3D` from, by the list that the script writes and the reviewer reads. `tests/dimension-names.test.ts` in its new form. A name that a file, a save, a hash or a digest holds stays, and the unit lists each. | L | The corpus is equal: every state hash, frame hash and bake digest. The move proof passes. A search finds none of the three old package names outside history documents, the change log and the list of names that are data (section 8.1). It fails on an old name in a line that the list does not hold, and the list starts with the `licence` line of the two figure templates. `dimension-names` fails on a planted `3D` name with no 2D form, and on a planted bare name in `2d` that has a 3D form. Both projects of `tests/consumers/` build with the new names. | Revert the one commit |
-| **A-34** Open-source front door | A-01c, A-13b, A-18a, A-20, A-25c, A-25d, A-25e, A-25i, A-27b, A-27d, A-28, A-28a, A-28b, A-30c, A-31c, A-32, A-33a, A-33b | Sections 9.2 and 9.3, with the route for a pull request from a fork, and the boundary test of 9.5 | L | Every code block compiles. The boundary test fails on a planted analytics import. `private-names` still fails on a fork, and its message names the route. | Revert |
-| **A-35** Canonical skills and agent docs | A-01c, A-13b, A-20, A-25c, A-25d, A-25e, A-28, A-31, A-33b, A-34 | Section 9.4, with `author-2d-scene` and `make-pixel-art`. The skills teach `create_content`, `delete_content`, `edit`, `rename`, `press` and `scaffold_code` as the default way to work (A20), show game state in the stores of A-13b (A18) and use the final names of A-33b (A21). `find-an-example` stays pinned until M5. | M | Drift test passes. A fresh agent makes a 2D and a 3D game from the starter using only the packed docs, and one lit 2D scene that passes its own look round. On the way it makes and deletes a content file and adds a system with the commands of A-31 alone. | Revert |
+| **A-34** Open-source front door | A-01c, A-13b, A-18a, A-20, A-25c, A-25d, A-25e, A-25i, A-25l, A-27b, A-27d, A-28, A-28a, A-28b, A-30c, A-31c, A-32, A-33a, A-33b | Sections 9.2 and 9.3, with the route for a pull request from a fork, and the boundary test of 9.5 | L | Every code block compiles. The boundary test fails on a planted analytics import. `private-names` still fails on a fork, and its message names the route. | Revert |
+| **A-35** Canonical skills and agent docs | A-01c, A-13b, A-20, A-25c, A-25d, A-25e, A-25l, A-28, A-31, A-33b, A-34 | Section 9.4, with `author-2d-scene` and `make-pixel-art`. The skills teach `create_content`, `delete_content`, `edit`, `rename`, `press` and `scaffold_code` as the default way to work (A20), show game state in the stores of A-13b (A18) and use the final names of A-33b (A21). `find-an-example` stays pinned until M5. | M | Drift test passes. A fresh agent makes a 2D and a 3D game from the starter using only the packed docs, and one lit 2D scene that passes its own look round. On the way it makes and deletes a content file and adds a system with the commands of A-31 alone. | Revert |
 
 **`[!]` Gate A closes the spec, and it is the one gate for the owner.** The three waits of phase 3 come before it (section 10.6). The work of M4 starts only after a yes. The packet holds:
 
@@ -5957,8 +6115,9 @@ The sprite units stand beside the 2D units on purpose (A17). A-25j makes the one
 9. The record of the renderer from A-21: the owner's answer to the `K16` question with the recorded list of extensions, the results of the spike's checks on each reference setup, and Safari's result or the words `Safari not measured`.
 10. The way back. For the move of 2D (A-22) and for the move of 3D (A-24d): the merge commit that takes it back, what comes back with it, and which later units would have to be taken back first. Each repair that the owner asked for under rule P3 is listed with the unit it counts under.
 11. The record of the second amendment of 2026-12-24. Both starters as A-13b wrote them, with the list of games that still use the plain `shared` (A18). The versions of `@pmndrs/klipp` and of `math` in the lockfile, with the owner's answer on `math` (A19). The list of names that A-33b changed, and the list of names that stayed because they are data (A21).
+12. The record of the fourth part of that day (A23). The size of the 2D starter and of one 2D game with physics, before and after A-25d. The files that still say `fixed` or `dynamic`, each with the digest that covers it. The 3D movement hashes before and after A-25l, and the hash of one recorded 2D run in Node, Chromium and WebKit.
 
-**Total: 90 units and three gates.** The amendment of 2026-12-23 changed the work of phase 3. Its audit then split two units that had grown past L, which added three: A-21b, A-21c and A-24d. The amendment of 2026-12-24 (A17) added three more, A-24e, A-25j and A-25k, and gave A-25c other work under its old id. The second amendment of that day (A18 to A22) added two, A-13b and A-33b, and gave A-26, A-31 and A-35 more work under their ids. The plan audit of that day then split the adapter of the camera library out of A-26, which added one, A-26b, and it sized A-13b as L. Four adapter units follow outside the refactor and need their own approval:
+**Total: 91 units and three gates.** The amendment of 2026-12-23 changed the work of phase 3. Its audit then split two units that had grown past L, which added three: A-21b, A-21c and A-24d. The amendment of 2026-12-24 (A17) added three more, A-24e, A-25j and A-25k, and gave A-25c other work under its old id. The second amendment of that day (A18 to A22) added two, A-13b and A-33b, and gave A-26, A-31 and A-35 more work under their ids. The plan audit of that day then split the adapter of the camera library out of A-26, which added one, A-26b, and it sized A-13b as L. The fourth part of that day (A23) gave A-25d other work under its old id, sized it L, and made the character controller a unit of its own, A-25l, which added one. Four adapter units follow outside the refactor and need their own approval:
 
 | Unit | Work |
 | --- | --- |
@@ -5995,6 +6154,9 @@ The sprite units stand beside the 2D units on purpose (A17). A-25j makes the one
 24. Only `packages/3d/src/cameras/` imports `@pmndrs/klipp`. A rig that names no part of it draws the pose of the simulation, bit for bit, and a play that uses it has equal state hashes in V8 and in JavaScriptCore.
 25. `automata create` and `automata delete` work on every content kind of section 4.3 and on a kind of an outside package, through the CLI and through MCP, each with one undo.
 26. A search of the packages finds none of `base-3d`, `characters-3d` and `build-3d` outside history documents, the change log and the list of names that are data, which holds each such line with its reason (section 8.1). `tests/dimension-names.test.ts` passes in the form of section 8.1.
+27. Only files that the entry `@automataframework/physics/2d` reaches import `@dimforge/rapier2d-deterministic-compat`, and the lockfile holds it at exactly 0.21.0. A 2D game that imports no physics holds no file of Rapier. One that imports the entry holds no module of `@automataframework/3d`, of `three` or of the 3D build of Rapier. `packages/2d` and `packages/3d` import no file of `packages/physics`.
+28. A body is `static`, `rigidbody` or `kinematic` in 2D and in 3D, and a kinematic body is moved by a velocity and to a place in both. A search of the packages finds no `fixed` and no `dynamic` as the type of a body outside the version step, its tests and the files on the list of names that are data.
+29. One character controller moves a character in 2D and in 3D. A search of the packages finds one function for the jump timing, in `core`, and none of `PlatformerSettings2D`, `PlatformerBody2D`, `PlatformerInput2D`, `MovingPlatform2D`, `createPlatformer2D` and `movePlatformer2D`. Every 3D movement hash of A-01 is equal.
 
 ### 10.4 Risk and trade-off register
 
@@ -6002,7 +6164,7 @@ Written for the hard audit. *Chance* and *harm* are judgments.
 
 | Id | Risk | Chance | Harm | Answer | How the audit can break it |
 | --- | --- | --- | --- | --- | --- |
-| K-01 | **The spec is long.** 90 units delay the visible roadmap. | High | High | No unit is larger than L, each is useful alone, and each can be taken back. After Gate 1 and after Gate 2 the work can stop with one finished runtime or one finished renderer. | Name the units that the 3D work of M4 truly needs. If phases 2 to 5 are not needed first, the order is wrong. |
+| K-01 | **The spec is long.** 91 units delay the visible roadmap. | High | High | No unit is larger than L, each is useful alone, and each can be taken back. After Gate 1 and after Gate 2 the work can stop with one finished runtime or one finished renderer. | Name the units that the 3D work of M4 truly needs. If phases 2 to 5 are not needed first, the order is wrong. |
 | K-02 | **A-06 touches every game at once.** | High | High | It is done by the migration tool only, changes no hash, and makes nothing nicer. The reviewer runs the tool again and compares. | Run the tool on one example now and count the edits it cannot make |
 | K-03 | **Hidden order changes.** A hash moves because a system or an observer runs in another place. | Medium | High | A-01 records hashes per tick, so the first different tick is known | Find a game in the repository that the corpus does not cover |
 | K-04 | **`sample-3d` is frozen until `R5-7`**, but deleting `openStage3D` breaks it. | Certain | Low | Closed by A10.1. One mechanical commit in each of A-06 to A-10, with its 91 recorded hashes equal and no content, art or gameplay change. | Find a line in those commits that is not an API change |
@@ -6068,6 +6230,12 @@ Written for the hard audit. *Chance* and *harm* are judgments.
 | K-64 | **The rename of A-33b is wide, and a name may be data.** A package name or an export is in imports, CI maps, templates, docs and skills, and a kind name is in files and in each `uid`. | Medium | High | One mechanical unit by the move tool and one script, placed after every other code unit and before the front door. A name that a file, a save, a hash or a digest holds stays as it is, and the unit lists it. The whole corpus is equal. | Find a renamed export that a content file, a save or a bake stamp also holds |
 | K-65 | **`delete_content` removes a file that something outside the graph still names.** A TypeScript file can name a content id in a string that no reference field declares. | Low | Medium | Deleting is one transaction with its inverse, so one undo gives back equal bytes. `automata check` and the game's own check of references run after it. A-31 lists what the graph cannot see. | Name a content id in a system by a plain string, delete the file, and see what reports it |
 | K-66 | **A-31 took on more work under an old id.** It grew from M to L. A-26 did the same, and the plan audit split its adapter off as A-26b. A-13b grew from M to L when the audit added smooth motion and the lookup of names to it. | Medium | Medium | Rule 9 splits a unit before review. The three commands of A-31 can be a unit of their own, and so can the two lookups of A-13b. Each split keeps the order of the rows. | Size A-31 and A-13b when their plans are written |
+| K-67 | **The opt-in WebAssembly reaches a game that did not ask for it.** One package holds two builds of Rapier. One shared file that imports a build would put it into every game that imports the other entry. | Medium | Medium | Rule S33, points 2 and 3. Two boundary tests and a bundle test hold it, and the 2D starter is measured in A-25d. The package names both builds and `3d` in its `package.json`, so an install puts them on disk and no bundle holds what its game did not import. | Import the root entry from a file of the `/2d` entry and see which test fails |
+| K-68 | **The new words for a body move a hash or a digest.** `fixed` and `dynamic` stand in scene files, in the environment that `worlds` compiles and in fixtures. | Low | High | The word is in no save, and Rapier gets the same body in the same order. A file whose bytes a digest covers keeps its word through Gate A and is read through the version step. A-25d merges only with the whole corpus equal. | Change one scene file of an example to `static` and compare its state hashes and every bake digest |
+| K-69 | **The 2D build gives other bits in another engine.** Section 1.4 makes no promise across engines, and section 3.10 asks one hash of a 2D run in three. | Low | Medium | It is the deterministic build, and outside it the controller uses plain arithmetic and the trigonometry of `core/numbers`. A-25d records one run in Node, Chromium and WebKit before A-25l builds on it. If they differ, the promise for 2D becomes that of section 1.4, and the owner hears it at once. | Replay one recorded run of crates in WebKit and compare its hash |
+| K-70 | **A spring feels soft in a pixel-art platformer.** The capsule hovers, where a mover on boxes stops dead. | Medium | Medium | The side-view default has a damping ratio of 1 and a small tolerance, so it settles with no bounce. A game draws the feet at the ground that the rays found. The forgiveness is the function of before. The public 2D sample game is the proof in play (A22). One controller is what the owner chose over two (A23). | Land from three heights with the default file and say whether the feet bob |
+| K-71 | **A-25d and A-25l are both L.** A-25d got an adapter for a second engine and a change of every 3D body under its old id. | Medium | Medium | Rule 9 splits a unit before review. The body words with `movedBy` can be a unit of their own, and so can the mode `topDown`. Each split keeps the order of the rows. | Size both when their plans are written |
+| K-72 | **One-way floors and crushing are rules of the controller.** Rapier has neither, and a hook into its solver would be one more thing to keep deterministic. | Medium | Low | A one-way floor is a matter of the rays of the capsule and of plain arithmetic, and its timer is saved with the capsule. A `rigidbody` that is no character meets such a floor as a floor from both sides, and the guide says so. | Throw a crate up through a one-way floor |
 
 ### 10.5 Order of the whole roadmap, and hand-off
 
@@ -6107,7 +6275,7 @@ The owner fixed this order (Q1). Work goes straight from the approved specs into
 | M5, examples | Both modules, the feel table, lit sprites, tilemaps, cheatsheet, content kinds. The launch gallery follows the owner's vertical-slice plan: 8 Phase-1 engine/craft Must-Haves, 16 single-purpose Must-Have extension examples (all 15 first-party `@automataframework/extensions/*` plus 1 custom `ExtensionManifest`), and 8 Phase-1 core v2 migrations (with Phase-2 follow-ups and 17 redundant items pruned or kept strictly as internal test fixtures). Each example is one idea in one short `main.ts`. The 2D ones hold the high-effort painting, rigs and scene craft of section 3.7. Any retained playable 2D example written before the contracts of row `14-api` drops its workarounds. **Six languages (A22):** every public example has complete message files for `en`, `es`, `pt`, `ja`, `zh` and `ko`, and `automata check` fails on a missing text. The internal `packages/examples-3d/*` keep `["en"]` through Gate A, so the hashes of A-01 stay frozen. **Stores (A18):** each example holds its state in the stores of A-13b as it is made again, and the plain form of `shared` goes with the last one. | `studioShell`-style helpers, or a second renderer, store or input layer |
 | M5, Spec B, Automata Studio | Annotated kinds, ops, groups, references, `SyncPort`, `Remote`, overlay, panes, picking, time travel, extensions, `ExportTarget` | Any change to `Simulation` or the renderer |
 | M6, the owner's 3D sample game remake, `R5-7` | Both directors, scenes, portals, checkpoints, test states | The mechanical migration, already done |
-| M6, the public 2D sample game (A22) | `module2D`, tilemaps, terrains and paths (A-25b, A-25h), platformer movement (A-25d), sprite clips, the shared quad with `lit` and `unlit` sprites on a 2D and a 2.5D stage (A-25j, A-25k, A-25c), the pixel-art pipeline (A-01c), the feel table and the kind `messages`. It is a playable vertical slice first, in all six languages. `xikhar/pixelcore` at `8c77ab40` is its reference for art, feel and craft, as ideas and not as copied code (section 9.5). Its design is a spec of its own, with mockups that the owner approves. The Site then shows 2D, 2.5D and 3D as equals. | A second renderer, light model or sprite path |
+| M6, the public 2D sample game (A22) | `module2D`, tilemaps, terrains and paths (A-25b, A-25h), opt-in 2D physics with colliders from the tilemap and the floating capsule in its side view (A-25d, A-25l), sprite clips, the shared quad with `lit` and `unlit` sprites on a 2D and a 2.5D stage (A-25j, A-25k, A-25c), the pixel-art pipeline (A-01c), the feel table and the kind `messages`. It is a playable vertical slice first, in all six languages. `xikhar/pixelcore` at `8c77ab40` is its reference for art, feel and craft, as ideas and not as copied code (section 9.5). Its design is a spec of its own, with mockups that the owner approves. The Site then shows 2D, 2.5D and 3D as equals. | A second renderer, light model or sprite path |
 
 `R5-8` and `R5-9` keep their places in the roadmap. `plainLook3D()` stays until `R5-8` removes the last fixture that uses it, which is step M6.2 of the roadmap.
 
@@ -6150,6 +6318,9 @@ The owner fixed this order (Q1). Work goes straight from the approved specs into
 | How does a tool make or delete a content file? | With `create_content` and `delete_content`, for every kind, from its schema. `scaffold_code` is optional. | A20, 7.3, A-31, A-35 |
 | Do `2d` and `3d` become one package, and which names keep `3D`? | No. They stay two. `base-3d`, `characters-3d` and `build-3d` become `base-figures`, `characters` and `world-builder`, and `3D` stays only on the 3D half of a real pair. | A21, 8.1, A-33b |
 | How many languages has a public example, and is there a 2D sample game? | Six, with complete message files. Yes, beside the 3D one, after Gate A. | A22, 10.5 |
+| Does 2D get a physics engine, and what does it cost a game? | Yes, and nothing for a game that does not ask. `@dimforge/rapier2d-deterministic-compat` 0.21.0 stands behind `@automataframework/physics/2d`, and a game that does not import that entry ships none of it. | A23, 3.8 rule S33, 8.6, A-25d |
+| What are the types of a body called? | `static`, `rigidbody` and `kinematic`, in 2D and in 3D. `fixed` and `dynamic` are still read. A kinematic body is moved by a velocity or to a place. | A23, 3.8, A-25d |
+| Is there a second character controller for 2D? | No. The floating capsule is the default in 2D and in 3D, with `sideView` and `topDown` in 2D. The mover in pure TypeScript is withdrawn. | A23, 3.8, A-25l |
 | When do sprites and shading land? | Before Gate A: A-24e right after A-24d, A-25j and A-25k beside A-25b, and lit 2D in A-25c. | A17, 10.2 |
 | May public documents name Automata Studio? | Yes | A11.4, 9.5 |
 | Is one package allowed another licence? | No. All are MIT. | A11.5, 9.6 |
@@ -7466,7 +7637,7 @@ Panels, selection, handles, timelines, graphs, accounts, permissions, review scr
 
 ### 12.11 What Spec B asked for, and where it is
 
-Spec B asked the Framework for 21 things, F-1 to F-21. The owner's decisions of 2026-12-22 (A12 and A13) add eight, F-22 to F-29, and the decision of 2026-12-24 (A17) adds one, F-30. Automata Studio shows and edits each of them, so they stand in the same list. This table is the only list of them. A row is done when its unit is merged, or when its milestone is reached.
+Spec B asked the Framework for 21 things, F-1 to F-21. The owner's decisions of 2026-12-22 (A12 and A13) add eight, F-22 to F-29, the decision of 2026-12-24 (A17) adds one, F-30, and A23 of that day adds one more, F-31. Automata Studio shows and edits each of them, so they stand in the same list. This table is the only list of them. A row is done when its unit is merged, or when its milestone is reached.
 
 | Id | Asked for | Section | Unit or milestone |
 | --- | --- | --- | --- |
@@ -7500,6 +7671,7 @@ Spec B asked the Framework for 21 things, F-1 to F-21. The owner's decisions of 
 | F-28 | Tool contracts: `overrides` by tag in `automata.json`, `actions` on a field and `inspectorActions` of an extension, and `monitors` with the topic `develop.monitors` and the declared channels in `plan.order` | 4.2, 4.3, 6.6, 7.3, 11.2 | A-14, A-14a, A-14c, A-30b, A-31b, A-32b |
 | F-29 | Screens and words: `nineSlice` skins in `theme`, and `context`, `plurals` and `direction` for `messages` | 4.3 | A-14a, A-14c, A-17, A-31c. Mirroring every screen for a language written from right to left: the shell sweep of M3b, before Gate A. |
 | F-30 | One sprite for 2D and 3D: `QuadOptions`, `sprite2D` and `sprite3D` with the three ways to face, the shading modes `lit`, `unlit` and `raw` on every material and every drawn thing, and lit 2D through a look with `light3D` | 3.6, 3.9, 5.1, 5.6, 5.7, 6.4 | A-24e, A-25j, A-25k, A-25c, A-25g, A-26, A-28, A-29 |
+| F-31 | Bodies and a character in a 2D scene as in a 3D one: `body2D` and `characterController2D` beside `body3D` and `characterController3D`, the kinds `physics2D` and `movement2D` with annotated fields, one `BodyType` for both, and schemas that load with no WebAssembly from `@automataframework/physics/kinds` | 3.8, 3.9, 4.3 | A-25d, A-25l |
 
 ---
 

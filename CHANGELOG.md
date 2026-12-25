@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-19 · Local editing and Git reconciliation
+
+- Use `SyncPort` to submit edits, upload assets and read history. The starters now open a local log during development.
+- Open a project with `liveContent` in Node or use `folderSync` from `@automataframework/tools/sync` in a browser. Reopening finishes interrupted saves and preserves outside edits.
+- Use `syncHash` to mark an export. Send each unresolved file's older value in `openBaseFiles` so unrelated Git edits can land while the conflict stays open.
+
+<!-- Public API: 9e08547e6de29d7cec6536c8c2ebf5d0cfc7898afa68c39e24668f9faae165d9 -->
+
 ### A-18a · Load a file by its lasting name
 
 - Pass a manifest id or its `uid://` name to `assets.load` to share one handle. During development, the game can follow a moved file and tell you how to repair the manifest.

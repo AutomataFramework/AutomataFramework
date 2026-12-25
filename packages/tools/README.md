@@ -24,6 +24,25 @@ With `@automataframework/3d` installed, the command also describes [props](../..
 and [blueprints](../../docs/examples/blueprint3D.json). Run `automata check --write` to upgrade a listed
 blueprint that has no format or kind. A second run leaves the file unchanged.
 
+### Follow local edits
+
+The starters pass `liveContent` to the shell's Vite plugin. In a standalone tool, open one port per
+project and share it among editors. Close the port to stop watching the folder.
+
+```ts
+import { liveContent } from '@automataframework/tools'
+
+const port = await liveContent()
+const { revision, files } = await port.open('game')
+console.log(revision, files.get('content/yard.json'))
+await port.close()
+```
+
+Browser tools can pass a `FolderFiles` implementation and the game's kinds to `folderSync` from
+`@automataframework/tools/sync`. In tests, `memoryFolder().stopAfter(n)` interrupts the folder after
+its next `n` writes or removals. Reopen that same folder to finish a committed save or discard a
+staged one. The journal and local history live under `.automata/`.
+
 ### Find references and rename an id
 
 Run `npx automata check --graph` to see the ids, references and code mentions as JSON. In MCP use

@@ -1,6 +1,8 @@
 // Step 9 criterion 8: while a game runs with `npm run dev`, a changed content file of the game's own kind (or of no
 // kind's shape) is sent to the page; a framework file loads the page again; a file the game does not list is ignored.
 // And none of it is in a game's build (`apply: 'serve'`).
+import { memorySync, kind } from '@automataframework/core'
+import { z } from 'zod'
 import { describe, expect, test } from 'bun:test'
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -114,6 +116,49 @@ describe('the plugin on a stand-in server', () => {
       '{ "id": "content/tunes.json" }',
     ])
   })
+  test('a committed edit reaches the page once even if the file watcher also reports it', async () => {
+    const root = game()
+    const level = kind({ name: 'level', format: 1, path: 'content/{id}.json', schema: z.looseObject({}) })
+    const screen = kind({ name: 'screen', format: 1, path: 'screens/{id}.json', schema: z.looseObject({}) })
+    const port = memorySync(
+      new Map([
+        ['level', level],
+        ['screen', screen],
+      ]),
+    )
+    const plugin = liveContent({ root, sync: async () => port })
+    const { sent, heard, server } = standIn()
+    await (plugin.configureServer as (server: unknown) => Promise<void>)(server)
+    const file = 'content/level.json'
+    const value = { format: 1, id: 'level', kind: 'level', coins: 4 }
+    const path = join(root, 'public', file)
+    writeFileSync(path, JSON.stringify(value))
+    await port.submit({
+      id: 'one',
+      base: 0,
+      author: 'editor',
+      label: 'Add level',
+      ops: [{ op: 'createFile', file, value }],
+    })
+    expect(sent).toEqual([
+      { type: 'custom', event: contentEvent, data: { id: 'level', path: file, text: JSON.stringify(value) } },
+    ])
+    heard('change', path)
+    expect(sent).toHaveLength(1)
+    const menu = 'screens/menu.json'
+    await port.submit({
+      id: 'two',
+      base: 1,
+      author: 'editor',
+      label: 'Add menu',
+      ops: [{ op: 'createFile', file: menu, value: { format: 1, id: 'menu', kind: 'screen' } }],
+    })
+    expect(sent.slice(1)).toEqual([{ type: 'full-reload' }])
+    heard('change', join(root, 'public', menu))
+    expect(sent).toHaveLength(2)
+    await port.close()
+  })
+
   test("runs only on the dev server, and adds the page's script that hands a change to the game", () => {
     const plugin = liveContent()
     expect(plugin.apply).toBe('serve')

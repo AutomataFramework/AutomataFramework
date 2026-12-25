@@ -14,6 +14,7 @@
   "content",
   "pipelines",
   "transactions",
+  "sync",
   "project",
   "schedule",
   "view",

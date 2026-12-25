@@ -9,7 +9,7 @@ import { automata as words } from './words/plugin.ts'
  * The game's own words (see `words/plugin.ts`), the `?debug` library's licence kept in the game's build, and, with
  * `npm run dev` only, a changed content file taken live (see `live/plugin.ts`).
  */
-export const automata = (options: { root?: string } = {}): Plugin[] => [
+export const automata = (options: Parameters<typeof liveContent>[0] = {}): Plugin[] => [
   words(options),
   roomLoader(options),
   keepDebugLicence(),

@@ -45,6 +45,10 @@ For tests that assemble a title at runtime, the table shows the title expression
 
 | Journey | Test | Title |
 | --- | --- | --- |
+| Try a feel row, sprite pose and player settings, then disconnect | `tests/previews.test.ts` | "A-30c disconnect restores the stage pose, feel row and access without simulation events" |
+| Sample a figure without writing its joints | `tests/previews.test.ts` | "A-30c a figure samples a clip into separate joint matrices until disconnect" |
+| Audition sounds, inspect gains and move the ear | `packages/core/tests/features/audio/previews.spec.ts` | "A-30c offline auditions follow the audio clock and leave the live mix and simulation alone" |
+| Check screens by size and language, then restore the page | `packages/shell/tests/journeys/previews.spec.ts` | "A-30c screen checks find nine planted faults and leave the shell and saved settings intact" |
 | Inspect a game and sample declared channels once per tick | `tests/remote.test.ts` | "A-30b channel samples are once per tick and cannot change replay state" |
 | Stop before a sequence step and replay placement, events and sequences | `tests/remote.test.ts` | "A-30b sequence marks rewind to the preceding tick and recorded commands replay" |
 | Pause at adjacent sequence steps | `tests/remote.test.ts` | "A-30b continue after a single-tick step stops before the adjacent mark" |
@@ -52,6 +56,16 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Keep replayed samples out of live ticks | `tests/remote.test.ts` | "A-30b seek keeps replayed monitor values out of new ticks" |
 | Reject development commands in online rooms | `tests/remote.test.ts` | "A-30b online rooms reject %s" |
 | Reject a missing session and remote writes without permission | `tests/remote.test.ts` | "A-30b ports fail closed before dispatch and check each request" |
+
+The A-30c shell audit covered 15 screens in English and Spanish at six sizes (180 combinations per profile).
+Chromium and WebKit reported three labels wrapping onto a second line in Spanish at 360 × 640.
+
+- `settings` shows “Mostrar cuadros por segundo” on two lines.
+- `controls-screen` shows “Tocar en vez de mantener” on two lines.
+- `saves` shows “Guardar una copia en este dispositivo” on two lines.
+
+The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`, `access`, `colours`,
+`move-controls`, `save`, `win`, `lose` or `credits-screen`. Each run attaches its own report to the journey.
 
 ## Live device preview
 

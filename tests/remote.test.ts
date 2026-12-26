@@ -94,8 +94,8 @@ test('A-30b channel samples are once per tick and cannot change replay state', a
   expect(hashState(other)).toBe(hashState(simulation))
   expect(() => monitor(simulation, 'agent', 4)).toThrow('Closest names: "agents"')
   await Promise.all(
-    ['screens.check', 'sound.preview', 'toString', 'feel.preview', 'animation.preview', 'access.preview'].map(
-      (method) => expect(call(method)).rejects.toMatchObject({ code: -32601, message: 'Method not found' }),
+    ['unknown.method', 'toString', '__proto__'].map((method) =>
+      expect(call(method)).rejects.toMatchObject({ code: -32601, message: 'Method not found' }),
     ),
   )
   await expect(call('unknown', '😀'.repeat(1048576))).rejects.toThrow('4 MB')

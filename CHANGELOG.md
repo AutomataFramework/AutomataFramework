@@ -8,7 +8,15 @@
 - Register targets through `ToolModule.targets`. The `export` kind stores target settings and game tags in `config/export.json`. Exports apply those tags after the target tags and keep author files out of the build.
 - Use `packZip` from `@automataframework/tools/sync` to pack an existing folder in a browser.
 
-<!-- Public API: ba5ea6ddd0945c26ef50afc5a219516e36af1d774c663d23e03ca8606b11f83a -->
+<!-- Public API: 6a261d2b620ee7937dd470930fb1d2c8a83684648f4c58dc22eb792542bb50b0 -->
+
+### A-30c - Try changes in a running development game
+
+- Use `feel.preview`, `animation.preview` and `access.preview` to try an impact, pose or player settings for this connection.
+- Audition a sound or transition with `sound.preview`, inspect gain factors with `sound.heard` and move the listener with `sound.moveEar`. Disconnecting clears the previews.
+- Use `screens.check` to measure screens by language and size. Core exports `SoundPreviewRequest`, `SoundPreviewResult`, `HeardSound` and `ScreenProblem`.
+
+<!-- Public API: a2db0c8129b26a487ca3cf450bf72bee02b3fde2178988eddf6572eab05c5342 -->
 
 ### A-31 - Configure tools and edit content
 

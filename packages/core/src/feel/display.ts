@@ -11,7 +11,7 @@ import type { FeelEntry } from './table.ts'
 type Burst = { file: Emitter; startTick: number; impact: Impact }
 type Stretch = { startTick: number; amount: number; ticks: number; impact: Impact; flash: number }
 type Shake = { tick: number; strength: number; seed: number }
-type Frame = {
+export type Frame = {
   shake?: Shake | undefined
   bursts: (Burst & { time: EmitterTime })[]
   targets: Map<unknown, { squash: number; flash: number }>
@@ -38,10 +38,10 @@ export function feelTarget(renderer: Renderer, source: unknown) {
   if (renderer.plan?.moduleNames?.includes('feel')) return renderer.shared(feelFrame).targets.get(source)
 }
 
-export function displayOf(simulation: Simulation) {
+export function displayOf(simulation: Simulation, clock = () => gameTick(simulation)) {
   let shake: Shake | undefined
   function impulse(strength: number, seed: number) {
-    shake = { tick: gameTick(simulation), strength, seed }
+    shake = { tick: clock(), strength, seed }
   }
   let bursts: Burst[] = []
   let stretches: Stretch[] = []
@@ -51,42 +51,41 @@ export function displayOf(simulation: Simulation) {
     const count = Math.round(source.count * scale)
     if (!count) return
     const file = { ...source, count, seed: source.seed ^ seed }
-    bursts.push({ file, startTick: gameTick(simulation), impact })
+    bursts.push({ file, startTick: clock(), impact })
   }
   function stretch(row: FeelEntry, impact: Impact, flash: number) {
     if (impact.target === undefined || (!row.squash && !flash)) return
     const subject = thingOf(simulation, impact.target, impact.player)
     if (!subject && checking) throw Error('No feel target named "' + impact.target + '".')
     if (!subject) return
-    const now = gameTick(simulation)
+    const now = clock()
     if (flash && now !== flashed) {
       if (now - flashed < ticksPerSecond / 3) flash = 0
       else flashed = now
     }
     const { amount = 0, ticks = 0 } = row.squash ?? {}
-    stretches.push({ startTick: gameTick(simulation), impact, amount, ticks, flash })
+    stretches.push({ startTick: clock(), impact, amount, ticks, flash })
   }
   // Keep earlier bursts visible. The corrected ticks rebuild their own bursts, including identical copies.
   function rewind() {
-    const now = gameTick(simulation)
+    const now = clock()
     if (shake && shake.tick >= now) shake = undefined
     bursts = bursts.filter(({ startTick }) => startTick < now)
     stretches = stretches.filter(({ startTick }) => startTick < now)
     flashed = stretches.reduce((last, item) => (item.flash ? Math.max(last, item.startTick) : last), -Infinity)
   }
   function expire() {
-    const now = gameTick(simulation)
+    const now = clock()
     if (bursts.length) bursts = bursts.filter(({ file, startTick }) => now - startTick < file.life * ticksPerSecond)
     if (stretches.length)
       stretches = stretches.filter(({ startTick, ticks }) => now - startTick < Math.max(ticks, ticksPerSecond / 3))
   }
-  function prepare(renderer: Renderer) {
-    const frame = renderer.shared(feelFrame)
+  function prepare(renderer: Renderer, frame = renderer.shared(feelFrame)) {
     frame.shake = shake
     frame.targets.clear()
     frame.bursts.length = 0
     const motion = rendererHost(renderer).motion
-    const tick = gameTick(simulation)
+    const tick = clock()
     for (const request of bursts) {
       if (motion && request.file.lessMotion === 'none') continue
       const { startTick } = request

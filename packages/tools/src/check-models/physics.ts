@@ -4,6 +4,7 @@ import type { ZodType } from 'zod'
 import type { KindMap } from './read-model.ts'
 
 type PhysicsModule = {
+  physicsKinds2D?: KindMap
   physicsKinds3D: KindMap & Record<'physics3D' | 'movement3D', KindMap[string]>
   physicsComponents3D: Record<string, ZodType>
   physicsProblems3D(

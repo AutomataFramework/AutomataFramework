@@ -57,18 +57,18 @@ test('compound shapes move as one and invalid additions leave the id available',
   const box = fallingBox(engine)
   try {
     const collapsed: BodyDescription3D = {
-      type: 'fixed',
+      type: 'static',
       shapes: [{ shape: 'hull', points3D: [point(0), point(1), point(2), point(3)] }],
     }
     expect(() => addBody3D(box.own, 'actor', collapsed, point(0))).toThrow('four points')
     expect(() => bodyPosition3D(box.own, 'actor')).toThrow('Add body')
-    const sphere: BodyDescription3D = { type: 'fixed', shapes: [{ shape: 'sphere', radius: 1 }] }
+    const sphere: BodyDescription3D = { type: 'static', shapes: [{ shape: 'sphere', radius: 1 }] }
     expect(() => addBody3D(box.own, 'box', sphere, point(0))).toThrow('another body')
     expect(() =>
       addBody3D(box.own, 'actor', { ...sphere, shapes: [{ shape: 'sphere', radius: 1, layer: 'missing' }] }, point(0)),
     ).toThrow('Add layer')
     expect(() =>
-      addBody3D(box.own, 'actor', JSON.parse('{"type":"fixed","shapes":[{"shape":"mesh","model":"wall"}]}'), point(0)),
+      addBody3D(box.own, 'actor', JSON.parse('{"type":"static","shapes":[{"shape":"mesh","model":"wall"}]}'), point(0)),
     ).toThrow()
     addBody3D(
       box.own,

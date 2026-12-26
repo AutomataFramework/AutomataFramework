@@ -1,3 +1,4 @@
+import { rigidDescription, requirePosition } from '../shared/body.ts'
 import type { PhysicsSource } from '../world/world.ts'
 import type { Model3D } from '@automataframework/3d/scene'
 import { type Quaternion3D, type Vector3D } from '@automataframework/core'
@@ -83,8 +84,7 @@ export function addBody3D(
   if (live.bodies.has(id)) throw new Error(`Choose another body name because "${id}" is already in use.`)
   const data = readBody3D(description)
   const shapes = data.shapes.map((shape) => describeShape(shape, live.layers, models, meshScale))
-  const rigid = Rapier.RigidBodyDesc
-  const settings = data.type === 'kinematic' ? rigid.kinematicVelocityBased() : rigid[data.type]()
+  const settings = rigidDescription(Rapier.RigidBodyDesc, data)
   settings.setTranslation(position3D.x, position3D.y, position3D.z)
   if (rotation3D) settings.setRotation(rotation3D)
   if (data.lockRotation) settings.lockRotations()
@@ -154,5 +154,13 @@ export function setShapeEnabled3D(source: PhysicsSource, id: string, shape: numb
   if (!Number.isInteger(shape) || shape < 0 || shape >= body.numColliders())
     throw new Error(`Choose an existing shape on body "${id}".`)
   body.collider(shape).setEnabled(enabled)
+  delete liveWorld(source).saved
+}
+
+export function moveBodyTo3D(source: PhysicsSource, id: string, position3D: Vector3D, rotation3D?: Quaternion3D) {
+  const body = bodyOf(source, id)
+  requirePosition(id, body, Rapier.RigidBodyType.KinematicPositionBased)
+  body.setNextKinematicTranslation(position3D)
+  if (rotation3D) body.setNextKinematicRotation(rotation3D)
   delete liveWorld(source).saved
 }

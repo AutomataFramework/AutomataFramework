@@ -8,6 +8,8 @@ there: [the shell](packages/shell/THIRD_PARTY_NOTICES.md) and [the art tools](pa
 | --- | --- | --- | --- |
 | [`nanostores`](https://github.com/nanostores/nanostores) | 1.5.5 | MIT | `core` and `shell` |
 | [`@nanostores/deepmap`](https://github.com/nanostores/deepmap) | 1.0.0 | MIT | `core` |
+| [`@dimforge/rapier2d-deterministic-compat`](https://github.com/dimforge/rapier.js) | 0.21.0 | Apache-2.0 | `physics/2d` |
+| [`@dimforge/rapier3d-deterministic-compat`](https://github.com/dimforge/rapier.js) | 0.21.0 | Apache-2.0 | `physics` |
 | [`three`](https://github.com/mrdoob/three.js) | 0.188.0 | MIT | `core` (the `/render` entry only), `2d` and `3d` |
 
 `three` brings no package of its own. `@types/three` 0.188.0 is MIT and is used for development only.

@@ -1433,6 +1433,16 @@ exports[`prefab3D editor schema 1`] = `
                       "label": "Never turns",
                     },
                   },
+                  "movedBy": {
+                    "enum": [
+                      "velocity",
+                      "position",
+                    ],
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Moved by",
+                    },
+                  },
                   "shapes": {
                     "items": {
                       "oneOf": [
@@ -2349,8 +2359,8 @@ exports[`prefab3D editor schema 1`] = `
                   },
                   "type": {
                     "enum": [
-                      "fixed",
-                      "dynamic",
+                      "static",
+                      "rigidbody",
                       "kinematic",
                     ],
                     "type": "string",
@@ -3802,6 +3812,16 @@ exports[`prefab3D editor schema 1`] = `
                             "label": "Never turns",
                           },
                         },
+                        "movedBy": {
+                          "enum": [
+                            "velocity",
+                            "position",
+                          ],
+                          "type": "string",
+                          "x-automata": {
+                            "label": "Moved by",
+                          },
+                        },
                         "shapes": {
                           "items": {
                             "oneOf": [
@@ -4718,8 +4738,8 @@ exports[`prefab3D editor schema 1`] = `
                         },
                         "type": {
                           "enum": [
-                            "fixed",
-                            "dynamic",
+                            "static",
+                            "rigidbody",
                             "kinematic",
                           ],
                           "type": "string",

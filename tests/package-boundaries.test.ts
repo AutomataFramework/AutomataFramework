@@ -17,6 +17,7 @@ function violations(file: string, text: string) {
   const look = lookOf(file)
   return references(file, text)
     .filter(({ value: specifier, start }) => {
+      if (name !== 'build-3d' && /^(?:navcat|math)(?:\/|$)/.test(specifier)) return true
       if (name !== 'physics' && specifier.startsWith('@dimforge/rapier2d')) return true
       if ((name === '2d' || name === '3d') && /^@automataframework\/physics(?:\/|$)/.test(specifier)) return true
       if (name === 'physics' && /^@automataframework\/2d(?:\/|$)/.test(specifier))
@@ -133,6 +134,13 @@ test('source that runs in a browser never declares anything with `using`', () =>
   expect(found).toEqual([])
 })
 
+test('K-52 simulation code cannot use the mesh baker or its maths', () => {
+  const system = join(packages, 'worlds/src/agents/walk.ts')
+  expect(
+    violations(system, "import { findPath } from 'navcat'; import('navcat/blocks'); import type { Vec3 } from 'math'"),
+  ).toEqual(['navcat', 'navcat/blocks', 'math'])
+})
+
 test('the public sectors kinds entry has no transitive Node imports', async () => {
   const entry = Bun.resolveSync('@automataframework/build-3d/kinds', import.meta.dirname)
   expect(entry).toBe(join(packages, 'build-3d/src/kinds.ts'))
@@ -143,9 +151,15 @@ test('the public sectors kinds entry has no transitive Node imports', async () =
         specifier.startsWith('node:') || isBuiltin(specifier),
         `${relative(packages, file)} imports ${specifier}`,
       ).toBe(false)
+      expect(specifier, relative(packages, file)).not.toMatch(/^(?:navcat|math)(?:\/|$)/)
       files.add(Bun.resolveSync(specifier, dirname(file)))
     }
   }
+  const bundle = await Bun.build({ entrypoints: [entry], target: 'browser', metafile: true })
+  expect(bundle.success).toBe(true)
+  expect(
+    Object.keys(bundle.metafile!.inputs).filter((path) => /node_modules[\\/](navcat|math)[\\/]/.test(path)),
+  ).toEqual([])
   const { sectorsKinds3D, blueprint3D } = await import('@automataframework/build-3d/kinds')
   const scene = await import('@automataframework/3d/scene')
   const plan = await import('@automataframework/build-3d/plan')
@@ -174,6 +188,15 @@ for (const look of ['modern', 'vintage']) {
     }
   })
 }
+
+test('K-63 the builder and navcat resolve the same exact math version', () => {
+  expect(dependencies('build-3d')).toMatchObject({ navcat: '0.5.0', math: '0.2.0' })
+  const lock = readFileSync(join(packages, '../pnpm-lock.yaml'), 'utf8')
+  const versions = new Set(lock.match(/^ {2}'?(?:navcat|math)@[^:'(]+/gm))
+  expect([...versions]).toEqual(['  math@0.2.0', '  navcat@0.5.0'])
+  expect(lock).toMatch(/^overrides:\s+math: 0\.2\.0$/m)
+  expect(lock).toMatch(/^  navcat@0\.5\.0[^:]*:\s+dependencies:\s+math: 0\.2\.0$/m)
+})
 
 test('one exact version of three serves every package that draws', () => {
   for (const name of ['core', '2d', '3d']) {

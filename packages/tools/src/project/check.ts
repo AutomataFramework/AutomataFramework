@@ -8,6 +8,7 @@ import { themeProblems } from '../check-look/contrast.ts'
 import { playerWords } from '../check-words/player-words.ts'
 import { multiplayerProblems } from '../check-words/players.ts'
 import { homeScreenProblems } from '../check-look/home-screen.ts'
+import { navigationNotes } from '../check-content/navigation.ts'
 import { ruleProblems } from '../check-content/rules.ts'
 import { sectionProblems } from '../check-content/sections.ts'
 import { tagProblems } from '../check-content/tags.ts'
@@ -59,6 +60,7 @@ export const check = {
     const form = gated.manifest ? formProblems(io.cwd, gated.kinds) : []
     const checked = gated.checked
     const files = checked ? contentFiles(io.cwd, checked) : []
+    navigationNotes(files, io.say)
     for (const file of files) {
       if (file.kind !== 'cameras3D') continue
       const rig = file.value as Record<string, unknown>

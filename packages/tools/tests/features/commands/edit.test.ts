@@ -123,6 +123,21 @@ test('an accepted batch is one group, which can be undone as a whole', async () 
   if (back.ok) expect(back.files).toEqual(project.files)
 })
 
+test('edit moves a named path point and preserves the path uid and canonical form', async () => {
+  const dir = templateGame()
+  const file = 'content/patrol.json'
+  const example = text('docs/examples', 'path2D.json').replaceAll('\r\n', '\n')
+  const manifest = json(dir, 'public/automata.json')
+  manifest.content.push({ id: 'patrol', kind: 'path2D', path: file })
+  writeFileSync(join(dir, 'public/automata.json'), JSON.stringify(manifest))
+  writeFileSync(join(dir, 'public', file), example)
+  const result = await edit(dir, [
+    { op: 'set', file, path: ['points', { id: 'hill' }, 'position2D', 'x'], from: 20, to: 24 },
+  ])
+  expect(result.code).toBe(0)
+  expect(text(dir, 'public/' + file)).toBe(example.replace('"x": 20', '"x": 24'))
+})
+
 test('a file, its line in the manifest and the words of the game change in one edit', async () => {
   const dir = templateGame()
   const entry = { id: 'hill', kind: 'scene2D', path: 'content/hill.json' }

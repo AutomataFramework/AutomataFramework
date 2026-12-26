@@ -42,6 +42,7 @@
   "rules",
   "replay",
   "rollback",
+  "develop",
   "editor",
   "render/contract",
   "render/failures",

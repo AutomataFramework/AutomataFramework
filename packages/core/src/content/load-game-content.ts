@@ -53,8 +53,8 @@ export type Loaded = Content & {
   /** The ids changed by `replaceContent` since `takeReloaded` last took them. */
   reloaded: Set<string>
 }
-const key = Symbol('content')
-export const loadedIn = (own: SimulationHost): Loaded | undefined => own.parts.get(key) as Loaded | undefined
+export const loadedKey = Symbol('content')
+export const loadedIn = (own: SimulationHost): Loaded | undefined => own.parts.get(loadedKey) as Loaded | undefined
 
 /** The file's own data in its own order, with what a `default` in the game's shape adds behind it. */
 function filled(written: unknown, checked: unknown): unknown {
@@ -289,21 +289,17 @@ export async function loadGame(
       ? []
       : manifest.content.flatMap((entry) => (entry.episode === undefined ? [] : [entry.episode])),
   )
-  const current = snapshotOf(manifest.content, files, 0)
+  const source = { written, manifest, kinds, links, locations }
   const loaded: Loaded = {
-    written,
-    manifest,
+    ...source,
     files,
-    current,
-    kinds,
-    links,
-    locations,
+    current: snapshotOf(manifest.content, files, 0, source),
     episodes: new Map(),
     episodesIn,
     reloaded: new Set(),
   }
   for (const episode of episodesIn) loaded.episodes.set(episode, Promise.resolve(ok(undefined)))
-  into.parts.set(key, loaded)
+  into.parts.set(loadedKey, loaded)
   return ok({ manifest, files })
 }
 
@@ -314,7 +310,9 @@ export const loadedOrThrow = (own: SimulationHost): Loaded => {
 }
 
 export function publish(loaded: Loaded, files: Content['files']): readonly string[] {
-  const next = snapshotOf(loaded.manifest.content, files, loaded.current.revision + 1)
+  const { written, manifest, kinds, links, locations } = loaded
+  const source = { written, manifest, kinds, links, locations }
+  const next = snapshotOf(manifest.content, files, loaded.current.revision + 1, source)
   return swapContent(loaded, next)
 }
 

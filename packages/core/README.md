@@ -734,3 +734,33 @@ The first New Game+ has `start.plus.cycle` equal to 1. Each later cycle adds one
 Keep the returned value JSON-safe so saves and recorded plays can reproduce the start.
 Add `{ part: 'plus', from, step }` to the game definition's `versions` to update older kept values.
 Episode changes still use `carry` within each run.
+
+### Inspect a recording
+
+Add `...(import.meta.env.DEV ? [developModule()] : [])` to the game's modules.
+After the first draw, read `renderer.shared(timeTravel)` to pause, seek and step the running game.
+A seek drops effects. Resuming before the end offers the old Play file as a download before the new branch starts.
+Pass `offer(play)` to handle that file yourself. In Node, the last offered file is also available as `discarded`.
+
+```ts
+import { createTimeTravel } from '@automataframework/core'
+
+using travel = createTimeTravel(plan, content, play)
+travel.seek(travel.last)
+const end = travel.snapshot()
+travel.seek(travel.last - 10)
+travel.step()
+const nearby = travel.inspect.entities({ trait: 'position2D' })
+const changes = travel.inspect.changes(travel.tick - 1)
+const rules = travel.inspect.rules(travel.tick - 1)
+travel.restore(end)
+```
+
+The Node tool indexes the Play file once and opens paused at the first retained tick. Steps use recorded
+inputs until the end, then empty input. The tick counts input frames, including freezes. The last 600 ticks
+have a memento every 30 ticks by default. Older positions use one every 300 ticks. Set `every` to a wider
+interval for large worlds and read `mementoBytes` for the UTF-8 size of the retained mementos as JSON.
+
+Outside time travel, call `const stop = listenToRules(host)` before reading `ruleTraces(host)`.
+Call `stop()` when the tool closes. While listening, even the conditions after a failure run, so keep
+custom conditions free of side effects.

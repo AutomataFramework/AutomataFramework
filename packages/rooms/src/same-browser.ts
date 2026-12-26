@@ -1,10 +1,13 @@
+import { localPort, type Clock, type Host } from './demo/local.ts'
 import { createRooms } from './logic.ts'
 import { type RoomListener, type RoomPort, serverMessage } from './protocol.ts'
 
 const channelName = 'automata-rooms'
-
 /** Run once in the demo's host tab. Each player, including the host, opens a separate port. */
-export function hostSameBrowser(name = channelName) {
+export function hostSameBrowser(name?: string): () => void
+export function hostSameBrowser(clock: Clock): Host
+export function hostSameBrowser(name: string | Clock = channelName) {
+  if (typeof name !== 'string') return createRooms(name)
   const channel = new BroadcastChannel(name)
   const post = channel.postMessage.bind(channel)
   const rooms = createRooms({ now: Date.now, dice: () => crypto.getRandomValues(new Uint32Array(1))[0]! })
@@ -43,7 +46,8 @@ export function hostSameBrowser(name = channelName) {
   }
 }
 
-export function sameBrowser(listener: RoomListener, name = channelName): RoomPort {
+export function sameBrowser(listener: RoomListener, name: string | Host = channelName): RoomPort {
+  if (typeof name !== 'string') return localPort(listener, name)
   const channel = new BroadcastChannel(name)
   const post = channel.postMessage.bind(channel)
   const from = crypto.randomUUID()

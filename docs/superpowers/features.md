@@ -8,6 +8,19 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`, or `pnpm test:browser:
 The rest run with `pnpm test`, or `pnpm test:pkg <package>` after `pnpm build`.
 For tests that assemble a title at runtime, the table shows the title expression from the test file.
 
+## Time travel and test states
+
+| Journey | Test | Title |
+| --- | --- | --- |
+| Scrub a long recording and start a new branch | `packages/core/tests/features/develop/travel.test.ts` | "the last 600 ticks each cost at most 29 updates, including the partial first interval" |
+| Inspect each change in a frame and seek silently | `packages/core/tests/features/develop/travel.test.ts` | "a renderer watches three steps per draw, pauses the game and suppresses seek effects" |
+| Find a failed rule without changing the game | `packages/core/tests/features/develop/travel.test.ts` | "only a listening tool evaluates later conditions and sees failed rules without changing hashes" |
+| Move between recorded content revisions | `packages/core/tests/features/plays/edits.test.ts` | "seeking across edits restores the content at the memento and keeps the caller files" |
+| Download the original recording before branching | `packages/shell/tests/journeys/live-content.spec.ts` | "a development renderer rewinds the running game and downloads the previous branch" |
+| Play from a named test state | `packages/tools/tests/features/commands/test-states.test.ts` | "play --state opens a command or a play at a specific tick, then accepts more input" |
+| Detect a broken save migration | `packages/tools/tests/features/commands/test-states.test.ts` | "check migrates every old save and rejects damage, the wrong version and mismatched expectations" |
+| Reproduce a two-player match on a delayed connection | `packages/shell/tests/features/online-play/preview.test.ts` | "two previews reproduce packet loss, corrections and the same confirmed game" |
+
 ## Live device preview
 
 | Journey | Test | Title |

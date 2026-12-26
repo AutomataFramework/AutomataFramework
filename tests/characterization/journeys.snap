@@ -938,6 +938,7 @@
   "shell/tests/journeys/live-content.spec.ts / G60 · development skips required full screen with one note",
   "shell/tests/journeys/live-content.spec.ts / a change saved while the page is hidden is taken once it shows again and play goes on",
   "shell/tests/journeys/live-content.spec.ts / a changed screen file loads the page again, as a words file does",
+  "shell/tests/journeys/live-content.spec.ts / a development renderer rewinds the running game and downloads the previous branch",
   "shell/tests/journeys/live-content.spec.ts / a file with a mistake shows the card while the game plays on; fixed, the card goes and the change is taken",
   "shell/tests/journeys/live-content.spec.ts / a level changed on the menu is the one New game plays, with no page load",
   "shell/tests/journeys/live-content.spec.ts / a star moved in play is where the file says within 2 s, the tick goes on, and the page is not loaded again",

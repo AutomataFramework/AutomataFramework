@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-30a · Inspect a play and start from a test state
+
+- Add `developModule()` in development to seek, step and inspect a game. In Node, open a recording with `createTimeTravel`. Call `listenToRules` before reading `ruleTraces` outside the tool.
+- Open a [test state](docs/examples/testState.json) with `automata play --state first-turn`. The check command loads saved states through game version steps and checks their expectations.
+- Run two local clients with `previewRoom` from `@automataframework/shell/live`. Use the same seed to repeat network delays and packet loss.
+
+<!-- Public API: 43df103d93a6959cf8f9fe3cd93cbe3e7c417d7656ac0d2f4941a95f7f0d0f6b -->
+
 ### A-27a · Direct a game
 
 - Use `directorModule` from `@automataframework/extensions/director` to run [story phases](docs/examples/director.json) and [mission beats](docs/examples/mission.json). A rule or sequence can request a phase. Saves keep pending requests and remember which conditions already held.

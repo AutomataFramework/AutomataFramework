@@ -106,6 +106,7 @@ export const check = {
       ...startProblems(io.cwd),
       ...skillProblems(io.cwd, input.fix === true, undefined, io.say),
       ...(await gameProblems(io.cwd, {
+        gameId: gated.manifest?.id ?? '',
         files,
         extensions: gated.extensions,
         content: gated.loaded,

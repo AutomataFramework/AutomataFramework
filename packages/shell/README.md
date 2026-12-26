@@ -473,3 +473,25 @@ No input enters the recording while the host waits.
 
 Online games use [room protocol 2](../rooms/README.md#wait-for-a-load). If a connected server
 ignores a room request for five seconds, the shell explains that one game needs an update.
+
+### Preview two clients
+
+In development, open a local match from `@automataframework/shell/live`. Supply the game that the two
+clients will run. Omitting it opens an empty match for testing the connection.
+
+```ts
+import { previewRoom } from '@automataframework/shell/live'
+
+const room = await previewRoom({ players: 2, delayTicks: 6, lossShare: 0.15, seed: 21, game })
+try {
+  for (const inputs of frames) room.step(inputs)
+  room.flush()
+  const ends = room.clients.map((client) => client.play()?.end)
+} finally {
+  room.close()
+}
+```
+
+The local relay uses the same room protocol as two tabs. Each input packet waits up to `delayTicks`.
+A lost packet retries on the next tick, keeping delivery ordered. `flush()` waits for queued inputs and
+corrections in simulated time. Use `room.dropped` to count the lost attempts.

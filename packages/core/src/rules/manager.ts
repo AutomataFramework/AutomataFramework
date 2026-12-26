@@ -34,6 +34,21 @@ import {
 } from '../rule-content/schema.ts'
 
 export type { FiredRule } from '../world/host.ts'
+const listenersKey = Symbol('rule listeners')
+type RuleListener = (trace: RuleTrace) => void
+function listening(own: SimulationHost) {
+  return own.parts.get(listenersKey) as Set<RuleListener> | undefined
+}
+/** While a tool listens, test every condition and keep the most recent results on the host. */
+export function listenToRules(own: SimulationHost, receive: RuleListener = () => {}) {
+  const active = listening(own) ?? new Set<RuleListener>()
+  own.parts.set(listenersKey, active)
+  active.add(receive)
+  return () => {
+    active.delete(receive)
+    if (!active.size && listening(own) === active) own.parts.delete(listenersKey)
+  }
+}
 export const ruleTraces = (own: SimulationHost): readonly RuleTrace[] => own.traces
 export const firedRules = (own: SimulationHost): readonly FiredRule[] => own.rules
 /** Call in init to start a new history when reusing the same context. */
@@ -121,9 +136,12 @@ function ready(rule: Rule, memory: RuleMemory, tick: number): boolean {
 /** The registry holds definitions only. Each game state supplies its own facts and repeat history. */
 export function createRuleManager<Subject = undefined>(world?: WorldStateFile) {
   const qualities = new Map(world?.qualities.map((row) => [row.id, row]))
-  function evaluator(event: RuleEvent<Subject>) {
-    return evaluate(event, qualities, (name, context, params) =>
-      registered(conditions, 'condition', name)(context, params),
+  function evaluator(event: RuleEvent<Subject>, complete = true) {
+    return evaluate(
+      event,
+      qualities,
+      (name, context, params) => registered(conditions, 'condition', name)(context, params),
+      complete,
     )
   }
   const triggers = new Map<string, Rule[]>()
@@ -265,7 +283,7 @@ export function createRuleManager<Subject = undefined>(world?: WorldStateFile) {
     },
     test(memory: RuleMemory, tests: readonly WrittenCondition[], options: RuleOptions<Subject>): boolean {
       const event = { ...options, trigger: '', memory }
-      const trace = evaluator(event)
+      const trace = evaluator(event, false)
       return tests.every((condition) => trace(condition).passed)
     },
     run(
@@ -293,29 +311,35 @@ export function createRuleManager<Subject = undefined>(world?: WorldStateFile) {
       const event = { ...options, simulation, view: simulation, trigger, memory }
       for (const listener of listeners.get(trigger) ?? []) listener(event)
       type PendingTrace = RuleTrace & { ran: RuleTrace['ran'] }
-      const selected: { rule: Rule; trace: PendingTrace; list: RuleAction[] }[] = []
-      const trace = evaluator(event)
+      const selected: { rule: Rule; passed: boolean; trace: PendingTrace | undefined; list: RuleAction[] }[] = []
       const host = hostOf(simulation.state)
+      const tools = listening(host)
+      const notifications: RuleTrace[] | undefined = tools && []
+      const trace = evaluator(event, !!tools)
       for (const rule of rulesOf(trigger)) {
         if (!ready(rule, memory, tick) || !matchesFilter(event, rule.filter)) continue
-        const tested = rule.when.map(trace)
-        const passed = tested.every((one) => one.passed)
-        const result: PendingTrace = { tick, rule: rule.id, trigger, passed, conditions: tested, ran: 'nothing' }
-        host.traces.unshift(result)
-        if (host.traces.length > 20) host.traces.pop()
+        const tested = tools && rule.when.map(trace)
+        const passed = tested ? tested.every((one) => one.passed) : rule.when.every((one) => trace(one).passed)
+        let result: PendingTrace | undefined
+        if (tested && tools) {
+          result = { tick, rule: rule.id, trigger, passed, conditions: tested, ran: 'nothing' }
+          host.traces.unshift(result)
+          if (host.traces.length > 20) host.traces.pop()
+          notifications?.push(result)
+        }
         const list = passed ? rule.then : rule.else
         if (!list?.length) continue
         for (const action of list)
           if (action.type === 'custom' && !simulation.plan.actions.has(action.name))
             registered(actions, 'action', action.name)
-        selected.push({ rule, trace: result, list })
+        selected.push({ rule, passed, trace: result, list })
         if (passed && options.mode !== 'all') break
       }
       const fired: string[] = []
-      for (const { rule, trace: result, list } of selected) {
+      for (const { rule, passed, trace: result, list } of selected) {
         if (!ready(rule, memory, tick)) continue
-        result.ran = result.passed ? 'then' : 'else'
-        if (result.passed) {
+        if (result) result.ran = passed ? 'then' : 'else'
+        if (passed) {
           if (rule.repeat !== 'always' || !list.every((action) => presentationOnly(action, actions)))
             writeFact(memory.fired, rule.id, tick)
           fired.push(rule.id)
@@ -324,6 +348,7 @@ export function createRuleManager<Subject = undefined>(world?: WorldStateFile) {
         }
         for (const action of list) run(action, event, actions, qualities)
       }
+      if (notifications && tools) for (const result of notifications) for (const receive of tools) receive(result)
       return fired
     },
   }

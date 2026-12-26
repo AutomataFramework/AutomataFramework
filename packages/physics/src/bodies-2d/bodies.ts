@@ -1,9 +1,10 @@
+import { forget } from '../shared/characters.ts'
 import Rapier from '@dimforge/rapier2d-deterministic-compat'
 import { scale2D, type Vector2D } from '@automataframework/core'
 import type { PhysicsSource } from '../shared/snapshot.ts'
 import { rigidDescription, requirePosition } from '../shared/body.ts'
 import { collisionGroups } from '../world/layers.ts'
-import { liveWorld2D } from '../world-2d/world.ts'
+import { liveWorld2D, floorGroup } from '../world-2d/world.ts'
 import { readBody2D, type BodyDescription2D, type ShapeDescription2D } from '../world-2d/settings.ts'
 
 const radians = Math.PI / 180
@@ -63,6 +64,7 @@ export function addBody2D(
   live.bodies.set(id, body.handle)
   shapes.forEach((shape, index) => {
     const key = `${id}:${index}`
+    if (live.hasCapsule && data.shapes[index]!.oneWay) shape.setSolverGroups(floorGroup)
     live.colliders.set(key, live.world.createCollider(shape, body).handle)
     live.grounds.set(key, data.shapes[index]!.ground ?? 'default')
     if (data.shapes[index]!.oneWay) live.oneWay.add(key)
@@ -70,7 +72,7 @@ export function addBody2D(
   delete live.saved
 }
 
-function bodyOf(source: PhysicsSource, id: string) {
+export function bodyOf(source: PhysicsSource, id: string) {
   const live = liveWorld2D(source)
   const handle = live.bodies.get(id)
   if (handle === undefined) throw Error(`Add body "${id}" before using it.`)
@@ -87,6 +89,7 @@ export function removeBody2D(source: PhysicsSource, id: string) {
   }
   live.world.removeRigidBody(body)
   live.bodies.delete(id)
+  forget(live, id)
   delete live.saved
 }
 export function bodyPosition2D(source: PhysicsSource, id: string, into?: Vector2D) {

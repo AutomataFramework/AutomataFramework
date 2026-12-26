@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### A-25l - Floating characters in 2D and 3D
+
+- [Walk and jump in 2D](packages/physics/README.md#walk-and-jump-in-2d) or switch to top-down movement. Both dimensions share jump timing on the gameplay clock.
+- Pass either a scene literal or a loaded scene to `addSceneBodies2D`.
+- Add `characterController2D` or `characterController3D` to a scene object. Physics saves its jump and stride progress and triggers jump, landing and footstep events.
+- Set a positive `stepDistance` to change stride length. Existing 3D saves without scene characters keep their layout.
+
+<!-- Public API: f8834a43e600b0ce7285347ff5ab5e6cc74a059c46df54f0ff7d8b06eab59866 -->
+
 ### A-25g · Edit 2D objects in Automata Studio
 
 - Add parents, planes, visibility, tags and inline prefabs to `scene2D`. Use paths such as `step-0/bulb` to find and move a copy in [Lantern Bay](examples/lit2d/src/main.ts).

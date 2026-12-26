@@ -23,10 +23,18 @@ function* shapes(source: PhysicsSource, sensor: boolean, ask?: WorldAsk2D) {
     if (!collider.isEnabled() || collider.isSensor() !== sensor || !((collider.collisionGroups() >>> 16) & mask))
       continue
     const body = key.slice(0, key.lastIndexOf(':'))
-    if (!ask?.skip?.includes(body)) yield { body, collider, ground: live.grounds.get(key) ?? 'default' }
+    if (!ask?.skip?.includes(body))
+      yield { body, collider, oneWay: live.oneWay.has(key), ground: live.grounds.get(key) ?? 'default' }
   }
 }
-function cast(source: PhysicsSource, from: Vector2D, delta: Vector2D, ask?: WorldAsk2D, radius = 0) {
+export function cast(
+  source: PhysicsSource,
+  from: Vector2D,
+  delta: Vector2D,
+  ask?: WorldAsk2D,
+  radius = 0,
+  oneWayFrom?: number,
+) {
   const unit = liveWorld2D(source).pixelsPerMetre
   const reach = length2D(delta) / unit
   if (!reach) return null
@@ -35,12 +43,13 @@ function cast(source: PhysicsSource, from: Vector2D, delta: Vector2D, ask?: Worl
   const ray = new Rapier.Ray(origin, direction)
   const circle = radius > 0 ? new Rapier.Ball(radius / unit) : null
   let nearest: WorldHit2D | null = null
-  for (const { collider, body, ground } of shapes(source, false, ask)) {
+  for (const { collider, body, ground, oneWay } of shapes(source, false, ask)) {
     const hit = circle
       ? collider.castShape(still, circle, origin, 0, direction, 0, reach, true)
       : collider.castRayAndGetNormal(ray, reach, true)
     if (!hit) continue
     const distance = ('timeOfImpact' in hit ? hit.timeOfImpact : hit.time_of_impact) * unit
+    if (oneWay && oneWayFrom !== undefined && distance < oneWayFrom) continue
     if (nearest && distance >= nearest.distance) continue
     const normal = 'normal' in hit ? hit.normal : scale2D(hit.normal2, -1)
     const normal2D = length2D(normal) > 0 ? normalize2D(normal) : scale2D(direction, -1)

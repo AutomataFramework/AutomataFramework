@@ -2,6 +2,7 @@ import type { PhysicsSource } from '../world/world.ts'
 import {
   type Quaternion3D,
   angleOf,
+  jumpTiming,
   arcCosine,
   clamp,
   cosine,
@@ -19,14 +20,14 @@ import {
   setBodyVelocity3D,
 } from '../bodies/bodies.ts'
 import { capsuleFeet3D } from './capsule.ts'
-import { movementSchema3D, type FloatingCapsule3D, type MovementSettings3D } from './settings.ts'
+import { movementSchema3D, type FloatingCapsule3D, type MovementSettings3D } from '../world/movement.ts'
 import { worldQuery3D } from '../bodies/queries.ts'
 
 const radians = Math.PI / 180
 const seconds = 1 / ticksPerSecond
 const schema = movementSchema3D.shape.movement
 type Settings = ReturnType<typeof schema.parse>
-type Input = { direction3D: Vector3D; jumpHeld: boolean; jumpPressed: boolean; sprint: boolean }
+export type CharacterInput3D = { direction3D: Vector3D; jumpHeld: boolean; jumpPressed: boolean; sprint: boolean }
 function initialMotion(tick: number, height: number) {
   return {
     appeared: tick,
@@ -43,7 +44,7 @@ function initialMotion(tick: number, height: number) {
 }
 type Capsule = FloatingCapsule3D & { motion?: ReturnType<typeof initialMotion>; gravityScale?: number }
 
-function steer(capsule: Capsule, input: Input, velocity: Vector3D, settings: Settings) {
+function steer(capsule: Capsule, input: CharacterInput3D, velocity: Vector3D, settings: Settings) {
   const { facing3D: facing, grounded, slopeNormal3D: normal } = capsule
   let { x, z } = input.direction3D
   const length = Math.sqrt(x * x + z * z)
@@ -122,10 +123,20 @@ function slide(source: PhysicsSource, capsule: Capsule, rise: number, nudge: num
 export function moveFloatingCapsule3D(
   source: PhysicsSource,
   capsule: Capsule,
-  input: Input,
+  input: CharacterInput3D,
   tick: number,
   settings?: MovementSettings3D,
 ): void {
+  moveCapsule(source, capsule, input, tick, settings)
+}
+
+export function moveCapsule(
+  source: PhysicsSource,
+  capsule: Capsule,
+  input: CharacterInput3D,
+  tick: number,
+  settings?: MovementSettings3D,
+) {
   const rules = schema.parse(settings)
   const { id, grounded, floating } = capsule
   const velocity = bodyVelocity3D(source, id)
@@ -149,42 +160,32 @@ export function moveFloatingCapsule3D(
       if (drop >= rules.landDrop)
         capsule.landed = { tick, drop, speed: motion.fall, ground: capsule.ground, position3D: hit?.position3D ?? feet }
     }
-    motion.lastGround = tick
-    motion.extra = motion.air = motion.fall = 0
+    motion.air = motion.fall = 0
     motion.peak = feet.y
-    motion.cut = false
   } else {
     motion.air++
     motion.peak = Math.max(motion.peak, feet.y)
     motion.fall = Math.max(motion.fall, -velocity.y)
   }
   steer(capsule, input, velocity, rules)
-  if (input.jumpPressed) motion.pressed = tick
-  const regular = motion.lastGround !== null && tick - motion.lastGround <= rules.coyoteTicks
-  if (
-    rules.jumpSpeed &&
-    motion.pressed !== null &&
-    tick - motion.pressed <= rules.jumpBufferTicks &&
-    (regular || motion.extra < rules.airJumps)
-  ) {
-    if (!regular) motion.extra++
-    motion.lastGround = motion.pressed = null
-    motion.cut = false
+  const jump = jumpTiming(
+    { lastGround: motion.lastGround, pressed: motion.pressed, airJumps: motion.extra, cut: motion.cut },
+    input,
+    { rise: velocity.y, grounded },
+    tick,
+    rules,
+  )
+  motion.lastGround = jump.timers.lastGround
+  motion.pressed = jump.timers.pressed
+  motion.extra = jump.timers.airJumps
+  motion.cut = jump.timers.cut
+  velocity.y = jump.rise
+  if (jump.jumped) {
     capsule.grounded = false
     capsule.steadyFrames = 0
-    velocity.y = rules.jumpSpeed
   }
-  if (velocity.y > 0) {
-    if (!input.jumpHeld && !motion.cut && rules.hopCut && motion.lastGround === null && !grounded) {
-      velocity.y *= rules.hopCut
-      motion.cut = true
-    }
-    if (rules.cornerNudge) slide(source, capsule, velocity.y, rules.cornerNudge)
-  }
-  if (!capsule.steadyFrames) {
-    const light = input.jumpHeld && Math.abs(velocity.y) < rules.apexSpeed
-    setBodyGravityScale3D(source, id, (capsule.gravityScale ?? 1) * ((light && rules.apexGravity) || 1))
-  }
+  if (velocity.y > 0 && rules.cornerNudge) slide(source, capsule, velocity.y, rules.cornerNudge)
+  if (!capsule.steadyFrames) setBodyGravityScale3D(source, id, (capsule.gravityScale ?? 1) * jump.gravityShare)
   setBodyVelocity3D(source, id, velocity)
   const limit = rules.leanMost * radians
   const slope = arcCosine(clamp(capsule.slopeNormal3D.y, -1, 1))
@@ -193,6 +194,7 @@ export function moveFloatingCapsule3D(
   else
     springToward(lean, Math.min(limit, slope * rules.leanShare), { speed: floating.hoverFrequency, bounce: 0 }, seconds)
   lean.value = clamp(lean.value, 0, limit)
+  return { jumped: jump.jumped, velocity }
 }
 
 export function capsuleRotation3D(capsule: Capsule, into?: Quaternion3D): Quaternion3D {

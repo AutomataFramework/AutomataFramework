@@ -1,4 +1,4 @@
-import type { SimulationHost, Vector3D } from '@automataframework/core'
+import type { SimulationHost, Vector3D, Simulation } from '@automataframework/core'
 import {
   type PhysicsSource,
   type WorldSnapshot,
@@ -11,11 +11,16 @@ export type { PhysicsSource, WorldSnapshot } from '../shared/snapshot.ts'
 import Rapier from '@dimforge/rapier3d-deterministic-compat'
 import { type PhysicsEngine3D, countWorld } from './engine.ts'
 import { gravity3D, secondsPerStep } from './units.ts'
-export type LiveWorld = Handles & {
-  engine: PhysicsEngine3D
-  world: Rapier.World
-  layers: string[]
-}
+import { roster, type Roster } from '../shared/characters.ts'
+import type { FloatingCapsule3D } from './movement.ts'
+export type Character3D = { capsule: FloatingCapsule3D; distanceSinceStep: number }
+export type LiveWorld = Handles &
+  Roster<Character3D> & {
+    content: Simulation['content']
+    engine: PhysicsEngine3D
+    world: Rapier.World
+    layers: string[]
+  }
 const key = Symbol('physics3D')
 function slot(source: PhysicsSource) {
   const own = physicsHost(source)
@@ -29,7 +34,7 @@ export function liveWorld(source: PhysicsSource): LiveWorld {
 }
 
 export function startWorld(
-  source: PhysicsSource,
+  source: Simulation,
   engine: PhysicsEngine3D,
   layers: string[],
   gravity: Vector3D = gravity3D(),
@@ -38,7 +43,16 @@ export function startWorld(
   const world = new Rapier.World(gravity)
   world.timestep = secondsPerStep
   if (own[key]) freeWorld(own[key])
-  own[key] = { engine, world, layers, bodies: new Map(), colliders: new Map(), grounds: new Map() }
+  own[key] = {
+    ...roster<Character3D>(),
+    content: source.content,
+    engine,
+    world,
+    layers,
+    bodies: new Map(),
+    colliders: new Map(),
+    grounds: new Map(),
+  }
   countWorld(engine, 1)
 }
 

@@ -1,3 +1,4 @@
+import { forget } from '../shared/characters.ts'
 import { rigidDescription, requirePosition } from '../shared/body.ts'
 import type { PhysicsSource } from '../world/world.ts'
 import type { Model3D } from '@automataframework/3d/scene'
@@ -122,6 +123,7 @@ export function removeBody3D(source: PhysicsSource, id: string) {
   }
   live.world.removeRigidBody(body)
   live.bodies.delete(id)
+  forget(live, id)
   delete live.saved
 }
 

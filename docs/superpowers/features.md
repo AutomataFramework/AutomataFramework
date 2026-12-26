@@ -363,7 +363,7 @@ For tests that assemble a title at runtime, the table shows the title expression
 | --- | --- | --- |
 | Drop three crates onto a tilemap and correct a late push | `packages/physics/tests/journeys/physics.spec.ts` | "a stack on a tilemap replays and rolls back to the Node hash" |
 | Slide across a tile block boundary | `packages/physics/tests/features/physics-2d/tiles.test.ts` | "a box slides across forty tiles without a seam or a hop" |
-| Read bodies on scenes and prefab copies and ignore distant planes | `packages/physics/tests/features/physics-2d/tiles.test.ts` | "the scene reads body2D, ignores far scenery and builds the same map from a file and a value" |
+| Place prefab bodies and characters at world coordinates and ignore distant planes | `packages/physics/tests/features/physics-2d/tiles.test.ts` | "the scene reads body2D, ignores far scenery and builds the same map from a file and a value" |
 | Build colliders for a named plane without a scene | `packages/physics/tests/features/physics-2d/tiles.test.ts` | "a standalone tilemap collides even when its layer names a plane" |
 | Explain why a saved world cannot load | `packages/physics/tests/features/physics-2d/world.test.ts` | "2D saves distinguish an unsupported format from damaged world data" |
 | Ride a moving platform | `packages/physics/tests/features/physics-2d/world.test.ts` | "a position-driven platform carries a crate in 2D" |
@@ -377,6 +377,11 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Read older body types in prefabs | `packages/physics/tests/features/bodies/position.test.ts` | "legacy prefab bodies and partial overrides upgrade before validation" |
 | Ride a moving platform | `packages/physics/tests/features/bodies/position.test.ts` | "a position-driven platform carries a crate in 3D" |
 | Hover over ramps and steps with a floating capsule | `packages/physics/tests/features/floating-capsule/hover.test.ts` | "PHY-31 slope follows the ramp and the nearest ray chooses the upper step" |
+| Replay side-view and top-down movement | `packages/physics/tests/journeys/physics.spec.ts` | "side view and top down replay the same recorded runs as Node" |
+| Ride a one-way platform and drop through | `packages/physics/tests/features/characters/side.test.ts` | "three rays carry a rider, then drop through the one-way lift on tick 30" |
+| Reload a 3D capsule after editing its radius | `packages/physics/tests/features/characters/scene.test.ts` | "a floating radius edit rebuilds a 3D character with the same movement file" |
+| Count strides and keep the remainder on rollback | `packages/physics/tests/features/characters/scene.test.ts` | "ticks and repeats each step after rollback" |
+| Stop a pushed crate in zero gravity | `packages/physics/tests/features/characters/crates.test.ts` | "a top-down push ends at tick 36 and damping stops the crate within 240 more ticks" |
 | Accelerate, sprint and steer a capsule | `packages/physics/tests/features/movement/movement.test.ts` | "PHY-36 accelerate, stop, sprint and steer in the air" |
 | Walk and jump with Keeper through the sector course | `packages/examples-3d/capsule/tests/replay.spec.ts` | "PHY-41 walk and jump by stick and replay the capsule course" |
 | Walk through a 3D world and open its map | `packages/worlds/tests/journeys/world.spec.ts` | "PHY-79 walk the quay to the gate and open the harbour map" |

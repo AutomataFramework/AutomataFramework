@@ -1,4 +1,4 @@
-import { bodyFields, shapeFields, validMotion, motionIssue } from '../shared/fields.ts'
+import { controller, bodyFields, shapeFields, validMotion, motionIssue } from '../shared/fields.ts'
 import { z } from 'zod'
 import { changeFields, field, uniqueIds, withIds } from '@automataframework/core'
 
@@ -69,6 +69,7 @@ export const bodySchema3D = z
         })
     })
   })
+export type CharacterController3D = z.input<typeof physicsComponents3D.characterController3D>
 const nameShapes = changeFields({ shapes: withIds('shape') })
 /** Checks a body written in code, whose shapes may have no ids. */
 export const readBody3D = (body: unknown) => bodySchema3D.parse(nameShapes(body))
@@ -76,6 +77,7 @@ export type BodyDescription3D = z.input<typeof bodySchema3D>
 export type ShapeDescription3D = z.input<typeof shapeSchema3D>
 
 export const physicsComponents3D = Object.freeze({
+  characterController3D: controller('movement3D'),
   body3D: bodySchema3D,
   region3D: z.strictObject({ layer: properties.layer, mask: properties.mask }),
 })

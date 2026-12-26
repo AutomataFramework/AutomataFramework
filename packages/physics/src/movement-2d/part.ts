@@ -11,9 +11,35 @@ import {
 } from '../world-2d/world.ts'
 import { type PhysicsSettings2D, physicsComponents2D, physicsKinds2D } from '../world-2d/settings.ts'
 import { activeScene, addSceneBodies2D, reloadScene } from './scene.ts'
+import { count, distance, saveCharacters, loadCharacters, movementFiles } from '../shared/characters.ts'
+import { movementSchema2D, type FloatingCapsule2D } from '../world-2d/movement.ts'
 
-const savedWorld = snapshot.extend({ format: z.literal(1), oneWay: z.array(z.string()) })
-export type SavedPhysics2D = z.output<typeof savedWorld>
+const vector = z.object({ x: z.number(), y: z.number() })
+const character = z.object({
+  id: z.string(),
+  mode: movementSchema2D.shape.mode,
+  floating: movementSchema2D.shape.floating,
+  jump: z.object({ lastGround: count.nullable(), pressed: count.nullable(), airJumps: count, cut: z.boolean() }),
+  air: z.object({ ticks: count, peak: z.number(), fallSpeed: distance }),
+  crushedTicks: count,
+  grounded: z.boolean(),
+  steadyFrames: count,
+  hits: count,
+  ground: z.string().nullable(),
+  slopeNormal2D: vector,
+  facing2D: vector,
+  standingOn: z.string().nullable(),
+  dropUntil: count,
+  appeared: count,
+  distanceSinceStep: distance,
+  landed: z.object({ tick: count, drop: distance, speed: distance, ground: z.string(), position2D: vector }).nullable(),
+})
+const base = snapshot.extend({ format: z.literal(1), oneWay: z.array(z.string()) })
+const savedWorld = base.extend({ characters: z.record(z.string(), character).optional(), movementFiles })
+export type SavedPhysics2D = z.output<typeof base> & {
+  characters?: Record<string, FloatingCapsule2D>
+  movementFiles?: Record<string, string>
+}
 
 function save(source: PhysicsSource): SavedPhysics2D {
   const live = liveWorld2D(source)
@@ -22,6 +48,7 @@ function save(source: PhysicsSource): SavedPhysics2D {
     ...saveSnapshot(live),
     ...structuredClone(live.overlaps),
     oneWay: [...live.oneWay].toSorted(),
+    ...(live.characters.size && saveCharacters(live)),
   }
 }
 
@@ -44,6 +71,7 @@ export function physicsModule2D(
           const data = savedWorld.parse(value)
           if (data.oneWay.some((key) => !Object.hasOwn(data.colliders, key))) throw Error('Invalid one-way shape.')
           restoreWorld2D(own, data)
+          loadCharacters(liveWorld2D(own), data, (item) => item.id)
         })
         return own
       } catch (error) {
@@ -58,7 +86,7 @@ export function physicsModule2D(
     offers: { components2D: physicsComponents2D },
     build(target) {
       target
-        .kinds(physicsKinds2D.physics2D)
+        .kinds(physicsKinds2D.physics2D, physicsKinds2D.movement2D)
         .shared(world)
         .observers(observe(Events.contentReloaded, reloadScene))
         .systems({

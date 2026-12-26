@@ -18,6 +18,8 @@ import { scene2D, cameras2D, path2D, tilemap2D } from '../../packages/2d/src/ind
 import { shellKindsWith } from '../../packages/shell/src/kinds.ts'
 import { worldComponents3D, worldKinds3D } from '../../packages/worlds/src/index.ts'
 
+export { figureKinds3D }
+
 const components = { ...physicsComponents3D, ...effectComponents3D, ...worldComponents3D, ...cameraComponents3D }
 export const contentKinds: Record<string, ContentKind['schema'] | ContentKind> = {
   ...coreKinds,

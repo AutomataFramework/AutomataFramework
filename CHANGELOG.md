@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-26a · Bone sockets
+
+- Add [a grip](docs/examples/figure3D.json) to a figure’s `sockets`. Use the joint name after rig mapping. `automata check` suggests the closest joint for a typo.
+- Import `attachTo3D`, `socketPose3D` and `detach3D` from `@automataframework/3d/scene`. Replace the old relation call with `attachTo3D(simulation, sword, guard, 'grip')`. The item’s `pose3D.root` follows the hand each tick and survives saves and rollback.
+- Read the world matrix with `socketPose3D(simulation, guard, 'grip')`. Call `detach3D(simulation, sword)` to leave the sword in place.
+
+<!-- Public API: c796e48ed5498c73d3a365dd8982b3a635a9a6c8f32d3ef9af8520e0d8bd8a4e -->
+
 ### A-25c · Light on the 2D stage
 
 - A stage beside a look now defaults to `unlit`. Its pictures take the look's fog and tone. Use `module2D({ shading: 'raw' })` for the previous display colours.

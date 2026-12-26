@@ -16,7 +16,7 @@ import {
   subjectName,
 } from '@automataframework/core'
 import { changeObject3D, module3D, placeOf3D, plainLook3D, scene3D } from '../../../src/index.ts'
-import { attachTo3D } from '../../../src/scene.ts'
+import { attachedTo3D } from '../../../src/figure-content/sockets.ts'
 
 const courtyard = readFileSync(new URL('../../fixtures/scenes/courtyard.json', import.meta.url))
 const manifest = {
@@ -85,7 +85,7 @@ test('entities come before things of the scene, and a built room has none', asyn
 
 test('module3D lists attachTo3D, which a save keeps', async () => {
   using simulation = await running()
-  simulation.spawn(attachTo3D(simulation.spawn()))
+  simulation.spawn(attachedTo3D(simulation.spawn()))
   step(simulation, [])
   const saved = serialize(simulation)
   expect(saved.entities).toEqual([{}, { attachTo3D: [0] }])

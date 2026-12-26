@@ -1,11 +1,9 @@
 import { jointLimit3D } from '../geometry/rows.ts'
-import { relation, trait, cross3D, dot3D, length3D, type Vector3D, type Result } from '@automataframework/core'
+import { trait, cross3D, dot3D, length3D, type Vector3D, type Result } from '@automataframework/core'
 import { compose3D, invert3D, multiply3D, type Matrix4, type Quaternion3D } from '../geometry/matrix.ts'
 import { readSkin3D, type SkinModel3D } from '../models/skins.ts'
 import { boneNames3D, type BoneNames3D } from './names.ts'
 
-/** The figure that holds an item. */
-export const attachTo3D = relation('attachTo3D', { exclusive: true })
 export const rig3D = trait('rig3D', () => ({ figure: '', joints: [] as string[] }))
 export type RigJoint3D = {
   name: string

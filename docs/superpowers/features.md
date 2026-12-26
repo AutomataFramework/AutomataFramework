@@ -56,6 +56,10 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Move sprites between ticks. | `packages/2d/tests/motion.test.ts` | "onDraw sees blended sprite positions, scales and short turns for objects and entities" |
 | Cross a portal or respawn without sliding. | `packages/extensions/tests/features/levels/levels.test.ts` | "a door crossing and a respawn cut the motion of the same player for one tick" |
 | Move through a scene and load a save. | `packages/3d/tests/motion.test.ts` | "a mesh, named scene object, lamp and camera move between ticks and cuts draw in place" |
+| Keep a sword on a [hand socket](../examples/figure3D.json) through a walk, jump and saved game. | `packages/3d/tests/features/figure-read/sockets.test.ts` | "A-26a a sword stays in the hand through a walk, a jump and a load" |
+| Correct the sword position when a jump arrives late. | `packages/3d/tests/features/figure-read/sockets.test.ts` | "A-26a a late jump rolls the sword back with its owner" |
+| Move an item to a different socket or release it in place. | `packages/3d/tests/features/figure-read/sockets.test.ts` | "A-26a changing hands, missing sockets and detaching preserve the last valid pose" |
+| Suggest a rig joint for a misspelled socket in `automata check`. | `packages/tools/tests/features/commands/bake.test.ts` | "A-26a check names a socket with a misspelled rig joint and suggests the mapped name" |
 | Draw separate copies of a figure. | `packages/3d/tests/motion.test.ts` | "two owners and a pose entity keep separate joints through reordering and blend translation, turn and size" |
 | Recover from late online input. | `packages/core/tests/features/rollback/session.test.ts` | "corrected ticks keep entity and camera motion but a loaded memento cuts both" |
 | Catch up without blending across missed frames. | `packages/3d/tests/motion.test.ts` | "two ticks without a drawing discard old camera, mesh and figure values but resample a live actor" |

@@ -71,7 +71,7 @@ export function figureModelProblems3D({
       }
     }
     if (rows.some((row) => !models[row.to])) continue
-    const figure = readFigure3D(file, models, paths)
+    const figure = readFigure3D(file, models, paths, entry.path)
     if (!figure.ok) {
       problems.push(...figure.problems)
       continue

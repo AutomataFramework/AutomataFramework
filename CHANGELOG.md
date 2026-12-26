@@ -9,7 +9,7 @@
 - Register `paletteSnapFilter` from `@automataframework/core/render` and name a palette in an enabled `paletteSnap` step to match colours in Oklab.
 - Tap the lighthouse in [Lantern Bay](examples/lit2d/src/main.ts) or press space. Press B to switch its custom light-bounce filter.
 
-<!-- Public API: a1a6c9d7c5fdc22b3309e25b7ccce94c6b85d3c64fd03dd50653e49366c64f32 -->
+<!-- Public API: 989b3b18cabacf3f56fcee699f0b8098b16a3aba6be3c8b80068975d19ac0a56 -->
 
 ### A-25k · Sprites in the world
 
@@ -17,7 +17,15 @@
 - Choose a fixed plane or face the camera. Light a cutout, keep the picture unlit or preserve its display bytes with `raw`. Order blended sprites with the scene's optional `sortingLayers`.
 - Explore both looks in the [HD-2D night library](packages/3d/examples/hd2d/src/room.ts). Drag to move and tap to switch looks.
 
-<!-- Public API: 6238240d9fbc4343424fb746eade94f577a505938b190411d8967b11d034d486 -->
+<!-- Public API: 6e3c3aef6c22502d273740f4f66dae64fb92efea508fa1a71aaf175c7908090f -->
+
+### A-25h · 2D terrains and paths
+
+- [Paint a meadow](packages/2d/README.md#paint-a-meadow) with side or corner rules. A stroke updates adjoining tiles across blocks.
+- [Follow a patrol](packages/2d/README.md#follow-a-patrol) along straight or smooth segments. Read a position or the distance travelled at any point.
+- Use `curveComponent` in core to sample one coordinate of the same smooth curve.
+
+<!-- Public API: 6c6028f517a80ef898966944b5f0ad94610505083dc4bc370f935ecc96b27ede -->
 
 ### A-25f · Repeat a particle burst at any tick
 

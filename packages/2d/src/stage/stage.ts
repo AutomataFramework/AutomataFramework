@@ -30,6 +30,7 @@ import { connectCards, stageLights } from './cards.ts'
 import { gameArea, sortLayers, stageUnits } from '../camera/projection.ts'
 import { cameraForFrame, cameraRig2D, cameraState2D, between } from '../camera/rig.ts'
 import { cameras2D } from '../scene/cameras.ts'
+import { path2D } from '../scene/path.ts'
 import { tilemap2D } from '../scene/tilemap.ts'
 import { drawTilemap2D, tileBlocks, releaseOldBlocks } from '../draw/tiles.ts'
 import { plane2D, drawSet2D, label2D, shape2D, sprite2D, spriteStyle2D } from '../draw/draw.ts'
@@ -77,6 +78,7 @@ export function module2D(options: ModuleOptions2D = {}): Module {
           scene2D,
           cameras2D,
           tilemap2D,
+          path2D,
           coreKinds.palette,
           coreKinds.emitter,
           coreKinds.pipelines,

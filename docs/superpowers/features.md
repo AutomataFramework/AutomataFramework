@@ -14,6 +14,16 @@ For tests that assemble a title at runtime, the table shows the title expression
 | --- | --- | --- |
 | Preview a game on a phone and rotate access | `packages/tools/tests/features/dev/preview.test.ts` | "a tunnel keeps local hot reload and rotating it ends remote access" |
 
+## Platform hosts
+
+| Journey | Test file | Test |
+| --- | --- | --- |
+| [Pause during device loss and press Resume after each replacement](../examples/host.md) | `packages/shell/tests/journeys/host.spec.ts` | "browser host conforms and a memory game recovers a lost device without restarting" |
+| Change page safe insets after resizing | `packages/shell/tests/journeys/host.spec.ts` | "the browser follows changes to the page safe area after a resize" |
+| Wait for a save to reach storage | `packages/shell/tests/features/play/session.test.ts` | "manual saves announce success only after durability and report failure without a saving sign" |
+| Receive the manual save result even when an autosave finishes first | `packages/shell/tests/features/play/session.test.ts` | "a later autosave preserves the pending manual save ${ok ? 'confirmation' : 'error'}" |
+| Replay the original inventory offline | `packages/core/tests/features/platform/host.test.ts` | "a format 1 play freezes the initial inventory and replays without a store" |
+
 ## Game feel
 
 | Journey | Test file | Test |

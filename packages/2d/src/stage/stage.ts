@@ -17,7 +17,6 @@ import {
   beginFrame,
   present,
   rendererName2D,
-  resolution,
   setUncovered,
   showArea,
   stage2D,
@@ -176,7 +175,7 @@ async function open(renderer: Renderer, options: ModuleOptions2D, units: ReturnT
     rendererName: () => rendererName2D(renderer),
     pipelines: live.cards.owner.programs.seen,
     background: () => backgroundColor(renderer),
-    resolution: () => resolution(renderer),
+    resolution: () => live.resolution,
     ...layout(renderer, canvas, { size, pixelArt, supplied: !!supplied, edge }),
   } satisfies Stage2D)
   if (renderer.plan.moduleNames.includes('3d')) connectCards(renderer, options)

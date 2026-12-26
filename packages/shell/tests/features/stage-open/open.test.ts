@@ -1,4 +1,5 @@
 import { test, expect, spyOn } from 'bun:test'
+import { atom } from 'nanostores'
 import type { Stage, QualityLevel, LookPort } from '@automataframework/core'
 import { createEngine } from '@automataframework/core'
 import { graphicsLevels, createGraphics } from '../../../src/page/graphics.ts'
@@ -45,7 +46,7 @@ test('a plan without a stage tells the author which module to add', async () => 
     prepareStage(
       {} as Parameters<typeof prepareStage>[0],
       { parent: {} } as Parameters<typeof prepareStage>[1],
-      false,
+      atom({ top: 0, left: 0, width: 360, height: 640 }),
       plan,
     ),
   ).rejects.toThrow('Add module2D() or module3D().')

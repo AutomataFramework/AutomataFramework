@@ -8,6 +8,28 @@
   "jsPlugins": ["./scripts/lint-full-words.ts", "./scripts/lint-shaders.ts", "./scripts/lint-stores.ts"],
   "ignorePatterns": ["packages/*/vendor/**", "packages/art/src/pixels/unfake/**", "packages/shell/compiled/**"],
   "overrides": [
+    {
+      "files": [
+        "**/game/**",
+        "**/game.ts",
+        "**/games/**",
+        "**/template*/**",
+        "**/test-game/**",
+        "packages/examples-3d/**",
+        "packages/sample-3d/**",
+        "**/examples/**"
+      ],
+      "rules": {
+        "no-restricted-properties": [
+          "error",
+          {
+            "object": "host",
+            "property": "id",
+            "message": "Use host capabilities in menus. Game logic must replay on every host."
+          }
+        ]
+      }
+    },
     { "files": ["packages/**/src/**/*.ts"], "rules": { "stores/outside-systems": "error" } },
     {
       "files": ["packages/**"],

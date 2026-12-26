@@ -25,7 +25,8 @@ import { Events } from '../engine/keys.ts'
 import { renderFrame } from '../simulation/renderer.ts'
 import type { DeepReadonly } from '../content-set/snapshot.ts'
 import type { EnginePlan, Renderer, RendererOptions, Systems, Simulation, SimulationView } from '../engine/types.ts'
-import { initialState, makeRun, runOf, takeEffects } from '../simulation/run.ts'
+import { loadedIn } from '../content/load-game-content.ts'
+import { createSimulation, initialState, makeRun, runOf, takeEffects } from '../simulation/run.ts'
 import { makePlan, group, planOf } from '../engine/plan.ts'
 import { snapshotOf } from '../content-set/snapshot.ts'
 
@@ -33,7 +34,7 @@ export type { Command, Inputs, PlayerInput } from '../world/host.ts'
 export type { Player, Start, State } from '../world/types.ts'
 /** The shell supplies progress only for live play. Captures show the newest tick. */
 export type OpenStage = (
-  options: Pick<RendererOptions, 'pipelines' | 'pipelineProgress'> & {
+  options: Pick<RendererOptions, 'pipelines' | 'pipelineProgress' | 'quality'> & {
     manifest: Manifest
     pixelArt: boolean
     parent: HTMLElement
@@ -100,8 +101,9 @@ export function attach<GameState>(state: Omit<State<GameState>, 'world'>, own: S
 export function gameFromPlan<GameState>(
   definition: GameDefinition<GameState>,
   plan: EnginePlan = gameBuilder(definition).prepare().plan,
-  renderer?: Renderer,
+  renderer?: Renderer | (() => Renderer),
 ): Game<GameState> {
+  const drawing = typeof renderer === 'function' ? renderer : () => renderer!
   const active = (state: State<GameState>) => gameRun(game, state)
   const game: Game<GameState> = {
     [planKey]: plan,
@@ -110,9 +112,9 @@ export function gameFromPlan<GameState>(
     update: (state) => state,
     ...(definition.systems && { systems: definition.systems }),
     ...(renderer && {
-      [sampleTick]: renderer.beforeTick,
+      [sampleTick]: (simulation) => drawing().beforeTick(simulation),
       draw(state, progress = 1) {
-        renderFrame(active(state).simulation, renderer, 0, progress, false)
+        renderFrame(active(state).simulation, drawing(), 0, progress, false)
       },
     }),
     ...(definition.command && {
@@ -187,6 +189,10 @@ export function newState<GameState>(
         ),
   )
   const state = attach<GameState>(initial, own)
+  if (game[planKey]) {
+    startRun(game, state, own, start)
+    return state
+  }
   const run = gameRun(game, state)
   run.forget()
   run.start(start)
@@ -274,7 +280,7 @@ export function gameRun<GameState>(game: Game<GameState>, state: State<GameState
 }
 
 /** Apart from `gameRun`, where these closures would cost an allocation on every tick. */
-function startRun<GameState>(game: Game<GameState>, state: State<GameState>, own: SimulationHost) {
+function startRun<GameState>(game: Game<GameState>, state: State<GameState>, own: SimulationHost, start?: Start) {
   const fields = own as InsideHost
   ;(fields.running as Running<GameState> | undefined)?.run.detach()
   fields.stopShared = undefined
@@ -298,7 +304,8 @@ function startRun<GameState>(game: Game<GameState>, state: State<GameState>, own
       onTick: [group('game', [update])],
     },
   ])
-  const simulation = makeRun(plan, snapshotOf([], {}, 0), state, own)
+  const content = loadedIn(own)?.current ?? snapshotOf([], {}, 0)
+  const simulation = start ? createSimulation(plan, content, start, { state, own }) : makeRun(plan, content, state, own)
   const run = runOf(simulation)
   fields.running = { game, run } satisfies Running<GameState>
   if (game[planKey] && planOf(plan).keys.size) {

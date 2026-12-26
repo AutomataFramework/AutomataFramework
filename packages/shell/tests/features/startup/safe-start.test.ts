@@ -36,13 +36,15 @@ function visit(found?: string, settings = stored) {
       data.delete(name)
     },
   }
-  let hidden = false
   let reloads = 0
   let frame: () => void
   const events = new Map<string, () => void>()
+  const listen = (name: string) => (run: () => void) => {
+    events.set(name, run)
+    return () => events.delete(name)
+  }
   const safe = createSafeStart({
-    hidden: () => hidden,
-    on: (type, run) => void events.set(type, run),
+    lifecycle: { onPause: listen('pause'), onResume: listen('resume') },
     frame: (run) => void (frame = run),
     reload: () => reloads++,
   })
@@ -57,10 +59,9 @@ function visit(found?: string, settings = stored) {
     guard: () => safe.guarded(() => {}),
     frame: () => frame(),
     reloads: () => reloads,
-    leave: () => events.get('pagehide')?.(),
+    leave: () => events.get('pause')?.(),
     hide(value: boolean) {
-      hidden = value
-      events.get('visibilitychange')?.()
+      events.get(value ? 'pause' : 'resume')?.()
     },
   }
 }

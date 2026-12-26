@@ -1,5 +1,6 @@
 [
   "lib",
+  "platform",
   "numbers",
   "world",
   "snapshot",

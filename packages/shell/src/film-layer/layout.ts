@@ -1,7 +1,6 @@
-export function watchFrame(canvas: HTMLCanvasElement, stop: () => void) {
+export function watchFrame(canvas: HTMLCanvasElement, stop: () => void, visible: () => Promise<void>) {
   const box = canvas.parentElement
   const layer = box?.querySelector('.layer')
-  const document = canvas.ownerDocument
   const width = box?.clientWidth
   const height = box?.clientHeight
   const resize =
@@ -12,14 +11,6 @@ export function watchFrame(canvas: HTMLCanvasElement, stop: () => void) {
   if (box) resize?.observe(box)
   const changes = layer && new MutationObserver(() => {})
   if (layer) changes?.observe(layer, { attributes: true, characterData: true, childList: true, subtree: true })
-  const visible = async () => {
-    while (document.hidden) {
-      // oxlint-disable-next-line no-await-in-loop -- a hidden tab cannot lay out the next frame
-      await new Promise<void>((resolve) =>
-        document.addEventListener('visibilitychange', () => resolve(), { once: true }),
-      )
-    }
-  }
   return {
     visible,
     async ready() {

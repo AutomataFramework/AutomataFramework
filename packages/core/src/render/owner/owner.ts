@@ -63,6 +63,7 @@ async function open(canvas: Canvas, { api }: RenderOwnerOptions): Promise<Render
   // Equal spaces convert nothing at the end, and then the library needs no hidden target.
   renderer.outputColorSpace = ColorManagement.workingColorSpace
   renderer.toneMapping = NoToneMapping
+  renderer.onDeviceLost = () => canvas.dispatchEvent(new Event('automata-device-lost'))
   await renderer.init()
   renderer.setClearColor(0x000000, 0)
 
@@ -118,6 +119,7 @@ async function open(canvas: Canvas, { api }: RenderOwnerOptions): Promise<Render
   }
 
   async function end() {
+    renderer.onDeviceLost = () => {}
     programs.destroy()
     targets.destroy()
     screen.destroy()

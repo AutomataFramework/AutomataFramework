@@ -8,7 +8,15 @@
 - Place a sprite, shape, label, clip, area or light on an object. Use `sceneKind2D` to check registered components. Modules can offer `components2D` schemas, including `body2D` from 2D physics. Unknown components fail content checks. Core shares the sprite, light and override schemas through `sceneFields`.
 - Select an object with an outline mark and pass `move` to `editorModule2D` to receive drag positions. The editor draws outside the captured picture.
 
-<!-- Public API: abfd61b843b4ad7d732a9e4fad0f508840f35dfd3e578ead5048e6005613dff2 -->
+<!-- Public API: 408aef6b8757594c794b7ccd84f4ab8bde3d403aee56477986a910f26212f001 -->
+
+### A-31a - Start games with a platform host
+
+- Supply a [host](docs/examples/host.md) to `startGame` to control storage, file delivery, screen changes, lifecycle and haptics. Existing calls use `browserHost()` and keep the same save keys. The returned promise still exposes events and live content changes immediately.
+- Games can read `Start.owned` without querying a store. Recorded plays preserve the starting inventory in an optional format 1 field.
+- On device loss the shell replaces the renderer and keeps the current run. Manual saves report success after storage confirms the write.
+
+<!-- Public API: f191af9e2f260580cd19d6830145a2cdd41aec85fdbedec703d7412e72aaa176 -->
 
 ### A-25a - Give gameplay events a shared feel table
 

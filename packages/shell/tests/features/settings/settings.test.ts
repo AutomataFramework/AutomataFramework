@@ -89,6 +89,22 @@ test('bindings start as the controls file says, keep a remap, and are thrown awa
   expect(createSettings(store, 'g', ['en'], asks(), [...one, ...one]).get('bindings')[0]?.keys.jump).toEqual(['Space'])
 })
 
+test('loading controls publishes defaults without changing an earlier settings snapshot', () => {
+  const store = memory()
+  const settings = createSettings(store, 'g', ['en'], asks())
+  const before = settings.all()
+  const counts: number[] = []
+  const stop = settings.subscribe(({ bindings }) => counts.push(bindings.length))
+  settings.configureControls(one, () => undefined, [])
+  stop()
+  expect(counts).toEqual([0, 1])
+  expect(before.bindings).toEqual([])
+  expect(settings.get('bindings')).toEqual(one)
+  expect(store.data.has('automata:g:settings')).toBe(false)
+  settings.set('master', 10)
+  expect(createSettings(store, 'g', ['en'], asks(), one).get('master')).toBe(10)
+})
+
 test('listeners hear changes, and a browser that will not keep them still holds them for the visit', () => {
   const store = {
     get: () => null,

@@ -29,6 +29,9 @@ export function watchUncovered(box: HTMLElement, publish: (box: SafeBox) => void
   let previous = ''
   let searches = 0
   return {
+    invalidate: () => {
+      previous = ''
+    },
     row: () => row,
     searches: () => searches,
     placed(element: HTMLElement): void {

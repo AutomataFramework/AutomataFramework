@@ -6,6 +6,8 @@ import * as scene from '@automataframework/3d/scene'
 import { worldQuery3D } from '@automataframework/physics'
 import { room, at, type ReadAsset } from '../../orbit/src/room.ts'
 export async function play(readAsset: ReadAsset, orbit: boolean) {
+  const follow = !orbit && new URLSearchParams(location.search).get('rig') === 'follow'
+  const watchman = core.shared('watchman', { position3D: at(-3.5, 0, 0) })
   const settings = scene.cameras3D({
     shoulder:
       orbit || new URLSearchParams(location.search).get('shoulder') === 'wide'
@@ -20,7 +22,8 @@ export async function play(readAsset: ReadAsset, orbit: boolean) {
   })
   const shoulder = scene.createShoulderCamera3D(settings),
     around = scene.createOrbitCamera3D(settings)
-  const camera = orbit ? around : shoulder
+  const followCamera = { fades: {} as Readonly<Record<string, number>> }
+  const camera = follow ? followCamera : orbit ? around : shoulder
   const {
     controls: looksControl,
     looks,
@@ -35,7 +38,17 @@ export async function play(readAsset: ReadAsset, orbit: boolean) {
   let direction = 0
   const id = 'watchman-figure'
   const game = core.defineGame<[], { status: string }>({
-    modules: [physicsModule],
+    modules: follow
+      ? [
+          physicsModule,
+          {
+            name: 'watchman',
+            build(engine) {
+              engine.shared(watchman)
+            },
+          },
+        ]
+      : [physicsModule],
     traits: [],
     kinds: [],
     versions: [],
@@ -92,7 +105,10 @@ export async function play(readAsset: ReadAsset, orbit: boolean) {
             look: scene.readLook3D(simulation),
             recenter: core.wasPressed(simulation, 'recenter'),
           }
-          if (orbit)
+          if (follow) {
+            Object.assign(simulation.shared(watchman).position3D, position3D)
+            scene.cameraRig3D(simulation, 'follow', worldQuery3D(simulation))
+          } else if (orbit)
             scene.updateOrbitCamera3D(simulation, around, controls, worldQuery3D(simulation), gameTick(state), settings)
           else
             scene.updateShoulderCamera3D(
@@ -108,9 +124,12 @@ export async function play(readAsset: ReadAsset, orbit: boolean) {
       ],
       onPrepare: [
         (simulation, renderer) => {
-          const shot = orbit ? scene.orbitShot3D(around, settings) : scene.shoulderShot3D(shoulder, settings)
-          shot.position3D.y = Math.max(0.3, shot.position3D.y)
-          studio.camera3D(renderer, shot)
+          if (follow) followCamera.fades = studio.drawnCameraFades3D(renderer)
+          else {
+            const shot = orbit ? scene.orbitShot3D(around, settings) : scene.shoulderShot3D(shoulder, settings)
+            shot.position3D.y = Math.max(0.3, shot.position3D.y)
+            studio.camera3D(renderer, shot)
+          }
           draw(renderer, simulation)
           studio.drawFigure3D(renderer, id, [...simulation.query(scene.pose3D)][0]!.get(scene.pose3D)!, {
             owner: 60001,
@@ -124,7 +143,15 @@ export async function play(readAsset: ReadAsset, orbit: boolean) {
     modules: [
       extraAssets(assets),
       ...game.modules!,
-      studio.module3D({ looks }),
+      studio.module3D({
+        looks,
+        cameraQuery3D: worldQuery3D,
+        ...(follow && {
+          beforeDraw3D({ camera: shot }) {
+            Object.assign(followCamera, shot)
+          },
+        }),
+      }),
       galleryTools({ camera, position3D }, (stage) => {
         looksControl.connect(stage)
         if (!orbit && stage.looks?.current() === 'vintage') stage.setLook3D({ ditherFades: true })

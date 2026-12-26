@@ -19,6 +19,7 @@ export function checkSize(message: string) {
 function allowed(session: RemoteSession, peer: RemoteSession): RemoteGuard {
   return (action) => {
     if (!session.token || session.token !== peer.token || session.origin !== peer.origin) return false
+    if (!URL.canParse(session.origin)) return false
     const url = new URL(session.origin)
     if (!['http:', 'https:'].includes(url.protocol) || url.origin !== session.origin) return false
     return session.guard?.(action) ?? ['localhost', '127.0.0.1'].includes(url.hostname)

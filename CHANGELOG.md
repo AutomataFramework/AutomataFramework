@@ -8,7 +8,7 @@
 - Register targets through `ToolModule.targets`. The `export` kind stores target settings and game tags in `config/export.json`. Exports apply those tags after the target tags and keep author files out of the build.
 - Use `packZip` from `@automataframework/tools/sync` to pack an existing folder in a browser.
 
-<!-- Public API: 74361b443ccc14625b828c5d98fbc020000d6c329e391a0cec5030c90e01d152 -->
+<!-- Public API: f71bb01f96f5e5a79453fdc90a2a847b2edde60a064f1c5b2abb4d97af71ca49 -->
 
 ### A-31 - Configure tools and edit content
 
@@ -17,7 +17,7 @@
 - Build steps run before `check` and at the start of `dev`. The development server rebuilds watched inputs. MCP clients receive changes to the tool list.
 - Use `projectView(files, referenceGraph(files, kinds))` to construct a project view with the files and references needed for content edits.
 
-<!-- Public API: a17843fa7f1c708f9231ea4c3179df0ad3113c74e21f77f7a4a669eff4e17b73 -->
+<!-- Public API: e46ecd9b4ffeba9056a2b9237a19eb9f780e0dfd4b3fcf7143ea79e2eb2b57dd -->
 
 ### A-30b - Inspect a running development game
 
@@ -25,14 +25,29 @@
 - Declare monitor channels with `developModule` and subscribe to `develop.monitors`. Placement, triggers and sequence starts are recorded as input. Plays with these commands require a development build.
 - Remote content edits require `--allow-writes`. Closing the connection discards uncommitted previews.
 
-<!-- Public API: 7cf19a803191fc8e1820a3a1476ab3479209a1ff421e4e3c73e686c3aa11ddb1 -->
+<!-- Public API: 036b9d8e51ee3c456280c7620bb191d550f95f03d6f3ad5716bd1db3756a24de -->
+
+### A-26b · Opt in to camera drawing
+
+- Name a body, aim or extension in a format 3 [camera rig](packages/3d/README.md#draw-a-camera-rig) to use damped following, a rail, zoom or confinement. Saved poses and movement still use the simulation’s numbers.
+- Pass `cameraQuery3D` to `module3D` for collision and wall fades on the drawn pose. Use `drawnCameraFades3D(renderer)` for custom materials. Read the last camera impulse with `feelShake(renderer)`. Reduced motion suppresses the impulse and noise.
+
+<!-- Public API: fc748037e3b691b452afbe8929fcd5205d81ea9d8f639e1fb13c2d5e4295d32c -->
 
 ### A-29 - Pick a visible object or editor handle
 
 - Use `renderer.shared(picking).at(x, y)` in canvas CSS pixels. Pass a pane id for a pane-local pick. Shell controls and gizmos take priority over objects and ground.
 - The [cheatsheet](docs/cheatsheet.md) shows the mesh, image, ray and one-frame gizmo helpers. Editor rays use indirect mesh trees. Game rays and bakes keep their existing paths.
 
-<!-- Public API: ebeb5b8032151a1b3e7a6dddd6c640daa2144901a965051e9a7aa1a959710f7d -->
+<!-- Public API: b6eb668bd24e7be47e04ae14f0797222b878f03c3d6555f401ec2dc41a3a04b4 -->
+
+### A-28b - Walking links, obstacles and navigation meshes
+
+- Add a `navigationLink3D` to a sector for a jump, climb, ladder or portal. Give the two ends different positions within 0.5 metres of walkable ground. The builder writes `navigationLinks3D` beside the paths in `world.json`.
+- Give a moving scene object a `navigationObstacle3D` with a positive radius in metres. It can move without a new bake. `automata check` reports that agents will use links and obstacles in M4A and M4B.7.
+- Set `navigationMesh` to `true` in a [sector plan](docs/examples/navigation3D.json) to build `navigation-mesh.json`. Ship the baked file. In `@automataframework/build-3d`, pass the parsed file and two positions to `navigationPath3D`. Its status is `complete`, `partial` or `failed`.
+
+<!-- Public API: 1c3d5b7b211f4098db8f39d8664f3280fc4db6468a1130adea6f637f0619ad28 -->
 
 ### A-28a - Blend spaces, pose corrections and property tracks
 

@@ -19,6 +19,7 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Journey | Test file | Test |
 | --- | --- | --- |
 | [Make a hit sound and pause the action](../examples/feel.md) | `packages/core/tests/features/feel/feel.test.ts` | "ten hits give one impact and ten sounds" |
+| Pause a 3D camera move during a hit | `packages/3d/tests/features/camera/rig.test.ts` | "hitstop holds a camera blend and resumes on the next pose" |
 | Tap and release jump while the picture holds | `packages/core/tests/features/feel/feel.test.ts` | "a paused command and a released press survive hitstop, memento restore and replay" |
 | Correct an online input during a freeze | `packages/core/tests/features/feel/feel.test.ts` | "a correction inside hitstop matches an on-time run" |
 | Keep the strongest kick in a batch | `packages/shell/tests/features/feel/feel.test.ts` | "the strongest kick in a batch keeps its direction" |

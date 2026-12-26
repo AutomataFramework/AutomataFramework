@@ -7,9 +7,9 @@ const packages = ['core', 'art', '2d', '3d', 'base-3d', 'build-3d', 'rooms', 'sh
 
 function pnpm(folder: string, ...args: string[]) {
   const script = process.env['npm_execpath']
-  return script && script.includes('pnpm')
-    ? runWithin(folder, 'node', [script, ...args])
-    : runWithin(folder, 'pnpm', args)
+  if (script?.includes('pnpm')) return runWithin(folder, 'node', [script, ...args])
+  if (process.platform === 'win32') return runWithin(folder, 'cmd.exe', ['/d', '/c', 'pnpm', ...args])
+  return runWithin(folder, 'pnpm', args)
 }
 
 export function starterFolder() {

@@ -43,11 +43,14 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Refresh the HUD after a store notice | `packages/shell/tests/features/hud/read-path.test.ts` | "an outside module store repaints a game path once on notice" |
 | Toggle an extension flag and read its counter | `packages/shell/tests/journeys/extensions.spec.ts` | "extension flags persist in Settings and the HUD follows a saved store" |
 | Run build steps before an export | `packages/tools/tests/features/commands/export.test.ts` | "A-31b runs every step in order once before each read and packages equal output twice" |
+| Link to external credits in an itch.io game | `packages/tools/tests/features/commands/export.test.ts` | "itch allows expressions, relative imports and external links" |
 | Pack the same files across engines and time zones | `packages/tools/tests/features/sync/zip.test.ts` | "A-31b one build has identical zip bytes in Node and Bun east and west of Greenwich" |
 | Play both exported starters on a different origin | `packages/tools/tests/journeys/export.spec.ts` | "'A-31b packed ' + target + ' saves, reloads and replays in a cross-origin frame, isolation ' + isolated" |
 | Add a command to a running MCP session | `packages/tools/tests/features/commands/modules.test.ts` | "A-31 MCP announces a changed list and the same command runs in both clients" |
 | Build generated content before validation | `packages/tools/tests/features/commands/modules.test.ts` | "A-31 check builds before reading the project, in module and step order with equal bytes" |
 | Rebuild watched inputs during development | `packages/tools/tests/features/commands/modules.test.ts` | "A-31 dev builds at startup and sends output changes only to other watching steps" |
+| Create a file with a tool module's schema | `packages/tools/tests/features/commands/modules.test.ts` | "A-31 ToolModule.kinds supplies the schema and path for create" |
+| Check a project with a tool module | `packages/tools/tests/features/commands/modules.test.ts` | "A-31 ToolModule.checks reports a finding from the project view" |
 | Create, delete and undo content | `packages/tools/tests/features/commands/content.test.ts` | "A-31 every registered kind restores the folder on delete and on each undo" |
 | Add code to a custom game | `packages/tools/tests/features/commands/scaffold.test.ts` | "new: MCP leaves custom entry code alone and shows both lines" |
 
@@ -55,9 +58,27 @@ For tests that assemble a title at runtime, the table shows the title expression
 
 | Journey | Test | Title |
 | --- | --- | --- |
+| Try a feel row, sprite pose and player settings, then disconnect | `tests/previews.test.ts` | "A-30c disconnect restores the stage pose, feel row and access without simulation events" |
+| Sample a figure without writing its joints | `tests/previews.test.ts` | "A-30c a figure samples a clip into separate joint matrices until disconnect" |
+| Audition sounds, inspect gains and move the ear | `packages/core/tests/features/audio/previews.spec.ts` | "A-30c offline auditions follow the audio clock and leave the live mix and simulation alone" |
+| Check screens by size and language, then restore the page | `packages/shell/tests/journeys/previews.spec.ts` | "A-30c screen checks find nine planted faults and leave the shell and saved settings intact" |
 | Inspect a game and sample declared channels once per tick | `tests/remote.test.ts` | "A-30b channel samples are once per tick and cannot change replay state" |
 | Stop before a sequence step and replay placement, events and sequences | `tests/remote.test.ts` | "A-30b sequence marks rewind to the preceding tick and recorded commands replay" |
+| Pause at adjacent sequence steps | `tests/remote.test.ts` | "A-30b continue after a single-tick step stops before the adjacent mark" |
+| Keep sequence marks after stopping or loading a preset | `tests/remote.test.ts` | "A-30b %s preserves sequence marks" |
+| Keep replayed samples out of live ticks | `tests/remote.test.ts` | "A-30b seek keeps replayed monitor values out of new ticks" |
+| Reject development commands in online rooms | `tests/remote.test.ts` | "A-30b online rooms reject %s" |
 | Reject a missing session and remote writes without permission | `tests/remote.test.ts` | "A-30b ports fail closed before dispatch and check each request" |
+
+The A-30c shell audit covered 15 screens in English and Spanish at six sizes (180 combinations per profile).
+Chromium and WebKit reported three labels wrapping onto a second line in Spanish at 360 × 640.
+
+- `settings` shows “Mostrar cuadros por segundo” on two lines.
+- `controls-screen` shows “Tocar en vez de mantener” on two lines.
+- `saves` shows “Guardar una copia en este dispositivo” on two lines.
+
+The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`, `access`, `colours`,
+`move-controls`, `save`, `win`, `lose` or `credits-screen`. Each run attaches its own report to the journey.
 
 ## Live device preview
 
@@ -80,6 +101,8 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Journey | Test file | Test |
 | --- | --- | --- |
 | [Make a hit sound and pause the action](../examples/feel.md) | `packages/core/tests/features/feel/feel.test.ts` | "ten hits give one impact and ten sounds" |
+| Draw a damped camera and return to the saved pose | `packages/3d/tests/features/camera/drawing.test.ts` | "orbit follows the saved target with damping and settles exactly" |
+| Replay, load and correct a camera blend while the picture shakes | `packages/3d/tests/features/camera/drawing.test.ts` | "a body, shake and blend replay, load and roll back eight ticks identically in V8 and JavaScriptCore" |
 | Pause a 3D camera move during a hit | `packages/3d/tests/features/camera/rig.test.ts` | "hitstop holds a camera blend and resumes on the next pose" |
 | Tap and release jump while the picture holds | `packages/core/tests/features/feel/feel.test.ts` | "a paused command and a released press survive hitstop, memento restore and replay" |
 | Correct an online input during a freeze | `packages/core/tests/features/feel/feel.test.ts` | "a correction inside hitstop matches an on-time run" |
@@ -247,8 +270,8 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Draw through a stencil mask on either backend | `packages/3d/tests/features/render-graph/seams.spec.ts` | "A-24c masks the same square on WebGPU and WebGL2" |
 | Share a light, tint a batch of boxes and capture a still grade | `packages/3d/tests/features/render-graph/seams.spec.ts` | "A-24c batches 100 tints, shares light and repeats debanding on" |
 | Grade a stage and inspect independent LCD histories in three flat panes | `packages/2d/tests/features/run/webgpu.spec.ts` | "A-25 grades 2D bytes without a tone curve and keeps three LCD histories separate" |
-| Pick the nearest sprite or visible owner in a perspective or orthographic pane | `packages/3d/tests/features/picking/picking.spec.ts` | "A-29 owner and sprite picks in both projections" |
-| Pick through a clear 2D texel and give shell controls and gizmos priority | `packages/2d/tests/features/run/planes.spec.ts` | "A-29 solid texels, blended and raw quads, panes and interface priority" |
+| Pick sprites and visible owners in either projection, and pick gizmos immediately with outlines or depth fading | `packages/3d/tests/features/picking/picking.spec.ts` | "A-29 owner and sprite picks in both projections" |
+| Pick through clear 2D texels, respect draw order on the nearest plane and give shell controls and gizmos priority | `packages/2d/tests/features/run/planes.spec.ts` | "A-29 solid texels, blended and raw quads, panes and interface priority" |
 | Try every example on the [game cheatsheet](../cheatsheet.md) | `tests/cheatsheet.test.ts` | "A-29 every example on the cheatsheet compiles against the public entries" |
 | Move an editor camera and inspect marks without changing captured pixels | `packages/3d/tests/features/render-graph/graph.spec.ts` | "A-25 keeps overlays out of captures and each pane has its own history" |
 | Check which filters run after the 3D grade | `packages/tools/tests/features/check/looks.test.ts` | "automata check notes a scene filter before grade and leaves display filters alone" |
@@ -825,6 +848,8 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Get the same template report on the CLI and MCP, read provenance and catch edited figures. | `packages/tools/tests/features/commands/packs.test.ts` | "RST-37 author, record, bake and reject edited figures in a game" |
 | List figure controls and check appearances | `packages/tools/tests/features/commands/packs.test.ts` | "RST-2 figure limits and check are discovered together on the CLI and MCP" |
 | Check [a sector plan](../examples/sectors3D.json) with `automata environment check yard` | `packages/tools/tests/features/commands/packs.test.ts` | "RST-2 environment check reads the same plans without writing through CLI and MCP" |
+| Check link distances, obstacle radii and agent milestones with `automata check` | `packages/tools/tests/features/commands/packs.test.ts` | "automata check reports navigation milestones and distances from walkable ground" |
+| Bake [a tower](../examples/navigation3D.json) and distinguish a route up the stairs from a partial route to the roof | `packages/build-3d/tests/navigation.test.ts` | "a baked ladder stays separate from complete and partial routes on two floors" |
 | Build [a sector plan](../examples/sectors3D.json) with `automata environment build yard` and verify it with `automata check` | `packages/tools/tests/features/commands/packs.test.ts` | "RST-21 environment build repairs missing, stale and edited files through CLI and MCP" |
 | Scatter [soft volumes](../examples/splat-scatter.json) with `automata splats scatter grove` | `packages/tools/tests/features/commands/packs.test.ts` | "RST-2 splats scatter writes identical files through CLI and MCP" |
 | Keep growth above the floor and clear of solid walls | `packages/build-3d/tests/splat-scatter.test.ts` | "RST-33 stored centres clear sloped floors, walls and holes for every kind" |
@@ -858,6 +883,7 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Keep hinged openings clear of trim and out of baked shadows | `packages/build-3d/tests/layers.test.ts` | "RST-30 moving kits clear the frame and never occlude baked light" |
 | Paint a prepared sign on a wall without changing its owner or depth | `packages/3d/tests/vintage/vintage-surfaces.spec.ts` | "RST-89 sign pixels keep wall depth and owner on" |
 | Show only bound keyboard and gamepad hints in the camera yard and keep Drag in Controls | `packages/examples-3d/camera/tests/camera.spec.ts` | "RST-99: camera hides unbound hints but keeps Drag in Controls" |
+| Fade the timber post and keep the follow camera above the floor at the west wall | `packages/examples-3d/camera/tests/camera.spec.ts` | "A-26b follow rig fades the timber post and shortens the arm at the west wall" |
 | Walk past dithered posts, railings and trees at full shoulder distance and shorten the arm against a wall | `packages/examples-3d/camera/tests/camera.spec.ts` | "RST-13, RST-34, RST-67, RST-68 walk past props in camera" |
 | Orbit behind a dithered partition, clear both rows of props and stop the arm at a solid wall | `packages/examples-3d/orbit/tests/orbit.spec.ts` | "RST-13, RST-34, RST-67, RST-68 walk past props in orbit" |
 | Walk the harbour through a gate, up a slope and onto the pier on both renderers | `packages/examples-3d/world/tests/world.spec.ts` | "RST-19, RST-67, RST-68 cross the harbour and return" |

@@ -10,7 +10,7 @@ import type { AnimationFile2D, AnimationLayer } from './animation.ts'
 type File = AnimationFile2D | AnimationFile3D
 type Values = Record<string, number | boolean>
 
-function advance(layer: AnimationLayer, values: Values, tick: number, last?: AnimationPosition) {
+export function advance(layer: AnimationLayer, values: Values, tick: number, last?: AnimationPosition) {
   const from = last?.state ?? layer.start
   const at = last ? last.at + (tick - last.tick) * last.speed : 0
   const change = layer.transitions.find(

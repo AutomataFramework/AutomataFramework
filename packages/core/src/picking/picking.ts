@@ -32,7 +32,12 @@ export type PickView = {
   object(x: number, y: number): Promise<PickResult | undefined>
   ground?(x: number, y: number, query: WorldQuery3D): PickResult | undefined
 }
-type Pane = { area: Rectangle; view?: PickView; gizmo?: (x: number, y: number) => string | undefined }
+type Pane = {
+  area: Rectangle
+  view?: PickView
+  overlay?: Promise<void>
+  gizmo?: (x: number, y: number) => string | undefined
+}
 function create() {
   let hover: PickResult | undefined
   let request = 0
@@ -49,6 +54,7 @@ function create() {
       panes.clear()
       delete main.view
       delete main.gizmo
+      delete main.overlay
       state.query = undefined
     },
     hovered: () => hover,
@@ -79,8 +85,11 @@ function create() {
           entity: undefined,
         }
     }
-    const id = wants('gizmo') && selected.gizmo?.(x, y)
-    if (id) return { layer: 'gizmo' as const, id, entity: undefined }
+    if (wants('gizmo')) {
+      if (selected.overlay) await selected.overlay
+      const id = selected.gizmo?.(x, y)
+      if (id) return { layer: 'gizmo' as const, id, entity: undefined }
+    }
     const view = selected.view
     if (!view) return
     const across = x / width,

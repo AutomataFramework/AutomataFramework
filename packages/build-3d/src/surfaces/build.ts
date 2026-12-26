@@ -1,40 +1,14 @@
-import { add3D, normalize3D, type Vector3D } from '@automataframework/core'
-import type { CompiledSectors3D } from '../plan-compile/check.ts'
-import { floorAt } from '../plan-compile/compile.ts'
-import { point3D, wallCorners } from './spans.ts'
-import type { Point2D } from '@automataframework/3d/scene'
+import { add3D, type Vector3D } from '@automataframework/core'
+import { point3D, type CompiledSectors3D } from '../plan-compile/compile.ts'
+import { inward, stepRamp } from '../plan-compile/ramps.ts'
+import { wallCorners } from './spans.ts'
 export const wallThickness = 0.02
-type Portal = CompiledSectors3D['portals'][number]
 function hull(points: Vector3D[], offset: Vector3D, ground?: string) {
   return {
     shape: 'hull' as const,
     layer: 'world' as const,
     points3D: [...points, ...points.map((point) => add3D(point, offset))],
     ...(ground ? { ground } : {}),
-  }
-}
-function inward(a: Point2D, b: Point2D) {
-  return normalize3D({ x: a[1] - b[1], y: 0, z: b[0] - a[0] })
-}
-export function stepRamp(plan: CompiledSectors3D, portal: Portal, id: string) {
-  const sector = plan.sectors.find((item) => item.id === id)!
-  const wall = plan.walls.find((item) => item.sector === id && portal.wallIds.includes(item.id))!
-  const { a2D, b2D, bottom } = portal
-  const rise = bottom - Math.min(floorAt(sector, a2D), floorAt(sector, b2D))
-  if (portal.kind !== 'step' || rise <= 0) return
-  const { x, z } = inward(wall.a2D, wall.b2D)
-  const run = rise * 2
-  const foot = [a2D, b2D].map(([u, v]) => {
-    const point: Point2D = [u + x * run, v + z * run]
-    return point3D(point, floorAt(sector, point))
-  })
-  return {
-    foot,
-    shape: hull(
-      [...foot, point3D(a2D, bottom), point3D(b2D, bottom)],
-      { x: 0, y: -0.05, z: 0 },
-      sector.surfaces.floor.material,
-    ),
   }
 }
 export function buildColliders3D(plan: CompiledSectors3D) {
@@ -64,7 +38,12 @@ export function buildColliders3D(plan: CompiledSectors3D) {
     if (portal.kind !== 'step') continue
     for (const id of [portal.from, portal.to]) {
       const ramp = stepRamp(plan, portal, id)
-      if (ramp) bodies.push({ id: 'ramp-' + bodies.length, fadeable: false, shapes: [ramp.shape] })
+      if (ramp)
+        bodies.push({
+          id: 'ramp-' + bodies.length,
+          fadeable: false,
+          shapes: [hull(ramp.points, { x: 0, y: -0.05, z: 0 }, ramp.material)],
+        })
     }
   }
   return { revision: plan.revision, bodies }

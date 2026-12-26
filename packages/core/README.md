@@ -785,6 +785,7 @@ interval for large worlds and read `mementoBytes` for the UTF-8 size of the reta
 
 Declare channels in development with `developModule({ monitors: [{ id: 'speed', label: 'Speed', type: 'graph' }] })`.
 In a tick system, call `monitor(simulation, 'speed', speed)`. The bridge groups the last value of each channel by tick.
+Replaying recorded ticks with `time.seek` or `time.step` produces no new samples.
 
 ```ts
 const client = connectRemote(messagePort(gameWindow, { origin, token }))
@@ -797,8 +798,28 @@ stop()
 client.close()
 ```
 
+To pause before a sequence step, call `await client.call('sequence.breakpoints', [['walk', 'second']])`.
+Use `sequence.step` to enter the step or `sequence.continue` to run to the next mark.
+Marks survive `time.stop` and `time.preset` until you clear them with an empty list or disconnect.
+
 Use the game's exact origin and current session token. The game calls `serveRemote(renderer, port)` on its end.
 Remote writes require `--allow-writes`. Close the connection to discard an unfinished content preview.
+
+Before closing the connection, audition a pool, inspect the playing sounds and check a translated menu.
+
+```ts
+await client.call('sound.preview', { kind: 'sound', id: 'footsteps', count: 4, seed: 42 })
+const heard = await client.call('sound.heard')
+await client.call('sound.preview', null)
+await client.call('access.preview', { motion: 2, textSize: 2 })
+const issues = await client.call('screens.check', { screens: ['menu'], sizes: ['phone'], languages: ['es'] })
+await client.call('access.preview', null)
+```
+
+Use your game's sound, screen and language ids. Omit any filter to check all of its values. The sizes are
+`phone`, `phone-landscape`, `tablet`, `tablet-landscape`, `desktop` and `desktop-portrait`. A size like `390x844`
+sets the box in CSS pixels. Closing the connection ends its previews and returns the listener to the game.
+
 Run `node scripts/test-remote.ts` after building the workspace to exercise both starters in Chromium.
 
 Outside time travel, call `const stop = listenToRules(host)` before reading `ruleTraces(host)`.

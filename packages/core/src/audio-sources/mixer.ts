@@ -1,3 +1,5 @@
+import { inspecting } from '../preview-ports/enabled.ts'
+import { levelsAt } from './observation.ts'
 import { clamp, inverseLerp } from '../numbers/numbers.ts'
 import type { AudioBusLayout } from '../audio-content/layout.ts'
 import type { SoundFile } from '../audio-content/sound.ts'
@@ -11,6 +13,15 @@ export function createSoundMixer(
   definitions: ReadonlyMap<string, SoundFile>,
   buffer: (id: string) => AudioBuffer | undefined,
   layout?: AudioBusLayout,
+) {
+  return { ...createBuses(context, layout), ...createPlayback(context, definitions, buffer) }
+}
+
+// A preview shares the live outputs but owns its own pool history and quality controls.
+export function createPlayback(
+  context: BaseAudioContext,
+  definitions: ReadonlyMap<string, SoundFile>,
+  buffer: (id: string) => AudioBuffer | undefined,
 ) {
   const previous = new Map<string, string>()
   const controls = new Set<() => void>()
@@ -27,6 +38,7 @@ export function createSoundMixer(
       level = gain
     }
     update()
+    if (inspecting) levelsAt.set(node.gain, () => level ?? 1)
     controls.add(update)
     return () => controls.delete(update)
   }
@@ -35,7 +47,6 @@ export function createSoundMixer(
       quality = read
       for (const update of controls) update()
     },
-    ...createBuses(context, layout),
     plan: soundPlanner(definitions, buffer, previous),
     resetPools: () => previous.clear(),
     schedule: (plan: Parameters<typeof scheduleSound>[1], play: Parameters<typeof scheduleSound>[2]) =>

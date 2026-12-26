@@ -12,6 +12,7 @@ import { themeProblems } from '../check-look/contrast.ts'
 import { playerWords } from '../check-words/player-words.ts'
 import { multiplayerProblems } from '../check-words/players.ts'
 import { homeScreenProblems } from '../check-look/home-screen.ts'
+import { navigationNotes } from '../check-content/navigation.ts'
 import { ruleProblems } from '../check-content/rules.ts'
 import { sectionProblems } from '../check-content/sections.ts'
 import { tagProblems } from '../check-content/tags.ts'
@@ -34,27 +35,20 @@ const contentFiles = (cwd: string, manifest: Manifest): Loaded[] =>
     return { path: `public/${entry.path}`, kind: entry.kind, text, value: JSON.parse(text) as unknown }
   })
 
-export const check = {
-  summary: 'Look for mistakes in the game before it goes anywhere.',
-  input: z.object({
-    graph: z.boolean().optional().describe('Print the reference graph as JSON.'),
-    fix: z
-      .boolean()
-      .optional()
-      .describe('Put back any skill that was changed or is missing, and record which traits need others.'),
-    write: z
-      .boolean()
-      .optional()
-      .describe('Save every content file in the newest format and the standard form, each with its uid.'),
-  }),
-  async run(input: { graph?: boolean | undefined; fix?: boolean | undefined; write?: boolean | undefined }, io: Io) {
-    const result = await inspectProject(input, io)
-    return result.ok ? ok(result.value.report) : result
-  },
-}
+export const checkInput = z.object({
+  graph: z.boolean().optional().describe('Print the reference graph as JSON.'),
+  fix: z
+    .boolean()
+    .optional()
+    .describe('Put back any skill that was changed or is missing, and record which traits need others.'),
+  write: z
+    .boolean()
+    .optional()
+    .describe('Save every content file in the newest format and the standard form, each with its uid.'),
+})
 
-type CheckInput = z.output<typeof check.input>
-export async function inspectProject(input: CheckInput, io: Io, installed?: readonly ToolModule[]) {
+type CheckInput = z.output<typeof checkInput>
+export async function inspectProject(input: CheckInput, io: Io, installed: readonly ToolModule[]) {
   let config: Awaited<ReturnType<typeof configuration>>
   try {
     config = await configuration(io.cwd, installed)
@@ -85,16 +79,7 @@ export async function inspectProject(input: CheckInput, io: Io, installed?: read
   const form = gated.manifest ? formProblems(io.cwd, gated.kinds) : []
   const checked = gated.checked
   const files = checked ? contentFiles(io.cwd, checked) : []
-  for (const file of files) {
-    if (file.kind !== 'cameras3D') continue
-    const rig = file.value as Record<string, unknown>
-    if (['body', 'aim', 'extensions'].some((key) => rig[key] !== undefined))
-      io.say(
-        'Note: ' +
-          file.path +
-          ' names body, aim or extensions. These are inactive. The camera draws its simulation pose unchanged.',
-      )
-  }
+  navigationNotes(files, io.say)
   const looks = files.filter((file) => file.kind === 'look3D')
   if (looks.length) {
     const reader = await readerFor(io.cwd)

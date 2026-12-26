@@ -298,7 +298,7 @@ export async function openSurface3D(
       )
         fit(...box)
     },
-    shakesItself: () => !!motionLevel(renderer),
+    shakesItself: () => !!motionLevel(renderer) || drawing.rig?.shot === drawing.shot,
     readTargets3D: graph.read,
     project3D: (point) => (matrix ? project3D(matrix, view, point) : { ...middle }),
     background: () => drawing.background,

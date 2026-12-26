@@ -239,7 +239,7 @@ export {
   takeHints,
 } from './requests/hints.ts'
 export type { Hint, Marker } from './requests/hints.ts'
-export { clamp, inverseLerp, lerp, smoothStep } from './numbers/numbers.ts'
+export { clamp, curveComponent, inverseLerp, lerp, smoothStep } from './numbers/numbers.ts'
 export { ease, eases, tween } from './numbers/eases.ts'
 export { startTimeline, startTween, stopTween } from './tweens/tweens.ts'
 export type { TimelineItem, TweenItem, TweenState, TweenTarget } from './numbers/tween-items.ts'

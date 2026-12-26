@@ -1,0 +1,38 @@
+{
+  "format": 1,
+  "id": "patrol",
+  "uid": "uid://4utbc668i4tmb",
+  "kind": "path2D",
+  "closed": true,
+  "curve": "smooth",
+  "points": [
+    {
+      "id": "hill",
+      "position2D": {
+        "x": 20,
+        "y": 10
+      }
+    },
+    {
+      "id": "bridge",
+      "position2D": {
+        "x": 100,
+        "y": 70
+      }
+    },
+    {
+      "id": "valley",
+      "position2D": {
+        "x": 150,
+        "y": 90
+      }
+    },
+    {
+      "id": "gate",
+      "position2D": {
+        "x": 40,
+        "y": 130
+      }
+    }
+  ]
+}

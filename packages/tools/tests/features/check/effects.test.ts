@@ -56,20 +56,6 @@ for (const [block, field, value, mode] of [
   ['lamps', 'radius', 65],
   ['lamps', 'cone', 90],
   ['lamps', 'flicker', 2],
-  ['particles', 'count', 400],
-  ['particles', 'count', 1.5],
-  ['particles', 'life', 0],
-  ['particles', 'size', 5],
-  ['particles', 'speed', { least: 2, most: 1 }],
-  ['particles', 'speed', { least: -1, most: 1 }],
-  ['particles', 'speed', { least: 1, most: 101 }],
-  ['particles', 'spread', 181],
-  ['particles', 'direction3D', { x: 0, y: 0, z: 0 }],
-  ['particles', 'gravity', -101],
-  ['particles', 'colors', []],
-  ['particles', 'repeat', 0.04],
-  ['particles', 'repeat', 61],
-  ['particles', 'seed', 2147483648],
   ['grades', 'saturation', 3],
   ['grades', 'contrast', 0.4],
   ['grades', 'litLift', 0.21],
@@ -87,8 +73,7 @@ for (const [block, field, value, mode] of [
       writeFileSync(file, text)
       const { problems } = await gate(root)
       expect(problems).toHaveLength(1)
-      const key = field === 'speed' ? (value.most > 100 ? 'most' : 'least') : field
-      const line = text.split('\n').findIndex((row) => row.includes('"' + key + '"')) + 1
+      const line = text.split('\n').findIndex((row) => row.includes('"' + field + '"')) + 1
       expect(problems[0]).toMatchObject({ file: 'public/' + path, line })
       expect(problems[0]!.message).toContain('sparks')
       expect(problems[0]!.message).toContain(field)
@@ -152,25 +137,10 @@ const mistakes: [string, object[], object, string, string, string][] = [
     'material "bras"',
     'Did you mean "brass"?',
   ],
-  [
-    'particle material',
-    [],
-    { particles: { sparks: { material: 'embers' } } },
-    '"embers"',
-    'material "embers"',
-    'Did you mean "ember"?',
-  ],
   ['grade', [], { levels: { roof: { grade: 'dus' } } }, '"dus"', 'grade "dus"', 'Did you mean "dusk"?'],
   ['screen', [], { levels: { roof: { screen: 'crts' } } }, '"crts"', 'screen "crts"', 'Did you mean "crt"?'],
   ['level', [], { levels: { roofs: { grade: 'dusk' } } }, '"roofs"', 'no such level', 'Did you mean "roof"?'],
-  [
-    'duplicate',
-    [],
-    {},
-    '"sparks"',
-    'particle effect "sparks": config/effects.json and config/extra.json',
-    'Rename one.',
-  ],
+  ['duplicate', [], {}, '"crt"', 'screen "crt": config/effects.json and config/extra.json', 'Rename one.'],
 ]
 for (const [name, objects, changes, needle, message, fix] of mistakes) {
   test('BFY-11 and BFY-12 check locates ' + name, async () => {
@@ -195,7 +165,7 @@ for (const [name, objects, changes, needle, message, fix] of mistakes) {
       }
       if (name === 'duplicate') {
         target = 'config/extra.json'
-        add('extra', 'effects3D', target, { particles: { sparks: {} } })
+        add('extra', 'effects3D', target, { screens: { crt: {} } })
       }
       if (name === 'level') {
         manifest.extensions = ['life', 'levels']

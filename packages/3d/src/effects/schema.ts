@@ -12,12 +12,6 @@ const share = range(0, 1)
 const direction3D = z
   .strictObject({ x: z.number(), y: z.number(), z: z.number() })
   .refine((vector) => vector.x !== 0 || vector.y !== 0 || vector.z !== 0, 'must have at least one nonzero coordinate')
-const speed = z
-  .strictObject({
-    least: field(range(0, 100), { label: 'Least speed', unit: 'metrePerSecond' }),
-    most: field(range(0, 100), { label: 'Most speed', unit: 'metrePerSecond' }),
-  })
-  .refine(({ least, most }) => least <= most, { path: ['least'], message: 'must be no greater than speed.most' })
 const way = field(direction3D.optional(), {
   label: 'Direction',
   unitless: 'Only the direction counts',
@@ -49,24 +43,6 @@ const lamp = z
     radius: field(positive(64), { label: 'Radius', unit: 'metre' }),
     cone: field(range(1, 89), { label: 'Cone', unit: 'degree', control: 'angle' }),
     flicker: field(share, { label: 'Flicker', unit: 'share' }),
-  })
-  .partial()
-const minuteInSeconds = 60_000 / 1000
-const particle = z
-  .strictObject({
-    count: field(whole(1, 256), { label: 'Count', unit: 'count' }),
-    life: field(positive(10), { label: 'Life', unit: 'second' }),
-    size: field(positive(4), { label: 'Size', unit: 'metre' }),
-    speed,
-    spread: field(range(0, 180), { label: 'Spread', unit: 'degree', control: 'angle' }),
-    direction3D: way,
-    gravity: field(range(-100, 100), { label: 'Gravity', unit: 'metrePerSecondSquared' }),
-    colors: field(z.array(color).min(1).max(8), { label: 'Colours', control: 'colour' }),
-    material: field(name, { label: 'Material' }),
-    fade: field(z.enum(['shrink', 'none']), { label: 'Fade' }),
-    repeat: field(range(0.05, minuteInSeconds), { label: 'Repeats every', unit: 'second' }),
-    lessMotion: field(z.enum(['still', 'none']), { label: 'With less motion' }),
-    seed: field(whole(0, 2147483647), { label: 'Seed', unitless: 'Any whole number' }),
   })
   .partial()
 const grade = z
@@ -101,7 +77,6 @@ const file = z.strictObject({
   materials: z.record(name, material).optional(),
   lightings: z.record(name, lighting).optional(),
   lamps: z.record(name, lamp).optional(),
-  particles: z.record(name, particle).optional(),
   grades: z.record(name, grade).optional(),
   screens: z.record(name, screen).optional(),
   levels: z.record(name, level).optional(),
@@ -111,11 +86,9 @@ export type EffectFile3D = z.infer<typeof file>
 function requirement(issue: z.core.$ZodIssue): string {
   switch (issue.code) {
     case 'too_small':
-      return issue.origin === 'array'
-        ? 'must include at least one color'
-        : 'must be ' + (issue.inclusive ? 'at least ' : 'greater than ') + issue.minimum
+      return 'must be ' + (issue.inclusive ? 'at least ' : 'greater than ') + issue.minimum
     case 'too_big':
-      return issue.origin === 'array' ? 'must include at most eight colors' : 'must be at most ' + issue.maximum
+      return 'must be at most ' + issue.maximum
     case 'invalid_type':
       return issue.expected === 'number' ? 'must be a finite number' : 'must be of type ' + issue.expected
     case 'invalid_value':
@@ -141,13 +114,7 @@ const effectsKind3D: ContentKind<EffectFile3D> = kind({
     return (keys.length ? keys.map((key) => issue.path.concat(key)) : [issue.path]).map((path) => {
       const entry = String(path[1] ?? 'Effects file')
       const place = path.length > 2 ? path.slice(2).join('.') : String(path[0] ?? 'file')
-      const message =
-        place === 'count' && issue.code === 'too_big'
-          ? entry +
-            ' has a count of ' +
-            issue.input +
-            '. A particle effect has 1 to 256 particles. Lower it, or split it into two effects.'
-          : entry + ' "' + place + '" ' + requirement(issue) + '.'
+      const message = entry + ' "' + place + '" ' + requirement(issue) + '.'
       return { path, message, fix: '' }
     })
   },

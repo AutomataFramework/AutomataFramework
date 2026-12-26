@@ -61,6 +61,7 @@ test('module3D registers content, isolates renderers and resets moving contacts 
   })
   const { plan } = await engineFor(source).build({ content: null })
   for (const kind of [
+    'emitter',
     'scene3D',
     'figure3D',
     'sectors3D',

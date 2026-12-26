@@ -1,3 +1,6 @@
+import { lightOffset } from '../../shaders/modern/frame/layout.ts'
+import { quadraticOffsets } from '../../shaders/modern/figures/layout.ts'
+import { figureOffset } from '../../shaders/shared/layout.ts'
 import { meshPool, stencilMesh } from '../../figure-draw/render/geometry.ts'
 import { Scene, type BufferGeometry } from 'three/webgpu'
 import { float, int, screenCoordinate, storage, vec4 } from 'three/tsl'
@@ -19,14 +22,14 @@ type LightingSettings = PassSettings3D & { extra: boolean }
 
 function lightBlock(settings: PassSettings3D, lights: Float32Array) {
   const { shadowCascades, shadowReach, shadowSize, skyCubeSize, shadowTaps } = settings
-  lights.fill(0, 8, 12)
-  lights[7] = Math.log2(skyCubeSize)
-  for (let i = 0; i < shadowCascades; i++) lights[8 + i] = shadowReach * 2 ** i
-  lights.set([shadowCascades, shadowSize, Math.sqrt(shadowTaps)], 12)
+  lights.fill(0, lightOffset.cascadeRadius, lightOffset.cascadeCount)
+  lights[lightOffset.skyMaxLevel] = Math.log2(skyCubeSize)
+  for (let i = 0; i < shadowCascades; i++) lights[lightOffset.cascadeRadius + i] = shadowReach * 2 ** i
+  lights.set([shadowCascades, shadowSize, Math.sqrt(shadowTaps)], lightOffset.cascadeCount)
 }
 function probeRows(draw: Float32Array, reduced: Float32Array) {
   reduced.set(draw)
-  for (const slot of [15, 16, 18, 19, 7]) reduced.fill(0, slot * 4, slot * 4 + 3)
+  for (const offset of quadraticOffsets) reduced.fill(0, offset, offset + 3)
   return reduced
 }
 
@@ -169,7 +172,7 @@ function surfaces(owner: RenderOwner, settings: LightingSettings, view: View, la
           const draw = current.inputs.draw as Float32Array
           if (reduced) probeRows(draw, scratch)
           else scratch.set(draw)
-          if (caster) scratch[69] = scratch[70] = 1.7 / settings.shadowSize
+          if (caster) scratch[figureOffset.pixelWidth] = scratch[figureOffset.pixelHeight] = 1.7 / settings.shadowSize
           bindings.draw = scratch
         }
         if (occlusion) bindings.previousAO = targets.previous('occlusion') ?? current.inputs.previousAO!

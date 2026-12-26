@@ -8,7 +8,14 @@
 - Choose a fixed plane or face the camera. Light a cutout, keep the picture unlit or preserve its display bytes with `raw`. Order blended sprites with the scene's optional `sortingLayers`.
 - Explore both looks in the [HD-2D night library](packages/3d/examples/hd2d/src/room.ts). Drag to move and tap to switch looks.
 
-<!-- Public API: 55023017e539d8d3ae81d594a36709ec497c5ee21832b6113b5608bead3e5d5b -->
+<!-- Public API: 6238240d9fbc4343424fb746eade94f577a505938b190411d8967b11d034d486 -->
+
+### A-25f · Repeat a particle burst at any tick
+
+- Move each `effects3D.particles` entry to its own [emitter file](docs/examples/sparks.json). Supply all fields except the optional repeat interval and file UID. Rename `colors` to `colours` and write `direction` as three numbers.
+- Use `particlesAt2D` or `particlesAt3D` with the start tick, `state.tick` and renderer progress. Each returns the live particles at that instant, including overlapping bursts. Set `material` to an image id in 2D or a `material3D` id in 3D.
+
+<!-- Public API: b4672b4a0c28f038024fc0f6436bd1fce400e7d746f91ea66939a397ee6500f0 -->
 
 ### A-25b · 2D cameras, planes and tilemaps
 

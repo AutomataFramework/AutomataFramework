@@ -1,3 +1,4 @@
+import { probeOffsets, probeRows } from '../../shaders/modern/figures/layout.ts'
 import type { Vector3D } from '@automataframework/core'
 import { readLightField3D, type LightField3D } from '../../index.ts'
 export function irradianceVolume3D(source: Uint8Array | LightField3D, count: 4 | 9) {
@@ -12,10 +13,9 @@ export function irradianceVolume3D(source: Uint8Array | LightField3D, count: 4 |
 export function probeBinding3D(field?: LightField3D) {
   const count = field && field.coefficients.length === field.positions3D.length * field.sunKeys.length * 12 ? 4 : 9
   return (root: Vector3D, data: Float32Array) => {
-    const slots = [11, 12, 13, 14, 15, 16, 18, 19, 7]
-    for (const slot of slots) data.fill(0, slot * 4, slot * 4 + 3)
+    for (const offset of probeOffsets) data.fill(0, offset, offset + 3)
     if (!field) {
-      data.set([4, 4, 4], 44)
+      data.set([4, 4, 4], probeRows.constant.x)
       return
     }
     const nearest = field.positions3D
@@ -27,9 +27,9 @@ export function probeBinding3D(field?: LightField3D) {
     const key = Math.max(0, field.sunKeys.indexOf('day'))
     for (const [i, { index }] of nearest.entries()) {
       const start = (index * field.sunKeys.length + key) * count * 3
-      for (const [coefficient, slot] of slots.slice(0, count).entries())
+      for (const [coefficient, offset] of probeOffsets.slice(0, count).entries())
         for (let channel = 0; channel < 3; channel++) {
-          const address = slot * 4 + channel
+          const address = offset + channel
           data[address] = data[address]! + (field.coefficients[start + coefficient * 3 + channel]! * weights[i]!) / sum
         }
     }

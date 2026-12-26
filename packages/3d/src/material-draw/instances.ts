@@ -10,6 +10,7 @@ import { setInputs, type RenderOwner } from '@automataframework/core/render'
 import { batchStencil, stencilMesh, stencilOrder, geometryFor, clipTransform } from '../figure-draw/render/geometry.ts'
 import type { Batch3D } from '../geometry/batches.ts'
 import type { DrawList3D } from '../draw/list.ts'
+import { figureOffset } from '../shaders/shared/layout.ts'
 import { attachment } from '../geometry/attachment.ts'
 import { materialLibrary, type Custom } from './library.ts'
 import type { StencilState3D } from '../materials/material.ts'
@@ -36,7 +37,7 @@ function makeMesh(owner: RenderOwner, { custom, stencil, draws }: Group) {
   for (const [index, batch] of draws.entries()) {
     const offset = index * stride
     data.set(clipTransform(batch.uniforms, owner.renderer.coordinateSystem), offset)
-    data[offset + ownerOffset] = batch.uniforms[35]!
+    data[offset + ownerOffset] = batch.uniforms[figureOffset.owner]!
     custom.pack(data, offset + baseStride, batch.instanceUniforms)
   }
   const program = owner.programs.program(custom.shader, {}, stencil ? { stencil } : {})

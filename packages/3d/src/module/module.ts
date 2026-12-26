@@ -68,6 +68,7 @@ const kinds: readonly ContentKind[] = Object.freeze([
   look3D,
   atmosphere3D,
   effectKinds3D.effects3D,
+  coreKinds.emitter,
   camerasKind3D,
   ...Object.entries(sectorsKinds3D).map(([name, schema]) => ({ name, schema, format: 1, path: 'content' })),
 ])

@@ -1,4 +1,4 @@
-import { materialSlots } from './slots.ts'
+import { materialSlots, materialLength } from './slots.ts'
 import { attribute, dot, normalize, positionWorld, normalWorld, varying, vec4 } from 'three/tsl'
 import type { TextureNode } from 'three/webgpu'
 import type { ShaderSource } from '@automataframework/core/render'
@@ -11,7 +11,7 @@ export const litSurface: ShaderSource = {
   features: ['PHYSICAL', 'PICTURE', 'UNLIT', 'RAW'],
   parameters: [],
   inputs: [
-    { name: 'draw', type: 'vec4', length: 20 },
+    { name: 'draw', type: 'vec4', length: materialLength },
     { name: 'picture', type: 'texture', feature: 'PICTURE' },
   ],
   build({ choice, input }) {

@@ -1,3 +1,4 @@
+import { lightLength, pointLimit } from '../frame/layout.ts'
 import { modernLightSlots } from '../frame/slots.ts'
 import {
   Break,
@@ -23,7 +24,7 @@ import { rows, type Pair, type Scalar, type Triple } from '../../shared/records.
 import { imageAt } from '../frame/frame.ts'
 
 export const shadowInputs: readonly ShaderInput[] = [
-  { name: 'lights', type: 'vec4', length: 21 + 2 * 256 + 32 },
+  { name: 'lights', type: 'vec4', length: lightLength(pointLimit) },
   { name: 'shadows', type: 'depth' },
 ] as const
 export const shadowData = (input: ShaderContext['input']) => ({

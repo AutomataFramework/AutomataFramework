@@ -25,6 +25,7 @@ const controls = [
   'path2D',
   'path3D',
   'polygon2D',
+  'commands',
   'conditions',
   'actions',
   'hidden',

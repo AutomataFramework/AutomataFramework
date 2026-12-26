@@ -1,5 +1,5 @@
 // Every kind of content file in the framework, with all the components that a scene may use.
-import { type ContentKind, coreKinds, kindsOf } from '@automataframework/core'
+import { type ContentKind, coreKinds, testStateKind, kindsOf } from '@automataframework/core'
 import { appearanceKinds3D } from '../../packages/characters-3d/src/author.ts'
 import { sectorsKinds3D } from '../../packages/build-3d/src/plan/schema.ts'
 import {
@@ -31,6 +31,7 @@ export { sequenceKind } from '../../packages/extensions/src/entries/sequences.ts
 const components = { ...physicsComponents3D, ...effectComponents3D, ...worldComponents3D, ...cameraComponents3D }
 export const contentKinds: Record<string, ContentKind['schema'] | ContentKind> = {
   ...coreKinds,
+  testState: testStateKind,
   ...shellKindsWith(catalog),
   ...kindsOf(catalog),
   ...effectKinds3D,

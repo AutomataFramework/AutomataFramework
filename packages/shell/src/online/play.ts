@@ -2,6 +2,7 @@ import {
   createLoadBoundary,
   type PrepareLoad,
   type Game,
+  type Playable,
   type Memento,
   type Play,
   type PlayerInput,
@@ -28,7 +29,19 @@ type Options = Pick<RollbackOptions, 'about' | 'effects' | 'context'> & {
   event(word: Event, place?: number): void
 }
 
-export function createOnlinePlay<GameState>(game: Game<GameState>, options: Options) {
+export function createOnlinePlay<GameState>(
+  game: Game<GameState>,
+  options: Options,
+): ReturnType<typeof online<GameState>>
+export function createOnlinePlay<GameState>(
+  game: Playable<GameState>,
+  options: Options,
+): ReturnType<typeof online<GameState>>
+export function createOnlinePlay<GameState>(game: Playable<GameState>, options: Options) {
+  return online(game, options)
+}
+
+function online<GameState>(game: Playable<GameState>, options: Options) {
   const { most, least, now, event, open, prepareLoad, ...record } = options
   let room: Room | undefined
   let port: RoomPort | undefined
@@ -277,6 +290,7 @@ export function createOnlinePlay<GameState>(game: Game<GameState>, options: Opti
     ready: () => port?.send({ type: 'ready' }),
     leave,
     step,
+    reconcile: () => session?.advance(),
     get lobby() {
       return (
         room && {

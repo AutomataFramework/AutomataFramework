@@ -1,3 +1,4 @@
+import { openTestState } from '../check-game/test-states.ts'
 import { readerFor } from '../check-models/read-model.ts'
 import { coreText } from '../check-models/models.ts'
 import { existsSync, readFileSync } from 'node:fs'
@@ -13,6 +14,7 @@ import {
   gameFromPlan,
   contentSet,
   type Inputs,
+  ticksPerSecond,
   type Result,
   hashState,
   loadGame,
@@ -65,6 +67,7 @@ export async function loadCode(cwd: string): Promise<Result<Loaded>> {
     })
     const files = plan.kinds.size ? await loadGame(read, host, { kinds: Object.fromEntries(plan.kinds) }) : loaded
     if (!files.ok) return fail(files.problems.map((found) => ({ ...found, file: 'public/' + found.file })))
+    host.plan = plan
     return ok({ ...files.value, host, game: gameFromPlan(code.game, plan) })
   }
   if (
@@ -126,18 +129,36 @@ export const play = {
   input: z.object({
     ticks: z.coerce.number().int().min(1).max(1_000_000).optional().describe('How many ticks to play. 60 is a second.'),
     inputs: z.string().optional().describe('The inputs as JSON runs of ticks, or a file in the game holding them.'),
+    state: z
+      .string()
+      .regex(/^[a-z0-9][a-z0-9-]*$/)
+      .optional()
+      .describe('Open tests/states/<id>.json before playing additional ticks.'),
     ...startInput,
   }),
-  async run(input: { ticks?: number | undefined; inputs?: string | undefined; seed: number; players: number }, io: Io) {
+  async run(
+    input: {
+      state?: string | undefined
+      ticks?: number | undefined
+      inputs?: string | undefined
+      seed: number
+      players: number
+    },
+    io: Io,
+  ) {
     const code = await loadCode(io.cwd)
     if (!code.ok) return code
     using host = code.value.host
-    const runs = readRuns(io.cwd, input.inputs, input.players)
+    const opened = input.state ? openTestState(io.cwd, input.state, code.value) : undefined
+    if (opened && !opened.ok) return opened
+    let state = opened?.value ?? newState(code.value.game, { players: input.players, seed: input.seed }, host)
+    const players = state.places ?? state.players.length
+    const runs = readRuns(io.cwd, input.inputs, players)
     if (!runs.ok) return runs
-    const ticks = input.ticks ?? (runs.value.reduce((sum, [count]) => sum + count, 0) || 60)
-    const idle: Inputs = Array.from({ length: input.players }, () => ({ down: [], sticks: {} }))
+    const ticks =
+      input.ticks ?? (runs.value.reduce((sum, [count]) => sum + count, 0) || (input.state ? 0 : ticksPerSecond))
+    const idle: Inputs = Array.from({ length: players }, () => ({ down: [], sticks: {} }))
     const each = runs.value.flatMap(([count, inputs]) => Array.from({ length: count }, () => inputs))
-    let state = newState(code.value.game, { players: input.players, seed: input.seed }, host)
     for (let tick = 0; tick < ticks && state.outcome === null; tick += 1)
       state = step(code.value.game, state, each[tick] ?? idle)
     const ended =

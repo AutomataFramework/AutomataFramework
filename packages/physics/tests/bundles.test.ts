@@ -8,6 +8,7 @@ const entryPath = resolve('packages/physics/src/2d.ts')
 function inventory(ids: Iterable<string>) {
   const modules = [...ids].map((id) => id.replaceAll('\\', '/'))
   return {
+    travel: modules.filter((id) => /\/core\/(src|dist)\/develop\//.test(id)),
     editor: modules.filter((id) => id.includes('/2d/src/editor/') || id.includes('/core/src/editor/')),
     three: modules.filter((id) => id.includes('/three/')).toSorted(),
     threeD: modules.filter(
@@ -33,14 +34,16 @@ async function starter(withPhysics: boolean) {
     const game = join(folder, 'my-game'),
       out = join(folder, 'dist')
     create(game, resolve('packages/create-automata/template'), '0.0.1')
-    if (withPhysics) {
-      const file = join(game, 'src/game.ts')
-      const source = readFileSync(file, 'utf8').replace(
-        'modules: [module2D()]',
-        'modules: [module2D(), physicsModule2D(await loadPhysics2D())]',
-      )
-      writeFileSync(file, "import {physicsModule2D,loadPhysics2D} from '@automataframework/physics/2d'\n" + source)
-    }
+    const entry = join(game, 'src/game.ts')
+    const original = readFileSync(entry, 'utf8')
+    if (!original.includes('modules: [module2D()]')) throw Error('The starter modules changed.')
+    const physics = withPhysics ? ', physicsModule2D(await loadPhysics2D())' : ''
+    const source = original.replace(
+      'modules: [module2D()]',
+      'modules: [module2D()' + physics + ', ...(import.meta.env.DEV ? [developModule()] : [])]',
+    )
+    const extra = withPhysics ? "import {physicsModule2D,loadPhysics2D} from '@automataframework/physics/2d'\n" : ''
+    writeFileSync(entry, "import {developModule} from '@automataframework/core'\n" + extra + source)
     const modules = new Set<string>()
     await buildGame(game, out, undefined, [{ find: '@automataframework/physics/2d', replacement: entryPath }], modules)
     const scripts = readdirSync(out, { recursive: true, encoding: 'utf8' })
@@ -65,7 +68,9 @@ if (process.versions.bun) {
       env: { ...process.env, NODE_ENV: 'production', TEST_WORKER_INDEX: '', AUTOMATA_CHARACTERIZE: '' },
     })
     const { entry, plain, physics } = JSON.parse(output)
-    expect(entry).toEqual({ editor: [], three: [], threeD: [], rapier: true })
+    expect(entry).toEqual({ travel: [], editor: [], three: [], threeD: [], rapier: true })
+    expect(plain.travel).toEqual([])
+    expect(physics.travel).toEqual([])
     expect(plain.editor).toEqual([])
     expect(plain.rapier).toBe(false)
     expect(plain.threeD).toEqual([])

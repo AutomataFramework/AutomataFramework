@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "id": "first-turn",
+  "uid": "uid://fvpv1g03kglsd",
+  "kind": "testState",
+  "label": "First turn",
+  "from": {
+    "start": {
+      "players": 1,
+      "seed": 17
+    },
+    "commands": [
+      {
+        "tick": 2,
+        "command": {
+          "name": "roll"
+        }
+      }
+    ]
+  }
+}

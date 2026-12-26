@@ -21,6 +21,7 @@ import {
   timeSystems,
 } from '@automataframework/core'
 import { browserHost } from '../platform/browser.ts'
+import { openSafeBox } from '../page/safe-box.ts'
 import { prepareGame, configureControls } from '../stage/prepare.ts'
 import { watchActivity } from '../platform/storage.ts'
 import type { Stage } from '@automataframework/core'
@@ -240,7 +241,8 @@ async function begin<GameState>(
   const checked = checkedReader(blob, manifest.assets)
   const readAsset = (path: string): Promise<Blob> => checked(path).finally(() => loading.done(path))
   const [pipelines] = ofKind<PipelineManifest>('pipelines')
-  const { stage, renderer, recover, fit, thumbs, safeBox, actionRow, placedHud, clearHud } = await prepareStage(
+  const { safeBox } = openSafeBox(box, root === document.body)
+  const { stage, renderer, recover, fit, thumbs, actionRow, placedHud, clearHud } = await prepareStage(
     setup,
     {
       manifest: pictures.stage,
@@ -251,7 +253,7 @@ async function begin<GameState>(
       ...(pipelines && { pipelines }),
       pipelineProgress: loading.pipelineProgress,
     },
-    root === document.body,
+    safeBox,
     plan,
   )
   const game = gameFromPlan(source, plan, renderer)
@@ -613,7 +615,7 @@ async function begin<GameState>(
       session.reconnect()
       connect()
     },
-    activity.paused,
+    () => !navigator.failed() && !activity.paused(),
   )
 
   const offerNewVersion = (): void => {

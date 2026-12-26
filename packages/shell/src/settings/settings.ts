@@ -211,7 +211,7 @@ export function createSettings(
   const key = `automata:${gameId}:settings`
   const first = languages[0] ?? 'en'
   const asked = asks.languages.map((l) => l.toLowerCase().split('-')[0]).find((l) => l && languages.includes(l))
-  const base: Settings = {
+  let base: Settings = {
     language: asked ?? first,
     master: 80,
     music: 60,
@@ -297,11 +297,11 @@ export function createSettings(
     store: current as ReadableAtom<Settings>,
     /** Controls are content. Their defaults arrive after the settings needed to build the engine. */
     configureControls(defaults: Bindings[], layout: typeof layouts, names: Action[]) {
-      base.bindings = structuredClone(defaults)
+      base = { ...base, bindings: structuredClone(defaults) }
       layouts = layout
       actions = names
       const raw = store.get(key)
-      if (raw !== null) current.get().bindings = decode(raw).bindings
+      current.set({ ...current.get(), bindings: raw === null ? structuredClone(defaults) : decode(raw).bindings })
     },
     all: (): Settings => current.get(),
     get: <Key extends SettingName>(name: Key): Settings[Key] => current.get()[name],

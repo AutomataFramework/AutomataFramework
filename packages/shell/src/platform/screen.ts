@@ -26,6 +26,14 @@ function safeArea() {
   return area
 }
 
+function framed() {
+  try {
+    return window.self !== window.top
+  } catch {
+    return true
+  }
+}
+
 export function browserScreen(doc: Page = document) {
   const enabled = doc.fullscreenEnabled === true || doc.webkitFullscreenEnabled === true
   const current = () => !!(doc.fullscreenElement ?? doc.webkitFullscreenElement)
@@ -48,7 +56,7 @@ export function browserScreen(doc: Page = document) {
   }
   return {
     enabled,
-    framed: window.self !== window.top,
+    framed: framed(),
     get full() {
       return current()
     },
@@ -83,8 +91,11 @@ export function screenControls({ screen, can }: HostPort, root: HTMLElement, box
   const on = atom(screen.full)
   const update = () => {
     on.set(screen.full)
-    for (const [side, value] of Object.entries(screen.safeArea))
-      box.style.setProperty('--automata-safe-' + side, value + 'px')
+    for (const [side, value] of Object.entries(screen.safeArea)) {
+      const property = '--automata-safe-' + side
+      if (value > 0) box.style.setProperty(property, value + 'px')
+      else box.style.removeProperty(property)
+    }
   }
   screen.onChange(update)
   update()

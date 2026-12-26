@@ -372,6 +372,7 @@ export function createNavigator(options: NavigationOptions) {
 
   return {
     view,
+    failed: () => failed,
     counting: count.current,
     hudValues,
     refreshHud,

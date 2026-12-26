@@ -1364,3 +1364,28 @@ test('manual saves announce success only after durability and report failure wit
   expect(saved).toEqual(['1'])
   expect(session.cannotKeep.get()).toBe(true)
 })
+
+for (const ok of [true, false]) {
+  test(`a later autosave preserves the pending manual save ${ok ? 'confirmation' : 'error'}`, async () => {
+    const manual = Promise.withResolvers<void>()
+    const results: boolean[] = []
+    let pending = manual.promise
+    const { session, saved } = sessionFor(game, memory(), {
+      flush: () => pending,
+      saved: (success) => results.push(success),
+    })
+    session.saveInto('1')
+    pending = Promise.resolve()
+    session.save()
+    await pending
+    expect(saved).toEqual(['auto'])
+    expect(results).toEqual([])
+    if (ok) manual.resolve()
+    else manual.reject(Error('disk full'))
+    await manual.promise.catch(() => {})
+    expect(results).toEqual([ok])
+    expect(saved).toEqual(ok ? ['auto', '1'] : ['auto'])
+    expect(session.cannotKeep.get()).toBe(false)
+    expect(session.playSaved.get()).toBe(true)
+  })
+}

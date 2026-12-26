@@ -8,6 +8,8 @@ import {
   openRenderer,
 } from '@automataframework/core'
 import { fitStage } from '../display/fit.ts'
+import type { SafeBox } from '../page/safe-box.ts'
+import type { ReadableAtom } from 'nanostores'
 import type { Api } from '../api/api.ts'
 import type { Host } from '../host/host.ts'
 
@@ -49,10 +51,12 @@ async function openStage(own: SimulationHost, options: Parameters<OpenStage>[0],
 export async function prepareStage(
   { own, api, setStage }: Setup,
   options: Parameters<OpenStage>[0],
-  page: boolean,
+  safeBox: ReadableAtom<SafeBox>,
   plan: EnginePlan,
 ) {
   let current = await openStage(own, options, plan)
+  const anchor = document.createComment('stage')
+  current.stage.canvas.after(anchor)
   const name = new URLSearchParams(globalThis.location?.search).get('look')
   if (name) current.stage.looks?.choose(name)
   // The shell keeps this view across device loss. Each renderer owns a different canvas.
@@ -60,19 +64,19 @@ export async function prepareStage(
     get: (_, key) => Reflect.get(current.stage, key),
   })
   setStage(stage)
-  const layout = fitStage(options.parent, stage, page, api)
-  function recover(loop: { pause(): void; resume(): void }, restored: () => void, paused: () => boolean) {
+  const layout = fitStage(options.parent, stage, safeBox, api)
+  function recover(loop: { pause(): void; resume(): void }, restored: () => void, canResume: () => boolean) {
     async function lost() {
       loop.pause()
-      const previous = current
       const look = stage.looks?.current()
+      current.renderer.destroy()
       current = await openStage(own, options, plan)
-      previous.renderer.destroy()
+      anchor.before(current.stage.canvas)
       if (look) stage.looks?.choose(look)
       listen()
       restored()
       layout.refit()
-      if (!paused()) loop.resume()
+      if (canResume()) loop.resume()
     }
     function listen() {
       stage.canvas.addEventListener('automata-device-lost', lost, { once: true })

@@ -5,6 +5,7 @@ export function testPlatform<GameState>(game: GameDefinition<GameState>) {
   if (!new URLSearchParams(location.search).has('memory')) return { game, options: {} }
   const calls: string[] = []
   const memory = memoryHost({ owned: ['key'] })
+  memory.screen.safeArea.right = 16
   const key = 'automata:test-game:settings'
   const host: HostPort = {
     ...memory,

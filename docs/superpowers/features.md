@@ -18,8 +18,9 @@ For tests that assemble a title at runtime, the table shows the title expression
 
 | Journey | Test file | Test |
 | --- | --- | --- |
-| [Continue playing after losing the graphics device](../examples/host.md) | `packages/shell/tests/journeys/host.spec.ts` | "browser host conforms and a memory game recovers a lost device without restarting" |
+| [Press Resume after losing the graphics device](../examples/host.md) | `packages/shell/tests/journeys/host.spec.ts` | "browser host conforms and a memory game recovers a lost device without restarting" |
 | Wait for a save to reach storage | `packages/shell/tests/features/play/session.test.ts` | "manual saves announce success only after durability and report failure without a saving sign" |
+| Receive the manual save result even when an autosave finishes first | `packages/shell/tests/features/play/session.test.ts` | "a later autosave preserves the pending manual save ${ok ? 'confirmation' : 'error'}" |
 | Replay the original inventory offline | `packages/core/tests/features/platform/host.test.ts` | "a format 1 play freezes the initial inventory and replays without a store" |
 
 ## Game feel

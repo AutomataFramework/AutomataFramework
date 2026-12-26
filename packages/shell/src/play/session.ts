@@ -149,6 +149,7 @@ export function createSession<GameState>(
     })
 
   let latestWrite = 0
+  const latestBySlot = new Map<string, number>()
   function write(slot: string, finished?: true): boolean {
     const shot = picture(drawGame)
     const about = {
@@ -160,10 +161,13 @@ export function createSession<GameState>(
     }
     const kept = saves.write(slot, current as State<unknown>, about).ok
     const writeNumber = ++latestWrite
+    latestBySlot.set(slot, writeNumber)
     function complete(ok: boolean) {
-      if (writeNumber !== latestWrite) return
-      cannotKeep.set(!ok)
-      if (current === written && current.tick === tick) playSaved.set(ok)
+      if (writeNumber !== latestBySlot.get(slot)) return
+      if (writeNumber === latestWrite) {
+        cannotKeep.set(!ok)
+        if (current === written && current.tick === tick) playSaved.set(ok)
+      }
       if (ok) events.emit('saved', { slot })
       if (slot !== 'auto') options.saved?.(ok)
     }

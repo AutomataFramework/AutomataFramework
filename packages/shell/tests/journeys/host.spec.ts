@@ -3,6 +3,7 @@ import { expect, open, screenIs, test } from '../lib/fixture.ts'
 test('browser host conforms and a memory game recovers a lost device without restarting', async ({ page, game }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
   await open(page, game, '?memory')
+  await expect(page.locator('.automata-safe')).toHaveCSS('right', '16px')
   const platform = () =>
     page.evaluate(async () => {
       const state = Reflect.get(window, 'platformState') as () => Promise<{
@@ -39,6 +40,16 @@ test('browser host conforms and a memory game recovers a lost device without res
   })
   await expect.poll(platform).toEqual({ ...before, calls: [...before.calls, 'renderer'] })
   await screenIs(page, 'pause')
-  await send('resume')
+  const resume = page.getByRole('button', { name: 'Resume' })
+  await expect(resume).toBeVisible()
+  await expect
+    .poll(() =>
+      resume.evaluate((button) => {
+        const { left, top, width, height } = button.getBoundingClientRect()
+        return document.elementFromPoint(left + width / 2, top + height / 2)?.closest('button') === button
+      }),
+    )
+    .toBe(true)
+  await resume.click()
   await page.waitForFunction((tick) => window['__automata'].state().tick > tick, before.tick)
 })

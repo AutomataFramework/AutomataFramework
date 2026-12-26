@@ -2,7 +2,7 @@
 // bar and, on an upright touch screen, above the thumbs; the page's one door to the stage's `fit`.
 import type { Stage } from '@automataframework/core'
 import type { ReadableAtom } from 'nanostores'
-import { type SafeBox, openSafeBox } from '../page/safe-box.ts'
+import type { SafeBox } from '../page/safe-box.ts'
 import { type Placed, thumbRoom } from '../touch-layout/places.ts'
 import { watchUncovered } from './watch.ts'
 
@@ -38,17 +38,15 @@ export function fitAboveBar(
 type Thumbs = { drawn: ReadableAtom<Placed[]>; shown: ReadableAtom<boolean> }
 
 /**
- * Opens the box's safe box (`page`: the box is the page itself) and fits the picture now and again whenever the box,
- * its safe box or the thumbs' room change; `view()` goes on the test API. Gives the fit, for a replay to call, the safe
- * box, and a way to hand it the touch controls once they are made.
+ * Fits the picture whenever the box, its safe area or the thumbs' room changes.
+ * Exposes the view on the test API and lets replays and touch controls request a new fit.
  */
 export function fitStage(
   box: HTMLElement,
   stage: Pick<Stage, 'fit' | 'view' | 'setUncoveredArea'>,
-  page: boolean,
+  safeBox: ReadableAtom<SafeBox>,
   api: { view(): unknown },
 ) {
-  const { safeBox } = openSafeBox(box, page)
   const uncovered = watchUncovered(box, (area) => stage.setUncoveredArea(area))
   let touch: Thumbs | undefined
   const thumbs = (): number =>
@@ -86,7 +84,6 @@ export function fitStage(
       uncovered.clearHud()
       update()
     },
-    safeBox,
     placedHud(element: HTMLElement): void {
       uncovered.placed(element)
       update()

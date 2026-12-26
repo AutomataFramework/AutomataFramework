@@ -3,7 +3,7 @@ import {
   type DeepReadonly,
   type Simulation,
   type SimulationView,
-  type SubjectFinder,
+  type SceneObjects,
   sharedObject,
   sharedCache,
   sceneFields,
@@ -25,7 +25,7 @@ const resolvedScene = sharedCache('resolvedScene2D', {
   create: (): Resolution => ({}),
 })
 
-export type SceneFinder2D = SubjectFinder & {
+export type SceneFinder2D = SceneObjects & {
   sceneObjects: typeof sceneObjects
   scene2D: string
   change2D(simulation: Simulation, name: string, change: SceneChange2D): void
@@ -44,6 +44,12 @@ export function sceneSubjects2D(id: string) {
   const fileOf = (simulation: Simulation | SimulationView) => simulation.content(scene2D, id)
   const finder: SceneFinder2D = {
     scene2D: id,
+    lamp(simulation, name) {
+      return sceneObjects(simulation, fileOf(simulation)).find((item) => item.id === name)?.components?.light3D
+    },
+    change(simulation, name, fields) {
+      finder.change2D(simulation, name, fields)
+    },
     sceneObjects,
     find(simulation, name) {
       const file = fileOf(simulation)

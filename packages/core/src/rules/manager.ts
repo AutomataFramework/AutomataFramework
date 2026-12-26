@@ -1,3 +1,6 @@
+import type { ActionCall, GameAction, SimulationView, Subject as Actor } from '../engine/types.ts'
+import { soundAction } from '../game-actions/actions.ts'
+import { subjectDistance } from '../game-actions/near.ts'
 import { gameTick } from '../numbers/timers.ts'
 import { Events, observe } from '../engine/keys.ts'
 import type { EventKey, Observer, Simulation } from '../engine/types.ts'
@@ -40,6 +43,7 @@ export type RuleOptions<Subject = undefined> = {
   tick: number
   subject?: Subject
   params?: ParametersByName
+  view?: Simulation | SimulationView
   mode?: 'best' | 'all'
 }
 export type RuleEvent<Subject = undefined> = RuleOptions<Subject> & { trigger: string; memory: RuleMemory }
@@ -56,6 +60,10 @@ function matches<Subject>(
   event: RuleEvent<Subject>,
   conditions: Map<string, Hook<Subject, boolean>>,
 ): boolean {
+  if (test.type === 'near') {
+    const found = event.view && subjectDistance(event.view, test.who, test.target, event.player)
+    return found !== undefined && found <= test.within
+  }
   const { name } = test
   const { memory } = event
   switch (test.type) {
@@ -89,6 +97,7 @@ function matches<Subject>(
 }
 
 type RegisteredAction<Subject> = {
+  definition?: GameAction
   presentation: boolean
   player: boolean
   run: (event: RuleEvent<Subject> & { simulation: Simulation }, params: ParametersByName) => void
@@ -99,14 +108,28 @@ function run<Subject>(
   action: WrittenAction,
   event: RuleEvent<Subject> & { simulation: Simulation },
   actions: Map<string, RegisteredAction<Subject>>,
+  finish = false,
 ): void {
   if (action.type === 'notice') return notice(event.simulation, action.words, { ...action, player: event.player })
   if (action.type === 'rumble') return rumble(event.simulation, action.strength, action.milliseconds)
   const { name } = action
   const { memory } = event
   switch (action.type) {
-    case 'custom':
-      return registered(actions, 'action', name).run(event, action.params ?? {})
+    case 'custom': {
+      const definition = actions.get(name)?.definition ?? event.simulation.plan.actions.get(name)
+      if (!definition) return registered(actions, 'action', name).run(event, action.params ?? {})
+      const { subject, player, simulation } = event
+      const call: ActionCall = {
+        own: {},
+        ...(player !== undefined && { player }),
+        ...((typeof subject === 'string' || typeof subject === 'number') && { subject: subject as Actor }),
+      }
+      const params = definition.params.parse(action.params ?? {})
+      if (finish && definition.finish) return definition.finish(simulation, params, call)
+      if (definition.run(simulation, params, call) === 'running')
+        throw Error('Action "' + name + '" cannot keep running in a rule.')
+      return
+    }
     case 'setQuality':
       return setQuality(memory, name, action.value)
     case 'addQuality':
@@ -138,6 +161,7 @@ export function createRuleManager<Subject = undefined>() {
   const actions = new Map<string, RegisteredAction<Subject>>()
   const refused = new Set<string>()
   const ids = new Set<string>()
+  const listeners = new Map<string, ((event: RuleEvent<Subject> & { simulation: Simulation }) => void)[]>()
 
   function rulesOf(trigger: string): Rule[] {
     if (!triggers.has(trigger) && events.has(trigger)) triggers.set(trigger, [])
@@ -167,6 +191,27 @@ export function createRuleManager<Subject = undefined>() {
   }
 
   const manager = {
+    registerGameAction(definition: GameAction) {
+      const { name, params } = definition
+      actions.set(name, {
+        definition,
+        params,
+        player: false,
+        presentation: false,
+        run(event, values) {
+          run({ type: 'custom', name, params: values }, event, actions)
+        },
+      })
+    },
+    gameActions() {
+      return [...actions.values()].flatMap(({ definition }) => (definition ? [definition] : []))
+    },
+    gameAction(simulation: Simulation, name: string) {
+      return actions.get(name)?.definition ?? simulation.plan.actions.get(name)
+    },
+    hasAction(name: string) {
+      return actions.has(name)
+    },
     /**
      * Required before adding or firing rules, except for the built-in events. A second registration keeps the existing
      * rules. Give an event to fire its rules when it is triggered, or a name to call `fire` yourself.
@@ -181,15 +226,30 @@ export function createRuleManager<Subject = undefined>() {
       if (!triggers.has(name)) triggers.set(name, [])
     },
     /** List these in `observers` of `defineGame`, after registering the game's own events. */
-    observers(memory: (simulation: Simulation) => RuleMemory): Observer<unknown>[] {
+    observers(
+      memory: (simulation: Simulation) => RuleMemory,
+      subject?: (simulation: Simulation) => Subject,
+    ): Observer<unknown>[] {
       return [...events.values()].map((key) =>
-        observe(key, (simulation, payload) => {
-          if (!triggers.get(key.name)?.length) return
+        observe(key, (simulation, payload, target) => {
+          if (!triggers.get(key.name)?.length && !listeners.has(key.name)) return
           const player = (payload as { player?: number } | undefined)?.player
-          const options = { tick: gameTick(simulation), ...(player !== undefined && { player }) }
+          const options = {
+            ...(subject && { subject: subject(simulation) }),
+            params: {
+              ...(typeof payload === 'object' ? payload : {}),
+              ...(target !== undefined && { entity: target }),
+            },
+            tick: gameTick(simulation),
+            ...(player !== undefined && { player }),
+          }
           manager.fire(simulation, memory(simulation), key.name, options)
         }),
       )
+    },
+    onTrigger(name: string, listener: (event: RuleEvent<Subject> & { simulation: Simulation }) => void) {
+      if (!triggers.has(name)) triggers.set(name, [])
+      listeners.set(name, [...(listeners.get(name) ?? []), listener])
     },
     registerCondition(name: string, test: Hook<Subject, boolean>): void {
       conditions.set(name, test)
@@ -231,13 +291,16 @@ export function createRuleManager<Subject = undefined>() {
       simulation: Simulation,
       memory: RuleMemory,
       list: readonly WrittenAction[],
-      options: RuleOptions<Subject> & { trigger?: string },
+      options: RuleOptions<Subject> & { trigger?: string; finish?: boolean },
     ): void {
       for (const action of list)
-        if (action.type === 'custom') registered(actions, 'action', action.name).params?.parse(action.params ?? {})
+        if (action.type === 'custom')
+          (simulation.plan.actions.get(action.name) ?? registered(actions, 'action', action.name)).params?.parse(
+            action.params ?? {},
+          )
       const event = { ...options, simulation, trigger: options.trigger ?? '', memory }
       for (const action of list.toSorted((first, second) => (first.order ?? 0) - (second.order ?? 0)))
-        run(action, event, actions)
+        run(action, event, actions, options.finish)
     },
     addRule(rule: WrittenRule): void {
       addRules([rule])
@@ -246,11 +309,14 @@ export function createRuleManager<Subject = undefined>() {
     fire(simulation: Simulation, memory: RuleMemory, trigger: string, options: RuleOptions<Subject>): string[] {
       const { tick } = options
       if (!Number.isSafeInteger(tick) || tick < 0) throw new RangeError('Use a whole tick of zero or more.')
-      const event = { ...options, simulation, trigger, memory }
+      const event = { ...options, simulation, view: simulation, trigger, memory }
+      for (const listener of listeners.get(trigger) ?? []) listener(event)
       const selected: Rule[] = []
       for (const rule of rulesOf(trigger)) {
         if (!ready(rule, memory, tick) || !rule.when.every((test) => matches(test, event, conditions))) continue
-        for (const action of rule.then) if (action.type === 'custom') registered(actions, 'action', action.name)
+        for (const action of rule.then)
+          if (action.type === 'custom' && !simulation.plan.actions.has(action.name))
+            registered(actions, 'action', action.name)
         selected.push(rule)
         if (options.mode !== 'all') break
       }
@@ -269,6 +335,7 @@ export function createRuleManager<Subject = undefined>() {
       return fired
     },
   }
+  manager.registerGameAction(soundAction)
   return manager
 }
 

@@ -1,4 +1,25 @@
 /// <reference lib="esnext.disposable" preserve="true" />
+import type { z } from 'zod'
+import type { HandBack } from '../view/shots.ts'
+export type ActionCall = {
+  readonly player?: number
+  readonly subject?: Subject
+  readonly own: Record<string, number | boolean | string>
+}
+export type GameAction<Params = unknown> = {
+  readonly name: string
+  readonly label: string
+  readonly help?: string
+  readonly params: z.ZodType<Params>
+  run(simulation: Simulation, params: Params, call: ActionCall): 'running' | 'done'
+  finish?(simulation: Simulation, params: Params, call: ActionCall): void
+}
+
+type CameraDirector<Request = object> = {
+  use(simulation: Simulation, run: string, request: Request): void
+  release(simulation: Simulation, id: string, back?: Omit<HandBack, 'release'>): void
+  blendTicks?(simulation: Simulation): number
+}
 import type { AssetServer } from '../assets/server.ts'
 import type { ConfigurableTrait, Entity, QueryParameter, QueryResult, World } from 'koota'
 import type { PipelineManifest } from '../pipelines/types.ts'
@@ -185,6 +206,8 @@ export type Systems<GameState = unknown> = LegacySystems<GameState, Simulation<G
   onDraw?: SystemList<DrawSystem>
 }
 export type Module = {
+  readonly camera2D?: CameraDirector | undefined
+  readonly camera3D?: CameraDirector | undefined
   readonly offers?: {
     readonly shaders?: readonly string[]
     readonly components2D?: Readonly<Record<string, ContentKind['schema']>>
@@ -210,6 +233,7 @@ export type Engine = {
   traits(...traits: readonly NamedTrait[]): Engine
   observers(...observers: readonly Observer<unknown>[]): Engine
   player(subject: PlayerSubject): Engine
+  actions(...actions: readonly GameAction[]): Engine
   subjects(...finders: readonly SubjectFinder[]): Engine
   kinds(...kinds: readonly ContentKind[]): Engine
   versions(...steps: readonly VersionStep[]): Engine
@@ -220,6 +244,9 @@ export type BuiltEngine = { readonly plan: EnginePlan; readonly content: Content
 export type EnginePlan = {
   readonly id: string
   readonly version: number
+  readonly actions: ReadonlyMap<string, GameAction>
+  readonly camera2D?: CameraDirector | undefined
+  readonly camera3D?: CameraDirector | undefined
   readonly moduleNames: readonly string[]
   readonly order: Readonly<Record<ScheduleName, readonly string[]>>
   readonly kinds: ReadonlyMap<string, ContentKind>

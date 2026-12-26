@@ -3,6 +3,7 @@ import {
   entitiesOf,
   gameTick,
   sharedObject,
+  directShots,
   shotStack,
   ticksFromSeconds,
   type Entity,
@@ -75,15 +76,21 @@ export function cameraRig3D(simulation: Simulation, settings: string, query: Wor
   const tick = gameTick(simulation)
   if (rig.tick === tick && rig.current?.id === settings) return rig.current
   const active = shotStack(rig).active()
-  const id = active?.id ?? ''
   const request = active?.request ?? {}
   const config = simulation.content(camerasKind3D, settings) as CameraSettings3D
-  const goal = destination(simulation, request, config)
+  const goal = destination(simulation, request, config, query)
+  const id = active?.id ?? (goal.area ? 'area:' + goal.area : '')
+  if (rig.active !== id && !active) delete rig.drives[id]
   const from = rig.current?.pose
   const start =
     from ?? fixedPose(simulation, config.fixed, config.projection ?? { type: 'perspective', fieldOfView: 50 })
   const control = (rig.drives[id] ??= { start, elapsed: 0, value: 0, velocity: 0 })
   const end = drive(simulation, control, goal, query)
+  if (goal.mode !== 'shoulder' && end.projection.type === 'perspective' && goal.widen)
+    end.projection = {
+      ...end.projection,
+      fieldOfView: end.projection.fieldOfView + Math.min(goal.widen, config.shoulder.widenMost),
+    }
   if (rig.active !== id) {
     const hand = rig.back ?? request
     const cut =
@@ -118,3 +125,15 @@ export function cameraFades3D(simulation: Simulation | SimulationView): Readonly
   const activeDrive = state.drives[state.active ?? '']
   return activeDrive?.orbit?.fades ?? activeDrive?.shoulder?.fades ?? activeDrive?.walls?.fades ?? {}
 }
+
+export function cameraBlendTicks3D(simulation: Simulation) {
+  const id = simulation.shared(cameraState3D).state.current?.id
+  return id ? ticksFromSeconds(simulation.content(camerasKind3D, id).blend.seconds) : 0
+}
+
+export const cameraDirector3D = directShots<Simulation, CameraRequest3D>(
+  (simulation) => simulation.shared(cameraState3D).state,
+  useCamera3D,
+  releaseCamera3D,
+)
+export type CameraDirector3D = typeof cameraDirector3D

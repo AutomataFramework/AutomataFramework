@@ -19,11 +19,10 @@ export type Extension = {
   tabs?: Readonly<Record<string, ZodType>>
   shows?: { on?: readonly string[]; when?: readonly string[] }
   check?: {
+    warnings?(files: readonly ListedFile[], warn: (message: string) => void): void
     files?(files: readonly ListedFile[], manifest: Manifest): PlacedProblem[]
     action?(name: string, params: Record<string, unknown>, files: readonly ListedFile[]): PlacedProblem[]
-    customActions?(
-      file: ListedFile,
-    ): Iterable<{ path: Path; action: { name: string; params?: Record<string, unknown> | undefined } }>
+    customActions?(file: ListedFile): Iterable<{ path: Path; action: { name: string; params?: unknown } }>
     /** The names of the triggers that the pieces of a file fire. */
     triggers?(file: ListedFile): Iterable<string>
     messages?(

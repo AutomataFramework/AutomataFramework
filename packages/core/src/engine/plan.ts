@@ -5,7 +5,7 @@ import type { GameDefinition } from './definition.ts'
 import type { ContentKind } from '../kinds/kind.ts'
 import { contentSet, loadGame } from '../content/load-game-content.ts'
 import { createSimulationHost } from '../world/host.ts'
-import { snapshotOf } from '../content-set/snapshot.ts'
+import { snapshotOf, validateContentSet } from '../content-set/snapshot.ts'
 import { stopAll } from '../lib/stop-all.ts'
 import { compile, scheduleEntries } from '../schedule/compile.ts'
 import { orderedModules } from '../schedule/modules.ts'
@@ -14,6 +14,7 @@ import { type NamedTrait, engineTraits } from '../world/traits.ts'
 import { requiredTraits } from '../world/required-traits.ts'
 import { Events } from './keys.ts'
 import type {
+  GameAction,
   Engine,
   EnginePlan,
   EventKey,
@@ -71,6 +72,7 @@ type FeelModule = Module & { [feelEvents]?: SharedKey<Feeling> }
 const details = Symbol('engine plan')
 type Lifetime = { destroy(): void }
 type Registrations = {
+  actions: GameAction[]
   systems: Systems[]
   traits: NamedTrait[]
   keys: Registration[]
@@ -109,6 +111,9 @@ export function makePlan(modules: Module[], entries: Registrations, game: PlanOp
     version:
       game.version ?? Math.max(1, ...versions.filter((step) => step.part === 'game').map((step) => step.from + 1)),
     moduleNames: names,
+    actions: table([...new Set(entries.actions)], (entry) => entry.name, 'game action'),
+    camera2D: modules.find((item) => item.camera2D)?.camera2D,
+    camera3D: modules.find((item) => item.camera3D)?.camera3D,
     order,
     versions,
     traits,
@@ -154,6 +159,7 @@ export function builder(game: PlanOptions = {}) {
   const modules: Module[] = []
   const callers = new Map<string, string>()
   const entries: Registrations = {
+    actions: [],
     systems: [],
     keys: [],
     traits: [],
@@ -196,6 +202,7 @@ export function builder(game: PlanOptions = {}) {
       entries.player = subject
       return engine
     },
+    actions: (...actions) => register(entries.actions, actions),
     subjects: (...finders) => register(entries.subjects, finders),
     systems: (list) => register(entries.systems, [list as Systems]),
     kinds: (...kinds) => register(entries.kinds, kinds),
@@ -225,6 +232,7 @@ export function builder(game: PlanOptions = {}) {
           if (!loaded.ok) throw Error(loaded.problems.map((problem) => problem.message + ' ' + problem.fix).join(' '))
           content = contentSet(target)
         }
+        if (content) validateContentSet(content, plan.kinds.values(), plan.actions)
         return Object.freeze({ plan, content: content ?? snapshotOf([], {}, 0) })
       } catch (error) {
         plan.destroy()

@@ -33,15 +33,35 @@ export type Drive = {
   orbit?: OrbitCamera3D
   shoulder?: ShoulderCamera3D
 }
-export function destination(simulation: Simulation, request: CameraRequest3D, settings: CameraSettings3D) {
+export function destination(
+  simulation: Simulation,
+  request: CameraRequest3D,
+  settings: CameraSettings3D,
+  query: WorldQuery3D | null,
+) {
   const scene = runningScene(simulation)
   const cameras =
-    scene && (request.camera || !(request.mode || request.shot || request.rail || request.orbit || settings.mode))
+    scene &&
+    (request.camera || query || !(request.mode || request.shot || request.rail || request.orbit || settings.mode))
       ? sceneCameras3D(scene)
       : []
+  const focus = settings.target ?? 'player'
+  const at =
+    query && !request.camera && !request.mode && !request.shot && !request.rail && !request.orbit
+      ? findSubject(simulation, focus)?.place
+      : undefined
+  const areas = at && 'z' in at ? query!.areasAt({ ...at, z: Number(at.z) }) : []
+  const occupied = cameras.filter((item) => areas.includes(item.id))
+  const widen = occupied.reduce((largest, item) => Math.max(largest, item.widen), 0)
+  const selected = occupied
+    .filter((item) => item.mode)
+    .toSorted((a, b) => b.priority - a.priority || (a.id < b.id ? -1 : 1))[0]
   const named = request.camera
     ? cameras.find((item) => item.id === request.camera)
-    : cameras.find((item) => item.default)
+    : (selected ??
+      (!settings.mode && !request.shot && !request.rail && !request.orbit && !request.mode
+        ? cameras.find((item) => item.default)
+        : undefined))
   if (request.camera && !named?.mode) throw Error('No scene camera "' + request.camera + '".')
   const mode: CameraMode3D =
     named?.mode ??
@@ -59,7 +79,7 @@ export function destination(simulation: Simulation, request: CameraRequest3D, se
   const shot = request.shot ?? (named && mode === 'fixed' && !overrides ? { object: named.id } : settings.fixed)
   const path = named?.rail ?? settings.rail?.id
   const rail = request.rail ?? (path ? { id: path, at: 'follow' as const } : undefined)
-  return { mode, settings, request, rail, shot, scene, named }
+  return { mode, settings, request, rail, shot, scene, named, area: selected?.id, widen }
 }
 
 export function drive(
@@ -118,6 +138,7 @@ export function drive(
   }
   const input = {
     target,
+    widen: goal.widen,
     look: readLook3D(simulation),
     recenter: wasPressed(simulation, 'recenter'),
     ...(scene && { fadeable: fadeable3D(scene), aimTargets: aimTargets3D(scene) }),

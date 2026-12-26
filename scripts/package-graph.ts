@@ -53,6 +53,7 @@ export const writtenReach: Record<string, string[]> = {
  * for that package and all it reaches; a path stands for the files under it alone.
  */
 export const unitReads: Record<string, string[]> = {
+  '2d': ['extensions'],
   '3d': ['tools'],
   art: ['examples-3d/'],
   'base-3d': ['build-3d'],

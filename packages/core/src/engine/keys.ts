@@ -1,4 +1,4 @@
-import { validateData } from './validate.ts'
+import { validateData } from '../lib/validate.ts'
 import type { Entity } from 'koota'
 import type {
   EffectKey,

@@ -3,6 +3,7 @@ export type HandBack = { readonly release: true; readonly blendTicks?: number; r
 type Transition = Omit<HandBack, 'release'>
 export type ShotStack<Request> = {
   next: number
+  runs?: Record<string, string>
   shots: { id: string; request: Request }[]
   back?: Transition
 }
@@ -32,5 +33,31 @@ export function shotStack<Request extends Transition & { priority?: number }>(st
       if (active()?.id === id) state.back = { ...back }
       state.shots = state.shots.filter((shot) => shot.id !== id)
     },
+  }
+}
+
+/** A run replaces only its own request. Its handle lives with the stack so a load restores both. */
+export function directShots<Context, Request>(
+  stack: (simulation: Context) => ShotStack<Request>,
+  take: (simulation: Context, request: Request) => string,
+  releaseShot: (simulation: Context, id: string, back?: Transition) => void,
+) {
+  function release(simulation: Context, run: string, back?: Transition) {
+    const state = stack(simulation)
+    const key = 'run:' + run
+    const id = state.runs?.[key]
+    if (!id) return
+    releaseShot(simulation, id, back)
+    delete state.runs![key]
+    if (!Object.keys(state.runs!).length) delete state.runs
+  }
+  return {
+    use(simulation: Context, run: string, request: Request) {
+      release(simulation, run, { blendTicks: 0 })
+      const state = stack(simulation)
+      const handles = (state.runs ??= {})
+      handles['run:' + run] = take(simulation, request)
+    },
+    release,
   }
 }

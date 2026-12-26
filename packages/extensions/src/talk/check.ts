@@ -1,8 +1,19 @@
 import { messageCheck } from './story-check.ts'
 import type { Extension } from '@automataframework/core'
-import type { DialogueFile } from './schema.ts'
+import { skippableTalks } from './reachable.ts'
+import { endingIssues, type DialogueFile } from './schema.ts'
 import { parameter, values } from '../lib/check.ts'
 export const check: NonNullable<Extension['check']> = {
+  files(files) {
+    const skipped = skippableTalks(values(files, 'sequence'), values(files, 'dialogue'))
+    return files.flatMap((file) => {
+      if (file.kind !== 'dialogue') return []
+      const dialogue = file.value as DialogueFile
+      return skipped.has(dialogue.id)
+        ? []
+        : endingIssues(dialogue).map(({ path, message, fix }) => ({ path, message, fix, file: file.path }))
+    })
+  },
   *customActions(file) {
     if (file.kind !== 'dialogue') return
     for (const [index, card] of (file.value as DialogueFile).cards.entries()) {

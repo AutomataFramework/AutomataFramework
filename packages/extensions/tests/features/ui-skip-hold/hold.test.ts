@@ -98,8 +98,8 @@ test('CUT-39: only supplied time drives the same answers on replay', () => {
 const skippable = (file: string) => file === 'intro'
 
 test('CUT-40: only the first run holding this player can be skipped', () => {
-  const intro = { file: 'intro', player: 2, at: 0, own: [] }
-  const locked = { file: 'locked', at: 0, own: [] }
+  const intro = { file: 'intro', player: 2, places: [{ path: ['step-1'], own: {} }] }
+  const locked = { file: 'locked', places: [{ path: ['step-1'], own: {} }] }
   expect(skippableRun(undefined, 2, skippable)).toBeUndefined()
   expect(skippableRun({ runs: [intro] }, 1, skippable)).toBeUndefined()
   expect(skippableRun({ runs: [intro] }, 2, skippable)).toEqual(intro)

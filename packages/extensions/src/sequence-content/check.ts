@@ -1,17 +1,25 @@
+import { skippableTalks } from '../talk/reachable.ts'
 import { closeName, type Extension } from '@automataframework/core'
 import { parameter, values } from '../lib/check.ts'
 import { fileIssues, type FileIssue } from '../lib/file-issues.ts'
 import type { DialogueFile } from '../talk/schema.ts'
 import type { PathsFile } from '../paths/schema.ts'
 import { messageCheck } from '../talk/story-check.ts'
-import { leaves, sequenceKind, type SequenceFile } from './sequence-actions-schema.ts'
+import {
+  problemsIn,
+  leaves,
+  sequenceKind,
+  type SequenceFile,
+  type Sequence,
+  readSequence,
+} from './sequence-actions-schema.ts'
 
 type About = { dialogue?: readonly DialogueFile[]; paths?: readonly PathsFile[]; items?: readonly string[] }
 function suggest(id: string, options: readonly string[]) {
   const match = closeName(id, options)
   return match ? ` Did you mean "${match}"?` : ''
 }
-function references(file: SequenceFile, about: About, itemsListed = true) {
+function references(file: Sequence, about: About, itemsListed = true) {
   const issues: FileIssue[] = []
   const paths = about.paths?.find((row) => row.id === file.paths)
   if (file.paths && !paths)
@@ -50,12 +58,18 @@ function references(file: SequenceFile, about: About, itemsListed = true) {
   return issues
 }
 export function sequenceProblems(files: readonly SequenceFile[], about: About): string[] {
-  return files.flatMap((file) => {
-    const issues = fileIssues(sequenceKind, file)
-    return (issues.length ? issues : references(file, about)).map((issue) => issue.message)
-  })
+  const issues = files.flatMap((file) => fileIssues(sequenceKind, file))
+  if (issues.length) return issues.map((issue) => issue.message)
+  const parsed = files.map(readSequence)
+  const lookup = (name: string) => parsed.find((file) => file.id === name)
+  return parsed.flatMap((file) =>
+    [...problemsIn(file, lookup), ...references(file, about)].map((issue) => issue.message),
+  )
 }
 export const check: NonNullable<Extension['check']> = {
+  warnings(files, warn) {
+    skippableTalks(values<SequenceFile>(files, 'sequence').map(readSequence), values(files, 'dialogue'), warn)
+  },
   files(files, manifest) {
     const about: About = {
       dialogue: values(files, 'dialogue'),
@@ -64,9 +78,11 @@ export const check: NonNullable<Extension['check']> = {
     }
     return files.flatMap((file) =>
       file.kind === 'sequence'
-        ? references(file.value as SequenceFile, about, manifest.extensions?.includes('items') ?? false).map(
-            ({ path, message, fix }) => ({ path, message, fix, file: file.path }),
-          )
+        ? references(
+            readSequence(file.value as SequenceFile),
+            about,
+            manifest.extensions?.includes('items') ?? false,
+          ).map(({ path, message, fix }) => ({ path, message, fix, file: file.path }))
         : [],
     )
   },
@@ -77,16 +93,20 @@ export const check: NonNullable<Extension['check']> = {
   },
   *customActions(file) {
     if (file.kind !== 'sequence') return
-    for (const { step, path } of leaves(file.value as SequenceFile)) {
+    for (const { step, path } of leaves(readSequence(file.value as SequenceFile))) {
+      if (step.type === 'call') yield { path, action: step }
       if (step.type === 'run')
         for (const [index, action] of step.then.entries())
           if (action.type === 'custom') yield { path: [...path, 'then', index], action }
     }
+    for (const [index, trigger] of ((file.value as Sequence).triggers ?? []).entries())
+      for (const [at, action] of trigger.then.entries())
+        if (action.type === 'custom') yield { path: ['triggers', index, 'then', at], action }
   },
   messages(file, written, language) {
     if (file.kind !== 'sequence') return []
     const { problems, checkWord } = messageCheck(file.path, written, language)
-    for (const { step, path } of leaves(file.value as SequenceFile)) {
+    for (const { step, path } of leaves(readSequence(file.value as SequenceFile))) {
       if (step.type !== 'say') continue
       if (step.words) checkWord([...path, 'words'], step.words)
       if (step.speaker) checkWord([...path, 'speaker'], step.speaker, true)

@@ -1,4 +1,4 @@
-import { type Vector2D, type RuleEvent, type RuleManager } from '@automataframework/core'
+import { doorChanged, type Vector2D, type RuleEvent, type RuleManager } from '@automataframework/core'
 import type { PathsFile } from './schema.ts'
 import { actions } from './actions.ts'
 import { type Graph, prepareGraph } from './graph.ts'
@@ -22,6 +22,12 @@ export function registerPathActions<Subject>(
   manager: RuleManager<Subject>,
   read: (event: RuleEvent<Subject>) => Blockers,
 ): void {
+  manager.registerTrigger(doorChanged)
+  manager.onTrigger(doorChanged.name, (event) => {
+    const blockers = read(event)
+    const id = String(event.params?.id)
+    if (Object.hasOwn(blockers.closed, id)) setBlocker(blockers, id, !event.params?.open)
+  })
   manager.registerAction(
     'paths.block',
     (event, params) => setBlocker(read(event), params['id'] as string, params['closed'] as boolean),

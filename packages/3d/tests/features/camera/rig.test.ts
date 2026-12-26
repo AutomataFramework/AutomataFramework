@@ -1,6 +1,10 @@
+import { createSequenceRunner, sequenceKind, type SequenceFile } from '../../../../extensions/src/entries/sequences.ts'
 import { expect, test } from 'bun:test'
 import {
   createEngine,
+  createRuleManager,
+  contentValue,
+  sceneLighting,
   createFeel,
   Events,
   type Module,
@@ -16,6 +20,7 @@ import {
 import { plan as planCamera } from '../../../src/module/overlay.ts'
 import { module3D, plainLook3D } from '../../../src/index.ts'
 import {
+  cutsceneCheck3D,
   cameraPresets3D,
   cameras3D,
   pitch3D,
@@ -57,6 +62,12 @@ async function run(settings: object = {}, ...modules: Module[]) {
       id: 'room',
       kind: 'scene3D',
       objects: [
+        {
+          id: 'lantern',
+          components: {
+            light3D: { id: 'lamp', type: 'point', position3D: point(0), colour: '#ffddbb', range: 3, lumens: 40 },
+          },
+        },
         { id: 'side', components: { camera3D: { mode: 'shoulder', settings: { tiers: { middle: 1.6 } } } } },
         { id: 'door', position3D: end.position3D, components: { camera3D: { default: true, mode: 'fixed' } } },
         {
@@ -333,4 +344,146 @@ test('orbit pitch sets the same view as a starting pitch', async () => {
   using nested = await run({ mode: 'orbit', orbit: { pitch: -32 } })
   using top = await run({ mode: 'orbit', pitch: -32 })
   expect(cameraRig3D(nested, 'rig').pose).toEqual(cameraRig3D(top, 'rig').pose)
+})
+
+test('the six legacy calls replay the A-26 requests pose for pose', async () => {
+  const seconds = secondsFromTicks(4)
+  const shot = { ...end, fieldOfView: 57 }
+  const old: SequenceFile = {
+    id: 'film',
+    kind: 'sequence',
+    format: 1,
+    steps: [
+      { type: 'call', name: 'camera.cut', params: { object: 'door', fieldOfView: 45 } },
+      { type: 'call', name: 'camera.move', params: { ...shot, seconds, ease: 'straight' } },
+      { type: 'call', name: 'camera.orbit', params: { around3D: point(0), degrees: 90, seconds, ease: 'straight' } },
+      {
+        type: 'call',
+        name: 'camera.rail',
+        params: { rail: 'route', from: 0, to: 1, target3D: point(0), seconds, ease: 'smooth' },
+      },
+      { type: 'call', name: 'camera.blend', params: { camera: 'door', seconds } },
+      { type: 'call', name: 'camera.reset', params: { seconds } },
+    ],
+  }
+  const requests = [
+    { shot: { object: 'door', projection: { type: 'perspective', fieldOfView: 45 } }, blendTicks: 0 },
+    { shot: { ...end, projection: { type: 'perspective', fieldOfView: 57 } }, blendTicks: 4, ease: 'straight' },
+    { orbit: { centre3D: point(0), degrees: 90, ticks: 4 }, ease: 'straight' },
+    { rail: { id: 'route', from: 0, to: 1, ticks: 4, aim3D: point(0) }, ease: 'smooth' },
+    { camera: 'door', blendTicks: 4 },
+    { release: true, blendTicks: 4 },
+  ] as const
+  const upgraded = contentValue(sequenceKind, old)
+  expect(upgraded.steps).toEqual(
+    requests.map((request, index) => ({
+      id: 'step-' + (index + 1),
+      type: 'camera3D',
+      shot: request,
+      ticks: index ? 4 : 1,
+    })),
+  )
+  const director = createSequenceRunner(createRuleManager(), [old])
+  using directed = await run({}, director)
+  using reference = await run()
+  for (const simulation of [directed, reference]) cameraRig3D(simulation, 'rig')
+  director.start(directed, 'film')
+  const next = () => {
+    step(directed, [])
+    return structuredClone(cameraRig3D(directed, 'rig').pose)
+  }
+  let previous = ''
+  const expected: ReturnType<typeof next>[] = []
+  for (const [index, request] of requests.entries()) {
+    if (previous) releaseCamera3D(reference, previous, { blendTicks: 'release' in request ? 4 : 0 })
+    if (!('release' in request)) previous = useCamera3D(reference, request)
+    for (let tick = 0; tick < (index ? 4 : 1); tick++) {
+      step(reference, [])
+      expected.push(structuredClone(cameraRig3D(reference, 'rig').pose))
+    }
+  }
+  for (const pose of expected.slice(0, 7)) expect(next()).toEqual(pose)
+  const save = structuredClone(serialize(directed))
+  const complete = () => {
+    for (const pose of expected.slice(7)) expect(next()).toEqual(pose)
+    expect(next().position3D).toEqual(start.position3D)
+    expect(director.running(directed)).toEqual([])
+    return hashState(directed)
+  }
+  const hash = complete()
+  expect(restoreState(save, directed).ok).toBe(true)
+  expect(complete()).toBe(hash)
+})
+test('an area wins until a higher priority shot takes over and returns control', async () => {
+  using simulation = await run({ target: 'door', blend: { seconds: secondsFromTicks(1) } })
+  let ids = ['door']
+  const query = { ground: () => null, sweep: () => null, sight: () => null, areasAt: () => ids }
+  const next = () => {
+    step(simulation, [])
+    return cameraRig3D(simulation, 'rig', query).pose.position3D
+  }
+  expect(next()).toEqual(end.position3D)
+  const id = useCamera3D(simulation, { shot: start, blendTicks: 0 })
+  expect(next()).toEqual(start.position3D)
+  releaseCamera3D(simulation, id, { blendTicks: 0 })
+  expect(next()).toEqual(end.position3D)
+  ids = []
+  expect(next()).toEqual(start.position3D)
+})
+
+test('skipping a fading light finishes the lamp and weather without persisting a flash', async () => {
+  const director = createSequenceRunner(createRuleManager(), [
+    {
+      format: 3,
+      kind: 'sequence',
+      id: 'night',
+      skippable: true,
+      steps: [
+        { type: 'call', id: 'glow', name: 'light', params: { light: ['lantern'], strength: 2, flicker: 4, ticks: 4 } },
+        { type: 'call', id: 'mist', name: 'weather', params: { atmosphere: 'fog', strength: 0.4, ticks: 3 } },
+        { type: 'call', id: 'hide', name: 'show', params: { thing: 'door', shown: false } },
+      ],
+    },
+  ])
+  using simulation = await run({}, director)
+  const finder = simulation.plan.subjects.find(
+    (entry): entry is import('@automataframework/core').SceneObjects => 'lamp' in entry,
+  )!
+  director.start(simulation, 'night')
+  step(simulation, [])
+  expect(finder.lamp(simulation, 'lantern')).toMatchObject({ lumens: 50 })
+  expect(simulation.shared(sceneLighting).flicker.lamp).toBeDefined()
+  const saved = structuredClone(serialize(simulation))
+  function finish() {
+    expect(director.skip(simulation, 'night')).toBe(true)
+    expect(finder.lamp(simulation, 'lantern')).toMatchObject({ lumens: 80 })
+    expect(simulation.shared(sceneLighting)).toEqual({ weather: { id: 'fog', strength: 0.4 }, flicker: {} })
+    return hashState(simulation)
+  }
+  const hash = finish()
+  expect(restoreState(saved, simulation).ok).toBe(true)
+  expect(finish()).toBe(hash)
+})
+test('nested camera references name the missing object, camera and rail on their own lines', () => {
+  const steps = [{ shot: { object: 'lampp' } }, { camera: 'sidee' }, { rail: { id: 'rout' } }].map((shotRequest) => ({
+    type: 'camera3D',
+    shot: shotRequest,
+  }))
+  const film = { steps: [{ type: 'parallel', lanes: [{ steps }] }] }
+  cutsceneCheck3D.locate(film, (pathToField) => 10 + Number(pathToField[5]))
+  const room = { id: 'room', objects: [{ id: 'lamp' }, { id: 'side', components: { camera3D: { mode: 'fixed' } } }] }
+  const manifest = {
+    content: [
+      { id: 'film', kind: 'sequence', path: 'film.json' },
+      { id: 'room', kind: 'scene3D', path: 'room.json' },
+      { id: 'route', kind: 'path3D', path: 'route.json' },
+    ],
+  } as Parameters<typeof cutsceneCheck3D.problems>[0]['manifest']
+  const issues = cutsceneCheck3D.problems({ manifest, files: { room, film } })
+  expect(issues.map((issue) => issue.line)).toEqual([10, 11, 12])
+  expect(issues.map((issue) => issue.fix)).toEqual([
+    'Did you mean "lamp"?',
+    'Did you mean "side"?',
+    'Did you mean "route"?',
+  ])
 })

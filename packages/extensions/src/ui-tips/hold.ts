@@ -1,3 +1,4 @@
+import { canSkipRun } from '../sequence-flow/permission.ts'
 import { clamp } from '@automataframework/core'
 
 export type SkipHold = {
@@ -69,7 +70,7 @@ export function skippableRun(
     return undefined
   for (const run of sequences.runs) {
     if (!run || (run.player !== undefined && run.player !== player)) continue
-    return typeof run.file === 'string' && skippable(run.file) ? run : undefined
+    return typeof run.file === 'string' && canSkipRun(run, skippable) ? run : undefined
   }
   return undefined
 }

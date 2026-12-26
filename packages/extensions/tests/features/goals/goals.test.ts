@@ -112,3 +112,16 @@ test('HUD: goals sends one event for a real change', () => {
   completeGoal(simulation, file, memory, 'bread')
   expect(takeFeedback(simulation)).toEqual([{ type: 'hud', name: 'goal.changed' }])
 })
+
+test('an objective can open a locked goal, close it, and mark it done', () => {
+  const rules = createRuleManager()
+  registerGoalActions(rules, file)
+  const simulation = testSimulation()
+  const memory = createRuleMemory()
+  for (const status of ['open', 'closed', 'done'] as const) {
+    rules.run(simulation, memory, [{ type: 'custom', name: 'objective', params: { goal: 'baker', status } }], {
+      tick: 0,
+    })
+    expect(goalStatus(file, memory, 'baker')).toBe(status)
+  }
+})

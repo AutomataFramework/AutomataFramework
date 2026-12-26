@@ -33,5 +33,5 @@ export { path2D, pathLength2D, pathPoint2D, type PathFile2D } from './scene/path
 export { paintTerrain2D } from './scene/terrain.ts'
 export type { Terrain2D } from './scene/terrain-rules.ts'
 export { type Tilemap2D, tilemap2D } from './scene/tilemap.ts'
-export { type CameraRequest2D, cameraRig2D, useCamera2D, releaseCamera2D } from './camera/rig.ts'
+export { type CameraRequest2D, type CameraDirector2D, cameraRig2D, useCamera2D, releaseCamera2D } from './camera/rig.ts'
 export { drawTilemap2D } from './draw/tiles.ts'

@@ -29,6 +29,7 @@ export type SceneModule = {
   effectCheck3D?: LinkCheck
   path3D?: KindMap[string]
   cameraCheck3D?: LinkCheck
+  cutsceneCheck3D?: LinkCheck
   camerasKind3D?: KindMap[string]
   sceneCheck3D: LinkCheck
   figureKinds3D?: KindMap & { figure3D?: ContentKind }

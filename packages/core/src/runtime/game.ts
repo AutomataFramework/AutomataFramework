@@ -159,6 +159,7 @@ export function planForGame<GameState>(game: Game<GameState>, systems: Systems[]
       keys: [],
       traits: [...(game.traits ?? [])],
       observers: [],
+      actions: [],
       subjects: [],
       versions: [],
       kinds: [],

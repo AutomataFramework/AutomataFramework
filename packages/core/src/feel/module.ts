@@ -1,3 +1,5 @@
+import { sceneEffects } from '../game-actions/scene.ts'
+import { takeEffects } from '../simulation/run.ts'
 import { sharedCache } from '../engine/keys.ts'
 import { feelEvents } from '../engine/plan.ts'
 import type { Module, Simulation, Impact } from '../engine/types.ts'
@@ -89,7 +91,16 @@ function receiver(simulation: Simulation, table?: FeelTable) {
     events.length = 0
     display.rewind()
   }
-  return { hear, finish, rewind, prepare: display.prepare }
+  return {
+    hear,
+    finish,
+    rewind,
+    prepare(renderer: Parameters<typeof display.prepare>[0]) {
+      for (const { emitter, impact } of takeEffects(simulation, sceneEffects))
+        display.burst(emitter, impact, 1, seed ^ gameTick(simulation))
+      display.prepare(renderer)
+    },
+  }
 }
 
 export function createFeel(table?: FeelTable): Module {

@@ -105,6 +105,7 @@ test('the test list really holds specs from every package, so the cases below me
     'characters-3d',
     'core',
     'examples-3d',
+    'extensions',
     'physics',
     'sample-3d',
     'shell',
@@ -114,13 +115,14 @@ test('the test list really holds specs from every package, so the cases below me
 })
 
 describe('sized: a change runs the specs that reach it (AC1)', () => {
-  test('a shell src file gives every 3d, characters-3d, examples-3d, physics, sample-3d, shell, tools and worlds spec and no core, 2d or art spec', () => {
+  test('a shell src file gives every 3d, characters-3d, examples-3d, extensions, physics, sample-3d, shell, tools and worlds spec and no core, 2d or art spec', () => {
     const manifest = select(input(['packages/shell/src/start/start.ts']))
     expect(manifest.mode).toBe('some')
     expect(chosenPackages(manifest)).toEqual([
       '3d',
       'characters-3d',
       'examples-3d',
+      'extensions',
       'physics',
       'sample-3d',
       'shell',
@@ -132,6 +134,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
         ...specsOf('3d'),
         ...specsOf('characters-3d'),
         ...specsOf('examples-3d'),
+        ...specsOf('extensions'),
         ...specsOf('physics'),
         ...specsOf('sample-3d'),
         ...specsOf('shell'),
@@ -142,7 +145,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
     expect(manifest.why.join('\n')).toContain('packages/shell/src/start/start.ts')
   })
 
-  test('a 2d src file gives every 2d, 3d, characters-3d, examples-3d, physics, sample-3d, shell, tools and worlds spec and no core or art spec', () => {
+  test('a 2d src file gives every 2d, 3d, characters-3d, examples-3d, extensions, physics, sample-3d, shell, tools and worlds spec and no core or art spec', () => {
     const manifest = select(input(['packages/2d/src/index.ts']))
     expect(manifest.mode).toBe('some')
     expect(chosenPackages(manifest)).toEqual([
@@ -150,6 +153,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
       '3d',
       'characters-3d',
       'examples-3d',
+      'extensions',
       'physics',
       'sample-3d',
       'shell',
@@ -162,6 +166,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
         ...specsOf('3d'),
         ...specsOf('characters-3d'),
         ...specsOf('examples-3d'),
+        ...specsOf('extensions'),
         ...specsOf('physics'),
         ...specsOf('sample-3d'),
         ...specsOf('shell'),
@@ -549,7 +554,7 @@ describe('the 3D packages are left out of CI (owner, 2026-12-23)', () => {
   const ci = (changed: string[], more: Partial<Input> = {}) =>
     select(input(changed, { event: 'push', excludePackages, pieces: 10, ...more }))
 
-  test('the six packages hold 131 of the 361 pairs, and a full run is the other 230', () => {
+  test('the six packages hold 131 of the 363 pairs, and a full run is the other 232', () => {
     expect(keys.filter(is3D)).toHaveLength(131)
     expect(keys.filter(is3D)).toContain('[small-phone] › 3d/tests/features/shaders/vintage.spec.ts')
     expect(keys.filter(is3D)).toContain('[small-phone] › 3d/tests/features/shaders/modern.spec.ts')
@@ -563,7 +568,7 @@ describe('the 3D packages are left out of CI (owner, 2026-12-23)', () => {
     const manifest = ci(['pnpm-lock.yaml'])
     expect(manifest.mode).toBe('all')
     expect(manifest.pairs).toEqual(keys.filter((key) => !is3D(key)))
-    expect(manifest.pairs).toHaveLength(230)
+    expect(manifest.pairs).toHaveLength(232)
     expect(manifest.pairs).toContain('[small-phone] › 2d/tests/features/run/planes.spec.ts')
     expect(manifest.pairs).toContain('[small-phone] › shell/tests/journeys/host.spec.ts')
     expect(manifest.pairs).toContain('[small-phone] › 2d/tests/features/run/path.spec.ts')
@@ -607,7 +612,7 @@ describe('the 3D packages are left out of CI (owner, 2026-12-23)', () => {
     for (const changed of [['packages/examples-3d/looks/src/main.ts', 'scripts/preview.ts'], []]) {
       const manifest = ci(changed)
       expect(manifest.mode).toBe('all')
-      expect(manifest.pairs).toHaveLength(230)
+      expect(manifest.pairs).toHaveLength(232)
     }
   })
 })

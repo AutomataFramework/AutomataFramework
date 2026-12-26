@@ -9,6 +9,7 @@ const done = (memory: RuleMemory, id: string) => flagOf(memory, `goal.${id}.done
 function status(file: GoalsFile, memory: RuleMemory, goal: Goal): GoalStatus {
   if (done(memory, goal.id)) return 'done'
   if (flagOf(memory, `goal.${goal.id}.closed`)) return 'closed'
+  if (flagOf(memory, `goal.${goal.id}.open`)) return 'open'
   const required = (id: string) => !goal.final || !file.goals.some((one) => one.id === id && one.optional)
   if (goal.needs?.some((id) => required(id) && !done(memory, id))) return 'locked'
   if (goal.needsAny?.some(required) && !goal.needsAny.some((id) => done(memory, id))) return 'locked'
@@ -40,6 +41,18 @@ export function finalDone(file: GoalsFile, memory: RuleMemory): boolean {
 }
 
 export function registerGoalActions<Subject>(manager: RuleManager<Subject>, file: GoalsFile): void {
+  manager.registerAction(
+    'objective',
+    ({ simulation, memory }, params) => {
+      const goal = String(params.goal)
+      if (!file.goals.some((row) => row.id === goal)) throw Error('Unknown goal "' + goal + '".')
+      setFlag(memory, 'goal.' + goal + '.open', params.status === 'open')
+      setFlag(memory, 'goal.' + goal + '.done', params.status === 'done')
+      setFlag(memory, 'goal.' + goal + '.closed', params.status === 'closed')
+      hudEvent(simulation, 'goal.changed')
+    },
+    actions.objective,
+  )
   manager.registerAction(
     'goals.complete',
     ({ simulation, memory }, params) => completeGoal(simulation, file, memory, params['id'] as string),

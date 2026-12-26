@@ -1,5 +1,15 @@
 // Bun Snapshot v1, https://bun.sh/docs/test/snapshots
 
+exports[`the public sequence keeps stable step ids and exposes its editor fields 1`] = `
+{
+  "default": true,
+  "type": "boolean",
+  "x-automata": {
+    "label": "Hold controls",
+  },
+}
+`;
+
 exports[`prop3D editor schema 1`] = `
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",

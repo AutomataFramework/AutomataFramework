@@ -1,6 +1,6 @@
+import { writtenPath } from './location.ts'
 import {
   type Problem,
-  type RuleAction,
   type RulesFile,
   type Extension,
   type Path,
@@ -15,6 +15,7 @@ export function ruleProblems(
   extensions: readonly Extension[],
   warn: (message: string) => void,
 ): Problem[] {
+  for (const extension of extensions) extension.check?.warnings?.(files, warn)
   const catalog = actionCatalog(extensions)
   const first = new Map<string, string>()
   const problems: Problem[] = []
@@ -25,9 +26,9 @@ export function ruleProblems(
         for (const { path, action } of extension.check?.customActions?.(file) ?? []) {
           parsed ??= parseJson(file.text)
           if (!parsed.ok) continue
-          const { lineOf } = parsed
+          const { lineOf, value } = parsed
           checkAction(action, files, extensions, catalog, (field, message, fix) => {
-            problems.push({ file: file.path, line: lineOf([...path, ...field]), message, fix })
+            problems.push({ file: file.path, line: lineOf(writtenPath(value, [...path, ...field])), message, fix })
           })
         }
       continue
@@ -67,7 +68,7 @@ export function ruleProblems(
 }
 
 function checkAction(
-  action: Pick<Extract<RuleAction, { type: 'custom' }>, 'name' | 'params'>,
+  action: { name: string; params?: unknown },
   files: Loaded[],
   extensions: readonly Extension[],
   catalog: ReturnType<typeof actionCatalog>,
@@ -87,6 +88,8 @@ function checkAction(
   }
   const schema = shapes[name]!
   const checked = schema.safeParse(params)
+  const fields =
+    params && typeof params === 'object' && !Array.isArray(params) ? (params as Record<string, unknown>) : {}
   if (!checked.success) {
     for (const issue of checked.error.issues) {
       if (issue.code === 'unrecognized_keys') {
@@ -99,13 +102,13 @@ function checkAction(
             ? (schema.shape as Record<string, { description?: string }>)[field]?.description
             : undefined) ?? 'nonempty text'
         const message =
-          params[field] === undefined ? `"${name}" needs "${field}".` : `"${name}" has an invalid "${field}".`
+          fields[field] === undefined ? `"${name}" needs "${field}".` : `"${name}" has an invalid "${field}".`
         report(['params', field], message, `Set "${field}" to ${expected}.`)
       }
     }
     return
   }
   for (const extension of extensions)
-    for (const issue of extension.check?.action?.(name, params, files) ?? [])
+    for (const issue of extension.check?.action?.(name, fields, files) ?? [])
       report(issue.path, issue.message, issue.fix)
 }

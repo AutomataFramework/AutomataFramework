@@ -1,4 +1,4 @@
-import { cameraState3D } from '../camera-rig/rig.ts'
+import { cameraState3D, cameraDirector3D, cameraBlendTicks3D } from '../camera-rig/rig.ts'
 import { path3D } from '../camera-content/path.ts'
 import { sprite3D } from '../scene/sprite-entity.ts'
 import { attachedTo3D, heldSocket3D, followSockets3D } from '../figure-content/sockets.ts'
@@ -7,9 +7,10 @@ import { pose3D, clips3D } from '../rig/pose.ts'
 import {
   clipPicture2D,
   coreKinds,
+  sceneActions,
+  sceneLighting,
   feelParticles,
   particlesAt3D,
-  contentValue,
   createAssetServer,
   loadAssetBundle,
   group,
@@ -33,7 +34,8 @@ import { cameraComponents3D } from '../cameras/targets.ts'
 import { prefabKind3D, prop3D, blueprint3D, material3D } from '../scene/schema-entry.ts'
 import { sectorsKinds3D } from '../scene/sectors.ts'
 import type { ResolvedScene3D } from '../scene/resolve.ts'
-import { look3D, atmosphere3D, type LookSettings3D, type Atmosphere3D } from '../look/appearance-settings.ts'
+import { readAppearance } from '../look/read.ts'
+import { look3D, atmosphere3D } from '../look/appearance-settings.ts'
 import { scene3D } from './scene.ts'
 import { sceneSubjects3D } from './subjects.ts'
 import { definitionOf, type LookDefinition3D } from '../look-definition/definition.ts'
@@ -82,20 +84,6 @@ const kinds: readonly ContentKind[] = Object.freeze([
 
 type Reader = NonNullable<Renderer['read']>
 type Manifest = NonNullable<Renderer['manifest']>
-async function readAppearance(manifest: Manifest, read: Reader) {
-  const looks = new Map<string, LookSettings3D>()
-  const atmospheres = new Map<string, Atmosphere3D>()
-  await Promise.all(
-    manifest.content.map(async (entry) => {
-      if (entry.kind !== 'look3D' && entry.kind !== 'atmosphere3D') return
-      const file = JSON.parse(await (await read(entry.path)).text())
-      if (entry.kind === 'look3D') looks.set(entry.id, contentValue(look3D, file))
-      else atmospheres.set(entry.id, contentValue(atmosphere3D, file))
-    }),
-  )
-  return { looks, atmospheres }
-}
-
 async function readScene(manifest: Manifest, read: Reader, id: string) {
   const assets = createAssetServer({
     manifest,
@@ -120,6 +108,8 @@ type Subjects = ReturnType<typeof sceneSubjects3D>
 function begin(simulation: SimulationView, renderer: Renderer, subjects?: Subjects) {
   const stage = renderer.shared(render3D) as Opened
   stage.begin()
+  const weather = simulation.shared(sceneLighting).weather
+  if (weather) stage.setWeather(weather.id, weather.strength)
   for (const { file, time, impact } of feelParticles(renderer)) {
     const origin = impact.position3D
     if (!origin) continue
@@ -153,6 +143,7 @@ export function module3D<Source extends ShaderModule = ShaderModule>(
   const subjects = options.scene === undefined ? undefined : sceneSubjects3D(options.scene)
   return {
     name: '3d',
+    camera3D: { ...cameraDirector3D, blendTicks: cameraBlendTicks3D },
     after: ['2d'],
     shaders,
     offers: { shaders: names },
@@ -161,7 +152,8 @@ export function module3D<Source extends ShaderModule = ShaderModule>(
       engine
         .kinds(...kinds, coreKinds.clip2D, coreKinds.palette, coreKinds.pipelines, coreKinds.shader)
         .traits(sprite3D, rig3D, pose3D, clips3D, attachedTo3D, heldSocket3D)
-        .shared(render3D, commands3D, cameraState3D, ...(subjects?.keys ?? []))
+        .actions(...sceneActions)
+        .shared(sceneLighting, render3D, commands3D, cameraState3D, ...(subjects?.keys ?? []))
         .subjects(...(subjects ? [subjects.finder] : []))
         .systems({
           onTick: [group('follow sockets 3D', [followSockets3D], { phase: 'late' })],
@@ -169,7 +161,12 @@ export function module3D<Source extends ShaderModule = ShaderModule>(
             group('begin 3D', [(simulation, renderer) => begin(simulation, renderer, subjects)], { before: ['*'] }),
             group(
               'place lights 3D',
-              [(_simulation, renderer) => (renderer.shared(render3D) as Opened).prepareLights()],
+              [
+                (simulation, renderer) => {
+                  const stage = renderer.shared(render3D) as Opened
+                  stage.prepareLights(simulation, subjects?.movedScene(simulation) ?? stage.scene)
+                },
+              ],
               { after: ['*'] },
             ),
           ],

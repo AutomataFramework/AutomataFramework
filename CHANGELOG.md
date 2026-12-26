@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-27 · Direct a scene
+
+- Use [sequence format 3](docs/examples/sequence.json) to run lanes together, branch, play another sequence and protect a choice from skipping. Saves resume by step id. Old sequences upgrade their camera calls and simultaneous steps on read.
+- Register an action with `action` to share it between rules and scenes. Inspect the current step paths and pending conditions with `running`. Camera steps return control when the scene ends.
+- No recorded play ends inside a running sequence. No recorded play hashes changed.
+
+<!-- Public API: a29a1102145704c873a1ce554a971f5cfac51564d5bce33d3eaf3594436bf10b -->
+
 ### A-25g · Edit 2D objects in Automata Studio
 
 - Add parents, planes, visibility, tags and inline prefabs to `scene2D`. Use paths such as `step-0/bulb` to find and move a copy in [Lantern Bay](examples/lit2d/src/main.ts).

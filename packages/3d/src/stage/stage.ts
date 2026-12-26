@@ -81,7 +81,7 @@ export type Surface3D = Stage3D & {
     now: () => number
   }
   begin(): void
-  prepareLights(): void
+  prepareLights: ReturnType<typeof stageView>['lights']
   present(): void
   shutdown(): void
 }
@@ -363,8 +363,9 @@ export async function openSurface3D(
       sync()
       begin()
     },
-    prepareLights() {
+    prepareLights(simulation, room) {
       pipelines.state()?.prepareLights?.((lamp) => lampAt(renderer, lamp))
+      cards.lights(simulation, room)
     },
     present() {
       listenFromShot3D(renderer, drawing.shot)

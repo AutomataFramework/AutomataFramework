@@ -119,6 +119,7 @@ export async function scenesFor(cwd: string, request?: BakeRequest) {
   }
   const checks = [
     ...(reader ? [reader.sceneCheck3D] : []),
+    ...(reader?.cutsceneCheck3D ? [reader.cutsceneCheck3D] : []),
     ...(reader?.cameraCheck3D ? [reader.cameraCheck3D] : []),
     ...(reader?.figureCheck3D ? [reader.figureCheck3D] : []),
     ...(worlds?.worldLinks3D ?? []),

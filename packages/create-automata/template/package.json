@@ -12,6 +12,7 @@
     "replay": "automata replay",
     "content": "automata content",
     "edit": "automata edit",
+    "press": "automata press",
     "create": "automata create",
     "delete": "automata delete",
     "new": "automata new",

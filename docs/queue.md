@@ -8,7 +8,7 @@ Phase 1 of the framework refactor is complete. `A-06`–`A-13a` have merged thro
 
 Phases 2 and 3 are complete. [Gate 2](superpowers/audits/gate-2/README.md) passed at `a0fb9409`. The report lists the timing limits and the phone check due at `[!]` Gate A.
 
-Phase 3b is active. Start with `A-25j` and `A-25f`, then follow the unit order in Spec A.
+Phase 4 includes `A-29` (#620) for meshes, images, rays, gizmos and pane picking. Continue in Spec A order.
 
 A-28b (#621) added [walking links, obstacles and optional navigation meshes](examples/navigation3D.json). Agents start using them in M4A and M4B.7.
 

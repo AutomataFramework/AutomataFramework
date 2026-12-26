@@ -31,6 +31,7 @@ test('3D-4 no dependency on the 2D renderer', () => {
     '@automataframework/core',
     '@pmndrs/klipp',
     'three',
+    'three-mesh-bvh',
     'zod',
   ])
   for (const file of [...files(source), ...files(import.meta.dirname)]) {
@@ -95,6 +96,9 @@ const drawingParts = new Set([
   'filters',
   'stage/cards',
   'stage/pipelines',
+  'primitives',
+  'picking',
+  'editor',
   'stage',
   'render-graph/geometry',
   'scene-loading',

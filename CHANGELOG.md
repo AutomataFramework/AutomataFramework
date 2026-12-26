@@ -7,7 +7,14 @@
 - Name a body, aim or extension in a format 3 [camera rig](packages/3d/README.md#draw-a-camera-rig) to use damped following, a rail, zoom or confinement. Saved poses and movement still use the simulation’s numbers.
 - Pass `cameraQuery3D` to `module3D` for collision and wall fades on the drawn pose. Use `drawnCameraFades3D(renderer)` for custom materials. Read the last camera impulse with `feelShake(renderer)`. Reduced motion suppresses the impulse and noise.
 
-<!-- Public API: 3f959f24c8a7df1bcdae5d29299ad6d519496a30f183853b1a422080f9570a5e -->
+<!-- Public API: fc748037e3b691b452afbe8929fcd5205d81ea9d8f639e1fb13c2d5e4295d32c -->
+
+### A-29 - Pick a visible object or editor handle
+
+- Use `renderer.shared(picking).at(x, y)` in canvas CSS pixels. Pass a pane id for a pane-local pick. Shell controls and gizmos take priority over objects and ground.
+- The [cheatsheet](docs/cheatsheet.md) shows the mesh, image, ray and one-frame gizmo helpers. Editor rays use indirect mesh trees. Game rays and bakes keep their existing paths.
+
+<!-- Public API: b6eb668bd24e7be47e04ae14f0797222b878f03c3d6555f401ec2dc41a3a04b4 -->
 
 ### A-28b - Walking links, obstacles and navigation meshes
 

@@ -88,7 +88,11 @@ function open(renderer: Renderer) {
         )
         const place = project(seen.area, area)
         const point = tilted ? (position: Place) => place(tilted.offset(position)) : place
-        return { project: point, outline: selection.outline(point, view.type === 'game') }
+        return {
+          pick: cards.pick(live.pool, live.used, seen, { width, height }, true),
+          project: point,
+          outline: selection.outline(point, view.type === 'game'),
+        }
       },
       destroy: () => cards.destroy(true),
     }

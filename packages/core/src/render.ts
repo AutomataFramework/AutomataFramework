@@ -22,4 +22,4 @@ export type * from './render/contract/types.ts'
 
 export type { GradeControl, GradeSettings } from './colour/grade.ts'
 export { geometryFor as quadGeometry, quads, quadPipelines, type Quad, type QuadPicture } from './render/quads/quads.ts'
-export { quadCard, quadState, quadMaterial } from './render/shaders/quad-card.ts'
+export { quadOwners, quadCard, quadState, quadMaterial } from './render/shaders/quad-card.ts'

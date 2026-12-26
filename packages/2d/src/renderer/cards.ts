@@ -1,3 +1,4 @@
+import { cardPicking } from '../picking/cards.ts'
 import { composition } from '../composition/pictures.ts'
 import { orderCards, type Card } from '../composition/order.ts'
 import type { PipelineManifest } from '@automataframework/core'
@@ -42,6 +43,7 @@ function cardView(owner: import('@automataframework/core/render').RenderOwner) {
   return {
     owner,
     pictures,
+    pick: cardPicking.bind(null, owner),
     register(source: ShaderSource) {
       const material = quadMaterial(source)
       programs.add([material])

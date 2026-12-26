@@ -1,3 +1,4 @@
+import { pickViews } from '@automataframework/core'
 import { stageView } from './cards/stage.ts'
 import { loadMaterials } from '../material-draw/library.ts'
 import { cell3D } from '../look/cell.ts'
@@ -382,7 +383,12 @@ export async function openSurface3D(
       beforeDraw3D?.(frameDraws3D(own, frame, shot), renderer)
       live.flush()
       pipelines.state()?.contacts?.(drawing.contactPools)
-      graph.draw(frame, shot, passes, override?.projection, cards.compose)
+      const pick = graph.draw(frame, shot, passes, override?.projection, cards.compose)
+      if (pick) {
+        const picks = pickViews(renderer)
+        picks.canvas = canvas
+        picks.main.view = pick
+      }
       canvas.style.imageRendering = pipelines.current() === 'automata' ? 'pixelated' : 'auto'
       counter.time('renderMs', now() - submitted)
       counter.frameDone()

@@ -50,6 +50,7 @@
     "@automataframework/core": "workspace:*",
     "@pmndrs/klipp": "0.20.1",
     "three": "0.188.0",
+    "three-mesh-bvh": "0.10.1",
     "zod": "4.6.6"
   },
   "engines": {

@@ -203,3 +203,17 @@ in an object's `components`. The clip starts at tick zero. The object draws its 
 In a tool, register `editorModule2D({ move })` and send an `outline` mark with the object path as `thing`.
 Dragging its ring calls `move(name, position2D)` in world pixels. The tool can queue a command to call
 `placeSubject` on the next tick or write an edit to the scene. Looking around never edits the simulation.
+
+## Inspect a sprite
+
+Give a sprite a stable owner number. A cutout skips transparent texels. Blended and raw sprites use their whole quad.
+In an editor with `editorModule2D()`, draw a handle for one frame and pick it in canvas CSS pixels.
+
+```ts
+drawSprite2D(renderer, 'coin', 12, 12, { owner: 42, cutout: 0.5 })
+drawGizmoBox2D(renderer, { x: 12, y: 12 }, { x: 28, y: 28 }, { id: 'coin-handle' })
+```
+
+After drawing, use `await renderer.shared(picking).at(16, 16, { layers: ['object'] })` to inspect the coin beneath the handle.
+For a pane, pass its string id as `pane` and measure from its top left. In a layers pane, the nearest plane wins.
+If blended and raw sprites overlap on that plane, the last one drawn wins. Use a recorded command for gameplay changes.

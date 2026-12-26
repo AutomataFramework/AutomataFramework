@@ -13,7 +13,7 @@ import {
   trait,
 } from '@automataframework/core'
 import { drawCircle2D, drawRect2D } from './shapes.ts'
-import { drawOnPlane2D } from '../renderer/renderer.ts'
+import { drawOnPlane2D, started } from '../renderer/renderer.ts'
 import { placeOf } from '../renderer/position.ts'
 import { drawSpriteAt, drawSprite2D } from './sprites.ts'
 import { drawText2D } from './text.ts'
@@ -54,6 +54,8 @@ export function drawEntities2D(simulation: SimulationView, renderer: Renderer): 
 }
 
 function drawEntity(simulation: SimulationView, renderer: Renderer, entity: Entity) {
+  const live = started(renderer)
+  const first = live.used
   const form = entity.get(shape2D)
   if (form !== undefined) {
     if (form.kind === 'circle') drawCircle2D(renderer, entity, form.radius, form.color)
@@ -74,6 +76,7 @@ function drawEntity(simulation: SimulationView, renderer: Renderer, entity: Enti
   if (words !== undefined) {
     drawText2D(renderer, words.text, entity, { size: words.size, color: words.color, align: words.align })
   }
+  for (let index = first; index < live.used; index++) live.pool[index]!.entity = entity
 }
 
 export const drawSet2D = group<PrepareSystem>('draw entities 2D', [

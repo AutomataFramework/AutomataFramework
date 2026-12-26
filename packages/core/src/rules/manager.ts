@@ -293,7 +293,9 @@ export function createRuleManager<Subject = undefined>(world?: WorldStateFile) {
       const event = { ...options, simulation, view: simulation, trigger, memory }
       for (const listener of listeners.get(trigger) ?? []) listener(event)
       type PendingTrace = RuleTrace & { ran: RuleTrace['ran'] }
-      const selected: { rule: Rule; trace: PendingTrace; list: RuleAction[] }[] = []
+      type Branch = { rule: Rule; trace: PendingTrace; list: RuleAction[] }
+      const selected: Branch[] = []
+      let fallback: Branch | undefined
       const trace = evaluator(event)
       const host = hostOf(simulation.state)
       for (const rule of rulesOf(trigger)) {
@@ -305,12 +307,18 @@ export function createRuleManager<Subject = undefined>(world?: WorldStateFile) {
         if (host.traces.length > 20) host.traces.pop()
         const list = passed ? rule.then : rule.else
         if (!list?.length) continue
+        const branch = { rule, trace: result, list }
+        if (options.mode === 'all') selected.push(branch)
+        else if (passed) {
+          selected.push(branch)
+          break
+        } else fallback ??= branch
+      }
+      if (!selected.length && fallback) selected.push(fallback)
+      for (const { list } of selected)
         for (const action of list)
           if (action.type === 'custom' && !simulation.plan.actions.has(action.name))
             registered(actions, 'action', action.name)
-        selected.push({ rule, trace: result, list })
-        if (passed && options.mode !== 'all') break
-      }
       const fired: string[] = []
       for (const { rule, trace: result, list } of selected) {
         if (!ready(rule, memory, tick)) continue

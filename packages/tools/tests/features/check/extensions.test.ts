@@ -42,6 +42,12 @@ test('E16: name the missing extension at the reference', async () => {
     ],
     [
       // oxlint-disable-next-line no-thenable -- rule actions
+      game([], 'rules', { rules: [{ then: [{ type: 'custom', name: 'objective' }] }] }),
+      'public/content/one.json, line 10: "objective" needs the "goals" extension.',
+      'goals',
+    ],
+    [
+      // oxlint-disable-next-line no-thenable -- rule actions
       game([], 'rules', { rules: [{ then: [{ type: 'custom', name: 'items.give' }] }] }),
       'public/content/one.json, line 10: "items.give" needs the "items" extension.',
       'items',

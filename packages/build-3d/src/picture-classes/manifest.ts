@@ -24,7 +24,7 @@ export function row(m: Entry) {
   return `| ${m.id} | ${m.class} | ${m.origin} | ${m.clearance} | ${m.source.sha256} | ${m.optionsHash} | ${outputs.map((output) => output.sha256).join(' ')} |`
 }
 export const settingsHash = (settings: object) =>
-  bakeDigest3D(JSON.stringify(settings, Object.keys(settings).toSorted()))
+  bakeDigest3D(JSON.stringify(settings, [...Object.keys(settings), 'x', 'y', 'z', 'near', 'middle'].toSorted()))
 const digest = z.string().regex(/^[a-f0-9]{64}$/)
 const output = z.object({ path: z.string().regex(/^[\w-]+(?:\.[\w-]+)*\.png$/), sha256: digest })
 

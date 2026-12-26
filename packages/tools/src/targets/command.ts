@@ -1,3 +1,5 @@
+import { exportTools } from './targets.ts'
+import { targetLimits } from '../assets/budgets.ts'
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -15,7 +17,6 @@ import {
 import type { Io } from '../lib/command-types.ts'
 import { fail, ok } from '../lib/result.ts'
 import { exportKind } from '../lib/export-settings.ts'
-import { exportTools } from './targets.ts'
 import { checkLimits } from './limits.ts'
 
 type ExportReport = {
@@ -46,7 +47,7 @@ function gameVersion(folder: string) {
 
 async function run(options: z.output<typeof input>, io: Io): Promise<Result<ExportReport>> {
   const quiet = { ...io, say: () => {} }
-  const checked = await inspectProject({}, quiet, [exportTools])
+  const checked = await inspectProject({ target: options.target }, quiet, [exportTools])
   if (!checked.ok) return checked
   const { project, targets } = checked.value
   const target = targets.find((item) => item.id === options.target)
@@ -72,14 +73,18 @@ async function run(options: z.output<typeof input>, io: Io): Promise<Result<Expo
   }
   const problems = await target.validate(game, parsed.data)
   if (problems.length) return fail(problems.map((found) => located(io.cwd, found)))
-  const report = { target: target.id, contentHash, budgets: target.limits }
+  const report = { target: target.id, contentHash, budgets: targetLimits(target, settings) }
   if (options.check) return ok(report)
   const output = resolve(io.cwd, options.out ?? join('dist', target.id))
   const stage = mkdtempSync(join(tmpdir(), 'automata-export-'))
   const tools = context(quiet)
   try {
     const build = await target.build(game, parsed.data, { ...tools, folder: stage })
-    checkLimits(build.files, target.limits)
+    try {
+      checkLimits(build.files, report.budgets)
+    } catch (error) {
+      return problem(target.id + ' ' + String(error), 'Compress large files or remove unused assets before exporting.')
+    }
     const made = await target.package(build, parsed.data, { ...tools, folder: output })
     const published = options.publish ? await target.publish?.(made, parsed.data, tools) : undefined
     const largest = build.files.toSorted((left, right) => right.bytes - left.bytes).slice(0, 10)

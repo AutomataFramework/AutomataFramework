@@ -1,19 +1,12 @@
+import { modelBudgets } from '@automataframework/core'
 import { jointLimit3D, readGlb3D, readSkin3D, type Model3D, type Skin3D } from '@automataframework/3d/scene'
 import { bounds3D, packGlb3D, skeleton3D, multiply3D } from '@automataframework/3d/bake'
 import { materialPictures } from '../pictures/material.ts'
 import { unsignedByte, unsignedInt, float32 } from '../codecs/gltf.ts'
-export const sizes = {
-  'prop-small': 512,
-  prop: 1024,
-  'prop-large': 2048,
-  structure: 2048,
-  tree: 1024,
-  foliage: 1024,
-  soft: 1024,
-  figure: 2048,
-}
+export const sizes = modelBudgets().sides
 type Options = {
   class: keyof typeof sizes
+  pivot3D?: { x: number; y: number; z: number } | undefined
   up?: string | undefined
   units?: string | undefined
   scale?: number | undefined
@@ -47,7 +40,8 @@ function normalise(model: Model3D, options: Options) {
     (!options.scale && !options.height && !options.longest && (longest * scale < 0.05 || longest * scale > 50))
   )
     throw Error('Set --height, --longest or --scale for this model.')
-  const pivot = min.map((value, i) => (i === 1 ? value : value + size[i]! / 2))
+  const point = options.pivot3D
+  const pivot = point ? [point.x, point.y, point.z] : min.map((value, i) => (i === 1 ? value : value + size[i]! / 2))
   for (const mesh of model.meshes)
     mesh.positions = mesh.positions.map((v, i) => Math.fround((v - pivot[i % 3]!) * scale))
   const [x, y, z] = pivot as [number, number, number]

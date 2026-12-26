@@ -6,6 +6,7 @@ const animation = (clip: string) => ({
   layers: [{ id: 'body', start: 'ready', states: [{ id: 'ready', clip, speed: 2 }], transitions: [] }],
 })
 const samples = {
+  assetSettings: { budget: { triangles: 1200 } },
   animation2D: animation('sprint'),
   animation3D: animation('bow'),
   physics2D: { pixelsPerMetre: 24, gravity2D: { x: 0, y: 180 }, layers: ['world', 'coins'] },

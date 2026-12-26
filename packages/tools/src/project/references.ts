@@ -55,7 +55,8 @@ function assetFiles(cwd: string, files: ContentFiles) {
     for (const entry of readdirSync(join(root, folder), { withFileTypes: true })) {
       const path = folder + entry.name
       if (entry.isDirectory()) discover(path + '/')
-      else if (entry.isFile() && !files.has(path)) add(path)
+      // A generated detail level can be byte-identical to its model. It is never a hand move.
+      else if (entry.isFile() && !files.has(path) && !/^models\/[\w-]+\/lod[01]\.glb$/.test(path)) add(path)
     }
   }
   if (paths.length && existsSync(root)) {

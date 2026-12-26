@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-32 - Keep asset settings and check target budgets
+
+- Keep author choices in `content/assets/<id>.meta.json` across re-imports and moves. The asset and its settings share a uid.
+- Check standalone pixel art and embedded GLB pictures. Use `glbPictures` from `@automataframework/art/pixels` to inspect and replace textures in a browser. Run `automata asset prepare` on a listed picture to clean it and create its first settings.
+- Compare triangle, splat, texture, GPU and file sizes with the strictest applicable limits. Use `automata check --target itch` to check one host before exporting.
+
+<!-- Public API: 3a0ace9bdc5671c6c1858668a0e787ae56e930e9a7f34f2ba455396251b49e90 -->
+
 ### A-31b - Export a static site or itch.io archive
 
 - Run `automata export web` or `automata export itch` in either starter. The CLI, MCP tool `export_game` and `exportGame.run` report the source hash, packaged files, sizes, limits and digests.

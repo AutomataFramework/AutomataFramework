@@ -1,3 +1,4 @@
+import { assetSettings } from '../lib/asset-settings.ts'
 import { exportKind } from '../lib/export-settings.ts'
 import { configuration } from '../lib/configuration.ts'
 import { type ToolModule } from '../lib/tool-module.ts'
@@ -43,6 +44,7 @@ export async function gate(cwd: string, request?: BakeRequest, configured?: read
   const scenes = await scenesFor(cwd, request)
   const kinds = {
     export: exportKind,
+    assetSettings,
     ...(await shellKindsFor(cwd, extensions)),
     ...scenes.kinds,
     shader: shaderKind(names),

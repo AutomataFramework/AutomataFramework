@@ -1,4 +1,4 @@
-import { checkPixelArt, cleanPixelArt, type Picture } from '../../../src/pixels/index.ts'
+import { checkPixelArt, cleanPixelArt, glbPictures, type Picture } from '../../../src/pixels/index.ts'
 import { bundle } from '../../../../../tests/lib/bundle.ts'
 import { test } from 'node:test'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -108,6 +108,11 @@ test('rule 4 needs repeated aligned changes unless the raw cell is known', () =>
     )
   enlarged.rgba[0] = 99
   assert.deepEqual(checkPixelArt(enlarged, { maxColours: 5, cell: 8 }), [])
+})
+
+test('A-32 truncated model headers report the expected format', () => {
+  for (const length of [0, 12, 19])
+    assert.throws(() => glbPictures(new Uint8Array(length)), new Error('Use a binary glTF 2 model.'))
 })
 
 test('the public pixels entry bundles for a browser without Node modules', async () => {

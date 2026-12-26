@@ -17,6 +17,7 @@ export const schemaOf = (kind: KindMap[string]) => ('safeParse' in kind ? kind :
 
 type Reader = (asset: Manifest['assets'][number], bytes: Uint8Array) => Result<unknown>
 export type SceneModule = {
+  humanJoints3D?: Record<string, string>
   lookNotes3D?(file: unknown): readonly string[]
   sceneKind3D(options: { components: Record<string, ZodType> }): KindMap[string]
   prefabKind3D?(options: { components: Record<string, ZodType> }): KindMap[string]
@@ -43,3 +44,10 @@ export type SceneModule = {
 }
 export const package3D = '@automataframework/3d'
 export const readerFor = (cwd: string) => beside<SceneModule>(cwd, package3D, 'scene')
+
+export async function assetReader(cwd: string) {
+  return (
+    (await readerFor(cwd)) ??
+    beside<Pick<SceneModule, 'readModel3D' | 'humanJoints3D'>>(cwd, '@automataframework/build-3d', 'index')
+  )
+}

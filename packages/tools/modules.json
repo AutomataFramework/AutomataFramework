@@ -8,6 +8,7 @@
   "export",
   "edit",
   "sync",
+  "assets",
   "project",
   "play-commands",
   "dev",

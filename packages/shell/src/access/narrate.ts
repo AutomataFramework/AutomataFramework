@@ -1,3 +1,5 @@
+const titleDelayMs = 250
+
 /** A message in the language chosen, with its inputs filled in. */
 type Word = (name: string, inputs?: Record<string, string>) => string
 
@@ -87,7 +89,7 @@ export function createNarrator(parts: { root: HTMLElement; on(): boolean; say(wo
         titleDue = setTimeout(() => {
           say(title)
           title = ''
-        }, 250)
+        }, titleDelayMs)
       })
     },
   }

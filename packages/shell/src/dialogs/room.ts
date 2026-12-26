@@ -1,7 +1,9 @@
 type Box = { left: number; right: number; top: number; bottom: number }
 type Size = { width: number; height: number }
+export const defaultNoticePriority = 2
+
 export function priority(word: string) {
-  return word === 'goalNew' ? 0 : word === 'achievementEarned' ? 1 : 2
+  return word === 'goalNew' ? 0 : word === 'achievementEarned' ? 1 : defaultNoticePriority
 }
 
 /** A free rectangle can slide to a stage edge or the edge of a blocker. Keep the player's entire column clear below their head. */

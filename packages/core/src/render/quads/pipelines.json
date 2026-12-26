@@ -5,8 +5,8 @@
   "kind": "pipelines",
   "entries": [
     {
-      "id": "sprite card 2D | blend premultiplied | cull none | canvas | sprite2D",
-      "source": "sprite card 2D",
+      "id": "quadCard | blend premultiplied | cull none | canvas | sprite2D",
+      "source": "quadCard",
       "choice": {
         "features": [],
         "parameters": {}
@@ -23,8 +23,8 @@
       "geometry": "sprite2D"
     },
     {
-      "id": "sprite card 2D | LINEAR | blend premultiplied | cull none | canvas | sprite2D",
-      "source": "sprite card 2D",
+      "id": "quadCard | LINEAR | blend premultiplied | cull none | canvas | sprite2D",
+      "source": "quadCard",
       "choice": {
         "features": [
           "LINEAR"

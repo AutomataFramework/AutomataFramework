@@ -292,7 +292,11 @@ const build3DAliases = [
  * Builds the game `create-automata` makes (the selected template, named "My game") into `to`, so the preview can play the
  * starter as a newcomer gets it. The copy sits under `node_modules` so its imports reach the packages' own source.
  */
-export async function buildStarter(to: string, template: 'template' | 'template-3d' = 'template'): Promise<void> {
+export async function buildStarter(
+  to: string,
+  template: 'template' | 'template-3d' = 'template',
+  modules?: Set<string>,
+): Promise<void> {
   const { buildGame } = await import('../packages/shell/tests/lib/test-game.ts')
   const root = join(import.meta.dirname, '..', 'node_modules', '.cache', 'automata-preview')
   mkdirSync(root, { recursive: true })
@@ -311,7 +315,7 @@ export async function buildStarter(to: string, template: 'template' | 'template-
       cpSync(join(room, 'public/built'), join(game, 'public/built'), { recursive: true })
       copyStarterFigures(join(game, 'public'))
     }
-    await buildGame(game, resolve(to), undefined, build3DAliases)
+    await buildGame(game, resolve(to), undefined, build3DAliases, modules)
   } finally {
     rmSync(folder, { recursive: true, force: true })
   }

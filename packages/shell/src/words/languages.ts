@@ -8,6 +8,9 @@ import { fontFiles, readPack } from './files.ts'
 import { lettersOf, withLetters } from './fonts.ts'
 import { keepLanguage, keepSeconds, spokenQuestion } from './keep.ts'
 
+const countdownPollMs = 100
+const languagePackWaitMs = 300
+
 /** The languages the shell has its own words in (step 7): English and Spanish built in, the other four fetched. */
 export const shellLanguages = ['en', 'es', 'pt', 'ja', 'zh', 'ko'] as const
 
@@ -86,15 +89,15 @@ export function openLanguages(
       const ticking = setInterval(() => {
         count.set(keeper.secondsLeft())
         if (keeper.due()) parts.answer('back')
-      }, 100)
+      }, countdownPollMs)
       const buttons = [
         { id: 'keep', label: (): string => word('keepLanguageYes', { language }), main: true },
         { id: 'back', label: (): string => word('keepLanguageBack', { before: back }, was) },
       ]
       const seconds = (): string => word('secondsLeft', { seconds: keepSeconds })
       const spoken = (): string => spokenQuestion({ title: title(), seconds: seconds(), body: body() })
-      // Asked once the language's words are here, or after 0.3 s without them, so it is said in the language picked.
-      const here = Promise.race([fetcher.want(code), new Promise((done) => setTimeout(done, 300))])
+      // Give the question a chance to be spoken in the new language even when its pack is still loading.
+      const here = Promise.race([fetcher.want(code), new Promise((done) => setTimeout(done, languagePackWaitMs))])
       const asked = here.then(() => parts.ask({ title, body, buttons, safe: 'back', count, spoken }))
       void asked.then((answer) => {
         clearInterval(ticking)

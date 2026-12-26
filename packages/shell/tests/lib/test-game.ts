@@ -70,6 +70,7 @@ export async function buildGame(
   outDir: string,
   configFile?: string,
   aliases: Alias[] = [],
+  modules?: Set<string>,
 ): Promise<void> {
   await build({
     root,
@@ -79,6 +80,14 @@ export async function buildGame(
     logLevel: 'silent',
     plugins: [
       tailwindcss(),
+      modules && {
+        name: 'starter-modules',
+        generateBundle(_, chunks) {
+          for (const chunk of Object.values(chunks)) {
+            if (chunk.type === 'chunk') for (const id of chunk.moduleIds) modules.add(id.replaceAll('\\', '/'))
+          }
+        },
+      },
       ...(configFile ? [] : [svelte(), automata()]),
       process.env.AUTOMATA_CHARACTERIZE === '1' && characterization,
     ],

@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { type Model3D, readPrimitives3D, readGlb3D } from './model.ts'
 import { ModelError, required } from '../glb/read.ts'
 import type { Matrix4 } from '../geometry/matrix.ts'
+import { signedByte, unsignedByte, signedShort, unsignedShort, float32, indexFormats } from '../glb/constants.ts'
 const extension = 'KHR_gaussian_splatting'
 const settings = z.object({
   kernel: z.literal('ellipse'),
@@ -24,19 +25,19 @@ function points({ source, accessor }: Omit<Model3D, 'meshes'>, primitive: Primit
   let indices: number[] | undefined
   if (primitive.indices !== undefined) {
     const entry = required(source.accessors[primitive.indices])
-    if (entry.type !== 'SCALAR' || entry.normalized || ![5121, 5123, 5125].includes(entry.componentType))
+    if (entry.type !== 'SCALAR' || entry.normalized || !indexFormats.includes(entry.componentType))
       throw new ModelError('has invalid point indices')
     indices = accessor(primitive.indices)
     if (indices.some((index) => index >= count)) throw new ModelError('has a point index outside its data')
   }
-  function read(name: string, type: string, formats = [5126], normalize: boolean | 'either' = true) {
+  function read(name: string, type: string, formats = [float32], normalize: boolean | 'either' = true) {
     const slot = required(attributes[name])
     const entry = source.accessors[slot]
     if (
       entry?.type !== type ||
       entry.count !== count ||
       !formats.includes(entry.componentType) ||
-      (entry.componentType !== 5126 && normalize !== 'either' && entry.normalized !== normalize)
+      (entry.componentType !== float32 && normalize !== 'either' && entry.normalized !== normalize)
     )
       throw new ModelError('has invalid ' + name + ' data')
     const values = accessor(slot)
@@ -45,9 +46,9 @@ function points({ source, accessor }: Omit<Model3D, 'meshes'>, primitive: Primit
     return indices.flatMap((index) => values.slice(index * width, (index + 1) * width))
   }
   const positions = read('POSITION', 'VEC3')
-  const rotations = read(extension + ':ROTATION', 'VEC4', [5126, 5120, 5122])
-  const scales = read(extension + ':SCALE', 'VEC3', [5126, 5121, 5123], 'either')
-  const opacity = read(extension + ':OPACITY', 'SCALAR', [5126, 5121, 5123])
+  const rotations = read(extension + ':ROTATION', 'VEC4', [float32, signedByte, signedShort])
+  const scales = read(extension + ':SCALE', 'VEC3', [float32, unsignedByte, unsignedShort], 'either')
+  const opacity = read(extension + ':OPACITY', 'SCALAR', [float32, unsignedByte, unsignedShort])
   if (opacity.some((value) => value < 0 || value > 1) || scales.some((value) => value < 0))
     throw new ModelError('has invalid splat opacity or size')
   const colours = read(extension + ':SH_DEGREE_0_COEF_0', 'VEC3').map((value) => {
@@ -58,13 +59,13 @@ function points({ source, accessor }: Omit<Model3D, 'meshes'>, primitive: Primit
   const skin =
     attributes.JOINTS_0 !== undefined || attributes.WEIGHTS_0 !== undefined
       ? {
-          joints: read('JOINTS_0', 'VEC4', [5121, 5123], false),
-          weights: read('WEIGHTS_0', 'VEC4', [5126, 5121, 5123]),
+          joints: read('JOINTS_0', 'VEC4', [unsignedByte, unsignedShort], false),
+          weights: read('WEIGHTS_0', 'VEC4', [float32, unsignedByte, unsignedShort]),
         }
       : {}
   const cloth = ['_CLOTH_PARTICLES', '_CLOTH_WEIGHTS', '_CLOTH_TRIANGLE'].some((key) => attributes[key] !== undefined)
     ? {
-        joints: read('_CLOTH_PARTICLES', 'VEC4', [5121], false),
+        joints: read('_CLOTH_PARTICLES', 'VEC4', [unsignedByte], false),
         weights: read('_CLOTH_WEIGHTS', 'VEC4'),
         triangles: read('_CLOTH_TRIANGLE', 'VEC4'),
       }
@@ -90,7 +91,9 @@ function points({ source, accessor }: Omit<Model3D, 'meshes'>, primitive: Primit
     colours,
     matrix,
     ...skin,
-    ...(attributes['_REGION'] !== undefined && { regions: new Uint8Array(read('_REGION', 'SCALAR', [5121], false)) }),
+    ...(attributes['_REGION'] !== undefined && {
+      regions: new Uint8Array(read('_REGION', 'SCALAR', [unsignedByte], false)),
+    }),
     ...(primitive.extras !== undefined && { extras: primitive.extras }),
     ...(cloth && { cloth }),
   }

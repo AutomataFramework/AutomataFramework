@@ -1,3 +1,4 @@
+import type { Film } from '../frame/slots.ts'
 import {
   Fn,
   If,
@@ -24,10 +25,10 @@ import {
 } from 'three/tsl'
 import type { TextureNode } from 'three/webgpu'
 import type { ShaderSource } from '@automataframework/core/render'
-import type { Rows, Pair, Scalar, Triple } from '../../shared/records.ts'
+import type { Pair, Scalar, Triple } from '../../shared/records.ts'
 import { filmInput, frame, imageAt, pictures, pixelAt, sizeOf, worldPosition } from '../frame/frame.ts'
 
-type Plane = { film: Rows; depth: TextureNode; size: Pair; centre: Pair; point: Triple; view: Triple; radius: Scalar }
+type Plane = { film: Film; depth: TextureNode; size: Pair; centre: Pair; point: Triple; view: Triple; radius: Scalar }
 
 function horizon(plane: Plane, dir: Pair, side: Scalar) {
   const { film, depth, size, centre, point, view, radius } = plane
@@ -84,8 +85,8 @@ export const modernOcclusion: ShaderSource = {
       const centre = vec2(coord).add(0.5).div(size)
       const point = worldPosition(film, centre, z)
       const surface = textureLoad(imageAt(input, 'normals'), coord)
-      const view = normalize(film(7).xyz.sub(point))
-      const range = distance(film(7).xyz, point)
+      const view = normalize(film.eye.sub(point))
+      const range = distance(film.eye, point)
       const radius = size.y.mul(0.32).div(range).clamp(4, 64)
       const result = vec4(1, 0, 0, 1).toVar()
       If(z.lessThan(1), () => {

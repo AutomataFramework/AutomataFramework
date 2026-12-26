@@ -11,16 +11,13 @@ import { createRenderGraph3D } from '../../../src/render-graph/graph.ts'
 import { frame } from './frame.ts'
 
 const pixel = (bytes: Uint8Array, x: number) => Array.from(bytes.subarray((32 * 64 + x) * 4, (32 * 64 + x + 1) * 4))
-export function cardFixture(
-  spriteCard2D: ShaderSource,
-  spriteState2D: import('@automataframework/core/render').DrawState,
-) {
+export function cardFixture(quadCard: ShaderSource, quadState: import('@automataframework/core/render').DrawState) {
   const card: ShaderSource = {
-    ...spriteCard2D,
+    ...quadCard,
     name: 'shared depth card',
-    inputs: [...spriteCard2D.inputs, { name: 'depth', type: 'depth' }],
+    inputs: [...quadCard.inputs, { name: 'depth', type: 'depth' }],
     build(context) {
-      const result = spriteCard2D.build(context)
+      const result = quadCard.build(context)
       const depth = context.input('depth') as TextureNode
       return {
         ...result,
@@ -58,7 +55,7 @@ export function cardFixture(
         region: [0, 1],
         tint: [1, 1, 1, 1],
       })
-      const mesh = new Mesh(geometry, owner.programs.program(card, {}, spriteState2D).material)
+      const mesh = new Mesh(geometry, owner.programs.program(card, {}, quadState).material)
       mesh.frustumCulled = false
       setInputs(mesh, { picture, transform, depth: targets.get('depth') })
       renderer.setRenderTarget(owner.target([screen]))

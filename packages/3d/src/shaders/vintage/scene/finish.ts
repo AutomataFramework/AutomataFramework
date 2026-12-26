@@ -1,3 +1,5 @@
+import { atmosphereSlots } from '../light/slots.ts'
+import { vintageSceneSlots } from './slots.ts'
 import { Fn, If, cross, dot, length, mix, normalize, reflect, smoothstep, vec2, vec3, vec4 } from 'three/tsl'
 import { sheltered } from '../light/environment.ts'
 import { pointLights, visibility } from '../light/light.ts'
@@ -72,30 +74,32 @@ export const finishSurface = (
 ) =>
   Fn(() => {
     const { draw, lights, record } = data
-    const view = normalize(draw(18).xyz.sub(world)).toVar(),
+    const sceneDraw = vintageSceneSlots(draw)
+    const air = atmosphereSlots(draw)
+    const view = normalize(air.eye.sub(world)).toVar(),
       ray = reflect(view.negate(), normal).toVar()
     const cosine = dot(normal, view),
-      horizon = draw(19).rgb,
-      sky = draw(8).rgb
-    const result = vec4(lit, draw(4).a).toVar()
-    const outdoors = () => sheltered(record, lights(103).z, world).not()
+      horizon = air.fog.rgb,
+      sky = sceneDraw.skyTop
+    const result = vec4(lit, sceneDraw.opacity).toVar()
+    const outdoors = () => sheltered(record, lights.hasEnvironment, world).not()
     If(id.equal(6), () => {
-      const pane = uv.sub(draw(7).xy).mul(draw(7).zw)
+      const pane = uv.sub(sceneDraw.regionCentre).mul(sceneDraw.regionScale)
       const glint = vec3(0).toVar()
       If(outdoors(), () => {
-        const sun = lights(100)
+        const sun = lights.sunDirectionStrength
         const strength = visibility(data, world, dot(normal, sun.xyz).max(0))
           .mul(dot(ray, sun.xyz).max(0).pow(96))
           .mul(2)
-        glint.assign(lights(101).rgb.mul(sun.w).mul(strength))
+        glint.assign(lights.sunTintAmbient.rgb.mul(sun.w).mul(strength))
       })
       glint.addAssign(pointLights(data, world, normal, ray))
-      result.assign(windowReflection(lit, ray, pane, horizon, sky, glint, cosine, draw(4).a))
-    }).ElseIf(draw(6).w.greaterThan(0).and(normal.y.greaterThan(0.7)), () => {
+      result.assign(windowReflection(lit, ray, pane, horizon, sky, glint, cosine, sceneDraw.opacity))
+    }).ElseIf(sceneDraw.rain.greaterThan(0).and(normal.y.greaterThan(0.7)), () => {
       If(outdoors(), () => {
         const puddle = wetPuddleMask(world.xz, footprint).toVar()
         const sheen = puddle.mul(cosine.abs().min(1).oneMinus().pow(3).mul(0.45).add(0.36))
-        const diffuse = smoothstep(1, 2, lights(101).w).mul(0.35).add(0.65).sub(puddle.mul(0.18))
+        const diffuse = smoothstep(1, 2, lights.sunTintAmbient.w).mul(0.35).add(0.65).sub(puddle.mul(0.18))
         result.rgb.assign(lit.mul(diffuse).add(skyReflection(ray, horizon, sky).mul(sheen)))
       })
     })

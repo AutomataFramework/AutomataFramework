@@ -7,7 +7,15 @@
 - Move each `effects3D.particles` entry to its own [emitter file](docs/examples/sparks.json). Supply all fields except the optional repeat interval and file UID. Rename `colors` to `colours` and write `direction` as three numbers.
 - Use `particlesAt2D` or `particlesAt3D` with the start tick, `state.tick` and renderer progress. Each returns the live particles at that instant, including overlapping bursts. Set `material` to an image id in 2D or a `material3D` id in 3D.
 
-<!-- Public API: 07273668618fbdb7619c641ebc22a91a0996872c672559e47182f8beb3b3ed8c -->
+<!-- Public API: 67ad6a7446b0f44d7d5b32741df78454088bb0f3bfa6730bfda1d6038b4ac574 -->
+
+### A-25j · Shared sprite quads and clips
+
+- Set a pivot, flip either axis, tint, choose a filter or cutout, change scale with `pixelsPerUnit`, and order [2D sprites](packages/2d/README.md#draw-a-sprite-at-its-feet). Supply a material shader and its parameters for custom colour.
+- Add `spriteStyle2D` beside `sprite2D` to save the new options. Existing sprites keep their six fields.
+- Play a `clip2D` with `playClip2D` and read its current picture with `clipPicture2D` from core or 2d.
+
+<!-- Public API: 7bd4735496f83fc0fe65c9a89101e3f1897445effeff2a30bb86c16212d8c4dc -->
 
 ### Journal glyphs and theme fonts
 

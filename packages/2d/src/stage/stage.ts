@@ -1,5 +1,13 @@
-import type { ScreenFilter, FilterEntry } from '@automataframework/core'
-import { coreKinds, type Module, type Place, type Renderer, group, pagePoint2D } from '@automataframework/core'
+import type { ScreenFilter, FilterEntry, ShaderModule } from '@automataframework/core'
+import {
+  shaderKind,
+  coreKinds,
+  type Module,
+  type Place,
+  type Renderer,
+  group,
+  pagePoint2D,
+} from '@automataframework/core'
 import { type Shown, type Rectangle, insideView, viewOf } from '../renderer/fit.ts'
 import {
   backgroundColor,
@@ -15,7 +23,8 @@ import {
   uncoveredView2D,
   type Stage2D,
 } from '../renderer/renderer.ts'
-import { drawSet2D, label2D, shape2D, sprite2D } from '../draw/draw.ts'
+import { drawSet2D, label2D, shape2D, sprite2D, spriteStyle2D } from '../draw/draw.ts'
+import { loadSpriteShaders } from '../renderer/shader.ts'
 import { loadTextures } from '../draw/sprites.ts'
 import { scene2D } from '../scene/scene.ts'
 import { sceneSubjects2D } from '../scene/subjects.ts'
@@ -29,6 +38,7 @@ const place = (element: HTMLElement, at: Rectangle): void => {
 }
 
 export type ModuleOptions2D = {
+  shaders?: readonly ShaderModule[]
   filters?: readonly ScreenFilter[]
   filterList?: readonly FilterEntry[]
   pixelArt?: boolean
@@ -38,13 +48,22 @@ export type ModuleOptions2D = {
 }
 
 export function module2D(options: ModuleOptions2D = {}): Module {
+  const shaders = options.shaders ?? []
+  const names = shaders.map((source) => source.name)
   const subjects = options.scene === undefined ? undefined : sceneSubjects2D(options.scene)
   return {
     name: '2d',
+    offers: { shaders: names },
     build(engine) {
       engine
-        .kinds(scene2D, coreKinds.emitter, coreKinds.pipelines)
-        .traits(sprite2D, shape2D, label2D)
+        .kinds(
+          scene2D,
+          coreKinds.emitter,
+          coreKinds.pipelines,
+          coreKinds.clip2D,
+          ...(names.length ? [shaderKind(names)] : []),
+        )
+        .traits(sprite2D, shape2D, label2D, spriteStyle2D)
         .shared(stage2D, ...(subjects?.keys ?? []))
         .subjects(...(subjects ? [subjects.finder] : []))
         .systems({
@@ -85,6 +104,7 @@ async function open(renderer: Renderer, options: ModuleOptions2D) {
     if (!renderer.read) throw Error('Pass a read function to openRenderer to load the images in automata.json.')
     await loadTextures(renderer, images, renderer.read)
   }
+  if (options.shaders?.length) await loadSpriteShaders(renderer, options.shaders)
   await live.cards.warm(renderer.pipelines, renderer.pipelineProgress)
   const stage = renderer.shared(stage2D)
   Object.assign(stage, {

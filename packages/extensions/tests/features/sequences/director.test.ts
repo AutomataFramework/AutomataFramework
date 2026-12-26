@@ -1,3 +1,4 @@
+import survival, { runScore } from '../../../../../tests/fixtures/external-extension/index.ts'
 import { registerGoalActions } from '../../../src/entries/goals.ts'
 import { pathsKind } from '../../../src/entries/paths.ts'
 import { test, expect } from 'bun:test'
@@ -517,4 +518,23 @@ test('a game action can accept a single JSON value', async () => {
   director.start(game, 'bridge')
   step(game, [])
   expect(numbers).toEqual([42])
+})
+
+test('the outside module registers a schema and runs its action from both a rule and a sequence', async () => {
+  const manager = createRuleManager<SequenceData>()
+  const director = createSequenceRunner(manager, [
+    file([{ type: 'call', id: 'bonus', name: 'score.bonus', params: {} }]),
+  ])
+  const { plan, content } = await createEngine().add(survival, director).build()
+  const bonus = plan.actions.get('score.bonus')!
+  expect(bonus.params.safeParse({}).success).toBe(true)
+  using simulation = createSimulation(plan, content, { players: 1, seed: 3 })
+  manager.registerGameAction(bonus)
+  manager.run(simulation, { qualities: {}, items: {}, fired: {} }, [{ type: 'custom', name: bonus.name, params: {} }], {
+    tick: 0,
+  })
+  expect(simulation.shared(runScore).get().points).toBe(1)
+  director.start(simulation, 'bridge')
+  step(simulation, [])
+  expect(simulation.shared(runScore).get().points).toBe(3)
 })

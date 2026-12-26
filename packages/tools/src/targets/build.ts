@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { applyOverrides, coreKinds, syncHash, writeContent, type Manifest } from '@automataframework/core'
+import { applyOverrides, coreKinds, writeContent, type Manifest } from '@automataframework/core'
+import { extensionPlugin } from '../extensions/plugin.ts'
 import { projectVite } from '../dev/command.ts'
 import { nodeFolder } from '../project/node-folder.ts'
 import type { ExportProject, ExportTarget } from '../lib/tool-module.ts'
@@ -26,7 +27,7 @@ function runtime(project: ExportProject, target: ExportTarget) {
   const removed = new Set(
     [...source.content, ...source.assets].filter((row) => authorKinds.has(row.kind)).map((row) => row.path),
   )
-  const keep = (path: string) => !authorPath(path) && !removed.has(path)
+  const keep = (path: string) => !authorPath(path) && !removed.has(path) && !project.extensions?.omit(path)
   manifest.content = manifest.content.filter((row) => keep(row.path))
   manifest.assets = manifest.assets.filter((row) => keep(row.path))
   if (manifest.kinds)
@@ -41,7 +42,9 @@ function runtime(project: ExportProject, target: ExportTarget) {
 export async function buildSite(target: ExportTarget, project: ExportProject, folder: string) {
   const { output, keep } = runtime(project, target)
   const vite = await projectVite(project.folder)
+  const selection = project.extensions
   await vite.build({
+    plugins: selection ? [extensionPlugin(project.folder, selection.index, selection.stripped)] : [],
     root: project.folder,
     base: './',
     define: { AUTOMATA_EXPORT_BUILD: 'true' },
@@ -71,5 +74,5 @@ export async function buildSite(target: ExportTarget, project: ExportProject, fo
     if (target.id === 'itch') checkRelative(path, bytes)
     return fileInfo(path, bytes)
   })
-  return { folder, files, contentHash: syncHash(project.files) }
+  return { folder, files, contentHash: project.contentHash }
 }

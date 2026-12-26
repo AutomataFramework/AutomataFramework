@@ -85,7 +85,7 @@ const manifestSchema = z.object({
   direction: field(z.record(z.string().min(2), z.enum(['ltr', 'rtl'])).optional(), { label: 'Writing direction' }),
   extensions: field(
     z
-      .array(id)
+      .array(z.string().regex(/^!?(?:@[a-z0-9_-]+\/)?[a-z][a-z0-9._-]*$/))
       .superRefine((names, context) => {
         for (const [index, name] of names.entries())
           if (names.indexOf(name) !== index)

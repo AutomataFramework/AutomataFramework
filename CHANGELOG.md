@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### A-32a - Extension manifests and player preferences
+
+- Add a local extension with `extensions/<id>/extension.json`. Import `extensions` from the generated index in your game. Installed packages require an explicit entry in `automata.json`.
+- Declare stores, kinds, tools and presentation flags in the manifest. The checker compares them with registrations. Extension build steps run in dependency order before project steps.
+- Export targets receive the full source hash in `project.contentHash`. Return it in the build even when the target strips extensions.
+- Set `extensionTargets` by target and extension id to strip or refuse an extension. Exports report references that would break.
+- Use `presentationFlagOn` in prepare and draw systems. Player settings affect filters and rendering independently of saves and replays.
+
+<!-- Public API: a08f8002003aa5188ff89429320601a83989079d95b00e59292ff69a66f25e62 -->
+
 ### A-31b - Export a static site or itch.io archive
 
 - Run `automata export web` or `automata export itch` in either starter. The CLI, MCP tool `export_game` and `exportGame.run` report the source hash, packaged files, sizes, limits and digests.

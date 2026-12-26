@@ -20,6 +20,10 @@ export function recipeOf(key: SharedKey<unknown>): Recipe | undefined {
   return (key as { [recipe]?: Recipe })[recipe]
 }
 
+export function isSavedStore(key: SharedKey<unknown>): boolean {
+  return key.scope === 'saved' && !!recipeOf(key)
+}
+
 function savedKey<Name extends string>(name: Name, kind: 'atom' | 'map' | 'nested', starting: unknown) {
   validateData(starting, name)
   return Object.freeze({ name, scope: 'saved' as const, [recipe]: { kind, initial: structuredClone(starting) } })

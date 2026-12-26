@@ -538,6 +538,7 @@ async function begin<GameState>(
     holders.set('turn', on)
     if (on) host.film.stop()
   })
+  host.presentationFlags = plan.presentationFlags
   followHud(host, navigator)
   const shell = mount(Shell, {
     target: box,

@@ -1,5 +1,5 @@
 import { exportTools } from '../targets/targets.ts'
-import { configuration, packs } from '../lib/configuration.ts'
+import { configuration, packs } from '../extensions/configuration.ts'
 import { context, type ToolCommand } from '../lib/tool-module.ts'
 import type { Command } from '../lib/command-types.ts'
 import { packCommands } from './packs.ts'

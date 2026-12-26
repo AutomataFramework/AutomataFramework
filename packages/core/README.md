@@ -679,6 +679,18 @@ brains, items, skills, trade, stats and maps from their individual
 `{ presentation: true }` can show feedback without recording a firing for an
 always-repeating rule whose actions are all presentation only.
 
+### Extension modules
+
+Import `extensions` from the generated `extensions/index.ts` and spread it
+into the game's `modules` list. Name saved stores and player preferences
+`<id>:<name>`. A dot separates the store from a field or subject, as in
+`score:run.player`.
+
+Add `presentationFlag({ id: 'score:stars', label: 'stars', default: true })`
+to the module's `presentationFlags` and repeat the definition in the manifest's
+`flags`. Call `presentationFlagOn(view, 'score:stars')` during prepare or pass
+the renderer during draw. Tick systems cannot read player preferences.
+
 ## HUD events and conditions
 
 Call `hudEvent(simulation, 'pickup')` once when a player collects something. Call `hudWhile(simulation, 'combat')` on

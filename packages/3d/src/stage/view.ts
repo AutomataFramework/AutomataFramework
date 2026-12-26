@@ -20,7 +20,7 @@ export function graphView(
   extra: readonly RenderNode3D[],
   now: () => number,
   filters: readonly import('@automataframework/core/render').ScreenFilter[] = [],
-  motion = () => 0,
+  player?: import('@automataframework/core').Renderer,
   secondary = false,
 ) {
   const { targets, renderer } = owner
@@ -112,7 +112,7 @@ export function graphView(
       passes,
       orthographic,
     )
-    const effects = screenFilters(owner, filters, enabled, motion, () => frames)
+    const effects = screenFilters(owner, filters, enabled, player, () => frames)
     output = effects.output
     const passesInOrder = [...nodes, ...effects.nodes]
     const last = tail.map((node) => ({ ...node, after: [...passesInOrder, ...extra].map((pass) => pass.name) }))

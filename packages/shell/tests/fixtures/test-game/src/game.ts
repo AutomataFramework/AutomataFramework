@@ -1,3 +1,5 @@
+import { survival, showStars } from './score.ts'
+import { presentationFlagOn } from '@automataframework/core'
 import type { LookPort, Renderer, Simulation, SimulationView } from '@automataframework/core'
 import { registerMapActions } from '@automataframework/extensions/maps'
 import { createLevels, updateLevels, type Levels } from '@automataframework/extensions/levels'
@@ -328,6 +330,7 @@ export function testGame(colours: () => readonly string[] = () => []) {
     return rules
   }
   // Only ?rules adds facts to the saved state. The usual test game's recordings keep their hashes.
+  const extension = new URLSearchParams(globalThis.location?.search).has('extension-score')
   const story = new URLSearchParams(globalThis.location?.search).has('story')
   const rules = new URLSearchParams(globalThis.location?.search).has('rules') ? createRuleManager() : undefined
   rules?.registerTrigger('use')
@@ -362,7 +365,11 @@ export function testGame(colours: () => readonly string[] = () => []) {
     },
   }
   return defineGame<[], TestGameState>({
-    modules: globalThis.location?.search.includes('lowered') ? [module2D(), graphicsTest] : [module2D()],
+    modules: extension
+      ? [module2D(), survival]
+      : globalThis.location?.search.includes('lowered')
+        ? [module2D(), graphicsTest]
+        : [module2D()],
     traits: [star, player],
     kinds: [],
     versions: [{ part: 'world', from: 1, step: upgradeWorld }],
@@ -506,6 +513,8 @@ export function testGame(colours: () => readonly string[] = () => []) {
         (_simulation, renderer) => {
           const view = view2D(renderer)
           clear2D(renderer, '#1c2b3a')
+          if (extension && presentationFlagOn(_simulation, showStars.id))
+            drawRect2D(renderer, 32, 40, 16, 16, '#ffde55')
           drawRect2D(renderer, view.left, 330, view.right - view.left, view.bottom - 330, '#2f4a3a')
           if (globalThis.location?.search.includes('mark')) drawRect2D(renderer, 0, 0, 8, 8, '#ff00ff')
         },

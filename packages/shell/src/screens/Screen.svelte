@@ -15,7 +15,7 @@
   import { shape } from '../theme/shape.ts'
   import { enter } from '../theme/moves.ts'
   import type { Curved } from '../theme/corner.ts'
-  import type { Item, Screen } from '../formats/screen-schemas.ts'
+  import type { Screen } from '../formats/screen-schemas.ts'
   import type { Host } from '../host/host.ts'
   import PositionDots from '../dialogs/position-dots/PositionDots.svelte'
   import Footer from '../credits/Footer.svelte'
@@ -64,8 +64,8 @@
     layouts: usableLayouts(host.layouts, $has).length > 0,
     canTap: $controls.some((row) => row.canTap),
   })
-  const items = $derived(menuItems(screen, now))
-  type Row = Exclude<Item, { type: 'section' }>
+  const items = $derived(menuItems(screen, now, host.presentationFlags))
+  type Row = Exclude<(typeof items)[number], { type: 'section' }>
   // A press on a heading opens it and closes the other; then its rows fade in and the list makes room (`fold/`).
   let pressedAt = $state(0)
   const open = $derived((void pressedAt, folds.openOn(screen.id)))
@@ -180,7 +180,7 @@
       onchange={(v) => host.set(item.setting, v as never)}
     />
   {:else if item.type === 'switch'}
-    <Switch {item} value={$settings[item.setting] as boolean} onchange={(v) => host.set(item.setting, v as never)} />
+    <Switch {item} />
   {:else if item.type === 'list'}
     <List {item} />
   {/if}

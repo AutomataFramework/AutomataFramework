@@ -35,6 +35,7 @@ export type Settings = {
   buzz: boolean
   shakeStrength: number
   saveGameOnly: boolean
+  flags?: Record<string, boolean> | undefined
   hitFlash: boolean
   rumbleStrength: number
   /** The player has answered "Pick your language" (or played before it was asked). */
@@ -126,7 +127,7 @@ const isPlace = (value: unknown): value is TouchPlace => {
 }
 
 export const qualityNames = ['low', 'medium', 'high', 'ultra'] as const satisfies readonly QualityLevel[]
-const fits: { [Key in SettingName]: (value: unknown) => boolean } = {
+const fits: { [Key in SettingName]-?: (value: unknown) => boolean } = {
   language: (v) => typeof v === 'string',
   master: (v) => typeof v === 'number' && v >= 0 && v <= 100,
   music: (v) => typeof v === 'number' && v >= 0 && v <= 100,
@@ -145,6 +146,11 @@ const fits: { [Key in SettingName]: (value: unknown) => boolean } = {
   graphics: (v) => v === 0 || qualityNames.some((level) => level === v),
   shakeStrength: (value) => levelOf(value, 200) && value % 10 === 0,
   saveGameOnly: (value) => typeof value === 'boolean',
+  flags: (value) =>
+    !!value &&
+    typeof value === 'object' &&
+    !Array.isArray(value) &&
+    Object.values(value).every((item) => typeof item === 'boolean'),
   hitFlash: (value) => typeof value === 'boolean',
   rumbleStrength: (value) => levelOf(value, 100) && value % 10 === 0,
   buzz: (v) => typeof v === 'boolean',
@@ -231,6 +237,7 @@ export function createSettings(
     buzz: true,
     shakeStrength: 100,
     saveGameOnly: false,
+    flags: undefined,
     hitFlash: true,
     rumbleStrength: 100,
     languagePicked: false,

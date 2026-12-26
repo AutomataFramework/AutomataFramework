@@ -1,9 +1,13 @@
+import { send } from '../lib/game-pieces.ts'
 import { checkSelectContrast } from '../lib/select-contrast.ts'
 import { keep } from '../lib/notice-page.ts'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   changeFile,
+  screenIs,
+  ownCopy,
+  reopened,
   expect,
   framed,
   open,
@@ -301,3 +305,39 @@ for (const [language, textSize] of [
     }
   })
 }
+
+test('extension flags persist in Settings and the HUD follows a saved store', async ({ page, served }) => {
+  const copy = await ownCopy(served.built)
+  try {
+    changeFile(copy.dir, 'screens/hud.json', (file) => ({
+      ...file,
+      items: [{ type: 'text', label: 'stars', shows: 'game.score:run.points', where: 'top-left' }],
+    }))
+    await open(page, copy.url, '?extension-score')
+    const settings = async () => {
+      await send(page, 'skip')
+      await screenIs(page, 'menu')
+      await send(page, 'settings')
+      await screenIs(page, 'settings')
+      return page.getByRole('switch', { name: /stars/i })
+    }
+    const toggle = await settings()
+    await expect(toggle).toHaveAccessibleDescription('Show stars during play.')
+    await expect(toggle).toBeChecked()
+    await toggle.click()
+    await expect(toggle).not.toBeChecked()
+    await page.reload()
+    await reopened(page)
+    await expect(await settings()).not.toBeChecked()
+    await send(page, 'back')
+    await screenIs(page, 'menu')
+    await send(page, 'new-game')
+    await screenIs(page, 'play')
+    const chip = page.locator('.hud .chip.text')
+    await expect(chip).toContainText(/[1-9]/)
+    const first = await chip.textContent()
+    await expect.poll(() => chip.textContent()).not.toBe(first)
+  } finally {
+    await copy.close()
+  }
+})

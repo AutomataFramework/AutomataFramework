@@ -20,6 +20,7 @@ import {
   physicsKinds3D,
 } from '../../packages/physics/src/kinds.ts'
 import { sceneKind2D, cameras2D, path2D, tilemap2D } from '../../packages/2d/src/index.ts'
+import { extensionKind } from '../../packages/tools/src/extensions/manifest.ts'
 import { exportKind } from '../../packages/tools/src/lib/export-settings.ts'
 import { shellKindsWith } from '../../packages/shell/src/kinds.ts'
 import { worldComponents3D, worldKinds3D } from '../../packages/worlds/src/index.ts'
@@ -36,6 +37,7 @@ export const contentKinds: Record<string, ContentKind['schema'] | ContentKind> =
   ...coreKinds,
   testState: testStateKind,
   export: exportKind,
+  extension: extensionKind,
   ...shellKindsWith(catalog),
   ...kindsOf(catalog),
   ...effectKinds3D,

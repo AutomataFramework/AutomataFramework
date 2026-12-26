@@ -692,6 +692,7 @@
   "shell/tests/journeys/extensions.spec.ts / V-1 · Select controls, focus and whole rows in en at size 2",
   "shell/tests/journeys/extensions.spec.ts / V-1 · Select controls, focus and whole rows in es at size 0",
   "shell/tests/journeys/extensions.spec.ts / V-1 · Select controls, focus and whole rows in es at size 2",
+  "shell/tests/journeys/extensions.spec.ts / extension flags persist in Settings and the HUD follows a saved store",
   "shell/tests/journeys/feel.spec.ts / A23 and A24: 0% with motion 0 moves only the canvas by 0 game pixels",
   "shell/tests/journeys/feel.spec.ts / A23 and A24: 100% with motion 0 moves only the canvas by 8 game pixels",
   "shell/tests/journeys/feel.spec.ts / A23 and A24: 100% with motion 1 moves only the canvas by 4 game pixels",

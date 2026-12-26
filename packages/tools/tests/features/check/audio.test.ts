@@ -71,3 +71,46 @@ test('check rejects unknown buses, empty lists, missing sounds and mixed source 
   for (const text of ['background', 'first -> second -> first', 'lost', 'pool.json', 'list.json'])
     expect(result.said).toContain(text)
 })
+
+test('check validates stem and clip lists, timing, references and cycles through stingers', async () => {
+  const tempo = { beatsPerMinute: 120, beatsPerBar: 4 }
+  const change = { id: 'switch', from: '*', to: 'lead', at: 'bar', stinger: 'chime' }
+  const source = {
+    type: 'interactive',
+    tempo,
+    start: 'lead',
+    clips: [{ id: 'lead', sound: 'note' }],
+    transitions: [change],
+  }
+  const stems = { type: 'synchronized', stems: [{ id: 'left', sound: 'note' }] }
+  const valid = await check(undefined, { note: leaf, chime: leaf, band: { source: stems }, score: { source } })
+  expect(valid.code, valid.said).toBe(0)
+  const result = await check(undefined, {
+    note: leaf,
+    band: { source: { ...stems, stems: [{ id: 'left', sound: 'score' }] } },
+    score: { source: { ...source, transitions: [{ ...change, stinger: 'band' }] } },
+    empty: { source: { ...stems, stems: [] } },
+    silent: { source: { ...source, clips: [] } },
+    missing: { source: { ...source, start: 'other', transitions: [{ ...change, from: 'old', to: 'new' }] } },
+    wrong: { source: { ...source, tempo: { beatsPerMinute: 0, beatsPerBar: 0.5 } } },
+    negative: { source: { ...source, transitions: [{ ...change, fadeBeats: -1 }] } },
+    dangling: { source: { ...source, clips: [{ id: 'lead', sound: 'lost-clip' }] } },
+    absent: { source: { ...stems, stems: [{ id: 'left', sound: 'lost-stem' }] } },
+  })
+  expect(result.code).toBe(1)
+  for (const name of [
+    'band -> score -> band',
+    'empty.json',
+    'silent.json',
+    'other',
+    'old',
+    'new',
+    'beatsPerMinute',
+    'beatsPerBar',
+    'fadeBeats',
+    'lost-clip',
+    'lost-stem',
+    'chime',
+  ])
+    expect(result.said, name).toContain(name)
+})

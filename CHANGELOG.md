@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### A-27d · Synchronize sound layers and change music on a beat
+
+- Start [synchronized stems](docs/examples/sound-stems.json) together. A numeric quality can scale the gain of each stem between its silent and full levels.
+- Pass a clip to `playSound` for an [interactive sound](docs/examples/sound-interactive.json), or add tempo and transitions to a [music file](docs/examples/music-tempo.json). A change can start immediately, at the next beat or bar, or when the clip ends. Use `fadeBeats` for the crossfade and `stinger` for a sound that plays once.
+
+<!-- Public API: 5c6ffbd24ea8988e0efa2c5135f19b92bb9d88ff84d6ad5af8b3f82fc38be470 -->
+
 ### A-27c · Route sound and vary repeated effects
 
 - List an [audio bus layout](docs/examples/audioBusLayout.json) at `config/audio.json`. Each bus follows its output through to `master`. Map `setting` to an existing volume slider. Games without this file keep their four buses.

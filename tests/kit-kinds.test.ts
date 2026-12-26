@@ -64,6 +64,15 @@ for (const definition of [
     expect(Object.keys(shape?.properties ?? {})).toMatchSnapshot()
   })
 }
+test('timed music and both sound sources round-trip through the editor', () => {
+  for (const name of ['music-tempo', 'sound-stems', 'sound-interactive']) {
+    const source = example(name)
+    const file = JSON.parse(source)
+    const kind = kindOf(file.kind)
+    expect(file.uid).toBe(firstUid(file.kind, file.id))
+    expect(writeContent(kind, contentValue(kind, file))).toBe(source)
+  }
+})
 test('a new audio layout uses the public routing and saved slider keys', () => {
   const layout = newAudioBusLayout()
   const uid = firstUid(layout.kind, layout.id)

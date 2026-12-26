@@ -130,6 +130,7 @@ export function directorModule(files: DirectorFiles): DirectorModule {
     music.update(simulation, own, memory, phases.music(own.stack[0]!))
   }
   const module: Module = {
+    audioQuality: (simulation, name) => qualityOf(simulation.shared(sequences.state).memory, name),
     requestMusic: music.request,
     name: 'director',
     build(engine) {

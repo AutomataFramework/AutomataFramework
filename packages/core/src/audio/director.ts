@@ -38,11 +38,11 @@ type Track = {
  * `createAudio` carries the orders out). A track is silent, fading in, playing or fading out (State), read from its
  * fade and the time.
  */
-export function createDirector(lengthOf: (id: string) => number) {
-  const tracks = new Map<string, Track>()
-  /** Where each track had got to when it last stopped or faded out, in seconds. */
-  const places = new Map<string, number>()
-
+export function createDirector(
+  lengthOf: (id: string) => number,
+  tracks = new Map<string, Track>(),
+  places = new Map<string, number>(),
+) {
   const levelOf = (track: Track, now: number): number => {
     return track.duration === 0 ? track.to : fadeLevel(track.from, track.to, (now - track.at) / track.duration)
   }
@@ -83,6 +83,18 @@ export function createDirector(lengthOf: (id: string) => number) {
   }
 
   return {
+    preview() {
+      return createDirector(lengthOf, new Map([...tracks].map(([id, track]) => [id, { ...track }])), new Map(places))
+    },
+    ramps(now: number): Order[] {
+      return [...tracks].map(([id, track]) => ({
+        fade: id,
+        from: levelOf(track, now),
+        to: track.to,
+        at: now,
+        until: Math.max(now, track.at + track.duration),
+      }))
+    },
     /** Plays a track, fading out any other. The track already playing or fading in, asked again, does nothing. */
     play(id: string, options: TrackOptions, now: number): Order[] {
       const orders = settle(now)

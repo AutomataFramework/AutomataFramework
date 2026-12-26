@@ -6,18 +6,15 @@ import { type Listener3D, takeListener3D, placeSound3D } from '../requests/sound
 import { gameTick } from '../numbers/timers.ts'
 import { clamp } from '../numbers/numbers.ts'
 import { hostOf, type SimulationHost as GameContext } from '../world/host.ts'
-import { type Order, createDirector, fadeLevel } from './director.ts'
-import { type QueuedTrack, takeSounds } from '../requests/queue.ts'
+import { createTrackPlayer } from './player.ts'
+import { takeSounds } from '../requests/queue.ts'
 import { seededRandom } from '../numbers/random.ts'
 import { createVoices, pitchSpread } from './voices.ts'
 
 import type { AudioBusLayout } from '../audio-content/layout.ts'
-import type { SoundPlan } from '../audio-sources/plan.ts'
 import { createSoundMixer } from '../audio-sources/mixer.ts'
 
 type TrackBus = 'music' | 'background'
-/** How many straight steps a fade's curve is drawn in on a gain node. */
-const fadeSteps = 24
 type TrackLevel = { id: string; level: number }
 /** What plays now: the time on the audio clock, each bus's tracks with their own level, and the effects playing. */
 export type AudioState = { time: number; tracks: Record<TrackBus, TrackLevel[]>; effects: number }
@@ -54,7 +51,7 @@ export function createAudio(layout?: AudioBusLayout, context: AudioContext | Off
     return buffer
   }
   const buses = createSoundMixer(context, definitions, ready, layout)
-  const source = (buffer: AudioBuffer, volume: number, bus: string, pan?: number, output = buses.output(bus)) => {
+  const source = (buffer: AudioBuffer, volume: number, bus: string, pan?: number) => {
     const node = context.createBufferSource()
     node.buffer = buffer
     const gain = context.createGain()
@@ -64,7 +61,7 @@ export function createAudio(layout?: AudioBusLayout, context: AudioContext | Off
     if (panner) {
       panner.pan.value = pan ?? 0
       gain.connect(panner).connect(buses.output(bus))
-    } else gain.connect(output)
+    } else gain.connect(buses.output(bus))
     countStart()
     return { node, gain, panner }
   }
@@ -75,6 +72,7 @@ export function createAudio(layout?: AudioBusLayout, context: AudioContext | Off
   let lastTick = 0
   const repeating = new Map<string, { id: string; duration: number; gain: number }>()
   /** The sounds looping now, by id: one copy each, so music asked for at the start of every game never stacks. */
+  const interactive = new Map<string, ReturnType<typeof createTrackPlayer>>()
   const looping = new Map<string, ReturnType<typeof source>>()
   const voices = createVoices({ random: seededRandom(0x50f7) })
   const sources = new Map<number, AudioBufferSourceNode>()
@@ -87,19 +85,31 @@ export function createAudio(layout?: AudioBusLayout, context: AudioContext | Off
     tick = 0,
   ): Heard | undefined {
     const definition = definitions.get(id)
-    const loop = options.loop === true
+    const loop = options.loop === true || definition?.source?.type === 'interactive'
     if (!loop && context.state !== 'running' && !('length' in context)) return
     const repeat = repeating.get(id)
-    const selection = definition?.source && !repeat ? buses.plan(id, tick, options.playbackRate) : undefined
+    const score = definition?.source?.type === 'interactive' ? definition.source : undefined
+    const selection = definition?.source && !score && !repeat ? buses.plan(id, tick, options.playbackRate) : undefined
     const first = repeat ?? selection?.clips[0]
     const buffer = definition?.source ? undefined : ready(id)
     const duration = first?.duration ?? buffer?.duration
-    if (duration === undefined) return
+    if (duration === undefined && !score) return
     const { position2D, position3D, mark } = options
     const spatial = position3D && listener3D && placeSound3D(position3D, listener3D, options.reach)
     const { pan, gain } =
       spatial ?? (position2D && listener2D ? placeSound2D(position2D, listener2D, options.reach) : { pan: 0, gain: 1 })
     const volume = (options.volume ?? 1) * (first?.gain ?? definition?.gain ?? 1) * gain
+    if (score) {
+      const player = interactive.get(id) ?? createTrackPlayer(context, buses, countStart)
+      player.interactive(score, options.clip, tick, context.currentTime, {
+        bus: options.bus ?? definition?.bus,
+        pan: position2D || spatial ? pan : undefined,
+        volume,
+        speed: options.playbackRate,
+      })
+      interactive.set(id, player)
+      return
+    }
     const position = position3D ? { position3D } : position2D && { position2D }
     const heard =
       position && mark && volume > 0
@@ -116,7 +126,7 @@ export function createAudio(layout?: AudioBusLayout, context: AudioContext | Off
             ...(options.danger !== undefined && { danger: options.danger }),
             ...(options.lift && { lift: options.lift }),
             ...(position2D && listener2D?.facing !== undefined && { facing: listener2D.facing }),
-            seconds: clamp(duration, 0.4, 3),
+            seconds: clamp(duration ?? 0, 0.4, 3),
           }
         : undefined
     if (repeat) return heard
@@ -172,112 +182,19 @@ export function createAudio(layout?: AudioBusLayout, context: AudioContext | Off
     return heard
   }
 
-  const lengthOf = (id: string): number => bufferOf(id)?.duration ?? 0
-  const directors = { music: createDirector(lengthOf), background: createDirector(lengthOf) }
-  type ActiveTrack = { voices: { node: Copy; gain: GainNode }[]; levels: number[]; envelopes: GainNode[] }
-  const tracks: Record<TrackBus, Map<string, ActiveTrack>> = {
-    music: new Map(),
-    background: new Map(),
+  const directors = {
+    music: createTrackPlayer(context, buses, countStart),
+    background: createTrackPlayer(context, buses, countStart),
   }
-  /** Carries out what a bus's director decided: gain ramps, start places and stops. */
-  function carry(
-    bus: TrackBus,
-    orders: Order[],
-    layers?: QueuedTrack['options']['layers'],
-    plans?: ReadonlyMap<number, SoundPlan>,
-  ): void {
-    for (const order of orders) {
-      if ('start' in order) {
-        const envelopes: GainNode[] = []
-        const parts = layers ?? [{ sound: order.start, gain: 0 }]
-        const sourcesForTrack = parts.map(({ sound, gain }, index) => {
-          const route = definitions.get(sound)?.bus ?? bus
-          const envelope = layers && context.createGain()
-          if (envelope) {
-            envelope.connect(buses.output(route))
-            envelopes.push(envelope)
-          }
-          const selection = plans?.get(index)
-          if (selection) {
-            const level = context.createGain()
-            level.gain.value = gain
-            level.connect(envelope ?? buses.output(route))
-            const node = buses.schedule(selection, {
-              at: order.at,
-              volume: 1,
-              loop: true,
-              output: () => level,
-              started: countStart,
-            })
-            return { node, gain: level }
-          }
-          const buffer = bufferOf(sound)!
-          const voice = source(buffer, gain, route, undefined, envelope)
-          voice.node.loop = true
-          voice.node.start(order.at, order.offset % buffer.duration)
-          return voice
-        })
-        tracks[bus].set(order.start, {
-          voices: sourcesForTrack,
-          levels: parts.map(({ gain }) => gain),
-          envelopes: layers ? envelopes : [sourcesForTrack[0]!.gain],
-        })
-      } else if ('fade' in order) {
-        for (const { gain } of tracks[bus].get(order.fade)?.envelopes ?? []) {
-          gain.cancelScheduledValues(order.at)
-          if (order.until === order.at) {
-            gain.setValueAtTime(order.to, order.at)
-            continue
-          }
-          gain.setValueAtTime(order.from, order.at)
-          // The equal-power curve in short straight steps, which every browser ramps the same way.
-          for (let step = 1; step <= fadeSteps; step += 1) {
-            const progress = step / fadeSteps
-            const when = order.at + (order.until - order.at) * progress
-            gain.linearRampToValueAtTime(fadeLevel(order.from, order.to, progress), when)
-          }
-        }
-      } else {
-        for (const { node } of tracks[bus].get(order.stop)?.voices ?? []) node.stop()
-        tracks[bus].delete(order.stop)
-      }
-    }
-  }
-  function ask(track: QueuedTrack, tick: number): void {
-    const director = directors[track.track]
+  function settle() {
     const now = context.currentTime
-    if (track.id === undefined) carry(track.track, director.stop(now))
-    // A track that is not loaded keeps what plays.
-    else {
-      const { layers } = track.options
-      const plans = new Map<number, SoundPlan>()
-      if (!tracks[track.track].has(track.id)) {
-        const parts = layers ?? [{ sound: track.id }]
-        if (!parts.length) return
-        for (const [index, { sound }] of parts.entries()) {
-          if (definitions.get(sound)?.source) {
-            const selection = buses.plan(sound, tick)
-            if (!selection) return
-            plans.set(index, selection)
-          } else if (!ready(sound)) return
-        }
-      }
-      carry(track.track, director.play(track.id, track.options, now), layers, plans)
-      const active = tracks[track.track].get(track.id)
-      if (!active) return
-      layers?.forEach(({ gain }, index) => {
-        const volume = active.voices[index]?.gain.gain
-        if (!volume || active.levels[index] === gain) return
-        volume.setValueAtTime(gain, now)
-        active.levels[index] = gain
-      })
-    }
+    directors.music.settle(now)
+    directors.background.settle(now)
+    for (const player of interactive.values()) player.settle(now)
   }
-  const settle = (): void => {
-    for (const bus of ['music', 'background'] as const) carry(bus, directors[bus].settle(context.currentTime))
-  }
-
   function stop(id: string): void {
+    interactive.get(id)?.dispose()
+    interactive.delete(id)
     for (const node of playing.get(id) ?? []) node.stop()
     playing.delete(id)
     repeating.delete(id)
@@ -302,7 +219,9 @@ export function createAudio(layout?: AudioBusLayout, context: AudioContext | Off
       if (simulation !== lastSimulation || tick < lastTick) {
         buses.resetPools()
         for (const id of repeating.keys()) stop(id)
+        for (const id of interactive.keys()) stop(id)
       }
+      buses.updateQualities(simulation ? (name) => simulation.plan.audioQuality?.(simulation, name) : undefined)
       lastTick = tick
       lastSimulation = simulation
       const host = own ?? (simulation && hostOf(simulation.state))
@@ -311,8 +230,15 @@ export function createAudio(layout?: AudioBusLayout, context: AudioContext | Off
       const heard: Heard[] = []
       settle()
       for (const asked of takeSounds(simulation)) {
-        if ('track' in asked) ask(asked, asked.tick ?? tick)
-        else {
+        if ('track' in asked) {
+          const player = directors[asked.track]
+          if (asked.id === undefined) player.stop(context.currentTime)
+          else
+            player.play(asked.id, asked.options, asked.tick ?? tick, context.currentTime, {
+              bus: asked.track,
+              track: true,
+            })
+        } else {
           const item = play(asked.id, asked.options, listener2D, listener3D, asked.tick)
           if (item) heard.push(item)
         }

@@ -1,3 +1,4 @@
+import type { MusicTempo, MusicTransition } from '../audio-content/tempo.ts'
 import type { Simulation } from '../engine/types.ts'
 import { gameTick } from '../numbers/timers.ts'
 import { request } from '../events/effects.ts'
@@ -5,6 +6,8 @@ import { takeEffects } from '../simulation/run.ts'
 import type { Vector2D } from '../numbers/vector-2d.ts'
 
 export type TrackOptions = {
+  tempo?: MusicTempo
+  transitions?: readonly MusicTransition[]
   fadeSeconds?: number
   layers?: readonly { sound: string; gain: number }[]
   /** Start where the track had got to when it last stopped or faded out, instead of from its beginning. */
@@ -12,6 +15,7 @@ export type TrackOptions = {
 }
 
 export type SoundOptions = {
+  clip?: string
   position2D?: Vector2D
   reach?: { near: number; far: number }
   mark?: string

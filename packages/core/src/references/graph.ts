@@ -79,9 +79,13 @@ function targetNodes(files: ContentFiles, nodes: readonly ReferenceNode[]) {
   })
 }
 
+export function soundDefinitionPath(path?: ContentPath) {
+  return path?.[0] === 'source' || (path?.[0] === 'transitions' && path.at(-1) === 'stinger')
+}
+
 // A sound file can share its id with a recording. Only the manifest asset supplies the recording.
 export function isReferenceTarget(node: ReferenceNode, path?: ContentPath) {
-  return node.kind !== 'sound' || (path?.[0] === 'source' ? node.path[0] !== 'assets' : node.path[0] === 'assets')
+  return node.kind !== 'sound' || (soundDefinitionPath(path) ? node.path[0] !== 'assets' : node.path[0] === 'assets')
 }
 
 export function referenceGraph(
@@ -119,7 +123,7 @@ export function referenceGraph(
   )
   const edges = links.map((link) => {
     const { kind, id, within, alternativeKind } = link
-    if (kind === 'sound' && link.path[0] === 'source')
+    if (kind === 'sound' && soundDefinitionPath(link.path))
       return Object.assign(link, {
         found: listed.some((node) => node.kind === kind && node.id === id && isReferenceTarget(node, link.path)),
       })
@@ -171,7 +175,8 @@ export function referenceProblems(graph: ReferenceGraph, files: ContentFiles): C
         }
       const field = path.at(-1)
       const owner = path.length > 1 ? valueAt(files.get(file), [...path.slice(0, -1), 'id']) : undefined
-      const asset = ['model3D', 'image', 'sound', 'font'].includes(kind) && !(kind === 'sound' && path[0] === 'source')
+      const asset =
+        ['model3D', 'image', 'sound', 'font'].includes(kind) && !(kind === 'sound' && soundDefinitionPath(path))
       const where = (asset || kind === 'prefab3D') && typeof owner === 'string' ? ' on "' + owner + '"' : ''
       const target = asset ? kind + ' asset' : kind + ' file'
       return {

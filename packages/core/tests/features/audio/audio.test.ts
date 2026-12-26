@@ -22,7 +22,7 @@ test('a layer can rise and return to silence before the audio clock advances', a
       }
     }
     createBufferSource() {
-      return { connect() {}, start() {} }
+      return { playbackRate: { value: 1 }, addEventListener() {}, connect() {}, start() {} }
     }
     async decodeAudioData() {
       return { duration: 1 }

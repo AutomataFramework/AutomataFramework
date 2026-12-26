@@ -1,5 +1,15 @@
 import { z } from 'zod'
-import { envelope, field, kind, recordId, uniqueIds } from '@automataframework/core'
+import {
+  checkTransitions,
+  musicTempo,
+  musicTransitions,
+  type MusicTransition,
+  envelope,
+  field,
+  kind,
+  recordId,
+  uniqueIds,
+} from '@automataframework/core'
 
 const name = z.string().min(1)
 const seconds = z.number().nonnegative()
@@ -17,12 +27,18 @@ const state = z.strictObject({
   fadeSeconds,
   layers: z.array(layer).min(1).superRefine(uniqueIds),
 })
-export const musicSchema = z.strictObject({
-  ...envelope('music', 1, name),
-  fadeSeconds: field(seconds.default(1.5), { label: 'Default crossfade', unit: 'second' }),
-  states: z.array(state).min(1).superRefine(uniqueIds),
-})
-export type MusicFile = z.input<typeof musicSchema>
+export const musicSchema = z
+  .strictObject({
+    ...envelope('music', 1, name),
+    fadeSeconds: field(seconds.default(1.5), { label: 'Default crossfade', unit: 'second' }),
+    tempo: musicTempo.optional(),
+    states: z.array(state).min(1).superRefine(uniqueIds),
+    transitions: musicTransitions.optional(),
+  })
+  .superRefine((score, context) => checkTransitions(score.states, score.transitions ?? [], score.tempo, context))
+export type MusicFile = Omit<z.input<typeof musicSchema>, 'transitions'> & {
+  transitions?: readonly MusicTransition[] | undefined
+}
 export const musicKind = kind({ name: 'music', format: 1, path: 'content/{id}.json', schema: musicSchema })
 export const musicParams = z.strictObject({
   state: field(name, { label: 'Music state' }),

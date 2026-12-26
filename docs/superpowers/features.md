@@ -440,6 +440,13 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Hold a pacing band and rest after a peak | `packages/extensions/tests/features/director/pacing-music.test.ts` | "a band holds across crossings and peak rest suppresses hits even after a load" |
 | Roll back pacing after late input | `packages/extensions/tests/features/director/pacing-music.test.ts` | "a late hit rolls back tension, band actions and rest to straight play" |
 | Hear phase music before a saved request | `packages/extensions/tests/features/director/pacing-music.test.ts` | "the nearest phase wins until it releases the saved request and its layer gains" |
+| [Mix stems on one clock](../examples/sound-stems.json) | `packages/extensions/tests/journeys/tempo.spec.ts` | "two stems cancel sample for sample over a minute and follow a changing quality" |
+| [Change clips](../examples/sound-interactive.json) or [music states](../examples/music-tempo.json) on a bar | `packages/extensions/tests/journeys/tempo.spec.ts` | "interactive sounds and music cut on the next bar with one stinger" |
+| Keep the original bar when reversing a fade | `packages/extensions/tests/journeys/tempo.spec.ts` | "reversing a crossfade or stop keeps the next bar on the original clock" |
+| Place an interactive stinger at the sound source | `packages/extensions/tests/journeys/tempo.spec.ts` | "an interactive stinger follows the volume, distance and pan of its request" |
+| Crossfade every stem at a playlist seam | `packages/extensions/tests/journeys/tempo.spec.ts` | "all synchronized stems crossfade at each playlist loop seam" |
+| Limit the fade for unequal stems | `packages/core/tests/features/audio/sources.test.ts` | "the shortest incoming stem limits both the next crossfade and the loop overlap" |
+| Change clips at the end of a crossfaded loop | `packages/extensions/tests/journeys/tempo.spec.ts` | "an end transition lands on the third crossfaded playlist boundary" |
 | Crossfade and resume music in a sequence | `packages/extensions/tests/journeys/director.spec.ts` | "a director sequence crossfades layers and resumes the previous music state at its audio offset" |
 | Check music and pacing references | `packages/tools/tests/features/check/director.test.ts` | "check locates missing music states, sounds and numeric qualities in phases, bands and calls" |
 | Check mission and schedule references | `packages/tools/tests/features/check/director.test.ts` | "check reports unknown ranges inside groups, goals, sequences, schedules and phase requests" |
@@ -994,6 +1001,8 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Mute background tracks through ambience | `packages/core/tests/features/audio/sources.spec.ts` | "background tracks follow the ambience slider unless a sound names its own bus" |
 | Export background tracks through ambience | `packages/shell/tests/features/mixdown/mixdown.spec.ts` | "video mixdown respects the background slider and explicit track buses" |
 | Export replay audio through custom buses | `packages/shell/tests/features/mixdown/mixdown.spec.ts` | "video mixdown renders a pool through the saved sliders and custom bus chain" |
+| Export a pool of one-shots and loops | `packages/shell/tests/features/mixdown/mixdown.spec.ts` | "a mixed pool plays its one-shot once and keeps only one copy of the next looping pick" |
+| [Resume a track in a replay](../examples/resume-stems.md) | `packages/shell/tests/features/mixdown/mixdown.spec.ts` | "resuming synchronized music continues both stems at their saved sample" |
 | Check audio routing and sound references | `packages/tools/tests/features/check/audio.test.ts` | "check rejects unknown buses, empty lists, missing sounds and mixed source cycles" |
 | Background sound plays on its own bus | `packages/core/tests/features/audio/audio.spec.ts` | "criterion 4: background sound plays on its own bus and never touches the music" |
 | A change of music mid-fade never jumps | `packages/core/tests/features/audio/director.test.ts` | "criterion 1: a change mid-fade starts from the levels as they are, with no jump" |

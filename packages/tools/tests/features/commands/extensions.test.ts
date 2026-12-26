@@ -1,55 +1,19 @@
 import { execFileSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { unzipSync } from 'fflate'
-import { afterEach, expect, test } from 'bun:test'
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { expect, test } from 'bun:test'
+import { cpSync, readFileSync, rmSync } from 'node:fs'
+import { join } from 'node:path'
 import { networkInterfaces } from 'node:os'
 import { pathToFileURL } from 'node:url'
-import { firstUid, coreKinds, writeContent, type Manifest, type ReferenceGraph } from '@automataframework/core'
-import { asWritten, templateGame, toolNames } from '../../lib/tools.ts'
+import { type Manifest, type ReferenceGraph } from '@automataframework/core'
+import { asWritten, toolNames } from '../../lib/tools.ts'
 import { preview } from '../../../src/dev/command.ts'
-import { extensionKind, extensionIndex, type ExtensionManifest } from '../../../src/sync/index.ts'
+import { extensionIndex } from '../../../src/sync/index.ts'
 import { discover } from '../../../src/extensions/discover.ts'
 import { forTarget } from '../../../src/extensions/target.ts'
 
-const folders: string[] = []
-afterEach(() => {
-  for (const cwd of folders.splice(0)) rmSync(cwd, { recursive: true, force: true })
-})
-const description = (id: string): ExtensionManifest => ({
-  format: 1,
-  id,
-  kind: 'extension',
-  label: id,
-  version: '1',
-  framework: '1',
-  files: {},
-  offers: {},
-})
-function fixture() {
-  const cwd = templateGame()
-  folders.push(cwd)
-  const read = (path: string) => readFileSync(join(cwd, path), 'utf8')
-  function write(path: string, content: string) {
-    const file = join(cwd, path)
-    mkdirSync(dirname(file), { recursive: true })
-    writeFileSync(file, content)
-  }
-  function add(entry: ExtensionManifest) {
-    write(
-      'extensions/' + entry.id + '/extension.json',
-      writeContent(extensionKind, { ...entry, uid: firstUid('extension', entry.id) }),
-    )
-  }
-  function project(fields: object) {
-    write(
-      'public/automata.json',
-      writeContent(coreKinds.manifest, { ...JSON.parse(read('public/automata.json')), ...fields }),
-    )
-  }
-  return { cwd, read, write, add, project }
-}
+import { description, fixture } from '../../lib/extension.ts'
 
 test('discovery reads a named package and local flags without executing them and refreshes the generated list', async () => {
   const { cwd, read, write, add, project } = fixture()

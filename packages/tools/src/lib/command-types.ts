@@ -16,6 +16,7 @@ export type Io = {
   env: Record<string, string | undefined>
   say(line: string): void
   colour?: boolean
+  command?(name: string): ((input: unknown) => Promise<Result<unknown>>) | undefined
   browser?(): Promise<Page>
 }
 

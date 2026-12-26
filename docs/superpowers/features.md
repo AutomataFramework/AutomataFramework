@@ -42,6 +42,11 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Call the same action from a rule and sequence | `packages/extensions/tests/features/sequences/director.test.ts` | "the outside module registers a schema and runs its action from both a rule and a sequence" |
 | Refresh the HUD after a store notice | `packages/shell/tests/features/hud/read-path.test.ts` | "an outside module store repaints a game path once on notice" |
 | Toggle an extension flag and read its counter | `packages/shell/tests/journeys/extensions.spec.ts` | "extension flags persist in Settings and the HUD follows a saved store" |
+| List extension buttons and stream live channels | `packages/tools/tests/features/commands/press.test.ts` | "A-32b lists buttons and channels without running code and streams enabled channels in memory" |
+| Undo an inspector edit | `packages/tools/tests/features/commands/press.test.ts` | "press: command line applies one transaction and undo restores the exact bytes" |
+| Press a component or field button through MCP | `packages/tools/tests/features/commands/press.test.ts` | "press: MCP resolves a component and a field of a custom kind and returns undo" |
+| Run an inspector command | `packages/tools/tests/features/commands/press.test.ts` | "press forwards the key, path and parameters to an open command from both clients" |
+| Find undeclared channels and missing button targets | `packages/tools/tests/features/commands/press.test.ts` | "check and press give fixes for missing targets, commands and channel declarations" |
 | Run build steps before an export | `packages/tools/tests/features/commands/export.test.ts` | "A-31b runs every step in order once before each read and packages equal output twice" |
 | Pack the same files across engines and time zones | `packages/tools/tests/features/sync/zip.test.ts` | "A-31b one build has identical zip bytes in Node and Bun east and west of Greenwich" |
 | Play both exported starters on a different origin | `packages/tools/tests/journeys/export.spec.ts` | "'A-31b packed ' + target + ' saves, reloads and replays in a cross-origin frame, isolation ' + isolated" |

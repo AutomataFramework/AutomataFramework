@@ -1,3 +1,4 @@
+import { inspectorProblems } from '../extensions/inspector.ts'
 import { exportKind } from '../lib/export-settings.ts'
 import { configuration } from '../extensions/configuration.ts'
 import { context, type ToolModule } from '../lib/tool-module.ts'
@@ -114,6 +115,7 @@ export async function inspectProject(input: CheckInput, io: Io, installed?: read
   const settings = exportKind.schema.safeParse(project.files.get(exportKind.path)).data
   const problems = [
     ...gated.problems.map(words.schema),
+    ...inspectorProblems(io, on, project.kinds),
     ...gated.keys.map(keyProblem),
     ...form,
     ...projectProblems(
@@ -138,6 +140,7 @@ export async function inspectProject(input: CheckInput, io: Io, installed?: read
     ...skillProblems(io.cwd, input.fix === true, undefined, io.say),
     ...(await gameProblems(io.cwd, {
       gameId: gated.manifest?.id ?? '',
+      on,
       files,
       extensions: gated.extensions,
       content: gated.loaded,

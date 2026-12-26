@@ -1,8 +1,6 @@
-import type { Simulation, EnginePlan } from '../engine/types.ts'
-import type { FieldUnit } from '../fields/field.ts'
+import type { Simulation, EnginePlan, MonitorChannel } from '../engine/types.ts'
 import { closestNames } from '../kinds/close-names.ts'
 
-export type MonitorChannel = { id: string; label: string; type: 'graph' | 'table'; unit?: FieldUnit }
 export type MonitorValue = number | Readonly<Record<string, number | string>>
 export type PlanOrder = { readonly order: EnginePlan['order']; readonly monitors: readonly MonitorChannel[] }
 type Sample = { tick: number; values: Record<string, MonitorValue> }

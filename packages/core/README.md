@@ -366,6 +366,12 @@ schema, `field(schema, note)` writes the same note. Call it last, because a late
 schema without it. A note may list buttons in `actions`. Each has an `id`, a `label` and either `tool` (the name of a
 command) or `set` (values to write).
 
+Use `fieldActionsAt(schema, value, path)` to find the buttons on a field. To list actions and component names
+across all branches of a schema, use `inspectorFields(schema)`. Call `fieldActionOps(files, key, path, action)`
+to plan one press. Each path in `set` starts at the object holding the field. Omit `to` to remove a key.
+Apply all returned ops together with `applyTransaction`. The planner records each previous value, including
+changes from earlier ops in the same press. A tool button returns an empty list.
+
 A kind written in code with `kind({ name, format, path, schema, upgrades })` reads older files forward. `upgrades[1]`
 takes format 1 data and returns format 2 data. The file on disk stays as it is, and a file with a newer `format` is
 refused. `contentValue(kind, data)` reads a value written in code the same way.
@@ -782,6 +788,10 @@ have a memento every 30 ticks by default. Older positions use one every 300 tick
 interval for large worlds and read `mementoBytes` for the UTF-8 size of the retained mementos as JSON.
 
 ### Inspect a running game
+
+Include the generated `extensions` in the game's modules. With `developModule()`, `plan.order` lists the
+enabled extensions' monitor channels before the first sample. Call `monitor(simulation, 'score:coins', count)`
+for a graph or pass a record of names and values for a table.
 
 Declare channels in development with `developModule({ monitors: [{ id: 'speed', label: 'Speed', type: 'graph' }] })`.
 In a tick system, call `monitor(simulation, 'speed', speed)`. The bridge groups the last value of each channel by tick.

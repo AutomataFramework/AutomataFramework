@@ -107,7 +107,7 @@ export function field<Schema extends z.ZodType>(schema: Schema, meta: FieldMeta)
 
 const text = z.string().min(1)
 export const contentStep = z.union([z.string(), z.number(), z.strictObject({ id: text })])
-const action = z
+export const fieldActionSchema = z
   .strictObject({
     id: text,
     label: text,
@@ -136,7 +136,7 @@ export const fieldMetaSchema = z
     group: text.optional(),
     control: z.enum(controls).optional(),
     reference: text.optional(),
-    actions: z.array(action).optional(),
+    actions: z.array(fieldActionSchema).optional(),
   })
   .refine(({ min, max }) => min === undefined || max === undefined || min <= max, {
     path: ['min'],

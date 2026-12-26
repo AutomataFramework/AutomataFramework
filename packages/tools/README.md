@@ -228,6 +228,34 @@ either file blocks export. Stripping removes the module, its kinds, content
 and assets. Keep extension assets under `public/assets/extensions/<id>/`.
 Remove references from retained content before exporting.
 
+### Press an inspector button
+
+Add these entries to the score manifest above. This button moves the starter's coin.
+
+```json
+{
+  "inspectorActions": [{
+    "on": "scene2D", "id": "move", "label": "Move coin",
+    "set": [{ "path": ["objects", { "id": "coin" }, "position2D", "x"], "to": 180 }]
+  }],
+  "monitors": [{ "id": "score:coins", "label": "Coins", "type": "graph", "unit": "count" }]
+}
+```
+
+Run `automata press content/yard.json '[]' move`. The MCP tool `press` takes
+`{ "key": "content/yard.json", "path": [], "action": "move" }`. Pass the returned `undo` array
+as JSON to `automata edit --ops` to reverse the transaction.
+
+Use `[]` for a whole file or the path to a component for a component button. A field's own
+`x-automata.actions` uses the field path, with each change relative to its parent. For a tool button,
+replace `set` with `tool` naming an installed CLI command. It receives `key`, `path` and any extra
+`params`. Use `automata --help` to list commands and `automata check` to find mistakes.
+
+List each graph or table once with an id of the form `<extension-id>:<name>`.
+Import the generated modules and include `developModule()` in development. Call
+`monitor(simulation, 'score:coins', count)` in a system. Remote lists the channel in
+`plan.order` and sends samples to subscribers of `develop.monitors`.
+
 ## Adding a language
 
 The framework speaks six languages: English (`en`), Spanish (`es`), Portuguese (`pt`), Japanese (`ja`), Chinese in

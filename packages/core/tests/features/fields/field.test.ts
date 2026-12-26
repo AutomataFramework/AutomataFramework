@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { z } from 'zod'
-import { type FieldAction, type FieldMeta, field } from '../../../src/index.ts'
+import { type FieldAction, type FieldMeta, field, fieldActionOps, applyOp, invertOp } from '../../../src/index.ts'
 import { fieldKey, fieldMetaSchema, fieldOf } from '../../../src/fields/field.ts'
 
 const fit: FieldAction = {
@@ -73,6 +73,31 @@ test('S26 a button has a label and exactly one of a command and values to set', 
   expect(check({ ...fit, label: '' })).toMatchObject([{ path: ['actions', 0, 'label'] }])
   expect(check({ ...fit, params: { run: () => 1 } })?.[0]?.path).toEqual(['actions', 0, 'params', 'run'])
   expect(check({ ...reset, run: 'alert(1)' })).toMatchObject([{ code: 'unrecognized_keys', keys: ['run'] }])
+})
+
+test('fieldActionOps plans sibling changes in order without touching the file and tools produce no ops', () => {
+  const file = 'content/view.json'
+  const files = new Map([[file, { views: [{ id: 'front', angle: 8, note: null }] }]])
+  const parent = ['views', { id: 'front' }]
+  const path = [...parent, 'angle']
+  const action = {
+    ...reset,
+    set: [{ path: ['angle'], to: 10 }, { path: ['angle'], to: 20 }, { path: ['note'] }, { path: ['fresh'], to: false }],
+  }
+  const result = fieldActionOps(files, file, path, action)
+  expect(result.ok).toBe(true)
+  if (!result.ok) return
+  expect(result.value.map((op) => ('from' in op ? op.from : undefined))).toEqual([8, 10, null, undefined])
+  expect(files.get(file)?.views[0]).toEqual({ id: 'front', angle: 8, note: null })
+  let current: Parameters<typeof applyOp>[0] = files
+  for (const op of [...result.value, ...result.value.toReversed().map(invertOp)]) {
+    const next = applyOp(current, op)
+    expect(next.ok).toBe(true)
+    if (next.ok) current = next.files
+  }
+  expect(current).toEqual(files)
+  expect(fieldActionOps(files, file, path, fit)).toEqual({ ok: true, value: [] })
+  expect(fieldActionOps(files, 'missing.json', path, reset).ok).toBe(false)
 })
 
 const limits = (min?: number, max?: number) => fieldMetaSchema.safeParse({ label: 'Angle', min, max }).error?.issues

@@ -1,4 +1,4 @@
-export { extensionKind, type ExtensionManifest } from './extensions/manifest.ts'
+export { extensionKind, type ExtensionManifest, type InspectorAction } from './extensions/manifest.ts'
 export {
   defineTools,
   type ToolCommand,
@@ -15,10 +15,9 @@ export {
 } from './lib/tool-module.ts'
 export type { ExportTargetId } from '@automataframework/core'
 export { exportKind, type ExportSettings } from './lib/export-settings.ts'
-export { exportGame } from './targets/command.ts'
+export { exportProject as exportGame, checkProject as check } from './commands/builtins.ts'
 export { socketPort } from './dev/socket.ts'
 export { nodeFolder, liveContent } from './project/node-folder.ts'
-export { check } from './project/check.ts'
 export { gate } from './export/check.ts'
 export { link } from './export/link.ts'
 export { loadCommands, main } from './commands/registry.ts'

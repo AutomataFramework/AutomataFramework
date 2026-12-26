@@ -10,7 +10,7 @@ Phases 2 and 3 are complete. [Gate 2](superpowers/audits/gate-2/README.md) passe
 
 Phase 4 has reached the `A-30b` draft for the development bridge, stacked on A-29 (#620). A-30c follows with previews and screen checks.
 
-The `A-31` draft stacks tool modules and content commands on A-30b (#623). The `A-31b` draft stacks web and itch.io exports on A-31 (#625). The `A-32a` draft stacks extension discovery, target filtering, ordered build steps, saved stores and player flags on A-31b (#627). Inspector buttons and monitors follow in A-32b.
+The `A-31` draft stacks tool modules and content commands on A-30b (#623). The `A-31b` draft stacks web and itch.io exports on A-31 (#625). The `A-32a` draft stacks extension discovery, target filtering, ordered build steps, saved stores and player flags on A-31b (#627). The `A-32b` draft stacks inspector buttons, `automata press` and extension monitor channels on A-32a (#629).
 
 The A-25b draft stacks 2D cameras, planes, tilemaps and the layers pane on A-25j (#589). It waits for Gate 2 closeout and the A-25j merge.
 

@@ -5,6 +5,7 @@ import type { z } from 'zod'
 import { check } from '../project/check.ts'
 import { rename } from '../project/references.ts'
 import { content } from '../export/content.ts'
+import { press } from '../edit/press.ts'
 import { edit } from '../edit/edit.ts'
 import { link } from '../export/link.ts'
 import { play } from '../play-commands/play.ts'
@@ -35,6 +36,7 @@ export const builtins: Command[] = [
   builtin({ name: 'replay', tool: 'replay_plays', ...replay }),
   builtin({ name: 'content', tool: 'list_content', ...content }),
   builtin({ name: 'edit', tool: 'edit_content', ...edit }),
+  builtin({ name: 'press', tool: 'press', ...press }),
   builtin({ name: 'create', tool: 'create_content', ...create }),
   builtin({ name: 'delete', tool: 'delete_content', ...remove }),
   builtin({ name: 'new', tool: 'scaffold_code', ...scaffold }),
@@ -44,8 +46,38 @@ export const builtins: Command[] = [
   builtin({ name: 'link', tool: 'make_link', ...link }),
 ]
 
+function withCommands(io: Io, commands: readonly Command[]): Io {
+  return {
+    ...io,
+    command(name) {
+      const target = commands.find((candidate) => candidate.name === name)
+      if (!target || name === 'press') return undefined
+      return (values) => runCommand(target, values, this)
+    },
+  }
+}
+
 export async function loadCommands(cwd: string): Promise<Command[]> {
-  return commandsFor(cwd, builtins)
+  const commands = await commandsFor(cwd, builtins)
+  function bind(item: Command): Command {
+    if (!['check', 'press', 'export'].includes(item.name)) return item
+    return { ...item, run: (input, io) => item.run(input, withCommands(io, commands)) }
+  }
+  return commands.map(bind)
+}
+
+// Direct callers of the package entry have no CLI or MCP session to supply the open list.
+export const checkProject: typeof check = {
+  ...check,
+  async run(input, io) {
+    return check.run(input, withCommands(io, await loadCommands(io.cwd)))
+  },
+}
+export const exportProject: typeof exportGame = {
+  ...exportGame,
+  async run(input, io) {
+    return exportGame.run(input, withCommands(io, await loadCommands(io.cwd)))
+  },
 }
 
 /** A mistake as one line a person can act on. */

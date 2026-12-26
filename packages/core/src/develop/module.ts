@@ -5,9 +5,10 @@ import { mode } from '../lib/development.ts'
 import { commandSource } from '../input-frame/input.ts'
 import { commands, type PlaceSubject } from '../development-input/commands.ts'
 import { directors } from '../development-input/directors.ts'
-import { samples, type MonitorChannel } from '../development-input/monitor.ts'
+import { samples } from '../development-input/monitor.ts'
+import { planOf } from '../engine/plan.ts'
 import { rendererShared } from '../engine/keys.ts'
-import type { Module, RendererKey } from '../engine/types.ts'
+import type { Module, MonitorChannel, RendererKey } from '../engine/types.ts'
 import { tickListener } from '../schedule/changes.ts'
 import { hostOf, type SimulationHost, type Inputs } from '../world/host.ts'
 import { rendererHost } from '../simulation/renderer.ts'
@@ -53,7 +54,7 @@ export function debugSession(own: SimulationHost) {
 type Options = TravelOptions & { placeSubject?: PlaceSubject; monitors?: readonly MonitorChannel[] }
 function attach(simulation: Parameters<typeof directors>[0], options: Options) {
   const director = directors(simulation)
-  const monitors = options.monitors ?? []
+  const monitors = planOf(simulation.plan).modules.flatMap((module) => module.monitors ?? [])
   return {
     simulation,
     files: liveRevisions(runOf(simulation).contentSet),
@@ -67,6 +68,7 @@ function attach(simulation: Parameters<typeof directors>[0], options: Options) {
 export function developModule(options: Options = {}): Module {
   return {
     name: 'develop',
+    monitors: options.monitors ?? [],
     build(engine) {
       engine.shared(timeTravel).systems({
         onStart: [

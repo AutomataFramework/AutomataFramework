@@ -1,14 +1,16 @@
+import { drawEye } from '../frame/slots.ts'
+import { directionalEnergy } from './slots.ts'
 import { Fn, dot, float, int, mix, normalize, vec3 } from 'three/tsl'
 import type { Rows, Scalar, Triple } from '../../shared/records.ts'
 
 export type Surface = { base: Triple; metal: Scalar; rough: Scalar; normal: Triple; point: Triple }
 export const studioDirection = () => normalize(vec3(-0.5, 0.8, 0.6))
-export const eyeDirection = (draw: Rows, point: Triple) => normalize(draw(9).xyz.sub(point))
+export const eyeDirection = (draw: Rows, point: Triple) => normalize(drawEye(draw).sub(point))
 
 export function scattering(draw: Rows, surface: Surface, nv: Scalar) {
   const index = nv.clamp(0, 1).mul(19)
   const energy = (at: Scalar) => {
-    const pair = draw(int(at).div(2).add(10))
+    const pair = directionalEnergy(draw, int(at))
     return int(at).mod(2).equal(1).select(pair.zw, pair.xy)
   }
   const e = mix(energy(index), energy(index.add(1).min(19)), index.fract())

@@ -1,3 +1,5 @@
+import { filmSharpness } from '../../shared/slots.ts'
+import { screenSlots } from './slots.ts'
 import { Fn, If, Loop, float, int, ivec2, mix, screenCoordinate, smoothstep, vec2, vec3, vec4 } from 'three/tsl'
 import type { TextureNode, UniformArrayNode } from 'three/webgpu'
 import { sharpen, gradeFilter, type ShaderSource } from '@automataframework/core/render'
@@ -38,7 +40,7 @@ export const vintageScreen: ShaderSource = {
   ],
   build({ input, choice }) {
     const image = input('picture') as TextureNode
-    const settings = rows(input, 'settings'),
+    const settings = screenSlots(rows(input, 'settings')),
       film = input('film') as unknown as UniformArrayNode<'vec4'>
     const hybrid = choice.features.includes('HYBRID')
     return {
@@ -50,13 +52,13 @@ export const vintageScreen: ShaderSource = {
           settings,
           hybrid,
         )
-        const output = settings(3).xy,
+        const output = settings.outputSize,
           uv = screenCoordinate.xy.div(output).toVar(),
           grid = uv.mul(size).toVar()
         const scale = output.div(size),
           pitch = scale.x.min(scale.y).toVar()
         const base = vec3(0).toVar()
-        If(settings(0).z.lessThan(0), () => {
+        If(settings.bloomMode.lessThan(0), () => {
           base.assign(nativeAt(ivec2(grid)))
         }).Else(() => {
           base.assign(composite(grid, pitch))
@@ -71,11 +73,11 @@ export const vintageScreen: ShaderSource = {
               base.b.assign(mix(base.b, composite(grid.add(shift), pitch).b, rim))
             })
           }
-          If(settings(0).z.greaterThan(0), () => {
+          If(settings.bloomMode.greaterThan(0), () => {
             base.addAssign(halo(image, uv, size).mul(base.oneMinus()))
           })
         })
-        const strength = rows(input, 'film')(4).z
+        const strength = filmSharpness(rows(input, 'film'))
         If(strength.greaterThan(0), () => {
           base.addAssign(sharpen(image, strength, uv).sub(image.sample(uv).level(int(0)).rgb))
         })

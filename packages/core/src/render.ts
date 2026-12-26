@@ -20,5 +20,5 @@ export { targetWriter } from './render/shaders/target-writer.ts'
 export type * from './render/contract/types.ts'
 
 export type { GradeControl, GradeSettings } from './colour/grade.ts'
-export { quads, quadPipelines, type Quad, type QuadPicture } from './render/quads/quads.ts'
-export { quadCard, quadState, quadMaterial } from './render/shaders/quad-card.ts'
+export { quadGeometry, quads, quadPipelines, type Quad, type QuadPicture } from './render/quads/quads.ts'
+export { quadCoordinates, quadCard, quadState, quadMaterial } from './render/shaders/quad-card.ts'

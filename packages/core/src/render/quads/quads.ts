@@ -30,7 +30,7 @@ export type Quad = {
   tint: number
   alpha: number
 }
-function geometryFor(count: number) {
+export function quadGeometry(count: number) {
   const capacity = 2 ** Math.ceil(Math.log2(count))
   return programGeometry('sprite2D', {
     centre: Array.from({ length: capacity * 3 }, () => 0),
@@ -81,14 +81,14 @@ export function quads(owner: RenderOwner, scene: Scene) {
   function batch(index: number, count: number) {
     let mesh = runs[index]
     if (!mesh) {
-      mesh = new Mesh(geometryFor(count), material)
+      mesh = new Mesh(quadGeometry(count), material)
       mesh.frustumCulled = false
       mesh.renderOrder = index
       scene.add(mesh)
       runs.push(mesh)
     } else if (mesh.geometry.getAttribute('centre').count < count) {
       mesh.geometry.dispose()
-      mesh.geometry = geometryFor(count)
+      mesh.geometry = quadGeometry(count)
     }
     return mesh
   }

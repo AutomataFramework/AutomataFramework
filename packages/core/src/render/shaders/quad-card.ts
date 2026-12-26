@@ -37,11 +37,9 @@ function quadNodes(context: ShaderContext, source?: ShaderSource) {
   const corner = attribute<'vec3'>('position', 'vec3').xy
   const centre = attribute<'vec3'>('centre', 'vec3')
   const axes = attribute<'vec4'>('axes', 'vec4')
-  const region = attribute<'vec2'>('region', 'vec2')
   const tint = varying(attribute<'vec4'>('tint', 'vec4'))
   const point = centre.xy.add(axes.xy.mul(corner.x)).add(axes.zw.mul(corner.y))
-  const local = corner.add(1).mul(0.5)
-  const uv = varying(vec2(region.x.add(local.x.mul(region.y)), local.y))
+  const uv = quadCoordinates(corner)
   const sample = picture.sample(uv).mul(tint)
   const material = source?.build(context)
   const colour = material ? sample.mul(material.colour as Node<'vec4'>) : sample
@@ -50,6 +48,12 @@ function quadNodes(context: ShaderContext, source?: ShaderSource) {
     position: material?.position ?? (input('transform') as Node<'mat4'>).mul(vec4(point, centre.z, 1)),
     colour: threshold ? solid(colour, threshold) : colour,
   }
+}
+
+export function quadCoordinates(corner: Node<'vec2'>) {
+  const region = attribute<'vec2'>('region', 'vec2')
+  const local = corner.add(1).mul(0.5)
+  return varying(vec2(region.x.add(local.x.mul(region.y)), local.y))
 }
 
 function solid(colour: Node<'vec4'>, threshold: Node<'float'>) {

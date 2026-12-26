@@ -1,3 +1,4 @@
+import { spriteBatch, cardsGeometry } from '../../sprites/batch.ts'
 import { keeper3D } from '../../geometry/lifetime.ts'
 import { mip3D } from '../../draw/mips.ts'
 import {
@@ -27,6 +28,7 @@ type Command = {
   unlit?: boolean
 }
 export type Surface = {
+  castsShadow?: boolean
   stencil?: import('../../materials/material.ts').StencilState3D | undefined
   geometry: BufferGeometry
   id: number
@@ -138,7 +140,11 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
     const features: string[] = []
     if (batch?.shading === 'unlit') features.push('UNLIT')
     let mesh = meshes.get(vertices)
-    if (batch?.instances) {
+    const cards = batch && spriteBatch.get(batch)
+    if (cards) {
+      mesh = { geometry: cardsGeometry(cards) }
+      transient.push(mesh.geometry)
+    } else if (batch?.instances) {
       features.push('INSTANCES')
       const recordsForBoxes = batch.instances
       const display = physical && batch.shading === 'unlit'
@@ -173,6 +179,7 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
       inputs.offsets = records(cloth?.offsets, !!cloth)
     }
     return {
+      ...(cards && { castsShadow: false }),
       geometry: mesh.geometry,
       source,
       features,

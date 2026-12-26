@@ -1,3 +1,5 @@
+import { spriteBatch } from '../../sprites/batch.ts'
+import { vintageSprite } from '../../shaders/vintage/figures/sprite.ts'
 import { origin3D, splatLod3D } from '../../figure-draw/render/shared.ts'
 import { type Batch3D, isFigureBatch3D } from '../../index.ts'
 import { length3D } from '@automataframework/core'
@@ -16,6 +18,8 @@ export function figures3D(settings: VintageSettings3D) {
     const root = origin3D(frame.projection, batch)
     const data = figureData3D(batch, frame.projection, root, settings, settings.ditherFades ? 1 : opacity)
     data[38] = settings.ditherFades ? 1 - opacity : 0
+    if (spriteBatch.get(batch))
+      return { batch, vertices: geometry.vertices, data, shader: vintageSprite, image: batch.picture, blend: false }
     if (batch.joints && opacity === 1 && !splat) data[43] = 0
     const matrix = frame.projection
     const depth = matrix[3]! * root.x + matrix[7]! * root.y + matrix[11]! * root.z + matrix[15]!

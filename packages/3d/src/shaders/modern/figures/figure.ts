@@ -63,7 +63,7 @@ export function probeLight(draw: Rows, axis: Triple) {
 }
 export function figureResult(
   context: ShaderContext,
-  vertex: ReturnType<typeof pose>,
+  vertex: Pick<ReturnType<typeof pose>, 'data' | 'point' | 'prior'>,
   axis: Triple,
   base: Triple,
   splat: boolean,

@@ -1,3 +1,5 @@
+import { spriteBatch } from '../../sprites/batch.ts'
+import { modernSprite } from '../../shaders/modern/figures/sprite.ts'
 import { origin3D, splatLod3D } from '../../figure-draw/render/shared.ts'
 import { type Batch3D, isFigureBatch3D, derived3D } from '../../index.ts'
 import { srgbToLinear, length3D } from '@automataframework/core'
@@ -25,6 +27,15 @@ export function figures3D(settings: ModernSettings3D, bindProbes = settings.bind
     const root = origin3D(frame.projection, batch)
     const data = figureData3D(batch, frame.projection, root, settings, opacity, bindProbes)
 
+    if (spriteBatch.get(batch))
+      return {
+        batch,
+        vertices: geometry.vertices,
+        data,
+        shader: modernSprite,
+        image: albedo(batch.picture),
+        blend: false,
+      }
     if (splat && !batch.joints) {
       data[47] = settings.splatSky ?? 0
       data[51] = 0.8 * data[47]!

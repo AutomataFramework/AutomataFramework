@@ -1,5 +1,8 @@
 import { inverse } from './transform.ts'
 
+const jpegStartOfImage = 0xffd8
+const samplePrecisionBits = 8
+
 const zigzag = [
   0, 1, 8, 16, 9, 2, 3, 10, 17, 24, 32, 25, 18, 11, 4, 5, 12, 19, 26, 33, 40, 48, 41, 34, 27, 20, 13, 6, 7, 14, 21, 28,
   35, 42, 49, 56, 57, 50, 43, 36, 29, 22, 15, 23, 30, 37, 44, 51, 58, 59, 52, 45, 38, 31, 39, 46, 53, 60, 61, 54, 47,
@@ -30,7 +33,7 @@ export function decodeJpeg(bytes: Uint8Array) {
     while (bytes[offset] === 255) offset++
     return byte()
   }
-  if (word() !== 0xffd8) refuse()
+  if (word() !== jpegStartOfImage) refuse()
   const tables = new Map<number, Map<number, number>>()
   const quantizers = new Map<number, Uint8Array>()
   const components: Component[] = []
@@ -177,7 +180,7 @@ export function decodeJpeg(bytes: Uint8Array) {
     if (length < 0 || end > bytes.length) refuse()
     if (tag === 0xc0 || tag === 0xc1) {
       const precision = byte()
-      if (precision !== 8) refuse(`${precision}-bit`)
+      if (precision !== samplePrecisionBits) refuse(`${precision}-bit`)
       if (tag !== 0xc0) refuse('extended sequential')
       frame()
     } else if (tag === 0xdb) {

@@ -217,7 +217,7 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Pan past a doorway and compare its moving and settled shadows at the same pose | `packages/3d/tests/journeys/moving-camera.spec.ts` | "Modern High keeps occlusion on the doorway from frame zero through a pan" |
 | Check full-resolution doorway occlusion on WebGPU through the same pan | `packages/3d/tests/journeys/moving-camera.spec.ts` | "Modern Ultra keeps occlusion on the doorway from frame zero through a pan" |
 | Walk from Bay to Hall and compare 12 moving and settled camera angles at each stop | `packages/3d/tests/journeys/moving-camera.spec.ts` | "Modern walkthrough compares moving and settled views through a full turn at Bay and Hall" |
-| Track the same brickwork from market to pier | `packages/3d/tests/journeys/moving-camera.spec.ts` | "Vintage keeps the market wall in shadow while walking to the pier" |
+| Track the same brickwork and check shadow coverage at the market, quay and basin wall joints while walking to the pier | `packages/3d/tests/journeys/moving-camera.spec.ts` | "Vintage keeps the market wall in shadow while walking to the pier" |
 | Walk the harbour and change figure views through five look switches at Low on six layouts and Medium on a portrait tablet | `packages/examples-3d/world/tests/sustained.spec.ts` | "sustained play" |
 | Match the recorded pass order and vary individual effect settings | `packages/3d/tests/features/render-graph/graph.spec.ts` | "A-23 executes the recorded Modern passes on every tier" |
 | Compare ambient occlusion, blurs, temporal smoothing and bloom across backends | `packages/3d/tests/features/render-graph/graph.spec.ts` | "A-23 candidate pictures agree on WebGPU and WebGL2" |

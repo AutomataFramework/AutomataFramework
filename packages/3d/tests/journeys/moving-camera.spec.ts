@@ -179,12 +179,31 @@ test('Vintage keeps the market wall in shadow while walking to the pier', async 
     for (let i = 0; i < 14; i++) tick(-1)
     for (let i = 0; i < 12; i++) tick(0)
     const samples = []
+    const joints = [
+      { wall: 8, face: 5, name: 'market', excess: [] as number[] },
+      { wall: 12, face: 9, name: 'quay', excess: [] as number[] },
+      { wall: 20, face: 17, name: 'basin', excess: [] as number[] },
+    ]
     for (let frame = 0; frame <= 22; frame++) {
       if (frame) for (let i = 0; i < 11; i++) tick(0, frame === 1 && i === 0 ? ['walk'] : [])
       stage.draw(game, state)
       // oxlint-disable-next-line no-await-in-loop -- read each pose before advancing the walker
       const { width, height, owner, colour } = await scene.readTargets3D()
       const { view } = stage.view()
+      // Compare the first shaded pixel at each inside corner with the same wall beyond the leak.
+      for (const { wall, face, excess } of joints) {
+        let total = 0
+        let rows = 0
+        for (let row = 65; row <= 150; row++) {
+          for (let column = 1; column < width - 12; column++) {
+            const pixel = row * width + column
+            if (owner[pixel - 1] !== wall || owner[pixel] !== face || owner[pixel + 12] !== face) continue
+            total += colour[4 * pixel]! - colour[4 * (pixel + 12)]!
+            rows++
+          }
+        }
+        if (rows >= 40) excess.push(total / rows)
+      }
       const brick = []
       // Track the same brickwork in world space, excluding the foreground posts and the walker.
       for (const x of [0.15, 0.4, 0.65, 0.9])
@@ -199,8 +218,12 @@ test('Vintage keeps the market wall in shadow while walking to the pier', async 
       if (brick.length < 12) throw Error('Market wall obscured at frame ' + frame)
       samples.push(brick.reduce((sum, value) => sum + value) / brick.length)
     }
-    return { samples, status: (state.game as { status: string }).status }
+    return { samples, joints, status: (state.game as { status: string }).status }
   })
+  for (const { name, excess } of result.joints) {
+    expect(excess.length, name).toBeGreaterThanOrEqual(5)
+    expect(Math.max(...excess), name).toBeLessThan(12)
+  }
   expect(result.status).toBe('toMarket')
   expect(Math.max(...result.samples) - Math.min(...result.samples)).toBeLessThan(12)
 })

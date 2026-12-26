@@ -1,3 +1,4 @@
+import { contentMeaning } from './meaning.ts'
 import { closestNames } from '../kinds/close-names.ts'
 import { hashJson } from '../lib/hash-json.ts'
 import type { ContentKind } from '../kinds/kind.ts'
@@ -37,7 +38,7 @@ export function snapshotOf(entries: readonly Entry[], files: Files, revision: nu
     groups.set(kind, ids)
     freeze(files[id])
     values[id] = files[id]
-    hashes[id] = hashJson([kind, files[id]])
+    hashes[id] = hashJson([kind, contentMeaning(files[id])])
   }
   for (const ids of groups.values()) Object.freeze(ids)
   return Object.freeze({
@@ -61,7 +62,9 @@ export type Snapshot = ReturnType<typeof snapshotOf>
 function hashesOf(content: ContentSet, kinds: readonly ContentKind[]): Readonly<Record<string, string>> {
   if ('hashes' in content) return (content as Snapshot).hashes
   return Object.fromEntries(
-    kinds.flatMap((kind) => content.ids(kind).map((id) => [id, hashJson([kind.name, content.get(kind, id)])])),
+    kinds.flatMap((kind) =>
+      content.ids(kind).map((id) => [id, hashJson([kind.name, contentMeaning(content.get(kind, id))])]),
+    ),
   )
 }
 

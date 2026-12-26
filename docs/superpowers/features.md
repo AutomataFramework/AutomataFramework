@@ -417,6 +417,11 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Hold controls while commands still run | `packages/core/tests/features/game/holds.test.ts` | "A hold hides controls from gameplay and drawing while commands and recordings keep the originals" |
 | Resume a choice from a save and replay the conversation | `packages/extensions/tests/features/talk/talk.test.ts` | "A choice and its closing command survive save, load and replay with raw controls" |
 | Correct a late choice online | `packages/extensions/tests/features/talk/talk.test.ts` | "Late talk commands converge to the on-time confirmed hash" |
+| Resume the river mission with the same final hash | `packages/extensions/tests/journeys/director.spec.ts` | "the river mission returns home with the same hash after loading in Chromium" |
+| Replay phase changes when input arrives late | `packages/extensions/tests/features/director/director.test.ts` | "late input rolls back the phase and the seen list to the same result as straight play" |
+| Share a schedule across brains | `packages/extensions/tests/features/director/director.test.ts` | "a sequence requests the phase, and mission goals and shared schedules use the same facts" |
+| Inspect each failed condition | `packages/core/tests/features/rules/branches.test.ts` | "a failed rule traces later conditions and every member of nested groups" |
+| Check mission and schedule references | `packages/tools/tests/features/check/director.test.ts` | "check reports unknown ranges inside groups, goals, sequences, schedules and phase requests" |
 | Resume a scene from a surviving checkpoint | `packages/extensions/tests/features/sequences/director.test.ts` | "a missing saved step resumes at its checkpoint or at the beginning" |
 | Keep a protected choice open while Skip is held | `packages/extensions/tests/journeys/director.spec.ts` | "a held skip cannot answer a protected question before or after loading" |
 | Replay legacy cutscenes using the camera rig | `packages/3d/tests/features/camera/rig.test.ts` | "the six legacy calls replay the A-26 requests pose for pose" |

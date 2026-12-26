@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-27a · Direct a game
+
+- Use `directorModule` from `@automataframework/extensions/director` to run [story phases](docs/examples/director.json) and [mission beats](docs/examples/mission.json). A rule or sequence can request a phase. Saves keep pending requests and remember which conditions already held.
+- Define [named ranges](docs/examples/worldState.json) for numeric qualities and share a [schedule](docs/examples/schedule.json) across brains. Inline schedules still work.
+- Filter a rule by actor, target or effector. Combine conditions with `any` and `all`, run `else` on failure and inspect every result with `ruleTraces`.
+
+<!-- Public API: 2cd0cff5706af438de3ee17248780fccf637213c4ab168c75e4f72ad92015458 -->
+
 ### A-27 · Direct a scene
 
 - Use [sequence format 3](docs/examples/sequence.json) to run lanes together, branch, play another sequence and protect a choice from skipping. Saves resume by step id. Old sequences upgrade their camera calls and simultaneous steps on read.

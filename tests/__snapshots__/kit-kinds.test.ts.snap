@@ -10,6 +10,52 @@ exports[`the public sequence keeps stable step ids and exposes its editor fields
 }
 `;
 
+exports[`director keeps its public example and editor fields 1`] = `
+[
+  "format",
+  "id",
+  "uid",
+  "kind",
+  "phases",
+  "dayTicks",
+  "pacing",
+]
+`;
+
+exports[`mission keeps its public example and editor fields 1`] = `
+[
+  "format",
+  "id",
+  "uid",
+  "kind",
+  "label",
+  "startWhen",
+  "beats",
+  "failWhen",
+  "onFail",
+]
+`;
+
+exports[`schedule keeps its public example and editor fields 1`] = `
+[
+  "format",
+  "id",
+  "uid",
+  "kind",
+  "rows",
+]
+`;
+
+exports[`worldState keeps its public example and editor fields 1`] = `
+[
+  "format",
+  "id",
+  "uid",
+  "kind",
+  "qualities",
+]
+`;
+
 exports[`prop3D editor schema 1`] = `
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",

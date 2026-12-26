@@ -55,7 +55,11 @@ export async function extensionsFor(cwd: string, readCatalog = catalogFor) {
       const parsed = parseJson(text)
       if (!parsed.ok) return
       function inspectAction(name: string, line: number) {
-        const owner = missing.find((one) => one.prefixes?.some((prefix) => name.startsWith(prefix)))
+        const owner = missing.find(
+          (one) =>
+            (name === 'phase' && one.actions?.phase !== undefined) ||
+            one.prefixes?.some((prefix) => name.startsWith(prefix)),
+        )
         if (owner)
           problems.push({
             file,
@@ -81,11 +85,12 @@ export async function extensionsFor(cwd: string, readCatalog = catalogFor) {
       if (!Array.isArray(rows)) return
       for (const [index, row] of rows.entries()) {
         if (kind === 'rules') {
-          if (!Array.isArray(row?.then)) continue
-          for (const [position, action] of row.then.entries()) {
-            if (action?.type !== 'custom' || typeof action.name !== 'string') continue
-            inspectAction(action.name, parsed.lineOf([field, index, 'then', position, 'name']))
-          }
+          for (const branch of ['then', 'else'])
+            if (Array.isArray(row?.[branch]))
+              for (const [position, action] of row[branch].entries()) {
+                if (action?.type !== 'custom' || typeof action.name !== 'string') continue
+                inspectAction(action.name, parsed.lineOf([field, index, branch, position, 'name']))
+              }
         } else {
           const owner = missing.find((one) =>
             Object.hasOwn((kind === 'hud' ? one.hudItems : one.tabs) ?? {}, row?.type),

@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "id": "relationships",
+  "uid": "uid://af0o18pqicurk",
+  "kind": "worldState",
+  "qualities": [
+    {
+      "id": "trust",
+      "label": "Trust",
+      "type": "number",
+      "start": 0,
+      "least": 0,
+      "most": 100,
+      "names": [
+        {
+          "id": "stranger",
+          "label": "Stranger",
+          "from": 0
+        },
+        {
+          "id": "friend",
+          "label": "Friend",
+          "from": 40
+        }
+      ]
+    }
+  ]
+}

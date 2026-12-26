@@ -9,6 +9,7 @@ import { trade } from './trade.ts'
 import { stats } from './stats.ts'
 import { maps } from './maps.ts'
 import { talk } from './talk.ts'
+import { director } from './director.ts'
 import { sequences } from './sequences.ts'
 import { journal } from './journal.ts'
 import { tips } from './tips.ts'
@@ -27,6 +28,7 @@ export const catalog = [
   maps,
   talk,
   sequences,
+  director,
   journal,
   tips,
   difficulty,

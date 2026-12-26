@@ -24,6 +24,8 @@ import { shellKindsWith } from '../../packages/shell/src/kinds.ts'
 import { worldComponents3D, worldKinds3D } from '../../packages/worlds/src/index.ts'
 
 export { figureKinds3D }
+export { directorKind, missionKind } from '../../packages/extensions/src/entries/director.ts'
+export { scheduleKind } from '../../packages/extensions/src/entries/brains.ts'
 export { sequenceKind } from '../../packages/extensions/src/entries/sequences.ts'
 
 const components = { ...physicsComponents3D, ...effectComponents3D, ...worldComponents3D, ...cameraComponents3D }

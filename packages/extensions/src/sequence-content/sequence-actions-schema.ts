@@ -5,6 +5,8 @@ import {
   changeFields,
   readContent,
   conditionList,
+  triggerFilter,
+  checkFilter,
   envelope,
   field,
   kind,
@@ -123,13 +125,7 @@ const stepSchema: z.ZodType<SequenceStep> = z.discriminatedUnion('type', [
 const triggerSchema = z.strictObject({
   id: recordId,
   event: field(name, { label: 'Event' }),
-  filter: z
-    .strictObject({
-      who: field(name.optional(), { label: 'Who' }),
-      target: field(name.optional(), { label: 'Target' }),
-      effector: field(name.optional(), { label: 'Effector' }),
-    })
-    .optional(),
+  filter: triggerFilter.optional(),
   when: field(conditionList.optional(), { label: 'When', control: 'conditions' }),
   // oxlint-disable-next-line no-thenable -- rule actions
   then: field(actionList.min(1), { label: 'Then', control: 'actions' }),
@@ -145,19 +141,7 @@ export const sequenceSchema = z
   })
   .superRefine((file, check) => {
     for (const [index, trigger] of (file.triggers ?? []).entries()) {
-      const key =
-        trigger.event === 'interacted'
-          ? 'effector'
-          : ['effectorEntered', 'effectorLeft'].includes(trigger.event)
-            ? 'target'
-            : undefined
-      if (key && trigger.filter?.[key])
-        check.addIssue({
-          code: 'custom',
-          path: ['triggers', index, 'filter', key],
-          message: 'The event "' + trigger.event + '" has no "' + key + '" to filter.',
-          params: { sentence: true, fix: 'Remove "' + key + '" from the filter.' },
-        })
+      checkFilter(trigger.event, trigger.filter, check, ['triggers', index])
     }
     for (const { step, path } of leaves(file)) {
       const issue = (key: string, message: string, fix: string) =>

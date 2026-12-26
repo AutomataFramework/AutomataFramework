@@ -1,0 +1,43 @@
+{
+  "format": 1,
+  "id": "cross-river",
+  "uid": "uid://9ctgdj0qk78e9",
+  "kind": "mission",
+  "label": "Cross the river",
+  "beats": [
+    {
+      "id": "cross",
+      "label": "Reach the other bank",
+      "sequence": "bridge",
+      "then": [
+        {
+          "id": "help",
+          "type": "addQuality",
+          "name": "trust",
+          "by": 40
+        }
+      ],
+      "checkpoint": true
+    },
+    {
+      "id": "return",
+      "label": "Return home",
+      "doneWhen": [
+        {
+          "id": "friend",
+          "type": "named",
+          "name": "trust",
+          "is": "friend"
+        }
+      ],
+      "then": [
+        {
+          "id": "home",
+          "type": "setFlag",
+          "name": "home",
+          "value": true
+        }
+      ]
+    }
+  ]
+}

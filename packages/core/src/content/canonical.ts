@@ -1,3 +1,4 @@
+import { contentMeaning } from '../content-set/meaning.ts'
 import type { ZodType } from 'zod'
 import type { ContentKind } from '../kinds/kind.ts'
 import { hashJson } from '../lib/hash-json.ts'
@@ -103,5 +104,5 @@ export function writeContent(kind: Pick<ContentKind, 'schema'>, value: unknown):
 
 /** The hash of what a value says. The layout of its file, the order of its keys and a written default change nothing. */
 export function contentHash(kind: Pick<ContentKind, 'schema'>, value: unknown): string {
-  return hashJson(canonicalize(kind, value))
+  return hashJson(contentMeaning(canonicalize(kind, value)))
 }

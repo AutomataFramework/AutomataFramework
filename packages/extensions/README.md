@@ -14,6 +14,27 @@ to keep Retry out of deaths and transitions. Maps needs both levels and life. Br
 Trade needs items. Import helpers from the subpath named for each feature.
 The Node-safe `/catalog` entry lists descriptors for tools. There is no root entry.
 
+## Direct a game
+
+List `talk`, `paths`, `sequences`, `goals` and `director` in the manifest. Add `brains` for shared schedules.
+Import `directorModule` from `@automataframework/extensions/director`. Pass the loaded files to
+`directorModule({ director, worldState, missions, sequences, rules, goals, brains, schedules })`
+and add the returned module to the engine. Only the director file is required. The module owns its sequence
+runner and exposes it as `sequences`. Read the current phase with `phase(simulation)` and goal statuses
+with `goals(simulation)`.
+
+The [river mission](../../docs/examples/mission.json) plays the [crossing](../../docs/examples/sequence.json)
+and raises trust to 40. The [world state](../../docs/examples/worldState.json) calls that range
+`friend`, so the [director](../../docs/examples/director.json) enters `home` on its next turn.
+A phase condition selects its phase only when it becomes true. A `phase` action takes priority.
+The transition runs exit and entry actions only below the shared parent.
+
+A beat waits for its sequence and any `doneWhen` conditions, completes its goal and runs `then`.
+Failure ends the mission by default. Use `restart` to return to the first beat or `checkpoint` to
+return to the last checkpoint beat. Both keep the existing world facts.
+A [shared schedule](../../docs/examples/schedule.json) uses the first eligible row. Put the later hours
+first and finish with a fallback at hour zero. The director's `dayTicks` overrides each brain's day length.
+
 ## Writing UI
 
 Keep the descriptor usable in Node. Give the UI the same name and pass it in

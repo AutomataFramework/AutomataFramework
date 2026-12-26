@@ -183,6 +183,7 @@ look3D.passes.ultra.skyCubeSize = 256
 look3D.passes.ultra.specularOcclusion = true
 look3D.passes.ultra.waves = 8
 manifest.extensions = []
+mission.onFail = "end"
 movement2D.floating = {}
 movement2D.floating.crushTicks = 3
 movement2D.floating.dampingRatio = 1

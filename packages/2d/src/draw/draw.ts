@@ -81,8 +81,8 @@ export const drawSet2D = group<PrepareSystem>('draw entities 2D', [
     for (const { file, time, impact } of feelParticles(renderer)) {
       const origin = impact.position2D
       if (!origin) continue
-      for (const { position2D: offset2D, size } of particlesAt2D(file, time))
-        drawSprite2D(renderer, file.material, origin.x + offset2D.x, origin.y + offset2D.y, { scale: size })
+      for (const { position2D: offset2D, size, colour } of particlesAt2D(file, time))
+        drawSprite2D(renderer, file.material, origin.x + offset2D.x, origin.y + offset2D.y, { scale: size, colour })
     }
   },
 ])

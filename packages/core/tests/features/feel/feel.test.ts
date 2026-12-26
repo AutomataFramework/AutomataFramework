@@ -346,3 +346,51 @@ test('a correction keeps earlier particles and rebuilds identical bursts once ea
   expect(feelParticles(renderer).map(({ file, startTick }) => [file.seed, startTick])).toEqual(before)
   renderer.destroy()
 })
+
+test('commands and tick systems share the strongest shake for the tick', async () => {
+  const definition = defineGame({
+    command: (simulation) => shake(simulation, 0.7),
+    systems: { onTick: [(simulation) => shake(simulation, 0.3)] },
+  })
+  const { plan, content } = await engineFor(definition).build()
+  using simulation = createSimulation(plan, content, start)
+  step(simulation, [jump, idle()])
+  expect(takeFeedback(simulation)).toEqual([{ type: 'shake', strength: 0.7 }])
+})
+
+test('a correction cannot move a second target flash inside the first flash cooldown', async () => {
+  const yard = shared('yard', { guard: { x: 4, y: 5 } })
+  const definition = defineGame({
+    shared: [yard],
+    modules: [
+      createFeel({
+        ...table,
+        entries: [{ id: 'hit', event: 'hit', flash: { strength: 1 }, squash: { amount: 0.2, ticks: 30 } }],
+      }),
+    ],
+    systems: {
+      onTick: [
+        (simulation) => {
+          const tick = gameTick(simulation)
+          if (tick === 0 || tick === (simulation.input.isDown('jump', 1) ? 19 : 20))
+            simulation.trigger(Events.hit, { target: 'yard.guard' })
+        },
+      ],
+    },
+  })
+  using own = createSimulationHost()
+  const session = createRollbackSession(definition, start, { place: 0, context: own })
+  const simulation = simulationOf(own)!
+  const renderer = await openRenderer(simulation.plan, { parent: {} as HTMLElement })
+  rendererHost(renderer).hitFlash = true
+  session.receive({ type: 'idle', place: 1, from: 2, to: 18 })
+  for (let tick = 0; tick <= 20; tick++) session.advance(idle)
+  drawFrame(simulation, renderer)
+  expect(feelTarget(renderer, simulation.shared(yard).guard)?.flash).toBeGreaterThan(0)
+  session.receive({ type: 'inputs', place: 1, from: 19, list: [jump], at: 17 })
+  session.advance(idle)
+  expect(session.rollbacks).toBe(1)
+  drawFrame(simulation, renderer)
+  expect(feelTarget(renderer, simulation.shared(yard).guard)?.flash).toBe(0)
+  renderer.destroy()
+})

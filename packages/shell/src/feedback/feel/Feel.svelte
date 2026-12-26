@@ -45,7 +45,7 @@
         hints.tick(),
         settings,
         hints.shakesItself?.(),
-        picture.clientWidth / hints.view().scale,
+        picture.clientWidth / (hints.view().scale || 1),
       )
       frame = next
       const { x, y } = next

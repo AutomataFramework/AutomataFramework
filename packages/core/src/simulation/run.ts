@@ -198,7 +198,8 @@ export function makeRun<GameState>(
     [Symbol.dispose]: destroy,
   } as Simulation<GameState>
   let observing = 0
-  const store = resources(simulation, () => run.status === 'running' || observing > 0 || run.preparing)
+  const inTick = (): boolean => run.status === 'running' || observing > 0
+  const store = resources(simulation, () => inTick() || run.preparing)
   const notify = eventTrigger(simulation as Simulation)
   const scenes = sceneChanges(simulation as Simulation)
   const rules = {
@@ -223,6 +224,7 @@ export function makeRun<GameState>(
   const run = {
     state: initial,
     status: 'ready' as Status,
+    inTick,
     /** Goes up when what the last frame showed no longer leads to this state. */
     continuity: 0,
     correcting: false,

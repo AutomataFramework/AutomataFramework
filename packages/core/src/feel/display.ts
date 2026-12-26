@@ -56,7 +56,7 @@ export function displayOf(simulation: Simulation) {
     const now = gameTick(simulation)
     bursts = bursts.filter(({ startTick }) => startTick < now)
     stretches = stretches.filter(({ startTick }) => startTick < now)
-    if (flashed >= now) flashed = -Infinity
+    flashed = stretches.reduce((last, item) => (item.flash ? Math.max(last, item.startTick) : last), -Infinity)
   }
   function expire() {
     const now = gameTick(simulation)

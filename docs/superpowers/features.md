@@ -21,6 +21,8 @@ For tests that assemble a title at runtime, the table shows the title expression
 | [Make a hit sound and pause the action](../examples/feel.md) | `packages/core/tests/features/feel/feel.test.ts` | "ten hits give one impact and ten sounds" |
 | Tap and release jump while the picture holds | `packages/core/tests/features/feel/feel.test.ts` | "a paused command and a released press survive hitstop, memento restore and replay" |
 | Correct an online input during a freeze | `packages/core/tests/features/feel/feel.test.ts` | "a correction inside hitstop matches an on-time run" |
+| Keep the strongest kick in a batch | `packages/shell/tests/features/feel/feel.test.ts` | "the strongest kick in a batch keeps its direction" |
+| Tint particles with the emitter palette | `packages/2d/tests/feel.test.ts` | "a feel burst draws its sampled colour and size on the sprite" |
 | Run one table on both stages | `tests/feel.test.ts` | "the same feel table runs in a 2D and a 3D game" |
 
 ## Particle emitters

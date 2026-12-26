@@ -3,7 +3,7 @@ import {
   type DeepReadonly,
   type Simulation,
   type SimulationView,
-  type SubjectFinder,
+  type SceneObjects,
   sharedObject,
   sharedCache,
   sceneFields,
@@ -25,7 +25,7 @@ const resolvedScene = sharedCache('resolvedScene2D', {
   create: (): Resolution => ({}),
 })
 
-export type SceneFinder2D = SubjectFinder & {
+export type SceneFinder2D = SceneObjects & {
   sceneObjects: typeof sceneObjects
   scene2D: string
   change2D(simulation: Simulation, name: string, change: SceneChange2D): void
@@ -42,12 +42,15 @@ export function sceneObjects(simulation: SimulationView | Simulation, scene: Dee
 /** Finds and moves the things of one scene file by their names. */
 export function sceneSubjects2D(id: string) {
   const fileOf = (simulation: Simulation | SimulationView) => simulation.content(scene2D, id)
+  const object = (simulation: Simulation | SimulationView, name: string) =>
+    sceneObjects(simulation, fileOf(simulation)).find((item) => item.id === name)
   const finder: SceneFinder2D = {
     scene2D: id,
+    lamp: (simulation, name) => object(simulation, name)?.components?.light3D,
+    change: (simulation, name, fields) => finder.change2D(simulation, name, fields),
     sceneObjects,
     find(simulation, name) {
-      const file = fileOf(simulation)
-      const place = sceneObjects(simulation, file).find((item) => item.id === name)?.position2D
+      const place = object(simulation, name)?.position2D
       if (!place) return undefined
       return { key: `scene2D:${id}/${name}`, place: { ...place } }
     },
@@ -56,21 +59,15 @@ export function sceneSubjects2D(id: string) {
       const file = fileOf(simulation)
       const objects = sceneObjects(simulation, file)
       const { parent } = named(sourceOf(file), name, objects)
-      finder.change2D(simulation, name, {
-        position2D: relativeTo(
-          place,
-          objects.find((item) => item.id === parent),
-        ),
-      })
+      const origin = objects.find((item) => item.id === parent)
+      finder.change2D(simulation, name, { position2D: relativeTo(place, origin) })
     },
     change2D(simulation, name, change) {
       const file = fileOf(simulation)
       named(sourceOf(file), name, sceneObjects(simulation, file))
       const changes = simulation.shared(sceneChanges2D)
-      const next = sceneFields.patch(
-        Object.hasOwn(changes, name) ? changes[name] : undefined,
-        structuredClone(change),
-      ) as SceneChange2D
+      const previous = Object.hasOwn(changes, name) ? changes[name] : undefined
+      const next = sceneFields.patch(previous, structuredClone(change)) as SceneChange2D
       const objects = resolve(sourceOf(file), { ...changes, [name]: next })
       simulation.shared(resolvedScene).current = { file, objects }
       changes[name] = next

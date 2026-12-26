@@ -1,3 +1,4 @@
+import { writtenPath } from '../location.ts'
 import { atPicture, pixelProblems } from '../check.ts'
 import { modelProblems } from '../../check-models/models.ts'
 import type { KindMap } from '../../check-models/read-model.ts'
@@ -71,7 +72,7 @@ export async function extensionsFor(cwd: string, readCatalog = catalogFor) {
           const value = source && checkedValue(source, parsed.value)
           if (value === undefined) continue
           for (const { path, action } of inspect({ path: file, kind, value }))
-            inspectAction(action.name, parsed.lineOf([...path, 'name']))
+            inspectAction(action.name, parsed.lineOf(writtenPath(parsed.value, [...path, 'name'])))
         }
         return
       }
@@ -169,6 +170,6 @@ export function fileProblems(files: Loaded[], manifest: Manifest, extensions: Ex
     .flatMap((one) => one.check?.files?.(files, manifest) ?? [])
     .map(({ file, path, message, fix }) => {
       const parsed = parseJson(files.find((found) => found.path === file)!.text)
-      return { file, line: parsed.ok ? parsed.lineOf(path) : 1, message, fix }
+      return { file, line: parsed.ok ? parsed.lineOf(writtenPath(parsed.value, path)) : 1, message, fix }
     })
 }

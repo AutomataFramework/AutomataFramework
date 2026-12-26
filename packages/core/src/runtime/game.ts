@@ -1,3 +1,4 @@
+import { soundAction } from '../game-actions/actions.ts'
 import type { Stage } from '../view/stage.ts'
 import type { Manifest } from '../kinds/manifest.ts'
 import type { Start, State } from '../world/types.ts'
@@ -19,7 +20,7 @@ import {
 } from '../world/host.ts'
 import { startingPlayers } from '../input-frame/input.ts'
 import { runGroup, synchronous } from '../schedule/system-groups.ts'
-import { gameBuilder } from './definition.ts'
+import { gameBuilder, group } from './definition.ts'
 import type { GameDefinition } from '../engine/definition.ts'
 import { Events } from '../engine/keys.ts'
 import { renderFrame } from '../simulation/renderer.ts'
@@ -27,7 +28,7 @@ import type { DeepReadonly } from '../content-set/snapshot.ts'
 import type { EnginePlan, Renderer, RendererOptions, Systems, Simulation, SimulationView } from '../engine/types.ts'
 import { loadedIn } from '../content/load-game-content.ts'
 import { createSimulation, initialState, makeRun, runOf, takeEffects } from '../simulation/run.ts'
-import { makePlan, group, planOf } from '../engine/plan.ts'
+import { makePlan, planOf } from '../engine/plan.ts'
 import { snapshotOf } from '../content-set/snapshot.ts'
 
 export type { Command, Inputs, PlayerInput } from '../world/host.ts'
@@ -159,6 +160,7 @@ export function planForGame<GameState>(game: Game<GameState>, systems: Systems[]
       keys: [],
       traits: [...(game.traits ?? [])],
       observers: [],
+      actions: [soundAction],
       subjects: [],
       versions: [],
       kinds: [],

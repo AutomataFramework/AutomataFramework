@@ -120,9 +120,9 @@ export const older: Record<string, [file: object, ids: Record<string, string>]> 
     },
     {
       'steps.0': 'step-1',
-      'steps.1.steps.1': 'step-2',
-      'steps.1.steps.0.then.0': 'action-1',
-      'steps.1.steps.1.when.0': 'condition-1',
+      'steps.1.lanes.1.steps.0': 'step-2',
+      'steps.1.lanes.0.steps.0.then.0': 'action-1',
+      'steps.1.lanes.1.steps.0.when.0': 'condition-1',
     },
   ],
   shop: [

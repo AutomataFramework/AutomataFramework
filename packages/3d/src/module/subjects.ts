@@ -3,7 +3,7 @@ import {
   type Json,
   type Simulation,
   type SimulationView,
-  type SubjectFinder,
+  type SceneObjects,
   type Vector3D,
   sharedCache,
   sharedObject,
@@ -16,7 +16,7 @@ import { findObject3D, objectOf3D, scene3D, worldPlace3D } from './scene.ts'
 
 type Running = Simulation | SimulationView
 type Resolved = { prefabs: Record<string, Prefab3D>; file: Scene3D; scene: ResolvedScene3D; moves: number }
-type SceneFinder3D = SubjectFinder & {
+type SceneFinder3D = SceneObjects & {
   sceneOf(simulation: Simulation): ResolvedScene3D | undefined
   change3D(simulation: Simulation, path: string, fields: SceneChange3D): void
 }
@@ -81,6 +81,13 @@ export function sceneSubjects3D(id: string) {
 
   const finder: SceneFinder3D = {
     sceneOf,
+    lamp(simulation, name) {
+      const scene = sceneOf(simulation)
+      return scene && findObject3D(scene, name)?.components?.light3D
+    },
+    change(simulation, name, fields) {
+      finder.change3D(simulation, name, fields)
+    },
     find(simulation, name): FoundSubject | undefined {
       const scene = sceneOf(simulation)
       const thing = scene && findObject3D(scene, name)

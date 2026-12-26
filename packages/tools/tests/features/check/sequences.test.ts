@@ -19,7 +19,7 @@ const pack = {
   kinds: [{ id: 'paper', label: 'gameName' }],
   items: [{ id: 'ticket', kind: 'paper', name: 'gameName', icon: 'bag', stack: 1 }],
 }
-function check(fields: object, items = true, sequences = true) {
+function check(fields: object, items = true, sequences = true, extra: object[] = []) {
   const cwd = templateGame()
   const top = join(cwd, 'public/automata.json')
   const manifest = JSON.parse(readFileSync(top, 'utf8'))
@@ -28,7 +28,13 @@ function check(fields: object, items = true, sequences = true) {
   if (items) manifest.extensions.push('items')
   writeFileSync(join(cwd, 'public/bag.png'), new Uint8Array([1]))
   manifest.assets.push({ id: 'bag', kind: 'image', path: 'bag.png' })
-  for (const file of [paths, dialogue, ...(items ? [pack] : []), { kind: 'sequence', id: 'board', ...fields }]) {
+  for (const file of [
+    paths,
+    dialogue,
+    ...(extra as { id: string; kind: string }[]),
+    ...(items ? [pack] : []),
+    { kind: 'sequence', id: 'board', ...fields },
+  ]) {
     const path = `content/${file.id}.json`
     manifest.content.push({ id: file.id, kind: file.kind, path })
     writeFileSync(join(cwd, 'public', path), JSON.stringify({ format: 1, ...file }, null, 2))
@@ -77,8 +83,8 @@ const cases: [object, number, string, string][] = [
   [
     { steps: [say], skippable: true },
     9,
-    'This sequence is "skippable" and opens a talk, which cannot be skipped for the player.',
-    'Take "skippable" out, or say the line with "words".',
+    'The step says the card "thanks" of "ferry", which that file does not have.',
+    'Use the id of a card in "ferry".',
   ],
   [
     { steps: [{ type: 'say', words: 'lostWord' }] },
@@ -149,3 +155,25 @@ test('CUT-3 camera mistakes point to their own fields', async () => {
     'public/content/board.json, line 54: The camera shot is invalid. Give either "object" or both "position3D" and "target3D".',
   ])
 })
+
+for (const ending of [{ maxTicks: 3 }, { until: [{ id: 'seen', type: 'flag', name: 'seen', value: true }] }]) {
+  const protectedStep = { id: 'protected', type: 'block', skippable: false, steps: [{ ...wait, id: 'playing' }] }
+  const child = { format: 3, id: 'child', kind: 'sequence', steps: [protectedStep] }
+  const branch = {
+    id: 'trust',
+    type: 'if',
+    when: [],
+    // oxlint-disable-next-line no-thenable -- sequence steps
+    then: [protectedStep],
+  }
+  for (const inside of [protectedStep, branch, { id: 'sub', type: 'sequence', sequence: 'child' }]) {
+    test('check rejects a protected ' + inside.type + ' inside ' + Object.keys(ending)[0], async () => {
+      const group = { type: 'parallel', id: 'race', ...ending, lanes: [{ id: 'voice', steps: [inside] }] }
+      const result = await check({ format: 3, steps: [group] }, true, true, [child])
+      expect(result.code).toBe(1)
+      expect(result.said).toContain('protected step')
+      const valid = { ...group, lanes: [{ id: 'voice', steps: [{ ...wait, id: 'delay' }] }] }
+      expect((await check({ format: 3, steps: [valid, inside] }, true, true, [child])).code).toBe(0)
+    })
+  }
+}

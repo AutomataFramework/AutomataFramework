@@ -1,4 +1,15 @@
-import { gameTick } from '@automataframework/core'
+import { registerTriggers } from './triggers.ts'
+import {
+  action,
+  type ActionCall,
+  gameTick,
+  checkpoint,
+  findSubject,
+  placeSubject,
+  type Subject as Actor,
+  type SimulationView,
+  type RuleCondition,
+} from '@automataframework/core'
 import {
   type Simulation,
   hudEvent,
@@ -10,24 +21,35 @@ import {
   type Vector2D,
 } from '@automataframework/core'
 import { z } from 'zod'
-import { fileIssues } from '../lib/file-issues.ts'
-import { type Blockers, type PathMap } from '../paths/map.ts'
+import { drive } from '../sequence-flow/drive.ts'
+import {
+  inspect,
+  refresh,
+  resume,
+  type Sequences,
+  type SequenceRun,
+  type StepData,
+  type SequencePlace,
+} from '../sequence-flow/paths.ts'
+import { sequenceStates } from '../sequence-flow/state.ts'
+import { canSkipRun } from '../sequence-flow/permission.ts'
+import { cameraStep, releaseShots } from './camera.ts'
+export type { Sequences, SequenceRun, StepData, SequencePlace }
+export type { SequenceState, ConditionTrace } from '../sequence-flow/state.ts'
+import type { PathsFile } from '../paths/schema.ts'
+import { createPathMap, type Blockers, type PathMap } from '../paths/map.ts'
 import { type Walk, atPlace2D, currentPlace, createWalk, requestRoute, followRoute2D } from '../paths/walk.ts'
-import { spokenTicks, talkLogMost, talkHolds, type Talks, type Talker, type Who } from '../talk/talk.ts'
+import { spokenTicks, talkLogMost, type Talks, type Talker, type Who } from '../talk/talk.ts'
 import {
   actions,
   frameworkStepParams,
   leaves,
   reservedStepPrefixes,
-  sequenceKind,
+  readSequence,
+  validateSequences,
   type Leaf,
   type SequenceFile,
-} from './sequence-actions-schema.ts'
-import { cameraStepProblem } from './steps.ts'
-
-export type StepData = Record<string, number | boolean | string>
-export type SequenceRun = { file: string; player?: number; at: number; own: StepData[] }
-export type Sequences = { runs: SequenceRun[] }
+} from '../sequence-content/sequence-actions-schema.ts'
 export const createSequences = (): Sequences => ({ runs: [] })
 export type StepEvent<Subject = undefined> = Who<Subject> & { tick: number; memory: RuleMemory }
 type Params = Record<string, unknown>
@@ -37,7 +59,7 @@ type Reader<Subject> = (player?: number) => { memory: RuleMemory; subject?: Subj
 export type Walker = { map: PathMap; blockers: Blockers; walk: Walk; position2D: Vector2D; speed: number }
 const holds = (run: SequenceRun, player?: number) => run.player === undefined || run.player === player
 export function sequenceHolds(sequences: Sequences, player: number) {
-  return sequences.runs.some((run) => holds(run, player))
+  return sequences.runs.some((run) => holds(run, player) && run.holdControls !== false)
 }
 function move(actor: Walker, to: string, skip: boolean) {
   const { map, blockers, walk, position2D, speed } = actor
@@ -60,6 +82,17 @@ function move(actor: Walker, to: string, skip: boolean) {
   return followRoute2D(map, blockers, walk, position2D, speed) === 'arrived'
 }
 
+function eventOf<Subject>(call: ActionCall) {
+  if (!call.rule) throw Error('Run sequence actions from a rule or sequence.')
+  return call.rule as RuleEvent<Subject>
+}
+
+function stop(simulation: Simulation, sequences: Sequences, run: SequenceRun) {
+  releaseShots(simulation, run)
+  const index = sequences.runs.indexOf(run)
+  if (index >= 0) sequences.runs.splice(index, 1)
+}
+
 export function createSequencer<Subject = undefined>(
   manager: RuleManager<Subject>,
   files: readonly SequenceFile[],
@@ -69,12 +102,8 @@ export function createSequencer<Subject = undefined>(
     walker?(who: string, event: StepEvent<Subject>): Walker | undefined
   } = {},
 ) {
-  const definitions = new Map<string, SequenceFile>()
-  for (const file of files) {
-    const [issue] = fileIssues(sequenceKind, file)
-    if (issue) throw new Error(issue.path.includes('params') ? `${issue.message} ${issue.fix}` : issue.message)
-    definitions.set(file.id, file)
-  }
+  const definitions = new Map(files.map((file) => [file.id, readSequence(file)]))
+  validateSequences([...definitions.values()])
   const steps = new Map<string, { run: StepRun<Subject>; schema?: z.ZodType; finish?: Finish<Subject> }>()
   function registerStep(
     name: string,
@@ -95,25 +124,48 @@ export function createSequencer<Subject = undefined>(
             : undefined
     steps.set(name, { run, ...(schema ? { schema } : {}), ...options })
   }
-  function start(_state: Ticking, sequences: Sequences, id: string, who: Who<Subject> = {}) {
+  function start(state: Ticking | Simulation, sequences: Sequences, id: string, who: Who<Subject> = {}) {
     const { player } = who
-    if (sequences.runs.some((run) => player === undefined || holds(run, player))) return false
     const file = definitions.get(id)
-    if (!file) throw new Error(`No sequence is named "${id}".`)
+    if (!file) throw Error('No sequence is named "' + id + '".')
+    const source = files.find((input) => input.id === id)!
+    if (source.format < 3) readSequence(source)
+    const run: SequenceRun = {
+      file: id,
+      ...(player !== undefined && { player }),
+      places: [{ path: [file.steps[0]!.id], own: {} }],
+    }
+    refresh(definitions, run)
+    if (
+      sequences.runs.some(
+        (other) =>
+          (player === undefined || holds(other, player)) &&
+          (other.file === id || (run.holdControls && other.holdControls !== false)),
+      )
+    )
+      return false
     for (const { step } of leaves(file)) {
       if (step.type !== 'call') continue
       const named = steps.get(step.name)
-      if (!named) throw new Error(`Register the step "${step.name}" first.`)
-      const { schema } = named
-      if (schema && schema === frameworkStepParams[step.name]) {
-        const found = cameraStepProblem(schema, step.params ?? {})
-        if (found) throw new Error(`${found.message} ${found.fix}`)
-      } else schema?.parse(step.params ?? {})
+      const definition = 'plan' in state ? manager.gameAction(state, step.name) : undefined
+      if (!named && !definition && !manager.hasAction(step.name))
+        throw Error('Register the step "' + step.name + '" first.')
+      const params = named?.schema ?? definition?.params
+      params?.parse(step.params === undefined ? {} : step.params)
     }
-    sequences.runs.push({ file: id, at: 0, own: [], ...(player === undefined ? {} : { player }) })
+    sequences.runs.push(run)
     return true
   }
-  function perform(simulation: Simulation, step: Leaf, event: StepEvent<Subject>, own: StepData, skipping: boolean) {
+  function perform(
+    simulation: Simulation,
+    step: Leaf,
+    event: StepEvent<Subject>,
+    place: SequencePlace,
+    skipping: boolean,
+    run: SequenceRun,
+    file: string,
+  ) {
+    const { own, path } = place
     const { tick, memory } = event
     function elapsed(ticks?: number) {
       if (skipping) return true
@@ -121,10 +173,17 @@ export function createSequencer<Subject = undefined>(
       own.until ??= tick + ticks
       return tick >= Number(own.until)
     }
-    const options = { ...event, trigger: 'sequence' }
+    const options = { ...event, view: simulation, trigger: 'sequence', finish: skipping }
     switch (step.type) {
       case 'move': {
         const actor = parts.walker?.(step.who, event)
+        if (skipping && !actor && findSubject(simulation, step.who, event.player)) {
+          const map = createPathMap(simulation.content<PathsFile>('paths', definitions.get(file)!.paths!))
+          const destination = map.places.get(step.to)
+          if (destination === undefined) throw Error('Unknown place "' + step.to + '".')
+          placeSubject(simulation, step.who, map.positions2D[destination]!, event.player)
+          return true
+        }
         if (!actor) throw new Error(`Provide a walker for "${step.who}".`)
         return move(actor, step.to, skipping)
       }
@@ -145,8 +204,15 @@ export function createSequencer<Subject = undefined>(
           })
           return elapsed(step.ticks ?? spokenTicks)
         }
-        if (own.opened) return !talkHolds(talks, event.player ?? 0)
+        const owner = run.file + '/' + path.join('/')
+        const player = event.player ?? 0
+        if (skipping) {
+          parts.talker.finish(simulation, talks, memory, step.talk!, step.card!, owner, !!own.opened, event)
+          return true
+        }
+        if (own.opened) return talks.open[player]?.owner !== owner
         own.opened = parts.talker.open(simulation, event, talks, memory, step.talk!, step.card!, event)
+        if (own.opened) talks.open[player]!.owner = owner
         return false
       }
       case 'wait':
@@ -164,96 +230,147 @@ export function createSequencer<Subject = undefined>(
       case 'run':
         manager.run(simulation, memory, step.then, options)
         return true
+      case 'camera2D':
+      case 'camera3D':
+        return cameraStep(simulation, run, step, own, tick, skipping)
+      case 'checkpoint':
+        run.checkpoint = path
+        if (!skipping) checkpoint(simulation)
+        return true
       case 'call': {
+        const definition = manager.gameAction(simulation, step.name)
+        const params = step.params === undefined ? {} : step.params
+        if (definition) {
+          const { player, subject } = event
+          const call = {
+            rule: options,
+            own,
+            ...(player !== undefined && { player }),
+            ...((typeof subject === 'string' || typeof subject === 'number') && { subject: subject as Actor }),
+          }
+          const values = definition.params.parse(params)
+          if (skipping) {
+            definition.finish?.(simulation, values, call)
+            return true
+          }
+          return definition.run(simulation, values, call) === 'done'
+        }
+        if (!params || typeof params !== 'object' || Array.isArray(params))
+          throw Error('Use named settings for a legacy action.')
         const named = steps.get(step.name)
-        if (!named) throw new Error(`Register the step "${step.name}" first.`)
-        if (!skipping) return named.run(event, step.params ?? {}, own) === 'done'
-        named.finish?.(event, step.params ?? {}, own)
+        if (named) {
+          if (!skipping) return named.run(event, params, own) === 'done'
+          named.finish?.(event, params, own)
+          return true
+        }
+        if (!manager.hasAction(step.name)) throw Error('Register the step "' + step.name + '" first.')
+        manager.run(simulation, memory, [{ type: 'custom', name: step.name, params }], options)
         return true
       }
     }
   }
-  const active = new Map<SequenceRun, { skipping: boolean }>()
+  const active = new Map<SequenceRun, { scopes: readonly (readonly string[])[] | undefined }>()
   function advance(
     simulation: Simulation,
-    state: Ticking,
+    state: Ticking | Simulation,
     sequences: Sequences,
     read: Reader<Subject>,
     run: SequenceRun,
     skipping: boolean,
   ) {
+    resume(definitions, run)
+    const mode = { scopes: skipping ? inspect(definitions, run).scopes : undefined }
     const current = active.get(run)
     if (current) {
-      current.skipping ||= skipping
+      current.scopes = mode.scopes
       return
     }
-    const mode = { skipping }
     active.set(run, mode)
     try {
-      drive(simulation, state, sequences, read, run, mode)
+      const event: StepEvent<Subject> = {
+        ...read(run.player),
+        tick: gameTick(state),
+        ...(run.player !== undefined && { player: run.player }),
+      }
+      drive(definitions, run, {
+        tick: event.tick,
+        get scopes() {
+          return mode.scopes
+        },
+        test: (when: RuleCondition[]) => manager.test(event.memory, when, { ...event, view: simulation }),
+        perform: (step, place, ending, file) => perform(simulation, step, event, place, ending, run, file),
+        blocked: (hold) =>
+          hold &&
+          sequences.runs.some(
+            (other) => other !== run && other.holdControls && (run.player === undefined || holds(other, run.player)),
+          ),
+      })
+      if (run.places.length) refresh(definitions, run)
+      else {
+        stop(simulation, sequences, run)
+        setFlag(event.memory, 'sequence.' + run.file + '.done', true)
+      }
     } finally {
       active.delete(run)
     }
   }
-  function drive(
+  function skip(
     simulation: Simulation,
-    state: Ticking,
+    state: Ticking | Simulation,
     sequences: Sequences,
     read: Reader<Subject>,
-    run: SequenceRun,
-    mode: { skipping: boolean },
+    player = 0,
+    id?: string,
   ) {
-    const file = definitions.get(run.file)!
-    const { memory, subject } = read(run.player)
-    const event: StepEvent<Subject> = { memory, tick: gameTick(state) }
-    if (subject !== undefined) event.subject = subject
-    if (run.player !== undefined) event.player = run.player
-    let consumed = false
-    while (run.at < file.steps.length) {
-      const step = file.steps[run.at]!
-      const branches = step.type === 'together' ? step.steps : [step]
-      if (consumed && !mode.skipping && branches.some((branch) => branch.type !== 'give' && branch.type !== 'run'))
-        return
-      let done = true
-      for (const [index, branch] of branches.entries()) {
-        const own = (run.own[index] ??= {})
-        if (own['$finished']) continue
-        if (branch.type === 'move' || branch.type === 'call') consumed = true
-        if (perform(simulation, branch, event, own, mode.skipping)) run.own[index] = { $finished: true }
-        else done = false
-      }
-      if (!done && mode.skipping) continue
-      if (!done) return
-      run.at++
-      run.own = []
-    }
-    sequences.runs.splice(sequences.runs.indexOf(run), 1)
-    setFlag(event.memory, `sequence.${run.file}.done`, true)
-  }
-  function skip(simulation: Simulation, state: Ticking, sequences: Sequences, read: Reader<Subject>, player = 0) {
-    const run = sequences.runs.find((row) => holds(row, player))
-    if (!run || !definitions.get(run.file)?.skippable) return false
+    const run = sequences.runs.find((row) => holds(row, player) && (!id || row.file === id))
+    if (!run) return false
+    resume(definitions, run)
+    if (!canSkipRun(run, () => false)) return false
     advance(simulation, state, sequences, read, run, true)
     hudEvent(simulation, 'sequences.skipped', player)
     return true
   }
-  function update(simulation: Simulation, state: Ticking, sequences: Sequences, read: Reader<Subject>) {
+  function running(simulation: Simulation | SimulationView, sequences: Sequences, read: Reader<Subject>) {
+    return sequenceStates(simulation, definitions, sequences, manager, read)
+  }
+  function update(simulation: Simulation, state: Ticking | Simulation, sequences: Sequences, read: Reader<Subject>) {
     for (const run of sequences.runs.slice())
       if (sequences.runs.includes(run)) advance(simulation, state, sequences, read, run, false)
   }
   function registerActions(read: (event: RuleEvent<Subject>) => Sequences) {
-    manager.registerCondition('sequences.running', (event) => sequenceHolds(read(event), event.player ?? 0))
-    manager.registerAction(
-      'sequences.start',
-      (event, params) => start(event, read(event), String(params.id), event),
-      actions['sequences.start'],
+    registerTriggers(manager, definitions, read)
+    manager.registerCondition('sequences.running', (event) =>
+      read(event).runs.some((run) => holds(run, event.player ?? 0)),
     )
-    manager.registerAction(
-      'sequences.skip',
-      (event) => skip(event.simulation, event, read(event), () => event, event.player),
-      actions['sequences.skip'],
+    function begin(simulation: Simulation, { id }: { id: string }, call: ActionCall) {
+      const event = eventOf<Subject>(call)
+      start(simulation, read(event), id, event)
+    }
+    manager.registerGameAction(
+      action({
+        name: 'sequences.start',
+        label: 'Start sequence',
+        params: actions['sequences.start'],
+        run(simulation, params, call) {
+          begin(simulation, params, call)
+          return 'done'
+        },
+        finish: begin,
+      }),
+    )
+    manager.registerGameAction(
+      action({
+        name: 'sequences.skip',
+        label: 'Skip sequence',
+        params: actions['sequences.skip'],
+        run(simulation, _params, call) {
+          const event = eventOf<Subject>(call)
+          skip(simulation, event, read(event), () => event, event.player)
+          return 'done'
+        },
+      }),
       { player: true },
     )
   }
-  return { registerStep, start, update, skip, registerActions }
+  return { registerStep, start, update, skip, stop, running, registerActions }
 }

@@ -3,7 +3,7 @@ import { atom, computed, map, type ReadableAtom } from 'nanostores'
 import type { AtomStore, NestedData, NestedStore, ReadableStore, RecordStore } from '../engine/stores.ts'
 import type { DeepReadonly } from '../content-set/snapshot.ts'
 import type { PlainData, SharedKey, Simulation } from '../engine/types.ts'
-import { validateData } from '../engine/validate.ts'
+import { validateData } from '../lib/validate.ts'
 import { checking } from '../lib/development.ts'
 import { storePaths } from './paths.ts'
 

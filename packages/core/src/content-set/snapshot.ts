@@ -82,3 +82,15 @@ export function swapContent(target: { current: Snapshot; files: Files }, next: S
   target.current = next
   return changed
 }
+
+export function validateContentSet(
+  content: ContentSet,
+  kinds: Iterable<ContentKind>,
+  actions: Parameters<NonNullable<ContentKind['validateSet']>>[1],
+) {
+  for (const kind of kinds)
+    kind.validateSet?.(
+      content.ids(kind).map((id) => content.get(kind, id)),
+      actions,
+    )
+}

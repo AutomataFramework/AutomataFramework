@@ -95,7 +95,7 @@ const routes = Object.entries({
   'packages/3d/tests/features/beautify/': '/looks/',
   'packages/physics/src/movement/capsule.ts': '/capsule/',
   'packages/physics/tests/features/floating-capsule/': '/capsule/',
-  'packages/extensions/src/sequences/steps.ts': '/camera/',
+  'packages/extensions/src/sequence-content/steps.ts': '/camera/',
   'packages/extensions/tests/features/camera-steps-3d/': '/camera/',
   'packages/core/src/requests/sound-position-3d.ts': '/sample-3d/',
   'packages/core/tests/features/audio-3d/': '/sample-3d/',

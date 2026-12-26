@@ -22,10 +22,18 @@ import {
 import { blueprint3D, sceneKinds3D } from '@automataframework/3d/scene'
 import { blueprintSchema3D, compileBlueprint3D, kitLibrary3D } from '@automataframework/build-3d'
 import { registrationOf } from '../packages/core/src/content-set/registry.ts'
-import { contentKinds, figureKinds3D } from './lib/content-kinds.ts'
+import { contentKinds, figureKinds3D, sequenceKind } from './lib/content-kinds.ts'
 import { kindOf, text } from './lib/content-files.ts'
 
 const example = (name: string) => text('docs/examples/' + name + '.json')
+test('the public sequence keeps stable step ids and exposes its editor fields', () => {
+  const source = example('sequence')
+  const value = contentValue(sequenceKind, JSON.parse(source))
+  expect(writeContent(sequenceKind, value)).toBe(source)
+  const shape = registrationOf('sequence', sequenceKind).shape
+  expect(shape?.properties?.holdControls).toMatchSnapshot()
+  expect(value.steps.map((step) => step.id)).toEqual(['cross', 'safe', 'arrival'])
+})
 const kinds = projectKinds(contentKinds)
 const manifest = {
   format: 2,

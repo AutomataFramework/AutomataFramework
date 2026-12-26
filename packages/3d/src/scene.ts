@@ -1,3 +1,4 @@
+export { cutsceneCheck3D } from './camera-content/links.ts'
 export { lookNotes3D } from './look/notes.ts'
 export * from './geometry/index.ts'
 export * from './cameras/projection.ts'
@@ -73,4 +74,4 @@ export {
   onSegment as onSegment2D,
 } from './scene/loops.ts'
 
-export { cameraFades3D, cameraRig3D, useCamera3D, releaseCamera3D } from './camera-rig/rig.ts'
+export { cameraFades3D, type CameraDirector3D, cameraRig3D, useCamera3D, releaseCamera3D } from './camera-rig/rig.ts'

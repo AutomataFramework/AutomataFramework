@@ -1,9 +1,5 @@
-/** Keep this in state.game. A save needs only these three plain tables. */
-export type RuleMemory = {
-  qualities: Record<string, number | boolean>
-  items: Record<string, number>
-  fired: Record<string, number>
-}
+import type { RuleMemory } from '../world/types.ts'
+export type { RuleMemory }
 
 export const createRuleMemory = (): RuleMemory => ({ qualities: {}, items: {}, fired: {} })
 

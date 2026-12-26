@@ -33,6 +33,13 @@ export const condition = z
       atLeast: field(count, { label: 'At least', unit: 'count' }),
       atMost: field(count, { label: 'At most', unit: 'count' }),
     }),
+    z.strictObject({
+      id: recordId,
+      type: typed('near'),
+      who: field(name, { label: 'Who' }),
+      target: field(name, { label: 'Target' }),
+      within: field(z.number().nonnegative(), { label: 'Within', unitless: 'Pixels in 2D, metres in 3D' }),
+    }),
     z.strictObject({ id: recordId, type: typed('custom'), name: named, params }),
   ])
   .superRefine((test, check) => {

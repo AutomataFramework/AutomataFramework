@@ -1,6 +1,11 @@
+import { createSequenceRunner, type SequenceData } from '../../extensions/src/entries/sequences.ts'
+import { registerPathActions } from '../../extensions/src/entries/paths.ts'
 import { expect, test } from 'bun:test'
 import {
   createEngine,
+  sceneLighting,
+  createRuleManager,
+  type Module,
   createSimulation,
   hashState,
   placeSubject,
@@ -21,8 +26,29 @@ const camera = {
   limits: { left: 0, top: 0, width: 100, height: 50 },
   shots: [{ id: 'hill', position2D: { x: 60, y: 40 }, zoom: 3 }],
 }
-const yard = { format: 1, kind: 'scene2D', id: 'yard', objects: [{ id: 'runner', position2D: { x: 20, y: 10 } }] }
-async function run() {
+const yard = {
+  format: 1,
+  kind: 'scene2D',
+  id: 'yard',
+  objects: [
+    { id: 'runner', position2D: { x: 20, y: 10 } },
+    {
+      id: 'lantern',
+      position2D: { x: 5, y: 3 },
+      components: {
+        light3D: {
+          id: 'lamp',
+          type: 'point',
+          position3D: { x: 0, y: 0, z: 0 },
+          range: 3,
+          lumens: 40,
+          colour: '#ffddbb',
+        },
+      },
+    },
+  ],
+}
+async function run(...modules: Module[]) {
   const manifest = {
     format: 1,
     id: 'game',
@@ -36,10 +62,25 @@ async function run() {
   const read = async (path: string) =>
     new TextEncoder().encode(JSON.stringify(path === 'automata.json' ? manifest : path === 'yard.json' ? yard : camera))
   const { plan, content } = await createEngine()
-    .add(module2D({ scene: 'yard' }))
+    .add(module2D({ scene: 'yard' }), ...modules)
     .build({ read })
   return createSimulation(plan, content, { players: 1, seed: 3 })
 }
+
+test('a 2D scene can set weather and flicker a lamp without a 3D module', async () => {
+  using game = await run()
+  const weather = game.plan.actions.get('weather')!
+  const light = game.plan.actions.get('light')!
+  expect(weather.run(game, { atmosphere: 'mist' }, { own: {} })).toBe('done')
+  const call = { own: {} }
+  const params = { light: 'lantern', flicker: 2 }
+  expect(light.run(game, params, call)).toBe('running')
+  expect(game.shared(sceneLighting).weather).toEqual({ id: 'mist', strength: 1 })
+  expect(game.shared(sceneLighting).flicker.lamp).toBeDefined()
+  step(game, [])
+  expect(light.run(game, params, call)).toBe('done')
+  expect(game.shared(sceneLighting).flicker).toEqual({})
+})
 
 test('the camera follows once per tick, respects the still area and clamps its centre', async () => {
   using simulation = await run()
@@ -123,4 +164,46 @@ test('camera, plane and map files reject ambiguous names, invalid ranges and mal
   expect(accepts({ '3,2': cells.slice(1) })).toBe(false)
   expect(accepts({ '0,0': [-1, ...cells.slice(1)] })).toBe(false)
   expect(accepts({ here: cells })).toBe(false)
+})
+
+test('a 2D sequence releases its shot with a cut at the end', async () => {
+  const director = createSequenceRunner(createRuleManager(), [
+    {
+      format: 3,
+      kind: 'sequence',
+      id: 'view',
+      steps: [{ type: 'camera2D', id: 'up', shot: { shot: 'hill', blendTicks: 0 }, ticks: 2 }],
+    },
+  ])
+  using simulation = await run(director)
+  const next = () => {
+    step(simulation, [])
+    return cameraRig2D(simulation, 'follow').position2D
+  }
+  const before = next()
+  director.start(simulation, 'view')
+  expect(next()).toEqual({ x: 60, y: 40 })
+  expect(next()).toEqual({ x: 60, y: 40 })
+  expect(next()).toEqual(before)
+})
+
+test('skipping a timed door step opens the matching route', async () => {
+  const blockers = { version: 0, closed: { runner: true } }
+  const manager = createRuleManager<SequenceData>()
+  registerPathActions(manager, () => blockers)
+  const director = createSequenceRunner(manager, [
+    {
+      format: 3,
+      kind: 'sequence',
+      id: 'gate',
+      skippable: true,
+      steps: [{ id: 'unlock', type: 'call', name: 'door', params: { door: 'runner', open: true, ticks: 8 } }],
+    },
+  ])
+  using game = await run(director)
+  director.start(game, 'gate')
+  step(game, [])
+  expect(blockers.closed.runner).toBe(true)
+  expect(director.skip(game, 'gate')).toBe(true)
+  expect(blockers.closed.runner).toBe(false)
 })

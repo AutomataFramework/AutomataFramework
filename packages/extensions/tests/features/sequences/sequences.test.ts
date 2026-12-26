@@ -140,12 +140,25 @@ test('C20 move, wait, words, waitFor timeout, together, give and run advance on 
   const progress = []
   for (let tick = 0; tick <= 11; tick++) {
     const { game } = recording.push(input)
-    progress.push(game.sequences.runs[0]?.at)
+    progress.push(game.sequences.runs[0]?.places[0]?.path[0])
     expect(game.position2D.x).toBe(Math.min(tick + 1, 3, 11 - tick))
     expect(itemCountOf(game.memory, 'ticket')).toBe(tick === 11 ? 2 : 0)
     for (const name of ['paid', 'rang', 'sequence.board.done']) expect(flagOf(game.memory, name)).toBe(tick === 11)
   }
-  expect(progress).toEqual([0, 0, 1, 1, 1, 2, 2, 3, 3, 4, 4, undefined])
+  expect(progress).toEqual([
+    'step-1',
+    'step-1',
+    'step-2',
+    'step-2',
+    'step-2',
+    'step-3',
+    'step-3',
+    'step-4',
+    'step-4',
+    'step-5',
+    'step-5',
+    undefined,
+  ])
 })
 test('C21 save every tick and replay the ferry to the same hash', () => {
   const { game } = ferry()
@@ -262,7 +275,7 @@ test('C25 only a held player can send sequences.skip', () => {
   }
 })
 test('C26 framework steps reserve camera names, resume and finish', () => {
-  const name = 'camera.move'
+  const name = 'dock.move'
   const shot = { object: 'dock', seconds: 3 }
   const { runner, data, update, read } = setup({ ...scene, steps: [{ ...call, name, params: shot }] })
   expect(() => runner.registerStep('camera.pan', () => 'done')).toThrow(
@@ -281,7 +294,7 @@ test('C26 framework steps reserve camera names, resume and finish', () => {
   update(0)
   const copy = JSON.parse(JSON.stringify(data))
   update(1, copy)
-  expect(copy.sequences.runs[0].own).toEqual([{ left: 1 }])
+  expect(copy.sequences.runs[0].places).toEqual([{ path: ['step-1'], own: { left: 1 } }])
   update(2, copy)
   expect(copy.sequences.runs).toEqual([])
   runner.skip(testSimulation(), clock, data.sequences, () => read(data))
@@ -338,7 +351,7 @@ test('C27 cards wait for the player and words emit one line until spokenTicks', 
     ['', 'bye'],
   ])
   expect(takeFeedback(simulation)).toEqual([{ type: 'line', speaker: '', words: 'bye', ticks: spokenTicks, at: 1 }])
-  expect(data.sequences.runs[0]?.at).toBe(1)
+  expect(data.sequences.runs[0]?.places[0]?.path).toEqual(['step-2'])
   update(spokenTicks + 1)
   expect(data.sequences.runs).toEqual([])
 })
@@ -476,12 +489,12 @@ test('An active walker finishes the segment before reversing direction', () => {
 })
 test('Code files and resumed calls report plain errors', () => {
   const invalid = { ...scene, steps: [{ type: 'say' as const, talk: 'dock', card: 'hello' }] }
-  const problems = sequenceProblems([invalid], {})
-  expect(problems).toEqual(['This sequence is "skippable" and opens a talk, which cannot be skipped for the player.'])
-  expect(() => setup(invalid)).toThrow(new Error(problems[0]))
+  const problems = sequenceProblems([invalid], { paths: [paths] })
+  expect(problems).toEqual(['No dialogue file is named "dock".'])
+  expect(() => setup(invalid)).not.toThrow()
   expect(sequenceProblems([scene], { paths: [paths], items: ['ticket'] })).toEqual([])
   const { data, update } = setup({ ...scene, steps: [call] })
-  data.sequences.runs.push({ file: 'board', at: 0, own: [{ times: 1 }] })
+  Object.assign(data.sequences, { runs: [{ file: 'board', at: 0, own: [{ times: 1 }] }] })
   expect(() => update(1)).toThrow('Register the step "bell" first.')
 })
 test('Late sequences.skip converges and held input stays suppressed until release', () => {

@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### A-27 · Direct a scene
+
+- Use [sequence format 3](docs/examples/sequence.json) to run lanes together, branch, play another sequence and protect a choice from skipping. Saves resume by step id. Old sequences upgrade their camera calls and simultaneous steps on read.
+- Register an action with `action` to share it between rules and scenes. Inspect the current step paths and pending conditions with `running`. Camera steps return control when the scene ends.
+- Game actions can read the current rule event through `call.rule`. Only actions registered with `{ player: true }` accept player commands. Skipping applies objective changes and leaves sounds and bursts silent.
+- No recorded play ends inside a running sequence. No recorded play hashes changed.
+
+<!-- Public API: 95a77bfd2792d383149edd33daf7fcb6c6afeac7c6f9be641ad38d10654d2486 -->
+
 ### A-25i · Groups, reflections and unseen shadow casters
 
 - Fade a whole figure with `drawGroup2D` or place its children under a `group2D` object.

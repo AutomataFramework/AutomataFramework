@@ -1,5 +1,5 @@
 import { checking } from '../lib/development.ts'
-import { validateData } from '../engine/validate.ts'
+import { validateData } from '../lib/validate.ts'
 
 export function storePaths() {
   const names = new WeakMap<object, string | null>()

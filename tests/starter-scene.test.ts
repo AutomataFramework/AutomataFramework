@@ -9,6 +9,9 @@ import {
   type Simulation,
   type SimulationHost,
   createSimulation,
+  createRuleManager,
+  createRuleMemory,
+  gameTick,
   createSimulationHost,
   defineGame,
   drawFrame,
@@ -247,6 +250,16 @@ test('both starter players keep their path and store notices when placed by name
   const second = simulationOf(host)!
   const area = second.shared(deepYard)
   const position3D = area.get().player.position3D
+  for (const view of [first, second]) {
+    const manager = createRuleManager()
+    expect(
+      manager.test(
+        createRuleMemory(),
+        [{ id: 'here', type: 'near', who: 'player', target: 'yard.player', within: 0 }],
+        { view, tick: gameTick(view) },
+      ),
+    ).toBe(true)
+  }
   expect(findSubject(second, 'player')).toMatchObject({ key: 'yard.player', place: position3D })
   area.listen((value) => seen.push(value.player.position3D.x))
   placeSubject(second, 'player', { ...position3D, x: 4 })

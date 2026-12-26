@@ -18,6 +18,8 @@ export type OpenTalk = {
   line: number
   speaker: string
   words: string
+  owner?: string
+  visited?: string[]
   choices?: TalkChoice[]
 }
 export type TalkLogLine = [speaker: string, words: string, chosen?: true]
@@ -45,8 +47,12 @@ function say(
   feedback(simulation, { type: 'line', speaker, words, ticks, at: gameTick(state) })
 }
 
-export function createTalker<Subject = undefined>(manager: RuleManager<Subject>, files: readonly DialogueFile[]) {
-  const [problem] = talkProblems(files)
+export function createTalker<Subject = undefined>(
+  manager: RuleManager<Subject>,
+  files: readonly DialogueFile[],
+  skippable?: ReadonlySet<string>,
+) {
+  const [problem] = talkProblems(files, skippable)
   if (problem) throw new Error(problem)
   const cards = files
     .flatMap(({ id, cards: rows }) => rows.map((card) => ({ file: id, card })))
@@ -68,6 +74,10 @@ export function createTalker<Subject = undefined>(manager: RuleManager<Subject>,
       const { card, file } = target
       const line = card.lines[position]!
       const open: OpenTalk = { file, card: card.id, line: position, speaker: line.speaker ?? '', words: line.words }
+      if (current?.owner) {
+        open.owner = current.owner
+        open.visited = [...new Set([...(current.visited ?? []), current.card])]
+      }
       talks.open[player] = open
       if (position === 0) setFlag(memory, seen(target), true)
       log(talks, [open.speaker, open.words])
@@ -129,6 +139,46 @@ export function createTalker<Subject = undefined>(manager: RuleManager<Subject>,
   ) {
     return turn(simulation, state, talks, memory, who).begin(find(file, card))
   }
+  function finish(
+    simulation: Simulation,
+    talks: Talks,
+    memory: RuleMemory,
+    file: string,
+    card: string,
+    owner: string,
+    opened: boolean,
+    who: Who<Subject>,
+  ) {
+    const player = who.player ?? 0
+    const current = talks.open[player]
+    if (opened && current?.owner !== owner) return
+    let entry = find(file, opened ? current!.card : card)
+    let index = opened ? current!.line + 1 : 0
+    if (opened) {
+      delete talks.open[player]
+      if (entry?.card.lines[index - 1]?.choices) return
+    }
+    const visited = new Set(opened ? current?.visited : [])
+    while (entry) {
+      if (!index && visited.has(entry.card.id)) return
+      visited.add(entry.card.id)
+      setFlag(memory, seen(entry), true)
+      for (const line of entry.card.lines.slice(index)) {
+        log(talks, [line.speaker ?? '', line.words])
+        if (line.then)
+          manager.run(simulation, memory, line.then, {
+            ...who,
+            player,
+            tick: gameTick(simulation),
+            trigger: 'talk',
+            finish: true,
+          })
+        if (line.choices) return
+      }
+      index = 0
+      entry = entry.card.goto ? find(file, entry.card.goto) : undefined
+    }
+  }
   function registerActions(read: (event: RuleEvent<Subject>) => Talks) {
     manager.registerCondition('talk.open', (event) => talkHolds(read(event), event.player ?? 0))
     manager.registerAction(
@@ -163,6 +213,7 @@ export function createTalker<Subject = undefined>(manager: RuleManager<Subject>,
   return {
     start,
     open: openCard,
+    finish,
     say,
     registerActions,
     next(simulation: Simulation, state: Ticking, talks: Talks, memory: RuleMemory, who?: Who<Subject>) {

@@ -34,6 +34,7 @@ export type ContentKind<Value = unknown> = {
   readonly path: string
   /** The shape of the newest format, open to a tool. Wording belongs in `explain`. */
   readonly schema: ZodType<Value>
+  validateSet?(files: readonly unknown[], actions: ReadonlyMap<string, { params: ZodType }>): void
   moreReferences?(value: Value): readonly Reference[]
   check?(value: Value, project: ProjectView): readonly ContentProblem[]
   /** Turns a finding into the kind's own words. `file` is the data as it was written, before any upgrade. */

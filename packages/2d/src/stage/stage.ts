@@ -1,6 +1,9 @@
 import type { ModuleOptions2D } from './options.ts'
 import {
   coreKinds,
+  sceneActions,
+  sceneLighting,
+  doorAction,
   stageCards2D,
   type FilterEntry,
   type Module,
@@ -9,6 +12,7 @@ import {
   type Simulation,
   type Renderer,
   group,
+  doorChanged,
   pagePoint2D,
 } from '@automataframework/core'
 import { type Shown, type Rectangle, insideView, viewOf } from '../renderer/fit.ts'
@@ -26,7 +30,7 @@ import {
   type Stage2D,
 } from '../renderer/renderer.ts'
 import { gameArea, sortLayers, stageUnits } from '../camera/projection.ts'
-import { cameraForFrame, cameraRig2D, cameraState2D, between } from '../camera/rig.ts'
+import { cameraForFrame, cameraRig2D, cameraState2D, cameraDirector2D, between } from '../camera/rig.ts'
 import { cameras2D } from '../scene/cameras.ts'
 import { path2D } from '../scene/path.ts'
 import { tilemap2D } from '../scene/tilemap.ts'
@@ -55,6 +59,7 @@ export function module2D(options: ModuleOptions2D = {}): Module {
   }
   return {
     name: '2d',
+    camera2D: cameraDirector2D,
     offers: { shaders: names },
     build(engine) {
       engine
@@ -70,7 +75,15 @@ export function module2D(options: ModuleOptions2D = {}): Module {
           ...(names.length ? [coreKinds.shader] : []),
         )
         .traits(sprite2D, shape2D, label2D, spriteStyle2D, plane2D)
-        .shared(stage2D, stageCards2D, cameraState2D, tileBlocks, ...(subjects?.keys ?? []))
+        .actions(
+          ...sceneActions,
+          doorAction((simulation, id, opened) => {
+            if (!subjects) throw Error('Name the scene that holds the door.')
+            subjects.finder.change2D(simulation, id, { visible: !opened })
+            simulation.trigger(doorChanged, { id, open: opened })
+          }),
+        )
+        .shared(sceneLighting, stage2D, stageCards2D, cameraState2D, tileBlocks, ...(subjects?.keys ?? []))
         .subjects(...(subjects ? [subjects.finder] : []))
         .systems({
           onTick: scene ? [group('camera 2D', [follow], { phase: 'late' })] : [],

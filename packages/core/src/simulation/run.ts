@@ -29,7 +29,7 @@ import type { Start } from '../world/types.ts'
 import { inputFrame, startingPlayers, setInputs, runInputCommands } from '../input-frame/input.ts'
 import { loadedState, savedState } from '../tweens/saved.ts'
 import { resources } from '../shared/shared.ts'
-import { validateData } from '../engine/validate.ts'
+import { validateData } from '../lib/validate.ts'
 
 export function initialState<GameState>(start: Start, game: GameState): SimulationState<GameState> {
   return {

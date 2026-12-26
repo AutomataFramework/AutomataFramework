@@ -417,6 +417,12 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Hold controls while commands still run | `packages/core/tests/features/game/holds.test.ts` | "A hold hides controls from gameplay and drawing while commands and recordings keep the originals" |
 | Resume a choice from a save and replay the conversation | `packages/extensions/tests/features/talk/talk.test.ts` | "A choice and its closing command survive save, load and replay with raw controls" |
 | Correct a late choice online | `packages/extensions/tests/features/talk/talk.test.ts` | "Late talk commands converge to the on-time confirmed hash" |
+| Skip dialogue and rule effects while keeping goal changes | `packages/extensions/tests/features/sequences/director.test.ts` | "skipped rule and dialogue actions update goals without playing sound or effects" |
+| Flicker a nested lamp before it goes dark | `packages/3d/tests/features/camera/rig.test.ts` | "a nested lamp flickers before switching off and lights immediately when switching on" |
+| Resume a scene from a surviving checkpoint | `packages/extensions/tests/features/sequences/director.test.ts` | "a missing saved step resumes at its checkpoint or at the beginning" |
+| Keep a protected choice open while Skip is held | `packages/extensions/tests/journeys/director.spec.ts` | "a held skip cannot answer a protected question before or after loading" |
+| Replay legacy cutscenes using the camera rig | `packages/3d/tests/features/camera/rig.test.ts` | "the six legacy calls replay the A-26 requests pose for pose" |
+| Return the 2D camera to play | `packages/2d/tests/camera.test.ts` | "a 2D sequence releases its shot with a cut at the end" |
 | Save a ferry crossing mid-step and replay it | `packages/extensions/tests/features/sequences/sequences.test.ts` | "C21 save every tick and replay the ferry to the same hash" |
 | Read goals, discoveries, dialogue and live controls | `packages/shell/tests/journeys/journal.spec.ts` | "C58–C65 C88 C92 C95 C103 Journal and live tips" |
 | Read a tip after a hold and wait for space | `packages/shell/tests/journeys/journal.spec.ts` | "C65 C93 A held tip waits for space and speaks only once" |

@@ -1,4 +1,14 @@
-import { type Simulation, hudEvent, type RuleManager, type RuleMemory, flagOf, setFlag } from '@automataframework/core'
+import {
+  action,
+  type ActionCall,
+  type Simulation,
+  hudEvent,
+  type RuleManager,
+  type RuleMemory,
+  flagOf,
+  setFlag,
+} from '@automataframework/core'
+import type { z } from 'zod'
 import { actions } from './actions.ts'
 import type { Goal, GoalsFile } from './schema.ts'
 
@@ -9,6 +19,7 @@ const done = (memory: RuleMemory, id: string) => flagOf(memory, `goal.${id}.done
 function status(file: GoalsFile, memory: RuleMemory, goal: Goal): GoalStatus {
   if (done(memory, goal.id)) return 'done'
   if (flagOf(memory, `goal.${goal.id}.closed`)) return 'closed'
+  if (flagOf(memory, `goal.${goal.id}.open`)) return 'open'
   const required = (id: string) => !goal.final || !file.goals.some((one) => one.id === id && one.optional)
   if (goal.needs?.some((id) => required(id) && !done(memory, id))) return 'locked'
   if (goal.needsAny?.some(required) && !goal.needsAny.some((id) => done(memory, id))) return 'locked'
@@ -40,6 +51,28 @@ export function finalDone(file: GoalsFile, memory: RuleMemory): boolean {
 }
 
 export function registerGoalActions<Subject>(manager: RuleManager<Subject>, file: GoalsFile): void {
+  function objective(simulation: Simulation, params: z.infer<typeof actions.objective>, { rule }: ActionCall) {
+    if (!rule) throw Error('Run objective from a rule or sequence.')
+    const { memory } = rule
+    const { goal } = params
+    if (!file.goals.some((row) => row.id === goal)) throw Error('Unknown goal "' + goal + '".')
+    setFlag(memory, 'goal.' + goal + '.open', params.status === 'open')
+    setFlag(memory, 'goal.' + goal + '.done', params.status === 'done')
+    setFlag(memory, 'goal.' + goal + '.closed', params.status === 'closed')
+    hudEvent(simulation, 'goal.changed')
+  }
+  manager.registerGameAction(
+    action({
+      name: 'objective',
+      label: 'Set objective',
+      params: actions.objective,
+      run(simulation, params, call) {
+        objective(simulation, params, call)
+        return 'done'
+      },
+      finish: objective,
+    }),
+  )
   manager.registerAction(
     'goals.complete',
     ({ simulation, memory }, params) => completeGoal(simulation, file, memory, params['id'] as string),

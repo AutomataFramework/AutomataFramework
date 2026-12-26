@@ -65,7 +65,7 @@ describe('primaryRoute', () => {
     expect(primaryRoute(['packages/tools/tests/lib/install-3d.ts'])).toBe('/starter-3d/')
     expect(primaryRoute(['packages/3d/src/camera-modes/orbit.ts'])).toBe('/orbit/')
     expect(primaryRoute(['packages/3d/src/draw/beautify.ts'])).toBe('/looks/')
-    expect(primaryRoute(['packages/extensions/src/sequences/steps.ts'])).toBe('/camera/')
+    expect(primaryRoute(['packages/extensions/src/sequence-content/steps.ts'])).toBe('/camera/')
     expect(primaryRoute(['packages/extensions/tests/features/camera-steps-3d/steps.test.ts'])).toBe('/camera/')
     expect(primaryRoute(['packages/core/src/requests/sound-position-3d.ts'])).toBe('/sample-3d/')
     expect(primaryRoute(['packages/core/src/numbers/vector-3d.ts'])).toBe('/sectors/')

@@ -1,9 +1,33 @@
 import { expect, test } from 'bun:test'
-import { newState, step, serialize, restoreState } from '@automataframework/core'
+import { simulationOf, newState, step, serialize, restoreState } from '@automataframework/core'
 import { bodyPosition3D, worldQuery3D } from '@automataframework/physics'
 import { worldQuestions3D } from '../../../src/index.ts'
-import { setPortal3D } from '../../../src/play.ts'
+import { portalAction3D, setPortal3D } from '../../../src/play.ts'
 import { inHarbour, paths, quay, yard, start, type HarbourState } from '../../fixtures/harbour/game.ts'
+
+test('timed and skipped portal actions switch the collider and blocker together', () =>
+  inHarbour((game, own) => {
+    let state = newState(game, start, own)
+    const portal = portalAction3D(() => state.game.blockers)
+    const from = { x: 7.4, y: 0.6, z: -1 }
+    function check(closed: boolean) {
+      expect(state.game.blockers.closed.gate).toBe(closed)
+      expect(worldQuery3D(own).sight(from, { ...from, z: 1 })?.body === 'gate').toBe(closed)
+    }
+    for (const skip of [false, true])
+      for (const open of [true, false]) {
+        const params = { door: 'gate', open, ticks: 2 }
+        const call = { own: {} }
+        expect(portal.run(simulationOf(own)!, params, call)).toBe('running')
+        check(open)
+        if (skip) portal.finish!(simulationOf(own)!, params, call)
+        else {
+          state = step(game, state, [])
+          expect(portal.run(simulationOf(own)!, params, call)).toBe('done')
+        }
+        check(!open)
+      }
+  }))
 
 test('PHY-74 the gate stops physics, sight and routing together across a save', () =>
   inHarbour((game, own) => {

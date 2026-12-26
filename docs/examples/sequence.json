@@ -1,0 +1,83 @@
+{
+  "format": 3,
+  "id": "bridge",
+  "uid": "uid://9sosmmk8k546g",
+  "kind": "sequence",
+  "holdControls": false,
+  "skippable": true,
+  "steps": [
+    {
+      "id": "cross",
+      "type": "parallel",
+      "maxTicks": 180,
+      "lanes": [
+        {
+          "id": "guide",
+          "steps": [
+            {
+              "id": "greeting",
+              "type": "if",
+              "when": [
+                {
+                  "id": "met",
+                  "type": "flag",
+                  "name": "met",
+                  "value": true
+                }
+              ],
+              "then": [
+                {
+                  "id": "hello",
+                  "type": "say",
+                  "words": "Welcome back."
+                }
+              ],
+              "else": [
+                {
+                  "id": "welcome",
+                  "type": "say",
+                  "words": "Watch your step."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "river",
+          "steps": [
+            {
+              "id": "wind",
+              "type": "call",
+              "name": "sound",
+              "params": {
+                "sound": "harbour-wind",
+                "volume": 0.5
+              }
+            },
+            {
+              "id": "rise",
+              "type": "wait",
+              "ticks": 90
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "safe",
+      "type": "checkpoint"
+    },
+    {
+      "id": "arrival",
+      "type": "block",
+      "skippable": false,
+      "steps": [
+        {
+          "id": "arrive",
+          "type": "say",
+          "words": "You made it across."
+        }
+      ]
+    }
+  ]
+}

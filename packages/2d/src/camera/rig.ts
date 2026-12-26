@@ -15,6 +15,7 @@ import {
   lerp,
   lerp2D,
   sharedObject,
+  directShots,
   shotStack,
   smoothStep,
 } from '@automataframework/core'
@@ -148,3 +149,10 @@ export function cameraForFrame(simulation: SimulationView, settings?: string) {
   if (rig.current || !settings) return rig.current
   return destination(simulation, simulation.content(cameras2D, settings))
 }
+
+export const cameraDirector2D = directShots<Simulation, CameraRequest2D>(
+  (simulation) => simulation.shared(cameraState2D).rig,
+  useCamera2D,
+  releaseCamera2D,
+)
+export type CameraDirector2D = typeof cameraDirector2D

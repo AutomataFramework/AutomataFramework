@@ -1,4 +1,13 @@
-import { type Module, type Simulation, group, sharedObject, Events, observe } from '@automataframework/core'
+import { setShapeEnabled2D } from '../bodies-2d/bodies.ts'
+import {
+  doorChanged,
+  type Module,
+  type Simulation,
+  group,
+  sharedObject,
+  Events,
+  observe,
+} from '@automataframework/core'
 import { z } from 'zod'
 import { type PhysicsSource, loadSnapshot, saveSnapshot, snapshot } from '../shared/snapshot.ts'
 import {
@@ -88,7 +97,16 @@ export function physicsModule2D(
       target
         .kinds(physicsKinds2D.physics2D, physicsKinds2D.movement2D)
         .shared(world)
-        .observers(observe(Events.contentReloaded, reloadScene))
+        .observers(
+          observe(Events.contentReloaded, reloadScene),
+          observe(doorChanged, (simulation, { id, open }) => {
+            const live = liveWorld2D(simulation)
+            const handle = live.bodies.get(id)
+            if (handle === undefined) return
+            const colliderCount = live.world.getRigidBody(handle).numColliders()
+            for (let index = 0; index < colliderCount; index++) setShapeEnabled2D(simulation, id, index, !open)
+          }),
+        )
         .systems({
           onStart: [
             (simulation) => {

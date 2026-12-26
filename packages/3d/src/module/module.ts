@@ -1,3 +1,5 @@
+import { drawnRig, prepareRig } from '../cameras/drawing/prepare.ts'
+import type { CameraQuery } from '../cameras/drawing/frame.ts'
 import { cameraState3D, cameraDirector3D, cameraBlendTicks3D } from '../camera-rig/rig.ts'
 import { path3D } from '../camera-content/path.ts'
 import { sprite3D } from '../scene/sprite-entity.ts'
@@ -54,6 +56,7 @@ export type ModuleOptions3D<Source extends ShaderModule = ShaderModule> = {
   shaders?: readonly Source[]
   scene?: string
   look?: string
+  cameraQuery3D?: CameraQuery
   beforeDraw3D?(draws: FrameDraws3D, renderer: Renderer): void
 }
 export type Render3D = Stage3D
@@ -108,8 +111,14 @@ async function readScene(manifest: Manifest, read: Reader, id: string) {
   }
 }
 
+/** Opacity by owner for custom draws that bypass automatic scene submission. */
+export function drawnCameraFades3D(renderer: Renderer): Readonly<Record<string, number>> {
+  const drawing = renderer.shared(commands3D)
+  return drawing.rig?.shot === drawing.shot ? drawing.rig.fades : {}
+}
+
 type Subjects = ReturnType<typeof sceneSubjects3D>
-function begin(simulation: SimulationView, renderer: Renderer, subjects?: Subjects) {
+function begin(simulation: SimulationView, renderer: Renderer, subjects?: Subjects, query?: CameraQuery) {
   const stage = renderer.shared(render3D) as Opened
   stage.begin()
   const weather = simulation.shared(sceneLighting).weather
@@ -125,7 +134,12 @@ function begin(simulation: SimulationView, renderer: Renderer, subjects?: Subjec
         position3D: { x: origin.x + position3D.x, y: origin.y + position3D.y, z: origin.z + position3D.z },
       })
   }
-  if (stage.scene) drawScene3D(renderer, subjects?.movedScene(simulation) ?? stage.scene)
+  const scene = subjects?.movedScene(simulation) ?? stage.scene
+  const drawing = renderer.shared(commands3D)
+  const prepared = prepareRig(simulation, renderer, scene, query)
+  drawing.rig = prepared
+  if (prepared) drawing.shot = prepared.shot
+  if (stage.scene && scene) drawScene3D(renderer, scene, prepared && { fade: prepared.fades })
   drawEntities3D(simulation, renderer)
 }
 
@@ -165,7 +179,7 @@ export function module3D<Source extends ShaderModule = ShaderModule>(
         )
         .traits(sprite3D, rig3D, pose3D, clips3D, attachedTo3D, heldSocket3D)
         .actions(...sceneActions)
-        .shared(picking, sceneLighting, render3D, commands3D, cameraState3D, ...(subjects?.keys ?? []))
+        .shared(picking, sceneLighting, render3D, commands3D, cameraState3D, drawnRig, ...(subjects?.keys ?? []))
         .subjects(...(subjects ? [subjects.finder] : []))
         .systems({
           onTick: [
@@ -184,7 +198,11 @@ export function module3D<Source extends ShaderModule = ShaderModule>(
             group('follow sockets 3D', [followSockets3D], { phase: 'late', after: ['step clips 3D'] }),
           ],
           onPrepare: [
-            group('begin 3D', [(simulation, renderer) => begin(simulation, renderer, subjects)], { before: ['*'] }),
+            group(
+              'begin 3D',
+              [(simulation, renderer) => begin(simulation, renderer, subjects, options.cameraQuery3D)],
+              { before: ['*'] },
+            ),
             group(
               'place lights 3D',
               [

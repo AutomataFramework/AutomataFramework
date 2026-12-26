@@ -11,6 +11,14 @@ import {
 } from '@automataframework/3d/scene'
 import { heightAt2D, type Triangle2D } from '../plan/polygon-geometry.ts'
 
+export type CompiledSectors3D = Omit<ReturnType<typeof buildShell>, 'failures'> & {
+  sectors: ReturnType<typeof meshSector>[]
+}
+
+export function point3D([x, z]: Point2D, y: number) {
+  return { x, y, z }
+}
+
 export const standingHeight = 1.2 + 0.5
 export function floorAt(sector: Sector3D, p: Point2D) {
   return heightAt2D(sector.floor, sector.floorSlope2D, sector.loop2D[0]!, p)
@@ -187,9 +195,12 @@ export function buildShell(plan: SectorsPlan3D) {
       if (next && !routes.has(next)) routes.set(next, [...path, next])
     }
   }
-  const revision = bakeDigest3D(JSON.stringify(canonical(plan)))
+  // The optional mesh has its own manifest entry. It does not change the shell or light.
+  const { navigationMesh, ...geometry } = plan
+  const revision = bakeDigest3D(JSON.stringify(canonical(geometry)))
   return {
     id: plan.id,
+    ...(navigationMesh && { navigationMesh }),
     ...(plan.palette && { palette: plan.palette }),
     start: plan.start,
     reach: plan.reach,

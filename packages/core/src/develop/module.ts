@@ -75,6 +75,7 @@ export function developModule(options: Options = {}): Module {
             if (mode === 'production' || (import.meta as { env?: { PROD?: boolean } }).env?.PROD) return
             const prior = own.parts.get(debugging) as ReturnType<typeof attach> | undefined
             const session = attach(simulation, options)
+            if (prior) session.director.mark(prior.director.marks)
             for (const listener of prior?.samples.listeners ?? []) session.samples.listeners.add(listener)
             own.parts.set(debugging, session)
             own.parts.set(commandSource, session.commands)
@@ -90,6 +91,7 @@ export function developModule(options: Options = {}): Module {
                   { game: loadedIn(own)?.manifest.id ?? simulation.plan.id, build: '' },
                   {
                     beforeTick: (travel) => {
+                      session.samples.beforeTick()
                       session.files.before(travel.tick)
                       const check = session.director.watch(travel)
                       return () => {

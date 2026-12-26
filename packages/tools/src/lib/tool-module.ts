@@ -63,7 +63,9 @@ export type ToolModule = {
   readonly commands?: readonly ToolCommand[]
   readonly kinds?: readonly ContentKind[]
   readonly checks?: readonly ((project: ProjectView) => readonly ContentProblem[])[]
+  /** Reserved for export in A-31b. */
   readonly targets?: readonly ExportTarget[]
+  /** Reserved for project skills in A-35. */
   readonly skills?: readonly string[]
   readonly builds?: readonly BuildStep[]
 }

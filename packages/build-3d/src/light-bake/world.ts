@@ -1,9 +1,8 @@
 import { length3D, subtract3D, type Vector3D } from '@automataframework/core'
 import { crossProduct2D as cross, loopEdges2D as edges, type Point2D } from '@automataframework/3d/scene'
-import { floorAt, ceilingAt } from '../plan-compile/compile.ts'
-import type { CompiledSectors3D } from '../plan-compile/check.ts'
-import { surfaceSpans3D, point3D } from '../surfaces/spans.ts'
-import { stepRamp } from '../surfaces/build.ts'
+import { floorAt, ceilingAt, point3D, type CompiledSectors3D } from '../plan-compile/compile.ts'
+import { surfaceSpans3D } from '../surfaces/spans.ts'
+import { stepRamp } from '../plan-compile/ramps.ts'
 
 function centre(points: Point2D[]): Point2D {
   return [
@@ -29,6 +28,9 @@ export function buildWorld3D(plan: CompiledSectors3D, closedDoors: readonly stri
     floorOwner: owners[sector.id + '-floor']!,
     ceilingOwner: owners[sector.id + '-ceiling'],
   }))
+  const navigationLinks3D = sectors.flatMap(({ components }) =>
+    components?.navigationLink3D ? [components.navigationLink3D] : [],
+  )
   const walls = plan.walls.map((wall) => ({ ...wall, owner: owners[wall.id]! }))
   const portals = plan.portals.map((portal) => ({
     ...portal,
@@ -122,6 +124,7 @@ export function buildWorld3D(plan: CompiledSectors3D, closedDoors: readonly stri
     portals,
     lightAreas,
     paths,
+    ...(navigationLinks3D.length && { navigationLinks3D }),
     positions3D: [...positions.values()],
     clearances,
   }

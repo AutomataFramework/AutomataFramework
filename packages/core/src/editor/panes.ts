@@ -39,6 +39,7 @@ export function editorLayer(renderer: Renderer, canvas: HTMLCanvasElement, open:
   function clear() {
     picks.panes.clear()
     delete picks.main.gizmo
+    delete picks.main.overlay
     pending.length = 0
   }
   const layer = canvas.ownerDocument.createElement('canvas')
@@ -121,7 +122,7 @@ export function editorLayer(renderer: Renderer, canvas: HTMLCanvasElement, open:
         context.restore()
       }
       if (frame.read && wanted.some((mark) => mark.type === 'outline' || mark.behind !== 'onTop'))
-        void frame.read().then(paint)
+        selected.overlay = frame.read().then(paint)
       else paint()
     }
     if (!panes?.length) marks(main, { left: 0, top: 0, width, height })

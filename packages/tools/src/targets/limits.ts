@@ -26,11 +26,15 @@ export function checkLimits(files: readonly ExportFile[], limits: ExportLimits) 
   }
 }
 
-const absolute =
-  /(?:\b(?:src|srcset|href|poster|action)\s*=\s*|\b(?:url|fetch|import|importScripts|new\s+URL)\(\s*|\bfrom\s*|["'](?:path|src|href|url|file)["']\s*:\s*)["']?(?:\/|[a-z]:[\\/]|file:|https?:\/\/)/i
+const absoluteAsset =
+  /(?:\b(?:from|import)\s+|\b(?:fetch|import|importScripts|new\s+URL)\(\s*|["'](?:path|src|file)["']\s*:\s*)["'](?:\/|[a-z]:[\\/]|file:|https?:\/\/)/i
+const absoluteMarkup = /(?:\b(?:src|srcset|poster|action)\s*=\s*|\burl\(\s*)["']?(?:\/|[a-z]:[\\/]|file:|https?:\/\/)/i
+const absoluteLink = /(?:\bhref\s*=\s*["']?|["'](?:href|url)["']\s*:\s*["'])(?:\/|[a-z]:[\\/]|file:)/i
 
 export function checkRelative(path: string, bytes: Uint8Array) {
   if (!/\.(?:html?|css|[cm]?js|svg|json|webmanifest|xml|txt)$/i.test(path)) return
-  const found = absolute.exec(new TextDecoder().decode(bytes))
+  const text = new TextDecoder().decode(bytes)
+  const markup = /\.(?:html?|css|svg|xml)$/i.test(path)
+  const found = absoluteAsset.exec(text) ?? absoluteLink.exec(text) ?? (markup && absoluteMarkup.exec(text))
   if (found) throw Error(path + ' uses an absolute path (' + found[0] + '). Use a relative path for itch.')
 }

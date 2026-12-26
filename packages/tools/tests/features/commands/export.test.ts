@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync 
 import { dirname, join } from 'node:path'
 import { unzipSync } from 'fflate'
 import { coreKinds, writeContent, type Sha256 } from '@automataframework/core'
-import { exportGame, exportKind } from '../../../src/index.ts'
+import { check, exportGame, exportKind } from '../../../src/index.ts'
 import { checkLimits, checkRelative, itchLimits } from '../../../src/targets/limits.ts'
 import { asWritten, mcp, templateGame } from '../../lib/tools.ts'
 
@@ -197,6 +197,50 @@ test('itch enforces host budgets and relative references before packaging', () =
     ['data.json', '{"path":"C:/bad"}'],
   ] as const)
     expect(() => checkRelative(path, new TextEncoder().encode(text))).toThrow(path)
+})
+
+test('itch allows expressions, relative imports and external links', () => {
+  for (const [path, text] of [
+    ['main.js', 'const x = step.from/2'],
+    ['main.js', 'new URL(/* base */ "./a.js", import.meta.url)'],
+    ['main.js', 'import(/* @vite-ignore */ "./a.js")'],
+    ['index.html', '<a href="https://example.com">Credits</a>'],
+    ['data.json', '{"url":"https://automataframework.com"}'],
+  ] as const)
+    expect(() => checkRelative(path, new TextEncoder().encode(text)), text).not.toThrow()
+})
+
+test('itch rejects absolute assets and module loads', () => {
+  for (const [path, text] of [
+    ['data.json', '{"url":"/assets/x.png"}'],
+    ['index.html', '<a href="file:///game.html">Game</a>'],
+    ['data.json', JSON.stringify({ file: 'C:\\images\\x.png' })],
+    ['main.js', 'import game from "/mod.js"'],
+    ['main.js', 'import("https://example.com/game.js")'],
+    ['main.js', 'import game from "https://example.com/game.js"'],
+    ['index.html', '<script src=https://example.com/game.js></script>'],
+  ] as const)
+    expect(() => checkRelative(path, new TextEncoder().encode(text)), text).toThrow(path)
+})
+
+test.each(['web', 'itch'])('check reports collisions with the built-in %s target', async (id) => {
+  const { cwd, write } = fixture()
+  write('automata.config.ts', `export default {modules:[{name:'extra',targets:[{id:'${id}',tags:['${id}']}]}]}`)
+  const message = 'Export target ' + id + ' is declared by both automata and extra.'
+  const result = await asWritten(cwd, ['check'])
+  expect(result.code).toBe(1)
+  expect(result.said).toContain(message)
+  await expect(check.run({}, { cwd, env: {}, say: () => {} })).rejects.toThrow(message)
+})
+
+test('web refuses an existing output with different paths and the same file count', async () => {
+  const { command, path, read } = fixture()
+  expect((await command('web')).code).toBe(0)
+  renameSync(path('dist/web/index.html'), path('dist/web/other.html'))
+  const again = await command('web')
+  expect(again.code).toBe(1)
+  expect(again.said).toContain('Choose an empty output folder.')
+  expect(read('dist/web/other.html')).toBe('<main>Play</main>')
 })
 
 test('uninstalled targets name the missing package and itch never downloads butler', async () => {

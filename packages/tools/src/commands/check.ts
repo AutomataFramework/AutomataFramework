@@ -1,7 +1,7 @@
 import { ok } from '../lib/result.ts'
 import type { Io } from '../lib/command-types.ts'
 import { inspectProject } from '../project/check.ts'
-import { exportTools } from './targets.ts'
+import { exportTools } from '../targets/targets.ts'
 import { checkInput, type CheckInput } from '../lib/check-input.ts'
 
 export const check = {

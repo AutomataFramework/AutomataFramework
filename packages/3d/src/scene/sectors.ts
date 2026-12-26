@@ -17,17 +17,43 @@ const surface = z.strictObject({
   condition: field(z.enum(['pristine', 'weathered', 'worn']).optional(), { label: 'Condition' }),
 })
 const loop = z.array(point).min(3)
+export const navigationLink3D = z.strictObject({
+  from3D: field(position, { label: 'Start', ...place3D }),
+  to3D: field(position, { label: 'End', ...place3D }),
+  type: field(z.enum(['jump', 'climb', 'ladder', 'portal']), { label: 'Move' }),
+  cost: field(number.positive(), { label: 'Cost', unitless: 'Travel cost' }),
+})
+export const navigationObstacle3D = z.strictObject({
+  radius: field(number.positive(), { label: 'Radius', unit: 'metre' }),
+})
 const sector = z
   .strictObject({
     id: ownId,
     region: field(id, { label: 'Region' }),
     use: field(z.enum(['outside', 'interior', 'roofed']), { label: 'Use' }),
-    components: z.strictObject({ navigation3D: navigation3D.optional() }).optional(),
+    components: z
+      .strictObject({
+        navigation3D: navigation3D.optional(),
+        navigationLink3D: navigationLink3D.optional(),
+        navigationObstacle3D: navigationObstacle3D.optional(),
+      })
+      .optional(),
     walkable: field(z.boolean(), { label: 'Walkable' }),
-    loop2D: field(loop, { label: 'Outline', unit: 'metre', control: 'polygon2D' }),
+    loop2D: field(
+      loop.meta({
+        examples: [
+          [
+            [0, 0],
+            [4, 0],
+            [0, 4],
+          ],
+        ],
+      }),
+      { label: 'Outline', unit: 'metre', control: 'polygon2D' },
+    ),
     holes2D: field(z.array(loop).optional(), { label: 'Holes', unit: 'metre', control: 'polygon2D' }),
-    floor: field(number, { label: 'Floor height', unit: 'metre' }),
-    ceiling: field(number, { label: 'Ceiling height', unit: 'metre' }),
+    floor: field(number.meta({ examples: [0] }), { label: 'Floor height', unit: 'metre' }),
+    ceiling: field(number.meta({ examples: [3] }), { label: 'Ceiling height', unit: 'metre' }),
     floorSlope2D: field(point.optional(), { label: 'Floor slope', ...slope }),
     ceilingSlope2D: field(point.optional(), { label: 'Ceiling slope', ...slope }),
     surfaces: z.strictObject({
@@ -110,6 +136,7 @@ export const sectorsSchema3D = z
     ...envelope('sectors3D', 1, id),
     palette: field(z.string().min(1).optional(), { label: 'Palette' }),
     seed: field(z.int(), { label: 'Seed', unitless: 'Any whole number' }),
+    navigationMesh: field(z.boolean().optional(), { label: 'Bake a navigation mesh' }),
     start: field(id, { label: 'First sector' }),
     reach: field(z.array(id), { label: 'Must be reachable' }),
     sectors: z.array(sector).min(1),

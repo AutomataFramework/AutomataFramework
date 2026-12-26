@@ -1,8 +1,6 @@
 import { z } from 'zod'
 import { createContentOps, deleteContentOps, referenceGraph, projectView, type Json } from '@automataframework/core'
-import { finish, tried } from '../edit/edit.ts'
-import { gate } from '../export/check.ts'
-import { readProject } from '../export/read-project.ts'
+import { finish, projectForEdit, tried } from '../edit/edit.ts'
 import { fail, ok } from '../lib/result.ts'
 import type { Io } from '../lib/command-types.ts'
 import { located } from './references.ts'
@@ -20,7 +18,7 @@ const creation = target.extend({
 
 async function change(action: 'create' | 'delete', { kind, id, values }: z.output<typeof creation>, io: Io) {
   const { cwd } = io
-  const project = readProject(cwd, (await gate(cwd)).kinds)
+  const project = await projectForEdit(cwd)
   const definition = project.kinds.get(kind)
   if (!definition)
     return fail([

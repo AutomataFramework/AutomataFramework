@@ -13,4 +13,12 @@ export {
   stopMusic,
   takeSounds,
   listenFrom2D,
+  engineFor,
+  developModule,
+  rendererHost,
+  drawFrame,
+  serveRemote,
+  memoryPorts,
+  connectRemote,
 } from '../../src/index.ts'
+export { snapshotOf } from '../../src/content-set/snapshot.ts'

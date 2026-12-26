@@ -14,6 +14,7 @@ For tests that assemble a title at runtime, the table shows the title expression
 | --- | --- | --- |
 | Scrub a long recording and start a new branch | `packages/core/tests/features/develop/travel.test.ts` | "the last 600 ticks each cost at most 29 updates, including the partial first interval" |
 | Inspect each change in a frame and seek silently | `packages/core/tests/features/develop/travel.test.ts` | "a renderer watches three steps per draw, pauses the game and suppresses seek effects" |
+| Rewind a restarted game before its next draw | `packages/core/tests/features/develop/travel.test.ts` | "a renderer can rewind a new game before its first draw" |
 | Find a failed rule without changing the game | `packages/core/tests/features/develop/travel.test.ts` | "only a listening tool evaluates later conditions and sees failed rules without changing hashes" |
 | Inspect rules after hitstop and rewind | `packages/core/tests/features/develop/travel.test.ts` | "rule history uses input frames across hitstop and drops the old branch" |
 | Reject a snapshot from a discarded future | `packages/core/tests/features/develop/travel.test.ts` | "a snapshot beyond the branch cannot change the next recorded frame" |

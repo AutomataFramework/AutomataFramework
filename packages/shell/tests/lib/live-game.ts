@@ -16,6 +16,18 @@ const packages = fileURLToPath(new URL('../../../', import.meta.url))
 const shellDir = join(packages, 'shell')
 const at = (path: string): string => join(packages, path)
 
+export const liveGameAliases = [
+  { find: '@automataframework/extensions', replacement: at('extensions/src/entries') },
+  { find: '@automataframework/shell/kit', replacement: at('shell/src/kit.ts') },
+  { find: /^@automataframework\/core\/browser$/, replacement: at('core/src/browser.ts') },
+  { find: /^@automataframework\/core\/render$/, replacement: at('core/src/render.ts') },
+  { find: /^@automataframework\/core$/, replacement: at('core/src/index.ts') },
+  { find: /^@automataframework\/2d$/, replacement: at('2d/src/index.ts') },
+  { find: /^@automataframework\/rooms\/same-browser$/, replacement: at('rooms/src/same-browser.ts') },
+  { find: /^@automataframework\/shell\/live$/, replacement: at('shell/src/live.ts') },
+  { find: /^@automataframework\/shell$/, replacement: at('shell/src/index.ts') },
+]
+
 /** Starts the dev server on a fresh copy of the test game. `dir` is the copy, whose `public/` a journey may change. */
 export async function devGame(): Promise<{ dir: string; url: string; close(): Promise<void> }> {
   // Under the shell, so the copy finds the same packages the test game does, but not in a node_modules folder, whose
@@ -36,17 +48,7 @@ export async function devGame(): Promise<{ dir: string; url: string; close(): Pr
     logLevel: 'silent',
     plugins: [tailwindcss(), svelte(), automata()],
     resolve: {
-      alias: [
-        ...debugAliases,
-        { find: '@automataframework/extensions', replacement: at('extensions/src/entries') },
-        { find: '@automataframework/shell/kit', replacement: at('shell/src/kit.ts') },
-        { find: /^@automataframework\/core\/browser$/, replacement: at('core/src/browser.ts') },
-        { find: /^@automataframework\/core\/render$/, replacement: at('core/src/render.ts') },
-        { find: /^@automataframework\/core$/, replacement: at('core/src/index.ts') },
-        { find: /^@automataframework\/2d$/, replacement: at('2d/src/index.ts') },
-        { find: /^@automataframework\/shell\/live$/, replacement: at('shell/src/live.ts') },
-        { find: /^@automataframework\/shell$/, replacement: at('shell/src/index.ts') },
-      ],
+      alias: [...debugAliases, ...liveGameAliases],
     },
     // The debug library's stand-in loaders are aliases, which the dependency optimizer does not apply: it is left out.
     optimizeDeps: { exclude: ['@mori2003/jsimgui'] },

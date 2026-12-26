@@ -45,6 +45,25 @@ export async function oneAtATime<Result>(lock: string, job: () => Promise<Result
 
 const at = (path: string): string => join(packages, path)
 
+export const buildGameAliases = [
+  ...['base-3d', 'characters-3d', 'worlds', 'physics'].map((name) => ({
+    find: new RegExp('^@automataframework/' + name + '$'),
+    replacement: at(name + '/src/index.ts'),
+  })),
+  { find: /^@automataframework\/characters-3d\/draw$/, replacement: at('characters-3d/src/draw.ts') },
+  { find: '@automataframework/extensions', replacement: at('extensions/src/entries') },
+  { find: '@automataframework/shell/kit', replacement: at('shell/src/kit.ts') },
+  { find: /^@automataframework\/core\/browser$/, replacement: at('core/src/browser.ts') },
+  { find: /^@automataframework\/core\/render$/, replacement: at('core/src/render.ts') },
+  { find: /^@automataframework\/core$/, replacement: at('core/src/index.ts') },
+  { find: /^@automataframework\/2d\/shaders$/, replacement: at('2d/src/shaders.ts') },
+  { find: /^@automataframework\/2d$/, replacement: at('2d/src/index.ts') },
+  { find: /^@automataframework\/3d\/(scene|vintage|modern)$/, replacement: at('3d/src/$1.ts') },
+  { find: /^@automataframework\/3d$/, replacement: at('3d/src/index.ts') },
+  { find: /^@automataframework\/rooms\/same-browser$/, replacement: at('rooms/src/same-browser.ts') },
+  { find: /^@automataframework\/shell$/, replacement: at('shell/src/index.ts') },
+]
+
 const types: Record<string, string> = {
   '.html': 'text/html',
   '.js': 'text/javascript',
@@ -92,25 +111,7 @@ export async function buildGame(
       process.env.AUTOMATA_CHARACTERIZE === '1' && characterization,
     ],
     resolve: {
-      alias: [
-        ...debugAliases,
-        ...aliases,
-        ...['base-3d', 'characters-3d', 'worlds', 'physics'].map((name) => ({
-          find: new RegExp('^@automataframework/' + name + '$'),
-          replacement: at(name + '/src/index.ts'),
-        })),
-        { find: /^@automataframework\/characters-3d\/draw$/, replacement: at('characters-3d/src/draw.ts') },
-        { find: '@automataframework/extensions', replacement: at('extensions/src/entries') },
-        { find: '@automataframework/shell/kit', replacement: at('shell/src/kit.ts') },
-        { find: /^@automataframework\/core\/browser$/, replacement: at('core/src/browser.ts') },
-        { find: /^@automataframework\/core\/render$/, replacement: at('core/src/render.ts') },
-        { find: /^@automataframework\/core$/, replacement: at('core/src/index.ts') },
-        { find: /^@automataframework\/2d\/shaders$/, replacement: at('2d/src/shaders.ts') },
-        { find: /^@automataframework\/2d$/, replacement: at('2d/src/index.ts') },
-        { find: /^@automataframework\/3d\/(scene|vintage|modern)$/, replacement: at('3d/src/$1.ts') },
-        { find: /^@automataframework\/3d$/, replacement: at('3d/src/index.ts') },
-        { find: /^@automataframework\/shell$/, replacement: at('shell/src/index.ts') },
-      ],
+      alias: [...debugAliases, ...aliases, ...buildGameAliases],
     },
     build: { outDir, emptyOutDir: true },
   })

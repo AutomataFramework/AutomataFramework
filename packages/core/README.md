@@ -741,7 +741,8 @@ Episode changes still use `carry` within each run.
 `developModule()` records live steps only in development or test mode (`import.meta.env.DEV`,
 `import.meta.env.MODE === 'test'`, `NODE_ENV=development` or `NODE_ENV=test`).
 Add `...(import.meta.env.DEV ? [developModule()] : [])` to the game's modules to keep it out of production builds.
-After the first draw, read `renderer.shared(timeTravel)` to pause, seek and step the running game.
+After the first draw, keep `const travel = renderer.shared(timeTravel)` to pause, seek and step the running game.
+When the same host starts a new game, `travel.tick` and `travel.last` reset to zero before the next draw.
 A seek drops effects. Resuming before the end offers the old Play file as a download before the new branch starts.
 In Node, use `createTimeTravel` to inspect a recording in any mode.
 Both functions accept an `offer(play)` callback for saving the previous branch.

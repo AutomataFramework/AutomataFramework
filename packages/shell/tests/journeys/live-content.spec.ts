@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Page } from '@playwright/test'
 import { devGame } from '../lib/live-game.ts'
-import { expect, open, screenIs, test as base } from '../lib/fixture.ts'
+import { expect, open, reopened, screenIs, test as base } from '../lib/fixture.ts'
 
 type Live = { dir: string; url: string; close(): Promise<void> }
 const test = base.extend<{ live: Live }>({
@@ -43,8 +43,14 @@ async function openMarked(page: Page, live: Live): Promise<() => number> {
   await screenIs(page, 'menu')
   return () => changes
 }
-const markKept = (page: Page): Promise<boolean> =>
-  page.evaluate(() => (window as { liveMark?: string }).liveMark === 'still here')
+async function markKept(page: Page): Promise<boolean> {
+  try {
+    return await page.evaluate(() => (window as { liveMark?: string }).liveMark === 'still here')
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('Execution context was destroyed')) return false
+    throw error
+  }
+}
 
 /** Where the stars of the game in play are, from its entities. */
 const stars = (page: Page): Promise<[number, number][]> =>
@@ -194,6 +200,7 @@ test('a changed screen file loads the page again, as a words file does', async (
   const menuPath = join(live.dir, 'public/screens/menu.json')
   writeFileSync(menuPath, `${readFileSync(menuPath, 'utf8')}\n`)
   await expect.poll(() => markKept(page), { timeout: 5000 }).toBe(false)
+  await reopened(page)
 })
 
 /** True when two boxes share no pixel. */
@@ -365,7 +372,10 @@ test('a development renderer rewinds the running game and downloads the previous
   await openMarked(page, live)
   await page.evaluate(() => window['__automata'].send('new-game'))
   await screenIs(page, 'play')
-  await page.waitForFunction(() => ((window as Window & { travel?: { tick: number } }).travel?.tick ?? 0) > 10)
+  await page.waitForFunction(() => {
+    const { travel } = window as Window & { travel?: import('@automataframework/core').TimeTravel }
+    return travel && travel.tick > 10 && travel.last > 10 && window['__automata'].state().tick > 10
+  })
   const download = page.waitForEvent('download')
   const before = await page.evaluate(() => {
     const { travel } = window as Window & typeof globalThis & { travel: import('@automataframework/core').TimeTravel }

@@ -14,6 +14,7 @@ import { batchStencil, geometryFor } from '../../figure-draw/render/geometry.ts'
 import type { ClothBinding3D } from '../../figure-draw/render/shared.ts'
 import type { Batch3D, TextureSource3D } from '../../geometry/batches.ts'
 import { poseUniforms } from '../../figure-draw/render/poses.ts'
+import { textureWrap } from '../../draw/wrapping.ts'
 
 type Command = {
   shader: ShaderSource
@@ -53,8 +54,8 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
         mipLevels,
         format: 'rgba8unorm',
         filter: nearest ? 'nearest' : 'linear',
-        wrapS: wrapS === 33071 ? 'clamp' : 'repeat',
-        wrapT: wrapT === 33071 ? 'clamp' : 'repeat',
+        wrapS: textureWrap(wrapS),
+        wrapT: textureWrap(wrapT),
         use: ['read'],
       })
       found.write(bytes)

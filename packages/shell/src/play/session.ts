@@ -30,8 +30,10 @@ import { createEpisodeRun, type EpisodeOptions } from './run.ts'
 
 export { debugShowing } from '../play-input/pointer.ts'
 
+const seedMask = 0x7fffffff
+
 /** A seed for a new game: different each time, never 0. */
-const newSeed = (): number => Date.now() & 0x7fffffff || 1
+const newSeed = (): number => Date.now() & seedMask || 1
 
 /** The screens decide when to play. The session owns the game state, inputs, saves and loop. */
 export function createSession<GameState>(

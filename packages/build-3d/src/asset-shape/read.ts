@@ -1,6 +1,7 @@
 import { jointLimit3D, readGlb3D, readSkin3D, type Model3D, type Skin3D } from '@automataframework/3d/scene'
 import { bounds3D, packGlb3D, skeleton3D, multiply3D } from '@automataframework/3d/bake'
 import { materialPictures } from '../pictures/material.ts'
+import { unsignedByte, unsignedInt, float32 } from '../codecs/gltf.ts'
 export const sizes = {
   'prop-small': 512,
   prop: 1024,
@@ -94,11 +95,11 @@ export function encode(model: Model3D, limit: number, transform?: ReturnType<typ
     byteOffset += length + pad
     return index
   }
-  function add(values: number[], type: string, width: number, componentType = 5126, position = false) {
+  function add(values: number[], type: string, width: number, componentType = float32, position = false) {
     const data =
-      componentType === 5121
+      componentType === unsignedByte
         ? new Uint8Array(values)
-        : componentType === 5125
+        : componentType === unsignedInt
           ? new Uint32Array(values)
           : new Float32Array(values)
     return (
@@ -117,7 +118,7 @@ export function encode(model: Model3D, limit: number, transform?: ReturnType<typ
     (bytes) => images.push({ bufferView: view(bytes), mimeType: 'image/png' }) - 1,
   )
   const primitives = model.meshes.map(({ positions, normals, coordinates, colours, indices }, i) => {
-    const attributes: Record<string, number> = { POSITION: add(positions, 'VEC3', 3, 5126, true) }
+    const attributes: Record<string, number> = { POSITION: add(positions, 'VEC3', 3, float32, true) }
     if (normals.length) attributes.NORMAL = add(normals, 'VEC3', 3)
     if (coordinates.length) attributes.TEXCOORD_0 = add(coordinates, 'VEC2', 2)
     if (colours.length) {
@@ -125,10 +126,10 @@ export function encode(model: Model3D, limit: number, transform?: ReturnType<typ
       attributes.COLOR_0 = add(colours, 'VEC' + width, width)
     }
     if (skin) {
-      attributes.JOINTS_0 = add(skin.primitives[i]!.joints, 'VEC4', 4, 5121)
+      attributes.JOINTS_0 = add(skin.primitives[i]!.joints, 'VEC4', 4, unsignedByte)
       attributes.WEIGHTS_0 = add(skin.primitives[i]!.weights, 'VEC4', 4)
     }
-    return { attributes, indices: add(indices, 'SCALAR', 1, 5125), material: i }
+    return { attributes, indices: add(indices, 'SCALAR', 1, unsignedInt), material: i }
   })
   const rig = skin && skeleton3D(model, skin)
   const nodes: object[] = [{ mesh: 0, skin: skin ? 0 : undefined }]

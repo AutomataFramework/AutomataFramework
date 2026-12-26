@@ -12,7 +12,8 @@
     now = { fps: Math.round(fps), lowest: Math.round(lowest) }
   }
   read()
-  const timer = setInterval(read, 500)
+  const refreshIntervalMs = 500
+  const timer = setInterval(read, refreshIntervalMs)
   onDestroy(() => clearInterval(timer))
 </script>
 

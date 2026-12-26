@@ -115,4 +115,12 @@ export const inScene = relation('inScene', { exclusive: true })
 /** Marks the entity that `inScene` points to, so that a load finds the entities of a scene again. */
 export const runningScene = trait('runningScene', { id: '' })
 
-export const engineTraits: readonly NamedTrait[] = Object.freeze([position2D, subjectName, inScene, runningScene])
+export const playingClip2D = trait('playingClip2D', { id: '', since: 0 })
+
+export const engineTraits: readonly NamedTrait[] = Object.freeze([
+  position2D,
+  subjectName,
+  inScene,
+  runningScene,
+  playingClip2D,
+])

@@ -10,10 +10,15 @@ export type MouseEnv = {
   lockLost?(): void
 }
 type Vector = [number, number]
+const wheelMode = { line: 1, page: 2 }
+const pixelsPerLine = 16
+const pixelsPerPage = 400
+
 const scrollPress = 2
 const clicks: Record<number, string> = { 0: 'click:left', 1: 'click:middle', 2: 'click:right' }
 const share = (n: number): number => clamp(n / 40, -1, 1)
-const pixels = (event: WheelEvent): number => (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 400 : 1)
+const pixels = (event: WheelEvent): number =>
+  event.deltaMode === wheelMode.line ? pixelsPerLine : event.deltaMode === wheelMode.page ? pixelsPerPage : 1
 export function listenToMouse(
   bindings: () => Record<string, string[]>,
   env: MouseEnv,

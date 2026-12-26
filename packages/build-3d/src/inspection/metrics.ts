@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import { checkPixels, type Picture } from '../pictures/picture.ts'
 import { resurrect64 } from '../picture-materials/palette.ts'
+const whiteRgb = 0xffffff
+
 const palette = new Set(resurrect64.map((hex) => parseInt(hex.slice(1), 16)))
 const renderCount = z.int().nonnegative()
 const byteArray = z.instanceof(Uint8Array)
@@ -47,7 +49,7 @@ export function metrics(image: Picture, layers: Layers) {
     colours.add(colour)
     if (palette.has(colour)) members++
     if (colour === 0) black++
-    if (colour === 0xffffff) white++
+    if (colour === whiteRgb) white++
     const brightness = value(pixels, offset)
     histogram[brightness]!++
     if (brightness < 85) dark++

@@ -6,7 +6,7 @@ import { shellCorners } from '../occlusion/corners.ts'
 import { irradianceAt3D, type BuiltMesh3D, type TextureSource3D } from '../../index.ts'
 import { surfaceData3D, type ModernSettings3D } from '../materials/settings.ts'
 import { modernScene as shader, modernPond as waterShader } from '../../shaders/modern/forward/scene.ts'
-import { packScene3D, uniforms3D, type Command3D } from '../pbr/vertices.ts'
+import { packScene3D, sceneVertex, uniforms3D, type Command3D } from '../pbr/vertices.ts'
 import { pond3D } from '../water-low/pond.ts'
 function spansTwoMetres(positions: Float32Array) {
   for (let axis = 0; axis < 3; axis++) {
@@ -36,8 +36,9 @@ export function sceneCommands3D(
     data[sceneOffset.decalCutout] = Number(decal)
     if (mesh.lightmapRegion && material.baked) {
       for (let i = 0; i < mesh.sky.length; i++) {
-        vertices[17 * i + 11]! *= 2048 / material.baked.width
-        vertices[17 * i + 12]! *= 2048 / material.baked.height
+        const offset = i * sceneVertex.stride + sceneVertex.lightmapUV
+        vertices[offset]! *= 2048 / material.baked.width
+        vertices[offset + 1]! *= 2048 / material.baked.height
       }
     }
     if (mesh.probePivot3D && settings.lightField) {
@@ -50,7 +51,7 @@ export function sceneCommands3D(
         const rgb = irradianceAt3D(settings.lightField, point, normal)
         vertices.set(
           rgb.map((value) => value / Math.PI),
-          i * 17 + 13,
+          i * sceneVertex.stride + sceneVertex.skyOrIrradiance,
         )
       }
     }

@@ -20,17 +20,30 @@ export type Command3D = {
 // WebGPU also takes the last projection and model for motion vectors.
 export const uniforms3D = () => new Float32Array(32 * 4)
 type Vertices3D = Float32Array<ArrayBuffer>
+export const sceneVertex = {
+  stride: 17,
+  position: 0,
+  normal: 3,
+  tangent: 6,
+  uv: 9,
+  lightmapUV: 11,
+  skyOrIrradiance: 13,
+} as const
+
 export function packScene3D(mesh: BuiltMesh3D) {
-  const vertices = new Float32Array(mesh.sky.length * 17)
+  const vertices = new Float32Array(mesh.sky.length * sceneVertex.stride)
   for (let i = 0; i < mesh.sky.length; i++) {
-    const offset = i * 17
-    for (const [j, attribute] of [mesh.positions, mesh.normals, mesh.tangents].entries())
-      vertices.set(attribute.subarray(i * 3, i * 3 + 3), offset + j * 3)
-    vertices.set(mesh.uv.subarray(i * 2, i * 2 + 2), offset + 9)
-    vertices.set(mesh.lightmapUV.subarray(i * 2, i * 2 + 2), offset + 11)
+    const offset = i * sceneVertex.stride
+    const vector = i * 3
+    const pair = i * 2
+    vertices.set(mesh.positions.subarray(vector, vector + 3), offset + sceneVertex.position)
+    vertices.set(mesh.normals.subarray(vector, vector + 3), offset + sceneVertex.normal)
+    vertices.set(mesh.tangents.subarray(vector, vector + 3), offset + sceneVertex.tangent)
+    vertices.set(mesh.uv.subarray(pair, pair + 2), offset + sceneVertex.uv)
+    vertices.set(mesh.lightmapUV.subarray(pair, pair + 2), offset + sceneVertex.lightmapUV)
     vertices.set(
-      [mesh.sky[i]! / 255, mesh.bentNormals[i * 2]! / 127, mesh.bentNormals[i * 2 + 1]! / 127, mesh.owner],
-      offset + 13,
+      [mesh.sky[i]! / 255, mesh.bentNormals[pair]! / 127, mesh.bentNormals[pair + 1]! / 127, mesh.owner],
+      offset + sceneVertex.skyOrIrradiance,
     )
   }
   return vertices

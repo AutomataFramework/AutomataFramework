@@ -1,6 +1,8 @@
 import {
   motionLevel,
   type Renderer,
+  type ShaderFile,
+  type QuadOptions,
   type RendererKey,
   type Stage,
   clamp,
@@ -8,7 +10,8 @@ import {
   rendererShared,
 } from '@automataframework/core'
 import { palette, paintOf } from './color.ts'
-import { white, type Sprite, type Picture } from './pictures.ts'
+import type { Quad, ShaderSource } from '@automataframework/core/render'
+import { white, type Picture } from './pictures.ts'
 import type { openCards } from './cards.ts'
 import type { Rectangle, View } from './fit.ts'
 
@@ -26,6 +29,7 @@ type Live = {
   resolution: number
   background: number
   counter: ReturnType<typeof createStats>
+  shaders: Map<string, { file: ShaderFile; source: ShaderSource }>
   textures: Map<string, Picture>
   cells: Map<string, Picture[]>
   missing: Set<string>
@@ -43,7 +47,7 @@ type Live = {
   resized: string
   grid: { width: number; height: number }
   /** Every sprite ever made, in call order. A frame uses the first `used` of them. */
-  pool: Sprite[]
+  pool: Quad[]
   used: number
   drawStart: number
   frame: number
@@ -96,6 +100,7 @@ export async function startRenderer(
     palette: palette(),
     now: renderer.now ?? (() => renderer.milliseconds),
     counter: createStats(renderer.now ?? (() => renderer.milliseconds)),
+    shaders: new Map(),
     textures: new Map(),
     cells: new Map(),
     missing: new Set(),
@@ -210,11 +215,14 @@ export function nextSprite(
   rotation: number,
   tint = 0xffffff,
   alpha = 1,
+  options?: QuadOptions,
+  shader?: Quad['shader'],
 ): void {
   const live = started(renderer)
   const index = live.used++
   const sprite = live.pool[index]
-  if (!sprite) live.pool.push({ picture, x, y, scaleX, scaleY, rotation, tint, alpha })
+  const { order = 0, cutout = 0 } = options ?? {}
+  if (!sprite) live.pool.push({ picture, x, y, scaleX, scaleY, rotation, tint, alpha, order, cutout, shader })
   else {
     sprite.picture = picture
     sprite.x = x
@@ -224,6 +232,9 @@ export function nextSprite(
     sprite.rotation = rotation
     sprite.tint = tint
     sprite.alpha = alpha
+    sprite.order = order
+    sprite.cutout = cutout
+    sprite.shader = shader
   }
 }
 

@@ -9,12 +9,12 @@ import {
   type WorldQuery3D,
 } from '@automataframework/core'
 import Rapier from '@dimforge/rapier3d-deterministic-compat'
-import { collisionGroups } from '../world/layers.ts'
+import { allCollisionLayers, collisionGroups } from '../world/layers.ts'
 import { liveWorld } from '../world/world.ts'
 
 function* shapes(source: PhysicsSource, sensor: boolean, ask?: WorldAsk3D) {
   const live = liveWorld(source)
-  const mask = collisionGroups(live.layers, 'world', ask?.mask) & 0xffff
+  const mask = collisionGroups(live.layers, 'world', ask?.mask) & allCollisionLayers
   // The broad phase only updates on step. Queries also run during init and just after a teleport.
   live.world.propagateModifiedBodyPositionsToColliders()
   for (const [key, handle] of live.colliders) {

@@ -50,7 +50,10 @@ test('3D-5 no cost to games using other packages', () => {
     }
   }
 })
-const domain = (file: string) => relative(source, file).split(sep)[0]!
+function domain(file: string) {
+  const [part, nested] = relative(source, file).split(sep)
+  return part === 'cameras' && nested === 'drawing' ? 'cameras/drawing' : part!
+}
 const sceneParts = new Set([
   'geometry',
   'glb',
@@ -68,7 +71,6 @@ const sceneParts = new Set([
   'animation',
   'camera-content',
   'cameras',
-  'cameras/drawing',
   'camera-modes',
   'camera-rig',
   'effects',
@@ -82,6 +84,7 @@ const drawingParts = new Set([
   'sprites',
   'motion',
   'draw',
+  'cameras/drawing',
   'material-draw',
   'look-definition',
   'figure-draw',
@@ -175,7 +178,6 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
           file + ' imports ' + name,
         ).toBe(true)
       } else if (name.startsWith('node:')) expect(bakeParts.has(part)).toBe(true)
-      else if (file === adapter && name === '@pmndrs/klipp') continue
       else if (scene || bake) expect(['@automataframework/core', 'zod']).toContain(name)
     }
   }
@@ -213,7 +215,7 @@ test('only the drawing adapter imports the camera library, through its core entr
   expect(found).toEqual(['@pmndrs/klipp'])
   expect(read(adapter)).not.toMatch(/performance\.now|Math\.random/)
 })
-const cameraParts = new Set(['camera-content', 'cameras', 'camera-modes', 'camera-rig', 'light'])
+const cameraParts = new Set(['camera-content', 'cameras', 'cameras/drawing', 'camera-modes', 'camera-rig', 'light'])
 test('CAM-3 and BFY-16 light areas and camera calculations have no platform trig or shared mutable state', () => {
   const problems: string[] = []
   for (const file of files(source).filter(

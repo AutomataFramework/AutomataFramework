@@ -822,6 +822,7 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Keep hinged openings clear of trim and out of baked shadows | `packages/build-3d/tests/layers.test.ts` | "RST-30 moving kits clear the frame and never occlude baked light" |
 | Paint a prepared sign on a wall without changing its owner or depth | `packages/3d/tests/vintage/vintage-surfaces.spec.ts` | "RST-89 sign pixels keep wall depth and owner on" |
 | Show only bound keyboard and gamepad hints in the camera yard and keep Drag in Controls | `packages/examples-3d/camera/tests/camera.spec.ts` | "RST-99: camera hides unbound hints but keeps Drag in Controls" |
+| Fade the timber post and keep the follow camera above the floor at the west wall | `packages/examples-3d/camera/tests/camera.spec.ts` | "A-26b follow rig fades the timber post and shortens the arm at the west wall" |
 | Walk past dithered posts, railings and trees at full shoulder distance and shorten the arm against a wall | `packages/examples-3d/camera/tests/camera.spec.ts` | "RST-13, RST-34, RST-67, RST-68 walk past props in camera" |
 | Orbit behind a dithered partition, clear both rows of props and stop the arm at a solid wall | `packages/examples-3d/orbit/tests/orbit.spec.ts` | "RST-13, RST-34, RST-67, RST-68 walk past props in orbit" |
 | Walk the harbour through a gate, up a slope and onto the pier on both renderers | `packages/examples-3d/world/tests/world.spec.ts` | "RST-19, RST-67, RST-68 cross the harbour and return" |

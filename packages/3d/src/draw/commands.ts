@@ -18,6 +18,7 @@ import type { Matrix4 } from '../geometry/matrix.ts'
 import type { Placement3D, SceneLight3D, LightSlot3D } from '../surfaces/surfaces.ts'
 import { cameraAt, contactAt, placementAt, sunlightAt, worldAt } from '../motion/motion.ts'
 import type { shapes3D } from './shapes.ts'
+type DrawnRig = { saved: Shot3D; shot: Shot3D; fades: Readonly<Record<string, number>> }
 type FigureDraw = {
   root: Placement3D['position3D']
   parts: Batch3D['geometry'][]
@@ -42,7 +43,7 @@ export function frameCommands3D(own: SimulationHost) {
     contactPools: [] as ContactPool3D[],
     quality: 3 as 1 | 2 | 3,
     slot: undefined as LightSlot3D | undefined,
-    rig: undefined as ReturnType<typeof import('../cameras/drawing/prepare.ts').prepareRig>,
+    rig: undefined as DrawnRig | undefined,
     shot: defaultShot3D,
     light: sunlight,
     background: '#000000',

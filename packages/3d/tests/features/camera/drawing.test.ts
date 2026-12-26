@@ -102,6 +102,15 @@ test('follow zoom holds the framing width as the camera moves closer', async () 
     (2 * Math.atan(2 * Math.tan((25 * Math.PI) / 180)) * 180) / Math.PI,
   )
 })
+test('orthographic follow zoom keeps the initial height when a closer shot requests a taller lens', async () => {
+  using view = await run({ projection: { type: 'orthographic', height: 6 }, extensions: ['FollowZoomExtension'] })
+  view.next()
+  const shot = { ...mark(0, 2), projection: { type: 'orthographic' as const, height: 10 } }
+  useCamera3D(view.simulation, { shot, blendTicks: 0 })
+  const frame = view.next()
+  expect(frame.saved.projection).toEqual(shot.projection)
+  expect(frame.shot.projection).toEqual({ type: 'orthographic', height: 6 })
+})
 test('a named volume confines the picture without changing the saved eye', async () => {
   using view = await run({ extensions: ['ConfinerExtension'] })
   const scene = resolveScene3D({
@@ -114,6 +123,21 @@ test('a named volume confines the picture without changing the saved eye', async
   const frame = view.next()
   expect(frame.saved.position3D.z).toBe(4)
   expect(frame.shot.position3D.z).toBe(3)
+})
+test('a spherical confiner uses its world centre and largest scale', async () => {
+  using view = await run({ extensions: ['ConfinerExtension'] })
+  const scene = resolveScene3D({
+    id: 'room',
+    kind: 'scene3D',
+    format: 2,
+    objects: [
+      { id: 'view', position3D: point(0, 0, 1), scale3D: point(1, 2, 1), region: { shape: 'sphere', radius: 1 } },
+    ],
+  })
+  Object.assign(view.renderer.shared(render3D), { scene })
+  const frame = view.next()
+  expect(frame.saved.position3D.z).toBe(4)
+  expect(frame.shot.position3D.z).toBeCloseTo(3)
 })
 test('the collision arm shortens the final shot before the wall fade sweep', async () => {
   const ends: number[] = []

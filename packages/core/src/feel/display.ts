@@ -27,7 +27,7 @@ export const feelFrame = rendererShared<Frame>('feel frame', {
 
 /** Latest camera impulse from the feel table, without consuming the shell's feedback queue. */
 export function feelShake(renderer: Renderer): Readonly<Shake> | undefined {
-  if (renderer.plan.moduleNames.includes('feel')) return renderer.shared(feelFrame).shake
+  if (renderer.plan?.moduleNames?.includes('feel')) return renderer.shared(feelFrame).shake
 }
 
 export function feelParticles(renderer: Renderer) {

@@ -5,6 +5,7 @@ import type { TextureSource3D } from '../geometry/batches.ts'
 
 type Options = Pick<Parameters<OpenStage>[0], 'manifest' | 'read'>
 export type Finish = {
+  file: Material3D
   shading?: import('@automataframework/core').Shading | undefined
   custom: boolean
   opacity: number
@@ -15,30 +16,47 @@ export async function loadFinishes(
   { manifest, read }: Options,
   finishes: Map<string, Finish>,
   definitions?: ReadonlyMap<string, Material3D>,
+  images = new Map<string, TextureSource3D>(),
 ) {
   const pictures = new Map<string, Promise<TextureSource3D>>()
   async function picture(name: string) {
     const asset = manifest.assets.find((entry) => entry.id === name)
     if (!asset) throw Error('Missing material image "' + name + '".')
-    const bitmap = await createImageBitmap(await read(asset.path), {
+    const blob = await read(asset.path)
+    // Chromium cannot decode a vector image directly from a Blob with createImageBitmap.
+    if (asset.path.toLowerCase().endsWith('.svg') || blob.type === 'image/svg+xml') {
+      const image = new Image()
+      image.src = URL.createObjectURL(blob.slice(0, blob.size, 'image/svg+xml'))
+      try {
+        await image.decode()
+        return pixels(image)
+      } finally {
+        URL.revokeObjectURL(image.src)
+      }
+    }
+    const bitmap = await createImageBitmap(blob, {
       colorSpaceConversion: 'none',
       premultiplyAlpha: 'none',
     })
     try {
-      const { width, height } = bitmap
-      const context = new OffscreenCanvas(width, height).getContext('2d')!
-      context.drawImage(bitmap, 0, 0)
-      return { width, height, bytes: new Uint8Array(context.getImageData(0, 0, width, height).data.buffer) }
+      return pixels(bitmap)
     } finally {
       bitmap.close()
     }
   }
+  for (const { id, kind } of manifest.assets) if (kind === 'image') pictures.set(id, picture(id))
+  await Promise.all(
+    [...pictures].map(async ([id, pending]) => {
+      images.set(id, await pending)
+    }),
+  )
   await Promise.all(
     manifest.content.map(async (entry) => {
       if (entry.kind !== 'material3D') return
       const file =
         definitions?.get(entry.id) ?? contentValue(material3D, JSON.parse(await (await read(entry.path)).text()))
       const finish: Finish = {
+        file,
         custom: !!file.shader,
         shading: file.shading,
         opacity: file.opacity,
@@ -52,4 +70,11 @@ export async function loadFinishes(
       finishes.set(entry.id, finish)
     }),
   )
+}
+
+function pixels(bitmap: ImageBitmap | HTMLImageElement) {
+  const { width, height } = bitmap
+  const context = new OffscreenCanvas(width, height).getContext('2d')!
+  context.drawImage(bitmap, 0, 0)
+  return { width, height, bytes: new Uint8Array(context.getImageData(0, 0, width, height).data.buffer) }
 }

@@ -1,3 +1,6 @@
+import { vintageSprite } from '../../packages/3d/src/shaders/vintage/figures/sprite.ts'
+import { modernSprite } from '../../packages/3d/src/shaders/modern/figures/sprite.ts'
+import { plainSprite } from '../../packages/3d/src/shaders/plain/sprite.ts'
 import { crtScreen, lcdScreen } from '../../packages/core/src/render/shaders/display.ts'
 import {
   depthReader,
@@ -75,6 +78,9 @@ const modules: Record<string, Module> = {
   automataLook: { source: automataLook, ...step },
   plainLook: { source: plainLook, ...step },
   quadCard: { source: quadCard, targets: [], geometry: () => 'sprite2D', state: quadState },
+  plainSprite: { source: plainSprite, targets: surface, geometry: () => 'sprite2D' },
+  vintageSprite: { source: vintageSprite, targets: surface, geometry: () => 'sprite2D' },
+  modernSprite: { source: modernSprite, ...forward('sprite2D') },
   plainCard: { source: plainCard, targets: surface, geometry: () => 'card' },
   plainScene: { source: plainScene, targets: surface, geometry: () => 'mesh' },
   plainMesh: {

@@ -8,7 +8,23 @@
 - Use `static`, `rigidbody` and `kinematic` in both dimensions. Existing 3D scenes still load. In code, replace `fixed` with `static` and `dynamic` with `rigidbody`.
 - Move a platform to its next position with `moveBodyTo2D` or `moveBodyTo3D`. Set linear and angular damping independently on a 2D body.
 
-<!-- Public API: 22c2a61f825d9703415eba0559225d799ce96d11832bd92faaf14cd30379bde9 -->
+<!-- Public API: 000dc13f84ed7f30133d8e10388edd1917d61c900afe8628c6727b3f97a84f02 -->
+
+### A-25k · Sprites in the world
+
+- Place a picture in metres with `drawSprite3D`, or add `sprite3D` to an object and play a core `clip2D` on an entity.
+- Choose a fixed plane or face the camera. Light a cutout, keep the picture unlit or preserve its display bytes with `raw`. Order blended sprites with the scene's optional `sortingLayers`.
+- Explore both looks in the [HD-2D night library](packages/3d/examples/hd2d/src/room.ts). Drag to move and tap to switch looks.
+
+<!-- Public API: 6e3c3aef6c22502d273740f4f66dae64fb92efea508fa1a71aaf175c7908090f -->
+
+### A-25h · 2D terrains and paths
+
+- [Paint a meadow](packages/2d/README.md#paint-a-meadow) with side or corner rules. A stroke updates adjoining tiles across blocks.
+- [Follow a patrol](packages/2d/README.md#follow-a-patrol) along straight or smooth segments. Read a position or the distance travelled at any point.
+- Use `curveComponent` in core to sample one coordinate of the same smooth curve.
+
+<!-- Public API: 6c6028f517a80ef898966944b5f0ad94610505083dc4bc370f935ecc96b27ede -->
 
 ### A-25f · Repeat a particle burst at any tick
 

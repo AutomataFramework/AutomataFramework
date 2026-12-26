@@ -170,6 +170,10 @@ export async function openSurface3D(
       available.flatMap((item) => states.get(item)?.sources ?? []),
       shaders as readonly import('@automataframework/core/render').ShaderSource[],
       drawing.shading,
+      drawing.sprites.map((sprite) => ({
+        ...sprite,
+        shading: sprite.shading ?? (sprite.material ? (definitions?.get(sprite.material)?.shading ?? 'lit') : 'unlit'),
+      })),
     )
   } catch (error) {
     releaseView()

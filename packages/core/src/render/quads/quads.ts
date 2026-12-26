@@ -31,7 +31,7 @@ export type Quad = {
   tint: number
   alpha: number
 }
-function geometryFor(count: number) {
+export function geometryFor(count: number) {
   const capacity = 2 ** Math.ceil(Math.log2(count))
   return programGeometry('sprite2D', {
     centre: Array.from({ length: capacity * 3 }, () => 0),

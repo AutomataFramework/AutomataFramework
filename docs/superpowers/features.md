@@ -114,6 +114,9 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Follow a subject while it crosses a still area and reaches the camera limits | `packages/2d/tests/camera.test.ts` | "the camera follows once per tick, respects the still area and clamps its centre" |
 | Load a saved camera move and return to a previous subject | `packages/2d/tests/camera.test.ts` | "a saved blend resumes on the same tick and hands back to the newest winning request" |
 | Convert stage pixels to world units at three scales | `packages/2d/tests/camera.test.ts` | "stage pixels map to world units and back with y inverted and independent depth" |
+| Choose terrain tiles by sides or corners | `packages/2d/tests/terrain.test.ts` | "all 16 side and 47 corner patterns select the matching tile" |
+| Seek to a place on a patrol | `packages/2d/tests/path.test.ts` | "seeking a patrol reproduces the exact positions and state hashes on both sides of a checkpoint" |
+| Follow the same patrol in the game and the tools | `packages/2d/tests/features/run/path.spec.ts` | "the browser samples a patrol with the same bits as the host" |
 | Paint a tile and inspect the planes in the layers pane | `packages/2d/tests/features/run/planes.spec.ts` | "planes mix display bytes, redraw one block and separate at depth without changing the game" |
 | Pan through pixel art on planes at different speeds | `packages/2d/tests/features/run/planes.spec.ts` | "a slow camera shifts each plane by whole pixels for 600 frames with zero shimmer" |
 | Draw a sprite around its pivot, flip it, tint it, sample a turned picture, cut out an edge and sort a batch | `packages/2d/tests/features/run/webgpu.spec.ts` | "shared quads match the reference pixels, order and atlas draw count" |
@@ -194,6 +197,13 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Blend translucent rain over the sky | `packages/core/tests/features/render/programs.spec.ts` | "translucent rain leaves only uncovered sky in destination alpha" |
 | Check [blue clay](../examples/blue-clay.json) and compare stock surfaces in both looks | `tests/material-kinds.test.ts` | "all 22 materials pack the same vertices and uniforms for both looks and every wear level" |
 | Repair colour previews and locate an unregistered shader | `packages/tools/tests/features/check/materials.test.ts` | "check repairs swatches once and refuses ambiguous suns and unknown shaders" |
+| Light a sprite like a wall in both looks | `packages/3d/tests/features/sprites/sprites.spec.ts` | "A-25k a lit sprite matches a wall in Vintage and Modern on" |
+| Face the camera and keep pixel edges sharp | `packages/3d/tests/features/sprites/sprites.spec.ts` | "A-25k all three billboard modes keep hard texels from three cameras on" |
+| Pick through a hole in a sprite and see its shadow | `packages/3d/tests/features/sprites/sprites.spec.ts` | "A-25k cutouts, shadows, picking, layers and raw depth on" |
+| Sort two blended sprites around a glass pane | `packages/3d/tests/features/sprites/sprites.spec.ts` | "A-25k Vintage sorts same-atlas sprites across glass by layer and order on" |
+| Keep both figures in view on a phone | `packages/3d/tests/features/sprites/library.spec.ts` | "A-25k frame both figures on load and after each rotation" |
+| Play a clip on a world sprite | `packages/3d/tests/features/sprites/scene.test.ts` | "a sprite3D plays core clip pictures on their ticks and replays to one hash" |
+| Visit the [HD-2D library](../../packages/3d/examples/hd2d/src/room.ts) | `packages/3d/tests/features/sprites/library.spec.ts` | "A-25k turn through the night library and switch from Vintage to Modern" |
 | Draw lit, unlit and raw meshes and figures with each look | `packages/3d/tests/features/shading/shading.spec.ts` | "A-24e shading on boxes, skinned meshes and splats on" |
 | Keep unlit pixels unchanged beside a shadowed floor and wall | `packages/3d/tests/features/shading/shading.spec.ts` | "Modern High and Ultra preserve unlit colour beside an occluded corner on webgpu" |
 | Draw a sphere with both looks and [ink](../examples/ink.json), then recover from a failed shader | `packages/3d/tests/features/materials/material.spec.ts` | "A-24 lit sphere, studio shader and mapped fallback" |

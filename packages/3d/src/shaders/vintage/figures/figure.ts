@@ -70,6 +70,7 @@ export function figureColour(
   pigment: Triple,
   bark: boolean,
   unlit: boolean,
+  finish?: ReturnType<typeof import('../../shared/sprite.ts').spriteFinish>,
 ) {
   const { draw } = data
   const figure = figureSlots(draw)
@@ -78,7 +79,7 @@ export function figureColour(
   if (unlit) return vec4(vintageGrade(pigment, world, air.eye, air.fog, air.lowSun), figureOpacity(draw))
   const normal = unitDirection(axis).toVar()
   const light = illuminate(data, world, normal, figureAmbient(draw, normal), figure.sunWeight).add(figure.glow)
-  const lit = light.mul(pigment).toVar()
+  const lit = (finish ? light.mul(finish.pigment).add(finish.emission) : light.mul(pigment)).toVar()
   const colour = bark ? figure.bark.greaterThan(0).select(barkGrain(lit, world), lit) : lit
   return vec4(vintageGrade(colour, world, air.eye, air.fog, air.lowSun), figureOpacity(draw))
 }

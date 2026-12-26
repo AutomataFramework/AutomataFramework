@@ -14,8 +14,8 @@ test('S33 the starter adds only 2D Rapier and the standalone entry draws nothing
   expect(plain.threeD).toEqual([])
   expect(plain.three.length).toBeGreaterThan(0)
   expect(plain.bytes).toBeGreaterThan(0)
-  // Production starter at 24329d8d, including the emitter kind.
-  expect(plain.bytes).toBeLessThanOrEqual(3_585_925)
+  // Production starter at ad381919, including terrains, paths and sprites.
+  expect(plain.bytes).toBeLessThanOrEqual(3_587_498)
   expect(physics.rapier).toBe(true)
   expect(physics.threeD).toEqual([])
   expect(physics.three).toEqual(plain.three)

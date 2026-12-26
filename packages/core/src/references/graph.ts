@@ -6,19 +6,11 @@ import { definitionOf, selectedSchema } from '../fields/inside.ts'
 import { valueAt } from '../edits/place.ts'
 import type { ContentFiles } from '../edits/types.ts'
 import type { ContentKind, ProjectView, Reference } from '../kinds/kind.ts'
+import type { ReferenceNode, ReferenceGraph, CodeMention } from '../fields/references.ts'
 import type { ContentProblem } from '../kinds/problems.ts'
 import { isObject, type Json } from '../lib/json.ts'
 
-export type ReferenceNode = Readonly<Reference & { file: string; fixedPath?: true }>
-export type ReferenceEdge = ReferenceNode & { readonly found: boolean }
-export type CodeMention = { readonly file: string; readonly line: number; readonly id: string }
-export type ReferenceGraph = {
-  readonly format: 1
-  readonly nodes: readonly ReferenceNode[]
-  readonly edges: readonly ReferenceEdge[]
-  readonly code: readonly CodeMention[]
-}
-
+export type { ReferenceNode, ReferenceEdge, CodeMention, ReferenceGraph } from '../fields/references.ts'
 type Row = { id: string; kind: string; path: string; uid?: string; sha256?: string; bytes?: number }
 export function rows(files: ContentFiles, list: 'content' | 'assets' = 'content') {
   const manifest = files.get('automata.json')
@@ -141,6 +133,8 @@ export function referenceGraph(
 export function viewOf(files: ContentFiles, graph: ReferenceGraph): ProjectView {
   const targets = targetNodes(files, graph.nodes)
   return {
+    files,
+    graph,
     file: (path) => files.get(path),
     find: (kind, id) => targets.find((node) => node.kind === kind && node.id === id)?.file,
   }

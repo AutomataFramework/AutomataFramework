@@ -11,7 +11,9 @@ import { record } from '../play-commands/record.ts'
 import { replay } from '../play-commands/replay.ts'
 import { shot } from '../play-commands/shot.ts'
 import { smooth } from '../play-commands/smooth.ts'
-import { packCommands } from './packs.ts'
+import { commandsFor } from './modules.ts'
+import { create, remove } from '../project/content.ts'
+import { scaffold } from './scaffold.ts'
 import type { Command, Io } from '../lib/command-types.ts'
 
 /** Keeps each command's input and `run` in step while the list holds them all as one type. */
@@ -32,13 +34,16 @@ export const builtins: Command[] = [
   builtin({ name: 'replay', tool: 'replay_plays', ...replay }),
   builtin({ name: 'content', tool: 'list_content', ...content }),
   builtin({ name: 'edit', tool: 'edit_content', ...edit }),
+  builtin({ name: 'create', tool: 'create_content', ...create }),
+  builtin({ name: 'delete', tool: 'delete_content', ...remove }),
+  builtin({ name: 'new', tool: 'scaffold_code', ...scaffold }),
   builtin({ name: 'rename', tool: 'rename_content', ...rename }),
   builtin({ name: 'smooth', tool: 'check_smoothness', ...smooth }),
   builtin({ name: 'link', tool: 'make_link', ...link }),
 ]
 
 export async function loadCommands(cwd: string): Promise<Command[]> {
-  return [...builtins, ...(await packCommands(cwd))]
+  return commandsFor(cwd, builtins)
 }
 
 /** A mistake as one line a person can act on. */

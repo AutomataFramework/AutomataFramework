@@ -1,3 +1,5 @@
+import { configuration } from '../lib/configuration.ts'
+import { type ToolModule } from '../lib/tool-module.ts'
 import type { BakeRequest } from '../check-models/bake.ts'
 import { gameOf } from '../check-game/code.ts'
 import { scenesFor, coreText } from '../check-models/models.ts'
@@ -32,13 +34,15 @@ export type Gate = {
   kinds: KindMap
 }
 /** What stops a game going on a link: a mistake in its files, or a file that looks like it holds a key. */
-export async function gate(cwd: string, request?: BakeRequest): Promise<Gate> {
+export async function gate(cwd: string, request?: BakeRequest, configured?: readonly ToolModule[]): Promise<Gate> {
   const { extensions, problems, inspect, content, listedAssets } = await extensionsFor(cwd)
   const game = Array.isArray(content) && content.some((row) => row?.kind === 'shader') ? await gameOf(cwd) : undefined
   const modules = game && 'modules' in game ? (game.modules ?? []) : []
   const names = [...extensions, ...modules].flatMap((item) => item.offers?.shaders ?? [])
   const scenes = await scenesFor(cwd, request)
   const kinds = { ...(await shellKindsFor(cwd, extensions)), ...scenes.kinds, shader: shaderKind(names) }
+  for (const module of configured ?? (await configuration(cwd)).modules)
+    for (const kind of module.kinds ?? []) Object.assign(kinds, { [kind.name]: kind })
   const sectors = Array.isArray(content) && content.some((entry) => entry?.kind === 'sectors3D')
   const assets = ['models', 'textures', 'sounds'].some((kind) => {
     const root = join(cwd, 'public', kind)

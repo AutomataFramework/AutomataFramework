@@ -1,30 +1,61 @@
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import { watch } from 'node:fs'
+import { Server } from '@modelcontextprotocol/sdk/server/index.js'
+import { ListToolsRequestSchema, CallToolRequestSchema } from '@modelcontextprotocol/sdk/types.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js'
-import type { Io } from '../lib/command-types.ts'
+import { z } from 'zod'
+import type { Command, Io } from '../lib/command-types.ts'
 import { loadCommands, runCommand, sayProblem } from './builtins.ts'
 
-type Text = { type: 'text'; text: string }
+function descriptions(commands: Command[]) {
+  return commands.map((command) => ({
+    name: command.tool,
+    description: command.summary,
+    inputSchema: { ...z.toJSONSchema(command.input, { io: 'input', unrepresentable: 'any' }), type: 'object' as const },
+  }))
+}
 
-/** The MCP server: one tool per command, with the same input and the same words the command line prints. */
-export async function mcpServer(io: Omit<Io, 'say'>): Promise<McpServer> {
-  const commands = await loadCommands(io.cwd)
-  const server = new McpServer({ name: 'automata', version: '0.0.1' })
-  for (const c of commands) {
-    server.registerTool(c.tool, { description: c.summary, inputSchema: c.input }, async (input: unknown) => {
-      const said: string[] = []
-      const result = await runCommand(c, input, { ...io, say: (line) => said.push(line) })
-      const words = result.ok ? said : [...said, ...result.problems.map(sayProblem)]
-      const content: Text[] = [{ type: 'text', text: words.join('\n') || 'Done.' }]
-      if (result.ok && result.value !== undefined && result.value !== null)
-        content.push({ type: 'text', text: JSON.stringify(result.value, null, 2) })
-      return { content, isError: !result.ok }
-    })
+export async function mcpServer(io: Omit<Io, 'say'>) {
+  let commands = await loadCommands(io.cwd)
+  let tools = descriptions(commands)
+  const server = new Server({ name: 'automata', version: '0.0.1' }, { capabilities: { tools: { listChanged: true } } })
+  server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools }))
+  server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
+    const command = commands.find((candidate) => candidate.tool === params.name)
+    if (!command) return { isError: true, content: [{ type: 'text', text: 'Unknown tool ' + params.name }] }
+    const said: string[] = []
+    const result = await runCommand(command, params.arguments ?? {}, { ...io, say: (line) => said.push(line) })
+    const words = result.ok ? said : [...said, ...result.problems.map(sayProblem)]
+    const content = [{ type: 'text' as const, text: words.join('\n') || 'Done.' }]
+    if (result.ok && result.value !== undefined && result.value !== null)
+      content.push({ type: 'text', text: JSON.stringify(result.value, null, 2) })
+    return { content, isError: !result.ok }
+  })
+  async function refresh() {
+    const next = await loadCommands(io.cwd)
+    const list = descriptions(next)
+    const changed = JSON.stringify(list) !== JSON.stringify(tools)
+    commands = next
+    tools = list
+    if (changed && server.transport) await server.sendToolListChanged()
+  }
+  let timer: ReturnType<typeof setTimeout>
+  let pending = Promise.resolve()
+  const watcher = watch(io.cwd, { recursive: true, persistent: false }, (_, path) => {
+    if (!path || !/\.[cm]?[jt]s$/.test(path) || /(^|[\\/])(node_modules|\.git)[\\/]/.test(path)) return
+    clearTimeout(timer)
+    timer = setTimeout(() => {
+      pending = pending.then(refresh).catch((error) => console.error(String(error)))
+    }, 50)
+  })
+  // oxlint-disable-next-line unicorn/prefer-add-event-listener -- the SDK exposes only this close callback
+  server.onclose = () => {
+    clearTimeout(timer)
+    watcher.close()
   }
   return server
 }
 
-/** Serves the tools over stdio for an agent, from the folder the agent started it in. */
 export async function serve(io: Omit<Io, 'say'>, transport: Transport = new StdioServerTransport()): Promise<void> {
   const server = await mcpServer(io)
   await server.connect(transport)

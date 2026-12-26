@@ -11,12 +11,13 @@ import { mcpServer } from '../../src/commands/mcp.ts'
 const repo = fileURLToPath(new URL('../../../../', import.meta.url))
 
 /**
- * A copy of the template game. It sits inside the repo (under `node_modules`, which git ignores) so its imports of
+ * A copy of the template game. It sits inside the repo so its imports of
  * `@automataframework/*` reach the packages' own source, the same copies the tools use. Its own tsconfig would hide
  * the repo's paths to that source, so it goes.
  */
 export function templateGame(): string {
-  const root = join(repo, 'node_modules', '.cache', 'automata-tests')
+  // Node refuses to load a TypeScript config below node_modules.
+  const root = join(repo, 'dist', 'automata-tests')
   mkdirSync(root, { recursive: true })
   const dir = mkdtempSync(join(root, 'game-'))
   cpSync(join(repo, 'packages', 'create-automata', 'template'), dir, { recursive: true })
@@ -64,7 +65,7 @@ export async function cli(cwd: string, args: string[], env: Env = {}): Promise<{
   return args[0] === 'check' && !args.includes('--write') ? handWritten(run, cwd, args, env) : run()
 }
 
-async function client(cwd: string, env: Env = {}): Promise<Client> {
+export async function client(cwd: string, env: Env = {}): Promise<Client> {
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair()
   const server = await mcpServer({ cwd, env })
   await server.connect(serverSide)

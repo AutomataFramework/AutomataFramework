@@ -9,6 +9,8 @@ import { lightOcclusion3D } from '../light/occlusion.ts'
 import { bakeSky } from '../light/sky.ts'
 import { settings, traceProbe, type LightOptions3D } from '../light/trace.ts'
 
+const lightBakeMagic = 0x4c495445 // LITE
+
 type World = ReturnType<typeof buildWorld3D>
 export type LightInput3D = { world: World; shell: Uint8Array; anatomy?: Uint8Array; assets?: readonly Float32Array[] }
 export function lightHash3D({ world, shell, anatomy, assets = [] }: LightInput3D, options: LightOptions3D = {}) {
@@ -84,7 +86,7 @@ export function bakeLight3D(input: LightInput3D, options: LightOptions3D = {}) {
   const bytes = new Uint8Array(header + positions.length * (12 + 108 * keys.length) + sky.length * 3)
   bytes.set(lightHash3D(input, config))
   const view = new DataView(bytes.buffer)
-  view.setUint32(32, 0x4c495445)
+  view.setUint32(32, lightBakeMagic)
   view.setUint32(36, 2, true)
   view.setUint32(40, sky.length, true)
   view.setUint32(44, positions.length, true)

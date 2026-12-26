@@ -1,3 +1,4 @@
+import { figureTint, splatSettings } from '../../shared/slots.ts'
 import { Discard, Fn, attribute, cross, dot, instanceIndex, varying, vec2, vec4 } from 'three/tsl'
 import type { ShaderSource } from '@automataframework/core/render'
 import { filteredCoverage, filteredRadius, keepSplat, wedge } from '../../shared/footprint.ts'
@@ -14,7 +15,7 @@ export const modernSplat: ShaderSource = {
   build(context) {
     const vertex = pose(context, true)
     const { position: centre, transform, data, normals } = vertex
-    const settings = data.draw(17)
+    const settings = splatSettings(data.draw)
     const normal = attribute<'vec3'>('axisA', 'vec3')
     const major = attribute<'vec3'>('axisB', 'vec3'),
       minor = attribute<'vec3'>('axisC', 'vec3')
@@ -33,7 +34,7 @@ export const modernSplat: ShaderSource = {
     const axis = varying(normals.mul(wedge(b, c).lessThan(0).select(side.negate(), side)))
     const tint = varying(attribute<'vec4'>('tint', 'vec4'))
     const place = varying(local)
-    const result = figureResult(context, vertex, axis, tint.rgb.mul(data.draw(8).rgb), true)
+    const result = figureResult(context, vertex, axis, tint.rgb.mul(figureTint(data.draw)), true)
     return {
       ...result,
       position,

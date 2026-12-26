@@ -201,6 +201,7 @@
   "core/tests/features/audio/audio.spec.ts / playSound uses a voice without fetching a recording and respects its mix",
   "core/tests/features/audio/audio.spec.ts / setGain('music', 0.3) reads back 0.3 from the gain node, and the other buses are not moved",
   "core/tests/features/audio/audio.spec.ts / waves and seeded noise give equal nonzero samples on repeated offline renders",
+  "core/tests/features/emitters/particles.spec.ts / A-25f browser seeks match the particle bits from Node in 2D and 3D",
   "core/tests/features/input/input.spec.ts / a held action marked tap fires on one press and stays on until the next",
   "core/tests/features/input/input.spec.ts / a pad that drops out is named, and comes back when it does",
   "core/tests/features/input/input.spec.ts / an action that is not marked tap is on only while it is held, and a quick press is not lost",

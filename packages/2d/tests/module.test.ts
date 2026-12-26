@@ -33,6 +33,7 @@ test('module2D brackets game and module drawings and registers the picture trait
       },
     })
     .build()
+  expect(plan.kinds.has('emitter')).toBe(true)
   expect([...plan.traits.keys()].slice(0, 5)).toEqual([
     'position2D',
     'subjectName',

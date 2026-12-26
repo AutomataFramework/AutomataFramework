@@ -1,3 +1,4 @@
+import { atmosphereSlots } from './slots.ts'
 import {
   Break,
   Fn,
@@ -18,7 +19,7 @@ import {
 } from 'three/tsl'
 import type { TextureNode } from 'three/webgpu'
 import { blocked } from './environment.ts'
-import { matrixAt, type Lighting, type Row, type Scalar, type Triple } from './inputs.ts'
+import type { Lighting, Row, Scalar, Triple } from './inputs.ts'
 
 export const peak = (colour: Triple) => colour.r.max(colour.g).max(colour.b)
 export const unitDirection = (axis: Triple) => axis.div(length(axis).max(0.000001))
@@ -56,10 +57,10 @@ export const lampLight = Fn(([delta, radius, cone, normal, knee]: [Triple, Scala
 export const pointLights = ({ draw, lights, record }: Lighting, world: Triple, normal: Triple, reflection?: Triple) =>
   Fn(() => {
     const total = vec3(0).toVar()
-    const knee = draw(18).w
+    const knee = atmosphereSlots(draw).lightKnee
     Loop(32, ({ i }) => {
-      const index = i.mul(3).toVar(),
-        lamp = lights(index).toVar()
+      const point = lights.pointLight(i),
+        lamp = point.positionRadius.toVar()
       If(lamp.w.lessThanEqual(0), () => {
         Break()
       })
@@ -67,8 +68,8 @@ export const pointLights = ({ draw, lights, record }: Lighting, world: Triple, n
         distance = length(delta).toVar()
       const origin = reflection ? world : world.add(normal.mul(0.002))
       If(distance.lessThan(lamp.w), () => {
-        If(blocked(record, lights(103).z, origin, lamp.xyz).not(), () => {
-          const power = lights(index.add(1)).toVar()
+        If(blocked(record, lights.hasEnvironment, origin, lamp.xyz).not(), () => {
+          const power = point.colourStrength.toVar()
           const factor = reflection
             ? distance
                 .div(lamp.w)
@@ -80,7 +81,7 @@ export const pointLights = ({ draw, lights, record }: Lighting, world: Triple, n
                     .max(0)
                     .pow(80),
                 )
-            : lampLight(delta, lamp.w, lights(index.add(2)), normal, knee)
+            : lampLight(delta, lamp.w, point.cone, normal, knee)
           total.addAssign(power.rgb.mul(power.w).mul(factor))
         })
       })
@@ -111,7 +112,7 @@ const shadowSamples = (shadow: TextureNode, point: Triple, cosine: Scalar) =>
 
 export const visibility = ({ lights, shadow }: Lighting, world: Triple, cosine: Scalar) =>
   Fn(() => {
-    const point = matrixAt(lights, 96).mul(vec4(world, 1)).xyz.mul(0.5).add(0.5).toVar()
+    const point = lights.sunProjection.mul(vec4(world, 1)).xyz.mul(0.5).add(0.5).toVar()
     const visible = float(1).toVar()
     const edge = peak(point.sub(0.5).abs())
     const fade = smoothstep(0.44, 0.498, edge)
@@ -133,8 +134,8 @@ export const illuminate = (data: Lighting, world: Triple, axis: Triple, ambient:
   Fn(() => {
     const { lights } = data
     const normal = unitDirection(axis).toVar(),
-      sun = lights(100),
-      tint = lights(101)
+      sun = lights.sunDirectionStrength,
+      tint = lights.sunTintAmbient
     const cosine = dot(normal, sun.xyz).max(0).toVar()
     const direct = tint.rgb
       .mul(sun.w)
@@ -143,12 +144,12 @@ export const illuminate = (data: Lighting, world: Triple, axis: Triple, ambient:
       .mul(visibility(data, world, cosine))
     const contact = float(0).toVar()
     Loop(16, ({ i }) => {
-      const index = i.mul(2).add(102),
-        pool = lights(index).toVar()
+      const region = lights.contact(i),
+        pool = region.positionRadius.toVar()
       If(pool.w.lessThanEqual(0), () => {
         Break()
       })
-      contact.addAssign(contactWeight(world, pool, lights(index.add(1))))
+      contact.addAssign(contactWeight(world, pool, region.strengthAspect))
     })
     const total = ambient
       .mul(tint.w)

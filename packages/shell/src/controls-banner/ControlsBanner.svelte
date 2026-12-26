@@ -82,11 +82,12 @@
     if (!scroller || scroller.clientWidth === 0) return
     showing = slides[Math.round(scroller.scrollLeft / scroller.clientWidth)] ?? showing
   }
+  const scrollSettleMs = 150
   let quiet: ReturnType<typeof setTimeout> | undefined
   const scrolled = (): void => {
     if ('onscrollend' in window) return
     clearTimeout(quiet)
-    quiet = setTimeout(settled, 150)
+    quiet = setTimeout(settled, scrollSettleMs)
   }
 
   /** Every key on the strip stays there: neither the menu nor the game hears it. The arrows change the slide. */

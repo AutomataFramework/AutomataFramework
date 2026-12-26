@@ -2,6 +2,7 @@ import type { Result } from '@automataframework/core'
 import type { Model3D } from './model.ts'
 import type { Splats3D } from './splats.ts'
 import { compose3D, type Matrix4 } from '../geometry/matrix.ts'
+import { float32 } from '../glb/constants.ts'
 
 export type SkinModel3D = Model3D | (Omit<Model3D, 'meshes'> & { splats: Splats3D[] })
 export type Skin3D = {
@@ -48,7 +49,7 @@ export function readSkin3D(model: SkinModel3D, file: string): Result<Skin3D> {
   if (!indices.size || indices.size !== skin.joints.length) return fail('has empty or repeated skin joints')
   const slot = skin.inverseBindMatrices
   const entry = slot === undefined ? undefined : source.accessors[slot]
-  if (entry && (entry.type !== 'MAT4' || entry.componentType !== 5126 || entry.count < indices.size))
+  if (entry && (entry.type !== 'MAT4' || entry.componentType !== float32 || entry.count < indices.size))
     return fail('has invalid inverse bind matrices')
   const matrices = slot === undefined ? undefined : accessor(slot)
   const joints: Skin3D['joints'] = []

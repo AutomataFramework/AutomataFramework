@@ -1,6 +1,7 @@
 import type { QualityLevel, Action, Bindings, KeyValue } from '@automataframework/core'
 import { type PersistentStore, persistentAtom, setPersistentEngine } from '@nanostores/persistent'
 import type { ReadableAtom } from 'nanostores'
+import { motionLevel } from './motion.ts'
 
 /**
  * Where one on-screen control sits: its middle `across` px in from the `from` side of the safe box and `up` px up from
@@ -135,7 +136,7 @@ const fits: { [Key in SettingName]: (value: unknown) => boolean } = {
   textSize: (v) => levelOf(v, 2),
   contrast: (v) => levelOf(v, 2),
   hudMode: (v) => levelOf(v, 1),
-  motion: (v) => levelOf(v, 2),
+  motion: (v) => levelOf(v, motionLevel.off),
   palette: (v) => levelOf(v, 3),
   readableFont: (v) => typeof v === 'boolean',
   bindings: (v) => Array.isArray(v) && v.every(isBindings),
@@ -220,7 +221,7 @@ export function createSettings(
     textSize: asks.fontPx > 20 ? 2 : asks.fontPx > 16 ? 1 : 0,
     contrast: asks.moreContrast ? 1 : 0,
     hudMode: 0,
-    motion: asks.lessMotion ? 2 : 0,
+    motion: asks.lessMotion ? motionLevel.off : motionLevel.normal,
     palette: 0,
     readableFont: false,
     bindings: structuredClone(bindings),
@@ -351,6 +352,6 @@ export function levelStyle(settings: Pick<Settings, 'textSize' | 'contrast' | 'm
   const classes = [`text-${settings.textSize}`, `contrast-${settings.contrast}`, `motion-${settings.motion}`]
   if (settings.contrast === 2) classes.push('plain')
   if (settings.readableFont === true) classes.push('readable')
-  const mo = settings.motion === 0 ? 1 : settings.motion === 1 ? shorter : 0
+  const mo = settings.motion === motionLevel.normal ? 1 : settings.motion === motionLevel.reduced ? shorter : 0
   return { classes: classes.join(' '), vars: `--ts:${textScale[settings.textSize]};--mo:${mo}` }
 }

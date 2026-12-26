@@ -3,7 +3,7 @@
   import type { Host } from '../host/host.ts'
   import type { Popup } from '../dialogs/notices.ts'
   import { shortBoxHeight } from '../touch-layout/arcs.ts'
-  import { placeNotice, priority } from '../dialogs/room.ts'
+  import { defaultNoticePriority, placeNotice, priority } from '../dialogs/room.ts'
   let { showing }: { showing: boolean } = $props()
   const { parts, t, hints, events } = getContext<Host>('host')
   const { popups, playerPosition, ring: currentRing } = parts
@@ -41,7 +41,10 @@
       for (const [index, item] of queue.entries()) {
         const row = node.children[index] as HTMLElement | undefined
         if (!row || blocked || !showing) {
-          parts.timing(item.id, showing && index > 0 && priority(item.word) === 2 ? 'behind' : 'blocked')
+          parts.timing(
+            item.id,
+            showing && index > 0 && priority(item.word) === defaultNoticePriority ? 'behind' : 'blocked',
+          )
           if (row) row.hidden = true
           continue
         }
@@ -51,7 +54,7 @@
           controls,
           player,
           index === 0 ? ring : undefined,
-          short && !!item.icon && priority(item.word) === 2,
+          short && !!item.icon && priority(item.word) === defaultNoticePriority,
           (form) => {
             row.classList.toggle('compact', form === 'compact')
             row.style.maxWidth = (form === 'wrapped' ? Math.max(1, width / 2 - 38) : width - 16) + 'px'

@@ -8,7 +8,14 @@
 - [Follow a patrol](packages/2d/README.md#follow-a-patrol) along straight or smooth segments. Read a position or the distance travelled at any point.
 - Use `curveComponent` in core to sample one coordinate of the same smooth curve.
 
-<!-- Public API: ea13b0685b99a24d1867963de21df37805b7032d2720cb0f357426f4506378e5 -->
+<!-- Public API: 6c6028f517a80ef898966944b5f0ad94610505083dc4bc370f935ecc96b27ede -->
+
+### A-25f · Repeat a particle burst at any tick
+
+- Move each `effects3D.particles` entry to its own [emitter file](docs/examples/sparks.json). Supply all fields except the optional repeat interval and file UID. Rename `colors` to `colours` and write `direction` as three numbers.
+- Use `particlesAt2D` or `particlesAt3D` with the start tick, `state.tick` and renderer progress. Each returns the live particles at that instant, including overlapping bursts. Set `material` to an image id in 2D or a `material3D` id in 3D.
+
+<!-- Public API: b4672b4a0c28f038024fc0f6436bd1fce400e7d746f91ea66939a397ee6500f0 -->
 
 ### A-25b · 2D cameras, planes and tilemaps
 

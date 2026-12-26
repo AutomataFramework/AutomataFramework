@@ -1,3 +1,5 @@
+const zlibHeader = 0x7801
+
 // The first length and distance represented by each fixed-block code.
 const lengths = [
   3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258,
@@ -21,7 +23,7 @@ function adler32(bytes: Uint8Array) {
 export function deflate(bytes: Uint8Array) {
   // At most nine bits per literal. A three-byte match can cost up to 25 bits.
   const output = Buffer.alloc(Math.ceil((bytes.length * 9) / 8) + 8)
-  output.writeUInt16BE(0x7801)
+  output.writeUInt16BE(zlibHeader)
   let offset = 2,
     pending = 0,
     count = 0

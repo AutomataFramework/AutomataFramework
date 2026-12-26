@@ -14,6 +14,14 @@ For tests that assemble a title at runtime, the table shows the title expression
 | --- | --- | --- |
 | Preview a game on a phone and rotate access | `packages/tools/tests/features/dev/preview.test.ts` | "a tunnel keeps local hot reload and rotating it ends remote access" |
 
+## Particle emitters
+
+| Journey | Test file | Test |
+| --- | --- | --- |
+| Load [sparks](../examples/sparks.json) from a file or code | `packages/core/tests/features/emitters/particles.test.ts` | "sparks round-trip through the registered kind and expose an editor schema" |
+| [Seek through overlapping bursts](../examples/emitters.md) in 2D and 3D | `packages/core/tests/features/emitters/particles.spec.ts` | "A-25f browser seeks match the particle bits from Node in 2D and 3D" |
+| Find a missing picture on the right line | `packages/tools/tests/features/check/emitter.test.ts` | "check locates a missing emitter material and suggests the listed picture" |
+
 ## Simulation-owned stores
 
 | Journey | Test file | Test |

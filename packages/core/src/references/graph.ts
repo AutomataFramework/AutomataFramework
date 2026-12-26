@@ -1,3 +1,4 @@
+import { closeName } from '../kinds/close-names.ts'
 import { isNotesFile } from '../words/message-notes.ts'
 import type { ZodType } from 'zod'
 import { fieldOf, type ContentPath } from '../fields/field.ts'
@@ -116,7 +117,9 @@ export function referenceGraph(
       .map((node) => [node.kind + '/' + node.id, node.file]),
   )
   const edges = links.map((link) => {
-    const { kind, id, within } = link
+    const { kind, id, within, alternativeKind } = link
+    if (alternativeKind && !targets.has(kind + '/' + id) && targets.has(alternativeKind + '/' + id))
+      return Object.assign(link, { kind: alternativeKind, found: true })
     if (!within) return Object.assign(link, { found: targets.has(kind + '/' + id) })
     const file = targets.get(within.kind + '/' + within.id)
     const found = !!file && valueAt(files.get(file), [within.list, { id }]) !== undefined
@@ -136,10 +139,24 @@ export function viewOf(files: ContentFiles, graph: ReferenceGraph): ProjectView 
 
 /** Used at load, on a live change and by the project checker. */
 export function referenceProblems(graph: ReferenceGraph, files: ContentFiles): ContentProblem[] {
-  const targets = new Set(targetNodes(files, graph.nodes).map((node) => node.kind + '/' + node.id))
+  const listed = targetNodes(files, graph.nodes)
+  const targets = new Set(listed.map((node) => node.kind + '/' + node.id))
   return graph.edges
     .filter(({ found, within }) => !found && (!within || targets.has(within.kind + '/' + within.id)))
-    .map(({ file, path, kind, id, within }) => {
+    .map(({ file, path, kind, id, within, alternativeKind }) => {
+      if (alternativeKind) {
+        const choices = listed.filter((node) => node.kind === kind || node.kind === alternativeKind)
+        const near = closeName(
+          id,
+          choices.map((node) => node.id),
+        )
+        return {
+          file,
+          path,
+          message: `No ${kind} or ${alternativeKind} named "${id}" is listed.`,
+          fix: near ? `Did you mean "${near}"?` : `List a ${kind} or ${alternativeKind} with that id.`,
+        }
+      }
       if (within)
         return {
           file,

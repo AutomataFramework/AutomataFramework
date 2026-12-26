@@ -1,4 +1,7 @@
-﻿type Hot = {
+﻿const reconnectDelayMs = 150
+const frameReportIntervalMs = 3000
+
+type Hot = {
   on(event: string, listener: (address: string) => void): void
   send(event: string, data: unknown): void
 }
@@ -37,7 +40,7 @@ export function reportDevice(hot: Hot) {
       address,
       fetch,
       (url) => location.replace(url),
-      () => new Promise((resolve) => setTimeout(resolve, 150)),
+      () => new Promise((resolve) => setTimeout(resolve, reconnectDelayMs)),
     )
   })
   hot.on('vite:ws:disconnect', () => restarting)
@@ -72,7 +75,7 @@ export function frameReports(
   return (now: number) => {
     frames.push(now - last)
     last = now
-    if (now - start >= 3000) {
+    if (now - start >= frameReportIntervalMs) {
       const renderer = backendName()
       const backend =
         renderer === 'webgpu'

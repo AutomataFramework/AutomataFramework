@@ -1,3 +1,6 @@
+import { clipTransform } from '../../shared/slots.ts'
+import { atmosphereSlots } from '../light/slots.ts'
+import { vintageSceneSlots } from './slots.ts'
 import {
   Discard,
   Fn,
@@ -21,7 +24,7 @@ import type { TextureNode } from 'three/webgpu'
 import type { ShaderContext, ShaderSource } from '@automataframework/core/render'
 import { bayerThreshold } from '../../shared/bayer.ts'
 import { illuminate, vintageGrade } from '../light/light.ts'
-import { lightingInputs, litInputs, matrixAt, recordAt, type Triple } from '../light/inputs.ts'
+import { lightingInputs, litInputs, recordAt, type Triple } from '../light/inputs.ts'
 import { finishSurface, perturbNormalTan } from './finish.ts'
 import { surface } from './material.ts'
 
@@ -37,23 +40,25 @@ function sceneProgram({ input, choice }: ShaderContext, decal: boolean) {
   const data = lightingInputs(input),
     { draw } = data
   const place = attribute<'vec3'>('position', 'vec3')
-  const position = matrixAt(draw, 0).mul(vec4(place, 1))
+  const position = clipTransform(draw).mul(vec4(place, 1))
   if (choice.features.includes('DEPTH_ONLY')) return { position, colour: vec4(0) }
+  const sceneDraw = vintageSceneSlots(draw)
+  const air = atmosphereSlots(draw)
   const world = varying(place),
     axis = varying(attribute<'vec3'>('normal', 'vec3'))
   const uv = varying(attribute<'vec2'>('coordinates', 'vec2'))
-  const light = varying(skyLight(attribute<'vec3'>('tint', 'vec3'), draw(6).rgb))
+  const light = varying(skyLight(attribute<'vec3'>('tint', 'vec3'), sceneDraw.daylight))
   const picture = input('picture') as TextureNode
-  const grade = (lit: Triple) => vintageGrade(lit, world, draw(18).xyz, draw(19), draw(9).w)
+  const grade = (lit: Triple) => vintageGrade(lit, world, air.eye, air.fog, air.lowSun)
   const lighting = (normal: Triple) => illuminate(data, world, normal, light.rgb, light.w)
-  const back = dot(axis, draw(18).xyz.sub(world)).lessThan(0)
+  const back = dot(axis, air.eye.sub(world)).lessThan(0)
   if (decal)
     return {
       position,
       colour: Fn(() => {
         const ink = picture.sample(vec2(uv.x, uv.y.oneMinus())).toVar()
         Discard(ink.a.lessThan(0.08).or(back))
-        return vec4(grade(ink.rgb.mul(lighting(axis))), ink.a.mul(draw(4).a))
+        return vec4(grade(ink.rgb.mul(lighting(axis))), ink.a.mul(sceneDraw.opacity))
       })(),
     }
   // Two records per vertex keep the tangent and material outside the common mesh layout.
@@ -64,15 +69,21 @@ function sceneProgram({ input, choice }: ShaderContext, decal: boolean) {
   return {
     position,
     colour: Fn(() => {
-      const base = mix(draw(4).rgb, picture.sample(uv).rgb, draw(5).w).toVar()
+      const base = mix(sceneDraw.colour, picture.sample(uv).rgb, sceneDraw.hasPicture).toVar()
       const footprint = length(fwidth(uv)).toVar()
-      const normal = perturbNormalTan(axis, tangent, uv, footprint, draw(5)).toVar()
-      const lit = surface(uv, base, info, draw(5), lighting(normal), draw(7), footprint, dFdx(uv), dFdy(uv)).toVar()
-      Discard(
-        draw(9)
-          .z.greaterThan(bayerThreshold(screenCoordinate.xy))
-          .or(back.and(draw(4).a.equal(1))),
-      )
+      const normal = perturbNormalTan(axis, tangent, uv, footprint, sceneDraw.finish).toVar()
+      const lit = surface(
+        uv,
+        base,
+        info,
+        sceneDraw.finish,
+        lighting(normal),
+        sceneDraw.glowRegion,
+        footprint,
+        dFdx(uv),
+        dFdy(uv),
+      ).toVar()
+      Discard(air.ditherFade.greaterThan(bayerThreshold(screenCoordinate.xy)).or(back.and(sceneDraw.opacity.equal(1))))
       const finish = finishSurface(data, lit, world, normal, uv, info.x, footprint).toVar()
       return vec4(grade(finish.rgb), finish.a)
     })(),

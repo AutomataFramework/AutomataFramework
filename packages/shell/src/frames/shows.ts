@@ -1,5 +1,6 @@
 import type { Has } from '../devices/device.ts'
 import type { Item, deviceWhens } from '../formats/screen-schemas.ts'
+import { motionLevel } from '../settings/motion.ts'
 
 /** Each `when` that follows a device; `has-buttons` (a drop-down's) is keys or a pad. */
 const devices: Record<(typeof deviceWhens)[number] | 'has-buttons', (has: Has) => boolean> = {
@@ -71,8 +72,8 @@ export function rowNote(
   const off = (word: string) => ({ id, word, dim: true, muted: settings.contrast !== 2 })
   if (item.setting === 'rumbleStrength' && !settings.buzz) return off('offByRumble')
   if (item.setting !== 'shakeStrength' && item.setting !== 'hitFlash') return
-  if (settings.motion === 2) return off('offByLessMotion')
-  if (settings.motion === 1) return { id, word: 'halvedByLessMotion', dim: false, muted: false }
+  if (settings.motion === motionLevel.off) return off('offByLessMotion')
+  if (settings.motion === motionLevel.reduced) return { id, word: 'halvedByLessMotion', dim: false, muted: false }
 }
 
 export const controlsList = (item: Item): boolean =>

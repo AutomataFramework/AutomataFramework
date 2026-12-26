@@ -1,6 +1,8 @@
 # A-25 display filter comparisons
 
-These provisional stills await independent visual review. Compare each filter with the same unfiltered frame on the left. Open the PNGs at full resolution to judge the RGB stripes and gaps. A still shows the LCD grid. The [3D browser test](../../../../packages/3d/tests/features/render-graph/editor.ts) renders a portrait between captures to check that an offscreen draw cannot advance LCD history. Only a new frame in that view should advance it.
+**Independent visual review: `PASS`** at `c59d9ff8`, with zero blockers. The reviewer noted slight stair-stepping along the curved CRT edges. At `[!]` Gate A the owner should check those edges and the amount of warp. The CRT and LCD stills remain provisional until that sign-off.
+
+Compare each filter with the same unfiltered frame on the left. Open the PNGs at full resolution to judge the RGB stripes and gaps. A still shows the LCD grid. The [3D browser test](../../../../packages/3d/tests/features/render-graph/editor.ts) renders a portrait between captures to check that an offscreen draw cannot advance LCD history. Only a new frame in that view should advance it.
 
 | Scene and size | Off | CRT | LCD |
 | --- | --- | --- | --- |

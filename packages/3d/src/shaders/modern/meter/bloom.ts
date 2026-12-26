@@ -94,13 +94,13 @@ export const modernComposite: ShaderSource = {
     // The resolved exposure is word 64, viewed as a float in the meter texture.
     const offset = choice.features.includes('HISTOGRAM') ? 64 : 0
     const light = textureLoad(imageAt(input, 'meter'), ivec2(offset, 0)).r
-    const detail = sharpen(imageAt(input), film(4).z, screenUV)
-    const radiance = detail.add(imageAt(input, 'glow').sample(screenUV).level(float(0)).rgb.mul(film(14).w))
+    const detail = sharpen(imageAt(input), film.sharpness, screenUV)
+    const radiance = detail.add(imageAt(input, 'glow').sample(screenUV).level(float(0)).rgb.mul(film.bloomGain))
     return {
       colour: vec4(
         gradeFilter.tone(
           filmRows(input),
-          radiance.mul(film(4).w.greaterThan(0).select(1, light)),
+          radiance.mul(film.hasFixedExposure.greaterThan(0).select(1, light)),
           screenUV,
           choice.features.includes('DEBAND'),
         ),

@@ -1,7 +1,7 @@
 import { clamp } from '@automataframework/core'
 import type { Batch3D, TextureSource3D } from '../geometry/batches.ts'
 import type { Matrix4 } from '../geometry/matrix.ts'
-import { place3D, type DrawLight3D } from '../surfaces/surfaces.ts'
+import { place3D, type DrawLight3D, type Placement3D } from '../surfaces/surfaces.ts'
 import type { Finish } from '../surfaces/finishes.ts'
 import { spriteBatch } from './batch.ts'
 import type { SpriteCommand } from './sprite.ts'
@@ -14,13 +14,19 @@ export function spriteDraws(images: Map<string, TextureSource3D>, finishes: Map<
     return image
   }
   return (
-    command: SpriteCommand,
+    shape: SpriteCommand,
+    placement: Placement3D,
     index: number,
     layers: readonly string[],
     projection: Matrix4,
     light: DrawLight3D,
   ) => {
-    const { picture: id, sprite } = command
+    const id = shape.picture
+    const sprite = {
+      ...shape.sprite,
+      position3D: placement.position3D,
+      ...(placement.rotation3D && { rotation3D: placement.rotation3D }),
+    }
     const finish = sprite.material ? finishes.get(sprite.material) : undefined
     if (sprite.material && !finish) throw Error('Missing material "' + sprite.material + '".')
     const shading = sprite.shading ?? (finish ? (finish.shading ?? 'lit') : 'unlit')
@@ -37,7 +43,7 @@ export function spriteDraws(images: Map<string, TextureSource3D>, finishes: Map<
     const blend = sprite.cutout === 0
     const owner = clamp(sprite.owner ?? index + 1, 0, 65535)
     spriteBatch.set(batch, {
-      items: [{ ...command, sprite: { ...sprite, alpha: (sprite.alpha ?? 1) * (finish?.opacity ?? 1) }, owner, tint }],
+      items: [{ ...shape, sprite: { ...sprite, alpha: (sprite.alpha ?? 1) * (finish?.opacity ?? 1) }, owner, tint }],
       projection,
       view: projection,
       images,

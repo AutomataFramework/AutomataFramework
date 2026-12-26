@@ -1,5 +1,6 @@
 import type { Result } from '@automataframework/core'
 import type { Model3D } from './model.ts'
+import { signedByte, unsignedByte, signedShort, unsignedShort, float32 } from '../glb/constants.ts'
 
 export type RawClip3D = {
   name: string
@@ -37,11 +38,15 @@ export function readClips3D(
         data = source.accessors[output]!
       if (
         keys.type !== 'SCALAR' ||
-        keys.componentType !== 5126 ||
+        keys.componentType !== float32 ||
         data.type !== (path === 'rotation' ? 'VEC4' : 'VEC3') ||
         keys.count !== data.count ||
-        (data.componentType !== 5126 &&
-          !(path === 'rotation' && data.normalized && [5120, 5121, 5122, 5123].includes(data.componentType)))
+        (data.componentType !== float32 &&
+          !(
+            path === 'rotation' &&
+            data.normalized &&
+            [signedByte, unsignedByte, signedShort, unsignedShort].includes(data.componentType)
+          ))
       )
         return fail('has invalid key data')
       const times = new Float32Array(accessor(input))

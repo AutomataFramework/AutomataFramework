@@ -6,6 +6,7 @@ import type { BufferGeometry } from 'three/webgpu'
 import { keeper3D } from '../../geometry/lifetime.ts'
 import type { Batch3D, TextureSource3D } from '../../geometry/batches.ts'
 import { geometryFor } from './geometry.ts'
+import { textureWrap } from '../../draw/wrapping.ts'
 
 const white: TextureSource3D = { width: 1, height: 1, bytes: new Uint8Array(4).fill(255) }
 
@@ -59,8 +60,8 @@ export function batchCache(owner: RenderOwner) {
         height,
         format: 'rgba8unorm',
         filter: nearest ? 'nearest' : 'linear',
-        wrapS: wrapS === 33071 ? 'clamp' : 'repeat',
-        wrapT: wrapT === 33071 ? 'clamp' : 'repeat',
+        wrapS: textureWrap(wrapS),
+        wrapT: textureWrap(wrapT),
         use: ['read'],
       })
       pictures.set(source, texture)

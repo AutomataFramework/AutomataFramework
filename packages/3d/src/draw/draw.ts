@@ -54,28 +54,11 @@ export function drawing3D(renderer: Renderer, backend: BatchStore3D) {
         const { shape, placement } = drawing.pool[index]!
         if (typeof shape !== 'string' && 'sprite' in shape) {
           sprites = true
-          const command = {
-            ...shape,
-            sprite: {
-              ...shape.sprite,
-              position3D: placement.position3D,
-              ...(placement.rotation3D && { rotation3D: placement.rotation3D }),
-            },
-          }
-          const batch = sprite(command, index, drawing.sortingLayers, projection, drawing.light)
+          const batch = sprite(shape, placement, index, drawing.sortingLayers, projection, drawing.light)
           const cards = spriteBatch.get(batch)!
-          if (cards.blend && batch.shading !== 'raw') {
-            faded.push({
-              program: surface.program,
-              draws: [batch],
-              weight: 1,
-              owner: cards.items[0]!.owner,
-              distance: length3D(subtract3D(placement.position3D, drawing.shot.position3D)),
-            })
-          } else {
-            if (batch.shading === 'raw') raw.push(batch)
-            else if (!joinSprites(draws.at(-1), batch)) draws.push(batch)
-          }
+          if (batch.shading === 'raw') raw.push(batch)
+          else if (cards.blend) fade([batch], 1, cards.items[0]!.owner)
+          else if (!joinSprites(draws.at(-1), batch)) draws.push(batch)
           count('sprite3D')
           continue
         }
@@ -84,12 +67,13 @@ export function drawing3D(renderer: Renderer, backend: BatchStore3D) {
         const weight = (placement.fade ?? 1) * (finish?.opacity ?? 1)
         if (weight <= 0) continue
         const group: Batch3D[] = shading === 'raw' ? raw : weight < 1 ? [] : draws
-        if (group !== draws && group !== raw) {
+        if (group !== draws && group !== raw) fade(group, weight, placement.owner ?? index + 1)
+        function fade(batchesToDraw: Batch3D[], opacity: number, owner: number) {
           faded.push({
             program: surface.program,
-            draws: group,
-            weight,
-            owner: placement.owner ?? index + 1,
+            draws: batchesToDraw,
+            weight: opacity,
+            owner,
             distance: length3D(subtract3D(placement.position3D, drawing.shot.position3D)),
           })
         }

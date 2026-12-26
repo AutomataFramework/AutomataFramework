@@ -1,3 +1,6 @@
+import { compareSprites } from '../../sprites/batch.ts'
+import { vintageSceneOffset } from '../../shaders/vintage/scene/layout.ts'
+import { atmosphereOffset } from '../../shaders/vintage/light/layout.ts'
 import { baseColour, glow, type Material3D } from '../../materials/material.ts'
 import { vintageScene as scene3D, vintageDecal as decal3D } from '../../shaders/vintage/scene/scene.ts'
 import type { BuiltMesh3D, Shot3D, DrawList3D, FadedFrame3D } from '../../index.ts'
@@ -45,8 +48,8 @@ export function passes3D(surfaces: Surface3D[], settings: VintageSettings3D) {
     const air = air3D(settings.atmosphere, shot.position3D)
     function applyAir(command: Command3D) {
       command.nearest = settings.textureFilter === 'nearest'
-      command.data.set(air, 72)
-      command.data[39] = Number((settings.atmosphere.lowSun ?? 0) > 0)
+      command.data.set(air, atmosphereOffset.eye)
+      command.data[atmosphereOffset.lowSun] = Number((settings.atmosphere.lowSun ?? 0) > 0)
     }
     function draw(command: Command3D) {
       applyAir(command)
@@ -62,24 +65,27 @@ export function passes3D(surfaces: Surface3D[], settings: VintageSettings3D) {
       if (name?.startsWith('decal-')) {
         const image = settings.textures?.[name.slice(6)] ?? settings.textures?.[name]
         if (image) {
-          data.set(settings.atmosphere.daylight ?? [1, 1, 1], 24)
-          data[19] = opacity
+          data.set(settings.atmosphere.daylight ?? [1, 1, 1], vintageSceneOffset.daylight)
+          data[vintageSceneOffset.opacity] = opacity
           decals.push({ shader: decal3D, vertices, image, data, blend: true })
         }
         continue
       }
       const image = name ? settings.textures?.[name] : undefined
       const alpha = settings.ditherFades ? 1 : opacity
-      data[38] = settings.ditherFades ? 1 - opacity : 0
-      data.set([...material.colour, surfaceAlpha * alpha], 16)
-      data.set([material.roughness, material.bump, emission3D(material.glow, settings.atmosphere), Number(!!image)], 20)
-      data.set(settings.atmosphere.daylight ?? [1, 1, 1], 24)
-      data[27] = Number(settings.atmosphere.rain > 0)
-      data.set(settings.atmosphere.sky.top, 32)
-      if (glowRegion) data.set(glowRegion, 28)
+      data[atmosphereOffset.ditherFade] = settings.ditherFades ? 1 - opacity : 0
+      data.set([...material.colour, surfaceAlpha * alpha], vintageSceneOffset.colour)
+      data.set(
+        [material.roughness, material.bump, emission3D(material.glow, settings.atmosphere), Number(!!image)],
+        vintageSceneOffset.finish,
+      )
+      data.set(settings.atmosphere.daylight ?? [1, 1, 1], vintageSceneOffset.daylight)
+      data[vintageSceneOffset.rain] = Number(settings.atmosphere.rain > 0)
+      data.set(settings.atmosphere.sky.top, vintageSceneOffset.skyTop)
+      if (glowRegion) data.set(glowRegion, vintageSceneOffset.glowRegion)
       if (material.glow) {
         // Emissive panels use the bump slot for the amount of reflected daylight.
-        data[21] = settings.atmosphere.emissiveReflection ?? 1
+        data[vintageSceneOffset.emissiveReflection] = settings.atmosphere.emissiveReflection ?? 1
       }
       const command = { shader: scene3D, vertices, image, data, blend: material.transparent || alpha < 1 }
       if (command.blend) clear.push({ centre, command })
@@ -100,7 +106,9 @@ export function passes3D(surfaces: Surface3D[], settings: VintageSettings3D) {
           applyAir(command)
           transparent(command)
         }
-        for (const { command } of farToNear3D(clear, shot)) {
+        const ordered = farToNear3D(clear, shot)
+        ordered.sort((a, b) => compareSprites(a.command.batch, b.command.batch))
+        for (const { command } of ordered) {
           applyAir(command)
           transparent(command)
         }

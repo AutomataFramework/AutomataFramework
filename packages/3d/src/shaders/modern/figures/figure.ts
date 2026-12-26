@@ -64,10 +64,11 @@ export function probeLight(draw: Rows, axis: Triple) {
 }
 export function figureResult(
   context: ShaderContext,
-  vertex: ReturnType<typeof pose>,
+  vertex: Pick<ReturnType<typeof pose>, 'data' | 'point' | 'prior'>,
   axis: Triple,
   base: Triple,
   splat: boolean,
+  finish?: ReturnType<typeof import('../../shared/sprite.ts').spriteFinish>,
 ) {
   const { data, point, prior } = vertex,
     { draw, lights } = data
@@ -85,7 +86,7 @@ export function figureResult(
   const lit = illuminateModern(data, {
     point,
     normal,
-    base,
+    base: finish?.pigment ?? base,
     ambient: probeLight(draw, axis),
     sky,
   })
@@ -97,8 +98,8 @@ export function figureResult(
     point,
     prior,
     normal,
-    rough,
-    colour,
+    rough: finish?.rough ?? rough,
+    colour: finish ? colour.add(finish.emission) : colour,
     alpha: figureOpacity(draw),
   })
 }

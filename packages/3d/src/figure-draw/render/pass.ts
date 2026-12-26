@@ -1,3 +1,7 @@
+import { spriteShader } from '../../sprites/shader.ts'
+import { spriteBatch, spriteInputs } from '../../sprites/batch.ts'
+import { plainSprite } from '../../shaders/plain/sprite.ts'
+import { figureOffset, plainOffset, batchFloats } from '../../shaders/shared/layout.ts'
 import { batchCache } from './cache.ts'
 import { plainCard } from '../../shaders/plain/card.ts'
 import { plainScene } from '../../shaders/plain/scene.ts'
@@ -36,20 +40,22 @@ export function batchPass(owner: RenderOwner, scene = new Scene()) {
     const { geometry, uniforms, joints, cloth } = batch
     const features: string[] = []
     const raw = batch.shading === 'raw'
+    const cards = spriteBatch.get(batch)
+    if (cards && !cards.nearest) features.push('LINEAR')
     if (batch.instances) features.push('INSTANCES')
     if (batch.shading === 'unlit') features.push('UNLIT')
     if (raw) features.push('RAW')
-    const transform = clipTransform(uniforms, owner.renderer.coordinateSystem)
+    const transform = clipTransform(cards?.projection ?? uniforms, owner.renderer.coordinateSystem)
     if (geometry.program?.pass === 'scene') {
-      const open = !!uniforms[23]
+      const open = !!uniforms[plainOffset.open]
       const program = owner.programs.program(plainScene, { features: open ? ['OPEN'] : [] })
       return {
         material: program.material,
         inputs: {
           transform,
-          tint: uniforms.subarray(16, 19),
-          opacity: uniforms[19]!,
-          ...(open && { eye: uniforms.subarray(20, 23) }),
+          tint: uniforms.subarray(plainOffset.tint, plainOffset.opacity),
+          opacity: uniforms[plainOffset.opacity]!,
+          ...(open && { eye: uniforms.subarray(plainOffset.eye, plainOffset.open) }),
         },
       }
     }
@@ -57,13 +63,14 @@ export function batchPass(owner: RenderOwner, scene = new Scene()) {
       ? look.inputs(batch, transform)
       : {
           transform,
-          normals: uniforms.subarray(16, 32),
-          surface: uniforms.subarray(28, 30),
-          tint: uniforms.subarray(32, 35),
-          light: uniforms.subarray(36, 40),
+          normals: uniforms.subarray(figureOffset.normals, figureOffset.tint),
+          surface: uniforms.subarray(figureOffset.sunWeight, figureOffset.cutout),
+          tint: uniforms.subarray(figureOffset.tint, figureOffset.owner),
+          light: uniforms.subarray(figureOffset.sunDirection, batchFloats),
         }
     if (splat && !look) inputs.pixel = [1.5 / width, 1.5 / height]
-    if (!splat) inputs.picture = cache.pigment(batch.picture ?? geometry.texture, raw)
+    if (cards) Object.assign(inputs, spriteInputs(cards, cache.pigment))
+    if (!splat) inputs.picture = cache.pigment(batch.picture ?? geometry.texture, cards?.nearest ?? raw)
     if (joints || look) {
       if (!look) features.push('SKINNED')
       inputs.boneRows = poseUniforms(joints ?? identity, batch)
@@ -74,8 +81,9 @@ export function batchPass(owner: RenderOwner, scene = new Scene()) {
       inputs.cloth = cache.record('cloth', cloth?.attributes ?? points * 8)
       inputs.offsets = cache.record('offsets', cloth?.offsets ?? 4)
     }
-    const source =
-      geometry.cutout && !raw && batch.shading !== 'unlit'
+    const source = cards
+      ? spriteShader(owner, cards, plainSprite, inputs, cache.pigment)
+      : geometry.cutout && !raw && batch.shading !== 'unlit'
         ? plainCard
         : splat
           ? (look?.splat ?? plainSplat)
@@ -91,7 +99,7 @@ export function batchPass(owner: RenderOwner, scene = new Scene()) {
     const program = owner.programs.program(
       source,
       { features },
-      raw
+      raw || cards?.blend
         ? { blend: 'premultiplied', depth: { test: false, write: false } }
         : { ...(blend && { blend: 'over' }), ...(stencil && { stencil }) },
     )
@@ -114,7 +122,7 @@ export function batchPass(owner: RenderOwner, scene = new Scene()) {
         const { material, inputs } = bind(batch, splat, colour, frame)
         const mesh = pool.add(geometry, material)
         stencilMesh(mesh, batchStencil.get(batch))
-        if (batch.shading !== 'raw') setOwner(mesh, batch.uniforms[35]!)
+        if (batch.shading !== 'raw') setOwner(mesh, batch.uniforms[figureOffset.owner]!)
         setInputs(mesh, inputs)
       }
       prepare?.(scene)

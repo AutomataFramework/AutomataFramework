@@ -1,3 +1,7 @@
+import { vintageSprite } from '../../shaders/vintage/figures/sprite.ts'
+import { figureOffset } from '../../shaders/shared/layout.ts'
+import { vintageLightRows } from '../../shaders/vintage/light/layout.ts'
+import { screenOffset } from '../../shaders/vintage/screen/layout.ts'
 import { vintageScene, vintageDecal } from '../../shaders/vintage/scene/scene.ts'
 import { vintageMesh } from '../../shaders/vintage/figures/figure.ts'
 import { vintageSplat } from '../../shaders/vintage/figures/splat.ts'
@@ -19,7 +23,7 @@ import type { Command3D } from '../scene/scene.ts'
 import { rain3D } from '../scene/rain.ts'
 import { meshPool, batchStencil, stencilMesh, clipTransform } from '../../figure-draw/render/geometry.ts'
 
-export const sources = [vintageScene, vintageDecal, vintageMesh, vintageSplat, vintageRain] as const
+export const sources = [vintageSprite, vintageScene, vintageDecal, vintageMesh, vintageSplat, vintageRain] as const
 
 export function vintageNodes(
   owner: RenderOwner,
@@ -55,16 +59,16 @@ export function vintageNodes(
     const output = owner.renderTexture('native Vintage', { width, height, colour: 'rgba8unorm' })
     const pass = screenPass(renderer)
     const values = screen.slice()
-    values[2] = -1
-    values[3] = 0
-    values.set([width, height], 12)
+    values[screenOffset.bloomMode] = -1
+    values[screenOffset.hybrid] = 0
+    values.set([width, height], screenOffset.outputSize)
     try {
       pass.draw(owner.programs.program(vintageScreen, { features }), output.target, {
         picture: targets.get('colour'),
         owners: targets.get('owner'),
         depth: targets.get('depth'),
-        settings: values.subarray(0, 16),
-        film: values.subarray(16),
+        settings: values.subarray(0, screenOffset.film),
+        film: values.subarray(screenOffset.film),
       })
       return await owner.read(output.texture)
     } finally {
@@ -84,11 +88,11 @@ export function vintageNodes(
       const air = environment()
       lights[environmentFlag] = Number(!!air)
       const grid = cache.records(air?.offsets, !air?.immutable)
-      const view = lights.slice(384, 400)
+      const view = lights.slice(vintageLightRows.sunProjection.x, vintageLightRows.sunDirectionStrength.x)
       for (const index of [2, 6, 10, 14]) view[index] = (view[index]! + view[index + 1]!) * 0.5
       const projection = clipTransform(view, renderer.coordinateSystem)
       function submit(command: Command3D) {
-        const { geometry, source, inputs, id, features: surfaceFeatures = [] } = cache.bind(command)
+        const { geometry, source, inputs, id, castsShadow, features: surfaceFeatures = [] } = cache.bind(command)
         const draw = command.data.slice()
         draw.set(clipTransform(draw, renderer.coordinateSystem))
         const bindings: Record<string, import('@automataframework/core/render').InputValue> = {
@@ -109,16 +113,20 @@ export function vintageNodes(
         setOwner(mesh, id)
         const valuesForDraw = Object.fromEntries(program.inputs.map(({ name }) => [name, bindings[name]!]))
         setInputs(mesh, valuesForDraw)
-        if (!command.blend && source.features.includes('DEPTH_ONLY')) {
+        if (castsShadow !== false && !command.blend && source.features.includes('DEPTH_ONLY')) {
           const depth = owner.programs.program(source, {
-            features: ['DEPTH_ONLY', ...surfaceFeatures.filter((feature) => feature === 'INSTANCES')],
+            features: [
+              'DEPTH_ONLY',
+              ...surfaceFeatures.filter((feature) => feature === 'INSTANCES' || feature === 'LINEAR'),
+            ],
           })
           const caster = shadows.add(geometry, depth.material)
           // Shadow casters keep the depth sort used by the recorded Vintage pass.
           caster.renderOrder = 0
           const values = draw.slice()
           values.set(projection)
-          if (source === vintageSplat) values[69] = values[70] = 1.7 / resolution
+          if (source === vintageSplat)
+            values[figureOffset.pixelWidth] = values[figureOffset.pixelHeight] = 1.7 / resolution
           setInputs(caster, { ...valuesForDraw, draw: values })
         }
       }
@@ -177,8 +185,8 @@ export function vintageNodes(
         picture: 'colour',
         owners: 'owner',
         depth: 'depth',
-        settings: screen.subarray(0, 16),
-        film: screen.subarray(16),
+        settings: screen.subarray(0, screenOffset.film),
+        film: screen.subarray(screenOffset.film),
       },
     }),
   ]

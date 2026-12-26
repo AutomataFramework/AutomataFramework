@@ -1,3 +1,7 @@
+import { spritePool } from '../../sprites/pool.ts'
+import { spriteShader } from '../../sprites/shader.ts'
+import { spriteBatch, spriteInputs } from '../../sprites/batch.ts'
+import { figureOffset } from '../../shaders/shared/layout.ts'
 import { keeper3D } from '../../geometry/lifetime.ts'
 import { mip3D } from '../../draw/mips.ts'
 import {
@@ -28,6 +32,7 @@ type Command = {
   unlit?: boolean
 }
 export type Surface = {
+  castsShadow?: boolean
   stencil?: import('../../materials/material.ts').StencilState3D | undefined
   geometry: BufferGeometry
   id: number
@@ -36,14 +41,17 @@ export type Surface = {
   source: ShaderSource
 }
 export function surfaceCache(owner: RenderOwner, physical: boolean) {
+  const sprites = spritePool(owner)
   const lifetime = keeper3D(() => {})
   const pictures = new Map<object, GpuTexture>()
+  const points = new Map<object, GpuTexture>()
   const meshes = new Map<object, { geometry: BufferGeometry; details?: GpuTexture }>()
   const transient: BufferGeometry[] = []
   const white = { width: 1, height: 1, bytes: new Uint8Array(4).fill(255) }
   const zero = new Float32Array(4)
   function picture(value = white as TextureSource3D, nearest = false) {
-    let found = pictures.get(value)
+    const cache = nearest ? points : pictures
+    let found = cache.get(value)
     if (!found) {
       const { width, height, bytes, wrapS, wrapT } = value
       const mipLevels = nearest ? 1 : 1 + Math.floor(Math.log2(Math.max(width, height)))
@@ -68,11 +76,11 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
         0,
         (texture) => {
           texture.destroy()
-          pictures.delete(value)
+          cache.delete(value)
         },
         value,
       )
-      pictures.set(value, found)
+      cache.set(value, found)
     }
     return found
   }
@@ -139,7 +147,11 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
     const features: string[] = []
     if (batch?.shading === 'unlit') features.push('UNLIT')
     let mesh = meshes.get(vertices)
-    if (batch?.instances) {
+    const cards = batch && spriteBatch.get(batch)
+    if (cards) {
+      if (!cards.nearest) features.push('LINEAR')
+      mesh = { geometry: sprites.geometry(cards, physical && batch?.shading === 'unlit') }
+    } else if (batch?.instances) {
       features.push('INSTANCES')
       const recordsForBoxes = batch.instances
       const display = physical && batch.shading === 'unlit'
@@ -165,7 +177,11 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
       meshes.set(vertices, mesh)
       if (batch?.geometry.live) batch.geometry.live.dirty = false
     }
-    const inputs: Record<string, InputValue> = { draw: data, picture: picture(command.image, command.nearest) }
+    const inputs: Record<string, InputValue> = {
+      draw: data,
+      picture: picture(command.image, cards?.nearest ?? command.nearest),
+    }
+    if (cards) Object.assign(inputs, spriteInputs(cards, picture))
     if (mesh.details) inputs.details = mesh.details
     if (rows) {
       inputs.boneRows = poseUniforms(rows, batch)
@@ -174,12 +190,13 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
       inputs.offsets = records(cloth?.offsets, !!cloth)
     }
     return {
+      ...(cards && { castsShadow: cards.castsShadow }),
       geometry: mesh.geometry,
-      source,
+      source: cards ? spriteShader(owner, cards, source, inputs, picture) : source,
       features,
       inputs,
       stencil: batch && batchStencil.get(batch),
-      id: command.unlit ? 0 : batch ? data[35]! : (vertices[16] ?? 0),
+      id: command.unlit ? 0 : batch ? data[figureOffset.owner]! : (vertices[16] ?? 0),
     }
   }
   return {
@@ -187,13 +204,16 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
     picture,
     records,
     begin() {
+      sprites.begin()
       for (const geometry of transient.splice(0)) geometry.dispose()
     },
     destroy() {
       for (const geometry of transient) geometry.dispose()
+      sprites.destroy()
       lifetime.close()
       meshes.clear()
       pictures.clear()
+      points.clear()
     },
   }
 }

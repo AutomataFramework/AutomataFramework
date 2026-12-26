@@ -20,6 +20,25 @@ drawFigure3D(renderer, 'guide', pose, { shading: 'raw' })
 
 The sign casts a shadow and keeps the fog and tone of the scene. The guide keeps its picture colours wherever the scene leaves it visible. Screen filters cover all three.
 
+## Place a sprite at its feet
+
+List the picture as an image in the manifest. A 32-pixel figure at 16 pixels per unit stands two metres tall.
+
+```ts
+drawSprite3D(renderer, 'courier', {
+  position3D,
+  pixelsPerUnit: 16,
+  pivot: [0.5, 1],
+  billboard: 'y',
+  shading: 'lit',
+  castsShadow: true,
+})
+```
+
+Use `free` for a poster with a fixed rotation, `y` for an upright figure or `camera` for a marker parallel to the screen. The default is `free`. Sprites default to unlit, nearest sampling and a cutout of 0.5. Clear texels leave the owner behind them visible. Set `cutout: 0` to blend and order sprites by scene layer, then `order`, then far to near.
+
+A scene object's `sprite3D` component takes `picture` and the same options. The object supplies the position and rotation. List `sortingLayers` on the scene from back to front. For an animated entity, add the `sprite3D` trait and call `playClip2D` from core. See the [night library](examples/hd2d/src/room.ts).
+
 ## Check clothing layers
 
 ```ts

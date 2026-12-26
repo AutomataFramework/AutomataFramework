@@ -1,25 +1,26 @@
+import { pondRows } from './layout.ts'
 import type { Rows } from '../../shared/records.ts'
 
 export const pondSlots = (draw: Rows) => ({
   get time() {
-    return draw(6).y
+    return draw(pondRows.flow.index).y
   },
   get flow() {
-    return draw(6).zw
+    return draw(pondRows.flow.index).zw
   },
   get depth() {
-    return draw(7).x
+    return draw(pondRows.size.index).x
   },
   get size() {
-    return draw(7).yz
+    return draw(pondRows.size.index).yz
   },
   get width() {
-    return draw(7).y
+    return draw(pondRows.size.index).y
   },
   get length() {
-    return draw(7).z
+    return draw(pondRows.size.index).z
   },
   get origin() {
-    return draw(8).xyz
+    return draw(pondRows.origin.index).xyz
   },
 })

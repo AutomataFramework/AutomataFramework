@@ -8,7 +8,23 @@
 - Multiple shakes on one tick now use the largest strength. Slow motion affects local playback only.
 - Upgrade rooms and clients together to protocol 3. Late joiners receive the presses and commands waiting in a frozen frame.
 
-<!-- Public API: 1d403aa43e2398d3664eca549d59665c76f8e6617e5d726f6505e369b9925008 -->
+<!-- Public API: 85a78f8ee2206fd0e5e76bfb06405ac24b2970c6a44c685709a6ac991804103b -->
+
+### A-25k · Sprites in the world
+
+- Place a picture in metres with `drawSprite3D`, or add `sprite3D` to an object and play a core `clip2D` on an entity.
+- Choose a fixed plane or face the camera. Light a cutout, keep the picture unlit or preserve its display bytes with `raw`. Order blended sprites with the scene's optional `sortingLayers`.
+- Explore both looks in the [HD-2D night library](packages/3d/examples/hd2d/src/room.ts). Drag to move and tap to switch looks.
+
+<!-- Public API: 6e3c3aef6c22502d273740f4f66dae64fb92efea508fa1a71aaf175c7908090f -->
+
+### A-25h · 2D terrains and paths
+
+- [Paint a meadow](packages/2d/README.md#paint-a-meadow) with side or corner rules. A stroke updates adjoining tiles across blocks.
+- [Follow a patrol](packages/2d/README.md#follow-a-patrol) along straight or smooth segments. Read a position or the distance travelled at any point.
+- Use `curveComponent` in core to sample one coordinate of the same smooth curve.
+
+<!-- Public API: 6c6028f517a80ef898966944b5f0ad94610505083dc4bc370f935ecc96b27ede -->
 
 ### A-25f · Repeat a particle burst at any tick
 

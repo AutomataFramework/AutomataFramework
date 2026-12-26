@@ -1,3 +1,5 @@
+import { vintagePointLimit } from './layout.ts'
+import { contactLimit } from '../../shared/layout.ts'
 import { atmosphereSlots } from './slots.ts'
 import {
   Break,
@@ -58,7 +60,7 @@ export const pointLights = ({ draw, lights, record }: Lighting, world: Triple, n
   Fn(() => {
     const total = vec3(0).toVar()
     const knee = atmosphereSlots(draw).lightKnee
-    Loop(32, ({ i }) => {
+    Loop(vintagePointLimit, ({ i }) => {
       const point = lights.pointLight(i),
         lamp = point.positionRadius.toVar()
       If(lamp.w.lessThanEqual(0), () => {
@@ -143,7 +145,7 @@ export const illuminate = (data: Lighting, world: Triple, axis: Triple, ambient:
       .mul(weight)
       .mul(visibility(data, world, cosine))
     const contact = float(0).toVar()
-    Loop(16, ({ i }) => {
+    Loop(contactLimit, ({ i }) => {
       const region = lights.contact(i),
         pool = region.positionRadius.toVar()
       If(pool.w.lessThanEqual(0), () => {

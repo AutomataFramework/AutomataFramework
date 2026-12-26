@@ -15,3 +15,8 @@ export function inverseLerp(from: number, to: number, value: number): number {
 }
 
 export const smoothStep = (share: number) => share * share * (3 - 2 * share)
+
+/** One coordinate of the Catmull-Rom segment from b to c, with neighbours a and d. */
+export function curveComponent(a: number, b: number, c: number, d: number, fraction: number): number {
+  return b + 0.5 * fraction * (c - a + fraction * (2 * a - 5 * b + 4 * c - d + fraction * (3 * (b - c) + d - a)))
+}

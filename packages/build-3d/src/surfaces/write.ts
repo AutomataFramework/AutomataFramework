@@ -1,4 +1,5 @@
 import type { SurfaceSpan3D } from './types.ts'
+import { unsignedInt, float32 } from '../codecs/gltf.ts'
 function pack(json: unknown, binary: Buffer) {
   const text = Buffer.from(JSON.stringify(json))
   const length = Math.ceil(text.length / 4) * 4
@@ -43,7 +44,7 @@ export function writeShell(
     byteLength += bytes.length
     accessors.push({
       bufferView,
-      componentType: width === 1 ? 5125 : 5126,
+      componentType: width === 1 ? unsignedInt : float32,
       count: values.length / width,
       type: width === 1 ? 'SCALAR' : 'VEC' + width,
       ...(bounds ? { min, max } : {}),

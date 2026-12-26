@@ -1,10 +1,21 @@
 import { z } from 'zod'
+import {
+  repeat,
+  clampToEdge,
+  mirroredRepeat,
+  signedByte,
+  unsignedByte,
+  signedShort,
+  unsignedShort,
+  unsignedInt,
+  componentTypes,
+} from './constants.ts'
 
 const index = z.int().nonnegative()
 const vector = z.tuple([z.number(), z.number(), z.number()])
 const four = z.tuple([z.number(), z.number(), z.number(), z.number()])
 const extensions = z.record(z.string(), z.unknown()).optional()
-const wrap = z.union([z.literal(10497), z.literal(33071), z.literal(33648)]).default(10497)
+const wrap = z.union([z.literal(repeat), z.literal(clampToEdge), z.literal(mirroredRepeat)]).default(repeat)
 const primitive = z.looseObject({
   attributes: z.record(z.string(), index),
   indices: index.optional(),
@@ -156,8 +167,8 @@ export function container3D(bytes: Uint8Array) {
     const view = required(views[bufferView])
     const data = new DataView(view.buffer, view.byteOffset, view.length)
     const components = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 }[type]
-    const size = componentType <= 5121 ? 1 : componentType <= 5123 ? 2 : 4
-    if (![5120, 5122, 5121, 5123, 5125, 5126].includes(componentType) || (normalized && size === 4))
+    const size = componentType <= unsignedByte ? 1 : componentType <= unsignedShort ? 2 : 4
+    if (!componentTypes.includes(componentType) || (normalized && size === 4))
       throw new ModelError('uses an unsupported number format')
     const width = components * size
     const stride = source.bufferViews[bufferView]!.byteStride ?? width
@@ -167,7 +178,7 @@ export function container3D(bytes: Uint8Array) {
     for (let row = 0; row < count; row++) {
       const start = byteOffset + row * stride
       for (let offset = start; offset < start + width; offset += size) {
-        if (componentType === 5120 || componentType === 5122) {
+        if (componentType === signedByte || componentType === signedShort) {
           const signed = size === 1 ? data.getInt8(offset) : data.getInt16(offset, true)
           values.push(normalized ? Math.max(-1, signed / (size === 1 ? 127 : 32767)) : signed)
           continue
@@ -177,7 +188,7 @@ export function container3D(bytes: Uint8Array) {
             ? data.getUint8(offset)
             : size === 2
               ? data.getUint16(offset, true)
-              : componentType === 5125
+              : componentType === unsignedInt
                 ? data.getUint32(offset, true)
                 : data.getFloat32(offset, true)
         if (!Number.isFinite(value)) throw new ModelError('contains an invalid number')

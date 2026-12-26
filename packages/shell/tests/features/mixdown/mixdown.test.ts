@@ -18,6 +18,8 @@ test('an effect asked to loop plays once, however often it is asked', () => {
   const loop = { id: 'hum', options: { loop: true, bus: 'background' as const } }
   const plan = soundPlan(ticks(3, { 0: [loop], 1: [loop], 2: [loop] }), levels)
   expect(plan).toEqual([{ id: 'hum', at: 0, volume: 0.2 * 0.5, loop: true, fadeIn: false }])
+  const once = { id: 'hum', options: {} }
+  expect(soundPlan([[loop], [once], [loop]], levels).map((play) => play.loop)).toEqual([true, false])
 })
 
 test('music asked every tick plays once; a new track fades in as the old one fades out; a stop fades it out', () => {
@@ -66,7 +68,9 @@ test('CAM-52 each tick uses its own listener for pan and distance under the bus 
   ).toBe(0)
 })
 
-test('CAM-52 mixDown routes only off-centre sources through a stereo panner', async () => {
+async function render(plan: ReturnType<typeof soundPlan>) {
+  const changes: number[][] = []
+  const stops: number[] = []
   const routes: string[] = []
   class Node {
     connect(next: Node) {
@@ -82,9 +86,28 @@ test('CAM-52 mixDown routes only off-centre sources through a stereo panner', as
     }
   }
   class Source extends Node {
-    start() {}
+    started = false
+    start() {
+      this.started = true
+    }
+    stop(at: number) {
+      if (!this.started) throw Error('Cannot stop a source before starting it')
+      stops.push(at)
+    }
   }
-  class Gain extends Node {}
+  class Gain extends Node {
+    gain = {
+      cancelScheduledValues(at: number) {
+        while (changes.length && changes.at(-1)![1]! >= at) changes.pop()
+      },
+      setValueAtTime(value: number, at: number) {
+        changes.push([value, at])
+      },
+      linearRampToValueAtTime(value: number, at: number) {
+        changes.push([value, at])
+      },
+    }
+  }
   class Panner extends Node {
     constructor(_context: SimulationHost, { pan }: { pan: number }) {
       super()
@@ -102,19 +125,33 @@ test('CAM-52 mixDown routes only off-centre sources through a stereo panner', as
   )
   Object.assign(globalThis, replacements)
   try {
-    const ahead = { id: 'ahead', options: { position3D: { x: 0, y: 0, z: -5 } } }
-    await mixDown(
-      soundPlan([[bell, ahead, { id: 'plain', options: {} }]], levels, [listener]),
-      () => ({}) as AudioBuffer,
-      1,
-    )
-    expect(routes).toEqual(['Gain', 'Panner', 'Output', 'Gain', 'Output', 'Gain', 'Output'])
+    await mixDown(plan, () => ({ duration: 1 }) as AudioBuffer, 240)
+    return { routes, changes, stops }
   } finally {
     for (const [key, descriptor] of Object.entries(originals)) {
       if (descriptor) Object.defineProperty(globalThis, key, descriptor)
       else Reflect.deleteProperty(globalThis, key)
     }
   }
+}
+
+test('CAM-52 mixDown routes only off-centre sources through a stereo panner', async () => {
+  const ahead = { id: 'ahead', options: { position3D: { x: 0, y: 0, z: -5 } } }
+  const { routes } = await render(soundPlan([[bell, ahead, { id: 'plain', options: {} }]], levels, [listener]))
+  expect(routes).toEqual(['Gain', 'Panner', 'Output', 'Gain', 'Output', 'Gain', 'Output'])
+})
+
+test('a replay fades from the interrupted level and can cut without cancelAndHoldAtTime', async () => {
+  const track = { id: 'wind', at: 1, volume: 0.8, loop: true, fadeIn: true, stop: 2 }
+  const faded = await render([{ ...track, fadeInSeconds: 2 }])
+  expect(faded.changes.slice(-2)).toEqual([
+    [0.4, 2],
+    [0, 3.5],
+  ])
+  expect(faded.stops).toEqual([3.5])
+  const cut = await render([{ ...track, fadeInSeconds: 0, fadeOutSeconds: 0 }])
+  expect(cut.changes.at(-1)).toEqual([0.8, 2])
+  expect(cut.stops).toEqual([2])
 })
 
 const river = (gain: number): Ask => ({
@@ -131,4 +168,20 @@ test('a replay mixes the changing layers, cut and resumed positions of a music s
     { id: 'storm', fadeIn: false, fadeOutSeconds: 3 },
     { id: 'waves', offset: plan[0]!.stop, fadeInSeconds: 3 },
   ])
+})
+
+test('a pool containing a looping playlist starts once across repeated ticks', () => {
+  const ask = { id: 'weather', options: {} }
+  const base = { format: 1, kind: 'sound' } as const
+  const pool = [{ id: 'day', sound: 'wind' }]
+  const plan = (loop: boolean, sound = 'gust') =>
+    soundPlan([[ask], [ask], [ask]], levels, undefined, {
+      definitions: [
+        { ...base, id: 'weather', source: { type: 'randomizer', pool } },
+        { ...base, id: 'wind', source: { type: 'playlist', order: 'sequence', loop, sounds: [{ id: 'one', sound }] } },
+      ],
+    })
+  expect(plan(true)).toMatchObject([{ id: 'weather', at: 0, loop: true }])
+  expect(plan(false)).toHaveLength(3)
+  expect(plan(false, 'weather')).toHaveLength(3)
 })

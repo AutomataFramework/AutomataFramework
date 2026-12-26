@@ -5,7 +5,7 @@ import { createDirector, fadeLevel, type Order } from './director.ts'
 
 type Mixer = ReturnType<typeof createSoundMixer>
 type Copy = { stop(at?: number): void }
-type Voice = { envelope: GainNode; layers: GainNode[]; levels: number[]; copies: Copy[] }
+type Voice = { envelopes: GainNode[]; layers: GainNode[]; levels: number[]; copies: Copy[] }
 type Output = {
   track?: boolean
   bus?: string | undefined
@@ -62,7 +62,7 @@ export function createTrackPlayer(context: BaseAudioContext, mixer: Mixer, start
       if ('stop' in order) {
         retire(voices.get(order.stop)!, now)
         voices.delete(order.stop)
-      } else if ('fade' in order) ramp(voices.get(order.fade)!.envelope.gain, order)
+      } else if ('fade' in order) for (const envelope of voices.get(order.fade)!.envelopes) ramp(envelope.gain, order)
     }
   }
   function settle(now: number) {
@@ -102,11 +102,15 @@ export function createTrackPlayer(context: BaseAudioContext, mixer: Mixer, start
     for (const order of next.play(id, transition.options, at)) {
       if ('start' in order) {
         origin = at - order.offset
-        const envelope = context.createGain()
-        envelope.connect(mixer.output(output.bus ?? plans[0]!.clips[0]!.bus ?? 'effects'))
-        const layers = parts.map(() => (options.layers ? context.createGain() : envelope))
+        const envelopes = plans.map((plan) => {
+          const envelope = context.createGain()
+          const bus = plan!.clips[0]!.bus
+          envelope.connect(mixer.output((output.track ? (bus ?? output.bus) : (output.bus ?? bus)) ?? 'effects'))
+          return envelope
+        })
+        const layers = envelopes.map((envelope) => (options.layers ? context.createGain() : envelope))
         const copies = layers.map((layer, index) => {
-          if (layer !== envelope) layer.connect(envelope)
+          if (layer !== envelopes[index]) layer.connect(envelopes[index]!)
           return mixer.schedule(plans[index]!, {
             at,
             offset: order.offset,
@@ -117,13 +121,13 @@ export function createTrackPlayer(context: BaseAudioContext, mixer: Mixer, start
             started,
           })
         })
-        const voice = { envelope, layers, copies, levels: [] }
+        const voice = { envelopes, layers, copies, levels: [] }
         group.set(id, voice)
         added.push(voice)
-      } else if ('fade' in order) ramp(group.get(order.fade)!.envelope.gain, order)
+      } else if ('fade' in order) for (const envelope of group.get(order.fade)!.envelopes) ramp(envelope.gain, order)
       else {
         const voice = group.get(order.stop)!
-        voice.envelope.gain.cancelScheduledValues(at).setValueAtTime(0, at)
+        for (const envelope of voice.envelopes) envelope.gain.cancelScheduledValues(at).setValueAtTime(0, at)
         removed.push(voice)
         group.delete(order.stop)
       }

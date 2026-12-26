@@ -55,13 +55,17 @@ export function playSound(simulation: Simulation, id: string, options: SoundOpti
   enqueue(simulation, asked)
 }
 
+function assertFadeSeconds(seconds: number | undefined) {
+  if (seconds !== undefined && (!Number.isFinite(seconds) || seconds < 0))
+    throw new RangeError('Use a finite, nonnegative fade duration.')
+}
+
 /**
  * Asks for music by name. A call can override the state's or file's fade (default 1.5 s). Asking for the
  * track that already plays does nothing, so ask every step, from the state: after a load the right track plays.
  */
 export function playMusic(simulation: Simulation, id: string, options: TrackOptions = {}): void {
-  if (options.fadeSeconds !== undefined && (!Number.isFinite(options.fadeSeconds) || options.fadeSeconds < 0))
-    throw new RangeError('Use a finite, nonnegative fade duration.')
+  assertFadeSeconds(options.fadeSeconds)
   if (!options.layers && simulation.plan.requestMusic) return simulation.plan.requestMusic(simulation, id, options)
   enqueue(simulation, { track: 'music', id, options })
 }
@@ -73,6 +77,7 @@ export function stopMusic(simulation: Simulation): void {
 
 /** Asks for background sound (wind, a crowd) by name, on its own bus under the music; it behaves as `playMusic` does. */
 export function playBackground(simulation: Simulation, id: string, options: TrackOptions = {}): void {
+  assertFadeSeconds(options.fadeSeconds)
   enqueue(simulation, { track: 'background', id, options })
 }
 

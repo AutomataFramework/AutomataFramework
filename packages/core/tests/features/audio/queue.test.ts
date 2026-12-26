@@ -67,6 +67,18 @@ test('criteria 1 and 4: music and background sound are asked for by name, and st
   expect(takeSounds(simulation).length).toBeLessThanOrEqual(256)
 })
 
+test('music and background reject invalid fades before queuing a track', () => {
+  const simulation = testSimulation()
+  for (const play of [playMusic, playBackground]) {
+    for (const fadeSeconds of [-1, NaN, Infinity, -Infinity]) {
+      expect(() => play(simulation, 'wind', { fadeSeconds })).toThrow(RangeError)
+    }
+  }
+  expect(takeSounds(simulation)).toEqual([])
+  playBackground(simulation, 'wind', { fadeSeconds: 0 })
+  expect(takeSounds(simulation)).toEqual([{ track: 'background', id: 'wind', options: { fadeSeconds: 0 } }])
+})
+
 // Criterion 7: nothing of sound reaches the game's state. A game that asks for 50 sounds a step (with pitch, music and
 // background) steps, hashes and replays exactly as one that asks for none.
 type Noisy = { x: number }

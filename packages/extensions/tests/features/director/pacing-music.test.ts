@@ -97,6 +97,25 @@ test('a band holds across crossings and peak rest suppresses hits even after a l
   game.destroy()
 })
 
+test('a non-finite hit strength raises tension like an omitted strength', async () => {
+  const { game, director, next } = await open({ director: { ...story, pacing } })
+  game.trigger(Events.hit, { strength: NaN })
+  next()
+  expect(director.tension(game)).toBe(1)
+  game.destroy()
+})
+
+test('entering the only band at zero tension does not suppress the next hit', async () => {
+  const single = { ...pacing, bands: [pacing.bands[0]!] }
+  const { game, director, next } = await open({ director: { ...story, pacing: single } })
+  next()
+  expect(director.tension(game)).toBe(0)
+  game.trigger(Events.hit, { strength: 0.5 })
+  next()
+  expect(director.tension(game)).toBe(0.75)
+  game.destroy()
+})
+
 test('a late hit rolls back tension, band actions and rest to straight play', () => {
   const director = directorModule({ director: { ...story, pacing } })
   const game = defineGame({
@@ -164,6 +183,22 @@ test('the nearest phase wins until it releases the saved request and its layer g
       },
     },
   ])
+  expect(restoreState(saved, game).ok).toBe(true)
+  expect(phase('free')).toEqual(released)
+  game.destroy()
+})
+
+test('a requested cut is spent before phase music takes over, with or without a load', async () => {
+  const { game, next, phase } = await open({
+    director: { ...story, phases: [{ id: 'free' }, { id: 'boss', music: 'storm' }] },
+    music,
+  })
+  playMusic(game, 'river', { fadeSeconds: 0 })
+  expect(next()).toMatchObject([{ id: 'river', options: { fadeSeconds: 0 } }])
+  expect(phase('boss')).toMatchObject([{ id: 'storm', options: { fadeSeconds: 2 } }])
+  const saved = structuredClone(serialize(game))
+  const released = phase('free')
+  expect(released).toMatchObject([{ id: 'river', options: { fadeSeconds: 4 } }])
   expect(restoreState(saved, game).ok).toBe(true)
   expect(phase('free')).toEqual(released)
   game.destroy()

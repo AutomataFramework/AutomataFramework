@@ -966,6 +966,8 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Route a voice through custom buses and keep legacy samples | `packages/core/tests/features/audio/sources.spec.ts` | "the original four buses keep their samples and a voice follows every gain and slider to master" |
 | Replay a weighted sound pool without repeating an entry | `packages/core/tests/features/audio/sources.spec.ts` | "four weighted footsteps replay with identical pitch and gain across batched ticks and leave the hash alone" |
 | Crossfade nested playlists and loop them | `packages/core/tests/features/audio/sources.spec.ts` | "nested playlists crossfade in sequence or seeded shuffle and loop across the last seam" |
+| Mute background tracks through ambience | `packages/core/tests/features/audio/sources.spec.ts` | "background tracks follow the ambience slider unless a sound names its own bus" |
+| Export background tracks through ambience | `packages/shell/tests/features/mixdown/mixdown.spec.ts` | "video mixdown respects the background slider and explicit track buses" |
 | Export replay audio through custom buses | `packages/shell/tests/features/mixdown/mixdown.spec.ts` | "video mixdown renders a pool through the saved sliders and custom bus chain" |
 | Check audio routing and sound references | `packages/tools/tests/features/check/audio.test.ts` | "check rejects unknown buses, empty lists, missing sounds and mixed source cycles" |
 | Background sound plays on its own bus | `packages/core/tests/features/audio/audio.spec.ts` | "criterion 4: background sound plays on its own bus and never touches the music" |

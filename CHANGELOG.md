@@ -7,14 +7,15 @@
 - Start [synchronized stems](docs/examples/sound-stems.json) together. A numeric quality can scale the gain of each stem between its silent and full levels.
 - Pass a clip to `playSound` for an [interactive sound](docs/examples/sound-interactive.json), or add tempo and transitions to a [music file](docs/examples/music-tempo.json). A change can start immediately, at the next beat or bar, or when the clip ends. Use `fadeBeats` for the crossfade and `stinger` for a sound that plays once.
 
-<!-- Public API: 5a75e0315ae104d2939773df6d444de65f2fe00ca1e0fda08acc7e3c653e75fd -->
+<!-- Public API: 6dbadb5ef70f12ade5ebd033ec4c31c8d6e806ad37e59b53f149e5f8311561b1 -->
 
 ### A-27c · Route sound and vary repeated effects
 
 - List an [audio bus layout](docs/examples/audioBusLayout.json) at `config/audio.json`. Each bus follows its output through to `master`. Map `setting` to an existing volume slider. Games without this file keep their four buses.
+- Renaming a file with a fixed path changes its ID in place. Reference nodes for these files carry `fixedPath: true`.
 - Give a sound a `randomizer` source to vary footsteps by weight, pitch and gain. A `playlist` can play in sequence or shuffle, crossfade and loop. Pool and playlist entries name sound definitions, including other sources.
 
-<!-- Public API: 9d25d1ae833e94dd74acc6ede406055f920e068c002ac30b4b2e0a2c68141191 -->
+<!-- Public API: 8efb1fb776bb65913f796802291990fad1bf18b0caa5f3cefb159359a517602e -->
 
 ### A-27b · Pace a game and change its music
 

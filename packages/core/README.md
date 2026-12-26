@@ -634,7 +634,8 @@ a save or a replay. Sounds are named in the game's manifest.
 - `playMusic(simulation, 'garden')`: music by name. It fades in over 1.5 s while what played before fades out, and it loops.
   `playMusic(simulation, 'garden', { resume: true })` picks up where the track had got to. `stopMusic(simulation)` fades it out.
 - `playBackground(simulation, 'wind')` and `stopBackground(simulation)`: background sound (wind, a crowd) under the music, on its own
-  volume. It behaves as music does.
+  volume. With [the example layout](../../docs/examples/audioBusLayout.json), the background slider controls
+  `ambience`. A sound with its own `bus` uses that route in play and in exported video.
 - `playSound(simulation, 'chime')`: an effect. At most 16 play at once, the oldest stopping first; the same one asked again
   within 0.1 s plays once; each copy is a little higher or lower. `{ pitch: 0 }` plays it as it is (a voice line, a
   tune), and `{ pitch: 0.2 }` lets it vary more, up to 0.5.

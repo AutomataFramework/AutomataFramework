@@ -1,3 +1,4 @@
+import { newAudioBusLayout } from '@automataframework/core'
 import { expect, test } from '@playwright/test'
 import { openCorePage } from '../../lib/browser-page.ts'
 
@@ -162,4 +163,38 @@ test('nested playlists crossfade in sequence or seeded shuffle and loop across t
   expect(result[2]).toEqual(result[3])
   expect(result[2]).not.toEqual(result[1])
   expect([0, 2, 3, 4].map((index) => result[2]![index]).toSorted()).toEqual([1, 2, 3, 4])
+})
+
+test('background tracks follow the ambience slider unless a sound names its own bus', async ({ page }) => {
+  const audible = await page.evaluate(async (layout) => {
+    const { createAudio, createEngine, createSimulation, playBackground } = await import('/core.js' as string)
+    const { plan, content } = await createEngine().build()
+    async function render(background: number, bus?: string, layered = false) {
+      const simulation = createSimulation(plan, content, { players: 1, seed: 42 })
+      const context = new OfflineAudioContext(1, 800, 8000)
+      const audio = createAudio(layout, context)
+      audio.settings({ master: 1, effects: 1, music: 1, background })
+      await audio.define({
+        format: 1,
+        kind: 'sound',
+        id: 'wind',
+        bus,
+        voice: { wave: 'sine', hertz: { from: 400, to: 400 }, seconds: { attack: 0, hold: 0.1, release: 0 } },
+      })
+      if (layered) {
+        await audio.define({
+          format: 1,
+          kind: 'sound',
+          id: 'weather',
+          bus,
+          source: { type: 'randomizer', pool: [{ id: 'day', sound: 'wind' }] },
+        })
+        playBackground(simulation, 'day', { fadeSeconds: 0, layers: [{ sound: 'weather', gain: 1 }] })
+      } else playBackground(simulation, 'wind', { fadeSeconds: 0 })
+      audio.playQueued(simulation)
+      return (await context.startRendering()).getChannelData(0).some(Boolean)
+    }
+    return Promise.all([render(0), render(1), render(0, 'voice'), render(0, 'voice', true)])
+  }, newAudioBusLayout())
+  expect(audible).toEqual([false, true, true, true])
 })

@@ -84,6 +84,16 @@ const file = (path: string) =>
   JSON.stringify(path === 'automata.json' ? manifest : entries.find((item) => item.id + '.json' === path))
 type Api = 'webgpu' | 'webgl2'
 
+function blended(renderer: Renderer) {
+  const stripe = (x: number, order: number, colour: string) =>
+    drawSprite2D(renderer, 'paper', x, 0, { scale: 96, shading: 'raw', cutout: 0, order, colour })
+  drawOnPlane2D(renderer, 'screen', () => stripe(80, -1, '#ffffff'))
+  stripe(60, 10, '#0000ff')
+  stripe(20, 5, '#ff0000')
+  stripe(40, 5, '#00ff00')
+  drawOnPlane2D(renderer, 'wall', () => stripe(0, 5, '#ffffff'))
+}
+
 export async function stage(api: Api) {
   history.replaceState(null, '', '?cold')
   const canvas = document.createElement('canvas')
@@ -91,6 +101,7 @@ export async function stage(api: Api) {
   let mode = 'fog'
   function draw(renderer: Renderer) {
     const solid = { cutout: 0.5, scale: 96 }
+    if (mode === 'blended') return blended(renderer)
     if (mode === 'fog') {
       drawOnPlane2D(renderer, 'wall', () => drawSprite2D(renderer, 'paper', 0, 0, solid))
       drawSprite2D(renderer, 'paper', 0, 48, solid)
@@ -150,6 +161,8 @@ export async function stage(api: Api) {
     return (x: number, y: number) => Array.from(pixels.slice((y * 96 + x) * 4, (y * 96 + x) * 4 + 3))
   }
   settings()
+  const stripes = await render('blended')
+  const raw = look.trace3D().find((pass) => pass.node === 'raw')!
   const fog = await render('fog')
   const flat = await render('flat')
   const bent = await render('bent')
@@ -170,6 +183,7 @@ export async function stage(api: Api) {
   const lowered = look.lowered().filter((row) => row.pass === 'shading')
   const unlit = await render('unlit')
   return {
+    blended: { draws: raw.draws, pixels: [10, 30, 50, 70, 90].map((x) => stripes(x, 48)) },
     explicit: explicit(48, 48),
     skipped: skipped(24, 20),
     api: look.rendererName3D(),

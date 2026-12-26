@@ -7,9 +7,10 @@
 - A stage beside a look now defaults to `unlit`. Its pictures take the look's fog and tone. Use `module2D({ shading: 'raw' })` for the previous display colours.
 - Set `shading: 'lit'` for Vintage lights and cutout shadows. A scene can supply `light3D` components, an atmosphere and a filter list. Modern reports the fallback to `unlit` until A-26.
 - Register `paletteSnapFilter` from `@automataframework/core/render` and name a palette in an enabled `paletteSnap` step to match colours in Oklab.
-- Tap the lighthouse in [Lantern Bay](examples/lit2d/src/main.ts) or press space. Press B to switch its custom light-bounce filter.
+- Stage cards carry the plane in `StageCard2D.layer` and keep the sprite’s explicit order. Adjacent blended sprites with matching settings can share a draw.
+- Tap the lighthouse in [Lantern Bay](examples/lit2d/src/main.ts) or press space. Press B to switch its custom light-bounce filter. Open `/lit2d/?quality=low` to try the low preset.
 
-<!-- Public API: 989b3b18cabacf3f56fcee699f0b8098b16a3aba6be3c8b80068975d19ac0a56 -->
+<!-- Public API: 90c23036232e791a50ee4918db1ce50dc19a58202299db7e3263055684234b02 -->
 
 ### A-25k · Sprites in the world
 

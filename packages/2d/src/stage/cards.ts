@@ -54,7 +54,7 @@ export function connectCards(
     return images.get(atlas)!
   }
   const units = stage.pixelsPerUnit
-  function card(quad: Quad, order: number): StageCard2D {
+  function card(quad: Quad): StageCard2D {
     const { layer, picture, rotation, tint, alpha, cutout, options: style } = quad
     const atlas = image(picture.atlas)
     const mode = style?.shading ?? options.shading ?? 'unlit'
@@ -62,6 +62,7 @@ export function connectCards(
     const normal = shading === 'lit' && live.textures.get(style?.normalMap ?? picture.atlas.name + '-normal')
     const width = atlas.width * picture.share
     return {
+      layer: layer?.order ?? 0,
       image: atlas,
       picture: picture.atlas.name,
       normal: normal ? image(normal.atlas) : undefined,
@@ -74,7 +75,7 @@ export function connectCards(
         flipX: false,
         flipY: false,
         pixelsPerUnit: units,
-        order,
+        order: quad.order,
         shading,
         cutout,
         alpha,

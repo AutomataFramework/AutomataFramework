@@ -1,3 +1,4 @@
+import { gameTick } from '@automataframework/core'
 import {
   Events,
   type Simulation,
@@ -64,7 +65,7 @@ export function updateLevels(
   levels: Levels,
   settings = levelSettings,
 ): LevelChange | null {
-  const { tick } = state
+  const tick = gameTick(state)
   if (!levels.change) {
     if (levels.queue.length === 0) return null
     for (const duration of Object.values(settings))
@@ -96,7 +97,11 @@ const signReach = 48
 export const sign = trait('sign', { id: '', words: '', repeat: 'once' as SignThing['repeat'], reach: signReach })
 
 export function useDoor(state: Ticking, levels: Levels, one: { to: string; arrive: string }): boolean {
-  if (levelBusy(levels) || state.tick < levels.doorReadyAt || levels.queue.some((change) => change.reason === 'door'))
+  if (
+    levelBusy(levels) ||
+    gameTick(state) < levels.doorReadyAt ||
+    levels.queue.some((change) => change.reason === 'door')
+  )
     return false
   requestLevel(levels, { to: one.to, arrive: one.arrive, reason: 'door' })
   return true
@@ -134,7 +139,7 @@ export function updateSigns(
       if (Object.hasOwn(signs.seen, id)) continue
       signs.seen = { ...signs.seen, [id]: true }
     }
-    signpost(simulation, words, state.tick)
+    signpost(simulation, words, gameTick(state))
   }
   signs.inside = inside[0] ?? null
   if (inside.length > 1) signs.overlaps = inside.slice(1)

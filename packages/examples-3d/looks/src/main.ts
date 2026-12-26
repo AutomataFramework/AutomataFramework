@@ -104,7 +104,7 @@ async function start() {
               pitch = core.clamp(pitch + (turn.y * Math.PI) / 180, -0.47, 0.32)
             }
             if (core.wasPressed(simulation, 'recenter')) select(4)
-            tick = state.tick
+            tick = core.gameTick(state)
           },
         ],
         onPrepare: [

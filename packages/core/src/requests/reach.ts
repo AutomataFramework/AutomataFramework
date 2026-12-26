@@ -1,3 +1,4 @@
+import { gameTick } from '../numbers/timers.ts'
 import { type Vector2D, distanceSquared2D, moveToward2D } from '../numbers/vector-2d.ts'
 import type { Ticking } from '../numbers/timers.ts'
 
@@ -20,7 +21,7 @@ export function pickTarget(
   for (const { id, position2D } of things) {
     const squared = distanceSquared2D(from, position2D)
     if (squared > reach * reach) continue
-    if (target.id === id && state.tick < target.until) return target
+    if (target.id === id && gameTick(state) < target.until) return target
     const dot = facing.x * (position2D.x - from.x) + facing.y * (position2D.y - from.y)
     const faced = dot > 0 && 2 * dot * dot >= facingSquared * squared
     if (bestFaced && !faced) continue
@@ -31,7 +32,7 @@ export function pickTarget(
     nearest = squared
   }
   if (best === target.id) return target
-  return { id: best, until: best === null ? 0 : state.tick + holdTicks }
+  return { id: best, until: best === null ? 0 : gameTick(state) + holdTicks }
 }
 
 /** Move in place once per tick. Remove the pick-up from play when this returns 'taken'. */

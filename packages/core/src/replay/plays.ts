@@ -3,7 +3,7 @@ import { type Game, type Playable, type Inputs, type Start, type State, newState
 import type { Applied, Transaction } from '../edits/types.ts'
 import { editContent, keepContent } from '../transactions/live.ts'
 import { takeReloaded } from '../content/load-game-content.ts'
-import { startingPlayers } from '../simulation/input.ts'
+import { startingPlayers } from '../input-frame/input.ts'
 import { step } from '../runtime/tick.ts'
 import { upgrade } from '../content/upgrade.ts'
 import { hashState } from './hash.ts'

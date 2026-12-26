@@ -45,6 +45,9 @@ const memento = z
     now: z.array(playerInput).max(limits.places),
     seen: z.array(playerInput).max(limits.places).exactOptional(),
     masked: z.array(actions.shape.down).max(limits.places).exactOptional(),
+    frozenPresses: z.array(z.array(action)).max(limits.places),
+    frozenCommands: z.array(z.strictObject({ player: place, command })),
+    loaded: z.literal(true).exactOptional(),
     presses: z.array(z.record(action, z.strictObject({ age: tick, taken: z.boolean() }))).max(limits.places),
   })
   .refine((saved) => {

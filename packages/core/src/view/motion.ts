@@ -1,3 +1,4 @@
+import { gameTick } from '../numbers/timers.ts'
 type Run = { readonly state: { readonly tick: number } }
 
 type Identity = object | string | number
@@ -22,7 +23,7 @@ export function motionHistory() {
   function begin(view: Run, revision: number, lookup: typeof nameOf, read: typeof readStore) {
     readStore = read
     nameOf = lookup
-    const next = view.state.tick
+    const next = gameTick(view)
     if (view !== run || revision !== continuity || (next !== tick && next !== sampled + 1)) {
       tracks.clear()
       sampled = -1
@@ -39,7 +40,7 @@ export function motionHistory() {
   /** Another run's ticks are skipped, because `begin` drops these tracks before it draws that run. */
   function beforeTick(view: Run) {
     if (view !== run) return
-    const next = view.state.tick
+    const next = gameTick(view)
     const catchingUp = next !== tick
     if (catchingUp && next !== sampled + 1) tracks.clear()
     sampled = next

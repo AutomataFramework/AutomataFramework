@@ -1,7 +1,8 @@
 import type { Simulation, Renderer } from '../engine/types.ts'
 import { runOf } from '../simulation/run.ts'
 import { renderFrame } from '../simulation/renderer.ts'
-import { setInputs } from '../simulation/input.ts'
+import { frozen } from '../numbers/timers.ts'
+import { setInputs, runInputCommands } from '../input-frame/input.ts'
 import { type Command, type SimulationHost, type InsideHost, hostOf } from '../world/host.ts'
 import { type Game, type Inputs, type State, type Playable, playable, gameRun, sampleTick, sharingRun } from './game.ts'
 import { updatePlayers } from './players.ts'
@@ -22,7 +23,7 @@ export function runCommandsNow<GameState>(
   for (const command of commands) {
     if (state.outcome) break
     kept.push(structuredClone(command))
-    game.command(state, command, player, gameRun(game, state).simulation)
+    if (!frozen(state)) game.command(state, command, player, gameRun(game, state).simulation)
   }
   pending.set(player, kept)
 }
@@ -64,7 +65,7 @@ export function step<GameState>(
     run.takeShown()
     const compare = checking ? beforeTick(run.own, source.state, run.savedGame) : undefined
     try {
-      run.readInputs(given as Inputs)
+      if (!run.readInputs(given as Inputs)) return
       if (source.state.outcome !== null) return
       updatePlayers(source.state, run.own.seen, run.own)
       run.tick()
@@ -86,22 +87,16 @@ export function step<GameState>(
     const run = gameRun(game, state, own)
     if (!state.outcome && !run.correcting) game[sampleTick]?.(run.simulation)
     if (run.effects.size) run.beginTick()
-    setInputs(own, inputs, held)
-    const { seen, recorded } = own
+    const { recorded } = own
     if (recorded) (own as InsideHost).recorded = undefined
-    if (game.command && !state.outcome) {
+    if (!setInputs(state, own, inputs, held)) return state
+    const command = game.command
+    if (command && !state.outcome) {
       const skip = recorded?.inputs === inputs ? recorded.counts : undefined
-      for (const { id } of state.players) {
-        const commands = inputs[id]?.commands
-        if (!commands) continue
-        for (const command of commands.slice(skip?.[id] ?? 0)) {
-          if (state.outcome) return state
-          game.command(state, command, id, run.simulation)
-        }
-      }
+      runInputCommands(state, own, (item, player) => command(state, item, player, run.simulation), skip)
     }
     if (state.outcome !== null) return state
-    updatePlayers(state, seen, own)
+    updatePlayers(state, own.seen, own)
     run.tick()
     after = run.state as State<GameState>
     return after

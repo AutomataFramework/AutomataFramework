@@ -1,3 +1,4 @@
+import { gameTick } from '@automataframework/core'
 import {
   type Vector2D,
   distanceSquared2D,
@@ -22,7 +23,7 @@ export function withinSteps(from: Vector2D, to: Vector2D, steps: number, stepSiz
 
 export function hourOf(state: Ticking, dayTicks: number): number {
   if (!Number.isSafeInteger(dayTicks) || dayTicks < 1) throw new RangeError('Use a whole day of at least one tick.')
-  const today = state.tick - Math.floor(state.tick / dayTicks) * dayTicks
+  const today = gameTick(state) - Math.floor(gameTick(state) / dayTicks) * dayTicks
   return Math.floor((today * 24) / dayTicks)
 }
 
@@ -86,9 +87,10 @@ export function createBrainRunner<Subject>(rules: RuleManager<Subject>) {
       setQuality(memory, `brain.${file.id}.hour`, hour)
       const plan = plans.get(file) ?? planFor(file)
       plans.set(file, plan)
-      const passes = (conditions: WrittenCondition[]) => rules.test(memory, conditions, { tick: state.tick, subject })
+      const passes = (conditions: WrittenCondition[]) =>
+        rules.test(memory, conditions, { tick: gameTick(state), subject })
       const tree = plan.choose(own, hour, passes)
-      if (runTree(own, tree, state.tick, subject, actions, passes) !== 'running') {
+      if (runTree(own, tree, gameTick(state), subject, actions, passes) !== 'running') {
         plan.machine.pop(own.stack, own)
         restart(own)
       }

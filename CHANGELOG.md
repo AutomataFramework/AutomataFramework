@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-25a - Give gameplay events a shared feel table
+
+- Add [a feel table](docs/examples/feel.md) in 2D or 3D. Use `gameTick(simulation)` for gameplay timers and emitter sampling. Input ticks continue during hitstop. Presses and commands wait for the next active tick.
+- Multiple shakes on one tick now use the largest strength. Slow motion affects local playback only.
+- Upgrade rooms and clients together to protocol 3. Late joiners receive the presses and commands waiting in a frozen frame.
+
+<!-- Public API: ba33a3a8ff91a1389f0349dc063a489063d42fac8b6fe11e6ff9849144658775 -->
+
 ### A-25f · Repeat a particle burst at any tick
 
 - Move each `effects3D.particles` entry to its own [emitter file](docs/examples/sparks.json). Supply all fields except the optional repeat interval and file UID. Rename `colors` to `colours` and write `direction` as three numbers.

@@ -26,7 +26,7 @@ import {
 import { checkGiven } from '../world/traits.ts'
 import type { Entities } from '../snapshot/snapshot.ts'
 import type { Start } from '../world/types.ts'
-import { inputFrame, startingPlayers, setInputs } from './input.ts'
+import { inputFrame, startingPlayers, setInputs, runInputCommands } from '../input-frame/input.ts'
 import { loadedState, savedState } from '../tweens/saved.ts'
 import { resources } from '../shared/shared.ts'
 import { validateData } from '../engine/validate.ts'
@@ -103,7 +103,7 @@ export function makeRun<GameState>(
   legacy?: SimulationHost,
 ) {
   const own = legacy ?? createSimulationHost()
-  const { schedule, own: track } = planOf(plan)
+  const { schedule, feeling, own: track } = planOf(plan)
   const fields = own as InsideHost
   // Only a scene from the plan can start, so without any there is nothing to hold.
   const hasScenes = plan.scenes.size > 0
@@ -251,10 +251,12 @@ export function makeRun<GameState>(
     savedGame: (): GameState => store.savedGame(run.state.game),
     saveShared: store.save,
     restoreShared(next: SimulationState<GameState>) {
-      store.stop(false, true)
+      const preserved = run.correcting ? feeling : undefined
+      store.stop(false, true, preserved)
       run.state = next
       bind()
       store.start()
+      if (preserved) simulation.shared(preserved).rewind()
     },
     detach() {
       untrack()
@@ -267,19 +269,16 @@ export function makeRun<GameState>(
       const { holds, command } = planOf(plan).game
       const held: boolean[] = []
       if (holds) for (const { id } of run.state.players) held[id] = holds(run.view, id)
-      setInputs(own, inputs, holds ? held : undefined)
+      if (!setInputs(run.state, own, inputs, holds ? held : undefined)) return false
       if (command) {
-        for (const { id } of run.state.players)
-          for (const item of inputs[id]?.commands ?? []) {
-            if (run.state.outcome) return
-            observing++
-            try {
-              command(simulation, item, id)
-            } finally {
-              observing--
-            }
-          }
+        observing++
+        try {
+          runInputCommands(run.state, own, (item, player) => command(simulation, item, player))
+        } finally {
+          observing--
+        }
       }
+      return true
     },
     save,
     start(start: Start) {
@@ -290,6 +289,7 @@ export function makeRun<GameState>(
       run.status = 'running'
       try {
         store.start()
+        if (feeling) simulation.shared(feeling)
         schedule.onStart.run(run.view, undefined, undefined, simulation, structuredClone(start))
         if (!legacy) finish()
       } finally {
@@ -328,6 +328,7 @@ export function makeRun<GameState>(
         if (changed || run.state.tweens) settle()
         // Koota's own `entity.add` does not pass through `spawn`.
         fields.checkTraits?.()
+        if (feeling) simulation.shared(feeling).finish()
         run.state.tick++
         if (!legacy) finish()
       } finally {

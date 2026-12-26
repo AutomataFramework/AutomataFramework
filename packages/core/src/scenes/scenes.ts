@@ -1,3 +1,4 @@
+import { gameTick } from '../numbers/timers.ts'
 import type { Entity } from 'koota'
 import { Events } from '../engine/keys.ts'
 import type { Json, Simulation } from '../engine/types.ts'
@@ -80,7 +81,7 @@ export function sceneChanges(simulation: Simulation) {
   function start({ id, scene, data }: Extract<Change, { type: 'start' }>) {
     const { state } = simulation
     const definition = definitionOf(scene)
-    const added = { id, scene, since: state.tick, paused: false, ...(data !== undefined && { data }) }
+    const added = { id, scene, since: gameTick(state), paused: false, ...(data !== undefined && { data }) }
     ;(state.scenes ??= []).push(added)
     within(id, scene, () => definition.start?.(simulation, data))
     simulation.trigger(Events.sceneStarted, { id, scene })

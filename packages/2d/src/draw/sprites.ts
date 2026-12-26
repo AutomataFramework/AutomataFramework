@@ -69,7 +69,13 @@ export function drawSprite2D(
   const options = (typeof args[1] === 'number' ? args[2] : args[1]) ?? {}
   const at =
     typeof args[1] === 'number'
-      ? { x: args[0] as number, y: args[1], rotation: options.rotation ?? 0, scale: options.scale ?? 1 }
+      ? {
+          x: args[0] as number,
+          y: args[1],
+          rotation: options.rotation ?? 0,
+          scale: options.scale ?? 1,
+          feel: undefined,
+        }
       : placeOf(renderer, args[0] as Drawn2D, options)
   drawSpriteAt(renderer, id, at, options)
 }
@@ -77,7 +83,7 @@ export function drawSprite2D(
 export function drawSpriteAt(
   renderer: Renderer,
   id: string,
-  { x, y, rotation, scale }: ReturnType<typeof placeOf>,
+  { x, y, rotation, scale, feel }: ReturnType<typeof placeOf>,
   options: Options,
 ) {
   const whole = started(renderer).textures.get(id) ?? stand(renderer, id)
@@ -87,11 +93,11 @@ export function drawSpriteAt(
     texture,
     x + (texture.width * scale) / 2,
     y + (texture.height * scale) / 2,
-    options.flipX ? -scale : scale,
-    scale,
+    (options.flipX ? -scale : scale) * (1 + (feel?.squash ?? 0)),
+    scale * (1 - (feel?.squash ?? 0)),
     rotation,
     0xffffff,
-    options.alpha ?? 1,
+    (options.alpha ?? 1) * (1 - (feel?.flash ?? 0) * 0.5),
   )
   started(renderer).counter.count('sprite')
 }

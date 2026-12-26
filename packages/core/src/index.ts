@@ -21,6 +21,12 @@ import { controlsKind } from './input/control-bindings-schema.ts'
 import { rulesKind, rulesSchema } from './rules/schema.ts'
 import { sound } from './audio/sound.ts'
 export { sound, type SoundFile, type SoundVoice } from './audio/sound.ts'
+export { gameTick, type Pace } from './numbers/timers.ts'
+import { feel } from './feel/table.ts'
+export { feel, type FeelTable, type FeelEntry } from './feel/table.ts'
+export { combineFeel, type FeltEvent, type FeelMoment } from './feel/moment.ts'
+export { feelParticles, feelTarget } from './feel/display.ts'
+export { createFeel } from './feel/module.ts'
 import { emitter } from './emitters/schema.ts'
 export { emitter, type Emitter } from './emitters/schema.ts'
 export { particlesAt2D, particlesAt3D, type EmitterTime, type ParticleLook } from './emitters/particles.ts'
@@ -122,6 +128,7 @@ export const coreKinds = {
   manifest: manifestKind,
   palette,
   emitter,
+  feel,
   sound,
   pipelines,
   shader,

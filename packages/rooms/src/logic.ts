@@ -47,7 +47,7 @@ function createMatch(
   }
   function barrier(seat: Seat, message: Extract<ClientMessage, { type: 'hold' | 'ready-at-tick' }>) {
     const { tick } = message
-    if (protocol !== 2 || tick <= resumed || seat.gone !== undefined) return
+    if (protocol !== 3 || tick <= resumed || seat.gone !== undefined) return
     if (message.type === 'hold') {
       // Inputs 0 and 1 are the fixed input delay. A hold at t follows confirmed input t-1.
       if (hold || seats.some((other) => other.gone === undefined && tick > Math.max(2, other.last + 1))) return
@@ -182,7 +182,7 @@ function createMatch(
     if (message.type === 'inputs') {
       const last = message.from + message.list.length - 1
       if (
-        (protocol === 2 && message.from > Math.max(2, seat.last + 1)) ||
+        (protocol === 3 && message.from > Math.max(2, seat.last + 1)) ||
         message.from <= seat.last ||
         last > seat.last + limits.ticks ||
         message.at < seat.at ||
@@ -327,7 +327,7 @@ export function createRooms(clock: Clock) {
       } else if (room) room.receive(peer, message)
       else if (message.type === 'make') {
         const version = message.protocol ?? 1
-        if (version !== 1 && version !== 2) return wire.send({ type: 'refused', why: 'onlineWrongVersion' })
+        if (version !== 1 && version !== 3) return wire.send({ type: 'refused', why: 'onlineWrongVersion' })
         let code = Array.from({ length: 4 }, () => alphabet[clock.dice() % alphabet.length]).join('')
         // A deterministic test die can repeat forever. Probe the remaining codes on collision.
         let offset = 0

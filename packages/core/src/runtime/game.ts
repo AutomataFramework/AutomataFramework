@@ -17,7 +17,7 @@ import {
   emptyHost,
   type InsideHost,
 } from '../world/host.ts'
-import { startingPlayers } from '../simulation/input.ts'
+import { startingPlayers } from '../input-frame/input.ts'
 import { runGroup, synchronous } from '../schedule/system-groups.ts'
 import { gameBuilder } from './definition.ts'
 import type { GameDefinition } from '../engine/definition.ts'

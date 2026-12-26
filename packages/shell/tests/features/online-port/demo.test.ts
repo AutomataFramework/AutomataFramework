@@ -53,7 +53,7 @@ test('a missing demo host wakes, times out and releases the port', async () => {
   expect(events).toEqual(['onlineWaking', 'onlineNoServer'])
 })
 
-test('an open protocol 2 connection with a silent old server reports the update message', async () => {
+test('an open protocol 3 connection with a silent old server reports the update message', async () => {
   const { openRoomPort } = await import('../../../src/online/port.ts')
   const reply = Promise.withResolvers<ServerMessage>()
   const port = openRoomPort(
@@ -62,7 +62,7 @@ test('an open protocol 2 connection with a silent old server reports the update 
     () => {},
     { wakingMs: 1, versionMs: 20 },
   )
-  port.send({ type: 'join', protocol: 2, code: 'ABCD' })
+  port.send({ type: 'join', protocol: 3, code: 'ABCD' })
   expect(await reply.promise).toEqual({ type: 'refused', why: 'onlineWrongVersion' })
   port.close()
 })

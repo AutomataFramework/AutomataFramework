@@ -1,14 +1,16 @@
 import { planOf } from '../engine/plan.ts'
-import type { Simulation } from '../engine/types.ts'
+import type { Entity } from 'koota'
+import type { Simulation, EventKey } from '../engine/types.ts'
 import { synchronous } from '../schedule/system-groups.ts'
 
 const mostNestedEvents = 16
 
 /** Calls the observers of an event in registration order. An observer that triggers another event waits for it. */
 export function eventTrigger(simulation: Simulation): Simulation['trigger'] {
-  const { observers } = planOf(simulation.plan)
+  const { observers, feeling } = planOf(simulation.plan)
   const chain: string[] = []
-  return (event, payload, target) => {
+  return (event: EventKey<unknown>, payload?: unknown, target?: Entity) => {
+    if (feeling) simulation.shared(feeling).hear(event.name, payload)
     const waiting = observers.get(event)
     if (!waiting) return
     if (chain.length === mostNestedEvents)

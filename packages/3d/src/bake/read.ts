@@ -1,13 +1,33 @@
 import { inflateSync, crc32 } from 'node:zlib'
 import { ModelError } from '../glb/read.ts'
 
+const jpegStart = 0xffd8
+const pngSignature = '89504e470d0a1a0a'
+const signatureBytes = pngSignature.length / 2
+const chunk = { type: 4, payload: 8, checksumBytes: 4 } as const
+const chunkOverhead = chunk.payload + chunk.checksumBytes
+const header = {
+  length: 13,
+  width: 0,
+  height: 4,
+  bitDepth: 8,
+  colourType: 9,
+  compression: 10,
+  filter: 11,
+  interlace: 12,
+} as const
+const maxPixels = 64 * 1024 * 1024
+const channelsByType = [1, 0, 3, 1, 2, 0, 4] as const
+const indexedColour = 3
+const filterType = { none: 0, sub: 1, up: 2, average: 3, paeth: 4 } as const
+
 const distance = (value: number) => (value < 0 ? -value : value)
 function predictor(filter: number, left: number, above: number, corner: number) {
-  if (filter === 0) return 0
-  if (filter === 1) return left
-  if (filter === 2) return above
-  if (filter === 3) return Math.floor((left + above) / 2)
-  if (filter !== 4) throw new ModelError('has an invalid PNG filter')
+  if (filter === filterType.none) return 0
+  if (filter === filterType.sub) return left
+  if (filter === filterType.up) return above
+  if (filter === filterType.average) return Math.floor((left + above) / 2)
+  if (filter !== filterType.paeth) throw new ModelError('has an invalid PNG filter')
   const a = distance(above - corner),
     b = distance(left - corner),
     c = distance(left + above - 2 * corner)
@@ -23,36 +43,49 @@ export function readRgba3D(bytes: Uint8Array) {
 }
 function decode(bytes: Uint8Array, alpha: boolean) {
   const data = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.length)
-  if (data[0] === 255 && data[1] === 216) throw new ModelError('is a JPEG')
+  if (data.length >= 2 && data.readUInt16BE(0) === jpegStart) throw new ModelError('is a JPEG')
   const invalid = new ModelError('is not a valid PNG')
   if (
-    data.length < 33 ||
-    data.toString('hex', 0, 8) !== '89504e470d0a1a0a' ||
-    data.toString('ascii', 12, 16) !== 'IHDR' ||
-    data.readUInt32BE(8) !== 13
+    data.length < signatureBytes + chunkOverhead + header.length ||
+    data.toString('hex', 0, signatureBytes) !== pngSignature ||
+    data.toString('ascii', signatureBytes + chunk.type, signatureBytes + chunk.payload) !== 'IHDR' ||
+    data.readUInt32BE(signatureBytes) !== header.length
   )
     throw invalid
-  const width = data.readUInt32BE(16),
-    height = data.readUInt32BE(20)
-  if (data[24] !== 8) throw new ModelError('needs 8 bits per channel')
-  if (data[28]) throw new ModelError('is interlaced')
-  const type = data[25]!
-  const channels = [1, 0, 3, 1, 2, 0, 4][type]
-  if (!width || !height || width * height > 67108864 || !channels || data[26] || data[27]) throw invalid
+  const fields = data.subarray(signatureBytes + chunk.payload)
+  const width = fields.readUInt32BE(header.width),
+    height = fields.readUInt32BE(header.height)
+  if (fields[header.bitDepth] !== 8) throw new ModelError('needs 8 bits per channel')
+  if (fields[header.interlace]) throw new ModelError('is interlaced')
+  const type = fields[header.colourType]!
+  const channels = channelsByType[type]
+  if (
+    !width ||
+    !height ||
+    width * height > maxPixels ||
+    !channels ||
+    fields[header.compression] ||
+    fields[header.filter]
+  )
+    throw invalid
   const pieces: Buffer[] = []
   let transparency: Buffer | undefined
   let palette: Buffer | undefined
-  for (let offset = 8; ;) {
-    if (offset + 12 > data.length) throw invalid
-    const end = offset + 8 + data.readUInt32BE(offset)
-    if (end + 4 > data.length || crc32(data.subarray(offset + 4, end)) !== data.readUInt32BE(end)) throw invalid
-    const name = data.toString('ascii', offset + 4, offset + 8)
-    const part = data.subarray(offset + 8, end)
+  for (let offset = signatureBytes; ;) {
+    if (offset + chunkOverhead > data.length) throw invalid
+    const end = offset + chunk.payload + data.readUInt32BE(offset)
+    if (
+      end + chunk.checksumBytes > data.length ||
+      crc32(data.subarray(offset + chunk.type, end)) !== data.readUInt32BE(end)
+    )
+      throw invalid
+    const name = data.toString('ascii', offset + chunk.type, offset + chunk.payload)
+    const part = data.subarray(offset + chunk.payload, end)
     if (name === 'IEND') break
     if (name === 'tRNS') transparency = part
     if (name === 'PLTE') palette = part
     if (name === 'IDAT') pieces.push(part)
-    offset = end + 4
+    offset = end + chunk.checksumBytes
   }
   const stride = width * channels + 1
   let rows: Buffer
@@ -78,13 +111,14 @@ function decode(bytes: Uint8Array, alpha: boolean) {
     }
     for (let index = row + 1; index < row + stride; index += channels) {
       for (let channel = 0; channel < 3; channel++) {
-        const value = type === 3 ? palette?.[3 * rows[index]! + channel] : rows[index + (channels >= 3 ? channel : 0)]
+        const value =
+          type === indexedColour ? palette?.[3 * rows[index]! + channel] : rows[index + (channels >= 3 ? channel : 0)]
         if (value === undefined) throw invalid
         rgb[output++] = value
       }
       if (alpha)
         rgb[output++] =
-          type === 3
+          type === indexedColour
             ? (transparency?.[rows[index]!] ?? 255)
             : channels === 2 || channels === 4
               ? rows[index + channels - 1]!

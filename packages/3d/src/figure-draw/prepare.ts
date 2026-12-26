@@ -1,5 +1,5 @@
 import { regionBytes3D } from '../draw/figure.ts'
-import { figureLayer3D } from '../draw/layers.ts'
+import { allLayers, figureLayer3D } from '../draw/layers.ts'
 import type { SimulationHost } from '@automataframework/core'
 import type { Geometry3D } from '../geometry/batches.ts'
 import type { BatchStore3D } from '../geometry/batches.ts'
@@ -54,7 +54,7 @@ export function liveFigures3D(own: SimulationHost, backend: BatchStore3D, draws:
       release()
       throw error
     }
-    const draw = { parts, order: [...Array(count).keys()], lifetime, layerMask: 0xffffffff }
+    const draw = { parts, order: [...Array(count).keys()], lifetime, layerMask: allLayers }
     draws.set(id, draw)
     return {
       release,

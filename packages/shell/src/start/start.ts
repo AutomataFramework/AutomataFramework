@@ -2,6 +2,7 @@ import { gameTick } from '@automataframework/core'
 import {
   type Bindings,
   type SoundFile,
+  type AudioBusLayout,
   type PipelineManifest,
   type SimulationHost,
   type Controls,
@@ -325,6 +326,7 @@ async function begin<GameState>(
     own: setup.own,
     settings: { get: settings.all, subscribe: settings.subscribe },
     definitions: ofKind<SoundFile>('sound'),
+    layout: ofKind<AudioBusLayout>('audioBusLayout')[0],
     sounds: manifest.assets.filter((asset) => asset.kind === 'sound'),
     read: checked,
     arrived: (path) => loading.done(path),

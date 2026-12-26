@@ -961,6 +961,11 @@ For tests that assemble a title at runtime, the table shows the title expression
 | 40 effects at once leave 16 playing, each a little higher or lower | `packages/core/tests/features/audio/audio.spec.ts` | "criteria 5 and 7: 40 effects at once leave 16 playing, each a little higher or lower; pitch 0 is none" |
 | A track that is not loaded keeps what plays and warns once | `packages/core/tests/features/audio/audio.spec.ts` | "criterion 10: a track that is not loaded plays nothing, keeps what plays, and warns once naming it" |
 | Before the first press music waits; effects are dropped (core) | `packages/core/tests/features/audio/audio.spec.ts` | "criterion 11: before the first press music waits and starts from its beginning; effects are dropped" |
+| Route a voice through custom buses and keep legacy samples | `packages/core/tests/features/audio/sources.spec.ts` | "the original four buses keep their samples and a voice follows every gain and slider to master" |
+| Replay a weighted sound pool without repeating an entry | `packages/core/tests/features/audio/sources.spec.ts` | "four weighted footsteps replay with identical pitch and gain across batched ticks and leave the hash alone" |
+| Crossfade nested playlists and loop them | `packages/core/tests/features/audio/sources.spec.ts` | "nested playlists crossfade in sequence or seeded shuffle and loop across the last seam" |
+| Export replay audio through custom buses | `packages/shell/tests/features/mixdown/mixdown.spec.ts` | "video mixdown renders a pool through the saved sliders and custom bus chain" |
+| Check audio routing and sound references | `packages/tools/tests/features/check/audio.test.ts` | "check rejects unknown buses, empty lists, missing sounds and mixed source cycles" |
 | Background sound plays on its own bus | `packages/core/tests/features/audio/audio.spec.ts` | "criterion 4: background sound plays on its own bus and never touches the music" |
 | A change of music mid-fade never jumps | `packages/core/tests/features/audio/director.test.ts` | "criterion 1: a change mid-fade starts from the levels as they are, with no jump" |
 | A track can resume where it was | `packages/core/tests/features/audio/director.test.ts` | "criterion 3: a track can resume where it was, wrapped to its length; without resume it starts again" |

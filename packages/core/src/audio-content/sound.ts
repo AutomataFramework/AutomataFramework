@@ -1,3 +1,4 @@
+import { checkSound, soundSource } from './sources.ts'
 import { z } from 'zod'
 import { field } from '../fields/field.ts'
 import { envelope } from '../fields/shapes.ts'
@@ -39,16 +40,17 @@ const schema = z
     ...envelope('sound', 1, id),
     file: field(id.optional(), { label: 'Audio file', control: 'asset', reference: 'sound' }),
     voice: soundVoice.optional(),
+    source: soundSource.optional(),
     gain: field(z.number().nonnegative().optional(), { label: 'Gain', unitless: 'Multiplier of the recorded volume' }),
     pitchSpread: field(z.number().nonnegative().max(0.5).optional(), { label: 'Pitch spread', unit: 'share' }),
     distance: distance.optional(),
     bus: field(id.optional(), { label: 'Audio bus' }),
     loop: loop.optional(),
   })
-  .refine(({ file, voice }) => (file === undefined) !== (voice === undefined), {
+  .refine(({ file, voice, source }) => [file, voice, source].filter(Boolean).length === 1, {
     path: ['file'],
-    message: 'Choose exactly one audio file or voice.',
+    message: 'Choose exactly one audio file, voice or source.',
   })
 
 export type SoundFile = z.infer<typeof schema>
-export const sound = kind({ name: 'sound', format: 1, path: 'content/{id}.json', schema })
+export const sound = kind({ name: 'sound', format: 1, path: 'content/{id}.json', schema, check: checkSound })

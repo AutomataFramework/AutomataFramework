@@ -10,6 +10,16 @@ exports[`the public sequence keeps stable step ids and exposes its editor fields
 }
 `;
 
+exports[`audioBusLayout keeps its public example and editor fields 1`] = `
+[
+  "format",
+  "id",
+  "uid",
+  "kind",
+  "buses",
+]
+`;
+
 exports[`director keeps its public example and editor fields 1`] = `
 [
   "format",
@@ -395,6 +405,153 @@ exports[`sound editor schema 1`] = `
         "label": "Pitch spread",
         "unit": "share",
       },
+    },
+    "source": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "gainSpread": {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number",
+              "x-automata": {
+                "label": "Gain spread",
+                "unit": "share",
+              },
+            },
+            "pitchSpread": {
+              "maximum": 0.5,
+              "minimum": 0,
+              "type": "number",
+              "x-automata": {
+                "label": "Pitch spread",
+                "unit": "share",
+              },
+            },
+            "pool": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "pattern": "^[a-z][a-z0-9-]*$",
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Id",
+                    },
+                  },
+                  "sound": {
+                    "minLength": 1,
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Sound",
+                      "reference": "sound",
+                    },
+                  },
+                  "weight": {
+                    "exclusiveMinimum": 0,
+                    "type": "number",
+                    "x-automata": {
+                      "label": "Weight",
+                      "unitless": "Relative chance of selection",
+                    },
+                  },
+                },
+                "required": [
+                  "id",
+                  "sound",
+                ],
+                "type": "object",
+              },
+              "minItems": 1,
+              "type": "array",
+            },
+            "type": {
+              "const": "randomizer",
+              "type": "string",
+              "x-automata": {
+                "label": "Source",
+              },
+            },
+          },
+          "required": [
+            "type",
+            "pool",
+          ],
+          "type": "object",
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "fadeSeconds": {
+              "minimum": 0,
+              "type": "number",
+              "x-automata": {
+                "label": "Crossfade",
+                "unit": "second",
+              },
+            },
+            "loop": {
+              "type": "boolean",
+              "x-automata": {
+                "label": "Loop",
+              },
+            },
+            "order": {
+              "enum": [
+                "sequence",
+                "shuffle",
+              ],
+              "type": "string",
+              "x-automata": {
+                "label": "Order",
+              },
+            },
+            "sounds": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "pattern": "^[a-z][a-z0-9-]*$",
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Id",
+                    },
+                  },
+                  "sound": {
+                    "minLength": 1,
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Sound",
+                      "reference": "sound",
+                    },
+                  },
+                },
+                "required": [
+                  "id",
+                  "sound",
+                ],
+                "type": "object",
+              },
+              "minItems": 1,
+              "type": "array",
+            },
+            "type": {
+              "const": "playlist",
+              "type": "string",
+              "x-automata": {
+                "label": "Source",
+              },
+            },
+          },
+          "required": [
+            "type",
+            "order",
+            "sounds",
+          ],
+          "type": "object",
+        },
+      ],
     },
     "uid": {
       "pattern": "^uid:\\/\\/[0-9a-f][0-9a-v]{12}$",

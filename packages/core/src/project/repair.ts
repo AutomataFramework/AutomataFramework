@@ -61,10 +61,9 @@ function references(
   from: string,
   to: string,
 ) {
-  if (!isReferenceTarget(node)) return
   const { kind } = node
   for (const edge of graph.edges) {
-    if (edge.within || edge.kind !== kind || edge.id !== from) continue
+    if (!isReferenceTarget(node, edge.path) || edge.within || edge.kind !== kind || edge.id !== from) continue
     if (edge.reserved?.includes(to)) return refused(edge.file, 'A local definition already uses "' + to + '".')
     const old = valueAt(files.get(edge.file), edge.path)
     if (old === from) put(files, ops, edge.file, edge.path, to)
@@ -99,7 +98,7 @@ function reservedKeys(files: ContentFiles) {
 
 export function renameOps(files: ContentFiles, graph: ReferenceGraph, kind: string, from: string, to: string): Plan {
   const matches = graph.nodes.filter((node) => node.kind === kind && node.id === from)
-  const candidates = matches.length === 1 ? matches : matches.filter(isReferenceTarget)
+  const candidates = matches.length === 1 ? matches : matches.filter((match) => isReferenceTarget(match))
   const node = candidates[0]
   if (!node || candidates.length !== 1) return refused(manifest, `Expected one ${kind} named "${from}".`)
   const { file, path } = node

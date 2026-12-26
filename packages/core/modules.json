@@ -36,6 +36,8 @@
   "requests",
   "game-actions",
   "feel",
+  "audio-content",
+  "audio-sources",
   "audio",
   "saves",
   "rule-content",

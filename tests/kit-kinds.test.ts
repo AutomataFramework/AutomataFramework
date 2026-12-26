@@ -10,6 +10,7 @@ import {
   coreKinds,
   firstUid,
   loadGame,
+  newAudioBusLayout,
   projectKinds,
   readContent,
   referenceGraph,
@@ -23,6 +24,7 @@ import { blueprint3D, sceneKinds3D } from '@automataframework/3d/scene'
 import { blueprintSchema3D, compileBlueprint3D, kitLibrary3D } from '@automataframework/build-3d'
 import { registrationOf } from '../packages/core/src/content-set/registry.ts'
 import {
+  audioBusLayout,
   contentKinds,
   figureKinds3D,
   sequenceKind,
@@ -42,7 +44,7 @@ test('the public sequence keeps stable step ids and exposes its editor fields', 
   expect(shape?.properties?.holdControls).toMatchSnapshot()
   expect(value.steps.map((step) => step.id)).toEqual(['cross', 'safe', 'arrival'])
 })
-for (const definition of [directorKind, missionKind, musicKind, scheduleKind, coreKinds.worldState]) {
+for (const definition of [audioBusLayout, directorKind, missionKind, musicKind, scheduleKind, coreKinds.worldState]) {
   test(definition.name + ' keeps its public example and editor fields', () => {
     const source = example(definition.name)
     const value = contentValue(kindOf(definition.name), JSON.parse(source))
@@ -51,6 +53,11 @@ for (const definition of [directorKind, missionKind, musicKind, scheduleKind, co
     expect(Object.keys(shape?.properties ?? {})).toMatchSnapshot()
   })
 }
+test('a new audio layout uses the public routing and saved slider keys', () => {
+  const layout = newAudioBusLayout()
+  const uid = firstUid(layout.kind, layout.id)
+  expect(writeContent(audioBusLayout, { ...layout, uid })).toBe(example('audioBusLayout'))
+})
 const kinds = projectKinds(contentKinds)
 test('a mission links its sequence and a director links its parent phases', () => {
   const files = new Map<string, Json>(

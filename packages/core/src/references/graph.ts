@@ -80,8 +80,8 @@ function targetNodes(files: ContentFiles, nodes: readonly ReferenceNode[]) {
 }
 
 // A sound file can share its id with a recording. Only the manifest asset supplies the recording.
-export function isReferenceTarget(node: ReferenceNode) {
-  return node.kind !== 'sound' || node.path[0] === 'assets'
+export function isReferenceTarget(node: ReferenceNode, path?: ContentPath) {
+  return node.kind !== 'sound' || (path?.[0] === 'source' ? node.path[0] !== 'assets' : node.path[0] === 'assets')
 }
 
 export function referenceGraph(
@@ -111,13 +111,16 @@ export function referenceGraph(
     index,
   } of rows(files, 'assets'))
     nodes.push({ kind, id, file: 'automata.json', path: ['assets', index, 'id'] })
+  const listed = targetNodes(files, nodes)
   const targets = new Map(
-    targetNodes(files, nodes)
-      .filter(isReferenceTarget)
-      .map((node) => [node.kind + '/' + node.id, node.file]),
+    listed.filter((node) => isReferenceTarget(node)).map((node) => [node.kind + '/' + node.id, node.file]),
   )
   const edges = links.map((link) => {
     const { kind, id, within, alternativeKind } = link
+    if (kind === 'sound' && link.path[0] === 'source')
+      return Object.assign(link, {
+        found: listed.some((node) => node.kind === kind && node.id === id && isReferenceTarget(node, link.path)),
+      })
     if (alternativeKind && !targets.has(kind + '/' + id) && targets.has(alternativeKind + '/' + id))
       return Object.assign(link, { kind: alternativeKind, found: true })
     if (!within) return Object.assign(link, { found: targets.has(kind + '/' + id) })
@@ -166,7 +169,7 @@ export function referenceProblems(graph: ReferenceGraph, files: ContentFiles): C
         }
       const field = path.at(-1)
       const owner = path.length > 1 ? valueAt(files.get(file), [...path.slice(0, -1), 'id']) : undefined
-      const asset = ['model3D', 'image', 'sound', 'font'].includes(kind)
+      const asset = ['model3D', 'image', 'sound', 'font'].includes(kind) && !(kind === 'sound' && path[0] === 'source')
       const where = (asset || kind === 'prefab3D') && typeof owner === 'string' ? ' on "' + owner + '"' : ''
       const target = asset ? kind + ' asset' : kind + ' file'
       return {

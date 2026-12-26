@@ -166,7 +166,8 @@ export const sceneActions: readonly GameAction[] = Object.freeze([
       if (!lamp) throw Error('No light named "' + name + '".')
       const unit = lamp.lux === undefined ? 'lumens' : 'lux'
       const start = Number((own['start:' + name] ??= lamp[unit] ?? 0))
-      const power = lerp(start, start * (value.strength ?? 1), share)
+      const flickering = value.flicker && share < 1
+      const power = flickering && !value.ticks ? start : lerp(start, start * (value.strength ?? 1), share)
       if (value.flicker) {
         const { flicker } = simulation.shared(sceneLighting)
         const age = gameTick(simulation) - Number(own.start)
@@ -178,8 +179,10 @@ export const sceneActions: readonly GameAction[] = Object.freeze([
           }
       }
       target.change(simulation, name, {
-        ...(value.on !== undefined && { visible: value.on }),
-        components: { light3D: { [unit]: power, ...(value.colour && { colour: value.colour }) } },
+        ...(value.on !== undefined && (value.on || share === 1) && { visible: value.on }),
+        components: {
+          light3D: { [unit]: power, ...(value.colour && !flickering && { colour: value.colour }) },
+        },
       })
     }
   }),

@@ -3,7 +3,7 @@ import { compare } from '../numbers/compare.ts'
 import { subjectDistance } from '../game-actions/near.ts'
 import type { WrittenCondition } from '../rule-content/schema.ts'
 import type { ConditionTrace } from '../world/host.ts'
-import type { RuleEvent } from './event.ts'
+import type { RuleEvent } from '../engine/types.ts'
 import { flagOf, itemCountOf, qualityOf } from './memory.ts'
 import type { WorldStateFile } from '../rule-content/world.ts'
 

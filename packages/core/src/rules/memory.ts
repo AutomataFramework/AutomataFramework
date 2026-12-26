@@ -1,5 +1,6 @@
-import type { RuleMemory } from '../rule-content/memory.ts'
+import type { RuleMemory } from '../world/types.ts'
 export type { RuleMemory }
+
 export const createRuleMemory = (): RuleMemory => ({ qualities: {}, items: {}, fired: {} })
 
 // Define an own value even for "__proto__", including after a save has gone through JSON.parse.

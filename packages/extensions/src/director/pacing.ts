@@ -29,7 +29,8 @@ export function pacingPlan(
     rules.onTrigger(event, ({ simulation, params }) => {
       const state = counters(read(simulation))
       const strength = params?.strength
-      if (!state.restTicks) state.pending += amount * (typeof strength === 'number' ? clamp(strength) : 1)
+      if (!state.restTicks)
+        state.pending += amount * (typeof strength === 'number' && Number.isFinite(strength) ? clamp(strength) : 1)
     })
   }
   return (state: PacingState, memory: RuleMemory, turn: StoryTurn) => {
@@ -47,7 +48,7 @@ export function pacingPlan(
     }
     own.band = next.id
     own.bandTicks = 1
-    if (next === bands.at(-1)) own.restTicks = pacing.restTicks ?? 0
+    if (bands.length > 1 && next === bands.at(-1)) own.restTicks = pacing.restTicks ?? 0
     if (next.then) turn.run(next.then)
   }
 }

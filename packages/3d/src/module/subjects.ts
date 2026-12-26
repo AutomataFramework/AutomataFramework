@@ -84,7 +84,8 @@ export function sceneSubjects3D(id: string) {
   const finder: SceneFinder3D = {
     sceneOf,
     lamp(simulation, name) {
-      return sceneOf(simulation)?.objects.find((item) => item.id === name)?.components?.light3D
+      const scene = sceneOf(simulation)
+      return scene && findObject3D(scene, name)?.components?.light3D
     },
     change(simulation, name, fields) {
       finder.change3D(simulation, name, fields)

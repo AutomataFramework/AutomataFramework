@@ -1,3 +1,4 @@
+import { compareNames } from '../numbers/compare.ts'
 import type { Entity } from 'koota'
 
 import type { Json, Simulation, EventKey } from '../engine/types.ts'
@@ -20,7 +21,7 @@ export function fireClipMarkers(
   loop: boolean,
 ) {
   if (!markers.length || after <= before) return
-  const ordered = markers.toSorted((first, second) => first.at - second.at || (first.id < second.id ? -1 : 1))
+  const ordered = markers.toSorted((first, second) => first.at - second.at || compareNames(first.id, second.id))
   const first = loop && length > 0 && before >= 0 ? Math.floor(before / length) : 0
   const last = loop && length > 0 ? Math.floor(after / length) : 0
   for (let cycle = first; cycle <= last; cycle++) {

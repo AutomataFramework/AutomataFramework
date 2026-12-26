@@ -126,7 +126,7 @@ export type {
 } from './rule-content/schema.ts'
 export { worldStateKind, worldStateSchema, type WorldStateFile } from './rule-content/world.ts'
 export type { ConditionTrace, RuleTrace } from './world/host.ts'
-export { ruleTraces, clearFiredRules, createRuleManager, firedRules } from './rules/manager.ts'
+export { listenToRules, ruleTraces, clearFiredRules, createRuleManager, firedRules } from './rules/manager.ts'
 export type { FiredRule, RuleEvent, RuleManager, RuleOptions } from './rules/manager.ts'
 export type { RuleMemory } from './rules/memory.ts'
 export {
@@ -382,8 +382,7 @@ export { srgbToLinear, brightness, oklab } from './colour/colour.ts'
 
 export { defineGame, type GameDefinition, type SharedThings, type ObjectsOf } from './engine/definition.ts'
 export { gameFromPlan } from './runtime/game.ts'
-export { engineFor, orderProblemDetails, planFor } from './runtime/definition.ts'
-export { createEngine, group } from './engine/plan.ts'
+export { createEngine, engineFor, group, orderProblemDetails, planFor } from './runtime/definition.ts'
 export type { AtomStore, NestedData, NestedStore, ReadableStore, RecordStore, Viewed } from './engine/stores/types.ts'
 export { sharedAtom, sharedComputed, sharedDeepMap, sharedMap, type StoreValues } from './shared/stores.ts'
 export { shared, sharedObject, sharedCache, effect, rendererShared, event, observe, Events } from './engine/keys.ts'
@@ -468,8 +467,30 @@ export type { ExportTargetId, HostPort, HostAbilities, HostStorage, HostStore, D
 export { memoryHost } from './platform/memory.ts'
 export { hostSuite } from './platform/suite.ts'
 export { contentIds } from './simulation/run.ts'
-export * from './gameplay/schema.ts'
-export * from './gameplay/effectors.ts'
+export {
+  gameplay2D,
+  gameplay3D,
+  navigation3D,
+  type Effector2D,
+  type Effector3D,
+  type EffectorShape2D,
+  type EffectorShape3D,
+  type Interact,
+  type Interact2D,
+  type Interact3D,
+} from './gameplay/schema.ts'
+export {
+  addEffectorEffect2D,
+  addEffectorEffect3D,
+  effectorEntered,
+  effectorLeft,
+  effectorForces,
+  type EffectorEffect,
+  type EffectorVisit,
+} from './gameplay/effectors.ts'
 export { sceneGameplay, interactionRules, interacted } from './interactions/interactions.ts'
 export { setEffector2D, setEffector3D } from './gameplay/volumes.ts'
 export type { MouthShape3D } from './audio/sound.ts'
+export { developModule, timeTravel } from './develop/module.ts'
+export { createTimeTravel, type TimeTravel, type TravelOptions, type WorldSnapshot } from './develop/travel.ts'
+export { testStateKind, testStateSchema, type TestStateFile } from './develop/test-state.ts'

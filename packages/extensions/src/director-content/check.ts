@@ -1,6 +1,7 @@
 import type { Extension, ListedFile, Path, PlacedProblem, RulesFile } from '@automataframework/core'
 import { values, hasId, parameter } from '../lib/check.ts'
 import { check as sequenceChecks } from '../sequence-content/check.ts'
+import { check as talkChecks } from '../talk/check.ts'
 import type { DirectorFile, MissionFile } from './schema.ts'
 
 function* actions(path: Path, list?: readonly { type: string; name?: string; params?: unknown }[]) {
@@ -28,6 +29,7 @@ function requests(files: readonly ListedFile[]) {
       for (const rule of (file.value as RulesFile).rules)
         for (const action of [...rule.then, ...(rule.else ?? [])]) if (action.type === 'custom') note(action)
     for (const { action } of customActions(file)) note(action)
+    for (const { action } of talkChecks.customActions?.(file) ?? []) note(action)
     for (const { action } of sequenceChecks.customActions?.(file) ?? []) note(action)
   }
   return asked

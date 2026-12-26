@@ -50,7 +50,7 @@ export function clipLayer3D(clips: ReadonlyMap<string, Clip3D>, playing: readonl
       }
       const clip = clips.get(layer.clip)
       if (!clip || !layer.weight) continue
-      let seconds = (layer.ticks * layer.speed) / ticksPerSecond
+      let seconds = (layer.managed ? layer.ticks : layer.ticks * layer.speed) / ticksPerSecond
       if (layer.loop && clip.seconds > 0) seconds -= Math.floor(seconds / clip.seconds) * clip.seconds
       for (const track of clip.tracks) {
         if (layer.joints && !layer.joints.includes(rig.joints[track.joint]!.name)) continue

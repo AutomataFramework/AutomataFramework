@@ -40,7 +40,11 @@ export function stepClips2D(simulation: Simulation) {
   const tick = gameTick(simulation)
   for (const entity of entitiesOf(simulation.entities)) {
     if (
-      stepAnimation(simulation, entity, 'animation2D', ({ state, before, at }, index) => {
+      stepAnimation(simulation, entity, 'animation2D', ({ state, before, at, finished }, index) => {
+        if (finished) {
+          const { markers, length } = timeline(simulation, finished.clip)
+          fireClipMarkers(simulation, clipMarker2D, entity, finished.clip, markers, finished.at, length, length, false)
+        }
         const { file, length, markers } = timeline(simulation, state.clip)
         const loop = state.loop ?? file.loop
         if (!index && before < 0) start(simulation, entity, state.clip)

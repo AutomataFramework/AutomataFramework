@@ -21,7 +21,13 @@
     }
   ],
   "loop": true,
-  "markers": [],
+  "markers": [
+    {
+      "id": "land",
+      "frame": "right",
+      "name": "footstep"
+    }
+  ],
   "propertyTracks": [
     {
       "id": "shadow",

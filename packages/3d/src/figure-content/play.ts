@@ -47,7 +47,15 @@ export function playClip3D(
   if (!source) throw new Error(`This figure has no clip named "${clip}".`)
   layers[layer] = { ticks: 0, speed: 1, weight: 1, loop: source.loop, ...options, clip }
 }
+export const figureTick = Symbol('figure tick')
+export type PreparedPose = { markers: (() => void)[]; modifiers: PoseLayer3D[] }
+export type FigureTick = {
+  prepare(entity: Entity, figure: Figure3D): PreparedPose | undefined
+  poses: Map<Entity, PreparedPose>
+}
+
 export function stepFigures3D(world: World, more?: (entity: Entity, figure: Figure3D) => readonly PoseLayer3D[]) {
+  const tick = hostOf(world).parts.get(figureTick) as FigureTick | undefined
   for (const entity of world.query(rig3D, pose3D, clips3D)) {
     const trait = entity.get(rig3D)!
     const figure = loaded(world, trait.figure)
@@ -63,7 +71,13 @@ export function stepFigures3D(world: World, more?: (entity: Entity, figure: Figu
         if (layer.ticks > end) layer.ticks = end
       }
     }
+    const prepared = tick?.prepare(entity, figure)
     const { root, matrices } = entity.get(pose3D)!
-    poseFigure3D(rig, [clipLayer3D(clips, layers), ...(more?.(entity, figure) ?? [])], new Float32Array(root), matrices)
+    poseFigure3D(
+      rig,
+      [clipLayer3D(clips, layers), ...(more?.(entity, figure) ?? []), ...(prepared?.modifiers ?? [])],
+      new Float32Array(root),
+      matrices,
+    )
   }
 }

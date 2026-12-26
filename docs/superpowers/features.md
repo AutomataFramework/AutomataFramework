@@ -8,6 +8,21 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`, or `pnpm test:browser:
 The rest run with `pnpm test`, or `pnpm test:pkg <package>` after `pnpm build`.
 For tests that assemble a title at runtime, the table shows the title expression from the test file.
 
+## Time travel and test states
+
+| Journey | Test | Title |
+| --- | --- | --- |
+| Scrub a long recording and start a new branch | `packages/core/tests/features/develop/travel.test.ts` | "the last 600 ticks each cost at most 29 updates, including the partial first interval" |
+| Inspect each change in a frame and seek silently | `packages/core/tests/features/develop/travel.test.ts` | "a renderer watches three steps per draw, pauses the game and suppresses seek effects" |
+| Find a failed rule without changing the game | `packages/core/tests/features/develop/travel.test.ts` | "only a listening tool evaluates later conditions and sees failed rules without changing hashes" |
+| Inspect rules after hitstop and rewind | `packages/core/tests/features/develop/travel.test.ts` | "rule history uses input frames across hitstop and drops the old branch" |
+| Reject a snapshot from a discarded future | `packages/core/tests/features/develop/travel.test.ts` | "a snapshot beyond the branch cannot change the next recorded frame" |
+| Move between recorded content revisions | `packages/core/tests/features/plays/edits.test.ts` | "seeking across edits restores the content at the memento and keeps the caller files" |
+| Download the original recording before branching | `packages/shell/tests/journeys/live-content.spec.ts` | "a development renderer rewinds the running game and downloads the previous branch" |
+| Play from a named test state | `packages/tools/tests/features/commands/test-states.test.ts` | "play --state opens a command or a play at a specific tick, then accepts more input" |
+| Detect a broken save migration | `packages/tools/tests/features/commands/test-states.test.ts` | "check migrates every old save and rejects damage, the wrong version and mismatched expectations" |
+| Reproduce a two-player match on a delayed connection | `packages/shell/tests/features/online-play/preview.test.ts` | "two previews reproduce packet loss, corrections and the same confirmed game" |
+
 ## Live device preview
 
 | Journey | Test | Title |
@@ -220,7 +235,7 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Pan past a doorway and compare its moving and settled shadows at the same pose | `packages/3d/tests/journeys/moving-camera.spec.ts` | "Modern High keeps occlusion on the doorway from frame zero through a pan" |
 | Check full-resolution doorway occlusion on WebGPU through the same pan | `packages/3d/tests/journeys/moving-camera.spec.ts` | "Modern Ultra keeps occlusion on the doorway from frame zero through a pan" |
 | Walk from Bay to Hall and compare 12 moving and settled camera angles at each stop | `packages/3d/tests/journeys/moving-camera.spec.ts` | "Modern walkthrough compares moving and settled views through a full turn at Bay and Hall" |
-| Track the same brickwork from market to pier | `packages/3d/tests/journeys/moving-camera.spec.ts` | "Vintage keeps the market wall in shadow while walking to the pier" |
+| Track the same brickwork on the walk to the pier and check both sides of the harbour for bright wall joints on the round trip | `packages/3d/tests/journeys/moving-camera.spec.ts` | "Vintage keeps the market wall in shadow while walking to the pier" |
 | Walk the harbour and change figure views through five look switches at Low on six layouts and Medium on a portrait tablet | `packages/examples-3d/world/tests/sustained.spec.ts` | "sustained play" |
 | Match the recorded pass order and vary individual effect settings | `packages/3d/tests/features/render-graph/graph.spec.ts` | "A-23 executes the recorded Modern passes on every tier" |
 | Compare ambient occlusion, blurs, temporal smoothing and bloom across backends | `packages/3d/tests/features/render-graph/graph.spec.ts` | "A-23 candidate pictures agree on WebGPU and WebGL2" |
@@ -417,11 +432,14 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Hold controls while commands still run | `packages/core/tests/features/game/holds.test.ts` | "A hold hides controls from gameplay and drawing while commands and recordings keep the originals" |
 | Resume a choice from a save and replay the conversation | `packages/extensions/tests/features/talk/talk.test.ts` | "A choice and its closing command survive save, load and replay with raw controls" |
 | Correct a late choice online | `packages/extensions/tests/features/talk/talk.test.ts` | "Late talk commands converge to the on-time confirmed hash" |
-| Resume the river mission with the same final hash | `packages/extensions/tests/journeys/director.spec.ts` | "the river mission returns home with the same hash after loading in Chromium" |
+| Wait for an external goal after loading | `packages/extensions/tests/features/director/director.test.ts` | "a goal-only beat waits across saves until the player completes its goal" |
+| Resume the river mission with the same final hash | `packages/extensions/tests/journeys/director.spec.ts` | "the river mission returns home with the same hash after loading" |
 | Replay phase changes when input arrives late | `packages/extensions/tests/features/director/director.test.ts` | "late input rolls back the phase and the seen list to the same result as straight play" |
 | Share a schedule across brains | `packages/extensions/tests/features/director/director.test.ts` | "a sequence requests the phase, and mission goals and shared schedules use the same facts" |
 | Inspect each failed condition | `packages/core/tests/features/rules/branches.test.ts` | "a failed rule traces later conditions and every member of nested groups" |
 | Check mission and schedule references | `packages/tools/tests/features/check/director.test.ts` | "check reports unknown ranges inside groups, goals, sequences, schedules and phase requests" |
+| Skip dialogue and rule effects while keeping goal changes | `packages/extensions/tests/features/sequences/director.test.ts` | "skipped rule and dialogue actions update goals without playing sound or effects" |
+| Flicker a nested lamp before it goes dark | `packages/3d/tests/features/camera/rig.test.ts` | "a nested lamp flickers before switching off and lights immediately when switching on" |
 | Resume a scene from a surviving checkpoint | `packages/extensions/tests/features/sequences/director.test.ts` | "a missing saved step resumes at its checkpoint or at the beginning" |
 | Keep a protected choice open while Skip is held | `packages/extensions/tests/journeys/director.spec.ts` | "a held skip cannot answer a protected question before or after loading" |
 | Replay legacy cutscenes using the camera rig | `packages/3d/tests/features/camera/rig.test.ts` | "the six legacy calls replay the A-26 requests pose for pose" |
@@ -694,12 +712,17 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Identify missing splats independently of mesh faults. | `packages/3d/tests/features/bake/layer-leaks.test.ts` | "removing coat splats exposes the inner layer only in the splat report" |
 | Share an [outfit](../examples/outfit3D.json) and [hair](../examples/hair3D.json) between recipes | `tests/character-kinds.test.ts` | "listed clothes and hair bake exactly like the inline recipe" |
 | Mix clips by [speed](../examples/animation3D.json) | `tests/animation.test.ts` | "blend shares cover a line, a field and degenerate hulls" |
+| Compose a walk with a corrected blend and deliver clip events in late | `tests/animation.test.ts` | "a walk composes with blend corrections before tracks and final markers arrive in late" |
 | Synchronize clips by phase | `tests/animation.test.ts` | "synchronized samples share phase across unequal clip lengths" |
 | Reach targets after mixing the pose | `tests/animation.test.ts` | "two-bone corrections reach positions, subjects and sockets in file order" |
 | Move numbers in [ticks](../examples/clip2D.json) or [frames](../examples/clip3D.json) | `tests/animation.test.ts` | "frame and tick tracks agree after a seek and rollback at three draw rates" |
 | Play [sprite states](../examples/animation2D.json) on either stage and [joint states](../examples/animation3D.json) on a figure | `tests/animation.test.ts` | "one state graph crosses the same markers on stage sprites, world sprites and joints at three draw rates" |
 | Draw at three rates with one marker schedule | `packages/2d/tests/features/run/webgpu.spec.ts` | "clip markers and property tracks keep their ticks at 30, 60 and 144 draws per second" |
 | Enter a volume and use a nearby option as a starter player or an entity | `tests/starter-scene.test.ts` | "starter only starts sequences for the player entering and using the right zone" |
+| Finish [footsteps](../examples/clip2D.json) before changing state | `tests/animation.test.ts` | "a fast 2D state finishes its markers before the next frame zero" |
+| Carry a socket through a walk and a gesture | `tests/animation.test.ts` | "the walk and the current clip reach the joint and its socket together" |
+| Play a GLB clip by name and receive its markers | `tests/animation.test.ts` | "direct playback matches the GLB clip on this model before another model" |
+| Apply wind to 2D bodies in a scene | `tests/effectors.test.ts` | "wind moves only 2D rigid bodies inside its pixel bounds" |
 | Apply wind and switch every shape on a body | `tests/effectors.test.ts` | "wind pushes a rigid body and a collider action saves every disabled shape" |
 | Make speech cues from subtitles and recorded markers | `packages/characters-3d/tests/mouth.test.ts` | "text is NFC, non-Latin letters open and close once, and sound markers keep their offsets" |
 | Describe [joint transforms](../examples/pose3D.json) and [clip markers](../examples/clip3D.json) | `tests/character-kinds.test.ts` | "a clip links the model and keeps curves in the GLB" |

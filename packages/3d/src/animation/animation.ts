@@ -20,7 +20,8 @@ import { corrections } from './modifiers.ts'
 import { rig3D } from '../rig/rig.ts'
 import { clipLayer3D, clips3D, pose3D, poseFigure3D, type ClipLayer3D } from '../rig/pose.ts'
 import { motionKinds3D, type ClipFile3D } from '../figure-content/motion.ts'
-import { loaded, playClip3D } from '../figure-content/play.ts'
+import type { Figure3D } from '../figure-content/read.ts'
+import { figureTick, type FigureTick, type PreparedPose, loaded, playClip3D } from '../figure-content/play.ts'
 
 function cross(
   simulation: Simulation,
@@ -45,8 +46,8 @@ function cross(
 
 function blend(layer: ClipLayer3D) {
   if (!layer.previous || !layer.blend || !layer.remaining) return
-  layer.previous.ticks++
-  for (const sample of layer.previous.samples ?? []) sample.ticks++
+  layer.previous.ticks += layer.previous.speed
+  for (const sample of layer.previous.samples ?? []) sample.ticks += layer.previous.speed
   layer.weight = clamp(1 - --layer.remaining / layer.blend)
   if (!layer.remaining) delete layer.previous
 }
@@ -65,97 +66,159 @@ function spacesFor(simulation: Simulation, file: AnimationFile3D) {
   return spaces
 }
 
+function advance(simulation: Simulation, entity: Entity, { clips }: Figure3D): PreparedPose | undefined {
+  const playback = entity.get(animationPlayback)
+  if (playback?.kind !== 'animation3D') return
+  const animation = simulation.content(motionKinds3D.animation3D, playback.id)
+  const spaces = animation.blendSpaces && spacesFor(simulation, animation)
+  const { layers } = entity.get(clips3D)!
+  const markers: PreparedPose['markers'] = []
+  stepAnimation(simulation, entity, 'animation3D', ({ state, before, at, change, speed, finished }, index, joints) => {
+    if (finished) {
+      const space = spaces?.get(finished.clip)?.space
+      if (space) {
+        for (const [pointIndex, point] of space.points.entries()) {
+          const sample = layers[index]?.samples?.[pointIndex]
+          if (!sample?.weight) continue
+          const length = clips.get(sample.clip)!.seconds * ticksPerSecond
+          markers.push(() =>
+            cross(
+              simulation,
+              entity,
+              point.clip,
+              finished.at * sample.speed,
+              finished.length * sample.speed,
+              length,
+              !space.sync && sample.loop,
+            ),
+          )
+        }
+      } else
+        markers.push(() =>
+          cross(simulation, entity, finished.clip, finished.at, finished.length, finished.length, false),
+        )
+    }
+    const field = spaces?.get(state.clip)
+    const file = simulation.content(motionKinds3D.clip3D, field?.space.points[0]?.clip ?? state.clip)
+    const name = clips.has(file.id) ? file.id : file.source.clip
+    const loop = state.loop ?? file.loop
+    if (before < 0) {
+      const previous = layers[index]
+      const duration = change?.blendTicks
+      // An interrupted fade keeps just the outgoing clip, even on consecutive triggers.
+      if (previous && duration) {
+        delete previous.previous
+        previous.weight = 1
+      }
+      playClip3D(
+        simulation.entities,
+        entity,
+        name,
+        {
+          managed: true,
+          loop,
+          ...(joints && { joints }),
+          ...(previous && duration && { previous, blend: duration, remaining: duration, weight: 0 }),
+        },
+        index,
+      )
+    }
+    const layer = layers[index]!
+    layer.ticks = at
+    layer.speed = Math.max(0, speed)
+    if (before >= 0) blend(layer)
+    const length = clips.get(name)!.seconds * ticksPerSecond
+    if (field) {
+      const { space, mesh } = field
+      const values = playback.values
+      const shares = weights(space, mesh, Number(values[space.x]), space.y ? Number(values[space.y]) : 0)
+      layer.samples = space.points.map((point) => {
+        const source = simulation.content(motionKinds3D.clip3D, point.clip)
+        const clip = clips.has(source.id) ? source.id : source.source.clip
+        const duration = clips.get(clip)!.seconds * ticksPerSecond
+        const ratio = space.sync && length ? duration / length : 1
+        const repeat = space.sync ? loop : (state.loop ?? source.loop)
+        const weight = shares[point.id]!
+        if (weight)
+          markers.push(() =>
+            cross(simulation, entity, source.id, before < 0 ? -1 : before * ratio, at * ratio, duration, repeat),
+          )
+        const sample: ClipLayer3D = { clip, weight, ticks: at, speed: ratio, loop: repeat }
+        if (joints) sample.joints = joints
+        return sample
+      })
+    } else markers.push(() => cross(simulation, entity, file.id, before, at, length, loop))
+    return { length, loop }
+  })
+  const modifiers = animation.modifiers?.length
+    ? [corrections(simulation, entity, animation.modifiers, playback.values, entity.get(pose3D)!.matrices)]
+    : []
+  return { markers, modifiers }
+}
+
+// A game can pose a figure in update. Deliver its property tracks and markers in late.
+export function beginClips3D(simulation: Simulation) {
+  if (!contentIds(simulation, motionKinds3D.animation3D).length) return
+  const poses: FigureTick['poses'] = new Map()
+  const tick: FigureTick = {
+    poses,
+    prepare(entity, figure) {
+      const prepared = poses.get(entity)
+      if (prepared) return prepared
+      const pose = advance(simulation, entity, figure)
+      if (pose) poses.set(entity, pose)
+      return pose
+    },
+  }
+  hostOf(simulation.state).parts.set(figureTick, tick)
+}
+
+function directClip(files: readonly Pick<ClipFile3D, 'id' | 'source'>[], name: string, model: string) {
+  return (
+    files.find((file) => file.id === name) ??
+    files.find((file) => file.source.clip === name && file.source.model === model) ??
+    files.find((file) => file.source.clip === name)
+  )
+}
+
 export function stepClips3D(simulation: Simulation) {
+  const { parts } = hostOf(simulation.state)
+  const tick = parts.get(figureTick) as FigureTick | undefined
+  parts.delete(figureTick)
   if (!simulation.query(clips3D).length) return
-  const files = contentIds(simulation, motionKinds3D.clip3D)
-  if (!files.length && !contentIds(simulation, motionKinds3D.animation3D).length) return
+  const files = contentIds(simulation, motionKinds3D.clip3D).map((id) => simulation.content(motionKinds3D.clip3D, id))
+  if (!files.length && !tick) return
   for (const entity of entitiesOf(simulation.entities)) {
     const playing = entity.get(clips3D)
     if (!playing || !entity.has(rig3D)) continue
     const { layers } = playing
-    const { rig, clips } = loaded(simulation.entities, entity.get(rig3D)!.figure)
-    const playback = entity.get(animationPlayback)
-    const animation =
-      playback?.kind === 'animation3D' ? simulation.content(motionKinds3D.animation3D, playback.id) : undefined
-    const spaces = animation?.blendSpaces && spacesFor(simulation, animation)
-    const animated = stepAnimation(
-      simulation,
-      entity,
-      'animation3D',
-      ({ state, before, at, change }, index, joints) => {
-        const field = spaces?.get(state.clip)
-        const file = simulation.content(motionKinds3D.clip3D, field?.space.points[0]?.clip ?? state.clip)
-        const name = clips.has(file.id) ? file.id : file.source.clip
-        const loop = state.loop ?? file.loop
-        if (before < 0) {
-          const previous = layers[index]
-          const duration = change?.blendTicks
-          // An interrupted fade keeps just the outgoing clip, even on consecutive triggers.
-          if (previous && duration) {
-            delete previous.previous
-            previous.weight = 1
-          }
-          playClip3D(
-            simulation.entities,
-            entity,
-            name,
-            {
-              managed: true,
-              loop,
-              ...(joints && { joints }),
-              ...(previous && duration && { previous, blend: duration, remaining: duration, weight: 0 }),
-            },
-            index,
-          )
-        }
-        const layer = layers[index]!
-        layer.ticks = at
-        if (before >= 0) blend(layer)
-        const length = clips.get(name)!.seconds * ticksPerSecond
-        if (field) {
-          const { space, mesh } = field
-          const values = playback!.values
-          const shares = weights(space, mesh, Number(values[space.x]), space.y ? Number(values[space.y]) : 0)
-          layer.samples = space.points.map((point) => {
-            const source = simulation.content(motionKinds3D.clip3D, point.clip)
-            const clip = clips.has(source.id) ? source.id : source.source.clip
-            const duration = clips.get(clip)!.seconds * ticksPerSecond
-            const ratio = space.sync && length ? duration / length : 1
-            const repeat = space.sync ? loop : (state.loop ?? source.loop)
-            const weight = shares[point.id]!
-            if (weight)
-              cross(simulation, entity, source.id, before < 0 ? -1 : before * ratio, at * ratio, duration, repeat)
-            const sample: ClipLayer3D = { clip, weight, ticks: at, speed: ratio, loop: repeat }
-            if (joints) sample.joints = joints
-            return sample
-          })
-        } else cross(simulation, entity, file.id, before, at, length, loop)
-        return { length, loop }
-      },
-    )
+    const figure = loaded(simulation.entities, entity.get(rig3D)!.figure)
+    const { rig, clips } = figure
+    const posed = tick?.poses.has(entity)
+    const pending = tick?.prepare(entity, figure)
+    if (pending) for (const fire of pending.markers) fire()
     for (const layer of layers) {
-      if (layer.managed || !files.includes(layer.clip)) continue
+      if (layer.managed) continue
+      const file = directClip(files, layer.clip, figure.model)
+      if (!file) continue
       const length = clips.get(layer.clip)!.seconds * ticksPerSecond
-      const tick = gameTick(simulation)
-      const before = layer.markerTick === undefined ? -1 : (tick - layer.markerTick - 1) * layer.speed
-      layer.markerTick ??= tick
+      const now = gameTick(simulation)
+      const before = layer.markerTick === undefined ? -1 : (now - layer.markerTick - 1) * layer.speed
+      layer.markerTick ??= now
       cross(
         simulation,
         entity,
-        layer.clip,
+        file.id,
         before,
-        (tick - layer.markerTick) * layer.speed,
+        (now - layer.markerTick) * layer.speed,
         length,
         layer.loop,
         layer.ticks * layer.speed,
       )
     }
-    if (animated) {
+    if (pending && !posed) {
       const { root, matrices } = entity.get(pose3D)!
-      const pose = [clipLayer3D(clips, layers)]
-      if (animation?.modifiers?.length)
-        pose.push(corrections(simulation, entity, animation.modifiers, playback!.values, matrices))
-      poseFigure3D(rig, pose, new Float32Array(root), matrices)
+      poseFigure3D(rig, [clipLayer3D(clips, layers), ...pending.modifiers], new Float32Array(root), matrices)
     }
   }
 }

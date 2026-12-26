@@ -56,9 +56,7 @@ export async function extensionsFor(cwd: string, readCatalog = catalogFor) {
       if (!parsed.ok) return
       function inspectAction(name: string, line: number) {
         const owner = missing.find(
-          (one) =>
-            (name === 'phase' && one.actions?.phase !== undefined) ||
-            one.prefixes?.some((prefix) => name.startsWith(prefix)),
+          (one) => Object.hasOwn(one.actions ?? {}, name) || one.prefixes?.some((prefix) => name.startsWith(prefix)),
         )
         if (owner)
           problems.push({

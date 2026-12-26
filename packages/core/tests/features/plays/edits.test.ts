@@ -8,6 +8,9 @@ import {
   type Transaction,
   content,
   contentSet,
+  createTimeTravel,
+  engineFor,
+  type Json,
   createSimulationHost,
   hostOf,
   kind,
@@ -128,4 +131,35 @@ test('a new file and its line in the manifest are one edit', async () => {
   expect(contentSet(own).ids(yard)).toEqual(['yard', 'hill'])
   recording.push(right)
   expect(replayPlay(game, recording.finish(), await open()).same).toBe(true)
+})
+
+test('seeking across edits restores the content at the memento and keeps the caller files', async () => {
+  const definition = {
+    kinds: [yard],
+    start: () => ({ distance: 0 }),
+    update(_game: object, simulation: import('../../../src/index.ts').Simulation<{ distance: number }>) {
+      simulation.game.distance += simulation.content(yard, 'yard').speed
+    },
+  }
+  const original = contentSet(await open())
+  const { plan } = await engineFor(definition).build({ content: original })
+  const recording = recordPlay(definition, start, undefined, await open())
+  expect(recording.edit(edit('first', speed(1, 2))).ok).toBe(true)
+  for (let tick = 0; tick < 34; tick++) recording.push(right)
+  expect(recording.edit(edit('second', speed(2, 3))).ok).toBe(true)
+  for (let tick = 0; tick < 37; tick++) recording.push(right)
+  const play = recording.finish()
+  using tool = createTimeTravel(plan, original, play as Json)
+  const playback = await open()
+  for (const tick of [71, 31, 70, 20, 71]) {
+    tool.seek(tick)
+    const replay = replayPlay(
+      definition,
+      { ...play, runs: [[tick, right]], edits: play.edits!.filter((one) => one.tick <= tick) },
+      playback,
+    )
+    expect(tool.snapshot().hash).toBe(replay.hash)
+  }
+  expect(tool.play()).toEqual(play as Json)
+  expect(original.get(yard, 'yard').speed).toBe(1)
 })

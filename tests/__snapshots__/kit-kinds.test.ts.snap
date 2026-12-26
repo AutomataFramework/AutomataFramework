@@ -56,6 +56,18 @@ exports[`worldState keeps its public example and editor fields 1`] = `
 ]
 `;
 
+exports[`testState keeps its public example and editor fields 1`] = `
+[
+  "format",
+  "id",
+  "uid",
+  "kind",
+  "label",
+  "from",
+  "expect",
+]
+`;
+
 exports[`animation2D keeps its public example and editor fields 1`] = `
 [
   "format",

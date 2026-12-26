@@ -21,7 +21,14 @@ function advance(layer: AnimationLayer, values: Values, tick: number, last?: Ani
   )
   const state = layer.states.find((item) => item.id === (change?.to ?? from))!
   const speed = state.speedFrom ? Number(values[state.speedFrom]) : (state.speed ?? 1)
-  return { state, speed, change, at: change ? 0 : at, before: change || !last ? -1 : last.at }
+  return {
+    state,
+    speed,
+    change,
+    finished: change?.afterEnd ? last : undefined,
+    at: change ? 0 : at,
+    before: change || !last ? -1 : last.at,
+  }
 }
 
 function start(simulation: Simulation, entity: Entity, kind: File['kind'], id: string) {

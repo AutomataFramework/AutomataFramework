@@ -40,7 +40,7 @@ export type Effector3D = z.infer<typeof effector3D>
 export type EffectorShape2D = Effector2D['shape']
 export type EffectorShape3D = Effector3D['shape']
 
-export const interact = z.strictObject({
+const interact = z.strictObject({
   reach: field(z.number().nonnegative(), { label: 'Reach', unitless: 'Pixels in 2D, metres in 3D' }),
   options: z
     .array(

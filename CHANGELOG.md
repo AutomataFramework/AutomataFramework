@@ -8,15 +8,23 @@
 - List modifiers in execution order. Only `twoBoneIK` moves joints today. The checker names the milestone for each other solver and shows which modifiers share a joint.
 - Animate numeric trait or scene object fields in [sprite clips](docs/examples/clip2D.json) or [joint clips](docs/examples/clip3D.json). An easing curve or `step` applies from its key to the next key.
 
-<!-- Public API: 715ff91a4f8af45d65da7e2c8eeea9590d064d5df71b197fa9183a9b744e1100 -->
+<!-- Public API: 93e9f805a5b8d354db8f932a4d60f24c67bcc70ef3a120e9e9c60c349a85e4f3 -->
 
 ### A-28 · Animation and scene interactions
 
-- Start [sprite states](docs/examples/animation2D.json) with `playAnimation2D` on a stage or world sprite. Start [joint states](docs/examples/animation3D.json) with `playAnimation3D` on a figure. Set parameters in code or with the `animation` action. Both fire clip markers on game ticks.
+- Start [sprite states](docs/examples/animation2D.json) with `playAnimation2D` on a stage or world sprite. Start [joint states](docs/examples/animation3D.json) with `playAnimation3D` on a figure. Set parameters in code or with the `animation` action. Both fire clip markers on game ticks. Filter markers by `target` to follow one actor. An `afterEnd` transition fires the remaining markers before the new clip starts.
 - Give a scene object an effector or interaction options. Rules can check `inside` and listen for `effectorEntered`, `effectorLeft` and `interacted`. The physics action `collider` accepts a shape index or `all`.
 - Use `textCues3D` and `markerCues3D` from `@automataframework/characters-3d` to turn subtitles or a sound's `mouth` list into speech cues.
 
-<!-- Public API: fbb38d3a7e4b0e934c3bdb6abf0012a78d4bae95fae7896003ffaae592dcb587 -->
+<!-- Public API: 90eacee2ae9ee16c2dd343ce30a203b4f7567f3eb4bd530d9d8442fdae41e895 -->
+
+### A-30a · Inspect a play and start from a test state
+
+- Add `developModule()` in development to seek, step and inspect a game. In Node, open a recording with `createTimeTravel`. Call `listenToRules` before reading `ruleTraces` outside the tool.
+- Open a [test state](docs/examples/testState.json) with `automata play --state first-turn`. The check command loads saved states through game version steps and checks their expectations.
+- Run two local clients with `previewRoom` from `@automataframework/shell/live`. Use the same seed to repeat network delays and packet loss.
+
+<!-- Public API: 5aeb7fbcfbdeb648012e6702c3096a86212df0bfa56abc7014c2f2e19bcc4023 -->
 
 ### A-27a · Direct a game
 
@@ -24,15 +32,16 @@
 - Define [named ranges](docs/examples/worldState.json) for numeric qualities and share a [schedule](docs/examples/schedule.json) across brains. Inline schedules still work.
 - Filter a rule by actor, target or effector. Combine conditions with `any` and `all`, run `else` on failure and inspect every result with `ruleTraces`.
 
-<!-- Public API: 2cd0cff5706af438de3ee17248780fccf637213c4ab168c75e4f72ad92015458 -->
+<!-- Public API: f14b46e2c8375262e12e9a822bc0bc5d175f86078f5c25c4d71c04a836df73ad -->
 
 ### A-27 · Direct a scene
 
 - Use [sequence format 3](docs/examples/sequence.json) to run lanes together, branch, play another sequence and protect a choice from skipping. Saves resume by step id. Old sequences upgrade their camera calls and simultaneous steps on read.
 - Register an action with `action` to share it between rules and scenes. Inspect the current step paths and pending conditions with `running`. Camera steps return control when the scene ends.
+- Game actions can read the current rule event through `call.rule`. Only actions registered with `{ player: true }` accept player commands. Skipping applies objective changes and leaves sounds and bursts silent.
 - No recorded play ends inside a running sequence. No recorded play hashes changed.
 
-<!-- Public API: 1021349a6fd5f9b3023e83ce8826d8101c67f8dd9e5ce8f5c23c5902e36ebbdd -->
+<!-- Public API: 95a77bfd2792d383149edd33daf7fcb6c6afeac7c6f9be641ad38d10654d2486 -->
 
 ### A-25i · Groups, reflections and unseen shadow casters
 

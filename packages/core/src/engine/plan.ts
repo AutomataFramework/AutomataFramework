@@ -27,17 +27,7 @@ import type {
   SubjectFinder,
   Systems,
   VersionStep,
-  GroupOptions,
-  SystemGroup,
 } from './types.ts'
-
-export function group<System>(
-  name: string,
-  systems: readonly System[],
-  options: GroupOptions = {},
-): SystemGroup<System> {
-  return { ...options, name, systems }
-}
 
 function scheduleGroups(lists: Systems[]) {
   return {
@@ -130,7 +120,7 @@ export function makePlan(modules: Module[], entries: Registrations, game: PlanOp
     [details]: {
       game,
       schedule,
-      keys: table(entries.keys, (key) => key.name, 'shared name'),
+      keys: table([...new Set(entries.keys)], (key) => key.name, 'shared name'),
       feeling: (modules as FeelModule[]).find((module) => module[feelEvents])?.[feelEvents],
       observers: observers as ReadonlyMap<EventKey<unknown>, readonly Observer<unknown>[]>,
       open: modules.flatMap((module) => (module.openRenderer ? [module.openRenderer.bind(module)] : [])),
@@ -150,10 +140,6 @@ export function makePlan(modules: Module[], entries: Registrations, game: PlanOp
 }
 
 export const planOf = (plan: EnginePlan) => (plan as ReturnType<typeof makePlan>)[details]
-
-export function createEngine(): Engine {
-  return builder().engine
-}
 
 export function builder(game: PlanOptions = {}) {
   const modules: Module[] = []

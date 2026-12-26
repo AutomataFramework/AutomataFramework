@@ -3,7 +3,7 @@ import { compare } from '../numbers/compare.ts'
 import { subjectDistance } from '../game-actions/near.ts'
 import type { WrittenCondition } from '../rule-content/schema.ts'
 import type { ConditionTrace } from '../world/host.ts'
-import type { RuleEvent } from './event.ts'
+import type { RuleEvent } from '../engine/types.ts'
 import { flagOf, itemCountOf, qualityOf } from './memory.ts'
 import type { WorldStateFile } from '../rule-content/world.ts'
 
@@ -11,6 +11,7 @@ export function evaluate<Subject>(
   event: RuleEvent<Subject>,
   qualities: ReadonlyMap<string, WorldStateFile['qualities'][number]>,
   custom: (name: string, event: RuleEvent<Subject>, params: Record<string, unknown>) => boolean,
+  complete = true,
 ) {
   const { memory } = event
   function trace(test: WrittenCondition): ConditionTrace {
@@ -18,6 +19,10 @@ export function evaluate<Subject>(
     switch (test.type) {
       case 'all':
       case 'any': {
+        if (!complete) {
+          const passes = (part: WrittenCondition) => trace(part).passed
+          return { id, passed: test.type === 'all' ? test.of.every(passes) : test.of.some(passes) }
+        }
         const of = test.of.map(trace)
         const passed = test.type === 'all' ? of.every((one) => one.passed) : of.some((one) => one.passed)
         return { id, of, passed }

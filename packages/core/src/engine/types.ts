@@ -1,7 +1,17 @@
 /// <reference lib="esnext.disposable" preserve="true" />
 import type { z } from 'zod'
 import type { HandBack } from '../view/shots.ts'
+export type RuleOptions<RuleSubject = undefined> = {
+  player?: number
+  tick: number
+  subject?: RuleSubject
+  params?: Record<string, unknown>
+  view?: Simulation | SimulationView
+  mode?: 'best' | 'all'
+}
+export type RuleEvent<RuleSubject = undefined> = RuleOptions<RuleSubject> & { trigger: string; memory: RuleMemory }
 export type ActionCall = {
+  readonly rule?: RuleEvent<unknown>
   readonly player?: number
   readonly subject?: Subject
   readonly own: Record<string, number | boolean | string>
@@ -32,7 +42,7 @@ import type { Viewed } from './stores/types.ts'
 import type { ContentSet, DeepReadonly } from '../content-set/snapshot.ts'
 import type { ScheduleName, TickPhase } from '../schedule/compile.ts'
 import type { LegacySystems } from '../schedule/system-groups.ts'
-import type { Start, State } from '../world/types.ts'
+import type { RuleMemory, Start, State } from '../world/types.ts'
 import type { NamedTrait } from '../world/traits.ts'
 import type { RequiredTraits } from '../world/required-traits.ts'
 import type { SimulationHost } from '../world/host.ts'

@@ -1,6 +1,13 @@
 import type { World } from 'koota'
 
 import type { Pace } from '../numbers/timers.ts'
+/** Keep this in state.game. A save needs only these three plain tables. */
+export type RuleMemory = {
+  qualities: Record<string, number | boolean>
+  items: Record<string, number>
+  fired: Record<string, number>
+}
+
 export type Player = { id: number }
 export type State<GameState> = {
   tick: number

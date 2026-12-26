@@ -1,3 +1,7 @@
+export function compareNames(first: string, second: string) {
+  return first < second ? -1 : first > second ? 1 : 0
+}
+
 export function compare(
   found: number | boolean,
   { is, value }: { is: '==' | '!=' | '>' | '<' | '>=' | '<='; value: number | boolean },

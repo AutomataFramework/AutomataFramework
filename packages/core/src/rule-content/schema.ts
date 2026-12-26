@@ -101,7 +101,7 @@ export function checkFilter(
     if (event === 'effectorEntered' || event === 'effectorLeft') return key !== 'target'
     if (event === 'interacted') return key !== 'effector'
     if (!Object.hasOwn(Events, event)) return true
-    if (event === 'entityAdded' || event === 'entityRemoved') return key === 'target'
+    if (['entityAdded', 'entityRemoved', 'clipMarker2D', 'clipMarker3D'].includes(event)) return key === 'target'
     return (
       ['jump', 'land', 'step', 'dash', 'hit', 'parry', 'hurt', 'defeat', 'pickup'].includes(event) && key !== 'effector'
     )

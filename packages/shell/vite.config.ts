@@ -8,7 +8,8 @@ import { debugLicence } from './src/debug/licence.ts'
 // `?debug` window's own chunks (below). The other packages, Svelte's runtime and every runtime package (anime.js for the
 // splash moves too) stay outside it, so a game has one copy of each.
 export const external = [
-  /^@automataframework\//,
+  // The preview's local relay belongs to the dev-only live entry. Games need no room package to load it.
+  /^@automataframework\/(?!rooms\/same-browser$)/,
   /^svelte(\/.*)?$/,
   'zod',
   /^animejs(\/.*)?$/,

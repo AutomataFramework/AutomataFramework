@@ -243,6 +243,7 @@ export function makeRun<GameState>(
       run.continuity++
     },
     effects: store.pending,
+    clearEffects: store.clear,
     beginTick: store.beginTick,
     /** Drops what the ticks before a new state asked for. */
     forget() {
@@ -338,7 +339,7 @@ export function makeRun<GameState>(
         if (run.status === 'running') run.status = 'ready'
       }
     },
-    load(saved: SavedRun<GameState>) {
+    load(saved: SavedRun<GameState>, files?: ContentSet) {
       betweenTicks()
       const back = loadedState(structuredClone(saved), own)
       if (!back.ok) return back
@@ -346,9 +347,14 @@ export function makeRun<GameState>(
       scenes.reset()
       store.stop(false, true)
       clearInputs(own, true)
+      if (files) content = files
       Reflect.deleteProperty(run.state, saveRun)
       run.continuity++
-      run.state = back.state as SimulationState<GameState>
+      if (legacy) {
+        // The shell still owns the state object it passed into this run.
+        for (const key of Object.keys(run.state)) Reflect.deleteProperty(run.state, key)
+        Object.assign(run.state, back.state)
+      } else run.state = back.state as SimulationState<GameState>
       bind()
       store.start()
       return { ok: true as const, state: run.state }

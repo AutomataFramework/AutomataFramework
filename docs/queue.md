@@ -8,9 +8,16 @@ Phase 1 of the framework refactor is complete. `A-06`–`A-13a` have merged thro
 
 Phases 2 and 3 are complete. [Gate 2](superpowers/audits/gate-2/README.md) passed at `a0fb9409`. The report lists the timing limits and the phone check due at `[!]` Gate A.
 
-Phase 5 has reached the `A-31c` draft for panel and button skins, stacked on the A-30c live previews and screen checks (#624). The Beacon Bay frames await independent visual review and owner approval at Gate A.
+Phase 4 includes `A-29` (#620) for meshes, images, rays, gizmos and pane picking. `A-30c` (#624) added live previews and screen checks on the A-30b development bridge (#623).
+`A-31` (#625) added tool modules and content commands on top of A-30b (#623). Export builds follow in A-31b and extension discovery follows in A-32a.
+
+A-28b (#621) added [walking links, obstacles and optional navigation meshes](examples/navigation3D.json). Agents start using them in M4A and M4B.7.
+
+Phase 5 has reached the `A-31c` draft for panel and button skins, based on main after A-30c (#624). The Beacon Bay frames await independent visual review and owner approval at Gate A.
 
 The A-25b draft stacks 2D cameras, planes, tilemaps and the layers pane on A-25j (#589). It waits for Gate 2 closeout and the A-25j merge.
+
+A-26b has a draft camera adapter. The [follow rig](../packages/examples-3d/camera/public/config/follow.json) at `/camera/?rig=follow` awaits independent visual review and the owner’s look at Gate A. The camera adapter and A-28b share the exact `math` 0.2.0 override.
 
 ## Before the refactor
 

@@ -10,17 +10,25 @@ import type { FeelEntry } from './table.ts'
 
 type Burst = { file: Emitter; startTick: number; impact: Impact }
 type Stretch = { startTick: number; amount: number; ticks: number; impact: Impact; flash: number }
+type Shake = { tick: number; strength: number; seed: number }
 export type Frame = {
+  shake?: Shake | undefined
   bursts: (Burst & { time: EmitterTime })[]
   targets: Map<unknown, { squash: number; flash: number }>
 }
 export const feelFrame = rendererShared<Frame>('feel frame', {
   create: () => ({ bursts: [], targets: new Map() }),
   shutdown(frame) {
+    frame.shake = undefined
     frame.targets.clear()
     frame.bursts.length = 0
   },
 })
+
+/** Latest camera impulse from the feel table, without consuming the shell's feedback queue. */
+export function feelShake(renderer: Renderer): Readonly<Shake> | undefined {
+  if (renderer.plan?.moduleNames?.includes('feel')) return renderer.shared(feelFrame).shake
+}
 
 export function feelParticles(renderer: Renderer) {
   return renderer.plan?.moduleNames?.includes('feel') ? renderer.shared(feelFrame).bursts : []
@@ -31,6 +39,10 @@ export function feelTarget(renderer: Renderer, source: unknown) {
 }
 
 export function displayOf(simulation: Simulation, clock = () => gameTick(simulation)) {
+  let shake: Shake | undefined
+  function impulse(strength: number, seed: number) {
+    shake = { tick: clock(), strength, seed }
+  }
   let bursts: Burst[] = []
   let stretches: Stretch[] = []
   let flashed = -Infinity
@@ -57,6 +69,7 @@ export function displayOf(simulation: Simulation, clock = () => gameTick(simulat
   // Keep earlier bursts visible. The corrected ticks rebuild their own bursts, including identical copies.
   function rewind() {
     const now = clock()
+    if (shake && shake.tick >= now) shake = undefined
     bursts = bursts.filter(({ startTick }) => startTick < now)
     stretches = stretches.filter(({ startTick }) => startTick < now)
     flashed = stretches.reduce((last, item) => (item.flash ? Math.max(last, item.startTick) : last), -Infinity)
@@ -68,6 +81,7 @@ export function displayOf(simulation: Simulation, clock = () => gameTick(simulat
       stretches = stretches.filter(({ startTick, ticks }) => now - startTick < Math.max(ticks, ticksPerSecond / 3))
   }
   function prepare(renderer: Renderer, frame = renderer.shared(feelFrame)) {
+    frame.shake = shake
     frame.targets.clear()
     frame.bursts.length = 0
     const motion = rendererHost(renderer).motion
@@ -98,5 +112,5 @@ export function displayOf(simulation: Simulation, clock = () => gameTick(simulat
       }
     }
   }
-  return { burst, stretch, rewind, expire, prepare }
+  return { impulse, burst, stretch, rewind, expire, prepare }
 }

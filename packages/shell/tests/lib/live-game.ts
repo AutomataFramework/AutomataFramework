@@ -48,7 +48,7 @@ export async function devGame(
   const server = await createServer({
     root: dir,
     // Two workers can prepare different entry points. Each server needs its own optimized dependencies.
-    cacheDir: join(dir, 'node_modules/.vite'),
+    cacheDir: join(dir, '.vite'),
     configFile: false,
     logLevel: 'silent',
     plugins: [tailwindcss(), svelte(), automata()],

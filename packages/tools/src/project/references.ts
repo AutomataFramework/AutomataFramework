@@ -30,7 +30,7 @@ import { fail, ok } from '../lib/result.ts'
 const sources = (cwd: string) => new Map(codeFiles(cwd).map(({ file, lines }) => [file, lines.join('\n')]))
 export const graphOf = (cwd: string, project: Project) => referenceGraph(project.files, project.kinds, sources(cwd))
 
-function located(cwd: string, { file: key, path, message, fix }: ContentProblem): Problem {
+export function located(cwd: string, { file: key, path, message, fix }: ContentProblem): Problem {
   const file = diskPath(key)
   let line = 1
   if (contentKey(key).ok && existsSync(join(cwd, file))) {
@@ -71,11 +71,17 @@ function assetFiles(cwd: string, files: ContentFiles) {
 }
 
 /** Preserve the loader's more specific locations for unreadable files and the text check's first differing line. */
-export function projectProblems(cwd: string, gated: Gate, project: Project, form: Problem[]) {
+export function projectProblems(
+  cwd: string,
+  gated: Gate,
+  project: Project,
+  form: Problem[],
+  checks: NonNullable<Parameters<typeof checkProject>[2]>['checks'] = [],
+) {
   const { files, kinds } = project
   const { assets, paths } = assetFiles(cwd, files)
   const reported = new Set(gated.problems.map((problem) => problem.message))
-  const problems = checkProject(files, kinds, { assets })
+  const problems = checkProject(files, kinds, { assets, checks })
   return problems
     .filter(({ file, path, message, fix }) => {
       if (message.startsWith('asset-missing:')) {

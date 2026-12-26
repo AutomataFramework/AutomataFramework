@@ -43,7 +43,7 @@ export { gameTick, type Pace } from './numbers/timers.ts'
 import { feel } from './feel/table.ts'
 export { feel, type FeelTable, type FeelEntry } from './feel/table.ts'
 export { combineFeel, type FeltEvent, type FeelMoment } from './feel/moment.ts'
-export { feelParticles, feelTarget } from './feel/display.ts'
+export { feelParticles, feelTarget, feelShake } from './feel/display.ts'
 export { createFeel } from './feel/module.ts'
 import { emitter } from './emitters/schema.ts'
 export { emitter, type Emitter } from './emitters/schema.ts'
@@ -206,12 +206,14 @@ export { firstUid, newUid, type ResourceUID } from './fields/uid.ts'
 export type { Reference, ProjectView } from './kinds/kind.ts'
 export {
   referenceGraph,
+  viewOf as projectView,
   type ReferenceNode,
   type ReferenceEdge,
   type CodeMention,
   type ReferenceGraph,
 } from './references/graph.ts'
 export { checkProject } from './project/check.ts'
+export { createContentOps, deleteContentOps } from './project/content.ts'
 export { renameOps, repairOps, uidIndex, type UidIndex } from './project/repair.ts'
 export type { ContentProblem } from './kinds/problems.ts'
 export type { Extension, LinkCheck, Path, ListedFile, PlacedProblem } from './kinds/extensions.ts'

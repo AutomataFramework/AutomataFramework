@@ -1,6 +1,7 @@
 import type { ContentSet } from '../content-set/snapshot.ts'
 import { upgrade } from '../content/upgrade.ts'
 import type { EnginePlan, Json, Simulation } from '../engine/types.ts'
+import { isObject } from '../lib/json.ts'
 import { gameTick } from '../numbers/timers.ts'
 import { clamp } from '../numbers/numbers.ts'
 import { hashSerialized } from '../replay/hash.ts'
@@ -26,7 +27,6 @@ export type TimeTravel = {
   readonly tick: number
   readonly paused: boolean
   readonly mementoBytes: number
-  readonly discarded: Json | undefined
   pause(): void
   resume(): void
   step(ticks?: number): void
@@ -35,6 +35,12 @@ export type TimeTravel = {
   restore(snapshot: WorldSnapshot): void
   play(): Json
   readonly inspect: Inspection
+}
+
+function plainObject(value: unknown): value is Record<string, unknown> {
+  if (!isObject(value)) return false
+  const prototype = Object.getPrototypeOf(value)
+  return prototype === Object.prototype || prototype === null
 }
 
 export function timeline(
@@ -49,7 +55,6 @@ export function timeline(
   const kept = history(simulation, start, about, options.every ?? 30, files)
   let paused = false
   let driving = false
-  let discarded: Json | undefined
   const inspection = inspectRun(simulation, tick, () => tick() >= kept.last())
 
   function before() {
@@ -106,17 +111,12 @@ export function timeline(
     get mementoBytes() {
       return kept.bytes()
     },
-    get discarded() {
-      return structuredClone(discarded)
-    },
     pause() {
       paused = true
     },
     resume() {
       if (tick() < kept.last()) {
-        const file = kept.play()
-        options.offer?.(structuredClone(file))
-        discarded = file as Json
+        options.offer?.(kept.play())
         kept.cut(tick(), advance)
         inspection.trim(kept.first(), tick())
       }
@@ -132,6 +132,10 @@ export function timeline(
       return { tick: tick(), hash: hashSerialized(saved.state), saved: saved as Json }
     },
     restore(snapshot) {
+      if (!plainObject(snapshot.saved) || !plainObject(snapshot.saved.state))
+        throw Error('The snapshot must contain plain objects for saved and saved.state.')
+      if (snapshot.tick < kept.first() || snapshot.tick > kept.last())
+        throw RangeError('The snapshot tick is outside the recording.')
       const saved = snapshot.saved as Memento
       if (
         saved.tick !== snapshot.tick ||

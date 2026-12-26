@@ -8,7 +8,7 @@
 - Open a [test state](docs/examples/testState.json) with `automata play --state first-turn`. The check command loads saved states through game version steps and checks their expectations.
 - Run two local clients with `previewRoom` from `@automataframework/shell/live`. Use the same seed to repeat network delays and packet loss.
 
-<!-- Public API: 43df103d93a6959cf8f9fe3cd93cbe3e7c417d7656ac0d2f4941a95f7f0d0f6b -->
+<!-- Public API: 141ca83490782875ec06b27c63b30f1e2233ab7394345e4c3af1598603f7d076 -->
 
 ### A-27a · Direct a game
 

@@ -15,9 +15,9 @@ export type Inspection = {
 export function inspectRun(simulation: Simulation, tick: () => number, recording: () => boolean) {
   const run = runOf(simulation)
   const changes: Change[] = []
-  const rules: RuleTrace[] = []
+  const rules: { at: number; trace: RuleTrace }[] = []
   const stop = listenToRules(run.own, (trace) => {
-    if (recording()) rules.push(trace)
+    if (recording()) rules.push({ at: tick(), trace })
   })
   const log = {
     add(key: string, before: unknown, after: unknown, at: number) {
@@ -39,7 +39,8 @@ export function inspectRun(simulation: Simulation, tick: () => number, recording
       )
     },
     changes: (since = 0) => structuredClone(changes.filter((entry) => entry.tick >= since && entry.tick < tick())),
-    rules: (since = 0) => structuredClone(rules.filter((entry) => entry.tick >= since && entry.tick < tick())),
+    rules: (since = 0) =>
+      structuredClone(rules.filter((entry) => entry.at >= since && entry.at < tick()).map((entry) => entry.trace)),
   }
   return {
     inspect,
@@ -50,10 +51,10 @@ export function inspectRun(simulation: Simulation, tick: () => number, recording
         return run.savedGame()
       }),
     trim(first: number, last: number) {
-      for (const list of [changes, rules]) {
-        while (list.length && list[0]!.tick < first) list.shift()
-        while (list.length && list.at(-1)!.tick >= last) list.pop()
-      }
+      while (changes.length && changes[0]!.tick < first) changes.shift()
+      while (changes.length && changes.at(-1)!.tick >= last) changes.pop()
+      while (rules.length && rules[0]!.at < first) rules.shift()
+      while (rules.length && rules.at(-1)!.at >= last) rules.pop()
     },
   }
 }

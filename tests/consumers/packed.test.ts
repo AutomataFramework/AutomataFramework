@@ -78,10 +78,15 @@ test('the extension cannot import a shipped file outside core exports', () => {
 }, 30_000)
 
 test('the installed extension earns one point per tick, hears its own event, and replays to the same hash', () => {
-  const output = execFileSync('node', ['play.ts'], { cwd: extension, encoding: 'utf8' })
-  const [first, replay] = JSON.parse(output)
+  const output = execFileSync('node', ['play.ts'], {
+    cwd: extension,
+    encoding: 'utf8',
+    env: { ...process.env, NODE_ENV: 'production' },
+  })
+  const [first, replay, inspectedHash] = JSON.parse(output)
   expect(first).toEqual({ points: 2, last: 2, hash: expect.any(String) })
   expect(replay).toEqual(first)
+  expect(inspectedHash).toBe(first.hash)
 })
 
 test('the installed 3D and core entry declarations keep the GPU library behind the render subpath', () => {

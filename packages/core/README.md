@@ -737,15 +737,19 @@ Episode changes still use `carry` within each run.
 
 ### Inspect a recording
 
-Add `...(import.meta.env.DEV ? [developModule()] : [])` to the game's modules.
+`developModule()` records live steps only in development or test mode (`import.meta.env.DEV`,
+`import.meta.env.MODE === 'test'`, `NODE_ENV=development` or `NODE_ENV=test`).
+Add `...(import.meta.env.DEV ? [developModule()] : [])` to the game's modules to keep it out of production builds.
 After the first draw, read `renderer.shared(timeTravel)` to pause, seek and step the running game.
 A seek drops effects. Resuming before the end offers the old Play file as a download before the new branch starts.
-Pass `offer(play)` to handle that file yourself. In Node, the last offered file is also available as `discarded`.
+In Node, use `createTimeTravel` to inspect a recording in any mode.
+Both functions accept an `offer(play)` callback for saving the previous branch.
 
 ```ts
 import { createTimeTravel } from '@automataframework/core'
 
-using travel = createTimeTravel(plan, content, play)
+const branches = []
+using travel = createTimeTravel(plan, content, play, { offer: (previous) => branches.push(previous) })
 travel.seek(travel.last)
 const end = travel.snapshot()
 travel.seek(travel.last - 10)
@@ -755,6 +759,8 @@ const changes = travel.inspect.changes(travel.tick - 1)
 const rules = travel.inspect.rules(travel.tick - 1)
 travel.restore(end)
 ```
+
+Restore accepts snapshots only within the retained range. Resuming from an earlier tick cuts off later snapshots.
 
 The Node tool indexes the Play file once and opens paused at the first retained tick. Steps use recorded
 inputs until the end, then empty input. The tick counts input frames, including freezes. The last 600 ticks

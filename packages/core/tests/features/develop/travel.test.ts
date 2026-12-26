@@ -33,6 +33,16 @@ import {
 } from '../../../src/index.ts'
 
 const start: Start = { seed: 12, players: 1 }
+const emptyPlay = {
+  seed: 12,
+  players: 1,
+  id: 'game',
+  format: 1,
+  game: 'game',
+  build: '',
+  runs: [],
+  end: { tick: 0, hash: '' },
+}
 const cargo = trait('cargo', { weight: 1 })
 const noise = effect<number>('noise')
 const frame = (tick: number): Inputs => [{ down: tick % 7 < 4 ? ['run'] : [], sticks: {} }]
@@ -101,6 +111,7 @@ test('the last 600 ticks each cost at most 29 updates, including the partial fir
   expect(tool.snapshot().hash).toBe(hashes[601]!)
   tool.resume()
   expect(offered).toEqual([play])
+  expect(tool).not.toHaveProperty('discarded')
   expect(tool.last).toBe(602)
   tool.step(10)
   expect(tool.last).toBe(612)
@@ -178,20 +189,70 @@ test('only a listening tool evaluates later conditions and sees failed rules wit
   step(plain, [])
   expect(tested).toBe(0)
   expect(ruleTraces(hostOf(plain.state))).toEqual([])
-  using tool = createTimeTravel(plan, content, {
-    seed: 12,
-    players: 1,
-    id: 'game',
-    format: 1,
-    game: 'game',
-    build: '',
-    runs: [],
-    end: { tick: 0, hash: '' },
-  })
+  using tool = createTimeTravel(plan, content, emptyPlay)
   tool.step()
   expect(tested).toBe(1)
   expect(tool.inspect.rules()).toMatchObject([
     { rule: 'gate', passed: false, ran: 'nothing', conditions: [{ passed: false }, { passed: true }] },
   ])
   expect(tool.snapshot().hash).toBe(hashState(plain))
+})
+
+test('rule history uses input frames across hitstop and drops the old branch', async () => {
+  const rules = createRuleManager()
+  rules.registerTrigger('turn')
+  rules.addRule({
+    id: 'gate',
+    trigger: 'turn',
+    when: [],
+    // oxlint-disable-next-line no-thenable -- rule actions
+    then: [{ type: 'setFlag', name: 'won', value: true }],
+  })
+  const { plan, content } = await engineFor({
+    systems: {
+      onTick: [
+        (simulation) => {
+          if (simulation.state.tick === 0) simulation.state.pace = { frozenTicks: 0, frozenUntil: 4 }
+          else rules.fire(simulation, createRuleMemory(), 'turn', { tick: gameTick(simulation) })
+        },
+      ],
+    },
+  }).build()
+  using tool = createTimeTravel(plan, content, emptyPlay)
+  tool.step(5)
+  expect(tool.inspect.rules(4)).toMatchObject([{ tick: 1, rule: 'gate', ran: 'then' }])
+  expect(tool.inspect.rules(5)).toEqual([])
+  tool.seek(4)
+  expect(tool.inspect.rules()).toEqual([])
+  tool.resume()
+  tool.step()
+  expect(tool.inspect.rules()).toHaveLength(1)
+})
+
+test('a snapshot beyond the branch cannot change the next recorded frame', async () => {
+  const { game } = counter()
+  const { plan, content } = await engineFor(game).build()
+  using tool = createTimeTravel(plan, content, emptyPlay)
+  tool.step(50)
+  const future = tool.snapshot()
+  tool.seek(10)
+  tool.resume()
+  tool.step(5)
+  expect(() => tool.restore(future)).toThrow(RangeError)
+  expect(tool.tick).toBe(15)
+  expect(tool.paused).toBe(false)
+  tool.step()
+  expect(tool.last).toBe(16)
+  expect(tool.tick).toBe(16)
+  using host = createSimulationHost()
+  expect(replayPlay(game, tool.play() as Play, host).same).toBe(true)
+})
+
+test('malformed snapshots fail before changing the simulation', async () => {
+  const { plan, content } = await engineFor(counter().game).build()
+  using tool = createTimeTravel(plan, content, emptyPlay)
+  const snapshot = tool.snapshot()
+  for (const saved of [null, [], { tick: 0 }, { tick: 0, state: null }, { tick: 0, state: [] }])
+    expect(() => tool.restore({ ...snapshot, saved })).toThrow(/snapshot.*plain object/i)
+  expect(tool.snapshot()).toEqual(snapshot)
 })

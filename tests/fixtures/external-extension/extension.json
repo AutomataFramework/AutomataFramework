@@ -29,7 +29,6 @@
   ],
   "inspectorActions": [
     {
-      "on": "scoreGoal",
       "id": "reset",
       "label": "Reset goal",
       "set": [
@@ -39,7 +38,8 @@
           ],
           "to": 1
         }
-      ]
+      ],
+      "on": "scoreGoal"
     }
   ],
   "monitors": [

@@ -69,7 +69,7 @@ export const extensionKind = kind({
     .superRefine(({ id, monitors }, context) => {
       const seen = new Set<string>()
       monitors?.forEach((channel, index) => {
-        if (!channel.id.startsWith(id + ':') || !/^[^.:\s]+:[^.:\s]+$/.test(channel.id) || seen.has(channel.id))
+        if (!/^[^.:\s]+:[^.:\s]+$/.test(channel.id) || seen.has(channel.id))
           context.addIssue({
             code: 'custom',
             path: ['monitors', index, 'id'],

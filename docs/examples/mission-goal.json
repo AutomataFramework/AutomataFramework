@@ -1,15 +1,27 @@
 {
   "format": 1,
   "id": "visit-town",
+  "uid": "uid://8sro9lg77dop8",
   "kind": "mission",
   "label": "Visit town",
   "beats": [
-    { "id": "gate", "label": "Meet the guard", "goal": "visit" },
+    {
+      "id": "gate",
+      "label": "Meet the guard",
+      "goal": "visit"
+    },
     {
       "id": "market",
       "label": "Enter the market",
       "goal": "enter",
-      "doneWhen": [{ "id": "inside", "type": "flag", "name": "inside", "value": true }]
+      "doneWhen": [
+        {
+          "id": "inside",
+          "type": "flag",
+          "name": "inside",
+          "value": true
+        }
+      ]
     }
   ]
 }

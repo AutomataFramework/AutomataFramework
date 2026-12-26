@@ -1,5 +1,6 @@
 import { spriteDraws } from '../sprites/submit.ts'
 import { hasSprites, joinSprites, spriteBatch } from '../sprites/batch.ts'
+import { figureOffset, batchFloats } from '../shaders/shared/layout.ts'
 import { loadFinishes, type Finish } from '../surfaces/finishes.ts'
 import { groupBoxes } from '../surfaces/instances.ts'
 import { loadModels3D, modelStore3D } from './load.ts'
@@ -86,7 +87,7 @@ export function drawing3D(renderer: Renderer, backend: BatchStore3D) {
         function submit(prepared: Batch3D['geometry']) {
           const layer = prepared.layer ?? 0
           if (figure && !((shape.data.layerMask >>> layer) & 1)) return
-          const batch = (pool[batches++] ??= { geometry: prepared, uniforms: new Float32Array(40) })
+          const batch = (pool[batches++] ??= { geometry: prepared, uniforms: new Float32Array(batchFloats) })
           if (placement.material) batch.material = placement.material
           else delete batch.material
           if (placement.instanceUniforms) batch.instanceUniforms = placement.instanceUniforms
@@ -102,7 +103,7 @@ export function drawing3D(renderer: Renderer, backend: BatchStore3D) {
           surface.draw(batch, placement, projection, light, index + 1)
           if (finish)
             for (const [channel, value] of finish.tint.entries())
-              batch.uniforms[32 + channel] = batch.uniforms[32 + channel]! * value
+              batch.uniforms[figureOffset.tint + channel] = batch.uniforms[figureOffset.tint + channel]! * value
           if (typeof shape !== 'string' && 'world' in shape && shape.world)
             worldUniforms(shape.world, projection, batch.uniforms)
           if (figure) {

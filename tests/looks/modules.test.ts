@@ -17,6 +17,7 @@ test('both module orders register one pipeline kind and validate shader sources 
       .build()
     expect(plan.moduleNames).toEqual(['2d', '3d'])
     expect(plan.kinds.get('pipelines')).toBe(coreKinds.pipelines)
+    expect(plan.kinds.get('emitter')).toBe(coreKinds.emitter)
     const check = plan.kinds.get('shader')!.check!
     const project = { file: () => undefined, find: () => undefined }
     for (const source of ['chalk', 'brick']) expect(check({ source, id: 'wall' }, project)).toEqual([])

@@ -14,6 +14,14 @@ For tests that assemble a title at runtime, the table shows the title expression
 | --- | --- | --- |
 | Preview a game on a phone and rotate access | `packages/tools/tests/features/dev/preview.test.ts` | "a tunnel keeps local hot reload and rotating it ends remote access" |
 
+## Particle emitters
+
+| Journey | Test file | Test |
+| --- | --- | --- |
+| Load [sparks](../examples/sparks.json) from a file or code | `packages/core/tests/features/emitters/particles.test.ts` | "sparks round-trip through the registered kind and expose an editor schema" |
+| [Seek through overlapping bursts](../examples/emitters.md) in 2D and 3D | `packages/core/tests/features/emitters/particles.spec.ts` | "A-25f browser seeks match the particle bits from Node in 2D and 3D" |
+| Find a missing picture on the right line | `packages/tools/tests/features/check/emitter.test.ts` | "check locates a missing emitter material and suggests the listed picture" |
+
 ## Simulation-owned stores
 
 | Journey | Test file | Test |
@@ -190,6 +198,8 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Light a sprite like a wall in both looks | `packages/3d/tests/features/sprites/sprites.spec.ts` | "A-25k a lit sprite matches a wall in Vintage and Modern on" |
 | Face the camera and keep pixel edges sharp | `packages/3d/tests/features/sprites/sprites.spec.ts` | "A-25k all three billboard modes keep hard texels from three cameras on" |
 | Pick through a hole in a sprite and see its shadow | `packages/3d/tests/features/sprites/sprites.spec.ts` | "A-25k cutouts, shadows, picking, layers and raw depth on" |
+| Sort two blended sprites around a glass pane | `packages/3d/tests/features/sprites/sprites.spec.ts` | "A-25k Vintage sorts same-atlas sprites across glass by layer and order on" |
+| Keep both figures in view on a phone | `packages/3d/tests/features/sprites/library.spec.ts` | "A-25k frame both figures on load and after each rotation" |
 | Play a clip on a world sprite | `packages/3d/tests/features/sprites/scene.test.ts` | "a sprite3D plays core clip pictures on their ticks and replays to one hash" |
 | Visit the [HD-2D library](../../packages/3d/examples/hd2d/src/room.ts) | `packages/3d/tests/features/sprites/library.spec.ts` | "A-25k turn through the night library and switch from Vintage to Modern" |
 | Draw lit, unlit and raw meshes and figures with each look | `packages/3d/tests/features/shading/shading.spec.ts` | "A-24e shading on boxes, skinned meshes and splats on" |

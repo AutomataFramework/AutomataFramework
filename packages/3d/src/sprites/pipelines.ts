@@ -22,7 +22,7 @@ function variant(entry: PipelineEntry, shader: ShaderSource, sprite: QuadOptions
       state: { blend: 'premultiplied', depth: { test: false, write: false } },
     }),
     ...(blend && {
-      targets: entry.targets.slice(0, 1),
+      targets: shader.name === 'plain sprite' ? entry.targets.slice(0, 1) : [entry.targets[0]!, 'depth24plus'],
       state:
         shader.name === 'plain sprite'
           ? { blend: 'premultiplied', depth: { test: false, write: false } }

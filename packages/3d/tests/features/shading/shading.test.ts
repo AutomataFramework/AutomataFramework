@@ -113,7 +113,12 @@ test('S30 warms only the shading variants named by the game', async () => {
   expect(programs.every((entry) => entry.geometry === 'sprite2D')).toBe(true)
   for (const entry of programs) {
     const features = entry.choice?.features ?? []
-    if (features.includes('LINEAR')) expect(entry.state?.depth?.write).toBe(false)
+    if (features.includes('LINEAR')) {
+      const plain = entry.source === 'plain sprite'
+      const colour = features.includes('HDR') ? 'rgba16float' : 'rgba8unorm'
+      expect(entry.targets).toEqual(plain ? [colour] : [colour, 'depth24plus'])
+      expect(entry.state?.depth).toEqual({ test: !plain, write: false })
+    }
     if (features.includes('DEPTH_ONLY')) expect(features).toEqual(['DEPTH_ONLY'])
   }
 })

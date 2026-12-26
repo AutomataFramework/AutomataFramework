@@ -6,6 +6,7 @@ import { at, library } from './room.ts'
 import { portrait } from './figures.ts'
 
 async function openLibrary() {
+  const viewport = document.documentElement
   const canvas = document.querySelector('canvas')!
   const direction = at(-0.57, 0.82, 0.82)
   const lamps = [at(-1.43, 2.05, -0.35), at(1.43, 2.05, -0.35)] as const
@@ -30,7 +31,7 @@ async function openLibrary() {
             position3D: at(angle, 2.12, 5.3),
             target3D: at(0, 1.02, 0),
             // The stage expands vertically in portrait. Keep both figures within the width of the rug.
-            fieldOfView: clamp((innerWidth / innerHeight) * 32, 21, 36),
+            fieldOfView: clamp((viewport.clientWidth / viewport.clientHeight) * 32, 21, 36),
             near: 0.1,
             far: 24,
           })
@@ -57,15 +58,20 @@ async function openLibrary() {
   })
   const simulation = createSimulation(plan, content, { players: 1, seed: 1 })
   const stage = renderer.shared(render3D)
-  stage.limitPixelRatio(1)
+  stage.limitPixelRatio(2)
   stage.quality(1)
+  function applyLook() {
+    const { passes } = stage.look(look)
+    if (look === 'vintage') stage.setLook3D({ passes: { ...passes, low: { ...passes.low, bloom: 0 } } })
+  }
+  applyLook()
   function paint() {
     drawFrame(simulation, renderer)
     canvas.dataset.look = stage.look3D().preset
     canvas.dataset.angle = String(angle)
   }
   function resize() {
-    stage.fit(innerWidth, innerHeight)
+    stage.fit(viewport.clientWidth, viewport.clientHeight)
     paint()
   }
   function move(delta: number) {
@@ -74,7 +80,7 @@ async function openLibrary() {
   }
   function switchLook() {
     look = look === 'modern' ? 'vintage' : 'modern'
-    stage.look(look)
+    applyLook()
     paint()
   }
   let start = 0
@@ -83,7 +89,7 @@ async function openLibrary() {
     canvas.setPointerCapture(event.pointerId)
   })
   canvas.addEventListener('pointermove', (event) => {
-    if (canvas.hasPointerCapture(event.pointerId)) move((-event.movementX * 4) / innerWidth)
+    if (canvas.hasPointerCapture(event.pointerId)) move((-event.movementX * 4) / viewport.clientWidth)
   })
   canvas.addEventListener('pointerup', (event) => {
     if (Math.abs(event.clientX - start) < 4) switchLook()

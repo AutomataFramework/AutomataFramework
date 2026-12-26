@@ -1,8 +1,9 @@
+import { figureOffset } from '../shaders/shared/layout.ts'
 import { multiply3D, type Matrix4 } from '../geometry/matrix.ts'
 // Parent scales and child rotations can shear a mesh. Transform its normals by the inverse transpose.
 export function worldUniforms(world: Matrix4, projection: Matrix4, uniforms: Matrix4) {
   multiply3D(projection, world, uniforms)
-  const normal = uniforms.subarray(16, 32)
+  const normal = uniforms.subarray(figureOffset.normals, figureOffset.tint)
   for (let column = 0; column < 3; column++) {
     const a = ((column + 1) % 3) * 4,
       b = ((column + 2) % 3) * 4

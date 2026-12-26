@@ -59,7 +59,8 @@ export function joinSprites(previous: Batch3D | undefined, next: Batch3D) {
     left.normal !== right.normal ||
     left.nearest !== right.nearest ||
     left.castsShadow !== right.castsShadow ||
-    left.blend !== right.blend
+    left.blend !== right.blend ||
+    (left.blend && (left.layer !== right.layer || left.order !== right.order))
   )
     return false
   left.items.push(...right.items)

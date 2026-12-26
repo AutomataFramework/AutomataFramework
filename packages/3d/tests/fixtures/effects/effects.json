@@ -51,32 +51,6 @@
       "flicker": 0.15
     }
   },
-  "particles": {
-    "sparks": {
-      "count": 24,
-      "life": 0.6,
-      "size": 0.06,
-      "speed": {
-        "least": 1.5,
-        "most": 3
-      },
-      "spread": 35,
-      "direction3D": {
-        "x": 0,
-        "y": 1,
-        "z": 0
-      },
-      "gravity": -6,
-      "colors": [
-        "#ffd27a",
-        "#ff7a3c"
-      ],
-      "material": "ember",
-      "fade": "shrink",
-      "lessMotion": "still",
-      "seed": 7
-    }
-  },
   "grades": {
     "dawn": {
       "gain": "#fff2e0",

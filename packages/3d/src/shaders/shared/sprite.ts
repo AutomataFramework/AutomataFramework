@@ -28,15 +28,18 @@ export const spriteInputs: readonly ShaderInput[] = [
   { name: 'normalStrength', type: 'f32' },
 ] as const
 
+const viewColumn = { right: 0, up: 1, eye: 3 }
+function spriteView(input: ShaderContext['input'], column: keyof typeof viewColumn) {
+  return (element(input('spriteView') as never, viewColumn[column]) as unknown as Node<'vec4'>).xyz
+}
+
 function facing({ input }: ShaderContext, centre: Node<'vec3'>) {
-  const view = input('spriteView') as Node<'mat4'>
   const read = recordAt(input('facing') as TextureNode)
   const index = int(instanceIndex).mul(2)
   const right = read(index)
   const up = read(index.add(1))
   const mode = right.w.mod(4)
-  const column = (slot: number) => element(view as never, slot) as unknown as Node<'vec4'>
-  const eye = column(3).xyz
+  const eye = spriteView(input, 'eye')
   const ray = eye.sub(centre)
   const level = vec3(ray.z, 0, ray.x.negate())
   const upright = dot(level, level)
@@ -44,8 +47,8 @@ function facing({ input }: ShaderContext, centre: Node<'vec3'>) {
     .select(normalize(level), vec3(1, 0, 0))
   const camera = mode.equal(2)
   const free = mode.equal(0)
-  const across = free.select(right.xyz, camera.select(column(0).xyz, upright))
-  const vertical = free.select(up.xyz, camera.select(column(1).xyz, vec3(0, 1, 0)))
+  const across = free.select(right.xyz, camera.select(spriteView(input, 'right'), upright))
+  const vertical = free.select(up.xyz, camera.select(spriteView(input, 'up'), vec3(0, 1, 0)))
   const front = cross(across, vertical)
   const axis = dot(front, ray).lessThan(0).select(front.negate(), front)
   return { across, vertical, axis, alpha: varying(up.w), id: varying(right.w.div(4).floor()).round() }
@@ -59,7 +62,7 @@ export function spriteFinish(
   base: Node<'vec3'>,
   sun: Node<'vec3'>,
 ) {
-  const eye = (element(input('spriteView') as never, 3) as unknown as Node<'vec4'>).xyz
+  const eye = spriteView(input, 'eye')
   const view = normalize(eye.sub(point))
   const finish = input('finish') as Node<'vec2'>
   const rough = finish.x

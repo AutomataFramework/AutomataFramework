@@ -1,23 +1,24 @@
+import { screenRows } from './layout.ts'
 import type { Rows } from '../../shared/records.ts'
 
 export const screenSlots = (settings: Rows) => ({
   get edges() {
-    return settings(0).y
+    return settings(screenRows.effects.index).y
   },
   get bloomMode() {
-    return settings(0).z
+    return settings(screenRows.effects.index).z
   },
   get skyWeather() {
-    return settings(1)
+    return settings(screenRows.skyWeather.index)
   },
   get horizon() {
-    return settings(2).rgb
+    return settings(screenRows.horizon.index).rgb
   },
   get outputSize() {
-    return settings(3).xy
+    return settings(screenRows.output.index).xy
   },
   get verticalOffset() {
-    return settings(3).w
+    return settings(screenRows.output.index).w
   },
 })
 export type ScreenSettings = ReturnType<typeof screenSlots>

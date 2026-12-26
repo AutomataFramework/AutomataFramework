@@ -1,3 +1,4 @@
+import { figureOffset, plainOffset, batchFloats } from '../shaders/shared/layout.ts'
 import type { Batch3D, Program3D } from '../geometry/batches.ts'
 import type { BatchStore3D } from '../geometry/batches.ts'
 import type { BuiltScene3D } from '../built-scene/types.ts'
@@ -26,13 +27,13 @@ export function plainMeshes3D() {
           vertices.set(positions.subarray(i * 3, i * 3 + 3), i * 11)
           vertices.set(normals.subarray(i * 3, i * 3 + 3), i * 11 + 3)
         }
-        const uniforms = new Float32Array(40)
+        const uniforms = new Float32Array(batchFloats)
         uniforms.set(
           material === 'wood' ? [0.75, 0.55, 0.38] : material === 'iron' ? [0.48, 0.55, 0.61] : [0.88, 0.85, 0.79],
-          16,
+          plainOffset.tint,
         )
-        uniforms[23] = Number(!!lightmapRegion)
-        uniforms[35] = owner
+        uniforms[plainOffset.open] = Number(!!lightmapRegion)
+        uniforms[figureOffset.owner] = owner
         const geometry = backend.createGeometry({ program, vertices, live: {} })
         backend.account(vertices.byteLength)
         built.push({ geometry, uniforms })
@@ -41,8 +42,8 @@ export function plainMeshes3D() {
     draw(projection: Matrix4, position3D: Vector3D) {
       for (const { uniforms } of built) {
         uniforms.set(projection)
-        uniforms.set([position3D.x, position3D.y, position3D.z], 20)
-        uniforms[19] = opacity?.(uniforms[35]!) ?? 1
+        uniforms.set([position3D.x, position3D.y, position3D.z], plainOffset.eye)
+        uniforms[plainOffset.opacity] = opacity?.(uniforms[figureOffset.owner]!) ?? 1
       }
       return built
     },

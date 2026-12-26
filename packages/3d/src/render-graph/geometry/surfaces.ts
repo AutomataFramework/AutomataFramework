@@ -1,6 +1,7 @@
 import { spritePool } from '../../sprites/pool.ts'
 import { spriteShader } from '../../sprites/shader.ts'
 import { spriteBatch, spriteInputs } from '../../sprites/batch.ts'
+import { figureOffset } from '../../shaders/shared/layout.ts'
 import { keeper3D } from '../../geometry/lifetime.ts'
 import { mip3D } from '../../draw/mips.ts'
 import {
@@ -196,7 +197,7 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
       features,
       inputs,
       stencil: batch && batchStencil.get(batch),
-      id: command.unlit ? 0 : batch ? data[35]! : (vertices[16] ?? 0),
+      id: command.unlit ? 0 : batch ? data[figureOffset.owner]! : (vertices[16] ?? 0),
     }
   }
   return {

@@ -58,13 +58,14 @@ function timber(box: Block) {
 }
 
 function moonlitWindow(box: Block) {
+  const bandHeight = 0.56
   for (let row = 0; row < 5; row++)
     box(
       0,
-      1.03 + row * 0.56,
+      1.03 + row * bandHeight,
       -1.77,
       3,
-      0.57,
+      bandHeight,
       0.05,
       ['#72ccdf', '#508cc5', '#3764a1', '#28397d', '#242660'][row]!,
       'unlit',
@@ -160,16 +161,17 @@ function rug(box: Block) {
 }
 
 function visitors(renderer: Renderer, box: Block) {
-  for (const [name, x, z] of [
-    ['courier', -0.61, 0.55],
-    ['keeper', 0.61, 0.25],
+  const pixelsPerUnit = 18
+  for (const [name, x, z, soleOffset] of [
+    ['courier', -0.61, 0.55, 1.5],
+    ['keeper', 0.61, 0.25, -0.5],
   ] as const) {
-    box(x, 0.038, z, 0.65, 0.01, 0.22, '#471e36')
+    box(x + soleOffset / pixelsPerUnit, 0.038, z - 0.04, 0.67, 0.006, 0.14, '#471e36')
     drawSprite3D(renderer, name, {
       position3D: at(x, 0.042, z),
       pivot: [0.5, 1],
       billboard: 'y',
-      pixelsPerUnit: 18,
+      pixelsPerUnit,
       filter: 'nearest',
       shading: 'lit',
       castsShadow: true,

@@ -49,6 +49,7 @@ export default defineConfig({
         '**/shell/tests/journeys/{turn,online,join,join-controls,shell,settings,access,inputs,presets,cues,page,full-gate,menus,top-bar,controls-banner,remap-extras,layouts,device-sections,touch-editor,back,splash,palettes,letters,saves,save-cards,earlier-save,sound,touch-forgiving,small-screens,languages,menus-help,replay,save-replay,film-layer,game-speed,drop-downs,loading-tip,preload,episode-files,fill-the-screen,uncovered-view,action-hints,feel,extensions,items,market,wayfind,journal,difficulty,hud-count,hud-show,hud-words,game-pieces,safe-start,notice-page,notice-page-sizes-1,notice-page-sizes-2}.spec.ts',
         // Core's sound runs on WebKit too: Safari wakes sound, ramps a gain and sets a speed in its own way (step 6).
         '**/core/tests/features/audio/audio.spec.ts',
+        '**/core/tests/features/emitters/particles.spec.ts',
         // A game made with the starter is played, saved and loaded on all three profiles (C10).
         '**/tools/tests/journeys/newcomer.spec.ts',
       ],

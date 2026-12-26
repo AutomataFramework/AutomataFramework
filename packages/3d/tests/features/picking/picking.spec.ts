@@ -17,6 +17,7 @@ for (const api of ['webgpu', 'webgl2'] as const)
       for (const hit of [row.behind, row.hidden]) expect(hit).toEqual({ owner: wall, main: wall, pane: wall })
     }
     for (const hit of result.mesh) expect(hit?.distance).toBeCloseTo(4.9, 4)
+    expect([result.faint, result.outlined]).toEqual(['faint', 'outlined'])
     expect(result.gizmo).toBe('handle')
     expect(result.next).toBe('object')
     expect(result.ground?.id).toBe('terrain')

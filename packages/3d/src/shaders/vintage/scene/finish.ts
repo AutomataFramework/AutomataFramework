@@ -71,12 +71,13 @@ export const finishSurface = (
   uv: Pair,
   id: Scalar,
   footprint: Scalar,
+  eye?: Triple,
 ) =>
   Fn(() => {
     const { draw, lights, record } = data
     const sceneDraw = vintageSceneSlots(draw)
     const air = atmosphereSlots(draw)
-    const view = normalize(air.eye.sub(world)).toVar(),
+    const view = normalize((eye ?? air.eye).sub(world)).toVar(),
       ray = reflect(view.negate(), normal).toVar()
     const cosine = dot(normal, view),
       horizon = air.fog.rgb,

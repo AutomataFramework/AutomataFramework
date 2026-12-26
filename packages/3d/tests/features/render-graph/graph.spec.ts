@@ -4,7 +4,9 @@ import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { openRenderPage, renderLaunchOptions, run } from '../../../../core/tests/lib/render-page.ts'
 import type * as Candidates from './candidates.ts'
-test.use({ launchOptions: renderLaunchOptions() })
+test.use({
+  launchOptions: async ({ browserName }, use) => use(browserName === 'chromium' ? renderLaunchOptions() : {}),
+})
 test('A-23 candidate pictures agree on WebGPU and WebGL2', async ({ page }) => {
   test.setTimeout(180000)
   const errors = await openRenderPage(page, new URL('./candidates.ts', import.meta.url))
@@ -164,6 +166,10 @@ for (const api of ['webgpu', 'webgl2'] as const)
     expect(result.original).toEqual(result.clean)
     expect(result.nodes.slice(-2)).toEqual(['filter:glass', 'editor-overlay'])
     expect(result.mark).toEqual([255, 255, 255, 255])
+    expect(result.planView[1]).toBeGreaterThan(60)
+    expect(result.sideView[2]).toBeGreaterThan(60)
+    expect(result.front[2]).toBeGreaterThan(60)
+    expect(result.below[1]).toBe(0)
     expect(result.shifted).toBe(2)
     expect(result.restored).toBe(1)
     expect(result.unchanged).toBe(true)

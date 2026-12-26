@@ -1,8 +1,8 @@
 import { lightRows, filmLayout, drawView, cascadeRows, pointRows, contactStart } from './layout.ts'
 import { figureRows } from '../../shared/layout.ts'
-import { mat4, element } from 'three/tsl'
+import { mat4, element, vec3, dot } from 'three/tsl'
 import type { Node } from 'three/webgpu'
-import { matrixAt, type Rows, type Scalar } from '../../shared/records.ts'
+import { matrixAt, type Triple, type Rows, type Scalar } from '../../shared/records.ts'
 import { filmSharpness } from '../../shared/slots.ts'
 
 export const previousClipTransform = (draw: Rows) => matrixAt(draw, figureRows.previousClip.index)
@@ -82,6 +82,20 @@ export const modernLightSlots = (lights: Rows) => ({
   },
   get skyMaxLevel() {
     return lights(lightRows.radiance.index).w
+  },
+  get cellSize() {
+    return vec3(lights(lightRows.across.index).w, lights(lightRows.up.index).w, lights(lightRows.back.index).w)
+  },
+  get centre() {
+    return lights(lightRows.centre.index).xyz
+  },
+  relative(point: Triple) {
+    const delta = point.sub(this.centre)
+    return vec3(
+      dot(delta, lights(lightRows.across.index).xyz),
+      dot(delta, lights(lightRows.up.index).xyz),
+      dot(delta, lights(lightRows.back.index).xyz),
+    )
   },
   get cascadeCount() {
     return lights(lightRows.shadow.index).x

@@ -94,6 +94,12 @@ export function vintageNodes(
       const projection = clipTransform(view, renderer.coordinateSystem)
       function submit(command: Command3D) {
         const { geometry, source, inputs, id, castsShadow, features: surfaceFeatures = [] } = cache.bind(command)
+        if (
+          camera.projection.type === 'orthographic' &&
+          source.features.includes('ORTHOGRAPHIC') &&
+          !surfaceFeatures.includes('ORTHOGRAPHIC')
+        )
+          surfaceFeatures.push('ORTHOGRAPHIC')
         const draw = command.data.slice()
         draw.set(clipTransform(draw, renderer.coordinateSystem))
         const bindings: Record<string, import('@automataframework/core/render').InputValue> = {
@@ -123,7 +129,9 @@ export function vintageNodes(
           const depth = owner.programs.program(source, {
             features: [
               'DEPTH_ONLY',
-              ...surfaceFeatures.filter((feature) => feature === 'INSTANCES' || feature === 'LINEAR'),
+              ...surfaceFeatures.filter(
+                (feature) => feature === 'INSTANCES' || feature === 'LINEAR' || feature === 'ORTHOGRAPHIC',
+              ),
             ],
           })
           const caster = shadows.add(geometry, depth.material)

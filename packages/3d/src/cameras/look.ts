@@ -1,5 +1,5 @@
 import { type Simulation, stick as readStick, type Vector2D } from '@automataframework/core'
-import type { CameraSettings3D } from './settings.ts'
+import type { CameraSettings3D } from '../camera-content/settings.ts'
 
 export type LookInput3D = { stick: Vector2D; drag: Vector2D; mouse: Vector2D }
 export function readLook3D(

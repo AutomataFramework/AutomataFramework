@@ -33,6 +33,6 @@ const messages = (data: object) => {
 test('a limit is told in the unit of the file, and a newer camera file is refused', () => {
   expect(messages(file(1, 21))).toEqual([[6, '"orbit.turnSpeed" must be at most 20.']])
   expect(messages(file(2, limit + 1))).toEqual([[6, `"orbit.turnSpeed" must be at most ${limit}.`]])
-  expect(messages(file(3, 2))).toEqual([[2, 'config/cameras.json has format 3. This version reads format 2.']])
-  expect(() => cameras3D({ format: 3 })).toThrow('"cameras3D" has format 3. This version reads format 2.')
+  expect(messages(file(4, 2))).toEqual([[2, 'config/cameras.json has format 4. This version reads format 3.']])
+  expect(() => cameras3D({ format: 4 })).toThrow('"cameras3D" has format 4. This version reads format 3.')
 })

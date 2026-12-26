@@ -1,5 +1,6 @@
 import { contentValue, loadAssetBundle, type AssetServer } from '@automataframework/core'
 import { z } from 'zod'
+import { cameraComponents3D } from '../cameras/targets.ts'
 import { effectComponents3D } from '../effects/lighting.ts'
 import { material3D } from '../materials/material.ts'
 import { prefabReferences } from '../prefabs/links.ts'
@@ -8,6 +9,7 @@ import { resolveScene3D } from '../scene/resolve.ts'
 import { readModel3D } from '../models/splats.ts'
 
 const components = {
+  ...cameraComponents3D,
   ...effectComponents3D,
   sound: z.object({ sound: z.string() }),
 }

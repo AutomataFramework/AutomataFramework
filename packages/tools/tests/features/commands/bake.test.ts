@@ -173,3 +173,22 @@ test('an older 3D reader without a baker still reports missing splats', async ()
   const problems = await modelProblems(root, manifest, () => 1)
   expect(problems.map((problem) => problem.message)).toEqual(['statue.glb has no splats in it.'])
 })
+
+test('A-26a check names a socket with a misspelled rig joint and suggests the mapped name', async () => {
+  const { root, figure } = game()
+  const grip = {
+    id: 'grip',
+    joint: 'handRigt',
+    position3D: { x: 0, y: 0, z: 0 },
+    rotation3D: { x: 0, y: 0, z: 0, w: 1 },
+  }
+  figure({ format: 2, sockets: [grip] })
+  const result = await cli(root, ['check'])
+  expect(result.code).toBe(1)
+  expect(result.said).toContain('content/hero.json')
+  expect(result.said).toContain(
+    'Socket "grip" on figure "hero" uses unknown joint "handRigt". Closest names: "handRight".',
+  )
+  figure({ format: 2, sockets: [{ ...grip, joint: 'handRight' }] })
+  expect((await cli(root, ['check'])).code).toBe(0)
+})

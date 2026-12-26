@@ -175,55 +175,71 @@ test('Vintage keeps the market wall in shadow while walking to the pier', async 
     const tick = (look: number, down: string[] = []) => {
       state = step(game, state, [{ down, sticks: { look: [look, 0] } }])
     }
+    const samples: number[] = []
+    const outward = [
+      { wall: 8, face: 5, name: 'market (0, 0)', excess: [] as number[] },
+      { wall: 12, face: 9, name: 'quay (7, 0)', excess: [] as number[] },
+      { wall: 16, face: 13, name: 'pier (11, 0)', excess: [] as number[] },
+      { wall: 20, face: 17, name: 'basin (11, -8)', excess: [] as number[] },
+    ]
+    const returning = [
+      { wall: 7, face: 6, name: 'market (7, 10)', excess: [] as number[] },
+      { wall: 11, face: 10, name: 'quay (11, 10)', excess: [] as number[] },
+      { wall: 15, face: 14, name: 'pier (18, 10)', excess: [] as number[] },
+    ]
+    async function walk(direction: 1 | -1) {
+      for (let frame = 0; frame <= 22; frame++) {
+        if (frame) for (let i = 0; i < 11; i++) tick(0, frame === 1 && i === 0 ? ['walk'] : [])
+        stage.draw(game, state)
+        // oxlint-disable-next-line no-await-in-loop -- read each pose before advancing the walker
+        const { width, height, owner, colour } = await scene.readTargets3D()
+        // The shaded face is on the right on the way out and on the left on the way back.
+        for (const { wall, face, excess } of direction === 1 ? outward : returning) {
+          let total = 0
+          let rows = 0
+          for (let row = 65; row <= 150; row++) {
+            for (let column = 1; column < width - 12; column++) {
+              const pixel = row * width + (direction === 1 ? column : width - 1 - column)
+              const reference = pixel + direction * 12
+              if (owner[pixel - direction] !== wall || owner[pixel] !== face || owner[reference] !== face) continue
+              total += colour[4 * pixel]! - colour[4 * reference]!
+              rows++
+            }
+          }
+          if (rows >= 40) excess.push(total / rows)
+        }
+        if (direction === -1) continue
+        const { view } = stage.view()
+        const brick = []
+        // Track the same brickwork in world space, excluding the foreground posts and the walker.
+        for (const x of [0.15, 0.4, 0.65, 0.9])
+          for (let row = 0; row < 12; row++) {
+            const point = scene.project3D({ x, y: 0.4 + row * 0.25, z: 0 })
+            if (!point.visible) continue
+            const across = Math.floor(((point.x - view.left) * width) / (view.right - view.left))
+            const down = Math.floor(((point.y - view.top) * height) / (view.bottom - view.top))
+            const pixel = down * width + across
+            if (owner[pixel] === 5) brick.push(colour[4 * pixel]!)
+          }
+        if (brick.length < 12) throw Error('Market wall obscured at frame ' + frame)
+        samples.push(brick.reduce((sum, value) => sum + value) / brick.length)
+      }
+    }
     // Face the market wall and let the turn settle before walking.
     for (let i = 0; i < 14; i++) tick(-1)
     for (let i = 0; i < 12; i++) tick(0)
-    const samples = []
-    const joints = [
-      { wall: 8, face: 5, name: 'market', excess: [] as number[] },
-      { wall: 12, face: 9, name: 'quay', excess: [] as number[] },
-      { wall: 20, face: 17, name: 'basin', excess: [] as number[] },
-    ]
-    for (let frame = 0; frame <= 22; frame++) {
-      if (frame) for (let i = 0; i < 11; i++) tick(0, frame === 1 && i === 0 ? ['walk'] : [])
-      stage.draw(game, state)
-      // oxlint-disable-next-line no-await-in-loop -- read each pose before advancing the walker
-      const { width, height, owner, colour } = await scene.readTargets3D()
-      const { view } = stage.view()
-      // Compare the first shaded pixel at each inside corner with the same wall beyond the leak.
-      for (const { wall, face, excess } of joints) {
-        let total = 0
-        let rows = 0
-        for (let row = 65; row <= 150; row++) {
-          for (let column = 1; column < width - 12; column++) {
-            const pixel = row * width + column
-            if (owner[pixel - 1] !== wall || owner[pixel] !== face || owner[pixel + 12] !== face) continue
-            total += colour[4 * pixel]! - colour[4 * (pixel + 12)]!
-            rows++
-          }
-        }
-        if (rows >= 40) excess.push(total / rows)
-      }
-      const brick = []
-      // Track the same brickwork in world space, excluding the foreground posts and the walker.
-      for (const x of [0.15, 0.4, 0.65, 0.9])
-        for (let row = 0; row < 12; row++) {
-          const point = scene.project3D({ x, y: 0.4 + row * 0.25, z: 0 })
-          if (!point.visible) continue
-          const across = Math.floor(((point.x - view.left) * width) / (view.right - view.left))
-          const down = Math.floor(((point.y - view.top) * height) / (view.bottom - view.top))
-          const pixel = down * width + across
-          if (owner[pixel] === 5) brick.push(colour[4 * pixel]!)
-        }
-      if (brick.length < 12) throw Error('Market wall obscured at frame ' + frame)
-      samples.push(brick.reduce((sum, value) => sum + value) / brick.length)
-    }
-    return { samples, joints, status: (state.game as { status: string }).status }
+    await walk(1)
+    const status = (state.game as { status: string }).status
+    tick(0, ['recenter'])
+    for (let i = 0; i < 4; i++) state = step(game, state, [{ down: [], sticks: { 'look-drag': [0.75, 0] } }])
+    await walk(-1)
+    return { samples, joints: [...outward, ...returning], status, returned: (state.game as { status: string }).status }
   })
   for (const { name, excess } of result.joints) {
     expect(excess.length, name).toBeGreaterThanOrEqual(5)
-    expect(Math.max(...excess), name).toBeLessThan(12)
+    expect.soft(Math.max(...excess), name).toBeLessThan(12)
   }
   expect(result.status).toBe('toMarket')
+  expect(result.returned).toBe('toPier')
   expect(Math.max(...result.samples) - Math.min(...result.samples)).toBeLessThan(12)
 })

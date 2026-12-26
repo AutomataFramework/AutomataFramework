@@ -44,3 +44,20 @@ test('a stack on a tilemap replays and rolls back to the Node hash', async ({ pa
   }, code)
   expect(actual).toEqual(result)
 })
+
+test('side view and top down replay the same recorded runs as Node', async ({ page }) => {
+  const { replayCharacters } = await import('../fixtures/capsule-2d/game.ts')
+  const result = await replayCharacters()
+  expect(result.map((run) => run.replayed)).toEqual([true, true])
+  for (const run of result) expect(run.corrected).toBe(run.hash)
+  const code = await bundle(join(import.meta.dirname, '../fixtures/capsule-2d/game.ts'))
+  const actual = await page.evaluate(async (script) => {
+    const url = URL.createObjectURL(new Blob([script], { type: 'text/javascript' }))
+    try {
+      return await (await import(url)).replayCharacters()
+    } finally {
+      URL.revokeObjectURL(url)
+    }
+  }, code)
+  expect(actual).toEqual(result)
+})

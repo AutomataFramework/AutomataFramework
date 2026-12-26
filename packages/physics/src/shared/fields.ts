@@ -1,6 +1,11 @@
 import { z } from 'zod'
 import { field, recordId } from '@automataframework/core'
 
+export const controller = (reference: 'movement2D' | 'movement3D') =>
+  z.strictObject({
+    movement: field(z.string().min(1).optional(), { label: 'Movement', reference }),
+  })
+
 const bodyType = z.enum(['static', 'rigidbody', 'kinematic'])
 export type BodyType = z.infer<typeof bodyType>
 

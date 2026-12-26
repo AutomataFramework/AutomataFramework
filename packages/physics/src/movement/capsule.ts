@@ -7,7 +7,7 @@ import {
   setBodyGravityScale3D,
   setBodyVelocity3D,
 } from '../bodies/bodies.ts'
-import { floatingSchema3D, type FloatingCapsule3D, type FloatingSettings3D } from './settings.ts'
+import { floatingSchema3D, type FloatingCapsule3D, type FloatingSettings3D } from '../world/movement.ts'
 import { worldQuery3D } from '../bodies/queries.ts'
 import { secondsPerStep } from '../world/units.ts'
 

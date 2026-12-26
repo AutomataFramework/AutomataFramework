@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "id": "walk",
+  "uid": "uid://27ko0ll84nd7u",
+  "kind": "movement2D",
+  "movement": {
+    "wallSlideSpeed": 32,
+    "wallJump": {
+      "away": 72,
+      "up": 104
+    }
+  }
+}

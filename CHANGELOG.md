@@ -8,7 +8,16 @@
 - Use `copyBackBuffer2D` or `backBuffer2D` to freeze the view for a later shader. Import `waterShader2D` from `@automataframework/2d/shaders` for a reflection below a quad's top edge.
 - Place an `occluder2D` polygon on a plane to cast a shadow without drawing a sprite. Without a look, `automata check` explains how to enable the shadow.
 
-<!-- Public API: 7a48853a853f4952579ad63d0258fb6183ba4aa74981a8b6ec67e1e1b9e0e8cc -->
+<!-- Public API: 11f6af6273eb2b84e877f4337e63b4f1f03d08a5f553ef5f54de37d54277a540 -->
+
+### A-25l - Floating characters in 2D and 3D
+
+- [Walk and jump in 2D](packages/physics/README.md#walk-and-jump-in-2d) or switch to top-down movement. Both dimensions share jump timing on the gameplay clock.
+- Pass either a scene literal or a loaded scene to `addSceneBodies2D`.
+- Add `characterController2D` or `characterController3D` to a scene object. Physics saves its jump and stride progress and triggers jump, landing and footstep events.
+- Set a positive `stepDistance` to change stride length. Existing 3D saves without scene characters keep their layout.
+
+<!-- Public API: f8834a43e600b0ce7285347ff5ab5e6cc74a059c46df54f0ff7d8b06eab59866 -->
 
 ### A-25g · Edit 2D objects in Automata Studio
 

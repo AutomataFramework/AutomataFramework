@@ -36,6 +36,7 @@ export const floatingSchema3D = z
   .refine((settings) => settings.height >= 2 * settings.radius, 'Make the capsule at least as tall as its diameter.')
 
 const movement = z.strictObject({
+  stepDistance: setting(z.number().positive().optional(), 'Distance per step', 'metre'),
   speed: setting(amount.default(5), 'Speed', perSecond),
   acceleration: setting(amount.default(40), 'Speeds up by', perSecondSquared),
   deceleration: setting(amount.default(50), 'Slows down by', perSecondSquared),

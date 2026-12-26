@@ -1,17 +1,16 @@
-import type { PhysicsSource } from '../world/world.ts'
+import { addFloatingCapsule3D } from './capsule.ts'
+import { movement3D } from '../world/movement.ts'
+import type { LiveWorld, PhysicsSource } from '../world/world.ts'
 import type { Model3D, ResolvedScene3D } from '@automataframework/3d/scene'
 import type { Vector3D } from '@automataframework/core'
-import { colliderModel, addBody3D, placeBody3D, removeBody3D } from './bodies.ts'
+import { colliderModel, addBody3D, placeBody3D, removeBody3D } from '../bodies/bodies.ts'
 import { physicsComponents3D, readBody3D, type ShapeDescription3D, type BodyDescription3D } from '../world/shapes.ts'
 import { worldScale, scaleProblem, scaleFix } from '../world/check.ts'
 
 type Object3D = ResolvedScene3D['objects'][number]
 type Options = { models?: Record<string, Model3D>; grow?(object: Object3D): number }
 type Record3D = { description: string; matrix: string; meshes: Model3D[] }
-type SceneWorld = {
-  layers: string[]
-  bodies: Map<string, number>
-  world: unknown
+type SceneWorld = LiveWorld & {
   scene?: { world: unknown; records: Map<string, Record3D> }
 }
 
@@ -61,9 +60,30 @@ export function sceneBodies(current: (source: PhysicsSource) => SceneWorld) {
     const live = current(source)
     if (!live.scene || live.scene.world !== live.world) live.scene = { world: live.world, records: new Map() }
     const { records } = live.scene
-    const remaining = new Set(records.keys())
+    const remaining = new Set([...records.keys(), ...live.characters.keys()])
     for (const item of resolved.objects) {
       const { id, world, region, components } = item
+      if (components?.characterController3D) {
+        remaining.delete(id)
+        if (region || components.body3D) throw Error('A character supplies its own body: ' + id)
+        const { movement } = physicsComponents3D.characterController3D.parse(components.characterController3D)
+        const matrix = world.join(',')
+        const settings = movement3D(movement ? live.content('movement3D', movement) : {})
+        const description = JSON.stringify(['character', movement, settings.floating])
+        const previous = records.get(id)
+        if (previous?.description === description && previous.matrix === matrix && live.characters.has(id)) continue
+        if (live.bodies.has(id)) removeBody3D(source, id)
+        const capsule = addFloatingCapsule3D(
+          source,
+          id,
+          { x: world[12]!, y: world[13]!, z: world[14]! },
+          settings.floating,
+        )
+        live.characters.set(id, { capsule, distanceSinceStep: 0 })
+        if (movement) live.movementFiles.set(id, movement)
+        records.set(id, { matrix, description, meshes: [] })
+        continue
+      }
       if (!region && !components?.body3D) continue
       remaining.delete(id)
       const scale = worldScale(item)

@@ -105,3 +105,57 @@ test('replay changes interactive and music clips on the same bar and plays each 
   })
   expect(result).toEqual([48000, 16, 1])
 })
+
+test('a mixed pool plays its one-shot once and keeps only one copy of the next looping pick', async ({ page }) => {
+  const samples = await page.evaluate(async () => {
+    const { mixDown, soundPlan, sampleRate } = await import('/audio.js' as string)
+    const levels = { master: 1, effects: 1, music: 1, background: 1 }
+    const pool = [
+      { id: 'bed', sound: 'breeze' },
+      { id: 'hit', sound: 'gust' },
+    ]
+    const sounds = [{ id: 'air', sound: 'wind' }]
+    const files = {
+      definitions: [
+        { id: 'weather', source: { type: 'randomizer', pool } },
+        { id: 'breeze', source: { type: 'playlist', order: 'sequence', loop: true, sounds } },
+      ],
+    }
+    function buffer(id: string) {
+      const audio = new AudioBuffer({ length: 400, sampleRate, numberOfChannels: 1 })
+      audio.getChannelData(0).fill(id === 'gust' ? 0.25 : 0.5)
+      return audio
+    }
+    const ask = { id: 'weather', options: {} }
+    const plan = soundPlan([[ask], [ask], [ask]], levels, undefined, files)
+    const data = (await mixDown(plan, buffer, 3, files, levels)).getChannelData(0)
+    return [data[100], data[600], data[900], data[1400], data[1700], data[2200]]
+  })
+  expect(samples).toEqual([0.25, 0, 0.5, 0.5, 0.5, 0.5])
+})
+
+test('resuming synchronized music continues both stems at their saved sample', async ({ page }) => {
+  const samples = await page.evaluate(async () => {
+    const { mixDown, soundPlan, sampleRate } = await import('/audio.js' as string)
+    const levels = { master: 1, effects: 1, music: 1, background: 1 }
+    const stems = [
+      { id: 'low', sound: 'bass' },
+      { id: 'high', sound: 'bells' },
+    ]
+    const files = { definitions: [{ id: 'score', source: { type: 'synchronized', stems } }] }
+    function buffer(id: string) {
+      const audio = new AudioBuffer({ length: 1600, sampleRate, numberOfChannels: 1 })
+      audio
+        .getChannelData(0)
+        .fill(0.125, 0, 800)
+        .fill(id === 'bass' ? 0.25 : 0.5, 800)
+      return audio
+    }
+    const music = { track: 'music', id: 'score', options: { resume: true, fadeSeconds: 0 } }
+    const stop = { track: 'music', id: undefined, options: { fadeSeconds: 0 } }
+    const plan = soundPlan([[music], [stop], [music]], levels, undefined, files)
+    const data = (await mixDown(plan, buffer, 4, files, levels)).getChannelData(0)
+    return [data[100], data[900], data[1700], data[2500]]
+  })
+  expect(samples).toEqual([0.25, 0, 0.75, 0.25])
+})

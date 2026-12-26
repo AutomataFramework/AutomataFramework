@@ -37,11 +37,15 @@ export type Played = {
 function loops(id: string, definitions: ReadonlyMap<string, SoundFile>, seen = new Set<string>()): boolean {
   const source = definitions.get(id)?.source
   if (!source || source.type === 'interactive' || seen.has(id)) return false
-  seen.add(id)
   if (source.type === 'playlist' && source.loop) return true
-  const entries =
-    source.type === 'playlist' ? source.sounds : source.type === 'synchronized' ? source.stems : source.pool
-  return entries.some(({ sound }) => loops(sound, definitions, seen))
+  seen.add(id)
+  const repeats = ({ sound }: { sound: string }) => loops(sound, definitions, seen)
+  const result =
+    source.type === 'randomizer'
+      ? source.pool.every(repeats)
+      : (source.type === 'playlist' ? source.sounds : source.stems).some(repeats)
+  seen.delete(id)
+  return result
 }
 
 /**
@@ -159,6 +163,7 @@ export async function mixDown(
       : undefined
   if (levels) mixer?.settings(levels)
   const players = new Map<string, ReturnType<typeof createTrackPlayer>>()
+  const repeating = new Set<string>()
   for (const played of plan) {
     const { route, request, at } = played
     if (mixer && route && request) {
@@ -184,8 +189,10 @@ export async function mixDown(
       }
       continue
     }
+    if (route && !route.track && repeating.has(played.id)) continue
     const selection = route && mixer?.plan(played.id, route.tick, route.speed)
     if (selection && mixer && route && !route.track) {
+      if (played.loop || selection.loopAt !== undefined) repeating.add(played.id)
       mixer.schedule(selection, { ...played, output: (bus) => mixer.output(route.bus ?? bus ?? 'effects') })
       continue
     }
@@ -214,7 +221,13 @@ export async function mixDown(
       input = layer
     }
     if (selection && mixer && definitions.get(played.id)?.source) {
-      const copy = mixer.schedule(selection, { at: played.at, volume: 1, loop: true, output: () => input })
+      const copy = mixer.schedule(selection, {
+        at: played.at,
+        volume: 1,
+        loop: true,
+        offset: played.offset ?? 0,
+        output: () => input,
+      })
       if (played.stop !== undefined) copy.stop(played.stop + (played.fadeOutSeconds ?? 1.5))
     } else if (samples) {
       const source = new AudioBufferSourceNode(audio, { buffer: samples, loop: played.loop })

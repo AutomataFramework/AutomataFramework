@@ -29,9 +29,10 @@ type Clip = {
 }
 export type SoundPlan = { clips: Clip[]; duration: number; loopAt?: number; overlap?: number }
 
-function crossfade(outgoing: Clip[], end: number, incoming: Clip, seconds: number) {
+function crossfade(outgoing: Clip[], end: number, incoming: Clip[], seconds: number) {
   const ending = outgoing.filter((clip) => Math.abs(clip.at + clip.duration - end) < 1e-9)
-  const fade = Math.min(seconds, incoming.duration / 2, ...ending.map((clip) => clip.duration / 2))
+  const starting = incoming.filter((clip) => clip.at === incoming[0]!.at)
+  const fade = Math.min(seconds, ...[...ending, ...starting].map((clip) => clip.duration / 2))
   for (const clip of ending) clip.fadeOut = fade
   return fade
 }
@@ -111,9 +112,10 @@ export function soundPlanner(
           const index = clips.length
           if (!append(entry.sound, rate, gain, bus)) return false
           if (index > start) {
-            const previousEnd = clips[index]!.at
-            const fade = crossfade(clips.slice(start, index), previousEnd, clips[index]!, source.fadeSeconds ?? 0)
-            for (const clip of clips.slice(index)) {
+            const incoming = clips.slice(index)
+            const previousEnd = incoming[0]!.at
+            const fade = crossfade(clips.slice(start, index), previousEnd, incoming, source.fadeSeconds ?? 0)
+            for (const clip of incoming) {
               if (clip.at === previousEnd) clip.fadeIn = fade
               clip.at -= fade
             }
@@ -123,7 +125,8 @@ export function soundPlanner(
         }
         if (source.loop && plan.loopAt === undefined) {
           plan.loopAt = start
-          plan.overlap = crossfade(clips.slice(start), cursor, clips[start]!, source.fadeSeconds ?? 0)
+          const cycle = clips.slice(start)
+          plan.overlap = crossfade(cycle, cursor, cycle, source.fadeSeconds ?? 0)
         }
       }
       ancestors.delete(id)

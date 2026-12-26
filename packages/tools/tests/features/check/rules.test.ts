@@ -82,6 +82,13 @@ test('A4: check points to rumble strength and gives its limit and fix', async ()
 
 const custom = (name: string, params: unknown) => checkAction({ type: 'custom', name, params }, true)
 
+test('check points to an unknown objective goal', async () => {
+  expect((await custom('objective', { goal: 'visit', status: 'open' })).code).toBe(0)
+  expect((await custom('objective', { goal: 'absent', status: 'done' })).said).toContain(
+    'line 15: No goal named "absent"',
+  )
+})
+
 test('A5: check names a misspelt action, a bad destination and a missing door with the line and fix', async () => {
   expect(await custom('life.hrut', {})).toEqual({
     code: 1,

@@ -67,6 +67,18 @@ exports[`worldState keeps its public example and editor fields 1`] = `
 ]
 `;
 
+exports[`testState keeps its public example and editor fields 1`] = `
+[
+  "format",
+  "id",
+  "uid",
+  "kind",
+  "label",
+  "from",
+  "expect",
+]
+`;
+
 exports[`prop3D editor schema 1`] = `
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",

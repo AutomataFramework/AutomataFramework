@@ -9,7 +9,6 @@ Phase 1 of the framework refactor is complete. `A-06`–`A-13a` have merged thro
 Phases 2 and 3 are complete. [Gate 2](superpowers/audits/gate-2/README.md) passed at `a0fb9409`. The report lists the timing limits and the phone check due at `[!]` Gate A.
 
 Phase 4 has reached the `A-30b` draft for the development bridge, stacked on A-29 (#620). A-30c follows with previews and screen checks.
-
 The `A-31` draft stacks tool modules and content commands on A-30b (#623). Export builds follow in A-31b and extension discovery follows in A-32a.
 
 The A-25b draft stacks 2D cameras, planes, tilemaps and the layers pane on A-25j (#589). It waits for Gate 2 closeout and the A-25j merge.

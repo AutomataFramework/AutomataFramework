@@ -31,6 +31,10 @@ With `@automataframework/3d` installed, the command also describes [props](../..
 and [blueprints](../../docs/examples/blueprint3D.json). Run `automata check --write` to upgrade a listed
 blueprint that has no format or kind. A second run leaves the file unchanged.
 
+To start a sector plan with `@automataframework/build-3d` installed, run `npx automata create sectors3D town`.
+Review the suggested `--values`, replace the example materials with yours and run the suggested command.
+For translator notes, use `npx automata create messageNotes notes --values '{"texts":{}}'`.
+
 ### Follow local edits
 
 The starters pass `liveContent` to the shell's Vite plugin. In a standalone tool, open one port per

@@ -87,10 +87,12 @@ export function mapsProblems(file: MapFile, references?: MapReferences) {
   return problems
 }
 
-export const mapSchema = map.superRefine((file, check) => {
-  for (const { path, message, fix } of mapsProblems(file))
-    check.addIssue({ code: 'custom', path, message, params: { fix } })
-})
+export const mapSchema = map
+  .superRefine((file, check) => {
+    for (const { path, message, fix } of mapsProblems(file))
+      check.addIssue({ code: 'custom', path, message, params: { fix } })
+  })
+  .meta({ examples: [{ kind: 'map', format: 2, id: 'region', picture: 'land', legend: [], places: [] }] })
 const nameTravel = changeFields({ travel: changeFields({ when: nameConditions }) })
 export const mapKind = kind({
   name: 'map',

@@ -54,3 +54,16 @@ test('new: MCP leaves custom entry code alone and shows both lines', async () =>
     rmSync(cwd, { recursive: true, force: true })
   }
 })
+
+test('new: glow-up and glow both join the starter', async () => {
+  const cwd = templateGame()
+  try {
+    expect((await asWritten(cwd, ['new', 'system', 'glow-up'])).code).toBe(0)
+    expect((await asWritten(cwd, ['new', 'system', 'glow'])).code).toBe(0)
+    const game = readFileSync(join(cwd, 'src/game.ts'), 'utf8')
+    expect(game).toContain("import { system_glow } from './systems/glow.ts'")
+    expect(game).toContain('onTick: [system_glow, system_glow_up, ')
+  } finally {
+    rmSync(cwd, { recursive: true, force: true })
+  }
+})

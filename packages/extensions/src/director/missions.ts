@@ -50,6 +50,6 @@ export function advanceMission(
     state.beat = beats[index + 1]?.id ?? null
     if (state.beat) state.waiting = true
   }
-  if (beat.goal) return { goal: beat.goal, finish }
+  if (beat.goal) return { goal: beat.goal, complete: Boolean(beat.sequence || beat.doneWhen), finish }
   finish()
 }

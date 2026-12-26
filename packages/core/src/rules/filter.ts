@@ -13,7 +13,13 @@ export function matchesFilter<Subject>(
     const wanted = findSubject(simulation, name, player)
     return !!wanted && wanted.key === findSubject(simulation, actual as Actor, player)?.key
   }
-  const actor = params?.subject ?? (player !== undefined ? 'player' : event.subject)
+  const actor =
+    params?.subject ??
+    (typeof event.subject === 'string' || typeof event.subject === 'number'
+      ? event.subject
+      : player !== undefined
+        ? 'player'
+        : undefined)
   return (
     (!filter.effector || filter.effector === params?.effector) &&
     same(filter.who, actor) &&

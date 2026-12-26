@@ -29,7 +29,9 @@ and raises trust to 40. The [world state](../../docs/examples/worldState.json) c
 A phase condition selects its phase only when it becomes true. A `phase` action takes priority.
 The transition runs exit and entry actions only below the shared parent.
 
-A beat waits for its sequence and any `doneWhen` conditions, completes its goal and runs `then`.
+A goal-only beat waits for the game to complete its goal before running `then`, while a beat with
+a `sequence` or `doneWhen` completes its own goal and runs `then` once the sequence finishes and
+all specified conditions hold.
 Failure ends the mission by default. Use `restart` to return to the first beat or `checkpoint` to
 return to the last checkpoint beat. Both keep the existing world facts.
 A [shared schedule](../../docs/examples/schedule.json) uses the first eligible row. Put the later hours

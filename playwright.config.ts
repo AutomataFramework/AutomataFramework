@@ -28,6 +28,7 @@ export default defineConfig({
     {
       name: 'tablet',
       testMatch: [
+        '**/extensions/tests/journeys/director.spec.ts',
         '**/3d/tests/features/{stage,sound,shoulder,orbit,fade,touch-look,retro-light}.spec.ts',
         '**/3d/tests/journeys/pose-numbers.spec.ts',
         '**/3d/tests/journeys/{figure,baked-figure}.spec.ts',

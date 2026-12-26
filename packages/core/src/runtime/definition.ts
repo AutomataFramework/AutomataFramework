@@ -1,5 +1,6 @@
 import { soundAction } from '../game-actions/actions.ts'
 import { builder } from '../engine/plan.ts'
+import type { Module as GameModule } from '../engine/types.ts'
 import type { GameDefinition, ObjectsOf } from '../engine/definition.ts'
 import type { Engine, EnginePlan, GroupOptions, SystemGroup, TickSystem } from '../engine/types.ts'
 import {
@@ -74,7 +75,13 @@ export function gameBuilder<GameState>(definition: GameDefinition<GameState>): R
 }
 
 export function engineFor<GameState>(definition: GameDefinition<GameState>): Engine {
-  return gameBuilder(definition).engine
+  const engine = gameBuilder(definition).engine
+  if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
+    const page = globalThis as { __automataModules?: (modules: readonly GameModule[]) => GameModule[] }
+    const extra = page['__automataModules']
+    if (extra) engine.add(...extra(definition.modules ?? []))
+  }
+  return engine
 }
 
 /** The plan with nothing loaded, for a tool that looks at what a game registers. */

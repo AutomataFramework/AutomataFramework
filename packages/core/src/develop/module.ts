@@ -1,13 +1,25 @@
+import { liveRevisions } from './revisions.ts'
+import { loadedIn } from '../content/load-game-content.ts'
+import { runOf } from '../simulation/run.ts'
+import { mode } from '../lib/development.ts'
+import { commandSource } from '../input-frame/input.ts'
+import { commands, type PlaceSubject } from '../development-input/commands.ts'
+import { directors } from '../development-input/directors.ts'
+import { samples, type MonitorChannel } from '../development-input/monitor.ts'
 import { rendererShared } from '../engine/keys.ts'
 import type { Module, RendererKey } from '../engine/types.ts'
 import { tickListener } from '../schedule/changes.ts'
-import { hostOf, type SimulationHost } from '../world/host.ts'
+import { hostOf, type SimulationHost, type Inputs } from '../world/host.ts'
 import { rendererHost } from '../simulation/renderer.ts'
 import { timeline, type TimeTravel, type TravelOptions } from './travel.ts'
 
 const openTimeline = Symbol('open timeline')
 const current = Symbol('current timeline')
-const attached = Symbol('rendered host')
+export function advanceRecorded(own: SimulationHost, inputs: Inputs) {
+  const active = own.parts.get(current) as ReturnType<typeof timeline>
+  active.advance(inputs)
+}
+export const attached = Symbol('rendered host')
 export const timeTravel: RendererKey<TimeTravel> = /* @__PURE__ */ rendererShared<TimeTravel>('timeTravel', {
   create(renderer) {
     const { parts } = rendererHost(renderer)
@@ -32,7 +44,27 @@ function download(parent: HTMLElement | undefined, play: unknown) {
   link.click()
 }
 
-export function developModule(options: TravelOptions = {}): Module {
+const debugging = Symbol('development session')
+export function debugSession(own: SimulationHost) {
+  const session = own.parts.get(debugging) as ReturnType<typeof attach> | undefined
+  if (!session) throw Error('Draw a game with developModule() before inspecting it.')
+  return session
+}
+type Options = TravelOptions & { placeSubject?: PlaceSubject; monitors?: readonly MonitorChannel[] }
+function attach(simulation: Parameters<typeof directors>[0], options: Options) {
+  const director = directors(simulation)
+  const monitors = options.monitors ?? []
+  return {
+    simulation,
+    files: liveRevisions(runOf(simulation).contentSet),
+    director,
+    monitors,
+    samples: samples(simulation, monitors),
+    commands: commands(simulation, director, options.placeSubject),
+  }
+}
+
+export function developModule(options: Options = {}): Module {
   return {
     name: 'develop',
     build(engine) {
@@ -40,6 +72,12 @@ export function developModule(options: TravelOptions = {}): Module {
         onStart: [
           (simulation, start) => {
             const own = hostOf(simulation.state)
+            if (mode === 'production' || (import.meta as { env?: { PROD?: boolean } }).env?.PROD) return
+            const prior = own.parts.get(debugging) as ReturnType<typeof attach> | undefined
+            const session = attach(simulation, options)
+            for (const listener of prior?.samples.listeners ?? []) session.samples.listeners.add(listener)
+            own.parts.set(debugging, session)
+            own.parts.set(commandSource, session.commands)
             const previous = own.parts.get(current) as ReturnType<typeof timeline> | undefined
             previous?.stop()
             // Other start systems can still spawn things. Capture tick zero only once they finish.
@@ -49,8 +87,20 @@ export function developModule(options: TravelOptions = {}): Module {
                 activeRun = timeline(
                   simulation,
                   start,
-                  { game: simulation.plan.id, build: '' },
-                  { offer: (file) => download(own.parts.get(page) as HTMLElement | undefined, file), ...options },
+                  { game: loadedIn(own)?.manifest.id ?? simulation.plan.id, build: '' },
+                  {
+                    beforeTick: (travel) => {
+                      session.files.before(travel.tick)
+                      const check = session.director.watch(travel)
+                      return () => {
+                        session.samples.flush(travel.tick)
+                        check?.()
+                      }
+                    },
+                    offer: (file) => download(own.parts.get(page) as HTMLElement | undefined, file),
+                    ...options,
+                  },
+                  session.files,
                 )
                 own.parts.set(current, activeRun)
               }

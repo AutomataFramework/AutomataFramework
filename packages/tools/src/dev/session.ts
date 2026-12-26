@@ -1,4 +1,9 @@
-﻿import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
+﻿import { createRequire } from 'node:module'
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { relay } from './relay.ts'
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import type { IncomingMessage, Server, ServerResponse } from 'node:http'
 import type { Socket } from 'node:net'
 
@@ -41,6 +46,10 @@ function allowedOrigin(request: IncomingMessage) {
 export function previewSession(port: number, shared: boolean, allowWrites: boolean, say: (line: string) => void) {
   const token = randomBytes(32).toString('base64url')
   const cookieName = `automata_${port}`
+  const route = relay()
+  let socketToken = ''
+  let editors = ''
+  let addEditors = ''
   const local = new Set<Peer>()
   const authenticated = new WeakSet<Peer>()
   const credential = (request: IncomingMessage) =>
@@ -98,6 +107,59 @@ export function previewSession(port: number, shared: boolean, allowWrites: boole
       name: 'automata-session',
       apply: 'serve',
       enforce: 'pre',
+      configResolved(config: { webSocketToken: string; root: string }) {
+        socketToken = config.webSocketToken
+        const resolve = createRequire(join(config.root, 'package.json')).resolve
+        for (const dimension of ['2d', '3d']) {
+          const name = '@automataframework/' + dimension
+          if (!resolve.paths(name)?.some((folder) => existsSync(join(folder, name, 'package.json')))) continue
+          const factory = 'editorModule' + dimension.toUpperCase()
+          editors += 'import { ' + factory + ' } from ' + JSON.stringify(name) + '\n'
+          addEditors += `if(has('${dimension}')&&!has('editor${dimension.toUpperCase()}')) list.push(${factory}())\n`
+        }
+      },
+      resolveId(id: string) {
+        if (id === 'virtual:automata-socket')
+          return fileURLToPath(
+            new URL(import.meta.url.endsWith('.ts') ? './socket.ts' : './socket.js', import.meta.url),
+          )
+      },
+      transformIndexHtml: {
+        order: 'pre',
+        handler: () => [
+          {
+            tag: 'script',
+            attrs: { type: 'module' },
+            injectTo: 'head-prepend',
+            children: `
+          import {socketPort} from 'virtual:automata-socket'
+          import {developModule,serveRemote} from '@automataframework/core'
+          ${editors}
+          window.__automataModules = modules => {
+            const has = name => modules.some(item=>item.name===name)
+            const list = has('develop') ? [] : [developModule()]
+            ${addEditors}
+            list.push({name:'remote',build(){},async openRenderer(renderer){connectGame(port=>serveRemote(renderer,port))}})
+            return list
+          }
+          function connectGame(serve) {
+            const url = new URL(import.meta.env.BASE_URL, location.origin)
+            url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
+            url.searchParams.set('token', ${JSON.stringify(socketToken)})
+            url.searchParams.set('automataRemote','game')
+            function connect(){
+              const socket = new WebSocket(url, 'vite-hmr')
+              socket.onopen = () => {
+                const port = socketPort(socket, action => action === 'read' || ${!shared || allowWrites})
+                port.onClose(() => setTimeout(connect,500))
+                serve(port)
+              }
+            }
+            connect()
+          }`,
+          },
+        ],
+      },
       configureServer(server: PreviewServer) {
         const http = server.httpServer
         Object.assign(http, { automataPreview: { guard, say, authorized: (peer: Peer) => authenticated.has(peer) } })
@@ -113,6 +175,7 @@ export function previewSession(port: number, shared: boolean, allowWrites: boole
           return Reflect.apply(emit, http, [event, ...args])
         }
         server.ws.on('connection', (peer, request) => {
+          route(peer as Parameters<typeof route>[0], request, (action) => session(request) && guard(request, action))
           if (!session(request) || !guard(request, 'read')) return
           authenticated.add(peer)
           if (!localPage(request)) return

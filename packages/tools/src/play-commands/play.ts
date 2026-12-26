@@ -1,4 +1,4 @@
-import { openTestState } from '../check-game/test-states.ts'
+import { openTestState, stateUsesDevelopment } from '../check-game/test-states.ts'
 import { readerFor } from '../check-models/read-model.ts'
 import { coreText } from '../check-models/models.ts'
 import { existsSync, readFileSync } from 'node:fs'
@@ -11,6 +11,7 @@ import {
   type Game,
   type GameDefinition,
   engineFor,
+  developModule,
   gameFromPlan,
   contentSet,
   type Inputs,
@@ -32,7 +33,7 @@ export type Loaded = Content & { host: SimulationHost; game: Game<unknown> }
 const problem = (file: string, message: string, fix: string): Result<never> => fail([{ file, line: 1, message, fix }])
 
 /** The game's content files, then its code from `src/game.ts`, which runs in plain Node with no screen. */
-export async function loadCode(cwd: string): Promise<Result<Loaded>> {
+export async function loadCode(cwd: string, reportDevelopment?: Io['say']): Promise<Result<Loaded>> {
   const read = async (path: string) => coreText(path, await readFile(join(cwd, 'public', path), 'utf8'))
   const host = createSimulationHost('played game')
   const loaded = await loadGame(read, host)
@@ -61,7 +62,12 @@ export async function loadCode(cwd: string): Promise<Result<Loaded>> {
     return problem('src/game.ts', `The game code stopped before it could start: ${why}`, 'Fix that, then try again.')
   }
   if (code.game && !('init' in code.game) && (code.game.start || code.game.shared || code.game.systems)) {
-    const { plan } = await engineFor(code.game).build({
+    const engine = engineFor(code.game)
+    if (reportDevelopment && !code.game.modules?.some((item) => item.name === 'develop')) {
+      engine.add(developModule())
+      reportDevelopment('Added developModule() for the recorded development commands.')
+    }
+    const { plan } = await engine.build({
       content: contentSet(host),
       read: (path) => readFile(join(cwd, 'public', path)),
     })
@@ -146,7 +152,7 @@ export const play = {
     },
     io: Io,
   ) {
-    const code = await loadCode(io.cwd)
+    const code = await loadCode(io.cwd, input.state && stateUsesDevelopment(io.cwd, input.state) ? io.say : undefined)
     if (!code.ok) return code
     using host = code.value.host
     const opened = input.state ? openTestState(io.cwd, input.state, code.value) : undefined

@@ -1,4 +1,4 @@
-import { Matrix4 } from 'three/webgpu'
+import { Matrix4, Box3 } from 'three/webgpu'
 import { figureOffset } from '../shaders/shared/layout.ts'
 import { meshHit } from './tree.ts'
 import type { Ray3D, RayCollision3D } from '../primitives/rays.ts'
@@ -30,7 +30,7 @@ export function meshRays(draws: DrawList3D, inverse: Matrix4) {
       add(instances[start + 15]!, geometry.vertices, matrix)
     }
   }
-  return (ray: Ray3D, owner: number) => {
+  function hitOwner(ray: Ray3D, owner: number) {
     let nearest: RayCollision3D = null
     for (const { vertices, model } of objects.get(owner) ?? []) {
       const geometry = heldGeometry.get(vertices)
@@ -40,4 +40,19 @@ export function meshRays(draws: DrawList3D, inverse: Matrix4) {
     }
     return nearest
   }
+  function shapes() {
+    return Array.from(objects).flatMap(([owner, parts]) => {
+      const box = new Box3()
+      for (const { vertices, model } of parts) {
+        const geometry = heldGeometry.get(vertices)
+        if (!geometry) continue
+        if (!geometry.boundingBox) geometry.computeBoundingBox()
+        box.union(geometry.boundingBox!.clone().applyMatrix4(model))
+      }
+      if (!owner || box.isEmpty()) return []
+      const point = ({ x, y, z }: typeof box.min) => ({ x, y, z })
+      return [{ owner, low: point(box.min), high: point(box.max) }]
+    })
+  }
+  return Object.assign(hitOwner, { shapes })
 }

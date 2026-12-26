@@ -54,6 +54,11 @@ async function starter(withPhysics: boolean) {
       .filter((file) => file.endsWith('.js'))
       .map((file) => readFileSync(join(out, file)))
     return {
+      bridge: scripts.some((script) =>
+        /plan\.order|develop\.monitors|develop\.place|render\.capture|__automataModules|sequence\.breakpoints/.test(
+          script.toString(),
+        ),
+      ),
       ...inventory(modules),
       bytes: scripts.reduce((sum, file) => sum + file.length, 0),
       gzip: scripts.reduce((sum, file) => sum + gzipSync(file, { level: 9 }).length, 0),
@@ -73,6 +78,8 @@ if (process.versions.bun) {
     })
     const { entry, plain, physics } = JSON.parse(output)
     expect(entry).toEqual({ travel: [], editor: [], three: [], threeD: [], rapier: true })
+    expect(plain.bridge).toBe(false)
+    expect(physics.bridge).toBe(false)
     expect(plain.travel).toEqual([])
     expect(physics.travel).toEqual([])
     expect(plain.editor).toEqual([])

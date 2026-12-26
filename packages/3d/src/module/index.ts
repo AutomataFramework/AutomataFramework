@@ -1,4 +1,9 @@
 export { editorModule3D, editorCamera3D } from './editor.ts'
+export type RenderLook3D = {
+  readonly look: Readonly<import('../look/appearance-settings.ts').LookSettings3D>
+  readonly lowered: readonly import('../look-definition/definition.ts').LoweredPass3D[]
+  readonly globalUniforms: readonly string[]
+}
 export type { Stage3D } from '../stage/stage.ts'
 export { module3D, render3D, setGlobalUniform3D, type Render3D, type ModuleOptions3D } from './module.ts'
 export {

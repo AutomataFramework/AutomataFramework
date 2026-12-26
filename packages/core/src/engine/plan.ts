@@ -120,6 +120,7 @@ export function makePlan(modules: Module[], entries: Registrations, game: PlanOp
     kinds: table(moduleKinds(modules, entries.kinds), (kind) => kind.name, 'content kind'),
     [details]: {
       game,
+      modules,
       schedule,
       keys: table([...new Set(entries.keys)], (key) => key.name, 'shared name'),
       feeling: (modules as FeelModule[]).find((module) => module[feelEvents])?.[feelEvents],

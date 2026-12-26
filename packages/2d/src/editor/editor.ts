@@ -112,6 +112,7 @@ function open(renderer: Renderer) {
   let disconnect: (() => void) | undefined
   return {
     state,
+    shapes: selection.shapes,
     connect(move: Move) {
       disconnect = selection.connect(move)
     },

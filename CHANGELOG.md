@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-30b - Inspect a running development game
+
+- Connect to a game through the development socket, a frame or paired memory ports. Use `callForBytes` for captured pictures.
+- Declare monitor channels with `developModule` and subscribe to `develop.monitors`. Placement, triggers and sequence starts are recorded as input. Plays with these commands require a development build.
+- Remote content edits require `--allow-writes`. Closing the connection discards uncommitted previews.
+
+<!-- Public API: 7cf19a803191fc8e1820a3a1476ab3479209a1ff421e4e3c73e686c3aa11ddb1 -->
+
 ### A-29 - Pick a visible object or editor handle
 
 - Use `renderer.shared(picking).at(x, y)` in canvas CSS pixels. Pass a pane id for a pane-local pick. Shell controls and gizmos take priority over objects and ground.

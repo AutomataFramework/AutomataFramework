@@ -1,8 +1,8 @@
 # A-25c Lantern Bay
 
-**These pictures show [`0216a65a5df126db0d8160c7bc1bb8c80957c79e`](https://github.com/AutomataFramework/AutomataFramework/commit/0216a65a5df126db0d8160c7bc1bb8c80957c79e). They remain provisional until the owner signs off at `[!]` Gate A.**
+**These pictures show [`76e8cf882093beb80fd821108c9f7f3503f69e0e`](https://github.com/AutomataFramework/AutomataFramework/commit/76e8cf882093beb80fd821108c9f7f3503f69e0e). They remain provisional until the owner signs off at `[!]` Gate A.**
 
-Open a PNG at full size. Check the moon, the lighthouse flag and the lamps along the steps in both orientations. The lighthouse stays in the same place when its lamp goes out. With reflected light off, look for darker railings below the beacon and less glow along the water.
+Open a PNG at full size. Check the moon, the lighthouse flag and the lamps along the steps in both orientations. When you switch off the beacon, the wall below it darkens and the doorway stays lit. The lighthouse stays in the same place. With reflected light off, look for darker railings below the beacon and less glow along the water.
 
 | View | CSS pixels | PNG pixels | Vintage, medium |
 | --- | --- | --- | --- |

@@ -27,7 +27,7 @@ type ProjectVite = {
     root: string,
   ): Promise<{ config: { server?: { port?: number } } } | null>
 }
-export async function projectVite(root: string): Promise<ProjectVite> {
+export async function projectVite(root: string): Promise<ProjectVite & { build(options: object): Promise<unknown> }> {
   const resolve = createRequire(join(root, 'package.json')).resolve
   let file: string
   try {
@@ -43,7 +43,9 @@ const system = {
   interfaces: networkInterfaces,
   find: cloudflared,
   tunnel: openTunnel,
-  vite: projectVite,
+  vite(root: string): Promise<ProjectVite> {
+    return projectVite(root)
+  },
   terminal: process.stdin,
 }
 

@@ -1,4 +1,4 @@
-import { decodePng } from '../../lib/png.ts'
+import { decodePng, encodeCleanPng } from '../../lib/png.ts'
 import {
   cleanPixelArt,
   checkPixelArt,
@@ -28,4 +28,13 @@ export function checkedMark(png: Uint8Array, picture: Cleaned, request: PixelArt
     if (picture.width < original.width && picture.height < original.height) return { ...mark, cell: 1 }
   }
   throw Error(problems.map((problem) => problem.message + ' ' + problem.fix).join(' '))
+}
+
+/** Leave an already finished picture byte-identical, including its original PNG encoding. */
+export async function preparePixelPng(bytes: Uint8Array, settings: PixelArtRequest) {
+  if (!checkPixelArt(decodePng(bytes), settings).length) return bytes
+  const picture = await clean(bytes, settings)
+  const problems = checkPixelArt(picture, settings)
+  if (problems.length) throw Error(problems.map((item) => item.message + ' ' + item.fix).join(' '))
+  return encodeCleanPng(picture)
 }

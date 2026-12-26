@@ -9,7 +9,23 @@
 - Use `automata check` to catch unknown skins, overlapping edges and button pictures of different sizes. In development, `screens.check` measures text contrast over the skin.
 - The shell kit's `classes.range` now includes `automata-range`. The shell stylesheet supplies the thumb and track styles for sliders using that class.
 
-<!-- Public API: 74f0fd8f81ed5da8aff95af41f1e41b24cfd5ab1e11cb5137b57f494512adfef -->
+<!-- Public API: 45abf042bf81a74a0f2d20cf3f55765feae9116b3a67ed6f7f899ab2e8ce733a -->
+
+### A-32 - Keep asset settings and check target budgets
+
+- Keep author choices in `content/assets/<id>.meta.json` across re-imports and moves. The asset and its settings share a uid.
+- Check standalone pixel art and embedded GLB pictures. Use `glbPictures` from `@automataframework/art/pixels` to inspect and replace textures in a browser. Run `automata asset prepare` on a listed picture to clean it and create its first settings.
+- Compare triangle, splat, texture, GPU and file sizes with the strictest applicable limits. Use `automata check --target itch` to check one host before exporting.
+
+<!-- Public API: 3a0ace9bdc5671c6c1858668a0e787ae56e930e9a7f34f2ba455396251b49e90 -->
+
+### A-31b - Export a static site or itch.io archive
+
+- Run `automata export web` or `automata export itch` in either starter. The CLI, MCP tool `export_game` and `exportGame.run` report the source hash, packaged files, sizes, limits and digests.
+- Register targets through `ToolModule.targets`. The `export` kind stores target settings and game tags in `config/export.json`. Exports apply those tags after the target tags and keep author files out of the build.
+- Use `packZip` from `@automataframework/tools/sync` to pack an existing folder in a browser.
+
+<!-- Public API: 6a261d2b620ee7937dd470930fb1d2c8a83684648f4c58dc22eb792542bb50b0 -->
 
 ### A-30c - Try changes in a running development game
 

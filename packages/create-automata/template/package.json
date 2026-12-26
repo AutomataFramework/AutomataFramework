@@ -18,6 +18,7 @@
     "rename": "automata rename",
     "shot": "automata shot",
     "smooth": "automata smooth",
+    "export": "automata export",
     "link": "automata link"
   },
   "dependencies": {

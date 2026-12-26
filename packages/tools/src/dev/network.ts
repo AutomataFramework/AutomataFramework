@@ -44,10 +44,10 @@ export function tunnelAddress(output: string) {
   return output.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com(?=\s|$)/i)?.[0]
 }
 
-export function cloudflared(path: string) {
+export function executable(path: string, name: string) {
   for (const directory of path.split(delimiter)) {
     if (!directory) continue
-    const file = join(directory, process.platform === 'win32' ? 'cloudflared.exe' : 'cloudflared')
+    const file = join(directory, process.platform === 'win32' ? name + '.exe' : name)
     try {
       accessSync(file, constants.X_OK)
       return file
@@ -55,6 +55,12 @@ export function cloudflared(path: string) {
       continue
     }
   }
+  return undefined
+}
+
+export function cloudflared(path: string) {
+  const file = executable(path, 'cloudflared')
+  if (file) return file
   throw new Error(
     'Install cloudflared from https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/ and add it to PATH to use --tunnel.',
   )

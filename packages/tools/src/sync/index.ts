@@ -14,6 +14,7 @@ import { diskPath } from '../lib/disk-path.ts'
 import type { FolderFiles } from './files.ts'
 import { historyOf, journal } from './journal.ts'
 
+export { packZip } from './zip.ts'
 export { type FolderFiles, type FolderEntry, memoryFolder } from './files.ts'
 
 function assets(folder: FolderFiles, prefix: string) {

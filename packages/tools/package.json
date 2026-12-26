@@ -41,6 +41,7 @@
     "@automataframework/core": "workspace:*",
     "@modelcontextprotocol/sdk": "1.32.2",
     "commander": "15.1.0",
+    "fflate": "0.8.4",
     "picocolors": "1.1.1",
     "playwright-core": "1.65.1",
     "uqr": "0.1.3",

@@ -1,5 +1,5 @@
 import type { Renderer } from '@automataframework/core'
-import type { BackBuffer2D, Group2D } from '../composition/order.ts'
+import type { BackBuffer2D, Group2D } from '../composition/types.ts'
 import { orderCards } from '../composition/order.ts'
 import { nextSprite, started, spriteShader } from '../renderer/renderer.ts'
 
@@ -29,6 +29,11 @@ export function drawGroup2D(renderer: Renderer, group: Group2D, draw: () => void
 
 /** Freeze the stage at this point. Later draws cannot change the texture a shader reads. */
 export function copyBackBuffer2D(renderer: Renderer, copy: BackBuffer2D = {}): void {
+  if (copy.area) {
+    const { left, top, width, height } = copy.area
+    if (![left, top, width, height].every(Number.isFinite) || width <= 0 || height <= 0)
+      throw RangeError('Use finite coordinates and positive, finite dimensions for the back-buffer area.')
+  }
   const live = started(renderer)
   nextSprite(renderer, live.white, 0, 0, 1, 1, 0)
   live.pool[live.used - 1]!.effect = copy

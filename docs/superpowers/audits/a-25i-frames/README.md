@@ -9,7 +9,7 @@ Each link opens a 1280 × 720 screenshot. Start with the [unchanged A-25c view](
 | View | What to check |
 | --- | --- |
 | [Group](group.png) | Three overlapping cloud sprites cross the moon. The whole cloud has half opacity, including the overlaps. |
-| [Water](water.png) | The ripples mirror the tower and trees above the water line. The shader samples the copy made before the water quad. |
+| [Water](water.png) | The ripples mirror the tower, village and hills above the water line. The shader samples the copy made before the water quad. |
 | [Shadow](shadow.png) | A gull casts a sharp shadow across the tower. Press O to remove the shadow and again to restore it. No bird sprite appears. |
 
 The [example](../../../../examples/lit2d/src/effects.ts) uses the same seed, 317, for all three views. Water covers the steps and omits the path lamps. The shadow view uses a brighter sun and less ambient light for contrast.

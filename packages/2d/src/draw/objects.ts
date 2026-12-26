@@ -1,6 +1,6 @@
 import { clipPicture2D, feelTarget, type Renderer, type SimulationView } from '@automataframework/core'
 import { drawGroup2D, copyBackBuffer2D } from './group.ts'
-import type { Group2D, BackBuffer2D } from '../composition/order.ts'
+import type { Group2D, BackBuffer2D } from '../composition/types.ts'
 import type { Placed } from '../objects/resolve.ts'
 import { drawOnPlane2D, started } from '../renderer/renderer.ts'
 import { drawRect2D, drawCircle2D } from './shapes.ts'

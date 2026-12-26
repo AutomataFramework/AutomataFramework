@@ -1,7 +1,7 @@
 import type { Card } from './order.ts'
 import type { Rectangle } from '@automataframework/core'
 import type { Quad, RenderOwner, GpuTexture, quads } from '@automataframework/core/render'
-import { Color, type Scene, type Camera } from 'three/webgpu'
+import { Color } from 'three/webgpu'
 import { flatView, type PictureView } from '../camera/projection.ts'
 
 function sheet(atlas: GpuTexture, area: Rectangle, alpha = 1): Quad {
@@ -39,7 +39,7 @@ function padded(view: PictureView, margin: number): PictureView {
   }
 }
 
-export function composition(owner: RenderOwner, batch: ReturnType<typeof quads>, scene: Scene, camera: Camera) {
+export function composition(owner: RenderOwner, batch: ReturnType<typeof quads>, render: () => void) {
   const { renderer } = owner
   const pool: GpuTexture[] = []
   let used = 0
@@ -62,7 +62,7 @@ export function composition(owner: RenderOwner, batch: ReturnType<typeof quads>,
     renderer.setRenderTarget(owner.target([target]))
     renderer.autoClear = clear
     batch.prepare(sprites, sprites.length, view.matrix)
-    renderer.render(scene, camera)
+    render()
   }
   function scaledTarget(target: GpuTexture, area: Rectangle, crop: Rectangle) {
     const { width, height } = target.description

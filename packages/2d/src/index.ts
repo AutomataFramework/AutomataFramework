@@ -1,4 +1,4 @@
-export type { Group2D, BackBuffer2D, Occluder2D } from './composition/order.ts'
+export type { Group2D, BackBuffer2D, Occluder2D } from './composition/types.ts'
 export { drawGroup2D, copyBackBuffer2D } from './draw/group.ts'
 export { editorCamera2D, editorModule2D } from './editor/editor.ts'
 export {

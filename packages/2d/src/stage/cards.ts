@@ -7,7 +7,8 @@ import {
   type SimulationView,
 } from '@automataframework/core'
 import type { GpuTexture, Quad } from '@automataframework/core/render'
-import { orderCards, type Occluder2D } from '../composition/order.ts'
+import type { Occluder2D } from '../composition/types.ts'
+import { orderCards } from '../composition/order.ts'
 import { backgroundColor, started, stage2D } from '../renderer/renderer.ts'
 import { gameArea, gameView } from '../camera/projection.ts'
 import type { ModuleOptions2D } from './options.ts'
@@ -150,6 +151,7 @@ function stageLights(renderer: Renderer, objects: Placed[]) {
       const shape = item.components?.occluder2D as Occluder2D | undefined
       if (!shape || !item.visible) return []
       const layer = item.plane ? live.planes.layers.get(item.plane) : live.planes.player
+      if (item.plane && !layer) throw Error('Unknown plane "' + item.plane + '".')
       const position3D = position(renderer, item.position2D.x, item.position2D.y, layer)
       return [
         {

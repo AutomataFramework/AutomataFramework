@@ -17,7 +17,16 @@ import {
   serialize,
 } from '@automataframework/core'
 import { placeOf } from '../src/renderer/position.ts'
-import { label2D, module2D, scene2D, plane2D, shape2D, sprite2D, spriteStyle2D } from '../src/index.ts'
+import {
+  copyBackBuffer2D,
+  label2D,
+  module2D,
+  scene2D,
+  plane2D,
+  shape2D,
+  sprite2D,
+  spriteStyle2D,
+} from '../src/index.ts'
 
 test('only the engine with the offered component accepts it in a scene', async () => {
   const badge = schemaFromJson({ type: 'string' })
@@ -29,6 +38,24 @@ test('only the engine with the offered component accepts it in a scene', async (
   expect(schema.parse(scene)).toEqual(scene)
   expect(scene2D.schema.safeParse(scene).success).toBe(false)
   expect(schema.safeParse({ ...scene, objects: [{ id: 'cat', components: { badge: 2 } }] }).success).toBe(false)
+})
+
+test('a back-buffer crop needs finite coordinates and positive finite dimensions', async () => {
+  const { plan } = await createEngine().build()
+  using renderer = await openRenderer(plan, { parent: {} as HTMLElement })
+  const crop = { left: -2, top: 0, width: 16, height: 12 }
+  for (const invalid of [
+    { left: NaN },
+    { top: Infinity },
+    { width: Infinity },
+    { height: NaN },
+    { width: 0 },
+    { height: 0 },
+    { width: -1 },
+    { height: -1 },
+  ]) {
+    expect(() => copyBackBuffer2D(renderer, { area: { ...crop, ...invalid } })).toThrow(RangeError)
+  }
 })
 
 function floor() {}

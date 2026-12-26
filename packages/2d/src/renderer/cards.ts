@@ -26,7 +26,8 @@ function cardView(owner: import('@automataframework/core/render').RenderOwner) {
   const camera = new OrthographicCamera()
   const scene = new Scene()
   const batch = quads(owner, scene)
-  const pictures = composition(owner, batch, scene, camera)
+  const render = () => renderer.render(scene, camera)
+  const pictures = composition(owner, batch, render)
   let sceneTarget: RenderTexture | undefined
   let runner: ReturnType<typeof filterRunner> | undefined
   let filters: readonly ScreenFilter[] = []
@@ -90,7 +91,7 @@ function cardView(owner: import('@automataframework/core/render').RenderOwner) {
         batch.prepare(sprites, used, matrix, depth)
       }
       renderer.setClearColor(background, 1)
-      if (direct || !frame || !access) return renderer.render(scene, camera)
+      if (direct || !frame || !access) return render()
       const { width: columns, height: rows } = grid ?? frame
       if (sceneTarget?.width !== columns || sceneTarget.height !== rows) {
         reset()
@@ -101,7 +102,7 @@ function cardView(owner: import('@automataframework/core/render').RenderOwner) {
       renderer.setRenderTarget(sceneTarget.target)
       try {
         if (composite) renderer.clear()
-        else renderer.render(scene, camera)
+        else render()
       } finally {
         renderer.setRenderTarget(before)
       }

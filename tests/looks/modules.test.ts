@@ -1,5 +1,13 @@
 import { expect, test } from 'bun:test'
-import { createEngine, createSimulation, coreKinds, sceneLighting, shared } from '@automataframework/core'
+import {
+  projectView,
+  referenceGraph,
+  createEngine,
+  createSimulation,
+  coreKinds,
+  sceneLighting,
+  shared,
+} from '@automataframework/core'
 import { module2D } from '@automataframework/2d'
 import { module3D } from '@automataframework/3d'
 import { vintageLook3D } from '@automataframework/3d/vintage'
@@ -19,7 +27,7 @@ test('both module orders register one pipeline kind and validate shader sources 
     expect(plan.kinds.get('pipelines')).toBe(coreKinds.pipelines)
     expect(plan.kinds.get('emitter')).toBe(coreKinds.emitter)
     const check = plan.kinds.get('shader')!.check!
-    const project = { file: () => undefined, find: () => undefined }
+    const project = projectView(new Map(), referenceGraph(new Map(), plan.kinds))
     for (const source of ['chalk', 'brick']) expect(check({ source, id: 'wall' }, project)).toEqual([])
     expect(check({ source: 'missing', id: 'wall' }, project)).toHaveLength(1)
   }

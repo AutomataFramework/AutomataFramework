@@ -9,6 +9,7 @@ Phase 1 of the framework refactor is complete. `A-06`–`A-13a` have merged thro
 Phases 2 and 3 are complete. [Gate 2](superpowers/audits/gate-2/README.md) passed at `a0fb9409`. The report lists the timing limits and the phone check due at `[!]` Gate A.
 
 Phase 4 includes `A-29` (#620) for meshes, images, rays, gizmos and pane picking. The `A-30b` draft adds the development bridge. A-30c follows with previews and screen checks.
+The `A-31` draft stacks tool modules and content commands on A-30b (#623). Export builds follow in A-31b and extension discovery follows in A-32a.
 
 A-28b (#621) added [walking links, obstacles and optional navigation meshes](examples/navigation3D.json). Agents start using them in M4A and M4B.7.
 

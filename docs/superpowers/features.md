@@ -24,6 +24,18 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Detect a broken save migration | `packages/tools/tests/features/commands/test-states.test.ts` | "check migrates every old save and rejects damage, the wrong version and mismatched expectations" |
 | Reproduce a two-player match on a delayed connection | `packages/shell/tests/features/online-play/preview.test.ts` | "two previews reproduce packet loss, corrections and the same confirmed game" |
 
+## Project tools
+
+| Journey | Test | Title |
+| --- | --- | --- |
+| Add a command to a running MCP session | `packages/tools/tests/features/commands/modules.test.ts` | "A-31 MCP announces a changed list and the same command runs in both clients" |
+| Build generated content before validation | `packages/tools/tests/features/commands/modules.test.ts` | "A-31 check builds before reading the project, in module and step order with equal bytes" |
+| Rebuild watched inputs during development | `packages/tools/tests/features/commands/modules.test.ts` | "A-31 dev builds at startup and sends output changes only to other watching steps" |
+| Create a file with a tool module's schema | `packages/tools/tests/features/commands/modules.test.ts` | "A-31 ToolModule.kinds supplies the schema and path for create" |
+| Check a project with a tool module | `packages/tools/tests/features/commands/modules.test.ts` | "A-31 ToolModule.checks reports a finding from the project view" |
+| Create, delete and undo content | `packages/tools/tests/features/commands/content.test.ts` | "A-31 every registered kind restores the folder on delete and on each undo" |
+| Add code to a custom game | `packages/tools/tests/features/commands/scaffold.test.ts` | "new: MCP leaves custom entry code alone and shows both lines" |
+
 ## Development bridge
 
 | Journey | Test | Title |

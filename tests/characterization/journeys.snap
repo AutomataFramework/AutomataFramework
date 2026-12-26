@@ -782,6 +782,7 @@
   "shell/tests/journeys/game-speed.spec.ts / 8: the same inputs give the same state at 50% as at 100%, and a save made at 50% loads at 100% the same",
   "shell/tests/journeys/held-online.spec.ts / an online Select hold idles one player while the peer keeps moving",
   "shell/tests/journeys/helpers-agree.spec.ts / the helpers script ends on the hash Bun pinned, in this browser engine",
+  "shell/tests/journeys/host.spec.ts / browser host conforms and a memory game recovers a lost device without restarting",
   "shell/tests/journeys/hud-count.spec.ts / 10c-hud: Time clears Stars, a right count and Pause at 360 by 640, text 0",
   "shell/tests/journeys/hud-count.spec.ts / 10c-hud: Time clears Stars, a right count and Pause at 360 by 640, text 2",
   "shell/tests/journeys/hud-count.spec.ts / 12: a count of 3 shows outlines, fills one as a star is caught, and is read as \"Stars 1 of 3\"",

@@ -3,16 +3,20 @@ import { request } from '../events/effects.ts'
 import { takeEffects } from '../simulation/run.ts'
 import { clamp } from '../numbers/numbers.ts'
 
-const buzzes = request<number>('buzzes', 64)
+const buzzes = request<{ milliseconds: number; paired: boolean }>('buzzes', 64)
 
-/**
- * Ask the shell to vibrate for 1 to 1000 milliseconds. Nonpositive durations do nothing.
- */
+/** Vibrate for 1 to 1000 milliseconds. Nonpositive durations do nothing. */
 export function buzz(simulation: Simulation, ms: number): void {
   if (!(ms > 0)) return
-  simulation.emit(buzzes, clamp(Math.round(ms), 1, 1000))
+  simulation.emit(buzzes, { milliseconds: clamp(Math.round(ms), 1, 1000), paired: false })
 }
 
-export function takeBuzzes(simulation: Simulation | undefined): number[] {
-  return simulation ? takeEffects(simulation, buzzes) : []
+// Older consumers read phone pulses separately. Hosts already receive the corresponding rumble.
+export function pairedBuzz(simulation: Simulation, milliseconds: number): void {
+  simulation.emit(buzzes, { milliseconds, paired: true })
+}
+
+export function takeBuzzes(simulation: Simulation | undefined, only?: 'standalone'): number[] {
+  const pulses = simulation ? takeEffects(simulation, buzzes) : []
+  return pulses.filter((item) => !only || !item.paired).map((item) => item.milliseconds)
 }

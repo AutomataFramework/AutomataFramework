@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { downloads } from '../../../src/api/downloads.ts'
+import { deliverFile } from '../../../src/platform/delivery.ts'
 
 function fakePage() {
   const clicked: { href: string; download: string }[] = []
@@ -22,11 +22,9 @@ function fakePage() {
 
 test('not sandboxed: a saved file goes to the downloads under its name', async () => {
   const fake = fakePage()
-  const files = downloads(() => fake.page, fake.links)
+  const deliver = deliverFile(() => fake.page, fake.links)
   const file = new Blob(['picture'], { type: 'image/png' })
-  await files.saveFile(file, 'round.png')
-  expect(files.sandboxed).toBe(false)
-  expect(files.hostName).toBeUndefined()
+  expect(await deliver(file, 'round.png')).toEqual({ how: 'device' })
   expect(fake.made).toEqual([file])
   expect(fake.clicked).toEqual([{ href: 'blob:file-1', download: 'round.png' }])
 })

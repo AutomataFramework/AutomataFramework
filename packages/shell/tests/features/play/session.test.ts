@@ -101,7 +101,7 @@ function sessionFor<GameState>(
   store = memory(),
   more: Pick<
     Parameters<typeof createSession<GameState>>[0],
-    'episodes' | 'readEpisode' | 'seats' | 'keepsRounds' | 'prepareLoad'
+    'episodes' | 'readEpisode' | 'seats' | 'keepsRounds' | 'prepareLoad' | 'flush' | 'saved'
   > & {
     own?: ReturnType<typeof createSimulationHost>
     runEnded?(): void
@@ -118,6 +118,8 @@ function sessionFor<GameState>(
   made.push(own)
   const session = createSession({
     game: playedGame,
+    ...(more.flush && { flush: more.flush }),
+    ...(more.saved && { saved: more.saved }),
     prepareLoad: more.prepareLoad,
     keepsRounds: more.keepsRounds === true,
     episodes: more.episodes,
@@ -1337,4 +1339,28 @@ test('a portal freezes play time and recording at the tick boundary until activa
   expect(active).toBe('yard')
   expect(session.state().tick).toBe(3)
   expect(session.played()).toBe(3)
+})
+
+test('manual saves announce success only after durability and report failure without a saving sign', async () => {
+  const results: boolean[] = []
+  let pending = Promise.withResolvers<void>()
+  const { session, saved } = sessionFor(game, memory(), {
+    flush: () => pending.promise,
+    saved: (ok) => results.push(ok),
+  })
+  session.advance()
+  expect(session.saveInto('1')).toBe(true)
+  expect(results).toEqual([])
+  expect(saved).toEqual([])
+  pending.resolve()
+  await pending.promise
+  expect(results).toEqual([true])
+  expect(saved).toEqual(['1'])
+  pending = Promise.withResolvers<void>()
+  expect(session.saveInto('2')).toBe(true)
+  pending.reject(Error('disk full'))
+  await pending.promise.catch(() => {})
+  expect(results).toEqual([true, false])
+  expect(saved).toEqual(['1'])
+  expect(session.cannotKeep.get()).toBe(true)
 })

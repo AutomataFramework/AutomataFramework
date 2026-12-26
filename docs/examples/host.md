@@ -1,0 +1,16 @@
+# Start a game with an in-memory host
+
+Use the same game definition for the browser and for tests. The browser host is the default. The memory host keeps saves and settings until you discard it.
+
+```ts
+import { memoryHost } from '@automataframework/core'
+import { startGame } from '@automataframework/shell'
+import { game } from './game.ts'
+
+const host = memoryHost({ owned: ['brass-key'] })
+await startGame(game, { host })
+```
+
+Read `start.owned` in the game's start function. A recorded play includes the items available at the start, so replaying it does not require the store. Send later changes that affect gameplay through recorded commands.
+
+When implementing a host, run `await hostSuite(makeHost)` on an isolated test instance. Storage receives the existing `automata:<game-id>:` keys. Queue writes synchronously and reject `flush()` if they cannot be kept. The shell waits for that confirmation before reporting a successful save.

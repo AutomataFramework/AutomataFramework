@@ -5,10 +5,10 @@ import { safeBoxOf, safeSides } from '../../../src/page/safe-box.ts'
 
 test("on the page itself each side is the page's own word for it, else the device's notch, else 0", () => {
   expect(safeSides({ page: true, covered: { top: false, bottom: false } })).toEqual({
-    '--safe-top': 'var(--automata-safe-top, env(safe-area-inset-top, 0px))',
-    '--safe-right': 'var(--automata-safe-right, env(safe-area-inset-right, 0px))',
-    '--safe-bottom': 'var(--automata-safe-bottom, env(safe-area-inset-bottom, 0px))',
-    '--safe-left': 'var(--automata-safe-left, env(safe-area-inset-left, 0px))',
+    '--safe-top': 'var(--automata-safe-top, 0px)',
+    '--safe-right': 'var(--automata-safe-right, 0px)',
+    '--safe-bottom': 'var(--automata-safe-bottom, 0px)',
+    '--safe-left': 'var(--automata-safe-left, 0px)',
   })
 })
 
@@ -25,8 +25,8 @@ test('a side the top bar or the controls strip meets is 0: the bar or the strip 
   const sides = safeSides({ page: true, covered: { top: true, bottom: true } })
   expect(sides['--safe-top']).toBe('0px')
   expect(sides['--safe-bottom']).toBe('0px')
-  expect(sides['--safe-left']).toContain('safe-area-inset-left')
-  expect(sides['--safe-right']).toContain('safe-area-inset-right')
+  expect(sides['--safe-left']).toContain('--automata-safe-left')
+  expect(sides['--safe-right']).toContain('--automata-safe-right')
 })
 
 test("the safe box is the probe's place in the game box's pixels", () => {
@@ -51,5 +51,5 @@ function files(dir: string): string[] {
 test('criterion 6: one file of the shell knows the notch (safe-area-inset); every other part reads the variables', () => {
   const src = `${import.meta.dir}/../../../src`
   const knowing = files(src).filter((file) => readFileSync(join(src, file), 'utf8').includes('safe-area-inset'))
-  expect(knowing).toEqual([join('page', 'safe-box.ts')])
+  expect(knowing).toEqual([join('platform', 'screen.ts')])
 })

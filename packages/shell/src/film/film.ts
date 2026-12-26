@@ -4,6 +4,7 @@ import type { ShownFrame } from '../frames/shown.ts'
 import { watchFrame } from '../film-layer/layout.ts'
 import {
   type Ask,
+  type HostPort,
   type SimulationHost,
   type Listener3D,
   takeListener3D,
@@ -15,7 +16,7 @@ import {
   ticksPerSecond,
 } from '@automataframework/core'
 import { atom } from 'nanostores'
-import type { Files, Film } from '../host/host.ts'
+import type { Film } from '../host/host.ts'
 import type { ReplayPort, Viewer } from '../replay/viewer.ts'
 import type { Settings } from '../settings/settings.ts'
 import { mixDown, sampleRate, soundPlan } from '../sound/mixdown.ts'
@@ -41,13 +42,21 @@ export function createFilm<GameState>(parts: {
   settings: { all(): Settings }
   sound: { buffer(id: string): AudioBuffer | undefined }
   /** Where a saved file goes: the one seam for files. */
-  where: Files
+  deliver: HostPort['deliver']
+  visible(): Promise<void>
+  refused(reason: string): void
   /** The game's id, which starts each file's name. */
   name: string
   media?: () => Promise<Media>
   now?: () => Date
 }): Film {
   const { stage, viewer, shown } = parts
+  async function deliver(file: Blob, name: string) {
+    const result = await parts.deliver(file, name)
+    if (result.how !== 'refused') return true
+    parts.refused(result.reason)
+    return false
+  }
   const media = parts.media ?? loadMedia
   const now = parts.now ?? (() => new Date())
   // Asked for when a replay first shows its buttons, and kept; asked for again only if that load failed.
@@ -171,9 +180,13 @@ export function createFilm<GameState>(parts: {
       if (was.playing) viewer.command('play-or-pause')
       stopped = false
       saved.set(null)
-      const layout = watchFrame(stage.canvas, () => {
-        stopped = true
-      })
+      const layout = watchFrame(
+        stage.canvas,
+        () => {
+          stopped = true
+        },
+        parts.visible,
+      )
       const gameOnly = parts.settings.all().saveGameOnly
       const frame = frameCopy(stage, gameOnly, true)
       shown?.keep(port.first)
@@ -185,8 +198,7 @@ export function createFilm<GameState>(parts: {
         flushSync()
         const made = await film(port, layout, frame)
         if (stopped) return
-        if (made) await parts.where.saveFile(made, fileName(parts.name, now(), 'mp4'))
-        if (made) say(gameOnly, 'video')
+        if (made && (await deliver(made, fileName(parts.name, now(), 'mp4')))) say(gameOnly, 'video')
       } catch (error) {
         console.warn('The video could not be made, so nothing was saved.', error)
       } finally {
@@ -213,8 +225,7 @@ export function createFilm<GameState>(parts: {
       still.copy()
       const picture = await new Promise<Blob | null>((done) => still.canvas.toBlob(done, 'image/png'))
       if (!picture) return
-      await parts.where.saveFile(picture, fileName(parts.name, now(), 'png', at - first))
-      say(gameOnly, 'picture')
+      if (await deliver(picture, fileName(parts.name, now(), 'png', at - first))) say(gameOnly, 'picture')
     },
     stop: (): void => void (stopped = true),
   }

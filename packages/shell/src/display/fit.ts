@@ -49,7 +49,7 @@ export function fitStage(
   api: { view(): unknown },
 ) {
   const { safeBox } = openSafeBox(box, page)
-  const uncovered = watchUncovered(box, stage.setUncoveredArea)
+  const uncovered = watchUncovered(box, (area) => stage.setUncoveredArea(area))
   let touch: Thumbs | undefined
   const thumbs = (): number =>
     touch?.shown.get() && box.clientHeight > box.clientWidth ? thumbRoom(touch.drawn.get(), safeBox.get()) : 0
@@ -76,6 +76,10 @@ export function fitStage(
     }
   }
   return {
+    refit() {
+      uncovered.invalidate()
+      fit()
+    },
     actionRow: { update, read: uncovered.row },
     fit,
     clearHud(): void {

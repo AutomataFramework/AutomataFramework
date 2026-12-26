@@ -1,13 +1,5 @@
 const stop = (event: Event): void => event.preventDefault()
 
-export function inFrame(): boolean {
-  try {
-    return window.self !== window.top
-  } catch {
-    return true
-  }
-}
-
 const editable = 'input,textarea,select,[contenteditable=""],[contenteditable="true"]'
 
 function stopOutsideEditor(event: Event): void {
@@ -22,9 +14,9 @@ function stopOutsideEditor(event: Event): void {
 export function quietBrowser(
   box: HTMLElement,
   doc: Document = document,
-  options: { waitForPress?: boolean } = {},
+  options: { waitForPress?: boolean; framed?: boolean } = {},
 ): { lockTouch(): void } {
-  const framed = inFrame()
+  const framed = options.framed
   for (const element of [doc.documentElement, doc.body]) {
     if (!framed) element.style.overscrollBehavior = 'none'
     element.style.overflow = 'hidden'

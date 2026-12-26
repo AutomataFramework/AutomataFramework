@@ -1,6 +1,5 @@
-import type { LoadedManifest } from '@automataframework/core'
+import type { LoadedManifest, HostPort } from '@automataframework/core'
 import { atom, type ReadableAtom } from 'nanostores'
-import { inFrame } from '../page/gestures.ts'
 
 type Way = LoadedManifest['orientations']
 type Device = { coarse: boolean; ownsScreen: boolean; held: Way; locked: boolean; dismissed: boolean }
@@ -16,10 +15,10 @@ export function turnOf(way: Way, device: Device) {
     : 'fine'
 }
 
-export function watchTurn(way: Way, full: ReadableAtom<boolean>) {
+export function watchTurn(way: Way, full: ReadableAtom<boolean>, display: HostPort['screen'], framed: boolean) {
   const asking = atom(false)
   const pointer = window.matchMedia('(pointer: coarse)')
-  const orientation = screen.orientation as (ScreenOrientation & { lock?(way: Way): Promise<void> }) | undefined
+  const orientation = screen.orientation
   let dismissed = false
   let locked = false
   let request = 0
@@ -28,7 +27,7 @@ export function watchTurn(way: Way, full: ReadableAtom<boolean>) {
     asking.set(
       turnOf(way, {
         coarse: pointer.matches,
-        ownsScreen: full.get() || !inFrame(),
+        ownsScreen: full.get() || !framed,
         held: landscape ? 'landscape' : 'portrait',
         locked,
         dismissed,
@@ -47,28 +46,21 @@ export function watchTurn(way: Way, full: ReadableAtom<boolean>) {
       true,
     )
   function start() {
-    if (way === 'both') return
-    window.addEventListener('resize', check)
+    if (!way || way === 'both') return
+    display.onChange(check)
     pointer.addEventListener('change', check)
-    orientation?.addEventListener('change', check)
     full.subscribe((on) => {
       const attempt = ++request
-      if (on && pointer.matches && !dismissed && orientation?.lock) {
+      if (on && pointer.matches && !dismissed) {
         locked = true
-        void Promise.resolve()
-          .then(() => orientation.lock?.(way))
-          .catch(() => {
-            if (attempt !== request) return
-            locked = false
-            check()
-          })
+        void display.lockOrientation(way).then((granted) => {
+          if (attempt !== request) return
+          locked = granted
+          check()
+        })
       } else if (locked) {
         locked = false
-        try {
-          orientation?.unlock?.()
-        } catch {
-          // Some browsers already released the lock on exit.
-        }
+        void display.lockOrientation('any')
       }
       check()
     })

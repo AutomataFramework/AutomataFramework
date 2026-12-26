@@ -295,6 +295,14 @@ export function createSettings(
   return {
     /** The settings as a store (Observer): Svelte reads it with `$`, and anything else with `subscribe`. */
     store: current as ReadableAtom<Settings>,
+    /** Controls are content. Their defaults arrive after the settings needed to build the engine. */
+    configureControls(defaults: Bindings[], layout: typeof layouts, names: Action[]) {
+      base.bindings = structuredClone(defaults)
+      layouts = layout
+      actions = names
+      const raw = store.get(key)
+      if (raw !== null) current.get().bindings = decode(raw).bindings
+    },
     all: (): Settings => current.get(),
     get: <Key extends SettingName>(name: Key): Settings[Key] => current.get()[name],
     set<Key extends SettingName>(name: Key, value: Settings[Key]): void {

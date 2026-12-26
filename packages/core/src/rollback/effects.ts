@@ -38,11 +38,11 @@ export function collectEffects(
     })
   }
   const sounds = fresh('sound', takeSounds(simulation))
-  const buzzes = fresh('buzz', takeBuzzes(simulation))
+  const buzzes = fresh('buzz', takeBuzzes(simulation, 'standalone'))
   const popups = fresh('popup', takePopupDetails(simulation))
   const cues = fresh('cue', takeCues(simulation))
   const feedback = fresh('feedback', takeFeedback(simulation)).filter((item) => {
-    if (!('strength' in item)) return true
+    if (item.type === 'rumble' || !('strength' in item)) return true
     const previous = peaks.get(item.type) ?? 0
     if (item.strength <= previous) return false
     peaks.set(item.type, item.strength)

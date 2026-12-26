@@ -5,7 +5,7 @@ import { type SoundOptions, type Heard, type Listener2D, takeListener2D, placeSo
 import { type Listener3D, takeListener3D, placeSound3D } from '../requests/sound-position-3d.ts'
 import { clamp } from '../numbers/numbers.ts'
 import { hostOf, type SimulationHost as GameContext } from '../world/host.ts'
-import { type Order, createDirector, fadeLevel } from '../requests/director.ts'
+import { type Order, createDirector, fadeLevel } from './director.ts'
 import { type QueuedTrack, takeSounds } from '../requests/queue.ts'
 import { seededRandom } from '../numbers/random.ts'
 import { createVoices, pitchSpread } from './voices.ts'
@@ -68,7 +68,7 @@ export function createAudio() {
     }
     return buffer
   }
-  const source = (buffer: AudioBuffer, volume: number, bus: Bus, pan?: number) => {
+  const source = (buffer: AudioBuffer, volume: number, bus: Bus, pan?: number, output = buses[bus]) => {
     const node = context.createBufferSource()
     node.buffer = buffer
     const gain = context.createGain()
@@ -78,7 +78,7 @@ export function createAudio() {
     if (panner) {
       panner.pan.value = pan ?? 0
       gain.connect(panner).connect(buses[bus])
-    } else gain.connect(buses[bus])
+    } else gain.connect(output)
     started += 1
     return { node, gain, panner }
   }
@@ -164,21 +164,37 @@ export function createAudio() {
 
   const lengthOf = (id: string): number => bufferOf(id)?.duration ?? 0
   const directors = { music: createDirector(lengthOf), background: createDirector(lengthOf) }
-  const tracks: Record<TrackBus, Map<string, { node: AudioBufferSourceNode; gain: GainNode }>> = {
+  type ActiveTrack = { voices: ReturnType<typeof source>[]; levels: number[]; gain: GainNode }
+  const tracks: Record<TrackBus, Map<string, ActiveTrack>> = {
     music: new Map(),
     background: new Map(),
   }
   /** Carries out what a bus's director decided: gain ramps, start places and stops. */
-  function carry(bus: TrackBus, orders: Order[]): void {
+  function carry(bus: TrackBus, orders: Order[], layers?: QueuedTrack['options']['layers']): void {
     for (const order of orders) {
       if ('start' in order) {
-        const track = source(bufferOf(order.start) as AudioBuffer, 0, bus)
-        track.node.loop = true
-        track.node.start(order.at, order.offset)
-        tracks[bus].set(order.start, track)
+        const envelope = layers && context.createGain()
+        envelope?.connect(buses[bus])
+        const parts = layers ?? [{ sound: order.start, gain: 0 }]
+        const sourcesForTrack = parts.map(({ sound, gain }) => {
+          const buffer = bufferOf(sound)!
+          const voice = source(buffer, gain, bus, undefined, envelope)
+          voice.node.loop = true
+          voice.node.start(order.at, order.offset % buffer.duration)
+          return voice
+        })
+        tracks[bus].set(order.start, {
+          voices: sourcesForTrack,
+          levels: parts.map(({ gain }) => gain),
+          gain: envelope ?? sourcesForTrack[0]!.gain,
+        })
       } else if ('fade' in order) {
         const gain = tracks[bus].get(order.fade)?.gain.gain
         gain?.cancelScheduledValues(order.at)
+        if (order.until === order.at) {
+          gain?.setValueAtTime(order.to, order.at)
+          continue
+        }
         gain?.setValueAtTime(order.from, order.at)
         // The equal-power curve in short straight steps, which every browser ramps the same way.
         for (let step = 1; step <= fadeSteps; step += 1) {
@@ -187,7 +203,7 @@ export function createAudio() {
           gain?.linearRampToValueAtTime(fadeLevel(order.from, order.to, progress), when)
         }
       } else {
-        tracks[bus].get(order.stop)?.node.stop()
+        for (const { node } of tracks[bus].get(order.stop)?.voices ?? []) node.stop()
         tracks[bus].delete(order.stop)
       }
     }
@@ -197,7 +213,19 @@ export function createAudio() {
     const now = context.currentTime
     if (track.id === undefined) carry(track.track, director.stop(now))
     // A track that is not loaded keeps what plays.
-    else if (ready(track.id)) carry(track.track, director.play(track.id, track.options, now))
+    else {
+      const { layers } = track.options
+      if (layers ? !layers.length || !layers.every((layer) => ready(layer.sound)) : !ready(track.id)) return
+      carry(track.track, director.play(track.id, track.options, now), layers)
+      const active = tracks[track.track].get(track.id)
+      if (!active) return
+      layers?.forEach(({ gain }, index) => {
+        const volume = active.voices[index]?.gain.gain
+        if (!volume || active.levels[index] === gain) return
+        volume.setValueAtTime(gain, now)
+        active.levels[index] = gain
+      })
+    }
   }
   const settle = (): void => {
     for (const bus of ['music', 'background'] as const) carry(bus, directors[bus].settle(context.currentTime))

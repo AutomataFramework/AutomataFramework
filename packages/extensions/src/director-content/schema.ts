@@ -20,7 +20,7 @@ const pacing = z.strictObject({
       z.strictObject({
         id: recordId,
         event: field(name, { label: 'Event' }),
-        amount: field(z.number(), { label: 'Increase', unit: 'share' }),
+        amount: field(z.number().nonnegative(), { label: 'Increase', unit: 'share' }),
       }),
     )
     .superRefine(uniqueIds),
@@ -36,7 +36,18 @@ const pacing = z.strictObject({
         then: actions('Then'),
       }),
     )
-    .superRefine(uniqueIds),
+    .min(1)
+    .superRefine(uniqueIds)
+    .superRefine((bands, check) => {
+      for (const [index, band] of bands.entries()) {
+        if (index ? band.from > bands[index - 1]!.from : band.from === 0) continue
+        check.addIssue({
+          code: 'custom',
+          path: [index, 'from'],
+          message: 'Start the first band at zero and give each later band a higher threshold.',
+        })
+      }
+    }),
   restTicks: ticks('Rest'),
 })
 export const directorSchema = z

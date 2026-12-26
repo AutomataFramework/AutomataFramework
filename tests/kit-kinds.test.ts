@@ -30,6 +30,7 @@ import {
   sequenceKind,
   directorKind,
   missionKind,
+  musicKind,
   scheduleKind,
 } from './lib/content-kinds.ts'
 import { kindOf, text } from './lib/content-files.ts'
@@ -46,6 +47,7 @@ test('the public sequence keeps stable step ids and exposes its editor fields', 
 for (const definition of [
   directorKind,
   missionKind,
+  musicKind,
   scheduleKind,
   coreKinds.worldState,
   testStateKind,

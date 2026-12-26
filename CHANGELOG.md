@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-28a - Blend spaces, pose corrections and property tracks
+
+- Use [blend spaces](docs/examples/animation3D.json) to mix 3D clips along one or two parameters. Set `sync` to keep clips at the same phase. Read point shares with `blendWeights3D`.
+- List modifiers in execution order. Only `twoBoneIK` moves joints today. The checker names the milestone for each other solver and shows which modifiers share a joint.
+- Animate numeric trait or scene object fields in [sprite clips](docs/examples/clip2D.json) or [joint clips](docs/examples/clip3D.json). An easing curve or `step` applies from its key to the next key.
+
+<!-- Public API: 715ff91a4f8af45d65da7e2c8eeea9590d064d5df71b197fa9183a9b744e1100 -->
+
 ### A-28 · Animation and scene interactions
 
 - Start [sprite states](docs/examples/animation2D.json) with `playAnimation2D` on a stage or world sprite. Start [joint states](docs/examples/animation3D.json) with `playAnimation3D` on a figure. Set parameters in code or with the `animation` action. Both fire clip markers on game ticks.

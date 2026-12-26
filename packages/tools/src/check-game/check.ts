@@ -1,3 +1,4 @@
+import { animationProblems } from './animation.ts'
 import { type ContentSet, type EnginePlan, type Extension, type Problem, planFor } from '@automataframework/core'
 import type { Loaded } from '../check-words/words.ts'
 import { codeFiles, gameFile, gameOf } from './code.ts'
@@ -41,5 +42,9 @@ export async function gameProblems(cwd: string, { files, extensions, content, fi
     problems.push(...requiredTraitProblems(cwd, plan, code, fix, say))
     if (content) problems.push(...(await playerProblems(cwd, game, content, code, say)))
   }
-  return [...triggerProblems(files, extensions, plan?.events, code), ...problems]
+  return [
+    ...animationProblems(files, plan, say),
+    ...triggerProblems(files, extensions, plan?.events, code),
+    ...problems,
+  ]
 }

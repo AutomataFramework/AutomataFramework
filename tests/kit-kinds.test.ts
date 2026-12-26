@@ -51,6 +51,19 @@ for (const definition of [directorKind, missionKind, scheduleKind, coreKinds.wor
     expect(Object.keys(shape?.properties ?? {})).toMatchSnapshot()
   })
 }
+test('blend states refer to local spaces and their points refer to clip files', () => {
+  const files = new Map<string, Json>(
+    ['animation3D', 'clip3D', 'nod'].map((name) => [name + '.json', JSON.parse(example(name))]),
+  )
+  const refs = referenceGraph(files, projectKinds(contentKinds)).edges.filter(
+    (edge) => edge.file === 'animation3D.json',
+  )
+  expect(refs.map((edge) => [edge.id, edge.found])).toEqual([
+    ['wave', true],
+    ['nod', true],
+    ['wave', true],
+  ])
+})
 const kinds = projectKinds(contentKinds)
 test('a mission links its sequence and a director links its parent phases', () => {
   const files = new Map<string, Json>(

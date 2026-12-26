@@ -32,7 +32,7 @@ export function processModels(cwd: string, content: Content, reader: SceneModule
   const selected = figures.filter((entry) => !request?.id || request.id === entry.id)
   const problems = reader.figureModelProblems3D!({
     ...content,
-    manifest: { ...manifest, content: selected },
+    manifest: { ...manifest, content: request ? selected : manifest.content },
     readModelBytes: (path) =>
       request && !manifest.assets.some((asset) => asset.path === path) ? undefined : read(path),
   })

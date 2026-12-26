@@ -33,7 +33,13 @@ export { readFigure3D, loadFigures3D, type Figure3D, type Figures3D } from './fi
 export { giveFigures3D, stepFigures3D, spawnFigure3D } from './figure-content/play.ts'
 export { playClip3D, placeFigure3D, type FigurePlacement3D } from './figure-content/play.ts'
 export { figureCheck3D, figureModelProblems3D } from './figure-content/check.ts'
-export * from './pose/solver.ts'
+export {
+  createPoseSolver3D,
+  poseSolverLayer3D,
+  type PoseSolverSettings3D,
+  type PoseSolverState3D,
+  type PoseIntent3D,
+} from './pose/solver.ts'
 export { fadeSweep3D } from './cameras/sweep.ts'
 export { cameraSweep3D } from './cameras/collision.ts'
 export { springArm3D, type SpringArm3D } from './cameras/arm.ts'
@@ -78,6 +84,9 @@ export { cameraFades3D, type CameraDirector3D, cameraRig3D, useCamera3D, release
 export {
   animation3D,
   type AnimationFile3D,
+  type BlendSpace3D,
+  type SkeletonModifier3D,
+  type ModifierTarget3D,
   playAnimation3D,
   setAnimation3D,
   clipMarker3D,
@@ -89,3 +98,5 @@ export {
   addEffectorEffect3D,
   type Interact3D,
 } from '@automataframework/core'
+
+export { blendWeights3D } from './animation/blend.ts'

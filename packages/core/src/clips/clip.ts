@@ -20,7 +20,7 @@ const key = z.strictObject({
   id: recordId,
   at: field(z.int().nonnegative(), { label: 'Time', unit: 'tick' }),
   value: field(z.number(), { label: 'Value', unitless: 'Defined by the target field' }),
-  ease: field(z.enum([...(Object.keys(eases) as EaseName[]), 'step']).optional(), { label: 'Ease' }),
+  ease: field(z.enum([...(Object.keys(eases) as EaseName[]), 'step'] as const).optional(), { label: 'Ease' }),
 })
 const targetField = field(name, { label: 'Field' })
 const track = z.strictObject({
@@ -29,7 +29,15 @@ const track = z.strictObject({
     z.strictObject({ trait: field(name, { label: 'Trait' }), field: targetField }),
     z.strictObject({ object: field(name, { label: 'Object' }), field: targetField }),
   ]),
-  keys: z.array(key).superRefine(uniqueIds).readonly(),
+  keys: z
+    .array(key)
+    .min(1)
+    .superRefine(uniqueIds)
+    .refine(
+      (keys) => keys.every(({ at }, index) => !index || at > keys[index - 1]!.at),
+      'Put keys in increasing tick order.',
+    )
+    .readonly(),
 })
 const schema = z
   .strictObject({

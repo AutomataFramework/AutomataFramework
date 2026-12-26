@@ -693,8 +693,12 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Find a hole even when both layers are white. | `packages/3d/tests/features/bake/layer-leaks.test.ts` | "a hole in a white coat reveals a white body while an intact coat passes" |
 | Identify missing splats independently of mesh faults. | `packages/3d/tests/features/bake/layer-leaks.test.ts` | "removing coat splats exposes the inner layer only in the splat report" |
 | Share an [outfit](../examples/outfit3D.json) and [hair](../examples/hair3D.json) between recipes | `tests/character-kinds.test.ts` | "listed clothes and hair bake exactly like the inline recipe" |
+| Mix clips by [speed](../examples/animation3D.json) | `tests/animation.test.ts` | "blend shares cover a line, a field and degenerate hulls" |
+| Synchronize clips by phase | `tests/animation.test.ts` | "synchronized samples share phase across unequal clip lengths" |
+| Reach targets after mixing the pose | `tests/animation.test.ts` | "two-bone corrections reach positions, subjects and sockets in file order" |
+| Move numbers in [ticks](../examples/clip2D.json) or [frames](../examples/clip3D.json) | `tests/animation.test.ts` | "frame and tick tracks agree after a seek and rollback at three draw rates" |
 | Play [sprite states](../examples/animation2D.json) on either stage and [joint states](../examples/animation3D.json) on a figure | `tests/animation.test.ts` | "one state graph crosses the same markers on stage sprites, world sprites and joints at three draw rates" |
-| Draw at three rates with one marker schedule | `packages/2d/tests/features/run/webgpu.spec.ts` | "clip markers keep their ticks at 30, 60 and 144 draws per second" |
+| Draw at three rates with one marker schedule | `packages/2d/tests/features/run/webgpu.spec.ts` | "clip markers and property tracks keep their ticks at 30, 60 and 144 draws per second" |
 | Enter a volume and use a nearby option as a starter player or an entity | `tests/starter-scene.test.ts` | "starter only starts sequences for the player entering and using the right zone" |
 | Apply wind and switch every shape on a body | `tests/effectors.test.ts` | "wind pushes a rigid body and a collider action saves every disabled shape" |
 | Make speech cues from subtitles and recorded markers | `packages/characters-3d/tests/mouth.test.ts` | "text is NFC, non-Latin letters open and close once, and sound markers keep their offsets" |

@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "id": "nod",
+  "uid": "uid://9e4jea0jol71m",
+  "kind": "clip3D",
+  "source": {
+    "model": "keeper-body",
+    "clip": "Nod"
+  },
+  "framesPerSecond": 24,
+  "loop": false,
+  "markers": []
+}

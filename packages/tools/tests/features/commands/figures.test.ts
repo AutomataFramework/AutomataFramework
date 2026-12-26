@@ -96,3 +96,52 @@ test('FIG-17 check rejects a splat-only figure model once even when a clip share
   expect(result.said).toContain('public/body.glb')
   expect(result.said.split('body.glb has no triangle mesh.')).toHaveLength(2)
 })
+
+test('check notes ordered modifiers and rejects a missing joint in the playing rig', async () => {
+  const { root } = fixture()
+  const path = join(root, 'public/automata.json')
+  const manifest = JSON.parse(readFileSync(path, 'utf8'))
+  const wave = {
+    kind: 'clip3D',
+    id: 'wave',
+    format: 1,
+    source: { model: 'body', clip: 'Wave' },
+    framesPerSecond: 24,
+    loop: true,
+    markers: [],
+  }
+  const correction = {
+    type: 'twoBoneIK',
+    root: 'spineLower',
+    middle: 'upperArmLeft',
+    tip: 'handLeft',
+    target: { subject: 'switch' },
+  }
+  const gesture = {
+    kind: 'animation3D',
+    format: 1,
+    id: 'gesture',
+    parameters: {},
+    layers: [{ id: 'body', start: 'one', states: [{ id: 'one', clip: 'wave' }], transitions: [] }],
+    modifiers: [
+      { ...correction, id: 'first' },
+      { ...correction, id: 'last' },
+      { type: 'physicalBone', joints: ['head'], blend: 0, id: 'fall' },
+    ],
+  }
+  for (const file of [wave, gesture]) {
+    const entry = { kind: file.kind, id: file.id, path: 'content/' + file.id + '.json' }
+    manifest.content.push(entry)
+    writeFileSync(join(root, 'public', entry.path), JSON.stringify(file))
+  }
+  writeFileSync(path, JSON.stringify(manifest))
+  const good = await cli(root, ['check', '--write'])
+  expect(good.code, good.said).toBe(0)
+  expect(good.said).toContain('upperArmLeft in order: first then last')
+  expect(good.said).toContain('M4B.7')
+  const file = join(root, 'public/content/gesture.json')
+  writeFileSync(file, readFileSync(file, 'utf8').replace('"head"', '"nose"'))
+  const bad = await cli(root, ['check'])
+  expect(bad.code).toBe(1)
+  expect(bad.said).toContain('missing joint "nose"')
+})

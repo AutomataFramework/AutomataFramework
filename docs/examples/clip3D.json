@@ -30,13 +30,13 @@
         {
           "id": "off",
           "at": 0,
-          "value": 0
+          "value": 0,
+          "ease": "inQuad"
         },
         {
           "id": "on",
           "at": 12,
-          "value": 1,
-          "ease": "inQuad"
+          "value": 1
         }
       ]
     }

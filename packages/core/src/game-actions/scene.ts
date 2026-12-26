@@ -1,3 +1,5 @@
+import { scene } from '../subjects/scene.ts'
+export type { SceneObjects } from '../subjects/scene.ts'
 import { animate } from '../clips/machine.ts'
 import { z } from 'zod'
 import { field } from '../fields/field.ts'
@@ -6,15 +8,7 @@ import { gameTick } from '../numbers/timers.ts'
 import { lerp } from '../numbers/numbers.ts'
 import { hashText } from '../lib/hash-json.ts'
 import { findSubject } from '../subjects/find.ts'
-import type {
-  Simulation,
-  SimulationView,
-  ActionCall,
-  GameAction,
-  Json,
-  SubjectFinder,
-  Impact,
-} from '../engine/types.ts'
+import type { Simulation, ActionCall, GameAction, Impact } from '../engine/types.ts'
 import { event, sharedObject } from '../engine/keys.ts'
 import { request } from '../events/effects.ts'
 const id = z.string().min(1)
@@ -71,17 +65,6 @@ export const sceneLighting = sharedObject('sceneLighting', {
   load: (value) => value as Lighting,
 })
 export const sceneEffects = request<{ emitter: string; impact: Impact }>('sceneEffects', 256)
-export type SceneObjects = SubjectFinder & {
-  lamp(simulation: Simulation, id: string): unknown
-  change(simulation: Simulation, id: string, fields: { visible?: boolean; components?: Record<string, Json> }): void
-}
-function scene(simulation: Simulation, name: string) {
-  const found = simulation.plan.subjects.find(
-    (entry): entry is SceneObjects => 'change' in entry && !!entry.find(simulation as unknown as SimulationView, name),
-  )
-  if (!found) throw Error('No scene object named "' + name + '".')
-  return found
-}
 function timed<Params extends { ticks?: number | undefined; flicker?: number | undefined }>(
   name: string,
   label: string,

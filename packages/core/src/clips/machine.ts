@@ -4,7 +4,8 @@ import { gameTick } from '../numbers/timers.ts'
 import { findSubject } from '../subjects/find.ts'
 import { type AnimationPosition, animationPlayback, subjectName } from '../world/traits.ts'
 import { compare } from '../numbers/compare.ts'
-import type { AnimationFile2D, AnimationFile3D, AnimationLayer } from './animation.ts'
+import type { AnimationFile3D } from './skeleton.ts'
+import type { AnimationFile2D, AnimationLayer } from './animation.ts'
 
 type File = AnimationFile2D | AnimationFile3D
 type Values = Record<string, number | boolean>

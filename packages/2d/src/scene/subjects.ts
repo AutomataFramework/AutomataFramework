@@ -1,11 +1,12 @@
 import {
   type Json,
+  type DeepReadonly,
   type Simulation,
   type SimulationView,
   type SubjectFinder,
   sharedObject,
 } from '@automataframework/core'
-import { type SceneChange2D, objectOf2D, placeOf2D, scene2D } from './scene.ts'
+import { type Scene2D, type SceneChange2D, objectOf2D, placeOf2D, scene2D } from './scene.ts'
 
 type Changes = Record<string, SceneChange2D>
 /** What this run changed. The file itself never changes, and a run that changed nothing saves nothing. */
@@ -16,13 +17,20 @@ const sceneChanges2D = sharedObject('sceneChanges2D', {
 })
 
 type SceneFinder2D = SubjectFinder & {
+  scene2D: string
   change2D(simulation: Simulation, name: string, change: SceneChange2D): void
+}
+
+export function sceneObjects(simulation: SimulationView, scene: DeepReadonly<Scene2D>) {
+  const changes = simulation.shared(sceneChanges2D)
+  return scene.objects.map((item) => ({ ...item, ...changes[item.id] }))
 }
 
 /** Finds and moves the things of one scene file by their names. */
 export function sceneSubjects2D(id: string) {
-  const fileOf = (simulation: Simulation | SimulationView) => (simulation as SimulationView).content(scene2D, id)
+  const fileOf = (simulation: Simulation | SimulationView) => simulation.content(scene2D, id)
   const finder: SceneFinder2D = {
+    scene2D: id,
     find(simulation, name) {
       const file = fileOf(simulation)
       if (!file.objects.some((object) => object.id === name)) return undefined

@@ -2,7 +2,7 @@
 
 A small, agent-first framework for web games. Its [3D package](packages/3d/README.md) plays animation clips
 on meshes and splats. Run `npx automata bake` in a game to generate splats from its models.
-Existing 2D packages remain available, with further 2D work on hold.
+See how [Lantern Bay](examples/lit2d/src/main.ts) lights a [2D stage](packages/2d/README.md#light-a-stage) with the Vintage look.
 
 Public packages are available on npm under the `preview` tag, including [@automataframework/core](https://www.npmjs.com/package/@automataframework/core).
 Follow along at https://automataframework.com.

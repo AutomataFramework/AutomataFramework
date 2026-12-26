@@ -274,7 +274,7 @@ Historical owner decisions in date order. Later decisions can supersede earlier 
 
 ## 2026-12-24
 
-- 2026-12-24. `A17`. Share a Unity-style `Sprite` quad and `Material` across 2D and 3D. In `A-24e`, support `lit`, `unlit` and `raw` shading on every draw, including 3D models and figures. Use one lighting model for both dimensions. Withdraw `Atmosphere2D`, `lamp2D`, `LightNode2D` and `lightPresets2D`. Support the full HD-2D `sprite3D` feature set.
+- 2026-12-24. `A17`. Share a Unity-style `Sprite` quad and `Material` across 2D and 3D. In `A-24e`, support `lit`, `unlit` and `raw` shading on every draw, including 3D models and figures. Use one lighting model for both dimensions. Withdraw the separate 2D atmosphere, lamp, light node and lighting presets. Support the full HD-2D `sprite3D` feature set.
 - 2026-12-24. `A18`. In `A-13b`, `S32` reverses `S14`. Use simulation-owned Nano Stores in `core` as the primary game-wide state. Keep entities in Koota. The owner approved `nanostores@1.5.5` and `@nanostores/deepmap@1.0.0` (both MIT).
 - 2026-12-24. `A19`. In `A-26b`, keep the approved `@pmndrs/klipp@0.20.1` (MIT) behind an adapter in `packages/3d/src/cameras/`. Each camera rig opts in separately.
 - 2026-12-24. `A20`. In `A-31` and `A-35`, use generic, schema-driven `create_content` and `delete_content` tools with optional `scaffold_code`. Name tools `<verb>_<noun>` without a prefix.

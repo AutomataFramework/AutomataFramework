@@ -1,0 +1,80 @@
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { gzipSync } from 'node:zlib'
+import { execFileSync } from 'node:child_process'
+import { create } from '../../create-automata/src/index.ts'
+
+const entryPath = resolve('packages/physics/src/2d.ts')
+function inventory(ids: Iterable<string>) {
+  const modules = [...ids].map((id) => id.replaceAll('\\', '/'))
+  return {
+    three: modules.filter((id) => id.includes('/three/')).toSorted(),
+    threeD: modules.filter(
+      (id) => id.includes('/3d/src/') || id.includes('/@automataframework/3d/') || id.includes('rapier3d'),
+    ),
+    rapier: modules.some((id) => id.includes('rapier2d')),
+  }
+}
+async function standalone() {
+  const { rolldown } = await import('rolldown')
+  const build = await rolldown({ input: entryPath, tsconfig: 'tsconfig.json', platform: 'browser' })
+  try {
+    const { output } = await build.generate({ format: 'esm' })
+    return inventory(output.flatMap((chunk) => (chunk.type === 'chunk' ? chunk.moduleIds : [])))
+  } finally {
+    await build.close()
+  }
+}
+async function starter(withPhysics: boolean) {
+  const { buildGame } = await import('../../shell/tests/lib/test-game.ts')
+  const folder = mkdtempSync(resolve('node_modules/starter-physics-'))
+  try {
+    const game = join(folder, 'my-game'),
+      out = join(folder, 'dist')
+    create(game, resolve('packages/create-automata/template'), '0.0.1')
+    if (withPhysics) {
+      const file = join(game, 'src/game.ts')
+      const source = readFileSync(file, 'utf8').replace(
+        'modules: [module2D()]',
+        'modules: [module2D(), physicsModule2D(await loadPhysics2D())]',
+      )
+      writeFileSync(file, "import {physicsModule2D,loadPhysics2D} from '@automataframework/physics/2d'\n" + source)
+    }
+    const modules = new Set<string>()
+    await buildGame(game, out, undefined, [{ find: '@automataframework/physics/2d', replacement: entryPath }], modules)
+    const scripts = readdirSync(out, { recursive: true, encoding: 'utf8' })
+      .filter((file) => file.endsWith('.js'))
+      .map((file) => readFileSync(join(out, file)))
+    return {
+      ...inventory(modules),
+      bytes: scripts.reduce((sum, file) => sum + file.length, 0),
+      gzip: scripts.reduce((sum, file) => sum + gzipSync(file, { level: 9 }).length, 0),
+    }
+  } finally {
+    rmSync(folder, { recursive: true, force: true })
+  }
+}
+// Vite builds the starter under Node with the same production settings as a game.
+if (process.versions.bun) {
+  const { expect, test } = await import('bun:test')
+  test('S33 the starter adds only 2D Rapier and the standalone entry draws nothing', () => {
+    const output = execFileSync('node', [import.meta.filename], {
+      cwd: resolve(import.meta.dirname, '../../..'),
+      encoding: 'utf8',
+      env: { ...process.env, NODE_ENV: 'production', TEST_WORKER_INDEX: '', AUTOMATA_CHARACTERIZE: '' },
+    })
+    const { entry, plain, physics } = JSON.parse(output)
+    expect(entry).toEqual({ three: [], threeD: [], rapier: true })
+    expect(plain.rapier).toBe(false)
+    expect(plain.threeD).toEqual([])
+    expect(plain.three.length).toBeGreaterThan(0)
+    expect(plain.bytes).toBeGreaterThan(0)
+    // Plain starter at ef2ca5b6 plus a5b6c9d7 with feel and stage lighting, 3,598,266 bytes on Windows.
+    expect(plain.bytes).toBeLessThanOrEqual(3_599_000)
+    expect(physics.rapier).toBe(true)
+    expect(physics.threeD).toEqual([])
+    expect(physics.three).toEqual(plain.three)
+  }, 120000)
+} else {
+  console.log(JSON.stringify({ entry: await standalone(), plain: await starter(false), physics: await starter(true) }))
+}

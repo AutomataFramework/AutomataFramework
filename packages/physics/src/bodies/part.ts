@@ -1,5 +1,5 @@
 import type { PhysicsSource } from '../world/world.ts'
-import { z } from 'zod'
+import { loadSnapshot, snapshot } from '../shared/snapshot.ts'
 import { hostOf, group, sharedObject, type Module, type Simulation } from '@automataframework/core'
 import type { PhysicsEngine3D } from '../world/engine.ts'
 import { physics3D, type PhysicsSettings3D } from '../world/settings.ts'
@@ -8,18 +8,6 @@ import { stepTouches, saveTouches, loadTouches, type TouchState } from '../world
 
 export type SavedPhysics3D = WorldSnapshot & TouchState & { format: 1 }
 
-const handles = z.record(z.string(), z.number())
-const snapshot = z.object({
-  snapshot: z.string().min(1),
-  inside: z.array(z.tuple([z.string(), z.string()])).default([]),
-  touches: z
-    .array(z.object({ area: z.string(), body: z.string(), phase: z.enum(['enter', 'stay', 'leave']) }))
-    .default([]),
-  bodies: handles,
-  colliders: handles,
-  grounds: z.record(z.string(), z.string()).default({}),
-})
-
 function tick(source: PhysicsSource) {
   stepWorld(source)
   stepTouches(source)
@@ -27,19 +15,6 @@ function tick(source: PhysicsSource) {
 
 function save(source: PhysicsSource): SavedPhysics3D {
   return { format: 1, ...saveWorld(source), ...structuredClone(saveTouches(source)) }
-}
-
-function load(source: PhysicsSource, saved: unknown) {
-  if (saved === null) return
-  if (!saved || typeof saved !== 'object' || !('format' in saved) || saved.format !== 1)
-    throw new Error('This is not a save this game can read.')
-  try {
-    const data = snapshot.parse(saved)
-    restoreWorld(source, data)
-    loadTouches(source, data)
-  } catch {
-    throw new Error('This save is damaged and cannot be read.')
-  }
 }
 
 export function physicsModule3D(
@@ -57,7 +32,11 @@ export function physicsModule3D(
     load(saved, simulation) {
       const own = create(simulation)
       try {
-        load(own, saved)
+        loadSnapshot(saved, (value) => {
+          const data = snapshot.parse(value)
+          restoreWorld(own, data)
+          loadTouches(own, data)
+        })
         return own
       } catch (error) {
         stopWorld(own)

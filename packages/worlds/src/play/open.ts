@@ -19,7 +19,7 @@ export function openBuiltWorld3D(simulation: SimulationHost | Simulation, world:
     addBody3D(
       simulation,
       id,
-      { type: 'fixed', shapes: [{ shape: 'hull', layer: 'world', points3D }] },
+      { type: 'static', shapes: [{ shape: 'hull', layer: 'world', points3D }] },
       { x: 0, y: 0, z: 0 },
     )
     setShapeEnabled3D(simulation, id, 0, world.blockers.closed[id]!)

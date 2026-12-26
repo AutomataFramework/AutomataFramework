@@ -17,7 +17,7 @@ function floor(simulation: Simulation, id: string, x: number, y: number, width: 
   addBody3D(
     simulation,
     id,
-    { type: 'fixed', shapes: [{ shape: 'box', ground: id, size3D: { x: width, y: 1, z: 4 } }] },
+    { type: 'static', shapes: [{ shape: 'box', ground: id, size3D: { x: width, y: 1, z: 4 } }] },
     { x, y: y - 0.5, z },
     { x: 0, y: 0, z: Math.sin(angle / 2), w: Math.cos(angle / 2) },
   )

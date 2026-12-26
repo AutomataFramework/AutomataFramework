@@ -53,6 +53,7 @@ export type LookState = {
   configure?(frame: FrameLook3D): void
   environment?(light: import('../light/field.ts').LightField3D): void | Promise<void>
   prepare?(scene: BuiltScene3D | null): Promise<void>
+  stageLights?(lights: readonly import('../materials/light.ts').Light3D[]): void
   prepareLights?(place: PlaceLamp3D): void
   contacts?(pools: readonly import('../draw/commands.ts').ContactPool3D[]): void
   activate?(level: QualityLevel, webgpu: boolean, now: () => number): void

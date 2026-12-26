@@ -50,6 +50,7 @@ export function joinSprites(previous: Batch3D | undefined, next: Batch3D) {
     !left ||
     !right ||
     previous?.shading !== next.shading ||
+    left.projection !== right.projection ||
     left.atlas !== right.atlas ||
     left.material !== right.material ||
     left.items[0]!.sprite.shader !== right.items[0]!.sprite.shader ||

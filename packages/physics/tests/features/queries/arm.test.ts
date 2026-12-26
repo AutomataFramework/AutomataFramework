@@ -14,7 +14,7 @@ test('CAM-25 Rapier pulls the arm in on the first wall tick as in CAM-10', async
     addBody3D(
       own,
       'wall',
-      { type: 'fixed', shapes: [{ shape: 'box', size3D: { x: 20, y: 4, z: 1 } }] },
+      { type: 'static', shapes: [{ shape: 'box', size3D: { x: 20, y: 4, z: 1 } }] },
       { x: 0, y: 2, z: 4.5 },
     )
     expect(advance().tier).toBe('middle')

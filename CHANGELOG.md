@@ -8,7 +8,25 @@
 - Multiple shakes on one tick now use the largest strength. Slow motion affects local playback only.
 - Upgrade rooms and clients together to protocol 3. Late joiners receive the presses and commands waiting in a frozen frame.
 
-<!-- Public API: 85a78f8ee2206fd0e5e76bfb06405ac24b2970c6a44c685709a6ac991804103b -->
+<!-- Public API: 341f730b16f322c944ea4ad19a3fee829461c51c420ad19ca6b129e20cc76f98 -->
+
+### A-25d · Opt-in 2D physics and shared body types
+
+- [Drop a crate in 2D](packages/physics/README.md#drop-a-crate-in-2d) with `@automataframework/physics/2d`. Query surfaces and sensors, merge solid tiles and restore a running world from a save.
+- Use `static`, `rigidbody` and `kinematic` in both dimensions. Existing 3D scenes still load. In code, replace `fixed` with `static` and `dynamic` with `rigidbody`.
+- Move a platform to its next position with `moveBodyTo2D` or `moveBodyTo3D`. Set linear and angular damping independently on a 2D body.
+
+<!-- Public API: fb887ae86ef1c4e949f3331c48df2d3e5b6d26fc05d21ce2689f31659f061628 -->
+
+### A-25c · Light on the 2D stage
+
+- A stage beside a look now defaults to `unlit`. Its pictures take the look's fog and tone. Use `module2D({ shading: 'raw' })` for the previous display colours.
+- Set `shading: 'lit'` for Vintage lights and cutout shadows. A scene can supply `light3D` components, an atmosphere and a filter list. Modern reports the fallback to `unlit` until A-26.
+- Register `paletteSnapFilter` from `@automataframework/core/render` and name a palette in an enabled `paletteSnap` step to match colours in Oklab.
+- Stage cards carry the plane in `StageCard2D.layer` and keep the sprite’s explicit order. Adjacent blended sprites with matching settings can share a draw.
+- Tap the lighthouse in [Lantern Bay](examples/lit2d/src/main.ts) or press space. Press B to switch its custom light-bounce filter. Open `/lit2d/?quality=low` to try the low preset.
+
+<!-- Public API: 90c23036232e791a50ee4918db1ce50dc19a58202299db7e3263055684234b02 -->
 
 ### A-25k · Sprites in the world
 

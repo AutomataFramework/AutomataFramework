@@ -1,3 +1,4 @@
+import type { Vector2D } from './vector-2d.ts'
 import type { Vector3D } from './vector-3d.ts'
 
 export type WorldHit3D = {
@@ -18,4 +19,24 @@ export type WorldQuery3D = {
   sight(from3D: Vector3D, to3D: Vector3D, ask?: WorldAsk3D): WorldHit3D | null
   /** The ids of the sensors that hold a place, sorted. */
   areasAt(position3D: Vector3D): string[]
+}
+
+export type WorldHit2D = {
+  distance: number
+  position2D: Vector2D
+  normal2D: Vector2D
+  /** The id of the body that was hit, and the ground name of the shape that was hit. */
+  body: string
+  ground: string
+}
+export type WorldAsk2D = { mask?: readonly string[]; skip?: readonly string[] }
+export type WorldQuery2D = {
+  /** Straight down from a place, at most `reach` far. */
+  ground(position2D: Vector2D, reach: number, ask?: WorldAsk2D): WorldHit2D | null
+  /** A circle of `radius` moved from one place to another. */
+  sweep(from2D: Vector2D, to2D: Vector2D, radius: number, ask?: WorldAsk2D): WorldHit2D | null
+  /** The first thing between two places, or null when one sees the other. */
+  sight(from2D: Vector2D, to2D: Vector2D, ask?: WorldAsk2D): WorldHit2D | null
+  /** The ids of the sensors that hold a place, sorted. */
+  areasAt(position2D: Vector2D): string[]
 }

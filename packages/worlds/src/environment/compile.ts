@@ -8,8 +8,8 @@ import { craftPiece3D } from './craft.ts'
 import { environment3D, type Environment3D } from './schema.ts'
 
 const nameShapes = withIds('shape')
-const fixed = (shapes: ShapeDescription3D[]) => ({
-  body3D: { type: 'fixed', shapes: nameShapes(shapes) } as BodyDescription3D,
+const staticBody = (shapes: ShapeDescription3D[]) => ({
+  body3D: { type: 'static', shapes: nameShapes(shapes) } as BodyDescription3D,
 })
 function routes({ id: world, sectors, portals, map }: Environment3D) {
   const places = [...sectors, ...portals]
@@ -78,7 +78,7 @@ export function compileEnvironment3D(data: Environment3D) {
       id: id + '-floor',
       parent: id,
       position3D: { x: 0, y: -0.05, z: 0 },
-      components: fixed([{ shape: 'box', size3D: { ...size3D, y: 0.1 }, ground: floor }]),
+      components: staticBody([{ shape: 'box', size3D: { ...size3D, y: 0.1 }, ground: floor }]),
     })
     for (const item of pieces ?? []) {
       const definition = file.pieces[item.piece]!
@@ -91,13 +91,13 @@ export function compileEnvironment3D(data: Environment3D) {
         ...(item.rotation3D ? { rotation3D: item.rotation3D } : {}),
         model: 'parts' in definition ? file.id + '/' + item.piece : definition.model,
         ...(surface ? { surface } : {}),
-        ...(shapes.length ? { components: fixed(shapes) } : {}),
+        ...(shapes.length ? { components: staticBody(shapes) } : {}),
       })
     }
   }
   for (const { id, position3D, size3D, door } of file.portals) {
     const region = { shape: 'box' as const, size3D }
-    scene.objects.push({ id, position3D, region, ...(door ? { components: fixed([region]) } : {}) })
+    scene.objects.push({ id, position3D, region, ...(door ? { components: staticBody([region]) } : {}) })
   }
   return { scene, models, ...routes(file) }
 }

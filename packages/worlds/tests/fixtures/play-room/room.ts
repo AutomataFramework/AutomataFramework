@@ -19,7 +19,7 @@ export const room: Scene3D = {
       position3D: { x: -2, y: -0.5, z: -2 },
       components: {
         body3D: {
-          type: 'fixed',
+          type: 'static',
           shapes: [{ id: 'slab', shape: 'box', size3D: { x: 8, y: 1, z: 10 }, ground: 'stone' }],
         },
       },

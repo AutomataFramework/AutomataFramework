@@ -30,3 +30,72 @@
 .automata-shell button:focus-visible {
   outline: none;
 }
+.automata-shell [data-skin] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: clip;
+  z-index: -1;
+  pointer-events: none;
+  image-rendering: pixelated;
+  border-image-source: var(--skin-src, var(--face));
+  border-image-slice: 0;
+}
+.automata-shell [data-skin]::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(100% * var(--raster));
+  height: calc(100% * var(--raster));
+  border-image: inherit;
+  border-image-slice: var(--slices) fill;
+  transform: var(--skin-transform);
+  transform-origin: top left;
+}
+.automata-shell button:focus-visible > [data-skin] {
+  --skin-src: var(--focus-face);
+}
+.automata-shell :is(button:focus-visible, label:has(input:focus-visible)):has(> [data-skin]) {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+@media (hover: hover) {
+  .automata-shell button:hover > [data-skin] {
+    --skin-src: var(--hover-face);
+  }
+}
+.automata-shell button:active > [data-skin] {
+  --skin-src: var(--pressed-face, var(--hover-face));
+}
+.automata-shell button:disabled > [data-skin] {
+  --skin-src: var(--disabled-face);
+}
+.automata-shell .automata-range::-webkit-slider-runnable-track {
+  height: 10px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--primary) var(--p), var(--line) var(--p));
+}
+.automata-shell .automata-range::-moz-range-track {
+  height: 10px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--primary) var(--p), var(--line) var(--p));
+}
+.automata-shell .automata-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: var(--page);
+  border: 2px solid var(--primary);
+  margin-top: -9px;
+}
+.automata-shell .automata-range::-moz-range-thumb {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: var(--page);
+  border: 2px solid var(--primary);
+}

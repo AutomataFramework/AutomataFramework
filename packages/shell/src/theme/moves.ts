@@ -98,14 +98,18 @@ const moving = new WeakMap<Element, WAAPIAnimation>()
 const slide = (node: HTMLElement, frames: Record<string, string[]>, time: number): void =>
   void moving.set(node, waapi.animate(node, { ...frames, duration: time, ease: easeOf('ease'), onComplete: settle }))
 
+export function stopMove(node: HTMLElement) {
+  moving.get(node)?.revert()
+  moving.delete(node)
+}
+
 /**
  * Moves a part from where it is now to where its style puts it (a press, a hover, a knob), on anime.js, so nothing is
  * left running once it is there; at Less motion 2 it is there at once. `transform` is the part's new inline transform,
  * or undefined when its CSS already places it.
  */
 function moveTo(node: HTMLElement, from: string, transform: string | undefined, time: number): void {
-  moving.get(node)?.revert()
-  moving.delete(node)
+  stopMove(node)
   if (transform !== undefined) node.style.transform = transform
   const { motion } = motionOf(node)
   const to = getComputedStyle(node).transform
@@ -121,8 +125,16 @@ function button(event: Event): HTMLElement | null {
 }
 
 /** Presses or lets go of a button: it moves to its new size. */
-function set(node: HTMLElement | null, transform: string): void {
-  if (node) moveTo(node, getComputedStyle(node).transform, transform, milliseconds.press)
+function set(node: HTMLElement | null, state?: 'hover' | 'pressed'): void {
+  if (!node) return
+  const face = node.querySelector<HTMLElement>(':scope > [data-skin]')
+  const scale = state && !face?.style.getPropertyValue('--' + state + '-face')
+  moveTo(
+    node,
+    getComputedStyle(node).transform,
+    scale ? (state === 'hover' ? 'scale(1.015)' : 'scale(0.97)') : '',
+    milliseconds.press,
+  )
 }
 
 /**
@@ -133,11 +145,11 @@ function set(node: HTMLElement | null, transform: string): void {
 export function moves(root: HTMLElement): { destroy(): void } {
   const hovers = globalThis.matchMedia?.('(hover: hover)').matches === true
   const events: Record<string, (event: Event) => void> = {
-    pointerover: (event) => hovers && set(button(event), 'scale(1.015)'),
-    pointerout: (event) => set(button(event), ''),
-    pointerdown: (event) => set(button(event), 'scale(0.97)'),
-    pointerup: (event) => set(button(event), hovers ? 'scale(1.015)' : ''),
-    pointercancel: (event) => set(button(event), ''),
+    pointerover: (event) => hovers && set(button(event), 'hover'),
+    pointerout: (event) => set(button(event)),
+    pointerdown: (event) => set(button(event), 'pressed'),
+    pointerup: (event) => set(button(event), hovers ? 'hover' : undefined),
+    pointercancel: (event) => set(button(event)),
   }
   for (const [name, heard] of Object.entries(events)) root.addEventListener(name, heard)
   // The knob's place is its switch's `aria-checked` in the CSS; it slides from where it was.

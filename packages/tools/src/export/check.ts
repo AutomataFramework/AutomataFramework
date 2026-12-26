@@ -1,3 +1,4 @@
+import { assetSettings } from '../lib/asset-settings.ts'
 import { exportKind } from '../lib/export-settings.ts'
 import { configuration } from '../extensions/configuration.ts'
 import { checkExtensions } from '../extensions/check.ts'
@@ -52,6 +53,7 @@ export async function gate(
     ...Object.fromEntries(checkedExtensions.kinds.map((item) => [item.name, item])),
     extension: extensionKind,
     export: exportKind,
+    assetSettings,
     ...(await shellKindsFor(cwd, extensions, checkedExtensions.components2D)),
     ...scenes.kinds,
     shader: shaderKind(names),

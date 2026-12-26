@@ -2,7 +2,7 @@ import { placementCommands } from '../asset-place/place.ts'
 import { assetBrief } from '../asset-place/brief.ts'
 import { failure } from './failure.ts'
 import { assetReport } from '../asset-intake/reports.ts'
-import { input, prepareAsset3D } from '../asset-intake/prepare.ts'
+import { input, prepare } from '../asset-intake/prepare.ts'
 import { splatsScatter } from './splats.ts'
 import { anatomyAudit, anatomyList } from '../anatomy/audit.ts'
 import { buildEnvironment3D, withSectorPlans } from '../environment/build.ts'
@@ -93,7 +93,7 @@ export const commands3D = [
     input,
     async run(options: z.infer<typeof input>, io: Io): Promise<Result<string[]>> {
       try {
-        const path = await prepareAsset3D(io.cwd, options, io.browser)
+        const path = await prepare(io.cwd, options, io.browser, io.say)
         io.say('Prepared ' + path + '.')
         return { ok: true, value: [path] }
       } catch (error) {

@@ -84,7 +84,7 @@ export const knob =
 export const slider = `${setting} pointer-events-auto has-[input:focus-visible]:[&>.shape_.ring]:stroke-focus has-[input:focus-visible]:[&>.shape_.ring]:stroke-3`
 export const out = 'flex-none min-w-[2.5em] text-right tabular-nums'
 export const range =
-  'appearance-none [background:none] h-[44px] flex-[1_1_100%] m-0 min-w-0 cursor-pointer focus-visible:outline-none [&::-webkit-slider-runnable-track]:h-[10px] [&::-webkit-slider-runnable-track]:rounded-[4px] [&::-webkit-slider-runnable-track]:[background:linear-gradient(90deg,var(--primary)_var(--p),var(--line)_var(--p))] [&::-moz-range-track]:h-[10px] [&::-moz-range-track]:rounded-[4px] [&::-moz-range-track]:[background:linear-gradient(90deg,var(--primary)_var(--p),var(--line)_var(--p))] [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:size-[28px] [&::-webkit-slider-thumb]:rounded-[9px] [&::-webkit-slider-thumb]:[background:var(--page)] [&::-webkit-slider-thumb]:[border:2px_solid_var(--primary)] [&::-webkit-slider-thumb]:-mt-[9px] [&::-moz-range-thumb]:size-[28px] [&::-moz-range-thumb]:rounded-[9px] [&::-moz-range-thumb]:[background:var(--page)] [&::-moz-range-thumb]:[border:2px_solid_var(--primary)]'
+  'automata-range appearance-none [background:none] h-[44px] flex-[1_1_100%] m-0 min-w-0 cursor-pointer focus-visible:outline-none'
 /** A line of the credits: the role small and quiet, the names under it. */
 export const credit = 'flex flex-col items-center justify-center gap-0.5 min-h-[2.8em] font-semibold'
 export const role = 'text-[0.8em] font-normal text-muted'

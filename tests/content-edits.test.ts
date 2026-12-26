@@ -33,6 +33,7 @@ const places: Record<string, string> = {
   audioBusLayout: 'config/audio.json',
   export: kinds.get('export')!.path,
   extension: kinds.get('extension')!.path,
+  assetSettings: kinds.get('assetSettings')!.path,
   messages: 'messages/en.json',
   messageNotes: 'messages/notes.json',
   testState: kinds.get('testState')!.path,

@@ -1,3 +1,6 @@
+import { skinProblems } from './skins.ts'
+import { assetProblems } from '../assets/check.ts'
+import { targetLimits } from '../assets/budgets.ts'
 import { exportKind } from '../lib/export-settings.ts'
 import { configuration } from '../extensions/configuration.ts'
 import { context, type ToolModule } from '../lib/tool-module.ts'
@@ -6,7 +9,7 @@ import { readerFor } from '../check-models/read-model.ts'
 import { fileProblems } from '../check-content/packages/extensions.ts'
 import { join } from 'node:path'
 import { fail, ok } from '../lib/result.ts'
-import { z } from 'zod'
+import type { CheckInput } from '../lib/check-input.ts'
 import { hudProblems } from '../check-content/hud.ts'
 import { themeProblems } from '../check-look/contrast.ts'
 import { playerWords } from '../check-words/player-words.ts'
@@ -35,21 +38,17 @@ const contentFiles = (cwd: string, manifest: Manifest): Loaded[] =>
     return { path: `public/${entry.path}`, kind: entry.kind, text, value: JSON.parse(text) as unknown }
   })
 
-export const checkInput = z.object({
-  graph: z.boolean().optional().describe('Print the reference graph as JSON.'),
-  fix: z
-    .boolean()
-    .optional()
-    .describe('Put back any skill that was changed or is missing, and record which traits need others.'),
-  write: z
-    .boolean()
-    .optional()
-    .describe('Save every content file in the newest format and the standard form, each with its uid.'),
-})
-
-type CheckInput = z.output<typeof checkInput>
 export async function inspectProject(input: CheckInput, io: Io, installed: readonly ToolModule[]) {
   const config = await configuration(io.cwd, installed)
+  if (input.target && !config.targets.some((target) => target.id === input.target))
+    return fail([
+      {
+        file: 'config/export.json',
+        line: 1,
+        message: 'This target is not installed: ' + input.target,
+        fix: 'Add @automataframework/export-' + input.target + ' to automata.config.ts.',
+      },
+    ])
   try {
     await runBuilds(config.builds, context(io))
   } catch (error) {
@@ -96,7 +95,12 @@ export async function inspectProject(input: CheckInput, io: Io, installed: reado
   const manifestText = gated.manifest ? readFileSync(join(io.cwd, 'public/automata.json'), 'utf8') : ''
   const words = playerWords(io.env)
   const settings = exportKind.schema.safeParse(project.files.get(exportKind.path)).data
+  const active = targets.filter((target) =>
+    input.target ? target.id === input.target : settings?.targets[target.id]?.enabled === true,
+  )
+  const budgets = active.map((target) => ({ id: target.id, limits: targetLimits(target, settings) }))
   const problems = [
+    ...(await assetProblems(io.cwd, project, budgets)),
     ...gated.problems.map(words.schema),
     ...gated.keys.map(keyProblem),
     ...form,
@@ -116,6 +120,7 @@ export async function inspectProject(input: CheckInput, io: Io, installed: reado
     ...hudProblems(files, gated.extensions),
     ...ruleProblems(files, gated.extensions, io.say),
     ...sectionProblems(files),
+    ...(checked ? skinProblems(io.cwd, checked, files) : []),
     ...playProblems(files),
     ...multiplayerProblems(files, io.say, words),
     ...startProblems(io.cwd),

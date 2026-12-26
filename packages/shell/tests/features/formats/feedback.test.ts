@@ -85,3 +85,18 @@ test('a theme accepts a generic family but checks custom font assets', async () 
   if (missing.ok) throw new Error('An unlisted font should not load')
   expect(missing.problems.map((problem) => problem.message)).toEqual(['No font asset named "missing-font" is listed.'])
 })
+
+test('A-31c slices use whole picture edges and a positive whole scale', () => {
+  const edges = { top: 1, right: 2, bottom: 3, left: 4 }
+  const slice = { picture: 'frame', edges, fill: 'repeat' as const, scale: 2, states: { focus: 'outline' } }
+  const theme: Theme = { kind: 'theme', id: 'theme', format: 1, skins: { panel: slice } }
+  expect(themeSchema.parse(theme)).toEqual(theme)
+  for (const invalid of [
+    { scale: 0 },
+    { scale: 1.5 },
+    { edges: { ...edges, right: -1 } },
+    { edges: { ...edges, bottom: 1.5 } },
+    { fill: 'tile' },
+  ])
+    expect(themeSchema.safeParse({ ...theme, skins: { panel: { ...slice, ...invalid } } }).success).toBe(false)
+})

@@ -7,7 +7,15 @@
 - Name a body, aim or extension in a format 3 [camera rig](packages/3d/README.md#draw-a-camera-rig) to use damped following, a rail, zoom or confinement. Saved poses and movement still use the simulation’s numbers.
 - Pass `cameraQuery3D` to `module3D` for collision and wall fades on the drawn pose. Use `drawnCameraFades3D(renderer)` for custom materials. Read the last camera impulse with `feelShake(renderer)`. Reduced motion suppresses the impulse and noise.
 
-<!-- Public API: bdb2ae3e370dd607c8fbb5210bf159e05c72ba46a94f5518652ddca3287e3c25 -->
+<!-- Public API: 3f959f24c8a7df1bcdae5d29299ad6d519496a30f183853b1a422080f9570a5e -->
+
+### A-28b - Walking links, obstacles and navigation meshes
+
+- Add a `navigationLink3D` to a sector for a jump, climb, ladder or portal. Give the two ends different positions within 0.5 metres of walkable ground. The builder writes `navigationLinks3D` beside the paths in `world.json`.
+- Give a moving scene object a `navigationObstacle3D` with a positive radius in metres. It can move without a new bake. `automata check` reports that agents will use links and obstacles in M4A and M4B.7.
+- Set `navigationMesh` to `true` in a [sector plan](docs/examples/navigation3D.json) to build `navigation-mesh.json`. Ship the baked file. In `@automataframework/build-3d`, pass the parsed file and two positions to `navigationPath3D`. Its status is `complete`, `partial` or `failed`.
+
+<!-- Public API: 1c3d5b7b211f4098db8f39d8664f3280fc4db6468a1130adea6f637f0619ad28 -->
 
 ### A-28a - Blend spaces, pose corrections and property tracks
 

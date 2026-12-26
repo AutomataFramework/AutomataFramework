@@ -41,6 +41,8 @@
     "@automataframework/3d": "workspace:*",
     "@automataframework/art": "workspace:*",
     "@automataframework/core": "workspace:*",
+    "math": "0.2.0",
+    "navcat": "0.5.0",
     "zod": "4.6.6"
   },
   "engines": {

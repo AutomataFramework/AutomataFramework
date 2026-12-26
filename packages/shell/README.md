@@ -7,7 +7,7 @@ Online recovery keeps held controls quiet until the player releases them. Older 
 
 ## Skin a screen
 
-The [Beacon Bay theme](../../examples/beacon-bay/theme.json) gives every panel a brass frame and every button a blue face.
+The [Beacon Bay theme](../../examples/beacon-bay/theme.json) sets a brass frame for panels and a blue face for ordinary buttons.
 Its [menu](../../examples/beacon-bay/menu.json) sets `"skin": "sunrise"` on Set sail and groups the picture inside a
 `panel` item with its own `items`. A screen can also set `skin` on its outer card.
 
@@ -17,8 +17,15 @@ or omit it to fit the largest whole multiple of the picture. Corners keep that s
 edges stretch by default. Choose `repeat` to centre and tile them or `round` to fit complete tiles.
 A button can switch pictures on `hover`, `pressed`, `disabled` and `focus`. Keep every picture the same size.
 
-Run `automata check` to catch unknown skin names and mismatched pictures. In development, `screens.check`
-checks text against the skin underneath it. Labels remain selectable by assistive technology.
+Leave at least one source pixel between opposite edges. A main button takes its explicit `skin`, then
+the theme's `primary` skin if present, otherwise the drawn primary colour. Raised contrast and colour-blind
+palettes switch to drawn shapes. A missing hover or press picture keeps the usual motion for that state.
+
+The Players shortcut on Pause uses the button skin. Lobby actions, room-code keys, join slots and player
+control tiles keep their own layouts, status colours and inset focus rings. They do not use screen button skins.
+
+Run `automata check` to catch unknown skin names, invalid edges and mismatched pictures. In development, `screens.check`
+checks text against the skin underneath it. Include `pick-language` and `flashing-warning` in the screen list to check both startup prompts. Labels remain selectable by assistive technology.
 
 ## Drawing an extension
 

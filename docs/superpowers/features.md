@@ -30,6 +30,9 @@ For tests that assemble a title at runtime, the table shows the title expression
 | --- | --- | --- |
 | Keep the unskinned menu unchanged | `packages/shell/tests/journeys/skins.spec.ts` | "A-31c a theme without skins leaves every menu pixel unchanged" |
 | Resize the [Beacon Bay menu](../../examples/beacon-bay/menu.json), interact and measure text contrast | `packages/shell/tests/journeys/skins.spec.ts` | "A-31c Beacon Bay keeps pixel corners, swaps button faces and checks ink on skin pixels" |
+| Check primary actions, slider focus, contrast levels and palettes | `packages/shell/tests/journeys/skins.spec.ts` | "A-31c Beacon Bay keeps primary actions, keyboard sliders and accessible palettes legible" |
+| Inspect both slice joins at 125% and 150% | `packages/shell/tests/journeys/skins.spec.ts` | "A-31c the button interiors have no seams" |
+| Inspect skin dimensions and reject overlapping edges | `packages/tools/tests/features/check/check.test.ts` | "A-31c check reads skin headers and requires a centre pixel on both axes" |
 | Check skin names and state image dimensions | `packages/tools/tests/features/check/check.test.ts` | "A-31c check resolves nested skin names and compares state pictures in pixels" |
 | Validate the edges and scale | `packages/shell/tests/features/formats/feedback.test.ts` | "A-31c slices use whole picture edges and a positive whole scale" |
 

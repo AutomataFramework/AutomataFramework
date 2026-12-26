@@ -1,3 +1,4 @@
+import { clamp } from '@automataframework/core'
 import { backgrounds } from '../theme/skin.ts'
 import type { NineSlice } from '../formats/screen-schemas.ts'
 
@@ -17,10 +18,25 @@ function coordinate(size: number, pixels: number, start: number, end: number, sc
   const length = fill === 'repeat' ? tile : fill === 'round' ? span / Math.max(1, Math.round(span / tile)) : span
   const offset = fill === 'repeat' ? (length - span) / 2 : 0
   return (position: number) => {
+    position = clamp(position, 0, size)
     if (position < start * scale) return Math.floor(position / scale)
-    if (position >= size - end * scale) return pixels - Math.ceil((size - position) / scale)
+    if (position >= size - end * scale) return Math.min(pixels - 1, pixels - Math.ceil((size - position) / scale))
     const along = (position - start * scale + offset) / length
     return start + Math.floor((along - Math.floor(along)) * middle)
+  }
+}
+
+export function skinSampler(box: DOMRect, slice: NineSlice, width: number, height: number, pixels: Pixel) {
+  const { top, right, bottom, left } = slice.edges
+  if (box.width <= 0 || box.height <= 0 || width <= left + right || height <= top + bottom) return
+  const fit = Math.floor(Math.min(Math.round(box.width) / width, Math.round(box.height) / height))
+  const requested = slice.scale ?? Math.max(1, fit)
+  const scale = Math.min(requested, box.width / (left + right), box.height / (top + bottom))
+  const x = coordinate(box.width, width, left, right, scale, slice.fill)
+  const y = coordinate(box.height, height, top, bottom, scale, slice.fill)
+  return (across: number, down: number) => {
+    const index = 4 * (y(down - box.top) * width + x(across - box.left))
+    return pixels.subarray(index, index + 4)
   }
 }
 
@@ -28,25 +44,31 @@ export async function skinPixels(root: HTMLElement) {
   const layers = new Map<Element, (x: number, y: number) => Pixel>()
   await Promise.all(
     [...root.querySelectorAll('[data-skin]')].map(async (frame) => {
-      const node = frame.parentElement!
-      const surface = backgrounds.get(node)
-      if (!surface) return
-      const { image, slice } = surface
-      await image.decode()
+      const slice = backgrounds.get(frame)
+      if (!slice) return
+      // CSS has already resolved state precedence and any pictures still loading.
+      const source = getComputedStyle(frame).borderImageSource
+      if (!source.startsWith('url(')) return
+      const image = new Image()
+      image.src = source.slice(5, -2)
+      try {
+        await image.decode()
+      } catch {
+        return
+      }
       const canvas = document.createElement('canvas')
       const width = (canvas.width = image.naturalWidth)
       const height = (canvas.height = image.naturalHeight)
       const context = canvas.getContext('2d')!
       context.drawImage(image, 0, 0)
-      const pixels = context.getImageData(0, 0, width, height).data
-      const box = frame.getBoundingClientRect()
-      const { top, right, bottom, left } = slice.edges
-      const x = coordinate(box.width, width, left, right, surface.scale, slice.fill)
-      const y = coordinate(box.height, height, top, bottom, surface.scale, slice.fill)
-      layers.set(node, (across, down) => {
-        const index = 4 * (y(down - box.top) * width + x(across - box.left))
-        return pixels.subarray(index, index + 4)
-      })
+      const sample = skinSampler(
+        frame.getBoundingClientRect(),
+        slice,
+        width,
+        height,
+        context.getImageData(0, 0, width, height).data,
+      )
+      if (sample) layers.set(frame.parentElement!, sample)
     }),
   )
   return layers
@@ -69,6 +91,7 @@ export function contrast(
   layers.reverse()
   const ink = getComputedStyle(node).color
   const paint = (colour: string) => {
+    context.fillStyle = 'rgba(0,0,0,0)'
     context.fillStyle = colour
     context.fillRect(0, 0, 1, 1)
   }

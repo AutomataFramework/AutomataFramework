@@ -10,7 +10,7 @@ type Options = { corner: ShapeSize; curved?: Curved; skin?: string | undefined }
 export function shape(node: HTMLElement, options: Options) {
   const paint = (value: Options): { update?(value: Options): void; destroy(): void } => {
     const skin = value.corner.skin?.(value.skin)
-    return skin ? drawSkin(node, skin) : drawShape(node, value)
+    return (skin && drawSkin(node, skin)) ?? drawShape(node, value)
   }
   let drawing = paint(options)
   return {

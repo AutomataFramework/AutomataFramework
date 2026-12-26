@@ -11,6 +11,14 @@
         "right": 5,
         "bottom": 5,
         "left": 5
+      },
+      "fill": "round",
+      "scale": 2,
+      "states": {
+        "hover": "slate-hover",
+        "pressed": "slate-pressed",
+        "disabled": "slate-disabled",
+        "focus": "slate-focus"
       }
     },
     "panel": {
@@ -61,7 +69,32 @@
     "buttonWords": "#f3fbef",
     "primary": "#ffc96a",
     "primaryWords": "#112740",
-    "focus": "#82f2e3"
+    "focus": "#82f2e3",
+    "player": [
+      "#96ebe5",
+      "#ffc96a"
+    ]
+  },
+  "palettes": {
+    "red": {
+      "player": [
+        "#9edaff",
+        "#ffd078"
+      ]
+    },
+    "green": {
+      "player": [
+        "#9edaff",
+        "#ffd078"
+      ]
+    },
+    "blue": {
+      "focus": "#ffedbc",
+      "player": [
+        "#ffb782",
+        "#86f0de"
+      ]
+    }
   },
   "pixelArt": true
 }

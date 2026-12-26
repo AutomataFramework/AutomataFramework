@@ -486,7 +486,8 @@ async function begin<GameState>(
     actionRow,
     placedHud,
     lookAt: (palette, order = settings.get('playerOrder')) => {
-      const chosen = languages.look(lookOf(theme, palette, assetUrl))
+      const chosen = languages.look(lookOf(theme, palette))
+      if (!settings.get('contrast') && !palette) chosen.corners = look.corners
       chosen.colours.player = order.map((index) => chosen.colours.player[index]!)
       return chosen
     },

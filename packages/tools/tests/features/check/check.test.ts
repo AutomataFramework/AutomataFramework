@@ -323,3 +323,36 @@ test('A-31c check resolves nested skin names and compares state pictures in pixe
   expect(missing.code).toBe(1)
   expect(missing.said).toContain('absent')
 })
+
+test('A-31c check reads skin headers and requires a centre pixel on both axes', async () => {
+  const dir = gameWith('#000000')
+  const root = join(dir, 'public')
+  const manifest = JSON.parse(readFileSync(join(root, 'automata.json'), 'utf8'))
+  const pictures = {
+    'plain.svg': Buffer.from('<svg width="14" height="16"/>'),
+    'units.svg': Buffer.from("<svg height='16px' width='14px'/>"),
+    'still.gif': Buffer.from('4749463839610e001000', 'hex'),
+    'photo.jpg': Buffer.from('ffd8ffffe000040000ffd2ff01ffffc0000b080010000e01011100ffd9', 'hex'),
+    'tile.webp': Buffer.from('524946461600000057454250565038580a000000000000000d00000f0000', 'hex'),
+  }
+  const edges = { top: 8, bottom: 7, left: 6, right: 7 }
+  const skins = Object.fromEntries(
+    Object.entries(pictures).map(([path, bytes]) => {
+      const id = path.split('.')[0]!
+      manifest.assets.push({ id, kind: 'image', path })
+      writeFileSync(join(root, path), bytes)
+      return [id, { picture: id, edges, states: { hover: 'still' } }]
+    }),
+  )
+  write(dir, 'public/automata.json', manifest)
+  const save = () => write(dir, 'public/config/theme.json', { format: 1, id: 'theme', kind: 'theme', skins })
+  save()
+  expect((await cli(dir, ['check'])).said).toBe('All good. The game is ready to play.')
+  skins['photo']!.edges = { ...edges, right: 8 }
+  skins['tile']!.edges = { ...edges, bottom: 9 }
+  save()
+  const bad = await cli(dir, ['check'])
+  expect(bad.code).toBe(1)
+  expect(bad.said).toContain('Skin "photo" edges')
+  expect(bad.said).toContain('Skin "tile" edges')
+})

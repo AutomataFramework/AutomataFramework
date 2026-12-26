@@ -82,9 +82,13 @@
   }
   // A screen with a row that shows a setting is a list of settings: its rows line up on the left. Else it is a menu of
   // actions, and every label sits in the middle of its button.
-  const rows = $derived(
-    items.some((item) => (item.type === 'button' ? item.shows !== undefined : !['text', 'image'].includes(item.type))),
-  )
+  const isRow = (item: Item): boolean =>
+    item.type === 'panel'
+      ? item.items.some(isRow)
+      : item.type === 'button'
+        ? item.shows !== undefined
+        : !['text', 'image'].includes(item.type)
+  const rows = $derived(items.some(isRow))
   const mainIndex = $derived(items.findIndex((item) => item.type === 'button' && item.main === true))
   // A list can grow past the box (six languages on "Pick your language"), so its screen's main button is pinned under
   // the rows, out of the scrolling part: the rows scroll and the one main action stays in sight. A screen may also pin
@@ -284,7 +288,8 @@
           {#if host.local && item.type === 'button' && item.does === 'resume'}
             {@const n = host.local.playing.get().filter(Boolean).length}
             <button
-              class="item players {ui.insetFocus} relative justify-center gap-x-0! [@container(min-height:257px)]:basis-full! flex items-center bg-button text-button-words px-10 rounded-[.85em] font-bold"
+              use:shape={{ corner: host.look.corners.button }}
+              class="item players isolate [&>.shape_.body]:fill-button relative justify-center gap-x-0! [@container(min-height:257px)]:basis-full! flex items-center text-button-words px-10 font-bold"
               aria-label="{$t('players')} · {$t('nPlaying', { n })}"
               onclick={() => host.send('players')}
               >{$t('players')}

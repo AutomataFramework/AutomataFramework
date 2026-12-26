@@ -85,7 +85,7 @@
     <button
       class="use w-full {plainButton.button}"
       aria-disabled={inUse}
-      use:shape={{ corner: host.look.corners.button }}
+      use:shape={{ corner: host.look.corners.button, skin: 'primary' }}
       onclick={() => inUse || host.useLayout(layout.id)}
     >
       <span class="lbl {plainButton.label}">{$t(inUse ? 'inUse' : 'useLayout')}</span>

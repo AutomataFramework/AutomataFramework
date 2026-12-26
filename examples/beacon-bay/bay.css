@@ -5,3 +5,16 @@
 .automata-shell img.picture[src$='bay/bay.png'] {
   image-rendering: pixelated;
 }
+/* Cover WebKit’s fractional tile joins with the centre of the active picture.
+   Leave the highlights and corner studs outside this flat patch. */
+@media (1dppx < resolution < 2dppx) {
+  .automata-shell :is([data-skin='slate'], [data-skin='sail'])::after {
+    content: '';
+    position: absolute;
+    inset: 9px;
+    background: var(--skin-src, var(--face)) center / 300% 300%;
+    @media (resolution >= 1.5dppx) {
+      inset: 11px;
+    }
+  }
+}

@@ -9,6 +9,8 @@ import type { Languages } from '../words/languages.ts'
 import { lettersOf } from '../words/fonts.ts'
 import { markLanguage } from '../words/page-language.ts'
 import { screenClasses } from '../root/view.ts'
+import { pickLanguage, flashingWarning } from '../startup/startup.ts'
+import Dialog from '../parts/Dialog.svelte'
 import Screen from '../screens/Screen.svelte'
 import { measure } from './measure.ts'
 
@@ -32,8 +34,8 @@ type Check = NonNullable<ReturnType<typeof previewPage>['check']>
 
 function open(parts: Parts, screen: string, size: string, language: string) {
   const { host, box, words } = parts
-  const file = parts.screens.get(screen)
-  if (!file) throw Error('Unknown screen "' + screen + '".')
+  const file = parts.screens.get(screen) ?? (screen === pickLanguage.id ? pickLanguage : undefined)
+  if (!file && screen !== 'flashing-warning') throw Error('Unknown screen "' + screen + '".')
   const [width, height] =
     sizes.get(size) ?? (/^[1-9]\d{1,3}x[1-9]\d{1,3}$/.test(size) ? size.split('x').map(Number) : [])
   if (!width || !height) throw Error('Unknown screen size "' + size + '".')
@@ -56,17 +58,22 @@ function open(parts: Parts, screen: string, size: string, language: string) {
   const layer = shell.querySelector('.layer')!.cloneNode(false) as HTMLElement
   root.append(layer)
   const target = layer.appendChild(document.createElement('div'))
-  target.className = screenClasses(file.layout)
+  target.className = file
+    ? screenClasses(file.layout)
+    : 'modal absolute inset-0 [container-type:size] flex justify-center items-stretch bg-page'
   root.dataset.screen = screen
   const local: Host = {
     ...host,
+    look: host.lookAt(host.settings.get().palette),
     stageWidth: atom(width),
     settings: atom({ ...host.settings.get(), language, motion: 2 as const }),
     t: atom((name: string, inputs?: Record<string, unknown>) => words.word(name, inputs, language)),
   }
   box.append(root)
   try {
-    const component = mount(Screen, { target, props: { screen: file }, context: new Map([['host', local]]) })
+    const component = file
+      ? mount(Screen, { target, props: { screen: file }, context: new Map([['host', local]]) })
+      : mount(Dialog, { target, props: { dialog: flashingWarning, look: local.look, t: local.t, answer: () => {} } })
     return {
       root,
       close() {

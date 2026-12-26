@@ -5,9 +5,11 @@
 ### A-31c - Skin panels and buttons
 
 - The shell exports `NineSlice`. Set `theme.skins.panel` and `theme.skins.button` for the shell or choose a named `skin` on a screen, panel or button.
-- Use `automata check` to catch unknown skins and button pictures of different sizes. In development, `screens.check` measures text contrast over the skin.
+- Main buttons use the theme's `primary` skin or the drawn primary colour unless the button names a skin. Raised contrast and colour-blind palettes use drawn controls.
+- Use `automata check` to catch unknown skins, overlapping edges and button pictures of different sizes. In development, `screens.check` measures text contrast over the skin.
+- The shell kit's `classes.range` now includes `automata-range`. The shell stylesheet supplies the thumb and track styles for sliders using that class.
 
-<!-- Public API: 1f7552629321ffcb198d551135a97672eb256d87a2bb9cf3c5dc92e4bf26157e -->
+<!-- Public API: 3ad8d686cf9394f5070102c63269d3a9a1f39964a31753df9755f69064c33f51 -->
 
 ### A-30c - Try changes in a running development game
 

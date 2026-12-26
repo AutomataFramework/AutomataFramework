@@ -36,21 +36,51 @@
   z-index: -1;
   pointer-events: none;
   image-rendering: pixelated;
-  border-image-source: var(--face);
+  border: 0 solid;
+  border-image-source: var(--skin-src, var(--face));
+  transform-origin: top left;
 }
-.automata-shell button:focus > [data-skin] {
-  border-image-source: var(--focus-face, var(--face));
+.automata-shell button:focus-visible > [data-skin] {
+  --skin-src: var(--focus-face);
 }
-.automata-shell button:focus-visible:has(> [data-skin]) {
+.automata-shell :is(button:focus-visible, label:has(input:focus-visible)):has(> [data-skin]) {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
-.automata-shell button:hover > [data-skin] {
-  border-image-source: var(--hover-face, var(--face));
+@media (hover: hover) {
+  .automata-shell button:hover > [data-skin] {
+    --skin-src: var(--hover-face);
+  }
 }
 .automata-shell button:active > [data-skin] {
-  border-image-source: var(--pressed-face, var(--hover-face, var(--face)));
+  --skin-src: var(--pressed-face, var(--hover-face));
 }
 .automata-shell button:disabled > [data-skin] {
-  border-image-source: var(--disabled-face, var(--face));
+  --skin-src: var(--disabled-face);
+}
+.automata-shell .automata-range::-webkit-slider-runnable-track {
+  height: 10px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--primary) var(--p), var(--line) var(--p));
+}
+.automata-shell .automata-range::-moz-range-track {
+  height: 10px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--primary) var(--p), var(--line) var(--p));
+}
+.automata-shell .automata-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: var(--page);
+  border: 2px solid var(--primary);
+  margin-top: -9px;
+}
+.automata-shell .automata-range::-moz-range-thumb {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: var(--page);
+  border: 2px solid var(--primary);
 }

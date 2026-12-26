@@ -40,7 +40,7 @@ export function waitSideways(asking: { get(): boolean; subscribe(listener: (on: 
 }
 
 /** The shell's own "Pick your language" screen: the languages, each in its own words, and Go on. */
-const pickLanguage: Screen = {
+export const pickLanguage: Screen = {
   format: 2,
   id: 'pick-language',
   kind: 'screen',
@@ -69,18 +69,20 @@ export function askLanguage(parts: {
   }
 }
 
+export const flashingWarning: Dialog = {
+  title: 'flashingTitle',
+  body: 'flashingBody',
+  buttons: [{ id: 'ok', label: 'flashingOk', main: true }],
+  safe: 'ok',
+  full: true,
+}
+
 /** Before the first screen, once per device: the flashing-lights warning, unless the game turns it off. */
 export function askFlashing(parts: { on: boolean; settings: Marks; ask(dialog: Dialog): Promise<string> }): Step {
   return {
     needed: () => parts.on && !parts.settings.get('flashSeen'),
     async run() {
-      await parts.ask({
-        title: 'flashingTitle',
-        body: 'flashingBody',
-        buttons: [{ id: 'ok', label: 'flashingOk', main: true }],
-        safe: 'ok',
-        full: true,
-      })
+      await parts.ask(flashingWarning)
       parts.settings.set('flashSeen', true)
     },
   }

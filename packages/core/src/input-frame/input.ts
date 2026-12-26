@@ -40,12 +40,18 @@ function maskInputs(own: SimulationHost, inputs: Inputs, held?: readonly boolean
 const pressesFor = (players: number, before: SimulationHost['presses']) =>
   Array.from({ length: players }, (_, player) => before[player] ?? {})
 
+export const replaying = Symbol('replaying recorded inputs')
+export const commandSource = Symbol('command source')
+type Source = { take(inputs: Inputs): Inputs; run(item: Command): void }
+
 /**
  * Makes `inputs` the ones the game reads, and counts how long ago each press went down. Ages count up in place, because
  * a memento copies the presses it keeps. Every player has an object of their own: a copy of a shared one would still be
  * shared, and a press of one player would then reach the other.
  */
 export function setInputs(state: SimulationState, own: SimulationHost, inputs: Inputs, held?: readonly boolean[]) {
+  const source = own.parts.get(commandSource) as Source | undefined
+  if (source && !own.parts.has(replaying)) inputs = source.take(inputs)
   const seen = held || own.masked.length ? maskInputs(own, inputs, held) : inputs
   const loaded = own.loaded === true
   const before = loaded ? seen : own.seen
@@ -82,9 +88,15 @@ export function setInputs(state: SimulationState, own: SimulationHost, inputs: I
 export function runInputCommands(
   state: SimulationState,
   own: SimulationHost,
-  run: (command: Command, player: number) => void,
+  handle: ((command: Command, player: number) => void) | undefined,
   skip?: number[],
 ) {
+  function run(item: Command, player: number) {
+    if (!item.name.startsWith('develop.')) return handle?.(item, player)
+    const source = own.parts.get(commandSource) as Source | undefined
+    if (!source) throw Error('This play requires a development build with developModule().')
+    source.run(item)
+  }
   if (own.frozenCommands.length) {
     const waiting = own.frozenCommands
     own.frozenCommands = []

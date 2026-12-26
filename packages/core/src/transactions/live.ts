@@ -11,7 +11,7 @@ import { applyTransaction } from './apply.ts'
 import { type ProjectKinds, kindOf, projectKinds } from './check.ts'
 
 /** The files that a running game has read, in their one form. */
-function filesOf({ written, current }: Loaded, kinds: ProjectKinds): ContentFiles {
+export function filesOf({ written, current }: Loaded, kinds: ProjectKinds): ContentFiles {
   const files = new Map([['automata.json', canonicalize(manifestKind, written)]])
   for (const { id, path } of written.content) {
     if (!Object.hasOwn(current.files, id)) continue // It belongs to an episode that is not read yet.

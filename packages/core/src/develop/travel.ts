@@ -1,3 +1,4 @@
+import { replaying } from '../input-frame/input.ts'
 import type { ContentSet } from '../content-set/snapshot.ts'
 import { upgrade } from '../content/upgrade.ts'
 import type { EnginePlan, Json, Simulation } from '../engine/types.ts'
@@ -47,7 +48,7 @@ export function timeline(
   simulation: Simulation,
   start: Start,
   about: { game: string; build: string; id?: string },
-  options: TravelOptions,
+  options: TravelOptions & { beforeTick?(travel: TimeTravel): () => void },
   files?: ReturnType<typeof revisions>,
 ) {
   const run = runOf(simulation)
@@ -60,22 +61,26 @@ export function timeline(
   function before() {
     const at = tick()
     if (at < kept.last()) return
+    const finish = options.beforeTick?.(travel)
     const compare = inspection.before()
     return () => {
       if (tick() === at) return
       compare(simulation.state)
       kept.record()
       inspection.trim(kept.first(), kept.last())
+      finish?.()
     }
   }
   function advance(inputs: Inputs) {
     const finish = before()
     driving = true
+    if (tick() < kept.last()) run.own.parts.set(replaying, true)
     try {
       step(simulation, inputs)
       files?.after(tick(), run.swap)
       finish?.()
     } finally {
+      run.own.parts.delete(replaying)
       driving = false
     }
   }
@@ -124,7 +129,11 @@ export function timeline(
     },
     step(ticks = 1) {
       if (!Number.isSafeInteger(ticks) || ticks < 0) throw RangeError('Choose a whole number of ticks.')
-      for (let count = 0; count < ticks && !simulation.state.outcome; count++) advance(kept.input(tick()))
+      for (let count = 0; count < ticks && !simulation.state.outcome; count++) {
+        const at = tick()
+        advance(kept.input(at))
+        if (tick() === at) break
+      }
     },
     seek,
     snapshot() {

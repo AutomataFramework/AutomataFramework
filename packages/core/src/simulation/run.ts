@@ -11,7 +11,7 @@ import { forgetChanges } from '../schedule/changes.ts'
 import type { EnginePlan, Simulation, SimulationView, SimulationState, EffectKey, SharedKey } from '../engine/types.ts'
 import type { ContentKind } from '../kinds/kind.ts'
 import type { ContentSet } from '../content-set/snapshot.ts'
-import { changedContent } from '../content-set/snapshot.ts'
+import { changedContent, swapContent as publishSnapshot, type Snapshot } from '../content-set/snapshot.ts'
 import {
   type SimulationHost,
   type Inputs,
@@ -115,6 +115,7 @@ export function makeRun<GameState>(
   let atStart = false
   /** What a paused game shows. The simulation gets it with its next tick. */
   let waiting: ContentSet | undefined
+  let drawingPreview = false
   function check() {
     if (run.status === 'destroyed') throw Error(`Simulation "${plan.id}" is destroyed.`)
     if (run.status === 'shut down')
@@ -161,7 +162,10 @@ export function makeRun<GameState>(
     input: inputFrame(own),
     content<Value>(kind: ContentKind<Value> | string, id: string) {
       check()
-      return (legacy ? contentSet(own) : content).get<Value>(typeof kind === 'string' ? { name: kind } : kind, id)
+      return (legacy && !drawingPreview ? contentSet(own) : content).get<Value>(
+        typeof kind === 'string' ? { name: kind } : kind,
+        id,
+      )
     },
     query: ((...terms) => {
       check()
@@ -235,6 +239,9 @@ export function makeRun<GameState>(
     preparing: false,
     paths: store.paths,
     byName: store.byName,
+    get contentSet() {
+      return legacy ? (loadedIn(own)?.current ?? content) : content
+    },
     contentIds: (kind: ContentKind) => (legacy ? (loadedIn(own)?.current ?? content) : content).ids(kind),
     readStore: (name: string) => store.byName(name)?.get(),
     flush: store.flush,
@@ -278,7 +285,10 @@ export function makeRun<GameState>(
       const held: boolean[] = []
       if (holds) for (const { id } of run.state.players) held[id] = holds(run.view, id)
       if (!setInputs(run.state, own, inputs, holds ? held : undefined)) return false
-      if (command) observe(() => runInputCommands(run.state, own, (item, player) => command(simulation, item, player)))
+      if (command || own.frozenCommands.length || own.now.some((input) => input?.commands?.length))
+        observe(() =>
+          runInputCommands(run.state, own, command && ((item, player) => command(simulation, item, player))),
+        )
       return true
     },
     save,
@@ -300,7 +310,7 @@ export function makeRun<GameState>(
       }
     },
     restart(start: Start) {
-      if (legacy) throw Error(`Start "${plan.id}" again with newState.`)
+      if (legacy && !checking) throw Error(`Start "${plan.id}" again with newState.`)
       if (run.status !== 'shut down') betweenTicks()
       shutdown()
       forgetRun(own)
@@ -309,7 +319,11 @@ export function makeRun<GameState>(
       if (waiting) content = waiting
       waiting = undefined
       Reflect.deleteProperty(run.state, saveRun)
-      run.state = initialState(startingPlayers(start), {} as GameState)
+      const fresh = initialState(startingPlayers(start), {} as GameState)
+      if (legacy) {
+        for (const key of Object.keys(run.state)) Reflect.deleteProperty(run.state, key)
+        Object.assign(run.state, fresh)
+      } else run.state = fresh
       try {
         run.start(start)
       } catch (error) {
@@ -347,7 +361,11 @@ export function makeRun<GameState>(
       scenes.reset()
       store.stop(false, true)
       clearInputs(own, true)
-      if (files) content = files
+      if (files) {
+        content = files
+        const live = legacy && checking && loadedIn(own)
+        if (live) publishSnapshot(live, files as Snapshot)
+      }
       Reflect.deleteProperty(run.state, saveRun)
       run.continuity++
       if (legacy) {
@@ -368,6 +386,8 @@ export function makeRun<GameState>(
       waiting = undefined
       const ids = changedContent(content, next, plan.kinds.values())
       content = next
+      const live = legacy && checking && loadedIn(own)
+      if (live) publishSnapshot(live, next as Snapshot)
       // At the start there is nothing to keep, so the same run begins again from the new files.
       if (atStart && ids.length && !legacy) run.restart(begun!)
       else run.contentChanged(ids)
@@ -379,7 +399,7 @@ export function makeRun<GameState>(
      */
     show(next: ContentSet, draw: () => void) {
       betweenTicks()
-      if (legacy) throw Error(`Give new content for "${plan.id}" to its host with replaceContent.`)
+      if (legacy && !checking) throw Error(`Give new content for "${plan.id}" to its host with replaceContent.`)
       const before = waiting
       let drawn = false
       store.stopPaused()
@@ -403,9 +423,11 @@ export function makeRun<GameState>(
       if (!waiting) return draw(true)
       const kept = content
       content = waiting
+      drawingPreview = true
       try {
         store.withPausedCaches(() => draw(false))
       } finally {
+        drawingPreview = false
         content = kept
       }
     },

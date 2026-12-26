@@ -15,6 +15,7 @@ const away: PlayerInput = { ...idle, away: true }
 
 /** The relay owns presence. A controller can only supply actions. */
 export function actions({ down, sticks, early, commands, turned }: PlayerInput): PlayerInput {
+  if (commands?.some((item) => item.name.startsWith('develop.'))) throw Error('Development commands cannot run online.')
   if (turned) return { down: [], sticks: {}, turned }
   const names = Object.keys(sticks)
   // Two sticks may refer to the same tuple. Keep that relationship when copying them.

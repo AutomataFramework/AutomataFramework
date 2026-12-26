@@ -26,7 +26,10 @@ type Handle = { name: string; centre: Vector2D; origin: Vector2D; scale: Vector2
 export function handles(renderer: Renderer) {
   const live = started(renderer)
   const { canvas, pixelsPerUnit } = renderer.shared(stage2D)
-  const objects = new Map<string, { origin: Vector2D; centre: Place; quads: Quad[]; parallax: number }>()
+  const objects = new Map<
+    string,
+    { origin: Vector2D; centre: Place; quads: Quad[]; parallax: number; plane?: string }
+  >()
   const targets: Handle[] = []
   let frame = -1
   live.drawn = (item, first) => {
@@ -42,7 +45,13 @@ export function handles(renderer: Renderer) {
       y: origin.y - (light?.position3D?.y ?? 0) * pixelsPerUnit,
       z: layer?.depth ?? 0,
     }
-    objects.set(item.id, { origin, centre, quads: live.pool.slice(first, live.used), parallax: layer?.parallax ?? 1 })
+    objects.set(item.id, {
+      origin,
+      centre,
+      ...(item.plane && { plane: item.plane }),
+      quads: live.pool.slice(first, live.used),
+      parallax: layer?.parallax ?? 1,
+    })
   }
   function outline(project: (point: Place) => Vector2D, game: boolean) {
     return (name: string, area: Rectangle): OverlayMark[] => {
@@ -64,6 +73,24 @@ export function handles(renderer: Renderer) {
     }
   }
   return {
+    shapes: () =>
+      Array.from(objects, ([thing, item]) => {
+        const corners = item.quads
+          .flatMap((quad) => edges(quad, { x: 0, y: 0 }))
+          .flatMap((edge) => (edge.type === 'line' ? [edge.from] : []))
+        if (!corners.length) corners.push(item.centre)
+        const bound = (select: typeof Math.min) => ({
+          x: select(...corners.map((point) => point.x)),
+          y: select(...corners.map((point) => point.y)),
+        })
+        return {
+          thing,
+          label: thing,
+          low: bound(Math.min),
+          high: bound(Math.max),
+          ...(item.plane && { plane: item.plane }),
+        }
+      }),
     outline,
     begin: () => {
       targets.length = 0

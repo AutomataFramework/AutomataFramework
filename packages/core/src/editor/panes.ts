@@ -5,13 +5,18 @@ import { paintMarks } from './paint.ts'
 import type { Rectangle } from '../view/fit-rectangle.ts'
 import type { OverlayScene, ViewPane, PaneRenderer, OverlayTargets, PaneFrame } from './types.ts'
 export type * from './types.ts'
-type State = { scene?: OverlayScene | null; panes?: readonly ViewPane[] | null }
+type State = {
+  layer?: HTMLCanvasElement
+  image?: (pane: string) => HTMLCanvasElement | undefined
+  scene?: OverlayScene | null
+  panes?: readonly ViewPane[] | null
+}
 const session = Symbol('editor session')
-function state(renderer: Renderer & { [session]?: State }): State {
+export function editorState(renderer: Renderer & { [session]?: State }): State {
   return (renderer[session] ??= {})
 }
 export function editorOverlay(renderer: Renderer, scene: OverlayScene | null) {
-  state(renderer).scene = scene
+  editorState(renderer).scene = scene
 }
 export function editorPanes(renderer: Renderer, panes: readonly ViewPane[] | null) {
   if (panes) {
@@ -24,7 +29,7 @@ export function editorPanes(renderer: Renderer, panes: readonly ViewPane[] | nul
         throw RangeError('Give each pane a positive size and frame rate and a resolution from 0.25 to 1.')
     }
   }
-  state(renderer).panes = panes
+  editorState(renderer).panes = panes
 }
 
 export function editorLayer(renderer: Renderer, canvas: HTMLCanvasElement, open: () => PaneRenderer) {
@@ -44,6 +49,7 @@ export function editorLayer(renderer: Renderer, canvas: HTMLCanvasElement, open:
     string,
     { surface: PaneRenderer; image: HTMLCanvasElement; key: string; time: number; frame?: PaneFrame }
   >()
+  Object.assign(editorState(renderer), { layer, image: (id: string) => views.get(id)?.image })
   let serial = 0
   function reset() {
     clear()
@@ -53,7 +59,7 @@ export function editorLayer(renderer: Renderer, canvas: HTMLCanvasElement, open:
     views.clear()
   }
   function draw(main: PaneFrame) {
-    const { scene: overlay, panes } = state(renderer)
+    const { scene: overlay, panes } = editorState(renderer)
     const scene = pending.length ? { marks: [...(overlay?.marks ?? []), ...pending] } : overlay
     clear()
     if (!scene?.marks.length && !panes?.length) {

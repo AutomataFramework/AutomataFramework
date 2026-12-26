@@ -3,8 +3,7 @@ import {
   type Inputs,
   type State,
   type createFeed,
-  hashState,
-  serialize,
+  inspectionClient,
   createStats,
   type Stage,
   type PipelineManifest,
@@ -41,6 +40,10 @@ export function createApi<GameState>(own: SimulationHost, feed: ReturnType<typeo
   const empty = createStats(() => 0).stats()
   let place = 'loading'
   events.on('screen', ({ name }) => (place = name))
+  const client = inspectionClient(
+    () => state,
+    (inputs) => feed.hold(inputs),
+  )
   const api = {
     ready: false,
     /** True once the start-up questions (language, flashing lights) are answered and the first screen shows. */
@@ -48,14 +51,14 @@ export function createApi<GameState>(own: SimulationHost, feed: ReturnType<typeo
     /** True while the game waits, dimmed, for "Click to try" (`pressToStart` in its page file). */
     waiting: false,
     device: () => ({ turn: false, gate: false, back: false }),
-    state: () => (state ? serialize(state) : state) as State<GameState>,
+    state: () => client.state() as State<GameState>,
     pipelines: (): PipelineManifest['entries'] | undefined => stage?.pipelines?.(),
     stats: () => ({
       ticks: state?.tick ?? 0,
       ...(stage?.stats() ?? empty),
       renderer: api.ready && stage ? stage.rendererName() : null,
     }),
-    feed: (inputs: Inputs | null) => feed.hold(inputs),
+    feed: client.feed,
     feedRuns: (runs: [number, Inputs][]) => feed.runs(runs),
     /** Does what a button does: `send('new-game')`. An event the screen does not handle changes nothing. */
     send: (event: string) => events.emit('send', event),
@@ -64,7 +67,7 @@ export function createApi<GameState>(own: SimulationHost, feed: ReturnType<typeo
     /** The name of the flow state the player is in. */
     screen: () => place,
     /** The game's state as a hash: the same state always gives the same text. */
-    hash: () => (state ? hashState(state as State<unknown>) : ''),
+    hash: client.hash,
     /** The hash of the state when a save was last loaded, or null. */
     loaded: null as string | null,
     /** The volume a sound bus is set to, between 0 and 1 (the master reads 0 while muted). */

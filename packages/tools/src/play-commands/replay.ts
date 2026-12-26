@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { type Play, type Problem, replayPlay } from '@automataframework/core'
 import { z } from 'zod'
 import { fail, ok } from '../lib/result.ts'
+import { usesDevelopment } from '../lib/development-commands.ts'
 import { loadCode } from './play.ts'
 import type { Io } from '../lib/command-types.ts'
 
@@ -20,7 +21,14 @@ export const replay = {
       io.say('There are no plays yet. Keep one with npm run record.')
       return ok({ plays: 0 })
     }
-    const code = await loadCode(io.cwd)
+    const development = files.some((name) => {
+      try {
+        return usesDevelopment(JSON.parse(readFileSync(join(dir, name), 'utf8')) as Play)
+      } catch {
+        return false
+      } // Report malformed plays below.
+    })
+    const code = await loadCode(io.cwd, development ? io.say : undefined)
     if (!code.ok) return code
     using host = code.value.host
     const problems: Problem[] = []

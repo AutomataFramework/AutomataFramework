@@ -1,3 +1,4 @@
+import { usesDevelopment } from '../lib/development-commands.ts'
 import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs'
 import { join, sep } from 'node:path'
 import {
@@ -44,6 +45,16 @@ function read(cwd: string, path: string): unknown {
 
 function source(cwd: string, kind: 'plays' | 'saves', name: string) {
   return read(cwd, name.endsWith('.json') ? name : kind + '/' + name + '.json')
+}
+
+export function stateUsesDevelopment(cwd: string, id: string) {
+  try {
+    const { from } = contentValue(testStateKind, read(cwd, folder + '/' + id + '.json')) as TestStateFile
+    if ('play' in from) return usesDevelopment(source(cwd, 'plays', from.play) as Play)
+    return 'start' in from && from.commands?.some(({ command }) => command.name.startsWith('develop.'))
+  } catch {
+    return false
+  } // openTestState reports the file problem.
 }
 
 function savedState(

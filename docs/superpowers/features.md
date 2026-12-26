@@ -24,6 +24,18 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Detect a broken save migration | `packages/tools/tests/features/commands/test-states.test.ts` | "check migrates every old save and rejects damage, the wrong version and mismatched expectations" |
 | Reproduce a two-player match on a delayed connection | `packages/shell/tests/features/online-play/preview.test.ts` | "two previews reproduce packet loss, corrections and the same confirmed game" |
 
+## Development bridge
+
+| Journey | Test | Title |
+| --- | --- | --- |
+| Inspect a game and sample declared channels once per tick | `tests/remote.test.ts` | "A-30b channel samples are once per tick and cannot change replay state" |
+| Stop before a sequence step and replay placement, events and sequences | `tests/remote.test.ts` | "A-30b sequence marks rewind to the preceding tick and recorded commands replay" |
+| Pause at adjacent sequence steps | `tests/remote.test.ts` | "A-30b continue after a single-tick step stops before the adjacent mark" |
+| Keep sequence marks after stopping or loading a preset | `tests/remote.test.ts` | "A-30b %s preserves sequence marks" |
+| Keep replayed samples out of live ticks | `tests/remote.test.ts` | "A-30b seek keeps replayed monitor values out of new ticks" |
+| Reject development commands in online rooms | `tests/remote.test.ts` | "A-30b online rooms reject %s" |
+| Reject a missing session and remote writes without permission | `tests/remote.test.ts` | "A-30b ports fail closed before dispatch and check each request" |
+
 ## Live device preview
 
 | Journey | Test | Title |

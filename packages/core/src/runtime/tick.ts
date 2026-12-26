@@ -65,9 +65,9 @@ export function step<GameState>(
   if ('plan' in source) {
     if (source.state.outcome !== null) return
     const run = runOf(source)
-    run.takeShown()
     const compare = checking ? beforeTick(run.own, source.state, run.savedGame) : undefined
     if (compare === false) return
+    run.takeShown()
     try {
       if (!run.readInputs(given as Inputs)) return
       if (source.state.outcome !== null) return
@@ -90,16 +90,17 @@ export function step<GameState>(
       for (const { id } of state.players) if (game.holds(state, id)) (held ??= [])[id] = true
     }
     const run = gameRun(game, state, own)
+    if (checking) run.takeShown()
     if (!state.outcome && !run.correcting) game[sampleTick]?.(run.simulation)
     if (run.effects.size) run.beginTick()
     const { recorded } = own
     if (recorded) (own as InsideHost).recorded = undefined
     if (!setInputs(state, own, inputs, held)) return state
     const command = game.command
-    if (command && !state.outcome) {
+    if (!state.outcome && (command || own.frozenCommands.length || own.now.some((input) => input?.commands?.length))) {
       const skip = recorded?.inputs === inputs ? recorded.counts : undefined
       run.observe(() =>
-        runInputCommands(state, own, (item, player) => command(state, item, player, run.simulation), skip),
+        runInputCommands(state, own, command && ((item, player) => command(state, item, player, run.simulation)), skip),
       )
     }
     if (state.outcome !== null) return state

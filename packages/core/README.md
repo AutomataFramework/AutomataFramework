@@ -769,6 +769,31 @@ inputs until the end, then empty input. The tick counts input frames, including 
 have a memento every 30 ticks by default. Older positions use one every 300 ticks. Set `every` to a wider
 interval for large worlds and read `mementoBytes` for the UTF-8 size of the retained mementos as JSON.
 
+### Inspect a running game
+
+Declare channels in development with `developModule({ monitors: [{ id: 'speed', label: 'Speed', type: 'graph' }] })`.
+In a tick system, call `monitor(simulation, 'speed', speed)`. The bridge groups the last value of each channel by tick.
+Replaying recorded ticks with `time.seek` or `time.step` produces no new samples.
+
+```ts
+const client = connectRemote(messagePort(gameWindow, { origin, token }))
+const stop = client.on('develop.monitors', sample => console.log(sample))
+await client.call('time.pause')
+await client.call('develop.place', { x: 4, y: 7 })
+await client.call('time.step')
+const { bytes } = await client.callForBytes('render.capture', { format: 'png' })
+stop()
+client.close()
+```
+
+To pause before a sequence step, call `await client.call('sequence.breakpoints', [['walk', 'second']])`.
+Use `sequence.step` to enter the step or `sequence.continue` to run to the next mark.
+Marks survive `time.stop` and `time.preset` until you clear them with an empty list or disconnect.
+
+Use the game's exact origin and current session token. The game calls `serveRemote(renderer, port)` on its end.
+Remote writes require `--allow-writes`. Close the connection to discard an unfinished content preview.
+Run `node scripts/test-remote.ts` after building the workspace to exercise both starters in Chromium.
+
 Outside time travel, call `const stop = listenToRules(host)` before reading `ruleTraces(host)`.
 Call `stop()` when the tool closes. While listening, even the conditions after a failure run, so keep
 custom conditions free of side effects.

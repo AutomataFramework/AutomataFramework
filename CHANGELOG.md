@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-30b - Inspect a running development game
+
+- Connect to a game through the development socket, a frame or paired memory ports. Use `callForBytes` for captured pictures.
+- Declare monitor channels with `developModule` and subscribe to `develop.monitors`. Placement, triggers and sequence starts are recorded as input. Plays with these commands require a development build.
+- Remote content edits require `--allow-writes`. Closing the connection discards uncommitted previews.
+
+<!-- Public API: 036b9d8e51ee3c456280c7620bb191d550f95f03d6f3ad5716bd1db3756a24de -->
+
 ### A-26b · Opt in to camera drawing
 
 - Name a body, aim or extension in a format 3 [camera rig](packages/3d/README.md#draw-a-camera-rig) to use damped following, a rail, zoom or confinement. Saved poses and movement still use the simulation’s numbers.

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { mkdirSync, writeFileSync, rmSync } from 'node:fs'
+import { mkdirSync, writeFileSync, rmSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { asWritten, templateGame } from '../../lib/tools.ts'
 
@@ -39,6 +39,7 @@ function fixture() {
     })
   }
   return {
+    cwd,
     state,
     save,
     run: (...args: string[]) => asWritten(cwd, args),
@@ -83,4 +84,22 @@ test('check migrates every old save and rejects damage, the wrong version and mi
   expect(broken.code).toBe(1)
   expect(broken.said).toContain('tests/states/old.json')
   expect(broken.said).toContain('damaged')
+})
+
+test('A-30b play and replay install the module when a recording contains a development command', async () => {
+  using game = fixture()
+  const command = { name: 'develop.trigger', params: { event: 'teleported' } }
+  game.state('jump', { start: { players: 1, seed: 1 }, commands: [{ tick: 0, command }] })
+  const opened = await game.run('play', '--state', 'jump')
+  expect(opened.code, opened.said).toBe(0)
+  expect(opened.said).toContain('Added developModule()')
+  const result = await game.run('record', '--name', 'one', '--inputs', '[[1,{}]]')
+  expect(result.code, result.said).toBe(0)
+  const path = join(game.cwd, 'plays/one.json')
+  const play = JSON.parse(readFileSync(path, 'utf8'))
+  play.runs[0][1][0].commands = [command]
+  writeFileSync(path, JSON.stringify(play))
+  const replayed = await game.run('replay')
+  expect(replayed.said).toContain('Added developModule()')
+  expect(replayed.code, replayed.said).toBe(0)
 })

@@ -9,6 +9,7 @@ import {
   shared,
   Events,
   ruleTraces,
+  listenToRules,
   createRuleMemory,
   createRuleManager,
   setFlag,
@@ -78,6 +79,7 @@ test('a failed rule traces later conditions and every member of nested groups', 
     // oxlint-disable-next-line no-thenable -- rule actions
     then: [reward],
   })
+  listenToRules(hostOf(simulation.state))
   manager.fire(simulation, memory, 'use', { tick: 3 })
   expect(ruleTraces(hostOf(simulation.state))).toEqual([
     {
@@ -112,6 +114,7 @@ for (const repeat of ['once', 'cooldown'] as const)
     const simulation = testSimulation()
     const manager = createRuleManager()
     const memory = createRuleMemory()
+    listenToRules(hostOf(simulation.state))
     let observed = 0
     manager.registerTrigger('effectorEntered')
     manager.registerCondition('ready', () => {
@@ -224,6 +227,7 @@ test('event player and target match the same subjects as their shared names', as
 function useRules(secondPasses: boolean, mode?: 'all') {
   const manager = createRuleManager()
   const simulation = testSimulation()
+  listenToRules(hostOf(simulation.state))
   const memory = manager.createMemory()
   manager.registerTrigger('use')
   for (const [id, priority] of [

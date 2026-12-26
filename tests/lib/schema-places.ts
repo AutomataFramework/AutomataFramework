@@ -23,6 +23,7 @@ export const formsOf = ({ options = [], innerType, in: input, out, left, right }
   [...options, innerType, input, out, left, right].filter((inner) => inner !== undefined)
 /** Controls that edit a whole object or list, so its parts need no notes of their own. One text may be a list of cases. */
 export const whole = new Set([
+  'commands',
   'words',
   'comparisons',
   'vector2D',

@@ -8,7 +8,15 @@
 - Give a scene object an effector or interaction options. Rules can check `inside` and listen for `effectorEntered`, `effectorLeft` and `interacted`. The physics action `collider` accepts a shape index or `all`.
 - Use `textCues3D` and `markerCues3D` from `@automataframework/characters-3d` to turn subtitles or a sound's `mouth` list into speech cues.
 
-<!-- Public API: 0a004a7892e9ef854fc0f4daaa56fd3c0323b3b25b557440b5fa2581590b02da -->
+<!-- Public API: 90eacee2ae9ee16c2dd343ce30a203b4f7567f3eb4bd530d9d8442fdae41e895 -->
+
+### A-30a · Inspect a play and start from a test state
+
+- Add `developModule()` in development to seek, step and inspect a game. In Node, open a recording with `createTimeTravel`. Call `listenToRules` before reading `ruleTraces` outside the tool.
+- Open a [test state](docs/examples/testState.json) with `automata play --state first-turn`. The check command loads saved states through game version steps and checks their expectations.
+- Run two local clients with `previewRoom` from `@automataframework/shell/live`. Use the same seed to repeat network delays and packet loss.
+
+<!-- Public API: 5aeb7fbcfbdeb648012e6702c3096a86212df0bfa56abc7014c2f2e19bcc4023 -->
 
 ### A-27a · Direct a game
 

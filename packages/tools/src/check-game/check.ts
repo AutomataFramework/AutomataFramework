@@ -1,12 +1,21 @@
-import { type ContentSet, type EnginePlan, type Extension, type Problem, planFor } from '@automataframework/core'
+import {
+  type ContentSet,
+  type EnginePlan,
+  type Extension,
+  type Problem,
+  gameFromPlan,
+  planFor,
+} from '@automataframework/core'
 import type { Loaded } from '../check-words/words.ts'
 import { codeFiles, gameFile, gameOf } from './code.ts'
 import { playerProblems } from './player.ts'
 import { requiredTraitProblems } from './required-traits.ts'
 import { problemsOfSystems } from './systems.ts'
+import { testStateProblems } from './test-states.ts'
 import { triggerProblems } from './triggers.ts'
 
 type Given = {
+  gameId: string
   files: readonly Loaded[]
   extensions: readonly Extension[]
   /** Missing when the game's files have mistakes of their own. */
@@ -16,7 +25,10 @@ type Given = {
 }
 
 /** What the code registers, checked by itself and against the files that name it. */
-export async function gameProblems(cwd: string, { files, extensions, content, fix, say }: Given): Promise<Problem[]> {
+export async function gameProblems(
+  cwd: string,
+  { files, extensions, content, fix, say, gameId }: Given,
+): Promise<Problem[]> {
   const code = codeFiles(cwd)
   const game = await gameOf(cwd)
   const problems = game ? problemsOfSystems(game, code) : []
@@ -41,5 +53,7 @@ export async function gameProblems(cwd: string, { files, extensions, content, fi
     problems.push(...requiredTraitProblems(cwd, plan, code, fix, say))
     if (content) problems.push(...(await playerProblems(cwd, game, content, code, say)))
   }
+  const playable = game?.init ? game : game && plan ? gameFromPlan(game, plan) : undefined
+  problems.push(...testStateProblems(cwd, playable, plan, gameId))
   return [...triggerProblems(files, extensions, plan?.events, code), ...problems]
 }

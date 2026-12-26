@@ -8,6 +8,7 @@ import {
   checkProject,
   contentValue,
   coreKinds,
+  testStateKind,
   firstUid,
   loadGame,
   projectKinds,
@@ -42,7 +43,14 @@ test('the public sequence keeps stable step ids and exposes its editor fields', 
   expect(shape?.properties?.holdControls).toMatchSnapshot()
   expect(value.steps.map((step) => step.id)).toEqual(['cross', 'safe', 'arrival'])
 })
-for (const definition of [directorKind, missionKind, scheduleKind, coreKinds.worldState, ...animationKinds]) {
+for (const definition of [
+  directorKind,
+  missionKind,
+  scheduleKind,
+  coreKinds.worldState,
+  testStateKind,
+  ...animationKinds,
+]) {
   test(definition.name + ' keeps its public example and editor fields', () => {
     const source = example(definition.name)
     const value = contentValue(kindOf(definition.name), JSON.parse(source))

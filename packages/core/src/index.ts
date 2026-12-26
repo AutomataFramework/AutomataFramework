@@ -122,7 +122,7 @@ export type {
 } from './rule-content/schema.ts'
 export { worldStateKind, worldStateSchema, type WorldStateFile } from './rule-content/world.ts'
 export type { ConditionTrace, RuleTrace } from './world/host.ts'
-export { ruleTraces, clearFiredRules, createRuleManager, firedRules } from './rules/manager.ts'
+export { listenToRules, ruleTraces, clearFiredRules, createRuleManager, firedRules } from './rules/manager.ts'
 export type { FiredRule, RuleEvent, RuleManager, RuleOptions } from './rules/manager.ts'
 export type { RuleMemory } from './rules/memory.ts'
 export {
@@ -487,3 +487,6 @@ export {
 export { sceneGameplay, interactionRules, interacted } from './interactions/interactions.ts'
 export { setEffector2D, setEffector3D } from './gameplay/volumes.ts'
 export type { MouthShape3D } from './audio/sound.ts'
+export { developModule, timeTravel } from './develop/module.ts'
+export { createTimeTravel, type TimeTravel, type TravelOptions, type WorldSnapshot } from './develop/travel.ts'
+export { testStateKind, testStateSchema, type TestStateFile } from './develop/test-state.ts'

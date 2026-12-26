@@ -31,6 +31,10 @@ With `@automataframework/3d` installed, the command also describes [props](../..
 and [blueprints](../../docs/examples/blueprint3D.json). Run `automata check --write` to upgrade a listed
 blueprint that has no format or kind. A second run leaves the file unchanged.
 
+To start a sector plan with `@automataframework/build-3d` installed, run `npx automata create sectors3D town`.
+Review the suggested `--values`, replace the example materials with yours and run the suggested command.
+For translator notes, use `npx automata create messageNotes notes --values '{"texts":{}}'`.
+
 ### Follow local edits
 
 The starters pass `liveContent` to the shell's Vite plugin. In a standalone tool, open one port per
@@ -226,7 +230,13 @@ Set `"extensionTargets": { "web": { "score": "strip" } }` in the project or
 `"targets": { "web": "strip" }` in the extension. A refusal (`"refuse"`) in
 either file blocks export. Stripping removes the module, its kinds, content
 and assets. Keep extension assets under `public/assets/extensions/<id>/`.
-Remove references from retained content before exporting.
+A game asset outside that folder stays in the build if retained content uses it.
+Remove references to stripped assets, stores and shaders before exporting.
+Web and itch.io report the same source hash even when they ship different files.
+
+Give every action a label. Wrap each parameter in `field`, for example
+`size: field(z.number(), { label: 'Size', unit: 'pixel' })`. For a number
+without a unit, give a reason such as `unitless: 'One means full strength'`.
 
 ### Press an inspector button
 
@@ -290,7 +300,7 @@ in two files. `notes` cannot be a language.
 
 `overrides` in `public/automata.json` [replaces settings while a tag holds](../core/README.md). `automata check` names a
 setting a tag cannot replace. It suggests the closest known tags for a misspelling. It knows the built-in tags, each
-registered target and its tags, and the tags in `public/config/export.json`.
+registered target and its tags, and the tags in [`public/config/export.json`](../../docs/examples/export.json).
 
 ## Export a game
 
@@ -303,6 +313,7 @@ The itch.io build applies `web`, then `itch`, then your tags in order. The last 
 The device applies `touch` at startup. The exported manifest omits applied tags, `debug` and author files.
 The [itch.io HTML5 limits](https://itch.io/docs/creators/html5) are 1,000 files, 500 MB total, 200 MB
 per file and 240 characters per path. The command checks the uncompressed files before it packs them.
+Use relative paths for assets and scripts. Links to external sites can use HTTPS.
 
 Add `--publish` to run the public GitHub Pages flow of `automata link` for web. For itch.io, install butler on
 your path and sign in first. Set `targets.itch.settings.destination` to `owner/game:channel` in the export file.

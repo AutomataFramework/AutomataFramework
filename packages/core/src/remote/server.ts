@@ -16,8 +16,15 @@ export function serveRemote(renderer: Renderer, port: RemotePort): () => void {
     checkSize(text)
     port.send(text, bytes)
   }
+  function allowed(action: 'read' | 'write') {
+    try {
+      return port.guard?.(action) === true
+    } catch {
+      return false
+    }
+  }
   function notify(method: string, params: Json) {
-    if (port.guard?.('read')) send({ method, params })
+    if (allowed('read')) send({ method, params })
   }
   const publish = (sample: Json) => notify('develop.monitors', sample)
   function listen(active: boolean) {
@@ -43,7 +50,7 @@ export function serveRemote(renderer: Renderer, port: RemotePort): () => void {
       const { method, params } = request
       id = request.id
       const write = method === 'content.submit' || method === 'content.undo'
-      if (!port.guard?.(write ? 'write' : 'read')) return fail(-32001, 'Remote access refused.')
+      if (!allowed(write ? 'write' : 'read')) return fail(-32001, 'Remote access refused.')
       if (method === 'remote.listen') {
         if (params.topic === 'develop.monitors') listen(params.active)
         return
@@ -55,7 +62,7 @@ export function serveRemote(renderer: Renderer, port: RemotePort): () => void {
       }
       if (current?.simulation !== activeSession(renderer).simulation) {
         current?.close()
-        current = methods(renderer, () => port.guard?.('write') === true)
+        current = methods(renderer, () => allowed('write'))
         if (stopSamples) listen(true)
       }
       const { table } = current

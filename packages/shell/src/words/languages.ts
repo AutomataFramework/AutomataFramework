@@ -56,6 +56,7 @@ export function openLanguages(
 
   return {
     pack: fetcher.pack,
+    want: fetcher.want,
     arrived,
     /** A look whose font lists carry the framework's letters. */
     look: withLetters,

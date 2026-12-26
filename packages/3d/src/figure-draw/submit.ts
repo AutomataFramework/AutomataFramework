@@ -1,3 +1,4 @@
+import { previewPose } from './preview.ts'
 import { type Shading, type Entity, type Renderer, type SimulationHost } from '@automataframework/core'
 import { matrixAt } from '../motion/motion.ts'
 import { pose3D } from '../rig/pose.ts'
@@ -75,7 +76,9 @@ export function drawFigure3D(renderer: Renderer, figure: string, source: FigureP
   const entity = typeof source === 'number'
   const identity = entity ? source : figure + ':' + (owner ?? 'anonymous')
   const from = renderer.previous(source, copyPose, identity, entity ? 'live' : 'frame')
-  const shown = blendPose(from, pose, renderer.tickProgress)
+  const shown =
+    ((import.meta as { env?: { DEV?: boolean } }).env?.DEV ? previewPose(renderer, figure, source) : undefined) ??
+    blendPose(from, pose, renderer.tickProgress)
   const joints = own3D(prepared.lifetime, boneRows3D(order, shown.matrices))
   const root = rootOf(shown)
   if (!entity && owner === undefined) {

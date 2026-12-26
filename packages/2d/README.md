@@ -215,4 +215,5 @@ drawGizmoBox2D(renderer, { x: 12, y: 12 }, { x: 28, y: 28 }, { id: 'coin-handle'
 ```
 
 After drawing, use `await renderer.shared(picking).at(16, 16, { layers: ['object'] })` to inspect the coin beneath the handle.
-For a pane, pass its string id as `pane` and measure from its top left. Use a recorded command for gameplay changes.
+For a pane, pass its string id as `pane` and measure from its top left. In a layers pane, the nearest plane wins.
+If blended and raw sprites overlap on that plane, the last one drawn wins. Use a recorded command for gameplay changes.

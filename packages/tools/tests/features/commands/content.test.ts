@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
-import { readFileSync, writeFileSync, readdirSync, rmSync } from 'node:fs'
+import { mkdirSync, symlinkSync, readFileSync, writeFileSync, readdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
+import { z } from 'zod'
 import {
   applyTransaction,
   createContentOps,
@@ -13,69 +14,14 @@ import {
   type Json,
   type AtomicOp,
 } from '@automataframework/core'
+import { contentKinds } from '../../../../../tests/lib/content-kinds.ts'
 import { scoreGoal } from '../../../../../tests/fixtures/external-extension/index.ts'
 import { gate } from '../../../src/export/check.ts'
 import { readProject, type Project } from '../../../src/export/read-project.ts'
 import { writeProject } from '../../../src/edit/folder.ts'
 import { asWritten, mcp, templateGame } from '../../lib/tools.ts'
 
-const values: Record<string, Json> = {
-  extension: { label: 'Extra', version: '1', framework: '1', files: {}, offers: {} },
-  palette: { colours: ['#112233'] },
-  emitter: {
-    seed: 1,
-    count: 1,
-    life: 1,
-    size: 1,
-    speed: { least: 1, most: 2 },
-    spread: 1,
-    direction: [1, 0, 0],
-    gravity: 1,
-    colours: ['#112233'],
-    material: 'spark',
-    fade: 'none',
-    lessMotion: 'still',
-  },
-  feel: { entries: [] },
-  export: { targets: { web: { enabled: true } } },
-  sound: { file: 'rain' },
-  audioBusLayout: { buses: [{ id: 'master', label: 'Master' }] },
-  pipelines: { entries: [] },
-  shader: { use: 'material', source: 'ink', fields: [] },
-  clip2D: { frames: [{ id: 'a', picture: 'coin', ticks: 1 }], loop: true, markers: [] },
-  animation2D: {
-    parameters: {},
-    layers: [{ id: 'a', start: 'idle', states: [{ id: 'idle', clip: 'rest' }], transitions: [] }],
-  },
-  messageNotes: { texts: {} },
-  controls: { actions: [{ id: 'jump', label: 'Jump', kind: 'button', keys: [], pad: [] }], players: [] },
-  episodes: {
-    episodes: [{ id: 'one', name: 'First', status: 'out' }],
-    editions: [{ id: 'all', name: 'Complete', opens: ['one'] }],
-  },
-  rules: { rules: [] },
-  worldState: { qualities: [] },
-  scene2D: { objects: [] },
-  cameras2D: { zoom: 1, follow: { target: 'hero', smoothTicks: 1 }, shots: [] },
-  tilemap2D: { tiles: 'tiles', tileSize: 16, layers: [] },
-  path2D: {
-    curve: 'straight',
-    points: [
-      { id: 'a', position2D: { x: 0, y: 0 } },
-      { id: 'b', position2D: { x: 1, y: 1 } },
-    ],
-  },
-  screen: { items: [] },
-  hud: { items: [] },
-  flow: { start: 'menu', screens: {} },
-  online: {},
-  theme: {},
-  credits: { lines: [] },
-  page: {},
-  select: { tabs: [{ id: 'local', type: 'map', map: 'yard' }] },
-  scoreGoal: { points: 20 },
-  quest: { label: 'Collect' },
-}
+const palette = { colours: ['#112233'] }
 const view = ({ files, kinds }: Project) => projectView(files, referenceGraph(files, kinds))
 function bytes(root: string): Record<string, string> {
   const result: Record<string, string> = {}
@@ -99,7 +45,7 @@ function planned(plan: ReturnType<typeof createContentOps>) {
   return plan.ops
 }
 
-test('A-31 every registered kind restores the folder on delete and on each undo', async () => {
+test('A-31 every registered kind restores the folder on delete and on each undo', () => {
   const cwd = templateGame()
   try {
     const path = join(cwd, 'public/automata.json')
@@ -110,7 +56,7 @@ test('A-31 every registered kind restores the folder on delete and on each undo'
       join(cwd, 'public/quest.schema.json'),
       JSON.stringify({ type: 'object', properties: { label: { type: 'string' } }, required: ['label'] }),
     )
-    const project = readProject(cwd, { ...(await gate(cwd)).kinds, scoreGoal })
+    const project = readProject(cwd, { ...contentKinds, scoreGoal })
     const before = bytes(cwd)
     const tried: string[] = []
     const excluded = new Map([
@@ -125,18 +71,22 @@ test('A-31 every registered kind restores the folder on delete and on each undo'
         expect(deleteContentOps(start, kind, id)).toHaveProperty('problems')
         continue
       }
-      expect(Object.hasOwn(values, name), name).toBe(true)
-      const missing = createContentOps(start, kind, id)
-      if ('problems' in missing) {
-        const fields = missing.problems[0]!.fix.split("'")[1]!
-        expect(createContentOps(start, kind, id, JSON.parse(fields)), name).toHaveProperty('ops')
+      let plan = createContentOps(start, kind, id)
+      let fields: Json = {}
+      if ('problems' in plan) {
+        const fix = plan.problems[0]!.fix
+        for (const problem of plan.problems) expect(problem.fix, name).toBe(fix)
+        expect(fix, name).toStartWith(`Try automata create ${name} ${id} --values '`)
+        fields = JSON.parse(fix.split("'")[1]!)
+        plan = createContentOps(start, kind, id, fields)
       }
-      const create = planned(createContentOps(start, kind, id, values[name]))
+      expect(plan, name).toHaveProperty('ops')
+      const create = planned(plan)
       const undoCreate = apply(cwd, project, create)
       const created = bytes(cwd)
       expect(created).not.toEqual(before)
       if (['pipelines', 'feel', 'audioBusLayout'].includes(name))
-        expect(JSON.stringify(createContentOps(view(project), kind, 'other', values[name]))).toContain('taken')
+        expect(JSON.stringify(createContentOps(view(project), kind, 'other', fields))).toContain('taken')
       const remove = planned(deleteContentOps(view(project), kind, id))
       expect(remove[0]).toMatchObject({ op: 'deleteFile', value: project.files.get(remove[0]!.file) })
       const undoDelete = apply(cwd, project, remove)
@@ -147,12 +97,77 @@ test('A-31 every registered kind restores the folder on delete and on each undo'
       expect(bytes(cwd)).toEqual(before)
       tried.push(name)
     }
-    expect(tried).toEqual(expect.arrayContaining(['quest', 'scoreGoal', 'pipelines', 'feel', 'audioBusLayout']))
+    expect([...project.kinds.keys()].toSorted()).toEqual(
+      [...Object.keys(contentKinds), 'quest', 'scoreGoal'].toSorted(),
+    )
     expect([...tried, ...excluded.keys()].toSorted()).toEqual([...project.kinds.keys()].toSorted())
   } finally {
     rmSync(cwd, { recursive: true, force: true })
   }
 })
+
+test('A-31 a recursive union suggests a finite tuple for its required entries', () => {
+  const entry: z.ZodType = z.lazy(() =>
+    z.union([z.tuple([z.literal('group'), entry]), z.tuple([z.literal('wait'), z.int().positive()])]),
+  )
+  const kind = {
+    name: 'script',
+    format: 1,
+    path: 'scripts/{id}.json',
+    schema: z.looseObject({ entries: z.array(entry).min(1) }),
+  }
+  const files = new Map([['automata.json', { content: [] }]])
+  const start = projectView(files, referenceGraph(files, new Map()))
+  const plan = createContentOps(start, kind, 'intro')
+  if (!('problems' in plan)) throw Error('Missing entries accepted')
+  const fields = JSON.parse(plan.problems[0]!.fix.split("'")[1]!)
+  expect(fields.entries).toEqual([['wait', 1]])
+  expect(createContentOps(start, kind, 'intro', fields)).toHaveProperty('ops')
+})
+
+for (const [kind, id, folder] of [
+  ['sectors3D', 'town', 'public/content'],
+  ['outfit3D', 'cloak', 'public/content'],
+  ['appearance3D', 'hero', 'public/content'],
+  ['testState', 'start', 'tests/states'],
+  ['messageNotes', 'notes', 'messages'],
+] as const)
+  test('A-31 create discovers the first ' + kind + ' file', async () => {
+    const cwd = templateGame()
+    try {
+      const modules = join(cwd, 'node_modules/@automataframework')
+      mkdirSync(modules, { recursive: true })
+      for (const pack of ['build-3d', 'characters-3d'])
+        symlinkSync(join(import.meta.dirname, '../../../..', pack), join(modules, pack), 'junction')
+      expect((await gate(cwd)).problems).toEqual([])
+      const before = readFileSync(join(cwd, 'public/automata.json'))
+      const command = ['create', kind, id]
+      const first = await asWritten(cwd, command)
+      const fields = first.said.match(/--values '([^']+)'/)?.[1]
+      expect(fields, first.said).toBeDefined()
+      const result = await asWritten(cwd, [...command, '--values', fields!])
+      expect(result.code, result.said).toBe(0)
+      const path = join(cwd, folder, id + '.json')
+      const created = readFileSync(path, 'utf8')
+      expect(JSON.parse(created)).toMatchObject({ kind, id })
+      if (folder !== 'public/content') {
+        expect(readFileSync(join(cwd, 'public/automata.json'))).toEqual(before)
+        const checked = await asWritten(cwd, ['check'])
+        expect(checked.code, checked.said).toBe(0)
+      }
+      const removed = await asWritten(cwd, ['delete', kind, id])
+      expect(removed.code, removed.said).toBe(0)
+      if (folder !== 'public/content') {
+        const undo = JSON.parse(removed.said.slice(removed.said.indexOf('{'))).undo
+        const restored = await asWritten(cwd, ['edit', '--ops', JSON.stringify(undo)])
+        expect(restored.code, restored.said).toBe(0)
+        expect(readFileSync(path, 'utf8')).toBe(created)
+      }
+      expect(readFileSync(join(cwd, 'public/automata.json'))).toEqual(before)
+    } finally {
+      rmSync(cwd, { recursive: true, force: true })
+    }
+  })
 
 async function parity(action: 'create' | 'delete', mode: 'command line' | 'MCP') {
   const cwd = templateGame()
@@ -160,13 +175,13 @@ async function parity(action: 'create' | 'delete', mode: 'command line' | 'MCP')
     const kind = 'palette',
       id = 'extra'
     if (action === 'delete')
-      expect((await asWritten(cwd, ['create', kind, id, '--values', JSON.stringify(values['palette'])])).code).toBe(0)
+      expect((await asWritten(cwd, ['create', kind, id, '--values', JSON.stringify(palette)])).code).toBe(0)
     const project = readProject(cwd, (await gate(cwd)).kinds)
     const plan =
       action === 'create'
-        ? createContentOps(view(project), coreKinds.palette, id, values.palette)
+        ? createContentOps(view(project), coreKinds.palette, id, palette)
         : deleteContentOps(view(project), coreKinds.palette, id)
-    const fields = action === 'create' ? values.palette : undefined
+    const fields = action === 'create' ? palette : undefined
     const result =
       mode === 'command line'
         ? await asWritten(cwd, [action, kind, id, ...(fields ? ['--values', JSON.stringify(fields)] : [])])
@@ -193,6 +208,8 @@ test('A-31 refuses invalid ids, missing fields, collisions and every incoming ed
   const initial = view(project)
   expect(JSON.stringify(createContentOps(initial, coreKinds.palette, 'Wrong'))).toContain('Invalid id')
   expect(JSON.stringify(createContentOps(initial, coreKinds.palette, 'yard'))).toContain('taken')
+  const notes = createContentOps(initial, coreKinds.messageNotes, 'extra', { texts: {} })
+  expect(notes).toMatchObject({ problems: [{ fix: expect.stringContaining('"notes"') }] })
   const problem = createContentOps(initial, coreKinds.palette, 'colours')
   expect(JSON.stringify(problem)).toContain('automata create palette colours --values')
   const graph = referenceGraph(project.files, project.kinds)

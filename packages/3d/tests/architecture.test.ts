@@ -29,6 +29,7 @@ test('3D-4 no dependency on the 2D renderer', () => {
   expect(Object.keys(manifest.devDependencies)).toEqual(['@types/three'])
   expect(Object.keys(manifest.dependencies).toSorted()).toEqual([
     '@automataframework/core',
+    '@pmndrs/klipp',
     'three',
     'three-mesh-bvh',
     'zod',
@@ -50,7 +51,10 @@ test('3D-5 no cost to games using other packages', () => {
     }
   }
 })
-const domain = (file: string) => relative(source, file).split(sep)[0]!
+function domain(file: string) {
+  const [part, nested] = relative(source, file).split(sep)
+  return part === 'cameras' && nested === 'drawing' ? 'cameras/drawing' : part!
+}
 const sceneParts = new Set([
   'geometry',
   'glb',
@@ -81,6 +85,7 @@ const drawingParts = new Set([
   'sprites',
   'motion',
   'draw',
+  'cameras/drawing',
   'material-draw',
   'look-definition',
   'figure-draw',
@@ -195,13 +200,26 @@ test('PHY-28 and PHY-83 two-bone uses only core and maths and avoids native tran
     })
 })
 
-test('CAM-2 no workspace package depends on klipp', () => {
-  for (const path of new Bun.Glob('**/package.json').scanSync({ cwd: resolve(root, '../..'), onlyFiles: true })) {
-    if (path.split(/[\\/]/).some((folder) => ['node_modules', 'dist', '.git'].includes(folder))) continue
-    expect(read(resolve(root, '../..', path))).not.toContain('@pmndrs/klipp')
+const adapter = join(source, 'cameras/drawing/adapter.ts')
+test('only the drawing adapter imports the camera library, through its core entry', () => {
+  const workspace = resolve(root, '../..')
+  const found: string[] = []
+  for (const path of new Bun.Glob('packages/**/src/**/*.{ts,js,svelte}').scanSync({ cwd: workspace })) {
+    if (path.split(/[\\/]/).includes('node_modules')) continue
+    const file = join(workspace, path)
+    for (const name of imports(file)) {
+      if (name.startsWith('@pmndrs/klipp')) {
+        expect(file).toBe(adapter)
+        found.push(name)
+      }
+      if (name.startsWith('.') && resolve(dirname(file), name) === adapter)
+        expect(file).toBe(join(source, 'cameras/drawing/prepare.ts'))
+    }
   }
+  expect(found).toEqual(['@pmndrs/klipp'])
+  expect(read(adapter)).not.toMatch(/performance\.now|Math\.random/)
 })
-const cameraParts = new Set(['camera-content', 'cameras', 'camera-modes', 'camera-rig', 'light'])
+const cameraParts = new Set(['camera-content', 'cameras', 'cameras/drawing', 'camera-modes', 'camera-rig', 'light'])
 test('CAM-3 and BFY-16 light areas and camera calculations have no platform trig or shared mutable state', () => {
   const problems: string[] = []
   for (const file of files(source).filter(

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { createDirector, fadeLevel, fadeSeconds } from '../../../src/audio/director.ts'
+import { createDirector, fadeLevel, fadeSeconds } from '../../../src/audio-tracks/director.ts'
 
 // The director decides what one bus of tracks does (music, or background sound). It knows no Web Audio and reads no
 // clock of its own: each call is given the time, so these tests are the clock.

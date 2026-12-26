@@ -54,6 +54,7 @@ export async function mcpServer(io: Omit<Io, 'say'>) {
       pending = pending.then(refresh).catch((error) => console.error(String(error)))
     }, 50)
   })
+  watcher.on('error', (error) => console.error(String(error)))
   // oxlint-disable-next-line unicorn/prefer-add-event-listener -- the SDK exposes only this close callback
   server.onclose = () => {
     clearTimeout(timer)

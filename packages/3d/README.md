@@ -151,6 +151,23 @@ Call `followBridge` after moving the player each tick. Keep the returned request
 
 A rail counts points from zero. Use `{ id: 'bridge', at: 1.5 }` to stop midway between the second and third points, or `at: 'follow'` with a request target. Both use the rig’s blend duration unless you set `blendTicks` or exceed the cut distance. A timed ride starts immediately by default. The highest priority wins and the newest wins ties. A save includes the requests, camera arm and progress through the active shot. Supply a world query as the third argument of `cameraRig3D` to test walls. Read opacity by object path from `cameraFades3D(simulation)`.
 
+## Draw a camera rig
+
+Open [the camera example](../examples-3d/camera/public/config/follow.json) at `/camera/?rig=follow`. Walk across the courtyard and turn the camera. The [rig](src/cameras/drawing/adapter.ts) follows the guard with damping. Use the saved yaw for movement and picking even while the picture catches up.
+
+Name the pieces you want in a format 3 `cameras3D` file. Leave all three fields out for the original camera and shake.
+
+| Field | Name | What it draws |
+| --- | --- | --- |
+| `body` | `OrbitFollowBody` | Damped orbit or shoulder tracking. The shoulder recenter time sets the damping. |
+| `body` | `SplineDollyBody` | A ride at the saved place on a `path3D`. |
+| `aim` | `HardLookAtAim` | Face the target of the shot or rail. |
+| `aim` | `PanTiltAim` | Turn by the saved yaw and pitch in first person. |
+| `extensions` | `["FollowZoomExtension"]` | Keep the width seen at the target when the rig first draws. |
+| `extensions` | `["ConfinerExtension"]` | Stay in the active scene camera’s box or sphere region, or the region of the object named by the rig id. |
+
+Call `cameraRig3D` each tick. The renderer prepares the picture automatically for an opted-in rig. Supply `cameraQuery3D: worldQuery3D` to `module3D` for collision and wall sweeps on the drawn pose. The automatic scene draw uses those wall opacities. For custom materials, read `drawnCameraFades3D(renderer)` in `onPrepare`. The feel table's camera trauma supplies the impulse and seeded noise. Both stop under reduced motion.
+
 ## Try the starter
 
 Open `/sectors/` on the pull request preview to explore the hall and terrace. Open `/starter-3d/` to play. A shoulder camera follows the base figure through a sector room. Use the left stick or WASD to reach the gold cube three times. Turn with the arrow keys and press L to switch styles. The hint follows the cube because the game calls `hint` each tick with a world position in `at`.

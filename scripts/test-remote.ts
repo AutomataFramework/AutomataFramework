@@ -14,13 +14,14 @@ const packages = resolve('packages')
 const fixture = mkdtempSync(resolve('packages/shell/dist/remote-'))
 const browser = await chromium.launch(chromium3DLaunchOptions())
 async function readOnlySocket() {
+  writeFileSync(join(fixture, 'probe.js'), "export * from 'virtual:automata-socket'")
   const session = previewSession(0, true, false, () => {})
   const server = await createServer({
     root: fixture,
     cacheDir: join(fixture, '.vite-probe'),
     configFile: false,
     plugins: [session.plugin as Plugin],
-    server: { host: '127.0.0.1', port: 0 },
+    server: { host: '127.0.0.1', port: 0, fs: { allow: [fixture] } },
     logLevel: 'error',
   })
   const page = await browser.newPage()
@@ -48,6 +49,8 @@ async function readOnlySocket() {
     assert.ok(await refused(token), 'A socket with no preview session was accepted')
     await page.goto(session.address(origin).replace('/?automata=', '/probe?automata='))
     assert.ok((await page.context().cookies()).some((cookie) => cookie.name === 'automata_0'))
+    const exports = await page.evaluate(async (path) => Object.keys(await import(path)), '/probe.js')
+    assert.deepEqual(exports, ['connectGame', 'socketPort'])
     assert.ok(await refused(''), 'A socket with no Vite token was accepted')
     const code = await page.evaluate(async (secret) => {
       function open(side: string) {
@@ -83,6 +86,38 @@ async function readOnlySocket() {
   } finally {
     await page.close()
     await server.close()
+  }
+}
+async function checkReconnect(root: string, address: string) {
+  writeFileSync(
+    join(root, 'reconnect.html'),
+    `<script type="module">
+    import {engineFor,openRenderer} from '@automataframework/core'
+    const {plan} = await engineFor({}).build()
+    const sockets = window.sockets = []
+    window.WebSocket = class extends WebSocket {
+      constructor(url, protocol) {
+        const attempt = new URL(url)
+        if (!sockets.length) attempt.searchParams.delete('token')
+        super(attempt, protocol)
+        sockets.push(this)
+      }
+    }
+    window.renderer = await openRenderer(plan, {parent: document.body})
+  </script>`,
+  )
+  const page = await browser.newPage()
+  try {
+    await page.clock.install()
+    await page.goto(address.replace('/?automata=', '/reconnect.html?automata='))
+    await page.waitForFunction(() => (window as any).sockets?.[1]?.readyState === WebSocket.OPEN)
+    await page.evaluate(() => (window as any).renderer.destroy())
+    await page.waitForFunction(() => (window as any).sockets[1].readyState === WebSocket.CLOSED)
+    await page.clock.fastForward(1000)
+    assert.equal(await page.evaluate(() => (window as any).sockets.length), 2)
+    console.log('The game reconnected after a failed handshake and stopped on renderer disposal')
+  } finally {
+    await page.close()
   }
 }
 async function starter(deep: boolean) {
@@ -164,6 +199,7 @@ async function starter(deep: boolean) {
     await server.listen()
     const origin = new URL(server.resolvedUrls!.local[0]!).origin
     assert.equal((await fetch(origin)).status, 403)
+    if (!deep) await checkReconnect(root, session.address(origin))
     await page.goto(session.address(origin))
     await page.waitForFunction(() => (window as any)['__automata']?.ready)
     if (deep) await page.getByText('Click to try', { exact: true }).click()
@@ -232,11 +268,18 @@ async function starter(deep: boolean) {
           ],
         }
         const closed = new Promise<void>((done) => source.onClose(done))
+        const shell = document.querySelector('.automata-shell')!
+        const originalClasses = shell.className
+        const issues = await guest.call('screens.check', { sizes: ['phone'], languages: ['en'] })
+        if (!Array.isArray(issues)) throw Error('Missing screen report')
+        await guest.call('access.preview', { textSize: 2 })
+        if (!shell.classList.contains('text-2')) throw Error('Missing text preview')
         const oldCoin = tools.coin
         await guest.call('content.preview', transaction)
         if (tools.coin !== 5 || oldCoin === 5) throw Error('Preview did not redraw the moved coin')
         guest.close()
         await closed
+        if (shell.className !== originalClasses) throw Error('Text preview survived disconnect')
         if (tools.coin !== oldCoin || hash !== (await call('simulation.hash')))
           throw Error('Close did not restore the preview')
 

@@ -175,14 +175,10 @@ test('source globs follow their files when the stylesheet moves', () => {
 
 test('A-29 only the renderer mesh adapter builds indirect trees, outside simulation and bakes', () => {
   const adapter = 'packages/3d/src/picking/tree.ts'
-  const sources = execFileSync('git', ['ls-files', 'packages/**/*.ts', 'packages/**/*.js', 'packages/**/*.svelte'], {
-    encoding: 'utf8',
-  })
-    .trim()
-    .split('\n')
+  const sources = new Bun.Glob('packages/*/src/**/*.{ts,js,svelte}').scanSync('.')
   const users: string[] = []
-  for (const file of sources) {
-    if (!file.includes('/src/')) continue
+  for (const sourcePath of sources) {
+    const file = sourcePath.replaceAll('\\', '/')
     const source = read(file)
     if (/three-mesh-bvh|\bMeshBVH\b/.test(source)) users.push(file)
     if (

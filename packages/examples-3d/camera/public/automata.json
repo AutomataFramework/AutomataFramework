@@ -11,6 +11,12 @@
   "start": "menu",
   "content": [
     {
+      "id": "follow",
+      "uid": "uid://7a26b1k35cam9",
+      "kind": "cameras3D",
+      "path": "config/follow.json"
+    },
+    {
       "id": "courtyard",
       "uid": "uid://4drjqrgto9b6n",
       "kind": "sectors3D",

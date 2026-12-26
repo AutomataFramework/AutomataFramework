@@ -1,0 +1,113 @@
+{
+  "format": 1,
+  "id": "tower",
+  "uid": "uid://2mtcabh0to9h9",
+  "kind": "sectors3D",
+  "seed": 7,
+  "navigationMesh": true,
+  "start": "hall",
+  "reach": [
+    "landing"
+  ],
+  "sectors": [
+    {
+      "id": "hall",
+      "region": "tower",
+      "use": "interior",
+      "components": {
+        "navigationLink3D": {
+          "from3D": [6, 0, 4],
+          "to3D": [6, 5, 4],
+          "type": "ladder",
+          "cost": 5
+        }
+      },
+      "walkable": true,
+      "loop2D": [
+        [0, 0],
+        [8, 0],
+        [8, 8],
+        [0, 8]
+      ],
+      "floor": 0,
+      "ceiling": 5,
+      "surfaces": {
+        "floor": {
+          "material": "stone"
+        },
+        "ceiling": {
+          "material": "stone"
+        },
+        "walls": {
+          "material": "brick"
+        }
+      }
+    },
+    {
+      "id": "landing",
+      "region": "tower",
+      "use": "interior",
+      "components": {
+        "navigationObstacle3D": {
+          "radius": 0.6
+        }
+      },
+      "walkable": true,
+      "loop2D": [
+        [0, 8],
+        [8, 8],
+        [8, 14],
+        [0, 14]
+      ],
+      "floor": 2.5,
+      "ceiling": 5,
+      "surfaces": {
+        "floor": {
+          "material": "stone"
+        },
+        "ceiling": {
+          "material": "stone"
+        },
+        "walls": {
+          "material": "brick"
+        }
+      }
+    },
+    {
+      "id": "roof",
+      "region": "tower",
+      "use": "interior",
+      "walkable": true,
+      "loop2D": [
+        [0, 0],
+        [8, 0],
+        [8, 8],
+        [0, 8]
+      ],
+      "floor": 5,
+      "ceiling": 8,
+      "surfaces": {
+        "floor": {
+          "material": "stone"
+        },
+        "ceiling": {
+          "material": "stone"
+        },
+        "walls": {
+          "material": "brick"
+        }
+      }
+    }
+  ],
+  "openings": [
+    {
+      "id": "stairs",
+      "from": "hall",
+      "to": "landing",
+      "kind": "step",
+      "a2D": [1, 8],
+      "b2D": [4, 8],
+      "height": 2.5
+    }
+  ]
+}

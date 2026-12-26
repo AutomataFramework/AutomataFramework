@@ -89,14 +89,16 @@ export function cardPicking(
     async object(x, y) {
       const cards = held ?? snapshot()
       const index = await read(owner, cards, view, size.width, size.height, x, y)
+      let winnerIndex = index
       let winner = cards[index]
       for (const [order, card] of cards.entries()) {
         if (solid(card) || !contains(card, point(view, card, x, y))) continue
         if (view.depth && winner) {
           const depth = (card.layer?.depth ?? 0) - (winner.layer?.depth ?? 0)
-          if (depth < 0 || (!depth && order < index)) continue
-        } else if (order < index) continue
+          if (depth < 0 || (!depth && order < winnerIndex)) continue
+        } else if (order < winnerIndex) continue
         winner = card
+        winnerIndex = order
       }
       if (winner)
         return {

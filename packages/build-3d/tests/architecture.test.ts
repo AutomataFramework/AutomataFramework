@@ -10,6 +10,8 @@ test('build-3d uses only its declared dependencies and avoids browser APIs and n
     '@automataframework/3d',
     '@automataframework/art',
     '@automataframework/core',
+    'math',
+    'navcat',
     'zod',
   ])
   const scanner = new Bun.Transpiler({ loader: 'ts' })
@@ -22,7 +24,10 @@ test('build-3d uses only its declared dependencies and avoids browser APIs and n
     for (const match of text.matchAll(/(?:(?<!['"])from\s*|import\s*\(?\s*)['"]([^'"]+)['"]/g)) imports.add(match[1]!)
     for (const name of imports) {
       expect(name, file).not.toMatch(/^(?:node:)?zlib(?:\/|$)/)
-      if (!name.startsWith('.')) {
+      if (/^(?:math|navcat)(?:\/|$)/.test(name)) {
+        expect(file.replaceAll('\\', '/')).toMatch(/^(?:navigation\/mesh|plan-compile\/ground)\.ts$/)
+        expect(['math', 'navcat', 'navcat/blocks']).toContain(name)
+      } else if (!name.startsWith('.')) {
         expect(name, file).toMatch(
           /^(?:node:|@automataframework\/(?:core|3d)(?:\/|$)|@automataframework\/art\/pixels$|zod(?:\/|$))/,
         )

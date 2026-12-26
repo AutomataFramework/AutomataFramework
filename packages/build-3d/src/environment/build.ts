@@ -12,6 +12,7 @@ import type { Entry, Problem, Result } from '@automataframework/core'
 import { local } from '../asset-intake/source.ts'
 import { buildSurfaces3D } from '../surfaces/spans.ts'
 import { buildColliders3D } from '../surfaces/build.ts'
+import { bakeNavigationMesh3D } from '../navigation/mesh.ts'
 import { buildWorld3D } from '../light-bake/world.ts'
 import { buildLight3D, lightHash3D, type LightInput3D } from '../light-bake/bake.ts'
 
@@ -51,6 +52,7 @@ function layers(cwd: string, source: LayerPlan) {
   placed.sources.push(...pictureSources(cwd, source))
   const splats = plan.splats.map(({ id, kind, on }) => ({ id, kind, on, path: id + '.splat.glb' }))
   const names = [...baseNames]
+  if (plan.navigationMesh) names.push('navigation-mesh.json')
   if (plan.anatomy.length || plan.decals.length) names.push('anatomy.glb')
   if (placed.assets.length) names.push('assets.json')
   if (splats.length) names.push('splats.json', ...splats.map((item) => item.path))
@@ -212,6 +214,7 @@ function write(cwd: string, input: Source, profile: Profile) {
     json({ ...colliders, bodies: [...colliders.bodies, ...bodies] }),
     buildLight3D(geometry, profile),
   ]
+  if (plan.navigationMesh) files.push(json(bakeNavigationMesh3D(plan)))
   if (geometry.anatomy) files.push(geometry.anatomy)
   if (assets.length) files.push(json(assets))
   if (splats.length) {
@@ -223,7 +226,8 @@ function write(cwd: string, input: Source, profile: Profile) {
   for (const render of input.copies.values()) files.push(render())
   for (const name of readdirSync(directory))
     if (
-      (['anatomy.glb', 'assets.json', 'splats.json'].includes(name) || name.endsWith('.splat.glb')) &&
+      (['navigation-mesh.json', 'anatomy.glb', 'assets.json', 'splats.json'].includes(name) ||
+        name.endsWith('.splat.glb')) &&
       !names.includes(name)
     )
       rmSync(join(directory, name), { force: true })

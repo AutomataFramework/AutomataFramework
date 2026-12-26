@@ -23,7 +23,13 @@ export function padButton(page: Page, button: number) {
     ;(globalThis as Browser).button = value
   }, button)
 }
-export async function openExample(name: 'camera' | 'orbit', page: Page, info: TestInfo, backend = 'webgl2') {
+export async function openExample(
+  name: 'camera' | 'orbit',
+  page: Page,
+  info: TestInfo,
+  backend = 'webgl2',
+  search = '',
+) {
   test.setTimeout(480000)
   if (backend === 'webgpu' && info.project.name === 'computer') await page.setViewportSize({ width: 640, height: 360 })
   const folder = info.outputPath(name)
@@ -55,7 +61,7 @@ export async function openExample(name: 'camera' | 'orbit', page: Page, info: Te
       ],
     })
   })
-  await page.goto('http://localhost/' + name + '/')
+  await page.goto('http://localhost/' + name + '/' + search)
   await start(page)
   await expect
     .poll(async () => errors[0] ?? page.evaluate(() => !!(globalThis as Browser)['__automata3D']), { timeout: 30000 })
@@ -137,24 +143,7 @@ export async function journey(name: 'camera' | 'orbit', page: Page, info: TestIn
       (id) => id === 'court-2' || id === 'gallery-0',
     ),
   )
-  const canvas = page.locator('canvas').first()
-  await canvas.evaluate((target) => {
-    const { left, top, width, height } = target.getBoundingClientRect()
-    const clientY = top + height * 0.4
-    for (const type of ['pointerdown', 'pointermove', 'pointerup']) {
-      const clientX = left + width * 0.5 + (type === 'pointerdown' ? 0 : 70)
-      target.dispatchEvent(
-        new PointerEvent(type, {
-          bubbles: true,
-          cancelable: true,
-          pointerType: 'touch',
-          pointerId: 5,
-          clientX,
-          clientY,
-        }),
-      )
-    }
-  })
+  await dragCamera(page, 70)
   await page.waitForFunction(() => (globalThis as Browser)['__automata3D'].camera.yaw !== 0)
   await page.keyboard.press('KeyC')
   await page.waitForFunction(() => (globalThis as Browser)['__automata3D'].camera.yaw === 0)
@@ -209,4 +198,28 @@ export async function journey(name: 'camera' | 'orbit', page: Page, info: TestIn
     await page.waitForFunction(() => !Object.keys((globalThis as Browser)['__automata3D'].camera.fades).length)
   }
   expect(errors).toEqual([])
+}
+
+export async function dragCamera(page: Page, x: number, y = 0) {
+  const canvas = page.locator('canvas').first()
+  await canvas.evaluate(
+    (target, [across, down]) => {
+      const { left, top, width, height } = target.getBoundingClientRect()
+      for (const type of ['pointerdown', 'pointermove', 'pointerup']) {
+        const clientX = left + width * 0.5 + (type === 'pointerdown' ? 0 : across)
+        const clientY = top + height * 0.4 + (type === 'pointerdown' ? 0 : down)
+        target.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            pointerType: 'touch',
+            pointerId: 5,
+            clientX,
+            clientY,
+          }),
+        )
+      }
+    },
+    [x, y] as const,
+  )
 }

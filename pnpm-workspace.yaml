@@ -1,2 +1,5 @@
 packages:
   - packages/*
+
+overrides:
+  math: 0.2.0

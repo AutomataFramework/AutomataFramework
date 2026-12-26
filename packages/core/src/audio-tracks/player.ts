@@ -1,3 +1,5 @@
+import { inspecting } from '../preview-ports/enabled.ts'
+import { follow, levelsAt } from '../audio-sources/observation.ts'
 import type { SoundPlan } from '../audio-sources/plan.ts'
 import { change, clipOptions, type Interactive, type Part } from '../audio-sources/timing.ts'
 import type { TrackOptions } from '../requests/queue.ts'
@@ -17,6 +19,16 @@ type Output = {
 const fadeSteps = 24
 
 function ramp(gain: AudioParam, order: Extract<Order, { fade: string }>) {
+  if (inspecting) {
+    const before = levelsAt.get(gain)?.(order.at) ?? gain.value
+    levelsAt.set(gain, (now) =>
+      now < order.at
+        ? before
+        : now >= order.until
+          ? order.to
+          : fadeLevel(order.from, order.to, (now - order.at) / (order.until - order.at)),
+    )
+  }
   gain.cancelScheduledValues(order.at)
   if (order.until === order.at) {
     gain.setValueAtTime(order.to, order.at)
@@ -36,6 +48,7 @@ function levels(voice: Voice, options: TrackOptions, now: number) {
   options.layers?.forEach(({ gain }, index) => {
     if (voice.levels[index] === gain) return
     voice.layers[index]?.gain.setValueAtTime(gain, now)
+    if (inspecting && voice.layers[index]) levelsAt.set(voice.layers[index].gain, () => gain)
     voice.levels[index] = gain
   })
 }
@@ -83,13 +96,18 @@ export function createTrackPlayer(context: BaseAudioContext, mixer: Mixer, start
       const envelope = context.createGain()
       const bus = plan.clips[0]!.bus
       const route = output.track ? (bus ?? output.bus) : (output.bus ?? bus)
-      envelope.connect(mixer.output(route ?? 'effects'))
+      const outputNode = mixer.output(route ?? 'effects')
+      envelope.connect(outputNode)
+      if (inspecting) follow(envelope, outputNode)
       return envelope
     })
     const layers = layered ? envelopes.map(() => context.createGain()) : envelopes
     const copies = plans.map((plan, index) => {
       const layer = layers[index]!
-      if (layered) layer.connect(envelopes[index]!)
+      if (layered) {
+        layer.connect(envelopes[index]!)
+        if (inspecting) follow(layer, envelopes[index]!)
+      }
       const playback = { at, offset, loop: true, volume: output.volume ?? 1, pan: output.pan, started }
       return mixer.schedule(plan, { ...playback, output: () => layer })
     })

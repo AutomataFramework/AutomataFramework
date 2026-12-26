@@ -1,13 +1,10 @@
 import type { SurfaceSpan3D } from './types.ts'
 import { normalize3D, cross3D, dot3D, subtract3D, type Vector3D } from '@automataframework/core'
-import type { CompiledSectors3D } from '../plan-compile/check.ts'
-import type { Sector3D, Point2D } from '@automataframework/3d/scene'
+import { point3D, type CompiledSectors3D } from '../plan-compile/compile.ts'
+import type { Sector3D } from '@automataframework/3d/scene'
 import { unwrapLightmaps3D } from './pack.ts'
 import { writeShell } from './write.ts'
 
-export function point3D([x, z]: Point2D, y: number) {
-  return { x, y, z }
-}
 export function wallCorners({
   a2D,
   b2D,

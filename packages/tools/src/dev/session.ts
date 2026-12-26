@@ -1,7 +1,7 @@
 ﻿import { createRequire } from 'node:module'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { connectGame, socketPort } from './socket.ts'
 import { relay } from './relay.ts'
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import type { IncomingMessage, Server, ServerResponse } from 'node:http'
@@ -119,10 +119,11 @@ export function previewSession(port: number, shared: boolean, allowWrites: boole
         }
       },
       resolveId(id: string) {
-        if (id === 'virtual:automata-socket')
-          return fileURLToPath(
-            new URL(import.meta.url.endsWith('.ts') ? './socket.ts' : './socket.js', import.meta.url),
-          )
+        if (id === 'virtual:automata-socket') return '\0' + id
+      },
+      load(id: string) {
+        if (id !== '\0virtual:automata-socket') return
+        return `export const socketPort = ${socketPort}\nexport const connectGame = ${connectGame}`
       },
       transformIndexHtml: {
         order: 'pre',
@@ -132,30 +133,26 @@ export function previewSession(port: number, shared: boolean, allowWrites: boole
             attrs: { type: 'module' },
             injectTo: 'head-prepend',
             children: `
-          import {socketPort} from 'virtual:automata-socket'
-          import {developModule,serveRemote} from '@automataframework/core'
+          import {connectGame} from 'virtual:automata-socket'
+          import {developModule,rendererShared,serveRemote} from '@automataframework/core'
           ${editors}
           window.__automataModules = modules => {
             const has = name => modules.some(item=>item.name===name)
             const list = has('develop') ? [] : [developModule()]
             ${addEditors}
-            list.push({name:'remote',build(){},async openRenderer(renderer){connectGame(port=>serveRemote(renderer,port))}})
+            const connection = rendererShared('remoteSocket', {
+              create: renderer => connectGame(address(), action => action === 'read' || ${!shared || allowWrites}, port => serveRemote(renderer, port)),
+              stop: disconnect => disconnect()
+            })
+            list.push({name:'remote',build(engine){engine.shared(connection)},async openRenderer(renderer){renderer.shared(connection)}})
             return list
           }
-          function connectGame(serve) {
+          function address() {
             const url = new URL(import.meta.env.BASE_URL, location.origin)
             url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
             url.searchParams.set('token', ${JSON.stringify(socketToken)})
             url.searchParams.set('automataRemote','game')
-            function connect(){
-              const socket = new WebSocket(url, 'vite-hmr')
-              socket.onopen = () => {
-                const port = socketPort(socket, action => action === 'read' || ${!shared || allowWrites})
-                port.onClose(() => setTimeout(connect,500))
-                serve(port)
-              }
-            }
-            connect()
+            return url
           }`,
           },
         ],

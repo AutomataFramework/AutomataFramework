@@ -1,4 +1,5 @@
 <script lang="ts">
+  import SwitchTrack from '../controls/SwitchTrack.svelte'
   import { getContext } from 'svelte'
   import { shape } from '../theme/shape.ts'
   import { languageName } from '../words/words.ts'
@@ -45,7 +46,7 @@
 {#snippet turned(on: boolean)}
   <span class="sw {ui.switchSide}">
     <span>{$t(on ? 'on' : 'off')}</span>
-    <span class="track {ui.track}"><span class="knob {ui.knob}"></span></span>
+    <SwitchTrack />
   </span>
 {/snippet}
 

@@ -19,8 +19,10 @@ export async function directory(build: ExportBuild, _settings: unknown, { folder
   if (empty(folder)) cpSync(build.folder, folder, { recursive: true, force: false, errorOnExist: true })
   else {
     const current = nodeFolder(folder)
-    const paths = await current.list('')
-    if (paths.length !== build.files.length) throw Error('Choose an empty output folder.')
+    const paths = (await current.list('')).map((file) => file.path).toSorted()
+    const expected = build.files.map((file) => file.path).toSorted()
+    if (paths.length !== expected.length || paths.some((path, index) => path !== expected[index]))
+      throw Error('Choose an empty output folder.')
     for (const file of build.files) {
       // oxlint-disable-next-line no-await-in-loop -- compare one file at a time before reusing an export
       if (fileInfo(file.path, await current.read(file.path)).sha256 !== file.sha256)

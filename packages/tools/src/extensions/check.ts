@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
@@ -6,6 +7,8 @@ import {
   kind,
   schemaFromJson,
   type ContentKind,
+  type GameAction,
+  type FieldMeta,
   type Module,
   type Problem,
 } from '@automataframework/core'
@@ -26,6 +29,7 @@ async function registrations(folder: string, entry: ExtensionManifest, tools: To
     ? (await importFresh<{ default: Module }>(join(folder, entry.files.module), cwd)).default
     : undefined
   if (entry.files.module && !module?.build) throw Error('Export a default Module from ' + entry.files.module)
+  const actions: GameAction[] = []
   const offers = {
     kinds: [] as string[],
     state: [] as string[],
@@ -49,7 +53,7 @@ async function registrations(folder: string, entry: ExtensionManifest, tools: To
     return engine
   }
   engine.actions = (...items) => {
-    offers.actions.push(...items.map((item) => item.name))
+    actions.push(...items)
     return engine
   }
   engine.traits = (...items) => {
@@ -58,7 +62,36 @@ async function registrations(folder: string, entry: ExtensionManifest, tools: To
   }
   module?.build(engine)
   offers.kinds = [...new Set(definitions.map((item) => item.name))]
-  return { offers, flags: module?.presentationFlags ?? [], definitions, components2D: module?.offers?.components2D }
+  offers.actions = actions.map((item) => item.name)
+  return {
+    offers,
+    actions,
+    flags: module?.presentationFlags ?? [],
+    definitions,
+    components2D: module?.offers?.components2D,
+  }
+}
+
+function checkAction(action: GameAction, report: (message: string, fix: string) => void) {
+  if (!action.label?.trim()) report(action.name + ' needs a label.', 'Set the action label to a non-empty name.')
+  function visit(schema: z.core.JSONSchema.JSONSchema, path: string, inherited?: FieldMeta) {
+    const note = (schema['x-automata'] as FieldMeta | undefined) ?? inherited
+    if ((schema.type === 'number' || schema.type === 'integer') && !note?.unit && !note?.unitless?.trim())
+      report(path + ' needs a unit.', 'Give field() a unit or explain why the number is unitless.')
+    for (const [key, child] of Object.entries(schema.properties ?? {})) {
+      if (typeof child === 'boolean') continue
+      const name = path + '.' + key
+      const meta = child['x-automata'] as FieldMeta | undefined
+      if (!meta?.label?.trim())
+        report(name + ' needs a label.', 'Wrap the parameter in field(schema, { label: "Name" }).')
+      visit(child, name)
+    }
+    for (const choice of [...(schema.anyOf ?? []), ...(schema.oneOf ?? []), ...(schema.allOf ?? [])])
+      visit(choice, path, note)
+    for (const item of [schema.items, schema.additionalProperties, ...(schema.prefixItems ?? [])])
+      if (item && typeof item === 'object' && !Array.isArray(item)) visit(item, path + '[]', note)
+  }
+  visit(z.toJSONSchema(action.params, { io: 'input', unrepresentable: 'any' }), action.name + '.params')
 }
 
 export async function checkExtensions(cwd: string, on: Enabled, tools: ReadonlyMap<string, ToolModule | undefined>) {
@@ -73,6 +106,7 @@ export async function checkExtensions(cwd: string, on: Enabled, tools: ReadonlyM
     try {
       // oxlint-disable-next-line no-await-in-loop -- inspect registrations in dependency order
       const actual = await registrations(extensionFolder(cwd, key), entry, tools.get(key), cwd)
+      for (const action of actual.actions) checkAction(action, report)
       kinds.push(...actual.definitions)
       Object.assign(components2D, actual.components2D)
       for (const field of Object.keys(actual.offers) as (keyof ExtensionManifest['offers'])[]) {

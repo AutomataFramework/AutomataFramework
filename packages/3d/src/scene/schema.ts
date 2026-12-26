@@ -1,3 +1,4 @@
+import { navigationObstacle3D } from './sectors.ts'
 import { spriteComponent, sortingLayers } from './sprite.ts'
 import {
   type ContentKind,
@@ -86,6 +87,7 @@ function explain(issue: zod.core.$ZodIssue, file: unknown) {
 }
 export function sceneKind3D(options: Options = {}): ContentKind<Scene3D> {
   const components = {
+    navigationObstacle3D,
     ...gameplay3D,
     sprite3D: spriteComponent,
     material3D: materialComponent,
@@ -106,6 +108,7 @@ export function sceneKind3D(options: Options = {}): ContentKind<Scene3D> {
 }
 export function prefabKind3D(options: Options = {}): ContentKind<Prefab3D> {
   const components = {
+    navigationObstacle3D,
     ...gameplay3D,
     sprite3D: spriteComponent,
     material3D: materialComponent,

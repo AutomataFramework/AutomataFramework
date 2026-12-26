@@ -45,6 +45,7 @@
   "sprites",
   "motion",
   "draw",
+  "cameras/drawing",
   "figure-draw",
   "figure-draw/render",
   "material-draw",

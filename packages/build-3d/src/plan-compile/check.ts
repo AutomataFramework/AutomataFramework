@@ -1,11 +1,18 @@
 import { checkFile, parseJson, type Entry, type Path, type Problem, type Result } from '@automataframework/core'
 import { sectorsSchema3D, type SectorsPlan3D } from '@automataframework/3d/scene'
 import { trianglesOverlap, triangulate2D, type Triangle2D } from '../plan/polygon-geometry.ts'
-import { splitPerimeter, buildShell, meshSector, floorAt, ceilingAt, standingHeight } from './compile.ts'
+import { checkNavigationLinks3D } from './ground.ts'
+import {
+  type CompiledSectors3D,
+  splitPerimeter,
+  buildShell,
+  meshSector,
+  floorAt,
+  ceilingAt,
+  standingHeight,
+} from './compile.ts'
 
-export type CompiledSectors3D = Omit<ReturnType<typeof buildShell>, 'failures'> & {
-  sectors: ReturnType<typeof meshSector>[]
-}
+export type { CompiledSectors3D }
 const kinds = { sectors3D: { check: sectorsSchema3D, own: false, shape: undefined } }
 export function checkSectors3D(text: string, entry: Entry): Result<CompiledSectors3D> {
   const parsed = parseJson(text)
@@ -96,10 +103,9 @@ export function checkSectors3D(text: string, entry: Entry): Result<CompiledSecto
     }
   }
   if (problems.length) return { ok: false, problems }
-  return {
-    ok: true,
-    value: { ...shell, sectors: plan.sectors.map((sector, index) => meshSector(sector, meshes[index]!)) },
-  }
+  const value = { ...shell, sectors: plan.sectors.map((sector, index) => meshSector(sector, meshes[index]!)) }
+  checkNavigationLinks3D(value, issue)
+  return problems.length ? { ok: false, problems } : { ok: true, value }
 }
 export function compileSectors3D(plan: SectorsPlan3D) {
   return checkSectors3D(JSON.stringify(plan), { id: plan.id, kind: 'sectors3D', path: plan.id + '.json' })

@@ -43,7 +43,7 @@ export const ${symbol}: ShaderModule = {
 function wired(text: string, kind: Request['kind'], symbol: string) {
   const start = 'export const game = defineGame({'
   const parts = text.split(start)
-  if (parts.length !== 2 || text.includes(symbol)) return
+  if (parts.length !== 2 || new RegExp('\\b' + symbol + '\\b').test(text)) return
   const game = parts[1]!
   let next = game
   if (kind === 'shader') {

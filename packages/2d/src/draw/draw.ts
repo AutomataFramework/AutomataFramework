@@ -64,7 +64,7 @@ function drawEntity(simulation: SimulationView, renderer: Renderer, entity: Enti
   const picture = entity.get(sprite2D)
   if (picture !== undefined) {
     const at = placeOf(renderer, entity, () => entity.get(sprite2D))
-    for (const frame of clipPictures2D(simulation, entity, picture.id))
+    for (const frame of clipPictures2D(simulation, entity, picture.id, renderer))
       drawSpriteAt(renderer, frame, at, {
         ...entity.get(spriteStyle2D),
         flipX: picture.flipX,

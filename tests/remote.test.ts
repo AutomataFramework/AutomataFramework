@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { expect, test } from 'bun:test'
 import {
   connectRemote,
+  createRollbackSession,
   createSimulation,
   developModule,
   drawFrame,
@@ -27,7 +28,7 @@ const channels = [
   { id: 'agents', label: 'Busy', type: 'graph' },
   { id: 'queue', label: 'Work', type: 'table' },
 ] as const
-async function open(options: RemoteSession = session, peer = options) {
+async function open(options: RemoteSession = session, peer = options, secondTicks = 4) {
   const director = directorModule({
     director: { format: 1, id: 'story', kind: 'director', phases: [{ id: 'day' }] },
     sequences: [
@@ -37,7 +38,7 @@ async function open(options: RemoteSession = session, peer = options) {
         kind: 'sequence',
         steps: [
           { id: 'first', type: 'wait', ticks: 3 },
-          { id: 'second', type: 'wait', ticks: 4 },
+          { id: 'second', type: 'wait', ticks: secondTicks },
           { id: 'last', type: 'wait', ticks: 5 },
         ],
       },
@@ -51,7 +52,7 @@ async function open(options: RemoteSession = session, peer = options) {
       onTick: [
         (simulation) => {
           monitor(simulation, 'agents', 3)
-          monitor(simulation, 'queue', { name: 'go', count: 7 })
+          if (simulation.state.tick < 2) monitor(simulation, 'queue', { name: 'go', count: 7 })
         },
       ],
     },
@@ -93,8 +94,8 @@ test('A-30b channel samples are once per tick and cannot change replay state', a
   expect(hashState(other)).toBe(hashState(simulation))
   expect(() => monitor(simulation, 'agent', 4)).toThrow('Closest names: "agents"')
   await Promise.all(
-    ['screens.check', 'sound.preview', 'toString', 'feel.preview', 'animation.preview', 'access.preview'].map(
-      (method) => expect(call(method)).rejects.toMatchObject({ code: -32601, message: 'Method not found' }),
+    ['unknown.method', 'toString', '__proto__'].map((method) =>
+      expect(call(method)).rejects.toMatchObject({ code: -32601, message: 'Method not found' }),
     ),
   )
   await expect(call('unknown', '😀'.repeat(1048576))).rejects.toThrow('4 MB')
@@ -136,6 +137,90 @@ test('A-30b sequence marks rewind to the preceding tick and recorded commands re
     call('develop.trigger', { event: 'teleported', a: 0, b: 0, c: 0, d: 0, e: 0, f: 0, g: 0, h: 0 }),
   ).rejects.toThrow('seven')
 })
+test('A-30b continue after a single-tick step stops before the adjacent mark', async () => {
+  using run = await open(session, session, 1)
+  const { call, time, simulation } = run
+  await call('sequence.breakpoints', [['second'], ['last']])
+  await call('develop.startSequence', { id: 'walk' })
+  for (let tick = 0; tick < 8; tick++) step(simulation, [])
+  expect(time.paused).toBe(true)
+  await call('sequence.step')
+  const at = time.tick
+  expect(await call('sequence.state')).toMatchObject([{ lanes: [{ path: ['second'] }] }])
+  await call('sequence.continue')
+  step(simulation, [])
+  expect(time.paused).toBe(true)
+  expect(time.tick).toBe(at)
+  await call('sequence.continue')
+  expect(time.paused).toBe(false)
+  expect(await call('sequence.state')).toMatchObject([{ lanes: [{ path: ['last'] }] }])
+})
+
+test('A-30b continue from a manual pause respects the next mark', async () => {
+  using run = await open()
+  await run.call('sequence.breakpoints', [['walk', 'first']])
+  await run.call('develop.startSequence', { id: 'walk' })
+  await run.call('time.pause')
+  await run.call('sequence.continue')
+  step(run.simulation, [])
+  expect(run.time.paused).toBe(true)
+  expect(run.time.tick).toBe(0)
+  await run.call('sequence.continue')
+  expect(await run.call('sequence.state')).toMatchObject([{ id: 'walk' }])
+})
+
+test('A-30b seek keeps replayed monitor values out of new ticks', async () => {
+  using run = await open()
+  await run.call('time.step', 3)
+  const heard: Json[] = []
+  run.client.on('develop.monitors', (sample) => heard.push(sample))
+  await run.call('time.seek', 1)
+  await run.call('time.step', 3)
+  expect(heard).toEqual([{ tick: 4, values: { agents: 3 } }])
+})
+
+test.each(['time.stop', 'time.preset'])('A-30b %s preserves sequence marks', async (method) => {
+  using run = await open()
+  await run.call('sequence.breakpoints', [['second']])
+  await run.call(method, { format: 1, id: 'walk', kind: 'testState', label: 'Walk', from: { start } })
+  await run.call('develop.startSequence', { id: 'walk' })
+  await run.call('time.resume')
+  for (let tick = 0; tick < 8; tick++) step(run.simulation, [])
+  expect(run.time.paused).toBe(true)
+  expect(await run.call('sequence.state')).toMatchObject([{ lanes: [{ path: ['first'] }] }])
+})
+
+test.each(['develop.place', 'develop.trigger', 'develop.startSequence'])('A-30b online rooms reject %s', (name) => {
+  const room = createRollbackSession(
+    { init: () => ({}), update: (state) => state },
+    { ...start, players: 2 },
+    { place: 0 },
+  )
+  const input = { down: [], sticks: {}, commands: [{ name }] }
+  expect(() => room.advance(() => input)).toThrow('Development commands cannot run online.')
+  expect(() => room.receive({ type: 'inputs', place: 1, from: 2, at: 0, list: [input] })).toThrow(
+    'Development commands cannot run online.',
+  )
+})
+
+test('A-30b malformed origins are refused and a throwing guard cannot interrupt a tick', async () => {
+  using refused = await open({ ...session, origin: '*' })
+  await expect(refused.call('time.step')).rejects.toMatchObject({ code: -32001, message: 'Remote access refused.' })
+  let active = true
+  using run = await open({
+    ...session,
+    guard() {
+      if (!active) throw Error('Expired session')
+      return true
+    },
+  })
+  const heard: Json[] = []
+  run.client.on('develop.monitors', (sample) => heard.push(sample))
+  active = false
+  step(run.simulation, [])
+  expect(heard).toEqual([])
+})
+
 test('A-30b ports fail closed before dispatch and check each request', async () => {
   expect(() => messagePort({} as Window, { origin: '*', token: 'secret' })).toThrow('fixed origin')
   await Promise.all(

@@ -113,6 +113,9 @@ export const pathsSchema = z
       }
     }
   })
+  .meta({
+    examples: [{ kind: 'paths', format: 2, id: 'trail', grid: { cellSize: 16, diagonals: false, rows: ['.'] } }],
+  })
 
 export const pathsKind = kind({
   name: 'paths',

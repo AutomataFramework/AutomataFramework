@@ -1,3 +1,5 @@
+import { inspecting } from '../preview-ports/enabled.ts'
+import { follow, observe, stops } from './observation.ts'
 import type { SoundPlan } from './plan.ts'
 
 type Playback = {
@@ -30,8 +32,10 @@ export function scheduleSound(context: BaseAudioContext, plan: SoundPlan, play: 
     if (!clip.controls.length || !play.control) return { output }
     const gain = context.createGain()
     gain.connect(output)
+    if (inspecting) follow(gain, output)
     return { output: gain, release: play.control(gain, clip) }
   })
+  const listeners = inspecting ? outputs.map(({ output }, index) => observe(output, clips[index]!)) : undefined
   function release() {
     for (const item of outputs) item.release?.()
   }
@@ -51,8 +55,10 @@ export function scheduleSound(context: BaseAudioContext, plan: SoundPlan, play: 
     const level = play.volume * clip.gain
     const fade = cycle > 0 && start !== undefined && clip.at === clips[start]!.at ? overlap : clip.fadeIn
     let input: AudioNode = node
-    if (level !== 1 || fade || clip.fadeOut) {
-      const gain = context.createGain()
+    let gain: GainNode | undefined
+    let panner: StereoPannerNode | undefined
+    if (level !== 1 || fade || clip.fadeOut || (inspecting && play.pan !== undefined)) {
+      gain = context.createGain()
       gain.gain.setValueAtTime(fade ? 0 : level, at)
       if (fade) gain.gain.linearRampToValueAtTime(level, at + fade)
       if (clip.fadeOut) {
@@ -63,7 +69,7 @@ export function scheduleSound(context: BaseAudioContext, plan: SoundPlan, play: 
     }
     const output = outputs[index]!.output
     if (play.pan !== undefined && context.createStereoPanner) {
-      const panner = context.createStereoPanner()
+      panner = context.createStereoPanner()
       panner.pan.value = play.pan
       input.connect(panner).connect(output)
     } else input.connect(output)
@@ -80,6 +86,17 @@ export function scheduleSound(context: BaseAudioContext, plan: SoundPlan, play: 
     node.loop = nativeLoop
     node.start(at, nativeLoop ? ((play.offset ?? 0) * clip.rate) % clip.buffer.duration : 0)
     if (play.end !== undefined && (nativeLoop || end > play.end)) node.stop(play.end)
+    if (inspecting)
+      listeners?.[index]?.({
+        at,
+        end: Math.min(play.end ?? Infinity, nativeLoop ? Infinity : end),
+        node,
+        level,
+        gain,
+        panner,
+        fade,
+        fadeOut: clip.fadeOut,
+      })
     play.started?.()
   }
   for (let index = 0; index < clips.length; index++) {
@@ -92,7 +109,10 @@ export function scheduleSound(context: BaseAudioContext, plan: SoundPlan, play: 
     stop(at?: number) {
       stopped = true
       release()
-      for (const node of active) node.stop(at)
+      for (const node of active) {
+        node.stop(at)
+        if (inspecting) stops.get(node)?.(at)
+      }
     },
   }
 }

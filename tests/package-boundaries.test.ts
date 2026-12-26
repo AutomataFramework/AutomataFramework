@@ -17,6 +17,7 @@ function violations(file: string, text: string) {
   const look = lookOf(file)
   return references(file, text)
     .filter(({ value: specifier, start }) => {
+      if (name !== 'build-3d' && /^(?:navcat|math)(?:\/|$)/.test(specifier)) return true
       if (name !== 'physics' && specifier.startsWith('@dimforge/rapier2d')) return true
       if ((name === '2d' || name === '3d') && /^@automataframework\/physics(?:\/|$)/.test(specifier)) return true
       if (name === 'physics' && /^@automataframework\/2d(?:\/|$)/.test(specifier))
@@ -133,6 +134,13 @@ test('source that runs in a browser never declares anything with `using`', () =>
   expect(found).toEqual([])
 })
 
+test('K-52 simulation code cannot use the mesh baker or its maths', () => {
+  const system = join(packages, 'worlds/src/agents/walk.ts')
+  expect(
+    violations(system, "import { findPath } from 'navcat'; import('navcat/blocks'); import type { Vec3 } from 'math'"),
+  ).toEqual(['navcat', 'navcat/blocks', 'math'])
+})
+
 test('the public sectors kinds entry has no transitive Node imports', async () => {
   const entry = Bun.resolveSync('@automataframework/build-3d/kinds', import.meta.dirname)
   expect(entry).toBe(join(packages, 'build-3d/src/kinds.ts'))
@@ -143,9 +151,15 @@ test('the public sectors kinds entry has no transitive Node imports', async () =
         specifier.startsWith('node:') || isBuiltin(specifier),
         `${relative(packages, file)} imports ${specifier}`,
       ).toBe(false)
+      expect(specifier, relative(packages, file)).not.toMatch(/^(?:navcat|math)(?:\/|$)/)
       files.add(Bun.resolveSync(specifier, dirname(file)))
     }
   }
+  const bundle = await Bun.build({ entrypoints: [entry], target: 'browser', metafile: true })
+  expect(bundle.success).toBe(true)
+  expect(
+    Object.keys(bundle.metafile!.inputs).filter((path) => /node_modules[\\/](navcat|math)[\\/]/.test(path)),
+  ).toEqual([])
   const { sectorsKinds3D, blueprint3D } = await import('@automataframework/build-3d/kinds')
   const scene = await import('@automataframework/3d/scene')
   const plan = await import('@automataframework/build-3d/plan')
@@ -174,6 +188,24 @@ for (const look of ['modern', 'vintage']) {
     }
   })
 }
+
+test('K-63 the camera adapter, builder and navcat share one exact math version', () => {
+  expect(dependencies('3d')['@pmndrs/klipp']).toBe('0.20.1')
+  expect(dependencies('build-3d')).toMatchObject({ navcat: '0.5.0', math: '0.2.0' })
+  const lock = Bun.YAML.parse(readFileSync(join(packages, '../pnpm-lock.yaml'), 'utf8')) as {
+    overrides: Record<string, string>
+    packages: Record<string, unknown>
+    snapshots: Record<string, { dependencies?: Record<string, string> }>
+  }
+  expect(lock.overrides.math).toBe('0.2.0')
+  const expected = ['@pmndrs/klipp@0.20.1', 'math@0.2.0', 'navcat@0.5.0']
+  for (const group of [lock.packages, lock.snapshots]) {
+    const keys = Object.keys(group).filter((key) => /^(@pmndrs\/klipp|navcat|math)@/.test(key))
+    expect(keys.map((key) => key.split('(')[0]).toSorted()).toEqual(expected)
+  }
+  for (const [key, snapshot] of Object.entries(lock.snapshots))
+    if (/^(@pmndrs\/klipp|navcat)@/.test(key)) expect(snapshot.dependencies?.math, key).toBe('0.2.0')
+})
 
 test('one exact version of three serves every package that draws', () => {
   for (const name of ['core', '2d', '3d']) {
@@ -219,6 +251,28 @@ test('only the development CLI installs the QR encoder and Vite belongs to the g
 })
 
 const imports = (file: string) => references(file, readFileSync(file, 'utf8')).map((item) => item.value)
+
+test('A-31b only the tools zip writer imports the single pinned fflate version', () => {
+  expect(dependencies('tools').fflate).toBe('0.8.4')
+  for (const manifest of new Bun.Glob('*/package.json').scanSync(packages)) {
+    const name = manifest.split(/[\\/]/)[0]!
+    if (name !== 'tools') expect(dependencies(name)?.fflate, name).toBeUndefined()
+  }
+  const lock = Bun.YAML.parse(readFileSync(join(packages, '../pnpm-lock.yaml'), 'utf8')) as {
+    packages: Record<string, unknown>
+    snapshots: Record<string, unknown>
+  }
+  for (const group of [lock.packages, lock.snapshots])
+    expect(Object.keys(group).filter((key) => key.startsWith('fflate@'))).toEqual(['fflate@0.8.4'])
+
+  const writers = []
+  for (const file of new Bun.Glob('**/src/**/*.{ts,js,mjs,cjs,mts,cts,svelte,css}').scanSync(packages)) {
+    const path = file.replaceAll('\\', '/')
+    if (path.includes('/node_modules/') || path.includes('/dist/')) continue
+    if (imports(join(packages, file)).some((name) => /^fflate(?:\/|$)/.test(name))) writers.push(path)
+  }
+  expect(writers).toEqual(['tools/src/sync/zip.ts'])
+})
 
 test('S33 only the opt-in physics entry can reach 2D Rapier', () => {
   const root = join(packages, 'physics/src')

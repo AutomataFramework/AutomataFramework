@@ -1,3 +1,4 @@
+import { previews } from '../previews/methods.ts'
 import { z } from 'zod'
 import { attached, debugSession, timeTravel } from '../develop/module.ts'
 import type { WorldSnapshot } from '../develop/travel.ts'
@@ -29,7 +30,9 @@ export function methods(renderer: Renderer, mayWrite: () => boolean) {
   )
   const content = edits(renderer, simulation, time)
   const command = (name: string) => (params: NonNullable<Command['params']>) => input().enqueue({ name, params })
+  const preview = previews(renderer, simulation)
   const table = {
+    ...preview.methods,
     'plan.order': () => ({ order: plan.order, monitors: session().monitors }),
     'plan.kinds': () => Array.from(plan.kinds.values(), ({ name, path, format }) => ({ name, path, format })),
     'plan.schema': (name: string) => {
@@ -80,6 +83,7 @@ export function methods(renderer: Renderer, mayWrite: () => boolean) {
     simulation,
     table,
     close() {
+      preview.close()
       if (session().simulation === simulation) {
         input().hold(null)
         director().mark([])

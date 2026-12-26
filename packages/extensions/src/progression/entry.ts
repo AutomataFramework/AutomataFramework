@@ -47,6 +47,20 @@ export const difficultySchema = z
       })
     }
   })
+  .meta({
+    examples: [
+      {
+        kind: 'difficulty',
+        format: 1,
+        id: 'challenge',
+        default: 'easy',
+        levels: [
+          { id: 'easy', name: 'Easy' },
+          { id: 'hard', name: 'Hard' },
+        ],
+      },
+    ],
+  })
 export type DifficultyFile = z.infer<typeof difficultySchema>
 const position = (file: DifficultyFile, levelId: string) => file.levels.findIndex((level) => level.id === levelId)
 export function difficultyOf(file: DifficultyFile, memory: RuleMemory): string {

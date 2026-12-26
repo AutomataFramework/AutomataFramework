@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { applyOverrides, coreKinds, syncHash, writeContent, type Manifest } from '@automataframework/core'
+import { applyOverrides, coreKinds, writeContent, type Manifest } from '@automataframework/core'
 import { extensionPlugin } from '../extensions/plugin.ts'
 import { projectVite } from '../dev/command.ts'
 import { nodeFolder } from '../project/node-folder.ts'
@@ -74,5 +74,5 @@ export async function buildSite(target: ExportTarget, project: ExportProject, fo
     if (target.id === 'itch') checkRelative(path, bytes)
     return fileInfo(path, bytes)
   })
-  return { folder, files, contentHash: syncHash(project.files) }
+  return { folder, files, contentHash: project.contentHash }
 }

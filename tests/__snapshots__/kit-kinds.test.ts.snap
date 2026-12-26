@@ -5825,6 +5825,23 @@ exports[`prefab3D editor schema 1`] = `
                   "unitless": "Travel cost",
                 },
               },
+              "navigationObstacle3D": {
+                "additionalProperties": false,
+                "properties": {
+                  "radius": {
+                    "exclusiveMinimum": 0,
+                    "type": "number",
+                    "x-automata": {
+                      "label": "Radius",
+                      "unit": "metre",
+                    },
+                  },
+                },
+                "required": [
+                  "radius",
+                ],
+                "type": "object",
+              },
               "region3D": {
                 "additionalProperties": false,
                 "properties": {
@@ -9550,6 +9567,20 @@ exports[`prefab3D editor schema 1`] = `
                         "label": "Navigation",
                         "unitless": "Travel cost",
                       },
+                    },
+                    "navigationObstacle3D": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "radius": {
+                          "exclusiveMinimum": 0,
+                          "type": "number",
+                          "x-automata": {
+                            "label": "Radius",
+                            "unit": "metre",
+                          },
+                        },
+                      },
+                      "type": "object",
                     },
                     "region3D": {
                       "additionalProperties": false,

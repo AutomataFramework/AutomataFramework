@@ -62,14 +62,15 @@ async function run(options: z.output<typeof input>, io: Io): Promise<Result<Expo
   if (options.publish && !target.publish) return problem(target.id + ' cannot publish.', 'Omit --publish.')
   const parsed = target.settings.safeParse(block?.settings === undefined ? {} : block.settings)
   if (!parsed.success) return problem(target.id + ': ' + parsed.error.message, 'Correct config/export.json.')
+  const contentHash = syncHash(project.files)
   const manifest = project.files.get('automata.json') as Manifest
   const selection = forTarget(target.id, manifest, graphOf(io.cwd, project), on, extensionTools, project.files)
   const files = new Map([...project.files].filter(([key]) => !selection.omit(key)))
   files.set('automata.json', selection.manifest)
-  const contentHash = syncHash(files)
   const game: ExportProject = {
     ...projectView(files, graphOf(io.cwd, { ...project, files })),
     ...(on.size && { extensions: selection }),
+    contentHash,
     folder: io.cwd,
     id: manifest.id,
     name: manifest.name,

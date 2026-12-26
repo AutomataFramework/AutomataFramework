@@ -1,6 +1,13 @@
 import { planOf } from '../engine/plan.ts'
 import type { Module, Simulation } from '../engine/types.ts'
-type TimeTravel = { readonly tick: number; pause(): void; resume(): void; step(): void; seek(tick: number): void }
+type TimeTravel = {
+  readonly tick: number
+  readonly last: number
+  pause(): void
+  resume(): void
+  step(): void
+  seek(tick: number): void
+}
 
 type Sequence = { id: string; player?: number; lanes: readonly { path: readonly string[] }[] }
 type Runner = {
@@ -29,8 +36,10 @@ export function directors(simulation: Simulation) {
       })),
     )
   let marks = new Set<string>()
+  let stoppedAt: number | undefined
   let passing = false
   function watch(travel: TimeTravel) {
+    stoppedAt = undefined
     if (!marks.size || passing) return
     const before = new Set(paths().map((step) => step.key))
     const tick = travel.tick
@@ -40,9 +49,11 @@ export function directors(simulation: Simulation) {
       )
         return
       travel.seek(tick)
+      stoppedAt = tick
     }
   }
   function advance(travel: TimeTravel, lane?: string) {
+    stoppedAt = undefined
     travel.pause()
     const before = new Set(paths().map((step) => step.key))
     passing = true
@@ -76,16 +87,16 @@ export function directors(simulation: Simulation) {
             goals: director.goals(simulation),
           }
         : null,
+    get marks() {
+      return [...marks]
+    },
     mark(selected: readonly (string | string[])[]) {
       marks = new Set(selected.map((path) => (typeof path === 'string' ? path : path.join('/'))))
     },
     continue(travel: TimeTravel) {
-      passing = true
-      try {
-        travel.step()
-      } finally {
-        passing = false
-      }
+      // Only the tick that triggered a rewind has a recorded transition to cross.
+      if (stoppedAt === travel.tick && travel.tick < travel.last) travel.step()
+      stoppedAt = undefined
       travel.resume()
     },
   }

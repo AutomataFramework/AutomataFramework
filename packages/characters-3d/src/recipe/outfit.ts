@@ -37,10 +37,21 @@ const panel = z
       ]),
       { label: 'On' },
     ),
-    around: field(z.tuple([z.number(), z.number()]), { label: 'Around', unitless: turns }),
+    around: field(z.tuple([z.number(), z.number()]).meta({ examples: [[0, 1]] }), { label: 'Around', unitless: turns }),
     nu: setting(count, 'Points around', 'count'),
     nv: setting(count, 'Points along', 'count'),
-    along: z.array(station).min(2).superRefine(uniqueIds),
+    along: z
+      .array(station)
+      .min(2)
+      .superRefine(uniqueIds)
+      .meta({
+        examples: [
+          [
+            { id: 'waist', at: 'pelvis', ease: 0.02 },
+            { id: 'collar', at: 'neck_01', ease: 0.02 },
+          ],
+        ],
+      }),
     width: setting(z.number().positive().max(0.3).optional(), 'Width', 'metre'),
   })
   .superRefine(({ on, along, around }, context) => {

@@ -1,7 +1,10 @@
+import { rendererHost } from '../simulation/renderer.ts'
+import { previewPage } from '../preview-ports/types.ts'
+import { inspecting } from '../preview-ports/enabled.ts'
 import { applyPropertyTracks } from './properties.ts'
 import type { Entity } from 'koota'
 import { animationPlayback, playingClip2D } from '../world/traits.ts'
-import type { Simulation, SimulationView } from '../engine/types.ts'
+import type { Renderer, Simulation, SimulationView } from '../engine/types.ts'
 import { gameTick } from '../numbers/timers.ts'
 import { entitiesOf } from '../snapshot/snapshot.ts'
 import { clip2D, type Clip2D } from './clip.ts'
@@ -83,7 +86,11 @@ export function clipPicture2D(simulation: Reading, entity: Entity | { id: string
   if (playing) return pictureAt(simulation, playing.id, gameTick(simulation) - playing.since)
 }
 
-export function clipPictures2D(simulation: Reading, entity: Entity, fallback: string) {
+export function clipPictures2D(simulation: Reading, entity: Entity, fallback: string, renderer?: Renderer) {
+  if (inspecting && renderer) {
+    const pose = previewPage(rendererHost(renderer)).picture
+    if (pose?.entity === entity) return pose.frames
+  }
   const machine = entity.get(animationPlayback)
   if (machine?.kind === 'animation2D' && machine.layers.length)
     return machine.layers.map((layer) => pictureAt(simulation, layer.clip, layer.at, layer.loop))

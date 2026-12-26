@@ -64,16 +64,18 @@ export function shows(item: Item, now: Now): boolean {
 
 /** Rows keep their stored value even when another setting changes its effect. */
 export function rowNote(
-  item: { setting: string; id: string },
+  item: { setting: string; id: string; help?: string },
   settings: { motion: number; buzz: boolean; contrast: number },
 ) {
   const id = 'note-' + item.id
   // Most uses white for muted text and for button faces. Keep the button ink there.
   const off = (word: string) => ({ id, word, dim: true, muted: settings.contrast !== 2 })
   if (item.setting === 'rumbleStrength' && !settings.buzz) return off('offByRumble')
-  if (item.setting !== 'shakeStrength' && item.setting !== 'hitFlash') return
-  if (settings.motion === motionLevel.off) return off('offByLessMotion')
-  if (settings.motion === motionLevel.reduced) return { id, word: 'halvedByLessMotion', dim: false, muted: false }
+  if (item.setting === 'shakeStrength' || item.setting === 'hitFlash') {
+    if (settings.motion === motionLevel.off) return off('offByLessMotion')
+    if (settings.motion === motionLevel.reduced) return { id, word: 'halvedByLessMotion', dim: false, muted: false }
+  }
+  if (item.help) return { id, word: item.help, dim: false, muted: false }
 }
 
 export const controlsList = (item: Item): boolean =>

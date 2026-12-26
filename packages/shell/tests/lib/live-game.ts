@@ -29,7 +29,9 @@ export const liveGameAliases = [
 ]
 
 /** Starts the dev server on a fresh copy of the test game. `dir` is the copy, whose `public/` a journey may change. */
-export async function devGame(): Promise<{ dir: string; url: string; close(): Promise<void> }> {
+export async function devGame(
+  prepare?: (dir: string) => void,
+): Promise<{ dir: string; url: string; close(): Promise<void> }> {
   // Under the shell, so the copy finds the same packages the test game does, but not in a node_modules folder, whose
   // files Vite's watcher never looks at. `dist/` keeps it out of git.
   const copies = join(shellDir, 'tests', 'fixtures', 'dist')
@@ -37,6 +39,7 @@ export async function devGame(): Promise<{ dir: string; url: string; close(): Pr
   const dir = mkdtempSync(join(copies, 'live-game-'))
   cpSync(gameDir, dir, { recursive: true, filter: (path) => !path.includes('node_modules') })
   setRoundSeconds(join(dir, 'public'))
+  prepare?.(dir)
   // The page's server is bound here, on a port the system gives at once. Vite's own `port: 0` first asks the system for
   // a free port, lets it go and binds it a moment later, and another worker can take it in that moment
   // (docs/superpowers/flaky/2026-12-17-live-content-port-taken.md). Vite answers pages and live updates through it.
@@ -44,6 +47,7 @@ export async function devGame(): Promise<{ dir: string; url: string; close(): Pr
   await new Promise<void>((resolve) => page.listen(0, '127.0.0.1', resolve))
   const server = await createServer({
     root: dir,
+    cacheDir: join(dir, '.vite'),
     configFile: false,
     logLevel: 'silent',
     plugins: [tailwindcss(), svelte(), automata()],

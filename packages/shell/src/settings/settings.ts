@@ -1,6 +1,6 @@
 import type { QualityLevel, Action, Bindings, KeyValue } from '@automataframework/core'
 import { type PersistentStore, persistentAtom, setPersistentEngine } from '@nanostores/persistent'
-import type { ReadableAtom } from 'nanostores'
+import { atom, computed, type ReadableAtom } from 'nanostores'
 import { motionLevel } from './motion.ts'
 
 /**
@@ -305,9 +305,12 @@ export function createSettings(
     decode,
     listen: false,
   })
+  const preview = (import.meta as { env?: { DEV?: boolean } }).env?.DEV ? atom<Partial<Settings>>({}) : undefined
+  const visible = preview ? computed([current, preview], (stored, overlay) => ({ ...stored, ...overlay })) : current
   return {
+    ...(preview && { preview }),
     /** The settings as a store (Observer): Svelte reads it with `$`, and anything else with `subscribe`. */
-    store: current as ReadableAtom<Settings>,
+    store: visible as ReadableAtom<Settings>,
     /** Controls are content. Their defaults arrive after the settings needed to build the engine. */
     configureControls(defaults: Bindings[], layout: typeof layouts, names: Action[]) {
       base = { ...base, bindings: structuredClone(defaults) }
@@ -318,8 +321,8 @@ export function createSettings(
       untouched = raw === null ? next : undefined
       current.set(next)
     },
-    all: (): Settings => current.get(),
-    get: <Key extends SettingName>(name: Key): Settings[Key] => current.get()[name],
+    all: (): Settings => visible.get(),
+    get: <Key extends SettingName>(name: Key): Settings[Key] => visible.get()[name],
     set<Key extends SettingName>(name: Key, value: Settings[Key]): void {
       current.set({ ...current.get(), [name]: value })
     },
@@ -327,7 +330,7 @@ export function createSettings(
     starting: (): Settings => structuredClone(base),
     /** How the controls came: the layout in use, or the controls file's own when it names none the file has. */
     defaultBindings: (): Bindings[] => structuredClone(layouts(current.get().layout) ?? base.bindings),
-    subscribe: (listener: (settings: Settings) => void): (() => void) => current.subscribe(listener),
+    subscribe: (listener: (settings: Settings) => void): (() => void) => visible.subscribe(listener),
   }
 }
 

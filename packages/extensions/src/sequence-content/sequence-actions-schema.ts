@@ -136,7 +136,11 @@ export const sequenceSchema = z
     holdControls: field(z.boolean().default(true), { label: 'Hold controls' }),
     skippable: field(z.literal(true).optional(), { label: 'Can be skipped' }),
     paths: field(id.optional(), { label: 'Paths file', reference: 'paths' }),
-    steps: z.array(stepSchema).min(1).superRefine(uniqueIds),
+    steps: z
+      .array(stepSchema)
+      .min(1)
+      .superRefine(uniqueIds)
+      .meta({ examples: [[{ id: 'pause', type: 'wait', ticks: 1 }]] }),
     triggers: z.array(triggerSchema).superRefine(uniqueIds).optional(),
   })
   .superRefine((file, check) => {

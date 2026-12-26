@@ -22,6 +22,7 @@ export type BuildStep = {
   run(changed: readonly string[], context: ToolContext): Promise<ToolResult>
 }
 export type ExportProject = ProjectView & {
+  readonly contentHash: string
   readonly extensions?: { index: string; omit(path: string): boolean; stripped: readonly string[] }
   readonly folder: string
   readonly id: string
@@ -63,7 +64,9 @@ export type ToolModule = {
   readonly commands?: readonly ToolCommand[]
   readonly kinds?: readonly ContentKind[]
   readonly checks?: readonly ((project: ProjectView) => readonly ContentProblem[])[]
+  /** Reserved for export in A-31b. */
   readonly targets?: readonly ExportTarget[]
+  /** Reserved for project skills in A-35. */
   readonly skills?: readonly string[]
   readonly builds?: readonly BuildStep[]
 }

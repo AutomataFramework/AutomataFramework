@@ -1,3 +1,6 @@
+import { inspecting } from '../preview-ports/enabled.ts'
+import { listening } from '../audio-preview/listen.ts'
+import { stops } from '../audio-sources/observation.ts'
 import type { SoundFile } from '../audio-content/sound.ts'
 import { renderVoice } from './play-voice.ts'
 import type { Simulation } from '../engine/types.ts'
@@ -6,7 +9,7 @@ import { type Listener3D, takeListener3D, placeSound3D } from '../requests/sound
 import { gameTick } from '../numbers/timers.ts'
 import { clamp } from '../numbers/numbers.ts'
 import { hostOf, type SimulationHost as GameContext } from '../world/host.ts'
-import { createTrackPlayer } from './player.ts'
+import { createTrackPlayer } from '../audio-tracks/player.ts'
 import { takeSounds } from '../requests/queue.ts'
 import { seededRandom } from '../numbers/random.ts'
 import { createVoices, pitchSpread } from './voices.ts'
@@ -51,6 +54,7 @@ export function createAudio(layout?: AudioBusLayout, context: AudioContext | Off
     return buffer
   }
   const buses = createSoundMixer(context, definitions, ready, layout)
+  const monitor = inspecting ? listening(context, definitions, ready, buses, countStart, layout) : undefined
   const source = (buffer: AudioBuffer, volume: number, bus: string, pan?: number) => {
     const node = context.createBufferSource()
     node.buffer = buffer
@@ -77,7 +81,17 @@ export function createAudio(layout?: AudioBusLayout, context: AudioContext | Off
   const voices = createVoices({ random: seededRandom(0x50f7) })
   const sources = new Map<number, AudioBufferSourceNode>()
 
-  function play(
+  const play = monitor
+    ? (...args: Parameters<typeof start>) => {
+        monitor.locate(args[1] ?? {}, args[2], args[3])
+        try {
+          return start(...args)
+        } finally {
+          monitor.clear()
+        }
+      }
+    : start
+  function start(
     id: string,
     options: SoundOptions = {},
     listener2D?: Listener2D,
@@ -153,6 +167,7 @@ export function createAudio(layout?: AudioBusLayout, context: AudioContext | Off
     if (existing) {
       existing.gain.gain.setTargetAtTime(volume, context.currentTime, 0.05)
       existing.panner?.pan.setTargetAtTime(pan, context.currentTime, 0.05)
+      monitor?.update(existing.node, (options.volume ?? 1) * (definition?.gain ?? 1))
       return heard
     }
     const voice = loop
@@ -179,6 +194,12 @@ export function createAudio(layout?: AudioBusLayout, context: AudioContext | Off
       }
     })
     node.start()
+    monitor?.simple(
+      id,
+      options.bus ?? definition?.bus ?? 'effects',
+      (options.volume ?? 1) * (definition?.gain ?? 1),
+      startedSound,
+    )
     return heard
   }
 
@@ -195,7 +216,10 @@ export function createAudio(layout?: AudioBusLayout, context: AudioContext | Off
   function stop(id: string): void {
     interactive.get(id)?.dispose()
     interactive.delete(id)
-    for (const node of playing.get(id) ?? []) node.stop()
+    for (const node of playing.get(id) ?? []) {
+      node.stop()
+      if (inspecting) stops.get(node as AudioBufferSourceNode)?.()
+    }
     playing.delete(id)
     repeating.delete(id)
     looping.delete(id)
@@ -225,6 +249,7 @@ export function createAudio(layout?: AudioBusLayout, context: AudioContext | Off
       lastTick = tick
       lastSimulation = simulation
       const host = own ?? (simulation && hostOf(simulation.state))
+      if (host) monitor?.attach(host)
       const listener2D = host && takeListener2D(host)
       const listener3D = host && takeListener3D(host)
       const heard: Heard[] = []

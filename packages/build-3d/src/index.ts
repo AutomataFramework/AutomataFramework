@@ -27,6 +27,7 @@ export { compileSectors3D, checkSectors3D, type CompiledSectors3D } from './plan
 export { unwrapLightmaps3D } from './surfaces/pack.ts'
 export { surfaceSpans3D, buildSurfaces3D } from './surfaces/spans.ts'
 export { buildColliders3D } from './surfaces/build.ts'
+export { navigationPath3D, type NavigationMeshFile3D } from './navigation/mesh.ts'
 export { buildWorld3D } from './light-bake/world.ts'
 export { lightOcclusion3D, type Occlusion3D } from './light/occlusion.ts'
 export { skyAt3D } from './light/sky.ts'

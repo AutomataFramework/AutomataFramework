@@ -1,5 +1,31 @@
 import type { RemotePort, RemoteGuard } from '@automataframework/core'
 
+export function connectGame(url: URL, guard: RemoteGuard, serve: (port: RemotePort) => () => void) {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let socket: WebSocket
+  let stop: (() => void) | undefined
+  function open() {
+    stop = serve(socketPort(socket, guard))
+  }
+  function reconnect() {
+    stop = undefined
+    timer = setTimeout(connect, 500)
+  }
+  function connect() {
+    socket = new WebSocket(url, 'vite-hmr')
+    socket.addEventListener('open', open)
+    socket.addEventListener('close', reconnect)
+  }
+  connect()
+  return () => {
+    clearTimeout(timer)
+    socket.removeEventListener('open', open)
+    socket.removeEventListener('close', reconnect)
+    if (stop) stop()
+    else socket.close()
+  }
+}
+
 /** A Vite connection dedicated to the tool. A text header precedes each group of binary frames. */
 export function socketPort(socket: WebSocket, guard?: RemoteGuard): RemotePort {
   socket.binaryType = 'arraybuffer'

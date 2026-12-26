@@ -12,7 +12,7 @@ import {
   takeSounds,
   takePopupDetails,
 } from '@automataframework/core'
-import { createAudio } from '@automataframework/core/browser'
+import { createAudio, previewPage } from '@automataframework/core/browser'
 import type { Settings } from '../settings/settings.ts'
 
 type Sliders = Pick<Settings, 'master' | 'music' | 'effects' | 'background' | 'mute'>
@@ -74,6 +74,9 @@ export function connectSound(parts: {
     // A browser with no Web Audio plays the game without sound.
   }
   const now = { playing: false, hidden: false }
+  if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV)
+    previewPage(parts.own).quieter = (name) =>
+      !now.playing && (name === 'music' || name === 'background') ? offPlay : 1
   const apply = (): void => {
     if (!audio) return
     const levels = mix(parts.settings.get(), now)

@@ -74,7 +74,7 @@ export function watchBuilds(
   watcher.on('all', (event, file) => {
     if (!['change', 'add', 'unlink'].includes(event)) return
     const path = relative(context.folder, file).split(sep).join('/')
-    if (path.startsWith('../') || win32.isAbsolute(path)) return
+    if (!path || path === '..' || path.startsWith('../') || win32.isAbsolute(path)) return
     pending = pending
       .then(async () => {
         if (await runBuilds(steps, context, [path])) reload()

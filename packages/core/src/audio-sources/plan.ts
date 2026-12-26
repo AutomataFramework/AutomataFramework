@@ -37,6 +37,24 @@ function crossfade(outgoing: Clip[], end: number, incoming: Clip[], seconds: num
   return fade
 }
 
+type Playlist = Extract<SoundSource, { type: 'playlist' }>
+function ordered(source: Playlist, random: () => number) {
+  const order = [...source.sounds]
+  if (source.order === 'shuffle') {
+    for (let index = order.length - 1; index > 0; index--) {
+      const other = Math.floor(random() * (index + 1))
+      ;[order[index], order[other]] = [order[other]!, order[index]!]
+    }
+  }
+  return order
+}
+function dice(root: string, tick: number) {
+  return seededRandom(Number(BigInt.asIntN(32, hashText('audio/' + root + '/' + tick))))
+}
+export function playlistOrder(source: Playlist, id: string, seed: number) {
+  return ordered(source, dice(id, seed)).map((row) => row.sound)
+}
+
 /** Keep only the last entry of each pool. No audio choice consumes the game's dice. */
 export function soundPlanner(
   definitions: ReadonlyMap<string, SoundFile>,
@@ -44,7 +62,7 @@ export function soundPlanner(
   previous: Map<string, string>,
 ) {
   return (root: string, tick: number, speed = 1, track = false): SoundPlan | undefined => {
-    const random = seededRandom(Number(BigInt.asIntN(32, hashText('audio/' + root + '/' + tick))))
+    const random = dice(root, tick)
     const spread = (width = 0) => 1 + (random() * 2 - 1) * width
     const chosen = new Map<string, string>()
     const clips: Clip[] = []
@@ -99,13 +117,7 @@ export function soundPlanner(
         const first = source.clips.find((clip) => clip.id === source.start)
         ok = !!first && append(first.sound, rate, gain, bus)
       } else {
-        const order = [...source.sounds]
-        if (source.order === 'shuffle') {
-          for (let index = order.length - 1; index > 0; index--) {
-            const other = Math.floor(random() * (index + 1))
-            ;[order[index], order[other]] = [order[other]!, order[index]!]
-          }
-        }
+        const order = ordered(source, random)
         const start = clips.length
         ok = true
         for (const entry of order) {

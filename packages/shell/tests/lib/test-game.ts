@@ -105,6 +105,14 @@ export async function buildGame(
           for (const chunk of Object.values(chunks)) {
             if (chunk.type === 'chunk') for (const id of chunk.moduleIds) modules.add(id.replaceAll('\\', '/'))
           }
+          // Tree shaking can remove the math entry that identifies its original importer.
+          for (const id of this.getModuleIds()) {
+            if (!id.replaceAll('\\', '/').includes('/node_modules/math/')) continue
+            const info = this.getModuleInfo(id)!
+            for (const importer of [...info.importers, ...info.dynamicImporters])
+              if (!/\/node_modules\/(math|@pmndrs\/klipp\/dist\/core)\//.test(importer.replaceAll('\\', '/')))
+                throw Error('Unexpected starter import of math from ' + importer)
+          }
         },
       },
       ...(configFile ? [] : [svelte(), automata()]),

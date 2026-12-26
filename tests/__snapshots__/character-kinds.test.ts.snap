@@ -571,6 +571,20 @@ exports[`outfit3D editor schema 1`] = `
               "additionalProperties": false,
               "properties": {
                 "along": {
+                  "examples": [
+                    [
+                      {
+                        "at": "pelvis",
+                        "ease": 0.02,
+                        "id": "waist",
+                      },
+                      {
+                        "at": "neck_01",
+                        "ease": 0.02,
+                        "id": "collar",
+                      },
+                    ],
+                  ],
                   "items": {
                     "additionalProperties": false,
                     "properties": {
@@ -654,6 +668,12 @@ exports[`outfit3D editor schema 1`] = `
                   "type": "array",
                 },
                 "around": {
+                  "examples": [
+                    [
+                      0,
+                      1,
+                    ],
+                  ],
                   "items": false,
                   "maxItems": 2,
                   "minItems": 2,

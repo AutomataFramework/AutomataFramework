@@ -28,8 +28,8 @@ declare global {
     made: GainNode[]
     sources: { node: AudioBufferSourceNode; started: number[] }[]
     context: AudioContext
-    /** `seconds` of silence as a WAV file: 16-bit, mono, 8000 samples a second. */
-    wav(seconds: number): ArrayBuffer
+    /** `seconds` of silence as a WAV file: 16-bit mono at 8000 samples a second by default. */
+    wav(seconds: number, sampleRate?: number): ArrayBuffer
     /** Resolves once the audio clock has reached `time`. */
     until(time: number): Promise<void>
     warnings: string[]
@@ -67,8 +67,8 @@ test.beforeEach(async ({ page }) => {
       window.warnings.push(words.join(' '))
       warn(...words)
     }
-    window.wav = (seconds: number) => {
-      const samples = Math.round(8000 * seconds)
+    window.wav = (seconds: number, sampleRate = 8000) => {
+      const samples = Math.round(sampleRate * seconds)
       const bytes = new ArrayBuffer(44 + samples * 2)
       const view = new DataView(bytes)
       const text = (at: number, value: string) => [...value].forEach((c, i) => view.setUint8(at + i, c.charCodeAt(0)))
@@ -78,8 +78,8 @@ test.beforeEach(async ({ page }) => {
       view.setUint32(16, 16, true)
       view.setUint16(20, 1, true)
       view.setUint16(22, 1, true)
-      view.setUint32(24, 8000, true)
-      view.setUint32(28, 16000, true)
+      view.setUint32(24, sampleRate, true)
+      view.setUint32(28, sampleRate * 2, true)
       view.setUint16(32, 2, true)
       view.setUint16(34, 16, true)
       text(36, 'data')
@@ -490,10 +490,12 @@ test('B26: the left edge favours the left channel and an unplaced sound is centr
       split.connect(meter, channel)
       return meter
     })
-    const tone = wav(1)
+    // The meters can read adjacent audio blocks. Fit whole cycles in each window so phase cannot change the RMS.
+    const period = meters[0]!.fftSize / 16
+    const tone = wav(1, context.sampleRate)
     const data = new DataView(tone)
-    for (let index = 0; index < 8000; index++)
-      data.setInt16(44 + index * 2, 8000 * Math.sin((index * Math.PI) / 10), true)
+    for (let index = 0; index < context.sampleRate; index++)
+      data.setInt16(44 + index * 2, 8000 * Math.sin((index * 2 * Math.PI) / period), true)
     await audio.load('tone', tone)
     const measure = async (placed: boolean) => {
       listenFrom2D(window.audioRenderer, { x: 0, y: 0 }, 200)

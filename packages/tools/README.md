@@ -281,3 +281,16 @@ It also reports missing extensions at custom actions inside dialogue lines, choi
 List `journal`, `tips` and `difficulty` as needed to check found things, tips and difficulty levels.
 `automata check` checks Journal tab references, message keys and rule parameters. A tip naming a
 control action needs that action in the controls file and `{button}` in its message.
+
+### Open a test state
+
+Copy the [first-turn example](../../docs/examples/testState.json) to `tests/states/first-turn.json`
+beside the game's `public/` folder. Replace `roll` with a command the game handles. Run
+`automata play --state first-turn` to see the state after that command, or add `--ticks 10`
+to continue for ten more ticks. The command list uses zero-based input ticks for player zero.
+
+A state can instead use `"from": { "play": "plays/trip.json", "tick": 35 }` or
+`"from": { "save": "saves/old.json", "version": 1 }`. Paths start at the game folder.
+For a version bump, keep a save from the previous version with an expectation such as
+`"expect": { "phase": "boarding", "scene": "harbour" }`. Run `automata check` to migrate every
+saved test state in memory and compare its phase, scene and hash when specified.

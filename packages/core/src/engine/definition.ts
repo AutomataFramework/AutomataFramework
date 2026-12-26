@@ -1,5 +1,5 @@
 import type { ContentKind } from '../kinds/kind.ts'
-import type { ReadableStore } from './stores.ts'
+import type { ReadableStore } from './stores/types.ts'
 import type { DeepReadonly } from '../content-set/snapshot.ts'
 import type { Command } from '../world/host.ts'
 import type { NamedTrait } from '../world/traits.ts'

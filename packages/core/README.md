@@ -735,3 +735,39 @@ The first New Game+ has `start.plus.cycle` equal to 1. Each later cycle adds one
 Keep the returned value JSON-safe so saves and recorded plays can reproduce the start.
 Add `{ part: 'plus', from, step }` to the game definition's `versions` to update older kept values.
 Episode changes still use `carry` within each run.
+
+### Inspect a recording
+
+`developModule()` records live steps only in development or test mode (`import.meta.env.DEV`,
+`import.meta.env.MODE === 'test'`, `NODE_ENV=development` or `NODE_ENV=test`).
+Add `...(import.meta.env.DEV ? [developModule()] : [])` to the game's modules to keep it out of production builds.
+After the first draw, read `renderer.shared(timeTravel)` to pause, seek and step the running game.
+A seek drops effects. Resuming before the end offers the old Play file as a download before the new branch starts.
+In Node, use `createTimeTravel` to inspect a recording in any mode.
+Both functions accept an `offer(play)` callback for saving the previous branch.
+
+```ts
+import { createTimeTravel } from '@automataframework/core'
+
+const branches = []
+using travel = createTimeTravel(plan, content, play, { offer: (previous) => branches.push(previous) })
+travel.seek(travel.last)
+const end = travel.snapshot()
+travel.seek(travel.last - 10)
+travel.step()
+const nearby = travel.inspect.entities({ trait: 'position2D' })
+const changes = travel.inspect.changes(travel.tick - 1)
+const rules = travel.inspect.rules(travel.tick - 1)
+travel.restore(end)
+```
+
+Restore accepts snapshots only within the retained range. Resuming from an earlier tick cuts off later snapshots.
+
+The Node tool indexes the Play file once and opens paused at the first retained tick. Steps use recorded
+inputs until the end, then empty input. The tick counts input frames, including freezes. The last 600 ticks
+have a memento every 30 ticks by default. Older positions use one every 300 ticks. Set `every` to a wider
+interval for large worlds and read `mementoBytes` for the UTF-8 size of the retained mementos as JSON.
+
+Outside time travel, call `const stop = listenToRules(host)` before reading `ruleTraces(host)`.
+Call `stop()` when the tool closes. While listening, even the conditions after a failure run, so keep
+custom conditions free of side effects.

@@ -35,6 +35,12 @@ const soundVoice = z.strictObject({
 
 export type SoundVoice = z.infer<typeof soundVoice>
 
+const mouthShape = z.enum(['rest', 'closed', 'narrow', 'open', 'wide', 'round', 'teeth', 'tongue'])
+export type MouthShape3D = z.infer<typeof mouthShape>
+const cue = z.strictObject({
+  tick: field(z.int().nonnegative(), { label: 'Time', unit: 'tick' }),
+  shape: field(mouthShape, { label: 'Shape' }),
+})
 const schema = z
   .strictObject({
     ...envelope('sound', 1, id),
@@ -46,6 +52,7 @@ const schema = z
     distance: distance.optional(),
     bus: field(id.optional(), { label: 'Audio bus' }),
     loop: loop.optional(),
+    mouth: field(z.array(cue).optional(), { label: 'Mouth shapes', control: 'curve' }),
   })
   .refine(({ file, voice, source }) => [file, voice, source].filter(Boolean).length === 1, {
     path: ['file'],
@@ -53,4 +60,4 @@ const schema = z
   })
 
 export type SoundFile = z.infer<typeof schema>
-export const sound = kind({ name: 'sound', format: 1, path: 'content/{id}.json', schema, check: checkSound })
+export const sound = kind<SoundFile>({ name: 'sound', format: 1, path: 'content/{id}.json', schema, check: checkSound })

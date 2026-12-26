@@ -34,7 +34,7 @@ test('a held skip cannot answer a protected question before or after loading', a
 
 const file = (name: string) =>
   JSON.parse(readFileSync(new URL('../../../../docs/examples/' + name + '.json', import.meta.url), 'utf8'))
-test('the river mission returns home with the same hash after loading in Chromium', async ({ page }) => {
+test('the river mission returns home with the same hash after loading', async ({ page }) => {
   const code = await bundle(fileURLToPath(new URL('./story.ts', import.meta.url)))
   const files = {
     director: file('director'),

@@ -3,7 +3,7 @@ import { checking, mode } from '../lib/development.ts'
 import { stopAll } from '../lib/stop-all.ts'
 import { sceneChanges } from '../scenes/scenes.ts'
 import { advanceTweens } from '../tweens/tweens.ts'
-import { contentSet } from '../content/load-game-content.ts'
+import { contentSet, loadedIn } from '../content/load-game-content.ts'
 import { Events } from '../engine/keys.ts'
 import { eventTrigger } from '../events/observers.ts'
 import { planOf } from '../engine/plan.ts'
@@ -235,6 +235,7 @@ export function makeRun<GameState>(
     preparing: false,
     paths: store.paths,
     byName: store.byName,
+    contentIds: (kind: ContentKind) => (legacy ? (loadedIn(own)?.current ?? content) : content).ids(kind),
     readStore: (name: string) => store.byName(name)?.get(),
     flush: store.flush,
     check,
@@ -242,6 +243,7 @@ export function makeRun<GameState>(
       run.continuity++
     },
     effects: store.pending,
+    clearEffects: store.clear,
     beginTick: store.beginTick,
     /** Drops what the ticks before a new state asked for. */
     forget() {
@@ -337,7 +339,7 @@ export function makeRun<GameState>(
         if (run.status === 'running') run.status = 'ready'
       }
     },
-    load(saved: SavedRun<GameState>) {
+    load(saved: SavedRun<GameState>, files?: ContentSet) {
       betweenTicks()
       const back = loadedState(structuredClone(saved), own)
       if (!back.ok) return back
@@ -345,9 +347,14 @@ export function makeRun<GameState>(
       scenes.reset()
       store.stop(false, true)
       clearInputs(own, true)
+      if (files) content = files
       Reflect.deleteProperty(run.state, saveRun)
       run.continuity++
-      run.state = back.state as SimulationState<GameState>
+      if (legacy) {
+        // The shell still owns the state object it passed into this run.
+        for (const key of Object.keys(run.state)) Reflect.deleteProperty(run.state, key)
+        Object.assign(run.state, back.state)
+      } else run.state = back.state as SimulationState<GameState>
       bind()
       store.start()
       return { ok: true as const, state: run.state }
@@ -458,4 +465,7 @@ export function swapContent(simulation: Simulation, next: ContentSet): readonly 
 /** The items emitted since the last take. A system in `onPrepare` passes its view. */
 export function takeEffects<Item>(simulation: Simulation | SimulationView, key: EffectKey<Item>): Item[] {
   return runOf(simulation as Simulation).take(key)
+}
+export function contentIds(simulation: Simulation, kind: ContentKind) {
+  return runOf(simulation).contentIds(kind)
 }

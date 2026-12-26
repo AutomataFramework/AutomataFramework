@@ -117,10 +117,27 @@ export const runningScene = trait('runningScene', { id: '' })
 
 export const playingClip2D = trait('playingClip2D', { id: '', since: 0 })
 
+export type AnimationPosition = {
+  state: string
+  clip: string
+  at: number
+  tick: number
+  speed: number
+  length: number
+  loop: boolean
+}
+export const animationPlayback = trait('animationPlayback', () => ({
+  kind: 'animation2D' as 'animation2D' | 'animation3D',
+  id: '',
+  values: {} as Record<string, number | boolean>,
+  layers: [] as AnimationPosition[],
+}))
+
 export const engineTraits: readonly NamedTrait[] = Object.freeze([
   position2D,
   subjectName,
   inScene,
   runningScene,
   playingClip2D,
+  animationPlayback,
 ])

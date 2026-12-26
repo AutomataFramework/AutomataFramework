@@ -3,6 +3,7 @@ import { registerPathActions } from '../../extensions/src/entries/paths.ts'
 import { expect, test } from 'bun:test'
 import {
   createEngine,
+  sceneLighting,
   createRuleManager,
   type Module,
   createSimulation,
@@ -25,7 +26,28 @@ const camera = {
   limits: { left: 0, top: 0, width: 100, height: 50 },
   shots: [{ id: 'hill', position2D: { x: 60, y: 40 }, zoom: 3 }],
 }
-const yard = { format: 1, kind: 'scene2D', id: 'yard', objects: [{ id: 'runner', position2D: { x: 20, y: 10 } }] }
+const yard = {
+  format: 1,
+  kind: 'scene2D',
+  id: 'yard',
+  objects: [
+    { id: 'runner', position2D: { x: 20, y: 10 } },
+    {
+      id: 'lantern',
+      position2D: { x: 5, y: 3 },
+      components: {
+        light3D: {
+          id: 'lamp',
+          type: 'point',
+          position3D: { x: 0, y: 0, z: 0 },
+          range: 3,
+          lumens: 40,
+          colour: '#ffddbb',
+        },
+      },
+    },
+  ],
+}
 async function run(...modules: Module[]) {
   const manifest = {
     format: 1,
@@ -44,6 +66,21 @@ async function run(...modules: Module[]) {
     .build({ read })
   return createSimulation(plan, content, { players: 1, seed: 3 })
 }
+
+test('a 2D scene can set weather and flicker a lamp without a 3D module', async () => {
+  using game = await run()
+  const weather = game.plan.actions.get('weather')!
+  const light = game.plan.actions.get('light')!
+  expect(weather.run(game, { atmosphere: 'mist' }, { own: {} })).toBe('done')
+  const call = { own: {} }
+  const params = { light: 'lantern', flicker: 2 }
+  expect(light.run(game, params, call)).toBe('running')
+  expect(game.shared(sceneLighting).weather).toEqual({ id: 'mist', strength: 1 })
+  expect(game.shared(sceneLighting).flicker.lamp).toBeDefined()
+  step(game, [])
+  expect(light.run(game, params, call)).toBe('done')
+  expect(game.shared(sceneLighting).flicker).toEqual({})
+})
 
 test('the camera follows once per tick, respects the still area and clamps its centre', async () => {
   using simulation = await run()

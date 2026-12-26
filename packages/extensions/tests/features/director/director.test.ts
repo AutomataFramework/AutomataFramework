@@ -310,3 +310,40 @@ test('tick rules request a phase before the turn and phase actions can only requ
   expect(phase()).toBe('last')
   game.destroy()
 })
+
+test('a goal-only beat waits across saves until the player completes its goal', async () => {
+  const { game, next, director, memory } = await open({
+    director: story(),
+    goals: {
+      kind: 'goals',
+      format: 1,
+      id: 'tasks',
+      goals: [
+        { id: 'visit', words: 'visit' },
+        { id: 'enter', words: 'enter', needs: ['visit'] },
+      ],
+    },
+    missions: [example('mission-goal')],
+  })
+  const statuses = () => director.goals(game).map((goal) => goal.status)
+  next()
+  const saved = structuredClone(serialize(game))
+  function finish() {
+    next()
+    next()
+    expect(statuses()).toEqual(['open', 'locked'])
+    director.rules.run(game, memory(), [{ type: 'custom', name: 'goals.complete', params: { id: 'visit' } }], {
+      tick: gameTick(game),
+    })
+    next()
+    expect(statuses()).toEqual(['done', 'open'])
+    setFlag(memory(), 'inside', true)
+    next()
+    expect(statuses()).toEqual(['done', 'done'])
+    return hashState(game)
+  }
+  const hash = finish()
+  expect(restoreState(saved, game).ok).toBe(true)
+  expect(finish()).toBe(hash)
+  game.destroy()
+})

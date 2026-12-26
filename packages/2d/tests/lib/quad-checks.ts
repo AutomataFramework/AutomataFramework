@@ -2,6 +2,11 @@ import { vec4 } from 'three/tsl'
 import type { Node } from 'three/webgpu'
 import {
   createEngine,
+  gameTick,
+  clipMarker2D,
+  observe,
+  playAnimation2D,
+  ticksPerSecond,
   createSimulation,
   drawFrame,
   openRenderer,
@@ -213,4 +218,75 @@ export async function quadChecks() {
     ...layers,
     shaders: [pixels()(0, 0), pixels()(2, 0)],
   }
+}
+
+export async function markerTicks() {
+  const target = canvas(size)
+  const clip = {
+    id: 'light',
+    kind: 'clip2D',
+    format: 1,
+    loop: true,
+    frames: [
+      { id: 'on', picture: 'lit', ticks: 2 },
+      { id: 'off', picture: 'dark', ticks: 1 },
+    ],
+    markers: [{ id: 'blink', name: 'light', frame: 'on' }],
+  }
+  const animation = {
+    id: 'lights',
+    kind: 'animation2D',
+    format: 1,
+    parameters: {},
+    layers: [{ id: 'lamp', start: 'on', states: [{ id: 'on', clip: 'light' }], transitions: [] }],
+  }
+  const files = [clip, animation]
+  const manifest: Manifest = {
+    format: 1,
+    id: 'game',
+    name: 'Game',
+    size: [size, size],
+    languages: ['en'],
+    start: 'play',
+    assets: [],
+    content: files.map(({ id, kind }) => ({ id, kind, path: id + '.json' })),
+  }
+  const read = async (path: string) =>
+    new TextEncoder().encode(
+      JSON.stringify(path === 'automata.json' ? manifest : files.find((file) => file.id + '.json' === path)),
+    )
+  const ticks: number[] = []
+  const { plan, content } = await createEngine()
+    .add(module2D({ canvas: target }))
+    .observers(observe(clipMarker2D, (simulation) => ticks.push(gameTick(simulation))))
+    .build({ read })
+  using device = await openRenderer(plan, {
+    parent: document.body,
+    manifest,
+    read: async (path) => new Blob([await read(path)]),
+  })
+  for (const [id, colour] of [
+    ['lit', 'white'],
+    ['dark', 'black'],
+  ] as const) {
+    const texture = canvas(2)
+    const pen = texture.getContext('2d')!
+    pen.fillStyle = colour
+    pen.fillRect(0, 0, 2, 2)
+    addTexture(device, id, texture)
+  }
+  return [30, 60, 144].map((fps) => {
+    using simulation = createSimulation(plan, content, { players: 1, seed: 3 })
+    playAnimation2D(simulation, simulation.spawn(position2D, sprite2D({ id: 'lit' })), 'lights')
+    ticks.length = 0
+    let draws = 0
+    for (let tick = 0; tick < 12; tick++) {
+      step(simulation, [])
+      while (draws * ticksPerSecond < (tick + 1) * fps) {
+        drawFrame(simulation, device)
+        draws++
+      }
+    }
+    return { draws, ticks: [...ticks] }
+  })
 }

@@ -67,6 +67,7 @@ export function step<GameState>(
     const run = runOf(source)
     run.takeShown()
     const compare = checking ? beforeTick(run.own, source.state, run.savedGame) : undefined
+    if (compare === false) return
     try {
       if (!run.readInputs(given as Inputs)) return
       if (source.state.outcome !== null) return
@@ -82,6 +83,7 @@ export function step<GameState>(
   const game = source.init ? source : playable(source, own)
   let after = state
   const compare = checking ? compareGame(game, state, own) : undefined
+  if (compare === false) return state
   try {
     let held: boolean[] | undefined
     if (game.holds) {

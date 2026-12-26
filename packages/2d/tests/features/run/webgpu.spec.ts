@@ -159,3 +159,12 @@ test('A-25g the stage draws prefab clips, shapes and labels and keeps selection 
     small: [red, [16, 24, 32]],
   })
 })
+
+test('clip markers keep their ticks at 30, 60 and 144 draws per second', async ({ page }) => {
+  await openShaderPage(page)
+  await page.evaluate(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
+  const checks = await loadShaders<typeof Quads>(page, 'packages/2d/tests/lib/quad-checks.ts')
+  expect(await checks.evaluate(({ markerTicks }) => markerTicks())).toEqual(
+    [6, 12, 29].map((draws) => ({ draws, ticks: [0, 3, 6, 9] })),
+  )
+})

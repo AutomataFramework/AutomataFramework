@@ -32,8 +32,9 @@ const places: Record<string, string> = {
   audioBusLayout: 'config/audio.json',
   messages: 'messages/en.json',
   messageNotes: 'messages/notes.json',
+  testState: kinds.get('testState')!.path,
 }
-const keyOf = (name: string) => places[name] ?? `content/${name}.json`
+const keyOf = (name: string, id = name) => places[name]?.replace('{id}', id) ?? `content/${id}.json`
 const transaction = (id: string, ops: readonly AtomicOp[]): Transaction => ({
   id,
   base: 0,
@@ -222,7 +223,7 @@ function linkedGame(name: string, original = 'original') {
   const assets: Json[] = []
   const add = (kind: string, id: string, asset = false) => {
     const uid = firstUid(kind, id)
-    const path = places[kind] ?? 'content/' + id + '.json'
+    const path = keyOf(kind, id)
     if (asset || !kinds.has(kind)) {
       assets.push({ id, uid, kind, path: 'assets/' + id })
       return
@@ -251,7 +252,7 @@ function linkedGame(name: string, original = 'original') {
   for (;;) {
     const missing = referenceGraph(files, kinds).edges.find((edge) => !edge.found)
     if (!missing) break
-    if (files.has('content/' + missing.id + '.json')) throw Error('Conflicting sample id ' + missing.id)
+    if (files.has(keyOf(missing.kind, missing.id))) throw Error('Conflicting sample id ' + missing.id)
     add(missing.kind, missing.id, missing.kind === 'sound')
     top()
   }

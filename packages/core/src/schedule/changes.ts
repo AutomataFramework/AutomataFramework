@@ -47,9 +47,21 @@ function compare(log: Log, tick: number, before: ReturnType<typeof snapshot>, af
   }
 }
 
+export const tickListener = Symbol('tick listener')
+type TickListener = () => false | (() => void) | undefined
+
 export function beforeTick(own: SimulationHost, state: Traced, savedGame: (state: Traced) => unknown) {
   const log = own.parts.get(recorder) as Log | undefined
-  if (!log) return
+  const finish = (own.parts.get(tickListener) as TickListener | undefined)?.()
+  if (finish === false || !log) return finish
+  const compareAfter = compareTick(log, state, savedGame)
+  return (after: Traced) => {
+    compareAfter(after)
+    finish?.()
+  }
+}
+
+export function compareTick(log: Log, state: Traced, savedGame: (state: Traced) => unknown) {
   const tick = state.tick
   const before = snapshot(savedGame(state))
   const shared = state.shared && snapshot(state.shared)

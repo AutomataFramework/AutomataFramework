@@ -42,6 +42,12 @@ const leaf = z
       target: field(name, { label: 'Target' }),
       within: field(z.number().nonnegative(), { label: 'Within', unitless: 'Pixels in 2D, metres in 3D' }),
     }),
+    z.strictObject({
+      id: recordId,
+      type: typed('inside'),
+      who: field(name, { label: 'Who' }),
+      effector: field(name, { label: 'Effector' }),
+    }),
     z.strictObject({ id: recordId, type: typed('custom'), name: named, params }),
   ])
   .superRefine((test, check) => {
@@ -95,7 +101,7 @@ export function checkFilter(
     if (event === 'effectorEntered' || event === 'effectorLeft') return key !== 'target'
     if (event === 'interacted') return key !== 'effector'
     if (!Object.hasOwn(Events, event)) return true
-    if (event === 'entityAdded' || event === 'entityRemoved') return key === 'target'
+    if (['entityAdded', 'entityRemoved', 'clipMarker2D', 'clipMarker3D'].includes(event)) return key === 'target'
     return (
       ['jump', 'land', 'step', 'dash', 'hit', 'parry', 'hurt', 'defeat', 'pickup'].includes(event) && key !== 'effector'
     )

@@ -116,7 +116,8 @@ export function directorModule(files: DirectorFiles): DirectorModule {
     for (const beat of pending) {
       if (
         beat &&
-        (goalStatus(goals, memory, beat.goal) === 'done' || completeGoal(simulation, goals, memory, beat.goal))
+        (goalStatus(goals, memory, beat.goal) === 'done' ||
+          (beat.complete && completeGoal(simulation, goals, memory, beat.goal)))
       )
         beat.finish()
     }

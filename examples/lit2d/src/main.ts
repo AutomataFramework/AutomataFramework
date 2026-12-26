@@ -125,9 +125,12 @@ async function start() {
   const simulation = createSimulation(plan, content, { seed: 317, players: 1 })
   const stage = renderer.shared(stage2D)
   const look = renderer.shared(render3D)
-  look.quality(2)
+  const query = new URLSearchParams(location.search)
+  stage.limitPixelRatio(2)
+  look.quality(query.get('quality') === 'low' ? 1 : 2)
   look.setLook3D({ gridLines: 0 })
-  const resize = () => stage.fit(innerWidth, innerHeight)
+  const viewport = document.documentElement
+  const resize = () => stage.fit(viewport.clientWidth, viewport.clientHeight)
   resize()
   window.addEventListener('resize', resize)
   let bounceOn = true
@@ -145,7 +148,7 @@ async function start() {
     }
   })
   let pressed = false
-  const measure = new URLSearchParams(location.search).has('budget') ? frameBudget(look, canvas) : undefined
+  const measure = query.has('budget') ? frameBudget(look, canvas) : undefined
   function frame(time: number) {
     const down = !!navigator.getGamepads?.()[0]?.buttons[0]?.pressed
     if (down && !pressed) toggle()
@@ -156,5 +159,6 @@ async function start() {
   }
   requestAnimationFrame(frame)
   canvas.dataset.renderer = stage.rendererName()
+  canvas.dataset.quality = look.quality3D() === 1 ? 'low' : 'medium'
 }
 void start()

@@ -8,6 +8,7 @@ import type { Vector3D } from '../numbers/vector-3d.ts'
 
 export type StageImage2D = { width: number; height: number; bytes: Uint8Array<ArrayBuffer> }
 export type StageCard2D = {
+  layer?: number
   image: StageImage2D
   picture: string
   normal?: StageImage2D | undefined

@@ -21,14 +21,16 @@ import {
 import type { ShaderContext, ShaderSource } from '@automataframework/core/render'
 import type { Pair, Triple, Scalar } from '../../shared/records.ts'
 import { filmInput, frame, heightFog, imageAt, pictures, pixelAt, sizeOf, worldPosition } from '../frame/frame.ts'
+import { parallelEye } from '../../shared/view-position.ts'
 import { shadowData, shadowInputs } from '../shadow/filter.ts'
 import { displacement, waterLight } from './waves.ts'
 
 function intersection(context: ShaderContext, draw: (colour: Triple) => void) {
   const { input, choice } = context
-  const film = frame(input),
-    eye = film.eye
-  const ray = worldPosition(film, screenUV, float(0.5)).sub(eye)
+  const film = frame(input)
+  const sample = worldPosition(film, screenUV, float(0.5))
+  const eye = choice.features.includes('ORTHOGRAPHIC') ? parallelEye(film, sample) : film.eye
+  const ray = sample.sub(eye)
   const level = film.waterHeight,
     bounds = film.waterBounds
   const waves = (place: Pair) => displacement(film, place, Number(choice.parameters.waves))
@@ -82,7 +84,7 @@ function bottomColour({ input, choice }: ShaderContext, { normal, thickness, fil
 }
 function shadeWater(context: ShaderContext, hit: Hit) {
   const { eye, film, point, ray, normal, thickness } = hit
-  const data = shadowData(context.input)
+  const data = shadowData(context.input, context.choice.features.includes('ORTHOGRAPHIC'))
   const { sun, diffuse } = waterLight(data, point)
   const bottom = bottomColour(context, hit, sun)
   const foam = smoothstep(
@@ -102,7 +104,7 @@ function shadeWater(context: ShaderContext, hit: Hit) {
 }
 export const modernWater: ShaderSource = {
   name: 'modern clear and water',
-  features: ['CAUSTICS'],
+  features: ['ORTHOGRAPHIC', 'CAUSTICS'],
   parameters: [{ name: 'waves', type: 'u32', default: 4 }],
   inputs: [filmInput, ...shadowInputs, ...pictures('image'), { name: 'depth', type: 'depth' }],
   build: (context) => ({

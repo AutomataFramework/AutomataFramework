@@ -110,6 +110,7 @@ export async function scenesFor(cwd: string, request?: BakeRequest) {
   const worlds = await worldsFor(cwd)
   const kinds: KindMap = {
     ...reader?.sceneKinds3D,
+    ...(reader?.path3D && { path3D: reader.path3D }),
     ...reader?.figureKinds3D,
     ...reader?.effectKinds3D,
     ...physics?.physicsKinds3D,
@@ -117,6 +118,7 @@ export async function scenesFor(cwd: string, request?: BakeRequest) {
   }
   const checks = [
     ...(reader ? [reader.sceneCheck3D] : []),
+    ...(reader?.cameraCheck3D ? [reader.cameraCheck3D] : []),
     ...(reader?.figureCheck3D ? [reader.figureCheck3D] : []),
     ...(worlds?.worldLinks3D ?? []),
   ]

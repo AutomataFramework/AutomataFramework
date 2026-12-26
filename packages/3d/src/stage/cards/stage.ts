@@ -46,33 +46,19 @@ function stageLight({ component, position3D }: CardFrame2D['lights'][number]) {
   }
 }
 
-function submit(renderer: Renderer, card: StageCard2D, view: ReturnType<typeof camera>, physical: boolean) {
+function submit(renderer: Renderer, card: StageCard2D, view: ReturnType<typeof camera>) {
   const { options, rotation, position3D, picture, size } = card
-  const lower = physical && options.shading === 'lit'
   const rotation3D = { x: 0, y: 0, z: -Math.sin(rotation / 2), w: Math.cos(rotation / 2) }
-  const sprite = { ...options, scale: 1, position3D, rotation3D, ...(lower && { shading: 'unlit' as const }) }
+  const sprite = { ...options, scale: 1, position3D, rotation3D }
   queue(renderer, { picture, sprite, size, card, projection: view.matrix, stageEye: view.shot.position3D }, sprite)
-  return lower
 }
 
 export function stageView(renderer: Renderer, pipelines: ReturnType<typeof selectLook3D>) {
   const source = renderer.plan.moduleNames.includes('2d') ? renderer.shared(stageCards2D) : undefined
   const drawing = renderer.shared(commands3D)
-  let lowered = false
   let last: string | undefined
   return {
     finish: source?.finish,
-    lowered: () =>
-      lowered
-        ? [
-            {
-              pass: 'shading',
-              from: 'lit',
-              to: 'unlit',
-              reason: 'Physical lighting does not yet light an orthographic stage.',
-            },
-          ]
-        : [],
     prepare() {
       const frame = source?.read?.()
       if (!frame) return
@@ -85,9 +71,7 @@ export function stageView(renderer: Renderer, pipelines: ReturnType<typeof selec
       }
       pipelines.state()?.stageLights?.(frame.lights.map(stageLight))
       const view = camera(frame)
-      lowered = false
-      for (const card of frame.cards)
-        if (submit(renderer, card, view, pipelines.selected().lighting === 'physical')) lowered = true
+      for (const card of frame.cards) submit(renderer, card, view)
       if (drawing.shot !== defaultShot3D) return
       drawing.background = frame.background
       return view

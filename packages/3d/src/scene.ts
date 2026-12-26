@@ -7,6 +7,7 @@ export { readModel3D, readSplats3D, type Splats3D } from './models/splats.ts'
 export { twoBone3D } from './geometry/two-bone.ts'
 export * from './scene/schema-entry.ts'
 export * from './scene/resolve-entry.ts'
+export { cameraCheck3D, sceneCameras3D } from './camera-content/scene.ts'
 export { sceneCheck3D } from './scene/check.ts'
 export * from './cameras/options.ts'
 export { controls3D, missingControls3D } from './cameras/controls.ts'
@@ -70,3 +71,5 @@ export {
   loopsMeet as loopsMeet2D,
   onSegment as onSegment2D,
 } from './scene/loops.ts'
+
+export { cameraFades3D, cameraRig3D, useCamera3D, releaseCamera3D } from './camera-rig/rig.ts'

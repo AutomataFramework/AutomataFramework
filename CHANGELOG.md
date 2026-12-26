@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### A-26 · Camera rigs and orthographic views
+
+- Use `cameraRig3D`, `useCamera3D` and `releaseCamera3D` from `@automataframework/3d/scene` for saved shots, turns and rides along a `path3D`.
+- Camera files upgrade to format 3. Existing fields of view stay perspective. Choose an orthographic height to keep sizes constant. The checker notes any inactive `body`, `aim` or `extensions`.
+- Pass the result of `cameraMatrices3D` to `projectWithDepth3D` so parallel views report distance in metres. Editor plans can cut away the roof with `cutAt`.
+- Modern lights the 2D stage. Open [Lantern Bay](examples/lit2d/src/main.ts) with `?look=modern` and tap to toggle the lamp.
+
+<!-- Public API: 076646fc604485113d4a5571495f902efd6e84274ea83c8a398f79fa81ddcb9e -->
+
 ### A-25c · Light on the 2D stage
 
 - A stage beside a look now defaults to `unlit`. Its pictures take the look's fog and tone. Use `module2D({ shading: 'raw' })` for the previous display colours.

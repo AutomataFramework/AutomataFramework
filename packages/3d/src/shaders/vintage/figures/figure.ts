@@ -1,3 +1,4 @@
+import { parallelEye } from '../../shared/view-position.ts'
 import { atmosphereSlots } from '../light/slots.ts'
 import { figureSlots, probeLobes, type ProbeAxis } from './slots.ts'
 import { clipTransform, figureModel, figureNormals, figureTint, figureOpacity } from '../../shared/slots.ts'
@@ -76,8 +77,7 @@ export function figureColour(
   const { draw } = data
   const figure = figureSlots(draw)
   const air = atmosphereSlots(draw)
-  // Parallel rays meet the eye plane directly above each point of the stage.
-  const eye = orthographic ? vec3(world.xy, air.eye.z) : air.eye
+  const eye = orthographic ? parallelEye({ projection: clipTransform(draw), eye: air.eye }, world) : air.eye
   Discard(air.ditherFade.greaterThan(bayerThreshold(screenCoordinate.xy)))
   if (unlit) return vec4(vintageGrade(pigment, world, eye, air.fog, air.lowSun), figureOpacity(draw))
   const normal = unitDirection(axis).toVar()
@@ -88,7 +88,7 @@ export function figureColour(
 }
 export const vintageMesh: ShaderSource = {
   name: 'vintage mesh',
-  features: ['DEPTH_ONLY', 'UNLIT', 'INSTANCES'],
+  features: ['ORTHOGRAPHIC', 'DEPTH_ONLY', 'UNLIT', 'INSTANCES'],
   parameters: [],
   inputs: [...figureInputs, { name: 'picture', type: 'texture' }],
   build(context) {
@@ -103,7 +103,16 @@ export const vintageMesh: ShaderSource = {
       colour: Fn(() => {
         const texel = (context.input('picture') as TextureNode).sample(uv).toVar()
         Discard(figureSlots(data.draw).cutout.greaterThan(0).and(texel.a.lessThan(0.5)))
-        return figureColour(data, world, axis, pigment.mul(texel.rgb), true, context.choice.features.includes('UNLIT'))
+        return figureColour(
+          data,
+          world,
+          axis,
+          pigment.mul(texel.rgb),
+          true,
+          context.choice.features.includes('UNLIT'),
+          undefined,
+          context.choice.features.includes('ORTHOGRAPHIC'),
+        )
       })(),
     }
   },

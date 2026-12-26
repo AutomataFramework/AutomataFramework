@@ -90,3 +90,14 @@ for (const api of ['webgpu', 'webgl2'] as const) {
     }
   })
 }
+
+for (const api of ['webgpu', 'webgl2'] as const)
+  test('A-26 orthographic boxes, splats and all three billboards keep their pixel size on ' + api, async ({ page }) => {
+    const errors = await openRenderPage(page, new URL('./orthographic.ts', import.meta.url))
+    const rows = await run<typeof import('./orthographic.ts'), 'parallel'>(page, 'parallel', api)
+    expect(errors.slice(0, 3)).toEqual([])
+    for (const row of rows) {
+      expect(row.near, row.look).toEqual(row.far)
+      expect(Math.min(...row.near.flat()), JSON.stringify(row)).toBeGreaterThan(2)
+    }
+  })

@@ -130,6 +130,27 @@ The box and horizontal plane are one unit across. The capsule is one unit across
 
 For tools, `stage.readTargets3D()` returns colour with lighting in alpha, depth from 0 to 1 and the owner number at each pixel, top row first. Reading back a frame can stall rendering. The `@automataframework/3d/scene` entry exposes the camera and matrix calculations in Node.
 
+## Follow a camera rail
+
+List a `cameras3D` file called `view` and a `path3D` called `bridge` in the game's manifest. Start the view from a copy of `cameraPresets3D.isometric`. The preset label is descriptive, so copy the fields into the file as well. The orthographic height is in metres.
+
+```ts
+import type { Simulation } from '@automataframework/core'
+import { cameraRig3D, useCamera3D, releaseCamera3D } from '@automataframework/3d/scene'
+
+function followBridge(simulation: Simulation, tickOnBridge: number, crossing: string) {
+  if (tickOnBridge === 0) {
+    crossing = useCamera3D(simulation, { rail: { id: 'bridge', ticks: 120 } })
+  }
+  if (tickOnBridge === 120) releaseCamera3D(simulation, crossing, { blendTicks: 12 })
+  return { crossing, pose: cameraRig3D(simulation, 'view').pose }
+}
+```
+
+Call `followBridge` after moving the player each tick. Keep the returned request id in the game's state and pass the latest pose to `camera3D(renderer, pose)` in draw.
+
+A rail counts points from zero. Use `{ id: 'bridge', at: 1.5 }` to stop midway between the second and third points, or `at: 'follow'` with a request target. The highest priority wins and the newest wins ties. A save includes the requests, camera arm and progress through the active shot. Supply a world query as the third argument of `cameraRig3D` to test walls. Read opacity by object path from `cameraFades3D(simulation)`.
+
 ## Try the starter
 
 Open `/sectors/` on the pull request preview to explore the hall and terrace. Open `/starter-3d/` to play. A shoulder camera follows the base figure through a sector room. Use the left stick or WASD to reach the gold cube three times. Turn with the arrow keys and press L to switch styles. The hint follows the cube because the game calls `hint` each tick with a world position in `at`.

@@ -1,3 +1,4 @@
+import { parallelEye } from '../../shared/view-position.ts'
 import { clipTransform } from '../../shared/slots.ts'
 import { drawEye } from '../frame/slots.ts'
 import { vec4 } from 'three/tsl'
@@ -31,7 +32,7 @@ type Fragment = { colour: Triple; alpha: Scalar; normal: Triple; rough: Scalar; 
 export function surfaceResult(context: ShaderContext, data: Lighting, fragment: Fragment) {
   const { draw, film } = data
   const { colour, alpha, normal, rough, point, prior } = fragment
-  const fogged = heightFog(film, colour, drawEye(draw), point)
+  const fogged = heightFog(film, colour, data.orthographic ? parallelEye(film, point) : drawEye(draw), point)
   if (!context.choice.features.includes('HDR')) {
     const clip = clipTransform(draw).mul(vec4(point, 1))
     const uv = clip.xy.div(clip.w).mul(0.5).add(0.5)
@@ -48,7 +49,7 @@ export function surfaceResult(context: ShaderContext, data: Lighting, fragment: 
       // An out-of-view history coordinate excludes this pixel from temporal anti-aliasing.
       velocity: context.choice.features.includes('UNLIT')
         ? vec4(2, 2, 0, 1)
-        : vec4(velocity(draw, film, point, prior), 0, 1),
+        : vec4(velocity(draw, film, point, prior, data.orthographic), 0, 1),
       normal: vec4(normal.mul(0.5).add(0.5), rough),
     },
   }

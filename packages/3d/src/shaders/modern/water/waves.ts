@@ -1,4 +1,6 @@
 import { pondSlots } from './slots.ts'
+import { parallelBack } from '../../shared/view-position.ts'
+import { clipTransform } from '../../shared/slots.ts'
 import { drawEye, type Film } from '../frame/slots.ts'
 import { Fn, cos, dot, exp, mix, normalize, reflect, sin, smoothstep, vec2, vec3 } from 'three/tsl'
 import type { Rows, Pair, Scalar, Triple } from '../../shared/records.ts'
@@ -65,7 +67,7 @@ export function pondColour(data: ShadowData & { draw: Rows }, uv: Pair, point: T
   const normal = normalize(vec3(gradient.x.negate(), 1, gradient.y.negate()))
   const foam = smoothstep(0.01, 0.06, shore.add(sin(flow.x.mul(31).add(flow.y.mul(23))).mul(0.008))).oneMinus()
   const { sun, diffuse } = waterLight(data, point)
-  const view = normalize(drawEye(draw).sub(point))
+  const view = data.orthographic ? parallelBack(clipTransform(draw)) : normalize(drawEye(draw).sub(point))
   const glint = dot(reflect(view.negate(), normal), data.lights.sunDirection).max(0).pow(108)
   const fresnel = dot(view, normal).clamp(0, 1).oneMinus().pow(5).mul(0.8).add(0.04)
   const depth = pond.depth.mul(fade)

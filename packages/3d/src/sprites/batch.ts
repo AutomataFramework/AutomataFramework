@@ -11,6 +11,7 @@ export type Cards = {
   items: Card[]
   facing?: GpuTexture
   projection: Matrix4
+  orthographic?: boolean
   view: Matrix4
   images: ReadonlyMap<string, TextureSource3D>
   atlas: TextureSource3D

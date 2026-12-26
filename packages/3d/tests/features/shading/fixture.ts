@@ -27,7 +27,7 @@ const fog = { colour: [0.23, 0.12, 0.4] as const, density: 0.15, height: 0, fall
 const scale3D = { x: 0.36, y: 0.36, z: 0.1 }
 type Look = 'plain' | 'vintage' | QualityLevel
 
-export function scene(owner: RenderOwner, look: Look) {
+export function scene(owner: RenderOwner, look: Look, orthographic = false) {
   const { targets, renderer } = owner
   targets.destroy()
   const width = look === 'vintage' ? 360 : size
@@ -44,13 +44,17 @@ export function scene(owner: RenderOwner, look: Look) {
         ? vintageNodes(owner, settings, null)
         : physicalNodes(
             owner,
-            modernLook3D().fit(owner.gpu, qualityPresets3D[look]).passes,
+            modernLook3D().fit(owner.gpu, { ...qualityPresets3D[look], ...(orthographic && { shadowCascades: 1 }) })
+              .passes,
             {
               splatLod,
               sun: { direction, lux: 100000 },
               film: { fog, manualEV100: referenceEV3D, jitter: false, grade: { sharpness: 0 } },
             },
             null,
+            false,
+            undefined,
+            orthographic,
           )
   const graph = createRenderGraph3D(owner, nodes)
   const view = frame(width, width)

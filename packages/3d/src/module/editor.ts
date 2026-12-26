@@ -10,7 +10,6 @@ const editorKey = /* @__PURE__ */ rendererShared<Session>('editor3D', {
   stop: (value) => value.reset?.(),
 })
 export function editorCamera3D(renderer: Renderer, view: CameraView3D | null) {
-  if (view?.projection.type === 'orthographic') throw Error('The editor currently needs a perspective camera.')
   renderer.shared(editorKey).camera = view
 }
 export function editorModule3D(): Module {

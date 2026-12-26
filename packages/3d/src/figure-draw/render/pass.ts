@@ -41,6 +41,7 @@ export function batchPass(owner: RenderOwner, scene = new Scene()) {
     const features: string[] = []
     const raw = batch.shading === 'raw'
     const cards = spriteBatch.get(batch)
+    if (cards?.orthographic) features.push('ORTHOGRAPHIC')
     if (cards && !cards.nearest) features.push('LINEAR')
     if (batch.instances) features.push('INSTANCES')
     if (batch.shading === 'unlit') features.push('UNLIT')

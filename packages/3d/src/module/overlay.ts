@@ -9,9 +9,15 @@ import { transform3D, type Matrix4 } from '../geometry/matrix.ts'
 import type { ResolvedScene3D } from '../scene/resolve.ts'
 import type { FrameView3D } from '../render-graph/types.ts'
 
-function perspective(camera: CameraView3D) {
-  if (camera.projection.type !== 'perspective') throw Error('An editor pane needs a perspective camera.')
-  return { ...camera, fieldOfView: camera.projection.fieldOfView }
+function plan(camera: CameraView3D, cutAt?: number): CameraView3D {
+  if (camera.projection.type !== 'orthographic') throw Error('A plan needs an orthographic camera.')
+  const { position3D, near } = camera
+  return {
+    ...camera,
+    target3D: { ...position3D, y: position3D.y - 1 },
+    up3D: { x: 0, y: 0, z: -1 },
+    near: cutAt === undefined ? near : Math.max(near, position3D.y - cutAt),
+  }
 }
 function project(matrix: Matrix4, width: number, height: number) {
   return (point: Place) => {
@@ -38,8 +44,7 @@ export function install(
     game = shot
     const active = camera()
     if (!active) return
-    const current = perspective(active)
-    return { shot: current, matrix: projection3D(current, size, view), projection: active.projection }
+    return { shot: active, matrix: projection3D(active, size, view), projection: active.projection }
   }
   const layer = editorLayer(renderer, canvas, () => {
     let tick = 0
@@ -48,7 +53,12 @@ export function install(
     return {
       draw(pane, width, height) {
         tick++
-        const shot = pane.view.type === 'free' ? perspective(pane.view.camera) : game
+        const shot =
+          pane.view.type === 'plan'
+            ? plan(pane.view.camera, pane.view.cutAt)
+            : pane.view.type === 'free'
+              ? pane.view.camera
+              : game
         const matrix = projection3D(shot, [width, height], { left: 0, top: 0, right: width, bottom: height })
         const draws = list(matrix, () => {})
         device.setSize(width, height, false)

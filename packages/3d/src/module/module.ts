@@ -5,6 +5,7 @@ import { attachedTo3D, heldSocket3D, followSockets3D } from '../figure-content/s
 import { rig3D } from '../rig/rig.ts'
 import { pose3D, clips3D } from '../rig/pose.ts'
 import {
+  picking,
   clipPictures2D,
   stepClips2D,
   coreKinds,
@@ -24,7 +25,7 @@ import {
   type SimulationView,
   type ShaderModule,
 } from '@automataframework/core'
-import { commands3D, drawScene3D, drawBox3D, drawSprite3D } from '../draw/commands.ts'
+import { commands3D, drawScene3D, drawBox3D, queue } from '../draw/commands.ts'
 import { camerasKind3D } from '../camera-content/settings.ts'
 import { beginClips3D, stepClips3D } from '../animation/animation.ts'
 import { motionKinds3D } from '../figure-content/motion.ts'
@@ -133,7 +134,8 @@ export function drawEntities3D(
 ) {
   for (const entity of simulation.query(sprite3D)) {
     const sprite = entity.get(sprite3D)!
-    for (const picture of clipPictures2D(simulation, entity, sprite.picture)) drawSprite3D(renderer, picture, sprite)
+    for (const picture of clipPictures2D(simulation, entity, sprite.picture))
+      queue(renderer, { picture, sprite: { ...sprite }, entity }, sprite)
   }
 }
 
@@ -162,7 +164,7 @@ export function module3D<Source extends ShaderModule = ShaderModule>(
         )
         .traits(sprite3D, rig3D, pose3D, clips3D, attachedTo3D, heldSocket3D)
         .actions(...sceneActions)
-        .shared(sceneLighting, render3D, commands3D, cameraState3D, ...(subjects?.keys ?? []))
+        .shared(picking, sceneLighting, render3D, commands3D, cameraState3D, ...(subjects?.keys ?? []))
         .subjects(...(subjects ? [subjects.finder] : []))
         .systems({
           onTick: [

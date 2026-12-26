@@ -50,6 +50,7 @@ export type OverlayTargets = {
   find(thing: string): number
 }
 export type PaneFrame = {
+  pick?: import('../picking/picking.ts').PickView
   project: Project
   outline?(thing: string, area: Rectangle): readonly OverlayMark[]
   read?(): Promise<OverlayTargets>

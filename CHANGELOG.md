@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### A-29 - Pick a visible object or editor handle
+
+- Use `renderer.shared(picking).at(x, y)` in canvas CSS pixels. Pass a pane id for a pane-local pick. Shell controls and gizmos take priority over objects and ground.
+- The [cheatsheet](docs/cheatsheet.md) shows the mesh, image, ray and one-frame gizmo helpers. Editor rays use indirect mesh trees. Game rays and bakes keep their existing paths.
+
+<!-- Public API: ebeb5b8032151a1b3e7a6dddd6c640daa2144901a965051e9a7aa1a959710f7d -->
+
 ### A-28a - Blend spaces, pose corrections and property tracks
 
 - Use [blend spaces](docs/examples/animation3D.json) to mix 3D clips along one or two parameters. Set `sync` to keep clips at the same phase. Read point shares with `blendWeights3D`.

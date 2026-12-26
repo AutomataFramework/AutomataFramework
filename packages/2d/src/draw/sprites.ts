@@ -79,7 +79,15 @@ export function drawSprite2D(
           feel: undefined,
         }
       : placeOf(renderer, args[0] as Drawn2D, options)
-  drawSpriteAt(renderer, id, at, options)
+  drawSpriteAt(
+    renderer,
+    id,
+    at,
+    options,
+    typeof args[1] !== 'number' && typeof args[0] === 'number'
+      ? (args[0] as import('@automataframework/core').Entity)
+      : undefined,
+  )
 }
 
 export function drawSpriteAt(
@@ -87,6 +95,7 @@ export function drawSpriteAt(
   id: string,
   { x, y, rotation, scale, feel }: ReturnType<typeof placeOf>,
   options: SpriteOptions2D,
+  entity?: import('@automataframework/core').Entity,
 ) {
   const live = started(renderer)
   const whole = live.textures.get(id) ?? stand(renderer, id)
@@ -121,5 +130,6 @@ export function drawSpriteAt(
     options,
     options.shader ? spriteShader(live, options.shader, options.params) : undefined,
   )
+  live.pool[live.used - 1]!.entity = entity
   live.counter.count('sprite')
 }

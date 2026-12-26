@@ -4,7 +4,7 @@ import { compose3D } from '../geometry/matrix.ts'
 import type { TextureSource3D } from '../geometry/batches.ts'
 import type { Cards } from './batch.ts'
 
-function sizeOf({ sprite, size }: Cards['items'][number], atlas: TextureSource3D) {
+export function sizeOf({ sprite, size }: Cards['items'][number], atlas: TextureSource3D) {
   const density = sprite.pixelsPerUnit ?? 100
   if (!(density > 0)) throw Error('Give pixelsPerUnit a positive value.')
   const scale = (sprite.scale ?? 1) / density

@@ -2,6 +2,7 @@ import {
   createSimulation,
   defineGame,
   drawFrame,
+  picking,
   editorOverlay,
   editorPanes,
   engineFor,
@@ -16,6 +17,7 @@ import {
   plainLook3D,
   editorModule3D,
   editorCamera3D,
+  editorRay3D,
   drawBox3D,
   camera3D,
   clear3D,
@@ -128,6 +130,11 @@ export async function overlay(api: 'webgpu' | 'webgl2') {
   editorPanes(renderer, [0, 1, 2].map(pane))
   draw()
   const first = [0, 1, 2].map(centre)
+  const picks = renderer.shared(picking)
+  const ids = (names: string[]) =>
+    Promise.all(names.map(async (id) => (await picks.at(16, 16, { pane: id, layers: ['object'] }))?.id))
+  const perspective = await ids(['0', '1', '2'])
+  const mesh = editorRay3D(renderer, { origin3D: camera(6).position3D, direction3D: { x: 0, y: 0, z: -1 } }, 2, '1')
   visible = false
   draw()
   const history = [0, 1, 2].map(centre)
@@ -141,6 +148,7 @@ export async function overlay(api: 'webgpu' | 'webgl2') {
     { ...pane(2), id: 'side', view: { type: 'free', camera: side } },
   ])
   draw()
+  const orthographic = await ids(['0', 'plan', 'side'])
   const planPixels = centre(1)
   const sideView = centre(2)
   editorPanes(renderer, [
@@ -165,6 +173,9 @@ export async function overlay(api: 'webgpu' | 'webgl2') {
     api: owner.gpu.api,
     excluded: layer.dataset.film,
     original,
+    perspective,
+    orthographic,
+    mesh,
     clean,
     mark,
     first,

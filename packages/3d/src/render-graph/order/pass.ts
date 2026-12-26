@@ -1,5 +1,5 @@
-import { compareSprites } from '../sprites/batch.ts'
-import type { DrawList3D, FrameTargets3D } from '../draw/list.ts'
+import { compareSprites } from '../../sprites/batch.ts'
+import type { DrawList3D, FrameTargets3D } from '../../draw/list.ts'
 
 export function fadePass3D(targets: Pick<FrameTargets3D, 'drawFaded'>, objects: DrawList3D['faded']) {
   if (objects.length)

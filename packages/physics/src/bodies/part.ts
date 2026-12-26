@@ -1,3 +1,5 @@
+import { pickViews } from '@automataframework/core'
+import { worldQuery3D } from './queries.ts'
 import { z } from 'zod'
 import { count, distance, finishWalks, saveCharacters, loadCharacters, movementFiles } from '../shared/characters.ts'
 import { liveWorld, type Character3D } from '../world/world.ts'
@@ -135,7 +137,16 @@ export function physicsModule3D(
         .actions(collider)
         .kinds(movement)
         .shared(world)
-        .systems({ onTick: [group('physics3D', [tick], { phase: 'physics' })] })
+        .systems({
+          onPrepare: [
+            group('ground picking', [
+              (simulation, renderer) => {
+                if (renderer.plan.moduleNames.includes('3d')) pickViews(renderer).query = worldQuery3D(simulation)
+              },
+            ]),
+          ],
+          onTick: [group('physics3D', [tick], { phase: 'physics' })],
+        })
     },
   }
 }

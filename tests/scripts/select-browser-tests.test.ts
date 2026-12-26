@@ -554,9 +554,9 @@ describe('the 3D packages are left out of CI (owner, 2026-12-23)', () => {
   const ci = (changed: string[], more: Partial<Input> = {}) =>
     select(input(changed, { event: 'push', excludePackages, pieces: 10, ...more }))
 
-  test('the six packages hold 131 of the 368 pairs, and a full run is the other 237', () => {
-    expect(keys).toHaveLength(368)
-    expect(keys.filter(is3D)).toHaveLength(131)
+  test('the six packages hold 132 of the 369 pairs, and a full run is the other 237', () => {
+    expect(keys).toHaveLength(369)
+    expect(keys.filter(is3D)).toHaveLength(132)
     expect(keys.filter(is3D)).toContain('[small-phone] › 3d/tests/features/shaders/vintage.spec.ts')
     expect(keys.filter(is3D)).toContain('[small-phone] › 3d/tests/features/shaders/modern.spec.ts')
     expect(keys.filter(is3D)).toContain('[small-phone] › 3d/tests/features/render-graph/graph.spec.ts')
@@ -581,7 +581,7 @@ describe('the 3D packages are left out of CI (owner, 2026-12-23)', () => {
     for (const name of ['owner', 'programs', 'shaders'])
       expect(manifest.pairs).toContain(`[small-phone] › core/tests/features/render/${name}.spec.ts`)
     expect(manifest.pieces.flat().toSorted()).toEqual(manifest.pairs)
-    expect(manifest.why.join('\n')).toContain('131 pair(s)')
+    expect(manifest.why.join('\n')).toContain('132 pair(s)')
   })
 
   test('a change that reaches only 3D specs runs nothing and says so, instead of everything', () => {

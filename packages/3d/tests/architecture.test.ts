@@ -27,7 +27,12 @@ test('BFY-24 drawing stays independent of effects and lighting', () => {
 test('3D-4 no dependency on the 2D renderer', () => {
   const manifest = JSON.parse(read(join(root, 'package.json')))
   expect(Object.keys(manifest.devDependencies)).toEqual(['@types/three'])
-  expect(Object.keys(manifest.dependencies).toSorted()).toEqual(['@automataframework/core', 'three', 'zod'])
+  expect(Object.keys(manifest.dependencies).toSorted()).toEqual([
+    '@automataframework/core',
+    'three',
+    'three-mesh-bvh',
+    'zod',
+  ])
   for (const file of [...files(source), ...files(import.meta.dirname)]) {
     expect(
       imports(file).filter(
@@ -86,6 +91,9 @@ const drawingParts = new Set([
   'filters',
   'stage/cards',
   'stage/pipelines',
+  'primitives',
+  'picking',
+  'editor',
   'stage',
   'render-graph/geometry',
   'scene-loading',

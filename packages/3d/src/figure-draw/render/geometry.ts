@@ -14,8 +14,14 @@ function columns(data: Float32Array | Uint32Array, stride: number) {
     )
 }
 
+export const heldGeometry = attachment<Float32Array, BufferGeometry>()
+export function geometryFor(source: Batch3D['geometry'], splat: boolean, needsSkin: boolean, instances?: Float32Array) {
+  const geometry = buildGeometry(source, splat, needsSkin, instances)
+  if (!splat && !source.skin) heldGeometry.set(source.vertices, geometry)
+  return geometry
+}
 /** The reader puts one centre and three axes in a row, or one expanded triangle corner. */
-export function geometryFor(
+function buildGeometry(
   { vertices, skin }: Batch3D['geometry'],
   splat: boolean,
   needsSkin: boolean,

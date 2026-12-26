@@ -18,6 +18,7 @@ export type QuadPicture = {
 }
 
 export type Quad = {
+  entity?: import('koota').Entity | undefined
   options?: import('../../view/quad.ts').QuadOptions | undefined
   layer?:
     | {

@@ -1,3 +1,5 @@
+import { pickViews } from '../picking/picking.ts'
+import { gizmos, type Gizmos3D } from './gizmos.ts'
 import type { Renderer } from '../engine/types.ts'
 import { paintMarks } from './paint.ts'
 import type { Rectangle } from '../view/fit-rectangle.ts'
@@ -26,6 +28,14 @@ export function editorPanes(renderer: Renderer, panes: readonly ViewPane[] | nul
 }
 
 export function editorLayer(renderer: Renderer, canvas: HTMLCanvasElement, open: () => PaneRenderer) {
+  const picks = pickViews(renderer)
+  const pending: Gizmos3D = []
+  Object.defineProperty(renderer, gizmos, { configurable: true, value: pending })
+  function clear() {
+    picks.panes.clear()
+    delete picks.main.gizmo
+    pending.length = 0
+  }
   const layer = canvas.ownerDocument.createElement('canvas')
   layer.dataset.film = 'out'
   const context = layer.getContext('2d')!
@@ -35,13 +45,16 @@ export function editorLayer(renderer: Renderer, canvas: HTMLCanvasElement, open:
   >()
   let serial = 0
   function reset() {
+    clear()
     ++serial
     layer.remove()
     for (const { surface } of views.values()) surface.destroy()
     views.clear()
   }
   function draw(main: PaneFrame) {
-    const { scene, panes } = state(renderer)
+    const { scene: overlay, panes } = state(renderer)
+    const scene = pending.length ? { marks: [...(overlay?.marks ?? []), ...pending] } : overlay
+    clear()
     if (!scene?.marks.length && !panes?.length) {
       reset()
       return
@@ -67,7 +80,10 @@ export function editorLayer(renderer: Renderer, canvas: HTMLCanvasElement, open:
         view.surface.destroy()
         views.delete(id)
       }
-    function marks(frame: PaneFrame, area: Rectangle, show?: readonly string[]) {
+    function marks(frame: PaneFrame, area: Rectangle, show?: readonly string[], id?: string) {
+      const selected =
+        id === undefined ? picks.main : ({ area, ...(frame.pick && { view: frame.pick }) } as typeof picks.main)
+      if (id !== undefined) picks.panes.set(id, selected)
       const wanted: OverlayScene['marks'][number][] = []
       for (const mark of scene?.marks ?? []) {
         if (show && !show.includes(mark.layer)) continue
@@ -78,6 +94,18 @@ export function editorLayer(renderer: Renderer, canvas: HTMLCanvasElement, open:
       if (!wanted.length) return
       function paint(targets?: OverlayTargets) {
         if (serial !== revision) return
+        if (wanted.some((mark) => mark.id))
+          selected.gizmo = (x, y) => {
+            const probe = canvas.ownerDocument.createElement('canvas')
+            probe.width = probe.height = 1
+            const pixel = probe.getContext('2d', { willReadFrequently: true })!
+            pixel.translate(-x, -y)
+            for (const mark of wanted.toReversed()) {
+              if (!mark.id) continue
+              paintMarks(pixel, area, frame.project, [mark], targets)
+              if (pixel.getImageData(0, 0, 1, 1).data[3]) return mark.id
+            }
+          }
         context.save()
         context.translate(area.left, area.top)
         context.beginPath()
@@ -110,7 +138,7 @@ export function editorLayer(renderer: Renderer, canvas: HTMLCanvasElement, open:
         held.time = now
       }
       context.drawImage(held.image, area.left, area.top, area.width, area.height)
-      marks(held.frame, area, pane.show)
+      marks(held.frame, area, pane.show, id)
     }
   }
   return { draw, reset }

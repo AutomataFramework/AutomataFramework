@@ -27,7 +27,14 @@ export function quadMaterial(source: ShaderSource): ShaderSource {
   }
 }
 
-function quadNodes(context: ShaderContext, source?: ShaderSource) {
+export const quadOwners: ShaderSource = {
+  ...quadCard,
+  name: 'quad owners',
+  features: ['LINEAR', 'CUTOUT', 'DEPTH'],
+  build: (context) => quadNodes(context, undefined, true),
+}
+
+function quadNodes(context: ShaderContext, source?: ShaderSource, owners = false) {
   const { input, choice } = context
   // On WebGPU a nearest texture compiles to a texel load without a sampler. Warm the same variant a draw uses.
   const picture = input('picture') as TextureNode
@@ -46,7 +53,16 @@ function quadNodes(context: ShaderContext, source?: ShaderSource) {
   const sample = picture.sample(uv).mul(tint)
   const material = source?.build(context)
   const colour = material ? sample.mul(material.colour as Node<'vec4'>) : sample
-  const threshold = choice.features.includes('CUTOUT') ? varying(attribute<'float'>('cutout', 'float')) : undefined
+  const threshold =
+    owners || choice.features.includes('CUTOUT') ? varying(attribute<'float'>('cutout', 'float')) : undefined
+  if (owners)
+    return {
+      position: (input('transform') as Node<'mat4'>).mul(vec4(point, centre.z, 1)),
+      colour: Fn(() => {
+        Discard(colour.a.lessThan(threshold!))
+        return vec4(tint.rg, 0, 1)
+      })(),
+    }
   let ink = threshold ? solid(colour, threshold) : colour
   if (choice.features.includes('HAZE')) ink = hazed(ink, input('planeHaze') as Node<'vec4'>)
   if (choice.features.includes('DEPTH')) ink = covered(ink)

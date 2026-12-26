@@ -72,3 +72,4 @@ export async function walls(api: Api) {
 }
 export { pixels } from './pixels.ts'
 export { corners } from './corners.ts'
+export { glassPane } from './order.ts'

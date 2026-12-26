@@ -1,3 +1,4 @@
+import { batchFloats, figureOffset } from '../shaders/shared/layout.ts'
 import { clamp } from '@automataframework/core'
 import type { Batch3D, TextureSource3D } from '../geometry/batches.ts'
 import type { Matrix4 } from '../geometry/matrix.ts'
@@ -35,10 +36,10 @@ export function spriteDraws(images: Map<string, TextureSource3D>, finishes: Map<
     const normal = shading === 'lit' ? (name ? picture(name) : images.get(id + '-normal')) : undefined
     const layer = sprite.sortingLayer ? layers.indexOf(sprite.sortingLayer) : 0
     if (layer < 0) throw Error('Unknown sprite sorting layer "' + sprite.sortingLayer + '".')
-    const batch: Batch3D = { geometry: { vertices }, shading, picture: atlas, uniforms: new Float32Array(40) }
+    const batch: Batch3D = { geometry: { vertices }, shading, picture: atlas, uniforms: new Float32Array(batchFloats) }
     if (sprite.material) batch.material = sprite.material
     place3D(batch, { ...sprite, color: sprite.colour ?? '#ffffff' }, projection, light, index + 1)
-    const tint = batch.uniforms.slice(32, 35)
+    const tint = batch.uniforms.slice(figureOffset.tint, figureOffset.owner)
     if (finish) for (const [channel, value] of finish.tint.entries()) tint[channel] = tint[channel]! * value
     const blend = sprite.cutout === 0
     const owner = clamp(sprite.owner ?? index + 1, 0, 65535)

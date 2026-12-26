@@ -33,6 +33,14 @@ for (const api of ['webgpu', 'webgl2'] as const) {
       expect(Math.max(...pose.errors), JSON.stringify(pose)).toBeLessThan(2)
     }
   })
+  test('A-25k Vintage sorts same-atlas sprites across glass by layer and order on ' + api, async ({ page }) => {
+    const errors = await openRenderPage(page, new URL('./fixture.ts', import.meta.url))
+    const result = await run<typeof Fixture, 'glassPane'>(page, 'glassPane', api)
+    expect(errors).toEqual([])
+    expect(result.reference).not.toEqual(result.behind)
+    expect.soft(result.byLayer).toEqual(result.reference)
+    expect.soft(result.byOrder).toEqual(result.reference)
+  })
   test('A-25k cutouts, shadows, picking, layers and raw depth on ' + api, async ({ page }) => {
     const errors = await openRenderPage(page, new URL('./fixture.ts', import.meta.url))
     const rows = await run<typeof Fixture, 'pixels'>(page, 'pixels', api)

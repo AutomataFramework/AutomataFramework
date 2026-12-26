@@ -1,4 +1,5 @@
 import type { NineSlice } from '../formats/screen-schemas.ts'
+import { stopMove } from './moves.ts'
 
 export type Skin = { slice: NineSlice; assetUrl(id: string): string | undefined }
 export const backgrounds = /* @__PURE__ */ new WeakMap<Element, NineSlice>()
@@ -6,6 +7,10 @@ export const backgrounds = /* @__PURE__ */ new WeakMap<Element, NineSlice>()
 export function drawSkin(node: HTMLElement, { slice, assetUrl }: Skin) {
   const url = assetUrl(slice.picture)
   if (!url) return
+  if (node.matches('button.item')) {
+    stopMove(node)
+    node.style.transform = ''
+  }
   const { top, right, bottom, left } = slice.edges
   const edges = [top, right, bottom, left]
   const frame = document.createElement('span')
@@ -21,13 +26,16 @@ export function drawSkin(node: HTMLElement, { slice, assetUrl }: Skin) {
       const fit = Math.min(node.offsetWidth / image.naturalWidth, node.offsetHeight / image.naturalHeight)
       scale = Math.max(1, Math.floor(fit))
     }
-    // Give fractional displays an isolated raster with integer slice boundaries.
-    const ratio = devicePixelRatio % 1 ? devicePixelRatio : 1
-    style.width = style.height = ratio * 100 + '%'
-    style.transform = ratio === 1 ? '' : 'scale(' + 1 / ratio + ') translateZ(0)'
-    style.borderImageWidth = edges.map((edge) => Math.round(edge * scale * ratio) + 'px').join(' ')
+    // Chromium needs whole CSS pixels in its own layer. WebKit snaps unscaled slices to device pixels.
+    const density = devicePixelRatio
+    const raster = density % 1 && !CSS.supports('border-image-source: -webkit-named-image(button)') ? density : 1
+    style.setProperty('--raster', String(raster))
+    style.setProperty('--skin-transform', raster === 1 ? 'none' : 'scale(' + 1 / raster + ') translateZ(0)')
+    style.borderImageWidth = edges
+      .map((edge) => (Math.round(edge * scale * density) * raster) / density + 'px')
+      .join(' ')
   }
-  style.borderImageSlice = edges.join(' ') + ' fill'
+  style.setProperty('--slices', edges.join(' '))
   style.borderImageRepeat = slice.fill ?? 'stretch'
   const picture = (name: string, face: HTMLImageElement) =>
     style.setProperty(name, 'url(' + JSON.stringify(face.src) + ')')
@@ -44,10 +52,17 @@ export function drawSkin(node: HTMLElement, { slice, assetUrl }: Skin) {
   node.prepend(frame)
   const watcher = new ResizeObserver(draw)
   watcher.observe(node, { box: 'border-box' })
-  draw()
+  let resolution: MediaQueryList
+  const monitor = () => {
+    resolution = window.matchMedia('(resolution: ' + devicePixelRatio + 'dppx)')
+    resolution.addEventListener('change', monitor, { once: true })
+    draw()
+  }
+  monitor()
   return {
     destroy() {
       image.removeEventListener('load', draw)
+      resolution.removeEventListener('change', monitor)
       watcher.disconnect()
       frame.remove()
     },

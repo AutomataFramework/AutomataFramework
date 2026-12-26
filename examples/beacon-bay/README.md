@@ -11,7 +11,8 @@ round tiles and four pictures for hover, press, keyboard focus and disabled cont
 Choose More contrast or a colour-blind palette to see the shell draw the controls with the selected colours. The scene behind the menu comes from [bay.css](bay.css).
 
 To run the example on a local copy of the test game, install and build from the repository root.
-Run `pnpm test:browser packages/shell/tests/journeys/skins.spec.ts --project=computer --workers=2 --headed`.
+Run `pnpm test:browser packages/shell/tests/journeys/skins.spec.ts --project=computer --workers=3 --headed`.
 The [journey](../../packages/shell/tests/journeys/skins.spec.ts) exercises all four button states.
-It also puts light text on a light panel and dark text on a dark button on the win screen to test `screens.check`.
+It also disables the scene stylesheet to check the shell's slice joins and right-to-left layout at four display scales.
+It puts light text on a light panel and dark text on a dark button on the win screen to test `screens.check`.
 Those faults exist only in the test.

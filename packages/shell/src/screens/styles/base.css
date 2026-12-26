@@ -32,12 +32,27 @@
 }
 .automata-shell [data-skin] {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: clip;
   z-index: -1;
   pointer-events: none;
   image-rendering: pixelated;
-  border: 0 solid;
   border-image-source: var(--skin-src, var(--face));
+  border-image-slice: 0;
+}
+.automata-shell [data-skin]::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(100% * var(--raster));
+  height: calc(100% * var(--raster));
+  border-image: inherit;
+  border-image-slice: var(--slices) fill;
+  transform: var(--skin-transform);
   transform-origin: top left;
 }
 .automata-shell button:focus-visible > [data-skin] {

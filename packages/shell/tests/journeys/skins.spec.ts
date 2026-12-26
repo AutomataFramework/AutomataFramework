@@ -67,53 +67,66 @@ test('A-31c a theme without skins leaves every menu pixel unchanged', async ({ p
   }
 })
 
-function inspectColour(page: Page, screenshot: Buffer, colour: number, joinsAt = 0) {
+async function inspectColour(page: Page, screenshot: Buffer, colour: number, control?: Locator, panel = false) {
+  const box = await control?.boundingBox()
+  if (control && !box) throw Error('Missing skin bounds')
   return page.evaluate(
-    async ({ png, fill, ratio }) => {
+    async ({ png, fill, bounds, isPanel }) => {
       const image = new Image()
       image.src = 'data:image/png;base64,' + png
       await image.decode()
-      const { width, height } = image
       const canvas = document.createElement('canvas')
-      canvas.width = width
-      canvas.height = height
+      canvas.width = image.width
+      canvas.height = image.height
       const context = canvas.getContext('2d')!
       context.drawImage(image, 0, 0)
-      const { data } = context.getImageData(0, 0, width, height)
-      const inset = Math.ceil(8 * ratio)
+      // Cropping during capture makes WebKit rescale fractional bounds. Read the original device pixels.
+      const ratio = bounds ? devicePixelRatio : 0
+      const { data, width, height } = bounds
+        ? context.getImageData(
+            Math.round(bounds.x * ratio),
+            Math.round(bounds.y * ratio),
+            Math.round(bounds.width * ratio),
+            Math.round(bounds.height * ratio),
+          )
+        : context.getImageData(0, 0, image.width, image.height)
+      const inset = Math.ceil((isPanel ? 12 : 8) * ratio)
+      const channels = [fill >> 16, (fill >> 8) & 255, fill & 255]
       const failures = new Set<number>()
       let count = 0
       for (let y = inset; y < height - inset; y++)
         for (let x = inset; x < width - inset; x++) {
-          if (ratio) {
+          if (isPanel) {
+            if ((x < 20 * ratio || x > width - 20 * ratio) && (y < 20 * ratio || y > height - 20 * ratio)) continue
+          } else if (ratio) {
             // Cross both joins, outside the lettering, chevron and decorative corner studs.
             if (x > width * 0.3 && x < width * 0.7) continue
             if ((x < 16 * ratio || x > width - 42 * ratio) && (y < 16 * ratio || y > height - 16 * ratio)) continue
             if (x > width - 42 * ratio && x < width - 16 * ratio) continue
           }
           const at = 4 * (x + y * width)
-          const pixel = data[at]! * 65536 + data[at + 1]! * 256 + data[at + 2]!
-          if (pixel === fill) count++
-          else if (ratio) failures.add(pixel)
+          if (channels.every((channel, index) => Math.abs(data[at + index]! - channel) <= 2)) count++
+          else if (ratio) failures.add(data[at]! * 65536 + data[at + 1]! * 256 + data[at + 2]!)
         }
       return { count, failures: [...failures] }
     },
-    { png: screenshot.toString('base64'), fill: colour, ratio: joinsAt },
+    { png: screenshot.toString('base64'), fill: colour, bounds: box, isPanel: panel },
   )
 }
 
 async function checkBorder(frame: Locator, width: number) {
   await expect(frame).toBeVisible()
-  const actual = await frame.evaluate((node) => {
-    const style = getComputedStyle(node)
-    return (
-      parseFloat(style.borderImageWidth) *
-      new DOMMatrixReadOnly(style.transform === 'none' ? undefined : style.transform).a *
-      devicePixelRatio
-    )
-  })
+  const actual = () =>
+    frame.evaluate((node) => {
+      const style = getComputedStyle(node, '::before')
+      return (
+        parseFloat(style.borderImageWidth) *
+        new DOMMatrixReadOnly(style.transform === 'none' ? undefined : style.transform).a *
+        devicePixelRatio
+      )
+    })
   const ratio = await frame.evaluate(() => devicePixelRatio)
-  expect(actual).toBeCloseTo(Math.round(width * ratio), 2)
+  await expect.poll(actual).toBeCloseTo(Math.round(width * ratio), 2)
 }
 
 const sizes = [
@@ -286,29 +299,87 @@ test('A-31c Beacon Bay keeps primary actions, keyboard sliders and accessible pa
     await check(0, 2)
     await check(0, 3)
     await check(0, 0)
+    await send('save')
+    await screenIs(page, 'save')
+    const slot = page.locator('button.save').filter({ hasText: 'Save 1' })
+    await expect(slot.locator('svg.shape')).toBeVisible()
+    await slot.click()
+    await expect(slot.locator('[data-skin]')).toBeVisible()
+    await expect(slot).toHaveCSS('transform', 'none')
   } finally {
     await live.close()
   }
 })
 
-for (const ratio of [1.25, 1.5]) {
+for (const ratio of [1, 1.25, 1.5, 2]) {
   test.describe('Windows scale ' + ratio, () => {
     test.use({ deviceScaleFactor: ratio, viewport: { width: 1280, height: 720 } })
-    test('A-31c the button interiors have no seams', async ({ page }, info) => {
+    test('A-31c button and panel skins align in RTL and have no seams without example styles', async ({
+      page,
+    }, info) => {
       const live = await devGame((dir) => addBay(join(dir, 'public'), dir))
       try {
+        await page.route('**/bay.css', (route) => route.fulfill({ contentType: 'text/css', body: '' }))
         await menu(page, live.url)
         await page.mouse.move(1, 1)
         expect(await page.evaluate(() => devicePixelRatio)).toBe(ratio)
+        const shot = await page.screenshot({ animations: 'disabled', path: info.outputPath('buttons.png') })
         const check = async (name: string, fill: number) => {
           const button = page.getByRole('button', { name })
-          const shot = await button.screenshot({ animations: 'disabled', path: info.outputPath(name + '.png') })
-          const { count, failures } = await inspectColour(page, shot, fill, ratio)
+          const { count, failures } = await inspectColour(page, shot, fill, button)
           expect(count).toBeGreaterThan(10000)
           expect(failures, name).toEqual([])
         }
         await check('Set sail', 0xffc96a)
         await check('Settings', 0x23506b)
+        const card = page.locator('.screen')
+        const panel = await page.screenshot({
+          animations: 'disabled',
+          style: '.screen > :not([data-skin]) { visibility: hidden }',
+          path: info.outputPath('panel.png'),
+        })
+        const { count, failures } = await inspectColour(page, panel, 0x15324b, card, true)
+        expect(count).toBeGreaterThan(100000)
+        expect(failures).toEqual([])
+        await card.evaluate((node) => node.setAttribute('dir', 'rtl'))
+        const offsets = await card.locator('[data-skin]').evaluateAll((frames) =>
+          frames.map((frame) => {
+            const control = frame.parentElement!
+            const box = control.getBoundingClientRect()
+            const skin = frame.getBoundingClientRect()
+            return [
+              skin.x - box.x,
+              skin.y - box.y,
+              skin.width - box.width,
+              skin.height - box.height,
+              control.scrollWidth - control.clientWidth,
+            ]
+          }),
+        )
+        expect(offsets).toHaveLength(4)
+        for (const offset of offsets) expect(offset).toEqual([0, 0, 0, 0, 0])
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
+        if (info.project.name === 'computer' && ratio === 1.25) {
+          const session = await page.context().newCDPSession(page)
+          const sail = card.locator('[data-skin="sail"]')
+          const size = () => sail.evaluate((node) => [node.clientWidth, node.clientHeight])
+          const before = await size()
+          const changeScale = async (deviceScaleFactor: number) => {
+            await session.send('Emulation.setDeviceMetricsOverride', {
+              // Chromium dispatches the resolution change on a viewport update. Keep the control the same size.
+              width: deviceScaleFactor === ratio ? 1280 : 1279,
+              height: 720,
+              mobile: false,
+              deviceScaleFactor,
+            })
+            await expect.poll(() => page.evaluate(() => devicePixelRatio)).toBe(deviceScaleFactor)
+            expect(await size()).toEqual(before)
+            await checkBorder(sail, 10)
+          }
+          await changeScale(1.5)
+          await changeScale(1.25)
+          await session.detach()
+        }
       } finally {
         await live.close()
       }

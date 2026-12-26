@@ -98,14 +98,18 @@ const moving = new WeakMap<Element, WAAPIAnimation>()
 const slide = (node: HTMLElement, frames: Record<string, string[]>, time: number): void =>
   void moving.set(node, waapi.animate(node, { ...frames, duration: time, ease: easeOf('ease'), onComplete: settle }))
 
+export function stopMove(node: HTMLElement) {
+  moving.get(node)?.revert()
+  moving.delete(node)
+}
+
 /**
  * Moves a part from where it is now to where its style puts it (a press, a hover, a knob), on anime.js, so nothing is
  * left running once it is there; at Less motion 2 it is there at once. `transform` is the part's new inline transform,
  * or undefined when its CSS already places it.
  */
 function moveTo(node: HTMLElement, from: string, transform: string | undefined, time: number): void {
-  moving.get(node)?.revert()
-  moving.delete(node)
+  stopMove(node)
   if (transform !== undefined) node.style.transform = transform
   const { motion } = motionOf(node)
   const to = getComputedStyle(node).transform

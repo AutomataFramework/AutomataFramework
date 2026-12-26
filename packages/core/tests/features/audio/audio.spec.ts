@@ -579,7 +579,7 @@ test('waves and seeded noise give equal nonzero samples on repeated offline rend
 })
 
 test('playSound uses a voice without fetching a recording and respects its mix', async ({ page }) => {
-  await page.mouse.click(5, 5)
+  await wake(page)
   const mix = await page.evaluate(async () => {
     const { playSound, firstUid } = await import('/core.js' as string)
     const { audio, audioSimulation, made, sources } = window
@@ -601,6 +601,7 @@ test('playSound uses a voice without fetching a recording and respects its mix',
     } as typeof connect
     playSound(audioSimulation, 'alert', { volume: 0.5 })
     audio.playQueued(audioSimulation)
+    await window.settled()
     const source = sources[0]!.node
     return [
       source.buffer!.getChannelData(0).some(Boolean),

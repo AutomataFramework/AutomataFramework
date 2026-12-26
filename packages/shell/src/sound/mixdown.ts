@@ -33,15 +33,6 @@ export type Played = {
   gains?: { at: number; gain: number }[]
 }
 
-function loops(id: string, definitions: ReadonlyMap<string, SoundFile>, seen = new Set<string>()): boolean {
-  const source = definitions.get(id)?.source
-  if (!source || seen.has(id)) return false
-  seen.add(id)
-  if (source.type === 'playlist' && source.loop) return true
-  const entries = source.type === 'playlist' ? source.sounds : source.pool
-  return entries.some(({ sound }) => loops(sound, definitions, seen))
-}
-
 /**
  * Where each sound of the round goes in its video, from what each tick asked for (`asks`, one list a tick). Effects
  * play at their tick; a looping one once. Music and background sound play as the game's mixer plays them: asking for
@@ -61,6 +52,22 @@ export function soundPlan(
   const tracks: Partial<Record<'music' | 'background', Playing>> = {}
   const places = { music: new Map<string, number>(), background: new Map<string, number>() }
   const looping = new Set<string>()
+  // Mixed pools can only be deduplicated after the mixer draws an entry.
+  const guaranteed = new Map<string, boolean>()
+  function alwaysLoops(id: string): boolean {
+    const source = definitions.get(id)?.source
+    if (!source) return false
+    const known = guaranteed.get(id)
+    if (known !== undefined) return known
+    guaranteed.set(id, false)
+    const loops =
+      source.type === 'playlist'
+        ? source.loop === true || source.sounds.some(({ sound }) => alwaysLoops(sound))
+        : source.pool.every(({ sound }) => alwaysLoops(sound))
+    guaranteed.set(id, loops)
+    return loops
+  }
+
   asks.forEach((asked, tick) => {
     const at = secondsFromTicks(tick)
     for (const ask of asked) {
@@ -99,7 +106,7 @@ export function soundPlan(
         tracks[ask.track] = { id: ask.id, layers: group }
         plan.push(...group)
       } else {
-        const loop = ask.options.loop === true || loops(ask.id, definitions)
+        const loop = ask.options.loop === true || alwaysLoops(ask.id)
         if (loop && looping.has(ask.id)) continue
         if (loop) looping.add(ask.id)
         const { bus, playbackRate } = ask.options
@@ -137,10 +144,14 @@ export async function mixDown(
   const mixer =
     files?.layout || definitions.size ? createSoundMixer(audio, definitions, buffer, files?.layout) : undefined
   if (levels) mixer?.settings(levels)
+  const repeating = new Set<string>()
   for (const played of plan) {
     const { route } = played
+    if (!route?.track && repeating.has(played.id)) continue
     const selection = route && mixer?.plan(played.id, route.tick, route.speed)
     if (selection && mixer && route && !route.track) {
+      if (selection.loopAt !== undefined || (played.loop && definitions.get(played.id)?.source))
+        repeating.add(played.id)
       mixer.schedule(selection, { ...played, output: (bus) => mixer.output(route.bus ?? bus ?? 'effects') })
       continue
     }
@@ -152,8 +163,9 @@ export async function mixDown(
       gain.gain.setValueAtTime(0, played.at)
       gain.gain.linearRampToValueAtTime(played.volume, played.at + fadeIn)
     }
+    let end: number | undefined
     if (played.stop !== undefined) {
-      const end = played.stop + (played.fadeOutSeconds ?? 1.5)
+      end = played.stop + (played.fadeOutSeconds ?? 1.5)
       const elapsed = played.stop - played.at
       const atStop = fadeIn > 0 ? played.volume * clamp(elapsed / fadeIn) : played.volume
       gain.gain.cancelScheduledValues(played.stop)
@@ -169,12 +181,12 @@ export async function mixDown(
       input = layer
     }
     if (selection && mixer && definitions.get(played.id)?.source) {
-      mixer.schedule(selection, { at: played.at, volume: 1, loop: true, output: () => input })
+      mixer.schedule(selection, { at: played.at, end, volume: 1, loop: true, output: () => input })
     } else if (samples) {
       const source = new AudioBufferSourceNode(audio, { buffer: samples, loop: played.loop })
       source.connect(input)
       source.start(played.at, (played.offset ?? 0) % samples.duration)
-      if (played.stop !== undefined) source.stop(played.stop + (played.fadeOutSeconds ?? 1.5))
+      if (end !== undefined) source.stop(end)
     }
     const output = route && mixer ? mixer.output(route.bus ?? 'effects') : audio.destination
     if (played.pan) gain.connect(new StereoPannerNode(audio, { pan: played.pan })).connect(output)

@@ -97,7 +97,7 @@ export function referenceGraph(
     if (!kind) continue
     const definition = kinds.get(kind)
     if (isObject(value) && typeof value.id === 'string' && kind !== 'messages') {
-      const fixed = definition && !definition.path.includes('{id}')
+      const fixed = definition && definition.path.endsWith('.json') && !definition.path.includes('{id}')
       nodes.push({ kind, id: value.id, file, path: ['id'], ...(fixed && { fixedPath: true }) })
     }
     if (!definition) continue

@@ -2,6 +2,7 @@ import type { SoundPlan } from './plan.ts'
 
 type Playback = {
   at: number
+  end?: number | undefined
   volume: number
   pan?: number | undefined
   loop: boolean
@@ -18,11 +19,15 @@ export function scheduleSound(context: BaseAudioContext, plan: SoundPlan, play: 
   const period = start === undefined ? 0 : last.at + last.duration - clips[start]!.at - overlap
   const active = new Set<AudioBufferSourceNode>()
   let stopped = false
-  const offline = 'length' in context ? (context as OfflineAudioContext).length / context.sampleRate : undefined
+  const offline =
+    'length' in context
+      ? Math.min((context as OfflineAudioContext).length / context.sampleRate, play.end ?? Infinity)
+      : undefined
 
   function schedule(index: number, cycle: number) {
     const clip = clips[index]!
     const at = play.at + clip.at + cycle * period
+    if (play.end !== undefined && at >= play.end) return
     const end = at + clip.duration
     const node = context.createBufferSource()
     node.buffer = clip.buffer
@@ -50,6 +55,7 @@ export function scheduleSound(context: BaseAudioContext, plan: SoundPlan, play: 
       if (!active.size) play.ended?.()
     })
     node.start(at)
+    if (play.end !== undefined && end > play.end) node.stop(play.end)
     play.started?.()
   }
   for (let index = 0; index < clips.length; index++) {

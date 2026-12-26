@@ -280,3 +280,15 @@ test('renaming the audio layout keeps the file and manifest path at config/audio
   expect(after.has('config/renamed.json')).toBe(false)
   expect(checkProject(after, kinds)).toEqual([])
 })
+
+test('renaming a scene in a content folder moves its file with its id', () => {
+  const files = linkedGame('scene2D')
+  const graph = referenceGraph(files, kinds)
+  expect(graph.nodes.find((node) => node.kind === 'scene2D')?.fixedPath).toBeUndefined()
+  const plan = renameOps(files, graph, 'scene2D', 'original', 'renamed')
+  if (!plan.ok) throw Error(JSON.stringify(plan.problems))
+  const after = committed(files, plan.value).files
+  expect(after.has('content/original.json')).toBe(false)
+  expect(after.get('content/renamed.json')).toMatchObject({ id: 'renamed' })
+  expect(checkProject(after, kinds)).toEqual([])
+})

@@ -1,5 +1,5 @@
 import type { Vector3D, WorldQuery3D } from '@automataframework/core'
-import type { CameraSettings3D, CameraTarget3D } from './settings.ts'
+import type { CameraSettings3D, CameraTarget3D } from '../camera-content/settings.ts'
 
 /** Collect owners along the player's sight line after the camera has settled. */
 export function fadeSweep3D(

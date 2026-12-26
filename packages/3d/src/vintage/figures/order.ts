@@ -1,3 +1,4 @@
+import { compareSprites, spriteBatch } from '../../sprites/batch.ts'
 import { vintageSceneOffset } from '../../shaders/vintage/scene/layout.ts'
 import { atmosphereOffset } from '../../shaders/vintage/light/layout.ts'
 import { baseColour, glow, type Material3D } from '../../materials/material.ts'
@@ -47,7 +48,9 @@ export function passes3D(surfaces: Surface3D[], settings: VintageSettings3D) {
     const air = air3D(settings.atmosphere, shot.position3D)
     function applyAir(command: Command3D) {
       command.nearest = settings.textureFilter === 'nearest'
-      command.data.set(air, atmosphereOffset.eye)
+      const eye = command.batch && spriteBatch.get(command.batch)?.items[0]?.stageEye
+      const atmosphere = eye && eye !== shot.position3D ? air3D(settings.atmosphere, eye) : air
+      command.data.set(atmosphere, atmosphereOffset.eye)
       command.data[atmosphereOffset.lowSun] = Number((settings.atmosphere.lowSun ?? 0) > 0)
     }
     function draw(command: Command3D) {
@@ -105,7 +108,9 @@ export function passes3D(surfaces: Surface3D[], settings: VintageSettings3D) {
           applyAir(command)
           transparent(command)
         }
-        for (const { command } of farToNear3D(clear, shot)) {
+        const ordered = farToNear3D(clear, shot)
+        ordered.sort((a, b) => compareSprites(a.command.batch, b.command.batch))
+        for (const { command } of ordered) {
           applyAir(command)
           transparent(command)
         }

@@ -346,3 +346,67 @@ test('a correction keeps earlier particles and rebuilds identical bursts once ea
   expect(feelParticles(renderer).map(({ file, startTick }) => [file.seed, startTick])).toEqual(before)
   renderer.destroy()
 })
+
+const shakingGame = defineGame({
+  command: (simulation) => shake(simulation, 0.7),
+  systems: { onTick: [(simulation) => shake(simulation, 0.3)] },
+})
+
+test('commands and tick systems share the strongest shake for the tick', async () => {
+  const { plan, content } = await engineFor(shakingGame).build()
+  using simulation = createSimulation(plan, content, start)
+  step(simulation, [jump, idle()])
+  expect(takeFeedback(simulation)).toEqual([{ type: 'shake', strength: 0.7 }])
+})
+
+test.each(['input', 'immediate'])('%s commands share one shake with the live game tick', (mode) => {
+  const live = gameFromPlan(shakingGame)
+  using own = createSimulationHost()
+  const state = newState(live, start, own)
+  if (mode === 'immediate') runCommandsNow(live, state, 0, jump.commands)
+  step(live, state, mode === 'immediate' ? withRunCommands([idle(), idle()], own) : [jump, idle()])
+  expect(takeFeedback(simulationOf(own))).toEqual([{ type: 'shake', strength: 0.7 }])
+})
+
+test('a correction cannot move a second target flash inside the first flash cooldown', () =>
+  checkFlash(20, { amount: 0.2, ticks: 30 }))
+test('a flash without squash stays on cooldown when tick 19 is corrected', () => checkFlash(19))
+
+async function checkFlash(lastTick: number, squash?: { amount: number; ticks: number }) {
+  const yard = shared('yard', { guard: { x: 4, y: 5 } })
+  const definition = defineGame({
+    shared: [yard],
+    modules: [
+      createFeel({
+        ...table,
+        entries: [{ id: 'hit', event: 'hit', flash: { strength: 1 }, ...(squash && { squash }) }],
+      }),
+    ],
+    systems: {
+      onTick: [
+        (simulation) => {
+          const tick = gameTick(simulation)
+          if (tick === 0 || tick === (simulation.input.isDown('jump', 1) ? 19 : 20))
+            simulation.trigger(Events.hit, { target: 'yard.guard' })
+        },
+      ],
+    },
+  })
+  using own = createSimulationHost()
+  const session = createRollbackSession(definition, start, { place: 0, context: own })
+  const simulation = simulationOf(own)!
+  const renderer = await openRenderer(simulation.plan, { parent: {} as HTMLElement })
+  rendererHost(renderer).hitFlash = true
+  session.receive({ type: 'idle', place: 1, from: 2, to: 18 })
+  for (let tick = 0; tick <= lastTick; tick++) session.advance(idle)
+  drawFrame(simulation, renderer)
+  const flash = () => feelTarget(renderer, simulation.shared(yard).guard)?.flash
+  if (lastTick === 20) expect(flash()).toBeGreaterThan(0)
+  else expect(flash() ?? 0).toBe(0)
+  session.receive({ type: 'inputs', place: 1, from: 19, list: [jump], at: 17 })
+  session.advance(idle)
+  expect(session.rollbacks).toBe(1)
+  drawFrame(simulation, renderer)
+  expect(flash()).toBe(0)
+  renderer.destroy()
+}

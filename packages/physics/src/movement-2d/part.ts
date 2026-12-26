@@ -1,6 +1,6 @@
 import { type Module, type Simulation, group, sharedObject, Events, observe } from '@automataframework/core'
 import { z } from 'zod'
-import { type PhysicsSource, saveSnapshot, snapshot } from '../shared/snapshot.ts'
+import { type PhysicsSource, loadSnapshot, saveSnapshot, snapshot } from '../shared/snapshot.ts'
 import {
   type PhysicsEngine2D,
   liveWorld2D,
@@ -67,12 +67,12 @@ export function physicsModule2D(
       try {
         const scene = activeScene(simulation)
         if (scene) addSceneBodies2D(simulation, scene)
-        if (saved !== null) {
-          const data = savedWorld.parse(saved)
+        loadSnapshot(saved, (value) => {
+          const data = savedWorld.parse(value)
           if (data.oneWay.some((key) => !Object.hasOwn(data.colliders, key))) throw Error('Invalid one-way shape.')
           restoreWorld2D(own, data)
           loadCharacters(liveWorld2D(own), data, (item) => item.id)
-        }
+        })
         return own
       } catch (error) {
         stopWorld2D(own)

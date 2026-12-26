@@ -20,6 +20,25 @@ drawFigure3D(renderer, 'guide', pose, { shading: 'raw' })
 
 The sign casts a shadow and keeps the fog and tone of the scene. The guide keeps its picture colours wherever the scene leaves it visible. Screen filters cover all three.
 
+## Place a sprite at its feet
+
+List the picture as an image in the manifest. A 32-pixel figure at 16 pixels per unit stands two metres tall.
+
+```ts
+drawSprite3D(renderer, 'courier', {
+  position3D,
+  pixelsPerUnit: 16,
+  pivot: [0.5, 1],
+  billboard: 'y',
+  shading: 'lit',
+  castsShadow: true,
+})
+```
+
+Use `free` for a poster with a fixed rotation, `y` for an upright figure or `camera` for a marker parallel to the screen. The default is `free`. Sprites default to unlit, nearest sampling and a cutout of 0.5. Clear texels leave the owner behind them visible. Set `cutout: 0` to blend and order sprites by scene layer, then `order`, then far to near.
+
+A scene object's `sprite3D` component takes `picture` and the same options. The object supplies the position and rotation. List `sortingLayers` on the scene from back to front. For an animated entity, add the `sprite3D` trait and call `playClip2D` from core. See the [night library](examples/hd2d/src/room.ts).
+
 ## Check clothing layers
 
 ```ts
@@ -110,6 +129,27 @@ drawBox3D(renderer, { position3D: { x: 0, y: 0.5, z: 0 }, color: '#ff854c', owne
 The box and horizontal plane are one unit across. The capsule is one unit across and two tall. Shapes are centred on their position. Rotation uses a unit quaternion. Colours use six hexadecimal digits.
 
 For tools, `stage.readTargets3D()` returns colour with lighting in alpha, depth from 0 to 1 and the owner number at each pixel, top row first. Reading back a frame can stall rendering. The `@automataframework/3d/scene` entry exposes the camera and matrix calculations in Node.
+
+## Follow a camera rail
+
+List a `cameras3D` file called `view` and a `path3D` called `bridge` in the game's manifest. Start the view from a copy of `cameraPresets3D.isometric`. The preset label is descriptive, so copy the fields into the file as well. The orthographic height is in metres. Negative pitch looks down. For example, `{ mode: 'orbit', pitch: -20 }` places the camera above its target, just like `orbit.pitch: -20`.
+
+```ts
+import type { Simulation } from '@automataframework/core'
+import { cameraRig3D, useCamera3D, releaseCamera3D } from '@automataframework/3d/scene'
+
+function followBridge(simulation: Simulation, tickOnBridge: number, crossing: string) {
+  if (tickOnBridge === 0) {
+    crossing = useCamera3D(simulation, { rail: { id: 'bridge', ticks: 120 } })
+  }
+  if (tickOnBridge === 120) releaseCamera3D(simulation, crossing, { blendTicks: 12 })
+  return { crossing, pose: cameraRig3D(simulation, 'view').pose }
+}
+```
+
+Call `followBridge` after moving the player each tick. Keep the returned request id in the game's state and pass the latest pose to `camera3D(renderer, pose)` in draw.
+
+A rail counts points from zero. Use `{ id: 'bridge', at: 1.5 }` to stop midway between the second and third points, or `at: 'follow'` with a request target. Both use the rig’s blend duration unless you set `blendTicks` or exceed the cut distance. A timed ride starts immediately by default. The highest priority wins and the newest wins ties. A save includes the requests, camera arm and progress through the active shot. Supply a world query as the third argument of `cameraRig3D` to test walls. Read opacity by object path from `cameraFades3D(simulation)`.
 
 ## Try the starter
 

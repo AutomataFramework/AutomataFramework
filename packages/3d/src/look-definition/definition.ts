@@ -37,7 +37,12 @@ export type LookDefinition3D = {
   readonly name: string
   readonly lighting: Lighting3D
   readonly start: LookSettings3D
-  nodes(owner: RenderOwner, settings: LookSettings3D, passes: PassSettings3D): readonly RenderNode3D[]
+  nodes(
+    owner: RenderOwner,
+    settings: LookSettings3D,
+    passes: PassSettings3D,
+    orthographic?: boolean,
+  ): readonly RenderNode3D[]
   material(material: Material3D, owner: RenderOwner): MaterialBinding3D
 }
 export type PlaceLamp3D = <Lamp extends { position3D: Vector3D }>(lamp: Lamp) => Lamp
@@ -53,6 +58,7 @@ export type LookState = {
   configure?(frame: FrameLook3D): void
   environment?(light: import('../light/field.ts').LightField3D): void | Promise<void>
   prepare?(scene: BuiltScene3D | null): Promise<void>
+  stageLights?(lights: readonly import('../materials/light.ts').Light3D[]): void
   prepareLights?(place: PlaceLamp3D): void
   contacts?(pools: readonly import('../draw/commands.ts').ContactPool3D[]): void
   activate?(level: QualityLevel, webgpu: boolean, now: () => number): void
@@ -85,10 +91,10 @@ export function defineLook3D(
     name,
     lighting: start.lighting,
     start,
-    nodes(owner, settings, passes) {
+    nodes(owner, settings, passes, orthographic) {
       const state = states.get(owner)
       if (!state) throw Error('Open ' + name + ' on this render owner first.')
-      return state.nodes(owner, settings, passes)
+      return state.nodes(owner, settings, passes, orthographic)
     },
     material(material, owner) {
       if (!binding || !states.has(owner)) throw Error('Open ' + name + ' on this render owner first.')

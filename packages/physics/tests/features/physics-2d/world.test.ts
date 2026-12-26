@@ -1,6 +1,15 @@
 import { createHash } from 'node:crypto'
 import { test, expect } from 'bun:test'
-import { defineGame, hashState, restoreState, serialize, step } from '@automataframework/core'
+import {
+  type Json,
+  createEngine,
+  createSimulation,
+  defineGame,
+  hashState,
+  restoreState,
+  serialize,
+  step,
+} from '@automataframework/core'
 import {
   addBody2D,
   bodyPosition2D,
@@ -138,4 +147,15 @@ test('the default snapshot omits damping calls and explicit damping survives a J
 test('late input restores the damped stack and replays to the recorded hash', async () => {
   const result = await replayCrates()
   expect(result).toEqual({ hash: '8cd233da93e3c48c', replayed: true, corrected: result.hash, rollbacks: 1 })
+})
+test('2D saves distinguish an unsupported format from damaged world data', async () => {
+  const { plan, content } = await createEngine().add(physicsModule2D(engine)).build()
+  using simulation = createSimulation(plan, content, { players: 1, seed: 17 })
+  const saved = serialize(simulation)
+  const load = (value: Json) => restoreState({ ...saved, shared: { physics2D: value } }, simulation)
+  expect(() => load({ format: 2 })).toThrow('This is not a save this game can read.')
+  expect(() => load({ format: 1 })).toThrow('This save is damaged and cannot be read.')
+  const data = saved.shared!.physics2D as SavedPhysics2D
+  expect(() => load({ ...data, oneWay: ['missing:0'] })).toThrow('This save is damaged and cannot be read.')
+  expect(restoreState(saved, simulation).ok).toBe(true)
 })

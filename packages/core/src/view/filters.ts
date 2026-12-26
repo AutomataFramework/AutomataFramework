@@ -15,6 +15,8 @@ export type ScreenFilter = {
   readonly space: 'scene' | 'display'
   readonly settings: ContentKind
   readonly shader: ScreenShader
+  /** Bind file-backed settings once per renderer, before the first filter step. */
+  open?(manifest: import('../kinds/manifest.ts').Manifest, read: (path: string) => Promise<Blob>): Promise<ScreenFilter>
   safe?(settings: Json, access: FilterAccess): Json
   uniforms(settings: Json, frame: FrameView): Float32Array
 }

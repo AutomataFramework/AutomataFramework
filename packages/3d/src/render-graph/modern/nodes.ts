@@ -58,6 +58,9 @@ export function modernNodes(
     const replace = [modernOcclusion, modernBlur, modernTemporal, modernBloomDown, modernBloomUp].includes(
       screen.source,
     )
+    if (view.orthographic && screen.source.features.includes('ORTHOGRAPHIC')) {
+      screen.choice = { ...screen.choice, features: [...(screen.choice?.features ?? []), 'ORTHOGRAPHIC'] }
+    }
     const row = library && replace ? candidate(screen, bloom) : screenNode(screen)
     nodes.push(row)
     return row

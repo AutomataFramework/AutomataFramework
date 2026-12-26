@@ -42,7 +42,7 @@ export const game = defineGame({
 })
 ```
 
-With `module2D({ scene: 'yard' })`, physics reads each object's `components.body2D` and the scene's tilemaps. It merges adjacent solid tiles and skips planes whose parallax differs from 1. For a generated map, call `addTilemapColliders2D(simulation, map)` after each edit. Use `worldQuery2D(simulation).ground(position, reach)` to find the first solid surface below a point.
+With `module2D({ scene: 'yard' })`, physics reads each object's `components.body2D` and the scene's tilemaps. It merges adjacent solid tiles and skips planes whose parallax differs from 1. For a generated map, call `addTilemapColliders2D(simulation, map)` after each edit. Without a scene, a named plane does not exclude the layer from collisions. Use `worldQuery2D(simulation).ground(position, reach)` to find the first solid surface below a point.
 
 ## Walk and jump in 2D
 
@@ -108,7 +108,7 @@ Both scene controllers trigger `Events.jump`, `Events.land` with the drop as str
 
 The physics module saves scene characters. If you call `addFloatingCapsule2D` or `addFloatingCapsule3D` yourself, keep the returned capsule in game state and pass `gameTick(simulation)` to its move function. Call `updateFloatingCapsule3D` before moving a 3D capsule.
 
-Both engines accept `static`, `rigidbody` and `kinematic`. Set a kinematic body's velocity each tick or choose `movedBy: 'position'` and call `moveBodyTo2D` or `moveBodyTo3D` with its next position. A moving platform then carries the bodies standing on it. Use `placeBody2D` or `placeBody3D` to teleport instead.
+Both engines accept `static`, `rigidbody` and `kinematic`. Reading a 3D scene or prefab upgrades `fixed` to `static` and `dynamic` to `rigidbody`. Set a kinematic body's velocity each tick or choose `movedBy: 'position'` and call `moveBodyTo2D` or `moveBodyTo3D` with its next position. A moving platform then carries the bodies standing on it. Use `placeBody2D` or `placeBody3D` to teleport instead.
 
 Set `linearDamping` or `angularDamping` on a 2D body to slow its motion or spin. Both rates are per second. The engine keeps Rapier’s defaults for any rate you omit.
 

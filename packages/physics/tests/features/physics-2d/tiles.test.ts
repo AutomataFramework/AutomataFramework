@@ -123,3 +123,17 @@ test('the scene reads body2D, ignores far scenery and builds the same map from a
   addTilemapColliders2D(simulation, 'yard')
   expect(hit()).toEqual(before)
 })
+test('a standalone tilemap collides even when its layer names a plane', () => {
+  const game = empty()
+  try {
+    const map = floor()
+    const named = { ...map, layers: [{ ...map.layers[0]!, plane: 'play' }] }
+    const ground = () => worldQuery2D(game.own).ground({ x: 8, y: -8 }, 16)
+    addTilemapColliders2D(game.own, named)
+    expect(ground()?.body).toBe('tilemap:yard')
+    addTilemapColliders2D(game.own, named, { tilemapLayers: ['path'] })
+    expect(ground()?.distance).toBeCloseTo(8)
+  } finally {
+    game.own.destroy()
+  }
+})

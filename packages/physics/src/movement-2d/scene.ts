@@ -11,17 +11,20 @@ import { addTilemapColliders2D } from '../bodies-2d/tiles.ts'
 export function activeScene(simulation: Simulation) {
   const finder = simulation.plan.subjects.find((subject) => 'scene2D' in subject)
   if (finder && 'scene2D' in finder && typeof finder.scene2D === 'string')
-    return simulation.content<Scene2D>('scene2D', finder.scene2D)
+    return simulation.content<DeepReadonly<Scene2D>>('scene2D', finder.scene2D)
 }
 
-export function addSceneBodies2D(source: PhysicsSource, scene: DeepReadonly<Scene2D>) {
+export function addSceneBodies2D(source: PhysicsSource, scene: Readonly<Scene2D>): void
+export function addSceneBodies2D(source: PhysicsSource, scene: DeepReadonly<Scene2D>): void
+export function addSceneBodies2D(source: PhysicsSource, scene: Readonly<Scene2D> | DeepReadonly<Scene2D>) {
   const live = liveWorld2D(source)
   const previous = live.scene
   live.planes = scene.planes
   const next = new Map<string, string>()
   for (const object of scene.objects) {
-    const body = object.components?.body2D
-    const component = object.components?.characterController2D
+    const components = object.components as Readonly<Record<string, unknown>> | undefined
+    const body = components?.body2D
+    const component = components?.characterController2D
     if (!body && !component) continue
     if (body && component) throw Error('A character supplies its own body: ' + object.id)
     const file = component ? characterController2D.parse(component).movement : undefined

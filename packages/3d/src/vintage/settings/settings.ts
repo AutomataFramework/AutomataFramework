@@ -42,6 +42,7 @@ export type VintageSettings3D = {
   modelTextures?: Readonly<Record<number, TextureSource3D>>
   pointLights?: readonly PointLight3D[]
   contactPools?: readonly ContactPool3D[]
+  shadows?: boolean
   sun?: Sun3D | undefined
   time?: () => number
   lessMotion?: boolean

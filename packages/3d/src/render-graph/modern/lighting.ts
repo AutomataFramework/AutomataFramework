@@ -34,6 +34,7 @@ function probeRows(draw: Float32Array, reduced: Float32Array) {
 }
 
 type Surface = {
+  castsShadow?: boolean
   stencil?: import('../../materials/material.ts').StencilState3D | undefined
   geometry: BufferGeometry
   id: number
@@ -47,6 +48,7 @@ export type View = {
   lights: Float32Array<ArrayBuffer>
   surfaces: readonly Surface[]
   dynamic?: boolean
+  orthographic?: boolean
   deband?: boolean
   clear?: [number, number, number, number]
   transparent?: Scene
@@ -55,7 +57,12 @@ export type View = {
   shadowViews: readonly Float32Array[]
 }
 
-export function clusters(owner: RenderOwner, lights: View['lights'], limit: number): RenderNode3D {
+export function clusters(
+  owner: RenderOwner,
+  lights: View['lights'],
+  limit: number,
+  orthographic = false,
+): RenderNode3D {
   const width = 128
   const words = 4096 * Math.ceil(limit / 32)
   const records = owner.buffer('lamps', 'storage', lights, 4)
@@ -67,7 +74,7 @@ export function clusters(owner: RenderOwner, lights: View['lights'], limit: numb
     writes: ['grid'],
     compute: 'optional',
     build({ compute }) {
-      compute(lightClusters(records.attribute, grid.attribute, limit))
+      compute(lightClusters(records.attribute, grid.attribute, limit, orthographic))
       // The shared forward shader reads the same four bytes on both devices.
       const cells = storage(grid.attribute, 'uint').toReadOnly()
       const word = cells.element(int(screenCoordinate.y).mul(width).add(int(screenCoordinate.x)))
@@ -102,6 +109,7 @@ function surfaces(owner: RenderOwner, settings: LightingSettings, view: View, la
   const prepared: (Surface | undefined)[] = []
   const refresh: (() => void)[] = []
   function visible(index: number) {
+    if (layer !== undefined && view.surfaces[index]?.castsShadow === false) return
     if (layer !== undefined && view.casters && !view.casters(index, layer)) return
     return view.surfaces[index]
   }
@@ -134,8 +142,9 @@ function surfaces(owner: RenderOwner, settings: LightingSettings, view: View, la
       if (!surface) continue
       const { geometry, inputs, id, features, stencil, source = modernScene } = surface
       const choice = forwardChoice(settings, source, layer !== undefined)
+      if (view.orthographic && source.features.includes('ORTHOGRAPHIC')) choice.features.push('ORTHOGRAPHIC')
       for (const feature of features ?? [])
-        if (layer === undefined || feature === 'INSTANCES') choice.features.push(feature)
+        if (layer === undefined || feature === 'INSTANCES' || feature === 'LINEAR') choice.features.push(feature)
       if (view.deband && layer === undefined && !choice.features.includes('HDR')) choice.features.push('DEBAND')
       const program = owner.programs.program(source, choice, layer === undefined && stencil ? { stencil } : {})
       const mesh = pool.add(geometry, program.material)
@@ -202,7 +211,8 @@ export function lightingNodes(owner: RenderOwner, settings: LightingSettings, vi
   const { shadowCascades, hdr, clusteredLights } = settings
   const width = settings.shadowSize * tileScale
   lightBlock(settings, view.lights)
-  if (clusteredLights && owner.gpu.api === 'webgpu') nodes.push(clusters(owner, view.lights, settings.lights))
+  if (clusteredLights && owner.gpu.api === 'webgpu')
+    nodes.push(clusters(owner, view.lights, settings.lights, view.orthographic))
   const local = Math.min(settings.localShadows, Math.floor((view.shadowViews.length - shadowCascades) / 6))
   const layers = shadowCascades + Math.ceil(local / 4)
   const { columns, size } = shadowAtlas(width, layers, owner.gpu.limits.maxTextureSize)

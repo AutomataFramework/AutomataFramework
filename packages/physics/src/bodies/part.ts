@@ -3,7 +3,7 @@ import { count, distance, finishWalks, saveCharacters, loadCharacters, movementF
 import { liveWorld, type Character3D } from '../world/world.ts'
 import { floatingSchema3D, movementSchema3D } from '../world/movement.ts'
 import type { PhysicsSource } from '../world/world.ts'
-import { snapshot } from '../shared/snapshot.ts'
+import { loadSnapshot, snapshot } from '../shared/snapshot.ts'
 import { kind, hostOf, group, sharedObject, type Module, type Simulation } from '@automataframework/core'
 import type { PhysicsEngine3D } from '../world/engine.ts'
 import { physics3D, type PhysicsSettings3D } from '../world/settings.ts'
@@ -62,20 +62,6 @@ function save(source: PhysicsSource): SavedPhysics3D {
   }
 }
 
-function load(source: PhysicsSource, saved: unknown) {
-  if (saved === null) return
-  if (!saved || typeof saved !== 'object' || !('format' in saved) || saved.format !== 1)
-    throw new Error('This is not a save this game can read.')
-  try {
-    const data = savedWorld.parse(saved)
-    restoreWorld(source, data)
-    loadTouches(source, data)
-    loadCharacters(liveWorld(source), data, (entry) => entry.capsule.id)
-  } catch {
-    throw new Error('This save is damaged and cannot be read.')
-  }
-}
-
 export function physicsModule3D(
   engine: PhysicsEngine3D,
   settings: (simulation: Simulation) => PhysicsSettings3D = () => ({}),
@@ -91,7 +77,12 @@ export function physicsModule3D(
     load(saved, simulation) {
       const own = create(simulation)
       try {
-        load(own, saved)
+        loadSnapshot(saved, (value) => {
+          const data = savedWorld.parse(value)
+          restoreWorld(own, data)
+          loadTouches(own, data)
+          loadCharacters(liveWorld(own), data, (entry) => entry.capsule.id)
+        })
         return own
       } catch (error) {
         stopWorld(own)

@@ -1,5 +1,7 @@
+import { spriteComponent, sortingLayers } from './sprite.ts'
 import {
   type ContentKind,
+  type FieldChange,
   changeEach,
   changeFields,
   contentValue,
@@ -21,6 +23,7 @@ function sceneShape(components: Record<string, zod.ZodType>) {
   const objects = objectsOf(components)
   return zod.strictObject({
     ...envelope('scene3D', 2, id),
+    sortingLayers,
     prefabs: zod.record(id, zod.strictObject({ objects })).default({}),
     objects,
   })
@@ -31,10 +34,20 @@ function prefabShape(components: Record<string, zod.ZodType>) {
 export type Scene3D = zod.input<ReturnType<typeof sceneShape>>
 export type Prefab3D = zod.input<ReturnType<typeof prefabShape>>
 
-const nameShapes = changeFields({ components: changeFields({ body3D: changeFields({ shapes: withIds('shape') }) }) })
-const nameObjects = changeFields({
-  objects: changeEach((item) => changeFields({ overrides: changeEach(nameShapes) })(nameShapes(item))),
-})
+function changeBodies(change: FieldChange) {
+  const components = changeFields({ body3D: change })
+  const patch = changeFields({ components })
+  const objects = changeEach(changeFields({ components, overrides: changeEach(patch) }))
+  return changeFields({ objects, prefabs: changeEach(changeFields({ objects })) })
+}
+const nameShapes = changeBodies(changeFields({ shapes: withIds('shape') }))
+// Both current file formats can contain Rapier names, even in partial prefab overrides.
+const upgradeBodyTypes = changeBodies(
+  changeFields({
+    type: (type) => (type === 'fixed' ? 'static' : type === 'dynamic' ? 'rigidbody' : type),
+  }),
+)
+
 /** The name of the closest thing with an id around a place in the file. */
 function nameAround(file: unknown, path: readonly PropertyKey[]) {
   let value = file
@@ -77,25 +90,37 @@ function explain(issue: zod.core.$ZodIssue, file: unknown) {
   return { path: [...path, key], ...invalid(key, 'Remove the unknown field.') }
 }
 export function sceneKind3D(options: Options = {}): ContentKind<Scene3D> {
-  const components = { material3D: materialComponent, ...options.components, light3D: lightSchema3D }
+  const components = {
+    sprite3D: spriteComponent,
+    material3D: materialComponent,
+    ...options.components,
+    light3D: lightSchema3D,
+  }
   return kind<Scene3D>({
     name: 'scene3D',
     format: 2,
     path: 'content/{id}.json',
     schema: sceneShape(components),
-    upgrades: { 1: (file) => changeFields({ prefabs: changeEach(nameObjects) })(nameObjects(file)) },
+    upgrades: { 1: nameShapes },
+    fromLegacy: upgradeBodyTypes,
     moreReferences: prefabReferences,
     check: (file, project) => [...checkLinks(file, project, components), ...checkLights(file, project)],
     explain,
   })
 }
 export function prefabKind3D(options: Options = {}): ContentKind<Prefab3D> {
-  const components = { material3D: materialComponent, ...options.components, light3D: lightSchema3D }
+  const components = {
+    sprite3D: spriteComponent,
+    material3D: materialComponent,
+    ...options.components,
+    light3D: lightSchema3D,
+  }
   return kind<Prefab3D>({
     name: 'prefab3D',
     format: 1,
     path: 'content/{id}.json',
     schema: prefabShape(components),
+    fromLegacy: upgradeBodyTypes,
     moreReferences: prefabReferences,
     check: (file, project) => [...checkLinks(file, project, components), ...checkLights(file, project)],
     explain,

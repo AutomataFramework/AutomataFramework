@@ -1,3 +1,4 @@
+import { rigFields, projectionSchema } from './fields.ts'
 import {
   type ContentKind,
   type FieldUnit,
@@ -54,6 +55,7 @@ const tiers = z
     message: 'must put near below middle and middle below far',
   })
 const shoulderSchema = z.strictObject({
+  projection: projectionSchema.optional(),
   fieldOfView: fieldOfView(52),
   restTier: field(z.enum(['middle', 'far']).default('middle'), { label: 'Usual distance' }),
   tiers: tiers.prefault({}),
@@ -81,6 +83,7 @@ const shoulderSchema = z.strictObject({
 const degreesPerRadian = 57.29577951308232
 const fastestTurn = 20
 const orbitSchema = z.strictObject({
+  projection: projectionSchema.optional(),
   distance: amount('Distance', 'metre', 5),
   pitch: pitch('Pitch', -20),
   yaw: field(z.number().min(-180).max(180).default(0), { label: 'Yaw', unit: 'degree', control: 'angle' }),
@@ -99,8 +102,25 @@ const orbitSchema = z.strictObject({
   pitchLow: pitch('Lowest pitch', -80),
   pitchHigh: pitch('Highest pitch', -5),
 })
+// Zod's partial() still supplies each missing field's default. An override must inherit it from the rig.
+function overrides(schema: z.ZodObject) {
+  const fields: Record<string, z.ZodType> = {}
+  for (const [key, value] of Object.entries(schema.shape)) {
+    fields[key] =
+      value instanceof z.ZodDefault ? (value.unwrap() as z.ZodType).optional().meta(value.meta() ?? {}) : value
+  }
+  return z.strictObject(fields)
+}
+export const modeOverrides = z.union([
+  overrides(orbitSchema),
+  overrides(shoulderSchema.omit({ tiers: true })).extend({ tiers: overrides(tiers).optional() }),
+  rigFields.firstPerson.unwrap(),
+  rigFields.rail.unwrap(),
+  rigFields.fixed.unwrap(),
+])
 const settings = z.strictObject({
-  format: field(z.literal(2), { label: 'Format', control: 'hidden' }),
+  ...rigFields,
+  format: field(z.literal(3), { label: 'Format', control: 'hidden' }),
   id: field(z.string().min(1).optional(), { label: 'Id' }),
   uid: fileUid,
   kind: field(z.literal('cameras3D').optional(), { label: 'Kind', control: 'hidden' }),
@@ -150,15 +170,16 @@ function inDegrees(file: unknown) {
 
 export const camerasKind3D: ContentKind<CameraSettings3D> = kind({
   name: 'cameras3D',
-  format: 2,
+  format: 3,
   path: 'config/{id}.json',
   schema: settings,
-  upgrades: { 1: inDegrees },
+  moreReferences: ({ rail }) => (rail?.id ? [{ kind: 'path3D', id: rail.id, path: ['rail', 'id'] }] : []),
+  upgrades: { 1: inDegrees, 2: (file) => file },
   explain(issue, file) {
     const path = [...issue.path, ...(issue.code === 'unrecognized_keys' ? issue.keys.slice(0, 1) : [])]
     const name = path.join('.')
     // An older file is told the limit in the unit that it is written in.
-    const inRadians = name === 'orbit.turnSpeed' && (file as { format?: unknown }).format !== 2
+    const inRadians = name === 'orbit.turnSpeed' && Number((file as { format?: unknown }).format ?? 1) === 1
     const said = inRadians && issue.code === 'too_big' ? { ...issue, maximum: fastestTurn } : issue
     return { path, message: `"${name || 'cameras'}" ${requirement(said)}.`, fix: '' }
   },
@@ -166,6 +187,8 @@ export const camerasKind3D: ContentKind<CameraSettings3D> = kind({
 
 /** Settings written in code. Without a `format` line they are format 1, so `turnSpeed` is in radians per second. */
 export function cameras3D(data: unknown = {}): CameraSettings3D {
-  const { look, shoulder, orbit, blend, aimHelp, photo } = contentValue(camerasKind3D, data)
-  return { look, shoulder, orbit, blend, aimHelp, photo }
+  const parsed = contentValue(camerasKind3D, data)
+  return Object.fromEntries(
+    Object.entries(parsed).filter(([key]) => !['kind', 'id', 'format', 'uid'].includes(key)),
+  ) as CameraSettings3D
 }

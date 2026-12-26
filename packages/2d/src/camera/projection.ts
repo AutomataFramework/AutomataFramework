@@ -29,6 +29,8 @@ export function sortLayers(scene?: DeepReadonly<Scene2D>) {
     layers.set(plane.id, {
       order: index - origin,
       parallax: plane.parallax,
+      castsShadow: plane.castsShadow,
+      receivesLight: plane.receivesLight,
       depth: plane.depth ?? plane.parallax - 1,
       ...(rgb && plane.haze ? { haze: [...rgb, plane.haze] } : {}),
     })

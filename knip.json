@@ -4,11 +4,12 @@
     ".": {
       "entry": [
         "scripts/*.ts",
+        "examples/lit2d/src/main.ts",
         "tests/**/*.test.ts",
         "tests/consumers/*/game.ts",
         "tests/fixtures/external-extension/*.ts"
       ],
-      "project": ["scripts/**/*.ts", "tests/**/*.ts"]
+      "project": ["scripts/**/*.ts", "tests/**/*.ts", "examples/**/*.ts"]
     },
     "packages/*": {
       "entry": ["src/index.ts", "src/bin.ts", "tests/**/*.test.ts", "tests/**/*.spec.ts"],
@@ -55,7 +56,7 @@
       "project": ["src/**/*.ts", "tests/**/*.ts"]
     },
     "packages/physics": {
-      "entry": ["src/{index,kinds,2d}.ts", "tests/**/*.test.ts", "tests/journeys/*.spec.ts", "tests/lib/bundles.ts"],
+      "entry": ["src/{index,kinds,2d}.ts", "tests/**/*.test.ts", "tests/journeys/*.spec.ts"],
       "project": ["src/**/*.ts", "tests/**/*.ts"]
     },
     "packages/3d": {
@@ -63,13 +64,15 @@
         "src/{index,scene,bake,vintage,modern,gpu}.ts",
         "tests/**/*.test.ts",
         "tests/**/*.spec.ts",
+        "examples/hd2d/src/play.ts",
+        "examples/bounce.ts",
         "tests/features/figures/wave.ts",
         "tests/lib/blockout/browser.ts",
         "tests/lib/retro-rooms/browser.ts",
         "tests/fixtures/camera-yard/browser.ts",
         "tests/fixtures/orbit-room/browser.ts"
       ],
-      "project": ["src/**/*.ts", "tests/**/*.ts"]
+      "project": ["src/**/*.ts", "tests/**/*.ts", "examples/**/*.ts"]
     },
     "packages/extensions": {
       "entry": ["src/entries/**/*.ts", "tests/**/*.test.ts"],

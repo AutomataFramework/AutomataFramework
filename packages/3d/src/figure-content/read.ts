@@ -1,17 +1,18 @@
-import { checkFile, type LoadedManifest, type Result } from '@automataframework/core'
+import { checkFile, closestNames, type LoadedManifest, type Result } from '@automataframework/core'
 import { boneNames3D } from '../rig/names.ts'
 import { bindClip3D, type Clip3D } from '../rig/clips.ts'
 import { readClips3D } from '../models/clips.ts'
 import type { SkinModel3D } from '../models/skins.ts'
 import { readPrimitives3D } from '../models/model.ts'
 import { readRig3D, type Rig3D } from '../rig/rig.ts'
-import { figureKinds3D, type FigureFile3D } from './schema.ts'
+import { figureKinds3D, type BoneSocket3D, type FigureFile3D } from './schema.ts'
 
 export type Figure3D = {
   id: string
   surface: 'mesh' | 'splat'
   model: string
   names?: ReturnType<typeof boneNames3D>
+  sockets?: readonly BoneSocket3D[]
   rig: Rig3D
   clips: ReadonlyMap<string, Clip3D>
 }
@@ -23,6 +24,7 @@ export function readFigure3D(
   file: FigureFile3D,
   models: Readonly<Record<string, SkinModel3D>>,
   paths: Readonly<Record<string, string>>,
+  figurePath = `content/${file.id}.json`,
 ): Result<Figure3D> {
   const { id, surface, model } = file
   const names = boneNames3D(file.rig.names, file.rig.joints)
@@ -31,6 +33,16 @@ export function readFigure3D(
   if (!Object.hasOwn(models, model) || !models[model]) return missing(model)
   const rig = readRig3D(models[model], paths[model] ?? model, names)
   if (!rig.ok) return rig
+  for (const socket of file.sockets ?? []) {
+    if (rig.value.joints.some((joint) => joint.name === socket.joint)) continue
+    const known = rig.value.joints.map((joint) => joint.name)
+    return failure(
+      figurePath,
+      `Socket "${socket.id}" on figure "${id}" uses unknown joint "${socket.joint}".` +
+        closestNames(socket.joint, known),
+      'Use a joint name from the figure’s rig.',
+    )
+  }
   const clips = new Map<string, Clip3D>()
   const sources = new Set(file.clips?.map((entry) => entry.model ?? model) ?? [model])
   for (const key of sources) {
@@ -51,7 +63,10 @@ export function readFigure3D(
       clips.set(name, { ...bound.value, name, loop })
     }
   }
-  return { ok: true, value: { id, surface, model, names, rig: rig.value, clips } }
+  return {
+    ok: true,
+    value: { id, surface, model, names, rig: rig.value, clips, ...(file.sockets && { sockets: file.sockets }) },
+  }
 }
 const unreadable = (path: string) =>
   failure(path, `Could not read ${path}.`, 'Check the file and its path in automata.json.')
@@ -110,8 +125,8 @@ export async function loadFigures3D(
       }),
   )
   for (const result of results) if (result) return result
-  for (const file of files) {
-    const figure = readFigure3D(file, models, paths)
+  for (const [index, file] of files.entries()) {
+    const figure = readFigure3D(file, models, paths, entries[index]!.path)
     if (!figure.ok) return figure
     figures.set(file.id, figure.value)
   }

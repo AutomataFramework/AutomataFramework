@@ -44,7 +44,7 @@ export function feedback(simulation: Simulation, one: Feedback): void {
     item.strength = clamp(item.strength)
   }
   if (item.type === 'rumble') item.milliseconds = clamp(Math.round(item.milliseconds) || 1, 1, 1000)
-  const tick = runOf(simulation).status === 'running' ? simulation.state.tick : undefined
+  const tick = runOf(simulation).inTick() ? simulation.state.tick : undefined
   simulation.emit(feedbackQueue, { tick, item })
 }
 

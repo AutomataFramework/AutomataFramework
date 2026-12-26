@@ -20,7 +20,7 @@ const objects = [
   { id: 'coin-2', position2D: { x: 260, y: 140 } },
   { id: 'sign' },
 ]
-const yard = { format: 1, id: 'yard', kind: 'scene2D', objects }
+const yard = { format: 1, id: 'yard', kind: 'scene2D', objects } as const
 const manifest = {
   format: 1,
   id: 'game',
@@ -105,4 +105,17 @@ test('a scene file with a wrong field or two things of one name is refused', asy
   expect(scene2D.schema.safeParse(yard).success).toBe(true)
   for (const scene of wrong) expect(scene2D.schema.safeParse(scene).success).toBe(false)
   expect(running({}, {}, wrong.at(-1))).rejects.toThrow('Two things are called "coin"')
+})
+
+test('a scene keeps its light and filter settings and each step has a unique id', () => {
+  const snap = { id: 'ink', name: 'paletteSnap', settings: { palette: 'dusk' }, on: false }
+  const light = { type: 'sun', id: 'sky', direction3D: { x: 0, y: 0, z: 1 }, colour: '#ffffff', lux: 20000 }
+  const scene = {
+    ...yard,
+    atmosphere: 'sunset',
+    filters: [snap],
+    objects: [{ id: 'sun', components: { light3D: light } }],
+  }
+  expect(scene2D.schema.parse(scene)).toEqual(scene)
+  expect(scene2D.schema.safeParse({ ...scene, filters: [snap, snap] }).success).toBe(false)
 })

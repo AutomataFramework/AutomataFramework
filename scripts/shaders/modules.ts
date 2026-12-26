@@ -1,3 +1,7 @@
+import { paletteSnap } from '../../packages/core/src/render/shaders/palette-snap.ts'
+import { vintageSprite } from '../../packages/3d/src/shaders/vintage/figures/sprite.ts'
+import { modernSprite } from '../../packages/3d/src/shaders/modern/figures/sprite.ts'
+import { plainSprite } from '../../packages/3d/src/shaders/plain/sprite.ts'
 import { crtScreen, lcdScreen } from '../../packages/core/src/render/shaders/display.ts'
 import {
   depthReader,
@@ -69,12 +73,16 @@ const modules: Record<string, Module> = {
   litSurface: { source: litSurface, targets: ['rgba8unorm', 'depth24plus'], geometry: () => 'mesh' },
   depthReader: { source: depthReader, ...step },
   grade: { source: grade, ...step },
+  paletteSnap: { source: paletteSnap, ...step },
   crtScreen: { source: crtScreen, ...step },
   lcdScreen: { source: lcdScreen, ...step },
   targetWriter: { source: targetWriter, targets: surface, geometry: () => 'screen' },
   automataLook: { source: automataLook, ...step },
   plainLook: { source: plainLook, ...step },
   quadCard: { source: quadCard, targets: [], geometry: () => 'sprite2D', state: quadState },
+  plainSprite: { source: plainSprite, targets: surface, geometry: () => 'sprite2D' },
+  vintageSprite: { source: vintageSprite, targets: surface, geometry: () => 'sprite2D' },
+  modernSprite: { source: modernSprite, ...forward('sprite2D') },
   plainCard: { source: plainCard, targets: surface, geometry: () => 'card' },
   plainScene: { source: plainScene, targets: surface, geometry: () => 'mesh' },
   plainMesh: {
@@ -132,6 +140,7 @@ async function buildCompute(owner: RenderOwner) {
   const scene = owner.texture('scene', { width: 8, height: 8, format: 'rgba8unorm', use: ['read'], filter: 'linear' })
   const steps = [
     ...[16, 64, 256].map((limit) => lightClusters(records.attribute, grid.attribute, limit)),
+    ...[16, 64, 256].map((limit) => lightClusters(records.attribute, grid.attribute, limit, true)),
     countLight(scene.texture, bins.attribute, 4, 4),
     resolveLight(bins.attribute),
   ]

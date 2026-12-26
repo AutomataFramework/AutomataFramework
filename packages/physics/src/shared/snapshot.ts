@@ -69,6 +69,17 @@ export function saveSnapshot(live: Handles & { world: EngineWorld }): Required<W
   return copySnapshot(live.saved)
 }
 
+export function loadSnapshot(saved: unknown, restore: (data: object) => void) {
+  if (saved === null) return
+  if (!saved || typeof saved !== 'object' || !('format' in saved) || saved.format !== 1)
+    throw new Error('This is not a save this game can read.')
+  try {
+    restore(saved)
+  } catch {
+    throw new Error('This save is damaged and cannot be read.')
+  }
+}
+
 export function restoreSnapshot<World extends EngineWorld, Raw extends { free(): void }>(
   live: Handles & { world: World },
   saved: WorldSnapshot,

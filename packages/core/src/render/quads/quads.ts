@@ -18,7 +18,17 @@ export type QuadPicture = {
 }
 
 export type Quad = {
-  layer?: { order: number; depth: number; haze?: readonly number[] } | undefined
+  options?: import('../../view/quad.ts').QuadOptions | undefined
+  layer?:
+    | {
+        parallax?: number
+        castsShadow?: boolean
+        receivesLight?: boolean
+        order: number
+        depth: number
+        haze?: readonly number[]
+      }
+    | undefined
   picture: QuadPicture
   cutout: number
   order: number
@@ -31,7 +41,7 @@ export type Quad = {
   tint: number
   alpha: number
 }
-function geometryFor(count: number) {
+export function geometryFor(count: number) {
   const capacity = 2 ** Math.ceil(Math.log2(count))
   return programGeometry('sprite2D', {
     centre: Array.from({ length: capacity * 3 }, () => 0),

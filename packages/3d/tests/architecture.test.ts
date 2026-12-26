@@ -60,8 +60,10 @@ const sceneParts = new Set([
   'rig',
   'pose',
   'figure-content',
+  'camera-content',
   'cameras',
   'camera-modes',
+  'camera-rig',
   'effects',
   'light',
   'built-scene',
@@ -70,6 +72,7 @@ const sceneParts = new Set([
 const bakeParts = new Set(['bake', 'bake-write'])
 const drawingParts = new Set([
   'surfaces',
+  'sprites',
   'motion',
   'draw',
   'material-draw',
@@ -80,6 +83,7 @@ const drawingParts = new Set([
   'render-graph/order',
   'render-graph/modern',
   'filters',
+  'stage/cards',
   'stage/pipelines',
   'stage',
   'render-graph/geometry',
@@ -132,7 +136,7 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
         const path = resolve(dirname(file), name)
         const target = domain(path)
         if (look) {
-          const entry = ['stage', 'module', 'figure-draw'].includes(target)
+          const entry = ['stage', 'module', 'figure-draw', 'sprites'].includes(target)
             ? relative(source, path).split(sep).join('/')
             : target
           expect(
@@ -146,6 +150,7 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
               'shaders',
               'look',
               'appearance',
+              'sprites/batch.ts',
               'figure-draw/render/geometry.ts',
               'look-definition',
               'figure-draw/render/shared.ts',
@@ -186,7 +191,7 @@ test('CAM-2 no workspace package depends on klipp', () => {
     expect(read(resolve(root, '../..', path))).not.toContain('@pmndrs/klipp')
   }
 })
-const cameraParts = new Set(['cameras', 'camera-modes', 'light'])
+const cameraParts = new Set(['camera-content', 'cameras', 'camera-modes', 'camera-rig', 'light'])
 test('CAM-3 and BFY-16 light areas and camera calculations have no platform trig or shared mutable state', () => {
   const problems: string[] = []
   for (const file of files(source).filter(

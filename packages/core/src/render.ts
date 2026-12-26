@@ -1,6 +1,7 @@
 export { applyStencil } from './render/state/stencil.ts'
 export { targetSet } from './render/pictures/targets.ts'
 export { filterSteps, filterStep, filterRunner } from './render/filters/runner.ts'
+export { paletteSnapFilter } from './render/filters/palette.ts'
 export { gradeFilter, crtFilter, lcdFilter } from './render/filters/filters.ts'
 export type * from './view/filters.ts'
 // `@automataframework/core/render`: the one `three` renderer of a canvas. The main entry never imports this file,
@@ -20,5 +21,5 @@ export { targetWriter } from './render/shaders/target-writer.ts'
 export type * from './render/contract/types.ts'
 
 export type { GradeControl, GradeSettings } from './colour/grade.ts'
-export { quads, quadPipelines, type Quad, type QuadPicture } from './render/quads/quads.ts'
+export { geometryFor as quadGeometry, quads, quadPipelines, type Quad, type QuadPicture } from './render/quads/quads.ts'
 export { quadCard, quadState, quadMaterial } from './render/shaders/quad-card.ts'

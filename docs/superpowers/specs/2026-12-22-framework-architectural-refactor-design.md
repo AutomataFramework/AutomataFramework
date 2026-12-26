@@ -2,7 +2,7 @@
 
 - **Status:** Draft for a hard spec audit. No code has been written.
 - **Amended 2026-12-23:** one `three` renderer for 2D and 3D takes the place of PixiJS and of the framework's own GPU layer (A14). Golden pictures may be recorded again for that swap, and numbers may not (A15). Outside packages are chosen by measurement (A16). Phases 0 and 1 had merged by then and phase 2 goes on as written. The amendment changes phase 3, phase 3b and the roadmap after Gate A. Its sources are `docs/superpowers/audits/three-renderer-spike/README.md` and `docs/superpowers/audits/dependency-replacement-audit/README.md`. Two independent audits then read the amendment, and one of them ran the pinned packages. Their findings are in section 3.11 and in the rules they led to. They split two units of phase 3, so the spec had 84 units then.
-- **Amended 2026-12-24:** one sprite, three shading modes and one light model (A17). A sprite is a textured quad in the world, on a 2D stage and in a 3D scene alike. Every material and every drawn thing is `lit`, `unlit` or `raw`. The light of a 2D game is the light of a look, so the second light pipeline that the first drafts planned for `2d` is withdrawn: `Atmosphere2D`, `lamp2D` and `LightNode2D` were plans and never code. The amendment adds three units, A-24e, A-25j and A-25k, and changes the work of A-25c. A-24d and its record under rule P3 stay as they were written. The spec had 87 units then.
+- **Amended 2026-12-24:** one sprite, three shading modes and one light model (A17). A sprite is a textured quad in the world, on a 2D stage and in a 3D scene alike. Every material and every drawn thing is `lit`, `unlit` or `raw`. The light of a 2D game is the light of a look, so the second light pipeline that the first drafts planned for `2d` is withdrawn. Its atmosphere, lamp and light node were never code. The amendment adds three units, A-24e, A-25j and A-25k, and changes the work of A-25c. A-24d and its record under rule P3 stay as they were written. The spec had 87 units then.
 - **Amended 2026-12-24, second part:** five more owner decisions (A18 to A22). The state of a game is held in Nano Stores that belong to its simulation, which takes back rule S14 (A18). The camera library `@pmndrs/klipp` draws the camera behind one adapter, and the simulation keeps its own camera numbers (A19). One command makes a file of any content kind and one deletes it, and an optional `scaffold_code` writes the first lines of a system, a shader or a module (A20). Three packages and the shared names lose a `3D` that says nothing, in one unit right before the front door (A21). Every public example speaks all six languages, and a public 2D sample game stands beside the 3D one (A22). The amendment adds two units, A-13b and A-33b, and gives A-26, A-30a, A-31, A-34 and A-35 more work or one more need under their old ids. The spec had 89 units then.
 - **Amended 2026-12-24, third part:** an independent plan audit read both parts of that day, and this part folds its findings in. A thing in a store keeps one name, so it still moves smoothly, and `findSubject` and `placeSubject` read and write through a store (rule S32, points 9 and 10). The nested store comes from `@nanostores/deepmap`, pinned at exactly 1.0.0, which the owner approved, because `nanostores` 1.5.5 marks its own `deepMap` as deprecated. The value that a store hands out is read only. The adapter of the camera library is a unit of its own, A-26b, and a rig asks for every part of the library by name. The MCP tools carry the plain names of the live ones. The spec had 90 units then.
 - **Amended 2026-12-24, fourth part:** one more owner decision (A23). 2D physics is the 2D build of Rapier, and a game opts into it through the new entry `@automataframework/physics/2d`. A body is `static`, `rigidbody` or `kinematic`, in 2D and in 3D. The floating capsule is the one default character controller of both, with a side view and a top-down mode in 2D. So the pure TypeScript mover that the first form of section 3.8 planned is withdrawn: `PlatformerBody2D`, `PlatformerSettings2D`, `MovingPlatform2D` and `movePlatformer2D` were plans and never code. A-25d gets other work under its old id and is sized L. The controller is a unit of its own, A-25l. The spec had 91 units then.
@@ -1881,7 +1881,7 @@ export declare function copyBackBuffer2D(renderer: Renderer, copy?: BackBuffer2D
 
 **S31. One sprite, on a 2D stage and in a 3D scene (A17).** A sprite is a textured quad that stands in the world. `drawSprite2D` puts it on the 2D stage, in pixels. `drawSprite3D` puts it into a 3D scene, in metres (section 5.6). Both hand the same quad to one batch in `core/render`, and one shader draws it. There is no second sprite and no `Material2D`. A sprite that wants more than its picture names a `shader` file, or the one `Material3D`.
 
-The first drafts planned a light pipeline of its own for 2D in this section, with the kind `atmosphere2D`, the trait `lamp2D` and the type `LightNode2D`. A17 withdraws it. None of the three was ever code. A lit sprite takes the light of a look, and the table below says where each part of the old plan went.
+The first drafts planned a light pipeline of its own for 2D in this section, with an atmosphere kind, a lamp trait and a light node type. A17 withdraws it. None of the three was ever code. A lit sprite takes the light of a look, and the table below says where each part of the old plan went.
 
 ```ts
 /** How a drawn thing takes light. Rule S30 in section 5.1. In `core`. */
@@ -1963,9 +1963,9 @@ export declare const waterShader2D: ShaderSource
 
 | The first plan | Now |
 | --- | --- |
-| `atmosphere2D` with `hazeColour` | `hazeColour` of the `scene2D` (section 3.9). The stage mixes it into each card of a plane by the `haze` of that plane. It is a feature of the quad shader and no pass. |
+| A separate atmosphere with `hazeColour` | `hazeColour` of the `scene2D` (section 3.9). The stage mixes it into each card of a plane by the `haze` of that plane. It is a feature of the quad shader and no pass. |
 | `ambientColour` and `keyLight` | The sky and the `sun` of the `atmosphere3D`. `shadowLength` follows from the direction of the sun and the depths of the planes. |
-| The trait `lamp2D` | The component `light3D`, with a point or a spot light |
+| The lamp trait | The component `light3D`, with a point or a spot light |
 | `planes-2d`, with a normal picture for each plane | `normalMap` of the sprite, and the rule for `<id>-normal` |
 | `shadows-2d` | The shadow maps of the look, with `cutout` and `castsShadow` |
 | `occluders-2d` | `occluder2D` as an unseen shape in the same shadow maps |
@@ -1973,8 +1973,8 @@ export declare const waterShader2D: ShaderSource
 | `water-2d` | `waterShader2D` on a quad with `backBuffer2D` (unit A-25i) |
 | `bloom-2d` | `bloom` in the `passes` of the look |
 | `palette-snap-2d` | `paletteSnapFilter`, a `ScreenFilter` (section 5.7) |
-| `LightPasses2D` and `lightPresets2D` | `passes` of the `look3D` file, and `on` of each filter in a list |
-| `LightNode2D`, `lightNodes2D` and `FrameView2D` | A `ScreenFilter` in `module2D({ filters })`, or a `RenderNode3D` beside a look |
+| Separate light passes and presets | `passes` of the `look3D` file, and `on` of each filter in a list |
+| Separate light nodes and frame view | A `ScreenFilter` in `module2D({ filters })`, or a `RenderNode3D` beside a look |
 
 - Colours in palette snap are compared in Oklab with the shared `colour` functions from unit A-05a.
 - **The screen filters of a scene are a list in its file.** `filters` of a `scene2D` holds them as the list of a `look3D` does, with `settings` and `on` for each (section 5.7). The palette of a scene is the `settings` of its `paletteSnap` entry.
@@ -2409,7 +2409,7 @@ export declare function clipPicture2D(simulation: SimulationView, entity: Entity
 - Moving the camera for 600 frames at a slow speed shows no shimmer in the flicker measurement that `REVIEW.md` names.
 - Editing the coin's place in the 2D starter's scene file moves the live coin, and the recorded play with that edit replays to an equal hash.
 - A scene with no `terrains`, no `path2D`, no `group2D`, no `backBuffer2D` and no `occluder2D` gives the pictures and hashes it gave before those units. Each of the five has one test of its own (units A-25h and A-25i).
-- **One sprite and one light (A17).** A sprite that is drawn with the six fields of today gives the bytes of A-22 after A-25j, for every picture of that record. `packages/2d` imports no file of `packages/3d`. `QuadOptions`, `Shading` and `Billboard` are plain data in `core`, and no `.d.ts` at the root of a package imports `three/webgpu`. A search of `packages` and `tools` finds none of `Atmosphere2D`, `atmosphere2D`, `lamp2D`, `LightNode2D`, `lightNodes2D`, `LightPasses2D`, `lightPresets2D` and `FrameView2D`.
+- **One sprite and one light (A17).** A sprite that is drawn with the six fields of today gives the bytes of A-22 after A-25j, for every picture of that record. `packages/2d` imports no file of `packages/3d`. `QuadOptions`, `Shading` and `Billboard` are plain data in `core`, and no `.d.ts` at the root of a package imports `three/webgpu`. A search of `packages` and `tools` finds no 2D-specific names for atmosphere, lamp, light nodes, light passes, light presets or frame view (section 3.6).
 - The package stays small. `packages/2d` holds at most eight modules and stays under 3,500 source lines, shaders not counted. Going over is a sign that example code moved in.
 
 <a name="311-the-renderer-spike-pixi3d-before-any-code-a-01b"></a>

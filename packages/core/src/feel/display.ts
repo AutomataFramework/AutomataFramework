@@ -56,12 +56,13 @@ export function displayOf(simulation: Simulation) {
     const now = gameTick(simulation)
     bursts = bursts.filter(({ startTick }) => startTick < now)
     stretches = stretches.filter(({ startTick }) => startTick < now)
-    if (flashed >= now) flashed = -Infinity
+    flashed = stretches.reduce((last, item) => (item.flash ? Math.max(last, item.startTick) : last), -Infinity)
   }
   function expire() {
     const now = gameTick(simulation)
     if (bursts.length) bursts = bursts.filter(({ file, startTick }) => now - startTick < file.life * ticksPerSecond)
-    if (stretches.length) stretches = stretches.filter(({ startTick, ticks }) => now - startTick < Math.max(ticks, 18))
+    if (stretches.length)
+      stretches = stretches.filter(({ startTick, ticks }) => now - startTick < Math.max(ticks, ticksPerSecond / 3))
   }
   function prepare(renderer: Renderer) {
     const frame = renderer.shared(feelFrame)

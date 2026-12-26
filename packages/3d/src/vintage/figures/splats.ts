@@ -1,3 +1,5 @@
+import { spriteBatch } from '../../sprites/batch.ts'
+import { vintageSprite } from '../../shaders/vintage/figures/sprite.ts'
 import { figureOffset } from '../../shaders/shared/layout.ts'
 import { atmosphereOffset } from '../../shaders/vintage/light/layout.ts'
 import { origin3D, splatLod3D } from '../../figure-draw/render/shared.ts'
@@ -18,6 +20,18 @@ export function figures3D(settings: VintageSettings3D) {
     const root = origin3D(frame.projection, batch)
     const data = figureData3D(batch, frame.projection, root, settings, settings.ditherFades ? 1 : opacity)
     data[atmosphereOffset.ditherFade] = settings.ditherFades ? 1 - opacity : 0
+    const cards = spriteBatch.get(batch)
+    if (cards) {
+      data.set(cards.projection)
+      return {
+        batch,
+        vertices: geometry.vertices,
+        data,
+        shader: vintageSprite,
+        image: batch.picture,
+        blend: cards.blend,
+      }
+    }
     if (batch.joints && opacity === 1 && !splat) data[figureOffset.opacity] = 0
     const matrix = frame.projection
     const depth = matrix[3]! * root.x + matrix[7]! * root.y + matrix[11]! * root.z + matrix[15]!

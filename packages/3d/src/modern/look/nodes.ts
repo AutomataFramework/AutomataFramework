@@ -1,3 +1,4 @@
+import { modernSprite } from '../../shaders/modern/figures/sprite.ts'
 import { figureOffset, floatsPerRow } from '../../shaders/shared/layout.ts'
 import { drawView, filmLength, filmOffset } from '../../shaders/modern/frame/layout.ts'
 import { materialOffset } from '../../shaders/modern/lighting/layout.ts'
@@ -25,7 +26,7 @@ import { neutral3D } from '../baked-light/atlas.ts'
 import { probeBinding3D, irradianceVolume3D } from '../baked-light/field.ts'
 import type { Command3D } from '../pbr/vertices.ts'
 
-export const sources = [modernScene, modernMesh, modernSplat, modernPond] as const
+export const sources = [modernSprite, modernScene, modernMesh, modernSplat, modernPond] as const
 
 // An absent normal map must leave the interpolated normal unchanged.
 const flatNormal = { width: 1, height: 1, bytes: new Uint8Array([128, 128, 255, 255]) }
@@ -50,7 +51,9 @@ export function physicalNodes(
   scene: BuiltScene3D | null,
   library = false,
   assets?: ReturnType<typeof physicalAssets>,
+  orthographic = false,
 ) {
+  if (orthographic) passes = { ...passes, shadowCascades: Math.min(1, passes.shadowCascades) }
   const { width, height } = owner.targets
   const { cache, figure, meshes } = assets ?? physicalAssets(owner, passes, settings, scene)
   const { hdr, shadowCascades, skyCubeSize } = passes
@@ -104,6 +107,7 @@ export function physicalNodes(
       transparent,
       clear,
       dynamic: true,
+      orthographic,
       deband: !!settings.film?.grade?.deband,
       casters(index, layer) {
         const command = meshes[index]
@@ -129,8 +133,8 @@ export function physicalNodes(
     film.set(values)
     // A new run can reuse the graph after the owner has discarded its previous pictures.
     if (accumulated && !owner.targets.previous(accumulated)) film[filmOffset.hasPreviousFrame] = 0
-    Object.assign(clear, skyClear3D(values, hdr))
-    const cascades = lighting.update(eye, upload)
+    Object.assign(clear, orthographic ? draws.solid.background : skyClear3D(values, hdr))
+    const cascades = lighting.update(eye, upload, orthographic ? frame.camera : undefined, width / height)
     shadowViews.forEach((matrix, index) => {
       const slot = index - shadowCascades
       matrix.set(
@@ -161,7 +165,11 @@ export function physicalNodes(
       const program = owner.programs.program(
         source,
         {
-          features: [...(hdr ? ['HDR'] : settings.film?.grade?.deband ? ['DEBAND'] : []), ...(surface.features ?? [])],
+          features: [
+            ...(orthographic ? ['ORTHOGRAPHIC'] : []),
+            ...(hdr ? ['HDR'] : settings.film?.grade?.deband ? ['DEBAND'] : []),
+            ...(surface.features ?? []),
+          ],
           parameters: { lights: passes.lights },
         },
         { blend: 'over', ...(surface.stencil && { stencil: surface.stencil }) },

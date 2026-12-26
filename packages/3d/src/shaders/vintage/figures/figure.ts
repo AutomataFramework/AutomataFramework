@@ -1,3 +1,4 @@
+import { parallelEye } from '../../shared/view-position.ts'
 import { atmosphereSlots } from '../light/slots.ts'
 import { figureSlots, probeLobes, type ProbeAxis } from './slots.ts'
 import { clipTransform, figureModel, figureNormals, figureTint, figureOpacity } from '../../shared/slots.ts'
@@ -70,21 +71,24 @@ export function figureColour(
   pigment: Triple,
   bark: boolean,
   unlit: boolean,
+  finish?: ReturnType<typeof import('../../shared/sprite.ts').spriteFinish>,
+  orthographic = false,
 ) {
   const { draw } = data
   const figure = figureSlots(draw)
   const air = atmosphereSlots(draw)
+  const eye = orthographic ? parallelEye({ projection: clipTransform(draw), eye: air.eye }, world) : air.eye
   Discard(air.ditherFade.greaterThan(bayerThreshold(screenCoordinate.xy)))
-  if (unlit) return vec4(vintageGrade(pigment, world, air.eye, air.fog, air.lowSun), figureOpacity(draw))
+  if (unlit) return vec4(vintageGrade(pigment, world, eye, air.fog, air.lowSun), figureOpacity(draw))
   const normal = unitDirection(axis).toVar()
   const light = illuminate(data, world, normal, figureAmbient(draw, normal), figure.sunWeight).add(figure.glow)
-  const lit = light.mul(pigment).toVar()
+  const lit = (finish ? light.mul(finish.pigment).add(finish.emission) : light.mul(pigment)).toVar()
   const colour = bark ? figure.bark.greaterThan(0).select(barkGrain(lit, world), lit) : lit
-  return vec4(vintageGrade(colour, world, air.eye, air.fog, air.lowSun), figureOpacity(draw))
+  return vec4(vintageGrade(colour, world, eye, air.fog, air.lowSun), figureOpacity(draw))
 }
 export const vintageMesh: ShaderSource = {
   name: 'vintage mesh',
-  features: ['DEPTH_ONLY', 'UNLIT', 'INSTANCES'],
+  features: ['ORTHOGRAPHIC', 'DEPTH_ONLY', 'UNLIT', 'INSTANCES'],
   parameters: [],
   inputs: [...figureInputs, { name: 'picture', type: 'texture' }],
   build(context) {
@@ -99,7 +103,16 @@ export const vintageMesh: ShaderSource = {
       colour: Fn(() => {
         const texel = (context.input('picture') as TextureNode).sample(uv).toVar()
         Discard(figureSlots(data.draw).cutout.greaterThan(0).and(texel.a.lessThan(0.5)))
-        return figureColour(data, world, axis, pigment.mul(texel.rgb), true, context.choice.features.includes('UNLIT'))
+        return figureColour(
+          data,
+          world,
+          axis,
+          pigment.mul(texel.rgb),
+          true,
+          context.choice.features.includes('UNLIT'),
+          undefined,
+          context.choice.features.includes('ORTHOGRAPHIC'),
+        )
       })(),
     }
   },

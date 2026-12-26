@@ -1,35 +1,36 @@
+import { sceneRows } from './layout.ts'
 import type { Rows } from '../../shared/records.ts'
 
-export const rainEyeTime = (draw: Rows) => draw(4)
+export const rainEyeTime = (draw: Rows) => draw(sceneRows.colour.index)
 export const vintageSceneSlots = (draw: Rows) => ({
   get colour() {
-    return draw(4).rgb
+    return draw(sceneRows.colour.index).rgb
   },
   get opacity() {
-    return draw(4).a
+    return draw(sceneRows.colour.index).a
   },
   get hasPicture() {
-    return draw(5).w
+    return draw(sceneRows.finish.index).w
   },
   get finish() {
-    return draw(5)
+    return draw(sceneRows.finish.index)
   },
   get daylight() {
-    return draw(6).rgb
+    return draw(sceneRows.daylight.index).rgb
   },
   get rain() {
-    return draw(6).w
+    return draw(sceneRows.daylight.index).w
   },
   get regionCentre() {
-    return draw(7).xy
+    return draw(sceneRows.glowRegion.index).xy
   },
   get regionScale() {
-    return draw(7).zw
+    return draw(sceneRows.glowRegion.index).zw
   },
   get glowRegion() {
-    return draw(7)
+    return draw(sceneRows.glowRegion.index)
   },
   get skyTop() {
-    return draw(8).rgb
+    return draw(sceneRows.skyTop.index).rgb
   },
 })

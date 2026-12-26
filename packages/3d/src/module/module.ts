@@ -1,6 +1,11 @@
-import { attachTo3D, rig3D } from '../rig/rig.ts'
+import { cameraState3D } from '../camera-rig/rig.ts'
+import { path3D } from '../camera-content/path.ts'
+import { sprite3D } from '../scene/sprite-entity.ts'
+import { attachedTo3D, heldSocket3D, followSockets3D } from '../figure-content/sockets.ts'
+import { rig3D } from '../rig/rig.ts'
 import { pose3D, clips3D } from '../rig/pose.ts'
 import {
+  clipPicture2D,
   coreKinds,
   feelParticles,
   particlesAt3D,
@@ -9,7 +14,7 @@ import {
   loadAssetBundle,
   group,
   rendererShared,
-  shaderKind,
+  stageCards2D,
   type ContentKind,
   type Module,
   type Renderer,
@@ -17,14 +22,15 @@ import {
   type SimulationView,
   type ShaderModule,
 } from '@automataframework/core'
-import { commands3D, drawScene3D, drawBox3D } from '../draw/commands.ts'
-import { camerasKind3D } from '../cameras/settings.ts'
+import { commands3D, drawScene3D, drawBox3D, drawSprite3D } from '../draw/commands.ts'
+import { camerasKind3D } from '../camera-content/settings.ts'
 import { motionKinds3D } from '../figure-content/motion.ts'
 import { figureKinds3D } from '../figure-content/schema.ts'
 import { effectKinds3D } from '../effects/schema.ts'
 import { builtScene3D } from '../light/built-scene.ts'
 import { sceneFiles3D } from './load.ts'
-import { sceneKinds3D, prop3D, blueprint3D, material3D } from '../scene/schema-entry.ts'
+import { cameraComponents3D } from '../cameras/targets.ts'
+import { prefabKind3D, prop3D, blueprint3D, material3D } from '../scene/schema-entry.ts'
 import { sectorsKinds3D } from '../scene/sectors.ts'
 import type { ResolvedScene3D } from '../scene/resolve.ts'
 import { look3D, atmosphere3D, type LookSettings3D, type Atmosphere3D } from '../look/appearance-settings.ts'
@@ -61,7 +67,7 @@ const kinds: readonly ContentKind[] = Object.freeze([
   figureKinds3D.figure3D,
   ...Object.values(motionKinds3D),
   scene3D,
-  sceneKinds3D.prefab3D,
+  prefabKind3D({ components: cameraComponents3D }),
   prop3D,
   blueprint3D,
   material3D,
@@ -70,6 +76,7 @@ const kinds: readonly ContentKind[] = Object.freeze([
   effectKinds3D.effects3D,
   coreKinds.emitter,
   camerasKind3D,
+  path3D,
   ...Object.entries(sectorsKinds3D).map(([name, schema]) => ({ name, schema, format: 1, path: 'content' })),
 ])
 
@@ -125,6 +132,17 @@ function begin(simulation: SimulationView, renderer: Renderer, subjects?: Subjec
       })
   }
   if (stage.scene) drawScene3D(renderer, subjects?.movedScene(simulation) ?? stage.scene)
+  drawEntities3D(simulation, renderer)
+}
+
+export function drawEntities3D(
+  simulation: SimulationView | import('@automataframework/core').Simulation,
+  renderer: Renderer,
+) {
+  for (const entity of simulation.query(sprite3D)) {
+    const sprite = entity.get(sprite3D)!
+    drawSprite3D(renderer, clipPicture2D(simulation, entity) ?? sprite.picture, sprite)
+  }
 }
 
 export function module3D<Source extends ShaderModule = ShaderModule>(
@@ -135,16 +153,18 @@ export function module3D<Source extends ShaderModule = ShaderModule>(
   const subjects = options.scene === undefined ? undefined : sceneSubjects3D(options.scene)
   return {
     name: '3d',
+    after: ['2d'],
     shaders,
     offers: { shaders: names },
     build(engine) {
       if (!options.looks.length) throw Error('Give module3D at least one look.')
       engine
-        .kinds(...kinds, coreKinds.pipelines, shaderKind(names))
-        .traits(rig3D, pose3D, clips3D, attachTo3D)
-        .shared(render3D, commands3D, ...(subjects?.keys ?? []))
+        .kinds(...kinds, coreKinds.clip2D, coreKinds.palette, coreKinds.pipelines, coreKinds.shader)
+        .traits(sprite3D, rig3D, pose3D, clips3D, attachedTo3D, heldSocket3D)
+        .shared(render3D, commands3D, cameraState3D, ...(subjects?.keys ?? []))
         .subjects(...(subjects ? [subjects.finder] : []))
         .systems({
+          onTick: [group('follow sockets 3D', [followSockets3D], { phase: 'late' })],
           onPrepare: [
             group('begin 3D', [(simulation, renderer) => begin(simulation, renderer, subjects)], { before: ['*'] }),
             group(
@@ -159,7 +179,9 @@ export function module3D<Source extends ShaderModule = ShaderModule>(
         })
     },
     async openRenderer(renderer) {
-      const { manifest, read, parent, canvas } = renderer
+      const { manifest, read, parent } = renderer
+      const cards = renderer.plan.moduleNames.includes('2d') ? renderer.shared(stageCards2D) : undefined
+      const canvas = cards?.stage?.canvas ?? renderer.canvas
       if (!manifest || !read) throw Error('Opening module3D needs a manifest and a file reader.')
       const drawing = renderer.shared(commands3D)
       const stage = renderer.shared(render3D) as Opened
@@ -168,6 +190,8 @@ export function module3D<Source extends ShaderModule = ShaderModule>(
       if (room?.content) {
         stage.scene = room.content
         for (const item of stage.scene.objects) {
+          const sprite = item.components?.sprite3D as import('@automataframework/core').QuadOptions | undefined
+          if (sprite) drawing.sprites.push(sprite)
           const finish = item.components
             ?.material3D as import('../effects/lighting.ts').EffectComponents3D['material3D']
           if (finish?.shading) drawing.shading.add(finish.shading)
@@ -175,14 +199,42 @@ export function module3D<Source extends ShaderModule = ShaderModule>(
       }
       const scene = room?.built ?? options.looks.map(definitionOf).find((item) => item?.scene)?.scene
       const appearance = await readAppearance(manifest, read)
+      const filters = await Promise.all(
+        [...(options.filters ?? []), ...(cards?.filters ?? [])].map((filter) =>
+          filter.open ? filter.open(manifest, read) : filter,
+        ),
+      )
       const look = options.look ?? manifest.look3D ?? options.looks[0]!.name
       await openSurface3D(
         renderer,
         { parent, manifest, read, pixelArt: false, ...(canvas && { canvas }) },
-        { ...options, ...(room?.light && { light: room.light }), scene: scene ?? null, look, appearance },
+        {
+          ...options,
+          shaders: [...(options.shaders ?? []), ...(cards?.shaders ?? [])],
+          filters,
+          ...(room?.light && { light: room.light }),
+          scene: scene ?? null,
+          look,
+          appearance,
+        },
         stage,
       )
-      renderer.setStage?.(stage, stage.timeUpdate)
+      if (cards?.stage) {
+        const { fit, limitPixelRatio } = cards.stage
+        Object.assign(cards.stage, {
+          looks: stage.looks,
+          stats: stage.stats,
+          fit(...box: Parameters<typeof fit>) {
+            fit(...box)
+            stage.fit(...box)
+          },
+          limitPixelRatio(cap: number) {
+            limitPixelRatio(cap)
+            stage.limitPixelRatio(cap)
+          },
+        })
+      }
+      renderer.setStage?.(cards?.stage ?? stage, stage.timeUpdate)
     },
   }
 }

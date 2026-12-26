@@ -30,6 +30,10 @@ export type Stage2D = Stage & {
 export type Word = { texture: Picture; ink: number; frame: number }
 
 type Live = {
+  shading?: import('@automataframework/core').Shading
+  lights: import('@automataframework/core').CardFrame2D['lights']
+  composed?: boolean
+  warned?: boolean
   palette: ReturnType<typeof palette>
   paper?: CanvasRenderingContext2D
   now: () => number
@@ -110,6 +114,7 @@ export async function startRenderer(
   cards.owner.renderer.setSize(options.width, options.height, false)
   const live: Live = {
     cards,
+    lights: [],
     planes: sortLayers(),
     layer: undefined,
     pixelArt: options.pixelArt,
@@ -253,12 +258,31 @@ export function nextSprite(
   shader?: Quad['shader'],
 ): void {
   const live = started(renderer)
+  if (!live.composed && !live.warned && renderer.development && (options?.shading ?? live.shading) === 'lit') {
+    live.warned = true
+    console.warn('Drawing a lit sprite unlit. Add module3D with a look to light the stage.')
+  }
   const index = live.used++
   const sprite = live.pool[index]
   const { order = 0, cutout = 0 } = options ?? {}
   if (!sprite)
-    live.pool.push({ layer: live.layer, picture, x, y, scaleX, scaleY, rotation, tint, alpha, order, cutout, shader })
+    live.pool.push({
+      options,
+      layer: live.layer,
+      picture,
+      x,
+      y,
+      scaleX,
+      scaleY,
+      rotation,
+      tint,
+      alpha,
+      order,
+      cutout,
+      shader,
+    })
   else {
+    sprite.options = options
     sprite.layer = live.layer
     sprite.picture = picture
     sprite.x = x
@@ -276,6 +300,7 @@ export function nextSprite(
 
 export function present(renderer: Renderer): void {
   const live = started(renderer)
+  if (live.composed) return
   const drawn = live.now()
   live.counter.time('drawMs', drawn - live.drawStart)
   const { width, height } = live.cards.owner.renderer.domElement

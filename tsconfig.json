@@ -19,6 +19,7 @@
       "@automataframework/worlds": ["./packages/worlds/src/index.ts"],
       "@automataframework/worlds/play": ["./packages/worlds/src/play.ts"],
       "@automataframework/physics": ["./packages/physics/src/index.ts"],
+      "@automataframework/physics/2d": ["./packages/physics/src/2d.ts"],
       "@automataframework/physics/kinds": ["./packages/physics/src/kinds.ts"],
       "@automataframework/characters-3d/author": ["./packages/characters-3d/src/author.ts"],
       "@automataframework/characters-3d/draw": ["./packages/characters-3d/src/draw.ts"],
@@ -36,7 +37,7 @@
       "@automataframework/rooms/*": ["./packages/rooms/src/*.ts"]
     }
   },
-  "include": ["scripts", "tests", "packages"],
+  "include": ["scripts", "tests", "packages", "examples"],
   "exclude": [
     "tests/consumers/*/game.ts",
     "tests/fixtures/external-extension",

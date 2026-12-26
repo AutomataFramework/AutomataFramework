@@ -152,6 +152,7 @@ export const loadGame = (read: Read, into?: SimulationHost, options: LoadOptions
   loadWith(read, into, { ...options, kinds: { ...coreKinds, ...options.kinds } })
 export type { Manifest, LoadedManifest, ManifestOverride } from './kinds/manifest.ts'
 export { applyOverrides, builtInTags } from './kinds/manifest.ts'
+export { stageCards2D, type CardFrame2D, type StageImage2D, type StageCard2D } from './shared/stage-cards.ts'
 export { palette, type Palette } from './kinds/palette.ts'
 export { messageNotes, type MessageNotes } from './words/message-notes.ts'
 export { pluralCategories, pluralCategoryNames, type PluralCategory } from './words/plurals.ts'
@@ -246,7 +247,7 @@ export {
   takeHints,
 } from './requests/hints.ts'
 export type { Hint, Marker } from './requests/hints.ts'
-export { clamp, inverseLerp, lerp, smoothStep } from './numbers/numbers.ts'
+export { clamp, curveComponent, inverseLerp, lerp, smoothStep } from './numbers/numbers.ts'
 export { ease, eases, tween } from './numbers/eases.ts'
 export { startTimeline, startTween, stopTween } from './tweens/tweens.ts'
 export type { TimelineItem, TweenItem, TweenState, TweenTarget } from './numbers/tween-items.ts'
@@ -335,7 +336,14 @@ export {
   normalize3D,
 } from './numbers/vector-3d.ts'
 export { sine, cosine, arcCosine, angleOf } from './numbers/angles.ts'
-export type { WorldHit3D, WorldAsk3D, WorldQuery3D } from './numbers/world-query.ts'
+export type {
+  WorldHit2D,
+  WorldAsk2D,
+  WorldQuery2D,
+  WorldHit3D,
+  WorldAsk3D,
+  WorldQuery3D,
+} from './numbers/world-query.ts'
 export { springToward, type Spring } from './numbers/spring.ts'
 export { setMotion, motionLevel } from './requests/motion.ts'
 export { type Quaternion3D, multiplyQuaternions3D } from './numbers/quaternion-3d.ts'

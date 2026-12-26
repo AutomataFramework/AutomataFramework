@@ -1,6 +1,6 @@
 import { springToward, secondsFromTicks, type Vector3D, type WorldQuery3D } from '@automataframework/core'
 import { cameraSweep3D } from './collision.ts'
-import type { CameraSettings3D, CameraTarget3D } from './settings.ts'
+import type { CameraSettings3D, CameraTarget3D } from '../camera-content/settings.ts'
 
 type Shoulder = CameraSettings3D['shoulder']
 export type SpringArm3D = { tier: keyof Shoulder['tiers']; length: number; velocity: number; extendedReach?: number }

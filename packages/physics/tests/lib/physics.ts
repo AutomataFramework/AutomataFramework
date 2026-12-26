@@ -19,13 +19,13 @@ export function fallingGame(engine: PhysicsEngine3D) {
           addBody3D(
             simulation,
             'floor',
-            { type: 'fixed', shapes: [{ shape: 'box', size3D: { x: 12, y: 1, z: 12 } }] },
+            { type: 'static', shapes: [{ shape: 'box', size3D: { x: 12, y: 1, z: 12 } }] },
             point(-0.5),
           )
           addBody3D(
             simulation,
             'box',
-            { type: 'dynamic', lockRotation: true, shapes: [{ shape: 'box', size3D: { x: 1, y: 1, z: 1 } }] },
+            { type: 'rigidbody', lockRotation: true, shapes: [{ shape: 'box', size3D: { x: 1, y: 1, z: 1 } }] },
             point(3),
           )
         },
@@ -39,7 +39,7 @@ export function fallingGame(engine: PhysicsEngine3D) {
   })
 }
 
-function play<GameState>(game: Playable<GameState>) {
+export function play<GameState>(game: Playable<GameState>) {
   const own = createSimulationHost()
   let state = newState(game, start, own)
   return {

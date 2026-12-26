@@ -8,7 +8,7 @@
 - Games can read `Start.owned` without querying a store. Recorded plays preserve the starting inventory in an optional format 1 field.
 - On device loss the shell replaces the renderer and keeps the current run. Manual saves report success after storage confirms the write.
 
-<!-- Public API: 61ad1a6aeb212ba24588b70ba6d7876a5e5299836c2c196af13f5b9d9c965b11 -->
+<!-- Public API: f191af9e2f260580cd19d6830145a2cdd41aec85fdbedec703d7412e72aaa176 -->
 
 ### A-25a - Give gameplay events a shared feel table
 
@@ -16,7 +16,59 @@
 - Multiple shakes on one tick now use the largest strength. Slow motion affects local playback only.
 - Upgrade rooms and clients together to protocol 3. Late joiners receive the presses and commands waiting in a frozen frame.
 
-<!-- Public API: 1d403aa43e2398d3664eca549d59665c76f8e6617e5d726f6505e369b9925008 -->
+<!-- Public API: d909ed9c39fc919b7792d2a05cbf2f0203f5ce9f3e41e500e1312bb5b8cf0780 -->
+
+### A-26 · Camera rigs and orthographic views
+
+- Use `cameraRig3D`, `useCamera3D` and `releaseCamera3D` from `@automataframework/3d/scene` for saved shots, turns and rides along a `path3D`.
+- Negative pitch looks down in every mode. Scene camera settings inherit omitted fields from the rig.
+- Camera files upgrade to format 3. Existing fields of view stay perspective. Choose an orthographic height to keep sizes constant. The checker notes any inactive `body`, `aim` or `extensions`.
+- Pass the result of `cameraMatrices3D` to `projectWithDepth3D` so parallel views report distance in metres. Editor plans can cut away the roof with `cutAt`.
+- Modern lights the 2D stage. Open [Lantern Bay](examples/lit2d/src/main.ts) with `?look=modern` and tap to toggle the lamp.
+
+<!-- Public API: 066caeec54b19d329b98624bcf91a134933a13cb661d135b43e37e5b1f95a920 -->
+
+### A-26a · Bone sockets
+
+- Add [a grip](docs/examples/figure3D.json) to a figure’s `sockets`. Use the joint name after rig mapping. `automata check` suggests the closest joint for a typo.
+- Import `attachTo3D`, `socketPose3D` and `detach3D` from `@automataframework/3d/scene`. Replace the old relation call with `attachTo3D(simulation, sword, guard, 'grip')`. The item’s `pose3D.root` follows the hand each tick and survives saves and rollback.
+- Read the world matrix with `socketPose3D(simulation, guard, 'grip')`. Call `detach3D(simulation, sword)` to leave the sword in place.
+
+<!-- Public API: afcd985e1017b04f1befaefe6ae308bb45b39534f689bc330c7c78a6f8c9a81b -->
+
+### A-25d · Opt-in 2D physics and shared body types
+
+- [Drop a crate in 2D](packages/physics/README.md#drop-a-crate-in-2d) with `@automataframework/physics/2d`. Query surfaces and sensors, merge solid tiles and restore a running world from a save.
+- Use `static`, `rigidbody` and `kinematic` in both dimensions. Existing 3D scenes still load. In code, replace `fixed` with `static` and `dynamic` with `rigidbody`.
+- Move a platform to its next position with `moveBodyTo2D` or `moveBodyTo3D`. Set linear and angular damping independently on a 2D body.
+
+<!-- Public API: fb887ae86ef1c4e949f3331c48df2d3e5b6d26fc05d21ce2689f31659f061628 -->
+
+### A-25c · Light on the 2D stage
+
+- A stage beside a look now defaults to `unlit`. Its pictures take the look's fog and tone. Use `module2D({ shading: 'raw' })` for the previous display colours.
+- Set `shading: 'lit'` for Vintage lights and cutout shadows. A scene can supply `light3D` components, an atmosphere and a filter list. Modern reports the fallback to `unlit` until A-26.
+- Register `paletteSnapFilter` from `@automataframework/core/render` and name a palette in an enabled `paletteSnap` step to match colours in Oklab.
+- Stage cards carry the plane in `StageCard2D.layer` and keep the sprite’s explicit order. Adjacent blended sprites with matching settings can share a draw.
+- Tap the lighthouse in [Lantern Bay](examples/lit2d/src/main.ts) or press space. Press B to switch its custom light-bounce filter. Open `/lit2d/?quality=low` to try the low preset.
+
+<!-- Public API: 90c23036232e791a50ee4918db1ce50dc19a58202299db7e3263055684234b02 -->
+
+### A-25k · Sprites in the world
+
+- Place a picture in metres with `drawSprite3D`, or add `sprite3D` to an object and play a core `clip2D` on an entity.
+- Choose a fixed plane or face the camera. Light a cutout, keep the picture unlit or preserve its display bytes with `raw`. Order blended sprites with the scene's optional `sortingLayers`.
+- Explore both looks in the [HD-2D night library](packages/3d/examples/hd2d/src/room.ts). Drag to move and tap to switch looks.
+
+<!-- Public API: 6e3c3aef6c22502d273740f4f66dae64fb92efea508fa1a71aaf175c7908090f -->
+
+### A-25h · 2D terrains and paths
+
+- [Paint a meadow](packages/2d/README.md#paint-a-meadow) with side or corner rules. A stroke updates adjoining tiles across blocks.
+- [Follow a patrol](packages/2d/README.md#follow-a-patrol) along straight or smooth segments. Read a position or the distance travelled at any point.
+- Use `curveComponent` in core to sample one coordinate of the same smooth curve.
+
+<!-- Public API: 6c6028f517a80ef898966944b5f0ad94610505083dc4bc370f935ecc96b27ede -->
 
 ### A-25f · Repeat a particle burst at any tick
 

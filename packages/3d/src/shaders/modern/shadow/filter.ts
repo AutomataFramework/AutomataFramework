@@ -1,3 +1,4 @@
+import { lightLength, pointLimit } from '../frame/layout.ts'
 import { modernLightSlots } from '../frame/slots.ts'
 import {
   Break,
@@ -23,10 +24,11 @@ import { rows, type Pair, type Scalar, type Triple } from '../../shared/records.
 import { imageAt } from '../frame/frame.ts'
 
 export const shadowInputs: readonly ShaderInput[] = [
-  { name: 'lights', type: 'vec4', length: 21 + 2 * 256 + 32 },
+  { name: 'lights', type: 'vec4', length: lightLength(pointLimit) },
   { name: 'shadows', type: 'depth' },
 ] as const
-export const shadowData = (input: ShaderContext['input']) => ({
+export const shadowData = (input: ShaderContext['input'], orthographic = false) => ({
+  orthographic,
   lights: modernLightSlots(rows(input, 'lights')),
   shadows: imageAt(input, 'shadows'),
 })
@@ -77,7 +79,7 @@ function cascade({ lights, shadows }: ShadowData, index: Index, point: Triple, n
 export const sunlight = (data: ShadowData, point: Triple, normal: Triple) =>
   Fn(() => {
     const { lights } = data
-    const range = distance(point, lights.eye)
+    const range = data.orthographic ? float(0) : distance(point, lights.eye)
     const count = int(lights.cascadeCount)
     const result = float(1).toVar()
     Loop(count, ({ i }) => {

@@ -78,3 +78,66 @@ for (const [block, field, value] of [
     }
   })
 }
+
+test('a format 3 rig notes inactive presentation settings without failing check', async () => {
+  const { root, file } = game()
+  try {
+    writeFileSync(
+      file,
+      JSON.stringify({
+        kind: 'cameras3D',
+        id: 'cameras',
+        format: 3,
+        body: 'OrbitFollowBody',
+        aim: 'HardLookAtAim',
+        extensions: ['ConfinerExtension'],
+      }),
+    )
+    const result = await cli(root, ['check'])
+    expect(result.code, result.said).toBe(0)
+    expect(result.said).toContain('simulation pose unchanged')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('check connects scene cameras to paths and locates a missing rail or an extra default', async () => {
+  const { root, file } = game()
+  try {
+    writeFileSync(file, JSON.stringify(cameras))
+    const manifest = join(root, 'public/automata.json')
+    const value = JSON.parse(readFileSync(manifest, 'utf8'))
+    const route = {
+      id: 'bridge',
+      kind: 'path3D',
+      format: 1,
+      curve: 'straight',
+      points: [0, 1].map((x) => ({ id: 'post' + x, position3D: { x, y: 1, z: 0 } })),
+    }
+    const camera = { mode: 'rail', default: true, rail: 'bridge' }
+    const room = {
+      id: 'camera-room',
+      kind: 'scene3D',
+      format: 2,
+      objects: [{ id: 'follow', components: { camera3D: camera } }],
+    }
+    for (const source of [route, room]) {
+      const { kind, id } = source
+      const path = id + '.json'
+      value.content.push({ kind, id, path })
+      writeFileSync(join(root, 'public', path), JSON.stringify(source, null, 2))
+    }
+    writeFileSync(manifest, JSON.stringify(value, null, 2))
+    const linked = await cli(root, ['check'])
+    expect(linked.code, linked.said).toBe(0)
+    room.objects.push({ id: 'second', components: { camera3D: { ...camera, rail: 'missing' } } })
+    writeFileSync(join(root, 'public/camera-room.json'), JSON.stringify(room, null, 2))
+    const result = await cli(root, ['check'])
+    expect(result.code).not.toBe(0)
+    expect(result.said).toContain('second default camera')
+    expect(result.said).toContain('names a missing path')
+    expect(result.said).toContain('camera-room.json')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})

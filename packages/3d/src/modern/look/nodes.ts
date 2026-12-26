@@ -1,3 +1,8 @@
+import { modernSprite } from '../../shaders/modern/figures/sprite.ts'
+import { figureOffset, floatsPerRow } from '../../shaders/shared/layout.ts'
+import { drawView, filmLength, filmOffset } from '../../shaders/modern/frame/layout.ts'
+import { materialOffset } from '../../shaders/modern/lighting/layout.ts'
+import { sceneOffset } from '../../shaders/modern/forward/layout.ts'
 import { modernMesh } from '../../shaders/modern/figures/figure.ts'
 import { modernSplat } from '../../shaders/modern/figures/splat.ts'
 import { modernScene, modernPond } from '../../shaders/modern/forward/scene.ts'
@@ -21,7 +26,7 @@ import { neutral3D } from '../baked-light/atlas.ts'
 import { probeBinding3D, irradianceVolume3D } from '../baked-light/field.ts'
 import type { Command3D } from '../pbr/vertices.ts'
 
-export const sources = [modernScene, modernMesh, modernSplat, modernPond] as const
+export const sources = [modernSprite, modernScene, modernMesh, modernSplat, modernPond] as const
 
 // An absent normal map must leave the interpolated normal unchanged.
 const flatNormal = { width: 1, height: 1, bytes: new Uint8Array([128, 128, 255, 255]) }
@@ -46,7 +51,9 @@ export function physicalNodes(
   scene: BuiltScene3D | null,
   library = false,
   assets?: ReturnType<typeof physicalAssets>,
+  orthographic = false,
 ) {
+  if (orthographic) passes = { ...passes, shadowCascades: Math.min(1, passes.shadowCascades) }
   const { width, height } = owner.targets
   const { cache, figure, meshes } = assets ?? physicalAssets(owner, passes, settings, scene)
   const { hdr, shadowCascades, skyCubeSize } = passes
@@ -69,7 +76,7 @@ export function physicalNodes(
   const camera = cameraFrame3D(settings, passes, width, height)
   const history = poseHistory3D()
   let previous: Float32Array | undefined
-  const film = new Float32Array(64)
+  const film = new Float32Array(filmLength * floatsPerRow)
   const shadowViews = Array.from({ length: shadowCascades + lighting.slots.length * 6 }, () => new Float32Array(16))
   function bind(command: Command3D) {
     const surface = cache.bind(command)
@@ -100,11 +107,12 @@ export function physicalNodes(
       transparent,
       clear,
       dynamic: true,
+      orthographic,
       deband: !!settings.film?.grade?.deband,
       casters(index, layer) {
         const command = meshes[index]
         if (!command) return true
-        if (command.decal || command.data[22] || command.data[24]) return false
+        if (command.decal || command.data[materialOffset.emission] || command.data[sceneOffset.pond]) return false
         const light = lighting.slots[Math.floor((layer - shadowCascades) / 6)]
         return !light || intersects3D(command, light)
       },
@@ -124,9 +132,9 @@ export function physicalNodes(
     const { projection, data: values } = camera(draws.projection, eye)
     film.set(values)
     // A new run can reuse the graph after the owner has discarded its previous pictures.
-    if (accumulated && !owner.targets.previous(accumulated)) film[25] = 0
-    Object.assign(clear, skyClear3D(values, hdr))
-    const cascades = lighting.update(eye, upload)
+    if (accumulated && !owner.targets.previous(accumulated)) film[filmOffset.hasPreviousFrame] = 0
+    Object.assign(clear, orthographic ? draws.solid.background : skyClear3D(values, hdr))
+    const cascades = lighting.update(eye, upload, orthographic ? frame.camera : undefined, width / height)
     shadowViews.forEach((matrix, index) => {
       const slot = index - shadowCascades
       matrix.set(
@@ -144,9 +152,9 @@ export function physicalNodes(
     function submit(command: Command3D, prepared?: Surface) {
       const { data } = command
       data.set(transform)
-      if (command.atlas && data[24]) updatePond3D(data, film)
-      data.set([eye.x, eye.y, eye.z], 36)
-      data.set(previous ?? draws.projection, 96)
+      if (command.atlas && data[sceneOffset.pond]) updatePond3D(data, film)
+      data.set([eye.x, eye.y, eye.z], drawView.x)
+      data.set(previous ?? draws.projection, figureOffset.previousClip)
       if (command.rows && hdr) command.prior = remember(data, command.rows)
       const surface = prepared ?? bind(command)
       const { inputs, geometry, source } = surface
@@ -157,7 +165,11 @@ export function physicalNodes(
       const program = owner.programs.program(
         source,
         {
-          features: [...(hdr ? ['HDR'] : settings.film?.grade?.deband ? ['DEBAND'] : []), ...(surface.features ?? [])],
+          features: [
+            ...(orthographic ? ['ORTHOGRAPHIC'] : []),
+            ...(hdr ? ['HDR'] : settings.film?.grade?.deband ? ['DEBAND'] : []),
+            ...(surface.features ?? []),
+          ],
           parameters: { lights: passes.lights },
         },
         { blend: 'over', ...(surface.stencil && { stencil: surface.stencil }) },
@@ -173,7 +185,7 @@ export function physicalNodes(
       }
       setInputs(mesh, Object.fromEntries(program.inputs.map(({ name }) => [name, bindings[name]!])))
     }
-    scene?.meshes.forEach(({ owner: id }, i) => (meshes[i]!.data[39] = scene.opacity?.(id) ?? 1))
+    scene?.meshes.forEach(({ owner: id }, i) => (meshes[i]!.data[sceneOffset.opacity] = scene.opacity?.(id) ?? 1))
     for (const [index, mesh] of meshes.entries()) submit(mesh, (built[index] ??= bind(mesh)))
     for (const batch of draws.solid.draws) submit(figure(batch, draws, width, height))
     for (const group of draws.faded)

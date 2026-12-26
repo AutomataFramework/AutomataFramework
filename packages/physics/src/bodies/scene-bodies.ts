@@ -67,7 +67,9 @@ export function sceneBodies(current: (source: PhysicsSource) => SceneWorld) {
       if (!region && !components?.body3D) continue
       remaining.delete(id)
       const scale = worldScale(item)
-      const body: BodyDescription3D = components?.body3D ? readBody3D(components.body3D) : { type: 'fixed', shapes: [] }
+      const body: BodyDescription3D = components?.body3D
+        ? readBody3D(components.body3D)
+        : { type: 'static', shapes: [] }
       body.shapes = body.shapes.map((shape) => scaled(id, shape, scale))
       if (region) {
         const groups = physicsComponents3D.region3D.parse(components?.region3D ?? {})

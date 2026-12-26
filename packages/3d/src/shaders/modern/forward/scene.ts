@@ -1,3 +1,4 @@
+import { lightingMode } from '../lighting/layout.ts'
 import { drawEye } from '../frame/slots.ts'
 import { modernSceneSlots } from './slots.ts'
 import {
@@ -60,16 +61,20 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
   const sign = step(0.5, sceneDraw.hasLightmapRegion).mul(2).mul(step(0.001, axis.y)).oneMinus()
   const surfaceNormal = normalize(axis.add(tangent.mul(delta.x)).add(cross(axis, tangent).mul(delta.y).mul(sign)))
   const atlas = imageAt(context.input, 'atlas').sample(v.atlas).level(float(0))
-  const power = sceneDraw.lightingMode
-  const ao = power.greaterThan(0).select(sky.x.mul(sky.z.mul(0.12).add(0.55)).add(0.09), 1)
+  const mode = sceneDraw.lightingMode
+  const ao = mode.greaterThan(lightingMode.baked).select(sky.x.mul(sky.z.mul(0.12).add(0.55)).add(0.09), 1)
   const texel = imageAt(context.input, 'picture').sample(st)
-  const ambient = power.equal(3).select(sky.xyz, atlas.rgb.mul(atlas.a).mul(8).mul(ao))
+  const ambient = mode.equal(lightingMode.probes).select(sky.xyz, atlas.rgb.mul(atlas.a).mul(8).mul(ao))
   const colour = Fn(() => {
     // Both implicit-LOD texture reads need derivatives before any fragment is discarded.
     const pigment = texel.toVar()
     const fragmentNormal = surfaceNormal.toVar()
     Discard(sceneDraw.opacity.lessThan(0.99).and(sceneDraw.opacity.lessThan(bayerThreshold(screenCoordinate.xy))))
-    Discard(sceneDraw.hasLightmapRegion.greaterThan(0).and(dot(axis, drawEye(draw).sub(point)).lessThan(0)))
+    Discard(
+      sceneDraw.hasLightmapRegion
+        .greaterThan(0)
+        .and(dot(axis, data.orthographic ? eyeDirection(draw, point, true) : drawEye(draw).sub(point)).lessThan(0)),
+    )
     Discard(sceneDraw.decalCutout.greaterThan(0).and(pigment.a.lessThan(0.5)))
     const visibility = float(1).toVar()
     If(sceneDraw.hasLightmapRegion.greaterThan(0), () => {
@@ -84,15 +89,15 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
       normal: fragmentNormal,
       point,
       ambient,
-      power,
+      mode,
       sky: sky.x,
       ao,
       bent,
       visibility,
     })
-    const view = eyeDirection(draw, point)
+    const view = eyeDirection(draw, point, data.orthographic)
     const result = lit.mul(visibility.mul(0.28).add(0.72)).toVar()
-    If(power.equal(2), () => {
+    If(mode.equal(lightingMode.calibration), () => {
       result.addAssign(studioLobe(view, fragmentNormal, rough).mul(lights.ambientStrength))
     })
     If(sceneDraw.emission.greaterThan(0), () => {
@@ -116,7 +121,7 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
 
 export const modernScene: ShaderSource = {
   name: 'modern scene',
-  features: ['DEBAND', 'DEPTH_ONLY', 'HDR', 'OCCLUSION'],
+  features: ['ORTHOGRAPHIC', 'DEBAND', 'DEPTH_ONLY', 'HDR', 'OCCLUSION'],
   parameters: lightLimit,
   inputs: [
     ...forwardInputs,
@@ -144,7 +149,7 @@ export const modernScene: ShaderSource = {
 }
 export const modernPond: ShaderSource = {
   name: 'modern pond',
-  features: ['DEBAND', 'DEPTH_ONLY'],
+  features: ['ORTHOGRAPHIC', 'DEBAND', 'DEPTH_ONLY'],
   parameters: lightLimit,
   inputs: forwardInputs,
   build(context) {

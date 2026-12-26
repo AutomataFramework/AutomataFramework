@@ -33,7 +33,11 @@ type ResolvedObject3D = SceneObject3D & {
   rotation3D: NonNullable<SceneObject3D['rotation3D']>
   scale3D: NonNullable<SceneObject3D['scale3D']>
 }
-export type ResolvedScene3D = { objects: ResolvedObject3D[]; currentWorld?(path: string): Matrix4 | undefined }
+export type ResolvedScene3D = {
+  sortingLayers?: readonly string[]
+  objects: ResolvedObject3D[]
+  currentWorld?(path: string): Matrix4 | undefined
+}
 export function resolveScene3D(
   file: Scene3D,
   state?: SceneState3D,
@@ -82,7 +86,7 @@ export function resolveScene3D(
   }
   expand(file.objects, '', true)
   placeObjects(objects)
-  return { objects }
+  return { objects, ...(file.sortingLayers && { sortingLayers: file.sortingLayers }) }
 }
 
 function placeObjects(objects: ResolvedObject3D[]) {

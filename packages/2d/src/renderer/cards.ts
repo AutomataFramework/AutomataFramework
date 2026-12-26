@@ -50,7 +50,13 @@ function cardView(owner: import('@automataframework/core/render').RenderOwner) {
     configure(next: readonly ScreenFilter[], list?: readonly FilterEntry[]) {
       reset()
       filters = next
-      entries = list ?? filters.map(({ name }) => ({ id: name, name, settings: {}, on: true }))
+      entries =
+        list ?? filters.filter((filter) => !filter.open).map(({ name }) => ({ id: name, name, settings: {}, on: true }))
+    },
+    list(next: readonly FilterEntry[]) {
+      if (entries === next) return
+      reset()
+      entries = next
     },
     display() {
       return entries.some(

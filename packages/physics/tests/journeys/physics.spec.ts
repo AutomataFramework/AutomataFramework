@@ -28,3 +28,19 @@ test('falling boxes settle on the floor and keep their owners', async ({ page },
     expect(box.speed).toBeCloseTo(0, 3)
   })
 })
+
+test('a stack on a tilemap replays and rolls back to the Node hash', async ({ page }) => {
+  const { replayCrates } = await import('../fixtures/crates-2d/game.ts')
+  const result = await replayCrates()
+  expect(result).toMatchObject({ replayed: true, rollbacks: 1, corrected: result.hash })
+  const code = await bundle(join(import.meta.dirname, '../fixtures/crates-2d/game.ts'))
+  const actual = await page.evaluate(async (script) => {
+    const url = URL.createObjectURL(new Blob([script], { type: 'text/javascript' }))
+    try {
+      return await (await import(url)).replayCrates()
+    } finally {
+      URL.revokeObjectURL(url)
+    }
+  }, code)
+  expect(actual).toEqual(result)
+})

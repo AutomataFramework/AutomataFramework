@@ -13,7 +13,7 @@
       },
       "components": {
         "body3D": {
-          "type": "fixed",
+          "type": "static",
           "shapes": [
             {
               "id": "shape-1",

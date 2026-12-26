@@ -1,3 +1,5 @@
+import { filmLength, filmOffset } from '../../shaders/modern/frame/layout.ts'
+import { floatsPerRow } from '../../shaders/shared/layout.ts'
 import type { FrameLook3D } from '../../look/adapter.ts'
 import type { GradeSettings } from '@automataframework/core'
 import { atmospherePresets3D, gradeData3D, type Atmosphere3D } from '../../scene.ts'
@@ -27,16 +29,15 @@ export function filmFromLook({ air, grade, lessMotion, look, passes }: FrameLook
     ...(passes.exposure === 'off' && { manualEV100: referenceEV3D }),
   }
 }
-// Vectors 0–4 grade and lens, 5–6 fog and viewport, 7 eye, 8–11 clip transform, 12–13 water, 14.xy NDC jitter.
 export function filmData3D(film: Film3D = {}, exposure = 1) {
   const fog = film.fog ?? atmospherePresets3D.day!.fog
-  const data = new Float32Array(64)
+  const data = new Float32Array(filmLength * floatsPerRow)
   gradeData3D(film.grade ?? {}, { ...film, exposure }, data)
   data.set(
     [Number(film.manualEV100 !== undefined), ...fog.colour, Math.max(0, fog.density), Math.max(0, fog.falloff)],
-    19,
+    filmOffset.hasFixedExposure,
   )
   const { emission = 1, bloom = 0.34, bounce = 0 } = film.lighting ?? {}
-  data.set([emission, bloom, bounce], 58)
+  data.set([emission, bloom, bounce], filmOffset.emissionGain)
   return data
 }

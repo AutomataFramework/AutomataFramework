@@ -6,11 +6,11 @@ export const settings = physics3D({
 })
 export function room(own: SimulationHost) {
   const size3D = { x: 4, y: 3, z: 0.4 }
-  addBody3D(own, 'wall', { type: 'fixed', shapes: [{ shape: 'box', size3D }] }, { x: 0, y: 0, z: 0 })
+  addBody3D(own, 'wall', { type: 'static', shapes: [{ shape: 'box', size3D }] }, { x: 0, y: 0, z: 0 })
   addBody3D(
     own,
     'tripwire',
-    { type: 'fixed', shapes: [{ shape: 'box', size3D, sensor: true, layer: 'areas', mask: ['characters'] }] },
+    { type: 'static', shapes: [{ shape: 'box', size3D, sensor: true, layer: 'areas', mask: ['characters'] }] },
     { x: 5, y: 0, z: 0 },
   )
 }

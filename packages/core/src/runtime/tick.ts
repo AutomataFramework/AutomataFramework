@@ -23,7 +23,10 @@ export function runCommandsNow<GameState>(
   for (const command of commands) {
     if (state.outcome) break
     kept.push(structuredClone(command))
-    if (!frozen(state)) game.command(state, command, player, gameRun(game, state).simulation)
+    if (!frozen(state)) {
+      const run = gameRun(game, state)
+      run.observe(() => game.command!(state, command, player, run.simulation))
+    }
   }
   pending.set(player, kept)
 }
@@ -93,7 +96,9 @@ export function step<GameState>(
     const command = game.command
     if (command && !state.outcome) {
       const skip = recorded?.inputs === inputs ? recorded.counts : undefined
-      runInputCommands(state, own, (item, player) => command(state, item, player, run.simulation), skip)
+      run.observe(() =>
+        runInputCommands(state, own, (item, player) => command(state, item, player, run.simulation), skip),
+      )
     }
     if (state.outcome !== null) return state
     updatePlayers(state, own.seen, own)

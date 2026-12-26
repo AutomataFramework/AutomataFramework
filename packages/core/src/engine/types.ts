@@ -188,6 +188,8 @@ export type Module = {
   readonly offers?: { readonly shaders?: readonly string[] }
   readonly name: string
   readonly needs?: readonly string[]
+  /** Open after these modules when present. */
+  readonly after?: readonly string[]
   build(engine: Engine): void
   load?(context: LoadContext): Promise<void>
   openRenderer?(renderer: Renderer): Promise<void>

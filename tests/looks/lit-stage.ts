@@ -1,0 +1,204 @@
+import {
+  createEngine,
+  createSimulation,
+  drawFrame,
+  openRenderer,
+  type Renderer,
+  type Manifest,
+} from '@automataframework/core'
+import { openRenderOwner, paletteSnapFilter } from '@automataframework/core/render'
+import { changeObject2D, module2D, drawSprite2D, drawOnPlane2D, drawRect2D, type Scene2D } from '@automataframework/2d'
+import { module3D, render3D } from '@automataframework/3d'
+import { vintageLook3D } from '@automataframework/3d/vintage'
+import { modernLook3D } from '@automataframework/3d/modern'
+import { atmospherePresets3D } from '@automataframework/3d/scene'
+
+const colours = ['#190b34', '#3490ab', '#eb9945', '#af385d', '#f8edc1'] as const
+const snap = { id: 'inks', name: 'paletteSnap', settings: { palette: 'inks' }, on: false }
+const paper = { format: 1, kind: 'palette', id: 'inks', colours }
+const base = atmospherePresets3D['vintage-day']!
+const air = { ...base, id: 'mist', daylight: [1, 1, 1], fog: { ...base.fog, colour: [0.2, 0.4, 0.7], density: 0.14 } }
+const plane = { castsShadow: false, receivesLight: true, haze: 0 }
+const yard: Scene2D = {
+  format: 1,
+  kind: 'scene2D',
+  id: 'yard',
+  atmosphere: 'mist',
+  filters: [snap],
+  planes: [
+    { ...plane, id: 'wall', parallax: 0.5, depth: -2 },
+    { ...plane, id: 'floor', parallax: 1, depth: 0 },
+    { ...plane, id: 'screen', parallax: 1.5, depth: 1, castsShadow: true, receivesLight: false },
+  ],
+  objects: [
+    {
+      id: 'sun',
+      components: {
+        light3D: { type: 'sun', id: 'sun', direction3D: { x: 1, y: 0, z: 1 }, lux: 40000, colour: '#ffffff' },
+      },
+    },
+    {
+      id: 'bulb',
+      position2D: { x: 48.5, y: 48.5 },
+      components: {
+        light3D: {
+          type: 'point',
+          id: 'lamp',
+          position3D: { x: 0, y: 0, z: 1 },
+          lumens: 500,
+          colour: '#ff4000',
+          range: 2,
+        },
+      },
+    },
+  ],
+}
+const paint = {
+  paper: ['#886655'],
+  bent: ['#886655'],
+  'bent-normal': ['#008080'],
+  screen: ['#f06022', 'transparent'],
+} as const
+async function image(path: string) {
+  const row = paint[path.split('.')[0] as keyof typeof paint]
+  const canvas = new OffscreenCanvas(row.length, 1)
+  const brush = canvas.getContext('2d')!
+  row.forEach((ink, x) => {
+    brush.fillStyle = ink
+    brush.fillRect(x, 0, 1, 1)
+  })
+  return canvas.convertToBlob()
+}
+const entries = [yard, paper, air]
+const manifest: Manifest = {
+  format: 1,
+  id: 'test',
+  name: 'Test',
+  size: [96, 96],
+  start: 'play',
+  languages: ['en'],
+  content: entries.map(({ kind, id }) => ({ kind, id, path: id + '.json' })),
+  assets: Object.keys(paint).map((id) => ({ kind: 'image', id, path: id + '.png' })),
+}
+const file = (path: string) =>
+  JSON.stringify(path === 'automata.json' ? manifest : entries.find((item) => item.id + '.json' === path))
+type Api = 'webgpu' | 'webgl2'
+
+function blended(renderer: Renderer) {
+  const stripe = (x: number, order: number, colour: string) =>
+    drawSprite2D(renderer, 'paper', x, 0, { scale: 96, shading: 'raw', cutout: 0, order, colour })
+  drawOnPlane2D(renderer, 'screen', () => stripe(80, -1, '#ffffff'))
+  stripe(60, 10, '#0000ff')
+  stripe(20, 5, '#ff0000')
+  stripe(40, 5, '#00ff00')
+  drawOnPlane2D(renderer, 'wall', () => stripe(0, 5, '#ffffff'))
+}
+
+export async function stage(api: Api) {
+  history.replaceState(null, '', '?cold')
+  const canvas = document.createElement('canvas')
+  await openRenderOwner(canvas, api === 'webgl2' ? { api } : {})
+  let mode = 'fog'
+  function draw(renderer: Renderer) {
+    const solid = { cutout: 0.5, scale: 96 }
+    if (mode === 'blended') return blended(renderer)
+    if (mode === 'fog') {
+      drawOnPlane2D(renderer, 'wall', () => drawSprite2D(renderer, 'paper', 0, 0, solid))
+      drawSprite2D(renderer, 'paper', 0, 48, solid)
+      drawSprite2D(renderer, 'paper', 0, 80, { ...solid, shading: 'raw' })
+    } else if (mode === 'palette') {
+      for (let index = 0; index < 96; index++) {
+        const hex = ((index * 175971) % 16777216).toString(16).padStart(6, '0')
+        drawRect2D(renderer, index, 0, 1, 96, '#' + hex)
+      }
+    } else {
+      drawSprite2D(renderer, mode === 'bent' ? 'bent' : 'paper', 0, 0, {
+        ...solid,
+        shading: mode === 'unlit' ? 'unlit' : 'lit',
+        ...(mode === 'explicit' && { normalMap: 'bent-normal' }),
+      })
+      if (mode === 'shadow' || mode === 'no-caster')
+        drawOnPlane2D(renderer, 'screen', () =>
+          drawSprite2D(renderer, 'screen', 32, 12, {
+            scale: 16,
+            cutout: 0.5,
+            shading: 'lit',
+            ...(mode === 'no-caster' && { castsShadow: false }),
+          }),
+        )
+    }
+  }
+  const { plan, content } = await createEngine()
+    .add(
+      module3D({ looks: [vintageLook3D(), modernLook3D()] }),
+      module2D({ pixelsPerUnit: 16, scene: 'yard', filters: [paletteSnapFilter] }),
+    )
+    .systems({ onDraw: [draw] })
+    .build({
+      read: async (path) => new TextEncoder().encode(file(path)),
+    })
+  using renderer = await openRenderer(plan, {
+    canvas,
+    parent: document.body,
+    manifest,
+    read: async (path) => (path.endsWith('.png') ? image(path) : new Blob([file(path)])),
+  })
+  using simulation = createSimulation(plan, content, { seed: 1, players: 1 })
+  const look = renderer.shared(render3D)
+  look.quality(2)
+  function settings(shadows = true, bloom = false, on = false) {
+    const { passes } = look.look3D()
+    look.setLook3D({
+      gridLines: 0,
+      filters: [{ ...snap, on }],
+      passes: { ...passes, medium: { ...passes.medium, shadowCascades: shadows ? 1 : 0, bloom: bloom ? 1 : 0 } },
+    })
+  }
+  async function render(next: string) {
+    mode = next
+    drawFrame(simulation, renderer)
+    const pixels = await look.readScreen3D()
+    return (x: number, y: number) => Array.from(pixels.slice((y * 96 + x) * 4, (y * 96 + x) * 4 + 3))
+  }
+  settings()
+  const stripes = await render('blended')
+  const raw = look.trace3D().find((pass) => pass.node === 'raw')!
+  const fog = await render('fog')
+  const flat = await render('flat')
+  const bent = await render('bent')
+  const explicit = await render('explicit')
+  const skipped = await render('no-caster')
+  const shadow = await render('shadow')
+  settings(false)
+  const clear = await render('shadow')
+  settings(false, true)
+  const bloom = await render('shadow')
+  settings()
+  const source = await render('palette')
+  settings(true, false, true)
+  const snapped = await render('palette')
+  look.look('modern')
+  look.quality(1)
+  const physical = await render('flat')
+  const lowered = look.lowered().filter((row) => row.pass === 'shading')
+  const unlit = await render('unlit')
+  changeObject2D(simulation, 'bulb', { position2D: { x: 300, y: 300 } })
+  const distant = await render('flat')
+  return {
+    blended: { draws: raw.draws, pixels: [10, 30, 50, 70, 90].map((x) => stripes(x, 48)) },
+    explicit: explicit(48, 48),
+    skipped: skipped(24, 20),
+    api: look.rendererName3D(),
+    fog: [fog(4, 24), fog(48, 24), fog(48, 64), fog(48, 88)],
+    flat: flat(48, 48),
+    bent: bent(48, 48),
+    shadow: [shadow(24, 20), clear(24, 20), shadow(40, 20), bloom(40, 20), shadow(56, 20)],
+    physical: physical(48, 48),
+    distant: distant(48, 48),
+    lowered,
+    unlit: unlit(48, 48),
+    restored: look.lowered().filter((row) => row.pass === 'shading'),
+    colours,
+    palette: Array.from({ length: 96 }, (_, x) => [source(x, 40), snapped(x, 40)] as const),
+  }
+}

@@ -1,3 +1,4 @@
+import { figureOffset } from '../shaders/shared/layout.ts'
 import { compose3D, multiply3D } from '../geometry/matrix.ts'
 import { clamp, normalize3D } from '@automataframework/core'
 import { z as schema } from 'zod'
@@ -43,7 +44,7 @@ export const place3D: Surface3D['draw'] = function (
   light,
   order,
 ) {
-  const model = compose3D(position3D, rotation3D, scale3D, uniforms.subarray(16, 32))
+  const model = compose3D(position3D, rotation3D, scale3D, uniforms.subarray(figureOffset.normals, figureOffset.tint))
   multiply3D(projection, model, uniforms)
   // Inverse transpose for rotation times independent axis scales.
   if (scale3D) {
@@ -55,12 +56,12 @@ export const place3D: Surface3D['draw'] = function (
     }
   }
   // The normal matrix transforms vectors (w=0), leaving its translation column free.
-  uniforms[28] = light.sun ?? 1
-  uniforms[29] = light.glow ?? 0
+  uniforms[figureOffset.sunWeight] = light.sun ?? 1
+  uniforms[figureOffset.glow] = light.glow ?? 0
   const channels = channels3D(color)
   if (light.tint) for (const [index, value] of light.tint.entries()) channels[index] = channels[index]! * value
-  uniforms.set(channels, 32)
-  uniforms[35] = clamp(owner ?? order, 1, 65535)
+  uniforms.set(channels, figureOffset.tint)
+  uniforms[figureOffset.owner] = clamp(owner ?? order, 1, 65535)
   const { x, y, z } = normalize3D(light.sunDirection3D)
-  uniforms.set([x, y, z, light.ambient], 36)
+  uniforms.set([x, y, z, light.ambient], figureOffset.sunDirection)
 }

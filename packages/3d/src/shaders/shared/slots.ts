@@ -1,10 +1,16 @@
+import { figureRows, lens } from './layout.ts'
 import { mat3 } from 'three/tsl'
 import { matrixAt, type Rows } from './records.ts'
 
-export const clipTransform = (draw: Rows) => matrixAt(draw, 0)
-export const figureNormals = (draw: Rows) => mat3(draw(4).xyz, draw(5).xyz, draw(6).xyz)
-export const figureTint = (draw: Rows) => draw(8).rgb
-export const figureOpacity = (draw: Rows) => draw(10).w
-export const splatSettings = (draw: Rows) => draw(17)
-export const figureModel = (draw: Rows) => matrixAt(draw, 20)
-export const filmSharpness = (film: Rows) => film(4).z
+export const clipTransform = (draw: Rows) => matrixAt(draw, figureRows.clip.index)
+export const figureNormals = (draw: Rows) =>
+  mat3(
+    draw(figureRows.normals.index).xyz,
+    draw(figureRows.normals.index + 1).xyz,
+    draw(figureRows.normals.index + 2).xyz,
+  )
+export const figureTint = (draw: Rows) => draw(figureRows.tint.index).rgb
+export const figureOpacity = (draw: Rows) => draw(figureRows.lighting.index).w
+export const splatSettings = (draw: Rows) => draw(figureRows.splat.index)
+export const figureModel = (draw: Rows) => matrixAt(draw, figureRows.model.index)
+export const filmSharpness = (film: Rows) => film(lens.index).z

@@ -1,5 +1,5 @@
 import { regionBytes3D } from '../draw/figure.ts'
-import { figureLayer3D, layerMask3D } from '../draw/layers.ts'
+import { allLayers, figureLayer3D, layerMask3D } from '../draw/layers.ts'
 import { z } from 'zod'
 import { type SimulationHost, type OpenStage, type Result } from '@automataframework/core'
 import type { Geometry3D, BatchStore3D } from '../geometry/batches.ts'
@@ -111,7 +111,7 @@ export async function loadFigureDraws3D(backend: BatchStore3D, options: Options,
     const mask =
       modelExtras && typeof modelExtras === 'object' && 'automataLayerMask' in modelExtras
         ? modelExtras.automataLayerMask
-        : 0xffffffff
+        : allLayers
     if (typeof mask !== 'number') throw Error(path + ' has an invalid layer mask.')
     prepared.set(id, { parts, order, layerMask: layerMask3D(mask) })
   }

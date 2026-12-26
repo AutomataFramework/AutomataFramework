@@ -1,3 +1,6 @@
+import type { SpriteCommand } from '../sprites/sprite.ts'
+import type { Sprite3D } from '../scene/sprite-entity.ts'
+import { decompose3D } from '../rig/rig.ts'
 import {
   type Shading,
   type Renderer,
@@ -23,6 +26,7 @@ type FigureDraw = {
 type Shape =
   | keyof typeof shapes3D
   | FigureDraw
+  | SpriteCommand
   | { asset: string; world?: Matrix4; surface?: PreparedModel3D['preferred'] | undefined }
 
 export const sunlight = { sunDirection3D: { x: 0.42, y: 0.82, z: 0.38 }, ambient: 0.38 }
@@ -31,6 +35,7 @@ export function frameCommands3D(own: SimulationHost) {
   return {
     own,
     shading: new Set<Shading>(),
+    sprites: [] as import('@automataframework/core').QuadOptions[],
     anonymous: new Map<string, () => void>(),
     warned: new Set<string>(),
     contactPools: [] as ContactPool3D[],
@@ -39,6 +44,7 @@ export function frameCommands3D(own: SimulationHost) {
     shot: defaultShot3D,
     light: sunlight,
     background: '#000000',
+    sortingLayers: [] as readonly string[],
     count: 0,
     pool: [] as { shape: Shape; placement: Placement3D }[],
   }
@@ -61,7 +67,7 @@ export function camera3D(renderer: Renderer, shot: Shot3D) {
 export function light3D(renderer: Renderer, light: SceneLight3D) {
   renderer.shared(commands3D).light = { ...light, sunDirection3D: sunlightAt(renderer, light.sunDirection3D) }
 }
-function queue(renderer: Renderer, shape: Shape, placement: Placement3D) {
+export function queue(renderer: Renderer, shape: Shape, placement: Placement3D) {
   const drawing = renderer.shared(commands3D)
   const index = drawing.count++
   const entry = (drawing.pool[index] ??= { shape, placement: { position3D: { x: 0, y: 0, z: 0 } } })
@@ -97,14 +103,30 @@ export function queueFigure3D(renderer: Renderer, shape: FigureDraw, placement: 
 export const drawModel3D = (renderer: Renderer, asset: string, placement: Placement3D) =>
   queue(renderer, { asset }, placementAt(renderer, 'model:' + asset, placement))
 
+export function drawSprite3D(renderer: Renderer, id: string, sprite: Sprite3D) {
+  queue(renderer, { picture: id, sprite: { ...sprite } }, sprite)
+}
+
 export function drawScene3D(
   renderer: Renderer,
   scene: ResolvedScene3D,
   { fade }: { fade?: Record<string, number> } = {},
 ) {
+  if (scene.sortingLayers) renderer.shared(commands3D).sortingLayers = scene.sortingLayers
   for (const [index, item] of scene.objects.entries()) {
-    if (!item.visible || !item.model) continue
+    const card = item.components?.sprite3D as
+      (Omit<Sprite3D, 'position3D' | 'rotation3D'> & { picture: string }) | undefined
+    if (!item.visible || (!item.model && !card)) continue
     const world = worldAt(renderer, item.id, item.world, scene.currentWorld && (() => scene.currentWorld!(item.id)))
+    if (card) {
+      const transform = decompose3D(world)
+      if (transform) {
+        const { position3D, rotation3D, scale3D } = transform
+        const sprite = { owner: index + 1, ...card, position3D, rotation3D }
+        queue(renderer, { picture: card.picture, sprite, size: [scale3D.x, scale3D.y] }, sprite)
+      }
+    }
+    if (!item.model) continue
     const finish = item.components?.material3D as
       Pick<Placement3D, 'material' | 'shading' | 'instanceUniforms'> | undefined
     queue(

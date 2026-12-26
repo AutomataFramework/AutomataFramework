@@ -1,5 +1,6 @@
 import { contentValue, loadAssetBundle, type AssetServer } from '@automataframework/core'
 import { z } from 'zod'
+import { cameraComponents3D } from '../cameras/targets.ts'
 import { effectComponents3D } from '../effects/lighting.ts'
 import { material3D } from '../materials/material.ts'
 import { prefabReferences } from '../prefabs/links.ts'
@@ -8,6 +9,7 @@ import { resolveScene3D } from '../scene/resolve.ts'
 import { readModel3D } from '../models/splats.ts'
 
 const components = {
+  ...cameraComponents3D,
   ...effectComponents3D,
   sound: z.object({ sound: z.string() }),
 }
@@ -39,10 +41,17 @@ export function loadScene3D(assets: AssetServer, id: string) {
     const content = await sceneFiles3D(read, id)
     const surfaces = new Map<string, 'mesh' | 'splat'>()
     const finishes = new Set<string>()
+    const sprites = new Set<string>()
     const sounds = new Set<string>()
     for (const item of content.objects) {
       if (item.model) surfaces.set(item.model.split('/')[0]!, item.surface ?? 'mesh')
       const fields = item.components as { material3D?: { material: string }; sound?: { sound: string } } | undefined
+      const sprite = item.components?.sprite3D as { picture: string; normalMap?: string; material?: string } | undefined
+      if (sprite) {
+        sprites.add(sprite.picture)
+        if (sprite.normalMap) sprites.add(sprite.normalMap)
+        if (sprite.material) finishes.add(sprite.material)
+      }
       if (fields?.material3D) finishes.add(fields.material3D.material)
       if (fields?.sound) sounds.add(fields.sound.sound)
     }
@@ -64,7 +73,7 @@ export function loadScene3D(assets: AssetServer, id: string) {
       content,
       models,
       materials,
-      textures: await read(pictures),
+      textures: await read([...new Set([...pictures, ...sprites])]),
       sounds: Object.fromEntries([...sounds].map((name) => [name, files[name]])),
     }
   })

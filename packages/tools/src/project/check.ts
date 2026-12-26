@@ -59,6 +59,16 @@ export const check = {
     const form = gated.manifest ? formProblems(io.cwd, gated.kinds) : []
     const checked = gated.checked
     const files = checked ? contentFiles(io.cwd, checked) : []
+    for (const file of files) {
+      if (file.kind !== 'cameras3D') continue
+      const rig = file.value as Record<string, unknown>
+      if (['body', 'aim', 'extensions'].some((key) => rig[key] !== undefined))
+        io.say(
+          'Note: ' +
+            file.path +
+            ' names body, aim or extensions. These are inactive. The camera draws its simulation pose unchanged.',
+        )
+    }
     const looks = files.filter((file) => file.kind === 'look3D')
     if (looks.length) {
       const reader = await readerFor(io.cwd)

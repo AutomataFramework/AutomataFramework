@@ -1,3 +1,4 @@
+import { lightColour } from '../../materials/light.ts'
 import { filmFromLook } from '../post/grade.ts'
 import type { PlaceLamp3D, LookState } from '../../look-definition/definition.ts'
 import type { TextureSource3D, BuiltScene3D } from '../../index.ts'
@@ -24,6 +25,9 @@ export function modernState3D(initial: ModernLookOptions3D & { film?: ModernSett
 } {
   const options: ModernLookOptions3D = {}
   const settings: ModernSettings3D = { splatLod: { nearPixels: 120, farPixels: 28, farStride: 5, nearScale: 1.16 } }
+  let stageShadows = 0
+  let lamps: ModernSettings3D['points']
+  let defaultSun: ModernSettings3D['sun']
   let version = 0
   const rebuild = () => version++
   let active: QualityLevel = 'medium',
@@ -66,6 +70,7 @@ export function modernState3D(initial: ModernLookOptions3D & { film?: ModernSett
     if (options.sun) settings.sun = options.sun
     else if (sun) settings.sun = { ...sun, direction: sun.direction3D }
     else delete settings.sun
+    defaultSun = settings.sun
     settings.film = { ...options.film, ...filmFromLook(frame) }
     Object.assign(settings, {
       textureFilter,
@@ -93,11 +98,12 @@ export function modernState3D(initial: ModernLookOptions3D & { film?: ModernSett
   void update(initial)
   let assets: ReturnType<typeof physicalAssets> | undefined
   let assetOwner: Parameters<LookState['nodes']>[0] | undefined
-  const nodes: LookState['nodes'] = (owner, _, passes) => {
-    if (assetOwner && assetOwner !== owner) return physicalNodes(owner, passes, settings, scene)
+  const nodes: LookState['nodes'] = (owner, _, passes, orthographic = false) => {
+    if (assetOwner && assetOwner !== owner)
+      return physicalNodes(owner, passes, settings, scene, false, undefined, orthographic)
     assetOwner = owner
     assets ??= physicalAssets(owner, passes, settings, scene)
-    return physicalNodes(owner, passes, settings, scene, false, assets)
+    return physicalNodes(owner, passes, settings, scene, false, assets, orthographic)
   }
   return {
     nodes,
@@ -135,7 +141,32 @@ export function modernState3D(initial: ModernLookOptions3D & { film?: ModernSett
     },
 
     prepareLights(place: PlaceLamp3D) {
-      if (options.points) settings.points = options.points.map(place)
+      if (options.points) settings.points = lamps = options.points.map(place)
+    },
+    stageLights(lights) {
+      const sun = lights.find((light) => light.type === 'sun')
+      if (sun) settings.sun = { ...sun, direction: sun.direction3D }
+      else if (defaultSun) settings.sun = defaultSun
+      else delete settings.sun
+      const points = lights.flatMap((light) =>
+        light.type === 'sun'
+          ? []
+          : [
+              {
+                position3D: light.position3D,
+                colour: [...lightColour(light, 'modern')],
+                lumens: light.lumens,
+                range: light.range,
+                shadow: !!light.shadow,
+                ...(light.lamp && { lamp: light.lamp }),
+              },
+            ],
+      )
+      const next = [...(lamps ?? options.points ?? []), ...points]
+      const count = shadows(points)
+      if (count !== stageShadows) rebuild()
+      stageShadows = count
+      settings.points = next
     },
     contacts(pools: NonNullable<ModernSettings3D['contactPools']>) {
       settings.contactPools = options.contactPools ? [...options.contactPools, ...pools] : pools
@@ -145,3 +176,5 @@ export function modernState3D(initial: ModernLookOptions3D & { film?: ModernSett
     update,
   }
 }
+
+const shadows = (items: NonNullable<ModernSettings3D['points']>) => items.filter((item) => item.shadow).length

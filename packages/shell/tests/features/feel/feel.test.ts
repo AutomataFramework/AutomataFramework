@@ -63,3 +63,46 @@ test('a directional kick follows camera strength and reduced motion', () => {
   expect(display.frame(0, 0, { ...full, shakeStrength: 0 }, false, 400).x).toBe(0)
   expect(display.frame(150, 0, full, false, 400).running).toBe(false)
 })
+
+test('a rollback kick adds only its delta to the impulse left after 75 ms', () => {
+  const feel = createFeelDisplay()
+  feel.add([{ type: 'kick', strength: 0.04, direction: [1, 0, 0] }], 0)
+  feel.add([{ type: 'kick', strength: 0.01, direction: [1, 0, 0] }], 75)
+  expect(feel.frame(75, 0, full, false, 100).x).toBeCloseTo(3)
+  expect(feel.frame(150, 0, full, false, 100).x).toBeCloseTo(1.5)
+  expect(feel.frame(225, 0, full, false, 100).running).toBe(false)
+})
+
+test('the strongest kick in a batch keeps its direction', () => {
+  const feel = createFeelDisplay()
+  feel.add(
+    [
+      { type: 'kick', strength: 0.5, direction: [0, 0, 1] },
+      { type: 'kick', strength: 0.2, direction: [1, 0, 0] },
+    ],
+    0,
+  )
+  expect(feel.frame(0, 0, full, false, 100)).toMatchObject({ x: 0, y: -50 })
+})
+
+test('a self-shaking camera suppresses kick movement and animation', () => {
+  const feel = createFeelDisplay()
+  feel.add([{ type: 'kick', strength: 0.5, direction: [1, 0, 0] }], 0)
+  expect(feel.frame(0, 0, full, true, 100)).toMatchObject({ x: 0, y: 0, running: false })
+})
+
+test('overlapping kicks stay within one screen width', () => {
+  const feel = createFeelDisplay()
+  feel.add([{ type: 'kick', strength: 1, direction: [-1, 0, 0] }], 0)
+  feel.add([{ type: 'kick', strength: 1, direction: [0, 1, 0] }], 0)
+  const { x, y } = feel.frame(0, 0, full, false, 100)
+  expect(x).toBeCloseTo(-y)
+  expect(Math.hypot(x, y)).toBeCloseTo(100)
+})
+
+test('a zero view scale keeps the kick finite and clears the picture translation', () => {
+  const feel = createFeelDisplay()
+  feel.add([{ type: 'kick', strength: 0.02, direction: [1, 0, 0] }], 0)
+  expect(feel.frame(0, 0, full, false, 400, 2)).toMatchObject({ x: 4, translate: '8px 0px' })
+  expect(feel.frame(0, 0, full, false, 400, 0)).toMatchObject({ x: 8, translate: '' })
+})

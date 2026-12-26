@@ -32,6 +32,33 @@ To tint a sprite with a material shader, register its source in `module2D({ shad
 `shader` file with `use: 'material'`. Set `shader` to the file id and `params` to its field values.
 The quad multiplies the sampled picture by the shader's colour. Omitted fields use their starting values.
 
+## Light a stage
+
+[Lantern Bay](../../examples/lit2d/src/main.ts) uses the 2D camera for three planes. Tap or press space to change
+the lamp. Press B to switch the example's [light-bounce filter](../3d/examples/bounce.ts).
+
+```ts
+engine.add(
+  module2D({ scene: 'harbour', pixelsPerUnit: 16, shading: 'lit', filters: [paletteSnapFilter] }),
+  module3D({ looks: [vintageLook3D()] }),
+)
+```
+
+Put a `light3D` component on a scene object. At 16 pixels per metre a range of 3 covers 48 pixels.
+A point light's `position3D` offsets its object's stage position and plane depth in metres. Use positive z to
+bring it towards the camera. A plane with `receivesLight: false` stays unlit. To cast a silhouette, use a positive
+`cutout` and set `castsShadow` on the sprite or its plane. A lit sprite named `wall` looks for `wall-normal`
+unless you supply `normalMap`. Without either it faces the camera with a flat normal.
+
+With a look, the default is `unlit`, which takes fog and tone. Set `shading: 'raw'` on a sprite or the module
+to keep its display colours. Modern also lights stage sprites. Open Lantern Bay with `?look=modern` to see the same harbour under physical light.
+With the 2D module alone, sprites draw unlit and asking for light produces one development warning.
+
+Set the scene's `atmosphere` to an atmosphere file id. To snap colours, import `paletteSnapFilter` from
+`@automataframework/core/render` and list a palette file in the manifest. The filter stays off until enabled
+in the scene's `filters` list, for example `{ id: 'ink', name: 'paletteSnap', settings: { palette: 'dusk' }, on: true }`.
+It chooses the closest colour in Oklab.
+
 ## Place things from a file
 
 A content file with `"kind": "scene2D"` says which things a place holds and where they stand:
@@ -127,3 +154,33 @@ Use `renderer.shared(stage2D).stageToWorld({ x: 32, y: 16 }, -2)` to get `{ x: 2
 Use `worldToStage` on the same stage for the reverse trip. The stage defaults to one pixel per world unit.
 With `editorModule2D()`, give a pane `view: { type: 'layers', view: { position2D: { x: 160, y: 90 }, zoom: 1 }, spread: 2 }`.
 The pane tilts the sheets and doubles their depth separation. A plane's depth defaults to its parallax minus 1.
+
+For a timing run, visit the example with `?budget` and leave it in the foreground. After 60 warm-up frames,
+the console and the canvas's `data-budget` report 600 frame intervals in milliseconds. Where the browser
+supports GPU timestamps, the report also includes the latest timings of the shadow and forward passes.
+
+## Paint a meadow
+
+In the [meadow map](../../docs/examples/terrain-map.json), each grass tile names the sides where grass continues.
+Call `paintTerrain2D(meadow, 'field', 'grass', [{ x: 31, y: 5 }, { x: 32, y: 5 }])`.
+This gives tile 3 on the left and tile 9 on the right. Group the returned writes by block and apply one
+`setCells` per block, creating missing blocks first. The map still stores ordinary tile numbers.
+
+For `sides`, add 1 for up, 2 for right, 4 for down and 8 for left. For `corners`, also add 16 for
+upper right, 32 for lower right, 64 for lower left and 128 for upper left when both adjoining sides
+and that diagonal match. Supply all 16 or 47 cases. Tiles with equal bits vary by cell position.
+Keep tile numbers distinct across terrains so a later stroke can repair the old terrain too.
+
+## Follow a patrol
+
+List the [patrol](../../docs/examples/path2D.json) in the manifest. On each tick, move the runner one
+sixtieth of a segment. The last segment of a closed path leads back to the first point.
+
+```ts
+const patrol = simulation.content(path2D, 'patrol')
+const at = (simulation.state.tick / 60) % patrol.points.length
+placeSubject(simulation, 'runner', pathPoint2D(patrol, at))
+```
+
+Use `pathLength2D(patrol, at)` for the distance travelled in pixels, or omit `at` for the full length.
+Smooth curves use sixteen straight pieces per segment to estimate distance.

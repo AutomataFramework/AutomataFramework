@@ -1,3 +1,4 @@
+import { parallelEye } from '../../shared/view-position.ts'
 import type { Film } from '../frame/slots.ts'
 import {
   Fn,
@@ -72,10 +73,10 @@ function integrate(plane: Plane, z: Scalar, normal: Triple) {
 }
 export const modernOcclusion: ShaderSource = {
   name: 'modern ambient occlusion',
-  features: [],
+  features: ['ORTHOGRAPHIC'],
   parameters: [],
   inputs: [filmInput, ...pictures('normals'), { name: 'depth', type: 'depth' }],
-  build: ({ input }) => ({
+  build: ({ input, choice }) => ({
     colour: Fn(() => {
       const film = frame(input),
         depth = imageAt(input, 'depth'),
@@ -85,9 +86,12 @@ export const modernOcclusion: ShaderSource = {
       const centre = vec2(coord).add(0.5).div(size)
       const point = worldPosition(film, centre, z)
       const surface = textureLoad(imageAt(input, 'normals'), coord)
-      const view = normalize(film.eye.sub(point))
-      const range = distance(film.eye, point)
-      const radius = size.y.mul(0.32).div(range).clamp(4, 64)
+      const parallel = choice.features.includes('ORTHOGRAPHIC')
+      const eye = parallel ? parallelEye(film, point) : undefined
+      const view = normalize((eye ?? film.eye).sub(point))
+      const range = distance(eye ?? film.eye, point)
+      const span = parallel ? distance(worldPosition(film, vec2(0, 0), z), worldPosition(film, vec2(0, 1), z)) : range
+      const radius = size.y.mul(0.32).div(span).clamp(4, 64)
       const result = vec4(1, 0, 0, 1).toVar()
       If(z.lessThan(1), () => {
         result.y.assign(range)

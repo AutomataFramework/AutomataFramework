@@ -11,6 +11,12 @@
   "start": "menu",
   "content": [
     {
+      "id": "stage",
+      "uid": "uid://9n3j57scc0ed1",
+      "kind": "scene3D",
+      "path": "content/stage.json"
+    },
+    {
       "id": "watchman",
       "uid": "uid://14botgrpso414",
       "kind": "appearance3D",

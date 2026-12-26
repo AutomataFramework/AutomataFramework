@@ -12,10 +12,10 @@
         "type": "array",
         "minItems": 2,
         "maxItems": 2,
-        "items": { "type": "number", "minimum": 0 },
+        "items": { "type": "number", "minimum": 0, "x-automata": { "label": "Coordinate", "unit": "pixel" } },
         "examples": [[300, 160]]
       }
     },
-    "seconds": { "type": "number", "minimum": 1, "maximum": 600, "examples": [6] }
+    "seconds": { "type": "number", "minimum": 1, "maximum": 600, "examples": [6], "x-automata": { "label": "Time limit", "unit": "second" } }
   }
 }

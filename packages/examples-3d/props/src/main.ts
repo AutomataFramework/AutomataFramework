@@ -8,7 +8,7 @@ import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
 import { vintageBox3D, vintageLook3D } from '@automataframework/3d/vintage'
 import { startGame } from '@automataframework/shell'
-import { extraAssets, galleryTools, shortLandscape } from '../../camera/src/stage.ts'
+import { extraAssets, stagePlace3D, galleryTools, shortLandscape } from '../../camera/src/stage.ts'
 
 const read = async (path: string) => (await readAsset(path)).blob()
 
@@ -58,6 +58,7 @@ async function start() {
     kinds: [],
     versions: [],
     start(_, simulation) {
+      Object.assign(feet[0]!, stagePlace3D(simulation, 'watchman'))
       const world = simulation.entities
       scene.spawnFigure3D(world, 'watchman-figure', { position3D: feet[0]! })
       scene.stepFigures3D(world)
@@ -121,6 +122,7 @@ async function start() {
       ...(game.modules ?? []),
       extraAssets(studio.detailAssets3D(crate, root)),
       studio.module3D({
+        scene: 'stage',
         looks: [
           look,
           modernLook3D({

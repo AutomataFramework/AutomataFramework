@@ -10,6 +10,12 @@
   "start": "menu",
   "content": [
     {
+      "id": "stage",
+      "uid": "uid://9n3j57scc0ed1",
+      "kind": "scene3D",
+      "path": "content/stage.json"
+    },
+    {
       "id": "vintage-day",
       "uid": "uid://499gpmguenqc4",
       "kind": "atmosphere3D",

@@ -1,0 +1,11 @@
+{
+  "format": 2,
+  "id": "stage",
+  "uid": "uid://9n3j57scc0ed1",
+  "kind": "scene3D",
+  "objects": [
+    {
+      "id": "wings"
+    }
+  ]
+}

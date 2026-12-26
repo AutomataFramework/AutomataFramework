@@ -11,6 +11,12 @@
   "start": "menu",
   "content": [
     {
+      "id": "stage",
+      "uid": "uid://9n3j57scc0ed1",
+      "kind": "scene3D",
+      "path": "content/stage.json"
+    },
+    {
       "id": "vintage-night",
       "uid": "uid://5c7l2jqft2e8o",
       "kind": "atmosphere3D",

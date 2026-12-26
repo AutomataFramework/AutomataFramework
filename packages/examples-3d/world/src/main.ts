@@ -7,7 +7,7 @@ import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
 import { vintageBox3D, vintageLook3D } from '@automataframework/3d/vintage'
 import { startGame } from '@automataframework/shell'
-import { galleryTools } from '../../camera/src/stage.ts'
+import { stagePlace3D, galleryTools } from '../../camera/src/stage.ts'
 import { loadEnvironment3D, createWalker3D, walkerFor3D, settleWalker3D } from '@automataframework/worlds'
 import { followRoute2D, requestRoute } from '@automataframework/extensions/paths'
 
@@ -151,7 +151,7 @@ async function bootWorld() {
           const position3D = at(x - Math.sin(yaw) * 3.6, y + 1.48 - pitch * 3 + rise, z + Math.cos(yaw) * 3.6)
           studio.camera3D(renderer, { position3D, target3D: at(x, y + 0.95, z), near: 0.1, far: 35 })
           studio.drawPlane3D(renderer, {
-            position3D: at(14.5, 0.28, -4),
+            position3D: stagePlace3D(simulation, 'water'),
             scale3D: at(7, 1, 8),
             color: '#285f76',
             owner: 2000,
@@ -178,6 +178,7 @@ async function bootWorld() {
     modules: [
       ...(game.modules ?? []),
       studio.module3D({
+        scene: 'stage',
         looks: [
           look,
           modernLook3D({ scene: { meshes: [...shell.meshes, ...meshes], opacity }, lightField, materials }),

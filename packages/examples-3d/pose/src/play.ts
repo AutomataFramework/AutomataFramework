@@ -85,7 +85,7 @@ export async function play(readAsset: Parameters<typeof course>[0], source: Retu
     ...game,
     modules: [
       ...(game.modules ?? []),
-      studio.module3D({ looks }),
+      studio.module3D({ scene: 'stage', looks }),
       galleryTools({ yaw: () => yaw, position, action }, (view) => {
         controls.connect(view)
       }),

@@ -18,6 +18,7 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Find a failed rule without changing the game | `packages/core/tests/features/develop/travel.test.ts` | "only a listening tool evaluates later conditions and sees failed rules without changing hashes" |
 | Inspect rules after hitstop and rewind | `packages/core/tests/features/develop/travel.test.ts` | "rule history uses input frames across hitstop and drops the old branch" |
 | Reject a snapshot from a discarded future | `packages/core/tests/features/develop/travel.test.ts` | "a snapshot beyond the branch cannot change the next recorded frame" |
+| Open, edit and replay every example and starter | `tests/every-example-opens.test.ts` | "%s opens, moves one thing, reopens and replays" |
 | Move between recorded content revisions | `packages/core/tests/features/plays/edits.test.ts` | "seeking across edits restores the content at the memento and keeps the caller files" |
 | Download the original recording before branching | `packages/shell/tests/journeys/live-content.spec.ts` | "a development renderer rewinds the running game and downloads the previous branch" |
 | Play from a named test state | `packages/tools/tests/features/commands/test-states.test.ts` | "play --state opens a command or a play at a specific tick, then accepts more input" |

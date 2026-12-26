@@ -1,0 +1,16 @@
+{
+  "format": 2,
+  "id": "stage",
+  "uid": "uid://9n3j57scc0ed1",
+  "kind": "scene3D",
+  "objects": [
+    {
+      "id": "water",
+      "position3D": {
+        "x": 14.5,
+        "y": 0.28,
+        "z": -4
+      }
+    }
+  ]
+}

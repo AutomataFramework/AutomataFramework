@@ -1,6 +1,6 @@
 import { readAsset } from '@automataframework/shell'
 import { modernLook3D } from '@automataframework/3d/modern'
-import { galleryTools } from '../../camera/src/stage.ts'
+import { stagePlace3D, galleryTools } from '../../camera/src/stage.ts'
 import { lookControls } from '../../pose/src/looks.ts'
 import { clothDraw3D } from '@automataframework/characters-3d/draw'
 import * as core from '@automataframework/core'
@@ -61,6 +61,7 @@ async function start() {
       for (const id of ['watchman-figure', 'keeper-figure', 'watchman-figure', 'keeper-figure'])
         scene.spawnFigure3D(world, id).add(cast.motion3D)
       motion.reset()
+      Object.assign(plaza, stagePlace3D(simulation, 'plaza'))
       const show = initial()
       poseShow(world, show)
       return show
@@ -145,6 +146,7 @@ async function start() {
     modules: [
       ...(game.modules ?? []),
       studio.module3D({
+        scene: 'stage',
         looks: [look, modernLook3D({ scene: courtyard, lightField, cloth: motion.cloth }), studio.plainLook3D()],
       }),
       galleryTools(tools, (view) => {

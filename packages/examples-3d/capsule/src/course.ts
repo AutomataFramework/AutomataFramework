@@ -44,7 +44,8 @@ export async function course(
       started = false
       gait = elapsed = 0
       action = ''
-      contact = position = at(3, 0, 5)
+      const start = core.findSubject(simulation, 'start')?.place
+      contact = position = start && 'z' in start ? start : at(3, 0, 5)
 
       physics.addSceneBodies3D(simulation, built.scene)
       const actor = scene.spawnFigure3D(world, id)
@@ -53,7 +54,9 @@ export async function course(
       scene.stepFigures3D(world)
       return Object.assign(
         { status: 'statusIdle' },
-        physics.addFloatingCapsule3D(simulation, 'player', at(3, 1.1, 5), { heightTolerance: 0.02 }),
+        physics.addFloatingCapsule3D(simulation, 'player', at(position.x, position.y + 1.1, position.z), {
+          heightTolerance: 0.02,
+        }),
       )
     },
     systems: {

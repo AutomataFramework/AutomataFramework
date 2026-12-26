@@ -11,6 +11,12 @@
   "start": "menu",
   "content": [
     {
+      "id": "stage",
+      "uid": "uid://9n3j57scc0ed1",
+      "kind": "scene3D",
+      "path": "content/stage.json"
+    },
+    {
       "id": "follow",
       "uid": "uid://7a26b1k35cam9",
       "kind": "cameras3D",

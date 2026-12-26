@@ -1,6 +1,6 @@
 import { readAsset } from '@automataframework/shell'
 import { modernLook3D } from '@automataframework/3d/modern'
-import { galleryTools } from '../../camera/src/stage.ts'
+import { stagePlace3D, galleryTools } from '../../camera/src/stage.ts'
 import { lookControls } from '../../pose/src/looks.ts'
 import * as studio from '@automataframework/3d'
 import * as physics from '@automataframework/physics'
@@ -29,6 +29,7 @@ async function start() {
   ]
   game.systems!.onPrepare = [
     (simulation, renderer) => {
+      lamp.position3D = stagePlace3D(simulation, 'lamp')
       const { bodies, yaw, pitch } = simulation.game
       const aspect = stage.canvas.width / stage.canvas.height
       const radius = aspect > 2.5 ? 10.6 : aspect < 1 ? Math.max(6.25, 4.25 / aspect) : 8.4
@@ -55,6 +56,7 @@ async function start() {
     modules: [
       ...(game.modules ?? []),
       studio.module3D({
+        scene: 'stage',
         looks: [look, modernLook3D({ scene: scene, lightField }), studio.plainLook3D()],
         look: 'vintage',
       }),

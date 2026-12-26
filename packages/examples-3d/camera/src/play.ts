@@ -1,5 +1,5 @@
 import { gameTick } from '@automataframework/core'
-import { galleryTools, extraAssets } from './stage.ts'
+import { stagePlace3D, galleryTools, extraAssets } from './stage.ts'
 import * as core from '@automataframework/core'
 import * as studio from '@automataframework/3d'
 import * as scene from '@automataframework/3d/scene'
@@ -55,7 +55,7 @@ export async function play(readAsset: ReadAsset, orbit: boolean) {
     start(_, simulation) {
       const world = simulation.entities
       direction = 0
-      Object.assign(position3D, at(-3.5, 0, 0))
+      Object.assign(position3D, stagePlace3D(simulation, 'watchman'))
       Object.assign(shoulder, scene.createShoulderCamera3D(settings))
       Object.assign(around, scene.createOrbitCamera3D(settings))
       init(simulation)
@@ -144,6 +144,7 @@ export async function play(readAsset: ReadAsset, orbit: boolean) {
       extraAssets(assets),
       ...game.modules!,
       studio.module3D({
+        scene: 'stage',
         looks,
         cameraQuery3D: worldQuery3D,
         ...(follow && {

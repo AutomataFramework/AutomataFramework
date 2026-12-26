@@ -1,0 +1,36 @@
+{
+  "format": 2,
+  "id": "menu",
+  "uid": "uid://e343slpuo480t",
+  "kind": "screen",
+  "title": "beaconBay",
+  "items": [
+    {
+      "type": "panel",
+      "id": "port",
+      "skin": "window",
+      "items": [
+        {
+          "type": "image",
+          "id": "view",
+          "asset": "bay"
+        }
+      ]
+    },
+    {
+      "skin": "sunrise",
+      "type": "button",
+      "id": "sail",
+      "label": "setSail",
+      "does": "new-game",
+      "main": true
+    },
+    {
+      "type": "button",
+      "id": "settings",
+      "label": "settings",
+      "does": "settings",
+      "opens": true
+    }
+  ]
+}

@@ -131,7 +131,7 @@
   <!-- Nothing is kept until Save; Cancel (or Escape, B or the browser's Back) leaves it as it was. -->
   <button
     class="item {mainButton.button}"
-    use:shape={{ corner: host.look.corners.button }}
+    use:shape={{ corner: host.look.corners.button, skin: 'primary' }}
     onclick={() => {
       host.touchEdit.save()
       host.send('back')

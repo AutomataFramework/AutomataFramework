@@ -192,7 +192,8 @@ async function begin<GameState>(
     flowFile.players?.most ?? 1,
   )
   const languages = openLanguages(settings, setup.api)
-  const look = languages.look(lookOf(theme))
+  const assetUrl = (id: string) => manifest.assets.find((asset) => asset.id === id)?.path
+  const look = languages.look(lookOf(theme, 0, assetUrl))
   const words = createWords(
     { game: options.messages ?? pageWords(), shell: shellMessages, plain: { gameName: manifest.name } },
     () => settings.get('language'),
@@ -486,6 +487,7 @@ async function begin<GameState>(
     placedHud,
     lookAt: (palette, order = settings.get('playerOrder')) => {
       const chosen = languages.look(lookOf(theme, palette))
+      if (!settings.get('contrast') && !palette) chosen.corners = look.corners
       chosen.colours.player = order.map((index) => chosen.colours.player[index]!)
       return chosen
     },
@@ -508,7 +510,7 @@ async function begin<GameState>(
     hints: stageHints(stage, setup, () => gameTick(session.state())),
     credits: () => ofKind<Credits>('credits')[0],
     access,
-    assetUrl: (id) => manifest.assets.find((asset) => asset.id === id)?.path,
+    assetUrl,
     parts,
     fullscreen,
     sideways,

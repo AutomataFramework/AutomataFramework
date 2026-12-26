@@ -1,3 +1,4 @@
+import { skinProblems } from './skins.ts'
 import { assetProblems } from '../assets/check.ts'
 import { targetLimits } from '../assets/budgets.ts'
 import { exportKind } from '../lib/export-settings.ts'
@@ -118,6 +119,7 @@ export async function inspectProject(input: CheckInput, io: Io, installed: reado
     ...hudProblems(files, gated.extensions),
     ...ruleProblems(files, gated.extensions, io.say),
     ...sectionProblems(files),
+    ...(checked ? skinProblems(io.cwd, checked, files) : []),
     ...playProblems(files),
     ...multiplayerProblems(files, io.say, words),
     ...startProblems(io.cwd),

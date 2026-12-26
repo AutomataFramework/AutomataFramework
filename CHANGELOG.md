@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### A-31c - Skin panels and buttons
+
+- The shell exports `NineSlice`. Set `theme.skins.panel` and `theme.skins.button` for the shell or choose a named `skin` on a screen, panel or button.
+- Main buttons use the theme's `primary` skin or the drawn primary colour unless the button names a skin. Raised contrast and colour-blind palettes use drawn controls.
+- Use `automata check` to catch unknown skins, overlapping edges and button pictures of different sizes. In development, `screens.check` measures text contrast over the skin.
+- The shell kit's `classes.range` now includes `automata-range`. The shell stylesheet supplies the thumb and track styles for sliders using that class.
+
+<!-- Public API: 45abf042bf81a74a0f2d20cf3f55765feae9116b3a67ed6f7f899ab2e8ce733a -->
+
 ### A-32 - Keep asset settings and check target budgets
 
 - Keep author choices in `content/assets/<id>.meta.json` across re-imports and moves. The asset and its settings share a uid.

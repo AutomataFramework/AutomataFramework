@@ -20,3 +20,4 @@ packages/3d/presets/materials/*.json
 packages/examples-3d/modern/presets/materials/*.json
 packages/build-3d/kits/*.json
 docs/examples/*.json
+examples/beacon-bay/theme.json

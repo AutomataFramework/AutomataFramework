@@ -34,6 +34,22 @@ test('A-32 a plain Node preview loads the art package from source before any bui
   expect(execFileSync('node', ['--input-type=module', '-e', run], { encoding: 'utf8' }).trim()).toBe('true')
 })
 
+test('A-31c a plain Node preview loads Beacon Bay without a core build', () => {
+  const run = `
+    import { registerHooks } from 'node:module'
+    import { loadBeaconBay } from './scripts/preview.ts'
+    registerHooks({
+      resolve(name, context, next) {
+        if (name === '@automataframework/core') throw Error('core has no dist')
+        return next(name, context)
+      },
+    })
+    const { addBay } = await loadBeaconBay()
+    process.stdout.write(String(typeof addBay === 'function'))
+  `
+  expect(execFileSync('node', ['--input-type=module', '-e', run], { encoding: 'utf8' }).trim()).toBe('true')
+})
+
 // What `wrangler versions upload --preview-alias pr-67` prints (wrangler 4.168.0), trimmed.
 const uploaded = `
  ⛅️ wrangler 4.168.0

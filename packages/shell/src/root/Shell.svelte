@@ -49,7 +49,12 @@
     stats: () => { fps: number; lowest: number }
   } = $props()
   // svelte-ignore state_referenced_locally
-  setContext('host', host)
+  setContext('host', {
+    ...host,
+    get look() {
+      return look
+    },
+  })
   // svelte-ignore state_referenced_locally
   const { settings, t, turn } = host
   // svelte-ignore state_referenced_locally
@@ -154,12 +159,12 @@
           : 'pb-(--popups) items-end @min-[600px]:items-center'}"
       >
         {#if !modal.full}<div class="scrim absolute inset-0 bg-(--scrim)" use:enter={'scrim'}></div>{/if}
-        {#key modal}<Dialog dialog={modal} {t} look={host.look} answer={answerModal} />{/key}
+        {#key modal}<Dialog dialog={modal} {t} {look} answer={answerModal} />{/key}
       </div>
     {/if}
     <SavingSign overScreen={$view.kind !== 'play'} underPause={$view.kind === 'play' && $touchShown} />
     <NoticeLane showing={gameKeys && !modal} />
-    <Popups parts={host.parts} {t} look={host.look} />
+    <Popups parts={host.parts} {t} {look} />
     <div style="display:contents" aria-hidden={$filming ? true : undefined}>
       <PlayOverlays under={!!modal || $turning} {stats} view={$view} />
     </div>

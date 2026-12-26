@@ -2,6 +2,8 @@ import { test, expect } from 'bun:test'
 import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import {
   hostOf,
+  position2D,
+  subjectName,
   createEngine,
   createSimulation,
   shared,
@@ -166,6 +168,34 @@ test('a built-in event rejects every field it cannot carry', () => {
       .error?.issues.map((issue) => issue.path.at(-1)),
   ).toEqual(['who', 'target'])
 })
+
+test.each([Events.clipMarker2D, Events.clipMarker3D])(
+  'clip marker rules select only the named target for %o',
+  async (event) => {
+    const manager = createRuleManager()
+    const memory = createRuleMemory()
+    manager.addRule({
+      id: 'gesture',
+      trigger: event.name,
+      filter: { target: 'actor' },
+      when: [],
+      // oxlint-disable-next-line no-thenable -- rule actions
+      then: [reward],
+    })
+    const { plan, content } = await createEngine()
+      .observers(...manager.observers(() => memory))
+      .build()
+    using simulation = createSimulation(plan, content, { players: 1, seed: 1 })
+    const mark = (name: string) => {
+      const entity = simulation.spawn(subjectName({ name }), position2D)
+      simulation.trigger(event, { entity, clip: 'wave', marker: 'first', name: 'step' }, entity)
+    }
+    mark('extra')
+    expect(memory.fired).toEqual({})
+    mark('actor')
+    expect(memory.qualities.trust).toBe(90)
+  },
+)
 
 test('event player and target match the same subjects as their shared names', async () => {
   const manager = createRuleManager()

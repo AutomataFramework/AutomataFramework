@@ -4,6 +4,7 @@ import {
   schemaFromJson,
   createSimulation,
   addEffectorEffect2D,
+  addEffectorEffect3D,
   effectorForces,
   setEffector2D,
   subjectName,
@@ -15,6 +16,7 @@ import {
 import { module2D } from '@automataframework/2d'
 import { module3D, plainLook3D } from '@automataframework/3d'
 import { loadPhysics3D, physicsModule3D, addBody3D, bodyVelocity3D } from '@automataframework/physics'
+import { addBody2D, bodyVelocity2D, loadPhysics2D, physicsModule2D } from '@automataframework/physics/2d'
 import { liveWorld } from '../packages/physics/src/world/world.ts'
 import { snapshotOf } from '../packages/core/src/content-set/snapshot.ts'
 
@@ -103,4 +105,56 @@ test('wind pushes a rigid body and a collider action saves every disabled shape'
   expect(enabled()).toEqual([true, true])
   restoreState(saved, simulation)
   expect(enabled()).toEqual([false, false])
+})
+
+test('a custom 3D effector applies its depth force only inside the sphere', async () => {
+  const volume = { ...base, effect: 'lift', shape: { sphere: 2 } }
+  const scene = {
+    kind: 'scene3D',
+    format: 2,
+    id: 'room',
+    objects: [{ id: 'fan', position3D: origin, components: { effector3D: volume } }],
+  }
+  const { plan } = await createEngine()
+    .add(module3D({ scene: 'room', looks: [plainLook3D()] }), {
+      name: 'lift',
+      build(engine) {
+        addEffectorEffect3D(engine, {
+          name: 'lift',
+          force(point, effector, tick) {
+            return { x: 0, y: 0, z: effector.strength * point.z + tick }
+          },
+        })
+      },
+    })
+    .build()
+  using simulation = createSimulation(plan, snapshotOf([scene], { room: scene }, 0), { players: 1, seed: 5 })
+  step(simulation, [])
+  const force = effectorForces(simulation, '3D', 'bodies')!
+  expect(force({ ...origin, z: 1 }, origin)).toEqual({ ...origin, z: 11 })
+  expect(force({ ...origin, z: 3 }, origin)).toEqual(origin)
+})
+
+test('wind moves only 2D rigid bodies inside its pixel bounds', async () => {
+  const volume = { ...base, shape: { circle: 20 }, direction2D: { x: 1, y: 0 } }
+  const position = { x: 64, y: 0 }
+  const scene = {
+    kind: 'scene2D',
+    format: 1,
+    id: 'room',
+    objects: [{ id: 'fan', position2D: position, components: { effector2D: volume } }],
+  }
+  const { plan } = await createEngine()
+    .add(
+      module2D({ scene: 'room' }),
+      physicsModule2D(await loadPhysics2D(), () => ({ pixelsPerMetre: 32 })),
+    )
+    .build()
+  using simulation = createSimulation(plan, snapshotOf([scene], { room: scene }, 0), { players: 1, seed: 5 })
+  const box = { type: 'rigidbody', shapes: [{ shape: 'box', size2D: { x: 16, y: 16 } }] } as const
+  addBody2D(simulation, 'inside', box, position)
+  addBody2D(simulation, 'outside', box, { x: 0, y: 0 })
+  step(simulation, [])
+  expect(bodyVelocity2D(simulation, 'inside').x).toBeGreaterThan(0)
+  expect(bodyVelocity2D(simulation, 'outside').x).toBe(0)
 })

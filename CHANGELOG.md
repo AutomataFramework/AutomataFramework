@@ -4,11 +4,11 @@
 
 ### A-28 · Animation and scene interactions
 
-- Start [sprite states](docs/examples/animation2D.json) with `playAnimation2D` on a stage or world sprite. Start [joint states](docs/examples/animation3D.json) with `playAnimation3D` on a figure. Set parameters in code or with the `animation` action. Both fire clip markers on game ticks.
+- Start [sprite states](docs/examples/animation2D.json) with `playAnimation2D` on a stage or world sprite. Start [joint states](docs/examples/animation3D.json) with `playAnimation3D` on a figure. Set parameters in code or with the `animation` action. Both fire clip markers on game ticks. Filter markers by `target` to follow one actor. An `afterEnd` transition fires the remaining markers before the new clip starts.
 - Give a scene object an effector or interaction options. Rules can check `inside` and listen for `effectorEntered`, `effectorLeft` and `interacted`. The physics action `collider` accepts a shape index or `all`.
 - Use `textCues3D` and `markerCues3D` from `@automataframework/characters-3d` to turn subtitles or a sound's `mouth` list into speech cues.
 
-<!-- Public API: fbb38d3a7e4b0e934c3bdb6abf0012a78d4bae95fae7896003ffaae592dcb587 -->
+<!-- Public API: 5d396ef82ae1e4c1c725969426f36b72861d87e7955f5637907fef4f548f79e5 -->
 
 ### A-27a · Direct a game
 

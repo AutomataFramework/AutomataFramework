@@ -464,8 +464,27 @@ export type { ExportTargetId, HostPort, HostAbilities, HostStorage, HostStore, D
 export { memoryHost } from './platform/memory.ts'
 export { hostSuite } from './platform/suite.ts'
 export { contentIds } from './simulation/run.ts'
-export * from './gameplay/schema.ts'
-export * from './gameplay/effectors.ts'
+export {
+  gameplay2D,
+  gameplay3D,
+  navigation3D,
+  type Effector2D,
+  type Effector3D,
+  type EffectorShape2D,
+  type EffectorShape3D,
+  type Interact,
+  type Interact2D,
+  type Interact3D,
+} from './gameplay/schema.ts'
+export {
+  addEffectorEffect2D,
+  addEffectorEffect3D,
+  effectorEntered,
+  effectorLeft,
+  effectorForces,
+  type EffectorEffect,
+  type EffectorVisit,
+} from './gameplay/effectors.ts'
 export { sceneGameplay, interactionRules, interacted } from './interactions/interactions.ts'
 export { setEffector2D, setEffector3D } from './gameplay/volumes.ts'
 export type { MouthShape3D } from './audio/sound.ts'

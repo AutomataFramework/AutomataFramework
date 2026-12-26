@@ -26,7 +26,7 @@ import {
 } from '@automataframework/core'
 import { commands3D, drawScene3D, drawBox3D, drawSprite3D } from '../draw/commands.ts'
 import { camerasKind3D } from '../camera-content/settings.ts'
-import { stepClips3D } from '../figure-content/animation.ts'
+import { beginClips3D, stepClips3D } from '../figure-content/animation.ts'
 import { motionKinds3D } from '../figure-content/motion.ts'
 import { figureKinds3D } from '../figure-content/schema.ts'
 import { effectKinds3D } from '../effects/schema.ts'
@@ -166,18 +166,19 @@ export function module3D<Source extends ShaderModule = ShaderModule>(
         .subjects(...(subjects ? [subjects.finder] : []))
         .systems({
           onTick: [
+            group('begin clips 3D', [beginClips3D], { phase: 'input' }),
             ...(subjects ? [group('gameplay 3D', [subjects.tick], { phase: 'late' as const })] : []),
             group(
-              'follow sockets 3D',
+              'step clips 3D',
               [
                 (simulation) => {
                   if (!simulation.plan.moduleNames.includes('2d')) stepClips2D(simulation)
                 },
                 stepClips3D,
-                followSockets3D,
               ],
               { phase: 'late' },
             ),
+            group('follow sockets 3D', [followSockets3D], { phase: 'late', after: ['step clips 3D'] }),
           ],
           onPrepare: [
             group('begin 3D', [(simulation, renderer) => begin(simulation, renderer, subjects)], { before: ['*'] }),

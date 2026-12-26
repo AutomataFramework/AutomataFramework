@@ -1,3 +1,4 @@
+import { compareNames } from '../numbers/compare.ts'
 import type { z } from 'zod'
 import { Events, sharedCache } from '../engine/keys.ts'
 import { planOf } from '../engine/plan.ts'
@@ -51,7 +52,7 @@ function subjects(simulation: Simulation) {
     const thing = findSubject(simulation, entity)
     if (thing && !found.has(thing.key)) found.set(thing.key, thing)
   }
-  return [...found.values()].toSorted((a, b) => (a.key < b.key ? -1 : 1))
+  return [...found.values()].toSorted((a, b) => compareNames(a.key, b.key))
 }
 export function visit(simulation: Simulation, dimension: Dimension, { zones, state }: ReturnType<Tags['read']>) {
   if (!zones.length) return

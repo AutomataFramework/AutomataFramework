@@ -29,6 +29,7 @@ for (const api of ['webgpu', 'webgl2'] as const)
         control: 'pause',
         pane: '4097',
         hover: '4097',
+        layers: '12',
       })
     })
     test('planes mix display bytes, redraw one block and separate at depth without changing the game', async ({

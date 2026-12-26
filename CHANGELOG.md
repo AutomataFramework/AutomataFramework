@@ -10,6 +10,14 @@
 
 <!-- Public API: 22c2a61f825d9703415eba0559225d799ce96d11832bd92faaf14cd30379bde9 -->
 
+### A-25h · 2D terrains and paths
+
+- [Paint a meadow](packages/2d/README.md#paint-a-meadow) with side or corner rules. A stroke updates adjoining tiles across blocks.
+- [Follow a patrol](packages/2d/README.md#follow-a-patrol) along straight or smooth segments. Read a position or the distance travelled at any point.
+- Use `curveComponent` in core to sample one coordinate of the same smooth curve.
+
+<!-- Public API: 6c6028f517a80ef898966944b5f0ad94610505083dc4bc370f935ecc96b27ede -->
+
 ### A-25f · Repeat a particle burst at any tick
 
 - Move each `effects3D.particles` entry to its own [emitter file](docs/examples/sparks.json). Supply all fields except the optional repeat interval and file UID. Rename `colors` to `colours` and write `direction` as three numbers.

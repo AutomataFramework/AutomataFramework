@@ -58,7 +58,7 @@ export type LookPort = {
 }
 export type CapturePort = { picture(): Promise<Blob>; frame(): Promise<Uint8Array> }
 
-/** Flat stages have no camera. A world point stays hidden at the game's origin. */
+/** A flat view takes stage pixels. A 3D point stays hidden at the game's origin. */
 export function pagePoint2D(place: Place, shown: Shown, parent: Pick<Rectangle, 'left' | 'top'>) {
   const visible = !('z' in place)
   const { x, y } = visible ? place : { x: 0, y: 0 }

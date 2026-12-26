@@ -7,7 +7,15 @@
 - Move each `effects3D.particles` entry to its own [emitter file](docs/examples/sparks.json). Supply all fields except the optional repeat interval and file UID. Rename `colors` to `colours` and write `direction` as three numbers.
 - Use `particlesAt2D` or `particlesAt3D` with the start tick, `state.tick` and renderer progress. Each returns the live particles at that instant, including overlapping bursts. Set `material` to an image id in 2D or a `material3D` id in 3D.
 
-<!-- Public API: 67ad6a7446b0f44d7d5b32741df78454088bb0f3bfa6730bfda1d6038b4ac574 -->
+<!-- Public API: b4672b4a0c28f038024fc0f6436bd1fce400e7d746f91ea66939a397ee6500f0 -->
+
+### A-25b · 2D cameras, planes and tilemaps
+
+- [Follow a runner](packages/2d/README.md#follow-a-runner-through-a-valley) with a saved camera, blend to a shot and hand control back.
+- Set plane order, parallax and haze in a scene. Edit a tile to rebuild its 32 by 32 block.
+- Set `pixelsPerUnit` on `module2D` and convert positions with `stageToWorld` and `worldToStage`. Inspect depth in a separate `layers` pane.
+
+<!-- Public API: ad02e0ea2b602cb364f8e5929efbce154c88f2346c83d260abc856cfa0298a4c -->
 
 ### A-25j · Shared sprite quads and clips
 

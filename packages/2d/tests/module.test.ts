@@ -16,7 +16,7 @@ import {
   serialize,
 } from '@automataframework/core'
 import { placeOf } from '../src/renderer/position.ts'
-import { label2D, module2D, shape2D, sprite2D, spriteStyle2D } from '../src/index.ts'
+import { label2D, module2D, plane2D, shape2D, sprite2D, spriteStyle2D } from '../src/index.ts'
 
 function floor() {}
 function overlay() {}
@@ -41,7 +41,7 @@ test('module2D brackets game and module drawings and registers the picture trait
     'runningScene',
     'playingClip2D',
   ])
-  expect([...plan.traits.values()].slice(5)).toEqual([sprite2D, shape2D, label2D, spriteStyle2D])
+  expect([...plan.traits.values()].slice(5)).toEqual([sprite2D, shape2D, label2D, spriteStyle2D, plane2D])
   expect(plan.order.onPrepare).toEqual(['begin 2D', 'floor', 'draw entities 2D', 'clouds'])
   expect(plan.order.onDraw).toEqual(['overlay', 'text', 'present 2D'])
 })

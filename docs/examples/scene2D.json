@@ -1,0 +1,37 @@
+{
+  "format": 1,
+  "id": "valley",
+  "uid": "uid://4e7ai5sfhas89",
+  "kind": "scene2D",
+  "planes": [
+    {
+      "id": "ridge",
+      "parallax": 0.25,
+      "haze": 0.5,
+      "depth": -2,
+      "castsShadow": false,
+      "receivesLight": false
+    },
+    {
+      "id": "path",
+      "parallax": 1,
+      "haze": 0,
+      "castsShadow": true,
+      "receivesLight": true
+    }
+  ],
+  "hazeColour": "#bcdcec",
+  "camera": "trail",
+  "tilemaps": [
+    "ground"
+  ],
+  "objects": [
+    {
+      "id": "runner",
+      "position2D": {
+        "x": 160,
+        "y": 90
+      }
+    }
+  ]
+}

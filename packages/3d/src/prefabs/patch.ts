@@ -1,22 +1,8 @@
+import { sceneFields } from '@automataframework/core'
 import type { SceneChange3D } from './objects.ts'
 
-function record(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value)
-}
-
-// Lists are fields. A shorter replacement must not retain entries from the source.
-export function patch(source: unknown, changes: unknown): unknown {
-  if (changes === undefined) return source
-  if (!record(source) || !record(changes)) return changes
-  const entries = Object.entries(changes).filter(([, value]) => value !== undefined)
-  return {
-    ...source,
-    ...Object.fromEntries(
-      entries.map(([key, value]) => [key, patch(Object.hasOwn(source, key) ? source[key] : undefined, value)]),
-    ),
-  }
-}
-
+export const { patch } = sceneFields
+const { record } = sceneFields
 export function fieldOrigins(object: Record<string, unknown>, changes: SceneChange3D | undefined) {
   const fields: Record<string, 'inherited' | 'overridden'> = {}
   function visit(value: unknown, override: unknown, path: string) {

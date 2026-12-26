@@ -11,6 +11,8 @@ import {
   serialize,
   shared,
   subjectName,
+  step,
+  swapContent,
 } from '@automataframework/core'
 import { type ModuleOptions2D, changeObject2D, module2D, placeOf2D, scene2D } from '../src/index.ts'
 
@@ -37,6 +39,7 @@ async function running(options: ModuleOptions2D = { scene: 'yard' }, more = {}, 
   const read = async (path: string) =>
     new TextEncoder().encode(JSON.stringify(path === 'automata.json' ? manifest : scene))
   const { plan, content } = await engineFor(game).build({ read })
+
   return createSimulation(plan, content, { players: 1, seed: 5 })
 }
 
@@ -118,4 +121,163 @@ test('a scene keeps its light and filter settings and each step has a unique id'
   }
   expect(scene2D.schema.parse(scene)).toEqual(scene)
   expect(scene2D.schema.safeParse({ ...scene, filters: [snap, snap] }).success).toBe(false)
+})
+
+const garden = (x: number) => ({
+  ...yard,
+  prefabs: {
+    flower: {
+      objects: [
+        {
+          id: 'bud',
+          position2D: { x, y: 2 },
+          tags: ['pink'],
+          components: { shape2D: { kind: 'circle', radius: 3, colour: '#ff0099' } },
+        },
+      ],
+    },
+    pot: {
+      objects: [
+        {
+          id: 'plant',
+          prefab: 'flower',
+          overrides: { bud: { position2D: { y: 3 }, components: { shape2D: { radius: 4 } } } },
+        },
+      ],
+    },
+  },
+  objects: [
+    {
+      id: 'left',
+      prefab: 'pot',
+      parent: 'rack',
+      overrides: {
+        'plant/bud': { position2D: { y: 4 }, tags: ['blue'], components: { shape2D: { colour: '#0000ff' } } },
+      },
+    },
+    { id: 'right', prefab: 'pot' },
+    { id: 'rack', position2D: { x: 30, y: 10 }, rotation: 90, scale: 2 },
+  ],
+})
+
+test('a one-axis override starts the omitted axis at zero before the parent transform', async () => {
+  using simulation = await running(
+    { scene: 'yard' },
+    {},
+    {
+      ...yard,
+      prefabs: { lamp: { objects: [{ id: 'bulb' }] } },
+      objects: [
+        {
+          id: 'post',
+          position2D: { x: 12, y: 20 },
+          scale: 3,
+          prefab: 'lamp',
+          overrides: { bulb: { position2D: { y: -2 } } },
+        },
+      ],
+    },
+  )
+  expect(findSubject(simulation, 'post/bulb')?.place).toEqual({ x: 12, y: 14 })
+})
+
+test('a live prefab edit reaches both copies and keeps nested overrides and run changes', async () => {
+  using simulation = await running({ scene: 'yard' }, {}, garden(5))
+  const places = () => ['left/plant/bud', 'right/plant/bud'].map((name) => findSubject(simulation, name)?.place)
+  expect(places()).toEqual([
+    { x: 22, y: 20 },
+    { x: 5, y: 3 },
+  ])
+  step(simulation, [])
+  changeObject2D(simulation, 'rack', { position2D: { x: 40, y: 20 } })
+  const reload = async (scene: object) => {
+    const read = async (path: string) =>
+      new TextEncoder().encode(JSON.stringify(path === 'automata.json' ? manifest : scene))
+    const built = await engineFor(defineGame({ modules: [module2D({ scene: 'yard' })] })).build({ read })
+    swapContent(simulation, built.content)
+  }
+  await reload(garden(8))
+  expect(places()).toEqual([
+    { x: 32, y: 36 },
+    { x: 8, y: 3 },
+  ])
+  await reload({ ...garden(8), hazeColour: '#ffffff' })
+  expect(places()).toEqual([
+    { x: 32, y: 36 },
+    { x: 8, y: 3 },
+  ])
+  placeSubject(simulation, 'left/plant/bud', { x: 50, y: 24 })
+  expect(places()).toEqual([
+    { x: 50, y: 24 },
+    { x: 8, y: 3 },
+  ])
+  expect(() => placeOf2D(simulation.content(scene2D, 'yard'), 'left/plant/bug')).toThrow('left/plant/bud')
+})
+
+test('rolling back and replaying a change to one copy gives the same hash', async () => {
+  using simulation = await running({ scene: 'yard' }, {}, garden(5))
+  const before = structuredClone(serialize(simulation))
+  function play() {
+    step(simulation, [])
+    changeObject2D(simulation, 'left/plant/bud', { position2D: { x: 2, y: 3 }, components: { shape2D: { radius: 7 } } })
+    changeObject2D(simulation, 'left/plant/bud', { components: { shape2D: { colour: '#ffffff' } } })
+    step(simulation, [])
+    expect(findSubject(simulation, 'left/plant/bud')?.place).toEqual({ x: 24, y: 14 })
+    expect(findSubject(simulation, 'right/plant/bud')?.place).toEqual({ x: 5, y: 3 })
+    return hashState(simulation)
+  }
+  const after = play()
+  expect(restoreState(before, simulation).ok).toBe(true)
+  expect(hashState(simulation)).not.toBe(after)
+  expect(play()).toBe(after)
+})
+
+test('invalid parent, prefab and override paths fail before drawing', () => {
+  const source = garden(5)
+  const bad = [
+    { id: 'a', parent: 'absent' },
+    { id: 'a', parent: 'a' },
+    { id: 'a', prefab: 'missing' },
+    { id: 'a', prefab: 'pot', overrides: { unknown: { visible: true } } },
+    { id: 'a', prefab: 'pot', overrides: { 'plant/bud': { components: { label2D: { size: 12 } } } } },
+    { id: 'a', overrides: {} },
+    { id: 'a', components: { area2D: { kind: 'danger', amount: -1 } } },
+    { id: 'a', components: { sprite2D: { picture: 'coin', pivot: [2, 0] } } },
+  ]
+  for (const object of bad) expect(scene2D.schema.safeParse({ ...source, objects: [object] }).success).toBe(false)
+  const loop = { objects: [{ id: 'tree', prefab: 'tree' }] }
+  expect(scene2D.schema.safeParse({ ...yard, prefabs: { tree: loop } }).success).toBe(false)
+})
+
+test('the Studio inspector accepts every sprite option, labels, clips and sized areas', () => {
+  const sprite2D = {
+    picture: 'leaf',
+    frame: 2,
+    pivot: [0, 1],
+    flipX: true,
+    flipY: true,
+    colour: '#ffaaff',
+    alpha: 0.25,
+    pixelsPerUnit: 4,
+    filter: 'linear',
+    cutout: 0.1,
+    order: 2,
+    shader: 'wind',
+    params: { gain: 1 },
+    shading: 'lit',
+    material: 'gloss',
+    normalMap: 'leaf-normal',
+    castsShadow: true,
+    owner: 9,
+    rotation: 30,
+    scale: 4,
+  }
+  const components = {
+    sprite2D,
+    clip2D: { clip: 'wave' },
+    label2D: { text: 'Briar' },
+    area2D: { kind: 'danger', amount: 3, fair: 0.8, size2D: { x: 2, y: 4 } },
+  }
+  const file = { ...yard, objects: [{ id: 'leaf', components }] }
+  expect(scene2D.schema.parse(file)).toEqual(file)
 })

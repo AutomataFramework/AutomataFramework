@@ -85,7 +85,24 @@ test('the scene reads body2D, ignores far scenery and builds the same map from a
     kind: 'scene2D',
     planes: [{ id: 'sky', parallax: 0.5, haze: 0, castsShadow: false, receivesLight: false }],
     tilemaps: ['yard'],
+    prefabs: {
+      pickup: {
+        objects: [
+          {
+            id: 'token',
+            position2D: { x: 8, y: 0 },
+            components: { body2D: { type: 'static', shapes: [{ shape: 'circle', radius: 2 }] } },
+          },
+        ],
+      },
+    },
     objects: [
+      {
+        id: 'bonus',
+        position2D: { x: 64, y: -32 },
+        prefab: 'pickup',
+        overrides: { token: { components: { body2D: { shapes: [{ shape: 'circle', radius: 4, sensor: true }] } } } },
+      },
       {
         id: 'coin',
         position2D: { x: 24, y: -32 },
@@ -111,7 +128,8 @@ test('the scene reads body2D, ignores far scenery and builds the same map from a
   using simulation = createSimulation(plan, content, { players: 1, seed: 5 })
   const saved = () => serialize(simulation).shared!.physics2D as SavedPhysics2D
   expect(worldQuery2D(simulation).areasAt({ x: 24, y: -32 })).toEqual(['coin'])
-  expect(Object.keys(saved().colliders)).toEqual(['coin:0', 'tilemap:yard:0'])
+  expect(worldQuery2D(simulation).areasAt({ x: 72, y: -32 })).toEqual(['bonus/token'])
+  expect(Object.keys(saved().colliders)).toEqual(['bonus/token:0', 'coin:0', 'tilemap:yard:0'])
   expect(() => addTilemapColliders2D(simulation, file, { tilemapLayers: ['clouds'] })).toThrow('clouds')
   const hit = () => worldQuery2D(simulation).ground({ x: 28, y: -16 }, 32)
   const before = hit()

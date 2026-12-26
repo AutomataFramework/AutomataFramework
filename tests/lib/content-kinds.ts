@@ -1,4 +1,4 @@
-// Every kind of content file in the framework, with all the components that a 3D scene may use.
+// Every kind of content file in the framework, with all the components that a scene may use.
 import { type ContentKind, coreKinds, kindsOf } from '@automataframework/core'
 import { appearanceKinds3D } from '../../packages/characters-3d/src/author.ts'
 import { sectorsKinds3D } from '../../packages/build-3d/src/plan/schema.ts'
@@ -13,8 +13,13 @@ import {
   sceneKinds3D,
 } from '../../packages/3d/src/scene.ts'
 import { catalog } from '../../packages/extensions/src/entries/catalog.ts'
-import { physicsComponents3D, physicsKinds2D, physicsKinds3D } from '../../packages/physics/src/kinds.ts'
-import { scene2D, cameras2D, path2D, tilemap2D } from '../../packages/2d/src/index.ts'
+import {
+  physicsComponents2D,
+  physicsComponents3D,
+  physicsKinds2D,
+  physicsKinds3D,
+} from '../../packages/physics/src/kinds.ts'
+import { sceneKind2D, cameras2D, path2D, tilemap2D } from '../../packages/2d/src/index.ts'
 import { shellKindsWith } from '../../packages/shell/src/kinds.ts'
 import { worldComponents3D, worldKinds3D } from '../../packages/worlds/src/index.ts'
 
@@ -36,7 +41,7 @@ export const contentKinds: Record<string, ContentKind['schema'] | ContentKind> =
   ...worldKinds3D,
   ...sectorsKinds3D,
   ...appearanceKinds3D,
-  scene2D,
+  scene2D: sceneKind2D({ components: physicsComponents2D }),
   cameras2D,
   tilemap2D,
   path2D,

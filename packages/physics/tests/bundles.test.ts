@@ -8,6 +8,7 @@ const entryPath = resolve('packages/physics/src/2d.ts')
 function inventory(ids: Iterable<string>) {
   const modules = [...ids].map((id) => id.replaceAll('\\', '/'))
   return {
+    editor: modules.filter((id) => id.includes('/2d/src/editor/') || id.includes('/core/src/editor/')),
     three: modules.filter((id) => id.includes('/three/')).toSorted(),
     threeD: modules.filter(
       (id) => id.includes('/3d/src/') || id.includes('/@automataframework/3d/') || id.includes('rapier3d'),
@@ -64,7 +65,8 @@ if (process.versions.bun) {
       env: { ...process.env, NODE_ENV: 'production', TEST_WORKER_INDEX: '', AUTOMATA_CHARACTERIZE: '' },
     })
     const { entry, plain, physics } = JSON.parse(output)
-    expect(entry).toEqual({ three: [], threeD: [], rapier: true })
+    expect(entry).toEqual({ editor: [], three: [], threeD: [], rapier: true })
+    expect(plain.editor).toEqual([])
     expect(plain.rapier).toBe(false)
     expect(plain.threeD).toEqual([])
     expect(plain.three.length).toBeGreaterThan(0)

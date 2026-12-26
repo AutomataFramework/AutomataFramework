@@ -9,7 +9,7 @@ import {
   stepWorld2D,
   restoreWorld2D,
 } from '../world-2d/world.ts'
-import { type PhysicsSettings2D, physicsKinds2D } from '../world-2d/settings.ts'
+import { type PhysicsSettings2D, physicsComponents2D, physicsKinds2D } from '../world-2d/settings.ts'
 import { activeScene, addSceneBodies2D, reloadScene } from './scene.ts'
 
 const savedWorld = snapshot.extend({ format: z.literal(1), oneWay: z.array(z.string()) })
@@ -55,6 +55,7 @@ export function physicsModule2D(
   })
   return {
     name: 'physics2D',
+    offers: { components2D: physicsComponents2D },
     build(target) {
       target
         .kinds(physicsKinds2D.physics2D)

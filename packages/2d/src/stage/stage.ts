@@ -35,8 +35,9 @@ import { drawTilemap2D, tileBlocks, releaseOldBlocks } from '../draw/tiles.ts'
 import { plane2D, drawSet2D, label2D, shape2D, sprite2D, spriteStyle2D } from '../draw/draw.ts'
 import { loadSpriteShaders } from '../renderer/shader.ts'
 import { loadTextures } from '../draw/sprites.ts'
-import { scene2D } from '../scene/scene.ts'
-import { sceneSubjects2D } from '../scene/subjects.ts'
+import { scene2D, sceneKind2D } from '../scene/scene.ts'
+import { drawObjects } from '../draw/objects.ts'
+import { sceneObjects, sceneSubjects2D } from '../scene/subjects.ts'
 import { coverOf, edgeFill2D } from './edge.ts'
 
 // How soft the edge fill is: its blur, and how far past the box it runs so the blur does not fade to black.
@@ -74,7 +75,7 @@ export function module2D(options: ModuleOptions2D = {}): Module {
     build(engine) {
       engine
         .kinds(
-          scene2D,
+          sceneKind2D({ components: engine.components2D }),
           cameras2D,
           tilemap2D,
           path2D,
@@ -123,8 +124,12 @@ function prepare(simulation: SimulationView, renderer: Renderer, id?: string) {
     from && camera && renderer.tickProgress < 1 && !simulation.shared(cameraState2D).rig.cut
       ? between(from, camera, renderer.tickProgress)
       : camera
-  if (scene) live.lights = stageLights(renderer, simulation)
   for (const map of scene?.tilemaps ?? []) drawTilemap2D(renderer, map)
+  if (scene) {
+    const objects = sceneObjects(simulation, scene)
+    live.lights = stageLights(renderer, objects)
+    drawObjects(renderer, simulation, objects)
+  }
 }
 
 async function open(renderer: Renderer, options: ModuleOptions2D, units: ReturnType<typeof stageUnits>) {

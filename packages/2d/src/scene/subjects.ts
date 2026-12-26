@@ -5,8 +5,11 @@ import {
   type SimulationView,
   type SubjectFinder,
   sharedObject,
+  sharedCache,
+  sceneFields,
 } from '@automataframework/core'
-import { type Scene2D, type SceneChange2D, objectOf2D, placeOf2D, scene2D } from './scene.ts'
+import { type Scene2D, type SceneChange2D, scene2D } from './scene.ts'
+import { named, relativeTo, resolve, sourceOf } from '../objects/resolve.ts'
 
 type Changes = Record<string, SceneChange2D>
 /** What this run changed. The file itself never changes, and a run that changed nothing saves nothing. */
@@ -16,14 +19,24 @@ const sceneChanges2D = sharedObject('sceneChanges2D', {
   load: (saved) => saved as Changes,
 })
 
-type SceneFinder2D = SubjectFinder & {
+// A content swap or rollback drops shared caches. A local edit replaces only this run's resolution.
+type Resolution = { current?: { file: DeepReadonly<Scene2D>; objects: ReturnType<typeof resolve> } }
+const resolvedScene = sharedCache('resolvedScene2D', {
+  create: (): Resolution => ({}),
+})
+
+export type SceneFinder2D = SubjectFinder & {
+  sceneObjects: typeof sceneObjects
   scene2D: string
   change2D(simulation: Simulation, name: string, change: SceneChange2D): void
 }
 
-export function sceneObjects(simulation: SimulationView, scene: DeepReadonly<Scene2D>) {
-  const changes = simulation.shared(sceneChanges2D)
-  return scene.objects.map((item) => ({ ...item, ...changes[item.id] }))
+export function sceneObjects(simulation: SimulationView | Simulation, scene: DeepReadonly<Scene2D>) {
+  const cache = simulation.shared(resolvedScene) as Resolution
+  if (cache.current?.file !== scene) {
+    cache.current = { file: scene, objects: resolve(sourceOf(scene), simulation.shared(sceneChanges2D)) }
+  }
+  return cache.current.objects
 }
 
 /** Finds and moves the things of one scene file by their names. */
@@ -31,23 +44,39 @@ export function sceneSubjects2D(id: string) {
   const fileOf = (simulation: Simulation | SimulationView) => simulation.content(scene2D, id)
   const finder: SceneFinder2D = {
     scene2D: id,
+    sceneObjects,
     find(simulation, name) {
       const file = fileOf(simulation)
-      if (!file.objects.some((object) => object.id === name)) return undefined
-      const place = simulation.shared(sceneChanges2D)[name]?.position2D ?? placeOf2D(file, name)
+      const place = sceneObjects(simulation, file).find((item) => item.id === name)?.position2D
+      if (!place) return undefined
       return { key: `scene2D:${id}/${name}`, place: { ...place } }
     },
     place(simulation, name, place) {
       if ('z' in place) throw Error(`"${name}" stands in 2D. Give its new place an x and a y.`)
-      finder.change2D(simulation, name, { position2D: { x: place.x, y: place.y } })
+      const file = fileOf(simulation)
+      const objects = sceneObjects(simulation, file)
+      const { parent } = named(sourceOf(file), name, objects)
+      finder.change2D(simulation, name, {
+        position2D: relativeTo(
+          place,
+          objects.find((item) => item.id === parent),
+        ),
+      })
     },
     change2D(simulation, name, change) {
-      objectOf2D(fileOf(simulation), name)
+      const file = fileOf(simulation)
+      named(sourceOf(file), name, sceneObjects(simulation, file))
       const changes = simulation.shared(sceneChanges2D)
-      changes[name] = { ...changes[name], ...structuredClone(change) }
+      const next = sceneFields.patch(
+        Object.hasOwn(changes, name) ? changes[name] : undefined,
+        structuredClone(change),
+      ) as SceneChange2D
+      const objects = resolve(sourceOf(file), { ...changes, [name]: next })
+      simulation.shared(resolvedScene).current = { file, objects }
+      changes[name] = next
     },
   }
-  return { finder, keys: [sceneChanges2D] }
+  return { finder, keys: [sceneChanges2D, resolvedScene] }
 }
 
 /** Changes a thing of the scene in this run only. It is saved state. */

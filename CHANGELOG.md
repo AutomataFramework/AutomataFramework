@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-25g · Edit 2D objects in Automata Studio
+
+- Add parents, planes, visibility, tags and inline prefabs to `scene2D`. Use paths such as `step-0/bulb` to find and move a copy in [Lantern Bay](examples/lit2d/src/main.ts).
+- Place a sprite, shape, label, clip, area or light on an object. Use `sceneKind2D` to check registered components. Modules can offer `components2D` schemas, including `body2D` from 2D physics. Unknown components fail content checks. Core shares the sprite, light and override schemas through `sceneFields`.
+- Select an object with an outline mark and pass `move` to `editorModule2D` to receive drag positions. The editor draws outside the captured picture.
+
+<!-- Public API: 408aef6b8757594c794b7ccd84f4ab8bde3d403aee56477986a910f26212f001 -->
+
 ### A-31a - Start games with a platform host
 
 - Supply a [host](docs/examples/host.md) to `startGame` to control storage, file delivery, screen changes, lifecycle and haptics. Existing calls use `browserHost()` and keep the same save keys. The returned promise still exposes events and live content changes immediately.

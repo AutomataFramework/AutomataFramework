@@ -1,40 +1,9 @@
-import { field } from '@automataframework/core'
+import { field, sceneFields } from '@automataframework/core'
 import { z as zod } from 'zod'
 import { id, vector, rotation, scale, region, notes } from './shapes.ts'
 
-// Defaults belong to the source. Reading an omitted field in a patch must never pin its current default.
-function partialField(schema: zod.ZodType): zod.ZodType {
-  const definition = schema.def
-  let result = schema
-  if (definition.type === 'default' || definition.type === 'prefault' || definition.type === 'optional')
-    result = partialField((schema as zod.ZodOptional).unwrap() as zod.ZodType)
-  if (definition.type === 'object') {
-    const shape = (schema as zod.ZodObject).shape
-    result = zod.strictObject(
-      Object.fromEntries(
-        Object.entries(shape).map(([key, child]) => [key, partialField(child as zod.ZodType).optional()]),
-      ),
-    )
-  }
-  if (definition.type === 'union') {
-    const options = (schema as zod.ZodUnion).options as zod.ZodType[]
-    result = zod.union(options.map(partialField))
-  }
-  const note = schema.meta()
-  return note && result !== schema ? result.meta(note) : result
-}
-
 export function objectsOf(schemas: Record<string, zod.ZodType>) {
-  // In the order of their names, so the packages beside a game never change how its scenes are written.
-  function componentFields(patch: boolean) {
-    const entries = Object.entries(schemas)
-      .toSorted(([one], [other]) => (one < other ? -1 : 1))
-      .map(([name, schema]) => [name, (patch ? partialField(schema) : schema).optional()])
-    const components: zod.ZodType<Record<string, unknown>, Record<string, unknown>> = zod.strictObject(
-      Object.fromEntries(entries),
-    )
-    return components.optional()
-  }
+  const componentFields = (patch: boolean) => sceneFields.components(schemas, patch)
   const drawn = {
     model: field(
       zod

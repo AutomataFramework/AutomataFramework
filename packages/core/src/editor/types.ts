@@ -49,7 +49,11 @@ export type OverlayTargets = {
   depth: Float32Array
   find(thing: string): number
 }
-export type PaneFrame = { project: Project; read?(): Promise<OverlayTargets> }
+export type PaneFrame = {
+  project: Project
+  outline?(thing: string, area: Rectangle): readonly OverlayMark[]
+  read?(): Promise<OverlayTargets>
+}
 export type PaneRenderer = { draw(pane: ViewPane, width: number, height: number): PaneFrame; destroy(): void }
 
 export type Project = (point: Place) => { x: number; y: number; depth?: number }

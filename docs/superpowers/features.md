@@ -24,6 +24,14 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Detect a broken save migration | `packages/tools/tests/features/commands/test-states.test.ts` | "check migrates every old save and rejects damage, the wrong version and mismatched expectations" |
 | Reproduce a two-player match on a delayed connection | `packages/shell/tests/features/online-play/preview.test.ts` | "two previews reproduce packet loss, corrections and the same confirmed game" |
 
+## Development bridge
+
+| Journey | Test | Title |
+| --- | --- | --- |
+| Inspect a game and sample declared channels once per tick | `tests/remote.test.ts` | "A-30b channel samples are once per tick and cannot change replay state" |
+| Stop before a sequence step and replay placement, events and sequences | `tests/remote.test.ts` | "A-30b sequence marks rewind to the preceding tick and recorded commands replay" |
+| Reject a missing session and remote writes without permission | `tests/remote.test.ts` | "A-30b ports fail closed before dispatch and check each request" |
+
 ## Live device preview
 
 | Journey | Test | Title |
@@ -212,9 +220,6 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Draw through a stencil mask on either backend | `packages/3d/tests/features/render-graph/seams.spec.ts` | "A-24c masks the same square on WebGPU and WebGL2" |
 | Share a light, tint a batch of boxes and capture a still grade | `packages/3d/tests/features/render-graph/seams.spec.ts` | "A-24c batches 100 tints, shares light and repeats debanding on" |
 | Grade a stage and inspect independent LCD histories in three flat panes | `packages/2d/tests/features/run/webgpu.spec.ts` | "A-25 grades 2D bytes without a tone curve and keeps three LCD histories separate" |
-| Inspect a game and sample declared channels once per tick | `tests/remote.test.ts` | "A-30b channel samples are once per tick and cannot change replay state" |
-| Stop before a sequence step and replay placement, events and sequences | `tests/remote.test.ts` | "A-30b sequence marks rewind to the preceding tick and recorded commands replay" |
-| Reject a missing session and remote writes without permission | `tests/remote.test.ts` | "A-30b ports fail closed before dispatch and check each request" |
 | Pick the nearest sprite or visible owner in a perspective or orthographic pane | `packages/3d/tests/features/picking/picking.spec.ts` | "A-29 owner and sprite picks in both projections" |
 | Pick through a clear 2D texel and give shell controls and gizmos priority | `packages/2d/tests/features/run/planes.spec.ts` | "A-29 solid texels, blended and raw quads, panes and interface priority" |
 | Try every example on the [game cheatsheet](../cheatsheet.md) | `tests/cheatsheet.test.ts` | "A-29 every example on the cheatsheet compiles against the public entries" |

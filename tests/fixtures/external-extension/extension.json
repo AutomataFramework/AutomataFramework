@@ -7,5 +7,9 @@
   "framework": "0.0.1",
   "files": { "module": "./index.ts" },
   "offers": { "kinds": ["scoreGoal"], "state": ["score:run"], "actions": ["score.bonus"] },
+  "inspectorActions": [
+    { "on": "scoreGoal", "id": "reset", "label": "Reset goal", "set": [{ "path": ["points"], "to": 1 }] }
+  ],
+  "monitors": [{ "id": "score:points", "label": "Points", "type": "graph", "unit": "count" }],
   "flags": [{ "id": "score:stars", "label": "stars", "default": true }]
 }

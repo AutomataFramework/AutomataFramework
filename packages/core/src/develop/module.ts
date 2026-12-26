@@ -54,7 +54,10 @@ export function debugSession(own: SimulationHost) {
 type Options = TravelOptions & { placeSubject?: PlaceSubject; monitors?: readonly MonitorChannel[] }
 function attach(simulation: Parameters<typeof directors>[0], options: Options) {
   const director = directors(simulation)
-  const monitors = planOf(simulation.plan).modules.flatMap((module) => module.monitors ?? [])
+  const monitors = [
+    ...(options.monitors ?? []),
+    ...planOf(simulation.plan).modules.flatMap((module) => (module.name === 'develop' ? [] : (module.monitors ?? []))),
+  ]
   return {
     simulation,
     files: liveRevisions(runOf(simulation).contentSet),

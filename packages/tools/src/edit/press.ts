@@ -43,12 +43,10 @@ async function run(given: z.output<typeof input>, io: Io): Promise<Result<unknow
   if (!fields) return problem('Unknown field path.', 'Use a field of ' + kind.name + ' or [] for the file.')
   if (!Array.isArray(fields) || fields.some((field) => !fieldActionSchema.safeParse(field).success))
     return problem('Invalid field button.', 'Give an id, label and exactly one of "tool" or "set".')
-  const component = path.at(-2) === 'components' ? path.at(-1) : undefined
+  const target = path.length === 0 ? kind.name : path.at(-2) === 'components' ? path.at(-1) : undefined
   const buttons: FieldAction[] = [
     ...fields,
-    ...[...config.on.values()].flatMap(
-      (entry) => entry.inspectorActions?.filter(({ on }) => on === (component ?? kind.name)) ?? [],
-    ),
+    ...[...config.on.values()].flatMap((entry) => entry.inspectorActions?.filter(({ on }) => on === target) ?? []),
   ]
   const matches = buttons.filter(({ id }) => id === action)
   if (matches.length !== 1)

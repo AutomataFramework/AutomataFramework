@@ -16,7 +16,7 @@ Run `npm install` in the game folder. Start MCP with `.mcp.json` or use the comm
 | `npm run replay` | `replay_plays` | After a change, see which saved plays now end differently. |
 | `npm run content` | `list_content` | Before writing a file, look up each file, its kind and its shape. |
 | `npm run edit` | `edit_content` | Change a few fields. Add `--hold` to let a person accept it first. |
-| `npm run press` | `press` | Press a button with `npm run press -- <key> <path> <action>`. Use `[]` for the file. |
+| `npm run press` | `press_action` | Run `npm run press -- <key> <path> <action>`. Use `[]` for the whole file. |
 | `npm run create` | `create_content` | Try `npm run create -- palette dusk --values '{"colours":["#223344"]}'`. |
 | `npm run delete` | `delete_content` | Edit references first. Try `npm run delete -- palette dusk`. |
 | `npm run new` | `scaffold_code` | Start a system, shader or module. Try `npm run new -- system collect`. |

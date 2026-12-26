@@ -36,7 +36,7 @@ function calls({ file, lines }: CodeFile, channels: Set<string>, fix: string) {
       const value = literal(at(index + 3))
       if (value !== undefined) constants.set(at(index + 1)!, value)
     }
-    if (!names.has(word) || at(index + 1) !== '(') continue
+    if (!names.has(word) || at(index - 1) === '.' || at(index + 1) !== '(') continue
     const argument = secondArgument(tokens, index + 2)
     if (argument === undefined || at(argument + 1) !== ',') continue
     const key = at(argument)!

@@ -242,7 +242,7 @@ Add these entries to the score manifest above. This button moves the starter's c
 }
 ```
 
-Run `automata press content/yard.json '[]' move`. The MCP tool `press` takes
+Run `automata press content/yard.json '[]' move`. The MCP tool `press_action` takes
 `{ "key": "content/yard.json", "path": [], "action": "move" }`. Pass the returned `undo` array
 as JSON to `automata edit --ops` to reverse the transaction.
 
@@ -254,7 +254,8 @@ replace `set` with `tool` naming an installed CLI command. It receives `key`, `p
 List each graph or table once with an id of the form `<extension-id>:<name>`.
 Import the generated modules and include `developModule()` in development. Call
 `monitor(simulation, 'score:coins', count)` in a system. Remote lists the channel in
-`plan.order` and sends samples to subscribers of `develop.monitors`.
+`plan.order` and sends samples to subscribers of `develop.monitors`. Channels declared in
+`developModule({ monitors })` come first, followed by enabled extensions in module order.
 
 ## Adding a language
 

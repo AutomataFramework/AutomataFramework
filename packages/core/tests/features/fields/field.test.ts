@@ -75,7 +75,7 @@ test('S26 a button has a label and exactly one of a command and values to set', 
   expect(check({ ...reset, run: 'alert(1)' })).toMatchObject([{ code: 'unrecognized_keys', keys: ['run'] }])
 })
 
-test('fieldActionOps plans sibling changes in order without touching the file and tools produce no ops', () => {
+test('fieldActionOps plans sibling changes in order without touching the file', () => {
   const file = 'content/view.json'
   const files = new Map([[file, { views: [{ id: 'front', angle: 8, note: null }] }]])
   const parent = ['views', { id: 'front' }]
@@ -96,8 +96,77 @@ test('fieldActionOps plans sibling changes in order without touching the file an
     if (next.ok) current = next.files
   }
   expect(current).toEqual(files)
-  expect(fieldActionOps(files, file, path, fit)).toEqual({ ok: true, value: [] })
   expect(fieldActionOps(files, 'missing.json', path, reset).ok).toBe(false)
+})
+
+test('fieldActionOps rejects invalid buttons before planning any edits', () => {
+  const file = 'view.json'
+  const files = new Map([[file, { angle: 8 }]])
+  const button = { id: 'turn', label: 'Turn' }
+  for (const action of [
+    button,
+    { ...fit, set: [{ path: ['angle'], to: 10 }] },
+    { ...button, set: [] },
+    { ...button, set: [{ path: [], to: 10 }] },
+    { id: 'fit', tool: 'fit' } as FieldAction,
+    { ...fit, label: '' },
+    { ...fit, on: '' },
+  ]) {
+    const result = fieldActionOps(files, file, ['angle'], action)
+    expect(result).toMatchObject({ ok: false, problems: [{ file, line: 1, fix: expect.stringMatching(/tool|set/) }] })
+  }
+  expect(fieldActionOps(files, file, ['angle'], fit)).toEqual({ ok: true, value: [] })
+})
+
+test('a kind button always writes relative to the document root', () => {
+  const file = 'view.json'
+  const files = new Map([[file, { angle: 8, view: { angle: 1 } }]])
+  const action = { ...reset, on: 'view', set: [{ path: ['angle'], to: 20 }] }
+  expect(fieldActionOps(files, file, ['view', 'angle'], action)).toEqual({
+    ok: true,
+    value: [{ op: 'set', file, path: ['angle'], from: 8, to: 20 }],
+  })
+})
+
+test('a field button follows a renamed item for later sibling edits', () => {
+  const file = 'views.json'
+  const files = new Map([[file, { views: [{ id: 'front', angle: 8 }] }]])
+  const path = ['views', { id: 'front' }, 'id']
+  const action = {
+    ...reset,
+    set: [
+      { path: ['id'], to: 'back' },
+      { path: ['angle'], to: 20 },
+    ],
+  }
+  expect(fieldActionOps(files, file, path, action)).toEqual({
+    ok: true,
+    value: [
+      { op: 'set', file, path, from: 'front', to: 'back' },
+      { op: 'set', file, path: ['views', { id: 'back' }, 'angle'], from: 8, to: 20 },
+    ],
+  })
+})
+
+test('an id override leaves the prefab child path intact for later edits', () => {
+  const file = 'scene.json'
+  const files = new Map([[file, { objects: [{ id: 'door', prefab: 'p', overrides: { handle: {} } }] }]])
+  const action = {
+    ...reset,
+    set: [
+      { path: ['id'], to: 'back' },
+      { path: ['angle'], to: 20 },
+    ],
+  }
+  const result = fieldActionOps(files, file, ['objects', { id: 'door/handle' }, 'id'], action)
+  const parent = ['objects', { id: 'door' }, 'overrides', 'handle']
+  expect(result).toEqual({
+    ok: true,
+    value: [
+      { op: 'set', file, path: [...parent, 'id'], to: 'back' },
+      { op: 'set', file, path: [...parent, 'angle'], to: 20 },
+    ],
+  })
 })
 
 const limits = (min?: number, max?: number) => fieldMetaSchema.safeParse({ label: 'Angle', min, max }).error?.issues

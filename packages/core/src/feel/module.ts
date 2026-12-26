@@ -76,6 +76,7 @@ function receiver(simulation: Simulation, table?: FeelTable) {
     if (events.length) {
       const source = table ?? simulation.content(feel, 'feel')
       const moment = resolveFeel(source, events, tick, present)
+      if (moment.trauma) display.impulse(moment.trauma, seed)
       send(simulation, moment)
       if (moment.slowMotion)
         slow = {

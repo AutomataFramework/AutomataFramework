@@ -1,0 +1,21 @@
+{
+  "format": 3,
+  "id": "follow",
+  "uid": "uid://7a26b1k35cam9",
+  "kind": "cameras3D",
+  "mode": "orbit",
+  "target": "watchman.position3D",
+  "body": "OrbitFollowBody",
+  "aim": "HardLookAtAim",
+  "extensions": [
+    "FollowZoomExtension"
+  ],
+  "shoulder": {
+    "headHeight": 1.1
+  },
+  "orbit": {
+    "distance": 4.6,
+    "pitch": -8,
+    "pitchHigh": 12
+  }
+}

@@ -8,7 +8,14 @@
 - Declare monitor channels with `developModule` and subscribe to `develop.monitors`. Placement, triggers and sequence starts are recorded as input. Plays with these commands require a development build.
 - Remote content edits require `--allow-writes`. Closing the connection discards uncommitted previews.
 
-<!-- Public API: c26d60af6ca6721f4d225d4b5e6c8bba9b7fd43dbc54b1085f71840584486838 -->
+<!-- Public API: 036b9d8e51ee3c456280c7620bb191d550f95f03d6f3ad5716bd1db3756a24de -->
+
+### A-26b · Opt in to camera drawing
+
+- Name a body, aim or extension in a format 3 [camera rig](packages/3d/README.md#draw-a-camera-rig) to use damped following, a rail, zoom or confinement. Saved poses and movement still use the simulation’s numbers.
+- Pass `cameraQuery3D` to `module3D` for collision and wall fades on the drawn pose. Use `drawnCameraFades3D(renderer)` for custom materials. Read the last camera impulse with `feelShake(renderer)`. Reduced motion suppresses the impulse and noise.
+
+<!-- Public API: fc748037e3b691b452afbe8929fcd5205d81ea9d8f639e1fb13c2d5e4295d32c -->
 
 ### A-29 - Pick a visible object or editor handle
 

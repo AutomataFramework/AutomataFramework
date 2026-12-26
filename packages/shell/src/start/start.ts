@@ -242,7 +242,7 @@ async function begin<GameState>(
   const readAsset = (path: string): Promise<Blob> => checked(path).finally(() => loading.done(path))
   const [pipelines] = ofKind<PipelineManifest>('pipelines')
   const { safeBox } = openSafeBox(box, root === document.body)
-  const { stage, renderer, recover, fit, thumbs, actionRow, placedHud, clearHud } = await prepareStage(
+  const { stage, renderer, recover, recovering, fit, thumbs, actionRow, placedHud, clearHud } = await prepareStage(
     setup,
     {
       manifest: pictures.stage,
@@ -262,6 +262,7 @@ async function begin<GameState>(
     setup.api,
     () => qualityIndex(settings.get('graphics')),
     () => !activity.paused() && navigator.view.get().kind === 'play',
+    recovering,
   )
   const systemTimes = wantsDebug(location.search) ? timeSystems(() => performance.now(), setup.own) : undefined
   const fullscreen = manifest.fullscreen === 'required' ? pageFullscreen : display.game
@@ -294,7 +295,9 @@ async function begin<GameState>(
     playing: (): boolean => navigator.view.get().kind === 'play',
     online,
     game,
-    runEnded: () => renderer().shutdown(),
+    runEnded: () => {
+      if (!recovering()) renderer().shutdown()
+    },
     own: setup.own,
     stage,
     controls,
@@ -523,7 +526,7 @@ async function begin<GameState>(
     fullscreen,
     sideways,
     turn,
-    lowered: stage.looks?.lowered && (() => stage.looks!.lowered!()),
+    lowered: stage.looks?.lowered && (() => stage.looks?.lowered?.() ?? []),
     qualities: stage.looks?.qualities(),
     sharpScreen: levelsDiffer(window.devicePixelRatio || 1),
     canBuzz: page.buzz !== false && platform.can.haptics,
@@ -605,10 +608,9 @@ async function begin<GameState>(
 
   // Every error on the page, not only the game's own, shows the error screen; Try again or Main menu clears it.
   const guard = guardPage(window, setup.safe.guarded(navigator.fail))
-  setup.events.on('send', (event) => (event === 'retry' || event === 'main-menu') && guard.clear())
   // The game's loop, held still by the debug window when it asks, and on its first frame until "Click to try".
   const debug = wireDebug({ stage, holders, own: setup.own, session, waiting: () => waitingForPress })
-  recover(
+  const retryDevice = recover(
     navigator.run(),
     () => {
       graphics.apply()
@@ -616,7 +618,13 @@ async function begin<GameState>(
       connect()
     },
     () => !navigator.failed() && !activity.paused(),
+    guard.report,
   )
+  setup.events.on('send', (event) => {
+    if (event !== 'retry' && event !== 'main-menu') return
+    guard.clear()
+    retryDevice()
+  })
 
   const offerNewVersion = (): void => {
     if (newVersion.ready.get() && navigator.view.get().kind !== 'play')
@@ -627,7 +635,7 @@ async function begin<GameState>(
   followSound(navigator.view, holders, sound)
   activity.follow(
     (hidden) => {
-      navigator.hidden(hidden)
+      if (hidden || !recovering()) navigator.hidden(hidden)
       sound.hidden(hidden || shown.clock.filming())
       if (!hidden) void newVersion.check()
     },

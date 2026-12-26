@@ -48,6 +48,32 @@ async function openStage(own: SimulationHost, options: Parameters<OpenStage>[0],
   return { stage, renderer }
 }
 
+// Menus, saves and inspection can still read the last frame while the device is unavailable.
+function pausedStage(stage: Stage): Awaited<ReturnType<OpenStage>> {
+  const view = stage.view()
+  const area = stage.visibleArea()
+  const resolution = stage.resolution()
+  const name = stage.rendererName()
+  const background = stage.background()
+  const stats = stage.stats()
+  return {
+    canvas: stage.canvas,
+    view: () => view,
+    visibleArea: () => area,
+    resolution: () => resolution,
+    rendererName: () => name,
+    background: () => background,
+    stats: () => stats,
+    pointAt: () => [0, 0],
+    toPage: () => ({ x: 0, y: 0, visible: false }),
+    draw() {},
+    timeUpdate() {},
+    fit() {},
+    setUncoveredArea() {},
+    limitPixelRatio() {},
+  }
+}
+
 export async function prepareStage(
   { own, api, setStage }: Setup,
   options: Parameters<OpenStage>[0],
@@ -64,13 +90,30 @@ export async function prepareStage(
     get: (_, key) => Reflect.get(current.stage, key),
   })
   setStage(stage)
-  const layout = fitStage(options.parent, stage, safeBox, api)
-  function recover(loop: { pause(): void; resume(): void }, restored: () => void, canResume: () => boolean) {
-    async function lost() {
+  let recovering = false
+  let retry: (() => void) | undefined
+  const unavailable = () => recovering || !!retry
+  const layout = fitStage(options.parent, stage, safeBox, api, unavailable)
+  function recover(
+    loop: { pause(): void; resume(): void },
+    restored: () => void,
+    canResume: () => boolean,
+    failed: (error: unknown) => void,
+  ) {
+    async function replace(look: string | undefined) {
       loop.pause()
-      const look = stage.looks?.current()
-      current.renderer.destroy()
-      current = await openStage(own, options, plan)
+      recovering = true
+      retry = undefined
+      try {
+        current.renderer.destroy()
+        current = await openStage(own, options, plan)
+      } catch (error) {
+        retry = () => void replace(look)
+        failed(error)
+        return
+      } finally {
+        recovering = false
+      }
       anchor.before(current.stage.canvas)
       if (look) stage.looks?.choose(look)
       listen()
@@ -78,28 +121,41 @@ export async function prepareStage(
       layout.refit()
       if (canResume()) loop.resume()
     }
+    function lost() {
+      const look = stage.looks?.current()
+      current.stage = pausedStage(stage)
+      void replace(look)
+    }
     function listen() {
       stage.canvas.addEventListener('automata-device-lost', lost, { once: true })
     }
     listen()
+    return () => retry?.()
   }
-  return { stage, renderer: () => current.renderer, recover, ...layout }
+  return { stage, renderer: () => current.renderer, recover, recovering: unavailable, ...layout }
 }
 
-export function stageGraphics(stage: Stage, api: Api, setting: () => number, playing: () => boolean) {
+export function stageGraphics(
+  stage: Stage,
+  api: Api,
+  setting: () => number,
+  playing: () => boolean,
+  recovering = () => false,
+) {
   const graphics = createGraphics({
     setting,
     qualities: stage.looks?.qualities(),
     coarse: globalThis.matchMedia?.('(pointer: coarse)').matches === true,
   })
   function apply(level = graphics.level.get()) {
+    if (recovering()) return
     stage.looks?.setQuality(qualityName(level))
     stage.limitPixelRatio(pixelRatioCap(level))
   }
   graphics.level.subscribe(apply)
   // Only seconds of play count: loading and menus are no measure of the game’s speed.
   setInterval(() => {
-    if (playing()) graphics.second(stage.stats().fps)
+    if (!recovering() && playing()) graphics.second(stage.stats().fps)
   }, 1000)
   api.graphics = () => ({ level: graphics.level.get(), resolution: stage.resolution() })
 

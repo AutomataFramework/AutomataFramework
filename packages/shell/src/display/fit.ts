@@ -46,18 +46,20 @@ export function fitStage(
   stage: Pick<Stage, 'fit' | 'view' | 'setUncoveredArea'>,
   safeBox: ReadableAtom<SafeBox>,
   api: { view(): unknown },
+  recovering: () => boolean,
 ) {
   const uncovered = watchUncovered(box, (area) => stage.setUncoveredArea(area))
   let touch: Thumbs | undefined
   const thumbs = (): number =>
     touch?.shown.get() && box.clientHeight > box.clientWidth ? thumbRoom(touch.drawn.get(), safeBox.get()) : 0
   const update = (): void => {
+    if (recovering()) return
     const shown = touch?.shown.get() && !box.querySelector('.replay-bar')
     uncovered.update(safeBox.get(), stage.view().canvas, shown && touch ? touch.drawn.get() : [], !!shown)
   }
   const fit = (): void => {
     // A dialog hides the film's bar before a stopped film has ended, so ask the shell, not the bar.
-    if (box.querySelector('.filming')) return
+    if (recovering() || box.querySelector('.filming')) return
     fitAboveBar(box, stage, safeBox.get(), thumbs())
     update()
   }

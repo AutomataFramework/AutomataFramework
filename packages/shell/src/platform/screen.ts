@@ -13,7 +13,7 @@ function safeArea() {
   const probe = document.createElement('div')
   probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none'
   for (const side of ['top', 'right', 'bottom', 'left'])
-    probe.style.setProperty(side, `var(--automata-safe-${side}, env(safe-area-inset-${side}, 0px))`)
+    probe.style.setProperty(side, `env(safe-area-inset-${side}, 0px)`)
   document.documentElement.append(probe)
   const style = getComputedStyle(probe)
   const area = {

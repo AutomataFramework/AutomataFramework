@@ -1,0 +1,31 @@
+{
+  "format": 1,
+  "id": "trail",
+  "uid": "uid://01h1tp81136tu",
+  "kind": "cameras2D",
+  "zoom": 1,
+  "follow": {
+    "target": "runner",
+    "stillArea": {
+      "width": 32,
+      "height": 16
+    },
+    "smoothTicks": 6
+  },
+  "limits": {
+    "left": 160,
+    "top": 90,
+    "width": 960,
+    "height": 180
+  },
+  "shots": [
+    {
+      "id": "bridge",
+      "position2D": {
+        "x": 440,
+        "y": 120
+      },
+      "zoom": 2
+    }
+  ]
+}

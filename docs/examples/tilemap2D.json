@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "id": "ground",
+  "uid": "uid://34eh5tmcjlgin",
+  "kind": "tilemap2D",
+  "tiles": "grass",
+  "tileSize": 16,
+  "solid": {
+    "1": "solid",
+    "2": "one-way"
+  },
+  "layers": [
+    {
+      "id": "field",
+      "plane": "path",
+      "blocks": {}
+    }
+  ]
+}

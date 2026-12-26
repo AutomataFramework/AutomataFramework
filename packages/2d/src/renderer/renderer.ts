@@ -1,6 +1,11 @@
 import {
   motionLevel,
   type Renderer,
+  type SimulationView,
+  type Vector2D,
+  type Vector3D,
+  type ShaderFile,
+  type QuadOptions,
   type RendererKey,
   type Stage,
   clamp,
@@ -8,11 +13,19 @@ import {
   rendererShared,
 } from '@automataframework/core'
 import { palette, paintOf } from './color.ts'
-import { white, type Sprite, type Picture } from './pictures.ts'
+import type { Quad, ShaderSource } from '@automataframework/core/render'
+import { white, type Picture } from './pictures.ts'
 import type { openCards } from './cards.ts'
 import type { Rectangle, View } from './fit.ts'
+import { gameArea, gameView, sortLayers, type PictureView } from '../camera/projection.ts'
+import type { Camera2D } from '../scene/cameras.ts'
 
-export type Stage2D = Stage & { readonly kind: '2d' }
+export type Stage2D = Stage & {
+  readonly kind: '2d'
+  readonly pixelsPerUnit: number
+  stageToWorld(position2D: Vector2D, depth?: number): Vector3D
+  worldToStage(position3D: Vector3D): Vector2D
+}
 /** @internal */
 export type Word = { texture: Picture; ink: number; frame: number }
 
@@ -26,13 +39,19 @@ type Live = {
   resolution: number
   background: number
   counter: ReturnType<typeof createStats>
+  shaders: Map<string, { file: ShaderFile; source: ShaderSource }>
   textures: Map<string, Picture>
   cells: Map<string, Picture[]>
   missing: Set<string>
   words: Map<string, Word>
   disc?: Picture
   placeholder?: Picture
-  beforePresent?(): Rectangle
+  pixelArt: boolean
+  planes: ReturnType<typeof sortLayers>
+  layer: Quad['layer']
+  camera?: Camera2D | undefined
+  content?: SimulationView['content']
+  beforePresent?(game: PictureView): PictureView
   copyEdge?(): void
   release?(): void
   width: number
@@ -43,7 +62,7 @@ type Live = {
   resized: string
   grid: { width: number; height: number }
   /** Every sprite ever made, in call order. A frame uses the first `used` of them. */
-  pool: Sprite[]
+  pool: Quad[]
   used: number
   drawStart: number
   frame: number
@@ -60,6 +79,10 @@ export const stage2D: RendererKey<Stage2D> = rendererShared<Stage2D>('stage2D', 
     if (!live) return
     for (const word of live.words.values()) word.texture.atlas.destroy()
     live.words.clear()
+    delete live.content
+    delete live.camera
+    live.layer = undefined
+    live.planes = sortLayers()
     live.pool.length = live.used = 0
     live.cards.shutdown()
   },
@@ -80,13 +103,16 @@ export function started(renderer: Renderer): Live {
 /** @internal */
 export async function startRenderer(
   renderer: Renderer,
-  options: { canvas: HTMLCanvasElement; width: number; height: number },
+  options: { canvas: HTMLCanvasElement; width: number; height: number; pixelArt: boolean },
 ): Promise<Live> {
   const { openCards } = await import('./cards.ts')
   const cards = await openCards(options.canvas)
   cards.owner.renderer.setSize(options.width, options.height, false)
   const live: Live = {
     cards,
+    planes: sortLayers(),
+    layer: undefined,
+    pixelArt: options.pixelArt,
     name: cards.owner.gpu.api === 'webgpu' ? 'webgpu' : 'webgl',
     area: { left: 0, top: 0, width: options.width, height: options.height },
     resolution: 1,
@@ -96,6 +122,7 @@ export async function startRenderer(
     palette: palette(),
     now: renderer.now ?? (() => renderer.milliseconds),
     counter: createStats(renderer.now ?? (() => renderer.milliseconds)),
+    shaders: new Map(),
     textures: new Map(),
     cells: new Map(),
     missing: new Set(),
@@ -149,11 +176,23 @@ export const resolution = (renderer: Renderer): number => started(renderer).reso
 export const screenSize = (renderer: Renderer): [number, number] => [started(renderer).width, started(renderer).height]
 
 /**
- * What the screen shows of the game's world, in its own pixels: the part always seen is 0, 0 to `screenSize(renderer)`, and
+ * What the screen shows on the player's plane. Without a camera the part always seen is 0, 0 to `screenSize(renderer)`, and
  * where the screen has room `left` and `top` are under 0 and `right` and `bottom` past the size. For drawing only (a
  * background across all of it, a camera): a game's update never reads it, so a replay plays the same on every screen.
  */
-export const view2D = (renderer: Renderer): View => ({ ...started(renderer).view })
+export const view2D = (renderer: Renderer): View => {
+  const live = started(renderer)
+  return visible(live, live.view)
+}
+
+function visible(live: Live, box: View): View {
+  if (!live.camera) return { ...box }
+  const area = gameArea(live)
+  const { zoom } = live.camera
+  const x = (value: number) => area.left + (value - live.area.left) / zoom
+  const y = (value: number) => area.top + (value - live.area.top) / zoom
+  return { left: x(box.left), top: y(box.top), right: x(box.right), bottom: y(box.bottom) }
+}
 
 /** The stage supplies this in game pixels after layout and every fit. */
 export const setUncovered = (renderer: Renderer, view: View): void => {
@@ -174,7 +213,7 @@ export const setUncovered = (renderer: Renderer, view: View): void => {
  */
 export const uncoveredView2D = (renderer: Renderer): View => {
   const live = started(renderer)
-  return { ...(live.uncovered ?? live.view) }
+  return visible(live, live.uncovered ?? live.view)
 }
 
 /** The colour the canvas is cleared to, as `#rrggbb`. */
@@ -210,12 +249,17 @@ export function nextSprite(
   rotation: number,
   tint = 0xffffff,
   alpha = 1,
+  options?: QuadOptions,
+  shader?: Quad['shader'],
 ): void {
   const live = started(renderer)
   const index = live.used++
   const sprite = live.pool[index]
-  if (!sprite) live.pool.push({ picture, x, y, scaleX, scaleY, rotation, tint, alpha })
+  const { order = 0, cutout = 0 } = options ?? {}
+  if (!sprite)
+    live.pool.push({ layer: live.layer, picture, x, y, scaleX, scaleY, rotation, tint, alpha, order, cutout, shader })
   else {
+    sprite.layer = live.layer
     sprite.picture = picture
     sprite.x = x
     sprite.y = y
@@ -224,6 +268,9 @@ export function nextSprite(
     sprite.rotation = rotation
     sprite.tint = tint
     sprite.alpha = alpha
+    sprite.order = order
+    sprite.cutout = cutout
+    sprite.shader = shader
   }
 }
 
@@ -233,10 +280,11 @@ export function present(renderer: Renderer): void {
   live.counter.time('drawMs', drawn - live.drawStart)
   const { width, height } = live.cards.owner.renderer.domElement
   const motion = motionLevel(renderer)
+  const game = gameView(live)
   live.cards.draw(
     live.pool,
     live.used,
-    live.beforePresent?.() ?? live.area,
+    live.beforePresent?.(game) ?? game,
     live.background,
     { width, height, milliseconds: renderer.milliseconds, tick: live.frame, tickProgress: renderer.tickProgress },
     { lessMotion: motion > 0, lessFlashing: motion === 2 },
@@ -255,3 +303,16 @@ export const poolStats = (renderer: Renderer): { size: number; shown: number } =
   size: started(renderer).pool.length,
   shown: started(renderer).used,
 })
+
+export function drawOnPlane2D(renderer: Renderer, plane: string, draw: () => void): void {
+  const live = started(renderer)
+  const next = live.planes.layers.get(plane)
+  if (!next) throw Error('No plane "' + plane + '" in this scene.')
+  const before = live.layer
+  live.layer = next
+  try {
+    draw()
+  } finally {
+    live.layer = before
+  }
+}

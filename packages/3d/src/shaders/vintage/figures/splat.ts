@@ -1,3 +1,4 @@
+import { figureTint, splatSettings } from '../../shared/slots.ts'
 import { filteredCoverage, filteredRadius, keepSplat, wedge } from '../../shared/footprint.ts'
 import {
   Discard,
@@ -29,7 +30,7 @@ export const vintageSplat: ShaderSource = {
     const local = varying(attribute<'vec3'>('position', 'vec3').xy)
     const tint = varying(attribute<'vec4'>('tint', 'vec4'))
     const position = Fn(() => {
-      const settings = data.draw(17),
+      const settings = splatSettings(data.draw),
         middle = centre.toVar()
       const result = vec4(2, 2, 2, 1).toVar()
       axis.assign(vec3(0))
@@ -65,7 +66,7 @@ export const vintageSplat: ShaderSource = {
           data,
           world,
           axis,
-          tint.rgb.mul(data.draw(8).rgb),
+          tint.rgb.mul(figureTint(data.draw)),
           false,
           context.choice.features.includes('UNLIT'),
         )

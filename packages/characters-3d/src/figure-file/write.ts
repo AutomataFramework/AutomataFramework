@@ -2,6 +2,13 @@ import { bounds3D, packGlb3D } from '@automataframework/3d/bake'
 import type { BodyMesh } from '../garment-cut/garment-fit.ts'
 import type { outfitLayers3D } from '../outfit/outfit.ts'
 
+const component = { float: 5126, unsignedInt: 5125, unsignedByte: 5121 }
+const matrix4Width = 16
+const scalarWidth = 1
+const hairLayer = 31
+const hairRegion = 5
+const garmentRegionBase = 16
+
 export function figureFile(
   body: BodyMesh,
   { parts, particles, mask, covered }: ReturnType<typeof outfitLayers3D>,
@@ -20,12 +27,17 @@ export function figureFile(
     return bufferViews.length - 1
   }
   function add(array: Uint8Array | Float32Array | Uint32Array, width: number) {
-    const componentType = array instanceof Float32Array ? 5126 : array instanceof Uint32Array ? 5125 : 5121
-    const type = width === 16 ? 'MAT4' : width === 1 ? 'SCALAR' : 'VEC' + width
+    const componentType =
+      array instanceof Float32Array
+        ? component.float
+        : array instanceof Uint32Array
+          ? component.unsignedInt
+          : component.unsignedByte
+    const type = width === matrix4Width ? 'MAT4' : width === scalarWidth ? 'SCALAR' : 'VEC' + width
     const limits = width === 3 && array instanceof Float32Array ? bounds3D(array) : {}
     return (
       accessors.push({
-        bufferView: view(array, width === 1 && componentType === 5121),
+        bufferView: view(array, width === scalarWidth && componentType === component.unsignedByte),
         componentType,
         count: array.length / width,
         type,
@@ -38,13 +50,13 @@ export function figureFile(
   function attributes({ mesh, uv, binding, extras }: (typeof parts)[number]) {
     const known = written.get(mesh.positions)
     if (known) return known
-    const tag = extras.automataLayer === 31 ? 5 : 16 + extras.automataLayer
+    const tag = extras.automataLayer === hairLayer ? hairRegion : garmentRegionBase + extras.automataLayer
     const result = {
       _REGION: add(
         mesh.positions === body.positions
           ? (atlas?.regions ?? new Uint8Array(mesh.positions.length / 3))
           : new Uint8Array(mesh.positions.length / 3).fill(tag),
-        1,
+        scalarWidth,
       ),
       POSITION: add(mesh.positions, 3),
       NORMAL: add(mesh.normals, 3),
@@ -59,7 +71,7 @@ export function figureFile(
   }
   const primitives = parts.map((part) => ({
     attributes: attributes(part),
-    indices: add(new Uint32Array(part.mesh.indices), 1),
+    indices: add(new Uint32Array(part.mesh.indices), scalarWidth),
     material: atlas ? 0 : undefined,
     extras: part.extras,
   }))
@@ -72,7 +84,7 @@ export function figureFile(
     scale: Object.values(scale3D),
     children: children(i).length ? children(i) : undefined,
   }))
-  const inverseBindMatrices = add(new Float32Array(joints.flatMap((joint) => [...joint.inverseBind])), 16)
+  const inverseBindMatrices = add(new Float32Array(joints.flatMap((joint) => [...joint.inverseBind])), matrix4Width)
   const image = atlas && view(atlas.png)
   pieces.push(Buffer.alloc((4 - (byteLength % 4)) % 4))
   const binary = Buffer.concat(pieces)

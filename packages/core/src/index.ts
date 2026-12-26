@@ -1,4 +1,5 @@
-export type Shading = 'lit' | 'unlit' | 'raw'
+export { shotStack, type HandBack, type ShotStack } from './view/shots.ts'
+export type { Shading, Billboard, QuadOptions } from './view/quad.ts'
 export { stencilTest } from './pipelines/schema.ts'
 export type { GlobalUniformType, StencilTest } from './pipelines/types.ts'
 export {
@@ -32,6 +33,9 @@ export { emitter, type Emitter } from './emitters/schema.ts'
 export { particlesAt2D, particlesAt3D, type EmitterTime, type ParticleLook } from './emitters/particles.ts'
 import { palette } from './kinds/palette.ts'
 import { pipelines } from './pipelines/schema.ts'
+import { clip2D } from './clips/clip.ts'
+export { clip2D, type Clip2D } from './clips/clip.ts'
+export { playClip2D, clipPicture2D } from './clips/play.ts'
 import { shader } from './pipelines/shader-file.ts'
 export { shader, shaderKind, type ShaderFile } from './pipelines/shader-file.ts'
 export type { ShaderModule } from './pipelines/shader.ts'
@@ -132,6 +136,7 @@ export const coreKinds = {
   sound,
   pipelines,
   shader,
+  clip2D,
   messages: messagesKind,
   messageNotes,
   controls: controlsKind,

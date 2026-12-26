@@ -9,6 +9,29 @@ as a hex colour. Whole screen captures fill the space around a fixed-aspect canv
 Pixel art grows by whole steps up to the displayed scale, limiting the longer side to 1920 pixels
 when the original fits that limit.
 
+## Draw a sprite at its feet
+
+```ts
+drawSprite2D(renderer, 'runner', player, {
+  pivot: [0.5, 1],
+  flipX: player.facingLeft,
+  filter: 'nearest',
+  order: 2,
+})
+```
+
+The pivot stays at the player's position as the picture turns or flips. Without a pivot, the position
+is the top left and the picture turns about its centre. Lower orders draw first. Shapes and words have order zero.
+For an entity, add `spriteStyle2D({ pivot: [0.5, 1], filter: 'nearest' })` beside `sprite2D({ id: 'runner' })`.
+
+List a [`clip2D` file](../../docs/examples/clip2D.json) in the manifest and call `playClip2D(simulation, player, 'run')` when the run begins.
+The entity draws the current picture automatically. Hand-drawn sprites can read `clipPicture2D(simulation, player)`.
+A looping clip repeats. A clip that ends holds its last picture.
+
+To tint a sprite with a material shader, register its source in `module2D({ shaders: [ink] })` and list its
+`shader` file with `use: 'material'`. Set `shader` to the file id and `params` to its field values.
+The quad multiplies the sampled picture by the shader's colour. Omitted fields use their starting values.
+
 ## Place things from a file
 
 A content file with `"kind": "scene2D"` says which things a place holds and where they stand:
@@ -69,3 +92,38 @@ A row over the corner controls reserves no extra space.
 
 Read either view only in `onPrepare`, never in `update`: a game's rules must not see the screen, so a replay plays the same
 on every screen.
+
+## Follow a runner through a valley
+
+List the [valley](../../docs/examples/scene2D.json), [trail camera](../../docs/examples/cameras2D.json)
+and [ground map](../../docs/examples/tilemap2D.json) in the manifest. Add images named `grass` and `runner`.
+Use `module2D({ scene: 'valley', pixelArt: true, pixelsPerUnit: 16 })`. Move the runner with
+`placeSubject(simulation, 'runner', position2D)` on a tick. The stage follows it and draws the scene's maps.
+
+```ts
+function drawValley(simulation: SimulationView, renderer: Renderer) {
+  drawOnPlane2D(renderer, 'ridge', () => drawCircle2D(renderer, 220, 88, 60, '#425f65'))
+  const runner = findSubject(simulation, 'runner')!
+  drawSprite2D(renderer, 'runner', runner.place)
+}
+```
+
+Register `drawValley` in `onPrepare`. The ridge moves a quarter as far as the camera.
+The stage mixes half the scene's haze colour into each ridge pixel. Omit `hazeColour` for clear air.
+Planes draw in file order, then by sprite `order` within each plane. Give an entity `plane2D({ id: 'ridge' })`
+to put all its drawings there. Unassigned drawings use the first plane with parallax 1.
+
+The empty ground map starts with no blocks. To paint its first tile, set `blocks["0,0"]` to an array of
+1,024 zeros and change the first number to 1. Each block has 32 rows of 32 tiles.
+Tile 0 is empty. Tile 1 starts at the top left of the sheet. Read across, then down.
+For maps outside the scene list, call `drawTilemap2D(renderer, 'ground')` in a draw system.
+
+The camera's limits constrain its centre. To show the bridge, save the id returned by
+`useCamera2D(simulation, { shot: 'bridge', blendTicks: 20 })`. Call
+`releaseCamera2D(simulation, id, { blendTicks: 12 })` to follow the runner again.
+The highest priority wins. The latest request wins a tie.
+
+Use `renderer.shared(stage2D).stageToWorld({ x: 32, y: 16 }, -2)` to get `{ x: 2, y: -1, z: -2 }`.
+Use `worldToStage` on the same stage for the reverse trip. The stage defaults to one pixel per world unit.
+With `editorModule2D()`, give a pane `view: { type: 'layers', view: { position2D: { x: 160, y: 90 }, zoom: 1 }, spread: 2 }`.
+The pane tilts the sheets and doubles their depth separation. A plane's depth defaults to its parallax minus 1.

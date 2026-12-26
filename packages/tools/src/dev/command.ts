@@ -6,7 +6,7 @@ import { Command, CommanderError } from 'commander'
 import { renderUnicodeCompact } from 'uqr'
 import type { Io } from '../lib/command-types.ts'
 import { previewSession } from './session.ts'
-import { availablePort, cloudflared, lanAddress, openTunnel } from './network.ts'
+import { availablePort, cloudflared, lanAddress, maxTcpPort, openTunnel } from './network.ts'
 
 type Server = {
   listen(): Promise<unknown>
@@ -52,8 +52,8 @@ export async function preview(flags: Flags, io: Io, platform = system) {
     ? null
     : await vite.loadConfigFromFile({ command: 'serve', mode: 'development' }, undefined, cwd)
   const first = Number(flags.port ?? configured?.config.server?.port ?? 5173)
-  if (!Number.isInteger(first) || first < 1 || first > 65535)
-    throw new Error('Give --port a number between 1 and 65535.')
+  if (!Number.isInteger(first) || first < 1 || first > maxTcpPort)
+    throw new Error(`Give --port a number between 1 and ${maxTcpPort}.`)
   const port = await availablePort(first, host, !!flags.port)
   const local = `http://127.0.0.1:${port}`
   const connect = () => platform.tunnel(platform.find(io.env['PATH'] ?? io.env['Path'] ?? ''), port)

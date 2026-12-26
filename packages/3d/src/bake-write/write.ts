@@ -1,6 +1,7 @@
 import type { Model3D } from '../models/model.ts'
 import type { Skin3D } from '../models/skins.ts'
 import type { splats } from './splats.ts'
+import { unsignedByte, float32 } from '../glb/constants.ts'
 
 export function skeleton(model: Model3D, skin: Skin3D) {
   const used = new Set(skin.joints.flatMap((joint) => [joint.node, ...joint.ancestors]))
@@ -88,7 +89,7 @@ function encode(
     byteOffset += bytes.length
     accessors.push({
       bufferView,
-      componentType: floats ? 5126 : 5121,
+      componentType: floats ? float32 : unsignedByte,
       count: values.length / width,
       type,
       ...(bufferView === 0 ? bounds(data.positions) : {}),

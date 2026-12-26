@@ -1,4 +1,5 @@
 import { atom } from 'nanostores'
+import { motionLevel } from '../../settings/motion.ts'
 
 /** Wall time belongs to the shell. No input or simulation step enters the recording during the count. */
 export function resumeCount(now: () => number) {
@@ -11,8 +12,8 @@ export function resumeCount(now: () => number) {
     current,
     stop,
     start(motion: number) {
-      if (motion === 2) return stop()
-      duration = motion === 1 ? 400 : 1000
+      if (motion === motionLevel.off) return stop()
+      duration = motion === motionLevel.reduced ? 400 : 1000
       start = now()
       current.set({ number: 3, progress: 0 })
     },

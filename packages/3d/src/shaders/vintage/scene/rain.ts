@@ -1,8 +1,11 @@
+import { clipTransform } from '../../shared/slots.ts'
+import { vintageLightSlots } from '../light/slots.ts'
+import { rainEyeTime } from './slots.ts'
 import { Discard, Fn, attribute, smoothstep, varying, vec3, vec4 } from 'three/tsl'
 import type { TextureNode } from 'three/webgpu'
 import type { ShaderSource } from '@automataframework/core/render'
 import { sheltered } from '../light/environment.ts'
-import { drawInputs, matrixAt, recordAt, rows, type Row, type Scalar } from '../light/inputs.ts'
+import { drawInputs, recordAt, rows, type Row, type Scalar } from '../light/inputs.ts'
 
 export const rainPosition = Fn(([seed, eye, tip]: [Row, Row, Scalar]) => {
   const ground = eye.xz.add(seed.xz.sub(eye.xz.div(18)).fract().sub(0.5).mul(18))
@@ -22,18 +25,18 @@ export const vintageRain: ShaderSource = {
   inputs: drawInputs,
   build({ input }) {
     const draw = rows(input, 'draw'),
-      lights = rows(input, 'lights')
+      lights = vintageLightSlots(rows(input, 'lights'))
     const corner = attribute<'vec3'>('position', 'vec3').xy.mul(0.5)
     const tip = corner.y.add(0.5)
-    const world = rainPosition(attribute<'vec4'>('tint', 'vec4'), draw(4), tip)
-    const clip = matrixAt(draw, 0).mul(vec4(world, 1))
+    const world = rainPosition(attribute<'vec4'>('tint', 'vec4'), rainEyeTime(draw), tip)
+    const clip = clipTransform(draw).mul(vec4(world, 1))
     const position = clip.add(vec4(corner.x.mul(0.003).mul(clip.w), 0, 0, 0))
     const opacity = varying(rainOpacity(tip, clip.w)),
       place = varying(world)
     return {
       position,
       colour: Fn(() => {
-        Discard(sheltered(recordAt(input('environment') as TextureNode), lights(103).z, place))
+        Discard(sheltered(recordAt(input('environment') as TextureNode), lights.hasEnvironment, place))
         return vec4(0.63, 0.82, 1, opacity)
       })(),
     }

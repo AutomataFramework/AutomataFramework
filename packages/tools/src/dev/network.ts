@@ -3,6 +3,9 @@ import { accessSync, constants } from 'node:fs'
 import { createServer, isIPv4 } from 'node:net'
 import { delimiter, join } from 'node:path'
 
+export const maxTcpPort = 65_535
+const tunnelAddressTimeoutMs = 30_000
+
 type Interfaces = Record<string, Array<{ family: string; internal: boolean; address: string }> | undefined>
 const usable = (ip: string) => isIPv4(ip) && !/^(?:127\.|169\.254\.|0\.)/.test(ip)
 export function lanAddress(interfaces: Interfaces, override?: string) {
@@ -22,7 +25,7 @@ export function lanAddress(interfaces: Interfaces, override?: string) {
 }
 
 export async function availablePort(first: number, host: string, strict: boolean) {
-  for (let port = first; port <= 65535; port++) {
+  for (let port = first; port <= maxTcpPort; port++) {
     // oxlint-disable-next-line no-await-in-loop -- Probe the next port only if this one is in use.
     const free = await new Promise<boolean>((resolve, reject) => {
       const probe = createServer()
@@ -68,7 +71,7 @@ export function openTunnel(file: string, port: number, start = spawn) {
     const timeout = setTimeout(() => {
       stop()
       reject(new Error('Timed out waiting for a Quick Tunnel address.'))
-    }, 30000)
+    }, tunnelAddressTimeoutMs)
     child.once('error', (error) => {
       clearTimeout(timeout)
       process.off('exit', stop)

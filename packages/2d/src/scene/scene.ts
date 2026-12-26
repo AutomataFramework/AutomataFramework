@@ -1,13 +1,22 @@
 import {
   type ContentKind,
   type DeepReadonly,
-  type FieldMeta,
   type ResourceUID,
   type Vector2D,
   closestNames,
   kind,
-  schemaFromJson,
 } from '@automataframework/core'
+
+import { fileSchema, list, idShape, note, position2D, record } from './schema.ts'
+
+export type Plane2D = {
+  id: string
+  parallax: number
+  haze: number
+  depth?: number
+  castsShadow: boolean
+  receivesLight: boolean
+}
 
 export type Object2D = {
   id: string
@@ -19,47 +28,44 @@ export type Scene2D = {
   id: string
   uid?: ResourceUID
   kind: 'scene2D'
+  planes?: readonly Plane2D[]
+  hazeColour?: string
+  camera?: string
+  tilemaps?: readonly string[]
   objects: readonly Object2D[]
 }
 /** What a run may change about a thing. Its id stays, because everything finds it by that. */
 export type SceneChange2D = Partial<Omit<Object2D, 'id'>>
 
-/** A note for tools, as JSON Schema writes it. */
-const note = (meta: FieldMeta) => ({ 'x-automata': meta })
-const idShape = { type: 'string', pattern: '^[a-z][a-z0-9-]*$', examples: ['coin'], ...note({ label: 'Id' }) }
-const uid = {
-  type: 'string',
-  pattern: '^uid://[0-9a-f][0-9a-v]{12}$',
-  ...note({ label: 'Lasting name', control: 'hidden' }),
-}
-const pixels = { type: 'number', examples: [260] }
-const position2D = {
-  type: 'object',
-  additionalProperties: false,
-  required: ['x', 'y'],
-  properties: { x: pixels, y: pixels },
-  ...note({ label: 'Position', unit: 'pixel', control: 'vector2D' }),
-}
-const schema = schemaFromJson<Scene2D>({
-  type: 'object',
-  additionalProperties: false,
-  required: ['format', 'id', 'kind', 'objects'],
-  properties: {
-    format: { const: 1, ...note({ label: 'Format', control: 'hidden' }) },
+const plane = record(
+  {
     id: idShape,
-    uid,
-    kind: { const: 'scene2D', ...note({ label: 'Kind', control: 'hidden' }) },
-    objects: {
-      type: 'array',
-      items: {
-        type: 'object',
-        additionalProperties: false,
-        required: ['id'],
-        properties: { id: idShape, position2D },
-      },
-    },
+    parallax: { type: 'number', ...note({ label: 'Parallax', unit: 'share' }) },
+    haze: { type: 'number', minimum: 0, maximum: 1, ...note({ label: 'Haze', unit: 'share' }) },
+    depth: { type: 'number', ...note({ label: 'Depth', unit: 'metre' }) },
+    castsShadow: { type: 'boolean', ...note({ label: 'Casts shadows' }) },
+    receivesLight: { type: 'boolean', ...note({ label: 'Receives light' }) },
   },
-}).superRefine(({ objects }, context) => {
+  ['id', 'parallax', 'haze', 'castsShadow', 'receivesLight'],
+)
+
+const schema = fileSchema<Scene2D>(
+  'scene2D',
+  {
+    planes: list(plane),
+    hazeColour: { type: 'string', pattern: '^#[0-9a-fA-F]{6}$', ...note({ label: 'Haze colour', control: 'colour' }) },
+    camera: { ...idShape, ...note({ label: 'Camera', reference: 'cameras2D', control: 'reference' }) },
+    tilemaps: list({ ...idShape, ...note({ label: 'Map', reference: 'tilemap2D', control: 'reference' }) }),
+    objects: list(record({ id: idShape, position2D }, ['id'])),
+  },
+  ['objects'],
+).superRefine(({ objects, planes = [] }, context) => {
+  const ids = new Set<string>()
+  for (const [index, { id }] of planes.entries()) {
+    if (ids.has(id))
+      context.addIssue({ code: 'custom', path: ['planes', index, 'id'], message: 'Give each plane a different id.' })
+    ids.add(id)
+  }
   const seen = new Set<string>()
   for (const [index, { id }] of objects.entries()) {
     if (seen.has(id))

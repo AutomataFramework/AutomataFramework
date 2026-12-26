@@ -8,14 +8,30 @@
 - Multiple shakes on one tick now use the largest strength. Slow motion affects local playback only.
 - Upgrade rooms and clients together to protocol 3. Late joiners receive the presses and commands waiting in a frozen frame.
 
-<!-- Public API: ba33a3a8ff91a1389f0349dc063a489063d42fac8b6fe11e6ff9849144658775 -->
+<!-- Public API: 1d403aa43e2398d3664eca549d59665c76f8e6617e5d726f6505e369b9925008 -->
 
 ### A-25f · Repeat a particle burst at any tick
 
 - Move each `effects3D.particles` entry to its own [emitter file](docs/examples/sparks.json). Supply all fields except the optional repeat interval and file UID. Rename `colors` to `colours` and write `direction` as three numbers.
 - Use `particlesAt2D` or `particlesAt3D` with the start tick, `state.tick` and renderer progress. Each returns the live particles at that instant, including overlapping bursts. Set `material` to an image id in 2D or a `material3D` id in 3D.
 
-<!-- Public API: 07273668618fbdb7619c641ebc22a91a0996872c672559e47182f8beb3b3ed8c -->
+<!-- Public API: b4672b4a0c28f038024fc0f6436bd1fce400e7d746f91ea66939a397ee6500f0 -->
+
+### A-25b · 2D cameras, planes and tilemaps
+
+- [Follow a runner](packages/2d/README.md#follow-a-runner-through-a-valley) with a saved camera, blend to a shot and hand control back.
+- Set plane order, parallax and haze in a scene. Edit a tile to rebuild its 32 by 32 block.
+- Set `pixelsPerUnit` on `module2D` and convert positions with `stageToWorld` and `worldToStage`. Inspect depth in a separate `layers` pane.
+
+<!-- Public API: ad02e0ea2b602cb364f8e5929efbce154c88f2346c83d260abc856cfa0298a4c -->
+
+### A-25j · Shared sprite quads and clips
+
+- Set a pivot, flip either axis, tint, choose a filter or cutout, change scale with `pixelsPerUnit`, and order [2D sprites](packages/2d/README.md#draw-a-sprite-at-its-feet). Supply a material shader and its parameters for custom colour.
+- Add `spriteStyle2D` beside `sprite2D` to save the new options. Existing sprites keep their six fields.
+- Play a `clip2D` with `playClip2D` and read its current picture with `clipPicture2D` from core or 2d.
+
+<!-- Public API: 7bd4735496f83fc0fe65c9a89101e3f1897445effeff2a30bb86c16212d8c4dc -->
 
 ### Journal glyphs and theme fonts
 

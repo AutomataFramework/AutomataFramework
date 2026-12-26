@@ -37,6 +37,7 @@ export type ViewPane = {
         }
       }
     | { type: 'flat'; view: EditorView2D }
+    | { type: 'layers'; view: EditorView2D; spread: number }
   readonly resolution: number
   readonly framesPerSecond: number
   readonly show: readonly string[]

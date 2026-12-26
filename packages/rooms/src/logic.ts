@@ -1,6 +1,12 @@
 import { createHistory } from './history.ts'
 import { alphabet, clientMessage, limits, type ClientMessage, type Relay, type ServerMessage } from './protocol.ts'
 
+const legacyProtocol = 1
+const barrierProtocol = 3
+const desyncSplitLimit = 3
+const readyCountdownMs = 3000
+const millisecondsPerSecond = 1000
+
 type Wire = { send(message: ServerMessage): void; close(): void }
 type Seat = {
   place: number
@@ -19,7 +25,7 @@ type Clock = { now(): number; dice(): number }
 
 function createMatch(
   code: string,
-  { least, most, protocol = 1 }: Extract<ClientMessage, { type: 'make' }>,
+  { least, most, protocol = legacyProtocol }: Extract<ClientMessage, { type: 'make' }>,
   { now, dice }: Clock,
   remove: () => void,
 ) {
@@ -47,7 +53,7 @@ function createMatch(
   }
   function barrier(seat: Seat, message: Extract<ClientMessage, { type: 'hold' | 'ready-at-tick' }>) {
     const { tick } = message
-    if (protocol !== 3 || tick <= resumed || seat.gone !== undefined) return
+    if (protocol !== barrierProtocol || tick <= resumed || seat.gone !== undefined) return
     if (message.type === 'hold') {
       // Inputs 0 and 1 are the fixed input delay. A hold at t follows confirmed input t-1.
       if (hold || seats.some((other) => other.gone === undefined && tick > Math.max(2, other.last + 1))) return
@@ -66,8 +72,8 @@ function createMatch(
     for (const { wire, place, token } of seats) wire?.send({ type: 'room', code, place, token, places, count })
   }
   function updateCountdown() {
-    count = seats.length >= least && seats.every((seat) => seat.ready) ? 3 : 0
-    countdown = count ? now() + 3000 : undefined
+    count = seats.length >= least && seats.every((seat) => seat.ready) ? readyCountdownMs / millisecondsPerSecond : 0
+    countdown = count ? now() + readyCountdownMs : undefined
     lobby()
   }
   function relay(message: Relay, except?: Seat) {
@@ -182,7 +188,7 @@ function createMatch(
     if (message.type === 'inputs') {
       const last = message.from + message.list.length - 1
       if (
-        (protocol === 3 && message.from > Math.max(2, seat.last + 1)) ||
+        (protocol === barrierProtocol && message.from > Math.max(2, seat.last + 1)) ||
         message.from <= seat.last ||
         last > seat.last + limits.ticks ||
         message.at < seat.at ||
@@ -207,7 +213,7 @@ function createMatch(
       const different = connected().find((other) => other.hashes.has(tick) && other.hashes.get(tick) !== hash)
       if (!different) return
       splitTick = tick
-      if (++splits === 3) return end('onlineCannotKeep')
+      if (++splits === desyncSplitLimit) return end('onlineCannotKeep')
       broadcast({ type: 'split', tick, hashes: [different.hashes.get(tick)!, hash] })
       for (const other of connected()) if (other !== keeper) waiting.add(other)
       capture()
@@ -237,7 +243,7 @@ function createMatch(
       return
     }
     if (countdown !== undefined) {
-      const remaining = Math.max(0, Math.ceil((countdown - time) / 1000))
+      const remaining = Math.max(0, Math.ceil((countdown - time) / millisecondsPerSecond))
       if (remaining === count) return
       count = remaining
       lobby()
@@ -309,7 +315,7 @@ export function createRooms(clock: Clock) {
     function receive(raw: unknown) {
       if (!connections.has(wire)) return
       const time = clock.now()
-      const current = Math.floor(time / 1000)
+      const current = Math.floor(time / millisecondsPerSecond)
       if (current !== second) {
         if (current !== second + 1 || messages <= limits.perSecond) over = 0
         second = current
@@ -326,8 +332,9 @@ export function createRooms(clock: Clock) {
         room = undefined
       } else if (room) room.receive(peer, message)
       else if (message.type === 'make') {
-        const version = message.protocol ?? 1
-        if (version !== 1 && version !== 3) return wire.send({ type: 'refused', why: 'onlineWrongVersion' })
+        const version = message.protocol ?? legacyProtocol
+        if (version !== legacyProtocol && version !== barrierProtocol)
+          return wire.send({ type: 'refused', why: 'onlineWrongVersion' })
         let code = Array.from({ length: 4 }, () => alphabet[clock.dice() % alphabet.length]).join('')
         // A deterministic test die can repeat forever. Probe the remaining codes on collision.
         let offset = 0
@@ -348,7 +355,7 @@ export function createRooms(clock: Clock) {
           wrong.push(time)
           return wire.send({ type: 'refused', why: 'onlineNoRoom' })
         }
-        const why = target.join(peer, message.protocol ?? 1, message.token)
+        const why = target.join(peer, message.protocol ?? legacyProtocol, message.token)
         if (why) wire.send({ type: 'refused', why })
         else room = target
       }

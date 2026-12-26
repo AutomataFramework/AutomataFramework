@@ -1,3 +1,4 @@
+import { filmSlots } from '../../../src/shaders/modern/frame/slots.ts'
 import { float, normalize, vec3, vec4 } from 'three/tsl'
 import { evaluate, withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
 import { rows, type Rows } from '../../../src/shaders/shared/records.ts'
@@ -28,7 +29,7 @@ export const numbers = (api: Api) =>
         const normal = normalize(axis)
         const surface = { base: vec3(0.6, 0.4, 0.3), metal: test.z, rough: test.w, normal, point: vec3(0) }
         const colour = studioShade(read, surface, ambient, float(0))
-        const fog = heightFog(film, colour, vec3(0, 1, 0), vec3(1, 1, 1))
+        const fog = heightFog(filmSlots(film), colour, vec3(0, 1, 0), vec3(1, 1, 1))
         return [
           point.x,
           point.y,

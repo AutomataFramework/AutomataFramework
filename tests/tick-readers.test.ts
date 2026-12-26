@@ -29,7 +29,9 @@ test('new gameplay clocks use gameTick so a freeze cannot age them', () => {
   const readers: string[] = []
   for (const file of new Bun.Glob('packages/*/src/**/*.{ts,svelte}').scanSync('.')) {
     const source = readFileSync(file, 'utf8')
-    if (/\bstate(?:\(\))?\??\.tick\b/.test(source))
+    const direct = /\bstate(?:\(\))?\??\.tick\b/.test(source)
+    const destructured = /\{[^{}]*\btick\b[^{}]*\}\s*=\s*(?:\w+\.)?state\b/.test(source)
+    if (direct || destructured)
       readers.push(
         file
           .replaceAll('\\', '/')

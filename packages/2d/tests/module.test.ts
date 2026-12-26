@@ -1,4 +1,6 @@
 import { expect, spyOn, test } from 'bun:test'
+import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { bundle } from '../../../tests/lib/bundle.ts'
 import {
@@ -14,14 +16,14 @@ import {
   serialize,
 } from '@automataframework/core'
 import { placeOf } from '../src/renderer/position.ts'
-import { label2D, module2D, shape2D, sprite2D } from '../src/index.ts'
+import { label2D, module2D, plane2D, shape2D, sprite2D, spriteStyle2D } from '../src/index.ts'
 
 function floor() {}
 function overlay() {}
 function clouds() {}
 function text() {}
 
-test('module2D brackets game and module drawings and registers the three picture traits', async () => {
+test('module2D brackets game and module drawings and registers the picture traits and optional style', async () => {
   const { plan } = await createEngine()
     .systems({ onPrepare: [floor], onDraw: [overlay] })
     .add(module2D(), {
@@ -32,8 +34,14 @@ test('module2D brackets game and module drawings and registers the three picture
     })
     .build()
   expect(plan.kinds.has('emitter')).toBe(true)
-  expect([...plan.traits.keys()].slice(0, 4)).toEqual(['position2D', 'subjectName', 'inScene', 'runningScene'])
-  expect([...plan.traits.values()].slice(4)).toEqual([sprite2D, shape2D, label2D])
+  expect([...plan.traits.keys()].slice(0, 5)).toEqual([
+    'position2D',
+    'subjectName',
+    'inScene',
+    'runningScene',
+    'playingClip2D',
+  ])
+  expect([...plan.traits.values()].slice(5)).toEqual([sprite2D, shape2D, label2D, spriteStyle2D, plane2D])
   expect(plan.order.onPrepare).toEqual(['begin 2D', 'floor', 'draw entities 2D', 'clouds'])
   expect(plan.order.onDraw).toEqual(['overlay', 'text', 'present 2D'])
 })
@@ -77,6 +85,21 @@ test('drawing interpolates the same point for one tick and forgets it on a new r
   renderer.destroy()
 })
 
+test('the built 2D entry loads in Node without importing three or exposing it in declarations', () => {
+  const root = new URL('../dist/', import.meta.url)
+  expect(readFileSync(new URL('index.d.ts', root), 'utf8')).not.toContain('three')
+  const script = `
+    import { registerHooks } from 'node:module'
+    registerHooks({ resolve(name, context, next) {
+      if (name === 'three' || name.startsWith('three/')) throw Error(name)
+      return next(name, context)
+    } })
+    const stage = await import(${JSON.stringify(new URL('index.js', root).href)})
+    console.log(stage.module2D().name)
+  `
+  expect(execFileSync('node', ['--input-type=module', '-e', script], { encoding: 'utf8' }).trim()).toBe('2d')
+})
+
 test('the unlit 2D bundle includes the sprite card and no lighting shaders', async () => {
   const modules = new Set<string>()
   const entry = fileURLToPath(new URL('./fixtures/move-a-shape.ts', import.meta.url))
@@ -90,7 +113,7 @@ test('the unlit 2D bundle includes the sprite card and no lighting shaders', asy
       },
     },
   ])
-  expect([...modules].some((id) => id.includes('/2d/src/shaders/sprite-card.ts'))).toBe(true)
+  expect([...modules].some((id) => id.includes('/core/src/render/shaders/quad-card.ts'))).toBe(true)
   expect(
     [...modules].filter((id) => /[/]packages[/](?:[\w-]*3d[/]|2d[/]src[/].*light)|[.](?:wgsl|glsl)$/.test(id)),
   ).toEqual([])

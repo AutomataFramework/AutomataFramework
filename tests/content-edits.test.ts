@@ -21,6 +21,7 @@ import {
   renameOps,
   shaderKind,
 } from '@automataframework/core'
+import { soundDefinitionPath } from '../packages/core/src/references/graph.ts'
 import { type Dice, forAll } from '../packages/core/tests/lib/property.ts'
 import { filesOf, kindOf } from './lib/content-files.ts'
 import { contentKinds } from './lib/content-kinds.ts'
@@ -218,15 +219,19 @@ test.each(Object.keys(contentKinds))('two people who edit one %s file keep both 
 function linkedGame(name: string) {
   const files = new Map<string, Json>()
   const content: Json[] = []
-  const assets: Json[] = []
-  const add = (kind: string, id: string, asset = false) => {
+  const assets: { id: string; kind: string; uid: string; path: string }[] = []
+  const add = (kind: string, id: string, target: 'file' | 'asset' | 'voice' = 'file') => {
     const uid = firstUid(kind, id)
-    const path = 'content/' + id + '.json'
-    if (asset || !kinds.has(kind)) {
+    const path = kind === 'audioBusLayout' ? kinds.get(kind)!.path : 'content/' + id + '.json'
+    if (target === 'asset' || !kinds.has(kind)) {
       assets.push({ id, uid, kind, path: 'assets/' + id })
       return
     }
-    const sample = values.get(kind)![0]!
+    const samples = values.get(kind)!
+    const sample =
+      target === 'voice'
+        ? samples.find((value) => value && typeof value === 'object' && 'voice' in value)!
+        : samples[0]!
     files.set(path, canonicalize(kinds.get(kind)!, { ...(sample as object), id, uid }))
     content.push({ id, uid, kind, path })
   }
@@ -251,7 +256,10 @@ function linkedGame(name: string) {
     const missing = referenceGraph(files, kinds).edges.find((edge) => !edge.found)
     if (!missing) break
     if (files.has('content/' + missing.id + '.json')) throw Error('Conflicting sample id ' + missing.id)
-    add(missing.kind, missing.id, missing.kind === 'sound')
+    if (assets.some((row) => row.id === missing.id && row.kind === missing.kind))
+      throw Error('Unresolved asset ' + missing.id)
+    const target = missing.kind !== 'sound' ? 'file' : soundDefinitionPath(missing.path) ? 'voice' : 'asset'
+    add(missing.kind, missing.id, target)
     top()
   }
   return files

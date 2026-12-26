@@ -2,13 +2,15 @@ import { test, expect } from '@playwright/test'
 import { fileURLToPath } from 'node:url'
 import { bundle } from '../../../../../tests/lib/bundle.ts'
 
-test('video mixdown renders a pool through the saved sliders and custom bus chain', async ({ page }) => {
+test.beforeEach(async ({ page }) => {
   const body = await bundle(fileURLToPath(new URL('../../../src/sound/mixdown.ts', import.meta.url)))
   await page.route('http://mix.test/', (route) =>
     route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Mix</title>' }),
   )
   await page.route('http://mix.test/audio.js', (route) => route.fulfill({ contentType: 'text/javascript', body }))
   await page.goto('http://mix.test/')
+})
+test('video mixdown renders a pool through the saved sliders and custom bus chain', async ({ page }) => {
   const samples = await page.evaluate(async () => {
     const { mixDown, soundPlan, sampleRate } = await import('/audio.js' as string)
     const levels = { master: 0.5, effects: 0.5, music: 1, background: 1 }
@@ -45,4 +47,41 @@ test('video mixdown renders a pool through the saved sliders and custom bus chai
     return [data[0], data[800]].toSorted()
   })
   expect(samples).toEqual([0.0625, 0.125])
+})
+
+test('replay changes interactive and music clips on the same bar and plays each cue once', async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const { mixDown, soundPlan, sampleRate } = await import('/audio.js' as string)
+    const levels = { master: 1, effects: 1, music: 1, background: 1 }
+    const clips = [
+      { id: 'one', sound: 'wind' },
+      { id: 'two', sound: 'rain' },
+    ]
+    const timing = {
+      tempo: { beatsPerMinute: 120, beatsPerBar: 2 },
+      transitions: [{ id: 'switch', from: '*', to: 'two', at: 'bar', fadeBeats: 0, stinger: 'cue' }],
+    }
+    const files = { definitions: [{ id: 'score', source: { type: 'interactive', start: 'one', clips, ...timing } }] }
+    function buffer(id: string) {
+      const audio = new AudioBuffer({ numberOfChannels: 1, length: id === 'cue' ? 16 : sampleRate, sampleRate })
+      audio.getChannelData(0).fill(id === 'cue' ? 0.25 : id === 'wind' ? 0.125 : 0.5)
+      return audio
+    }
+    const asks = Array.from({ length: 75 }, (_, tick) => {
+      const clip = clips[tick ? 1 : 0]!
+      return [
+        { id: 'score', options: { clip: clip.id } },
+        { track: 'music', id: clip.id, options: { ...timing, layers: [{ sound: clip.sound, gain: 1 }] } },
+      ]
+    })
+    const data = (
+      await mixDown(soundPlan(asks, levels, undefined, files), buffer, asks.length, files, levels)
+    ).getChannelData(0)
+    return [
+      data.findIndex((value: number) => value !== 0.25),
+      data.filter((value: number) => value === 1.5).length,
+      data.at(-1),
+    ]
+  })
+  expect(result).toEqual([48000, 16, 1])
 })

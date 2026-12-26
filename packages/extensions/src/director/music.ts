@@ -14,11 +14,13 @@ import { musicParams, musicSchema, type MusicFile } from '../director-content/mu
 export type MusicState = { requestedMusic?: { state: string; resume?: boolean }; music?: string }
 
 export function musicPlan(files: readonly MusicFile[], read: (simulation: Simulation) => MusicState) {
+  const scores = new Map<string, MusicFile>()
   const states = new Map<string, ReturnType<typeof musicSchema.parse>['states'][number] & { fadeSeconds: number }>()
   for (const file of files) {
     const score = musicSchema.parse(file)
     for (const state of score.states) {
       if (states.has(state.id)) throw Error('Duplicate music state "' + state.id + '".')
+      scores.set(state.id, score)
       states.set(state.id, { ...state, fadeSeconds: state.fadeSeconds ?? score.fadeSeconds })
     }
   }
@@ -56,7 +58,10 @@ export function musicPlan(files: readonly MusicFile[], read: (simulation: Simula
     if (!state) throw Error('Unknown music state "' + id + '".')
     own.music = id
     const override = requested && simulation.shared(fade).seconds
+    const score = scores.get(id)!
     playMusic(simulation, id, {
+      ...(score.tempo && { tempo: score.tempo }),
+      ...(score.transitions && { transitions: score.transitions }),
       fadeSeconds: override ?? state.fadeSeconds,
       ...(requested?.resume && { resume: true }),
       layers: state.layers.map(({ sound, quality, from = 0, to = 1 }) => {

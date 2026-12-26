@@ -1,5 +1,6 @@
-import { createSoundMixer } from '@automataframework/core/browser'
+import { createSoundMixer, createTrackPlayer } from '@automataframework/core/browser'
 import {
+  clamp,
   type SoundFile,
   type AudioBusLayout,
   type Ask,
@@ -18,6 +19,7 @@ export type Levels = { master: number; music: number; effects: number; backgroun
 export type AudioFiles = { definitions?: SoundFile[] | undefined; layout?: AudioBusLayout | undefined }
 /** One sound in the video, with its start, fades and optional stop. */
 export type Played = {
+  request?: Ask
   route?: { bus: string | undefined; tick: number; speed?: number | undefined; track?: boolean }
   id: string
   at: number
@@ -46,7 +48,10 @@ export function soundPlan(
 ): Played[] {
   const plan: Played[] = []
   const definitions = new Map(files?.definitions?.map((sound) => [sound.id, sound]))
-  const routed = files?.layout || definitions.size
+  const timed = asks.some((batch) =>
+    batch.some((ask) => 'track' in ask && ask.track === 'music' && (ask.options.tempo || ask.options.transitions)),
+  )
+  const routed = files?.layout || definitions.size || timed
   type Playing = { id: string; layers: Played[] }
   const tracks: Partial<Record<'music' | 'background', Playing>> = {}
   const places = { music: new Map<string, number>(), background: new Map<string, number>() }
@@ -55,6 +60,18 @@ export function soundPlan(
     const at = secondsFromTicks(tick)
     for (const ask of asked) {
       if ('track' in ask) {
+        if (timed && ask.track === 'music') {
+          plan.push({
+            id: ask.id ?? '',
+            request: ask,
+            at,
+            volume: 1,
+            loop: true,
+            fadeIn: false,
+            route: { bus: ask.track, tick: ask.tick ?? tick },
+          })
+          continue
+        }
         const playing = tracks[ask.track]
         const { fadeSeconds, layers, resume } = ask.options
         if (playing && playing.id === ask.id) {
@@ -89,7 +106,9 @@ export function soundPlan(
         plan.push(...group)
       } else {
         const source = definitions.get(ask.id)?.source
-        const loop = ask.options.loop === true || (source?.type === 'playlist' && source.loop === true)
+        const loop =
+          source?.type !== 'interactive' &&
+          (ask.options.loop === true || (source?.type === 'playlist' && source.loop === true))
         if (loop && looping.has(ask.id)) continue
         if (loop) looping.add(ask.id)
         const { bus, playbackRate } = ask.options
@@ -101,6 +120,7 @@ export function soundPlan(
         const placed = position3D && listener && placeSound3D(position3D, listener, reach)
         plan.push({
           id: ask.id,
+          ...(source?.type === 'interactive' && { request: ask }),
           ...(routed && { route: { bus, tick: ask.tick ?? tick, speed: playbackRate } }),
           at,
           volume: volume * (placed?.gain ?? 1),
@@ -125,10 +145,36 @@ export async function mixDown(
   const audio = new OfflineAudioContext(2, Math.max(1, Math.ceil(secondsFromTicks(ticks) * sampleRate)), sampleRate)
   const definitions = new Map(files?.definitions?.map((sound) => [sound.id, sound]))
   const mixer =
-    files?.layout || definitions.size ? createSoundMixer(audio, definitions, buffer, files?.layout) : undefined
+    files?.layout || definitions.size || plan.some((row) => row.request)
+      ? createSoundMixer(audio, definitions, buffer, files?.layout)
+      : undefined
   if (levels) mixer?.settings(levels)
+  const players = new Map<string, ReturnType<typeof createTrackPlayer>>()
   for (const played of plan) {
-    const { route } = played
+    const { route, request, at } = played
+    if (mixer && route && request) {
+      const key = 'track' in request ? 'music' : 'sound/' + request.id
+      const player = players.get(key) ?? createTrackPlayer(audio, mixer)
+      players.set(key, player)
+      if ('track' in request) {
+        if (request.id === undefined) player.stop(at)
+        else
+          player.play(request.id, at ? request.options : { ...request.options, fadeSeconds: 0 }, route.tick, at, {
+            bus: request.track,
+            track: true,
+          })
+      } else {
+        const definition = definitions.get(request.id)
+        if (definition?.source?.type === 'interactive')
+          player.interactive(definition.source, request.options.clip, route.tick, at, {
+            volume: played.volume * (definition.gain ?? 1),
+            bus: route.bus ?? definition.bus,
+            pan: played.pan,
+            speed: route.speed,
+          })
+      }
+      continue
+    }
     const selection = route && mixer?.plan(played.id, route.tick, route.speed)
     if (selection && mixer && route && !route.track) {
       mixer.schedule(selection, { ...played, output: (bus) => mixer.output(route.bus ?? bus ?? 'effects') })
@@ -137,10 +183,14 @@ export async function mixDown(
     const samples = buffer(played.id)
     if (!samples && !selection) continue
     const gain = new GainNode(audio, { gain: played.fadeIn ? 0 : played.volume })
-    if (played.fadeIn) gain.gain.linearRampToValueAtTime(played.volume, played.at + (played.fadeInSeconds ?? 1.5))
+    const fade = played.fadeIn ? (played.fadeInSeconds ?? 1.5) : 0
+    if (fade) gain.gain.setValueAtTime(0, played.at).linearRampToValueAtTime(played.volume, played.at + fade)
     if (played.stop !== undefined) {
       const end = played.stop + (played.fadeOutSeconds ?? 1.5)
-      gain.gain.cancelAndHoldAtTime(played.stop)
+      const level = played.volume * (fade ? clamp((played.stop - played.at) / fade) : 1)
+      gain.gain.cancelScheduledValues(played.stop)
+      if (fade && played.stop <= played.at + fade) gain.gain.linearRampToValueAtTime(level, played.stop)
+      gain.gain.setValueAtTime(end > played.stop ? level : 0, played.stop)
       if (end > played.stop) gain.gain.linearRampToValueAtTime(0, end)
     }
     let input = gain

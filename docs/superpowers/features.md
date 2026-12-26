@@ -424,6 +424,8 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Hold a pacing band and rest after a peak | `packages/extensions/tests/features/director/pacing-music.test.ts` | "a band holds across crossings and peak rest suppresses hits even after a load" |
 | Roll back pacing after late input | `packages/extensions/tests/features/director/pacing-music.test.ts` | "a late hit rolls back tension, band actions and rest to straight play" |
 | Hear phase music before a saved request | `packages/extensions/tests/features/director/pacing-music.test.ts` | "the nearest phase wins until it releases the saved request and its layer gains" |
+| [Mix stems on one clock](../examples/sound-stems.json) | `packages/extensions/tests/journeys/tempo.spec.ts` | "two stems cancel sample for sample over a minute and follow a changing quality" |
+| [Change clips](../examples/sound-interactive.json) or [music states](../examples/music-tempo.json) on a bar | `packages/extensions/tests/journeys/tempo.spec.ts` | "interactive sounds and music cut on the next bar with one stinger" |
 | Crossfade and resume music in a sequence | `packages/extensions/tests/journeys/director.spec.ts` | "a director sequence crossfades layers and resumes the previous music state at its audio offset" |
 | Check music and pacing references | `packages/tools/tests/features/check/director.test.ts` | "check locates missing music states, sounds and numeric qualities in phases, bands and calls" |
 | Check mission and schedule references | `packages/tools/tests/features/check/director.test.ts` | "check reports unknown ranges inside groups, goals, sequences, schedules and phase requests" |

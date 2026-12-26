@@ -183,3 +183,26 @@ test('check reports a mission named by the manifest whose file is missing', asyn
   expect(result.code).toBe(1)
   expect(result.said).toContain('lost.json')
 })
+
+test('check rejects unknown music states and stingers and invalid beat counts', async () => {
+  const states = [{ id: 'river', layers: [{ id: 'layer', sound: 'wind' }] }]
+  const tempo = { beatsPerMinute: 120, beatsPerBar: 4 }
+  const row = { id: 'go', from: '*', to: 'river', at: 'bar', stinger: 'lost-bell' }
+  const score = { kind: 'music', tempo, states, transitions: [row] }
+  const voice = { wave: 'sine', hertz: { from: 220, to: 220 }, seconds: { attack: 0, hold: 1, release: 0 } }
+  const valid = await check(
+    { ...score, id: 'score', transitions: [{ ...row, stinger: 'bell' }] },
+    { kind: 'sound', id: 'bell', voice },
+    { kind: 'sound', id: 'wind', voice },
+  )
+  expect(valid.code, valid.said).toBe(0)
+  const result = await check(
+    { ...score, id: 'cue' },
+    { ...score, id: 'bad-tempo', tempo: { beatsPerMinute: -1, beatsPerBar: 0 } },
+    { ...score, id: 'bad-route', transitions: [{ ...row, from: 'gone', to: 'missing' }] },
+    { ...score, id: 'bad-fade', transitions: [{ ...row, fadeBeats: -0.1 }] },
+  )
+  expect(result.code).toBe(1)
+  for (const name of ['gone', 'missing', 'lost-bell', 'beatsPerMinute', 'beatsPerBar', 'fadeBeats'])
+    expect(result.said, name).toContain(name)
+})

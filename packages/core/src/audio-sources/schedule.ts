@@ -2,11 +2,13 @@ import type { SoundPlan } from './plan.ts'
 
 type Playback = {
   at: number
+  offset?: number
+  control?(gain: GainNode, clip: SoundPlan['clips'][number]): () => void
   volume: number
   pan?: number | undefined
   loop: boolean
   output(bus: string | undefined): AudioNode
-  started?(): void
+  started?: (() => void) | undefined
   ended?(): void
 }
 
@@ -14,12 +16,22 @@ type Playback = {
 export function scheduleSound(context: BaseAudioContext, plan: SoundPlan, play: Playback) {
   const { clips, overlap = 0 } = plan
   const start = plan.loopAt ?? (play.loop ? 0 : undefined)
-  const last = clips.at(-1)!
-  const period = start === undefined ? 0 : last.at + last.duration - clips[start]!.at - overlap
+  const period = start === undefined ? 0 : plan.duration - clips[start]!.at - overlap
   const active = new Set<AudioBufferSourceNode>()
   let stopped = false
   const offline = 'length' in context ? (context as OfflineAudioContext).length / context.sampleRate : undefined
 
+  const outputs = clips.map((clip) => {
+    const output = play.output(clip.bus)
+    if (!clip.controls.length || !play.control) return { output }
+    const gain = context.createGain()
+    gain.connect(output)
+    return { output: gain, release: play.control(gain, clip) }
+  })
+  function release() {
+    for (const item of outputs) item.release?.()
+  }
+  const nativeLoop = start === 0 && !overlap && clips.every((clip) => clip.at === 0 && clip.duration === period)
   function schedule(index: number, cycle: number) {
     const clip = clips[index]!
     const at = play.at + clip.at + cycle * period
@@ -27,41 +39,50 @@ export function scheduleSound(context: BaseAudioContext, plan: SoundPlan, play: 
     const node = context.createBufferSource()
     node.buffer = clip.buffer
     node.playbackRate.value = clip.rate
-    const gain = context.createGain()
     const level = play.volume * clip.gain
     const fade = cycle && index === start ? overlap : clip.fadeIn
-    gain.gain.setValueAtTime(fade ? 0 : level, at)
-    if (fade) gain.gain.linearRampToValueAtTime(level, at + fade)
-    if (clip.fadeOut) {
-      gain.gain.setValueAtTime(level, end - clip.fadeOut)
-      gain.gain.linearRampToValueAtTime(0, end)
+    let input: AudioNode = node
+    if (level !== 1 || fade || clip.fadeOut) {
+      const gain = context.createGain()
+      gain.gain.setValueAtTime(fade ? 0 : level, at)
+      if (fade) gain.gain.linearRampToValueAtTime(level, at + fade)
+      if (clip.fadeOut) {
+        gain.gain.setValueAtTime(level, end - clip.fadeOut)
+        gain.gain.linearRampToValueAtTime(0, end)
+      }
+      input = node.connect(gain)
     }
-    node.connect(gain)
-    const output = play.output(clip.bus)
+    const output = outputs[index]!.output
     if (play.pan !== undefined && context.createStereoPanner) {
       const panner = context.createStereoPanner()
       panner.pan.value = play.pan
-      gain.connect(panner).connect(output)
-    } else gain.connect(output)
+      input.connect(panner).connect(output)
+    } else input.connect(output)
     active.add(node)
     node.addEventListener('ended', () => {
       active.delete(node)
-      if (!stopped && offline === undefined && start !== undefined && index >= start) schedule(index, cycle + 2)
-      if (!active.size) play.ended?.()
+      if (!stopped && !nativeLoop && offline === undefined && start !== undefined && index >= start)
+        schedule(index, cycle + 2)
+      if (!active.size) {
+        release()
+        play.ended?.()
+      }
     })
-    node.start(at)
+    node.loop = nativeLoop
+    node.start(at, nativeLoop ? ((play.offset ?? 0) * clip.rate) % clip.buffer.duration : 0)
     play.started?.()
   }
   for (let index = 0; index < clips.length; index++) {
     schedule(index, 0)
-    if (start === undefined || index < start || period <= 0) continue
+    if (nativeLoop || start === undefined || index < start || period <= 0) continue
     const cycles = offline === undefined ? 2 : Math.ceil((offline - play.at - clips[index]!.at) / period)
     for (let cycle = 1; cycle < cycles; cycle++) schedule(index, cycle)
   }
   return {
-    stop() {
+    stop(at?: number) {
       stopped = true
-      for (const node of active) node.stop()
+      release()
+      for (const node of active) node.stop(at)
     },
   }
 }

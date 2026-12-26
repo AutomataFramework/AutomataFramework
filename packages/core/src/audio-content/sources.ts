@@ -1,3 +1,4 @@
+import { checkTransitions, musicTempo, musicTransitions, type MusicTransition } from './tempo.ts'
 import { z } from 'zod'
 import { field } from '../fields/field.ts'
 import { recordId, uniqueIds } from '../fields/shapes.ts'
@@ -26,10 +27,50 @@ const playlist = z.strictObject({
   loop: field(z.boolean().optional(), { label: 'Loop' }),
   sounds: z.array(z.strictObject(entry)).min(1, 'Give the playlist at least one sound.').superRefine(uniqueIds),
 })
+const bound = (label: string) => field(z.number().optional(), { label, unitless: 'Value of the stem quality' })
+const stem = z
+  .strictObject({
+    ...entry,
+    gain: field(z.number().nonnegative().default(1), {
+      label: 'Stem gain',
+      unitless: 'Multiplier of the recorded volume',
+    }),
+    quality: field(z.string().min(1).optional(), { label: 'Quality' }),
+    from: bound('Silent at'),
+    to: bound('Full volume at'),
+  })
+  .refine((row) => (row.from ?? 0) !== (row.to ?? 1), { path: ['to'], message: 'The stem range is empty.' })
+const synchronized = z.strictObject({
+  type: field(z.literal('synchronized'), { label: 'Source' }),
+  stems: z.array(stem).min(1).superRefine(uniqueIds),
+})
+const interactive = z
+  .strictObject({
+    type: field(z.literal('interactive'), { label: 'Source' }),
+    tempo: musicTempo,
+    start: field(z.string().min(1), { label: 'Starting clip' }),
+    clips: z.array(z.strictObject(entry)).min(1).superRefine(uniqueIds),
+    transitions: musicTransitions,
+  })
+  .superRefine((source, context) => {
+    if (!source.clips.some((clip) => clip.id === source.start))
+      context.addIssue({ code: 'custom', path: ['start'], message: 'Unknown starting clip "' + source.start + '".' })
+    checkTransitions(source.clips, source.transitions, source.tempo, context)
+  })
 export type SoundSource =
+  | { type: 'synchronized'; stems: readonly (Omit<z.infer<typeof stem>, 'gain'> & { gain?: number })[] }
+  | (Omit<z.infer<typeof interactive>, 'clips' | 'transitions'> & {
+      clips: readonly z.infer<typeof interactive>['clips'][number][]
+      transitions: readonly MusicTransition[]
+    })
   | (Omit<z.infer<typeof randomizer>, 'pool'> & { pool: readonly z.infer<typeof weighted>[] })
   | (Omit<z.infer<typeof playlist>, 'sounds'> & { sounds: readonly z.infer<typeof playlist>['sounds'][number][] })
-export const soundSource: z.ZodType<SoundSource> = z.discriminatedUnion('type', [randomizer, playlist])
+export const soundSource: z.ZodType<SoundSource> = z.discriminatedUnion('type', [
+  randomizer,
+  playlist,
+  synchronized,
+  interactive,
+])
 
 type Definition = { id: string; bus?: string | undefined; source?: SoundSource | undefined }
 export function checkSound(value: Definition, project: ProjectView): ContentProblem[] {
@@ -50,8 +91,17 @@ export function checkSound(value: Definition, project: ProjectView): ContentProb
   function visit(id: string, source: SoundSource, path: string[]): void {
     if (seen.has(id)) return
     seen.add(id)
-    const entries = source.type === 'playlist' ? source.sounds : source.pool
-    for (const { sound } of entries) {
+    const entries =
+      source.type === 'interactive'
+        ? source.clips
+        : source.type === 'synchronized'
+          ? source.stems
+          : source.type === 'playlist'
+            ? source.sounds
+            : source.pool
+    const sounds = entries.map(({ sound }) => sound)
+    if (source.type === 'interactive') for (const row of source.transitions) if (row.stinger) sounds.push(row.stinger)
+    for (const sound of sounds) {
       if (sound === value.id) {
         problems.push({
           file,

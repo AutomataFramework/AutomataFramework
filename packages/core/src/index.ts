@@ -28,6 +28,13 @@ import { worldStateKind } from './rule-content/world.ts'
 import { rulesKind, rulesSchema } from './rule-content/schema.ts'
 import { audioBusLayout } from './audio-content/layout.ts'
 export { audioBusLayout, newAudioBusLayout, type AudioBusLayout } from './audio-content/layout.ts'
+export {
+  musicTempo,
+  musicTransitions,
+  checkTransitions,
+  type MusicTempo,
+  type MusicTransition,
+} from './audio-content/tempo.ts'
 export type { SoundSource } from './audio-content/sources.ts'
 import { sound } from './audio-content/sound.ts'
 export { sound, type SoundFile, type SoundVoice } from './audio-content/sound.ts'

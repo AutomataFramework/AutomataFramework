@@ -179,6 +179,7 @@
     "drawPuff3D",
     "drawScene3D",
     "drawSprite3D",
+    "drawnCameraFades3D",
     "editorCamera3D",
     "editorModule3D",
     "figureCloth3D",

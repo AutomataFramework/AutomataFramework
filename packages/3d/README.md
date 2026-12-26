@@ -166,7 +166,7 @@ Name the pieces you want in a format 3 `cameras3D` file. Leave all three fields 
 | `extensions` | `["FollowZoomExtension"]` | Keep the width seen at the target when the rig first draws. |
 | `extensions` | `["ConfinerExtension"]` | Stay in the active scene camera’s box or sphere region, or the region of the object named by the rig id. |
 
-Call `cameraRig3D` each tick. The renderer prepares the picture automatically for an opted-in rig. Supply `cameraQuery3D: worldQuery3D` to `module3D` for collision and wall sweeps on the drawn pose. The automatic scene draw uses those wall opacities. The feel table's camera trauma supplies the impulse and seeded noise. Both stop under reduced motion.
+Call `cameraRig3D` each tick. The renderer prepares the picture automatically for an opted-in rig. Supply `cameraQuery3D: worldQuery3D` to `module3D` for collision and wall sweeps on the drawn pose. The automatic scene draw uses those wall opacities. For custom materials, read `drawnCameraFades3D(renderer)` in `onPrepare`. The feel table's camera trauma supplies the impulse and seeded noise. Both stop under reduced motion.
 
 ## Try the starter
 

@@ -109,6 +109,12 @@ async function readScene(manifest: Manifest, read: Reader, id: string) {
   }
 }
 
+/** Opacity by owner for custom draws that bypass automatic scene submission. */
+export function drawnCameraFades3D(renderer: Renderer): Readonly<Record<string, number>> {
+  const drawing = renderer.shared(commands3D)
+  return drawing.rig?.shot === drawing.shot ? drawing.rig.fades : {}
+}
+
 type Subjects = ReturnType<typeof sceneSubjects3D>
 function begin(simulation: SimulationView, renderer: Renderer, subjects?: Subjects, query?: CameraQuery) {
   const stage = renderer.shared(render3D) as Opened

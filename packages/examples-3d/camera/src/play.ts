@@ -23,6 +23,7 @@ export async function play(readAsset: ReadAsset, orbit: boolean) {
   const shoulder = scene.createShoulderCamera3D(settings),
     around = scene.createOrbitCamera3D(settings)
   const camera = orbit ? around : shoulder
+  let drawnFades: Readonly<Record<string, number>> | undefined
   const {
     controls: looksControl,
     looks,
@@ -32,7 +33,7 @@ export async function play(readAsset: ReadAsset, orbit: boolean) {
     init,
     fadeable,
     draw,
-  } = await room(readAsset, (id) => camera.fades[id] ?? 1)
+  } = await room(readAsset, (id) => (drawnFades ?? camera.fades)[id] ?? 1)
   const position3D = at(-3.5, 0, 0)
   let direction = 0
   const id = 'watchman-figure'
@@ -123,9 +124,12 @@ export async function play(readAsset: ReadAsset, orbit: boolean) {
       ],
       onPrepare: [
         (simulation, renderer) => {
-          const shot = orbit ? scene.orbitShot3D(around, settings) : scene.shoulderShot3D(shoulder, settings)
-          shot.position3D.y = Math.max(0.3, shot.position3D.y)
-          if (!follow) studio.camera3D(renderer, shot)
+          if (follow) drawnFades = studio.drawnCameraFades3D(renderer)
+          else {
+            const shot = orbit ? scene.orbitShot3D(around, settings) : scene.shoulderShot3D(shoulder, settings)
+            shot.position3D.y = Math.max(0.3, shot.position3D.y)
+            studio.camera3D(renderer, shot)
+          }
           draw(renderer, simulation)
           studio.drawFigure3D(renderer, id, [...simulation.query(scene.pose3D)][0]!.get(scene.pose3D)!, {
             owner: 60001,

@@ -13,7 +13,7 @@ import {
   takeFeedback,
   type WorldQuery3D,
 } from '@automataframework/core'
-import { camera3D, render3D } from '../../../src/index.ts'
+import { camera3D, drawnCameraFades3D, render3D } from '../../../src/index.ts'
 import { path3D, pathPoint3D, releaseCamera3D, resolveScene3D, useCamera3D } from '../../../src/scene.ts'
 import { actor, game, host, idle, picture, play, point, mark, start } from './play.ts'
 
@@ -54,6 +54,7 @@ test('plain requests blend and shake through the existing renderer without a vir
   for (let tick = 1; tick <= 4; tick++) {
     const frame = view.next()
     expect(frame.rig).toBeUndefined()
+    expect(drawnCameraFades3D(view.renderer)).toEqual({})
     expect(frame.shot).toBe(frame.saved)
     expect(frame.shot.position3D.x).toBe(tick)
   }
@@ -135,7 +136,7 @@ test('the collision arm shortens the final shot before the wall fade sweep', asy
   const frame = view.next()
   expect(frame.shot.position3D.z).toBeCloseTo(2)
   expect(ends[0]).toBeCloseTo(2)
-  expect(frame.rig?.fades.tree).toBeCloseTo(11 / 12)
+  expect(drawnCameraFades3D(view.renderer).tree).toBeCloseTo(11 / 12)
   expect(view.draw().rig?.fades.tree).toBeCloseTo(11 / 12)
   expect(view.next().rig?.fades.tree).toBeCloseTo(10 / 12)
 })

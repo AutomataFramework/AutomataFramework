@@ -106,6 +106,9 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Follow a subject while it crosses a still area and reaches the camera limits | `packages/2d/tests/camera.test.ts` | "the camera follows once per tick, respects the still area and clamps its centre" |
 | Load a saved camera move and return to a previous subject | `packages/2d/tests/camera.test.ts` | "a saved blend resumes on the same tick and hands back to the newest winning request" |
 | Convert stage pixels to world units at three scales | `packages/2d/tests/camera.test.ts` | "stage pixels map to world units and back with y inverted and independent depth" |
+| Choose terrain tiles by sides or corners | `packages/2d/tests/terrain.test.ts` | "all 16 side and 47 corner patterns select the matching tile" |
+| Seek to a place on a patrol | `packages/2d/tests/path.test.ts` | "seeking a patrol reproduces the exact positions and state hashes on both sides of a checkpoint" |
+| Follow the same patrol in the game and the tools | `packages/2d/tests/features/run/path.spec.ts` | "the browser samples a patrol with the same bits as the host" |
 | Paint a tile and inspect the planes in the layers pane | `packages/2d/tests/features/run/planes.spec.ts` | "planes mix display bytes, redraw one block and separate at depth without changing the game" |
 | Pan through pixel art on planes at different speeds | `packages/2d/tests/features/run/planes.spec.ts` | "a slow camera shifts each plane by whole pixels for 600 frames with zero shimmer" |
 | Draw a sprite around its pivot, flip it, tint it, sample a turned picture, cut out an edge and sort a batch | `packages/2d/tests/features/run/webgpu.spec.ts` | "shared quads match the reference pixels, order and atlas draw count" |

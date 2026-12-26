@@ -127,3 +127,29 @@ Use `renderer.shared(stage2D).stageToWorld({ x: 32, y: 16 }, -2)` to get `{ x: 2
 Use `worldToStage` on the same stage for the reverse trip. The stage defaults to one pixel per world unit.
 With `editorModule2D()`, give a pane `view: { type: 'layers', view: { position2D: { x: 160, y: 90 }, zoom: 1 }, spread: 2 }`.
 The pane tilts the sheets and doubles their depth separation. A plane's depth defaults to its parallax minus 1.
+
+## Paint a meadow
+
+In the [meadow map](../../docs/examples/terrain-map.json), each grass tile names the sides where grass continues.
+Call `paintTerrain2D(meadow, 'field', 'grass', [{ x: 31, y: 5 }, { x: 32, y: 5 }])`.
+This gives tile 3 on the left and tile 9 on the right. Group the returned writes by block and apply one
+`setCells` per block, creating missing blocks first. The map still stores ordinary tile numbers.
+
+For `sides`, add 1 for up, 2 for right, 4 for down and 8 for left. For `corners`, also add 16 for
+upper right, 32 for lower right, 64 for lower left and 128 for upper left when both adjoining sides
+and that diagonal match. Supply all 16 or 47 cases. Tiles with equal bits vary by cell position.
+Keep tile numbers distinct across terrains so a later stroke can repair the old terrain too.
+
+## Follow a patrol
+
+List the [patrol](../../docs/examples/path2D.json) in the manifest. On each tick, move the runner one
+sixtieth of a segment. The last segment of a closed path leads back to the first point.
+
+```ts
+const patrol = simulation.content(path2D, 'patrol')
+const at = (simulation.state.tick / 60) % patrol.points.length
+placeSubject(simulation, 'runner', pathPoint2D(patrol, at))
+```
+
+Use `pathLength2D(patrol, at)` for the distance travelled in pixels, or omit `at` for the full length.
+Smooth curves use sixteen straight pieces per segment to estimate distance.

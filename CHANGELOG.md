@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-25h · 2D terrains and paths
+
+- [Paint a meadow](packages/2d/README.md#paint-a-meadow) with side or corner rules. A stroke updates adjoining tiles across blocks.
+- [Follow a patrol](packages/2d/README.md#follow-a-patrol) along straight or smooth segments. Read a position or the distance travelled at any point.
+- Use `curveComponent` in core to sample one coordinate of the same smooth curve.
+
+<!-- Public API: ea13b0685b99a24d1867963de21df37805b7032d2720cb0f357426f4506378e5 -->
+
 ### A-25b · 2D cameras, planes and tilemaps
 
 - [Follow a runner](packages/2d/README.md#follow-a-runner-through-a-valley) with a saved camera, blend to a shot and hand control back.

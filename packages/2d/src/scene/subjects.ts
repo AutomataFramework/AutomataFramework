@@ -5,6 +5,7 @@ import {
   type SimulationView,
   type SceneObjects,
   sharedObject,
+  sceneGameplay,
   sharedCache,
   sceneFields,
 } from '@automataframework/core'
@@ -44,6 +45,7 @@ export function sceneSubjects2D(id: string) {
   const fileOf = (simulation: Simulation | SimulationView) => simulation.content(scene2D, id)
   const object = (simulation: Simulation | SimulationView, name: string) =>
     sceneObjects(simulation, fileOf(simulation)).find((item) => item.id === name)
+  const { gameplay, tick, key } = sceneGameplay('2D', (simulation) => sceneObjects(simulation, fileOf(simulation)))
   const finder: SceneFinder2D = {
     scene2D: id,
     lamp: (simulation, name) => object(simulation, name)?.components?.light3D,
@@ -73,7 +75,8 @@ export function sceneSubjects2D(id: string) {
       changes[name] = next
     },
   }
-  return { finder, keys: [sceneChanges2D, resolvedScene] }
+  Object.assign(finder, { gameplay })
+  return { finder, tick, keys: [sceneChanges2D, resolvedScene, key] }
 }
 
 /** Changes a thing of the scene in this run only. It is saved state. */

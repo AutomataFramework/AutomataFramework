@@ -1,5 +1,5 @@
 import { gameStores, recipeOf } from './stores.ts'
-import type { ReadableStore } from '../engine/stores.ts'
+import type { ReadableStore } from '../engine/stores/types.ts'
 import { queues } from '../events/effects.ts'
 import { methodsOf } from '../engine/keys.ts'
 import { planOf } from '../engine/plan.ts'

@@ -118,6 +118,7 @@ test('check records which traits need others, and asks for a world step when one
       colour: [],
       health: ['position2D'],
       inScene: [],
+      animationPlayback: [],
       playingClip2D: [],
       position2D: [],
       runningScene: [],

@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test'
+import { compareNames } from '../../../src/numbers/compare.ts'
 import { clamp, inverseLerp, lerp, seededRandom } from '../../../src/index.ts'
 
 test('clamp: at, under and over both ends, and 0 to 1 when no ends are given', () => {
@@ -32,4 +33,12 @@ test('inverseLerp undoes lerp for 1,000 seeded triples, and is 0 when the ends a
   expect(inverseLerp(4, 4, 99)).toBe(0)
   // Not clamped: a value past `to` gives a share past 1.
   expect(inverseLerp(0, 10, 15)).toBe(1.5)
+})
+
+test('marker ids and subject keys compare equal on ties and reverse order when swapped', () => {
+  for (const name of ['step', 'entity:name:ant']) {
+    expect(compareNames(name, name)).toBe(0)
+    expect(compareNames(name, name + 's')).toBe(-1)
+    expect(compareNames(name + 's', name)).toBe(1)
+  }
 })

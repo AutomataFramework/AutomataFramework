@@ -15,11 +15,13 @@ type Clearance = { width: number; height: number }
 export function buildWorld3D(plan: CompiledSectors3D, closedDoors: readonly string[] = []) {
   const { owners } = surfaceSpans3D(plan)
   const positions = new Map<string, Vector3D>()
+  const costs = new Map<string, number>()
   const links: { from: string; to: string; cost: number; blocker?: string }[] = []
   const clearances: Clearance[] = []
   function link(from: string, to: string, clearance: Clearance, blocker?: string) {
     const distance = length3D(subtract3D(positions.get(from)!, positions.get(to)!))
-    links.push({ from, to, cost: Math.max(1, Math.round(10 * distance)), ...(blocker ? { blocker } : {}) })
+    const cost = costs.get(from) ?? costs.get(to) ?? 1
+    links.push({ from, to, cost: Math.max(1, Math.round(10 * distance * cost)), ...(blocker ? { blocker } : {}) })
     clearances.push(clearance)
   }
   const sectors = plan.sectors.map((sector) => ({
@@ -44,6 +46,8 @@ export function buildWorld3D(plan: CompiledSectors3D, closedDoors: readonly stri
     const seams = new Map<string, string>()
     const cellId = (index: number) => (index === 0 ? id : id + ':cell:' + index)
     function place(name: string, point: Point2D) {
+      const tag = sector.components?.navigation3D
+      if (typeof tag === 'number') costs.set(name, tag)
       positions.set(name, point3D(point, floorAt(sector, point)))
     }
     for (const [index, cell] of cells.entries()) {

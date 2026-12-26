@@ -1,5 +1,6 @@
 // Spec A, section 3.10: editing the coin's place in the starter's scene file moves the live coin, and the same play
 // with the same edit ends in the same state.
+import { playZones } from './lib/gameplay.ts'
 import { afterAll, expect, test } from 'bun:test'
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
@@ -272,3 +273,13 @@ test('both starter players keep their path and store notices when placed by name
   simulationOf(other)!.shared(deepYard).setKey('player.position3D.x', 4)
   expect(hashState(run.state)).toBe(hashState(twin.state))
 })
+
+for (const deepScene of [false, true]) {
+  const dimension = deepScene ? '3D' : '2D'
+  test(dimension + ' starter only starts sequences for the player entering and using the right zone', () =>
+    playZones(deepScene, deepScene ? deepYard : flatYard),
+  )
+  test(dimension + ' entity player enters once alongside a guard and restores a held interaction', () =>
+    playZones(deepScene),
+  )
+}

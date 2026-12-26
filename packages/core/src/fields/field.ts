@@ -27,6 +27,7 @@ const controls = [
   'polygon2D',
   'commands',
   'conditions',
+  'comparisons',
   'actions',
   'hidden',
 ] as const

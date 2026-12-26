@@ -716,6 +716,15 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Find a hole even when both layers are white. | `packages/3d/tests/features/bake/layer-leaks.test.ts` | "a hole in a white coat reveals a white body while an intact coat passes" |
 | Identify missing splats independently of mesh faults. | `packages/3d/tests/features/bake/layer-leaks.test.ts` | "removing coat splats exposes the inner layer only in the splat report" |
 | Share an [outfit](../examples/outfit3D.json) and [hair](../examples/hair3D.json) between recipes | `tests/character-kinds.test.ts` | "listed clothes and hair bake exactly like the inline recipe" |
+| Play [sprite states](../examples/animation2D.json) on either stage and [joint states](../examples/animation3D.json) on a figure | `tests/animation.test.ts` | "one state graph crosses the same markers on stage sprites, world sprites and joints at three draw rates" |
+| Draw at three rates with one marker schedule | `packages/2d/tests/features/run/webgpu.spec.ts` | "clip markers keep their ticks at 30, 60 and 144 draws per second" |
+| Enter a volume and use a nearby option as a starter player or an entity | `tests/starter-scene.test.ts` | "starter only starts sequences for the player entering and using the right zone" |
+| Finish [footsteps](../examples/clip2D.json) before changing state | `tests/animation.test.ts` | "a fast 2D state finishes its markers before the next frame zero" |
+| Carry a socket through a walk and a gesture | `tests/animation.test.ts` | "the walk and the current clip reach the joint and its socket together" |
+| Play a GLB clip by name and receive its markers | `tests/animation.test.ts` | "direct playback matches the GLB clip on this model before another model" |
+| Apply wind to 2D bodies in a scene | `tests/effectors.test.ts` | "wind moves only 2D rigid bodies inside its pixel bounds" |
+| Apply wind and switch every shape on a body | `tests/effectors.test.ts` | "wind pushes a rigid body and a collider action saves every disabled shape" |
+| Make speech cues from subtitles and recorded markers | `packages/characters-3d/tests/mouth.test.ts` | "text is NFC, non-Latin letters open and close once, and sound markers keep their offsets" |
 | Describe [joint transforms](../examples/pose3D.json) and [clip markers](../examples/clip3D.json) | `tests/character-kinds.test.ts` | "a clip links the model and keeps curves in the GLB" |
 | Upgrade character files and inspect their schemas | `tests/character-kinds.test.ts` | "upgrades once and writes the public example byte for byte" |
 | Fit and stitch panels in a [format 2 outfit](../examples/appearance3D.json) | `packages/characters-3d/tests/outfit.test.ts` | 'RST-116 and RST-38 ' + base + (closed ? ' closed' : ' open') |

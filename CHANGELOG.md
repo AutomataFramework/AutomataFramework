@@ -8,7 +8,15 @@
 - Pass a [music file](docs/examples/music.json) as `music` to `directorModule`. A phase can override the state requested by a sequence or `playMusic`. Set `resume: true` to return to the last playback position.
 - Set `fadeSeconds` on a call, an incoming state or the file, in that order of priority. Zero cuts immediately. The default is 1.5 seconds.
 
-<!-- Public API: 203afbf2a62e405212107a8348708ab7b27d117f7a97848fa01ec538f9507100 -->
+<!-- Public API: 06a2253ea7b345769c2c6e30afd02c563e80afb2e1363fd0ed857cd631ee5089 -->
+
+### A-28 · Animation and scene interactions
+
+- Start [sprite states](docs/examples/animation2D.json) with `playAnimation2D` on a stage or world sprite. Start [joint states](docs/examples/animation3D.json) with `playAnimation3D` on a figure. Set parameters in code or with the `animation` action. Both fire clip markers on game ticks. Filter markers by `target` to follow one actor. An `afterEnd` transition fires the remaining markers before the new clip starts.
+- Give a scene object an effector or interaction options. Rules can check `inside` and listen for `effectorEntered`, `effectorLeft` and `interacted`. The physics action `collider` accepts a shape index or `all`.
+- Use `textCues3D` and `markerCues3D` from `@automataframework/characters-3d` to turn subtitles or a sound's `mouth` list into speech cues.
+
+<!-- Public API: 90eacee2ae9ee16c2dd343ce30a203b4f7567f3eb4bd530d9d8442fdae41e895 -->
 
 ### A-30a · Inspect a play and start from a test state
 

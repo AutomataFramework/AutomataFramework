@@ -9,7 +9,14 @@ export function moduleKinds(modules: readonly { offers?: { shaders?: readonly st
   const shared = new Set<ContentKind>()
   return kinds.flatMap((kind) => {
     // Clips depend on the engine. Check their name here and deduplicate only identical registrations.
-    if (kind !== pipelines && kind.name !== 'clip2D' && kind !== emitter && kind !== palette && kind !== shader)
+    if (
+      kind !== pipelines &&
+      kind.name !== 'clip2D' &&
+      kind.name !== 'animation2D' &&
+      kind !== emitter &&
+      kind !== palette &&
+      kind !== shader
+    )
       return [kind]
     if (shared.has(kind)) return []
     shared.add(kind)

@@ -27,6 +27,10 @@ export function checkSectors3D(text: string, entry: Entry): Result<CompiledSecto
       ],
     }
   const plan = checked.value as SectorsPlan3D
+  for (const sector of plan.sectors) {
+    const tag = sector.components?.navigation3D
+    if (tag !== undefined) sector.walkable = tag !== 'blocked'
+  }
   const problems: Problem[] = []
   function issue(path: Path, message: string, fix: string) {
     problems.push({ file: entry.path, line: parsed.ok ? parsed.lineOf(path) : 1, message, fix })

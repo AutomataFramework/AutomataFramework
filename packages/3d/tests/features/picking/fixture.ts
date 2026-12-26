@@ -7,6 +7,7 @@ import {
   picking,
   pickViews,
   editorPanes,
+  editorOverlay,
 } from '@automataframework/core'
 import { openRenderOwner } from '@automataframework/core/render'
 import {
@@ -80,7 +81,7 @@ export async function hits(api: 'webgpu' | 'webgl2') {
       view: { type: 'game' },
       framesPerSecond: 60,
       resolution: 0.5,
-      show: [],
+      show: ['gizmos'],
     },
   ])
   async function check() {
@@ -111,8 +112,20 @@ export async function hits(api: 'webgpu' | 'webgl2') {
   results.push(await project(views[0]), await project(views[1]))
   const ray = { origin3D: { ...centre, z: 5 }, direction3D: { ...centre, z: -1 } }
   const mesh = [editorRay3D(renderer, ray, 4097), editorRay3D(renderer, ray, 4097, 'copy')]
+  const left = { ...centre, x: -1 },
+    right = { ...centre, x: 1 }
+  drawGizmoLine3D(renderer, left, right, { id: 'faint', width: 5, behind: 'faint' })
+  draw()
+  const faint = await picks.at(48, 48, { pane: 'copy' })
   editorPanes(renderer, null)
-  drawGizmoLine3D(renderer, { ...centre, x: -1 }, { ...centre, x: 1 }, { id: 'handle', width: 5 })
+  editorOverlay(renderer, {
+    marks: [{ type: 'outline', thing: '4097', layer: 'selection', colour: 'white', behind: 'onTop' }],
+  })
+  drawGizmoLine3D(renderer, left, right, { id: 'outlined', width: 5 })
+  draw()
+  const outlined = await picks.at(48, 48)
+  editorOverlay(renderer, null)
+  drawGizmoLine3D(renderer, left, right, { id: 'handle', width: 5 })
   draw()
   const gizmo = await picks.at(48, 48)
   draw()
@@ -126,5 +139,14 @@ export async function hits(api: 'webgpu' | 'webgl2') {
     },
   }
   const ground = await picks.at(48, 48, { layers: ['ground'] })
-  return { api: owner.gpu.api, results, mesh, gizmo: gizmo?.id, next: next?.layer, ground }
+  return {
+    api: owner.gpu.api,
+    results,
+    mesh,
+    faint: faint?.id,
+    outlined: outlined?.id,
+    gizmo: gizmo?.id,
+    next: next?.layer,
+    ground,
+  }
 }

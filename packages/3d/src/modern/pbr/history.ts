@@ -1,3 +1,4 @@
+import { figureOffset } from '../../shaders/shared/layout.ts'
 import { derived3D, type BoneRows3D } from '../../index.ts'
 
 export function poseHistory3D() {
@@ -6,11 +7,11 @@ export function poseHistory3D() {
     const last = previous
     previous = new Map()
     return (data: Float32Array, rows: BoneRows3D) => {
-      const owner = data[35]!
+      const owner = data[figureOffset.owner]!
       const prior = last.get(owner)
-      const model = data.subarray(80, 96)
+      const model = data.subarray(figureOffset.model, figureOffset.previousClip)
       if (!previous.has(owner)) previous.set(owner, { model: model.slice(), rows: derived3D(rows, rows.slice()) })
-      data.set(prior?.model ?? model, 112)
+      data.set(prior?.model ?? model, figureOffset.previousModel)
       if (!prior || (prior.rows.length === rows.length && prior.rows.every((value, index) => value === rows[index])))
         return rows
       return prior.rows

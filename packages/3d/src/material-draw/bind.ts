@@ -1,3 +1,6 @@
+import { floatsPerRow } from '../shaders/shared/layout.ts'
+import { materialOffset } from '../shaders/modern/lighting/layout.ts'
+import { drawView } from '../shaders/modern/frame/layout.ts'
 import { channels } from '../materials/colour.ts'
 import { normalize3D, type ShaderFile, type Vector3D } from '@automataframework/core'
 import {
@@ -14,6 +17,7 @@ import { picture, parameters } from './parameters.ts'
 import { materialLibrary } from './library.ts'
 import { lightColour, physicalSun, type Light3D } from '../materials/light.ts'
 import { baseColour, glow, type Material3D } from '../materials/material.ts'
+import { sunDirection, sunRadiance, materialOpacity, materialLength } from '../shaders/material/slots.ts'
 import { litSurface } from '../shaders/material/surface.ts'
 import { directionalEnergy3D } from '../materials/energy.ts'
 
@@ -34,12 +38,12 @@ function standard(owner: RenderOwner, { material, look, sun, eye, pictures }: Su
   const { x, y, z } = normalize3D(sun.direction3D)
   const sky = physicalSun(sun)
   const strength = physical ? sky.power : (sun.retro?.strength ?? sun.lux / 100000)
-  draw.set([x, y, z, sky.ambient])
+  draw.set([x, y, z, sky.ambient], sunDirection.x)
   draw.set(
     lightColour(sun, look).map((value) => value * strength),
-    4,
+    sunRadiance.x,
   )
-  draw.set([eye.x, eye.y, eye.z], 36)
+  draw.set([eye.x, eye.y, eye.z], drawView.x)
   const inputs: Record<string, InputValue> = { draw }
   if (material.maps.colour) {
     features.push('PICTURE')
@@ -107,21 +111,24 @@ export function materialBinding(material: Material3D, physical: boolean, owner?:
       solid: true,
     }
   }
-  const values = new Float32Array(80)
+  const values = new Float32Array(materialLength * floatsPerRow)
   const look = physical ? 'modern' : 'vintage'
-  values.set([...baseColour(material, look), physical ? material.metallic : material.opacity], 16)
+  values.set([...baseColour(material, look), physical ? material.metallic : material.opacity], materialOffset.albedo)
   const features = physical ? ['PHYSICAL'] : []
   if (material.shading === 'unlit') features.push('UNLIT')
   if (material.shading === 'raw') {
     features.push('RAW')
-    values.set(channels(material.colour), 16)
+    values.set(channels(material.colour), materialOffset.albedo)
   }
-  values[23] = material.opacity
+  values[materialOpacity] = material.opacity
   const override = physical ? material.physical : undefined
   const roughness = override?.roughness ?? material.roughness
-  values.set([roughness, override?.normalStrength ?? material.normalStrength, override?.emission ?? glow(material)], 20)
-  values.set(material.repeat, 25)
-  if (physical) values.set(directionalEnergy3D(roughness), 40)
+  values.set(
+    [roughness, override?.normalStrength ?? material.normalStrength, override?.emission ?? glow(material)],
+    materialOffset.roughness,
+  )
+  values.set(material.repeat, materialOffset.repeat)
+  if (physical) values.set(directionalEnergy3D(roughness), materialOffset.energy)
   return {
     shader: litSurface,
     choice: { features },

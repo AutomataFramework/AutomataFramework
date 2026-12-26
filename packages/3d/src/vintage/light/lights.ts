@@ -1,3 +1,5 @@
+import { vintagePointLimit, pointStride, coneRow } from '../../shaders/vintage/light/layout.ts'
+import { floatsPerRow } from '../../shaders/shared/layout.ts'
 import { dot3D, normalize3D, subtract3D, type Vector3D } from '@automataframework/core'
 import type { PointLight3D } from '../settings/settings.ts'
 
@@ -8,10 +10,10 @@ export function packLights3D(lights: readonly PointLight3D[], focus: Vector3D, t
     return { light, index, id: light.id ?? '', distance: dot3D(delta, delta) }
   })
   ranked.sort((a, b) => a.distance - b.distance || (a.id < b.id ? -1 : a.id > b.id ? 1 : a.index - b.index))
-  const data = new Float32Array(96 * 4)
-  for (const [index, { light }] of ranked.slice(0, 32).entries()) {
+  const data = new Float32Array(vintagePointLimit * pointStride)
+  for (const [index, { light }] of ranked.slice(0, vintagePointLimit).entries()) {
     const { position3D, radius, colour, cone, flicker } = light
-    const start = index * 12
+    const start = index * pointStride
     let strength = light.strength
     if (flicker && !lessMotion) {
       const phase = time * flicker.rate * 2 * Math.PI + flicker.seed
@@ -22,7 +24,7 @@ export function packLights3D(lights: readonly PointLight3D[], focus: Vector3D, t
       // Store the inner cosine in the axis length. A zero axis denotes a sphere.
       const { x, y, z } = normalize3D(cone.direction3D)
       const scale = 2 + cone.innerCos
-      data.set([x * scale, y * scale, z * scale, cone.outerCos], start + 8)
+      data.set([x * scale, y * scale, z * scale, cone.outerCos], start + coneRow * floatsPerRow)
     }
   }
   return data

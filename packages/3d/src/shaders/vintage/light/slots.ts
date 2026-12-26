@@ -1,40 +1,42 @@
+import { contactRows } from '../../shared/layout.ts'
+import { vintageLightRows, atmosphereRows, vintagePointRows, coneRow } from './layout.ts'
 import type { Node } from 'three/webgpu'
 import { matrixAt, type Rows } from '../../shared/records.ts'
 
 export const atmosphereSlots = (draw: Rows) => ({
   get ditherFade() {
-    return draw(9).z
+    return draw(atmosphereRows.fade.index).z
   },
   get lowSun() {
-    return draw(9).w
+    return draw(atmosphereRows.fade.index).w
   },
   get eye() {
-    return draw(18).xyz
+    return draw(atmosphereRows.eye.index).xyz
   },
   get lightKnee() {
-    return draw(18).w
+    return draw(atmosphereRows.eye.index).w
   },
   get fog() {
-    return draw(19)
+    return draw(atmosphereRows.fog.index)
   },
 })
 
 type Index = Node<'int'>
 export const vintageLightSlots = (lights: Rows) => ({
   get sunProjection() {
-    return matrixAt(lights, 96)
+    return matrixAt(lights, vintageLightRows.sunProjection.index)
   },
   get sunDirectionStrength() {
-    return lights(100)
+    return lights(vintageLightRows.sunDirectionStrength.index)
   },
   get sunTintAmbient() {
-    return lights(101)
+    return lights(vintageLightRows.sunTintAmbient.index)
   },
   get hasEnvironment() {
-    return lights(103).z
+    return lights(vintageLightRows.firstStrength.index).z
   },
   pointLight(index: Index) {
-    const start = index.mul(3).toVar()
+    const start = index.mul(vintagePointRows).toVar()
     return {
       get positionRadius() {
         return lights(start)
@@ -43,12 +45,12 @@ export const vintageLightSlots = (lights: Rows) => ({
         return lights(start.add(1))
       },
       get cone() {
-        return lights(start.add(2))
+        return lights(start.add(coneRow))
       },
     }
   },
   contact(index: Index) {
-    const start = index.mul(2).add(102)
+    const start = index.mul(contactRows).add(vintageLightRows.contacts.index)
     return {
       get positionRadius() {
         return lights(start)

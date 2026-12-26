@@ -1,3 +1,4 @@
+import { environmentHeader } from '../../shaders/vintage/light/layout.ts'
 import { clamp } from '@automataframework/core'
 import { type BuiltMesh3D, type Lifetime3D, own3D, dispose3D } from '../../index.ts'
 import type { VintageSettings3D } from './settings.ts'
@@ -87,7 +88,7 @@ export function environment3D(meshes: readonly BuiltMesh3D[], settings: VintageS
     for (const index of entries) data.push(first + index * 2)
     while (data.length % 4) data.push(0)
   }
-  data[5] = data.length / 4
+  data[environmentHeader.y] = data.length / 4
   for (const roof of roofs) data.push(...roof)
   const doorStart = data.length
   const lifetime: Lifetime3D = new Set()
@@ -108,7 +109,7 @@ export function environment3D(meshes: readonly BuiltMesh3D[], settings: VintageS
       texture.offsets.set(data)
     }
     if (settings.doors) texture.immutable = false
-    texture.offsets[7] = doors.length
+    texture.offsets[environmentHeader.w] = doors.length
     for (const [index, { min3D, max3D }] of doors.entries())
       texture.offsets.set([min3D.x, min3D.y, min3D.z, 0, max3D.x, max3D.y, max3D.z, 0], doorStart + index * 8)
     return texture

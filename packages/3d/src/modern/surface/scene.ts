@@ -1,3 +1,7 @@
+import { filmOffset, filmLayout } from '../../shaders/modern/frame/layout.ts'
+import { lightingMode, materialOffset } from '../../shaders/modern/lighting/layout.ts'
+import { sceneOffset } from '../../shaders/modern/forward/layout.ts'
+import { pondRows } from '../../shaders/modern/water/layout.ts'
 import { shellCorners } from '../occlusion/corners.ts'
 import { irradianceAt3D, type BuiltMesh3D, type TextureSource3D } from '../../index.ts'
 import { surfaceData3D, type ModernSettings3D } from '../materials/settings.ts'
@@ -25,11 +29,11 @@ export function sceneCommands3D(
   const corners = shellCorners(meshes)
   const solid = meshes.map((mesh): Command3D => {
     const { material, data } = surfaceData3D(mesh, settings)
-    data[39] = 1
+    data[sceneOffset.opacity] = 1
     const vertices = packScene3D(mesh)
     corners(mesh, data)
     const decal = mesh.material?.startsWith('decal-') ?? false
-    data[31] = Number(decal)
+    data[sceneOffset.decalCutout] = Number(decal)
     if (mesh.lightmapRegion && material.baked) {
       for (let i = 0; i < mesh.sky.length; i++) {
         vertices[17 * i + 11]! *= 2048 / material.baked.width
@@ -38,7 +42,7 @@ export function sceneCommands3D(
     }
     if (mesh.probePivot3D && settings.lightField) {
       const pivot = mesh.probePivot3D === 'vertices' || spansTwoMetres(mesh.positions) ? undefined : mesh.probePivot3D
-      data[23] = 3
+      data[sceneOffset.lightingMode] = lightingMode.probes
       for (let i = 0; i < mesh.sky.length; i++) {
         const j = i * 3
         const normal = { x: mesh.normals[j]!, y: mesh.normals[j + 1]!, z: mesh.normals[j + 2]! }
@@ -57,15 +61,25 @@ export function sceneCommands3D(
   const { water } = settings
   if (!water || !low) return solid
   const data = uniforms3D()
-  data[39] = 1
-  data[24] = 1
-  data[22] = 1
+  data[sceneOffset.opacity] = 1
+  data[sceneOffset.pond] = 1
+  data[materialOffset.emission] = 1
   const pond = { shader: waterShader, vertices: pond3D(water), data, atlas: neutral, blend: false }
   return [...solid, pond]
 }
 export function updatePond3D(draw: Float32Array, film: Float32Array) {
-  const left = film[48]!,
-    back = film[49]!
-  draw.set([film[17]!, film[52]!, film[53]!, film[54]!, film[50]! - left, film[51]! - back], 25)
-  draw.set([left, film[31]!, back], 32)
+  const left = film[filmLayout.waterBounds.x]!,
+    back = film[filmLayout.waterBounds.y]!
+  draw.set(
+    [
+      film[filmOffset.time]!,
+      film[filmLayout.water.x]!,
+      film[filmLayout.water.y]!,
+      film[filmLayout.water.z]!,
+      film[filmLayout.waterBounds.z]! - left,
+      film[filmLayout.waterBounds.w]! - back,
+    ],
+    pondRows.flow.y,
+  )
+  draw.set([left, film[filmOffset.waterHeight]!, back], pondRows.origin.x)
 }

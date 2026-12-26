@@ -1,3 +1,4 @@
+import { figureOffset } from '../../shaders/shared/layout.ts'
 import { WebGLCoordinateSystem, Mesh, type Scene, type Material, type BufferGeometry } from 'three/webgpu'
 import { attachment } from '../../geometry/attachment.ts'
 
@@ -49,7 +50,7 @@ export function geometryFor(
 }
 
 export function clipTransform(uniforms: Float32Array, system: number) {
-  const transform = uniforms.slice(0, 16)
+  const transform = uniforms.slice(0, figureOffset.normals)
   // Framework projection maps depth to [0, 1]. Only a GL clip volume starts at -1.
   if (system === WebGLCoordinateSystem)
     for (const row of [2, 6, 10, 14]) transform[row] = 2 * transform[row]! - transform[row + 1]!

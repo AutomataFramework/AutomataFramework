@@ -1,3 +1,4 @@
+import { vintageLightLength } from './layout.ts'
 import { vintageLightSlots } from './slots.ts'
 import type { TextureNode } from 'three/webgpu'
 import type { ShaderContext, ShaderInput } from '@automataframework/core/render'
@@ -15,7 +16,7 @@ export {
 
 export const drawInputs: readonly ShaderInput[] = [
   { name: 'draw', type: 'vec4', length: 24 },
-  { name: 'lights', type: 'vec4', length: 134 },
+  { name: 'lights', type: 'vec4', length: vintageLightLength },
   { name: 'environment', type: 'texture' },
 ] as const
 export const litInputs: readonly ShaderInput[] = [...drawInputs, { name: 'shadow', type: 'depth' }] as const

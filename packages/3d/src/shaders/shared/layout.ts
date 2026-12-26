@@ -1,0 +1,50 @@
+// The GPU indexes vec4 rows. CPU buffers address their individual floats.
+export const floatsPerRow = 4
+export function uniformRow(index: number) {
+  const x = index * floatsPerRow
+  return { index, x, y: x + 1, z: x + 2, w: x + 3 } as const
+}
+
+export const figureRows = {
+  clip: uniformRow(0),
+  normals: uniformRow(4),
+  surface: uniformRow(7),
+  tint: uniformRow(8),
+  light: uniformRow(9),
+  lighting: uniformRow(10),
+  splat: uniformRow(17),
+  model: uniformRow(20),
+  previousClip: uniformRow(24),
+  previousModel: uniformRow(28),
+} as const
+export const figureOffset = {
+  normals: figureRows.normals.x,
+  sunWeight: figureRows.surface.x,
+  glow: figureRows.surface.y,
+  cutout: figureRows.surface.z,
+  tint: figureRows.tint.x,
+  owner: figureRows.tint.w,
+  sunDirection: figureRows.light.x,
+  bark: figureRows.light.y,
+  lighting: figureRows.lighting.x,
+  opacity: figureRows.lighting.w,
+  splatSettings: figureRows.splat.x,
+  pixelWidth: figureRows.splat.y,
+  pixelHeight: figureRows.splat.z,
+  model: figureRows.model.x,
+  previousClip: figureRows.previousClip.x,
+  previousModel: figureRows.previousModel.x,
+} as const
+
+export const batchFloats = figureRows.lighting.x
+export const plainOffset = {
+  tint: uniformRow(4).x,
+  opacity: uniformRow(4).w,
+  eye: uniformRow(5).x,
+  open: uniformRow(5).w,
+} as const
+
+export const lens = uniformRow(4)
+export const contactLimit = 16
+export const contactRows = 2
+export const contactStride = contactRows * floatsPerRow

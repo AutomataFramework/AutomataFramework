@@ -1,5 +1,7 @@
+import { figureOffset, floatsPerRow } from '../../shaders/shared/layout.ts'
 import { type Batch3D } from '../../index.ts'
 import { irradianceAt3D, type LightField3D } from '../../index.ts'
+import { probeStart } from '../../shaders/vintage/figures/slots.ts'
 import { modelColumn } from '../../figure-draw/render/shared.ts'
 import type { Vector3D } from '@automataframework/core'
 import { uniforms3D } from '../scene/scene.ts'
@@ -29,14 +31,14 @@ export function figureData3D(
 ) {
   const data = uniforms3D()
   data.set(batch.uniforms)
-  data[37] = Number(batch.bark ?? false)
-  data[30] = Number(!!batch.geometry.cutout)
+  data[figureOffset.bark] = Number(batch.bark ?? false)
+  data[figureOffset.cutout] = Number(!!batch.geometry.cutout)
   data.set(projection)
   for (const column of [0, 4, 8, 12]) {
     const { x, y, z } = modelColumn(projection, batch.uniforms, column)
-    data.set([x, y, z, Number(column === 12)], 80 + column)
+    data.set([x, y, z, Number(column === 12)], figureOffset.model + column)
   }
-  data.set([...(settings.atmosphere.daylight ?? [1, 1, 1]), opacity], 40)
+  data.set([...(settings.atmosphere.daylight ?? [1, 1, 1]), opacity], figureOffset.lighting)
   if (batch.shading === 'unlit') return data
   // Sample the SH lobe on each side of the three axes once per draw.
   for (let index = 0; index < 6; index++) {
@@ -51,7 +53,7 @@ export function figureData3D(
           ? settings.lightKey
           : (settings.sun?.sunKey ?? settings.lightKey ?? settings.atmosphere.lightKey ?? ''),
       ),
-      44 + index * 4,
+      probeStart + index * floatsPerRow,
     )
   }
   return data

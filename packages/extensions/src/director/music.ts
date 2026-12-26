@@ -55,7 +55,9 @@ export function musicPlan(files: readonly MusicFile[], read: (simulation: Simula
     const state = states.get(id)
     if (!state) throw Error('Unknown music state "' + id + '".')
     own.music = id
-    const override = requested && simulation.shared(fade).seconds
+    const cache = simulation.shared(fade)
+    const override = requested ? cache.seconds : undefined
+    if (requested) delete cache.seconds
     playMusic(simulation, id, {
       fadeSeconds: override ?? state.fadeSeconds,
       ...(requested?.resume && { resume: true }),

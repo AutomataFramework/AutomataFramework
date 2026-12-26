@@ -164,7 +164,8 @@ export function createAudio() {
 
   const lengthOf = (id: string): number => bufferOf(id)?.duration ?? 0
   const directors = { music: createDirector(lengthOf), background: createDirector(lengthOf) }
-  const tracks: Record<TrackBus, Map<string, { voices: ReturnType<typeof source>[]; gain: GainNode }>> = {
+  type ActiveTrack = { voices: ReturnType<typeof source>[]; levels: number[]; gain: GainNode }
+  const tracks: Record<TrackBus, Map<string, ActiveTrack>> = {
     music: new Map(),
     background: new Map(),
   }
@@ -174,14 +175,19 @@ export function createAudio() {
       if ('start' in order) {
         const envelope = layers && context.createGain()
         envelope?.connect(buses[bus])
-        const sourcesForTrack = (layers ?? [{ sound: order.start, gain: 0 }]).map(({ sound, gain }) => {
+        const parts = layers ?? [{ sound: order.start, gain: 0 }]
+        const sourcesForTrack = parts.map(({ sound, gain }) => {
           const buffer = bufferOf(sound)!
           const voice = source(buffer, gain, bus, undefined, envelope)
           voice.node.loop = true
           voice.node.start(order.at, order.offset % buffer.duration)
           return voice
         })
-        tracks[bus].set(order.start, { voices: sourcesForTrack, gain: envelope ?? sourcesForTrack[0]!.gain })
+        tracks[bus].set(order.start, {
+          voices: sourcesForTrack,
+          levels: parts.map(({ gain }) => gain),
+          gain: envelope ?? sourcesForTrack[0]!.gain,
+        })
       } else if ('fade' in order) {
         const gain = tracks[bus].get(order.fade)?.gain.gain
         gain?.cancelScheduledValues(order.at)
@@ -212,9 +218,12 @@ export function createAudio() {
       if (layers ? !layers.length || !layers.every((layer) => ready(layer.sound)) : !ready(track.id)) return
       carry(track.track, director.play(track.id, track.options, now), layers)
       const active = tracks[track.track].get(track.id)
-      layers?.forEach((layer, index) => {
-        const volume = active?.voices[index]?.gain.gain
-        if (volume && volume.value !== layer.gain) volume.setValueAtTime(layer.gain, now)
+      if (!active) return
+      layers?.forEach(({ gain }, index) => {
+        const volume = active.voices[index]?.gain.gain
+        if (!volume || active.levels[index] === gain) return
+        volume.setValueAtTime(gain, now)
+        active.levels[index] = gain
       })
     }
   }

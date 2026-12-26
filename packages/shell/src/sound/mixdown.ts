@@ -1,4 +1,4 @@
-import { type Ask, type Listener3D, placeSound3D, secondsFromTicks } from '@automataframework/core'
+import { type Ask, clamp, type Listener3D, placeSound3D, secondsFromTicks } from '@automataframework/core'
 
 // A round's sounds mixed down into one, for its video: what the game's mixer would have played, tick by tick.
 
@@ -102,11 +102,20 @@ export async function mixDown(
     const samples = buffer(played.id)
     if (!samples) continue
     const source = new AudioBufferSourceNode(audio, { buffer: samples, loop: played.loop })
-    const gain = new GainNode(audio, { gain: played.fadeIn ? 0 : played.volume })
-    if (played.fadeIn) gain.gain.linearRampToValueAtTime(played.volume, played.at + (played.fadeInSeconds ?? 1.5))
+    source.start(played.at, (played.offset ?? 0) % samples.duration)
+    const fadeIn = played.fadeIn ? (played.fadeInSeconds ?? 1.5) : 0
+    const gain = new GainNode(audio, { gain: fadeIn > 0 ? 0 : played.volume })
+    if (fadeIn > 0) {
+      gain.gain.setValueAtTime(0, played.at)
+      gain.gain.linearRampToValueAtTime(played.volume, played.at + fadeIn)
+    }
     if (played.stop !== undefined) {
       const end = played.stop + (played.fadeOutSeconds ?? 1.5)
-      gain.gain.cancelAndHoldAtTime(played.stop)
+      const elapsed = played.stop - played.at
+      const atStop = fadeIn > 0 ? played.volume * clamp(elapsed / fadeIn) : played.volume
+      gain.gain.cancelScheduledValues(played.stop)
+      if (elapsed > 0 && elapsed <= fadeIn) gain.gain.linearRampToValueAtTime(atStop, played.stop)
+      gain.gain.setValueAtTime(atStop, played.stop)
       if (end > played.stop) gain.gain.linearRampToValueAtTime(0, end)
       source.stop(end)
     }
@@ -117,7 +126,6 @@ export async function mixDown(
     } else source.connect(gain)
     if (played.pan) gain.connect(new StereoPannerNode(audio, { pan: played.pan })).connect(audio.destination)
     else gain.connect(audio.destination)
-    source.start(played.at, (played.offset ?? 0) % samples.duration)
   }
   return audio.startRendering()
 }

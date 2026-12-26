@@ -10,7 +10,7 @@ import {
   type AssetSettings,
   type Manifest,
 } from '@automataframework/core'
-import { glbPictures } from '@automataframework/art'
+import { glbPictures } from '@automataframework/art/pixels'
 import { humanJoints3D } from '@automataframework/3d/scene'
 import { pictureInput } from '../picture-classes/input.ts'
 import { local } from './local.ts'

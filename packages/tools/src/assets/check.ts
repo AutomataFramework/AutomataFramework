@@ -31,7 +31,20 @@ function bones(map: NonNullable<AssetSettings['boneMap']>, joints: Set<string>, 
 }
 
 function textureBytes(bytes: Buffer) {
-  if (bytes.toString('hex', 0, 8) === '89504e470d0a1a0a') return 4 * bytes.readUInt32BE(16) * bytes.readUInt32BE(20)
+  if (bytes.length >= 24 && bytes.toString('hex', 0, 8) === '89504e470d0a1a0a')
+    return 4 * bytes.readUInt32BE(16) * bytes.readUInt32BE(20)
+  if (bytes.length >= 28 && bytes.toString('hex', 0, 12) === 'ab4b5458203230bb0d0a1a0a')
+    return 4 * bytes.readUInt32LE(20) * bytes.readUInt32LE(24)
+  if (bytes.toString('ascii', 8, 12) === 'WEBP') {
+    const chunk = bytes.toString('ascii', 12, 16)
+    if (chunk === 'VP8X' && bytes.length >= 30) return 4 * (1 + bytes.readUIntLE(24, 3)) * (1 + bytes.readUIntLE(27, 3))
+    if (chunk === 'VP8 ' && bytes.length >= 30)
+      return 4 * (bytes.readUInt16LE(26) & 16383) * (bytes.readUInt16LE(28) & 16383)
+    if (chunk === 'VP8L' && bytes.length >= 25) {
+      const dimensions = bytes.readUInt32LE(21)
+      return 4 * (1 + (dimensions & 16383)) * (1 + ((dimensions >>> 14) & 16383))
+    }
+  }
   if (bytes[0] === 255 && bytes[1] === 216) {
     for (let i = 2; i + 9 < bytes.length && bytes[i] === 255; i += 2 + bytes.readUInt16BE(i + 2)) {
       if ([192, 193, 194].includes(bytes[i + 1]!)) return 4 * bytes.readUInt16BE(i + 5) * bytes.readUInt16BE(i + 7)
@@ -105,13 +118,24 @@ export async function assetProblems(
       const bytes = readFileSync(filename)
       total += bytes.length
       const usage = { triangles: 0, splats: 0, geometry: 0, texture: 0, bytes: bytes.length }
-      function picture(data: Buffer, label: string, mark?: PixelArtSettings, required = false) {
+      function picture(
+        data: Buffer,
+        label: string,
+        mark: PixelArtSettings | undefined,
+        required: boolean,
+        mimeType?: string,
+      ) {
         usage.texture += textureBytes(data)
         if (!mark && !required) return
         const fix = 'Run automata asset prepare ' + path + ' or set pixelArt in ' + settingsKey(id) + '.'
         if (!mark) issue(label + ' is drawn as pixel art and has no settings.', fix)
+        if (mimeType && mimeType !== 'image/png') {
+          const format = mimeType === 'image/webp' ? 'WebP' : mimeType.replace(/^image\//, '').toUpperCase()
+          issue(label + ' is a ' + format + '.', 'Use an embedded PNG for pixel art.')
+          return
+        }
         if (data.toString('hex', 0, 8) !== '89504e470d0a1a0a') {
-          issue(label + ' needs exact colours. JPEG cannot store them.', 'Use an embedded or standalone PNG.')
+          issue(label + ' needs exact colours.', 'Use an embedded or standalone PNG.')
           return
         }
         for (const problem of checkPixelArt(decodePng(data), request(root, mark)))
@@ -131,15 +155,12 @@ export async function assetProblems(
         Object.assign(usage, measureModel(glb.model))
         for (const image of glb.images) {
           const entry = settings?.images?.[image.name ?? ''] ?? settings?.images?.[image.index]
-          if (image.mimeType !== 'image/png' && (entry?.pixelArt || settings?.pixelArt || nearest || image.nearest)) {
-            issue(path + ' image ' + (image.name ?? image.index) + ' is a JPEG.', 'Use an embedded PNG for pixel art.')
-            continue
-          }
           picture(
-            image.bytes,
+            Buffer.from(image.bytes.buffer, image.bytes.byteOffset, image.bytes.length),
             path + ' image ' + (image.name ?? image.index),
             entry?.pixelArt ?? settings?.pixelArt,
             nearest || image.nearest,
+            image.mimeType,
           )
         }
         if (settings?.boneMap && reader?.humanJoints3D)

@@ -43,12 +43,9 @@ test('RST-91 Node and Bun produce identical pixels and PNG bytes', () => {
   })
   // Resolve the workspace entry from source before the first build, as the prepare script does.
   const source = `
-    import { registerHooks } from 'node:module'
+    import { sourceHook } from '../../../scripts/source-3d.ts'
     import { jpeg, modes } from './fixture.ts'
-    registerHooks({resolve(name,context,next) {
-      if(name==='@automataframework/art/pixels')return next(new URL('../../art/src/pixels/index.ts',import.meta.url).href,context)
-      return next(name === '@automataframework/core' ? new URL('../../core/src/index.ts',import.meta.url).href : name, context)
-    }})
+    await sourceHook()
     const { decodeJpeg, writePng } = await import('../src/index.ts')
     for (const mode of modes) {
       const image = decodeJpeg(jpeg(mode,1))

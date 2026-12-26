@@ -21,22 +21,25 @@ type Model = {
 }
 
 /** Read embedded pictures without loading a renderer. Keep unknown glTF fields intact on write. */
-export function glbPictures(source: Uint8Array) {
-  const bytes = Buffer.from(source.buffer, source.byteOffset, source.length)
-  const end = 20 + bytes.readUInt32LE(12)
+export function glbPictures(bytes: Uint8Array) {
+  if (bytes.length < 20) throw Error('Use a binary glTF 2 model.')
+  const header = new DataView(bytes.buffer, bytes.byteOffset, bytes.length)
+  const end = 20 + header.getUint32(12, true)
   if (
-    bytes.toString('ascii', 0, 4) !== 'glTF' ||
-    bytes.readUInt32LE(4) !== 2 ||
-    bytes.readUInt32LE(8) !== bytes.length ||
-    bytes.readUInt32LE(16) !== 0x4e4f534a ||
+    header.getUint32(0, true) !== 0x46546c67 ||
+    header.getUint32(4, true) !== 2 ||
+    header.getUint32(8, true) !== bytes.length ||
+    header.getUint32(16, true) !== 0x4e4f534a ||
     end > bytes.length ||
     end % 4
   )
     throw Error('Use a binary glTF 2 model.')
-  const model: Model = JSON.parse(bytes.toString('utf8', 20, end))
+  const model: Model = JSON.parse(new TextDecoder().decode(bytes.subarray(20, end)))
   if (
     end !== bytes.length &&
-    (bytes.readUInt32LE(end + 4) !== 0x004e4942 || bytes.readUInt32LE(end) + end + 8 !== bytes.length)
+    (end + 8 > bytes.length ||
+      header.getUint32(end + 4, true) !== 0x004e4942 ||
+      header.getUint32(end, true) + end + 8 !== bytes.length)
   )
     throw Error('Check the binary chunk of the model.')
   const binary = bytes.subarray(end + 8)
@@ -81,7 +84,7 @@ export function glbPictures(source: Uint8Array) {
       const start = view.byteOffset ?? 0
       const stop = start + view.byteLength
       if (start - delta < offset) throw Error('Use separate, ordered buffer views for the pictures.')
-      parts.push(binary.subarray(offset, start - delta), png, Buffer.alloc((view.byteLength - png.length) & 3))
+      parts.push(binary.subarray(offset, start - delta), png, new Uint8Array((view.byteLength - png.length) & 3))
       const change = png.length + ((view.byteLength - png.length) & 3) - view.byteLength
       for (const other of model.bufferViews!) {
         if (other === view) continue
@@ -95,16 +98,25 @@ export function glbPictures(source: Uint8Array) {
       delta += change
     }
     parts.push(binary.subarray(offset))
-    const data = Buffer.concat(parts)
-    model.buffers[0]!.byteLength = data.length
-    const json = Buffer.from(JSON.stringify(model))
-    const padding = Buffer.alloc(-json.length & 3, 32)
-    const header = Buffer.from(bytes.subarray(0, 20))
-    header.writeUInt32LE(28 + json.length + padding.length + data.length, 8)
-    header.writeUInt32LE(json.length + padding.length, 12)
-    const chunk = Buffer.from(bytes.subarray(end, end + 8))
-    chunk.writeUInt32LE(data.length)
-    return Buffer.concat([header, json, padding, chunk, data])
+    const length = binary.length + delta
+    model.buffers[0]!.byteLength = length
+    const json = new TextEncoder().encode(JSON.stringify(model))
+    const chunk = 20 + json.length + (-json.length & 3)
+    const output = new Uint8Array(chunk + 8 + length)
+    const view = new DataView(output.buffer)
+    output.set(bytes.subarray(0, 20))
+    view.setUint32(8, output.length, true)
+    view.setUint32(12, chunk - 20, true)
+    output.set(json, 20)
+    output.fill(32, 20 + json.length, chunk)
+    view.setUint32(chunk, length, true)
+    view.setUint32(chunk + 4, 0x004e4942, true)
+    let position = chunk + 8
+    for (const part of parts) {
+      output.set(part, position)
+      position += part.length
+    }
+    return output
   }
   return { model, images, joints, replace }
 }

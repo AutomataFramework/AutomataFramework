@@ -2,6 +2,7 @@ import { type PixelArtRequest, validateRequest } from './request.ts'
 import { processImage } from './unfake/pixel.js'
 import { tiledEdgeDetect } from './unfake/edge-detect.js'
 import type { Picture } from '../lib/picture.ts'
+export { glbPictures } from '../lib/glb.ts'
 export { resurrect64 } from '../palette/resurrect64.ts'
 export type { Picture }
 export type { PixelArtRequest }

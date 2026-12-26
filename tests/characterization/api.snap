@@ -590,6 +590,7 @@
     "PixelArtRequest",
     "checkPixelArt",
     "cleanPixelArt",
+    "glbPictures",
     "resurrect64"
   ],
   "@automataframework/base-3d": [

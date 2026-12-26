@@ -39,24 +39,31 @@ async function prepare(root: string, path: string) {
     output = await preparePixelPng(source, request(root, settings.pixelArt))
   } else {
     const glb = glbPictures(source)
+    const nearest = game.content.some(
+      (entry) =>
+        entry.kind === 'look3D' &&
+        JSON.parse(readFileSync(local(root, entry.path), 'utf8')).textureFilter === 'nearest',
+    )
     const changed = new Map<number, Uint8Array>()
     const entries: NonNullable<AssetSettings['images']> = {}
     await Promise.all(
       glb.images.map(async (image) => {
         const key = String(image.index)
-        if (!existing) entries[key] = { pixelArt: unknown(image.bytes) }
+        const required = nearest || image.nearest
+        if (!existing && required) entries[key] = { pixelArt: unknown(image.bytes) }
         const mark =
           (settings.images?.[image.name ?? ''] ?? settings.images?.[key] ?? entries[key])?.pixelArt ?? settings.pixelArt
         if (!mark) {
-          if (image.nearest) throw Error('Set images.' + key + '.pixelArt in ' + settingsKey(id) + '.')
+          if (required) throw Error('Set images.' + key + '.pixelArt in ' + settingsKey(id) + '.')
           return
         }
-        if (image.mimeType !== 'image/png') throw Error('Replace JPEG image ' + key + ' with a PNG for pixel art.')
+        if (image.mimeType !== 'image/png')
+          throw Error('Replace ' + image.mimeType + ' image ' + key + ' with a PNG for pixel art.')
         const png = await preparePixelPng(image.bytes, request(root, mark))
         if (png !== image.bytes) changed.set(image.index, png)
       }),
     )
-    if (!existing) settings.images = entries
+    if (!existing && Object.keys(entries).length) settings.images = entries
     output = glb.replace(changed)
   }
   if (!existing) {

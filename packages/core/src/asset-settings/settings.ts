@@ -56,8 +56,6 @@ export function assetSettingsKind() {
         bytes: count('File bytes'),
       })
       .optional(),
-    compression: field(z.json().optional(), { label: 'Compression' }),
-    overrides: field(z.record(name, z.json()).optional(), { label: 'Overrides' }),
     import: field(z.record(name, z.json()).optional(), { label: 'Import options' }),
   })
   return kind({ name: 'assetSettings', format: 1, path: 'content/assets/{id}.meta.json', schema })

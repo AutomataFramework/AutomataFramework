@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, symlinkSync, w
 import { join, dirname } from 'node:path'
 import { coreKinds, firstUid, writeContent } from '@automataframework/core'
 import { encodePng, glbPictures } from '@automataframework/art'
+import { greyScan } from '../../../../build-3d/tests/fixture.ts'
 import { crate, glb, splatFile } from '../../../../3d/tests/lib/glb.ts'
 import { assetSettings, exportKind } from '../../../src/index.ts'
 import { asWritten, mcp, templateGame } from '../../lib/tools.ts'
@@ -85,6 +86,101 @@ test('A-32 detects 2000 colours without marks on a sprite and inside a GLB, then
   expect(again.said).toContain('hero.png The picture has 2000')
 }, 30000)
 
+test('A-32 preparing a nearest texture leaves the bilinear picture in the same model intact', async () => {
+  const { add, path, read, run } = game()
+  const { source, binary } = crate()
+  Object.assign(source.samplers[0]!, { magFilter: 9728 })
+  source.samplers.push({ wrapS: 33071, wrapT: 33071 })
+  Object.assign(source.samplers[1]!, { magFilter: 9729, minFilter: 9729 })
+  source.textures.push({ source: 1, sampler: 1 })
+  Object.assign(source.materials[1]!, { pbrMetallicRoughness: { baseColorTexture: { index: 1 } } })
+  const smooth = raw()
+  source.images.push({ mimeType: 'image/png', bufferView: source.bufferViews.length })
+  source.bufferViews.push({ buffer: 0, byteOffset: binary.length, byteLength: smooth.length })
+  const data = Buffer.concat([binary, smooth, Buffer.alloc(-smooth.length & 3)])
+  source.buffers[0]!.byteLength = data.length
+  const model = glbPictures(glb({ source, binary: data }))
+  add('mixed', 'mixed.glb', model.replace(new Map([[0, smooth]])))
+  const result = await run('asset', 'prepare', 'mixed.glb')
+  expect(result.code, result.said).toBe(0)
+  const { images } = glbPictures(readFileSync(path('mixed.glb')))
+  expect(hash('sha256', images[0]!.bytes)).not.toBe(hash('sha256', smooth))
+  expect(hash('sha256', images[1]!.bytes)).toBe(hash('sha256', smooth))
+  expect(Object.keys(JSON.parse(read('content/assets/mixed.meta.json')).images)).toEqual(['0'])
+})
+
+test('A-32 a nearest project look prepares a model with a linear sampler', async () => {
+  const { add, manifest, read, run, write } = game()
+  const look = { kind: 'look3D', id: 'flat', uid: firstUid('look3D', 'flat') }
+  manifest.content.push({ ...look, path: 'content/flat.json' })
+  write('content/flat.json', JSON.stringify({ ...look, format: 1, textureFilter: 'nearest' }))
+  const picture = raw()
+  add('actor', 'actor.glb', glbPictures(glb()).replace(new Map([[0, picture]])))
+  const result = await run('asset', 'prepare', 'actor.glb')
+  expect(result.code, result.said).toBe(0)
+  expect(JSON.parse(read('content/assets/actor.meta.json')).images[0].pixelArt.rawSha256).toBe(hash('sha256', picture))
+})
+
+function nearestTexture(mimeType: string, bytes: Uint8Array) {
+  const { source, binary } = crate()
+  Object.assign(source.samplers[0]!, { magFilter: 9728 })
+  const image = source.images[0]!
+  image.mimeType = mimeType
+  const view = source.bufferViews[image.bufferView]!
+  view.byteLength = bytes.length
+  const data = Buffer.concat([binary.subarray(0, view.byteOffset), bytes, Buffer.alloc(-bytes.length & 3)])
+  source.buffers[0]!.byteLength = data.length
+  return glb({ source, binary: data })
+}
+
+test('A-32 a nearest JPEG needs settings and counts towards texture and GPU budgets', async () => {
+  const { add, write, run, link } = game()
+  link('3d')
+  const jpeg = greyScan(64, 64, new Uint8Array(48))
+  const uid = add('actor', 'actor.glb', nearestTexture('image/jpeg', jpeg))
+  write(
+    'content/assets/actor.meta.json',
+    writeContent(assetSettings, {
+      format: 1,
+      id: 'actor',
+      kind: 'assetSettings',
+      uid,
+      budget: { textureMegabytes: 0.01, gpuMegabytes: 0.01 },
+    }),
+  )
+  const checked = await run('check')
+  expect(checked.said).toContain('actor.glb image 0 is drawn as pixel art and has no settings')
+  expect(checked.said).toContain('actor.glb image 0 is a JPEG')
+  expect(checked.said).toContain('16384 texture bytes. The limit is 10000')
+  expect(checked.said).toContain('16628 GPU bytes. The limit is 10000')
+})
+
+test('A-32 check names WebP and KTX2 and reads their dimensions before rejecting them for pixel art', async () => {
+  const { add, write, run, link } = game()
+  link('3d')
+  const webp = Buffer.from('524946461600000057454250565038580a000000000000003f00003f0000', 'hex')
+  const ktx = Buffer.from('ab4b5458203230bb0d0a1a0a25000000010000004000000040000000', 'hex')
+  for (const [id, data] of Object.entries({ webp, ktx2: ktx })) {
+    const uid = add(id, id + '.glb', nearestTexture('image/' + id, data))
+    write(
+      'content/assets/' + id + '.meta.json',
+      writeContent(assetSettings, {
+        format: 1,
+        id,
+        kind: 'assetSettings',
+        uid,
+        budget: { textureMegabytes: 0.01 },
+      }),
+    )
+  }
+  const checked = await run('check')
+  for (const format of ['WebP', 'KTX2']) {
+    const id = format.toLowerCase()
+    expect(checked.said).toContain(id + '.glb image 0 is a ' + format)
+    expect(checked.said).toContain(id + ' uses 16384 texture bytes')
+  }
+})
+
 test('A-32 repairs a unique digest move without changing author settings or guessing between copies', async () => {
   const { add, write, run, read, path, link } = game()
   link('3d')
@@ -101,8 +197,6 @@ test('A-32 repairs a unique digest move without changing author settings or gues
       sha256: hash('sha256', bytes),
       class: 'prop',
       budget: { triangles: 12 },
-      compression: { quality: 80 },
-      overrides: { web: { scale: 2 } },
     }),
   )
   const before = read(file)
@@ -213,8 +307,6 @@ test('A-32 a re-import applies the saved transform and preserves every author fi
     images: {
       0: { pixelArt: { origin: 'hand', cell: 1, maxColours: 8, originSign: 'drawn', rawSha256: settings.sha256 } },
     },
-    compression: 'lossless',
-    overrides: { itch: { quality: 2 } },
     import: { quality: 3 },
     budget: { triangles: 20, splats: 2, textureMegabytes: 4 },
   })

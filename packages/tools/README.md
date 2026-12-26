@@ -243,7 +243,9 @@ the generated file's `pixelArt` field and run the command again.
 
 The check reads the actual pixels each time, including unmarked sprites, clips and tilemaps in a pixel-art
 game and embedded textures drawn with nearest filtering. Use `automata asset prepare actor.glb` for a listed
-pixel-art model. Set `images.coat.pixelArt` by image name or `images.0.pixelArt` by index. Use PNG for exact colours.
+model. If the coat uses nearest filtering and the other textures use bilinear filtering, the command cleans
+only the coat. A `look3D` with `textureFilter` set to `nearest` or a model-wide `pixelArt` setting applies to
+all textures. Set `images.coat.pixelArt` by image name or `images.0.pixelArt` by index. Use PNG for exact colours.
 
 For a model from `intake/`, edit its settings before re-importing. Omit conflicting command options.
 The importer preserves the file, reports unused and new names, and updates the source and output hashes

@@ -29,7 +29,7 @@ test('A-32 a plain Node preview loads the art package from source before any bui
     const source = await import('./packages/art/src/index.ts')
     const art = await import('@automataframework/art')
     hook.deregister()
-    console.log(art.glbPictures === source.glbPictures && art.preparePixelPng === source.preparePixelPng)
+    process.stdout.write(String(art.glbPictures === source.glbPictures && art.preparePixelPng === source.preparePixelPng))
   `
   expect(execFileSync('node', ['--input-type=module', '-e', run], { encoding: 'utf8' }).trim()).toBe('true')
 })

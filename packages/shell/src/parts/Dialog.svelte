@@ -126,7 +126,7 @@
           stacked ? stack.item : short.item,
           { primary: button.main === true },
         ]}
-        use:shape={{ corner: look.corners.button }}
+        use:shape={{ corner: look.corners.button, skin: button.main ? 'primary' : undefined }}
         onclick={() => answer(button.id)}>{say(button.label)}</button
       >
     {/each}

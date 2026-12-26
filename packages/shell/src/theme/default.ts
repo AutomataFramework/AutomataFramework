@@ -55,7 +55,17 @@ const set = <Value extends object>(
  * A theme file laid over the Soft look: every key it leaves out stays as it was. A palette (the `palette` setting, 0
  * for Normal) lays the shell's colours for it over that, then the theme's own for it (Decorator).
  */
-export function lookOf(theme: Theme | undefined, palette = 0): Look {
+export function lookOf(theme: Theme | undefined, palette = 0, assetUrl?: (id: string) => string | undefined): Look {
+  const skins = theme?.skins
+  const surface = (name: string) =>
+    skins && assetUrl
+      ? {
+          skin: (key = name) => {
+            const slice = Object.hasOwn(skins, key) && skins[key]
+            return slice ? { slice, assetUrl } : undefined
+          },
+        }
+      : {}
   const name = paletteNames[palette] ?? 'normal'
   const { good: _good, warn: _warn, bad: _bad, ...base } = theme?.colours ?? {}
   const own = name === 'normal' ? theme?.colours : theme?.palettes?.[name]
@@ -70,8 +80,8 @@ export function lookOf(theme: Theme | undefined, palette = 0): Look {
     },
     fonts: { ...softLook.fonts, ...set(theme?.fonts) },
     corners: {
-      card: { ...softLook.corners.card, ...set(theme?.corners?.card) },
-      button: { ...softLook.corners.button, ...set(theme?.corners?.button) },
+      card: { ...softLook.corners.card, ...set(theme?.corners?.card), ...surface('panel') },
+      button: { ...softLook.corners.button, ...set(theme?.corners?.button), ...surface('button') },
       small: { ...softLook.corners.small, ...set(theme?.corners?.small) },
     },
     outline: theme?.outline ?? softLook.outline,

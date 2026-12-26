@@ -9,10 +9,12 @@ Phase 1 of the framework refactor is complete. `A-06`–`A-13a` have merged thro
 Phases 2 and 3 are complete. [Gate 2](superpowers/audits/gate-2/README.md) passed at `a0fb9409`. The report lists the timing limits and the phone check due at `[!]` Gate A.
 
 Phase 4 includes `A-29` (#620) for meshes, images, rays, gizmos and pane picking. `A-30c` (#624) added live previews and screen checks to the A-30b development bridge (#623).
-`A-31` (#625) added tool modules and content commands on top of A-30b (#623). `A-31b` (#627) added web and itch.io exports. The `A-32a` draft (#629) adds extension discovery, target filtering, ordered build steps, saved stores and player flags. The `A-32b` draft (#630) stacks inspector buttons, `automata press` and extension monitor channels on A-32a (#629).
+`A-31` (#625) added tool modules and content commands on top of A-30b (#623). `A-31b` (#627) added web and itch.io exports. `A-32` (#628) added asset settings and target budgets. `A-32a` (#629) added extension discovery, target filtering, ordered build steps, saved stores and player flags. The `A-32b` draft (#630) adds inspector buttons, `automata press` and extension monitor channels.
 The `A-33` draft stacks the [outside package tests](../tests/consumers/packed.test.ts) on A-32b (#630). They cover all eleven checks in §7.4, including one build step across check, export and dev.
 
 A-28b (#621) added [walking links, obstacles and optional navigation meshes](examples/navigation3D.json). Agents start using them in M4A and M4B.7.
+
+Phase 5 has reached the `A-31c` draft for panel and button skins, based on main after A-32 (#628). The Beacon Bay frames await independent visual review and owner approval at Gate A.
 
 The A-25b draft stacks 2D cameras, planes, tilemaps and the layers pane on A-25j (#589). It waits for Gate 2 closeout and the A-25j merge.
 

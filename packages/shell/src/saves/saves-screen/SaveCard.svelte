@@ -58,7 +58,7 @@
         !row.damaged && '[@container(max-height:16em)]:py-2',
       ]}
       disabled={shut}
-      use:shape={{ corner: host.look.corners.button }}
+      use:shape={{ corner: host.look.corners.button, skin: main && !shut ? 'primary' : undefined }}
       onclick={() => host.send(saving ? `save-slot-${row.slot}` : `slot-${row.slot}`)}
     >
       <span

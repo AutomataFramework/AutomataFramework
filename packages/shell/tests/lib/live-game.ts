@@ -47,6 +47,7 @@ export async function devGame(
   await new Promise<void>((resolve) => page.listen(0, '127.0.0.1', resolve))
   const server = await createServer({
     root: dir,
+    // Two workers can prepare different entry points. Each server needs its own optimized dependencies.
     cacheDir: join(dir, '.vite'),
     configFile: false,
     logLevel: 'silent',

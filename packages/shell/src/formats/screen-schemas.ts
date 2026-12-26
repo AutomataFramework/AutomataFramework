@@ -45,7 +45,9 @@ const when = <const Names extends readonly string[]>(names: Names) =>
 const onlyWith = when(device)
 
 const saveWhens = ['has-save', 'no-save', 'can-plus'] as const
+const skin = field(id.optional(), { label: 'Skin' })
 const button = z.object({
+  skin,
   type: typed('button'),
   id: ownId,
   label,
@@ -168,11 +170,19 @@ const section = z.object({
   items: z.array(row).min(1, 'a drop-down needs at least one row').superRefine(uniqueIds),
   when: when(['has-buttons', ...device]),
 })
-const item = z.union([row, section])
+const panel = z.object({
+  type: typed('panel'),
+  id: recordId,
+  skin,
+  items: z.array(row).min(1).superRefine(uniqueIds),
+  when: onlyWith,
+})
+const item = z.union([row, section, panel])
 
 /** The `screen` content kind. Formats may change. */
 export const screenSchema = z.looseObject({
   ...envelope('screen', 2, id),
+  skin,
   title: field(word.optional(), { label: 'Title', control: 'words' }),
   /** A small line over the title, such as the game's name. */
   above: field(word.optional(), { label: 'Line over the title', control: 'words' }),
@@ -415,9 +425,28 @@ const genericFont = z.enum([
 ])
 const font = (use: string) =>
   field(z.union([genericFont, field(z.string(), { label: use, reference: 'font' })]).optional(), { label: use })
+const edge = (part: string) => field(z.int().nonnegative(), { label: part, unit: 'pixel' })
+const statePicture = (part: string) => field(id.optional(), { label: part, reference: 'image' })
+const nineSlice = z.object({
+  picture: field(id, { label: 'Picture', reference: 'image' }),
+  edges: z.object({ top: edge('Top'), right: edge('Right'), bottom: edge('Bottom'), left: edge('Left') }),
+  fill: field(z.enum(['stretch', 'repeat', 'round']).optional(), { label: 'Fill' }),
+  scale: field(z.int().positive().optional(), { label: 'Scale', unitless: 'Screen pixels per picture pixel' }),
+  states: z
+    .object({
+      hover: statePicture('Hover'),
+      pressed: statePicture('Pressed'),
+      disabled: statePicture('Disabled'),
+      focus: statePicture('Focus'),
+    })
+    .optional(),
+})
+export type NineSlice = z.infer<typeof nineSlice>
+
 /** The `theme` content kind. Every key is optional: a missing one takes the shell's own look. Formats may change. */
 export const themeSchema = z.looseObject({
   ...envelope('theme', 1, id),
+  skins: z.record(id, nineSlice).optional(),
   colours: colours.optional(),
   /** The theme's own colours for each colour-blind palette, laid over the shell's: red, green or blue is hard to see. */
   palettes: z.object({ red: colours.optional(), green: colours.optional(), blue: colours.optional() }).optional(),

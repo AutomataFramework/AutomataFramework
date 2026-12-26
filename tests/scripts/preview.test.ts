@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { automataBase3D } from '../../packages/base-3d/src/index.ts'
 import { describe, expect, test } from 'bun:test'
 import { gzipSync } from 'node:zlib'
@@ -20,6 +21,34 @@ import {
   previewLink,
   primaryRoute,
 } from '../../scripts/preview.ts'
+
+test('A-32 a plain Node preview loads the art package from source before any build', () => {
+  const run = `
+    import { sourceHook } from './scripts/source-3d.ts'
+    const hook = await sourceHook()
+    const source = await import('./packages/art/src/index.ts')
+    const art = await import('@automataframework/art')
+    hook.deregister()
+    process.stdout.write(String(art.glbPictures === source.glbPictures && art.preparePixelPng === source.preparePixelPng))
+  `
+  expect(execFileSync('node', ['--input-type=module', '-e', run], { encoding: 'utf8' }).trim()).toBe('true')
+})
+
+test('A-31c a plain Node preview loads Beacon Bay without a core build', () => {
+  const run = `
+    import { registerHooks } from 'node:module'
+    import { loadBeaconBay } from './scripts/preview.ts'
+    registerHooks({
+      resolve(name, context, next) {
+        if (name === '@automataframework/core') throw Error('core has no dist')
+        return next(name, context)
+      },
+    })
+    const { addBay } = await loadBeaconBay()
+    process.stdout.write(String(typeof addBay === 'function'))
+  `
+  expect(execFileSync('node', ['--input-type=module', '-e', run], { encoding: 'utf8' }).trim()).toBe('true')
+})
 
 // What `wrangler versions upload --preview-alias pr-67` prints (wrangler 4.168.0), trimmed.
 const uploaded = `

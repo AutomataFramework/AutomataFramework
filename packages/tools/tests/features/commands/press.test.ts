@@ -250,6 +250,15 @@ test('check validates a field command before any file of the kind exists and sug
   expect(malformed.said).toContain('existing kind or component in "on"')
 })
 
+test('check tells an extension how to fix a monitor id with the wrong prefix', async () => {
+  const { cwd, add } = fixture()
+  add({ ...score, monitors: [{ ...channel, id: 'other:count' }] })
+  const result = await asWritten(cwd, ['check'])
+  expect(result.code).toBe(1)
+  expect(result.said).toContain('other:count')
+  expect(result.said).toContain('score:<name>')
+})
+
 test('extension.json requires one button operation and unique namespaced monitor ids', () => {
   for (const button of [
     { ...move, on: undefined },
@@ -259,7 +268,7 @@ test('extension.json requires one button operation and unique namespaced monitor
     { ...move, set: [] },
   ])
     expect(extensionKind.schema.safeParse({ ...score, inspectorActions: [button] }).success).toBe(false)
-  for (const id of ['other:count', 'count', 'score:', 'score:bad.id', 'score:a:b', 'score:bad name'])
+  for (const id of ['count', 'score:', 'score:bad.id', 'score:a:b', 'score:bad name'])
     expect(extensionKind.schema.safeParse({ ...score, monitors: [{ ...channel, id }] }).success).toBe(false)
   expect(extensionKind.schema.safeParse({ ...score, monitors: [channel, channel] }).success).toBe(false)
 })

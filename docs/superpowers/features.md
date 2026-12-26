@@ -24,6 +24,18 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Detect a broken save migration | `packages/tools/tests/features/commands/test-states.test.ts` | "check migrates every old save and rejects damage, the wrong version and mismatched expectations" |
 | Reproduce a two-player match on a delayed connection | `packages/shell/tests/features/online-play/preview.test.ts` | "two previews reproduce packet loss, corrections and the same confirmed game" |
 
+## Panel and button skins
+
+| Journey | Test | Title |
+| --- | --- | --- |
+| Keep the unskinned menu unchanged | `packages/shell/tests/journeys/skins.spec.ts` | "A-31c a theme without skins leaves every menu pixel unchanged" |
+| Resize the [Beacon Bay menu](../../examples/beacon-bay/menu.json), interact and measure text contrast | `packages/shell/tests/journeys/skins.spec.ts` | "A-31c Beacon Bay keeps pixel corners, swaps button faces and checks ink on skin pixels" |
+| Check primary actions, slider focus, contrast levels, palettes and saving while hovered | `packages/shell/tests/journeys/skins.spec.ts` | "A-31c Beacon Bay keeps primary actions, keyboard sliders and accessible palettes legible" |
+| Check button and panel joins without example CSS and measure RTL bounds at 100%, 125%, 150% and 200% | `packages/shell/tests/journeys/skins.spec.ts` | "A-31c button and panel skins align in RTL and have no seams without example styles" |
+| Inspect skin dimensions and reject overlapping edges | `packages/tools/tests/features/check/check.test.ts` | "A-31c check reads skin headers and requires a centre pixel on both axes" |
+| Check skin names and state image dimensions | `packages/tools/tests/features/check/check.test.ts` | "A-31c check resolves nested skin names and compares state pictures in pixels" |
+| Validate the edges and scale | `packages/shell/tests/features/formats/feedback.test.ts` | "A-31c slices use whole picture edges and a positive whole scale" |
+
 ## Project tools
 
 | Journey | Test | Title |
@@ -52,6 +64,12 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Press a kind, component or field button with `press_action` | `packages/tools/tests/features/commands/press.test.ts` | "press: MCP resolves a component and a field of a custom kind and returns undo" |
 | Run an inspector command | `packages/tools/tests/features/commands/press.test.ts` | "press forwards the key, path and parameters to an open command from both clients" |
 | Find undeclared channels and missing button targets | `packages/tools/tests/features/commands/press.test.ts` | "check and press give fixes for missing targets, commands and channel declarations" |
+| Check and clean a sprite and an embedded texture | `packages/tools/tests/features/commands/assets.test.ts` | "A-32 detects 2000 colours without marks on a sprite and inside a GLB, then checks the cleaned bytes again" |
+| Preserve bilinear textures when cleaning a model | `packages/tools/tests/features/commands/assets.test.ts` | "A-32 preparing a nearest texture leaves the bilinear picture in the same model intact" |
+| Count embedded JPEG textures against memory limits | `packages/tools/tests/features/commands/assets.test.ts` | "A-32 a nearest JPEG needs settings and counts towards texture and GPU budgets" |
+| Re-import a model with saved settings | `packages/tools/tests/features/commands/assets.test.ts` | "A-32 a re-import applies the saved transform and preserves every author field and uid" |
+| Recover moved assets by digest | `packages/tools/tests/features/commands/assets.test.ts` | "A-32 repairs a unique digest move without changing author settings or guessing between copies" |
+| Check budgets before packaging | `packages/tools/tests/features/commands/assets.test.ts` | "A-32 check and export enforce the strictest enabled target, asset and class budgets" |
 | Run build steps before an export | `packages/tools/tests/features/commands/export.test.ts` | "A-31b runs every step in order once before each read and packages equal output twice" |
 | Link to external credits in an itch.io game | `packages/tools/tests/features/commands/export.test.ts` | "itch allows expressions, relative imports and external links" |
 | Pack the same files across engines and time zones | `packages/tools/tests/features/sync/zip.test.ts` | "A-31b one build has identical zip bytes in Node and Bun east and west of Greenwich" |

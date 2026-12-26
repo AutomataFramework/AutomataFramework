@@ -1,0 +1,67 @@
+{
+  "format": 1,
+  "id": "theme",
+  "uid": "uid://9b6lq9rnue368",
+  "kind": "theme",
+  "skins": {
+    "button": {
+      "picture": "slate",
+      "edges": {
+        "top": 5,
+        "right": 5,
+        "bottom": 5,
+        "left": 5
+      }
+    },
+    "panel": {
+      "picture": "frame",
+      "edges": {
+        "top": 8,
+        "right": 8,
+        "bottom": 8,
+        "left": 8
+      },
+      "fill": "repeat",
+      "scale": 2
+    },
+    "sunrise": {
+      "picture": "sail",
+      "edges": {
+        "top": 5,
+        "right": 5,
+        "bottom": 5,
+        "left": 5
+      },
+      "fill": "round",
+      "scale": 2,
+      "states": {
+        "hover": "hover",
+        "pressed": "pressed",
+        "disabled": "disabled",
+        "focus": "focus"
+      }
+    },
+    "window": {
+      "picture": "inlay",
+      "edges": {
+        "top": 3,
+        "right": 3,
+        "bottom": 3,
+        "left": 3
+      },
+      "fill": "round",
+      "scale": 2
+    }
+  },
+  "colours": {
+    "page": "#15324b",
+    "words": "#ffedbc",
+    "muted": "#96ebe5",
+    "button": "#23506b",
+    "buttonWords": "#f3fbef",
+    "primary": "#ffc96a",
+    "primaryWords": "#112740",
+    "focus": "#82f2e3"
+  },
+  "pixelArt": true
+}

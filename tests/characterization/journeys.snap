@@ -1335,6 +1335,8 @@
   "shell/tests/journeys/shell.spec.ts / after a tick failure, Try again has first focus and one press restarts play by gamepad",
   "shell/tests/journeys/shell.spec.ts / after a tick failure, Try again has first focus and one press restarts play by keyboard",
   "shell/tests/journeys/shell.spec.ts / splash to menu to play to pause to menu, then a win and a lose",
+  "shell/tests/journeys/skins.spec.ts / A-31c Beacon Bay keeps pixel corners, swaps button faces and checks ink on skin pixels",
+  "shell/tests/journeys/skins.spec.ts / A-31c a theme without skins leaves every menu pixel unchanged",
   "shell/tests/journeys/small-screens.spec.ts / 10-cue: Settings and Accessibility draw a scroll bar in the framed 212 px box in en at text size 0",
   "shell/tests/journeys/small-screens.spec.ts / 10-cue: Settings and Accessibility draw a scroll bar in the framed 212 px box in en at text size 1",
   "shell/tests/journeys/small-screens.spec.ts / 10-cue: Settings and Accessibility draw a scroll bar in the framed 212 px box in en at text size 2",

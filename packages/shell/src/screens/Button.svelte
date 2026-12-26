@@ -16,7 +16,7 @@
 <button
   class={['item', look.button, { primary: main, nav: item.opens === true, switch: item.shows === 'fullscreen' }]}
   aria-pressed={item.shows === 'fullscreen' ? $fullscreenOn : undefined}
-  use:shape={{ corner: host.look.corners.button }}
+  use:shape={{ corner: host.look.corners.button, skin: item.skin }}
   onclick={() => host.send(item.does)}
 >
   <span class="lbl {look.label}">{$t(item.label)}</span>

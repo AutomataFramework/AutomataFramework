@@ -15,7 +15,7 @@ export {
   screenSchema,
   themeSchema,
 } from './formats/screen-schemas.ts'
-export type { Credits, Flow, Hud, Show, Screen, Theme } from './formats/screen-schemas.ts'
+export type { Credits, Flow, Hud, NineSlice, Show, Screen, Theme } from './formats/screen-schemas.ts'
 export { hudSchemaWith } from './formats/screen-schemas.ts'
 export { playerColours, softLook } from './theme/default.ts'
 export type { Settings } from './settings/settings.ts'

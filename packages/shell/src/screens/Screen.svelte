@@ -65,7 +65,7 @@
     canTap: $controls.some((row) => row.canTap),
   })
   const items = $derived(menuItems(screen, now))
-  type Row = Exclude<Item, { type: 'section' }>
+  type Row = Exclude<Item, { type: 'section' | 'panel' }>
   // A press on a heading opens it and closes the other; then its rows fade in and the list makes room (`fold/`).
   let pressedAt = $state(0)
   const open = $derived((void pressedAt, folds.openOn(screen.id)))
@@ -229,7 +229,7 @@
       saves && 'save-list [@container(max-height:16em)]:py-[5px]! [@container(max-height:16em)]:gap-[10px]!',
     ]}
     aria-label={screen.title ? $t(screen.title) : undefined}
-    use:shape={{ corner: host.look.corners.card, curved }}
+    use:shape={{ corner: host.look.corners.card, curved, skin: screen.skin }}
     use:enter={'card'}
   >
     {#if screen.title}
@@ -270,6 +270,15 @@
               {/each}
             {/snippet}
           </Section>
+        {:else if item.type === 'panel'}
+          <div
+            class="relative isolate flex flex-none flex-col gap-5 p-[10px] [&>.shape_.body]:fill-page"
+            use:shape={{ corner: host.look.corners.card, skin: item.skin }}
+          >
+            {#each item.items.filter((one) => shows(one, now)) as one, j (one.id ?? j)}
+              {@render row(one, one.type === 'button' && one.main === true)}
+            {/each}
+          </div>
         {:else if item !== pinned}
           {@render row(item, i === mainIndex)}
           {#if host.local && item.type === 'button' && item.does === 'resume'}

@@ -100,7 +100,8 @@ export function screenCheck(parts: Parts): Check {
             await document.fonts.ready
             signal.throwIfAborted()
             flushSync()
-            result.push(...measure(root, { screen, size, language }))
+            // oxlint-disable-next-line no-await-in-loop -- decode this screen's skins before unmounting it
+            result.push(...(await measure(root, { screen, size, language })))
           } finally {
             signal.removeEventListener('abort', close)
             if (root.isConnected) close()

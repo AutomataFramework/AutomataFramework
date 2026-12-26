@@ -45,7 +45,8 @@ const lists: Partial<Record<Extract<Item, { type: 'list' }>['from'], (now: Now) 
 /** Whether a row shows now. A drop-down shows while its own `when` holds and one of its rows shows. */
 export function shows(item: Item, now: Now): boolean {
   const device = deviceShows(item.when, now.has)
-  if (item.type === 'section') return device !== false && item.items.some((row) => shows(row, now))
+  if (item.type === 'section' || item.type === 'panel')
+    return device !== false && item.items.some((row) => shows(row, now))
   if (item.type === 'slider' && item.setting === 'rumbleStrength' && !now.has.canRumblePad) return false
   if (device !== undefined) return device
   if (item.type === 'steps') return item.when !== 'sharp-screen' || now.sharpScreen
@@ -77,6 +78,6 @@ export function rowNote(
 }
 
 export const controlsList = (item: Item): boolean =>
-  item.type === 'section'
+  item.type === 'section' || item.type === 'panel'
     ? item.items.some(controlsList)
     : item.type === 'list' && ['controls', 'layouts'].includes(item.from)

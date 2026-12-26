@@ -30,3 +30,27 @@
 .automata-shell button:focus-visible {
   outline: none;
 }
+.automata-shell [data-skin] {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  image-rendering: pixelated;
+  border-image-source: var(--face);
+}
+.automata-shell button:focus > [data-skin] {
+  border-image-source: var(--focus-face, var(--face));
+}
+.automata-shell button:focus-visible:has(> [data-skin]) {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.automata-shell button:hover > [data-skin] {
+  border-image-source: var(--hover-face, var(--face));
+}
+.automata-shell button:active > [data-skin] {
+  border-image-source: var(--pressed-face, var(--hover-face, var(--face)));
+}
+.automata-shell button:disabled > [data-skin] {
+  border-image-source: var(--disabled-face, var(--face));
+}

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### A-31c - Skin panels and buttons
+
+- The shell exports `NineSlice`. Set `theme.skins.panel` and `theme.skins.button` for the shell or choose a named `skin` on a screen, panel or button.
+- Use `automata check` to catch unknown skins and button pictures of different sizes. In development, `screens.check` measures text contrast over the skin.
+
+<!-- Public API: 1f7552629321ffcb198d551135a97672eb256d87a2bb9cf3c5dc92e4bf26157e -->
+
 ### A-30c - Try changes in a running development game
 
 - Use `feel.preview`, `animation.preview` and `access.preview` to try an impact, pose or player settings for this connection.

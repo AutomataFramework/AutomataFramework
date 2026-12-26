@@ -25,6 +25,7 @@ export function previewLink(log: string): string | null {
 
 // Table order breaks ties between examples. Package defaults apply only when no example matches.
 const routes = Object.entries({
+  'examples/beacon-bay/': '/beacon-bay/',
   'scripts/check-base-figure-3d.': '/figure/',
   'scripts/prepare-base-figure-3d.': '/figure/',
   'packages/create-automata/template-3d/': '/starter-3d/',
@@ -451,6 +452,11 @@ async function build(to: string): Promise<void> {
   rmSync(to, { recursive: true, force: true })
   mkdirSync(to, { recursive: true })
   cpSync(built, to, { recursive: true })
+  const { addBay } = await import('../packages/shell/tests/lib/beacon-bay.ts')
+  const bay = join(to, 'beacon-bay')
+  cpSync(built, bay, { recursive: true })
+  addBay(bay)
+  setRoundSeconds(bay)
   const { addPack } = await import('../packages/shell/tests/lib/pack.ts')
   const { plusGame } = await import('../packages/shell/tests/lib/difficulty.ts')
   const levels = join(to, 'levels')

@@ -5,6 +5,21 @@ files. Formats may change.
 
 Online recovery keeps held controls quiet until the player releases them. Older recovery frames without a mask resume with the original inputs.
 
+## Skin a screen
+
+The [Beacon Bay theme](../../examples/beacon-bay/theme.json) gives every panel a brass frame and every button a blue face.
+Its [menu](../../examples/beacon-bay/menu.json) sets `"skin": "sunrise"` on Set sail and groups the picture inside a
+`panel` item with its own `items`. A screen can also set `skin` on its outer card.
+
+Each entry in `theme.skins` is a `NineSlice`. List its `picture` and any `states` as image assets.
+Measure `edges` in source pixels from the top, right, bottom and left. Set `scale` to a positive integer
+or omit it to fit the largest whole multiple of the picture. Corners keep that scale. The middle and
+edges stretch by default. Choose `repeat` to centre and tile them or `round` to fit complete tiles.
+A button can switch pictures on `hover`, `pressed`, `disabled` and `focus`. Keep every picture the same size.
+
+Run `automata check` to catch unknown skin names and mismatched pictures. In development, `screens.check`
+checks text against the skin underneath it. Labels remain selectable by assistive technology.
+
 ## Drawing an extension
 
 List the extension name in `automata.json` and pass its descriptor and matching UI together.

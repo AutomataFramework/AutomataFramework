@@ -347,25 +347,39 @@ test('a correction keeps earlier particles and rebuilds identical bursts once ea
   renderer.destroy()
 })
 
+const shakingGame = defineGame({
+  command: (simulation) => shake(simulation, 0.7),
+  systems: { onTick: [(simulation) => shake(simulation, 0.3)] },
+})
+
 test('commands and tick systems share the strongest shake for the tick', async () => {
-  const definition = defineGame({
-    command: (simulation) => shake(simulation, 0.7),
-    systems: { onTick: [(simulation) => shake(simulation, 0.3)] },
-  })
-  const { plan, content } = await engineFor(definition).build()
+  const { plan, content } = await engineFor(shakingGame).build()
   using simulation = createSimulation(plan, content, start)
   step(simulation, [jump, idle()])
   expect(takeFeedback(simulation)).toEqual([{ type: 'shake', strength: 0.7 }])
 })
 
-test('a correction cannot move a second target flash inside the first flash cooldown', async () => {
+test.each(['input', 'immediate'])('%s commands share one shake with the live game tick', (mode) => {
+  const live = gameFromPlan(shakingGame)
+  using own = createSimulationHost()
+  const state = newState(live, start, own)
+  if (mode === 'immediate') runCommandsNow(live, state, 0, jump.commands)
+  step(live, state, mode === 'immediate' ? withRunCommands([idle(), idle()], own) : [jump, idle()])
+  expect(takeFeedback(simulationOf(own))).toEqual([{ type: 'shake', strength: 0.7 }])
+})
+
+test('a correction cannot move a second target flash inside the first flash cooldown', () =>
+  checkFlash(20, { amount: 0.2, ticks: 30 }))
+test('a flash without squash stays on cooldown when tick 19 is corrected', () => checkFlash(19))
+
+async function checkFlash(lastTick: number, squash?: { amount: number; ticks: number }) {
   const yard = shared('yard', { guard: { x: 4, y: 5 } })
   const definition = defineGame({
     shared: [yard],
     modules: [
       createFeel({
         ...table,
-        entries: [{ id: 'hit', event: 'hit', flash: { strength: 1 }, squash: { amount: 0.2, ticks: 30 } }],
+        entries: [{ id: 'hit', event: 'hit', flash: { strength: 1 }, ...(squash && { squash }) }],
       }),
     ],
     systems: {
@@ -384,13 +398,15 @@ test('a correction cannot move a second target flash inside the first flash cool
   const renderer = await openRenderer(simulation.plan, { parent: {} as HTMLElement })
   rendererHost(renderer).hitFlash = true
   session.receive({ type: 'idle', place: 1, from: 2, to: 18 })
-  for (let tick = 0; tick <= 20; tick++) session.advance(idle)
+  for (let tick = 0; tick <= lastTick; tick++) session.advance(idle)
   drawFrame(simulation, renderer)
-  expect(feelTarget(renderer, simulation.shared(yard).guard)?.flash).toBeGreaterThan(0)
+  const flash = () => feelTarget(renderer, simulation.shared(yard).guard)?.flash
+  if (lastTick === 20) expect(flash()).toBeGreaterThan(0)
+  else expect(flash() ?? 0).toBe(0)
   session.receive({ type: 'inputs', place: 1, from: 19, list: [jump], at: 17 })
   session.advance(idle)
   expect(session.rollbacks).toBe(1)
   drawFrame(simulation, renderer)
-  expect(feelTarget(renderer, simulation.shared(yard).guard)?.flash).toBe(0)
+  expect(flash()).toBe(0)
   renderer.destroy()
-})
+}

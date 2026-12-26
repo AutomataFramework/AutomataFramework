@@ -1,4 +1,4 @@
-import type { Feedback } from '@automataframework/core'
+import { clampLength2D, type Feedback } from '@automataframework/core'
 import type { Settings } from '../../settings/settings.ts'
 
 import { sidesFrom2D } from '../../touch-layout/edge-pointer.ts'
@@ -39,10 +39,7 @@ export function createFeelDisplay() {
       if (strongest) {
         const [x, y, z] = strongest.direction
         const prior = remainingKick(now)
-        const across = prior.x + x * strongest.strength
-        const down = prior.y + (y || -z) * strongest.strength
-        const scale = Math.max(1, Math.hypot(across, down))
-        kick = { x: across / scale, y: down / scale }
+        kick = clampLength2D({ x: prior.x + x * strongest.strength, y: prior.y + (y || -z) * strongest.strength }, 1)
         kicked = now
       }
       if (shake) {
@@ -50,7 +47,8 @@ export function createFeelDisplay() {
         shaken = now
       }
     },
-    frame(now: number, tick: number, settings: Options, suppressShake = false, width = 0) {
+    frame(now: number, tick: number, settings: Options, suppressShake = false, clientWidth = 0, scale = 1) {
+      const width = clientWidth / (scale || 1)
       const motion = 1 - settings.motion / 2
       const light = settings.hitFlash ? motion : 0
       const distance = suppressShake ? 0 : ((8 * remaining(now) ** 2 * settings.shakeStrength) / 100) * motion
@@ -58,10 +56,13 @@ export function createFeelDisplay() {
       const offset = remainingKick(now)
       const angle = (now - shaken) * 0.15
       const fade = Math.max(0, 1 - (now - flashed) / 300)
+      const x = distance * Math.cos(angle) + impulse * offset.x
+      const y = distance * Math.sin(angle) + impulse * offset.y
       if (death && (tick < death.at || tick >= death.at + death.ticks)) death = undefined
       return {
-        x: distance * Math.cos(angle) + impulse * offset.x,
-        y: distance * Math.sin(angle) + impulse * offset.y,
+        x,
+        y,
+        translate: scale && (x || y) ? `${x * scale}px ${y * scale}px` : '',
         sides,
         flash: peak * fade * light,
         band: peak < 0.5 ? 4 : 9,

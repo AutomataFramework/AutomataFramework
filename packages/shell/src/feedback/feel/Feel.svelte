@@ -45,12 +45,11 @@
         hints.tick(),
         settings,
         hints.shakesItself?.(),
-        picture.clientWidth / (hints.view().scale || 1),
+        picture.clientWidth,
+        hints.view().scale,
       )
       frame = next
-      const { x, y } = next
-      const scale = x || y ? hints.view().scale : 0
-      picture.style.translate = scale ? `${x * scale}px ${y * scale}px` : ''
+      picture.style.translate = next.translate
       pending = next.running && !clock?.filming() ? requestAnimationFrame(draw) : 0
     }
     function receive(items: Feedback[]) {

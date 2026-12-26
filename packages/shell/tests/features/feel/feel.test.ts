@@ -99,3 +99,10 @@ test('overlapping kicks stay within one screen width', () => {
   expect(x).toBeCloseTo(-y)
   expect(Math.hypot(x, y)).toBeCloseTo(100)
 })
+
+test('a zero view scale keeps the kick finite and clears the picture translation', () => {
+  const feel = createFeelDisplay()
+  feel.add([{ type: 'kick', strength: 0.02, direction: [1, 0, 0] }], 0)
+  expect(feel.frame(0, 0, full, false, 400, 2)).toMatchObject({ x: 4, translate: '8px 0px' })
+  expect(feel.frame(0, 0, full, false, 400, 0)).toMatchObject({ x: 8, translate: '' })
+})

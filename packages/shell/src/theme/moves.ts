@@ -122,7 +122,8 @@ function button(event: Event): HTMLElement | null {
 
 /** Presses or lets go of a button: it moves to its new size. */
 function set(node: HTMLElement | null, transform: string): void {
-  if (node) moveTo(node, getComputedStyle(node).transform, transform, milliseconds.press)
+  if (node && !node.querySelector(':scope > [data-skin]'))
+    moveTo(node, getComputedStyle(node).transform, transform, milliseconds.press)
 }
 
 /**

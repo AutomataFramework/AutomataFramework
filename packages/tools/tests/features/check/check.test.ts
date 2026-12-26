@@ -1,4 +1,5 @@
 // Criterion 23 and review focus 5: the theme's contrast, keys, every word in every language, and the skills in step.
+import { encodePng } from '@automataframework/art'
 import { expect, test } from 'bun:test'
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -280,4 +281,45 @@ test('check: short palettes and marks warn without failing, dark surfaces fail w
   expect(dark.said).toContain('normal Player 4 colour #a21caf on page #1e2b55')
   expect(dark.said).toContain('blue Player 4 colour #1f2937 on button #202020')
   expect(dark.said).toContain('at least 3 to 1')
+})
+
+test('A-31c check resolves nested skin names and compares state pictures in pixels', async () => {
+  const dir = gameWith('#000000')
+  const publicFile = (name: string) => JSON.parse(readFileSync(join(dir, 'public', name), 'utf8'))
+  const manifest = publicFile('automata.json')
+  const theme = publicFile('config/theme.json')
+  const menu = publicFile('screens/menu.json')
+  const picture = (id: string, width: number, height: number) =>
+    writeFileSync(join(dir, 'public', id + '.png'), encodePng(width, height, new Uint8Array(width * height * 4)))
+  for (const id of ['face', 'hot']) manifest.assets.push({ id, kind: 'image', path: id + '.png' })
+  picture('face', 14, 16)
+  picture('hot', 16, 14)
+  write(dir, 'public/automata.json', manifest)
+  theme.skins = {
+    brass: {
+      picture: 'face',
+      edges: { top: 3, right: 3, bottom: 3, left: 3 },
+      states: { hover: 'hot', pressed: 'face', focus: 'face', disabled: 'face' },
+    },
+  }
+  write(dir, 'public/config/theme.json', theme)
+  const button = { ...menu.items[0], skin: 'stone' }
+  const panel = { type: 'panel', id: 'group', skin: 'paper', items: [button] }
+  menu.items = [panel]
+  write(dir, 'public/screens/menu.json', menu)
+  const bad = await cli(dir, ['check'])
+  expect(bad.code).toBe(1)
+  expect(bad.said).toContain('Unknown skin "paper"')
+  expect(bad.said).toContain('Unknown skin "stone"')
+  expect(bad.said).toContain('16 × 14')
+  expect(bad.said).toContain('14 × 16')
+  panel.skin = button.skin = 'brass'
+  write(dir, 'public/screens/menu.json', menu)
+  picture('hot', 14, 16)
+  expect((await cli(dir, ['check'])).said).toBe('All good. The game is ready to play.')
+  theme.skins.brass.states.disabled = 'absent'
+  write(dir, 'public/config/theme.json', theme)
+  const missing = await cli(dir, ['check'])
+  expect(missing.code).toBe(1)
+  expect(missing.said).toContain('absent')
 })

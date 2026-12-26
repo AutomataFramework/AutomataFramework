@@ -1,9 +1,29 @@
+import { drawSkin, type Skin } from './skin.ts'
 import { shapePath } from './corner.ts'
 import type { Curved } from './corner.ts'
 
 const ns = 'http://www.w3.org/2000/svg'
 
-export type ShapeSize = { size: number; steep: number }
+export type ShapeSize = { size: number; steep: number; skin?: (name?: string) => Skin | undefined }
+type Options = { corner: ShapeSize; curved?: Curved; skin?: string | undefined }
+
+export function shape(node: HTMLElement, options: Options) {
+  const paint = (value: Options): { update?(value: Options): void; destroy(): void } => {
+    const skin = value.corner.skin?.(value.skin)
+    return skin ? drawSkin(node, skin) : drawShape(node, value)
+  }
+  let drawing = paint(options)
+  return {
+    update(next: Options) {
+      if (options.skin !== next.skin || options.corner.skin !== next.corner.skin) {
+        drawing.destroy()
+        drawing = paint(next)
+      } else drawing.update?.(next)
+      options = next
+    },
+    destroy: () => drawing.destroy(),
+  }
+}
 
 /**
  * Draws a part's shape behind its content: an SVG with two paths, the body (filled from a token by the part's own
@@ -11,7 +31,7 @@ export type ShapeSize = { size: number; steep: number }
  * focus from a keyboard). A `ResizeObserver` draws it again when the part changes size. `corner` is in `em` of the
  * part's own font size.
  */
-export function shape(node: HTMLElement, options: { corner: ShapeSize; curved?: Curved }) {
+function drawShape(node: HTMLElement, options: Options) {
   let current = options
   const svg = document.createElementNS(ns, 'svg')
   svg.setAttribute('class', 'shape absolute inset-0 size-full overflow-visible pointer-events-none -z-1')
@@ -35,7 +55,7 @@ export function shape(node: HTMLElement, options: { corner: ShapeSize; curved?: 
   watcher.observe(node, { box: 'border-box' })
   draw()
   return {
-    update(next: { corner: ShapeSize; curved?: Curved }): void {
+    update(next: Options): void {
       current = next
       draw()
     },

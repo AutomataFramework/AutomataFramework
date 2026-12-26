@@ -2044,6 +2044,7 @@
     "Flow",
     "Hud",
     "HudPiece",
+    "NineSlice",
     "Overlay",
     "Screen",
     "SelectFile",

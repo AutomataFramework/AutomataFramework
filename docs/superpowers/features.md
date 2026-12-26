@@ -24,6 +24,15 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Detect a broken save migration | `packages/tools/tests/features/commands/test-states.test.ts` | "check migrates every old save and rejects damage, the wrong version and mismatched expectations" |
 | Reproduce a two-player match on a delayed connection | `packages/shell/tests/features/online-play/preview.test.ts` | "two previews reproduce packet loss, corrections and the same confirmed game" |
 
+## Panel and button skins
+
+| Journey | Test | Title |
+| --- | --- | --- |
+| Keep the unskinned menu unchanged | `packages/shell/tests/journeys/skins.spec.ts` | "A-31c a theme without skins leaves every menu pixel unchanged" |
+| Resize the [Beacon Bay menu](../../examples/beacon-bay/menu.json), interact and measure text contrast | `packages/shell/tests/journeys/skins.spec.ts` | "A-31c Beacon Bay keeps pixel corners, swaps button faces and checks ink on skin pixels" |
+| Check skin names and state image dimensions | `packages/tools/tests/features/check/check.test.ts` | "A-31c check resolves nested skin names and compares state pictures in pixels" |
+| Validate the edges and scale | `packages/shell/tests/features/formats/feedback.test.ts` | "A-31c slices use whole picture edges and a positive whole scale" |
+
 ## Development bridge
 
 | Journey | Test | Title |

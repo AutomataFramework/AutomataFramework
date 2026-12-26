@@ -1,3 +1,4 @@
+import { skinProblems } from './skins.ts'
 import { readerFor } from '../check-models/read-model.ts'
 import { fileProblems } from '../check-content/packages/extensions.ts'
 import { join } from 'node:path'
@@ -101,6 +102,7 @@ export const check = {
       ...hudProblems(files, gated.extensions),
       ...ruleProblems(files, gated.extensions, io.say),
       ...sectionProblems(files),
+      ...(checked ? skinProblems(io.cwd, checked, files) : []),
       ...playProblems(files),
       ...multiplayerProblems(files, io.say, words),
       ...startProblems(io.cwd),

@@ -1,0 +1,7 @@
+.automata-shell .view:has(.picture[src$='bay/bay.png']) > .scrim {
+  background: #122741 url('./night.png') 20% center / cover;
+  image-rendering: pixelated;
+}
+.automata-shell img.picture[src$='bay/bay.png'] {
+  image-rendering: pixelated;
+}

@@ -40,9 +40,10 @@ for (const api of ['webgpu', 'webgl2'] as const)
     close(hole!, wall(false, 0))
     close(screen!, [231, 92, 33])
     expect(bloom![0]).toBeGreaterThan(screen![0]!)
-    expect(result.lowered).toMatchObject([{ from: 'lit', to: 'unlit', pass: 'shading' }])
+    expect(result.lowered).toEqual([])
     expect(result.restored).toEqual([])
-    close(result.physical, result.unlit)
+    expect(result.physical).not.toEqual(result.unlit)
+    expect(result.physical[0]).toBeGreaterThan(result.distant[0]!)
     for (const [input, output] of result.palette) {
       const sample = oklab('#' + input.map((byte) => byte.toString(16).padStart(2, '0')).join(''))
       const distance = (ink: string) => oklab(ink).reduce((sum, value, index) => sum + (sample[index]! - value) ** 2, 0)
@@ -88,6 +89,25 @@ for (const api of ['webgpu', 'webgl2'] as const)
     const canvas = page.locator('canvas[data-ready=yes]')
     await canvas.waitFor()
     const box = (await canvas.boundingBox())!
+    // An inactive pointer cannot be captured. The next real drag must still work.
+    await canvas.dispatchEvent('pointerdown', { pointerId: 99, clientX: box.x + 48, clientY: box.y + 48 })
+    async function interrupt(end: 'pointercancel' | 'pointerup') {
+      await canvas.evaluate((element: HTMLCanvasElement, type) => {
+        element.addEventListener(
+          'pointerdown',
+          (event) => {
+            element.dispatchEvent(new PointerEvent(type, { pointerId: event.pointerId }))
+          },
+          { once: true },
+        )
+      }, end)
+      await page.mouse.move(box.x + 48, box.y + 48)
+      await page.mouse.down()
+      await page.mouse.move(box.x + 56, box.y + 48)
+      await page.mouse.up()
+    }
+    await interrupt('pointercancel')
+    await interrupt('pointerup')
     await page.mouse.move(box.x + 48, box.y + 48)
     await page.mouse.down()
     await page.mouse.move(box.x + 24, box.y + 48)

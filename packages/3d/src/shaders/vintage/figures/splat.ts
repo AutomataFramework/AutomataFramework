@@ -21,7 +21,7 @@ import { figureColour, figureInputs, figureVertex } from './figure.ts'
 
 export const vintageSplat: ShaderSource = {
   name: 'vintage splat',
-  features: ['DEPTH_ONLY', 'UNLIT'],
+  features: ['ORTHOGRAPHIC', 'DEPTH_ONLY', 'UNLIT'],
   parameters: [],
   inputs: figureInputs,
   build(context) {
@@ -69,6 +69,8 @@ export const vintageSplat: ShaderSource = {
           tint.rgb.mul(figureTint(data.draw)),
           false,
           context.choice.features.includes('UNLIT'),
+          undefined,
+          context.choice.features.includes('ORTHOGRAPHIC'),
         )
       })(),
     }

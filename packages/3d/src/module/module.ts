@@ -1,3 +1,5 @@
+import { cameraState3D } from '../camera-rig/rig.ts'
+import { path3D } from '../camera-content/path.ts'
 import { sprite3D } from '../scene/sprite-entity.ts'
 import { attachedTo3D, heldSocket3D, followSockets3D } from '../figure-content/sockets.ts'
 import { rig3D } from '../rig/rig.ts'
@@ -19,13 +21,14 @@ import {
   type ShaderModule,
 } from '@automataframework/core'
 import { commands3D, drawScene3D, drawSprite3D } from '../draw/commands.ts'
-import { camerasKind3D } from '../cameras/settings.ts'
+import { camerasKind3D } from '../camera-content/settings.ts'
 import { motionKinds3D } from '../figure-content/motion.ts'
 import { figureKinds3D } from '../figure-content/schema.ts'
 import { effectKinds3D } from '../effects/schema.ts'
 import { builtScene3D } from '../light/built-scene.ts'
 import { sceneFiles3D } from './load.ts'
-import { sceneKinds3D, prop3D, blueprint3D, material3D } from '../scene/schema-entry.ts'
+import { cameraComponents3D } from '../cameras/targets.ts'
+import { prefabKind3D, prop3D, blueprint3D, material3D } from '../scene/schema-entry.ts'
 import { sectorsKinds3D } from '../scene/sectors.ts'
 import type { ResolvedScene3D } from '../scene/resolve.ts'
 import { look3D, atmosphere3D, type LookSettings3D, type Atmosphere3D } from '../look/appearance-settings.ts'
@@ -62,7 +65,7 @@ const kinds: readonly ContentKind[] = Object.freeze([
   figureKinds3D.figure3D,
   ...Object.values(motionKinds3D),
   scene3D,
-  sceneKinds3D.prefab3D,
+  prefabKind3D({ components: cameraComponents3D }),
   prop3D,
   blueprint3D,
   material3D,
@@ -71,6 +74,7 @@ const kinds: readonly ContentKind[] = Object.freeze([
   effectKinds3D.effects3D,
   coreKinds.emitter,
   camerasKind3D,
+  path3D,
   ...Object.entries(sectorsKinds3D).map(([name, schema]) => ({ name, schema, format: 1, path: 'content' })),
 ])
 
@@ -144,7 +148,7 @@ export function module3D<Source extends ShaderModule = ShaderModule>(
       engine
         .kinds(...kinds, coreKinds.clip2D, coreKinds.palette, coreKinds.pipelines, coreKinds.shader)
         .traits(sprite3D, rig3D, pose3D, clips3D, attachedTo3D, heldSocket3D)
-        .shared(render3D, commands3D, ...(subjects?.keys ?? []))
+        .shared(render3D, commands3D, cameraState3D, ...(subjects?.keys ?? []))
         .subjects(...(subjects ? [subjects.finder] : []))
         .systems({
           onTick: [group('follow sockets 3D', [followSockets3D], { phase: 'late' })],

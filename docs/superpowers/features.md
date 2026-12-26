@@ -31,6 +31,7 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Draw a prefab clip, shape and label with selection outside capture | `packages/2d/tests/features/run/webgpu.spec.ts` | "A-25g the stage draws prefab clips, shapes and labels and keeps selection out of capture" |
 | Drag a light on a lit 2D stage | `packages/3d/tests/features/sprites/stage.spec.ts` | "A-25g a Studio handle moves a stage light outside the captured picture on" |
 | Check a scene for unregistered physics components | `packages/tools/tests/features/check/scene-2d.test.ts` | "check names unregistered physics components on 2D objects" |
+| Override one axis on a prefab child with no position | `packages/2d/tests/scene.test.ts` | "a one-axis override starts the omitted axis at zero before the parent transform" |
 | Edit a 2D prefab in play and preserve each copy’s overrides | `packages/2d/tests/scene.test.ts` | "a live prefab edit reaches both copies and keeps nested overrides and run changes" |
 | Roll back a change to a 2D scene object | `packages/2d/tests/scene.test.ts` | "rolling back and replaying a change to one copy gives the same hash" |
 | Draw a player between ticks in 2D | `packages/2d/tests/module.test.ts` | "store paths blend from the last tick while list items draw in place with one note" |
@@ -206,11 +207,17 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Blend translucent rain over the sky | `packages/core/tests/features/render/programs.spec.ts` | "translucent rain leaves only uncovered sky in destination alpha" |
 | Check [blue clay](../examples/blue-clay.json) and compare stock surfaces in both looks | `tests/material-kinds.test.ts` | "all 22 materials pack the same vertices and uniforms for both looks and every wear level" |
 | Repair colour previews and locate an unregistered shader | `packages/tools/tests/features/check/materials.test.ts` | "check repairs swatches once and refuses ambiguous suns and unknown shaders" |
-| Switch the lighthouse and reflected light at [Lantern Bay](../../examples/lit2d/src/main.ts) (`?quality=low` selects low quality) | `packages/3d/tests/features/sprites/harbour.spec.ts` | "A-25c switch the lighthouse and reflected light at" |
+| Switch the lighthouse and reflected light at [Lantern Bay](../../examples/lit2d/src/main.ts) (`?quality=low` keeps the beacon and doorway lit) | `packages/3d/tests/features/sprites/harbour.spec.ts` | "A-25c switch the lighthouse and reflected light at" |
 | Rotate the phone in Lantern Bay and return to portrait | `packages/3d/tests/features/sprites/harbour.spec.ts` | "A-25c keep the whole harbour framed through a round trip from portrait" |
 | Light [Lantern Bay](../../examples/lit2d/src/main.ts) and match the nearest palette colours | `packages/3d/tests/features/sprites/stage.spec.ts` | "A-25c the stage takes light, haze, shadows and palette colours on" |
 | Light a sprite like a wall in both looks | `packages/3d/tests/features/sprites/sprites.spec.ts` | "A-25k a lit sprite matches a wall in Vintage and Modern on" |
 | Face the camera and keep pixel edges sharp | `packages/3d/tests/features/sprites/sprites.spec.ts` | "A-25k all three billboard modes keep hard texels from three cameras on" |
+| Start a saved camera rig from a preset | `packages/3d/tests/features/camera/rig.test.ts` | "each preset fills ordinary fields, and a label alone changes nothing" |
+| Keep the camera looking down during a blend | `packages/3d/tests/features/camera/rig.test.ts` | "an isometric orbit keeps its pitch through the first and last ticks of a blend" |
+| Light an orthographic view on high quality | `packages/3d/tests/features/look/orthographic.test.ts` | "high quality orthographic nodes pack the light grid beside a single shadow cascade" |
+| Follow a subject along a rail with collision and wall fade | `packages/3d/tests/features/camera/rig.test.ts` | "a rail following a subject stops at walls and fades blocking props" |
+| Keep a box, a splat and sprites the same size at any depth | `packages/3d/tests/features/sprites/sprites.spec.ts` | "A-26 orthographic boxes, splats and all three billboards keep their pixel size on" |
+| Cut through a plan and inspect front and side views | `packages/3d/tests/features/render-graph/graph.spec.ts` | "A-25 keeps overlays out of captures and each pane has its own history" |
 | Pick through a hole in a sprite and see its shadow | `packages/3d/tests/features/sprites/sprites.spec.ts` | "A-25k cutouts, shadows, picking, layers and raw depth on" |
 | Sort two blended sprites around a glass pane | `packages/3d/tests/features/sprites/sprites.spec.ts` | "A-25k Vintage sorts same-atlas sprites across glass by layer and order on" |
 | Keep both figures in view on a phone | `packages/3d/tests/features/sprites/library.spec.ts` | "A-25k frame both figures on load and after each rotation" |

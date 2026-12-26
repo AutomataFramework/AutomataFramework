@@ -33,6 +33,11 @@ export const lightRows = {
   radii: uniformRow(2),
   shadow: uniformRow(3),
   cascades: uniformRow(4),
+  // A parallel view needs one cascade. Its second matrix holds the three cell axes and the grid centre.
+  across: uniformRow(8),
+  up: uniformRow(9),
+  back: uniformRow(10),
+  centre: uniformRow(11),
   eye: uniformRow(20),
   points: uniformRow(21),
 } as const

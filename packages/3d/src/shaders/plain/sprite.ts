@@ -8,7 +8,7 @@ import { retroLight } from '../shared/light.ts'
 
 export const plainSprite: ShaderSource = {
   name: 'plain sprite',
-  features: ['RAW', 'UNLIT', 'LINEAR', 'FADED'],
+  features: ['RAW', 'UNLIT', 'LINEAR', 'FADED', 'ORTHOGRAPHIC'],
   parameters: [],
   inputs: [
     ...spriteInputs,

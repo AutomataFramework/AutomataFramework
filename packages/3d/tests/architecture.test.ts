@@ -60,8 +60,10 @@ const sceneParts = new Set([
   'rig',
   'pose',
   'figure-content',
+  'camera-content',
   'cameras',
   'camera-modes',
+  'camera-rig',
   'effects',
   'light',
   'built-scene',
@@ -189,7 +191,7 @@ test('CAM-2 no workspace package depends on klipp', () => {
     expect(read(resolve(root, '../..', path))).not.toContain('@pmndrs/klipp')
   }
 })
-const cameraParts = new Set(['cameras', 'camera-modes', 'light'])
+const cameraParts = new Set(['camera-content', 'cameras', 'camera-modes', 'camera-rig', 'light'])
 test('CAM-3 and BFY-16 light areas and camera calculations have no platform trig or shared mutable state', () => {
   const problems: string[] = []
   for (const file of files(source).filter(

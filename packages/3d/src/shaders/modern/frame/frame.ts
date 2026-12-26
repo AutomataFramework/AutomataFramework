@@ -3,10 +3,7 @@ import { clipTransform } from '../../shared/slots.ts'
 import { filmSlots, previousClipTransform, type Film } from './slots.ts'
 import {
   Fn,
-  cross,
   distance,
-  dot,
-  element,
   exp,
   float,
   int,
@@ -15,13 +12,12 @@ import {
   screenCoordinate,
   textureLoad,
   textureSize,
-  transpose,
   vec2,
   vec4,
 } from 'three/tsl'
 import type { TextureNode, UniformArrayNode } from 'three/webgpu'
 import type { ShaderContext, ShaderInput } from '@automataframework/core/render'
-import { rows, type Row, type Rows, type Pair, type Scalar, type Triple } from '../../shared/records.ts'
+import { rows, type Rows, type Pair, type Scalar, type Triple } from '../../shared/records.ts'
 
 export const filmInput: ShaderInput = { name: 'film', type: 'vec4', length: filmLength }
 export const pictures = (...names: string[]): ShaderInput[] => names.map((name) => ({ name, type: 'texture' }))
@@ -32,23 +28,7 @@ export const sizeOf = (image: TextureNode) => vec2(textureSize(image, int(0)))
 export const pixelAt = (image: TextureNode) => textureLoad(image, ivec2(screenCoordinate.xy))
 export const onScreen = (uv: Pair) => uv.x.min(uv.y).greaterThanEqual(0).and(uv.x.max(uv.y).lessThanEqual(1))
 
-// Intersect the pixel ray with the depth plane without inverting the projection.
-export const worldPosition = (film: Film, uv: Pair, z: Scalar) =>
-  Fn(() => {
-    const projection = transpose(film.projection)
-    const row = (index: number) => element(projection as never, index) as unknown as Row
-    const x = row(0).sub(row(3).mul(uv.x.mul(2).sub(1)))
-    const y = row(1).sub(row(3).mul(uv.y.mul(-2).add(1)))
-    const depth = row(2).sub(row(3).mul(z))
-    const ray = cross(x.xyz, y.xyz)
-    return cross(y.xyz, depth.xyz)
-      .mul(x.w)
-      .add(cross(depth.xyz, x.xyz).mul(y.w))
-      .add(ray.mul(depth.w))
-      .negate()
-      .div(dot(ray, depth.xyz))
-  })()
-
+export { worldPosition } from '../../shared/view-position.ts'
 export const heightFog = (film: Film, rgb: Triple, eye: Triple, point: Triple) =>
   Fn(() => {
     const h = point.y.sub(eye.y).mul(film.fogFalloff).clamp(-40, 40)
@@ -65,10 +45,11 @@ export const heightFog = (film: Film, rgb: Triple, eye: Triple, point: Triple) =
   })()
 
 const stable = (value: Scalar) => value.abs().lessThan(0.000001).select(0, value)
-export const velocity = (draw: Rows, film: Film, world: Triple, prior: Triple) =>
+export const velocity = (draw: Rows, film: Film, world: Triple, prior: Triple, orthographic = false) =>
   Fn(() => {
     const now = clipTransform(draw).mul(vec4(world, 1))
     const last = previousClipTransform(draw).mul(vec4(prior, 1))
+    if (orthographic) return now.xy.sub(film.jitter).sub(last.xy).mul(vec2(0.5, -0.5))
     const delta = now.xy
       .div(now.w)
       .sub(film.jitter)

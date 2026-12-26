@@ -145,6 +145,8 @@
   "3d/tests/features/sprites/sprites.spec.ts / A-25k all three billboard modes keep hard texels from three cameras on webgpu",
   "3d/tests/features/sprites/sprites.spec.ts / A-25k cutouts, shadows, picking, layers and raw depth on webgl2",
   "3d/tests/features/sprites/sprites.spec.ts / A-25k cutouts, shadows, picking, layers and raw depth on webgpu",
+  "3d/tests/features/sprites/sprites.spec.ts / A-26 orthographic boxes, splats and all three billboards keep their pixel size on webgl2",
+  "3d/tests/features/sprites/sprites.spec.ts / A-26 orthographic boxes, splats and all three billboards keep their pixel size on webgpu",
   "3d/tests/features/sprites/stage.spec.ts / A-25c a standalone stage draws lit sprites unlit and explains once on webgl2",
   "3d/tests/features/sprites/stage.spec.ts / A-25c a standalone stage draws lit sprites unlit and explains once on webgpu",
   "3d/tests/features/sprites/stage.spec.ts / A-25c the stage takes light, haze, shadows and palette colours on webgl2",

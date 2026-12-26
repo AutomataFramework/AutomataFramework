@@ -8,7 +8,17 @@
 - Place a sprite, shape, label, clip, area or light on an object. Use `sceneKind2D` to check registered components. Modules can offer `components2D` schemas, including `body2D` from 2D physics. Unknown components fail content checks. Core shares the sprite, light and override schemas through `sceneFields`.
 - Select an object with an outline mark and pass `move` to `editorModule2D` to receive drag positions. The editor draws outside the captured picture.
 
-<!-- Public API: 2a1ea23bbb292a215605bf7af1afc3876482a1dffee1c4a384fe317987e171ab -->
+<!-- Public API: 7e4f5280d5a07e4906c2e5ee5b600f79af05f9586e0c7c3bc5b28e55207d732a -->
+
+### A-26 · Camera rigs and orthographic views
+
+- Use `cameraRig3D`, `useCamera3D` and `releaseCamera3D` from `@automataframework/3d/scene` for saved shots, turns and rides along a `path3D`.
+- Negative pitch looks down in every mode. Scene camera settings inherit omitted fields from the rig.
+- Camera files upgrade to format 3. Existing fields of view stay perspective. Choose an orthographic height to keep sizes constant. The checker notes any inactive `body`, `aim` or `extensions`.
+- Pass the result of `cameraMatrices3D` to `projectWithDepth3D` so parallel views report distance in metres. Editor plans can cut away the roof with `cutAt`.
+- Modern lights the 2D stage. Open [Lantern Bay](examples/lit2d/src/main.ts) with `?look=modern` and tap to toggle the lamp.
+
+<!-- Public API: 066caeec54b19d329b98624bcf91a134933a13cb661d135b43e37e5b1f95a920 -->
 
 ### A-26a · Bone sockets
 

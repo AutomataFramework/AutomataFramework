@@ -140,6 +140,7 @@ async function buildCompute(owner: RenderOwner) {
   const scene = owner.texture('scene', { width: 8, height: 8, format: 'rgba8unorm', use: ['read'], filter: 'linear' })
   const steps = [
     ...[16, 64, 256].map((limit) => lightClusters(records.attribute, grid.attribute, limit)),
+    ...[16, 64, 256].map((limit) => lightClusters(records.attribute, grid.attribute, limit, true)),
     countLight(scene.texture, bins.attribute, 4, 4),
     resolveLight(bins.attribute),
   ]

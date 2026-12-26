@@ -1,3 +1,4 @@
+import { distance2D } from '@automataframework/core'
 import type { OverlayMark, Place, Rectangle, Renderer, Vector2D } from '@automataframework/core'
 import type { Quad } from '@automataframework/core/render'
 import { gameArea } from '../camera/projection.ts'
@@ -80,11 +81,15 @@ function drag(canvas: HTMLCanvasElement, targets: Handle[], move: Move) {
     (event) => {
       const box = canvas.getBoundingClientRect()
       const handle = targets.findLast(
-        ({ centre }) => Math.hypot(event.clientX - box.left - centre.x, event.clientY - box.top - centre.y) <= 10,
+        ({ centre }) => distance2D({ x: event.clientX - box.left, y: event.clientY - box.top }, centre) <= 10,
       )
       if (!handle || held) return
-      held = { handle, start: event }
-      canvas.setPointerCapture(event.pointerId)
+      try {
+        canvas.setPointerCapture(event.pointerId)
+      } catch {
+        return
+      }
+      if (canvas.hasPointerCapture(event.pointerId)) held = { handle, start: event }
     },
     options,
   )
@@ -103,12 +108,11 @@ function drag(canvas: HTMLCanvasElement, targets: Handle[], move: Move) {
     },
     options,
   )
-  canvas.addEventListener(
-    'lostpointercapture',
-    (event) => {
-      if (held?.start.pointerId === event.pointerId) held = undefined
-    },
-    options,
-  )
+  function release(event: PointerEvent) {
+    if (held?.start.pointerId === event.pointerId) held = undefined
+  }
+  canvas.addEventListener('pointerup', release, options)
+  canvas.addEventListener('pointercancel', release, options)
+  canvas.addEventListener('lostpointercapture', release, options)
   return () => controls.abort()
 }

@@ -51,7 +51,7 @@ bring it towards the camera. A plane with `receivesLight: false` stays unlit. To
 unless you supply `normalMap`. Without either it faces the camera with a flat normal.
 
 With a look, the default is `unlit`, which takes fog and tone. Set `shading: 'raw'` on a sprite or the module
-to keep its display colours. Modern currently draws lit stage sprites unlit and reports the change in `lowered()`.
+to keep its display colours. Modern also lights stage sprites. Open Lantern Bay with `?look=modern` to see the same harbour under physical light.
 With the 2D module alone, sprites draw unlit and asking for light produces one development warning.
 
 Set the scene's `atmosphere` to an atmosphere file id. To snap colours, import `paletteSnapFilter` from

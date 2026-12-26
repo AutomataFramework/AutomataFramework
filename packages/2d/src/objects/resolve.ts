@@ -75,7 +75,7 @@ export function resolve(scene: Scene, changes: Changes = {}, roots = scene.objec
     const source = item.parent && sources.get(item.parent)
     if (item.parent && !source) throw Error(id + ' has no parent named "' + item.parent + '".')
     const parent = source ? place(source) : undefined
-    const point = item.position2D ?? { x: 0, y: 0 }
+    const point = { x: item.position2D?.x ?? 0, y: item.position2D?.y ?? 0 }
     const delta = parent ? offset(point, parent.rotation, parent.scale) : point
     const plane = item.plane ?? parent?.plane
     if (item.scale === 0) throw Error('Give "' + id + '" a nonzero scale.')

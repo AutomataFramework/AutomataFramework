@@ -4,6 +4,8 @@ import {
   coreKinds,
   type Module,
   type Place,
+  type SimulationView,
+  type Simulation,
   type Renderer,
   group,
   pagePoint2D,
@@ -23,7 +25,12 @@ import {
   uncoveredView2D,
   type Stage2D,
 } from '../renderer/renderer.ts'
-import { drawSet2D, label2D, shape2D, sprite2D, spriteStyle2D } from '../draw/draw.ts'
+import { gameArea, sortLayers, stageUnits } from '../camera/projection.ts'
+import { cameraForFrame, cameraRig2D, cameraState2D, between } from '../camera/rig.ts'
+import { cameras2D } from '../scene/cameras.ts'
+import { tilemap2D } from '../scene/tilemap.ts'
+import { drawTilemap2D, tileBlocks, releaseOldBlocks } from '../draw/tiles.ts'
+import { plane2D, drawSet2D, label2D, shape2D, sprite2D, spriteStyle2D } from '../draw/draw.ts'
 import { loadSpriteShaders } from '../renderer/shader.ts'
 import { loadTextures } from '../draw/sprites.ts'
 import { scene2D } from '../scene/scene.ts'
@@ -42,39 +49,77 @@ export type ModuleOptions2D = {
   filters?: readonly ScreenFilter[]
   filterList?: readonly FilterEntry[]
   pixelArt?: boolean
+  pixelsPerUnit?: number
   canvas?: HTMLCanvasElement
   /** The id of a `scene2D` file. `findSubject` and `changeObject2D` then know its things by name. */
   scene?: string
 }
 
 export function module2D(options: ModuleOptions2D = {}): Module {
+  const units = stageUnits(options.pixelsPerUnit ?? 1)
   const shaders = options.shaders ?? []
   const names = shaders.map((source) => source.name)
-  const subjects = options.scene === undefined ? undefined : sceneSubjects2D(options.scene)
+  const { scene } = options
+  const subjects = scene === undefined ? undefined : sceneSubjects2D(scene)
+  const follow = (simulation: Simulation) => {
+    const camera = scene && simulation.content(scene2D, scene).camera
+    if (camera) cameraRig2D(simulation, camera)
+  }
   return {
     name: '2d',
     offers: { shaders: names },
     build(engine) {
       engine
-        .kinds(scene2D, coreKinds.pipelines, coreKinds.clip2D, ...(names.length ? [shaderKind(names)] : []))
-        .traits(sprite2D, shape2D, label2D, spriteStyle2D)
-        .shared(stage2D, ...(subjects?.keys ?? []))
+        .kinds(
+          scene2D,
+          cameras2D,
+          tilemap2D,
+          coreKinds.pipelines,
+          coreKinds.clip2D,
+          ...(names.length ? [shaderKind(names)] : []),
+        )
+        .traits(sprite2D, shape2D, label2D, spriteStyle2D, plane2D)
+        .shared(stage2D, cameraState2D, tileBlocks, ...(subjects?.keys ?? []))
         .subjects(...(subjects ? [subjects.finder] : []))
         .systems({
+          onTick: scene ? [group('camera 2D', [follow], { phase: 'late' })] : [],
           onPrepare: [
-            group('begin 2D', [(_simulation, renderer) => beginFrame(renderer)], { before: ['*'] }),
+            group('begin 2D', [(simulation, renderer) => prepare(simulation, renderer, options.scene)], {
+              before: ['*'],
+            }),
             drawSet2D,
           ],
           onDraw: [group('present 2D', [present], { after: ['*'] })],
         })
     },
     async openRenderer(renderer) {
-      await open(renderer, options)
+      await open(renderer, options, units)
     },
   }
 }
 
-async function open(renderer: Renderer, options: ModuleOptions2D) {
+const readCamera = ({ simulation, settings }: { simulation: SimulationView; settings: string | undefined }) =>
+  cameraForFrame(simulation, settings)
+
+function prepare(simulation: SimulationView, renderer: Renderer, id?: string) {
+  const live = started(renderer)
+  releaseOldBlocks(renderer)
+  beginFrame(renderer)
+  live.content = simulation.content
+  const scene = id ? simulation.content(scene2D, id) : undefined
+  if (live.planes.scene !== scene) live.planes = sortLayers(scene)
+  live.layer = live.planes.player
+  const source = { simulation, settings: scene?.camera }
+  const camera = readCamera(source)
+  const from = camera && renderer.previous(source, readCamera, 'camera2D')
+  live.camera =
+    from && camera && renderer.tickProgress < 1 && !simulation.shared(cameraState2D).rig.cut
+      ? between(from, camera, renderer.tickProgress)
+      : camera
+  for (const map of scene?.tilemaps ?? []) drawTilemap2D(renderer, map)
+}
+
+async function open(renderer: Renderer, options: ModuleOptions2D, units: ReturnType<typeof stageUnits>) {
   const { parent, manifest } = renderer
   const pixelArt = options.pixelArt ?? renderer.pixelArt ?? false
   const supplied = options.canvas ?? renderer.canvas
@@ -84,7 +129,7 @@ async function open(renderer: Renderer, options: ModuleOptions2D) {
   if (!supplied) canvas.style.position = 'absolute'
   canvas.style.touchAction = 'none'
   canvas.style.imageRendering = pixelArt ? 'pixelated' : 'auto'
-  const live = await startRenderer(renderer, { canvas, width, height })
+  const live = await startRenderer(renderer, { canvas, width, height, pixelArt })
   if (options.filters?.length) live.cards.configure(options.filters, options.filterList)
   if (!supplied) parent.append(canvas)
   const edge = edgeFill(renderer, canvas)
@@ -103,6 +148,7 @@ async function open(renderer: Renderer, options: ModuleOptions2D) {
   const stage = renderer.shared(stage2D)
   Object.assign(stage, {
     kind: '2d',
+    ...units,
     canvas,
     stats: live.counter.stats,
     rendererName: () => rendererName2D(renderer),
@@ -191,7 +237,20 @@ function layout(
     edge.show(at, boxWidth, boxHeight)
   }
   return {
-    toPage: (point: Place) => pagePoint2D(point, shown, renderer.parent.getBoundingClientRect()),
+    toPage(point: Place) {
+      const live = started(renderer)
+      const parent = renderer.parent.getBoundingClientRect()
+      if (!live.camera || 'z' in point) return pagePoint2D(point, shown, parent)
+      const area = gameArea(live)
+      return pagePoint2D(
+        {
+          x: drawn.left + (point.x - area.left) * live.camera.zoom,
+          y: drawn.top + (point.y - area.top) * live.camera.zoom,
+        },
+        shown,
+        parent,
+      )
+    },
     /**
      * Shows the game in a box of this size: the part always seen whole inside `keep` (the whole box when left out)
      * and as big as it fits, the rest of the box filled as the game grows.
@@ -227,10 +286,8 @@ function layout(
     /** Where in the game's own pixels a point on the page is: outside the part always seen too (under 0, or past). */
     pointAt(x: number, y: number): [number, number] {
       const at = canvas.getBoundingClientRect()
-      return [
-        drawn.left + ((x - at.left) * drawn.width) / at.width,
-        drawn.top + ((y - at.top) * drawn.height) / at.height,
-      ]
+      const area = gameArea(started(renderer))
+      return [area.left + ((x - at.left) * area.width) / at.width, area.top + ((y - at.top) * area.height) / at.height]
     },
   }
 }

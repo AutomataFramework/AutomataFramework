@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-25b · 2D cameras, planes and tilemaps
+
+- [Follow a runner](packages/2d/README.md#follow-a-runner-through-a-valley) with a saved camera, blend to a shot and hand control back.
+- Set plane order, parallax and haze in a scene. Edit a tile to rebuild its 32 by 32 block.
+- Set `pixelsPerUnit` on `module2D` and convert positions with `stageToWorld` and `worldToStage`. Inspect depth in a separate `layers` pane.
+
+<!-- Public API: ad02e0ea2b602cb364f8e5929efbce154c88f2346c83d260abc856cfa0298a4c -->
+
 ### A-25j · Shared sprite quads and clips
 
 - Set a pivot, flip either axis, tint, choose a filter or cutout, change scale with `pixelsPerUnit`, and order [2D sprites](packages/2d/README.md#draw-a-sprite-at-its-feet). Supply a material shader and its parameters for custom colour.

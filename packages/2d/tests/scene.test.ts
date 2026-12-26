@@ -96,7 +96,7 @@ test('without a scene in module2D the file can be read, and changing it says wha
 
 test('a scene file with a wrong field or two things of one name is refused', async () => {
   const wrong = [
-    { ...yard, planes: [] },
+    { ...yard, planes: [{ id: 'sky' }] },
     { ...yard, objects: [{ id: 'coin', position: { x: 1, y: 2 } }] },
     { ...yard, objects: [{ id: 'coin', position2D: { x: 1 } }] },
     { ...yard, objects: [{ id: 'Gold Coin' }] },

@@ -28,6 +28,14 @@ export async function gameProblems(cwd: string, { files, extensions, content, fi
       const message = error instanceof Error ? error.message : String(error)
       return [{ file: gameFile, line: 1, message, fix: 'Change what the game or its modules list.' }]
     }
+    if (plan.moduleNames.includes('2d') && !plan.moduleNames.includes('3d')) {
+      const lit = /\bshading\s*:\s*['"]lit['"]/
+      if (
+        code.some(({ lines }) => lit.test(lines.join('\n'))) ||
+        files.some((file) => file.kind === 'scene2D' && file.text.match(/"shading"\s*:\s*"lit"/))
+      )
+        say('Note: Drawing a lit sprite unlit. Add module3D with a look to light the stage.')
+    }
     problems.push(...requiredTraitProblems(cwd, plan, code, fix, say))
     if (content) problems.push(...(await playerProblems(cwd, game, content, code, say)))
   }

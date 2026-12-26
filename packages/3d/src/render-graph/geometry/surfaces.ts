@@ -149,6 +149,7 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
     let mesh = meshes.get(vertices)
     const cards = batch && spriteBatch.get(batch)
     if (cards) {
+      if (!physical && cards.items[0]?.stageEye) features.push('ORTHOGRAPHIC')
       if (!cards.nearest) features.push('LINEAR')
       mesh = { geometry: sprites.geometry(cards, physical && batch?.shading === 'unlit') }
     } else if (batch?.instances) {

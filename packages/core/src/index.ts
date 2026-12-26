@@ -145,6 +145,7 @@ export const loadGame = (read: Read, into?: SimulationHost, options: LoadOptions
   loadWith(read, into, { ...options, kinds: { ...coreKinds, ...options.kinds } })
 export type { Manifest, LoadedManifest, ManifestOverride } from './kinds/manifest.ts'
 export { applyOverrides, builtInTags } from './kinds/manifest.ts'
+export { stageCards2D, type CardFrame2D, type StageImage2D, type StageCard2D } from './shared/stage-cards.ts'
 export { palette, type Palette } from './kinds/palette.ts'
 export { messageNotes, type MessageNotes } from './words/message-notes.ts'
 export { pluralCategories, pluralCategoryNames, type PluralCategory } from './words/plurals.ts'

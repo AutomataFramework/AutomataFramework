@@ -9,7 +9,7 @@ import {
   loadAssetBundle,
   group,
   rendererShared,
-  shaderKind,
+  stageCards2D,
   type ContentKind,
   type Module,
   type Renderer,
@@ -135,12 +135,13 @@ export function module3D<Source extends ShaderModule = ShaderModule>(
   const subjects = options.scene === undefined ? undefined : sceneSubjects3D(options.scene)
   return {
     name: '3d',
+    after: ['2d'],
     shaders,
     offers: { shaders: names },
     build(engine) {
       if (!options.looks.length) throw Error('Give module3D at least one look.')
       engine
-        .kinds(...kinds, coreKinds.clip2D, coreKinds.pipelines, shaderKind(names))
+        .kinds(...kinds, coreKinds.clip2D, coreKinds.palette, coreKinds.pipelines, coreKinds.shader)
         .traits(sprite3D, rig3D, pose3D, clips3D, attachTo3D)
         .shared(render3D, commands3D, ...(subjects?.keys ?? []))
         .subjects(...(subjects ? [subjects.finder] : []))
@@ -159,7 +160,9 @@ export function module3D<Source extends ShaderModule = ShaderModule>(
         })
     },
     async openRenderer(renderer) {
-      const { manifest, read, parent, canvas } = renderer
+      const { manifest, read, parent } = renderer
+      const cards = renderer.plan.moduleNames.includes('2d') ? renderer.shared(stageCards2D) : undefined
+      const canvas = cards?.stage?.canvas ?? renderer.canvas
       if (!manifest || !read) throw Error('Opening module3D needs a manifest and a file reader.')
       const drawing = renderer.shared(commands3D)
       const stage = renderer.shared(render3D) as Opened
@@ -177,14 +180,42 @@ export function module3D<Source extends ShaderModule = ShaderModule>(
       }
       const scene = room?.built ?? options.looks.map(definitionOf).find((item) => item?.scene)?.scene
       const appearance = await readAppearance(manifest, read)
+      const filters = await Promise.all(
+        [...(options.filters ?? []), ...(cards?.filters ?? [])].map((filter) =>
+          filter.open ? filter.open(manifest, read) : filter,
+        ),
+      )
       const look = options.look ?? manifest.look3D ?? options.looks[0]!.name
       await openSurface3D(
         renderer,
         { parent, manifest, read, pixelArt: false, ...(canvas && { canvas }) },
-        { ...options, ...(room?.light && { light: room.light }), scene: scene ?? null, look, appearance },
+        {
+          ...options,
+          shaders: [...(options.shaders ?? []), ...(cards?.shaders ?? [])],
+          filters,
+          ...(room?.light && { light: room.light }),
+          scene: scene ?? null,
+          look,
+          appearance,
+        },
         stage,
       )
-      renderer.setStage?.(stage, stage.timeUpdate)
+      if (cards?.stage) {
+        const { fit, limitPixelRatio } = cards.stage
+        Object.assign(cards.stage, {
+          looks: stage.looks,
+          stats: stage.stats,
+          fit(...box: Parameters<typeof fit>) {
+            fit(...box)
+            stage.fit(...box)
+          },
+          limitPixelRatio(cap: number) {
+            limitPixelRatio(cap)
+            stage.limitPixelRatio(cap)
+          },
+        })
+      }
+      renderer.setStage?.(cards?.stage ?? stage, stage.timeUpdate)
     },
   }
 }

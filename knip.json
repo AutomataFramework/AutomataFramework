@@ -4,11 +4,12 @@
     ".": {
       "entry": [
         "scripts/*.ts",
+        "examples/lit2d/src/main.ts",
         "tests/**/*.test.ts",
         "tests/consumers/*/game.ts",
         "tests/fixtures/external-extension/*.ts"
       ],
-      "project": ["scripts/**/*.ts", "tests/**/*.ts"]
+      "project": ["scripts/**/*.ts", "tests/**/*.ts", "examples/**/*.ts"]
     },
     "packages/*": {
       "entry": ["src/index.ts", "src/bin.ts", "tests/**/*.test.ts", "tests/**/*.spec.ts"],
@@ -64,6 +65,7 @@
         "tests/**/*.test.ts",
         "tests/**/*.spec.ts",
         "examples/hd2d/src/play.ts",
+        "examples/bounce.ts",
         "tests/features/figures/wave.ts",
         "tests/lib/blockout/browser.ts",
         "tests/lib/retro-rooms/browser.ts",

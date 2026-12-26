@@ -135,3 +135,11 @@ test('C12: with words only in areas, a screen that names a word no area has is s
   expect(result.code).toBe(1)
   expect(result.said).toContain('public/screens/win.json, line ' + line + ': It names the word "dragon"')
 })
+
+test('check explains the missing look once when a standalone stage asks for light', async () => {
+  const dir = templateGame()
+  write(dir, 'src/lamps.ts', "export const lamps = [{shading:'lit'},{shading:'lit'}]")
+  const { code, said } = await cli(dir, ['check'])
+  expect(code).toBe(0)
+  expect(said.match(/Add module3D with a look/g)).toHaveLength(1)
+})

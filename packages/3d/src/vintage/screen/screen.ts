@@ -8,9 +8,10 @@ export function gridOffset3D(matrix: Float32Array, width: number, height: number
   const shift = (row: number) => [0, 4, 8].reduce((sum, i) => sum + matrix[i + row]! * matrix[i + 3]!, 0)
   return [Math.round((shift(0) * width) / 2), Math.round((-shift(1) * height) / 2)]
 }
-export function screenData3D(settings: VintageSettings3D, time: number, offset: number[]) {
+export function screenData3D(settings: VintageSettings3D, time: number, offset: number[], stage = false) {
   const { atmosphere, edges, bloom, hybridScreen, lessMotion } = settings
-  const { top: zenith, horizon } = atmosphere.sky
+  // An orthographic stage has its own clear colour. A sky behind it would brighten blended cards.
+  const { top: zenith, horizon } = stage ? { top: [0, 0, 0], horizon: [0, 0, 0] } : atmosphere.sky
   const data = new Float32Array(20 * floatsPerRow)
   gradeData3D(settings.grade ?? { sharpness: 0 }, { lessMotion: !!lessMotion, time }, data.subarray(screenOffset.film))
   data[screenOffset.toneMap] = -1

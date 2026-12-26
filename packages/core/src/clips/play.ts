@@ -12,8 +12,11 @@ export function playClip2D(simulation: Simulation, entity: Entity, clip: string)
   else entity.add(playingClip2D(playback))
 }
 
-export function clipPicture2D(simulation: SimulationView | Simulation, entity: Entity): string | undefined {
-  const playing = entity.get(playingClip2D)
+export function clipPicture2D(
+  simulation: SimulationView | Simulation,
+  entity: Entity | { id: string; since: number },
+): string | undefined {
+  const playing = typeof entity === 'number' ? entity.get(playingClip2D) : entity
   if (!playing) return
   const { frames, loop } = simulation.content(clip2D, playing.id)
   let elapsed = gameTick(simulation) - playing.since

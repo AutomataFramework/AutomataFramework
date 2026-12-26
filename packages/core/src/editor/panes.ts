@@ -68,7 +68,13 @@ export function editorLayer(renderer: Renderer, canvas: HTMLCanvasElement, open:
         views.delete(id)
       }
     function marks(frame: PaneFrame, area: Rectangle, show?: readonly string[]) {
-      const wanted = scene?.marks.filter((mark) => !show || show.includes(mark.layer)) ?? []
+      const wanted: OverlayScene['marks'][number][] = []
+      for (const mark of scene?.marks ?? []) {
+        if (show && !show.includes(mark.layer)) continue
+        if (mark.type === 'outline' && frame.outline) {
+          for (const edge of frame.outline(mark.thing, area)) wanted.push({ ...mark, ...edge })
+        } else wanted.push(mark)
+      }
       if (!wanted.length) return
       function paint(targets?: OverlayTargets) {
         if (serial !== revision) return

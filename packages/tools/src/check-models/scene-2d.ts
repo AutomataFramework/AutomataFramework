@@ -1,4 +1,5 @@
 import type { ContentKind } from '@automataframework/core'
+import { physicsFor } from './physics.ts'
 import { besideOrNext } from '../lib/beside.ts'
 import type { KindMap } from './read-model.ts'
 
@@ -6,6 +7,7 @@ import type { KindMap } from './read-model.ts'
 export async function sceneKinds2DFor(cwd: string): Promise<KindMap> {
   const drawing = await besideOrNext<{
     scene2D?: ContentKind
+    sceneKind2D?(options: { components: Record<string, ContentKind['schema']> }): ContentKind
     cameras2D?: ContentKind
     tilemap2D?: ContentKind
     path2D?: ContentKind
@@ -13,5 +15,7 @@ export async function sceneKinds2DFor(cwd: string): Promise<KindMap> {
   const kinds: KindMap = {}
   for (const kind of [drawing?.scene2D, drawing?.cameras2D, drawing?.tilemap2D, drawing?.path2D])
     if (kind) kinds[kind.name] = kind
+  const components = (await physicsFor(cwd))?.physicsComponents2D
+  if (components && drawing?.sceneKind2D) kinds.scene2D = drawing.sceneKind2D({ components })
   return kinds
 }

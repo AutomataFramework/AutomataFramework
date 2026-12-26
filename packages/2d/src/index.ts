@@ -1,4 +1,4 @@
-export { editorCamera2D, editorModule2D } from './stage/editor.ts'
+export { editorCamera2D, editorModule2D } from './editor/editor.ts'
 export {
   clear2D,
   drawOnPlane2D,
@@ -11,8 +11,16 @@ export {
 } from './renderer/renderer.ts'
 export type { Drawn2D } from './renderer/position.ts'
 export { module2D, type ModuleOptions2D } from './stage/stage.ts'
-export { placeOf2D, scene2D, type Object2D, type Plane2D, type Scene2D, type SceneChange2D } from './scene/scene.ts'
-export { changeObject2D } from './scene/subjects.ts'
+export {
+  placeOf2D,
+  scene2D,
+  sceneKind2D,
+  type Object2D,
+  type Plane2D,
+  type Scene2D,
+  type SceneChange2D,
+} from './scene/scene.ts'
+export { changeObject2D, type SceneFinder2D } from './scene/subjects.ts'
 export { drawSprite2D, type SpriteOptions2D } from './draw/sprites.ts'
 export { drawCircle2D, drawLine2D, drawRect2D } from './draw/shapes.ts'
 export { drawText2D } from './draw/text.ts'

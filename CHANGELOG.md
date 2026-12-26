@@ -9,7 +9,15 @@
 - Add `characterController2D` or `characterController3D` to a scene object. Physics saves its jump and stride progress and triggers jump, landing and footstep events.
 - Set a positive `stepDistance` to change stride length. Existing 3D saves without scene characters keep their layout.
 
-<!-- Public API: fd7d9e1ea46ea02dc259ba34dc7e4169852adeadaa75e2a72cd0692ad47c9aab -->
+<!-- Public API: f8834a43e600b0ce7285347ff5ab5e6cc74a059c46df54f0ff7d8b06eab59866 -->
+
+### A-25g · Edit 2D objects in Automata Studio
+
+- Add parents, planes, visibility, tags and inline prefabs to `scene2D`. Use paths such as `step-0/bulb` to find and move a copy in [Lantern Bay](examples/lit2d/src/main.ts).
+- Place a sprite, shape, label, clip, area or light on an object. Use `sceneKind2D` to check registered components. Modules can offer `components2D` schemas, including `body2D` from 2D physics. Unknown components fail content checks. Core shares the sprite, light and override schemas through `sceneFields`.
+- Select an object with an outline mark and pass `move` to `editorModule2D` to receive drag positions. The editor draws outside the captured picture.
+
+<!-- Public API: 408aef6b8757594c794b7ccd84f4ab8bde3d403aee56477986a910f26212f001 -->
 
 ### A-31a - Start games with a platform host
 

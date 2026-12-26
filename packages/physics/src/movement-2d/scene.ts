@@ -1,4 +1,4 @@
-import type { Scene2D } from '@automataframework/2d'
+import type { Scene2D, SceneFinder2D } from '@automataframework/2d'
 import type { DeepReadonly, Simulation } from '@automataframework/core'
 import type { PhysicsSource } from '../shared/snapshot.ts'
 import { addFloatingCapsule2D } from './movement.ts'
@@ -8,10 +8,16 @@ import { readBody2D } from '../world-2d/settings.ts'
 import { addBody2D, removeBody2D } from '../bodies-2d/bodies.ts'
 import { addTilemapColliders2D } from '../bodies-2d/tiles.ts'
 
+function sceneFinder(source: PhysicsSource) {
+  if ('state' in source)
+    return source.plan.subjects.find(
+      (subject): subject is SceneFinder2D => 'scene2D' in subject && 'sceneObjects' in subject,
+    )
+}
+
 export function activeScene(simulation: Simulation) {
-  const finder = simulation.plan.subjects.find((subject) => 'scene2D' in subject)
-  if (finder && 'scene2D' in finder && typeof finder.scene2D === 'string')
-    return simulation.content<DeepReadonly<Scene2D>>('scene2D', finder.scene2D)
+  const finder = sceneFinder(simulation)
+  if (finder) return simulation.content<DeepReadonly<Scene2D>>('scene2D', finder.scene2D)
 }
 
 export function addSceneBodies2D(source: PhysicsSource, scene: Readonly<Scene2D>): void
@@ -21,23 +27,28 @@ export function addSceneBodies2D(source: PhysicsSource, scene: Readonly<Scene2D>
   const previous = live.scene
   live.planes = scene.planes
   const next = new Map<string, string>()
-  for (const object of scene.objects) {
-    const components = object.components as Readonly<Record<string, unknown>> | undefined
-    const body = components?.body2D
-    const component = components?.characterController2D
+  const finder = sceneFinder(source)
+  // Json fields are already readonly. Avoid recursively mapping their values again.
+  const objects =
+    finder && 'state' in source
+      ? finder.sceneObjects(source, scene as DeepReadonly<Scene2D>)
+      : (scene as Readonly<Scene2D>).objects
+  for (const object of objects) {
+    const body = object.components?.body2D
+    const component = object.components?.characterController2D
     if (!body && !component) continue
     if (body && component) throw Error('A character supplies its own body: ' + object.id)
     const file = component ? characterController2D.parse(component).movement : undefined
     const settings = component ? movement2D(file ? live.content('movement2D', file) : {}) : undefined
     const data = body ? readBody2D(body) : undefined
     const position = object.position2D ?? { x: 0, y: 0 }
-    const record = JSON.stringify([position, data, settings])
+    const record = JSON.stringify([position, object.rotation, data, settings])
     next.set(object.id, record)
     if (live.bodies.has(object.id)) {
       if (previous.get(object.id) === record) continue
       removeBody2D(source, object.id)
     }
-    if (data) addBody2D(source, object.id, data, position)
+    if (data) addBody2D(source, object.id, data, position, object.rotation)
     else {
       const capsule = addFloatingCapsule2D(source, object.id, position, settings)
       live.characters.set(object.id, capsule)

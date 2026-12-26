@@ -1,8 +1,7 @@
 import { spriteComponent, sortingLayers } from './sprite.ts'
 import {
   type ContentKind,
-  type FieldChange,
-  changeEach,
+  sceneFields,
   changeFields,
   contentValue,
   envelope,
@@ -34,15 +33,10 @@ function prefabShape(components: Record<string, zod.ZodType>) {
 export type Scene3D = zod.input<ReturnType<typeof sceneShape>>
 export type Prefab3D = zod.input<ReturnType<typeof prefabShape>>
 
-function changeBodies(change: FieldChange) {
-  const components = changeFields({ body3D: change })
-  const patch = changeFields({ components })
-  const objects = changeEach(changeFields({ components, overrides: changeEach(patch) }))
-  return changeFields({ objects, prefabs: changeEach(changeFields({ objects })) })
-}
-const nameShapes = changeBodies(changeFields({ shapes: withIds('shape') }))
+const nameShapes = sceneFields.changeBodies('body3D', changeFields({ shapes: withIds('shape') }))
 // Both current file formats can contain Rapier names, even in partial prefab overrides.
-const upgradeBodyTypes = changeBodies(
+const upgradeBodyTypes = sceneFields.changeBodies(
+  'body3D',
   changeFields({
     type: (type) => (type === 'fixed' ? 'static' : type === 'dynamic' ? 'rigidbody' : type),
   }),

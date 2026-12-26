@@ -18,6 +18,7 @@ import { white, type Picture } from './pictures.ts'
 import type { openCards } from './cards.ts'
 import type { Rectangle, View } from './fit.ts'
 import { gameArea, gameView, sortLayers, type PictureView } from '../camera/projection.ts'
+import type { Placed } from '../objects/resolve.ts'
 import type { Camera2D } from '../scene/cameras.ts'
 
 export type Stage2D = Stage & {
@@ -55,6 +56,7 @@ type Live = {
   layer: Quad['layer']
   camera?: Camera2D | undefined
   content?: SimulationView['content']
+  drawn?(item: Placed, first: number): void
   beforePresent?(game: PictureView): PictureView
   copyEdge?(): void
   release?(): void

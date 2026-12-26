@@ -185,7 +185,10 @@ export type Systems<GameState = unknown> = LegacySystems<GameState, Simulation<G
   onDraw?: SystemList<DrawSystem>
 }
 export type Module = {
-  readonly offers?: { readonly shaders?: readonly string[] }
+  readonly offers?: {
+    readonly shaders?: readonly string[]
+    readonly components2D?: Readonly<Record<string, ContentKind['schema']>>
+  }
   readonly name: string
   readonly needs?: readonly string[]
   /** Open after these modules when present. */
@@ -200,6 +203,7 @@ export type LoadContext = {
   readonly signal: AbortSignal
 }
 export type Engine = {
+  readonly components2D: Readonly<Record<string, ContentKind['schema']>>
   add(...modules: readonly Module[]): Engine
   systems<GameState = unknown>(systems: Pick<Systems<GameState>, ScheduleName>): Engine
   shared(...keys: readonly Registration[]): Engine

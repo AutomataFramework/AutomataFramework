@@ -172,6 +172,10 @@ export function builder(game: PlanOptions = {}) {
     return engine
   }
   const engine: Engine = {
+    get components2D() {
+      const components = modules.flatMap((module) => Object.entries(module.offers?.components2D ?? {}))
+      return Object.fromEntries(table(components, ([name]) => name, '2D component').values())
+    },
     add(...added) {
       if (stage !== 'adding') throw Error('Add modules before building the engine.')
       for (const module of added) {

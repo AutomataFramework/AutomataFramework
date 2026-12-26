@@ -1,15 +1,7 @@
-import { clamp, field, type ContentPath, type ContentProblem } from '@automataframework/core'
-import { z } from 'zod'
+import { clamp, sceneFields, type ContentPath, type ContentProblem } from '@automataframework/core'
 
 export type LinearColour3D = readonly [number, number, number]
-export const id = z.string().regex(/^[a-z][a-z0-9-]*$/)
-export const hex = z.string().regex(/^#[\da-fA-F]{6}$/)
-const channel = z.number().nonnegative()
-export const linear = z.tuple([channel, channel, channel])
-export const colourFields = {
-  colour: field(hex, { label: 'Colour', control: 'colour' }),
-  linearColour: field(linear.optional(), { label: 'Exact colour', unitless: 'Linear RGB', control: 'vector3D' }),
-}
+export const { id, hex, linear, colourFields } = sceneFields
 
 export function channels(colour: string): LinearColour3D {
   const byte = (index: number) => Number.parseInt(colour.slice(index, index + 2), 16) / 255

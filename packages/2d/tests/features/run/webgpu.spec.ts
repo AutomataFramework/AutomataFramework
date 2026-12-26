@@ -145,3 +145,17 @@ for (const api of ['webgpu', 'webgl2'] as const)
       ],
     })
   })
+
+test('A-25g the stage draws prefab clips, shapes and labels and keeps selection out of capture', async ({ page }) => {
+  await openShaderPage(page)
+  const studio = await loadShaders<typeof import('../../lib/planes.ts')>(page, 'packages/2d/tests/lib/planes.ts')
+  const red = [255, 0, 0]
+  expect(await studio.evaluate((check) => check.studio())).toEqual({
+    ticks: [red, red, [0, 0, 255], red],
+    clean: true,
+    outlined: true,
+    label: true,
+    base: [0, 255, 0],
+    small: [red, [16, 24, 32]],
+  })
+})

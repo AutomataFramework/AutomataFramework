@@ -4,7 +4,6 @@ import {
   type StageCard2D,
   type StageImage2D,
   type Renderer,
-  type SimulationView,
   type Shading,
   type ShaderModule,
   type FilterEntry,
@@ -12,8 +11,8 @@ import {
 } from '@automataframework/core'
 import type { GpuTexture, Quad } from '@automataframework/core/render'
 import { backgroundColor, started, stage2D } from '../renderer/renderer.ts'
-import { gameArea } from '../camera/projection.ts'
-import { sceneObjects } from '../scene/subjects.ts'
+import { gameArea, gameView } from '../camera/projection.ts'
+import type { Placed } from '../objects/resolve.ts'
 
 function position(renderer: Renderer, x: number, y: number, layer: Quad['layer']) {
   const live = started(renderer)
@@ -90,7 +89,7 @@ export function connectCards(
   shared.shaders = options.shaders ?? []
   shared.filters = options.filters ?? []
   shared.read = () => {
-    const { left, top, width, height } = gameArea(live)
+    const { left, top, width, height } = live.beforePresent?.(gameView(live)).area ?? gameArea(live)
     const scene = live.planes.scene
     const cards = live.pool.slice(0, live.used)
     cards.sort((a, b) => (a.layer?.order ?? 0) - (b.layer?.order ?? 0) || a.order - b.order)
@@ -112,12 +111,11 @@ export function connectCards(
   }
 }
 
-export function stageLights(renderer: Renderer, simulation: SimulationView) {
+export function stageLights(renderer: Renderer, objects: Placed[]) {
   const live = started(renderer)
-  const scene = live.planes.scene
-  if (!scene) return []
-  return sceneObjects(simulation, scene).flatMap(({ components, position2D, plane }) => {
-    const component: unknown = (components as Readonly<Record<string, unknown>> | undefined)?.light3D
+  return objects.flatMap(({ components, position2D, plane, visible }) => {
+    if (!visible) return []
+    const component: unknown = components?.light3D
     if (!component) return []
     if (!live.composed) throw Error('Add module3D with a look to use light3D in a 2D scene.')
     const layer = plane ? live.planes.layers.get(plane) : live.planes.player

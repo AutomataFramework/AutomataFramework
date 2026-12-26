@@ -9,7 +9,7 @@ import {
   stepWorld2D,
   restoreWorld2D,
 } from '../world-2d/world.ts'
-import { type PhysicsSettings2D, physicsKinds2D } from '../world-2d/settings.ts'
+import { type PhysicsSettings2D, physicsComponents2D, physicsKinds2D } from '../world-2d/settings.ts'
 import { activeScene, addSceneBodies2D, reloadScene } from './scene.ts'
 import { count, distance, saveCharacters, loadCharacters, movementFiles } from '../shared/characters.ts'
 import { movementSchema2D, type FloatingCapsule2D } from '../world-2d/movement.ts'
@@ -83,6 +83,7 @@ export function physicsModule2D(
   })
   return {
     name: 'physics2D',
+    offers: { components2D: physicsComponents2D },
     build(target) {
       target
         .kinds(physicsKinds2D.physics2D, physicsKinds2D.movement2D)

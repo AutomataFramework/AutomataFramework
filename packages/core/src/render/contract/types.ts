@@ -60,7 +60,7 @@ export type RenderOwner = {
    * Reads a picture back, top row first on both backends. A depth picture comes as three bytes and 255 for each
    * pixel, which `unpackDepth` turns into numbers. A float picture comes as the bytes of its numbers.
    */
-  read(texture: GpuTexture): Promise<Uint8Array>
+  read(texture: GpuTexture, pixel?: { x: number; y: number }): Promise<Uint8Array>
   bytes(): { textures: number; buffers: number }
   /** The run is over. The renderer and the loaded pictures and buffers stay for the next run on the canvas. */
   shutdown(): void

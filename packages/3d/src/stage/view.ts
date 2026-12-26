@@ -1,3 +1,4 @@
+import { pickingView } from '../picking/view.ts'
 import { prepareMaterials } from '../material-draw/instances.ts'
 import { qualityPresets3D } from '../appearance/passes.ts'
 import { passNotes3D } from '../look/notes.ts'
@@ -217,14 +218,20 @@ export function graphView(
           targets.forget()
           first = false
         }
-        afterSolid.set(frame, () => hooks.postSolid(frameTargets, draws))
+        let pick: ReturnType<typeof pickingView> | undefined
+        afterSolid.set(frame, () => {
+          pick = pickingView(owner, frame)
+          hooks.postSolid(frameTargets, draws)
+        })
         graph!.run(frame)
+        pick ??= pickingView(owner, frame)
         compose?.(output)
         hooks.beforePresent(frameTargets)
         renderer.setRenderTarget(null)
         picture.value = targets.get(output).texture
         quad.render(renderer)
         if (!secondary) selection.state()?.end?.()
+        return pick
       } finally {
         materials?.release()
       }

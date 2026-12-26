@@ -1,1 +1,1 @@
-["objects", "scene", "camera", "composition", "renderer", "draw", "stage", "editor"]
+["objects", "scene", "camera", "composition", "picking", "renderer", "draw", "stage", "editor"]

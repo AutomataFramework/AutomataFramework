@@ -52,3 +52,4 @@ export {
   addEffectorEffect2D,
   type Interact2D,
 } from '@automataframework/core'
+export * from './editor/gizmos.ts'

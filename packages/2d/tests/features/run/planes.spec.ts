@@ -1,3 +1,4 @@
+import type * as Picking from '../../lib/picking.ts'
 import { expect, test } from '@playwright/test'
 import { chromium3DLaunchOptions } from '../../../../../tests/lib/chromium-3d.ts'
 import { openShaderPage, loadShaders } from '../../../../../scripts/shaders/page.ts'
@@ -10,6 +11,26 @@ for (const api of ['webgpu', 'webgl2'] as const)
       if (api === 'webgl2')
         await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
       await openShaderPage(page)
+    })
+    test('A-29 solid texels, blended and raw quads, panes and interface priority', async ({ page }) => {
+      const checks = await loadShaders<typeof Picking>(page, 'packages/2d/tests/lib/picking.ts')
+      const result = await checks.evaluate((value) => value.pickCards())
+      const front = ['513', '513'],
+        back = ['4097', '4097']
+      expect(result).toEqual({
+        api,
+        solid: ['513', '4097'],
+        blend: front,
+        behind: back,
+        hidden: back,
+        raw: front,
+        gizmo: 'corner',
+        next: 'object',
+        control: 'pause',
+        pane: '4097',
+        hover: '4097',
+        layers: '12',
+      })
     })
     test('planes mix display bytes, redraw one block and separate at depth without changing the game', async ({
       page,

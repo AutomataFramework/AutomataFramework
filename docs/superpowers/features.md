@@ -212,6 +212,9 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Draw through a stencil mask on either backend | `packages/3d/tests/features/render-graph/seams.spec.ts` | "A-24c masks the same square on WebGPU and WebGL2" |
 | Share a light, tint a batch of boxes and capture a still grade | `packages/3d/tests/features/render-graph/seams.spec.ts` | "A-24c batches 100 tints, shares light and repeats debanding on" |
 | Grade a stage and inspect independent LCD histories in three flat panes | `packages/2d/tests/features/run/webgpu.spec.ts` | "A-25 grades 2D bytes without a tone curve and keeps three LCD histories separate" |
+| Pick sprites and visible owners in either projection, and pick gizmos immediately with outlines or depth fading | `packages/3d/tests/features/picking/picking.spec.ts` | "A-29 owner and sprite picks in both projections" |
+| Pick through clear 2D texels, respect draw order on the nearest plane and give shell controls and gizmos priority | `packages/2d/tests/features/run/planes.spec.ts` | "A-29 solid texels, blended and raw quads, panes and interface priority" |
+| Try every example on the [game cheatsheet](../cheatsheet.md) | `tests/cheatsheet.test.ts` | "A-29 every example on the cheatsheet compiles against the public entries" |
 | Move an editor camera and inspect marks without changing captured pixels | `packages/3d/tests/features/render-graph/graph.spec.ts` | "A-25 keeps overlays out of captures and each pane has its own history" |
 | Check which filters run after the 3D grade | `packages/tools/tests/features/check/looks.test.ts` | "automata check notes a scene filter before grade and leaves display filters alone" |
 | Capture full HD and high-density phone pictures | `packages/tools/tests/features/commands/registry.test.ts` | "shot preserves the three original profiles and accepts full HD and a 390 point phone" |

@@ -16,7 +16,7 @@ import {
   type TextureFormat,
 } from '../../packages/core/src/render.ts'
 import { automataLook } from '../../packages/3d/src/shaders/plain/automata.ts'
-import { quadCard, quadState } from '../../packages/core/src/render/shaders/quad-card.ts'
+import { quadCard, quadOwners, quadState } from '../../packages/core/src/render/shaders/quad-card.ts'
 import { plainCard } from '../../packages/3d/src/shaders/plain/card.ts'
 import { plainLook } from '../../packages/3d/src/shaders/plain/look.ts'
 import { plainMesh } from '../../packages/3d/src/shaders/plain/mesh.ts'
@@ -80,6 +80,7 @@ const modules: Record<string, Module> = {
   automataLook: { source: automataLook, ...step },
   plainLook: { source: plainLook, ...step },
   quadCard: { source: quadCard, targets: [], geometry: () => 'sprite2D', state: quadState },
+  quadOwners: { source: quadOwners, targets: ['rgba8unorm'], geometry: () => 'sprite2D', state: quadState },
   plainSprite: { source: plainSprite, targets: surface, geometry: () => 'sprite2D' },
   vintageSprite: { source: vintageSprite, targets: surface, geometry: () => 'sprite2D' },
   modernSprite: { source: modernSprite, ...forward('sprite2D') },

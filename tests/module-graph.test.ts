@@ -172,3 +172,22 @@ test('source globs follow their files when the stylesheet moves', () => {
   ])
   expect(rewrite('features/page/style.css', "@source '../panel/*.svelte';", moves)).toBe("@source '../menu/*.svelte';")
 })
+
+test('A-29 only the renderer mesh adapter builds indirect trees, outside simulation and bakes', () => {
+  const adapter = 'packages/3d/src/picking/tree.ts'
+  const sources = new Bun.Glob('packages/*/src/**/*.{ts,js,svelte}').scanSync('.')
+  const users: string[] = []
+  for (const sourcePath of sources) {
+    const file = sourcePath.replaceAll('\\', '/')
+    const source = read(file)
+    if (/three-mesh-bvh|\bMeshBVH\b/.test(source)) users.push(file)
+    if (
+      !file.startsWith('packages/3d/src/picking/') &&
+      (/\bonTick\b/.test(source) || !file.startsWith('packages/3d/src/'))
+    )
+      expect(source, file).not.toMatch(/\b(?:meshHit|editorRay3D|meshRays)\b|picking\/tree/)
+  }
+  expect(users).toEqual([adapter])
+  expect(read(adapter).match(/new MeshBVH\(/g)).toHaveLength(1)
+  expect(read(adapter)).toMatch(/new MeshBVH\(geometry, \{ indirect: true \}\)/)
+})

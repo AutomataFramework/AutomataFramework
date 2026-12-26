@@ -65,8 +65,9 @@ export function install(
         const draws = list(matrix, () => {})
         device.setSize(width, height, false)
         view.sync(pipelines, frame.quality)
-        view.draw(draws, shot, frameHooks3D())
+        const pick = view.draw(draws, shot, frameHooks3D())
         return {
+          pick,
           project: project(matrix, pane.area.width, pane.area.height),
           read: async () => ({ ...(await view.read()), find }),
         }

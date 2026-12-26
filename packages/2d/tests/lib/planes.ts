@@ -48,7 +48,7 @@ const camera = {
 
 const block = (first: number) => [first, ...Array(1023).fill(0)]
 
-function files(scene: Scene2D, tile = 1) {
+export function files(scene: Scene2D, tile = 1) {
   const map = {
     format: 1,
     id: 'field',

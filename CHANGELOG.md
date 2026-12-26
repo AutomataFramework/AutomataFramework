@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### A-29 - Pick a visible object or editor handle
+
+- Use `renderer.shared(picking).at(x, y)` in canvas CSS pixels. Pass a pane id for a pane-local pick. Shell controls and gizmos take priority over objects and ground.
+- The [cheatsheet](docs/cheatsheet.md) shows the mesh, image, ray and one-frame gizmo helpers. Editor rays use indirect mesh trees. Game rays and bakes keep their existing paths.
+
+<!-- Public API: b6eb668bd24e7be47e04ae14f0797222b878f03c3d6555f401ec2dc41a3a04b4 -->
+
 ### A-28b - Walking links, obstacles and navigation meshes
 
 - Add a `navigationLink3D` to a sector for a jump, climb, ladder or portal. Give the two ends different positions within 0.5 metres of walkable ground. The builder writes `navigationLinks3D` beside the paths in `world.json`.

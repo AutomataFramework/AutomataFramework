@@ -1,4 +1,5 @@
 import {
+  pickViews,
   motionLevel,
   type Renderer,
   type SimulationView,
@@ -292,6 +293,7 @@ export function nextSprite(
       shader,
     })
   else {
+    delete sprite.entity
     delete sprite.effect
     sprite.options = options
     sprite.layer = live.layer
@@ -317,10 +319,14 @@ export function present(renderer: Renderer): void {
   const { width, height } = live.cards.owner.renderer.domElement
   const motion = motionLevel(renderer)
   const game = gameView(live)
+  const view = live.beforePresent?.(game) ?? game
+  const picks = pickViews(renderer)
+  picks.canvas = renderer.shared(stage2D).canvas
+  picks.main.view = live.cards.pick(live.pool, live.used, view, live.grid ?? { width, height })
   live.cards.draw(
     live.pool,
     live.used,
-    live.beforePresent?.(game) ?? game,
+    view,
     live.background,
     { width, height, milliseconds: renderer.milliseconds, tick: live.frame, tickProgress: renderer.tickProgress },
     { lessMotion: motion > 0, lessFlashing: motion === 2 },

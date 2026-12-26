@@ -84,33 +84,33 @@ async function open(canvas: Canvas, { api }: RenderOwnerOptions): Promise<Render
   const targets = targetSet(texture, () => renderer.info.frame)
 
   const screen = screenPass(renderer)
-  async function readDepth(depth: GpuTexture) {
+  async function readDepth(depth: GpuTexture, pixel?: { x: number; y: number }) {
     const { width, height } = depth.description
     const packed = texture(depth.name + ' as bytes', { width, height, format: 'rgba8unorm', use: ['target', 'copy'] })
     const program = programs.program(depthReader, {}, { depth: { test: false, write: false } })
     screen.draw(program, groups.of([packed]), { picture: depth })
     try {
-      return await read(packed)
+      return await read(packed, pixel)
     } finally {
       packed.destroy()
     }
   }
-  async function read(picture: GpuTexture): Promise<Uint8Array> {
+  async function read(picture: GpuTexture, pixel?: { x: number; y: number }): Promise<Uint8Array> {
     const { description, texture: source } = picture
-    if (isDepth(description.format)) return readDepth(picture)
+    if (isDepth(description.format)) return readDepth(picture, pixel)
     const { width, height, use } = description
     renderer.initTexture(source)
     // The library reads a texture through a target, and a written picture has none.
     const values = await renderer.readRenderTargetPixelsAsync(
       { textures: [source] } as unknown as RenderTarget,
-      0,
-      0,
-      width,
-      height,
+      pixel?.x ?? 0,
+      pixel ? (gpu.api === 'webgl2' && use.includes('target') ? height - 1 - pixel.y : pixel.y) : 0,
+      pixel ? 1 : width,
+      pixel ? 1 : height,
     )
     const bytes = new Uint8Array(values.buffer, values.byteOffset, values.byteLength)
     // WebGL2 keeps a drawn picture bottom row first. A picture that was written keeps the order of its numbers.
-    if (gpu.api === 'webgpu' || !use.includes('target')) return bytes
+    if (pixel || gpu.api === 'webgpu' || !use.includes('target')) return bytes
     const row = bytes.length / height
     const flipped = new Uint8Array(bytes.length)
     for (let line = 0; line < height; line++)

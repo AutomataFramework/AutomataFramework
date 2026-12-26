@@ -12,7 +12,11 @@ function inventory(ids: Iterable<string>) {
     editor: modules.filter((id) => id.includes('/2d/src/editor/') || id.includes('/core/src/editor/')),
     three: modules.filter((id) => id.includes('/three/')).toSorted(),
     threeD: modules.filter(
-      (id) => id.includes('/3d/src/') || id.includes('/@automataframework/3d/') || id.includes('rapier3d'),
+      (id) =>
+        id.includes('three-mesh-bvh') ||
+        id.includes('/3d/src/') ||
+        id.includes('/@automataframework/3d/') ||
+        id.includes('rapier3d'),
     ),
     rapier: modules.some((id) => id.includes('rapier2d')),
   }

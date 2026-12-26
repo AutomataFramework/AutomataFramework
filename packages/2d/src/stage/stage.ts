@@ -3,6 +3,7 @@ import {
   coreKinds,
   stepClips2D,
   sceneActions,
+  picking,
   sceneLighting,
   doorAction,
   stageCards2D,
@@ -85,7 +86,7 @@ export function module2D(options: ModuleOptions2D = {}): Module {
             simulation.trigger(doorChanged, { id, open: opened })
           }),
         )
-        .shared(sceneLighting, stage2D, stageCards2D, cameraState2D, tileBlocks, ...(subjects?.keys ?? []))
+        .shared(picking, sceneLighting, stage2D, stageCards2D, cameraState2D, tileBlocks, ...(subjects?.keys ?? []))
         .subjects(...(subjects ? [subjects.finder] : []))
         .systems({
           onTick: [

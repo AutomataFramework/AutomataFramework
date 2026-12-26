@@ -67,3 +67,7 @@ export {
 } from '@automataframework/core'
 
 export { blendWeights3D } from './animation/blend.ts'
+export * from './primitives/meshes.ts'
+export * from './primitives/rays.ts'
+export { editorRay3D } from './picking/editor.ts'
+export * from './editor/gizmos.ts'

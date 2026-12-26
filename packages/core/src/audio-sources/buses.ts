@@ -1,11 +1,15 @@
-import { type AudioBusLayout, originalBuses } from '../audio-content/layout.ts'
+import { type AudioBusLayout, checkBusRoutes, originalBuses } from '../audio-content/layout.ts'
 import { clamp } from '../numbers/numbers.ts'
 
 export function createBuses(context: BaseAudioContext, layout?: AudioBusLayout) {
-  const rows: AudioBusLayout['buses'] = layout?.buses ?? originalBuses
+  const rows: AudioBusLayout['buses'] = layout && !checkBusRoutes(layout).length ? layout.buses : originalBuses
   const nodes = new Map(rows.map(({ id }) => [id, context.createGain()]))
   const levels = new Map<string, number>()
-  const output = (id: string) => nodes.get(id) ?? nodes.get('master')!
+  const bySetting = new Map<string, GainNode | undefined>()
+  for (const { id, setting } of rows) {
+    if (setting) bySetting.set(setting, bySetting.has(setting) ? undefined : nodes.get(id))
+  }
+  const output = (id: string) => nodes.get(id) ?? bySetting.get(id) ?? nodes.get('master')!
   let muted = false
 
   // AudioParam.value can still reflect the preceding block after a slider change.

@@ -39,44 +39,46 @@ export function newAudioBusLayout(): AudioBusLayout {
 }
 
 const file = 'config/audio.json'
+export function checkBusRoutes({ buses }: AudioBusLayout) {
+  const problems: ContentProblem[] = []
+  const routes = new Map(buses.map(({ id, to }) => [id, to]))
+  if (!routes.has('master'))
+    problems.push({ file, path: ['buses'], message: 'Missing master bus.', fix: 'Add a master bus.' })
+  for (const [index, { id, to }] of buses.entries()) {
+    const path = ['buses', index, 'to']
+    if (id === 'master') {
+      if (to)
+        problems.push({ file, path, message: 'The master bus has an output bus.', fix: 'Remove "to" from master.' })
+    } else if (!to || !routes.has(to)) {
+      problems.push({
+        file,
+        path,
+        message: to ? 'Unknown audio bus "' + to + '".' : 'No output bus for "' + id + '".',
+        fix: 'Route the bus to master or another listed bus.',
+      })
+    } else {
+      const seen = new Set<string>()
+      let next: string | undefined = id
+      while (next && next !== 'master' && !seen.has(next)) {
+        seen.add(next)
+        next = routes.get(next)
+      }
+      if (next === id)
+        problems.push({
+          file,
+          path,
+          message: 'Audio bus cycle: ' + [...seen, id].join(' -> '),
+          fix: 'Route the bus to master.',
+        })
+    }
+  }
+  return problems
+}
+
 export const audioBusLayout = kind<AudioBusLayout>({
   name: 'audioBusLayout',
   format: 1,
   path: file,
   schema,
-  check({ buses }) {
-    const problems: ContentProblem[] = []
-    const routes = new Map(buses.map(({ id, to }) => [id, to]))
-    if (!routes.has('master'))
-      problems.push({ file, path: ['buses'], message: 'Missing master bus.', fix: 'Add a master bus.' })
-    for (const [index, { id, to }] of buses.entries()) {
-      const path = ['buses', index, 'to']
-      if (id === 'master') {
-        if (to)
-          problems.push({ file, path, message: 'The master bus has an output bus.', fix: 'Remove "to" from master.' })
-      } else if (!to || !routes.has(to)) {
-        problems.push({
-          file,
-          path,
-          message: to ? 'Unknown audio bus "' + to + '".' : 'No output bus for "' + id + '".',
-          fix: 'Route the bus to master or another listed bus.',
-        })
-      } else {
-        const seen = new Set<string>()
-        let next: string | undefined = id
-        while (next && next !== 'master' && !seen.has(next)) {
-          seen.add(next)
-          next = routes.get(next)
-        }
-        if (next === id)
-          problems.push({
-            file,
-            path,
-            message: 'Audio bus cycle: ' + [...seen, id].join(' -> '),
-            fix: 'Route the bus to master.',
-          })
-      }
-    }
-    return problems
-  },
+  check: checkBusRoutes,
 })

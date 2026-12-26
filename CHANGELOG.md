@@ -5,9 +5,10 @@
 ### A-27c · Route sound and vary repeated effects
 
 - List an [audio bus layout](docs/examples/audioBusLayout.json) at `config/audio.json`. Each bus follows its output through to `master`. Map `setting` to an existing volume slider. Games without this file keep their four buses.
+- Renaming a file with a fixed path changes its ID in place. Reference nodes for these files carry `fixedPath: true`.
 - Give a sound a `randomizer` source to vary footsteps by weight, pitch and gain. A `playlist` can play in sequence or shuffle, crossfade and loop. Pool and playlist entries name sound definitions, including other sources.
 
-<!-- Public API: 9d25d1ae833e94dd74acc6ede406055f920e068c002ac30b4b2e0a2c68141191 -->
+<!-- Public API: 8efb1fb776bb65913f796802291990fad1bf18b0caa5f3cefb159359a517602e -->
 
 ### A-27b · Pace a game and change its music
 

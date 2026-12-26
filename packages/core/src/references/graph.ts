@@ -9,7 +9,7 @@ import type { ContentKind, ProjectView, Reference } from '../kinds/kind.ts'
 import type { ContentProblem } from '../kinds/problems.ts'
 import { isObject, type Json } from '../lib/json.ts'
 
-export type ReferenceNode = Readonly<Reference & { file: string }>
+export type ReferenceNode = Readonly<Reference & { file: string; fixedPath?: true }>
 export type ReferenceEdge = ReferenceNode & { readonly found: boolean }
 export type CodeMention = { readonly file: string; readonly line: number; readonly id: string }
 export type ReferenceGraph = {
@@ -95,9 +95,11 @@ export function referenceGraph(
     const value = files.get(file)!
     const kind = fileKind(file, value)
     if (!kind) continue
-    if (isObject(value) && typeof value.id === 'string' && kind !== 'messages')
-      nodes.push({ kind, id: value.id, file, path: ['id'] })
     const definition = kinds.get(kind)
+    if (isObject(value) && typeof value.id === 'string' && kind !== 'messages') {
+      const fixed = definition && !definition.path.includes('{id}')
+      nodes.push({ kind, id: value.id, file, path: ['id'], ...(fixed && { fixedPath: true }) })
+    }
     if (!definition) continue
     const refs = fields(definition.schema, value, [])
     if (definition.moreReferences) {

@@ -18,6 +18,8 @@ test('an effect asked to loop plays once, however often it is asked', () => {
   const loop = { id: 'hum', options: { loop: true, bus: 'background' as const } }
   const plan = soundPlan(ticks(3, { 0: [loop], 1: [loop], 2: [loop] }), levels)
   expect(plan).toEqual([{ id: 'hum', at: 0, volume: 0.2 * 0.5, loop: true, fadeIn: false }])
+  const once = { id: 'hum', options: {} }
+  expect(soundPlan([[loop], [once], [loop]], levels).map((play) => play.loop)).toEqual([true, false])
 })
 
 test('music asked every tick plays once; a new track fades in as the old one fades out; a stop fades it out', () => {
@@ -166,4 +168,20 @@ test('a replay mixes the changing layers, cut and resumed positions of a music s
     { id: 'storm', fadeIn: false, fadeOutSeconds: 3 },
     { id: 'waves', offset: plan[0]!.stop, fadeInSeconds: 3 },
   ])
+})
+
+test('a pool containing a looping playlist starts once across repeated ticks', () => {
+  const ask = { id: 'weather', options: {} }
+  const base = { format: 1, kind: 'sound' } as const
+  const pool = [{ id: 'day', sound: 'wind' }]
+  const plan = (loop: boolean, sound = 'gust') =>
+    soundPlan([[ask], [ask], [ask]], levels, undefined, {
+      definitions: [
+        { ...base, id: 'weather', source: { type: 'randomizer', pool } },
+        { ...base, id: 'wind', source: { type: 'playlist', order: 'sequence', loop, sounds: [{ id: 'one', sound }] } },
+      ],
+    })
+  expect(plan(true)).toMatchObject([{ id: 'weather', at: 0, loop: true }])
+  expect(plan(false)).toHaveLength(3)
+  expect(plan(false, 'weather')).toHaveLength(3)
 })

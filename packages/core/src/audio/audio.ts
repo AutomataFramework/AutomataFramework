@@ -174,7 +174,7 @@ export function createAudio(layout?: AudioBusLayout, context: AudioContext | Off
 
   const lengthOf = (id: string): number => bufferOf(id)?.duration ?? 0
   const directors = { music: createDirector(lengthOf), background: createDirector(lengthOf) }
-  type ActiveTrack = { voices: { node: Copy; gain: GainNode }[]; levels: number[]; gain: GainNode }
+  type ActiveTrack = { voices: { node: Copy; gain: GainNode }[]; levels: number[]; envelopes: GainNode[] }
   const tracks: Record<TrackBus, Map<string, ActiveTrack>> = {
     music: new Map(),
     background: new Map(),
@@ -188,15 +188,20 @@ export function createAudio(layout?: AudioBusLayout, context: AudioContext | Off
   ): void {
     for (const order of orders) {
       if ('start' in order) {
-        const envelope = layers && context.createGain()
-        envelope?.connect(buses.output(bus))
+        const envelopes: GainNode[] = []
         const parts = layers ?? [{ sound: order.start, gain: 0 }]
         const sourcesForTrack = parts.map(({ sound, gain }, index) => {
+          const route = definitions.get(sound)?.bus ?? bus
+          const envelope = layers && context.createGain()
+          if (envelope) {
+            envelope.connect(buses.output(route))
+            envelopes.push(envelope)
+          }
           const selection = plans?.get(index)
           if (selection) {
             const level = context.createGain()
             level.gain.value = gain
-            level.connect(envelope ?? buses.output(bus))
+            level.connect(envelope ?? buses.output(route))
             const node = buses.schedule(selection, {
               at: order.at,
               volume: 1,
@@ -207,7 +212,7 @@ export function createAudio(layout?: AudioBusLayout, context: AudioContext | Off
             return { node, gain: level }
           }
           const buffer = bufferOf(sound)!
-          const voice = source(buffer, gain, bus, undefined, envelope)
+          const voice = source(buffer, gain, route, undefined, envelope)
           voice.node.loop = true
           voice.node.start(order.at, order.offset % buffer.duration)
           return voice
@@ -215,21 +220,22 @@ export function createAudio(layout?: AudioBusLayout, context: AudioContext | Off
         tracks[bus].set(order.start, {
           voices: sourcesForTrack,
           levels: parts.map(({ gain }) => gain),
-          gain: envelope ?? sourcesForTrack[0]!.gain,
+          envelopes: layers ? envelopes : [sourcesForTrack[0]!.gain],
         })
       } else if ('fade' in order) {
-        const gain = tracks[bus].get(order.fade)?.gain.gain
-        gain?.cancelScheduledValues(order.at)
-        if (order.until === order.at) {
-          gain?.setValueAtTime(order.to, order.at)
-          continue
-        }
-        gain?.setValueAtTime(order.from, order.at)
-        // The equal-power curve in short straight steps, which every browser ramps the same way.
-        for (let step = 1; step <= fadeSteps; step += 1) {
-          const progress = step / fadeSteps
-          const when = order.at + (order.until - order.at) * progress
-          gain?.linearRampToValueAtTime(fadeLevel(order.from, order.to, progress), when)
+        for (const { gain } of tracks[bus].get(order.fade)?.envelopes ?? []) {
+          gain.cancelScheduledValues(order.at)
+          if (order.until === order.at) {
+            gain.setValueAtTime(order.to, order.at)
+            continue
+          }
+          gain.setValueAtTime(order.from, order.at)
+          // The equal-power curve in short straight steps, which every browser ramps the same way.
+          for (let step = 1; step <= fadeSteps; step += 1) {
+            const progress = step / fadeSteps
+            const when = order.at + (order.until - order.at) * progress
+            gain.linearRampToValueAtTime(fadeLevel(order.from, order.to, progress), when)
+          }
         }
       } else {
         for (const { node } of tracks[bus].get(order.stop)?.voices ?? []) node.stop()

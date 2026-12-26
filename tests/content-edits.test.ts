@@ -29,6 +29,7 @@ const kinds = projectKinds({ ...contentKinds, shader: shaderKind(['studio/ink'])
 /** The kinds whose files are known by their place. */
 const places: Record<string, string> = {
   manifest: 'automata.json',
+  audioBusLayout: 'config/audio.json',
   messages: 'messages/en.json',
   messageNotes: 'messages/notes.json',
 }
@@ -215,13 +216,13 @@ test.each(Object.keys(contentKinds))('two people who edit one %s file keep both 
 })
 
 /** Build each registered kind with the real schemas of its targets. Translation keys identify languages and notes. */
-function linkedGame(name: string) {
+function linkedGame(name: string, original = 'original') {
   const files = new Map<string, Json>()
   const content: Json[] = []
   const assets: Json[] = []
   const add = (kind: string, id: string, asset = false) => {
     const uid = firstUid(kind, id)
-    const path = 'content/' + id + '.json'
+    const path = places[kind] ?? 'content/' + id + '.json'
     if (asset || !kinds.has(kind)) {
       assets.push({ id, uid, kind, path: 'assets/' + id })
       return
@@ -245,7 +246,7 @@ function linkedGame(name: string) {
         assets,
       }),
     )
-  if (name !== 'manifest') add(name, 'original')
+  if (name !== 'manifest') add(name, original)
   top()
   for (;;) {
     const missing = referenceGraph(files, kinds).edges.find((edge) => !edge.found)
@@ -269,3 +270,13 @@ test.each(Object.keys(contentKinds).filter((name) => !['messageNotes', 'messages
     expect(checkProject(after, kinds)).toEqual([])
   },
 )
+
+test('renaming the audio layout keeps the file and manifest path at config/audio.json', () => {
+  const files = linkedGame('audioBusLayout', 'audio')
+  const plan = renameOps(files, referenceGraph(files, kinds), 'audioBusLayout', 'audio', 'renamed')
+  if (!plan.ok) throw Error(JSON.stringify(plan.problems))
+  const after = committed(files, plan.value).files
+  expect(after.get('config/audio.json')).toMatchObject({ id: 'renamed' })
+  expect(after.has('config/renamed.json')).toBe(false)
+  expect(checkProject(after, kinds)).toEqual([])
+})

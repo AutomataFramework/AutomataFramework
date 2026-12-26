@@ -77,10 +77,10 @@ function references(
 
 export const settingsKey = (id: string) => 'content/assets/' + id + '.meta.json'
 
-function keyAfter(file: string, from: string, to: string) {
+function keyAfter({ file, fixedPath }: ReferenceNode, from: string, to: string) {
+  if (fixedPath || file === manifest) return file
   if (file === settingsKey(from)) return settingsKey(to)
   if (file === 'extensions/' + from + '/extension.json') return 'extensions/' + to + '/extension.json'
-  if (file === manifest) return file
   const folder = file.slice(0, file.lastIndexOf('/') + 1)
   return file === folder + from + '.json' ? folder + to + '.json' : file
 }
@@ -107,7 +107,7 @@ export function renameOps(files: ContentFiles, graph: ReferenceGraph, kind: stri
   const listed = rows(files)
   if (graph.nodes.some((other) => other.id === to) || listed.some(({ row }) => row.id === to))
     return refused(file, `The id "${to}" is taken.`)
-  const key = keyAfter(file, from, to)
+  const key = keyAfter(node, from, to)
   if (key !== file && reservedKeys(files).has(folded(key))) return refused(file, `${key} is taken.`)
   const ops: AtomicOp[] = []
   const problem = references(files, graph, ops, node, from, to)
@@ -207,7 +207,7 @@ export function repairOps(
       let suffix = 2
       do {
         name = id + '-' + suffix++
-        key = kind === 'assetSettings' ? settingsKey(name) : keyAfter(file, id, name)
+        key = kind === 'assetSettings' ? settingsKey(name) : keyAfter(node, id, name)
       } while (ids.has(name) || (key !== file && reserved.has(folded(key))))
       ids.add(name)
       put(files, ops, file, node.path, name)
@@ -225,7 +225,7 @@ export function repairOps(
         const problem = references(files, graph, ops, node, old, id)
         if (problem) return problem
       }
-      key = keyAfter(file, old, id)
+      key = keyAfter(node, old, id)
     }
     if (key !== file && reserved.has(folded(key))) return refused(file, `${key} is taken.`)
     reserved.add(folded(key))

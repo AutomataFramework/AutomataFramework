@@ -33,6 +33,15 @@ export type Played = {
   gains?: { at: number; gain: number }[]
 }
 
+function loops(id: string, definitions: ReadonlyMap<string, SoundFile>, seen = new Set<string>()): boolean {
+  const source = definitions.get(id)?.source
+  if (!source || seen.has(id)) return false
+  seen.add(id)
+  if (source.type === 'playlist' && source.loop) return true
+  const entries = source.type === 'playlist' ? source.sounds : source.pool
+  return entries.some(({ sound }) => loops(sound, definitions, seen))
+}
+
 /**
  * Where each sound of the round goes in its video, from what each tick asked for (`asks`, one list a tick). Effects
  * play at their tick; a looping one once. Music and background sound play as the game's mixer plays them: asking for
@@ -80,7 +89,8 @@ export function soundPlan(
         const volume = routed ? 1 : levels[ask.track] * levels.master
         const group = (layers ?? [{ sound: ask.id, gain: 1 }]).map(({ sound, gain }) => {
           const layer: Played = { id: sound, at, volume, loop: true, fadeIn: tick > 0 && fadeSeconds !== 0 }
-          if (routed) layer.route = { bus: ask.track, tick: ask.tick ?? tick, track: true }
+          if (routed)
+            layer.route = { bus: definitions.get(sound)?.bus ?? ask.track, tick: ask.tick ?? tick, track: true }
           if (fadeSeconds !== undefined) layer.fadeInSeconds = fadeSeconds
           if (offset) layer.offset = offset
           if (layers) layer.gains = [{ at, gain }]
@@ -89,8 +99,7 @@ export function soundPlan(
         tracks[ask.track] = { id: ask.id, layers: group }
         plan.push(...group)
       } else {
-        const source = definitions.get(ask.id)?.source
-        const loop = ask.options.loop === true || (source?.type === 'playlist' && source.loop === true)
+        const loop = ask.options.loop === true || loops(ask.id, definitions)
         if (loop && looping.has(ask.id)) continue
         if (loop) looping.add(ask.id)
         const { bus, playbackRate } = ask.options

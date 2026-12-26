@@ -8,7 +8,7 @@
 - Use `automata press <key> <path> <action>` or the MCP tool `press_action` to run a command or make one reversible edit.
 - Check button targets, commands and monitor calls with `automata check`. Read channels from `plan.order` and subscribe to `develop.monitors` for values.
 
-<!-- Public API: 7a4cdd81eba5790f81331424f19fc1055c0b7c115e529052ae0b9491fc35507b -->
+<!-- Public API: 346d053c56119f5eb64fe478658242a192aa50483d6d7845297da67db93664f4 -->
 
 ### A-32a - Extension manifests and player preferences
 
@@ -18,7 +18,24 @@
 - Set `extensionTargets` by target and extension id to strip or refuse an extension. Exports report references that would break.
 - Use `presentationFlagOn` in prepare and draw systems. Player settings affect filters and rendering independently of saves and replays.
 
-<!-- Public API: a08f8002003aa5188ff89429320601a83989079d95b00e59292ff69a66f25e62 -->
+<!-- Public API: 49ae0b8b066052e9d918d456dcbbd97f150d0abc626ec3414b9bd6175748c0c7 -->
+
+### A-31c - Skin panels and buttons
+
+- The shell exports `NineSlice`. Set `theme.skins.panel` and `theme.skins.button` for the shell or choose a named `skin` on a screen, panel or button.
+- Main buttons use the theme's `primary` skin or the drawn primary colour unless the button names a skin. Raised contrast and colour-blind palettes use drawn controls.
+- Use `automata check` to catch unknown skins, overlapping edges and button pictures of different sizes. In development, `screens.check` measures text contrast over the skin.
+- The shell kit's `classes.range` now includes `automata-range`. The shell stylesheet supplies the thumb and track styles for sliders using that class.
+
+<!-- Public API: 45abf042bf81a74a0f2d20cf3f55765feae9116b3a67ed6f7f899ab2e8ce733a -->
+
+### A-32 - Keep asset settings and check target budgets
+
+- Keep author choices in `content/assets/<id>.meta.json` across re-imports and moves. The asset and its settings share a uid.
+- Check standalone pixel art and embedded GLB pictures. Use `glbPictures` from `@automataframework/art/pixels` to inspect and replace textures in a browser. Run `automata asset prepare` on a listed picture to clean it and create its first settings.
+- Compare triangle, splat, texture, GPU and file sizes with the strictest applicable limits. Use `automata check --target itch` to check one host before exporting.
+
+<!-- Public API: 3a0ace9bdc5671c6c1858668a0e787ae56e930e9a7f34f2ba455396251b49e90 -->
 
 ### A-31b - Export a static site or itch.io archive
 

@@ -65,7 +65,8 @@ function box(points: Vector3D[], angle: number) {
     right = -Infinity,
     front = Infinity,
     back = -Infinity,
-    height = 0
+    bottom = Infinity,
+    top = -Infinity
   for (const { x, y, z } of points) {
     const u = x * cosine + z * sine,
       v = z * cosine - x * sine
@@ -73,15 +74,17 @@ function box(points: Vector3D[], angle: number) {
     right = Math.max(right, u)
     front = Math.min(front, v)
     back = Math.max(back, v)
-    height = Math.max(height, y)
+    bottom = Math.min(bottom, y)
+    top = Math.max(top, y)
   }
+  const height = top - bottom
   const x = (right + left) / 2,
     z = (back + front) / 2
   return {
     kind: 'box',
     angle,
     size: [right - left, height, back - front],
-    center: [x * cosine - z * sine, height / 2, z * cosine + x * sine],
+    center: [x * cosine - z * sine, bottom + height / 2, z * cosine + x * sine],
     volume: (right - left) * height * (back - front),
   }
 }
@@ -104,18 +107,19 @@ export function fitCollision(meshes: Mesh3D[]) {
   let collision: object = best,
     volume = best.volume
   const half = bounds.size[1]! / 2
+  const centre = bounds.center[1]!
   for (let i = 0; i <= 32; i++) {
     const segment = (half * i) / 32
     let squared = 0
     for (const { x, y, z } of points) {
-      const dy = Math.max(0, Math.abs(y - half) - segment)
+      const dy = Math.max(0, Math.abs(y - centre) - segment)
       squared = Math.max(squared, x * x + z * z + dy * dy)
     }
     const radius = Math.sqrt(squared)
     const cost = Math.PI * squared * (2 * segment + (4 * radius) / 3)
     if (cost < volume) {
       volume = cost
-      collision = { kind: 'capsule', radius, segment, center: [0, half, 0], volume }
+      collision = { kind: 'capsule', radius, segment, center: [0, centre, 0], volume }
     }
   }
   function consider(groups: Vector3D[][]) {

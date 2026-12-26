@@ -1,5 +1,5 @@
 import { processModels, type BakeRequest, type Baker } from './bake.ts'
-import { type KindMap, package3D, readerFor } from './read-model.ts'
+import { type KindMap, package3D, readerFor, assetReader } from './read-model.ts'
 import { worldsFor } from './worlds.ts'
 import { gravityProblems, physicsFor } from './physics.ts'
 import { existsSync, readFileSync } from 'node:fs'
@@ -67,7 +67,7 @@ export async function modelProblems(cwd: string, value: Manifest, lineOf: (path:
     if (!reader?.sceneKinds3D?.[kind] && !reader?.figureKinds3D?.[kind]) missing(index, kind)
   if (!models) return problems
   const baker = await beside<Baker>(cwd, package3D, 'bake')
-  const read = reader?.readModel3D
+  const read = reader?.readModel3D ?? (await assetReader(cwd))?.readModel3D
   for (const [index, asset] of value.assets.entries()) {
     if (asset?.kind !== 'model3D' || typeof asset.path !== 'string' || typeof asset.id !== 'string') continue
     const location = { file: 'automata.json', line: lineOf(['assets', index, 'path']) }

@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { readRgba3D } from '@automataframework/3d/bake'
 import { writePng, prepareAsset3D, checkAssets3D } from '../src/index.ts'
+import { preparePixels } from '../src/asset-settings/pixels.ts'
 import { preparePictures } from '../src/picture-materials/prepare.ts'
 import { jpeg } from './fixture.ts'
 import { deflate } from '../src/codecs/deflate.ts'
@@ -14,6 +15,17 @@ function png(width: number, colour: (index: number) => number[], alpha = false, 
   for (let i = 0; i < width * height; i++) pixels.set(colour(i), i * 4)
   return Buffer.from(writePng({ width, height, pixels }, alpha))
 }
+test('A-32 cleaning marked pixels uses the deterministic PNG writer and preserves finished bytes', async () => {
+  const source = png(16, (index) => [index, 0, 0, 255])
+  const settings = { origin: 'hand', maxColours: 2, cell: 1 } as const
+  const cleaned = await preparePixels('.', source, settings)
+  expect(cleaned).not.toEqual(source)
+  const image = readRgba3D(cleaned)
+  expect(cleaned).toEqual(writePng(image))
+  const finished = Buffer.from(cleaned)
+  expect(await preparePixels('.', finished, settings)).toBe(finished)
+})
+
 function chunk(source: Buffer, name: string, bytes: Buffer) {
   const block = Buffer.alloc(12 + bytes.length)
   block.writeUInt32BE(bytes.length)

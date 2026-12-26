@@ -65,7 +65,8 @@
     canTap: $controls.some((row) => row.canTap),
   })
   const items = $derived(menuItems(screen, now, host.presentationFlags))
-  type Row = Exclude<(typeof items)[number], { type: 'section' }>
+  type Item = (typeof items)[number]
+  type Row = Exclude<Item, { type: 'section' | 'panel' }>
   // A press on a heading opens it and closes the other; then its rows fade in and the list makes room (`fold/`).
   let pressedAt = $state(0)
   const open = $derived((void pressedAt, folds.openOn(screen.id)))
@@ -82,9 +83,13 @@
   }
   // A screen with a row that shows a setting is a list of settings: its rows line up on the left. Else it is a menu of
   // actions, and every label sits in the middle of its button.
-  const rows = $derived(
-    items.some((item) => (item.type === 'button' ? item.shows !== undefined : !['text', 'image'].includes(item.type))),
-  )
+  const isRow = (item: Item): boolean =>
+    item.type === 'panel'
+      ? item.items.some(isRow)
+      : item.type === 'button'
+        ? item.shows !== undefined
+        : !['text', 'image'].includes(item.type)
+  const rows = $derived(items.some(isRow))
   const mainIndex = $derived(items.findIndex((item) => item.type === 'button' && item.main === true))
   // A list can grow past the box (six languages on "Pick your language"), so its screen's main button is pinned under
   // the rows, out of the scrolling part: the rows scroll and the one main action stays in sight. A screen may also pin
@@ -229,7 +234,7 @@
       saves && 'save-list [@container(max-height:16em)]:py-[5px]! [@container(max-height:16em)]:gap-[10px]!',
     ]}
     aria-label={screen.title ? $t(screen.title) : undefined}
-    use:shape={{ corner: host.look.corners.card, curved }}
+    use:shape={{ corner: host.look.corners.card, curved, skin: screen.skin }}
     use:enter={'card'}
   >
     {#if screen.title}
@@ -270,12 +275,22 @@
               {/each}
             {/snippet}
           </Section>
+        {:else if item.type === 'panel'}
+          <div
+            class="relative isolate flex flex-none flex-col gap-5 p-[10px] [&>.shape_.body]:fill-page"
+            use:shape={{ corner: host.look.corners.card, skin: item.skin }}
+          >
+            {#each item.items.filter((one) => shows(one, now)) as one, j (one.id ?? j)}
+              {@render row(one, one.type === 'button' && one.main === true)}
+            {/each}
+          </div>
         {:else if item !== pinned}
           {@render row(item, i === mainIndex)}
           {#if host.local && item.type === 'button' && item.does === 'resume'}
             {@const n = host.local.playing.get().filter(Boolean).length}
             <button
-              class="item players {ui.insetFocus} relative justify-center gap-x-0! [@container(min-height:257px)]:basis-full! flex items-center bg-button text-button-words px-10 rounded-[.85em] font-bold"
+              use:shape={{ corner: host.look.corners.button }}
+              class="item players isolate [&>.shape_.body]:fill-button relative justify-center gap-x-0! [@container(min-height:257px)]:basis-full! flex items-center text-button-words px-10 font-bold"
               aria-label="{$t('players')} · {$t('nPlaying', { n })}"
               onclick={() => host.send('players')}
               >{$t('players')}

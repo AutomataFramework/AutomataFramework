@@ -1,3 +1,4 @@
+import { contrast, skinPixels } from './contrast.ts'
 import type { ScreenProblem } from '@automataframework/core'
 
 type Case = Pick<ScreenProblem, 'screen' | 'language' | 'size'>
@@ -22,31 +23,6 @@ function label(node: HTMLElement) {
     node.querySelector('img')?.alt ||
     node.title
   )
-}
-function luminance(bytes: Uint8ClampedArray) {
-  return [0.2126, 0.7152, 0.0722].reduce((sum, weight, index) => {
-    const value = bytes[index]! / 255
-    return sum + weight * (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)
-  }, 0)
-}
-function contrast(context: CanvasRenderingContext2D, node: HTMLElement) {
-  const paint = (colour: string) => {
-    context.fillStyle = colour
-    context.fillRect(0, 0, 1, 1)
-  }
-  const brightness = () => luminance(context.getImageData(0, 0, 1, 1).data)
-  const layers: string[] = []
-  for (let part: HTMLElement | null = node; part; part = part.parentElement) {
-    const shape = part.querySelector(':scope > .shape > .body')
-    if (shape) layers.push(getComputedStyle(shape).fill)
-    layers.push(getComputedStyle(part).backgroundColor)
-  }
-  paint('white')
-  layers.toReversed().forEach(paint)
-  const background = brightness()
-  paint(getComputedStyle(node).color)
-  const text = brightness()
-  return (Math.max(text, background) + 0.05) / (Math.min(text, background) + 0.05)
 }
 function rects(node: HTMLElement) {
   const range = document.createRange()
@@ -77,7 +53,8 @@ function visibleBounds(node: HTMLElement, root: HTMLElement) {
   }
   return box
 }
-export function measure(root: HTMLElement, selection: Case) {
+export async function measure(root: HTMLElement, selection: Case) {
+  const skins = await skinPixels(root)
   const problems: ScreenProblem[] = []
   const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
   const safe = root.getBoundingClientRect()
@@ -109,7 +86,7 @@ export function measure(root: HTMLElement, selection: Case) {
     }
     const text = rects(node)
     if (text.length) {
-      const ratio = contrast(context, node)
+      const ratio = contrast(context, node, text, skins)
       const minimum = parseFloat(css.fontSize) >= (Number(css.fontWeight) >= 700 ? 18.66 : 24) ? 3 : 4.5
       if (ratio < minimum) report('contrast', ratio.toFixed(2) + ':1', minimum + ':1')
       const lines = new Set(text.map((rect) => Math.round(rect.top))).size

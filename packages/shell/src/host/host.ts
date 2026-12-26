@@ -125,6 +125,7 @@ export type Host = {
   local?: import('../local-input/local.ts').Local | undefined
   /** A word by its message name, in the language now chosen. A new function whenever the language changes. */
   t: ReadableAtom<(name: string, inputs?: Record<string, unknown>) => string>
+  presentationFlags?: readonly import('@automataframework/core').PresentationFlag[]
   settings: ReadableAtom<Settings>
   set<Key extends SettingName>(name: Key, value: Settings[Key]): void
   /** The player picked a language on the Language screen: changes it, and after start-up asks "Keep it?". */

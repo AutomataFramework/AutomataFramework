@@ -1,3 +1,4 @@
+import { forTarget } from '../extensions/target.ts'
 import { exportTools } from './targets.ts'
 import { targetLimits } from '../assets/budgets.ts'
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
@@ -49,7 +50,7 @@ async function run(options: z.output<typeof input>, io: Io): Promise<Result<Expo
   const quiet = { ...io, say: () => {} }
   const checked = await inspectProject({ target: options.target }, quiet, [exportTools])
   if (!checked.ok) return checked
-  const { project, targets } = checked.value
+  const { project, targets, on, tools: extensionTools } = checked.value
   const target = targets.find((item) => item.id === options.target)
   if (!target)
     return problem(
@@ -64,8 +65,13 @@ async function run(options: z.output<typeof input>, io: Io): Promise<Result<Expo
   if (!parsed.success) return problem(target.id + ': ' + parsed.error.message, 'Correct config/export.json.')
   const contentHash = syncHash(project.files)
   const manifest = project.files.get('automata.json') as Manifest
+  const selection = forTarget(target.id, manifest, graphOf(io.cwd, project), on, extensionTools, project.files)
+  const files = new Map([...project.files].filter(([key]) => !selection.omit(key)))
+  files.set('automata.json', selection.manifest)
   const game: ExportProject = {
-    ...projectView(project.files, graphOf(io.cwd, project)),
+    ...projectView(files, graphOf(io.cwd, { ...project, files })),
+    ...(on.size && { extensions: selection }),
+    contentHash,
     folder: io.cwd,
     id: manifest.id,
     name: manifest.name,

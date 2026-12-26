@@ -46,6 +46,7 @@ export function hostOf(state: object): SimulationHost {
 
 /** The parts of an engine plan that saving and restoring read. */
 type SavedPlan = {
+  hasStore?(name: string): boolean
   readonly id?: string
   readonly scenes?: ReadonlyMap<string, unknown>
   readonly traits: ReadonlyMap<string, NamedTrait>
@@ -80,6 +81,7 @@ export type SimulationHost = {
   readonly children: Set<SimulationHost>
   plan?: SavedPlan
   worldRules?: WorldRules | undefined
+  flags?: Readonly<Record<string, boolean>>
   hitFlash: boolean
   motion: 0 | 1 | 2
   listener2D?: Listener2D

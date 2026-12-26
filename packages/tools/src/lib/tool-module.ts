@@ -22,6 +22,8 @@ export type BuildStep = {
   run(changed: readonly string[], context: ToolContext): Promise<ToolResult>
 }
 export type ExportProject = ProjectView & {
+  readonly contentHash: string
+  readonly extensions?: { index: string; omit(path: string): boolean; stripped: readonly string[] }
   readonly folder: string
   readonly id: string
   readonly name: string

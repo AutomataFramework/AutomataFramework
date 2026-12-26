@@ -52,6 +52,10 @@ export async function prepareGame<GameState>(
   let settings!: ReturnType<typeof startSettings>
   const loaded = await loadFiles(read, setup.own, {
     ...load,
+    extensions: [
+      ...(load.extensions ?? []),
+      ...(source.modules ?? []).flatMap((item) => (item.extensionPackage ? [{ name: item.extensionPackage }] : [])),
+    ],
     async prepareKinds(file) {
       const manifest = applyOverrides(file, tags)
       store = await openStorage(platform.storage, manifest.id)

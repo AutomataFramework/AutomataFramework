@@ -1,4 +1,6 @@
+import type { Renderer } from '@automataframework/core'
 import {
+  filterAccess,
   filterSteps,
   filterStep,
   type RenderOwner,
@@ -11,7 +13,7 @@ export function screenFilters(
   owner: RenderOwner,
   filters: readonly ScreenFilter[],
   entries: readonly FilterEntry[],
-  motion: () => number,
+  player: Renderer | undefined,
   frameNumber: () => number,
 ) {
   const { targets } = owner
@@ -29,12 +31,11 @@ export function screenFilters(
       writes: [name],
       build: () => ({ [name]: step.colour }),
       update(frame) {
-        const level = motion()
         step.update(
           targets.get(source),
           step.history ? targets.previous(name) : undefined,
           { ...frame, width, height },
-          { lessMotion: level > 0, lessFlashing: level === 2 },
+          filterAccess(player),
         )
       },
     }

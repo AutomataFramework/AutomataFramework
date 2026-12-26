@@ -32,6 +32,7 @@ const places: Record<string, string> = {
   manifest: 'automata.json',
   audioBusLayout: 'config/audio.json',
   export: kinds.get('export')!.path,
+  extension: kinds.get('extension')!.path,
   assetSettings: kinds.get('assetSettings')!.path,
   messages: 'messages/en.json',
   messageNotes: 'messages/notes.json',

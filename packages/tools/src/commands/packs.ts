@@ -3,7 +3,7 @@ import { beside } from '../lib/beside.ts'
 import { fail } from '../lib/result.ts'
 import { openPage, MissingBrowser } from '../play-commands/open.ts'
 
-import type { packs } from '../lib/configuration.ts'
+import type { packs } from '../extensions/configuration.ts'
 
 export async function packCommands(cwd: string, pack: (typeof packs)[number]): Promise<Command[]> {
   const module = await beside<{ commands3D: Command[] }>(cwd, pack.name, pack.entry)

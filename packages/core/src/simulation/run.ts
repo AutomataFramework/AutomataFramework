@@ -8,7 +8,15 @@ import { Events } from '../engine/keys.ts'
 import { eventTrigger } from '../events/observers.ts'
 import { planOf } from '../engine/plan.ts'
 import { forgetChanges } from '../schedule/changes.ts'
-import type { EnginePlan, Simulation, SimulationView, SimulationState, EffectKey, SharedKey } from '../engine/types.ts'
+import type {
+  Renderer,
+  EnginePlan,
+  Simulation,
+  SimulationView,
+  SimulationState,
+  EffectKey,
+  SharedKey,
+} from '../engine/types.ts'
 import type { ContentKind } from '../kinds/kind.ts'
 import type { ContentSet } from '../content-set/snapshot.ts'
 import { changedContent, swapContent as publishSnapshot, type Snapshot } from '../content-set/snapshot.ts'
@@ -103,7 +111,8 @@ export function makeRun<GameState>(
   legacy?: SimulationHost,
 ) {
   const own = legacy ?? createSimulationHost()
-  const { schedule, feeling, own: track } = planOf(plan)
+  const details = planOf(plan)
+  const { schedule, feeling, own: track } = details
   const fields = own as InsideHost
   // Only a scene from the plan can start, so without any there is nothing to hold.
   const hasScenes = plan.scenes.size > 0
@@ -206,7 +215,7 @@ export function makeRun<GameState>(
     }
   }
   const inTick = (): boolean => run.status === 'running' || observing > 0
-  const store = resources(simulation, () => inTick() || run.preparing)
+  const store = resources(simulation, () => inTick() || !!run.preparing)
   const notify = eventTrigger(simulation as Simulation)
   const scenes = sceneChanges(simulation as Simulation)
   const rules = {
@@ -236,7 +245,7 @@ export function makeRun<GameState>(
     /** Goes up when what the last frame showed no longer leads to this state. */
     continuity: 0,
     correcting: false,
-    preparing: false,
+    preparing: undefined as Renderer | undefined,
     paths: store.paths,
     byName: store.byName,
     get contentSet() {
@@ -338,6 +347,7 @@ export function makeRun<GameState>(
       let ran = false
       if (hasScenes) scenes.beginHold()
       try {
+        if (checking) details.ticking++
         schedule.onTick.run(run.view, undefined, undefined, simulation)
         ran = true
         const changed = hasScenes && scenes.endHold()
@@ -349,6 +359,7 @@ export function makeRun<GameState>(
         run.state.tick++
         if (!legacy) finish()
       } finally {
+        if (checking) details.ticking--
         if (!ran) scenes.dropHeld()
         if (run.status === 'running') run.status = 'ready'
       }

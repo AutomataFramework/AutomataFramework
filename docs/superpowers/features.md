@@ -41,6 +41,21 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Journey | Test | Title |
 | --- | --- | --- |
 | Export a game for the web or itch.io | `packages/tools/tests/features/commands/export.test.ts` | "export: command line applies target and game tags and keeps only playable files" |
+| Discover local and installed extensions | `packages/tools/tests/features/commands/extensions.test.ts` | "discovery reads a named package and local flags without executing them and refreshes the generated list" |
+| Diagnose missing action labels and units | `packages/tools/tests/features/commands/extensions.test.ts` | "check explains how to label action parameters and give numeric values units" |
+| Keep shared game assets on export | `packages/tools/tests/features/commands/extensions.test.ts` | "stripping keeps game assets shared with an extension and drops its exclusive assets" |
+| Match extension names and flags | `packages/tools/tests/features/commands/extensions.test.ts` | "check compares registrations, validates the namespace and reports every different flag field" |
+| Build extensions before project steps | `packages/tools/tests/features/commands/extensions.test.ts` | "the same extension steps precede config under dev, check and export, with CLI and MCP commands removed together" |
+| Ship an extension on one target | `packages/tools/tests/features/commands/extensions.test.ts` | "web strips the module and its files while itch packs the same game with the module" |
+| Locate references blocking an export | `packages/tools/tests/features/commands/extensions.test.ts` | "target rules take the stricter choice and report all external edges, including asset references" |
+| Restore an extension subject | `packages/core/tests/features/engine/extensions.test.ts` | "a saved extension subject moves, restores and refuses a game without its store before mutation" |
+| Roll back an extension store | `packages/core/tests/features/engine/extensions.test.ts` | "eight corrected ticks restore the outside store and a replay keeps its hash across player choices" |
+| Keep presentation out of ticks | `packages/core/tests/features/engine/extensions.test.ts` | "prepare and draw choose the same layer without changing saved bytes, even with a retained renderer" |
+| Reject a cast tick simulation | `packages/core/tests/features/engine/extensions.test.ts` | "a cast from a tick simulation cannot bypass the type guard" |
+| Pass player choices to screen filters | `packages/core/tests/features/render/filters.test.ts` | "safe receives every default and current choice before drawing a filter" |
+| Call the same action from a rule and sequence | `packages/extensions/tests/features/sequences/director.test.ts` | "the outside module registers a schema and runs its action from both a rule and a sequence" |
+| Refresh the HUD after a store notice | `packages/shell/tests/features/hud/read-path.test.ts` | "an outside module store repaints a game path once on notice" |
+| Toggle an extension flag and read its counter | `packages/shell/tests/journeys/extensions.spec.ts` | "extension flags persist in Settings and the HUD follows a saved store" |
 | Check and clean a sprite and an embedded texture | `packages/tools/tests/features/commands/assets.test.ts` | "A-32 detects 2000 colours without marks on a sprite and inside a GLB, then checks the cleaned bytes again" |
 | Preserve bilinear textures when cleaning a model | `packages/tools/tests/features/commands/assets.test.ts` | "A-32 preparing a nearest texture leaves the bilinear picture in the same model intact" |
 | Count embedded JPEG textures against memory limits | `packages/tools/tests/features/commands/assets.test.ts` | "A-32 a nearest JPEG needs settings and counts towards texture and GPU budgets" |

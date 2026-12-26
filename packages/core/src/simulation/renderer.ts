@@ -120,7 +120,7 @@ export function renderFrame(
       throw Error(`"${name}" changed the simulation while drawing. Move the change to onTick.`)
   }
 
-  run.preparing = true
+  run.preparing = renderer
   try {
     run.drawing((current) => {
       // A paused game with new content has no tick before this one to come from.
@@ -131,7 +131,7 @@ export function renderFrame(
     if (legacyDraw && game.systems?.draw)
       runGroup(game.systems, 'draw', simulation.state as State<unknown>, own.seen, simulation)
   } finally {
-    run.preparing = false
+    run.preparing = undefined
   }
   run.flush()
 }

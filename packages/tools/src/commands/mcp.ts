@@ -43,7 +43,12 @@ export async function mcpServer(io: Omit<Io, 'say'>) {
   let timer: ReturnType<typeof setTimeout>
   let pending = Promise.resolve()
   const watcher = watch(io.cwd, { recursive: true, persistent: false }, (_, path) => {
-    if (!path || !/\.[cm]?[jt]s$/.test(path) || /(^|[\\/])(node_modules|\.git)[\\/]/.test(path)) return
+    if (
+      !path ||
+      !/(?:\.[cm]?[jt]s$|^(?:public[\\/]automata\.json|extensions(?:[\\/]|$)))/.test(path) ||
+      /(^|[\\/])(node_modules|\.git)[\\/]/.test(path)
+    )
+      return
     clearTimeout(timer)
     timer = setTimeout(() => {
       pending = pending.then(refresh).catch((error) => console.error(String(error)))

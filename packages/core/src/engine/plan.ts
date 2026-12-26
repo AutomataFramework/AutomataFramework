@@ -100,6 +100,17 @@ export function makePlan(modules: Module[], entries: Registrations, game: PlanOp
     id: game.id ?? (names.join('+') || 'game'),
     version: game.version ?? Math.max(1, ...versions.filter(({ part }) => part === 'game').map(({ from }) => from + 1)),
     moduleNames: names,
+    presentationFlags: [
+      ...table(
+        modules.flatMap((module) => module.presentationFlags ?? []),
+        (flag) => flag.id,
+        'presentation flag',
+      ).values(),
+    ],
+    hasStore(name: string): boolean {
+      const key = plan[details].keys.get(name)
+      return !!key && 'scope' in key && key.scope === 'saved'
+    },
     actions: table([...new Set(entries.actions)], (entry) => entry.name, 'game action'),
     audioQuality: modules.find((item) => item.audioQuality)?.audioQuality,
     requestMusic: modules.find((item) => item.requestMusic)?.requestMusic,
@@ -119,6 +130,7 @@ export function makePlan(modules: Module[], entries: Registrations, game: PlanOp
     scenes: table(game.scenes ?? [], (scene) => scene.name, 'scene'),
     kinds: table(moduleKinds(modules, entries.kinds), (kind) => kind.name, 'content kind'),
     [details]: {
+      ticking: 0,
       game,
       modules,
       schedule,
@@ -214,6 +226,7 @@ export function builder(game: PlanOptions = {}) {
         if (content === undefined && read && plan.kinds.size) {
           const target = createSimulationHost()
           const loaded = await loadGame(async (path) => new TextDecoder().decode(await read(path)), target, {
+            extensions: sorted.flatMap((item) => (item.extensionPackage ? [{ name: item.extensionPackage }] : [])),
             kinds: Object.fromEntries(plan.kinds),
           })
           signal.throwIfAborted()

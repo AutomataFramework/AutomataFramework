@@ -165,6 +165,15 @@ Register `registerLevelActions(rules, read)` before adding rules. Return `{ life
 from `read(event)`. The actions are `levels.change` with `to` and `arrive`, `levels.checkpoint`
 without parameters and `signs.show` with `words` and optional `ticks`.
 
+## Writing an extension module
+
+See the [outside package example](../../tests/fixtures/external-extension)
+for a module with a saved store, an action and a player preference. Declare
+the store in `offers.state` and use its full name in HUD paths. The same
+prefix identifies subjects for `findSubject` and `placeSubject`. See the
+[tools guide](../tools/README.md#local-and-installed-modules) for discovery
+and per-target exports.
+
 ## Goal chains
 
 List a `goals` file under `content` in `automata.json`. Give each goal an `id` and a `words` message key.

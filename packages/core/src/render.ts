@@ -1,5 +1,6 @@
 export { applyStencil } from './render/state/stencil.ts'
 export { targetSet } from './render/pictures/targets.ts'
+export { filterAccess } from './requests/presentation.ts'
 export { filterSteps, filterStep, filterRunner } from './render/filters/runner.ts'
 export { paletteSnapFilter } from './render/filters/palette.ts'
 export { gradeFilter, crtFilter, lcdFilter } from './render/filters/filters.ts'

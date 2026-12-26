@@ -32,11 +32,11 @@ type CameraDirector<Request = object> = {
 }
 import type { AssetServer } from '../assets/server.ts'
 import type { ConfigurableTrait, Entity, QueryParameter, QueryResult, World } from 'koota'
-import type { PipelineManifest } from '../pipelines/types.ts'
-import type { Place, Stage } from '../view/stage.ts'
+import type { RendererOptions, PresentationFlag } from '../view/presentation.ts'
+export type { RendererOptions, PresentationFlag } from '../view/presentation.ts'
+import type { Place } from '../view/stage.ts'
 import type { Vector2D } from '../numbers/vector-2d.ts'
 import type { Vector3D } from '../numbers/vector-3d.ts'
-import type { Manifest } from '../kinds/manifest.ts'
 import type { ContentKind } from '../kinds/kind.ts'
 import type { Viewed } from './stores/types.ts'
 import type { ContentSet, DeepReadonly } from '../content-set/snapshot.ts'
@@ -45,7 +45,6 @@ import type { LegacySystems } from '../schedule/system-groups.ts'
 import type { RuleMemory, Start, State } from '../world/types.ts'
 import type { NamedTrait } from '../world/traits.ts'
 import type { RequiredTraits } from '../world/required-traits.ts'
-import type { SimulationHost } from '../world/host.ts'
 import type { VersionStep } from '../world/versions.ts'
 import type { Json } from '../lib/json.ts'
 import type { TweenState } from '../numbers/tween-items.ts'
@@ -162,19 +161,6 @@ export type SimulationView<GameState = unknown> = Reading & {
   readonly game: DeepReadonly<GameState>
   shared<Value>(key: SharedKey<Value>): Viewed<Value>
 }
-export type RendererOptions = {
-  readonly quality?: import('../view/stage.ts').QualityLevel
-  readonly pipelines?: PipelineManifest
-  pipelineProgress?(fraction: number): void
-  now?(): number
-  readonly host?: SimulationHost
-  readonly parent: HTMLElement
-  readonly canvas?: HTMLCanvasElement
-  readonly manifest?: Manifest
-  readonly pixelArt?: boolean
-  read?(path: string): Promise<Blob>
-  setStage?(stage: Stage, timeUpdate: (milliseconds: number) => void): void
-}
 export type Renderer = RendererOptions & {
   readonly plan: EnginePlan
   readonly tickProgress: number
@@ -217,11 +203,14 @@ export type Systems<GameState = unknown> = LegacySystems<GameState, Simulation<G
 }
 type MusicRequest = (simulation: Simulation, state: string, options: { fadeSeconds?: number; resume?: boolean }) => void
 export type Module = {
+  readonly extensionPackage?: string
+  readonly presentationFlags?: readonly PresentationFlag[]
   readonly audioQuality?: ((simulation: Simulation, name: string) => number | boolean) | undefined
   readonly requestMusic?: MusicRequest | undefined
   readonly camera2D?: CameraDirector | undefined
   readonly camera3D?: CameraDirector | undefined
   readonly offers?: {
+    readonly nodes?: readonly string[]
     readonly shaders?: readonly string[]
     readonly components2D?: Readonly<Record<string, ContentKind['schema']>>
   }
@@ -258,6 +247,8 @@ export type EnginePlan = Pick<Module, 'camera2D' | 'camera3D' | 'requestMusic' |
   readonly id: string
   readonly version: number
   readonly actions: ReadonlyMap<string, GameAction>
+  hasStore(name: string): boolean
+  readonly presentationFlags: readonly PresentationFlag[]
   readonly moduleNames: readonly string[]
   readonly order: Readonly<Record<ScheduleName, readonly string[]>>
   readonly kinds: ReadonlyMap<string, ContentKind>

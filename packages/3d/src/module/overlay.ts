@@ -1,4 +1,4 @@
-import { editorLayer, motionLevel, type Renderer, type Place } from '@automataframework/core'
+import { editorLayer, type Renderer, type Place } from '@automataframework/core'
 import { targetSet } from '@automataframework/core/render'
 import type { Surface3D } from '../stage/stage.ts'
 import { graphView } from '../stage/view.ts'
@@ -51,7 +51,7 @@ export function install(
   const layer = editorLayer(renderer, canvas, () => {
     let tick = 0
     const targets = targetSet(owner.texture, () => tick)
-    const view = graphView({ ...owner, targets }, [], now, filters, () => motionLevel(renderer), true)
+    const view = graphView({ ...owner, targets }, [], now, filters, renderer, true)
     return {
       draw(pane, width, height) {
         tick++

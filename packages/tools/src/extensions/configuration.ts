@@ -1,8 +1,9 @@
+import { discover, syncIndex, extensionFolder } from './discover.ts'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { importFresh } from './fresh-import.ts'
-import { defineTools, type Config, type ToolModule } from './tool-module.ts'
-import { validateBuilds } from './builds.ts'
+import { importFresh } from '../lib/fresh-import.ts'
+import { defineTools, type Config, type ToolModule } from '../lib/tool-module.ts'
+import { validateBuilds } from '../lib/builds.ts'
 export const packs = [
   {
     name: '@automataframework/build-3d',
@@ -14,9 +15,24 @@ export const packs = [
 
 export async function configuration(cwd: string, installed: readonly ToolModule[] = []) {
   const file = join(cwd, 'automata.config.ts')
-  const { modules } = existsSync(file)
+  const on = discover(cwd)
+  syncIndex(cwd, on)
+  const tools = new Map(
+    await Promise.all(
+      [...on].map(async ([key, entry]) => {
+        const source = entry.files.tools
+        const loaded =
+          source && (await importFresh<{ default: ToolModule }>(join(extensionFolder(cwd, key), source), cwd))
+        if (source && (!loaded || !loaded.default?.name))
+          throw Error(entry.id + ': export a default ToolModule from ' + source)
+        return [key, loaded ? loaded.default : undefined] as const
+      }),
+    ),
+  )
+  const config = existsSync(file)
     ? (await importFresh<{ default: Config }>(file, cwd)).default
     : defineTools({ modules: packs })
+  const modules = [...[...tools.values()].filter((module) => module !== undefined), ...config.modules]
   const builds = modules.flatMap((module) => module.builds ?? [])
   const owners = new Map<string, string>()
   function claim(type: string, name: string, owner: string) {
@@ -35,5 +51,5 @@ export async function configuration(cwd: string, installed: readonly ToolModule[
     return module.targets ?? []
   })
   validateBuilds(builds)
-  return { modules, builds, targets, claim }
+  return { modules, builds, targets, claim, on, tools }
 }

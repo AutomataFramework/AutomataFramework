@@ -1,6 +1,5 @@
 import {
   editorLayer,
-  motionLevel,
   rendererShared,
   type Module,
   type Renderer,
@@ -77,14 +76,13 @@ function open(renderer: Renderer) {
         const seen: PictureView =
           tilted ?? (view.type === 'flat' ? flatView(cameraArea(live.area, view.view)) : gameView(live))
         device.setSize(width, height, false)
-        const motion = motionLevel(renderer)
         cards.draw(
           live.pool,
           live.used,
           seen,
           live.background,
           { width, height, tick: live.frame, tickProgress: renderer.tickProgress, milliseconds: renderer.milliseconds },
-          { lessMotion: motion > 0, lessFlashing: motion === 2 },
+          renderer,
         )
         const place = project(seen.area, area)
         const point = tilted ? (position: Place) => place(tilted.offset(position)) : place

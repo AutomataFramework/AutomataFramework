@@ -1,3 +1,4 @@
+import { discover } from '../../extensions/discover.ts'
 import { writtenPath } from '../location.ts'
 import { atPicture, pixelProblems } from '../check.ts'
 import { modelProblems } from '../../check-models/models.ts'
@@ -39,7 +40,8 @@ function checkedValue(source: KindMap[string], data: unknown): unknown {
 }
 
 export async function extensionsFor(cwd: string, readCatalog = catalogFor) {
-  const catalog = await readCatalog(cwd)
+  const catalog = [...(await readCatalog(cwd))]
+  for (const name of discover(cwd).keys()) if (!name.startsWith('./')) catalog.push({ name })
   const extensions: Extension[] = []
   const problems: Problem[] = pixelProblems(join(cwd, 'public')).map(atPicture)
   let missing = catalog
@@ -126,6 +128,7 @@ export async function extensionsFor(cwd: string, readCatalog = catalogFor) {
   const names = manifest?.extensions ?? []
   if (!Array.isArray(names) || !names.every((name) => typeof name === 'string')) return result
   for (const [index, name] of names.entries()) {
+    if (name.startsWith('!')) continue
     const line = parsed.lineOf(['extensions', index])
     if (!catalog.length) {
       problems.push({

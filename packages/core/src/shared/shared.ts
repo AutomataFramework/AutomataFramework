@@ -37,11 +37,11 @@ export function resources(simulation: Simulation, insideSystem: () => boolean) {
         : loading
           ? methods.load(saved[key.name]!, simulation)
           : methods.create(simulation)
-      if (inGame.has(key))
+      if (inGame.has(key) || (recipe && key.name.includes(':')))
         Object.defineProperty(simulation.game, key.name, {
           get: recipe ? (value as ReadableStore<unknown>).get : () => shared(key),
           configurable: true,
-          enumerable: key.scope === 'saved',
+          enumerable: inGame.has(key) && key.scope === 'saved',
         })
       live.set(key, value)
       return value as Value

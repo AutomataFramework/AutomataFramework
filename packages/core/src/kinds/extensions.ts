@@ -67,6 +67,7 @@ export function extensionProblems(
     problems.push({ file: 'automata.json', line: lineOf(index), message, fix })
   }
   for (const [index, name] of listed.entries()) {
+    if (name.startsWith('!')) continue
     const extension = given.find((one) => one.name === name)
     if (!extension) report(index, `"${name}" was listed but not supplied.`, `Pass "${name}" to loadGame in extensions.`)
     for (const need of extension?.needs ?? [])

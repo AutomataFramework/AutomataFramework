@@ -1,21 +1,23 @@
 import { rendererShared } from '../engine/keys.ts'
 import type { Module, RendererKey } from '../engine/types.ts'
 import { tickListener } from '../schedule/changes.ts'
-import { hostOf } from '../world/host.ts'
+import { hostOf, type SimulationHost } from '../world/host.ts'
 import { rendererHost } from '../simulation/renderer.ts'
 import { timeline, type TimeTravel, type TravelOptions } from './travel.ts'
 
 const openTimeline = Symbol('open timeline')
 const current = Symbol('current timeline')
-const attached = Symbol('renderer timeline')
+const attached = Symbol('rendered host')
 export const timeTravel: RendererKey<TimeTravel> = /* @__PURE__ */ rendererShared<TimeTravel>('timeTravel', {
   create(renderer) {
     const { parts } = rendererHost(renderer)
     return new Proxy({} as TimeTravel, {
       get(_, key) {
-        const travel = parts.get(attached) as TimeTravel | undefined
-        if (!travel) throw Error('Draw a game before inspecting its timeline.')
-        return Reflect.get(travel, key)
+        // The host can start a new run between draws.
+        const own = parts.get(attached) as SimulationHost | undefined
+        const open = own?.parts.get(openTimeline) as (() => ReturnType<typeof timeline>) | undefined
+        if (!open) throw Error('Draw a game before inspecting its timeline.')
+        return Reflect.get(open().travel, key)
       },
     })
   },
@@ -63,8 +65,7 @@ export function developModule(options: TravelOptions = {}): Module {
           (view, renderer) => {
             const own = hostOf(view.state)
             own.parts.set(page, renderer.parent)
-            const open = own.parts.get(openTimeline) as () => ReturnType<typeof timeline>
-            rendererHost(renderer).parts.set(attached, open().travel)
+            rendererHost(renderer).parts.set(attached, own)
           },
         ],
       })

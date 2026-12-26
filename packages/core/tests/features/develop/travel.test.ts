@@ -13,7 +13,9 @@ import {
   engineFor,
   gameTick,
   hashState,
+  newState,
   openRenderer,
+  simulationOf,
   recordPlay,
   replayPlay,
   step,
@@ -158,6 +160,34 @@ test('a renderer watches three steps per draw, pauses the game and suppresses se
   step(simulation, [])
   expect(tool.tick).toBe(4)
 })
+test('a renderer can rewind a new game before its first draw', async () => {
+  const { game } = counter()
+  const source = { ...game, modules: [...game.modules, developModule()] }
+  using host = createSimulationHost()
+  newState(source, start, host)
+  const first = simulationOf(host)!
+  using renderer = await openRenderer(first.plan, { parent: {} as HTMLElement })
+  step(first, frame(0))
+  drawFrame(first, renderer)
+  const tool = renderer.shared(timeTravel)
+  tool.pause()
+  expect(tool.last).toBe(1)
+
+  newState(source, { ...start, seed: 42 }, host)
+  const next = simulationOf(host)!
+  expect(tool.tick).toBe(0)
+  expect(tool.last).toBe(0)
+  expect(tool.paused).toBe(false)
+  step(next, frame(1))
+  step(next, frame(2))
+  expect(tool.last).toBe(2)
+  tool.seek(1)
+  expect(gameTick(next)).toBe(1)
+  expect(next.state.seed).toBe(42)
+  drawFrame(next, renderer)
+  expect(tool.tick).toBe(1)
+})
+
 test('only a listening tool evaluates later conditions and sees failed rules without changing hashes', async () => {
   const rules = createRuleManager()
   let tested = 0

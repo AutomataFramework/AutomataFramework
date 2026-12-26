@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-25g · Edit 2D objects in Automata Studio
+
+- Add parents, planes, visibility, tags and inline prefabs to `scene2D`. Use paths such as `step-0/bulb` to find and move a copy in [Lantern Bay](examples/lit2d/src/main.ts).
+- Place a sprite, shape, label, clip, area or light on an object. Unknown components now fail content checks. Core shares the sprite, light and override schemas through `sceneFields`.
+- Select an object with an outline mark and pass `move` to `editorModule2D` to receive drag positions. The editor draws outside the captured picture.
+
+<!-- Public API: 15ae0bd4759816bf3ce0e6a3423502bcefabf168dd4d91c2f670c250d0882fe7 -->
+
 ### A-25c · Light on the 2D stage
 
 - A stage beside a look now defaults to `unlit`. Its pictures take the look's fog and tone. Use `module2D({ shading: 'raw' })` for the previous display colours.

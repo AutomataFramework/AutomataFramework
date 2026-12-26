@@ -2,12 +2,15 @@ import {
   createEngine,
   createSimulation,
   drawFrame,
+  editorOverlay,
+  placeSubject,
+  hashState,
   openRenderer,
   type Renderer,
   type Manifest,
 } from '@automataframework/core'
 import { openRenderOwner, paletteSnapFilter } from '@automataframework/core/render'
-import { module2D, drawSprite2D, drawOnPlane2D, drawRect2D, type Scene2D } from '@automataframework/2d'
+import { editorModule2D, module2D, drawSprite2D, drawOnPlane2D, drawRect2D, type Scene2D } from '@automataframework/2d'
 import { module3D, render3D } from '@automataframework/3d'
 import { vintageLook3D } from '@automataframework/3d/vintage'
 import { modernLook3D } from '@automataframework/3d/modern'
@@ -197,5 +200,69 @@ export async function stage(api: Api) {
     restored: look.lowered().filter((row) => row.pass === 'shading'),
     colours,
     palette: Array.from({ length: 96 }, (_, x) => [source(x, 40), snapped(x, 40)] as const),
+  }
+}
+
+export async function moveLamp(api: Api) {
+  const canvas = document.createElement('canvas')
+  document.body.append(canvas)
+  await openRenderOwner(canvas, api === 'webgl2' ? { api } : {})
+  let moved: () => void
+  const drag = new Promise<void>((resolve) => {
+    moved = resolve
+  })
+  const { plan, content } = await createEngine()
+    .add(
+      module2D({ scene: 'yard', pixelsPerUnit: 16, filters: [paletteSnapFilter] }),
+      module3D({ looks: [vintageLook3D()] }),
+      editorModule2D({
+        move(name, position2D) {
+          placeSubject(simulation, name, position2D)
+          moved()
+        },
+      }),
+    )
+    .systems({
+      onDraw: [(renderer) => drawSprite2D(renderer, 'paper', 0, 0, { scale: 96, cutout: 0.5, shading: 'lit' })],
+    })
+    .build({ read: async (path) => new TextEncoder().encode(file(path)) })
+  using renderer = await openRenderer(plan, {
+    canvas,
+    parent: document.body,
+    manifest,
+    read: async (path) => (path.endsWith('.png') ? image(path) : new Blob([file(path)])),
+  })
+  using simulation = createSimulation(plan, content, { players: 1, seed: 4 })
+  const look = renderer.shared(render3D)
+  look.quality(2)
+  const frame = () => {
+    drawFrame(simulation, renderer)
+    return look.readScreen3D()
+  }
+  const first = await frame()
+  const before = hashState(simulation)
+  editorOverlay(renderer, {
+    marks: [{ type: 'outline', thing: 'bulb', layer: 'lights', behind: 'onTop', colour: '#ffffff' }],
+  })
+  const second = await frame()
+  const clean = first.every((byte, index) => byte === second[index]) && before === hashState(simulation)
+  const layer = canvas.nextElementSibling as HTMLCanvasElement
+  const ring = (x: number) =>
+    layer
+      .getContext('2d')!
+      .getImageData(x + 4, 47, 3, 3)
+      .data.some((byte) => byte > 0)
+  const selected = ring(48)
+  canvas.dataset.ready = 'yes'
+  await drag
+  const movedFrame = await frame()
+  const red = (pixels: typeof first, x: number) => pixels[(48 * 96 + x) * 4]!
+  return {
+    clean,
+    selected,
+    moved: ring(24) && !ring(48),
+    excluded: layer.dataset.film,
+    from: [red(first, 48), red(first, 24)],
+    to: [red(movedFrame, 48), red(movedFrame, 24)],
   }
 }

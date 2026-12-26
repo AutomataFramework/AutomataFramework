@@ -1140,6 +1140,7 @@
     "runReload",
     "scale2D",
     "scale3D",
+    "sceneFields",
     "schemaFromJson",
     "secondsFromTicks",
     "seededRandom",

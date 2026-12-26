@@ -184,3 +184,18 @@ placeSubject(simulation, 'runner', pathPoint2D(patrol, at))
 
 Use `pathLength2D(patrol, at)` for the distance travelled in pixels, or omit `at` for the full length.
 Smooth curves use sixteen straight pieces per segment to estimate distance.
+
+### Place a prefab and move a light
+
+[Lantern Bay](../../examples/lit2d/src/main.ts) places one path lamp several times. Each copy gives its bulb a
+different light id. Changing the light colour in the prefab updates every copy. The object path for the first
+bulb is `step-0/bulb`. Parents rotate clockwise in degrees. Positions in the file are local to their parent.
+`placeOf2D` gives the world position in the file. During play, use `findSubject` and `placeSubject` for world positions
+or `changeObject2D` for a local change saved with the run.
+
+For a moving picture, put `{ "sprite2D": { "picture": "bud", "scale": 2 }, "clip2D": { "clip": "bloom" } }`
+in an object's `components`. The clip starts at tick zero. The object draws its shape, picture and label in that order.
+
+In a tool, register `editorModule2D({ move })` and send an `outline` mark with the object path as `thing`.
+Dragging its ring calls `move(name, position2D)` in world pixels. The tool can queue a command to call
+`placeSubject` on the next tick or write an edit to the scene. Looking around never edits the simulation.

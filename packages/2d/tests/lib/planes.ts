@@ -3,6 +3,7 @@ import {
   createSimulation,
   drawFrame,
   editorPanes,
+  editorOverlay,
   hashState,
   openRenderer,
   placeSubject,
@@ -56,7 +57,18 @@ function files(scene: Scene2D, tile = 1) {
     tileSize: 1,
     layers: [{ id: 'grass', blocks: { '0,0': block(tile), '1,0': block(4) } }],
   }
-  const entries = [scene, camera, map]
+  const clip = {
+    format: 1,
+    kind: 'clip2D',
+    id: 'blink',
+    frames: [
+      { id: 'on', picture: 'red', ticks: 2 },
+      { id: 'off', picture: 'blue', ticks: 1 },
+    ],
+    loop: true,
+    markers: [],
+  }
+  const entries = [scene, camera, map, clip]
   const manifest = {
     format: 1,
     id: 'game',
@@ -64,7 +76,7 @@ function files(scene: Scene2D, tile = 1) {
     size: [width, height],
     languages: ['en'],
     start: 'play',
-    assets: [{ id: 'sheet', kind: 'image', path: 'sheet.png' }],
+    assets: ['sheet', 'red', 'blue'].map((id) => ({ id, kind: 'image', path: id + '.png' })),
     content: entries.map(({ id, kind }) => ({ id, kind, path: id + '.json' })),
   }
   const read = async (path: string) =>
@@ -239,4 +251,68 @@ export async function slowCamera() {
     }
   }
   return { api: started(renderer).cards.owner.gpu.api, shimmer }
+}
+
+export async function studio() {
+  const target = canvas()
+  document.body.append(target)
+  const lantern = {
+    id: 'bulb',
+    components: { sprite2D: { picture: 'red', scale: 8, owner: 2 }, clip2D: { clip: 'blink' } },
+  }
+  const scene = {
+    ...yard,
+    prefabs: { lamp: { objects: [lantern] } },
+    objects: [
+      { id: 'west', prefab: 'lamp', position2D: { x: 8, y: 8 } },
+      {
+        id: 'east',
+        prefab: 'lamp',
+        position2D: { x: 40, y: 8 },
+        overrides: { bulb: { components: { sprite2D: { scale: 4 } } } },
+      },
+      {
+        id: 'base',
+        position2D: { x: 8, y: 20 },
+        components: { shape2D: { kind: 'rect', width: 8, height: 3, colour: '#00ff00' } },
+      },
+      { id: 'name', position2D: { x: 65, y: 2 }, components: { label2D: { text: 'Lit', colour: '#ffffff' } } },
+    ],
+  }
+  const { plan, content } = await createEngine()
+    .add(module2D({ canvas: target, scene: 'yard' }), editorModule2D())
+    .build(files(scene))
+  using renderer = await openRenderer(plan, { parent: document.body })
+  using simulation = createSimulation(plan, content, { players: 1, seed: 7 })
+  for (const id of ['red', 'blue']) {
+    const pixel = canvas(1, 1)
+    const brush = pixel.getContext('2d')!
+    brush.fillStyle = id
+    brush.fillRect(0, 0, 1, 1)
+    addTexture(renderer, id, pixel)
+  }
+  const read = reader()
+  const frame = () => {
+    drawFrame(simulation, renderer)
+    return read(target)
+  }
+  const first = frame()
+  const hash = hashState(simulation)
+  editorOverlay(renderer, {
+    marks: [{ type: 'outline', thing: 'west/bulb', colour: 'white', behind: 'onTop', layer: 'selection' }],
+  })
+  const again = frame()
+  const layer = target.nextElementSibling as HTMLCanvasElement
+  const outlined = layer
+    .getContext('2d')!
+    .getImageData(15, 10, 2, 3)
+    .data.some((byte) => byte > 0)
+  const clean = first.data.every((byte, index) => byte === again.data[index]) && hash === hashState(simulation)
+  const ticks = [first.pixel(10, 10)]
+  for (let tick = 0; tick < 3; tick++) {
+    step(simulation, [])
+    ticks.push(frame().pixel(10, 10))
+  }
+  const label = first.data.some((byte, index) => index % 4 === 0 && Math.floor(index / 4) % width > 64 && byte > 120)
+  return { ticks, clean, outlined, label, base: first.pixel(9, 21), small: [first.pixel(41, 10), first.pixel(45, 10)] }
 }

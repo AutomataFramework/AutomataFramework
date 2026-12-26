@@ -38,6 +38,25 @@ const harbour: Scene2D = {
     { id: 'island', parallax: 1, depth: 0, haze: 0, castsShadow: false, receivesLight: true },
     { id: 'shore', parallax: 1.25, depth: 0.7, haze: 0, castsShadow: true, receivesLight: true },
   ],
+  prefabs: {
+    'path-lamp': {
+      objects: [
+        {
+          id: 'bulb',
+          components: {
+            light3D: {
+              type: 'point',
+              id: 'path-light',
+              position3D: { x: 0, y: 0, z: 0.35 },
+              lumens: 760,
+              colour: '#ff9836',
+              range: 1.55,
+            },
+          },
+        },
+      ],
+    },
+  },
   objects: [
     {
       id: 'moon',
@@ -56,16 +75,8 @@ const harbour: Scene2D = {
       id: 'step-' + index,
       position2D,
       plane: 'shore',
-      components: {
-        light3D: {
-          type: 'point',
-          id: 'step-' + index,
-          position3D: { x: 0, y: 0, z: 0.35 },
-          lumens: 760,
-          colour: '#ff9836',
-          range: 1.55,
-        },
-      },
+      prefab: 'path-lamp',
+      overrides: { bulb: { components: { light3D: { id: 'step-' + index } } } },
     })),
     { id: 'lamp', position2D: { x: 115, y: 53 }, components: lantern(2400) },
     {

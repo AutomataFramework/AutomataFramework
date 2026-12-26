@@ -1,4 +1,4 @@
-export { editorCamera2D, editorModule2D } from './stage/editor.ts'
+export { editorCamera2D, editorModule2D } from './editor/editor.ts'
 export {
   clear2D,
   drawOnPlane2D,

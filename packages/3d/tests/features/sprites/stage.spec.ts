@@ -80,3 +80,21 @@ for (const api of ['webgpu', 'webgl2'] as const)
     expect(warnings).toHaveLength(1)
     expect(errors).toEqual([])
   })
+
+for (const api of ['webgpu', 'webgl2'] as const)
+  test('A-25g a Studio handle moves a stage light outside the captured picture on ' + api, async ({ page }) => {
+    const errors = await openRenderPage(page, new URL('../../../../../tests/looks/lit-stage.ts', import.meta.url))
+    const result = run<typeof Fixture, 'moveLamp'>(page, 'moveLamp', api)
+    const canvas = page.locator('canvas[data-ready=yes]')
+    await canvas.waitFor()
+    const box = (await canvas.boundingBox())!
+    await page.mouse.move(box.x + 48, box.y + 48)
+    await page.mouse.down()
+    await page.mouse.move(box.x + 24, box.y + 48)
+    await page.mouse.up()
+    const moved = await result
+    expect(errors).toEqual([])
+    expect(moved).toMatchObject({ clean: true, selected: true, moved: true, excluded: 'out' })
+    expect(moved.to[0]!).toBeLessThan(moved.from[0]!)
+    expect(moved.to[1]!).toBeGreaterThan(moved.from[1]!)
+  })

@@ -152,11 +152,12 @@ test('check reads the opt-in 2D physics kind without a 3D scene', async () => {
     writeFileSync(join(folder, 'automata.json'), JSON.stringify(manifest))
     writeFileSync(
       join(folder, movement.path),
-      JSON.stringify({ id: movement.id, kind: movement.kind, format: 1, mode: 'topDown' }),
+      JSON.stringify({ id: movement.id, kind: movement.kind, format: 1, mode: 'topDown' }, null, 2),
     )
     writeFileSync(join(folder, path), JSON.stringify(settings))
     const wrong = await cli(cwd, ['check'])
     expect(wrong.code).toBe(1)
+    expect(wrong.said).toContain('public/config/walk.json, line 5:')
     expect(wrong.said).toContain('gravity2D')
     writeFileSync(join(folder, path), JSON.stringify({ ...settings, gravity2D: { x: 0, y: 0 } }))
     const valid = await cli(cwd, ['check'])

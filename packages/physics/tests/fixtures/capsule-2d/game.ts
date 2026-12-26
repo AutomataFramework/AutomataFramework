@@ -2,6 +2,10 @@ import {
   defineGame,
   gameTick,
   createSimulationHost,
+  hashState,
+  serialize,
+  restoreState,
+  step,
   recordPlay,
   replayPlay,
   isDown,
@@ -69,6 +73,13 @@ export function course(
   })
 }
 
+function inputs(tick: number) {
+  const down = tick < 115 ? ['right'] : []
+  if (tick === 42) down.push('jump')
+  if (tick > 70 && tick < 110) down.push('up')
+  return [{ down, sticks: {} }]
+}
+
 export async function replayCharacters() {
   const engine = await loadPhysics2D()
   return (['sideView', 'topDown'] as const).map((mode) => {
@@ -99,13 +110,19 @@ export async function replayCharacters() {
     })
     using own = createSimulationHost()
     const recording = recordPlay(game, { seed: 13, players: 1 }, undefined, own)
-    for (let tick = 0; tick < 180; tick++) {
-      const down = tick < 115 ? ['right'] : []
-      if (tick === 42) down.push('jump')
-      if (tick > 70 && tick < 110) down.push('up')
-      recording.push([{ down, sticks: {} }])
+    const rollback = 60
+    const end = 180
+    let checkpoint
+    for (let tick = 0; tick < end; tick++) {
+      const state = recording.push(inputs(tick))
+      if (tick + 1 === rollback) checkpoint = structuredClone(serialize(state))
     }
     const play = recording.finish()
-    return { mode, hash: play.end.hash, replayed: replayPlay(game, play, own).same }
+    const restored = restoreState(checkpoint!, own)
+    if (!restored.ok) throw Error(restored.missing)
+    let state = restored.state
+    for (let tick = rollback; tick < end; tick++) state = step(game, state, inputs(tick))
+    const corrected = hashState(state)
+    return { mode, hash: play.end.hash, corrected, replayed: replayPlay(game, play, own).same }
   })
 }

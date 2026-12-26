@@ -82,7 +82,7 @@ const game = defineGame({
 })
 ```
 
-For file settings, use `characterController2D: { movement: 'walk' }` and list this file as `config/walk.json` in the manifest.
+For file settings, use `characterController2D: { movement: 'walk' }` and list [this file](../../docs/examples/movement2D.json) as `config/walk.json` in the manifest.
 
 ```json
 {

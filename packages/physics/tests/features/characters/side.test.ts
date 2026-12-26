@@ -52,7 +52,9 @@ function run(options: Course, rollback: number, end: number) {
   return frames
 }
 test('both views replay their recorded inputs', async () => {
-  expect(await replayCharacters()).toEqual([
+  const runs = await replayCharacters()
+  for (const result of runs) expect(result.corrected).toBe(result.hash)
+  expect(runs.map(({ mode, hash, replayed }) => ({ mode, hash, replayed }))).toEqual([
     { mode: 'sideView', hash: '2636fc67c3e3331a', replayed: true },
     { mode: 'topDown', hash: '9477d454c8f5534b', replayed: true },
   ])

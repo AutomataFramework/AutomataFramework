@@ -138,7 +138,7 @@ export async function scenesFor(cwd: string, request?: BakeRequest) {
   return {
     kinds,
     inspect(path: string, text: string) {
-      if (checks.length) texts.set(path, text)
+      if (checks.length || physics?.physicsKinds2D) texts.set(path, text)
     },
     problems(content: Content) {
       if (request && (!baker || !reader?.figureModelProblems3D))
@@ -150,7 +150,7 @@ export async function scenesFor(cwd: string, request?: BakeRequest) {
             fix: 'Install @automataframework/3d with bake support.',
           },
         ]
-      const gravity = gravityProblems(content)
+      const gravity = gravityProblems(content, texts)
       if (!checks.length) return gravity
       const settings = content.manifest.content.find((entry) => entry.kind === 'physics3D')
       const layers = settings ? (content.files[settings.id] as { layers: string[] }).layers : ['world']

@@ -11,6 +11,7 @@ import {
   restoreState,
   serialize,
   step,
+  swapContent,
   type Simulation,
 } from '@automataframework/core'
 import { resolveScene3D, sceneKind3D } from '@automataframework/3d/scene'
@@ -30,6 +31,7 @@ import {
   moveCharacter3D,
   physicsModule3D,
   physicsComponents3D,
+  type FloatingSettings3D,
   type SavedPhysics3D,
   movementSchema3D,
   bodyPosition3D,
@@ -113,9 +115,12 @@ async function walker(flat: boolean, speed: number, jump = false, stepDistance?:
       ],
     },
   })
-  const { plan, content } = await engineFor(game).build({
-    read: async (path) => new TextEncoder().encode(JSON.stringify(path === 'automata.json' ? manifest : file)),
-  })
+  const build = (floating?: FloatingSettings3D) =>
+    engineFor(game).build({
+      read: async (path) =>
+        new TextEncoder().encode(JSON.stringify(path === 'automata.json' ? manifest : { ...file, floating })),
+    })
+  const { plan, content } = await build()
   const simulation = createSimulation(plan, content, { players: 1, seed: 42 })
   function advance(ticks: number) {
     for (let tick = 0; tick < ticks; tick++) step(simulation, [])
@@ -131,7 +136,7 @@ async function walker(flat: boolean, speed: number, jump = false, stepDistance?:
     return (state.physics as SavedPhysics3D).characters!.hero!.distanceSinceStep
   }
   const x = () => (flat ? bodyPosition2D(simulation, hero).x : bodyPosition3D(simulation, hero).x)
-  return { simulation, steps, jumps, lands, advance, saved, distance, x }
+  return { simulation, build, steps, jumps, lands, advance, saved, distance, x }
 }
 for (const flat of [true, false]) {
   const unit = flat ? 22.4 : 1.4
@@ -196,15 +201,25 @@ for (const flat of [true, false]) {
     expect(() => step(simulation, [])).toThrow('stepDistance')
   })
 }
+test('a floating radius edit rebuilds a 3D character with the same movement file', async () => {
+  const walk = await walker(false, 1)
+  using simulation = walk.simulation
+  walk.advance(9)
+  const changed = await walk.build({ radius: 0.4 })
+  expect(swapContent(simulation, changed.content)).toEqual(['walk'])
+  spawn(simulation, false)
+  expect((walk.saved().physics as SavedPhysics3D).characters!.hero!.capsule.floating.radius).toBe(0.4)
+})
 test('hitstop leaves a late jump and a buffered landing on their original game ticks', () => {
   for (const late of [true, false]) {
     const heard: number[][] = []
+    let frame = 0
     const game = defineGame({
       modules: [
         physicsModule2D(engine2D),
         createFeel({ format: 1, kind: 'feel', id: 'feel', entries: [{ id: 'pause', event: 'hit', hitstopTicks: 40 }] }),
       ],
-      observers: [observe(Events.jump, (simulation) => void heard.push([simulation.state.tick, gameTick(simulation)]))],
+      observers: [observe(Events.jump, (simulation) => void heard.push([frame, gameTick(simulation)]))],
       systems: {
         onStart: [
           (simulation) =>
@@ -239,7 +254,7 @@ test('hitstop leaves a late jump and a buffered landing on their original game t
     })
     const running = play(game)
     using own = running.own
-    running.advance(late ? 47 : 80)
+    for (; frame < (late ? 47 : 80); frame++) running.advance(1)
     expect(heard).toEqual(late ? [[46, 6]] : [[79, 39]])
     expect(bodyPosition2D(own, hero).y).toBeLessThan(-17.6)
   }

@@ -68,11 +68,11 @@ export function sceneBodies(current: (source: PhysicsSource) => SceneWorld) {
         if (region || components.body3D) throw Error('A character supplies its own body: ' + id)
         const { movement } = physicsComponents3D.characterController3D.parse(components.characterController3D)
         const matrix = world.join(',')
-        const description = JSON.stringify(['character', movement])
+        const settings = movement3D(movement ? live.content('movement3D', movement) : {})
+        const description = JSON.stringify(['character', movement, settings.floating])
         const previous = records.get(id)
         if (previous?.description === description && previous.matrix === matrix && live.characters.has(id)) continue
         if (live.bodies.has(id)) removeBody3D(source, id)
-        const settings = movement3D(movement ? live.content('movement3D', movement) : {})
         const capsule = addFloatingCapsule3D(
           source,
           id,

@@ -49,6 +49,7 @@ test('side view and top down replay the same recorded runs as Node', async ({ pa
   const { replayCharacters } = await import('../fixtures/capsule-2d/game.ts')
   const result = await replayCharacters()
   expect(result.map((run) => run.replayed)).toEqual([true, true])
+  for (const run of result) expect(run.corrected).toBe(run.hash)
   const code = await bundle(join(import.meta.dirname, '../fixtures/capsule-2d/game.ts'))
   const actual = await page.evaluate(async (script) => {
     const url = URL.createObjectURL(new Blob([script], { type: 'text/javascript' }))

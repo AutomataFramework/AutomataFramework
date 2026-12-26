@@ -1,3 +1,4 @@
+import { assetSettings } from '../lib/asset-settings.ts'
 import { exportKind } from '../lib/export-settings.ts'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -52,6 +53,7 @@ export const content = {
     const framework: KindMap = {
       ...coreKinds,
       export: exportKind,
+      assetSettings,
       ...(await readerFor(io.cwd))?.sceneKinds3D,
       ...kindsOf(extensions),
       ...(await shellKindsFor(io.cwd, extensions)),

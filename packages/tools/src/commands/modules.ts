@@ -1,3 +1,4 @@
+import { prepareCommand } from '../assets/prepare.ts'
 import { exportTools } from '../targets/targets.ts'
 import { configuration, packs } from '../lib/configuration.ts'
 import { context, type ToolCommand } from '../lib/tool-module.ts'
@@ -45,5 +46,11 @@ export async function commandsFor(cwd: string, builtins: Command[]) {
     }),
   )
   for (const group of groups) for (const command of group.commands) add(group.owner, command)
+  const index = commands.findIndex((command) => command.name === 'asset prepare')
+  const prepare = prepareCommand(cwd, commands[index])
+  if (prepare) {
+    if (index < 0) add('automata', prepare)
+    else commands[index] = prepare
+  }
   return commands
 }

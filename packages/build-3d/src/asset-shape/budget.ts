@@ -1,7 +1,8 @@
+import { modelBudgets } from '@automataframework/core'
 import { sizes } from './read.ts'
 import { triangles } from './levels.ts'
 import type { Model3D } from '@automataframework/3d/scene'
-export const figureTriangles = 20000
+export const { figureTriangles } = modelBudgets()
 export function checkFigure(model: Model3D) {
   check('figure triangles', triangles(model.meshes), figureTriangles)
   for (const image of model.source.images) {
@@ -9,21 +10,8 @@ export function checkFigure(model: Model3D) {
     check('figure texture side', Math.max(bytes.readUInt32BE(16), bytes.readUInt32BE(20)), sizes.figure)
   }
 }
-const targets = {
-  'prop-small': [1500, 400, 10],
-  prop: [4000, 1000, 14],
-  'prop-large': [12000, 3000, 24],
-  structure: [20000, 5000, 40],
-  tree: [6000, 1500, 24],
-  foliage: [3000, 800, 14],
-  soft: [3000, 800, 14],
-} as const
-export type Kind = keyof typeof targets
-export function limits(kind: Kind) {
-  const [lod0, lod1, far] = targets[kind]
-  const side = sizes[kind]
-  return { lod0, lod1, far, side, textureBytes: 3 * 4 * side * side + atlasBytes }
-}
+export type Kind = keyof ReturnType<typeof modelBudgets>['targets']
+export const { limits } = modelBudgets()
 const atlasBytes = 2 * 512 * 512 * 4
 function check(label: string, actual: number, limit: number) {
   if (actual > limit) throw Error(label + ' uses ' + actual + ' but the limit is ' + limit + '.')

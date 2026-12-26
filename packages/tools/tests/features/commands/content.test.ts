@@ -36,6 +36,7 @@ const values: Record<string, Json> = {
     lessMotion: 'still',
   },
   feel: { entries: [] },
+  assetSettings: { budget: { triangles: 1200 } },
   export: { targets: { web: { enabled: true } } },
   sound: { file: 'rain' },
   audioBusLayout: { buses: [{ id: 'master', label: 'Master' }] },

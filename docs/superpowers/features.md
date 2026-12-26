@@ -29,6 +29,10 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Journey | Test | Title |
 | --- | --- | --- |
 | Export a game for the web or itch.io | `packages/tools/tests/features/commands/export.test.ts` | "export: command line applies target and game tags and keeps only playable files" |
+| Check and clean a sprite and an embedded texture | `packages/tools/tests/features/commands/assets.test.ts` | "A-32 detects 2000 colours without marks on a sprite and inside a GLB, then checks the cleaned bytes again" |
+| Re-import a model with saved settings | `packages/tools/tests/features/commands/assets.test.ts` | "A-32 a re-import applies the saved transform and preserves every author field and uid" |
+| Recover moved assets by digest | `packages/tools/tests/features/commands/assets.test.ts` | "A-32 repairs a unique digest move without changing author settings or guessing between copies" |
+| Check budgets before packaging | `packages/tools/tests/features/commands/assets.test.ts` | "A-32 check and export enforce the strictest enabled target, asset and class budgets" |
 | Run build steps before an export | `packages/tools/tests/features/commands/export.test.ts` | "A-31b runs every step in order once before each read and packages equal output twice" |
 | Pack the same files across engines and time zones | `packages/tools/tests/features/sync/zip.test.ts` | "A-31b one build has identical zip bytes in Node and Bun east and west of Greenwich" |
 | Play both exported starters on a different origin | `packages/tools/tests/journeys/export.spec.ts` | "'A-31b packed ' + target + ' saves, reloads and replays in a cross-origin frame, isolation ' + isolated" |

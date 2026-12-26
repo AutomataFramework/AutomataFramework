@@ -1,3 +1,5 @@
+import { local } from '../asset-settings/local.ts'
+export { local }
 import { bakeDigest3D } from '@automataframework/3d/bake'
 import { checkFigure, limits, measure } from '../asset-shape/budget.ts'
 import { simplify } from '../asset-shape/levels.ts'
@@ -7,7 +9,7 @@ import { row, settingsHash, missingClearance } from '../picture-classes/manifest
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { z } from 'zod'
-import type { Problem } from '@automataframework/core'
+import { contentKey, type Manifest, type Problem } from '@automataframework/core'
 import { readGlb3D, readSkin3D } from '@automataframework/3d/scene'
 import { cameraLayer, fitCollision } from '../asset-collision/fit.ts'
 import { encode, sizes } from '../asset-shape/read.ts'
@@ -29,17 +31,10 @@ export const input = z.object({
   height: positive,
   longest: positive,
   scale: positive,
+  pivot3D: z.object({ x: z.number(), y: z.number(), z: z.number() }).optional(),
+  levels: z.object({ near: positive, middle: positive }).optional(),
 })
 type Options = z.infer<typeof input>
-export function local(cwd: string, path: string) {
-  let target = cwd
-  for (const part of path.split('/')) {
-    target = join(target, part)
-    if (lstatSync(target, { throwIfNoEntry: false })?.isSymbolicLink())
-      throw Error('Use a local file without symbolic links.')
-  }
-  return target
-}
 const fields = new Set(
   [
     'asset version buffers byteLength bufferViews buffer byteOffset accessors bufferView type count componentType min max',
@@ -88,8 +83,8 @@ function describe(options: Options, sourceHash: string, bytes: Uint8Array) {
   function levels() {
     if (settings.class === 'figure') return
     const max = limits(settings.class)
-    const near = simplify(model.meshes, max.lod0),
-      middle = simplify(near, max.lod1)
+    const near = simplify(model.meshes, Math.min(settings.levels?.near ?? Infinity, max.lod0)),
+      middle = simplify(near, Math.min(settings.levels?.middle ?? Infinity, max.lod1))
     const budget = measure(settings.class, model, near, middle)
     const { impostor, files: atlases } = render(
       { ...model, meshes: near },
@@ -168,21 +163,30 @@ export function checkModels3D(cwd: string, listed = new Set<string>()): Problem[
             .regex(/^[a-f0-9]{64}$/)
             .parse(m.source.sha256)
       const names = readdirSync(join(root, id)).filter((name) => name !== 'manifest.json')
+      let main = 'models/' + id + '/model.glb'
+      if (!names.includes('model.glb')) {
+        const listing: Manifest = JSON.parse(readFileSync(local(cwd, 'public/automata.json'), 'utf8'))
+        const moved = listing.assets.find((asset) => asset.kind === 'model3D' && asset.id === id)
+        if (!moved || !contentKey(moved.path).ok || !listed.has(moved.path))
+          throw Error('Restore the prepared model or run automata check --write.')
+        main = moved.path
+        const renamed = names.findIndex((name) => 'models/' + id + '/' + name === main)
+        if (renamed >= 0) names.splice(renamed, 1)
+        names.push('model.glb')
+      }
+      const output = (name: string) =>
+        local(cwd, 'public/' + (name === 'model.glb' ? main : 'models/' + id + '/' + name))
       if (
         names.length !== m.outputs.length ||
         names.some((name) => {
-          const digest = bakeDigest3D(readFileSync(local(cwd, 'public/models/' + id + '/' + name)))
+          const digest = bakeDigest3D(readFileSync(output(name)))
           return !m.outputs.some(
             (entry: { path: string; sha256: string }) => entry.path === name && entry.sha256 === digest,
           )
         })
       )
         throw Error('Prepare every file under models.')
-      const { manifest: expected } = describe(
-        options,
-        sourceHash,
-        readFileSync(local(cwd, 'public/models/' + id + '/model.glb')),
-      )
+      const { manifest: expected } = describe(options, sourceHash, readFileSync(output('model.glb')))
       if (!isDeepStrictEqual(m, JSON.parse(JSON.stringify(expected)))) throw Error(id + ' changed since preparation.')
       if (!readFileSync(local(cwd, 'SOURCE.md'), 'utf8').split('\n').includes(row(expected)))
         throw Error(id + ' needs its matching SOURCE.md row.')

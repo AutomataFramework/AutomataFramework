@@ -230,6 +230,36 @@ in two files. `notes` cannot be a language.
 setting a tag cannot replace. It suggests the closest known tags for a misspelling. It knows the built-in tags, each
 registered target and its tags, and the tags in `public/config/export.json`.
 
+## Keep asset settings
+
+List a sprite in `public/automata.json` and run `automata asset prepare hero.png` from the game folder.
+The command cleans the PNG in place and creates `public/content/assets/hero.meta.json` once.
+It records the first source digest and shares the asset's uid. To use a 16-colour palette limit, edit
+the generated file's `pixelArt` field and run the command again.
+
+```json
+{ "pixelArt": { "origin": "hand", "maxColours": 16, "cell": 1 }, "budget": { "textureMegabytes": 2 } }
+```
+
+The check reads the actual pixels each time, including unmarked sprites, clips and tilemaps in a pixel-art
+game and embedded textures drawn with nearest filtering. Use `automata asset prepare actor.glb` for a listed
+pixel-art model. Set `images.coat.pixelArt` by image name or `images.0.pixelArt` by index. Use PNG for exact colours.
+
+For a model from `intake/`, edit its settings before re-importing. Omit conflicting command options.
+The importer preserves the file, reports unused and new names, and updates the source and output hashes
+in the generated manifest. Review the initial `boneMap` against the skin. After moving a file by hand,
+run `automata check --write`. It updates the path only when the digest identifies one file.
+
+## Check asset budgets
+
+In `public/config/export.json`, set limits on an enabled target, for example
+`"itch": { "enabled": true, "limits": { "triangles": 4000, "gpuMegabytes": 8, "fileMegabytes": 2 } }`
+inside `targets`. Run `automata check` for all enabled targets or `automata check --target itch` for one.
+The lowest limit from the class, the asset's `budget` and the selected targets wins.
+GPU bytes count geometry and decoded RGBA textures. One megabyte is 1,000,000 bytes.
+Use `splats` for point count and `totalMegabytes` for the whole build. Export checks the selected target
+before writing the package and checks final file sizes after bundling.
+
 ## Export a game
 
 Run `automata export web` for a static site in `dist/web`, or `automata export itch` for `dist/itch/game.zip`.

@@ -42,6 +42,7 @@ export type ExportLimits = {
   readonly triangles?: number
   readonly splats?: number
   readonly gpuMegabytes?: number
+  readonly textureMegabytes?: number
   readonly source?: { readonly url: string; readonly date: string }
 }
 export type ExportTarget<Settings = unknown> = {

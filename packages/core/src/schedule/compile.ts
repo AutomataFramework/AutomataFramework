@@ -39,9 +39,18 @@ export function scheduleEntries<First, Second, View>(
   // Frame boundaries must include anonymous systems and modules that register later.
   if (name === 'onPrepare' || name === 'onDraw')
     for (const entry of entries) {
-      const others = () => entries.filter((other) => other !== entry).map((other) => other.name)
-      if (entry.before.length === 1 && entry.before[0] === '*') entry.before = others()
-      if (entry.after.length === 1 && entry.after[0] === '*') entry.after = others()
+      const index = entries.indexOf(entry)
+      for (const side of ['before', 'after'] as const) {
+        const original = list[index]!
+        if (typeof original === 'function' || original[side]?.length !== 1 || original[side][0] !== '*') continue
+        // Peers at the same frame boundary run in module order.
+        entry[side] = entries
+          .filter((_, at) => {
+            const peer = list[at]!
+            return typeof peer === 'function' || !peer[side]?.includes('*')
+          })
+          .map((other) => other.name)
+      }
     }
   return entries
 }

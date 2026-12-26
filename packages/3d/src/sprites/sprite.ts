@@ -21,4 +21,11 @@ export const sprite3D: TraitDefinition<() => EntitySprite> = trait('sprite3D', (
   position3D: { x: 0, y: 0, z: 0 },
 }))
 
-export type SpriteCommand = { picture: string; sprite: Sprite3D; size?: readonly [number, number] }
+export type SpriteCommand = {
+  card?: import('@automataframework/core').StageCard2D
+  stageEye?: Vector3D
+  projection?: import('../geometry/matrix.ts').Matrix4
+  picture: string
+  sprite: Sprite3D
+  size?: readonly [number, number]
+}

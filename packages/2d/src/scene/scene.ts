@@ -1,5 +1,7 @@
 import {
   type ContentKind,
+  type FilterEntry,
+  type Json,
   type DeepReadonly,
   type ResourceUID,
   type Vector2D,
@@ -22,7 +24,8 @@ export type Object2D = {
   id: string
   /** In the game's pixels. Left out, the thing stands at 0, 0. */
   position2D?: Vector2D
-  components?: Record<string, unknown>
+  plane?: string
+  components?: Readonly<Record<string, Json>>
 }
 export type Scene2D = {
   format: 1
@@ -31,6 +34,8 @@ export type Scene2D = {
   kind: 'scene2D'
   planes?: readonly Plane2D[]
   hazeColour?: string
+  atmosphere?: string
+  filters?: readonly FilterEntry[]
   camera?: string
   tilemaps?: readonly string[]
   objects: readonly Object2D[]
@@ -54,15 +59,40 @@ const schema = fileSchema<Scene2D>(
   'scene2D',
   {
     planes: list(plane),
+    atmosphere: { ...idShape, ...note({ label: 'Atmosphere', reference: 'atmosphere3D', control: 'reference' }) },
+    filters: list(
+      record({
+        id: idShape,
+        name: { type: 'string', minLength: 1, ...note({ label: 'Filter' }) },
+        settings: {
+          type: 'object',
+          additionalProperties: {},
+          ...note({ label: 'Settings', unitless: 'Filter parameters' }),
+        },
+        on: { type: 'boolean', ...note({ label: 'Enabled' }) },
+      }),
+    ),
     hazeColour: { type: 'string', pattern: '^#[0-9a-fA-F]{6}$', ...note({ label: 'Haze colour', control: 'colour' }) },
     camera: { ...idShape, ...note({ label: 'Camera', reference: 'cameras2D', control: 'reference' }) },
     tilemaps: list({ ...idShape, ...note({ label: 'Map', reference: 'tilemap2D', control: 'reference' }) }),
     objects: list(
-      record({ id: idShape, position2D, components: { type: 'object', additionalProperties: true } }, ['id']),
+      record({ id: idShape, position2D, plane: idShape, components: { type: 'object', additionalProperties: {} } }, [
+        'id',
+      ]),
     ),
   },
   ['objects'],
-).superRefine(({ objects, planes = [] }, context) => {
+).superRefine(({ objects, planes = [], filters = [] }, context) => {
+  const steps = new Set<string>()
+  for (const [index, { id }] of filters.entries()) {
+    if (steps.has(id))
+      context.addIssue({
+        code: 'custom',
+        path: ['filters', index, 'id'],
+        message: 'Give each filter step a different id.',
+      })
+    steps.add(id)
+  }
   for (const [key, items] of [
     ['planes', planes],
     ['objects', objects],

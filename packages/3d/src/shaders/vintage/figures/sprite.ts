@@ -7,7 +7,7 @@ import { figureColour } from './figure.ts'
 
 export const vintageSprite: ShaderSource = {
   name: 'vintage sprite',
-  features: ['UNLIT', 'DEPTH_ONLY', 'LINEAR'],
+  features: ['UNLIT', 'DEPTH_ONLY', 'LINEAR', 'ORTHOGRAPHIC'],
   parameters: [],
   inputs: [...litInputs, ...spriteInputs],
   build(context) {
@@ -17,7 +17,16 @@ export const vintageSprite: ShaderSource = {
     const position = clipTransform(data.draw).mul(vec4(place, 1))
     if (context.choice.features.includes('DEPTH_ONLY')) return { position, colour: texel }
     const colour = Fn(() => {
-      const lit = figureColour(data, point, normal, texel.rgb, false, context.choice.features.includes('UNLIT'), finish)
+      const lit = figureColour(
+        data,
+        point,
+        normal,
+        texel.rgb,
+        false,
+        context.choice.features.includes('UNLIT'),
+        finish,
+        context.choice.features.includes('ORTHOGRAPHIC'),
+      )
       return vec4(lit.rgb, texel.a)
     })()
     return { position, outputs, colour }

@@ -1,3 +1,4 @@
+import { moduleKinds } from '../pipelines/module-kinds.ts'
 import { createAssetServer } from '../assets/server.ts'
 import type { GameDefinition } from './definition.ts'
 import type { ContentKind } from '../kinds/kind.ts'
@@ -6,7 +7,8 @@ import { createSimulationHost } from '../world/host.ts'
 import { snapshotOf } from '../content-set/snapshot.ts'
 import { stopAll } from '../lib/stop-all.ts'
 import { compile, scheduleEntries } from '../schedule/compile.ts'
-import { ordered, synchronous } from '../schedule/system-groups.ts'
+import { orderedModules } from '../schedule/modules.ts'
+import { synchronous } from '../schedule/system-groups.ts'
 import { type NamedTrait, engineTraits } from '../world/traits.ts'
 import { requiredTraits } from '../world/required-traits.ts'
 import { Events } from './keys.ts'
@@ -135,7 +137,7 @@ export function makePlan(modules: Module[], entries: Registrations, game: PlanOp
     ...(entries.player !== undefined && { player: entries.player }),
     subjects: Object.freeze([...entries.subjects]),
     scenes: table(game.scenes ?? [], (scene) => scene.name, 'scene'),
-    kinds: table(entries.kinds, (kind) => kind.name, 'content kind'),
+    kinds: table(moduleKinds(modules, entries.kinds), (kind) => kind.name, 'content kind'),
     [details]: {
       game,
       schedule,
@@ -158,17 +160,6 @@ export function makePlan(modules: Module[], entries: Registrations, game: PlanOp
 }
 
 export const planOf = (plan: EnginePlan) => (plan as ReturnType<typeof makePlan>)[details]
-
-function orderedModules(modules: Module[]) {
-  const names = new Set(modules.map((module) => module.name))
-  const nodes = modules.map((module) => {
-    for (const dependency of module.needs ?? [])
-      if (!names.has(dependency))
-        throw Error(`Module "${module.name}" needs "${dependency}". Add "${dependency}" with engine.add().`)
-    return { module, name: module.name, before: [], after: module.needs ?? [] }
-  })
-  return ordered('modules', nodes).map((node) => node.module)
-}
 
 export function createEngine(): Engine {
   return builder().engine

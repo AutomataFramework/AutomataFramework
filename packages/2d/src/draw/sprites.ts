@@ -114,7 +114,7 @@ export function drawSpriteAt(
     paint?.tint,
     (options.alpha ?? 1) * (paint?.alpha ?? 1),
     options,
-    options.shader ? spriteShader(renderer, options.shader, options.params) : undefined,
+    options.shader && !live.composed ? spriteShader(renderer, options.shader, options.params) : undefined,
   )
   live.counter.count('sprite')
 }

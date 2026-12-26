@@ -37,7 +37,7 @@
       "@automataframework/rooms/*": ["./packages/rooms/src/*.ts"]
     }
   },
-  "include": ["scripts", "tests", "packages"],
+  "include": ["scripts", "tests", "packages", "examples"],
   "exclude": [
     "tests/consumers/*/game.ts",
     "tests/fixtures/external-extension",

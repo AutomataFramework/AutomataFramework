@@ -549,13 +549,15 @@ describe('the 3D packages are left out of CI (owner, 2026-12-23)', () => {
   const ci = (changed: string[], more: Partial<Input> = {}) =>
     select(input(changed, { event: 'push', excludePackages, pieces: 10, ...more }))
 
-  test('the six packages hold 129 of the 356 pairs, and a full run is the other 227', () => {
-    expect(keys.filter(is3D)).toHaveLength(129)
+  test('the six packages hold 131 of the 358 pairs, and a full run is the other 227', () => {
+    expect(keys.filter(is3D)).toHaveLength(131)
     expect(keys.filter(is3D)).toContain('[small-phone] › 3d/tests/features/shaders/vintage.spec.ts')
     expect(keys.filter(is3D)).toContain('[small-phone] › 3d/tests/features/shaders/modern.spec.ts')
     expect(keys.filter(is3D)).toContain('[small-phone] › 3d/tests/features/render-graph/graph.spec.ts')
     expect(keys.filter(is3D)).toContain('[small-phone] › 3d/tests/features/render-graph/seams.spec.ts')
     expect(keys.filter(is3D)).toContain('[small-phone] › 3d/tests/features/shading/shading.spec.ts')
+    expect(keys.filter(is3D)).toContain('[small-phone] › 3d/tests/features/sprites/stage.spec.ts')
+    expect(keys.filter(is3D)).toContain('[small-phone] › 3d/tests/features/sprites/harbour.spec.ts')
     expect(keys.filter(is3D)).toContain('[small-phone] › 3d/tests/journeys/moving-camera.spec.ts')
     expect(keys.filter(is3D)).toContain('[small-phone] › examples-3d/world/tests/sustained.spec.ts')
     const manifest = ci(['pnpm-lock.yaml'])
@@ -569,7 +571,7 @@ describe('the 3D packages are left out of CI (owner, 2026-12-23)', () => {
     for (const name of ['owner', 'programs', 'shaders'])
       expect(manifest.pairs).toContain(`[small-phone] › core/tests/features/render/${name}.spec.ts`)
     expect(manifest.pieces.flat().toSorted()).toEqual(manifest.pairs)
-    expect(manifest.why.join('\n')).toContain('129 pair(s)')
+    expect(manifest.why.join('\n')).toContain('131 pair(s)')
   })
 
   test('a change that reaches only 3D specs runs nothing and says so, instead of everything', () => {

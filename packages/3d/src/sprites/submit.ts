@@ -31,11 +31,13 @@ export function spriteDraws(images: Map<string, TextureSource3D>, finishes: Map<
     const finish = sprite.material ? finishes.get(sprite.material) : undefined
     if (sprite.material && !finish) throw Error('Missing material "' + sprite.material + '".')
     const shading = sprite.shading ?? (finish ? (finish.shading ?? 'lit') : 'unlit')
-    const atlas = picture(id)
+    const atlas = shape.card?.image ?? picture(id)
     const name = sprite.normalMap ?? finish?.file.maps.normal
-    const normal = shading === 'lit' ? (name ? picture(name) : images.get(id + '-normal')) : undefined
+    const normal =
+      shading === 'lit' ? (shape.card?.normal ?? (name ? picture(name) : images.get(id + '-normal'))) : undefined
     const layer = sprite.sortingLayer ? layers.indexOf(sprite.sortingLayer) : 0
     if (layer < 0) throw Error('Unknown sprite sorting layer "' + sprite.sortingLayer + '".')
+    projection = shape.projection ?? projection
     const batch: Batch3D = { geometry: { vertices }, shading, picture: atlas, uniforms: new Float32Array(batchFloats) }
     if (sprite.material) batch.material = sprite.material
     place3D(batch, { ...sprite, color: sprite.colour ?? '#ffffff' }, projection, light, index + 1)
@@ -53,7 +55,7 @@ export function spriteDraws(images: Map<string, TextureSource3D>, finishes: Map<
       material: finish?.file,
       nearest: sprite.filter !== 'linear',
       blend,
-      layer,
+      layer: shape.card?.layer ?? layer,
       order: sprite.order ?? 0,
       castsShadow: !!sprite.castsShadow && !blend && shading !== 'raw',
     })

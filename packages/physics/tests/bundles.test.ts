@@ -69,8 +69,8 @@ if (process.versions.bun) {
     expect(plain.threeD).toEqual([])
     expect(plain.three.length).toBeGreaterThan(0)
     expect(plain.bytes).toBeGreaterThan(0)
-    // Production starter at ad381919, including terrains, paths and sprites.
-    expect(plain.bytes).toBeLessThanOrEqual(3_587_498)
+    // Production starter at c0f5ba07, including terrains, paths, sprites and stage lighting.
+    expect(plain.bytes).toBeLessThanOrEqual(3_591_350)
     expect(physics.rapier).toBe(true)
     expect(physics.threeD).toEqual([])
     expect(physics.three).toEqual(plain.three)

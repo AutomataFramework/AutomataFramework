@@ -53,6 +53,7 @@ export function vintageNodes(
     format: 'rgba8unorm',
     size: { width: screenSize.width, height: screenSize.height },
   })
+  const clearColour: [number, number, number, number] = [0, 0, 0, 1]
   const features = settings.grade?.deband ? ['DEBAND'] : []
   const screen = new Float32Array(36)
   nativeColour.set(owner, async () => {
@@ -113,7 +114,12 @@ export function vintageNodes(
         setOwner(mesh, id)
         const valuesForDraw = Object.fromEntries(program.inputs.map(({ name }) => [name, bindings[name]!]))
         setInputs(mesh, valuesForDraw)
-        if (castsShadow !== false && !command.blend && source.features.includes('DEPTH_ONLY')) {
+        if (
+          settings.shadows !== false &&
+          castsShadow !== false &&
+          !command.blend &&
+          source.features.includes('DEPTH_ONLY')
+        ) {
           const depth = owner.programs.program(source, {
             features: [
               'DEPTH_ONLY',
@@ -136,11 +142,14 @@ export function vintageNodes(
       pass.drawFaded(draws.faded)
       pass.finish(submit)
       for (const pool of pools) pool.finish()
-      const data = screenData3D(settings, time, gridOffset3D(draws.projection, width, height))(
-        screenSize.width,
-        screenSize.height,
-        false,
-      )
+      const stage = camera.projection.type === 'orthographic'
+      const data = screenData3D(
+        settings,
+        time,
+        gridOffset3D(draws.projection, width, height),
+        stage,
+      )(screenSize.width, screenSize.height, false)
+      for (let channel = 0; channel < 3; channel++) clearColour[channel] = stage ? draws.solid.background[channel]! : 0
       screen.set(data.subarray(0, 36))
     },
     build: (context) =>
@@ -170,7 +179,7 @@ export function vintageNodes(
           scene: solid,
           draws: 'solid',
           outputs: ['owner'],
-          clear: [0, 0, 0, 1],
+          clear: clearColour,
         })
         context.scene({ name: 'clear', scene: clear, draws: 'clear' })
         return result

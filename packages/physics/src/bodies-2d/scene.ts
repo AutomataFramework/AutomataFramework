@@ -9,7 +9,7 @@ import { addTilemapColliders2D } from './tiles.ts'
 export function activeScene(simulation: Simulation) {
   const finder = simulation.plan.subjects.find((subject) => 'scene2D' in subject)
   if (finder && 'scene2D' in finder && typeof finder.scene2D === 'string')
-    return simulation.content<Scene2D>('scene2D', finder.scene2D)
+    return simulation.content<DeepReadonly<Scene2D>>('scene2D', finder.scene2D)
 }
 
 export function addSceneBodies2D(source: PhysicsSource, scene: DeepReadonly<Scene2D>) {
@@ -18,7 +18,7 @@ export function addSceneBodies2D(source: PhysicsSource, scene: DeepReadonly<Scen
   live.planes = scene.planes
   const next = new Map<string, string>()
   for (const object of scene.objects) {
-    const body = object.components?.body2D
+    const body: unknown = (object.components as Readonly<Record<string, unknown>> | undefined)?.body2D
     if (!body) continue
     const data = readBody2D(body)
     const position = object.position2D ?? { x: 0, y: 0 }

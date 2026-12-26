@@ -66,7 +66,7 @@ export function camera3D(renderer: Renderer, shot: Shot3D) {
 export function light3D(renderer: Renderer, light: SceneLight3D) {
   renderer.shared(commands3D).light = { ...light, sunDirection3D: sunlightAt(renderer, light.sunDirection3D) }
 }
-function queue(renderer: Renderer, shape: Shape, placement: Placement3D) {
+export function queue(renderer: Renderer, shape: Shape, placement: Placement3D) {
   const drawing = renderer.shared(commands3D)
   const index = drawing.count++
   const entry = (drawing.pool[index] ??= { shape, placement: { position3D: { x: 0, y: 0, z: 0 } } })

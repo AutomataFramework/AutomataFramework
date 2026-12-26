@@ -1,3 +1,4 @@
+import { paletteSnap } from '../../packages/core/src/render/shaders/palette-snap.ts'
 import { vintageSprite } from '../../packages/3d/src/shaders/vintage/figures/sprite.ts'
 import { modernSprite } from '../../packages/3d/src/shaders/modern/figures/sprite.ts'
 import { plainSprite } from '../../packages/3d/src/shaders/plain/sprite.ts'
@@ -72,6 +73,7 @@ const modules: Record<string, Module> = {
   litSurface: { source: litSurface, targets: ['rgba8unorm', 'depth24plus'], geometry: () => 'mesh' },
   depthReader: { source: depthReader, ...step },
   grade: { source: grade, ...step },
+  paletteSnap: { source: paletteSnap, ...step },
   crtScreen: { source: crtScreen, ...step },
   lcdScreen: { source: lcdScreen, ...step },
   targetWriter: { source: targetWriter, targets: surface, geometry: () => 'screen' },

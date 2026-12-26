@@ -52,6 +52,7 @@
   "look-definition",
   "filters",
   "stage/pipelines",
+  "stage/cards",
   "stage",
   "module",
   "vintage/settings",

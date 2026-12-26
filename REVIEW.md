@@ -100,6 +100,7 @@ Block on any failure, including visible craft defects that predate the change.
 
 - **Built preview.** Before marking a 3D rendering PR ready, run `node scripts/preview.ts build <empty-output-directory>`.
   Serve it locally and play in WebKit. Inspect motion frames during camera drags, route walks, look switches and tier toggles.
+- Give concurrent Playwright runs separate `--output` directories. Each run clears its directory at startup, including any games another run built there.
 - **Mac gate.** Before merging any 3D rendering PR, require a passing `pnpm test:browser:3d:webkit` report from
   Apple WebKit on a Mac. Verify camera motion, the walkthrough and flat GPU bytes and listener counts across
   phone, tablet and desktop in portrait and landscape.

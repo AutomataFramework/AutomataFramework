@@ -250,6 +250,13 @@ const line = {
   sync: true,
 }
 const field = { ...line, y: 'turn', points: [...line.points, { id: 'c', x: 0, y: 2, clip: 'side' }] }
+test('only the middle point of a three by three grid has a nonzero share at its centre', () => {
+  const axis = [0, 1, 2]
+  const points = axis.flatMap((x) => axis.map((y) => ({ id: x + '-' + y, x, y, clip: 'wave' })))
+  const shares = blendWeights3D({ ...field, points }, 1, 1)
+  for (const { id } of points) expect(shares[id]).toBe(id === '1-1' ? 1 : 0)
+})
+
 test('blend shares cover a line, a field and degenerate hulls', () => {
   expect(blendWeights3D(line, 0.5)).toEqual({ a: 0.75, b: 0.25 })
   expect(blendWeights3D(line, 4)).toEqual({ a: 0, b: 1 })
@@ -522,13 +529,16 @@ test('a 3D state emits the final frame in id order before the next frame zero', 
 })
 
 test('direct playback matches the GLB clip on this model before another model', async () => {
-  const other = { ...wave, id: 'other', source: { model: 'other', clip: 'Wave' } }
+  const otherModel = { ...wave, id: 'other', source: { model: 'other', clip: 'Wave' } }
   const seen: string[] = []
   const { plan } = await createEngine()
     .add(module3D({ looks: [plainLook3D()] }))
     .observers(observe(clipMarker3D, (_, event) => seen.push(event.clip + ' ' + event.marker)))
     .build()
-  using simulation = createSimulation(plan, snapshotOf([other, wave], { other, wave }, 0), { players: 1, seed: 2 })
+  using simulation = createSimulation(plan, snapshotOf([otherModel, wave], { other: otherModel, wave }, 0), {
+    players: 1,
+    seed: 2,
+  })
   const { clips: _aliases, ...raw } = bendyFigure
   giveFigures3D(
     new Map([['bendy', checked(readFigure3D(raw, { body: model }, { body: 'body.glb' }))]]),
@@ -598,11 +608,12 @@ test.each([0, 3])('a fading clip keeps its outgoing speed of %i', async (speed) 
   expect(actor.get(clips3D)!.layers[0]!.previous?.ticks).toBe(speed)
 })
 
+const walk: PoseLayer3D = ({ positions }) => {
+  positions[0] = 0.25
+}
+
 test('a walk composes with blend corrections before tracks and final markers arrive in late', async () => {
   const seen: string[] = []
-  const walk: PoseLayer3D = ({ positions }) => {
-    positions[0] = 0.25
-  }
   const { plan } = await createEngine()
     .add(module3D({ looks: [plainLook3D()] }))
     .systems({

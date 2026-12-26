@@ -63,9 +63,9 @@ export function weights(
       third = area(a, b, query) / total
     const sum = first + second + third
     if (first >= 0 && second >= 0 && third >= 0 && sum > 0 && Number.isFinite(sum)) {
-      shares[a.id] = first / sum
-      shares[b.id] = second / sum
-      shares[c.id] = third / sum
+      shares[a.id] = first / sum || 0
+      shares[b.id] = second / sum || 0
+      shares[c.id] = third / sum || 0
       return shares
     }
   }

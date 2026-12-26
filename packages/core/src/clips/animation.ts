@@ -33,23 +33,25 @@ const layer = z.strictObject({
     .superRefine(uniqueIds),
   transitions: z.array(transition).superRefine(uniqueIds),
 })
-export const layer3D = layer.extend({
-  states: z
-    .array(state.extend({ clip: field(name, { label: 'Clip or blend space' }) }))
-    .min(1)
-    .superRefine(uniqueIds),
-  joints: field(z.array(name).optional(), { label: 'Joints' }),
-  transitions: z
-    .array(
-      transition.extend({
-        blendTicks: field(z.int().nonnegative().optional(), { label: 'Blend duration', unit: 'tick' }),
-      }),
-    )
-    .superRefine(uniqueIds),
-})
+export function layer3D() {
+  return layer.extend({
+    states: z
+      .array(state.extend({ clip: field(name, { label: 'Clip or blend space' }) }))
+      .min(1)
+      .superRefine(uniqueIds),
+    joints: field(z.array(name).optional(), { label: 'Joints' }),
+    transitions: z
+      .array(
+        transition.extend({
+          blendTicks: field(z.int().nonnegative().optional(), { label: 'Blend duration', unit: 'tick' }),
+        }),
+      )
+      .superRefine(uniqueIds),
+  })
+}
 export const parameters = z.record(name, field(z.enum(['number', 'boolean', 'trigger']), { label: 'Parameter type' }))
 export type AnimationParameters = Readonly<z.infer<typeof parameters>>
-export type AnimationLayer = DeepReadonly<Omit<z.infer<typeof layer3D>, 'joints'>>
+export type AnimationLayer = DeepReadonly<Omit<z.infer<ReturnType<typeof layer3D>>, 'joints'>>
 
 export function check(
   file: { parameters: AnimationParameters; layers: readonly AnimationLayer[] },

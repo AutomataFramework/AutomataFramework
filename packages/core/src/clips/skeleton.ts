@@ -110,7 +110,7 @@ const schema3D = z
     ...envelope('animation3D', 1, id),
     ...skeleton,
     parameters,
-    layers: z.array(layer3D).min(1).superRefine(uniqueIds),
+    layers: z.array(layer3D()).min(1).superRefine(uniqueIds),
   })
   .superRefine(check)
 export type AnimationFile3D = DeepReadonly<z.infer<typeof schema3D>>

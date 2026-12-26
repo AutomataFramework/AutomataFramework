@@ -70,3 +70,65 @@ test('check distinguishes missing and nonnumeric fields and simultaneous versus 
     'Field "lamp.visible" is not a number.',
   ])
 })
+
+function tracked(kind: string, id: string, field = 'x') {
+  return loaded(kind, { id, propertyTracks: [{ target: { trait: 'position2D', field } }] })
+}
+
+test('a check without a game plan accepts a position2D track', () => {
+  expect(animationProblems([tracked('clip2D', 'walk')], undefined, () => {})).toEqual([])
+})
+
+const legs = { ...layer, id: 'legs', states: [{ id: 'one', clip: 'run' }] }
+test('a 3D clip cannot hide a 2D writer with the same id', async () => {
+  const { plan } = await createEngine().build()
+  const layers = [layer, legs]
+  const files = [
+    tracked('clip2D', 'walk'),
+    tracked('clip2D', 'run'),
+    tracked('clip3D', 'walk', 'y'),
+    tracked('clip3D', 'run'),
+    loaded('animation2D', { kind: 'animation2D', layers }),
+    loaded('animation3D', { kind: 'animation3D', layers }),
+  ]
+  expect(animationProblems(files, plan, () => {}).map((problem) => problem.file)).toEqual(['animation2D.json'])
+})
+
+test('repeated states report each conflicting field once per animation file', async () => {
+  const { plan } = await createEngine().build()
+  const layers = [layer, { ...legs, states: [...legs.states, { id: 'two', clip: 'run' }] }]
+  const file = loaded('animation2D', { kind: 'animation2D', layers })
+  const files = [tracked('clip2D', 'walk'), tracked('clip2D', 'run'), file, { ...file, path: 'other.json' }]
+  expect(animationProblems(files, plan, () => {}).map((problem) => problem.file)).toEqual([
+    'animation2D.json',
+    'other.json',
+  ])
+})
+
+test('nested prefab fields use the full override path at each level', () => {
+  const files = [
+    loaded('scene3D', {
+      objects: [
+        {
+          id: 'yard',
+          prefab: 'house',
+          overrides: { 'room/lamp': { position3D: { x: 4 } }, room: { position3D: { z: 1 } } },
+        },
+      ],
+    }),
+    loaded('prefab3D', {
+      id: 'house',
+      objects: [{ id: 'room', prefab: 'interior', overrides: { lamp: { position3D: { y: 2 } } } }],
+    }),
+    loaded('prefab3D', { id: 'interior', objects: [{ id: 'lamp' }] }),
+    loaded('clip3D', {
+      id: 'walk',
+      propertyTracks: ['x', 'y', 'z'].map((key) => ({
+        target: { object: 'yard/room/lamp', field: 'position3D.' + key },
+      })),
+    }),
+  ]
+  expect(animationProblems(files, undefined, () => {}).map((problem) => problem.message)).toEqual([
+    'Field "yard/room/lamp.position3D.z" is not a number.',
+  ])
+})

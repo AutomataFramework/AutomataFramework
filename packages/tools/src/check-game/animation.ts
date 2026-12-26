@@ -27,13 +27,13 @@ function objectField(files: readonly Loaded[], path: string, field: string) {
   for (const scene of scenes) {
     let object = scene.objects?.find((item) => item.id === first)
     const overrides: unknown[] = []
-    for (const child of children) {
+    for (const [index, child] of children.entries()) {
       if (!object?.prefab) {
         object = undefined
         break
       }
       const id = object.prefab
-      overrides.push(object.overrides?.[child])
+      overrides.push(object.overrides?.[children.slice(index).join('/')])
       const prefab = scene.prefabs?.[id] ?? prefabs.find((item) => item.id === id)
       object = prefab?.objects?.find((item) => item.id === child)
     }
@@ -98,6 +98,7 @@ export function animationProblems(
       const name = 'trait' in target ? target.trait : target.object
       const key = name + '.' + target.field
       fields.add(('trait' in target ? 'trait ' : 'object ') + key)
+      if (!plan && 'trait' in target) continue
       const valid = numeric(files, plan, target)
       if (!valid)
         problems.push({
@@ -108,13 +109,16 @@ export function animationProblems(
           fix: 'Choose a numeric field on a registered trait or scene object.',
         })
     }
-    targets.set(id, fields)
+    targets.set(`${kind}:${id}`, fields)
   }
   for (const { kind, path, value } of files) {
     if (kind !== 'animation2D' && kind !== 'animation3D') continue
     const animation = value as AnimationFile2D | AnimationFile3D
     const spaces = animation.kind === 'animation3D' ? animation.blendSpaces : undefined
     if (animation.kind === 'animation3D') notes(path, animation.modifiers ?? [], say)
+    const clipKind = kind === 'animation2D' ? 'clip2D' : 'clip3D'
+    const fieldsFor = (id: string) => targets.get(`${clipKind}:${id}`)
+    const reported = new Set<string>()
     const earlier = new Set<string>()
     for (const layer of animation.layers) {
       const current = new Set<string>()
@@ -125,14 +129,13 @@ export function animationProblems(
         for (const { clip } of space?.points ?? [state]) {
           for (const other of concurrent) {
             if (other === clip) continue
-            for (const field of targets.get(clip) ?? [])
-              if (targets.get(other)?.has(field))
-                problems.push({
-                  file: path,
-                  line: 1,
-                  message: 'Clips "' + other + '" and "' + clip + '" can both write ' + field + ' on one tick.',
-                  fix: 'Give the field one clip at a time.',
-                })
+            for (const field of fieldsFor(clip) ?? []) {
+              if (!fieldsFor(other)?.has(field)) continue
+              const message = 'Clips "' + other + '" and "' + clip + '" can both write ' + field + ' on one tick.'
+              if (reported.has(message)) continue
+              reported.add(message)
+              problems.push({ file: path, line: 1, message, fix: 'Give the field one clip at a time.' })
+            }
           }
           concurrent.add(clip)
           current.add(clip)

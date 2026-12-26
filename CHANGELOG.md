@@ -8,7 +8,7 @@
 - List modifiers in execution order. Only `twoBoneIK` moves joints today. The checker names the milestone for each other solver and shows which modifiers share a joint.
 - Animate numeric trait or scene object fields in [sprite clips](docs/examples/clip2D.json) or [joint clips](docs/examples/clip3D.json). An easing curve or `step` applies from its key to the next key.
 
-<!-- Public API: 93e9f805a5b8d354db8f932a4d60f24c67bcc70ef3a120e9e9c60c349a85e4f3 -->
+<!-- Public API: bb1ec1375d245d605580ca2bd6e402175b6b109891081d00b1ca2d07e78d9e2d -->
 
 ### A-28 · Animation and scene interactions
 

@@ -46,10 +46,20 @@ export async function watchGoal(game: ReturnType<typeof packedGame>) {
   // Observe Vite receiving the output itself, so the assertion cannot pass before the file event.
   game.write(
     'vite.config.ts',
-    `export default { plugins: [{
+    `import { resolve } from 'node:path'
+    export default { plugins: [{
     name: 'observe-goal',
     configureServer(server) {
-      server.watcher.once('ready', () => console.log('watching goals'))
+      // Vite can signal ready before the watcher reaches the input and output directories.
+      const poll = setInterval(() => {
+        const watched = Object.entries(server.watcher.getWatched())
+        const watches = (directory, file) =>
+          watched.some(([path, files]) => resolve(path) === resolve(directory) && files.includes(file))
+        if (!watches('score', 'points.txt') || !watches('public/goals', 'target.json')) return
+        clearInterval(poll)
+        console.log('watching goals')
+      }, 10)
+      server.httpServer.once('close', () => clearInterval(poll))
       server.watcher.on('change', file => {
         if (file.endsWith('target.json')) setImmediate(() => console.log('observed output'))
       })

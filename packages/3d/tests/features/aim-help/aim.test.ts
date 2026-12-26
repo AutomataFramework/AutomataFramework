@@ -9,13 +9,13 @@ import {
   createSimulationHost,
 } from '@automataframework/core'
 import {
-  type AimTarget3D,
-  type ShoulderCamera3D,
-  cameraCommand3D,
-  createShoulderCamera3D,
-  updateShoulderCamera3D,
-  readLook3D,
-  shoulderShot3D,
+  type AimTarget,
+  type ShoulderCamera,
+  cameraCommand,
+  createShoulderCamera,
+  updateShoulderCamera,
+  readLook,
+  shoulderShot,
 } from '../../../src/scene.ts'
 
 const zero = { x: 0, y: 0, z: 0 }
@@ -27,13 +27,13 @@ const target = {
   grounded: true,
   landed: 0,
 }
-const mark = (x = 0, z = -10, id = 'mark'): AimTarget3D => ({ id, position3D: { x: 0.44 + x, y: 1.55, z }, radius: 1 })
-function rig(aimTargets: AimTarget3D[], strength = 1, query: WorldQuery3D | null = null) {
-  const camera = { ...createShoulderCamera3D(), pitch: 0, aimStrength: strength }
+const mark = (x = 0, z = -10, id = 'mark'): AimTarget => ({ id, position3D: { x: 0.44 + x, y: 1.55, z }, radius: 1 })
+function rig(aimTargets: AimTarget[], strength = 1, query: WorldQuery3D | null = null) {
+  const camera = { ...createShoulderCamera(), pitch: 0, aimStrength: strength }
   const look = { stick: { x: 0, y: 0 }, drag: { x: 0, y: 0 }, mouse: { x: 0, y: 0 } }
   let tick = 0
   function run() {
-    updateShoulderCamera3D(testSimulation(), camera, { target, look, recenter: false, aimTargets }, query, ++tick)
+    updateShoulderCamera(testSimulation(), camera, { target, look, recenter: false, aimTargets }, query, ++tick)
     return camera.yaw
   }
   return { camera, look, run }
@@ -95,7 +95,7 @@ test('CAM-35 lean is bounded, stops at the target and leaves idle aim alone', ()
   expect(near.run()).toBeCloseTo(0, 9)
 })
 
-function yawAfterDrag(targets: AimTarget3D[], query: WorldQuery3D | null = null) {
+function yawAfterDrag(targets: AimTarget[], query: WorldQuery3D | null = null) {
   const { look, run } = rig(targets, 1, query)
   look.drag.y = 0.001
   return run()
@@ -118,7 +118,7 @@ test('CAM-37 sight skips both bodies and the nearest visible angle wins before i
     areasAt: () => [],
     sight(from, to, ask) {
       rays++
-      expect(from).toEqual(shoulderShot3D(rig([]).camera).position3D)
+      expect(from).toEqual(shoulderShot(rig([]).camera).position3D)
       expect(ask?.skip).toEqual(['player', 'enemy'])
       return { body: 'wall', position3D: to, normal3D: zero, distance: 1, ground: 'stone' }
     },
@@ -131,18 +131,18 @@ test('CAM-36 and CAM-38 recorded turns replay with help off and with a command o
   const own = createSimulationHost()
   try {
     const changes: number[] = []
-    const game: Game<ShoulderCamera3D> = {
-      init: () => ({ ...createShoulderCamera3D(), pitch: 0 }),
+    const game: Game<ShoulderCamera> = {
+      init: () => ({ ...createShoulderCamera(), pitch: 0 }),
       command(state, command) {
-        expect(cameraCommand3D(state.game, command)).toBe(true)
+        expect(cameraCommand(state.game, command)).toBe(true)
         changes.push(state.tick)
       },
       update(state, _inputs, simulation) {
-        const input = { look: readLook3D(simulation), target, recenter: false }
+        const input = { look: readLook(simulation), target, recenter: false }
         const before = structuredClone(state.game)
-        updateShoulderCamera3D(simulation, state.game, { ...input, aimTargets: [mark()] }, null, state.tick)
+        updateShoulderCamera(simulation, state.game, { ...input, aimTargets: [mark()] }, null, state.tick)
         if (!state.game.aimStrength) {
-          updateShoulderCamera3D(simulation, before, input, null, state.tick)
+          updateShoulderCamera(simulation, before, input, null, state.tick)
           expect(state.game).toEqual(before)
         }
         return state
@@ -157,8 +157,8 @@ test('CAM-36 and CAM-38 recorded turns replay with help off and with a command o
     const replay = replayPlay(game, recording.finish(), own)
     expect(replay.same).toBe(true)
     expect(changes).toEqual([40, 40])
-    expect(cameraCommand3D(replay.state.game, { name: 'other' })).toBe(false)
-    expect(cameraCommand3D(replay.state.game, { name: 'camera.aim-help', params: { strength: 70 } })).toBe(true)
+    expect(cameraCommand(replay.state.game, { name: 'other' })).toBe(false)
+    expect(cameraCommand(replay.state.game, { name: 'camera.aim-help', params: { strength: 70 } })).toBe(true)
     expect(replay.state.game.aimStrength).toBe(0.7)
   } finally {
     own.destroy()

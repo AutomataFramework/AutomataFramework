@@ -18,7 +18,7 @@ test('check repairs swatches once and refuses ambiguous suns and unknown shaders
     const direction3D = { x: 0, y: 1, z: 0 }
     const sun = { id: 'key', type: 'sun', direction3D, lux: 90000, kelvin: 5900, colour }
     const point = { id: 'bulb', type: 'point', position3D: direction3D, lumens: 100, range: 2, colour, linearColour }
-    const objects = [sun, point].map((light3D) => ({ id: light3D.id, components: { light3D } }))
+    const objects = [sun, point].map((light) => ({ id: light.id, components: { light3D: light } }))
     const scene = { format: 2, kind: 'scene3D', id: 'room', objects }
     const material = {
       format: 1,
@@ -73,9 +73,9 @@ test('check repairs swatches once and refuses ambiguous suns and unknown shaders
     writeFileSync(
       join(cwd, 'src/game.ts'),
       `
-      import { module3D, plainLook3D } from '@automataframework/3d'
+      import { module3D, plainLook } from '@automataframework/3d'
       const shaders = ['studio/pink', 'studio/link'].map(name => ({ name }))
-      export const game = { modules: [module3D({ looks: [plainLook3D()], shaders })] }
+      export const game = { modules: [module3D({ looks: [plainLook()], shaders })] }
     `,
     )
     add({ format: 1, kind: 'shader', id: 'test-ink', source: 'studio/ink', use: 'material', fields: [] })

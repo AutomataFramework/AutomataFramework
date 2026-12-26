@@ -12,9 +12,9 @@ import {
 } from '@automataframework/core'
 import { openRenderOwner } from '@automataframework/core/render'
 import { module2D, drawSprite2D } from '@automataframework/2d'
-import { module3D, render3D } from '@automataframework/3d'
-import { vintageLook3D } from '@automataframework/3d/vintage'
-import { modernLook3D } from '@automataframework/3d/modern'
+import { module3D, render } from '@automataframework/3d'
+import { vintageLook } from '@automataframework/3d/vintage'
+import { modernLook } from '@automataframework/3d/modern'
 
 async function stageCard(api: 'webgpu' | 'webgl2', tone: 'post' | 'forward' | 'none') {
   const canvas = Object.assign(document.createElement('canvas'), { width: 64, height: 64 })
@@ -35,7 +35,7 @@ async function stageCard(api: 'webgpu' | 'webgl2', tone: 'post' | 'forward' | 'n
   }
   const alone = tone === 'none'
   const engine = createEngine().add(module2D({ shading: 'raw' }))
-  if (!alone) engine.add(module3D({ looks: [tone === 'post' ? vintageLook3D() : modernLook3D()] }))
+  if (!alone) engine.add(module3D({ looks: [tone === 'post' ? vintageLook() : modernLook()] }))
   const draw = (renderer: Renderer) =>
     drawSprite2D(renderer, 'card', 0, 0, { scale: 64, ...(alone && { shading: 'lit' }) })
   const { plan, content } = await engine.systems({ onDraw: [draw] }).build()
@@ -49,7 +49,7 @@ async function stageCard(api: 'webgpu' | 'webgl2', tone: 'post' | 'forward' | 'n
   Object.assign(renderer, { development: true })
   drawFrame(simulation, renderer)
   drawFrame(simulation, renderer)
-  if (!alone) return Array.from((await renderer.shared(render3D).readScreen3D()).slice(0, 4))
+  if (!alone) return Array.from((await renderer.shared(render).readScreen3D()).slice(0, 4))
   brush.drawImage(canvas, 0, 0, 1, 1)
   return Array.from(brush.getImageData(0, 0, 1, 1).data)
 }

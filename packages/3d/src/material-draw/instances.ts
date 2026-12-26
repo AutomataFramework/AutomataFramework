@@ -8,15 +8,15 @@ import {
 } from 'three/webgpu'
 import { setInputs, type RenderOwner } from '@automataframework/core/render'
 import { batchStencil, stencilMesh, stencilOrder, geometryFor, clipTransform } from '../figure-draw/render/geometry.ts'
-import type { Batch3D } from '../geometry/batches.ts'
-import type { DrawList3D } from '../draw/list.ts'
+import type { Batch } from '../geometry/batches.ts'
+import type { DrawList } from '../draw/list.ts'
 import { figureOffset } from '../shaders/shared/layout.ts'
 import { attachment } from '../geometry/attachment.ts'
 import { materialLibrary, type Custom } from './library.ts'
-import type { StencilState3D } from '../materials/material.ts'
+import type { StencilState } from '../materials/material.ts'
 
-type Group = { custom: Custom; stencil?: StencilState3D | undefined; draws: Batch3D[] }
-const prepared = attachment<DrawList3D, Mesh[]>()
+type Group = { custom: Custom; stencil?: StencilState | undefined; draws: Batch[] }
+const prepared = attachment<DrawList, Mesh[]>()
 
 const matrixColumns = 4
 const floatsPerColumn = 4
@@ -57,12 +57,12 @@ function makeMesh(owner: RenderOwner, { custom, stencil, draws }: Group) {
   return mesh
 }
 
-export function prepareMaterials(owner: RenderOwner, list: DrawList3D) {
+export function prepareMaterials(owner: RenderOwner, list: DrawList) {
   const entries = materialLibrary.get(owner.programs)
   if (!entries?.size) return
-  const groups = new Map<Custom, Map<Batch3D['geometry'], Group>>()
-  const marked: Batch3D[] = []
-  function materialFor(batch: Batch3D) {
+  const groups = new Map<Custom, Map<Batch['geometry'], Group>>()
+  const marked: Batch[] = []
+  function materialFor(batch: Batch) {
     const entry = batch.material ? entries?.get(batch.material) : undefined
     if (entry?.material.stencil) {
       batchStencil.set(batch, entry.material.stencil)
@@ -71,7 +71,7 @@ export function prepareMaterials(owner: RenderOwner, list: DrawList3D) {
     return entry
   }
   for (const group of list.faded) for (const batch of group.draws) materialFor(batch)
-  function standard(batch: Batch3D) {
+  function standard(batch: Batch) {
     const entry = materialFor(batch)
     const state = entry?.material.stencil
     const custom = entry?.custom
@@ -109,7 +109,7 @@ export function prepareMaterials(owner: RenderOwner, list: DrawList3D) {
   }
 }
 
-export function finishSolids(scene: Scene, list: DrawList3D) {
+export function finishSolids(scene: Scene, list: DrawList) {
   const meshes = prepared.get(list)
   if (!meshes) return
   for (const mesh of meshes) {

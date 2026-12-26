@@ -11,8 +11,8 @@ import {
   renameOps,
   repairOps,
 } from '@automataframework/core'
-import { compileEnvironment3D, environment3D } from '@automataframework/worlds'
-import { prefab3D, scene3D } from '@automataframework/3d/scene'
+import { compileEnvironment, environment } from '@automataframework/worlds'
+import { prefab, scene3D } from '@automataframework/3d/scene'
 import { contentKinds } from './lib/content-kinds.ts'
 
 const kinds = projectKinds(contentKinds)
@@ -57,7 +57,7 @@ function apply(files: ContentFiles, plan: ReturnType<typeof renameOps>) {
 const box = { position3D: { x: 1, y: 2, z: 3 }, size3D: { x: 3, y: 4, z: 5 } }
 const arrival = { environment: 'port', sector: 'dock', portal: 'gate' }
 function room(id: string, to: string | typeof arrival) {
-  return environment3D({
+  return environment({
     id,
     kind: 'environment3D',
     format: 2,
@@ -86,7 +86,7 @@ test('a portal checks its arrival in the named environment and keeps only its lo
     ['sector', 'dock', true],
     ['portal', 'gate', true],
   ])
-  expect(compileEnvironment3D(yard).paths.graph?.edges).toEqual([{ id: 'gate-in', from: 'dock', to: 'gate', cost: 1 }])
+  expect(compileEnvironment(yard).paths.graph?.edges).toEqual([{ id: 'gate-in', from: 'dock', to: 'gate', cost: 1 }])
   const disconnected = room('yard', { ...arrival, sector: 'roof' })
   expect(checkProject(project(disconnected, port), kinds)).toMatchObject([
     { path: ['portals', 0, 'to', 'portal'], message: expect.stringContaining('roof') },
@@ -107,8 +107,8 @@ for (const key of ['environment', 'sector', 'portal'] as const) {
   })
 }
 
-const lamp = prefab3D({ format: 1, id: 'lamp', kind: 'prefab3D', objects: [{ id: 'bulb' }] })
-const pair = prefab3D({ ...lamp, id: 'pair', objects: [{ id: 'post', prefab: 'lamp' }] })
+const lamp = prefab({ format: 1, id: 'lamp', kind: 'prefab3D', objects: [{ id: 'bulb' }] })
+const pair = prefab({ ...lamp, id: 'pair', objects: [{ id: 'post', prefab: 'lamp' }] })
 const street = scene3D({
   format: 2,
   kind: 'scene3D',
@@ -127,10 +127,10 @@ const square = scene3D({
 })
 test('a missing file, a bad instance path and a cycle are project errors', () => {
   expect(checkProject(project(pair), kinds)).toMatchObject([{ file: pathOf('pair'), path: ['objects', 0, 'prefab'] }])
-  expect(checkProject(project(street, pair, prefab3D({ ...lamp, objects: [] })), kinds)).toMatchObject([
+  expect(checkProject(project(street, pair, prefab({ ...lamp, objects: [] })), kinds)).toMatchObject([
     { file: pathOf('street'), path: ['objects', 1, 'overrides', 'post/bulb'] },
   ])
-  const loop = project(pair, prefab3D({ ...lamp, objects: [{ id: 'again', prefab: 'pair' }] }))
+  const loop = project(pair, prefab({ ...lamp, objects: [{ id: 'again', prefab: 'pair' }] }))
   expect(checkProject(loop, kinds)).toContainEqual(
     expect.objectContaining({ file: pathOf('pair'), message: expect.stringContaining('loop') }),
   )
@@ -139,7 +139,7 @@ test('a missing file, a bad instance path and a cycle are project errors', () =>
 })
 
 test('a partial light override checks the inherited sun and reports the instance field', () => {
-  const light3D = {
+  const light = {
     id: 'key',
     type: 'sun',
     direction3D: { x: 0, y: 1, z: 0 },
@@ -147,7 +147,7 @@ test('a partial light override checks the inherited sun and reports the instance
     colour: '#ffffff',
     linearColour: [1, 1, 1],
   }
-  const source = prefab3D({ ...lamp, objects: [{ id: 'bulb', components: { light3D } }] })
+  const source = prefab({ ...lamp, objects: [{ id: 'bulb', components: { light3D: light } }] })
   function check(change: object) {
     const overrides = { bulb: { components: { light3D: change } } }
     const scene = scene3D({ ...street, prefabs: {}, objects: [{ id: 'post', prefab: 'lamp', overrides }] })

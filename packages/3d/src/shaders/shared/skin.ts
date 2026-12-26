@@ -1,10 +1,10 @@
 import { Fn, mat4, transpose, vec4 } from 'three/tsl'
 import type { Node, UniformArrayNode } from 'three/webgpu'
-import { jointLimit3D } from '../../geometry/rows.ts'
+import { jointLimit } from '../../geometry/rows.ts'
 import type { ShaderInput } from '@automataframework/core/render'
 
 /** Three rows for each joint: the upper part of its matrix, row by row. */
-export const boneRows: ShaderInput = { name: 'boneRows', type: 'vec4', length: jointLimit3D * 3, feature: 'SKINNED' }
+export const boneRows: ShaderInput = { name: 'boneRows', type: 'vec4', length: jointLimit * 3, feature: 'SKINNED' }
 
 /** Blends the matrices of the four joints that hold a point. */
 export const skinMatrix = (rows: UniformArrayNode<'vec4'>, joints: Node<'uvec4'>, weights: Node<'vec4'>) =>

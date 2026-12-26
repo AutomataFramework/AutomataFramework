@@ -106,7 +106,7 @@ In 3D, register `physicsComponents3D` with the scene reader, add the resolved sc
 
 Both scene controllers trigger `Events.jump`, `Events.land` with the drop as strength, and `Events.step` for every stride. A stride defaults to 1.4 metres or 22.4 pixels at 16 pixels per metre. The unused distance carries over. Choose a finite, positive `stepDistance`. A tick that would generate more than 65,536 steps throws a range error.
 
-The physics module saves scene characters. If you call `addFloatingCapsule2D` or `addFloatingCapsule3D` yourself, keep the returned capsule in game state and pass `gameTick(simulation)` to its move function. Call `updateFloatingCapsule3D` before moving a 3D capsule.
+The physics module saves scene characters. If you call `addFloatingCapsule2D` or `addFloatingCapsule3D` yourself, keep the returned capsule in game state and pass `gameTick(simulation)` to its move function. Call `updateFloatingCapsule` before moving a 3D capsule.
 
 Both engines accept `static`, `rigidbody` and `kinematic`. Reading a 3D scene or prefab upgrades `fixed` to `static` and `dynamic` to `rigidbody`. Set a kinematic body's velocity each tick or choose `movedBy: 'position'` and call `moveBodyTo2D` or `moveBodyTo3D` with its next position. A moving platform then carries the bodies standing on it. Use `placeBody2D` or `placeBody3D` to teleport instead.
 

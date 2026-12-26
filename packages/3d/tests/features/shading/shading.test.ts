@@ -7,9 +7,9 @@ import { warmLooks } from '../../../src/stage/pipelines/warm.ts'
 import { sources as modern } from '../../../src/modern/look/nodes.ts'
 import { sources as vintage } from '../../../src/vintage/look/nodes.ts'
 import recorded from '../../../src/stage/pipelines/looks.json' with { type: 'json' }
-import { material3D, drawBox3D, drawScene3D } from '../../../src/index.ts'
-import { compose3D, resolveScene3D, scene3D } from '../../../src/scene.ts'
-import { effectComponents3D } from '../../../src/effects/lighting.ts'
+import { material, drawBox, drawScene } from '../../../src/index.ts'
+import { compose, resolveScene, scene3D } from '../../../src/scene.ts'
+import { effectComponents } from '../../../src/effects/lighting.ts'
 import { drawing3D } from '../../../src/draw/draw.ts'
 import { batchStore3D } from '../../../src/geometry/batches.ts'
 import { fixtureRenderer } from '../../lib/renderer.ts'
@@ -19,19 +19,19 @@ import brick from '../../../presets/materials/brick.json' with { type: 'json' }
 
 const modes: Shading[] = ['lit', 'unlit', 'raw']
 const position3D = { x: 0, y: 0, z: 0 }
-const projection = compose3D(position3D)
+const projection = compose(position3D)
 
 test('S30 materials and scene overrides round-trip without adding a mode to old files', () => {
-  expect(effectComponents3D.material3D.shape.shading.meta()?.['x-automata']).toEqual({ label: 'Shading' })
+  expect(effectComponents.material3D.shape.shading.meta()?.['x-automata']).toEqual({ label: 'Shading' })
   for (const shading of modes) {
     const file = { ...brick, shading }
-    expect<unknown>(material3D.schema.parse(file)).toEqual(file)
+    expect<unknown>(material.schema.parse(file)).toEqual(file)
     const component = { material: 'brick', shading }
-    expect(effectComponents3D.material3D.parse(component)).toEqual(component)
+    expect(effectComponents.material3D.parse(component)).toEqual(component)
   }
-  expect<unknown>(material3D.schema.parse(brick)).toEqual(brick)
-  expect(material3D.schema.safeParse({ ...brick, shading: 'dark' }).success).toBe(false)
-  expect(effectComponents3D.material3D.safeParse({ material: 'brick', shading: 'dark' }).success).toBe(false)
+  expect<unknown>(material.schema.parse(brick)).toEqual(brick)
+  expect(material.schema.safeParse({ ...brick, shading: 'dark' }).success).toBe(false)
+  expect(effectComponents.material3D.safeParse({ material: 'brick', shading: 'dark' }).success).toBe(false)
 })
 
 test('S30 the draw and scene component win over the file and a pooled draw forgets the last mode', async () => {
@@ -49,7 +49,7 @@ test('S30 the draw and scene component win over the file and a pooled draw forge
         ? new Blob([JSON.stringify({ ...brick, shading: 'raw' })])
         : new Blob([new Uint8Array(statue())]),
   })
-  const scene = resolveScene3D(
+  const scene = resolveScene(
     scene3D({
       format: 2,
       kind: 'scene3D',
@@ -58,14 +58,14 @@ test('S30 the draw and scene component win over the file and a pooled draw forge
     }),
   )
   drawing.begin()
-  drawBox3D(renderer, { position3D, material: 'brick' })
-  drawBox3D(renderer, { position3D, material: 'brick', shading: 'lit' })
-  drawScene3D(renderer, scene)
+  drawBox(renderer, { position3D, material: 'brick' })
+  drawBox(renderer, { position3D, material: 'brick', shading: 'lit' })
+  drawScene(renderer, scene)
   const list = drawing.list(projection, () => {})
   expect(list.raw?.length).toBe(1)
   expect(list.solid.draws.map((draw) => draw.shading)).toEqual(['lit', 'unlit', 'unlit'])
   drawing.begin()
-  drawBox3D(renderer, { position3D })
+  drawBox(renderer, { position3D })
   const next = drawing.list(projection, () => {})
   expect(next.raw).toBeUndefined()
   expect(next.solid.draws[0]?.shading ?? 'lit').toBe('lit')

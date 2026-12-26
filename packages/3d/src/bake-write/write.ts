@@ -1,9 +1,9 @@
-import type { Model3D } from '../models/model.ts'
-import type { Skin3D } from '../models/skins.ts'
+import type { Model } from '../models/model.ts'
+import type { Skin } from '../models/skins.ts'
 import type { splats } from './splats.ts'
 import { unsignedByte, float32 } from '../glb/constants.ts'
 
-export function skeleton(model: Model3D, skin: Skin3D) {
+export function skeleton(model: Model, skin: Skin) {
   const used = new Set(skin.joints.flatMap((joint) => [joint.node, ...joint.ancestors]))
   const indices = [...used].toSorted((a, b) => a - b)
   const slots = new Map(indices.map((node, index) => [node, index + 1]))
@@ -44,8 +44,8 @@ export function pack(json: unknown, binary: Buffer) {
   return output
 }
 export function writeGlb(
-  model: Model3D,
-  skin: Skin3D | undefined,
+  model: Model,
+  skin: Skin | undefined,
   data: ReturnType<typeof splats>,
   mark: (binary: Uint8Array) => unknown,
 ) {
@@ -62,12 +62,12 @@ export function writeGlb(
   )
 }
 type StaticSplats = Omit<ReturnType<typeof splats>, 'joints' | 'weights'> & { extras?: unknown }
-export function writeStaticSplats3D(data: StaticSplats): Uint8Array {
+export function writeStaticSplats(data: StaticSplats): Uint8Array {
   return encode(data)
 }
 function encode(
   data: StaticSplats,
-  binding?: { skin: Skin3D; rig: ReturnType<typeof skeleton>; joints: Uint8Array; weights: Float32Array },
+  binding?: { skin: Skin; rig: ReturnType<typeof skeleton>; joints: Uint8Array; weights: Float32Array },
   mark?: (binary: Uint8Array) => unknown,
   extras?: unknown,
 ) {

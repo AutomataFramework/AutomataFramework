@@ -11,8 +11,8 @@ there: [the shell](packages/shell/THIRD_PARTY_NOTICES.md) and [the art tools](pa
 | [`@dimforge/rapier2d-deterministic-compat`](https://github.com/dimforge/rapier.js) | 0.21.0 | Apache-2.0 | `physics/2d` |
 | [`@dimforge/rapier3d-deterministic-compat`](https://github.com/dimforge/rapier.js) | 0.21.0 | Apache-2.0 | `physics` |
 | [`@pmndrs/klipp`](https://github.com/pmndrs/klipp) | 0.20.1 | MIT | `3d` camera drawing, core entry |
-| [`navcat`](https://github.com/isaac-mason/navcat) | 0.5.0 | MIT | `build-3d` navigation mesh baker |
-| [`math`](https://github.com/pmndrs/math) | 0.2.0 | MIT | `@pmndrs/klipp`, `build-3d` and `navcat` |
+| [`navcat`](https://github.com/isaac-mason/navcat) | 0.5.0 | MIT | `world-builder` navigation mesh baker |
+| [`math`](https://github.com/pmndrs/math) | 0.2.0 | MIT | `@pmndrs/klipp`, `world-builder` and `navcat` |
 | [`three`](https://github.com/mrdoob/three.js) | 0.188.0 | MIT | `core` (the `/render` entry only), `2d` and `3d` |
 | [`three-mesh-bvh`](https://github.com/gkjohnson/three-mesh-bvh) | 0.10.1 | MIT | `3d` |
 | [`fflate`](https://github.com/101arrowz/fflate) | 0.8.4 | MIT | `tools/sync` (zip exports) |

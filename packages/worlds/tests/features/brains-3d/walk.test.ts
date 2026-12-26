@@ -2,14 +2,14 @@ import { expect, test } from 'bun:test'
 import { createRuleManager, createRuleMemory } from '@automataframework/core'
 import { createBrainRunner, type BrainState } from '@automataframework/extensions/brains'
 import { createBlockers, createWalk, setBlocker } from '@automataframework/extensions/paths'
-import { compileEnvironment3D, createPathMap3D, registerWalkAction3D } from '../../../src/index.ts'
+import { compileEnvironment, createPathMap3D, registerWalkAction3D } from '../../../src/index.ts'
 import { harbour } from '../../fixtures/harbour/harbour.ts'
 import { resident } from './resident.ts'
 
 test('PHY-56 a blocked walk resumes and climbs a vertical edge at speed times step', () => {
   const file = structuredClone(harbour)
   file.portals[0]!.position3D = { x: 0, y: 1, z: 0 }
-  const world = compileEnvironment3D(file)
+  const world = compileEnvironment(file)
   const subject = {
     map: createPathMap3D(world.paths, world.positions3D),
     blockers: createBlockers(world.paths),

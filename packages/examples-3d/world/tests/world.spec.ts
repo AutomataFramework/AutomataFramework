@@ -3,11 +3,11 @@ import { start, resume } from '../../camera/start.ts'
 import { test, expect } from '@playwright/test'
 import { join } from 'node:path'
 import { buildWorld } from '../../../../scripts/preview.ts'
-import type { Targets3D } from '@automataframework/3d'
+import type { Targets } from '@automataframework/3d'
 type Browser = typeof globalThis & {
   button: number
   __automata3D: {
-    read(): Promise<Targets3D>
+    read(): Promise<Targets>
     rendererName3D(): string
     yaw(): number
     position(): { x: number; y: number; z: number }

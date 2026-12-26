@@ -14,27 +14,27 @@ import {
 import { srgbToLinear } from '@automataframework/core'
 import { type BufferGeometry } from 'three/webgpu'
 import { batchStencil, geometryFor } from '../../figure-draw/render/geometry.ts'
-import type { ClothBinding3D } from '../../figure-draw/render/shared.ts'
-import type { Batch3D, TextureSource3D } from '../../geometry/batches.ts'
+import type { ClothBinding } from '../../figure-draw/render/shared.ts'
+import type { Batch, TextureSource } from '../../geometry/batches.ts'
 import { poseUniforms } from '../../figure-draw/render/poses.ts'
 import { textureWrap } from '../../draw/wrapping.ts'
 
 type Command = {
   shader: ShaderSource
   vertices: Float32Array
-  batch?: Batch3D
+  batch?: Batch
   data: Float32Array
-  image?: TextureSource3D | undefined
+  image?: TextureSource | undefined
   rows?: Float32Array
   prior?: Float32Array
-  cloth?: ClothBinding3D | undefined
+  cloth?: ClothBinding | undefined
   nearest?: boolean
   unlit?: boolean
 }
 export type Surface = {
-  shadowOnly?: Batch3D['geometry']['shadowOnly']
+  shadowOnly?: Batch['geometry']['shadowOnly']
   castsShadow?: boolean
-  stencil?: import('../../materials/material.ts').StencilState3D | undefined
+  stencil?: import('../../materials/material.ts').StencilState | undefined
   geometry: BufferGeometry
   id: number
   inputs: Record<string, InputValue>
@@ -50,7 +50,7 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
   const transient: BufferGeometry[] = []
   const white = { width: 1, height: 1, bytes: new Uint8Array(4).fill(255) }
   const zero = new Float32Array(4)
-  function picture(value = white as TextureSource3D, nearest = false) {
+  function picture(value = white as TextureSource, nearest = false) {
     const cache = nearest ? points : pictures
     let found = cache.get(value)
     if (!found) {

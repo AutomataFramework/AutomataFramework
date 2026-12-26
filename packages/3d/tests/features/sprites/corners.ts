@@ -1,8 +1,8 @@
-import { createSimulationHost, cross3D, normalize3D, type Billboard, type Vector3D } from '@automataframework/core'
+import { createSimulationHost, cross, normalize3D, type Billboard, type Vector3D } from '@automataframework/core'
 import { unpackOwner } from '@automataframework/core/render'
 import { withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
 import { drawSprite3D } from '../../../src/index.ts'
-import { projection3D, project3D } from '../../../src/scene.ts'
+import { projection, project } from '../../../src/scene.ts'
 import { drawing3D } from '../../../src/draw/draw.ts'
 import { batchStore3D } from '../../../src/geometry/batches.ts'
 import { fixtureRenderer } from '../../lib/renderer.ts'
@@ -17,18 +17,18 @@ const rotation3D = { x: 0, y: 0, z: Math.sin(angle / 2), w: Math.cos(angle / 2) 
 
 function expected(billboard: Billboard, eye: Vector3D, matrix: Float32Array<ArrayBuffer>) {
   const back = normalize3D(eye)
-  const right = normalize3D(cross3D(upright, back))
+  const right = normalize3D(cross(upright, back))
   const horizontal = billboard === 'free' ? { x: Math.cos(angle), y: Math.sin(angle), z: 0 } : right
   const vertical =
     billboard === 'free'
       ? { x: -Math.sin(angle), y: Math.cos(angle), z: 0 }
       : billboard === 'camera'
-        ? cross3D(back, right)
+        ? cross(back, right)
         : upright
   return [-1, 1].flatMap((x) =>
     [-1, 1].map((y) => {
       const part = (key: keyof Vector3D) => horizontal[key] * x * 0.8 + vertical[key] * y * 0.4
-      return project3D(matrix, box, { x: part('x'), y: part('y'), z: part('z') })
+      return project(matrix, box, { x: part('x'), y: part('y'), z: part('z') })
     }),
   )
 }
@@ -42,7 +42,7 @@ export async function corners(api: Api) {
     const { graph, view } = scene(owner, 'plain')
     async function pose(position3D: Vector3D, billboard: Billboard) {
       const camera = { ...view.camera, position3D, projection: { type: 'perspective' as const, fieldOfView: 50 } }
-      const matrix = projection3D(camera, [96, 96], box)
+      const matrix = projection(camera, [96, 96], box)
       drawing.begin()
       drawSprite3D(renderer, 'atlas', {
         position3D: origin,

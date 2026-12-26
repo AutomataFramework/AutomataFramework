@@ -1,6 +1,6 @@
 import { test, expect } from 'bun:test'
 import { step, hashState, restoreState, serialize, type SimulationHost } from '@automataframework/core'
-import { sceneKind3D, resolveScene3D, openScene3D, changeObject3D } from '@automataframework/3d/scene'
+import { sceneKind3D, resolveScene, openScene, changeObject3D } from '@automataframework/3d/scene'
 import {
   addSceneBodies3D,
   physicsComponents3D,
@@ -32,7 +32,7 @@ function shoot(own: SimulationHost, id: string, x: number) {
 function play(json: boolean, restore: boolean) {
   const game = emptyWorld(engine, json ? physics3D(config) : settings)
   try {
-    if (json) addSceneBodies3D(game.own, resolveScene3D(scene))
+    if (json) addSceneBodies3D(game.own, resolveScene(scene))
     else room(game.own)
     shoot(game.own, 'blocked', 0)
     shoot(game.own, 'through', 5)
@@ -73,8 +73,8 @@ test('PHY-15,16,19,20 code and JSON agree through the trigger, including a reloa
 test('PHY-18 moving the parent moves both colliders and leaves unrelated bodies alone', () => {
   const game = emptyWorld(engine, settings)
   try {
-    const state = openScene3D(scene)
-    const sync = () => addSceneBodies3D(game.own, resolveScene3D(scene, state))
+    const state = openScene(scene)
+    const sync = () => addSceneBodies3D(game.own, resolveScene(scene, state))
     sync()
     shoot(game.own, 'ball', 10)
     const before = serialize(game.state).physics
@@ -97,7 +97,7 @@ test('PHY-18 moving the parent moves both colliders and leaves unrelated bodies 
 test('prefab paths inherit world rotation and scale, and grow affects only regions', () => {
   const game = emptyWorld(engine, { gravity3D: { x: 0, y: 0, z: 0 } })
   try {
-    const resolved = resolveScene3D({
+    const resolved = resolveScene({
       format: 1,
       id: 'yard',
       kind: 'scene3D',
@@ -145,8 +145,8 @@ for (const fresh of [false, true]) {
       const original = emptyWorld(engine, settings)
       const target = fresh ? emptyWorld(engine, settings) : original
       try {
-        const state = openScene3D(scene)
-        const sync = (own: SimulationHost) => addSceneBodies3D(own, resolveScene3D(scene, state))
+        const state = openScene(scene)
+        const sync = (own: SimulationHost) => addSceneBodies3D(own, resolveScene(scene, state))
 
         sync(original.own)
         const saved = serialize(original.state)

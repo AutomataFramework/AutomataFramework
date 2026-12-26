@@ -2,7 +2,7 @@ import { attribute, mat4, vec2, vec3, vec4 } from 'three/tsl'
 import { packOwner, type ShaderSource, type GlobalUniformType, type ShaderNode } from '@automataframework/core/render'
 import type { ShaderFile } from '@automataframework/core'
 import { channels } from '../materials/colour.ts'
-import type { InstanceUniforms3D } from '../geometry/batches.ts'
+import type { InstanceUniforms } from '../geometry/batches.ts'
 
 const widths = { f32: 1, vec2: 2, vec3: 3, vec4: 4 }
 const types = { number: 'f32', colour: 'vec3', vector2D: 'vec2', vector3D: 'vec3' } as const
@@ -55,7 +55,7 @@ export function instanceShader(file: ShaderFile, source: ShaderSource) {
       return { ...result, position, outputs: { ...result.outputs, owner } }
     },
   }
-  function pack(data: Float32Array, at: number, values: InstanceUniforms3D = {}) {
+  function pack(data: Float32Array, at: number, values: InstanceUniforms = {}) {
     for (const name of Object.keys(values))
       if (!names.includes(name)) throw Error(file.id + ' has no instance field "' + name + '".')
     for (const field of fields) {

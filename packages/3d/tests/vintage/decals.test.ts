@@ -1,17 +1,17 @@
 import { expect, test } from 'bun:test'
-import type { DrawList3D } from '@automataframework/3d'
-import { vintageBox3D, vintageDefaults3D } from '../../src/vintage.ts'
+import type { DrawList } from '@automataframework/3d'
+import { vintageBox, vintageDefaults } from '../../src/vintage.ts'
 import { passes3D, prepareSurface3D } from '../../src/vintage/figures/order.ts'
 import type { Command3D } from '../../src/vintage/scene/scene.ts'
 import { vintageDecal as decal3D } from '../../src/shaders/vintage/scene/scene.ts'
 
 test('RST-89 decals use the wall owner between shadow casters and glass', () => {
   const origin = { x: 0, y: 0, z: 0 }
-  const wall = vintageBox3D('brick', origin, { x: 1, y: 1, z: 1 }, 47)
+  const wall = vintageBox('brick', origin, { x: 1, y: 1, z: 1 }, 47)
   const meshes = [{ ...wall, material: 'glass', owner: 92 }, { ...wall, material: 'decal-pier' }, wall]
   const pier = { width: 1, height: 1, bytes: new Uint8Array([238, 124, 42, 255]) }
-  const passes = passes3D(meshes.map(prepareSurface3D), { ...vintageDefaults3D, textures: { pier } })
-  const frame: DrawList3D = {
+  const passes = passes3D(meshes.map(prepareSurface3D), { ...vintageDefaults, textures: { pier } })
+  const frame: DrawList = {
     projection: new Float32Array(16),
     solid: { background: [], draws: [], program: { pass: 'mesh' } },
     faded: [],

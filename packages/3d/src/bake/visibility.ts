@@ -1,6 +1,6 @@
-import { clamp, cross3D, dot3D, normalize3D, subtract3D } from '@automataframework/core'
-import type { Mesh3D, Model3D } from '../models/model.ts'
-import type { Skin3D } from '../models/skins.ts'
+import { clamp, cross, dot, normalize3D, subtract3D } from '@automataframework/core'
+import type { Mesh, Model } from '../models/model.ts'
+import type { Skin } from '../models/skins.ts'
 
 type Point = { x: number; y: number; z: number }
 type Face = { origin: Point; first: Point; second: Point; region: number; normal: Point }
@@ -13,20 +13,20 @@ const vertexPoint = (values: number[], index: number) => ({
 })
 const key = (x: number, y: number, z: number) => (x * 4096 + y) * 4096 + z
 function hit(face: Face, origin: Point, direction: Point, range: number) {
-  const across = cross3D(direction, face.second)
-  const determinant = dot3D(face.first, across)
+  const across = cross(direction, face.second)
+  const determinant = dot(face.first, across)
   if (determinant > -1e-12 && determinant < 1e-12) return false
   const offset = subtract3D(origin, face.origin)
-  const u = dot3D(offset, across) / determinant
+  const u = dot(offset, across) / determinant
   if (u < 0 || u > 1) return false
-  const other = cross3D(offset, face.first)
-  const v = dot3D(direction, other) / determinant
+  const other = cross(offset, face.first)
+  const v = dot(direction, other) / determinant
   if (v < 0 || u + v > 1) return false
-  const distance = dot3D(face.second, other) / determinant
+  const distance = dot(face.second, other) / determinant
   return distance >= -0.004 && distance <= range - 0.004
 }
 type Coverage = 'cuff' | 'contact' | 'enclosure' | 'both'
-export function garmentIndex(model: Model3D, bound = true) {
+export function garmentIndex(model: Model, bound = true) {
   let outer = 16,
     width = 0.03
   for (const mesh of model.meshes)
@@ -46,7 +46,7 @@ export function garmentIndex(model: Model3D, bound = true) {
         c = vertexPoint(positions, indices[i + 2]!)
       const first = subtract3D(b, origin),
         second = subtract3D(c, origin)
-      const face = { origin, first, second, region, normal: normalize3D(cross3D(first, second)) }
+      const face = { origin, first, second, region, normal: normalize3D(cross(first, second)) }
       if (region >= 16 && region > outer && slot !== 'strap' && slot !== 'waist') outer = region
       for (let x = cell(lower(origin.x, b.x, c.x)); x <= cell(upper(origin.x, b.x, c.x)); x++)
         for (let y = cell(lower(origin.y, b.y, c.y)); y <= cell(upper(origin.y, b.y, c.y)); y++)
@@ -76,10 +76,10 @@ export function garmentIndex(model: Model3D, bound = true) {
           for (const face of faces)
             if (
               (shell
-                ? face.region >= 16 && face.region > region && dot3D(face.normal, direction) > 0.25
+                ? face.region >= 16 && face.region > region && dot(face.normal, direction) > 0.25
                 : face.region >= 16
-                  ? face.region > region && (region >= 16 || dot3D(face.normal, direction) > 0.1)
-                  : !opening && region >= 16 && dot3D(face.normal, direction) < -0.55) &&
+                  ? face.region > region && (region >= 16 || dot(face.normal, direction) > 0.1)
+                  : !opening && region >= 16 && dot(face.normal, direction) < -0.55) &&
               hit(face, origin, direction, range)
             )
               return shell ? face.region : true
@@ -105,7 +105,7 @@ export function garmentIndex(model: Model3D, bound = true) {
   }
 }
 
-export function boundaries(mesh: Mesh3D) {
+export function boundaries(mesh: Mesh) {
   const counts = new Map<number, number>()
   const edge = (a: number, b: number) => lower(a, b) * mesh.positions.length + upper(a, b)
   const { indices } = mesh
@@ -119,7 +119,7 @@ export function boundaries(mesh: Mesh3D) {
       if (counts.get(edge(a, b)) !== 1) return []
       const start = vertexPoint(mesh.positions, a)
       const delta = subtract3D(vertexPoint(mesh.positions, b), start)
-      return [{ start, tangent: normalize3D(delta), length: Math.sqrt(dot3D(delta, delta)) }]
+      return [{ start, tangent: normalize3D(delta), length: Math.sqrt(dot(delta, delta)) }]
     })
 }
 export type Border = ReturnType<ReturnType<typeof boundaries>>
@@ -181,13 +181,13 @@ export function spacing(region: number, density: { face: number; hands: number }
   return region === 5 ? 0.0028 : region === 1 ? 0.0032 : 0.0042
 }
 
-export function outfitSlot(mesh: Mesh3D) {
+export function outfitSlot(mesh: Mesh) {
   const { extras } = mesh
   return extras && typeof extras === 'object' && 'automataSlot' in extras ? extras.automataSlot : undefined
 }
 
 // Bending stretches the waist and the outside of both sleeves, including side-facing panels.
-export function coatDensity(skin: Skin3D, part: number, corners: number[], back: boolean) {
+export function coatDensity(skin: Skin, part: number, corners: number[], back: boolean) {
   const { joints, weights } = skin.primitives[part]!
   const names = new Set<string>()
   for (const i of corners)

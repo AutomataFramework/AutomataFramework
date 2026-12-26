@@ -11,21 +11,21 @@ Both looks can use palette art. Set `"palette": "resurrect64"` on a sectors plan
 Give both adapters the decoded copies as a `palette` map keyed by material name.
 Missing copies use the source. Choose Modern for shiny materials, baked light and live shadows.
 
-`lookPresets3D` holds two frozen starting points, `"vintage"` and `"modern"`.
-Make a `LookSettings3D` value with `lookSettings3D` or give the stage a preset name.
+`lookPresets` holds two frozen starting points, `"vintage"` and `"modern"`.
+Make a `LookSettings` value with `lookSettings` or give the stage a preset name.
 
 ```ts
-import { module3D, render3D } from '@automataframework/3d'
-import { vintageLook3D } from '@automataframework/3d/vintage'
-import { modernLook3D } from '@automataframework/3d/modern'
+import { module3D, render } from '@automataframework/3d'
+import { vintageLook } from '@automataframework/3d/vintage'
+import { modernLook } from '@automataframework/3d/modern'
 import { motionLevel } from '@automataframework/core'
 
-const vintage = vintageLook3D({ lightField, textures: source, palette })
-const modern = modernLook3D({ scene, lightField, materials, palette })
+const vintage = vintageLook({ lightField, textures: source, palette })
+const modern = modernLook({ scene, lightField, materials, palette })
 const modules = [module3D({ looks: [vintage, modern] })]
 
 // In onPrepare, apply changes only when the player switches styles.
-const stage = renderer.shared(render3D)
+const stage = renderer.shared(render)
 stage.setLook3D({ mood: 'dusk', textures: 'palette' })
 stage.setLook3D('modern')
 stage.quality(1)
@@ -33,7 +33,7 @@ stage.limitPixelRatio(1.5)
 const adjustments = stage.lowered()
 ```
 
-Read `modernTiers3D` for budgets. Change individual cells in `stage.look().passes` on a copy and pass it to
+Read `modernTiers` for budgets. Change individual cells in `stage.look().passes` on a copy and pass it to
 `stage.setLook({ passes })`. Each adjustment names the pass, original value, applied value and reason.
 
 Set `look3D` to `"vintage"`, `"modern"` or an object such as `{ "preset": "modern", "mood": "night" }`
@@ -43,7 +43,7 @@ Modern matches the light field's baked maps to the scene by region. Supply `bake
 
 The switch keeps the mood, pictures, texture filter, grade, filter and Less motion.
 Read `stage.look3D().mood` for the current sky. Pick day, dusk, night, rain or fog. Modern adds the sun,
-fog and grade from `moods3D`. For an outdoor scene, pass `film: { exterior: true }` to `modernLook3D`
+fog and grade from `moods3D`. For an outdoor scene, pass `film: { exterior: true }` to `modernLook`
 to meter the light outdoors. Night already has cool sky light and warm lanterns. Its filter is neutral.
 A filter adds a parametric grade. Your own controls win.
 

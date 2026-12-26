@@ -1,4 +1,4 @@
-import { automataBase3D } from '../packages/base-3d/src/index.ts'
+import { automataBase } from '../packages/base-figures/src/index.ts'
 import { expect, test } from 'bun:test'
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -19,11 +19,11 @@ import {
 } from '@automataframework/core'
 import { registrationOf } from '../packages/core/src/content-set/registry.ts'
 import {
-  appearanceKinds3D,
-  defaultAppearance3D,
-  validateAppearance3D,
-  authorFigure3D,
-} from '../packages/characters-3d/src/author.ts'
+  appearanceKinds,
+  defaultAppearance,
+  validateAppearance,
+  authorFigure,
+} from '../packages/characters/src/author.ts'
 import { contentKinds } from './lib/content-kinds.ts'
 import { kindOf } from './lib/content-files.ts'
 
@@ -123,7 +123,7 @@ test('a 256-colour list works loose or in a palette file with the same order', (
 test('listed clothes and hair bake exactly like the inline recipe', () => {
   const root = mkdtempSync(join(tmpdir(), 'wardrobe-'))
   try {
-    const inline = defaultAppearance3D(automataBase3D[0].id)
+    const inline = defaultAppearance(automataBase[0].id)
     const garments = inline.outfit.map(({ layer: _layer, ...garment }) => garment)
     const outfit = { format: 2, id: 'coat', kind: 'outfit3D', garments }
     const hair = { format: 2, kind: 'hair3D', ...inline.hair }
@@ -132,14 +132,14 @@ test('listed clothes and hair bake exactly like the inline recipe', () => {
     const content = parts.map(({ id, kind }, index) => ({ id, kind, path: 'part-' + index + '.json' }))
     const files = new Map<string, Json>([
       ['automata.json', { content }],
-      ['keeper.json', canonicalize(appearanceKinds3D.appearance3D, recipe)],
+      ['keeper.json', canonicalize(appearanceKinds.appearance3D, recipe)],
     ])
     for (const [index, { path }] of content.entries()) files.set(path, parts[index])
     for (const [path, value] of files) writeFileSync(join(root, path), JSON.stringify(value))
-    const asFile = contentValue(appearanceKinds3D.appearance3D, recipe)
+    const asFile = contentValue(appearanceKinds.appearance3D, recipe)
     expect(asFile).toMatchObject({ outfit: 'coat', hair: 'crest' })
     const withPalette = { ...recipe, colours: { palette: 'ink' } }
-    files.set('keeper.json', canonicalize(appearanceKinds3D.appearance3D, withPalette))
+    files.set('keeper.json', canonicalize(appearanceKinds.appearance3D, withPalette))
     const edges = referenceGraph(files, projectKinds(contentKinds)).edges.filter((edge) => edge.file === 'keeper.json')
     expect(edges.map(({ kind, found }) => [kind, found]).toSorted()).toEqual([
       ['baseFigureTemplate3D', false],
@@ -147,16 +147,16 @@ test('listed clothes and hair bake exactly like the inline recipe', () => {
       ['outfit3D', true],
       ['palette', true],
     ])
-    expect(validateAppearance3D(withPalette, 'keeper.json', root).ok).toBe(true)
-    const checked = validateAppearance3D(recipe, 'keeper.json', root)
+    expect(validateAppearance(withPalette, 'keeper.json', root).ok).toBe(true)
+    const checked = validateAppearance(recipe, 'keeper.json', root)
     if (!checked.ok) throw Error(JSON.stringify(checked.problems))
     expect(checked.value).toEqual(inline)
-    const original = authorFigure3D(inline.base, inline)
-    const shared = authorFigure3D(inline.base, asFile, root)
+    const original = authorFigure(inline.base, inline)
+    const shared = authorFigure(inline.base, asFile, root)
     if (!original.ok || !shared.ok) throw Error('Could not bake both recipes')
     expect(Buffer.from(original.value.bytes).equals(shared.value.bytes)).toBe(true)
     writeFileSync(join(root, 'part-0.json'), JSON.stringify({ ...outfit, id: 'other' }))
-    expect(validateAppearance3D(recipe, 'keeper.json', root)).toMatchObject({
+    expect(validateAppearance(recipe, 'keeper.json', root)).toMatchObject({
       ok: false,
       problems: [{ path: ['outfit'] }],
     })
@@ -187,7 +187,7 @@ test('renaming a template changes the base picker value and keeps the recipe con
   expect(plan.value.filter((change) => change.file === content[1]!.path)).toEqual([
     { op: 'set', file: content[1]!.path, path: ['base'], from: template.id, to: 'scholar' },
   ])
-  const shape = registrationOf('appearance3D', appearanceKinds3D.appearance3D).shape
+  const shape = registrationOf('appearance3D', appearanceKinds.appearance3D).shape
   expect(shape).toMatchObject({
     properties: { base: { 'x-automata': { control: 'reference', reference: template.kind } } },
   })

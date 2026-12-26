@@ -1,5 +1,5 @@
 import { crc32, inflateSync } from 'node:zlib'
-import type { Mesh3D, Model3D } from '@automataframework/3d/scene'
+import type { Mesh, Model } from '@automataframework/3d/scene'
 import { pictures } from './figure.ts'
 
 const { decodeJpeg, downscale, uvCoverage, dilateGutter, writePng } = pictures
@@ -81,8 +81,8 @@ function readPng(bytes: Uint8Array) {
   return { width, height, pixels }
 }
 
-function surfaces(model: Model3D) {
-  const groups = new Map<number, Mesh3D[]>()
+function surfaces(model: Model) {
+  const groups = new Map<number, Mesh[]>()
   for (const mesh of model.meshes) {
     const texture = mesh.material.texture
     if (!texture) continue
@@ -93,7 +93,7 @@ function surfaces(model: Model3D) {
   return groups
 }
 
-export function prepareTextures(model: Model3D) {
+export function prepareTextures(model: Model) {
   const images = new Map<number, Uint8Array>()
   for (const [index, meshes] of surfaces(model)) {
     const { mimeType, bytes } = meshes[0]!.material.texture!
@@ -103,7 +103,7 @@ export function prepareTextures(model: Model3D) {
   return images
 }
 
-export function checkTextures(model: Model3D, report: (message: string) => void) {
+export function checkTextures(model: Model, report: (message: string) => void) {
   for (const [index, meshes] of surfaces(model)) {
     const image = readPng(meshes[0]!.material.texture!.bytes)
     const size = Math.max(image.width, image.height)

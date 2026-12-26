@@ -31,7 +31,7 @@ With `@automataframework/3d` installed, the command also describes [props](../..
 and [blueprints](../../docs/examples/blueprint3D.json). Run `automata check --write` to upgrade a listed
 blueprint that has no format or kind. A second run leaves the file unchanged.
 
-To start a sector plan with `@automataframework/build-3d` installed, run `npx automata create sectors3D town`.
+To start a sector plan with `@automataframework/world-builder` installed, run `npx automata create sectors3D town`.
 Review the suggested `--values`, replace the example materials with yours and run the suggested command.
 For translator notes, use `npx automata create messageNotes notes --values '{"texts":{}}'`.
 
@@ -158,12 +158,12 @@ and run `node scripts/sync-starter-skills.ts` from the repository root.
 ## Optional 3D commands
 
 Run `npx automata --help` in the game folder. For example, when the game has
-`@automataframework/build-3d` with the environment builder, `npx automata environment build yard`
+`@automataframework/world-builder` with the environment builder, `npx automata environment build yard`
 and the MCP tool `environment_build` with `{ "id": "yard" }` build the same plan.
 
 Use these commands in a game with the corresponding package installed.
 
-- [Prepare a texture](../build-3d/README.md#prepare-a-picture) with `automata asset prepare`. Add
+- [Prepare a texture](../world-builder/README.md#prepare-a-picture) with `automata asset prepare`. Add
   `--palette resurrect64` or `--palette intake/ink.json` for a palette copy of an albedo texture.
   A `make-art` brief or a `.art.json` mark can use `"palette": "ink.json"` for a local
   [palette file](../../docs/examples/palette.json) beside it. A list of `#rrggbb` colours and
@@ -172,19 +172,19 @@ Use these commands in a game with the corresponding package installed.
   For standalone `make-art clean`, give the local JSON path or the colours. Cleanup keeps the file name.
   For a sector plan with `palette`, run `automata environment build yard` to regenerate the materials.
   `automata environment light yard` rebakes light using the profile in the built manifest.
-- Run `automata validate-template <id>` with `@automataframework/characters-3d` installed. It reports the
-  [template](../characters-3d/README.md#choose-a-base-figure)'s measured height, face landmarks and triangle
+- Run `automata validate-template <id>` with `@automataframework/characters` installed. It reports the
+  [template](../characters/README.md#choose-a-base-figure)'s measured height, face landmarks and triangle
   count, or identifies the field, joint or binding to fix. The `layerLeaks` list describes any exposed
   layers in the test outfit. Findings are advisory. MCP `validate_template` returns the same report.
   `automata check` also checks listed templates.
-- [Check an outfit](../characters-3d/README.md#author-a-figure) with `automata figure check keeper`.
+- [Check an outfit](../characters/README.md#author-a-figure) with `automata figure check keeper`.
   Run `automata figure author keeper` to write the mesh and figure, `automata figure pose keeper`
   to sample a walk and wave, and `automata bake keeper-figure` for the splat surface.
 - Run `automata check` after editing `look3D` in the manifest. List each required look package in the
   game's dependencies and [pass its adapter to the stage](../3d/README.md#switch-presets).
 
 `await loadCommands(cwd)` returns the built-in commands followed by the game's packs.
-The build package exports `commands3D` from its main entry and `@automataframework/characters-3d`
+The build package exports `commands` from its main entry and `@automataframework/characters`
 exports it from `./author`. Each entry is a list of commands with a name, tool name, summary,
 input schema and run function. The command line accepts non-boolean inputs in schema order or
 by flag. A pack can request a page with `await io.browser()` when available and must close it

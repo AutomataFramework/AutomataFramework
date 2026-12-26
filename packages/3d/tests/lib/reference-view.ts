@@ -1,11 +1,11 @@
 import { referenceBackend3D } from './reference-backend.ts'
-import type { FrameTargets3D, DrawList3D, Shot3D } from '../../src/draw/list.ts'
+import type { FrameTargets, DrawList, Shot } from '../../src/draw/list.ts'
 import type { selectLook3D } from '../../src/stage/pipelines/select.ts'
-import type { FrameHooks3D } from '../../src/stage/listener.ts'
+import type { FrameHooks } from '../../src/stage/listener.ts'
 export async function openView(canvas: HTMLCanvasElement) {
   const raster = referenceBackend3D()
   let selection: ReturnType<typeof selectLook3D>
-  const targets: FrameTargets3D = {
+  const targets: FrameTargets = {
     width: 1,
     height: 1,
     colour: 'rgba8unorm',
@@ -37,7 +37,7 @@ export async function openView(canvas: HTMLCanvasElement) {
       sync(looks: ReturnType<typeof selectLook3D>) {
         selection = looks
       },
-      draw(draws: DrawList3D, shot: Shot3D, hooks: FrameHooks3D) {
+      draw(draws: DrawList, shot: Shot, hooks: FrameHooks) {
         selection.state()?.observe?.({
           width: canvas.width,
           height: canvas.height,

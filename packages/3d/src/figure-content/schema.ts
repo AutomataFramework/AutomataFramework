@@ -1,6 +1,6 @@
 import {
   type ContentKind,
-  type Quaternion3D,
+  type Quaternion,
   type Vector3D,
   changeFields,
   contentValue,
@@ -14,11 +14,11 @@ import {
 import { z } from 'zod'
 import { id, notes, rotation, vector } from '../prefabs/shapes.ts'
 
-export type BoneSocket3D = {
+export type BoneSocket = {
   readonly id: string
   readonly joint: string
   position3D: Vector3D
-  rotation3D: Quaternion3D
+  rotation3D: Quaternion
 }
 const name = z.string().min(1)
 const socket = z.strictObject({
@@ -66,8 +66,8 @@ const schema = z.strictObject({
     })
     .prefault({}),
 })
-export type FigureFile3D = z.output<typeof schema>
-const figureKind3D: ContentKind<FigureFile3D> = kind({
+export type FigureFile = z.output<typeof schema>
+const figureKind3D: ContentKind<FigureFile> = kind({
   name: 'figure3D',
   format: 2,
   path: 'content/{id}.json',
@@ -82,7 +82,7 @@ const figureKind3D: ContentKind<FigureFile3D> = kind({
     }))
   },
 })
-export const figureKinds3D = { figure3D: figureKind3D }
-export function figure3D(data: z.input<typeof schema>): FigureFile3D {
+export const figureKinds = { figure3D: figureKind3D }
+export function figure(data: z.input<typeof schema>): FigureFile {
   return contentValue(figureKind3D, data)
 }

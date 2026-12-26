@@ -2,11 +2,11 @@ import { envelope, field, kind, recordId, uniqueIds } from '@automataframework/c
 import { gradeSchema } from '@automataframework/core'
 import { z } from 'zod'
 import { id, linear } from '../materials/colour.ts'
-import { lightProblems, lightSchema3D } from '../materials/light.ts'
+import { lightProblems, lightSchema } from '../materials/light.ts'
 import { files } from '../look-presets/files.ts'
 import { skies } from '../atmospheres/files.ts'
 import { passes } from './passes.ts'
-import type { Atmosphere3D, LookSettings3D } from './types.ts'
+import type { Atmosphere, LookSettings } from './types.ts'
 
 const number = z.number()
 const share = number.min(0).max(1)
@@ -27,7 +27,7 @@ const air = z.strictObject({
     direction: field(number, { label: 'Wind direction', unit: 'degree' }),
     speed: field(number.nonnegative(), { label: 'Wind speed', unitless: 'Metres per second' }),
   }),
-  sun: lightSchema3D.options[3].optional(),
+  sun: lightSchema.options[3].optional(),
   meter: field(number.nonnegative(), { label: 'Meter', unit: 'lux' }),
   gains: z.strictObject({
     exterior: gain('Exterior'),
@@ -48,11 +48,11 @@ const air = z.strictObject({
   lightKey: field(z.string().min(1).optional(), { label: 'Light field key' }),
   ambientStrength: field(number.nonnegative().optional(), { label: 'Ambient strength', unitless: 'Ambient gain' }),
 })
-export const atmosphere3D = kind<Atmosphere3D>({
+export const atmosphere = kind<Atmosphere>({
   name: 'atmosphere3D',
   format: 1,
   path: 'content/{id}.json',
-  schema: air as z.ZodType<Atmosphere3D>,
+  schema: air as z.ZodType<Atmosphere>,
   check(value, project) {
     return value.sun
       ? lightProblems(project.find('atmosphere3D', value.id) ?? 'content/' + value.id + '.json', ['sun'], value.sun)
@@ -74,7 +74,7 @@ const filterSchema = z
     if (!checked.success)
       for (const issue of checked.error.issues) context.addIssue({ ...issue, path: ['settings', ...issue.path] })
   })
-const look = z.strictObject({
+const lookSchema = z.strictObject({
   ...envelope('look3D', 1, id),
   preset: field(text, { label: 'Preset' }),
   lighting: field(text, { label: 'Lighting' }),
@@ -109,7 +109,8 @@ function fromLegacy(value: unknown) {
   const { uid: _uid, ...base }: typeof modern & { passes?: typeof vintage.passes } =
     value.preset === 'vintage' ? vintage : modern
   const lighting = value.lighting ?? base.lighting
-  const atmosphere = mood === undefined ? base.atmosphere : lighting === 'retro' ? 'vintage-' + String(mood) : mood
+  const presetAtmosphere =
+    mood === undefined ? base.atmosphere : lighting === 'retro' ? 'vintage-' + String(mood) : mood
   const changes: Record<string, unknown> = {}
   if (bloom !== undefined) changes.bloom = bloom ? 1 : 0
   if (shadowCascades !== undefined && shadowCascades !== 'tier') changes.shadowCascades = shadowCascades
@@ -123,16 +124,16 @@ function fromLegacy(value: unknown) {
   return {
     ...base,
     lighting,
-    atmosphere,
+    atmosphere: presetAtmosphere,
     filters: [{ id: 'grade', name: 'grade', on: true, settings }],
     ...legacy,
     ...rest,
   }
 }
-export const look3D = kind<LookSettings3D>({
+export const look = kind<LookSettings>({
   name: 'look3D',
   format: 1,
   path: 'content/{id}.json',
-  schema: look as z.ZodType<LookSettings3D>,
+  schema: lookSchema as z.ZodType<LookSettings>,
   fromLegacy,
 })

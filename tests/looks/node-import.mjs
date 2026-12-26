@@ -36,5 +36,5 @@ const games = [
   ...globSync('packages/examples-3d/*/src/{game,room,play,course}.ts'),
 ]
 await Promise.all(games.map((file) => import(pathToFileURL(resolve(file)).href)))
-const { module3D, plainLook3D } = await import('@automataframework/3d')
-module3D({ looks: [plainLook3D()] })
+const { module3D, plainLook } = await import('@automataframework/3d')
+module3D({ looks: [plainLook()] })

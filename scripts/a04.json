@@ -90,7 +90,7 @@
       "run"
     ]
   },
-  "build-3d": {
+  "world-builder": {
     "codecs": ["jpeg", "deflate", "wav"],
     "pictures": ["pictures"],
     "picture-classes": ["platform-decode", "picture-classes"],

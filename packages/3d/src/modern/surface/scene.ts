@@ -3,8 +3,8 @@ import { lightingMode, materialOffset } from '../../shaders/modern/lighting/layo
 import { sceneOffset } from '../../shaders/modern/forward/layout.ts'
 import { pondRows } from '../../shaders/modern/water/layout.ts'
 import { shellCorners } from '../occlusion/corners.ts'
-import { irradianceAt3D, type BuiltMesh3D, type TextureSource3D } from '../../index.ts'
-import { surfaceData3D, type ModernSettings3D } from '../materials/settings.ts'
+import { irradianceAt, type BuiltMesh, type TextureSource } from '../../index.ts'
+import { surfaceData, type ModernSettings } from '../materials/settings.ts'
 import { modernScene as shader, modernPond as waterShader } from '../../shaders/modern/forward/scene.ts'
 import { packScene3D, sceneVertex, uniforms3D, type Command3D } from '../pbr/vertices.ts'
 import { pond3D } from '../water-low/pond.ts'
@@ -21,14 +21,14 @@ function spansTwoMetres(positions: Float32Array) {
   return false
 }
 export function sceneCommands3D(
-  meshes: readonly BuiltMesh3D[],
-  settings: ModernSettings3D,
-  neutral: TextureSource3D,
+  meshes: readonly BuiltMesh[],
+  settings: ModernSettings,
+  neutral: TextureSource,
   low: boolean,
 ) {
   const corners = shellCorners(meshes)
   const solid = meshes.map((mesh): Command3D => {
-    const { material, data } = surfaceData3D(mesh, settings)
+    const { material, data } = surfaceData(mesh, settings)
     data[sceneOffset.opacity] = 1
     const vertices = packScene3D(mesh)
     corners(mesh, data)
@@ -48,7 +48,7 @@ export function sceneCommands3D(
         const j = i * 3
         const normal = { x: mesh.normals[j]!, y: mesh.normals[j + 1]!, z: mesh.normals[j + 2]! }
         const point = pivot ?? { x: mesh.positions[j]!, y: mesh.positions[j + 1]!, z: mesh.positions[j + 2]! }
-        const rgb = irradianceAt3D(settings.lightField, point, normal)
+        const rgb = irradianceAt(settings.lightField, point, normal)
         vertices.set(
           rgb.map((value) => value / Math.PI),
           i * sceneVertex.stride + sceneVertex.skyOrIrradiance,

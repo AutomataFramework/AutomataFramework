@@ -1,10 +1,10 @@
-import { sine, cosine, multiplyQuaternions3D } from '@automataframework/core'
-import { compose3D, type Matrix4 } from '../geometry/matrix.ts'
-import { readRig3D, type Rig3D } from '../rig/rig.ts'
-import { poseFigure3D } from '../rig/pose.ts'
-import { boneNames3D } from '../rig/names.ts'
-import type { SkinModel3D } from '../models/skins.ts'
-import type { Splats3D } from '../models/splats.ts'
+import { sine, cosine, multiplyQuaternions } from '@automataframework/core'
+import { compose, type Matrix4 } from '../geometry/matrix.ts'
+import { readRig, type Rig } from '../rig/rig.ts'
+import { poseFigure } from '../rig/pose.ts'
+import { boneNames } from '../rig/names.ts'
+import type { SkinModel } from '../models/skins.ts'
+import type { Splats } from '../models/splats.ts'
 
 // The clearance suite's rest pose and ten joint bends, in local degrees.
 const bends: Record<string, readonly ['x' | 'y' | 'z', number]> = {
@@ -20,21 +20,21 @@ const bends: Record<string, readonly ['x' | 'y' | 'z', number]> = {
   thigh_l: ['x', 15],
 }
 const origin = { x: 0, y: 0, z: 0 }
-export function rigFor(model: SkinModel3D) {
+export function rigFor(model: SkinModel) {
   if (!model.source.skins.length) return
-  const rig = readRig3D(model, 'mesh', boneNames3D('own'))
+  const rig = readRig(model, 'mesh', boneNames('own'))
   if (!rig.ok) throw Error(rig.problems[0]!.message)
   return rig.value
 }
-export function posesFor(rig?: Rig3D) {
+export function posesFor(rig?: Rig) {
   return rig ? ['rest', ...Object.keys(bends)] : ['rest']
 }
-export function transforms(rig: Rig3D | undefined, pose: string) {
+export function transforms(rig: Rig | undefined, pose: string) {
   if (!rig) return
   const bend = bends[pose]
   if (!bend && pose !== 'rest') throw new RangeError('Unknown check pose ' + pose)
   const matrices: number[] = []
-  poseFigure3D(
+  poseFigure(
     rig,
     [
       ({ rotations }) => {
@@ -42,17 +42,17 @@ export function transforms(rig: Rig3D | undefined, pose: string) {
         if (!bend || index < 0) return
         const angle = (bend[1] * Math.PI) / 360
         const delta = { ...origin, w: cosine(angle), [bend[0]]: sine(angle) }
-        const turn = multiplyQuaternions3D(rig.joints[index]!.rotation3D, delta)
+        const turn = multiplyQuaternions(rig.joints[index]!.rotation3D, delta)
         rotations.splice(index * 4, 4, turn.x, turn.y, turn.z, turn.w)
       },
     ],
-    compose3D(origin),
+    compose(origin),
     matrices,
   )
   return matrices
 }
 
-export function binding(model: SkinModel3D, rig: Rig3D | undefined) {
+export function binding(model: SkinModel, rig: Rig | undefined) {
   if (!rig || !model.source.skins.length) return
   const { source } = model
   const skin = source.nodes.find((node) => node.skin !== undefined)?.skin
@@ -95,7 +95,7 @@ function transform(matrix: Float64Array, values: ArrayLike<number>, index: numbe
   for (let row = 0; row < 3; row++)
     into[index + row] = matrix[row]! * x + matrix[row + 4]! * y + matrix[row + 8]! * z + matrix[row + 12]!
 }
-export function ellipsoids({ positions, rotations, scales, matrix, count }: Splats3D) {
+export function ellipsoids({ positions, rotations, scales, matrix, count }: Splats) {
   const axes = new Float64Array(count * 9)
   const centres = Float64Array.from(positions)
   const local: Matrix4 = new Float32Array(16)
@@ -104,7 +104,7 @@ export function ellipsoids({ positions, rotations, scales, matrix, count }: Spla
       k = i * 3
     const rotation = { x: rotations[j]!, y: rotations[j + 1]!, z: rotations[j + 2]!, w: rotations[j + 3]! }
     const size = { x: scales[k]!, y: scales[k + 1]!, z: scales[k + 2]! }
-    compose3D(origin, rotation, size, local)
+    compose(origin, rotation, size, local)
     for (let axis = 0; axis < 3; axis++)
       for (let row = 0; row < 3; row++) {
         const value =

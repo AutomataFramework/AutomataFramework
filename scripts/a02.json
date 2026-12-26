@@ -1,5 +1,5 @@
 {
-  "characters-3d": {
+  "characters": {
     "recipe": ["outfit-schema/schema.ts:outfit.ts", "appearance-schema", "palette"],
     "body": ["body-shape", "face-shape"],
     "garment-cut": ["garment-panels", "garment-fit", "garment-seams"],

@@ -7,7 +7,7 @@ import {
   listenFrom2D,
   listenFrom3D,
   takeListener3D,
-  hasListener3D,
+  hasListener,
   placeSound3D,
   playSound,
   recordPlay,
@@ -17,12 +17,11 @@ import {
 } from '../../../src/index.ts'
 
 const position3D = { x: 0, y: 0, z: 0 }
-const forward3D = { x: 0, y: 0, z: -1 }
+const forward = { x: 0, y: 0, z: -1 }
 const up3D = { x: 0, y: 1, z: 0 }
-const listener = { position3D, forward3D, up3D }
+const listener = { position3D, forward3D: forward, up3D }
 const place = (x: number, y = 0, z = 0) => placeSound3D({ x, y, z }, listener)
-const listen = (renderer: import('../../../src/index.ts').Renderer) =>
-  listenFrom3D(renderer, position3D, forward3D, up3D)
+const listen = (renderer: import('../../../src/index.ts').Renderer) => listenFrom3D(renderer, position3D, forward, up3D)
 
 test('CAM-45 stereo and distance use metres', () => {
   expect([place(5), place(-5), place(0, 0, -5), place(0)].map((sound) => sound.pan)).toEqual([0.8, -0.8, 0, 0])
@@ -69,12 +68,12 @@ test('CAM-47 recorded ticks have the same hashes with either listener or neither
 })
 test('CAM-48 each context gives its listener once', async () => {
   const own = createSimulationHost()
-  expect(hasListener3D(own)).toBe(false)
+  expect(hasListener(own)).toBe(false)
   listen(await testRenderer(own))
-  expect(hasListener3D(own)).toBe(true)
+  expect(hasListener(own)).toBe(true)
   expect(takeListener3D(createSimulationHost())).toBeUndefined()
   expect(takeListener3D(own)).toEqual(listener)
-  expect(hasListener3D(own)).toBe(false)
+  expect(hasListener(own)).toBe(false)
   expect(takeListener3D(own)).toBeUndefined()
 })
 
@@ -103,7 +102,7 @@ test('CAM-46 a game lift overrides the computed lift in queued marks', async () 
     listen(renderer)
     playSound(testSimulation(own), 'bell', { position3D: { x: 0, y: 5, z: 5 }, mark: 'bell', lift: 'below' })
     expect(audio.playQueued(testSimulation(own))[0]).toMatchObject({ lift: 'below', facing: 0, bearing: Math.PI / 2 })
-    expect(hasListener3D(own)).toBe(false)
+    expect(hasListener(own)).toBe(false)
   } finally {
     if (original) Object.defineProperty(globalThis, 'AudioContext', original)
     else Reflect.deleteProperty(globalThis, 'AudioContext')

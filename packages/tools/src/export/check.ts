@@ -66,39 +66,39 @@ export async function gate(
     return existsSync(root) && readdirSync(root).some((name) => !listedAssets.has(kind + '/' + name))
   })
   type Builder = {
-    checkAssets3D(cwd: string, listed: Set<string>): Problem[]
-    sectorsKinds3D: KindMap
-    checkBuiltEnvironment3D(cwd: string, content: Manifest['content']): Problem[]
+    checkAssets(cwd: string, listed: Set<string>): Problem[]
+    sectorsKinds: KindMap
+    checkBuiltEnvironment(cwd: string, content: Manifest['content']): Problem[]
   }
-  const builder = await beside<Builder>(cwd, '@automataframework/build-3d', 'index')
-  Object.assign(kinds, builder?.sectorsKinds3D)
+  const builder = await beside<Builder>(cwd, '@automataframework/world-builder', 'index')
+  Object.assign(kinds, builder?.sectorsKinds)
   if (sectors || assets) {
-    if (builder?.checkBuiltEnvironment3D && (!assets || builder.checkAssets3D)) {
-      if (sectors && content) problems.push(...builder.checkBuiltEnvironment3D(cwd, content))
-      if (assets) problems.push(...builder.checkAssets3D(cwd, listedAssets))
+    if (builder?.checkBuiltEnvironment && (!assets || builder.checkAssets)) {
+      if (sectors && content) problems.push(...builder.checkBuiltEnvironment(cwd, content))
+      if (assets) problems.push(...builder.checkAssets(cwd, listedAssets))
     } else
       problems.push({
         file: 'automata.json',
         line: 1,
         message: assets ? 'This game has prepared assets.' : 'This game lists a sectors3D file.',
-        fix: 'Add @automataframework/build-3d beside the game.',
+        fix: 'Add @automataframework/world-builder beside the game.',
       })
   }
   type Author = {
-    appearanceKinds3D: KindMap
-    appearanceKindsFor3D?(directory: string): KindMap
-    checkTemplates3D?(cwd: string, content: Manifest['content']): Promise<Problem[]>
-    checkAuthored3D(cwd: string, content: Manifest['content']): Problem[]
+    appearanceKinds: KindMap
+    appearanceKindsFor?(directory: string): KindMap
+    checkTemplates?(cwd: string, content: Manifest['content']): Promise<Problem[]>
+    checkAuthored(cwd: string, content: Manifest['content']): Problem[]
   }
-  const author = await beside<Author>(cwd, '@automataframework/characters-3d', 'author')
-  Object.assign(kinds, author?.appearanceKindsFor3D?.(join(cwd, 'public')) ?? author?.appearanceKinds3D)
+  const author = await beside<Author>(cwd, '@automataframework/characters', 'author')
+  Object.assign(kinds, author?.appearanceKindsFor?.(join(cwd, 'public')) ?? author?.appearanceKinds)
   if (
-    author?.checkAuthored3D &&
+    author?.checkAuthored &&
     Array.isArray(content) &&
     content.some((entry) => ['baseFigureTemplate3D', 'appearance3D', 'outfit3D', 'hair3D'].includes(entry?.kind))
   ) {
-    if (author.checkTemplates3D) problems.push(...(await author.checkTemplates3D(cwd, content)))
-    problems.push(...author.checkAuthored3D(cwd, content))
+    if (author.checkTemplates) problems.push(...(await author.checkTemplates(cwd, content)))
+    problems.push(...author.checkAuthored(cwd, content))
   }
   async function read(path: string) {
     const text = await readFile(join(cwd, 'public', path), 'utf8')

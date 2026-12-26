@@ -1,4 +1,4 @@
-import { bakeModel3D } from '@automataframework/3d/bake'
+import { bakeModel } from '@automataframework/3d/bake'
 import { expect, test } from 'bun:test'
 import { execFileSync } from 'node:child_process'
 import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
@@ -8,7 +8,7 @@ import { sceneKind3D } from '@automataframework/3d/scene'
 import { pathsSchema } from '@automataframework/extensions/paths'
 import { mapSchema } from '@automataframework/extensions/maps'
 import { physicsComponents3D } from '@automataframework/physics'
-import { compileEnvironment3D, environmentSchema3D, worldComponents3D } from '@automataframework/worlds'
+import { compileEnvironment, environmentSchema, worldComponents } from '@automataframework/worlds'
 import { check } from '@automataframework/tools'
 import { makeAssets } from '../../../make-assets.ts'
 
@@ -19,7 +19,7 @@ test('G3D-4 the models and sound repeat byte for byte and stay out of git', () =
   const folder = mkdtempSync(join(tmpdir(), 'splats-'))
   try {
     function build() {
-      makeAssets(folder, bakeModel3D)
+      makeAssets(folder, bakeModel)
       return ['models', 'sounds', 'images']
         .flatMap((dir) => readdirSync(join(folder, dir)).map((name) => join(dir, name)))
         .toSorted()
@@ -45,7 +45,7 @@ test('G3D-5 the checker names a missing extension in a sentence', async () => {
     for (const name of ['public', 'messages', 'src', 'package.json', 'index.html', 'vite.config.ts', 'tsconfig.json'])
       cpSync(join(root, name), join(cwd, name), { recursive: true })
     symlinkSync(join(root, 'node_modules'), join(cwd, 'node_modules'), 'junction')
-    makeAssets(join(cwd, 'public'), bakeModel3D)
+    makeAssets(join(cwd, 'public'), bakeModel)
     const run = () => check.run({}, { cwd, env: {}, say: () => {} })
     expect(await run()).toEqual({ ok: true, value: null })
     const manifest = read('public/automata.json')
@@ -60,10 +60,10 @@ test('G3D-5 the checker names a missing extension in a sentence', async () => {
 })
 
 test('G3D-6 the harbour supplies a scene, paths and map within forty pieces', () => {
-  const file = environmentSchema3D.parse(read('public/content/harbour.json'))
-  const built = compileEnvironment3D(file)
+  const file = environmentSchema.parse(read('public/content/harbour.json'))
+  const built = compileEnvironment(file)
   expect(file.sectors.flatMap((sector) => sector.pieces ?? []).length).toBeLessThanOrEqual(40)
-  const schema = sceneKind3D({ components: { ...physicsComponents3D, ...worldComponents3D } }).schema
+  const schema = sceneKind3D({ components: { ...physicsComponents3D, ...worldComponents } }).schema
   schema.parse(built.scene)
   const set = schema.parse(read('public/content/harbour-set.json'))
   expect(set.objects.find((item) => item.tags?.includes('shade'))?.region).toBeDefined()

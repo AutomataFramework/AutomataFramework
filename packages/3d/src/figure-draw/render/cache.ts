@@ -4,11 +4,11 @@ import { clamp } from '@automataframework/core'
 import type { GpuTexture, RenderOwner } from '@automataframework/core/render'
 import type { BufferGeometry } from 'three/webgpu'
 import { keeper3D } from '../../geometry/lifetime.ts'
-import type { Batch3D, TextureSource3D } from '../../geometry/batches.ts'
+import type { Batch, TextureSource } from '../../geometry/batches.ts'
 import { geometryFor } from './geometry.ts'
 import { textureWrap } from '../../draw/wrapping.ts'
 
-const white: TextureSource3D = { width: 1, height: 1, bytes: new Uint8Array(4).fill(255) }
+const white: TextureSource = { width: 1, height: 1, bytes: new Uint8Array(4).fill(255) }
 
 export function batchCache(owner: RenderOwner) {
   const sprites = spritePool(owner)
@@ -16,13 +16,13 @@ export function batchCache(owner: RenderOwner) {
   const rigid = new Map<object, BufferGeometry>()
   const skins = new Map<object, BufferGeometry>()
   const instances: BufferGeometry[] = []
-  const linear = new Map<TextureSource3D, GpuTexture>()
-  const point = new Map<TextureSource3D, GpuTexture>()
+  const linear = new Map<TextureSource, GpuTexture>()
+  const point = new Map<TextureSource, GpuTexture>()
   const records = new Map<
     Float32Array | number,
     { texture: GpuTexture; pixels: Float32Array<ArrayBuffer>; used: boolean }
   >()
-  function geometry(batch: Batch3D, splat: boolean, skinned: boolean) {
+  function geometry(batch: Batch, splat: boolean, skinned: boolean) {
     const { geometry: source, instances: rows } = batch
     const cards = spriteBatch.get(batch)
     if (cards) return sprites.geometry(cards)

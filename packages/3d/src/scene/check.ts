@@ -1,11 +1,11 @@
-import { readModel3D } from '../models/splats.ts'
+import { readModel } from '../models/splats.ts'
 import type { LinkCheck, Path, Problem } from '@automataframework/core'
 import type { Scene3D } from './schema.ts'
 import { listedPrefabs } from './resolve.ts'
 import { references } from '../prefabs/links.ts'
 
 const located = Symbol('located')
-export const sceneCheck3D = {
+export const sceneCheck = {
   kind: 'scene3D',
   locate(file, lineOf) {
     Object.defineProperty(file, located, { value: lineOf, configurable: true })
@@ -33,7 +33,7 @@ export const sceneCheck3D = {
         if (row.surface && asset && readModelBytes) {
           const key = row.surface + '/' + asset.id
           if (!supported.has(key))
-            supported.set(key, readModel3D({ ...asset, surface: row.surface }, readModelBytes(asset.path)).ok)
+            supported.set(key, readModel({ ...asset, surface: row.surface }, readModelBytes(asset.path)).ok)
           if (!supported.get(key))
             reason =
               row.surface === 'splat' ? 'requests splats from the mesh' : 'requests triangles from the splat model'

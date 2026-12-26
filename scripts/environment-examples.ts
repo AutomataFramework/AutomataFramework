@@ -3,9 +3,9 @@ import { cpSync, mkdirSync, writeFileSync, rmSync, existsSync, readFileSync, rea
 import { join } from 'node:path'
 import { sourceHook } from './source-3d.ts'
 const hook = await sourceHook()
-const { prepareAsset3D, buildEnvironment3D, coarseBakeProfile3D } = await import('../packages/build-3d/src/index.ts')
+const { prepareAsset, buildEnvironment, coarseBakeProfile } = await import('../packages/world-builder/src/index.ts')
 hook?.deregister()
-export { buildEnvironment3D, coarseBakeProfile3D }
+export { buildEnvironment, coarseBakeProfile }
 export function starterRoom(packages: string) {
   const source = join(packages, 'create-automata/template-3d/public')
   const cache = join(packages, '../node_modules/.cache/automata-starter-3d')
@@ -27,7 +27,7 @@ export function prepareCrate(cwd = crateCache) {
   mkdirSync(join(cwd, 'intake'), { recursive: true })
   writeFileSync(join(cwd, file), quayCrate())
   try {
-    prepareAsset3D(cwd, {
+    prepareAsset(cwd, {
       file,
       id: 'quay',
       class: 'prop',
@@ -37,7 +37,7 @@ export function prepareCrate(cwd = crateCache) {
   } finally {
     rmSync(join(cwd, file), { force: true })
   }
-  const result = buildEnvironment3D(cwd, 'courtyard', coarseBakeProfile3D)
+  const result = buildEnvironment(cwd, 'courtyard', coarseBakeProfile)
   if (!result.ok) throw Error(result.problems[0]!.message)
   return result.value.length > 0
 }
@@ -59,7 +59,7 @@ export function prepareStudio(
     pose: 'course',
     capsule: 'course',
   }[name]
-  const result = buildEnvironment3D(source, plan, coarseBakeProfile3D)
+  const result = buildEnvironment(source, plan, coarseBakeProfile)
   if (!result.ok) throw Error(result.problems[0]!.message)
 }
 
@@ -119,7 +119,7 @@ export function buildExamples({
       continue
     const before = now()
     const source = name === 'starter-3d' ? starterRoom(packages) : cwd
-    const result = buildEnvironment3D(source, undefined, tests || preview ? coarseBakeProfile3D : undefined)
+    const result = buildEnvironment(source, undefined, tests || preview ? coarseBakeProfile : undefined)
     if (!result.ok) throw Error(name + ': ' + result.problems[0]!.message + ' ' + result.problems[0]!.fix)
     if (result.value.length) built++
     const duration = now() - before

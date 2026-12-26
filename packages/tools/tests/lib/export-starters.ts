@@ -3,7 +3,18 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { runWithin } from './run-within.ts'
 
-const packages = ['core', 'art', '2d', '3d', 'base-3d', 'build-3d', 'rooms', 'shell', 'tools', 'create-automata']
+const packages = [
+  'core',
+  'art',
+  '2d',
+  '3d',
+  'base-figures',
+  'world-builder',
+  'rooms',
+  'shell',
+  'tools',
+  'create-automata',
+]
 
 function pnpm(folder: string, ...args: string[]) {
   const script = process.env['npm_execpath']

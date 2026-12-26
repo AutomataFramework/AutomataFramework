@@ -3,12 +3,12 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   cameras3D,
-  cameraSweep3D,
-  createOrbitCamera3D,
-  createShoulderCamera3D,
-  fadeSweep3D,
-  updateOrbitCamera3D,
-  updateShoulderCamera3D,
+  cameraSweep,
+  createOrbitCamera,
+  createShoulderCamera,
+  fadeSweep,
+  updateOrbitCamera,
+  updateShoulderCamera,
 } from '../../../src/scene.ts'
 import { wall, world3D } from '../../lib/world.ts'
 
@@ -43,18 +43,18 @@ test('RST-34 fade owners cannot shorten a collision sweep or either camera arm',
   const from = { ...zero, y: settings.shoulder.headHeight }
   const to = { ...from, z: 5 }
   const world = world3D([...blockers, wall('solid', 4)])
-  const collision = () => cameraSweep3D(world, from, to, 0.3, { skip: input.fadeable })
+  const collision = () => cameraSweep(world, from, to, 0.3, { skip: input.fadeable })
   const before = collision()
   assert.equal(before.hit?.body, 'solid')
-  assert.deepEqual(cameraSweep3D(world, from, to, 0.3, { mask: ['world', 'props'], skip: input.fadeable }), before)
-  const owners = fadeSweep3D(world, input, to, settings.shoulder)
+  assert.deepEqual(cameraSweep(world, from, to, 0.3, { mask: ['world', 'props'], skip: input.fadeable }), before)
+  const owners = fadeSweep(world, input, to, settings.shoulder)
   assert.deepEqual(owners.toSorted(), ['partition', 'post', 'railing', 'trunk'])
   assert.deepEqual(collision(), before)
-  const shoulder = createShoulderCamera3D(settings)
-  const orbit = createOrbitCamera3D(settings)
+  const shoulder = createShoulderCamera(settings)
+  const orbit = createOrbitCamera(settings)
   const clear = world3D(blockers)
-  updateShoulderCamera3D(simulation, shoulder, input, clear, 1, settings)
-  updateOrbitCamera3D(simulation, orbit, input, clear, 1, settings)
+  updateShoulderCamera(simulation, shoulder, input, clear, 1, settings)
+  updateOrbitCamera(simulation, orbit, input, clear, 1, settings)
   assert.equal(shoulder.length, 6)
   assert.equal(orbit.arm.value, 5)
   for (const camera of [shoulder, orbit]) assert.deepEqual(Object.keys(camera.fades), owners.toSorted())
@@ -62,14 +62,14 @@ test('RST-34 fade owners cannot shorten a collision sweep or either camera arm',
 
 test('only the segment from player focus to the settled camera fades', () => {
   const simulation = testSimulation()
-  const shoulder = createShoulderCamera3D(settings)
-  const orbit = createOrbitCamera3D(settings)
+  const shoulder = createShoulderCamera(settings)
+  const orbit = createOrbitCamera(settings)
   const post = wall('thin', 0.6, 'props')
   post.low3D.x = -0.05
   post.high3D.x = 0.05
   const world = world3D([post, wall('solid', 2), wall('hidden', 3, 'props'), wall('distant', 4)])
-  updateShoulderCamera3D(simulation, shoulder, input, world, 1, settings)
-  updateOrbitCamera3D(simulation, orbit, input, world, 1, settings)
+  updateShoulderCamera(simulation, shoulder, input, world, 1, settings)
+  updateOrbitCamera(simulation, orbit, input, world, 1, settings)
   for (const camera of [shoulder, orbit]) assert.deepEqual(camera.fades, { thin: 11 / 12 })
   assert.equal(shoulder.length, 1.4)
   assert.equal(orbit.arm.value, 1.4)

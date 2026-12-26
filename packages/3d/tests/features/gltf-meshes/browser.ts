@@ -1,7 +1,7 @@
 import { hostOf } from '@automataframework/core'
 import { playFixture } from '../../lib/play.ts'
 import { fixtureRenderer } from '../../lib/renderer.ts'
-import { drawModel3D, camera3D, light3D } from '../../../src/index.ts'
+import { drawModel, camera, light } from '../../../src/index.ts'
 import { manifest } from '../../lib/blockout/game.ts'
 import { compare } from '../../lib/fixture.ts'
 const weight = (pixel: number) => Math.min(1, Math.max(0, (pixel + 0.5 - 24) / 16))
@@ -13,15 +13,15 @@ async function render() {
       update: (state) => state,
       draw(state) {
         const renderer = fixtureRenderer(hostOf(state))
-        camera3D(renderer, {
+        camera(renderer, {
           position3D: { ...origin, z: 2 },
           target3D: origin,
           near: 1,
           far: 3,
           fieldOfView: 90,
         })
-        light3D(renderer, { sunDirection3D: { ...origin, z: 1 }, ambient: 0 })
-        drawModel3D(renderer, 'crate', { position3D: origin, owner: 4321 })
+        light(renderer, { sunDirection3D: { ...origin, z: 1 }, ambient: 0 })
+        drawModel(renderer, 'crate', { position3D: origin, owner: 4321 })
       },
     },
     {

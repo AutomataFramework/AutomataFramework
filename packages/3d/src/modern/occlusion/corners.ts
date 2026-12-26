@@ -1,7 +1,7 @@
 import { creaseMinimum, creaseMaximum, sceneOffset } from '../../shaders/modern/forward/layout.ts'
-import type { BuiltMesh3D } from '../../index.ts'
+import type { BuiltMesh } from '../../index.ts'
 
-type Face = Pick<BuiltMesh3D, 'positions' | 'normals' | 'uv' | 'lightmapRegion'>
+type Face = Pick<BuiltMesh, 'positions' | 'normals' | 'uv' | 'lightmapRegion'>
 type Edge = { face: Face; start: number; end: number }
 
 // The shell builder splits walls and floors at every opening. Index the actual

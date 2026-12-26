@@ -2,7 +2,7 @@ import type { Vector3D, WorldQuery3D } from '@automataframework/core'
 import type { Blockers } from '@automataframework/extensions/paths'
 import type { PathMap3D } from '../agents/paths.ts'
 
-export function worldQuestions3D(query: WorldQuery3D, pathMap: PathMap3D, blockers: Blockers) {
+export function worldQuestions(query: WorldQuery3D, pathMap: PathMap3D, blockers: Blockers) {
   const sectors = pathMap.sectors ?? pathMap.places
   function sectorAt(position3D: Vector3D) {
     return query.areasAt(position3D).find((id) => sectors.has(id)) ?? null

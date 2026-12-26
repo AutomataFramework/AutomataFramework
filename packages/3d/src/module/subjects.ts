@@ -9,25 +9,25 @@ import {
   sharedObject,
   sceneGameplay,
 } from '@automataframework/core'
-import { invert3D, transform3D } from '../geometry/matrix.ts'
-import { type ResolvedScene3D, type SceneState3D, changeObject3D as change, resolveScene3D } from '../scene/resolve.ts'
+import { invert3D, transform } from '../geometry/matrix.ts'
+import { type ResolvedScene, type SceneState3D, changeObject3D as change, resolveScene } from '../scene/resolve.ts'
 import { prefabReferences } from '../prefabs/links.ts'
-import type { Prefab3D, Scene3D, SceneChange3D } from '../scene/schema.ts'
+import type { Prefab, Scene3D, SceneChange3D } from '../scene/schema.ts'
 import { findObject3D, objectOf3D, scene3D, worldPlace3D } from './scene.ts'
 
 type Running = Simulation | SimulationView
-type Resolved = { prefabs: Record<string, Prefab3D>; file: Scene3D; scene: ResolvedScene3D; moves: number }
+type Resolved = { prefabs: Record<string, Prefab>; file: Scene3D; scene: ResolvedScene; moves: number }
 type SceneFinder3D = SceneObjects & {
-  sceneOf(simulation: Simulation): ResolvedScene3D | undefined
+  sceneOf(simulation: Simulation): ResolvedScene | undefined
   change3D(simulation: Simulation, path: string, fields: SceneChange3D): void
 }
 
 function prefabsOf(file: Scene3D, simulation: SimulationView) {
-  const prefabs = new Map<string, Prefab3D>()
+  const prefabs = new Map<string, Prefab>()
   const pending = prefabReferences(file)
   for (const { id } of pending) {
     if (prefabs.has(id)) continue
-    const prefab = simulation.content<Prefab3D>('prefab3D', id)
+    const prefab = simulation.content<Prefab>('prefab3D', id)
     prefabs.set(id, prefab)
     pending.push(...prefabReferences(prefab))
   }
@@ -50,7 +50,7 @@ export function sceneSubjects3D(id: string) {
       return undefined // The id names a built room, which has no things to find.
     }
   }
-  function sceneOf(running: Running): ResolvedScene3D | undefined {
+  function sceneOf(running: Running): ResolvedScene | undefined {
     const simulation = running as SimulationView
     const file = fileOf(simulation)
     if (!file) return undefined
@@ -68,7 +68,7 @@ export function sceneSubjects3D(id: string) {
       prefabs,
       file,
       moves,
-      scene: resolveScene3D(
+      scene: resolveScene(
         file,
         { scene: file.id, changes: structuredClone(changes) as SceneState3D['changes'] },
         prefabs,
@@ -105,7 +105,7 @@ export function sceneSubjects3D(id: string) {
         throw Error(
           `"${thing.id}" cannot be placed, because its parent "${parent.id}" is flat. Give the parent a scale above 0.`,
         )
-      const { x, y, z }: Vector3D = inverse ? transform3D(inverse, place) : place
+      const { x, y, z }: Vector3D = inverse ? transform(inverse, place) : place
       finder.change3D(simulation, thing.id, { position3D: { x, y, z } })
     },
     change3D(simulation, path, fields) {

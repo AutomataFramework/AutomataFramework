@@ -1,7 +1,7 @@
-import { atmospherePresets3D as air } from '../../src/scene.ts'
+import { atmospherePresets as air } from '../../src/scene.ts'
 import { vintageDecal as decal3D } from '../../src/shaders/vintage/scene/scene.ts'
 import { expect, test } from 'bun:test'
-import { vintageDefaults3D, type PointLight3D } from '../../src/vintage.ts'
+import { vintageDefaults, type PointLight } from '../../src/vintage.ts'
 import { packLights3D } from '../../src/vintage/light/lights.ts'
 import { lighting3D, sunMatrix3D } from '../../src/vintage/light/sun.ts'
 import { vintageMesh } from '../../src/shaders/vintage/figures/figure.ts'
@@ -9,7 +9,7 @@ import { vintageSplat } from '../../src/shaders/vintage/figures/splat.ts'
 import { vintageScene } from '../../src/shaders/vintage/scene/scene.ts'
 import { vintageScreen } from '../../src/shaders/vintage/screen/screen.ts'
 const origin = { x: 0, y: 0, z: 0 }
-const lamp: PointLight3D = { position3D: origin, colour: [1, 0.5, 0], strength: 1, radius: 2 }
+const lamp: PointLight = { position3D: origin, colour: [1, 0.5, 0], strength: 1, radius: 2 }
 test('RST-23 nearest 32 active lights use 96 vectors and break ties by id then input order', () => {
   const lights = Array.from({ length: 33 }, (_, index) => ({ ...lamp, position3D: { ...origin, x: 33 - index } }))
   const packed = packLights3D([{ ...lamp, strength: 0 }, { ...lamp, radius: 0 }, ...lights], origin, 0)
@@ -47,15 +47,12 @@ test('RST-24 sun projection keeps a ray on one texel and snaps sub-texel focus d
   const at = (x: number) => sunMatrix3D(vertical, { ...origin, x }, 8)
   expect(at(0.004)).toEqual(at(0))
   expect(Math.abs(at(0.016)[12]!)).toBe(2 / 1024)
-  expect(lighting3D(vintageDefaults3D, origin)[407]).toBe(1)
+  expect(lighting3D(vintageDefaults, origin)[407]).toBe(1)
   expect(
-    lighting3D(
-      { ...vintageDefaults3D, atmosphere: { ...vintageDefaults3D.atmosphere, ambientStrength: 0 } },
-      origin,
-    )[407],
+    lighting3D({ ...vintageDefaults, atmosphere: { ...vintageDefaults.atmosphere, ambientStrength: 0 } }, origin)[407],
   ).toBe(0)
   const contactPools = [{ position3D: sun, radius: 2, strength: 0.5 }]
-  expect(Array.from(lighting3D({ ...vintageDefaults3D, contactPools }, origin).slice(408, 417))).toEqual([
+  expect(Array.from(lighting3D({ ...vintageDefaults, contactPools }, origin).slice(408, 417))).toEqual([
     2, 1, -1, 2, 0.5, 0, 0, 0, 0,
   ])
 })
@@ -69,7 +66,7 @@ test('RST-23 all Vintage fragment programs fit the 224-vector WebGL2 minimum', (
 })
 
 test('night changes the sky and sun fill while retaining amber lamp colour', () => {
-  const settings = { ...vintageDefaults3D, pointLights: [lamp] }
+  const settings = { ...vintageDefaults, pointLights: [lamp] }
   const day = lighting3D({ ...settings, atmosphere: air['vintage-day']! }, origin)
   const night = lighting3D({ ...settings, atmosphere: air['vintage-night']! }, origin)
   expect(night.subarray(4, 8)).toEqual(day.subarray(4, 8))

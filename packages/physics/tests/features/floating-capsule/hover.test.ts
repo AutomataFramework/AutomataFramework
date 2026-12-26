@@ -14,7 +14,7 @@ import {
 import {
   bodyPosition3D,
   bodyVelocity3D,
-  capsuleFeet3D,
+  capsuleFeet,
   placeBody3D,
   setBodyVelocity3D,
   type FloatingCapsule3D,
@@ -44,7 +44,7 @@ test('PHY-29 a drop settles in under a second and stays exactly still', () => {
     const capsule = advance(ticksPerSecond - 1)
     const rest = position(own)
     const feet = point(0)
-    expect(capsuleFeet3D(own, capsule, feet)).toBe(feet)
+    expect(capsuleFeet(own, capsule, feet)).toBe(feet)
     expect(Math.abs(feet.y)).toBeLessThanOrEqual(capsule.floating.heightTolerance)
     expect(bodyVelocity3D(own, 'player').y).toBe(0)
     for (let tick = 0; tick < 300; tick++) {
@@ -77,7 +77,7 @@ test('PHY-31 slope follows the ramp and the nearest ray chooses the upper step',
     const edge = advance(20)
     expect(edge.hits).toBe(5)
     expect(edge.ground).toBe('upper')
-    expect(capsuleFeet3D(own, edge).y).toBeCloseTo(0.3, 4)
+    expect(capsuleFeet(own, edge).y).toBeCloseTo(0.3, 4)
   })
 })
 
@@ -99,7 +99,7 @@ test('PHY-32 the last ray holds for two seconds until the capsule walks clear', 
           const capsule = advance(1)
           expect(capsule.grounded).toBe(true)
           expect(capsule.hits).toBeLessThan(capsule.floating.leanRays)
-          expect(Math.abs(capsuleFeet3D(own, capsule).y)).toBeLessThanOrEqual(
+          expect(Math.abs(capsuleFeet(own, capsule).y)).toBeLessThanOrEqual(
             capsule.floating.heightTolerance + capsule.floating.edgeSlop,
           )
         }

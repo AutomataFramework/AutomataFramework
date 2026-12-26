@@ -1,7 +1,7 @@
-import type { LookSettings3D, PassSettings3D } from '../appearance/types.ts'
-import { look3D } from './appearance-settings.ts'
+import type { LookSettings, PassSettings } from '../appearance/types.ts'
+import { look as lookKind } from './appearance-settings.ts'
 
-export function passNotes3D(look: LookSettings3D, passes: PassSettings3D, defaults?: PassSettings3D) {
+export function passNotes3D(look: LookSettings, passes: PassSettings, defaults?: PassSettings) {
   const unread: string[] = []
   const omitted: Record<string, { node: string; input: string }> = {}
   if (look.lighting === 'retro') {
@@ -22,7 +22,7 @@ export function passNotes3D(look: LookSettings3D, passes: PassSettings3D, defaul
   }
   if (look.gridLines) unread.push('resolutionScale', 'minimumScale')
   if (defaults && look.lighting === 'retro')
-    for (const key of Object.keys(omitted) as (keyof PassSettings3D)[])
+    for (const key of Object.keys(omitted) as (keyof PassSettings)[])
       if (passes[key] === defaults[key]) delete omitted[key]
   return {
     unread: [...new Set(unread)].filter((key) => Object.hasOwn(passes, key) || Object.hasOwn(look, key)),
@@ -30,11 +30,11 @@ export function passNotes3D(look: LookSettings3D, passes: PassSettings3D, defaul
   }
 }
 
-export function lookNotes3D(raw: unknown) {
-  const result = look3D.schema.safeParse(raw)
+export function lookNotes(raw: unknown) {
+  const result = lookKind.schema.safeParse(raw)
   if (!result.success) return []
   const look = result.data
-  const file = raw as Partial<LookSettings3D>
+  const file = raw as Partial<LookSettings>
   const notes = new Set<string>()
   for (const [level, passes] of Object.entries(look.passes)) {
     const { unread, omitted } = passNotes3D(look, passes)

@@ -1,5 +1,5 @@
 import { test, expect } from 'bun:test'
-import { bindClip3D, clipLayer3D, poseFigure3D, type ClipLayer3D, type LocalPose3D } from '../../../src/scene.ts'
+import { bindClip, clipLayer, poseFigure, type ClipLayer, type LocalPose } from '../../../src/scene.ts'
 import { figure, root, wave } from '../../fixtures/pose-numbers/pose.ts'
 import { glb } from '../../lib/glb.ts'
 import { bendy, bendyMixamo, checked } from '../../lib/figure-fixture.ts'
@@ -8,18 +8,18 @@ const { rig, clips } = figure(glb(bendy()))
 test('bind by mapped names across files and report a missing target by name', () => {
   const { model, raw } = figure(glb(bendyMixamo()))
   const clip = raw[0]!
-  expect(checked(bindClip3D(clip, rig, model, 'shared.glb'))).toEqual(clips.get('Wave')!)
-  const missing = bindClip3D(clip, rig, model, 'shared.glb', (name) => name)
+  expect(checked(bindClip(clip, rig, model, 'shared.glb'))).toEqual(clips.get('Wave')!)
+  const missing = bindClip(clip, rig, model, 'shared.glb', (name) => name)
   if (missing.ok) throw new Error('accepted missing joint')
   expect(missing.problems[0]!.message).toContain(String(model.source.nodes[clip.channels[0]!.node]!.name))
 })
 
-function sample(ticks: number, options: Partial<ClipLayer3D> = {}) {
-  let sampled!: LocalPose3D
-  poseFigure3D(
+function sample(ticks: number, options: Partial<ClipLayer> = {}) {
+  let sampled!: LocalPose
+  poseFigure(
     rig,
     [
-      clipLayer3D(clips, [{ ...wave, ticks, ...options }]),
+      clipLayer(clips, [{ ...wave, ticks, ...options }]),
       (local) => {
         sampled = local
       },
@@ -66,7 +66,7 @@ test('binding folds plain parents in order and stops at the mapped joint', () =>
   spine.children = spine.children.filter((child) => child !== arm && child !== head)
   const pivot = nodes.push({ children: [arm, head], rotation: [1, 0, 0, 0], translation: [0, 1, 0] }) - 1
   spine.children.push(nodes.push({ children: [pivot], translation: [0, 2, 0], scale: [2, 2, 2] }) - 1)
-  const bound = checked(bindClip3D(clip, rig, model, 'shared.glb'))
+  const bound = checked(bindClip(clip, rig, model, 'shared.glb'))
   expect(Array.from(bound.tracks[0]!.values.slice(4, 8))).toEqual([-0.5, 0.5, -0.5, 0.5])
   expect(Array.from(bound.tracks[2]!.values.slice(0, 3))).toEqual([0, 1, 0])
   expect(clip.channels[2]!.values[1]).toBe(1.5)

@@ -1,10 +1,10 @@
 import { ticksPerSecond } from '@automataframework/core'
-import type { ModernTier3D } from '../frame/graph.ts'
-import { qualityPresets3D } from '../../appearance/passes.ts'
-export function dynamicResolution3D(
-  initial: ModernTier3D,
+import type { ModernTier } from '../frame/graph.ts'
+import { qualityPresets } from '../../appearance/passes.ts'
+export function dynamicResolution(
+  initial: ModernTier,
   options: {
-    passes?: import('../../scene.ts').LookSettings3D['passes'] | undefined
+    passes?: import('../../scene.ts').LookSettings['passes'] | undefined
     ultra?: boolean
     touch?: boolean
     webgpu?: boolean
@@ -26,7 +26,7 @@ export function dynamicResolution3D(
     }
   }
   return (milliseconds: number) => {
-    const minimum = options.passes?.[tier].minimumScale ?? qualityPresets3D[tier].minimumScale
+    const minimum = options.passes?.[tier].minimumScale ?? qualityPresets[tier].minimumScale
     late = milliseconds > 1000 / ticksPerSecond ? late + 1 : 0
     clear = milliseconds < 14 ? clear + 1 : 0
     headroom = milliseconds <= 2000 / 3 / ticksPerSecond && scale === 1 ? headroom + 1 : 0
@@ -50,15 +50,15 @@ export function dynamicResolution3D(
     return { tier, scale, vintage }
   }
 }
-export function resolutionFeedback3D(
+export function resolutionFeedback(
   options: { resolutionScale?: number | 'dynamic'; fallback?: () => void },
-  report: (tier: ModernTier3D, scale: number) => void,
+  report: (tier: ModernTier, scale: number) => void,
 ) {
-  let active: ModernTier3D,
+  let active: ModernTier,
     scale = 1,
     fallen = false
-  let resolution: ReturnType<typeof dynamicResolution3D>
-  function reset(tier: ModernTier3D, measure: typeof resolution) {
+  let resolution: ReturnType<typeof dynamicResolution>
+  function reset(tier: ModernTier, measure: typeof resolution) {
     active = tier
     resolution = measure
     scale = 1

@@ -1,8 +1,8 @@
-import type { BuiltMesh3D } from '@automataframework/3d'
+import type { BuiltMesh } from '@automataframework/3d'
 
 // A shopfront on the south side of the compiled courtyard.
 export function shop3D(pane: boolean, gradient: boolean) {
-  const meshes: BuiltMesh3D[] = []
+  const meshes: BuiltMesh[] = []
   function panel(
     material: string,
     x: number,
@@ -70,7 +70,7 @@ export function slab3D(
   depth: number,
   material: string,
   owner: number,
-): BuiltMesh3D {
+): BuiltMesh {
   const positions: number[] = [],
     normals: number[] = [],
     uv: number[] = []

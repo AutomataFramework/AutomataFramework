@@ -8,7 +8,7 @@ type PhysicsModule = {
   physicsComponents2D?: Record<string, ZodType>
   physicsKinds3D: KindMap & Record<'physics3D' | 'movement3D', KindMap[string]>
   physicsComponents3D: Record<string, ZodType>
-  physicsProblems3D(
+  physicsProblems(
     scene: unknown,
     resolved: unknown,
     layers: string[],

@@ -1,11 +1,11 @@
 import { test, expect } from 'bun:test'
-import { readGlb3D, readClips3D } from '../../../src/scene.ts'
+import { readGlb, readClips } from '../../../src/scene.ts'
 import { bendy, checked } from '../../lib/figure-fixture.ts'
 import { glb } from '../../lib/glb.ts'
 const file = 'hero.glb'
 test('FIG-3 Wave and Nod preserve every raw key and interpolation', () => {
-  const model = checked(readGlb3D(file, glb(bendy())))
-  const clips = checked(readClips3D(model, file))
+  const model = checked(readGlb(file, glb(bendy())))
+  const clips = checked(readClips(model, file))
   expect(clips.map((clip) => clip.name)).toEqual(['Wave', 'Nod'])
   expect(
     clips.flatMap((clip) =>
@@ -20,14 +20,14 @@ test('FIG-3 Wave and Nod preserve every raw key and interpolation', () => {
 })
 test('FIG-3 unsupported channels and bad keys give one repair', () => {
   for (const cause of ['CUBICSPLINE', 'weights', 'out of order', 'no keys']) {
-    const model = checked(readGlb3D(file, glb(bendy())))
+    const model = checked(readGlb(file, glb(bendy())))
     const wave = model.source.animations[0]!
     const sampler = wave.samplers[0]!
     if (cause === 'CUBICSPLINE') sampler.interpolation = cause
     if (cause === 'weights') wave.channels[0]!.target.path = cause
     if (cause === 'out of order') model.accessor(sampler.input)[2] = 0.25
     if (cause === 'no keys') wave.channels = []
-    const result = readClips3D(model, file)
+    const result = readClips(model, file)
     if (result.ok) throw new Error('accepted ' + cause)
     expect(result.problems).toHaveLength(1)
     expect(result.problems[0]!.message).toContain(file + ' clip Wave')
@@ -37,7 +37,7 @@ test('FIG-3 unsupported channels and bad keys give one repair', () => {
 })
 
 test('empty animation names fall back to the clip number', () => {
-  const model = checked(readGlb3D(file, glb(bendy())))
+  const model = checked(readGlb(file, glb(bendy())))
   model.source.animations[1]!.name = ''
-  expect(checked(readClips3D(model, file))[1]!.name).toBe('clip 2')
+  expect(checked(readClips(model, file))[1]!.name).toBe('clip 2')
 })

@@ -1,24 +1,24 @@
-import { lookPresets3D } from './look/appearance-settings.ts'
+import { lookPresets } from './look/appearance-settings.ts'
 export {
-  nativeGrid3D,
-  vintageDefaults3D,
-  type VintageSettings3D,
-  type ClothBinding3D,
-  type ContactPool3D,
-  type Sun3D,
-  type PointLight3D,
+  nativeGrid,
+  vintageDefaults,
+  type VintageSettings,
+  type ClothBinding,
+  type ContactPool,
+  type Sun,
+  type PointLight,
 } from './vintage/settings/settings.ts'
-export { vintageMaterials3D, vintageMaterial3D } from './vintage/materials/material.ts'
-import { defineLook3D, type LookDefinition3D } from './look-definition/definition.ts'
-import type { BuiltScene3D } from './scene.ts'
+export { vintageMaterials, vintageMaterial } from './vintage/materials/material.ts'
+import { defineLook3D, type LookDefinition } from './look-definition/definition.ts'
+import type { BuiltScene } from './scene.ts'
 import type { adapter3D } from './vintage/settings/adapter.ts'
 type Options = NonNullable<Parameters<typeof adapter3D>[0]>
-export type VintageControls3D = { update(changes: Options): void }
-export function vintageLook3D(
-  options: Options & { scene?: BuiltScene3D; ready?(controls: VintageControls3D): void } = {},
-): LookDefinition3D {
+export type VintageControls = { update(changes: Options): void }
+export function vintageLook(
+  options: Options & { scene?: BuiltScene; ready?(controls: VintageControls): void } = {},
+): LookDefinition {
   const { scene, ready, ...settings } = options
-  return defineLook3D('vintage', lookPresets3D.vintage, scene, async (_, built) => {
+  return defineLook3D('vintage', lookPresets.vintage, scene, async (_, built) => {
     const { adapter3D } = await import('./vintage/settings/adapter.ts')
     const { vintageNodes, sources } = await import('./vintage/look/nodes.ts')
     const state = adapter3D(settings)
@@ -31,9 +31,9 @@ export function vintageLook3D(
     }
   })
 }
-export { vintageBox3D } from './vintage/look/box.ts'
-import type { vintageInspection3D as inspection } from './vintage/look/inspect.ts'
-export async function vintageInspection3D<State>(...options: Parameters<typeof inspection<State>>) {
-  const { vintageInspection3D: inspect } = await import('./vintage/look/inspect.ts')
+export { vintageBox } from './vintage/look/box.ts'
+import type { vintageInspection as inspection } from './vintage/look/inspect.ts'
+export async function vintageInspection<State>(...options: Parameters<typeof inspection<State>>) {
+  const { vintageInspection: inspect } = await import('./vintage/look/inspect.ts')
   return inspect(...options)
 }

@@ -1,7 +1,7 @@
-import { type BuiltMesh3D } from '../../index.ts'
-import { vintageMaterial3D } from './material.ts'
+import { type BuiltMesh } from '../../index.ts'
+import { vintageMaterial } from './material.ts'
 export type Vertices3D = Float32Array<ArrayBuffer>
-export function packScene3D(mesh: BuiltMesh3D, material = vintageMaterial3D(mesh.material, mesh.condition)) {
+export function packScene3D(mesh: BuiltMesh, material = vintageMaterial(mesh.material, mesh.condition)) {
   const vertices = new Float32Array(mesh.sky.length * 17)
   const centre = { x: 0, y: 0, z: 0 }
   for (let index = 0; index < mesh.sky.length; index++) {

@@ -20,20 +20,20 @@ import {
   type Renderer,
 } from '@automataframework/core'
 import {
-  camera3D,
-  drawBox3D,
-  drawPlane3D,
-  drawCapsule3D,
-  drawContactPool3D,
-  light3D,
-  drawFigure3D,
-  drawModel3D,
-  drawScene3D,
+  camera,
+  drawBox,
+  drawPlane,
+  drawCapsule,
+  drawContactPool,
+  light as drawLight,
+  drawFigure,
+  drawModel,
+  drawScene,
 } from '../src/index.ts'
-import { pose3D, resolveScene3D } from '../src/scene.ts'
+import { pose as poseComponent, resolveScene } from '../src/scene.ts'
 import { commands3D } from '../src/draw/commands.ts'
 import { draws } from '../src/figure-draw/submit.ts'
-import { compose3D } from '../src/geometry/matrix.ts'
+import { compose } from '../src/geometry/matrix.ts'
 import { adapter3D } from '../src/vintage/settings/adapter.ts'
 import { lampAt, placementAt } from '../src/motion/motion.ts'
 
@@ -46,12 +46,12 @@ const turn = (degrees: number) => ({
 })
 const size = (scale: number) => ({ x: scale, y: scale, z: scale })
 const pose = (x: number, degrees = 0, scale = 1) => ({
-  matrices: [...compose3D(position(x), turn(degrees), size(scale))],
+  matrices: [...compose(position(x), turn(degrees), size(scale))],
 })
 
 async function stage(prepare: (renderer: Renderer) => void) {
   const { plan, content } = await createEngine()
-    .traits(pose3D)
+    .traits(poseComponent)
     .shared(commands3D)
     .systems({
       onPrepare: [
@@ -91,11 +91,11 @@ test('bark belongs to a draw and clears when the next frame reuses its slot', as
   let options: { bark?: boolean } = { bark: true }
   using scene = await stage((renderer) => {
     const placement = { position3D: position(0), ...options }
-    drawModel3D(renderer, 'trunk', placement)
-    drawBox3D(renderer, placement)
-    drawPlane3D(renderer, placement)
-    drawCapsule3D(renderer, placement)
-    drawFigure3D(renderer, 'keeper', pose(0), options)
+    drawModel(renderer, 'trunk', placement)
+    drawBox(renderer, placement)
+    drawPlane(renderer, placement)
+    drawCapsule(renderer, placement)
+    drawFigure(renderer, 'keeper', pose(0), options)
   })
   scene.frame()
   const flags = () => scene.drawing.pool.map((entry) => entry.placement.bark)
@@ -110,22 +110,22 @@ test('a mesh, named scene object, lamp and camera move between ticks and cuts dr
   let light = position(0)
   const lamp = { position3D: position(0) }
   using scene = await stage((renderer) => {
-    drawModel3D(renderer, 'crate', {
+    drawModel(renderer, 'crate', {
       owner: 7,
       position3D: position(x),
       rotation3D: turn(x ? -170 : 170),
       scale3D: size(1 + x),
     })
-    drawScene3D(
+    drawScene(
       renderer,
-      resolveScene3D({
+      resolveScene({
         format: 1,
         kind: 'scene3D',
         id: 'room',
         objects: [{ id: 'box', model: 'crate', position3D: position(x) }],
       }),
     )
-    camera3D(renderer, { position3D: { ...position(x), z: 4 }, target3D: position(x) })
+    camera(renderer, { position3D: { ...position(x), z: 4 }, target3D: position(x) })
     light = lampAt(renderer, lamp).position3D
   })
   const { simulation, drawing, renderer, content, frame, tick } = scene
@@ -162,8 +162,8 @@ test('a mesh, named scene object, lamp and camera move between ticks and cuts dr
 
 test('parts of one selection box sharing a picking owner stay on their own edges', async () => {
   using scene = await stage((renderer) => {
-    drawBox3D(renderer, { owner: 7, position3D: position(-2) })
-    drawBox3D(renderer, { owner: 7, position3D: position(2) })
+    drawBox(renderer, { owner: 7, position3D: position(-2) })
+    drawBox(renderer, { owner: 7, position3D: position(2) })
   })
   scene.frame()
   scene.tick()
@@ -177,15 +177,15 @@ test('two owners and a pose entity keep separate joints through reordering and b
   using scene = await stage((renderer) => {
     for (const owner of moved ? [2, 1] : [1, 2]) {
       const x = owner * 100 + (moved ? 8 : 0)
-      drawFigure3D(renderer, 'keeper', pose(x, moved ? -150 : 150, moved ? 3 : 1), { owner })
+      drawFigure(renderer, 'keeper', pose(x, moved ? -150 : 150, moved ? 3 : 1), { owner })
     }
-    drawFigure3D(renderer, 'keeper', actor)
+    drawFigure(renderer, 'keeper', actor)
   })
-  const actor = scene.simulation.spawn(pose3D({ ...pose(12), root: pose(12).matrices }))
+  const actor = scene.simulation.spawn(poseComponent({ ...pose(12), root: pose(12).matrices }))
   scene.frame()
   scene.tick()
   moved = true
-  actor.set(pose3D, { ...pose(20), root: pose(20).matrices })
+  actor.set(poseComponent, { ...pose(20), root: pose(20).matrices })
   scene.frame(0.5)
   expect(scene.joints(0)[3]).toBe(204)
   expect(scene.joints(1)[3]).toBe(104)
@@ -202,8 +202,8 @@ test('two owners and a pose entity keep separate joints through reordering and b
 test('a second anonymous figure restores both newest poses and warns once with the call to fix', async () => {
   let x = 0
   using scene = await stage((renderer) => {
-    drawFigure3D(renderer, 'keeper', pose(x))
-    if (x > 5) drawFigure3D(renderer, 'keeper', pose(x + 50))
+    drawFigure(renderer, 'keeper', pose(x))
+    if (x > 5) drawFigure(renderer, 'keeper', pose(x + 50))
   })
   const warning = spyOn(console, 'warn').mockImplementation(() => {})
   try {
@@ -220,7 +220,7 @@ test('a second anonymous figure restores both newest poses and warns once with t
       expect(scene.joints(1)[3]).toBe(58)
     }
     expect(warning).toHaveBeenCalledTimes(1)
-    expect(warning.mock.calls[0]![0]).toMatch(/drawFigure3D.*keeper.*owner/)
+    expect(warning.mock.calls[0]![0]).toMatch(/drawFigure.*keeper.*owner/)
   } finally {
     warning.mockRestore()
   }
@@ -229,17 +229,17 @@ test('a second anonymous figure restores both newest poses and warns once with t
 test('two ticks without a drawing discard old camera, mesh and figure values but resample a live actor', async () => {
   let x = 0
   using scene = await stage((renderer) => {
-    camera3D(renderer, { position3D: { ...position(x), z: 4 }, target3D: position(x) })
-    drawModel3D(renderer, 'crate', { owner: 1, position3D: position(x) })
-    drawFigure3D(renderer, 'keeper', pose(x), { owner: 2 })
-    drawFigure3D(renderer, 'keeper', actor)
+    camera(renderer, { position3D: { ...position(x), z: 4 }, target3D: position(x) })
+    drawModel(renderer, 'crate', { owner: 1, position3D: position(x) })
+    drawFigure(renderer, 'keeper', pose(x), { owner: 2 })
+    drawFigure(renderer, 'keeper', actor)
   })
-  const actor = scene.simulation.spawn(pose3D({ ...pose(0), root: pose(0).matrices }))
+  const actor = scene.simulation.spawn(poseComponent({ ...pose(0), root: pose(0).matrices }))
   scene.frame()
   function move() {
     scene.tick()
     x += 4
-    actor.set(pose3D, { ...pose(x), root: pose(x).matrices })
+    actor.set(poseComponent, { ...pose(x), root: pose(x).matrices })
   }
   move()
   move()
@@ -274,8 +274,8 @@ test('Vintage spotlights follow their ids and turn the short way with moving sha
       ],
     })
     vintage.prepareLights((lamp) => lampAt(renderer, lamp))
-    drawContactPool3D(renderer, shadow)
-    light3D(renderer, { sunDirection3D: direction3D, ambient: 0.4 })
+    drawContactPool(renderer, shadow)
+    drawLight(renderer, { sunDirection3D: direction3D, ambient: 0.4 })
   })
   scene.frame()
   scene.tick()
@@ -322,7 +322,7 @@ test('a stored placement and the player scene object blend through catch-up and 
           placed = placementAt(renderer, 'player', player).position3D.x
           const drawing = renderer.shared(commands3D)
           drawing.count = 0
-          drawScene3D(renderer, subjects.movedScene(view)!)
+          drawScene(renderer, subjects.movedScene(view)!)
           object = drawing.pool[0]!.placement.position3D.x
         },
       ],

@@ -1,21 +1,21 @@
 import { figureOffset, floatsPerRow } from '../../shaders/shared/layout.ts'
-import { type Batch3D } from '../../index.ts'
-import { irradianceAt3D, type LightField3D } from '../../index.ts'
+import { type Batch } from '../../index.ts'
+import { irradianceAt, type LightField } from '../../index.ts'
 import { probeStart } from '../../shaders/vintage/figures/slots.ts'
 import { modelColumn } from '../../figure-draw/render/shared.ts'
 import type { Vector3D } from '@automataframework/core'
 import { uniforms3D } from '../scene/scene.ts'
-import { type VintageSettings3D } from '../settings/settings.ts'
+import { type VintageSettings } from '../settings/settings.ts'
 
 export function probe3D(
-  field: LightField3D | undefined,
+  field: LightField | undefined,
   position: Vector3D,
   normal: Vector3D,
-  key: NonNullable<VintageSettings3D['lightKey']>,
+  key: NonNullable<VintageSettings['lightKey']>,
 ) {
   if (!field) return Array<number>(3).fill(0.62 + normal.y * 0.12)
   const known = (name: string) => (field.sunKeys.includes(name) ? name : field.sunKeys[0]!)
-  return irradianceAt3D(
+  return irradianceAt(
     field,
     position,
     normal,
@@ -23,10 +23,10 @@ export function probe3D(
   ).map((value) => 0.31 + 0.32 * Math.sqrt(value))
 }
 export function figureData3D(
-  batch: Batch3D,
+  batch: Batch,
   projection: Float32Array,
   root: Vector3D,
-  settings: VintageSettings3D,
+  settings: VintageSettings,
   opacity: number,
 ) {
   const data = uniforms3D()

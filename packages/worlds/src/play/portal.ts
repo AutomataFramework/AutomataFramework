@@ -2,7 +2,7 @@ import { doorAction, type Simulation, type SimulationHost } from '@automataframe
 import { setBlocker, type Blockers } from '@automataframework/extensions/paths'
 import { setShapeEnabled3D } from '@automataframework/physics'
 
-export function setPortal3D(
+export function setPortal(
   simulation: SimulationHost | Simulation,
   blockers: Blockers,
   id: string,
@@ -13,6 +13,6 @@ export function setPortal3D(
   setBlocker(blockers, id, closed)
 }
 
-export function portalAction3D(read: (simulation: Simulation) => Blockers) {
-  return doorAction((simulation, id, open) => setPortal3D(simulation, read(simulation), id, !open))
+export function portalAction(read: (simulation: Simulation) => Blockers) {
+  return doorAction((simulation, id, open) => setPortal(simulation, read(simulation), id, !open))
 }

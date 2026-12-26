@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { buildPose } from '../../../../scripts/preview.ts'
 import { start } from '../../camera/start.ts'
-import { jointWorld3D, loadFigures3D } from '../../../3d/src/scene.ts'
-import type { Targets3D } from '../../../3d/src/index.ts'
+import { jointWorld, loadFigures } from '../../../3d/src/scene.ts'
+import type { Targets } from '../../../3d/src/index.ts'
 type Browser = typeof globalThis & {
   __automata: {
     feedRuns(runs: [number, { down: string[]; sticks: Record<string, number[]> }[]][]): void
@@ -16,7 +16,7 @@ type Browser = typeof globalThis & {
       }[]
     }
   }
-  __automata3D: { position(): { x: number }; read(): Promise<Targets3D>; rendererName3D(): string }
+  __automata3D: { position(): { x: number }; read(): Promise<Targets>; rendererName3D(): string }
 }
 test.describe.configure({ timeout: 240000 })
 test.use({
@@ -29,7 +29,7 @@ for (const backend of ['webgl2', 'webgpu'])
     const folder = info.outputPath('pose')
     await buildPose(folder)
     const manifest = JSON.parse(readFileSync(join(folder, 'automata.json'), 'utf8'))
-    const figures = await loadFigures3D(manifest, async (path) => readFileSync(join(folder, path)))
+    const figures = await loadFigures(manifest, async (path) => readFileSync(join(folder, path)))
     if (!figures.ok) throw Error(figures.problems[0]!.message)
     const rig = figures.value.get('watchman-figure')!.rig
     if (backend === 'webgl2')
@@ -65,7 +65,7 @@ for (const backend of ['webgl2', 'webgpu'])
       await page.screenshot({
         path: join(process.env.POSE_SHOTS ?? info.outputDir, info.project.name + '-' + backend + '-' + name + '.png'),
       })
-      const joint = (part: string) => jointWorld3D(rig, matrices, part, new Float32Array(16))
+      const joint = (part: string) => jointWorld(rig, matrices, part, new Float32Array(16))
       return {
         boxCenter,
         hand: joint('handRight'),

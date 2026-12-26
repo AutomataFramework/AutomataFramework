@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { join } from 'node:path'
 import { buildModern, buildWorld } from '../../../../scripts/preview.ts'
 import { renderLaunchOptions } from '../../../../scripts/chromium-3d.ts'
-import type { Surface3D } from '../../src/stage/stage.ts'
+import type { Surface } from '../../src/stage/stage.ts'
 
 test.use({
   deviceScaleFactor: 1,
@@ -33,7 +33,7 @@ async function doorway(page: Page, quality: 'high' | 'ultra') {
   if (quality === 'ultra') test.skip(renderer === 'webgl2', 'Ultra requires WebGPU')
   const result = await page.evaluate(async (tier) => {
     const { game, stage, newState, step } = window.corpus
-    const scene = stage as typeof stage & Surface3D
+    const scene = stage as typeof stage & Surface
     stage.looks!.setQuality(tier)
     stage.fit(320, 480)
     let state = newState(game, { players: 1, seed: 3 })
@@ -113,7 +113,7 @@ test('Modern walkthrough compares moving and settled views through a full turn a
   await open(page, 'modern')
   const turns = await page.evaluate(async () => {
     const { game, stage, newState, step } = window.corpus
-    const scene = stage as typeof stage & Surface3D
+    const scene = stage as typeof stage & Surface
     stage.looks!.setQuality('high')
     stage.fit(320, 180)
     let state = newState(game, { players: 1, seed: 3 })
@@ -168,7 +168,7 @@ test('Vintage keeps the market wall in shadow while walking to the pier', async 
   await open(page, 'world')
   const result = await page.evaluate(async () => {
     const { game, stage, newState, step } = window.corpus
-    const scene = stage as typeof stage & Surface3D
+    const scene = stage as typeof stage & Surface
     stage.looks!.setQuality('high')
     stage.fit(640, 360)
     let state = newState(game, { players: 1, seed: 3 })

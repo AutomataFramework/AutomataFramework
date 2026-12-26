@@ -2,7 +2,7 @@
 // fails at once in plain words instead of waiting for an answer that never comes.
 import { expect, test } from 'bun:test'
 import { spawnSync } from 'node:child_process'
-import { automataBase3D } from '../../base-3d/src/index.ts'
+import { automataBase } from '../../base-figures/src/index.ts'
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -97,10 +97,10 @@ test('saying nothing to 2D or 3D makes nothing', async () => {
 
 test('a supplied base template alone selects its figure and model', () => {
   const folder = fresh()
-  const base = automataBase3D[1]
+  const base = automataBase[1]
   const content = [{ kind: 'baseFigureTemplate3D', id: base.id, path: 'base-figures/' + base.template }]
   writeFileSync(join(folder, 'automata.json'), JSON.stringify({ content }))
-  copyFigures(folder, automataBase3D, (path: string) => join(import.meta.dir, '../../base-3d', path))
+  copyFigures(folder, automataBase, (path: string) => join(import.meta.dir, '../../base-figures', path))
   for (const path of [base.template, base.content.path, base.asset.path])
     expect(existsSync(join(folder, 'base-figures', path))).toBe(true)
 })
@@ -115,7 +115,7 @@ test('3D-47 the flag skips the question and the terminal accepts 3D', async () =
     expect(run.lines[0]).toContain('Made my-game, a 3D game.')
     const folder = join(cwd, 'my-game')
     const entry = readFileSync(join(folder, 'src/game.ts'), 'utf8')
-    expect(entry).toContain("module3D({ scene: 'room', looks: [vintageLook3D(), modernLook3D()] })")
+    expect(entry).toContain("module3D({ scene: 'room', looks: [vintageLook(), modernLook()] })")
     expect(entry).toContain('@automataframework/3d/vintage')
     expect(entry).toContain('@automataframework/3d/modern')
     const { dependencies } = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8'))
@@ -133,14 +133,14 @@ test('3D-47 the flag skips the question and the terminal accepts 3D', async () =
         'name: build-a-piece',
       )
     }
-    for (const name of ['3d', 'base-3d', 'build-3d'])
+    for (const name of ['3d', 'base-figures', 'world-builder'])
       expect(dependencies['@automataframework/' + name]).toBe(dependencies['@automataframework/core'])
     // oxlint-disable-next-line no-await-in-loop -- prepare each generated game as installation does
     await install3D(folder)
     // oxlint-disable-next-line no-await-in-loop -- check each generated game
     const checked = await cli(folder, ['check'])
     expect(checked.code, checked.said).toBe(0)
-    const other = automataBase3D[1]
+    const other = automataBase[1]
     const copies = join(folder, 'public/base-figures')
     expect(existsSync(join(copies, other.template))).toBe(false)
     const manifest = join(folder, 'public/automata.json')
@@ -151,7 +151,7 @@ test('3D-47 the flag skips the question and the terminal accepts 3D', async () =
     const copied = spawnSync('node', ['figure.js'], { cwd: folder })
     expect(copied.status, copied.stderr.toString()).toBe(0)
     for (const path of [other.template, other.asset.path, other.content.path])
-      expect(readFileSync(join(copies, path))).toEqual(readFileSync(join(import.meta.dir, '../../base-3d', path)))
+      expect(readFileSync(join(copies, path))).toEqual(readFileSync(join(import.meta.dir, '../../base-figures', path)))
   }
 }, 120000)
 

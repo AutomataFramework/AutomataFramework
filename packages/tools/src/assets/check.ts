@@ -163,8 +163,8 @@ export async function assetProblems(
             image.mimeType,
           )
         }
-        if (settings?.boneMap && reader?.humanJoints3D)
-          for (const message of bones(settings.boneMap, glb.joints, reader.humanJoints3D))
+        if (settings?.boneMap && reader?.humanJoints)
+          for (const message of bones(settings.boneMap, glb.joints, reader.humanJoints))
             issue(id + ' boneMap.' + message, 'Map each required body part to a different joint in the skin.')
         const baked = path.replace(/\.glb$/i, '.splat.glb')
         if (

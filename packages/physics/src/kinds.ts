@@ -16,7 +16,7 @@ export { bodySchema3D, shapeSchema3D } from './world/shapes.ts'
 export type { BodyDescription3D, ShapeDescription3D } from './world/shapes.ts'
 import { physicsKinds3D as worldKinds } from './world/settings.ts'
 export { physicsComponents3D } from './world/shapes.ts'
-export { physicsProblems3D } from './world/check.ts'
+export { physicsProblems } from './world/check.ts'
 import { movementSchema3D } from './world/movement.ts'
 export {
   movement3D,

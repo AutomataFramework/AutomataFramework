@@ -1,6 +1,6 @@
 import { pickingView } from '../picking/view.ts'
 import { prepareMaterials } from '../material-draw/instances.ts'
-import { qualityPresets3D } from '../appearance/passes.ts'
+import { qualityPresets } from '../appearance/passes.ts'
 import { passNotes3D } from '../look/notes.ts'
 import { screenFilters } from '../filters/nodes.ts'
 import { nativeColour, nativeScreen, readPhysical } from '../render-graph/geometry/read.ts'
@@ -10,21 +10,21 @@ import { unpackOwner, unpackDepth, type RenderOwner } from '@automataframework/c
 import { NodeMaterial, QuadMesh } from 'three/webgpu'
 import { texture } from 'three/tsl'
 import { buildGraph } from '../render-graph/graph.ts'
-import type { RenderNode3D, FrameView3D } from '../render-graph/types.ts'
-import type { FrameTargets3D, DrawList3D, Shot3D } from '../draw/list.ts'
-import type { FrameHooks3D } from './listener.ts'
+import type { RenderNode, FrameView3D } from '../render-graph/types.ts'
+import type { FrameTargets, DrawList, Shot } from '../draw/list.ts'
+import type { FrameHooks } from './listener.ts'
 import type { QualityLevel } from '@automataframework/core'
 import type { selectLook3D } from './pipelines/select.ts'
 export function graphView(
   owner: RenderOwner,
-  extra: readonly RenderNode3D[],
+  extra: readonly RenderNode[],
   now: () => number,
   filters: readonly import('@automataframework/core/render').ScreenFilter[] = [],
   player?: import('@automataframework/core').Renderer,
   secondary = false,
 ) {
   const { targets, renderer } = owner
-  const tail: RenderNode3D[] = []
+  const tail: RenderNode[] = []
   let fade: ReturnType<typeof fadedObjects> | undefined
   let graph: ReturnType<typeof buildGraph> | undefined
   let orthographic = false
@@ -34,7 +34,7 @@ export function graphView(
   let releaseScene: (() => void) | undefined
   let level: QualityLevel = 'medium'
   let selection: ReturnType<typeof selectLook3D>
-  let frameTargets: FrameTargets3D
+  let frameTargets: FrameTargets
   let material: NodeMaterial
   let quad: QuadMesh
   let frames = 0,
@@ -161,7 +161,7 @@ export function graphView(
       const { unread, omitted } = passNotes3D(
         { ...selection.look3D(), lighting: selection.selected().lighting },
         selection.passes(),
-        qualityPresets3D[level],
+        qualityPresets[level],
       )
       const rows = [...traces]
       rows[0] = { ...rows[0]!, unread }
@@ -184,9 +184,9 @@ export function graphView(
       level = quality
     },
     draw(
-      draws: DrawList3D,
-      shot: Shot3D,
-      hooks: FrameHooks3D,
+      draws: DrawList,
+      shot: Shot,
+      hooks: FrameHooks,
       projection?: import('@automataframework/core').Projection,
       compose?: (target: string) => void,
     ) {

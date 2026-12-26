@@ -1,23 +1,23 @@
 import type { Renderer } from '@automataframework/core'
-import type { EffectSettings3D } from '../effects/settings.ts'
-import { retroLight3D } from '../light/retro.ts'
+import type { EffectSettings } from '../effects/settings.ts'
+import { retroLight } from '../light/retro.ts'
 import { setLighting3D } from './commands.ts'
 
-export function beautify3D(
+export function beautify(
   renderer: Renderer,
   {
     settings,
     lighting = { areas: [], lamps: [] },
   }: {
-    settings: EffectSettings3D
-    lighting?: Parameters<typeof retroLight3D>[0]
+    settings: EffectSettings
+    lighting?: Parameters<typeof retroLight>[0]
     level?: string
     levelChange?: { from: string; ticks: number }
     tick: number
   },
 ) {
   setLighting3D(renderer, (position3D, figure, material, frame) => {
-    const light = retroLight3D(
+    const light = retroLight(
       lighting,
       position3D,
       {

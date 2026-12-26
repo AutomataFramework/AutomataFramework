@@ -137,7 +137,7 @@ for (const [kind, id, folder] of [
     try {
       const modules = join(cwd, 'node_modules/@automataframework')
       mkdirSync(modules, { recursive: true })
-      for (const pack of ['build-3d', 'characters-3d'])
+      for (const pack of ['world-builder', 'characters'])
         symlinkSync(join(import.meta.dirname, '../../../..', pack), join(modules, pack), 'junction')
       expect((await gate(cwd)).problems).toEqual([])
       const before = readFileSync(join(cwd, 'public/automata.json'))

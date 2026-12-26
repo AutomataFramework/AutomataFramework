@@ -21,8 +21,8 @@ import {
   type Renderer,
   type WorldQuery3D,
 } from '@automataframework/core'
-import { module3D, plainLook3D, render3D } from '../../../src/index.ts'
-import { cameraRig3D, camerasKind3D, path3D, useCamera3D } from '../../../src/scene.ts'
+import { module3D, plainLook, render } from '../../../src/index.ts'
+import { cameraRig3D, camerasKind, path3D, useCamera3D } from '../../../src/scene.ts'
 import { commands3D } from '../../../src/draw/commands.ts'
 
 export const point = (x: number, y = 0, z = 0) => ({ x, y, z })
@@ -58,16 +58,16 @@ export async function host(settings: object) {
     async (path) =>
       JSON.stringify(path === 'automata.json' ? manifest : files.find((file) => file.id + '.json' === path)),
     own,
-    { kinds: { cameras3D: camerasKind3D, path3D } },
+    { kinds: { cameras3D: camerasKind, path3D } },
   )
   if (!result.ok) throw Error(JSON.stringify(result.problems))
   return own
 }
 
 export function game(query: WorldQuery3D | null = null) {
-  const drawing = module3D({ looks: [plainLook3D()], cameraQuery3D: () => query })
+  const drawing = module3D({ looks: [plainLook()], cameraQuery3D: () => query })
   drawing.openRenderer = async (renderer) => {
-    Object.assign(renderer.shared(render3D), { begin() {}, prepareLights() {}, present() {} })
+    Object.assign(renderer.shared(render), { begin() {}, prepareLights() {}, present() {} })
   }
   return gameFromPlan(
     defineGame({

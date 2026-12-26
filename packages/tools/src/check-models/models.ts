@@ -9,7 +9,7 @@ import type { Content, Manifest, Problem } from '@automataframework/core'
 import { parseJson } from '@automataframework/core'
 
 export async function cameraKindsFor(cwd: string): Promise<KindMap> {
-  const cameras3D = (await readerFor(cwd))?.camerasKind3D
+  const cameras3D = (await readerFor(cwd))?.camerasKind
   return cameras3D ? { cameras3D } : {}
 }
 export async function modelProblems(cwd: string, value: Manifest, lineOf: (path: (string | number)[]) => number) {
@@ -24,7 +24,7 @@ export async function modelProblems(cwd: string, value: Manifest, lineOf: (path:
       fix: `Add @automataframework/${packageName} beside the game.`,
     })
   }
-  if (environment >= 0 && !(await worldsFor(cwd))?.worldKinds3D.environment3D)
+  if (environment >= 0 && !(await worldsFor(cwd))?.worldKinds.environment3D)
     missing(environment, 'environment3D', 'worlds')
   const models = Array.isArray(value?.assets) && value.assets.some((asset) => asset?.kind === 'model3D')
   const look = preset(value?.look3D)
@@ -64,10 +64,10 @@ export async function modelProblems(cwd: string, value: Manifest, lineOf: (path:
   if (!files.length && !models) return problems
   const reader = await readerFor(cwd)
   for (const { kind, index } of files)
-    if (!reader?.sceneKinds3D?.[kind] && !reader?.figureKinds3D?.[kind]) missing(index, kind)
+    if (!reader?.sceneKinds?.[kind] && !reader?.figureKinds?.[kind]) missing(index, kind)
   if (!models) return problems
   const baker = await beside<Baker>(cwd, package3D, 'bake')
-  const read = reader?.readModel3D ?? (await assetReader(cwd))?.readModel3D
+  const read = reader?.readModel ?? (await assetReader(cwd))?.readModel
   for (const [index, asset] of value.assets.entries()) {
     if (asset?.kind !== 'model3D' || typeof asset.path !== 'string' || typeof asset.id !== 'string') continue
     const location = { file: 'automata.json', line: lineOf(['assets', index, 'path']) }
@@ -93,7 +93,7 @@ export async function modelProblems(cwd: string, value: Manifest, lineOf: (path:
     const result = read(asset, bytes)
     if (
       baker &&
-      reader?.figureModelProblems3D &&
+      reader?.figureModelProblems &&
       !result.ok &&
       result.problems[0]?.message === asset.path + ' has no splats in it.' &&
       read({ ...asset, surface: 'mesh' }, bytes).ok
@@ -110,31 +110,31 @@ export async function scenesFor(cwd: string, request?: BakeRequest) {
   const physics = await physicsFor(cwd)
   const worlds = await worldsFor(cwd)
   const kinds: KindMap = {
-    ...reader?.sceneKinds3D,
+    ...reader?.sceneKinds,
     ...(reader?.path3D && { path3D: reader.path3D }),
-    ...reader?.figureKinds3D,
-    ...reader?.effectKinds3D,
+    ...reader?.figureKinds,
+    ...reader?.effectKinds,
     ...physics?.physicsKinds2D,
     ...physics?.physicsKinds3D,
-    ...worlds?.worldKinds3D,
+    ...worlds?.worldKinds,
   }
   const checks = [
-    ...(reader ? [reader.sceneCheck3D] : []),
-    ...(reader?.cutsceneCheck3D ? [reader.cutsceneCheck3D] : []),
-    ...(reader?.cameraCheck3D ? [reader.cameraCheck3D] : []),
-    ...(reader?.figureCheck3D ? [reader.figureCheck3D] : []),
-    ...(worlds?.worldLinks3D ?? []),
+    ...(reader ? [reader.sceneCheck] : []),
+    ...(reader?.cutsceneCheck ? [reader.cutsceneCheck] : []),
+    ...(reader?.cameraCheck ? [reader.cameraCheck] : []),
+    ...(reader?.figureCheck ? [reader.figureCheck] : []),
+    ...(worlds?.worldLinks ?? []),
   ]
-  if (reader?.effectCheck3D) checks.push(reader.effectCheck3D)
-  if (reader && (physics || worlds || reader.cameraComponents3D || reader.effectComponents3D)) {
+  if (reader?.effectCheck) checks.push(reader.effectCheck)
+  if (reader && (physics || worlds || reader.cameraComponents || reader.effectComponents)) {
     const components = {
       ...physics?.physicsComponents3D,
-      ...worlds?.worldComponents3D,
-      ...reader.effectComponents3D,
-      ...reader.cameraComponents3D,
+      ...worlds?.worldComponents,
+      ...reader.effectComponents,
+      ...reader.cameraComponents,
     }
     kinds.scene3D = reader.sceneKind3D({ components })
-    if (reader.prefabKind3D) kinds.prefab3D = reader.prefabKind3D({ components })
+    if (reader.prefabKind) kinds.prefab3D = reader.prefabKind({ components })
   }
   const texts = new Map<string, string>()
   return {
@@ -143,7 +143,7 @@ export async function scenesFor(cwd: string, request?: BakeRequest) {
       if (checks.length || physics?.physicsKinds2D) texts.set(path, text)
     },
     problems(content: Content) {
-      if (request && (!baker || !reader?.figureModelProblems3D))
+      if (request && (!baker || !reader?.figureModelProblems))
         return [
           {
             file: 'automata.json',
@@ -170,29 +170,29 @@ export async function scenesFor(cwd: string, request?: BakeRequest) {
         const matching = checks.filter(
           (check) => check.kind === entry.kind || (entry.kind === 'prefab3D' && check.kind === 'scene3D'),
         )
-        if (reader?.effectCheck3D && (entry.kind === reader.sceneCheck3D.kind || entry.kind === 'prefab3D'))
-          matching.push(reader.effectCheck3D)
+        if (reader?.effectCheck && (entry.kind === reader.sceneCheck.kind || entry.kind === 'prefab3D'))
+          matching.push(reader.effectCheck)
         if (!matching.length) continue
         const parsed = parseJson(texts.get(entry.path) ?? '')
         if (!parsed.ok) continue
         const scene = { ...(content.files[entry.id] as object) }
         files[entry.id] = scene
         for (const check of matching) check.locate(scene, parsed.lineOf)
-        if (physics && reader && entry.kind === reader.sceneCheck3D.kind) {
+        if (physics && reader && entry.kind === reader.sceneCheck.kind) {
           let resolved: unknown
           try {
-            resolved = reader.resolveScene3D(scene, undefined, prefabFiles)
+            resolved = reader.resolveScene(scene, undefined, prefabFiles)
           } catch {
             continue
           }
-          problems.push(...physics.physicsProblems3D(scene, resolved, layers, entry.path, parsed.lineOf))
+          problems.push(...physics.physicsProblems(scene, resolved, layers, entry.path, parsed.lineOf))
         }
       }
       const input = { ...content, files, readModelBytes: (path: string) => readFileSync(join(cwd, 'public', path)) }
-      if (reader?.figureModelProblems3D && baker) problems.push(...processModels(cwd, content, reader, baker, request))
-      else if (reader?.figureModelProblems3D)
+      if (reader?.figureModelProblems && baker) problems.push(...processModels(cwd, content, reader, baker, request))
+      else if (reader?.figureModelProblems)
         problems.push(
-          ...reader.figureModelProblems3D({
+          ...reader.figureModelProblems({
             ...content,
             readModelBytes: (path) => (existsSync(join(cwd, 'public', path)) ? input.readModelBytes(path) : undefined),
           }),

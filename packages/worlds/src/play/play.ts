@@ -1,5 +1,5 @@
 import { gameTick } from '@automataframework/core'
-import type { ResolvedScene3D } from '@automataframework/3d/scene'
+import type { ResolvedScene } from '@automataframework/3d/scene'
 import {
   Events,
   type Simulation,
@@ -23,7 +23,7 @@ import {
   type FloatingCapsule3D,
 } from '@automataframework/physics'
 import { toMap2D, type MapPlane } from '../agents/plane.ts'
-import type { Area3D } from './area.ts'
+import type { Area } from './area.ts'
 
 type Capsule = FloatingCapsule3D & { gravityScale?: number; motion?: unknown }
 type Pieces = {
@@ -32,20 +32,20 @@ type Pieces = {
   levels: Levels
   goals: GoalsFile
   memory: RuleMemory
-  scene: ResolvedScene3D
+  scene: ResolvedScene
 }
-export type WorldPlay3D = {
+export type WorldPlay = {
   respawn3D: Vector3D | null
   checkpoint: string | null
   fallAt: number | null
   appearedAt: number
 }
 const origin = { x: 0, y: 0, z: 0 }
-export function createWorldPlay3D(): WorldPlay3D {
+export function createWorldPlay(): WorldPlay {
   return { respawn3D: null, checkpoint: null, fallAt: null, appearedAt: -ticksPerSecond }
 }
 
-function appear(simulation: Simulation, play: WorldPlay3D, capsule: Capsule, position: Vector3D, tick: number) {
+function appear(simulation: Simulation, play: WorldPlay, capsule: Capsule, position: Vector3D, tick: number) {
   placeBody3D(simulation, capsule.id, position)
   setBodyVelocity3D(simulation, capsule.id, origin)
   delete capsule.motion
@@ -58,11 +58,11 @@ function appear(simulation: Simulation, play: WorldPlay3D, capsule: Capsule, pos
   play.appearedAt = tick
 }
 
-export function appearAt3D(
+export function appearAt(
   simulation: Simulation,
-  play: WorldPlay3D,
+  play: WorldPlay,
   capsule: Capsule,
-  scene: ResolvedScene3D,
+  scene: ResolvedScene,
   name: string,
   query: WorldQuery3D,
   tick: number,
@@ -90,9 +90,9 @@ export function appearAt3D(
   return true
 }
 
-export function updateWorldPlay3D(
+export function updateWorldPlay(
   simulation: Simulation,
-  play: WorldPlay3D,
+  play: WorldPlay,
   state: Ticking,
   { capsule, life, levels, goals, memory, scene }: Pieces,
   { fallBelow = -10, mapPlane = { origin3D: origin, scale: 1 } }: { fallBelow?: number; mapPlane?: MapPlane } = {},
@@ -117,7 +117,7 @@ export function updateWorldPlay3D(
   for (const { area, body, phase } of touches3D(simulation)) {
     if (body !== capsule.id || phase === 'leave') continue
     const object = scene.objects.find((item) => item.id === area)
-    const data = object?.components?.area3D as Area3D | undefined
+    const data = object?.components?.area3D as Area | undefined
     if (!data || !object) continue
     if (data.kind === 'gravity') gravity = Math.min(gravity ?? data.scale, data.scale)
     if (data.kind === 'danger') hurt(simulation, state, life, data.amount)

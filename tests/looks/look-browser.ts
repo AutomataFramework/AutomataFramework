@@ -11,12 +11,12 @@ import {
   openRenderer,
   drawFrame,
 } from '../../packages/core/src/index.ts'
-import { modernLook3D as modernDefinition } from '../../packages/3d/src/modern.ts'
-import { vintageLook3D as vintageDefinition } from '../../packages/3d/src/vintage.ts'
-import { module3D, render3D, type FrameTargets3D } from '../../packages/3d/src/index.ts'
-import { pose3D } from '../../packages/3d/src/scene.ts'
+import { modernLook as modernDefinition } from '../../packages/3d/src/modern.ts'
+import { vintageLook as vintageDefinition } from '../../packages/3d/src/vintage.ts'
+import { module3D, render, type FrameTargets } from '../../packages/3d/src/index.ts'
+import { pose } from '../../packages/3d/src/scene.ts'
 import { loadPhysics3D } from '../../packages/physics/src/index.ts'
-import { vintageBox3D } from '../../packages/3d/src/vintage.ts'
+import { vintageBox } from '../../packages/3d/src/vintage.ts'
 
 import { settings } from '../../packages/3d/tests/features/figures/game.ts'
 import { game } from '../../packages/3d/tests/features/frame-pipeline/scene.ts'
@@ -43,7 +43,7 @@ export async function walk() {
   })
   if (!loaded.ok) throw Error(JSON.stringify(loaded.problems))
   const renderer = await openRenderer(plan, { host: own, parent, manifest: loaded.value.manifest, read })
-  const stage = renderer.shared(render3D)
+  const stage = renderer.shared(render)
   const yard = gameFromPlan(definition, plan, renderer)
   if (stage.rendererName3D() !== 'webgpu') throw Error('Higher tiers need WebGPU')
   stage.fit(160, 90)
@@ -67,7 +67,7 @@ export async function switchFrames() {
   const native = await allocation()
   const own = createSimulationHost()
   let time = 0
-  let modern!: import('../../packages/3d/src/modern.ts').ModernControls3D
+  let modern!: import('../../packages/3d/src/modern.ts').ModernControls
   const vintage = vintageDefinition({ time: () => time })
   const physical = modernDefinition({
     film: { manualEV100: 14 },
@@ -87,9 +87,9 @@ export async function switchFrames() {
   const missingStage = await alone({ parent, manifest: settings, pixelArt: false, read })
   const missing = missingStage.lowered()
   missingStage.release()
-  const wall = vintageBox3D('brick', { x: 0, y: 1, z: -0.65 }, { x: 10, y: 6, z: 0.1 }, 4302)
+  const wall = vintageBox('brick', { x: 0, y: 1, z: -0.65 }, { x: 10, y: 6, z: 0.1 }, 4302)
   const scene = { meshes: [wall] }
-  let active: FrameTargets3D
+  let active: FrameTargets
   const open = fixtureStage(
     {
       looks: [vintage, physical],
@@ -104,7 +104,7 @@ export async function switchFrames() {
   )
   const stage = await open({ parent, manifest: { ...settings, look3D: 'vintage' }, pixelArt: false, read })
   const state = newState(game, { players: 1, seed: 42 }, own)
-  const entity = state.world.queryFirst(pose3D)!
+  const entity = state.world.queryFirst(pose)!
   stage.quality(1)
   const copy = document.createElement('canvas')
   const canvas = copy.getContext('2d')!
@@ -125,7 +125,7 @@ export async function switchFrames() {
     pixels()
     if (opens !== count) throw Error('A grade edit reopened the pipeline.')
     const targets = modern.targets()
-    if (targets !== active || entity !== state.world.queryFirst(pose3D) || scene.meshes[0] !== wall)
+    if (targets !== active || entity !== state.world.queryFirst(pose) || scene.meshes[0] !== wall)
       throw Error('Changed scene or stale targets')
     const result = await targets.read()
     const owners = [82, 4302].map((id) => {

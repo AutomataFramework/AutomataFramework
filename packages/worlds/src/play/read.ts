@@ -1,4 +1,4 @@
-import { resolveScene3D, type Scene3D, type SceneObject3D } from '@automataframework/3d/scene'
+import { resolveScene, type Scene3D, type SceneObject } from '@automataframework/3d/scene'
 import { contentValue, withIds } from '@automataframework/core'
 import { pathsKind, createBlockers } from '@automataframework/extensions/paths'
 import type { BodyDescription3D } from '@automataframework/physics/kinds'
@@ -82,7 +82,7 @@ function decode(value: unknown) {
   return typeof value === 'string' ? JSON.parse(value) : value
 }
 const nameShapes = withIds('shape')
-export function readBuiltWorld3D(source: unknown, colliders: unknown, objects: SceneObject3D[] = []) {
+export function readBuiltWorld(source: unknown, colliders: unknown, objects: SceneObject[] = []) {
   const world = worldFile.parse(decode(source))
   const file = colliderFile.parse(decode(colliders))
   if (file.revision !== world.revision) throw new Error('The colliders belong to another world revision.')
@@ -110,7 +110,7 @@ export function readBuiltWorld3D(source: unknown, colliders: unknown, objects: S
       ...objects,
     ],
   }
-  const scene = resolveScene3D(sceneFile)
+  const scene = resolveScene(sceneFile)
   return {
     ...world,
     bodies,
@@ -121,4 +121,4 @@ export function readBuiltWorld3D(source: unknown, colliders: unknown, objects: S
     areas: scene.objects.filter((item) => item.components?.area3D),
   }
 }
-export type BuiltWorld3D = ReturnType<typeof readBuiltWorld3D>
+export type BuiltWorld = ReturnType<typeof readBuiltWorld>

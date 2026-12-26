@@ -9,7 +9,7 @@ import {
 } from '@automataframework/core'
 import { crtFilter, lcdFilter } from '@automataframework/core/render'
 import { module2D, clear2D, drawRect2D, drawCircle2D } from '@automataframework/2d'
-import { module3D, plainLook3D, render3D, clear3D, camera3D, drawBox3D, drawCapsule3D } from '@automataframework/3d'
+import { module3D, plainLook, render, clear3D, camera, drawBox, drawCapsule } from '@automataframework/3d'
 
 function harbour(renderer: Renderer) {
   const scale = Math.min(innerWidth / 164, innerHeight / 220) * devicePixelRatio
@@ -63,13 +63,13 @@ function harbour(renderer: Renderer) {
 }
 function island(renderer: Renderer) {
   clear3D(renderer, '#284374')
-  camera3D(renderer, {
+  camera(renderer, {
     position3D: { x: 7, y: 6.3, z: 11 },
     target3D: { x: 0, y: 1.8, z: 0 },
     fieldOfView: innerWidth < innerHeight ? 60 : 40,
   })
   const box = (x: number, y: number, z: number, w: number, h: number, d: number, color: string) =>
-    drawBox3D(renderer, { position3D: { x, y, z }, scale3D: { x: w, y: h, z: d }, color })
+    drawBox(renderer, { position3D: { x, y, z }, scale3D: { x: w, y: h, z: d }, color })
   const cream = '#fff0bf',
     red = '#ed5145',
     dark = '#24304e'
@@ -102,7 +102,7 @@ function island(renderer: Renderer) {
     [-1.8, 0.94],
   ] as const) {
     box(x, 0.66, z, 0.16, 0.72, 0.16, dark)
-    drawCapsule3D(renderer, { position3D: { x, y: 1.42, z }, scale3D: { x: 0.8, y: 0.95, z: 0.8 }, color: '#209379' })
+    drawCapsule(renderer, { position3D: { x, y: 1.42, z }, scale3D: { x: 0.8, y: 0.95, z: 0.8 }, color: '#209379' })
   }
   for (let i = 0; i < 10; i++) box(0.72, 0.14, 1.9 + i * 0.26, 1.25, 0.14, 0.23, '#ec9b5d')
   for (const x of [0.12, 1.32]) for (const z of [2, 4.2]) box(x, -0.04, z, 0.15, 1.48, 0.15, dark)
@@ -111,7 +111,7 @@ export async function still(dimension: string, name: string) {
   const flat = dimension === '2d'
   const filters = [crtFilter, lcdFilter].filter((filter) => filter.name === name)
   const game = defineGame({
-    modules: [flat ? module2D({ filters }) : module3D({ looks: [plainLook3D()], filters })],
+    modules: [flat ? module2D({ filters }) : module3D({ looks: [plainLook()], filters })],
     start: () => ({}),
     systems: { onPrepare: [(_, renderer) => (flat ? harbour(renderer) : island(renderer))] },
   })
@@ -133,7 +133,7 @@ export async function still(dimension: string, name: string) {
   const renderer = await openRenderer(plan, { canvas, parent: document.body, manifest, read: async () => new Blob() })
   const simulation = createSimulation(plan, content, { players: 1, seed: 1 })
   if (!flat) {
-    const stage = renderer.shared(render3D)
+    const stage = renderer.shared(render)
     stage.setLook({
       filters: filters.map((filter) => ({ id: filter.name, name: filter.name, settings: {}, on: true })),
     })

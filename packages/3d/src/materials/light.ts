@@ -1,20 +1,20 @@
 import { clamp, sceneFields, normalize3D, type ContentPath, type ContentProblem } from '@automataframework/core'
 import { z } from 'zod'
-import { channels, checkSwatch, temperature, type LinearColour3D } from './colour.ts'
+import { channels, checkSwatch, temperature, type LinearColour } from './colour.ts'
 
-export const { lightSchema3D } = sceneFields
+export const { lightSchema } = sceneFields
 
-type Light<Type extends z.infer<typeof lightSchema3D>> = Type extends unknown
+type LightValue<Type extends z.infer<typeof lightSchema>> = Type extends unknown
   ? Omit<Type, 'id' | 'linearColour' | 'retro'> & {
       readonly id: string
-      linearColour?: LinearColour3D | undefined
+      linearColour?: LinearColour | undefined
       /** @deprecated Preserves approved Vintage lights until M4A.0. */
       retro?: Type['retro']
     }
   : never
-export type Light3D = Light<z.infer<typeof lightSchema3D>>
+export type Light = LightValue<z.infer<typeof lightSchema>>
 
-export function lightProblems(file: string, path: ContentPath, light: Light3D): ContentProblem[] {
+export function lightProblems(file: string, path: ContentPath, light: Light): ContentProblem[] {
   const kelvin = light.type === 'sun' ? light.kelvin : undefined
   if (kelvin !== undefined && light.linearColour)
     return [
@@ -35,14 +35,14 @@ export function lightProblems(file: string, path: ContentPath, light: Light3D): 
 
 const channel = (value: number) => Math.pow(clamp(value), 2.2)
 
-export function lightColour(light: Light3D, look: 'vintage' | 'modern'): LinearColour3D {
+export function lightColour(light: Light, look: 'vintage' | 'modern'): LinearColour {
   if (look === 'modern' && light.type === 'sun' && light.kelvin !== undefined) {
     const [red, green, blue] = temperature(light.kelvin)
     return [channel(red), channel(green), channel(blue)]
   }
   return light.linearColour ?? channels(light.colour)
 }
-export function physicalSun(sun: Extract<Light3D, { type: 'sun' }>) {
+export function physicalSun(sun: Extract<Light, { type: 'sun' }>) {
   const direction = normalize3D(sun.direction3D)
   return {
     ...direction,

@@ -1,8 +1,8 @@
-import { cross3D, dot3D, type Quaternion3D, type Vector3D } from '@automataframework/core'
+import { cross, dot, type Quaternion, type Vector3D } from '@automataframework/core'
 export type Matrix4 = Float32Array<ArrayBuffer>
-export type { Quaternion3D } from '@automataframework/core'
+export type { Quaternion } from '@automataframework/core'
 
-export function multiply3D(left: Matrix4, right: Matrix4, into = new Float32Array(16)) {
+export function multiply(left: Matrix4, right: Matrix4, into = new Float32Array(16)) {
   const result = into === left || into === right ? new Float32Array(16) : into
   for (let column = 0; column < 16; column += 4) {
     for (let row = 0; row < 4; row++) {
@@ -15,15 +15,15 @@ export function multiply3D(left: Matrix4, right: Matrix4, into = new Float32Arra
   return into
 }
 
-export function transform3D(matrix: Matrix4, { x, y, z }: Vector3D, w = 1) {
+export function transform(matrix: Matrix4, { x, y, z }: Vector3D, w = 1) {
   const component = (row: number) =>
     matrix[row]! * x + matrix[row + 4]! * y + matrix[row + 8]! * z + matrix[row + 12]! * w
   return { x: component(0), y: component(1), z: component(2), w: component(3) }
 }
 
-export function compose3D(
+export function compose(
   position: Vector3D,
-  { x, y, z, w }: Quaternion3D = { x: 0, y: 0, z: 0, w: 1 },
+  { x, y, z, w }: Quaternion = { x: 0, y: 0, z: 0, w: 1 },
   scale: Vector3D = { x: 1, y: 1, z: 1 },
   into = new Float32Array(16),
 ) {
@@ -41,15 +41,15 @@ export function invert3D(matrix: Matrix4) {
     y: matrix[start + 1]!,
     z: matrix[start + 2]!,
   })) as [Vector3D, Vector3D, Vector3D, Vector3D]
-  const rows = [cross3D(second, third), cross3D(third, first), cross3D(first, second)]
-  const determinant = dot3D(first, rows[0]!)
+  const rows = [cross(second, third), cross(third, first), cross(first, second)]
+  const determinant = dot(first, rows[0]!)
   if (!determinant) return
   const result = new Float32Array(16)
   for (const [index, row] of rows.entries()) {
     result[index] = row.x / determinant
     result[index + 4] = row.y / determinant
     result[index + 8] = row.z / determinant
-    result[index + 12] = -dot3D(row, position) / determinant
+    result[index + 12] = -dot(row, position) / determinant
   }
   result[15] = 1
   return result

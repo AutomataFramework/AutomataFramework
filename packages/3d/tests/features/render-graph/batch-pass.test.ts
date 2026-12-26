@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { Mesh, MeshBasicMaterial, OrthographicCamera, Scene } from 'three/webgpu'
 import type { GpuTexture, RenderOwner, TextureDescription } from '@automataframework/core/render'
-import { replaceable3D, dispose3D } from '../../../src/geometry/lifetime.ts'
+import { replaceable3D, dispose } from '../../../src/geometry/lifetime.ts'
 import { batchCache } from '../../../src/figure-draw/render/cache.ts'
 import { batchPass } from '../../../src/figure-draw/render/pass.ts'
 
@@ -105,6 +105,6 @@ test('live edits, instance frames and pass destruction each release the buffers 
   expect(edited).not.toBe(live)
   edited.addEventListener('dispose', () => retired.push('edited'))
   cache.destroy()
-  dispose3D(lifetime)
+  dispose(lifetime)
   expect(retired).toEqual(['instance', 'live', 'edited'])
 })

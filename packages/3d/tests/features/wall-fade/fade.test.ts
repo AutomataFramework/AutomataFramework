@@ -14,12 +14,12 @@ import {
 import { physicsComponents3D } from '../../../../physics/src/index.ts'
 import {
   cameras3D,
-  createOrbitCamera3D,
-  updateOrbitCamera3D,
-  fadeable3D,
+  createOrbitCamera,
+  updateOrbitCamera,
+  fadeable as sceneFadeable,
   sceneKind3D,
-  resolveScene3D,
-  type OrbitCamera3D,
+  resolveScene,
+  type OrbitCamera,
   type Scene3D,
 } from '../../../src/scene.ts'
 import { world3D, wall } from '../../lib/world.ts'
@@ -57,31 +57,31 @@ test('CAM-74 only static walls without keep fade in code and JSON', () => {
   }
   const kind = sceneKind3D({ components: physicsComponents3D })
   for (const resolved of [scene, contentValue(kind, JSON.parse(JSON.stringify(scene)))]) {
-    const fadeable = fadeable3D(resolveScene3D(resolved))
+    const fadeable = sceneFadeable(resolveScene(resolved))
     expect(fadeable).toEqual(['east', 'west'])
-    const camera = createOrbitCamera3D(settings)
-    updateOrbitCamera3D(simulation, camera, { ...input, fadeable }, pair, 1, settings)
+    const camera = createOrbitCamera(settings)
+    updateOrbitCamera(simulation, camera, { ...input, fadeable }, pair, 1, settings)
     expect(Object.keys(camera.fades)).toEqual(fadeable)
     expect(camera.arm.value).toBe(5)
     for (const id of ['box', 'pillar']) {
-      const blocked = createOrbitCamera3D(settings)
-      updateOrbitCamera3D(simulation, blocked, { ...input, fadeable }, world3D([wall(id, 2)]), 1, settings)
+      const blocked = createOrbitCamera(settings)
+      updateOrbitCamera(simulation, blocked, { ...input, fadeable }, world3D([wall(id, 2)]), 1, settings)
       expect(blocked.arm.value).toBeCloseTo(1.4)
       expect(blocked.fades).toEqual({})
     }
   }
   for (const controls of [input, { ...input, fadeable: [] }]) {
-    const camera = createOrbitCamera3D(settings)
-    updateOrbitCamera3D(simulation, camera, controls, pair, 1, settings)
+    const camera = createOrbitCamera(settings)
+    updateOrbitCamera(simulation, camera, controls, pair, 1, settings)
     expect(camera.fades).toEqual({})
     expect(camera.arm.value).toBeCloseTo(0.4)
   }
 })
 test('CAM-75 and CAM-80 sorted fades survive save and motion changes', () => {
-  const game: Game<OrbitCamera3D> = {
-    init: () => createOrbitCamera3D(settings),
+  const game: Game<OrbitCamera> = {
+    init: () => createOrbitCamera(settings),
     update(state, _inputs, simulation) {
-      updateOrbitCamera3D(
+      updateOrbitCamera(
         simulation,
         state.game,
         { ...input, fadeable: ['west', 'east'] },
@@ -104,7 +104,7 @@ test('CAM-75 and CAM-80 sorted fades survive save and motion changes', () => {
       expect(state.game.fades).toEqual(tick === 33 ? {} : { east: expected, west: expected })
       hashes.push(hashState(state))
       if (reload && (tick === 7 || tick === 18)) {
-        const loaded = restoreState<OrbitCamera3D>(JSON.parse(JSON.stringify(serialize(state))), createSimulationHost())
+        const loaded = restoreState<OrbitCamera>(JSON.parse(JSON.stringify(serialize(state))), createSimulationHost())
         if (!loaded.ok) throw new Error(loaded.missing)
         state = loaded.state
       }

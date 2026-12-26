@@ -1,14 +1,14 @@
 import { attributes3D } from './skin.ts'
-import type { Skin3D } from '../models/skins.ts'
-import { type Model3D, vertices3D } from '../models/model.ts'
-import { type Surface3D, place3D } from './surfaces.ts'
+import type { Skin } from '../models/skins.ts'
+import { type Model, vertices3D } from '../models/model.ts'
+import { type Surface, place3D } from './surfaces.ts'
 import { type BatchStore3D, type ProgramSource3D } from '../geometry/batches.ts'
 
 const program: ProgramSource3D = { pass: 'mesh' }
 const animated = { pass: 'mesh' as const, skinned: true }
 export function meshSurface3D(backend: BatchStore3D) {
   const white = backend.createTexture({ width: 1, height: 1, bytes: new Uint8Array([255, 255, 255, 255]) })
-  const surface: Surface3D = {
+  const surface: Surface = {
     name: 'mesh',
     program: backend.createProgram(program),
     prepare(input) {
@@ -22,7 +22,7 @@ export function meshSurface3D(backend: BatchStore3D) {
     },
     draw: place3D,
   }
-  async function prepareModel(model: Model3D, file: string, skin?: Skin3D) {
+  async function prepareModel(model: Model, file: string, skin?: Skin) {
     const prepared = []
     const textures = new Map<number, typeof white>()
     for (const [index, mesh] of model.meshes.entries()) {

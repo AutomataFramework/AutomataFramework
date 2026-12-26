@@ -1,4 +1,4 @@
-import { qualityPresets3D } from '../../src/scene.ts'
+import { qualityPresets } from '../../src/scene.ts'
 import { films, suns } from './presets.ts'
 import { test, expect } from 'bun:test'
 import { lights3D } from '../../src/modern/lights/lights.ts'
@@ -9,13 +9,13 @@ import { filmData3D } from '../../src/modern/post/grade.ts'
 import { directionalEnergy3D } from '../../src/materials/energy.ts'
 import { cascade3D, pointView3D } from '../../src/modern/lights/matrices.ts'
 import type { Command3D } from '../../src/modern/pbr/vertices.ts'
-const environment3D = skyCubes3D({})
+const environment = skyCubes3D({})
 const origin = { x: 0, y: 0, z: 0 }
 const point = { position3D: origin, range: 2, lumens: 400, colour: [1, 0.5, 0.2], shadow: true }
 test('RST-54 forward and clustered limits, cascade splits and local shadow slots', () => {
   const points = Array.from({ length: 260 }, () => ({ ...point }))
   for (const [index, tier] of (['low', 'medium', 'high', 'ultra'] as const).entries()) {
-    const { data, slots, splits, update, caps } = lights3D(qualityPresets3D[tier], { points })
+    const { data, slots, splits, update, caps } = lights3D(qualityPresets[tier], { points })
     expect(data[3]).toBe([4, 16, 64, 256][index]!)
     expect(slots.length).toBe([0, 0, 4, 8][index]!)
     expect(Math.ceil(slots.length / 4)).toBe(caps.atlases)
@@ -66,7 +66,7 @@ test('image light broadens the sun peak and conserves a white reflector across t
 })
 test('dark sky texels retain ground colour within half a square-root encoding step', () => {
   const sun = sunlight3D()
-  const cube = environment3D(64, sun)
+  const cube = environment(64, sun)
   const ground = cube.faces.find(({ face, level }) => face === 3 && level === 0)!
   const length = Math.sqrt(1 + 2 / 64 ** 2)
   const colour = sky3D(sun, 1 / (64 * length), -1 / length, -1 / (64 * length), 0)
@@ -76,7 +76,7 @@ test('dark sky texels retain ground colour within half a square-root encoding st
   }
 })
 test('RST-47 all cube faces and mips are included in the texture byte count', () => {
-  const cube = environment3D(64, sunlight3D())
+  const cube = environment(64, sunlight3D())
   const bytes = cube.bytes
   expect(bytes).toBe(cube.faces.reduce((sum, face) => sum + face.pixels.byteLength, 0))
   expect(bytes).toBe(6 * 4 * (4096 + 1024 + 256 + 64 + 16 + 4 + 1))
@@ -84,8 +84,8 @@ test('RST-47 all cube faces and mips are included in the texture byte count', ()
 
 test('sky uploads track changes to sun values and preserve the Day bake on return', () => {
   const sun = structuredClone(suns.day)
-  const lights = lights3D(qualityPresets3D['medium'], { sun })
-  const cube = () => environment3D(8, lights.sun).faces.map(({ pixels }) => pixels)
+  const lights = lights3D(qualityPresets['medium'], { sun })
+  const cube = () => environment(8, lights.sun).faces.map(({ pixels }) => pixels)
   const day = cube()
   const uploads: number[] = []
   const draw = () => lights.update(origin, (current) => uploads.push(current.ambient))
@@ -115,7 +115,7 @@ test('sky uploads track changes to sun values and preserve the Day bake on retur
 
 test('replacing live point lights reassigns shadow slots and removes stale lights', () => {
   const settings = { points: [point] }
-  const lights = lights3D(qualityPresets3D['high'], settings)
+  const lights = lights3D(qualityPresets['high'], settings)
   lights.update(origin)
   const next = { ...point, lumens: 1200 }
   settings.points = [{ ...point, shadow: false }, next]
@@ -129,14 +129,14 @@ test('replacing live point lights reassigns shadow slots and removes stale light
 
 test('sky cube mipmaps survive a mood cycle and distinguish resolution and sunlight', () => {
   const day = sunlight3D(suns.day)
-  const first = environment3D(8, day)
-  for (const mood of Object.values(suns)) environment3D(8, sunlight3D(mood))
-  expect(environment3D(8, structuredClone(day))).toBe(first)
-  expect(environment3D(16, day)).not.toBe(first)
+  const first = environment(8, day)
+  for (const mood of Object.values(suns)) environment(8, sunlight3D(mood))
+  expect(environment(8, structuredClone(day))).toBe(first)
+  expect(environment(16, day)).not.toBe(first)
   for (const change of [{ x: -day.x }, { power: 0 }, { ambient: 0 }, { colour: [1, 0, 0] }])
-    expect(environment3D(8, { ...day, ...change })).not.toBe(first)
-  for (let i = 0; i < 15; i++) environment3D(8, { ...day, power: 100 + i })
-  expect(environment3D(8, day)).not.toBe(first)
+    expect(environment(8, { ...day, ...change })).not.toBe(first)
+  for (let i = 0; i < 15; i++) environment(8, { ...day, power: 100 + i })
+  expect(environment(8, day)).not.toBe(first)
 })
 
 test('sky preserves Day calibration and follows the fog and grade in every mood', () => {
@@ -175,7 +175,7 @@ test('sky preserves Day calibration and follows the fog and grade in every mood'
 
 test('Modern packs contacts after the active light slots at every level', () => {
   const pool = { position3D: { x: 2, y: 1, z: 3 }, radius: 0.5, strength: 0.75 }
-  for (const passes of Object.values(qualityPresets3D)) {
+  for (const passes of Object.values(qualityPresets)) {
     pool.strength = 0.75
     const lighting = lights3D(passes, { contactPools: [pool] })
     const offset = (21 + 2 * passes.lights) * 4

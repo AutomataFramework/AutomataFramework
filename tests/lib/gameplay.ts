@@ -24,7 +24,7 @@ import {
   type SharedKey,
 } from '@automataframework/core'
 import { module2D } from '@automataframework/2d'
-import { module3D, plainLook3D } from '@automataframework/3d'
+import { module3D, plainLook } from '@automataframework/3d'
 import { createSequenceRunner, type SequenceData } from '../../packages/extensions/src/entries/sequences.ts'
 
 const position3D = trait('position3D', { x: 0, y: 0, z: 0 })
@@ -98,7 +98,7 @@ export async function playZones(deep: boolean, yard?: SharedKey<unknown>) {
       then: [{ type: 'custom', name: 'sequences.start', params: { id } }],
     })
   const visits: string[] = []
-  const stage = deep ? module3D({ scene: 'yard', looks: [plainLook3D()] }) : module2D({ scene: 'yard' })
+  const stage = deep ? module3D({ scene: 'yard', looks: [plainLook()] }) : module2D({ scene: 'yard' })
   const engine = createEngine().add(stage, director).traits(position3D)
   if (yard) engine.shared(yard)
   const { plan, content } = await engine

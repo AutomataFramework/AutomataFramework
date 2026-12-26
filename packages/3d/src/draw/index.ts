@@ -1,14 +1,14 @@
-export { sprite3D, type Sprite3D } from '../scene/sprite-entity.ts'
+export { sprite3D, type Sprite } from '../scene/sprite-entity.ts'
 export {
-  drawContactPool3D,
-  type ContactPool3D,
-  drawScene3D,
+  drawContactPool,
+  type ContactPool,
+  drawScene,
   drawSprite3D,
   clear3D,
-  camera3D,
-  light3D,
-  drawModel3D,
-  drawBox3D,
-  drawPlane3D,
-  drawCapsule3D,
+  camera,
+  light,
+  drawModel,
+  drawBox,
+  drawPlane,
+  drawCapsule,
 } from './commands.ts'

@@ -1,6 +1,6 @@
 import { contactLimit, contactStride } from '../../shaders/shared/layout.ts'
-import type { ContactPool3D } from '../../index.ts'
-export function packContacts(data: Float32Array, pools: readonly ContactPool3D[] = []) {
+import type { ContactPool } from '../../index.ts'
+export function packContacts(data: Float32Array, pools: readonly ContactPool[] = []) {
   let offset = data.length - contactLimit * contactStride
   data.fill(0, offset)
   for (const {

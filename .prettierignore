@@ -15,10 +15,10 @@ packages/3d/tests/fixtures/**/*.json
 packages/physics/tests/fixtures/**/*.json
 packages/worlds/tests/fixtures/**/*.json
 packages/shell/tests/fixtures/themes/*.json
-packages/base-3d/figures/*.json
+packages/base-figures/figures/*.json
 packages/3d/presets/materials/*.json
 packages/examples-3d/modern/presets/materials/*.json
-packages/build-3d/kits/*.json
+packages/world-builder/kits/*.json
 docs/examples/*.json
 tests/fixtures/external-extension/extension.json
 examples/beacon-bay/theme.json

@@ -21,14 +21,14 @@ import {
   writeContent,
   type Json,
 } from '@automataframework/core'
-import { blueprint3D, sceneKinds3D } from '@automataframework/3d/scene'
-import { blueprintSchema3D, compileBlueprint3D, kitLibrary3D } from '@automataframework/build-3d'
+import { blueprint, sceneKinds } from '@automataframework/3d/scene'
+import { blueprintSchema, compileBlueprint, kitLibrary } from '@automataframework/world-builder'
 import { registrationOf } from '../packages/core/src/content-set/registry.ts'
 import {
   audioBusLayout,
   contentKinds,
   animationKinds,
-  figureKinds3D,
+  figureKinds,
   sequenceKind,
   directorKind,
   missionKind,
@@ -152,14 +152,14 @@ for (const name of ['prop3D', 'sound', 'blueprint3D', 'prefab3D']) {
 }
 
 test('all 21 packaged kits are canonical and compile from either form', () => {
-  const folder = 'packages/build-3d/kits/'
-  const kits = kitLibrary3D()
+  const folder = 'packages/world-builder/kits/'
+  const kits = kitLibrary()
   expect(kits).toHaveLength(21)
   for (const file of readdirSync(folder).filter((path) => path.endsWith('.json'))) {
     const source = readFileSync(folder + file, 'utf8').replaceAll('\r\n', '\n')
-    const kit = blueprint3D.schema.parse(JSON.parse(source))
+    const kit = blueprint.schema.parse(JSON.parse(source))
     expect(kit.uid).toBe(firstUid('blueprint3D', kit.id))
-    expect(writeContent(blueprint3D, kit)).toBe(source)
+    expect(writeContent(blueprint, kit)).toBe(source)
     expect(kits.find(({ id }) => id === kit.id)).toEqual(kit)
     const { id, snaps, parameters, body } = kit
     const raw = {
@@ -169,12 +169,12 @@ test('all 21 packaged kits are canonical and compile from either form', () => {
       body: JSON.parse(JSON.stringify(body, (key, value) => (key === 'id' ? undefined : value))),
     }
     const others = kits.filter((item) => item.id !== id)
-    const entry = { id, kind: 'blueprint3D', path: blueprint3D.path.replace('{id}', id) }
+    const entry = { id, kind: 'blueprint3D', path: blueprint.path.replace('{id}', id) }
     const files = { 'automata.json': { ...manifest, content: [entry] }, [entry.path]: raw }
     const upgraded = upgradeFiles(files, contentKinds)[entry.path]
-    expect(readContent(blueprint3D, upgraded)).toEqual({ ok: true, value: kit })
-    expect(compileBlueprint3D(kit, 2, {}, others)).toEqual(compileBlueprint3D(raw, 2, {}, others))
-    expect(blueprintSchema3D.safeParse({ ...kit, format: 2 }).success).toBe(false)
+    expect(readContent(blueprint, upgraded)).toEqual({ ok: true, value: kit })
+    expect(compileBlueprint(kit, 2, {}, others)).toEqual(compileBlueprint(raw, 2, {}, others))
+    expect(blueprintSchema.safeParse({ ...kit, format: 2 }).success).toBe(false)
   }
 })
 
@@ -188,8 +188,8 @@ for (const raw of [
 ]) {
   test('a malformed record keeps its missing blueprint envelope errors: ' + JSON.stringify(raw), () => {
     const entry = { id: 'rail', kind: 'blueprint3D', path: 'content/kits/rail.json' }
-    const read = readContent(blueprint3D, raw)
-    const checked = checkFile(JSON.stringify(raw), entry, sceneKinds3D)
+    const read = readContent(blueprint, raw)
+    const checked = checkFile(JSON.stringify(raw), entry, sceneKinds)
     if (read.ok || checked.ok) throw Error('Accepted a malformed kit')
     expect(read.problems.map(({ path }) => path)).toEqual(expect.arrayContaining([['format'], ['kind']]))
     expect(checked.problems.map(({ message }) => message)).toEqual(
@@ -207,19 +207,19 @@ test('a nested kit reference survives import and points at the exact branch', ()
     body: [{ kind: 'if', condition: 0, body: [], else: [{ kind: 'use', kit: 'pier-posts' }] }],
   }
   const entry = { id: raw.id, kind: 'blueprint3D', path: 'content/kits/arch.json' }
-  const imported = contentValue(blueprint3D, raw)
-  expect(checkFile(JSON.stringify(raw), entry, sceneKinds3D)).toEqual({ ok: true, value: imported })
+  const imported = contentValue(blueprint, raw)
+  expect(checkFile(JSON.stringify(raw), entry, sceneKinds)).toEqual({ ok: true, value: imported })
   const files = new Map<string, Json>([[entry.path, JSON.parse(JSON.stringify(imported))]])
   const target = { kind: 'blueprint3D', id: 'pier-posts', path: ['body', 0, 'else', 0, 'kit'] }
   expect(referenceGraph(files, kinds).edges).toMatchObject([{ ...target, found: false }])
   files.set('content/kits/posts.json', JSON.parse(example('blueprint3D')))
   expect(referenceGraph(files, kinds).edges).toMatchObject([{ ...target, found: true }])
-  expect(readContent(blueprint3D, { ...imported, body: [...imported.body, ...imported.body] }).ok).toBe(false)
-  expect(readContent(blueprint3D, { ...raw, format: 1, kind: entry.kind }).ok).toBe(false)
+  expect(readContent(blueprint, { ...imported, body: [...imported.body, ...imported.body] }).ok).toBe(false)
+  expect(readContent(blueprint, { ...raw, format: 1, kind: entry.kind }).ok).toBe(false)
 })
 
 test('figure3D socket editor schema and canonical hand grip', () => {
-  const kind = figureKinds3D.figure3D
+  const kind = figureKinds.figure3D
   const shape = registrationOf('figure3D', kind).shape
   expect(shape?.properties?.sockets).toMatchSnapshot()
   const source = example('figure3D')
@@ -244,7 +244,7 @@ test('a prop links its model and each material slot and checks its collider and 
     { sockets: [...prop.sockets, ...prop.sockets] },
     { sockets: [{ ...prop.sockets[0], rotation3D: { x: 0, y: 0, z: 0, w: 0 } }] },
   ])
-    expect(readContent(sceneKinds3D.prop3D, { ...prop, ...change }).ok).toBe(false)
+    expect(readContent(sceneKinds.prop3D, { ...prop, ...change }).ok).toBe(false)
 })
 
 function soundProject(id: string, asset: string) {

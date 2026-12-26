@@ -33,7 +33,7 @@ Run `npm run check -- --fix` to restore the framework's missing or changed skill
 
 List modules in `automata.config.ts`. See `npx automata --help`. MCP announces command changes.
 
-With @automataframework/build-3d, use these commands to build and inspect a scene.
+With @automataframework/world-builder, use these commands to build and inspect a scene.
 
 | Command | MCP tool | When to use it |
 | --- | --- | --- |
@@ -53,7 +53,7 @@ With @automataframework/build-3d, use these commands to build and inspect a scen
 | `automata inspect compare` | `inspect_compare` | Compare two inspections. |
 | `automata measure` | `measure_frames` | Measure frame times on a route. |
 
-With @automataframework/characters-3d, follow `.agents/skills/author-a-character/SKILL.md` to make a figure.
+With @automataframework/characters, follow `.agents/skills/author-a-character/SKILL.md` to make a figure.
 Use `.agents/skills/direct-a-performance/SKILL.md` to move it. Use the appearance id for `automata figure author keeper`
 and `automata figure pose keeper`. To bake splats, use the figure id as in `automata bake keeper-figure`.
 

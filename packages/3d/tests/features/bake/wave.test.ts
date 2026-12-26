@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { readSkin3D, readSplats3D, poseFigure3D, clipLayer3D, remapJoints3D, type Skin3D } from '../../../src/scene.ts'
+import { readSkin, readSplats, poseFigure, clipLayer, remapJoints, type Skin } from '../../../src/scene.ts'
 import { samples } from '../../../src/bake/sample.ts'
 import { checked } from '../../lib/figure-fixture.ts'
 import { figure, root, wave } from '../../fixtures/pose-numbers/pose.ts'
@@ -8,16 +8,16 @@ import { bake, bytes, options } from './fixture.ts'
 test('BAKE-16 every baked centre follows its mesh triangle through Wave', () => {
   const settings = { ...options, count: 20000 }
   const { model, rig, clips } = figure(bytes)
-  const skin = checked(readSkin3D(model, 'bendy.glb'))
-  const baked = checked(readSplats3D('bendy.splat.glb', bake(settings)))
+  const skin = checked(readSkin(model, 'bendy.glb'))
+  const baked = checked(readSplats('bendy.splat.glb', bake(settings)))
   const points = baked.splats[0]!
-  const weights = checked(readSkin3D(baked, 'bendy.splat.glb')).primitives[0]!
-  const order = checked(remapJoints3D(rig, baked, 'bendy.splat.glb'))
-  const meshOrder = checked(remapJoints3D(rig, model, 'bendy.glb'))
+  const weights = checked(readSkin(baked, 'bendy.splat.glb')).primitives[0]!
+  const order = checked(remapJoints(rig, baked, 'bendy.splat.glb'))
+  const meshOrder = checked(remapJoints(rig, model, 'bendy.glb'))
   const matrices: number[] = []
   function component(
     positions: number[],
-    primitive: Skin3D['primitives'][number],
+    primitive: Skin['primitives'][number],
     mapping: number[],
     index: number,
     axis: number,
@@ -32,7 +32,7 @@ test('BAKE-16 every baked centre follows its mesh triangle through Wave', () => 
     return sum
   }
   for (const ticks of [0, 15, 30, 45]) {
-    poseFigure3D(rig, [clipLayer3D(clips, [{ ...wave, ticks }])], root, matrices)
+    poseFigure(rig, [clipLayer(clips, [{ ...wave, ticks }])], root, matrices)
     let index = 0,
       maximum = 0
     for (const { corners, shares, part } of samples(model, skin, settings)) {

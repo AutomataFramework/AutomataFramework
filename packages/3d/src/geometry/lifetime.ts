@@ -1,24 +1,24 @@
-export type Lifetime3D = Set<() => void>
+export type Lifetime = Set<() => void>
 // Packed adapter vertices, textures and poses follow the source that owns their buffers.
 const owners = Symbol('owners')
-export function own3D<Value extends object>(owner: Lifetime3D | undefined, value: Value) {
+export function own<Value extends object>(owner: Lifetime | undefined, value: Value) {
   if (owner) Object.defineProperty(value, owners, { value: owner, configurable: true })
   return value
 }
-const lifetime3D = (value: object) => (value as { [owners]?: Lifetime3D })[owners]
-export function derived3D<Value extends object>(source: object, value: Value) {
-  return own3D((source as { [owners]?: Lifetime3D })[owners], value)
+const lifetime3D = (value: object) => (value as { [owners]?: Lifetime })[owners]
+export function derived<Value extends object>(source: object, value: Value) {
+  return own((source as { [owners]?: Lifetime })[owners], value)
 }
-export function dispose3D(owner: Lifetime3D) {
+export function dispose(owner: Lifetime) {
   for (const release of [...owner].toReversed()) release()
   owner.clear()
 }
-export function replaceable3D<Value extends object>(owner: Lifetime3D, create: () => Value) {
-  const variants: Lifetime3D = new Set()
-  owner.add(() => dispose3D(variants))
+export function replaceable3D<Value extends object>(owner: Lifetime, create: () => Value) {
+  const variants: Lifetime = new Set()
+  owner.add(() => dispose(variants))
   return () => {
-    dispose3D(variants)
-    return own3D(variants, create())
+    dispose(variants)
+    return own(variants, create())
   }
 }
 export function keeper3D(account: (bytes: number) => void) {
@@ -38,7 +38,7 @@ export function keeper3D(account: (bytes: number) => void) {
       return value
     },
     close() {
-      dispose3D(releases)
+      dispose(releases)
     },
   }
 }

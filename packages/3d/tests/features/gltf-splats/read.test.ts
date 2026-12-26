@@ -1,9 +1,9 @@
 import { test, expect } from 'bun:test'
-import { readSplats3D } from '../../../src/scene.ts'
+import { readSplats } from '../../../src/scene.ts'
 import { glb, splatFile } from '../../lib/glb.ts'
 for (const normalized of [true, false])
   test('3D-20 splat attributes, normalized ' + normalized, () => {
-    const result = readSplats3D('test.glb', glb(splatFile([1, 2, 3, 4, 5, 6], normalized)))
+    const result = readSplats('test.glb', glb(splatFile([1, 2, 3, 4, 5, 6], normalized)))
     if (!result.ok) throw new Error(result.problems[0]!.message)
     const part = result.value.splats[0]!
     expect(part.count).toBe(2)
@@ -19,7 +19,7 @@ for (const normalized of [true, false])
 test('3D-21 skin and kernel', () => {
   const file = splatFile([1, 2, 3], false, false, true)
   const { attributes } = file
-  const read = () => readSplats3D('test.glb', glb(file))
+  const read = () => readSplats('test.glb', glb(file))
   const result = read()
   if (!result.ok) throw new Error(result.problems[0]!.message)
   expect(result.value.splats[0]!.joints).toEqual([0, 1, 2, 3])

@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { createHash } from 'node:crypto'
-import { packGlb3D, writeStaticSplats3D } from '../../../src/bake.ts'
-import { readGlb3D, readSplats3D } from '../../../src/scene.ts'
+import { packGlb, writeStaticSplats } from '../../../src/bake.ts'
+import { readGlb, readSplats } from '../../../src/scene.ts'
 import { bendy, checked } from '../../lib/figure-fixture.ts'
 import { glb } from '../../lib/glb.ts'
 import { bake, json, options } from '../bake/fixture.ts'
@@ -19,7 +19,7 @@ const triangle = {
 }
 // Reuse the writer's position and region views for the triangle and the points.
 function file(mesh: boolean, changes = {}, indices?: number[]) {
-  const output = Buffer.from(writeStaticSplats3D(triangle))
+  const output = Buffer.from(writeStaticSplats(triangle))
   const source = JSON.parse(json(output))
   const primitive = source.meshes[0].primitives[0]
   const { POSITION, _REGION } = primitive.attributes
@@ -32,24 +32,24 @@ function file(mesh: boolean, changes = {}, indices?: number[]) {
     delete source.extensionsRequired
   }
   const binary = output.subarray(28 + output.readUInt32LE(12))
-  if (!indices) return packGlb3D(source, binary)
+  if (!indices) return packGlb(source, binary)
   const bufferView = source.bufferViews.push({ buffer: 0, byteOffset: binary.length, byteLength: indices.length }) - 1
   primitive.indices =
     source.accessors.push({ bufferView, type: 'SCALAR', count: indices.length, componentType: 5121 }) - 1
   source.buffers[0].byteLength += 4
-  return packGlb3D(source, Buffer.concat([binary, Buffer.from(indices)], binary.length + 4))
+  return packGlb(source, Buffer.concat([binary, Buffer.from(indices)], binary.length + 4))
 }
 
 test('RST-104 region bytes and primitive extras round trip through both readers', () => {
-  const mesh = checked(readGlb3D('triangle', file(true))).meshes[0]!
-  const splat = checked(readSplats3D('points', writeStaticSplats3D(triangle))).splats[0]!
+  const mesh = checked(readGlb('triangle', file(true))).meshes[0]!
+  const splat = checked(readSplats('points', writeStaticSplats(triangle))).splats[0]!
   for (const part of [mesh, splat]) {
     expect(part.regions).toEqual(regions)
     expect(part.extras).toEqual(extras)
   }
-  const repeated = checked(readSplats3D('indexed', file(false, {}, [2, 0, 2, 1]))).splats[0]!
+  const repeated = checked(readSplats('indexed', file(false, {}, [2, 0, 2, 1]))).splats[0]!
   expect(repeated.regions).toEqual(new Uint8Array([255, 0, 255, 137]))
-  expect(() => writeStaticSplats3D({ ...triangle, regions: new Uint8Array(2) })).toThrow(RangeError)
+  expect(() => writeStaticSplats({ ...triangle, regions: new Uint8Array(2) })).toThrow(RangeError)
 })
 
 test('RST-104 reject invalid _REGION accessors on meshes and splats', () => {
@@ -61,7 +61,7 @@ test('RST-104 reject invalid _REGION accessors on meshes and splats', () => {
     { count: 2 },
     { normalized: true },
   ]) {
-    for (const result of [readGlb3D('mesh', file(true, change)), readSplats3D('cloud', file(false, change))]) {
+    for (const result of [readGlb('mesh', file(true, change)), readSplats('cloud', file(false, change))]) {
       expect(result.ok).toBe(false)
       if (!result.ok) expect(result.problems[0]!.message).toContain('has invalid _REGION data')
     }
@@ -70,7 +70,7 @@ test('RST-104 reject invalid _REGION accessors on meshes and splats', () => {
 
 test('RST-104 the heaviest vertex owns each splat on a reordered triangle', () => {
   const output = bake({ ...options, count: 101 }, file(true, {}, [2, 0, 1]))
-  const points = checked(readSplats3D('baked', output)).splats[0]!
+  const points = checked(readSplats('baked', output)).splats[0]!
   expect(points.extras).toEqual(extras)
   expect(new Set(points.regions)).toEqual(new Set(regions))
   // The unit axes are the three corners, so xyz are their barycentric weights.

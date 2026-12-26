@@ -1,39 +1,39 @@
 import type { DeepReadonly, Projection, Subject, Vector3D } from '@automataframework/core'
 
-export type CameraMode3D = 'orbit' | 'shoulder' | 'firstPerson' | 'rail' | 'fixed'
-export type CameraPose3D = {
+export type CameraMode = 'orbit' | 'shoulder' | 'firstPerson' | 'rail' | 'fixed'
+export type CameraPose = {
   position3D: Vector3D
   target3D: Vector3D
   projection: Projection
   yaw: number
   pitch: number
 }
-export type CameraRig3D = { readonly id: string; mode: CameraMode3D; readonly pose: DeepReadonly<CameraPose3D> }
-export type CameraShot3D =
+export type CameraRig = { readonly id: string; mode: CameraMode; readonly pose: DeepReadonly<CameraPose> }
+export type CameraShot =
   | { position3D: Vector3D; target3D: Vector3D; projection?: Projection | undefined }
   | { object: string; projection?: Projection | undefined }
-export type CameraRail3D =
+export type CameraRail =
   { id: string; at: number | 'follow' } | { id: string; from?: number; to?: number; ticks: number; aim3D?: Vector3D }
 export type CameraRequest3D = {
-  mode?: CameraMode3D
+  mode?: CameraMode
   target?: Subject
   camera?: string
-  shot?: CameraShot3D
+  shot?: CameraShot
   orbit?: { centre3D: Vector3D; degrees: number; ticks: number }
-  rail?: CameraRail3D
+  rail?: CameraRail
   blendTicks?: number
   ease?: 'smooth' | 'straight'
   priority?: number
 }
-export type CameraPreset3D = 'isometric' | 'topDown' | 'overShoulder' | 'firstPerson' | 'fixedAngle'
-export type CameraStart3D = Readonly<{
-  mode: CameraMode3D
+export type CameraPreset = 'isometric' | 'topDown' | 'overShoulder' | 'firstPerson' | 'fixedAngle'
+export type CameraStart = Readonly<{
+  mode: CameraMode
   projection: Projection
   pitch?: number
   yaw?: number
   turns?: boolean
 }>
-export const cameraPresets3D: Readonly<Record<CameraPreset3D, CameraStart3D>> = {
+export const cameraPresets: Readonly<Record<CameraPreset, CameraStart>> = {
   isometric: { mode: 'orbit', projection: { type: 'orthographic', height: 10 }, pitch: -35.264, yaw: 45, turns: false },
   topDown: { mode: 'orbit', projection: { type: 'orthographic', height: 10 }, pitch: -89, yaw: 0, turns: false },
   overShoulder: { mode: 'shoulder', projection: { type: 'perspective', fieldOfView: 52 } },

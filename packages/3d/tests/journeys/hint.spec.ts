@@ -22,11 +22,11 @@ const position3D = { x: 0, y: 0, z: 0 }
 import * as drawing from '@automataframework/3d'
 window.eye = 0
 startGame({
-  modules:[drawing.module3D({looks:[drawing.plainLook3D()]}), {
+  modules:[drawing.module3D({looks:[drawing.plainLook()]}), {
     name:'projection',
     build(){},
     async openRenderer(renderer) {
-      const stage = renderer.shared(drawing.render3D)
+      const stage = renderer.shared(drawing.render)
       window.before = stage.project3D(position3D)
       window.hintStage = stage
     }
@@ -38,9 +38,9 @@ startGame({
   }],
   onPrepare:[(_simulation,renderer) => {
     const x = window.eye
-    drawing.camera3D(renderer, { position3D: { x, y: 0, z: Math.abs(x) > 2 ? -5 : 5 },
+    drawing.camera(renderer, { position3D: { x, y: 0, z: Math.abs(x) > 2 ? -5 : 5 },
       target3D: { x, y: 0, z: -10 }, fieldOfView: 90 })
-    drawing.drawBox3D(renderer, { position3D, color: '#ff854c' })
+    drawing.drawBox(renderer, { position3D, color: '#ff854c' })
   }]}
 })
 `
@@ -49,7 +49,7 @@ declare global {
   interface Window {
     checkSound(): Promise<import('@automataframework/core').Heard | undefined>
     eye: number
-    before: import('../../src/index.ts').Projected3D
+    before: import('../../src/index.ts').Projected
     hintStage: import('../../src/index.ts').Stage3D
   }
 }

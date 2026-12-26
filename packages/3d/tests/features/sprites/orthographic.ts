@@ -1,8 +1,8 @@
 import { createSimulationHost } from '@automataframework/core'
 import { unpackOwner, type RenderOwner } from '@automataframework/core/render'
 import { withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
-import { drawBox3D, drawSprite3D, drawFigure3D } from '../../../src/index.ts'
-import { compose3D, cameraMatrices3D, registerFigure3D } from '../../../src/scene.ts'
+import { drawBox, drawSprite3D, drawFigure } from '../../../src/index.ts'
+import { compose, cameraMatrices, registerFigure } from '../../../src/scene.ts'
 import { drawing3D } from '../../../src/draw/draw.ts'
 import { batchStore3D } from '../../../src/geometry/batches.ts'
 import { draws } from '../../../src/figure-draw/submit.ts'
@@ -19,7 +19,7 @@ async function sizes(owner: RenderOwner, look: 'vintage' | 'low' | 'high') {
   const drawing = drawing3D(renderer, backend)
   const live = liveFigures3D(host, backend, draws(host))
   await paint(drawing)
-  registerFigure3D(
+  registerFigure(
     host,
     'cloud',
     {
@@ -32,12 +32,12 @@ async function sizes(owner: RenderOwner, look: 'vintage' | 'low' | 'high') {
     rig,
   )
   const { graph, view, width } = scene(owner, look, true)
-  const { toPicture } = cameraMatrices3D(view.camera, { left: 0, top: 0, right: width, bottom: width })
+  const { toPicture } = cameraMatrices(view.camera, { left: 0, top: 0, right: width, bottom: width })
   async function render(z: number) {
     drawing.begin()
     const at = (x: number) => ({ x, y: 0, z })
-    drawBox3D(renderer, { owner: 1, position3D: at(-0.8), scale3D: { x: 0.3, y: 0.3, z: 0.1 }, color: '#ad2e5b' })
-    drawFigure3D(renderer, 'cloud', { matrices: [...compose3D(at(-0.4))] }, { shading: 'lit', owner: 2 })
+    drawBox(renderer, { owner: 1, position3D: at(-0.8), scale3D: { x: 0.3, y: 0.3, z: 0.1 }, color: '#ad2e5b' })
+    drawFigure(renderer, 'cloud', { matrices: [...compose(at(-0.4))] }, { shading: 'lit', owner: 2 })
     for (const [index, billboard] of (['free', 'y', 'camera'] as const).entries())
       drawSprite3D(renderer, 'paint', {
         position3D: at(index * 0.4),

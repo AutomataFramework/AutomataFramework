@@ -16,7 +16,7 @@ export function pinMap3D(file: MapFile, memory: RuleMemory, plane: MapPlane, pos
   return pinMap(file, memory, toMap2D(plane, position3D))
 }
 
-export function mapPlace3D(
+export function mapPlace(
   file: MapFile,
   id: string,
   plane: MapPlane,

@@ -1,9 +1,9 @@
 import { OrthographicCamera, PerspectiveCamera } from 'three/webgpu'
-import type { CameraView3D } from '../../figure-draw/frame.ts'
+import type { CameraView } from '../../figure-draw/frame.ts'
 export function viewCamera() {
   const perspective = new PerspectiveCamera()
   const orthographic = new OrthographicCamera()
-  return (view: CameraView3D, aspect: number) => {
+  return (view: CameraView, aspect: number) => {
     const { projection, position3D, target3D, up3D = { x: 0, y: 1, z: 0 }, near, far } = view
     const camera = projection.type === 'perspective' ? perspective : orthographic
     if (projection.type === 'perspective') Object.assign(perspective, { aspect, fov: projection.fieldOfView })
@@ -21,4 +21,4 @@ export function viewCamera() {
   }
 }
 
-export { cameraAxes, type CameraView3D } from '../../cameras/camera.ts'
+export { cameraAxes, type CameraView } from '../../cameras/camera.ts'

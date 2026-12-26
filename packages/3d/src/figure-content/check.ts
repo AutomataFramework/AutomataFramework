@@ -1,13 +1,13 @@
 import type { AnimationFile3D, Content, LinkCheck, Path, Problem } from '@automataframework/core'
-import { boneNames3D } from '../rig/names.ts'
-import type { FigureFile3D } from './schema.ts'
-import { readFigure3D } from './read.ts'
-import { readGlb3D, type Model3D } from '../models/model.ts'
-import { readSplats3D } from '../models/splats.ts'
-import { remapJoints3D } from '../rig/rig.ts'
+import { boneNames } from '../rig/names.ts'
+import type { FigureFile } from './schema.ts'
+import { readFigure } from './read.ts'
+import { readGlb, type Model } from '../models/model.ts'
+import { readSplats } from '../models/splats.ts'
+import { remapJoints } from '../rig/rig.ts'
 
 type Row = { from: string; field: Path; to: string; kind: 'model3D'; line: number }
-function references(file: FigureFile3D, lineOf: (field: Path) => number) {
+function references(file: FigureFile, lineOf: (field: Path) => number) {
   const rows: Row[] = []
   function add(to: string, field: Path) {
     rows.push({ from: file.id, field, to, kind: 'model3D', line: lineOf(field) })
@@ -17,16 +17,16 @@ function references(file: FigureFile3D, lineOf: (field: Path) => number) {
   return rows
 }
 const located = Symbol('located')
-export const figureCheck3D: LinkCheck = {
+export const figureCheck: LinkCheck = {
   kind: 'figure3D',
   locate(file, lineOf) {
-    Object.defineProperty(file, located, { value: references(file as FigureFile3D, lineOf), configurable: true })
+    Object.defineProperty(file, located, { value: references(file as FigureFile, lineOf), configurable: true })
   },
   problems({ manifest, files }) {
     const problems: Problem[] = []
     for (const entry of manifest.content) {
       if (entry.kind !== 'figure3D') continue
-      const file = files[entry.id] as FigureFile3D
+      const file = files[entry.id] as FigureFile
       if (!file) continue
       for (const { from, to, kind, line } of (file as { [located]?: Row[] })[located] ?? references(file, () => 1)) {
         if (!manifest.assets.some((asset) => asset.id === to && asset.kind === kind))
@@ -42,7 +42,7 @@ export const figureCheck3D: LinkCheck = {
   },
 }
 
-export function figureModelProblems3D({
+export function figureModelProblems({
   manifest,
   files,
   readModelBytes,
@@ -52,10 +52,10 @@ export function figureModelProblems3D({
     manifest.assets.filter((asset) => asset.kind === 'model3D').map((asset) => [asset.id, asset.path]),
   )
   const failed = new Set<string>()
-  const models: Record<string, Model3D> = Object.create(null)
+  const models: Record<string, Model> = Object.create(null)
   for (const entry of manifest.content) {
     if (entry.kind !== 'figure3D') continue
-    const file = files[entry.id] as FigureFile3D
+    const file = files[entry.id] as FigureFile
     if (!file) continue
     const rows = references(file, () => 1)
     for (const { to } of rows) {
@@ -63,7 +63,7 @@ export function figureModelProblems3D({
       const path = paths[to]!
       const bytes = readModelBytes(path)
       if (!bytes) continue
-      const result = readGlb3D(path, bytes)
+      const result = readGlb(path, bytes)
       if (result.ok) models[to] = result.value
       else {
         failed.add(to)
@@ -71,7 +71,7 @@ export function figureModelProblems3D({
       }
     }
     if (rows.some((row) => !models[row.to])) continue
-    const figure = readFigure3D(file, models, paths, entry.path)
+    const figure = readFigure(file, models, paths, entry.path)
     if (!figure.ok) {
       problems.push(...figure.problems)
       continue
@@ -119,12 +119,12 @@ export function figureModelProblems3D({
     const path = paths[file.model]!.replace(/\.glb$/, '.splat.glb')
     const bytes = readModelBytes(path)
     if (!bytes) continue
-    const baked = readSplats3D(path, bytes)
+    const baked = readSplats(path, bytes)
     if (!baked.ok) {
       problems.push(...baked.problems)
       continue
     }
-    const mapping = remapJoints3D(figure.value.rig, baked.value, path, boneNames3D(file.rig.names, file.rig.joints))
+    const mapping = remapJoints(figure.value.rig, baked.value, path, boneNames(file.rig.names, file.rig.joints))
     if (!mapping.ok) problems.push(...mapping.problems)
   }
   return problems

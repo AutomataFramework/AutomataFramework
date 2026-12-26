@@ -53,7 +53,7 @@ import { pipelines } from './pipelines/schema.ts'
 import { animation2D } from './clips/animation.ts'
 export { animation2D, type AnimationFile2D, type AnimationLayer, type AnimationParameters } from './clips/animation.ts'
 export { animation3D, type AnimationFile3D } from './clips/skeleton.ts'
-export type { BlendSpace3D, SkeletonModifier3D, ModifierTarget3D } from './clips/skeleton.ts'
+export type { BlendSpace, SkeletonModifier, ModifierTarget } from './clips/skeleton.ts'
 export { animationPlayback } from './world/traits.ts'
 export { applyPropertyTracks, type PropertyTrack } from './clips/properties.ts'
 export { playAnimation2D, playAnimation3D, setAnimation2D, setAnimation3D, stepAnimation } from './clips/machine.ts'
@@ -321,7 +321,7 @@ export {
   type Listener3D,
   listenFrom3D,
   takeListener3D,
-  hasListener3D,
+  hasListener,
   placeSound3D,
 } from './requests/sound-position-3d.ts'
 export { listenFrom2D, takeListener2D, placeSound2D } from './requests/position.ts'
@@ -375,8 +375,8 @@ export {
   add3D,
   subtract3D,
   scale3D,
-  dot3D,
-  cross3D,
+  dot,
+  cross,
   length3D,
   distance3D,
   normalize3D,
@@ -392,7 +392,7 @@ export type {
 } from './numbers/world-query.ts'
 export { springToward, type Spring } from './numbers/spring.ts'
 export { setMotion, motionLevel } from './requests/motion.ts'
-export { type Quaternion3D, multiplyQuaternions3D } from './numbers/quaternion-3d.ts'
+export { type Quaternion, multiplyQuaternions } from './numbers/quaternion-3d.ts'
 export { srgbToLinear, brightness, oklab } from './colour/colour.ts'
 
 export { defineGame, type GameDefinition, type SharedThings, type ObjectsOf } from './engine/definition.ts'
@@ -508,13 +508,13 @@ export {
 } from './gameplay/effectors.ts'
 export { sceneGameplay, interactionRules, interacted } from './interactions/interactions.ts'
 export { setEffector2D, setEffector3D } from './gameplay/volumes.ts'
-export type { MouthShape3D } from './audio-content/sound.ts'
+export type { MouthShape } from './audio-content/sound.ts'
 export { developModule, timeTravel } from './develop/module.ts'
 export { createTimeTravel, type TimeTravel, type TravelOptions, type WorldSnapshot } from './develop/travel.ts'
 export { testStateKind, testStateSchema, type TestStateFile } from './develop/test-state.ts'
 export * from './picking/picking.ts'
 export * from './colour/images.ts'
-export { drawGizmo, type GizmoStyle, type Gizmos3D } from './editor/gizmos.ts'
+export { drawGizmo, type GizmoStyle, type Gizmos } from './editor/gizmos.ts'
 export type { MonitorChannel } from './engine/types.ts'
 export { monitor, type MonitorValue, type PlanOrder } from './development-input/monitor.ts'
 export { messagePort, memoryPorts, type RemotePort, type RemoteGuard, type RemoteSession } from './remote/port.ts'

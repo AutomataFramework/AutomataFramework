@@ -1,7 +1,7 @@
 import { length3D, subtract3D, ticksPerSecond, type Vector3D } from '@automataframework/core'
 import type { BrainRunner } from '@automataframework/extensions/brains'
 import { requestRoute, type Blockers, type Walk } from '@automataframework/extensions/paths'
-import { nextPlace3D, type PathMap3D } from './paths.ts'
+import { nextPlace, type PathMap3D } from './paths.ts'
 
 type Walker = { map: PathMap3D; blockers: Blockers; walk: Walk; position3D: Vector3D; speed: number; step?: number }
 
@@ -28,9 +28,9 @@ export function registerWalkAction3D<Subject>(runner: BrainRunner<Subject>, read
     // Finish the edge before replanning at a junction.
     const next = walk.places[walk.index + 1]
     let target = next === undefined ? undefined : map.positions3D[next]
-    // nextPlace3D uses flat reach. Keep a vertical edge until its height is reached too.
+    // nextPlace uses flat reach. Keep a vertical edge until its height is reached too.
     if (!target || (atPlace && (target.x !== position3D.x || target.z !== position3D.z))) {
-      const result = nextPlace3D(map, blockers, walk, position3D, 0)
+      const result = nextPlace(map, blockers, walk, position3D, 0)
       if (result.status !== 'walking') return result.status === 'arrived' ? 'done' : 'failed'
       target = result.position3D
     }

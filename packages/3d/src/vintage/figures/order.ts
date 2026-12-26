@@ -1,24 +1,24 @@
 import { compareSprites, spriteBatch } from '../../sprites/batch.ts'
 import { vintageSceneOffset } from '../../shaders/vintage/scene/layout.ts'
 import { atmosphereOffset } from '../../shaders/vintage/light/layout.ts'
-import { baseColour, glow, type Material3D } from '../../materials/material.ts'
+import { baseColour, glow, type Material } from '../../materials/material.ts'
 import { vintageScene as scene3D, vintageDecal as decal3D } from '../../shaders/vintage/scene/scene.ts'
-import type { BuiltMesh3D, Shot3D, DrawList3D, FadedFrame3D } from '../../index.ts'
-import { dot3D, subtract3D, type Vector3D } from '@automataframework/core'
+import type { BuiltMesh, Shot, DrawList, FadedFrame } from '../../index.ts'
+import { dot, subtract3D, type Vector3D } from '@automataframework/core'
 import { air3D, emission3D } from '../light/atmosphere.ts'
-import { type VintageSettings3D } from '../settings/settings.ts'
-import { glowRegion3D, vintageMaterial3D } from '../materials/material.ts'
+import { type VintageSettings } from '../settings/settings.ts'
+import { glowRegion3D, vintageMaterial } from '../materials/material.ts'
 import { packScene3D } from '../materials/resources.ts'
 import { uniforms3D, type Command3D } from '../scene/scene.ts'
 import { figures3D } from './splats.ts'
 import { origin3D } from '../../figure-draw/render/shared.ts'
 
-export function farToNear3D<Item extends { centre: Vector3D }>(items: Item[], shot: Shot3D) {
+export function farToNear3D<Item extends { centre: Vector3D }>(items: Item[], shot: Shot) {
   const forward = subtract3D(shot.target3D, shot.position3D)
-  return items.toSorted((a, b) => dot3D(forward, subtract3D(b.centre, a.centre)))
+  return items.toSorted((a, b) => dot(forward, subtract3D(b.centre, a.centre)))
 }
-function vintageSurface(mesh: BuiltMesh3D, file: Material3D) {
-  const texture = vintageMaterial3D(file.retro?.texture ?? file.id, mesh.condition)
+function vintageSurface(mesh: BuiltMesh, file: Material) {
+  const texture = vintageMaterial(file.retro?.texture ?? file.id, mesh.condition)
   return packScene3D(mesh, {
     id: texture.id,
     wear: texture.wear,
@@ -29,10 +29,10 @@ function vintageSurface(mesh: BuiltMesh3D, file: Material3D) {
     transparent: file.opacity < 1,
   })
 }
-export function prepareSurface3D(mesh: BuiltMesh3D) {
+export function prepareSurface3D(mesh: BuiltMesh) {
   return prepareMaterial3D(mesh)
 }
-export function prepareMaterial3D(mesh: BuiltMesh3D, file?: Material3D) {
+export function prepareMaterial3D(mesh: BuiltMesh, file?: Material) {
   const surface = file ? vintageSurface(mesh, file) : packScene3D(mesh)
   return {
     owner: mesh.owner,
@@ -41,10 +41,10 @@ export function prepareMaterial3D(mesh: BuiltMesh3D, file?: Material3D) {
     glowRegion: surface.material.glow || surface.material.transparent ? glowRegion3D(mesh.uv) : undefined,
   }
 }
-type Surface3D = ReturnType<typeof prepareSurface3D>
-export function passes3D(surfaces: Surface3D[], settings: VintageSettings3D) {
+type Surface = ReturnType<typeof prepareSurface3D>
+export function passes3D(surfaces: Surface[], settings: VintageSettings) {
   const figure = figures3D(settings)
-  return (frame: DrawList3D, shot: Shot3D, width: number, height: number, submit: (command: Command3D) => void) => {
+  return (frame: DrawList, shot: Shot, width: number, height: number, submit: (command: Command3D) => void) => {
     const air = air3D(settings.atmosphere, shot.position3D)
     function applyAir(command: Command3D) {
       command.nearest = settings.textureFilter === 'nearest'
@@ -95,7 +95,7 @@ export function passes3D(surfaces: Surface3D[], settings: VintageSettings3D) {
     }
     for (const batch of frame.solid.draws) draw(figure(batch, frame, width, height))
     return {
-      drawFaded(objects: FadedFrame3D) {
+      drawFaded(objects: FadedFrame) {
         for (const object of objects)
           for (const batch of object.draws)
             clear.push({

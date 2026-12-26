@@ -1,6 +1,6 @@
-import { readModel3D } from '@automataframework/3d/scene'
+import { readModel } from '@automataframework/3d/scene'
 import type { LinkCheck, Problem, Path } from '@automataframework/core'
-import type { Environment3D } from './schema.ts'
+import type { Environment } from './schema.ts'
 
 const locations = Symbol('locations')
 export const environmentCheck3D: LinkCheck = {
@@ -20,7 +20,7 @@ export const environmentCheck3D: LinkCheck = {
     const supported = new Map<string, boolean>()
     for (const entry of manifest.content) {
       if (entry.kind !== 'environment3D') continue
-      const file = files[entry.id] as Environment3D | undefined
+      const file = files[entry.id] as Environment | undefined
       if (!file) continue
       function check(model: string, path: Path, surface?: 'mesh' | 'splat') {
         const asset = models.get(model)
@@ -40,7 +40,7 @@ export const environmentCheck3D: LinkCheck = {
         const key = model + '/' + surface
         if (!supported.has(key)) {
           try {
-            supported.set(key, readModel3D({ ...asset, surface }, readModelBytes(asset.path)).ok)
+            supported.set(key, readModel({ ...asset, surface }, readModelBytes(asset.path)).ok)
           } catch {
             supported.set(key, false)
           }

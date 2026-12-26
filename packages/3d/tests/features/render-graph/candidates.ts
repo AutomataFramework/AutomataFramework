@@ -4,7 +4,7 @@ import { programGeometry, type RenderOwner, type ShaderSource } from '@automataf
 import { withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
 import { candidate } from '../../../src/render-graph/modern/candidates.ts'
 import { createRenderGraph3D } from '../../../src/render-graph/graph.ts'
-import type { RenderNode3D } from '../../../src/render-graph/types.ts'
+import type { RenderNode } from '../../../src/render-graph/types.ts'
 import { frame } from './frame.ts'
 
 const surface: ShaderSource = {
@@ -28,7 +28,7 @@ function input(owner: RenderOwner) {
   const mesh = new Mesh(programGeometry('screen'), owner.programs.program(surface).material)
   mesh.frustumCulled = false
   const scene = new Scene().add(mesh)
-  const node: RenderNode3D = {
+  const node: RenderNode = {
     name: 'forward',
     reads: [],
     writes: ['colour', 'depth', 'velocity', 'normal'],

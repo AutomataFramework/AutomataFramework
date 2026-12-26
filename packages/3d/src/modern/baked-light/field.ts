@@ -1,8 +1,8 @@
 import { probeOffsets, probeRows } from '../../shaders/modern/figures/layout.ts'
 import type { Vector3D } from '@automataframework/core'
-import { readLightField3D, type LightField3D } from '../../index.ts'
-export function irradianceVolume3D(source: Uint8Array | LightField3D, count: 4 | 9) {
-  const full = source instanceof Uint8Array ? readLightField3D(source) : source
+import { readLightField, type LightField } from '../../index.ts'
+export function irradianceVolume(source: Uint8Array | LightField, count: 4 | 9) {
+  const full = source instanceof Uint8Array ? readLightField(source) : source
   const field = full.indirectCoefficients ? { ...full, coefficients: full.indirectCoefficients } : full
   if (count === 9) return field
   const coefficients = new Float32Array((field.coefficients.length / 27) * 12)
@@ -10,7 +10,7 @@ export function irradianceVolume3D(source: Uint8Array | LightField3D, count: 4 |
     coefficients.set(field.coefficients.subarray((i / 12) * 27, (i / 12) * 27 + 12), i)
   return { ...field, coefficients, ...(field.indirectCoefficients && { indirectCoefficients: coefficients }) }
 }
-export function probeBinding3D(field?: LightField3D) {
+export function probeBinding3D(field?: LightField) {
   const count = field && field.coefficients.length === field.positions3D.length * field.sunKeys.length * 12 ? 4 : 9
   return (root: Vector3D, data: Float32Array) => {
     for (const offset of probeOffsets) data.fill(0, offset, offset + 3)
@@ -36,7 +36,7 @@ export function probeBinding3D(field?: LightField3D) {
   }
 }
 // Squared Lanczos weights sinc²(band / 3) suppress ringing near openings while preserving DC.
-export function windowedIrradiance3D(field: LightField3D) {
+export function windowedIrradiance(field: LightField) {
   const first = 27 / (4 * Math.PI ** 2)
   const coefficients = (field.indirectCoefficients ?? field.coefficients).map(
     (v, i) => v * (i % 27 < 3 ? 1 : i % 27 < 12 ? first : first / 4),

@@ -14,7 +14,7 @@ import {
   restoreState,
 } from '@automataframework/core'
 import { module2D } from '@automataframework/2d'
-import { module3D, plainLook3D } from '@automataframework/3d'
+import { module3D, plainLook } from '@automataframework/3d'
 import { loadPhysics3D, physicsModule3D, addBody3D, bodyVelocity3D } from '@automataframework/physics'
 import { addBody2D, bodyVelocity2D, loadPhysics2D, physicsModule2D } from '@automataframework/physics/2d'
 import { liveWorld } from '../packages/physics/src/world/world.ts'
@@ -85,7 +85,7 @@ test('wind pushes a rigid body and a collider action saves every disabled shape'
     objects: [{ id: 'fan', position3D: origin, components: { effector3D: volume } }],
   }
   const { plan } = await createEngine()
-    .add(module3D({ scene: 'room', looks: [plainLook3D()] }), physicsModule3D(await loadPhysics3D()))
+    .add(module3D({ scene: 'room', looks: [plainLook()] }), physicsModule3D(await loadPhysics3D()))
     .build()
   using simulation = createSimulation(plan, snapshotOf([scene], { room: scene }, 0), { players: 1, seed: 5 })
   const box = { shape: 'box', size3D: { x: 1, y: 1, z: 1 } } as const
@@ -116,7 +116,7 @@ test('a custom 3D effector applies its depth force only inside the sphere', asyn
     objects: [{ id: 'fan', position3D: origin, components: { effector3D: volume } }],
   }
   const { plan } = await createEngine()
-    .add(module3D({ scene: 'room', looks: [plainLook3D()] }), {
+    .add(module3D({ scene: 'room', looks: [plainLook()] }), {
       name: 'lift',
       build(engine) {
         addEffectorEffect3D(engine, {

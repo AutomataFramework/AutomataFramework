@@ -1,5 +1,5 @@
 import { smoothStep, clamp, length3D } from '@automataframework/core'
-import type { Material3D } from './names.ts'
+import type { Material } from './names.ts'
 
 const byte = (value: number) => Math.round(255 * clamp(value))
 const size = 256
@@ -27,7 +27,7 @@ const layout = {
   iron: [1, 1, 1, 1],
   brass: [1, 1, 1, 1],
 } as const
-export function tile(name: keyof typeof layout, base: Material3D): Material3D {
+export function tile(name: keyof typeof layout, base: Material): Material {
   const [columns, rows, width, height] = layout[name]
   const texture = new Uint8Array(size * size * 4),
     normal = new Uint8Array(texture.length)

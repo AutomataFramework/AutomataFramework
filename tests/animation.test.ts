@@ -3,7 +3,7 @@ import {
   animation2D,
   animationPlayback,
   trait,
-  type SkeletonModifier3D,
+  type SkeletonModifier,
   animation3D,
   clipMarker2D,
   clipMarker3D,
@@ -32,19 +32,19 @@ import {
   type Simulation,
 } from '@automataframework/core'
 import { module2D, sprite2D } from '@automataframework/2d'
-import { blendWeights3D, module3D, plainLook3D, sprite3D } from '@automataframework/3d'
+import { blendWeights, module3D, plainLook, sprite3D } from '@automataframework/3d'
 import {
-  attachTo3D,
-  jointWorld3D,
+  attachTo,
+  jointWorld,
   playClip3D,
-  stepFigures3D,
-  type PoseLayer3D,
-  clips3D,
-  giveFigures3D,
-  pose3D,
-  readFigure3D,
-  readGlb3D,
-  spawnFigure3D,
+  stepFigures,
+  type PoseLayer,
+  clips as clipComponent,
+  giveFigures,
+  pose as poseComponent,
+  readFigure,
+  readGlb,
+  spawnFigure,
 } from '@automataframework/3d/scene'
 import { snapshotOf } from '../packages/core/src/content-set/snapshot.ts'
 import { bendyFigure } from '../packages/3d/tests/fixtures/figures/bendy.ts'
@@ -55,8 +55,8 @@ import { fixtureRenderer } from '../packages/3d/tests/lib/renderer.ts'
 import { commands3D } from '../packages/3d/src/draw/commands.ts'
 import { createSequenceRunner } from '../packages/extensions/src/entries/sequences.ts'
 
-const model = checked(readGlb3D('body.glb', glb(bendy())))
-const figure = checked(readFigure3D(bendyFigure, { body: model }, { body: 'body.glb' }))
+const model = checked(readGlb('body.glb', glb(bendy())))
+const figure = checked(readFigure(bendyFigure, { body: model }, { body: 'body.glb' }))
 const marks = [
   ['last', ticksPerSecond - 1],
   ['zero', 0],
@@ -127,15 +127,15 @@ async function run(fps: number, mode: 'stage' | 'world' | 'figure') {
     expect(event.data).toEqual({ at: marks.find(([id]) => id === event.marker)![1] })
   }
   const { plan } = await createEngine()
-    .add(mode === 'stage' ? module2D() : module3D({ looks: [plainLook3D()] }))
+    .add(mode === 'stage' ? module2D() : module3D({ looks: [plainLook()] }))
     .observers(observe(clipMarker2D, hear), observe(clipMarker3D, hear))
     .build()
   using simulation = createSimulation(plan, content, { players: 1, seed: 2 })
   const host = hostOf(simulation.state)
-  giveFigures3D(new Map([['bendy', figure]]), host)
+  giveFigures(new Map([['bendy', figure]]), host)
   const actor =
     mode === 'figure'
-      ? spawnFigure3D(simulation.entities, 'bendy')
+      ? spawnFigure(simulation.entities, 'bendy')
       : mode === 'stage'
         ? simulation.spawn(sprite2D, position2D)
         : simulation.spawn(sprite3D({ picture: 'start', position3D: { x: 0, y: 0, z: 0 } }))
@@ -156,9 +156,9 @@ async function run(fps: number, mode: 'stage' | 'world' | 'figure') {
       plan.actions.get('animation')!.run(simulation, { who: 'actor', name: 'go', value: true }, { own: {} })
     if (index === 3) simulation.state.pace = { frozenTicks: 0, frozenUntil: 5 }
     step(simulation, [])
-    const at = actor.get(clips3D)?.layers[0]?.ticks
+    const at = actor.get(clipComponent)?.layers[0]?.ticks
     if (mode === 'figure') {
-      expect(actor.get(pose3D)?.matrices.length).toBeGreaterThan(0)
+      expect(actor.get(poseComponent)?.matrices.length).toBeGreaterThan(0)
       trace.push(at! % ticksPerSecond)
     } else trace.push(clipPicture2D(simulation, actor) === 'picture-0' ? 0 : ticksPerSecond / 2)
     while (drawn * ticksPerSecond < (index + 1) * fps) {
@@ -167,7 +167,7 @@ async function run(fps: number, mode: 'stage' | 'world' | 'figure') {
         const commands = renderer.shared(commands3D)
         expect(commands.pool[commands.count - 1]?.shape).toMatchObject({ picture: clipPicture2D(simulation, actor) })
       } else if (mode === 'stage') clipPicture2D(simulation, actor)
-      else actor.get(pose3D)
+      else actor.get(poseComponent)
       drawn++
     }
   }
@@ -219,24 +219,24 @@ test('skip sets the parameter, rollback repeats frame zero, and 2D rejects a ble
 test('interrupting a fade keeps one outgoing pose and fires only the incoming markers', async () => {
   const heard: string[] = []
   const { plan } = await createEngine()
-    .add(module3D({ looks: [plainLook3D()] }))
+    .add(module3D({ looks: [plainLook()] }))
     .observers(observe(clipMarker3D, (_, event) => heard.push(event.marker)))
     .build()
   using simulation = createSimulation(plan, content, { players: 1, seed: 2 })
-  giveFigures3D(new Map([['bendy', figure]]), hostOf(simulation.state))
-  const actor = spawnFigure3D(simulation.entities, 'bendy')
+  giveFigures(new Map([['bendy', figure]]), hostOf(simulation.state))
+  const actor = spawnFigure(simulation.entities, 'bendy')
   playAnimation3D(simulation, actor, 'gesture')
   setAnimation3D(simulation, actor, 'rate', 1)
   step(simulation, [])
   for (let count = 0; count < 5; count++) {
     setAnimation3D(simulation, actor, 'go', true)
     step(simulation, [])
-    const layer = actor.get(clips3D)!.layers[0]!
+    const layer = actor.get(clipComponent)!.layers[0]!
     expect(layer.previous?.weight).toBe(1)
     expect(layer.previous?.previous).toBeUndefined()
   }
   expect(hashState(simulation)).toBe('d13a4d2bcc2f7b27')
-  expect(Bun.hash(JSON.stringify(actor.get(pose3D)))).toBe(321796315453857869n)
+  expect(Bun.hash(JSON.stringify(actor.get(poseComponent)))).toBe(321796315453857869n)
   expect(heard).toEqual(Array(6).fill('zero'))
 })
 
@@ -253,30 +253,30 @@ const field = { ...line, y: 'turn', points: [...line.points, { id: 'c', x: 0, y:
 test('only the middle point of a three by three grid has a nonzero share at its centre', () => {
   const axis = [0, 1, 2]
   const points = axis.flatMap((x) => axis.map((y) => ({ id: x + '-' + y, x, y, clip: 'wave' })))
-  const shares = blendWeights3D({ ...field, points }, 1, 1)
+  const shares = blendWeights({ ...field, points }, 1, 1)
   for (const { id } of points) expect(shares[id]).toBe(id === '1-1' ? 1 : 0)
 })
 
 test('blend shares cover a line, a field and degenerate hulls', () => {
-  expect(blendWeights3D(line, 0.5)).toEqual({ a: 0.75, b: 0.25 })
-  expect(blendWeights3D(line, 4)).toEqual({ a: 0, b: 1 })
-  expect(blendWeights3D(field, 0.5, 0.5)).toEqual({ a: 0.5, b: 0.25, c: 0.25 })
-  expect(blendWeights3D(field, 2, 2)).toEqual({ a: 0, b: 0.5, c: 0.5 })
-  expect(blendWeights3D(field, -1, 3)).toEqual({ a: 0, b: 0, c: 1 })
+  expect(blendWeights(line, 0.5)).toEqual({ a: 0.75, b: 0.25 })
+  expect(blendWeights(line, 4)).toEqual({ a: 0, b: 1 })
+  expect(blendWeights(field, 0.5, 0.5)).toEqual({ a: 0.5, b: 0.25, c: 0.25 })
+  expect(blendWeights(field, 2, 2)).toEqual({ a: 0, b: 0.5, c: 0.5 })
+  expect(blendWeights(field, -1, 3)).toEqual({ a: 0, b: 0, c: 1 })
   const long = { ...line, points: [...line.points, { id: 'c', x: 4, clip: 'side' }] }
-  expect(blendWeights3D(long, Number.MAX_VALUE)).toEqual({ a: 0, b: 0, c: 1 })
-  expect(blendWeights3D(long, 3)).toEqual({ a: 0, b: 0.5, c: 0.5 })
+  expect(blendWeights(long, Number.MAX_VALUE)).toEqual({ a: 0, b: 0, c: 1 })
+  expect(blendWeights(long, 3)).toEqual({ a: 0, b: 0.5, c: 0.5 })
   const diagonal = { ...field, points: [0, 1, 2, 2].map((x, index) => ({ id: String(index), clip: 'wave', x, y: x })) }
-  expect(blendWeights3D(diagonal, 1, 2)).toEqual({ '0': 0, '1': 0.5, '2': 0.5, '3': 0 })
+  expect(blendWeights(diagonal, 1, 2)).toEqual({ '0': 0, '1': 0.5, '2': 0.5, '3': 0 })
   const grid = {
     ...field,
     points: [...field.points, { id: 'd', x: 2, y: 2, clip: 'wave' }, { id: 'e', x: 1, y: 1, clip: 'wave' }],
   }
-  expect(blendWeights3D(grid, 1, 1).e).toBe(1)
+  expect(blendWeights(grid, 1, 1).e).toBe(1)
   for (const space of [line, field, grid, diagonal, { ...line, points: line.points.slice(0, 1) }]) {
     for (let x = -1; x <= 3; x += 0.25)
       for (let y = -1; y <= 3; y += 0.25) {
-        const values = Object.values(blendWeights3D(space, x, y))
+        const values = Object.values(blendWeights(space, x, y))
         expect(Math.min(...values)).toBeGreaterThanOrEqual(0)
         expect(values.reduce((a, b) => a + b)).toBeCloseTo(1, 14)
       }
@@ -295,9 +295,9 @@ const reach = {
   pole: { position3D: { x: 0, y: 1, z: 2 } },
 } as const
 const other = { ...reach, id: 'right', target: { position3D: { x: 1, y: 1, z: 0 } } }
-async function pose(modifiers: readonly SkeletonModifier3D[], mix = false, rate = 1) {
+async function pose(modifiers: readonly SkeletonModifier[], mix = false, rate = 1) {
   const { plan } = await createEngine()
-    .add(module3D({ looks: [plainLook3D()] }))
+    .add(module3D({ looks: [plainLook()] }))
     .traits(position3D)
     .build()
   const file = animation3D.schema.parse({
@@ -322,20 +322,20 @@ async function pose(modifiers: readonly SkeletonModifier3D[], mix = false, rate 
   const sockets = [
     { id: 'goal', joint: 'hips', position3D: { x: 2, y: 2, z: 0 }, rotation3D: { x: 0, y: 0, z: 0, w: 1 } },
   ]
-  giveFigures3D(new Map([['bendy', { ...figure, clips, sockets }]]), hostOf(simulation.state))
+  giveFigures(new Map([['bendy', { ...figure, clips, sockets }]]), hostOf(simulation.state))
   simulation.spawn(subjectName({ name: 'goal' }), position3D(other.target.position3D))
-  const actor = spawnFigure3D(simulation.entities, 'bendy')
+  const actor = spawnFigure(simulation.entities, 'bendy')
   playAnimation3D(simulation, actor, 'gesture')
   setAnimation3D(simulation, actor, 'rate', rate)
   step(simulation, [])
   if (mix) step(simulation, [])
-  const matrices = actor.get(pose3D)!.matrices
-  const hand = jointWorld3D(figure.rig, matrices, 'handLeft', new Float32Array(16))
-  return { matrices, hand: Array.from(hand.slice(12, 15)), samples: actor.get(clips3D)!.layers[0]!.samples }
+  const matrices = actor.get(poseComponent)!.matrices
+  const hand = jointWorld(figure.rig, matrices, 'handLeft', new Float32Array(16))
+  return { matrices, hand: Array.from(hand.slice(12, 15)), samples: actor.get(clipComponent)!.layers[0]!.samples }
 }
 test('synchronized samples share phase across unequal clip lengths', async () => {
   const { samples, matrices } = await pose([], true)
-  expect(jointWorld3D(figure.rig, matrices, 'hips', new Float32Array(16))[12]).toBeCloseTo(2)
+  expect(jointWorld(figure.rig, matrices, 'hips', new Float32Array(16))[12]).toBeCloseTo(2)
   expect(samples?.map(({ ticks, speed, weight }) => [ticks * speed, weight])).toEqual([
     [1, 0.5],
     [2, 0.5],
@@ -360,7 +360,7 @@ test('two-bone corrections reach positions, subjects and sockets in file order',
 
 async function trackRun(spatial: boolean, fps: number) {
   const { plan } = await createEngine()
-    .add(spatial ? module3D({ looks: [plainLook3D()] }) : module2D())
+    .add(spatial ? module3D({ looks: [plainLook()] }) : module2D())
     .build()
   const track = {
     id: 'move',
@@ -377,8 +377,8 @@ async function trackRun(spatial: boolean, fps: number) {
     players: 1,
     seed: 2,
   })
-  giveFigures3D(new Map([['bendy', figure]]), hostOf(simulation.state))
-  const actor = spatial ? spawnFigure3D(simulation.entities, 'bendy') : simulation.spawn(sprite2D)
+  giveFigures(new Map([['bendy', figure]]), hostOf(simulation.state))
+  const actor = spatial ? spawnFigure(simulation.entities, 'bendy') : simulation.spawn(sprite2D)
   actor.add(position2D)
   const play = spatial ? playAnimation3D : playAnimation2D
   play(simulation, actor, file.id)
@@ -392,7 +392,7 @@ async function trackRun(spatial: boolean, fps: number) {
     step(simulation, [])
     trace.push(actor.get(position2D)!.x)
     while (drawn * ticksPerSecond < (i + 1) * fps) {
-      if (spatial) actor.get(pose3D)
+      if (spatial) actor.get(poseComponent)
       else clipPicture2D(simulation, actor)
       drawn++
     }
@@ -447,7 +447,7 @@ test('a sprite track changes only its named scene field and restores it on rollb
 
 test('a direct figure clip samples a seek from its layer position', async () => {
   const { plan } = await createEngine()
-    .add(module3D({ looks: [plainLook3D()] }))
+    .add(module3D({ looks: [plainLook()] }))
     .build()
   const track = {
     id: 'move',
@@ -459,13 +459,13 @@ test('a direct figure clip samples a seek from its layer position', async () => 
   }
   const source = { ...wave, propertyTracks: [track] }
   using simulation = createSimulation(plan, snapshotOf([source], { wave: source }, 0), { players: 1, seed: 2 })
-  giveFigures3D(new Map([['bendy', figure]]), hostOf(simulation.state))
-  const actor = spawnFigure3D(simulation.entities, 'bendy')
+  giveFigures(new Map([['bendy', figure]]), hostOf(simulation.state))
+  const actor = spawnFigure(simulation.entities, 'bendy')
   actor.add(position2D)
   playClip3D(simulation.entities, actor, 'wave', { ticks: 4, speed: 2 })
   step(simulation, [])
   expect(actor.get(position2D)!.x).toBe(8)
-  actor.get(clips3D)!.layers[0]!.ticks = 1
+  actor.get(clipComponent)!.layers[0]!.ticks = 1
   step(simulation, [])
   expect(actor.get(position2D)!.x).toBe(2)
 })
@@ -514,15 +514,15 @@ test('a 3D state emits the final frame in id order before the next frame zero', 
   const animation = animation3D.schema.parse({ ...deep, layers: finishing(last.id, ticksPerSecond) })
   const seen: string[] = []
   const { plan } = await createEngine()
-    .add(module3D({ looks: [plainLook3D()] }))
+    .add(module3D({ looks: [plainLook()] }))
     .observers(observe(clipMarker3D, (_, event) => seen.push(event.marker)))
     .build()
   using simulation = createSimulation(plan, snapshotOf([last, animation], { wave: last, gesture: animation }, 0), {
     players: 1,
     seed: 2,
   })
-  giveFigures3D(new Map([['bendy', figure]]), hostOf(simulation.state))
-  playAnimation3D(simulation, spawnFigure3D(simulation.entities, 'bendy'), 'gesture')
+  giveFigures(new Map([['bendy', figure]]), hostOf(simulation.state))
+  playAnimation3D(simulation, spawnFigure(simulation.entities, 'bendy'), 'gesture')
   step(simulation, [])
   step(simulation, [])
   expect(seen).toEqual(['zero', 'a', 'z', 'zero'])
@@ -532,7 +532,7 @@ test('direct playback matches the GLB clip on this model before another model', 
   const otherModel = { ...wave, id: 'other', source: { model: 'other', clip: 'Wave' } }
   const seen: string[] = []
   const { plan } = await createEngine()
-    .add(module3D({ looks: [plainLook3D()] }))
+    .add(module3D({ looks: [plainLook()] }))
     .observers(observe(clipMarker3D, (_, event) => seen.push(event.clip + ' ' + event.marker)))
     .build()
   using simulation = createSimulation(plan, snapshotOf([otherModel, wave], { other: otherModel, wave }, 0), {
@@ -540,11 +540,11 @@ test('direct playback matches the GLB clip on this model before another model', 
     seed: 2,
   })
   const { clips: _aliases, ...raw } = bendyFigure
-  giveFigures3D(
-    new Map([['bendy', checked(readFigure3D(raw, { body: model }, { body: 'body.glb' }))]]),
+  giveFigures(
+    new Map([['bendy', checked(readFigure(raw, { body: model }, { body: 'body.glb' }))]]),
     hostOf(simulation.state),
   )
-  const actor = spawnFigure3D(simulation.entities, 'bendy')
+  const actor = spawnFigure(simulation.entities, 'bendy')
   playClip3D(simulation.entities, actor, 'Wave')
   step(simulation, [])
   step(simulation, [])
@@ -559,15 +559,15 @@ test('the walk and the current clip reach the joint and its socket together', as
     rotation3D: { x: 0, y: 0, z: 0, w: 1 },
   }
   const seen: string[] = []
-  const walkLayer: PoseLayer3D = ({ positions }) => {
+  const walkLayer: PoseLayer = ({ positions }) => {
     positions[0] = 4
     seen.push('walk')
   }
   const { plan } = await createEngine()
-    .add(module3D({ looks: [plainLook3D()] }))
+    .add(module3D({ looks: [plainLook()] }))
     .systems({
       onTick: [
-        group('walk', [(simulation: Simulation) => stepFigures3D(simulation.entities, () => [walkLayer])], {
+        group('walk', [(simulation: Simulation) => stepFigures(simulation.entities, () => [walkLayer])], {
           phase: 'update',
         }),
       ],
@@ -575,28 +575,28 @@ test('the walk and the current clip reach the joint and its socket together', as
     .observers(observe(clipMarker3D, (_, event) => seen.push(event.marker)))
     .build()
   using simulation = createSimulation(plan, content, { players: 1, seed: 2 })
-  giveFigures3D(new Map([['bendy', { ...figure, sockets: [socket] }]]), hostOf(simulation.state))
-  const actor = spawnFigure3D(simulation.entities, 'bendy')
+  giveFigures(new Map([['bendy', { ...figure, sockets: [socket] }]]), hostOf(simulation.state))
+  const actor = spawnFigure(simulation.entities, 'bendy')
   const item = simulation.spawn(subjectName({ name: 'pouch' }))
-  attachTo3D(simulation, item, actor, 'belt')
+  attachTo(simulation, item, actor, 'belt')
   playAnimation3D(simulation, actor, 'gesture')
   setAnimation3D(simulation, actor, 'rate', ticksPerSecond / 4)
   setAnimation3D(simulation, actor, 'go', true)
   for (let tick = 0; tick < 3; tick++) step(simulation, [])
-  const joint = jointWorld3D(figure.rig, actor.get(pose3D)!.matrices, socket.joint, new Float32Array(16))
+  const joint = jointWorld(figure.rig, actor.get(poseComponent)!.matrices, socket.joint, new Float32Array(16))
   expect(joint[12]).toBeCloseTo(4)
   expect(joint[5]).toBeCloseTo(0.5625)
-  expect(item.get(pose3D)!.root).toEqual(Array.from(joint))
+  expect(item.get(poseComponent)!.root).toEqual(Array.from(joint))
   expect(seen).toEqual(['walk', 'zero', 'walk', 'one', 'a', 'b', 'walk'])
 })
 
 test.each([0, 3])('a fading clip keeps its outgoing speed of %i', async (speed) => {
   const { plan } = await createEngine()
-    .add(module3D({ looks: [plainLook3D()] }))
+    .add(module3D({ looks: [plainLook()] }))
     .build()
   using simulation = createSimulation(plan, content, { players: 1, seed: 2 })
-  giveFigures3D(new Map([['bendy', figure]]), hostOf(simulation.state))
-  const actor = spawnFigure3D(simulation.entities, 'bendy')
+  giveFigures(new Map([['bendy', figure]]), hostOf(simulation.state))
+  const actor = spawnFigure(simulation.entities, 'bendy')
   playAnimation3D(simulation, actor, 'gesture')
   setAnimation3D(simulation, actor, 'rate', speed)
   setAnimation3D(simulation, actor, 'go', true)
@@ -605,24 +605,24 @@ test.each([0, 3])('a fading clip keeps its outgoing speed of %i', async (speed) 
   setAnimation3D(simulation, actor, 'rate', 1)
   step(simulation, [])
   step(simulation, [])
-  expect(actor.get(clips3D)!.layers[0]!.previous?.ticks).toBe(speed)
+  expect(actor.get(clipComponent)!.layers[0]!.previous?.ticks).toBe(speed)
 })
 
-const walk: PoseLayer3D = ({ positions }) => {
+const walk: PoseLayer = ({ positions }) => {
   positions[0] = 0.25
 }
 
 test('a walk composes with blend corrections before tracks and final markers arrive in late', async () => {
   const seen: string[] = []
   const { plan } = await createEngine()
-    .add(module3D({ looks: [plainLook3D()] }))
+    .add(module3D({ looks: [plainLook()] }))
     .systems({
       onTick: [
         group(
           'walk',
           [
             (simulation: Simulation) => {
-              stepFigures3D(simulation.entities, () => [walk])
+              stepFigures(simulation.entities, () => [walk])
               seen.push('walk ' + simulation.query(position2D)[0]!.get(position2D)!.x)
             },
           ],
@@ -651,14 +651,14 @@ test('a walk composes with blend corrections before tracks and final markers arr
   using simulation = createSimulation(plan, snapshot, { players: 1, seed: 2 })
   const clips = new Map(figure.clips)
   clips.set('slow', clips.get('wave')!)
-  giveFigures3D(new Map([['bendy', { ...figure, clips }]]), hostOf(simulation.state))
-  const actor = spawnFigure3D(simulation.entities, 'bendy')
+  giveFigures(new Map([['bendy', { ...figure, clips }]]), hostOf(simulation.state))
+  const actor = spawnFigure(simulation.entities, 'bendy')
   actor.add(position2D)
   playAnimation3D(simulation, actor, 'gesture')
   step(simulation, [])
   step(simulation, [])
-  const { matrices } = actor.get(pose3D)!
-  expect(jointWorld3D(figure.rig, matrices, 'hips', new Float32Array(16))[12]).toBeCloseTo(0.25)
-  expect(jointWorld3D(figure.rig, matrices, 'handLeft', new Float32Array(16))[12]).toBeCloseTo(-1, 4)
+  const { matrices } = actor.get(poseComponent)!
+  expect(jointWorld(figure.rig, matrices, 'hips', new Float32Array(16))[12]).toBeCloseTo(0.25)
+  expect(jointWorld(figure.rig, matrices, 'handLeft', new Float32Array(16))[12]).toBeCloseTo(-1, 4)
   expect(seen).toEqual(['walk 0', 'start', 'walk 3', 'end', 'start'])
 })

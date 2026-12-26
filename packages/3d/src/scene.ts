@@ -1,71 +1,71 @@
-export { cutsceneCheck3D } from './camera-content/links.ts'
-export { lookNotes3D } from './look/notes.ts'
+export { cutsceneCheck } from './camera-content/links.ts'
+export { lookNotes } from './look/notes.ts'
 export * from './geometry/index.ts'
 export * from './cameras/projection.ts'
-export { cell3D } from './geometry/grid.ts'
-export { readGlb3D, type Model3D, type Mesh3D } from './models/model.ts'
-export { readModel3D, readSplats3D, type Splats3D } from './models/splats.ts'
-export { twoBone3D } from './geometry/two-bone.ts'
+export { cell } from './geometry/grid.ts'
+export { readGlb, type Model, type Mesh } from './models/model.ts'
+export { readModel, readSplats, type Splats } from './models/splats.ts'
+export { twoBone } from './geometry/two-bone.ts'
 export * from './scene/schema-entry.ts'
 export * from './scene/resolve-entry.ts'
-export { cameraCheck3D, sceneCameras3D } from './camera-content/scene.ts'
-export { sceneCheck3D } from './scene/check.ts'
+export { cameraCheck, sceneCameras } from './camera-content/scene.ts'
+export { sceneCheck } from './scene/check.ts'
 export * from './cameras/options.ts'
-export { controls3D, missingControls3D } from './cameras/controls.ts'
+export { controls, missingControls } from './cameras/controls.ts'
 export * from './cameras/angles-entry.ts'
-export { readLook3D, lookTurns3D, type LookInput3D } from './cameras/look.ts'
-export { readSkin3D, type Skin3D, type SkinModel3D } from './models/skins.ts'
-export { readClips3D, type RawClip3D } from './models/clips.ts'
-export { humanJoints3D, type BoneMap3D, type HumanBone3D } from './rig/human.ts'
-export { boneNames3D, humanoidBoneNames3D, type BoneNames3D } from './rig/names.ts'
-export { jointLimit3D } from './geometry/rows.ts'
-export { attachTo3D, detach3D, socketPose3D } from './figure-content/sockets.ts'
-export { rig3D, readRig3D, remapJoints3D, type RigJoint3D, type Rig3D } from './rig/rig.ts'
-export { bindClip3D, type Clip3D, type ClipTrack3D } from './rig/clips.ts'
-export { strideLayer3D, pose3D, clips3D, poseFigure3D, clipLayer3D, jointWorld3D } from './rig/pose.ts'
-export type { LocalPose3D, PoseLayer3D, ClipLayer3D } from './rig/pose.ts'
-import { figureKinds3D as figures } from './figure-content/schema.ts'
+export { readLook, lookTurns, type LookInput } from './cameras/look.ts'
+export { readSkin, type Skin, type SkinModel } from './models/skins.ts'
+export { readClips, type RawClip } from './models/clips.ts'
+export { humanJoints, type BoneMap, type HumanBone } from './rig/human.ts'
+export { boneNames, humanoidBoneNames, type BoneNames } from './rig/names.ts'
+export { jointLimit } from './geometry/rows.ts'
+export { attachTo, detach, socketPose } from './figure-content/sockets.ts'
+export { rig, readRig, remapJoints, type RigJoint, type Rig } from './rig/rig.ts'
+export { bindClip, type Clip3D, type ClipTrack } from './rig/clips.ts'
+export { strideLayer, pose, clips, poseFigure, clipLayer, jointWorld } from './rig/pose.ts'
+export type { LocalPose, PoseLayer, ClipLayer } from './rig/pose.ts'
+import { figureKinds as figures } from './figure-content/schema.ts'
 import { motionKinds3D } from './figure-content/motion.ts'
-export { figure3D, type BoneSocket3D, type FigureFile3D } from './figure-content/schema.ts'
-export type { PoseFile3D, ClipFile3D } from './figure-content/motion.ts'
-export const figureKinds3D = { ...figures, ...motionKinds3D }
-export { readFigure3D, loadFigures3D, type Figure3D, type Figures3D } from './figure-content/read.ts'
-export { giveFigures3D, stepFigures3D, spawnFigure3D } from './figure-content/play.ts'
-export { playClip3D, placeFigure3D, type FigurePlacement3D } from './figure-content/play.ts'
-export { figureCheck3D, figureModelProblems3D } from './figure-content/check.ts'
+export { figure, type BoneSocket, type FigureFile } from './figure-content/schema.ts'
+export type { PoseFile, ClipFile } from './figure-content/motion.ts'
+export const figureKinds = { ...figures, ...motionKinds3D }
+export { readFigure, loadFigures, type Figure, type Figures } from './figure-content/read.ts'
+export { giveFigures, stepFigures, spawnFigure } from './figure-content/play.ts'
+export { playClip3D, placeFigure, type FigurePlacement } from './figure-content/play.ts'
+export { figureCheck, figureModelProblems } from './figure-content/check.ts'
 export {
-  createPoseSolver3D,
-  poseSolverLayer3D,
-  type PoseSolverSettings3D,
-  type PoseSolverState3D,
-  type PoseIntent3D,
+  createPoseSolver,
+  poseSolverLayer,
+  type PoseSolverSettings,
+  type PoseSolverState,
+  type PoseIntent,
 } from './pose/solver.ts'
-export { fadeSweep3D } from './cameras/sweep.ts'
-export { cameraSweep3D } from './cameras/collision.ts'
-export { springArm3D, type SpringArm3D } from './cameras/arm.ts'
-export { effects3D, effectKinds3D, type EffectFile3D } from './effects/schema.ts'
-export { readEffects3D, type EffectSettings3D } from './effects/settings.ts'
+export { fadeSweep } from './cameras/sweep.ts'
+export { cameraSweep } from './cameras/collision.ts'
+export { springArm, type SpringArm } from './cameras/arm.ts'
+export { effects, effectKinds, type EffectFile } from './effects/schema.ts'
+export { readEffects, type EffectSettings } from './effects/settings.ts'
 export * from './camera-modes/index.ts'
 export * from './effects/scene.ts'
 import { makeEffectCheck3D } from './effects/check.ts'
-import { areaAt3D } from './light/areas.ts'
-export { areaAt3D, regionDepth3D, modeAt3D } from './light/areas.ts'
-export const effectCheck3D = makeEffectCheck3D(areaAt3D)
-export { type AimTarget3D, cameraCommand3D } from './cameras/aim.ts'
-export { fadeable3D, aimTargets3D, cameraComponents3D } from './cameras/targets.ts'
+import { areaAt } from './light/areas.ts'
+export { areaAt, regionDepth, modeAt } from './light/areas.ts'
+export const effectCheck = makeEffectCheck3D(areaAt)
+export { type AimTarget, cameraCommand } from './cameras/aim.ts'
+export { fadeable, aimTargets, cameraComponents } from './cameras/targets.ts'
 export * from './light/retro.ts'
 export * from './camera-modes/orbit.ts'
-export { wallFade3D, type WallFades3D } from './cameras/fade.ts'
-export { builtScene3D } from './light/built-scene.ts'
-export { readBuiltScene3D } from './built-scene/read.ts'
-export type { BuiltMesh3D, BuiltScene3D } from './built-scene/types.ts'
-export { readLightField3D, irradianceAt3D, harmonics3D, type LightField3D } from './light/field.ts'
-export { surfaceMaterial3D, surfaceMaterials3D } from './built-scene/material.ts'
+export { wallFade, type WallFades } from './cameras/fade.ts'
+export { builtScene } from './light/built-scene.ts'
+export { readBuiltScene } from './built-scene/read.ts'
+export type { BuiltMesh, BuiltScene } from './built-scene/types.ts'
+export { readLightField, irradianceAt, harmonics, type LightField } from './light/field.ts'
+export { surfaceMaterial, surfaceMaterials } from './built-scene/material.ts'
 export * from './look/grade.ts'
 
 export * from './look/appearance-settings.ts'
 export * from './figure-draw/index.ts'
-export { isFigureBatch3D, type FigureBatch3D } from './draw/figure.ts'
+export { isFigureBatch, type FigureBatch } from './draw/figure.ts'
 export * from './scene/sectors.ts'
 export {
   signedArea2D,
@@ -80,13 +80,13 @@ export {
   onSegment as onSegment2D,
 } from './scene/loops.ts'
 
-export { cameraFades3D, type CameraDirector3D, cameraRig3D, useCamera3D, releaseCamera3D } from './camera-rig/rig.ts'
+export { cameraFades, type CameraDirector3D, cameraRig3D, useCamera3D, releaseCamera3D } from './camera-rig/rig.ts'
 export {
   animation3D,
   type AnimationFile3D,
-  type BlendSpace3D,
-  type SkeletonModifier3D,
-  type ModifierTarget3D,
+  type BlendSpace,
+  type SkeletonModifier,
+  type ModifierTarget,
   playAnimation3D,
   setAnimation3D,
   clipMarker3D,
@@ -99,4 +99,4 @@ export {
   type Interact3D,
 } from '@automataframework/core'
 
-export { blendWeights3D } from './animation/blend.ts'
+export { blendWeights } from './animation/blend.ts'

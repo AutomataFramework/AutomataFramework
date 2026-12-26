@@ -1,5 +1,5 @@
 import { shadowShapes } from './occluders.ts'
-import type { ResolvedScene3D } from '../../scene/resolve.ts'
+import type { ResolvedScene } from '../../scene/resolve.ts'
 import {
   rendererHost,
   sceneLighting,
@@ -11,7 +11,7 @@ import {
 } from '@automataframework/core'
 import { defaultShot3D } from '../../cameras/camera.ts'
 import { commands3D, queue } from '../../draw/commands.ts'
-import { lightSchema3D } from '../../materials/light.ts'
+import { lightSchema } from '../../materials/light.ts'
 import type { selectLook3D } from '../pipelines/select.ts'
 
 function camera({ area: { left, top, width, height }, front, back }: CardFrame2D) {
@@ -19,7 +19,7 @@ function camera({ area: { left, top, width, height }, front, back }: CardFrame2D
     y = -top - height / 2
   const z = Math.max(2, front + 1)
   const far = z - Math.min(0, back) + 1
-  const shot: import('../../cameras/camera.ts').Shot3D = {
+  const shot: import('../../cameras/camera.ts').Shot = {
     position3D: { x, y, z },
     target3D: { x, y, z: 0 },
     near: 0,
@@ -47,7 +47,7 @@ function camera({ area: { left, top, width, height }, front, back }: CardFrame2D
 }
 
 function stageLight({ component, position3D }: CardFrame2D['lights'][number]) {
-  const light = lightSchema3D.parse(component)
+  const light = lightSchema.parse(component)
   if (light.type === 'sun') return light
   const offset = light.position3D
   return {
@@ -71,7 +71,7 @@ export function stageView(renderer: Renderer, pipelines: ReturnType<typeof selec
   let lightOf = stageLight
   return {
     finish: source?.finish,
-    lights(simulation: SimulationView, scene?: ResolvedScene3D) {
+    lights(simulation: SimulationView, scene?: ResolvedScene) {
       const { flicker } = simulation.shared(sceneLighting)
       const key = rendererHost(renderer).hitFlash ? 'normal' : 'reduced'
       lightOf = (item) => {

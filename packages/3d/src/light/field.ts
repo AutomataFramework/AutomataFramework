@@ -1,6 +1,6 @@
-import { normalize3D, subtract3D, dot3D, type Vector3D } from '@automataframework/core'
+import { normalize3D, subtract3D, dot, type Vector3D } from '@automataframework/core'
 
-export type LightField3D = {
+export type LightField = {
   indirectCoefficients?: Float32Array
   lightmaps?: Record<string, Uint8Array>
   hash: Uint8Array
@@ -11,7 +11,7 @@ export type LightField3D = {
   bentNormals: Int8Array
 }
 // Real orthonormal basis, bands zero through two.
-export function harmonics3D({ x, y, z }: Vector3D) {
+export function harmonics({ x, y, z }: Vector3D) {
   return [
     0.2820947918,
     0.4886025119 * y,
@@ -26,7 +26,7 @@ export function harmonics3D({ x, y, z }: Vector3D) {
 }
 const invalid = () => new Error('Invalid baked light data.')
 
-export function readLightField3D(bytes: Uint8Array, expectedHash?: Uint8Array): LightField3D {
+export function readLightField(bytes: Uint8Array, expectedHash?: Uint8Array): LightField {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length)
   if (bytes.length < 52 || view.getUint32(32) !== 0x4c495445 || ![1, 2].includes(view.getUint32(36, true)))
     throw invalid()
@@ -85,8 +85,8 @@ export function readLightField3D(bytes: Uint8Array, expectedHash?: Uint8Array): 
   }
   return { ...field, lightmaps, indirectCoefficients }
 }
-export function irradianceAt3D(
-  field: LightField3D,
+export function irradianceAt(
+  field: LightField,
   position3D: Vector3D,
   normal3D: Vector3D,
   key: string | { from: string; to: string; mix: number } = field.sunKeys[0]!,
@@ -94,7 +94,7 @@ export function irradianceAt3D(
   const nearest: { index: number; distance: number }[] = []
   for (const [index, point] of field.positions3D.entries()) {
     const delta = subtract3D(point, position3D)
-    const distance = dot3D(delta, delta)
+    const distance = dot(delta, delta)
     if (nearest.length === 8 && distance >= nearest[7]!.distance) continue
     nearest.push({ index, distance })
     nearest.sort((a, b) => a.distance - b.distance)
@@ -104,7 +104,7 @@ export function irradianceAt3D(
       break
     }
   }
-  const basis = harmonics3D(normalize3D(normal3D))
+  const basis = harmonics(normalize3D(normal3D))
   function evaluate(name: string) {
     const slot = field.sunKeys.indexOf(name)
     if (slot < 0) throw Error('Unknown sun key.')

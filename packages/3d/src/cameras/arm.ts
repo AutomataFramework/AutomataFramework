@@ -1,11 +1,11 @@
 import { springToward, secondsFromTicks, type Vector3D, type WorldQuery3D } from '@automataframework/core'
-import { cameraSweep3D } from './collision.ts'
-import type { CameraSettings3D, CameraTarget3D } from '../camera-content/settings.ts'
+import { cameraSweep } from './collision.ts'
+import type { CameraSettings, CameraTarget } from '../camera-content/settings.ts'
 
-type Shoulder = CameraSettings3D['shoulder']
-export type SpringArm3D = { tier: keyof Shoulder['tiers']; length: number; velocity: number; extendedReach?: number }
+type Shoulder = CameraSettings['shoulder']
+export type SpringArm = { tier: keyof Shoulder['tiers']; length: number; velocity: number; extendedReach?: number }
 
-function extend(arm: SpringArm3D, target: number) {
+function extend(arm: SpringArm, target: number) {
   const spring = springToward(
     { value: arm.length, velocity: arm.velocity },
     target,
@@ -17,11 +17,11 @@ function extend(arm: SpringArm3D, target: number) {
 }
 
 /** Advance one tick from the pivot along the camera's backward unit vector. */
-export function springArm3D(
-  arm: SpringArm3D,
+export function springArm(
+  arm: SpringArm,
   pivot3D: Vector3D,
   backward3D: Vector3D,
-  target: Pick<CameraTarget3D, 'body'>,
+  target: Pick<CameraTarget, 'body'>,
   query: WorldQuery3D | null,
   { tiers, armRadius, armMask, armLeast, give, restTier }: Shoulder,
   fadeable: readonly string[] = [],
@@ -36,7 +36,7 @@ export function springArm3D(
     y: pivot3D.y + backward3D.y * reach,
     z: pivot3D.z + backward3D.z * reach,
   }
-  const { hit, distance } = cameraSweep3D(
+  const { hit, distance } = cameraSweep(
     query,
     pivot3D,
     wanted3D,

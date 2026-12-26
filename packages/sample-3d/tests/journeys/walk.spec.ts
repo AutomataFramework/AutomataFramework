@@ -1,4 +1,4 @@
-import { bakeModel3D } from '../../../3d/src/bake.ts'
+import { bakeModel } from '../../../3d/src/bake.ts'
 import { test, expect } from '@playwright/test'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -9,7 +9,7 @@ import { open, padStandIn, stickPush, screenIs } from '../../../shell/tests/lib/
 
 test('G3D-8 walk the quay and look around', async ({ page }, info) => {
   const root = mkdtempSync(join(tmpdir(), 'yard-'))
-  await buildSample(root, bakeModel3D)
+  await buildSample(root, bakeModel)
   const server = await serve(root)
   try {
     const errors: string[] = []

@@ -1,11 +1,11 @@
 import { Matrix4, Box3 } from 'three/webgpu'
 import { figureOffset } from '../shaders/shared/layout.ts'
 import { meshHit } from './tree.ts'
-import type { Ray3D, RayCollision3D } from '../primitives/rays.ts'
-import type { DrawList3D } from '../draw/list.ts'
+import type { Ray, RayCollision } from '../primitives/rays.ts'
+import type { DrawList } from '../draw/list.ts'
 import { spriteBatch } from '../sprites/batch.ts'
 import { heldGeometry } from '../figure-draw/render/geometry.ts'
-export function meshRays(draws: DrawList3D, inverse: Matrix4) {
+export function meshRays(draws: DrawList, inverse: Matrix4) {
   const objects = new Map<number, { vertices: Float32Array; model: Matrix4 }[]>()
   function add(owner: number, vertices: Float32Array, model: Matrix4) {
     const parts = objects.get(owner) ?? []
@@ -30,8 +30,8 @@ export function meshRays(draws: DrawList3D, inverse: Matrix4) {
       add(instances[start + 15]!, geometry.vertices, matrix)
     }
   }
-  function hitOwner(ray: Ray3D, owner: number) {
-    let nearest: RayCollision3D = null
+  function hitOwner(ray: Ray, owner: number) {
+    let nearest: RayCollision = null
     for (const { vertices, model } of objects.get(owner) ?? []) {
       const geometry = heldGeometry.get(vertices)
       if (!geometry) continue

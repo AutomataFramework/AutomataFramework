@@ -1,14 +1,14 @@
 import { expect, test } from 'bun:test'
 import { secondsFromTicks, type WorldQuery3D } from '@automataframework/core'
-import { cameras3D, springArm3D, type SpringArm3D } from '../../../src/scene.ts'
+import { cameras3D, springArm, type SpringArm } from '../../../src/scene.ts'
 import { wall, world3D } from '../../lib/world.ts'
 
 const { shoulder } = cameras3D({ shoulder: { restTier: 'far', tiers: { near: 1.5, middle: 3.5, far: 6 } } })
 const backward3D = { x: 0, y: 0, z: 1 }
 const open = world3D([])
-const far = (): SpringArm3D => ({ tier: 'far', length: 6, velocity: 0 })
-function step(arm: SpringArm3D, query: WorldQuery3D | null, x = 0) {
-  return springArm3D(arm, { x, y: 0, z: 0 }, backward3D, { body: 'player' }, query, shoulder)
+const far = (): SpringArm => ({ tier: 'far', length: 6, velocity: 0 })
+function step(arm: SpringArm, query: WorldQuery3D | null, x = 0) {
+  return springArm(arm, { x, y: 0, z: 0 }, backward3D, { body: 'player' }, query, shoulder)
 }
 
 test('CAM-10 the arm pulls in on contact and stays in front throughout the walk', () => {
@@ -69,7 +69,7 @@ test('a standalone arm with explicit extra reach recovers that reach after a wal
   const arm = far()
   const defaults = cameras3D().shoulder
   const move = (query: WorldQuery3D) =>
-    springArm3D(arm, { x: 0, y: 0, z: 0 }, backward3D, { body: 'player' }, query, defaults)
+    springArm(arm, { x: 0, y: 0, z: 0 }, backward3D, { body: 'player' }, query, defaults)
   expect(move(world3D([wall('hall', 4)])).length).toBeCloseTo(3.4)
   for (let tick = 0; tick < 120; tick++) move(open)
   expect(arm.length).toBeCloseTo(6, 6)

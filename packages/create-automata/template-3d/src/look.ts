@@ -1,6 +1,6 @@
 import type { Module, Renderer, Simulation, SimulationView } from '@automataframework/core'
 import { effect, takeEffects, wasPressed } from '@automataframework/core'
-import { render3D } from '@automataframework/3d'
+import { render } from '@automataframework/3d'
 
 const switchLook = effect<true>('switch look')
 
@@ -10,7 +10,7 @@ function askForLook(simulation: Simulation) {
 }
 
 function changeLook(simulation: SimulationView, renderer: Renderer) {
-  const stage = renderer.shared(render3D)
+  const stage = renderer.shared(render)
   for (let presses = takeEffects(simulation, switchLook).length; presses > 0; presses--)
     stage.looks?.choose(stage.looks.current() === 'modern' ? 'vintage' : 'modern')
 }
@@ -22,7 +22,7 @@ export const styleButton: Module = {
     engine.shared(switchLook).systems({ onTick: [askForLook], onPrepare: [changeLook] })
   },
   async openRenderer(renderer) {
-    const stage = renderer.shared(render3D)
+    const stage = renderer.shared(render)
     stage.hudValues = () => ({ look: stage.looks!.current() })
   },
 }

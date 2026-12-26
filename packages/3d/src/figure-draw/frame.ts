@@ -1,11 +1,11 @@
 import type { SimulationHost } from '@automataframework/core'
-import { isFigureBatch3D, type DrawList3D, type Shot3D } from '../draw/list.ts'
+import { isFigureBatch, type DrawList, type Shot } from '../draw/list.ts'
 import { draws } from './submit.ts'
-import { updateFigure3D } from './api.ts'
+import { updateFigure } from './api.ts'
 
-export type { CameraView3D } from '../cameras/camera.ts'
-export type FrameDraws3D = { readonly camera: Shot3D; readonly figures: readonly FigureDraw3D[] }
-export type FigureDraw3D = {
+export type { CameraView } from '../cameras/camera.ts'
+export type FrameDraws = { readonly camera: Shot; readonly figures: readonly FigureDraw[] }
+export type FigureDraw = {
   readonly figure: string
   readonly layer: number
   readonly layerMask: number
@@ -14,11 +14,11 @@ export type FigureDraw3D = {
   setColours(colours: Uint8Array): void
 }
 
-export function frameDraws3D(own: SimulationHost, frame: DrawList3D, camera: Shot3D): FrameDraws3D {
-  const figures: FigureDraw3D[] = []
+export function frameDraws3D(own: SimulationHost, frame: DrawList, camera: Shot): FrameDraws {
+  const figures: FigureDraw[] = []
   for (const group of [frame.solid, ...frame.faded, { draws: frame.raw ?? [] }]) {
     for (const batch of group.draws) {
-      if (!isFigureBatch3D(batch)) continue
+      if (!isFigureBatch(batch)) continue
       const { figure, layer, layerMask, tag, regionBuffer: regions } = batch
       figures.push({
         figure,
@@ -27,7 +27,7 @@ export function frameDraws3D(own: SimulationHost, frame: DrawList3D, camera: Sho
         regions,
         ...(tag && typeof tag === 'object' ? { tag } : {}),
         setColours: (colors) =>
-          updateFigure3D(own, figure, { part: draws(own).get(figure)!.parts.indexOf(batch.geometry), colors }),
+          updateFigure(own, figure, { part: draws(own).get(figure)!.parts.indexOf(batch.geometry), colors }),
       })
     }
   }

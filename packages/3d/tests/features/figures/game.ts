@@ -1,7 +1,7 @@
 import { fixtureRenderer } from '../../lib/renderer.ts'
 import { hostOf, createSimulationHost, type Manifest, type Game, newState, drawFrame } from '@automataframework/core'
-import { drawFigure3D, camera3D, clear3D, drawModel3D } from '../../../src/index.ts'
-import { stepFigures3D, spawnFigure3D, playClip3D, pose3D, clips3D, projection3D } from '../../../src/scene.ts'
+import { drawFigure, camera, clear3D, drawModel } from '../../../src/index.ts'
+import { stepFigures, spawnFigure, playClip3D, pose, clips, projection } from '../../../src/scene.ts'
 import { loadFigureDraws3D } from '../../../src/figure-draw/figures.ts'
 import { manifest } from '../../lib/blockout/game.ts'
 import { drawing3D, referenceBackend3D } from '../../lib/reference-backend.ts'
@@ -18,25 +18,25 @@ export const settings: Manifest = {
 export function scene(frame: { ticks: number; crate?: number; distance?: number }): Game<number> {
   return {
     init(_, world) {
-      playClip3D(world, spawnFigure3D(world, 'hero'), 'Wave')
+      playClip3D(world, spawnFigure(world, 'hero'), 'Wave')
       return 0
     },
     update: (state) => state,
     draw({ world }) {
       const own = hostOf(world)
-      const entity = world.queryFirst(pose3D)!
-      entity.get(clips3D)!.layers[0]!.ticks = frame.ticks - 1
-      stepFigures3D(world)
+      const entity = world.queryFirst(pose)!
+      entity.get(clips)!.layers[0]!.ticks = frame.ticks - 1
+      stepFigures(world)
       clear3D(fixtureRenderer(own), '#233248')
-      camera3D(fixtureRenderer(own), {
+      camera(fixtureRenderer(own), {
         position3D: { x: 0, y: 1, z: frame.distance ?? 3.5 },
         target3D: { x: 0, y: 1, z: 0 },
         near: 0.5,
         far: 12,
       })
-      drawFigure3D(fixtureRenderer(own), 'hero', entity.get(pose3D)!, { owner: 82, colour: '#ffeedd' })
+      drawFigure(fixtureRenderer(own), 'hero', entity.get(pose)!, { owner: 82, colour: '#ffeedd' })
       if (frame.crate)
-        drawModel3D(fixtureRenderer(own), 'crate', { position3D: { x: 0, y: 0.5, z: frame.crate }, owner: 41 })
+        drawModel(fixtureRenderer(own), 'crate', { position3D: { x: 0, y: 0.5, z: frame.crate }, owner: 41 })
     },
   }
 }
@@ -52,10 +52,7 @@ export async function reference(read: (path: string) => Promise<Blob>, backend =
     time.ticks = ticks
     frame.begin()
     drawFrame(game, state)
-    frame.render(
-      projection3D(frame.drawing.shot, settings.size, { left: 0, top: 0, right: 320, bottom: 180 }),
-      () => {},
-    )
+    frame.render(projection(frame.drawing.shot, settings.size, { left: 0, top: 0, right: 320, bottom: 180 }), () => {})
     return backend.readTargets()
   }
 }

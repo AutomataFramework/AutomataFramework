@@ -1,4 +1,4 @@
-export type BuiltMesh3D = {
+export type BuiltMesh = {
   positions: Float32Array
   normals: Float32Array
   tangents: Float32Array
@@ -12,4 +12,4 @@ export type BuiltMesh3D = {
   condition?: 'pristine' | 'weathered' | 'worn'
   owner: number
 }
-export type BuiltScene3D = { meshes: readonly BuiltMesh3D[]; opacity?: (owner: number) => number }
+export type BuiltScene = { meshes: readonly BuiltMesh[]; opacity?: (owner: number) => number }

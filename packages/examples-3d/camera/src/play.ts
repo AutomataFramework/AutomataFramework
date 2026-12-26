@@ -20,8 +20,8 @@ export async function play(readAsset: ReadAsset, orbit: boolean) {
         : { boxAcross: 0.12, boxAlong: 0.12, leadSeconds: 0.03 },
     orbit: { distance: 4.6, pitch: 0, pitchHigh: 12 },
   })
-  const shoulder = scene.createShoulderCamera3D(settings),
-    around = scene.createOrbitCamera3D(settings)
+  const shoulder = scene.createShoulderCamera(settings),
+    around = scene.createOrbitCamera(settings)
   const followCamera = { fades: {} as Readonly<Record<string, number>> }
   const camera = follow ? followCamera : orbit ? around : shoulder
   const {
@@ -56,11 +56,11 @@ export async function play(readAsset: ReadAsset, orbit: boolean) {
       const world = simulation.entities
       direction = 0
       Object.assign(position3D, stagePlace3D(simulation, 'watchman'))
-      Object.assign(shoulder, scene.createShoulderCamera3D(settings))
-      Object.assign(around, scene.createOrbitCamera3D(settings))
+      Object.assign(shoulder, scene.createShoulderCamera(settings))
+      Object.assign(around, scene.createOrbitCamera(settings))
       init(simulation)
-      scene.spawnFigure3D(world, id, { position3D })
-      scene.stepFigures3D(world)
+      scene.spawnFigure(world, id, { position3D })
+      scene.stepFigures(world)
       return { status: 'statusReady' }
     },
     systems: {
@@ -73,13 +73,13 @@ export async function play(readAsset: ReadAsset, orbit: boolean) {
           if (direction * position3D.x >= 3.5) {
             direction = 0
           }
-          const entity = [...simulation.entities.query(scene.pose3D)][0]!
+          const entity = [...simulation.entities.query(scene.pose)][0]!
           const facing = !orbit && !direction ? Math.PI / 2 : (direction * Math.PI) / 4
-          scene.placeFigure3D(entity, {
+          scene.placeFigure(entity, {
             position3D,
             rotation3D: { x: 0, y: Math.sin(facing), z: 0, w: Math.cos(facing) },
           })
-          scene.stepFigures3D(simulation.entities, () => [
+          scene.stepFigures(simulation.entities, () => [
             ({ rotations }, rig) => {
               for (const [i, joint] of rig.joints.entries()) {
                 if (!joint.name.startsWith('upperLeg')) continue
@@ -102,16 +102,16 @@ export async function play(readAsset: ReadAsset, orbit: boolean) {
           const controls = {
             target,
             fadeable,
-            look: scene.readLook3D(simulation),
+            look: scene.readLook(simulation),
             recenter: core.wasPressed(simulation, 'recenter'),
           }
           if (follow) {
             Object.assign(simulation.shared(watchman).position3D, position3D)
             scene.cameraRig3D(simulation, 'follow', worldQuery3D(simulation))
           } else if (orbit)
-            scene.updateOrbitCamera3D(simulation, around, controls, worldQuery3D(simulation), gameTick(state), settings)
+            scene.updateOrbitCamera(simulation, around, controls, worldQuery3D(simulation), gameTick(state), settings)
           else
-            scene.updateShoulderCamera3D(
+            scene.updateShoulderCamera(
               simulation,
               shoulder,
               controls,
@@ -124,14 +124,14 @@ export async function play(readAsset: ReadAsset, orbit: boolean) {
       ],
       onPrepare: [
         (simulation, renderer) => {
-          if (follow) followCamera.fades = studio.drawnCameraFades3D(renderer)
+          if (follow) followCamera.fades = studio.drawnCameraFades(renderer)
           else {
-            const shot = orbit ? scene.orbitShot3D(around, settings) : scene.shoulderShot3D(shoulder, settings)
+            const shot = orbit ? scene.orbitShot(around, settings) : scene.shoulderShot(shoulder, settings)
             shot.position3D.y = Math.max(0.3, shot.position3D.y)
-            studio.camera3D(renderer, shot)
+            studio.camera(renderer, shot)
           }
           draw(renderer, simulation)
-          studio.drawFigure3D(renderer, id, [...simulation.query(scene.pose3D)][0]!.get(scene.pose3D)!, {
+          studio.drawFigure(renderer, id, [...simulation.query(scene.pose)][0]!.get(scene.pose)!, {
             owner: 60001,
           })
         },

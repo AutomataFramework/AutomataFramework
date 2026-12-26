@@ -10,14 +10,14 @@ import {
   step,
 } from '@automataframework/core'
 import {
-  giveFigures3D,
-  readFigure3D,
-  readGlb3D,
-  rig3D,
-  pose3D,
-  clips3D,
-  stepFigures3D,
-  spawnFigure3D,
+  giveFigures,
+  readFigure,
+  readGlb,
+  rig,
+  pose,
+  clips,
+  stepFigures,
+  spawnFigure,
   playClip3D,
 } from '../../../src/scene.ts'
 import { game } from '../../fixtures/figure-game/game.ts'
@@ -25,12 +25,12 @@ import { bendyFigure } from '../../fixtures/figures/bendy.ts'
 import { bendy, checked } from '../../lib/figure-fixture.ts'
 import { glb } from '../../lib/glb.ts'
 
-const model = checked(readGlb3D('body.glb', glb(bendy())))
-const figure = checked(readFigure3D(bendyFigure, { body: model }, { body: 'body.glb' }))
+const model = checked(readGlb('body.glb', glb(bendy())))
+const figure = checked(readFigure(bendyFigure, { body: model }, { body: 'body.glb' }))
 const figures = new Map([['bendy', figure]])
 test('FIG-18 and FIG-19 hand crosses the switch and a mid-wave save continues identically', () => {
   const own = createSimulationHost()
-  giveFigures3D(figures, own)
+  giveFigures(figures, own)
   let state = newState(game, { players: 1, seed: 1 }, own)
   const advance = (count: number) => {
     for (let i = 0; i < count; i++) state = step(game, state, [])
@@ -52,33 +52,33 @@ test('FIG-18 and FIG-19 hand crosses the switch and a mid-wave save continues id
 test('FIG-19 and FIG-20 replacement, isolation, placement and stale saved joints', () => {
   const first = createSimulationHost(),
     second = createSimulationHost()
-  giveFigures3D(figures, first)
-  giveFigures3D(new Map([['other', { ...figure, id: 'other' }]]), second)
-  const original = spawnFigure3D(first.world, 'bendy', { position3D: { x: 2, y: 0, z: 0 } })
+  giveFigures(figures, first)
+  giveFigures(new Map([['other', { ...figure, id: 'other' }]]), second)
+  const original = spawnFigure(first.world, 'bendy', { position3D: { x: 2, y: 0, z: 0 } })
   playClip3D(first.world, original, 'wave', { ticks: 60 })
-  original.get(rig3D)!.joints = ['old']
-  original.get(pose3D)!.matrices = [1]
+  original.get(rig)!.joints = ['old']
+  original.get(pose)!.matrices = [1]
   const saved = JSON.parse(JSON.stringify(snapshot(first.world)))
   expect(restore(first.world, saved)).toEqual({ ok: true })
-  const entity = first.world.queryFirst(rig3D)!
-  stepFigures3D(first.world)
-  expect(entity.get(rig3D)!.joints).toEqual(figure.rig.joints.map((joint) => joint.name))
-  expect(entity.get(pose3D)!.matrices).toHaveLength(112)
-  expect(entity.get(pose3D)!.root[12]).toBe(2)
-  expect(entity.get(clips3D)!.layers[0]!.ticks).toBe(60)
+  const entity = first.world.queryFirst(rig)!
+  stepFigures(first.world)
+  expect(entity.get(rig)!.joints).toEqual(figure.rig.joints.map((joint) => joint.name))
+  expect(entity.get(pose)!.matrices).toHaveLength(112)
+  expect(entity.get(pose)!.root[12]).toBe(2)
+  expect(entity.get(clips)!.layers[0]!.ticks).toBe(60)
   for (const replacement of [new Map([['other', figure]]), new Map()]) {
-    giveFigures3D(figures, first)
-    giveFigures3D(replacement, first)
-    expect(() => stepFigures3D(first.world)).toThrow(
+    giveFigures(figures, first)
+    giveFigures(replacement, first)
+    expect(() => stepFigures(first.world)).toThrow(
       'This game steps the figure "bendy", but it was not loaded. List its figure3D file in automata.json.',
     )
   }
-  spawnFigure3D(second.world, 'other')
-  stepFigures3D(second.world)
+  spawnFigure(second.world, 'other')
+  stepFigures(second.world)
   first.destroy()
   second.destroy()
 })
 test('no clip list keeps every animation under its own name', () => {
-  const all = checked(readFigure3D({ ...bendyFigure, clips: undefined }, { body: model }, { body: 'body.glb' }))
+  const all = checked(readFigure({ ...bendyFigure, clips: undefined }, { body: model }, { body: 'body.glb' }))
   expect([...all.clips.keys()]).toEqual(['Wave', 'Nod'])
 })

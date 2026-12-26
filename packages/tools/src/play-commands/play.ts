@@ -41,16 +41,16 @@ export async function loadCode(cwd: string, reportDevelopment?: Io['say']): Prom
   const reader = await readerFor(cwd)
   const { manifest } = loaded.value
   if (manifest.content.some((entry) => entry.kind === 'figure3D')) {
-    if (!reader?.loadFigures3D || !reader.giveFigures3D)
+    if (!reader?.loadFigures || !reader.giveFigures)
       return problem(
         'public/automata.json',
         'This game lists a figure3D file.',
         'Add @automataframework/3d beside the game.',
       )
-    const figures = await reader.loadFigures3D(manifest, (path) => readFile(join(cwd, 'public', path)))
+    const figures = await reader.loadFigures(manifest, (path) => readFile(join(cwd, 'public', path)))
     if (!figures.ok) return fail(figures.problems.map((found) => ({ ...found, file: 'public/' + found.file })))
-    reader.giveFigures3D(figures.value, host)
-  } else reader?.giveFigures3D?.(new Map(), host)
+    reader.giveFigures(figures.value, host)
+  } else reader?.giveFigures?.(new Map(), host)
   const file = join(cwd, 'src', 'game.ts')
   const fix = 'Put the game in src/game.ts, as `export const game = { init, update, draw }`.'
   if (!existsSync(file)) return problem('src/game.ts', 'The game code is not there.', fix)

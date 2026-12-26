@@ -8,7 +8,7 @@ import keeper from './public/figures/keeper.json' with { type: 'json' }
 export async function loadBaker() {
   const hook = await sourceHook()
   try {
-    return (await import('../3d/src/bake.ts')).bakeModel3D
+    return (await import('../3d/src/bake.ts')).bakeModel
   } finally {
     hook?.deregister()
   }
@@ -234,7 +234,7 @@ function chime() {
 
 export function makeAssets(
   root = join(import.meta.dirname, 'public'),
-  bake: typeof import('../3d/src/bake.ts').bakeModel3D,
+  bake: typeof import('../3d/src/bake.ts').bakeModel,
 ) {
   mkdirSync(join(root, 'images'), { recursive: true })
   writeFileSync(

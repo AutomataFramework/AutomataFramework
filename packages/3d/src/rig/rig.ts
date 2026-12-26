@@ -1,30 +1,30 @@
-import { jointLimit3D } from '../geometry/rows.ts'
-import { trait, cross3D, dot3D, length3D, type Vector3D, type Result } from '@automataframework/core'
-import { compose3D, invert3D, multiply3D, type Matrix4, type Quaternion3D } from '../geometry/matrix.ts'
-import { readSkin3D, type SkinModel3D } from '../models/skins.ts'
-import { boneNames3D, type BoneNames3D } from './names.ts'
+import { jointLimit } from '../geometry/rows.ts'
+import { trait, cross, dot, length3D, type Vector3D, type Result } from '@automataframework/core'
+import { compose, invert3D, multiply, type Matrix4, type Quaternion } from '../geometry/matrix.ts'
+import { readSkin, type SkinModel } from '../models/skins.ts'
+import { boneNames, type BoneNames } from './names.ts'
 
-export const rig3D = trait('rig3D', () => ({ figure: '', joints: [] as string[] }))
-export type RigJoint3D = {
+export const rig = trait('rig3D', () => ({ figure: '', joints: [] as string[] }))
+export type RigJoint = {
   name: string
   parent: number
   position3D: Vector3D
-  rotation3D: Quaternion3D
+  rotation3D: Quaternion
   scale3D: Vector3D
   inverseBind: Matrix4
   bind: Matrix4
 }
-export type Rig3D = { joints: readonly RigJoint3D[] }
+export type Rig = { joints: readonly RigJoint[] }
 
 const vector = (values: ArrayLike<number>, start = 0) => ({
   x: values[start]!,
   y: values[start + 1]!,
   z: values[start + 2]!,
 })
-export function nodeMatrix3D(node: SkinModel3D['source']['nodes'][number]) {
+export function nodeMatrix3D(node: SkinModel['source']['nodes'][number]) {
   if (node.matrix) return new Float32Array(node.matrix)
   const turn = node.rotation
-  return compose3D(
+  return compose(
     vector(node.translation ?? [0, 0, 0]),
     turn && { ...vector(turn), w: turn[3] },
     node.scale && vector(node.scale),
@@ -35,7 +35,7 @@ export function decompose3D(matrix: Matrix4) {
     second = vector(matrix, 4),
     third = vector(matrix, 8)
   const scales = [length3D(first), length3D(second), length3D(third)]
-  const determinant = dot3D(first, cross3D(second, third))
+  const determinant = dot(first, cross(second, third))
   if (!determinant) return
   if (determinant < 0) scales[0] = -scales[0]!
   const at = (row: number, column: number) => matrix[4 * column + row]! / scales[column]!
@@ -64,14 +64,14 @@ export function decompose3D(matrix: Matrix4) {
 function failure(file: string, reason: string, fix: string) {
   return { ok: false as const, problems: [{ file, line: 1, message: file + ' ' + reason + '.', fix }] }
 }
-function namedSkin(model: SkinModel3D, file: string, names: BoneNames3D) {
-  const skin = readSkin3D(model, file)
+function namedSkin(model: SkinModel, file: string, names: BoneNames) {
+  const skin = readSkin(model, file)
   if (!skin.ok) return skin
   const joints = skin.value.joints
-  if (joints.length > jointLimit3D)
+  if (joints.length > jointLimit)
     return failure(
       file,
-      'has ' + joints.length + ' joints and a figure can have ' + jointLimit3D,
+      'has ' + joints.length + ' joints and a figure can have ' + jointLimit,
       'Remove the joints that move no point, such as twist and IK joints.',
     )
   const seen = new Map<string, string>()
@@ -88,12 +88,12 @@ function namedSkin(model: SkinModel3D, file: string, names: BoneNames3D) {
   }
   return { ok: true as const, value: joints }
 }
-export function readRig3D(model: SkinModel3D, file: string, names = boneNames3D()): Result<Rig3D> {
+export function readRig(model: SkinModel, file: string, names = boneNames()): Result<Rig> {
   const skin = namedSkin(model, file, names)
   if (!skin.ok) return skin
   const { nodes, animations } = model.source
   const animated = new Set(animations.flatMap((clip) => clip.channels.map((channel) => channel.target.node)))
-  const joints: RigJoint3D[] = []
+  const joints: RigJoint[] = []
   const order = new Map<number, number>([[-1, -1]])
   while (joints.length < skin.value.length) {
     const index = skin.value.findIndex(({ parent }, slot) => !order.has(slot) && order.has(parent))
@@ -104,7 +104,7 @@ export function readRig3D(model: SkinModel3D, file: string, names = boneNames3D(
       const plain = nodes[ancestor]!
       if (animated.has(ancestor))
         return failure(file, 'animates ' + (plain.name || ancestor) + ' above ' + name, 'Move its keys to a joint.')
-      matrix = multiply3D(nodeMatrix3D(plain), matrix)
+      matrix = multiply(nodeMatrix3D(plain), matrix)
     }
     const transform = decompose3D(matrix),
       bind = invert3D(inverseBind)
@@ -114,12 +114,12 @@ export function readRig3D(model: SkinModel3D, file: string, names = boneNames3D(
   }
   return { ok: true, value: { joints } }
 }
-export function remapJoints3D(rig: Rig3D, model: SkinModel3D, file: string, names = boneNames3D()): Result<number[]> {
+export function remapJoints(skeleton: Rig, model: SkinModel, file: string, names = boneNames()): Result<number[]> {
   const skin = namedSkin(model, file, names)
   if (!skin.ok) return skin
   const mapping: number[] = []
   for (const { name } of skin.value) {
-    const index = rig.joints.findIndex((joint) => joint.name === name)
+    const index = skeleton.joints.findIndex((joint) => joint.name === name)
     if (index < 0)
       return failure(file, 'uses ' + name + ', which the rig lacks', 'Export both surfaces with the same joint names.')
     mapping.push(index)

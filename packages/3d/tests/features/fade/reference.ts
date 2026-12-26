@@ -1,6 +1,6 @@
 import { fixtureRenderer } from '../../lib/renderer.ts'
 import { createSimulationHost, setMotion } from '@automataframework/core'
-import { projection3D } from '../../../src/scene.ts'
+import { projection } from '../../../src/scene.ts'
 import { fadePass3D } from '../../../src/render-graph/order/pass.ts'
 import { drawing3D, referenceBackend3D } from '../../lib/reference-backend.ts'
 import { draw, room } from './scene.ts'
@@ -15,7 +15,7 @@ export function reference(fade: number, motion: 0 | 1 | 2 = 0) {
   draw(renderer, fade)
   fadePass3D(
     backend,
-    frame.render(projection3D(frame.drawing.shot, room.size, { left: 0, top: 0, right: 320, bottom: 240 }), () => {}),
+    frame.render(projection(frame.drawing.shot, room.size, { left: 0, top: 0, right: 320, bottom: 240 }), () => {}),
   )
   return backend.readTargets()
 }

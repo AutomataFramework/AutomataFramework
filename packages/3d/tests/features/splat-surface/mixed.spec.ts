@@ -7,7 +7,7 @@ import { bundle } from '../../../../../tests/lib/bundle.ts'
 import { compare } from '../../lib/fixture.ts'
 import { reference, type Choice } from './fixture.ts'
 import { statue } from './statue.ts'
-import type { Targets3D } from '../../../src/index.ts'
+import type { Targets } from '../../../src/index.ts'
 declare global {
   interface Window {
     renderMixed: RenderMixed
@@ -21,7 +21,7 @@ test.use({
 })
 test('3D-24 and 3D-25 mixed depth, owners and one-word switch', async ({ context }) => {
   const bytes = statue()
-  const previous: Targets3D[] = []
+  const previous: Targets[] = []
   async function check(backend: string) {
     let firstOwner: Uint16Array | undefined
     const page = await context.newPage()

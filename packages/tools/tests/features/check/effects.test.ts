@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'nod
 import { join, resolve } from 'node:path'
 import { cli, templateGame } from '../../lib/tools.ts'
 import { gate } from '../../../src/export/check.ts'
-import { effects3D } from '../../../../3d/src/scene.ts'
+import { effects as sceneEffects } from '../../../../3d/src/scene.ts'
 import { effects } from '../../../../3d/tests/fixtures/effects/effects.ts'
 
 function game(path = 'config/effects.json') {
@@ -77,7 +77,7 @@ for (const [block, field, value, mode] of [
       expect(problems[0]).toMatchObject({ file: 'public/' + path, line })
       expect(problems[0]!.message).toContain('sparks')
       expect(problems[0]!.message).toContain(field)
-      expect(() => effects3D(JSON.parse(text))).toThrow(problems[0]!.message)
+      expect(() => sceneEffects(JSON.parse(text))).toThrow(problems[0]!.message)
     } finally {
       rmSync(root, { recursive: true, force: true })
     }

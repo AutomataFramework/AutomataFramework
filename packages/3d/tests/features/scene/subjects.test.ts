@@ -15,7 +15,7 @@ import {
   type Vector3D,
   subjectName,
 } from '@automataframework/core'
-import { changeObject3D, module3D, placeOf3D, plainLook3D, scene3D } from '../../../src/index.ts'
+import { changeObject3D, module3D, placeOf3D, plainLook, scene3D } from '../../../src/index.ts'
 import { attachedTo3D } from '../../../src/figure-content/sockets.ts'
 
 const courtyard = readFileSync(new URL('../../fixtures/scenes/courtyard.json', import.meta.url))
@@ -32,7 +32,7 @@ const manifest = {
 async function running(scene = 'courtyard', file: Uint8Array = new Uint8Array(courtyard)) {
   const read = async (path: string) =>
     path === 'automata.json' ? new TextEncoder().encode(JSON.stringify(manifest)) : file
-  const game = defineGame({ modules: [module3D({ scene, looks: [plainLook3D()] })] })
+  const game = defineGame({ modules: [module3D({ scene, looks: [plainLook()] })] })
   const { plan, content } = await engineFor(game).build({ read })
   return createSimulation(plan, content, { players: 1, seed: 5 })
 }
@@ -115,7 +115,7 @@ test('changeObject3D changes a thing of the running scene, and a save keeps it',
     sceneChanges3D: { floor: { position3D: { x: 1, y: 2, z: 3 }, visible: false } },
   })
   expect(() => changeObject3D(simulation, 'flor', {})).toThrow('Closest names: "floor".')
-  const { plan, content } = await engineFor(defineGame({ modules: [module3D({ looks: [plainLook3D()] })] })).build()
+  const { plan, content } = await engineFor(defineGame({ modules: [module3D({ looks: [plainLook()] })] })).build()
   using unnamed = createSimulation(plan, content, { players: 1, seed: 5 })
   expect(() => changeObject3D(unnamed, 'floor', {})).toThrow("module3D({ scene: 'yard' })")
 })
@@ -140,7 +140,7 @@ test('the scene and the simulation find the same object inside a file prefab', a
     ['content/street.json', scene],
   ] as [string, object][])
   const read = async (path: string) => new TextEncoder().encode(JSON.stringify(files.get(path)))
-  const game = defineGame({ modules: [module3D({ scene: 'street', looks: [plainLook3D()] })] })
+  const game = defineGame({ modules: [module3D({ scene: 'street', looks: [plainLook()] })] })
   const built = await engineFor(game).build({ read })
   using simulation = createSimulation(built.plan, built.content, { players: 1, seed: 5 })
   expect(placeOf3D(scene, 'east/bulb', { lamp })).toEqual({ x: 1, y: 7, z: 3 })

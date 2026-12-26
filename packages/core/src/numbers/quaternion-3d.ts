@@ -1,8 +1,8 @@
 import type { Vector3D } from './vector-3d.ts'
 
-export type Quaternion3D = Vector3D & { w: number }
+export type Quaternion = Vector3D & { w: number }
 
-export function multiplyQuaternions3D(left: Quaternion3D, right: Quaternion3D) {
+export function multiplyQuaternions(left: Quaternion, right: Quaternion) {
   return {
     x: left.w * right.x + left.x * right.w + left.y * right.z - left.z * right.y,
     y: left.w * right.y - left.x * right.z + left.y * right.w + left.z * right.x,

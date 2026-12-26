@@ -7,8 +7,8 @@ import { picture as fixturePicture } from '../shaders/modern-fixture.ts'
 import { bindings, lamps } from '../shaders/modern-draw.ts'
 import { createSimulationHost } from '@automataframework/core'
 import { withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
-import { boneRows3D, camera3D, drawBox3D, drawModel3D } from '../../../src/index.ts'
-import { compose3D, projection3D } from '../../../src/scene.ts'
+import { boneRows, camera, drawBox, drawModel } from '../../../src/index.ts'
+import { compose, projection as sceneProjection } from '../../../src/scene.ts'
 import { drawing3D } from '../../../src/draw/draw.ts'
 import { meshSurface3D } from '../../../src/surfaces/mesh.ts'
 import { attributes3D } from '../../../src/surfaces/skin.ts'
@@ -34,19 +34,19 @@ async function robot({ draw, hardware, lighting }: Fixture, bytes: string) {
   await frame.load({ manifest, read: async () => new Blob([Uint8Array.fromBase64(bytes)]) })
   async function pose(z: number, angle: number) {
     frame.begin()
-    camera3D(renderer, { position3D: { ...origin, z: 5 }, target3D: origin, near: 1, far: 10 })
-    drawBox3D(renderer, {
+    camera(renderer, { position3D: { ...origin, z: 5 }, target3D: origin, near: 1, far: 10 })
+    drawBox(renderer, {
       position3D: { x: -0.7, y: -0.4, z },
       scale3D: { x: 2, y: 2, z: 0.4 },
       owner: 41,
       color: '#a35426',
     })
-    drawModel3D(renderer, 'statue', {
+    drawModel(renderer, 'statue', {
       position3D: { ...origin, x: 0.3 },
       rotation3D: { ...origin, y: Math.sin(angle / 2), w: Math.cos(angle / 2) },
       owner: 82,
     })
-    const projection = projection3D(frame.drawing.shot, manifest.size, {
+    const projection = sceneProjection(frame.drawing.shot, manifest.size, {
       left: 0,
       top: 0,
       right: width,
@@ -77,7 +77,7 @@ function looks(owner: RenderOwner) {
   const environment = fixturePicture(owner, 'environment', Array.from({ length: 16 }, () => [64, 80, 96, 255]).flat())
   const lights = new Float32Array(134 * 4)
   lights[407] = 1
-  const identity = compose3D(origin)
+  const identity = compose(origin)
   function data(transform: Float32Array, rows: number) {
     const draw = new Float32Array(rows * 4)
     draw.set(transform)
@@ -106,7 +106,7 @@ async function dressed({ draw, hardware, lighting }: Fixture) {
   const cpu = rasterBackend3D(hardware)
   cpu.resize(width, height)
   const surface = meshSurface3D(cpu)
-  const identity = compose3D(origin)
+  const identity = compose(origin)
   const points = new Float32Array([-0.16, -0.21, 0.5, 0, 0, 1, 0.16, -0.21, 0.5, 0, 0, 1, 0, 0.22, 0.5, 0, 0, 1])
   const skin = attributes3D({ joints: Array(12).fill(0), weights: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0] })
   const geometry = { ...surface.prepare(points), skin }
@@ -116,7 +116,7 @@ async function dressed({ draw, hardware, lighting }: Fixture) {
   const draws = Array.from({ length: 12 }, (_, index) => {
     const position = { x: ((index % 4) - 1.5) / 2, y: (Math.floor(index / 4) - 1) * 0.64, z: 0 }
     const offsets = new Float32Array([0, 0, 0, 0, 0, 0.09, 0, 0, 0.12, 0, 0, 0, index % 2 ? 0.15 : -0.15, 0, -0.3, 0])
-    const joints = boneRows3D([0], [...compose3D(position)])
+    const joints = boneRows([0], [...compose(position)])
     const batch = { geometry, uniforms: new Float32Array(40), joints, cloth: { attributes, offsets } }
     surface.draw(
       batch,

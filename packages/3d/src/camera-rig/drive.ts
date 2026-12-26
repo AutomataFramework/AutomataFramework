@@ -8,42 +8,42 @@ import {
   type Projection,
 } from '@automataframework/core'
 import { clearView, type Walls } from './obstruction.ts'
-import { forward3D } from '../cameras/angles.ts'
-import { readLook3D } from '../cameras/look.ts'
-import type { CameraMode3D, CameraRequest3D, CameraPose3D } from '../camera-content/requests.ts'
-import { cameras3D, type CameraSettings3D } from '../camera-content/settings.ts'
-import { runningScene, sceneCameras3D } from '../camera-content/scene.ts'
-import { aimTargets3D, fadeable3D } from '../cameras/targets.ts'
-import { createOrbitCamera3D, updateOrbitCamera3D, orbitShot3D, type OrbitCamera3D } from '../camera-modes/orbit.ts'
+import { forward } from '../cameras/angles.ts'
+import { readLook } from '../cameras/look.ts'
+import type { CameraMode, CameraRequest3D, CameraPose } from '../camera-content/requests.ts'
+import { cameras3D, type CameraSettings } from '../camera-content/settings.ts'
+import { runningScene, sceneCameras } from '../camera-content/scene.ts'
+import { aimTargets, fadeable } from '../cameras/targets.ts'
+import { createOrbitCamera, updateOrbitCamera, orbitShot, type OrbitCamera } from '../camera-modes/orbit.ts'
 import {
-  createShoulderCamera3D,
-  updateShoulderCamera3D,
-  shoulderShot3D,
+  createShoulderCamera,
+  updateShoulderCamera,
+  shoulderShot,
   turnShoulder,
-  type ShoulderCamera3D,
+  type ShoulderCamera,
 } from '../camera-modes/shoulder.ts'
 import { fixedPose, pose, progress, railPose, turnAround } from './poses.ts'
 
 export type Drive = {
-  start: CameraPose3D
+  start: CameraPose
   elapsed: number
   value: number
   velocity: number
   walls?: Walls
-  orbit?: OrbitCamera3D
-  shoulder?: ShoulderCamera3D
+  orbit?: OrbitCamera
+  shoulder?: ShoulderCamera
 }
 export function destination(
   simulation: Simulation,
   request: CameraRequest3D,
-  settings: CameraSettings3D,
+  settings: CameraSettings,
   query: WorldQuery3D | null,
 ) {
   const scene = runningScene(simulation)
   const cameras =
     scene &&
     (request.camera || query || !(request.mode || request.shot || request.rail || request.orbit || settings.mode))
-      ? sceneCameras3D(scene)
+      ? sceneCameras(scene)
       : []
   const focus = settings.target ?? 'player'
   const at =
@@ -63,7 +63,7 @@ export function destination(
         ? cameras.find((item) => item.default)
         : undefined))
   if (request.camera && !named?.mode) throw Error('No scene camera "' + request.camera + '".')
-  const mode: CameraMode3D =
+  const mode: CameraMode =
     named?.mode ??
     request.mode ??
     (request.rail ? 'rail' : request.orbit || request.shot ? 'fixed' : (settings.mode ?? 'orbit'))
@@ -100,7 +100,7 @@ export function drive(
   const found = subject === undefined || subject === -1 ? undefined : findSubject(simulation, subject)
   const zero = { x: 0, y: 0, z: 0 }
   const position3D = found && 'z' in found.place ? found.place : zero
-  function visible(view: CameraPose3D) {
+  function visible(view: CameraPose) {
     if (!found) return view
     const walls = (state.walls ??= { holds: {}, fades: {} })
     return clearView(
@@ -108,7 +108,7 @@ export function drive(
       walls,
       query,
       { position3D, body: String(subject) },
-      scene ? fadeable3D(scene) : [],
+      scene ? fadeable(scene) : [],
       settings.shoulder,
     )
   }
@@ -131,7 +131,7 @@ export function drive(
   const target = {
     position3D,
     body: String(subject ?? ''),
-    facing3D: forward3D(0),
+    facing3D: forward(0),
     velocity3D: zero,
     grounded: true,
     landed: 0,
@@ -139,9 +139,9 @@ export function drive(
   const input = {
     target,
     widen: goal.widen,
-    look: readLook3D(simulation),
+    look: readLook(simulation),
     recenter: wasPressed(simulation, 'recenter'),
-    ...(scene && { fadeable: fadeable3D(scene), aimTargets: aimTargets3D(scene) }),
+    ...(scene && { fadeable: fadeable(scene), aimTargets: aimTargets(scene) }),
   }
   const tick = gameTick(simulation)
   if (mode === 'orbit') {
@@ -152,13 +152,13 @@ export function drive(
       pitch: settings.pitch ?? settings.orbit.pitch,
     }
     const config = { ...settings, orbit }
-    const camera = (state.orbit ??= createOrbitCamera3D(config))
-    updateOrbitCamera3D(simulation, camera, input, query, tick, config)
-    const view = orbitShot3D(camera, config)
+    const camera = (state.orbit ??= createOrbitCamera(config))
+    updateOrbitCamera(simulation, camera, input, query, tick, config)
+    const view = orbitShot(camera, config)
     return pose(view.position3D, view.target3D, lens(view.fieldOfView!))
   }
   const camera = (state.shoulder ??= {
-    ...createShoulderCamera3D(settings),
+    ...createShoulderCamera(settings),
     yaw: settings.yaw ?? 0,
     pitch: settings.pitch ?? settings.shoulder.restPitch,
   })
@@ -169,9 +169,9 @@ export function drive(
   if (mode === 'firstPerson') {
     turnShoulder(camera, input, tick, settings, query)
     const eye = { ...position3D, y: position3D.y + (settings.firstPerson?.headHeight ?? settings.shoulder.headHeight) }
-    return pose(eye, add3D(eye, forward3D(camera.yaw, camera.pitch)), lens(settings.firstPerson?.fieldOfView ?? 52))
+    return pose(eye, add3D(eye, forward(camera.yaw, camera.pitch)), lens(settings.firstPerson?.fieldOfView ?? 52))
   }
-  updateShoulderCamera3D(simulation, camera, input, query, tick, settings)
-  const view = shoulderShot3D(camera, settings)
+  updateShoulderCamera(simulation, camera, input, query, tick, settings)
+  const view = shoulderShot(camera, settings)
   return pose(view.position3D, view.target3D, lens(view.fieldOfView!))
 }

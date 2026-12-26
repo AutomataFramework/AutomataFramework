@@ -33,7 +33,7 @@ const degrees = z
   .number('Use a finite angle in degrees.')
   .refine((value) => value !== 0 && Math.abs(value) <= 720, 'Use a nonzero angle from -720 to 720 degrees.')
 
-export const cameraStepParams3D = Object.freeze({
+export const cameraStepParams = Object.freeze({
   'camera.cut': cut.refine(oneShot, chooseShot),
   'camera.move': z.strictObject({ ...shot, ...timing }).refine(oneShot, chooseShot),
   'camera.orbit': z.strictObject({ around3D: point, degrees, ...timing }),

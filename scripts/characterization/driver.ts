@@ -1,6 +1,6 @@
 import type { Game, OpenStage, newState, step, hashState } from '@automataframework/core'
 import type { Stage3D } from '@automataframework/3d'
-import type { ModernControls3D } from '@automataframework/3d/modern'
+import type { ModernControls } from '@automataframework/3d/modern'
 import type { plainData } from './plain-data.ts'
 
 declare global {
@@ -87,7 +87,7 @@ export type Run = {
 export async function play({ name, timing, quality, ultra, look, picture }: Run) {
   const { game, stage, first, newState, step, hashState } = window.corpus
   const scene = stage as typeof stage & Stage3D
-  const modern = (Reflect.get(window, '__automata3D') as unknown as { look?: ModernControls3D } | undefined)?.look
+  const modern = (Reflect.get(window, '__automata3D') as unknown as { look?: ModernControls } | undefined)?.look
   if (ultra) {
     await modern!.update({ ultra: true, touch: false, adaptive: false })
     stage.looks!.setQuality('low')

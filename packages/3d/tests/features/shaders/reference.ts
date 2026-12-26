@@ -1,6 +1,6 @@
 // The shared functions of the 3D shaders in plain TypeScript, written from the WGSL and the GLSL of `surfaces/` and
 // `built-scene/`. A test compares each TSL function with them. Every case is a list of numbers, four for each vector.
-import { cross3D, dot3D, normalize3D } from '@automataframework/core'
+import { cross, dot, normalize3D } from '@automataframework/core'
 
 /** Numbers from -1 to 1 that are equal in every run. */
 function sequence(seed: number) {
@@ -40,9 +40,9 @@ export const lights = {
   expected(given: Numbers) {
     const normal = vector(given)
     const [ambient, sun, glow] = [given[7]!, given[8]!, given[9]!]
-    const studio = Math.max(0, dot3D(normal, normalize3D({ x: -0.5, y: 0.8, z: 0.6 })))
+    const studio = Math.max(0, dot(normal, normalize3D({ x: -0.5, y: 0.8, z: 0.6 })))
     return [
-      Math.max(glow, ambient + (1 - ambient) * sun * Math.max(0, dot3D(normal, vector(given.slice(4))))),
+      Math.max(glow, ambient + (1 - ambient) * sun * Math.max(0, dot(normal, vector(given.slice(4))))),
       0.45 + 0.14 * normal.y + 0.41 * studio,
     ]
   },
@@ -112,11 +112,11 @@ export const axes = {
   /** The axes with the shortest first, and the normal of the axes as they came for the slopes in the last vector. */
   expected(given: Numbers) {
     const all = [0, 4, 8].map((at) => vector(given.slice(at)))
-    const [a, b, c] = all.map((axis) => dot3D(axis, axis)) as [number, number, number]
+    const [a, b, c] = all.map((axis) => dot(axis, axis)) as [number, number, number]
     const start = b < a && b <= c ? 1 : c < a ? 2 : 0
     const sorted = [0, 1, 2].map((index) => all[(start + index) % 3]!)
-    const raw = a ? all[0]! : cross3D(all[1]!, all[2]!)
-    const normal = dot3D(raw, raw) ? normalize3D(raw) : raw
+    const raw = a ? all[0]! : cross(all[1]!, all[2]!)
+    const normal = dot(raw, raw) ? normalize3D(raw) : raw
     const sign = given[12]! * given[15]! < given[13]! * given[14]! ? -1 : 1
     return [...sorted, { x: normal.x * sign, y: normal.y * sign, z: normal.z * sign }].flatMap(({ x, y, z }) => [
       x,

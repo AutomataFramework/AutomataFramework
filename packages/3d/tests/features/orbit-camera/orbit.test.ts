@@ -3,27 +3,27 @@ import { expect, test } from 'bun:test'
 import { length3D, subtract3D } from '@automataframework/core'
 import {
   cameras3D,
-  createOrbitCamera3D,
-  createShoulderCamera3D,
-  forward3D,
-  orbitCamera3D,
-  orbitShot3D,
-  updateOrbitCamera3D,
-  updateShoulderCamera3D,
-  yaw3D,
+  createOrbitCamera,
+  createShoulderCamera,
+  forward,
+  orbitCamera,
+  orbitShot,
+  updateOrbitCamera,
+  updateShoulderCamera,
+  yaw,
 } from '../../../src/scene.ts'
 import { wall, world3D } from '../../lib/world.ts'
 import { room } from '../../fixtures/orbit-room/game.ts'
 
 function rig(orbit = {}) {
   const settings = cameras3D({ orbit })
-  const camera = createOrbitCamera3D(settings)
+  const camera = createOrbitCamera(settings)
   const look = { stick: { x: 0, y: 0 }, drag: { x: 0, y: 0 }, mouse: { x: 0, y: 0 } }
   const target = {
     body: 'player',
     position3D: { x: 0, y: 0, z: 0 },
     velocity3D: { x: 0, y: 0, z: 0 },
-    facing3D: forward3D(-120),
+    facing3D: forward(-120),
     grounded: true,
     landed: 0,
   }
@@ -31,13 +31,13 @@ function rig(orbit = {}) {
   let tick = 0
   function run(count = 1) {
     for (let index = 0; index < count; index++)
-      updateOrbitCamera3D(testSimulation(), camera, input, null, ++tick, settings)
+      updateOrbitCamera(testSimulation(), camera, input, null, ++tick, settings)
   }
   return { camera, input, look, settings, run }
 }
 
 test('CAM-66 default shot and overrides from camera data', () => {
-  const shot = orbitShot3D(createOrbitCamera3D())
+  const shot = orbitShot(createOrbitCamera())
   const offset = subtract3D(shot.position3D, shot.target3D)
   expect(length3D(offset)).toBeCloseTo(5)
   expect(offset.x).toBe(0)
@@ -59,7 +59,7 @@ test('CAM-66 default shot and overrides from camera data', () => {
   expect(camera.pivot3D.x).toBeLessThan(10)
   expect(camera.pivot3D.y).toBe(1.55)
   expect(camera).toMatchObject({ pitch: -30, yaw: 45, arm: { value: 7 } })
-  expect(orbitShot3D(camera, settings).fieldOfView).toBe(55)
+  expect(orbitShot(camera, settings).fieldOfView).toBe(55)
   expect(settings.orbit.turnSpeed).toBeCloseTo(57.296)
 })
 
@@ -97,7 +97,7 @@ test('CAM-68 orbit errors identify the field and fix in one sentence', () => {
     ['yaw', '1'],
     ['unknown', 1],
   ] as const)
-    expect(() => orbitCamera3D({ [key]: value })).toThrow(
+    expect(() => orbitCamera({ [key]: value })).toThrow(
       new RegExp('^"orbit[.]' + key + '" (must be |is unknown and should be removed)[^.]*[.]$'),
     )
 })
@@ -108,13 +108,13 @@ test('CAM-69 pull in immediately, skip the player and at most four fadeable bodi
   const { camera, input, settings } = rig({ pitch: 0 })
   const fadeable = ['a', 'b', 'c', 'd', 'e']
   const boxes = [wall('player', 0), ...fadeable.map((id, index) => wall(id, 1 + index * 0.5)), wall(pillar.id, 4)]
-  updateOrbitCamera3D(simulation, camera, { ...input, fadeable }, world3D(boxes), 1, settings)
-  expect(orbitShot3D(camera).position3D.z).toBeCloseTo(2.4)
-  updateOrbitCamera3D(simulation, camera, input, world3D([wall(pillar.id, 2)]), 2, settings)
-  expect(orbitShot3D(camera).position3D.z).toBeCloseTo(1.4)
+  updateOrbitCamera(simulation, camera, { ...input, fadeable }, world3D(boxes), 1, settings)
+  expect(orbitShot(camera).position3D.z).toBeCloseTo(2.4)
+  updateOrbitCamera(simulation, camera, input, world3D([wall(pillar.id, 2)]), 2, settings)
+  expect(orbitShot(camera).position3D.z).toBeCloseTo(1.4)
   for (let tick = 3; tick < 60; tick++) {
     const before = camera.arm.value
-    updateOrbitCamera3D(simulation, camera, input, null, tick, settings)
+    updateOrbitCamera(simulation, camera, input, null, tick, settings)
     expect(camera.arm.value).toBeGreaterThanOrEqual(before)
     expect(camera.arm.value).toBeLessThanOrEqual(5)
     if (tick === 3) expect(camera.arm.value).toBeLessThan(5)
@@ -124,11 +124,11 @@ test('CAM-69 pull in immediately, skip the player and at most four fadeable bodi
 
 test('CAM-71 same coast as shoulder, recenter in 18 ticks', () => {
   const { camera, input, look, run } = rig()
-  const shoulder = createShoulderCamera3D()
+  const shoulder = createShoulderCamera()
   for (let tick = 1; tick <= 10; tick++) {
     look.stick.x = tick <= 5 ? 1 : 0
     run()
-    updateShoulderCamera3D(testSimulation(), shoulder, input, null, tick)
+    updateShoulderCamera(testSimulation(), shoulder, input, null, tick)
     expect(camera.yaw).toBe(shoulder.yaw)
   }
   expect(camera.speed.x).toBe(0)
@@ -136,7 +136,7 @@ test('CAM-71 same coast as shoulder, recenter in 18 ticks', () => {
   run()
   input.recenter = false
   run(16)
-  const end = yaw3D(input.target.facing3D)
+  const end = yaw(input.target.facing3D)
   expect(camera.yaw).not.toBeCloseTo(end)
   run()
   expect(camera.yaw).toBeCloseTo(end)
@@ -147,7 +147,7 @@ test('aim help slows a drag over a visible target and leaves the mouse alone', (
   for (const channel of ['drag', 'mouse'] as const) {
     const { camera, input, look } = rig()
     look[channel].x = 0.05
-    updateOrbitCamera3D(testSimulation(), camera, { ...input, aimTargets }, null, 1)
+    updateOrbitCamera(testSimulation(), camera, { ...input, aimTargets }, null, 1)
     if (channel === 'mouse') expect(camera.yaw).toBeCloseTo(1.25)
     else {
       expect(camera.yaw).toBeGreaterThan(0)

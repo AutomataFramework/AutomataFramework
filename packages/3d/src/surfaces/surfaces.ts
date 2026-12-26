@@ -1,35 +1,35 @@
 import { figureOffset } from '../shaders/shared/layout.ts'
-import { compose3D, multiply3D } from '../geometry/matrix.ts'
+import { compose, multiply } from '../geometry/matrix.ts'
 import { clamp, normalize3D } from '@automataframework/core'
 import { z as schema } from 'zod'
 import type { Shading, Vector3D } from '@automataframework/core'
-import type { Quaternion3D, Matrix4 } from '../geometry/matrix.ts'
-import type { Geometry3D, Batch3D, Program3D } from '../geometry/batches.ts'
-export type Placement3D = {
+import type { Quaternion, Matrix4 } from '../geometry/matrix.ts'
+import type { Geometry, Batch, Program3D } from '../geometry/batches.ts'
+export type Placement = {
   position3D: Vector3D
-  rotation3D?: Quaternion3D
+  rotation3D?: Quaternion
   scale3D?: Vector3D
   shading?: Shading
   material?: string
-  instanceUniforms?: import('../geometry/batches.ts').InstanceUniforms3D
+  instanceUniforms?: import('../geometry/batches.ts').InstanceUniforms
   color?: string
   fade?: number | undefined
   owner?: number
   bark?: boolean
 }
 export type SceneLight3D = { sunDirection3D: Vector3D; ambient: number }
-export type DrawLight3D = SceneLight3D & { sun?: number; glow?: number; tint?: readonly [number, number, number] }
+export type DrawLight = SceneLight3D & { sun?: number; glow?: number; tint?: readonly [number, number, number] }
 export type LightSlot3D = (
   position3D: Vector3D,
   figure: boolean,
   material: string | undefined,
   frame: SceneLight3D,
-) => DrawLight3D
-export type Surface3D = {
+) => DrawLight
+export type Surface = {
   name: 'mesh' | 'splat'
   program: Program3D
-  prepare(vertices: Float32Array<ArrayBuffer>): Geometry3D
-  draw(batch: Batch3D, placement: Placement3D, projection: Matrix4, light: DrawLight3D, order: number): void
+  prepare(vertices: Float32Array<ArrayBuffer>): Geometry
+  draw(batch: Batch, placement: Placement, projection: Matrix4, light: DrawLight, order: number): void
 }
 const colour = schema.string().regex(/^#[0-9a-f]{6}$/i, 'Use a colour like #ffa040.')
 export function channels3D(color: string) {
@@ -37,15 +37,15 @@ export function channels3D(color: string) {
   return [((value >> 16) & 255) / 255, ((value >> 8) & 255) / 255, (value & 255) / 255, 1]
 }
 
-export const place3D: Surface3D['draw'] = function (
+export const place3D: Surface['draw'] = function (
   { uniforms },
   { position3D, rotation3D, scale3D, color = '#ffffff', owner },
   projection,
   light,
   order,
 ) {
-  const model = compose3D(position3D, rotation3D, scale3D, uniforms.subarray(figureOffset.normals, figureOffset.tint))
-  multiply3D(projection, model, uniforms)
+  const model = compose(position3D, rotation3D, scale3D, uniforms.subarray(figureOffset.normals, figureOffset.tint))
+  multiply(projection, model, uniforms)
   // Inverse transpose for rotation times independent axis scales.
   if (scale3D) {
     for (const [column, scale] of [scale3D.x, scale3D.y, scale3D.z].entries()) {

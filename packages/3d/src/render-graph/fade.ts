@@ -2,7 +2,7 @@ import { NodeMaterial, OrthographicCamera, QuadMesh } from 'three/webgpu'
 import { texture, mix, uniform } from 'three/tsl'
 import type { RenderOwner } from '@automataframework/core/render'
 import { batchPass } from '../figure-draw/render/pass.ts'
-import type { FadedFrame3D } from '../geometry/batches.ts'
+import type { FadedFrame } from '../geometry/batches.ts'
 
 /** A whole object is composited once. Its back faces never blend through its front. */
 export function fadedObjects(owner: RenderOwner) {
@@ -22,7 +22,7 @@ export function fadedObjects(owner: RenderOwner) {
   const camera = new OrthographicCamera()
   const batches = batchPass(owner)
   return {
-    draw(objects: FadedFrame3D) {
+    draw(objects: FadedFrame) {
       const before = renderer.getRenderTarget()
       const auto = renderer.autoClear
       batches.begin()

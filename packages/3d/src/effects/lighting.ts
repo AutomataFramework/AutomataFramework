@@ -1,13 +1,13 @@
 import { materialComponent } from '../materials/material.ts'
 import { z as zod } from 'zod'
 import { type Path, type Vector3D, field } from '@automataframework/core'
-import type { EffectSettings3D } from './settings.ts'
-import type { ResolvedScene3D } from '../scene/resolve.ts'
-import type { Scene3D, Prefab3D, SceneObject3D } from '../scene/schema.ts'
+import type { EffectSettings } from './settings.ts'
+import type { ResolvedScene } from '../scene/resolve.ts'
+import type { Scene3D, Prefab, SceneObject } from '../scene/schema.ts'
 import type { Matrix4 } from '../geometry/matrix.ts'
 
 const name = zod.string().regex(/^[a-z][a-z0-9-]*$/)
-export const effectComponents3D = {
+export const effectComponents = {
   lightArea3D: zod.strictObject({
     lighting: field(name, { label: 'Lighting' }),
     priority: field(zod.number().optional(), { label: 'Priority', unitless: 'The highest one wins' }),
@@ -19,30 +19,30 @@ export const effectComponents3D = {
   material3D: materialComponent,
 }
 export type EffectComponents3D = {
-  [Key in keyof typeof effectComponents3D]?: zod.infer<(typeof effectComponents3D)[Key]>
+  [Key in keyof typeof effectComponents]?: zod.infer<(typeof effectComponents)[Key]>
 }
-export type LightArea3D = {
+export type LightArea = {
   path: string
   priority: number
   name: string
-  lighting: EffectSettings3D['lightings'][string]
-  region: NonNullable<SceneObject3D['region']>
+  lighting: EffectSettings['lightings'][string]
+  region: NonNullable<SceneObject['region']>
   world: Matrix4
 }
-export type SceneLighting3D = {
-  areas: LightArea3D[]
+export type SceneLighting = {
+  areas: LightArea[]
   lamps: {
     path: string
     name: string
-    lamp: EffectSettings3D['lamps'][string]
+    lamp: EffectSettings['lamps'][string]
     on: boolean
     position3D: Vector3D
     direction3D: Vector3D
   }[]
 }
-export function sceneLighting3D(resolved: ResolvedScene3D, settings: EffectSettings3D): SceneLighting3D {
-  const areas: LightArea3D[] = []
-  const lamps: SceneLighting3D['lamps'] = []
+export function sceneLighting3D(resolved: ResolvedScene, settings: EffectSettings): SceneLighting {
+  const areas: LightArea[] = []
+  const lamps: SceneLighting['lamps'] = []
   for (const { id: path, world, region, components } of resolved.objects) {
     const { lightArea3D: area, lamp3D: source } = (components ?? {}) as EffectComponents3D
     if (area && region && Object.hasOwn(settings.lightings, area.lighting)) {
@@ -76,13 +76,13 @@ export function sceneLighting3D(resolved: ResolvedScene3D, settings: EffectSetti
 // Patching creates new objects. Follow the instance path to the file that supplied the named field.
 export function componentSource(
   scene: Scene3D,
-  files: Readonly<Record<string, Prefab3D>>,
+  files: Readonly<Record<string, Prefab>>,
   id: string,
   key: string,
   property: string,
 ) {
   const parts = id.split('/')
-  let source: Scene3D | Prefab3D = scene
+  let source: Scene3D | Prefab = scene
   let list = scene.objects
   let base: Path = []
   for (const [index, part] of parts.entries()) {
@@ -93,7 +93,7 @@ export function componentSource(
     const target = parts.slice(index + 1).join('/')
     const change = item.overrides?.[target]?.components?.[key]
     if (change && Object.hasOwn(change, property)) return { source, path: [...path, 'overrides', target] }
-    const group: { objects: SceneObject3D[] } | undefined =
+    const group: { objects: SceneObject[] } | undefined =
       source.kind === 'scene3D' && source.prefabs && Object.hasOwn(source.prefabs, item.prefab)
         ? source.prefabs[item.prefab]
         : undefined

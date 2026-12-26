@@ -13,13 +13,13 @@ import {
 import { gradeFilter, lcdFilter, openRenderOwner, screenPass } from '@automataframework/core/render'
 import {
   module3D,
-  render3D,
-  plainLook3D,
+  render,
+  plainLook,
   editorModule3D,
   editorCamera3D,
-  editorRay3D,
-  drawBox3D,
-  camera3D,
+  editorRay,
+  drawBox,
+  camera as drawCamera,
   clear3D,
 } from '../../../src/index.ts'
 import { manifest } from '../../lib/blockout/game.ts'
@@ -38,16 +38,16 @@ export async function overlay(api: 'webgpu' | 'webgl2') {
   const owner = await openRenderOwner(canvas, api === 'webgl2' ? { api } : {})
   let visible = true
   const game = defineGame({
-    modules: [module3D({ looks: [plainLook3D()], filters: [lcdFilter] }), editorModule3D()],
+    modules: [module3D({ looks: [plainLook()], filters: [lcdFilter] }), editorModule3D()],
     start: () => ({}),
     systems: {
       onPrepare: [
         (_, renderer) => {
           clear3D(renderer, '#000000')
-          camera3D(renderer, camera(0))
+          drawCamera(renderer, camera(0))
           if (visible)
             for (const [index, color] of ['#ff0000', '#00ff00', '#0000ff'].entries())
-              drawBox3D(renderer, { position3D: { x: index * 6, y: 0, z: 0 }, color, owner: index + 1 })
+              drawBox(renderer, { position3D: { x: index * 6, y: 0, z: 0 }, color, owner: index + 1 })
         },
       ],
     },
@@ -61,7 +61,7 @@ export async function overlay(api: 'webgpu' | 'webgl2') {
   })
   using simulation = createSimulation(plan, content, { players: 1, seed: 1 })
   const state = hashState(simulation)
-  const stage = renderer.shared(render3D)
+  const stage = renderer.shared(render)
   stage.setLook({ filters: [{ id: 'glass', name: 'lcd', on: true, settings: { mask: 0, grid: 0, persistence: 0.5 } }] })
   let time = 0
   const draw = () => drawFrame(simulation, renderer, (time += 100))
@@ -134,7 +134,7 @@ export async function overlay(api: 'webgpu' | 'webgl2') {
   const ids = (names: string[]) =>
     Promise.all(names.map(async (id) => (await picks.at(16, 16, { pane: id, layers: ['object'] }))?.id))
   const perspective = await ids(['0', '1', '2'])
-  const mesh = editorRay3D(renderer, { origin3D: camera(6).position3D, direction3D: { x: 0, y: 0, z: -1 } }, 2, '1')
+  const mesh = editorRay(renderer, { origin3D: camera(6).position3D, direction3D: { x: 0, y: 0, z: -1 } }, 2, '1')
   visible = false
   draw()
   const history = [0, 1, 2].map(centre)

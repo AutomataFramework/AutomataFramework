@@ -2,8 +2,8 @@ import { contentValue, createRuleManager, createRuleMemory, newState, ticksPerSe
 import { createBrainRunner, brainKind, type BrainState } from '@automataframework/extensions/brains'
 import { createWalk } from '@automataframework/extensions/paths'
 import { addBody3D, bodyPosition3D, placeBody3D } from '@automataframework/physics'
-import { compileEnvironment3D, createPathMap3D, registerWalkAction3D } from '../../../src/index.ts'
-import { setPortal3D } from '../../../src/play.ts'
+import { compileEnvironment, createPathMap3D, registerWalkAction3D } from '../../../src/index.ts'
+import { setPortal } from '../../../src/play.ts'
 import { inHarbour, start } from '../../fixtures/harbour/game.ts'
 import { harbour } from '../../fixtures/harbour/harbour.ts'
 
@@ -33,7 +33,7 @@ export async function deliveries() {
     position3D: { x: 7, y: 0, z: 3 },
     size3D: { x: 1, y: 2, z: 1 },
   })
-  const world = compileEnvironment3D(file)
+  const world = compileEnvironment(file)
   const map = createPathMap3D(world.paths, world.positions3D)
   const trips: string[][] = []
   await inHarbour((game, own) => {
@@ -41,7 +41,7 @@ export async function deliveries() {
     const origin = map.positions3D[0]!
     addBody3D(own, 'porter', { type: 'kinematic', shapes: [{ shape: 'sphere', radius: 0.2 }] }, origin)
     for (const closed of [true, false]) {
-      if (!closed) setPortal3D(own, blockers, 'gate', false)
+      if (!closed) setPortal(own, blockers, 'gate', false)
       const subject = { map, blockers, position3D: { ...origin }, walk: createWalk(), speed: ticksPerSecond / 2 }
       const runner = createBrainRunner(createRuleManager<typeof subject>())
       registerWalkAction3D(runner, (value) => value)

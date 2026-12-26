@@ -1,22 +1,29 @@
 export {
-  prefab3D,
-  prefabKind3D,
-  type Prefab3D,
+  prefab,
+  prefabKind,
+  type Prefab,
   scene3D,
   sceneKind3D,
   type Scene3D,
-  type SceneObject3D,
+  type SceneObject,
   type SceneChange3D,
 } from './schema.ts'
-import { sceneKinds3D as scenes } from './schema.ts'
-import { prop3D } from './prop.ts'
-import { blueprint3D } from '../blueprints/schema.ts'
-export { prop3D, type PropFile3D } from './prop.ts'
+import { sceneKinds as scenes } from './schema.ts'
+import { prop } from './prop.ts'
+import { blueprint } from '../blueprints/schema.ts'
+export { prop, type PropFile } from './prop.ts'
 export * from '../blueprints/schema.ts'
-import { material3D } from '../materials/material.ts'
-export { material3D }
-export { lightSchema3D, type Light3D } from '../materials/light.ts'
-export type { Material3D, PhysicalMaterial3D, RetroMaterial3D } from '../materials/material.ts'
-export type { LinearColour3D } from '../materials/colour.ts'
-import { look3D, atmosphere3D } from '../appearance/schema.ts'
-export const sceneKinds3D = { ...scenes, look3D, atmosphere3D, prop3D, blueprint3D, material3D }
+import { material } from '../materials/material.ts'
+export { material }
+export { lightSchema, type Light } from '../materials/light.ts'
+export type { Material, PhysicalMaterial, RetroMaterial } from '../materials/material.ts'
+export type { LinearColour } from '../materials/colour.ts'
+import { look, atmosphere } from '../appearance/schema.ts'
+export const sceneKinds = {
+  ...scenes,
+  look3D: look,
+  atmosphere3D: atmosphere,
+  prop3D: prop,
+  blueprint3D: blueprint,
+  material3D: material,
+}

@@ -17,13 +17,13 @@ const surface = z.strictObject({
   condition: field(z.enum(['pristine', 'weathered', 'worn']).optional(), { label: 'Condition' }),
 })
 const loop = z.array(point).min(3)
-export const navigationLink3D = z.strictObject({
+export const navigationLink = z.strictObject({
   from3D: field(position, { label: 'Start', ...place3D }),
   to3D: field(position, { label: 'End', ...place3D }),
   type: field(z.enum(['jump', 'climb', 'ladder', 'portal']), { label: 'Move' }),
   cost: field(number.positive(), { label: 'Cost', unitless: 'Travel cost' }),
 })
-export const navigationObstacle3D = z.strictObject({
+export const navigationObstacle = z.strictObject({
   radius: field(number.positive(), { label: 'Radius', unit: 'metre' }),
 })
 const sector = z
@@ -34,8 +34,8 @@ const sector = z
     components: z
       .strictObject({
         navigation3D: navigation3D.optional(),
-        navigationLink3D: navigationLink3D.optional(),
-        navigationObstacle3D: navigationObstacle3D.optional(),
+        navigationLink3D: navigationLink.optional(),
+        navigationObstacle3D: navigationObstacle.optional(),
       })
       .optional(),
     walkable: field(z.boolean(), { label: 'Walkable' }),
@@ -131,7 +131,7 @@ const scatter = z.strictObject({
   kind: field(z.enum(['canopy', 'bush', 'moss', 'ivy', 'cloud', 'mist', 'vista']), { label: 'Kind' }),
   target3D: field(position.optional(), { label: 'Centre', ...place3D }),
 })
-export const sectorsSchema3D = z
+export const sectorsSchema = z
   .strictObject({
     ...envelope('sectors3D', 1, id),
     palette: field(z.string().min(1).optional(), { label: 'Palette' }),
@@ -194,10 +194,10 @@ export const sectorsSchema3D = z
       }
     }
   })
-export const sectorsKinds3D = { sectors3D: sectorsSchema3D }
-export type SectorsPlan3D = z.infer<typeof sectorsSchema3D>
-export type Sector3D = z.infer<typeof sector>
-export type Opening3D = z.infer<typeof opening>
-export function sectors3D(data: SectorsPlan3D) {
-  return sectorsSchema3D.parse(data)
+export const sectorsKinds = { sectors3D: sectorsSchema }
+export type SectorsPlan = z.infer<typeof sectorsSchema>
+export type Sector = z.infer<typeof sector>
+export type Opening = z.infer<typeof opening>
+export function sectors(data: SectorsPlan) {
+  return sectorsSchema.parse(data)
 }

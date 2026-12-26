@@ -1,7 +1,7 @@
 import { closeName, type LinkCheck, type Path, type Problem } from '@automataframework/core'
-import { resolveScene3D, listedPrefabs } from '../scene/resolve.ts'
+import { resolveScene, listedPrefabs } from '../scene/resolve.ts'
 import type { Scene3D } from '../scene/schema.ts'
-import { sceneCameras3D } from './scene.ts'
+import { sceneCameras } from './scene.ts'
 
 type Step = {
   type: string
@@ -22,7 +22,7 @@ function* shots(steps: Step[], base: Path): Generator<{ path: Path; shot: NonNul
   }
 }
 const located = Symbol('shot lines')
-export const cutsceneCheck3D: LinkCheck = {
+export const cutsceneCheck: LinkCheck = {
   kind: 'sequence',
   locate(file, lineOf) {
     Object.defineProperty(file, located, { value: lineOf, configurable: true })
@@ -36,9 +36,9 @@ export const cutsceneCheck3D: LinkCheck = {
     for (const { id } of scenes) {
       if (!content.files[id]) continue
       try {
-        const scene = resolveScene3D(content.files[id] as Scene3D, undefined, prefabs)
+        const scene = resolveScene(content.files[id] as Scene3D, undefined, prefabs)
         for (const item of scene.objects) names.object.add(item.id)
-        for (const item of sceneCameras3D(scene)) if (item.mode) names.camera.add(item.id)
+        for (const item of sceneCameras(scene)) if (item.mode) names.camera.add(item.id)
       } catch {
         continue
       }

@@ -81,7 +81,7 @@ const file = z.strictObject({
   screens: z.record(name, screen).optional(),
   levels: z.record(name, level).optional(),
 })
-export type EffectFile3D = z.infer<typeof file>
+export type EffectFile = z.infer<typeof file>
 
 function requirement(issue: z.core.$ZodIssue): string {
   switch (issue.code) {
@@ -104,7 +104,7 @@ function requirement(issue: z.core.$ZodIssue): string {
   }
 }
 
-const effectsKind3D: ContentKind<EffectFile3D> = kind({
+const effectsKind3D: ContentKind<EffectFile> = kind({
   name: 'effects3D',
   format: 1,
   path: 'content/{id}.json',
@@ -119,7 +119,7 @@ const effectsKind3D: ContentKind<EffectFile3D> = kind({
     })
   },
 })
-export const effectKinds3D = { effects3D: effectsKind3D }
-export function effects3D(data: EffectFile3D): EffectFile3D {
+export const effectKinds = { effects3D: effectsKind3D }
+export function effects(data: EffectFile): EffectFile {
   return contentValue(effectsKind3D, data)
 }

@@ -39,16 +39,16 @@ export function pose(renderer: Renderer, simulation: Simulation, request: PoseRe
       return 'joints' in layer && layer.joints ? { clip: state.clip, joints: layer.joints } : { clip: state.clip }
     })
   }
-  const pose3D = previewPage(rendererHost(renderer)).pose3D
+  const previewPose = previewPage(rendererHost(renderer)).pose3D
   if (
     figure ||
-    (pose3D &&
+    (previewPose &&
       entity !== undefined &&
       !entity.has(playingClip2D) &&
       entity.get(animationPlayback)?.kind !== 'animation2D')
   ) {
-    if (!pose3D) throw Error('Open a 3D stage first.')
-    return pose3D(simulation, request, resolve)
+    if (!previewPose) throw Error('Open a 3D stage first.')
+    return previewPose(simulation, request, resolve)
   }
   const frames = resolve(entity!).map((layer) => {
     const picture = simulation.content(clip2D, layer.clip).frames[frame]?.picture

@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, symlinkSync, w
 import { join, dirname } from 'node:path'
 import { coreKinds, firstUid, writeContent } from '@automataframework/core'
 import { encodePng, glbPictures } from '@automataframework/art'
-import { greyScan } from '../../../../build-3d/tests/fixture.ts'
+import { greyScan } from '../../../../world-builder/tests/fixture.ts'
 import { crate, glb, splatFile } from '../../../../3d/tests/lib/glb.ts'
 import { assetSettings, exportKind } from '../../../src/index.ts'
 import { asWritten, mcp, templateGame } from '../../lib/tools.ts'
@@ -272,7 +272,7 @@ test('A-32 check and export enforce the strictest enabled target, asset and clas
 
 test('A-32 a re-import applies the saved transform and preserves every author field and uid', async () => {
   const { cwd, write, read, run, link } = game()
-  link('build-3d')
+  link('world-builder')
   mkdirSync(join(cwd, 'intake'))
   const source = join(cwd, 'intake/box.glb')
   const original = glb()
@@ -381,7 +381,7 @@ test('A-32 reports the model class limit when the author permits more triangles'
 
 test('A-32 moving a prepared model keeps its identity even when both generated levels match its digest', async () => {
   const { cwd, read, run, path, link } = game()
-  link('build-3d')
+  link('world-builder')
   mkdirSync(join(cwd, 'intake'))
   writeFileSync(join(cwd, 'intake/crate.glb'), glb())
   const made = await run(
@@ -411,7 +411,7 @@ test('A-32 moving a prepared model keeps its identity even when both generated l
 
 test('A-32 the first figure import suggests known joints and retains a corrected map', async () => {
   const { cwd, read, write, run, link } = game()
-  link('build-3d')
+  link('world-builder')
   const figure = crate(true)
   Object.assign(figure.source.nodes[1]!, { name: 'hips' })
   mkdirSync(join(cwd, 'intake'))

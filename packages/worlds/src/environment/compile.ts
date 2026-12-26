@@ -1,17 +1,17 @@
-import type { Model3D, Scene3D } from '@automataframework/3d/scene'
+import type { Model, Scene3D } from '@automataframework/3d/scene'
 import { length3D, subtract3D, withIds } from '@automataframework/core'
 import { pathsSchema, type PathsFile } from '@automataframework/extensions/paths'
 import { mapSchema, type MapFile } from '@automataframework/extensions/maps'
 import type { ShapeDescription3D, BodyDescription3D } from '@automataframework/physics/kinds'
 import { toMap2D } from '../agents/plane.ts'
-import { craftPiece3D } from './craft.ts'
-import { environment3D, type Environment3D } from './schema.ts'
+import { craftPiece } from './craft.ts'
+import { environment, type Environment } from './schema.ts'
 
 const nameShapes = withIds('shape')
 const staticBody = (shapes: ShapeDescription3D[]) => ({
   body3D: { type: 'static', shapes: nameShapes(shapes) } as BodyDescription3D,
 })
-function routes({ id: world, sectors, portals, map }: Environment3D) {
+function routes({ id: world, sectors, portals, map }: Environment) {
   const places = [...sectors, ...portals]
   const positions3D = places.map((place) => place.position3D)
   const plane = map ?? { origin3D: { x: 0, y: 0, z: 0 }, scale: 1 }
@@ -55,14 +55,14 @@ function routes({ id: world, sectors, portals, map }: Environment3D) {
   return { paths, positions3D, map: chart }
 }
 
-export function compileEnvironment3D(data: Environment3D) {
-  const file = environment3D(data)
+export function compileEnvironment(data: Environment) {
+  const file = environment(data)
   const scene: Scene3D = { format: 2, id: file.id, kind: 'scene3D', objects: [] }
-  const models: Record<string, Model3D> = {}
+  const models: Record<string, Model> = {}
   const colliders = new Map<string, ShapeDescription3D[]>()
   for (const [name, piece] of Object.entries(file.pieces)) {
     if ('parts' in piece) {
-      const { model, shapes } = craftPiece3D(piece, name)
+      const { model, shapes } = craftPiece(piece, name)
       models[file.id + '/' + name] = model
       colliders.set(name, shapes)
     } else colliders.set(name, piece.collider ?? [])

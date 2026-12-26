@@ -1,10 +1,10 @@
 import { warmLooks } from './pipelines/warm.ts'
 import { openRenderOwner, stopRenderOwner } from '@automataframework/core/render'
-import type { RenderNode3D } from '../render-graph/types.ts'
+import type { RenderNode } from '../render-graph/types.ts'
 import { graphView } from './view.ts'
 export async function openView(
   canvas: HTMLCanvasElement,
-  nodes: readonly RenderNode3D[],
+  nodes: readonly RenderNode[],
   now: () => number,
   filters: readonly import('@automataframework/core/render').ScreenFilter[],
   renderer: import('@automataframework/core').Renderer,

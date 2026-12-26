@@ -1,6 +1,6 @@
-import { atmospherePresets3D as air } from '../../src/scene.ts'
+import { atmospherePresets as air } from '../../src/scene.ts'
 import { openFixture, fixtureLook } from './fixture.ts'
-import { type PointLight3D } from '../../src/vintage.ts'
+import { type PointLight } from '../../src/vintage.ts'
 import { slab3D } from './hall.ts'
 
 async function environment() {
@@ -9,7 +9,7 @@ async function environment() {
   const errors: string[] = []
   const native = backend.native()
   backend.errors = errors
-  const lights: PointLight3D[] = []
+  const lights: PointLight[] = []
   const door = { min3D: { x: -0.1, y: 0, z: 0 }, max3D: { x: 0.1, y: 3, z: 4 } }
   let closed = false,
     time = 0

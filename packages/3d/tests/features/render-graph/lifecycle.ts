@@ -1,5 +1,5 @@
-import { modernLook3D } from '../../../src/modern.ts'
-import { vintageLook3D } from '../../../src/vintage.ts'
+import { modernLook } from '../../../src/modern.ts'
+import { vintageLook } from '../../../src/vintage.ts'
 import {
   createSimulation,
   defineGame,
@@ -8,7 +8,7 @@ import {
   openRenderer,
   restartSimulation,
 } from '@automataframework/core'
-import { module3D, plainLook3D, render3D } from '../../../src/index.ts'
+import { module3D, plainLook, render } from '../../../src/index.ts'
 import { screenNode } from '../../../src/render-graph/screen.ts'
 import { manifest } from '../../lib/blockout/game.ts'
 import type { Node } from 'three/webgpu'
@@ -55,7 +55,7 @@ export async function lifecycle() {
     },
   }
   const game = defineGame({
-    modules: [module3D({ looks: [plainLook3D(), plainLook3D('second')], nodes: [node] })],
+    modules: [module3D({ looks: [plainLook(), plainLook('second')], nodes: [node] })],
     start: () => ({}),
   })
   const { plan, content } = await engineFor(game).build({ content: null })
@@ -65,7 +65,7 @@ export async function lifecycle() {
     manifest,
     read: async () => new Blob(),
   })
-  const stage = renderer.shared(render3D)
+  const stage = renderer.shared(render)
   using simulation = createSimulation(plan, content, { players: 1, seed: 1 })
   const draw = () => drawFrame(simulation, renderer)
   draw()
@@ -89,7 +89,7 @@ export async function lifecycle() {
 export async function mixes() {
   const result = []
   for (const physical of [false, true]) {
-    const look = physical ? modernLook3D() : vintageLook3D()
+    const look = physical ? modernLook() : vintageLook()
     const game = defineGame({ modules: [module3D({ looks: [look] })], start: () => ({}) })
     // oxlint-disable-next-line no-await-in-loop -- each game owns the canvas in turn
     const { plan, content } = await engineFor(game).build({ content: null })
@@ -100,7 +100,7 @@ export async function mixes() {
       manifest,
       read: async () => new Blob(),
     })
-    const stage = renderer.shared(render3D)
+    const stage = renderer.shared(render)
     using simulation = createSimulation(plan, content, { players: 1, seed: 1 })
     const draw = () => drawFrame(simulation, renderer)
     stage.looks!.setQuality('low')

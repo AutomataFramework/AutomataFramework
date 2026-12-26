@@ -2,12 +2,12 @@ import { spriteShaders } from '../sprites/shader.ts'
 import { contentValue, shader, type OpenStage, type ShaderFile } from '@automataframework/core'
 import type { RenderOwner, ShaderSource, GpuTexture, InputValue } from '@automataframework/core/render'
 import { attachment } from '../geometry/attachment.ts'
-import { material3D, type Material3D } from '../materials/material.ts'
+import { material as sceneMaterial, type Material } from '../materials/material.ts'
 import { instanceShader } from './fields.ts'
 import { parameters } from './parameters.ts'
 
 export type Custom = ReturnType<typeof instanceShader> & { inputs: Record<string, InputValue> }
-type Entry = { material: Material3D; custom?: Custom }
+type Entry = { material: Material; custom?: Custom }
 export const materialLibrary = attachment<RenderOwner['programs'], Map<string, Entry>>()
 
 export async function loadMaterials(
@@ -19,7 +19,7 @@ export async function loadMaterials(
   if (!manifest.content.some((entry) => entry.kind === 'material3D' || entry.kind === 'shader')) return
   const materials = new Map<string, Entry>()
   materialLibrary.set(owner.programs, materials)
-  const definitions = new Map<string, Material3D>()
+  const definitions = new Map<string, Material>()
   const files = new Map<string, ShaderFile>()
   const pictures: Record<string, GpuTexture> = {}
   async function image(id: string) {
@@ -46,7 +46,7 @@ export async function loadMaterials(
       const data = JSON.parse(await (await read(entry.path)).text())
       if (entry.kind === 'shader') files.set(entry.id, contentValue(shader, data))
       else {
-        const material = contentValue(material3D, data)
+        const material = contentValue(sceneMaterial, data)
         definitions.set(entry.id, material)
         if (material.stencil || material.shader) materials.set(material.id, { material })
       }

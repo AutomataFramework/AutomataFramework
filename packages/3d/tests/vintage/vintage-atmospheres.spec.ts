@@ -5,8 +5,8 @@ import { test, expect, type BrowserContext } from '@playwright/test'
 import { join } from 'node:path'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { courtyard } from './courtyard.ts'
-import { resurrect64 } from '../../../build-3d/src/index.ts'
-import type { VintageSettings3D } from '../../src/vintage.ts'
+import { resurrect64 } from '../../../world-builder/src/index.ts'
+import type { VintageSettings } from '../../src/vintage.ts'
 import type { Studio } from './browser.ts'
 declare global {
   interface Window {
@@ -19,7 +19,7 @@ test.use({
   launchOptions: chromium3DLaunchOptions(),
 })
 type Options = Partial<
-  Pick<VintageSettings3D, 'edges' | 'hybridScreen' | 'grade' | 'lessMotion' | 'bloom' | 'pointLights'>
+  Pick<VintageSettings, 'edges' | 'hybridScreen' | 'grade' | 'lessMotion' | 'bloom' | 'pointLights'>
 > & { atmosphere?: string; timeSeconds?: number; offset?: number; wide?: boolean }
 async function session(context: BrowserContext, kind: string) {
   const { open, owners } = await courtyard(context)

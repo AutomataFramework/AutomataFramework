@@ -37,7 +37,7 @@ import { figureSlots, probeLobes, probeStart } from '../../../src/shaders/vintag
 import { screenOffset } from '../../../src/shaders/vintage/screen/layout.ts'
 import { screenSlots } from '../../../src/shaders/vintage/screen/slots.ts'
 import { air3D } from '../../../src/vintage/light/atmosphere.ts'
-import { vintageDefaults3D } from '../../../src/vintage/settings/settings.ts'
+import { vintageDefaults } from '../../../src/vintage/settings/settings.ts'
 import { glowRegion3D } from '../../../src/vintage/materials/material.ts'
 import { rain3D } from '../../../src/vintage/scene/rain.ts'
 import { environmentFlag } from '../../../src/vintage/light/sun.ts'
@@ -235,7 +235,7 @@ test('Vintage air, rain, finish and screen offsets match their shader channels',
 test('Vintage packs complete rows for the eye, fog and luminous panel', () => {
   const eye = { x: 1, y: 2, z: 3 }
   const { data } = rain3D(new Float32Array(16), eye, 4)
-  const atmosphere = { ...vintageDefaults3D.atmosphere, knee: 5 }
+  const atmosphere = { ...vintageDefaults.atmosphere, knee: 5 }
   data.set(air3D(atmosphere, eye), atmosphereOffset.eye)
   data.set(glowRegion3D(new Float32Array([0, 2, 4, 10])), vintageSceneOffset.glowRegion)
   expect(Array.from(data.slice(16, 20))).toEqual([1, 2, 3, 4])

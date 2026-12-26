@@ -1,4 +1,4 @@
-export { surfaceMaterial3D as vintageMaterial3D, surfaceMaterials3D as vintageMaterials3D } from '../../index.ts'
+export { surfaceMaterial as vintageMaterial, surfaceMaterials as vintageMaterials } from '../../index.ts'
 // Centre and inverse half-extents in metre UVs, shared by every triangle of a luminous panel.
 export function glowRegion3D(uv: Float32Array) {
   let left = Infinity,

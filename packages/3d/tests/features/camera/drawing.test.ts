@@ -13,8 +13,8 @@ import {
   takeFeedback,
   type WorldQuery3D,
 } from '@automataframework/core'
-import { camera3D, drawnCameraFades3D, render3D } from '../../../src/index.ts'
-import { path3D, pathPoint3D, releaseCamera3D, resolveScene3D, useCamera3D } from '../../../src/scene.ts'
+import { camera, drawnCameraFades, render } from '../../../src/index.ts'
+import { path3D, pathPoint3D, releaseCamera3D, resolveScene, useCamera3D } from '../../../src/scene.ts'
 import { actor, game, host, idle, picture, play, point, mark, start } from './play.ts'
 
 async function run(settings: object, query: WorldQuery3D | null = null, seed = start.seed) {
@@ -26,7 +26,7 @@ async function run(settings: object, query: WorldQuery3D | null = null, seed = s
   function draw(progress = 1) {
     drawFrame(simulation, renderer, 0, progress)
     const saved = simulation.shared(cameraState3D).state.current!.pose
-    camera3D(renderer, saved)
+    camera(renderer, saved)
     const { rig, shot } = picture(renderer)
     return { saved, rig, shot }
   }
@@ -54,7 +54,7 @@ test('plain requests blend and shake through the existing renderer without a vir
   for (let tick = 1; tick <= 4; tick++) {
     const frame = view.next()
     expect(frame.rig).toBeUndefined()
-    expect(drawnCameraFades3D(view.renderer)).toEqual({})
+    expect(drawnCameraFades(view.renderer)).toEqual({})
     expect(frame.shot).toBe(frame.saved)
     expect(frame.shot.position3D.x).toBe(tick)
   }
@@ -113,20 +113,20 @@ test('orthographic follow zoom keeps the initial height when a closer shot reque
 })
 test('a named volume confines the picture without changing the saved eye', async () => {
   using view = await run({ extensions: ['ConfinerExtension'] })
-  const scene = resolveScene3D({
+  const scene = resolveScene({
     id: 'room',
     kind: 'scene3D',
     format: 2,
     objects: [{ id: 'view', region: { shape: 'box', size3D: point(6, 6, 6) } }],
   })
-  Object.assign(view.renderer.shared(render3D), { scene })
+  Object.assign(view.renderer.shared(render), { scene })
   const frame = view.next()
   expect(frame.saved.position3D.z).toBe(4)
   expect(frame.shot.position3D.z).toBe(3)
 })
 test('a spherical confiner uses its world centre and largest scale', async () => {
   using view = await run({ extensions: ['ConfinerExtension'] })
-  const scene = resolveScene3D({
+  const scene = resolveScene({
     id: 'room',
     kind: 'scene3D',
     format: 2,
@@ -134,7 +134,7 @@ test('a spherical confiner uses its world centre and largest scale', async () =>
       { id: 'view', position3D: point(0, 0, 1), scale3D: point(1, 2, 1), region: { shape: 'sphere', radius: 1 } },
     ],
   })
-  Object.assign(view.renderer.shared(render3D), { scene })
+  Object.assign(view.renderer.shared(render), { scene })
   const frame = view.next()
   expect(frame.saved.position3D.z).toBe(4)
   expect(frame.shot.position3D.z).toBeCloseTo(3)
@@ -160,7 +160,7 @@ test('the collision arm shortens the final shot before the wall fade sweep', asy
   const frame = view.next()
   expect(frame.shot.position3D.z).toBeCloseTo(2)
   expect(ends[0]).toBeCloseTo(2)
-  expect(drawnCameraFades3D(view.renderer).tree).toBeCloseTo(11 / 12)
+  expect(drawnCameraFades(view.renderer).tree).toBeCloseTo(11 / 12)
   expect(view.draw().rig?.fades.tree).toBeCloseTo(11 / 12)
   expect(view.next().rig?.fades.tree).toBeCloseTo(10 / 12)
 })

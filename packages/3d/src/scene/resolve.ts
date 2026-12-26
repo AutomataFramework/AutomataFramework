@@ -1,20 +1,20 @@
 import type { Content } from '@automataframework/core'
-import { compose3D, multiply3D, type Matrix4 } from '../geometry/matrix.ts'
+import { compose, multiply, type Matrix4 } from '../geometry/matrix.ts'
 import { fieldOrigins, patch } from '../prefabs/patch.ts'
-import type { Prefab3D, Scene3D, SceneChange3D, SceneObject3D } from './schema.ts'
+import type { Prefab, Scene3D, SceneChange3D, SceneObject } from './schema.ts'
 
 export function listedPrefabs({ manifest, files }: Content) {
-  const prefabs = new Map<string, Prefab3D>()
+  const prefabs = new Map<string, Prefab>()
   for (const { kind, id } of manifest.content) {
     if (kind !== 'prefab3D') continue
-    const target = files[id] as Prefab3D | undefined
+    const target = files[id] as Prefab | undefined
     if (Array.isArray(target?.objects)) prefabs.set(id, target)
   }
   return prefabs
 }
 
 export type SceneState3D = { scene: string; changes: Record<string, SceneChange3D> }
-export function openScene3D(file: Scene3D): SceneState3D {
+export function openScene(file: Scene3D): SceneState3D {
   return { scene: file.id, changes: {} }
 }
 export function changeObject3D(state: SceneState3D, path: string, fields: SceneChange3D) {
@@ -24,31 +24,31 @@ export function changeObject3D(state: SceneState3D, path: string, fields: SceneC
     structuredClone(fields),
   ) as SceneChange3D
 }
-type ResolvedObject3D = SceneObject3D & {
+type ResolvedObject3D = SceneObject & {
   fields: ReturnType<typeof fieldOrigins>
   world: Matrix4
   visible: boolean
   tags: string[]
-  position3D: NonNullable<SceneObject3D['position3D']>
-  rotation3D: NonNullable<SceneObject3D['rotation3D']>
-  scale3D: NonNullable<SceneObject3D['scale3D']>
+  position3D: NonNullable<SceneObject['position3D']>
+  rotation3D: NonNullable<SceneObject['rotation3D']>
+  scale3D: NonNullable<SceneObject['scale3D']>
 }
-export type ResolvedScene3D = {
+export type ResolvedScene = {
   sortingLayers?: readonly string[]
   objects: ResolvedObject3D[]
   currentWorld?(path: string): Matrix4 | undefined
 }
-export function resolveScene3D(
+export function resolveScene(
   file: Scene3D,
   state?: SceneState3D,
-  files: Readonly<Record<string, Prefab3D>> = {},
-): ResolvedScene3D {
+  files: Readonly<Record<string, Prefab>> = {},
+): ResolvedScene {
   if (state && state.scene !== file.id) throw new Error('Expected changes for ' + file.id)
   const objects: ResolvedObject3D[] = []
   const local = new Map(Object.entries(file.prefabs ?? {}))
-  const activeGroups = new Set<SceneObject3D[]>()
+  const activeGroups = new Set<SceneObject[]>()
   const overrides = new Map<string, SceneChange3D>()
-  function expand(list: SceneObject3D[], prefix: string, inline: boolean) {
+  function expand(list: SceneObject[], prefix: string, inline: boolean) {
     for (const source of list) {
       const id = prefix + source.id
       const saved = state && Object.hasOwn(state.changes, id) ? state.changes[id] : undefined
@@ -107,8 +107,8 @@ function placeObjects(objects: ResolvedObject3D[]) {
     }
     for (const item of chain.toReversed()) {
       const parent = item.parent ? byId.get(item.parent) : undefined
-      compose3D(item.position3D, item.rotation3D, item.scale3D, item.world)
-      if (parent) multiply3D(parent.world, item.world, item.world)
+      compose(item.position3D, item.rotation3D, item.scale3D, item.world)
+      if (parent) multiply(parent.world, item.world, item.world)
       done.add(item.id)
       active.delete(item.id)
     }

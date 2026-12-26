@@ -1,6 +1,6 @@
 import { test, expect } from 'bun:test'
 import { checkFile, contentValue } from '@automataframework/core'
-import { cameras3D, camerasKind3D } from '../../../src/scene.ts'
+import { cameras3D, camerasKind } from '../../../src/scene.ts'
 import { cameras } from '../../fixtures/cameras/cameras.ts'
 import json from '../../fixtures/cameras/cameras.json' with { type: 'json' }
 test('settings in code and JSON agree and nested fields default independently', () => {
@@ -15,13 +15,13 @@ const limit = 20 * 57.29577951308232
 const file = (format: number, turnSpeed: number) => ({ format, id: 'cameras', kind: 'cameras3D', orbit: { turnSpeed } })
 const read = (data: object) => {
   const entry = { id: 'cameras', kind: 'cameras3D', path: 'config/cameras.json' }
-  return checkFile(JSON.stringify(data, null, 2), entry, { cameras3D: camerasKind3D })
+  return checkFile(JSON.stringify(data, null, 2), entry, { cameras3D: camerasKind })
 }
 test('format 1 turns in radians, format 2 in degrees, and both give the same bits', () => {
   for (const radians of [0.1, 1, 2, 3.3, 20]) {
-    const older = contentValue(camerasKind3D, file(1, radians))
+    const older = contentValue(camerasKind, file(1, radians))
     expect(older.orbit.turnSpeed).toBe(radians * 57.29577951308232)
-    expect(contentValue(camerasKind3D, file(2, older.orbit.turnSpeed))).toEqual(older)
+    expect(contentValue(camerasKind, file(2, older.orbit.turnSpeed))).toEqual(older)
     expect(cameras3D({ orbit: { turnSpeed: radians } }).orbit).toEqual(older.orbit)
   }
   expect(cameras3D({ format: 2 })).toEqual(cameras3D())

@@ -3,7 +3,7 @@ import { footsteps, travel } from '../shared/characters.ts'
 import { liveWorld } from '../world/world.ts'
 import { movement3D } from '../world/movement.ts'
 import { bodyPosition3D } from '../bodies/bodies.ts'
-import { updateFloatingCapsule3D } from './capsule.ts'
+import { updateFloatingCapsule } from './capsule.ts'
 import { moveCapsule, type CharacterInput3D } from './movement.ts'
 
 export function moveCharacter3D(simulation: Simulation, name: string, input: CharacterInput3D): void {
@@ -13,7 +13,7 @@ export function moveCharacter3D(simulation: Simulation, name: string, input: Cha
   const file = live.movementFiles.get(name)
   const { movement } = movement3D(file ? simulation.content('movement3D', file) : {})
   const { capsule } = character
-  updateFloatingCapsule3D(simulation, capsule)
+  updateFloatingCapsule(simulation, capsule)
   const { jumped, velocity } = moveCapsule(simulation, capsule, input, gameTick(simulation), movement)
   const start = bodyPosition3D(simulation, name)
   const impact = { target: name, position3D: start }

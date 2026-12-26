@@ -1,10 +1,10 @@
 import type { Vector3D, Simulation, SimulationHost } from '@automataframework/core'
 import { addSceneBodies3D, addBody3D, setShapeEnabled3D, worldQuery3D } from '@automataframework/physics'
-import { fairGrow3D } from './area.ts'
-import type { BuiltWorld3D } from './read.ts'
+import { fairGrow } from './area.ts'
+import type { BuiltWorld } from './read.ts'
 
-export function openBuiltWorld3D(simulation: SimulationHost | Simulation, world: BuiltWorld3D) {
-  addSceneBodies3D(simulation, world.scene, { grow: fairGrow3D })
+export function openBuiltWorld(simulation: SimulationHost | Simulation, world: BuiltWorld) {
+  addSceneBodies3D(simulation, world.scene, { grow: fairGrow })
   for (const portal of world.portals) {
     if (!portal.door || !portal.walkable) continue
     const { id, a2D, b2D, bottom, top, clearance } = portal
@@ -37,7 +37,7 @@ export function openBuiltWorld3D(simulation: SimulationHost | Simulation, world:
   }
 }
 
-function inside(triangle: BuiltWorld3D['sectors'][number]['triangles'][number], { x, y, z }: Vector3D) {
+function inside(triangle: BuiltWorld['sectors'][number]['triangles'][number], { x, y, z }: Vector3D) {
   let floor = 0,
     ceiling = 0,
     total = 0

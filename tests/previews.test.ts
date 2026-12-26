@@ -24,13 +24,13 @@ import {
 } from '@automataframework/core'
 import { previewPage } from '@automataframework/core/browser'
 import {
-  clips3D,
-  giveFigures3D,
-  pose3D,
-  readFigure3D,
-  readGlb3D,
-  rig3D,
-  spawnFigure3D,
+  clips,
+  giveFigures,
+  pose as poseComponent,
+  readFigure,
+  readGlb,
+  rig,
+  spawnFigure,
 } from '@automataframework/3d/scene'
 import { enablePoses, previewPose } from '../packages/3d/src/figure-draw/preview.ts'
 import { bendyFigure } from '../packages/3d/tests/fixtures/figures/bendy.ts'
@@ -138,12 +138,12 @@ test('A-30c disconnect restores the stage pose, feel row and access without simu
   expect(hashState(simulation)).toBe(hash)
 })
 test('A-30c a figure samples a clip into separate joint matrices until disconnect', async () => {
-  const model = checked(readGlb3D('body.glb', glb(bendy())))
-  const figure = checked(readFigure3D(bendyFigure, { body: model }, { body: 'body.glb' }))
-  const { plan, content: empty } = await createEngine().add(developModule()).traits(rig3D, pose3D, clips3D).build()
+  const model = checked(readGlb('body.glb', glb(bendy())))
+  const figure = checked(readFigure(bendyFigure, { body: model }, { body: 'body.glb' }))
+  const { plan, content: empty } = await createEngine().add(developModule()).traits(rig, poseComponent, clips).build()
   using simulation = createSimulation(plan, empty, { players: 1, seed: 22 })
-  giveFigures3D(new Map([['bendy', figure]]), hostOf(simulation.state))
-  const entity = spawnFigure3D(simulation.entities, 'bendy')
+  giveFigures(new Map([['bendy', figure]]), hostOf(simulation.state))
+  const entity = spawnFigure(simulation.entities, 'bendy')
   using renderer = await openRenderer(plan, { parent: {} as HTMLElement })
   enablePoses(renderer)
   drawFrame(simulation, renderer)
@@ -155,7 +155,7 @@ test('A-30c a figure samples a clip into separate joint matrices until disconnec
   const first = previewPose(renderer, 'bendy', entity)!.matrices
   await client.call('animation.preview', { entity, clip: 'wave', frame: 30 })
   expect(previewPose(renderer, 'bendy', entity)!.matrices).not.toEqual(first)
-  expect(entity.get(pose3D)!.matrices).toEqual([])
+  expect(entity.get(poseComponent)!.matrices).toEqual([])
   expect(hashState(simulation)).toBe(before)
   client.close()
   expect(previewPose(renderer, 'bendy', entity)).toBeUndefined()

@@ -1,11 +1,11 @@
 import { expect, test } from 'bun:test'
 import { seededRandom } from '@automataframework/core'
-import { readGlb3D, readSkin3D, readSplats3D } from '../../../src/scene.ts'
+import { readGlb, readSkin, readSplats } from '../../../src/scene.ts'
 import { samples, triangles } from '../../../src/bake/sample.ts'
 import { checked } from '../../lib/figure-fixture.ts'
 import { bytes, bake, options } from '../bake/fixture.ts'
-const model = checked(readGlb3D('hero', bytes))
-const skin = checked(readSkin3D(model, 'hero'))
+const model = checked(readGlb('hero', bytes))
+const skin = checked(readSkin(model, 'hero'))
 test('baking rounds the first seed addition before reducing it to 32 bits', () => {
   const large = samples(model, skin, { ...options, seed: Number.MAX_SAFE_INTEGER - 1 })
   const rounded = samples(model, skin, { ...options, seed: -1 })
@@ -14,7 +14,7 @@ test('baking rounds the first seed addition before reducing it to 32 bits', () =
 const areas = [4.75, 1.5, 1.125, 0.84375, 1.125, 0.84375]
 test('BAKE-5 and BAKE-8 each triangle receives its area share, positions and joint weights', () => {
   const settings = { ...options, density: { face: 1, hands: 1 } }
-  const points = checked(readSplats3D('points', bake(settings))).splats[0]!
+  const points = checked(readSplats('points', bake(settings))).splats[0]!
   const positions = model.meshes[0]!.positions
   const primitive = skin.primitives[0]!
   const random = seededRandom(settings.seed)
@@ -85,7 +85,7 @@ test('BAKE-6 head and hand points per area, and blended triangle density', () =>
 })
 
 test('baked scales include the coverage factor and preserve the 10:1 disc ratio', () => {
-  const points = checked(readSplats3D('points', bake())).splats[0]!
+  const points = checked(readSplats('points', bake())).splats[0]!
   const { total } = triangles(model, skin, options)
   let index = 0
   for (const { factor } of samples(model, skin, options)) {

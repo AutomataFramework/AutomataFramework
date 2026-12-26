@@ -1,15 +1,15 @@
 import { expect, test } from 'bun:test'
-import { cameras3D, springArm3D, type SpringArm3D } from '@automataframework/3d/scene'
+import { cameras3D, springArm, type SpringArm } from '@automataframework/3d/scene'
 import { addBody3D, loadPhysics3D, worldQuery3D } from '../../../src/index.ts'
 import { emptyWorld } from '../../lib/physics.ts'
 
 test('CAM-25 Rapier pulls the arm in on the first wall tick as in CAM-10', async () => {
   const { own } = emptyWorld(await loadPhysics3D())
   try {
-    const arm: SpringArm3D = { tier: 'far', length: 6, velocity: 0 }
+    const arm: SpringArm = { tier: 'far', length: 6, velocity: 0 }
     const { shoulder } = cameras3D()
     const advance = () =>
-      springArm3D(arm, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }, { body: 'player' }, worldQuery3D(own), shoulder)
+      springArm(arm, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }, { body: 'player' }, worldQuery3D(own), shoulder)
     expect(advance().tier).toBe('far')
     addBody3D(
       own,

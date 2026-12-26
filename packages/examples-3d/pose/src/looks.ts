@@ -1,12 +1,12 @@
 import { type Simulation, wasPressed } from '@automataframework/core'
-import type { Render3D } from '@automataframework/3d'
-import type { ModernControls3D } from '@automataframework/3d/modern'
-import type { VintageControls3D } from '@automataframework/3d/vintage'
+import type { Render } from '@automataframework/3d'
+import type { ModernControls } from '@automataframework/3d/modern'
+import type { VintageControls } from '@automataframework/3d/vintage'
 
 export function lookControls() {
-  let stage: Render3D
+  let stage: Render
   const active = () => stage.looks!.current()
-  function connect(view: Render3D) {
+  function connect(view: Render) {
     stage = view
     stage.hudValues = () => ({ look: active() })
   }
@@ -19,7 +19,7 @@ export function lookControls() {
     connect,
     active,
     toggle,
-    vintage: undefined as VintageControls3D | undefined,
-    modern: undefined as ModernControls3D | undefined,
+    vintage: undefined as VintageControls | undefined,
+    modern: undefined as ModernControls | undefined,
   }
 }

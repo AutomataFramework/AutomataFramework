@@ -7,7 +7,7 @@ import {
   type ScreenFilter,
   type FilterEntry,
 } from '@automataframework/core/render'
-import type { RenderNode3D } from '../render-graph/types.ts'
+import type { RenderNode } from '../render-graph/types.ts'
 
 export function screenFilters(
   owner: RenderOwner,
@@ -18,7 +18,7 @@ export function screenFilters(
 ) {
   const { targets } = owner
   let output = 'screen'
-  const nodes = filterSteps(filters, entries).map((item): RenderNode3D => {
+  const nodes = filterSteps(filters, entries).map((item): RenderNode => {
     const source = output
     const name = (output = 'filter:' + item.id)
     const step = filterStep(item, owner.globalUniforms.node)

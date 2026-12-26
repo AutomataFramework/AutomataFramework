@@ -1,0 +1,51 @@
+{
+  "name": "@automataframework/world-builder",
+  "version": "0.0.1",
+  "description": "Prepare textures for 3D games in Node.",
+  "license": "MIT",
+  "author": "McThayDT",
+  "homepage": "https://automataframework.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AutomataFramework/AutomataFramework.git",
+    "directory": "packages/world-builder"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "type": "module",
+  "exports": {
+    "./kinds": {
+      "types": "./dist/kinds.d.ts",
+      "import": "./dist/kinds.js"
+    },
+    "./plan": {
+      "types": "./dist/plan/schema.d.ts",
+      "import": "./dist/plan/schema.js"
+    },
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "kits"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "bun ../../scripts/test.ts --package world-builder"
+  },
+  "dependencies": {
+    "@automataframework/3d": "workspace:*",
+    "@automataframework/art": "workspace:*",
+    "@automataframework/core": "workspace:*",
+    "math": "0.2.0",
+    "navcat": "0.5.0",
+    "zod": "4.6.6"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

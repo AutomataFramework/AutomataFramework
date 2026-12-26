@@ -44,4 +44,4 @@ function capsule() {
   }
   return new Float32Array(output)
 }
-export const shapes3D = { plane, box, capsule }
+export const shapes = { plane, box, capsule }

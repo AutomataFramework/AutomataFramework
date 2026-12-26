@@ -124,7 +124,9 @@ test('the unit check fails on an unlisted package, however the test names it', (
   expect(check("import { x } from '../../tools/src/bin.ts'", ['core'])).toHaveLength(1)
   expect(check("import { x } from '../../tools/src/bin.ts'", ['core', 'tools'])).toEqual([])
   // Reached through a helper under the root's `tests/`.
-  expect(check("import { x } from '../../../tests/lib/prepared-content.ts'", ['core']).join()).toContain('build-3d')
+  expect(check("import { x } from '../../../tests/lib/prepared-content.ts'", ['core']).join()).toContain(
+    'world-builder',
+  )
   // A path covers its own files, but not a package that one of them imports.
   const game = "import { x } from '../../examples-3d/physics/src/game.ts'"
   expect(check(game, ['core', 'examples-3d/']).join()).toContain('names physics')

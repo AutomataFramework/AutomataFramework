@@ -21,7 +21,7 @@ import {
 } from '@automataframework/core'
 import { openView } from '../../lib/reference-view.ts'
 import { manifest } from '../../lib/blockout/game.ts'
-import { camera3D } from '../../../src/index.ts'
+import { camera } from '../../../src/index.ts'
 import { thingsOf } from '../../../../shell/src/hint-layout/things.ts'
 import { markerSpots } from '../../../../shell/src/action-hints/markers.ts'
 import { heardSounds } from '../../../../shell/src/sound-marks/heard.ts'
@@ -44,7 +44,7 @@ test('3D-34 the last drawn camera projects through the stage, including hidden p
     init: () => 0,
     update: (state) => state,
     draw: () =>
-      camera3D(fixtureRenderer(own), {
+      camera(fixtureRenderer(own), {
         position3D: { x: 0, y: 0, z: 0 },
         target3D: { x: 0, y: 0, z: -1 },
         fieldOfView: 90,

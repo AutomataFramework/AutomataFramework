@@ -1,5 +1,5 @@
-import { figure3D } from '../../../src/scene.ts'
-export const bendyFigure = figure3D({
+import { figure } from '../../../src/scene.ts'
+export const bendyFigure = figure({
   format: 1,
   kind: 'figure3D',
   id: 'bendy',

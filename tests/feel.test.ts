@@ -11,7 +11,7 @@ import {
   type FeelTable,
 } from '@automataframework/core'
 import { module2D } from '@automataframework/2d'
-import { module3D, plainLook3D } from '@automataframework/3d'
+import { module3D, plainLook } from '@automataframework/3d'
 
 test('the same feel table runs in a 2D and a 3D game', async () => {
   const table: FeelTable = {
@@ -32,5 +32,5 @@ test('the same feel table runs in a 2D and a 3D game', async () => {
   }
   const result = await play(module2D())
   expect(result).toEqual([1, [{ type: 'shake', strength: 0.5 }]])
-  expect(await play(module3D({ looks: [plainLook3D()] }))).toEqual(result)
+  expect(await play(module3D({ looks: [plainLook()] }))).toEqual(result)
 })

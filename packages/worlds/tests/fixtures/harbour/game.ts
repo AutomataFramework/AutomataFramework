@@ -1,5 +1,5 @@
 import { createSimulationHost, isDown, type GameDefinition, type SimulationHost } from '@automataframework/core'
-import { openScene3D, resolveScene3D, type SceneState3D } from '@automataframework/3d/scene'
+import { openScene, resolveScene, type SceneState3D } from '@automataframework/3d/scene'
 import { createBlockers, type Blockers } from '@automataframework/extensions/paths'
 import {
   physicsModule3D,
@@ -8,11 +8,11 @@ import {
   addBody3D,
   setBodyVelocity3D,
 } from '@automataframework/physics'
-import { compileEnvironment3D, createPathMap3D } from '../../../src/index.ts'
-import { setPortal3D } from '../../../src/play.ts'
+import { compileEnvironment, createPathMap3D } from '../../../src/index.ts'
+import { setPortal } from '../../../src/play.ts'
 import { harbour } from './harbour.ts'
 export const start = { players: 1, seed: 17 }
-export const built = compileEnvironment3D(harbour)
+export const built = compileEnvironment(harbour)
 export const paths = createPathMap3D(built.paths, built.positions3D)
 export const quay = { x: 0, y: 0.6, z: 0 }
 export const yard = { ...quay, x: 14 }
@@ -23,13 +23,13 @@ export async function inHarbour(
 ) {
   const engine = await loadPhysics3D()
   const own = createSimulationHost()
-  const compiled = compileEnvironment3D(file)
+  const compiled = compileEnvironment(file)
   try {
     const game: GameDefinition<HarbourState> = {
       modules: [physicsModule3D(engine, () => ({ layers: ['sectors'] }))],
       start(_options, simulation) {
-        const scene = openScene3D(compiled.scene)
-        addSceneBodies3D(simulation, resolveScene3D(compiled.scene, scene))
+        const scene = openScene(compiled.scene)
+        addSceneBodies3D(simulation, resolveScene(compiled.scene, scene))
         addBody3D(
           simulation,
           'ball',
@@ -40,7 +40,7 @@ export async function inHarbour(
         return { scene, blockers: createBlockers(compiled.paths) }
       },
       update({ blockers }, simulation) {
-        if (isDown(simulation, 'open')) setPortal3D(simulation, blockers, 'gate', false)
+        if (isDown(simulation, 'open')) setPortal(simulation, blockers, 'gate', false)
       },
     }
     check(game, own)

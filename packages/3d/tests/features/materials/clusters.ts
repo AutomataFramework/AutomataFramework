@@ -5,11 +5,11 @@ import { recordAt } from '../../../src/shaders/shared/records.ts'
 import { clusters } from '../../../src/render-graph/modern/lighting.ts'
 import { clusteredCandidate, clusterLamp } from '../../../src/render-graph/modern/clustered.ts'
 import { createRenderGraph3D } from '../../../src/render-graph/graph.ts'
-import type { Light3D } from '../../../src/materials/light.ts'
+import type { Light } from '../../../src/materials/light.ts'
 import { frame } from '../render-graph/frame.ts'
 
 const size = 64
-const lamps = Array.from({ length: 32 }, (_, index): Extract<Light3D, { type: 'point' }> => ({
+const lamps = Array.from({ length: 32 }, (_, index): Extract<Light, { type: 'point' }> => ({
   id: 'lamp-' + index,
   type: 'point',
   colour: ['#ff7040', '#60a0ff', '#8cff60'][index % 3]!,

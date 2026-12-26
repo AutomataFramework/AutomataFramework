@@ -36,7 +36,7 @@ const soundVoice = z.strictObject({
 export type SoundVoice = z.infer<typeof soundVoice>
 
 const mouthShape = z.enum(['rest', 'closed', 'narrow', 'open', 'wide', 'round', 'teeth', 'tongue'])
-export type MouthShape3D = z.infer<typeof mouthShape>
+export type MouthShape = z.infer<typeof mouthShape>
 const cue = z.strictObject({
   tick: field(z.int().nonnegative(), { label: 'Time', unit: 'tick' }),
   shape: field(mouthShape, { label: 'Shape' }),

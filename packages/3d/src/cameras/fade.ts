@@ -1,22 +1,18 @@
 import { ticksFromSeconds } from '@automataframework/core'
-export type WallFades3D = Record<string, number>
-type FadeState3D = { fades: WallFades3D; holds: WallFades3D }
+export type WallFades = Record<string, number>
+type FadeState3D = { fades: WallFades; holds: WallFades }
 
 export function updateWallFades3D(camera: FadeState3D, blockers: readonly string[]) {
   camera.fades ??= {}
   camera.holds ??= {}
   if (blockers.length || Object.keys(camera.fades).length)
-    Object.assign(camera, wallFade3D(camera.fades, blockers, camera))
+    Object.assign(camera, wallFade(camera.fades, blockers, camera))
 }
 
-export function wallFade3D(
-  fades: WallFades3D,
+export function wallFade(
+  fades: WallFades,
   blockers: readonly string[],
-  {
-    holds = {},
-    fadeSeconds = 0.2,
-    fadeHold = 6,
-  }: { holds?: WallFades3D; fadeSeconds?: number; fadeHold?: number } = {},
+  { holds = {}, fadeSeconds = 0.2, fadeHold = 6 }: { holds?: WallFades; fadeSeconds?: number; fadeHold?: number } = {},
 ) {
   const steps = Math.max(1, ticksFromSeconds(fadeSeconds))
   const weights: [string, number][] = []

@@ -37,7 +37,7 @@ function predictor(filter: number, left: number, above: number, corner: number) 
 export function readPng(bytes: Uint8Array) {
   return decode(bytes, false)
 }
-export function readRgba3D(bytes: Uint8Array) {
+export function readRgba(bytes: Uint8Array) {
   const { width, height, rgb: pixels } = decode(bytes, true)
   return { width, height, pixels }
 }

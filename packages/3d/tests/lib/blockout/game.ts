@@ -1,8 +1,8 @@
 import { hostOf } from '@automataframework/core'
 import { fixtureRenderer } from '../renderer.ts'
-import { scene3D, resolveScene3D } from '../../../src/scene.ts'
+import { scene3D, resolveScene } from '../../../src/scene.ts'
 import type { Game, Manifest } from '@automataframework/core'
-import { clear3D, camera3D, drawBox3D, drawCapsule3D, drawPlane3D } from '../../../src/index.ts'
+import { clear3D, camera, drawBox, drawCapsule, drawPlane } from '../../../src/index.ts'
 export const manifest: Manifest = {
   format: 1,
   id: 'blockout',
@@ -24,7 +24,7 @@ export function blockout(reverse = false, offset = 0): Game<number> {
     },
     { id: 'step', position3D: { x: -4, y: 0.65, z: 1 }, scale3D: { x: 1.3, y: 1.3, z: 1.3 } },
   ]
-  const scene = resolveScene3D(
+  const scene = resolveScene(
     scene3D({
       format: 1,
       id: 'blockout',
@@ -37,11 +37,11 @@ export function blockout(reverse = false, offset = 0): Game<number> {
     }),
   )
   const styles = new Map([
-    ['floor', { draw: drawPlane3D, color: '#8cabc0', owner: 1 }],
-    ['wall', { draw: drawBox3D, color: '#4986bc', owner: 2 }],
-    ['crate', { draw: drawBox3D, color: '#ff854c', owner: 3 }],
-    ['step', { draw: drawBox3D, color: '#5edac4', owner: 4 }],
-    ['player', { draw: drawCapsule3D, color: '#ffd262', owner: 5 }],
+    ['floor', { draw: drawPlane, color: '#8cabc0', owner: 1 }],
+    ['wall', { draw: drawBox, color: '#4986bc', owner: 2 }],
+    ['crate', { draw: drawBox, color: '#ff854c', owner: 3 }],
+    ['step', { draw: drawBox, color: '#5edac4', owner: 4 }],
+    ['player', { draw: drawCapsule, color: '#ffd262', owner: 5 }],
   ])
   return {
     init: () => 0,
@@ -49,7 +49,7 @@ export function blockout(reverse = false, offset = 0): Game<number> {
     draw(state) {
       const renderer = fixtureRenderer(hostOf(state))
       clear3D(renderer, '#25344c')
-      camera3D(renderer, { position3D: { x: offset, y: 4, z: 10 }, target3D: { x: offset, y: 1, z: 0 } })
+      camera(renderer, { position3D: { x: offset, y: 4, z: 10 }, target3D: { x: offset, y: 1, z: 0 } })
       for (const item of scene.objects) {
         const { position3D, rotation3D, scale3D, id } = item
         const { draw, color, owner } = styles.get(id)!

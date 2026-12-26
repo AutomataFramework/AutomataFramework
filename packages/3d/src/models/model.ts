@@ -1,5 +1,5 @@
-import { type Result, normalize3D, cross3D, dot3D, subtract3D } from '@automataframework/core'
-import { type Matrix4, compose3D, multiply3D, transform3D } from '../geometry/matrix.ts'
+import { type Result, normalize3D, cross, dot, subtract3D } from '@automataframework/core'
+import { type Matrix4, compose, multiply, transform } from '../geometry/matrix.ts'
 import { container3D, required, ModelError } from '../glb/read.ts'
 import { repeat, unsignedByte, unsignedShort, float32, indexFormats } from '../glb/constants.ts'
 type Container = ReturnType<typeof container3D>
@@ -10,8 +10,8 @@ function normalMatrix(matrix: Matrix4) {
   const first = column(0),
     second = column(4),
     third = column(8)
-  const columns = [cross3D(second, third), cross3D(third, first), cross3D(first, second)]
-  const sign = Math.sign(dot3D(first, columns[0]!))
+  const columns = [cross(second, third), cross(third, first), cross(first, second)]
+  const sign = Math.sign(dot(first, columns[0]!))
   return new Float32Array([...columns.flatMap(({ x, y, z }) => [x * sign, y * sign, z * sign, 0]), 0, 0, 0, 1])
 }
 function readMaterial({ source, views }: Container, slot?: number) {
@@ -105,12 +105,12 @@ function triangle(container: Container, primitive: Primitive, matrix: Matrix4) {
     throw new ModelError('has incomplete or invalid triangles')
   const inverse = normalMatrix(matrix)
   for (let offset = 0; offset < positions.length; offset += 3) {
-    const point = transform3D(matrix, vector(positions, offset))
+    const point = transform(matrix, vector(positions, offset))
     positions[offset] = point.x
     positions[offset + 1] = point.y
     positions[offset + 2] = point.z
     if (normals.length) {
-      const direction = normalize3D(transform3D(inverse, vector(normals, offset), 0))
+      const direction = normalize3D(transform(inverse, vector(normals, offset), 0))
       normals[offset] = direction.x
       normals[offset + 1] = direction.y
       normals[offset + 2] = direction.z
@@ -128,16 +128,16 @@ function triangle(container: Container, primitive: Primitive, matrix: Matrix4) {
     ...(primitive.extras !== undefined && { extras: primitive.extras }),
   }
 }
-export type Mesh3D = ReturnType<typeof triangle>
-export type Model3D = Container & { meshes: Mesh3D[] }
-export function vertices3D({ positions, normals, coordinates, colours, indices, material }: Mesh3D) {
+export type Mesh = ReturnType<typeof triangle>
+export type Model = Container & { meshes: Mesh[] }
+export function vertices3D({ positions, normals, coordinates, colours, indices, material }: Mesh) {
   const vertices = new Float32Array(indices.length * 11)
   let face = { x: 0, y: 0, z: 0 }
   for (const [corner, index] of indices.entries()) {
     const point = vector(positions, index * 3)
     if (!normals.length && corner % 3 === 0) {
       const edge = (step: number) => subtract3D(vector(positions, indices[corner + step]! * 3), point)
-      face = normalize3D(cross3D(edge(1), edge(2)))
+      face = normalize3D(cross(edge(1), edge(2)))
     }
     const normal = normals.length ? vector(normals, index * 3) : face
     const colour = index * ((colours.length * 3) / positions.length)
@@ -171,7 +171,7 @@ export function readPrimitives3D<Part>(
     const container = container3D(bytes)
     const { source } = container
     const meshes: Part[] = []
-    const identity = compose3D(vector([0, 0, 0]))
+    const identity = compose(vector([0, 0, 0]))
     function append(slot: number, matrix: Matrix4) {
       for (const primitive of required(source.meshes[slot]).primitives) {
         if (primitive.mode === mode) {
@@ -188,12 +188,12 @@ export function readPrimitives3D<Part>(
       const rotation = node.rotation
       const local = node.matrix
         ? new Float32Array(node.matrix)
-        : compose3D(
+        : compose(
             vector(node.translation ?? [0, 0, 0]),
             rotation && { ...vector(rotation), w: rotation[3] },
             node.scale && vector(node.scale),
           )
-      const world = multiply3D(parent, local)
+      const world = multiply(parent, local)
       if (node.skin !== undefined) required(source.skins[node.skin])
       if (node.mesh !== undefined) append(node.mesh, node.skin === undefined ? world : identity)
       for (const child of node.children) visit(child, world)
@@ -225,6 +225,6 @@ export function readPrimitives3D<Part>(
     }
   }
 }
-export function readGlb3D(file: string, bytes: Uint8Array): Result<Model3D> {
+export function readGlb(file: string, bytes: Uint8Array): Result<Model> {
   return readPrimitives3D(file, bytes, 4, triangle)
 }

@@ -3,13 +3,13 @@ import { start, resume } from '../../camera/start.ts'
 import { test, expect } from '@playwright/test'
 import { join } from 'node:path'
 import { buildSectors } from '../../../../scripts/preview.ts'
-import type { Stage3D, Targets3D } from '@automataframework/3d'
+import type { Stage3D, Targets } from '@automataframework/3d'
 type Browser = typeof globalThis & {
   button: number
   __automata3D: {
-    inspect: Awaited<ReturnType<typeof import('@automataframework/3d/vintage').vintageInspection3D>>
+    inspect: Awaited<ReturnType<typeof import('@automataframework/3d/vintage').vintageInspection>>
     stage: Stage3D
-    read(): Promise<Targets3D>
+    read(): Promise<Targets>
     yaw(): number
     rendererName3D(): string
   }

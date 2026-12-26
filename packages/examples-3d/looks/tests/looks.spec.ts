@@ -2,13 +2,13 @@ import { chromium3DLaunchOptions, limitExtensions } from '../../../../scripts/ch
 import type { uploads } from './textures.ts'
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
-import { readRgba3D } from '@automataframework/3d/bake'
+import { readRgba } from '@automataframework/3d/bake'
 import { start, resume } from '../../camera/start.ts'
 import { paceFrames } from '../../camera/pace.ts'
 import { test, expect, type Page } from '@playwright/test'
 import { join } from 'node:path'
 import { buildLooks, buildTextureProbe } from '../../../../scripts/preview.ts'
-import type { Targets3D } from '@automataframework/3d'
+import type { Targets } from '@automataframework/3d'
 declare global {
   interface Window {
     uploads: typeof uploads
@@ -17,8 +17,8 @@ declare global {
 type Browser = typeof globalThis & {
   button: number
   __automata3D: {
-    inspect: Awaited<ReturnType<typeof import('@automataframework/3d/vintage').vintageInspection3D>>
-    read(): Promise<Targets3D>
+    inspect: Awaited<ReturnType<typeof import('@automataframework/3d/vintage').vintageInspection>>
+    read(): Promise<Targets>
     yaw(): number
     rendererName3D(): string
   }
@@ -360,7 +360,7 @@ for (const backend of ['webgl2', 'webgpu'])
     if (backend === 'webgl2') await page.evaluate(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
     await page.addScriptTag({ type: 'module', content: await buildTextureProbe() })
     await page.waitForFunction(() => !!window.uploads)
-    const { pixels } = readRgba3D(readFileSync(join(root, 'materials/brick.palette.png')))
+    const { pixels } = readRgba(readFileSync(join(root, 'materials/brick.palette.png')))
     const converted = hash(pixels),
       source = hash(new Uint8Array(pixels.length).fill(103)),
       fallback = hash(new Uint8Array(pixels.length).fill(201))

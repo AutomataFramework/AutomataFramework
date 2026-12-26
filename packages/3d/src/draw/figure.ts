@@ -1,9 +1,9 @@
-import type { BoneRows3D } from '../geometry/rows.ts'
-import type { Batch3D } from '../geometry/batches.ts'
+import type { BoneRows } from '../geometry/rows.ts'
+import type { Batch } from '../geometry/batches.ts'
 
-export type FigureBatch3D = Batch3D & {
+export type FigureBatch = Batch & {
   figure: string
-  joints: BoneRows3D
+  joints: BoneRows
   regionBuffer?: Uint8Array<ArrayBuffer>
   layer: number
   layerMask: number
@@ -14,7 +14,7 @@ export function regionBytes3D(regions: Uint8Array, indices?: ArrayLike<number>) 
   return indices ? Uint8Array.from(indices, (point) => regions[point]!) : new Uint8Array(regions)
 }
 
-export function isFigureBatch3D(batch: Batch3D): batch is FigureBatch3D {
+export function isFigureBatch(batch: Batch): batch is FigureBatch {
   return (
     'figure' in batch &&
     typeof batch.figure === 'string' &&

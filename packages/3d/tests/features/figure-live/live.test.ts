@@ -1,13 +1,13 @@
 import { fixtureRenderer } from '../../lib/renderer.ts'
 import { test, expect } from 'bun:test'
 import { createSimulationHost, newState } from '@automataframework/core'
-import { registerFigure3D, updateFigure3D, releaseFigure3D } from '../../../src/scene.ts'
+import { registerFigure, updateFigure, releaseFigure } from '../../../src/scene.ts'
 import { bendy, heroFiles } from '../../lib/figure-fixture.ts'
 import { bake, options } from '../bake/fixture.ts'
 import { glb } from '../../lib/glb.ts'
 import { drawing3D } from '../../../src/draw/draw.ts'
-import { compose3D, isFigureBatch3D as sceneGuard } from '../../../src/scene.ts'
-import { drawBox3D, drawFigure3D, isFigureBatch3D } from '../../../src/index.ts'
+import { compose, isFigureBatch as sceneGuard } from '../../../src/scene.ts'
+import { drawBox, drawFigure, isFigureBatch } from '../../../src/index.ts'
 import { draws } from '../../../src/figure-draw/submit.ts'
 import { loadFigureDraws3D } from '../../../src/figure-draw/figures.ts'
 import { liveFigures3D } from '../../../src/figure-draw/prepare.ts'
@@ -32,26 +32,26 @@ function setup() {
 }
 test('RST-106 invalid registrations and updates leave the old figure intact', async () => {
   const { own, backend } = setup()
-  const wrong = () => updateFigure3D(own, 'bird', { positions: move(mesh), normals: new Float32Array(6) })
+  const wrong = () => updateFigure(own, 'bird', { positions: move(mesh), normals: new Float32Array(6) })
   await loadFigureDraws3D(backend, { manifest: settings, read: reader('mesh') }, own)
-  expect(() => registerFigure3D(own, 'hero', mesh, rig)).toThrow(/hero.*already/)
-  expect(() => registerFigure3D(own, 'large', mesh, { joints: Array(129).fill(rig.joints[0]) })).toThrow(/128 joints/)
+  expect(() => registerFigure(own, 'hero', mesh, rig)).toThrow(/hero.*already/)
+  expect(() => registerFigure(own, 'large', mesh, { joints: Array(129).fill(rig.joints[0]) })).toThrow(/128 joints/)
   expect(() =>
-    registerFigure3D(own, 'missing', [mesh, { ...cloud, joints: new Uint16Array([0, 0, 1, 0]) }], rig),
+    registerFigure(own, 'missing', [mesh, { ...cloud, joints: new Uint16Array([0, 0, 1, 0]) }], rig),
   ).toThrow(/joint outside/)
   expect(backend.gpuBytes()).toBe(0)
-  registerFigure3D(own, 'bird', [mesh, cloud], rig)
-  expect(() => registerFigure3D(own, 'bird', cloud, rig)).toThrow(/bird.*already/)
-  for (const part of [-1, 0.5, 2]) expect(() => updateFigure3D(own, 'bird', { part })).toThrow(/part/)
+  registerFigure(own, 'bird', [mesh, cloud], rig)
+  expect(() => registerFigure(own, 'bird', cloud, rig)).toThrow(/bird.*already/)
+  for (const part of [-1, 0.5, 2]) expect(() => updateFigure(own, 'bird', { part })).toThrow(/part/)
   expect(wrong).toThrow(RangeError)
   expect(wrong).toThrow(/bird.*9.*normals.*6/)
-  expect(() => updateFigure3D(own, 'bird', { part: 1, normals: mesh.normals })).toThrow(/normals.*cloud/)
+  expect(() => updateFigure(own, 'bird', { part: 1, normals: mesh.normals })).toThrow(/normals.*cloud/)
   for (const name of ['rotations', 'scales', 'opacity'] as const)
-    expect(() => updateFigure3D(own, 'bird', { [name]: cloud[name] })).toThrow(new RegExp(name + '.*mesh'))
+    expect(() => updateFigure(own, 'bird', { [name]: cloud[name] })).toThrow(new RegExp(name + '.*mesh'))
   expect(registry3D(own).figures.get('bird')!.parts[0]!.positions).toEqual(mesh.positions)
-  releaseFigure3D(own, 'bird')
-  expect(() => releaseFigure3D(own, 'bird')).toThrow(/bird.*not registered/)
-  expect(() => updateFigure3D(own, 'bird', {})).toThrow(/bird.*not registered/)
+  releaseFigure(own, 'bird')
+  expect(() => releaseFigure(own, 'bird')).toThrow(/bird.*not registered/)
+  expect(() => updateFigure(own, 'bird', {})).toThrow(/bird.*not registered/)
   expect(backend.gpuBytes()).toBe(0)
 })
 test('RST-107 only the stage holds the copies and each dirty part uploads once', () => {
@@ -59,7 +59,7 @@ test('RST-107 only the stage holds the copies and each dirty part uploads once',
   const state = newState(
     {
       init() {
-        registerFigure3D(own, 'bird', [mesh, cloud], rig)
+        registerFigure(own, 'bird', [mesh, cloud], rig)
         return { score: 1 }
       },
       update: (current) => current,
@@ -75,8 +75,8 @@ test('RST-107 only the stage holds the copies and each dirty part uploads once',
     upload(index)
   }
   const positions = move(mesh)
-  for (let i = 0; i < 100; i++) updateFigure3D(own, 'bird', { positions })
-  updateFigure3D(own, 'bird', { part: 1, positions: move(cloud) })
+  for (let i = 0; i < 100; i++) updateFigure(own, 'bird', { positions })
+  updateFigure(own, 'bird', { part: 1, positions: move(cloud) })
   positions.fill(0)
   expect(uploads).toEqual([])
   live.flush()
@@ -85,17 +85,17 @@ test('RST-107 only the stage holds the copies and each dirty part uploads once',
   expect(record.parts[0]).toEqual({ ...mesh, positions: move(mesh), colors: new Uint8Array(12).fill(255) })
   expect(record.parts[1]).toEqual({ ...cloud, positions: move(cloud) })
   expect(state.game).toEqual({ score: 1 })
-  expect(() => releaseFigure3D(createSimulationHost(), 'bird')).toThrow(/not registered/)
+  expect(() => releaseFigure(createSimulationHost(), 'bird')).toThrow(/not registered/)
   expect(backend.gpuBytes()).toBe(328)
   live.close()
   expect(backend.gpuBytes()).toBe(0)
-  expect(() => registerFigure3D(own, 'bird', mesh, rig)).toThrow(/Open/)
+  expect(() => registerFigure(own, 'bird', mesh, rig)).toThrow(/Open/)
 })
 
 test('RST-106 positions and normals remain independent even when registered from the same array', () => {
   const { own, live } = setup()
-  registerFigure3D(own, 'shared', { ...mesh, normals: mesh.positions }, rig)
-  updateFigure3D(own, 'shared', { positions: move(mesh) })
+  registerFigure(own, 'shared', { ...mesh, normals: mesh.positions }, rig)
+  updateFigure(own, 'shared', { positions: move(mesh) })
   live.flush()
   const first = draws(own).get('shared')!.parts[0]!
   expect(first.vertices.slice(3, 6)).toEqual(mesh.positions.slice(0, 3))
@@ -105,25 +105,25 @@ test('RST-106 positions and normals remain independent even when registered from
 test('RST-103 and RST-108 figure defaults, overrides and tags belong to the queued draw', () => {
   const { own, backend, live } = setup()
   const frame = drawing3D(fixtureRenderer(own), backend)
-  const list = () => frame.list(compose3D(origin), () => {}).solid.draws
+  const list = () => frame.list(compose(origin), () => {}).solid.draws
   for (const layer of [-1, 32, 1.5, NaN])
-    expect(() => registerFigure3D(own, 'bird', { ...mesh, layer }, rig)).toThrow(
+    expect(() => registerFigure(own, 'bird', { ...mesh, layer }, rig)).toThrow(
       /^A figure layer must be a whole number from 0 to 31\.$/,
     )
-  registerFigure3D(own, 'bird', [mesh, { ...cloud, layer: 31 }], rig)
+  registerFigure(own, 'bird', [mesh, { ...cloud, layer: 31 }], rig)
   for (const layerMask of [-1, 2 ** 32, 1.5, NaN]) {
     const sentence = /^A figure layer mask must be a whole number from 0 to 4294967295\.$/
-    expect(() => updateFigure3D(own, 'bird', { layerMask })).toThrow(sentence)
-    expect(() => drawFigure3D(fixtureRenderer(own), 'bird', pose, { layerMask })).toThrow(sentence)
+    expect(() => updateFigure(own, 'bird', { layerMask })).toThrow(sentence)
+    expect(() => drawFigure(fixtureRenderer(own), 'bird', pose, { layerMask })).toThrow(sentence)
   }
   frame.begin()
   const tag = { label: 'wing' }
-  drawFigure3D(fixtureRenderer(own), 'bird', pose, { tag })
-  updateFigure3D(own, 'bird', { layerMask: 1 })
-  drawFigure3D(fixtureRenderer(own), 'bird', pose, { layerMask: 0x80000000 })
-  drawFigure3D(fixtureRenderer(own), 'bird', pose)
-  drawFigure3D(fixtureRenderer(own), 'bird', pose, { layerMask: 0 })
-  const batches = list().filter(isFigureBatch3D)
+  drawFigure(fixtureRenderer(own), 'bird', pose, { tag })
+  updateFigure(own, 'bird', { layerMask: 1 })
+  drawFigure(fixtureRenderer(own), 'bird', pose, { layerMask: 0x80000000 })
+  drawFigure(fixtureRenderer(own), 'bird', pose)
+  drawFigure(fixtureRenderer(own), 'bird', pose, { layerMask: 0 })
+  const batches = list().filter(isFigureBatch)
   expect(batches.map(({ layer, layerMask }) => [layer, layerMask])).toEqual([
     [0, 0xffffffff],
     [31, 0xffffffff],
@@ -135,8 +135,8 @@ test('RST-103 and RST-108 figure defaults, overrides and tags belong to the queu
   expect(batches[2]!.tag).toBeUndefined()
   expect(batches.every(sceneGuard)).toBe(true)
   frame.begin()
-  drawBox3D(fixtureRenderer(own), { position3D: origin })
-  expect(isFigureBatch3D(list()[0]!)).toBe(false)
+  drawBox(fixtureRenderer(own), { position3D: origin })
+  expect(isFigureBatch(list()[0]!)).toBe(false)
   live.close()
 })
 
@@ -160,35 +160,35 @@ test('RST-104 live region bytes follow indexed corners, copy updates and release
   const frame = drawing3D(fixtureRenderer(own), backend)
   function batches() {
     frame.begin()
-    drawFigure3D(fixtureRenderer(own), 'bird', pose)
+    drawFigure(fixtureRenderer(own), 'bird', pose)
     live.flush()
-    return frame.list(compose3D(origin), () => {}).solid.draws.filter(isFigureBatch3D)
+    return frame.list(compose(origin), () => {}).solid.draws.filter(isFigureBatch)
   }
   const regions = new Uint8Array([0, 128, 255])
   const short = new Uint8Array(2)
-  const register = () => registerFigure3D(own, 'bird', { ...mesh, regions: short }, rig)
+  const register = () => registerFigure(own, 'bird', { ...mesh, regions: short }, rig)
   expect(register).toThrow(RangeError)
   expect(register).toThrow(/bird.*3.*regions.*2/)
-  registerFigure3D(own, 'bird', [{ ...mesh, indices: new Uint32Array([2, 0, 2]), regions }, cloud], rig)
+  registerFigure(own, 'bird', [{ ...mesh, indices: new Uint32Array([2, 0, 2]), regions }, cloud], rig)
   regions.fill(7)
   const before = batches()
   expect(before[0]!.regionBuffer).toEqual(new Uint8Array([255, 0, 255]))
   expect(before[1]!.regionBuffer).toBeUndefined()
   expect(backend.gpuBytes()).toBe(331)
-  const update = () => updateFigure3D(own, 'bird', { part: 1, positions: move(cloud), regions: short })
+  const update = () => updateFigure(own, 'bird', { part: 1, positions: move(cloud), regions: short })
   expect(update).toThrow(RangeError)
   expect(update).toThrow(/bird.*1.*regions.*2/)
   expect(registry3D(own).figures.get('bird')!.parts[1]!.positions).toEqual(cloud.positions)
-  updateFigure3D(own, 'bird', { regions })
-  updateFigure3D(own, 'bird', { part: 1, regions: regions.subarray(0, 1) })
+  updateFigure(own, 'bird', { regions })
+  updateFigure(own, 'bird', { part: 1, regions: regions.subarray(0, 1) })
   regions.fill(0)
   const after = batches()
   expect(after.map(({ regionBuffer }) => regionBuffer)).toEqual([new Uint8Array([7, 7, 7]), new Uint8Array([7])])
   expect(after[0]!.regionBuffer).toBe(after[0]!.geometry.regions)
   expect(backend.gpuBytes()).toBe(332)
-  updateFigure3D(own, 'bird', { positions: move(mesh) })
+  updateFigure(own, 'bird', { positions: move(mesh) })
   expect(batches()[0]!.regionBuffer).toBe(after[0]!.regionBuffer)
-  releaseFigure3D(own, 'bird')
+  releaseFigure(own, 'bird')
   expect(backend.gpuBytes()).toBe(0)
   live.close()
 })

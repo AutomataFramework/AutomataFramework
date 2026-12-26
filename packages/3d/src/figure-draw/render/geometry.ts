@@ -2,9 +2,9 @@ import { figureOffset } from '../../shaders/shared/layout.ts'
 import { WebGLCoordinateSystem, Mesh, type Scene, type Material, type BufferGeometry } from 'three/webgpu'
 import { attachment } from '../../geometry/attachment.ts'
 
-import type { StencilState3D } from '../../materials/material.ts'
+import type { StencilState } from '../../materials/material.ts'
 import { programGeometry } from '@automataframework/core/render'
-import type { Batch3D } from '../../geometry/batches.ts'
+import type { Batch } from '../../geometry/batches.ts'
 
 function columns(data: Float32Array | Uint32Array, stride: number) {
   return (offset: number, size: number) =>
@@ -15,14 +15,14 @@ function columns(data: Float32Array | Uint32Array, stride: number) {
 }
 
 export const heldGeometry = attachment<Float32Array, BufferGeometry>()
-export function geometryFor(source: Batch3D['geometry'], splat: boolean, needsSkin: boolean, instances?: Float32Array) {
+export function geometryFor(source: Batch['geometry'], splat: boolean, needsSkin: boolean, instances?: Float32Array) {
   const geometry = buildGeometry(source, splat, needsSkin, instances)
   if (!splat && !source.skin) heldGeometry.set(source.vertices, geometry)
   return geometry
 }
 /** The reader puts one centre and three axes in a row, or one expanded triangle corner. */
 function buildGeometry(
-  { vertices, skin }: Batch3D['geometry'],
+  { vertices, skin }: Batch['geometry'],
   splat: boolean,
   needsSkin: boolean,
   instances?: Float32Array,
@@ -101,9 +101,9 @@ export function meshPool(scene: Scene) {
   }
 }
 
-export const batchStencil = attachment<Batch3D, StencilState3D>()
+export const batchStencil = attachment<Batch, StencilState>()
 export const stencilOrder = attachment<object, number>()
-export function stencilMesh(mesh: Mesh, state?: StencilState3D) {
+export function stencilMesh(mesh: Mesh, state?: StencilState) {
   stencilOrder.delete(mesh)
   mesh.onBeforeRender = Mesh.prototype.onBeforeRender
   if (!state) return

@@ -1,7 +1,7 @@
 import { vintageLightLength, vintageLightRows } from '../../shaders/vintage/light/layout.ts'
 import { floatsPerRow, contactStride } from '../../shaders/shared/layout.ts'
-import { cross3D, dot3D, normalize3D, type Vector3D } from '@automataframework/core'
-import { type VintageSettings3D } from '../settings/settings.ts'
+import { cross, dot, normalize3D, type Vector3D } from '@automataframework/core'
+import { type VintageSettings } from '../settings/settings.ts'
 import { packLights3D } from './lights.ts'
 
 export const resolution = 1024
@@ -12,21 +12,21 @@ export const environmentFlag = vintageLightRows.firstStrength.z
 export function sunMatrix3D(direction: Vector3D, focus: Vector3D, radius: number) {
   const back = normalize3D(direction)
   const up = Math.abs(back.y) > 0.99 ? { x: 0, y: 0, z: 1 } : { x: 0, y: 1, z: 0 }
-  const right = normalize3D(cross3D(up, back))
+  const right = normalize3D(cross(up, back))
   const matrix = new Float32Array(16)
-  for (const [row, axis] of [right, cross3D(back, right), back].entries()) {
+  for (const [row, axis] of [right, cross(back, right), back].entries()) {
     const scale = (row === 2 ? -0.5 : 1) / radius
     matrix[row] = axis.x * scale
     matrix[row + 4] = axis.y * scale
     matrix[row + 8] = axis.z * scale
-    const offset = -dot3D(axis, focus) * scale
+    const offset = -dot(axis, focus) * scale
     matrix[row + 12] = Math.round(offset * (resolution / 2)) / (resolution / 2)
   }
   matrix[15] = 1
   return matrix
 }
 
-export function lighting3D(settings: VintageSettings3D, focus: Vector3D, time = settings.time?.() ?? 0) {
+export function lighting3D(settings: VintageSettings, focus: Vector3D, time = settings.time?.() ?? 0) {
   const { sun, pointLights = [], lessMotion, contactPools = [], atmosphere } = settings
   const data = new Float32Array(vintageLightLength * floatsPerRow)
   data.set(packLights3D(pointLights, focus, time, lessMotion))

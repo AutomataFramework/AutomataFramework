@@ -1,4 +1,4 @@
-import { cell3D as cell } from '../../../src/look/cell.ts'
+import { cell } from '../../../src/look/cell.ts'
 import { automata56 } from '../../../src/shaders/plain/palette.ts'
 import { expect, test } from 'bun:test'
 import { palette, level, referenceLook, samples } from '../../lib/reference-looks.ts'

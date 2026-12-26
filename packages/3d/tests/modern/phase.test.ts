@@ -4,24 +4,24 @@ import { neutral3D } from '../../src/modern/baked-light/atlas.ts'
 import { frameClock3D } from '../../src/modern/tiers/time.ts'
 import { test, expect } from 'bun:test'
 import {
-  calibrationBox3D,
-  regionLightmaps3D,
-  calibrationSphere3D,
-  windowedIrradiance3D,
-  corridorLightmap3D,
-  modernMaterial3D,
-  modernTier3D,
-  modernTiers3D,
-  renderGraph3D,
-  dynamicResolution3D,
-  gpuTiming3D,
+  calibrationBox,
+  regionLightmaps,
+  calibrationSphere,
+  windowedIrradiance,
+  corridorLightmap,
+  modernMaterial,
+  modernTier,
+  modernTiers,
+  renderGraph,
+  dynamicResolution,
+  gpuTiming,
 } from '../../src/modern.ts'
 test('RST-48 and RST-49 all Phase 1 passes, hooks and attachments', () => {
   const middle = ['colour-copy', 'clear-and-water', 'temporal-aa', 'composite']
   const bloom = ['bloom-down-1', 'bloom-down-2', 'bloom-down-3', 'bloom-up-3', 'bloom-up-2', 'bloom-up-1']
-  const low = renderGraph3D('low'),
-    medium = renderGraph3D('medium'),
-    high = renderGraph3D('high')
+  const low = renderGraph('low'),
+    medium = renderGraph('medium'),
+    high = renderGraph('high')
   expect(low.full).toEqual(['forward', 'present', 'fade'])
   expect(medium.full).toEqual(['forward', ...middle, 'fade'])
   expect(high.full).toEqual(['forward', 'ambient-occlusion', ...middle, 'fade', 'photo'])
@@ -38,7 +38,7 @@ test('RST-48 and RST-49 all Phase 1 passes, hooks and attachments', () => {
   expect([low, medium, high].map((g) => g.compute)).toEqual([[], ['light-clusters'], ['light-clusters']])
   expect([low, medium, high].map((g) => g.cascades)).toEqual([1, 2, 3])
   for (const tier of ['low', 'medium'] as const) {
-    const graph = renderGraph3D(tier, { photo: true, fade: true })
+    const graph = renderGraph(tier, { photo: true, fade: true })
     expect(graph.full).not.toContain('fade')
     expect(graph.full).toContain('photo')
   }
@@ -57,7 +57,7 @@ test('RST-48 and RST-49 all Phase 1 passes, hooks and attachments', () => {
     expect(passes.includes('depth-reflection') && passes.includes('planar-reflection')).toBe(false)
   }
   expect(low.depthStoreOp).toBe('discard')
-  expect(renderGraph3D('low', { readDepth: true }).depthStoreOp).toBe('store')
+  expect(renderGraph('low', { readDepth: true }).depthStoreOp).toBe('store')
   for (const g of [medium, high]) {
     expect(g.loadOp).toBe('clear')
     expect(g.depthStoreOp).toBe('store')
@@ -66,24 +66,24 @@ test('RST-48 and RST-49 all Phase 1 passes, hooks and attachments', () => {
 })
 test('RST-53 slow frames, recovery and ordered fallback', () => {
   const steps: string[] = []
-  const frame = dynamicResolution3D('high', { log: (s) => steps.push(s) })
+  const frame = dynamicResolution('high', { log: (s) => steps.push(s) })
   const run = (count: number, ms: number) => Array.from({ length: count }, () => frame(ms)).at(-1)!
   expect(run(8, 25).scale).toBeLessThan(1)
   expect(run(36, 10).scale).toBe(1)
   expect(run(80, 30)).toMatchObject({ scale: 0.67, vintage: true })
   expect(steps).toEqual(['scale', 'medium', 'low', 'vintage'])
-  expect(gpuTiming3D().milliseconds(1, 20)).toBe(19)
+  expect(gpuTiming().milliseconds(1, 20)).toBe(19)
 })
 test('RST-54 tier caps and sustained desktop headroom', () => {
-  const rows = Object.values(modernTiers3D)
+  const rows = Object.values(modernTiers)
   expect(rows.map((t) => t.gpuMB)).toEqual([160, 320, 640, 1536])
   for (const row of rows)
     expect(Object.keys(row)).toEqual(
       'passes smaller compute triangles draws figures textureMB gpuMB heapMB gpuMilliseconds'.split(' '),
     )
-  expect(modernTier3D(3, false)).toBe('low')
+  expect(modernTier(3, false)).toBe('low')
   for (const touch of [false, true]) {
-    const frame = dynamicResolution3D('high', { webgpu: true, ultra: true, touch })
+    const frame = dynamicResolution('high', { webgpu: true, ultra: true, touch })
     for (let i = 0; i < 119; i++) expect(frame(10).tier).toBe('high')
     expect(frame(10).tier).toBe(touch ? 'high' : 'ultra')
   }
@@ -92,7 +92,7 @@ test('RST-54 tier caps and sustained desktop headroom', () => {
 test('a slow pass affects the following frame, with CPU and optional GPU clocks', () => {
   for (const cpu of [true, false]) {
     let time = 0
-    const scale = dynamicResolution3D('medium', { log: () => {} })
+    const scale = dynamicResolution('medium', { log: () => {} })
     const scales: number[] = []
     const timer = frameClock3D(cpu, { adaptive: true, now: () => time }, (ms) => scales.push(scale(ms).scale))
     for (const ms of [...Array<number>(8).fill(25), ...Array<number>(25).fill(9)]) {
@@ -111,7 +111,7 @@ for (const next of ['medium', 'ultra'] as const)
     let time = 81000
     const timing: number[] = []
     const ultra = next === 'ultra'
-    const adjust = dynamicResolution3D('high', { webgpu: true, touch: false, ultra, log: () => {} })
+    const adjust = dynamicResolution('high', { webgpu: true, touch: false, ultra, log: () => {} })
     const duration = ultra ? 9 : 25
     for (let i = 1; i < (ultra ? 120 : 32); i++) expect(adjust(duration).tier).toBe('high')
     const options = { now: () => time, timing: (ms: number) => timing.push(ms), adaptive: true, ultra }
@@ -135,8 +135,8 @@ for (const next of ['medium', 'ultra'] as const)
 
 test('corridor UVs stop at texel centres and shared slate only receives the assigned bake', () => {
   const centre = { x: 0, y: 0, z: 0 }
-  const hall = calibrationSphere3D(centre, 2, 'slate', 1)
-  const terrace = calibrationSphere3D(centre, 2, 'slate', 8)
+  const hall = calibrationSphere(centre, 2, 'slate', 1)
+  const terrace = calibrationSphere(centre, 2, 'slate', 8)
   const field = {
     hash: new Uint8Array(32),
     sunKeys: ['day'],
@@ -145,20 +145,20 @@ test('corridor UVs stop at texel centres and shared slate only receives the assi
     sky: new Uint8Array(),
     bentNormals: new Int8Array(),
   }
-  const filtered = windowedIrradiance3D(field)
+  const filtered = windowedIrradiance(field)
   expect(filtered.coefficients[0]).toBe(1)
   expect(filtered.coefficients[12]).toBeGreaterThan(0)
   expect(filtered.coefficients[12]).toBeLessThan(filtered.coefficients[3]!)
   expect(field.coefficients[12]).toBe(1)
-  const atlas = corridorLightmap3D(filtered, [hall], 0, 1)
+  const atlas = corridorLightmap(filtered, [hall], 0, 1)
   expect(Math.min(...hall.lightmapUV)).toBe(0.5 / atlas.width)
   expect(Math.max(...hall.lightmapUV)).toBe(1 - 0.5 / atlas.width)
   const settings = {
     bakedMeshes: new Map([[hall, atlas]]),
     splatLod: { nearPixels: 120, farPixels: 28, farStride: 5, nearScale: 1.16 },
   }
-  expect(modernMaterial3D(hall, settings).baked).toBe(atlas)
-  expect(modernMaterial3D(terrace, settings).baked).toBeUndefined()
+  expect(modernMaterial(hall, settings).baked).toBe(atlas)
+  expect(modernMaterial(terrace, settings).baked).toBeUndefined()
 })
 
 test('RST-87 small props sample the pivot and long props follow the light across the wall', () => {
@@ -177,7 +177,7 @@ test('RST-87 small props sample the pivot and long props follow the light across
     sky: new Uint8Array(),
     bentNormals: new Int8Array(),
   }
-  const meshes = [1, 4].map((size) => calibrationBox3D(centre, size, 'stone', 1))
+  const meshes = [1, 4].map((size) => calibrationBox(centre, size, 'stone', 1))
   expect(Math.min(...meshes[0]!.uv)).toBe(0)
   expect(Math.max(...meshes[0]!.uv)).toBe(1)
   const settings = { lightField, splatLod: { nearPixels: 120, farPixels: 28, farStride: 5, nearScale: 1.16 } }
@@ -208,7 +208,7 @@ test('a truncated lightmap header or oversized image chunk reports an invalid RG
       bentNormals: new Int8Array(),
       lightmaps: { hall: png.slice(0, length) },
     }
-    await expect(regionLightmaps3D(field, [])).rejects.toThrow('Invalid RGBM PNG')
+    await expect(regionLightmaps(field, [])).rejects.toThrow('Invalid RGBM PNG')
   }
   await rejectLength(12)
   await rejectLength(png.length)

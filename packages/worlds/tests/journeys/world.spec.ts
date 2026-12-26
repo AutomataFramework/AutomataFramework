@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { bundle } from '../../../../tests/lib/bundle.ts'
 import { compileSvelte } from '../../../shell/tests/lib/compile-svelte.ts'
 import { compare } from '../../../3d/tests/lib/fixture.ts'
-import type { Targets3D } from '../../../3d/src/index.ts'
+import type { Targets } from '../../../3d/src/index.ts'
 import { tree } from '../fixtures/harbour/tree.ts'
 const decode = (data: string) => Uint8Array.from(Buffer.from(data, 'base64')).buffer
 const folder = join(import.meta.dirname, '../fixtures/harbour')
@@ -62,7 +62,7 @@ test('PHY-78 the nearer tree or wall owns each interior pixel on both backends',
         await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
       await open(page, 'depth')
       await page.waitForFunction(() => !!window.overlap)
-      async function frame(front: boolean): Promise<Targets3D> {
+      async function frame(front: boolean): Promise<Targets> {
         const result = await page.evaluate((value) => window.overlap(value), front)
         expect(result.backend).toBe(backend)
         const { width, height } = result

@@ -1,17 +1,17 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { basename } from 'node:path'
-import type { Model3D, Skin3D } from '@automataframework/3d/scene'
-import { scene, restHeight, bakeProblems3D } from './base-figure/figure.ts'
+import type { Model, Skin } from '@automataframework/3d/scene'
+import { scene, restHeight, bakeProblems } from './base-figure/figure.ts'
 import { checkTextures } from './base-figure/textures.ts'
 
-const { readGlb3D, readSkin3D, readRig3D, boneNames3D, humanoidBoneNames3D } = scene
+const { readGlb, readSkin, readRig, boneNames, humanoidBoneNames } = scene
 
 function report(message: string) {
   console.error(message)
   process.exitCode = 1
 }
 
-function checkSkin(model: Model3D, skin: Skin3D, file: string) {
+function checkSkin(model: Model, skin: Skin, file: string) {
   const { joints, primitives } = skin
   if (joints.length !== 63) report('The figure has ' + joints.length + ' joints and needs exactly 63.')
   const weighted = new Set<number>()
@@ -21,12 +21,12 @@ function checkSkin(model: Model3D, skin: Skin3D, file: string) {
     })
   const unused = joints.filter((_, index) => !weighted.has(index))
   if (unused.length) report('No point weighs ' + unused.map((joint) => joint.name).join(', ') + '.')
-  const resolve = boneNames3D()
+  const resolve = boneNames()
   const names = new Set(joints.map((joint) => resolve(joint.name)))
-  const missing = [...new Set(Object.values(humanoidBoneNames3D))].filter((name) => !names.has(name))
+  const missing = [...new Set(Object.values(humanoidBoneNames))].filter((name) => !names.has(name))
   if (missing.length) report('The figure lacks these landmarks: ' + missing.join(', ') + '.')
   if (joints.length !== 63) return
-  const rig = readRig3D(model, file, boneNames3D('own'))
+  const rig = readRig(model, file, boneNames('own'))
   if (!rig.ok) return report(rig.problems[0]!.message)
   const height = restHeight(model, skin, rig.value)
   // Allow the same float32 rounding as the rest-pose vertex check at either endpoint.
@@ -34,7 +34,7 @@ function checkSkin(model: Model3D, skin: Skin3D, file: string) {
     report('The figure must stand between 1.2 and 2.2 metres in its rest pose.')
 }
 
-function checkMetadata(bytes: Buffer, model: Model3D) {
+function checkMetadata(bytes: Buffer, model: Model) {
   let marked = false
   const fields = new Set<string>()
   const document = JSON.parse(bytes.toString('utf8', 20, 20 + bytes.readUInt32LE(12)), (key, value) => {
@@ -76,7 +76,7 @@ function check(file: string) {
   if (!file || !file.toLowerCase().endsWith('.glb')) throw new Error('Give a figure GLB.')
   const bytes = readFileSync(file)
   const name = basename(file)
-  const result = readGlb3D(name, bytes)
+  const result = readGlb(name, bytes)
   if (!result.ok) {
     if (bytes.length >= 20 && bytes.toString('ascii', 0, 4) === 'glTF') {
       const document = JSON.parse(bytes.toString('utf8', 20, 20 + bytes.readUInt32LE(12)))
@@ -87,14 +87,14 @@ function check(file: string) {
   }
   if (result.value.source.images.some((image) => image.mimeType !== 'image/png'))
     return report('Save every figure texture as a PNG before checking it.')
-  const skin = readSkin3D(result.value, name)
+  const skin = readSkin(result.value, name)
   if (skin.ok) checkSkin(result.value, skin.value, name)
   else report(skin.problems[0]!.message)
   checkMetadata(bytes, result.value)
   checkTextures(result.value, report)
   const path = file.replace(/\.glb$/i, '.splat.glb')
   const baked = existsSync(path) ? readFileSync(path) : undefined
-  for (const problem of bakeProblems3D(name, bytes, baked, {
+  for (const problem of bakeProblems(name, bytes, baked, {
     seed: 1,
     count: 20000,
     density: { face: 4, hands: 3 },

@@ -8,7 +8,7 @@ import { bundle } from '../../../../tests/lib/bundle.ts'
 import { piece } from '../fixtures/orbit-room/piece.ts'
 import { reference } from './fade/reference.ts'
 import { compare } from '../lib/fixture.ts'
-import type { Targets3D } from '../../src/index.ts'
+import type { Targets } from '../../src/index.ts'
 
 declare global {
   interface Window {
@@ -64,7 +64,7 @@ async function open(page: Page, backend: string, mode = '') {
 const decode = (value: string) => Uint8Array.from(Buffer.from(value, 'base64')).buffer
 test('CAM-77 to CAM-79 solid targets, single blend and ink on both backends', async ({ context }) => {
   const expected = await reference(0.5)
-  let previous: Targets3D | undefined
+  let previous: Targets | undefined
   async function check(name: string) {
     const page = await context.newPage()
     await open(page, name)

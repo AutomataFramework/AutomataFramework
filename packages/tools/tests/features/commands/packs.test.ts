@@ -1,4 +1,4 @@
-import { automataBase3D } from '../../../../base-3d/src/index.ts'
+import { automataBase } from '../../../../base-figures/src/index.ts'
 import { afterEach, expect, spyOn, test } from 'bun:test'
 import { cpSync, readdirSync, readFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -32,7 +32,7 @@ function install(cwd: string, name: string, entry: string, commands: string[]) {
     join(folder, entry + '.js'),
     `
     import { z } from 'zod'
-    export const commands3D = ${JSON.stringify(commands)}.map(name => ({
+    export const commands = ${JSON.stringify(commands)}.map(name => ({
       name, tool: name.includes(' ') ? name.replace(' ', '_') : name + '_frames',
       summary: 'Try ' + name, input: z.object({ id: z.string().optional() }),
       async run({ id }, io) {
@@ -53,8 +53,8 @@ test('RST-2 each game lists and runs its own pack commands on the command line a
   const cwd = game()
   const builtins = await loadCommands(empty)
   const names = ['environment build', 'environment light', 'figure author']
-  install(cwd, 'build-3d', 'index', names.slice(0, 2))
-  install(cwd, 'characters-3d', 'author', names.slice(2))
+  install(cwd, 'world-builder', 'index', names.slice(0, 2))
+  install(cwd, 'characters', 'author', names.slice(2))
   const commands = await loadCommands(cwd)
   expect(commands.map(({ name }) => name)).toEqual([...builtins.map(({ name }) => name), ...names])
   expect((await cli(cwd, ['--help'])).said.split('\n').slice(1)).toEqual([
@@ -72,11 +72,11 @@ test('RST-2 each game lists and runs its own pack commands on the command line a
   expect(await toolNames(empty)).toEqual(builtins.map(({ tool }) => tool))
   expect(await cli(empty, ['environment', 'build'])).toEqual({
     code: 1,
-    said: 'Add @automataframework/build-3d to the game to use environment.',
+    said: 'Add @automataframework/world-builder to the game to use environment.',
   })
   expect(await cli(empty, ['figure', 'author'])).toEqual({
     code: 1,
-    said: 'Add @automataframework/characters-3d to the game to use figure.',
+    said: 'Add @automataframework/characters to the game to use figure.',
   })
 })
 
@@ -92,8 +92,8 @@ test('RST-90 checks share the resolver and each interface looks up each pack onc
       ['@automataframework/worlds', 'index'],
     ])
     const expected: [string, string, string][] = [
-      [cwd, '@automataframework/build-3d', 'index'],
-      [cwd, '@automataframework/characters-3d', 'author'],
+      [cwd, '@automataframework/world-builder', 'index'],
+      [cwd, '@automataframework/characters', 'author'],
     ]
     lookup.mockClear()
     await cli(cwd, [])
@@ -108,7 +108,7 @@ test('RST-90 checks share the resolver and each interface looks up each pack onc
 
 test('RST-90 a missing browser gives one installation sentence for inspection, measurement and decoding', async () => {
   const cwd = game()
-  install(cwd, 'build-3d', 'index', ['inspect', 'inspect compare', 'measure', 'asset prepare'])
+  install(cwd, 'world-builder', 'index', ['inspect', 'inspect compare', 'measure', 'asset prepare'])
   const launch = spyOn(chromium, 'launch').mockRejectedValue(new Error('missing'))
   try {
     expect(await cli(cwd, ['inspect', 'compare', 'yard'])).toEqual({ code: 0, said: 'inspect compare yard' })
@@ -126,7 +126,7 @@ test('RST-2 environment check reads the same plans without writing through CLI a
   const cwd = game()
   const modules = join(cwd, 'node_modules/@automataframework')
   mkdirSync(modules)
-  symlinkSync(join(import.meta.dirname, '../../../../build-3d'), join(modules, 'build-3d'), 'junction')
+  symlinkSync(join(import.meta.dirname, '../../../../world-builder'), join(modules, 'world-builder'), 'junction')
   const folder = join(cwd, 'public')
   mkdirSync(folder)
   const source = readFileSync(join(import.meta.dirname, '../../../../../docs/examples/sectors3D.json'), 'utf8')
@@ -158,7 +158,7 @@ test('RST-2 splats scatter writes identical files through CLI and MCP', async ()
   const cwd = game()
   const modules = join(cwd, 'node_modules/@automataframework')
   mkdirSync(modules)
-  symlinkSync(join(import.meta.dirname, '../../../../build-3d'), join(modules, 'build-3d'), 'junction')
+  symlinkSync(join(import.meta.dirname, '../../../../world-builder'), join(modules, 'world-builder'), 'junction')
   expect((await cli(cwd, ['--help'])).said).toContain('asset prepare')
   const toolList = await toolNames(cwd)
   const help = (await cli(cwd, ['--help'])).said
@@ -206,28 +206,28 @@ test('RST-2 environment light rebakes built geometry through CLI and MCP', async
   const cwd = game()
   const modules = join(cwd, 'node_modules/@automataframework')
   mkdirSync(modules)
-  symlinkSync(join(import.meta.dirname, '../../../../build-3d'), join(modules, 'build-3d'), 'junction')
+  symlinkSync(join(import.meta.dirname, '../../../../world-builder'), join(modules, 'world-builder'), 'junction')
   const folder = join(cwd, 'public/built/yard')
   mkdirSync(folder, { recursive: true })
   expect(await cli(cwd, ['environment', 'light', 'yard'])).toEqual({
     code: 1,
     said: 'Build the sector geometry before baking light.',
   })
-  const { buildSurfaces3D, buildWorld3D, compileSectors3D } = await import('../../../../build-3d/src/index.ts')
+  const { buildSurfaces, buildWorld, compileSectors } = await import('../../../../world-builder/src/index.ts')
   const source = readFileSync(join(import.meta.dirname, '../../../../../docs/examples/sectors3D.json'), 'utf8')
-  const plan = compileSectors3D(JSON.parse(source))
+  const plan = compileSectors(JSON.parse(source))
   if (!plan.ok) throw Error()
-  const shell = buildSurfaces3D(plan.value).shell
+  const shell = buildSurfaces(plan.value).shell
   writeFileSync(join(folder, 'shell.glb'), shell)
-  writeFileSync(join(folder, 'world.json'), JSON.stringify(buildWorld3D(plan.value, ['door'])))
+  writeFileSync(join(folder, 'world.json'), JSON.stringify(buildWorld(plan.value, ['door'])))
   writeFileSync(join(cwd, 'public/automata.json'), JSON.stringify({ content: [{ kind: 'sectors3D', id: 'yard' }] }))
   expect(await cli(cwd, ['environment', 'light'])).toEqual({ code: 0, said: 'Baked light for yard.' })
   const path = join(folder, 'light.bin')
   const first = readFileSync(path)
   expect(first.toString('ascii', 32, 36)).toBe('LITE')
   expect(first.readUInt32LE(36)).toBe(2)
-  const { readLightField3D } = await import('../../../../3d/src/scene.ts')
-  expect(Object.keys(readLightField3D(first).lightmaps!).toSorted()).toEqual(['north', 'south'])
+  const { readLightField } = await import('../../../../3d/src/scene.ts')
+  expect(Object.keys(readLightField(first).lightmaps!).toSorted()).toEqual(['north', 'south'])
   rmSync(path)
   expect((await mcp(cwd, 'environment_light', { id: 'yard' })).error).toBe(false)
   expect(readFileSync(path)).toEqual(first)
@@ -248,7 +248,7 @@ test('automata check reports navigation milestones and distances from walkable g
   roots.push(cwd)
   const modules = join(cwd, 'node_modules/@automataframework')
   mkdirSync(modules, { recursive: true })
-  symlinkSync(join(import.meta.dirname, '../../../../build-3d'), join(modules, 'build-3d'), 'junction')
+  symlinkSync(join(import.meta.dirname, '../../../../world-builder'), join(modules, 'world-builder'), 'junction')
   const manifest = join(cwd, 'public/automata.json')
   const listing = JSON.parse(readFileSync(manifest, 'utf8'))
   listing.content.push({ kind: 'sectors3D', id: 'tower', path: 'content/tower.json' })
@@ -294,10 +294,10 @@ test('RST-21 environment build repairs missing, stale and edited files through C
   writeFileSync(manifest, JSON.stringify(listing))
   const plan = join(cwd, 'public/content/yard.json')
   cpSync(join(import.meta.dirname, '../../../../../docs/examples/sectors3D.json'), plan)
-  expect((await cli(cwd, ['check'])).said).toContain('Add @automataframework/build-3d beside the game.')
+  expect((await cli(cwd, ['check'])).said).toContain('Add @automataframework/world-builder beside the game.')
   const modules = join(cwd, 'node_modules/@automataframework')
   mkdirSync(modules, { recursive: true })
-  symlinkSync(join(import.meta.dirname, '../../../../build-3d'), join(modules, 'build-3d'), 'junction')
+  symlinkSync(join(import.meta.dirname, '../../../../world-builder'), join(modules, 'world-builder'), 'junction')
   // The bake remembers the bytes of the plan, so the plan gets its standard form before the bake.
   await asWritten(cwd, ['check', '--write'])
   const folder = join(cwd, 'public/built/yard')
@@ -340,7 +340,7 @@ test('RST-2 figure limits and check are discovered together on the CLI and MCP',
   const before = await toolNames(cwd)
   const modules = join(cwd, 'node_modules/@automataframework')
   mkdirSync(modules)
-  symlinkSync(join(import.meta.dirname, '../../../../characters-3d'), join(modules, 'characters-3d'), 'junction')
+  symlinkSync(join(import.meta.dirname, '../../../../characters'), join(modules, 'characters'), 'junction')
   expect(await toolNames(cwd)).toEqual([
     ...before,
     'validate_template',
@@ -360,10 +360,10 @@ test('RST-2 figure limits and check are discovered together on the CLI and MCP',
   ])
   expect((await cli(cwd, ['validate-template', '--help'])).said).toContain('base figure template')
   expect((await cli(cwd, ['validate-template', 'no-such-id'])).code).toBe(1)
-  const limits = await cli(cwd, ['figure', 'limits', '--base', automataBase3D[1].id])
+  const limits = await cli(cwd, ['figure', 'limits', '--base', automataBase[1].id])
   expect(limits.code).toBe(0)
   expect(JSON.parse(limits.said).body.height.neutral).toBe(164)
-  expect(await mcp(cwd, 'figure_limits', { base: automataBase3D[1].id })).toEqual({ error: false, said: limits.said })
+  expect(await mcp(cwd, 'figure_limits', { base: automataBase[1].id })).toEqual({ error: false, said: limits.said })
   expect(JSON.parse((await cli(cwd, ['figure', 'limits'])).said).body.height.neutral).toBe(176)
   expect((await cli(cwd, ['figure', 'limits', 'missing'])).code).toBe(1)
   const source = readFileSync(join(import.meta.dirname, '../../../../../docs/examples/appearance3D.json'), 'utf8')
@@ -420,14 +420,14 @@ test('RST-37 author, record, bake and reject edited figures in a game', async ()
   roots.push(cwd)
   const modules = join(cwd, 'node_modules/@automataframework')
   mkdirSync(modules, { recursive: true })
-  for (const name of ['3d', 'characters-3d'])
+  for (const name of ['3d', 'characters'])
     symlinkSync(join(import.meta.dirname, '../../../../', name), join(modules, name), 'junction')
   const folder = join(cwd, 'public')
   const manifest = join(folder, 'automata.json')
   const gameFiles = JSON.parse(readFileSync(manifest, 'utf8'))
-  const base = automataBase3D[1]
+  const base = automataBase[1]
   const templatePath = 'content/' + base.id + '.json'
-  const sourceRoot = join(import.meta.dirname, '../../../../base-3d')
+  const sourceRoot = join(import.meta.dirname, '../../../../base-figures')
   cpSync(join(sourceRoot, base.template), join(folder, templatePath))
   cpSync(join(sourceRoot, base.asset.path), join(folder, base.asset.path))
   const template = JSON.parse(readFileSync(join(folder, templatePath), 'utf8'))
@@ -462,7 +462,7 @@ test('RST-37 author, record, bake and reject edited figures in a game', async ()
   expect(JSON.parse(pose.said).frames[2]).toMatchObject({ tick: 60, joints: { handRight: expect.any(Array) } })
   expect(await mcp(cwd, 'figure_pose', { id: 'keeper' })).toEqual({ error: false, said: pose.said })
   const record = await cli(cwd, ['figure', 'record', 'keeper'])
-  expect(JSON.parse(record.said).base).toBe(automataBase3D[1].id)
+  expect(JSON.parse(record.said).base).toBe(automataBase[1].id)
   expect(await mcp(cwd, 'figure_record', { id: 'keeper' })).toEqual({ error: false, said: record.said })
   expect(await cli(cwd, ['check'])).toEqual({ code: 0, said: 'All good. The game is ready to play.' })
   const bake = await cli(cwd, ['bake', 'keeper-figure'])
@@ -474,7 +474,7 @@ test('RST-37 author, record, bake and reject edited figures in a game', async ()
   const header = JSON.parse(bound.toString('utf8', 20, 20 + bound.readUInt32LE(12)))
   expect(header.asset.extras.automataBake.format).toBe(2)
   writeFileSync(figurePath, JSON.stringify({ ...JSON.parse(original), surface: 'splat' }))
-  writeFileSync(splatPath, readFileSync(join(import.meta.dirname, '../../../../base-3d/' + automataBase3D[1].splat)))
+  writeFileSync(splatPath, readFileSync(join(import.meta.dirname, '../../../../base-figures/' + automataBase[1].splat)))
   const stale = await cli(cwd, ['check'])
   expect(stale.code).toBe(1)
   expect(stale.said).toContain('keeper.splat.glb is a format 1 bake and has no cloth. Run `automata bake` again.')
@@ -495,7 +495,7 @@ test('RST-2 and RST-83 prepare and check a model from both interfaces', async ()
   roots.push(cwd)
   const modules = join(cwd, 'node_modules/@automataframework')
   mkdirSync(modules, { recursive: true })
-  symlinkSync(join(import.meta.dirname, '../../../../build-3d'), join(modules, 'build-3d'), 'junction')
+  symlinkSync(join(import.meta.dirname, '../../../../world-builder'), join(modules, 'world-builder'), 'junction')
   const { quayCrate } = await import('../../../../../scripts/quay-crate.ts')
   mkdirSync(join(cwd, 'intake'), { recursive: true })
   const file = 'intake/box.glb',
@@ -529,9 +529,9 @@ test('RST-76 and RST-77 CLI and MCP picture switches agree', async () => {
   roots.push(cwd)
   const modules = join(cwd, 'node_modules/@automataframework')
   mkdirSync(modules, { recursive: true })
-  symlinkSync(join(import.meta.dirname, '../../../../build-3d'), join(modules, 'build-3d'), 'junction')
+  symlinkSync(join(import.meta.dirname, '../../../../world-builder'), join(modules, 'world-builder'), 'junction')
   mkdirSync(join(cwd, 'intake'), { recursive: true })
-  const { writePng } = await import('../../../../build-3d/src/index.ts')
+  const { writePng } = await import('../../../../world-builder/src/index.ts')
   const file = 'intake/stone.png',
     id = 'stone',
     origin = 'made by hand',
@@ -591,7 +591,7 @@ test('RST-82 run a brief through CLI and MCP and follow its commands', async () 
   roots.push(cwd)
   const modules = join(cwd, 'node_modules/@automataframework')
   mkdirSync(modules, { recursive: true })
-  symlinkSync(join(import.meta.dirname, '../../../../build-3d'), join(modules, 'build-3d'), 'junction')
+  symlinkSync(join(import.meta.dirname, '../../../../world-builder'), join(modules, 'world-builder'), 'junction')
   const subject = 'a wooden crate'
   const result = await cli(cwd, ['asset', 'brief', 'prop', 'box', '--subject', subject])
   expect(result.code, result.said).toBe(0)
@@ -625,7 +625,7 @@ test('CLI and MCP place prepared cargo and report both sector uses', async () =>
   const source = join(import.meta.dirname, '../../../../examples-3d/physics')
   const modules = join(cwd, 'node_modules/@automataframework')
   mkdirSync(modules)
-  symlinkSync(join(import.meta.dirname, '../../../../build-3d'), join(modules, 'build-3d'), 'junction')
+  symlinkSync(join(import.meta.dirname, '../../../../world-builder'), join(modules, 'world-builder'), 'junction')
   for (const file of ['SOURCE.md', 'public/models', 'public/content', 'public/automata.json'])
     cpSync(join(source, file), join(cwd, file), { recursive: true })
   const placed = await cli(cwd, ['asset', 'place', 'crate', 'room', 'bay', '--at', '4,6', '--turn', '45'])

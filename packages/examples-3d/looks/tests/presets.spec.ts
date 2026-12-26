@@ -5,13 +5,13 @@ import { readFileSync } from 'node:fs'
 import { buildLooks } from '../../../../scripts/preview.ts'
 import { paceFrames } from '../../camera/pace.ts'
 import type { GalleryStage as Stage3D } from '../../camera/src/stage.ts'
-import type { Targets3D } from '@automataframework/3d'
+import type { Targets } from '@automataframework/3d'
 import type * as core from '@automataframework/core'
 
 type Host = typeof globalThis & {
   __automata3D: {
     stage: Stage3D
-    read(): Promise<Targets3D>
+    read(): Promise<Targets>
     step: typeof core.step
     newState: typeof core.newState
     hostOf: typeof core.hostOf

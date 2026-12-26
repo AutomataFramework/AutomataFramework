@@ -4,20 +4,20 @@ import {
   add3D,
   arcCosine,
   clamp,
-  cross3D,
+  cross,
   length3D,
   normalize3D,
   sine,
   subtract3D,
 } from '@automataframework/core'
-import type { Quaternion3D } from './matrix.ts'
+import type { Quaternion } from './matrix.ts'
 
 function perpendicular(axis: Vector3D) {
   const reference = Math.abs(axis.x) < 0.8 ? { x: 1, y: 0, z: 0 } : { x: 0, y: 1, z: 0 }
-  return normalize3D(cross3D(axis, reference))
+  return normalize3D(cross(axis, reference))
 }
 
-function rotation(from: Vector3D, to: Vector3D): Quaternion3D {
+function rotation(from: Vector3D, to: Vector3D): Quaternion {
   if (!length3D(from) || !length3D(to)) return { x: 0, y: 0, z: 0, w: 1 }
   const start = normalize3D(from)
   const end = normalize3D(to)
@@ -25,14 +25,14 @@ function rotation(from: Vector3D, to: Vector3D): Quaternion3D {
   // The bisector gives the half angle. Opposite directions admit any perpendicular axis.
   if (length3D(sum) < 1e-12) return { ...perpendicular(start), w: 0 }
   const halfway = normalize3D(sum)
-  return { ...cross3D(start, halfway), w: length3D(sum) / 2 }
+  return { ...cross(start, halfway), w: length3D(sum) / 2 }
 }
 
 /**
  * Rotate each original bone vector independently in the input coordinate frame.
  * pole3D is a direction toward which the joint should bend.
  */
-export function twoBone3D(root3D: Vector3D, joint3D: Vector3D, tip3D: Vector3D, target3D: Vector3D, pole3D: Vector3D) {
+export function twoBone(root3D: Vector3D, joint3D: Vector3D, tip3D: Vector3D, target3D: Vector3D, pole3D: Vector3D) {
   const upper = subtract3D(joint3D, root3D)
   const lower = subtract3D(tip3D, joint3D)
   const first = length3D(upper)
@@ -54,8 +54,8 @@ export function twoBone3D(root3D: Vector3D, joint3D: Vector3D, tip3D: Vector3D, 
     height = first * sine(angle)
   }
 
-  const normal = cross3D(axis, normalize3D(pole3D))
-  const bend = length3D(normal) < 1e-12 ? perpendicular(axis) : normalize3D(cross3D(normal, axis))
+  const normal = cross(axis, normalize3D(pole3D))
+  const bend = length3D(normal) < 1e-12 ? perpendicular(axis) : normalize3D(cross(normal, axis))
   const elbow = add3D(scale3D(axis, along), scale3D(bend, height))
   return {
     upper: rotation(upper, elbow),

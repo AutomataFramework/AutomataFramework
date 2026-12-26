@@ -13,9 +13,9 @@ test('worlds is optional and loaded beside the game without physics', async () =
     mkdirSync(modules, { recursive: true })
     symlinkSync(resolve(import.meta.dirname, '../../../../worlds'), join(modules, 'worlds'), 'junction')
     expect(await worldsFor(cwd)).toMatchObject({
-      worldKinds3D: { environment3D: expect.anything() },
-      worldComponents3D: { area3D: expect.anything(), start3D: expect.anything() },
-      worldLinks3D: [{ kind: 'environment3D' }, { kind: 'brain' }, { kind: 'scene3D' }],
+      worldKinds: { environment3D: expect.anything() },
+      worldComponents: { area3D: expect.anything(), start3D: expect.anything() },
+      worldLinks: [{ kind: 'environment3D' }, { kind: 'brain' }, { kind: 'scene3D' }],
     })
   } finally {
     rmSync(cwd, { recursive: true, force: true })
@@ -35,8 +35,8 @@ test('the 3D check combines game-local components and locates world links', asyn
       'scene.js',
       `
       export const sceneKind3D = ({components}) => components
-      export const sceneCheck3D = {kind:'scene3D', locate(){}, problems:()=>[]}
-      export const resolveScene3D = (scene, state, prefabs) => Object.keys(prefabs)
+      export const sceneCheck = {kind:'scene3D', locate(){}, problems:()=>[]}
+      export const resolveScene = (scene, state, prefabs) => Object.keys(prefabs)
     `,
     )
     install(
@@ -44,16 +44,16 @@ test('the 3D check combines game-local components and locates world links', asyn
       'kinds.js',
       `
       export const physicsComponents3D = {body:true}
-      export const physicsProblems3D = (scene, resolved) => [{message: resolved.join(',')}]
+      export const physicsProblems = (scene, resolved) => [{message: resolved.join(',')}]
     `,
     )
     install(
       'worlds',
       'index.js',
       `
-      export const worldKinds3D = {town:true}
-      export const worldComponents3D = {door:true}
-      export const worldLinks3D = [{
+      export const worldKinds = {town:true}
+      export const worldComponents = {door:true}
+      export const worldLinks = [{
         kind:'town',
         locate(file,lineOf){ this.line = lineOf(['gate']) },
         problems(){ return [{line:this.line}] }

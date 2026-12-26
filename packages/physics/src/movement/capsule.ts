@@ -1,5 +1,5 @@
 import type { PhysicsSource } from '../world/world.ts'
-import { add3D, clamp, dot3D, normalize3D, springToward, type Vector3D, type WorldHit3D } from '@automataframework/core'
+import { add3D, clamp, dot, normalize3D, springToward, type Vector3D, type WorldHit3D } from '@automataframework/core'
 import {
   addBody3D,
   bodyPosition3D,
@@ -42,7 +42,7 @@ function rideHeight(capsule: FloatingCapsule3D) {
   return capsule.floating.height / 2 + capsule.floating.hoverHeight
 }
 
-export function capsuleFeet3D(source: PhysicsSource, capsule: FloatingCapsule3D, into?: Vector3D): Vector3D {
+export function capsuleFeet(source: PhysicsSource, capsule: FloatingCapsule3D, into?: Vector3D): Vector3D {
   const feet = bodyPosition3D(source, capsule.id, into)
   feet.y -= rideHeight(capsule)
   return feet
@@ -79,7 +79,7 @@ function probe(source: PhysicsSource, capsule: FloatingCapsule3D) {
   return nearest
 }
 
-export function updateFloatingCapsule3D(
+export function updateFloatingCapsule(
   source: PhysicsSource,
   capsule: FloatingCapsule3D,
   settings?: FloatingSettings3D,
@@ -94,7 +94,7 @@ export function updateFloatingCapsule3D(
     return
   }
   const velocity = bodyVelocity3D(source, id)
-  const along = dot3D(velocity, normal)
+  const along = dot(velocity, normal)
   const error = rideHeight(capsule) - nearest.distance
   const share = 1 - capsule.hits / 5
   const heightRoom = floating.heightTolerance + floating.edgeSlop * share

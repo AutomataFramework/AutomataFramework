@@ -1,20 +1,20 @@
-import { multiplyQuaternions3D, type Result } from '@automataframework/core'
-import { boneNames3D } from './names.ts'
-import type { RawClip3D } from '../models/clips.ts'
-import type { Model3D } from '../models/model.ts'
-import { multiply3D, transform3D, type Matrix4 } from '../geometry/matrix.ts'
-import { nodeMatrix3D, decompose3D, type Rig3D } from './rig.ts'
+import { multiplyQuaternions, type Result } from '@automataframework/core'
+import { boneNames } from './names.ts'
+import type { RawClip } from '../models/clips.ts'
+import type { Model } from '../models/model.ts'
+import { multiply, transform as sceneTransform, type Matrix4 } from '../geometry/matrix.ts'
+import { nodeMatrix3D, decompose3D, type Rig } from './rig.ts'
 
-export type ClipTrack3D = {
+export type ClipTrack = {
   joint: number
   path: 'position3D' | 'rotation3D' | 'scale3D'
   times: Float32Array
   values: Float32Array
   step: boolean
 }
-export type Clip3D = { name: string; seconds: number; loop: boolean; tracks: readonly ClipTrack3D[] }
+export type Clip3D = { name: string; seconds: number; loop: boolean; tracks: readonly ClipTrack[] }
 
-function foldedKeys(path: ClipTrack3D['path'], values: Float32Array, matrix: Matrix4) {
+function foldedKeys(path: ClipTrack['path'], values: Float32Array, matrix: Matrix4) {
   const transform = decompose3D(matrix)
   if (!transform) return
   const { rotation3D: turn, scale3D: scale } = transform
@@ -24,13 +24,13 @@ function foldedKeys(path: ClipTrack3D['path'], values: Float32Array, matrix: Mat
       y = values[offset + 1]!,
       z = values[offset + 2]!
     if (path === 'position3D') {
-      const point = transform3D(matrix, { x, y, z })
+      const point = sceneTransform(matrix, { x, y, z })
       result.set([point.x, point.y, point.z], offset)
     } else if (path === 'scale3D') {
       result.set([scale.x * x, scale.y * y, scale.z * z], offset)
     } else {
       const w = values[offset + 3]!
-      const rotation = multiplyQuaternions3D(turn, { x, y, z, w })
+      const rotation = multiplyQuaternions(turn, { x, y, z, w })
       const product = [rotation.x, rotation.y, rotation.z, rotation.w]
       const length = Math.sqrt(product.reduce((sum, value) => sum + value * value, 0))
       if (!length) return
@@ -44,14 +44,14 @@ function foldedKeys(path: ClipTrack3D['path'], values: Float32Array, matrix: Mat
 }
 
 const paths = { translation: 'position3D', rotation: 'rotation3D', scale: 'scale3D' } as const
-export function bindClip3D(
-  raw: RawClip3D,
-  rig: Rig3D,
-  model: Pick<Model3D, 'source'>,
+export function bindClip(
+  raw: RawClip,
+  rig: Rig,
+  model: Pick<Model, 'source'>,
   file: string,
-  names = boneNames3D(),
+  names = boneNames(),
 ): Result<Clip3D> {
-  const tracks: ClipTrack3D[] = []
+  const tracks: ClipTrack[] = []
   const { nodes } = model.source
   const parents = new Map<number, number>()
   for (const [index, entry] of nodes.entries()) for (const child of entry.children) parents.set(child, index)
@@ -85,7 +85,7 @@ export function bindClip3D(
       if (seen.has(parent)) return fail(' under a loop of nodes')
       seen.add(parent)
       const local = nodeMatrix3D(nodes[parent]!)
-      matrix = matrix ? multiply3D(local, matrix) : local
+      matrix = matrix ? multiply(local, matrix) : local
     }
     const keys = matrix ? foldedKeys(paths[path], values, matrix) : values
     if (!keys) return fail(' with a singular transform')
@@ -112,7 +112,7 @@ function blend(first: ArrayLike<number>, second: ArrayLike<number>, weight: numb
   return result
 }
 
-export function applyTrack3D(track: ClipTrack3D, seconds: number, weight: number, local: number[]) {
+export function applyTrack3D(track: ClipTrack, seconds: number, weight: number, local: number[]) {
   const { times, values, step, joint, path } = track
   const size = path === 'rotation3D' ? 4 : 3
   const key = (index: number) => values.subarray(index * size, (index + 1) * size)

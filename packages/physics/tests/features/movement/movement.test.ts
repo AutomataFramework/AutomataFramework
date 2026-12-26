@@ -15,8 +15,8 @@ import {
   placeBody3D,
   setBodyVelocity3D,
   worldQuery3D,
-  landingMark3D,
-  capsuleRotation3D,
+  landingMark,
+  capsuleRotation,
   movement3D,
   type FloatingCapsule3D,
   type MovementSettings3D,
@@ -202,13 +202,13 @@ test('PHY-40 lean follows the ramp, respects its cap and needs two rays', () => 
     (advance, own) => {
       for (const limit of [20, 6]) {
         const capsule = advance(45, {}, { leanMost: limit })
-        const tilt = (2 * Math.acos(capsuleRotation3D(capsule).w) * 180) / Math.PI
+        const tilt = (2 * Math.acos(capsuleRotation(capsule).w) * 180) / Math.PI
         expect(tilt).toBeCloseTo(Math.min(limit, 10), 1)
       }
       placeBody3D(own, 'player', { x: 0.15, y: 1.1, z: 0 })
       const edge = advance(1)
       expect(edge.hits).toBe(1)
-      expect(capsuleRotation3D(edge).w).toBeCloseTo(1)
+      expect(capsuleRotation(edge).w).toBeCloseTo(1)
     },
     { x: 0, y: 1.2, z: 12 },
   )
@@ -216,8 +216,8 @@ test('PHY-40 lean follows the ramp, respects its cap and needs two rays', () => 
 test('PHY-40 only airborne capsules mark reachable ground below', () => {
   run((advance, own) => {
     const query = worldQuery3D(own)
-    expect(landingMark3D(own, advance(8), query)).toBeNull()
-    expect(landingMark3D(own, advance(1, jump), query)?.ground).toBe('flat')
-    expect(landingMark3D(own, advance(1, jump, { markReach: 0 }), query)).toBeNull()
+    expect(landingMark(own, advance(8), query)).toBeNull()
+    expect(landingMark(own, advance(1, jump), query)?.ground).toBe('flat')
+    expect(landingMark(own, advance(1, jump, { markReach: 0 }), query)).toBeNull()
   })
 })

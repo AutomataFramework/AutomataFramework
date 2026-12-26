@@ -3,20 +3,12 @@ import { spawnSync } from 'node:child_process'
 import { mkdtempSync, writeFileSync, readFileSync, rmSync, existsSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import {
-  clipLayer3D,
-  compose3D,
-  poseFigure3D,
-  readGlb3D,
-  readSkin3D,
-  remapJoints3D,
-  transform3D,
-} from '@automataframework/3d/scene'
-import { bakeModel3D } from '@automataframework/3d/bake'
+import { clipLayer, compose, poseFigure, readGlb, readSkin, remapJoints, transform } from '@automataframework/3d/scene'
+import { bakeModel } from '@automataframework/3d/bake'
 import { figure, root, wave } from '../../packages/3d/tests/fixtures/pose-numbers/pose.ts'
 import { bendyHeavy, bendyHeavyMoving, bendyFull87, checked } from '../../packages/3d/tests/lib/figure-fixture.ts'
 import { glb } from '../../packages/3d/tests/lib/glb.ts'
-import { greyScan, jpeg, type Unsupported } from '../../packages/build-3d/tests/fixture.ts'
+import { greyScan, jpeg, type Unsupported } from '../../packages/world-builder/tests/fixture.ts'
 import { readPng } from '../../packages/3d/src/bake/read.ts'
 
 const directory = mkdtempSync(join(tmpdir(), 'prepare-'))
@@ -36,10 +28,10 @@ function prepared(bytes: Buffer, name: string, args: string[] = [], runtime = 'n
 }
 function points({ model, rig, clips }: ReturnType<typeof figure>, ticks?: number) {
   const matrices: number[] = []
-  if (ticks === undefined) poseFigure3D(rig, [], compose3D({ x: 0, y: 0, z: 0 }), matrices)
-  else poseFigure3D(rig, [clipLayer3D(clips, [{ ...wave, ticks }])], root, matrices)
-  const mapping = checked(remapJoints3D(rig, model, 'Figure'))
-  const { joints, weights } = checked(readSkin3D(model, 'Figure')).primitives[0]!
+  if (ticks === undefined) poseFigure(rig, [], compose({ x: 0, y: 0, z: 0 }), matrices)
+  else poseFigure(rig, [clipLayer(clips, [{ ...wave, ticks }])], root, matrices)
+  const mapping = checked(remapJoints(rig, model, 'Figure'))
+  const { joints, weights } = checked(readSkin(model, 'Figure')).primitives[0]!
   const positions = model.meshes[0]!.positions
   const output: number[] = []
   for (let index = 0; index < positions.length / 3; index++) {
@@ -47,7 +39,7 @@ function points({ model, rig, clips }: ReturnType<typeof figure>, ticks?: number
     const sum = [0, 0, 0]
     for (let slot = index * 4; slot < index * 4 + 4; slot++) {
       const start = mapping[joints[slot]!]! * 16
-      const { x, y, z } = transform3D(new Float32Array(matrices.slice(start, start + 16)), point)
+      const { x, y, z } = transform(new Float32Array(matrices.slice(start, start + 16)), point)
       for (const [axis, value] of [x, y, z].entries()) sum[axis] = sum[axis]! + value * weights[slot]!
     }
     output.push(...sum)
@@ -108,7 +100,7 @@ function checkBaked(output: Buffer, name: string) {
   writeFileSync(
     join(directory, name + '.splat.glb'),
     checked(
-      bakeModel3D(name + '.glb', output, {
+      bakeModel(name + '.glb', output, {
         seed: 1,
         count: 20000,
         density: { face: 4, hands: 3 },
@@ -171,8 +163,8 @@ test('RST-4, RST-5 and RST-91 prepare a metre-scale figure identically across ru
   // Repeat four eight-pixel blocks (grey, grey, white, grey) across every row.
   const entropy = Buffer.alloc(512 * 128 * 6, Buffer.from([0, 8, 255, 0, 32, 0]))
   const input = heavyJpeg(greyScan(4096, 4096, entropy))
-  const source = checked(readGlb3D('source.glb', input))
-  const original = checked(readSkin3D(source, 'source.glb'))
+  const source = checked(readGlb('source.glb', input))
+  const original = checked(readSkin(source, 'source.glb'))
   expect(original.joints).toHaveLength(87)
   const height = 1.76
   const args = ['--height', String(height)]
@@ -194,7 +186,7 @@ test('RST-4, RST-5 and RST-91 prepare a metre-scale figure identically across ru
     document.images[0].name,
   ]).toEqual(['body', 'body', 'skin', 'skin'])
   const after = figure(output)
-  const skin = checked(readSkin3D(after.model, 'standing.glb'))
+  const skin = checked(readSkin(after.model, 'standing.glb'))
   expect(skin.joints).toHaveLength(63)
   expect(after.model.source.nodes).toHaveLength(64)
   expect(skin.joints[0]).toMatchObject({ name: 'pelvis', parent: -1, ancestors: [] })

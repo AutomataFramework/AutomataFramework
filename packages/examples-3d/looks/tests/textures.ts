@@ -7,9 +7,9 @@ import {
   openRenderer,
   drawFrame,
 } from '@automataframework/core'
-import { camera3D, materialTextures3D, module3D, render3D } from '@automataframework/3d'
-import { vintageBox3D, vintageLook3D } from '@automataframework/3d/vintage'
-import { modernLook3D } from '@automataframework/3d/modern'
+import { camera, materialTextures, module3D, render } from '@automataframework/3d'
+import { vintageBox, vintageLook } from '@automataframework/3d/vintage'
+import { modernLook } from '@automataframework/3d/modern'
 
 const at = (x: number, y: number, z: number) => ({ x, y, z })
 
@@ -23,23 +23,23 @@ export async function uploads(look: 'vintage' | 'modern', textures: 'source' | '
   bitmap.close()
   const brick = { width, height, bytes: new Uint8Array(ctx.getImageData(0, 0, width, height).data.buffer) }
   const source = (byte: number) => ({ width, height, bytes: new Uint8Array(width * height * 4).fill(byte) })
-  const selected = materialTextures3D({
+  const selected = materialTextures({
     textures: 'source',
     source: { brick: source(103), stone: source(201) },
     palette: { brick },
   })
   const scene = {
-    meshes: [vintageBox3D('brick', at(-1, 0, 0), at(1, 1, 1), 1), vintageBox3D('stone', at(0, 0, 0), at(1, 1, 1), 2)],
+    meshes: [vintageBox('brick', at(-1, 0, 0), at(1, 1, 1), 1), vintageBox('stone', at(0, 0, 0), at(1, 1, 1), 2)],
   }
   const pipeline =
     look === 'vintage'
-      ? vintageLook3D({ scene, textures: selected.textures, palette: { brick } })
-      : modernLook3D({ scene, materials: selected.materials, palette: { brick } })
+      ? vintageLook({ scene, textures: selected.textures, palette: { brick } })
+      : modernLook({ scene, materials: selected.materials, palette: { brick } })
   const own = createSimulationHost()
   const sourceGame = defineGame({
     modules: [module3D({ looks: [pipeline], look: 'ink' })],
     start: () => ({}),
-    systems: { onDraw: [(renderer) => camera3D(renderer, { position3D: at(0, 1, 4), target3D: at(0, 0.5, 0) })] },
+    systems: { onDraw: [(renderer) => camera(renderer, { position3D: at(0, 1, 4), target3D: at(0, 0.5, 0) })] },
   })
   const hashes: Promise<string>[] = []
   function record(data: unknown) {
@@ -82,7 +82,7 @@ export async function uploads(look: 'vintage' | 'modern', textures: 'source' | '
       },
     })
     try {
-      const stage = renderer.shared(render3D)
+      const stage = renderer.shared(render)
       const game = gameFromPlan(sourceGame, plan, renderer)
       stage.fit(320, 180)
       drawFrame(game, newState(game, { players: 1, seed: 7 }, own))

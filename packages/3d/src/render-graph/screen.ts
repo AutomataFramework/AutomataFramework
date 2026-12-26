@@ -1,8 +1,8 @@
 import { shaderInput, type ShaderInput } from '@automataframework/core/render'
 import type { InputValue, ShaderChoice, ShaderNode, ShaderSource } from '@automataframework/core/render'
-import type { NodeContext3D, RenderNode3D } from './types.ts'
+import type { NodeContext, RenderNode } from './types.ts'
 
-type Binding = InputValue | string | ((context: NodeContext3D) => ShaderNode)
+type Binding = InputValue | string | ((context: NodeContext) => ShaderNode)
 export type Screen = {
   name: string
   output: string
@@ -12,7 +12,7 @@ export type Screen = {
 }
 
 function bind(
-  context: NodeContext3D,
+  context: NodeContext,
   input: ShaderInput,
   value: Binding,
   updates: (() => void)[],
@@ -26,7 +26,7 @@ function bind(
 }
 
 /** Screen shaders take the same named pictures and vec4 blocks as the material programs. */
-export function screenNode({ name, output, source, inputs, choice = {} }: Screen): RenderNode3D {
+export function screenNode({ name, output, source, inputs, choice = {} }: Screen): RenderNode {
   const updates: (() => void)[] = []
   return {
     name,

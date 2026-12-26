@@ -366,19 +366,19 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 
 | Journey | Test file | Test |
 | --- | --- | --- |
-| Prepare a sound for a seamless loop with a fixed duration | `packages/build-3d/tests/sound.test.ts` | "RST-80 check the seam and crossfade without shortening a loop" |
-| Decode a baseline JPEG and write the same PNG on either runtime | `packages/build-3d/tests/jpeg.test.ts` | "RST-91 Node and Bun produce identical pixels and PNG bytes" |
-| Paint the margin around a UV island | `packages/build-3d/tests/pictures.test.ts` | "a single UV texel paints exactly eight layers in all directions" |
+| Prepare a sound for a seamless loop with a fixed duration | `packages/world-builder/tests/sound.test.ts` | "RST-80 check the seam and crossfade without shortening a loop" |
+| Decode a baseline JPEG and write the same PNG on either runtime | `packages/world-builder/tests/jpeg.test.ts` | "RST-91 Node and Bun produce identical pixels and PNG bytes" |
+| Paint the margin around a UV island | `packages/world-builder/tests/pictures.test.ts` | "a single UV texel paints exactly eight layers in all directions" |
 | Inspect each station through the command line and MCP | `packages/tools/tests/features/commands/packs.spec.ts` | "RST-12 and RST-90 the installed inspection pack saves repeatable native station pictures and reports" |
-| Measure shimmer during a hold and a slide | `packages/build-3d/tests/inspect.test.ts` | "flicker counts a recurring flash once and measures crawl over the overlap" |
-| Compare inspection reports | `packages/build-3d/tests/inspect.test.ts` | "inspect compare names changed numbers, pictures and missing stations" |
+| Measure shimmer during a hold and a slide | `packages/world-builder/tests/inspect.test.ts` | "flicker counts a recurring flash once and measures crawl over the overlap" |
+| Compare inspection reports | `packages/world-builder/tests/inspect.test.ts` | "inspect compare names changed numbers, pictures and missing stations" |
 
 ## 3D stage, surfaces, looks and scenes
 
 | Journey | Test file | Test |
 | --- | --- | --- |
 | Use public package entries across package boundaries. | `tests/package-boundaries.test.ts` | "package source uses public entries across package boundaries" |
-| Register sector plans with `@automataframework/build-3d/kinds` in the browser. | `tests/package-boundaries.test.ts` | "the public sectors kinds entry has no transitive Node imports" |
+| Register sector plans with `@automataframework/world-builder/kinds` in the browser. | `tests/package-boundaries.test.ts` | "the public sectors kinds entry has no transitive Node imports" |
 | Keep shared settings and grade data independent of both adapters. | `packages/3d/tests/architecture.test.ts` | "RST-45 shared settings and grade data have no shader or renderer dependencies" |
 | Wrap a built-in look with a game-side `FramePipeline3D`. | `packages/3d/tests/features/frame-pipeline/stage.test.ts` | "a game can wrap Plain without changing what the built-in look draws" |
 | Check Gaussian half-maximum coverage, the close-up radius cap and hidden centres in the CPU reference. | `packages/3d/tests/features/splat-surface/reference.test.ts` | "opaque splats reach Gaussian half maximum, respect the 0.35 NDC cap and cull hidden centres" |
@@ -388,7 +388,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Accept a 128-joint rig and report the limit on the 129th joint. | `packages/3d/tests/features/bone-rows/rows.test.ts` | "RST-102 both rig readers keep 128 joints and name both counts at 129" |
 | Read the same packed bone rows in GLSL and WGSL. | `packages/3d/tests/features/bone-rows/rows.test.ts` | "RST-102 both shader blocks read the same three vec4 columns per joint" |
 | Pack up to 128 joints into 6,144 bytes for both renderers. | `packages/3d/tests/features/bone-rows/rows.test.ts` | RST-102 both shader blocks read the same three vec4 columns per joint |
-| Validate `LookSettings3D` and keep shared controls when changing presets. | `packages/3d/tests/features/look/settings.test.ts` | "RST-112 frozen looks keep independent controls across a lighting change" |
+| Validate `LookSettings` and keep shared controls when changing presets. | `packages/3d/tests/features/look/settings.test.ts` | "RST-112 frozen looks keep independent controls across a lighting change" |
 | Draw with the first available look when a file requests unknown lighting. | `packages/3d/tests/features/frame-pipeline/pipeline.test.ts` | "unmatched lighting draws with the first pipeline and leaves the file intact" |
 | Compare the six Modern and five Vintage files with the original frame uniforms. | `packages/3d/tests/features/look/parity.test.ts` | "all eleven atmospheres reproduce the original frame uniforms" |
 | Check card colour and occlusion with forward tone mapping on WebGPU | `packages/3d/tests/features/render-graph/cards.spec.ts` | "S29 cards cross a forward-toned world on webgpu" |
@@ -405,14 +405,14 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Compare all seventeen controls against the neutral frame on both backends. | `packages/3d/tests/modern/effects.spec.ts` | 'RST-114 neutral and individual ' + lighting + ' grade controls on ' + backend |
 | Compare specular light in a crevice and in the open. | `packages/3d/tests/modern/effects.spec.ts` | "RST-115 Modern shader pixels preserve detail, move history and scatter bright light" |
 | Apply specular occlusion only on tiers with GTAO. | `packages/3d/tests/modern/effects.test.ts` | "RST-115 only the two GTAO tiers attenuate specular light" |
-| Call `registerFigure3D` after opening the stage, move a mesh and cloud with `updateFigure3D`, then free both with `releaseFigure3D`. | `packages/3d/tests/journeys/figure-live.spec.ts` | "RST-106 and RST-107 live figure and RST-105 region parity on ${backend} with ${look}" |
+| Call `registerFigure` after opening the stage, move a mesh and cloud with `updateFigure`, then free both with `releaseFigure`. | `packages/3d/tests/journeys/figure-live.spec.ts` | "RST-106 and RST-107 live figure and RST-105 region parity on ${backend} with ${look}" |
 | Keep live geometry out of saves and coalesce repeated edits to each part. | `packages/3d/tests/features/figure-live/live.test.ts` | "RST-107 only the stage holds the copies and each dirty part uploads once" |
 | Reject invalid live figure edits without changing the figure. | `packages/3d/tests/features/figure-live/live.test.ts` | "RST-106 invalid registrations and updates leave the old figure intact" |
 | Change positions without changing normals supplied through the same array. | `packages/3d/tests/features/figure-live/live.test.ts` | "RST-106 positions and normals remain independent even when registered from the same array" |
-| Keep the `FigureBatch3D` tag and mask specific to each draw. | `packages/3d/tests/features/figure-live/live.test.ts` | "RST-103 and RST-108 figure defaults, overrides and tags belong to the queued draw" |
+| Keep the `FigureBatch` tag and mask specific to each draw. | `packages/3d/tests/features/figure-live/live.test.ts` | "RST-103 and RST-108 figure defaults, overrides and tags belong to the queued draw" |
 | Draw two outfits through a custom pipeline with region bytes, unsigned layer masks and per-draw tags. | `packages/3d/tests/journeys/outfits.spec.ts` | 'RST-103 and RST-108 a public pipeline draws only the selected layers on ' + backend |
 | Decode manifest layer numbers in primitive order. | `packages/3d/tests/features/figure-live/live.test.ts` | "RST-108 manifest primitives carry their own layer in decoded order" |
-| Hide a garment and swap a belt with `layerMask`. | `packages/characters-3d/tests/standalone.test.ts` | "RST-108 draw a default outfit, hide a layer and swap a belt" |
+| Hide a garment and swap a belt with `layerMask`. | `packages/characters/tests/standalone.test.ts` | "RST-108 draw a default outfit, hide a layer and swap a belt" |
 | Expand indexed regions, copy live updates and free the region buffer. | `packages/3d/tests/features/figure-live/live.test.ts` | "RST-104 live region bytes follow indexed corners, copy updates and release their storage" |
 | Read manifest region bytes in mesh and splat draw order. | `packages/3d/tests/features/figure-live/live.test.ts` | 'RST-104 manifest regions follow ' + surface + ' geometry order' |
 | Round-trip `_REGION` and primitive extras through mesh and splat files. | `packages/3d/tests/features/glb-write/regions.test.ts` | "RST-104 region bytes and primitive extras round trip through both readers" |
@@ -437,10 +437,10 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Load regional lightmaps in Modern and allow explicit overrides. | `packages/3d/tests/modern/look.test.ts` | "Modern loads region maps on stage preparation unless the game supplies its own" |
 | Compare a probe-lit box with the lightmapped wall at four stations in [/modern/](/modern/). | `packages/examples-3d/modern/tests/modern.spec.ts` | 'RST-87 compare a probe-lit box with the lightmapped terrace at four stations ' + backend + ' ' + level |
 | Reuse fresh coarse bakes and enforce the 60-second preview budget. | `tests/scripts/environment-examples.test.ts` | "RST-86 selected examples bake once and full setup skips fresh coarse profiles" |
-| Record the coarse profile and reject stale test manifests. | `packages/build-3d/tests/bake-profile.test.ts` | "RST-86 only the coarse profile is exported and old test manifests are stale" |
-| Rebake light with the recorded profile and compare coarse and default [lightmaps](../../packages/build-3d/README.md#baked-light). | `packages/build-3d/tests/bake-profile.test.ts` | "RST-86 coarse and default bakes share shell UVs, atlas dimensions and two-texel gutters" |
-| Bake regional lightmaps and check the gutters and PNG bytes. | `packages/build-3d/tests/lightmaps.test.ts` | "RST-87 regional RGBM charts have disjoint two-texel gutters and identical bytes in both runtimes" |
-| Run `automata measure /modern/ --local` or omit `--local` and open the printed address on a phone. Add `--heat` for ten minutes. | `packages/build-3d/tests/measure.test.ts` | "automata measure records a fixed tier and checks all six frame gates" |
+| Record the coarse profile and reject stale test manifests. | `packages/world-builder/tests/bake-profile.test.ts` | "RST-86 only the coarse profile is exported and old test manifests are stale" |
+| Rebake light with the recorded profile and compare coarse and default [lightmaps](../../packages/world-builder/README.md#baked-light). | `packages/world-builder/tests/bake-profile.test.ts` | "RST-86 coarse and default bakes share shell UVs, atlas dimensions and two-texel gutters" |
+| Bake regional lightmaps and check the gutters and PNG bytes. | `packages/world-builder/tests/lightmaps.test.ts` | "RST-87 regional RGBM charts have disjoint two-texel gutters and identical bytes in both runtimes" |
+| Run `automata measure /modern/ --local` or omit `--local` and open the printed address on a phone. Add `--heat` for ten minutes. | `packages/world-builder/tests/measure.test.ts` | "automata measure records a fixed tier and checks all six frame gates" |
 | Switch tiers to compare Bay reflections, Hall lantern bloom and Pool terrace shadows. Cycle Mood at the pool to see height fog, colour grading, foam and refracted light. Check FXAA, temporal anti-aliasing and High occlusion with Less motion. | `packages/examples-3d/modern/tests/modern.spec.ts` | "Modern gallery ${backend}" |
 | Drag to look and double tap to recenter | `packages/3d/tests/features/touch-look.spec.ts` | "CAM-31 touch look and recenter" |
 | Keep the sprint field of view steady with Less motion | `packages/3d/tests/features/touch-look.spec.ts` | "CAM-32 Less motion during a sprint" |
@@ -501,7 +501,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Brains in 3D follow the open harbour route | `packages/worlds/tests/journeys/world.spec.ts` | "PHY-56 a townsperson walks around the closed gate and through the open gate" |
 | Route through a 3D gate | `packages/worlds/tests/features/world-questions/questions.test.ts` | "PHY-73 the quay route uses the paths search through the gate" |
 | Travel from a 3D sector on the map | `packages/worlds/tests/features/round-trips/map.test.ts` | "PHY-77 map places are graph sectors and preserve travel" |
-| Place prepared assets and list their uses | `packages/build-3d/tests/place.test.ts` | "place on slopes and protect walls and holes" |
+| Place prepared assets and list their uses | `packages/world-builder/tests/place.test.ts` | "place on slopes and protect walls and holes" |
 | Drop crates and barrels with moving contact shadows and read the body count from Bodies: 6 to Bodies: 10 | `packages/examples-3d/physics/tests/physics.spec.ts` | "Cargo drop" |
 | Watch the boxes fall and settle in the physics fixture | `packages/physics/tests/journeys/physics.spec.ts` | "falling boxes settle on the floor and keep their owners" |
 | Return to a 3D checkpoint after a fall and walk through a door | `packages/worlds/tests/journeys/play.spec.ts` | "PHY-53 return to the checkpoint and walk through the door" |
@@ -792,7 +792,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | The starter passes the same check from the command line and MCP | `packages/tools/tests/features/check/starter-skills.test.ts` | "check: a game as made has every skill and is all good" |
 | Both starters include the environment skills and restore changed copies with `--fix` | `packages/tools/tests/features/check/starter-skills.test.ts` | "RST-69 check --fix restores changed skills in ${base}" |
 | Both starters report and restore missing or changed character guides | `packages/tools/tests/features/check/starter-skills.test.ts` | "RST-69 check names and repairs missing and changed character skills in ${base}" |
-| Skills in the tools and both starters stay free of vendor names and keys | `packages/build-3d/tests/brief.test.ts` | "RST-82 skills and Step 23 source and builds stay neutral" |
+| Skills in the tools and both starters stay free of vendor names and keys | `packages/world-builder/tests/brief.test.ts` | "RST-82 skills and Step 23 source and builds stay neutral" |
 | Games can omit skills and add them later with `--fix` | `packages/tools/tests/features/check/starter-skills.test.ts` | "check: a game with no skills folder is not asked for any, and --fix gives it them" |
 | Each tool has a command in the starter and a row in its guide | `packages/tools/tests/features/check/starter-skills.test.ts` | "every command and MCP tool is in the tools skill and the game's scripts" |
 | A newcomer can follow the files, commands and functions in the guides | `packages/tools/tests/features/check/starter-skills.test.ts` | "everything a skill or the guide names is really there" |
@@ -812,7 +812,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Keep built files, asset sources and tool files of a new game out of git | `packages/create-automata/tests/create.test.ts` | "RST-83 both games ignore intake, built output and .automata" |
 | automata --help lists every command with what it does | `packages/tools/tests/features/commands/registry.test.ts` | "automata --help lists every command in the registry with its summary" |
 | Discover optional 3D command packs | `packages/tools/tests/features/commands/packs.test.ts` | "RST-2 each game lists and runs its own pack commands on the command line and MCP" |
-| Reject a format 1 recipe and locate invalid seam joins. | `packages/characters-3d/tests/appearance.test.ts` | "RST-116 format 1 points to outfit and bad joins point to the offending edge" |
+| Reject a format 1 recipe and locate invalid seam joins. | `packages/characters/tests/appearance.test.ts` | "RST-116 format 1 points to outfit and bad joins point to the offending edge" |
 | Upgrade [garment layers](../examples/outfit3D.json) in their original order. | `tests/character-kinds.test.ts` | "outfit layers upgrade in mask order and accept independent nonnegative ranks" |
 | Find a hole even when both layers are white. | `packages/3d/tests/features/bake/layer-leaks.test.ts` | "a hole in a white coat reveals a white body while an intact coat passes" |
 | Identify missing splats independently of mesh faults. | `packages/3d/tests/features/bake/layer-leaks.test.ts` | "removing coat splats exposes the inner layer only in the splat report" |
@@ -830,71 +830,71 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Play a GLB clip by name and receive its markers | `tests/animation.test.ts` | "direct playback matches the GLB clip on this model before another model" |
 | Apply wind to 2D bodies in a scene | `tests/effectors.test.ts` | "wind moves only 2D rigid bodies inside its pixel bounds" |
 | Apply wind and switch every shape on a body | `tests/effectors.test.ts` | "wind pushes a rigid body and a collider action saves every disabled shape" |
-| Make speech cues from subtitles and recorded markers | `packages/characters-3d/tests/mouth.test.ts` | "text is NFC, non-Latin letters open and close once, and sound markers keep their offsets" |
+| Make speech cues from subtitles and recorded markers | `packages/characters/tests/mouth.test.ts` | "text is NFC, non-Latin letters open and close once, and sound markers keep their offsets" |
 | Describe [joint transforms](../examples/pose3D.json) and [clip markers](../examples/clip3D.json) | `tests/character-kinds.test.ts` | "a clip links the model and keeps curves in the GLB" |
 | Upgrade character files and inspect their schemas | `tests/character-kinds.test.ts` | "upgrades once and writes the public example byte for byte" |
-| Fit and stitch panels in a [format 2 outfit](../examples/appearance3D.json) | `packages/characters-3d/tests/outfit.test.ts` | 'RST-116 and RST-38 ' + base + (closed ? ' closed' : ' open') |
-| Weld a cuff and share normals across the seam. | `packages/characters-3d/tests/outfit.test.ts` | "RST-116 a single cuff weld removes one column and shares every normal" |
-| Check draped garment clearance | `packages/characters-3d/tests/clearance.test.ts` | 'RST-117 stitched vertex clearance in rest and ten poses on ' + base |
-| [Validate a base figure](../examples/baseFigureTemplate3D.json) and identify missing or repeated joints. | `packages/characters-3d/tests/template.test.ts` | "missing, unknown and shared joints identify the part to repair" |
-| Fit the same clothes to a different body and bake its motion. | `packages/characters-3d/tests/template.test.ts` | "a third template wears the existing outfit and hair, walks and bakes bound splats" |
+| Fit and stitch panels in a [format 2 outfit](../examples/appearance3D.json) | `packages/characters/tests/outfit.test.ts` | 'RST-116 and RST-38 ' + base + (closed ? ' closed' : ' open') |
+| Weld a cuff and share normals across the seam. | `packages/characters/tests/outfit.test.ts` | "RST-116 a single cuff weld removes one column and shares every normal" |
+| Check draped garment clearance | `packages/characters/tests/clearance.test.ts` | 'RST-117 stitched vertex clearance in rest and ten poses on ' + base |
+| [Validate a base figure](../examples/baseFigureTemplate3D.json) and identify missing or repeated joints. | `packages/characters/tests/template.test.ts` | "missing, unknown and shared joints identify the part to repair" |
+| Fit the same clothes to a different body and bake its motion. | `packages/characters/tests/template.test.ts` | "a third template wears the existing outfit and hair, walks and bakes bound splats" |
 | Rename a base figure through the appearance reference. | `tests/character-kinds.test.ts` | "renaming a template changes the base picker value and keeps the recipe controls" |
-| Check a [character recipe](../examples/appearance3D.json) and its colours | `packages/characters-3d/tests/appearance.test.ts` | "RST-35 the published recipe matches the spec and keeps custom colours by default" |
-| [Sculpt a skinned body and face](../../packages/characters-3d/README.md#sculpt-a-skinned-mesh-in-node) | `packages/characters-3d/tests/shape.test.ts` | id + ' RST-38 a grounded skinned figure reaches its requested height' |
-| [Fit clothing and hair and paint one atlas](../../packages/characters-3d/README.md#fit-clothing-and-hair-in-node) | `packages/characters-3d/tests/outfit.test.ts` | "a custom skin preserves facial paint and shading alongside the painted fabrics" |
-| [Tailor a coat, trousers, strap and closed laced boots](../../packages/characters-3d/README.md#tailored-garments) | `packages/characters-3d/tests/appearance.test.ts` | "RST-144 a tailored garment names real panels and keeps boot trims on the feet" |
-| Check that boots enclose and hide toes. | `packages/characters-3d/tests/cover.test.ts` | 'RST-141 ' + id + ' boots enclose every toe and hide it' |
-| Check skin coverage at rest, during actions and in deep folds. | `packages/characters-3d/tests/cover.test.ts` | 'RST-142 ' + id + ' keeps skin under its cloth at rest, in four actions and at 120 degree folds' |
-| Check that collar points rest on the coat. | `packages/characters-3d/tests/collar.test.ts` | 'RST-145 ' + id + ' collar points rest on the coat in every pose' |
-| Keep the strap outside the coat and collar in every pose. | `packages/characters-3d/tests/collar.test.ts` | 'RST-145 ' + id + ' baldric stays outside the coat and collar in every pose' |
-| [Cover the scalp and layer sculpted hair](../../packages/characters-3d/README.md#hair) | `packages/characters-3d/tests/hair.test.ts` | 'RST-143 ' + id + ' hair leaves no bare scalp from any side' |
-| Dye skin while preserving eyes, lashes, brows, lips and highlights. | `packages/characters-3d/tests/outfit.test.ts` | "a custom skin preserves facial paint and shading alongside the painted fabrics" |
-| [Author and bake two skinned characters](../../packages/characters-3d/README.md#author-a-figure) with face detail and no chest skin under the shirt | `packages/characters-3d/tests/author.test.ts` | 'RST-37 and RST-44 ' + id + ' compiles deterministically and follows ten poses' |
-| Read flexion from relative joint rotation | `packages/characters-3d/tests/cloth.test.ts` | "RST-43 flexion reads both bone rows and ignores shared rotation" |
-| Check folded sleeves and knees | `packages/characters-3d/tests/flexion.test.ts` | 'RST-117 flexion holds elbow and knee panels clear through ten poses on ' + base |
-| Share a texture across layers | `packages/characters-3d/tests/secondary.test.ts` | "RST-43 layers share one offset texture upload per drawn tick" |
-| Keep contact tests in the drape | `packages/characters-3d/tests/secondary.test.ts` | "RST-118 a live step calls neither authoring constraint nor capsule test" |
-| Preserve spring motion across skipped draws | `packages/characters-3d/tests/cloth.test.ts` | "RST-43 springs keep moving at half rate and over a dropped frame" |
-| Identify the oversized panel | `packages/characters-3d/tests/cloth.test.ts` | "RST-118 a 129th node names the panel to resize" |
-| Step the 128-node lattice once per tick with `secondaryMotion3D` and restart springs at rest. | `packages/characters-3d/tests/cloth.test.ts` | "RST-118 one visit per node and rest on load, seek and reset" |
-| Refuse an oversized lattice | `packages/characters-3d/tests/cloth.test.ts` | "RST-118 a 129th node names the hair setting to lower" |
-| Replay a game with cloth and hair motion | `packages/characters-3d/tests/cloth.test.ts` | "RST-39 recorded play has identical hashes with motion on, off and reset every 60 ticks" |
-| Load a bound format 2 splat figure without fetching its mesh. | `packages/characters-3d/tests/standalone.test.ts` | "RST-88 a format 2 splat-only actor opens without fetching the source mesh" |
-| Bake bound splats and compare ten poses | `packages/characters-3d/tests/cloth.test.ts` | "RST-43 and RST-88 bound splats follow their source triangle through ten poses" |
+| Check a [character recipe](../examples/appearance3D.json) and its colours | `packages/characters/tests/appearance.test.ts` | "RST-35 the published recipe matches the spec and keeps custom colours by default" |
+| [Sculpt a skinned body and face](../../packages/characters/README.md#sculpt-a-skinned-mesh-in-node) | `packages/characters/tests/shape.test.ts` | id + ' RST-38 a grounded skinned figure reaches its requested height' |
+| [Fit clothing and hair and paint one atlas](../../packages/characters/README.md#fit-clothing-and-hair-in-node) | `packages/characters/tests/outfit.test.ts` | "a custom skin preserves facial paint and shading alongside the painted fabrics" |
+| [Tailor a coat, trousers, strap and closed laced boots](../../packages/characters/README.md#tailored-garments) | `packages/characters/tests/appearance.test.ts` | "RST-144 a tailored garment names real panels and keeps boot trims on the feet" |
+| Check that boots enclose and hide toes. | `packages/characters/tests/cover.test.ts` | 'RST-141 ' + id + ' boots enclose every toe and hide it' |
+| Check skin coverage at rest, during actions and in deep folds. | `packages/characters/tests/cover.test.ts` | 'RST-142 ' + id + ' keeps skin under its cloth at rest, in four actions and at 120 degree folds' |
+| Check that collar points rest on the coat. | `packages/characters/tests/collar.test.ts` | 'RST-145 ' + id + ' collar points rest on the coat in every pose' |
+| Keep the strap outside the coat and collar in every pose. | `packages/characters/tests/collar.test.ts` | 'RST-145 ' + id + ' baldric stays outside the coat and collar in every pose' |
+| [Cover the scalp and layer sculpted hair](../../packages/characters/README.md#hair) | `packages/characters/tests/hair.test.ts` | 'RST-143 ' + id + ' hair leaves no bare scalp from any side' |
+| Dye skin while preserving eyes, lashes, brows, lips and highlights. | `packages/characters/tests/outfit.test.ts` | "a custom skin preserves facial paint and shading alongside the painted fabrics" |
+| [Author and bake two skinned characters](../../packages/characters/README.md#author-a-figure) with face detail and no chest skin under the shirt | `packages/characters/tests/author.test.ts` | 'RST-37 and RST-44 ' + id + ' compiles deterministically and follows ten poses' |
+| Read flexion from relative joint rotation | `packages/characters/tests/cloth.test.ts` | "RST-43 flexion reads both bone rows and ignores shared rotation" |
+| Check folded sleeves and knees | `packages/characters/tests/flexion.test.ts` | 'RST-117 flexion holds elbow and knee panels clear through ten poses on ' + base |
+| Share a texture across layers | `packages/characters/tests/secondary.test.ts` | "RST-43 layers share one offset texture upload per drawn tick" |
+| Keep contact tests in the drape | `packages/characters/tests/secondary.test.ts` | "RST-118 a live step calls neither authoring constraint nor capsule test" |
+| Preserve spring motion across skipped draws | `packages/characters/tests/cloth.test.ts` | "RST-43 springs keep moving at half rate and over a dropped frame" |
+| Identify the oversized panel | `packages/characters/tests/cloth.test.ts` | "RST-118 a 129th node names the panel to resize" |
+| Step the 128-node lattice once per tick with `secondaryMotion3D` and restart springs at rest. | `packages/characters/tests/cloth.test.ts` | "RST-118 one visit per node and rest on load, seek and reset" |
+| Refuse an oversized lattice | `packages/characters/tests/cloth.test.ts` | "RST-118 a 129th node names the hair setting to lower" |
+| Replay a game with cloth and hair motion | `packages/characters/tests/cloth.test.ts` | "RST-39 recorded play has identical hashes with motion on, off and reset every 60 ticks" |
+| Load a bound format 2 splat figure without fetching its mesh. | `packages/characters/tests/standalone.test.ts` | "RST-88 a format 2 splat-only actor opens without fetching the source mesh" |
+| Bake bound splats and compare ten poses | `packages/characters/tests/cloth.test.ts` | "RST-43 and RST-88 bound splats follow their source triangle through ten poses" |
 | Exclude hidden triangles from sampling even when they carry cloth weights. | `packages/3d/tests/features/bake-sample/sample.test.ts` | "covered triangles are never sampled, with or without cloth weights" |
 | Keep seam samples inside the atlas gutter | `packages/3d/tests/features/png/read.test.ts` | "cloth seam taps stay in the four-pixel gutter and never wrap a scanline" |
 | Check coat leaks, exposed forearms and strap visibility in jumps, runs and reaches | `packages/examples-3d/figure/tests/figure.spec.ts` | "RST-43 both coats hide inner splats in rear and three-quarter jumps" |
-| [Compare cloth on meshes and splats](../../packages/characters-3d/README.md#draw-cloth-in-vintage-and-modern) on `/figure/` in Vintage and Modern. | `packages/examples-3d/figure/tests/figure.spec.ts` | "RST-43 and RST-88 cloth coverage and release in Vintage and Modern on ${backend}" |
-| Keep planted feet steady on the deck, ramp and steps. | `packages/characters-3d/tests/motion.test.ts` | "RST-40 stance stays locked on the deck and legs reach the ramp and steps" |
-| Check eight distinct gestures. | `packages/characters-3d/tests/motion.test.ts` | "eight gestures drive distinct poses and preserve finite joint matrices" |
-| Pass a parcel | `packages/characters-3d/tests/troupe.test.ts` | "RST-41 hands clear the other torso throughout the pass and meet at the grip" |
-| Perform a four-person script with silent speech | `packages/characters-3d/tests/troupe.test.ts` | "RST-42 four actors hit their marks and speak on the shared clock without audio" |
+| [Compare cloth on meshes and splats](../../packages/characters/README.md#draw-cloth-in-vintage-and-modern) on `/figure/` in Vintage and Modern. | `packages/examples-3d/figure/tests/figure.spec.ts` | "RST-43 and RST-88 cloth coverage and release in Vintage and Modern on ${backend}" |
+| Keep planted feet steady on the deck, ramp and steps. | `packages/characters/tests/motion.test.ts` | "RST-40 stance stays locked on the deck and legs reach the ramp and steps" |
+| Check eight distinct gestures. | `packages/characters/tests/motion.test.ts` | "eight gestures drive distinct poses and preserve finite joint matrices" |
+| Pass a parcel | `packages/characters/tests/troupe.test.ts` | "RST-41 hands clear the other torso throughout the pass and meet at the grip" |
+| Perform a four-person script with silent speech | `packages/characters/tests/troupe.test.ts` | "RST-42 four actors hit their marks and speak on the shared clock without audio" |
 | Hold, scrub and change scenes with the clothed cast on `/troupe/`. | `packages/examples-3d/troupe/tests/troupe.spec.ts` | 'Plaza troupe ' + backend |
-| Compare saved pose numbers in browsers | `packages/characters-3d/tests/motion.spec.ts` | "RST-36 compare the 240-tick walk with Object.is" |
-| Curl each finger independently, spread the hand and point with a straight index finger. | `packages/characters-3d/tests/expression.test.ts` | "RST-119 each curl moves only three joints, spread only the first joints and point keeps the index straight" |
-| Apply eye lead, automatic blinks and per-side lid and brow controls to mapped joints. | `packages/characters-3d/tests/expression.test.ts` | "RST-119 mapped face joints follow eye lead, side controls and the automatic blink" |
-| Keep shared blink and brow defaults and clamp side overrides. | `packages/characters-3d/tests/expression.test.ts` | "RST-119 legacy expressions set both sides and overrides stay in range" |
-| Save and replay hand and face motion with identical hashes. | `packages/characters-3d/tests/expression.test.ts` | "RST-119 a saved and replayed performance has the same game and world hash" |
+| Compare saved pose numbers in browsers | `packages/characters/tests/motion.spec.ts` | "RST-36 compare the 240-tick walk with Object.is" |
+| Curl each finger independently, spread the hand and point with a straight index finger. | `packages/characters/tests/expression.test.ts` | "RST-119 each curl moves only three joints, spread only the first joints and point keeps the index straight" |
+| Apply eye lead, automatic blinks and per-side lid and brow controls to mapped joints. | `packages/characters/tests/expression.test.ts` | "RST-119 mapped face joints follow eye lead, side controls and the automatic blink" |
+| Keep shared blink and brow defaults and clamp side overrides. | `packages/characters/tests/expression.test.ts` | "RST-119 legacy expressions set both sides and overrides stay in range" |
+| Save and replay hand and face motion with identical hashes. | `packages/characters/tests/expression.test.ts` | "RST-119 a saved and replayed performance has the same game and world hash" |
 | On `/pose/`, reach and wave. Check finger spread and the solved gaze, lid and brow values. | `packages/examples-3d/pose/tests/pose.spec.ts` | 'RST-67 and RST-68 walk and act on ' + route + ' ' + backend |
 | Jump and land on the capsule deck. | `packages/examples-3d/capsule/tests/capsule.spec.ts` | "RST-67 and RST-68 jump leaves the deck and lands again" |
 | Get the same template report on the CLI and MCP, read provenance and catch edited figures. | `packages/tools/tests/features/commands/packs.test.ts` | "RST-37 author, record, bake and reject edited figures in a game" |
 | List figure controls and check appearances | `packages/tools/tests/features/commands/packs.test.ts` | "RST-2 figure limits and check are discovered together on the CLI and MCP" |
 | Check [a sector plan](../examples/sectors3D.json) with `automata environment check yard` | `packages/tools/tests/features/commands/packs.test.ts` | "RST-2 environment check reads the same plans without writing through CLI and MCP" |
 | Check link distances, obstacle radii and agent milestones with `automata check` | `packages/tools/tests/features/commands/packs.test.ts` | "automata check reports navigation milestones and distances from walkable ground" |
-| Bake [a tower](../examples/navigation3D.json) and distinguish a route up the stairs from a partial route to the roof | `packages/build-3d/tests/navigation.test.ts` | "a baked ladder stays separate from complete and partial routes on two floors" |
+| Bake [a tower](../examples/navigation3D.json) and distinguish a route up the stairs from a partial route to the roof | `packages/world-builder/tests/navigation.test.ts` | "a baked ladder stays separate from complete and partial routes on two floors" |
 | Build [a sector plan](../examples/sectors3D.json) with `automata environment build yard` and verify it with `automata check` | `packages/tools/tests/features/commands/packs.test.ts` | "RST-21 environment build repairs missing, stale and edited files through CLI and MCP" |
 | Scatter [soft volumes](../examples/splat-scatter.json) with `automata splats scatter grove` | `packages/tools/tests/features/commands/packs.test.ts` | "RST-2 splats scatter writes identical files through CLI and MCP" |
-| Keep growth above the floor and clear of solid walls | `packages/build-3d/tests/splat-scatter.test.ts` | "RST-33 stored centres clear sloped floors, walls and holes for every kind" |
-| Choose a surface only for foliage or soft assets | `packages/build-3d/tests/splat-scatter.test.ts` | "RST-29 only foliage and soft placements may choose a surface" |
+| Keep growth above the floor and clear of solid walls | `packages/world-builder/tests/splat-scatter.test.ts` | "RST-33 stored centres clear sloped floors, walls and holes for every kind" |
+| Choose a surface only for foliage or soft assets | `packages/world-builder/tests/splat-scatter.test.ts` | "RST-29 only foliage and soft placements may choose a surface" |
 | Draw environment pieces as meshes by default | `packages/worlds/tests/features/environment/compile.test.ts` | "RST-29 an omitted piece surface compiles as mesh" |
-| Rebake [courtyard light](../../packages/build-3d/README.md#baked-light) with `automata environment light yard` | `packages/tools/tests/features/commands/packs.test.ts` | "RST-2 environment light rebakes built geometry through CLI and MCP" |
-| Build [a sector shell](../examples/sectors3D.json) with separate lightmap charts | `packages/build-3d/tests/shell.test.ts` | "RST-87 every chart has two clear texels on all sides and packs identically" |
+| Rebake [courtyard light](../../packages/world-builder/README.md#baked-light) with `automata environment light yard` | `packages/tools/tests/features/commands/packs.test.ts` | "RST-2 environment light rebakes built geometry through CLI and MCP" |
+| Build [a sector shell](../examples/sectors3D.json) with separate lightmap charts | `packages/world-builder/tests/shell.test.ts` | "RST-87 every chart has two clear texels on all sides and packs identically" |
 | Share a [lamp](../examples/prefab3D.json) across scenes and save identical code and JSON | `packages/3d/tests/features/scene/prefabs.test.ts` | "one scene in code and JSON has identical canonical bytes and hashes" |
 | Change one field of a nested prefab | `packages/3d/tests/features/scene/prefabs.test.ts` | "inner, outer and saved patches keep sibling fields linked to the file" |
 | Revert one field and apply another to every instance | `packages/3d/tests/features/scene/prefabs.test.ts` | "revert one field and apply the other to the prefab in one undoable transaction" |
 | Keep the previous scene while loading a replacement | `packages/3d/tests/load.test.ts` | "a missing colour map leaves the previous scene and shared model on screen" |
 | Load the [harbour](/world/) with navigation, collisions and lighting | `packages/worlds/tests/features/built-world/loading.test.ts` | "a portal loads the baked world atomically and opposite read orders give equal hashes" |
-| Dress a character and attach its sockets | `packages/characters-3d/tests/load.test.ts` | "one character loads its rig, clips, separate outfit, hair and sockets" |
+| Dress a character and attach its sockets | `packages/characters/tests/load.test.ts` | "one character loads its rig, clips, separate outfit, hair and sockets" |
 | Load a moved file by id or uid | `packages/core/tests/features/assets/locate.test.ts` | "a moved file loads once by id and uid with one repair warning" |
 | Keep file lookup out of builds | `packages/shell/tests/features/live/locate.test.ts` | "production loads by uid without the development lookup" |
 | Repair moved assets and undo the path change | `packages/tools/tests/features/commands/references.test.ts` | "a digest repairs a moved asset once, with undo, and never guesses after an edit" |
@@ -909,10 +909,10 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Link a [sound](../examples/sound.json) to a recording | `tests/kit-kinds.test.ts` | "a sound needs an audio asset even when a content file has the same id" |
 | Compile a [blueprint](../examples/blueprint3D.json) from code or a file | `tests/kit-kinds.test.ts` | "all 21 packaged kits are canonical and compile from either form" |
 | Upgrade a kit and inspect the three schemas | `packages/tools/tests/features/check/kit-kinds.test.ts` | "check saves a legacy kit once and content describes the kit, prop and sound fields" |
-| Compile [kit blueprints](../../packages/build-3d/README.md#kit-blueprints) into material groups | `packages/build-3d/tests/blueprints.test.ts` | "the same blueprint writes identical geometry in Node and Bun" |
-| Snap trim to openings and audit the kit library | `packages/build-3d/tests/anatomy.test.ts` | "RST-28 opening frames follow both size and position" |
-| Build the shell, trim, placed models and scattered canopies together | `packages/build-3d/tests/layers.test.ts` | "RST-18 and RST-21 all four layers reproduce and every output is checked" |
-| Keep hinged openings clear of trim and out of baked shadows | `packages/build-3d/tests/layers.test.ts` | "RST-30 moving kits clear the frame and never occlude baked light" |
+| Compile [kit blueprints](../../packages/world-builder/README.md#kit-blueprints) into material groups | `packages/world-builder/tests/blueprints.test.ts` | "the same blueprint writes identical geometry in Node and Bun" |
+| Snap trim to openings and audit the kit library | `packages/world-builder/tests/anatomy.test.ts` | "RST-28 opening frames follow both size and position" |
+| Build the shell, trim, placed models and scattered canopies together | `packages/world-builder/tests/layers.test.ts` | "RST-18 and RST-21 all four layers reproduce and every output is checked" |
+| Keep hinged openings clear of trim and out of baked shadows | `packages/world-builder/tests/layers.test.ts` | "RST-30 moving kits clear the frame and never occlude baked light" |
 | Paint a prepared sign on a wall without changing its owner or depth | `packages/3d/tests/vintage/vintage-surfaces.spec.ts` | "RST-89 sign pixels keep wall depth and owner on" |
 | Show only bound keyboard and gamepad hints in the camera yard and keep Drag in Controls | `packages/examples-3d/camera/tests/camera.spec.ts` | "RST-99: camera hides unbound hints but keeps Drag in Controls" |
 | Fade the timber post and keep the follow camera above the floor at the west wall | `packages/examples-3d/camera/tests/camera.spec.ts` | "A-26b follow rig fades the timber post and shortens the arm at the west wall" |
@@ -921,24 +921,24 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Walk the harbour through a gate, up a slope and onto the pier on both renderers | `packages/examples-3d/world/tests/world.spec.ts` | "RST-19, RST-67, RST-68 cross the harbour and return" |
 | Render the [Vintage courtyard](../../packages/3d/vintage.md) with meshes and splats | `packages/3d/tests/vintage/vintage-surfaces.spec.ts` | "RST-22, RST-85, RST-89 Vintage courtyard on both software backends" |
 | Move the sun across a column and select the nearest 32 lamps | `packages/3d/tests/vintage/vintage-lights-shadows.spec.ts` | "RST-22, RST-23, RST-24, RST-85 nearest lights, soft contacts and moving sun on both backends" |
-| Match window, door and perimeter vertices across the shell | `packages/build-3d/tests/shell.test.ts` | "RST-17 adjacent columns, floors and ceilings share every opening vertex" |
+| Match window, door and perimeter vertices across the shell | `packages/world-builder/tests/shell.test.ts` | "RST-17 adjacent columns, floors and ceilings share every opening vertex" |
 | Explore the sloped terrace and hall by touch, keys or gamepad and compare crate and wall brightness at four views | `packages/examples-3d/sectors/tests/sectors.spec.ts` | "RST-22, RST-67, RST-68, RST-87 explore Lantern Hall" |
 | Prepare and check a model through the CLI and MCP | `packages/tools/tests/features/commands/packs.test.ts` | "RST-2 and RST-83 prepare and check a model from both interfaces" |
 | Brief an asset and follow the export commands | `packages/tools/tests/features/commands/packs.test.ts` | "RST-82 run a brief through CLI and MCP and follow its commands" |
 | Check tracked asset provenance and metadata | `tests/no-content.test.ts` | "RST-84 listed, stripped and cleared models, pictures and sounds" |
-| Validate a picture palette and locate errors by line. | `packages/build-3d/tests/picture-palette.test.ts` | "RST-109 one Resurrect 64 table and line-specific palette errors" |
+| Validate a picture palette and locate errors by line. | `packages/world-builder/tests/picture-palette.test.ts` | "RST-109 one Resurrect 64 table and line-specific palette errors" |
 | Prepare palette copies with `asset prepare --palette` and compare CLI and MCP output. | `packages/tools/tests/features/commands/packs.test.ts` | "RST-76 and RST-77 CLI and MCP picture switches agree" |
-| Rebuild used material copies when a plan palette changes and remove obsolete copies. | `packages/build-3d/tests/build.test.ts` | "RF-8 environment build tracks palette changes, writes used materials once and retires old copies" |
-| Choose the nearest colour in Oklab, preserve alpha and apply ordered dithering. | `packages/build-3d/tests/picture-palette.test.ts` | "RST-109 Oklab distance, first tie, ordered dither and alpha" |
-| Constrain a character atlas to a custom palette | `packages/characters-3d/tests/palette.test.ts` | "RST-110 custom colours constrain every authored texel and give identical figure bytes" |
+| Rebuild used material copies when a plan palette changes and remove obsolete copies. | `packages/world-builder/tests/build.test.ts` | "RF-8 environment build tracks palette changes, writes used materials once and retires old copies" |
+| Choose the nearest colour in Oklab, preserve alpha and apply ordered dithering. | `packages/world-builder/tests/picture-palette.test.ts` | "RST-109 Oklab distance, first tie, ordered dither and alpha" |
+| Constrain a character atlas to a custom palette | `packages/characters/tests/palette.test.ts` | "RST-110 custom colours constrain every authored texel and give identical figure bytes" |
 | Bind the same palette art under both looks | `packages/examples-3d/looks/tests/looks.spec.ts` | 'RST-111 both looks bind the same material bytes on ' + backend |
-| Prepare separate pre-filtered and palette textures | `packages/build-3d/tests/picture-palette.test.ts` | "RST-77 asset preparation keeps the Vintage copy separate from deterministic palette copies" |
+| Prepare separate pre-filtered and palette textures | `packages/world-builder/tests/picture-palette.test.ts` | "RST-77 asset preparation keeps the Vintage copy separate from deterministic palette copies" |
 | Compare the hall across backends in portrait and landscape | `packages/examples-3d/sectors/tests/sectors.spec.ts` | "RST-22 the true-colour hall agrees off edges in both orientations" |
-| Prepare textures and check seams | `packages/build-3d/tests/prepare-picture.test.ts` | "RST-77 wrapped steps and deterministic Vintage colours" |
+| Prepare textures and check seams | `packages/world-builder/tests/prepare-picture.test.ts` | "RST-77 wrapped steps and deterministic Vintage colours" |
 | Decode WebP and progressive JPEG with the installed browser | `packages/tools/tests/features/commands/packs.spec.ts` | "RST-81 WebP and progressive JPEG record browser versions and check exact bytes" |
-| Clean a model and fit its collision shape | `packages/build-3d/tests/asset.test.ts` | "RST-32 the fitted box contains all corners of the prepared crate" |
-| Preserve model bounds and UV seams while reducing triangles | `packages/build-3d/tests/levels.test.ts` | "RST-32 collapsed levels keep bounding extrema and both sides of UV seams" |
-| Prepare two levels and 16 cutout views with depth | `packages/build-3d/tests/asset.test.ts` | "RST-94 every atlas cell contains a cutout and depth, and both levels reproduce" |
+| Clean a model and fit its collision shape | `packages/world-builder/tests/asset.test.ts` | "RST-32 the fitted box contains all corners of the prepared crate" |
+| Preserve model bounds and UV seams while reducing triangles | `packages/world-builder/tests/levels.test.ts` | "RST-32 collapsed levels keep bounding extrema and both sides of UV seams" |
+| Prepare two levels and 16 cutout views with depth | `packages/world-builder/tests/asset.test.ts` | "RST-94 every atlas cell contains a cutout and depth, and both levels reproduce" |
 | Inspect a model and check sector budgets through CLI and MCP | `packages/tools/tests/features/commands/packs.test.ts` | "RST-2 and RST-83 prepare and check a model from both interfaces" |
 | Start, adjust settings, pause and resume on `/looks/`. | `packages/examples-3d/looks/tests/looks.spec.ts` | 'RST-67, RST-68 explore the Vintage courtyard on ' + backend |
 | Inspect a prepared crate through a full turn, cycle mesh and card distances, read budgets and toggle collision | `packages/examples-3d/props/tests/props.spec.ts` | "RST-67, RST-68 explore the quay crate" |

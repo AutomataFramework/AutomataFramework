@@ -13,7 +13,7 @@ export function drawGizmoBox3D(renderer: Renderer, low: Vector3D, high: Vector3D
 export function drawGizmoText3D(renderer: Renderer, at: Vector3D, text: string, style?: GizmoStyle) {
   drawGizmo(renderer, { type: 'label', at, text }, style)
 }
-export function drawGizmoSphere3D(renderer: Renderer, centre: Vector3D, radius: number, style?: GizmoStyle) {
+export function drawGizmoSphere(renderer: Renderer, centre: Vector3D, radius: number, style?: GizmoStyle) {
   for (const facing of [
     { x: 1, y: 0, z: 0 },
     { x: 0, y: 1, z: 0 },

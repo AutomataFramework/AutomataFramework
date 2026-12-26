@@ -14,7 +14,7 @@ import {
 } from '@automataframework/core'
 import { loadPhysics3D } from '../../../../physics/src/index.ts'
 import { orbitRoom, type RoomState } from '../../fixtures/orbit-room/game.ts'
-import { orbitShot3D } from '../../../src/scene.ts'
+import { orbitShot } from '../../../src/scene.ts'
 
 test('CAM-70 orbit room replay, save, rollback and motion levels agree', async () => {
   const game = orbitRoom(await loadPhysics3D())
@@ -37,7 +37,7 @@ test('CAM-70 orbit room replay, save, rollback and motion levels agree', async (
       const saves: Serialized<RoomState>[] = []
       const hashes = inputs.map((frame) => {
         const state = recording.push(frame)
-        orbitShot3D(state.game.camera, undefined, motionLevel(own))
+        orbitShot(state.game.camera, undefined, motionLevel(own))
         if (state.tick === 300 || state.tick === 584 || state.tick === 592)
           saves.push(structuredClone(serialize(state)))
         return hashState(state)

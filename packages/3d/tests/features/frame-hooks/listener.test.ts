@@ -1,7 +1,7 @@
 import { testRenderer } from '../../../../../tests/lib/renderer.ts'
 import { expect, test } from 'bun:test'
 import { createSimulationHost, listenFrom3D, takeListener3D } from '@automataframework/core'
-import { listenFromShot3D } from '../../../src/stage/listener.ts'
+import { listenFromShot } from '../../../src/stage/listener.ts'
 test('CAM-51 a rolled camera supplies its up vector after a game override expires', async () => {
   const own = createSimulationHost()
   const renderer = await testRenderer(own)
@@ -10,8 +10,8 @@ test('CAM-51 a rolled camera supplies its up vector after a game override expire
   const up3D = { x: 1, y: 0, z: 0 }
   const shot = { position3D, target3D, up3D }
   listenFrom3D(renderer, target3D, { x: 0, y: 0, z: 1 }, up3D)
-  listenFromShot3D(renderer, shot)
+  listenFromShot(renderer, shot)
   expect(takeListener3D(own)?.position3D).toEqual(target3D)
-  listenFromShot3D(renderer, shot)
+  listenFromShot(renderer, shot)
   expect(takeListener3D(own)).toEqual({ position3D, forward3D: { x: 0, y: 0, z: -1 }, up3D })
 })

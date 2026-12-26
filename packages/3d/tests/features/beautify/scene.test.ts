@@ -1,8 +1,8 @@
 import { fixtureRenderer } from '../../lib/renderer.ts'
 import { test, expect } from 'bun:test'
 import { createSimulationHost } from '@automataframework/core'
-import { beautify3D, drawScene3D, light3D } from '../../../src/index.ts'
-import { projection3D, readEffects3D, resolveScene3D } from '../../../src/scene.ts'
+import { beautify, drawScene, light } from '../../../src/index.ts'
+import { projection, readEffects, resolveScene } from '../../../src/scene.ts'
 import { drawing3D, referenceBackend3D } from '../../lib/reference-backend.ts'
 import { lighting } from '../../lib/retro-rooms/rooms.ts'
 import { manifest } from '../../lib/blockout/game.ts'
@@ -17,7 +17,7 @@ test('BFY-28 scene light follows parent transforms and resets with the frame', a
     manifest: { ...manifest, assets: [{ id: 'wall', kind: 'model3D', path: 'wall.glb' }] },
     read: async () => new Blob([new Uint8Array(statue())]),
   })
-  const scene = resolveScene3D({
+  const scene = resolveScene({
     format: 1,
     id: 'rooms',
     kind: 'scene3D',
@@ -32,10 +32,10 @@ test('BFY-28 scene light follows parent transforms and resets with the frame', a
       },
     ],
   })
-  const settings = readEffects3D({
+  const settings = readEffects({
     file: { format: 1, id: 'room', kind: 'effects3D', materials: { sign: { glow: 1 } } },
   })
-  const matrix = projection3D({ position3D: { x: 0, y: 0, z: 5 }, target3D: { x: 0, y: 0, z: 0 } }, manifest.size, {
+  const matrix = projection({ position3D: { x: 0, y: 0, z: 5 }, target3D: { x: 0, y: 0, z: 0 } }, manifest.size, {
     left: 0,
     top: 0,
     right: 320,
@@ -43,9 +43,9 @@ test('BFY-28 scene light follows parent transforms and resets with the frame', a
   })
   async function render(enabled: boolean) {
     frame.begin()
-    light3D(fixtureRenderer(own), { ambient: 0.2, sunDirection3D: { x: 0, y: 0, z: -1 } })
-    if (enabled) beautify3D(fixtureRenderer(own), { settings, lighting, tick: 0 })
-    drawScene3D(fixtureRenderer(own), scene)
+    light(fixtureRenderer(own), { ambient: 0.2, sunDirection3D: { x: 0, y: 0, z: -1 } })
+    if (enabled) beautify(fixtureRenderer(own), { settings, lighting, tick: 0 })
+    drawScene(fixtureRenderer(own), scene)
     frame.render(matrix, () => {})
     const { owner, colour } = await backend.readTargets()
     return [2, 3].map((id) => colour[owner.indexOf(id) * 4 + 3])

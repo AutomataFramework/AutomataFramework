@@ -1,5 +1,5 @@
 import { pickViews } from '../picking/picking.ts'
-import { gizmos, type Gizmos3D } from './gizmos.ts'
+import { gizmos, type Gizmos } from './gizmos.ts'
 import type { Renderer } from '../engine/types.ts'
 import { paintMarks } from './paint.ts'
 import type { Rectangle } from '../view/fit-rectangle.ts'
@@ -34,7 +34,7 @@ export function editorPanes(renderer: Renderer, panes: readonly ViewPane[] | nul
 
 export function editorLayer(renderer: Renderer, canvas: HTMLCanvasElement, open: () => PaneRenderer) {
   const picks = pickViews(renderer)
-  const pending: Gizmos3D = []
+  const pending: Gizmos = []
   Object.defineProperty(renderer, gizmos, { configurable: true, value: pending })
   function clear() {
     picks.panes.clear()

@@ -2,17 +2,17 @@ import { regionBytes3D } from '../draw/figure.ts'
 import { allLayers, figureLayer3D, layerMask3D } from '../draw/layers.ts'
 import { z } from 'zod'
 import { type SimulationHost, type OpenStage, type Result } from '@automataframework/core'
-import type { Geometry3D, BatchStore3D } from '../geometry/batches.ts'
-import { loadFigures3D } from '../figure-content/read.ts'
-import { giveFigures3D } from '../figure-content/play.ts'
-import { readGlb3D } from '../models/model.ts'
-import { readSplats3D } from '../models/splats.ts'
-import { readSkin3D } from '../models/skins.ts'
-import { remapJoints3D } from '../rig/rig.ts'
+import type { Geometry, BatchStore3D } from '../geometry/batches.ts'
+import { loadFigures } from '../figure-content/read.ts'
+import { giveFigures } from '../figure-content/play.ts'
+import { readGlb } from '../models/model.ts'
+import { readSplats } from '../models/splats.ts'
+import { readSkin } from '../models/skins.ts'
+import { remapJoints } from '../rig/rig.ts'
 import { meshSurface3D } from '../surfaces/mesh.ts'
 import { splatSurface3D } from '../surfaces/splat.ts'
 
-import { particle, bindCloth3D } from './cloth.ts'
+import { particle, bindCloth } from './cloth.ts'
 import { draws } from './submit.ts'
 function checked<Value>(result: Result<Value>) {
   if (result.ok) return result.value
@@ -32,12 +32,12 @@ export async function loadFigureDraws3D(backend: BatchStore3D, options: Options,
   const bytes = async (path: string) => new Uint8Array(await (await read(path)).arrayBuffer())
   // A format 2 bake already contains the skeleton. Reuse its decoded points
   // when opening a splat-only actor. Legacy bakes can need clips from the source.
-  const standalone = new Map<string, ReturnType<typeof readSplats3D>>()
+  const standalone = new Map<string, ReturnType<typeof readSplats>>()
   const figures = checked(
-    await loadFigures3D(manifest, bytes, async (path) => {
+    await loadFigures(manifest, bytes, async (path) => {
       const data = await bytes(path).catch(() => undefined)
       if (!data) return
-      const file = readSplats3D(path, data)
+      const file = readSplats(path, data)
       standalone.set(path, file)
       if (file.ok && file.value.splats.some((part) => part.cloth)) return file.value
     }),
@@ -59,10 +59,10 @@ export async function loadFigureDraws3D(backend: BatchStore3D, options: Options,
       )
     })
     const file =
-      surface === 'mesh' ? checked(readGlb3D(path, data)) : checked(standalone.get(path) ?? readSplats3D(path, data))
-    const order = checked(remapJoints3D(rig, file, path, names))
-    const skin = checked(readSkin3D(file, path))
-    let parts: Geometry3D[]
+      surface === 'mesh' ? checked(readGlb(path, data)) : checked(standalone.get(path) ?? readSplats(path, data))
+    const order = checked(remapJoints(rig, file, path, names))
+    const skin = checked(readSkin(file, path))
+    let parts: Geometry[]
     if ('meshes' in file) {
       meshes ??= meshSurface3D(backend)
       // oxlint-disable-next-line no-await-in-loop
@@ -106,7 +106,7 @@ export async function loadFigureDraws3D(backend: BatchStore3D, options: Options,
           attributes[i * 8 + 4 + j] = binding.weights[start + j]!
         }
       }
-      bindCloth3D(geometry, { attributes, particles, rig, order })
+      bindCloth(geometry, { attributes, particles, rig, order })
     })
     const mask =
       modelExtras && typeof modelExtras === 'object' && 'automataLayerMask' in modelExtras
@@ -115,6 +115,6 @@ export async function loadFigureDraws3D(backend: BatchStore3D, options: Options,
     if (typeof mask !== 'number') throw Error(path + ' has an invalid layer mask.')
     prepared.set(id, { parts, order, layerMask: layerMask3D(mask) })
   }
-  giveFigures3D(figures, own)
+  giveFigures(figures, own)
   return { manifest, read, figureModels }
 }

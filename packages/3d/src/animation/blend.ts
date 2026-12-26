@@ -1,6 +1,6 @@
-import { clamp, type BlendSpace3D, type DeepReadonly } from '@automataframework/core'
+import { clamp, type BlendSpace, type DeepReadonly } from '@automataframework/core'
 
-type Space = DeepReadonly<BlendSpace3D>
+type Space = DeepReadonly<BlendSpace>
 type Point = { id: string; x: number; y: number }
 type Edge = [Point, Point]
 type Triangle = [Point, Point, Point]
@@ -92,10 +92,6 @@ export function weights(
   return shares
 }
 
-export function blendWeights3D(
-  space: DeepReadonly<BlendSpace3D>,
-  x: number,
-  y?: number,
-): Readonly<Record<string, number>> {
+export function blendWeights(space: DeepReadonly<BlendSpace>, x: number, y?: number): Readonly<Record<string, number>> {
   return weights(space, triangulate(space), x, y)
 }

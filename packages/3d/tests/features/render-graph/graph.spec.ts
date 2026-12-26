@@ -145,7 +145,7 @@ test('module3D keeps custom nodes across view rebuilds and shuts them down betwe
   expect(retro!.lighting).toBe('physical')
   expect(retro!.settings).toEqual(['lighting'])
   expect(retro!.fallback).toEqual([
-    { pass: 'lighting', from: 'physical', to: 'retro', reason: expect.stringContaining('modernLook3D') },
+    { pass: 'lighting', from: 'physical', to: 'retro', reason: expect.stringContaining('modernLook') },
   ])
   expect(calls).toEqual([
     ...Array.from({ length: 5 }, () => ['build', 'reads 1']).flat(),

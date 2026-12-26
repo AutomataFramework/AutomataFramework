@@ -10,9 +10,9 @@ Run `automata validate-template <id>` before `automata figure limits --base <id>
 ```sh
 node --input-type=module <<'NODE'
 import { writeFileSync } from 'node:fs'
-import { automataBase3D } from '@automataframework/base-3d'
-import { defaultAppearance3D } from '@automataframework/characters-3d/author'
-const recipe = defaultAppearance3D(automataBase3D[1].id)
+import { automataBase } from '@automataframework/base-figures'
+import { defaultAppearance } from '@automataframework/characters/author'
+const recipe = defaultAppearance(automataBase[1].id)
 writeFileSync('public/content/keeper.json', JSON.stringify(recipe, null, 2) + '\n', { flag: 'wx' })
 NODE
 ```
@@ -63,7 +63,7 @@ Run `automata figure author keeper`. It packs one texture into public/built/keep
 `keeper-body` and public/built/keeper.json as `keeper-figure`. Run `automata figure record keeper` to check the base,
 hashes and mesh counts. Run `automata check`.
 The body is layer 0, garments use layers 1 to 30 in outfit order and hair is layer 31. To swap layer 2 for layer 3,
-pass `{ layerMask: ((mask & ~(1 << 2)) | (1 << 3)) >>> 0 }` to `drawFigure3D`. Skin hidden by tailored clothes is on
+pass `{ layerMask: ((mask & ~(1 << 2)) | (1 << 3)) >>> 0 }` to `drawFigure`. Skin hidden by tailored clothes is on
 layer 30, off by default. Add `1 << 30` when a garment comes off. Keep gameplay choices in the game’s state.
 
 Use the mesh by default. For splats, run `automata bake keeper-figure`. Leave public/built/keeper.splat.glb out of
@@ -71,8 +71,8 @@ the asset list. Copy the figure file into `public/content/` with a new id, `keep
 `"surface": "splat"`. List it as `figure3D` in `content`. Bake again after each change.
 Hair, free hems and soft fabric follow springs. Joint envelopes lift cloth as elbows, knees, shoulders and hips bend.
 Above 128 nodes, lower the named panel’s `nu` or `nv`, or reduce `hair.locks`. Author and bake again.
-Use one `clothDraw3D(() => tick)` controller per stage. Pass its `cloth` function to Vintage and Modern.
-The controller runs `simulateCloth3D` once per drawn tick. Springs start at rest.
+Use one `clothDraw(() => tick)` controller per stage. Pass its `cloth` function to Vintage and Modern.
+The controller runs `simulateCloth` once per drawn tick. Springs start at rest.
 Give each figure its own `owner`. Keep motion outside `state.game` and reset after loading, seeking or switching looks.
 
 Follow `.agents/skills/direct-a-performance/SKILL.md` to pose a wave, a reach and a crouch, and look for skin through

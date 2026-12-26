@@ -1,8 +1,5 @@
-export type ModernTier3D = 'low' | 'medium' | 'high' | 'ultra'
-export function renderGraph3D(
-  tier: ModernTier3D,
-  options: { photo?: boolean; fade?: boolean; readDepth?: boolean } = {},
-) {
+export type ModernTier = 'low' | 'medium' | 'high' | 'ultra'
+export function renderGraph(tier: ModernTier, options: { photo?: boolean; fade?: boolean; readDepth?: boolean } = {}) {
   const low = tier === 'low',
     high = !low && tier !== 'medium'
   const full = low

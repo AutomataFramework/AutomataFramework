@@ -1,6 +1,6 @@
 import { recordPageExtensions } from '../../../../tests/lib/three-extensions.ts'
 import { openFixture, fixtureLook } from './fixture.ts'
-import { type PointLight3D, type ContactPool3D } from '../../src/vintage.ts'
+import { type PointLight, type ContactPool } from '../../src/vintage.ts'
 import { slab3D } from './hall.ts'
 const at = (x: number, y: number, z: number) => ({ x, y, z })
 async function measure() {
@@ -11,8 +11,8 @@ async function measure() {
   backend.errors = errors
   const { changes } = backend
   const sun = { sunKey: 'day', direction3D: at(-2, 1, -1), strength: 1, colour: [1, 1, 1] as const }
-  const pointLights: PointLight3D[] = [],
-    contactPools: ContactPool3D[] = []
+  const pointLights: PointLight[] = [],
+    contactPools: ContactPool[] = []
   const grey = { width: 1, height: 1, bytes: new Uint8Array([128, 128, 128, 255]) }
   const look = fixtureLook({ sun, pointLights, contactPools, textures: { grey } })
   const meshes = [slab3D(-8, -0.1, -4.5, 16, 0.1, 9, 'grey', 1), slab3D(-0.2, 0, -0.2, 0.4, 1.5, 0.4, 'grey', 2)]
@@ -58,7 +58,7 @@ async function measure() {
   const west = shadow(await draw(), -1)
   sun.direction3D = at(-2, 1, -1)
   sun.sunKey = 'day'
-  const lamp = (x: number, z: number): PointLight3D => ({
+  const lamp = (x: number, z: number): PointLight => ({
     position3D: at(x, 0.15, z),
     radius: 0.45,
     strength: 0.55,

@@ -10,14 +10,14 @@ import {
 } from '@automataframework/core'
 import { module2D } from '@automataframework/2d'
 import { module3D } from '@automataframework/3d'
-import { vintageLook3D } from '@automataframework/3d/vintage'
+import { vintageLook } from '@automataframework/3d/vintage'
 
 const shader = (name: string) => ({ name, inputs: [], parameters: [], features: [], build: () => ({ colour: {} }) })
 test('both module orders register one pipeline kind and validate shader sources from either dimension', async () => {
   for (const reverse of [false, true]) {
     const modules = [
       module2D({ shaders: [shader('chalk')] }),
-      module3D({ looks: [vintageLook3D()], shaders: [shader('brick')] }),
+      module3D({ looks: [vintageLook()], shaders: [shader('brick')] }),
     ]
     // oxlint-disable-next-line no-await-in-loop -- verify each independent plan in turn
     const { plan } = await createEngine()
@@ -34,7 +34,7 @@ test('both module orders register one pipeline kind and validate shader sources 
 })
 test('2D and 3D share lighting but a different key cannot reuse its name', async () => {
   const { plan, content } = await createEngine()
-    .add(module2D(), module3D({ looks: [vintageLook3D()] }))
+    .add(module2D(), module3D({ looks: [vintageLook()] }))
     .build()
   using simulation = createSimulation(plan, content, { players: 1, seed: 3 })
   simulation.plan.actions.get('weather')!.run(simulation, { atmosphere: 'fog' }, { own: {} })

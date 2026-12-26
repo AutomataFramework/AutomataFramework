@@ -4,25 +4,25 @@ import {
   subtract3D,
   type Entity,
   type Simulation,
-  type ModifierTarget3D,
-  type SkeletonModifier3D,
+  type ModifierTarget,
+  type SkeletonModifier,
 } from '@automataframework/core'
 import { vector, type Chain } from '../pose/pose-intent.ts'
 import { poseFrame } from '../pose/solver.ts'
-import { twoBone3D } from '../geometry/two-bone.ts'
-import { writePose, type PoseLayer3D } from '../rig/pose.ts'
-import { socketPose3D } from '../figure-content/sockets.ts'
+import { twoBone } from '../geometry/two-bone.ts'
+import { writePose, type PoseLayer } from '../rig/pose.ts'
+import { socketPose } from '../figure-content/sockets.ts'
 
 export function corrections(
   simulation: Simulation,
   entity: Entity,
-  modifiers: readonly SkeletonModifier3D[],
+  modifiers: readonly SkeletonModifier[],
   values: Record<string, number | boolean>,
   matrices: number[],
-): PoseLayer3D {
+): PoseLayer {
   return (local, rig, root) => {
     const frame = poseFrame(local, rig, root)
-    const resolve = (target: ModifierTarget3D) => {
+    const resolve = (target: ModifierTarget) => {
       if ('position3D' in target) return target.position3D
       if ('subject' in target) {
         const place = findSubject(simulation, target.subject)?.place
@@ -30,7 +30,7 @@ export function corrections(
       }
       // A socket sees the layers and all earlier corrections in this tick.
       writePose(rig, local, root, matrices)
-      return vector(socketPose3D(simulation, entity, target.socket))
+      return vector(socketPose(simulation, entity, target.socket))
     }
     for (const item of modifiers) {
       if (item.type !== 'twoBoneIK') continue
@@ -47,7 +47,7 @@ export function corrections(
         middle = vector(frame.world(chain[1])),
         tip = vector(frame.world(chain[2]))
       const pole = item.pole ? resolve(item.pole) : middle
-      if (pole) frame.bones(chain, twoBone3D(origin, middle, tip, target, subtract3D(pole, origin)), weight)
+      if (pole) frame.bones(chain, twoBone(origin, middle, tip, target, subtract3D(pole, origin)), weight)
     }
   }
 }

@@ -6,7 +6,7 @@ import { withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.t
 import { frame } from '../render-graph/frame.ts'
 import { renderView3D } from '../../../src/render-graph/graph.ts'
 import { materialBinder } from '../../../src/material-draw/bind.ts'
-import { module3D, plainLook3D, material3D, type Light3D } from '../../../src/index.ts'
+import { module3D, plainLook, material as sceneMaterial, type Light } from '../../../src/index.ts'
 import inkFile from '../../../../../docs/examples/ink.json' with { type: 'json' }
 import clayFile from '../../../../../docs/examples/blue-clay.json' with { type: 'json' }
 
@@ -34,7 +34,7 @@ const thrown: ShaderSource = {
     throw Error('no ink')
   },
 }
-const sun: Extract<Light3D, { type: 'sun' }> = {
+const sun: Extract<Light, { type: 'sun' }> = {
   type: 'sun',
   id: 'sun',
   colour: '#ffffff',
@@ -46,7 +46,7 @@ const sun: Extract<Light3D, { type: 'sun' }> = {
 const size = 48
 async function draw(owner: RenderOwner) {
   const { programs } = owner
-  const options = module3D({ looks: [plainLook3D()], shaders: [ink, bad, thrown] })
+  const options = module3D({ looks: [plainLook()], shaders: [ink, bad, thrown] })
   const file = shader.schema.parse(inkFile)
   const bind = materialBinder(owner, options.shaders, [
     file,
@@ -73,7 +73,7 @@ async function draw(owner: RenderOwner) {
   map.write(new Uint8Array([100, 150, 200, 255]))
   const view = frame(size, size)
   const eye = view.camera.position3D
-  const clay = material3D.schema.parse(clayFile)
+  const clay = sceneMaterial.schema.parse(clayFile)
   async function render(look: 'vintage' | 'modern', source?: string, paint = false) {
     const material = {
       ...clay,

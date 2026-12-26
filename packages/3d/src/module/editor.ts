@@ -1,15 +1,15 @@
 import { pickViews, type PlacedThing, rendererShared, type Renderer, type Module } from '@automataframework/core'
-import type { CameraView3D } from '../figure-draw/frame.ts'
-import type { Surface3D } from '../stage/stage.ts'
-import { render3D } from './module.ts'
+import type { CameraView } from '../figure-draw/frame.ts'
+import type { Surface } from '../stage/stage.ts'
+import { render } from './module.ts'
 
-type Session = { shapes?(pane?: string): PlacedThing[]; camera?: CameraView3D | null; reset?(): void }
+type Session = { shapes?(pane?: string): PlacedThing[]; camera?: CameraView | null; reset?(): void }
 const editorKey = /* @__PURE__ */ rendererShared<Session>('editor3D', {
   create: () => ({}),
   shutdown: (value) => value.reset?.(),
   stop: (value) => value.reset?.(),
 })
-export function editorCamera3D(renderer: Renderer, view: CameraView3D | null) {
+export function editorCamera3D(renderer: Renderer, view: CameraView | null) {
   renderer.shared(editorKey).camera = view
 }
 export function editorModule3D(): Module {
@@ -26,13 +26,13 @@ export function editorModule3D(): Module {
         const views = pickViews(renderer)
         const view = (pane ? views.panes.get(pane) : views.main)?.view as
           { mesh?: ReturnType<typeof import('../picking/meshes.ts').meshRays> } | undefined
-        const stage = renderer.shared(render3D) as Surface3D & { scene?: import('../scene/resolve.ts').ResolvedScene3D }
+        const stage = renderer.shared(render) as Surface & { scene?: import('../scene/resolve.ts').ResolvedScene }
         return (view?.mesh?.shapes() ?? []).map(({ owner, low, high }) => {
           const thing = stage.scene?.objects[owner - 1]?.id ?? String(owner)
           return { thing, label: thing, low, high }
         })
       }
-      session.reset = install(renderer, renderer.shared(render3D) as Surface3D, () => session.camera)
+      session.reset = install(renderer, renderer.shared(render) as Surface, () => session.camera)
     },
   }
 }

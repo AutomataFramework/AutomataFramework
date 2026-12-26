@@ -18,11 +18,11 @@ import {
 } from '@automataframework/core'
 import { z } from 'zod'
 import { id } from '../lib/tab.ts'
-import { cameraStepParams3D, cameraStepProblem } from './steps.ts'
+import { cameraStepParams, cameraStepProblem } from './steps.ts'
 import { shot2D, shot3D, upgradeStep } from './camera.ts'
 const name = z.string().min(1)
 export const reservedStepPrefixes = ['camera.'] as const
-export const frameworkStepParams: Readonly<Record<string, z.ZodType>> = cameraStepParams3D
+export const frameworkStepParams: Readonly<Record<string, z.ZodType>> = cameraStepParams
 export const actions = { 'sequences.start': z.strictObject({ id }), 'sequences.skip': z.strictObject({}) }
 const stepLines = <Type extends string>(type: Type) => ({
   id: recordId,

@@ -4,7 +4,7 @@ import type {
   EnginePlan,
   Problem,
   PropertyTrack,
-  SkeletonModifier3D,
+  SkeletonModifier,
 } from '@automataframework/core'
 import type { Loaded } from '../check-words/words.ts'
 
@@ -56,7 +56,7 @@ function numeric(files: readonly Loaded[], plan: EnginePlan | undefined, target:
   return typeof (typeof value === 'function' ? value() : value) === 'number'
 }
 
-function notes(path: string, modifiers: readonly SkeletonModifier3D[], say: (message: string) => void) {
+function notes(path: string, modifiers: readonly SkeletonModifier[], say: (message: string) => void) {
   const writers = new Map<string, string[]>()
   for (const item of modifiers) {
     if (item.type !== 'twoBoneIK') {

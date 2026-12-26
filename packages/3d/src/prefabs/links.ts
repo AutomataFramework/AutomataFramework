@@ -1,7 +1,7 @@
 import type { ContentProblem, Path, ProjectView, Reference } from '@automataframework/core'
 import type { ZodType } from 'zod'
 import { patch } from './patch.ts'
-import type { ObjectGroup3D, SceneObject3D } from './objects.ts'
+import type { ObjectGroup3D, SceneObject } from './objects.ts'
 
 type Source = ObjectGroup3D & { id: string; kind: string; prefabs?: Record<string, ObjectGroup3D> | undefined }
 type Lookup = (id: string) => ObjectGroup3D | undefined
@@ -20,7 +20,7 @@ export function overrideTarget(
   prefab: string | undefined,
   path: string,
 ) {
-  let item: SceneObject3D | undefined
+  let item: SceneObject | undefined
   let inline = true
   const parts = path.split('/')
   let inherited: unknown
@@ -33,11 +33,11 @@ export function overrideTarget(
     const changes = item?.overrides?.[parts.slice(index + 1).join('/')]
     if (changes) inherited = patch(changes, inherited)
   }
-  return item ? (patch(item, inherited) as SceneObject3D) : undefined
+  return item ? (patch(item, inherited) as SceneObject) : undefined
 }
 
 function invalidComponents(
-  original: SceneObject3D,
+  original: SceneObject,
   changes: Record<string, unknown>,
   components: Record<string, ZodType>,
 ) {
@@ -49,12 +49,12 @@ function invalidComponents(
 export function references(file: Source, external: Lookup, components?: Record<string, ZodType>) {
   const rows: Row[] = []
   const groups = new Map(Object.entries(file.prefabs ?? {}))
-  function inspect(list: SceneObject3D[], group?: string) {
+  function inspect(list: SceneObject[], group?: string) {
     const names = new Map(list.map((item) => [item.id, item]))
     for (const [index, item] of list.entries()) {
       const from = group ? group + '/' + item.id : item.id
       const base: Path = group ? ['prefabs', group, 'objects', index] : ['objects', index]
-      function add(kind: Row['kind'], to: string, path: Path, reason?: string, surface?: SceneObject3D['surface']) {
+      function add(kind: Row['kind'], to: string, path: Path, reason?: string, surface?: SceneObject['surface']) {
         const field = [...base, ...path]
         rows.push({
           ...(surface ? { surface } : {}),

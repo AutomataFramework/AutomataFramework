@@ -21,7 +21,7 @@ and paints its region bytes before handing the frame to the selected pipeline.
 
 The wave sets `eyeLead`, `lids` and `browLift`. The example rigs turn the head and neck but have no
 separate eye, lid or brow joints. Read the solved values on `feet.face` or use a
-[rig with mapped joints](../characters-3d/README.md#walk-and-pose-a-figure) to animate them.
+[rig with mapped joints](../characters/README.md#walk-and-pose-a-figure) to animate them.
 
-The figure and troupe examples use the same [cloth and hair controller](../characters-3d/README.md#draw-cloth-in-vintage-and-modern).
+The figure and troupe examples use the same [cloth and hair controller](../characters/README.md#draw-cloth-in-vintage-and-modern).
 Each actor has a distinct owner so two actors wearing the same outfit can move independently.

@@ -1,13 +1,13 @@
-import type { BuiltMesh3D } from '../../index.ts'
+import type { BuiltMesh } from '../../index.ts'
 import type { Vector3D } from '@automataframework/core'
-import type { vintageMaterials3D } from '../materials/material.ts'
+import type { vintageMaterials } from '../materials/material.ts'
 /** Keep timber grain in metres even on tall uprights. */
-export function vintageBox3D(
-  material: keyof typeof vintageMaterials3D,
+export function vintageBox(
+  material: keyof typeof vintageMaterials,
   position3D: Vector3D,
   size3D: Vector3D,
   owner: number,
-): BuiltMesh3D {
+): BuiltMesh {
   const positions = new Float32Array(108)
   const normals = new Float32Array(108)
   const tangents = new Float32Array(108)

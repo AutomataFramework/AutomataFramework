@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-33b - Final package and export names
+
+- Under `@automataframework`, replace `base-3d` with `base-figures`, `characters-3d` with `characters` and `build-3d` with `world-builder`. Keep existing subpaths.
+- Update imports using the [complete export table](docs/superpowers/audits/a-33b/README.md#exports). For example, use `Material` and `drawBox`. Paired exports such as `module3D` keep their suffix.
+- Leave content, saves and bake inputs unchanged. The kind `material3D` keeps its spelling.
+
+<!-- Public API: 415333e0c8fee7586d445da6a54253e27aa455ac7ed7ab4825dab70cc191dda2 -->
+
 ### A-32b - Inspector buttons and live monitors
 
 - Declare `inspectorActions` and `monitors` in an extension manifest. Tools can list both without running the extension.

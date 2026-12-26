@@ -1,6 +1,6 @@
-import type { BuiltMesh3D } from '../../index.ts'
+import type { BuiltMesh } from '../../index.ts'
 import type { Vector3D } from '@automataframework/core'
-export function calibrationBox3D(centre: Vector3D, size: number, material: string, owner: number): BuiltMesh3D {
+export function calibrationBox(centre: Vector3D, size: number, material: string, owner: number): BuiltMesh {
   const positions = [],
     normals = [],
     tangents = [],

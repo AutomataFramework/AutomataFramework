@@ -1,7 +1,7 @@
 import { chromium, type Browser } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { readRgba3D } from '../packages/3d/src/bake/read.ts'
+import { readRgba } from '../packages/3d/src/bake/read.ts'
 import { serve } from '../packages/shell/tests/lib/test-game.ts'
 import { chromium3DLaunchOptions } from '../tests/lib/chromium-3d.ts'
 import { limitExtensions } from '../tests/lib/three-extensions.ts'
@@ -10,8 +10,8 @@ import { count, draw } from './characterization/pipelines.ts'
 import { plainData } from './characterization/plain-data.ts'
 
 function difference(name: string, png: string) {
-  const before = readRgba3D(readFileSync('docs/superpowers/audits/a-24d-frames/' + name + '-before.png'))
-  const after = readRgba3D(Buffer.from(png.split(',')[1]!, 'base64'))
+  const before = readRgba(readFileSync('docs/superpowers/audits/a-24d-frames/' + name + '-before.png'))
+  const after = readRgba(Buffer.from(png.split(',')[1]!, 'base64'))
   if (before.width !== after.width || before.height !== after.height) throw Error('Wrong size for ' + name)
   let sum = 0
   for (const [index, value] of after.pixels.entries())

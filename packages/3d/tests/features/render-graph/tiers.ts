@@ -2,15 +2,15 @@ import { pipelineEntry } from '@automataframework/core/render'
 import { forwardChoice } from '../../../src/render-graph/modern/lighting.ts'
 import { waterChoice } from '../../../src/render-graph/modern/nodes.ts'
 import { modernWater } from '../../../src/shaders/modern/water/surface.ts'
-import { modernLook3D } from '../../../src/modern.ts'
+import { modernLook } from '../../../src/modern.ts'
 import { physicalNodes } from '../../../src/modern/look/nodes.ts'
-import { calibrationBox3D } from '../../../src/modern/pbr/box.ts'
-import { vintageDefaults3D } from '../../../src/vintage/settings/settings.ts'
-import type { PassSettings3D } from '../../../src/appearance/types.ts'
+import { calibrationBox } from '../../../src/modern/pbr/box.ts'
+import { vintageDefaults } from '../../../src/vintage/settings/settings.ts'
+import type { PassSettings } from '../../../src/appearance/types.ts'
 import { unpackOwner } from '@automataframework/core/render'
 import { withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
 import { createRenderGraph3D } from '../../../src/render-graph/graph.ts'
-import { qualityPresets3D } from '../../../src/appearance/passes.ts'
+import { qualityPresets } from '../../../src/appearance/passes.ts'
 import { modernNodes } from '../../../src/render-graph/modern/nodes.ts'
 import { modernScene } from '../../../src/shaders/modern/forward/scene.ts'
 import { bindings, lamps, geometryFor, drawData } from '../shaders/modern-draw.ts'
@@ -23,8 +23,8 @@ export const tiers = (api: Api) =>
     const geometry = geometryFor(modernScene)
     const surface = { geometry, id: 513, inputs: { ...resources, draw: drawData(modernScene, 1) } }
     const results = []
-    for (const [tier, preset] of Object.entries(qualityPresets3D)) {
-      const { passes: settings } = modernLook3D().fit(owner.gpu, preset)
+    for (const [tier, preset] of Object.entries(qualityPresets)) {
+      const { passes: settings } = modernLook().fit(owner.gpu, preset)
       const lights = lamps(settings.lights)
       const view = {
         film: resources.film,
@@ -59,7 +59,7 @@ export const tiers = (api: Api) =>
         graph.destroy()
       }
     }
-    const changes: Record<string, Partial<PassSettings3D>> = {
+    const changes: Record<string, Partial<PassSettings>> = {
       disabled: { ambientOcclusion: 'off' },
       full: { ambientOcclusion: 'full' },
       withoutAA: { antiAliasing: 'off' },
@@ -73,7 +73,7 @@ export const tiers = (api: Api) =>
     }
     const options = Object.entries(changes).map(([change, values]) => {
       targets.destroy()
-      const settings = { ...qualityPresets3D.high, ...values }
+      const settings = { ...qualityPresets.high, ...values }
       const view = {
         film: resources.film,
         lights: lamps(settings.lights),
@@ -93,8 +93,8 @@ export const tiers = (api: Api) =>
     geometry.dispose()
     const programs = owner.programs
     programs.add([modernScene, modernWater])
-    async function text(water: boolean, change: Partial<PassSettings3D>) {
-      const settings = { ...qualityPresets3D.high, ...change }
+    async function text(water: boolean, change: Partial<PassSettings>) {
+      const settings = { ...qualityPresets.high, ...change }
       const entry = pipelineEntry(
         water ? modernWater : modernScene,
         water
@@ -129,9 +129,9 @@ export const restart = (api: Api) =>
     const { targets, renderer } = owner
     renderer.setSize(64, 64, false)
     targets.resize(64, 64)
-    const scene = { meshes: [calibrationBox3D({ x: 0, y: 0, z: 0.45 }, 0.5, 'brick', 7)] }
-    const settings = { splatLod: vintageDefaults3D.splatLod, film: { jitter: false } }
-    const nodes = physicalNodes(owner, qualityPresets3D.medium, settings, scene)
+    const scene = { meshes: [calibrationBox({ x: 0, y: 0, z: 0.45 }, 0.5, 'brick', 7)] }
+    const settings = { splatLod: vintageDefaults.splatLod, film: { jitter: false } }
+    const nodes = physicalNodes(owner, qualityPresets.medium, settings, scene)
     const graph = createRenderGraph3D(owner, nodes)
     const view = frame(64, 64)
     view.draws.projection.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1])

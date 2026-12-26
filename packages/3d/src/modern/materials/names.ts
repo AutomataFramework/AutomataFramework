@@ -1,6 +1,6 @@
-import type { TextureSource3D } from '../../index.ts'
+import type { TextureSource } from '../../index.ts'
 
-export type Material3D = {
+export type Material = {
   directOnly?: boolean
   calibration?: boolean
   albedo: number[]
@@ -8,8 +8,8 @@ export type Material3D = {
   metallic: number
   normalStrength: number
   emissive: number
-  baked?: TextureSource3D
-  texture?: TextureSource3D
+  baked?: TextureSource
+  texture?: TextureSource
   repeat?: [acrossPerMetre: number, alongPerMetre: number, referenceRoughness: number]
-  normal?: TextureSource3D
+  normal?: TextureSource
 }

@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import type { Stage3D, Targets3D } from '@automataframework/3d'
+import type { Stage3D, Targets } from '@automataframework/3d'
 import { buildSeams } from '../../../../scripts/preview.ts'
 
 test.setTimeout(180000)
@@ -46,7 +46,7 @@ async function start(page: Page, backend: string, width: number, height: number,
 async function wings() {
   const { read, stage, tag } = (
     globalThis as typeof globalThis & {
-      __automata3D: { read(): Promise<Targets3D>; stage: Stage3D; tag: { mask: number; paints: number } }
+      __automata3D: { read(): Promise<Targets>; stage: Stage3D; tag: { mask: number; paints: number } }
     }
   )['__automata3D']
   await read()

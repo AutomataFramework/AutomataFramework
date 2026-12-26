@@ -65,7 +65,7 @@ test('a file of a kind that is not known stays as it is until its package is the
 })
 
 test('a manifest that sets up its look is saved too', () => {
-  const look3D = { preset: 'vintage', bloom: false }
-  const saved = canonicalFiles(texts({ 'automata.json': { ...files['automata.json'], look3D } }), coreKinds)
-  expect(JSON.parse(saved['automata.json']!).look3D).toEqual(look3D)
+  const look = { preset: 'vintage', bloom: false }
+  const saved = canonicalFiles(texts({ 'automata.json': { ...files['automata.json'], look3D: look } }), coreKinds)
+  expect(JSON.parse(saved['automata.json']!).look3D).toEqual(look)
 })

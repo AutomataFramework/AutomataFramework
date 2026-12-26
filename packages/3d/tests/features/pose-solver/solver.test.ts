@@ -8,19 +8,19 @@ import {
   type WorldQuery3D,
 } from '@automataframework/core'
 import {
-  clipLayer3D,
-  compose3D,
-  createPoseSolver3D,
-  giveFigures3D,
-  jointWorld3D,
-  pose3D,
-  poseFigure3D,
-  poseSolverLayer3D,
-  spawnFigure3D,
-  stepFigures3D,
-  type PoseIntent3D,
-  type PoseLayer3D,
-  type Rig3D,
+  clipLayer,
+  compose,
+  createPoseSolver,
+  giveFigures,
+  jointWorld,
+  pose,
+  poseFigure,
+  poseSolverLayer,
+  spawnFigure,
+  stepFigures,
+  type PoseIntent,
+  type PoseLayer,
+  type Rig,
 } from '../../../src/scene.ts'
 import { figure, wave } from '../../fixtures/pose-numbers/pose.ts'
 import { bendy, bendyFull } from '../../lib/figure-fixture.ts'
@@ -28,25 +28,25 @@ import { glb } from '../../lib/glb.ts'
 import { intent, ramp, angle, target3D, lift } from '../../fixtures/pose-numbers/ramp.ts'
 
 const { rig, clips } = figure(glb(bendyFull()))
-const root = compose3D({ x: 0, y: 1.25, z: 0 })
+const root = compose({ x: 0, y: 1.25, z: 0 })
 const air: WorldQuery3D = { ...ramp, ground: () => null }
-function solve(input: PoseIntent3D = intent, query = ramp, skeleton: Rig3D = rig, hipDropMost = 0.2) {
-  const state = createPoseSolver3D()
-  const layer: PoseLayer3D = poseSolverLayer3D(input, query, state, { hipDropMost })
+function solve(input: PoseIntent = intent, query = ramp, skeleton: Rig = rig, hipDropMost = 0.2) {
+  const state = createPoseSolver()
+  const layer: PoseLayer = poseSolverLayer(input, query, state, { hipDropMost })
   const matrices: number[] = []
-  for (let tick = 0; tick < 90; tick++) poseFigure3D(skeleton, [layer], root, matrices)
-  const joint = (name: string) => jointWorld3D(skeleton, matrices, name, new Float32Array(16))
+  for (let tick = 0; tick < 90; tick++) poseFigure(skeleton, [layer], root, matrices)
+  const joint = (name: string) => jointWorld(skeleton, matrices, name, new Float32Array(16))
   return { state, layer, matrices, joint }
 }
-test('PHY-84 stepFigures3D accepts the layer and poseFigure3D can write into a fresh buffer', () => {
+test('PHY-84 stepFigures accepts the layer and poseFigure can write into a fresh buffer', () => {
   const own = createSimulationHost()
   try {
-    giveFigures3D(new Map([['hero', { id: 'hero', surface: 'mesh', model: 'body', rig, clips }]]), own)
-    const layer: PoseLayer3D = poseSolverLayer3D(intent, ramp, createPoseSolver3D())
+    giveFigures(new Map([['hero', { id: 'hero', surface: 'mesh', model: 'body', rig, clips }]]), own)
+    const layer: PoseLayer = poseSolverLayer(intent, ramp, createPoseSolver())
     const { world } = newState(
       {
         init(_, scene) {
-          spawnFigure3D(scene, 'hero')
+          spawnFigure(scene, 'hero')
           return 0
         },
         update: (state) => state,
@@ -55,10 +55,10 @@ test('PHY-84 stepFigures3D accepts the layer and poseFigure3D can write into a f
       { players: 1, seed: 1 },
       own,
     )
-    stepFigures3D(world, () => [layer])
-    const previous = Object.freeze(world.queryFirst(pose3D)!.get(pose3D)!.matrices)
+    stepFigures(world, () => [layer])
+    const previous = Object.freeze(world.queryFirst(pose)!.get(pose)!.matrices)
     const next: number[] = []
-    poseFigure3D(rig, [layer], root, next)
+    poseFigure(rig, [layer], root, next)
     expect(previous.length).toBe(rig.joints.length * 16)
     expect(next).not.toEqual(previous)
   } finally {
@@ -111,20 +111,20 @@ test('PHY-88 walk advances by travel, clips survive outside chains, missing chai
   const walk = solve({ stance: 'walk' })
   expect(walk.state.phase).toBe(0)
   const before = walk.joint('footLeft')[14]
-  poseFigure3D(rig, [walk.layer], compose3D({ x: 0.25, y: 1.25, z: 0 }), walk.matrices)
+  poseFigure(rig, [walk.layer], compose({ x: 0.25, y: 1.25, z: 0 }), walk.matrices)
   expect(walk.state.phase).toBe(0.25)
   expect(walk.joint('footLeft')[14]).not.toBe(before)
   const simple = figure(glb(bendy()))
-  const clip = clipLayer3D(simple.clips, [wave])
+  const clip = clipLayer(simple.clips, [wave])
   for (const skeleton of [
     simple.rig,
     { joints: simple.rig.joints.map((joint, index) => Object.assign({}, joint, { name: String(index) })) },
   ]) {
-    const state = createPoseSolver3D()
+    const state = createPoseSolver()
     const base: number[] = [],
       after: number[] = []
-    poseFigure3D(skeleton, [clip], root, base)
-    poseFigure3D(skeleton, [clip, poseSolverLayer3D(intent, ramp, state)], root, after)
+    poseFigure(skeleton, [clip], root, base)
+    poseFigure(skeleton, [clip, poseSolverLayer(intent, ramp, state)], root, after)
     for (const [index, joint] of skeleton.joints.entries()) {
       const slice = (values: number[]) => values.slice(index * 16, index * 16 + 16)
       if (joint.name === 'head') expect(slice(after)).not.toEqual(slice(base))
@@ -136,7 +136,7 @@ test('PHY-88 walk advances by travel, clips survive outside chains, missing chai
 })
 test('PHY-85 ankle offset, maximum tilt and ground loss on a rig without hips', () => {
   const skeleton = { joints: rig.joints.map((joint) => (joint.name === 'hips' ? { ...joint, name: 'base' } : joint)) }
-  const state = createPoseSolver3D()
+  const state = createPoseSolver()
   const query = {
     ...ramp,
     ground: ({ x, y, z }: { x: number; y: number; z: number }) => ({
@@ -146,13 +146,13 @@ test('PHY-85 ankle offset, maximum tilt and ground loss on a rig without hips', 
     }),
   }
   const matrices: number[] = []
-  const layer = poseSolverLayer3D({ stance: 'stand' }, query, state, { ankleHeight: 0.08 })
-  for (let tick = 0; tick < 90; tick++) poseFigure3D(skeleton, [layer], root, matrices)
-  const foot = jointWorld3D(skeleton, matrices, 'footLeft', new Float32Array(16))
+  const layer = poseSolverLayer({ stance: 'stand' }, query, state, { ankleHeight: 0.08 })
+  for (let tick = 0; tick < 90; tick++) poseFigure(skeleton, [layer], root, matrices)
+  const foot = jointWorld(skeleton, matrices, 'footLeft', new Float32Array(16))
   expect(foot[13]).toBeCloseTo(0.08, 4)
   expect(foot[4]! * 2).toBeCloseTo(0.5, 4)
   const before = Object.values(state.feet!)[0]!.value
-  poseFigure3D(skeleton, [poseSolverLayer3D({ stance: 'stand' }, air, state)], root, matrices)
+  poseFigure(skeleton, [poseSolverLayer({ stance: 'stand' }, air, state)], root, matrices)
   const after = Object.values(state.feet!)[0]!.value
   expect(after).toBeLessThan(before)
   expect(after).toBeGreaterThan(0.8)
@@ -167,21 +167,21 @@ test('PHY-88 standing on flat ground preserves the rest pose', () => {
     }),
   }
   const rest: number[] = []
-  poseFigure3D(rig, [], root, rest)
+  poseFigure(rig, [], root, rest)
   expect(solve({ stance: 'stand' }, flat).matrices).toEqual(rest)
 })
 function run(save: boolean) {
-  let state = createPoseSolver3D()
+  let state = createPoseSolver()
   const matrices: number[] = []
   const hash = createHash('sha256')
   const expected = { value: 0, velocity: 0 }
   for (let tick = 0; tick < 300; tick++) {
     if (save && tick === 150) state = JSON.parse(JSON.stringify(state))
     const active = tick < 250
-    poseFigure3D(
+    poseFigure(
       rig,
-      [poseSolverLayer3D(active ? { ...intent, stance: 'walk' } : { stance: 'stand' }, ramp, state)],
-      compose3D({ x: 0, y: 1.25, z: tick / 100 }),
+      [poseSolverLayer(active ? { ...intent, stance: 'walk' } : { stance: 'stand' }, ramp, state)],
+      compose({ x: 0, y: 1.25, z: tick / 100 }),
       matrices,
     )
     springToward(expected, active ? 1 : 0, { speed: 3, bounce: 0 }, 1 / ticksPerSecond)
@@ -198,14 +198,14 @@ test('PHY-89 spring transitions, replay and JSON save preserve pose bits and has
 })
 
 test('PHY-91 the solver raises the wrist and gaze without moving either planted foot', () => {
-  const solver = createPoseSolver3D()
+  const solver = createPoseSolver()
   const matrices: number[] = []
-  const joint = (name: string) => jointWorld3D(rig, matrices, name, new Float32Array(16))
+  const joint = (name: string) => jointWorld(rig, matrices, name, new Float32Array(16))
   let tick = 0
   function advance(goal: number) {
     while (tick < goal) {
-      const layer = poseSolverLayer3D(lift(++tick).pose, ramp, solver, { ankleHeight: 0.07 })
-      poseFigure3D(rig, [layer], compose3D({ x: 0, y: 1.32, z: 0 }), matrices)
+      const layer = poseSolverLayer(lift(++tick).pose, ramp, solver, { ankleHeight: 0.07 })
+      poseFigure(rig, [layer], compose({ x: 0, y: 1.32, z: 0 }), matrices)
     }
     return {
       handHeight: joint('handRight')[13]!,

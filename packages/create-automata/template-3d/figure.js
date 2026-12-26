@@ -17,6 +17,6 @@ export function copyFigures(folder, bases, source) {
 }
 
 if (import.meta.main) {
-  const { automataBase3D } = await import('@automataframework/base-3d')
-  copyFigures('public', automataBase3D, (path) => new URL(import.meta.resolve('@automataframework/base-3d/' + path)))
+  const { automataBase } = await import('@automataframework/base-figures')
+  copyFigures('public', automataBase, (path) => new URL(import.meta.resolve('@automataframework/base-figures/' + path)))
 }

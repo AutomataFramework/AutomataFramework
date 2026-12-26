@@ -1,8 +1,8 @@
 import { forget } from '../shared/characters.ts'
 import { rigidDescription, requirePosition } from '../shared/body.ts'
 import type { PhysicsSource } from '../world/world.ts'
-import type { Model3D } from '@automataframework/3d/scene'
-import { type Quaternion3D, type Vector3D } from '@automataframework/core'
+import type { Model } from '@automataframework/3d/scene'
+import { type Quaternion, type Vector3D } from '@automataframework/core'
 import Rapier from '@dimforge/rapier3d-deterministic-compat'
 import { collisionGroups } from '../world/layers.ts'
 import { readBody3D, type BodyDescription3D, type ShapeDescription3D } from '../world/shapes.ts'
@@ -10,7 +10,7 @@ import { liveWorld } from '../world/world.ts'
 
 const defaultBodyDensity = 1000
 
-type Models = Record<string, Model3D>
+type Models = Record<string, Model>
 export function colliderModel(models: Models | undefined, name: string) {
   const model = models && Object.hasOwn(models, name) ? models[name] : undefined
   if (!model) throw new Error(`Supply model "${name}" for the mesh collider.`)
@@ -77,7 +77,7 @@ export function addBody3D(
   id: string,
   description: BodyDescription3D,
   position3D: Vector3D,
-  rotation3D?: Quaternion3D,
+  rotation3D?: Quaternion,
   models: Models = {},
   meshScale = 1,
 ) {
@@ -131,7 +131,7 @@ export const bodyPosition3D = (source: PhysicsSource, id: string, into?: Vector3
   bodyOf(source, id).translation(into)
 export const bodyVelocity3D = (source: PhysicsSource, id: string, into?: Vector3D): Vector3D =>
   bodyOf(source, id).linvel(into)
-export const bodyRotation3D = (source: PhysicsSource, id: string, into?: Quaternion3D): Quaternion3D =>
+export const bodyRotation3D = (source: PhysicsSource, id: string, into?: Quaternion): Quaternion =>
   bodyOf(source, id).rotation(into)
 
 export function setBodyVelocity3D(source: PhysicsSource, id: string, velocity3D: Vector3D) {
@@ -139,7 +139,7 @@ export function setBodyVelocity3D(source: PhysicsSource, id: string, velocity3D:
   delete liveWorld(source).saved
 }
 
-export function placeBody3D(source: PhysicsSource, id: string, position3D: Vector3D, rotation3D?: Quaternion3D) {
+export function placeBody3D(source: PhysicsSource, id: string, position3D: Vector3D, rotation3D?: Quaternion) {
   const body = bodyOf(source, id)
   body.setTranslation(position3D, true)
   if (rotation3D) body.setRotation(rotation3D, true)
@@ -161,7 +161,7 @@ export function setShapeEnabled3D(source: PhysicsSource, id: string, shape: numb
   delete liveWorld(source).saved
 }
 
-export function moveBodyTo3D(source: PhysicsSource, id: string, position3D: Vector3D, rotation3D?: Quaternion3D) {
+export function moveBodyTo3D(source: PhysicsSource, id: string, position3D: Vector3D, rotation3D?: Quaternion) {
   const body = bodyOf(source, id)
   requirePosition(id, body, Rapier.RigidBodyType.KinematicPositionBased)
   body.setNextKinematicTranslation(position3D)

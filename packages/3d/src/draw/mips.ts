@@ -1,5 +1,5 @@
-import type { TextureSource3D } from '../geometry/batches.ts'
-export function mip3D(source: TextureSource3D) {
+import type { TextureSource } from '../geometry/batches.ts'
+export function mip3D(source: TextureSource) {
   const width = Math.max(1, source.width >> 1),
     height = Math.max(1, source.height >> 1)
   const bytes = new Uint8Array(width * height * 4)

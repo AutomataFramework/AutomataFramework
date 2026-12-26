@@ -1,7 +1,7 @@
 import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { test, expect } from 'bun:test'
 import { createSimulationHost } from '@automataframework/core'
-import { cameras3D, readLook3D, lookTurns3D } from '../../../src/scene.ts'
+import { cameras3D, readLook, lookTurns } from '../../../src/scene.ts'
 test('recorded channels use the requested action and player', () => {
   const game = createSimulationHost()
   const simulation = testSimulation(game)
@@ -9,14 +9,14 @@ test('recorded channels use the requested action and player', () => {
     { down: [], sticks: { look: [1, 0], 'look-mouse': [2, 3], 'look-drag': [4, 5] } },
     { down: [], sticks: { turn: [6, 7] } },
   ]
-  expect(readLook3D(simulation)).toEqual({ stick: { x: 1, y: 0 }, mouse: { x: 2, y: 3 }, drag: { x: 4, y: 5 } })
-  expect(readLook3D(simulation, { mouse: 'turn' }, 1).mouse).toEqual({ x: 6, y: 7 })
+  expect(readLook(simulation)).toEqual({ stick: { x: 1, y: 0 }, mouse: { x: 2, y: 3 }, drag: { x: 4, y: 5 } })
+  expect(readLook(simulation, { mouse: 'turn' }, 1).mouse).toEqual({ x: 6, y: 7 })
 })
 test('only the stick eases and all three channels flip vertically', () => {
   const speed = { x: 0, y: 0 }
   const { look } = cameras3D()
   const turn = (x: number, y = 0, seconds = 1, flipVertical = false) =>
-    lookTurns3D(
+    lookTurns(
       speed,
       { stick: { x, y }, mouse: { x: 1, y: -1 }, drag: { x: 1, y: -1 } },
       { ...look, flipVertical },

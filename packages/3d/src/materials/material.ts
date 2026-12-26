@@ -1,7 +1,7 @@
 import { stencilTest, type StencilTest, envelope, field, kind, type Json } from '@automataframework/core'
-import { surfaceMaterials3D } from './stock.ts'
+import { surfaceMaterials } from './stock.ts'
 import { z } from 'zod'
-import { channels, checkSwatch, colourFields, hex, id, linear, type LinearColour3D } from './colour.ts'
+import { channels, checkSwatch, colourFields, hex, id, linear, type LinearColour } from './colour.ts'
 
 const share = z.number().min(0).max(1)
 const amount = z.number().nonnegative()
@@ -9,7 +9,7 @@ const roughness = { label: 'Roughness', unit: 'share' } as const
 const normal = { label: 'Normal strength', unitless: 'Normal map scale' }
 const emission = { label: 'Emission', unitless: 'Glow multiplier' }
 const retroSchema = z.strictObject({
-  texture: field(z.enum(Object.keys(surfaceMaterials3D)), { label: 'Texture' }),
+  texture: field(z.enum(Object.keys(surfaceMaterials)), { label: 'Texture' }),
   shine: field(amount, { label: 'Shine', unitless: 'Specular scale' }),
   tint: field(hex, { label: 'Tint', control: 'colour' }),
   linearTint: field(linear.optional(), { label: 'Exact tint', unitless: 'Linear RGB', control: 'vector3D' }),
@@ -43,7 +43,7 @@ export const materialComponent = z.strictObject({
     )
     .optional(),
 })
-export type StencilState3D = StencilTest & { readonly order?: number | undefined }
+export type StencilState = StencilTest & { readonly order?: number | undefined }
 const stencil = stencilTest.extend({
   order: field(z.number().optional(), { label: 'Draw order', unitless: 'Lower draws first' }),
 })
@@ -73,28 +73,28 @@ const schema = z.strictObject({
   physical: physicalSchema.partial().optional(),
 })
 
-export type RetroMaterial3D = Omit<z.infer<typeof retroSchema>, 'linearTint'> & {
-  linearTint?: LinearColour3D | undefined
+export type RetroMaterial = Omit<z.infer<typeof retroSchema>, 'linearTint'> & {
+  linearTint?: LinearColour | undefined
 }
-export type PhysicalMaterial3D = Omit<z.infer<typeof physicalSchema>, 'albedo'> & {
-  albedo?: LinearColour3D | undefined
+export type PhysicalMaterial = Omit<z.infer<typeof physicalSchema>, 'albedo'> & {
+  albedo?: LinearColour | undefined
 }
 type Overrides<Value> = { [Key in keyof Value]?: Value[Key] | undefined }
-export type Material3D = Omit<
+export type Material = Omit<
   z.infer<typeof schema>,
   'format' | 'kind' | 'uid' | 'id' | 'repeat' | 'linearColour' | 'params' | 'retro' | 'physical'
 > & {
   readonly id: string
-  linearColour?: LinearColour3D | undefined
+  linearColour?: LinearColour | undefined
   repeat: readonly [number, number]
   params?: Readonly<Record<string, Json>> | undefined
   /** @deprecated Preserves approved Vintage pictures until M4A.0. */
-  retro?: Overrides<RetroMaterial3D> | undefined
+  retro?: Overrides<RetroMaterial> | undefined
   /** @deprecated Preserves approved Modern pictures until M4A.0. */
-  physical?: Overrides<PhysicalMaterial3D> | undefined
+  physical?: Overrides<PhysicalMaterial> | undefined
 }
 
-export const material3D = kind({
+export const material = kind({
   name: 'material3D',
   format: 1,
   path: 'content/{id}.json',
@@ -108,13 +108,13 @@ export const material3D = kind({
   },
 })
 
-export function baseColour(material: Material3D, look: 'vintage' | 'modern') {
-  const { retro, physical, colour, linearColour } = material
+export function baseColour(surface: Material, look: 'vintage' | 'modern') {
+  const { retro, physical, colour, linearColour } = surface
   const common = linearColour ?? channels(colour)
   if (look === 'modern') return physical?.albedo ?? common
   return retro?.linearTint ?? (retro?.tint ? channels(retro.tint) : common)
 }
 
-export function glow(material: Material3D) {
-  return material.emissive === '#000000' ? 0 : (material.emissiveStrength ?? 1)
+export function glow(surface: Material) {
+  return surface.emissive === '#000000' ? 0 : (surface.emissiveStrength ?? 1)
 }

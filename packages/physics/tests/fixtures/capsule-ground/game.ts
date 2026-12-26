@@ -6,7 +6,7 @@ import {
   loadPhysics3D,
   physicsModule3D,
   setBodyVelocity3D,
-  updateFloatingCapsule3D,
+  updateFloatingCapsule,
   type FloatingCapsule3D,
   type FloatingSettings3D,
 } from '../../../src/index.ts'
@@ -48,7 +48,7 @@ export function groundGame(
             setBodyVelocity3D(simulation, 'player', velocity)
           }
           const capsule = simulation.state.game
-          updateFloatingCapsule3D(simulation, capsule)
+          updateFloatingCapsule(simulation, capsule)
           move?.(simulation, capsule)
         },
       ],

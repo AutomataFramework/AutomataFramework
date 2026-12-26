@@ -1,37 +1,37 @@
 import { checkFile, closestNames, type LoadedManifest, type Result } from '@automataframework/core'
-import { boneNames3D } from '../rig/names.ts'
-import { bindClip3D, type Clip3D } from '../rig/clips.ts'
-import { readClips3D } from '../models/clips.ts'
-import type { SkinModel3D } from '../models/skins.ts'
+import { boneNames } from '../rig/names.ts'
+import { bindClip, type Clip3D } from '../rig/clips.ts'
+import { readClips } from '../models/clips.ts'
+import type { SkinModel } from '../models/skins.ts'
 import { readPrimitives3D } from '../models/model.ts'
-import { readRig3D, type Rig3D } from '../rig/rig.ts'
-import { figureKinds3D, type BoneSocket3D, type FigureFile3D } from './schema.ts'
+import { readRig, type Rig } from '../rig/rig.ts'
+import { figureKinds, type BoneSocket, type FigureFile } from './schema.ts'
 
-export type Figure3D = {
+export type Figure = {
   id: string
   surface: 'mesh' | 'splat'
   model: string
-  names?: ReturnType<typeof boneNames3D>
-  sockets?: readonly BoneSocket3D[]
-  rig: Rig3D
+  names?: ReturnType<typeof boneNames>
+  sockets?: readonly BoneSocket[]
+  rig: Rig
   clips: ReadonlyMap<string, Clip3D>
 }
-export type Figures3D = ReadonlyMap<string, Figure3D>
+export type Figures = ReadonlyMap<string, Figure>
 function failure(file: string, message: string, fix: string): Result<never> {
   return { ok: false, problems: [{ file, line: 1, message, fix }] }
 }
-export function readFigure3D(
-  file: FigureFile3D,
-  models: Readonly<Record<string, SkinModel3D>>,
+export function readFigure(
+  file: FigureFile,
+  models: Readonly<Record<string, SkinModel>>,
   paths: Readonly<Record<string, string>>,
   figurePath = `content/${file.id}.json`,
-): Result<Figure3D> {
+): Result<Figure> {
   const { id, surface, model } = file
-  const names = boneNames3D(file.rig.names, file.rig.joints)
+  const names = boneNames(file.rig.names, file.rig.joints)
   const missing = (key: string) =>
     failure('automata.json', `Figure "${id}" needs model "${key}".`, 'List it as a model3D asset.')
   if (!Object.hasOwn(models, model) || !models[model]) return missing(model)
-  const rig = readRig3D(models[model], paths[model] ?? model, names)
+  const rig = readRig(models[model], paths[model] ?? model, names)
   if (!rig.ok) return rig
   for (const socket of file.sockets ?? []) {
     if (rig.value.joints.some((joint) => joint.name === socket.joint)) continue
@@ -49,7 +49,7 @@ export function readFigure3D(
     const source = models[key]
     if (!Object.hasOwn(models, key) || !source) return missing(key)
     const path = paths[key] ?? key
-    const raw = readClips3D(source, path)
+    const raw = readClips(source, path)
     if (!raw.ok) return raw
     const entries =
       file.clips?.filter((entry) => (entry.model ?? model) === key) ??
@@ -58,7 +58,7 @@ export function readFigure3D(
       const animation = raw.value.find((item) => item.name === clip)
       if (!animation)
         return failure(path, `${path} has no clip named "${clip}".`, 'Use an animation name from that model.')
-      const bound = bindClip3D(animation, rig.value, source, path, names)
+      const bound = bindClip(animation, rig.value, source, path, names)
       if (!bound.ok) return bound
       clips.set(name, { ...bound.value, name, loop })
     }
@@ -70,18 +70,18 @@ export function readFigure3D(
 }
 const unreadable = (path: string) =>
   failure(path, `Could not read ${path}.`, 'Check the file and its path in automata.json.')
-export async function loadFigures3D(
+export async function loadFigures(
   manifest: Pick<LoadedManifest, 'assets' | 'content'>,
   read: (path: string) => Promise<Uint8Array>,
-  standalone?: (path: string) => Promise<SkinModel3D | undefined>,
-): Promise<Result<Figures3D>> {
-  const figures = new Map<string, Figure3D>()
-  const models: Record<string, SkinModel3D> = Object.create(null)
+  standalone?: (path: string) => Promise<SkinModel | undefined>,
+): Promise<Result<Figures>> {
+  const figures = new Map<string, Figure>()
+  const models: Record<string, SkinModel> = Object.create(null)
   const paths = Object.fromEntries(
     manifest.assets.filter((asset) => asset.kind === 'model3D').map((asset) => [asset.id, asset.path]),
   )
   const entries = manifest.content.filter((entry) => entry.kind === 'figure3D')
-  const files: FigureFile3D[] = []
+  const files: FigureFile[] = []
   const needed = new Set<string>()
   async function bytes(path: string) {
     try {
@@ -94,9 +94,9 @@ export async function loadFigures3D(
   for (const [index, entry] of entries.entries()) {
     const text = texts[index]
     if (!text) return unreadable(entry.path)
-    const parsed = checkFile(new TextDecoder().decode(text), entry, figureKinds3D)
+    const parsed = checkFile(new TextDecoder().decode(text), entry, figureKinds)
     if (!parsed.ok) return parsed
-    const file = parsed.value as FigureFile3D
+    const file = parsed.value as FigureFile
     files.push(file)
     needed.add(file.model)
     for (const clip of file.clips ?? []) if (clip.model) needed.add(clip.model)
@@ -126,7 +126,7 @@ export async function loadFigures3D(
   )
   for (const result of results) if (result) return result
   for (const [index, file] of files.entries()) {
-    const figure = readFigure3D(file, models, paths, entries[index]!.path)
+    const figure = readFigure(file, models, paths, entries[index]!.path)
     if (!figure.ok) return figure
     figures.set(file.id, figure.value)
   }

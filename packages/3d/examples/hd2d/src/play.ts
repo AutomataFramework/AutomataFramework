@@ -1,7 +1,7 @@
 import { clamp, createSimulation, defineGame, drawFrame, engineFor, openRenderer } from '@automataframework/core'
-import { camera3D, module3D, render3D } from '@automataframework/3d'
-import { vintageLook3D } from '@automataframework/3d/vintage'
-import { modernLook3D, lantern3D } from '@automataframework/3d/modern'
+import { camera, module3D, render } from '@automataframework/3d'
+import { vintageLook } from '@automataframework/3d/vintage'
+import { modernLook, lantern } from '@automataframework/3d/modern'
 import { at, library } from './room.ts'
 import { portrait } from './figures.ts'
 
@@ -10,13 +10,13 @@ async function openLibrary() {
   const canvas = document.querySelector('canvas')!
   const direction = at(-0.57, 0.82, 0.82)
   const lamps = [at(-1.43, 2.05, -0.35), at(1.43, 2.05, -0.35)] as const
-  const vintage = vintageLook3D({
+  const vintage = vintageLook({
     sun: { direction3D: direction, sunKey: 'day', colour: [1, 0.87, 0.78], strength: 0.73 },
     pointLights: lamps.map((position3D) => ({ position3D, colour: [1, 0.44, 0.14], radius: 2.8, strength: 0.77 })),
   })
-  const modern = modernLook3D({
+  const modern = modernLook({
     sun: { direction, lux: 72000 },
-    points: lamps.map((position) => lantern3D(position, 'interior', 4600, 3, [1, 0.34, 0.08])),
+    points: lamps.map((position) => lantern(position, 'interior', 4600, 3, [1, 0.34, 0.08])),
     film: { manualEV100: 15.15 },
   })
   let angle = 0
@@ -27,7 +27,7 @@ async function openLibrary() {
     systems: {
       onPrepare: [
         (_, renderer) => {
-          camera3D(renderer, {
+          camera(renderer, {
             position3D: at(angle, 2.12, 5.3),
             target3D: at(0, 1.02, 0),
             // The stage expands vertically in portrait. Keep both figures within the width of the rug.
@@ -57,7 +57,7 @@ async function openLibrary() {
     read: portrait,
   })
   const simulation = createSimulation(plan, content, { players: 1, seed: 1 })
-  const stage = renderer.shared(render3D)
+  const stage = renderer.shared(render)
   stage.limitPixelRatio(2)
   stage.quality(1)
   function applyLook() {

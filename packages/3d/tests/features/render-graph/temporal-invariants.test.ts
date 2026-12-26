@@ -17,9 +17,9 @@ import {
   WebGPURenderer,
   WGSLNodeBuilder,
 } from 'three/webgpu'
-import { qualityPresets3D } from '../../../src/appearance/passes.ts'
+import { qualityPresets } from '../../../src/appearance/passes.ts'
 import { modernNodes } from '../../../src/render-graph/modern/nodes.ts'
-import type { NodeContext3D } from '../../../src/render-graph/types.ts'
+import type { NodeContext } from '../../../src/render-graph/types.ts'
 import { filmInput } from '../../../src/shaders/modern/frame/frame.ts'
 import { modernScene } from '../../../src/shaders/modern/forward/scene.ts'
 import { modernCopy, modernTemporal } from '../../../src/shaders/modern/screen/resolve.ts'
@@ -90,8 +90,8 @@ const litPixel = (node: ShaderNode) =>
   !node.node.sampler &&
   node.node.value.name === 'normal'
 
-function graph(tier: keyof typeof qualityPresets3D) {
-  const settings = qualityPresets3D[tier]
+function graph(tier: keyof typeof qualityPresets) {
+  const settings = qualityPresets[tier]
   const targets = new Map<string, { scale?: number; history?: boolean }>()
   const owner = {
     gpu: { api: 'webgpu', limits: { maxTextureSize: 16384 } },
@@ -105,7 +105,7 @@ function graph(tier: keyof typeof qualityPresets3D) {
     surfaces: [],
     shadowViews: Array.from({ length: settings.shadowCascades }, () => new Float32Array(16)),
   })
-  const context: NodeContext3D = {
+  const context: NodeContext = {
     owner,
     read,
     previous(name) {
@@ -151,7 +151,7 @@ test('velocity reprojects history and never a current picture', () => {
   for (const tier of ['low', 'medium', 'high', 'ultra'] as const) {
     const { nodes, context } = graph(tier)
     const readers = nodes.filter((node) => node.reads.includes('velocity'))
-    if (qualityPresets3D[tier].antiAliasing === 'temporal') expect(readers.length).toBeGreaterThan(0)
+    if (qualityPresets[tier].antiAliasing === 'temporal') expect(readers.length).toBeGreaterThan(0)
     for (const node of readers) {
       const compiled = Object.values(node.build(context)).flatMap(fragment)
       const shifted = compiled.filter(

@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { crc32, deflateSync } from 'node:zlib'
 import { clothTexel } from '../../../src/bake/texels.ts'
 import { readPng } from '../../../src/bake/read.ts'
-import { bakeModel3D } from '../../../src/bake.ts'
+import { bakeModel } from '../../../src/bake.ts'
 import { bendy } from '../../lib/figure-fixture.ts'
 import { glb } from '../../lib/glb.ts'
 import { options } from '../bake/fixture.ts'
@@ -55,7 +55,7 @@ test('BAKE-1 every bendy texel and unsupported format messages', () => {
     const old = image[offset]!
     image[offset] = value
     if (!offset) input.source.images[0]!.mimeType = 'image/jpeg'
-    const result = bakeModel3D('hero.glb', glb(input), options)
+    const result = bakeModel('hero.glb', glb(input), options)
     if (result.ok) throw new Error('accepted ' + reason)
     expect(result.problems).toEqual([
       {

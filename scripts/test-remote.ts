@@ -7,7 +7,7 @@ import { previewSession } from '../packages/tools/src/dev/session.ts'
 import { create } from '../packages/create-automata/src/index.ts'
 import { copyStarterFigures } from './preview.ts'
 import { chromium3DLaunchOptions } from '../tests/lib/chromium-3d.ts'
-import { buildEnvironment3D, coarseBakeProfile3D } from './environment-examples.ts'
+import { buildEnvironment, coarseBakeProfile } from './environment-examples.ts'
 import type { RemoteClient, Json } from '@automataframework/core'
 
 const packages = resolve('packages')
@@ -144,11 +144,18 @@ async function starter(deep: boolean) {
   )
   const modules = join(root, 'node_modules/@automataframework')
   mkdirSync(modules, { recursive: true })
-  for (const name of ['core', 'shell', '2d', 'extensions', 'tools', ...(deep ? ['3d', 'base-3d', 'build-3d'] : [])])
+  for (const name of [
+    'core',
+    'shell',
+    '2d',
+    'extensions',
+    'tools',
+    ...(deep ? ['3d', 'base-figures', 'world-builder'] : []),
+  ])
     symlinkSync(join(packages, name), join(modules, name), 'junction')
   if (deep) {
     copyStarterFigures(join(root, 'public'))
-    const made = buildEnvironment3D(root, 'room', coarseBakeProfile3D)
+    const made = buildEnvironment(root, 'room', coarseBakeProfile)
     if (!made.ok) throw Error(made.problems[0]!.message)
   }
   const entry = join(root, 'src/main.ts')

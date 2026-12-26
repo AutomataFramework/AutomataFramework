@@ -8,13 +8,13 @@ test('RST-90 a pack can navigate, evaluate, take a picture and close its page', 
   const cwd = templateGame()
   try {
     const modules = join(cwd, 'node_modules')
-    const folder = join(modules, '@automataframework/build-3d/dist')
+    const folder = join(modules, '@automataframework/world-builder/dist')
     mkdirSync(folder, { recursive: true })
     symlinkSync(join(import.meta.dirname, '../../../node_modules/zod'), join(modules, 'zod'), 'junction')
     writeFileSync(
       join(folder, 'index.js'),
       `import { z } from 'zod'
-      export const commands3D = [{
+      export const commands = [{
         name: 'inspect', tool: 'inspect_frames', summary: 'Inspect a page.', input: z.object({}),
         async run(input, io) {
           const page = await io.browser()
@@ -41,7 +41,7 @@ test('RST-12 and RST-90 the installed inspection pack saves repeatable native st
   try {
     const packages = join(cwd, 'node_modules/@automataframework')
     mkdirSync(packages, { recursive: true })
-    symlinkSync(join(import.meta.dirname, '../../../../build-3d'), join(packages, 'build-3d'), 'junction')
+    symlinkSync(join(import.meta.dirname, '../../../../world-builder'), join(packages, 'world-builder'), 'junction')
     const route = join(cwd, 'dist/figure')
     mkdirSync(route, { recursive: true })
     writeFileSync(
@@ -133,7 +133,7 @@ test('RST-12 the built figure example produces identical pictures and measuremen
   try {
     const packages = join(cwd, 'node_modules/@automataframework')
     mkdirSync(packages, { recursive: true })
-    symlinkSync(join(import.meta.dirname, '../../../../build-3d'), join(packages, 'build-3d'), 'junction')
+    symlinkSync(join(import.meta.dirname, '../../../../world-builder'), join(packages, 'world-builder'), 'junction')
     await buildFigure(join(cwd, 'dist/figure'))
     async function capture(output: string) {
       const result = await cli(cwd, ['inspect', '--route', '/figure/', '--output', output], process.env)
@@ -196,7 +196,7 @@ test('RST-81 WebP and progressive JPEG record browser versions and check exact b
   try {
     const modules = join(cwd, 'node_modules/@automataframework')
     mkdirSync(modules, { recursive: true })
-    symlinkSync(join(import.meta.dirname, '../../../../build-3d'), join(modules, 'build-3d'), 'junction')
+    symlinkSync(join(import.meta.dirname, '../../../../world-builder'), join(modules, 'world-builder'), 'junction')
     mkdirSync(join(cwd, 'intake'), { recursive: true })
     const webp = await page.evaluate(() => {
       const canvas = document.createElement('canvas')

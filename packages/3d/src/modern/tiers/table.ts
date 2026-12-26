@@ -1,4 +1,4 @@
-import type { ModernTier3D } from '../frame/graph.ts'
+import type { ModernTier } from '../frame/graph.ts'
 function capabilities(index: number) {
   const pick = <Value>(...values: [Value, Value, Value, Value]) => values[index]!
   return {
@@ -14,12 +14,12 @@ function capabilities(index: number) {
     gpuMilliseconds: 11,
   }
 }
-export const modernTiers3D = {
+export const modernTiers = {
   low: capabilities(0),
   medium: capabilities(1),
   high: capabilities(2),
   ultra: capabilities(3),
-} satisfies Record<ModernTier3D, unknown>
-export function modernTier3D(quality: 1 | 2 | 3, webgpu: boolean) {
+} satisfies Record<ModernTier, unknown>
+export function modernTier(quality: 1 | 2 | 3, webgpu: boolean) {
   return webgpu ? (['low', 'medium', 'high'] as const)[quality - 1]! : 'low'
 }

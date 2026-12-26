@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test'
-import { findLayerLeaks3D, writeStaticSplats3D, packGlb3D, bakeModel3D } from '../../../src/bake.ts'
+import { findLayerLeaks, writeStaticSplats, packGlb, bakeModel } from '../../../src/bake.ts'
 import { directions, view, drawTriangles, type Surface } from '../../../src/layer-leaks/raster.ts'
 import { drawSplats } from '../../../src/layer-leaks/cover.ts'
-import { readGlb3D } from '../../../src/models/model.ts'
+import { readGlb } from '../../../src/models/model.ts'
 import { checked } from '../../lib/figure-fixture.ts'
 import { crate, glb } from '../../lib/glb.ts'
 import { options } from './fixture.ts'
@@ -23,7 +23,7 @@ function sphere(): Surface {
 }
 
 test('a cube, sphere and single splat match the CPU reference table', () => {
-  const cube = checked(readGlb3D('cube', glb())).meshes.map(({ positions, indices }) => ({
+  const cube = checked(readGlb('cube', glb())).meshes.map(({ positions, indices }) => ({
     positions: Float64Array.from(positions),
     indices,
     layer: 0,
@@ -99,7 +99,7 @@ function dressed(hole: boolean, depth = 0.01, mask = 3) {
     extras: { automataSlot, automataLayer },
     attributes: { POSITION: automataLayer },
   }))
-  return packGlb3D(
+  return packGlb(
     {
       asset: { version: '2.0' },
       buffers: [{ byteLength: binary.length }],
@@ -124,8 +124,8 @@ function dressed(hole: boolean, depth = 0.01, mask = 3) {
 const picture = { width: 34, height: 34, poses: ['rest'] }
 
 test('a hole in a white coat reveals a white body while an intact coat passes', () => {
-  expect(findLayerLeaks3D(dressed(false), undefined, picture)).toEqual([])
-  const holes = findLayerLeaks3D(dressed(true), undefined, picture)
+  expect(findLayerLeaks(dressed(false), undefined, picture)).toEqual([])
+  const holes = findLayerLeaks(dressed(true), undefined, picture)
   expect(holes).toContainEqual(
     expect.objectContaining({
       pose: 'rest',
@@ -137,12 +137,12 @@ test('a hole in a white coat reveals a white body while an intact coat passes', 
       position3D: expect.objectContaining({ z: 0 }),
     }),
   )
-  expect(findLayerLeaks3D(dressed(true), undefined, picture)).toEqual(holes)
-  expect(findLayerLeaks3D(dressed(true, 0.01, 1), undefined, picture)).toEqual([])
+  expect(findLayerLeaks(dressed(true), undefined, picture)).toEqual(holes)
+  expect(findLayerLeaks(dressed(true, 0.01, 1), undefined, picture)).toEqual([])
 })
 
 const front = (depth: number, width: number) =>
-  findLayerLeaks3D(dressed(false, depth), undefined, { width, height: width }).filter(
+  findLayerLeaks(dressed(false, depth), undefined, { width, height: width }).filter(
     (leak) => leak.direction === 'front',
   )
 test('four linked pixels, the outer edge and four centimetres bound a leak', () => {
@@ -160,7 +160,7 @@ function cloud(withCoat: boolean) {
         positions.push(x / 16, y / 16, layer * 0.01)
         regions.push(layer ? 17 : 1)
       }
-  return writeStaticSplats3D({
+  return writeStaticSplats({
     positions: Float32Array.from(positions),
     regions: Uint8Array.from(regions),
     scales: new Float32Array(positions.length).fill(0.064),
@@ -178,8 +178,8 @@ test('an explicit layer rank takes precedence over the visibility bit', () => {
   shirt.extras = { automataLayer: 2, automataSlot: 'shirt', automataLayerOrder: 500 }
   coat.extras.automataLayerOrder = 0
   model.extras.automataLayerMask = 6
-  const changed = packGlb3D(model, mesh.subarray(end + 8))
-  expect(findLayerLeaks3D(changed, undefined, picture)).toContainEqual(
+  const changed = packGlb(model, mesh.subarray(end + 8))
+  expect(findLayerLeaks(changed, undefined, picture)).toContainEqual(
     expect.objectContaining({
       inner: 'coat',
       outer: 'shirt',
@@ -191,8 +191,8 @@ test('an explicit layer rank takes precedence over the visibility bit', () => {
 
 test('removing coat splats exposes the inner layer only in the splat report', () => {
   const mesh = dressed(false)
-  expect(findLayerLeaks3D(mesh, cloud(true), picture)).toEqual([])
-  const leaks = findLayerLeaks3D(mesh, cloud(false), picture)
+  expect(findLayerLeaks(mesh, cloud(true), picture)).toEqual([])
+  const leaks = findLayerLeaks(mesh, cloud(false), picture)
   expect(leaks).toContainEqual(
     expect.objectContaining({ direction: 'front', inner: 'body', outer: 'coat', pixels: 900, source: 'splats' }),
   )
@@ -202,7 +202,7 @@ test('removing coat splats exposes the inner layer only in the splat report', ()
 test('cover accumulates by region in depth order, even when the body is stored first', () => {
   const mesh = dressed(false)
   function visible(opacity: number) {
-    const splats = writeStaticSplats3D({
+    const splats = writeStaticSplats({
       positions: Float32Array.of(0, 0, 0, 0, 0, 0.01, 0, 0, 0.02),
       regions: Uint8Array.of(1, 17, 17),
       scales: new Float32Array(9).fill(10),
@@ -210,14 +210,14 @@ test('cover accumulates by region in depth order, even when the body is stored f
       opacity: Float32Array.of(1, opacity, opacity),
       rotations: Float32Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1),
     })
-    return findLayerLeaks3D(mesh, splats, picture).filter((leak) => leak.direction === 'front')
+    return findLayerLeaks(mesh, splats, picture).filter((leak) => leak.direction === 'front')
   }
   expect(visible(0.25)).toMatchObject([{ inner: 'body', outer: 'coat', source: 'splats', pixels: 900 }])
   expect(visible(0.4)).toEqual([])
 })
 
 test('a mesh leak does not block a splat bake', () => {
-  const result = bakeModel3D('coat.glb', dressed(true), options)
+  const result = bakeModel('coat.glb', dressed(true), options)
   expect(result.ok).toBe(true)
   expect(result.layerLeaks).toContainEqual(expect.objectContaining({ source: 'mesh', outer: 'coat' }))
 })
@@ -226,7 +226,7 @@ test('a rig outside the pose reader limits still bakes and explains the missing 
   const figure = crate(true)
   Object.assign(figure.source.meshes[0]!.primitives[0]!, { extras: { automataLayer: 1 } })
   Object.assign(figure.source.nodes[1]!, { name: 'pelvis', scale: [0, 1, 1] })
-  const result = bakeModel3D('singular.glb', glb(figure), options)
+  const result = bakeModel('singular.glb', glb(figure), options)
   expect(result.ok).toBe(true)
   expect(result.layerReportError).toContain('singular transform')
 })

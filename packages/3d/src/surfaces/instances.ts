@@ -1,14 +1,14 @@
 import { figureOffset } from '../shaders/shared/layout.ts'
-import { compose3D, type Matrix4 } from '../geometry/matrix.ts'
-import type { Batch3D } from '../geometry/batches.ts'
-import type { Placement3D } from './surfaces.ts'
+import { compose, type Matrix4 } from '../geometry/matrix.ts'
+import type { Batch } from '../geometry/batches.ts'
+import type { Placement } from './surfaces.ts'
 
-type Box = { placement: Placement3D; batch: Batch3D }
+type Box = { placement: Placement; batch: Batch }
 export function groupBoxes(projection: Matrix4) {
   const runs: Box[][] = []
   const groups = new Map<string, Box[]>()
   return {
-    add(draws: Batch3D[], batch: Batch3D, placement: Placement3D) {
+    add(draws: Batch[], batch: Batch, placement: Placement) {
       const key = JSON.stringify([
         placement.material,
         batch.shading,
@@ -32,7 +32,7 @@ export function groupBoxes(projection: Matrix4) {
         const first = group[0]!.batch
         const rows = new Float32Array(group.length * 16)
         for (const [index, { placement, batch }] of group.entries()) {
-          const matrix = compose3D(placement.position3D, placement.rotation3D, placement.scale3D)
+          const matrix = compose(placement.position3D, placement.rotation3D, placement.scale3D)
           for (let axis = 0; axis < 3; axis++) {
             const offset = index * 16 + axis * 4
             rows.set(matrix.subarray(axis * 4, axis * 4 + 3), offset)
@@ -42,7 +42,7 @@ export function groupBoxes(projection: Matrix4) {
         }
         first.instances = rows
         first.uniforms.set(projection)
-        first.uniforms.set(compose3D({ x: 0, y: 0, z: 0 }).subarray(0, 12), figureOffset.normals)
+        first.uniforms.set(compose({ x: 0, y: 0, z: 0 }).subarray(0, 12), figureOffset.normals)
         first.uniforms.fill(1, figureOffset.tint, figureOffset.owner)
       }
     },

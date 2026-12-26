@@ -1,8 +1,8 @@
 import { createSimulationHost } from '@automataframework/core'
 import { unpackOwner } from '@automataframework/core/render'
 import { withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
-import { drawBox3D, drawSprite3D } from '../../../src/index.ts'
-import { compose3D } from '../../../src/scene.ts'
+import { drawBox, drawSprite3D } from '../../../src/index.ts'
+import { compose } from '../../../src/scene.ts'
 import { drawing3D } from '../../../src/draw/draw.ts'
 import { batchStore3D } from '../../../src/geometry/batches.ts'
 import { fixtureRenderer } from '../../lib/renderer.ts'
@@ -35,7 +35,7 @@ export async function walls(api: Api) {
     })
     async function compare(look: 'vintage' | 'low') {
       const { graph, view, width } = scene(owner, look)
-      const projection = compose3D({ x: 0, y: 0, z: 0.5 }, undefined, { x: 1, y: 1, z: -0.1 })
+      const projection = compose({ x: 0, y: 0, z: 0.5 }, undefined, { x: 1, y: 1, z: -0.1 })
       async function render(sprite: boolean) {
         drawing.begin()
         if (sprite)
@@ -46,7 +46,7 @@ export async function walls(api: Api) {
             owner: 15,
           })
         else
-          drawBox3D(renderer, {
+          drawBox(renderer, {
             material: 'brick',
             position3D: { x: 0, y: 0, z: -0.05 },
             scale3D: { x: 1, y: 1, z: 0.1 },

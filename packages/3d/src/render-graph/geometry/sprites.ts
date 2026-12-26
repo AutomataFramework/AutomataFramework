@@ -1,11 +1,11 @@
 import { origin3D } from '../../figure-draw/render/shared.ts'
 import { cameraAxes } from '../../cameras/camera.ts'
-import { dot3D, subtract3D } from '@automataframework/core'
-import type { DrawList3D, Shot3D } from '../../draw/list.ts'
+import { dot, subtract3D } from '@automataframework/core'
+import type { DrawList, Shot } from '../../draw/list.ts'
 import { compareSprites, joinSprites, spriteBatch } from '../../sprites/batch.ts'
-import type { Batch3D } from '../../geometry/batches.ts'
+import type { Batch } from '../../geometry/batches.ts'
 
-export function spriteView(draws: DrawList3D, shot: Shot3D) {
+export function spriteView(draws: DrawList, shot: Shot) {
   const eye = shot.position3D
   const { back, right, up } = cameraAxes(shot)
   const view = new Float32Array([
@@ -26,7 +26,7 @@ export function spriteView(draws: DrawList3D, shot: Shot3D) {
     eye.z,
     1,
   ])
-  function bind(batch: Batch3D) {
+  function bind(batch: Batch) {
     const cards = spriteBatch.get(batch)
     if (cards) {
       cards.view = view
@@ -35,9 +35,9 @@ export function spriteView(draws: DrawList3D, shot: Shot3D) {
     return cards
   }
   for (const batch of draws.solid.draws) bind(batch)
-  const depth = (batch: Batch3D) => {
+  const depth = (batch: Batch) => {
     const centre = spriteBatch.get(batch)?.items[0]!.sprite.position3D ?? origin3D(draws.projection, batch)
-    return dot3D(subtract3D(eye, centre), back)
+    return dot(subtract3D(eye, centre), back)
   }
   if (draws.raw) displayRuns(draws.raw, bind, depth)
   const clear = draws.faded
@@ -58,9 +58,9 @@ export function spriteView(draws: DrawList3D, shot: Shot3D) {
 }
 
 // A raw mesh or solid card fixes a boundary in display order. Only clear cards between boundaries sort.
-function displayRuns(batches: Batch3D[], bind: (batch: Batch3D) => void, depth: (batch: Batch3D) => number) {
+function displayRuns(batches: Batch[], bind: (batch: Batch) => void, depth: (batch: Batch) => number) {
   let count = 0
-  function append(batch: Batch3D) {
+  function append(batch: Batch) {
     bind(batch)
     if (!joinSprites(batches[count - 1], batch)) batches[count++] = batch
   }

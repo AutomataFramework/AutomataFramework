@@ -14,17 +14,17 @@ import {
 } from '@automataframework/core'
 import {
   changeObject3D,
-  openScene3D,
-  prefab3D,
-  prefabKind3D,
-  resolveScene3D,
+  openScene,
+  prefab as scenePrefab,
+  prefabKind,
+  resolveScene,
   scene3D,
   sceneKind3D,
-  sceneKinds3D,
+  sceneKinds,
   type Scene3D,
 } from '../../../src/scene.ts'
 
-const lamp = prefab3D({
+const lamp = scenePrefab({
   format: 1,
   kind: 'prefab3D',
   id: 'lamp',
@@ -39,25 +39,25 @@ const yard = scene3D({
     { id: 'west', prefab: 'lamp' },
   ],
 })
-const kinds = projectKinds(sceneKinds3D)
+const kinds = projectKinds(sceneKinds)
 
 test('one scene in code and JSON has identical canonical bytes and hashes', () => {
   const input = JSON.parse(
     '{"objects":[{"prefab":"lamp","id":"east"},{"id":"west","prefab":"lamp"}],"kind":"scene3D","id":"yard","format":2}',
   )
-  const file = sceneKinds3D.scene3D.schema.parse(input)
-  const prefab = sceneKinds3D.prefab3D.schema.parse(
+  const file = sceneKinds.scene3D.schema.parse(input)
+  const prefab = sceneKinds.prefab3D.schema.parse(
     JSON.parse('{"format":1,"kind":"prefab3D","id":"lamp","objects":[{"id":"bulb","tags":["glass"],"visible":false}]}'),
   )
   for (const [code, json] of [
     [yard, file],
     [lamp, prefab],
   ] as const) {
-    const kind = sceneKinds3D[code.kind]
+    const kind = sceneKinds[code.kind]
     expect(writeContent(kind, code)).toBe(writeContent(kind, json))
     expect(contentHash(kind, code)).toBe(contentHash(kind, json))
   }
-  expect(resolveScene3D(file, undefined, { lamp: prefab })).toEqual(resolveScene3D(yard, undefined, { lamp }))
+  expect(resolveScene(file, undefined, { lamp: prefab })).toEqual(resolveScene(yard, undefined, { lamp }))
 })
 
 test('inner, outer and saved patches keep sibling fields linked to the file', () => {
@@ -68,7 +68,7 @@ test('inner, outer and saved patches keep sibling fields linked to the file', ()
     }),
     sound: z.string(),
   }
-  const source = prefabKind3D({ components }).schema.parse({
+  const source = prefabKind({ components }).schema.parse({
     ...lamp,
     objects: [{ id: 'bulb', components: { light: { strength: 4, tint: { red: 2, blue: 3 } }, sound: 'buzz' } }],
   })
@@ -80,10 +80,10 @@ test('inner, outer and saved patches keep sibling fields linked to the file', ()
     prefabs: { pair: group },
     objects: [{ id: 'left', prefab: 'pair', overrides: { 'post/bulb': { components: { light: { strength: 7 } } } } }],
   })
-  const state = openScene3D(scene)
+  const state = openScene(scene)
   changeObject3D(state, 'left/post/bulb', { components: { light: { tint: { red: 9 } } } })
   changeObject3D(state, 'left/post/bulb', { visible: false })
-  const resolve = () => resolveScene3D(scene, state, { lamp: source }).objects[2]!
+  const resolve = () => resolveScene(scene, state, { lamp: source }).objects[2]!
   expect(resolve().components).toEqual({ light: { strength: 7, tint: { red: 9, blue: 3 } }, sound: 'buzz' })
   expect(resolve().fields).toMatchObject({
     'components.light.strength': 'overridden',
@@ -94,30 +94,30 @@ test('inner, outer and saved patches keep sibling fields linked to the file', ()
   })
   source.objects[0]!.components!.light = { strength: 6, tint: { red: 3, blue: 8 } }
   expect(resolve().components?.light).toEqual({ strength: 7, tint: { red: 9, blue: 8 } })
-  expect(resolveScene3D(scene, undefined, { lamp: source }).objects[2]?.components?.light).toEqual({
+  expect(resolveScene(scene, undefined, { lamp: source }).objects[2]?.components?.light).toEqual({
     strength: 7,
     tint: { red: 5, blue: 8 },
   })
 })
 
 test('a file can nest files and an inline group can lead into a file cycle', () => {
-  const pair = prefab3D({ ...lamp, id: 'pair', objects: [{ id: 'post', prefab: 'lamp' }] })
+  const pair = scenePrefab({ ...lamp, id: 'pair', objects: [{ id: 'post', prefab: 'lamp' }] })
   const scene = scene3D({
     ...yard,
     prefabs: { row: { objects: [{ id: 'one', prefab: 'pair' }] } },
     objects: [{ id: 'east', prefab: 'row' }],
   })
-  expect(resolveScene3D(scene, undefined, { lamp, pair }).objects.at(-1)?.id).toBe('east/one/post/bulb')
-  const loop = prefab3D({ ...lamp, objects: [{ id: 'again', prefab: 'pair' }] })
-  expect(() => resolveScene3D(scene, undefined, { lamp: loop, pair })).toThrow('loop')
-  expect(() => resolveScene3D(scene, undefined, { pair })).toThrow('lamp')
+  expect(resolveScene(scene, undefined, { lamp, pair }).objects.at(-1)?.id).toBe('east/one/post/bulb')
+  const loop = scenePrefab({ ...lamp, objects: [{ id: 'again', prefab: 'pair' }] })
+  expect(() => resolveScene(scene, undefined, { lamp: loop, pair })).toThrow('loop')
+  expect(() => resolveScene(scene, undefined, { pair })).toThrow('lamp')
 })
 
 const file = 'content/yard.json'
 const source = 'content/lamp.json'
 const files = new Map<string, Json>([
-  [file, canonicalize(sceneKinds3D.scene3D, yard)],
-  [source, canonicalize(sceneKinds3D.prefab3D, lamp)],
+  [file, canonicalize(sceneKinds.scene3D, yard)],
+  [source, canonicalize(sceneKinds.prefab3D, lamp)],
 ])
 const path = ['objects', { id: 'east/bulb' }, 'visible']
 function edit(before: ContentFiles, ops: readonly AtomicOp[]) {
@@ -138,7 +138,7 @@ test('revert one field and apply the other to the prefab in one undoable transac
   const reverted = edit(changed, [{ op: 'set', file, path: tags, from: [] }])
   const instance = (reverted.get(file) as Scene3D).objects[0]!
   expect(instance.overrides).toEqual({ bulb: { visible: true } })
-  expect(JSON.parse(writeContent(sceneKinds3D.scene3D, reverted.get(file))).objects[0].overrides).toEqual({
+  expect(JSON.parse(writeContent(sceneKinds.scene3D, reverted.get(file))).objects[0].overrides).toEqual({
     bulb: { visible: true },
   })
   const applied = edit(reverted, [
@@ -148,7 +148,7 @@ test('revert one field and apply the other to the prefab in one undoable transac
   expect(applied.get(file)).toEqual(files.get(file))
   expect(applied.get(source)).toMatchObject({ objects: [{ id: 'bulb', tags: ['glass'] }] })
   expect(
-    resolveScene3D(yard, undefined, { lamp: applied.get(source) as typeof lamp }).objects.map((item) => item.visible),
+    resolveScene(yard, undefined, { lamp: applied.get(source) as typeof lamp }).objects.map((item) => item.visible),
   ).toEqual([true, true, true, true])
 })
 
@@ -159,9 +159,9 @@ test('setting an inherited value pins it until a single nested field is reverted
     { op: 'set', file, path: height, to: 0 },
     { op: 'set', file, path: width, to: 5 },
   ])
-  const moved = prefab3D({ ...lamp, objects: [{ id: 'bulb', position3D: { x: 1, y: 2, z: 3 } }] })
+  const moved = scenePrefab({ ...lamp, objects: [{ id: 'bulb', position3D: { x: 1, y: 2, z: 3 } }] })
   const bulb = (content: ContentFiles) =>
-    resolveScene3D(content.get(file) as Scene3D, undefined, { lamp: moved }).objects[1]!
+    resolveScene(content.get(file) as Scene3D, undefined, { lamp: moved }).objects[1]!
   expect(bulb(pinned).position3D).toEqual({ x: 5, y: 0, z: 3 })
   expect(bulb(pinned).fields).toMatchObject({ 'position3D.y': 'overridden', 'position3D.z': 'inherited' })
   const reverted = edit(pinned, [{ op: 'set', file, path: height, from: 0 }])
@@ -179,7 +179,7 @@ test('rebasing a revert keeps an independent override and undo preserves an exis
   const withEmpty = new Map(files)
   withEmpty.set(
     file,
-    canonicalize(sceneKinds3D.scene3D, { ...yard, objects: [{ id: 'east', prefab: 'lamp', overrides: {} }] }),
+    canonicalize(sceneKinds.scene3D, { ...yard, objects: [{ id: 'east', prefab: 'lamp', overrides: {} }] }),
   )
   edit(withEmpty, [{ op: 'set', file, path, to: true }])
   const pinned = edit(files, [

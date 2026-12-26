@@ -7,7 +7,7 @@ import {
   requestRoute,
   setBlocker,
 } from '@automataframework/extensions/paths'
-import { createPathMap3D, nextPlace3D } from '../../../src/index.ts'
+import { createPathMap3D, nextPlace } from '../../../src/index.ts'
 
 const positions3D = [0, 4, 8, 12].map((z) => ({ x: 1, y: 5, z }))
 const paths: PathsFile = {
@@ -40,7 +40,7 @@ test('PHY-60 equal costs, closures and unreachable goals match the path map', ()
 test('PHY-61 a walker advances at flat reach without moving the body', () => {
   const blockers = createBlockers(paths)
   const walk = createWalk()
-  const next = (z: number) => nextPlace3D(map, blockers, walk, Object.freeze({ x: 1, y: -8, z }), 1)
+  const next = (z: number) => nextPlace(map, blockers, walk, Object.freeze({ x: 1, y: -8, z }), 1)
   expect(next(0).status).toBe('idle')
   requestRoute(map, blockers, walk, 0, 3)
   expect(next(2)).toEqual({ status: 'walking', place: 1, position3D: positions3D[1]! })
@@ -53,7 +53,7 @@ test('PHY-61 reroute between places, wait when blocked and resume from the last 
   const blockers = createBlockers(paths)
   const walk = createWalk()
   requestRoute(map, blockers, walk, 0, 3)
-  const next = () => nextPlace3D(map, blockers, walk, { x: 1, y: 5, z: 2 }, 1)
+  const next = () => nextPlace(map, blockers, walk, { x: 1, y: 5, z: 2 }, 1)
   expect(next()).toMatchObject({ place: 1 })
   setBlocker(blockers, 'bridge', true)
   expect(next()).toMatchObject({ place: 2 })

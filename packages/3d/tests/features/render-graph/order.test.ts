@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test'
 import { missingInputs, orderedNodes } from '../../../src/render-graph/order/order.ts'
-import type { RenderNode3D } from '../../../src/render-graph/types.ts'
+import type { RenderNode } from '../../../src/render-graph/types.ts'
 
-function node(name: string, options: Partial<RenderNode3D> = {}): RenderNode3D {
+function node(name: string, options: Partial<RenderNode> = {}): RenderNode {
   return { name, reads: [], writes: [name], build: () => ({}), ...options }
 }
 test('picture dependencies order readers and before orders writers transitively', () => {

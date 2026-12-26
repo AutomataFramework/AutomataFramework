@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs'
-import { look3D } from '../../../src/scene.ts'
+import { look } from '../../../src/scene.ts'
 import { contentValue, createSimulationHost } from '@automataframework/core'
 import { fixtureStage } from '../../lib/stage.ts'
-import { plainLook3D, type LookDefinition3D } from '../../../src/look-definition/definition.ts'
+import { plainLook, type LookDefinition } from '../../../src/look-definition/definition.ts'
 import { expect, mock, test } from 'bun:test'
 import { newState } from '@automataframework/core'
 
@@ -11,7 +11,7 @@ import { openView } from '../../lib/reference-view.ts'
 
 mock.module('../../../src/stage/open.ts', () => ({ openView }))
 
-async function render(looks: LookDefinition3D[]) {
+async function render(looks: LookDefinition[]) {
   using own = createSimulationHost()
   const stage = await fixtureStage(
     { looks },
@@ -34,7 +34,7 @@ test('a game can wrap Plain without changing what the built-in look draws', asyn
   const draw = mock(() => {})
   const original = await render([])
   expect(original.owner).toContain(5)
-  expect(await render([plainLook3D('plain', draw)])).toEqual(original)
+  expect(await render([plainLook('plain', draw)])).toEqual(original)
   expect(draw).toHaveBeenCalledTimes(1)
 })
 
@@ -43,7 +43,7 @@ test('each look cell replaces the shell cap and the device still limits the canv
   const device = Object.getOwnPropertyDescriptor(globalThis, 'devicePixelRatio')
   Object.defineProperty(globalThis, 'devicePixelRatio', { value: 3, configurable: true })
   try {
-    const pipeline = { ...plainLook3D(), name: 'test', lighting: 'physical' }
+    const pipeline = { ...plainLook(), name: 'test', lighting: 'physical' }
     const stage = await fixtureStage(
       { looks: [pipeline], look: 'modern' },
       own,
@@ -58,7 +58,7 @@ test('each look cell replaces the shell cap and the device still limits the canv
     stage.limitPixelRatio(1)
     const levels = ['low', 'medium', 'high', 'ultra'] as const
     const file = readFileSync('packages/examples-3d/modern/public/content/modern.json', 'utf8')
-    const { passes } = contentValue(look3D, JSON.parse(file))
+    const { passes } = contentValue(look, JSON.parse(file))
     expect(levels.map((level) => passes[level].pixelRatio)).toEqual([1.5, 2, 2, 2.5])
     for (const cap of [1, 1.5, Infinity]) {
       stage.limitPixelRatio(cap)

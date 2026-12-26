@@ -1,13 +1,13 @@
 import type { Vector2D } from '../numbers/vector-2d.ts'
 import type { Vector3D } from '../numbers/vector-3d.ts'
-import type { Quaternion3D } from '../numbers/quaternion-3d.ts'
+import type { Quaternion } from '../numbers/quaternion-3d.ts'
 import type { Place, Projection } from '../view/stage.ts'
 import type { Rectangle } from '../view/fit-rectangle.ts'
 
 export type EditorView2D = { position2D: Vector2D; zoom: number }
 export type OverlayMark =
   | { type: 'line'; from: Place; to: Place; width: number }
-  | { type: 'box'; low: Place; high: Place; turn?: Quaternion3D }
+  | { type: 'box'; low: Place; high: Place; turn?: Quaternion }
   | { type: 'ring'; centre: Place; radius: number; facing?: Vector3D }
   | { type: 'cone'; tip: Place; direction: Place; angle: number; length: number }
   | { type: 'outline'; thing: string }

@@ -1,5 +1,5 @@
 import { Loop, float, normalize, vec3, vec4 } from 'three/tsl'
-import { qualityPresets3D } from '../../src/scene.ts'
+import { qualityPresets } from '../../src/scene.ts'
 import { lights3D } from '../../src/modern/lights/lights.ts'
 import { lightClusters } from '../../src/shaders/modern/compute/clusters.ts'
 import { directLight, studioDirection } from '../../src/shaders/modern/lighting/brdf.ts'
@@ -14,7 +14,7 @@ export const masks = () =>
       range: 0.5,
       lumens: 100,
     }))
-    const lights = lights3D(qualityPresets3D.ultra, { points })
+    const lights = lights3D(qualityPresets.ultra, { points })
     lights.update({ x: 0, y: 0, z: 0 })
     const lamps = owner.buffer('lamps', 'storage', lights.data, 4)
     const grid = owner.buffer('grid', 'storage', new Uint32Array(4096 * 8))

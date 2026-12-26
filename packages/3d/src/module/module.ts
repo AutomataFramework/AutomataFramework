@@ -4,9 +4,9 @@ import { cameraState3D, cameraDirector3D, cameraBlendTicks3D } from '../camera-r
 import { path3D } from '../camera-content/path.ts'
 import { sprite3D } from '../scene/sprite-entity.ts'
 import { attachedTo3D, heldSocket3D, followSockets3D } from '../figure-content/sockets.ts'
-import { rig3D } from '../rig/rig.ts'
+import { rig } from '../rig/rig.ts'
 import { enablePoses } from '../figure-draw/preview.ts'
-import { pose3D, clips3D } from '../rig/pose.ts'
+import { pose, clips } from '../rig/pose.ts'
 import {
   picking,
   clipPictures2D,
@@ -28,65 +28,65 @@ import {
   type SimulationView,
   type ShaderModule,
 } from '@automataframework/core'
-import { commands3D, drawScene3D, drawBox3D, queue } from '../draw/commands.ts'
-import { camerasKind3D } from '../camera-content/settings.ts'
+import { commands3D, drawScene, drawBox, queue } from '../draw/commands.ts'
+import { camerasKind } from '../camera-content/settings.ts'
 import { beginClips3D, stepClips3D } from '../animation/animation.ts'
 import { motionKinds3D } from '../figure-content/motion.ts'
-import { figureKinds3D } from '../figure-content/schema.ts'
-import { effectKinds3D } from '../effects/schema.ts'
-import { builtScene3D } from '../light/built-scene.ts'
+import { figureKinds } from '../figure-content/schema.ts'
+import { effectKinds } from '../effects/schema.ts'
+import { builtScene } from '../light/built-scene.ts'
 import { sceneFiles3D } from '../scene-loading/load.ts'
-import { cameraComponents3D } from '../cameras/targets.ts'
-import { prefabKind3D, prop3D, blueprint3D, material3D } from '../scene/schema-entry.ts'
-import { sectorsKinds3D } from '../scene/sectors.ts'
-import type { ResolvedScene3D } from '../scene/resolve.ts'
+import { cameraComponents } from '../cameras/targets.ts'
+import { prefabKind, prop, blueprint, material } from '../scene/schema-entry.ts'
+import { sectorsKinds } from '../scene/sectors.ts'
+import type { ResolvedScene } from '../scene/resolve.ts'
 import { readAppearance } from '../look/read.ts'
-import { look3D, atmosphere3D } from '../look/appearance-settings.ts'
+import { look as lookKind, atmosphere } from '../look/appearance-settings.ts'
 import { scene3D } from './scene.ts'
 import { sceneSubjects3D } from './subjects.ts'
-import { definitionOf, type LookDefinition3D } from '../look-definition/definition.ts'
-import type { Surface3D, Stage3D } from '../stage/stage.ts'
-import type { FrameDraws3D } from '../figure-draw/frame.ts'
+import { definitionOf, type LookDefinition } from '../look-definition/definition.ts'
+import type { Surface, Stage3D } from '../stage/stage.ts'
+import type { FrameDraws } from '../figure-draw/frame.ts'
 
 export type ModuleOptions3D<Source extends ShaderModule = ShaderModule> = {
-  looks: readonly LookDefinition3D[]
+  looks: readonly LookDefinition[]
   filters?: readonly import('@automataframework/core').ScreenFilter[]
-  nodes?: readonly import('../render-graph/types.ts').RenderNode3D[]
+  nodes?: readonly import('../render-graph/types.ts').RenderNode[]
   globalUniforms?: Readonly<Record<string, import('@automataframework/core').GlobalUniformType>>
   shaders?: readonly Source[]
   scene?: string
   look?: string
   cameraQuery3D?: CameraQuery
-  beforeDraw3D?(draws: FrameDraws3D, renderer: Renderer): void
+  beforeDraw3D?(draws: FrameDraws, renderer: Renderer): void
 }
-export type Render3D = Stage3D
-type Opened = Surface3D & { scene?: ResolvedScene3D }
-export const render3D: RendererKey<Render3D> = rendererShared<Render3D>('render3D', {
-  create: () => ({}) as Render3D,
+export type Render = Stage3D
+type Opened = Surface & { scene?: ResolvedScene }
+export const render: RendererKey<Render> = rendererShared<Render>('render3D', {
+  create: () => ({}) as Render,
   shutdown: (stage) => (stage as Partial<Opened>).shutdown?.(),
   stop: (stage) => stage.release?.(),
 })
 
-export function setGlobalUniform3D(renderer: Renderer, name: string, value: number | readonly number[]) {
-  const stage = renderer.shared(render3D) as Opened
+export function setGlobalUniform(renderer: Renderer, name: string, value: number | readonly number[]) {
+  const stage = renderer.shared(render) as Opened
   stage.views.owner.globalUniforms.set(name, value)
 }
 
 const kinds: readonly ContentKind[] = Object.freeze([
-  figureKinds3D.figure3D,
+  figureKinds.figure3D,
   ...Object.values(motionKinds3D),
   scene3D,
-  prefabKind3D({ components: cameraComponents3D }),
-  prop3D,
-  blueprint3D,
-  material3D,
-  look3D,
-  atmosphere3D,
-  effectKinds3D.effects3D,
+  prefabKind({ components: cameraComponents }),
+  prop,
+  blueprint,
+  material,
+  lookKind,
+  atmosphere,
+  effectKinds.effects3D,
   coreKinds.emitter,
-  camerasKind3D,
+  camerasKind,
   path3D,
-  ...Object.entries(sectorsKinds3D).map(([name, schema]) => ({ name, schema, format: 1, path: 'content' })),
+  ...Object.entries(sectorsKinds).map(([name, schema]) => ({ name, schema, format: 1, path: 'content' })),
 ])
 
 type Reader = NonNullable<Renderer['read']>
@@ -104,7 +104,7 @@ async function readScene(manifest: Manifest, read: Reader, id: string) {
       }))
       return { content }
     }
-    const { built, light } = await loadAssetBundle(assets, id, (files) => builtScene3D(files, id))
+    const { built, light } = await loadAssetBundle(assets, id, (files) => builtScene(files, id))
     return { built, light }
   } finally {
     assets.destroy()
@@ -112,14 +112,14 @@ async function readScene(manifest: Manifest, read: Reader, id: string) {
 }
 
 /** Opacity by owner for custom draws that bypass automatic scene submission. */
-export function drawnCameraFades3D(renderer: Renderer): Readonly<Record<string, number>> {
+export function drawnCameraFades(renderer: Renderer): Readonly<Record<string, number>> {
   const drawing = renderer.shared(commands3D)
   return drawing.rig?.shot === drawing.shot ? drawing.rig.fades : {}
 }
 
 type Subjects = ReturnType<typeof sceneSubjects3D>
 function begin(simulation: SimulationView, renderer: Renderer, subjects?: Subjects, query?: CameraQuery) {
-  const stage = renderer.shared(render3D) as Opened
+  const stage = renderer.shared(render) as Opened
   stage.begin()
   const weather = simulation.shared(sceneLighting).weather
   if (weather) stage.setWeather(weather.id, weather.strength)
@@ -127,7 +127,7 @@ function begin(simulation: SimulationView, renderer: Renderer, subjects?: Subjec
     const origin = impact.position3D
     if (!origin) continue
     for (const { position3D, size, colour } of particlesAt3D(file, time))
-      drawBox3D(renderer, {
+      drawBox(renderer, {
         material: file.material,
         color: colour,
         scale3D: { x: size, y: size, z: size },
@@ -139,7 +139,7 @@ function begin(simulation: SimulationView, renderer: Renderer, subjects?: Subjec
   const prepared = prepareRig(simulation, renderer, scene, query)
   drawing.rig = prepared
   if (prepared) drawing.shot = prepared.shot
-  if (stage.scene && scene) drawScene3D(renderer, scene, prepared && { fade: prepared.fades })
+  if (stage.scene && scene) drawScene(renderer, scene, prepared && { fade: prepared.fades })
   drawEntities3D(simulation, renderer)
 }
 
@@ -177,9 +177,9 @@ export function module3D<Source extends ShaderModule = ShaderModule>(
           coreKinds.pipelines,
           coreKinds.shader,
         )
-        .traits(sprite3D, rig3D, pose3D, clips3D, attachedTo3D, heldSocket3D)
+        .traits(sprite3D, rig, pose, clips, attachedTo3D, heldSocket3D)
         .actions(...sceneActions)
-        .shared(picking, sceneLighting, render3D, commands3D, cameraState3D, drawnRig, ...(subjects?.keys ?? []))
+        .shared(picking, sceneLighting, render, commands3D, cameraState3D, drawnRig, ...(subjects?.keys ?? []))
         .subjects(...(subjects ? [subjects.finder] : []))
         .systems({
           onTick: [
@@ -207,7 +207,7 @@ export function module3D<Source extends ShaderModule = ShaderModule>(
               'place lights 3D',
               [
                 (simulation, renderer) => {
-                  const stage = renderer.shared(render3D) as Opened
+                  const stage = renderer.shared(render) as Opened
                   stage.prepareLights(simulation, subjects?.movedScene(simulation) ?? stage.scene)
                 },
               ],
@@ -215,7 +215,7 @@ export function module3D<Source extends ShaderModule = ShaderModule>(
             ),
           ],
           onDraw: [
-            group('present 3D', [(renderer) => (renderer.shared(render3D) as Opened).present()], { after: ['*'] }),
+            group('present 3D', [(renderer) => (renderer.shared(render) as Opened).present()], { after: ['*'] }),
           ],
         })
     },
@@ -226,7 +226,7 @@ export function module3D<Source extends ShaderModule = ShaderModule>(
       const canvas = cards?.stage?.canvas ?? renderer.canvas
       if (!manifest || !read) throw Error('Opening module3D needs a manifest and a file reader.')
       const drawing = renderer.shared(commands3D)
-      const stage = renderer.shared(render3D) as Opened
+      const stage = renderer.shared(render) as Opened
       const { openSurface3D } = await import('../stage/stage.ts')
       const room = options.scene ? await readScene(manifest, read, options.scene) : undefined
       if (room?.content) {

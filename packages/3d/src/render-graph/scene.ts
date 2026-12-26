@@ -6,12 +6,12 @@ import { texture } from 'three/tsl'
 import type { RenderOwner } from '@automataframework/core/render'
 import { batchPass } from '../figure-draw/render/pass.ts'
 import { viewCamera } from './geometry/camera.ts'
-import type { FrameView3D, ScenePass3D } from './types.ts'
+import type { FrameView3D, ScenePass } from './types.ts'
 
 export const afterSolid = attachment<FrameView3D, () => void>()
 function draw(
   owner: RenderOwner,
-  pass: ScenePass3D,
+  pass: ScenePass,
   frame: FrameView3D,
   camera: Camera,
   batches: ReturnType<typeof batchPass> | undefined,
@@ -43,8 +43,8 @@ function draw(
 
 export function scenePass(
   owner: RenderOwner,
-  pass: ScenePass3D,
-  stencil?: import('../materials/material.ts').StencilState3D,
+  pass: ScenePass,
+  stencil?: import('../materials/material.ts').StencilState,
 ) {
   const { renderer, targets } = owner
   const { outputs = [], into, clear, colour = 'colour', depth = 'depth' } = pass

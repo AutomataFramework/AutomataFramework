@@ -9,8 +9,8 @@ test('automata check accepts all built-in looks with 3D and requires custom look
     const manifest = JSON.parse(readFileSync(file, 'utf8'))
     const path = join(root, 'package.json')
     const game = JSON.parse(readFileSync(path, 'utf8'))
-    async function check(look3D: string | { preset: string; mood: string }) {
-      writeFileSync(file, JSON.stringify({ ...manifest, look3D }))
+    async function check(look: string | { preset: string; mood: string }) {
+      writeFileSync(file, JSON.stringify({ ...manifest, look3D: look }))
       writeFileSync(path, JSON.stringify(game))
       return cli(root, ['check'])
     }

@@ -4,10 +4,10 @@ import { createHash } from 'node:crypto'
 import { join } from 'node:path'
 import { buildTroupe } from '../../../../scripts/preview.ts'
 import type { Stage3D } from '@automataframework/3d'
-import type { Troupe3D } from '@automataframework/characters-3d'
+import type { Troupe } from '@automataframework/characters'
 type Browser = typeof globalThis & {
   button: number
-  __automata: { state(): { game: { scene: string; status: string; hold: boolean; yaw: number; troupe: Troupe3D } } }
+  __automata: { state(): { game: { scene: string; status: string; hold: boolean; yaw: number; troupe: Troupe } } }
   __automata3D: { stage: Stage3D; bytes(): number }
 }
 test.use({

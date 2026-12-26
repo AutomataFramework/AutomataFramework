@@ -12,7 +12,7 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { buildEnvironment3D, isBuiltFresh3D, coarseBakeProfile3D } from '../../packages/build-3d/src/index.ts'
+import { buildEnvironment, isBuiltFresh, coarseBakeProfile } from '../../packages/world-builder/src/index.ts'
 import { needsPair, selectedFiles } from '../../scripts/playwright-setup-3d.ts'
 import { buildExamples } from '../../scripts/environment-examples.ts'
 
@@ -52,7 +52,7 @@ test('RST-18 all five files reproduce across rebuilds, processes and folder dept
   const root = temporary()
   const a = game(root, 'a'),
     b = game(root, 'x/y/z')
-  expect(buildEnvironment3D(a)).toEqual({ ok: true, value: ['yard'] })
+  expect(buildEnvironment(a)).toEqual({ ok: true, value: ['yard'] })
   const first = snapshot(a)
   expect(Object.keys(first)).toEqual(['colliders.json', 'light.bin', 'manifest.json', 'shell.glb', 'world.json'])
   const manifest = JSON.parse(first['manifest.json']!.toString())
@@ -62,15 +62,15 @@ test('RST-18 all five files reproduce across rebuilds, processes and folder dept
       .filter((name) => name !== 'manifest.json')
       .map((name) => 'public/built/yard/' + name),
   )
-  expect(buildEnvironment3D(a)).toEqual({ ok: true, value: [] })
+  expect(buildEnvironment(a)).toEqual({ ok: true, value: [] })
   rmSync(folder(a), { recursive: true })
-  expect(buildEnvironment3D(a).ok).toBe(true)
+  expect(buildEnvironment(a).ok).toBe(true)
   expect(snapshot(a)).toEqual(first)
   for (const cwd of [a, b]) {
     rmSync(folder(cwd), { recursive: true, force: true })
     execFileSync(process.execPath, [
       '-e',
-      `import {buildEnvironment3D} from './packages/build-3d/src/index.ts'; if(!buildEnvironment3D(process.argv[1]).ok)process.exit(1)`,
+      `import {buildEnvironment} from './packages/world-builder/src/index.ts'; if(!buildEnvironment(process.argv[1]).ok)process.exit(1)`,
       cwd,
     ])
     expect(snapshot(cwd)).toEqual(first)
@@ -82,10 +82,10 @@ test('invalid plans and linked output directories cannot write files', () => {
     cwd = game(root, 'game')
   const path = join(cwd, 'public/automata.json')
   writeFileSync(path, JSON.stringify({ content: [...content, { ...content[0], id: 'wrong' }] }))
-  expect(buildEnvironment3D(cwd).ok).toBe(false)
+  expect(buildEnvironment(cwd).ok).toBe(false)
   expect(existsSync(folder(cwd))).toBe(false)
   symlinkSync(root, join(cwd, 'public/built'), 'junction')
-  expect(buildEnvironment3D(cwd, 'yard').ok).toBe(false)
+  expect(buildEnvironment(cwd, 'yard').ok).toBe(false)
   expect(existsSync(join(root, 'yard'))).toBe(false)
 })
 
@@ -105,7 +105,7 @@ test('RST-86 selected examples bake once and full setup skips fresh coarse profi
   expect(cold.built).toBe(1)
   expect(cold.elapsed).toBeLessThan(60_000)
   expect(existsSync(folder(a))).toBe(false)
-  expect(isBuiltFresh3D(b, content, coarseBakeProfile3D)).toBe(true)
+  expect(isBuiltFresh(b, content, coarseBakeProfile)).toBe(true)
   const first = snapshot(b)
   expect(buildExamples({ packages, tests }).built).toBe(0)
   rmSync(folder(b), { recursive: true })
@@ -121,8 +121,8 @@ test('RST-86 selected examples bake once and full setup skips fresh coarse profi
   expect(snapshot(b)).toEqual(first)
   const defaultTicks = [0, 0, 1, 1, 360_000, 360_001]
   expect(() => buildExamples({ packages, now: () => defaultTicks.shift()! })).toThrow('360000 ms with b')
-  expect(isBuiltFresh3D(a, content)).toBe(true)
-  expect(isBuiltFresh3D(b, content)).toBe(true)
+  expect(isBuiltFresh(a, content)).toBe(true)
+  expect(isBuiltFresh(b, content)).toBe(true)
 }, 90000)
 
 test('RST-86 reversed directory entries build alphabetically and ties keep the first example', () => {
@@ -171,5 +171,5 @@ test('the harbour setup follows the example and ignores unrelated world specs', 
   writeFileSync(spec, '')
   expect(buildExamples({ packages, tests: () => [spec] }).built).toBe(0)
   expect(buildExamples({ packages, tests: () => [join(world, 'tests/world.spec.ts')] }).built).toBe(1)
-  expect(isBuiltFresh3D(world, content, coarseBakeProfile3D)).toBe(true)
+  expect(isBuiltFresh(world, content, coarseBakeProfile)).toBe(true)
 })

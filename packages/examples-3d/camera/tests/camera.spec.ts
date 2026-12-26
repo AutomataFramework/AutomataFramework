@@ -1,5 +1,5 @@
 import { expect, test as base } from '@playwright/test'
-import type { CameraPose3D } from '@automataframework/3d/scene'
+import type { CameraPose } from '@automataframework/3d/scene'
 import { dragCamera, journey, openExample, options, padButton } from '../browser.ts'
 const test = base.extend(options)
 test.describe('wide arm sweeps behind both rows of occluders', () => {
@@ -37,7 +37,7 @@ test('RST-99: camera hides unbound hints but keeps Drag in Controls', async ({ p
 
 type FollowGallery = typeof globalThis & {
   __automata3D: {
-    camera: CameraPose3D & { fades: Record<string, number> }
+    camera: CameraPose & { fades: Record<string, number> }
     position3D: { x: number }
     rendererName3D(): string
   }

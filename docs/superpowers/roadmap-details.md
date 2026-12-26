@@ -256,7 +256,7 @@ Follow the [game and editor sequence](../queue.md#game-features-in-code-and-in-e
 | 15-hint | Project hints and marks onto the page. | 2 | 15 and 10a | #359 merged the 3D projection through `toPage`. |
 | 15-scene | Resolve, validate and draw versioned scenes with stable IDs, transforms and overrides. | 1 (the spec), then 2 | Pre-15 and 9-data | #365 merged format 1. R2 adds compiled scenes. |
 | 15-surf | Draw mesh and splat surfaces together with shared depth and owner targets. | 2 | Pre-15 | #358 and #366 merged. R1 defaults figures to `mesh` and makes splats opt-in. |
-| 15-look | Apply one look to the whole frame on both rendering backends. | 2 | 15-surf | #373 merged Automata and plain looks. R2 introduces `vintageLook3D` and R5 adds `modernLook3D`. R5-8 retires the old example look. |
+| 15-look | Apply one look to the whole frame on both rendering backends. | 2 | 15-surf | #373 merged Automata and plain looks. R2 introduces `vintageLook` and R5 adds `modernLook`. R5-8 retires the old example look. |
 | 15-bake | Bake skinned meshes into reproducible weighted splats. | 2 | 15-surf and 15a | #383 merged the baker and #404 merged the bake command and verification. Baking remains optional. |
 | 15a | Load, pose and draw figures on either surface. | 2 | 15-surf and 15-look | M2 spec #353, skins and rigs #372, clips and poses #381, playback #387, drawing #393 and preparation scripts #402 merged. #392 compacted shared 3D exports. R1 replaces the planned `automata-base-female` and `automata-base-male` with clip-free `automata-girl` and `automata-boy`. |
 | 16 | Keep deterministic physics optional. Load bodies and sensors from scenes. | 2 | step 15 | M3 spec #354, physics and angles #357, scene bodies and contacts #370 and queries and falling boxes #362 merged. |
@@ -307,7 +307,7 @@ Follow [Spec A §10.5](specs/2026-12-22-framework-architectural-refactor-design.
 |---|---|---|
 | Tier 3 | Use the render graph, quality tiers, execution trace and `RenderTexture`. | Planned for M4 |
 | Vintage vertex-painted lighting | Add a Vintage node that reads vertex colour as a material input. Record light edits as operations. | Planned for M4 |
-| Vintage Low/High Pixel | Use the reserved `pixel` filter slot, a render-resolution target and `nativeGrid3D`. | Planned for M4 |
+| Vintage Low/High Pixel | Use the reserved `pixel` filter slot, a render-resolution target and `nativeGrid`. | Planned for M4 |
 
 ## World
 

@@ -49,19 +49,19 @@ export const rootReads: Record<string, readonly string[] | '*'> = {
   'tests/looks/one-look.test.ts': ['examples-3d'],
   'tests/scripts/browser-times.test.ts': [],
   'tests/scripts/characterization.test.ts': ['3d', 'examples-3d/'],
-  'tests/scripts/check-base-figure-3d.test.ts': ['build-3d'],
+  'tests/scripts/check-base-figure-3d.test.ts': ['world-builder'],
   'tests/scripts/check-browser-shards.test.ts': [],
   'tests/scripts/check-commit-authors.test.ts': [],
   'tests/scripts/check-line-budgets.test.ts': ['create-automata'],
   'tests/scripts/check-private-names.test.ts': [],
-  'tests/scripts/environment-examples.test.ts': ['build-3d', 'create-automata', 'examples-3d', 'tools'],
+  'tests/scripts/environment-examples.test.ts': ['world-builder', 'create-automata', 'examples-3d', 'tools'],
   'tests/scripts/figure.test.ts': ['create-automata', 'examples-3d', 'sample-3d', 'tools'],
   'tests/scripts/fresh-agent-report.test.ts': ['tools'],
   'tests/scripts/lint-full-words.test.ts': [],
   'tests/scripts/lint-shaders.test.ts': [],
   'tests/scripts/lint-stores.test.ts': ['core'],
   'tests/scripts/package-graph.test.ts': '*',
-  'tests/scripts/prepare-base-figure-3d.test.ts': ['build-3d'],
+  'tests/scripts/prepare-base-figure-3d.test.ts': ['world-builder'],
   'tests/scripts/preview-route.test.ts': '*',
   'tests/scripts/preview.test.ts': ['create-automata', 'examples-3d', 'sample-3d', 'tools'],
   'tests/scripts/publish-preview.test.ts': '*',
@@ -75,9 +75,9 @@ export const noteReaders: Record<string, string> = {
   'docs/examples/instance-uniforms.md': 'packages/3d/tests/features/materials/instances.test.ts',
   'docs/superpowers/flaky/': 'tests/scripts/select-browser-tests.test.ts',
   'docs/superpowers/specs/2026-12-20-step-23-3d-reset-builders-and-modern-design.md':
-    'packages/build-3d/tests/plan.test.ts',
+    'packages/world-builder/tests/plan.test.ts',
   'docs/superpowers/specs/2026-12-21-step-23-ports-adapters-unified-look-and-seams-design.md':
-    'packages/characters-3d/tests/appearance.test.ts',
+    'packages/characters/tests/appearance.test.ts',
 }
 
 /** A root guard: a test straight under `tests/`, which holds for the whole repository and runs every time. */

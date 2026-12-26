@@ -3,14 +3,14 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { contentSet, createEngine, createSimulation, newState, step } from '@automataframework/core'
 import {
-  clips3D,
-  figureModelProblems3D,
-  humanoidBoneNames3D,
-  jointWorld3D,
-  pose3D,
-  type FigureFile3D,
+  clips as clipComponent,
+  figureModelProblems,
+  humanoidBoneNames,
+  jointWorld,
+  pose as poseComponent,
+  type FigureFile,
 } from '@automataframework/3d/scene'
-import { bakeModel3D, bakeProblems3D } from '@automataframework/3d/bake'
+import { bakeModel, bakeProblems } from '@automataframework/3d/bake'
 import { type FloatingCapsule3D, placeBody3D, worldQuery3D } from '@automataframework/physics'
 import { loadYard } from '../../fixtures/figure.ts'
 import { makeAssets } from '../../../make-assets.ts'
@@ -20,29 +20,29 @@ import { check } from '@automataframework/tools'
 
 const cwd = join(import.meta.dirname, '../../..')
 const read = (path: string) => readFileSync(join(cwd, 'public', path))
-makeAssets(undefined, bakeModel3D)
+makeAssets(undefined, bakeModel)
 const { own, content, figures, game } = await loadYard(async (path) => read(path))
 afterAll(() => own.destroy())
 const { rig, clips } = figures.get('keeper')!
 const { plan } = await createEngine().build()
 const start = { players: 1, seed: 17 }
 function joint(state: ReturnType<typeof newState>, name: string) {
-  const pose = state.world.queryFirst(pose3D)!.get(pose3D)!
-  return jointWorld3D(rig, pose.matrices, name, new Float32Array(16))
+  const pose = state.world.queryFirst(poseComponent)!.get(poseComponent)!
+  return jointWorld(rig, pose.matrices, name, new Float32Array(16))
 }
 
 test('G3D-10 check the keeper model, bake and landmarks', async () => {
   expect(await check.run({}, { cwd, env: {}, say: () => {} })).toEqual({ ok: true, value: null })
-  expect(figureModelProblems3D({ ...content, readModelBytes: read })).toEqual([])
-  const file = content.files.keeper as FigureFile3D
+  expect(figureModelProblems({ ...content, readModelBytes: read })).toEqual([])
+  const file = content.files.keeper as FigureFile
   expect(
-    bakeProblems3D('keeper.glb', read('models/keeper.glb'), read('models/keeper.splat.glb'), {
+    bakeProblems('keeper.glb', read('models/keeper.glb'), read('models/keeper.splat.glb'), {
       ...file.bake,
       names: { names: file.rig.names },
     }),
   ).toEqual([])
   expect(rig.joints).toHaveLength(63)
-  const landmarks = [...new Set(Object.values(humanoidBoneNames3D))]
+  const landmarks = [...new Set(Object.values(humanoidBoneNames))]
   expect(landmarks).toHaveLength(22)
   expect(rig.joints.map((item) => item.name)).toEqual(expect.arrayContaining(landmarks))
   expect([...clips.keys()]).toEqual(['idle', 'walk', 'wave'])
@@ -54,9 +54,9 @@ function run(walking: boolean) {
   for (let tick = 1; tick <= 45; tick++) {
     state = step(game, state, [{ down: [], sticks: { move: [0, walking ? -1 : 0] } }])
     if (![10, 25, 45].includes(tick)) continue
-    const entity = state.world.queryFirst(pose3D)!
-    expect(entity.get(clips3D)!.layers[1]!.weight).toBe(walking ? 1 : 0)
-    samples.push({ head: joint(state, 'head').slice(0, 12), matrices: [...entity.get(pose3D)!.matrices] })
+    const entity = state.world.queryFirst(poseComponent)!
+    expect(entity.get(clipComponent)!.layers[1]!.weight).toBe(walking ? 1 : 0)
+    samples.push({ head: joint(state, 'head').slice(0, 12), matrices: [...entity.get(poseComponent)!.matrices] })
   }
   return samples
 }

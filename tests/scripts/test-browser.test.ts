@@ -13,7 +13,7 @@ describe('pnpm test:browser:3d', () => {
       'packages/sample-3d/',
       'packages/worlds/',
       'packages/physics/',
-      'packages/characters-3d/',
+      'packages/characters/',
     ])
   })
 

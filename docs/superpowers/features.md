@@ -323,6 +323,8 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Drop three crates onto a tilemap and correct a late push | `packages/physics/tests/journeys/physics.spec.ts` | "a stack on a tilemap replays and rolls back to the Node hash" |
 | Slide across a tile block boundary | `packages/physics/tests/features/physics-2d/tiles.test.ts` | "a box slides across forty tiles without a seam or a hop" |
 | Read a scene and ignore distant planes | `packages/physics/tests/features/physics-2d/tiles.test.ts` | "the scene reads body2D, ignores far scenery and builds the same map from a file and a value" |
+| Build colliders for a named plane without a scene | `packages/physics/tests/features/physics-2d/tiles.test.ts` | "a standalone tilemap collides even when its layer names a plane" |
+| Explain why a saved world cannot load | `packages/physics/tests/features/physics-2d/world.test.ts` | "2D saves distinguish an unsupported format from damaged world data" |
 | Ride a moving platform | `packages/physics/tests/features/physics-2d/world.test.ts` | "a position-driven platform carries a crate in 2D" |
 | Find ground and sensors | `packages/physics/tests/features/physics-2d/world.test.ts` | "pixel queries see enabled layers, ground tags, rotated shapes and sorted sensors" |
 
@@ -331,6 +333,7 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Journey | Test file | Test |
 | --- | --- | --- |
 | Settle a spring with adjustable bounce | `packages/core/tests/features/maths/spring.test.ts` | "PHY-27 spring settles, bounces and repeats bit for bit" |
+| Read older body types in prefabs | `packages/physics/tests/features/bodies/position.test.ts` | "legacy prefab bodies and partial overrides upgrade before validation" |
 | Ride a moving platform | `packages/physics/tests/features/bodies/position.test.ts` | "a position-driven platform carries a crate in 3D" |
 | Hover over ramps and steps with a floating capsule | `packages/physics/tests/features/floating-capsule/hover.test.ts` | "PHY-31 slope follows the ramp and the nearest ray chooses the upper step" |
 | Accelerate, sprint and steer a capsule | `packages/physics/tests/features/movement/movement.test.ts` | "PHY-36 accelerate, stop, sprint and steer in the air" |

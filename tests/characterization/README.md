@@ -69,4 +69,4 @@ These are desktop software-renderer measurements. Real-device performance not me
 
 No body type spelling is covered by a bake digest or recorded state hash. The list of files retained for that reason is empty. The three JSON fixtures now use `static` in `3d/tests/fixtures/aim-range/scene.json`, `physics/tests/fixtures/wall-and-trigger/scene.json` and `worlds/tests/fixtures/play-room/room.json` under `packages`. The environment compiler also writes `static`.
 
-The old names remain in the component reader, its compatibility tests, the camera check for unparsed scenes and the older-content fixture. The [snapshot test](../../packages/physics/tests/features/bodies/position.test.ts) compares both spellings after stepping the same world.
+The old names remain in the scene and prefab file upgrade, its compatibility tests, the camera check for unparsed scenes and the older-content fixture. The [snapshot test](../../packages/physics/tests/features/bodies/position.test.ts) compares both spellings after stepping the same world.

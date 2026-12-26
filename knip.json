@@ -55,7 +55,7 @@
       "project": ["src/**/*.ts", "tests/**/*.ts"]
     },
     "packages/physics": {
-      "entry": ["src/{index,kinds,2d}.ts", "tests/**/*.test.ts", "tests/journeys/*.spec.ts", "tests/lib/bundles.ts"],
+      "entry": ["src/{index,kinds,2d}.ts", "tests/**/*.test.ts", "tests/journeys/*.spec.ts"],
       "project": ["src/**/*.ts", "tests/**/*.ts"]
     },
     "packages/3d": {

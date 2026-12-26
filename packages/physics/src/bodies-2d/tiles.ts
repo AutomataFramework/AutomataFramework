@@ -106,7 +106,7 @@ export function addTilemapColliders2D(
     if (!map.layers.some((layer) => layer.id === name)) throw Error(`No layer "${name}" in "${map.id}".`)
   for (const layer of map.layers) {
     if (!map.solid || (selected && !selected.includes(layer.id))) continue
-    if (layer.plane && live.planes?.find((plane) => plane.id === layer.plane)?.parallax !== 1) {
+    if (layer.plane && live.planes && live.planes.find((plane) => plane.id === layer.plane)?.parallax !== 1) {
       if (selected) throw Error(`Layer "${layer.id}" needs a plane with parallax 1 to collide.`)
       continue
     }

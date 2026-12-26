@@ -1,5 +1,5 @@
 import type { PhysicsSource } from '../world/world.ts'
-import { snapshot } from '../shared/snapshot.ts'
+import { loadSnapshot, snapshot } from '../shared/snapshot.ts'
 import { hostOf, group, sharedObject, type Module, type Simulation } from '@automataframework/core'
 import type { PhysicsEngine3D } from '../world/engine.ts'
 import { physics3D, type PhysicsSettings3D } from '../world/settings.ts'
@@ -17,19 +17,6 @@ function save(source: PhysicsSource): SavedPhysics3D {
   return { format: 1, ...saveWorld(source), ...structuredClone(saveTouches(source)) }
 }
 
-function load(source: PhysicsSource, saved: unknown) {
-  if (saved === null) return
-  if (!saved || typeof saved !== 'object' || !('format' in saved) || saved.format !== 1)
-    throw new Error('This is not a save this game can read.')
-  try {
-    const data = snapshot.parse(saved)
-    restoreWorld(source, data)
-    loadTouches(source, data)
-  } catch {
-    throw new Error('This save is damaged and cannot be read.')
-  }
-}
-
 export function physicsModule3D(
   engine: PhysicsEngine3D,
   settings: (simulation: Simulation) => PhysicsSettings3D = () => ({}),
@@ -45,7 +32,11 @@ export function physicsModule3D(
     load(saved, simulation) {
       const own = create(simulation)
       try {
-        load(own, saved)
+        loadSnapshot(saved, (value) => {
+          const data = snapshot.parse(value)
+          restoreWorld(own, data)
+          loadTouches(own, data)
+        })
         return own
       } catch (error) {
         stopWorld(own)

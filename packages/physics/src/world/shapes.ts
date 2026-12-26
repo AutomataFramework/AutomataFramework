@@ -75,16 +75,7 @@ export const readBody3D = (body: unknown) => bodySchema3D.parse(nameShapes(body)
 export type BodyDescription3D = z.input<typeof bodySchema3D>
 export type ShapeDescription3D = z.input<typeof shapeSchema3D>
 
-// Older scenes and partial prefab overrides use the original Rapier names.
-function upgradeBodyType(value: unknown) {
-  return value === 'fixed' ? 'static' : value === 'dynamic' ? 'rigidbody' : value
-}
 export const physicsComponents3D = Object.freeze({
-  body3D: bodySchema3D.safeExtend({
-    type: field(
-      z.preprocess((value: z.infer<typeof bodyFields.type>) => upgradeBodyType(value), bodyFields.type),
-      { label: 'Type' },
-    ),
-  }),
+  body3D: bodySchema3D,
   region3D: z.strictObject({ layer: properties.layer, mask: properties.mask }),
 })

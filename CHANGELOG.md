@@ -8,7 +8,7 @@
 - Use `static`, `rigidbody` and `kinematic` in both dimensions. Existing 3D scenes still load. In code, replace `fixed` with `static` and `dynamic` with `rigidbody`.
 - Move a platform to its next position with `moveBodyTo2D` or `moveBodyTo3D`. Set linear and angular damping independently on a 2D body.
 
-<!-- Public API: 000dc13f84ed7f30133d8e10388edd1917d61c900afe8628c6727b3f97a84f02 -->
+<!-- Public API: d7d656b1bbd13765f41e9fe0a4e7aebed52c3942b9e44045819fb2c815375f4a -->
 
 ### A-25k · Sprites in the world
 

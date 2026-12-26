@@ -1,3 +1,5 @@
+import { spritePool } from '../../sprites/pool.ts'
+import { spriteBatch } from '../../sprites/batch.ts'
 import { clamp } from '@automataframework/core'
 import type { GpuTexture, RenderOwner } from '@automataframework/core/render'
 import type { BufferGeometry } from 'three/webgpu'
@@ -9,6 +11,7 @@ import { textureWrap } from '../../draw/wrapping.ts'
 const white: TextureSource3D = { width: 1, height: 1, bytes: new Uint8Array(4).fill(255) }
 
 export function batchCache(owner: RenderOwner) {
+  const sprites = spritePool(owner)
   const lifetime = keeper3D(() => {})
   const rigid = new Map<object, BufferGeometry>()
   const skins = new Map<object, BufferGeometry>()
@@ -19,7 +22,10 @@ export function batchCache(owner: RenderOwner) {
     Float32Array | number,
     { texture: GpuTexture; pixels: Float32Array<ArrayBuffer>; used: boolean }
   >()
-  function geometry({ geometry: source, instances: rows }: Batch3D, splat: boolean, skinned: boolean) {
+  function geometry(batch: Batch3D, splat: boolean, skinned: boolean) {
+    const { geometry: source, instances: rows } = batch
+    const cards = spriteBatch.get(batch)
+    if (cards) return sprites.geometry(cards)
     if (rows) {
       const result = geometryFor(source, splat, skinned, rows)
       instances.push(result)
@@ -95,6 +101,7 @@ export function batchCache(owner: RenderOwner) {
     return held.texture
   }
   function begin() {
+    sprites.begin()
     for (const mesh of instances) mesh.dispose()
     instances.length = 0
   }
@@ -114,6 +121,7 @@ export function batchCache(owner: RenderOwner) {
     },
     destroy() {
       begin()
+      sprites.destroy()
       lifetime.close()
       for (const { texture } of records.values()) texture.destroy()
       records.clear()

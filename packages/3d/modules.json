@@ -39,6 +39,7 @@
   "shaders/modern/occlusion",
   "shaders/material",
   "surfaces",
+  "sprites",
   "motion",
   "draw",
   "figure-draw",

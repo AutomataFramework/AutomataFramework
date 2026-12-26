@@ -1,3 +1,5 @@
+import { spriteDraws } from '../sprites/submit.ts'
+import { hasSprites, joinSprites, spriteBatch } from '../sprites/batch.ts'
 import { figureOffset, batchFloats } from '../shaders/shared/layout.ts'
 import { loadFinishes, type Finish } from '../surfaces/finishes.ts'
 import { groupBoxes } from '../surfaces/instances.ts'
@@ -7,31 +9,18 @@ import { defaultShot3D } from '../cameras/camera.ts'
 import { type BatchStore3D, type Batch3D } from '../geometry/batches.ts'
 import type { DrawList3D, FigureBatch3D } from './list.ts'
 import { commands3D, sunlight } from './commands.ts'
-import { multiply3D, type Matrix4 } from '../geometry/matrix.ts'
+import { worldUniforms } from '../surfaces/world.ts'
+import { type Matrix4 } from '../geometry/matrix.ts'
 import { channels3D } from '../surfaces/surfaces.ts'
 import { meshSurface3D } from '../surfaces/mesh.ts'
 import { shapes3D } from './shapes.ts'
-// Parent scales and child rotations can shear a mesh. Transform its normals by the inverse transpose.
-function worldUniforms(world: Matrix4, projection: Matrix4, uniforms: Matrix4) {
-  multiply3D(projection, world, uniforms)
-  const normal = uniforms.subarray(figureOffset.normals, figureOffset.tint)
-  for (let column = 0; column < 3; column++) {
-    const a = ((column + 1) % 3) * 4,
-      b = ((column + 2) % 3) * 4
-    for (let row = 0; row < 3; row++) {
-      const first = (row + 1) % 3,
-        second = (row + 2) % 3
-      normal[column * 4 + row] = world[a + first]! * world[b + second]! - world[a + second]! * world[b + first]!
-    }
-  }
-  const determinant = world[0]! * normal[0]! + world[1]! * normal[1]! + world[2]! * normal[2]!
-  for (let index = 0; index < 12; index++) normal[index] = normal[index]! / determinant
-}
 export function drawing3D(renderer: Renderer, backend: BatchStore3D) {
   const surface = meshSurface3D(backend)
   const geometry = new Map<keyof typeof shapes3D, Batch3D['geometry']>()
   const models = modelStore3D(renderer, backend)
   const finishes = new Map<string, Finish>()
+  const images = new Map<string, import('../geometry/batches.ts').TextureSource3D>()
+  const sprite = spriteDraws(images, finishes)
   const pool: Batch3D[] = []
   const draws: Batch3D[] = []
   const drawing = renderer.shared(commands3D)
@@ -40,13 +29,14 @@ export function drawing3D(renderer: Renderer, backend: BatchStore3D) {
       options: Pick<Parameters<OpenStage>[0], 'read' | 'manifest'>,
       definitions?: Parameters<typeof loadFinishes>[2],
     ) {
-      await loadFinishes(options, finishes, definitions)
+      await loadFinishes(options, finishes, definitions, images)
       for (const finish of finishes.values()) if (finish.shading) drawing.shading.add(finish.shading)
       for (const [id, model] of await loadModels3D(backend, surface, options)) models.set(id, model)
     },
     begin() {
       drawing.slot = undefined
       drawing.contactPools.length = 0
+      drawing.sortingLayers = []
       drawing.count = 0
       drawing.anonymous.clear()
       drawing.shot = defaultShot3D
@@ -59,20 +49,32 @@ export function drawing3D(renderer: Renderer, backend: BatchStore3D) {
       const raw: Batch3D[] = []
       const boxes = groupBoxes(projection)
       let batches = 0
+      let sprites = false
       const faded: DrawList3D['faded'] = []
       for (let index = 0; index < drawing.count; index++) {
         const { shape, placement } = drawing.pool[index]!
+        if (typeof shape !== 'string' && 'sprite' in shape) {
+          sprites = true
+          const batch = sprite(shape, placement, index, drawing.sortingLayers, projection, drawing.light)
+          const cards = spriteBatch.get(batch)!
+          if (batch.shading === 'raw') raw.push(batch)
+          else if (cards.blend) fade([batch], 1, cards.items[0]!.owner)
+          else if (!joinSprites(draws.at(-1), batch)) draws.push(batch)
+          count('sprite3D')
+          continue
+        }
         const finish = placement.material ? finishes.get(placement.material) : undefined
         const shading = placement.shading ?? finish?.shading
         const weight = (placement.fade ?? 1) * (finish?.opacity ?? 1)
         if (weight <= 0) continue
         const group: Batch3D[] = shading === 'raw' ? raw : weight < 1 ? [] : draws
-        if (group !== draws && group !== raw) {
+        if (group !== draws && group !== raw) fade(group, weight, placement.owner ?? index + 1)
+        function fade(batchesToDraw: Batch3D[], opacity: number, owner: number) {
           faded.push({
             program: surface.program,
-            draws: group,
-            weight,
-            owner: placement.owner ?? index + 1,
+            draws: batchesToDraw,
+            weight: opacity,
+            owner,
             distance: length3D(subtract3D(placement.position3D, drawing.shot.position3D)),
           })
         }
@@ -143,7 +145,9 @@ export function drawing3D(renderer: Renderer, backend: BatchStore3D) {
       }
       boxes.finish()
       const solid = { program: surface.program, background: channels3D(drawing.background), draws }
-      return { projection, solid, faded, ...(raw.length && { raw }) }
+      const list = { projection, solid, faded, ...(raw.length && { raw }) }
+      if (sprites) hasSprites.set(list, true)
+      return list
     },
   }
 }

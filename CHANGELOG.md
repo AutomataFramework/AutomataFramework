@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-25k · Sprites in the world
+
+- Place a picture in metres with `drawSprite3D`, or add `sprite3D` to an object and play a core `clip2D` on an entity.
+- Choose a fixed plane or face the camera. Light a cutout, keep the picture unlit or preserve its display bytes with `raw`. Order blended sprites with the scene's optional `sortingLayers`.
+- Explore both looks in the [HD-2D night library](packages/3d/examples/hd2d/src/room.ts). Drag to move and tap to switch looks.
+
+<!-- Public API: 6e3c3aef6c22502d273740f4f66dae64fb92efea508fa1a71aaf175c7908090f -->
+
 ### A-25h · 2D terrains and paths
 
 - [Paint a meadow](packages/2d/README.md#paint-a-meadow) with side or corner rules. A stroke updates adjoining tiles across blocks.

@@ -1120,6 +1120,39 @@ exports[`blueprint3D editor schema 1`] = `
 
 exports[`prefab3D editor schema 1`] = `
 {
+  "$defs": {
+    "__schema0": {
+      "anyOf": [
+        {
+          "type": "string",
+        },
+        {
+          "type": "number",
+        },
+        {
+          "type": "boolean",
+        },
+        {
+          "type": "null",
+        },
+        {
+          "items": {
+            "$ref": "#/$defs/__schema0",
+          },
+          "type": "array",
+        },
+        {
+          "additionalProperties": {
+            "$ref": "#/$defs/__schema0",
+          },
+          "propertyNames": {
+            "type": "string",
+          },
+          "type": "object",
+        },
+      ],
+    },
+  },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "properties": {
@@ -3309,6 +3342,208 @@ exports[`prefab3D editor schema 1`] = `
                 },
                 "type": "object",
               },
+              "sprite3D": {
+                "additionalProperties": false,
+                "properties": {
+                  "alpha": {
+                    "maximum": 1,
+                    "minimum": 0,
+                    "type": "number",
+                    "x-automata": {
+                      "label": "Opacity",
+                      "unit": "share",
+                    },
+                  },
+                  "billboard": {
+                    "enum": [
+                      "free",
+                      "y",
+                      "camera",
+                    ],
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Facing",
+                    },
+                  },
+                  "castsShadow": {
+                    "type": "boolean",
+                    "x-automata": {
+                      "label": "Cast a shadow",
+                    },
+                  },
+                  "colour": {
+                    "pattern": "^#[\\da-fA-F]{6}$",
+                    "type": "string",
+                    "x-automata": {
+                      "control": "colour",
+                      "label": "Tint",
+                    },
+                  },
+                  "cutout": {
+                    "maximum": 1,
+                    "minimum": 0,
+                    "type": "number",
+                    "x-automata": {
+                      "label": "Cutout threshold",
+                      "unit": "share",
+                    },
+                  },
+                  "filter": {
+                    "enum": [
+                      "nearest",
+                      "linear",
+                    ],
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Texture filter",
+                    },
+                  },
+                  "flipX": {
+                    "type": "boolean",
+                    "x-automata": {
+                      "label": "Flip horizontally",
+                    },
+                  },
+                  "flipY": {
+                    "type": "boolean",
+                    "x-automata": {
+                      "label": "Flip vertically",
+                    },
+                  },
+                  "frame": {
+                    "maximum": 9007199254740991,
+                    "minimum": -9007199254740991,
+                    "type": "integer",
+                    "x-automata": {
+                      "label": "Atlas frame",
+                      "unitless": "Frame index starting at zero",
+                    },
+                  },
+                  "material": {
+                    "pattern": "^[a-z][a-z0-9-]*$",
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Material",
+                      "reference": "material3D",
+                    },
+                  },
+                  "normalMap": {
+                    "pattern": "^[a-z][a-z0-9-]*$",
+                    "type": "string",
+                    "x-automata": {
+                      "control": "asset",
+                      "label": "Normals",
+                      "reference": "image",
+                    },
+                  },
+                  "order": {
+                    "type": "number",
+                    "x-automata": {
+                      "label": "Draw order",
+                      "unitless": "Lower values draw first",
+                    },
+                  },
+                  "owner": {
+                    "maximum": 65535,
+                    "minimum": 0,
+                    "type": "integer",
+                    "x-automata": {
+                      "label": "Owner",
+                      "unitless": "Picking identifier",
+                    },
+                  },
+                  "params": {
+                    "additionalProperties": {
+                      "$ref": "#/$defs/__schema0",
+                      "x-automata": {
+                        "label": "Shader parameter",
+                        "unitless": "Defined by the shader",
+                      },
+                    },
+                    "propertyNames": {
+                      "type": "string",
+                    },
+                    "type": "object",
+                  },
+                  "picture": {
+                    "pattern": "^[a-z][a-z0-9-]*$",
+                    "type": "string",
+                    "x-automata": {
+                      "control": "asset",
+                      "label": "Picture",
+                      "reference": "image",
+                    },
+                  },
+                  "pivot": {
+                    "items": false,
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "prefixItems": [
+                      {
+                        "maximum": 1,
+                        "minimum": 0,
+                        "type": "number",
+                      },
+                      {
+                        "maximum": 1,
+                        "minimum": 0,
+                        "type": "number",
+                      },
+                    ],
+                    "type": "array",
+                    "x-automata": {
+                      "control": "vector2D",
+                      "label": "Pivot",
+                      "unit": "share",
+                    },
+                  },
+                  "pixelsPerUnit": {
+                    "exclusiveMinimum": 0,
+                    "type": "number",
+                    "x-automata": {
+                      "label": "Picture density",
+                      "unitless": "Picture pixels per metre",
+                    },
+                  },
+                  "scale": {
+                    "type": "number",
+                    "x-automata": {
+                      "label": "Scale",
+                      "unitless": "Multiplier of the picture size",
+                    },
+                  },
+                  "shader": {
+                    "pattern": "^[a-z][a-z0-9-]*$",
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Shader",
+                      "reference": "shader",
+                    },
+                  },
+                  "shading": {
+                    "enum": [
+                      "lit",
+                      "unlit",
+                      "raw",
+                    ],
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Shading",
+                    },
+                  },
+                  "sortingLayer": {
+                    "pattern": "^[a-z][a-z0-9-]*$",
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Sorting layer",
+                    },
+                  },
+                },
+                "required": [
+                  "picture",
+                ],
+                "type": "object",
+              },
               "start3D": {
                 "additionalProperties": false,
                 "properties": {
@@ -5349,6 +5584,205 @@ exports[`prefab3D editor schema 1`] = `
                           "type": "array",
                           "x-automata": {
                             "label": "Meets layers",
+                          },
+                        },
+                      },
+                      "type": "object",
+                    },
+                    "sprite3D": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "alpha": {
+                          "maximum": 1,
+                          "minimum": 0,
+                          "type": "number",
+                          "x-automata": {
+                            "label": "Opacity",
+                            "unit": "share",
+                          },
+                        },
+                        "billboard": {
+                          "enum": [
+                            "free",
+                            "y",
+                            "camera",
+                          ],
+                          "type": "string",
+                          "x-automata": {
+                            "label": "Facing",
+                          },
+                        },
+                        "castsShadow": {
+                          "type": "boolean",
+                          "x-automata": {
+                            "label": "Cast a shadow",
+                          },
+                        },
+                        "colour": {
+                          "pattern": "^#[\\da-fA-F]{6}$",
+                          "type": "string",
+                          "x-automata": {
+                            "control": "colour",
+                            "label": "Tint",
+                          },
+                        },
+                        "cutout": {
+                          "maximum": 1,
+                          "minimum": 0,
+                          "type": "number",
+                          "x-automata": {
+                            "label": "Cutout threshold",
+                            "unit": "share",
+                          },
+                        },
+                        "filter": {
+                          "enum": [
+                            "nearest",
+                            "linear",
+                          ],
+                          "type": "string",
+                          "x-automata": {
+                            "label": "Texture filter",
+                          },
+                        },
+                        "flipX": {
+                          "type": "boolean",
+                          "x-automata": {
+                            "label": "Flip horizontally",
+                          },
+                        },
+                        "flipY": {
+                          "type": "boolean",
+                          "x-automata": {
+                            "label": "Flip vertically",
+                          },
+                        },
+                        "frame": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer",
+                          "x-automata": {
+                            "label": "Atlas frame",
+                            "unitless": "Frame index starting at zero",
+                          },
+                        },
+                        "material": {
+                          "pattern": "^[a-z][a-z0-9-]*$",
+                          "type": "string",
+                          "x-automata": {
+                            "label": "Material",
+                            "reference": "material3D",
+                          },
+                        },
+                        "normalMap": {
+                          "pattern": "^[a-z][a-z0-9-]*$",
+                          "type": "string",
+                          "x-automata": {
+                            "control": "asset",
+                            "label": "Normals",
+                            "reference": "image",
+                          },
+                        },
+                        "order": {
+                          "type": "number",
+                          "x-automata": {
+                            "label": "Draw order",
+                            "unitless": "Lower values draw first",
+                          },
+                        },
+                        "owner": {
+                          "maximum": 65535,
+                          "minimum": 0,
+                          "type": "integer",
+                          "x-automata": {
+                            "label": "Owner",
+                            "unitless": "Picking identifier",
+                          },
+                        },
+                        "params": {
+                          "additionalProperties": {
+                            "$ref": "#/$defs/__schema0",
+                            "x-automata": {
+                              "label": "Shader parameter",
+                              "unitless": "Defined by the shader",
+                            },
+                          },
+                          "propertyNames": {
+                            "type": "string",
+                          },
+                          "type": "object",
+                        },
+                        "picture": {
+                          "pattern": "^[a-z][a-z0-9-]*$",
+                          "type": "string",
+                          "x-automata": {
+                            "control": "asset",
+                            "label": "Picture",
+                            "reference": "image",
+                          },
+                        },
+                        "pivot": {
+                          "items": false,
+                          "maxItems": 2,
+                          "minItems": 2,
+                          "prefixItems": [
+                            {
+                              "maximum": 1,
+                              "minimum": 0,
+                              "type": "number",
+                            },
+                            {
+                              "maximum": 1,
+                              "minimum": 0,
+                              "type": "number",
+                            },
+                          ],
+                          "type": "array",
+                          "x-automata": {
+                            "control": "vector2D",
+                            "label": "Pivot",
+                            "unit": "share",
+                          },
+                        },
+                        "pixelsPerUnit": {
+                          "exclusiveMinimum": 0,
+                          "type": "number",
+                          "x-automata": {
+                            "label": "Picture density",
+                            "unitless": "Picture pixels per metre",
+                          },
+                        },
+                        "scale": {
+                          "type": "number",
+                          "x-automata": {
+                            "label": "Scale",
+                            "unitless": "Multiplier of the picture size",
+                          },
+                        },
+                        "shader": {
+                          "pattern": "^[a-z][a-z0-9-]*$",
+                          "type": "string",
+                          "x-automata": {
+                            "label": "Shader",
+                            "reference": "shader",
+                          },
+                        },
+                        "shading": {
+                          "enum": [
+                            "lit",
+                            "unlit",
+                            "raw",
+                          ],
+                          "type": "string",
+                          "x-automata": {
+                            "label": "Shading",
+                          },
+                        },
+                        "sortingLayer": {
+                          "pattern": "^[a-z][a-z0-9-]*$",
+                          "type": "string",
+                          "x-automata": {
+                            "label": "Sorting layer",
                           },
                         },
                       },

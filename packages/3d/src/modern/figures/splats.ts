@@ -1,3 +1,5 @@
+import { spriteBatch } from '../../sprites/batch.ts'
+import { modernSprite } from '../../shaders/modern/figures/sprite.ts'
 import { figureOffset } from '../../shaders/shared/layout.ts'
 import { splatOffset } from '../../shaders/modern/figures/layout.ts'
 import { origin3D, splatLod3D } from '../../figure-draw/render/shared.ts'
@@ -27,6 +29,16 @@ export function figures3D(settings: ModernSettings3D, bindProbes = settings.bind
     const root = origin3D(frame.projection, batch)
     const data = figureData3D(batch, frame.projection, root, settings, opacity, bindProbes)
 
+    const cards = spriteBatch.get(batch)
+    if (cards)
+      return {
+        batch,
+        vertices: geometry.vertices,
+        data,
+        shader: modernSprite,
+        image: albedo(batch.picture),
+        blend: cards.blend,
+      }
     if (splat && !batch.joints) {
       data[splatOffset.sky] = settings.splatSky ?? 0
       data[splatOffset.transmission] = 0.8 * data[splatOffset.sky]!

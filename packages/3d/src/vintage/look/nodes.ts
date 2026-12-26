@@ -1,3 +1,4 @@
+import { vintageSprite } from '../../shaders/vintage/figures/sprite.ts'
 import { figureOffset } from '../../shaders/shared/layout.ts'
 import { vintageLightRows } from '../../shaders/vintage/light/layout.ts'
 import { screenOffset } from '../../shaders/vintage/screen/layout.ts'
@@ -22,7 +23,7 @@ import type { Command3D } from '../scene/scene.ts'
 import { rain3D } from '../scene/rain.ts'
 import { meshPool, batchStencil, stencilMesh, clipTransform } from '../../figure-draw/render/geometry.ts'
 
-export const sources = [vintageScene, vintageDecal, vintageMesh, vintageSplat, vintageRain] as const
+export const sources = [vintageSprite, vintageScene, vintageDecal, vintageMesh, vintageSplat, vintageRain] as const
 
 export function vintageNodes(
   owner: RenderOwner,
@@ -91,7 +92,7 @@ export function vintageNodes(
       for (const index of [2, 6, 10, 14]) view[index] = (view[index]! + view[index + 1]!) * 0.5
       const projection = clipTransform(view, renderer.coordinateSystem)
       function submit(command: Command3D) {
-        const { geometry, source, inputs, id, features: surfaceFeatures = [] } = cache.bind(command)
+        const { geometry, source, inputs, id, castsShadow, features: surfaceFeatures = [] } = cache.bind(command)
         const draw = command.data.slice()
         draw.set(clipTransform(draw, renderer.coordinateSystem))
         const bindings: Record<string, import('@automataframework/core/render').InputValue> = {
@@ -112,9 +113,12 @@ export function vintageNodes(
         setOwner(mesh, id)
         const valuesForDraw = Object.fromEntries(program.inputs.map(({ name }) => [name, bindings[name]!]))
         setInputs(mesh, valuesForDraw)
-        if (!command.blend && source.features.includes('DEPTH_ONLY')) {
+        if (castsShadow !== false && !command.blend && source.features.includes('DEPTH_ONLY')) {
           const depth = owner.programs.program(source, {
-            features: ['DEPTH_ONLY', ...surfaceFeatures.filter((feature) => feature === 'INSTANCES')],
+            features: [
+              'DEPTH_ONLY',
+              ...surfaceFeatures.filter((feature) => feature === 'INSTANCES' || feature === 'LINEAR'),
+            ],
           })
           const caster = shadows.add(geometry, depth.material)
           // Shadow casters keep the depth sort used by the recorded Vintage pass.

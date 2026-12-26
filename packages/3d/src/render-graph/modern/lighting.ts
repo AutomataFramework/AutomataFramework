@@ -34,6 +34,7 @@ function probeRows(draw: Float32Array, reduced: Float32Array) {
 }
 
 type Surface = {
+  castsShadow?: boolean
   stencil?: import('../../materials/material.ts').StencilState3D | undefined
   geometry: BufferGeometry
   id: number
@@ -102,6 +103,7 @@ function surfaces(owner: RenderOwner, settings: LightingSettings, view: View, la
   const prepared: (Surface | undefined)[] = []
   const refresh: (() => void)[] = []
   function visible(index: number) {
+    if (layer !== undefined && view.surfaces[index]?.castsShadow === false) return
     if (layer !== undefined && view.casters && !view.casters(index, layer)) return
     return view.surfaces[index]
   }
@@ -135,7 +137,7 @@ function surfaces(owner: RenderOwner, settings: LightingSettings, view: View, la
       const { geometry, inputs, id, features, stencil, source = modernScene } = surface
       const choice = forwardChoice(settings, source, layer !== undefined)
       for (const feature of features ?? [])
-        if (layer === undefined || feature === 'INSTANCES') choice.features.push(feature)
+        if (layer === undefined || feature === 'INSTANCES' || feature === 'LINEAR') choice.features.push(feature)
       if (view.deband && layer === undefined && !choice.features.includes('HDR')) choice.features.push('DEBAND')
       const program = owner.programs.program(source, choice, layer === undefined && stencil ? { stencil } : {})
       const mesh = pool.add(geometry, program.material)

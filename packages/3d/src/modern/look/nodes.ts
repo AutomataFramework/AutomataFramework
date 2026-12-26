@@ -1,3 +1,4 @@
+import { modernSprite } from '../../shaders/modern/figures/sprite.ts'
 import { figureOffset, floatsPerRow } from '../../shaders/shared/layout.ts'
 import { drawView, filmLength, filmOffset } from '../../shaders/modern/frame/layout.ts'
 import { materialOffset } from '../../shaders/modern/lighting/layout.ts'
@@ -25,7 +26,7 @@ import { neutral3D } from '../baked-light/atlas.ts'
 import { probeBinding3D, irradianceVolume3D } from '../baked-light/field.ts'
 import type { Command3D } from '../pbr/vertices.ts'
 
-export const sources = [modernScene, modernMesh, modernSplat, modernPond] as const
+export const sources = [modernSprite, modernScene, modernMesh, modernSplat, modernPond] as const
 
 // An absent normal map must leave the interpolated normal unchanged.
 const flatNormal = { width: 1, height: 1, bytes: new Uint8Array([128, 128, 255, 255]) }

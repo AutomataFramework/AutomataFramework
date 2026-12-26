@@ -1,3 +1,5 @@
+import { hasSprites } from '../sprites/batch.ts'
+import { spriteView } from './geometry/sprites.ts'
 import { applyStencil } from '@automataframework/core/render'
 import { Timer, GPUTimer, NodeMaterial, QuadMesh, RenderPipeline, type ComputeNode } from 'three/webgpu'
 import { texture } from 'three/tsl'
@@ -237,6 +239,7 @@ export function buildGraph(
       },
       run(frame: FrameView3D) {
         if (destroyed) throw Error('This render graph was destroyed.')
+        if (hasSprites.get(frame.draws)) spriteView(frame.draws, frame.camera)
         const previous = renderer.getRenderTarget()
         try {
           // The first render can advance the library clock and rotate history targets.

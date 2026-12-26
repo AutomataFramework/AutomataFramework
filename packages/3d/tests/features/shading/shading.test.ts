@@ -74,6 +74,7 @@ test('S30 the draw and scene component win over the file and a pooled draw forge
 test('S30 warms only the shading variants named by the game', async () => {
   using host = createSimulationHost()
   const renderer = fixtureRenderer(host)
+  const sprites: import('@automataframework/core').QuadOptions[] = []
   async function list(...named: Shading[]) {
     let entries: PipelineManifest['entries'] = []
     const owner = {
@@ -85,7 +86,7 @@ test('S30 warms only the shading variants named by the game', async () => {
         },
       },
     } as unknown as RenderOwner
-    await warmLooks(owner, renderer, [...modern, ...vintage], [], new Set(named))
+    await warmLooks(owner, renderer, [...modern, ...vintage], [], new Set(named), sprites)
     return entries
   }
   const baseline = await list()
@@ -100,6 +101,26 @@ test('S30 warms only the shading variants named by the game', async () => {
   const raw = (await list('raw')).filter((entry) => entry.choice?.features?.includes('RAW'))
   expect(new Set(raw.map((entry) => entry.source))).toEqual(new Set(['plain mesh', 'plain splat']))
   for (const entry of raw) expect(entry.state?.depth).toEqual({ test: false, write: false })
+  sprites.push(
+    { shading: 'lit', castsShadow: true },
+    { shading: 'raw' },
+    { shading: 'unlit', filter: 'linear', cutout: 0 },
+  )
+  const programs = (await list()).filter((entry) => entry.source.endsWith(' sprite'))
+  expect(new Set(programs.map((entry) => entry.source))).toEqual(
+    new Set(['plain sprite', 'vintage sprite', 'modern sprite']),
+  )
+  expect(programs.every((entry) => entry.geometry === 'sprite2D')).toBe(true)
+  for (const entry of programs) {
+    const features = entry.choice?.features ?? []
+    if (features.includes('LINEAR')) {
+      const plain = entry.source === 'plain sprite'
+      const colour = features.includes('HDR') ? 'rgba16float' : 'rgba8unorm'
+      expect(entry.targets).toEqual(plain ? [colour] : [colour, 'depth24plus'])
+      expect(entry.state?.depth).toEqual({ test: !plain, write: false })
+    }
+    if (features.includes('DEPTH_ONLY')) expect(features).toEqual(['DEPTH_ONLY'])
+  }
 })
 
 test('K-59 preserves the 22 preset files and every A-24d program hash', () => {
@@ -112,9 +133,14 @@ test('K-59 preserves the 22 preset files and every A-24d program hash', () => {
   for (const name of names) files.update(readFileSync(folder + name, 'utf8').replaceAll('\r\n', '\n'))
   expect(files.digest('hex')).toBe('d0f997dafead747a892bf1b8c6bffe2c321409ca8c05319a8ddf31d3cd23ba63')
   const records = JSON.parse(readFileSync('tests/characterization/shaders-a-24d.snap', 'utf8')) as string[]
-  const added = records.filter((row) => row.includes(' | quadCard | CUTOUT |'))
+  const previous = records.filter((row) => !/ \| (plain|vintage|modern) sprite \| /.test(row))
+  expect(previous).toHaveLength(401)
+  expect(createHash('sha256').update(previous.join('\n')).digest('hex')).toBe(
+    '767748fc76fde5082b8dda29f0b19dfcb748c922308b5a2be03b60097a95e277',
+  )
+  const added = previous.filter((row) => row.includes(' | quadCard | CUTOUT |'))
   expect(added).toHaveLength(4)
-  const old = records
+  const old = previous
     .filter((row) => !added.includes(row) && !/UNLIT|RAW|INSTANCES/.test(row))
     .map((row) => row.replace(' | quadCard | ', ' | sprite card 2D | '))
   expect(old).toHaveLength(245)

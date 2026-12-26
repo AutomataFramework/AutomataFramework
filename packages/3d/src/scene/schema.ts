@@ -1,3 +1,4 @@
+import { spriteComponent, sortingLayers } from './sprite.ts'
 import {
   type ContentKind,
   changeEach,
@@ -21,6 +22,7 @@ function sceneShape(components: Record<string, zod.ZodType>) {
   const objects = objectsOf(components)
   return zod.strictObject({
     ...envelope('scene3D', 2, id),
+    sortingLayers,
     prefabs: zod.record(id, zod.strictObject({ objects })).default({}),
     objects,
   })
@@ -77,7 +79,12 @@ function explain(issue: zod.core.$ZodIssue, file: unknown) {
   return { path: [...path, key], ...invalid(key, 'Remove the unknown field.') }
 }
 export function sceneKind3D(options: Options = {}): ContentKind<Scene3D> {
-  const components = { material3D: materialComponent, ...options.components, light3D: lightSchema3D }
+  const components = {
+    sprite3D: spriteComponent,
+    material3D: materialComponent,
+    ...options.components,
+    light3D: lightSchema3D,
+  }
   return kind<Scene3D>({
     name: 'scene3D',
     format: 2,
@@ -90,7 +97,12 @@ export function sceneKind3D(options: Options = {}): ContentKind<Scene3D> {
   })
 }
 export function prefabKind3D(options: Options = {}): ContentKind<Prefab3D> {
-  const components = { material3D: materialComponent, ...options.components, light3D: lightSchema3D }
+  const components = {
+    sprite3D: spriteComponent,
+    material3D: materialComponent,
+    ...options.components,
+    light3D: lightSchema3D,
+  }
   return kind<Prefab3D>({
     name: 'prefab3D',
     format: 1,

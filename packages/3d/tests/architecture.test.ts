@@ -70,6 +70,7 @@ const sceneParts = new Set([
 const bakeParts = new Set(['bake', 'bake-write'])
 const drawingParts = new Set([
   'surfaces',
+  'sprites',
   'motion',
   'draw',
   'material-draw',
@@ -132,7 +133,7 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
         const path = resolve(dirname(file), name)
         const target = domain(path)
         if (look) {
-          const entry = ['stage', 'module', 'figure-draw'].includes(target)
+          const entry = ['stage', 'module', 'figure-draw', 'sprites'].includes(target)
             ? relative(source, path).split(sep).join('/')
             : target
           expect(
@@ -146,6 +147,7 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
               'shaders',
               'look',
               'appearance',
+              'sprites/batch.ts',
               'figure-draw/render/geometry.ts',
               'look-definition',
               'figure-draw/render/shared.ts',

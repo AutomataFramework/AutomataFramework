@@ -31,6 +31,7 @@ test('module2D brackets game and module drawings and registers the three picture
       },
     })
     .build()
+  expect(plan.kinds.has('emitter')).toBe(true)
   expect([...plan.traits.keys()].slice(0, 4)).toEqual(['position2D', 'subjectName', 'inScene', 'runningScene'])
   expect([...plan.traits.values()].slice(4)).toEqual([sprite2D, shape2D, label2D])
   expect(plan.order.onPrepare).toEqual(['begin 2D', 'floor', 'draw entities 2D', 'clouds'])

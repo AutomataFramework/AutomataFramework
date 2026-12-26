@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### A-25f · Repeat a particle burst at any tick
+
+- Move each `effects3D.particles` entry to its own [emitter file](docs/examples/sparks.json). Supply all fields except the optional repeat interval and file UID. Rename `colors` to `colours` and write `direction` as three numbers.
+- Use `particlesAt2D` or `particlesAt3D` with the start tick, `state.tick` and renderer progress. Each returns the live particles at that instant, including overlapping bursts. Set `material` to an image id in 2D or a `material3D` id in 3D.
+
+<!-- Public API: 07273668618fbdb7619c641ebc22a91a0996872c672559e47182f8beb3b3ed8c -->
+
 ### Journal glyphs and theme fonts
 
 - Use a text glyph such as `◇` for a journal find without listing an image asset.

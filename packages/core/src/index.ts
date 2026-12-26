@@ -21,6 +21,9 @@ import { controlsKind } from './input/control-bindings-schema.ts'
 import { rulesKind, rulesSchema } from './rules/schema.ts'
 import { sound } from './audio/sound.ts'
 export { sound, type SoundFile, type SoundVoice } from './audio/sound.ts'
+import { emitter } from './emitters/schema.ts'
+export { emitter, type Emitter } from './emitters/schema.ts'
+export { particlesAt2D, particlesAt3D, type EmitterTime, type ParticleLook } from './emitters/particles.ts'
 import { palette } from './kinds/palette.ts'
 import { pipelines } from './pipelines/schema.ts'
 import { shader } from './pipelines/shader-file.ts'
@@ -118,6 +121,7 @@ export type { Content, Entry, LoadOptions, Read } from './content/load-game-cont
 export const coreKinds = {
   manifest: manifestKind,
   palette,
+  emitter,
   sound,
   pipelines,
   shader,

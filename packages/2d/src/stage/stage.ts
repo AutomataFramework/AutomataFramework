@@ -43,7 +43,7 @@ export function module2D(options: ModuleOptions2D = {}): Module {
     name: '2d',
     build(engine) {
       engine
-        .kinds(scene2D, coreKinds.pipelines)
+        .kinds(scene2D, coreKinds.emitter, coreKinds.pipelines)
         .traits(sprite2D, shape2D, label2D)
         .shared(stage2D, ...(subjects?.keys ?? []))
         .subjects(...(subjects ? [subjects.finder] : []))

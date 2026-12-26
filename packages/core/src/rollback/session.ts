@@ -1,7 +1,7 @@
 import type { createLoadBoundary } from '../requests/load.ts'
 import { type SimulationHost, createSimulationHost } from '../world/host.ts'
 import { type Game, type Playable, type PlayerInput, type Start, gameRun, playable, newState } from '../runtime/game.ts'
-import { startingPlayers } from '../simulation/input.ts'
+import { startingPlayers } from '../input-frame/input.ts'
 import { step } from '../runtime/tick.ts'
 import { hashSerialized } from '../replay/hash.ts'
 import { type Memento, mementoOf, restoreMemento } from '../replay/memento.ts'
@@ -90,7 +90,7 @@ function session<GameState>(game: Playable<GameState>, start: Start, options: Ro
     ring.save(mementoOf(state, own))
     const simulation = gameRun(playable(game, own), state).simulation
     loads?.predict(simulation, state.tick)
-    collectEffects(simulation, tick, ring.frame(tick).seen, tick < silentUntil ? undefined : options.effects)
+    collectEffects(simulation, tick, ring.frame(tick), tick < silentUntil ? undefined : options.effects)
   }
 
   function reconcile() {

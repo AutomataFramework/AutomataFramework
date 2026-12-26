@@ -3,7 +3,14 @@ import { serverMessage, type ServerMessage } from '../src/protocol.ts'
 
 export const input = { down: ['jump'], sticks: { move: [-1, 0.5] as [number, number] }, early: { jump: 3 } }
 export const inputs = (from: number) => ({ type: 'inputs' as const, from, list: [input], at: from - 2 })
-export const saved = (tick: number) => ({ tick, state: { tick, game: { score: 42 } }, now: [input], presses: [{}] })
+export const saved = (tick: number) => ({
+  tick,
+  state: { tick, game: { score: 42 } },
+  now: [input],
+  frozenPresses: [],
+  frozenCommands: [],
+  presses: [{}],
+})
 
 export function setup() {
   let time = 0

@@ -1,6 +1,8 @@
 import {
   type Entity,
   type Renderer,
+  feelParticles,
+  particlesAt2D,
   type QuadOptions,
   clipPicture2D,
   type SimulationView,
@@ -13,7 +15,7 @@ import {
 import { drawCircle2D, drawRect2D } from './shapes.ts'
 import { drawOnPlane2D } from '../renderer/renderer.ts'
 import { placeOf } from '../renderer/position.ts'
-import { drawSpriteAt } from './sprites.ts'
+import { drawSpriteAt, drawSprite2D } from './sprites.ts'
 import { drawText2D } from './text.ts'
 
 /**
@@ -73,4 +75,14 @@ function drawEntity(simulation: SimulationView, renderer: Renderer, entity: Enti
   }
 }
 
-export const drawSet2D = group<PrepareSystem>('draw entities 2D', [drawEntities2D])
+export const drawSet2D = group<PrepareSystem>('draw entities 2D', [
+  drawEntities2D,
+  (_view, renderer) => {
+    for (const { file, time, impact } of feelParticles(renderer)) {
+      const origin = impact.position2D
+      if (!origin) continue
+      for (const { position2D: offset2D, size } of particlesAt2D(file, time))
+        drawSprite2D(renderer, file.material, origin.x + offset2D.x, origin.y + offset2D.y, { scale: size })
+    }
+  },
+])

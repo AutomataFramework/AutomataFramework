@@ -2,7 +2,7 @@ import { createHistory } from './history.ts'
 import { alphabet, clientMessage, limits, type ClientMessage, type Relay, type ServerMessage } from './protocol.ts'
 
 const legacyProtocol = 1
-const barrierProtocol = 2
+const barrierProtocol = 3
 const desyncSplitLimit = 3
 const readyCountdownMs = 3000
 const millisecondsPerSecond = 1000

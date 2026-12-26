@@ -1,25 +1,25 @@
 import { expect, test } from 'bun:test'
-import { createFeel } from '../../../src/feedback/feel/feel.ts'
+import { createFeelDisplay } from '../../../src/feedback/feel/feel.ts'
 
 const full = { shakeStrength: 100, motion: 0, hitFlash: true } as const
 
-test('A23: trauma adds, caps at one and decays quadratically to rest by half a second', () => {
-  const feel = createFeel()
-  const shake = { type: 'shake', strength: 0.6 } as const
-  feel.add([shake], 0)
-  expect(feel.frame(0, 0, full).x).toBeCloseTo(8 * 0.6 ** 2)
-  feel.add([shake, shake], 50)
+test('A23: one tick takes the strongest shake and trauma decays quadratically', () => {
+  const feel = createFeelDisplay()
+  feel.add(
+    [0.2, 0.4, 0.3].map((strength) => ({ type: 'shake', strength })),
+    0,
+  )
   for (const shakeStrength of [0, 100, 200]) {
     const options = { ...full, shakeStrength }
-    expect(feel.frame(50, 0, options).x).toBe((8 * shakeStrength) / 100)
-    const { x, y } = feel.frame(300, 0, options)
-    expect(Math.hypot(x, y)).toBeCloseTo((2 * shakeStrength) / 100)
+    expect(feel.frame(0, 0, options).x).toBeCloseTo((8 * 0.4 ** 2 * shakeStrength) / 100)
+    const { x, y } = feel.frame(100, 0, options)
+    expect(Math.hypot(x, y)).toBeCloseTo((8 * 0.2 ** 2 * shakeStrength) / 100)
   }
-  expect(feel.frame(550, 0, full).running).toBe(false)
+  expect(feel.frame(200, 0, full).running).toBe(false)
 })
 
 test('A24: Less halves movement and light, None removes them, Hit flash controls only light', () => {
-  const feel = createFeel()
+  const feel = createFeelDisplay()
   feel.add(
     [
       { type: 'death', at: 10, ticks: 150 },
@@ -42,7 +42,7 @@ test('A24: Less halves movement and light, None removes them, Hit flash controls
 })
 
 test('A25: a stronger hit changes the band without restarting the fade or relighting a dark edge', () => {
-  const feel = createFeel()
+  const feel = createFeelDisplay()
   const flash = (now: number, strength: number) => {
     feel.add([{ type: 'flash', strength }], now)
     return feel.frame(now, 0, full)
@@ -52,4 +52,14 @@ test('A25: a stronger hit changes the band without restarting the fade or religh
   expect(flash(225, 0.1).flash).toBe(0.25)
   expect(flash(320, 1).flash).toBe(0)
   expect(flash(334, 0.5)).toMatchObject({ band: 9, flash: 0.5 })
+})
+
+test('a directional kick follows camera strength and reduced motion', () => {
+  const display = createFeelDisplay()
+  display.add([{ type: 'kick', strength: 0.01, direction: [1, 0, 0] }], 0)
+  expect(display.frame(0, 0, full, false, 400).x).toBe(4)
+  expect(display.frame(0, 0, { ...full, motion: 1 }, false, 400).x).toBe(2)
+  expect(display.frame(0, 0, { ...full, motion: 2 }, false, 400).x).toBe(0)
+  expect(display.frame(0, 0, { ...full, shakeStrength: 0 }, false, 400).x).toBe(0)
+  expect(display.frame(150, 0, full, false, 400).running).toBe(false)
 })

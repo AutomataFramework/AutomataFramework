@@ -1,3 +1,4 @@
+import { gameTick, frozen } from '../numbers/timers.ts'
 import { Events } from '../engine/keys.ts'
 import type { Simulation, SimulationState } from '../engine/types.ts'
 import { eases } from '../numbers/eases.ts'
@@ -7,7 +8,6 @@ import { slotOf, targetKey, targetName } from './targets.ts'
 type Moving = Omit<TweenItem, 'id'>
 
 /** Hitstop holds the game tick still, so everything that moves by it stands still too. */
-const gameTick = ({ tick, pace }: SimulationState) => tick - (pace?.frozenTicks ?? 0)
 
 /** Each track with the tick it starts on. */
 const tracksOf = ({ start, tracks }: Omit<TimelineItem, 'id'>): Moving[] =>
@@ -114,7 +114,7 @@ function move(simulation: Simulation, item: Moving, now: number) {
  */
 export function advanceTweens(simulation: Simulation, advanced: Set<object>): void {
   const { state } = simulation
-  if (state.tick < (state.pace?.frozenUntil ?? 0)) return // A held game tick must not fire its markers again.
+  if (frozen(state)) return // A held game tick must not fire its markers again.
   const now = gameTick(state)
   for (;;) {
     const tweens = state.tweens?.tweens.filter((item) => !advanced.has(item)) ?? []

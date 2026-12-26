@@ -1,3 +1,4 @@
+import { gameTick } from '@automataframework/core'
 import { module3D, plainLook3D } from '@automataframework/3d'
 import { spawnKeeper, animateKeeper } from './features/player/figure.ts'
 import { defineGame, sharedAtom, type Simulation } from '@automataframework/core'
@@ -56,7 +57,7 @@ export function lanternYard(engine: PhysicsEngine3D) {
           // Physics, world rules and animation update their arguments in place.
           const next = structuredClone(state.game) as Yard
           const player = next.capsule
-          walk(simulation, player, next.camera.yaw, state.tick, options)
+          walk(simulation, player, next.camera.yaw, gameTick(state), options)
           updateWorldPlay3D(
             simulation,
             next.play,
@@ -70,7 +71,7 @@ export function lanternYard(engine: PhysicsEngine3D) {
             { mapPlane: world.mapPlane },
           )
           animateKeeper(simulation.entities, player, next.solver, state.outcome === 'win')
-          follow(simulation, next.camera, player, state.tick, options)
+          follow(simulation, next.camera, player, gameTick(state), options)
           simulation.shared(life).set(next.life)
           simulation.shared(levels).set(next.levels)
           simulation.shared(memory).set(next.memory)

@@ -1,3 +1,4 @@
+import { feelTarget } from '@automataframework/core'
 import {
   type Renderer,
   type Vector3D,
@@ -55,7 +56,17 @@ export function placementAt(renderer: Renderer, kind: string, source: Placement3
     replace: (value: object) => ({ ...source, position3D: value as Vector3D }),
   }
   const from = renderer.previous(source, copyPlacement, key, 'frame', follow)
-  return !from || renderer.tickProgress === 1 ? source : { ...source, ...blend(from, source, renderer.tickProgress) }
+  const at =
+    !from || renderer.tickProgress === 1 ? source : { ...source, ...blend(from, source, renderer.tickProgress) }
+  const feel =
+    feelTarget(renderer, source) ?? feelTarget(renderer, source.position3D) ?? feelTarget(renderer, source.owner)
+  if (!feel) return at
+  const { x, y, z } = at.scale3D ?? { x: 1, y: 1, z: 1 }
+  return {
+    ...at,
+    scale3D: { x: x * (1 + feel.squash), y: y * (1 - feel.squash), z: z * (1 + feel.squash) },
+    ...(feel.flash && { color: '#ffffff' }),
+  }
 }
 
 export function matrixAt(from: Matrix4, to: Matrix4, share: number) {

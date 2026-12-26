@@ -1,3 +1,4 @@
+import { gameTick } from '@automataframework/core'
 import {
   type Simulation,
   hudEvent,
@@ -204,7 +205,7 @@ export function createSequencer<Subject = undefined>(
   ) {
     const file = definitions.get(run.file)!
     const { memory, subject } = read(run.player)
-    const event: StepEvent<Subject> = { memory, tick: state.tick }
+    const event: StepEvent<Subject> = { memory, tick: gameTick(state) }
     if (subject !== undefined) event.subject = subject
     if (run.player !== undefined) event.player = run.player
     let consumed = false

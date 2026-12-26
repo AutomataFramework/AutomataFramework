@@ -1,4 +1,4 @@
-import { type Entity, type Renderer, lerp, lerp2D, position2D } from '@automataframework/core'
+import { type Entity, type Renderer, feelTarget, lerp, lerp2D, position2D } from '@automataframework/core'
 
 type Transform = { readonly rotation?: number; readonly scale?: number }
 type Point = Transform & { readonly x: number; readonly y: number }
@@ -37,9 +37,11 @@ export function placeOf(renderer: Renderer, thing: Drawn2D, options?: Source['op
       : undefined,
   )
   const progress = renderer.tickProgress
-  if (!from || progress === 1) return point
+  const feel = feelTarget(renderer, thing)
+  if (!from || progress === 1) return { ...point, feel }
   const turn = point.rotation - from.rotation
   return {
+    feel,
     ...lerp2D(from, point, progress),
     rotation: from.rotation + progress * Math.atan2(Math.sin(turn), Math.cos(turn)),
     scale: lerp(from.scale, point.scale, progress),

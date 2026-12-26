@@ -7,5 +7,13 @@ export const ticksPerSecond = 60
 export const ticksFromSeconds = (seconds: number): number => Math.round(seconds * ticksPerSecond)
 export const secondsFromTicks = (ticks: number): number => ticks / ticksPerSecond
 
-/** What a timer reads: only the state's tick. */
-export type Ticking = { readonly tick: number }
+export type Pace = { frozenTicks: number; frozenUntil?: number }
+export type Ticking = { readonly tick: number; readonly pace?: Readonly<Pace> }
+
+/** Gameplay deadlines stand still while input and network ticks advance. */
+export function gameTick(source: Ticking | { readonly state: Ticking }): number {
+  const state = 'state' in source ? source.state : source
+  return state.tick - (state.pace?.frozenTicks ?? 0)
+}
+
+export const frozen = (state: Ticking) => state.tick < (state.pace?.frozenUntil ?? 0)

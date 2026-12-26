@@ -1,3 +1,4 @@
+import { gameTick } from '../numbers/timers.ts'
 import { Events, observe } from '../engine/keys.ts'
 import type { EventKey, Observer, Simulation } from '../engine/types.ts'
 import { ZodType, strictObject } from 'zod'
@@ -185,7 +186,7 @@ export function createRuleManager<Subject = undefined>() {
         observe(key, (simulation, payload) => {
           if (!triggers.get(key.name)?.length) return
           const player = (payload as { player?: number } | undefined)?.player
-          const options = { tick: simulation.state.tick, ...(player !== undefined && { player }) }
+          const options = { tick: gameTick(simulation), ...(player !== undefined && { player }) }
           manager.fire(simulation, memory(simulation), key.name, options)
         }),
       )

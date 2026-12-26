@@ -1,7 +1,7 @@
 import { modernLook3D } from '@automataframework/3d/modern'
 import { vintageLook3D } from '@automataframework/3d/vintage'
 import { startGame } from '@automataframework/shell'
-import { motionLevel, wasPressed, defineGame } from '@automataframework/core'
+import { gameTick, motionLevel, wasPressed, defineGame } from '@automataframework/core'
 import { compose3D } from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
 import { galleryTools } from '../../camera/src/stage.ts'
@@ -109,7 +109,8 @@ async function start() {
       ],
       onPrepare: [
         (simulation, renderer) => {
-          const { game, tick } = simulation.state
+          const { game } = simulation.state
+          const tick = gameTick(simulation)
           if (current.wings !== game.wings) {
             const part = butterfly(game.wings === 'moon')
             if (!current.wings)

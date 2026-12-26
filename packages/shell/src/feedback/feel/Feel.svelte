@@ -5,7 +5,7 @@
   import type { Feedback } from '@automataframework/core'
   import type { Events } from '../../events/bus.ts'
   import type { Settings } from '../../settings/settings.ts'
-  import { createFeel } from './feel.ts'
+  import { createFeelDisplay } from './feel.ts'
 
   let {
     shown,
@@ -30,7 +30,7 @@
       .map((weight) => 'color-mix(in srgb, #d1242f ' + weight * 100 + '%, transparent)')
       .join(' ')
   }
-  let feel = createFeel()
+  let feel = createFeelDisplay()
   let frame = $state<ReturnType<typeof feel.frame>>()
 
   $effect(() => {
@@ -40,7 +40,13 @@
     const release = shown?.holds(() => feel.held())
     let pending = 0
     function draw() {
-      const next = feel.frame(now(), hints.tick(), settings, hints.shakesItself?.())
+      const next = feel.frame(
+        now(),
+        hints.tick(),
+        settings,
+        hints.shakesItself?.(),
+        picture.clientWidth / hints.view().scale,
+      )
       frame = next
       const { x, y } = next
       const scale = x || y ? hints.view().scale : 0
@@ -60,7 +66,7 @@
     return () => {
       release?.()
       stop?.()
-      feel = createFeel()
+      feel = createFeelDisplay()
       events.off('feedback', receive)
       cancelAnimationFrame(pending)
       picture.style.translate = ''

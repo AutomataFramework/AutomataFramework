@@ -17,6 +17,7 @@ export type SoundOptions = {
   loop?: boolean
   /** How far each copy may play higher or lower, from 0 (none: a voice line, a tune) to 0.5. 0.05 when not named. */
   pitch?: number
+  playbackRate?: number
 }
 export type QueuedSound = { id: string; options: SoundOptions }
 /** Music or background sound asked for by name; no name stops it. */

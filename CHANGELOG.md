@@ -7,7 +7,7 @@
 - Start [synchronized stems](docs/examples/sound-stems.json) together. A numeric quality can scale the gain of each stem between its silent and full levels.
 - Pass a clip to `playSound` for an [interactive sound](docs/examples/sound-interactive.json), or add tempo and transitions to a [music file](docs/examples/music-tempo.json). A change can start immediately, at the next beat or bar, or when the clip ends. Use `fadeBeats` for the crossfade and `stinger` for a sound that plays once.
 
-<!-- Public API: 6dbadb5ef70f12ade5ebd033ec4c31c8d6e806ad37e59b53f149e5f8311561b1 -->
+<!-- Public API: 5c6ffbd24ea8988e0efa2c5135f19b92bb9d88ff84d6ad5af8b3f82fc38be470 -->
 
 ### A-27c · Route sound and vary repeated effects
 
@@ -15,7 +15,7 @@
 - Renaming a file with a fixed path changes its ID in place. Reference nodes for these files carry `fixedPath: true`.
 - Give a sound a `randomizer` source to vary footsteps by weight, pitch and gain. A `playlist` can play in sequence or shuffle, crossfade and loop. Pool and playlist entries name sound definitions, including other sources.
 
-<!-- Public API: 8efb1fb776bb65913f796802291990fad1bf18b0caa5f3cefb159359a517602e -->
+<!-- Public API: 32443d380112e4c4cec59e45ef24612e974b06ac104903b0bb7d01f1fec65ace -->
 
 ### A-27b · Pace a game and change its music
 
@@ -23,7 +23,23 @@
 - Pass a [music file](docs/examples/music.json) as `music` to `directorModule`. A phase can override the state requested by a sequence or `playMusic`. Set `resume: true` to return to the last playback position.
 - Set `fadeSeconds` on a call, an incoming state or the file, in that order of priority. Zero cuts immediately. The default is 1.5 seconds.
 
-<!-- Public API: 79134188cec4e1aba5187254fffed89cea3fe0916b91aca236c595e346c6f291 -->
+<!-- Public API: 06a2253ea7b345769c2c6e30afd02c563e80afb2e1363fd0ed857cd631ee5089 -->
+
+### A-28 · Animation and scene interactions
+
+- Start [sprite states](docs/examples/animation2D.json) with `playAnimation2D` on a stage or world sprite. Start [joint states](docs/examples/animation3D.json) with `playAnimation3D` on a figure. Set parameters in code or with the `animation` action. Both fire clip markers on game ticks. Filter markers by `target` to follow one actor. An `afterEnd` transition fires the remaining markers before the new clip starts.
+- Give a scene object an effector or interaction options. Rules can check `inside` and listen for `effectorEntered`, `effectorLeft` and `interacted`. The physics action `collider` accepts a shape index or `all`.
+- Use `textCues3D` and `markerCues3D` from `@automataframework/characters-3d` to turn subtitles or a sound's `mouth` list into speech cues.
+
+<!-- Public API: 90eacee2ae9ee16c2dd343ce30a203b4f7567f3eb4bd530d9d8442fdae41e895 -->
+
+### A-30a · Inspect a play and start from a test state
+
+- Add `developModule()` in development to seek, step and inspect a game. In Node, open a recording with `createTimeTravel`. Call `listenToRules` before reading `ruleTraces` outside the tool.
+- Open a [test state](docs/examples/testState.json) with `automata play --state first-turn`. The check command loads saved states through game version steps and checks their expectations.
+- Run two local clients with `previewRoom` from `@automataframework/shell/live`. Use the same seed to repeat network delays and packet loss.
+
+<!-- Public API: 5aeb7fbcfbdeb648012e6702c3096a86212df0bfa56abc7014c2f2e19bcc4023 -->
 
 ### A-27a · Direct a game
 
@@ -31,15 +47,16 @@
 - Define [named ranges](docs/examples/worldState.json) for numeric qualities and share a [schedule](docs/examples/schedule.json) across brains. Inline schedules still work.
 - Filter a rule by actor, target or effector. Combine conditions with `any` and `all`, run `else` on failure and inspect every result with `ruleTraces`.
 
-<!-- Public API: 2cd0cff5706af438de3ee17248780fccf637213c4ab168c75e4f72ad92015458 -->
+<!-- Public API: f14b46e2c8375262e12e9a822bc0bc5d175f86078f5c25c4d71c04a836df73ad -->
 
 ### A-27 · Direct a scene
 
 - Use [sequence format 3](docs/examples/sequence.json) to run lanes together, branch, play another sequence and protect a choice from skipping. Saves resume by step id. Old sequences upgrade their camera calls and simultaneous steps on read.
 - Register an action with `action` to share it between rules and scenes. Inspect the current step paths and pending conditions with `running`. Camera steps return control when the scene ends.
+- Game actions can read the current rule event through `call.rule`. Only actions registered with `{ player: true }` accept player commands. Skipping applies objective changes and leaves sounds and bursts silent.
 - No recorded play ends inside a running sequence. No recorded play hashes changed.
 
-<!-- Public API: 1021349a6fd5f9b3023e83ce8826d8101c67f8dd9e5ce8f5c23c5902e36ebbdd -->
+<!-- Public API: 95a77bfd2792d383149edd33daf7fcb6c6afeac7c6f9be641ad38d10654d2486 -->
 
 ### A-25i · Groups, reflections and unseen shadow casters
 

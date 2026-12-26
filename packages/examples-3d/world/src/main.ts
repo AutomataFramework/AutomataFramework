@@ -13,6 +13,33 @@ import { followRoute2D, requestRoute } from '@automataframework/extensions/paths
 
 const at = (x: number, y: number, z: number) => ({ x, y, z })
 
+type Box = [Parameters<typeof vintageBox3D>[0], number, number, number, number, number, number]
+type Backing = [kind: 'backing', x: number, y: number, z: number, width: number, height: number, facingZ: -1 | 1]
+
+// The camera stays between the two walls. Face the backing outwards so only its shadow reaches the walkway.
+function backing3D([, x, y, z, width, height, facing]: Backing, owner: number): scene.BuiltMesh3D {
+  const positions = new Float32Array(18)
+  const normals = new Float32Array(18)
+  const tangents = new Float32Array(18)
+  const uv = new Float32Array([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1])
+  for (let i = 0; i < 6; i++) {
+    positions.set([x + facing * (uv[2 * i]! - 0.5) * width, y + (uv[2 * i + 1]! - 0.5) * height, z], i * 3)
+    normals[i * 3 + 2] = facing
+    tangents[i * 3] = facing
+  }
+  return {
+    owner,
+    material: 'wood',
+    positions,
+    normals,
+    tangents,
+    uv,
+    sky: new Uint8Array(6),
+    bentNormals: new Int8Array(12),
+    lightmapUV: new Float32Array(12),
+  }
+}
+
 async function bootWorld() {
   const assets = core.createAssetServer({
     read: async (path) => new Uint8Array(await (await readAsset(path)).arrayBuffer()),
@@ -41,9 +68,16 @@ async function bootWorld() {
       rotations.splice(i * 4, 4, c * x + s * w, c * y - s * z, c * z + s * y, c * w - s * x)
     }
   }
-  type Fixture = [Parameters<typeof vintageBox3D>[0], number, number, number, number, number, number]
-  const boxes: Fixture[] = await (await readAsset('content/fixtures.json')).json()
-  const fixtures = boxes.map(([m, x, y, z, w, h, d], i) => vintageBox3D(m, at(x, y, z), at(w, h, d), 1000 + i))
+  const firstFixture = 1000
+  const fixtures: (Box | Backing)[] = await (await readAsset('content/fixtures.json')).json()
+  const meshes = fixtures.map((fixture, index) => {
+    const owner = firstFixture + index
+    if (fixture[0] === 'backing') return backing3D(fixture, owner)
+    const [material, x, y, z, width, height, depth] = fixture
+    return vintageBox3D(material, at(x, y, z), at(width, height, depth), owner)
+  })
+  // Modern draws both sides of unbaked fixtures, so hide the panels in its colour and owner passes.
+  const opacity = (owner: number) => (fixtures[owner - firstFixture]?.[0] === 'backing' ? 0 : 1)
   const { textures, materials } = await waymark(readAsset)
   const look = vintageLook3D({
     lightField,
@@ -146,7 +180,7 @@ async function bootWorld() {
       studio.module3D({
         looks: [
           look,
-          modernLook3D({ scene: { meshes: [...shell.meshes, ...fixtures] }, lightField, materials }),
+          modernLook3D({ scene: { meshes: [...shell.meshes, ...meshes], opacity }, lightField, materials }),
           studio.plainLook3D(),
         ],
       }),

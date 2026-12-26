@@ -2,6 +2,7 @@ import type { SoundPlan } from './plan.ts'
 
 type Playback = {
   at: number
+  end?: number | undefined
   offset?: number
   control?(gain: GainNode, clip: SoundPlan['clips'][number]): () => void
   volume: number
@@ -19,7 +20,10 @@ export function scheduleSound(context: BaseAudioContext, plan: SoundPlan, play: 
   const period = start === undefined ? 0 : plan.duration - clips[start]!.at - overlap
   const active = new Set<AudioBufferSourceNode>()
   let stopped = false
-  const offline = 'length' in context ? (context as OfflineAudioContext).length / context.sampleRate : undefined
+  const offline =
+    'length' in context
+      ? Math.min((context as OfflineAudioContext).length / context.sampleRate, play.end ?? Infinity)
+      : undefined
 
   const outputs = clips.map((clip) => {
     const output = play.output(clip.bus)
@@ -31,10 +35,15 @@ export function scheduleSound(context: BaseAudioContext, plan: SoundPlan, play: 
   function release() {
     for (const item of outputs) item.release?.()
   }
-  const nativeLoop = start === 0 && !overlap && clips.every((clip) => clip.at === 0 && clip.duration === period)
+  const nativeLoop =
+    start === 0 &&
+    !overlap &&
+    (offline === undefined || plan.loopAt === undefined || !!play.offset) &&
+    clips.every((clip) => clip.at === 0 && clip.duration === period)
   function schedule(index: number, cycle: number) {
     const clip = clips[index]!
     const at = play.at + clip.at + cycle * period
+    if (play.end !== undefined && at >= play.end) return
     const end = at + clip.duration
     const node = context.createBufferSource()
     node.buffer = clip.buffer
@@ -70,6 +79,7 @@ export function scheduleSound(context: BaseAudioContext, plan: SoundPlan, play: 
     })
     node.loop = nativeLoop
     node.start(at, nativeLoop ? ((play.offset ?? 0) * clip.rate) % clip.buffer.duration : 0)
+    if (play.end !== undefined && (nativeLoop || end > play.end)) node.stop(play.end)
     play.started?.()
   }
   for (let index = 0; index < clips.length; index++) {

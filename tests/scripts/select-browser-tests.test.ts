@@ -554,8 +554,8 @@ describe('the 3D packages are left out of CI (owner, 2026-12-23)', () => {
   const ci = (changed: string[], more: Partial<Input> = {}) =>
     select(input(changed, { event: 'push', excludePackages, pieces: 10, ...more }))
 
-  test('the six packages hold 131 of the 367 pairs, and a full run is the other 236', () => {
-    expect(keys).toHaveLength(367)
+  test('the six packages hold 131 of the 368 pairs, and a full run is the other 237', () => {
+    expect(keys).toHaveLength(368)
     expect(keys.filter(is3D)).toHaveLength(131)
     expect(keys.filter(is3D)).toContain('[small-phone] › 3d/tests/features/shaders/vintage.spec.ts')
     expect(keys.filter(is3D)).toContain('[small-phone] › 3d/tests/features/shaders/modern.spec.ts')
@@ -569,7 +569,7 @@ describe('the 3D packages are left out of CI (owner, 2026-12-23)', () => {
     const manifest = ci(['pnpm-lock.yaml'])
     expect(manifest.mode).toBe('all')
     expect(manifest.pairs).toEqual(keys.filter((key) => !is3D(key)))
-    expect(manifest.pairs).toHaveLength(236)
+    expect(manifest.pairs).toHaveLength(237)
     expect(manifest.pairs).toContain('[small-phone] › core/tests/features/audio/sources.spec.ts')
     expect(manifest.pairs).toContain('[small-phone] › extensions/tests/journeys/tempo.spec.ts')
     expect(manifest.pairs).toContain('[small-phone] › shell/tests/features/mixdown/mixdown.spec.ts')
@@ -616,12 +616,19 @@ describe('the 3D packages are left out of CI (owner, 2026-12-23)', () => {
     for (const changed of [['packages/examples-3d/looks/src/main.ts', 'scripts/preview.ts'], []]) {
       const manifest = ci(changed)
       expect(manifest.mode).toBe('all')
-      expect(manifest.pairs).toHaveLength(236)
+      expect(manifest.pairs).toHaveLength(237)
     }
   })
 })
 
 describe('Safari stays: every profile of a chosen file comes with it (AC8)', () => {
+  test('the director journey runs on phone, tablet and computer', () => {
+    const file = 'extensions/tests/journeys/director.spec.ts'
+    expect(select(input(['packages/' + file])).pairs).toEqual(
+      ['computer', 'small-phone', 'tablet'].map((project) => pairKey({ project, file })),
+    )
+  })
+
   test('each chosen file is chosen on every profile Playwright lists for it', () => {
     for (const changed of [
       'packages/shell/src/index.ts',

@@ -25,7 +25,8 @@ function freeze(value: unknown): void {
   Object.freeze(value)
 }
 
-export function snapshotOf(entries: readonly Entry[], files: Files, revision: number) {
+export const origin = Symbol('file source')
+export function snapshotOf(entries: readonly Entry[], files: Files, revision: number, source?: object) {
   const names = new Map<string, string>()
   const groups = new Map<string, string[]>()
   const values: Files = {}
@@ -42,6 +43,7 @@ export function snapshotOf(entries: readonly Entry[], files: Files, revision: nu
   }
   for (const ids of groups.values()) Object.freeze(ids)
   return Object.freeze({
+    [origin]: source,
     revision,
     hash: hashJson(hashes),
     hashes: Object.freeze(hashes),

@@ -1,6 +1,7 @@
-import { builder, group } from '../engine/plan.ts'
+import { soundAction } from '../game-actions/actions.ts'
+import { builder } from '../engine/plan.ts'
 import type { GameDefinition, ObjectsOf } from '../engine/definition.ts'
-import type { Engine, EnginePlan, TickSystem } from '../engine/types.ts'
+import type { Engine, EnginePlan, GroupOptions, SystemGroup, TickSystem } from '../engine/types.ts'
 import {
   orderProblemDetails as groupProblems,
   type OrderProblem,
@@ -11,6 +12,18 @@ import type { ScheduleName } from '../schedule/compile.ts'
 import { updateScenes } from '../scenes/scenes.ts'
 import { runOf } from '../simulation/run.ts'
 import type { State } from '../world/types.ts'
+
+export function group<System>(
+  name: string,
+  systems: readonly System[],
+  options: GroupOptions = {},
+): SystemGroup<System> {
+  return { ...options, name, systems }
+}
+
+export function createEngine(): Engine {
+  return builder().engine.actions(soundAction)
+}
 
 export function gameBuilder<GameState>(definition: GameDefinition<GameState>): ReturnType<typeof builder> {
   const built = builder(definition as GameDefinition)
@@ -30,6 +43,7 @@ export function gameBuilder<GameState>(definition: GameDefinition<GameState>): R
     )
   }
   built.engine
+    .actions(soundAction)
     .add(...(definition.modules ?? []))
     .shared(...shared)
     .traits(...traits)

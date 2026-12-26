@@ -7,6 +7,7 @@ import {
   type Vector3D,
   sharedCache,
   sharedObject,
+  sceneGameplay,
 } from '@automataframework/core'
 import { invert3D, transform3D } from '../geometry/matrix.ts'
 import { type ResolvedScene3D, type SceneState3D, changeObject3D as change, resolveScene3D } from '../scene/resolve.ts'
@@ -79,10 +80,12 @@ export function sceneSubjects3D(id: string) {
     return cache.resolved.scene
   }
 
+  const { gameplay, tick, key } = sceneGameplay('3D', (simulation) => sceneOf(simulation)?.objects ?? [])
   const finder: SceneFinder3D = {
     sceneOf,
     lamp(simulation, name) {
-      return sceneOf(simulation)?.objects.find((item) => item.id === name)?.components?.light3D
+      const scene = sceneOf(simulation)
+      return scene && findObject3D(scene, name)?.components?.light3D
     },
     change(simulation, name, fields) {
       finder.change3D(simulation, name, fields)
@@ -114,7 +117,8 @@ export function sceneSubjects3D(id: string) {
   }
   /** The scene in the file as it is now, with what this run moved, or nothing for a built room. */
   const movedScene = (simulation: SimulationView) => sceneOf(simulation)
-  return { finder, movedScene, keys: [moved, last] }
+  Object.assign(finder, { gameplay })
+  return { finder, movedScene, tick, keys: [moved, last, key] }
 }
 
 /** Changes a thing of the running scene. The change is saved with the game and never written to the file. */

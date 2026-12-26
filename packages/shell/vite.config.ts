@@ -8,7 +8,8 @@ import { debugLicence } from './src/debug/licence.ts'
 // `?debug` window's own chunks (below). The other packages, Svelte's runtime and every runtime package (anime.js for the
 // splash moves too) stay outside it, so a game has one copy of each.
 export const external = [
-  /^@automataframework\//,
+  // The preview's local relay belongs to the dev-only live entry. Games need no room package to load it.
+  /^@automataframework\/(?!rooms\/same-browser$)/,
   /^svelte(\/.*)?$/,
   'zod',
   /^animejs(\/.*)?$/,
@@ -24,11 +25,11 @@ export const external = [
   /^@inlang\//,
 ]
 
-// The `?debug` library (Dear ImGui) goes inside the shell as a chunk of its own, loaded only with `?debug`. Its loaders
-// for FreeType and extensions are never used, and one is misspelt in the library, so each is a stand-in.
+// The debug window uses plain Dear ImGui. Keep the optional node editor and plot bindings out of its lazy chunk
+// along with the unused FreeType and extension loaders, one of which is misspelt in the library.
 export const debugAliases = [
   {
-    find: /^\.\/loader-(freetype-extensions|freetype|extensions)\.js$/,
+    find: /^\.\/(?:loader-(?:freetype-extensions|freetype|extensions)|imnodes|implot)\.js$/,
     replacement: fileURLToPath(new URL('src/debug/unused-loader.ts', import.meta.url)),
   },
 ]

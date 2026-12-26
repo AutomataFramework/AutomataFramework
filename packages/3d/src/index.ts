@@ -47,4 +47,18 @@ export * from './look/appearance-settings.ts'
 export * from './look/grade.ts'
 export * from './figure-draw/index.ts'
 export { derived3D, own3D, dispose3D, type Lifetime3D } from './geometry/lifetime.ts'
-export { loadScene3D } from './module/load.ts'
+export { loadScene3D } from './scene-loading/load.ts'
+export {
+  animation3D,
+  type AnimationFile3D,
+  playAnimation3D,
+  setAnimation3D,
+  clipMarker3D,
+} from '@automataframework/core'
+export {
+  type Effector3D,
+  type EffectorShape3D,
+  setEffector3D,
+  addEffectorEffect3D,
+  type Interact3D,
+} from '@automataframework/core'

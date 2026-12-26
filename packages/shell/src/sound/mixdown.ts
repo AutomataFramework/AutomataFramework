@@ -192,7 +192,8 @@ export async function mixDown(
     if (route && !route.track && repeating.has(played.id)) continue
     const selection = route && mixer?.plan(played.id, route.tick, route.speed)
     if (selection && mixer && route && !route.track) {
-      if (played.loop || selection.loopAt !== undefined) repeating.add(played.id)
+      if (selection.loopAt !== undefined || (played.loop && definitions.get(played.id)?.source))
+        repeating.add(played.id)
       mixer.schedule(selection, { ...played, output: (bus) => mixer.output(route.bus ?? bus ?? 'effects') })
       continue
     }
@@ -204,8 +205,9 @@ export async function mixDown(
       gain.gain.setValueAtTime(0, played.at)
       gain.gain.linearRampToValueAtTime(played.volume, played.at + fadeIn)
     }
+    let end: number | undefined
     if (played.stop !== undefined) {
-      const end = played.stop + (played.fadeOutSeconds ?? 1.5)
+      end = played.stop + (played.fadeOutSeconds ?? 1.5)
       const elapsed = played.stop - played.at
       const atStop = fadeIn > 0 ? played.volume * clamp(elapsed / fadeIn) : played.volume
       gain.gain.cancelScheduledValues(played.stop)
@@ -221,19 +223,19 @@ export async function mixDown(
       input = layer
     }
     if (selection && mixer && definitions.get(played.id)?.source) {
-      const copy = mixer.schedule(selection, {
+      mixer.schedule(selection, {
         at: played.at,
+        end,
         volume: 1,
         loop: true,
         offset: played.offset ?? 0,
         output: () => input,
       })
-      if (played.stop !== undefined) copy.stop(played.stop + (played.fadeOutSeconds ?? 1.5))
     } else if (samples) {
       const source = new AudioBufferSourceNode(audio, { buffer: samples, loop: played.loop })
       source.connect(input)
       source.start(played.at, (played.offset ?? 0) % samples.duration)
-      if (played.stop !== undefined) source.stop(played.stop + (played.fadeOutSeconds ?? 1.5))
+      if (end !== undefined) source.stop(end)
     }
     const output = route && mixer ? mixer.output(route.bus ?? 'effects') : audio.destination
     if (played.pan) gain.connect(new StereoPannerNode(audio, { pan: played.pan })).connect(output)

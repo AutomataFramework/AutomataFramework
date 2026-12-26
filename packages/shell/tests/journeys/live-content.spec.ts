@@ -354,3 +354,30 @@ test('G60 · development skips required full screen with one note', async ({ pag
   await open(page, live.url)
   expect(notes).toHaveLength(1)
 })
+
+test('a development renderer rewinds the running game and downloads the previous branch', async ({ page, live }) => {
+  const file = join(live.dir, 'src/game.ts')
+  const source = readFileSync(file, 'utf8')
+    .replace('  defineGame,', '  defineGame, developModule, timeTravel,')
+    .replace(': [module2D()],', ': [module2D(), developModule()],')
+    .replace('onPrepare: [', 'onPrepare: [(_,renderer)=>{Object.assign(window,{travel:renderer.shared(timeTravel)})},')
+  writeFileSync(file, source)
+  await openMarked(page, live)
+  await page.evaluate(() => window['__automata'].send('new-game'))
+  await screenIs(page, 'play')
+  await page.waitForFunction(() => ((window as Window & { travel?: { tick: number } }).travel?.tick ?? 0) > 10)
+  const download = page.waitForEvent('download')
+  const before = await page.evaluate(() => {
+    const { travel } = window as Window & typeof globalThis & { travel: import('@automataframework/core').TimeTravel }
+    travel.pause()
+    const end = travel.snapshot()
+    travel.seek(3)
+    const at = window['__automata'].state().tick
+    travel.resume()
+    return { at, end: { tick: end.tick, hash: end.hash } }
+  })
+  expect(before.at).toBe(3)
+  const branch = await download
+  expect(branch.suggestedFilename()).toBe('branch.json')
+  expect(JSON.parse(readFileSync(await branch.path(), 'utf8')).end).toEqual(before.end)
+})

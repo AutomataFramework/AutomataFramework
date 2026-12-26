@@ -1,3 +1,4 @@
+import { animate } from '../clips/machine.ts'
 import { z } from 'zod'
 import { field } from '../fields/field.ts'
 import { action } from './actions.ts'
@@ -20,6 +21,19 @@ const id = z.string().min(1)
 const ticks = field(z.int().nonnegative().optional(), { label: 'Duration', unit: 'tick' })
 const gain = field(z.number().nonnegative().optional(), { label: 'Strength', unitless: 'Light multiplier' })
 export const sceneActionParams = {
+  collider: z.strictObject({
+    body: field(id, { label: 'Body' }),
+    shape: field(z.union([z.literal('all'), z.int().nonnegative()]), {
+      label: 'Shape',
+      unitless: 'Index on this body',
+    }),
+    enabled: field(z.boolean(), { label: 'Enabled' }),
+  }),
+  animation: z.strictObject({
+    who: field(id, { label: 'Who' }),
+    name: field(id, { label: 'Parameter' }),
+    value: field(z.union([z.number(), z.boolean()]), { label: 'Value', unitless: 'In the units of the parameter' }),
+  }),
   light: z.strictObject({
     light: field(z.union([id, z.array(id).min(1)]), { label: 'Lights' }),
     on: field(z.boolean().optional(), { label: 'On' }),
@@ -102,6 +116,16 @@ function show(simulation: Simulation, { thing, shown }: z.infer<typeof sceneActi
 }
 export const sceneActions: readonly GameAction[] = Object.freeze([
   action({
+    name: 'animation',
+    label: 'Set animation parameter',
+    params: sceneActionParams.animation,
+    run(simulation, params, call) {
+      animate(simulation, params, call)
+      return 'done'
+    },
+    finish: animate,
+  }),
+  action({
     name: 'show',
     label: 'Set visibility',
     params: sceneActionParams.show,
@@ -142,7 +166,8 @@ export const sceneActions: readonly GameAction[] = Object.freeze([
       if (!lamp) throw Error('No light named "' + name + '".')
       const unit = lamp.lux === undefined ? 'lumens' : 'lux'
       const start = Number((own['start:' + name] ??= lamp[unit] ?? 0))
-      const power = lerp(start, start * (value.strength ?? 1), share)
+      const flickering = value.flicker && share < 1
+      const power = flickering && !value.ticks ? start : lerp(start, start * (value.strength ?? 1), share)
       if (value.flicker) {
         const { flicker } = simulation.shared(sceneLighting)
         const age = gameTick(simulation) - Number(own.start)
@@ -154,8 +179,10 @@ export const sceneActions: readonly GameAction[] = Object.freeze([
           }
       }
       target.change(simulation, name, {
-        ...(value.on !== undefined && { visible: value.on }),
-        components: { light3D: { [unit]: power, ...(value.colour && { colour: value.colour }) } },
+        ...(value.on !== undefined && (value.on || share === 1) && { visible: value.on }),
+        components: {
+          light3D: { [unit]: power, ...(value.colour && !flickering && { colour: value.colour }) },
+        },
       })
     }
   }),

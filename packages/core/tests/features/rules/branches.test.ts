@@ -2,11 +2,14 @@ import { test, expect } from 'bun:test'
 import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import {
   hostOf,
+  position2D,
+  subjectName,
   createEngine,
   createSimulation,
   shared,
   Events,
   ruleTraces,
+  listenToRules,
   createRuleMemory,
   createRuleManager,
   setFlag,
@@ -76,6 +79,7 @@ test('a failed rule traces later conditions and every member of nested groups', 
     // oxlint-disable-next-line no-thenable -- rule actions
     then: [reward],
   })
+  listenToRules(hostOf(simulation.state))
   manager.fire(simulation, memory, 'use', { tick: 3 })
   expect(ruleTraces(hostOf(simulation.state))).toEqual([
     {
@@ -110,6 +114,7 @@ for (const repeat of ['once', 'cooldown'] as const)
     const simulation = testSimulation()
     const manager = createRuleManager()
     const memory = createRuleMemory()
+    listenToRules(hostOf(simulation.state))
     let observed = 0
     manager.registerTrigger('effectorEntered')
     manager.registerCondition('ready', () => {
@@ -167,6 +172,34 @@ test('a built-in event rejects every field it cannot carry', () => {
   ).toEqual(['who', 'target'])
 })
 
+test.each([Events.clipMarker2D, Events.clipMarker3D])(
+  'clip marker rules select only the named target for %o',
+  async (event) => {
+    const manager = createRuleManager()
+    const memory = createRuleMemory()
+    manager.addRule({
+      id: 'gesture',
+      trigger: event.name,
+      filter: { target: 'actor' },
+      when: [],
+      // oxlint-disable-next-line no-thenable -- rule actions
+      then: [reward],
+    })
+    const { plan, content } = await createEngine()
+      .observers(...manager.observers(() => memory))
+      .build()
+    using simulation = createSimulation(plan, content, { players: 1, seed: 1 })
+    const mark = (name: string) => {
+      const entity = simulation.spawn(subjectName({ name }), position2D)
+      simulation.trigger(event, { entity, clip: 'wave', marker: 'first', name: 'step' }, entity)
+    }
+    mark('extra')
+    expect(memory.fired).toEqual({})
+    mark('actor')
+    expect(memory.qualities.trust).toBe(90)
+  },
+)
+
 test('event player and target match the same subjects as their shared names', async () => {
   const manager = createRuleManager()
   const memory = createRuleMemory()
@@ -189,4 +222,81 @@ test('event player and target match the same subjects as their shared names', as
   expect(memory.fired).toEqual({})
   game.trigger(Events.hit, { player: 0, target: 'yard.lever' })
   expect(memory.qualities.trust).toBe(90)
+})
+
+function useRules(secondPasses: boolean, mode?: 'all') {
+  const manager = createRuleManager()
+  const simulation = testSimulation()
+  listenToRules(hostOf(simulation.state))
+  const memory = manager.createMemory()
+  manager.registerTrigger('use')
+  for (const [id, priority] of [
+    ['first', 2],
+    ['second', 1],
+  ] as const)
+    manager.addRule({
+      id,
+      priority,
+      trigger: 'use',
+      when: [{ ...ready, name: id }],
+      // oxlint-disable-next-line no-thenable -- rule actions
+      then: [reward],
+      else: [{ type: 'addQuality', name: 'misses', by: priority }],
+    })
+  setFlag(memory, 'second', secondPasses)
+  const fired = manager.fire(simulation, memory, 'use', { tick: 1, ...(mode && { mode }) })
+  const branches = ruleTraces(hostOf(simulation.state)).map(({ rule, ran }) => [rule, ran])
+  return { fired, branches, misses: memory.qualities.misses, trust: memory.qualities.trust }
+}
+
+test('best runs only the passing rule even after a higher priority else', () => {
+  expect(useRules(true)).toEqual({
+    fired: ['second'],
+    branches: [
+      ['second', 'then'],
+      ['first', 'nothing'],
+    ],
+    misses: undefined,
+    trust: 90,
+  })
+})
+
+test('best falls back to only the first eligible else when no rule passes', () => {
+  expect(useRules(false)).toEqual({
+    fired: [],
+    branches: [
+      ['second', 'nothing'],
+      ['first', 'else'],
+    ],
+    misses: 2,
+    trust: undefined,
+  })
+})
+
+test('all runs every eligible branch in priority order', () => {
+  expect(useRules(true, 'all')).toEqual({
+    fired: ['second'],
+    branches: [
+      ['second', 'then'],
+      ['first', 'else'],
+    ],
+    misses: 2,
+    trust: 90,
+  })
+  expect(useRules(false, 'all').misses).toBe(3)
+})
+
+test('who uses the parameter subject before the event subject and player', async () => {
+  const manager = createRuleManager<string>()
+  const memory = manager.createMemory()
+  const yard = shared('yard', { player: { x: 0, y: 0 }, guard: { x: 1, y: 0 } })
+  const { plan, content } = await createEngine().shared(yard).build()
+  using game = createSimulation(plan, content, { players: 1, seed: 9 })
+  manager.registerTrigger('use')
+  for (const who of ['player', 'yard.guard'])
+    // oxlint-disable-next-line no-thenable -- rule actions
+    manager.addRule({ id: who, trigger: 'use', filter: { who }, when: [], then: [reward] })
+  const event = { tick: 1, player: 0, subject: 'yard.guard', mode: 'all' } as const
+  expect(manager.fire(game, memory, 'use', event)).toEqual(['yard.guard'])
+  expect(manager.fire(game, memory, 'use', { ...event, params: { subject: 'yard.player' } })).toEqual(['player'])
 })

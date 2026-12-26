@@ -305,3 +305,4 @@ scene3D.prefabs[].objects[].tags = []
 scene3D.prefabs[].objects[].visible = true
 sequence.holdControls = true
 sound.source.stems[].gain = 1
+testState.from.commands = []

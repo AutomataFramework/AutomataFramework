@@ -1,5 +1,5 @@
 import type { DeepMapStore } from '@nanostores/deepmap'
-import type { DeepReadonly } from '../content-set/snapshot.ts'
+import type { DeepReadonly } from '../../content-set/snapshot.ts'
 
 export type NestedData = Record<string, unknown> | unknown[]
 

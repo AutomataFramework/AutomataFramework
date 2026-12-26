@@ -87,6 +87,7 @@ const drawingParts = new Set([
   'stage/pipelines',
   'stage',
   'render-graph/geometry',
+  'scene-loading',
   'module',
   'look',
 ])

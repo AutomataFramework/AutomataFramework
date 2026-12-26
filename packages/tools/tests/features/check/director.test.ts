@@ -184,6 +184,22 @@ test('check reports a mission named by the manifest whose file is missing', asyn
   expect(result.said).toContain('lost.json')
 })
 
+test('a dialogue line can request a phase without making other phases reachable', async () => {
+  const request = { type: 'custom', name: 'phase', params: { phase: 'p2' } }
+  const result = await check(
+    { ...story, phases: [{ id: 'p1' }, { id: 'p2' }, { id: 'lost' }] },
+    {
+      kind: 'dialogue',
+      id: 'welcome',
+      // oxlint-disable-next-line no-thenable -- rule actions
+      cards: [{ id: 'hello', lines: [{ words: 'howToPlay', then: [request] }] }],
+    },
+  )
+  expect(result.code).toBe(0)
+  expect(result.said).toContain('"lost" in "story" is unreachable')
+  expect(result.said).not.toContain('"p2"')
+})
+
 test('check rejects unknown music states and stingers and invalid beat counts', async () => {
   const states = [{ id: 'river', layers: [{ id: 'layer', sound: 'wind' }] }]
   const tempo = { beatsPerMinute: 120, beatsPerBar: 4 }

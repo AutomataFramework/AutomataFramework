@@ -33,8 +33,9 @@ const places: Record<string, string> = {
   audioBusLayout: 'config/audio.json',
   messages: 'messages/en.json',
   messageNotes: 'messages/notes.json',
+  testState: kinds.get('testState')!.path,
 }
-const keyOf = (name: string) => places[name] ?? `content/${name}.json`
+const keyOf = (name: string, id = name) => places[name]?.replace('{id}', id) ?? `content/${id}.json`
 const transaction = (id: string, ops: readonly AtomicOp[]): Transaction => ({
   id,
   base: 0,
@@ -223,7 +224,7 @@ function linkedGame(name: string, original = 'original') {
   const assets: { id: string; kind: string; uid: string; path: string }[] = []
   const add = (kind: string, id: string, target: 'file' | 'asset' | 'voice' = 'file') => {
     const uid = firstUid(kind, id)
-    const path = places[kind] ?? 'content/' + id + '.json'
+    const path = keyOf(kind, id)
     if (target === 'asset' || !kinds.has(kind)) {
       assets.push({ id, uid, kind, path: 'assets/' + id })
       return
@@ -256,7 +257,7 @@ function linkedGame(name: string, original = 'original') {
   for (;;) {
     const missing = referenceGraph(files, kinds).edges.find((edge) => !edge.found)
     if (!missing) break
-    if (files.has('content/' + missing.id + '.json')) throw Error('Conflicting sample id ' + missing.id)
+    if (files.has(keyOf(missing.kind, missing.id))) throw Error('Conflicting sample id ' + missing.id)
     if (assets.some((row) => row.id === missing.id && row.kind === missing.kind))
       throw Error('Unresolved asset ' + missing.id)
     const target = missing.kind !== 'sound' ? 'file' : soundDefinitionPath(missing.path) ? 'voice' : 'asset'
@@ -286,5 +287,17 @@ test('renaming the audio layout keeps the file and manifest path at config/audio
   const after = committed(files, plan.value).files
   expect(after.get('config/audio.json')).toMatchObject({ id: 'renamed' })
   expect(after.has('config/renamed.json')).toBe(false)
+  expect(checkProject(after, kinds)).toEqual([])
+})
+
+test('renaming a scene in a content folder moves its file with its id', () => {
+  const files = linkedGame('scene2D')
+  const graph = referenceGraph(files, kinds)
+  expect(graph.nodes.find((node) => node.kind === 'scene2D')?.fixedPath).toBeUndefined()
+  const plan = renameOps(files, graph, 'scene2D', 'original', 'renamed')
+  if (!plan.ok) throw Error(JSON.stringify(plan.problems))
+  const after = committed(files, plan.value).files
+  expect(after.has('content/original.json')).toBe(false)
+  expect(after.get('content/renamed.json')).toMatchObject({ id: 'renamed' })
   expect(checkProject(after, kinds)).toEqual([])
 })

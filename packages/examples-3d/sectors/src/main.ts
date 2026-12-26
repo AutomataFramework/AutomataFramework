@@ -77,7 +77,7 @@ async function start() {
       kinds: [],
       versions: [],
       start(_, simulation) {
-        Object.assign(feet[0]!, stagePlace3D(simulation, 'watchman'))
+        if (background === undefined) Object.assign(feet[0]!, stagePlace3D(simulation, 'watchman'))
         const world = simulation.entities
         for (const [i, id] of figures.entries()) scene.spawnFigure3D(world, id, { position3D: feet[i]! })
         scene.stepFigures3D(world)

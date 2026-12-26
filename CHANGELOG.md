@@ -5,10 +5,26 @@
 ### A-25g · Edit 2D objects in Automata Studio
 
 - Add parents, planes, visibility, tags and inline prefabs to `scene2D`. Use paths such as `step-0/bulb` to find and move a copy in [Lantern Bay](examples/lit2d/src/main.ts).
-- Place a sprite, shape, label, clip, area or light on an object. Unknown components now fail content checks. Core shares the sprite, light and override schemas through `sceneFields`.
+- Place a sprite, shape, label, clip, area or light on an object. Use `sceneKind2D` to check registered components. Modules can offer `components2D` schemas, including `body2D` from 2D physics. Unknown components fail content checks. Core shares the sprite, light and override schemas through `sceneFields`.
 - Select an object with an outline mark and pass `move` to `editorModule2D` to receive drag positions. The editor draws outside the captured picture.
 
-<!-- Public API: 15ae0bd4759816bf3ce0e6a3423502bcefabf168dd4d91c2f670c250d0882fe7 -->
+<!-- Public API: 2a1ea23bbb292a215605bf7af1afc3876482a1dffee1c4a384fe317987e171ab -->
+
+### A-26a · Bone sockets
+
+- Add [a grip](docs/examples/figure3D.json) to a figure’s `sockets`. Use the joint name after rig mapping. `automata check` suggests the closest joint for a typo.
+- Import `attachTo3D`, `socketPose3D` and `detach3D` from `@automataframework/3d/scene`. Replace the old relation call with `attachTo3D(simulation, sword, guard, 'grip')`. The item’s `pose3D.root` follows the hand each tick and survives saves and rollback.
+- Read the world matrix with `socketPose3D(simulation, guard, 'grip')`. Call `detach3D(simulation, sword)` to leave the sword in place.
+
+<!-- Public API: afcd985e1017b04f1befaefe6ae308bb45b39534f689bc330c7c78a6f8c9a81b -->
+
+### A-25d · Opt-in 2D physics and shared body types
+
+- [Drop a crate in 2D](packages/physics/README.md#drop-a-crate-in-2d) with `@automataframework/physics/2d`. Query surfaces and sensors, merge solid tiles and restore a running world from a save.
+- Use `static`, `rigidbody` and `kinematic` in both dimensions. Existing 3D scenes still load. In code, replace `fixed` with `static` and `dynamic` with `rigidbody`.
+- Move a platform to its next position with `moveBodyTo2D` or `moveBodyTo3D`. Set linear and angular damping independently on a 2D body.
+
+<!-- Public API: fb887ae86ef1c4e949f3331c48df2d3e5b6d26fc05d21ce2689f31659f061628 -->
 
 ### A-25c · Light on the 2D stage
 

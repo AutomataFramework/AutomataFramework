@@ -22,7 +22,7 @@ export function addFloatingCapsule3D(
   addBody3D(
     source,
     id,
-    { type: 'dynamic', lockRotation: true, shapes: [{ shape: 'capsule', radius, height }] },
+    { type: 'rigidbody', lockRotation: true, shapes: [{ shape: 'capsule', radius, height }] },
     position3D,
   )
   return {

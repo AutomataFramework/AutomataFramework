@@ -36,7 +36,7 @@ import { drawTilemap2D, tileBlocks, releaseOldBlocks } from '../draw/tiles.ts'
 import { plane2D, drawSet2D, label2D, shape2D, sprite2D, spriteStyle2D } from '../draw/draw.ts'
 import { loadSpriteShaders } from '../renderer/shader.ts'
 import { loadTextures } from '../draw/sprites.ts'
-import { scene2D } from '../scene/scene.ts'
+import { scene2D, sceneKind2D } from '../scene/scene.ts'
 import { drawObjects } from '../draw/objects.ts'
 import { sceneObjects, sceneSubjects2D } from '../scene/subjects.ts'
 import { coverOf, edgeFill2D } from './edge.ts'
@@ -76,7 +76,7 @@ export function module2D(options: ModuleOptions2D = {}): Module {
     build(engine) {
       engine
         .kinds(
-          scene2D,
+          sceneKind2D({ components: engine.components2D }),
           cameras2D,
           tilemap2D,
           path2D,

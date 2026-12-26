@@ -1,5 +1,6 @@
-import { sprite3D } from '../sprites/sprite.ts'
-import { attachTo3D, rig3D } from '../rig/rig.ts'
+import { sprite3D } from '../scene/sprite-entity.ts'
+import { attachedTo3D, heldSocket3D, followSockets3D } from '../figure-content/sockets.ts'
+import { rig3D } from '../rig/rig.ts'
 import { pose3D, clips3D } from '../rig/pose.ts'
 import {
   clipPicture2D,
@@ -142,10 +143,11 @@ export function module3D<Source extends ShaderModule = ShaderModule>(
       if (!options.looks.length) throw Error('Give module3D at least one look.')
       engine
         .kinds(...kinds, coreKinds.clip2D, coreKinds.palette, coreKinds.pipelines, coreKinds.shader)
-        .traits(sprite3D, rig3D, pose3D, clips3D, attachTo3D)
+        .traits(sprite3D, rig3D, pose3D, clips3D, attachedTo3D, heldSocket3D)
         .shared(render3D, commands3D, ...(subjects?.keys ?? []))
         .subjects(...(subjects ? [subjects.finder] : []))
         .systems({
+          onTick: [group('follow sockets 3D', [followSockets3D], { phase: 'late' })],
           onPrepare: [
             group('begin 3D', [(simulation, renderer) => begin(simulation, renderer, subjects)], { before: ['*'] }),
             group(

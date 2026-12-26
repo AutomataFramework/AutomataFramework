@@ -193,6 +193,10 @@ bulb is `step-0/bulb`. Parents rotate clockwise in degrees. Positions in the fil
 `placeOf2D` gives the world position in the file. During play, use `findSubject` and `placeSubject` for world positions
 or `changeObject2D` for a local change saved with the run.
 
+A module registers its component schemas through `offers.components2D`. For example, `physicsModule2D` registers
+`body2D` so a sensor on a prefab appears at each copy?s world position. To check the same file outside a running
+game, use `sceneKind2D({ components: physicsComponents2D })` with the schemas from `@automataframework/physics/kinds`.
+
 For a moving picture, put `{ "sprite2D": { "picture": "bud", "scale": 2 }, "clip2D": { "clip": "bloom" } }`
 in an object's `components`. The clip starts at tick zero. The object draws its shape, picture and label in that order.
 

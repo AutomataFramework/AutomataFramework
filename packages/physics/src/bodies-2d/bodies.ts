@@ -1,0 +1,131 @@
+import Rapier from '@dimforge/rapier2d-deterministic-compat'
+import { scale2D, type Vector2D } from '@automataframework/core'
+import type { PhysicsSource } from '../shared/snapshot.ts'
+import { rigidDescription, requirePosition } from '../shared/body.ts'
+import { collisionGroups } from '../world/layers.ts'
+import { liveWorld2D } from '../world-2d/world.ts'
+import { readBody2D, type BodyDescription2D, type ShapeDescription2D } from '../world-2d/settings.ts'
+
+const radians = Math.PI / 180
+function geometry(shape: ShapeDescription2D, unit: number) {
+  const collider = Rapier.ColliderDesc
+  switch (shape.shape) {
+    case 'box':
+      return collider.cuboid(shape.size2D.x / (2 * unit), shape.size2D.y / (2 * unit))
+    case 'circle':
+      return collider.ball(shape.radius / unit)
+    case 'capsule':
+      return collider.capsule((shape.height / 2 - shape.radius) / unit, shape.radius / unit)
+    case 'hull': {
+      const points = new Float32Array(shape.points2D.flatMap(({ x, y }) => [x / unit, y / unit]))
+      const hull = collider.convexHull(points)
+      const raw = hull?.shape.intoRaw()
+      if (!hull || !raw) throw Error('Give the hull three points that do not lie on one line.')
+      raw.free()
+      return hull
+    }
+  }
+}
+function describe(shape: ShapeDescription2D, unit: number, layers: string[]) {
+  const groups = collisionGroups(layers, shape.layer, shape.mask)
+  const collider = geometry(shape, unit)
+  if (shape.position2D) collider.setTranslation(shape.position2D.x / unit, shape.position2D.y / unit)
+  if (shape.rotation !== undefined) collider.setRotation(shape.rotation * radians)
+  return collider
+    .setCollisionGroups(groups)
+    .setSensor(shape.sensor ?? false)
+    .setFriction(shape.friction ?? 0.5)
+    .setRestitution(shape.bounce ?? 0)
+    .setDensity(shape.density ?? 1000)
+}
+
+export function addBody2D(
+  source: PhysicsSource,
+  id: string,
+  description: BodyDescription2D,
+  position2D: Vector2D,
+  rotation?: number,
+) {
+  const live = liveWorld2D(source)
+  if (live.bodies.has(id)) throw Error(`Choose another body name because "${id}" is already in use.`)
+  const unit = live.pixelsPerMetre
+  const data = readBody2D(description)
+  const shapes = data.shapes.map((shape) => describe(shape, unit, live.layers))
+  const settings = rigidDescription(Rapier.RigidBodyDesc, data)
+  settings.setTranslation(position2D.x / unit, position2D.y / unit)
+  if (rotation !== undefined) settings.setRotation(rotation * radians)
+  if (data.lockRotation) settings.lockRotations()
+  if (data.gravityScale !== undefined) settings.setGravityScale(data.gravityScale)
+  if (data.velocity2D) settings.setLinvel(data.velocity2D.x / unit, data.velocity2D.y / unit)
+  if (data.linearDamping !== undefined) settings.setLinearDamping(data.linearDamping)
+  if (data.angularDamping !== undefined) settings.setAngularDamping(data.angularDamping)
+  const body = live.world.createRigidBody(settings)
+  live.bodies.set(id, body.handle)
+  shapes.forEach((shape, index) => {
+    const key = `${id}:${index}`
+    live.colliders.set(key, live.world.createCollider(shape, body).handle)
+    live.grounds.set(key, data.shapes[index]!.ground ?? 'default')
+    if (data.shapes[index]!.oneWay) live.oneWay.add(key)
+  })
+  delete live.saved
+}
+
+function bodyOf(source: PhysicsSource, id: string) {
+  const live = liveWorld2D(source)
+  const handle = live.bodies.get(id)
+  if (handle === undefined) throw Error(`Add body "${id}" before using it.`)
+  return live.world.getRigidBody(handle)
+}
+export function removeBody2D(source: PhysicsSource, id: string) {
+  const live = liveWorld2D(source)
+  const body = bodyOf(source, id)
+  for (let index = 0; index < body.numColliders(); index++) {
+    const key = `${id}:${index}`
+    live.colliders.delete(key)
+    live.grounds.delete(key)
+    live.oneWay.delete(key)
+  }
+  live.world.removeRigidBody(body)
+  live.bodies.delete(id)
+  delete live.saved
+}
+export function bodyPosition2D(source: PhysicsSource, id: string, into?: Vector2D) {
+  return scale2D(bodyOf(source, id).translation(into), liveWorld2D(source).pixelsPerMetre, into)
+}
+export function bodyVelocity2D(source: PhysicsSource, id: string, into?: Vector2D) {
+  return scale2D(bodyOf(source, id).linvel(into), liveWorld2D(source).pixelsPerMetre, into)
+}
+export function bodyRotation2D(source: PhysicsSource, id: string) {
+  return bodyOf(source, id).rotation() / radians
+}
+export function setBodyVelocity2D(source: PhysicsSource, id: string, velocity2D: Vector2D) {
+  const live = liveWorld2D(source)
+  bodyOf(source, id).setLinvel(scale2D(velocity2D, 1 / live.pixelsPerMetre), true)
+  delete live.saved
+}
+export function placeBody2D(source: PhysicsSource, id: string, position2D: Vector2D, rotation?: number) {
+  const live = liveWorld2D(source)
+  const body = bodyOf(source, id)
+  body.setTranslation(scale2D(position2D, 1 / live.pixelsPerMetre), true)
+  if (rotation !== undefined) body.setRotation(rotation * radians, true)
+  delete live.saved
+}
+export function moveBodyTo2D(source: PhysicsSource, id: string, position2D: Vector2D, rotation?: number) {
+  const live = liveWorld2D(source)
+  const body = bodyOf(source, id)
+  requirePosition(id, body, Rapier.RigidBodyType.KinematicPositionBased)
+  body.setNextKinematicTranslation(scale2D(position2D, 1 / live.pixelsPerMetre))
+  if (rotation !== undefined) body.setNextKinematicRotation(rotation * radians)
+  delete live.saved
+}
+export function setBodyGravityScale2D(source: PhysicsSource, id: string, scale: number) {
+  bodyOf(source, id).setGravityScale(scale, true)
+  delete liveWorld2D(source).saved
+}
+export function setShapeEnabled2D(source: PhysicsSource, id: string, shape: number, enabled: boolean) {
+  const body = bodyOf(source, id)
+  if (!Number.isInteger(shape) || shape < 0 || shape >= body.numColliders())
+    throw Error(`Choose an existing shape on body "${id}".`)
+  body.collider(shape).setEnabled(enabled)
+  delete liveWorld2D(source).saved
+}

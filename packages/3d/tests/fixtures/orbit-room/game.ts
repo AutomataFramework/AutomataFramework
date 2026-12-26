@@ -74,10 +74,10 @@ export function orbitRoom(engine: PhysicsEngine3D, mode = '', obstacle = ''): Pl
     modules: [physicsModule3D(engine)],
     start(_options, simulation) {
       for (const { id, position3D, size3D } of mode ? [...room, wall] : room)
-        addBody3D(simulation, id, { type: 'fixed', shapes: [{ shape: 'box', size3D, ground: id }] }, position3D)
+        addBody3D(simulation, id, { type: 'static', shapes: [{ shape: 'box', size3D, ground: id }] }, position3D)
       for (const { id, position3D, size3D } of pieces) {
         const layer = id === 'wall' ? 'world' : 'props'
-        addBody3D(simulation, id, { type: 'fixed', shapes: [{ shape: 'box', size3D, layer }] }, position3D)
+        addBody3D(simulation, id, { type: 'static', shapes: [{ shape: 'box', size3D, layer }] }, position3D)
       }
       return {
         shoulder: obstacle ? createShoulderCamera3D(settings) : null,

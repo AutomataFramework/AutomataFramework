@@ -1,7 +1,7 @@
 import { spriteComponent, sortingLayers } from './sprite.ts'
 import {
   type ContentKind,
-  changeEach,
+  sceneFields,
   changeFields,
   contentValue,
   envelope,
@@ -33,10 +33,15 @@ function prefabShape(components: Record<string, zod.ZodType>) {
 export type Scene3D = zod.input<ReturnType<typeof sceneShape>>
 export type Prefab3D = zod.input<ReturnType<typeof prefabShape>>
 
-const nameShapes = changeFields({ components: changeFields({ body3D: changeFields({ shapes: withIds('shape') }) }) })
-const nameObjects = changeFields({
-  objects: changeEach((item) => changeFields({ overrides: changeEach(nameShapes) })(nameShapes(item))),
-})
+const nameShapes = sceneFields.changeBodies('body3D', changeFields({ shapes: withIds('shape') }))
+// Both current file formats can contain Rapier names, even in partial prefab overrides.
+const upgradeBodyTypes = sceneFields.changeBodies(
+  'body3D',
+  changeFields({
+    type: (type) => (type === 'fixed' ? 'static' : type === 'dynamic' ? 'rigidbody' : type),
+  }),
+)
+
 /** The name of the closest thing with an id around a place in the file. */
 function nameAround(file: unknown, path: readonly PropertyKey[]) {
   let value = file
@@ -90,7 +95,8 @@ export function sceneKind3D(options: Options = {}): ContentKind<Scene3D> {
     format: 2,
     path: 'content/{id}.json',
     schema: sceneShape(components),
-    upgrades: { 1: (file) => changeFields({ prefabs: changeEach(nameObjects) })(nameObjects(file)) },
+    upgrades: { 1: nameShapes },
+    fromLegacy: upgradeBodyTypes,
     moreReferences: prefabReferences,
     check: (file, project) => [...checkLinks(file, project, components), ...checkLights(file, project)],
     explain,
@@ -108,6 +114,7 @@ export function prefabKind3D(options: Options = {}): ContentKind<Prefab3D> {
     format: 1,
     path: 'content/{id}.json',
     schema: prefabShape(components),
+    fromLegacy: upgradeBodyTypes,
     moreReferences: prefabReferences,
     check: (file, project) => [...checkLinks(file, project, components), ...checkLights(file, project)],
     explain,

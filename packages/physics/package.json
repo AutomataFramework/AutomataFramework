@@ -1,7 +1,7 @@
 {
   "name": "@automataframework/physics",
   "version": "0.0.1",
-  "description": "Deterministic 3D physics for Automata games.",
+  "description": "Deterministic 2D and 3D physics for Automata games.",
   "license": "MIT",
   "author": "McThayDT",
   "homepage": "https://automataframework.com",
@@ -20,6 +20,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./2d": {
+      "types": "./dist/2d.d.ts",
+      "import": "./dist/2d.js"
+    },
     "./kinds": {
       "types": "./dist/kinds.d.ts",
       "import": "./dist/kinds.js"
@@ -33,6 +37,8 @@
     "test": "bun ../../scripts/test.ts --package physics"
   },
   "dependencies": {
+    "@automataframework/2d": "workspace:*",
+    "@dimforge/rapier2d-deterministic-compat": "0.21.0",
     "@automataframework/3d": "workspace:*",
     "@dimforge/rapier3d-deterministic-compat": "0.21.0",
     "@automataframework/core": "workspace:*",

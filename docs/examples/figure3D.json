@@ -1,0 +1,24 @@
+{
+  "format": 2,
+  "id": "guard",
+  "uid": "uid://cma4ff2jdoldg",
+  "kind": "figure3D",
+  "model": "body",
+  "sockets": [
+    {
+      "id": "grip",
+      "joint": "handRight",
+      "position3D": {
+        "x": 0,
+        "y": 0.025,
+        "z": 0
+      },
+      "rotation3D": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      }
+    }
+  ]
+}

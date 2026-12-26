@@ -16,8 +16,12 @@ function violations(file: string, text: string) {
   const root = join(packages, name)
   const look = lookOf(file)
   return references(file, text)
-    .map(({ value }) => value)
-    .filter((specifier) => {
+    .filter(({ value: specifier, start }) => {
+      if (name !== 'physics' && specifier.startsWith('@dimforge/rapier2d')) return true
+      if ((name === '2d' || name === '3d') && /^@automataframework\/physics(?:\/|$)/.test(specifier)) return true
+      if (name === 'physics' && /^@automataframework\/2d(?:\/|$)/.test(specifier))
+        return !/\bimport\s+type\s+\{[^}]*\}\s+from\s*['"]$/.test(text.slice(0, start))
+
       if (specifier.startsWith('.')) {
         const target = resolve(dirname(file), specifier.split('?')[0]!)
         if (relative(root, target).split(sep)[0] === '..') return true
@@ -32,6 +36,7 @@ function violations(file: string, text: string) {
         return true
       return specifier.split('/').includes('src') && !specifier.startsWith(`@automataframework/${name}/`)
     })
+    .map(({ value }) => value)
 }
 
 test('examples can share source but cannot reach outside their package', () => {
@@ -211,4 +216,41 @@ test('only the development CLI installs the QR encoder and Vite belongs to the g
   expect(dependencies('tools').uqr).toBe('0.1.3')
   expect(dependencies('tools')).not.toHaveProperty('vite')
   for (const name of ['core', 'shell']) expect(dependencies(name)).not.toHaveProperty('uqr')
+})
+
+const imports = (file: string) => references(file, readFileSync(file, 'utf8')).map((item) => item.value)
+
+test('S33 only the opt-in physics entry can reach 2D Rapier', () => {
+  const root = join(packages, 'physics/src')
+  const engine = '@dimforge/rapier2d-deterministic-compat'
+  expect(violations(join(packages, 'core/src/index.ts'), `import '${engine}'`)).toEqual([engine])
+  function reachable(entry: string, forbidden: RegExp) {
+    const files = new Set([join(root, entry)])
+    for (const file of files)
+      for (const name of imports(file)) {
+        expect(name, relative(root, file)).not.toMatch(forbidden)
+        if (name.startsWith('.')) files.add(resolve(dirname(file), name))
+      }
+    return files
+  }
+  const two = reachable('2d.ts', /^(?:three\b|@automataframework\/3d\b|@dimforge\/rapier3d)/)
+  reachable('index.ts', /^@dimforge\/rapier2d/)
+  reachable('kinds.ts', /^@dimforge\/rapier/)
+  for (const name of new Bun.Glob('**/*.ts').scanSync(root)) {
+    const file = join(root, name)
+    if (imports(file).includes(engine)) expect(two.has(file), file).toBe(true)
+  }
+  expect(dependencies('physics')[engine]).toBe('0.21.0')
+  const lock = readFileSync(join(packages, '../pnpm-lock.yaml'), 'utf8')
+  expect([...new Set(lock.match(/@dimforge\/rapier2d-deterministic-compat@[^':\s]+/g))]).toEqual([engine + '@0.21.0'])
+})
+
+test('S33 only type imports go from physics to 2d and neither renderer reaches physics', () => {
+  for (const name of ['2d', '3d'])
+    expect(violations(join(packages, name, 'src/index.ts'), "import '@automataframework/physics/2d'")).toEqual([
+      '@automataframework/physics/2d',
+    ])
+  const file = join(packages, 'physics/src/2d.ts')
+  expect(violations(file, "import type {Tilemap2D} from '@automataframework/2d'")).toEqual([])
+  expect(violations(file, "import {tilemap2D} from '@automataframework/2d'")).toEqual(['@automataframework/2d'])
 })

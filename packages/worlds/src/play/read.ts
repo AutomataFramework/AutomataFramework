@@ -93,7 +93,7 @@ export function readBuiltWorld3D(source: unknown, colliders: unknown, objects: S
   if (start === undefined) throw new Error('Missing world start.')
   const position = world.positions3D[start]!
   const bodies = file.bodies.map(({ id, fadeable, shapes }) => {
-    const body3D = { type: 'fixed', shapes: nameShapes(shapes) } as BodyDescription3D
+    const body3D = { type: 'static', shapes: nameShapes(shapes) } as BodyDescription3D
     return { id, fadeable, body3D }
   })
   const sceneFile: Scene3D = {

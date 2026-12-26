@@ -107,7 +107,7 @@ export async function room(readAsset: ReadAsset, opacity: (id: string) => number
       physics.addBody3D(
         simulation,
         id,
-        { type: 'fixed', shapes: [{ shape: 'box', size3D, layer: 'props' }] },
+        { type: 'static', shapes: [{ shape: 'box', size3D, layer: 'props' }] },
         position3D,
       )
   }

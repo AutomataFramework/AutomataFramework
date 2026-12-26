@@ -2,6 +2,7 @@
 const position2D = { x: 8, y: 0 }
 const icon = 'coin'
 const samples = {
+  physics2D: { pixelsPerMetre: 24, gravity2D: { x: 0, y: 180 }, layers: ['world', 'coins'] },
   messages: { play: 'Play', coins: [{ match: { 'count=one': 'One coin', 'count=other': '{count} coins' } }] },
   messageNotes: { texts: { open: { context: 'Open, as a verb, on a door' }, coins: { plurals: 'count' } } },
   online: { sameBrowser: true, server: 'wss://example.org' },

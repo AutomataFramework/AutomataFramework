@@ -6,6 +6,7 @@ import { bundle } from '../../../tests/lib/bundle.ts'
 import {
   createEngine,
   createSimulation,
+  schemaFromJson,
   drawFrame,
   openRenderer,
   step,
@@ -16,7 +17,19 @@ import {
   serialize,
 } from '@automataframework/core'
 import { placeOf } from '../src/renderer/position.ts'
-import { label2D, module2D, plane2D, shape2D, sprite2D, spriteStyle2D } from '../src/index.ts'
+import { label2D, module2D, scene2D, plane2D, shape2D, sprite2D, spriteStyle2D } from '../src/index.ts'
+
+test('only the engine with the offered component accepts it in a scene', async () => {
+  const badge = schemaFromJson({ type: 'string' })
+  const game = await createEngine()
+    .add(module2D(), { name: 'badges', offers: { components2D: { badge } }, build() {} })
+    .build()
+  const schema = game.plan.kinds.get('scene2D')!.schema
+  const scene = { format: 1, id: 'yard', kind: 'scene2D', objects: [{ id: 'cat', components: { badge: 'gold' } }] }
+  expect(schema.parse(scene)).toEqual(scene)
+  expect(scene2D.schema.safeParse(scene).success).toBe(false)
+  expect(schema.safeParse({ ...scene, objects: [{ id: 'cat', components: { badge: 2 } }] }).success).toBe(false)
+})
 
 function floor() {}
 function overlay() {}

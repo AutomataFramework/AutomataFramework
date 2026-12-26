@@ -21,7 +21,7 @@ const colour = { type: 'string', minLength: 1, ...note({ label: 'Colour', contro
 const pixels = (label: string) => ({ type: 'number', exclusiveMinimum: 0, ...note({ label, unit: 'pixel' }) })
 const shape = (kind: string) => ({ const: kind, ...note({ label: 'Shape' }) })
 const size2D = schemaFromJson(record({ x: pixels('Width'), y: pixels('Height') })).optional()
-const components = {
+export const builtins = {
   sprite2D: sceneFields.sprite.extend({
     rotation: schemaFromJson<number>({
       type: 'number',
@@ -56,18 +56,20 @@ const components = {
   light3D: sceneFields.lightSchema3D,
 }
 
-export function withObjects(file: ContentKind<Scene2D>['schema']) {
+type Components = Record<string, ContentKind['schema']>
+
+export function withObjects(file: ContentKind<Scene2D>['schema'], components: Components) {
   return sceneFields.withObjects(file, fields, components)
 }
 
-export function checkObjects(scene: Scene2D) {
+export function checkObjects(scene: Scene2D, components: Components) {
   const planes = new Set(scene.planes?.map((plane) => plane.id))
   function check(objects: typeof scene.objects) {
     for (const object of resolve(scene, {}, objects)) {
       if (object.plane && !planes.has(object.plane)) throw Error('Unknown plane "' + object.plane + '".')
       if (!object.id.includes('/')) continue
       for (const [name, value] of Object.entries(object.components ?? {})) {
-        const schema = components[name as keyof typeof components]
+        const schema = components[name]!
         if (!schema.safeParse(value).success) throw Error('Invalid "' + name + '" override on "' + object.id + '".')
       }
     }

@@ -7,7 +7,15 @@ const root = resolve(import.meta.dir, '../../..')
 const source = resolve(import.meta.dir, '../src')
 const read = (file: string) => readFileSync(resolve(root, file), 'utf8')
 const rapier = '@dimforge/rapier3d-deterministic-compat'
-const kinds = ['world/layers.ts', 'world/shapes.ts', 'world/check.ts', 'world/settings.ts', 'movement/settings.ts']
+const kinds = [
+  'shared/fields.ts',
+  'world-2d/settings.ts',
+  'world/layers.ts',
+  'world/shapes.ts',
+  'world/check.ts',
+  'world/settings.ts',
+  'movement/settings.ts',
+]
 const files = (pattern: string) =>
   Array.from(new Bun.Glob(pattern).scanSync({ cwd: root }), (file) => file.replaceAll('\\', '/')).filter(
     (file) => !/(^|\/)(node_modules|dist|build)\//.test(file),
@@ -79,7 +87,8 @@ test('plain Node can use kinds with WebAssembly disabled', () => {
       return next(name,context)
     }})
     globalThis.WebAssembly=undefined
-    const {physics3D}=await import(entry)
+    const {physics3D,physics2D}=await import(entry)
+    physics2D({})
     physics3D({})
   `,
     'packages/physics',

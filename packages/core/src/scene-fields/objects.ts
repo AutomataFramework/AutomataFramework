@@ -2,6 +2,7 @@ import { isObject as record } from '../lib/json.ts'
 export { record }
 import { z as zod } from 'zod'
 import { field } from '../fields/field.ts'
+import { changeEach, changeFields, type FieldChange } from '../fields/steps.ts'
 import { id } from './appearance.ts'
 
 // Defaults belong to the source. Reading an omitted field in a patch must never pin its current default.
@@ -66,4 +67,11 @@ export function withObjects<File>(file: zod.ZodType<File>, fields: zod.ZodType, 
     prefabs: zod.record(id, zod.strictObject({ objects })).optional(),
     objects,
   }) as unknown as zod.ZodType<File>
+}
+
+export function changeBodies(name: string, change: FieldChange) {
+  const fields = { components: changeFields({ [name]: change }) }
+  const overrides = changeEach(changeFields(fields))
+  const objects = changeEach(changeFields({ ...fields, overrides }))
+  return changeFields({ objects, prefabs: changeEach(changeFields({ objects })) })
 }

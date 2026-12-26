@@ -5,10 +5,19 @@ export {
   type ToolResult,
   type ToolModule,
   type BuildStep,
+  type ExportProject,
+  type ExportFile,
+  type ExportPackage,
+  type ExportBuild,
+  type ExportLimits,
+  type ExportTarget,
 } from './lib/tool-module.ts'
+export type { ExportTargetId } from '@automataframework/core'
+export { exportKind, type ExportSettings } from './lib/export-settings.ts'
+export { exportGame } from './targets/command.ts'
 export { socketPort } from './dev/socket.ts'
 export { nodeFolder, liveContent } from './project/node-folder.ts'
-export { check } from './project/check.ts'
+export { check } from './commands/check.ts'
 export { gate } from './export/check.ts'
 export { link } from './export/link.ts'
 export { loadCommands, main } from './commands/registry.ts'

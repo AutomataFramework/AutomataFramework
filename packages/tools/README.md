@@ -231,7 +231,30 @@ in two files. `notes` cannot be a language.
 ## Settings by tag
 
 `overrides` in `public/automata.json` [replaces settings while a tag holds](../core/README.md). `automata check` names a
-tag that is not one of the built-in ones, with the closest names, and a setting that a tag cannot replace.
+setting a tag cannot replace. It suggests the closest known tags for a misspelling. It knows the built-in tags, each
+registered target and its tags, and the tags in [`public/config/export.json`](../../docs/examples/export.json).
+
+## Export a game
+
+Run `automata export web` for a static site in `dist/web`, or `automata export itch` for `dist/itch/game.zip`.
+Use `--out <folder>` for another destination. Choose an empty folder or one holding the identical build.
+Use `--check` to validate without bundling. Build steps run before the check reads the game.
+Fix stale paths with `automata check --write`. An export never repairs content.
+
+The itch.io build applies `web`, then `itch`, then your tags in order. The last tag wins.
+The device applies `touch` at startup. The exported manifest omits applied tags, `debug` and author files.
+The [itch.io HTML5 limits](https://itch.io/docs/creators/html5) are 1,000 files, 500 MB total, 200 MB
+per file and 240 characters per path. The command checks the uncompressed files before it packs them.
+Use relative paths for assets and scripts. Links to external sites can use HTTPS.
+
+Add `--publish` to run the public GitHub Pages flow of `automata link` for web. For itch.io, install butler on
+your path and sign in first. Set `targets.itch.settings.destination` to `owner/game:channel` in the export file.
+Keep credentials out of the game. Building needs Vite on a computer. A browser can pack a finished folder with
+`packZip(files, folder)` from `@automataframework/tools/sync`.
+
+For a custom target, add it to a module's `targets` in `automata.config.ts`. Its last tag must be its id.
+The build reads from `project.folder` and writes to the temporary folder in `io.folder`. During packaging,
+`io.folder` is the destination. Publishing receives the project folder and the finished package.
 
 ## Home Screen
 

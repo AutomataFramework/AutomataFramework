@@ -1,3 +1,4 @@
+import { exportKind } from '../lib/export-settings.ts'
 import { configuration } from '../lib/configuration.ts'
 import { type ToolModule } from '../lib/tool-module.ts'
 import type { BakeRequest } from '../check-models/bake.ts'
@@ -40,7 +41,12 @@ export async function gate(cwd: string, request?: BakeRequest, configured?: read
   const modules = game && 'modules' in game ? (game.modules ?? []) : []
   const names = [...extensions, ...modules].flatMap((item) => item.offers?.shaders ?? [])
   const scenes = await scenesFor(cwd, request)
-  const kinds = { ...(await shellKindsFor(cwd, extensions)), ...scenes.kinds, shader: shaderKind(names) }
+  const kinds = {
+    export: exportKind,
+    ...(await shellKindsFor(cwd, extensions)),
+    ...scenes.kinds,
+    shader: shaderKind(names),
+  }
   for (const module of configured ?? (await configuration(cwd)).modules)
     for (const kind of module.kinds ?? []) Object.assign(kinds, { [kind.name]: kind })
   const sectors = Array.isArray(content) && content.some((entry) => entry?.kind === 'sectors3D')

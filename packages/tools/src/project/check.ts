@@ -1,5 +1,6 @@
+import { exportKind } from '../lib/export-settings.ts'
 import { configuration } from '../lib/configuration.ts'
-import { context } from '../lib/tool-module.ts'
+import { context, type ToolModule } from '../lib/tool-module.ts'
 import { runBuilds } from '../lib/builds.ts'
 import { readerFor } from '../check-models/read-model.ts'
 import { fileProblems } from '../check-content/packages/extensions.ts'
@@ -34,102 +35,100 @@ const contentFiles = (cwd: string, manifest: Manifest): Loaded[] =>
     return { path: `public/${entry.path}`, kind: entry.kind, text, value: JSON.parse(text) as unknown }
   })
 
-export const check = {
-  summary: 'Look for mistakes in the game before it goes anywhere.',
-  input: z.object({
-    graph: z.boolean().optional().describe('Print the reference graph as JSON.'),
-    fix: z
-      .boolean()
-      .optional()
-      .describe('Put back any skill that was changed or is missing, and record which traits need others.'),
-    write: z
-      .boolean()
-      .optional()
-      .describe('Save every content file in the newest format and the standard form, each with its uid.'),
-  }),
-  async run(input: { graph?: boolean | undefined; fix?: boolean | undefined; write?: boolean | undefined }, io: Io) {
-    const { builds, modules } = await configuration(io.cwd)
-    try {
-      await runBuilds(builds, context(io))
-    } catch (error) {
-      return fail([
-        {
-          file: 'automata.config.ts',
-          line: 1,
-          message: String(error),
-          fix: 'Correct the step and run automata check again.',
-        },
-      ])
+export const checkInput = z.object({
+  graph: z.boolean().optional().describe('Print the reference graph as JSON.'),
+  fix: z
+    .boolean()
+    .optional()
+    .describe('Put back any skill that was changed or is missing, and record which traits need others.'),
+  write: z
+    .boolean()
+    .optional()
+    .describe('Save every content file in the newest format and the standard form, each with its uid.'),
+})
+
+type CheckInput = z.output<typeof checkInput>
+export async function inspectProject(input: CheckInput, io: Io, installed: readonly ToolModule[]) {
+  const { builds, modules, targets } = await configuration(io.cwd, installed)
+  try {
+    await runBuilds(builds, context(io))
+  } catch (error) {
+    return fail([
+      {
+        file: 'automata.config.ts',
+        line: 1,
+        message: String(error),
+        fix: 'Correct the step and run automata check again.',
+      },
+    ])
+  }
+  let gated = await gate(io.cwd, undefined, modules)
+  let project = readProject(io.cwd, gated.kinds, true)
+  if (input.graph) {
+    io.say(JSON.stringify(graphOf(io.cwd, project), null, 2))
+    return ok({ report: null, project, targets })
+  }
+  const repaired = input.write ? saveRepairs(io, gated, project) : undefined
+  if (repaired && !repaired.ok) return repaired
+  if (repaired?.value.changed.length) {
+    gated = await gate(io.cwd, undefined, modules)
+    project = readProject(io.cwd, gated.kinds, true)
+  }
+  const form = gated.manifest ? formProblems(io.cwd, gated.kinds) : []
+  const checked = gated.checked
+  const files = checked ? contentFiles(io.cwd, checked) : []
+  navigationNotes(files, io.say)
+  const looks = files.filter((file) => file.kind === 'look3D')
+  if (looks.length) {
+    const reader = await readerFor(io.cwd)
+    for (const file of looks) {
+      for (const note of reader?.lookNotes3D?.(file.value) ?? []) io.say('Note: ' + file.path + ' ' + note)
+      const { filters } = file.value as { filters?: { name: string }[] }
+      const grade = filters?.findIndex((entry) => entry.name === 'grade') ?? -1
+      if (grade > 0 && filters?.slice(0, grade).some((entry) => !['crt', 'lcd'].includes(entry.name)))
+        io.say(
+          file.path +
+            ': The 3D passes apply grade before every other scene filter. Move grade first to show the drawing order.',
+        )
     }
-    let gated = await gate(io.cwd, undefined, modules)
-    let project = readProject(io.cwd, gated.kinds, true)
-    if (input.graph) {
-      io.say(JSON.stringify(graphOf(io.cwd, project), null, 2))
-      return ok(null)
-    }
-    const repaired = input.write ? saveRepairs(io, gated, project) : undefined
-    if (repaired && !repaired.ok) return repaired
-    if (repaired?.value.changed.length) {
-      gated = await gate(io.cwd, undefined, modules)
-      project = readProject(io.cwd, gated.kinds, true)
-    }
-    const form = gated.manifest ? formProblems(io.cwd, gated.kinds) : []
-    const checked = gated.checked
-    const files = checked ? contentFiles(io.cwd, checked) : []
-    navigationNotes(files, io.say)
-    const looks = files.filter((file) => file.kind === 'look3D')
-    if (looks.length) {
-      const reader = await readerFor(io.cwd)
-      for (const file of looks) {
-        for (const note of reader?.lookNotes3D?.(file.value) ?? []) io.say('Note: ' + file.path + ' ' + note)
-        const { filters } = file.value as { filters?: { name: string }[] }
-        const grade = filters?.findIndex((entry) => entry.name === 'grade') ?? -1
-        if (grade > 0 && filters?.slice(0, grade).some((entry) => !['crt', 'lcd'].includes(entry.name)))
-          io.say(
-            file.path +
-              ': The 3D passes apply grade before every other scene filter. Move grade first to show the drawing order.',
-          )
-      }
-    }
-    const manifestText = gated.manifest ? readFileSync(join(io.cwd, 'public/automata.json'), 'utf8') : ''
-    const words = playerWords(io.env)
-    const problems = [
-      ...gated.problems.map(words.schema),
-      ...gated.keys.map(keyProblem),
-      ...form,
-      ...projectProblems(
-        io.cwd,
-        gated,
-        project,
-        form,
-        modules.flatMap((module) => module.checks ?? []),
-      ),
-      ...(gated.manifest ? shapelessProblems(manifestText, gated.manifest, new Set(Object.keys(gated.kinds))) : []),
-      ...(gated.manifest ? tagProblems(manifestText, gated.manifest) : []),
-      ...(gated.manifest ? homeScreenProblems(io.cwd, manifestText) : []),
-      ...files
-        .filter((file) => file.kind === 'theme')
-        .flatMap((file) => themeProblems(file.path, file.text, file.value)),
-      ...(checked ? wordProblems(io.cwd, checked, files, gated.extensions) : []),
-      ...(checked ? fileProblems(files, checked, gated.extensions) : []),
-      ...hudProblems(files, gated.extensions),
-      ...ruleProblems(files, gated.extensions, io.say),
-      ...sectionProblems(files),
-      ...playProblems(files),
-      ...multiplayerProblems(files, io.say, words),
-      ...startProblems(io.cwd),
-      ...skillProblems(io.cwd, input.fix === true, undefined, io.say),
-      ...(await gameProblems(io.cwd, {
-        gameId: gated.manifest?.id ?? '',
-        files,
-        extensions: gated.extensions,
-        content: gated.loaded,
-        fix: input.fix === true,
-        say: io.say,
-      })),
-    ]
-    if (problems.length > 0) return fail(problems)
-    io.say('All good. The game is ready to play.')
-    return ok(repaired?.value ?? null)
-  },
+  }
+  const manifestText = gated.manifest ? readFileSync(join(io.cwd, 'public/automata.json'), 'utf8') : ''
+  const words = playerWords(io.env)
+  const settings = exportKind.schema.safeParse(project.files.get(exportKind.path)).data
+  const problems = [
+    ...gated.problems.map(words.schema),
+    ...gated.keys.map(keyProblem),
+    ...form,
+    ...projectProblems(
+      io.cwd,
+      gated,
+      project,
+      form,
+      modules.flatMap((module) => module.checks ?? []),
+    ),
+    ...(gated.manifest ? shapelessProblems(manifestText, gated.manifest, new Set(Object.keys(gated.kinds))) : []),
+    ...(gated.manifest ? tagProblems(manifestText, gated.manifest, targets, settings) : []),
+    ...(gated.manifest ? homeScreenProblems(io.cwd, manifestText) : []),
+    ...files.filter((file) => file.kind === 'theme').flatMap((file) => themeProblems(file.path, file.text, file.value)),
+    ...(checked ? wordProblems(io.cwd, checked, files, gated.extensions) : []),
+    ...(checked ? fileProblems(files, checked, gated.extensions) : []),
+    ...hudProblems(files, gated.extensions),
+    ...ruleProblems(files, gated.extensions, io.say),
+    ...sectionProblems(files),
+    ...playProblems(files),
+    ...multiplayerProblems(files, io.say, words),
+    ...startProblems(io.cwd),
+    ...skillProblems(io.cwd, input.fix === true, undefined, io.say),
+    ...(await gameProblems(io.cwd, {
+      gameId: gated.manifest?.id ?? '',
+      files,
+      extensions: gated.extensions,
+      content: gated.loaded,
+      fix: input.fix === true,
+      say: io.say,
+    })),
+  ]
+  if (problems.length > 0) return fail(problems)
+  io.say('All good. The game is ready to play.')
+  return ok({ report: repaired?.value ?? null, project, targets })
 }

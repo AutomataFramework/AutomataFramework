@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-31b - Export a static site or itch.io archive
+
+- Run `automata export web` or `automata export itch` in either starter. The CLI, MCP tool `export_game` and `exportGame.run` report the source hash, packaged files, sizes, limits and digests.
+- Register targets through `ToolModule.targets`. The `export` kind stores target settings and game tags in `config/export.json`. Exports apply those tags after the target tags and keep author files out of the build.
+- Use `packZip` from `@automataframework/tools/sync` to pack an existing folder in a browser.
+
+<!-- Public API: 6a261d2b620ee7937dd470930fb1d2c8a83684648f4c58dc22eb792542bb50b0 -->
+
 ### A-30c - Try changes in a running development game
 
 - Use `feel.preview`, `animation.preview` and `access.preview` to try an impact, pose or player settings for this connection.

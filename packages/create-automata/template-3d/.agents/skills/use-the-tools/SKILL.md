@@ -22,6 +22,7 @@ Run `npm install` in the game folder. Start MCP with `.mcp.json` or use the comm
 | `npm run rename` | `rename_content` | Rename an id and its references. Review any code mentions first. |
 | `npm run shot` | `take_screenshot` | After `npm run build`, save a picture of the game. |
 | `npm run smooth` | `check_smoothness` | After `npm run build`, measure frames. “Not measured” is not a pass. |
+| `npm run export` | `export_game` | Use `npm run export -- web` or `-- itch`. Only publish on request. |
 | `npm run link` | `make_link` | Only on request. Sign in first. Everything in the folder becomes public. |
 
 For 2D, `npm run shot -- --pipelines` also records which shaders to prepare during loading. Build again to use it.

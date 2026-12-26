@@ -8,6 +8,20 @@ A little 2D game made with Automata Framework: walk the white square onto the ye
   during loading. Build again to include the optional `public/config/pipelines.json` file.
 - `npm run link` puts it on a link anyone can open. Everything in this folder becomes public on GitHub.
 
+## Export the game
+
+Run `npm run export -- web` for a static site in `dist/web` or `npm run export -- itch` for `dist/itch/game.zip`.
+Add `--check` to validate without bundling. Use `--out <empty-folder>` to keep an earlier build.
+Both commands run your build steps and check the game first. They leave the source manifest alone.
+
+To make a demo, run `npm run create -- export distribution --values '{"targets":{"itch":{"enabled":true,"tags":["demo"]}}}'`.
+Set `overrides.demo` in `public/automata.json`. The itch.io build applies `web`, then `itch`, then `demo`.
+The device still chooses whether to apply `touch`.
+
+With `--publish`, web uses `automata link` and makes your project public on GitHub.
+For itch.io, install and sign in to butler, then set `targets.itch.settings.destination` to
+`owner/game:channel` in `public/config/export.json`. Keep credentials out of this file.
+
 `AGENTS.md` is a guide for anyone helping you change the game. Edit it to explain your own rules.
 It points to four short guides on files, game data, tools and examples.
 

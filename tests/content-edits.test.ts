@@ -31,6 +31,7 @@ const kinds = projectKinds({ ...contentKinds, shader: shaderKind(['studio/ink'])
 const places: Record<string, string> = {
   manifest: 'automata.json',
   audioBusLayout: 'config/audio.json',
+  export: kinds.get('export')!.path,
   messages: 'messages/en.json',
   messageNotes: 'messages/notes.json',
   testState: kinds.get('testState')!.path,

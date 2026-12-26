@@ -28,6 +28,11 @@ For tests that assemble a title at runtime, the table shows the title expression
 
 | Journey | Test | Title |
 | --- | --- | --- |
+| Export a game for the web or itch.io | `packages/tools/tests/features/commands/export.test.ts` | "export: command line applies target and game tags and keeps only playable files" |
+| Run build steps before an export | `packages/tools/tests/features/commands/export.test.ts` | "A-31b runs every step in order once before each read and packages equal output twice" |
+| Link to external credits in an itch.io game | `packages/tools/tests/features/commands/export.test.ts` | "itch allows expressions, relative imports and external links" |
+| Pack the same files across engines and time zones | `packages/tools/tests/features/sync/zip.test.ts` | "A-31b one build has identical zip bytes in Node and Bun east and west of Greenwich" |
+| Play both exported starters on a different origin | `packages/tools/tests/journeys/export.spec.ts` | "'A-31b packed ' + target + ' saves, reloads and replays in a cross-origin frame, isolation ' + isolated" |
 | Add a command to a running MCP session | `packages/tools/tests/features/commands/modules.test.ts` | "A-31 MCP announces a changed list and the same command runs in both clients" |
 | Build generated content before validation | `packages/tools/tests/features/commands/modules.test.ts` | "A-31 check builds before reading the project, in module and step order with equal bytes" |
 | Rebuild watched inputs during development | `packages/tools/tests/features/commands/modules.test.ts` | "A-31 dev builds at startup and sends output changes only to other watching steps" |

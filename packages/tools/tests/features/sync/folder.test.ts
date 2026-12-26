@@ -125,5 +125,8 @@ test('the public sync entry bundles for browsers without Node modules', async ()
   })
   expect(built.success).toBe(true)
   expect(built.outputs.length).toBeGreaterThan(0)
-  for (const text of await Promise.all(built.outputs.map((item) => item.text()))) expect(text).not.toMatch(/['"]node:/)
+  for (const text of await Promise.all(built.outputs.map((item) => item.text()))) {
+    expect(text).not.toMatch(/['"]node:/)
+    expect(text).toContain('packZip')
+  }
 })

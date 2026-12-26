@@ -252,6 +252,28 @@ test('only the development CLI installs the QR encoder and Vite belongs to the g
 
 const imports = (file: string) => references(file, readFileSync(file, 'utf8')).map((item) => item.value)
 
+test('A-31b only the tools zip writer imports the single pinned fflate version', () => {
+  expect(dependencies('tools').fflate).toBe('0.8.4')
+  for (const manifest of new Bun.Glob('*/package.json').scanSync(packages)) {
+    const name = manifest.split(/[\\/]/)[0]!
+    if (name !== 'tools') expect(dependencies(name)?.fflate, name).toBeUndefined()
+  }
+  const lock = Bun.YAML.parse(readFileSync(join(packages, '../pnpm-lock.yaml'), 'utf8')) as {
+    packages: Record<string, unknown>
+    snapshots: Record<string, unknown>
+  }
+  for (const group of [lock.packages, lock.snapshots])
+    expect(Object.keys(group).filter((key) => key.startsWith('fflate@'))).toEqual(['fflate@0.8.4'])
+
+  const writers = []
+  for (const file of new Bun.Glob('**/src/**/*.{ts,js,mjs,cjs,mts,cts,svelte,css}').scanSync(packages)) {
+    const path = file.replaceAll('\\', '/')
+    if (path.includes('/node_modules/') || path.includes('/dist/')) continue
+    if (imports(join(packages, file)).some((name) => /^fflate(?:\/|$)/.test(name))) writers.push(path)
+  }
+  expect(writers).toEqual(['tools/src/sync/zip.ts'])
+})
+
 test('S33 only the opt-in physics entry can reach 2D Rapier', () => {
   const root = join(packages, 'physics/src')
   const engine = '@dimforge/rapier2d-deterministic-compat'

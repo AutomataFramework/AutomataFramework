@@ -26,7 +26,8 @@ export async function mcpServer(io: Omit<Io, 'say'>) {
     const said: string[] = []
     const result = await runCommand(command, params.arguments ?? {}, { ...io, say: (line) => said.push(line) })
     const words = result.ok ? said : [...said, ...result.problems.map(sayProblem)]
-    const content = [{ type: 'text' as const, text: words.join('\n') || 'Done.' }]
+    const content =
+      result.ok && command.name === 'export' ? [] : [{ type: 'text' as const, text: words.join('\n') || 'Done.' }]
     if (result.ok && result.value !== undefined && result.value !== null)
       content.push({ type: 'text', text: JSON.stringify(result.value, null, 2) })
     return { content, isError: !result.ok }

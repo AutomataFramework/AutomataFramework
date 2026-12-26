@@ -9,7 +9,7 @@ import { pathsSchema } from '@automataframework/extensions/paths'
 import { mapSchema } from '@automataframework/extensions/maps'
 import { physicsComponents3D } from '@automataframework/physics'
 import { compileEnvironment3D, environmentSchema3D, worldComponents3D } from '@automataframework/worlds'
-import { check } from '../../../../tools/src/project/check.ts'
+import { check } from '@automataframework/tools'
 import { makeAssets } from '../../../make-assets.ts'
 
 const root = resolve(import.meta.dirname, '../../..')

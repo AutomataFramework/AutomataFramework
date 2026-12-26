@@ -390,8 +390,8 @@ step that writes the old value down.
 `overrides` in `automata.json` replaces whole settings while a tag holds, such as
 `{ "touch": { "size": [320, 180] }, "debug": { "start": "play" } }`. `builtInTags` lists the tags: `web`, `itch`, `ruken`,
 `wavedash`, `desktop` and `mobile` for a target, `touch` for a device whose first way of input is touch, and `debug` for
-a game on the development server. `startGame` applies the last two. The other six are checked, and later versions will
-apply them when a game is exported. `applyOverrides(manifest, tags)` gives the manifest with the settings of those tags,
+a game on the development server. `startGame` applies the last two. The [export command](../tools/README.md#export-a-game)
+applies target tags followed by the game’s own tags. `applyOverrides(manifest, tags)` gives the manifest with the settings of those tags,
 and a later tag wins. A tag can replace `name`, `size`, `look3D`, `grows`, `orientations`, `fullscreen`, `languages` and
 `start`. No tick reads any of them, so a tag never changes a play.
 

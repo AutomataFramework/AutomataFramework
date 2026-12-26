@@ -2124,6 +2124,14 @@
   "@automataframework/tools": [
     "BuildStep",
     "Command",
+    "ExportBuild",
+    "ExportFile",
+    "ExportLimits",
+    "ExportPackage",
+    "ExportProject",
+    "ExportSettings",
+    "ExportTarget",
+    "ExportTargetId",
     "Io",
     "ToolCommand",
     "ToolContext",
@@ -2131,6 +2139,8 @@
     "ToolResult",
     "check",
     "defineTools",
+    "exportGame",
+    "exportKind",
     "findKeys",
     "gate",
     "link",
@@ -2145,7 +2155,8 @@
     "FolderEntry",
     "FolderFiles",
     "folderSync",
-    "memoryFolder"
+    "memoryFolder",
+    "packZip"
   ],
   "@automataframework/worlds": [
     "Area3D",

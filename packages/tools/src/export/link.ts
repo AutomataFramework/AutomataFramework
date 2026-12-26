@@ -33,7 +33,11 @@ const realDeps = (ctx: Io): Deps => ({
 })
 
 /** Puts the game on a link: the gate, GitHub sign-in, a repo, Pages, a push, then waits for the build. */
-export async function makeLink(ctx: Io, deps: Deps = realDeps(ctx)): Promise<number> {
+export async function makeLink(
+  ctx: Io,
+  deps: Deps = realDeps(ctx),
+  published?: (url: string) => void,
+): Promise<number> {
   const g = await gate(ctx.cwd)
   if (g.manifest) {
     const { files } = readProject(ctx.cwd, g.kinds, true)
@@ -109,6 +113,7 @@ export async function makeLink(ctx: Io, deps: Deps = realDeps(ctx)): Promise<num
     ctx.say(`The link isn't ready yet. It should be soon: ${url}`)
     return 1
   }
+  published?.(url)
   ctx.say(`Your game is live: ${url}`)
   return 0
 }

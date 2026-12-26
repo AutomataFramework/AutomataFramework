@@ -1,3 +1,4 @@
+import { exportKind } from '../lib/export-settings.ts'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type Manifest, coreKinds, kindsOf, readContent } from '@automataframework/core'
@@ -50,6 +51,7 @@ export const content = {
       )
     const framework: KindMap = {
       ...coreKinds,
+      export: exportKind,
       ...(await readerFor(io.cwd))?.sceneKinds3D,
       ...kindsOf(extensions),
       ...(await shellKindsFor(io.cwd, extensions)),

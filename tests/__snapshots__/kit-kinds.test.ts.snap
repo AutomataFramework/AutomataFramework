@@ -10,6 +10,16 @@ exports[`the public sequence keeps stable step ids and exposes its editor fields
 }
 `;
 
+exports[`audioBusLayout keeps its public example and editor fields 1`] = `
+[
+  "format",
+  "id",
+  "uid",
+  "kind",
+  "buses",
+]
+`;
+
 exports[`director keeps its public example and editor fields 1`] = `
 [
   "format",
@@ -43,7 +53,9 @@ exports[`music keeps its public example and editor fields 1`] = `
   "uid",
   "kind",
   "fadeSeconds",
+  "tempo",
   "states",
+  "transitions",
 ]
 `;
 
@@ -473,6 +485,376 @@ exports[`sound editor schema 1`] = `
         "label": "Pitch spread",
         "unit": "share",
       },
+    },
+    "source": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "gainSpread": {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number",
+              "x-automata": {
+                "label": "Gain spread",
+                "unit": "share",
+              },
+            },
+            "pitchSpread": {
+              "maximum": 0.5,
+              "minimum": 0,
+              "type": "number",
+              "x-automata": {
+                "label": "Pitch spread",
+                "unit": "share",
+              },
+            },
+            "pool": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "pattern": "^[a-z][a-z0-9-]*$",
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Id",
+                    },
+                  },
+                  "sound": {
+                    "minLength": 1,
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Sound",
+                      "reference": "sound",
+                    },
+                  },
+                  "weight": {
+                    "exclusiveMinimum": 0,
+                    "type": "number",
+                    "x-automata": {
+                      "label": "Weight",
+                      "unitless": "Relative chance of selection",
+                    },
+                  },
+                },
+                "required": [
+                  "id",
+                  "sound",
+                ],
+                "type": "object",
+              },
+              "minItems": 1,
+              "type": "array",
+            },
+            "type": {
+              "const": "randomizer",
+              "type": "string",
+              "x-automata": {
+                "label": "Source",
+              },
+            },
+          },
+          "required": [
+            "type",
+            "pool",
+          ],
+          "type": "object",
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "fadeSeconds": {
+              "minimum": 0,
+              "type": "number",
+              "x-automata": {
+                "label": "Crossfade",
+                "unit": "second",
+              },
+            },
+            "loop": {
+              "type": "boolean",
+              "x-automata": {
+                "label": "Loop",
+              },
+            },
+            "order": {
+              "enum": [
+                "sequence",
+                "shuffle",
+              ],
+              "type": "string",
+              "x-automata": {
+                "label": "Order",
+              },
+            },
+            "sounds": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "pattern": "^[a-z][a-z0-9-]*$",
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Id",
+                    },
+                  },
+                  "sound": {
+                    "minLength": 1,
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Sound",
+                      "reference": "sound",
+                    },
+                  },
+                },
+                "required": [
+                  "id",
+                  "sound",
+                ],
+                "type": "object",
+              },
+              "minItems": 1,
+              "type": "array",
+            },
+            "type": {
+              "const": "playlist",
+              "type": "string",
+              "x-automata": {
+                "label": "Source",
+              },
+            },
+          },
+          "required": [
+            "type",
+            "order",
+            "sounds",
+          ],
+          "type": "object",
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "stems": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "from": {
+                    "type": "number",
+                    "x-automata": {
+                      "label": "Silent at",
+                      "unitless": "Value of the stem quality",
+                    },
+                  },
+                  "gain": {
+                    "default": 1,
+                    "minimum": 0,
+                    "type": "number",
+                    "x-automata": {
+                      "label": "Stem gain",
+                      "unitless": "Multiplier of the recorded volume",
+                    },
+                  },
+                  "id": {
+                    "pattern": "^[a-z][a-z0-9-]*$",
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Id",
+                    },
+                  },
+                  "quality": {
+                    "minLength": 1,
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Quality",
+                    },
+                  },
+                  "sound": {
+                    "minLength": 1,
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Sound",
+                      "reference": "sound",
+                    },
+                  },
+                  "to": {
+                    "type": "number",
+                    "x-automata": {
+                      "label": "Full volume at",
+                      "unitless": "Value of the stem quality",
+                    },
+                  },
+                },
+                "required": [
+                  "id",
+                  "sound",
+                ],
+                "type": "object",
+              },
+              "minItems": 1,
+              "type": "array",
+            },
+            "type": {
+              "const": "synchronized",
+              "type": "string",
+              "x-automata": {
+                "label": "Source",
+              },
+            },
+          },
+          "required": [
+            "type",
+            "stems",
+          ],
+          "type": "object",
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "clips": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "pattern": "^[a-z][a-z0-9-]*$",
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Id",
+                    },
+                  },
+                  "sound": {
+                    "minLength": 1,
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Sound",
+                      "reference": "sound",
+                    },
+                  },
+                },
+                "required": [
+                  "id",
+                  "sound",
+                ],
+                "type": "object",
+              },
+              "minItems": 1,
+              "type": "array",
+            },
+            "start": {
+              "minLength": 1,
+              "type": "string",
+              "x-automata": {
+                "label": "Starting clip",
+              },
+            },
+            "tempo": {
+              "additionalProperties": false,
+              "properties": {
+                "beatsPerBar": {
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991,
+                  "type": "integer",
+                  "x-automata": {
+                    "label": "Beats per bar",
+                    "unitless": "Number of beats in each bar",
+                  },
+                },
+                "beatsPerMinute": {
+                  "exclusiveMinimum": 0,
+                  "type": "number",
+                  "x-automata": {
+                    "label": "Tempo",
+                    "unitless": "Beats per minute",
+                  },
+                },
+              },
+              "required": [
+                "beatsPerMinute",
+                "beatsPerBar",
+              ],
+              "type": "object",
+            },
+            "transitions": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "at": {
+                    "enum": [
+                      "now",
+                      "beat",
+                      "bar",
+                      "end",
+                    ],
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Start change",
+                    },
+                  },
+                  "fadeBeats": {
+                    "minimum": 0,
+                    "type": "number",
+                    "x-automata": {
+                      "label": "Crossfade",
+                      "unitless": "Length in beats",
+                    },
+                  },
+                  "from": {
+                    "minLength": 1,
+                    "type": "string",
+                    "x-automata": {
+                      "label": "From clip or *",
+                    },
+                  },
+                  "id": {
+                    "pattern": "^[a-z][a-z0-9-]*$",
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Id",
+                    },
+                  },
+                  "stinger": {
+                    "minLength": 1,
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Stinger",
+                      "reference": "sound",
+                    },
+                  },
+                  "to": {
+                    "minLength": 1,
+                    "type": "string",
+                    "x-automata": {
+                      "label": "To clip",
+                    },
+                  },
+                },
+                "required": [
+                  "id",
+                  "from",
+                  "to",
+                  "at",
+                ],
+                "type": "object",
+              },
+              "type": "array",
+            },
+            "type": {
+              "const": "interactive",
+              "type": "string",
+              "x-automata": {
+                "label": "Source",
+              },
+            },
+          },
+          "required": [
+            "type",
+            "tempo",
+            "start",
+            "clips",
+            "transitions",
+          ],
+          "type": "object",
+        },
+      ],
     },
     "uid": {
       "pattern": "^uid:\\/\\/[0-9a-f][0-9a-v]{12}$",

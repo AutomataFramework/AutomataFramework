@@ -7,8 +7,8 @@ import { clamp } from '../numbers/numbers.ts'
 import type { Position } from '../view/stage.ts'
 import { playSound as enqueue, type QueuedSound, type QueuedTrack, takeSounds as drain } from './queue.ts'
 export type SoundOptions = Omit<QueuedSound['options'], 'position2D'> & Partial<Position>
-export type Ask = QueuedTrack | { id: string; options: SoundOptions }
-export const takeSounds: (simulation: Simulation | undefined) => Ask[] = drain
+export type Ask = QueuedTrack | { tick?: number; id: string; options: SoundOptions }
+export const takeSounds: (simulation: Simulation | undefined, keepEffects?: boolean) => Ask[] = drain
 export function playSound(simulation: Simulation, id: string, options: SoundOptions = {}): void {
   const request = options.position3D ? { ...options, position3D: { ...options.position3D } } : options
   enqueue(simulation, id, request)

@@ -1,0 +1,40 @@
+{
+  "format": 1,
+  "id": "timed-score",
+  "uid": "uid://e4n4el5m94mnn",
+  "kind": "music",
+  "tempo": {
+    "beatsPerMinute": 120,
+    "beatsPerBar": 4
+  },
+  "states": [
+    {
+      "id": "crossing",
+      "layers": [
+        {
+          "id": "river",
+          "sound": "river-stems"
+        }
+      ]
+    },
+    {
+      "id": "home",
+      "layers": [
+        {
+          "id": "river",
+          "sound": "harbour-wind"
+        }
+      ]
+    }
+  ],
+  "transitions": [
+    {
+      "id": "arrival",
+      "from": "crossing",
+      "to": "home",
+      "at": "bar",
+      "fadeBeats": 2,
+      "stinger": "bell"
+    }
+  ]
+}

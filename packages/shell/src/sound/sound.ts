@@ -2,6 +2,7 @@ import {
   simulationOf,
   type SimulationHost,
   type SoundFile,
+  type AudioBusLayout,
   type Popup,
   type Feedback,
   type Heard,
@@ -54,6 +55,7 @@ export function connectSound(parts: {
   own: SimulationHost
   settings: { get(): Settings; subscribe(listener: (all: Settings) => void): () => void }
   definitions?: SoundFile[]
+  layout?: AudioBusLayout | undefined
   sounds: { id: string; path: string }[]
   read(path: string): Promise<Blob>
   /** Each sound file as it arrives, for the loading screen. */
@@ -67,7 +69,7 @@ export function connectSound(parts: {
 }) {
   let audio: ReturnType<typeof createAudio> | undefined
   try {
-    audio = createAudio()
+    audio = createAudio(parts.layout)
   } catch {
     // A browser with no Web Audio plays the game without sound.
   }
@@ -75,10 +77,7 @@ export function connectSound(parts: {
   const apply = (): void => {
     if (!audio) return
     const levels = mix(parts.settings.get(), now)
-    audio.setGain('master', levels.master)
-    audio.setGain('music', levels.music)
-    audio.setGain('effects', levels.effects)
-    audio.setGain('background', levels.background)
+    audio.settings(levels)
     audio.mute(levels.mute)
   }
   parts.settings.subscribe(apply)
@@ -96,6 +95,8 @@ export function connectSound(parts: {
   ])
   return {
     loaded: Promise.race([all, new Promise((done) => setTimeout(done, longestWait))]),
+    definitions: parts.definitions,
+    layout: parts.layout,
     /** A loaded sound's own samples, for a saved video of a replay. */
     buffer: (id: string): AudioBuffer | undefined => audio?.buffer(id),
     /** Once a frame: plays the sounds, buzzes and pop-ups the game asked for. None of them while hidden. */

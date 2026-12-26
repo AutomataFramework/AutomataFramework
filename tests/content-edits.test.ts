@@ -21,6 +21,7 @@ import {
   renameOps,
   shaderKind,
 } from '@automataframework/core'
+import { soundDefinitionPath } from '../packages/core/src/references/graph.ts'
 import { type Dice, forAll } from '../packages/core/tests/lib/property.ts'
 import { filesOf, kindOf } from './lib/content-files.ts'
 import { contentKinds } from './lib/content-kinds.ts'
@@ -29,6 +30,7 @@ const kinds = projectKinds({ ...contentKinds, shader: shaderKind(['studio/ink'])
 /** The kinds whose files are known by their place. */
 const places: Record<string, string> = {
   manifest: 'automata.json',
+  audioBusLayout: 'config/audio.json',
   messages: 'messages/en.json',
   messageNotes: 'messages/notes.json',
   testState: kinds.get('testState')!.path,
@@ -216,18 +218,22 @@ test.each(Object.keys(contentKinds))('two people who edit one %s file keep both 
 })
 
 /** Build each registered kind with the real schemas of its targets. Translation keys identify languages and notes. */
-function linkedGame(name: string) {
+function linkedGame(name: string, original = 'original') {
   const files = new Map<string, Json>()
   const content: Json[] = []
-  const assets: Json[] = []
-  const add = (kind: string, id: string, asset = false) => {
+  const assets: { id: string; kind: string; uid: string; path: string }[] = []
+  const add = (kind: string, id: string, target: 'file' | 'asset' | 'voice' = 'file') => {
     const uid = firstUid(kind, id)
     const path = keyOf(kind, id)
-    if (asset || !kinds.has(kind)) {
+    if (target === 'asset' || !kinds.has(kind)) {
       assets.push({ id, uid, kind, path: 'assets/' + id })
       return
     }
-    const sample = values.get(kind)![0]!
+    const samples = values.get(kind)!
+    const sample =
+      target === 'voice'
+        ? samples.find((value) => value && typeof value === 'object' && 'voice' in value)!
+        : samples[0]!
     files.set(path, canonicalize(kinds.get(kind)!, { ...(sample as object), id, uid }))
     content.push({ id, uid, kind, path })
   }
@@ -246,13 +252,16 @@ function linkedGame(name: string) {
         assets,
       }),
     )
-  if (name !== 'manifest') add(name, 'original')
+  if (name !== 'manifest') add(name, original)
   top()
   for (;;) {
     const missing = referenceGraph(files, kinds).edges.find((edge) => !edge.found)
     if (!missing) break
     if (files.has(keyOf(missing.kind, missing.id))) throw Error('Conflicting sample id ' + missing.id)
-    add(missing.kind, missing.id, missing.kind === 'sound')
+    if (assets.some((row) => row.id === missing.id && row.kind === missing.kind))
+      throw Error('Unresolved asset ' + missing.id)
+    const target = missing.kind !== 'sound' ? 'file' : soundDefinitionPath(missing.path) ? 'voice' : 'asset'
+    add(missing.kind, missing.id, target)
     top()
   }
   return files
@@ -270,3 +279,25 @@ test.each(Object.keys(contentKinds).filter((name) => !['messageNotes', 'messages
     expect(checkProject(after, kinds)).toEqual([])
   },
 )
+
+test('renaming the audio layout keeps the file and manifest path at config/audio.json', () => {
+  const files = linkedGame('audioBusLayout', 'audio')
+  const plan = renameOps(files, referenceGraph(files, kinds), 'audioBusLayout', 'audio', 'renamed')
+  if (!plan.ok) throw Error(JSON.stringify(plan.problems))
+  const after = committed(files, plan.value).files
+  expect(after.get('config/audio.json')).toMatchObject({ id: 'renamed' })
+  expect(after.has('config/renamed.json')).toBe(false)
+  expect(checkProject(after, kinds)).toEqual([])
+})
+
+test('renaming a scene in a content folder moves its file with its id', () => {
+  const files = linkedGame('scene2D')
+  const graph = referenceGraph(files, kinds)
+  expect(graph.nodes.find((node) => node.kind === 'scene2D')?.fixedPath).toBeUndefined()
+  const plan = renameOps(files, graph, 'scene2D', 'original', 'renamed')
+  if (!plan.ok) throw Error(JSON.stringify(plan.problems))
+  const after = committed(files, plan.value).files
+  expect(after.has('content/original.json')).toBe(false)
+  expect(after.get('content/renamed.json')).toMatchObject({ id: 'renamed' })
+  expect(checkProject(after, kinds)).toEqual([])
+})

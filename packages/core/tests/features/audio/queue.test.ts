@@ -5,6 +5,7 @@ import {
   type Inputs,
   createSimulationHost,
   hashState,
+  gameTick,
   isDown,
   newState,
   playBackground,
@@ -31,6 +32,16 @@ test('playSound is silent in Node and only queues, with a limit so a long replay
   expect(takeSounds(simulation)).toEqual([])
   for (let i = 0; i < 10_000; i += 1) playSound(simulation, 'jump')
   expect(takeSounds(simulation).length).toBeLessThanOrEqual(256)
+})
+
+test('replaying effects preserves the original tick and leaves music alone', () => {
+  const simulation = testSimulation()
+  const tick = gameTick(simulation)
+  playSound(simulation, 'steps')
+  playMusic(simulation, 'shore')
+  step(simulation, [])
+  expect(takeSounds(simulation, true).map((item) => item.tick)).toEqual([tick, tick])
+  expect(takeSounds(simulation).map((item) => [item.id, item.tick])).toEqual([['steps', tick]])
 })
 
 test('criteria 1 and 4: music and background sound are asked for by name, and stopped, in the same list', () => {

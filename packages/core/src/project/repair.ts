@@ -61,10 +61,9 @@ function references(
   from: string,
   to: string,
 ) {
-  if (!isReferenceTarget(node)) return
   const { kind } = node
   for (const edge of graph.edges) {
-    if (edge.within || edge.kind !== kind || edge.id !== from) continue
+    if (!isReferenceTarget(node, edge.path) || edge.within || edge.kind !== kind || edge.id !== from) continue
     if (edge.reserved?.includes(to)) return refused(edge.file, 'A local definition already uses "' + to + '".')
     const old = valueAt(files.get(edge.file), edge.path)
     if (old === from) put(files, ops, edge.file, edge.path, to)
@@ -78,10 +77,10 @@ function references(
 
 export const settingsKey = (id: string) => 'content/assets/' + id + '.meta.json'
 
-function keyAfter(file: string, from: string, to: string) {
+function keyAfter({ file, fixedPath }: ReferenceNode, from: string, to: string) {
+  if (fixedPath || file === manifest) return file
   if (file === settingsKey(from)) return settingsKey(to)
   if (file === 'extensions/' + from + '/extension.json') return 'extensions/' + to + '/extension.json'
-  if (file === manifest) return file
   const folder = file.slice(0, file.lastIndexOf('/') + 1)
   return file === folder + from + '.json' ? folder + to + '.json' : file
 }
@@ -99,7 +98,7 @@ function reservedKeys(files: ContentFiles) {
 
 export function renameOps(files: ContentFiles, graph: ReferenceGraph, kind: string, from: string, to: string): Plan {
   const matches = graph.nodes.filter((node) => node.kind === kind && node.id === from)
-  const candidates = matches.length === 1 ? matches : matches.filter(isReferenceTarget)
+  const candidates = matches.length === 1 ? matches : matches.filter((match) => isReferenceTarget(match))
   const node = candidates[0]
   if (!node || candidates.length !== 1) return refused(manifest, `Expected one ${kind} named "${from}".`)
   const { file, path } = node
@@ -108,7 +107,7 @@ export function renameOps(files: ContentFiles, graph: ReferenceGraph, kind: stri
   const listed = rows(files)
   if (graph.nodes.some((other) => other.id === to) || listed.some(({ row }) => row.id === to))
     return refused(file, `The id "${to}" is taken.`)
-  const key = keyAfter(file, from, to)
+  const key = keyAfter(node, from, to)
   if (key !== file && reservedKeys(files).has(folded(key))) return refused(file, `${key} is taken.`)
   const ops: AtomicOp[] = []
   const problem = references(files, graph, ops, node, from, to)
@@ -208,7 +207,7 @@ export function repairOps(
       let suffix = 2
       do {
         name = id + '-' + suffix++
-        key = kind === 'assetSettings' ? settingsKey(name) : keyAfter(file, id, name)
+        key = kind === 'assetSettings' ? settingsKey(name) : keyAfter(node, id, name)
       } while (ids.has(name) || (key !== file && reserved.has(folded(key))))
       ids.add(name)
       put(files, ops, file, node.path, name)
@@ -226,7 +225,7 @@ export function repairOps(
         const problem = references(files, graph, ops, node, old, id)
         if (problem) return problem
       }
-      key = keyAfter(file, old, id)
+      key = keyAfter(node, old, id)
     }
     if (key !== file && reserved.has(folded(key))) return refused(file, `${key} is taken.`)
     reserved.add(folded(key))

@@ -8,7 +8,22 @@
 - List modifiers in execution order. Only `twoBoneIK` moves joints today. The checker names the milestone for each other solver and shows which modifiers share a joint.
 - Animate numeric trait or scene object fields in [sprite clips](docs/examples/clip2D.json) or [joint clips](docs/examples/clip3D.json). An easing curve or `step` applies from its key to the next key.
 
-<!-- Public API: 5293a744f2712eda3c26a8f19f3453880955e13d0334a7bed282fd7465d5800f -->
+<!-- Public API: 410670398a3bfe6b9528a149871dfcde51b3077b7dd5bc41594b8a2111b7f4f9 -->
+
+### A-27d · Synchronize sound layers and change music on a beat
+
+- Start [synchronized stems](docs/examples/sound-stems.json) together. A numeric quality can scale the gain of each stem between its silent and full levels.
+- Pass a clip to `playSound` for an [interactive sound](docs/examples/sound-interactive.json), or add tempo and transitions to a [music file](docs/examples/music-tempo.json). A change can start immediately, at the next beat or bar, or when the clip ends. Use `fadeBeats` for the crossfade and `stinger` for a sound that plays once.
+
+<!-- Public API: 5c6ffbd24ea8988e0efa2c5135f19b92bb9d88ff84d6ad5af8b3f82fc38be470 -->
+
+### A-27c · Route sound and vary repeated effects
+
+- List an [audio bus layout](docs/examples/audioBusLayout.json) at `config/audio.json`. Each bus follows its output through to `master`. Map `setting` to an existing volume slider. Games without this file keep their four buses.
+- Renaming a file with a fixed path changes its ID in place. Reference nodes for these files carry `fixedPath: true`.
+- Give a sound a `randomizer` source to vary footsteps by weight, pitch and gain. A `playlist` can play in sequence or shuffle, crossfade and loop. Pool and playlist entries name sound definitions, including other sources.
+
+<!-- Public API: 32443d380112e4c4cec59e45ef24612e974b06ac104903b0bb7d01f1fec65ace -->
 
 ### A-27b · Pace a game and change its music
 

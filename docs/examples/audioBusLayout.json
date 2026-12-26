@@ -1,0 +1,37 @@
+{
+  "format": 1,
+  "id": "audio",
+  "uid": "uid://f31llmofitfg2",
+  "kind": "audioBusLayout",
+  "buses": [
+    {
+      "id": "master",
+      "label": "Master",
+      "setting": "master"
+    },
+    {
+      "id": "music",
+      "label": "Music",
+      "to": "master",
+      "setting": "music"
+    },
+    {
+      "id": "effects",
+      "label": "Effects",
+      "to": "master",
+      "setting": "effects"
+    },
+    {
+      "id": "voice",
+      "label": "Voice",
+      "to": "master",
+      "setting": "effects"
+    },
+    {
+      "id": "ambience",
+      "label": "Ambience",
+      "to": "master",
+      "setting": "background"
+    }
+  ]
+}

@@ -1,5 +1,7 @@
 export { createAudio, playVoice, readInputs } from '../../src/browser.ts'
 export {
+  hashState,
+  step,
   firstUid,
   createEngine,
   createSimulation,

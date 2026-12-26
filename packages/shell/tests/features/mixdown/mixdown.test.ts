@@ -1,7 +1,7 @@
 // Criterion 11a: where each sound of a round goes in its video.
 import type { Ask } from '@automataframework/core'
 import { expect, test } from 'bun:test'
-import { mixDown, soundPlan } from '../../../src/sound/mixdown.ts'
+import { type AudioFiles, mixDown, soundPlan } from '../../../src/sound/mixdown.ts'
 
 const tune = (id: string): Ask => ({ track: 'music', id, options: {} })
 const levels = { master: 0.5, music: 0.4, effects: 0.8, background: 0.2 }
@@ -18,6 +18,8 @@ test('an effect asked to loop plays once, however often it is asked', () => {
   const loop = { id: 'hum', options: { loop: true, bus: 'background' as const } }
   const plan = soundPlan(ticks(3, { 0: [loop], 1: [loop], 2: [loop] }), levels)
   expect(plan).toEqual([{ id: 'hum', at: 0, volume: 0.2 * 0.5, loop: true, fadeIn: false }])
+  const once = { id: 'hum', options: {} }
+  expect(soundPlan([[loop], [once], [loop]], levels).map((play) => play.loop)).toEqual([true, false])
 })
 
 test('music asked every tick plays once; a new track fades in as the old one fades out; a stop fades it out', () => {
@@ -66,7 +68,8 @@ test('CAM-52 each tick uses its own listener for pan and distance under the bus 
   ).toBe(0)
 })
 
-async function render(plan: ReturnType<typeof soundPlan>) {
+async function render(plan: ReturnType<typeof soundPlan>, files?: AudioFiles) {
+  const starts: number[] = []
   const changes: number[][] = []
   const stops: number[] = []
   const routes: string[] = []
@@ -79,13 +82,28 @@ async function render(plan: ReturnType<typeof soundPlan>) {
   class Output extends Node {}
   class SimulationHost {
     destination = new Output()
+    readonly length: number
+    readonly sampleRate: number
+    constructor(_channels: number, length: number, sampleRate: number) {
+      this.length = length
+      this.sampleRate = sampleRate
+    }
+    createGain() {
+      return new Gain()
+    }
+    createBufferSource() {
+      return new Source()
+    }
     async startRendering() {
       return {}
     }
   }
   class Source extends Node {
     started = false
-    start() {
+    playbackRate = { value: 1 }
+    addEventListener() {}
+    start(at: number) {
+      starts.push(at)
       this.started = true
     }
     stop(at: number) {
@@ -123,8 +141,8 @@ async function render(plan: ReturnType<typeof soundPlan>) {
   )
   Object.assign(globalThis, replacements)
   try {
-    await mixDown(plan, () => ({ duration: 1 }) as AudioBuffer, 240)
-    return { routes, changes, stops }
+    await mixDown(plan, () => ({ duration: 1 }) as AudioBuffer, 240, files)
+    return { routes, changes, starts, stops }
   } finally {
     for (const [key, descriptor] of Object.entries(originals)) {
       if (descriptor) Object.defineProperty(globalThis, key, descriptor)
@@ -166,4 +184,63 @@ test('a replay mixes the changing layers, cut and resumed positions of a music s
     { id: 'storm', fadeIn: false, fadeOutSeconds: 3 },
     { id: 'waves', offset: plan[0]!.stop, fadeInSeconds: 3 },
   ])
+})
+
+test('a pool containing a looping playlist starts once across repeated ticks', () => {
+  const ask = { id: 'weather', options: {} }
+  const base = { format: 1, kind: 'sound' } as const
+  const pool = [{ id: 'day', sound: 'wind' }]
+  const plan = (loop: boolean, sound = 'gust') =>
+    soundPlan([[ask], [ask], [ask]], levels, undefined, {
+      definitions: [
+        { ...base, id: 'weather', source: { type: 'randomizer', pool } },
+        { ...base, id: 'wind', source: { type: 'playlist', order: 'sequence', loop, sounds: [{ id: 'one', sound }] } },
+      ],
+    })
+  expect(plan(true)).toMatchObject([{ id: 'weather', at: 0, loop: true }])
+  expect(plan(false)).toHaveLength(3)
+  expect(plan(false, 'weather')).toHaveLength(3)
+})
+
+const weather: AudioFiles = {
+  definitions: [
+    {
+      format: 1,
+      kind: 'sound',
+      id: 'weather',
+      source: {
+        type: 'randomizer',
+        pool: [
+          { id: 'steady', sound: 'wind' },
+          { id: 'brief', sound: 'gust' },
+        ],
+      },
+    },
+    {
+      format: 1,
+      kind: 'sound',
+      id: 'wind',
+      source: { type: 'playlist', order: 'sequence', loop: true, sounds: [{ id: 'one', sound: 'breeze' }] },
+    },
+  ],
+}
+
+test.each(['music', 'background'] as const)(
+  'a cut stops the active %s source and cancels later cycles',
+  async (track) => {
+    const asks = ticks(240, {
+      0: [{ track, id: 'wind', options: {} }],
+      90: [{ track, id: undefined, options: { fadeSeconds: 0 } }],
+    })
+    const { starts, stops } = await render(soundPlan(asks, levels, undefined, weather), weather)
+    expect(stops).toEqual([1.5])
+    expect(starts).toEqual([0, 1])
+  },
+)
+
+test('a mixed pool plays a gust once, then starts just one looping playlist', async () => {
+  const ask = { id: 'weather', options: {} }
+  const asks = ticks(240, { 0: [ask], 90: [ask], 120: [ask], 180: [ask] })
+  const { starts } = await render(soundPlan(asks, levels, undefined, weather), weather)
+  expect(starts).toEqual([0, 1.5, 2.5, 3.5])
 })

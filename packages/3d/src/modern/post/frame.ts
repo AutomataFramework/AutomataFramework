@@ -1,3 +1,4 @@
+import { filmOffset, filmLayout } from '../../shaders/modern/frame/layout.ts'
 import type { PassSettings3D } from '../../appearance/types.ts'
 import type { Sun3D } from '../sky/sky.ts'
 import type { Vector3D } from '@automataframework/core'
@@ -28,12 +29,13 @@ export function cameraFrame3D(
       antiAliasing === 'temporal' && !film.lessMotion && film.jitter !== false
         ? jitter3D(matrix, width, height, index, data)
         : matrix.slice()
-    if (film.lighting) data[19] = 1
-    data[25] = Number(index++ > 0)
-    data.set([width, height], 26)
-    data.set([eye.x, eye.y, eye.z, water?.height ?? 0], 28)
-    data.set(projection, 32)
-    if (water) data.set([...water.bounds, ...(water.flow ?? [0.1, 0.04]), water.depth ?? 0.6, 1], 48)
+    if (film.lighting) data[filmOffset.hasFixedExposure] = 1
+    data[filmOffset.hasPreviousFrame] = Number(index++ > 0)
+    data.set([width, height], filmOffset.size)
+    data.set([eye.x, eye.y, eye.z, water?.height ?? 0], filmOffset.eye)
+    data.set(projection, filmOffset.projection)
+    if (water)
+      data.set([...water.bounds, ...(water.flow ?? [0.1, 0.04]), water.depth ?? 0.6, 1], filmLayout.waterBounds.x)
     return { projection, data }
   }
 }

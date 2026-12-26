@@ -1,34 +1,41 @@
+import { uniformRow } from '../shared/layout.ts'
+import { materialRows } from '../modern/lighting/layout.ts'
 import type { Rows } from '../shared/records.ts'
+
+export const sunDirection = uniformRow(0)
+export const sunRadiance = uniformRow(1)
+export const materialLength = 20
+export const materialOpacity = materialRows.finish.w
 
 export const materialSlots = (draw: Rows) => ({
   get sunDirection() {
-    return draw(0).xyz
+    return draw(sunDirection.index).xyz
   },
   get ambient() {
-    return draw(0).w
+    return draw(sunDirection.index).w
   },
   get sunRadiance() {
-    return draw(1).rgb
+    return draw(sunRadiance.index).rgb
   },
   get albedo() {
-    return draw(4).rgb
+    return draw(materialRows.albedo.index).rgb
   },
   get metallic() {
-    return draw(4).w
+    return draw(materialRows.albedo.index).w
   },
   get baseOpacity() {
-    return draw(4).a
+    return draw(materialRows.albedo.index).a
   },
   get roughness() {
-    return draw(5).x
+    return draw(materialRows.finish.index).x
   },
   get emission() {
-    return draw(5).z
+    return draw(materialRows.finish.index).z
   },
   get opacity() {
-    return draw(5).w
+    return draw(materialRows.finish.index).w
   },
   get repeat() {
-    return draw(6).yz
+    return draw(materialRows.texture.index).yz
   },
 })

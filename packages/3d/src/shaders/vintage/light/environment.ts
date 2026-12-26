@@ -1,3 +1,4 @@
+import { environmentHeader } from './layout.ts'
 import { wedge } from '../../shared/footprint.ts'
 import { Break, Fn, If, Loop, element, float, int, ivec2, mix, vec2, bool } from 'three/tsl'
 import type { Node } from 'three/webgpu'
@@ -7,7 +8,7 @@ export const sheltered = (record: Records, enabled: Scalar, world: Triple) =>
   Fn(() => {
     const inside = bool(false).toVar()
     If(enabled.notEqual(0), () => {
-      const header = record(int(1)).toVar()
+      const header = record(int(environmentHeader.index)).toVar()
       Loop(int(header.z), ({ i }) => {
         const index = int(header.y).add(i.mul(2))
         const box = record(index).toVar()
@@ -100,7 +101,7 @@ export const blocked = (record: Records, enabled: Scalar, origin: Triple, end: T
     const hit = bool(false).toVar()
     If(enabled.notEqual(0), () => {
       const ray = end.sub(origin).toVar(),
-        header = record(int(1)).toVar()
+        header = record(int(environmentHeader.index)).toVar()
       Loop(int(header.w), ({ i }) => {
         const index = int(header.y.add(header.z.mul(2))).add(i.mul(2))
         If(hitsDoor(origin, ray, record(index).xyz.toVar(), record(index.add(1)).xyz.toVar()), () => {

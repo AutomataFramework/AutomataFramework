@@ -1,3 +1,4 @@
+import { filmLength } from './layout.ts'
 import { clipTransform } from '../../shared/slots.ts'
 import { filmSlots, previousClipTransform, type Film } from './slots.ts'
 import {
@@ -22,7 +23,7 @@ import type { TextureNode, UniformArrayNode } from 'three/webgpu'
 import type { ShaderContext, ShaderInput } from '@automataframework/core/render'
 import { rows, type Row, type Rows, type Pair, type Scalar, type Triple } from '../../shared/records.ts'
 
-export const filmInput: ShaderInput = { name: 'film', type: 'vec4', length: 16 }
+export const filmInput: ShaderInput = { name: 'film', type: 'vec4', length: filmLength }
 export const pictures = (...names: string[]): ShaderInput[] => names.map((name) => ({ name, type: 'texture' }))
 export const imageAt = (input: ShaderContext['input'], name = 'image') => input(name) as TextureNode
 export const filmRows = (input: ShaderContext['input']) => input('film') as unknown as UniformArrayNode<'vec4'>

@@ -1,3 +1,4 @@
+import { creaseMinimum, creaseMaximum, sceneOffset } from '../../shaders/modern/forward/layout.ts'
 import type { BuiltMesh3D } from '../../index.ts'
 
 type Face = Pick<BuiltMesh3D, 'positions' | 'normals' | 'uv' | 'lightmapRegion'>
@@ -43,7 +44,7 @@ export function shellCorners(meshes: readonly Face[]) {
     }
   }
   return (face: Face, data: Float32Array) => {
-    data[35] = Number(!!face.lightmapRegion)
+    data[sceneOffset.hasLightmapRegion] = Number(!!face.lightmapRegion)
     if (!face.lightmapRegion) return
     const { uv } = face
     for (const axis of [0, 1]) {
@@ -68,8 +69,8 @@ export function shellCorners(meshes: readonly Face[]) {
         }
         return length > 0 && Math.abs(length - (last - first)) < 0.0001
       }
-      data[28 + axis] = covered(low) ? low : low - 1
-      data[32 + axis] = covered(high) ? high : high + 1
+      data[creaseMinimum.x + axis] = covered(low) ? low : low - 1
+      data[creaseMaximum.x + axis] = covered(high) ? high : high + 1
     }
   }
 }

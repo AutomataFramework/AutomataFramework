@@ -1,0 +1,116 @@
+import Rapier from '@dimforge/rapier2d-deterministic-compat'
+import { type SimulationHost, type Simulation, scale2D, ticksPerSecond } from '@automataframework/core'
+import type { Scene2D } from '@automataframework/2d'
+import {
+  physicsHost,
+  type PhysicsSource,
+  type Handles,
+  type WorldSnapshot,
+  restoreSnapshot,
+} from '../shared/snapshot.ts'
+import { nextTouches, type TouchState, type PhysicsTouch } from '../shared/touches.ts'
+import { physics2D, type PhysicsSettings2D } from './settings.ts'
+
+const worlds = Symbol('2D worlds')
+export type PhysicsEngine2D = { [worlds]: number }
+export async function loadPhysics2D(): Promise<PhysicsEngine2D> {
+  await Rapier.init()
+  return { [worlds]: 0 }
+}
+export const physicsStats2D = (engine: PhysicsEngine2D) => ({ worlds: engine[worlds] })
+
+const key = Symbol('physics2D')
+type LiveWorld2D = Handles & {
+  world: Rapier.World
+  engine: PhysicsEngine2D
+  layers: string[]
+  pixelsPerMetre: number
+  oneWay: Set<string>
+  overlaps: TouchState
+  content: Simulation['content']
+  scene: Map<string, string>
+  maps: readonly string[]
+  planes: Scene2D['planes']
+}
+function slot(source: PhysicsSource) {
+  return physicsHost(source) as SimulationHost & { [key]?: LiveWorld2D }
+}
+export function liveWorld2D(source: PhysicsSource) {
+  const live = slot(source)[key]
+  if (!live) throw Error('Add physicsModule2D(engine) before using 2D physics.')
+  return live
+}
+export function startWorld2D(simulation: Simulation, engine: PhysicsEngine2D, settings: PhysicsSettings2D) {
+  const { layers, pixelsPerMetre, gravity2D } = physics2D(settings)
+  const own = slot(simulation)
+  const world = new Rapier.World(scale2D(gravity2D, 1 / pixelsPerMetre))
+  world.timestep = 1 / ticksPerSecond
+  stopWorld2D(own)
+  own[key] = {
+    world,
+    engine,
+    layers,
+    pixelsPerMetre,
+    bodies: new Map(),
+    colliders: new Map(),
+    grounds: new Map(),
+    oneWay: new Set(),
+    overlaps: { inside: [], touches: [] },
+    content: simulation.content,
+    planes: undefined,
+    scene: new Map(),
+    maps: [],
+  }
+  engine[worlds]++
+  return own
+}
+export function stopWorld2D(source: PhysicsSource) {
+  const own = slot(source)
+  const live = own[key]
+  if (!live) return
+  live.world.free()
+  live.engine[worlds]--
+  delete own[key]
+}
+
+export function stepWorld2D(source: PhysicsSource) {
+  const live = liveWorld2D(source)
+  const { world, bodies } = live
+  world.step()
+  delete live.saved
+  live.overlaps = nextTouches(bodies, live.overlaps.inside, (handle, hit) => {
+    const body = world.getRigidBody(handle)
+    for (let index = 0; index < body.numColliders(); index++) {
+      const shape = body.collider(index)
+      if (!shape.isEnabled() || !shape.isSensor()) continue
+      world.intersectionsWithShape(
+        shape.translation(),
+        shape.rotation(),
+        shape.shape,
+        (other) => {
+          const parent = other.parent()
+          if (parent && other.isEnabled()) hit(parent.handle)
+          return true
+        },
+        Rapier.QueryFilterFlags.EXCLUDE_SENSORS,
+        shape.collisionGroups(),
+        undefined,
+        body,
+      )
+    }
+  })
+}
+export function touches2D(source: PhysicsSource): readonly PhysicsTouch[] {
+  return liveWorld2D(source).overlaps.touches
+}
+export function restoreWorld2D(source: PhysicsSource, saved: WorldSnapshot & TouchState & { oneWay: string[] }) {
+  const live = liveWorld2D(source)
+  restoreSnapshot(
+    live,
+    saved,
+    (bytes) => live.world.serializationPipeline.raw.deserializeAll(bytes),
+    Rapier.World.fromRaw,
+  )
+  live.oneWay = new Set(saved.oneWay)
+  live.overlaps = { inside: saved.inside, touches: saved.touches }
+}

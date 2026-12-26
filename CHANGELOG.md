@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-25d · Opt-in 2D physics and shared body types
+
+- [Drop a crate in 2D](packages/physics/README.md#drop-a-crate-in-2d) with `@automataframework/physics/2d`. Query surfaces and sensors, merge solid tiles and restore a running world from a save.
+- Use `static`, `rigidbody` and `kinematic` in both dimensions. Existing 3D scenes still load. In code, replace `fixed` with `static` and `dynamic` with `rigidbody`.
+- Move a platform to its next position with `moveBodyTo2D` or `moveBodyTo3D`. Set linear and angular damping independently on a 2D body.
+
+<!-- Public API: fb887ae86ef1c4e949f3331c48df2d3e5b6d26fc05d21ce2689f31659f061628 -->
+
 ### A-25c · Light on the 2D stage
 
 - A stage beside a look now defaults to `unlit`. Its pictures take the look's fog and tone. Use `module2D({ shading: 'raw' })` for the previous display colours.

@@ -33,7 +33,7 @@ export async function inHarbour(
         addBody3D(
           simulation,
           'ball',
-          { type: 'dynamic', shapes: [{ shape: 'sphere', radius: 0.15 }] },
+          { type: 'rigidbody', shapes: [{ shape: 'sphere', radius: 0.15 }] },
           { x: 7, y: 0.6, z: -0.31 },
         )
         setBodyVelocity3D(simulation, 'ball', { x: 0, y: 0, z: 3 })

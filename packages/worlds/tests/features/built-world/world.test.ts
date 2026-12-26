@@ -99,7 +99,7 @@ test('RST-19 fixed hulls, ground, fade, step heights and door state agree with w
     const query = openBuiltWorld3D(own, world)
     const { scene, bodies, map, blockers } = world
     for (const { body3D } of bodies) {
-      expect(body3D.type).toBe('fixed')
+      expect(body3D.type).toBe('static')
       expect(body3D.shapes.every((shape) => shape.layer === 'world' && shape.shape === 'hull')).toBe(true)
     }
     const from = { x: 2, y: 1, z: 5 },

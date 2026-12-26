@@ -28,12 +28,12 @@ function room(check: (query: WorldQuery3D, own: SimulationHost) => void) {
   const box = emptyWorld(engine, { layers: ['deck'] })
   try {
     const cube = { shape: 'box', size3D: { x: 4, y: 1, z: 4 } } as const
-    addBody3D(box.own, 'floor', { type: 'fixed', shapes: [cube] }, point(-0.5))
+    addBody3D(box.own, 'floor', { type: 'static', shapes: [cube] }, point(-0.5))
     addBody3D(
       box.own,
       'deck:1',
       {
-        type: 'fixed',
+        type: 'static',
         shapes: [
           { ...cube, position3D: point(-1) },
           { ...cube, layer: 'deck', ground: 'oak' },
@@ -42,7 +42,7 @@ function room(check: (query: WorldQuery3D, own: SimulationHost) => void) {
       point(1.5),
     )
     const sensor = { ...cube, sensor: true, size3D: { x: 1, y: 5, z: 1 } }
-    for (const id of ['zone', 'area']) addBody3D(box.own, id, { type: 'fixed', shapes: [sensor, sensor] }, point(2))
+    for (const id of ['zone', 'area']) addBody3D(box.own, id, { type: 'static', shapes: [sensor, sensor] }, point(2))
     check(worldQuery3D(box.own), box.own)
   } finally {
     box.own.destroy()
@@ -100,7 +100,7 @@ test('areas list each containing sensor once in name order', () =>
 test('restoring keeps surface names and isolates the live snapshot from damaged or edited saves', () => {
   const box = fallingBox(engine)
   try {
-    addBody3D(box.own, 'ledge', { type: 'fixed', shapes: [{ shape: 'sphere', radius: 1, ground: 'stone' }] }, point(7))
+    addBody3D(box.own, 'ledge', { type: 'static', shapes: [{ shape: 'sphere', radius: 1, ground: 'stone' }] }, point(7))
     const saved = serialize(box.state)
     const physics = saved.physics as SavedPhysics3D
     for (const broken of [{ format: 1 }, { ...physics, snapshot: '!!!' }, { ...physics, bodies: {} }])

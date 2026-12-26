@@ -22,7 +22,7 @@ function shoot(own: SimulationHost, id: string, x: number) {
     own,
     id,
     {
-      type: 'dynamic',
+      type: 'rigidbody',
       velocity3D: { x: 0, y: 0, z: 4 },
       shapes: [{ shape: 'sphere', radius: 0.25, layer: 'characters' }],
     },
@@ -107,7 +107,7 @@ test('prefab paths inherit world rotation and scale, and grow affects only regio
             { id: 'zone', position3D: { x: 2, y: 0, z: 0 }, region: { shape: 'sphere', radius: 1 } },
             {
               id: 'post',
-              components: { body3D: { type: 'fixed', shapes: [{ shape: 'capsule', height: 2, radius: 0.25 }] } },
+              components: { body3D: { type: 'static', shapes: [{ shape: 'capsule', height: 2, radius: 0.25 }] } },
             },
           ],
         },
@@ -117,7 +117,12 @@ test('prefab paths inherit world rotation and scale, and grow affects only regio
     addSceneBodies3D(game.own, resolved, { grow: () => 2 })
     expect(bodyPosition3D(game.own, 'east/zone').x).toBe(-4)
     expect(bodyRotation3D(game.own, 'east/post').y).toBeCloseTo(1)
-    addBody3D(game.own, 'probe', { type: 'dynamic', shapes: [{ shape: 'sphere', radius: 0.1 }] }, { x: -7, y: 0, z: 0 })
+    addBody3D(
+      game.own,
+      'probe',
+      { type: 'rigidbody', shapes: [{ shape: 'sphere', radius: 0.1 }] },
+      { x: -7, y: 0, z: 0 },
+    )
     game.advance(1)
     expect(touches3D(game.own)).toContainEqual({ area: 'east/zone', body: 'probe', phase: 'enter' })
     addSceneBodies3D(game.own, resolved)

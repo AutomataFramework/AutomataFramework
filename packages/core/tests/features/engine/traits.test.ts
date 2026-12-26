@@ -38,6 +38,7 @@ test('the engine lists its own traits, and a trait and a relation cannot share a
     'inScene',
     'runningScene',
     'playingClip2D',
+    'animationPlayback',
     'colour',
   ])
   await expect(createEngine().traits(trait('owns'), relation('owns')).build()).rejects.toThrow('Duplicate trait "owns"')

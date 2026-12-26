@@ -56,6 +56,28 @@ exports[`worldState keeps its public example and editor fields 1`] = `
 ]
 `;
 
+exports[`animation2D keeps its public example and editor fields 1`] = `
+[
+  "format",
+  "id",
+  "uid",
+  "kind",
+  "parameters",
+  "layers",
+]
+`;
+
+exports[`animation3D keeps its public example and editor fields 1`] = `
+[
+  "format",
+  "id",
+  "uid",
+  "kind",
+  "parameters",
+  "layers",
+]
+`;
+
 exports[`prop3D editor schema 1`] = `
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -375,6 +397,48 @@ exports[`sound editor schema 1`] = `
         "end",
       ],
       "type": "object",
+    },
+    "mouth": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "shape": {
+            "enum": [
+              "rest",
+              "closed",
+              "narrow",
+              "open",
+              "wide",
+              "round",
+              "teeth",
+              "tongue",
+            ],
+            "type": "string",
+            "x-automata": {
+              "label": "Shape",
+            },
+          },
+          "tick": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer",
+            "x-automata": {
+              "label": "Time",
+              "unit": "tick",
+            },
+          },
+        },
+        "required": [
+          "tick",
+          "shape",
+        ],
+        "type": "object",
+      },
+      "type": "array",
+      "x-automata": {
+        "control": "curve",
+        "label": "Mouth shapes",
+      },
     },
     "pitchSpread": {
       "maximum": 0.5,
@@ -1200,6 +1264,402 @@ exports[`prefab3D editor schema 1`] = `
         {
           "additionalProperties": {
             "$ref": "#/$defs/__schema0",
+          },
+          "propertyNames": {
+            "type": "string",
+          },
+          "type": "object",
+        },
+      ],
+    },
+    "__schema1": {
+      "anyOf": [
+        {
+          "oneOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "pattern": "^[a-z][a-z0-9-]*$",
+                  "type": "string",
+                  "x-automata": {
+                    "label": "Id",
+                  },
+                },
+                "is": {
+                  "enum": [
+                    "==",
+                    "!=",
+                    ">=",
+                    ">",
+                    "<=",
+                    "<",
+                  ],
+                  "type": "string",
+                  "x-automata": {
+                    "label": "Compared by",
+                  },
+                },
+                "name": {
+                  "minLength": 1,
+                  "type": "string",
+                  "x-automata": {
+                    "label": "Name",
+                  },
+                },
+                "type": {
+                  "const": "quality",
+                  "type": "string",
+                  "x-automata": {
+                    "label": "Type",
+                  },
+                },
+                "value": {
+                  "type": [
+                    "number",
+                    "boolean",
+                  ],
+                  "x-automata": {
+                    "label": "Value",
+                    "unitless": "What it counts is up to the game",
+                  },
+                },
+              },
+              "required": [
+                "id",
+                "type",
+                "name",
+                "is",
+                "value",
+              ],
+              "type": "object",
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "pattern": "^[a-z][a-z0-9-]*$",
+                  "type": "string",
+                  "x-automata": {
+                    "label": "Id",
+                  },
+                },
+                "is": {
+                  "minLength": 1,
+                  "type": "string",
+                  "x-automata": {
+                    "label": "Range",
+                  },
+                },
+                "name": {
+                  "minLength": 1,
+                  "type": "string",
+                  "x-automata": {
+                    "label": "Name",
+                  },
+                },
+                "type": {
+                  "const": "named",
+                  "type": "string",
+                  "x-automata": {
+                    "label": "Type",
+                  },
+                },
+              },
+              "required": [
+                "id",
+                "type",
+                "name",
+                "is",
+              ],
+              "type": "object",
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "pattern": "^[a-z][a-z0-9-]*$",
+                  "type": "string",
+                  "x-automata": {
+                    "label": "Id",
+                  },
+                },
+                "name": {
+                  "minLength": 1,
+                  "type": "string",
+                  "x-automata": {
+                    "label": "Name",
+                  },
+                },
+                "type": {
+                  "const": "flag",
+                  "type": "string",
+                  "x-automata": {
+                    "label": "Type",
+                  },
+                },
+                "value": {
+                  "type": "boolean",
+                  "x-automata": {
+                    "label": "On",
+                  },
+                },
+              },
+              "required": [
+                "id",
+                "type",
+                "name",
+                "value",
+              ],
+              "type": "object",
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "atLeast": {
+                  "maximum": 9007199254740991,
+                  "minimum": 0,
+                  "type": "integer",
+                  "x-automata": {
+                    "label": "At least",
+                    "unit": "count",
+                  },
+                },
+                "atMost": {
+                  "maximum": 9007199254740991,
+                  "minimum": 0,
+                  "type": "integer",
+                  "x-automata": {
+                    "label": "At most",
+                    "unit": "count",
+                  },
+                },
+                "id": {
+                  "pattern": "^[a-z][a-z0-9-]*$",
+                  "type": "string",
+                  "x-automata": {
+                    "label": "Id",
+                  },
+                },
+                "name": {
+                  "minLength": 1,
+                  "type": "string",
+                  "x-automata": {
+                    "label": "Item",
+                  },
+                },
+                "type": {
+                  "const": "item",
+                  "type": "string",
+                  "x-automata": {
+                    "label": "Type",
+                  },
+                },
+              },
+              "required": [
+                "id",
+                "type",
+                "name",
+              ],
+              "type": "object",
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "pattern": "^[a-z][a-z0-9-]*$",
+                  "type": "string",
+                  "x-automata": {
+                    "label": "Id",
+                  },
+                },
+                "target": {
+                  "minLength": 1,
+                  "type": "string",
+                  "x-automata": {
+                    "label": "Target",
+                  },
+                },
+                "type": {
+                  "const": "near",
+                  "type": "string",
+                  "x-automata": {
+                    "label": "Type",
+                  },
+                },
+                "who": {
+                  "minLength": 1,
+                  "type": "string",
+                  "x-automata": {
+                    "label": "Who",
+                  },
+                },
+                "within": {
+                  "minimum": 0,
+                  "type": "number",
+                  "x-automata": {
+                    "label": "Within",
+                    "unitless": "Pixels in 2D, metres in 3D",
+                  },
+                },
+              },
+              "required": [
+                "id",
+                "type",
+                "who",
+                "target",
+                "within",
+              ],
+              "type": "object",
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "effector": {
+                  "minLength": 1,
+                  "type": "string",
+                  "x-automata": {
+                    "label": "Effector",
+                  },
+                },
+                "id": {
+                  "pattern": "^[a-z][a-z0-9-]*$",
+                  "type": "string",
+                  "x-automata": {
+                    "label": "Id",
+                  },
+                },
+                "type": {
+                  "const": "inside",
+                  "type": "string",
+                  "x-automata": {
+                    "label": "Type",
+                  },
+                },
+                "who": {
+                  "minLength": 1,
+                  "type": "string",
+                  "x-automata": {
+                    "label": "Who",
+                  },
+                },
+              },
+              "required": [
+                "id",
+                "type",
+                "who",
+                "effector",
+              ],
+              "type": "object",
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "pattern": "^[a-z][a-z0-9-]*$",
+                  "type": "string",
+                  "x-automata": {
+                    "label": "Id",
+                  },
+                },
+                "name": {
+                  "minLength": 1,
+                  "type": "string",
+                  "x-automata": {
+                    "label": "Name",
+                  },
+                },
+                "params": {
+                  "additionalProperties": {},
+                  "propertyNames": {
+                    "type": "string",
+                  },
+                  "type": "object",
+                  "x-automata": {
+                    "label": "Settings",
+                  },
+                },
+                "type": {
+                  "const": "custom",
+                  "type": "string",
+                  "x-automata": {
+                    "label": "Type",
+                  },
+                },
+              },
+              "required": [
+                "id",
+                "type",
+                "name",
+              ],
+              "type": "object",
+            },
+          ],
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "pattern": "^[a-z][a-z0-9-]*$",
+              "type": "string",
+              "x-automata": {
+                "label": "Id",
+              },
+            },
+            "of": {
+              "items": {
+                "$ref": "#/$defs/__schema1",
+              },
+              "minItems": 1,
+              "type": "array",
+              "x-automata": {
+                "control": "conditions",
+                "label": "Conditions",
+              },
+            },
+            "type": {
+              "enum": [
+                "any",
+                "all",
+              ],
+              "type": "string",
+              "x-automata": {
+                "label": "Match",
+              },
+            },
+          },
+          "required": [
+            "id",
+            "type",
+            "of",
+          ],
+          "type": "object",
+        },
+      ],
+    },
+    "__schema2": {
+      "anyOf": [
+        {
+          "type": "string",
+        },
+        {
+          "type": "number",
+        },
+        {
+          "type": "boolean",
+        },
+        {
+          "type": "null",
+        },
+        {
+          "items": {
+            "$ref": "#/$defs/__schema2",
+          },
+          "type": "array",
+        },
+        {
+          "additionalProperties": {
+            "$ref": "#/$defs/__schema2",
           },
           "propertyNames": {
             "type": "string",
@@ -3377,6 +3837,639 @@ exports[`prefab3D editor schema 1`] = `
                 },
                 "type": "object",
               },
+              "effector3D": {
+                "additionalProperties": false,
+                "properties": {
+                  "affects": {
+                    "items": {
+                      "enum": [
+                        "bodies",
+                        "springs",
+                        "particles",
+                      ],
+                      "type": "string",
+                    },
+                    "readOnly": true,
+                    "type": "array",
+                    "x-automata": {
+                      "label": "Affects",
+                    },
+                  },
+                  "direction3D": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "x": {
+                        "type": "number",
+                      },
+                      "y": {
+                        "type": "number",
+                      },
+                      "z": {
+                        "type": "number",
+                      },
+                    },
+                    "required": [
+                      "x",
+                      "y",
+                      "z",
+                    ],
+                    "type": "object",
+                    "x-automata": {
+                      "control": "vector3D",
+                      "label": "Direction",
+                      "unitless": "Unit vector",
+                    },
+                  },
+                  "effect": {
+                    "minLength": 1,
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Effect",
+                    },
+                  },
+                  "enabled": {
+                    "type": "boolean",
+                    "x-automata": {
+                      "label": "Enabled",
+                    },
+                  },
+                  "id": {
+                    "pattern": "^[a-z][a-z0-9-]*$",
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Id",
+                    },
+                  },
+                  "params": {
+                    "$ref": "#/$defs/__schema0",
+                    "x-automata": {
+                      "label": "Settings",
+                    },
+                  },
+                  "shape": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "box": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "x": {
+                                "exclusiveMinimum": 0,
+                                "type": "number",
+                              },
+                              "y": {
+                                "exclusiveMinimum": 0,
+                                "type": "number",
+                              },
+                              "z": {
+                                "exclusiveMinimum": 0,
+                                "type": "number",
+                              },
+                            },
+                            "required": [
+                              "x",
+                              "y",
+                              "z",
+                            ],
+                            "type": "object",
+                            "x-automata": {
+                              "control": "vector3D",
+                              "label": "Size",
+                              "unit": "metre",
+                            },
+                          },
+                        },
+                        "required": [
+                          "box",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "sphere": {
+                            "exclusiveMinimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Radius",
+                              "unit": "metre",
+                            },
+                          },
+                        },
+                        "required": [
+                          "sphere",
+                        ],
+                        "type": "object",
+                      },
+                    ],
+                  },
+                  "strength": {
+                    "type": "number",
+                    "x-automata": {
+                      "label": "Strength",
+                      "unit": "newton",
+                    },
+                  },
+                },
+                "required": [
+                  "id",
+                  "effect",
+                  "strength",
+                  "affects",
+                  "enabled",
+                  "shape",
+                ],
+                "type": "object",
+              },
+              "interact3D": {
+                "additionalProperties": false,
+                "properties": {
+                  "options": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "holdTicks": {
+                          "maximum": 9007199254740991,
+                          "minimum": 0,
+                          "type": "integer",
+                          "x-automata": {
+                            "label": "Hold",
+                            "unit": "tick",
+                          },
+                        },
+                        "id": {
+                          "pattern": "^[a-z][a-z0-9-]*$",
+                          "type": "string",
+                          "x-automata": {
+                            "label": "Id",
+                          },
+                        },
+                        "label": {
+                          "minLength": 1,
+                          "type": "string",
+                          "x-automata": {
+                            "label": "Words",
+                          },
+                        },
+                        "then": {
+                          "items": {
+                            "oneOf": [
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "count": {
+                                    "maximum": 9007199254740991,
+                                    "minimum": 1,
+                                    "type": "integer",
+                                    "x-automata": {
+                                      "label": "Count",
+                                      "unit": "count",
+                                    },
+                                  },
+                                  "fills": {
+                                    "additionalProperties": {
+                                      "minLength": 1,
+                                      "type": "string",
+                                    },
+                                    "propertyNames": {
+                                      "type": "string",
+                                    },
+                                    "type": "object",
+                                    "x-automata": {
+                                      "label": "Words for the gaps",
+                                    },
+                                  },
+                                  "icon": {
+                                    "minLength": 1,
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Picture",
+                                      "reference": "image",
+                                    },
+                                  },
+                                  "id": {
+                                    "pattern": "^[a-z][a-z0-9-]*$",
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Id",
+                                    },
+                                  },
+                                  "order": {
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "Order",
+                                      "unitless": "A place in a row",
+                                    },
+                                  },
+                                  "type": {
+                                    "const": "notice",
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Type",
+                                    },
+                                  },
+                                  "words": {
+                                    "minLength": 1,
+                                    "type": "string",
+                                    "x-automata": {
+                                      "control": "words",
+                                      "label": "Words",
+                                    },
+                                  },
+                                },
+                                "required": [
+                                  "id",
+                                  "type",
+                                  "words",
+                                ],
+                                "type": "object",
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "id": {
+                                    "pattern": "^[a-z][a-z0-9-]*$",
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Id",
+                                    },
+                                  },
+                                  "milliseconds": {
+                                    "maximum": 1000,
+                                    "minimum": 1,
+                                    "type": "integer",
+                                    "x-automata": {
+                                      "label": "Length",
+                                      "unit": "millisecond",
+                                    },
+                                  },
+                                  "order": {
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "Order",
+                                      "unitless": "A place in a row",
+                                    },
+                                  },
+                                  "strength": {
+                                    "maximum": 1,
+                                    "minimum": 0,
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "Strength",
+                                      "unit": "share",
+                                    },
+                                  },
+                                  "type": {
+                                    "const": "rumble",
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Type",
+                                    },
+                                  },
+                                },
+                                "required": [
+                                  "id",
+                                  "type",
+                                  "strength",
+                                ],
+                                "type": "object",
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "id": {
+                                    "pattern": "^[a-z][a-z0-9-]*$",
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Id",
+                                    },
+                                  },
+                                  "name": {
+                                    "minLength": 1,
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Name",
+                                    },
+                                  },
+                                  "order": {
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "Order",
+                                      "unitless": "A place in a row",
+                                    },
+                                  },
+                                  "type": {
+                                    "const": "setQuality",
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Type",
+                                    },
+                                  },
+                                  "value": {
+                                    "type": [
+                                      "number",
+                                      "boolean",
+                                    ],
+                                    "x-automata": {
+                                      "label": "Value",
+                                      "unitless": "What it counts is up to the game",
+                                    },
+                                  },
+                                },
+                                "required": [
+                                  "id",
+                                  "type",
+                                  "name",
+                                  "value",
+                                ],
+                                "type": "object",
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "by": {
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "Add",
+                                      "unitless": "What it counts is up to the game",
+                                    },
+                                  },
+                                  "id": {
+                                    "pattern": "^[a-z][a-z0-9-]*$",
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Id",
+                                    },
+                                  },
+                                  "name": {
+                                    "minLength": 1,
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Name",
+                                    },
+                                  },
+                                  "order": {
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "Order",
+                                      "unitless": "A place in a row",
+                                    },
+                                  },
+                                  "type": {
+                                    "const": "addQuality",
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Type",
+                                    },
+                                  },
+                                },
+                                "required": [
+                                  "id",
+                                  "type",
+                                  "name",
+                                  "by",
+                                ],
+                                "type": "object",
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "id": {
+                                    "pattern": "^[a-z][a-z0-9-]*$",
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Id",
+                                    },
+                                  },
+                                  "name": {
+                                    "minLength": 1,
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Name",
+                                    },
+                                  },
+                                  "order": {
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "Order",
+                                      "unitless": "A place in a row",
+                                    },
+                                  },
+                                  "type": {
+                                    "const": "setFlag",
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Type",
+                                    },
+                                  },
+                                  "value": {
+                                    "type": "boolean",
+                                    "x-automata": {
+                                      "label": "On",
+                                    },
+                                  },
+                                },
+                                "required": [
+                                  "id",
+                                  "type",
+                                  "name",
+                                  "value",
+                                ],
+                                "type": "object",
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "count": {
+                                    "maximum": 9007199254740991,
+                                    "minimum": 0,
+                                    "type": "integer",
+                                    "x-automata": {
+                                      "label": "Count",
+                                      "unit": "count",
+                                    },
+                                  },
+                                  "id": {
+                                    "pattern": "^[a-z][a-z0-9-]*$",
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Id",
+                                    },
+                                  },
+                                  "name": {
+                                    "minLength": 1,
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Item",
+                                    },
+                                  },
+                                  "order": {
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "Order",
+                                      "unitless": "A place in a row",
+                                    },
+                                  },
+                                  "type": {
+                                    "const": "addItem",
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Type",
+                                    },
+                                  },
+                                },
+                                "required": [
+                                  "id",
+                                  "type",
+                                  "name",
+                                ],
+                                "type": "object",
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "count": {
+                                    "maximum": 9007199254740991,
+                                    "minimum": 0,
+                                    "type": "integer",
+                                    "x-automata": {
+                                      "label": "Count",
+                                      "unit": "count",
+                                    },
+                                  },
+                                  "id": {
+                                    "pattern": "^[a-z][a-z0-9-]*$",
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Id",
+                                    },
+                                  },
+                                  "name": {
+                                    "minLength": 1,
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Item",
+                                    },
+                                  },
+                                  "order": {
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "Order",
+                                      "unitless": "A place in a row",
+                                    },
+                                  },
+                                  "type": {
+                                    "const": "removeItem",
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Type",
+                                    },
+                                  },
+                                },
+                                "required": [
+                                  "id",
+                                  "type",
+                                  "name",
+                                ],
+                                "type": "object",
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "id": {
+                                    "pattern": "^[a-z][a-z0-9-]*$",
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Id",
+                                    },
+                                  },
+                                  "name": {
+                                    "minLength": 1,
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Name",
+                                    },
+                                  },
+                                  "order": {
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "Order",
+                                      "unitless": "A place in a row",
+                                    },
+                                  },
+                                  "params": {
+                                    "additionalProperties": {},
+                                    "propertyNames": {
+                                      "type": "string",
+                                    },
+                                    "type": "object",
+                                    "x-automata": {
+                                      "label": "Settings",
+                                    },
+                                  },
+                                  "type": {
+                                    "const": "custom",
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Type",
+                                    },
+                                  },
+                                },
+                                "required": [
+                                  "id",
+                                  "type",
+                                  "name",
+                                ],
+                                "type": "object",
+                              },
+                            ],
+                          },
+                          "readOnly": true,
+                          "type": "array",
+                          "x-automata": {
+                            "control": "actions",
+                            "label": "Actions",
+                          },
+                        },
+                        "when": {
+                          "items": {
+                            "$ref": "#/$defs/__schema1",
+                          },
+                          "readOnly": true,
+                          "type": "array",
+                          "x-automata": {
+                            "control": "conditions",
+                            "label": "When",
+                          },
+                        },
+                      },
+                      "required": [
+                        "id",
+                        "label",
+                        "then",
+                      ],
+                      "type": "object",
+                    },
+                    "minItems": 1,
+                    "readOnly": true,
+                    "type": "array",
+                  },
+                  "reach": {
+                    "minimum": 0,
+                    "type": "number",
+                    "x-automata": {
+                      "label": "Reach",
+                      "unitless": "Pixels in 2D, metres in 3D",
+                    },
+                  },
+                },
+                "required": [
+                  "reach",
+                  "options",
+                ],
+                "type": "object",
+              },
               "lamp3D": {
                 "additionalProperties": false,
                 "properties": {
@@ -4306,6 +5399,25 @@ exports[`prefab3D editor schema 1`] = `
                 ],
                 "type": "object",
               },
+              "navigation3D": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "walkable",
+                      "blocked",
+                    ],
+                    "type": "string",
+                  },
+                  {
+                    "exclusiveMinimum": 0,
+                    "type": "number",
+                  },
+                ],
+                "x-automata": {
+                  "label": "Navigation",
+                  "unitless": "Travel cost",
+                },
+              },
               "region3D": {
                 "additionalProperties": false,
                 "properties": {
@@ -4441,7 +5553,7 @@ exports[`prefab3D editor schema 1`] = `
                   },
                   "params": {
                     "additionalProperties": {
-                      "$ref": "#/$defs/__schema0",
+                      "$ref": "#/$defs/__schema2",
                       "x-automata": {
                         "label": "Shader parameter",
                         "unitless": "Defined by the shader",
@@ -6592,6 +7704,611 @@ exports[`prefab3D editor schema 1`] = `
                       },
                       "type": "object",
                     },
+                    "effector3D": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "affects": {
+                          "items": {
+                            "enum": [
+                              "bodies",
+                              "springs",
+                              "particles",
+                            ],
+                            "type": "string",
+                          },
+                          "readOnly": true,
+                          "type": "array",
+                          "x-automata": {
+                            "label": "Affects",
+                          },
+                        },
+                        "direction3D": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "x": {
+                              "type": "number",
+                            },
+                            "y": {
+                              "type": "number",
+                            },
+                            "z": {
+                              "type": "number",
+                            },
+                          },
+                          "type": "object",
+                          "x-automata": {
+                            "control": "vector3D",
+                            "label": "Direction",
+                            "unitless": "Unit vector",
+                          },
+                        },
+                        "effect": {
+                          "minLength": 1,
+                          "type": "string",
+                          "x-automata": {
+                            "label": "Effect",
+                          },
+                        },
+                        "enabled": {
+                          "type": "boolean",
+                          "x-automata": {
+                            "label": "Enabled",
+                          },
+                        },
+                        "id": {
+                          "pattern": "^[a-z][a-z0-9-]*$",
+                          "type": "string",
+                          "x-automata": {
+                            "label": "Id",
+                          },
+                        },
+                        "params": {
+                          "$ref": "#/$defs/__schema0",
+                          "x-automata": {
+                            "label": "Settings",
+                          },
+                        },
+                        "shape": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "box": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "x": {
+                                      "exclusiveMinimum": 0,
+                                      "type": "number",
+                                    },
+                                    "y": {
+                                      "exclusiveMinimum": 0,
+                                      "type": "number",
+                                    },
+                                    "z": {
+                                      "exclusiveMinimum": 0,
+                                      "type": "number",
+                                    },
+                                  },
+                                  "type": "object",
+                                  "x-automata": {
+                                    "control": "vector3D",
+                                    "label": "Size",
+                                    "unit": "metre",
+                                  },
+                                },
+                              },
+                              "type": "object",
+                            },
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "sphere": {
+                                  "exclusiveMinimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Radius",
+                                    "unit": "metre",
+                                  },
+                                },
+                              },
+                              "type": "object",
+                            },
+                          ],
+                        },
+                        "strength": {
+                          "type": "number",
+                          "x-automata": {
+                            "label": "Strength",
+                            "unit": "newton",
+                          },
+                        },
+                      },
+                      "type": "object",
+                    },
+                    "interact3D": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "options": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "holdTicks": {
+                                "maximum": 9007199254740991,
+                                "minimum": 0,
+                                "type": "integer",
+                                "x-automata": {
+                                  "label": "Hold",
+                                  "unit": "tick",
+                                },
+                              },
+                              "id": {
+                                "pattern": "^[a-z][a-z0-9-]*$",
+                                "type": "string",
+                                "x-automata": {
+                                  "label": "Id",
+                                },
+                              },
+                              "label": {
+                                "minLength": 1,
+                                "type": "string",
+                                "x-automata": {
+                                  "label": "Words",
+                                },
+                              },
+                              "then": {
+                                "items": {
+                                  "oneOf": [
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "count": {
+                                          "maximum": 9007199254740991,
+                                          "minimum": 1,
+                                          "type": "integer",
+                                          "x-automata": {
+                                            "label": "Count",
+                                            "unit": "count",
+                                          },
+                                        },
+                                        "fills": {
+                                          "additionalProperties": {
+                                            "minLength": 1,
+                                            "type": "string",
+                                          },
+                                          "propertyNames": {
+                                            "type": "string",
+                                          },
+                                          "type": "object",
+                                          "x-automata": {
+                                            "label": "Words for the gaps",
+                                          },
+                                        },
+                                        "icon": {
+                                          "minLength": 1,
+                                          "type": "string",
+                                          "x-automata": {
+                                            "label": "Picture",
+                                            "reference": "image",
+                                          },
+                                        },
+                                        "id": {
+                                          "pattern": "^[a-z][a-z0-9-]*$",
+                                          "type": "string",
+                                          "x-automata": {
+                                            "label": "Id",
+                                          },
+                                        },
+                                        "order": {
+                                          "type": "number",
+                                          "x-automata": {
+                                            "label": "Order",
+                                            "unitless": "A place in a row",
+                                          },
+                                        },
+                                        "type": {
+                                          "const": "notice",
+                                          "type": "string",
+                                          "x-automata": {
+                                            "label": "Type",
+                                          },
+                                        },
+                                        "words": {
+                                          "minLength": 1,
+                                          "type": "string",
+                                          "x-automata": {
+                                            "control": "words",
+                                            "label": "Words",
+                                          },
+                                        },
+                                      },
+                                      "required": [
+                                        "id",
+                                        "type",
+                                        "words",
+                                      ],
+                                      "type": "object",
+                                    },
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "id": {
+                                          "pattern": "^[a-z][a-z0-9-]*$",
+                                          "type": "string",
+                                          "x-automata": {
+                                            "label": "Id",
+                                          },
+                                        },
+                                        "milliseconds": {
+                                          "maximum": 1000,
+                                          "minimum": 1,
+                                          "type": "integer",
+                                          "x-automata": {
+                                            "label": "Length",
+                                            "unit": "millisecond",
+                                          },
+                                        },
+                                        "order": {
+                                          "type": "number",
+                                          "x-automata": {
+                                            "label": "Order",
+                                            "unitless": "A place in a row",
+                                          },
+                                        },
+                                        "strength": {
+                                          "maximum": 1,
+                                          "minimum": 0,
+                                          "type": "number",
+                                          "x-automata": {
+                                            "label": "Strength",
+                                            "unit": "share",
+                                          },
+                                        },
+                                        "type": {
+                                          "const": "rumble",
+                                          "type": "string",
+                                          "x-automata": {
+                                            "label": "Type",
+                                          },
+                                        },
+                                      },
+                                      "required": [
+                                        "id",
+                                        "type",
+                                        "strength",
+                                      ],
+                                      "type": "object",
+                                    },
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "id": {
+                                          "pattern": "^[a-z][a-z0-9-]*$",
+                                          "type": "string",
+                                          "x-automata": {
+                                            "label": "Id",
+                                          },
+                                        },
+                                        "name": {
+                                          "minLength": 1,
+                                          "type": "string",
+                                          "x-automata": {
+                                            "label": "Name",
+                                          },
+                                        },
+                                        "order": {
+                                          "type": "number",
+                                          "x-automata": {
+                                            "label": "Order",
+                                            "unitless": "A place in a row",
+                                          },
+                                        },
+                                        "type": {
+                                          "const": "setQuality",
+                                          "type": "string",
+                                          "x-automata": {
+                                            "label": "Type",
+                                          },
+                                        },
+                                        "value": {
+                                          "type": [
+                                            "number",
+                                            "boolean",
+                                          ],
+                                          "x-automata": {
+                                            "label": "Value",
+                                            "unitless": "What it counts is up to the game",
+                                          },
+                                        },
+                                      },
+                                      "required": [
+                                        "id",
+                                        "type",
+                                        "name",
+                                        "value",
+                                      ],
+                                      "type": "object",
+                                    },
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "by": {
+                                          "type": "number",
+                                          "x-automata": {
+                                            "label": "Add",
+                                            "unitless": "What it counts is up to the game",
+                                          },
+                                        },
+                                        "id": {
+                                          "pattern": "^[a-z][a-z0-9-]*$",
+                                          "type": "string",
+                                          "x-automata": {
+                                            "label": "Id",
+                                          },
+                                        },
+                                        "name": {
+                                          "minLength": 1,
+                                          "type": "string",
+                                          "x-automata": {
+                                            "label": "Name",
+                                          },
+                                        },
+                                        "order": {
+                                          "type": "number",
+                                          "x-automata": {
+                                            "label": "Order",
+                                            "unitless": "A place in a row",
+                                          },
+                                        },
+                                        "type": {
+                                          "const": "addQuality",
+                                          "type": "string",
+                                          "x-automata": {
+                                            "label": "Type",
+                                          },
+                                        },
+                                      },
+                                      "required": [
+                                        "id",
+                                        "type",
+                                        "name",
+                                        "by",
+                                      ],
+                                      "type": "object",
+                                    },
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "id": {
+                                          "pattern": "^[a-z][a-z0-9-]*$",
+                                          "type": "string",
+                                          "x-automata": {
+                                            "label": "Id",
+                                          },
+                                        },
+                                        "name": {
+                                          "minLength": 1,
+                                          "type": "string",
+                                          "x-automata": {
+                                            "label": "Name",
+                                          },
+                                        },
+                                        "order": {
+                                          "type": "number",
+                                          "x-automata": {
+                                            "label": "Order",
+                                            "unitless": "A place in a row",
+                                          },
+                                        },
+                                        "type": {
+                                          "const": "setFlag",
+                                          "type": "string",
+                                          "x-automata": {
+                                            "label": "Type",
+                                          },
+                                        },
+                                        "value": {
+                                          "type": "boolean",
+                                          "x-automata": {
+                                            "label": "On",
+                                          },
+                                        },
+                                      },
+                                      "required": [
+                                        "id",
+                                        "type",
+                                        "name",
+                                        "value",
+                                      ],
+                                      "type": "object",
+                                    },
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "count": {
+                                          "maximum": 9007199254740991,
+                                          "minimum": 0,
+                                          "type": "integer",
+                                          "x-automata": {
+                                            "label": "Count",
+                                            "unit": "count",
+                                          },
+                                        },
+                                        "id": {
+                                          "pattern": "^[a-z][a-z0-9-]*$",
+                                          "type": "string",
+                                          "x-automata": {
+                                            "label": "Id",
+                                          },
+                                        },
+                                        "name": {
+                                          "minLength": 1,
+                                          "type": "string",
+                                          "x-automata": {
+                                            "label": "Item",
+                                          },
+                                        },
+                                        "order": {
+                                          "type": "number",
+                                          "x-automata": {
+                                            "label": "Order",
+                                            "unitless": "A place in a row",
+                                          },
+                                        },
+                                        "type": {
+                                          "const": "addItem",
+                                          "type": "string",
+                                          "x-automata": {
+                                            "label": "Type",
+                                          },
+                                        },
+                                      },
+                                      "required": [
+                                        "id",
+                                        "type",
+                                        "name",
+                                      ],
+                                      "type": "object",
+                                    },
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "count": {
+                                          "maximum": 9007199254740991,
+                                          "minimum": 0,
+                                          "type": "integer",
+                                          "x-automata": {
+                                            "label": "Count",
+                                            "unit": "count",
+                                          },
+                                        },
+                                        "id": {
+                                          "pattern": "^[a-z][a-z0-9-]*$",
+                                          "type": "string",
+                                          "x-automata": {
+                                            "label": "Id",
+                                          },
+                                        },
+                                        "name": {
+                                          "minLength": 1,
+                                          "type": "string",
+                                          "x-automata": {
+                                            "label": "Item",
+                                          },
+                                        },
+                                        "order": {
+                                          "type": "number",
+                                          "x-automata": {
+                                            "label": "Order",
+                                            "unitless": "A place in a row",
+                                          },
+                                        },
+                                        "type": {
+                                          "const": "removeItem",
+                                          "type": "string",
+                                          "x-automata": {
+                                            "label": "Type",
+                                          },
+                                        },
+                                      },
+                                      "required": [
+                                        "id",
+                                        "type",
+                                        "name",
+                                      ],
+                                      "type": "object",
+                                    },
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "id": {
+                                          "pattern": "^[a-z][a-z0-9-]*$",
+                                          "type": "string",
+                                          "x-automata": {
+                                            "label": "Id",
+                                          },
+                                        },
+                                        "name": {
+                                          "minLength": 1,
+                                          "type": "string",
+                                          "x-automata": {
+                                            "label": "Name",
+                                          },
+                                        },
+                                        "order": {
+                                          "type": "number",
+                                          "x-automata": {
+                                            "label": "Order",
+                                            "unitless": "A place in a row",
+                                          },
+                                        },
+                                        "params": {
+                                          "additionalProperties": {},
+                                          "propertyNames": {
+                                            "type": "string",
+                                          },
+                                          "type": "object",
+                                          "x-automata": {
+                                            "label": "Settings",
+                                          },
+                                        },
+                                        "type": {
+                                          "const": "custom",
+                                          "type": "string",
+                                          "x-automata": {
+                                            "label": "Type",
+                                          },
+                                        },
+                                      },
+                                      "required": [
+                                        "id",
+                                        "type",
+                                        "name",
+                                      ],
+                                      "type": "object",
+                                    },
+                                  ],
+                                },
+                                "readOnly": true,
+                                "type": "array",
+                                "x-automata": {
+                                  "control": "actions",
+                                  "label": "Actions",
+                                },
+                              },
+                              "when": {
+                                "items": {
+                                  "$ref": "#/$defs/__schema1",
+                                },
+                                "readOnly": true,
+                                "type": "array",
+                                "x-automata": {
+                                  "control": "conditions",
+                                  "label": "When",
+                                },
+                              },
+                            },
+                            "required": [
+                              "id",
+                              "label",
+                              "then",
+                            ],
+                            "type": "object",
+                          },
+                          "minItems": 1,
+                          "readOnly": true,
+                          "type": "array",
+                        },
+                        "reach": {
+                          "minimum": 0,
+                          "type": "number",
+                          "x-automata": {
+                            "label": "Reach",
+                            "unitless": "Pixels in 2D, metres in 3D",
+                          },
+                        },
+                      },
+                      "type": "object",
+                    },
                     "lamp3D": {
                       "additionalProperties": false,
                       "properties": {
@@ -7408,6 +9125,25 @@ exports[`prefab3D editor schema 1`] = `
                       },
                       "type": "object",
                     },
+                    "navigation3D": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "walkable",
+                            "blocked",
+                          ],
+                          "type": "string",
+                        },
+                        {
+                          "exclusiveMinimum": 0,
+                          "type": "number",
+                        },
+                      ],
+                      "x-automata": {
+                        "label": "Navigation",
+                        "unitless": "Travel cost",
+                      },
+                    },
                     "region3D": {
                       "additionalProperties": false,
                       "properties": {
@@ -7543,7 +9279,7 @@ exports[`prefab3D editor schema 1`] = `
                         },
                         "params": {
                           "additionalProperties": {
-                            "$ref": "#/$defs/__schema0",
+                            "$ref": "#/$defs/__schema2",
                             "x-automata": {
                               "label": "Shader parameter",
                               "unitless": "Defined by the shader",

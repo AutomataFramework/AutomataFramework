@@ -1,10 +1,5 @@
-/** Keep this in state.game. A save needs only these three plain tables. */
-export type RuleMemory = {
-  qualities: Record<string, number | boolean>
-  items: Record<string, number>
-  fired: Record<string, number>
-}
-
+import type { RuleMemory } from '../rule-content/memory.ts'
+export type { RuleMemory }
 export const createRuleMemory = (): RuleMemory => ({ qualities: {}, items: {}, fired: {} })
 
 // Define an own value even for "__proto__", including after a save has gone through JSON.parse.

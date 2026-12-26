@@ -1,4 +1,4 @@
-import { sceneFields, schemaFromJson, type ContentKind } from '@automataframework/core'
+import { gameplay2D, sceneFields, schemaFromJson, type ContentKind } from '@automataframework/core'
 import { idShape, note, position2D, record, list } from './schema.ts'
 import type { Scene2D } from '../objects/types.ts'
 
@@ -21,6 +21,7 @@ const pixels = (label: string) => ({ type: 'number', exclusiveMinimum: 0, ...not
 const shape = (kind: string) => ({ const: kind, ...note({ label: 'Shape' }) })
 const size2D = schemaFromJson(record({ x: pixels('Width'), y: pixels('Height') })).optional()
 export const builtins = {
+  ...gameplay2D,
   sprite2D: sceneFields.sprite.extend({
     rotation: schemaFromJson<number>({
       type: 'number',

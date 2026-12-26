@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { envelope, field } from '@automataframework/core'
+import { envelope, field, navigation3D } from '@automataframework/core'
 import { crosses2D, insideLoop, loopsMeet, signedArea2D } from './loops.ts'
 
 const id = z.string().regex(/^[a-z][a-z0-9-]*$/)
@@ -22,6 +22,7 @@ const sector = z
     id: ownId,
     region: field(id, { label: 'Region' }),
     use: field(z.enum(['outside', 'interior', 'roofed']), { label: 'Use' }),
+    components: z.strictObject({ navigation3D: navigation3D.optional() }).optional(),
     walkable: field(z.boolean(), { label: 'Walkable' }),
     loop2D: field(loop, { label: 'Outline', unit: 'metre', control: 'polygon2D' }),
     holes2D: field(z.array(loop).optional(), { label: 'Holes', unit: 'metre', control: 'polygon2D' }),

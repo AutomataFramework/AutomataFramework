@@ -131,3 +131,16 @@ test('RST-20 a closed sloped ceiling blocks every sky ray at each ceiling vertex
   expect(ceiling.length).toBeGreaterThan(0)
   for (const mesh of ceiling) expect(mesh.sky).toEqual(new Uint8Array(mesh.positions.length / 3))
 })
+
+test('navigation tags change the cost of a sector and can close the start', () => {
+  const plan = structuredClone(example) as SectorsPlan3D
+  const start = plan.sectors.find((sector) => sector.id === plan.start)!
+  const edges = () => geometry(plan).world.paths.graph.edges.map((edge) => edge.cost)
+  const normal = edges()
+  start.components = { navigation3D: 3 }
+  expect(edges().some((cost, index) => cost > normal[index]!)).toBe(true)
+  start.components = { navigation3D: 'blocked' }
+  expect(compileSectors3D(plan).ok).toBe(false)
+  start.components = { navigation3D: 'walkable' }
+  expect(edges()).toEqual(normal)
+})

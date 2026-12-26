@@ -1,6 +1,6 @@
 import { deepMap } from '@nanostores/deepmap'
 import { atom, computed, map, type ReadableAtom } from 'nanostores'
-import type { AtomStore, NestedData, NestedStore, ReadableStore, RecordStore } from '../engine/stores.ts'
+import type { AtomStore, NestedData, NestedStore, ReadableStore, RecordStore } from '../engine/stores/types.ts'
 import type { DeepReadonly } from '../content-set/snapshot.ts'
 import type { PlainData, SharedKey, Simulation } from '../engine/types.ts'
 import { validateData } from '../lib/validate.ts'

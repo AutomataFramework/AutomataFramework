@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "id": "runner",
+  "uid": "uid://5n9as8q6se6q6",
+  "kind": "animation2D",
+  "parameters": {
+    "again": "trigger",
+    "speed": "number"
+  },
+  "layers": [
+    {
+      "id": "body",
+      "start": "ready",
+      "states": [
+        {
+          "id": "ready",
+          "speed": 0,
+          "clip": "run"
+        },
+        {
+          "id": "playing",
+          "speedFrom": "speed",
+          "clip": "run"
+        }
+      ],
+      "transitions": [
+        {
+          "id": "start",
+          "from": "*",
+          "to": "playing",
+          "when": [
+            {
+              "parameter": "again",
+              "is": "==",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": "end",
+          "from": "playing",
+          "to": "ready",
+          "when": [],
+          "afterEnd": true
+        }
+      ]
+    }
+  ]
+}

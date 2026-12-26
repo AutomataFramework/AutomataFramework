@@ -1,7 +1,7 @@
 import type { Entity, Trait } from 'koota'
 import { writeStore } from '../shared/write.ts'
 import { recipeOf } from '../shared/stores.ts'
-import type { ReadableStore } from '../engine/stores.ts'
+import type { ReadableStore } from '../engine/stores/types.ts'
 import { planOf } from '../engine/plan.ts'
 import type { FoundSubject, SharedKey, Simulation, SimulationView, Subject } from '../engine/types.ts'
 import { checking } from '../lib/development.ts'

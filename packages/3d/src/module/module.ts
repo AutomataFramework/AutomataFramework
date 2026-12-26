@@ -5,7 +5,8 @@ import { attachedTo3D, heldSocket3D, followSockets3D } from '../figure-content/s
 import { rig3D } from '../rig/rig.ts'
 import { pose3D, clips3D } from '../rig/pose.ts'
 import {
-  clipPicture2D,
+  clipPictures2D,
+  stepClips2D,
   coreKinds,
   sceneActions,
   sceneLighting,
@@ -25,11 +26,12 @@ import {
 } from '@automataframework/core'
 import { commands3D, drawScene3D, drawBox3D, drawSprite3D } from '../draw/commands.ts'
 import { camerasKind3D } from '../camera-content/settings.ts'
+import { stepClips3D } from '../figure-content/animation.ts'
 import { motionKinds3D } from '../figure-content/motion.ts'
 import { figureKinds3D } from '../figure-content/schema.ts'
 import { effectKinds3D } from '../effects/schema.ts'
 import { builtScene3D } from '../light/built-scene.ts'
-import { sceneFiles3D } from './load.ts'
+import { sceneFiles3D } from '../scene-loading/load.ts'
 import { cameraComponents3D } from '../cameras/targets.ts'
 import { prefabKind3D, prop3D, blueprint3D, material3D } from '../scene/schema-entry.ts'
 import { sectorsKinds3D } from '../scene/sectors.ts'
@@ -131,7 +133,7 @@ export function drawEntities3D(
 ) {
   for (const entity of simulation.query(sprite3D)) {
     const sprite = entity.get(sprite3D)!
-    drawSprite3D(renderer, clipPicture2D(simulation, entity) ?? sprite.picture, sprite)
+    for (const picture of clipPictures2D(simulation, entity, sprite.picture)) drawSprite3D(renderer, picture, sprite)
   }
 }
 
@@ -150,13 +152,33 @@ export function module3D<Source extends ShaderModule = ShaderModule>(
     build(engine) {
       if (!options.looks.length) throw Error('Give module3D at least one look.')
       engine
-        .kinds(...kinds, coreKinds.clip2D, coreKinds.palette, coreKinds.pipelines, coreKinds.shader)
+        .kinds(
+          ...kinds,
+          coreKinds.clip2D,
+          coreKinds.animation2D,
+          coreKinds.palette,
+          coreKinds.pipelines,
+          coreKinds.shader,
+        )
         .traits(sprite3D, rig3D, pose3D, clips3D, attachedTo3D, heldSocket3D)
         .actions(...sceneActions)
         .shared(sceneLighting, render3D, commands3D, cameraState3D, ...(subjects?.keys ?? []))
         .subjects(...(subjects ? [subjects.finder] : []))
         .systems({
-          onTick: [group('follow sockets 3D', [followSockets3D], { phase: 'late' })],
+          onTick: [
+            ...(subjects ? [group('gameplay 3D', [subjects.tick], { phase: 'late' as const })] : []),
+            group(
+              'follow sockets 3D',
+              [
+                (simulation) => {
+                  if (!simulation.plan.moduleNames.includes('2d')) stepClips2D(simulation)
+                },
+                stepClips3D,
+                followSockets3D,
+              ],
+              { phase: 'late' },
+            ),
+          ],
           onPrepare: [
             group('begin 3D', [(simulation, renderer) => begin(simulation, renderer, subjects)], { before: ['*'] }),
             group(

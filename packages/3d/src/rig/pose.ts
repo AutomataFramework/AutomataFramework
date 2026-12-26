@@ -3,7 +3,20 @@ import { compose3D, multiply3D, type Matrix4 } from '../geometry/matrix.ts'
 import { applyTrack3D, type Clip3D } from './clips.ts'
 import type { Rig3D } from './rig.ts'
 
-export type ClipLayer3D = { clip: string; ticks: number; speed: number; weight: number; loop: boolean; mask?: string }
+export type ClipLayer3D = {
+  clip: string
+  ticks: number
+  speed: number
+  weight: number
+  loop: boolean
+  mask?: string
+  joints?: readonly string[]
+  previous?: ClipLayer3D
+  blend?: number
+  remaining?: number
+  markerTick?: number
+  managed?: boolean
+}
 export type LocalPose3D = { positions: number[]; rotations: number[]; scales: number[] }
 export type PoseLayer3D = (local: LocalPose3D, rig: Rig3D, root: Matrix4) => void
 export const pose3D = trait('pose3D', () => ({
@@ -19,14 +32,16 @@ function under(rig: Rig3D, joint: number, mask: string) {
 }
 
 export function clipLayer3D(clips: ReadonlyMap<string, Clip3D>, playing: readonly ClipLayer3D[]): PoseLayer3D {
-  return (local, rig) => {
+  return (local, rig, root) => {
     const channels = { position3D: local.positions, rotation3D: local.rotations, scale3D: local.scales }
     for (const layer of playing) {
+      if (layer.previous) clipLayer3D(clips, [layer.previous])(local, rig, root)
       const clip = clips.get(layer.clip)
       if (!clip || !layer.weight) continue
       let seconds = (layer.ticks * layer.speed) / ticksPerSecond
       if (layer.loop && clip.seconds > 0) seconds -= Math.floor(seconds / clip.seconds) * clip.seconds
       for (const track of clip.tracks) {
+        if (layer.joints && !layer.joints.includes(rig.joints[track.joint]!.name)) continue
         if (layer.mask !== undefined && !under(rig, track.joint, layer.mask)) continue
         applyTrack3D(track, seconds, layer.weight, channels[track.path])
       }

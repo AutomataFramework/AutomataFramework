@@ -1,4 +1,4 @@
-import { eases, envelope, field, kind, recordId, uniqueIds, type EaseName } from '@automataframework/core'
+import { animation3D, eases, envelope, field, kind, recordId, uniqueIds, type EaseName } from '@automataframework/core'
 import { z } from 'zod'
 
 const id = z.string().regex(/^[a-z][a-z0-9-]*$/)
@@ -71,6 +71,7 @@ const clip = z.strictObject({
 export type PoseFile3D = z.infer<typeof pose>
 export type ClipFile3D = z.infer<typeof clip>
 export const motionKinds3D = {
+  animation3D,
   pose3D: kind({ name: 'pose3D', format: 1, path: 'content/{id}.json', schema: pose }),
   clip3D: kind({ name: 'clip3D', format: 1, path: 'content/{id}.json', schema: clip }),
 }

@@ -42,6 +42,12 @@ const leaf = z
       target: field(name, { label: 'Target' }),
       within: field(z.number().nonnegative(), { label: 'Within', unitless: 'Pixels in 2D, metres in 3D' }),
     }),
+    z.strictObject({
+      id: recordId,
+      type: typed('inside'),
+      who: field(name, { label: 'Who' }),
+      effector: field(name, { label: 'Effector' }),
+    }),
     z.strictObject({ id: recordId, type: typed('custom'), name: named, params }),
   ])
   .superRefine((test, check) => {

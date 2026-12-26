@@ -55,6 +55,7 @@ export function stepFigures3D(world: World, more?: (entity: Entity, figure: Figu
     trait.joints = rig.joints.map((joint) => joint.name)
     const { layers } = entity.get(clips3D)!
     for (const layer of layers) {
+      if (layer.managed) continue
       const clip = clips.get(layer.clip)
       layer.ticks++
       if (!layer.loop && clip && layer.speed > 0) {

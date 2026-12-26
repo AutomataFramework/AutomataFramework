@@ -22,7 +22,17 @@ export const definitionOf = (schema: Schema) => schema.def as unknown as Definit
 export const formsOf = ({ options = [], innerType, in: input, out, left, right }: Definition) =>
   [...options, innerType, input, out, left, right].filter((inner) => inner !== undefined)
 /** Controls that edit a whole object or list, so its parts need no notes of their own. One text may be a list of cases. */
-export const whole = new Set(['words', 'vector2D', 'vector3D', 'rotation3D', 'curve', 'path2D', 'path3D', 'polygon2D'])
+export const whole = new Set([
+  'words',
+  'comparisons',
+  'vector2D',
+  'vector3D',
+  'rotation3D',
+  'curve',
+  'path2D',
+  'path3D',
+  'polygon2D',
+])
 
 function* places(schema: Schema, path: string, around?: FieldMeta, above: Schema[] = []): Generator<Place> {
   if (above.includes(schema)) return

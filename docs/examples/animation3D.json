@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "id": "greeting",
+  "uid": "uid://1dlaidrcqvg4g",
+  "kind": "animation3D",
+  "parameters": {
+    "again": "trigger",
+    "speed": "number"
+  },
+  "layers": [
+    {
+      "id": "body",
+      "start": "ready",
+      "states": [
+        {
+          "id": "ready",
+          "speed": 0,
+          "clip": "wave"
+        },
+        {
+          "id": "playing",
+          "speedFrom": "speed",
+          "clip": "wave"
+        }
+      ],
+      "transitions": [
+        {
+          "id": "start",
+          "from": "*",
+          "to": "playing",
+          "when": [
+            {
+              "parameter": "again",
+              "is": "==",
+              "value": true
+            }
+          ],
+          "blendTicks": 3
+        },
+        {
+          "id": "end",
+          "from": "playing",
+          "to": "ready",
+          "when": [],
+          "afterEnd": true
+        }
+      ]
+    }
+  ]
+}

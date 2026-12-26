@@ -7,6 +7,7 @@ import {
   type SimulationView,
   type Json,
   sharedObject,
+  interactionRules,
 } from '@automataframework/core'
 import { createSequencer, createSequences, type Sequences, type SequenceState } from './sequencer.ts'
 import { readSequence, sequenceKind, type SequenceFile } from '../sequence-content/sequence-actions-schema.ts'
@@ -57,7 +58,10 @@ export function createSequenceRunner(
     build(engine) {
       engine
         .actions(...manager.gameActions())
-        .shared(state)
+        .shared(
+          state,
+          interactionRules(manager, (simulation) => read(simulation)()),
+        )
         .kinds(sequenceKind)
         .systems({
           onTick: [

@@ -29,6 +29,7 @@ function shape(
   width: number,
   height: number,
   rotation = 0,
+  flash = 0,
 ): void {
   const paint = paintOf(color, started(renderer).palette)
   nextSprite(
@@ -39,7 +40,7 @@ function shape(
     width / texture.width,
     height / texture.height,
     rotation,
-    paint.tint,
+    flash ? 0xffffff : paint.tint,
     paint.alpha,
   )
 }
@@ -60,7 +61,12 @@ export function drawRect2D(
   const { white, counter } = started(renderer)
   const [at, width, height, color = '#ffffff'] =
     typeof args[3] === 'number'
-      ? ([{ x: args[0] as number, y: args[1], rotation: 0, scale: 1 }, args[2], args[3], args[4]] as const)
+      ? ([
+          { x: args[0] as number, y: args[1], rotation: 0, scale: 1, feel: undefined },
+          args[2],
+          args[3],
+          args[4],
+        ] as const)
       : ([placeOf(renderer, args[0] as Drawn2D), args[1], args[2], args[3]] as const)
   shape(
     renderer,
@@ -68,9 +74,10 @@ export function drawRect2D(
     color,
     at.x + (width * at.scale) / 2,
     at.y + (height * at.scale) / 2,
-    width * at.scale,
-    height * at.scale,
+    width * at.scale * (1 + (at.feel?.squash ?? 0)),
+    height * at.scale * (1 - (at.feel?.squash ?? 0)),
     at.rotation,
+    at.feel?.flash,
   )
   counter.count('rect')
 }
@@ -85,7 +92,17 @@ export function drawCircle2D(
     typeof args[2] === 'number'
       ? ([{ x: args[0] as number, y: args[1], scale: 1 }, args[2], args[3]] as const)
       : ([placeOf(renderer, args[0] as Drawn2D), args[1], args[2]] as const)
-  shape(renderer, circle(renderer), color, at.x, at.y, radius * 2 * at.scale, radius * 2 * at.scale)
+  shape(
+    renderer,
+    circle(renderer),
+    color,
+    at.x,
+    at.y,
+    radius * 2 * at.scale * (1 + (at.feel?.squash ?? 0)),
+    radius * 2 * at.scale * (1 - (at.feel?.squash ?? 0)),
+    0,
+    at.feel?.flash,
+  )
   started(renderer).counter.count('circle')
 }
 

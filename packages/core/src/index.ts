@@ -23,6 +23,12 @@ import { controlsKind } from './input/control-bindings-schema.ts'
 import { rulesKind, rulesSchema } from './rules/schema.ts'
 import { sound } from './audio/sound.ts'
 export { sound, type SoundFile, type SoundVoice } from './audio/sound.ts'
+export { gameTick, type Pace } from './numbers/timers.ts'
+import { feel } from './feel/table.ts'
+export { feel, type FeelTable, type FeelEntry } from './feel/table.ts'
+export { combineFeel, type FeltEvent, type FeelMoment } from './feel/moment.ts'
+export { feelParticles, feelTarget } from './feel/display.ts'
+export { createFeel } from './feel/module.ts'
 import { emitter } from './emitters/schema.ts'
 export { emitter, type Emitter } from './emitters/schema.ts'
 export { particlesAt2D, particlesAt3D, type EmitterTime, type ParticleLook } from './emitters/particles.ts'
@@ -127,6 +133,7 @@ export const coreKinds = {
   manifest: manifestKind,
   palette,
   emitter,
+  feel,
   sound,
   pipelines,
   shader,
@@ -330,7 +337,14 @@ export {
   normalize3D,
 } from './numbers/vector-3d.ts'
 export { sine, cosine, arcCosine, angleOf } from './numbers/angles.ts'
-export type { WorldHit3D, WorldAsk3D, WorldQuery3D } from './numbers/world-query.ts'
+export type {
+  WorldHit2D,
+  WorldAsk2D,
+  WorldQuery2D,
+  WorldHit3D,
+  WorldAsk3D,
+  WorldQuery3D,
+} from './numbers/world-query.ts'
 export { springToward, type Spring } from './numbers/spring.ts'
 export { setMotion, motionLevel } from './requests/motion.ts'
 export { type Quaternion3D, multiplyQuaternions3D } from './numbers/quaternion-3d.ts'
@@ -419,3 +433,7 @@ export type {
 export { type SyncStorage, syncSession, memorySync, submitWithBlobs } from './sync/port.ts'
 export { syncHash, assetHashes, reconcile } from './sync/reconcile.ts'
 export { syncPortSuite } from './sync/suite.ts'
+
+export type { ExportTargetId, HostPort, HostAbilities, HostStorage, HostStore, DeliverResult } from './platform/host.ts'
+export { memoryHost } from './platform/memory.ts'
+export { hostSuite } from './platform/suite.ts'

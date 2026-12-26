@@ -26,12 +26,12 @@ export const fontFiles: FontFile[] = list.map((font) =>
 )
 
 // Each its own piece of a built game, fetched only when asked for (written out, so the game's build can see each).
-const packs: Record<string, () => Promise<{ default: Pack }>> = {
-  pt: () => import('@automataframework/shell/messages/pt.json'),
-  ja: () => import('@automataframework/shell/messages/ja.json'),
-  zh: () => import('@automataframework/shell/messages/zh.json'),
-  ko: () => import('@automataframework/shell/messages/ko.json'),
+const packs: Record<string, () => Promise<Pack>> = {
+  pt: async () => (await import('@automataframework/shell/messages/pt.json')).default,
+  ja: async () => (await import('@automataframework/shell/messages/ja.json')).default,
+  zh: async () => (await import('@automataframework/shell/messages/zh.json')).default,
+  ko: async () => (await import('@automataframework/shell/messages/ko.json')).default,
 }
 
 /** Fetches the shell's words in a language it does not carry built in; undefined for English, Spanish and the rest. */
-export const readPack = (code: string): Promise<Pack> | undefined => packs[code]?.().then((pack) => pack.default)
+export const readPack = (code: string): Promise<Pack> | undefined => packs[code]?.()

@@ -20,22 +20,21 @@ export type OverlayScene = {
     readonly behind: 'faint' | 'hidden' | 'onTop'
   })[]
 }
+type PaneCamera = {
+  readonly position3D: Vector3D
+  readonly target3D: Vector3D
+  readonly up3D?: Vector3D
+  readonly near: number
+  readonly far: number
+  readonly projection: Projection
+}
 export type ViewPane = {
   readonly id: string
   readonly area: Rectangle
   readonly view:
     | { type: 'game' }
-    | {
-        type: 'free'
-        camera: {
-          readonly position3D: Vector3D
-          readonly target3D: Vector3D
-          readonly up3D?: Vector3D
-          readonly near: number
-          readonly far: number
-          readonly projection: Extract<Projection, { type: 'perspective' }>
-        }
-      }
+    | { type: 'free'; camera: PaneCamera }
+    | { type: 'plan'; camera: PaneCamera; cutAt?: number }
     | { type: 'flat'; view: EditorView2D }
     | { type: 'layers'; view: EditorView2D; spread: number }
   readonly resolution: number

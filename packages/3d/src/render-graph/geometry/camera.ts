@@ -20,3 +20,5 @@ export function viewCamera() {
     return camera
   }
 }
+
+export { cameraAxes, type CameraView3D } from '../../cameras/camera.ts'

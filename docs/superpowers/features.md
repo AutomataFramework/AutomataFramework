@@ -14,6 +14,28 @@ For tests that assemble a title at runtime, the table shows the title expression
 | --- | --- | --- |
 | Preview a game on a phone and rotate access | `packages/tools/tests/features/dev/preview.test.ts` | "a tunnel keeps local hot reload and rotating it ends remote access" |
 
+## Platform hosts
+
+| Journey | Test file | Test |
+| --- | --- | --- |
+| [Pause during device loss and press Resume after each replacement](../examples/host.md) | `packages/shell/tests/journeys/host.spec.ts` | "browser host conforms and a memory game recovers a lost device without restarting" |
+| Change page safe insets after resizing | `packages/shell/tests/journeys/host.spec.ts` | "the browser follows changes to the page safe area after a resize" |
+| Wait for a save to reach storage | `packages/shell/tests/features/play/session.test.ts` | "manual saves announce success only after durability and report failure without a saving sign" |
+| Receive the manual save result even when an autosave finishes first | `packages/shell/tests/features/play/session.test.ts` | "a later autosave preserves the pending manual save ${ok ? 'confirmation' : 'error'}" |
+| Replay the original inventory offline | `packages/core/tests/features/platform/host.test.ts` | "a format 1 play freezes the initial inventory and replays without a store" |
+
+## Game feel
+
+| Journey | Test file | Test |
+| --- | --- | --- |
+| [Make a hit sound and pause the action](../examples/feel.md) | `packages/core/tests/features/feel/feel.test.ts` | "ten hits give one impact and ten sounds" |
+| Pause a 3D camera move during a hit | `packages/3d/tests/features/camera/rig.test.ts` | "hitstop holds a camera blend and resumes on the next pose" |
+| Tap and release jump while the picture holds | `packages/core/tests/features/feel/feel.test.ts` | "a paused command and a released press survive hitstop, memento restore and replay" |
+| Correct an online input during a freeze | `packages/core/tests/features/feel/feel.test.ts` | "a correction inside hitstop matches an on-time run" |
+| Keep the strongest kick in a batch | `packages/shell/tests/features/feel/feel.test.ts` | "the strongest kick in a batch keeps its direction" |
+| Tint particles with the emitter palette | `packages/2d/tests/feel.test.ts` | "a feel burst draws its sampled colour and size on the sprite" |
+| Run one table on both stages | `tests/feel.test.ts` | "the same feel table runs in a 2D and a 3D game" |
+
 ## Particle emitters
 
 | Journey | Test file | Test |
@@ -34,6 +56,7 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Draw a prefab clip, shape and label with selection outside capture | `packages/2d/tests/features/run/webgpu.spec.ts` | "A-25g the stage draws prefab clips, shapes and labels and keeps selection out of capture" |
 | Drag a light on a lit 2D stage | `packages/3d/tests/features/sprites/stage.spec.ts` | "A-25g a Studio handle moves a stage light outside the captured picture on" |
 | Check a scene for unregistered physics components | `packages/tools/tests/features/check/scene-2d.test.ts` | "check names unregistered physics components on 2D objects" |
+| Override one axis on a prefab child with no position | `packages/2d/tests/scene.test.ts` | "a one-axis override starts the omitted axis at zero before the parent transform" |
 | Edit a 2D prefab in play and preserve each copy’s overrides | `packages/2d/tests/scene.test.ts` | "a live prefab edit reaches both copies and keeps nested overrides and run changes" |
 | Roll back a change to a 2D scene object | `packages/2d/tests/scene.test.ts` | "rolling back and replaying a change to one copy gives the same hash" |
 | Draw a player between ticks in 2D | `packages/2d/tests/module.test.ts` | "store paths blend from the last tick while list items draw in place with one note" |
@@ -64,6 +87,10 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Move sprites between ticks. | `packages/2d/tests/motion.test.ts` | "onDraw sees blended sprite positions, scales and short turns for objects and entities" |
 | Cross a portal or respawn without sliding. | `packages/extensions/tests/features/levels/levels.test.ts` | "a door crossing and a respawn cut the motion of the same player for one tick" |
 | Move through a scene and load a save. | `packages/3d/tests/motion.test.ts` | "a mesh, named scene object, lamp and camera move between ticks and cuts draw in place" |
+| Keep a sword on a [hand socket](../examples/figure3D.json) through a walk, jump and saved game. | `packages/3d/tests/features/figure-read/sockets.test.ts` | "A-26a a sword stays in the hand through a walk, a jump and a load" |
+| Correct the sword position when a jump arrives late. | `packages/3d/tests/features/figure-read/sockets.test.ts` | "A-26a a late jump rolls the sword back with its owner" |
+| Move an item to a different socket or release it in place. | `packages/3d/tests/features/figure-read/sockets.test.ts` | "A-26a changing hands, missing sockets and detaching preserve the last valid pose" |
+| Suggest a rig joint for a misspelled socket in `automata check`. | `packages/tools/tests/features/commands/bake.test.ts` | "A-26a check names a socket with a misspelled rig joint and suggests the mapped name" |
 | Draw separate copies of a figure. | `packages/3d/tests/motion.test.ts` | "two owners and a pose entity keep separate joints through reordering and blend translation, turn and size" |
 | Recover from late online input. | `packages/core/tests/features/rollback/session.test.ts` | "corrected ticks keep entity and camera motion but a loaded memento cuts both" |
 | Catch up without blending across missed frames. | `packages/3d/tests/motion.test.ts` | "two ticks without a drawing discard old camera, mesh and figure values but resample a live actor" |
@@ -205,11 +232,17 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Blend translucent rain over the sky | `packages/core/tests/features/render/programs.spec.ts` | "translucent rain leaves only uncovered sky in destination alpha" |
 | Check [blue clay](../examples/blue-clay.json) and compare stock surfaces in both looks | `tests/material-kinds.test.ts` | "all 22 materials pack the same vertices and uniforms for both looks and every wear level" |
 | Repair colour previews and locate an unregistered shader | `packages/tools/tests/features/check/materials.test.ts` | "check repairs swatches once and refuses ambiguous suns and unknown shaders" |
-| Switch the lighthouse and reflected light at [Lantern Bay](../../examples/lit2d/src/main.ts) (`?quality=low` selects low quality) | `packages/3d/tests/features/sprites/harbour.spec.ts` | "A-25c switch the lighthouse and reflected light at" |
+| Switch the lighthouse and reflected light at [Lantern Bay](../../examples/lit2d/src/main.ts) (`?quality=low` keeps the beacon and doorway lit) | `packages/3d/tests/features/sprites/harbour.spec.ts` | "A-25c switch the lighthouse and reflected light at" |
 | Rotate the phone in Lantern Bay and return to portrait | `packages/3d/tests/features/sprites/harbour.spec.ts` | "A-25c keep the whole harbour framed through a round trip from portrait" |
 | Light [Lantern Bay](../../examples/lit2d/src/main.ts) and match the nearest palette colours | `packages/3d/tests/features/sprites/stage.spec.ts` | "A-25c the stage takes light, haze, shadows and palette colours on" |
 | Light a sprite like a wall in both looks | `packages/3d/tests/features/sprites/sprites.spec.ts` | "A-25k a lit sprite matches a wall in Vintage and Modern on" |
 | Face the camera and keep pixel edges sharp | `packages/3d/tests/features/sprites/sprites.spec.ts` | "A-25k all three billboard modes keep hard texels from three cameras on" |
+| Start a saved camera rig from a preset | `packages/3d/tests/features/camera/rig.test.ts` | "each preset fills ordinary fields, and a label alone changes nothing" |
+| Keep the camera looking down during a blend | `packages/3d/tests/features/camera/rig.test.ts` | "an isometric orbit keeps its pitch through the first and last ticks of a blend" |
+| Light an orthographic view on high quality | `packages/3d/tests/features/look/orthographic.test.ts` | "high quality orthographic nodes pack the light grid beside a single shadow cascade" |
+| Follow a subject along a rail with collision and wall fade | `packages/3d/tests/features/camera/rig.test.ts` | "a rail following a subject stops at walls and fades blocking props" |
+| Keep a box, a splat and sprites the same size at any depth | `packages/3d/tests/features/sprites/sprites.spec.ts` | "A-26 orthographic boxes, splats and all three billboards keep their pixel size on" |
+| Cut through a plan and inspect front and side views | `packages/3d/tests/features/render-graph/graph.spec.ts` | "A-25 keeps overlays out of captures and each pane has its own history" |
 | Pick through a hole in a sprite and see its shadow | `packages/3d/tests/features/sprites/sprites.spec.ts` | "A-25k cutouts, shadows, picking, layers and raw depth on" |
 | Sort two blended sprites around a glass pane | `packages/3d/tests/features/sprites/sprites.spec.ts` | "A-25k Vintage sorts same-atlas sprites across glass by layer and order on" |
 | Keep both figures in view on a phone | `packages/3d/tests/features/sprites/library.spec.ts` | "A-25k frame both figures on load and after each rotation" |
@@ -327,11 +360,25 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Change looks on the next frame while keeping camera and game state | `packages/3d/tests/journeys/frame-pipeline.spec.ts` | 'RST-14 and RST-85 switch looks and read frame targets on ' + backend |
 | Switch between the default pixel grid, plain lighting and a package look | `packages/3d/tests/journeys/look.spec.ts` | "3D-27 to 3D-32 looks agree on both backends" |
 
+## 2D physics
+
+| Journey | Test file | Test |
+| --- | --- | --- |
+| Drop three crates onto a tilemap and correct a late push | `packages/physics/tests/journeys/physics.spec.ts` | "a stack on a tilemap replays and rolls back to the Node hash" |
+| Slide across a tile block boundary | `packages/physics/tests/features/physics-2d/tiles.test.ts` | "a box slides across forty tiles without a seam or a hop" |
+| Read bodies on scenes and prefab copies and ignore distant planes | `packages/physics/tests/features/physics-2d/tiles.test.ts` | "the scene reads body2D, ignores far scenery and builds the same map from a file and a value" |
+| Build colliders for a named plane without a scene | `packages/physics/tests/features/physics-2d/tiles.test.ts` | "a standalone tilemap collides even when its layer names a plane" |
+| Explain why a saved world cannot load | `packages/physics/tests/features/physics-2d/world.test.ts` | "2D saves distinguish an unsupported format from damaged world data" |
+| Ride a moving platform | `packages/physics/tests/features/physics-2d/world.test.ts` | "a position-driven platform carries a crate in 2D" |
+| Find ground and sensors | `packages/physics/tests/features/physics-2d/world.test.ts` | "pixel queries see enabled layers, ground tags, rotated shapes and sorted sensors" |
+
 ## 3D physics
 
 | Journey | Test file | Test |
 | --- | --- | --- |
 | Settle a spring with adjustable bounce | `packages/core/tests/features/maths/spring.test.ts` | "PHY-27 spring settles, bounces and repeats bit for bit" |
+| Read older body types in prefabs | `packages/physics/tests/features/bodies/position.test.ts` | "legacy prefab bodies and partial overrides upgrade before validation" |
+| Ride a moving platform | `packages/physics/tests/features/bodies/position.test.ts` | "a position-driven platform carries a crate in 3D" |
 | Hover over ramps and steps with a floating capsule | `packages/physics/tests/features/floating-capsule/hover.test.ts` | "PHY-31 slope follows the ramp and the nearest ray chooses the upper step" |
 | Accelerate, sprint and steer a capsule | `packages/physics/tests/features/movement/movement.test.ts` | "PHY-36 accelerate, stop, sprint and steer in the air" |
 | Walk and jump with Keeper through the sector course | `packages/examples-3d/capsule/tests/replay.spec.ts` | "PHY-41 walk and jump by stick and replay the capsule course" |
@@ -1303,8 +1350,8 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Journey | Test file | Test |
 | --- | --- | --- |
 | Wait together at a portal while a slow disk finishes | `packages/shell/tests/features/online-play/match.test.ts` | "both peers resume at the same portal tick with the same recording after a slow load" |
-| Keep legacy rooms separate from protocol 2 | `packages/rooms/tests/barrier.test.ts` | "old clients can play together but cannot mix versions or open a load barrier" |
-| Explain a silent protocol mismatch | `packages/shell/tests/features/online-port/demo.test.ts` | "an open protocol 2 connection with a silent old server reports the update message" |
+| Keep legacy rooms separate from protocol 3 | `packages/rooms/tests/barrier.test.ts` | "old clients can play together but cannot mix versions or open a load barrier" |
+| Explain a silent protocol mismatch | `packages/shell/tests/features/online-port/demo.test.ts` | "an open protocol 3 connection with a silent old server reports the update message" |
 | Friends start a match, reconnect and recover after their games disagree | `packages/rooms/tests/server.test.ts` | "local WebSockets carry a match through a lost line, resync and both endings" |
 | Two tabs share a room without a server | `packages/rooms/tests/same-browser.test.ts` | "two ports meet through BroadcastChannel without a server" |
 | A sixth try gets `onlineTooManyTries` even with a valid code, which works again after a minute | `packages/rooms/tests/protocol.test.ts` | "after five misses every join is refused for the rest of the minute" |

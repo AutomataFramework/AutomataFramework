@@ -14,6 +14,7 @@ type HudHolder = { keep(): HudWindow[]; restore(lines: HudWindow[]): void; refre
 export function createShownFrame(parts: {
   own: SimulationHost
   tick(): number
+  gameTick?(): number
   refreshHud(): void
   emit(lines: Feedback[]): void
   captions(): void
@@ -41,7 +42,7 @@ export function createShownFrame(parts: {
     },
   }
   function refreshHud() {
-    drawnTick.set(parts.tick())
+    drawnTick.set(parts.gameTick?.() ?? parts.tick())
     hud?.refresh()
   }
   function draw() {

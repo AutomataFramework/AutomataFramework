@@ -160,6 +160,27 @@ const garden = (x: number) => ({
   ],
 })
 
+test('a one-axis override starts the omitted axis at zero before the parent transform', async () => {
+  using simulation = await running(
+    { scene: 'yard' },
+    {},
+    {
+      ...yard,
+      prefabs: { lamp: { objects: [{ id: 'bulb' }] } },
+      objects: [
+        {
+          id: 'post',
+          position2D: { x: 12, y: 20 },
+          scale: 3,
+          prefab: 'lamp',
+          overrides: { bulb: { position2D: { y: -2 } } },
+        },
+      ],
+    },
+  )
+  expect(findSubject(simulation, 'post/bulb')?.place).toEqual({ x: 12, y: 14 })
+})
+
 test('a live prefab edit reaches both copies and keeps nested overrides and run changes', async () => {
   using simulation = await running({ scene: 'yard' }, {}, garden(5))
   const places = () => ['left/plant/bud', 'right/plant/bud'].map((name) => findSubject(simulation, name)?.place)

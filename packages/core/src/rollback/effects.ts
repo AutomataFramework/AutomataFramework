@@ -19,7 +19,7 @@ export type RollbackEffects = {
 export function collectEffects(
   simulation: Simulation,
   tick: number,
-  seen: Set<string>,
+  { seen, peaks }: { seen: Set<string>; peaks: Map<string, number> },
   emit?: (effects: RollbackEffects) => void,
 ): void {
   takeCheckpoint(simulation)
@@ -38,10 +38,17 @@ export function collectEffects(
     })
   }
   const sounds = fresh('sound', takeSounds(simulation))
-  const buzzes = fresh('buzz', takeBuzzes(simulation))
+  const buzzes = fresh('buzz', takeBuzzes(simulation, 'standalone'))
   const popups = fresh('popup', takePopupDetails(simulation))
   const cues = fresh('cue', takeCues(simulation))
-  const feedback = fresh('feedback', takeFeedback(simulation))
+  const feedback = fresh('feedback', takeFeedback(simulation)).filter((item) => {
+    if (item.type === 'rumble' || !('strength' in item)) return true
+    const previous = peaks.get(item.type) ?? 0
+    if (item.strength <= previous) return false
+    peaks.set(item.type, item.strength)
+    item.strength -= previous
+    return true
+  })
   if (feedback.length || sounds.length || buzzes.length || popups.length || cues.length)
     emit?.({ tick, sounds, buzzes, popups, cues, feedback })
 }

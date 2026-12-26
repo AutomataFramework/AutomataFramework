@@ -34,6 +34,8 @@ function typescriptGlobals() {
 
 /** Names that are the same in 2D and 3D, with why. Everything else carries the suffix. */
 const dimensionFree: Record<string, string> = {
+  BodyType: 'One set of body types for both physics engines.',
+  PhysicsSource: 'The simulation or host shared by both physics engines.',
   LedgerLine: 'A spending record in the art ledger.',
   Matrix4: 'The number specifies the matrix size.',
   // Both 2D and 3D implement the same renderer strategy.
@@ -134,7 +136,17 @@ export function nameProblems(folder: string, names: string[]): string[] {
 }
 
 test('every name a package gives a game says 2D or 3D when it could be either', () => {
-  const entries = ['index.ts', 'scene.ts', 'bake.ts', 'kinds.ts', 'play.ts', 'vintage.ts', 'modern.ts', 'render.ts']
+  const entries = [
+    'index.ts',
+    '2d.ts',
+    'scene.ts',
+    'bake.ts',
+    'kinds.ts',
+    'play.ts',
+    'vintage.ts',
+    'modern.ts',
+    'render.ts',
+  ]
   const problems = readdirSync(packages).flatMap((folder) => {
     return entries.flatMap((entry) => {
       const index = join(packages, folder, 'src', entry)

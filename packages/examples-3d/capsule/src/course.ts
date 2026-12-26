@@ -1,3 +1,4 @@
+import { gameTick } from '@automataframework/core'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
@@ -74,7 +75,7 @@ export async function course(
               jumpHeld: mode === 'capsule' && core.isDown(simulation, 'act'),
               sprint: gait === 1,
             },
-            state.tick,
+            gameTick(state),
             { speed: gait === 2 ? 0.78 : 1.45, sprint: 2 },
           )
           position = physics.capsuleFeet3D(simulation, capsule)

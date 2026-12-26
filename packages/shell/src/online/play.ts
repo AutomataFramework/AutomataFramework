@@ -87,7 +87,7 @@ export function createOnlinePlay<GameState>(game: Game<GameState>, options: Opti
     port ??= open({ receive, closed: disconnected }, (word) => {
       if (!session) dialog = word
     })
-    port.send({ ...next, protocol: 2 })
+    port.send({ ...next, protocol: 3 })
   }
   function returnToRoom() {
     if (room) send({ type: 'join', code: room.code, token: room.token })

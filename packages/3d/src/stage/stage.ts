@@ -15,7 +15,14 @@ import {
   insideView,
   viewOf,
 } from '@automataframework/core'
-import { type Projected3D, focalLength3D, projection3D, project3D, projectWithDepth3D } from '../cameras/camera.ts'
+import {
+  type Projected3D,
+  focalLength3D,
+  matricesForShot,
+  type CameraMatrices3D,
+  project3D,
+  projectWithDepth3D,
+} from '../cameras/camera.ts'
 import type { Targets3D } from '../geometry/batches.ts'
 import { openView } from './open.ts'
 import { batchStore3D } from '../geometry/batches.ts'
@@ -64,21 +71,11 @@ export type Stage3D = Omit<Stage, 'view'> & {
   release(): void
 }
 export type Surface3D = Stage3D & {
-  projection?: (
-    shot: import('../draw/list.ts').Shot3D,
-    size: readonly [number, number],
-    view: View,
-  ) =>
-    | {
-        shot: import('../draw/list.ts').Shot3D
-        matrix: ReturnType<typeof projection3D>
-        projection: import('@automataframework/core').Projection
-      }
-    | undefined
+  projection?: import('../cameras/camera.ts').CameraOverride
   views: {
     owner: import('@automataframework/core').RenderType<'owner'>
     pipelines: ReturnType<typeof selectLook3D>
-    list(matrix: ReturnType<typeof projection3D>, count: (name: string) => void): import('../draw/list.ts').DrawList3D
+    list(matrix: CameraMatrices3D['toPicture'], count: (name: string) => void): import('../draw/list.ts').DrawList3D
     tail: RenderNode3D[]
     filters: readonly import('@automataframework/core').ScreenFilter[]
     now: () => number
@@ -244,7 +241,7 @@ export async function openSurface3D(
   }
   fit(width, height)
   let view = shown!.view
-  let matrix: ReturnType<typeof projection3D> | undefined
+  let matrix: CameraMatrices3D | undefined
   let focalLength = 0
   const middle = { x: width / 2, y: height / 2, visible: false }
   const rendererName = () => owner.gpu.api
@@ -252,7 +249,6 @@ export async function openSurface3D(
   let released = false
   const cards = stageView(renderer, pipelines)
   const lowered = () => [
-    ...cards.lowered(),
     ...pipelines.lowered(),
     ...graph.trace().flatMap(({ node, reason }) => (reason ? [{ pass: node, from: true, to: false, reason }] : [])),
   ]
@@ -348,7 +344,10 @@ export async function openSurface3D(
         x: at.left + shown.origin[0] + x * shown.scale,
         y: at.top + shown.origin[1] + y * shown.scale,
         visible,
-        ...(projected?.visible && { pixelsPerUnit: (focalLength * shown.scale) / projected.distance }),
+        ...(projected?.visible && {
+          pixelsPerUnit:
+            (focalLength * shown.scale) / (matrix?.projection.type === 'orthographic' ? 1 : projected.distance),
+        }),
       }
     },
     pointAt(x, y) {
@@ -374,9 +373,11 @@ export async function openSurface3D(
       view = shown.view
       const override = cards.prepare() ?? stage.projection?.(drawing.shot, size, view)
       const shot = override?.shot ?? drawing.shot
-      focalLength = focalLength3D(height, shot.fieldOfView)
-      matrix = override?.matrix ?? projection3D(shot, size, view)
-      const frame = list(matrix, counter.count)
+      const camera = matricesForShot(shot, size, view)
+      matrix = override ? { ...camera, toPicture: override.matrix, projection: override.projection } : camera
+      const lens = matrix.projection
+      focalLength = lens.type === 'orthographic' ? height / lens.height : focalLength3D(height, lens.fieldOfView)
+      const frame = list(matrix.toPicture, counter.count)
       beforeDraw3D?.(frameDraws3D(own, frame, shot), renderer)
       live.flush()
       pipelines.state()?.contacts?.(drawing.contactPools)

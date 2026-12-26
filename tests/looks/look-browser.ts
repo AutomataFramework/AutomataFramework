@@ -21,7 +21,7 @@ import { vintageBox3D } from '../../packages/3d/src/vintage.ts'
 import { settings } from '../../packages/3d/tests/features/figures/game.ts'
 import { game } from '../../packages/3d/tests/features/frame-pipeline/scene.ts'
 import { allocation } from '../../packages/3d/tests/features/frame-pipeline/allocation.ts'
-import { createFeel } from '../../packages/shell/src/feedback/feel/feel.ts'
+import { createFeelDisplay } from '../../packages/shell/src/feedback/feel/feel.ts'
 import { shellKinds } from '../../packages/shell/src/kinds.ts'
 import { lanternYard } from '../../packages/sample-3d/src/game.ts'
 import { extensions } from '../../packages/sample-3d/src/features/settings/settings.ts'
@@ -169,7 +169,7 @@ export async function switchFrames() {
       pixels()
       const before = pixels()
       if (name === 'modern') {
-        const feel = createFeel()
+        const feel = createFeelDisplay()
         feel.add([{ type: 'shake', strength: 1 }], 0)
         const shake = feel.frame(0, 0, { motion: 0, shakeStrength: 100, hitFlash: true }, stage.shakesItself?.())
         if (shake.x !== (less ? 0 : 8)) throw Error('Unexpected camera shake')

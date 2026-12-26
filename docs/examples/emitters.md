@@ -5,11 +5,11 @@ Save [sparks.json](sparks.json) as `content/sparks.json`. List it in the manifes
 Record the tick and place where the burst started. In `onPrepare`, read the particles for this frame.
 
 ```ts
-import { emitter, particlesAt3D, type Renderer, type SimulationView } from '@automataframework/core'
+import { gameTick, emitter, particlesAt3D, type Renderer, type SimulationView } from '@automataframework/core'
 
 function sparksAtFire(view: SimulationView, renderer: Renderer, startTick: number) {
   const sparks = view.content(emitter, 'sparks')
-  return particlesAt3D(sparks, { startTick, tick: view.state.tick, tickProgress: renderer.tickProgress })
+  return particlesAt3D(sparks, { startTick, tick: gameTick(view), tickProgress: renderer.tickProgress })
 }
 ```
 

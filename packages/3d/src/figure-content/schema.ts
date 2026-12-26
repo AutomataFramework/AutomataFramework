@@ -1,5 +1,7 @@
 import {
   type ContentKind,
+  type Quaternion3D,
+  type Vector3D,
   changeFields,
   contentValue,
   envelope,
@@ -10,9 +12,21 @@ import {
   withIds,
 } from '@automataframework/core'
 import { z } from 'zod'
+import { id, notes, rotation, vector } from '../prefabs/shapes.ts'
 
-const id = z.string().regex(/^[a-z][a-z0-9-]*$/)
+export type BoneSocket3D = {
+  readonly id: string
+  readonly joint: string
+  position3D: Vector3D
+  rotation3D: Quaternion3D
+}
 const name = z.string().min(1)
+const socket = z.strictObject({
+  id: recordId,
+  joint: field(name, { label: 'Joint' }),
+  position3D: field(vector, notes.position3D),
+  rotation3D: field(rotation, notes.rotation3D),
+})
 const density = z.number().min(1).max(16)
 const times = 'Times the density of the body'
 const schema = z.strictObject({
@@ -25,6 +39,7 @@ const schema = z.strictObject({
       joints: field(z.record(name, name).optional(), { label: 'Joints' }),
     })
     .prefault({}),
+  sockets: z.array(socket).superRefine(uniqueIds).optional(),
   clips: z
     .array(
       z.strictObject({

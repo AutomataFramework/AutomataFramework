@@ -14,6 +14,7 @@ import { hudEvent, hudWhile, death, shake, cue, hitFlash, fade, signpost } from 
 import '@fontsource/opendyslexic/400.css'
 import '@fontsource/opendyslexic/700.css'
 import { events, startGame, playerColours } from '@automataframework/shell'
+import { testPlatform } from './platform.ts'
 import { testGame, showPack, market, wayfind } from './game.ts'
 import { helpersHash } from './helpers-agree.ts'
 import { items } from '@automataframework/extensions/items'
@@ -121,7 +122,9 @@ if (strip) {
   document.body.append(pane, strip)
 }
 // `?things=N` adds things to use by the square's start (step 10a): see `things.ts`.
-const { events: ownEvents } = startGame(withThings(game, location.search), {
+const platform = testPlatform(withThings(game, location.search))
+const { events: ownEvents } = startGame(platform.game, {
+  ...platform.options,
   ...(new URLSearchParams(location.search).has('plainName') ? { messages: {} } : {}),
   ...(new URLSearchParams(location.search).has('uiOnly') ? { ui: extensionOptions.ui } : {}),
   ...(new URLSearchParams(location.search).has('extension') ? extensionOptions : {}),

@@ -8,7 +8,7 @@ import {
   subtract3D,
 } from '@automataframework/core'
 import { angleBetween3D, forward3D, pitch3D, shorterTurn3D, yaw3D } from './angles.ts'
-import type { CameraSettings3D } from './settings.ts'
+import type { CameraSettings3D } from '../camera-content/settings.ts'
 
 export type AimTarget3D = { id: string; position3D: Vector3D; radius: number; body?: string }
 

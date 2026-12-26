@@ -1433,6 +1433,16 @@ exports[`prefab3D editor schema 1`] = `
                       "label": "Never turns",
                     },
                   },
+                  "movedBy": {
+                    "enum": [
+                      "velocity",
+                      "position",
+                    ],
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Moved by",
+                    },
+                  },
                   "shapes": {
                     "items": {
                       "oneOf": [
@@ -2349,8 +2359,8 @@ exports[`prefab3D editor schema 1`] = `
                   },
                   "type": {
                     "enum": [
-                      "fixed",
-                      "dynamic",
+                      "static",
+                      "rigidbody",
                       "kinematic",
                     ],
                     "type": "string",
@@ -2388,6 +2398,913 @@ exports[`prefab3D editor schema 1`] = `
                   "type",
                   "shapes",
                 ],
+                "type": "object",
+              },
+              "camera3D": {
+                "additionalProperties": false,
+                "properties": {
+                  "aim": {
+                    "enum": [
+                      "fixed",
+                      "target",
+                    ],
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Rail aim",
+                    },
+                  },
+                  "default": {
+                    "default": false,
+                    "type": "boolean",
+                    "x-automata": {
+                      "label": "Default camera",
+                    },
+                  },
+                  "mode": {
+                    "enum": [
+                      "orbit",
+                      "shoulder",
+                      "firstPerson",
+                      "rail",
+                      "fixed",
+                    ],
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Mode",
+                    },
+                  },
+                  "priority": {
+                    "default": 0,
+                    "type": "number",
+                    "x-automata": {
+                      "label": "Priority",
+                      "unitless": "Highest wins",
+                    },
+                  },
+                  "projection": {
+                    "oneOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "fieldOfView": {
+                            "maximum": 120,
+                            "minimum": 10,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Field of view",
+                              "unit": "degree",
+                            },
+                          },
+                          "type": {
+                            "const": "perspective",
+                            "type": "string",
+                            "x-automata": {
+                              "label": "Projection",
+                            },
+                          },
+                        },
+                        "required": [
+                          "type",
+                          "fieldOfView",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "height": {
+                            "exclusiveMinimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "View height",
+                              "unit": "metre",
+                            },
+                          },
+                          "type": {
+                            "const": "orthographic",
+                            "type": "string",
+                            "x-automata": {
+                              "label": "Projection",
+                            },
+                          },
+                        },
+                        "required": [
+                          "type",
+                          "height",
+                        ],
+                        "type": "object",
+                      },
+                    ],
+                  },
+                  "rail": {
+                    "minLength": 1,
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Path",
+                    },
+                  },
+                  "settings": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "distance": {
+                            "exclusiveMinimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Distance",
+                              "unit": "metre",
+                            },
+                          },
+                          "fieldOfView": {
+                            "maximum": 120,
+                            "minimum": 10,
+                            "type": "number",
+                            "x-automata": {
+                              "control": "angle",
+                              "label": "Field of view",
+                              "unit": "degree",
+                            },
+                          },
+                          "lockPitch": {
+                            "type": "boolean",
+                            "x-automata": {
+                              "label": "Pitch is locked",
+                            },
+                          },
+                          "lockYaw": {
+                            "type": "boolean",
+                            "x-automata": {
+                              "label": "Yaw is locked",
+                            },
+                          },
+                          "pitch": {
+                            "maximum": 89,
+                            "minimum": -89,
+                            "type": "number",
+                            "x-automata": {
+                              "control": "angle",
+                              "label": "Pitch",
+                              "unit": "degree",
+                            },
+                          },
+                          "pitchHigh": {
+                            "maximum": 89,
+                            "minimum": -89,
+                            "type": "number",
+                            "x-automata": {
+                              "control": "angle",
+                              "label": "Highest pitch",
+                              "unit": "degree",
+                            },
+                          },
+                          "pitchLow": {
+                            "maximum": 89,
+                            "minimum": -89,
+                            "type": "number",
+                            "x-automata": {
+                              "control": "angle",
+                              "label": "Lowest pitch",
+                              "unit": "degree",
+                            },
+                          },
+                          "playerTurns": {
+                            "type": "boolean",
+                            "x-automata": {
+                              "label": "The player turns it",
+                            },
+                          },
+                          "projection": {
+                            "oneOf": [
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "fieldOfView": {
+                                    "maximum": 120,
+                                    "minimum": 10,
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "Field of view",
+                                      "unit": "degree",
+                                    },
+                                  },
+                                  "type": {
+                                    "const": "perspective",
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Projection",
+                                    },
+                                  },
+                                },
+                                "required": [
+                                  "type",
+                                  "fieldOfView",
+                                ],
+                                "type": "object",
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "height": {
+                                    "exclusiveMinimum": 0,
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "View height",
+                                      "unit": "metre",
+                                    },
+                                  },
+                                  "type": {
+                                    "const": "orthographic",
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Projection",
+                                    },
+                                  },
+                                },
+                                "required": [
+                                  "type",
+                                  "height",
+                                ],
+                                "type": "object",
+                              },
+                            ],
+                          },
+                          "turnSpeed": {
+                            "exclusiveMinimum": 0,
+                            "maximum": 1145.9155902616465,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Turn speed",
+                              "step": 1,
+                              "unit": "degreePerSecond",
+                            },
+                          },
+                          "yaw": {
+                            "maximum": 180,
+                            "minimum": -180,
+                            "type": "number",
+                            "x-automata": {
+                              "control": "angle",
+                              "label": "Yaw",
+                              "unit": "degree",
+                            },
+                          },
+                        },
+                        "type": "object",
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "airBand": {
+                            "exclusiveMinimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Free room in the air",
+                              "unit": "metre",
+                            },
+                          },
+                          "armLeast": {
+                            "exclusiveMinimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Shortest arm",
+                              "unit": "metre",
+                            },
+                          },
+                          "armMask": {
+                            "items": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "type": "array",
+                            "x-automata": {
+                              "label": "Stopped by layers",
+                            },
+                          },
+                          "armRadius": {
+                            "exclusiveMinimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Room around the camera",
+                              "unit": "metre",
+                            },
+                          },
+                          "boxAcross": {
+                            "exclusiveMinimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Free room across",
+                              "unit": "metre",
+                            },
+                          },
+                          "boxAlong": {
+                            "exclusiveMinimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Free room along",
+                              "unit": "metre",
+                            },
+                          },
+                          "dipFrom": {
+                            "exclusiveMinimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Dip start speed",
+                              "unit": "metrePerSecond",
+                            },
+                          },
+                          "dipMost": {
+                            "exclusiveMinimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Dips at most",
+                              "unit": "metre",
+                            },
+                          },
+                          "fieldOfView": {
+                            "maximum": 120,
+                            "minimum": 10,
+                            "type": "number",
+                            "x-automata": {
+                              "control": "angle",
+                              "label": "Field of view",
+                              "unit": "degree",
+                            },
+                          },
+                          "give": {
+                            "exclusiveMinimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Give",
+                              "unit": "metre",
+                            },
+                          },
+                          "headHeight": {
+                            "exclusiveMinimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Head height",
+                              "unit": "metre",
+                            },
+                          },
+                          "leadMost": {
+                            "exclusiveMinimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Looks ahead at most",
+                              "unit": "metre",
+                            },
+                          },
+                          "leadSeconds": {
+                            "exclusiveMinimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Looks ahead by",
+                              "unit": "second",
+                            },
+                          },
+                          "pitchHigh": {
+                            "maximum": 89,
+                            "minimum": -89,
+                            "type": "number",
+                            "x-automata": {
+                              "control": "angle",
+                              "label": "Highest pitch",
+                              "unit": "degree",
+                            },
+                          },
+                          "pitchLow": {
+                            "maximum": 89,
+                            "minimum": -89,
+                            "type": "number",
+                            "x-automata": {
+                              "control": "angle",
+                              "label": "Lowest pitch",
+                              "unit": "degree",
+                            },
+                          },
+                          "projection": {
+                            "oneOf": [
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "fieldOfView": {
+                                    "maximum": 120,
+                                    "minimum": 10,
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "Field of view",
+                                      "unit": "degree",
+                                    },
+                                  },
+                                  "type": {
+                                    "const": "perspective",
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Projection",
+                                    },
+                                  },
+                                },
+                                "required": [
+                                  "type",
+                                  "fieldOfView",
+                                ],
+                                "type": "object",
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "height": {
+                                    "exclusiveMinimum": 0,
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "View height",
+                                      "unit": "metre",
+                                    },
+                                  },
+                                  "type": {
+                                    "const": "orthographic",
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Projection",
+                                    },
+                                  },
+                                },
+                                "required": [
+                                  "type",
+                                  "height",
+                                ],
+                                "type": "object",
+                              },
+                            ],
+                          },
+                          "recenterSeconds": {
+                            "exclusiveMinimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Recentres in",
+                              "unit": "second",
+                            },
+                          },
+                          "restPitch": {
+                            "maximum": 89,
+                            "minimum": -89,
+                            "type": "number",
+                            "x-automata": {
+                              "control": "angle",
+                              "label": "Usual pitch",
+                              "unit": "degree",
+                            },
+                          },
+                          "restTier": {
+                            "enum": [
+                              "middle",
+                              "far",
+                            ],
+                            "type": "string",
+                            "x-automata": {
+                              "label": "Usual distance",
+                            },
+                          },
+                          "shoulder": {
+                            "exclusiveMinimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Beside the shoulder",
+                              "unit": "metre",
+                            },
+                          },
+                          "tiers": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "far": {
+                                "exclusiveMinimum": 0,
+                                "type": "number",
+                                "x-automata": {
+                                  "label": "Far",
+                                  "unit": "metre",
+                                },
+                              },
+                              "middle": {
+                                "exclusiveMinimum": 0,
+                                "type": "number",
+                                "x-automata": {
+                                  "label": "Middle",
+                                  "unit": "metre",
+                                },
+                              },
+                              "near": {
+                                "exclusiveMinimum": 0,
+                                "type": "number",
+                                "x-automata": {
+                                  "label": "Near",
+                                  "unit": "metre",
+                                },
+                              },
+                            },
+                            "type": "object",
+                          },
+                          "widenFrom": {
+                            "exclusiveMinimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Widening start speed",
+                              "unit": "metrePerSecond",
+                            },
+                          },
+                          "widenFull": {
+                            "exclusiveMinimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Widest at",
+                              "unit": "metrePerSecond",
+                            },
+                          },
+                          "widenMost": {
+                            "exclusiveMinimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Widens at most",
+                              "unit": "degree",
+                            },
+                          },
+                        },
+                        "type": "object",
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "fieldOfView": {
+                            "maximum": 120,
+                            "minimum": 10,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Field of view",
+                              "unit": "degree",
+                            },
+                          },
+                          "headHeight": {
+                            "exclusiveMinimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Eye height",
+                              "unit": "metre",
+                            },
+                          },
+                          "projection": {
+                            "oneOf": [
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "fieldOfView": {
+                                    "maximum": 120,
+                                    "minimum": 10,
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "Field of view",
+                                      "unit": "degree",
+                                    },
+                                  },
+                                  "type": {
+                                    "const": "perspective",
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Projection",
+                                    },
+                                  },
+                                },
+                                "required": [
+                                  "type",
+                                  "fieldOfView",
+                                ],
+                                "type": "object",
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "height": {
+                                    "exclusiveMinimum": 0,
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "View height",
+                                      "unit": "metre",
+                                    },
+                                  },
+                                  "type": {
+                                    "const": "orthographic",
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Projection",
+                                    },
+                                  },
+                                },
+                                "required": [
+                                  "type",
+                                  "height",
+                                ],
+                                "type": "object",
+                              },
+                            ],
+                          },
+                        },
+                        "type": "object",
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "aim": {
+                            "enum": [
+                              "fixed",
+                              "target",
+                            ],
+                            "type": "string",
+                            "x-automata": {
+                              "label": "Rail aim",
+                            },
+                          },
+                          "fieldOfView": {
+                            "maximum": 120,
+                            "minimum": 10,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Field of view",
+                              "unit": "degree",
+                            },
+                          },
+                          "headHeight": {
+                            "exclusiveMinimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Eye height",
+                              "unit": "metre",
+                            },
+                          },
+                          "id": {
+                            "minLength": 1,
+                            "type": "string",
+                            "x-automata": {
+                              "label": "Path",
+                            },
+                          },
+                          "projection": {
+                            "oneOf": [
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "fieldOfView": {
+                                    "maximum": 120,
+                                    "minimum": 10,
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "Field of view",
+                                      "unit": "degree",
+                                    },
+                                  },
+                                  "type": {
+                                    "const": "perspective",
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Projection",
+                                    },
+                                  },
+                                },
+                                "required": [
+                                  "type",
+                                  "fieldOfView",
+                                ],
+                                "type": "object",
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "height": {
+                                    "exclusiveMinimum": 0,
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "View height",
+                                      "unit": "metre",
+                                    },
+                                  },
+                                  "type": {
+                                    "const": "orthographic",
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Projection",
+                                    },
+                                  },
+                                },
+                                "required": [
+                                  "type",
+                                  "height",
+                                ],
+                                "type": "object",
+                              },
+                            ],
+                          },
+                        },
+                        "type": "object",
+                      },
+                      {
+                        "anyOf": [
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "object": {
+                                "minLength": 1,
+                                "type": "string",
+                                "x-automata": {
+                                  "label": "Object",
+                                },
+                              },
+                              "projection": {
+                                "oneOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "fieldOfView": {
+                                        "maximum": 120,
+                                        "minimum": 10,
+                                        "type": "number",
+                                        "x-automata": {
+                                          "label": "Field of view",
+                                          "unit": "degree",
+                                        },
+                                      },
+                                      "type": {
+                                        "const": "perspective",
+                                        "type": "string",
+                                        "x-automata": {
+                                          "label": "Projection",
+                                        },
+                                      },
+                                    },
+                                    "required": [
+                                      "type",
+                                      "fieldOfView",
+                                    ],
+                                    "type": "object",
+                                  },
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "height": {
+                                        "exclusiveMinimum": 0,
+                                        "type": "number",
+                                        "x-automata": {
+                                          "label": "View height",
+                                          "unit": "metre",
+                                        },
+                                      },
+                                      "type": {
+                                        "const": "orthographic",
+                                        "type": "string",
+                                        "x-automata": {
+                                          "label": "Projection",
+                                        },
+                                      },
+                                    },
+                                    "required": [
+                                      "type",
+                                      "height",
+                                    ],
+                                    "type": "object",
+                                  },
+                                ],
+                              },
+                            },
+                            "required": [
+                              "object",
+                            ],
+                            "type": "object",
+                          },
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "position3D": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "x": {
+                                    "type": "number",
+                                  },
+                                  "y": {
+                                    "type": "number",
+                                  },
+                                  "z": {
+                                    "type": "number",
+                                  },
+                                },
+                                "required": [
+                                  "x",
+                                  "y",
+                                  "z",
+                                ],
+                                "type": "object",
+                                "x-automata": {
+                                  "control": "vector3D",
+                                  "label": "Position",
+                                  "unit": "metre",
+                                },
+                              },
+                              "projection": {
+                                "oneOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "fieldOfView": {
+                                        "maximum": 120,
+                                        "minimum": 10,
+                                        "type": "number",
+                                        "x-automata": {
+                                          "label": "Field of view",
+                                          "unit": "degree",
+                                        },
+                                      },
+                                      "type": {
+                                        "const": "perspective",
+                                        "type": "string",
+                                        "x-automata": {
+                                          "label": "Projection",
+                                        },
+                                      },
+                                    },
+                                    "required": [
+                                      "type",
+                                      "fieldOfView",
+                                    ],
+                                    "type": "object",
+                                  },
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "height": {
+                                        "exclusiveMinimum": 0,
+                                        "type": "number",
+                                        "x-automata": {
+                                          "label": "View height",
+                                          "unit": "metre",
+                                        },
+                                      },
+                                      "type": {
+                                        "const": "orthographic",
+                                        "type": "string",
+                                        "x-automata": {
+                                          "label": "Projection",
+                                        },
+                                      },
+                                    },
+                                    "required": [
+                                      "type",
+                                      "height",
+                                    ],
+                                    "type": "object",
+                                  },
+                                ],
+                              },
+                              "target3D": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "x": {
+                                    "type": "number",
+                                  },
+                                  "y": {
+                                    "type": "number",
+                                  },
+                                  "z": {
+                                    "type": "number",
+                                  },
+                                },
+                                "required": [
+                                  "x",
+                                  "y",
+                                  "z",
+                                ],
+                                "type": "object",
+                                "x-automata": {
+                                  "control": "vector3D",
+                                  "label": "Position",
+                                  "unit": "metre",
+                                },
+                              },
+                            },
+                            "required": [
+                              "position3D",
+                              "target3D",
+                            ],
+                            "type": "object",
+                          },
+                        ],
+                      },
+                    ],
+                  },
+                  "widen": {
+                    "default": 0,
+                    "type": "number",
+                    "x-automata": {
+                      "label": "Widen",
+                      "unit": "degree",
+                    },
+                  },
+                },
                 "type": "object",
               },
               "lamp3D": {
@@ -3802,6 +4719,16 @@ exports[`prefab3D editor schema 1`] = `
                             "label": "Never turns",
                           },
                         },
+                        "movedBy": {
+                          "enum": [
+                            "velocity",
+                            "position",
+                          ],
+                          "type": "string",
+                          "x-automata": {
+                            "label": "Moved by",
+                          },
+                        },
                         "shapes": {
                           "items": {
                             "oneOf": [
@@ -4718,8 +5645,8 @@ exports[`prefab3D editor schema 1`] = `
                         },
                         "type": {
                           "enum": [
-                            "fixed",
-                            "dynamic",
+                            "static",
+                            "rigidbody",
                             "kinematic",
                           ],
                           "type": "string",
@@ -4745,6 +5672,837 @@ exports[`prefab3D editor schema 1`] = `
                             "control": "vector3D",
                             "label": "First speed",
                             "unit": "metrePerSecond",
+                          },
+                        },
+                      },
+                      "type": "object",
+                    },
+                    "camera3D": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "aim": {
+                          "enum": [
+                            "fixed",
+                            "target",
+                          ],
+                          "type": "string",
+                          "x-automata": {
+                            "label": "Rail aim",
+                          },
+                        },
+                        "default": {
+                          "type": "boolean",
+                          "x-automata": {
+                            "label": "Default camera",
+                          },
+                        },
+                        "mode": {
+                          "enum": [
+                            "orbit",
+                            "shoulder",
+                            "firstPerson",
+                            "rail",
+                            "fixed",
+                          ],
+                          "type": "string",
+                          "x-automata": {
+                            "label": "Mode",
+                          },
+                        },
+                        "priority": {
+                          "type": "number",
+                          "x-automata": {
+                            "label": "Priority",
+                            "unitless": "Highest wins",
+                          },
+                        },
+                        "projection": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "fieldOfView": {
+                                  "maximum": 120,
+                                  "minimum": 10,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Field of view",
+                                    "unit": "degree",
+                                  },
+                                },
+                                "type": {
+                                  "const": "perspective",
+                                  "type": "string",
+                                  "x-automata": {
+                                    "label": "Projection",
+                                  },
+                                },
+                              },
+                              "type": "object",
+                            },
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "height": {
+                                  "exclusiveMinimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "View height",
+                                    "unit": "metre",
+                                  },
+                                },
+                                "type": {
+                                  "const": "orthographic",
+                                  "type": "string",
+                                  "x-automata": {
+                                    "label": "Projection",
+                                  },
+                                },
+                              },
+                              "type": "object",
+                            },
+                          ],
+                        },
+                        "rail": {
+                          "minLength": 1,
+                          "type": "string",
+                          "x-automata": {
+                            "label": "Path",
+                          },
+                        },
+                        "settings": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "distance": {
+                                  "exclusiveMinimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Distance",
+                                    "unit": "metre",
+                                  },
+                                },
+                                "fieldOfView": {
+                                  "maximum": 120,
+                                  "minimum": 10,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "control": "angle",
+                                    "label": "Field of view",
+                                    "unit": "degree",
+                                  },
+                                },
+                                "lockPitch": {
+                                  "type": "boolean",
+                                  "x-automata": {
+                                    "label": "Pitch is locked",
+                                  },
+                                },
+                                "lockYaw": {
+                                  "type": "boolean",
+                                  "x-automata": {
+                                    "label": "Yaw is locked",
+                                  },
+                                },
+                                "pitch": {
+                                  "maximum": 89,
+                                  "minimum": -89,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "control": "angle",
+                                    "label": "Pitch",
+                                    "unit": "degree",
+                                  },
+                                },
+                                "pitchHigh": {
+                                  "maximum": 89,
+                                  "minimum": -89,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "control": "angle",
+                                    "label": "Highest pitch",
+                                    "unit": "degree",
+                                  },
+                                },
+                                "pitchLow": {
+                                  "maximum": 89,
+                                  "minimum": -89,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "control": "angle",
+                                    "label": "Lowest pitch",
+                                    "unit": "degree",
+                                  },
+                                },
+                                "playerTurns": {
+                                  "type": "boolean",
+                                  "x-automata": {
+                                    "label": "The player turns it",
+                                  },
+                                },
+                                "projection": {
+                                  "anyOf": [
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "fieldOfView": {
+                                          "maximum": 120,
+                                          "minimum": 10,
+                                          "type": "number",
+                                          "x-automata": {
+                                            "label": "Field of view",
+                                            "unit": "degree",
+                                          },
+                                        },
+                                        "type": {
+                                          "const": "perspective",
+                                          "type": "string",
+                                          "x-automata": {
+                                            "label": "Projection",
+                                          },
+                                        },
+                                      },
+                                      "type": "object",
+                                    },
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "height": {
+                                          "exclusiveMinimum": 0,
+                                          "type": "number",
+                                          "x-automata": {
+                                            "label": "View height",
+                                            "unit": "metre",
+                                          },
+                                        },
+                                        "type": {
+                                          "const": "orthographic",
+                                          "type": "string",
+                                          "x-automata": {
+                                            "label": "Projection",
+                                          },
+                                        },
+                                      },
+                                      "type": "object",
+                                    },
+                                  ],
+                                },
+                                "turnSpeed": {
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 1145.9155902616465,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Turn speed",
+                                    "step": 1,
+                                    "unit": "degreePerSecond",
+                                  },
+                                },
+                                "yaw": {
+                                  "maximum": 180,
+                                  "minimum": -180,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "control": "angle",
+                                    "label": "Yaw",
+                                    "unit": "degree",
+                                  },
+                                },
+                              },
+                              "type": "object",
+                            },
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "airBand": {
+                                  "exclusiveMinimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Free room in the air",
+                                    "unit": "metre",
+                                  },
+                                },
+                                "armLeast": {
+                                  "exclusiveMinimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Shortest arm",
+                                    "unit": "metre",
+                                  },
+                                },
+                                "armMask": {
+                                  "items": {
+                                    "minLength": 1,
+                                    "type": "string",
+                                  },
+                                  "type": "array",
+                                  "x-automata": {
+                                    "label": "Stopped by layers",
+                                  },
+                                },
+                                "armRadius": {
+                                  "exclusiveMinimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Room around the camera",
+                                    "unit": "metre",
+                                  },
+                                },
+                                "boxAcross": {
+                                  "exclusiveMinimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Free room across",
+                                    "unit": "metre",
+                                  },
+                                },
+                                "boxAlong": {
+                                  "exclusiveMinimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Free room along",
+                                    "unit": "metre",
+                                  },
+                                },
+                                "dipFrom": {
+                                  "exclusiveMinimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Dip start speed",
+                                    "unit": "metrePerSecond",
+                                  },
+                                },
+                                "dipMost": {
+                                  "exclusiveMinimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Dips at most",
+                                    "unit": "metre",
+                                  },
+                                },
+                                "fieldOfView": {
+                                  "maximum": 120,
+                                  "minimum": 10,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "control": "angle",
+                                    "label": "Field of view",
+                                    "unit": "degree",
+                                  },
+                                },
+                                "give": {
+                                  "exclusiveMinimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Give",
+                                    "unit": "metre",
+                                  },
+                                },
+                                "headHeight": {
+                                  "exclusiveMinimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Head height",
+                                    "unit": "metre",
+                                  },
+                                },
+                                "leadMost": {
+                                  "exclusiveMinimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Looks ahead at most",
+                                    "unit": "metre",
+                                  },
+                                },
+                                "leadSeconds": {
+                                  "exclusiveMinimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Looks ahead by",
+                                    "unit": "second",
+                                  },
+                                },
+                                "pitchHigh": {
+                                  "maximum": 89,
+                                  "minimum": -89,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "control": "angle",
+                                    "label": "Highest pitch",
+                                    "unit": "degree",
+                                  },
+                                },
+                                "pitchLow": {
+                                  "maximum": 89,
+                                  "minimum": -89,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "control": "angle",
+                                    "label": "Lowest pitch",
+                                    "unit": "degree",
+                                  },
+                                },
+                                "projection": {
+                                  "anyOf": [
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "fieldOfView": {
+                                          "maximum": 120,
+                                          "minimum": 10,
+                                          "type": "number",
+                                          "x-automata": {
+                                            "label": "Field of view",
+                                            "unit": "degree",
+                                          },
+                                        },
+                                        "type": {
+                                          "const": "perspective",
+                                          "type": "string",
+                                          "x-automata": {
+                                            "label": "Projection",
+                                          },
+                                        },
+                                      },
+                                      "type": "object",
+                                    },
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "height": {
+                                          "exclusiveMinimum": 0,
+                                          "type": "number",
+                                          "x-automata": {
+                                            "label": "View height",
+                                            "unit": "metre",
+                                          },
+                                        },
+                                        "type": {
+                                          "const": "orthographic",
+                                          "type": "string",
+                                          "x-automata": {
+                                            "label": "Projection",
+                                          },
+                                        },
+                                      },
+                                      "type": "object",
+                                    },
+                                  ],
+                                },
+                                "recenterSeconds": {
+                                  "exclusiveMinimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Recentres in",
+                                    "unit": "second",
+                                  },
+                                },
+                                "restPitch": {
+                                  "maximum": 89,
+                                  "minimum": -89,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "control": "angle",
+                                    "label": "Usual pitch",
+                                    "unit": "degree",
+                                  },
+                                },
+                                "restTier": {
+                                  "enum": [
+                                    "middle",
+                                    "far",
+                                  ],
+                                  "type": "string",
+                                  "x-automata": {
+                                    "label": "Usual distance",
+                                  },
+                                },
+                                "shoulder": {
+                                  "exclusiveMinimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Beside the shoulder",
+                                    "unit": "metre",
+                                  },
+                                },
+                                "tiers": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "far": {
+                                      "exclusiveMinimum": 0,
+                                      "type": "number",
+                                      "x-automata": {
+                                        "label": "Far",
+                                        "unit": "metre",
+                                      },
+                                    },
+                                    "middle": {
+                                      "exclusiveMinimum": 0,
+                                      "type": "number",
+                                      "x-automata": {
+                                        "label": "Middle",
+                                        "unit": "metre",
+                                      },
+                                    },
+                                    "near": {
+                                      "exclusiveMinimum": 0,
+                                      "type": "number",
+                                      "x-automata": {
+                                        "label": "Near",
+                                        "unit": "metre",
+                                      },
+                                    },
+                                  },
+                                  "type": "object",
+                                },
+                                "widenFrom": {
+                                  "exclusiveMinimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Widening start speed",
+                                    "unit": "metrePerSecond",
+                                  },
+                                },
+                                "widenFull": {
+                                  "exclusiveMinimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Widest at",
+                                    "unit": "metrePerSecond",
+                                  },
+                                },
+                                "widenMost": {
+                                  "exclusiveMinimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Widens at most",
+                                    "unit": "degree",
+                                  },
+                                },
+                              },
+                              "type": "object",
+                            },
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "fieldOfView": {
+                                  "maximum": 120,
+                                  "minimum": 10,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Field of view",
+                                    "unit": "degree",
+                                  },
+                                },
+                                "headHeight": {
+                                  "exclusiveMinimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Eye height",
+                                    "unit": "metre",
+                                  },
+                                },
+                                "projection": {
+                                  "anyOf": [
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "fieldOfView": {
+                                          "maximum": 120,
+                                          "minimum": 10,
+                                          "type": "number",
+                                          "x-automata": {
+                                            "label": "Field of view",
+                                            "unit": "degree",
+                                          },
+                                        },
+                                        "type": {
+                                          "const": "perspective",
+                                          "type": "string",
+                                          "x-automata": {
+                                            "label": "Projection",
+                                          },
+                                        },
+                                      },
+                                      "type": "object",
+                                    },
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "height": {
+                                          "exclusiveMinimum": 0,
+                                          "type": "number",
+                                          "x-automata": {
+                                            "label": "View height",
+                                            "unit": "metre",
+                                          },
+                                        },
+                                        "type": {
+                                          "const": "orthographic",
+                                          "type": "string",
+                                          "x-automata": {
+                                            "label": "Projection",
+                                          },
+                                        },
+                                      },
+                                      "type": "object",
+                                    },
+                                  ],
+                                },
+                              },
+                              "type": "object",
+                            },
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "aim": {
+                                  "enum": [
+                                    "fixed",
+                                    "target",
+                                  ],
+                                  "type": "string",
+                                  "x-automata": {
+                                    "label": "Rail aim",
+                                  },
+                                },
+                                "fieldOfView": {
+                                  "maximum": 120,
+                                  "minimum": 10,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Field of view",
+                                    "unit": "degree",
+                                  },
+                                },
+                                "headHeight": {
+                                  "exclusiveMinimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Eye height",
+                                    "unit": "metre",
+                                  },
+                                },
+                                "id": {
+                                  "minLength": 1,
+                                  "type": "string",
+                                  "x-automata": {
+                                    "label": "Path",
+                                  },
+                                },
+                                "projection": {
+                                  "anyOf": [
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "fieldOfView": {
+                                          "maximum": 120,
+                                          "minimum": 10,
+                                          "type": "number",
+                                          "x-automata": {
+                                            "label": "Field of view",
+                                            "unit": "degree",
+                                          },
+                                        },
+                                        "type": {
+                                          "const": "perspective",
+                                          "type": "string",
+                                          "x-automata": {
+                                            "label": "Projection",
+                                          },
+                                        },
+                                      },
+                                      "type": "object",
+                                    },
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "height": {
+                                          "exclusiveMinimum": 0,
+                                          "type": "number",
+                                          "x-automata": {
+                                            "label": "View height",
+                                            "unit": "metre",
+                                          },
+                                        },
+                                        "type": {
+                                          "const": "orthographic",
+                                          "type": "string",
+                                          "x-automata": {
+                                            "label": "Projection",
+                                          },
+                                        },
+                                      },
+                                      "type": "object",
+                                    },
+                                  ],
+                                },
+                              },
+                              "type": "object",
+                            },
+                            {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "object": {
+                                      "minLength": 1,
+                                      "type": "string",
+                                      "x-automata": {
+                                        "label": "Object",
+                                      },
+                                    },
+                                    "projection": {
+                                      "anyOf": [
+                                        {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "fieldOfView": {
+                                              "maximum": 120,
+                                              "minimum": 10,
+                                              "type": "number",
+                                              "x-automata": {
+                                                "label": "Field of view",
+                                                "unit": "degree",
+                                              },
+                                            },
+                                            "type": {
+                                              "const": "perspective",
+                                              "type": "string",
+                                              "x-automata": {
+                                                "label": "Projection",
+                                              },
+                                            },
+                                          },
+                                          "type": "object",
+                                        },
+                                        {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "height": {
+                                              "exclusiveMinimum": 0,
+                                              "type": "number",
+                                              "x-automata": {
+                                                "label": "View height",
+                                                "unit": "metre",
+                                              },
+                                            },
+                                            "type": {
+                                              "const": "orthographic",
+                                              "type": "string",
+                                              "x-automata": {
+                                                "label": "Projection",
+                                              },
+                                            },
+                                          },
+                                          "type": "object",
+                                        },
+                                      ],
+                                    },
+                                  },
+                                  "type": "object",
+                                },
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "position3D": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "x": {
+                                          "type": "number",
+                                        },
+                                        "y": {
+                                          "type": "number",
+                                        },
+                                        "z": {
+                                          "type": "number",
+                                        },
+                                      },
+                                      "type": "object",
+                                      "x-automata": {
+                                        "control": "vector3D",
+                                        "label": "Position",
+                                        "unit": "metre",
+                                      },
+                                    },
+                                    "projection": {
+                                      "anyOf": [
+                                        {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "fieldOfView": {
+                                              "maximum": 120,
+                                              "minimum": 10,
+                                              "type": "number",
+                                              "x-automata": {
+                                                "label": "Field of view",
+                                                "unit": "degree",
+                                              },
+                                            },
+                                            "type": {
+                                              "const": "perspective",
+                                              "type": "string",
+                                              "x-automata": {
+                                                "label": "Projection",
+                                              },
+                                            },
+                                          },
+                                          "type": "object",
+                                        },
+                                        {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "height": {
+                                              "exclusiveMinimum": 0,
+                                              "type": "number",
+                                              "x-automata": {
+                                                "label": "View height",
+                                                "unit": "metre",
+                                              },
+                                            },
+                                            "type": {
+                                              "const": "orthographic",
+                                              "type": "string",
+                                              "x-automata": {
+                                                "label": "Projection",
+                                              },
+                                            },
+                                          },
+                                          "type": "object",
+                                        },
+                                      ],
+                                    },
+                                    "target3D": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "x": {
+                                          "type": "number",
+                                        },
+                                        "y": {
+                                          "type": "number",
+                                        },
+                                        "z": {
+                                          "type": "number",
+                                        },
+                                      },
+                                      "type": "object",
+                                      "x-automata": {
+                                        "control": "vector3D",
+                                        "label": "Position",
+                                        "unit": "metre",
+                                      },
+                                    },
+                                  },
+                                  "type": "object",
+                                },
+                              ],
+                            },
+                          ],
+                        },
+                        "widen": {
+                          "type": "number",
+                          "x-automata": {
+                            "label": "Widen",
+                            "unit": "degree",
                           },
                         },
                       },
@@ -6145,5 +7903,91 @@ exports[`prefab3D editor schema 1`] = `
     "objects",
   ],
   "type": "object",
+}
+`;
+
+exports[`figure3D socket editor schema and canonical hand grip 1`] = `
+{
+  "items": {
+    "additionalProperties": false,
+    "properties": {
+      "id": {
+        "pattern": "^[a-z][a-z0-9-]*$",
+        "type": "string",
+        "x-automata": {
+          "label": "Id",
+        },
+      },
+      "joint": {
+        "minLength": 1,
+        "type": "string",
+        "x-automata": {
+          "label": "Joint",
+        },
+      },
+      "position3D": {
+        "additionalProperties": false,
+        "properties": {
+          "x": {
+            "type": "number",
+          },
+          "y": {
+            "type": "number",
+          },
+          "z": {
+            "type": "number",
+          },
+        },
+        "required": [
+          "x",
+          "y",
+          "z",
+        ],
+        "type": "object",
+        "x-automata": {
+          "control": "vector3D",
+          "label": "Position",
+          "unit": "metre",
+        },
+      },
+      "rotation3D": {
+        "additionalProperties": false,
+        "properties": {
+          "w": {
+            "type": "number",
+          },
+          "x": {
+            "type": "number",
+          },
+          "y": {
+            "type": "number",
+          },
+          "z": {
+            "type": "number",
+          },
+        },
+        "required": [
+          "x",
+          "y",
+          "z",
+          "w",
+        ],
+        "type": "object",
+        "x-automata": {
+          "control": "rotation3D",
+          "label": "Rotation",
+          "unitless": "A quaternion of length 1",
+        },
+      },
+    },
+    "required": [
+      "id",
+      "joint",
+      "position3D",
+      "rotation3D",
+    ],
+    "type": "object",
+  },
+  "type": "array",
 }
 `;

@@ -28,19 +28,20 @@ export const spriteInputs: readonly ShaderInput[] = [
   { name: 'normalStrength', type: 'f32' },
 ] as const
 
-const viewColumn = { right: 0, up: 1, eye: 3 }
+const viewColumn = { right: 0, up: 1, back: 2, eye: 3 }
 function spriteView(input: ShaderContext['input'], column: keyof typeof viewColumn) {
   return (element(input('spriteView') as never, viewColumn[column]) as unknown as Node<'vec4'>).xyz
 }
 
-function facing({ input }: ShaderContext, centre: Node<'vec3'>) {
+function facing({ input, choice }: ShaderContext, centre: Node<'vec3'>) {
   const read = recordAt(input('facing') as TextureNode)
   const index = int(instanceIndex).mul(2)
   const right = read(index)
   const up = read(index.add(1))
   const mode = right.w.mod(4)
-  const eye = spriteView(input, 'eye')
-  const ray = eye.sub(centre)
+  const ray = choice.features.includes('ORTHOGRAPHIC')
+    ? spriteView(input, 'back')
+    : spriteView(input, 'eye').sub(centre)
   const level = vec3(ray.z, 0, ray.x.negate())
   const upright = dot(level, level)
     .greaterThan(0.000001)
@@ -56,14 +57,15 @@ function facing({ input }: ShaderContext, centre: Node<'vec3'>) {
 
 // The highlight is modulated by the same light and visibility as the diffuse face.
 export function spriteFinish(
-  { input }: ShaderContext,
+  { input, choice }: ShaderContext,
   point: Node<'vec3'>,
   normal: Node<'vec3'>,
   base: Node<'vec3'>,
   sun: Node<'vec3'>,
 ) {
-  const eye = spriteView(input, 'eye')
-  const view = normalize(eye.sub(point))
+  const view = normalize(
+    choice.features.includes('ORTHOGRAPHIC') ? spriteView(input, 'back') : spriteView(input, 'eye').sub(point),
+  )
   const finish = input('finish') as Node<'vec2'>
   const rough = finish.x
   const metal = finish.y

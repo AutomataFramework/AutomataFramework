@@ -211,7 +211,7 @@ export function createSettings(
   const key = `automata:${gameId}:settings`
   const first = languages[0] ?? 'en'
   const asked = asks.languages.map((l) => l.toLowerCase().split('-')[0]).find((l) => l && languages.includes(l))
-  const base: Settings = {
+  let base: Settings = {
     language: asked ?? first,
     master: 80,
     music: 60,
@@ -291,10 +291,26 @@ export function createSettings(
   // The store is Nano Stores' persistent atom, over this game's key-value store: the same key and the same JSON as
   // before, so settings a player made earlier read back. Other tabs are not followed, as before.
   setPersistentEngine(engineOver(store), quiet)
-  const current = persistentAtom<Settings>(key, base, { encode: JSON.stringify, decode, listen: false })
+  // An undefined encoding clears only the proxy key, so publishing defaults leaves host storage untouched.
+  let untouched: Settings | undefined
+  const current = persistentAtom<Settings>(key, base, {
+    encode: (value) => (value === untouched ? undefined : JSON.stringify(value)),
+    decode,
+    listen: false,
+  })
   return {
     /** The settings as a store (Observer): Svelte reads it with `$`, and anything else with `subscribe`. */
     store: current as ReadableAtom<Settings>,
+    /** Controls are content. Their defaults arrive after the settings needed to build the engine. */
+    configureControls(defaults: Bindings[], layout: typeof layouts, names: Action[]) {
+      base = { ...base, bindings: structuredClone(defaults) }
+      layouts = layout
+      actions = names
+      const raw = store.get(key)
+      const next = { ...current.get(), bindings: raw === null ? structuredClone(defaults) : decode(raw).bindings }
+      untouched = raw === null ? next : undefined
+      current.set(next)
+    },
     all: (): Settings => current.get(),
     get: <Key extends SettingName>(name: Key): Settings[Key] => current.get()[name],
     set<Key extends SettingName>(name: Key, value: Settings[Key]): void {
@@ -330,14 +346,6 @@ function engineOver(store: KeyValue): PersistentStore {
         store.set(String(name), value)
       } catch {
         // The choice still holds for this visit.
-      }
-      return true
-    },
-    deleteProperty(_, name) {
-      try {
-        store.remove(String(name))
-      } catch {
-        // Nothing to take away.
       }
       return true
     },

@@ -8,15 +8,57 @@
 - Use `copyBackBuffer2D` or `backBuffer2D` to freeze the view for a later shader. Import `waterShader2D` from `@automataframework/2d/shaders` for a reflection below a quad's top edge.
 - Place an `occluder2D` polygon on a plane to cast a shadow without drawing a sprite. Without a look, `automata check` explains how to enable the shadow.
 
-<!-- Public API: 4aa50214e4efc25c661b3f3fde344d22b4f4b2d6b20f58f3c43851a3412b8224 -->
+<!-- Public API: 7a48853a853f4952579ad63d0258fb6183ba4aa74981a8b6ec67e1e1b9e0e8cc -->
 
 ### A-25g · Edit 2D objects in Automata Studio
 
 - Add parents, planes, visibility, tags and inline prefabs to `scene2D`. Use paths such as `step-0/bulb` to find and move a copy in [Lantern Bay](examples/lit2d/src/main.ts).
-- Place a sprite, shape, label, clip, area or light on an object. Unknown components now fail content checks. Core shares the sprite, light and override schemas through `sceneFields`.
+- Place a sprite, shape, label, clip, area or light on an object. Use `sceneKind2D` to check registered components. Modules can offer `components2D` schemas, including `body2D` from 2D physics. Unknown components fail content checks. Core shares the sprite, light and override schemas through `sceneFields`.
 - Select an object with an outline mark and pass `move` to `editorModule2D` to receive drag positions. The editor draws outside the captured picture.
 
-<!-- Public API: 15ae0bd4759816bf3ce0e6a3423502bcefabf168dd4d91c2f670c250d0882fe7 -->
+<!-- Public API: 408aef6b8757594c794b7ccd84f4ab8bde3d403aee56477986a910f26212f001 -->
+
+### A-31a - Start games with a platform host
+
+- Supply a [host](docs/examples/host.md) to `startGame` to control storage, file delivery, screen changes, lifecycle and haptics. Existing calls use `browserHost()` and keep the same save keys. The returned promise still exposes events and live content changes immediately.
+- Games can read `Start.owned` without querying a store. Recorded plays preserve the starting inventory in an optional format 1 field.
+- On device loss the shell replaces the renderer and keeps the current run. Manual saves report success after storage confirms the write.
+
+<!-- Public API: f191af9e2f260580cd19d6830145a2cdd41aec85fdbedec703d7412e72aaa176 -->
+
+### A-25a - Give gameplay events a shared feel table
+
+- Add [a feel table](docs/examples/feel.md) in 2D or 3D. Use `gameTick(simulation)` for gameplay timers and emitter sampling. Input ticks continue during hitstop. Presses and commands wait for the next active tick.
+- Multiple shakes on one tick now use the largest strength. Slow motion affects local playback only.
+- Upgrade rooms and clients together to protocol 3. Late joiners receive the presses and commands waiting in a frozen frame.
+
+<!-- Public API: d909ed9c39fc919b7792d2a05cbf2f0203f5ce9f3e41e500e1312bb5b8cf0780 -->
+
+### A-26 · Camera rigs and orthographic views
+
+- Use `cameraRig3D`, `useCamera3D` and `releaseCamera3D` from `@automataframework/3d/scene` for saved shots, turns and rides along a `path3D`.
+- Negative pitch looks down in every mode. Scene camera settings inherit omitted fields from the rig.
+- Camera files upgrade to format 3. Existing fields of view stay perspective. Choose an orthographic height to keep sizes constant. The checker notes any inactive `body`, `aim` or `extensions`.
+- Pass the result of `cameraMatrices3D` to `projectWithDepth3D` so parallel views report distance in metres. Editor plans can cut away the roof with `cutAt`.
+- Modern lights the 2D stage. Open [Lantern Bay](examples/lit2d/src/main.ts) with `?look=modern` and tap to toggle the lamp.
+
+<!-- Public API: 066caeec54b19d329b98624bcf91a134933a13cb661d135b43e37e5b1f95a920 -->
+
+### A-26a · Bone sockets
+
+- Add [a grip](docs/examples/figure3D.json) to a figure’s `sockets`. Use the joint name after rig mapping. `automata check` suggests the closest joint for a typo.
+- Import `attachTo3D`, `socketPose3D` and `detach3D` from `@automataframework/3d/scene`. Replace the old relation call with `attachTo3D(simulation, sword, guard, 'grip')`. The item’s `pose3D.root` follows the hand each tick and survives saves and rollback.
+- Read the world matrix with `socketPose3D(simulation, guard, 'grip')`. Call `detach3D(simulation, sword)` to leave the sword in place.
+
+<!-- Public API: afcd985e1017b04f1befaefe6ae308bb45b39534f689bc330c7c78a6f8c9a81b -->
+
+### A-25d · Opt-in 2D physics and shared body types
+
+- [Drop a crate in 2D](packages/physics/README.md#drop-a-crate-in-2d) with `@automataframework/physics/2d`. Query surfaces and sensors, merge solid tiles and restore a running world from a save.
+- Use `static`, `rigidbody` and `kinematic` in both dimensions. Existing 3D scenes still load. In code, replace `fixed` with `static` and `dynamic` with `rigidbody`.
+- Move a platform to its next position with `moveBodyTo2D` or `moveBodyTo3D`. Set linear and angular damping independently on a 2D body.
+
+<!-- Public API: fb887ae86ef1c4e949f3331c48df2d3e5b6d26fc05d21ce2689f31659f061628 -->
 
 ### A-25c · Light on the 2D stage
 

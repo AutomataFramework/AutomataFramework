@@ -1,7 +1,6 @@
 import { sceneFields, schemaFromJson, type ContentKind } from '@automataframework/core'
 import { idShape, note, position2D, record, list } from './schema.ts'
 import type { Scene2D } from '../objects/types.ts'
-import { resolve } from '../objects/resolve.ts'
 
 const degrees = { type: 'number', ...note({ label: 'Rotation', unit: 'degree', control: 'angle' }) }
 const fields = schemaFromJson(
@@ -21,7 +20,7 @@ const colour = { type: 'string', minLength: 1, ...note({ label: 'Colour', contro
 const pixels = (label: string) => ({ type: 'number', exclusiveMinimum: 0, ...note({ label, unit: 'pixel' }) })
 const shape = (kind: string) => ({ const: kind, ...note({ label: 'Shape' }) })
 const size2D = schemaFromJson(record({ x: pixels('Width'), y: pixels('Height') })).optional()
-const components = {
+export const builtins = {
   sprite2D: sceneFields.sprite.extend({
     rotation: schemaFromJson<number>({
       type: 'number',
@@ -86,22 +85,8 @@ const components = {
   light3D: sceneFields.lightSchema3D,
 }
 
-export function withObjects(file: ContentKind<Scene2D>['schema']) {
-  return sceneFields.withObjects(file, fields, components)
-}
+type Components = Record<string, ContentKind['schema']>
 
-export function checkObjects(scene: Scene2D) {
-  const planes = new Set(scene.planes?.map((plane) => plane.id))
-  function check(objects: typeof scene.objects) {
-    for (const object of resolve(scene, {}, objects)) {
-      if (object.plane && !planes.has(object.plane)) throw Error('Unknown plane "' + object.plane + '".')
-      if (!object.id.includes('/')) continue
-      for (const [name, value] of Object.entries(object.components ?? {})) {
-        const schema = components[name as keyof typeof components]
-        if (!schema.safeParse(value).success) throw Error('Invalid "' + name + '" override on "' + object.id + '".')
-      }
-    }
-  }
-  check(scene.objects)
-  for (const group of Object.values(scene.prefabs ?? {})) check(group.objects)
+export function withObjects(file: ContentKind<Scene2D>['schema'], components: Components) {
+  return sceneFields.withObjects(file, fields, components)
 }

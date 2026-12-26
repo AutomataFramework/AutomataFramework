@@ -26,6 +26,7 @@ export function graphView(
   const tail: RenderNode3D[] = []
   let fade: ReturnType<typeof fadedObjects> | undefined
   let graph: ReturnType<typeof buildGraph> | undefined
+  let orthographic = false
   let materialStencil = false
   let key = ''
   let sceneKey = ''
@@ -83,7 +84,17 @@ export function graphView(
       height = Math.max(1, Math.round(down * scale))
     const enabled = settings.filters.filter((entry) => entry.on && entry.name !== 'grade')
     const scene = JSON.stringify([look.name, passes, settings.hybridScreen, selection.deband(), state?.revision?.()])
-    const next = [materialStencil, tail.length, width, height, across, down, scene, JSON.stringify(enabled)].join('/')
+    const next = [
+      orthographic,
+      materialStencil,
+      tail.length,
+      width,
+      height,
+      across,
+      down,
+      scene,
+      JSON.stringify(enabled),
+    ].join('/')
     if (next === key && graph) return
     close(sceneKey === scene)
     sceneKey = scene
@@ -94,7 +105,12 @@ export function graphView(
       owner,
       enabled.some((entry) => filters.some((item) => item.name === entry.name && item.space === 'scene')),
     )
-    const nodes = (secondary && state ? state : look).nodes(owner, { ...settings, lighting: look.lighting }, passes)
+    const nodes = (secondary && state ? state : look).nodes(
+      owner,
+      { ...settings, lighting: look.lighting },
+      passes,
+      orthographic,
+    )
     const effects = screenFilters(owner, filters, enabled, motion, () => frames)
     output = effects.output
     const passesInOrder = [...nodes, ...effects.nodes]
@@ -173,6 +189,7 @@ export function graphView(
       projection?: import('@automataframework/core').Projection,
       compose?: (target: string) => void,
     ) {
+      orthographic = (projection ?? shot.projection)?.type === 'orthographic'
       const materials = prepareMaterials(owner, draws)
       materialStencil = !!materials?.stencil
       try {
@@ -191,7 +208,7 @@ export function graphView(
             ...shot,
             near: shot.near ?? 0.1,
             far: shot.far ?? 400,
-            projection: projection ?? { type: 'perspective', fieldOfView: shot.fieldOfView ?? 50 },
+            projection: projection ?? shot.projection ?? { type: 'perspective', fieldOfView: shot.fieldOfView ?? 50 },
           },
         }
         if (!secondary) selection.state()?.observe?.(frame)

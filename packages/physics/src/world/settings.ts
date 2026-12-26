@@ -2,7 +2,7 @@ import { type ContentKind, contentValue, field, kind, fileUid } from '@automataf
 import { z } from 'zod'
 import { layerNames } from './layers.ts'
 
-const layerName = z.string().min(1, { abort: true })
+import { layerName, layers } from '../shared/fields.ts'
 export const physicsSchema3D = z.strictObject({
   format: field(z.literal(2).default(2), { label: 'Format', control: 'hidden' }),
   id: field(z.string().min(1).default('physics'), { label: 'Id' }),
@@ -13,15 +13,7 @@ export const physicsSchema3D = z.strictObject({
     unit: 'metrePerSecondSquared',
     control: 'vector3D',
   }),
-  layers: field(
-    z
-      .array(layerName)
-      .default(['world', 'props'])
-      .refine((names) => names.length <= 16, 'Use at most 16 physics layers including world.')
-      .refine((names) => names.includes('world'), 'Add "world" to the physics layers.')
-      .refine((names) => new Set(names).size === names.length, 'Name each physics layer once.'),
-    { label: 'Layers' },
-  ),
+  layers,
 })
 
 /** Format 1 listed only the layers a game added. The framework's own came after them. */

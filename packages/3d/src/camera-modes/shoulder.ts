@@ -19,7 +19,7 @@ import { type AimTarget3D, helpTurn3D } from '../cameras/aim.ts'
 import type { Shot3D } from '../cameras/camera.ts'
 import { compassTurned3D, forward3D, shorterTurn3D, yaw3D } from '../cameras/angles.ts'
 import { updateFeel3D } from '../cameras/feel.ts'
-import { cameras3D, type CameraTarget3D } from '../cameras/settings.ts'
+import { cameras3D, type CameraTarget3D } from '../camera-content/settings.ts'
 import { fadeSweep3D } from '../cameras/sweep.ts'
 import { lookTurns3D, type LookInput3D } from '../cameras/look.ts'
 import { springArm3D, type SpringArm3D } from '../cameras/arm.ts'
@@ -71,7 +71,7 @@ export function moveDirection3D(push: Vector2D, yaw: number, into?: Vector3D): V
   return direction
 }
 
-function turn(
+export function turnShoulder(
   camera: ShoulderCamera3D,
   input: Input,
   tick: number,
@@ -155,7 +155,7 @@ export function updateShoulderCamera3D(
   tick: number,
   settings = defaults,
 ): void {
-  turn(camera, input, tick, settings, query)
+  turnShoulder(camera, input, tick, settings, query)
   follow(camera, input.target, settings)
   const { target } = input
   if (target.grounded) camera.floorY = target.position3D.y

@@ -26,7 +26,7 @@ export function physicsGame(
       asset === 'crate' ? [box] : barrel.collision.hulls.map((points3D) => ({ shape: 'hull', points3D, bounce: 0.48 }))
     const height = index < 4 ? 1.6 : index < 6 ? 2.95 : 4.15
     const rotation = { ...at(0, Math.sin(angle)), w: Math.cos(angle) }
-    const body = { type: 'dynamic' as const, lockRotation: true, shapes }
+    const body = { type: 'rigidbody' as const, lockRotation: true, shapes }
     physics.addBody3D(simulation, 'load' + index, body, at(x, y! + height, z), rotation)
     game.status = 'statusDrop'
   }
@@ -44,7 +44,7 @@ export function physicsGame(
     versions: [],
     start(_start, simulation) {
       for (const { id, shapes } of bodies)
-        if (!assets.some((item) => item.id === id)) physics.addBody3D(simulation, id, { type: 'fixed', shapes }, at())
+        if (!assets.some((item) => item.id === id)) physics.addBody3D(simulation, id, { type: 'static', shapes }, at())
       const game = initial()
       reset(simulation, game)
       return game

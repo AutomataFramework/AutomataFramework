@@ -1,3 +1,4 @@
+import { gameTick } from '@automataframework/core'
 import type { ResolvedScene3D } from '@automataframework/3d/scene'
 import {
   Events,
@@ -96,7 +97,7 @@ export function updateWorldPlay3D(
   { capsule, life, levels, goals, memory, scene }: Pieces,
   { fallBelow = -10, mapPlane = { origin3D: origin, scale: 1 } }: { fallBelow?: number; mapPlane?: MapPlane } = {},
 ): void {
-  const { tick } = state
+  const tick = gameTick(state)
   const position = bodyPosition3D(simulation, capsule.id)
   const first = !play.respawn3D
   play.respawn3D ??= { ...position }

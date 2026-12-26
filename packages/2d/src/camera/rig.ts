@@ -11,6 +11,7 @@ import {
   clamp,
   entitiesOf,
   findSubject,
+  gameTick,
   lerp,
   lerp2D,
   sharedObject,
@@ -112,7 +113,7 @@ export function between(from: Camera2D, to: Camera2D, share: number) {
 
 export function cameraRig2D(simulation: Simulation, settings: string): DeepReadonly<Camera2D> {
   const { rig } = simulation.shared(cameraState2D)
-  const { tick } = simulation.state
+  const tick = gameTick(simulation)
   if (rig.current && rig.tick === tick) return rig.current
   const active = shotStack(rig).active()
   const id = active?.id ?? ''

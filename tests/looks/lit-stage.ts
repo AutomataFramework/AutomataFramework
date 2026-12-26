@@ -11,8 +11,8 @@ import {
 } from '@automataframework/core'
 import { openRenderOwner, paletteSnapFilter } from '@automataframework/core/render'
 import {
-  changeObject2D,
   editorModule2D,
+  changeObject2D,
   module2D,
   drawSprite2D,
   drawOnPlane2D,
@@ -213,6 +213,8 @@ export async function stage(api: Api) {
   const physical = await render('flat')
   const lowered = look.lowered().filter((row) => row.pass === 'shading')
   const unlit = await render('unlit')
+  changeObject2D(simulation, 'bulb', { position2D: { x: 300, y: 300 } })
+  const distant = await render('flat')
   return {
     occluder: [blocked(24, 20), blocked(40, 20), blocked(14, 20), oneWay(24, 20), moved(24, 20), moved(56, 20)],
     blended: { draws: raw.draws, pixels: [10, 30, 50, 70, 90].map((x) => stripes(x, 48)) },
@@ -224,6 +226,7 @@ export async function stage(api: Api) {
     bent: bent(48, 48),
     shadow: [shadow(24, 20), clear(24, 20), shadow(40, 20), bloom(40, 20), shadow(56, 20)],
     physical: physical(48, 48),
+    distant: distant(48, 48),
     lowered,
     unlit: unlit(48, 48),
     restored: look.lowered().filter((row) => row.pass === 'shading'),

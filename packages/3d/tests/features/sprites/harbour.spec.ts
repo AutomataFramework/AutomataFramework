@@ -74,6 +74,8 @@ for (const quality of ['medium', 'low'])
         const first = await picture(page)
         await page.keyboard.press('Space')
         await expect.poll(async () => pixel(await picture(page), 115, 52)[1]).toBeLessThan(110)
+        const wall = pixel(first, 115, 68)[1]!
+        await expect.poll(async () => pixel(await picture(page), 115, 68)[1]).toBeLessThan(wall - 30)
         await page.keyboard.press('Space')
         const restored = async () => Buffer.from((await picture(page)).rgb).equals(first.rgb)
         await expect.poll(restored).toBe(true)

@@ -22,7 +22,7 @@ import {
 import { blueprint3D, sceneKinds3D } from '@automataframework/3d/scene'
 import { blueprintSchema3D, compileBlueprint3D, kitLibrary3D } from '@automataframework/build-3d'
 import { registrationOf } from '../packages/core/src/content-set/registry.ts'
-import { contentKinds } from './lib/content-kinds.ts'
+import { contentKinds, figureKinds3D } from './lib/content-kinds.ts'
 import { kindOf, text } from './lib/content-files.ts'
 
 const example = (name: string) => text('docs/examples/' + name + '.json')
@@ -140,6 +140,19 @@ test('a nested kit reference survives import and points at the exact branch', ()
   expect(referenceGraph(files, kinds).edges).toMatchObject([{ ...target, found: true }])
   expect(readContent(blueprint3D, { ...imported, body: [...imported.body, ...imported.body] }).ok).toBe(false)
   expect(readContent(blueprint3D, { ...raw, format: 1, kind: entry.kind }).ok).toBe(false)
+})
+
+test('figure3D socket editor schema and canonical hand grip', () => {
+  const kind = figureKinds3D.figure3D
+  const shape = registrationOf('figure3D', kind).shape
+  expect(shape?.properties?.sockets).toMatchSnapshot()
+  const source = example('figure3D')
+  const figure = contentValue(kind, JSON.parse(source))
+  expect(writeContent(kind, figure)).toBe(source)
+  const [grip] = figure.sockets!
+  expect(grip?.joint).toBe('handRight')
+  for (const sockets of [[grip, grip], [{ ...grip, rotation3D: { x: 0, y: 0, z: 0, w: 0 } }], [{ ...grip, joint: '' }]])
+    expect(readContent(kind, { ...figure, sockets }).ok).toBe(false)
 })
 
 test('a prop links its model and each material slot and checks its collider and sockets', () => {

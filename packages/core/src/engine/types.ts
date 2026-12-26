@@ -118,6 +118,7 @@ export type Simulation<GameState = unknown> = Reading & {
   readonly entities: World
   shared<Value>(key: SharedKey<Value>): Value
   spawn(...traits: ConfigurableTrait[]): Entity
+  trigger(event: EventKey<Impact>): void
   trigger<Payload>(event: EventKey<Payload>, payload: Payload, target?: Entity): void
   emit<Item>(effect: EffectKey<Item>, item: Item): void
   /** Ends this run and keeps the world for the next one. See `restartSimulation`. */
@@ -131,6 +132,7 @@ export type SimulationView<GameState = unknown> = Reading & {
   shared<Value>(key: SharedKey<Value>): Viewed<Value>
 }
 export type RendererOptions = {
+  readonly quality?: import('../view/stage.ts').QualityLevel
   readonly pipelines?: PipelineManifest
   pipelineProgress?(fraction: number): void
   now?(): number
@@ -183,7 +185,10 @@ export type Systems<GameState = unknown> = LegacySystems<GameState, Simulation<G
   onDraw?: SystemList<DrawSystem>
 }
 export type Module = {
-  readonly offers?: { readonly shaders?: readonly string[] }
+  readonly offers?: {
+    readonly shaders?: readonly string[]
+    readonly components2D?: Readonly<Record<string, ContentKind['schema']>>
+  }
   readonly name: string
   readonly needs?: readonly string[]
   /** Open after these modules when present. */
@@ -198,6 +203,7 @@ export type LoadContext = {
   readonly signal: AbortSignal
 }
 export type Engine = {
+  readonly components2D: Readonly<Record<string, ContentKind['schema']>>
   add(...modules: readonly Module[]): Engine
   systems<GameState = unknown>(systems: Pick<Systems<GameState>, ScheduleName>): Engine
   shared(...keys: readonly Registration[]): Engine

@@ -37,27 +37,27 @@ export function fallingBoxes(engine: PhysicsEngine3D, count = 3): Playable<{}> {
       addBody3D(
         simulation,
         'floor',
-        { type: 'fixed', shapes: [{ shape: 'box', size3D: floor }] },
+        { type: 'static', shapes: [{ shape: 'box', size3D: floor }] },
         { x: 0, y: -0.25, z: 0 },
       )
       addBody3D(
         simulation,
         'ramp',
-        { type: 'fixed', shapes: [{ shape: 'box', size3D: ramp, ground: 'wood' }] },
+        { type: 'static', shapes: [{ shape: 'box', size3D: ramp, ground: 'wood' }] },
         { x: -3.4, y: 0.62, z: 0 },
         { x: 0, y: 0, z: -Math.sin(angle), w: Math.cos(angle) },
       )
       addBody3D(
         simulation,
         'trigger',
-        { type: 'fixed', shapes: [{ shape: 'box', size3D: trigger, sensor: true }] },
+        { type: 'static', shapes: [{ shape: 'box', size3D: trigger, sensor: true }] },
         { x: 1.7, y: 0, z: 0 },
       )
       for (let index = 0; index < count; index++) {
         addBody3D(
           simulation,
           'box' + index,
-          { type: 'dynamic', lockRotation: true, shapes: [{ shape: 'box', size3D: cube }] },
+          { type: 'rigidbody', lockRotation: true, shapes: [{ shape: 'box', size3D: cube }] },
           { x: 0.2 + 1.5 * (index % 3), y: 4 + index * 0.8, z: 0 },
         )
       }

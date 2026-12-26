@@ -1,9 +1,14 @@
-import { sprite3D } from '../sprites/sprite.ts'
-import { attachTo3D, rig3D } from '../rig/rig.ts'
+import { cameraState3D } from '../camera-rig/rig.ts'
+import { path3D } from '../camera-content/path.ts'
+import { sprite3D } from '../scene/sprite-entity.ts'
+import { attachedTo3D, heldSocket3D, followSockets3D } from '../figure-content/sockets.ts'
+import { rig3D } from '../rig/rig.ts'
 import { pose3D, clips3D } from '../rig/pose.ts'
 import {
   clipPicture2D,
   coreKinds,
+  feelParticles,
+  particlesAt3D,
   contentValue,
   createAssetServer,
   loadAssetBundle,
@@ -17,14 +22,15 @@ import {
   type SimulationView,
   type ShaderModule,
 } from '@automataframework/core'
-import { commands3D, drawScene3D, drawSprite3D } from '../draw/commands.ts'
-import { camerasKind3D } from '../cameras/settings.ts'
+import { commands3D, drawScene3D, drawBox3D, drawSprite3D } from '../draw/commands.ts'
+import { camerasKind3D } from '../camera-content/settings.ts'
 import { motionKinds3D } from '../figure-content/motion.ts'
 import { figureKinds3D } from '../figure-content/schema.ts'
 import { effectKinds3D } from '../effects/schema.ts'
 import { builtScene3D } from '../light/built-scene.ts'
 import { sceneFiles3D } from './load.ts'
-import { sceneKinds3D, prop3D, blueprint3D, material3D } from '../scene/schema-entry.ts'
+import { cameraComponents3D } from '../cameras/targets.ts'
+import { prefabKind3D, prop3D, blueprint3D, material3D } from '../scene/schema-entry.ts'
 import { sectorsKinds3D } from '../scene/sectors.ts'
 import type { ResolvedScene3D } from '../scene/resolve.ts'
 import { look3D, atmosphere3D, type LookSettings3D, type Atmosphere3D } from '../look/appearance-settings.ts'
@@ -61,7 +67,7 @@ const kinds: readonly ContentKind[] = Object.freeze([
   figureKinds3D.figure3D,
   ...Object.values(motionKinds3D),
   scene3D,
-  sceneKinds3D.prefab3D,
+  prefabKind3D({ components: cameraComponents3D }),
   prop3D,
   blueprint3D,
   material3D,
@@ -70,6 +76,7 @@ const kinds: readonly ContentKind[] = Object.freeze([
   effectKinds3D.effects3D,
   coreKinds.emitter,
   camerasKind3D,
+  path3D,
   ...Object.entries(sectorsKinds3D).map(([name, schema]) => ({ name, schema, format: 1, path: 'content' })),
 ])
 
@@ -113,6 +120,17 @@ type Subjects = ReturnType<typeof sceneSubjects3D>
 function begin(simulation: SimulationView, renderer: Renderer, subjects?: Subjects) {
   const stage = renderer.shared(render3D) as Opened
   stage.begin()
+  for (const { file, time, impact } of feelParticles(renderer)) {
+    const origin = impact.position3D
+    if (!origin) continue
+    for (const { position3D, size, colour } of particlesAt3D(file, time))
+      drawBox3D(renderer, {
+        material: file.material,
+        color: colour,
+        scale3D: { x: size, y: size, z: size },
+        position3D: { x: origin.x + position3D.x, y: origin.y + position3D.y, z: origin.z + position3D.z },
+      })
+  }
   if (stage.scene) drawScene3D(renderer, subjects?.movedScene(simulation) ?? stage.scene)
   drawEntities3D(simulation, renderer)
 }
@@ -142,10 +160,11 @@ export function module3D<Source extends ShaderModule = ShaderModule>(
       if (!options.looks.length) throw Error('Give module3D at least one look.')
       engine
         .kinds(...kinds, coreKinds.clip2D, coreKinds.palette, coreKinds.pipelines, coreKinds.shader)
-        .traits(sprite3D, rig3D, pose3D, clips3D, attachTo3D)
-        .shared(render3D, commands3D, ...(subjects?.keys ?? []))
+        .traits(sprite3D, rig3D, pose3D, clips3D, attachedTo3D, heldSocket3D)
+        .shared(render3D, commands3D, cameraState3D, ...(subjects?.keys ?? []))
         .subjects(...(subjects ? [subjects.finder] : []))
         .systems({
+          onTick: [group('follow sockets 3D', [followSockets3D], { phase: 'late' })],
           onPrepare: [
             group('begin 3D', [(simulation, renderer) => begin(simulation, renderer, subjects)], { before: ['*'] }),
             group(

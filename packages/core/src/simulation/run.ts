@@ -26,7 +26,7 @@ import {
 import { checkGiven } from '../world/traits.ts'
 import type { Entities } from '../snapshot/snapshot.ts'
 import type { Start } from '../world/types.ts'
-import { inputFrame, startingPlayers, setInputs } from './input.ts'
+import { inputFrame, startingPlayers, setInputs, runInputCommands } from '../input-frame/input.ts'
 import { loadedState, savedState } from '../tweens/saved.ts'
 import { resources } from '../shared/shared.ts'
 import { validateData } from '../engine/validate.ts'
@@ -103,7 +103,7 @@ export function makeRun<GameState>(
   legacy?: SimulationHost,
 ) {
   const own = legacy ?? createSimulationHost()
-  const { schedule, own: track } = planOf(plan)
+  const { schedule, feeling, own: track } = planOf(plan)
   const fields = own as InsideHost
   // Only a scene from the plan can start, so without any there is nothing to hold.
   const hasScenes = plan.scenes.size > 0
@@ -182,12 +182,7 @@ export function makeRun<GameState>(
     trigger(event, payload, target) {
       check()
       if (event === Events.teleported || event === Events.contentReloaded) run.continuity++
-      observing++
-      try {
-        notify(event, payload, target)
-      } finally {
-        observing--
-      }
+      observe(() => notify(event, payload, target))
     },
     emit(key, item) {
       check()
@@ -198,7 +193,16 @@ export function makeRun<GameState>(
     [Symbol.dispose]: destroy,
   } as Simulation<GameState>
   let observing = 0
-  const store = resources(simulation, () => run.status === 'running' || observing > 0 || run.preparing)
+  function observe(action: () => void) {
+    observing++
+    try {
+      action()
+    } finally {
+      observing--
+    }
+  }
+  const inTick = (): boolean => run.status === 'running' || observing > 0
+  const store = resources(simulation, () => inTick() || run.preparing)
   const notify = eventTrigger(simulation as Simulation)
   const scenes = sceneChanges(simulation as Simulation)
   const rules = {
@@ -223,6 +227,8 @@ export function makeRun<GameState>(
   const run = {
     state: initial,
     status: 'ready' as Status,
+    inTick,
+    observe,
     /** Goes up when what the last frame showed no longer leads to this state. */
     continuity: 0,
     correcting: false,
@@ -251,10 +257,12 @@ export function makeRun<GameState>(
     savedGame: (): GameState => store.savedGame(run.state.game),
     saveShared: store.save,
     restoreShared(next: SimulationState<GameState>) {
-      store.stop(false, true)
+      const preserved = run.correcting ? feeling : undefined
+      store.stop(false, true, preserved)
       run.state = next
       bind()
       store.start()
+      if (preserved) simulation.shared(preserved).rewind()
     },
     detach() {
       untrack()
@@ -267,19 +275,9 @@ export function makeRun<GameState>(
       const { holds, command } = planOf(plan).game
       const held: boolean[] = []
       if (holds) for (const { id } of run.state.players) held[id] = holds(run.view, id)
-      setInputs(own, inputs, holds ? held : undefined)
-      if (command) {
-        for (const { id } of run.state.players)
-          for (const item of inputs[id]?.commands ?? []) {
-            if (run.state.outcome) return
-            observing++
-            try {
-              command(simulation, item, id)
-            } finally {
-              observing--
-            }
-          }
-      }
+      if (!setInputs(run.state, own, inputs, holds ? held : undefined)) return false
+      if (command) observe(() => runInputCommands(run.state, own, (item, player) => command(simulation, item, player)))
+      return true
     },
     save,
     start(start: Start) {
@@ -290,7 +288,10 @@ export function makeRun<GameState>(
       run.status = 'running'
       try {
         store.start()
-        schedule.onStart.run(run.view, undefined, undefined, simulation, structuredClone(start))
+        if (feeling) simulation.shared(feeling)
+        const options = structuredClone(start)
+        if (options.owned) Object.freeze(options.owned)
+        schedule.onStart.run(run.view, undefined, undefined, simulation, options)
         if (!legacy) finish()
       } finally {
         if (run.status === 'running') run.status = 'ready'
@@ -328,6 +329,7 @@ export function makeRun<GameState>(
         if (changed || run.state.tweens) settle()
         // Koota's own `entity.add` does not pass through `spawn`.
         fields.checkTraits?.()
+        if (feeling) simulation.shared(feeling).finish()
         run.state.tick++
         if (!legacy) finish()
       } finally {
@@ -417,14 +419,16 @@ export function createSimulation<GameState = unknown>(
   plan: EnginePlan,
   content: ContentSet,
   given: Start,
+  context?: { state: SimulationState<GameState>; own: SimulationHost },
 ): Simulation<GameState> {
   const start = startingPlayers(given)
-  const simulation = makeRun(plan, content, initialState(start, {} as GameState))
+  const simulation = makeRun(plan, content, context?.state ?? initialState(start, {} as GameState), context?.own)
   try {
     runOf(simulation).start(start)
     return simulation
   } catch (error) {
-    simulation.destroy()
+    if (context) runOf(simulation).detach()
+    else simulation.destroy()
     throw error
   }
 }

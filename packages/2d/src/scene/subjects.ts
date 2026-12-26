@@ -25,7 +25,9 @@ const resolvedScene = sharedCache('resolvedScene2D', {
   create: (): Resolution => ({}),
 })
 
-type SceneFinder2D = SubjectFinder & {
+export type SceneFinder2D = SubjectFinder & {
+  sceneObjects: typeof sceneObjects
+  scene2D: string
   change2D(simulation: Simulation, name: string, change: SceneChange2D): void
 }
 
@@ -41,6 +43,8 @@ export function sceneObjects(simulation: SimulationView | Simulation, scene: Dee
 export function sceneSubjects2D(id: string) {
   const fileOf = (simulation: Simulation | SimulationView) => simulation.content(scene2D, id)
   const finder: SceneFinder2D = {
+    scene2D: id,
+    sceneObjects,
     find(simulation, name) {
       const file = fileOf(simulation)
       const place = sceneObjects(simulation, file).find((item) => item.id === name)?.position2D

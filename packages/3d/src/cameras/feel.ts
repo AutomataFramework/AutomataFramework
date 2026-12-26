@@ -1,5 +1,5 @@
 import { type Spring, clamp, inverseLerp, secondsFromTicks, springToward } from '@automataframework/core'
-import type { CameraSettings3D, CameraTarget3D } from './settings.ts'
+import type { CameraSettings3D, CameraTarget3D } from '../camera-content/settings.ts'
 
 export function updateFeel3D(
   { widen, dip }: { widen: Spring; dip: Spring },

@@ -1,0 +1,41 @@
+{
+  "format": 1,
+  "id": "feel",
+  "uid": "uid://8779rj6o2j0jm",
+  "kind": "feel",
+  "entries": [
+    {
+      "id": "heavy",
+      "event": "hit",
+      "fromStrength": 0.7,
+      "camera": {
+        "trauma": 0.45,
+        "kickPercent": 1
+      },
+      "hitstopTicks": 6,
+      "slowMotion": {
+        "scale": 0.5,
+        "ticks": 12
+      },
+      "flash": {
+        "strength": 0.3
+      },
+      "squash": {
+        "amount": 0.2,
+        "ticks": 14
+      },
+      "haptics": {
+        "strength": 0.6,
+        "milliseconds": 90,
+        "phone": true
+      }
+    },
+    {
+      "id": "light",
+      "event": "hit",
+      "camera": {
+        "trauma": 0.1
+      }
+    }
+  ]
+}

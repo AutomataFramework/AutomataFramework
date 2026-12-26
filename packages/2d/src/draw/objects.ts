@@ -1,4 +1,4 @@
-import { clipPicture2D, type Renderer, type SimulationView } from '@automataframework/core'
+import { clipPicture2D, feelTarget, type Renderer, type SimulationView } from '@automataframework/core'
 import { drawGroup2D, copyBackBuffer2D } from './group.ts'
 import type { Group2D, BackBuffer2D } from '../composition/order.ts'
 import type { Placed } from '../objects/resolve.ts'
@@ -26,6 +26,9 @@ function drawObject(renderer: Renderer, simulation: SimulationView, item: Placed
       picture,
       {
         ...at,
+        feel: renderer.plan.moduleNames.includes('feel')
+          ? feelTarget(renderer, `scene2D:${started(renderer).planes.scene?.id}/${item.id}`)
+          : undefined,
         rotation: at.rotation + (sprite?.rotation ?? 0),
         scale: at.scale * (sprite?.scale ?? 1),
       },

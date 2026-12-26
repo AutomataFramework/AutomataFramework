@@ -1,4 +1,4 @@
-import type { createSaves } from '@automataframework/core'
+import type { createSaves, HostPort } from '@automataframework/core'
 import type { SaveRow } from '../../host/host.ts'
 import { exportName, importSlot } from './saves-screen.ts'
 
@@ -7,12 +7,14 @@ import { exportName, importSlot } from './saves-screen.ts'
  * Each says how it went in one sentence, through `notice`.
  */
 export function createSaveFiles(options: {
+  deliver: HostPort['deliver']
+  flush(): Promise<void>
   box: HTMLElement
   gameId: string
   saves: ReturnType<typeof createSaves>
   rows(): SaveRow[]
   changed(): void
-  notice(word: 'saveBroughtIn' | 'saveNotRead' | 'nothingSaved' | 'copySaved'): void
+  notice(word: 'saveBroughtIn' | 'saveNotRead' | 'nothingSaved' | 'copySaved' | 'cannotKeepSaves'): void
 }) {
   const { saves } = options
   const picker = document.createElement('input')
@@ -28,19 +30,20 @@ export function createSaveFiles(options: {
     if (slot === undefined) return options.notice('saveNotRead')
     const done = saves.importInto(slot, await file.text())
     options.changed()
-    options.notice(done.ok ? 'saveBroughtIn' : 'saveNotRead')
+    if (!done.ok) return options.notice('saveNotRead')
+    await options.flush().then(
+      () => options.notice('saveBroughtIn'),
+      () => options.notice('cannotKeepSaves'),
+    )
   })
   return {
     bringIn: (): void => picker.click(),
-    copyNewest(): void {
+    async copyNewest() {
       const newest = saves.list().toSorted((a, b) => b.savedAt - a.savedAt)[0]
       if (!newest) return options.notice('nothingSaved')
-      const link = document.createElement('a')
-      link.href = URL.createObjectURL(new Blob([saves.exportSlot(newest.slot)], { type: 'application/json' }))
-      link.download = exportName(options.gameId, newest.slot, newest.savedAt)
-      link.click()
-      setTimeout(() => URL.revokeObjectURL(link.href), 10_000)
-      options.notice('copySaved')
+      const file = new Blob([saves.exportSlot(newest.slot)], { type: 'application/json' })
+      const result = await options.deliver(file, exportName(options.gameId, newest.slot, newest.savedAt))
+      options.notice(result.how === 'refused' ? 'cannotKeepSaves' : 'copySaved')
     },
   }
 }

@@ -17,7 +17,6 @@ import {
   beginFrame,
   present,
   rendererName2D,
-  resolution,
   setUncovered,
   showArea,
   stage2D,
@@ -33,7 +32,7 @@ import { path2D } from '../scene/path.ts'
 import { tilemap2D } from '../scene/tilemap.ts'
 import { tileBlocks, releaseOldBlocks } from '../draw/tiles.ts'
 import { plane2D, drawSet2D, label2D, shape2D, sprite2D, spriteStyle2D } from '../draw/draw.ts'
-import { scene2D } from '../scene/scene.ts'
+import { scene2D, sceneKind2D } from '../scene/scene.ts'
 import { sceneObjects, sceneSubjects2D } from '../scene/subjects.ts'
 import { coverOf, edgeFill2D } from './edge.ts'
 
@@ -60,7 +59,7 @@ export function module2D(options: ModuleOptions2D = {}): Module {
     build(engine) {
       engine
         .kinds(
-          scene2D,
+          sceneKind2D({ components: engine.components2D }),
           cameras2D,
           tilemap2D,
           path2D,
@@ -149,7 +148,7 @@ async function open(renderer: Renderer, options: ModuleOptions2D, units: ReturnT
     rendererName: () => rendererName2D(renderer),
     pipelines: live.cards.owner.programs.seen,
     background: () => backgroundColor(renderer),
-    resolution: () => resolution(renderer),
+    resolution: () => live.resolution,
     ...layout(renderer, canvas, { size, pixelArt, supplied: !!supplied, edge }),
   } satisfies Stage2D)
   const composed = renderer.plan.moduleNames.includes('3d')

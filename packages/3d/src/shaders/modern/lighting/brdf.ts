@@ -1,3 +1,5 @@
+import { parallelBack } from '../../shared/view-position.ts'
+import { clipTransform } from '../../shared/slots.ts'
 import { drawEye } from '../frame/slots.ts'
 import { directionalEnergy } from './slots.ts'
 import { Fn, dot, float, int, mix, normalize, vec3 } from 'three/tsl'
@@ -5,7 +7,8 @@ import type { Rows, Scalar, Triple } from '../../shared/records.ts'
 
 export type Surface = { base: Triple; metal: Scalar; rough: Scalar; normal: Triple; point: Triple }
 export const studioDirection = () => normalize(vec3(-0.5, 0.8, 0.6))
-export const eyeDirection = (draw: Rows, point: Triple) => normalize(drawEye(draw).sub(point))
+export const eyeDirection = (draw: Rows, point: Triple, orthographic = false) =>
+  orthographic ? parallelBack(clipTransform(draw)) : normalize(drawEye(draw).sub(point))
 
 export function scattering(draw: Rows, surface: Surface, nv: Scalar) {
   const index = nv.clamp(0, 1).mul(19)
@@ -21,10 +24,10 @@ export function scattering(draw: Rows, surface: Surface, nv: Scalar) {
   return { f0, multiple, reflected }
 }
 
-export const directLight = (draw: Rows, surface: Surface, light: Triple) =>
+export const directLight = (draw: Rows, surface: Surface, light: Triple, orthographic = false) =>
   Fn(() => {
     const { base, metal, rough, normal, point } = surface
-    const view = eyeDirection(draw, point)
+    const view = eyeDirection(draw, point, orthographic)
     const half = normalize(view.add(light))
     const nv = dot(normal, view).max(0.001),
       nl = dot(normal, light).max(0),
@@ -46,9 +49,9 @@ export const directLight = (draw: Rows, surface: Surface, light: Triple) =>
     return diffuse.add(single).add(multiple).mul(nl)
   })()
 
-export function studioShade(draw: Rows, surface: Surface, ambient: Triple, power: Scalar) {
+export function studioShade(draw: Rows, surface: Surface, ambient: Triple, power: Scalar, orthographic = false) {
   const { base, metal } = surface
   const flat = ambient.mul(mix(base, vec3(0.04), metal))
   const lit = ambient.mul(mix(base, mix(vec3(0.04), base, metal), metal))
-  return power.equal(0).select(flat, lit.add(directLight(draw, surface, studioDirection()).mul(power)))
+  return power.equal(0).select(flat, lit.add(directLight(draw, surface, studioDirection(), orthographic).mul(power)))
 }

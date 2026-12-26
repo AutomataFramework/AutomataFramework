@@ -51,7 +51,7 @@ bring it towards the camera. A plane with `receivesLight: false` stays unlit. To
 unless you supply `normalMap`. Without either it faces the camera with a flat normal.
 
 With a look, the default is `unlit`, which takes fog and tone. Set `shading: 'raw'` on a sprite or the module
-to keep its display colours. Modern currently draws lit stage sprites unlit and reports the change in `lowered()`.
+to keep its display colours. Modern also lights stage sprites. Open Lantern Bay with `?look=modern` to see the same harbour under physical light.
 With the 2D module alone, sprites draw unlit and asking for light produces one development warning.
 
 Set the scene's `atmosphere` to an atmosphere file id. To snap colours, import `paletteSnapFilter` from
@@ -192,6 +192,10 @@ different light id. Changing the light colour in the prefab updates every copy. 
 bulb is `step-0/bulb`. Parents rotate clockwise in degrees. Positions in the file are local to their parent.
 `placeOf2D` gives the world position in the file. During play, use `findSubject` and `placeSubject` for world positions
 or `changeObject2D` for a local change saved with the run.
+
+A module registers its component schemas through `offers.components2D`. For example, `physicsModule2D` registers
+`body2D` so a sensor on a prefab appears at each copy?s world position. To check the same file outside a running
+game, use `sceneKind2D({ components: physicsComponents2D })` with the schemas from `@automataframework/physics/kinds`.
 
 For a moving picture, put `{ "sprite2D": { "picture": "bud", "scale": 2 }, "clip2D": { "clip": "bloom" } }`
 in an object's `components`. The clip starts at tick zero. The object draws its shape, picture and label in that order.

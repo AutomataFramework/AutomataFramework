@@ -84,8 +84,12 @@ function drag(canvas: HTMLCanvasElement, targets: Handle[], move: Move) {
         ({ centre }) => distance2D({ x: event.clientX - box.left, y: event.clientY - box.top }, centre) <= 10,
       )
       if (!handle || held) return
-      held = { handle, start: event }
-      canvas.setPointerCapture(event.pointerId)
+      try {
+        canvas.setPointerCapture(event.pointerId)
+      } catch {
+        return
+      }
+      if (canvas.hasPointerCapture(event.pointerId)) held = { handle, start: event }
     },
     options,
   )
@@ -104,12 +108,11 @@ function drag(canvas: HTMLCanvasElement, targets: Handle[], move: Move) {
     },
     options,
   )
-  canvas.addEventListener(
-    'lostpointercapture',
-    (event) => {
-      if (held?.start.pointerId === event.pointerId) held = undefined
-    },
-    options,
-  )
+  function release(event: PointerEvent) {
+    if (held?.start.pointerId === event.pointerId) held = undefined
+  }
+  canvas.addEventListener('pointerup', release, options)
+  canvas.addEventListener('pointercancel', release, options)
+  canvas.addEventListener('lostpointercapture', release, options)
   return () => controls.abort()
 }

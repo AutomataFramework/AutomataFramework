@@ -773,6 +773,7 @@ interval for large worlds and read `mementoBytes` for the UTF-8 size of the reta
 
 Declare channels in development with `developModule({ monitors: [{ id: 'speed', label: 'Speed', type: 'graph' }] })`.
 In a tick system, call `monitor(simulation, 'speed', speed)`. The bridge groups the last value of each channel by tick.
+Replaying recorded ticks with `time.seek` or `time.step` produces no new samples.
 
 ```ts
 const client = connectRemote(messagePort(gameWindow, { origin, token }))
@@ -784,6 +785,10 @@ const { bytes } = await client.callForBytes('render.capture', { format: 'png' })
 stop()
 client.close()
 ```
+
+To pause before a sequence step, call `await client.call('sequence.breakpoints', [['walk', 'second']])`.
+Use `sequence.step` to enter the step or `sequence.continue` to run to the next mark.
+Marks survive `time.stop` and `time.preset` until you clear them with an empty list or disconnect.
 
 Use the game's exact origin and current session token. The game calls `serveRemote(renderer, port)` on its end.
 Remote writes require `--allow-writes`. Close the connection to discard an unfinished content preview.

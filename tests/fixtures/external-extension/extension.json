@@ -7,14 +7,27 @@
   "version": "1.0.0",
   "framework": "0.0.1",
   "files": {
-    "module": "./index.ts"
+    "module": "./index.ts",
+    "tools": "./tools.ts"
   },
   "offers": {
     "kinds": [
       "scoreGoal"
     ],
+    "components": [
+      "scoreMarker"
+    ],
     "actions": [
       "score.bonus"
+    ],
+    "nodes": [
+      "score.sky"
+    ],
+    "shaders": [
+      "score.stars"
+    ],
+    "commands": [
+      "show-score"
     ],
     "state": [
       "score:run"

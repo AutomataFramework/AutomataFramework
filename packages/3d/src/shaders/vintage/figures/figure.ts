@@ -77,13 +77,14 @@ export function figureColour(
   pigment: Triple,
   bark: boolean,
   unlit: boolean,
+  finish?: ReturnType<typeof import('../../shared/sprite.ts').spriteFinish>,
 ) {
   const { draw } = data
   Discard(draw(9).z.greaterThan(bayerThreshold(screenCoordinate.xy)))
   if (unlit) return vec4(vintageGrade(pigment, world, draw(18).xyz, draw(19), draw(9).w), draw(10).w)
   const normal = unitDirection(axis).toVar()
   const light = illuminate(data, world, normal, figureAmbient(draw, normal), draw(7).x).add(draw(7).y)
-  const lit = light.mul(pigment).toVar()
+  const lit = (finish ? light.mul(finish.pigment).add(finish.emission) : light.mul(pigment)).toVar()
   const colour = bark ? draw(9).y.greaterThan(0).select(barkGrain(lit, world), lit) : lit
   return vec4(vintageGrade(colour, world, draw(18).xyz, draw(19), draw(9).w), draw(10).w)
 }

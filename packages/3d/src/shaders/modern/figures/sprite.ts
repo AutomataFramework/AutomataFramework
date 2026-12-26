@@ -1,20 +1,23 @@
 import type { ShaderSource } from '@automataframework/core/render'
 import { vec4 } from 'three/tsl'
-import { spriteVertex } from '../../shared/sprite.ts'
+import { spriteFinish, spriteVertex, spriteInputs } from '../../shared/sprite.ts'
 import { modernLighting } from '../lighting/light.ts'
-import { forwardInputs, lightLimit, projection } from '../forward/surface.ts'
+import { shadowResult, forwardInputs, lightLimit, projection } from '../forward/surface.ts'
 import { figureResult } from './figure.ts'
 
+const sunDirectionSlot = 0
 export const modernSprite: ShaderSource = {
   name: 'modern sprite',
-  features: ['DEBAND', 'HDR', 'UNLIT'],
+  features: ['DEBAND', 'HDR', 'UNLIT', 'DEPTH_ONLY', 'LINEAR'],
   parameters: lightLimit,
-  inputs: [...forwardInputs, { name: 'picture', type: 'texture' }],
+  inputs: [...forwardInputs, ...spriteInputs],
   build(context) {
     const data = modernLighting(context)
     const { place, point, normal, texel, outputs } = spriteVertex(context)
+    const finish = spriteFinish(context, point, normal, texel.rgb, data.lights(sunDirectionSlot).xyz)
     const position = projection(context, data).mul(vec4(place, 1))
-    const result = figureResult(context, { data, point, prior: point }, normal, texel.rgb, false)
-    return { position, ...result, outputs: { ...result.outputs, ...outputs } }
+    if (context.choice.features.includes('DEPTH_ONLY')) return { ...shadowResult(position), colour: texel }
+    const result = figureResult(context, { data, point, prior: point }, normal, texel.rgb, false, finish)
+    return { position, colour: vec4(result.colour.rgb, texel.a), outputs: { ...result.outputs, ...outputs } }
   },
 }

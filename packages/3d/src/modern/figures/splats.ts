@@ -27,14 +27,15 @@ export function figures3D(settings: ModernSettings3D, bindProbes = settings.bind
     const root = origin3D(frame.projection, batch)
     const data = figureData3D(batch, frame.projection, root, settings, opacity, bindProbes)
 
-    if (spriteBatch.get(batch))
+    const cards = spriteBatch.get(batch)
+    if (cards)
       return {
         batch,
         vertices: geometry.vertices,
         data,
         shader: modernSprite,
         image: albedo(batch.picture),
-        blend: false,
+        blend: cards.blend,
       }
     if (splat && !batch.joints) {
       data[47] = settings.splatSky ?? 0

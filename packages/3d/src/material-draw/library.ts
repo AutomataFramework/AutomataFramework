@@ -1,3 +1,4 @@
+import { spriteShaders } from '../sprites/shader.ts'
 import { contentValue, shader, type OpenStage, type ShaderFile } from '@automataframework/core'
 import type { RenderOwner, ShaderSource, GpuTexture, InputValue } from '@automataframework/core/render'
 import { attachment } from '../geometry/attachment.ts'
@@ -15,7 +16,7 @@ export async function loadMaterials(
   sources: readonly ShaderSource[],
 ) {
   const { manifest, read } = options
-  if (!manifest.content.some((entry) => entry.kind === 'material3D')) return
+  if (!manifest.content.some((entry) => entry.kind === 'material3D' || entry.kind === 'shader')) return
   const materials = new Map<string, Entry>()
   materialLibrary.set(owner.programs, materials)
   const definitions = new Map<string, Material3D>()
@@ -51,6 +52,7 @@ export async function loadMaterials(
       }
     }),
   )
+  if (files.size) spriteShaders.set(owner.programs, { files, sources, programs: new Map() })
   const shaders = new Map<string, ReturnType<typeof instanceShader>>()
   const images = new Set<string>()
   for (const { material } of materials.values()) {

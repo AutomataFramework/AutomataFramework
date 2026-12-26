@@ -1,9 +1,15 @@
+import { compareSprites } from '../sprites/batch.ts'
 import type { DrawList3D, FrameTargets3D } from '../draw/list.ts'
 
 export function fadePass3D(targets: Pick<FrameTargets3D, 'drawFaded'>, objects: DrawList3D['faded']) {
   if (objects.length)
     targets.drawFaded(
-      objects.toSorted((first, second) => second.distance - first.distance || first.owner - second.owner),
+      objects.toSorted(
+        (first, second) =>
+          compareSprites(first.draws[0], second.draws[0]) ||
+          second.distance - first.distance ||
+          first.owner - second.owner,
+      ),
     )
 }
 

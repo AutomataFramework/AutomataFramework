@@ -1,3 +1,4 @@
+import { compareSprites } from '../../sprites/batch.ts'
 import { baseColour, glow, type Material3D } from '../../materials/material.ts'
 import { vintageScene as scene3D, vintageDecal as decal3D } from '../../shaders/vintage/scene/scene.ts'
 import type { BuiltMesh3D, Shot3D, DrawList3D, FadedFrame3D } from '../../index.ts'
@@ -100,7 +101,9 @@ export function passes3D(surfaces: Surface3D[], settings: VintageSettings3D) {
           applyAir(command)
           transparent(command)
         }
-        for (const { command } of farToNear3D(clear, shot)) {
+        const ordered = farToNear3D(clear, shot)
+        ordered.sort((a, b) => compareSprites(a.command.batch, b.command.batch))
+        for (const { command } of ordered) {
           applyAir(command)
           transparent(command)
         }

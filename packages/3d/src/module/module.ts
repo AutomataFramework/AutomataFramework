@@ -1,6 +1,8 @@
+import { sprite3D } from '../sprites/sprite.ts'
 import { attachTo3D, rig3D } from '../rig/rig.ts'
 import { pose3D, clips3D } from '../rig/pose.ts'
 import {
+  clipPicture2D,
   coreKinds,
   contentValue,
   createAssetServer,
@@ -15,7 +17,7 @@ import {
   type SimulationView,
   type ShaderModule,
 } from '@automataframework/core'
-import { commands3D, drawScene3D } from '../draw/commands.ts'
+import { commands3D, drawScene3D, drawSprite3D } from '../draw/commands.ts'
 import { camerasKind3D } from '../cameras/settings.ts'
 import { motionKinds3D } from '../figure-content/motion.ts'
 import { figureKinds3D } from '../figure-content/schema.ts'
@@ -111,6 +113,17 @@ function begin(simulation: SimulationView, renderer: Renderer, subjects?: Subjec
   const stage = renderer.shared(render3D) as Opened
   stage.begin()
   if (stage.scene) drawScene3D(renderer, subjects?.movedScene(simulation) ?? stage.scene)
+  drawEntities3D(simulation, renderer)
+}
+
+export function drawEntities3D(
+  simulation: SimulationView | import('@automataframework/core').Simulation,
+  renderer: Renderer,
+) {
+  for (const entity of simulation.query(sprite3D)) {
+    const sprite = entity.get(sprite3D)!
+    drawSprite3D(renderer, clipPicture2D(simulation, entity) ?? sprite.picture, sprite)
+  }
 }
 
 export function module3D<Source extends ShaderModule = ShaderModule>(
@@ -126,8 +139,8 @@ export function module3D<Source extends ShaderModule = ShaderModule>(
     build(engine) {
       if (!options.looks.length) throw Error('Give module3D at least one look.')
       engine
-        .kinds(...kinds, coreKinds.pipelines, shaderKind(names))
-        .traits(rig3D, pose3D, clips3D, attachTo3D)
+        .kinds(...kinds, coreKinds.clip2D, coreKinds.pipelines, shaderKind(names))
+        .traits(sprite3D, rig3D, pose3D, clips3D, attachTo3D)
         .shared(render3D, commands3D, ...(subjects?.keys ?? []))
         .subjects(...(subjects ? [subjects.finder] : []))
         .systems({
@@ -154,6 +167,8 @@ export function module3D<Source extends ShaderModule = ShaderModule>(
       if (room?.content) {
         stage.scene = room.content
         for (const item of stage.scene.objects) {
+          const sprite = item.components?.sprite3D as import('@automataframework/core').QuadOptions | undefined
+          if (sprite) drawing.sprites.push(sprite)
           const finish = item.components
             ?.material3D as import('../effects/lighting.ts').EffectComponents3D['material3D']
           if (finish?.shading) drawing.shading.add(finish.shading)

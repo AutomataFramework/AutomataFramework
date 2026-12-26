@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-25k · Sprites in the world
+
+- Place a picture in metres with `drawSprite3D`, or add `sprite3D` to an object and play a core `clip2D` on an entity.
+- Choose a fixed plane or face the camera. Light a cutout, keep the picture unlit or preserve its display bytes with `raw`. Order blended sprites with the scene's optional `sortingLayers`.
+- Explore both looks in the [HD-2D night library](packages/3d/examples/hd2d/src/room.ts). Drag to move and tap to switch looks.
+
+<!-- Public API: 4e5ce584d6082c5fae57fb48c7dc2458f095a797ebfeb075e69cd3803cadd62d -->
+
 ### A-25j · Shared sprite quads and clips
 
 - Set a pivot, flip either axis, tint, choose a filter or cutout, change scale with `pixelsPerUnit`, and order [2D sprites](packages/2d/README.md#draw-a-sprite-at-its-feet). Supply a material shader and its parameters for custom colour.

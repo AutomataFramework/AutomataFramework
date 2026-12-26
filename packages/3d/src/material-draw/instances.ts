@@ -1,3 +1,4 @@
+import { spriteBatch } from '../sprites/batch.ts'
 import {
   InstancedBufferGeometry,
   InstancedInterleavedBuffer,
@@ -66,7 +67,7 @@ export function prepareMaterials(owner: RenderOwner, list: DrawList3D) {
     const entry = materialFor(batch)
     const state = entry?.material.stencil
     const custom = entry?.custom
-    if (!custom) return true
+    if (!custom || spriteBatch.get(batch)) return true
     let meshes = groups.get(custom)
     if (!meshes) groups.set(custom, (meshes = new Map()))
     let group = meshes.get(batch.geometry)

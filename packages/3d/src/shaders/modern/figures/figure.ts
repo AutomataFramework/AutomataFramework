@@ -67,6 +67,7 @@ export function figureResult(
   axis: Triple,
   base: Triple,
   splat: boolean,
+  finish?: ReturnType<typeof import('../../shared/sprite.ts').spriteFinish>,
 ) {
   const { data, point, prior } = vertex,
     { draw, lights } = data
@@ -77,7 +78,7 @@ export function figureResult(
   const lit = illuminateModern(data, {
     point,
     normal,
-    base,
+    base: finish?.pigment ?? base,
     ambient: probeLight(draw, axis),
     sky,
   })
@@ -87,8 +88,8 @@ export function figureResult(
     point,
     prior,
     normal,
-    rough,
-    colour: splat ? lit.add(through) : lit,
+    rough: finish?.rough ?? rough,
+    colour: finish ? lit.add(finish.emission) : splat ? lit.add(through) : lit,
     alpha: draw(10).w,
   })
 }

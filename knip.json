@@ -63,13 +63,14 @@
         "src/{index,scene,bake,vintage,modern,gpu}.ts",
         "tests/**/*.test.ts",
         "tests/**/*.spec.ts",
+        "examples/hd2d/src/play.ts",
         "tests/features/figures/wave.ts",
         "tests/lib/blockout/browser.ts",
         "tests/lib/retro-rooms/browser.ts",
         "tests/fixtures/camera-yard/browser.ts",
         "tests/fixtures/orbit-room/browser.ts"
       ],
-      "project": ["src/**/*.ts", "tests/**/*.ts"]
+      "project": ["src/**/*.ts", "tests/**/*.ts", "examples/**/*.ts"]
     },
     "packages/extensions": {
       "entry": ["src/entries/**/*.ts", "tests/**/*.test.ts"],

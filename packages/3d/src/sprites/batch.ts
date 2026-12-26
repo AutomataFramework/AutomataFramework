@@ -1,22 +1,66 @@
-import { quadGeometry } from '@automataframework/core/render'
+import { channels } from '../materials/colour.ts'
+import type { InputValue, GpuTexture } from '@automataframework/core/render'
 import { attachment } from '../geometry/attachment.ts'
-import type { Batch3D } from '../geometry/batches.ts'
-import type { Vector3D } from '@automataframework/core'
+import type { Batch3D, TextureSource3D } from '../geometry/batches.ts'
+import type { Matrix4 } from '../geometry/matrix.ts'
+import type { SpriteCommand } from './sprite.ts'
+import { glow, type Material3D } from '../materials/material.ts'
 
-export type Card = { position3D: Vector3D; width: number; height: number; owner: number; tint: Float32Array }
-export const spriteBatch = attachment<Batch3D, Card[]>()
+type Card = SpriteCommand & { owner: number; tint: Float32Array }
+export type Cards = {
+  items: Card[]
+  facing?: GpuTexture
+  projection: Matrix4
+  view: Matrix4
+  images: ReadonlyMap<string, TextureSource3D>
+  atlas: TextureSource3D
+  normal?: TextureSource3D | undefined
+  material?: Material3D | undefined
+  nearest: boolean
+  castsShadow: boolean
+  blend: boolean
+  layer: number
+  order: number
+}
+export const hasSprites = attachment<object, boolean>()
+export const spriteBatch = attachment<Batch3D, Cards>()
 
-export function cardsGeometry(cards: Card[]) {
-  const geometry = quadGeometry(cards.length)
-  geometry.instanceCount = cards.length
-  const { centre, axes, tint, region, cutout } = geometry.attributes
-  for (const [index, card] of cards.entries()) {
-    const { x, y, z } = card.position3D
-    centre!.setXYZ(index, x, y, z)
-    axes!.setXYZW(index, card.width / 2, card.height / 2, 0, 0)
-    tint!.setXYZW(index, card.tint[0]!, card.tint[1]!, card.tint[2]!, card.owner)
-    region!.setXY(index, 0, 1)
-    cutout!.setX(index, 0.5)
+export function spriteInputs(cards: Cards, picture: (source: TextureSource3D, nearest: boolean) => InputValue) {
+  const { view, normal, nearest, material } = cards
+  const emission = material ? (material.physical?.emission ?? glow(material)) : 0
+  return {
+    spriteView: view,
+    finish: [material?.physical?.roughness ?? material?.roughness ?? 1, material?.metallic ?? 0],
+    emission: channels(material?.emissive ?? '#000000').map((channel) => channel * emission),
+    facing: cards.facing!,
+    normalMap: picture(normal ?? cards.atlas, nearest),
+    normalStrength: normal ? (material?.normalStrength ?? 1) : 0,
   }
-  return geometry
+}
+
+export function compareSprites(first?: Batch3D, second?: Batch3D) {
+  const left = first && spriteBatch.get(first)
+  const right = second && spriteBatch.get(second)
+  return (left?.layer ?? 0) - (right?.layer ?? 0) || (left?.order ?? 0) - (right?.order ?? 0)
+}
+export function joinSprites(previous: Batch3D | undefined, next: Batch3D) {
+  const left = previous && spriteBatch.get(previous)
+  const right = spriteBatch.get(next)
+  if (
+    !left ||
+    !right ||
+    previous?.shading !== next.shading ||
+    left.atlas !== right.atlas ||
+    left.material !== right.material ||
+    left.items[0]!.sprite.shader !== right.items[0]!.sprite.shader ||
+    (left.items[0]!.sprite.params !== right.items[0]!.sprite.params &&
+      JSON.stringify(left.items[0]!.sprite.params) !== JSON.stringify(right.items[0]!.sprite.params)) ||
+    left.normal !== right.normal ||
+    left.nearest !== right.nearest ||
+    left.castsShadow !== right.castsShadow ||
+    left.blend !== right.blend
+  )
+    return false
+  left.items.push(...right.items)
+  return true
 }

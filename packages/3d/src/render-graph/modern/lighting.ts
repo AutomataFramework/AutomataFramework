@@ -134,7 +134,7 @@ function surfaces(owner: RenderOwner, settings: LightingSettings, view: View, la
       const { geometry, inputs, id, features, stencil, source = modernScene } = surface
       const choice = forwardChoice(settings, source, layer !== undefined)
       for (const feature of features ?? [])
-        if (layer === undefined || feature === 'INSTANCES') choice.features.push(feature)
+        if (layer === undefined || feature === 'INSTANCES' || feature === 'LINEAR') choice.features.push(feature)
       if (view.deband && layer === undefined && !choice.features.includes('HDR')) choice.features.push('DEBAND')
       const program = owner.programs.program(source, choice, layer === undefined && stencil ? { stencil } : {})
       const mesh = pool.add(geometry, program.material)

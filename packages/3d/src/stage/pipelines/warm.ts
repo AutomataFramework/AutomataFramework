@@ -1,3 +1,5 @@
+import { spritePipelines } from '../../sprites/pipelines.ts'
+import { plainSprite } from '../../shaders/plain/sprite.ts'
 import { coreKinds, type Renderer, type Shading } from '@automataframework/core'
 import { pipelineEntry, type RenderOwner, type ShaderSource } from '@automataframework/core/render'
 import { plainMesh } from '../../shaders/plain/mesh.ts'
@@ -12,8 +14,9 @@ export async function warmLooks(
   lighting: readonly ShaderSource[],
   custom: readonly ShaderSource[],
   shading: ReadonlySet<Shading>,
+  sprites: readonly import('@automataframework/core').QuadOptions[] = [],
 ) {
-  const sources = [plainMesh, plainScene, plainCard, plainSplat, ...lighting, ...custom]
+  const sources = [plainSprite, plainMesh, plainScene, plainCard, plainSplat, ...lighting, ...custom]
   owner.programs.add(sources)
   if (new URLSearchParams(globalThis.location?.search).has('cold')) return
   const manifest = coreKinds.pipelines.schema.parse(recorded)
@@ -28,6 +31,7 @@ export async function warmLooks(
   for (const entry of builtin) {
     const source = sources.find((item) => item.name === entry.source)!
     const features = entry.choice?.features ?? []
+    modes.push(...spritePipelines(entry, sources, sprites))
     if (features.includes('DEPTH_ONLY')) continue
     if (shading.has('unlit') && source.features.includes('UNLIT')) {
       const choice = { ...entry.choice, features: [...features, 'UNLIT'] }

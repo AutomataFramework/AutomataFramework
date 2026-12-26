@@ -72,7 +72,13 @@ export function drawSprite2D(
   const options = (typeof args[1] === 'number' ? args[2] : args[1]) ?? {}
   const at =
     typeof args[1] === 'number'
-      ? { x: args[0] as number, y: args[1], rotation: options.rotation ?? 0, scale: options.scale ?? 1 }
+      ? {
+          x: args[0] as number,
+          y: args[1],
+          rotation: options.rotation ?? 0,
+          scale: options.scale ?? 1,
+          feel: undefined,
+        }
       : placeOf(renderer, args[0] as Drawn2D, options)
   drawSpriteAt(renderer, id, at, options)
 }
@@ -80,7 +86,7 @@ export function drawSprite2D(
 export function drawSpriteAt(
   renderer: Renderer,
   id: string,
-  { x, y, rotation, scale }: ReturnType<typeof placeOf>,
+  { x, y, rotation, scale, feel }: ReturnType<typeof placeOf>,
   options: SpriteOptions2D,
 ) {
   const live = started(renderer)
@@ -90,8 +96,8 @@ export function drawSpriteAt(
   const density = options.pixelsPerUnit ?? 1
   if (!(density > 0)) throw Error('Give pixelsPerUnit a positive value.')
   const size = scale / density
-  const scaleX = options.flipX ? -size : size
-  const scaleY = options.flipY ? -size : size
+  const scaleX = (options.flipX ? -size : size) * (1 + (feel?.squash ?? 0))
+  const scaleY = (options.flipY ? -size : size) * (1 - (feel?.squash ?? 0))
   const { pivot } = options
   if (pivot) {
     const across = (0.5 - pivot[0]) * picture.width * scaleX
@@ -112,7 +118,7 @@ export function drawSpriteAt(
     scaleY,
     rotation,
     paint?.tint,
-    (options.alpha ?? 1) * (paint?.alpha ?? 1),
+    (options.alpha ?? 1) * (paint?.alpha ?? 1) * (1 - (feel?.flash ?? 0) * 0.5),
     options,
     options.shader && !live.composed ? spriteShader(renderer, options.shader, options.params) : undefined,
   )

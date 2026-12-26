@@ -8,7 +8,15 @@
 - Place a sprite, shape, label, clip, area or light on an object. Use `sceneKind2D` to check registered components. Modules can offer `components2D` schemas, including `body2D` from 2D physics. Unknown components fail content checks. Core shares the sprite, light and override schemas through `sceneFields`.
 - Select an object with an outline mark and pass `move` to `editorModule2D` to receive drag positions. The editor draws outside the captured picture.
 
-<!-- Public API: 7e4f5280d5a07e4906c2e5ee5b600f79af05f9586e0c7c3bc5b28e55207d732a -->
+<!-- Public API: abfd61b843b4ad7d732a9e4fad0f508840f35dfd3e578ead5048e6005613dff2 -->
+
+### A-25a - Give gameplay events a shared feel table
+
+- Add [a feel table](docs/examples/feel.md) in 2D or 3D. Use `gameTick(simulation)` for gameplay timers and emitter sampling. Input ticks continue during hitstop. Presses and commands wait for the next active tick.
+- Multiple shakes on one tick now use the largest strength. Slow motion affects local playback only.
+- Upgrade rooms and clients together to protocol 3. Late joiners receive the presses and commands waiting in a frozen frame.
+
+<!-- Public API: d909ed9c39fc919b7792d2a05cbf2f0203f5ce9f3e41e500e1312bb5b8cf0780 -->
 
 ### A-26 · Camera rigs and orthographic views
 

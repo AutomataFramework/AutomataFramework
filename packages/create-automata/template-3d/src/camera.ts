@@ -1,3 +1,4 @@
+import { gameTick } from '@automataframework/core'
 import type { Simulation } from '@automataframework/core'
 import {
   cameras3D,
@@ -71,7 +72,7 @@ export function followPlayer(simulation: Simulation) {
       target: { body: 'player', position3D, velocity3D, facing3D, grounded: true, landed: 0 },
     },
     roomQuery(simulation),
-    simulation.state.tick,
+    gameTick(simulation),
     cameraSettings,
   )
   store.set(next)

@@ -1,6 +1,9 @@
 import { expect, test } from 'bun:test'
 import {
   createEngine,
+  createFeel,
+  Events,
+  type Module,
   createSimulation,
   hashState,
   restoreState,
@@ -45,7 +48,7 @@ const path = {
   curve: 'straight',
   points: [start, end].map(({ position3D }, index) => ({ id: index ? 'end' : 'start', position3D })),
 } as const
-async function run(settings: object = {}) {
+async function run(settings: object = {}, ...modules: Module[]) {
   const files = [
     path,
     { id: 'rig', kind: 'cameras3D', format: 3, mode: 'fixed', fixed: start, ...settings },
@@ -78,7 +81,7 @@ async function run(settings: object = {}) {
       JSON.stringify(fileName === 'automata.json' ? manifest : files.find((file) => file.id + '.json' === fileName)),
     )
   const { plan, content } = await createEngine()
-    .add(module3D({ scene: 'room', looks: [plainLook3D()] }))
+    .add(module3D({ scene: 'room', looks: [plainLook3D()] }), ...modules)
     .build({ read })
   return createSimulation(plan, content, { players: 1, seed: 3 })
 }
@@ -138,6 +141,29 @@ for (const [name, request] of cases)
     expect(restoreState(save, simulation).ok).toBe(true)
     expect(finish()).toEqual(expected)
   })
+test('hitstop holds a camera blend and resumes on the next pose', async () => {
+  const feel = createFeel({
+    format: 1,
+    kind: 'feel',
+    id: 'feel',
+    entries: [{ id: 'impact', event: 'hit', hitstopTicks: 2 }],
+  })
+  using simulation = await run({}, feel)
+  cameraRig3D(simulation, 'rig')
+  useCamera3D(simulation, { shot: end, blendTicks: 4, ease: 'straight' })
+  const next = () => {
+    step(simulation, [])
+    return cameraRig3D(simulation, 'rig').pose
+  }
+  simulation.trigger(Events.hit)
+  const impact = next()
+  expect(impact.position3D.x).toBe(1)
+  expect(next()).toEqual(impact)
+  expect(next()).toEqual(impact)
+  expect(next().position3D.x).toBe(2)
+  expect(next().position3D.x).toBe(3)
+  expect(next().position3D).toEqual(end.position3D)
+})
 test('each preset fills ordinary fields, and a label alone changes nothing', async () => {
   for (const preset of Object.values(cameraPresets3D)) {
     // oxlint-disable-next-line no-await-in-loop -- release each simulation before opening the next.

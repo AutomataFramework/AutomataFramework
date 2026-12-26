@@ -71,8 +71,8 @@ if (process.versions.bun) {
     expect(plain.threeD).toEqual([])
     expect(plain.three.length).toBeGreaterThan(0)
     expect(plain.bytes).toBeGreaterThan(0)
-    // Production starter at c0f5ba07, including terrains, paths, sprites and stage lighting.
-    expect(plain.bytes).toBeLessThanOrEqual(3_591_350)
+    // Plain starter at ef2ca5b6 plus a5b6c9d7 with feel and stage lighting, 3,598,266 bytes on Windows.
+    expect(plain.bytes).toBeLessThanOrEqual(3_599_000)
     expect(physics.rapier).toBe(true)
     expect(physics.threeD).toEqual([])
     expect(physics.three).toEqual(plain.three)

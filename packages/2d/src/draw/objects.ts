@@ -1,4 +1,4 @@
-import { clipPicture2D, type Renderer, type SimulationView } from '@automataframework/core'
+import { clipPicture2D, feelTarget, type Renderer, type SimulationView } from '@automataframework/core'
 import type { Placed } from '../objects/resolve.ts'
 import { drawOnPlane2D, started } from '../renderer/renderer.ts'
 import { drawRect2D, drawCircle2D } from './shapes.ts'
@@ -24,6 +24,9 @@ function drawObject(renderer: Renderer, simulation: SimulationView, item: Placed
       picture,
       {
         ...at,
+        feel: renderer.plan.moduleNames.includes('feel')
+          ? feelTarget(renderer, `scene2D:${started(renderer).planes.scene?.id}/${item.id}`)
+          : undefined,
         rotation: at.rotation + (sprite?.rotation ?? 0),
         scale: at.scale * (sprite?.scale ?? 1),
       },

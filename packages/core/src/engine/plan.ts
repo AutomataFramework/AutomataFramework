@@ -1,3 +1,4 @@
+import { table } from '../lib/table.ts'
 import { moduleKinds } from '../pipelines/module-kinds.ts'
 import { createAssetServer } from '../assets/server.ts'
 import type { GameDefinition } from './definition.ts'
@@ -20,6 +21,8 @@ import type {
   Observer,
   PlayerSubject,
   Registration,
+  SharedKey,
+  Renderer,
   SubjectFinder,
   Systems,
   VersionStep,
@@ -33,33 +36,6 @@ export function group<System>(
   options: GroupOptions = {},
 ): SystemGroup<System> {
   return { ...options, name, systems }
-}
-
-// Freezing a Map would still leave set, delete and clear available.
-function table<Value>(
-  entries: readonly Value[],
-  nameOf: (entry: Value) => string,
-  label: string,
-): ReadonlyMap<string, Value> {
-  const map = new Map<string, Value>()
-  for (const entry of entries) {
-    const name = nameOf(entry)
-    if (map.has(name)) throw Error(`Duplicate ${label} "${name}". Give one another name.`)
-    map.set(name, entry)
-  }
-  const result: ReadonlyMap<string, Value> = {
-    size: map.size,
-    get: map.get.bind(map),
-    has: map.has.bind(map),
-    keys: map.keys.bind(map),
-    values: map.values.bind(map),
-    entries: map.entries.bind(map),
-    [Symbol.iterator]: map[Symbol.iterator].bind(map),
-    forEach(callback, receiver) {
-      map.forEach((value, key) => callback.call(receiver, value, key, result))
-    },
-  }
-  return Object.freeze(result)
 }
 
 function scheduleGroups(lists: Systems[]) {
@@ -84,6 +60,14 @@ function scheduleGroups(lists: Systems[]) {
 }
 
 type PlanOptions = Pick<GameDefinition, 'id' | 'version' | 'shared' | 'scenes' | 'holds' | 'command' | 'systems'>
+export const feelEvents = Symbol('feel events')
+type Feeling = {
+  hear(name: string, payload: unknown): void
+  finish(): void
+  rewind(): void
+  prepare(renderer: Renderer): void
+}
+type FeelModule = Module & { [feelEvents]?: SharedKey<Feeling> }
 const details = Symbol('engine plan')
 type Lifetime = { destroy(): void }
 type Registrations = {
@@ -142,6 +126,7 @@ export function makePlan(modules: Module[], entries: Registrations, game: PlanOp
       game,
       schedule,
       keys: table(entries.keys, (key) => key.name, 'shared name'),
+      feeling: (modules as FeelModule[]).find((module) => module[feelEvents])?.[feelEvents],
       observers: observers as ReadonlyMap<EventKey<unknown>, readonly Observer<unknown>[]>,
       open: modules.flatMap((module) => (module.openRenderer ? [module.openRenderer.bind(module)] : [])),
       own(item: Lifetime) {

@@ -65,7 +65,7 @@ test('hands out each request once, even when a late effect disappears and comes 
       tick,
       sounds: [{ id: 'jump', options: {} }],
       buzzes: [20],
-      feedback: [{ type: 'shake', strength: 0.5 }],
+      feedback: [],
       popups: [{ word: 'jump', player: 1 }],
       cues: [{ words: 'jump', side: 'left', sound: undefined }],
     })),

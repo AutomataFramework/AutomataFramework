@@ -13,6 +13,8 @@ export type Memento<GameState = unknown> = {
   now: Inputs
   seen: Inputs
   masked: string[][]
+  frozenPresses: SimulationHost['frozenPresses']
+  frozenCommands: SimulationHost['frozenCommands']
   presses: SimulationHost['presses']
 }
 
@@ -24,6 +26,8 @@ export function mementoOf<GameState>(state: State<GameState>, own: SimulationHos
     now: own.now,
     seen: own.seen,
     masked: own.masked,
+    frozenPresses: own.frozenPresses,
+    frozenCommands: own.frozenCommands,
     presses: own.presses,
   }
   // snapshot already copied every trait. Only reuse entities added by serialize, never a field from the live state.
@@ -43,6 +47,8 @@ export function restoreMemento<GameState>(saved: Memento<GameState>, own = creat
   own.now = copy.now
   own.seen = copy.seen ?? copy.now
   own.masked = copy.masked ?? []
+  own.frozenPresses = copy.frozenPresses ?? []
+  own.frozenCommands = copy.frozenCommands ?? []
   own.presses = copy.presses
   return back.state
 }

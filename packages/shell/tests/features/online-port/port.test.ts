@@ -16,13 +16,20 @@ test('the shell and relay agree on both directions of the room protocol', () => 
   expectTypeOf<client.ServerMessage>().toEqualTypeOf<relay.ServerMessage>()
 
   const inputs = { type: 'inputs', from: 1, at: 0, list: [{ down: ['jump'], sticks: {} }] } as const
-  const memento = { tick: 1, state: { tick: 1, score: 2 }, now: [], presses: [] }
+  const memento = {
+    tick: 1,
+    state: { tick: 1, score: 2 },
+    now: [],
+    frozenPresses: [['jump']],
+    frozenCommands: [{ player: 0, command: { name: 'buy', params: { quantity: 2 } } }],
+    presses: [],
+  }
   const room = { type: 'room', code: 'ABCD', token: 'held', place: 3, count: 3, places: [] } as const
   const outbound = [
     { type: 'hold', tick: 1, reason: 'load' },
     { type: 'ready-at-tick', tick: 1 },
-    { type: 'make', least: 1, most: 2, protocol: 2 },
-    { type: 'join', code: 'ABCD', protocol: 2 },
+    { type: 'make', least: 1, most: 2, protocol: 3 },
+    { type: 'join', code: 'ABCD', protocol: 3 },
     { type: 'make', least: 1, most: 4 },
     { type: 'join', code: 'ABCD', token: 'held' },
     { type: 'ready' },

@@ -64,6 +64,7 @@ export type SimulationHost = {
   readonly children: Set<SimulationHost>
   plan?: SavedPlan
   worldRules?: WorldRules | undefined
+  hitFlash: boolean
   motion: 0 | 1 | 2
   listener2D?: Listener2D
   listener3D?: Listener3D
@@ -77,6 +78,8 @@ export type SimulationHost = {
   seen: Inputs
   seenBefore: Inputs
   masked: string[][]
+  frozenPresses: string[][]
+  frozenCommands: { player: number; command: Command }[]
   /** Held commands awaiting recording, then the prefixes to skip on that one input. */
   pending: Map<number, Command[]>
   recorded?: { inputs: Inputs; counts: number[] }
@@ -115,6 +118,7 @@ class Host {
   readonly children = new Set<SimulationHost>()
   plan: SavedPlan | undefined = undefined
   worldRules: WorldRules | undefined = undefined
+  hitFlash = true
   motion: SimulationHost['motion'] = 0
   listener2D: Listener2D | undefined = undefined
   listener3D: Listener3D | undefined = undefined
@@ -126,6 +130,8 @@ class Host {
   seen: Inputs = []
   seenBefore: Inputs = []
   masked: string[][] = []
+  frozenPresses: string[][] = []
+  frozenCommands: SimulationHost['frozenCommands'] = []
   pending = new Map<number, Command[]>()
   recorded: SimulationHost['recorded'] = undefined
   replaying: true | undefined = undefined
@@ -226,5 +232,7 @@ export function clearInputs(target: SimulationHost, loaded = false) {
   target.seen = []
   target.seenBefore = []
   target.masked = []
+  target.frozenPresses = []
+  target.frozenCommands = []
   target.presses = []
 }

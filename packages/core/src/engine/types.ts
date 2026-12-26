@@ -118,6 +118,7 @@ export type Simulation<GameState = unknown> = Reading & {
   readonly entities: World
   shared<Value>(key: SharedKey<Value>): Value
   spawn(...traits: ConfigurableTrait[]): Entity
+  trigger(event: EventKey<Impact>): void
   trigger<Payload>(event: EventKey<Payload>, payload: Payload, target?: Entity): void
   emit<Item>(effect: EffectKey<Item>, item: Item): void
   /** Ends this run and keeps the world for the next one. See `restartSimulation`. */

@@ -1,6 +1,7 @@
 import {
   distance3D,
   entitiesOf,
+  gameTick,
   sharedObject,
   shotStack,
   ticksFromSeconds,
@@ -70,45 +71,45 @@ export function releaseCamera3D(simulation: Simulation, id: string, back?: Omit<
   delete state.drives[id]
 }
 export function cameraRig3D(simulation: Simulation, settings: string, query: WorldQuery3D | null = null): CameraRig3D {
-  const { state } = simulation.shared(cameraState3D)
-  const { tick } = simulation.state
-  if (state.tick === tick && state.current?.id === settings) return state.current
-  const active = shotStack(state).active()
+  const { state: rig } = simulation.shared(cameraState3D)
+  const tick = gameTick(simulation)
+  if (rig.tick === tick && rig.current?.id === settings) return rig.current
+  const active = shotStack(rig).active()
   const id = active?.id ?? ''
   const request = active?.request ?? {}
   const config = simulation.content(camerasKind3D, settings) as CameraSettings3D
   const goal = destination(simulation, request, config)
-  const from = state.current?.pose
+  const from = rig.current?.pose
   const start =
     from ?? fixedPose(simulation, config.fixed, config.projection ?? { type: 'perspective', fieldOfView: 50 })
-  const control = (state.drives[id] ??= { start, elapsed: 0, value: 0, velocity: 0 })
+  const control = (rig.drives[id] ??= { start, elapsed: 0, value: 0, velocity: 0 })
   const end = drive(simulation, control, goal, query)
-  if (state.active !== id) {
-    const hand = state.back ?? request
+  if (rig.active !== id) {
+    const hand = rig.back ?? request
     const cut =
-      (!state.back && (request.orbit || (request.rail && 'ticks' in request.rail))) ||
+      (!rig.back && (request.orbit || (request.rail && 'ticks' in request.rail))) ||
       distance3D(start.position3D, end.position3D) > config.blend.cutDistance
     const ticks = hand.blendTicks ?? (cut ? 0 : ticksFromSeconds(config.blend.seconds))
-    delete state.blend
+    delete rig.blend
     if (from && ticks > 0)
-      state.blend = {
+      rig.blend = {
         from: structuredClone(from),
         elapsed: 0,
         ticks,
-        glide: !state.back && !!request.shot,
+        glide: !rig.back && !!request.shot,
         straight: hand.ease === 'straight',
       }
-    delete state.back
+    delete rig.back
   }
-  const blend = state.blend
+  const blend = rig.blend
   let pose = end
   if (blend && ++blend.elapsed < blend.ticks)
     pose = blendPose(blend.from, end, progress(blend.elapsed, blend.ticks, blend.straight), blend.glide)
-  else delete state.blend
-  state.active = id
-  state.tick = tick
-  state.current = { id: settings, mode: goal.mode, pose }
-  return state.current
+  else delete rig.blend
+  rig.active = id
+  rig.tick = tick
+  rig.current = { id: settings, mode: goal.mode, pose }
+  return rig.current
 }
 
 /** Opacity by scene path, for the same material callbacks as the standalone cameras. */

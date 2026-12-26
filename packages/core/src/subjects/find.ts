@@ -10,7 +10,7 @@ import { hostOf } from '../world/host.ts'
 import { entitiesOf } from '../snapshot/snapshot.ts'
 import { subjectName, traitOf } from '../world/traits.ts'
 
-type Thing = Omit<FoundSubject, 'player'> & { move(simulation: Simulation, place: Place): void }
+type Thing = Omit<FoundSubject, 'player'> & { source?: object; move(simulation: Simulation, place: Place): void }
 type Point = { x: number; y: number; z?: number }
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
@@ -71,7 +71,7 @@ function sharedThing(simulation: SimulationView, path: string): Thing | undefine
     if (recipe.kind === 'computed') throw Error('Cannot place a computed subject "' + path + '".')
     writeStore(running, key, recipe.kind, fields, { ...point, ...next })
   }
-  return { key: path, place: pointOf(point), move }
+  return { key: path, place: pointOf(point), source: value, move }
 }
 
 function namedThing(simulation: SimulationView, name: string): Thing | undefined {
@@ -120,7 +120,7 @@ function playerOf(simulation: SimulationView, key: string): number | undefined {
   return simulation.state.players.find(({ id }) => thingOfPlayer(simulation, id)?.key === key)?.id
 }
 
-function thingOf(
+export function thingOf(
   simulation: SimulationView | Simulation,
   subject: Subject,
   player?: number,

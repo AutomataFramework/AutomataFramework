@@ -1,3 +1,4 @@
+import { gameTick } from '@automataframework/core'
 import {
   Events,
   type Simulation,
@@ -56,8 +57,8 @@ export function kill(simulation: Simulation, state: Ticking, life: Life, setting
   life.health.now = 0
   life.health.healAt = 0
   life.deaths += 1
-  life.deadUntil = state.tick + settings.deathTicks
-  death(simulation, state.tick, settings.deathTicks)
+  life.deadUntil = gameTick(state) + settings.deathTicks
+  death(simulation, gameTick(state), settings.deathTicks)
   shake(simulation, 1)
   rumble(simulation, 1, 400)
 }
@@ -72,7 +73,7 @@ export function hurt(
 ): 'safe' | 'hurt' | 'died' {
   const { health: points } = life
   positive(amount)
-  if (isDead(life) || state.tick < points.safeUntil) return 'safe'
+  if (isDead(life) || gameTick(state) < points.safeUntil) return 'safe'
   hudEvent(simulation, 'hit')
   const strength = amount / points.most
   shake(simulation, strength)
@@ -83,8 +84,8 @@ export function hurt(
     return 'died'
   }
   points.now -= amount
-  points.safeUntil = state.tick + settings.safeTicks
-  points.healAt = state.tick + settings.healAfterTicks
+  points.safeUntil = gameTick(state) + settings.safeTicks
+  points.healAt = gameTick(state) + settings.healAfterTicks
   return 'hurt'
 }
 
@@ -105,16 +106,16 @@ export function updateLife(
 ): 'respawn' | null {
   const { health: points } = life
   if (isDead(life)) {
-    if (state.tick < life.deadUntil) return null
+    if (gameTick(state) < life.deadUntil) return null
     life.deadUntil = 0
     simulation.trigger(Events.teleported, undefined)
     points.now = points.most
-    points.safeUntil = state.tick + settings.safeTicks
+    points.safeUntil = gameTick(state) + settings.safeTicks
     return 'respawn'
   }
-  if (points.now < points.most && state.tick >= points.healAt) {
+  if (points.now < points.most && gameTick(state) >= points.healAt) {
     heal(simulation, life, settings.healBy)
-    if (points.now < points.most) points.healAt = state.tick + settings.healEveryTicks
+    if (points.now < points.most) points.healAt = gameTick(state) + settings.healEveryTicks
   }
   return null
 }

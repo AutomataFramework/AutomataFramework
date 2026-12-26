@@ -76,7 +76,7 @@ async function start() {
           }
           if (core.wasPressed(simulation, 'detail')) select(1)
           if (core.wasPressed(simulation, 'recenter')) select(2)
-          tick = state.tick
+          tick = core.gameTick(state)
           Object.assign(state.game, describe())
           state.game.collision = visible ? 'collisionOn' : 'collisionOff'
         },

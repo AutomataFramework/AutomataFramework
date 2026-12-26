@@ -1,3 +1,4 @@
+import { gameTick } from '@automataframework/core'
 import {
   type Simulation,
   type RuleManager,
@@ -41,7 +42,7 @@ function say(
   { speaker = '', words, ticks = spokenTicks }: { speaker?: string; words: string; ticks?: number },
 ) {
   log(talks, [speaker, words])
-  feedback(simulation, { type: 'line', speaker, words, ticks, at: state.tick })
+  feedback(simulation, { type: 'line', speaker, words, ticks, at: gameTick(state) })
 }
 
 export function createTalker<Subject = undefined>(manager: RuleManager<Subject>, files: readonly DialogueFile[]) {
@@ -56,7 +57,7 @@ export function createTalker<Subject = undefined>(manager: RuleManager<Subject>,
   const find = (file: string, id: string) => cards.find((entry) => entry.file === file && entry.card.id === id)
   function turn(simulation: Simulation, state: Ticking, talks: Talks, memory: RuleMemory, who: Who<Subject> = {}) {
     const player = who.player ?? 0
-    const options = { ...who, player, tick: state.tick, trigger: 'talk' }
+    const options = { ...who, player, tick: gameTick(state), trigger: 'talk' }
     const current = talks.open[player]
     const entry = current && find(current.file, current.card)
     const passes = (row: Pick<Card, 'when'>) => manager.test(memory, row.when ?? [], options)

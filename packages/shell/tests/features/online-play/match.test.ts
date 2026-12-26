@@ -199,7 +199,7 @@ test('a five-second outage returns by token, a leave frees the place and a drop-
     expect(a.waitingFor).toBe(1)
     frames(180)
     expect(second.attempts.slice(1).map((at) => at - cut)).toEqual([1003, 3009, 7021])
-    expect(second.sent).toContainEqual({ type: 'join', protocol: 2, code, token })
+    expect(second.sent).toContainEqual({ type: 'join', protocol: 3, code, token })
     expect(first.events.at(-1)).toEqual(['onlineBack', 1])
     expect(b.status).toBeUndefined()
     expect(a.state!.players).toHaveLength(2)
@@ -246,8 +246,8 @@ test('the held place expires, leaving one waiting player and a stale token that 
     b.retry()
     flush()
     expect(second.sent.slice(-2)).toEqual([
-      { type: 'join', protocol: 2, code, token },
-      { type: 'join', protocol: 2, code },
+      { type: 'join', protocol: 3, code, token },
+      { type: 'join', protocol: 3, code },
     ])
     expect(b.lobby).toMatchObject({ code, place: 1, ready: false })
     expect(b.lobby?.token).not.toBe(token)
@@ -328,8 +328,8 @@ test('waking, failure and retry keep the original code and allow cancellation', 
   expect(play.dialog).toBe('onlineNoServer')
   play.retry()
   expect(sent).toEqual([
-    { type: 'join', protocol: 2, code: 'ABCD' },
-    { type: 'join', protocol: 2, code: 'ABCD' },
+    { type: 'join', protocol: 3, code: 'ABCD' },
+    { type: 'join', protocol: 3, code: 'ABCD' },
   ])
   play.leave()
   expect(play.dialog).toBeUndefined()

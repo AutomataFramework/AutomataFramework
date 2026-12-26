@@ -143,3 +143,21 @@ test('check explains the missing look once when a standalone stage asks for ligh
   expect(code).toBe(0)
   expect(said.match(/Add module3D with a look/g)).toHaveLength(1)
 })
+
+test('check explains why an occluder has no shadow without a look', async () => {
+  const dir = templateGame()
+  const file = 'public/content/yard.json'
+  const scene = read(dir, file)
+  const polygon = [
+    { x: 0, y: 0 },
+    { x: 8, y: 0 },
+    { x: 0, y: 8 },
+  ]
+  write(dir, file, {
+    ...scene,
+    objects: [...(scene.objects as object[]), { id: 'shade', components: { occluder2D: { polygon } } }],
+  })
+  const { code, said } = await cli(dir, ['check'])
+  expect(code).toBe(0)
+  expect(said).toContain('occluder2D casts no shadow. Add module3D with a look')
+})

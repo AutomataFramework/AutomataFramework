@@ -10,6 +10,7 @@ import {
   type DeepReadonly,
 } from '@automataframework/core'
 import { z } from 'zod'
+import { movementKind2D, characterController2D } from './movement.ts'
 import { bodyFields, shapeFields, validMotion, motionIssue, layers } from '../shared/fields.ts'
 
 const vector = z.strictObject({ x: z.number(), y: z.number() })
@@ -29,7 +30,7 @@ const physicsKind2D: ContentKind<z.output<typeof physicsSchema2D>> = kind({
   path: 'config/{id}.json',
   schema: physicsSchema2D,
 })
-export const physicsKinds2D = Object.freeze({ physics2D: physicsKind2D })
+export const physicsKinds2D = Object.freeze({ physics2D: physicsKind2D, movement2D: movementKind2D })
 export function physics2D(data: unknown) {
   const value = contentValue(physicsKind2D, data)
   return { ...value, gravity2D: value.gravity2D ?? { x: 0, y: 9.81 * value.pixelsPerMetre } }
@@ -86,6 +87,6 @@ export const bodySchema2D = z
   .refine(validMotion, { ...motionIssue })
 export type BodyDescription2D = DeepReadonly<z.input<typeof bodySchema2D>>
 export type ShapeDescription2D = DeepReadonly<z.input<typeof shapeSchema2D>>
-export const physicsComponents2D = Object.freeze({ body2D: bodySchema2D })
+export const physicsComponents2D = Object.freeze({ body2D: bodySchema2D, characterController2D })
 const nameShapes = changeFields({ shapes: withIds('shape') })
 export const readBody2D = (data: unknown) => bodySchema2D.parse(nameShapes(data))

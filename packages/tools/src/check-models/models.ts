@@ -1,7 +1,7 @@
 import { processModels, type BakeRequest, type Baker } from './bake.ts'
 import { type KindMap, package3D, readerFor } from './read-model.ts'
 import { worldsFor } from './worlds.ts'
-import { physicsFor } from './physics.ts'
+import { gravityProblems, physicsFor } from './physics.ts'
 import { existsSync, readFileSync } from 'node:fs'
 import { beside } from '../lib/beside.ts'
 import { join } from 'node:path'
@@ -139,7 +139,7 @@ export async function scenesFor(cwd: string, request?: BakeRequest) {
   return {
     kinds,
     inspect(path: string, text: string) {
-      if (checks.length) texts.set(path, text)
+      if (checks.length || physics?.physicsKinds2D) texts.set(path, text)
     },
     problems(content: Content) {
       if (request && (!baker || !reader?.figureModelProblems3D))
@@ -151,10 +151,11 @@ export async function scenesFor(cwd: string, request?: BakeRequest) {
             fix: 'Install @automataframework/3d with bake support.',
           },
         ]
-      if (!checks.length) return []
+      const gravity = gravityProblems(content, texts)
+      if (!checks.length) return gravity
       const settings = content.manifest.content.find((entry) => entry.kind === 'physics3D')
       const layers = settings ? (content.files[settings.id] as { layers: string[] }).layers : ['world']
-      const problems: Problem[] = []
+      const problems: Problem[] = gravity
       // Link checks annotate local copies with source lines. The content snapshot stays frozen.
       const files = { ...content.files }
       const prefabs = new Map<string, unknown>()

@@ -1,3 +1,14 @@
+export {
+  movement2D,
+  movementSchema2D,
+  type Movement2D,
+  type MovementSettings2D,
+  type FloatingSettings2D,
+  type FloatingCapsule2D,
+  type CharacterInput2D,
+  type CharacterController2D,
+} from './world-2d/movement.ts'
+export type { CharacterController3D } from './world/shapes.ts'
 export type { BodyType } from './shared/fields.ts'
 export { physics3D, physicsSchema3D } from './world/settings.ts'
 export type { PhysicsSettings3D } from './world/settings.ts'
@@ -6,14 +17,14 @@ export type { BodyDescription3D, ShapeDescription3D } from './world/shapes.ts'
 import { physicsKinds3D as worldKinds } from './world/settings.ts'
 export { physicsComponents3D } from './world/shapes.ts'
 export { physicsProblems3D } from './world/check.ts'
-import { movementSchema3D } from './movement/settings.ts'
+import { movementSchema3D } from './world/movement.ts'
 export {
   movement3D,
   movementSchema3D,
   type FloatingCapsule3D,
   type FloatingSettings3D,
   type MovementSettings3D,
-} from './movement/settings.ts'
+} from './world/movement.ts'
 export const physicsKinds3D = Object.freeze({ ...worldKinds, movement3D: movementSchema3D })
 export {
   physics2D,

@@ -6,7 +6,11 @@ export default defineConfig({
   projects: [
     {
       name: 'webkit-motion',
-      testMatch: ['**/3d/tests/journeys/moving-camera.spec.ts', '**/3d/tests/features/sprites/*.spec.ts'],
+      testMatch: [
+        '**/3d/tests/journeys/moving-camera.spec.ts',
+        '**/3d/tests/features/sprites/*.spec.ts',
+        '**/2d/tests/features/run/composition.spec.ts',
+      ],
       use: { browserName: 'webkit' },
     },
     {

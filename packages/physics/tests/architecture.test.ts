@@ -14,7 +14,8 @@ const kinds = [
   'world/shapes.ts',
   'world/check.ts',
   'world/settings.ts',
-  'movement/settings.ts',
+  'world/movement.ts',
+  'world-2d/movement.ts',
 ]
 const files = (pattern: string) =>
   Array.from(new Bun.Glob(pattern).scanSync({ cwd: root }), (file) => file.replaceAll('\\', '/')).filter(

@@ -1,3 +1,4 @@
+import { shadowShapes } from './occluders.ts'
 import type { ResolvedScene3D } from '../../scene/resolve.ts'
 import {
   rendererHost,
@@ -65,6 +66,7 @@ function submit(renderer: Renderer, card: StageCard2D, view: ReturnType<typeof c
 export function stageView(renderer: Renderer, pipelines: ReturnType<typeof selectLook3D>) {
   const source = renderer.plan.moduleNames.includes('2d') ? renderer.shared(stageCards2D) : undefined
   const drawing = renderer.shared(commands3D)
+  const casters = shadowShapes(renderer)
   let last: string | undefined
   let lightOf = stageLight
   return {
@@ -87,6 +89,7 @@ export function stageView(renderer: Renderer, pipelines: ReturnType<typeof selec
       })
       pipelines.state()?.stageLights?.(lights)
     },
+    compose: (target: string) => source?.compose?.(target),
     prepare() {
       const frame = source?.read?.()
       if (!frame) return
@@ -100,6 +103,7 @@ export function stageView(renderer: Renderer, pipelines: ReturnType<typeof selec
       pipelines.state()?.stageLights?.(frame.lights.map(lightOf))
       const view = camera(frame)
       for (const card of frame.cards) submit(renderer, card, view)
+      if (pipelines.selected().lighting !== 'plain') casters(frame.occluders)
       if (drawing.shot !== defaultShot3D) return
       drawing.background = frame.background
       return view

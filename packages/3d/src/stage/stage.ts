@@ -382,7 +382,7 @@ export async function openSurface3D(
       beforeDraw3D?.(frameDraws3D(own, frame, shot), renderer)
       live.flush()
       pipelines.state()?.contacts?.(drawing.contactPools)
-      graph.draw(frame, shot, passes, override?.projection)
+      graph.draw(frame, shot, passes, override?.projection, cards.compose)
       canvas.style.imageRendering = pipelines.current() === 'automata' ? 'pixelated' : 'auto'
       counter.time('renderMs', now() - submitted)
       counter.frameDone()

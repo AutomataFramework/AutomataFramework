@@ -1,6 +1,7 @@
 import { type ContentKind, kind, sceneFields, changeFields, withIds } from '@automataframework/core'
 import { fileSchema, list, idShape, note, record } from './schema.ts'
-import { builtins, checkObjects, withObjects } from './components.ts'
+import { checkObjects } from '../objects/resolve.ts'
+import { builtins, withObjects } from './components.ts'
 import type { Scene2D } from '../objects/types.ts'
 export type { Scene2D, Object2D, Plane2D, SceneChange2D } from '../objects/types.ts'
 export { placeOf2D } from '../objects/resolve.ts'

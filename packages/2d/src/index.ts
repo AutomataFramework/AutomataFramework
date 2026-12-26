@@ -1,3 +1,5 @@
+export type { Group2D, BackBuffer2D, Occluder2D } from './composition/types.ts'
+export { drawGroup2D, copyBackBuffer2D } from './draw/group.ts'
 export { editorCamera2D, editorModule2D } from './editor/editor.ts'
 export {
   clear2D,
@@ -10,7 +12,8 @@ export {
   view2D,
 } from './renderer/renderer.ts'
 export type { Drawn2D } from './renderer/position.ts'
-export { module2D, type ModuleOptions2D } from './stage/stage.ts'
+export { module2D } from './stage/stage.ts'
+export type { ModuleOptions2D } from './stage/options.ts'
 export {
   placeOf2D,
   scene2D,

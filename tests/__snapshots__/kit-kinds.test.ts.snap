@@ -3317,6 +3317,20 @@ exports[`prefab3D editor schema 1`] = `
                 },
                 "type": "object",
               },
+              "characterController3D": {
+                "additionalProperties": false,
+                "properties": {
+                  "movement": {
+                    "minLength": 1,
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Movement",
+                      "reference": "movement3D",
+                    },
+                  },
+                },
+                "type": "object",
+              },
               "lamp3D": {
                 "additionalProperties": false,
                 "properties": {
@@ -6513,6 +6527,20 @@ exports[`prefab3D editor schema 1`] = `
                           "x-automata": {
                             "label": "Widen",
                             "unit": "degree",
+                          },
+                        },
+                      },
+                      "type": "object",
+                    },
+                    "characterController3D": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "movement": {
+                          "minLength": 1,
+                          "type": "string",
+                          "x-automata": {
+                            "label": "Movement",
+                            "reference": "movement3D",
                           },
                         },
                       },

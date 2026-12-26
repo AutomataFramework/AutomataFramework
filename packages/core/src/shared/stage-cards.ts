@@ -23,6 +23,15 @@ export type CardFrame2D = {
   area: Rectangle
   background: string
   cards: StageCard2D[]
+  occluders?:
+    | readonly {
+        polygon: readonly { x: number; y: number }[]
+        position3D: Vector3D
+        rotation: number
+        scale: number
+        oneWay?: boolean
+      }[]
+    | undefined
   lights: { component: unknown; position3D: Vector3D }[]
   atmosphere?: string | undefined
   filters?: readonly FilterEntry[] | undefined
@@ -33,6 +42,7 @@ type StageCards2D = {
   shaders?: readonly ShaderModule[]
   filters?: readonly ScreenFilter[]
   read?(): CardFrame2D
+  compose?(target: string): void
   finish?(): void
 }
 

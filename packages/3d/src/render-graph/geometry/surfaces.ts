@@ -32,6 +32,7 @@ type Command = {
   unlit?: boolean
 }
 export type Surface = {
+  shadowOnly?: Batch3D['geometry']['shadowOnly']
   castsShadow?: boolean
   stencil?: import('../../materials/material.ts').StencilState3D | undefined
   geometry: BufferGeometry
@@ -191,6 +192,7 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
       inputs.offsets = records(cloth?.offsets, !!cloth)
     }
     return {
+      shadowOnly: batch?.geometry.shadowOnly,
       ...(cards && { castsShadow: cards.castsShadow }),
       geometry: mesh.geometry,
       source: cards ? spriteShader(owner, cards, source, inputs, picture) : source,

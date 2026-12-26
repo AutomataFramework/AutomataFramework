@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-28b - Walking links, obstacles and navigation meshes
+
+- Add a `navigationLink3D` to a sector for a jump, climb, ladder or portal. Give the two ends different positions within 0.5 metres of walkable ground. The builder writes `navigationLinks3D` beside the paths in `world.json`.
+- Give a moving scene object a `navigationObstacle3D` with a positive radius in metres. It can move without a new bake. `automata check` reports that agents will use links and obstacles in M4A and M4B.7.
+- Set `navigationMesh` to `true` in a [sector plan](docs/examples/navigation3D.json) to build `navigation-mesh.json`. Ship the baked file. In `@automataframework/build-3d`, pass the parsed file and two positions to `navigationPath3D`. Its status is `complete`, `partial` or `failed`.
+
+<!-- Public API: 1c3d5b7b211f4098db8f39d8664f3280fc4db6468a1130adea6f637f0619ad28 -->
+
 ### A-28a - Blend spaces, pose corrections and property tracks
 
 - Use [blend spaces](docs/examples/animation3D.json) to mix 3D clips along one or two parameters. Set `sync` to keep clips at the same phase. Read point shares with `blendWeights3D`.

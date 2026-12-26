@@ -243,6 +243,48 @@ test('RST-2 environment light rebakes built geometry through CLI and MCP', async
   })
 }, 120000)
 
+test('automata check reports navigation milestones and distances from walkable ground', async () => {
+  const cwd = withoutScene(templateGame())
+  roots.push(cwd)
+  const modules = join(cwd, 'node_modules/@automataframework')
+  mkdirSync(modules, { recursive: true })
+  symlinkSync(join(import.meta.dirname, '../../../../build-3d'), join(modules, 'build-3d'), 'junction')
+  const manifest = join(cwd, 'public/automata.json')
+  const listing = JSON.parse(readFileSync(manifest, 'utf8'))
+  listing.content.push({ kind: 'sectors3D', id: 'tower', path: 'content/tower.json' })
+  writeFileSync(manifest, JSON.stringify(listing))
+  const plan = join(cwd, 'public/content/tower.json')
+  const tower = JSON.parse(
+    readFileSync(join(import.meta.dirname, '../../../../../docs/examples/navigation3D.json'), 'utf8'),
+  )
+  // Keep the default light bake small for the command test.
+  const hall = tower.sectors[0]
+  hall.loop2D = [
+    [0, 0],
+    [3, 0],
+    [3, 3],
+    [0, 3],
+  ]
+  hall.ceiling = 2
+  hall.components.navigationLink3D.from3D = [1, 0, 1]
+  hall.components.navigationLink3D.to3D = [2, 0, 2]
+  hall.components.navigationObstacle3D = tower.sectors[1].components.navigationObstacle3D
+  writeFileSync(plan, JSON.stringify({ ...tower, sectors: [hall], openings: [], reach: [] }))
+  await asWritten(cwd, ['check', '--write'])
+  expect((await cli(cwd, ['environment', 'build', 'tower'])).code).toBe(0)
+  const checked = await cli(cwd, ['check'])
+  expect(checked.said).toContain('hall has navigationLink3D. Agents do not use it yet (M4A and M4B.7).')
+  expect(checked.said).toContain('hall has navigationObstacle3D. Agents do not use it yet (M4A and M4B.7).')
+  expect(checked.code).toBe(0)
+  const invalid = JSON.parse(readFileSync(plan, 'utf8'))
+  invalid.sectors[0].components.navigationLink3D.from3D = [1, 1.25, 1]
+  writeFileSync(plan, JSON.stringify(invalid))
+  const failed = await cli(cwd, ['check'])
+  expect(failed.code).toBe(1)
+  expect(failed.said).toContain('1.25 metres from walkable ground')
+  expect((await cli(cwd, ['environment', 'build'])).said).toContain('1.25 metres from walkable ground')
+}, 30000)
+
 test('RST-21 environment build repairs missing, stale and edited files through CLI and MCP', async () => {
   const cwd = withoutScene(templateGame())
   roots.push(cwd)

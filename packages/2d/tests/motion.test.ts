@@ -14,7 +14,7 @@ import { beginFrame, stage2D } from '../src/renderer/renderer.ts'
 
 test('onDraw sees blended sprite positions, scales and short turns for objects and entities', async () => {
   const point = { x: 0, y: 2, scale: 1, rotation: Math.PI - 0.2 }
-  const pool: import('../src/renderer/pictures.ts').Sprite[] = []
+  const pool: import('@automataframework/core/render').Quad[] = []
   const pictures: number[][] = []
   const { plan, content } = await createEngine()
     .traits(position2D, sprite2D)
@@ -76,7 +76,7 @@ test('onDraw sees blended sprite positions, scales and short turns for objects a
 
 test('detached sprite options expire after catch-up and scaled text keeps its anchor', async () => {
   const point = { x: 10, y: 20, scale: 1 }
-  const pool: import('../src/renderer/pictures.ts').Sprite[] = []
+  const pool: import('@automataframework/core/render').Quad[] = []
   const { plan, content } = await createEngine()
     .shared(stage2D)
     .systems({

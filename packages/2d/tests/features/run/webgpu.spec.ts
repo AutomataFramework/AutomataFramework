@@ -1,5 +1,6 @@
 import { chromium3DLaunchOptions } from '../../../../../tests/lib/chromium-3d.ts'
 import { openShaderPage, loadShaders } from '../../../../../scripts/shaders/page.ts'
+import type * as Quads from '../../lib/quad-checks.ts'
 import type * as Layers from '../../lib/layers.ts'
 import { cardChecks, changingLabels } from '../../lib/card-checks.ts'
 import { openTwoDPage } from '../../lib/browser-page.ts'
@@ -97,4 +98,50 @@ for (const api of ['webgpu', 'webgl2'] as const)
     ])
     expect(result.zoom).toEqual(Array.from({ length: 3 }, () => [0, 255, 0]))
     expect(result.marks).toEqual(Array.from({ length: 3 }, () => [255, 255, 255]))
+  })
+
+for (const api of ['webgpu', 'webgl2'] as const)
+  test(api + ' shared quads match the reference pixels, order and atlas draw count', async ({ page }) => {
+    const errors: string[] = []
+    page.on('console', (message) => {
+      if (message.type() === 'error') errors.push(message.text())
+    })
+    await openShaderPage(page)
+    if (api === 'webgl2') await page.evaluate(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
+    const module = await loadShaders<typeof Quads>(page, 'packages/2d/tests/lib/quad-checks.ts')
+    const result = await module.evaluate(({ quadChecks }) => quadChecks())
+    expect(errors).toEqual([])
+    expect(result).toEqual({
+      api,
+      frames: [
+        [255, 0, 0],
+        [255, 0, 0],
+        [255, 255, 255],
+        [255, 0, 0],
+      ],
+      errors: { corner: 0, flipX: 0, flipY: 0, colour: 0, density: 0, nearest: 0, anchor: 0 },
+      filters: [
+        [159, 96, 0],
+        [255, 0, 0],
+      ],
+      edge: [
+        [0, 0, 0],
+        [255, 255, 255],
+      ],
+      order: [
+        [255, 0, 0],
+        [0, 255, 0],
+        [0, 0, 255],
+      ],
+      draws: 1,
+      mixed: [
+        [255, 0, 0],
+        [0, 128, 0],
+        [0, 0, 255],
+      ],
+      shaders: [
+        [255, 192, 128],
+        [0, 255, 255],
+      ],
+    })
   })

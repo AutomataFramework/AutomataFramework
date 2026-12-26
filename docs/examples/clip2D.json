@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "run",
+  "uid": "uid://1rbikon2dseif",
+  "kind": "clip2D",
+  "frames": [
+    {
+      "id": "left",
+      "picture": "runner-left",
+      "ticks": 4
+    },
+    {
+      "id": "stride",
+      "picture": "runner-air",
+      "ticks": 2
+    },
+    {
+      "id": "right",
+      "picture": "runner-right",
+      "ticks": 4
+    }
+  ],
+  "loop": true,
+  "markers": []
+}

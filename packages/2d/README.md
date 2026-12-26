@@ -9,6 +9,29 @@ as a hex colour. Whole screen captures fill the space around a fixed-aspect canv
 Pixel art grows by whole steps up to the displayed scale, limiting the longer side to 1920 pixels
 when the original fits that limit.
 
+## Draw a sprite at its feet
+
+```ts
+drawSprite2D(renderer, 'runner', player, {
+  pivot: [0.5, 1],
+  flipX: player.facingLeft,
+  filter: 'nearest',
+  order: 2,
+})
+```
+
+The pivot stays at the player's position as the picture turns or flips. Without a pivot, the position
+is the top left and the picture turns about its centre. Lower orders draw first. Shapes and words have order zero.
+For an entity, add `spriteStyle2D({ pivot: [0.5, 1], filter: 'nearest' })` beside `sprite2D({ id: 'runner' })`.
+
+List a [`clip2D` file](../../docs/examples/clip2D.json) in the manifest and call `playClip2D(simulation, player, 'run')` when the run begins.
+The entity draws the current picture automatically. Hand-drawn sprites can read `clipPicture2D(simulation, player)`.
+A looping clip repeats. A clip that ends holds its last picture.
+
+To tint a sprite with a material shader, register its source in `module2D({ shaders: [ink] })` and list its
+`shader` file with `use: 'material'`. Set `shader` to the file id and `params` to its field values.
+The quad multiplies the sampled picture by the shader's colour. Omitted fields use their starting values.
+
 ## Place things from a file
 
 A content file with `"kind": "scene2D"` says which things a place holds and where they stand:

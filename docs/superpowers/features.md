@@ -103,6 +103,8 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Start again 40 times in one world. | `packages/core/tests/features/engine/lifecycle.test.ts` | "40 restarts keep one world and free everything else, and each run equals a new simulation" |
 | Learn who holds the open worlds. | `packages/core/tests/features/engine/lifecycle.test.ts` | "a development build warns at 12 open worlds and refuses the 17th, naming each holder" |
 | Learn everything that failed to stop. | `packages/core/tests/features/engine/lifecycle.test.ts` | "shared things stop newest first, and all their errors come in one" |
+| Draw a sprite around its pivot, flip it, tint it, sample a turned picture, cut out an edge and sort a batch | `packages/2d/tests/features/run/webgpu.spec.ts` | "shared quads match the reference pixels, order and atlas draw count" |
+| Replay a clip from a saved tick | `packages/2d/tests/clip.test.ts` | "a clip holds each picture for its ticks and replays from a saved tick to the same hash" |
 | Draw each consecutive atlas run in order and preserve word edges on dark and light backgrounds | `packages/2d/tests/features/run/webgpu.spec.ts` | "one draw per atlas run blends in display values and preserves soft letter edges" |
 | Release changing labels at the end of a run | `packages/2d/tests/features/run/webgpu.spec.ts` | "100 changing labels over 600 frames leave no word textures after shutdown" |
 | Share scene depth with 2D cards on both backends | `packages/2d/tests/features/run/webgpu.spec.ts` | "S29 cards cross a turned box and keep pixel art sharp over a perspective scene" |
@@ -1068,7 +1070,7 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Locate mistakes in a paths file | `packages/tools/tests/features/check/paths.test.ts` | "P11: check locates a ragged row, a place on a wall and a missing graph endpoint" |
 | Check rule and brain destinations | `packages/tools/tests/features/check/paths.test.ts` | "check validates paths.block and nested walk-to against listed maps" |
 | Keep route calculations deterministic across engines | `packages/extensions/tests/features/paths/search.test.ts` | "paths source uses no roots, trigonometry or powers" |
-| Register the 2D stage and draw the game between frame boundaries | `packages/2d/tests/module.test.ts` | "module2D brackets game and module drawings and registers the three picture traits" |
+| Register the 2D stage and draw the game between frame boundaries | `packages/2d/tests/module.test.ts` | "module2D brackets game and module drawings and registers the picture traits and optional style" |
 | Play and replay the starter without a graphics device | `packages/tools/tests/features/commands/headless-2d.test.ts` | "plain Node imports, plays and replays the 2D starter without loading three or GPU code" |
 | Offer the quality levels the stage supports | `packages/shell/tests/features/stage-open/open.test.ts` | "the menu and the renderer offer Ultra only when the device lists it" |
 | Holding right moves the shape right and nothing else | `packages/2d/tests/move-a-shape.test.ts` | "holding right moves the shape right and nothing else" |

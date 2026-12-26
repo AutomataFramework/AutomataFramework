@@ -24,6 +24,12 @@ function violations(file: string, text: string) {
         const imported = lookOf(target)
         return look && imported && look !== imported
       }
+      const other = name === '2d' ? '3d' : name === '3d' ? '2d' : undefined
+      if (
+        other &&
+        (specifier === '@automataframework/' + other || specifier.startsWith('@automataframework/' + other + '/'))
+      )
+        return true
       return specifier.split('/').includes('src') && !specifier.startsWith(`@automataframework/${name}/`)
     })
 }
@@ -33,6 +39,25 @@ test('examples can share source but cannot reach outside their package', () => {
   expect(violations(file, "import { lookControls } from '../../pose/src/looks.ts'")).toEqual([])
   expect(violations(file, "import('../../../worlds/index.ts' as string)")).toEqual(['../../../worlds/index.ts'])
   expect(violations(file, "export * from '../../../physics/index.ts'")).toEqual(['../../../physics/index.ts'])
+})
+
+test('2d and 3d cannot import one another through any public entry', () => {
+  for (const [name, other] of [
+    ['2d', '3d'],
+    ['3d', '2d'],
+  ]) {
+    const file = join(packages, name + '/src/index.ts')
+    const root = '@automataframework/' + other
+    expect(
+      violations(
+        file,
+        `import type { Options } from '${root}'
+      export * from '${root}/scene'
+      const later = import('${root}/shaders')
+      import '@automataframework/core/render'`,
+      ),
+    ).toEqual([root, root + '/scene', root + '/shaders'])
+  }
 })
 
 test('neither 3D look can import the other, even for types', () => {

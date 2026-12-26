@@ -1,5 +1,7 @@
 import {
   type Renderer,
+  type QuadOptions,
+  clipPicture2D,
   type SimulationView,
   type TraitDefinition,
   type PrepareSystem,
@@ -18,6 +20,10 @@ import { drawText2D } from './text.ts'
  */
 const spriteFields = { id: '', scale: 1, rotation: 0, flipX: false as boolean, alpha: 1, frame: -1 }
 export const sprite2D: TraitDefinition<typeof spriteFields> = trait('sprite2D', spriteFields)
+
+type Style = Omit<QuadOptions, 'frame' | 'flipX' | 'alpha'>
+export const spriteStyle2D: TraitDefinition<() => Style> = trait('spriteStyle2D', (): Style => ({}))
+
 /**
  * A filled shape on a thing: `kind` 'rect' fills `width` by `height` from its `position2D` (the top left corner), and
  * 'circle' fills `radius` around it (the middle), as `drawRect2D` and `drawCircle2D` do.
@@ -43,7 +49,8 @@ export function drawEntities2D(simulation: SimulationView, renderer: Renderer): 
     const picture = entity.get(sprite2D)
     if (picture !== undefined) {
       const at = placeOf(renderer, entity, () => entity.get(sprite2D))
-      drawSpriteAt(renderer, picture.id, at, {
+      drawSpriteAt(renderer, clipPicture2D(simulation, entity) ?? picture.id, at, {
+        ...entity.get(spriteStyle2D),
         flipX: picture.flipX,
         alpha: picture.alpha,
         ...(picture.frame >= 0 ? { frame: picture.frame } : {}),

@@ -19,6 +19,7 @@
   "schedule",
   "view",
   "engine",
+  "clips",
   "events",
   "shared",
   "tweens",
@@ -42,5 +43,6 @@
   "render/state",
   "render/programs",
   "render/owner",
-  "render/filters"
+  "render/filters",
+  "render/quads"
 ]

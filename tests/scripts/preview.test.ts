@@ -128,7 +128,10 @@ describe('buildStarter', () => {
 
   test('builds the starter’s 2D game, with its name filled in, so the preview plays it under /starter/', async () => {
     const to = join(mkdtempSync(join(tmpdir(), 'preview-starter-')), 'starter')
-    await buildStarter(to)
+    const modules = new Set<string>()
+    await buildStarter(to, 'template', modules)
+    expect([...modules].some((id) => id.endsWith('/core/src/render/shaders/quad-card.ts'))).toBe(true)
+    expect([...modules].filter((id) => id.includes('/packages/3d/src/shaders/'))).toEqual([])
     expectNoDevicePreview(to)
     expect(existsSync(join(to, 'index.html'))).toBe(true)
     const manifest = JSON.parse(readFileSync(join(to, 'automata.json'), 'utf8')) as { id: string; name: string }

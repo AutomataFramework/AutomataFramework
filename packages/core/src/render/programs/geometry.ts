@@ -24,6 +24,7 @@ const kinds: Record<GeometryKind, { vertex: readonly Attribute[]; instance?: rea
       ['centre', 3],
       ['axes', 4],
       ['region', 2],
+      ['cutout', 1],
       ['tint', 4],
     ],
   },

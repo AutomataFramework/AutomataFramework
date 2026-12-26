@@ -12,6 +12,7 @@ export type Feedback =
   | { type: 'hud'; name: string; held?: true; player?: number }
   | { type: 'screen'; open: string; id: string; player?: number }
   | { type: 'shake'; strength: number }
+  | { type: 'kick'; strength: number; direction: readonly [number, number, number] }
   | { type: 'flash'; strength: number; from2D?: Vector2D }
   | (Position & { type: 'hit'; defeat?: boolean })
   | { type: 'rumble'; strength: number; milliseconds: number }
@@ -19,7 +20,20 @@ export type Feedback =
   | { type: 'sign'; words: string; at: number; ticks: number }
   | { type: 'death'; at: number; ticks: number }
 
-const feedbackQueue = request<Feedback>('feedback', 64)
+const feedbackQueue = request<{ tick: number | undefined; item: Feedback }>('feedback', {
+  add(items, next) {
+    const { item, tick } = next
+    if (tick !== undefined && 'strength' in item) {
+      const prior = items.findLast((other) => other.tick === tick && other.item.type === item.type)
+      if (prior && 'strength' in prior.item) {
+        if (item.strength > prior.item.strength) prior.item = item
+        return
+      }
+    }
+    if (items.length === 64) items.shift()
+    items.push(next)
+  },
+})
 
 /** Presentation requests stay outside the saved state. All times except rumble duration are game ticks. */
 export function feedback(simulation: Simulation, one: Feedback): void {
@@ -30,7 +44,8 @@ export function feedback(simulation: Simulation, one: Feedback): void {
     item.strength = clamp(item.strength)
   }
   if (item.type === 'rumble') item.milliseconds = clamp(Math.round(item.milliseconds) || 1, 1, 1000)
-  simulation.emit(feedbackQueue, item)
+  const tick = runOf(simulation).inTick() ? simulation.state.tick : undefined
+  simulation.emit(feedbackQueue, { tick, item })
 }
 
 export const shake = (simulation: Simulation, strength: number): void =>
@@ -56,5 +71,5 @@ export const death = (simulation: Simulation, at: number, ticks = 150): void =>
   feedback(simulation, { type: 'death', at, ticks })
 
 export function takeFeedback(simulation: Simulation | undefined): Feedback[] {
-  return simulation ? takeEffects(simulation, feedbackQueue) : []
+  return simulation ? takeEffects(simulation, feedbackQueue).map(({ item }) => item) : []
 }

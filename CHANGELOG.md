@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-25a - Give gameplay events a shared feel table
+
+- Add [a feel table](docs/examples/feel.md) in 2D or 3D. Use `gameTick(simulation)` for gameplay timers and emitter sampling. Input ticks continue during hitstop. Presses and commands wait for the next active tick.
+- Multiple shakes on one tick now use the largest strength. Slow motion affects local playback only.
+- Upgrade rooms and clients together to protocol 3. Late joiners receive the presses and commands waiting in a frozen frame.
+
+<!-- Public API: d909ed9c39fc919b7792d2a05cbf2f0203f5ce9f3e41e500e1312bb5b8cf0780 -->
+
 ### A-26 · Camera rigs and orthographic views
 
 - Use `cameraRig3D`, `useCamera3D` and `releaseCamera3D` from `@automataframework/3d/scene` for saved shots, turns and rides along a `path3D`.

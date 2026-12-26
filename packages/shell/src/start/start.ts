@@ -1,3 +1,4 @@
+import { gameTick } from '@automataframework/core'
 import {
   type Bindings,
   type SoundFile,
@@ -479,6 +480,7 @@ async function begin<GameState>(
   const shown = createShownFrame({
     own: setup.own,
     tick: () => session.state().tick,
+    gameTick: () => gameTick(session.state()),
     refreshHud: navigator.refreshHud,
     emit: (lines) => setup.events.emit('feedback', lines),
     captions: () => access.captions(),
@@ -536,7 +538,7 @@ async function begin<GameState>(
     layouts: controls?.layouts ?? [],
     layoutBindings: (id) => layoutsBindings(controls, id) ?? settings.defaultBindings(),
     touchInput,
-    hints: stageHints(stage, setup, () => session.state().tick),
+    hints: stageHints(stage, setup, () => gameTick(session.state())),
     credits: () => ofKind<Credits>('credits')[0],
     access,
     assetUrl: (id) => manifest.assets.find((asset) => asset.id === id)?.path,

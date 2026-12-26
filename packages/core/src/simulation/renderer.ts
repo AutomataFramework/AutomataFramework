@@ -7,6 +7,7 @@ import { checking } from '../lib/development.ts'
 import { stopAll } from '../lib/stop-all.ts'
 import type { ContentSet } from '../content-set/snapshot.ts'
 import type { EnginePlan, Renderer, RendererKey, RendererOptions, Simulation } from '../engine/types.ts'
+import { frozen } from '../numbers/timers.ts'
 import { motionHistory } from '../view/motion.ts'
 import { hashJson } from '../lib/hash-json.ts'
 import { clamp } from '../numbers/numbers.ts'
@@ -67,7 +68,9 @@ export async function openRenderer(plan: EnginePlan, options: RendererOptions): 
       check()
       history.begin(run.view, run.continuity, run.paths.nameOf, run.readStore)
       milliseconds = time
-      tickProgress = clamp(progress, 0, 1)
+      tickProgress = frozen(run.state) ? 1 : clamp(progress, 0, 1)
+      const { feeling } = planOf(plan)
+      if (feeling) run.simulation.shared(feeling).prepare(renderer)
     },
     shared<Value>(key: RendererKey<Value>): Value {
       check()

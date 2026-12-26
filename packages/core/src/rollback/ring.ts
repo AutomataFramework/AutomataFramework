@@ -9,7 +9,7 @@ export type RollbackMessage =
   | { type: 'gone' | 'back'; place: number; tick: number }
 
 type Command = { input?: PlayerInput; idle?: boolean; here?: boolean }
-type Frame = { commands: Command[]; seen: Set<string> }
+type Frame = { commands: Command[]; seen: Set<string>; peaks: Map<string, number> }
 const idle: PlayerInput = { down: [], sticks: {} }
 const away: PlayerInput = { ...idle, away: true }
 
@@ -48,7 +48,7 @@ export function createRing<GameState>(initial: Memento<GameState>, places: numbe
   function frame(tick: number): Frame {
     let entry = pending.get(tick)
     if (!entry) {
-      entry = { commands: places.map(() => ({})), seen: new Set() }
+      entry = { commands: places.map(() => ({})), seen: new Set(), peaks: new Map() }
       pending.set(tick, entry)
     }
     return entry

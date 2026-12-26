@@ -1,9 +1,10 @@
 import type { World } from 'koota'
 
+import type { Pace } from '../numbers/timers.ts'
 export type Player = { id: number }
 export type State<GameState> = {
   tick: number
-  pace?: { frozenTicks: number; frozenUntil?: number }
+  pace?: Pace
   seed: number
   players: Player[]
   /** Total places while some are away. When all are here, players.length already says it. */

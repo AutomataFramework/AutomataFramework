@@ -14,6 +14,18 @@ For tests that assemble a title at runtime, the table shows the title expression
 | --- | --- | --- |
 | Preview a game on a phone and rotate access | `packages/tools/tests/features/dev/preview.test.ts` | "a tunnel keeps local hot reload and rotating it ends remote access" |
 
+## Game feel
+
+| Journey | Test file | Test |
+| --- | --- | --- |
+| [Make a hit sound and pause the action](../examples/feel.md) | `packages/core/tests/features/feel/feel.test.ts` | "ten hits give one impact and ten sounds" |
+| Pause a 3D camera move during a hit | `packages/3d/tests/features/camera/rig.test.ts` | "hitstop holds a camera blend and resumes on the next pose" |
+| Tap and release jump while the picture holds | `packages/core/tests/features/feel/feel.test.ts` | "a paused command and a released press survive hitstop, memento restore and replay" |
+| Correct an online input during a freeze | `packages/core/tests/features/feel/feel.test.ts` | "a correction inside hitstop matches an on-time run" |
+| Keep the strongest kick in a batch | `packages/shell/tests/features/feel/feel.test.ts` | "the strongest kick in a batch keeps its direction" |
+| Tint particles with the emitter palette | `packages/2d/tests/feel.test.ts` | "a feel burst draws its sampled colour and size on the sprite" |
+| Run one table on both stages | `tests/feel.test.ts` | "the same feel table runs in a 2D and a 3D game" |
+
 ## Particle emitters
 
 | Journey | Test file | Test |
@@ -1319,8 +1331,8 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Journey | Test file | Test |
 | --- | --- | --- |
 | Wait together at a portal while a slow disk finishes | `packages/shell/tests/features/online-play/match.test.ts` | "both peers resume at the same portal tick with the same recording after a slow load" |
-| Keep legacy rooms separate from protocol 2 | `packages/rooms/tests/barrier.test.ts` | "old clients can play together but cannot mix versions or open a load barrier" |
-| Explain a silent protocol mismatch | `packages/shell/tests/features/online-port/demo.test.ts` | "an open protocol 2 connection with a silent old server reports the update message" |
+| Keep legacy rooms separate from protocol 3 | `packages/rooms/tests/barrier.test.ts` | "old clients can play together but cannot mix versions or open a load barrier" |
+| Explain a silent protocol mismatch | `packages/shell/tests/features/online-port/demo.test.ts` | "an open protocol 3 connection with a silent old server reports the update message" |
 | Friends start a match, reconnect and recover after their games disagree | `packages/rooms/tests/server.test.ts` | "local WebSockets carry a match through a lost line, resync and both endings" |
 | Two tabs share a room without a server | `packages/rooms/tests/same-browser.test.ts` | "two ports meet through BroadcastChannel without a server" |
 | A sixth try gets `onlineTooManyTries` even with a valid code, which works again after a minute | `packages/rooms/tests/protocol.test.ts` | "after five misses every join is refused for the rest of the minute" |

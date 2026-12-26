@@ -1,6 +1,7 @@
 import {
   add3D,
   findSubject,
+  gameTick,
   wasPressed,
   type Simulation,
   type WorldQuery3D,
@@ -121,7 +122,7 @@ export function drive(
     recenter: wasPressed(simulation, 'recenter'),
     ...(scene && { fadeable: fadeable3D(scene), aimTargets: aimTargets3D(scene) }),
   }
-  const tick = simulation.state.tick
+  const tick = gameTick(simulation)
   if (mode === 'orbit') {
     const orbit = {
       ...settings.orbit,

@@ -58,7 +58,7 @@ export async function play(readAsset: Parameters<typeof course>[0], source: Retu
   ]
   game.systems!.onPrepare = [
     ({ state }, renderer) => {
-      tick = state.tick
+      tick = core.gameTick(state)
       const { x, y, z } = position()
       studio.drawContactPool3D(renderer, { position3D: contact(), radius: 0.44, strength: 0.78 })
       const angle = -yaw + (action() === 'reach' && aim.forward ? 1.05 : -0.32)

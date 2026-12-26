@@ -1,3 +1,4 @@
+import { gameTick } from '../../../src/index.ts'
 import { expect, test } from 'bun:test'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
@@ -176,13 +177,13 @@ test('only enabled particle wind and drag offset the flight', () => {
   ).toEqual(particlesAt2D(jet, at(40)))
 })
 
-test('drawing uses state.tick and renderer progress without advancing the game dice', async () => {
+test('drawing uses gameTick and renderer progress without advancing the game dice', async () => {
   const frames: unknown[] = []
   const { plan, content } = await createEngine()
     .systems({
       onPrepare: [
-        ({ state }, renderer) => {
-          const time = { startTick: 0, tick: state.tick, tickProgress: renderer.tickProgress }
+        (view, renderer) => {
+          const time = { startTick: 0, tick: gameTick(view), tickProgress: renderer.tickProgress }
           frames.push([particlesAt2D(sparks, time), particlesAt3D(sparks, time)])
         },
       ],

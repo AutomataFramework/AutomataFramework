@@ -7,6 +7,8 @@ import { pose3D, clips3D } from '../rig/pose.ts'
 import {
   clipPicture2D,
   coreKinds,
+  feelParticles,
+  particlesAt3D,
   contentValue,
   createAssetServer,
   loadAssetBundle,
@@ -20,7 +22,7 @@ import {
   type SimulationView,
   type ShaderModule,
 } from '@automataframework/core'
-import { commands3D, drawScene3D, drawSprite3D } from '../draw/commands.ts'
+import { commands3D, drawScene3D, drawBox3D, drawSprite3D } from '../draw/commands.ts'
 import { camerasKind3D } from '../camera-content/settings.ts'
 import { motionKinds3D } from '../figure-content/motion.ts'
 import { figureKinds3D } from '../figure-content/schema.ts'
@@ -118,6 +120,17 @@ type Subjects = ReturnType<typeof sceneSubjects3D>
 function begin(simulation: SimulationView, renderer: Renderer, subjects?: Subjects) {
   const stage = renderer.shared(render3D) as Opened
   stage.begin()
+  for (const { file, time, impact } of feelParticles(renderer)) {
+    const origin = impact.position3D
+    if (!origin) continue
+    for (const { position3D, size, colour } of particlesAt3D(file, time))
+      drawBox3D(renderer, {
+        material: file.material,
+        color: colour,
+        scale3D: { x: size, y: size, z: size },
+        position3D: { x: origin.x + position3D.x, y: origin.y + position3D.y, z: origin.z + position3D.z },
+      })
+  }
   if (stage.scene) drawScene3D(renderer, subjects?.movedScene(simulation) ?? stage.scene)
   drawEntities3D(simulation, renderer)
 }

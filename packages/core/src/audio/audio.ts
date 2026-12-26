@@ -146,7 +146,7 @@ export function createAudio() {
     copies.add(node)
     if (loop) looping.set(id, startedSound)
     if (voice) {
-      node.playbackRate.value = voice.rate
+      node.playbackRate.value = options.playbackRate ?? voice.rate
       sources.set(voice.voice, node)
       for (const old of voice.evict) sources.get(old)?.stop()
     }

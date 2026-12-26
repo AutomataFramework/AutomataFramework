@@ -70,12 +70,12 @@ export function resources(simulation: Simulation, insideSystem: () => boolean) {
       live = kept
     }
   }
-  function stop(cachesOnly = false, restoring = false) {
+  function stop(cachesOnly = false, restoring = false, preserve?: SharedKey<unknown>) {
     if (!cachesOnly && !restoring) stores.clear()
     if (!cachesOnly) effects.clear()
     const stops = [stopPaused]
     for (const [key, value] of [...live].toReversed()) {
-      if (cachesOnly && key.scope !== 'cache') continue
+      if (key === preserve || (cachesOnly && key.scope !== 'cache')) continue
       live.delete(key)
       if (!recipeOf(key)) stops.push(() => methodsOf(key).stop?.(value))
     }

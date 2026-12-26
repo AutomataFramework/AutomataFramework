@@ -1,3 +1,4 @@
+import { gameTick } from '@automataframework/core'
 import { galleryTools, extraAssets } from './stage.ts'
 import * as core from '@automataframework/core'
 import * as studio from '@automataframework/3d'
@@ -92,9 +93,16 @@ export async function play(readAsset: ReadAsset, orbit: boolean) {
             recenter: core.wasPressed(simulation, 'recenter'),
           }
           if (orbit)
-            scene.updateOrbitCamera3D(simulation, around, controls, worldQuery3D(simulation), state.tick, settings)
+            scene.updateOrbitCamera3D(simulation, around, controls, worldQuery3D(simulation), gameTick(state), settings)
           else
-            scene.updateShoulderCamera3D(simulation, shoulder, controls, worldQuery3D(simulation), state.tick, settings)
+            scene.updateShoulderCamera3D(
+              simulation,
+              shoulder,
+              controls,
+              worldQuery3D(simulation),
+              gameTick(state),
+              settings,
+            )
           state.game.status = direction ? 'statusWalking' : position3D.x < 0 ? 'statusReady' : 'statusBack'
         },
       ],

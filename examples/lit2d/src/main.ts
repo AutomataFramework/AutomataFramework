@@ -52,21 +52,6 @@ const harbour: Scene2D = {
         },
       },
     },
-    ...pathLamps.map((position2D, index) => ({
-      id: 'step-' + index,
-      position2D,
-      plane: 'shore',
-      components: {
-        light3D: {
-          type: 'point',
-          id: 'step-' + index,
-          position3D: { x: 0, y: 0, z: 0.35 },
-          lumens: 760,
-          colour: '#ff9836',
-          range: 1.55,
-        },
-      },
-    })),
     { id: 'lamp', position2D: { x: 115, y: 53 }, components: lantern(2400) },
     {
       id: 'door',
@@ -82,6 +67,21 @@ const harbour: Scene2D = {
         },
       },
     },
+    ...pathLamps.map((position2D, index) => ({
+      id: 'step-' + index,
+      position2D,
+      plane: 'shore',
+      components: {
+        light3D: {
+          type: 'point',
+          id: 'step-' + index,
+          position3D: { x: 0, y: 0, z: 0.35 },
+          lumens: 760,
+          colour: '#ff9836',
+          range: 1.55,
+        },
+      },
+    })),
   ],
 }
 const entries = [harbour, dusk]

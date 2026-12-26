@@ -2,8 +2,6 @@
 // web page (an example) waits for this instead of playing by itself, and the press is the tap browsers ask for before
 // a page may play sound.
 
-import { inFrame } from '../page/gestures.ts'
-
 const styles = `
 .automata-press-to-start{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;
 touch-action:pan-x pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
@@ -27,7 +25,12 @@ const padHeld = (): boolean =>
  * "Tap" on a touch screen and "Click" elsewhere. The press goes no further, so the game never reads it as its own: a
  * pad's press counts once its button is let go.
  */
-export function waitForPress(box: HTMLElement, words: { tap: string; click: string }, vars: string): Promise<void> {
+export function waitForPress(
+  box: HTMLElement,
+  words: { tap: string; click: string },
+  vars: string,
+  framed: boolean,
+): Promise<void> {
   const touch = globalThis.matchMedia?.('(pointer: coarse)').matches === true
   const style = document.createElement('style')
   style.textContent = styles
@@ -42,7 +45,7 @@ export function waitForPress(box: HTMLElement, words: { tap: string; click: stri
   for (const type of ['pointerdown', 'pointerup', 'keydown', 'keyup'])
     cover.addEventListener(type, (event) => event.stopPropagation())
   box.append(style, cover)
-  if (!inFrame()) cover.focus({ preventScroll: true })
+  if (!framed) cover.focus({ preventScroll: true })
   return new Promise((pressed) => {
     let done = false
     const finish = (): void => {

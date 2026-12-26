@@ -134,6 +134,7 @@ function restorePresses(own: SimulationHost, held?: readonly boolean[]) {
 
 /** Give init and replay the same ordered ids, omitting here when every place is taken. */
 export function startingPlayers(start: Start): Start {
+  if (start.owned) start = { ...start, owned: Object.freeze([...start.owned]) }
   if (start.here === undefined) return start
   const { here, ...rest } = start
   const places = Array.from({ length: start.players }, (_, id) => id).filter((id) => here.includes(id))

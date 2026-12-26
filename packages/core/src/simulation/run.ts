@@ -289,7 +289,9 @@ export function makeRun<GameState>(
       try {
         store.start()
         if (feeling) simulation.shared(feeling)
-        schedule.onStart.run(run.view, undefined, undefined, simulation, structuredClone(start))
+        const options = structuredClone(start)
+        if (options.owned) Object.freeze(options.owned)
+        schedule.onStart.run(run.view, undefined, undefined, simulation, options)
         if (!legacy) finish()
       } finally {
         if (run.status === 'running') run.status = 'ready'
@@ -417,14 +419,16 @@ export function createSimulation<GameState = unknown>(
   plan: EnginePlan,
   content: ContentSet,
   given: Start,
+  context?: { state: SimulationState<GameState>; own: SimulationHost },
 ): Simulation<GameState> {
   const start = startingPlayers(given)
-  const simulation = makeRun(plan, content, initialState(start, {} as GameState))
+  const simulation = makeRun(plan, content, context?.state ?? initialState(start, {} as GameState), context?.own)
   try {
     runOf(simulation).start(start)
     return simulation
   } catch (error) {
-    simulation.destroy()
+    if (context) runOf(simulation).detach()
+    else simulation.destroy()
     throw error
   }
 }

@@ -1,24 +1,28 @@
 import { slots, type KeyValue } from '@automataframework/core'
 import { atom } from 'nanostores'
-import type { createFullscreen } from '../page/fullscreen.ts'
-import { inFrame } from '../page/gestures.ts'
+import type { screenControls } from '../platform/screen.ts'
 import type { Parts } from '../parts/parts.ts'
 import { waitForPress } from '../turns/press-to-start.ts'
 import type { Step } from '../startup/startup.ts'
 import { inDevelopment } from '../startup/tags.ts'
 
-function iphoneSafari() {
+function iphoneSafari(framed: boolean) {
   const agent = navigator.userAgent
   return (
     /iPhone/.test(agent) &&
     /Version\/.*Safari/.test(agent) &&
-    !inFrame() &&
+    !framed &&
     !Reflect.get(navigator, 'standalone') &&
     !matchMedia('(display-mode: standalone)').matches
   )
 }
 
-export function fullGate(required: boolean, fullscreen: ReturnType<typeof createFullscreen>, parts: Parts) {
+export function fullGate(
+  required: boolean,
+  fullscreen: ReturnType<typeof screenControls>['page'],
+  parts: Parts,
+  framed: boolean,
+) {
   const dev = required && inDevelopment()
   if (dev) console.info('This game requires full screen. The start button is skipped during development.')
   let enforce = required && !dev && fullscreen.can
@@ -60,13 +64,15 @@ export function fullGate(required: boolean, fullscreen: ReturnType<typeof create
         box,
         { tap: word(gate ? 'fullscreenTap' : 'tapToTry'), click: word(gate ? 'fullscreenClick' : 'clickToTry') },
         vars,
+        framed,
       )
       if (gate) await enter()
     },
     tip(store: KeyValue, id: string, holds: (slot: string) => boolean): Step {
       const key = `automata:${id}:home-tip`
       return {
-        needed: () => required && !dev && !fullscreen.can && iphoneSafari() && !slots.some(holds) && !store.get(key),
+        needed: () =>
+          required && !dev && !fullscreen.can && iphoneSafari(framed) && !slots.some(holds) && !store.get(key),
         async run() {
           await parts.ask({
             title: 'fullscreenLeft',

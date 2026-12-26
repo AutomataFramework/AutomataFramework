@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-31a - Start games with a platform host
+
+- Supply a [host](docs/examples/host.md) to `startGame` to control storage, file delivery, screen changes, lifecycle and haptics. Existing calls use `browserHost()` and keep the same save keys. The returned promise still exposes events and live content changes immediately.
+- Games can read `Start.owned` without querying a store. Recorded plays preserve the starting inventory in an optional format 1 field.
+- On device loss the shell replaces the renderer and keeps the current run. Manual saves report success after storage confirms the write.
+
+<!-- Public API: f191af9e2f260580cd19d6830145a2cdd41aec85fdbedec703d7412e72aaa176 -->
+
 ### A-25a - Give gameplay events a shared feel table
 
 - Add [a feel table](docs/examples/feel.md) in 2D or 3D. Use `gameTick(simulation)` for gameplay timers and emitter sampling. Input ticks continue during hitstop. Presses and commands wait for the next active tick.

@@ -7,21 +7,23 @@ import {
   type Controls,
   type Game,
   type GameDefinition,
-  engineFor,
+  type HostPort,
   gameFromPlan,
   type State,
   applyOverrides,
   createSimulationHost,
   createFeed,
   createSaves,
-  defaultBindings,
   editionOf,
   loadEpisode,
   hashState,
   recordChanges,
   timeSystems,
 } from '@automataframework/core'
-import { browserStore } from '@automataframework/core/browser'
+import { browserHost } from '../platform/browser.ts'
+import { openSafeBox } from '../page/safe-box.ts'
+import { prepareGame, configureControls } from '../stage/prepare.ts'
+import { watchActivity } from '../platform/storage.ts'
 import type { Stage } from '@automataframework/core'
 import { mount, unmount } from 'svelte'
 import { atom, computed } from 'nanostores'
@@ -35,23 +37,20 @@ import { type Credits, type PageFile, type Theme, pauseWhenAway } from '../forma
 import { createFlow } from '../round/flow.ts'
 import { levelsDiffer, qualityIndex, qualityName } from '../page/graphics.ts'
 import { loadingPictures } from '../loading/art/loading-art.ts'
-import { createLoading, pickTip } from '../loading/loading.ts'
-import { showLoading } from '../loading/show.ts'
+import { type createLoading, pickTip } from '../loading/loading.ts'
 import { watchTurn } from '../turns/turn.ts'
-import { inFrame, quietBrowser } from '../page/gestures.ts'
-import { createFullscreen, fullscreenPart } from '../page/fullscreen.ts'
-import { deviceCanBuzz } from '../page/buzz.ts'
+import { quietBrowser } from '../page/gestures.ts'
+import { screenControls } from '../platform/screen.ts'
 import { fullGate } from '../first-steps/full-gate.ts'
 import { guardPage } from '../page/guard.ts'
 import { firstSteps } from '../first-steps/first-steps.ts'
 import { placeTopBar } from '../page/open.ts'
 import { createShownFrame } from '../frames/shown.ts'
 import { watchSideways } from '../page/sideways.ts'
-import { watchVersion } from '../page/version.ts'
 import { createParts } from '../parts/parts.ts'
-import { lists, startSettings } from '../startup/startup.ts'
+import { lists } from '../startup/startup.ts'
 import { createSafeStart } from '../startup/safe-start.ts'
-import { pageTags, touchFirst } from '../startup/tags.ts'
+import { touchFirst } from '../startup/tags.ts'
 import { createPauseHolders, followSound } from '../events/holders.ts'
 import { wireStory } from '../stage/story.ts'
 import { storyPort } from '../game-port/story.ts'
@@ -79,9 +78,8 @@ import { rumblePad } from '../devices/pad.ts'
 import { createPadReader } from '../remap/pad.ts'
 import { createSaveFiles } from '../saves/saves-screen/files.ts'
 import { createSavingSign } from '../saves/saves-screen/sign.ts'
-import { addLook } from '../screens/look.ts'
 import Shell from '../root/Shell.svelte'
-import { browserAsks, levelStyle } from '../settings/settings.ts'
+import { levelStyle } from '../settings/settings.ts'
 import { connectSound } from '../sound/sound.ts'
 import { hasFontFace, registerFonts } from '../theme/css.ts'
 import { lookOf } from '../theme/default.ts'
@@ -97,10 +95,11 @@ import type { Host } from '../host/host.ts'
 import { makeHost } from '../api/make-host.ts'
 import { createFilm } from '../film/film.ts'
 import { episodeReader } from '../files/episode.ts'
-import { type Files, checkedReader, loadFiles, openBox, readBlob, readText, say } from '../files/page.ts'
+import { type Files, checkedReader, openBox, say } from '../files/page.ts'
 
 const pads = (): (Gamepad | null)[] => Array.from(globalThis.navigator.getGamepads?.() ?? [])
 export type StartOptions = ExtensionOptions & {
+  host?: HostPort
   prepareLoad?: import('@automataframework/core').PrepareLoad
   /** Read a game file in place of fetch. */
   read?: (path: string) => Promise<Blob>
@@ -126,7 +125,7 @@ export type StartOptions = ExtensionOptions & {
 export function startGame<GameState>(
   source: Game<GameState> | GameDefinition<GameState>,
   options: StartOptions = {},
-): { events: Events; changeContent: ChangeContent } {
+): Promise<void> & { events: Events; changeContent: ChangeContent } {
   if ('init' in source || !source.modules?.some((module) => module.openRenderer)) throw Error(missingStage)
   const extension = extensionStart(options)
   const root = options.root ?? document.body
@@ -136,8 +135,14 @@ export function startGame<GameState>(
   const own = createSimulationHost()
   const { api, setStage, setState } = createApi<GameState>(own, feed, events)
   Object.assign(window, { __automata: api })
-  const setup = { extension, own, feed, events, api, setStage, setState, safe: createSafeStart() }
-  begin(source, root, options, setup).catch((error: unknown) => {
+  const platform = options.host ?? browserHost()
+  const safe = createSafeStart({
+    lifecycle: platform.lifecycle,
+    frame: (run) => requestAnimationFrame(run),
+    reload: () => location.reload(),
+  })
+  const setup = { extension, own, feed, events, api, setStage, setState, safe }
+  const started = begin(source, root, options, setup, platform).catch((error: unknown) => {
     setup.safe.failed()
     say(root, [
       {
@@ -148,11 +153,11 @@ export function startGame<GameState>(
       },
     ])
   })
-  return { events, changeContent: api.changeContent }
+  return Object.assign(started, { events, changeContent: api.changeContent })
 }
 
 async function begin<GameState>(
-  source: Game<GameState> | GameDefinition<GameState>,
+  source: GameDefinition<GameState>,
   root: HTMLElement,
   options: StartOptions,
   setup: {
@@ -165,86 +170,40 @@ async function begin<GameState>(
     api: Api
     setState(state: State<GameState>): void
   },
+  platform: HostPort,
 ): Promise<void> {
-  // The loading screen comes first, in the shell's own look, in the device's language until the game's is known.
-  addLook()
-  const loading = createLoading(true)
-  const holder = document.createElement('div')
-  holder.style.cssText = 'position:absolute;inset:0;z-index:5;pointer-events:none'
-  root.append(holder)
-  const device = globalThis.navigator?.language?.toLowerCase().startsWith('es') ? 'es' : 'en'
-  loading.word.set(shellMessages.loading({}, { locale: device }))
-  const loadingScreen = showLoading(holder, loading)
-  let firstList = ''
-  const blob = options.read ?? readBlob
-  const textOf = options.read ? (path: string) => blob(path).then((file) => file.text()) : readText
-  const read = loading.track((path: string) =>
-    textOf(path).then((text) => (path === 'automata.json' ? (firstList = text) : text)),
-  )
-  const plan =
-    'init' in source
-      ? undefined
-      : (
-          await engineFor(source).build({
-            content: null,
-            read: async (path) => new Uint8Array(await (await blob(path)).arrayBuffer()),
-          })
-        ).plan
-  const load = setup.extension.load
-  const loaded = await loadFiles(read, setup.own, {
-    ...load,
-    kinds: { ...(plan && Object.fromEntries(plan.kinds)), ...load.kinds },
-  })
-  if (!loaded.ok) return say(root, loaded.problems)
+  const { plan, store, settings, loaded, holder, loading, loadingScreen, firstList, tags, read, blob, newVersion } =
+    await prepareGame(source, platform, setup, root, options, setup.extension.load)
+  function problem(problems: Parameters<typeof say>[1]) {
+    setup.safe.cancel()
+    return say(root, problems)
+  }
+  if (!loaded.ok) return problem(loaded.problems)
   const { ofKind, flow: flowFile, screens, huds, episodes: episodesFile }: Files = loaded.value
-  const tags = pageTags()
   const manifest = applyOverrides(loaded.value.manifest, tags)
-  const version = plan?.version ?? source.version ?? 1
-  if (plan) setup.own.plan = plan
+  const version = plan.version
   if (!Number.isInteger(version) || version < 1) {
     const fix = 'Give the game a version that is a whole number, 1 or more, such as version: 2.'
-    return say(root, [{ file: 'the game', line: 1, message: `The game's version is ${version}.`, fix }])
+    return problem([{ file: 'the game', line: 1, message: `The game's version is ${version}.`, fix }])
   }
   if (!episodesFile && options.edition !== undefined) {
     const fix = 'List an episodes file in automata.json, or start the game with no edition.'
     const message = `There is no episodes file, so no edition "${options.edition}".`
-    return say(root, [{ file: 'automata.json', line: 1, message, fix }])
+    return problem([{ file: 'automata.json', line: 1, message, fix }])
   }
   const edition = episodesFile ? editionOf(episodesFile, options.edition) : undefined
-  if (edition && !edition.ok) return say(root, edition.problems)
+  if (edition && !edition.ok) return problem(edition.problems)
   const episodes = episodesFile && edition?.ok ? { file: episodesFile, edition: edition.value } : undefined
   // The first episode's files before the game is made: its first state is made at once, and may read them.
   const first = firstOpen(episodes)
   const firstFiles = first === undefined ? undefined : await loadEpisode(read, first, setup.own)
-  if (firstFiles && !firstFiles.ok) return say(root, firstFiles.problems)
+  if (firstFiles && !firstFiles.ok) return problem(firstFiles.problems)
   const theme = ofKind<Theme>('theme')[0]
-  const store = browserStore()
   const saves = createSaves(store, manifest.id, () => Date.now(), version, setup.own)
-  const fileControls = ofKind<Controls>('controls')[0]
-  const most = flowFile.players?.most ?? 1
-  // A pad can take any place even when the game defines fewer keyboard sets.
-  const controls =
-    fileControls && most > 1
-      ? {
-          ...fileControls,
-          players: Array.from(
-            { length: most },
-            (_, index) =>
-              fileControls.players[index] ??
-              (index === 0 ? {} : { keys: Object.fromEntries(fileControls.actions.map((action) => [action.id, []])) }),
-          ),
-        }
-      : fileControls
-  const actions = controls?.actions ?? []
-  const settings = startSettings(
-    setup.own,
-    setup.safe.open(store, manifest.id),
-    manifest.id,
-    manifest.languages,
-    browserAsks(),
-    controls ? defaultBindings(controls) : [],
-    (layout) => layoutsBindings(controls, layout),
-    controls?.actions,
+  const { controls, actions } = configureControls(
+    settings,
+    ofKind<Controls>('controls')[0],
+    flowFile.players?.most ?? 1,
   )
   const languages = openLanguages(settings, setup.api)
   const look = languages.look(lookOf(theme))
@@ -271,39 +230,44 @@ async function begin<GameState>(
   const readableFont = hasFontFace(document.fonts, look.fonts.readable)
   const box = openBox(root)
   const parts = createParts()
-  const pageFullscreen = createFullscreen(fullscreenPart(root, options.strip))
-  const gate = fullGate(manifest.fullscreen === 'required', pageFullscreen, parts)
+  const display = screenControls(platform, root, box, options.strip)
+  const pageFullscreen = display.page
+  const activity = watchActivity(platform)
+  const gate = fullGate(manifest.fullscreen === 'required', pageFullscreen, parts, display.framed)
   let waitingForPress = gate.gate || page.pressToStart === true
   const barHeight = placeTopBar(root, box, pageFullscreen, page.topBar, settings, words)
   box.append(holder)
-  const browser = quietBrowser(box, document, { waitForPress: waitingForPress })
+  const browser = quietBrowser(box, document, { waitForPress: waitingForPress, framed: display.framed })
   const checked = checkedReader(blob, manifest.assets)
   const readAsset = (path: string): Promise<Blob> => checked(path).finally(() => loading.done(path))
   const [pipelines] = ofKind<PipelineManifest>('pipelines')
-  const { stage, renderer, fit, thumbs, safeBox, actionRow, placedHud, clearHud } = await prepareStage(
+  const { safeBox } = openSafeBox(box, root === document.body)
+  const { stage, renderer, recover, recovering, fit, thumbs, actionRow, placedHud, clearHud } = await prepareStage(
     setup,
     {
       manifest: pictures.stage,
+      quality: settings.get('graphics') || (matchMedia('(pointer: coarse)').matches ? 'medium' : 'high'),
       pixelArt: look.pixelArt,
       parent: box,
       read: readAsset,
       ...(pipelines && { pipelines }),
       pipelineProgress: loading.pipelineProgress,
     },
-    root === document.body,
+    safeBox,
     plan,
   )
-  const game = 'init' in source ? source : gameFromPlan(source, plan!, renderer)
+  const game = gameFromPlan(source, plan, renderer)
   const graphics = stageGraphics(
     stage,
     setup.api,
     () => qualityIndex(settings.get('graphics')),
-    () => navigator.view.get().kind === 'play',
+    () => !activity.paused() && navigator.view.get().kind === 'play',
+    recovering,
   )
   const systemTimes = wantsDebug(location.search) ? timeSystems(() => performance.now(), setup.own) : undefined
-  const fullscreen = manifest.fullscreen === 'required' ? pageFullscreen : createFullscreen(box)
+  const fullscreen = manifest.fullscreen === 'required' ? pageFullscreen : display.game
   setup.events.on('send', (event) => event === 'fullscreen' && fullscreen.toggle())
-  const turn = watchTurn(manifest.orientations, fullscreen.on)
+  const turn = watchTurn(manifest.orientations, fullscreen.on, platform.screen, display.framed)
   const turning = computed([turn.asking, gate.back], (asking, back) => asking || back)
   const bindings: Bindings[] = structuredClone(settings.get('bindings'))
   const local =
@@ -322,12 +286,18 @@ async function begin<GameState>(
   const holders = createPauseHolders()
   const place = () => (online?.play.state ? online.play.lobby?.place : undefined)
   const feed = commandFeed(setup.feed, { own: setup.own, holders, place })
+  let owned = await platform.store?.owned()
   const session = createSession({
+    owned: () => owned,
+    flush: () => platform.storage.flush(),
+    saved: (ok) => navigator.notice.set(words.word(ok ? 'savedPlace' : 'cannotKeepSaves')),
     prepareLoad: options.prepareLoad,
     playing: (): boolean => navigator.view.get().kind === 'play',
     online,
     game,
-    runEnded: () => renderer?.shutdown(),
+    runEnded: () => {
+      if (!recovering()) renderer().shutdown()
+    },
     own: setup.own,
     stage,
     controls,
@@ -345,6 +315,10 @@ async function begin<GameState>(
       dress(wait)
     }),
   })
+  platform.store?.onChange((items) => {
+    owned = [...items]
+    session.drop()
+  })
   const viewer = createViewer(() => navigator.replayClosed())
   const changes = wantsDebug(location.search) ? recordChanges(setup.own, 20, true) : undefined
   const sound = connectSound({
@@ -355,6 +329,7 @@ async function begin<GameState>(
     read: checked,
     arrived: (path) => loading.done(path),
     canBuzz: page.buzz !== false,
+    haptic: (pulse) => platform.haptic(pulse),
     heard: (items) => setup.events.emit('heard', items),
     feedback: (items) => setup.events.emit('feedback', items),
     popup: parts.say,
@@ -400,9 +375,14 @@ async function begin<GameState>(
   const touch = createTouchState(actions, settings, currentDevice.device, safeBox)
   thumbs(touch)
   const touchInput: Host['touchInput'] = (action, value) => session.reader?.touch(action, value, local?.touch() ?? 0)
-  stage.connect?.((action, value) => touchInput(action, typeof value === 'boolean' ? value : [...value]))
+  const connect = () =>
+    stage.connect?.((action, value) => touchInput(action, typeof value === 'boolean' ? value : [...value]))
+  connect()
   const flow = createFlow(flowFile, { startPlaying: manifest.start === 'play' })
+  const deliver: HostPort['deliver'] = (file, name) => platform.deliver(file, name)
   const files = createSaveFiles({
+    deliver,
+    flush: () => platform.storage.flush(),
     box,
     gameId: manifest.id,
     saves,
@@ -486,7 +466,7 @@ async function begin<GameState>(
     captions: () => access.captions(),
     mute(on) {
       access.clear()
-      sound.hidden(on || document.hidden)
+      sound.hidden(on || activity.paused())
       if (!on) fit()
     },
   })
@@ -514,7 +494,7 @@ async function begin<GameState>(
     keeper: languages,
     events: setup.events,
     look,
-    picture: stage.canvas,
+    picture: () => stage.canvas,
     actionRow,
     placedHud,
     lookAt: (palette, order = settings.get('playerOrder')) => {
@@ -546,12 +526,26 @@ async function begin<GameState>(
     fullscreen,
     sideways,
     turn,
-    lowered: stage.looks?.lowered,
+    lowered: stage.looks?.lowered && (() => stage.looks?.lowered?.() ?? []),
     qualities: stage.looks?.qualities(),
     sharpScreen: levelsDiffer(window.devicePixelRatio || 1),
-    canBuzz: page.buzz !== false && deviceCanBuzz(),
-    film: (where) =>
-      createFilm({ own: setup.own, shown, game, session, stage, viewer, settings, sound, where, name: manifest.id }),
+    canBuzz: page.buzz !== false && platform.can.haptics,
+    saveFiles: platform.can.saveFiles,
+    destination: platform.id,
+    film: createFilm({
+      own: setup.own,
+      shown,
+      game,
+      session,
+      stage,
+      viewer,
+      settings,
+      sound,
+      deliver,
+      visible: activity.visible,
+      refused: navigator.notice.set,
+      name: manifest.id,
+    }),
   })
   turning.subscribe((on) => {
     holders.set('turn', on)
@@ -588,7 +582,7 @@ async function begin<GameState>(
   navigator.setPadPress((command) => shell.padPress(command))
   navigator.setPadScroll((pixels) => shell.padScroll(pixels))
   const back = followBack({
-    on: page.backGesture !== false && !inFrame(),
+    on: page.backGesture !== false && !display.framed,
     history,
     events: window,
     depth: () =>
@@ -614,16 +608,24 @@ async function begin<GameState>(
 
   // Every error on the page, not only the game's own, shows the error screen; Try again or Main menu clears it.
   const guard = guardPage(window, setup.safe.guarded(navigator.fail))
-  setup.events.on('send', (event) => (event === 'retry' || event === 'main-menu') && guard.clear())
   // The game's loop, held still by the debug window when it asks, and on its first frame until "Click to try".
   const debug = wireDebug({ stage, holders, own: setup.own, session, waiting: () => waitingForPress })
-  navigator.run()
-
-  const newVersion = watchVersion({
-    first: firstList,
-    read: () =>
-      options.read ? textOf('automata.json') : fetch('automata.json', { cache: 'no-store' }).then((r) => r.text()),
+  const retryDevice = recover(
+    navigator.run(),
+    () => {
+      graphics.apply()
+      session.reconnect()
+      connect()
+    },
+    () => !navigator.failed() && !activity.paused(),
+    guard.report,
+  )
+  setup.events.on('send', (event) => {
+    if (event !== 'retry' && event !== 'main-menu') return
+    guard.clear()
+    retryDevice()
   })
+
   const offerNewVersion = (): void => {
     if (newVersion.ready.get() && navigator.view.get().kind !== 'play')
       parts.say('newVersion', { label: 'getNewVersion', does: () => location.reload() })
@@ -631,11 +633,15 @@ async function begin<GameState>(
   newVersion.ready.subscribe(offerNewVersion)
   navigator.view.subscribe(offerNewVersion)
   followSound(navigator.view, holders, sound)
-  document.addEventListener('visibilitychange', () => {
-    navigator.hidden(document.hidden)
-    sound.hidden(document.hidden || shown.clock.filming())
-    if (!document.hidden) void newVersion.check()
-  })
+  activity.follow(
+    (hidden) => {
+      if (hidden || !recovering()) navigator.hidden(hidden)
+      sound.hidden(hidden || shown.clock.filming())
+      if (!hidden) void newVersion.check()
+    },
+    () => navigator.notice.set(words.word('cannotKeepSaves')),
+  )
+  await platform.ready()
   // A game that asks waits, its first frame dimmed, until a person presses "Click to try"; only then come the questions.
   if (waitingForPress) {
     setup.api.waiting = true

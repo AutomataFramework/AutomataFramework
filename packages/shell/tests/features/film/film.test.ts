@@ -1,10 +1,9 @@
 import { testRenderer } from '../../../../../tests/lib/renderer.ts'
 // Criterion 11a: the film saves a picture of the moment shown, or the whole round as a video, through the one seam
-// for files (`Files`). Stand-ins here for the canvas, the game, the encoder and the host; the browsers' own encoding
+// for files (`deliver`). Stand-ins here for the canvas, the game, the encoder and the host; the browsers' own encoding
 // is walked in `save-replay.spec.ts`.
 import { type SimulationHost, createSimulationHost, hasListener3D, listenFrom3D } from '@automataframework/core'
 import { expect, test } from 'bun:test'
-import type { Files } from '../../../src/host/host.ts'
 import { createFilm } from '../../../src/film/film.ts'
 import { type ReplayPort, createViewer } from '../../../src/replay/viewer.ts'
 
@@ -91,11 +90,6 @@ function standIn(
     canEncodeVideo: async () => true,
     getFirstEncodableAudioCodec: async () => (options.stopAudioAfter ? 'aac' : null),
   })
-  const files: Files = {
-    sandboxed: options.sandboxed === true,
-    ...(options.sandboxed ? { hostName: 'Ruken' } : {}),
-    saveFile: async (file, name) => void saved.push({ file, name }),
-  }
   film = createFilm({
     ...(options.own && { own: options.own }),
     game: {} as never,
@@ -110,7 +104,14 @@ function standIn(
     viewer,
     settings: { all: () => ({ master: 100, music: 100, effects: 100, background: 100, mute: false }) as never },
     sound: { buffer: () => undefined },
-    where: files,
+    async deliver(file, name) {
+      saved.push({ file, name })
+      return { how: options.sandboxed ? 'handoff' : 'device' }
+    },
+    visible: async () => {},
+    refused: (reason) => {
+      throw Error(reason)
+    },
     name: 'gates',
     media: media as never,
     now: () => new Date(2026, 11, 9, 16, 5),

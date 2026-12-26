@@ -432,3 +432,7 @@ export type {
 export { type SyncStorage, syncSession, memorySync, submitWithBlobs } from './sync/port.ts'
 export { syncHash, assetHashes, reconcile } from './sync/reconcile.ts'
 export { syncPortSuite } from './sync/suite.ts'
+
+export type { ExportTargetId, HostPort, HostAbilities, HostStorage, HostStore, DeliverResult } from './platform/host.ts'
+export { memoryHost } from './platform/memory.ts'
+export { hostSuite } from './platform/suite.ts'

@@ -5,13 +5,13 @@ import {
   type Popup,
   type Feedback,
   type Heard,
+  type HostPort,
   takeFeedback,
   takeBuzzes,
   takeSounds,
   takePopupDetails,
 } from '@automataframework/core'
 import { createAudio } from '@automataframework/core/browser'
-import { buzzPhone } from '../devices/phone.ts'
 import type { Settings } from '../settings/settings.ts'
 
 type Sliders = Pick<Settings, 'master' | 'music' | 'effects' | 'background' | 'mute'>
@@ -60,6 +60,7 @@ export function connectSound(parts: {
   arrived(path: string): void
   /** The page and the device let the game buzz. */
   canBuzz: boolean
+  haptic?: HostPort['haptic']
   heard?(items: Heard[]): void
   feedback(items: Feedback[]): void
   popup(item: Popup): void
@@ -101,7 +102,7 @@ export function connectSound(parts: {
     frame(): void {
       const simulation = simulationOf(parts.own)
       const items = takeFeedback(simulation)
-      const buzzes = takeBuzzes(simulation)
+      const buzzes = takeBuzzes(simulation, 'standalone')
       const popups = takePopupDetails(simulation)
       const began = performance.now()
       const heard = audio ? audio.playQueued(simulation, parts.own) : undefined
@@ -112,7 +113,14 @@ export function connectSound(parts: {
       performance.measure(timing, { start: began })
       if (now.hidden) return
       if (items.length) parts.feedback(items)
-      buzzPhone(buzzes, parts)
+      if (parts.canBuzz && parts.settings.get().buzz) {
+        for (const item of items) {
+          if (item.type === 'rumble' && item.phone !== false)
+            parts.haptic?.({ strength: item.strength, milliseconds: item.milliseconds })
+        }
+        const longest = Math.max(0, ...buzzes)
+        if (longest) parts.haptic?.({ strength: 1, milliseconds: longest })
+      }
       for (const item of popups) parts.popup(item)
     },
     playing(on: boolean): void {

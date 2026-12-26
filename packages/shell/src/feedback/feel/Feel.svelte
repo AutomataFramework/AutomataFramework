@@ -18,7 +18,7 @@
   }: {
     shown: ShownFrame | undefined
     events: Events
-    picture: HTMLElement
+    picture(): HTMLElement
     settings: Settings
     hints: { shakesItself?(): boolean; tick(): number; view(): { scale: number } }
     playing: boolean
@@ -45,11 +45,11 @@
         hints.tick(),
         settings,
         hints.shakesItself?.(),
-        picture.clientWidth,
+        picture().clientWidth,
         hints.view().scale,
       )
       frame = next
-      picture.style.translate = next.translate
+      picture().style.translate = next.translate
       pending = next.running && !clock?.filming() ? requestAnimationFrame(draw) : 0
     }
     function receive(items: Feedback[]) {
@@ -68,7 +68,7 @@
       feel = createFeelDisplay()
       events.off('feedback', receive)
       cancelAnimationFrame(pending)
-      picture.style.translate = ''
+      picture().style.translate = ''
     }
   })
 </script>

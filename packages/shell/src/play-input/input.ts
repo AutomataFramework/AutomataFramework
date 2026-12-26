@@ -14,7 +14,7 @@ export function playInput(
   const reader = controls && readInputs(controls, bindings, { surface, lockLost }, seats)
   const names = controls?.touchLook
   const look = names && reader && { ...names, nudge: reader.nudge, touch: reader.touch }
-  const pointer = watchPointer(surface, stage.pointAt, look)
+  const pointer = watchPointer(surface, (x, y) => stage.pointAt(x, y), look)
   function real(): Inputs {
     const inputs = reader?.read() ?? [{ down: [], sticks: {} }]
     const index = seats ? seats.findIndex((one) => one?.mouse) : 0

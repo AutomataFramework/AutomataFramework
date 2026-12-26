@@ -19,13 +19,13 @@ export function guardPage(
   log: (error: unknown) => void = (error) => console.error(error),
 ) {
   let showing = false
-  const caught = (error: unknown, event: ErrorLike, safe = false): void => {
+  const caught = (error: unknown, safe = false): void => {
     log(error)
     if (safe || showing) return
     showing = true
     show(error)
   }
-  target.addEventListener('error', (event) => caught(event.error ?? event.message, event, harmless(event)))
-  target.addEventListener('unhandledrejection', (event) => caught(event.reason, event))
-  return { clear: (): void => void (showing = false) }
+  target.addEventListener('error', (event) => caught(event.error ?? event.message, harmless(event)))
+  target.addEventListener('unhandledrejection', (event) => caught(event.reason))
+  return { report: caught, clear: (): void => void (showing = false) }
 }

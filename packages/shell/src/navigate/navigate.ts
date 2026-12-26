@@ -167,6 +167,7 @@ export function createNavigator(options: NavigationOptions) {
   const cannotSave = (): void => notice.set(options.word('cannotKeepSaves'))
   /** Saves into one of Save 1 to 3 by the player's hand; says so when the device cannot keep it. */
   function saveInto(which: string): boolean {
+    notice.set('')
     const kept = session.saveInto(which)
     if (!kept) cannotSave()
     return kept
@@ -371,6 +372,7 @@ export function createNavigator(options: NavigationOptions) {
 
   return {
     view,
+    failed: () => failed,
     counting: count.current,
     hudValues,
     refreshHud,

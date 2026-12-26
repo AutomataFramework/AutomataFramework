@@ -1,6 +1,3 @@
-// The safe box: the part of the game's box that a notch, a rounded corner or the home bar never covers. This is the
-// one file of the shell that knows about a notch; every part that a player reads or presses sits in the safe box by
-// its four variables, and the stage and the pop-ups read its place from the store.
 import { type ReadableAtom, atom } from 'nanostores'
 
 /** A place in the game box's pixels. */
@@ -17,7 +14,7 @@ export function safeSides(where: { page: boolean; covered: { top: boolean; botto
   const side = (name: Side): string =>
     !where.page || (name === 'top' && where.covered.top) || (name === 'bottom' && where.covered.bottom)
       ? '0px'
-      : `var(--automata-safe-${name}, env(safe-area-inset-${name}, 0px))`
+      : `var(--automata-safe-${name}, 0px)`
   return {
     '--safe-top': side('top'),
     '--safe-right': side('right'),

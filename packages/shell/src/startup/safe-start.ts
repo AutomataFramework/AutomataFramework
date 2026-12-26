@@ -1,10 +1,9 @@
-import type { KeyValue } from '@automataframework/core'
+import type { KeyValue, HostPort } from '@automataframework/core'
 import type { Dialog } from '../dialogs/modals.ts'
 import type { Step } from './startup.ts'
 
 export type StartPage = {
-  hidden(): boolean
-  on(type: 'pagehide' | 'visibilitychange', run: () => void): void
+  lifecycle: HostPort['lifecycle']
   frame(run: () => void): void
   reload(): void
 }
@@ -39,15 +38,8 @@ function readingSettings(store: KeyValue, key: string): string | null {
   return JSON.stringify({ ...kept, languagePicked: false })
 }
 
-export function createSafeStart(given?: StartPage) {
-  const leaving = new AbortController()
-  const page: StartPage = given ?? {
-    hidden: () => document.hidden,
-    on: (type, run) =>
-      (type === 'pagehide' ? window : document).addEventListener(type, run, { signal: leaving.signal }),
-    frame: (run) => requestAnimationFrame(run),
-    reload: () => location.reload(),
-  }
+export function createSafeStart(page: StartPage) {
+  let leave: (() => void) | undefined
   let phase: 'idle' | 'loading' | 'guarded' | 'done' = 'idle'
   let found: 'starting' | 'recovering' | null = null
   let store: KeyValue
@@ -59,7 +51,7 @@ export function createSafeStart(given?: StartPage) {
   const working = () => (found ? 'recovering' : 'starting')
   function failed(): void {
     if (phase !== 'loading' && phase !== 'guarded') return
-    leaving.abort()
+    leave?.()
     write(working())
     phase = 'done'
   }
@@ -74,10 +66,12 @@ export function createSafeStart(given?: StartPage) {
       if (value === 'starting' || value === 'recovering') found = value
       if (write(working()) === null) return store
       phase = 'loading'
-      page.on('pagehide', () => phase === 'loading' && write(found))
-      page.on('visibilitychange', () => {
-        if (phase === 'loading') write(page.hidden() ? found : working())
-      })
+      const pause = page.lifecycle.onPause(() => write(found))
+      const resume = page.lifecycle.onResume(() => write(working()))
+      leave = () => {
+        pause()
+        resume()
+      }
       if (!found) return store
       const memory = new Map([[settings, found === 'starting' ? readingSettings(store, settings) : null]])
       return {
@@ -86,9 +80,15 @@ export function createSafeStart(given?: StartPage) {
         remove: (key) => void memory.delete(key),
       }
     },
+    cancel() {
+      if (phase !== 'loading') return
+      leave?.()
+      write(found)
+      phase = 'done'
+    },
     guarded(show: (error: unknown) => void) {
       if (phase === 'loading') {
-        leaving.abort()
+        leave?.()
         write(found)
         phase = 'guarded'
       }

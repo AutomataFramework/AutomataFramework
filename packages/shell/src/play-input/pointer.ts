@@ -36,15 +36,21 @@ export function watchPointer(
   pointAt: (x: number, y: number) => readonly [number, number],
   look?: TouchLook,
 ) {
-  if (look) watchDrag(canvas, look)
+  const controller = new AbortController()
+  const options = { signal: controller.signal }
+  if (look) watchDrag(canvas, look, undefined, options)
   let pointer: [number, number] | null = null
   let finger = -1
   const held = (e: PointerEvent): unknown =>
     !e.defaultPrevented && ((finger = e.pointerId), (pointer = [...pointAt(e.clientX, e.clientY)]))
-  canvas.addEventListener('pointerdown', held)
-  canvas.addEventListener('pointermove', (e) => pointer && e.pointerId === finger && held(e))
+  canvas.addEventListener('pointerdown', held, options)
+  canvas.addEventListener('pointermove', (e) => pointer && e.pointerId === finger && held(e), options)
   for (const ends of ['pointerup', 'pointercancel', 'blur'])
-    window.addEventListener(ends, (e) => (!(e instanceof PointerEvent) || e.pointerId === finger) && (pointer = null))
+    window.addEventListener(
+      ends,
+      (e) => (!(e instanceof PointerEvent) || e.pointerId === finger) && (pointer = null),
+      options,
+    )
   // The mouse arrow over the game in play: what was used last, and when the mouse last moved.
   let used: 'mouse' | 'keys' | 'pad' = 'mouse'
   let moved = performance.now()
@@ -54,9 +60,11 @@ export function watchPointer(
     window.addEventListener(
       type,
       (e) => (e as PointerEvent).pointerType === 'mouse' && ([used, moved] = ['mouse', performance.now()]),
+      options,
     )
-  window.addEventListener('keydown', () => void (used = 'keys'))
+  window.addEventListener('keydown', () => void (used = 'keys'), options)
   return {
+    stop: () => controller.abort(),
     at: (): [number, number] | null => pointer,
     /** `playing` is asked only without the debug window, whose one-step hold a question would spend. */
     show(playing: () => boolean): void {

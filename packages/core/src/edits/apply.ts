@@ -19,7 +19,7 @@ const refuse = (reason: Conflict['reason'], path: ContentPath, expected?: Json, 
 })
 
 /** Writing an id gives an item a new name in paths. Nothing when the item would have no id, so nobody could find it. */
-function pathAfter(path: ContentPath, to: Json | undefined): ContentPath | undefined {
+export function pathAfter(path: ContentPath, to: Json | undefined): ContentPath | undefined {
   if (isId(path.at(-1))) return isItem(to) ? [...path.slice(0, -1), { id: to.id }] : undefined
   if (path.at(-1) !== 'id' || !isId(path.at(-2))) return path
   return typeof to === 'string' ? [...path.slice(0, -2), { id: to }, 'id'] : undefined

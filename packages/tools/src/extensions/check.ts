@@ -128,11 +128,12 @@ export async function checkExtensions(cwd: string, on: Enabled, tools: ReadonlyM
         ...(entry.offers.state ?? []),
         ...actual.offers.state,
         ...[...flags, ...actual.flags].map((flag) => flag.id),
+        ...(entry.monitors ?? []).map((channel) => channel.id),
       ]))
         if (!name.startsWith(entry.id + ':') || !/^[^.:]+:[^.:]+$/.test(name))
           report(
-            'Invalid extension store or flag "' + name + '".',
-            'Use ' + entry.id + ':<name> with one colon and no dot.',
+            'Invalid extension store, flag or monitor id "' + name + '".',
+            'Use the form ' + entry.id + ':<name> with one colon and no dot.',
           )
       for (const id of new Set([...flags, ...actual.flags].map((flag) => flag.id))) {
         const written = flags.filter((flag) => flag.id === id)

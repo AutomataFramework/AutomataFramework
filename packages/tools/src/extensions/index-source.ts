@@ -43,7 +43,7 @@ export function indexSource(on: Enabled, editing: boolean): Result<string> {
   const imports = [heading]
   const entries: string[] = []
   const quote = JSON.stringify
-  for (const [folder, { id, files }] of sorted.value) {
+  for (const [folder, { id, files, monitors }] of sorted.value) {
     const local = folder.startsWith('./')
     const path = (file: string) =>
       quote((local ? folder : '../node_modules/' + folder) + '/' + file.replace(/^\.\//, ''))
@@ -63,9 +63,10 @@ export function indexSource(on: Enabled, editing: boolean): Result<string> {
         ') })'
       )
     })
-    const extra = local ? '' : ', extensionPackage: ' + quote(folder)
-    if (!kinds.length && files.module && local) entries.push(name)
-    else if (kinds.length || !local) {
+    const extra =
+      (local ? '' : ', extensionPackage: ' + quote(folder)) + (monitors?.length ? ', monitors: ' + quote(monitors) : '')
+    if (!kinds.length && files.module && !extra) entries.push(name)
+    else if (kinds.length || extra) {
       const base = files.module ? '...' + name : 'name: ' + quote(id)
       const build =
         (files.module ? name + '.build(engine)' : '') +

@@ -202,7 +202,14 @@ export type Systems<GameState = unknown> = LegacySystems<GameState, Simulation<G
   onDraw?: SystemList<DrawSystem>
 }
 type MusicRequest = (simulation: Simulation, state: string, options: { fadeSeconds?: number; resume?: boolean }) => void
+export type MonitorChannel = {
+  id: string
+  label: string
+  type: 'graph' | 'table'
+  unit?: import('../fields/field.ts').FieldUnit
+}
 export type Module = {
+  readonly monitors?: readonly MonitorChannel[]
   readonly extensionPackage?: string
   readonly presentationFlags?: readonly PresentationFlag[]
   readonly audioQuality?: ((simulation: Simulation, name: string) => number | boolean) | undefined

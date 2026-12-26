@@ -1,10 +1,10 @@
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
 import type { Playable } from '@automataframework/core'
 import { importFresh } from '../lib/fresh-import.ts'
-
+import { sourceFiles, type CodeFile } from '../lib/code-files.ts'
+export type { CodeFile }
 export const gameFile = 'src/game.ts'
-export type CodeFile = { file: string; lines: string[] }
 
 /** The game that `src/game.ts` exports. Without one that loads there is nothing to check: `automata play` says why. */
 export async function gameOf(cwd: string): Promise<Playable<unknown> | undefined> {
@@ -28,19 +28,9 @@ export const quoted = (name: string): string[] => [`'${name}'`, `"${name}"`, `\`
  * with its lines. A folder named like a code file is left out.
  */
 export function codeFiles(cwd: string): CodeFile[] {
-  if (!existsSync(join(cwd, 'src'))) return []
-  const others = readdirSync(join(cwd, 'src'), { recursive: true, encoding: 'utf8' })
-    .map((name) =>
-      relative(cwd, join(cwd, 'src', name))
-        .split('\\')
-        .join('/'),
-    )
-    .filter((name) => /\.([mc]?[tj]sx?|svelte)$/.test(name) && name !== gameFile && statSync(join(cwd, name)).isFile())
-    .toSorted()
-  return (existsSync(join(cwd, gameFile)) ? [gameFile, ...others] : others).map((name) => ({
-    file: name,
-    lines: readFileSync(join(cwd, name), 'utf8').split('\n'),
-  }))
+  return sourceFiles(cwd, join(cwd, 'src')).toSorted(
+    (left, right) => Number(right.file === gameFile) - Number(left.file === gameFile),
+  )
 }
 
 /** Where the code first writes this name as text. */

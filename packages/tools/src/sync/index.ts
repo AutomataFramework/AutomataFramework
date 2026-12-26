@@ -1,5 +1,5 @@
 export { extensionIndex } from '../extensions/index-source.ts'
-export { extensionKind, type ExtensionManifest } from '../extensions/manifest.ts'
+export { extensionKind, type ExtensionManifest, type InspectorAction } from '../extensions/manifest.ts'
 import {
   assetDigest,
   canonicalize,

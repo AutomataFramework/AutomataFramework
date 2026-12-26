@@ -4,6 +4,7 @@ import { mkdtempSync, readFileSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { loadCommands, main } from '../../../src/commands/registry.ts'
+import { runCommand } from '../../../src/commands/builtins.ts'
 import { toolNames } from '../../lib/tools.ts'
 
 const commands = await loadCommands(process.cwd())
@@ -23,6 +24,7 @@ test('the commands and their MCP tools are the ones in the plan, in its order', 
     ['replay', 'replay_plays'],
     ['content', 'list_content'],
     ['edit', 'edit_content'],
+    ['press', 'press_action'],
     ['create', 'create_content'],
     ['delete', 'delete_content'],
     ['new', 'scaffold_code'],
@@ -51,6 +53,14 @@ const said = async (args: string[]): Promise<{ code: number; lines: string }> =>
   const code = await main(args, { cwd: process.cwd(), env: {}, say: (line) => lines.push(line) })
   return { code, lines: lines.join('\n') }
 }
+
+test('bound built-ins keep their npm help and check takes no positional arguments', async () => {
+  expect((await said(['press'])).lines).toContain('Try: npm run press -- --help')
+  expect((await said(['check', 'extra'])).lines).toContain('too many arguments')
+  const check = commands.find((one) => one.name === 'check')!
+  const result = await runCommand(check, { graph: 1 }, { cwd: process.cwd(), env: {}, say: () => {} })
+  expect(result).toMatchObject({ ok: false, problems: [{ fix: 'Try: npm run check' }] })
+})
 
 test('automata --help lists every command in the registry with its summary', async () => {
   const help = await said(['--help'])

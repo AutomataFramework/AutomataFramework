@@ -3,7 +3,7 @@ import { createColors } from 'picocolors'
 import type { z } from 'zod'
 import { packs } from '../extensions/configuration.ts'
 import type { Command, Io } from '../lib/command-types.ts'
-import { builtins, loadCommands, runCommand, sayProblem } from './builtins.ts'
+import { isBuiltin, loadCommands, runCommand, sayProblem } from './builtins.ts'
 export { loadCommands }
 export type { Command, Io }
 
@@ -67,7 +67,7 @@ export async function main(args: string[], io: Io): Promise<number> {
   for (const [name, field] of fields)
     program.option(isSwitch(field) ? `--${optionName(name)}` : `--${name} <value>`, field.description ?? '')
   if (group === 'export') program.argument('[target]')
-  else if (['bake', 'rename', 'create', 'delete', 'new'].includes(group) || !builtins.includes(command))
+  else if (['bake', 'rename', 'press', 'create', 'delete', 'new'].includes(group) || !isBuiltin(command))
     for (const [name, field] of fields) if (!isSwitch(field)) program.argument(`[${name}]`)
   try {
     program.parse(args.slice(pair ? 2 : 1), { from: 'user' })
@@ -81,7 +81,7 @@ export async function main(args: string[], io: Io): Promise<number> {
   })
   const result = await runCommand(command, input, io)
   if (result.ok) {
-    if (['create', 'delete', 'export'].includes(group)) io.say(JSON.stringify(result.value))
+    if (['create', 'delete', 'press', 'export'].includes(group)) io.say(JSON.stringify(result.value))
     return 0
   }
   const paint = createColors(io.colour === true)

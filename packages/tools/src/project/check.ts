@@ -1,3 +1,4 @@
+import { inspectorProblems } from '../extensions/inspector.ts'
 import { skinProblems } from './skins.ts'
 import { assetProblems } from '../assets/check.ts'
 import { targetLimits } from '../assets/budgets.ts'
@@ -102,6 +103,7 @@ export async function inspectProject(input: CheckInput, io: Io, installed: reado
   const problems = [
     ...(await assetProblems(io.cwd, project, budgets)),
     ...gated.problems.map(words.schema),
+    ...inspectorProblems(io, on, project.kinds),
     ...gated.keys.map(keyProblem),
     ...form,
     ...projectProblems(
@@ -127,6 +129,7 @@ export async function inspectProject(input: CheckInput, io: Io, installed: reado
     ...skillProblems(io.cwd, input.fix === true, undefined, io.say),
     ...(await gameProblems(io.cwd, {
       gameId: gated.manifest?.id ?? '',
+      on,
       files,
       extensions: gated.extensions,
       content: gated.loaded,

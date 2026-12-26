@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-32b - Inspector buttons and live monitors
+
+- Declare `inspectorActions` and `monitors` in an extension manifest. Tools can list both without running the extension.
+- Use `automata press <key> <path> <action>` or the MCP tool `press_action` to run a command or make one reversible edit.
+- Check button targets, commands and monitor calls with `automata check`. Read channels from `plan.order` and subscribe to `develop.monitors` for values.
+
+<!-- Public API: 346d053c56119f5eb64fe478658242a192aa50483d6d7845297da67db93664f4 -->
+
 ### A-32a - Extension manifests and player preferences
 
 - Add a local extension with `extensions/<id>/extension.json`. Import `extensions` from the generated index in your game. Installed packages require an explicit entry in `automata.json`.

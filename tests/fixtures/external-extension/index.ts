@@ -3,6 +3,7 @@ import {
   schemaFromJson,
   event,
   observe,
+  monitor,
   action,
   sharedMap,
   presentationFlag,
@@ -56,7 +57,9 @@ const survival: Module = {
           (simulation) => {
             const store = simulation.shared(runScore)
             store.setKey('points', store.get().points + (simulation.input.isDown('go', 1) ? 2 : 1))
-            simulation.trigger(scored, { points: ++simulation.shared(score).points })
+            const points = ++simulation.shared(score).points
+            simulation.trigger(scored, { points })
+            monitor(simulation, 'score:points', points)
           },
         ],
       })

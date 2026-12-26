@@ -1,3 +1,5 @@
+import { monitorProblems } from '../extensions/monitors.ts'
+import type { Enabled } from '../extensions/index-source.ts'
 import { animationProblems } from './animation.ts'
 import {
   type ContentSet,
@@ -16,6 +18,7 @@ import { testStateProblems } from './test-states.ts'
 import { triggerProblems } from './triggers.ts'
 
 type Given = {
+  on: Enabled
   gameId: string
   files: readonly Loaded[]
   extensions: readonly Extension[]
@@ -28,7 +31,7 @@ type Given = {
 /** What the code registers, checked by itself and against the files that name it. */
 export async function gameProblems(
   cwd: string,
-  { files, extensions, content, fix, say, gameId }: Given,
+  { files, extensions, content, fix, say, gameId, on }: Given,
 ): Promise<Problem[]> {
   const code = codeFiles(cwd)
   const game = await gameOf(cwd)
@@ -57,6 +60,7 @@ export async function gameProblems(
   const playable = game?.init ? game : game && plan ? gameFromPlan(game, plan) : undefined
   problems.push(...testStateProblems(cwd, playable, plan, gameId))
   return [
+    ...monitorProblems(cwd, on, code, game && 'modules' in game ? game.modules : undefined),
     ...animationProblems(files, plan, say),
     ...triggerProblems(files, extensions, plan?.events, code),
     ...problems,

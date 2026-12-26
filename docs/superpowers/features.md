@@ -56,6 +56,14 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Call the same action from a rule and sequence | `packages/extensions/tests/features/sequences/director.test.ts` | "the outside module registers a schema and runs its action from both a rule and a sequence" |
 | Refresh the HUD after a store notice | `packages/shell/tests/features/hud/read-path.test.ts` | "an outside module store repaints a game path once on notice" |
 | Toggle an extension flag and read its counter | `packages/shell/tests/journeys/extensions.spec.ts` | "extension flags persist in Settings and the HUD follows a saved store" |
+| Reject invalid inspector buttons before editing | `packages/core/tests/features/fields/field.test.ts` | "fieldActionOps rejects invalid buttons before planning any edits" |
+| Follow a renamed item during an inspector edit | `packages/core/tests/features/fields/field.test.ts` | "a field button follows a renamed item for later sibling edits" |
+| Apply a kind button at the document root | `packages/core/tests/features/fields/field.test.ts` | "a kind button always writes relative to the document root" |
+| List extension buttons and stream live channels | `packages/tools/tests/features/commands/press.test.ts` | "A-32b lists buttons and channels without running code and streams enabled channels in memory" |
+| Undo an inspector edit | `packages/tools/tests/features/commands/press.test.ts` | "press: command line applies one transaction and undo restores the exact bytes" |
+| Press a kind, component or field button with `press_action` | `packages/tools/tests/features/commands/press.test.ts` | "press: MCP resolves a component and a field of a custom kind and returns undo" |
+| Run an inspector command | `packages/tools/tests/features/commands/press.test.ts` | "press forwards the key, path and parameters to an open command from both clients" |
+| Find undeclared channels and missing button targets | `packages/tools/tests/features/commands/press.test.ts` | "check and press give fixes for missing targets, commands and channel declarations" |
 | Check and clean a sprite and an embedded texture | `packages/tools/tests/features/commands/assets.test.ts` | "A-32 detects 2000 colours without marks on a sprite and inside a GLB, then checks the cleaned bytes again" |
 | Preserve bilinear textures when cleaning a model | `packages/tools/tests/features/commands/assets.test.ts` | "A-32 preparing a nearest texture leaves the bilinear picture in the same model intact" |
 | Count embedded JPEG textures against memory limits | `packages/tools/tests/features/commands/assets.test.ts` | "A-32 a nearest JPEG needs settings and counts towards texture and GPU budgets" |

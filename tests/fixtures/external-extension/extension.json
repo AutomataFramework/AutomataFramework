@@ -26,5 +26,28 @@
       "label": "stars",
       "default": true
     }
+  ],
+  "inspectorActions": [
+    {
+      "id": "reset",
+      "label": "Reset goal",
+      "set": [
+        {
+          "path": [
+            "points"
+          ],
+          "to": 1
+        }
+      ],
+      "on": "scoreGoal"
+    }
+  ],
+  "monitors": [
+    {
+      "id": "score:points",
+      "label": "Points",
+      "type": "graph",
+      "unit": "count"
+    }
   ]
 }

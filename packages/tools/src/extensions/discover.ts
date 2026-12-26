@@ -18,7 +18,22 @@ export function discover(cwd: string) {
   const on = new Map<string, ExtensionManifest>()
   function add(key: string, file: string) {
     const result = extensionKind.schema.safeParse(JSON.parse(read(file)))
-    if (!result.success) throw Error(key + '/extension.json: ' + result.error.message)
+    if (!result.success)
+      throw Error(
+        key +
+          '/extension.json: ' +
+          result.error.issues
+            .map(
+              ({ path, message }) =>
+                path.join('.') +
+                ': ' +
+                message +
+                (path[0] === 'inspectorActions'
+                  ? ' Give an id, label, existing kind or component in "on" and either a command in "tool" or changes in "set".'
+                  : ''),
+            )
+            .join('\n'),
+      )
     if (key.startsWith('./') && listed.includes('!' + result.data.id)) return
     on.set(key, result.data)
   }

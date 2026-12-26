@@ -42,6 +42,7 @@ export function frameCommands3D(own: SimulationHost) {
     contactPools: [] as ContactPool3D[],
     quality: 3 as 1 | 2 | 3,
     slot: undefined as LightSlot3D | undefined,
+    rig: undefined as ReturnType<typeof import('../cameras/drawing/prepare.ts').prepareRig>,
     shot: defaultShot3D,
     light: sunlight,
     background: '#000000',
@@ -63,7 +64,9 @@ export function clear3D(renderer: Renderer, color: string) {
   renderer.shared(commands3D).background = color
 }
 export function camera3D(renderer: Renderer, shot: Shot3D) {
-  renderer.shared(commands3D).shot = cameraAt(renderer, shot)
+  const drawing = renderer.shared(commands3D)
+  const rig = drawing.rig
+  drawing.shot = rig && (shot === rig.saved || shot === rig.shot) ? rig.shot : cameraAt(renderer, shot)
 }
 export function light3D(renderer: Renderer, light: SceneLight3D) {
   renderer.shared(commands3D).light = { ...light, sunDirection3D: sunlightAt(renderer, light.sunDirection3D) }

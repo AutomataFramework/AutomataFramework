@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### A-26b · Opt in to camera drawing
+
+- Name a body, aim or extension in a format 3 [camera rig](packages/3d/README.md#draw-a-camera-rig) to use damped following, a rail, zoom or confinement. Saved poses and movement still use the simulation’s numbers.
+- Pass `cameraQuery3D` to `module3D` for collision and wall fades on the drawn pose. Read the last camera impulse with `feelShake(renderer)`. Reduced motion suppresses the impulse and noise.
+
+<!-- Public API: 26b5b7dc65a0f9e31df84a5c993e6fb25c07ee0eec2a8c833033d8019febbafb -->
+
 ### A-28a - Blend spaces, pose corrections and property tracks
 
 - Use [blend spaces](docs/examples/animation3D.json) to mix 3D clips along one or two parameters. Set `sync` to keep clips at the same phase. Read point shares with `blendWeights3D`.

@@ -17,6 +17,7 @@
   "cameras",
   "camera-modes",
   "camera-rig",
+  "cameras/drawing",
   "effects",
   "layer-leaks",
   "bake",

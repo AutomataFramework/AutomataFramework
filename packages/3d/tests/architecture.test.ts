@@ -27,7 +27,12 @@ test('BFY-24 drawing stays independent of effects and lighting', () => {
 test('3D-4 no dependency on the 2D renderer', () => {
   const manifest = JSON.parse(read(join(root, 'package.json')))
   expect(Object.keys(manifest.devDependencies)).toEqual(['@types/three'])
-  expect(Object.keys(manifest.dependencies).toSorted()).toEqual(['@automataframework/core', 'three', 'zod'])
+  expect(Object.keys(manifest.dependencies).toSorted()).toEqual([
+    '@automataframework/core',
+    '@pmndrs/klipp',
+    'three',
+    'zod',
+  ])
   for (const file of [...files(source), ...files(import.meta.dirname)]) {
     expect(
       imports(file).filter(
@@ -63,6 +68,7 @@ const sceneParts = new Set([
   'animation',
   'camera-content',
   'cameras',
+  'cameras/drawing',
   'camera-modes',
   'camera-rig',
   'effects',
@@ -169,6 +175,7 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
           file + ' imports ' + name,
         ).toBe(true)
       } else if (name.startsWith('node:')) expect(bakeParts.has(part)).toBe(true)
+      else if (file === adapter && name === '@pmndrs/klipp') continue
       else if (scene || bake) expect(['@automataframework/core', 'zod']).toContain(name)
     }
   }
@@ -187,11 +194,24 @@ test('PHY-28 and PHY-83 two-bone uses only core and maths and avoids native tran
     })
 })
 
-test('CAM-2 no workspace package depends on klipp', () => {
-  for (const path of new Bun.Glob('**/package.json').scanSync({ cwd: resolve(root, '../..'), onlyFiles: true })) {
-    if (path.split(/[\\/]/).some((folder) => ['node_modules', 'dist', '.git'].includes(folder))) continue
-    expect(read(resolve(root, '../..', path))).not.toContain('@pmndrs/klipp')
+const adapter = join(source, 'cameras/drawing/adapter.ts')
+test('only the drawing adapter imports the camera library, through its core entry', () => {
+  const workspace = resolve(root, '../..')
+  const found: string[] = []
+  for (const path of new Bun.Glob('packages/**/src/**/*.{ts,js,svelte}').scanSync({ cwd: workspace })) {
+    if (path.split(/[\\/]/).includes('node_modules')) continue
+    const file = join(workspace, path)
+    for (const name of imports(file)) {
+      if (name.startsWith('@pmndrs/klipp')) {
+        expect(file).toBe(adapter)
+        found.push(name)
+      }
+      if (name.startsWith('.') && resolve(dirname(file), name) === adapter)
+        expect(file).toBe(join(source, 'cameras/drawing/prepare.ts'))
+    }
   }
+  expect(found).toEqual(['@pmndrs/klipp'])
+  expect(read(adapter)).not.toMatch(/performance\.now|Math\.random/)
 })
 const cameraParts = new Set(['camera-content', 'cameras', 'camera-modes', 'camera-rig', 'light'])
 test('CAM-3 and BFY-16 light areas and camera calculations have no platform trig or shared mutable state', () => {

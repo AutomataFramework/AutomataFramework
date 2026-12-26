@@ -2,6 +2,10 @@ import type { ContentFiles, Json, Manifest, ReferenceEdge, ReferenceGraph } from
 import type { ToolModule } from '../lib/tool-module.ts'
 import { extensionIndex, type Enabled } from './index-source.ts'
 
+function isShader(value: Json | undefined) {
+  return value && typeof value === 'object' && 'kind' in value && value.kind === 'shader'
+}
+
 // Components, actions and store paths refer to registrations rather than content ids.
 function registrationEdges(files: ContentFiles, identities: Set<string>) {
   const edges: ReferenceEdge[] = []
@@ -12,14 +16,18 @@ function registrationEdges(files: ContentFiles, identities: Set<string>) {
     }
     if (path.at(-2) === 'components' && typeof field === 'string') link('component', field)
     if (typeof value === 'string') {
-      if (field === 'shows' || field === 'subject') link('state', value.replace(/^game\./, '').split('.')[0]!)
+      if (field === 'source' && isShader(files.get(file))) link('shader', value)
+      if (field === 'shows' || field === 'subject' || field === 'of' || path.at(-2) === 'gaps')
+        link('state', value.replace(/^game\./, '').split('.')[0]!)
       if (field === 'name' || field === 'action') link('action', value)
       if (field === 'shader' || field === 'effect' || field === 'node' || field === 'flag') link(field, value)
     } else if (Array.isArray(value)) value.forEach((child, index) => visit(file, child, [...path, index]))
     else if (value) for (const [key, child] of Object.entries(value)) visit(file, child, [...path, key])
   }
-  for (const [file, value] of files)
-    if (file !== 'automata.json' && !file.startsWith('extensions/')) visit(file, value, [])
+  for (const [file, value] of files) {
+    if (file === 'automata.json' || file.startsWith('extensions/')) continue
+    visit(file, value, [])
+  }
   return edges
 }
 
@@ -65,17 +73,18 @@ export function forTarget(
       removed.add(row.path)
       identities.add(row.kind + '/' + row.id)
     }
-  const assetUses = new Set(
-    graph.edges.filter((edge) => removed.has(edge.file)).map((edge) => edge.kind + '/' + edge.id),
-  )
+  const omit = (path: string) => owned(path) || removed.has(path)
+  const assetUses = new Set<string>()
+  const retainedUses = new Set<string>()
+  for (const edge of graph.edges) {
+    const uses = omit(edge.file) ? assetUses : retainedUses
+    uses.add(edge.kind + '/' + edge.id)
+  }
   for (const row of manifest.assets) {
     const name = row.kind + '/' + row.id
-    if (owned(row.path) || assetUses.has(name)) {
-      removed.add(row.path)
-      identities.add(name)
-    }
+    if (owned(row.path)) identities.add(name)
+    else if (assetUses.has(name) && !retainedUses.has(name)) removed.add(row.path)
   }
-  const omit = (path: string) => owned(path) || removed.has(path)
   const edges = stripped.size ? [...graph.edges, ...registrationEdges(files, identities)] : graph.edges
   for (const edge of edges) {
     const name = edge.kind + '/' + edge.id

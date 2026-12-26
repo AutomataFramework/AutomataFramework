@@ -6,10 +6,11 @@
 
 - Add a local extension with `extensions/<id>/extension.json`. Import `extensions` from the generated index in your game. Installed packages require an explicit entry in `automata.json`.
 - Declare stores, kinds, tools and presentation flags in the manifest. The checker compares them with registrations. Extension build steps run in dependency order before project steps.
+- Export targets receive the full source hash in `project.contentHash`. Return it in the build even when the target strips extensions.
 - Set `extensionTargets` by target and extension id to strip or refuse an extension. Exports report references that would break.
 - Use `presentationFlagOn` in prepare and draw systems. Player settings affect filters and rendering independently of saves and replays.
 
-<!-- Public API: 94c03aff36022465ea0d6ae21ad008fdc85e7939660650dc9504b4554d5c93a1 -->
+<!-- Public API: a08f8002003aa5188ff89429320601a83989079d95b00e59292ff69a66f25e62 -->
 
 ### A-31b - Export a static site or itch.io archive
 

@@ -1,4 +1,4 @@
-import { envelope, fieldUnits, kind, type DeepReadonly, type FieldAction } from '@automataframework/core'
+import { envelope, field, fieldUnits, kind, type DeepReadonly, type FieldAction } from '@automataframework/core'
 import { z } from 'zod'
 
 const text = z.string().min(1)
@@ -14,33 +14,72 @@ export const extensionKind = kind({
   path: 'extensions/{id}/extension.json',
   schema: z.strictObject({
     ...envelope('extension', 1, id),
-    label: text,
-    version: text,
-    framework: text,
-    needs: z.array(id).optional(),
-    files: z.strictObject({
-      module: file.optional(),
-      editor: file.optional(),
-      tools: file.optional(),
-      kinds: files,
-      skills: files,
-    }),
-    offers: z.strictObject({
-      kinds: names,
-      components: names,
-      actions: names,
-      effects: names,
-      nodes: names,
-      shaders: names,
-      commands: names,
-      state: names,
-    }),
-    targets: z.record(text, z.enum(['strip', 'refuse'])).optional(),
-    flags: z.array(z.strictObject({ id: text, label: text, help: text.optional(), default: z.boolean() })).optional(),
-    inspectorActions: z.array(z.looseObject({ on: text, id: text, label: text })).optional(),
-    monitors: z
-      .array(z.object({ id: text, label: text, type: z.enum(['graph', 'table']), unit: z.enum(fieldUnits).optional() }))
-      .optional(),
+    label: field(text, { label: 'Name' }),
+    version: field(text, { label: 'Version' }),
+    framework: field(text, { label: 'Framework version' }),
+    needs: field(z.array(id).optional(), { label: 'Required extensions' }),
+    files: field(
+      z.strictObject({
+        module: field(file.optional(), { label: 'Game module' }),
+        editor: field(file.optional(), { label: 'Editor module' }),
+        tools: field(file.optional(), { label: 'Tool module' }),
+        kinds: field(files, { label: 'Kind schemas' }),
+        skills: field(files, { label: 'Skill files' }),
+      }),
+      { label: 'Files' },
+    ),
+    offers: field(
+      z.strictObject({
+        kinds: field(names, { label: 'Content kinds' }),
+        components: field(names, { label: 'Components' }),
+        actions: field(names, { label: 'Actions' }),
+        effects: field(names, { label: 'Effects' }),
+        nodes: field(names, { label: 'Nodes' }),
+        shaders: field(names, { label: 'Shaders' }),
+        commands: field(names, { label: 'Commands' }),
+        state: field(names, { label: 'Saved stores' }),
+      }),
+      { label: 'Registrations' },
+    ),
+    targets: field(z.record(text, z.enum(['strip', 'refuse'])).optional(), { label: 'Export rules' }),
+    flags: field(
+      z
+        .array(
+          z.strictObject({
+            id: field(text, { label: 'Flag id' }),
+            label: field(text, { label: 'Name' }),
+            help: field(text.optional(), { label: 'Help' }),
+            default: field(z.boolean(), { label: 'On by default' }),
+          }),
+        )
+        .optional(),
+      { label: 'Presentation flags' },
+    ),
+    inspectorActions: field(
+      z
+        .array(
+          z.looseObject({
+            on: field(text, { label: 'Applies to' }),
+            id: field(text, { label: 'Action id' }),
+            label: field(text, { label: 'Name' }),
+          }),
+        )
+        .optional(),
+      { label: 'Inspector actions' },
+    ),
+    monitors: field(
+      z
+        .array(
+          z.object({
+            id: field(text, { label: 'Monitor id' }),
+            label: field(text, { label: 'Name' }),
+            type: field(z.enum(['graph', 'table']), { label: 'Display' }),
+            unit: field(z.enum(fieldUnits).optional(), { label: 'Unit' }),
+          }),
+        )
+        .optional(),
+      { label: 'Monitors' },
+    ),
   }),
 })
 type Description = z.output<typeof extensionKind.schema>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import SwitchTrack from './SwitchTrack.svelte'
   import { getContext } from 'svelte'
   import { shape } from '../theme/shape.ts'
   import type { Host } from '../host/host.ts'
@@ -19,6 +20,6 @@
   <span class="lbl {lined.label}">{$t('holdTap')}</span>
   <span class="sw {ui.switchSide}">
     <span>{$t($tapping ? 'on' : 'off')}</span>
-    <span class="track {ui.track}"><span class="knob {ui.knob}"></span></span>
+    <SwitchTrack />
   </span>
 </button>

@@ -30,6 +30,8 @@ For tests that assemble a title at runtime, the table shows the title expression
 | --- | --- | --- |
 | Export a game for the web or itch.io | `packages/tools/tests/features/commands/export.test.ts` | "export: command line applies target and game tags and keeps only playable files" |
 | Discover local and installed extensions | `packages/tools/tests/features/commands/extensions.test.ts` | "discovery reads a named package and local flags without executing them and refreshes the generated list" |
+| Diagnose missing action labels and units | `packages/tools/tests/features/commands/extensions.test.ts` | "check explains how to label action parameters and give numeric values units" |
+| Keep shared game assets on export | `packages/tools/tests/features/commands/extensions.test.ts` | "stripping keeps game assets shared with an extension and drops its exclusive assets" |
 | Match extension names and flags | `packages/tools/tests/features/commands/extensions.test.ts` | "check compares registrations, validates the namespace and reports every different flag field" |
 | Build extensions before project steps | `packages/tools/tests/features/commands/extensions.test.ts` | "the same extension steps precede config under dev, check and export, with CLI and MCP commands removed together" |
 | Ship an extension on one target | `packages/tools/tests/features/commands/extensions.test.ts` | "web strips the module and its files while itch packs the same game with the module" |

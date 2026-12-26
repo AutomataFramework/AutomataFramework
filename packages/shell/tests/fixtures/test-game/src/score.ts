@@ -1,6 +1,6 @@
 import { presentationFlag, sharedMap, type Module } from '@automataframework/core'
 
-export const showStars = presentationFlag({ id: 'score:stars', label: 'stars', default: true })
+export const showStars = presentationFlag({ id: 'score:stars', label: 'stars', help: 'starsHelp', default: true })
 const score = sharedMap('score:run', { points: 0 })
 export const survival: Module = {
   name: 'score',

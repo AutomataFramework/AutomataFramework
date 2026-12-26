@@ -230,7 +230,13 @@ Set `"extensionTargets": { "web": { "score": "strip" } }` in the project or
 `"targets": { "web": "strip" }` in the extension. A refusal (`"refuse"`) in
 either file blocks export. Stripping removes the module, its kinds, content
 and assets. Keep extension assets under `public/assets/extensions/<id>/`.
-Remove references from retained content before exporting.
+A game asset outside that folder stays in the build if retained content uses it.
+Remove references to stripped assets, stores and shaders before exporting.
+Web and itch.io report the same source hash even when they ship different files.
+
+Give every action a label. Wrap each parameter in `field`, for example
+`size: field(z.number(), { label: 'Size', unit: 'pixel' })`. For a number
+without a unit, give a reason such as `unitless: 'One means full strength'`.
 
 ## Adding a language
 

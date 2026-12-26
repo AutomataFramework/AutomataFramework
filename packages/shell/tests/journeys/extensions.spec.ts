@@ -322,6 +322,7 @@ test('extension flags persist in Settings and the HUD follows a saved store', as
       return page.getByRole('switch', { name: /stars/i })
     }
     const toggle = await settings()
+    await expect(toggle).toHaveAccessibleDescription('Show stars during play.')
     await expect(toggle).toBeChecked()
     await toggle.click()
     await expect(toggle).not.toBeChecked()

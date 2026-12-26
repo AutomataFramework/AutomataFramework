@@ -107,6 +107,32 @@ test('check compares registrations, validates the namespace and reports every di
     expect(result.said).toContain(name)
 })
 
+test('check explains how to label action parameters and give numeric values units', async () => {
+  const { cwd, write, add } = fixture()
+  add({ ...description('ink'), files: { module: 'main.ts' }, offers: { actions: ['ink.paint'] } })
+  const module = (label: string, fields: string) =>
+    write(
+      'extensions/ink/main.ts',
+      `import {z} from '${pathToFileURL(require.resolve('zod')).href}'
+    export default {name:'ink',build(engine){engine.actions({
+      name:'ink.paint',label:'${label}',params:z.strictObject({${fields}}),run(){return 'done'}
+    })}}`,
+    )
+  module(' ', 'size:z.number(), colour:z.string(), count:z.int().optional().meta({"x-automata":{label:"Count"}})')
+  const result = await asWritten(cwd, ['check'])
+  expect(result.code, result.said).toBe(1)
+  expect(result.said).toContain('ink.paint needs a label')
+  expect(result.said).toMatch(/size.*label/)
+  expect(result.said).toMatch(/size.*unit/)
+  expect(result.said).toContain('field(schema')
+  expect(result.said).toMatch(/colour.*label/)
+  expect(result.said).toMatch(/count.*unit/)
+  expect(result.said).toContain('unitless')
+  module('Paint', 'size:z.number().meta({"x-automata":{label:"Size",unit:"pixel"}})')
+  const fixed = await asWritten(cwd, ['check'])
+  expect(fixed.code, fixed.said).toBe(0)
+})
+
 test('the same extension steps precede config under dev, check and export, with CLI and MCP commands removed together', async () => {
   const { cwd, read, write, add } = fixture()
   const module = `import {appendFileSync} from 'node:fs'
@@ -167,7 +193,7 @@ test('target rules take the stricter choice and report all external edges, inclu
   const entry = {
     ...description('ink'),
     files: { module: 'ink.ts' },
-    offers: { kinds: ['paint'], components: ['inkTint'], state: ['ink:run'] },
+    offers: { kinds: ['paint'], components: ['inkTint'], state: ['ink:run'], shaders: ['ink.wash'] },
     targets: { web: 'strip', mobile: 'refuse' },
   } as const
   const on = new Map([['ink-tools', entry]])
@@ -176,7 +202,7 @@ test('target rules take the stricter choice and report all external edges, inclu
     extensionTargets: { web: { ink: 'refuse' }, mobile: { ink: 'strip' }, itch: { ink: 'strip' } },
     kinds: { paint: 'paint.json' },
     content: [{ kind: 'paint', id: 'blue', path: 'blue.json' }],
-    assets: [{ kind: 'image', id: 'brush', path: 'brush.png' }],
+    assets: [{ kind: 'image', id: 'brush', path: 'assets/extensions/ink/brush.png' }],
   } as unknown as Manifest
   const graph: ReferenceGraph = {
     format: 1,
@@ -189,7 +215,7 @@ test('target rules take the stricter choice and report all external edges, inclu
   const stripped = select('itch')
   expect(stripped.index).not.toContain('ink.ts')
   expect(stripped.manifest).toEqual({ extensions: [], kinds: {}, content: [], assets: [] })
-  expect(['paint.json', 'blue.json', 'brush.png'].every(stripped.omit)).toBe(true)
+  expect(['paint.json', 'blue.json', 'assets/extensions/ink/brush.png'].every(stripped.omit)).toBe(true)
   expect(select('desktop').index).toContain('ink.ts')
   const edges = [
     ...graph.edges,
@@ -206,7 +232,35 @@ test('target rules take the stricter choice and report all external edges, inclu
   expect(() => forTarget('itch', manifest, graph, on, new Map(), files)).toThrow(
     /gallery.json.*components.*inkTint[\s\S]*hud.json.*shows.*ink:run/,
   )
+  const references = new Map([
+    ['hud.json', { kind: 'hud', items: [{ of: 'game.ink:run.limit', gaps: { score: 'game.ink:run.points' } }] }],
+    ['wash.json', { kind: 'shader', source: 'ink.wash' }],
+  ] as const)
+  expect(() => forTarget('itch', manifest, graph, on, new Map(), references)).toThrow(
+    /hud.json.*of.*ink:run[\s\S]*hud.json.*gaps.*score.*ink:run[\s\S]*wash.json.*source.*ink.wash/,
+  )
   expect(extensionIndex(new Map([['./ink', { ...entry, needs: ['ink'] }]])).ok).toBe(false)
+})
+
+const imageEdge = (file: string, id: string) => ({ file, kind: 'image', id, path: ['picture'], found: true })
+
+test('stripping keeps game assets shared with an extension and drops its exclusive assets', () => {
+  const entry = { ...description('ink'), offers: { kinds: ['paint'] }, targets: { web: 'strip' } } as const
+  const spark = { kind: 'image', id: 'spark', path: 'assets/spark.png' }
+  const manifest = {
+    content: [{ kind: 'paint', id: 'blue', path: 'blue.json' }],
+    assets: [spark, { kind: 'image', id: 'brush', path: 'assets/brush.png' }],
+  } as unknown as Manifest
+  const graph: ReferenceGraph = {
+    format: 1,
+    nodes: [],
+    code: [],
+    edges: [imageEdge('blue.json', 'spark'), imageEdge('blue.json', 'brush'), imageEdge('scene.json', 'spark')],
+  }
+  const selection = forTarget('web', manifest, graph, new Map([['./ink', entry]]), new Map())
+  expect(selection.manifest).toMatchObject({ assets: [spark] })
+  expect(selection.omit(spark.path)).toBe(false)
+  expect(selection.omit('assets/brush.png')).toBe(true)
 })
 
 test('web strips the module and its files while itch packs the same game with the module', async () => {
@@ -235,9 +289,13 @@ test('web strips the module and its files while itch packs the same game with th
   expect(web.files.some((file: { path: string }) => file.path.endsWith('stamp.txt'))).toBe(false)
   for (const { path } of web.files) expect(read('dist/web/' + path)).not.toContain('visible-ink-marker')
   expect(JSON.parse(read('dist/web/automata.json')).extensionTargets).toBeUndefined()
-  const itch = unzipSync(readFileSync(JSON.parse(run('itch')).package.path))
-  expect(itch['assets/extensions/ink/stamp.txt']).toBeDefined()
-  expect(Object.values(itch).some((bytes) => new TextDecoder().decode(bytes).includes('visible-ink-marker'))).toBe(true)
+  const itch = JSON.parse(run('itch'))
+  expect(web.contentHash).toBe(itch.contentHash)
+  const archive = unzipSync(readFileSync(itch.package.path))
+  expect(archive['assets/extensions/ink/stamp.txt']).toBeDefined()
+  expect(Object.values(archive).some((bytes) => new TextDecoder().decode(bytes).includes('visible-ink-marker'))).toBe(
+    true,
+  )
   expect(read('extensions/index.ts')).toBe(index)
 
   add({ ...description('ink'), files: { module: 'main.ts' }, offers: { components: ['inkTint'] } })

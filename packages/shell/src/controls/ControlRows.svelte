@@ -1,4 +1,5 @@
 <script lang="ts">
+  import SwitchTrack from './SwitchTrack.svelte'
   import { getContext } from 'svelte'
   import { shape } from '../theme/shape.ts'
   import type { Host } from '../host/host.ts'
@@ -88,9 +89,7 @@
           onclick={() => host.setTap(row.id, !on, player)}
         >
           <span>{$t('holdTap')}</span>
-          <span class="sw {ui.switchSide}"
-            >{$t(on ? 'on' : 'off')}<span class="track {ui.track}"><span class="knob {ui.knob}"></span></span></span
-          >
+          <span class="sw {ui.switchSide}">{$t(on ? 'on' : 'off')}<SwitchTrack /></span>
         </button>
       {/if}
     </div>

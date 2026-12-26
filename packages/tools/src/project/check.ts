@@ -49,9 +49,8 @@ export const checkInput = z.object({
 
 type CheckInput = z.output<typeof checkInput>
 export async function inspectProject(input: CheckInput, io: Io, installed: readonly ToolModule[]) {
-  let config: Awaited<ReturnType<typeof configuration>>
+  const config = await configuration(io.cwd, installed)
   try {
-    config = await configuration(io.cwd, installed)
     await runBuilds(config.builds, context(io))
   } catch (error) {
     return fail([

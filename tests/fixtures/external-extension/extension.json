@@ -1,11 +1,30 @@
 {
   "format": 1,
   "id": "score",
+  "uid": "uid://6sopc9i4b1dl3",
   "kind": "extension",
   "label": "Survival score",
   "version": "1.0.0",
   "framework": "0.0.1",
-  "files": { "module": "./index.ts" },
-  "offers": { "kinds": ["scoreGoal"], "state": ["score:run"], "actions": ["score.bonus"] },
-  "flags": [{ "id": "score:stars", "label": "stars", "default": true }]
+  "files": {
+    "module": "./index.ts"
+  },
+  "offers": {
+    "kinds": [
+      "scoreGoal"
+    ],
+    "actions": [
+      "score.bonus"
+    ],
+    "state": [
+      "score:run"
+    ]
+  },
+  "flags": [
+    {
+      "id": "score:stars",
+      "label": "stars",
+      "default": true
+    }
+  ]
 }

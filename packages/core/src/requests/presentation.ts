@@ -35,8 +35,7 @@ export function filterAccess(player?: Renderer): FilterAccess {
   const access = { lessMotion: level > 0, lessFlashing: level === 2 }
   if (!player?.plan.presentationFlags.length) return access
   const settings = rendererHost(player).flags
-  const flags = Object.fromEntries(
-    player.plan.presentationFlags.map(({ id, default: fallback }) => [id, settings?.[id] ?? fallback]),
-  )
+  const flags: Record<string, boolean> = {}
+  for (const flag of player.plan.presentationFlags) flags[flag.id] = settings?.[flag.id] ?? flag.default
   return { ...access, flags }
 }

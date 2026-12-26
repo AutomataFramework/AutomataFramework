@@ -1,7 +1,13 @@
-import { openRenderOwner, programGeometry, setInputs, type RenderOwner } from '@automataframework/core/render'
+import {
+  openRenderOwner,
+  programGeometry,
+  quadCard,
+  quadState,
+  setInputs,
+  type RenderOwner,
+} from '@automataframework/core/render'
 import { BoxGeometry, Mesh, MeshBasicNodeMaterial, Scene } from 'three/webgpu'
 import { cameras, castRays, inside, layerThings } from '../../../core/tests/features/render/library-page.ts'
-import { spriteCard2D, spriteState2D } from '../../src/shaders/sprite-card.ts'
 import { white } from '../../src/renderer/pictures.ts'
 
 const width = 320
@@ -19,11 +25,7 @@ function strips(owner: RenderOwner) {
     region: things.flatMap(() => [0, 1]),
     tint: things.flatMap(({ colour }) => colour.map((value) => value / 255).concat(1)),
   })
-  const { material } = owner.programs.program(
-    spriteCard2D,
-    {},
-    { ...spriteState2D, depth: { test: true, write: false } },
-  )
+  const { material } = owner.programs.program(quadCard, {}, { ...quadState, depth: { test: true, write: false } })
   const mesh = new Mesh(geometry, material)
   mesh.frustumCulled = false
   return mesh
@@ -38,7 +40,7 @@ function pixelArt(owner: RenderOwner) {
     region: [0, 1],
     tint: [1, 1, 1, 1],
   })
-  const mesh = new Mesh(geometry, owner.programs.program(spriteCard2D, {}, spriteState2D).material)
+  const mesh = new Mesh(geometry, owner.programs.program(quadCard, {}, quadState).material)
   mesh.frustumCulled = false
   setInputs(mesh, { picture, transform: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] })
   return mesh

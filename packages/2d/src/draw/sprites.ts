@@ -1,7 +1,9 @@
-import type { Renderer } from '@automataframework/core'
+import { paintOf } from '../renderer/color.ts'
+import type { Renderer, QuadOptions } from '@automataframework/core'
 import { type Drawn2D, placeOf } from '../renderer/position.ts'
 import { nextSprite, started } from '../renderer/renderer.ts'
-import { upload, type Picture } from '../renderer/pictures.ts'
+import { spriteShader } from '../renderer/shader.ts'
+import { filtered, upload, type Picture } from '../renderer/pictures.ts'
 
 /**
  * Makes `source` (a canvas, an image or a bitmap) the picture called `id`. Pictures stay sharp when made bigger.
@@ -10,6 +12,7 @@ import { upload, type Picture } from '../renderer/pictures.ts'
 export function addTexture(renderer: Renderer, id: string, source: CanvasImageSource): void {
   const { textures, cells, cards } = started(renderer)
   const texture = upload(cards.owner, id, source, 'nearest')
+  textures.get(id)?.alternate?.destroy()
   textures.get(id)?.atlas.destroy()
   textures.set(id, texture)
   cells.delete(id)
@@ -56,15 +59,15 @@ function cell(renderer: Renderer, id: string, whole: Picture, n: number): Pictur
   return list[index]
 }
 
-type Options = { scale?: number; rotation?: number; flipX?: boolean; alpha?: number; frame?: number }
+export type SpriteOptions2D = QuadOptions & { scale?: number; rotation?: number }
 
-/** Draws the picture `id` with its top left corner at x, y. It turns and flips on its middle. */
-export function drawSprite2D(renderer: Renderer, id: string, thing: Drawn2D, options?: Options): void
-export function drawSprite2D(renderer: Renderer, id: string, x: number, y: number, options?: Options): void
+/** Draws the picture `id` at its pivot. Without a pivot the top left is at x, y and it turns on its middle. */
+export function drawSprite2D(renderer: Renderer, id: string, thing: Drawn2D, options?: SpriteOptions2D): void
+export function drawSprite2D(renderer: Renderer, id: string, x: number, y: number, options?: SpriteOptions2D): void
 export function drawSprite2D(
   renderer: Renderer,
   id: string,
-  ...args: [Drawn2D, (Options | undefined)?] | [number, number, (Options | undefined)?]
+  ...args: [Drawn2D, (SpriteOptions2D | undefined)?] | [number, number, (SpriteOptions2D | undefined)?]
 ): void {
   const options = (typeof args[1] === 'number' ? args[2] : args[1]) ?? {}
   const at =
@@ -78,20 +81,40 @@ export function drawSpriteAt(
   renderer: Renderer,
   id: string,
   { x, y, rotation, scale }: ReturnType<typeof placeOf>,
-  options: Options,
+  options: SpriteOptions2D,
 ) {
-  const whole = started(renderer).textures.get(id) ?? stand(renderer, id)
-  const texture = options.frame === undefined ? whole : cell(renderer, id, whole, options.frame)
+  const live = started(renderer)
+  const whole = live.textures.get(id) ?? stand(renderer, id)
+  const region = options.frame === undefined ? whole : cell(renderer, id, whole, options.frame)
+  const picture = filtered(live.cards.owner, whole, region, options.filter)
+  const density = options.pixelsPerUnit ?? 1
+  if (!(density > 0)) throw Error('Give pixelsPerUnit a positive value.')
+  const size = scale / density
+  const scaleX = options.flipX ? -size : size
+  const scaleY = options.flipY ? -size : size
+  const { pivot } = options
+  if (pivot) {
+    const across = (0.5 - pivot[0]) * picture.width * scaleX
+    const down = (0.5 - pivot[1]) * picture.height * scaleY
+    x += across * Math.cos(rotation) - down * Math.sin(rotation)
+    y += across * Math.sin(rotation) + down * Math.cos(rotation)
+  } else {
+    x += (picture.width * size) / 2
+    y += (picture.height * size) / 2
+  }
+  const paint = options.colour === undefined ? undefined : paintOf(options.colour, live.palette)
   nextSprite(
     renderer,
-    texture,
-    x + (texture.width * scale) / 2,
-    y + (texture.height * scale) / 2,
-    options.flipX ? -scale : scale,
-    scale,
+    picture,
+    x,
+    y,
+    scaleX,
+    scaleY,
     rotation,
-    0xffffff,
-    options.alpha ?? 1,
+    paint?.tint,
+    (options.alpha ?? 1) * (paint?.alpha ?? 1),
+    options,
+    options.shader ? spriteShader(renderer, options.shader, options.params) : undefined,
   )
-  started(renderer).counter.count('sprite')
+  live.counter.count('sprite')
 }

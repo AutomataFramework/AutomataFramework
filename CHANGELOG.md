@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-25j · Shared sprite quads and clips
+
+- Set a pivot, flip either axis, tint, choose a filter or cutout, change scale with `pixelsPerUnit`, and order [2D sprites](packages/2d/README.md#draw-a-sprite-at-its-feet). Supply a material shader and its parameters for custom colour.
+- Add `spriteStyle2D` beside `sprite2D` to save the new options. Existing sprites keep their six fields.
+- Play a `clip2D` with `playClip2D` and read its current picture with `clipPicture2D` from core or 2d.
+
+<!-- Public API: 7bd4735496f83fc0fe65c9a89101e3f1897445effeff2a30bb86c16212d8c4dc -->
+
 ### Journal glyphs and theme fonts
 
 - Use a text glyph such as `◇` for a journal find without listing an image asset.

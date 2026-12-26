@@ -129,7 +129,7 @@ export async function sample2D(
 }
 
 export const games2D = ['starter/', ''] as const
-export const stageFile = 'packages/2d/src/renderer/pipelines.json'
+export const stageFile = 'packages/core/src/render/quads/pipelines.json'
 export async function recordPipelines(directory: string) {
   const browser = await chromium.launch(chromium3DLaunchOptions())
   const server = await serve(directory)

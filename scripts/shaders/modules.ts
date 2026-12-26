@@ -12,7 +12,7 @@ import {
   type TextureFormat,
 } from '../../packages/core/src/render.ts'
 import { automataLook } from '../../packages/3d/src/shaders/plain/automata.ts'
-import { spriteCard2D, spriteState2D } from '../../packages/2d/src/shaders/sprite-card.ts'
+import { quadCard, quadState } from '../../packages/core/src/render/shaders/quad-card.ts'
 import { plainCard } from '../../packages/3d/src/shaders/plain/card.ts'
 import { plainLook } from '../../packages/3d/src/shaders/plain/look.ts'
 import { plainMesh } from '../../packages/3d/src/shaders/plain/mesh.ts'
@@ -74,7 +74,7 @@ const modules: Record<string, Module> = {
   targetWriter: { source: targetWriter, targets: surface, geometry: () => 'screen' },
   automataLook: { source: automataLook, ...step },
   plainLook: { source: plainLook, ...step },
-  spriteCard2D: { source: spriteCard2D, targets: [], geometry: () => 'sprite2D', state: spriteState2D },
+  quadCard: { source: quadCard, targets: [], geometry: () => 'sprite2D', state: quadState },
   plainCard: { source: plainCard, targets: surface, geometry: () => 'card' },
   plainScene: { source: plainScene, targets: surface, geometry: () => 'mesh' },
   plainMesh: {

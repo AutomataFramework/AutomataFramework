@@ -1,6 +1,7 @@
 import { validateData } from '../lib/validate.ts'
 import type { Entity } from 'koota'
 import type {
+  Subject,
   EffectKey,
   EventKey,
   Impact,
@@ -67,8 +68,15 @@ export function event<Payload>(name: string): EventKey<Payload> {
 export function observe<Payload>(key: EventKey<Payload>, run: Observer<Payload>['run']): Observer<Payload> {
   return Object.freeze({ event: key, run })
 }
+export type ClipMarker = { entity: Entity; clip: string; marker: string; name: string; data?: Json }
+export type EffectorVisit = { effector: string; subject: Subject; player?: number }
 /** The built-in events. A game declares its own with `event<Impact>('door-slam')`. */
 export const Events = Object.freeze({
+  effectorEntered: event<EffectorVisit>('effectorEntered'),
+  effectorLeft: event<EffectorVisit>('effectorLeft'),
+  interacted: event<{ target: string; option: string; subject: Subject; player?: number }>('interacted'),
+  clipMarker2D: event<ClipMarker>('clipMarker2D'),
+  clipMarker3D: event<ClipMarker>('clipMarker3D'),
   teleported: event<void>('teleported'),
   entityAdded: event<{ entity: Entity }>('entityAdded'),
   /** Its traits are gone by now, so the entity only says which one it was. */

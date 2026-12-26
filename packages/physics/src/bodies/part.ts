@@ -4,7 +4,20 @@ import { liveWorld, type Character3D } from '../world/world.ts'
 import { floatingSchema3D, movementSchema3D } from '../world/movement.ts'
 import type { PhysicsSource } from '../world/world.ts'
 import { loadSnapshot, snapshot } from '../shared/snapshot.ts'
-import { kind, hostOf, group, sharedObject, type Module, type Simulation } from '@automataframework/core'
+import { setShapeEnabled3D } from './bodies.ts'
+import {
+  action,
+  sceneActionParams,
+  effectorForces,
+  scale3D,
+  ticksPerSecond,
+  kind,
+  hostOf,
+  group,
+  sharedObject,
+  type Module,
+  type Simulation,
+} from '@automataframework/core'
 import type { PhysicsEngine3D } from '../world/engine.ts'
 import { physics3D, type PhysicsSettings3D } from '../world/settings.ts'
 import { type WorldSnapshot, restoreWorld, saveWorld, startWorld, stepWorld, stopWorld } from '../world/world.ts'
@@ -46,7 +59,31 @@ const savedWorld = snapshot.extend({ characters: z.record(z.string(), character)
 export type SavedPhysics3D = WorldSnapshot &
   TouchState & { format: 1; characters?: Record<string, Character3D>; movementFiles?: Record<string, string> }
 
-function tick(source: PhysicsSource) {
+function switchCollider(simulation: Simulation, { body, shape, enabled }: z.infer<typeof sceneActionParams.collider>) {
+  setShapeEnabled3D(simulation, body, shape, enabled)
+}
+const collider = action({
+  name: 'collider',
+  label: 'Set collider',
+  params: sceneActionParams.collider,
+  run(simulation, params) {
+    switchCollider(simulation, params)
+    return 'done'
+  },
+  finish: switchCollider,
+})
+
+function tick(source: Simulation) {
+  const forces = effectorForces(source, '3D', 'bodies')
+  if (forces) {
+    const live = liveWorld(source)
+    for (const id of [...live.bodies.keys()].toSorted()) {
+      const body = live.world.getRigidBody(live.bodies.get(id)!)
+      if (!body.isDynamic()) continue
+      const force = forces(body.translation(), body.linvel())
+      if (force.x || force.y || force.z) body.applyImpulse(scale3D(force, 1 / ticksPerSecond), true)
+    }
+  }
   stepWorld(source)
   finishWalks(liveWorld(source))
   stepTouches(source)
@@ -95,6 +132,7 @@ export function physicsModule3D(
     name: 'physics3D',
     build(target) {
       target
+        .actions(collider)
         .kinds(movement)
         .shared(world)
         .systems({ onTick: [group('physics3D', [tick], { phase: 'physics' })] })

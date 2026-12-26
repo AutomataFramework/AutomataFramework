@@ -25,6 +25,13 @@ export const area = z.discriminatedUnion('kind', [
   }),
   z.strictObject({ kind: type(['win', 'final']), goal: field(name, { label: 'Goal' }), fair }),
 ])
+const area2D = z.discriminatedUnion('kind', [
+  area.options[1],
+  area.options[2],
+  area.options[3],
+  area.options[4],
+  area.options[5].extend({ kind: type(['win']) }),
+])
 export function areaWithSize(size2D: z.ZodType) {
-  return z.union(area.options.map((option) => option.extend({ size2D })))
+  return z.union(area2D.options.map((option) => option.extend({ size2D })))
 }

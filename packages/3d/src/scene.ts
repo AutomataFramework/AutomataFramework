@@ -75,3 +75,17 @@ export {
 } from './scene/loops.ts'
 
 export { cameraFades3D, type CameraDirector3D, cameraRig3D, useCamera3D, releaseCamera3D } from './camera-rig/rig.ts'
+export {
+  animation3D,
+  type AnimationFile3D,
+  playAnimation3D,
+  setAnimation3D,
+  clipMarker3D,
+} from '@automataframework/core'
+export {
+  type Effector3D,
+  type EffectorShape3D,
+  setEffector3D,
+  addEffectorEffect3D,
+  type Interact3D,
+} from '@automataframework/core'

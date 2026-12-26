@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-28 · Animation and scene interactions
+
+- Start [sprite states](docs/examples/animation2D.json) with `playAnimation2D` on a stage or world sprite. Start [joint states](docs/examples/animation3D.json) with `playAnimation3D` on a figure. Set parameters in code or with the `animation` action. Both fire clip markers on game ticks. Filter markers by `target` to follow one actor. An `afterEnd` transition fires the remaining markers before the new clip starts.
+- Give a scene object an effector or interaction options. Rules can check `inside` and listen for `effectorEntered`, `effectorLeft` and `interacted`. The physics action `collider` accepts a shape index or `all`.
+- Use `textCues3D` and `markerCues3D` from `@automataframework/characters-3d` to turn subtitles or a sound's `mouth` list into speech cues.
+
+<!-- Public API: 90eacee2ae9ee16c2dd343ce30a203b4f7567f3eb4bd530d9d8442fdae41e895 -->
+
 ### A-30a · Inspect a play and start from a test state
 
 - Add `developModule()` in development to seek, step and inspect a game. In Node, open a recording with `createTimeTravel`. Call `listenToRules` before reading `ruleTraces` outside the tool.

@@ -1,6 +1,7 @@
 import type { ModuleOptions2D } from './options.ts'
 import {
   coreKinds,
+  stepClips2D,
   sceneActions,
   sceneLighting,
   doorAction,
@@ -72,6 +73,7 @@ export function module2D(options: ModuleOptions2D = {}): Module {
           coreKinds.emitter,
           coreKinds.pipelines,
           coreKinds.clip2D,
+          coreKinds.animation2D,
           ...(names.length ? [coreKinds.shader] : []),
         )
         .traits(sprite2D, shape2D, label2D, spriteStyle2D, plane2D)
@@ -86,7 +88,11 @@ export function module2D(options: ModuleOptions2D = {}): Module {
         .shared(sceneLighting, stage2D, stageCards2D, cameraState2D, tileBlocks, ...(subjects?.keys ?? []))
         .subjects(...(subjects ? [subjects.finder] : []))
         .systems({
-          onTick: scene ? [group('camera 2D', [follow], { phase: 'late' })] : [],
+          onTick: [
+            ...(subjects ? [group('gameplay 2D', [subjects.tick], { phase: 'late' as const })] : []),
+            group('clips 2D', [stepClips2D], { phase: 'late' }),
+            ...(scene ? [group('camera 2D', [follow], { phase: 'late' as const })] : []),
+          ],
           onPrepare: [
             group('begin 2D', [(simulation, renderer) => prepare(simulation, renderer, options.scene)], {
               before: ['*'],

@@ -1,6 +1,9 @@
 import { setShapeEnabled2D } from '../bodies-2d/bodies.ts'
 import {
   doorChanged,
+  effectorForces,
+  scale2D,
+  ticksPerSecond,
   type Module,
   type Simulation,
   group,
@@ -48,6 +51,18 @@ const savedWorld = base.extend({ characters: z.record(z.string(), character).opt
 export type SavedPhysics2D = z.output<typeof base> & {
   characters?: Record<string, FloatingCapsule2D>
   movementFiles?: Record<string, string>
+}
+
+function applyForces(simulation: Simulation) {
+  const forces = effectorForces(simulation, '2D', 'bodies')
+  if (!forces) return
+  const live = liveWorld2D(simulation)
+  for (const id of [...live.bodies.keys()].toSorted()) {
+    const body = live.world.getRigidBody(live.bodies.get(id)!)
+    if (!body.isDynamic()) continue
+    const force = forces(scale2D(body.translation(), live.pixelsPerMetre), body.linvel())
+    if (force.x || force.y) body.applyImpulse(scale2D(force, 1 / ticksPerSecond), true)
+  }
 }
 
 function save(source: PhysicsSource): SavedPhysics2D {
@@ -114,7 +129,7 @@ export function physicsModule2D(
               if (scene) addSceneBodies2D(simulation, scene)
             },
           ],
-          onTick: [group('physics2D', [stepWorld2D], { phase: 'physics' })],
+          onTick: [group('physics2D', [applyForces, stepWorld2D], { phase: 'physics' })],
         })
     },
   }

@@ -38,3 +38,17 @@ export type { Terrain2D } from './scene/terrain-rules.ts'
 export { type Tilemap2D, tilemap2D } from './scene/tilemap.ts'
 export { type CameraRequest2D, type CameraDirector2D, cameraRig2D, useCamera2D, releaseCamera2D } from './camera/rig.ts'
 export { drawTilemap2D } from './draw/tiles.ts'
+export {
+  animation2D,
+  type AnimationFile2D,
+  playAnimation2D,
+  setAnimation2D,
+  clipMarker2D,
+} from '@automataframework/core'
+export {
+  type Effector2D,
+  type EffectorShape2D,
+  setEffector2D,
+  addEffectorEffect2D,
+  type Interact2D,
+} from '@automataframework/core'

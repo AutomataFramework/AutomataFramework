@@ -151,11 +151,13 @@ export function setBodyGravityScale3D(source: PhysicsSource, id: string, scale: 
   delete liveWorld(source).saved
 }
 
-export function setShapeEnabled3D(source: PhysicsSource, id: string, shape: number, enabled: boolean) {
+export function setShapeEnabled3D(source: PhysicsSource, id: string, shape: number | 'all', enabled: boolean) {
   const body = bodyOf(source, id)
-  if (!Number.isInteger(shape) || shape < 0 || shape >= body.numColliders())
+  if (shape === 'all') {
+    for (let index = 0; index < body.numColliders(); index++) body.collider(index).setEnabled(enabled)
+  } else if (!Number.isInteger(shape) || shape < 0 || shape >= body.numColliders())
     throw new Error(`Choose an existing shape on body "${id}".`)
-  body.collider(shape).setEnabled(enabled)
+  else body.collider(shape).setEnabled(enabled)
   delete liveWorld(source).saved
 }
 

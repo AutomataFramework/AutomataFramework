@@ -74,14 +74,15 @@ test('module2D brackets game and module drawings and registers the picture trait
     })
     .build()
   expect(plan.kinds.has('emitter')).toBe(true)
-  expect([...plan.traits.keys()].slice(0, 5)).toEqual([
+  expect([...plan.traits.keys()].slice(0, 6)).toEqual([
     'position2D',
     'subjectName',
     'inScene',
     'runningScene',
     'playingClip2D',
+    'animationPlayback',
   ])
-  expect([...plan.traits.values()].slice(5)).toEqual([sprite2D, shape2D, label2D, spriteStyle2D, plane2D])
+  expect([...plan.traits.values()].slice(6)).toEqual([sprite2D, shape2D, label2D, spriteStyle2D, plane2D])
   expect(plan.order.onPrepare).toEqual(['begin 2D', 'floor', 'draw entities 2D', 'clouds'])
   expect(plan.order.onDraw).toEqual(['overlay', 'text', 'present 2D'])
 })

@@ -1,26 +1,11 @@
+import { inside } from '../gameplay/volumes.ts'
+import { compare } from '../numbers/compare.ts'
 import { subjectDistance } from '../game-actions/near.ts'
-import type { RuleCondition, WrittenCondition } from '../rule-content/schema.ts'
+import type { WrittenCondition } from '../rule-content/schema.ts'
 import type { ConditionTrace } from '../world/host.ts'
 import type { RuleEvent } from '../engine/types.ts'
 import { flagOf, itemCountOf, qualityOf } from './memory.ts'
 import type { WorldStateFile } from '../rule-content/world.ts'
-
-type Quality = Extract<RuleCondition, { type: 'quality' }>
-function compare(found: number | boolean, { is, value }: Quality | Omit<Quality, 'id'>) {
-  if (is === '==') return found === value
-  if (is === '!=') return found !== value
-  if (typeof found !== 'number' || typeof value !== 'number') return false
-  switch (is) {
-    case '>=':
-      return found >= value
-    case '>':
-      return found > value
-    case '<=':
-      return found <= value
-    case '<':
-      return found < value
-  }
-}
 
 export function evaluate<Subject>(
   event: RuleEvent<Subject>,
@@ -41,6 +26,10 @@ export function evaluate<Subject>(
         const of = test.of.map(trace)
         const passed = test.type === 'all' ? of.every((one) => one.passed) : of.some((one) => one.passed)
         return { id, of, passed }
+      }
+      case 'inside': {
+        const passed = !!event.view && inside(event.view, test.who, test.effector, event.player)
+        return { id, passed, found: passed, needed: true }
       }
       case 'near': {
         const found = event.view && subjectDistance(event.view, test.who, test.target, event.player)

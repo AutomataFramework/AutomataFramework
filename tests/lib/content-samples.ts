@@ -1,7 +1,13 @@
-// One valid file for each kind that no game of the repository uses.
+// Extra valid files for kinds with few examples in the repository.
 const position2D = { x: 8, y: 0 }
 const icon = 'coin'
+const animation = (clip: string) => ({
+  parameters: {},
+  layers: [{ id: 'body', start: 'ready', states: [{ id: 'ready', clip, speed: 2 }], transitions: [] }],
+})
 const samples = {
+  animation2D: animation('sprint'),
+  animation3D: animation('bow'),
   physics2D: { pixelsPerMetre: 24, gravity2D: { x: 0, y: 180 }, layers: ['world', 'coins'] },
   messages: { play: 'Play', coins: [{ match: { 'count=one': 'One coin', 'count=other': '{count} coins' } }] },
   messageNotes: { texts: { open: { context: 'Open, as a verb, on a door' }, coins: { plurals: 'count' } } },

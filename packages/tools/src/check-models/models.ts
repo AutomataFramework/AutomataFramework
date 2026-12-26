@@ -57,6 +57,7 @@ export async function modelProblems(cwd: string, value: Manifest, lineOf: (path:
     'figure3D',
     'pose3D',
     'clip3D',
+    'animation3D',
   ]
     .map((kind) => ({ kind, index: entries.findIndex((entry) => entry?.kind === kind) }))
     .filter(({ index }) => index >= 0)

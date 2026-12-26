@@ -4,7 +4,7 @@ import {
   feelParticles,
   particlesAt2D,
   type QuadOptions,
-  clipPicture2D,
+  clipPictures2D,
   type SimulationView,
   type TraitDefinition,
   type PrepareSystem,
@@ -62,12 +62,13 @@ function drawEntity(simulation: SimulationView, renderer: Renderer, entity: Enti
   const picture = entity.get(sprite2D)
   if (picture !== undefined) {
     const at = placeOf(renderer, entity, () => entity.get(sprite2D))
-    drawSpriteAt(renderer, clipPicture2D(simulation, entity) ?? picture.id, at, {
-      ...entity.get(spriteStyle2D),
-      flipX: picture.flipX,
-      alpha: picture.alpha,
-      ...(picture.frame >= 0 ? { frame: picture.frame } : {}),
-    })
+    for (const frame of clipPictures2D(simulation, entity, picture.id))
+      drawSpriteAt(renderer, frame, at, {
+        ...entity.get(spriteStyle2D),
+        flipX: picture.flipX,
+        alpha: picture.alpha,
+        ...(picture.frame >= 0 ? { frame: picture.frame } : {}),
+      })
   }
   const words = entity.get(label2D)
   if (words !== undefined) {

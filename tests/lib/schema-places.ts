@@ -25,6 +25,7 @@ export const formsOf = ({ options = [], innerType, in: input, out, left, right }
 export const whole = new Set([
   'commands',
   'words',
+  'comparisons',
   'vector2D',
   'vector3D',
   'rotation3D',

@@ -2,6 +2,7 @@ import { spriteComponent, sortingLayers } from './sprite.ts'
 import {
   type ContentKind,
   sceneFields,
+  gameplay3D,
   changeFields,
   contentValue,
   envelope,
@@ -85,6 +86,7 @@ function explain(issue: zod.core.$ZodIssue, file: unknown) {
 }
 export function sceneKind3D(options: Options = {}): ContentKind<Scene3D> {
   const components = {
+    ...gameplay3D,
     sprite3D: spriteComponent,
     material3D: materialComponent,
     ...options.components,
@@ -104,6 +106,7 @@ export function sceneKind3D(options: Options = {}): ContentKind<Scene3D> {
 }
 export function prefabKind3D(options: Options = {}): ContentKind<Prefab3D> {
   const components = {
+    ...gameplay3D,
     sprite3D: spriteComponent,
     material3D: materialComponent,
     ...options.components,

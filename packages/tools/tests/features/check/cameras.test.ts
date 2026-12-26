@@ -79,7 +79,7 @@ for (const [block, field, value] of [
   })
 }
 
-test('a format 3 rig notes inactive presentation settings without failing check', async () => {
+test('a format 3 rig accepts camera parts without an inactive settings note', async () => {
   const { root, file } = game()
   try {
     writeFileSync(
@@ -95,7 +95,7 @@ test('a format 3 rig notes inactive presentation settings without failing check'
     )
     const result = await cli(root, ['check'])
     expect(result.code, result.said).toBe(0)
-    expect(result.said).toContain('simulation pose unchanged')
+    expect(result.said).not.toContain('simulation pose unchanged')
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

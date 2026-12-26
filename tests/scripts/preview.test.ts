@@ -121,7 +121,7 @@ function expectNoDevicePreview(folder: string) {
 
 function expectNoNavigationBaker(modules: Set<string>) {
   expect(modules.size).toBeGreaterThan(0)
-  expect([...modules].filter((id) => /\/node_modules\/(navcat|math)\//.test(id))).toEqual([])
+  expect([...modules].filter((id) => /\/node_modules\/navcat\//.test(id))).toEqual([])
 }
 
 describe('buildStarter', () => {
@@ -138,6 +138,7 @@ describe('buildStarter', () => {
     const modules = new Set<string>()
     await buildStarter(to, 'template', modules)
     expectNoNavigationBaker(modules)
+    expect([...modules].filter((id) => /\/node_modules\/(@pmndrs\/klipp|math)\//.test(id))).toEqual([])
     expect([...modules].some((id) => id.endsWith('/core/src/render/shaders/quad-card.ts'))).toBe(true)
     expect([...modules].filter((id) => id.includes('/packages/3d/src/shaders/'))).toEqual([])
     expectNoDevicePreview(to)

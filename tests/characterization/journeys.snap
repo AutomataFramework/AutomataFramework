@@ -295,6 +295,7 @@
   "core/tests/features/render/shaders.spec.ts / webgpu: the grade of a whole picture is within one level, and grain stays in its bounds",
   "core/tests/features/render/shaders.spec.ts / webgpu: the tone curve is within one level of its reference",
   "core/tests/features/world/world.spec.ts / a game with 200 entities replays to the same hash ten times in Chromium, the same hash as in Node",
+  "examples-3d/camera/tests/camera.spec.ts / A-26b follow rig fades the timber post and shortens the arm at the west wall",
   "examples-3d/camera/tests/camera.spec.ts / RST-99: camera hides unbound hints but keeps Drag in Controls",
   "examples-3d/camera/tests/camera.spec.ts / wide arm sweeps behind both rows of occluders / RST-13, RST-34 walk past trees on WebGPU in camera",
   "examples-3d/camera/tests/camera.spec.ts / wide arm sweeps behind both rows of occluders / RST-13, RST-34, RST-67, RST-68 walk past props in camera",

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### A-26b · Opt in to camera drawing
+
+- Name a body, aim or extension in a format 3 [camera rig](packages/3d/README.md#draw-a-camera-rig) to use damped following, a rail, zoom or confinement. Saved poses and movement still use the simulation’s numbers.
+- Pass `cameraQuery3D` to `module3D` for collision and wall fades on the drawn pose. Use `drawnCameraFades3D(renderer)` for custom materials. Read the last camera impulse with `feelShake(renderer)`. Reduced motion suppresses the impulse and noise.
+
+<!-- Public API: fc748037e3b691b452afbe8929fcd5205d81ea9d8f639e1fb13c2d5e4295d32c -->
+
 ### A-29 - Pick a visible object or editor handle
 
 - Use `renderer.shared(picking).at(x, y)` in canvas CSS pixels. Pass a pane id for a pane-local pick. Shell controls and gizmos take priority over objects and ground.

@@ -189,13 +189,22 @@ for (const look of ['modern', 'vintage']) {
   })
 }
 
-test('K-63 the builder and navcat resolve the same exact math version', () => {
+test('K-63 the camera adapter, builder and navcat share one exact math version', () => {
+  expect(dependencies('3d')['@pmndrs/klipp']).toBe('0.20.1')
   expect(dependencies('build-3d')).toMatchObject({ navcat: '0.5.0', math: '0.2.0' })
-  const lock = readFileSync(join(packages, '../pnpm-lock.yaml'), 'utf8')
-  const versions = new Set(lock.match(/^ {2}'?(?:navcat|math)@[^:'(]+/gm))
-  expect([...versions]).toEqual(['  math@0.2.0', '  navcat@0.5.0'])
-  expect(lock).toMatch(/^overrides:\s+math: 0\.2\.0$/m)
-  expect(lock).toMatch(/^  navcat@0\.5\.0[^:]*:\s+dependencies:\s+math: 0\.2\.0$/m)
+  const lock = Bun.YAML.parse(readFileSync(join(packages, '../pnpm-lock.yaml'), 'utf8')) as {
+    overrides: Record<string, string>
+    packages: Record<string, unknown>
+    snapshots: Record<string, { dependencies?: Record<string, string> }>
+  }
+  expect(lock.overrides.math).toBe('0.2.0')
+  const expected = ['@pmndrs/klipp@0.20.1', 'math@0.2.0', 'navcat@0.5.0']
+  for (const group of [lock.packages, lock.snapshots]) {
+    const keys = Object.keys(group).filter((key) => /^(@pmndrs\/klipp|navcat|math)@/.test(key))
+    expect(keys.map((key) => key.split('(')[0]).toSorted()).toEqual(expected)
+  }
+  for (const [key, snapshot] of Object.entries(lock.snapshots))
+    if (/^(@pmndrs\/klipp|navcat)@/.test(key)) expect(snapshot.dependencies?.math, key).toBe('0.2.0')
 })
 
 test('one exact version of three serves every package that draws', () => {

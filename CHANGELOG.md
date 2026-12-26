@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-25l - Floating characters in 2D and 3D
+
+- [Walk and jump in 2D](packages/physics/README.md#walk-and-jump-in-2d) or switch to top-down movement. Both dimensions share jump timing on the gameplay clock.
+- Add `characterController2D` or `characterController3D` to a scene object. Physics saves its jump and stride progress and triggers jump, landing and footstep events.
+- Set a positive `stepDistance` to change stride length. Existing 3D saves without scene characters keep their layout.
+
+<!-- Public API: 87b473c6c83fa3dfcf11e814aeb9540a66f42fb1e6048aacde433c00c52b93e0 -->
+
 ### A-25d · Opt-in 2D physics and shared body types
 
 - [Drop a crate in 2D](packages/physics/README.md#drop-a-crate-in-2d) with `@automataframework/physics/2d`. Query surfaces and sensors, merge solid tiles and restore a running world from a save.

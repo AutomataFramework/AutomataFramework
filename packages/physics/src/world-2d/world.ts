@@ -1,5 +1,5 @@
 import Rapier from '@dimforge/rapier2d-deterministic-compat'
-import { type SimulationHost, type Simulation, scale2D, ticksPerSecond } from '@automataframework/core'
+import { type SimulationHost, type Simulation, gameTick, scale2D, ticksPerSecond } from '@automataframework/core'
 import type { Scene2D } from '@automataframework/2d'
 import {
   physicsHost,
@@ -10,7 +10,12 @@ import {
 } from '../shared/snapshot.ts'
 import { nextTouches, type TouchState, type PhysicsTouch } from '../shared/touches.ts'
 import { physics2D, type PhysicsSettings2D } from './settings.ts'
+import { roster, type Roster, finishWalks } from '../shared/characters.ts'
+import type { FloatingCapsule2D } from './movement.ts'
 
+// Solver membership is independent of the game's sixteen collision layers.
+export const characterGroup = 0x0002fffe
+export const floorGroup = 0x0001fffd
 const worlds = Symbol('2D worlds')
 export type PhysicsEngine2D = { [worlds]: number }
 export async function loadPhysics2D(): Promise<PhysicsEngine2D> {
@@ -20,18 +25,21 @@ export async function loadPhysics2D(): Promise<PhysicsEngine2D> {
 export const physicsStats2D = (engine: PhysicsEngine2D) => ({ worlds: engine[worlds] })
 
 const key = Symbol('physics2D')
-type LiveWorld2D = Handles & {
-  world: Rapier.World
-  engine: PhysicsEngine2D
-  layers: string[]
-  pixelsPerMetre: number
-  oneWay: Set<string>
-  overlaps: TouchState
-  content: Simulation['content']
-  scene: Map<string, string>
-  maps: readonly string[]
-  planes: Scene2D['planes']
-}
+type LiveWorld2D = Handles &
+  Roster<FloatingCapsule2D> & {
+    world: Rapier.World
+    engine: PhysicsEngine2D
+    layers: string[]
+    pixelsPerMetre: number
+    oneWay: Set<string>
+    hasCapsule: boolean
+    overlaps: TouchState
+    now: () => number
+    content: Simulation['content']
+    scene: Map<string, string>
+    maps: readonly string[]
+    planes: Scene2D['planes']
+  }
 function slot(source: PhysicsSource) {
   return physicsHost(source) as SimulationHost & { [key]?: LiveWorld2D }
 }
@@ -47,6 +55,7 @@ export function startWorld2D(simulation: Simulation, engine: PhysicsEngine2D, se
   world.timestep = 1 / ticksPerSecond
   stopWorld2D(own)
   own[key] = {
+    ...roster<FloatingCapsule2D>(),
     world,
     engine,
     layers,
@@ -55,7 +64,9 @@ export function startWorld2D(simulation: Simulation, engine: PhysicsEngine2D, se
     colliders: new Map(),
     grounds: new Map(),
     oneWay: new Set(),
+    hasCapsule: false,
     overlaps: { inside: [], touches: [] },
+    now: () => gameTick(simulation),
     content: simulation.content,
     planes: undefined,
     scene: new Map(),
@@ -78,6 +89,7 @@ export function stepWorld2D(source: PhysicsSource) {
   const { world, bodies } = live
   world.step()
   delete live.saved
+  finishWalks(live)
   live.overlaps = nextTouches(bodies, live.overlaps.inside, (handle, hit) => {
     const body = world.getRigidBody(handle)
     for (let index = 0; index < body.numColliders(); index++) {
@@ -112,5 +124,8 @@ export function restoreWorld2D(source: PhysicsSource, saved: WorldSnapshot & Tou
     Rapier.World.fromRaw,
   )
   live.oneWay = new Set(saved.oneWay)
+  live.hasCapsule = [...live.colliders.values()].some(
+    (handle) => live.world.getCollider(handle).solverGroups() === characterGroup,
+  )
   live.overlaps = { inside: saved.inside, touches: saved.touches }
 }

@@ -404,6 +404,7 @@
   "examples-3d/world/tests/world.spec.ts / RST-19, RST-67, RST-68 cross the harbour and return on webgpu",
   "physics/tests/journeys/physics.spec.ts / a stack on a tilemap replays and rolls back to the Node hash",
   "physics/tests/journeys/physics.spec.ts / falling boxes settle on the floor and keep their owners",
+  "physics/tests/journeys/physics.spec.ts / side view and top down replay the same recorded runs as Node",
   "sample-3d/tests/journeys/figure.spec.ts / G3D-13 and G3D-14 keeper surfaces agree and the recording replays in Node",
   "sample-3d/tests/journeys/walk.spec.ts / G3D-8 walk the quay and look around",
   "shell/tests/features/access/tones.spec.ts / the shell cue keeps both pitches, timing, gain envelope and left pan",

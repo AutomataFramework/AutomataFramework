@@ -335,6 +335,10 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Settle a spring with adjustable bounce | `packages/core/tests/features/maths/spring.test.ts` | "PHY-27 spring settles, bounces and repeats bit for bit" |
 | Ride a moving platform | `packages/physics/tests/features/bodies/position.test.ts` | "a position-driven platform carries a crate in 3D" |
 | Hover over ramps and steps with a floating capsule | `packages/physics/tests/features/floating-capsule/hover.test.ts` | "PHY-31 slope follows the ramp and the nearest ray chooses the upper step" |
+| Replay side-view and top-down movement | `packages/physics/tests/journeys/physics.spec.ts` | "side view and top down replay the same recorded runs as Node" |
+| Ride a one-way platform and drop through | `packages/physics/tests/features/characters/side.test.ts` | "three rays carry a rider, then drop through the one-way lift on tick 30" |
+| Count strides and keep the remainder on rollback | `packages/physics/tests/features/characters/scene.test.ts` | "ticks and repeats each step after rollback" |
+| Stop a pushed crate in zero gravity | `packages/physics/tests/features/characters/crates.test.ts` | "a top-down push ends at tick 36 and damping stops the crate within 240 more ticks" |
 | Accelerate, sprint and steer a capsule | `packages/physics/tests/features/movement/movement.test.ts` | "PHY-36 accelerate, stop, sprint and steer in the air" |
 | Walk and jump with Keeper through the sector course | `packages/examples-3d/capsule/tests/replay.spec.ts` | "PHY-41 walk and jump by stick and replay the capsule course" |
 | Walk through a 3D world and open its map | `packages/worlds/tests/journeys/world.spec.ts` | "PHY-79 walk the quay to the gate and open the harbour map" |

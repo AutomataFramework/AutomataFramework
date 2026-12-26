@@ -1400,6 +1400,16 @@ exports[`prefab3D editor schema 1`] = `
                       "label": "Never turns",
                     },
                   },
+                  "movedBy": {
+                    "enum": [
+                      "velocity",
+                      "position",
+                    ],
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Moved by",
+                    },
+                  },
                   "shapes": {
                     "items": {
                       "oneOf": [
@@ -2316,9 +2326,11 @@ exports[`prefab3D editor schema 1`] = `
                   },
                   "type": {
                     "enum": [
+                      "static",
+                      "rigidbody",
+                      "kinematic",
                       "fixed",
                       "dynamic",
-                      "kinematic",
                     ],
                     "type": "string",
                     "x-automata": {
@@ -2355,6 +2367,20 @@ exports[`prefab3D editor schema 1`] = `
                   "type",
                   "shapes",
                 ],
+                "type": "object",
+              },
+              "characterController3D": {
+                "additionalProperties": false,
+                "properties": {
+                  "movement": {
+                    "minLength": 1,
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Movement",
+                      "reference": "movement3D",
+                    },
+                  },
+                },
                 "type": "object",
               },
               "lamp3D": {
@@ -3567,6 +3593,16 @@ exports[`prefab3D editor schema 1`] = `
                             "label": "Never turns",
                           },
                         },
+                        "movedBy": {
+                          "enum": [
+                            "velocity",
+                            "position",
+                          ],
+                          "type": "string",
+                          "x-automata": {
+                            "label": "Moved by",
+                          },
+                        },
                         "shapes": {
                           "items": {
                             "oneOf": [
@@ -4483,9 +4519,11 @@ exports[`prefab3D editor schema 1`] = `
                         },
                         "type": {
                           "enum": [
+                            "static",
+                            "rigidbody",
+                            "kinematic",
                             "fixed",
                             "dynamic",
-                            "kinematic",
                           ],
                           "type": "string",
                           "x-automata": {
@@ -4510,6 +4548,20 @@ exports[`prefab3D editor schema 1`] = `
                             "control": "vector3D",
                             "label": "First speed",
                             "unit": "metrePerSecond",
+                          },
+                        },
+                      },
+                      "type": "object",
+                    },
+                    "characterController3D": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "movement": {
+                          "minLength": 1,
+                          "type": "string",
+                          "x-automata": {
+                            "label": "Movement",
+                            "reference": "movement3D",
                           },
                         },
                       },

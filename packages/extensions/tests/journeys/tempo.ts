@@ -1,7 +1,11 @@
+import { testRenderer } from '../../../../tests/lib/renderer.ts'
 import {
   createEngine,
   createSimulation,
   hashState,
+  hostOf,
+  listenFrom2D,
+  stopMusic,
   playMusic,
   playSound,
   setQuality,
@@ -17,7 +21,7 @@ const clips = [
   { id: 'low', sound: 'quiet' },
   { id: 'high', sound: 'loud' },
 ]
-async function setup(seconds: number, transitions?: MusicTransition[]) {
+async function setup(seconds: number, transitions?: MusicTransition[], channels = 1) {
   const director = directorModule({
     director: { format: 1, kind: 'director', id: 'story', phases: [{ id: 'free' }] },
     music: {
@@ -31,7 +35,7 @@ async function setup(seconds: number, transitions?: MusicTransition[]) {
   })
   const { plan, content } = await createEngine().add(director).build()
   const game = createSimulation(plan, content, { players: 1, seed: 42 })
-  const context = new OfflineAudioContext(1, seconds * rate, rate)
+  const context = new OfflineAudioContext(channels, seconds * rate, rate)
   const audio = createAudio(undefined, context)
   const base = { kind: 'sound', format: 1 } as const
   async function voice(id: string, level: number, hold: number) {
@@ -134,5 +138,81 @@ export async function render(music: boolean, at: MusicTransition['at'], fadeBeat
     after: samples[boundary + 4000],
     cues: samples.filter((value) => value === 0.75).length,
     legacyMatch: samples.every((value, index) => value === (index < request ? 0.125 : 0.5)),
+  }
+}
+
+export async function reverseFade(stop: boolean) {
+  const { game, context, voice, flush } = await setup(3)
+  await Promise.all([voice('quiet', 0.125, 1), voice('loud', 0.5, 1), voice('end', 1, 1)])
+  function ask(sound: string, fadeSeconds = 0, transitions: MusicTransition[] = []) {
+    playMusic(game, sound, { layers: [{ sound, gain: 1 }], fadeSeconds, tempo, transitions })
+    flush()
+  }
+  ask('quiet')
+  const leave = context.suspend(0.16)
+  const back = context.suspend(0.32)
+  const rendered = context.startRendering()
+  await leave
+  if (stop) {
+    stopMusic(game)
+    flush()
+  } else ask('loud', 1)
+  await context.resume()
+  await back
+  ask('quiet')
+  ask('end', 0, [{ id: 'next', from: 'quiet', to: 'end', at: 'bar' }])
+  await context.resume()
+  const samples = (await rendered).getChannelData(0)
+  game.destroy()
+  return samples.findIndex((value) => value === 1)
+}
+
+export async function spatialCue() {
+  const { game, context, audio, base, voice, flush } = await setup(1, undefined, 2)
+  await Promise.all([voice('quiet', 0, 1), voice('loud', 0, 1), voice('bell', 1, 0.01)])
+  const transitions = [{ id: 'cue', from: 'low', to: 'high', at: 'now', fadeBeats: 0, stinger: 'bell' }] as const
+  await audio.define({ ...base, id: 'score', source: { type: 'interactive', tempo, clips, start: 'low', transitions } })
+  playSound(game, 'score')
+  flush()
+  listenFrom2D(await testRenderer(hostOf(game.state)), { x: 0, y: 0 }, 200)
+  playSound(game, 'score', { clip: 'high', volume: 0.5, position2D: { x: 50, y: 0 }, reach: { near: 0, far: 100 } })
+  flush()
+  const rendered = await context.startRendering()
+  game.destroy()
+  return [rendered.getChannelData(0)[0], rendered.getChannelData(1)[0]]
+}
+
+export async function loopedStems() {
+  const { game, context, audio, base, voice, flush } = await setup(2)
+  await Promise.all([voice('quiet', 0.125, 0.5), voice('loud', 0.25, 0.5), voice('end', 1, 1)])
+  await audio.define({ ...base, id: 'pair', source: { type: 'synchronized', stems: clips } })
+  await audio.define({
+    ...base,
+    id: 'list',
+    source: {
+      type: 'playlist',
+      order: 'sequence',
+      loop: true,
+      fadeSeconds: 0.125,
+      sounds: [{ id: 'both', sound: 'pair' }],
+    },
+  })
+  playMusic(game, 'list', { layers: [{ sound: 'list', gain: 1 }], fadeSeconds: 0 })
+  flush()
+  const paused = context.suspend(0.832)
+  const rendered = context.startRendering()
+  await paused
+  playMusic(game, 'end', {
+    layers: [{ sound: 'end', gain: 1 }],
+    fadeSeconds: 0,
+    transitions: [{ id: 'next', from: 'list', to: 'end', at: 'end' }],
+  })
+  flush()
+  await context.resume()
+  const samples = (await rendered).getChannelData(0)
+  game.destroy()
+  return {
+    seam: [3000, 3500, 3999, 6000, 6500, 6999].map((index) => samples[index]),
+    cut: samples.findIndex((value) => value === 1),
   }
 }

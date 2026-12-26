@@ -28,6 +28,13 @@
         "at": "bar",
         "fadeBeats": 2,
         "stinger": "bell"
+      },
+      {
+        "id": "return",
+        "from": "home",
+        "to": "crossing",
+        "at": "now",
+        "fadeBeats": 2
       }
     ]
   }

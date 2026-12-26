@@ -40,7 +40,7 @@ export function scheduleSound(context: BaseAudioContext, plan: SoundPlan, play: 
     node.buffer = clip.buffer
     node.playbackRate.value = clip.rate
     const level = play.volume * clip.gain
-    const fade = cycle && index === start ? overlap : clip.fadeIn
+    const fade = cycle > 0 && start !== undefined && clip.at === clips[start]!.at ? overlap : clip.fadeIn
     let input: AudioNode = node
     if (level !== 1 || fade || clip.fadeOut) {
       const gain = context.createGain()

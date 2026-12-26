@@ -3,12 +3,15 @@ import { fileURLToPath } from 'node:url'
 import { bundle } from '../../../../tests/lib/bundle.ts'
 declare global {
   interface Window {
-    tempoTest: Pick<typeof import('./tempo.ts'), 'render' | 'stems'>
+    tempoTest: Pick<typeof import('./tempo.ts'), 'render' | 'stems' | 'reverseFade' | 'spatialCue' | 'loopedStems'>
   }
 }
 test.beforeEach(async ({ page }) => {
   const code = await bundle(fileURLToPath(new URL('./tempo.ts', import.meta.url)))
-  await page.addScriptTag({ type: 'module', content: code + '\nwindow.tempoTest={render,stems}' })
+  await page.addScriptTag({
+    type: 'module',
+    content: code + '\nwindow.tempoTest={render,stems,reverseFade,spatialCue,loopedStems}',
+  })
   await page.waitForFunction(() => !!window.tempoTest)
 })
 test('two stems cancel sample for sample over a minute and follow a changing quality', async ({ page }) => {
@@ -43,4 +46,25 @@ test('music without tempo keeps the original samples across a cut', async ({ pag
     legacyMatch: true,
     starts: 2,
   })
+})
+
+test('reversing a crossfade or stop keeps the next bar on the original clock', async ({ page }) => {
+  const cuts = await page.evaluate(() => Promise.all([false, true].map(window.tempoTest.reverseFade)))
+  expect(cuts).toEqual([16000, 16000])
+})
+
+test('an interactive stinger follows the volume, distance and pan of its request', async ({ page }) => {
+  const [left, right] = await page.evaluate(() => window.tempoTest.spatialCue())
+  expect(left).toBeCloseTo(0.25 * Math.cos((3 * Math.PI) / 8), 5)
+  expect(right).toBeCloseTo(0.25 * Math.sin((3 * Math.PI) / 8), 5)
+})
+
+test('all synchronized stems crossfade at each playlist loop seam', async ({ page }) => {
+  const { seam } = await page.evaluate(() => window.tempoTest.loopedStems())
+  for (const sample of seam) expect(sample).toBeCloseTo(0.375, 5)
+})
+
+test('an end transition lands on the third crossfaded playlist boundary', async ({ page }) => {
+  const { cut } = await page.evaluate(() => window.tempoTest.loopedStems())
+  expect(cut).toBe(9000)
 })

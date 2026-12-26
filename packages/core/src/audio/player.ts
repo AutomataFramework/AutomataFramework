@@ -1,3 +1,4 @@
+import type { SoundPlan } from '../audio-sources/plan.ts'
 import { change, clipOptions, type Interactive, type Part } from '../audio-sources/timing.ts'
 import type { TrackOptions } from '../requests/queue.ts'
 import type { createSoundMixer } from '../audio-sources/mixer.ts'
@@ -5,7 +6,7 @@ import { createDirector, fadeLevel, type Order } from './director.ts'
 
 type Mixer = ReturnType<typeof createSoundMixer>
 type Copy = { stop(at?: number): void }
-type Voice = { envelopes: GainNode[]; layers: GainNode[]; levels: number[]; copies: Copy[] }
+type Voice = { origin: number; envelopes: GainNode[]; layers: GainNode[]; levels: number[]; copies: Copy[] }
 type Output = {
   track?: boolean
   bus?: string | undefined
@@ -72,6 +73,28 @@ export function createTrackPlayer(context: BaseAudioContext, mixer: Mixer, start
     }
     if (!pending) apply(director.settle(now), now)
   }
+  function startVoice(
+    plans: SoundPlan[],
+    output: Output,
+    { at, offset }: Extract<Order, { start: string }>,
+    layered: boolean,
+  ): Voice {
+    const envelopes = plans.map((plan) => {
+      const envelope = context.createGain()
+      const bus = plan.clips[0]!.bus
+      const route = output.track ? (bus ?? output.bus) : (output.bus ?? bus)
+      envelope.connect(mixer.output(route ?? 'effects'))
+      return envelope
+    })
+    const layers = layered ? envelopes.map(() => context.createGain()) : envelopes
+    const copies = plans.map((plan, index) => {
+      const layer = layers[index]!
+      if (layered) layer.connect(envelopes[index]!)
+      const playback = { at, offset, loop: true, volume: output.volume ?? 1, pan: output.pan, started }
+      return mixer.schedule(plan, { ...playback, output: () => layer })
+    })
+    return { origin: at - offset, envelopes, layers, copies, levels: [] }
+  }
   function play(id: string, options: TrackOptions, tick: number, now: number, output: Output) {
     settle(now)
     if (pending?.part.id === id) {
@@ -89,39 +112,18 @@ export function createTrackPlayer(context: BaseAudioContext, mixer: Mixer, start
     const parts = options.layers ?? [{ sound: id, gain: 1 }]
     if (!parts.length) return
     const plans = parts.map((layer) => mixer.plan(layer.sound, tick, output.speed, output.track))
-    if (plans.some((plan) => !plan)) return
+    if (!plans.every((plan) => plan !== undefined)) return
     pending?.cancel(now)
     pending = undefined
     const next = director.preview()
     const group = new Map(voices)
     const removed: Voice[] = []
     const added: Voice[] = []
-    let origin = at
-    const duration = Math.max(...plans.map((plan) => plan!.duration))
+    const duration = Math.max(...plans.map((plan) => plan.duration - (plan.overlap ?? 0)))
     lengths.set(id, duration)
     for (const order of next.play(id, transition.options, at)) {
       if ('start' in order) {
-        origin = at - order.offset
-        const envelopes = plans.map((plan) => {
-          const envelope = context.createGain()
-          const bus = plan!.clips[0]!.bus
-          envelope.connect(mixer.output((output.track ? (bus ?? output.bus) : (output.bus ?? bus)) ?? 'effects'))
-          return envelope
-        })
-        const layers = envelopes.map((envelope) => (options.layers ? context.createGain() : envelope))
-        const copies = layers.map((layer, index) => {
-          if (layer !== envelopes[index]) layer.connect(envelopes[index]!)
-          return mixer.schedule(plans[index]!, {
-            at,
-            offset: order.offset,
-            loop: true,
-            volume: output.volume ?? 1,
-            pan: output.pan,
-            output: () => layer,
-            started,
-          })
-        })
-        const voice = { envelopes, layers, copies, levels: [] }
+        const voice = startVoice(plans, output, order, !!options.layers)
         group.set(id, voice)
         added.push(voice)
       } else if ('fade' in order) for (const envelope of group.get(order.fade)!.envelopes) ramp(envelope.gain, order)
@@ -140,9 +142,16 @@ export function createTrackPlayer(context: BaseAudioContext, mixer: Mixer, start
       cue &&
       mixer.schedule(
         { clips: cue.clips, duration: cue.duration },
-        { at, volume: 1, loop: false, output: (bus) => mixer.output(bus ?? output.bus ?? 'effects'), started },
+        {
+          at,
+          volume: output.volume ?? 1,
+          pan: output.pan,
+          loop: false,
+          output: (bus) => mixer.output(bus ?? output.bus ?? 'effects'),
+          started,
+        },
       )
-    const part = { id, origin, duration }
+    const part = { id, origin: target.origin, duration }
     const commit = () => {
       removed.forEach((voice) => retire(voice, at))
       director = next

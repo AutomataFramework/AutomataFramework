@@ -1,4 +1,6 @@
-﻿import { configuration } from '../lib/configuration.ts'
+import { extensionPlugin } from '../extensions/plugin.ts'
+import { indexSource } from '../extensions/index-source.ts'
+import { configuration } from '../extensions/configuration.ts'
 import { context } from '../lib/tool-module.ts'
 import { runBuilds, watchBuilds, type BuildWatcher } from '../lib/builds.ts'
 import { createRequire } from 'node:module'
@@ -51,7 +53,10 @@ const system = {
 
 export async function preview(flags: Flags, io: Io, platform = system) {
   const { say, cwd } = io
-  const { builds } = await configuration(cwd)
+  const { builds, on } = await configuration(cwd)
+  const index = indexSource(on, true)
+  if (!index.ok) throw Error(index.problems[0]!.message)
+  const plugins = on.size ? [extensionPlugin(cwd, index.value)] : []
   const tools = context(io)
   await runBuilds(builds, tools)
   const host = flags.lan ? '0.0.0.0' : '127.0.0.1'
@@ -82,7 +87,7 @@ export async function preview(flags: Flags, io: Io, platform = system) {
       }
       server = await vite.createServer({
         root: cwd,
-        plugins: [session.plugin],
+        plugins: [session.plugin, ...plugins],
         server: {
           host,
           port,

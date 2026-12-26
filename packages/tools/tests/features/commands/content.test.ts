@@ -20,6 +20,7 @@ import { writeProject } from '../../../src/edit/folder.ts'
 import { asWritten, mcp, templateGame } from '../../lib/tools.ts'
 
 const values: Record<string, Json> = {
+  extension: { label: 'Extra', version: '1', framework: '1', files: {}, offers: {} },
   palette: { colours: ['#112233'] },
   emitter: {
     seed: 1,

@@ -1,13 +1,13 @@
 import { cardPicking } from '../picking/cards.ts'
 import { composition } from '../composition/pictures.ts'
 import { orderCards, type Card } from '../composition/order.ts'
-import type { PipelineManifest } from '@automataframework/core'
+import type { PipelineManifest, Renderer } from '@automataframework/core'
 import {
   filterRunner,
   type FilterEntry,
   type ScreenFilter,
   type RenderTexture,
-  type FilterAccess,
+  filterAccess,
   openRenderOwner,
   quadMaterial,
   type ShaderSource,
@@ -81,7 +81,7 @@ function cardView(owner: import('@automataframework/core/render').RenderOwner) {
       view: PictureView,
       background: number,
       frame?: import('@automataframework/core').FrameView,
-      access?: FilterAccess,
+      player?: Renderer,
       grid?: { width: number; height: number },
     ) {
       const { matrix, depth = false } = view
@@ -93,7 +93,7 @@ function cardView(owner: import('@automataframework/core/render').RenderOwner) {
         batch.prepare(sprites, used, matrix, depth)
       }
       renderer.setClearColor(background, 1)
-      if (direct || !frame || !access) return render()
+      if (direct || !frame || !player) return render()
       const { width: columns, height: rows } = grid ?? frame
       if (sceneTarget?.width !== columns || sceneTarget.height !== rows) {
         reset()
@@ -113,7 +113,7 @@ function cardView(owner: import('@automataframework/core/render').RenderOwner) {
         cards.sort(orderCards)
         pictures.run(sceneTarget.texture, cards, view)
       }
-      runner.draw(sceneTarget.texture, frame, access)
+      runner.draw(sceneTarget.texture, frame, filterAccess(player))
     },
     shutdown() {
       reset()

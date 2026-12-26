@@ -288,6 +288,13 @@
           {/if}
         {/if}
       {/each}
+      {#each screen.id === 'settings' ? (host.presentationFlags ?? []) : [] as flag (flag.id)}
+        <Switch
+          item={{ type: 'switch', id: flag.id, label: flag.label, setting: 'flags' }}
+          value={$settings.flags?.[flag.id] ?? flag.default}
+          onchange={(value) => host.set('flags', { ...$settings.flags, [flag.id]: value })}
+        />
+      {/each}
     </div>
     {#if saves && count > 1}<div class="save-dots"><PositionDots {count} selected={position} /></div>{/if}
     {#if pinned?.type === 'button'}

@@ -4,7 +4,7 @@ import type { TweenItem, TweenState } from '../numbers/tween-items.ts'
 import { type SimulationHost, existingWorld } from '../world/host.ts'
 import { type Entities, entitiesOf, restore, snapshot } from '../snapshot/snapshot.ts'
 
-type Tweened = Pick<SimulationState, 'tweens' | 'scenes'>
+type Tweened = Pick<SimulationState, 'tweens' | 'scenes' | 'shared'>
 
 function renumber({ next, tweens, timelines }: TweenState, numberOf: (entity: number) => number): TweenState {
   const moved = <Item extends Pick<TweenItem, 'target'>>(item: Item): Item =>
@@ -38,6 +38,8 @@ export function savedState<State extends object>(
 /** Puts the entities back and gives the rest of the state, or names what this game no longer has. */
 export function loadedState({ entities = [], ...rest }: Tweened & { entities?: Entities }, own: SimulationHost) {
   const { plan } = own
+  for (const name of Object.keys(rest.shared ?? {}))
+    if (name.includes(':') && !plan?.hasStore?.(name)) return { ok: false as const, missing: name }
   const missing = rest.scenes?.find(({ scene }) => plan?.scenes?.has(scene) === false)?.scene
   if (missing !== undefined) return { ok: false as const, missing }
   if (entities.length || existingWorld(own)) {

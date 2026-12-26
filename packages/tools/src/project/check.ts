@@ -1,5 +1,5 @@
 import { exportKind } from '../lib/export-settings.ts'
-import { configuration } from '../lib/configuration.ts'
+import { configuration } from '../extensions/configuration.ts'
 import { context, type ToolModule } from '../lib/tool-module.ts'
 import { runBuilds } from '../lib/builds.ts'
 import { readerFor } from '../check-models/read-model.ts'
@@ -55,9 +55,10 @@ export const check = {
 
 type CheckInput = z.output<typeof check.input>
 export async function inspectProject(input: CheckInput, io: Io, installed?: readonly ToolModule[]) {
-  const { builds, modules, targets } = await configuration(io.cwd, installed)
+  let config: Awaited<ReturnType<typeof configuration>>
   try {
-    await runBuilds(builds, context(io))
+    config = await configuration(io.cwd, installed)
+    await runBuilds(config.builds, context(io))
   } catch (error) {
     return fail([
       {
@@ -68,16 +69,17 @@ export async function inspectProject(input: CheckInput, io: Io, installed?: read
       },
     ])
   }
-  let gated = await gate(io.cwd, undefined, modules)
+  const { modules, targets, on, tools } = config
+  let gated = await gate(io.cwd, undefined, config)
   let project = readProject(io.cwd, gated.kinds, true)
   if (input.graph) {
     io.say(JSON.stringify(graphOf(io.cwd, project), null, 2))
-    return ok({ report: null, project, targets })
+    return ok({ report: null, project, targets, on, tools })
   }
   const repaired = input.write ? saveRepairs(io, gated, project) : undefined
   if (repaired && !repaired.ok) return repaired
   if (repaired?.value.changed.length) {
-    gated = await gate(io.cwd, undefined, modules)
+    gated = await gate(io.cwd, undefined, config)
     project = readProject(io.cwd, gated.kinds, true)
   }
   const form = gated.manifest ? formProblems(io.cwd, gated.kinds) : []
@@ -145,5 +147,5 @@ export async function inspectProject(input: CheckInput, io: Io, installed?: read
   ]
   if (problems.length > 0) return fail(problems)
   io.say('All good. The game is ready to play.')
-  return ok({ report: repaired?.value ?? null, project, targets })
+  return ok({ report: repaired?.value ?? null, project, targets, on, tools })
 }

@@ -17,6 +17,8 @@ test('lint rejects subscriptions in systems and observers but allows a HUD liste
       observe(signal, sim => sim.shared(score).listen(refresh))
       function hud(store) { return store.subscribe(refresh) }
       export { hud }
+      defineGame({ systems: { onTick: [() => presentationFlagOn(kept, 'sky')] } })
+      defineGame({ systems: { onPrepare: [view => presentationFlagOn(view, 'sky')], onDraw: [renderer => presentationFlagOn(renderer, 'sky')] } })
     `,
     )
     const run = spawnSync(
@@ -27,7 +29,7 @@ test('lint rejects subscriptions in systems and observers but allows a HUD liste
     const result = JSON.parse(run.stdout)
     expect(
       result.diagnostics.map((item: { labels: { span: { line: number } }[] }) => item.labels[0]!.span.line).toSorted(),
-    ).toEqual([2, 3, 4])
+    ).toEqual([2, 3, 4, 7])
     expect(run.stdout).toContain('outside-systems')
   } finally {
     rmSync(directory, { recursive: true, force: true })

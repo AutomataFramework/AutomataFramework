@@ -1,6 +1,13 @@
 import { expect, test } from 'bun:test'
-import { crtFilter, lcdFilter, gradeFilter, filterSteps } from '../../../src/render.ts'
-import { editorPanes, type Renderer, type ViewPane } from '../../../src/index.ts'
+import { filterAccess, filterStep, crtFilter, lcdFilter, gradeFilter, filterSteps } from '../../../src/render.ts'
+import {
+  createSimulationHost,
+  createEngine,
+  openRenderer,
+  editorPanes,
+  type Renderer,
+  type ViewPane,
+} from '../../../src/index.ts'
 
 test('screen filters respect the two access settings independently', () => {
   const motion = { lessMotion: true, lessFlashing: false }
@@ -38,4 +45,42 @@ test('a renderer accepts at most three distinct pane ids', () => {
     editorPanes(renderer, [pane, { ...pane, id: 'one' }, { ...pane, id: 'two' }, { ...pane, id: 'three' }]),
   ).toThrow()
   expect(() => editorPanes(renderer, [{ ...pane, resolution: 0.1 }])).toThrow()
+})
+
+test('safe receives every default and current choice before drawing a filter', async () => {
+  const flags = [
+    { id: 'sky', label: 'sky', default: false },
+    { id: 'score:stars', label: 'stars', default: true },
+  ]
+  const { plan } = await createEngine()
+    .add({ name: 'sky', presentationFlags: flags, build() {} })
+    .build()
+  using host = createSimulationHost()
+  using renderer = await openRenderer(plan, { parent: {} as HTMLElement, host })
+  const calls: unknown[] = []
+  const step = filterStep({
+    id: 'ink',
+    settings: {},
+    filter: {
+      ...crtFilter,
+      safe(settings, access) {
+        calls.push(access.flags)
+        return settings
+      },
+    },
+  })
+  const draw = () =>
+    step.update(
+      { texture: {}, description: { width: 8, height: 8 } } as Parameters<typeof step.update>[0],
+      undefined,
+      { width: 8, height: 8, milliseconds: 0, tick: 0, tickProgress: 0 },
+      filterAccess(renderer),
+    )
+  draw()
+  renderer.host!.flags = { sky: true }
+  draw()
+  expect(calls).toEqual([
+    { sky: false, 'score:stars': true },
+    { sky: true, 'score:stars': true },
+  ])
 })

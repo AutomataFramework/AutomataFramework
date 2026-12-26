@@ -395,6 +395,8 @@ export { srgbToLinear, brightness, oklab } from './colour/colour.ts'
 
 export { defineGame, type GameDefinition, type SharedThings, type ObjectsOf } from './engine/definition.ts'
 export { gameFromPlan } from './runtime/game.ts'
+export { isSavedStore } from './shared/stores.ts'
+export { presentationFlag, presentationFlagOn } from './requests/presentation.ts'
 export { createEngine, engineFor, group, orderProblemDetails, planFor } from './runtime/definition.ts'
 export type { AtomStore, NestedData, NestedStore, ReadableStore, RecordStore, Viewed } from './engine/stores/types.ts'
 export { sharedAtom, sharedComputed, sharedDeepMap, sharedMap, type StoreValues } from './shared/stores.ts'
@@ -402,6 +404,7 @@ export { shared, sharedObject, sharedCache, effect, rendererShared, event, obser
 export type {
   Engine,
   Module,
+  PresentationFlag,
   LoadContext,
   BuiltEngine,
   EnginePlan,

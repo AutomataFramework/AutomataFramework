@@ -6,5 +6,6 @@
   "version": "1.0.0",
   "framework": "0.0.1",
   "files": { "module": "./index.ts" },
-  "offers": {}
+  "offers": { "kinds": ["scoreGoal"], "state": ["score:run"], "actions": ["score.bonus"] },
+  "flags": [{ "id": "score:stars", "label": "stars", "default": true }]
 }

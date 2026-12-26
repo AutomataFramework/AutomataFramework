@@ -195,6 +195,39 @@ and line for unlisted kinds, actions, HUD items and Select tabs. It also checks
 references and translations. `automata content` includes the selected schemas.
 Games that list no extensions can run without the package.
 
+### Local and installed modules
+
+Put `extension.json` in `extensions/<id>/`. Run `automata check --write` to assign
+a uid and generate `extensions/index.ts`. A minimal manifest looks like this.
+
+```json
+{
+  "kind": "extension",
+  "format": 1,
+  "id": "score",
+  "label": "Score",
+  "version": "1.0.0",
+  "framework": "*",
+  "files": { "module": "index.ts" },
+  "offers": { "state": ["score:run"] }
+}
+```
+
+Default-export a Module from `files.module` and an optional ToolModule from
+`files.tools`. Check compares `offers` and `flags` with their registrations.
+Dev, check and export run extension build steps before project steps. They
+choose the first id alphabetically whose `needs` have all run.
+
+Use `"!score"` in the project's `extensions` list to disable a local module.
+For an installed package, list its package name and set `automata.extension`
+in its package.json to `"extension.json"`.
+
+Set `"extensionTargets": { "web": { "score": "strip" } }` in the project or
+`"targets": { "web": "strip" }` in the extension. A refusal (`"refuse"`) in
+either file blocks export. Stripping removes the module, its kinds, content
+and assets. Keep extension assets under `public/assets/extensions/<id>/`.
+Remove references from retained content before exporting.
+
 ## Adding a language
 
 The framework speaks six languages: English (`en`), Spanish (`es`), Portuguese (`pt`), Japanese (`ja`), Chinese in

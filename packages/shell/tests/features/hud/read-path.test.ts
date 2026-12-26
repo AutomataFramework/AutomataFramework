@@ -1,3 +1,4 @@
+import survival, { runScore } from '../../../../../tests/fixtures/external-extension/index.ts'
 import { expect, test } from 'bun:test'
 import {
   createSimulation,
@@ -76,4 +77,25 @@ test('HUD store paths repaint on notice and plain paths compare after each frame
   simulation.shared(score).set(3)
   drawFrame(simulation, renderer)
   expect(values.at(-1)).toBe('0.25')
+})
+
+test('an outside module store repaints a game path once on notice', async () => {
+  const { plan, content } = await engineFor(defineGame({ modules: [survival] })).build()
+  using simulation = createSimulation(plan, content, { players: 1, seed: 1 })
+  using renderer = await openRenderer(plan, { parent: {} as HTMLElement })
+  const hud: Hud = {
+    kind: 'hud',
+    id: 'play',
+    format: 2,
+    items: [{ type: 'text', where: 'top-left', label: 'stars', shows: 'game.score:run.points' }],
+  }
+  const values: string[] = []
+  const bind = hudBinding(() => values.push(valuesOf(hud.items, simulation.state)[0]!))
+  bind(hud, simulation)
+  simulation.shared(runScore).setKey('points', 9)
+  expect(values).toEqual(['0'])
+  drawFrame(simulation, renderer)
+  bind(hud, simulation)
+  expect(values).toEqual(['0', '9'])
+  bind(undefined, undefined)
 })

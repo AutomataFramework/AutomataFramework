@@ -1,6 +1,7 @@
 import { exportKind } from '../lib/export-settings.ts'
-import { configuration } from '../lib/configuration.ts'
-import { type ToolModule } from '../lib/tool-module.ts'
+import { configuration } from '../extensions/configuration.ts'
+import { checkExtensions } from '../extensions/check.ts'
+import { extensionKind } from '../extensions/manifest.ts'
 import type { BakeRequest } from '../check-models/bake.ts'
 import { gameOf } from '../check-game/code.ts'
 import { scenesFor, coreText } from '../check-models/models.ts'
@@ -35,19 +36,27 @@ export type Gate = {
   kinds: KindMap
 }
 /** What stops a game going on a link: a mistake in its files, or a file that looks like it holds a key. */
-export async function gate(cwd: string, request?: BakeRequest, configured?: readonly ToolModule[]): Promise<Gate> {
+export async function gate(
+  cwd: string,
+  request?: BakeRequest,
+  configured?: Awaited<ReturnType<typeof configuration>>,
+): Promise<Gate> {
+  const config = configured ?? (await configuration(cwd))
+  const checkedExtensions = await checkExtensions(cwd, config.on, config.tools)
   const { extensions, problems, inspect, content, listedAssets } = await extensionsFor(cwd)
   const game = Array.isArray(content) && content.some((row) => row?.kind === 'shader') ? await gameOf(cwd) : undefined
   const modules = game && 'modules' in game ? (game.modules ?? []) : []
   const names = [...extensions, ...modules].flatMap((item) => item.offers?.shaders ?? [])
   const scenes = await scenesFor(cwd, request)
   const kinds = {
+    ...Object.fromEntries(checkedExtensions.kinds.map((item) => [item.name, item])),
+    extension: extensionKind,
     export: exportKind,
-    ...(await shellKindsFor(cwd, extensions)),
+    ...(await shellKindsFor(cwd, extensions, checkedExtensions.components2D)),
     ...scenes.kinds,
     shader: shaderKind(names),
   }
-  for (const module of configured ?? (await configuration(cwd)).modules)
+  for (const module of config.modules)
     for (const kind of module.kinds ?? []) Object.assign(kinds, { [kind.name]: kind })
   const sectors = Array.isArray(content) && content.some((entry) => entry?.kind === 'sectors3D')
   const assets = ['models', 'textures', 'sounds'].some((kind) => {
@@ -117,7 +126,10 @@ export async function gate(cwd: string, request?: BakeRequest, configured?: read
     checked,
     loaded: good && contentSet(host),
     keys: scanFolder(cwd),
-    problems: problems.map((found) => Object.assign({}, found, { file: 'public/' + found.file })),
+    problems: [
+      ...checkedExtensions.problems,
+      ...problems.map((found) => Object.assign({}, found, { file: 'public/' + found.file })),
+    ],
   }
 }
 

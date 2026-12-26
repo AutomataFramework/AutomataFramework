@@ -11,7 +11,13 @@
     item,
     value,
     onchange,
-  }: { item: Extract<Item, { type: 'switch' }>; value: boolean; onchange(value: boolean): void } = $props()
+  }: {
+    item:
+      | Extract<Item, { type: 'switch' }>
+      | { type: 'switch'; id: string; label: string; setting: 'flags'; padLabel?: never }
+    value: boolean
+    onchange(value: boolean): void
+  } = $props()
   const host = getContext<Host>('host')
   const { t, settings, has } = host
   const note = $derived(rowNote(item, $settings))

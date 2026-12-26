@@ -137,12 +137,7 @@ export async function openSurface3D(
       .filter((name) => !looks.some((item) => item.name === name))
       .map((name) => plainLook3D(name)),
   ]
-  const {
-    owner,
-    graph,
-    warm,
-    release: releaseView,
-  } = await openView(canvas, nodes, now, filters, () => motionLevel(renderer))
+  const { owner, graph, warm, release: releaseView } = await openView(canvas, nodes, now, filters, renderer)
   const states = new Map<LookDefinition3D, LookState>()
   const backend = batchStore3D()
   const { begin, drawing, list, load } = drawing3D(renderer, backend)

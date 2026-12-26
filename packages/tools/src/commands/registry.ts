@@ -1,7 +1,7 @@
 import { Command as Program, CommanderError } from 'commander'
 import { createColors } from 'picocolors'
 import type { z } from 'zod'
-import { packs } from '../lib/configuration.ts'
+import { packs } from '../extensions/configuration.ts'
 import type { Command, Io } from '../lib/command-types.ts'
 import { builtins, loadCommands, runCommand, sayProblem } from './builtins.ts'
 export { loadCommands }

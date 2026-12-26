@@ -354,6 +354,14 @@ Screen readers still hear the label and value. With `"icon": "flag"`, start with
 Keep instructions short enough for two lines at Bigger text 2. The top bar follows the same language
 choice and uses the name in `automata.json` when the game has no `gameName` message.
 
+## Presentation flags
+
+Settings shows a switch for each flag in the game's modules. Supply translated
+keys for the label and optional help. The player's choice persists across
+reloads and stays out of saved game state. Try `?extension-score` in the test
+game. A HUD text item with `"shows": "game.score:run.points"` follows the
+extension's store when it sends a notice.
+
 ## Dynamic HUD
 
 A score can appear for three seconds after it changes or the player picks something up.

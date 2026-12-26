@@ -1,3 +1,4 @@
+export { extensionKind, type ExtensionManifest } from './extensions/manifest.ts'
 export {
   defineTools,
   type ToolCommand,

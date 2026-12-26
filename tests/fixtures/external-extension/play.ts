@@ -1,5 +1,5 @@
 import { createEngine, createSimulation, createTimeTravel, hashState, step } from '@automataframework/core'
-import { score, survival } from 'external-extension'
+import survival, { score } from 'external-extension'
 
 const { plan, content } = await createEngine().add(survival).build()
 function play() {

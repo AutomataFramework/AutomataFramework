@@ -1,6 +1,5 @@
 import {
   pickViews,
-  motionLevel,
   type Renderer,
   type SimulationView,
   type Vector2D,
@@ -317,7 +316,6 @@ export function present(renderer: Renderer): void {
   const drawn = live.now()
   live.counter.time('drawMs', drawn - live.drawStart)
   const { width, height } = live.cards.owner.renderer.domElement
-  const motion = motionLevel(renderer)
   const game = gameView(live)
   const view = live.beforePresent?.(game) ?? game
   const picks = pickViews(renderer)
@@ -329,7 +327,7 @@ export function present(renderer: Renderer): void {
     view,
     live.background,
     { width, height, milliseconds: renderer.milliseconds, tick: live.frame, tickProgress: renderer.tickProgress },
-    { lessMotion: motion > 0, lessFlashing: motion === 2 },
+    renderer,
     live.grid,
   )
   live.counter.time('renderMs', live.now() - drawn)

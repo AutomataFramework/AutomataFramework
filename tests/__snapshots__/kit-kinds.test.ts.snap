@@ -6167,3 +6167,89 @@ exports[`prefab3D editor schema 1`] = `
   "type": "object",
 }
 `;
+
+exports[`figure3D socket editor schema and canonical hand grip 1`] = `
+{
+  "items": {
+    "additionalProperties": false,
+    "properties": {
+      "id": {
+        "pattern": "^[a-z][a-z0-9-]*$",
+        "type": "string",
+        "x-automata": {
+          "label": "Id",
+        },
+      },
+      "joint": {
+        "minLength": 1,
+        "type": "string",
+        "x-automata": {
+          "label": "Joint",
+        },
+      },
+      "position3D": {
+        "additionalProperties": false,
+        "properties": {
+          "x": {
+            "type": "number",
+          },
+          "y": {
+            "type": "number",
+          },
+          "z": {
+            "type": "number",
+          },
+        },
+        "required": [
+          "x",
+          "y",
+          "z",
+        ],
+        "type": "object",
+        "x-automata": {
+          "control": "vector3D",
+          "label": "Position",
+          "unit": "metre",
+        },
+      },
+      "rotation3D": {
+        "additionalProperties": false,
+        "properties": {
+          "w": {
+            "type": "number",
+          },
+          "x": {
+            "type": "number",
+          },
+          "y": {
+            "type": "number",
+          },
+          "z": {
+            "type": "number",
+          },
+        },
+        "required": [
+          "x",
+          "y",
+          "z",
+          "w",
+        ],
+        "type": "object",
+        "x-automata": {
+          "control": "rotation3D",
+          "label": "Rotation",
+          "unitless": "A quaternion of length 1",
+        },
+      },
+    },
+    "required": [
+      "id",
+      "joint",
+      "position3D",
+      "rotation3D",
+    ],
+    "type": "object",
+  },
+  "type": "array",
+}
+`;

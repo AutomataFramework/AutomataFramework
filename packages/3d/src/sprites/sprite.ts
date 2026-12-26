@@ -1,25 +1,5 @@
-import {
-  trait,
-  type QuadOptions,
-  type Billboard,
-  type Quaternion3D,
-  type Vector3D,
-  type TraitDefinition,
-} from '@automataframework/core'
-
-export type Sprite3D = QuadOptions & {
-  position3D: Vector3D
-  rotation3D?: Quaternion3D
-  scale?: number
-  billboard?: Billboard
-  sortingLayer?: string
-}
-
-type EntitySprite = Sprite3D & { picture: string }
-export const sprite3D: TraitDefinition<() => EntitySprite> = trait('sprite3D', (): EntitySprite => ({
-  picture: '',
-  position3D: { x: 0, y: 0, z: 0 },
-}))
+import type { Vector3D } from '@automataframework/core'
+import type { Sprite3D } from '../scene/sprite-entity.ts'
 
 export type SpriteCommand = {
   card?: import('@automataframework/core').StageCard2D

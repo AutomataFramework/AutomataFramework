@@ -16,7 +16,7 @@ const key = Symbol('figures')
 export function giveFigures3D(figures: Figures3D, into: SimulationHost) {
   into.parts.set(key, figures)
 }
-function loaded(world: World, id: string) {
+export function loaded(world: World, id: string) {
   const figure = (hostOf(world).parts.get(key) as Figures3D | undefined)?.get(id)
   if (!figure)
     throw new Error(

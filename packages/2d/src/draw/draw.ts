@@ -1,4 +1,5 @@
 import {
+  type Entity,
   type Renderer,
   type QuadOptions,
   clipPicture2D,
@@ -10,6 +11,7 @@ import {
   trait,
 } from '@automataframework/core'
 import { drawCircle2D, drawRect2D } from './shapes.ts'
+import { drawOnPlane2D } from '../renderer/renderer.ts'
 import { placeOf } from '../renderer/position.ts'
 import { drawSpriteAt } from './sprites.ts'
 import { drawText2D } from './text.ts'
@@ -20,6 +22,8 @@ import { drawText2D } from './text.ts'
  */
 const spriteFields = { id: '', scale: 1, rotation: 0, flipX: false as boolean, alpha: 1, frame: -1 }
 export const sprite2D: TraitDefinition<typeof spriteFields> = trait('sprite2D', spriteFields)
+
+export const plane2D: TraitDefinition<{ id: string }> = trait('plane2D', { id: '' })
 
 type Style = Omit<QuadOptions, 'frame' | 'flipX' | 'alpha'>
 export const spriteStyle2D: TraitDefinition<() => Style> = trait('spriteStyle2D', (): Style => ({}))
@@ -41,25 +45,31 @@ export const label2D: TraitDefinition<typeof labelFields> = trait('label2D', lab
  */
 export function drawEntities2D(simulation: SimulationView, renderer: Renderer): void {
   for (const entity of simulation.query(position2D)) {
-    const form = entity.get(shape2D)
-    if (form !== undefined) {
-      if (form.kind === 'circle') drawCircle2D(renderer, entity, form.radius, form.color)
-      else drawRect2D(renderer, entity, form.width, form.height, form.color)
-    }
-    const picture = entity.get(sprite2D)
-    if (picture !== undefined) {
-      const at = placeOf(renderer, entity, () => entity.get(sprite2D))
-      drawSpriteAt(renderer, clipPicture2D(simulation, entity) ?? picture.id, at, {
-        ...entity.get(spriteStyle2D),
-        flipX: picture.flipX,
-        alpha: picture.alpha,
-        ...(picture.frame >= 0 ? { frame: picture.frame } : {}),
-      })
-    }
-    const words = entity.get(label2D)
-    if (words !== undefined) {
-      drawText2D(renderer, words.text, entity, { size: words.size, color: words.color, align: words.align })
-    }
+    const plane = entity.get(plane2D)?.id
+    if (plane) drawOnPlane2D(renderer, plane, () => drawEntity(simulation, renderer, entity))
+    else drawEntity(simulation, renderer, entity)
+  }
+}
+
+function drawEntity(simulation: SimulationView, renderer: Renderer, entity: Entity) {
+  const form = entity.get(shape2D)
+  if (form !== undefined) {
+    if (form.kind === 'circle') drawCircle2D(renderer, entity, form.radius, form.color)
+    else drawRect2D(renderer, entity, form.width, form.height, form.color)
+  }
+  const picture = entity.get(sprite2D)
+  if (picture !== undefined) {
+    const at = placeOf(renderer, entity, () => entity.get(sprite2D))
+    drawSpriteAt(renderer, clipPicture2D(simulation, entity) ?? picture.id, at, {
+      ...entity.get(spriteStyle2D),
+      flipX: picture.flipX,
+      alpha: picture.alpha,
+      ...(picture.frame >= 0 ? { frame: picture.frame } : {}),
+    })
+  }
+  const words = entity.get(label2D)
+  if (words !== undefined) {
+    drawText2D(renderer, words.text, entity, { size: words.size, color: words.color, align: words.align })
   }
 }
 

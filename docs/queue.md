@@ -8,6 +8,8 @@ Phase 1 of the framework refactor is complete. `A-06`–`A-13a` have merged thro
 
 Phase 2 is active. A-13b moves both starters to simulation-owned stores under rule S32. Start with `A-14` and follow the unit order in Spec A.
 
+The A-25b draft stacks 2D cameras, planes, tilemaps and the layers pane on A-25j (#589). It waits for Gate 2 closeout and the A-25j merge.
+
 ## Before the refactor
 
 [Step 23](superpowers/roadmap-details.md#step-23--3d-reset-r1r5) is complete through `R5-6` (#464) and `RF-1` through `RF-13`. At `65cf8ee4`, `main` includes #487–#495. The owner approved [Gate RF](superpowers/specs/2026-12-21-step-23-ports-adapters-unified-look-and-seams-design.md#units) on all six routes, including the refreshed `/figure/` (#492). `M0.4c` (#493), `M0.4d` (#494) and `M0.4e` (#495) have merged.

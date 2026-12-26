@@ -8,6 +8,7 @@ import {
   type Rectangle,
   type Place,
 } from '@automataframework/core'
+import { flatView, gameView, type PictureView } from '../camera/projection.ts'
 import { started, stage2D } from '../renderer/renderer.ts'
 
 function cameraArea(area: Rectangle, camera?: EditorView2D | null) {
@@ -23,6 +24,43 @@ const project =
     y: ((y - area.top) * size.height) / area.height,
   })
 
+// Turn the stage around its vertical axis. Spread is the distance between sheets in world units per unit of depth.
+function layers(area: Rectangle, spread: number, renderer: Renderer) {
+  const { pixelsPerUnit } = renderer.shared(stage2D)
+  const angle = Math.PI / 6
+  const cosine = Math.cos(angle)
+  const sine = Math.sin(angle)
+  const centre = area.left + area.width / 2
+  const across = 2 / area.width
+  const separation = pixelsPerUnit * spread
+  const depth = Math.max(1, ...Array.from(started(renderer).planes.layers.values(), (layer) => Math.abs(layer.depth)))
+  // Fit even the outermost sheet in the common [0, 1] clip interval on both backends.
+  const range = (2 * (area.width + depth * separation)) / cosine
+  const matrix = [
+    cosine * across,
+    0,
+    sine / range,
+    0,
+    0,
+    -2 / area.height,
+    0,
+    0,
+    sine * separation * across,
+    0,
+    (-cosine * separation) / range,
+    0,
+    -centre * cosine * across,
+    1 + (2 * area.top) / area.height,
+    0.5 - (centre * sine) / range,
+    1,
+  ]
+  const offset = (point: Place) => ({
+    x: centre + (point.x - centre) * cosine + ('z' in point ? point.z : 0) * separation * sine,
+    y: point.y,
+  })
+  return { area, matrix, depth: true, offset }
+}
+
 function open(renderer: Renderer) {
   const live = started(renderer)
   const { renderer: device } = live.cards.owner
@@ -32,7 +70,10 @@ function open(renderer: Renderer) {
     const cards = live.cards.fork()
     return {
       draw({ area, view }, width, height) {
-        const seen = cameraArea(live.area, view.type === 'flat' ? view.view : null)
+        const tilted =
+          view.type === 'layers' ? layers(cameraArea(live.area, view.view), view.spread, renderer) : undefined
+        const seen: PictureView =
+          tilted ?? (view.type === 'flat' ? flatView(cameraArea(live.area, view.view)) : gameView(live))
         device.setSize(width, height, false)
         const motion = motionLevel(renderer)
         cards.draw(
@@ -43,17 +84,18 @@ function open(renderer: Renderer) {
           { width, height, tick: live.frame, tickProgress: renderer.tickProgress, milliseconds: renderer.milliseconds },
           { lessMotion: motion > 0, lessFlashing: motion === 2 },
         )
-        return { project: project(seen, area) }
+        const place = project(seen.area, area)
+        return { project: tilted ? (point) => place(tilted.offset(point)) : place }
       },
       destroy: () => cards.destroy(true),
     }
   })
-  live.beforePresent = () => {
+  live.beforePresent = (game) => {
     const { width, height } = canvas
-    const seen = cameraArea(live.area, state.camera)
+    const seen = state.camera ? flatView(cameraArea(live.area, state.camera)) : game
     try {
       layer.draw({
-        project: project(seen, { width: canvas.clientWidth || width, height: canvas.clientHeight || height }),
+        project: project(seen.area, { width: canvas.clientWidth || width, height: canvas.clientHeight || height }),
       })
     } finally {
       if (canvas.width !== width || canvas.height !== height) device.setSize(width, height, false)

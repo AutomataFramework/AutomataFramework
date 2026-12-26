@@ -14,7 +14,7 @@ import {
 } from '../../packages/3d/src/scene.ts'
 import { catalog } from '../../packages/extensions/src/entries/catalog.ts'
 import { physicsComponents3D, physicsKinds3D } from '../../packages/physics/src/kinds.ts'
-import { scene2D } from '../../packages/2d/src/index.ts'
+import { scene2D, cameras2D, tilemap2D } from '../../packages/2d/src/index.ts'
 import { shellKindsWith } from '../../packages/shell/src/kinds.ts'
 import { worldComponents3D, worldKinds3D } from '../../packages/worlds/src/index.ts'
 
@@ -34,4 +34,6 @@ export const contentKinds: Record<string, ContentKind['schema'] | ContentKind> =
   ...sectorsKinds3D,
   ...appearanceKinds3D,
   scene2D,
+  cameras2D,
+  tilemap2D,
 }

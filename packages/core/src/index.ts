@@ -1,3 +1,4 @@
+export { shotStack, type HandBack, type ShotStack } from './view/shots.ts'
 export type { Shading, Billboard, QuadOptions } from './view/quad.ts'
 export { stencilTest } from './pipelines/schema.ts'
 export type { GlobalUniformType, StencilTest } from './pipelines/types.ts'

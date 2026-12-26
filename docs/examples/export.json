@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "id": "distribution",
+  "uid": "uid://03pugcb14a7q6",
+  "kind": "export",
+  "targets": {
+    "itch": {
+      "enabled": true,
+      "tags": [
+        "demo"
+      ]
+    },
+    "web": {
+      "enabled": true
+    }
+  }
+}

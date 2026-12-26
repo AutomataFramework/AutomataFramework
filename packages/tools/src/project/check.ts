@@ -35,27 +35,20 @@ const contentFiles = (cwd: string, manifest: Manifest): Loaded[] =>
     return { path: `public/${entry.path}`, kind: entry.kind, text, value: JSON.parse(text) as unknown }
   })
 
-export const check = {
-  summary: 'Look for mistakes in the game before it goes anywhere.',
-  input: z.object({
-    graph: z.boolean().optional().describe('Print the reference graph as JSON.'),
-    fix: z
-      .boolean()
-      .optional()
-      .describe('Put back any skill that was changed or is missing, and record which traits need others.'),
-    write: z
-      .boolean()
-      .optional()
-      .describe('Save every content file in the newest format and the standard form, each with its uid.'),
-  }),
-  async run(input: { graph?: boolean | undefined; fix?: boolean | undefined; write?: boolean | undefined }, io: Io) {
-    const result = await inspectProject(input, io)
-    return result.ok ? ok(result.value.report) : result
-  },
-}
+export const checkInput = z.object({
+  graph: z.boolean().optional().describe('Print the reference graph as JSON.'),
+  fix: z
+    .boolean()
+    .optional()
+    .describe('Put back any skill that was changed or is missing, and record which traits need others.'),
+  write: z
+    .boolean()
+    .optional()
+    .describe('Save every content file in the newest format and the standard form, each with its uid.'),
+})
 
-type CheckInput = z.output<typeof check.input>
-export async function inspectProject(input: CheckInput, io: Io, installed?: readonly ToolModule[]) {
+type CheckInput = z.output<typeof checkInput>
+export async function inspectProject(input: CheckInput, io: Io, installed: readonly ToolModule[]) {
   const { builds, modules, targets } = await configuration(io.cwd, installed)
   try {
     await runBuilds(builds, context(io))

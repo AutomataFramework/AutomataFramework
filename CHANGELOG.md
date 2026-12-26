@@ -8,7 +8,7 @@
 - Register targets through `ToolModule.targets`. The `export` kind stores target settings and game tags in `config/export.json`. Exports apply those tags after the target tags and keep author files out of the build.
 - Use `packZip` from `@automataframework/tools/sync` to pack an existing folder in a browser.
 
-<!-- Public API: f71bb01f96f5e5a79453fdc90a2a847b2edde60a064f1c5b2abb4d97af71ca49 -->
+<!-- Public API: ba5ea6ddd0945c26ef50afc5a219516e36af1d774c663d23e03ca8606b11f83a -->
 
 ### A-31 - Configure tools and edit content
 

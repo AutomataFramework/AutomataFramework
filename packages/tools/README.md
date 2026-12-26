@@ -232,7 +232,7 @@ in two files. `notes` cannot be a language.
 
 `overrides` in `public/automata.json` [replaces settings while a tag holds](../core/README.md). `automata check` names a
 setting a tag cannot replace. It suggests the closest known tags for a misspelling. It knows the built-in tags, each
-registered target and its tags, and the tags in `public/config/export.json`.
+registered target and its tags, and the tags in [`public/config/export.json`](../../docs/examples/export.json).
 
 ## Export a game
 
@@ -245,6 +245,7 @@ The itch.io build applies `web`, then `itch`, then your tags in order. The last 
 The device applies `touch` at startup. The exported manifest omits applied tags, `debug` and author files.
 The [itch.io HTML5 limits](https://itch.io/docs/creators/html5) are 1,000 files, 500 MB total, 200 MB
 per file and 240 characters per path. The command checks the uncompressed files before it packs them.
+Use relative paths for assets and scripts. Links to external sites can use HTTPS.
 
 Add `--publish` to run the public GitHub Pages flow of `automata link` for web. For itch.io, install butler on
 your path and sign in first. Set `targets.itch.settings.destination` to `owner/game:channel` in the export file.

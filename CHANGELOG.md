@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-30c - Try changes in a running development game
+
+- Use `feel.preview`, `animation.preview` and `access.preview` to try an impact, pose or player settings for this connection.
+- Audition a sound or transition with `sound.preview`, inspect gain factors with `sound.heard` and move the listener with `sound.moveEar`. Disconnecting clears the previews.
+- Use `screens.check` to measure screens by language and size. Core exports `SoundPreviewRequest`, `SoundPreviewResult`, `HeardSound` and `ScreenProblem`.
+
+<!-- Public API: 10af53334a41df103f6300e60c2d56e1db4b21feacfcfcba4ffcea5a69953b53 -->
+
 ### A-30b - Inspect a running development game
 
 - Connect to a game through the development socket, a frame or paired memory ports. Use `callForBytes` for captured pictures.

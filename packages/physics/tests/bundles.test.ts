@@ -8,6 +8,11 @@ const entryPath = resolve('packages/physics/src/2d.ts')
 function inventory(ids: Iterable<string>) {
   const modules = [...ids].map((id) => id.replaceAll('\\', '/'))
   return {
+    previews: modules.filter((id) =>
+      /\/(core|shell|3d)\/(src|dist)\/(audio-preview\/|previews\/|figure-draw\/preview\.|preview-ports\/types\.|audio-sources\/observation\.)/.test(
+        id,
+      ),
+    ),
     travel: modules.filter((id) => /\/core\/(src|dist)\/develop\//.test(id)),
     editor: modules.filter((id) => id.includes('/2d/src/editor/') || id.includes('/core/src/editor/')),
     three: modules.filter((id) => id.includes('/three/')).toSorted(),
@@ -55,7 +60,7 @@ async function starter(withPhysics: boolean) {
       .map((file) => readFileSync(join(out, file)))
     return {
       bridge: scripts.some((script) =>
-        /plan\.order|develop\.monitors|develop\.place|render\.capture|__automataModules|sequence\.breakpoints/.test(
+        /(feel|sound|animation|access)\.preview|sound\.(heard|moveEar)|screens\.check|No movement with motion off|Choose a playlist for next|plan\.order|develop\.monitors|develop\.place|render\.capture|__automataModules|sequence\.breakpoints/.test(
           script.toString(),
         ),
       ),
@@ -77,9 +82,11 @@ if (process.versions.bun) {
       env: { ...process.env, NODE_ENV: 'production', TEST_WORKER_INDEX: '', AUTOMATA_CHARACTERIZE: '' },
     })
     const { entry, plain, physics } = JSON.parse(output)
-    expect(entry).toEqual({ travel: [], editor: [], three: [], threeD: [], rapier: true })
+    expect(entry).toEqual({ previews: [], travel: [], editor: [], three: [], threeD: [], rapier: true })
     expect(plain.bridge).toBe(false)
     expect(physics.bridge).toBe(false)
+    expect(plain.previews).toEqual([])
+    expect(physics.previews).toEqual([])
     expect(plain.travel).toEqual([])
     expect(physics.travel).toEqual([])
     expect(plain.editor).toEqual([])

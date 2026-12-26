@@ -232,11 +232,18 @@ async function starter(deep: boolean) {
           ],
         }
         const closed = new Promise<void>((done) => source.onClose(done))
+        const shell = document.querySelector('.automata-shell')!
+        const originalClasses = shell.className
+        const issues = await guest.call('screens.check', { sizes: ['phone'], languages: ['en'] })
+        if (!Array.isArray(issues)) throw Error('Missing screen report')
+        await guest.call('access.preview', { textSize: 2 })
+        if (!shell.classList.contains('text-2')) throw Error('Missing text preview')
         const oldCoin = tools.coin
         await guest.call('content.preview', transaction)
         if (tools.coin !== 5 || oldCoin === 5) throw Error('Preview did not redraw the moved coin')
         guest.close()
         await closed
+        if (shell.className !== originalClasses) throw Error('Text preview survived disconnect')
         if (tools.coin !== oldCoin || hash !== (await call('simulation.hash')))
           throw Error('Close did not restore the preview')
 

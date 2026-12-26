@@ -1,3 +1,6 @@
+import { inspecting } from '../preview-ports/enabled.ts'
+import { previewPage } from '../preview-ports/types.ts'
+import { rendererHost } from '../simulation/renderer.ts'
 import { sceneEffects } from '../game-actions/scene.ts'
 import { takeEffects } from '../simulation/run.ts'
 import { sharedCache } from '../engine/keys.ts'
@@ -92,6 +95,7 @@ function receiver(simulation: Simulation, table?: FeelTable) {
     display.rewind()
   }
   return {
+    ...(inspecting && { table }),
     hear,
     finish,
     rewind,
@@ -99,6 +103,7 @@ function receiver(simulation: Simulation, table?: FeelTable) {
       for (const { emitter, impact } of takeEffects(simulation, sceneEffects))
         display.burst(emitter, impact, 1, seed ^ gameTick(simulation))
       display.prepare(renderer)
+      if (inspecting) previewPage(rendererHost(renderer)).effects?.()
     },
   }
 }

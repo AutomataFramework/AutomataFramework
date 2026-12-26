@@ -24,6 +24,7 @@
   import SavingBar from '../film/SavingBar.svelte'
   import { createRootInput } from './input.ts'
   import type { Screen as ScreenFile } from '../formats/screen-schemas.ts'
+  import { screenClasses } from './view.ts'
 
   let {
     host,
@@ -134,18 +135,7 @@
       <!-- Preserve menu position while the full-screen card hides it. -->
       {@const screen = $view.kind === 'screen' ? $view.screen : asking($view.word)}
       {#if editing}<TouchControls editing />{/if}
-      <div
-        inert={returning}
-        class={[
-          'view absolute inset-0 pb-(--popups)',
-          returning && 'invisible',
-          screen.layout === 'splash'
-            ? 'splashing block pointer-events-auto'
-            : screen.layout === 'panel'
-              ? 'panel flex justify-center items-start pointer-events-none @min-[600px]:pt-7'
-              : 'flex justify-center items-end pointer-events-auto @min-[600px]:items-center',
-        ]}
-      >
+      <div inert={returning} class={[screenClasses(screen.layout), returning && 'invisible']}>
         {#if screen.layout !== 'splash' && screen.layout !== 'panel'}<div
             class="scrim absolute inset-0 bg-(--scrim)"
             use:enter={'scrim'}

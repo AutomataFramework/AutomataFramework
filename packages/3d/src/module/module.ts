@@ -3,6 +3,7 @@ import { path3D } from '../camera-content/path.ts'
 import { sprite3D } from '../scene/sprite-entity.ts'
 import { attachedTo3D, heldSocket3D, followSockets3D } from '../figure-content/sockets.ts'
 import { rig3D } from '../rig/rig.ts'
+import { enablePoses } from '../figure-draw/preview.ts'
 import { pose3D, clips3D } from '../rig/pose.ts'
 import {
   picking,
@@ -134,7 +135,7 @@ export function drawEntities3D(
 ) {
   for (const entity of simulation.query(sprite3D)) {
     const sprite = entity.get(sprite3D)!
-    for (const picture of clipPictures2D(simulation, entity, sprite.picture))
+    for (const picture of clipPictures2D(simulation, entity, sprite.picture, renderer))
       queue(renderer, { picture, sprite: { ...sprite }, entity }, sprite)
   }
 }
@@ -201,6 +202,7 @@ export function module3D<Source extends ShaderModule = ShaderModule>(
         })
     },
     async openRenderer(renderer) {
+      if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) enablePoses(renderer)
       const { manifest, read, parent } = renderer
       const cards = renderer.plan.moduleNames.includes('2d') ? renderer.shared(stageCards2D) : undefined
       const canvas = cards?.stage?.canvas ?? renderer.canvas

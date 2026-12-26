@@ -25,6 +25,7 @@ type FigureDraw = {
 }
 type Shape =
   | keyof typeof shapes3D
+  | { parts: Batch3D['geometry'][] }
   | FigureDraw
   | SpriteCommand
   | { asset: string; world?: Matrix4; surface?: PreparedModel3D['preferred'] | undefined }

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-25i · Groups, reflections and unseen shadow casters
+
+- Fade a whole figure with `drawGroup2D` or place its children under a `group2D` object.
+- Use `copyBackBuffer2D` or `backBuffer2D` to freeze the view for a later shader. Import `waterShader2D` from `@automataframework/2d/shaders` for a reflection below a quad's top edge.
+- Place an `occluder2D` polygon on a plane to cast a shadow without drawing a sprite. Without a look, `automata check` explains how to enable the shadow.
+
+<!-- Public API: 11f6af6273eb2b84e877f4337e63b4f1f03d08a5f553ef5f54de37d54277a540 -->
+
 ### A-25l - Floating characters in 2D and 3D
 
 - [Walk and jump in 2D](packages/physics/README.md#walk-and-jump-in-2d) or switch to top-down movement. Both dimensions share jump timing on the gameplay clock.

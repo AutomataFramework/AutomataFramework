@@ -1,4 +1,11 @@
-import { contentValue, shader, type Renderer, type QuadOptions, type ShaderModule } from '@automataframework/core'
+import {
+  contentValue,
+  shader,
+  type Renderer,
+  type ShaderFile,
+  type QuadOptions,
+  type ShaderModule,
+} from '@automataframework/core'
 import type { InputValue, ShaderSource } from '@automataframework/core/render'
 import { started } from './renderer.ts'
 import { paintOf } from './color.ts'
@@ -13,17 +20,19 @@ export async function loadSpriteShaders(renderer: Renderer, sources: readonly Sh
       if (entry.kind !== 'shader') return
       const file = contentValue(shader, JSON.parse(await (await read(entry.path)).text()))
       const source = modules.get(file.source)
-      if (file.use === 'material' && source) live.shaders.set(entry.id, { source, file })
+      if (source)
+        live.shaders.set(entry.id, (params, group) => {
+          if (group && file.use !== 'filter') throw Error('Give a group a filter shader.')
+          return { source, inputs: shaderInputs(renderer, file, params) }
+        })
     }),
   )
 }
 
-export function spriteShader(renderer: Renderer, id: string, params: QuadOptions['params']) {
+function shaderInputs(renderer: Renderer, file: ShaderFile, params: QuadOptions['params']) {
   const live = started(renderer)
-  const material = live.shaders.get(id)
-  if (!material) throw Error('Missing sprite material shader "' + id + '".')
   const inputs: Record<string, InputValue> = {}
-  for (const field of material.file.fields) {
+  for (const field of file.fields) {
     const value = params?.[field.id] ?? field.start
     if (field.type === 'colour' && typeof value === 'string') {
       const { tint } = paintOf(value, live.palette)
@@ -35,5 +44,5 @@ export function spriteShader(renderer: Renderer, id: string, params: QuadOptions
     } else if (typeof value === 'number' || Array.isArray(value)) inputs[field.id] = value
     else throw Error('Invalid sprite shader field "' + field.id + '".')
   }
-  return { source: material.source, inputs }
+  return inputs
 }

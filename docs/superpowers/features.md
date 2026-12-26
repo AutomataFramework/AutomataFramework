@@ -50,6 +50,9 @@ For tests that assemble a title at runtime, the table shows the title expression
 | --- | --- | --- |
 | Keep simulation saves compatible with plain data | `packages/core/tests/features/engine/stores.test.ts` | "stores belong to one simulation and save the same JSON as plain things" |
 | Deliver only the corrected score | `packages/core/tests/features/engine/stores.test.ts` | "eight corrected ticks and a recorded play keep listeners silent until drawing" |
+| Fade overlapping sprites together and reflect a frozen copy in water | `packages/2d/tests/features/run/composition.spec.ts` | "A-25i groups fade once and water mirrors the copy before later draws on" |
+| Toggle the gull shadow in [Lantern Bay](../../examples/lit2d/src/effects.ts) with O (`?effect=shadow`, `?effect=water` or `?effect=group`) | `packages/3d/tests/features/sprites/harbour.spec.ts` | "A-25i the gull casts a sharp shadow without painting a bird" |
+| Move an invisible polygon across a lit wall | `packages/3d/tests/features/sprites/stage.spec.ts` | "A-25c the stage takes light, haze, shadows and palette colours on" |
 | Draw a prefab clip, shape and label with selection outside capture | `packages/2d/tests/features/run/webgpu.spec.ts` | "A-25g the stage draws prefab clips, shapes and labels and keeps selection out of capture" |
 | Drag a light on a lit 2D stage | `packages/3d/tests/features/sprites/stage.spec.ts` | "A-25g a Studio handle moves a stage light outside the captured picture on" |
 | Check a scene for unregistered physics components | `packages/tools/tests/features/check/scene-2d.test.ts` | "check names unregistered physics components on 2D objects" |

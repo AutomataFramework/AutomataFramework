@@ -163,7 +163,7 @@ function trees(box: Brush, random: (count: number) => number) {
     box(i % 4 ? '#54426b' : '#d48b72', random(extent) - border, 185 + random(116), random(3) + 1)
 }
 
-export async function paint(id: string) {
+export async function paint(id: string, flooded = false) {
   const canvas = new OffscreenCanvas(extent, extent)
   const context = canvas.getContext('2d')!
   let seed = 417
@@ -175,6 +175,7 @@ export async function paint(id: string) {
   if (id === 'sky') sky(box, random)
   else if (id === 'pines') {
     trees(box, random)
+    if (flooded) return canvas.convertToBlob()
     for (const { x, y } of pathLamps) {
       box(dark, x - 1, y, 3, 8)
       box('#a05959', x - 1, y, 1, 7)

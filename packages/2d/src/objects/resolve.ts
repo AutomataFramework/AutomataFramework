@@ -1,4 +1,4 @@
-import { closestNames, sceneFields, type DeepReadonly, type Vector2D } from '@automataframework/core'
+import { closestNames, sceneFields, type ContentKind, type DeepReadonly, type Vector2D } from '@automataframework/core'
 import type { Object2D, Scene2D } from './types.ts'
 
 type Source = Readonly<Object2D>
@@ -104,4 +104,20 @@ export function named(scene: Scene, id: string, objects = resolve(scene)) {
 
 export function placeOf2D(scene: DeepReadonly<Scene2D>, name: string): Vector2D {
   return { ...named(sourceOf(scene), name).position2D }
+}
+
+export function checkObjects(scene: Scene2D, components: Record<string, ContentKind['schema']>) {
+  const planes = new Set(scene.planes?.map((plane) => plane.id))
+  function check(objects: typeof scene.objects) {
+    for (const object of resolve(scene, {}, objects)) {
+      if (object.plane && !planes.has(object.plane)) throw Error('Unknown plane "' + object.plane + '".')
+      if (!object.id.includes('/')) continue
+      for (const [name, value] of Object.entries(object.components ?? {})) {
+        const schema = components[name]!
+        if (!schema.safeParse(value).success) throw Error('Invalid "' + name + '" override on "' + object.id + '".')
+      }
+    }
+  }
+  check(scene.objects)
+  for (const group of Object.values(scene.prefabs ?? {})) check(group.objects)
 }

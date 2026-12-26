@@ -108,7 +108,7 @@ function blended(renderer: Renderer) {
 export async function stage(api: Api) {
   history.replaceState(null, '', '?cold')
   const canvas = document.createElement('canvas')
-  await openRenderOwner(canvas, api === 'webgl2' ? { api } : {})
+  const { programs } = await openRenderOwner(canvas, api === 'webgl2' ? { api } : {})
   let mode = 'fog'
   function draw(renderer: Renderer) {
     const solid = { cutout: 0.5, scale: 96 }
@@ -188,6 +188,37 @@ export async function stage(api: Api) {
   const source = await render('palette')
   settings(true, false, true)
   const snapped = await render('palette')
+  settings()
+  changeObject2D(simulation, 'sun', {
+    plane: 'screen',
+    position2D: { x: 32, y: 12 },
+    components: {
+      occluder2D: {
+        polygon: [
+          { x: 0, y: 0 },
+          { x: 16, y: 0 },
+          { x: 16, y: 16 },
+          { x: 0, y: 16 },
+        ],
+      },
+    },
+  })
+  // The pipeline list only reports completed builds. Capture the requested state for each wall draw.
+  const shadowCulling: string[] = []
+  const program = programs.program
+  programs.program = (shader, choice, state) => {
+    if (shader.name === 'vintage mesh' && choice?.features?.includes('DEPTH_ONLY'))
+      shadowCulling.push(state?.cull ?? 'none')
+    return program(shader, choice, state)
+  }
+  const blocked = await render('flat')
+  changeObject2D(simulation, 'sun', { components: { occluder2D: { oneWay: false } } })
+  const both = await render('flat')
+  changeObject2D(simulation, 'sun', { components: { occluder2D: { oneWay: true } } })
+  const oneWay = await render('flat')
+  programs.program = program
+  changeObject2D(simulation, 'sun', { position2D: { x: 64, y: 12 } })
+  const moved = await render('flat')
   look.look('modern')
   look.quality(1)
   const physical = await render('flat')
@@ -196,6 +227,9 @@ export async function stage(api: Api) {
   changeObject2D(simulation, 'bulb', { position2D: { x: 300, y: 300 } })
   const distant = await render('flat')
   return {
+    both: both(24, 20),
+    shadowCulling,
+    occluder: [blocked(24, 20), blocked(40, 20), blocked(14, 20), oneWay(24, 20), moved(24, 20), moved(56, 20)],
     blended: { draws: raw.draws, pixels: [10, 30, 50, 70, 90].map((x) => stripes(x, 48)) },
     explicit: explicit(48, 48),
     skipped: skipped(24, 20),

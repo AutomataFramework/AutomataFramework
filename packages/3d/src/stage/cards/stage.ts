@@ -1,3 +1,4 @@
+import { shadowShapes } from './occluders.ts'
 import { stageCards2D, type Renderer, type CardFrame2D, type StageCard2D } from '@automataframework/core'
 import { defaultShot3D } from '../../cameras/camera.ts'
 import { commands3D, queue } from '../../draw/commands.ts'
@@ -56,9 +57,11 @@ function submit(renderer: Renderer, card: StageCard2D, view: ReturnType<typeof c
 export function stageView(renderer: Renderer, pipelines: ReturnType<typeof selectLook3D>) {
   const source = renderer.plan.moduleNames.includes('2d') ? renderer.shared(stageCards2D) : undefined
   const drawing = renderer.shared(commands3D)
+  const casters = shadowShapes(renderer)
   let last: string | undefined
   return {
     finish: source?.finish,
+    compose: (target: string) => source?.compose?.(target),
     prepare() {
       const frame = source?.read?.()
       if (!frame) return
@@ -72,6 +75,7 @@ export function stageView(renderer: Renderer, pipelines: ReturnType<typeof selec
       pipelines.state()?.stageLights?.(frame.lights.map(stageLight))
       const view = camera(frame)
       for (const card of frame.cards) submit(renderer, card, view)
+      if (pipelines.selected().lighting !== 'plain') casters(frame.occluders)
       if (drawing.shot !== defaultShot3D) return
       drawing.background = frame.background
       return view

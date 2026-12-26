@@ -4,14 +4,18 @@ import {
   type StageCard2D,
   type StageImage2D,
   type Renderer,
-  type Shading,
-  type ShaderModule,
-  type FilterEntry,
-  type ScreenFilter,
+  type SimulationView,
 } from '@automataframework/core'
 import type { GpuTexture, Quad } from '@automataframework/core/render'
+import type { Occluder2D } from '../composition/types.ts'
+import { orderCards } from '../composition/order.ts'
 import { backgroundColor, started, stage2D } from '../renderer/renderer.ts'
 import { gameArea, gameView } from '../camera/projection.ts'
+import type { ModuleOptions2D } from './options.ts'
+import { loadSpriteShaders } from '../renderer/shader.ts'
+import { loadTextures } from '../draw/sprites.ts'
+import { drawObjects } from '../draw/objects.ts'
+import { drawTilemap2D } from '../draw/tiles.ts'
 import type { Placed } from '../objects/resolve.ts'
 
 function position(renderer: Renderer, x: number, y: number, layer: Quad['layer']) {
@@ -35,15 +39,22 @@ function straightImage(atlas: GpuTexture): StageImage2D {
   return { width, height, bytes }
 }
 
-export function connectCards(
+export async function openScene(
   renderer: Renderer,
-  options: {
-    shading?: Shading
-    shaders?: readonly ShaderModule[]
-    filters?: readonly ScreenFilter[]
-    filterList?: readonly FilterEntry[]
-  },
+  options: ModuleOptions2D,
+  images: { id: string; path: string }[],
+  composed: boolean,
 ) {
+  if (images.length) {
+    if (!renderer.read) throw Error('Pass a read function to openRenderer to load the images in automata.json.')
+    await loadTextures(renderer, images, renderer.read)
+  }
+  if (options.shaders?.length) await loadSpriteShaders(renderer, options.shaders)
+  if (options.scene) started(renderer).drawScene = drawScene.bind(null, renderer)
+  if (composed) connectCards(renderer, options)
+}
+
+function connectCards(renderer: Renderer, options: ModuleOptions2D) {
   const live = started(renderer)
   const stage = renderer.shared(stage2D)
   const shared = renderer.shared(stageCards2D)
@@ -89,10 +100,20 @@ export function connectCards(
   shared.shaders = options.shaders ?? []
   shared.filters = options.filters ?? []
   shared.read = () => {
-    const { left, top, width, height } = live.beforePresent?.(gameView(live)).area ?? gameArea(live)
+    const view = live.beforePresent?.(gameView(live)) ?? gameView(live)
+    const { left, top, width, height } = view.area
     const scene = live.planes.scene
     const cards = live.pool.slice(0, live.used)
-    cards.sort((a, b) => (a.layer?.order ?? 0) - (b.layer?.order ?? 0) || a.order - b.order)
+    cards.sort(orderCards)
+    const first = cards.findIndex((item) => item.effect)
+    if (first >= 0) {
+      // A copy must see the finished look. Keep the remaining display cards in the same sorted order.
+      const overlays = cards.splice(first)
+      shared.compose = (name) => live.cards.pictures.run(live.cards.owner.targets.get(name), overlays, view)
+    } else {
+      delete shared.compose
+      live.cards.pictures.trim()
+    }
     live.counter.time('drawMs', live.now() - live.drawStart)
     return {
       front: Math.max(0, ...Array.from(live.planes.layers.values(), (layer) => layer.depth)),
@@ -101,6 +122,7 @@ export function connectCards(
       background: backgroundColor(renderer),
       cards: cards.map(card),
       lights: live.lights,
+      occluders: live.occluders,
       atmosphere: scene?.atmosphere,
       filters: (scene?.filters as unknown as CardFrame2D['filters']) ?? options.filterList,
     }
@@ -111,8 +133,35 @@ export function connectCards(
   }
 }
 
-export function stageLights(renderer: Renderer, objects: Placed[]) {
+function drawScene(
+  renderer: Renderer,
+  simulation: SimulationView,
+  objects: Placed[],
+  tilemaps: readonly string[] = [],
+) {
+  for (const map of tilemaps) drawTilemap2D(renderer, map)
+  started(renderer).lights = stageLights(renderer, objects)
+  drawObjects(renderer, simulation, objects)
+}
+
+function stageLights(renderer: Renderer, objects: Placed[]) {
   const live = started(renderer)
+  if (live.composed)
+    live.occluders = objects.flatMap((item) => {
+      const shape = item.components?.occluder2D as Occluder2D | undefined
+      if (!shape || !item.visible) return []
+      const layer = item.plane ? live.planes.layers.get(item.plane) : live.planes.player
+      if (item.plane && !layer) throw Error('Unknown plane "' + item.plane + '".')
+      const position3D = position(renderer, item.position2D.x, item.position2D.y, layer)
+      return [
+        {
+          ...shape,
+          position3D,
+          rotation: (item.rotation * Math.PI) / 180,
+          scale: item.scale / renderer.shared(stage2D).pixelsPerUnit,
+        },
+      ]
+    })
   return objects.flatMap(({ components, position2D, plane, visible }) => {
     if (!visible) return []
     const component: unknown = components?.light3D

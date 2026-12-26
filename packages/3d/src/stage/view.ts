@@ -187,6 +187,7 @@ export function graphView(
       shot: Shot3D,
       hooks: FrameHooks3D,
       projection?: import('@automataframework/core').Projection,
+      compose?: (target: string) => void,
     ) {
       orthographic = (projection ?? shot.projection)?.type === 'orthographic'
       const materials = prepareMaterials(owner, draws)
@@ -218,6 +219,7 @@ export function graphView(
         }
         afterSolid.set(frame, () => hooks.postSolid(frameTargets, draws))
         graph!.run(frame)
+        compose?.(output)
         hooks.beforePresent(frameTargets)
         renderer.setRenderTarget(null)
         picture.value = targets.get(output).texture

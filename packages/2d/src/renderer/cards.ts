@@ -1,3 +1,5 @@
+import { composition } from '../composition/pictures.ts'
+import { orderCards, type Card } from '../composition/order.ts'
 import type { PipelineManifest } from '@automataframework/core'
 import {
   filterRunner,
@@ -10,7 +12,6 @@ import {
   type ShaderSource,
   quads,
   quadPipelines as stagePipelines,
-  type Quad,
   stopRenderOwner,
 } from '@automataframework/core/render'
 import { OrthographicCamera, Scene } from 'three/webgpu'
@@ -25,11 +26,14 @@ function cardView(owner: import('@automataframework/core/render').RenderOwner) {
   const camera = new OrthographicCamera()
   const scene = new Scene()
   const batch = quads(owner, scene)
+  const render = () => renderer.render(scene, camera)
+  const pictures = composition(owner, batch, render)
   let sceneTarget: RenderTexture | undefined
   let runner: ReturnType<typeof filterRunner> | undefined
   let filters: readonly ScreenFilter[] = []
   let entries: readonly FilterEntry[] = []
   function reset() {
+    pictures.trim()
     sceneTarget?.destroy()
     sceneTarget = undefined
     runner?.destroy()
@@ -37,6 +41,7 @@ function cardView(owner: import('@automataframework/core/render').RenderOwner) {
   }
   return {
     owner,
+    pictures,
     register(source: ShaderSource) {
       const material = quadMaterial(source)
       programs.add([material])
@@ -69,7 +74,7 @@ function cardView(owner: import('@automataframework/core/render').RenderOwner) {
       return programs.warmPipelines({ ...stagePipelines, entries: [...unique.values()] }, progress)
     },
     draw(
-      sprites: Quad[],
+      sprites: Card[],
       used: number,
       view: PictureView,
       background: number,
@@ -78,9 +83,15 @@ function cardView(owner: import('@automataframework/core/render').RenderOwner) {
       grid?: { width: number; height: number },
     ) {
       const { matrix, depth = false } = view
-      batch.prepare(sprites, used, matrix, depth)
+      const composite = sprites.some((sprite, index) => index < used && sprite.effect)
+      const direct = !composite && !depth && !entries.some((entry) => entry.on)
+      if (sceneTarget && direct) reset()
+      if (!composite) {
+        pictures.trim()
+        batch.prepare(sprites, used, matrix, depth)
+      }
       renderer.setClearColor(background, 1)
-      if ((!depth && !entries.some((entry) => entry.on)) || !frame || !access) return renderer.render(scene, camera)
+      if (direct || !frame || !access) return render()
       const { width: columns, height: rows } = grid ?? frame
       if (sceneTarget?.width !== columns || sceneTarget.height !== rows) {
         reset()
@@ -90,9 +101,15 @@ function cardView(owner: import('@automataframework/core/render').RenderOwner) {
       const before = renderer.getRenderTarget()
       renderer.setRenderTarget(sceneTarget.target)
       try {
-        renderer.render(scene, camera)
+        if (composite) renderer.clear()
+        else render()
       } finally {
         renderer.setRenderTarget(before)
+      }
+      if (composite) {
+        const cards = sprites.slice(0, used)
+        cards.sort(orderCards)
+        pictures.run(sceneTarget.texture, cards, view)
       }
       runner.draw(sceneTarget.texture, frame, access)
     },

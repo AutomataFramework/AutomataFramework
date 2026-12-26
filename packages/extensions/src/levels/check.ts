@@ -6,7 +6,7 @@ export const check: NonNullable<Extension['check']> = {
     if (file.kind === 'places') for (const sign of (file.value as PlacesFile).signs) yield sign.words
     if (file.kind === 'rules')
       for (const rule of (file.value as RulesFile).rules)
-        for (const action of rule.then)
+        for (const action of [...rule.then, ...(rule.else ?? [])])
           if (action.type === 'custom' && action.name === 'signs.show') {
             const value = action.params?.['words']
             if (typeof value === 'string' && value) yield value

@@ -6,7 +6,6 @@ import {
   type Simulation,
   type SimulationView,
   type Json,
-  createRuleMemory,
   sharedObject,
 } from '@automataframework/core'
 import { createSequencer, createSequences, type Sequences, type SequenceState } from './sequencer.ts'
@@ -29,7 +28,11 @@ export function createSequenceRunner(
 ) {
   const definitions = new Map(files.map((file) => [file.id, readSequence(file)]))
   const state = sharedObject('sceneDirector', {
-    create: (): SequenceData => ({ sequences: createSequences(), memory: createRuleMemory(), talks: createTalks() }),
+    create: (): SequenceData => ({
+      sequences: createSequences(),
+      memory: manager.createMemory(),
+      talks: createTalks(),
+    }),
     save: (data) => data as Json,
     load(saved) {
       const data = saved as SequenceData

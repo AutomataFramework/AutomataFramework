@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "id": "crossing",
+  "uid": "uid://7i2u5i5phfqom",
+  "kind": "director",
+  "phases": [
+    {
+      "id": "river",
+      "parent": "journey"
+    },
+    {
+      "id": "journey"
+    },
+    {
+      "id": "home",
+      "when": [
+        {
+          "id": "trusted",
+          "type": "named",
+          "name": "trust",
+          "is": "friend"
+        }
+      ]
+    }
+  ],
+  "dayTicks": 2400
+}

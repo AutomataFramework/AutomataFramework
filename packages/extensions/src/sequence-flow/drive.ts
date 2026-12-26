@@ -1,11 +1,11 @@
-import type { RuleCondition } from '@automataframework/core'
+import type { Condition } from '@automataframework/core'
 import type { Leaf, SequenceStep } from '../sequence-content/sequence-actions-schema.ts'
 import { begins, type Library, type SequencePlace, type SequenceRun } from './paths.ts'
 
 type Turn = {
   tick: number
   scopes: readonly (readonly string[])[] | undefined
-  test(conditions: RuleCondition[]): boolean
+  test(conditions: Condition[]): boolean
   perform(step: Leaf, place: SequencePlace, skip: boolean, file: string): boolean
   blocked(hold: boolean): boolean
 }

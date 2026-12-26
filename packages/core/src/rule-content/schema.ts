@@ -1,3 +1,4 @@
+import { Events } from '../engine/keys.ts'
 import { z } from 'zod'
 import { field } from '../fields/field.ts'
 import { envelope, recordId, uniqueIds } from '../fields/shapes.ts'
@@ -16,7 +17,7 @@ const order = field(z.number().optional(), { label: 'Order', unitless: 'A place 
 const named = field(name, { label: 'Name' })
 const typed = <Type extends string>(type: Type) => field(z.literal(type), { label: 'Type' })
 
-export const condition = z
+const leaf = z
   .discriminatedUnion('type', [
     z.strictObject({
       id: recordId,
@@ -25,6 +26,7 @@ export const condition = z
       is: field(z.enum(['==', '!=', '>=', '>', '<=', '<']), { label: 'Compared by' }),
       value: quality,
     }),
+    z.strictObject({ id: recordId, type: typed('named'), name: named, is: field(name, { label: 'Range' }) }),
     z.strictObject({ id: recordId, type: typed('flag'), name: named, value: flag }),
     z.strictObject({
       id: recordId,
@@ -53,6 +55,60 @@ export const condition = z
     if (test.atLeast !== undefined && test.atMost !== undefined && test.atLeast > test.atMost)
       issue(['atLeast'], 'exceeds the maximum count', 'Make "atLeast" no greater than "atMost".')
   })
+
+export type RuleCondition = z.infer<typeof leaf>
+export type Condition<GameState = never> = [GameState] extends [never]
+  ? RuleCondition | { id: string; type: 'any' | 'all'; of: readonly Condition[] }
+  : import('../schedule/system-groups.ts').Condition<GameState>
+export type WrittenCondition =
+  z.input<typeof leaf> | { id?: string | undefined; type: 'any' | 'all'; of: readonly WrittenCondition[] }
+export const condition: z.ZodType<Condition, WrittenCondition> = z.union([
+  leaf,
+  z.strictObject({
+    id: recordId,
+    type: field(z.enum(['any', 'all']), { label: 'Match' }),
+    of: field(
+      z
+        .array(z.lazy(() => condition))
+        .min(1)
+        .superRefine(uniqueIds),
+      { label: 'Conditions', control: 'conditions' },
+    ),
+  }),
+])
+
+export const triggerFilter = z.strictObject({
+  who: field(name.optional(), { label: 'Who' }),
+  target: field(name.optional(), { label: 'Target' }),
+  effector: field(name.optional(), { label: 'Effector' }),
+})
+export type TriggerFilter = z.infer<typeof triggerFilter>
+
+export function checkFilter(
+  event: string,
+  filter: TriggerFilter | undefined,
+  check: z.RefinementCtx,
+  path: (string | number)[] = [],
+) {
+  if (!filter) return
+  function carries(key: string) {
+    if (event === 'effectorEntered' || event === 'effectorLeft') return key !== 'target'
+    if (event === 'interacted') return key !== 'effector'
+    if (!Object.hasOwn(Events, event)) return true
+    if (event === 'entityAdded' || event === 'entityRemoved') return key === 'target'
+    return (
+      ['jump', 'land', 'step', 'dash', 'hit', 'parry', 'hurt', 'defeat', 'pickup'].includes(event) && key !== 'effector'
+    )
+  }
+  for (const key of Object.keys(filter))
+    if (!carries(key))
+      check.addIssue({
+        code: 'custom',
+        path: [...path, 'filter', key],
+        message: 'The event "' + event + '" has no "' + key + '" to filter.',
+        params: { sentence: true, fix: 'Remove "' + key + '" from the filter.' },
+      })
+}
 
 const item = { name: field(name, { label: 'Item' }), count: field(count, { label: 'Count', unit: 'count' }) }
 export const ruleAction = z.discriminatedUnion('type', [
@@ -90,16 +146,18 @@ export const ruleAction = z.discriminatedUnion('type', [
 export const conditionList = z.array(condition).superRefine(uniqueIds)
 export const actionList = z.array(ruleAction).superRefine(uniqueIds)
 /** The step of a format that gives an id to each condition and each action of a list. */
-export const nameConditions = withIds('condition')
+export const nameConditions = withIds('condition', (row): unknown => changeFields({ of: nameConditions })(row))
 export const nameActions = withIds('action')
 
 export const ruleSchema = z
   .strictObject({
     id: field(name, { label: 'Id' }),
     trigger: field(name, { label: 'Trigger' }),
+    filter: triggerFilter.optional(),
     when: field(conditionList, { label: 'When', control: 'conditions' }),
     // oxlint-disable-next-line no-thenable -- a rule’s "then" is an action list, never a function
     then: field(actionList, { label: 'Then', control: 'actions' }),
+    else: field(actionList.optional(), { label: 'Otherwise', control: 'actions' }),
     priority: field(z.number().optional(), { label: 'Priority', unitless: 'A place in a row' }),
     repeat: field(z.enum(['once', 'always', 'cooldown']).optional(), { label: 'Repeat' }),
     cooldownTicks: field(z.int().positive().optional(), { label: 'Wait before the next time', unit: 'tick' }),
@@ -107,6 +165,7 @@ export const ruleSchema = z
   .superRefine((rule, check) => {
     const issue = (path: (string | number)[], message: string, fix: string): void =>
       check.addIssue({ code: 'custom', path, message, params: { fix } })
+    checkFilter(rule.trigger, rule.filter, check)
     if (rule.repeat === 'cooldown' && rule.cooldownTicks === undefined)
       issue(['repeat'], 'needs a wait in ticks', 'Add "cooldownTicks" with the number of ticks to wait.')
     if (rule.repeat !== 'cooldown' && rule.cooldownTicks !== undefined)
@@ -134,7 +193,7 @@ export const rulesSchema = z
   })
 
 // oxlint-disable-next-line no-thenable -- a rule’s "then" is an action list, never a function
-export const nameParts = changeFields({ when: nameConditions, then: nameActions })
+export const nameParts = changeFields({ when: nameConditions, then: nameActions, else: nameActions })
 export const rulesKind = kind({
   name: 'rules',
   format: 2,
@@ -143,11 +202,9 @@ export const rulesKind = kind({
   upgrades: { 1: changeFields({ rules: changeEach(nameParts) }) },
 })
 
-export type RuleCondition = z.infer<typeof condition>
 export type RuleAction = z.infer<typeof ruleAction>
 export type Rule = z.infer<typeof ruleSchema>
 export type RulesFile = z.infer<typeof rulesSchema>
 /** What code may write: a condition and an action may leave their id out. */
 export type WrittenRule = z.input<typeof ruleSchema>
-export type WrittenCondition = WrittenRule['when'][number]
 export type WrittenAction = WrittenRule['then'][number]

@@ -22,7 +22,14 @@ import {
 import { blueprint3D, sceneKinds3D } from '@automataframework/3d/scene'
 import { blueprintSchema3D, compileBlueprint3D, kitLibrary3D } from '@automataframework/build-3d'
 import { registrationOf } from '../packages/core/src/content-set/registry.ts'
-import { contentKinds, figureKinds3D, sequenceKind } from './lib/content-kinds.ts'
+import {
+  contentKinds,
+  figureKinds3D,
+  sequenceKind,
+  directorKind,
+  missionKind,
+  scheduleKind,
+} from './lib/content-kinds.ts'
 import { kindOf, text } from './lib/content-files.ts'
 
 const example = (name: string) => text('docs/examples/' + name + '.json')
@@ -34,7 +41,27 @@ test('the public sequence keeps stable step ids and exposes its editor fields', 
   expect(shape?.properties?.holdControls).toMatchSnapshot()
   expect(value.steps.map((step) => step.id)).toEqual(['cross', 'safe', 'arrival'])
 })
+for (const definition of [directorKind, missionKind, scheduleKind, coreKinds.worldState]) {
+  test(definition.name + ' keeps its public example and editor fields', () => {
+    const source = example(definition.name)
+    const value = contentValue(kindOf(definition.name), JSON.parse(source))
+    expect(writeContent(definition, value)).toBe(source)
+    const shape = registrationOf(definition.name, definition).shape
+    expect(Object.keys(shape?.properties ?? {})).toMatchSnapshot()
+  })
+}
 const kinds = projectKinds(contentKinds)
+test('a mission links its sequence and a director links its parent phases', () => {
+  const files = new Map<string, Json>(
+    ['director', 'mission', 'sequence'].map((name) => ['content/' + name + '.json', JSON.parse(example(name))]),
+  )
+  expect(referenceGraph(files, kinds).edges).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ kind: 'sequence', id: 'bridge', found: true }),
+      expect.objectContaining({ kind: 'phase', id: 'journey', found: true }),
+    ]),
+  )
+})
 const manifest = {
   format: 2,
   id: 'game',
@@ -278,4 +305,22 @@ test('a sound takes exactly one recording or voice and a voice needs no asset', 
     expect(checkProject(files, kinds).length).toBeGreaterThan(0)
     expect(readContent(sound, { ...base, ...fields }).ok).toBe(false)
   }
+})
+
+test('a shared schedule is a file reference while an inline timetable stays local', () => {
+  const brain = {
+    kind: 'brain',
+    id: 'guard',
+    format: 2,
+    near: { steps: 1, stepSize: 2 },
+    dayTicks: 24,
+    wants: [{ id: 'work', score: 1, tree: { id: 'idle', type: 'wait', ticks: 5 } }],
+  }
+  const files = new Map<string, Json>([['content/watch.json', JSON.parse(example('schedule'))]])
+  files.set('content/guard.json', { ...brain, schedule: 'watch' })
+  expect(referenceGraph(files, kinds).edges).toMatchObject([
+    { kind: 'schedule', id: 'watch', found: true, path: ['schedule'] },
+  ])
+  files.set('content/guard.json', { ...brain, schedule: [{ id: 'day', from: 0, want: 'work' }] })
+  expect(referenceGraph(files, kinds).edges).toEqual([])
 })

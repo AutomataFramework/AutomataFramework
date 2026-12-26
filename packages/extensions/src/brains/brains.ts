@@ -9,8 +9,10 @@ import {
   type WrittenCondition,
   stateMachine,
   type Ticking,
+  type Simulation,
   trait,
 } from '@automataframework/core'
+import type { ScheduleFile } from './schedule.ts'
 import type { BrainFile } from './schema.ts'
 import { type BrainAction, type BrainState, restart, runTree } from './tree.ts'
 
@@ -27,22 +29,27 @@ export function hourOf(state: Ticking, dayTicks: number): number {
   return Math.floor((today * 24) / dayTicks)
 }
 
-function planFor(file: BrainFile) {
+function planFor(file: BrainFile, schedules: readonly ScheduleFile[]) {
   const machine = stateMachine<BrainState>(Object.fromEntries(file.wants.map(({ id }) => [id, {}])))
-  const schedule = file.schedule.toSorted((first, second) => second.from - first.from)
+  const shared = typeof file.schedule === 'string' ? schedules.find((row) => row.id === file.schedule) : undefined
+  if (typeof file.schedule === 'string' && !shared) throw Error('Unknown schedule "' + file.schedule + '".')
+  const schedule =
+    typeof file.schedule === 'string' ? [] : file.schedule.toSorted((first, second) => second.from - first.from)
   const wants = new Map(file.wants.map((want) => [want.id, want]))
 
   function choose(own: BrainState, hour: number, passes: (conditions: WrittenCondition[]) => boolean) {
     const { stack } = own
-    const scheduled = (schedule.find((entry) => entry.from <= hour) ?? schedule[0])?.want
-    if (!scheduled) throw new Error('Schedule at least one want.')
+    const scheduled = shared
+      ? shared.rows.find((row) => row.fromHour <= hour && (!row.when || passes(row.when)))?.want
+      : (schedule.find((entry) => entry.from <= hour) ?? schedule[0])?.want
+    if (!scheduled && !shared) throw new Error('Schedule at least one want.')
     const running = machine.top(stack)
-    if (stack[0] !== scheduled || stack.some((name) => !wants.has(name))) {
+    if (scheduled && (stack[0] !== scheduled || stack.some((name) => !wants.has(name)))) {
       stack.length = 0
       machine.push(stack, scheduled, own)
     }
 
-    let best = scheduled
+    let best = scheduled ?? file.wants[0]!.id
     let highest = -Infinity
     let current = -Infinity
     for (const want of file.wants) {
@@ -67,7 +74,11 @@ function planFor(file: BrainFile) {
 
 export type BrainRunner<Subject> = ReturnType<typeof createBrainRunner<Subject>>
 
-export function createBrainRunner<Subject>(rules: RuleManager<Subject>) {
+export function createBrainRunner<Subject>(
+  rules: RuleManager<Subject>,
+  schedules: readonly ScheduleFile[] = [],
+  dayTicks?: number,
+) {
   const plans = new WeakMap<BrainFile, ReturnType<typeof planFor>>()
   const actions = new Map<string, BrainAction<Subject>>()
   return {
@@ -75,22 +86,23 @@ export function createBrainRunner<Subject>(rules: RuleManager<Subject>) {
       actions.set(name, run)
     },
     update(
-      state: Ticking,
+      state: Ticking | Simulation,
       own: BrainState,
       file: BrainFile,
       memory: RuleMemory,
       subject: Subject,
       near: boolean,
     ): void {
-      const hour = hourOf(state, file.dayTicks)
+      const tick = gameTick(state)
+      const hour = hourOf({ tick }, dayTicks ?? file.dayTicks)
       setFlag(memory, `brain.${file.id}.near`, near)
       setQuality(memory, `brain.${file.id}.hour`, hour)
-      const plan = plans.get(file) ?? planFor(file)
+      const plan = plans.get(file) ?? planFor(file, schedules)
       plans.set(file, plan)
       const passes = (conditions: WrittenCondition[]) =>
-        rules.test(memory, conditions, { tick: gameTick(state), subject })
+        rules.test(memory, conditions, { tick, subject, ...('plan' in state && { view: state }) })
       const tree = plan.choose(own, hour, passes)
-      if (runTree(own, tree, gameTick(state), subject, actions, passes) !== 'running') {
+      if (runTree(own, tree, tick, subject, actions, passes) !== 'running') {
         plan.machine.pop(own.stack, own)
         restart(own)
       }

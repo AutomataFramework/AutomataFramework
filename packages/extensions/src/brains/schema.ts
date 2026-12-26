@@ -72,16 +72,19 @@ export const brainSchema = z
     dayTicks: field(z.int().positive(), { label: 'Length of a day', unit: 'tick' }),
     scheduleScore: field(z.int().optional(), points('Score of the timetable')),
     margin: field(z.int().nonnegative().optional(), points('Lead a new want needs')),
-    schedule: z
-      .array(
-        z.strictObject({
-          id: recordId,
-          from: field(z.int().min(0).max(23), { label: 'From', unit: 'hour' }),
-          want: field(name, { label: 'Want' }),
-        }),
-      )
-      .min(1)
-      .superRefine(uniqueIds),
+    schedule: z.union([
+      field(name, { label: 'Schedule', reference: 'schedule' }),
+      z
+        .array(
+          z.strictObject({
+            id: recordId,
+            from: field(z.int().min(0).max(23), { label: 'From', unit: 'hour' }),
+            want: field(name, { label: 'Want' }),
+          }),
+        )
+        .min(1)
+        .superRefine(uniqueIds),
+    ]),
     wants: z.array(want).min(1),
   })
   .superRefine(({ schedule, wants }, check) => {
@@ -93,6 +96,7 @@ export const brainSchema = z
         issue(['wants', index, 'id'], `repeats the want id "${one.id}"`, 'Give each want its own id.')
       names.add(one.id)
     }
+    if (typeof schedule === 'string') return
     const hours = new Set<number>()
     for (const [index, entry] of schedule.entries()) {
       if (hours.has(entry.from))

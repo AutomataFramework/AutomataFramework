@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "id": "watch",
+  "uid": "uid://1b52nb6kieltk",
+  "kind": "schedule",
+  "rows": [
+    {
+      "id": "night",
+      "fromHour": 18,
+      "want": "sleep"
+    },
+    {
+      "id": "day",
+      "fromHour": 6,
+      "want": "work",
+      "place": "bridge"
+    },
+    {
+      "id": "dawn",
+      "fromHour": 0,
+      "want": "sleep"
+    }
+  ]
+}

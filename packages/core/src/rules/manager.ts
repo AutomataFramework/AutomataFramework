@@ -1,6 +1,10 @@
 import type { ActionCall, GameAction, RuleEvent, RuleOptions, Subject as Actor } from '../engine/types.ts'
 import { soundAction } from '../game-actions/actions.ts'
-import { subjectDistance } from '../game-actions/near.ts'
+import { evaluate } from './conditions.ts'
+import { matchesFilter } from './filter.ts'
+import type { WorldStateFile } from '../rule-content/world.ts'
+import { clamp } from '../numbers/numbers.ts'
+import type { RuleTrace } from '../world/host.ts'
 import { gameTick } from '../numbers/timers.ts'
 import { Events, observe } from '../engine/keys.ts'
 import type { EventKey, Observer, Simulation } from '../engine/types.ts'
@@ -10,10 +14,8 @@ import { notice } from '../requests/popups.ts'
 import { hostOf, type Command, type FiredRule, type SimulationHost } from '../world/host.ts'
 import {
   type RuleMemory,
+  createRuleMemory,
   addItem,
-  addQuality,
-  flagOf,
-  itemCountOf,
   qualityOf,
   removeItem,
   setFlag,
@@ -28,13 +30,15 @@ import {
   type WrittenRule,
   nameParts,
   ruleSchema,
-} from './schema.ts'
+} from '../rule-content/schema.ts'
 
 export type { FiredRule } from '../world/host.ts'
+export const ruleTraces = (own: SimulationHost): readonly RuleTrace[] => own.traces
 export const firedRules = (own: SimulationHost): readonly FiredRule[] => own.rules
 /** Call in init to start a new history when reusing the same context. */
 export function clearFiredRules(own: SimulationHost): void {
   own.rules.length = 0
+  own.traces.length = 0
 }
 
 type ParametersByName = Record<string, unknown>
@@ -45,47 +49,6 @@ function registered<Value>(table: Map<string, Value>, kind: string, name: string
   const value = table.get(name)
   if (value === undefined) throw new Error(`Register the ${kind} "${name}" first.`)
   return value
-}
-
-function matches<Subject>(
-  test: WrittenCondition,
-  event: RuleEvent<Subject>,
-  conditions: Map<string, Hook<Subject, boolean>>,
-): boolean {
-  if (test.type === 'near') {
-    const found = event.view && subjectDistance(event.view, test.who, test.target, event.player)
-    return found !== undefined && found <= test.within
-  }
-  const { name } = test
-  const { memory } = event
-  switch (test.type) {
-    case 'custom':
-      return registered(conditions, 'condition', name)(event, test.params ?? {})
-    case 'flag':
-      return flagOf(memory, name) === test.value
-    case 'item': {
-      const count = itemCountOf(memory, name)
-      return (
-        (test.atLeast === undefined || count >= test.atLeast) && (test.atMost === undefined || count <= test.atMost)
-      )
-    }
-    case 'quality': {
-      const fact = qualityOf(memory, name)
-      if (test.is === '==') return fact === test.value
-      if (test.is === '!=') return fact !== test.value
-      if (typeof fact !== 'number' || typeof test.value !== 'number') return false
-      switch (test.is) {
-        case '>=':
-          return fact >= test.value
-        case '>':
-          return fact > test.value
-        case '<=':
-          return fact <= test.value
-        case '<':
-          return fact < test.value
-      }
-    }
-  }
 }
 
 type RegisteredAction<Subject> = {
@@ -100,6 +63,7 @@ function run<Subject>(
   action: WrittenAction,
   event: RuleEvent<Subject> & { simulation: Simulation },
   actions: Map<string, RegisteredAction<Subject>>,
+  qualities: ReadonlyMap<string, WorldStateFile['qualities'][number]>,
   finish = false,
 ): void {
   if (action.type === 'notice') return notice(event.simulation, action.words, { ...action, player: event.player })
@@ -124,9 +88,18 @@ function run<Subject>(
       return
     }
     case 'setQuality':
-      return setQuality(memory, name, action.value)
-    case 'addQuality':
-      return addQuality(memory, name, action.by)
+    case 'addQuality': {
+      const before = qualityOf(memory, name)
+      const value = action.type === 'setQuality' ? action.value : (typeof before === 'number' ? before : 0) + action.by
+      const quality = qualities.get(name)
+      return setQuality(
+        memory,
+        name,
+        quality?.type === 'number' && typeof value === 'number'
+          ? clamp(value, quality.least ?? -Infinity, quality.most ?? Infinity)
+          : value,
+      )
+    }
     case 'setFlag':
       return setFlag(memory, name, action.value)
     case 'addItem':
@@ -147,7 +120,13 @@ function ready(rule: Rule, memory: RuleMemory, tick: number): boolean {
 }
 
 /** The registry holds definitions only. Each game state supplies its own facts and repeat history. */
-export function createRuleManager<Subject = undefined>() {
+export function createRuleManager<Subject = undefined>(world?: WorldStateFile) {
+  const qualities = new Map(world?.qualities.map((row) => [row.id, row]))
+  function evaluator(event: RuleEvent<Subject>) {
+    return evaluate(event, qualities, (name, context, params) =>
+      registered(conditions, 'condition', name)(context, params),
+    )
+  }
   const triggers = new Map<string, Rule[]>()
   const events = new Map<string, EventKey<unknown>>(Object.values(Events).map((key) => [key.name, key]))
   const conditions = new Map<string, Hook<Subject, boolean>>()
@@ -167,13 +146,14 @@ export function createRuleManager<Subject = undefined>() {
     for (const rule of rules) {
       rulesOf(rule.trigger)
       if (ids.has(rule.id) || batch.has(rule.id)) throw new Error(`The rule id "${rule.id}" is already in use.`)
-      for (const action of rule.then)
+      for (const action of [...rule.then, ...(rule.else ?? [])])
         if (action.type === 'custom') actions.get(action.name)?.params?.parse(action.params ?? {})
       batch.add(rule.id)
     }
     // Stable sorts keep equal actions in array order and equal rules in registration order.
     for (const rule of rules) {
       ids.add(rule.id)
+      rule.else?.sort((first, second) => (first.order ?? 0) - (second.order ?? 0))
       rule.then.sort((first, second) => (first.order ?? 0) - (second.order ?? 0))
       registered(triggers, 'trigger', rule.trigger).push(rule)
     }
@@ -184,6 +164,11 @@ export function createRuleManager<Subject = undefined>() {
   }
 
   const manager = {
+    createMemory(): RuleMemory {
+      const memory = createRuleMemory()
+      for (const row of qualities.values()) setQuality(memory, row.id, row.start)
+      return memory
+    },
     registerGameAction(definition: GameAction, options?: { player?: true }) {
       const { name, params } = definition
       actions.set(name, {
@@ -192,7 +177,7 @@ export function createRuleManager<Subject = undefined>() {
         player: options?.player === true,
         presentation: false,
         run(event, values) {
-          run({ type: 'custom', name, params: values }, event, actions)
+          run({ type: 'custom', name, params: values }, event, actions, qualities)
         },
       })
     },
@@ -276,9 +261,13 @@ export function createRuleManager<Subject = undefined>() {
       action.run({ ...options, simulation, trigger: 'command', memory }, params)
       return true
     },
+    trace(memory: RuleMemory, test: WrittenCondition, options: RuleOptions<Subject>) {
+      return evaluator({ ...options, trigger: '', memory })(test)
+    },
     test(memory: RuleMemory, tests: readonly WrittenCondition[], options: RuleOptions<Subject>): boolean {
       const event = { ...options, trigger: '', memory }
-      return tests.every((condition) => matches(condition, event, conditions))
+      const trace = evaluator(event)
+      return tests.every((condition) => trace(condition).passed)
     },
     run(
       simulation: Simulation,
@@ -293,7 +282,7 @@ export function createRuleManager<Subject = undefined>() {
           )
       const event = { ...options, simulation, trigger: options.trigger ?? '', memory }
       for (const action of list.toSorted((first, second) => (first.order ?? 0) - (second.order ?? 0)))
-        run(action, event, actions, options.finish)
+        run(action, event, actions, qualities, options.finish)
     },
     addRule(rule: WrittenRule): void {
       addRules([rule])
@@ -304,26 +293,45 @@ export function createRuleManager<Subject = undefined>() {
       if (!Number.isSafeInteger(tick) || tick < 0) throw new RangeError('Use a whole tick of zero or more.')
       const event = { ...options, simulation, view: simulation, trigger, memory }
       for (const listener of listeners.get(trigger) ?? []) listener(event)
-      const selected: Rule[] = []
+      type PendingTrace = RuleTrace & { ran: RuleTrace['ran'] }
+      type Branch = { rule: Rule; trace: PendingTrace; list: RuleAction[] }
+      const selected: Branch[] = []
+      let fallback: Branch | undefined
+      const trace = evaluator(event)
+      const host = hostOf(simulation.state)
       for (const rule of rulesOf(trigger)) {
-        if (!ready(rule, memory, tick) || !rule.when.every((test) => matches(test, event, conditions))) continue
-        for (const action of rule.then)
+        if (!ready(rule, memory, tick) || !matchesFilter(event, rule.filter)) continue
+        const tested = rule.when.map(trace)
+        const passed = tested.every((one) => one.passed)
+        const result: PendingTrace = { tick, rule: rule.id, trigger, passed, conditions: tested, ran: 'nothing' }
+        host.traces.unshift(result)
+        if (host.traces.length > 20) host.traces.pop()
+        const list = passed ? rule.then : rule.else
+        if (!list?.length) continue
+        const branch = { rule, trace: result, list }
+        if (options.mode === 'all') selected.push(branch)
+        else if (passed) {
+          selected.push(branch)
+          break
+        } else fallback ??= branch
+      }
+      if (!selected.length && fallback) selected.push(fallback)
+      for (const { list } of selected)
+        for (const action of list)
           if (action.type === 'custom' && !simulation.plan.actions.has(action.name))
             registered(actions, 'action', action.name)
-        selected.push(rule)
-        if (options.mode !== 'all') break
-      }
       const fired: string[] = []
-      for (const rule of selected) {
-        // A previous action may itself have fired another selected rule.
+      for (const { rule, trace: result, list } of selected) {
         if (!ready(rule, memory, tick)) continue
-        if (rule.repeat !== 'always' || !rule.then.every((action) => presentationOnly(action, actions)))
-          writeFact(memory.fired, rule.id, tick)
-        fired.push(rule.id)
-        const log = hostOf(simulation.state).rules
-        log.unshift({ tick, ruleId: rule.id, trigger })
-        if (log.length > 20) log.pop()
-        for (const action of rule.then) run(action, event, actions)
+        result.ran = result.passed ? 'then' : 'else'
+        if (result.passed) {
+          if (rule.repeat !== 'always' || !list.every((action) => presentationOnly(action, actions)))
+            writeFact(memory.fired, rule.id, tick)
+          fired.push(rule.id)
+          host.rules.unshift({ tick, ruleId: rule.id, trigger })
+          if (host.rules.length > 20) host.rules.pop()
+        }
+        for (const action of list) run(action, event, actions, qualities)
       }
       return fired
     },

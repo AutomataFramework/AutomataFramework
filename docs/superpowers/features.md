@@ -417,6 +417,12 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Hold controls while commands still run | `packages/core/tests/features/game/holds.test.ts` | "A hold hides controls from gameplay and drawing while commands and recordings keep the originals" |
 | Resume a choice from a save and replay the conversation | `packages/extensions/tests/features/talk/talk.test.ts` | "A choice and its closing command survive save, load and replay with raw controls" |
 | Correct a late choice online | `packages/extensions/tests/features/talk/talk.test.ts` | "Late talk commands converge to the on-time confirmed hash" |
+| Wait for an external goal after loading | `packages/extensions/tests/features/director/director.test.ts` | "a goal-only beat waits across saves until the player completes its goal" |
+| Resume the river mission with the same final hash | `packages/extensions/tests/journeys/director.spec.ts` | "the river mission returns home with the same hash after loading" |
+| Replay phase changes when input arrives late | `packages/extensions/tests/features/director/director.test.ts` | "late input rolls back the phase and the seen list to the same result as straight play" |
+| Share a schedule across brains | `packages/extensions/tests/features/director/director.test.ts` | "a sequence requests the phase, and mission goals and shared schedules use the same facts" |
+| Inspect each failed condition | `packages/core/tests/features/rules/branches.test.ts` | "a failed rule traces later conditions and every member of nested groups" |
+| Check mission and schedule references | `packages/tools/tests/features/check/director.test.ts` | "check reports unknown ranges inside groups, goals, sequences, schedules and phase requests" |
 | Skip dialogue and rule effects while keeping goal changes | `packages/extensions/tests/features/sequences/director.test.ts` | "skipped rule and dialogue actions update goals without playing sound or effects" |
 | Flicker a nested lamp before it goes dark | `packages/3d/tests/features/camera/rig.test.ts` | "a nested lamp flickers before switching off and lights immediately when switching on" |
 | Resume a scene from a surviving checkpoint | `packages/extensions/tests/features/sequences/director.test.ts` | "a missing saved step resumes at its checkpoint or at the beginning" |

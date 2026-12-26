@@ -61,6 +61,10 @@
       "types": "./dist/entries/talk.d.ts",
       "import": "./dist/entries/talk.js"
     },
+    "./director": {
+      "types": "./dist/entries/director.d.ts",
+      "import": "./dist/entries/director.js"
+    },
     "./sequences": {
       "types": "./dist/entries/sequences.d.ts",
       "import": "./dist/entries/sequences.js"

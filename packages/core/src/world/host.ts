@@ -1,3 +1,4 @@
+import type { Json } from '../lib/json.ts'
 import type { World } from 'koota'
 import { checking } from '../lib/development.ts'
 import { checkOpenWorlds } from '../lib/open-worlds.ts'
@@ -53,6 +54,21 @@ type SavedPlan = {
 }
 export type Listener2D = { position2D: Vector2D; width: number; facing?: number }
 export type Listener3D = { position3D: Vector3D; forward3D: Vector3D; up3D: Vector3D }
+export type ConditionTrace = {
+  readonly id: string
+  readonly passed: boolean
+  readonly found?: Json
+  readonly needed?: Json
+  readonly of?: readonly ConditionTrace[]
+}
+export type RuleTrace = {
+  readonly tick: number
+  readonly rule: string
+  readonly trigger: string
+  readonly passed: boolean
+  readonly conditions: readonly ConditionTrace[]
+  readonly ran: 'then' | 'else' | 'nothing'
+}
 export type FiredRule = { tick: number; ruleId: string; trigger: string }
 export type SystemTimes = { groups: Map<string, number>; sets: Map<string, number>; named: Map<string, number> }
 
@@ -69,6 +85,7 @@ export type SimulationHost = {
   listener2D?: Listener2D
   listener3D?: Listener3D
   rules: FiredRule[]
+  traces: RuleTrace[]
   timing: { clock?: () => number; times: SystemTimes }
   [Symbol.dispose](): void
   destroy(): void
@@ -123,6 +140,7 @@ class Host {
   listener2D: Listener2D | undefined = undefined
   listener3D: Listener3D | undefined = undefined
   rules: FiredRule[] = []
+  traces: RuleTrace[] = []
   timing: SimulationHost['timing'] = { times: { groups: new Map(), sets: new Map(), named: new Map() } }
   loaded: true | undefined = undefined
   now: Inputs = []
@@ -214,6 +232,7 @@ export function forgetRun(target: SimulationHost): void {
   const { rules, timing, children } = target
   const fields = target as InsideHost
   rules.length = 0
+  target.traces.length = 0
   for (const times of Object.values(timing.times)) times.clear()
   fields.listener2D = undefined
   fields.listener3D = undefined

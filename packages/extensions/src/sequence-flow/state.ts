@@ -1,25 +1,15 @@
 import {
   gameTick,
-  flagOf,
-  itemCountOf,
-  qualityOf,
-  subjectDistance,
-  type Json,
+  type ConditionTrace,
   type Simulation,
   type SimulationView,
-  type RuleCondition,
+  type Condition,
   type RuleMemory,
   type RuleManager,
 } from '@automataframework/core'
 import { inspect, type Sequences, type Library } from './paths.ts'
 
-export type ConditionTrace = {
-  readonly id: string
-  readonly passed: boolean
-  readonly found?: Json
-  readonly needed?: Json
-  readonly of?: readonly ConditionTrace[]
-}
+export type { ConditionTrace } from '@automataframework/core'
 type Wait =
   | { reason: 'ticks'; left: number }
   | { reason: 'conditions'; conditions: ConditionTrace[]; left?: number }
@@ -44,33 +34,7 @@ export function sequenceStates<Subject>(
   return sequences.runs.map((run) => {
     const { memory, ...context } = read(run.player)
     const options = { ...context, tick, view: simulation, ...(run.player !== undefined && { player: run.player }) }
-    function trace(test: RuleCondition): ConditionTrace {
-      const passed = manager.test(memory, [test], options)
-      const result = { id: test.id, passed }
-      switch (test.type) {
-        case 'near':
-          return {
-            ...result,
-            found: subjectDistance(simulation, test.who, test.target, run.player) ?? null,
-            needed: test.within,
-          }
-        case 'flag':
-          return { ...result, found: flagOf(memory, test.name), needed: test.value }
-        case 'quality':
-          return { ...result, found: qualityOf(memory, test.name), needed: test.value }
-        case 'item':
-          return {
-            ...result,
-            found: itemCountOf(memory, test.name),
-            needed: {
-              ...(test.atLeast !== undefined && { atLeast: test.atLeast }),
-              ...(test.atMost !== undefined && { atMost: test.atMost }),
-            },
-          }
-        case 'custom':
-          return { ...result, found: passed, needed: true }
-      }
-    }
+    const trace = (test: Condition) => manager.trace(memory, test, options)
     const early = new Map<string, Early>()
     const lanes = inspect(files, run).lanes.map(({ place, step, hold, early: groups }) => {
       for (const group of groups) {

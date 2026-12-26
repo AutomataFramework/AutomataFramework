@@ -8,7 +8,7 @@ import {
   placeSubject,
   type Subject as Actor,
   type SimulationView,
-  type RuleCondition,
+  type Condition,
 } from '@automataframework/core'
 import {
   type Simulation,
@@ -297,7 +297,7 @@ export function createSequencer<Subject = undefined>(
         get scopes() {
           return mode.scopes
         },
-        test: (when: RuleCondition[]) => manager.test(event.memory, when, { ...event, view: simulation }),
+        test: (when: Condition[]) => manager.test(event.memory, when, { ...event, view: simulation }),
         perform: (step, place, ending, file) => perform(simulation, step, event, place, ending, run, file),
         blocked: (hold) =>
           hold &&

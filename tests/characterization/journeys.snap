@@ -430,6 +430,7 @@
   "examples-3d/world/tests/world.spec.ts / RST-19, RST-67, RST-68 cross the harbour and return on webgl2",
   "examples-3d/world/tests/world.spec.ts / RST-19, RST-67, RST-68 cross the harbour and return on webgpu",
   "extensions/tests/journeys/director.spec.ts / a held skip cannot answer a protected question before or after loading",
+  "extensions/tests/journeys/director.spec.ts / the river mission returns home with the same hash after loading",
   "physics/tests/journeys/physics.spec.ts / a stack on a tilemap replays and rolls back to the Node hash",
   "physics/tests/journeys/physics.spec.ts / falling boxes settle on the floor and keep their owners",
   "physics/tests/journeys/physics.spec.ts / side view and top down replay the same recorded runs as Node",

@@ -24,7 +24,8 @@ import type { SimulationHost } from './world/host.ts'
 import { type Content, type LoadOptions, type Read, loadGame as loadWith } from './content/load-game-content.ts'
 import { episodesSchema } from './rules/episodes.ts'
 import { controlsKind } from './input/control-bindings-schema.ts'
-import { rulesKind, rulesSchema } from './rules/schema.ts'
+import { worldStateKind } from './rule-content/world.ts'
+import { rulesKind, rulesSchema } from './rule-content/schema.ts'
 import { sound } from './audio/sound.ts'
 export { sound, type SoundFile, type SoundVoice } from './audio/sound.ts'
 export { jumpTiming, type JumpTimers, type JumpSettings } from './feel/jump.ts'
@@ -77,7 +78,7 @@ export { drawFrame, step } from './runtime/tick.ts'
 export { ordered, orderProblems, over, playing, set, timed, timeSystems } from './schedule/system-groups.ts'
 export { recordChanges } from './runtime/tick.ts'
 export type { Change } from './schedule/changes.ts'
-export type { Condition, Group, OrderProblem, System, SystemSet, SystemTimes } from './schedule/system-groups.ts'
+export type { Group, OrderProblem, System, SystemSet, SystemTimes } from './schedule/system-groups.ts'
 export { restoreState, serialize } from './runtime/serialize.ts'
 export type { Serialized } from './runtime/serialize.ts'
 export { rendererHost } from './simulation/renderer.ts'
@@ -95,15 +96,29 @@ export type { Ticking } from './numbers/timers.ts'
 export {
   ruleAction,
   condition as ruleCondition,
+  triggerFilter,
+  checkFilter,
   conditionList,
   actionList,
   nameConditions,
   nameActions,
-} from './rules/schema.ts'
+} from './rule-content/schema.ts'
+export { matchesFilter } from './rules/filter.ts'
 export { actionCatalog } from './rules/parameters.ts'
 export { jsonKeyRow, parseJson } from './kinds/locate.ts'
-export type { Rule, RuleAction, RuleCondition, RulesFile, WrittenCondition, WrittenRule } from './rules/schema.ts'
-export { clearFiredRules, createRuleManager, firedRules } from './rules/manager.ts'
+export type {
+  Condition,
+  TriggerFilter,
+  Rule,
+  RuleAction,
+  RuleCondition,
+  RulesFile,
+  WrittenCondition,
+  WrittenRule,
+} from './rule-content/schema.ts'
+export { worldStateKind, worldStateSchema, type WorldStateFile } from './rule-content/world.ts'
+export type { ConditionTrace, RuleTrace } from './world/host.ts'
+export { ruleTraces, clearFiredRules, createRuleManager, firedRules } from './rules/manager.ts'
 export type { FiredRule, RuleEvent, RuleManager, RuleOptions } from './rules/manager.ts'
 export type { RuleMemory } from './rules/memory.ts'
 export {
@@ -148,6 +163,7 @@ export const coreKinds = {
   controls: controlsKind,
   episodes: episodesSchema,
   rules: rulesKind,
+  worldState: worldStateKind,
 }
 
 /**

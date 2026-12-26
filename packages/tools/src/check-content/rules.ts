@@ -1,6 +1,7 @@
 import { writtenPath } from './location.ts'
 import {
   type Problem,
+  type WorldStateFile,
   type RulesFile,
   type Extension,
   type Path,
@@ -19,21 +20,37 @@ export function ruleProblems(
   const catalog = actionCatalog(extensions)
   const first = new Map<string, string>()
   const problems: Problem[] = []
+  const qualities = files
+    .filter((file) => file.kind === 'worldState')
+    .flatMap((file) => (file.value as WorldStateFile).qualities)
   for (const file of files) {
+    let source: ReturnType<typeof parseJson> | undefined
+    for (const { path, name, is } of namedConditions(file.value, [])) {
+      const quality = qualities.find((row) => row.id === name)
+      const known = quality?.type === 'number'
+      if (known && quality.names?.some((range) => range.id === is)) continue
+      source ??= parseJson(file.text)
+      if (!source.ok) continue
+      problems.push({
+        file: file.path,
+        line: source.lineOf(writtenPath(source.value, [...path, known ? 'is' : 'name'])),
+        message: known ? 'Unknown range "' + is + '" of "' + name + '".' : 'Unknown numeric quality "' + name + '".',
+        fix: 'Choose a named range in a worldState file.',
+      })
+    }
     if (file.kind !== 'rules') {
-      let parsed: ReturnType<typeof parseJson> | undefined
       for (const extension of extensions)
         for (const { path, action } of extension.check?.customActions?.(file) ?? []) {
-          parsed ??= parseJson(file.text)
-          if (!parsed.ok) continue
-          const { lineOf, value } = parsed
+          source ??= parseJson(file.text)
+          if (!source.ok) continue
+          const { lineOf, value } = source
           checkAction(action, files, extensions, catalog, (field, message, fix) => {
             problems.push({ file: file.path, line: lineOf(writtenPath(value, [...path, ...field])), message, fix })
           })
         }
       continue
     }
-    const parsed = parseJson(file.text)
+    const parsed = source ?? parseJson(file.text)
     if (!parsed.ok) continue
     for (const [index, rule] of (file.value as RulesFile).rules.entries()) {
       const previous = first.get(rule.id)
@@ -45,23 +62,24 @@ export function ruleProblems(
           fix: 'Give each rule its own id.',
         })
       else first.set(rule.id, file.path)
-      for (const [position, action] of rule.then.entries()) {
-        if (
-          (action.type === 'setFlag' || action.type === 'setQuality' || action.type === 'addQuality') &&
-          extensions.some((one) => one.facts?.some((prefix) => action.name.startsWith(prefix)))
-        ) {
-          const line = parsed.lineOf(['rules', index, 'then', position, 'name'])
-          warn(
-            `${file.path}, line ${line}: The framework also writes "${action.name}". Use another name for an unrelated fact.`,
-          )
+      for (const branch of ['then', 'else'] as const)
+        for (const [position, action] of (rule[branch] ?? []).entries()) {
+          if (
+            (action.type === 'setFlag' || action.type === 'setQuality' || action.type === 'addQuality') &&
+            extensions.some((one) => one.facts?.some((prefix) => action.name.startsWith(prefix)))
+          ) {
+            const line = parsed.lineOf(['rules', index, branch, position, 'name'])
+            warn(
+              `${file.path}, line ${line}: The framework also writes "${action.name}". Use another name for an unrelated fact.`,
+            )
+          }
+          if (action.type !== 'custom') continue
+          const report = (path: Path, message: string, fix: string): void => {
+            const line = parsed.lineOf(['rules', index, branch, position, ...path])
+            problems.push({ file: file.path, line, message, fix })
+          }
+          checkAction(action, files, extensions, catalog, report)
         }
-        if (action.type !== 'custom') continue
-        const report = (path: Path, message: string, fix: string): void => {
-          const line = parsed.lineOf(['rules', index, 'then', position, ...path])
-          problems.push({ file: file.path, line, message, fix })
-        }
-        checkAction(action, files, extensions, catalog, report)
-      }
     }
   }
   return problems
@@ -111,4 +129,16 @@ function checkAction(
   for (const extension of extensions)
     for (const issue of extension.check?.action?.(name, fields, files) ?? [])
       report(issue.path, issue.message, issue.fix)
+}
+
+function* namedConditions(value: unknown, path: Path): Generator<{ path: Path; name: string; is: string }> {
+  if (!value || typeof value !== 'object') return
+  if (Array.isArray(value)) {
+    for (const [index, row] of value.entries()) yield* namedConditions(row, [...path, index])
+    return
+  }
+  const row = value as Record<string, unknown>
+  if (row.type === 'named' && typeof row.name === 'string' && typeof row.is === 'string')
+    yield { path, name: row.name, is: row.is }
+  for (const [key, child] of Object.entries(row)) if (key !== 'params') yield* namedConditions(child, [...path, key])
 }

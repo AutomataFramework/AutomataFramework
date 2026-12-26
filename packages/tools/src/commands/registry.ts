@@ -1,7 +1,7 @@
 import { Command as Program, CommanderError } from 'commander'
 import { createColors } from 'picocolors'
 import type { z } from 'zod'
-import { packs } from './packs.ts'
+import { packs } from '../lib/configuration.ts'
 import type { Command, Io } from '../lib/command-types.ts'
 import { builtins, loadCommands, runCommand, sayProblem } from './builtins.ts'
 export { loadCommands }
@@ -34,7 +34,13 @@ export async function main(args: string[], io: Io): Promise<number> {
     await serve(io)
     return 0
   }
-  const commands = await loadCommands(io.cwd)
+  let commands: Command[]
+  try {
+    commands = await loadCommands(io.cwd)
+  } catch (error) {
+    io.say(String(error))
+    return 1
+  }
   if (!group || group === '--help' || group === '-h')
     return (io.say(help(commands) + '\n  dev: Preview a game on this computer or another device.'), 0)
   const pair = commands.find((command) => command.name === `${group} ${verb}`)
@@ -60,7 +66,7 @@ export async function main(args: string[], io: Io): Promise<number> {
   const fields = Object.entries(command.input.shape)
   for (const [name, field] of fields)
     program.option(isSwitch(field) ? `--${optionName(name)}` : `--${name} <value>`, field.description ?? '')
-  if (group === 'bake' || group === 'rename' || !builtins.includes(command))
+  if (['bake', 'rename', 'create', 'delete', 'new'].includes(group) || !builtins.includes(command))
     for (const [name, field] of fields) if (!isSwitch(field)) program.argument(`[${name}]`)
   try {
     program.parse(args.slice(pair ? 2 : 1), { from: 'user' })
@@ -73,7 +79,10 @@ export async function main(args: string[], io: Io): Promise<number> {
     input[program.registeredArguments[index]!.name()] = value
   })
   const result = await runCommand(command, input, io)
-  if (result.ok) return 0
+  if (result.ok) {
+    if (group === 'create' || group === 'delete') io.say(JSON.stringify(result.value))
+    return 0
+  }
   const paint = createColors(io.colour === true)
   for (const problem of result.problems) io.say(paint.red(sayProblem(problem)))
   return 1

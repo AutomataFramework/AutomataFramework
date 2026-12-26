@@ -206,12 +206,14 @@ export { firstUid, newUid, type ResourceUID } from './fields/uid.ts'
 export type { Reference, ProjectView } from './kinds/kind.ts'
 export {
   referenceGraph,
+  viewOf as projectView,
   type ReferenceNode,
   type ReferenceEdge,
   type CodeMention,
   type ReferenceGraph,
 } from './references/graph.ts'
 export { checkProject } from './project/check.ts'
+export { createContentOps, deleteContentOps } from './project/content.ts'
 export { renameOps, repairOps, uidIndex, type UidIndex } from './project/repair.ts'
 export type { ContentProblem } from './kinds/problems.ts'
 export type { Extension, LinkCheck, Path, ListedFile, PlacedProblem } from './kinds/extensions.ts'

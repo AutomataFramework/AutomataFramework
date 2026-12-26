@@ -39,10 +39,21 @@ const sector = z
       })
       .optional(),
     walkable: field(z.boolean(), { label: 'Walkable' }),
-    loop2D: field(loop, { label: 'Outline', unit: 'metre', control: 'polygon2D' }),
+    loop2D: field(
+      loop.meta({
+        examples: [
+          [
+            [0, 0],
+            [4, 0],
+            [0, 4],
+          ],
+        ],
+      }),
+      { label: 'Outline', unit: 'metre', control: 'polygon2D' },
+    ),
     holes2D: field(z.array(loop).optional(), { label: 'Holes', unit: 'metre', control: 'polygon2D' }),
-    floor: field(number, { label: 'Floor height', unit: 'metre' }),
-    ceiling: field(number, { label: 'Ceiling height', unit: 'metre' }),
+    floor: field(number.meta({ examples: [0] }), { label: 'Floor height', unit: 'metre' }),
+    ceiling: field(number.meta({ examples: [3] }), { label: 'Ceiling height', unit: 'metre' }),
     floorSlope2D: field(point.optional(), { label: 'Floor slope', ...slope }),
     ceilingSlope2D: field(point.optional(), { label: 'Ceiling slope', ...slope }),
     surfaces: z.strictObject({

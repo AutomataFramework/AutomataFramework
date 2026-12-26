@@ -1,6 +1,6 @@
 import type { ZodType, core } from 'zod'
 import type { Json } from '../lib/json.ts'
-import type { ContentPath } from '../fields/field.ts'
+import type { Reference, ReferenceGraph } from '../fields/references.ts'
 import type { ContentProblem } from './problems.ts'
 import type { Upgrades } from '../world/versions.ts'
 
@@ -10,18 +10,13 @@ import type { Upgrades } from '../world/versions.ts'
  */
 export type Explanation = { message: string; fix?: string; path?: readonly PropertyKey[] }
 
-export type Reference = {
-  kind: string
-  id: string
-  path: ContentPath
-  /** A second valid target when no file of the first kind has this id. */
-  alternativeKind?: string
-  /** File names shadowed by local definitions at this use. */
-  reserved?: readonly string[]
-  /** A member of a list in a particular content file. */
-  within?: { kind: string; id: string; list: string }
+export type { Reference } from '../fields/references.ts'
+export type ProjectView = {
+  readonly files: ReadonlyMap<string, Json>
+  readonly graph: ReferenceGraph
+  file(path: string): Json | undefined
+  find(kind: string, id: string): string | undefined
 }
-export type ProjectView = { file(path: string): Json | undefined; find(kind: string, id: string): string | undefined }
 
 export type ContentKind<Value = unknown> = {
   readonly name: string

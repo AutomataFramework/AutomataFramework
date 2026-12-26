@@ -13,6 +13,7 @@ import {
   applyTransaction,
   invertTransaction,
   opsSchema,
+  testStateKind,
 } from '@automataframework/core'
 import { z } from 'zod'
 import { gate } from '../export/check.ts'
@@ -155,6 +156,10 @@ const input = z.object({
   revert: batchName.optional().describe('Forget the held edits with this name.'),
 })
 
+export async function projectForEdit(cwd: string) {
+  return readProject(cwd, { ...(await gate(cwd)).kinds, testState: testStateKind })
+}
+
 export const edit = {
   summary: 'Change content files by naming each edit, now or after somebody accepts it.',
   input,
@@ -168,7 +173,7 @@ export const edit = {
       const batch = readHeld(cwd, wanted)
       if (!batch)
         return fail([problem('', `No held edit called "${wanted}" can be read.`, 'Run `automata edit` to see them.')])
-      if (given.accept) return accept(cwd, readProject(cwd, (await gate(cwd)).kinds), batch, io)
+      if (given.accept) return accept(cwd, await projectForEdit(cwd), batch, io)
       revertHeld(cwd, wanted)
       io.say(`Forgot ${wanted}. No file of the game changed.`)
       return ok({ changed: [] })
@@ -176,7 +181,7 @@ export const edit = {
     if (text === undefined) return list(cwd, io)
     const ops = readOps(cwd, text)
     if (!ops.ok) return ops
-    const project = readProject(cwd, (await gate(cwd)).kinds)
+    const project = await projectForEdit(cwd)
     const id = randomUUID()
     const transaction: Transaction = { id, base: 0, author, label, ops: ops.value }
     if (given.hold) return hold(cwd, project, { ...transaction, group: { id: group ?? id, label } }, io)

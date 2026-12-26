@@ -71,9 +71,9 @@ function forgetInBun(folder: string): void {
  * Imports `file` (the game's `src/game.ts`) and every file of the game it imports, as they are on disk now, never a
  * copy the process kept from an earlier read.
  */
-export async function importFresh<Module>(file: string): Promise<Module> {
+export async function importFresh<Module>(file: string, folder = dirname(dirname(file))): Promise<Module> {
   reads += 1
-  gameFolder = realpathSync(dirname(dirname(file)))
+  gameFolder = realpathSync(folder)
   if ('Bun' in globalThis) {
     forgetInBun(gameFolder)
     return (await import(`${file}?read=${reads}`)) as Module

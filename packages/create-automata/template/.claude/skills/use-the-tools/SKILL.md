@@ -5,8 +5,7 @@ description: Use when checking a change, trying inputs, saving a play, taking a 
 
 # Use the tools
 
-Run `npm install` once in the game folder. An agent with MCP can then start the tools using `.mcp.json`.
-Each tool also works from the same folder as a command.
+Run `npm install` in the game folder. Start MCP with `.mcp.json` or use the commands below.
 
 | Command | MCP tool | When to use it |
 | --- | --- | --- |
@@ -17,19 +16,20 @@ Each tool also works from the same folder as a command.
 | `npm run replay` | `replay_plays` | After a change, see which saved plays now end differently. |
 | `npm run content` | `list_content` | Before writing a file, look up each file, its kind and its shape. |
 | `npm run edit` | `edit_content` | Change a few fields. Add `--hold` to let a person accept it first. |
+| `npm run create` | `create_content` | Try `npm run create -- palette dusk --values '{"colours":["#223344"]}'`. |
+| `npm run delete` | `delete_content` | Edit references first. Try `npm run delete -- palette dusk`. |
+| `npm run new` | `scaffold_code` | Start a system, shader or module. Try `npm run new -- system collect`. |
 | `npm run rename` | `rename_content` | Rename an id and its references. Review any code mentions first. |
 | `npm run shot` | `take_screenshot` | After `npm run build`, save a picture of the game. |
 | `npm run smooth` | `check_smoothness` | After `npm run build`, measure frames. “Not measured” is not a pass. |
 | `npm run link` | `make_link` | Only on request. Sign in first. Everything in the folder becomes public. |
 
 For 2D, `npm run shot -- --pipelines` also records which shaders to prepare during loading. Build again to use it.
-
 Run `npm run check -- --fix` to restore the framework's missing or changed skills.
 
 ## Optional 3D command packs
 
-Run `npx automata --help` in the game folder to see which commands are available. Restart the MCP server
-after adding a pack. Each command appears in both lists when its pack provides it.
+List modules in `automata.config.ts`. See `npx automata --help`. MCP announces command changes.
 
 With @automataframework/build-3d, use these commands to build and inspect a scene.
 
@@ -65,7 +65,6 @@ and `automata figure pose keeper`. To bake splats, use the figure id as in `auto
 
 For example, run `npx automata environment build yard` to build the plan named `yard`.
 Run `npx automata environment build --help` to see the inputs.
-
 ## Try a move
 
 There are 60 ticks in a second. Each input gives a number of ticks and what the player does for that long.

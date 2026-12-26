@@ -8,7 +8,16 @@
 - Audition a sound or transition with `sound.preview`, inspect gain factors with `sound.heard` and move the listener with `sound.moveEar`. Disconnecting clears the previews.
 - Use `screens.check` to measure screens by language and size. Core exports `SoundPreviewRequest`, `SoundPreviewResult`, `HeardSound` and `ScreenProblem`.
 
-<!-- Public API: e454a4479bede2bacdac99ee15df48dec3f575aa8fab96418526c7198543e0d7 -->
+<!-- Public API: a2db0c8129b26a487ca3cf450bf72bee02b3fde2178988eddf6572eab05c5342 -->
+
+### A-31 - Configure tools and edit content
+
+- List tool modules in `automata.config.ts`. Both starters include the build and character packs. Existing games without a config keep their installed commands.
+- Use `automata create` and `automata delete` for registered content. Both return the edits and their undo. Use `automata new` for a system, shader or module.
+- Build steps run before `check` and at the start of `dev`. The development server rebuilds watched inputs. MCP clients receive changes to the tool list.
+- Use `projectView(files, referenceGraph(files, kinds))` to construct a project view with the files and references needed for content edits.
+
+<!-- Public API: e46ecd9b4ffeba9056a2b9237a19eb9f780e0dfd4b3fcf7143ea79e2eb2b57dd -->
 
 ### A-30b - Inspect a running development game
 

@@ -1,4 +1,7 @@
-﻿import { createRequire } from 'node:module'
+﻿import { configuration } from '../lib/configuration.ts'
+import { context } from '../lib/tool-module.ts'
+import { runBuilds, watchBuilds, type BuildWatcher } from '../lib/builds.ts'
+import { createRequire } from 'node:module'
 import { networkInterfaces } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -9,6 +12,7 @@ import { previewSession } from './session.ts'
 import { availablePort, cloudflared, lanAddress, maxTcpPort, openTunnel } from './network.ts'
 
 type Server = {
+  watcher?: BuildWatcher
   listen(): Promise<unknown>
   close(): Promise<void>
   config: { server: { open: string | boolean } }
@@ -45,6 +49,9 @@ const system = {
 
 export async function preview(flags: Flags, io: Io, platform = system) {
   const { say, cwd } = io
+  const { builds } = await configuration(cwd)
+  const tools = context(io)
+  await runBuilds(builds, tools)
   const host = flags.lan ? '0.0.0.0' : '127.0.0.1'
   const lan = flags.lan ? lanAddress(platform.interfaces(), flags.host) : undefined
   const vite = await platform.vite(cwd)
@@ -90,6 +97,8 @@ export async function preview(flags: Flags, io: Io, platform = system) {
       throw error
     }
     const running = server
+    if (builds.length && running.watcher)
+      watchBuilds(running.watcher, builds, tools, () => running.ws.send({ type: 'full-reload' }))
     function print() {
       say(here)
       const code = (address: string) => {

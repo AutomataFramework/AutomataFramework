@@ -1,3 +1,5 @@
+import { configuration } from '../lib/configuration.ts'
+import { type ToolModule } from '../lib/tool-module.ts'
 import type { BakeRequest } from '../check-models/bake.ts'
 import { gameOf } from '../check-game/code.ts'
 import { scenesFor, coreText } from '../check-models/models.ts'
@@ -32,27 +34,29 @@ export type Gate = {
   kinds: KindMap
 }
 /** What stops a game going on a link: a mistake in its files, or a file that looks like it holds a key. */
-export async function gate(cwd: string, request?: BakeRequest): Promise<Gate> {
+export async function gate(cwd: string, request?: BakeRequest, configured?: readonly ToolModule[]): Promise<Gate> {
   const { extensions, problems, inspect, content, listedAssets } = await extensionsFor(cwd)
   const game = Array.isArray(content) && content.some((row) => row?.kind === 'shader') ? await gameOf(cwd) : undefined
   const modules = game && 'modules' in game ? (game.modules ?? []) : []
   const names = [...extensions, ...modules].flatMap((item) => item.offers?.shaders ?? [])
   const scenes = await scenesFor(cwd, request)
   const kinds = { ...(await shellKindsFor(cwd, extensions)), ...scenes.kinds, shader: shaderKind(names) }
+  for (const module of configured ?? (await configuration(cwd)).modules)
+    for (const kind of module.kinds ?? []) Object.assign(kinds, { [kind.name]: kind })
   const sectors = Array.isArray(content) && content.some((entry) => entry?.kind === 'sectors3D')
   const assets = ['models', 'textures', 'sounds'].some((kind) => {
     const root = join(cwd, 'public', kind)
     return existsSync(root) && readdirSync(root).some((name) => !listedAssets.has(kind + '/' + name))
   })
+  type Builder = {
+    checkAssets3D(cwd: string, listed: Set<string>): Problem[]
+    sectorsKinds3D: KindMap
+    checkBuiltEnvironment3D(cwd: string, content: Manifest['content']): Problem[]
+  }
+  const builder = await beside<Builder>(cwd, '@automataframework/build-3d', 'index')
+  Object.assign(kinds, builder?.sectorsKinds3D)
   if (sectors || assets) {
-    type Builder = {
-      checkAssets3D(cwd: string, listed: Set<string>): Problem[]
-      sectorsKinds3D: KindMap
-      checkBuiltEnvironment3D(cwd: string, content: Manifest['content']): Problem[]
-    }
-    const builder = await beside<Builder>(cwd, '@automataframework/build-3d', 'index')
     if (builder?.checkBuiltEnvironment3D && (!assets || builder.checkAssets3D)) {
-      Object.assign(kinds, builder.sectorsKinds3D)
       if (sectors && content) problems.push(...builder.checkBuiltEnvironment3D(cwd, content))
       if (assets) problems.push(...builder.checkAssets3D(cwd, listedAssets))
     } else
@@ -63,22 +67,21 @@ export async function gate(cwd: string, request?: BakeRequest): Promise<Gate> {
         fix: 'Add @automataframework/build-3d beside the game.',
       })
   }
+  type Author = {
+    appearanceKinds3D: KindMap
+    appearanceKindsFor3D?(directory: string): KindMap
+    checkTemplates3D?(cwd: string, content: Manifest['content']): Promise<Problem[]>
+    checkAuthored3D(cwd: string, content: Manifest['content']): Problem[]
+  }
+  const author = await beside<Author>(cwd, '@automataframework/characters-3d', 'author')
+  Object.assign(kinds, author?.appearanceKindsFor3D?.(join(cwd, 'public')) ?? author?.appearanceKinds3D)
   if (
+    author?.checkAuthored3D &&
     Array.isArray(content) &&
     content.some((entry) => ['baseFigureTemplate3D', 'appearance3D', 'outfit3D', 'hair3D'].includes(entry?.kind))
   ) {
-    type Author = {
-      appearanceKinds3D: KindMap
-      appearanceKindsFor3D?(directory: string): KindMap
-      checkTemplates3D?(cwd: string, content: Manifest['content']): Promise<Problem[]>
-      checkAuthored3D(cwd: string, content: Manifest['content']): Problem[]
-    }
-    const author = await beside<Author>(cwd, '@automataframework/characters-3d', 'author')
-    if (author?.checkAuthored3D) {
-      Object.assign(kinds, author.appearanceKindsFor3D?.(join(cwd, 'public')) ?? author.appearanceKinds3D)
-      if (author.checkTemplates3D) problems.push(...(await author.checkTemplates3D(cwd, content)))
-      problems.push(...author.checkAuthored3D(cwd, content))
-    }
+    if (author.checkTemplates3D) problems.push(...(await author.checkTemplates3D(cwd, content)))
+    problems.push(...author.checkAuthored3D(cwd, content))
   }
   async function read(path: string) {
     const text = await readFile(join(cwd, 'public', path), 'utf8')

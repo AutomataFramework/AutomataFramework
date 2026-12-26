@@ -1,3 +1,6 @@
+import { configuration } from '../lib/configuration.ts'
+import { context } from '../lib/tool-module.ts'
+import { runBuilds } from '../lib/builds.ts'
 import { readerFor } from '../check-models/read-model.ts'
 import { fileProblems } from '../check-content/packages/extensions.ts'
 import { join } from 'node:path'
@@ -45,7 +48,20 @@ export const check = {
       .describe('Save every content file in the newest format and the standard form, each with its uid.'),
   }),
   async run(input: { graph?: boolean | undefined; fix?: boolean | undefined; write?: boolean | undefined }, io: Io) {
-    let gated = await gate(io.cwd)
+    const { builds, modules } = await configuration(io.cwd)
+    try {
+      await runBuilds(builds, context(io))
+    } catch (error) {
+      return fail([
+        {
+          file: 'automata.config.ts',
+          line: 1,
+          message: String(error),
+          fix: 'Correct the step and run automata check again.',
+        },
+      ])
+    }
+    let gated = await gate(io.cwd, undefined, modules)
     let project = readProject(io.cwd, gated.kinds, true)
     if (input.graph) {
       io.say(JSON.stringify(graphOf(io.cwd, project), null, 2))
@@ -54,7 +70,7 @@ export const check = {
     const repaired = input.write ? saveRepairs(io, gated, project) : undefined
     if (repaired && !repaired.ok) return repaired
     if (repaired?.value.changed.length) {
-      gated = await gate(io.cwd)
+      gated = await gate(io.cwd, undefined, modules)
       project = readProject(io.cwd, gated.kinds, true)
     }
     const form = gated.manifest ? formProblems(io.cwd, gated.kinds) : []
@@ -81,7 +97,13 @@ export const check = {
       ...gated.problems.map(words.schema),
       ...gated.keys.map(keyProblem),
       ...form,
-      ...projectProblems(io.cwd, gated, project, form),
+      ...projectProblems(
+        io.cwd,
+        gated,
+        project,
+        form,
+        modules.flatMap((module) => module.checks ?? []),
+      ),
       ...(gated.manifest ? shapelessProblems(manifestText, gated.manifest, new Set(Object.keys(gated.kinds))) : []),
       ...(gated.manifest ? tagProblems(manifestText, gated.manifest) : []),
       ...(gated.manifest ? homeScreenProblems(io.cwd, manifestText) : []),

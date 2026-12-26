@@ -1,3 +1,11 @@
+export {
+  defineTools,
+  type ToolCommand,
+  type ToolContext,
+  type ToolResult,
+  type ToolModule,
+  type BuildStep,
+} from './lib/tool-module.ts'
 export { socketPort } from './dev/socket.ts'
 export { nodeFolder, liveContent } from './project/node-folder.ts'
 export { check } from './project/check.ts'

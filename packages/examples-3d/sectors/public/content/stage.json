@@ -1,0 +1,16 @@
+{
+  "format": 2,
+  "id": "stage",
+  "uid": "uid://9n3j57scc0ed1",
+  "kind": "scene3D",
+  "objects": [
+    {
+      "id": "watchman",
+      "position3D": {
+        "x": 4.05,
+        "y": 0,
+        "z": 2.25
+      }
+    }
+  ]
+}

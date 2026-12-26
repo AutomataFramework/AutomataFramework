@@ -1,5 +1,5 @@
 import { modernLook3D } from '@automataframework/3d/modern'
-import { galleryTools } from '../../camera/src/stage.ts'
+import { stagePlace3D, galleryTools } from '../../camera/src/stage.ts'
 import { lookControls } from '../../pose/src/looks.ts'
 import { clothDraw3D } from '@automataframework/characters-3d/draw'
 import { vintageLook3D } from '@automataframework/3d/vintage'
@@ -95,7 +95,7 @@ async function start() {
           const position3D = at(focus + Math.sin(angle) * distance, eye, Math.cos(angle) * distance)
           studio.camera3D(renderer, { position3D, target3D: at(focus, y, 0), near: 0.2, far: 12 })
           studio.drawBox3D(renderer, {
-            position3D: at(0, -0.09, 0),
+            position3D: stagePlace3D(simulation, 'platform'),
             scale3D: at(3, 0.18, 1.65),
             color: '#34445b',
             owner: 1,
@@ -123,6 +123,7 @@ async function start() {
     modules: [
       ...(game.modules ?? []),
       studio.module3D({
+        scene: 'stage',
         looks: [
           vintage,
           modernLook3D({ ready: (value) => (controls.modern = value), cloth: motion.cloth }),

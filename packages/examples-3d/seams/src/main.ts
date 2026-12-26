@@ -4,7 +4,7 @@ import { startGame } from '@automataframework/shell'
 import { gameTick, motionLevel, wasPressed, defineGame } from '@automataframework/core'
 import { compose3D } from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
-import { galleryTools } from '../../camera/src/stage.ts'
+import { stagePlace3D, galleryTools } from '../../camera/src/stage.ts'
 
 const rgba = (color: number) => [color >> 16, color >> 8, color, 255]
 
@@ -90,7 +90,7 @@ async function start() {
   }
   const paperWings = defineGame<[], { wings: string; tint: string; marks: keyof typeof masks }>({
     modules: [
-      studio.module3D({ looks: [vintageLook3D(), modernLook3D(), studio.plainLook3D()], beforeDraw3D }),
+      studio.module3D({ scene: 'stage', looks: [vintageLook3D(), modernLook3D(), studio.plainLook3D()], beforeDraw3D }),
       galleryTools({ tag }),
     ],
     traits: [],
@@ -122,8 +122,9 @@ async function start() {
           const target3D = { ...origin, y: phone ? -0.4 : 0 }
           studio.camera3D(renderer, { position3D: { ...target3D, z: phone ? 4.5 : 3.55 }, target3D })
           const angle = motionLevel(renderer) ? 0 : 0.16 + 0.14 * Math.sin(tick / 12)
+          const position3D = stagePlace3D(simulation, 'wings')
           const wing = (side: number) =>
-            compose3D(origin, { x: 0, z: 0, y: -side * Math.sin(angle), w: Math.cos(angle) })
+            compose3D(position3D, { x: 0, z: 0, y: -side * Math.sin(angle), w: Math.cos(angle) })
           const matrices = [...wing(-1), ...wing(1), ...bind]
           tag.tint = game.tint
           studio.drawFigure3D(renderer, 'wings', { matrices }, { owner: 7, layerMask: masks[game.marks], tag })

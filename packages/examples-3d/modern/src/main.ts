@@ -1,5 +1,5 @@
 import { readAsset } from '@automataframework/shell'
-import { galleryTools } from '../../camera/src/stage.ts'
+import { stagePlace3D, galleryTools } from '../../camera/src/stage.ts'
 import { vintageLook3D } from '@automataframework/3d/vintage'
 import { lookControls } from '../../pose/src/looks.ts'
 import * as core from '@automataframework/core'
@@ -50,7 +50,7 @@ async function start() {
     versions: [],
     start(_, simulation) {
       const world = simulation.entities
-      scene.spawnFigure3D(world, 'watchman-figure', { position3D: at(4.5, 0, -0.62) })
+      scene.spawnFigure3D(world, 'watchman-figure', { position3D: stagePlace3D(simulation, 'watchman') })
       scene.stepFigures3D(world)
       return initial()
     },
@@ -101,8 +101,9 @@ async function start() {
           if (y) player.walking = y > 0
           player.progress = core.clamp(player.progress + (player.walking ? 1 : -1) / 48)
           const { progress } = player
-          const z = (player.sun ? -2.8 : -0.62) + progress * (player.sun ? 6.18 : 4)
-          contactPools[0]!.position3D = at(4.5 + player.x + 2.5 * progress ** 2, 0, z)
+          const origin = stagePlace3D(simulation, 'watchman')
+          const z = (player.sun ? -2.8 : origin.z) + progress * (player.sun ? 6.18 : 4)
+          contactPools[0]!.position3D = at(origin.x + player.x + 2.5 * progress ** 2, origin.y, z)
           scene.placeFigure3D(world.queryFirst(scene.pose3D)!, { position3D: contactPools[0]!.position3D })
           scene.stepFigures3D(world, () => (progress > 0 && progress < 1 ? [scene.strideLayer3D(3 * progress)] : []))
           player.station = player.box ? 'Box' : z < 0 ? (player.sun ? 'Pool' : 'Bay') : 'Hall'
@@ -152,6 +153,7 @@ async function start() {
     modules: [
       ...(game.modules ?? []),
       studio.module3D({
+        scene: 'stage',
         looks: [
           vintage,
           modern.modernLook3D({

@@ -40,15 +40,19 @@ async function preparePair() {
       const problems = processModels(cwd, { manifest, files }, reader, baker, io)
       if (problems.length) throw Error(problems[0]!.message)
     }
-    const figures = manifest.content.filter((row) => row.kind === 'figure3D')
-    const content = [...automataBase3D.map((f) => f.content), ...figures].flatMap((entry) => {
-      const id = entry.id + '-splat'
-      return [entry, { ...entry, id, uid: firstUid(entry.kind, id), path: entry.path.replace('.json', '-splat.json') }]
-    })
-    const assets = [...manifest.assets, ...automataBase3D.map((f) => f.asset)]
-    const screens = manifest.content.filter(({ kind }) => kind !== 'appearance3D' && kind !== 'figure3D')
-    return { ...manifest, assets, content: [...content, ...screens] }
+    return pairManifest(manifest)
   } finally {
     hook?.deregister()
   }
+}
+
+export function pairManifest(manifest: Content['manifest']) {
+  const figures = manifest.content.filter((row) => row.kind === 'figure3D')
+  const content = [...automataBase3D.map((f) => f.content), ...figures].flatMap((entry) => {
+    const id = entry.id + '-splat'
+    return [entry, { ...entry, id, uid: firstUid(entry.kind, id), path: entry.path.replace('.json', '-splat.json') }]
+  })
+  const assets = [...manifest.assets, ...automataBase3D.map((f) => f.asset)]
+  const screens = manifest.content.filter(({ kind }) => kind !== 'appearance3D' && kind !== 'figure3D')
+  return { ...manifest, assets, content: [...content, ...screens] }
 }

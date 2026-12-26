@@ -9,6 +9,7 @@ import {
   type LoadOptions,
   type Renderer,
   createSimulationHost,
+  developModule,
   engineFor,
   gameFromPlan,
   loadGame,
@@ -21,6 +22,8 @@ import { authorGame3D } from '../../packages/characters-3d/src/authoring/command
 import { makeAssets } from '../../packages/sample-3d/make-assets.ts'
 import { coreText } from '../../packages/tools/src/check-models/models.ts'
 import { copyStarterFigures } from '../../scripts/preview.ts'
+import { shellKindsWith } from '../../packages/shell/src/kinds.ts'
+import { pairManifest } from '../../scripts/figure-example.ts'
 import { prepareCrate } from '../../scripts/environment-examples.ts'
 
 const packages = join(import.meta.dir, '../../packages')
@@ -65,7 +68,7 @@ mock.module('@automataframework/3d/vintage', () => ({
 
 // The examples read the size of the page and draw one decal. Nothing here looks at a picture.
 Object.assign(globalThis, {
-  location: { search: '' },
+  location: { search: '', pathname: '/' },
   innerWidth: 1280,
   innerHeight: 720,
   document: { createElement: () => ({}) },
@@ -140,8 +143,7 @@ beforeAll(() => {
   prepareCrate(crate)
 }, 60_000)
 
-/** Prepares and starts a game. `change` may put other text in place of one of its content files. */
-export async function openGame(name: string, change: (path: string, text: string) => string = (_path, text) => text) {
+export function projectSources(name: string) {
   const folder = prepare(name)
   folders = [
     folder,
@@ -151,18 +153,47 @@ export async function openGame(name: string, change: (path: string, text: string
     join(packages, 'base-3d'),
     join(packages, 'examples-3d/looks/public'),
   ]
+  return { folder, text: (path: string) => find(path).toString() }
+}
+
+/** Prepares and starts a game. `change` may put other text in place of one of its content files. */
+export async function openGame(
+  name: string,
+  change: (path: string, text: string) => string = (_path, text) => text,
+  inspect = false,
+) {
+  const { folder } = projectSources(name)
   started = undefined
   // A game keeps its own state in its module, so each start gets a fresh one.
-  await import(join(starter(name) ? built : packages, name, 'src/main.ts') + '?' + crypto.randomUUID())
+  if (name === 'shell/tests/fixtures/test-game') {
+    const { testGame } = await import('../../packages/shell/tests/fixtures/test-game/src/game.ts')
+    started = { game: testGame() as GameDefinition<unknown>, extensions: [] }
+  } else await import(join(starter(name) ? built : packages, name, 'src/main.ts') + '?' + crypto.randomUUID())
   const { game: definition, extensions } = started!
-  const { plan } = await engineFor(definition).build({ content: null, read })
+  // Keep the real registrations and schedules, but leave GPU setup to browser tests.
+  const engine = engineFor(
+    inspect
+      ? {
+          ...definition,
+          modules: (definition.modules ?? []).map(({ openRenderer: _openRenderer, ...module }) => module),
+        }
+      : definition,
+  )
+  if (inspect) engine.add(developModule())
+  const { plan } = await engine.build({ content: null, read })
   const host = createSimulationHost()
   host.plan = plan
   const kinds: NonNullable<LoadOptions['kinds']> = Object.assign(
+    inspect ? shellKindsWith(extensions) : {},
     Object.fromEntries(plan.kinds),
     ...extensions.map((extension) => extension.kinds),
   )
-  const readText = async (path: string) => coreText(path, change(path, find(path).toString()))
+  const readText = async (path: string) => {
+    const text = change(path, find(path).toString())
+    if (inspect && name === 'examples-3d/figure' && path === 'automata.json')
+      return JSON.stringify(pairManifest(JSON.parse(text)))
+    return coreText(path, text)
+  }
   const loaded = await loadGame(readText, host, { extensions, kinds })
   if (!loaded.ok) throw Error(JSON.stringify(loaded.problems))
   const { manifest } = loaded.value
@@ -175,5 +206,5 @@ export async function openGame(name: string, change: (path: string, text: string
     Record<keyof Renderer, unknown>
   >)
   const game: Game<unknown> = gameFromPlan(definition, plan)
-  return { game, host, manifest, folder }
+  return { game, host, manifest, folder, plan }
 }

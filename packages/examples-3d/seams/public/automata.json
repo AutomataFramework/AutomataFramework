@@ -14,6 +14,12 @@
   "start": "menu",
   "content": [
     {
+      "id": "stage",
+      "uid": "uid://9n3j57scc0ed1",
+      "kind": "scene3D",
+      "path": "content/stage.json"
+    },
+    {
       "id": "controls",
       "uid": "uid://4fhlc8ardjo9a",
       "kind": "controls",

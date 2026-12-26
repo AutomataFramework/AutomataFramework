@@ -1,5 +1,18 @@
-import type { Module, OpenStage, Manifest } from '@automataframework/core'
+import {
+  findSubject,
+  type Simulation,
+  type SimulationView,
+  type Module,
+  type OpenStage,
+  type Manifest,
+} from '@automataframework/core'
 import { render3D, type Stage3D, type Targets3D } from '@automataframework/3d'
+
+export function stagePlace3D(simulation: Simulation | SimulationView, name: string) {
+  const place = findSubject(simulation, name)?.place
+  if (!place || !('z' in place)) throw Error('Missing stage object ' + name)
+  return place
+}
 
 type Options = Parameters<OpenStage>[0]
 export type GalleryStage = Stage3D & Pick<Awaited<ReturnType<OpenStage>>, 'draw'>

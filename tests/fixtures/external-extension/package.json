@@ -2,11 +2,27 @@
   "name": "external-extension",
   "private": true,
   "type": "module",
-  "exports": "./index.ts",
+  "exports": {
+    ".": "./index.ts",
+    "./render": "./render.ts",
+    "./sync": "./sync.ts"
+  },
   "automata": {
     "extension": "extension.json"
   },
   "dependencies": {
-    "@automataframework/core": "file:../core.tgz"
+    "@automataframework/core": "file:../core.tgz",
+    "@automataframework/2d": "file:../2d.tgz",
+    "@automataframework/3d": "file:../3d.tgz",
+    "@automataframework/extensions": "file:../extensions.tgz",
+    "@automataframework/tools": "file:../tools.tgz",
+    "@automataframework/shell": "file:../shell.tgz",
+    "three": "0.188.0",
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "@types/three": "0.188.0",
+    "vite": "8.4.0"
   }
 }

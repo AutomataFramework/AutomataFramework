@@ -10,6 +10,7 @@ Phases 2 and 3 are complete. [Gate 2](superpowers/audits/gate-2/README.md) passe
 
 Phase 4 includes `A-29` (#620) for meshes, images, rays, gizmos and pane picking. `A-30c` (#624) added live previews and screen checks to the A-30b development bridge (#623).
 `A-31` (#625) added tool modules and content commands on top of A-30b (#623). `A-31b` (#627) added web and itch.io exports. `A-32` (#628) added asset settings and target budgets. `A-32a` (#629) added extension discovery, target filtering, ordered build steps, saved stores and player flags. The `A-32b` draft (#630) adds inspector buttons, `automata press` and extension monitor channels.
+The `A-33` draft stacks the [outside package tests](../tests/consumers/packed.test.ts) on A-32b (#630). They cover all eleven checks in §7.4, including one build step across check, export and dev.
 
 A-28b (#621) added [walking links, obstacles and optional navigation meshes](examples/navigation3D.json). Agents start using them in M4A and M4B.7.
 

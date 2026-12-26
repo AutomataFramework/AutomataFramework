@@ -1,4 +1,6 @@
 import {
+  addEffectorEffect2D,
+  createFeel,
   kind,
   schemaFromJson,
   event,
@@ -10,9 +12,11 @@ import {
   shared,
   type EventKey,
   type Module,
+  type Loader,
   type SharedKey,
 } from '@automataframework/core'
 
+const pointsField = { type: 'integer', minimum: 1, 'x-automata': { label: 'Points', unit: 'count' } }
 export const scoreGoal = kind({
   name: 'scoreGoal',
   format: 1,
@@ -20,29 +24,58 @@ export const scoreGoal = kind({
   schema: schemaFromJson({
     type: 'object',
     required: ['points'],
-    properties: { points: { type: 'integer', minimum: 1 } },
+    properties: { points: pointsField },
     additionalProperties: true,
   }),
 })
 
 export const score: SharedKey<{ points: number; last: number }> = shared('score', { points: 0, last: 0 })
 export const scored: EventKey<{ points: number }> = event('scored')
+export const scoreFeel = createFeel({
+  format: 1,
+  id: 'feel',
+  kind: 'feel',
+  entries: [{ id: 'point', event: scored.name, flash: { strength: 0.25 } }],
+})
+const loader: Loader<number> = {
+  kind: 'scoreLimit',
+  extensions: ['score'],
+  async read(bytes) {
+    return Number(new TextDecoder().decode(bytes))
+  },
+}
 export const runScore = sharedMap('score:run', { points: 0, player: { x: 2, y: 4 } })
 export const showStars = presentationFlag({ id: 'score:stars', label: 'stars', default: true })
 export const bonus = action({
   name: 'score.bonus',
-  label: 'Add a point',
-  params: schemaFromJson({ type: 'object', properties: {} }),
-  run(simulation) {
+  label: 'Add bonus points',
+  params: schemaFromJson<{ points?: number }>({
+    type: 'object',
+    properties: { points: pointsField },
+    additionalProperties: false,
+  }),
+  run(simulation, { points = 1 }) {
     const store = simulation.shared(runScore)
-    store.setKey('points', store.get().points + 1)
+    store.setKey('points', store.get().points + points)
     return 'done'
   },
 })
 const survival: Module = {
   name: 'score',
+  offers: {
+    shaders: ['score.stars'],
+    nodes: ['score.sky'],
+    components2D: { scoreMarker: schemaFromJson({ type: 'object', properties: {} }) },
+  },
+  async load({ assets }) {
+    assets.add(loader)
+  },
   presentationFlags: [showStars],
   build(engine) {
+    addEffectorEffect2D(engine, {
+      name: 'score.lift',
+      force: (_, volume) => ({ x: 0, y: -volume.strength }),
+    })
     engine
       .kinds(scoreGoal)
       .shared(score, runScore)

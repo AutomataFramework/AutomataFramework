@@ -32,7 +32,16 @@ export interface Selection {
  * An empty row checks only `scripts/` or `tests/`, where any change runs everything. A file with no row always runs.
  */
 export const rootReads: Record<string, readonly string[] | '*'> = {
-  'tests/consumers/packed.test.ts': ['core', '2d', '3d'],
+  'tests/consumers/packed.test.ts': [
+    'core',
+    '2d',
+    '3d',
+    'extensions',
+    'tools/',
+    'art',
+    'shell',
+    'create-automata/template/',
+  ],
   'tests/lib/chromium-3d.test.ts': '*',
   'tests/looks/look.test.ts': ['sample-3d'],
   'tests/looks/modules.test.ts': ['2d', '3d'],

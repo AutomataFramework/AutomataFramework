@@ -13,10 +13,12 @@ import {
   sceneKinds3D,
 } from '../../packages/3d/src/scene.ts'
 import { catalog } from '../../packages/extensions/src/entries/catalog.ts'
-import { physicsComponents3D, physicsKinds3D } from '../../packages/physics/src/kinds.ts'
+import { physicsComponents3D, physicsKinds2D, physicsKinds3D } from '../../packages/physics/src/kinds.ts'
 import { scene2D, cameras2D, path2D, tilemap2D } from '../../packages/2d/src/index.ts'
 import { shellKindsWith } from '../../packages/shell/src/kinds.ts'
 import { worldComponents3D, worldKinds3D } from '../../packages/worlds/src/index.ts'
+
+export { figureKinds3D }
 
 const components = { ...physicsComponents3D, ...effectComponents3D, ...worldComponents3D, ...cameraComponents3D }
 export const contentKinds: Record<string, ContentKind['schema'] | ContentKind> = {
@@ -29,6 +31,7 @@ export const contentKinds: Record<string, ContentKind['schema'] | ContentKind> =
   prefab3D: prefabKind3D({ components }),
   scene3D: sceneKind3D({ components }),
   cameras3D: camerasKind3D,
+  ...physicsKinds2D,
   ...physicsKinds3D,
   ...worldKinds3D,
   ...sectorsKinds3D,

@@ -1,4 +1,5 @@
-import type { Sprite3D, SpriteCommand } from '../sprites/sprite.ts'
+import type { SpriteCommand } from '../sprites/sprite.ts'
+import type { Sprite3D } from '../scene/sprite-entity.ts'
 import { decompose3D } from '../rig/rig.ts'
 import {
   type Shading,

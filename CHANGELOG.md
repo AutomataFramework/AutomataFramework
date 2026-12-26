@@ -10,7 +10,23 @@
 - Pass the result of `cameraMatrices3D` to `projectWithDepth3D` so parallel views report distance in metres. Editor plans can cut away the roof with `cutAt`.
 - Modern lights the 2D stage. Open [Lantern Bay](examples/lit2d/src/main.ts) with `?look=modern` and tap to toggle the lamp.
 
-<!-- Public API: 3247eff0a90e5242a648cf706e7ab5a1356190c1a803b135cad963914e5083fc -->
+<!-- Public API: 066caeec54b19d329b98624bcf91a134933a13cb661d135b43e37e5b1f95a920 -->
+
+### A-26a · Bone sockets
+
+- Add [a grip](docs/examples/figure3D.json) to a figure’s `sockets`. Use the joint name after rig mapping. `automata check` suggests the closest joint for a typo.
+- Import `attachTo3D`, `socketPose3D` and `detach3D` from `@automataframework/3d/scene`. Replace the old relation call with `attachTo3D(simulation, sword, guard, 'grip')`. The item’s `pose3D.root` follows the hand each tick and survives saves and rollback.
+- Read the world matrix with `socketPose3D(simulation, guard, 'grip')`. Call `detach3D(simulation, sword)` to leave the sword in place.
+
+<!-- Public API: afcd985e1017b04f1befaefe6ae308bb45b39534f689bc330c7c78a6f8c9a81b -->
+
+### A-25d · Opt-in 2D physics and shared body types
+
+- [Drop a crate in 2D](packages/physics/README.md#drop-a-crate-in-2d) with `@automataframework/physics/2d`. Query surfaces and sensors, merge solid tiles and restore a running world from a save.
+- Use `static`, `rigidbody` and `kinematic` in both dimensions. Existing 3D scenes still load. In code, replace `fixed` with `static` and `dynamic` with `rigidbody`.
+- Move a platform to its next position with `moveBodyTo2D` or `moveBodyTo3D`. Set linear and angular damping independently on a 2D body.
+
+<!-- Public API: fb887ae86ef1c4e949f3331c48df2d3e5b6d26fc05d21ce2689f31659f061628 -->
 
 ### A-25c · Light on the 2D stage
 

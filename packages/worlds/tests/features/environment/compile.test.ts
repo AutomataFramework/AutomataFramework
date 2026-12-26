@@ -27,7 +27,7 @@ test('PHY-66 and PHY-69 the scene resolves with physics alone and preserves surf
   })
   expect(objects.find((item) => item.id === 'tree')).toMatchObject({ parent: 'quay', surface: 'splat' })
   expect(objects.find((item) => item.id === 'quay-floor')).toMatchObject({
-    components: { body3D: { type: 'fixed', shapes: [{ ground: 'stone' }] } },
+    components: { body3D: { type: 'static', shapes: [{ ground: 'stone' }] } },
   })
   expect(Object.keys(built.models)).toEqual(['harbour/bench'])
 })

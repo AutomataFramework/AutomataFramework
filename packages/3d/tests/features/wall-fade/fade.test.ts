@@ -1,6 +1,7 @@
 import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
 import {
+  contentValue,
   createSimulationHost,
   setMotion,
   hashState,
@@ -37,7 +38,7 @@ const input = {
   recenter: false,
 }
 const pair = world3D([wall('west', 1), wall('east', 2)])
-test('CAM-74 only fixed walls without keep fade in code and JSON', () => {
+test('CAM-74 only static walls without keep fade in code and JSON', () => {
   const simulation = testSimulation()
   const scene: Scene3D = {
     format: 2,
@@ -47,12 +48,15 @@ test('CAM-74 only fixed walls without keep fade in code and JSON', () => {
       id,
       tags: id === 'pillar' ? ['keep'] : [],
       components: {
-        body3D: { type: id === 'box' ? 'dynamic' : 'fixed', shapes: [{ id: 'ball', shape: 'sphere', radius: 1 }] },
+        body3D: {
+          type: id === 'box' ? 'rigidbody' : id === 'east' ? 'fixed' : 'static',
+          shapes: [{ id: 'ball', shape: 'sphere', radius: 1 }],
+        },
       },
     })),
   }
-  const schema = sceneKind3D({ components: physicsComponents3D }).schema
-  for (const resolved of [scene, schema.parse(JSON.parse(JSON.stringify(scene)))]) {
+  const kind = sceneKind3D({ components: physicsComponents3D })
+  for (const resolved of [scene, contentValue(kind, JSON.parse(JSON.stringify(scene)))]) {
     const fadeable = fadeable3D(resolveScene3D(resolved))
     expect(fadeable).toEqual(['east', 'west'])
     const camera = createOrbitCamera3D(settings)

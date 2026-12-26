@@ -22,10 +22,10 @@ export function aimTargets3D(resolved: ResolvedScene3D): AimTarget3D[] {
 
 export function fadeable3D(resolved: ResolvedScene3D) {
   return resolved.objects
-    .filter(
-      ({ components, tags }) =>
-        (components?.body3D as { type: string } | undefined)?.type === 'fixed' && !tags.includes('keep'),
-    )
+    .filter(({ components, tags }) => {
+      const type = (components?.body3D as { type: string } | undefined)?.type
+      return (type === 'static' || type === 'fixed') && !tags.includes('keep')
+    })
     .map(({ id }) => id)
     .toSorted()
 }

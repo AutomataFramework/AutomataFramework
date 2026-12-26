@@ -47,12 +47,12 @@ export function destination(simulation: Simulation, request: CameraRequest3D, se
     request.mode ??
     (request.rail ? 'rail' : request.orbit || request.shot ? 'fixed' : (settings.mode ?? 'orbit'))
   const overrides = named?.settings
-  if (overrides)
-    settings = cameras3D({
-      ...settings,
-      format: 3,
-      [mode]: mode === 'fixed' ? overrides : { ...settings[mode], ...overrides },
-    })
+  if (overrides) {
+    const fields = mode === 'fixed' ? overrides : { ...settings[mode], ...overrides }
+    if ('tiers' in fields && typeof fields.tiers === 'object')
+      fields.tiers = { ...settings.shoulder.tiers, ...fields.tiers }
+    settings = cameras3D({ ...settings, format: 3, [mode]: fields })
+  }
   if (named?.projection) settings = { ...settings, projection: named.projection }
   if (named?.aim) settings = { ...settings, rail: { ...settings.rail, aim: named.aim } }
   const shot = request.shot ?? (named && mode === 'fixed' && !overrides ? { object: named.id } : settings.fixed)
@@ -127,17 +127,13 @@ export function drive(
       ...settings.orbit,
       playerTurns: settings.turns ?? settings.orbit.playerTurns,
       yaw: settings.yaw ?? settings.orbit.yaw,
-      pitch: settings.pitch === undefined ? settings.orbit.pitch : -settings.pitch,
+      pitch: settings.pitch ?? settings.orbit.pitch,
     }
     const config = { ...settings, orbit }
     const camera = (state.orbit ??= createOrbitCamera3D(config))
     updateOrbitCamera3D(simulation, camera, input, query, tick, config)
     const view = orbitShot3D(camera, config)
-    return {
-      ...pose(view.position3D, view.target3D, lens(view.fieldOfView!)),
-      yaw: camera.yaw,
-      pitch: settings.pitch === undefined ? camera.pitch : -camera.pitch,
-    }
+    return pose(view.position3D, view.target3D, lens(view.fieldOfView!))
   }
   const camera = (state.shoulder ??= {
     ...createShoulderCamera3D(settings),
@@ -151,15 +147,9 @@ export function drive(
   if (mode === 'firstPerson') {
     turnShoulder(camera, input, tick, settings, query)
     const eye = { ...position3D, y: position3D.y + (settings.firstPerson?.headHeight ?? settings.shoulder.headHeight) }
-    return {
-      position3D: eye,
-      target3D: add3D(eye, forward3D(camera.yaw, camera.pitch)),
-      projection: { ...lens(settings.firstPerson?.fieldOfView ?? 52) },
-      yaw: camera.yaw,
-      pitch: camera.pitch,
-    }
+    return pose(eye, add3D(eye, forward3D(camera.yaw, camera.pitch)), lens(settings.firstPerson?.fieldOfView ?? 52))
   }
   updateShoulderCamera3D(simulation, camera, input, query, tick, settings)
   const view = shoulderShot3D(camera, settings)
-  return { ...pose(view.position3D, view.target3D, lens(view.fieldOfView!)), yaw: camera.yaw, pitch: camera.pitch }
+  return pose(view.position3D, view.target3D, lens(view.fieldOfView!))
 }

@@ -44,8 +44,7 @@ export function scene(owner: RenderOwner, look: Look, orthographic = false) {
         ? vintageNodes(owner, settings, null)
         : physicalNodes(
             owner,
-            modernLook3D().fit(owner.gpu, { ...qualityPresets3D[look], ...(orthographic && { shadowCascades: 1 }) })
-              .passes,
+            modernLook3D().fit(owner.gpu, qualityPresets3D[look]).passes,
             {
               splatLod,
               sun: { direction, lux: 100000 },

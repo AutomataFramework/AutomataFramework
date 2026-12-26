@@ -104,18 +104,16 @@ const orbitSchema = z.strictObject({
 })
 // Zod's partial() still supplies each missing field's default. An override must inherit it from the rig.
 function overrides(schema: z.ZodObject) {
-  return z.strictObject(
-    Object.fromEntries(
-      Object.entries(schema.shape).map(([key, value]) => [
-        key,
-        z.union([z.undefined(), value as z.ZodType]).optional(),
-      ]),
-    ),
-  )
+  const fields: Record<string, z.ZodType> = {}
+  for (const [key, value] of Object.entries(schema.shape)) {
+    fields[key] =
+      value instanceof z.ZodDefault ? (value.unwrap() as z.ZodType).optional().meta(value.meta() ?? {}) : value
+  }
+  return z.strictObject(fields)
 }
 export const modeOverrides = z.union([
   overrides(orbitSchema),
-  overrides(shoulderSchema),
+  overrides(shoulderSchema.omit({ tiers: true })).extend({ tiers: overrides(tiers).optional() }),
   rigFields.firstPerson.unwrap(),
   rigFields.rail.unwrap(),
   rigFields.fixed.unwrap(),

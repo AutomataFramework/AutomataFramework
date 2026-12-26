@@ -22,8 +22,8 @@ export const rigFields = {
   preset: field(z.enum(['isometric', 'topDown', 'overShoulder', 'firstPerson', 'fixedAngle']).optional(), {
     label: 'Starting preset',
   }),
-  yaw: field(z.number().optional(), { label: 'Starting yaw', unit: 'degree' }),
-  pitch: field(z.number().min(-89).max(89).optional(), { label: 'Starting pitch', unit: 'degree' }),
+  yaw: field(z.number().min(-180).max(180).optional(), { label: 'Starting yaw', unit: 'degree', control: 'angle' }),
+  pitch: field(z.number().min(-89).max(89).optional(), { label: 'Starting pitch', unit: 'degree', control: 'angle' }),
   body: field(name.optional(), { label: 'Body' }),
   aim: field(name.optional(), { label: 'Aim' }),
   extensions: z.array(field(name, { label: 'Extension' })).optional(),

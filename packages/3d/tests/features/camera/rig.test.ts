@@ -1,8 +1,21 @@
 import { expect, test } from 'bun:test'
-import { createEngine, createSimulation, hashState, restoreState, serialize, step } from '@automataframework/core'
+import {
+  createEngine,
+  createSimulation,
+  hashState,
+  restoreState,
+  serialize,
+  step,
+  subtract3D,
+  secondsFromTicks,
+  distance3D,
+} from '@automataframework/core'
+import { plan as planCamera } from '../../../src/module/overlay.ts'
 import { module3D, plainLook3D } from '../../../src/index.ts'
 import {
   cameraPresets3D,
+  cameras3D,
+  pitch3D,
   cameraFades3D,
   cameraComponents3D,
   cameraRig3D,
@@ -16,8 +29,12 @@ import {
   cameraRay3D,
   projectWithDepth3D,
   type CameraRequest3D,
+  type CameraPose3D,
 } from '../../../src/scene.ts'
 
+function checkPitch({ position3D, target3D, pitch }: CameraPose3D) {
+  expect(pitch).toBe(pitch3D(subtract3D(target3D, position3D)))
+}
 const point = (x: number, y = 0, z = 0) => ({ x, y, z })
 const start = { position3D: point(0, 0, 4), target3D: point(0) }
 const end = { position3D: point(4, 0, 4), target3D: point(4) }
@@ -37,6 +54,7 @@ async function run(settings: object = {}) {
       id: 'room',
       kind: 'scene3D',
       objects: [
+        { id: 'side', components: { camera3D: { mode: 'shoulder', settings: { tiers: { middle: 1.6 } } } } },
         { id: 'door', position3D: end.position3D, components: { camera3D: { default: true, mode: 'fixed' } } },
         {
           id: 'crossing',
@@ -107,6 +125,7 @@ for (const [name, request] of cases)
       expect(pose.target3D.z).toBe(name === 'blend' || (name === 'reset' && tick < 4) ? 3 : 0)
       const yaw = name === 'orbit' ? 90 * t : name === 'ride' ? (-Math.atan(t) * 180) / Math.PI : 0
       expect(pose.yaw).toBeCloseTo(yaw, 5)
+      checkPitch(pose)
       expect(pose.pitch).toBeCloseTo(0, 5)
       expect(pose.projection).toEqual({ type: 'perspective', fieldOfView: 50 })
       return pose
@@ -126,7 +145,11 @@ test('each preset fills ordinary fields, and a label alone changes nothing', asy
     const rig = cameraRig3D(simulation, 'rig')
     expect(rig.mode).toBe(preset.mode)
     expect(rig.pose.projection).toEqual(preset.projection)
-    if (preset.pitch) expect(rig.pose.pitch).toBe(preset.pitch)
+    checkPitch(rig.pose)
+    if (preset.pitch) {
+      expect(rig.pose.pitch).toBeCloseTo(preset.pitch, 10)
+      expect(rig.pose.position3D.y).toBeGreaterThan(rig.pose.target3D.y)
+    }
     if (preset.yaw !== undefined) expect(rig.pose.yaw).toBe(preset.yaw)
     if (preset.mode === 'firstPerson') expect(rig.pose.position3D).toEqual(point(0, 1.55))
   }
@@ -207,4 +230,81 @@ test('a named rail keeps its own aim and resumes the spring at the saved tick', 
   expect(values[0]).toBeGreaterThan(first)
   expect(restoreState(saved, simulation).ok).toBe(true)
   expect([next(), next(), next()]).toEqual(values)
+})
+
+for (const mode of ['orbit', 'shoulder', 'firstPerson'])
+  test(mode + ' looks down at negative pitch and turns in the direction of the drag', async () => {
+    using simulation = await run({ mode, pitch: -20, turns: true })
+    const initial = cameraRig3D(simulation, 'rig').pose
+    checkPitch(initial)
+    expect(initial.position3D.y).toBeGreaterThan(initial.target3D.y)
+    expect(initial.pitch).toBeCloseTo(-20, 10)
+    step(simulation, [{ down: [], sticks: { 'look-drag': [0, 0.1] } }])
+    const turned = cameraRig3D(simulation, 'rig').pose
+    checkPitch(turned)
+    expect(turned.pitch - initial.pitch).toBeCloseTo(-4, 10)
+  })
+
+test('an isometric orbit keeps its pitch through the first and last ticks of a blend', async () => {
+  using simulation = await run(cameraPresets3D.isometric)
+  const from = cameraRig3D(simulation, 'rig').pose
+  useCamera3D(simulation, { mode: 'shoulder', blendTicks: 4 })
+  for (let tick = 1; tick <= 4; tick++) {
+    step(simulation, [])
+    const { pose } = cameraRig3D(simulation, 'rig')
+    checkPitch(pose)
+    expect(pose.pitch).toBeCloseTo(from.pitch, 10)
+  }
+})
+
+for (const at of [1, 'follow'] as const)
+  test('rail at ' + at + ' uses the rig blend duration unless explicitly cut', async () => {
+    const settings = { blend: { seconds: secondsFromTicks(2) } }
+    using blended = await run(settings)
+    using cut = await run(settings)
+    const request = { target: 'door', rail: { id: 'route', at } }
+    for (const simulation of [blended, cut]) cameraRig3D(simulation, 'rig')
+    useCamera3D(blended, request)
+    useCamera3D(cut, { ...request, blendTicks: 0 })
+    for (const share of [0.5, 1]) {
+      step(blended, [])
+      step(cut, [])
+      const { pose } = cameraRig3D(blended, 'rig')
+      const direct = cameraRig3D(cut, 'rig').pose
+      checkPitch(pose)
+      expect(direct.position3D.x).toBeGreaterThan(0)
+      expect(pose.position3D.x).toBeCloseTo(direct.position3D.x * share, 10)
+    }
+  })
+
+test('a plan rejects a cut at or beyond the far plane', () => {
+  const camera = {
+    ...start,
+    position3D: point(0, 8),
+    near: 1,
+    far: 10,
+    projection: { type: 'orthographic', height: 6 } as const,
+  }
+  expect(planCamera(camera, 2).near).toBe(6)
+  for (const cut of [-2, -5]) expect(() => planCamera(camera, cut)).toThrow(RangeError)
+})
+
+test('partial shoulder tiers inherit the other stops from the rig', async () => {
+  const settings = { tiers: { middle: 1.6 } }
+  expect(cameraComponents3D.camera3D.parse({ mode: 'shoulder', settings }).settings).toEqual(settings)
+  using simulation = await run({ shoulder: { restTier: 'far', tiers: { far: 3 } } })
+  useCamera3D(simulation, { camera: 'side' })
+  const { position3D, target3D } = cameraRig3D(simulation, 'rig').pose
+  expect(distance3D(position3D, target3D)).toBeCloseTo(3, 10)
+})
+
+test('starting yaw has the same limits as orbit yaw', () => {
+  for (const yaw of [-180, 180]) expect(cameras3D({ yaw }).yaw).toBe(yaw)
+  for (const yaw of [-181, 181]) expect(() => cameras3D({ yaw })).toThrow()
+})
+
+test('orbit pitch sets the same view as a starting pitch', async () => {
+  using nested = await run({ mode: 'orbit', orbit: { pitch: -32 } })
+  using top = await run({ mode: 'orbit', pitch: -32 })
+  expect(cameraRig3D(nested, 'rig').pose).toEqual(cameraRig3D(top, 'rig').pose)
 })

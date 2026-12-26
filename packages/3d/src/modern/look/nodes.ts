@@ -53,6 +53,7 @@ export function physicalNodes(
   assets?: ReturnType<typeof physicalAssets>,
   orthographic = false,
 ) {
+  if (orthographic) passes = { ...passes, shadowCascades: Math.min(1, passes.shadowCascades) }
   const { width, height } = owner.targets
   const { cache, figure, meshes } = assets ?? physicalAssets(owner, passes, settings, scene)
   const { hdr, shadowCascades, skyCubeSize } = passes

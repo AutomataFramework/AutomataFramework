@@ -34,8 +34,8 @@ export type CameraStart3D = Readonly<{
   turns?: boolean
 }>
 export const cameraPresets3D: Readonly<Record<CameraPreset3D, CameraStart3D>> = {
-  isometric: { mode: 'orbit', projection: { type: 'orthographic', height: 10 }, pitch: 35.264, yaw: 45, turns: false },
-  topDown: { mode: 'orbit', projection: { type: 'orthographic', height: 10 }, pitch: 89, yaw: 0, turns: false },
+  isometric: { mode: 'orbit', projection: { type: 'orthographic', height: 10 }, pitch: -35.264, yaw: 45, turns: false },
+  topDown: { mode: 'orbit', projection: { type: 'orthographic', height: 10 }, pitch: -89, yaw: 0, turns: false },
   overShoulder: { mode: 'shoulder', projection: { type: 'perspective', fieldOfView: 52 } },
   firstPerson: { mode: 'firstPerson', projection: { type: 'perspective', fieldOfView: 52 } },
   fixedAngle: { mode: 'fixed', projection: { type: 'perspective', fieldOfView: 50 } },

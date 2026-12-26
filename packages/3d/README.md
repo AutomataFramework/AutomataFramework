@@ -132,7 +132,7 @@ For tools, `stage.readTargets3D()` returns colour with lighting in alpha, depth 
 
 ## Follow a camera rail
 
-List a `cameras3D` file called `view` and a `path3D` called `bridge` in the game's manifest. Start the view from a copy of `cameraPresets3D.isometric`. The preset label is descriptive, so copy the fields into the file as well. The orthographic height is in metres.
+List a `cameras3D` file called `view` and a `path3D` called `bridge` in the game's manifest. Start the view from a copy of `cameraPresets3D.isometric`. The preset label is descriptive, so copy the fields into the file as well. The orthographic height is in metres. Negative pitch looks down. For example, `{ mode: 'orbit', pitch: -20 }` places the camera above its target, just like `orbit.pitch: -20`.
 
 ```ts
 import type { Simulation } from '@automataframework/core'
@@ -149,7 +149,7 @@ function followBridge(simulation: Simulation, tickOnBridge: number, crossing: st
 
 Call `followBridge` after moving the player each tick. Keep the returned request id in the game's state and pass the latest pose to `camera3D(renderer, pose)` in draw.
 
-A rail counts points from zero. Use `{ id: 'bridge', at: 1.5 }` to stop midway between the second and third points, or `at: 'follow'` with a request target. The highest priority wins and the newest wins ties. A save includes the requests, camera arm and progress through the active shot. Supply a world query as the third argument of `cameraRig3D` to test walls. Read opacity by object path from `cameraFades3D(simulation)`.
+A rail counts points from zero. Use `{ id: 'bridge', at: 1.5 }` to stop midway between the second and third points, or `at: 'follow'` with a request target. Both use the rig’s blend duration unless you set `blendTicks` or exceed the cut distance. A timed ride starts immediately by default. The highest priority wins and the newest wins ties. A save includes the requests, camera arm and progress through the active shot. Supply a world query as the third argument of `cameraRig3D` to test walls. Read opacity by object path from `cameraFades3D(simulation)`.
 
 ## Try the starter
 

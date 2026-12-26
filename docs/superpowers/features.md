@@ -203,6 +203,8 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Light a sprite like a wall in both looks | `packages/3d/tests/features/sprites/sprites.spec.ts` | "A-25k a lit sprite matches a wall in Vintage and Modern on" |
 | Face the camera and keep pixel edges sharp | `packages/3d/tests/features/sprites/sprites.spec.ts` | "A-25k all three billboard modes keep hard texels from three cameras on" |
 | Start a saved camera rig from a preset | `packages/3d/tests/features/camera/rig.test.ts` | "each preset fills ordinary fields, and a label alone changes nothing" |
+| Keep the camera looking down during a blend | `packages/3d/tests/features/camera/rig.test.ts` | "an isometric orbit keeps its pitch through the first and last ticks of a blend" |
+| Light an orthographic view on high quality | `packages/3d/tests/features/look/orthographic.test.ts` | "high quality orthographic nodes pack the light grid beside a single shadow cascade" |
 | Follow a subject along a rail with collision and wall fade | `packages/3d/tests/features/camera/rig.test.ts` | "a rail following a subject stops at walls and fades blocking props" |
 | Keep a box, a splat and sprites the same size at any depth | `packages/3d/tests/features/sprites/sprites.spec.ts` | "A-26 orthographic boxes, splats and all three billboards keep their pixel size on" |
 | Cut through a plan and inspect front and side views | `packages/3d/tests/features/render-graph/graph.spec.ts` | "A-25 keeps overlays out of captures and each pane has its own history" |

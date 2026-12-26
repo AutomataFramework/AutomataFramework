@@ -9,14 +9,16 @@ import { transform3D, type Matrix4 } from '../geometry/matrix.ts'
 import type { ResolvedScene3D } from '../scene/resolve.ts'
 import type { FrameView3D } from '../render-graph/types.ts'
 
-function plan(camera: CameraView3D, cutAt?: number): CameraView3D {
+export function plan(camera: CameraView3D, cutAt?: number): CameraView3D {
   if (camera.projection.type !== 'orthographic') throw Error('A plan needs an orthographic camera.')
-  const { position3D, near } = camera
+  const { position3D } = camera
+  const near = cutAt === undefined ? camera.near : Math.max(camera.near, position3D.y - cutAt)
+  if (!(near < camera.far)) throw new RangeError('Cut the plan before the far plane.')
   return {
     ...camera,
     target3D: { ...position3D, y: position3D.y - 1 },
     up3D: { x: 0, y: 0, z: -1 },
-    near: cutAt === undefined ? near : Math.max(near, position3D.y - cutAt),
+    near,
   }
 }
 function project(matrix: Matrix4, width: number, height: number) {

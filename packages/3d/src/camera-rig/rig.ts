@@ -86,7 +86,7 @@ export function cameraRig3D(simulation: Simulation, settings: string, query: Wor
   if (state.active !== id) {
     const hand = state.back ?? request
     const cut =
-      (!state.back && (request.orbit || request.rail)) ||
+      (!state.back && (request.orbit || (request.rail && 'ticks' in request.rail))) ||
       distance3D(start.position3D, end.position3D) > config.blend.cutDistance
     const ticks = hand.blendTicks ?? (cut ? 0 : ticksFromSeconds(config.blend.seconds))
     delete state.blend

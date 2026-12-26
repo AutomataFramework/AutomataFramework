@@ -73,11 +73,7 @@ export function graphView(
     const look = selection.selected()
     const state = selection.state()
     const settings = selection.look3D()
-    const selected = selection.passes()
-    const passes =
-      orthographic && look.lighting === 'physical'
-        ? { ...selected, shadowCascades: Math.min(1, selected.shadowCascades) }
-        : selected
+    const passes = selection.passes()
     const grid = look.lighting === 'plain' ? 0 : settings.gridLines
     const scale = grid
       ? grid / Math.min(across, down)

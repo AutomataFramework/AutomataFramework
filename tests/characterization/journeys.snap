@@ -400,6 +400,7 @@
   "examples-3d/world/tests/sustained.spec.ts / tablet-portrait medium / sustained play in world",
   "examples-3d/world/tests/world.spec.ts / RST-19, RST-67, RST-68 cross the harbour and return on webgl2",
   "examples-3d/world/tests/world.spec.ts / RST-19, RST-67, RST-68 cross the harbour and return on webgpu",
+  "physics/tests/journeys/physics.spec.ts / a stack on a tilemap replays and rolls back to the Node hash",
   "physics/tests/journeys/physics.spec.ts / falling boxes settle on the floor and keep their owners",
   "sample-3d/tests/journeys/figure.spec.ts / G3D-13 and G3D-14 keeper surfaces agree and the recording replays in Node",
   "sample-3d/tests/journeys/walk.spec.ts / G3D-8 walk the quay and look around",

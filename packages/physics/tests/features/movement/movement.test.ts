@@ -94,7 +94,7 @@ test('PHY-36 a push cannot climb a 50 degree slope', () => {
       addBody3D(
         own,
         'steep',
-        { type: 'fixed', shapes: [{ shape: 'box', size3D: { x: 8, y: 1, z: 4 } }] },
+        { type: 'static', shapes: [{ shape: 'box', size3D: { x: 8, y: 1, z: 4 } }] },
         { x: 10, y: -0.5 / Math.cos(2 * angle), z: 0 },
         { x: 0, y: 0, z: Math.sin(angle), w: Math.cos(angle) },
       )
@@ -188,7 +188,7 @@ test('PHY-39 a shallow corner yields but deeper corners block the head', () => {
       addBody3D(
         own,
         'roof',
-        { type: 'fixed', shapes: [{ shape: 'box', size3D: { x: 2, y: 1, z: 3 } }] },
+        { type: 'static', shapes: [{ shape: 'box', size3D: { x: 2, y: 1, z: 3 } }] },
         { x: rest.x + 1.3 - clip, y: 2.7, z: 0 },
       )
       advance(8)

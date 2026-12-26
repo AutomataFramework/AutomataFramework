@@ -22,6 +22,7 @@ export type Object2D = {
   id: string
   /** In the game's pixels. Left out, the thing stands at 0, 0. */
   position2D?: Vector2D
+  components?: Record<string, unknown>
 }
 export type Scene2D = {
   format: 1
@@ -56,26 +57,31 @@ const schema = fileSchema<Scene2D>(
     hazeColour: { type: 'string', pattern: '^#[0-9a-fA-F]{6}$', ...note({ label: 'Haze colour', control: 'colour' }) },
     camera: { ...idShape, ...note({ label: 'Camera', reference: 'cameras2D', control: 'reference' }) },
     tilemaps: list({ ...idShape, ...note({ label: 'Map', reference: 'tilemap2D', control: 'reference' }) }),
-    objects: list(record({ id: idShape, position2D }, ['id'])),
+    objects: list(
+      record({ id: idShape, position2D, components: { type: 'object', additionalProperties: true } }, ['id']),
+    ),
   },
   ['objects'],
 ).superRefine(({ objects, planes = [] }, context) => {
-  const ids = new Set<string>()
-  for (const [index, { id }] of planes.entries()) {
-    if (ids.has(id))
-      context.addIssue({ code: 'custom', path: ['planes', index, 'id'], message: 'Give each plane a different id.' })
-    ids.add(id)
-  }
-  const seen = new Set<string>()
-  for (const [index, { id }] of objects.entries()) {
-    if (seen.has(id))
-      context.addIssue({
-        code: 'custom',
-        path: ['objects', index, 'id'],
-        message: `Two things are called "${id}".`,
-        params: { sentence: true, fix: 'Give each thing its own id.' },
-      })
-    seen.add(id)
+  for (const [key, items] of [
+    ['planes', planes],
+    ['objects', objects],
+  ] as const) {
+    const seen = new Set<string>()
+    for (const [index, { id }] of items.entries()) {
+      if (seen.has(id))
+        context.addIssue({
+          code: 'custom',
+          path: [key, index, 'id'],
+          ...(key === 'planes'
+            ? { message: 'Give each plane a different id.' }
+            : {
+                message: `Two things are called "${id}".`,
+                params: { sentence: true, fix: 'Give each thing its own id.' },
+              }),
+        })
+      seen.add(id)
+    }
   }
 })
 
@@ -92,6 +98,6 @@ export function objectOf2D(scene: DeepReadonly<Scene2D>, id: string): DeepReadon
 
 /** Where a thing stands in the file. An unknown name is an error that lists the closest ones. */
 export function placeOf2D(scene: DeepReadonly<Scene2D>, name: string): Vector2D {
-  const { x, y } = objectOf2D(scene, name).position2D ?? { x: 0, y: 0 }
-  return { x, y }
+  const position = objectOf2D(scene, name).position2D
+  return position ? { ...position } : { x: 0, y: 0 }
 }

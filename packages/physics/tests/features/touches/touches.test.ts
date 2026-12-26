@@ -6,18 +6,18 @@ function height(mask: string[]) {
   const game = emptyWorld(engine, { layers: ['characters', 'things'] })
   try {
     const platform = { shape: 'box' as const, size3D: { x: 5, y: 1, z: 5 } }
-    addBody3D(game.own, 'floor', { type: 'fixed', shapes: [platform] }, point(-0.5))
+    addBody3D(game.own, 'floor', { type: 'static', shapes: [platform] }, point(-0.5))
     addBody3D(
       game.own,
       'platform',
-      { type: 'fixed', shapes: [{ ...platform, layer: 'characters', mask: ['things', 'characters'] }] },
+      { type: 'static', shapes: [{ ...platform, layer: 'characters', mask: ['things', 'characters'] }] },
       point(2.5),
     )
     const ball = { shape: 'sphere' as const, radius: 0.5, layer: 'things', mask }
     expect(() =>
-      addBody3D(game.own, 'bad', { type: 'dynamic', shapes: [{ ...ball, layer: 'missing' }] }, point(5)),
+      addBody3D(game.own, 'bad', { type: 'rigidbody', shapes: [{ ...ball, layer: 'missing' }] }, point(5)),
     ).toThrow('Add layer "missing"')
-    addBody3D(game.own, 'ball', { type: 'dynamic', shapes: [ball] }, point(5))
+    addBody3D(game.own, 'ball', { type: 'rigidbody', shapes: [ball] }, point(5))
     game.advance(150)
     return bodyPosition3D(game.own, 'ball').y
   } finally {
@@ -36,7 +36,7 @@ function cross() {
       addBody3D(
         game.own,
         id,
-        { type: 'fixed', shapes: [{ shape: 'box', size3D: { x: 50, y: 1, z: 1 }, sensor: true }] },
+        { type: 'static', shapes: [{ shape: 'box', size3D: { x: 50, y: 1, z: 1 }, sensor: true }] },
         point(0),
       )
     }
@@ -45,7 +45,7 @@ function cross() {
       addBody3D(
         game.own,
         'ball' + x,
-        { type: 'dynamic', velocity3D: point(4), shapes: [sphere, sphere] },
+        { type: 'rigidbody', velocity3D: point(4), shapes: [sphere, sphere] },
         { x, y: -2, z: 0 },
       )
     return Array.from({ length: 75 }, () => {
@@ -72,7 +72,7 @@ test('fixed sensors see kinematic solids through mutual masks and report removal
     addBody3D(
       game.own,
       'area',
-      { type: 'fixed', shapes: [{ ...ball, sensor: true, layer: 'areas', mask: ['things'] }] },
+      { type: 'static', shapes: [{ ...ball, sensor: true, layer: 'areas', mask: ['things'] }] },
       point(0),
     )
     for (const [id, layer, mask] of [

@@ -64,3 +64,9 @@ After one warm-up, each of five runs resets the game, steps 120 ticks and draws 
 The frame interval includes the wait for graphics completion. `times.snap` holds the middle
 per-tick and per-frame milliseconds separately. Timing is excluded from equality comparisons.
 These are desktop software-renderer measurements. Real-device performance not measured.
+
+## A-25d body names
+
+No body type spelling is covered by a bake digest or recorded state hash. The list of files retained for that reason is empty. The three JSON fixtures now use `static` in `3d/tests/fixtures/aim-range/scene.json`, `physics/tests/fixtures/wall-and-trigger/scene.json` and `worlds/tests/fixtures/play-room/room.json` under `packages`. The environment compiler also writes `static`.
+
+The old names remain in the component reader, its compatibility tests, the camera check for unparsed scenes and the older-content fixture. The [snapshot test](../../packages/physics/tests/features/bodies/position.test.ts) compares both spellings after stepping the same world.

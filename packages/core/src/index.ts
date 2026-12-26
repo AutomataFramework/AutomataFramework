@@ -324,7 +324,14 @@ export {
   normalize3D,
 } from './numbers/vector-3d.ts'
 export { sine, cosine, arcCosine, angleOf } from './numbers/angles.ts'
-export type { WorldHit3D, WorldAsk3D, WorldQuery3D } from './numbers/world-query.ts'
+export type {
+  WorldHit2D,
+  WorldAsk2D,
+  WorldQuery2D,
+  WorldHit3D,
+  WorldAsk3D,
+  WorldQuery3D,
+} from './numbers/world-query.ts'
 export { springToward, type Spring } from './numbers/spring.ts'
 export { setMotion, motionLevel } from './requests/motion.ts'
 export { type Quaternion3D, multiplyQuaternions3D } from './numbers/quaternion-3d.ts'

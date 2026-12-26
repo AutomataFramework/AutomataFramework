@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-25d · Opt-in 2D physics and shared body types
+
+- [Drop a crate in 2D](packages/physics/README.md#drop-a-crate-in-2d) with `@automataframework/physics/2d`. Query surfaces and sensors, merge solid tiles and restore a running world from a save.
+- Use `static`, `rigidbody` and `kinematic` in both dimensions. Existing 3D scenes still load. In code, replace `fixed` with `static` and `dynamic` with `rigidbody`.
+- Move a platform to its next position with `moveBodyTo2D` or `moveBodyTo3D`. Set linear and angular damping independently on a 2D body.
+
+<!-- Public API: a10619d16a12196933bffd0c9b2eea23b324c2397d584a89c6d75f211d5f6a87 -->
+
 ### A-25b · 2D cameras, planes and tilemaps
 
 - [Follow a runner](packages/2d/README.md#follow-a-runner-through-a-valley) with a saved camera, blend to a shot and hand control back.

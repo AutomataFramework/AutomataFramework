@@ -1,3 +1,5 @@
+export type { PhysicsSource } from './shared/snapshot.ts'
+export type { BodyType } from './shared/fields.ts'
 import { liveWorld } from './world/world.ts'
 import { sceneBodies } from './bodies/scene-bodies.ts'
 
@@ -15,6 +17,7 @@ export {
   bodyVelocity3D,
   setBodyVelocity3D,
   placeBody3D,
+  moveBodyTo3D,
   setBodyGravityScale3D,
   setShapeEnabled3D,
 } from './bodies/bodies.ts'

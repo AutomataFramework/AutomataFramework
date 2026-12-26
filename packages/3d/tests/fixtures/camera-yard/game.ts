@@ -83,7 +83,7 @@ export function cameraYard(engine: PhysicsEngine3D, observe?: (fieldOfView: numb
         addBody3D(
           simulation,
           id,
-          { type: 'fixed', shapes: [{ shape: 'box', size3D, ground: id }] },
+          { type: 'static', shapes: [{ shape: 'box', size3D, ground: id }] },
           position3D,
           rotation3D,
         )

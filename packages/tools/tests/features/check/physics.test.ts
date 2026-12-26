@@ -55,7 +55,7 @@ for (const [name, shapes, field, fix] of cases)
           : {
               id: 'ball',
               scale3D: { x: name === 'capsule' ? 2 : 1, y: 1, z: 1 },
-              components: { body3D: { type: 'dynamic', shapes } },
+              components: { body3D: { type: 'rigidbody', shapes } },
             }
       const text = JSON.stringify({ format: 1, id: 'room', kind: 'scene3D', objects: [object] }, null, 2)
       writeFileSync(join(folder, 'content/room.json'), text)
@@ -114,6 +114,39 @@ test('PHY-33 movement defaults agree in code and JSON and check names the unknow
     const line = bad.split('\n').findIndex((row) => row.includes('rayRings')) + 1
     expect(result.said).toContain('public/config/movement.json, line ' + line + ':')
     expect(result.said).toContain('rayRings')
+  } finally {
+    rmSync(cwd, { recursive: true, force: true })
+  }
+})
+
+test('check reads the opt-in 2D physics kind without a 3D scene', async () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'physics-2d-'))
+  try {
+    const modules = join(cwd, 'node_modules/@automataframework')
+    mkdirSync(modules, { recursive: true })
+    symlinkSync(resolve(import.meta.dirname, '../../../../physics'), join(modules, 'physics'), 'junction')
+    const folder = join(cwd, 'public')
+    mkdirSync(join(folder, 'config'), { recursive: true })
+    const path = 'config/physics.json'
+    const settings = { id: 'physics', kind: 'physics2D', format: 1, pixelsPerMetre: 16 }
+    const manifest = {
+      format: 1,
+      id: 'test',
+      name: 'Test',
+      size: [320, 180],
+      languages: ['en'],
+      start: 'play',
+      assets: [],
+      content: [{ id: settings.id, kind: settings.kind, path }],
+    }
+    writeFileSync(join(folder, 'automata.json'), JSON.stringify(manifest))
+    writeFileSync(join(folder, path), JSON.stringify(settings))
+    const result = await cli(cwd, ['check'])
+    expect(result.code, result.said).toBe(0)
+    writeFileSync(join(folder, path), JSON.stringify({ ...settings, pixelsPerMetre: 0 }))
+    const bad = await cli(cwd, ['check'])
+    expect(bad.code).toBe(1)
+    expect(bad.said).toContain('pixelsPerMetre')
   } finally {
     rmSync(cwd, { recursive: true, force: true })
   }

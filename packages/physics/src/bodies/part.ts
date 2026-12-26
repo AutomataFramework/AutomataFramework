@@ -1,5 +1,5 @@
 import type { PhysicsSource } from '../world/world.ts'
-import { z } from 'zod'
+import { snapshot } from '../shared/snapshot.ts'
 import { hostOf, group, sharedObject, type Module, type Simulation } from '@automataframework/core'
 import type { PhysicsEngine3D } from '../world/engine.ts'
 import { physics3D, type PhysicsSettings3D } from '../world/settings.ts'
@@ -7,18 +7,6 @@ import { type WorldSnapshot, restoreWorld, saveWorld, startWorld, stepWorld, sto
 import { stepTouches, saveTouches, loadTouches, type TouchState } from '../world/touches.ts'
 
 export type SavedPhysics3D = WorldSnapshot & TouchState & { format: 1 }
-
-const handles = z.record(z.string(), z.number())
-const snapshot = z.object({
-  snapshot: z.string().min(1),
-  inside: z.array(z.tuple([z.string(), z.string()])).default([]),
-  touches: z
-    .array(z.object({ area: z.string(), body: z.string(), phase: z.enum(['enter', 'stay', 'leave']) }))
-    .default([]),
-  bodies: handles,
-  colliders: handles,
-  grounds: z.record(z.string(), z.string()).default({}),
-})
 
 function tick(source: PhysicsSource) {
   stepWorld(source)

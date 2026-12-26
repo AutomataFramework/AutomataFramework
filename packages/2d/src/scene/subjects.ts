@@ -16,6 +16,7 @@ const sceneChanges2D = sharedObject('sceneChanges2D', {
 })
 
 type SceneFinder2D = SubjectFinder & {
+  scene2D: string
   change2D(simulation: Simulation, name: string, change: SceneChange2D): void
 }
 
@@ -23,6 +24,7 @@ type SceneFinder2D = SubjectFinder & {
 export function sceneSubjects2D(id: string) {
   const fileOf = (simulation: Simulation | SimulationView) => (simulation as SimulationView).content(scene2D, id)
   const finder: SceneFinder2D = {
+    scene2D: id,
     find(simulation, name) {
       const file = fileOf(simulation)
       if (!file.objects.some((object) => object.id === name)) return undefined

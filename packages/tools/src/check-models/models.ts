@@ -112,6 +112,7 @@ export async function scenesFor(cwd: string, request?: BakeRequest) {
     ...reader?.sceneKinds3D,
     ...reader?.figureKinds3D,
     ...reader?.effectKinds3D,
+    ...physics?.physicsKinds2D,
     ...physics?.physicsKinds3D,
     ...worlds?.worldKinds3D,
   }

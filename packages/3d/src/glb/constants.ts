@@ -16,5 +16,5 @@ export const componentTypes: readonly number[] = [
   unsignedShort,
   unsignedInt,
   float32,
-]
-export const indexFormats: readonly number[] = [unsignedByte, unsignedShort, unsignedInt]
+] as const
+export const indexFormats: readonly number[] = [unsignedByte, unsignedShort, unsignedInt] as const

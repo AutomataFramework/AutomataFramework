@@ -41,6 +41,9 @@ export function createSession<GameState>(
     prepareLoad?: PrepareLoad | undefined
     online?: import('../room/session.ts').RoomSession<GameState> | undefined
     playing?(): boolean
+    owned?(): readonly string[] | undefined
+    flush?(): Promise<void>
+    saved?(ok: boolean): void
     game: Game<GameState>
     /** Told when one run ends and another takes the screen: the renderer then drops what it kept of the old one. */
     runEnded?(): void
@@ -71,7 +74,8 @@ export function createSession<GameState>(
   const retry = retryPoint(game, own, saves)
   const seats = options.seats?.()
   const pause = { playing: () => options.playing?.() ?? false, send: () => events.emit('send', 'pause') }
-  const { reader, pointer, real } = playInput(stage, options.controls, bindings, seats, pause)
+  const listen = () => playInput(stage, options.controls, bindings, seats, pause)
+  let input = listen()
   const players = (): number => seats?.length ?? Math.max(1, bindings.length)
   const set = (next: State<GameState>): State<GameState> => {
     options.setState(next)
@@ -84,6 +88,8 @@ export function createSession<GameState>(
     loads.reset()
     reloadDue.clear()
     const start = run.start(players(), seed, seats)
+    const owned = options.owned?.()
+    if (owned) start.owned = owned
     options.runEnded?.()
     return set(newState(game, start, own))
   }
@@ -142,6 +148,8 @@ export function createSession<GameState>(
       return taken
     })
 
+  let latestWrite = 0
+  const latestBySlot = new Map<string, number>()
   function write(slot: string, finished?: true): boolean {
     const shot = picture(drawGame)
     const about = {
@@ -152,11 +160,25 @@ export function createSession<GameState>(
       ...(shot === undefined ? {} : { picture: shot }),
     }
     const kept = saves.write(slot, current as State<unknown>, about).ok
-    cannotKeep.set(!kept)
-    if (kept) {
-      playSaved.set(true)
-      events.emit('saved', { slot })
+    const writeNumber = ++latestWrite
+    latestBySlot.set(slot, writeNumber)
+    function complete(ok: boolean) {
+      if (writeNumber !== latestBySlot.get(slot)) return
+      if (writeNumber === latestWrite) {
+        cannotKeep.set(!ok)
+        if (current === written && current.tick === tick) playSaved.set(ok)
+      }
+      if (ok) events.emit('saved', { slot })
+      if (slot !== 'auto') options.saved?.(ok)
     }
+    const written = current
+    const tick = current.tick
+    if (kept && options.flush)
+      void options.flush().then(
+        () => complete(true),
+        () => complete(false),
+      )
+    else complete(kept)
     refreshSaves()
     return kept
   }
@@ -174,7 +196,7 @@ export function createSession<GameState>(
       rounds.begin()
     }
     const playing = current.outcome === null
-    const inputs = feed.next(real)
+    const inputs = feed.next(input.real)
     rounds.note(inputs)
     current = set(step(game, current, inputs))
     loads.predict(simulationOf(own), current.tick)
@@ -232,7 +254,15 @@ export function createSession<GameState>(
     },
   )
   return {
-    reader,
+    get reader() {
+      return input.reader
+    },
+    reconnect() {
+      input.reader?.stop()
+      input.pointer.stop()
+      input = listen()
+      input.reader?.inPlay(pause.playing())
+    },
     online,
     /** The debug window's speed, 1 until it sets another: one factor of the speed the game runs at. */
     debugSpeed: atom(1),
@@ -353,7 +383,7 @@ export function createSession<GameState>(
           const state = online?.play.state ?? current
           const frozen = state.tick < (state.pace?.frozenUntil ?? 0)
           if (online?.play.state) {
-            const advanced = online.step(() => feed.next(real), !hooks.playing())
+            const advanced = online.step(() => feed.next(input.real), !hooks.playing())
             if (online.play.state) current = set(online.play.state)
             if (!advanced) return 'waiting'
           } else if (hooks.replaying?.()) hooks.replay()
@@ -368,7 +398,7 @@ export function createSession<GameState>(
         draw(progress): void {
           takeChanges()
           if (ready === undefined) drawGame(reloadDue.size ? 1 : progress) // a ready pick is not shown until its press (9-p)
-          pointer.show(hooks.playing)
+          input.pointer.show(hooks.playing)
           online?.present()
           hooks.drawn()
         },

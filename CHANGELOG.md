@@ -9,7 +9,15 @@
 - Add `characterController2D` or `characterController3D` to a scene object. Physics saves its jump and stride progress and triggers jump, landing and footstep events.
 - Set a positive `stepDistance` to change stride length. Existing 3D saves without scene characters keep their layout.
 
-<!-- Public API: 4825799340e0c35cb42c0220990d8ad15f6f8758307e9ad6c73ecbe2b956982d -->
+<!-- Public API: fd7d9e1ea46ea02dc259ba34dc7e4169852adeadaa75e2a72cd0692ad47c9aab -->
+
+### A-31a - Start games with a platform host
+
+- Supply a [host](docs/examples/host.md) to `startGame` to control storage, file delivery, screen changes, lifecycle and haptics. Existing calls use `browserHost()` and keep the same save keys. The returned promise still exposes events and live content changes immediately.
+- Games can read `Start.owned` without querying a store. Recorded plays preserve the starting inventory in an optional format 1 field.
+- On device loss the shell replaces the renderer and keeps the current run. Manual saves report success after storage confirms the write.
+
+<!-- Public API: f191af9e2f260580cd19d6830145a2cdd41aec85fdbedec703d7412e72aaa176 -->
 
 ### A-25a - Give gameplay events a shared feel table
 

@@ -101,7 +101,7 @@ function sessionFor<GameState>(
   store = memory(),
   more: Pick<
     Parameters<typeof createSession<GameState>>[0],
-    'episodes' | 'readEpisode' | 'seats' | 'keepsRounds' | 'prepareLoad'
+    'episodes' | 'readEpisode' | 'seats' | 'keepsRounds' | 'prepareLoad' | 'flush' | 'saved'
   > & {
     own?: ReturnType<typeof createSimulationHost>
     runEnded?(): void
@@ -118,6 +118,8 @@ function sessionFor<GameState>(
   made.push(own)
   const session = createSession({
     game: playedGame,
+    ...(more.flush && { flush: more.flush }),
+    ...(more.saved && { saved: more.saved }),
     prepareLoad: more.prepareLoad,
     keepsRounds: more.keepsRounds === true,
     episodes: more.episodes,
@@ -1338,3 +1340,52 @@ test('a portal freezes play time and recording at the tick boundary until activa
   expect(session.state().tick).toBe(3)
   expect(session.played()).toBe(3)
 })
+
+test('manual saves announce success only after durability and report failure without a saving sign', async () => {
+  const results: boolean[] = []
+  let pending = Promise.withResolvers<void>()
+  const { session, saved } = sessionFor(game, memory(), {
+    flush: () => pending.promise,
+    saved: (ok) => results.push(ok),
+  })
+  session.advance()
+  expect(session.saveInto('1')).toBe(true)
+  expect(results).toEqual([])
+  expect(saved).toEqual([])
+  pending.resolve()
+  await pending.promise
+  expect(results).toEqual([true])
+  expect(saved).toEqual(['1'])
+  pending = Promise.withResolvers<void>()
+  expect(session.saveInto('2')).toBe(true)
+  pending.reject(Error('disk full'))
+  await pending.promise.catch(() => {})
+  expect(results).toEqual([true, false])
+  expect(saved).toEqual(['1'])
+  expect(session.cannotKeep.get()).toBe(true)
+})
+
+for (const ok of [true, false]) {
+  test(`a later autosave preserves the pending manual save ${ok ? 'confirmation' : 'error'}`, async () => {
+    const manual = Promise.withResolvers<void>()
+    const results: boolean[] = []
+    let pending = manual.promise
+    const { session, saved } = sessionFor(game, memory(), {
+      flush: () => pending,
+      saved: (success) => results.push(success),
+    })
+    session.saveInto('1')
+    pending = Promise.resolve()
+    session.save()
+    await pending
+    expect(saved).toEqual(['auto'])
+    expect(results).toEqual([])
+    if (ok) manual.resolve()
+    else manual.reject(Error('disk full'))
+    await manual.promise.catch(() => {})
+    expect(results).toEqual([ok])
+    expect(saved).toEqual(ok ? ['auto', '1'] : ['auto'])
+    expect(session.cannotKeep.get()).toBe(false)
+    expect(session.playSaved.get()).toBe(true)
+  })
+}

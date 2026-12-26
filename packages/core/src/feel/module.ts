@@ -5,9 +5,9 @@ import { gameTick } from '../numbers/timers.ts'
 import { seededRandom } from '../numbers/random.ts'
 import { hashText } from '../lib/hash-json.ts'
 import { slowMotion } from '../runtime/game.ts'
-import { feedback, hitFlash, rumble, shake } from '../requests/player-feedback.ts'
+import { pairedBuzz } from '../requests/buzz.ts'
+import { feedback, hitFlash, shake } from '../requests/player-feedback.ts'
 import { playSound } from '../requests/position.ts'
-import { buzz } from '../requests/buzz.ts'
 import { feel, type FeelTable, type FeelEntry } from './table.ts'
 import { resolveFeel, type FeltEvent, type FeelMoment } from './moment.ts'
 import { displayOf, feelFrame } from './display.ts'
@@ -19,8 +19,8 @@ function send(simulation: Simulation, moment: FeelMoment) {
     feedback(simulation, { type: 'kick', strength: moment.kickPercent / 100, direction: moment.kickDirection })
   if (moment.haptics) {
     const { strength, milliseconds, phone } = moment.haptics
-    rumble(simulation, strength, milliseconds)
-    if (phone && strength) buzz(simulation, milliseconds)
+    feedback(simulation, { type: 'rumble', strength, milliseconds, ...(!phone && { phone: false as const }) })
+    if (phone && strength) pairedBuzz(simulation, milliseconds)
   }
   if (moment.hitstopTicks) {
     const state = simulation.state

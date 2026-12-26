@@ -16,6 +16,7 @@ export type Play = {
   build: string
   seed: number
   players: number
+  owned?: readonly string[]
   here?: number[]
   /** For a game in episodes: the episode played, and what the one before handed on. Left out when there is none. */
   episode?: string
@@ -102,6 +103,7 @@ export function playOf(
     ...about,
     seed: start.seed,
     players: start.players,
+    ...(start.owned && { owned: [...start.owned] }),
     ...(start.here ? { here: [...start.here] } : {}),
     ...(start.episode === undefined ? {} : { episode: start.episode }),
     ...(start.plus && { plus: structuredClone(start.plus) }),
@@ -164,6 +166,7 @@ export function replayPlay<GameState>(
   const upgraded = upgrade('play', play, own.plan?.kinds.get('play')?.upgrades)
   const file = (upgraded.ok ? upgraded.value : play) as Play
   const begun: Start = { players: file.players, seed: file.seed }
+  if (file.owned) begun.owned = file.owned
   if (file.here !== undefined) begun.here = file.here
   if (file.episode !== undefined) begun.episode = file.episode
   if (file.plus) begun.plus = structuredClone(file.plus)

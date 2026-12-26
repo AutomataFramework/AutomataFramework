@@ -132,6 +132,7 @@ export type SimulationView<GameState = unknown> = Reading & {
   shared<Value>(key: SharedKey<Value>): Viewed<Value>
 }
 export type RendererOptions = {
+  readonly quality?: import('../view/stage.ts').QualityLevel
   readonly pipelines?: PipelineManifest
   pipelineProgress?(fraction: number): void
   now?(): number

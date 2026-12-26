@@ -240,7 +240,7 @@ export type Host = {
   sharpScreen: boolean
   actionRow: { update(): void; read(): ActionRow | undefined }
   placedHud(element: HTMLElement): void
-  picture: HTMLElement
+  picture(): HTMLElement
   events: Events
   /** The page lets the game buzz and the device can: a phone or tablet whose browser can vibrate it. */
   canBuzz: boolean
@@ -251,7 +251,8 @@ export type Host = {
   /** What has the focus on a screen, so the controls strip says what it does: a drop-down's heading, a slider, else. */
   focusKind: WritableAtom<'open' | 'closed' | 'slider' | 'other'>
   /** Where a saved video or picture of the replay goes. */
-  files: Files
+  saveFiles: import('@automataframework/core').HostAbilities['saveFiles']
+  destination: string
   /** Saves the replay as a video, or the moment shown as a picture. */
   film: Film
 }
@@ -273,12 +274,6 @@ export type Film = {
   /** Ends the video being made at once: nothing is saved. */
   stop(): void
 }
-
-/**
- * The one seam for a file the player saves. Not sandboxed: the browser's downloads. Sandboxed (a game played inside
- * a host such as Ruken): handed to the host only, never to the device; `hostName` is the name its words use.
- */
-export type Files = { sandboxed: boolean; hostName?: string; saveFile(file: Blob, name: string): Promise<void> }
 
 /** A replay's bar: playing, paused or ended; the ticks it runs between and the one shown; its speed; its dots. */
 type Replay = {

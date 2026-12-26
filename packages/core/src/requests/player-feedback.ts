@@ -15,7 +15,7 @@ export type Feedback =
   | { type: 'kick'; strength: number; direction: readonly [number, number, number] }
   | { type: 'flash'; strength: number; from2D?: Vector2D }
   | (Position & { type: 'hit'; defeat?: boolean })
-  | { type: 'rumble'; strength: number; milliseconds: number }
+  | { type: 'rumble'; strength: number; milliseconds: number; phone?: false }
   | { type: 'fade'; at: number; out: number; hold: number; in: number }
   | { type: 'sign'; words: string; at: number; ticks: number }
   | { type: 'death'; at: number; ticks: number }
@@ -23,7 +23,7 @@ export type Feedback =
 const feedbackQueue = request<{ tick: number | undefined; item: Feedback }>('feedback', {
   add(items, next) {
     const { item, tick } = next
-    if (tick !== undefined && 'strength' in item) {
+    if (tick !== undefined && item.type !== 'rumble' && 'strength' in item) {
       const prior = items.findLast((other) => other.tick === tick && other.item.type === item.type)
       if (prior && 'strength' in prior.item) {
         if (item.strength > prior.item.strength) prior.item = item

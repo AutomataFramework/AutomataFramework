@@ -32,6 +32,8 @@ export type LoadOptions = {
   /** Inspect files that passed their schemas, even when a link prevents the game from starting. */
   inspect?(content: Content): void
   kinds?: Record<string, ZodType | ContentKind>
+  /** Register module kinds after the manifest identifies the game and before checking its content. */
+  prepareKinds?(manifest: LoadedManifest): Promise<Record<string, ContentKind>>
 }
 /** One file as `automata.json` lists it. */
 export type Entry = LoadedManifest['content'][number]
@@ -52,7 +54,7 @@ export type Loaded = Content & {
   reloaded: Set<string>
 }
 const key = Symbol('content')
-const loadedIn = (own: SimulationHost): Loaded | undefined => own.parts.get(key) as Loaded | undefined
+export const loadedIn = (own: SimulationHost): Loaded | undefined => own.parts.get(key) as Loaded | undefined
 
 /** The file's own data in its own order, with what a `default` in the game's shape adds behind it. */
 function filled(written: unknown, checked: unknown): unknown {
@@ -265,7 +267,7 @@ export async function loadGame(
   if (listed.length > 0) return fail(listed)
   const locations: Locations = new WeakMap()
   const links = extensions.flatMap((one) => one.links ?? [])
-  const framework = { ...options.kinds, ...kindsOf(extensions) }
+  const framework = { ...(await options.prepareKinds?.(manifest)), ...options.kinds, ...kindsOf(extensions) }
   const registry = await readKinds(read, manifest.kinds ?? {}, kindLine, framework)
   if (!registry.ok) return registry
   const kinds = registry.value

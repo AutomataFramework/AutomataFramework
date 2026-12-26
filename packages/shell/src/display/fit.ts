@@ -2,7 +2,7 @@
 // bar and, on an upright touch screen, above the thumbs; the page's one door to the stage's `fit`.
 import type { Stage } from '@automataframework/core'
 import type { ReadableAtom } from 'nanostores'
-import { type SafeBox, openSafeBox } from '../page/safe-box.ts'
+import type { SafeBox } from '../page/safe-box.ts'
 import { type Placed, thumbRoom } from '../touch-layout/places.ts'
 import { watchUncovered } from './watch.ts'
 
@@ -38,28 +38,28 @@ export function fitAboveBar(
 type Thumbs = { drawn: ReadableAtom<Placed[]>; shown: ReadableAtom<boolean> }
 
 /**
- * Opens the box's safe box (`page`: the box is the page itself) and fits the picture now and again whenever the box,
- * its safe box or the thumbs' room change; `view()` goes on the test API. Gives the fit, for a replay to call, the safe
- * box, and a way to hand it the touch controls once they are made.
+ * Fits the picture whenever the box, its safe area or the thumbs' room changes.
+ * Exposes the view on the test API and lets replays and touch controls request a new fit.
  */
 export function fitStage(
   box: HTMLElement,
   stage: Pick<Stage, 'fit' | 'view' | 'setUncoveredArea'>,
-  page: boolean,
+  safeBox: ReadableAtom<SafeBox>,
   api: { view(): unknown },
+  recovering: () => boolean,
 ) {
-  const { safeBox } = openSafeBox(box, page)
-  const uncovered = watchUncovered(box, stage.setUncoveredArea)
+  const uncovered = watchUncovered(box, (area) => stage.setUncoveredArea(area))
   let touch: Thumbs | undefined
   const thumbs = (): number =>
     touch?.shown.get() && box.clientHeight > box.clientWidth ? thumbRoom(touch.drawn.get(), safeBox.get()) : 0
   const update = (): void => {
+    if (recovering()) return
     const shown = touch?.shown.get() && !box.querySelector('.replay-bar')
     uncovered.update(safeBox.get(), stage.view().canvas, shown && touch ? touch.drawn.get() : [], !!shown)
   }
   const fit = (): void => {
     // A dialog hides the film's bar before a stopped film has ended, so ask the shell, not the bar.
-    if (box.querySelector('.filming')) return
+    if (recovering() || box.querySelector('.filming')) return
     fitAboveBar(box, stage, safeBox.get(), thumbs())
     update()
   }
@@ -76,13 +76,16 @@ export function fitStage(
     }
   }
   return {
+    refit() {
+      uncovered.invalidate()
+      fit()
+    },
     actionRow: { update, read: uncovered.row },
     fit,
     clearHud(): void {
       uncovered.clearHud()
       update()
     },
-    safeBox,
     placedHud(element: HTMLElement): void {
       uncovered.placed(element)
       update()

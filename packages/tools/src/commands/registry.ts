@@ -66,7 +66,8 @@ export async function main(args: string[], io: Io): Promise<number> {
   const fields = Object.entries(command.input.shape)
   for (const [name, field] of fields)
     program.option(isSwitch(field) ? `--${optionName(name)}` : `--${name} <value>`, field.description ?? '')
-  if (['bake', 'rename', 'create', 'delete', 'new'].includes(group) || !builtins.includes(command))
+  if (group === 'export') program.argument('[target]')
+  else if (['bake', 'rename', 'create', 'delete', 'new'].includes(group) || !builtins.includes(command))
     for (const [name, field] of fields) if (!isSwitch(field)) program.argument(`[${name}]`)
   try {
     program.parse(args.slice(pair ? 2 : 1), { from: 'user' })
@@ -80,7 +81,7 @@ export async function main(args: string[], io: Io): Promise<number> {
   })
   const result = await runCommand(command, input, io)
   if (result.ok) {
-    if (group === 'create' || group === 'delete') io.say(JSON.stringify(result.value))
+    if (['create', 'delete', 'export'].includes(group)) io.say(JSON.stringify(result.value))
     return 0
   }
   const paint = createColors(io.colour === true)

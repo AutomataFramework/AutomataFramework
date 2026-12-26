@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-31b - Export a static site or itch.io archive
+
+- Run `automata export web` or `automata export itch` in either starter. The CLI, MCP tool `export_game` and `exportGame.run` report the source hash, packaged files, sizes, limits and digests.
+- Register targets through `ToolModule.targets`. The `export` kind stores target settings and game tags in `config/export.json`. Exports apply those tags after the target tags and keep author files out of the build.
+- Use `packZip` from `@automataframework/tools/sync` to pack an existing folder in a browser.
+
+<!-- Public API: 74361b443ccc14625b828c5d98fbc020000d6c329e391a0cec5030c90e01d152 -->
+
 ### A-31 - Configure tools and edit content
 
 - List tool modules in `automata.config.ts`. Both starters include the build and character packs. Existing games without a config keep their installed commands.

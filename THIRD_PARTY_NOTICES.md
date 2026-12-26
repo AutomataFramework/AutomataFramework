@@ -1,7 +1,7 @@
 # Third-party notices
 
 Every package of this repository is MIT. Outside packages keep their own licences. This file lists each outside
-package that a shipped game contains because a package here adopted it. Notices that travel inside one package stay
+package used by a shipped game or its export tools. Notices that travel inside one package stay
 there: [the shell](packages/shell/THIRD_PARTY_NOTICES.md) and [the art tools](packages/art/src/pixels/unfake/LICENSE).
 
 | Package | Version | Licence | Used by |
@@ -11,8 +11,35 @@ there: [the shell](packages/shell/THIRD_PARTY_NOTICES.md) and [the art tools](pa
 | [`@dimforge/rapier2d-deterministic-compat`](https://github.com/dimforge/rapier.js) | 0.21.0 | Apache-2.0 | `physics/2d` |
 | [`@dimforge/rapier3d-deterministic-compat`](https://github.com/dimforge/rapier.js) | 0.21.0 | Apache-2.0 | `physics` |
 | [`three`](https://github.com/mrdoob/three.js) | 0.188.0 | MIT | `core` (the `/render` entry only), `2d` and `3d` |
+| [`fflate`](https://github.com/101arrowz/fflate) | 0.8.4 | MIT | `tools/sync` (zip exports) |
 
 `three` brings no package of its own. `@types/three` 0.188.0 is MIT and is used for development only.
+
+## fflate 0.8.4
+
+```text
+MIT License
+
+Copyright (c) 2026 Arjun Barrett
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
 
 ## three 0.188.0
 

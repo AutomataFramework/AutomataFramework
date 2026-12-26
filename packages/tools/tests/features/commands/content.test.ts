@@ -36,6 +36,7 @@ const values: Record<string, Json> = {
     lessMotion: 'still',
   },
   feel: { entries: [] },
+  export: { targets: { web: { enabled: true } } },
   sound: { file: 'rain' },
   audioBusLayout: { buses: [{ id: 'master', label: 'Master' }] },
   pipelines: { entries: [] },

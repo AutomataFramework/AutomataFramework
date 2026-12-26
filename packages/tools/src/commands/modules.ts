@@ -1,3 +1,4 @@
+import { exportTools } from '../targets/targets.ts'
 import { configuration, packs } from '../lib/configuration.ts'
 import { context, type ToolCommand } from '../lib/tool-module.ts'
 import type { Command } from '../lib/command-types.ts'
@@ -16,7 +17,7 @@ function adapt(command: ToolCommand): Command {
 }
 
 export async function commandsFor(cwd: string, builtins: Command[]) {
-  const { modules, claim } = await configuration(cwd)
+  const { modules, targets, claim } = await configuration(cwd, [exportTools])
   const commands: Command[] = []
   function add(owner: string, command: Command) {
     if (command.tool.startsWith('automata_'))
@@ -26,7 +27,16 @@ export async function commandsFor(cwd: string, builtins: Command[]) {
     commands.push(command)
   }
   for (const name of ['dev', 'mcp']) claim('Command', name, 'automata')
-  for (const command of builtins) add('automata', command)
+  for (const command of builtins)
+    add(
+      'automata',
+      command.name === 'export'
+        ? {
+            ...command,
+            summary: command.summary + ' Targets: ' + targets.map((target) => target.id).join(', ') + '.',
+          }
+        : command,
+    )
   const groups = await Promise.all(
     modules.map(async (module) => {
       const pack = packs.find((candidate) => candidate.name === module.name)

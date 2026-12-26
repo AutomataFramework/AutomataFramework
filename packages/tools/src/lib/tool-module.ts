@@ -21,34 +21,40 @@ export type BuildStep = {
   readonly outputs: readonly string[]
   run(changed: readonly string[], context: ToolContext): Promise<ToolResult>
 }
-type ExportProject = ProjectView & {
+export type ExportProject = ProjectView & {
   readonly folder: string
   readonly id: string
   readonly name: string
   readonly version: string
 }
-type ExportFile = { readonly path: string; readonly bytes: number; readonly sha256: Sha256 }
-type ExportBuild = { readonly folder: string; readonly files: readonly ExportFile[]; readonly contentHash: string }
-type ExportTarget<Settings = unknown> = {
+export type ExportFile = { readonly path: string; readonly bytes: number; readonly sha256: Sha256 }
+export type ExportBuild = {
+  readonly folder: string
+  readonly files: readonly ExportFile[]
+  readonly contentHash: string
+}
+export type ExportPackage = ExportFile
+export type ExportLimits = {
+  readonly files?: number
+  readonly totalMegabytes?: number
+  readonly fileMegabytes?: number
+  readonly pathCharacters?: number
+  readonly triangles?: number
+  readonly splats?: number
+  readonly gpuMegabytes?: number
+  readonly source?: { readonly url: string; readonly date: string }
+}
+export type ExportTarget<Settings = unknown> = {
   readonly id: ExportTargetId
   readonly label: string
   readonly settings: z.ZodType<Settings>
-  readonly limits: {
-    readonly files?: number
-    readonly totalMegabytes?: number
-    readonly fileMegabytes?: number
-    readonly pathCharacters?: number
-    readonly triangles?: number
-    readonly splats?: number
-    readonly gpuMegabytes?: number
-    readonly source?: { readonly url: string; readonly date: string }
-  }
+  readonly limits: ExportLimits
   readonly tags: readonly string[]
   readonly host: string
   validate(project: ExportProject, settings: Settings): Promise<readonly ContentProblem[]>
   build(project: ExportProject, settings: Settings, io: ToolContext): Promise<ExportBuild>
-  package(build: ExportBuild, settings: Settings, io: ToolContext): Promise<ExportFile>
-  publish?(made: ExportFile, settings: Settings, io: ToolContext): Promise<{ url?: string }>
+  package(build: ExportBuild, settings: Settings, io: ToolContext): Promise<ExportPackage>
+  publish?(made: ExportPackage, settings: Settings, io: ToolContext): Promise<{ url?: string }>
 }
 
 export type ToolModule = {

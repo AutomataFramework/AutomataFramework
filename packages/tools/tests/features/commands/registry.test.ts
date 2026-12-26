@@ -28,6 +28,7 @@ test('the commands and their MCP tools are the ones in the plan, in its order', 
     ['new', 'scaffold_code'],
     ['rename', 'rename_content'],
     ['smooth', 'check_smoothness'],
+    ['export', 'export_game'],
     ['link', 'make_link'],
   ])
 })

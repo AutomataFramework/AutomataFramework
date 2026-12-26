@@ -3,7 +3,7 @@ import { type DebugRead, changeDetail, changeRow, debugLines, ruleRow, speedPerc
 import { debugFrame } from './frame.ts'
 
 /** What the debug window's buttons do. */
-export type DebugActions = {
+type DebugActions = {
   /** Holds the game still, or lets it go on. */
   freeze(on: boolean): void
   /** One tick while held still. */
@@ -13,15 +13,20 @@ export type DebugActions = {
   setSpeed(speed: number): void
 }
 
+// The export build can discard the lazy debug library even from a prebuilt shell.
+declare const AUTOMATA_EXPORT_BUILD: boolean
+const openWindow = typeof AUTOMATA_EXPORT_BUILD !== 'undefined' && AUTOMATA_EXPORT_BUILD ? undefined : openDebugWindow
+export const openDebug = openWindow ?? (async () => null)
+
 /** True when the page's address asks for the debug window: `?debug`. */
-export const wantsDebug = (search: string): boolean => new URLSearchParams(search).has('debug')
+export const wantsDebug = (search: string): boolean => !!openWindow && new URLSearchParams(search).has('debug')
 
 /**
  * The `?debug` window, on Dear ImGui (jsimgui), in its own canvas under the bar of `debugFrame`, so the game keeps every
  * other touch. The library is loaded here, with a dynamic import, only when `?debug` asks for it: a player never
  * downloads it. Gives back what the tests read: the lines shown, and where each button is on the page.
  */
-export async function openDebug(parts: {
+async function openDebugWindow(parts: {
   box: HTMLElement
   read(): DebugRead
   actions: DebugActions

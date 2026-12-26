@@ -1,4 +1,4 @@
-import { type Vector3D, subtract3D, length3D } from '@automataframework/core'
+import { type Projection, type Vector3D, subtract3D, length3D } from '@automataframework/core'
 
 export type Detail3D = {
   id: string
@@ -6,10 +6,10 @@ export type Detail3D = {
   budget: { limits: { far: number } }
   impostor: { directions: Vector3D[]; span: number; side: number }
 }
-export function selectDetail3D(model: Detail3D, eye: Vector3D, base: Vector3D) {
+export function selectDetail3D(model: Detail3D, eye: Vector3D, base: Vector3D, projection?: Projection) {
   const { id, size, budget } = model
   const center = { ...base, y: base.y + size[1]! / 2 }
-  const distance = length3D(subtract3D(eye, center))
+  const distance = projection?.type === 'orthographic' ? projection.height : length3D(subtract3D(eye, center))
   const level = distance <= budget.limits.far * 0.5 ? 'lod0' : 'lod1'
   return { level, asset: id + '-' + level, position3D: base }
 }

@@ -9,6 +9,7 @@ import {
 } from '@automataframework/core'
 import { module2D, drawSprite2D, drawOnPlane2D, changeObject2D, stage2D, type Scene2D } from '@automataframework/2d'
 import { module3D, render3D } from '@automataframework/3d'
+import { modernLook3D } from '@automataframework/3d/modern'
 import { vintageLook3D } from '@automataframework/3d/vintage'
 import { atmospherePresets3D } from '@automataframework/3d/scene'
 import { border, paint, pathLamps } from './art.ts'
@@ -106,10 +107,11 @@ function draw(renderer: Renderer) {
   drawOnPlane2D(renderer, 'shore', () => sprite('pines'))
 }
 async function start() {
+  const modern = new URLSearchParams(location.search).get('look') === 'modern'
   const { plan, content } = await createEngine()
     .add(
       module2D({ scene: 'harbour', shading: 'lit', pixelsPerUnit: 16, filters: [bounce] }),
-      module3D({ looks: [vintageLook3D()] }),
+      module3D({ looks: [modern ? modernLook3D() : vintageLook3D()] }),
     )
     .systems({ onDraw: [draw] })
     .build({ read: async (path) => new TextEncoder().encode(file(path)) })

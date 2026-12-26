@@ -70,7 +70,11 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
     const pigment = texel.toVar()
     const fragmentNormal = surfaceNormal.toVar()
     Discard(sceneDraw.opacity.lessThan(0.99).and(sceneDraw.opacity.lessThan(bayerThreshold(screenCoordinate.xy))))
-    Discard(sceneDraw.hasLightmapRegion.greaterThan(0).and(dot(axis, drawEye(draw).sub(point)).lessThan(0)))
+    Discard(
+      sceneDraw.hasLightmapRegion
+        .greaterThan(0)
+        .and(dot(axis, data.orthographic ? eyeDirection(draw, point, true) : drawEye(draw).sub(point)).lessThan(0)),
+    )
     Discard(sceneDraw.decalCutout.greaterThan(0).and(pigment.a.lessThan(0.5)))
     const visibility = float(1).toVar()
     If(sceneDraw.hasLightmapRegion.greaterThan(0), () => {
@@ -91,7 +95,7 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
       bent,
       visibility,
     })
-    const view = eyeDirection(draw, point)
+    const view = eyeDirection(draw, point, data.orthographic)
     const result = lit.mul(visibility.mul(0.28).add(0.72)).toVar()
     If(mode.equal(lightingMode.calibration), () => {
       result.addAssign(studioLobe(view, fragmentNormal, rough).mul(lights.ambientStrength))
@@ -117,7 +121,7 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
 
 export const modernScene: ShaderSource = {
   name: 'modern scene',
-  features: ['DEBAND', 'DEPTH_ONLY', 'HDR', 'OCCLUSION'],
+  features: ['ORTHOGRAPHIC', 'DEBAND', 'DEPTH_ONLY', 'HDR', 'OCCLUSION'],
   parameters: lightLimit,
   inputs: [
     ...forwardInputs,
@@ -145,7 +149,7 @@ export const modernScene: ShaderSource = {
 }
 export const modernPond: ShaderSource = {
   name: 'modern pond',
-  features: ['DEBAND', 'DEPTH_ONLY'],
+  features: ['ORTHOGRAPHIC', 'DEBAND', 'DEPTH_ONLY'],
   parameters: lightLimit,
   inputs: forwardInputs,
   build(context) {

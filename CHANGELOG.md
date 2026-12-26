@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### A-26 · Camera rigs and orthographic views
+
+- Use `cameraRig3D`, `useCamera3D` and `releaseCamera3D` from `@automataframework/3d/scene` for saved shots, turns and rides along a `path3D`.
+- Negative pitch looks down in every mode. Scene camera settings inherit omitted fields from the rig.
+- Camera files upgrade to format 3. Existing fields of view stay perspective. Choose an orthographic height to keep sizes constant. The checker notes any inactive `body`, `aim` or `extensions`.
+- Pass the result of `cameraMatrices3D` to `projectWithDepth3D` so parallel views report distance in metres. Editor plans can cut away the roof with `cutAt`.
+- Modern lights the 2D stage. Open [Lantern Bay](examples/lit2d/src/main.ts) with `?look=modern` and tap to toggle the lamp.
+
+<!-- Public API: 066caeec54b19d329b98624bcf91a134933a13cb661d135b43e37e5b1f95a920 -->
+
 ### A-26a · Bone sockets
 
 - Add [a grip](docs/examples/figure3D.json) to a figure’s `sockets`. Use the joint name after rig mapping. `automata check` suggests the closest joint for a typo.

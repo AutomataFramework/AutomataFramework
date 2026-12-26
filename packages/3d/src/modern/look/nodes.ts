@@ -51,7 +51,9 @@ export function physicalNodes(
   scene: BuiltScene3D | null,
   library = false,
   assets?: ReturnType<typeof physicalAssets>,
+  orthographic = false,
 ) {
+  if (orthographic) passes = { ...passes, shadowCascades: Math.min(1, passes.shadowCascades) }
   const { width, height } = owner.targets
   const { cache, figure, meshes } = assets ?? physicalAssets(owner, passes, settings, scene)
   const { hdr, shadowCascades, skyCubeSize } = passes
@@ -105,6 +107,7 @@ export function physicalNodes(
       transparent,
       clear,
       dynamic: true,
+      orthographic,
       deband: !!settings.film?.grade?.deband,
       casters(index, layer) {
         const command = meshes[index]
@@ -130,8 +133,8 @@ export function physicalNodes(
     film.set(values)
     // A new run can reuse the graph after the owner has discarded its previous pictures.
     if (accumulated && !owner.targets.previous(accumulated)) film[filmOffset.hasPreviousFrame] = 0
-    Object.assign(clear, skyClear3D(values, hdr))
-    const cascades = lighting.update(eye, upload)
+    Object.assign(clear, orthographic ? draws.solid.background : skyClear3D(values, hdr))
+    const cascades = lighting.update(eye, upload, orthographic ? frame.camera : undefined, width / height)
     shadowViews.forEach((matrix, index) => {
       const slot = index - shadowCascades
       matrix.set(
@@ -162,7 +165,11 @@ export function physicalNodes(
       const program = owner.programs.program(
         source,
         {
-          features: [...(hdr ? ['HDR'] : settings.film?.grade?.deband ? ['DEBAND'] : []), ...(surface.features ?? [])],
+          features: [
+            ...(orthographic ? ['ORTHOGRAPHIC'] : []),
+            ...(hdr ? ['HDR'] : settings.film?.grade?.deband ? ['DEBAND'] : []),
+            ...(surface.features ?? []),
+          ],
           parameters: { lights: passes.lights },
         },
         { blend: 'over', ...(surface.stencil && { stencil: surface.stencil }) },

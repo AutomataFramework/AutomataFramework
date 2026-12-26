@@ -23,6 +23,7 @@ import {
 import type { TextureNode } from 'three/webgpu'
 import type { ShaderContext, ShaderSource } from '@automataframework/core/render'
 import { bayerThreshold } from '../../shared/bayer.ts'
+import { parallelEye } from '../../shared/view-position.ts'
 import { illuminate, vintageGrade } from '../light/light.ts'
 import { lightingInputs, litInputs, recordAt, type Triple } from '../light/inputs.ts'
 import { finishSurface, perturbNormalTan } from './finish.ts'
@@ -49,9 +50,12 @@ function sceneProgram({ input, choice }: ShaderContext, decal: boolean) {
   const uv = varying(attribute<'vec2'>('coordinates', 'vec2'))
   const light = varying(skyLight(attribute<'vec3'>('tint', 'vec3'), sceneDraw.daylight))
   const picture = input('picture') as TextureNode
-  const grade = (lit: Triple) => vintageGrade(lit, world, air.eye, air.fog, air.lowSun)
+  const eye = choice.features.includes('ORTHOGRAPHIC')
+    ? parallelEye({ projection: clipTransform(draw), eye: air.eye }, world)
+    : undefined
+  const grade = (lit: Triple) => vintageGrade(lit, world, eye ?? air.eye, air.fog, air.lowSun)
   const lighting = (normal: Triple) => illuminate(data, world, normal, light.rgb, light.w)
-  const back = dot(axis, air.eye.sub(world)).lessThan(0)
+  const back = dot(axis, (eye ?? air.eye).sub(world)).lessThan(0)
   if (decal)
     return {
       position,
@@ -84,21 +88,21 @@ function sceneProgram({ input, choice }: ShaderContext, decal: boolean) {
         dFdy(uv),
       ).toVar()
       Discard(air.ditherFade.greaterThan(bayerThreshold(screenCoordinate.xy)).or(back.and(sceneDraw.opacity.equal(1))))
-      const finish = finishSurface(data, lit, world, normal, uv, info.x, footprint).toVar()
+      const finish = finishSurface(data, lit, world, normal, uv, info.x, footprint, eye).toVar()
       return vec4(grade(finish.rgb), finish.a)
     })(),
   }
 }
 export const vintageScene: ShaderSource = {
   name: 'vintage scene',
-  features: ['DEPTH_ONLY'],
+  features: ['ORTHOGRAPHIC', 'DEPTH_ONLY'],
   parameters: [],
   inputs: [...inputs, { name: 'details', type: 'texture' }],
   build: (context) => sceneProgram(context, false),
 }
 export const vintageDecal: ShaderSource = {
   name: 'vintage decal',
-  features: [],
+  features: ['ORTHOGRAPHIC'],
   parameters: [],
   inputs,
   build: (context) => sceneProgram(context, true),

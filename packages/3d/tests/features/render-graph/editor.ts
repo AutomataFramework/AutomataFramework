@@ -131,6 +131,26 @@ export async function overlay(api: 'webgpu' | 'webgl2') {
   visible = false
   draw()
   const history = [0, 1, 2].map(centre)
+  visible = true
+  const projection = { type: 'orthographic', height: 3 } as const
+  const top = { ...camera(6), position3D: { x: 6, y: 5, z: 0 }, projection }
+  const side = { ...camera(12), position3D: { x: 16, y: 0, z: 0 }, projection }
+  editorPanes(renderer, [
+    pane(0),
+    { ...pane(1), id: 'plan', view: { type: 'plan', camera: top, cutAt: 1 } },
+    { ...pane(2), id: 'side', view: { type: 'free', camera: side } },
+  ])
+  draw()
+  const planPixels = centre(1)
+  const sideView = centre(2)
+  editorPanes(renderer, [
+    pane(0),
+    { ...pane(1), id: 'below', view: { type: 'plan', camera: top, cutAt: -1 } },
+    { ...pane(2), id: 'front', view: { type: 'free', camera: { ...camera(12), projection } } },
+  ])
+  draw()
+  const below = centre(1)
+  const front = centre(2)
   editorPanes(renderer, null)
   editorOverlay(renderer, null)
   visible = true
@@ -149,6 +169,10 @@ export async function overlay(api: 'webgpu' | 'webgl2') {
     mark,
     first,
     history,
+    planView: planPixels,
+    sideView,
+    below,
+    front,
     shifted: shifted.owner[middle],
     restored: restored.owner[middle],
     unchanged: state === hashState(simulation),

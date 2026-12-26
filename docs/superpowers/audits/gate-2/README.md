@@ -10,7 +10,7 @@
 | 2 | Frame hashes match the newest records | `PASS` after the A-24d refresh, with the Windows shell comparison below |
 | 3 | Every picture recorded again under rule P3 has a review | `PASS`. Owner sign-off remains due on the provisional pictures. |
 | 4 | State hashes and bake digests against A-01 | `PASS`, with the two Gate 1 starter exceptions |
-| 5 | Tick and frame times within 10% of A-01 | `PASS` on Mac. Linux paired results are missing. One Windows tick exceeded 10%. |
+| 5 | Tick and frame times within 10% of A-01 | `PASS` on Mac; Windows-proxy exception and missing bare-Linux run listed for `[!]` Gate A |
 | 6 | 600 frames in each look | `PASS` on desktop Chromium. Phone sign-off is due at `[!]` Gate A. |
 | 7 | Independent visual review and Spec A §1.5 checklist | `PASS`, both looks and 9 of 9 answers |
 
@@ -56,7 +56,7 @@ Each SHA-256 below covers the complete [snapshot](../../../../tests/characteriza
 
 - **A-22.** The 2D renderer swap changed 0 pixels.
 - **[A-24d](../a-24d.md).** An independent visual reviewer passed the pictures at `1909e336` and confirmed the verdict at `7cc4d8e9`. The owner approved them without adjustments on 2026-12-25 (#575 and #580).
-- **[A-24d repair](../a-24d-frames/pr-583-repair.md).** The owner requested #583 under rule P3, part 4. It repaired Modern occlusion and Vintage shadow edges. An independent visual reviewer passed all 71 pairs. The 11 revised corpus pictures remain provisional for owner sign-off at `[!]` Gate A. The shadow pass metadata update in #579 changed no pixels.
+- **[A-24d repair](../a-24d-frames/pr-583-repair.md).** The owner requested #583 under rule P3, part 4. It repaired Modern occlusion and Vintage shadow edges; widening Harbour's `shadowRadius` from `7` to `14` softens its shadow edges and widens an existing inside wall-joint light leak (tracked in [#592](https://github.com/AutomataFramework/AutomataFramework/issues/592)). An independent visual reviewer passed all 71 pairs. The 11 revised corpus pictures remain provisional for owner sign-off at `[!]` Gate A. The shadow pass metadata update in #579 changed no pixels.
 - **[A-25 CRT and LCD](../a-25-frames/README.md).** Independent visual review passed at `c59d9ff8`. The stills remain provisional for owner sign-off at `[!]` Gate A.
 
 ## 4. Timings against A-01 (Spec A §10.3 #3)
@@ -85,9 +85,11 @@ Each SHA-256 below covers the complete [snapshot](../../../../tests/characteriza
 | `world` | 316.800 | 277.600 | −12.4% | 0.115000 | 0.124167 | +8.0% |
 | `troupe` | 271.000 | 234.133 | −13.6% | 0.055000 | 0.054167 | −1.5% |
 
-**Coverage and exception.** The Windows Sectors tick rose by 2.5 µs (+12.5%). Its range of 0.019167–0.024167 ms overlaps A-01's 0.017500–0.021667 ms. The pre-change Windows baseline also measured 0.022500 ms. On Mac the tick stayed at 0.007500 ms (0.0%). The Windows result remains above the limit. §10.2 calls for Linux and Mac. No separate paired run on bare Linux was made, so these measurements cannot establish the Linux result.
+**Coverage and exception.** The Windows Sectors tick rose by 2.5 µs (+12.5%). Its range of 0.019167–0.024167 ms overlaps A-01's 0.017500–0.021667 ms. The pre-change Windows baseline also measured 0.022500 ms. On Mac the tick stayed at 0.007500 ms (0.0%). The Windows result remains above the limit. §10.2 calls for Linux and Mac. No separate paired run on bare Linux was made, so these measurements cannot establish the Linux result. Both the missing bare-Linux paired run and the Windows `sectors` tick exception remain open for owner acceptance at `[!]` Gate A.
 
 ## 5. Sustained play for 600 frames
+
+**Real-device performance not measured.** Desktop Chromium stands in under [§3.11](../../specs/2026-12-22-framework-architectural-refactor-design.md#311-the-two-renderer-spikes-pixi3d-a-01b-then-three). The owner signs off the phone run at `[!]` Gate A.
 
 Desktop Chromium ran each look on WebGPU at Medium, 640 × 360. Live object counts and GPU bytes stayed flat at frames 0, 200, 400 and 600.
 
@@ -97,8 +99,6 @@ Desktop Chromium ran each look on WebGPU at Medium, 640 × 360. Live object coun
 | Modern | 600 | 176 | 55,643,188 | 0 |
 
 Apple WebKit 27.2 also held GPU bytes and listener counts steady on repeat visits across 14 phone, tablet and desktop profiles in both orientations.
-
-**Real-device performance not measured.** Desktop Chromium stands in under [§3.11](../../specs/2026-12-22-framework-architectural-refactor-design.md#311-the-two-renderer-spikes-pixi3d-a-01b-then-three). The owner signs off the phone run at `[!]` Gate A.
 
 ## 6. Independent review
 

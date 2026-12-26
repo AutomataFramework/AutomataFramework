@@ -4,10 +4,12 @@ import { type Simulation, type SimulationView, type SimulationHost, hostOf } fro
 export type PhysicsSource = Simulation | SimulationView | SimulationHost
 export const physicsHost = (source: PhysicsSource) => ('state' in source ? hostOf(source.state) : source)
 
+const charCodeChunkSize = 32_768
+
 export function encodeSnapshot(bytes: Uint8Array): string {
   let text = ''
-  for (let offset = 0; offset < bytes.length; offset += 32768) {
-    text += String.fromCharCode(...bytes.subarray(offset, offset + 32768))
+  for (let offset = 0; offset < bytes.length; offset += charCodeChunkSize) {
+    text += String.fromCharCode(...bytes.subarray(offset, offset + charCodeChunkSize))
   }
   return btoa(text)
 }

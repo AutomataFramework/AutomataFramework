@@ -1,7 +1,9 @@
+import { clipTransform } from '../../shared/slots.ts'
+import { drawEye } from '../frame/slots.ts'
 import { vec4 } from 'three/tsl'
 import type { Node } from 'three/webgpu'
 import { gradeFilter, type ShaderContext, type ShaderInput, type ShaderParameter } from '@automataframework/core/render'
-import { matrixAt, type Scalar, type Triple } from '../../shared/records.ts'
+import type { Scalar, Triple } from '../../shared/records.ts'
 import { filmInput, filmRows, heightFog, pictures, velocity } from '../frame/frame.ts'
 import { shadowInputs } from '../shadow/filter.ts'
 import type { Lighting } from '../lighting/light.ts'
@@ -21,15 +23,17 @@ export const shadowResult = (position: Node<'vec4'>) => ({
 })
 export const lightLimit: readonly ShaderParameter[] = [{ name: 'lights', type: 'u32', default: 4 }] as const
 export const projection = (context: ShaderContext, data: Lighting) =>
-  context.choice.features.includes('DEPTH_ONLY') ? (context.input('lightView') as Node<'mat4'>) : matrixAt(data.draw, 0)
+  context.choice.features.includes('DEPTH_ONLY')
+    ? (context.input('lightView') as Node<'mat4'>)
+    : clipTransform(data.draw)
 
 type Fragment = { colour: Triple; alpha: Scalar; normal: Triple; rough: Scalar; point: Triple; prior: Triple }
 export function surfaceResult(context: ShaderContext, data: Lighting, fragment: Fragment) {
   const { draw, film } = data
   const { colour, alpha, normal, rough, point, prior } = fragment
-  const fogged = heightFog(film, colour, draw(9).xyz, point)
+  const fogged = heightFog(film, colour, drawEye(draw), point)
   if (!context.choice.features.includes('HDR')) {
-    const clip = matrixAt(draw, 0).mul(vec4(point, 1))
+    const clip = clipTransform(draw).mul(vec4(point, 1))
     const uv = clip.xy.div(clip.w).mul(0.5).add(0.5)
     return {
       colour: vec4(

@@ -2,6 +2,9 @@ import { dot3D, normalize3D, length3D, subtract3D, type Vector3D } from '@automa
 import { z } from 'zod'
 import type { Occlusion3D } from './occlusion.ts'
 
+const sampleHashMultiplier = 2654435761
+const signBitMask = 0x80000000
+
 const vector = z.object({ x: z.number(), y: z.number(), z: z.number() })
 const colour = z.tuple([z.number().nonnegative(), z.number().nonnegative(), z.number().nonnegative()])
 const sun = z.object({
@@ -182,7 +185,7 @@ export function probeTracer(
   return (position3D: Vector3D, index: number, directSun?: Float64Array) => {
     // Flipping the sign bit commutes with the odd LCG multiplier. Signed
     // coordinates then give the same [-1, 1) samples without unsigned conversion.
-    seed = (options.seed + Math.imul(index, 2654435761)) ^ 0x80000000
+    seed = (options.seed + Math.imul(index, sampleHashMultiplier)) ^ signBitMask
     result.fill(0)
     direct(position3D, undefined, directSun)
     for (let sample = 0; sample < options.samples; sample++) {

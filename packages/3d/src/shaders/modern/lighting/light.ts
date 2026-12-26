@@ -1,3 +1,7 @@
+import { lightingMode } from './layout.ts'
+import { contactLimit, contactRows } from '../../shared/layout.ts'
+import { previousClipTransform } from '../frame/slots.ts'
+import { figureRim } from './slots.ts'
 import {
   Break,
   Continue,
@@ -19,7 +23,7 @@ import {
 } from 'three/tsl'
 import type { Node, TextureNode } from 'three/webgpu'
 import type { ShaderContext } from '@automataframework/core/render'
-import { matrixAt, recordAt, rows, type Rows, type Scalar, type Triple } from '../../shared/records.ts'
+import { recordAt, rows, type Scalar, type Triple } from '../../shared/records.ts'
 import { frame, imageAt, onScreen } from '../frame/frame.ts'
 import { localShadow, shadowData, sunlight } from '../shadow/filter.ts'
 import { directLight, eyeDirection, scattering, studioDirection, studioShade, type Surface } from './brdf.ts'
@@ -40,21 +44,21 @@ export type Lighting = ReturnType<typeof modernLighting>
 type FigureLight = { point: Triple; normal: Triple; base: Triple; sky: Scalar; ambient: Triple }
 type MaterialLight = Surface & {
   ambient: Triple
-  power: Scalar
+  mode: Scalar
   sky: Scalar
   ao: Scalar
   bent: Triple
   visibility: Scalar
 }
 
-export const contact = (lights: Rows, start: number, point: Triple, normal: Triple) =>
+export const contact = (lights: Lighting['lights'], start: number, point: Triple, normal: Triple) =>
   Fn(() => {
     const darkness = float(0).toVar()
     If(normal.y.greaterThan(0), () => {
-      Loop(16, ({ i }) => {
-        const index = i.mul(2).add(start)
-        const pool = lights(index),
-          strength = lights(index.add(1))
+      Loop(contactLimit, ({ i }) => {
+        const index = i.mul(contactRows).add(start)
+        const pool = lights.contactPool(index),
+          strength = lights.contactStrength(index)
         If(pool.w.lessThanEqual(0), () => {
           Break()
         })
@@ -70,10 +74,14 @@ export const contact = (lights: Rows, start: number, point: Triple, normal: Trip
 
 function priorVisibility(data: Lighting, surface: Surface, nv: Scalar) {
   if (!data.prior) return float(1)
-  const clip = matrixAt(data.draw, 24).mul(vec4(surface.point, 1))
+  const clip = previousClipTransform(data.draw).mul(vec4(surface.point, 1))
   const uv = clip.xy.div(clip.w.max(0.0001)).mul(vec2(0.5, -0.5)).add(0.5)
   const sample = data.prior.sample(uv).level(float(0))
-  const valid = data.film(6).y.greaterThan(0).and(clip.w.greaterThan(0)).and(onScreen(uv)).and(sample.y.greaterThan(0))
+  const valid = data.film.hasPreviousFrame
+    .greaterThan(0)
+    .and(clip.w.greaterThan(0))
+    .and(onScreen(uv))
+    .and(sample.y.greaterThan(0))
   const ao = valid.select(sample.x, 1)
   return nv
     .add(ao)
@@ -91,26 +99,29 @@ function radiance(sky: TextureNode, direction: Triple, level: Scalar) {
 
 function environment(data: Lighting, s: MaterialLight, hemi: Triple) {
   const { draw, lights, sky } = data
-  const { base, normal, rough, metal, point, power, ambient } = s
+  const { base, normal, rough, metal, point, mode, ambient } = s
   const view = eyeDirection(draw, point)
   const nv = dot(normal, view).clamp(0, 1)
   const { reflected } = scattering(draw, s, nv)
-  const reflection = radiance(sky, reflect(view.negate(), normal), rough.mul(lights(1).w)).mul(
+  const reflection = radiance(sky, reflect(view.negate(), normal), rough.mul(lights.skyMaxLevel)).mul(
     priorVisibility(data, s, nv),
   )
   const specular = reflection.mul(reflected).toVar()
   const result = vec3(0).toVar()
-  If(power.equal(2), () => {
+  If(mode.equal(lightingMode.calibration), () => {
     result.assign(
-      base.mul(dot(normal, studioDirection()).max(0).mul(0.6).add(0.24)).mul(lights(20).w).add(specular.mul(0.4)),
+      base
+        .mul(dot(normal, studioDirection()).max(0).mul(0.6).add(0.24))
+        .mul(lights.ambientStrength)
+        .add(specular.mul(0.4)),
     )
   }).Else(() => {
     const diffuse = reflected.oneMinus().mul(base).mul(metal.oneMinus())
-    If(power.equal(0).or(power.equal(3)), () => {
+    If(mode.equal(lightingMode.baked).or(mode.equal(lightingMode.probes)), () => {
       const bounce = ambient.add(vec3(0.12).sub(ambient.mul(0.5)).max(vec3(0)))
-      result.assign(bounce.mul(lights(20).w).add(hemi).mul(diffuse).add(specular.mul(metal).mul(0.65)))
+      result.assign(bounce.mul(lights.ambientStrength).add(hemi).mul(diffuse).add(specular.mul(metal).mul(0.65)))
     }).Else(() => {
-      const irradiance = radiance(sky, s.bent, lights(1).w)
+      const irradiance = radiance(sky, s.bent, lights.skyMaxLevel)
       result.assign(
         ambient
           .add(irradiance.mul(s.sky))
@@ -118,11 +129,11 @@ function environment(data: Lighting, s: MaterialLight, hemi: Triple) {
           .add(specular.mul(s.sky).mul(s.ao.add(rough).clamp(0, 1))),
       )
     })
-    const sun = lights(0).xyz
+    const sun = lights.sunDirection
     If(s.visibility.greaterThan(0).and(dot(normal, sun).greaterThan(0)), () => {
       result.addAssign(
-        lights(1)
-          .rgb.mul(s.visibility)
+        lights.sunRadiance
+          .mul(s.visibility)
           .mul(sunlight(data, point, normal))
           .mul(directLight(draw, s, sun)),
       )
@@ -133,14 +144,14 @@ function environment(data: Lighting, s: MaterialLight, hemi: Triple) {
 function figureLight(data: Lighting, s: FigureLight, hemi: Triple) {
   const { draw, lights } = data
   const { normal, point, base } = s
-  const strength = lights(20).w
+  const strength = lights.ambientStrength
   const ambient = s.ambient
     .mul(base)
     .mul(strength)
     .mul(smoothstep(0.19, 0.54, strength))
-  const sky = radiance(data.sky, normal, lights(1).w).mul(0.12).mul(strength.oneMinus())
+  const sky = radiance(data.sky, normal, lights.skyMaxLevel).mul(0.12).mul(strength.oneMinus())
   const fill = base.mul(s.sky).mul(normal.y.mul(0.8).add(1)).mul(strength)
-  const rim = draw(10).rgb.mul(
+  const rim = figureRim(draw).mul(
     smoothstep(0.08, 0.82, dot(normal, eyeDirection(draw, point)).abs().oneMinus()).add(0.024),
   )
   const result = ambient
@@ -148,11 +159,11 @@ function figureLight(data: Lighting, s: FigureLight, hemi: Triple) {
     .add(fill)
     .add(rim)
     .toVar()
-  const cosine = dot(normal, lights(0).xyz)
+  const cosine = dot(normal, lights.sunDirection)
   If(cosine.greaterThan(0), () => {
     result.addAssign(
-      lights(1)
-        .rgb.mul(sunlight(data, point, normal))
+      lights.sunRadiance
+        .mul(sunlight(data, point, normal))
         .mul(cosine)
         .mul(base)
         .mul(0.45),
@@ -165,7 +176,7 @@ function figureLight(data: Lighting, s: FigureLight, hemi: Triple) {
 function clusterMask(data: Lighting, point: Triple) {
   const { grid } = data
   if (!grid) return
-  const cell = point.sub(data.lights(20).xyz).mul(0.5).floor().add(8).toVar()
+  const cell = point.sub(data.lights.eye).mul(0.5).floor().add(8).toVar()
   const inside = cell.x
     .min(cell.y)
     .min(cell.z)
@@ -199,17 +210,17 @@ function localLights(data: Lighting, s: MaterialLight | FigureLight) {
   const { point, normal, base } = s
   const sum = vec3(0).toVar()
   const skipEmptyCell = clusterMask(data, point)
-  Loop(int(lights(0).w), ({ i }) => {
+  Loop(int(lights.pointCount), ({ i }) => {
     skipEmptyCell?.(i)
-    const lamp = lights(i.mul(2).add(21)),
-      colour = lights(i.mul(2).add(22))
+    const lamp = lights.pointPositionRange(i),
+      colour = lights.pointColourShadow(i)
     const ray = lamp.xyz.sub(point)
     const radius = length(ray)
     If(radius.lessThan(lamp.w), () => {
       const falloff = radius.mul(radius).div(lamp.w.mul(lamp.w)).oneMinus()
       const direction = ray.div(radius.max(0.001))
       const brdf =
-        'power' in s
+        'mode' in s
           ? mix(base.mul(s.metal.oneMinus()), directLight(draw, s, direction), 0.72)
           : base.mul(dot(normal, direction).max(0).mul(0.72).add(0.28))
       const gain = falloff.mul(falloff).mul(direction.y.max(0).mul(0.28).add(0.72)).div(radius.mul(radius).add(0.48))
@@ -226,7 +237,7 @@ function localLights(data: Lighting, s: MaterialLight | FigureLight) {
 export const illuminateModern = (data: Lighting, s: MaterialLight | FigureLight) =>
   Fn(() => {
     const { lights, draw, film } = data
-    const hemi = mix(vec3(0.74, 0.67, 0.61), vec3(0.88, 1, 1.18), s.normal.y.mul(0.5).add(0.5)).mul(film(15).x)
+    const hemi = mix(vec3(0.74, 0.67, 0.61), vec3(0.88, 1, 1.18), s.normal.y.mul(0.5).add(0.5)).mul(film.bounceGain)
     const common = {
       point: s.point,
       normal: s.normal.toVar(),
@@ -235,15 +246,17 @@ export const illuminateModern = (data: Lighting, s: MaterialLight | FigureLight)
       ambient: s.ambient.toVar(),
     }
     const material =
-      'power' in s ? { ...s, ...common, rough: s.rough.toVar(), visibility: s.visibility.toVar() } : common
+      'mode' in s ? { ...s, ...common, rough: s.rough.toVar(), visibility: s.visibility.toVar() } : common
     const shade = () => {
-      const lit = 'power' in material ? environment(data, material, hemi) : figureLight(data, material, hemi)
-      return lit.add(localLights(data, material)).mul(contact(lights, 21 + data.limit * 2, s.point, s.normal))
+      const lit = 'mode' in material ? environment(data, material, hemi) : figureLight(data, material, hemi)
+      return lit
+        .add(localLights(data, material))
+        .mul(contact(lights, lights.contactStart(data.limit), s.point, s.normal))
     }
-    if (!('power' in material)) return shade()
+    if (!('mode' in material)) return shade()
     const result = vec3(0).toVar()
-    If(material.power.equal(4), () => {
-      result.assign(studioShade(draw, material, material.ambient, float(1)).mul(lights(20).w))
+    If(material.mode.equal(lightingMode.directOnly), () => {
+      result.assign(studioShade(draw, material, material.ambient, float(1)).mul(lights.ambientStrength))
     }).Else(() => {
       result.assign(shade())
     })

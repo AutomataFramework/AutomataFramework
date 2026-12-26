@@ -74,6 +74,7 @@ export function module2D(options: ModuleOptions2D = {}): Module {
           scene2D,
           cameras2D,
           tilemap2D,
+          coreKinds.emitter,
           coreKinds.pipelines,
           coreKinds.clip2D,
           ...(names.length ? [shaderKind(names)] : []),

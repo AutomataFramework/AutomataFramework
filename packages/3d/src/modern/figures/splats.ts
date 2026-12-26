@@ -1,3 +1,5 @@
+import { figureOffset } from '../../shaders/shared/layout.ts'
+import { splatOffset } from '../../shaders/modern/figures/layout.ts'
 import { origin3D, splatLod3D } from '../../figure-draw/render/shared.ts'
 import { type Batch3D, isFigureBatch3D, derived3D } from '../../index.ts'
 import { srgbToLinear, length3D } from '@automataframework/core'
@@ -26,8 +28,8 @@ export function figures3D(settings: ModernSettings3D, bindProbes = settings.bind
     const data = figureData3D(batch, frame.projection, root, settings, opacity, bindProbes)
 
     if (splat && !batch.joints) {
-      data[47] = settings.splatSky ?? 0
-      data[51] = 0.8 * data[47]!
+      data[splatOffset.sky] = settings.splatSky ?? 0
+      data[splatOffset.transmission] = 0.8 * data[splatOffset.sky]!
     }
     const matrix = frame.projection
     const depth = matrix[3]! * root.x + matrix[7]! * root.y + matrix[11]! * root.z + matrix[15]!
@@ -36,7 +38,7 @@ export function figures3D(settings: ModernSettings3D, bindProbes = settings.bind
     const { keepRatio, scale } = splat
       ? splatLod3D(pixels, geometry.vertices.length / 16, settings.splatLod, bakedRegions)
       : { keepRatio: 1, scale: 1 }
-    data.set([bakedRegions ? -scale : scale, 1.5 / width, 1.5 / height, keepRatio], 68)
+    data.set([bakedRegions ? -scale : scale, 1.5 / width, 1.5 / height, keepRatio], figureOffset.splatSettings)
     const cloth = isFigureBatch3D(batch) ? settings.cloth?.(batch) : undefined
     return {
       figure: !!batch.joints,
@@ -45,7 +47,7 @@ export function figures3D(settings: ModernSettings3D, bindProbes = settings.bind
       batch,
       vertices: geometry.vertices,
       data,
-      image: albedo(batch.picture ?? settings.modelTextures?.[data[35]!] ?? geometry.texture),
+      image: albedo(batch.picture ?? settings.modelTextures?.[data[figureOffset.owner]!] ?? geometry.texture),
       cloth,
       blend: opacity < 1,
     }

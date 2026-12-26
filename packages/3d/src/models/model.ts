@@ -1,6 +1,7 @@
 import { type Result, normalize3D, cross3D, dot3D, subtract3D } from '@automataframework/core'
 import { type Matrix4, compose3D, multiply3D, transform3D } from '../geometry/matrix.ts'
 import { container3D, required, ModelError } from '../glb/read.ts'
+import { repeat, unsignedByte, unsignedShort, float32, indexFormats } from '../glb/constants.ts'
 type Container = ReturnType<typeof container3D>
 type Primitive = Container['source']['meshes'][number]['primitives'][number]
 const vector = (values: number[], start = 0) => ({ x: values[start]!, y: values[start + 1]!, z: values[start + 2]! })
@@ -31,8 +32,8 @@ function readMaterial({ source, views }: Container, slot?: number) {
       index: base.index,
       mimeType,
       bytes: required(views[required(image.bufferView)]),
-      wrapS: sampler?.wrapS ?? 10497,
-      wrapT: sampler?.wrapT ?? 10497,
+      wrapS: sampler?.wrapS ?? repeat,
+      wrapT: sampler?.wrapT ?? repeat,
     },
   }
 }
@@ -43,13 +44,13 @@ function triangle(container: Container, primitive: Primitive, matrix: Matrix4) {
   if (attributes.TEXCOORD_1 !== undefined) throw new ModelError('uses a second set of texture coordinates')
   const position = required(attributes.POSITION)
   const count = required(source.accessors[position]).count
-  function attribute(slot: number, types: string[], formats = [5126]) {
+  function attribute(slot: number, types: string[], formats = [float32]) {
     const entry = required(source.accessors[slot])
     if (
       entry.count !== count ||
       !types.includes(entry.type) ||
       !formats.includes(entry.componentType) ||
-      (entry.componentType !== 5126 && !entry.normalized)
+      (entry.componentType !== float32 && !entry.normalized)
     )
       throw new ModelError('has invalid vertex data')
     return accessor(slot)
@@ -61,16 +62,16 @@ function triangle(container: Container, primitive: Primitive, matrix: Matrix4) {
       joints.count !== count ||
       joints.type !== 'VEC4' ||
       joints.normalized ||
-      ![5121, 5123].includes(joints.componentType)
+      ![unsignedByte, unsignedShort].includes(joints.componentType)
     )
       throw new ModelError('needs four joint indices per vertex')
     accessor(slot)
-    attribute(required(attributes.WEIGHTS_0), ['VEC4'], [5121, 5123, 5126])
+    attribute(required(attributes.WEIGHTS_0), ['VEC4'], [unsignedByte, unsignedShort, float32])
   }
   if ('_CLOTH_PARTICLES' in attributes || '_CLOTH_WEIGHTS' in attributes) {
     const slot = required(attributes['_CLOTH_PARTICLES'])
     const entry = required(source.accessors[slot])
-    if (entry.type !== 'VEC4' || entry.componentType !== 5121 || entry.normalized || entry.count !== count)
+    if (entry.type !== 'VEC4' || entry.componentType !== unsignedByte || entry.normalized || entry.count !== count)
       throw new ModelError('needs four particle indices per vertex')
     accessor(slot)
     attribute(required(attributes['_CLOTH_WEIGHTS']), ['VEC4'])
@@ -78,20 +79,24 @@ function triangle(container: Container, primitive: Primitive, matrix: Matrix4) {
   const region = attributes['_REGION']
   if (region !== undefined) {
     const entry = source.accessors[region]
-    if (entry?.type !== 'SCALAR' || entry.componentType !== 5121 || entry.normalized || entry.count !== count)
+    if (entry?.type !== 'SCALAR' || entry.componentType !== unsignedByte || entry.normalized || entry.count !== count)
       throw new ModelError('has invalid _REGION data')
   }
   const positions = attribute(position, ['VEC3']).slice()
   const normals = attributes.NORMAL === undefined ? [] : attribute(attributes.NORMAL, ['VEC3']).slice()
   const coordinates =
-    attributes.TEXCOORD_0 === undefined ? [] : attribute(attributes.TEXCOORD_0, ['VEC2'], [5126, 5121, 5123])
+    attributes.TEXCOORD_0 === undefined
+      ? []
+      : attribute(attributes.TEXCOORD_0, ['VEC2'], [float32, unsignedByte, unsignedShort])
   const colours =
-    attributes.COLOR_0 === undefined ? [] : attribute(attributes.COLOR_0, ['VEC3', 'VEC4'], [5126, 5121, 5123])
+    attributes.COLOR_0 === undefined
+      ? []
+      : attribute(attributes.COLOR_0, ['VEC3', 'VEC4'], [float32, unsignedByte, unsignedShort])
   const appearance = readMaterial(container, primitive.material)
   if (appearance.texture && !coordinates.length) throw new ModelError('needs TEXCOORD_0 for its texture')
   if (primitive.indices !== undefined) {
     const entry = required(source.accessors[primitive.indices])
-    if (entry.type !== 'SCALAR' || entry.normalized || ![5121, 5123, 5125].includes(entry.componentType))
+    if (entry.type !== 'SCALAR' || entry.normalized || !indexFormats.includes(entry.componentType))
       throw new ModelError('has invalid triangle indices')
   }
   const indices =

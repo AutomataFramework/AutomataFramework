@@ -9,13 +9,23 @@ import { dyes3D, patchLight3D } from '../garment-detail/weave.ts'
 import { hairTone3D } from '../hair/texture.ts'
 import { margin, packPatches3D } from './pack.ts'
 
+const pngOffset = { width: 16, height: 20, bitDepth: 24, colourType: 25, interlace: 28 }
+const skinBitDepth = 8
+const pngRgb = 2
+
 const size = 2048
 const tile = 1024
 function sourceSkin(body: BodyMesh) {
   const texture = body.material.texture
   if (!texture) throw new Error('The base needs a skin texture.')
   const data = Buffer.from(texture.bytes)
-  if (data.readUInt32BE(16) !== size || data.readUInt32BE(20) !== size || data[24] !== 8 || data[25] !== 2 || data[28])
+  if (
+    data.readUInt32BE(pngOffset.width) !== size ||
+    data.readUInt32BE(pngOffset.height) !== size ||
+    data[pngOffset.bitDepth] !== skinBitDepth ||
+    data[pngOffset.colourType] !== pngRgb ||
+    data[pngOffset.interlace]
+  )
     throw new Error('Expected the published RGB skin.')
   const chunks: Buffer[] = []
   for (let i = 8; i < data.length;) {

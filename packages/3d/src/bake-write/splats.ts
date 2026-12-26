@@ -54,6 +54,7 @@ export function influence(primitive: Skin3D['primitives'][number], corners: numb
   const sum = top.reduce((total, [, weight]) => total + weight, 0)
   return top.map(([joint, weight]) => ({ joint, weight: weight / sum }))
 }
+const eyeRegion = 8
 const coefficient = 0.28209479177387814
 export function splats(model: Model3D, skin: Skin3D | undefined, options: BakeOptions3D) {
   const { count } = options
@@ -85,7 +86,7 @@ export function splats(model: Model3D, skin: Skin3D | undefined, options: BakeOp
   if (authored && options.interpolateBindings && count >= 2)
     for (const face of surface.result) {
       const mesh = model.meshes[face.part]!
-      if (!face.corners.some((i) => mesh.regions![i] === 8)) continue
+      if (!face.corners.some((i) => mesh.regions![i] === eyeRegion)) continue
       const image = images.get(mesh.material.texture?.index ?? -1)
       if (!image) continue
       const side = mesh.positions[face.corners[0]! * 3]! > 0
@@ -106,7 +107,7 @@ export function splats(model: Model3D, skin: Skin3D | undefined, options: BakeOp
   for (const point of samples(model, skin, options, surface)) {
     const sampled = model.meshes[point.part]!
     const side = sampled.positions[3 * point.corners[0]!]! > 0
-    const highlight = sampled.regions?.[point.corners[0]!] === 8 ? eyes.get(side) : undefined
+    const highlight = sampled.regions?.[point.corners[0]!] === eyeRegion ? eyes.get(side) : undefined
     if (highlight) eyes.delete(side)
     const { part, triangle, corners, shares, size: radius, normal, border } = highlight ?? point
     const mesh = model.meshes[part]!
@@ -135,7 +136,7 @@ export function splats(model: Model3D, skin: Skin3D | undefined, options: BakeOp
       corners.some((i) => skin.joints[skin.primitives[part]!.joints[i * 4]!]!.name.includes('arm_'))
     const rearStrap = garment === 'strap' && centre.z < 0.06
     let size = radius
-    if (authored && regions?.[index] === 8 && !highlight) size *= 0.94
+    if (authored && regions?.[index] === eyeRegion && !highlight) size *= 0.94
     else if (garment === 'shirt') size *= 1.29
     else if (garment === 'strap') size *= rearStrap ? 1.35 : 0.95
     else if (border.length) size *= sleeve ? 1.14 : 1.08

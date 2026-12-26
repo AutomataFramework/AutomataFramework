@@ -1,3 +1,6 @@
+import { lightingMode } from '../lighting/layout.ts'
+import { drawEye } from '../frame/slots.ts'
+import { modernSceneSlots } from './slots.ts'
 import {
   Discard,
   Fn,
@@ -30,13 +33,12 @@ import { shadowResult, forwardInputs, lightLimit, projection, surfaceResult } fr
 type Vertex = { point: Triple; axis: Triple; tangent: Triple; uv: Pair; sky: Row; atlas: Pair }
 function crease(data: Lighting, v: Vertex, hdr: boolean) {
   const { draw, lights } = data
-  const sun = lights(0).xyz
+  const sceneDraw = modernSceneSlots(draw)
+  const sun = lights.sunDirection
   const wall = vec2(dot(sun, v.tangent), sun.y)
   const direction = v.axis.y.abs().greaterThanEqual(0.001).select(sun.xz, wall)
-  const first = v.uv.sub(draw(7).xy).add(step(vec2(0), direction))
-  const last = draw(8)
-    .xy.sub(v.uv)
-    .add(step(vec2(0), direction.negate()))
+  const first = v.uv.sub(sceneDraw.creaseMinimum).add(step(vec2(0), direction))
+  const last = sceneDraw.creaseMaximum.sub(v.uv).add(step(vec2(0), direction.negate()))
   const edge = first.min(last)
   return smoothstep(0.026, hdr ? 0.06 : 0.1, edge.x.min(edge.y))
 }
@@ -50,47 +52,40 @@ export function studioLobe(view: Triple, normal: Triple, rough: Scalar) {
 function shade(context: ShaderContext, data: Lighting, v: Vertex) {
   const { draw, film, lights } = data
   const { point, axis, tangent, sky, uv } = v
-  const tiled = draw(6).y.greaterThan(0)
-  const st = tiled.select(uv.mul(draw(6).yz), uv)
+  const sceneDraw = modernSceneSlots(draw)
+  const tiled = sceneDraw.repeatWidth.greaterThan(0)
+  const st = tiled.select(uv.mul(sceneDraw.repeat), uv)
   const bump = imageAt(context.input, 'bumps').sample(st)
-  const rough = tiled.select(bump.a.add(draw(6).w).clamp(0.04, 1), draw(5).x)
-  const delta = bump.xy.mul(255).sub(128).div(127).mul(draw(5).y)
-  const sign = step(0.5, draw(8).w).mul(2).mul(step(0.001, axis.y)).oneMinus()
-  const normal = normalize(axis.add(tangent.mul(delta.x)).add(cross(axis, tangent).mul(delta.y).mul(sign)))
+  const rough = tiled.select(bump.a.add(sceneDraw.roughnessOffset).clamp(0.04, 1), sceneDraw.roughness)
+  const delta = bump.xy.mul(255).sub(128).div(127).mul(sceneDraw.normalStrength)
+  const sign = step(0.5, sceneDraw.hasLightmapRegion).mul(2).mul(step(0.001, axis.y)).oneMinus()
+  const surfaceNormal = normalize(axis.add(tangent.mul(delta.x)).add(cross(axis, tangent).mul(delta.y).mul(sign)))
   const atlas = imageAt(context.input, 'atlas').sample(v.atlas).level(float(0))
-  const power = draw(5).w
-  const ao = power.greaterThan(0).select(sky.x.mul(sky.z.mul(0.12).add(0.55)).add(0.09), 1)
+  const mode = sceneDraw.lightingMode
+  const ao = mode.greaterThan(lightingMode.baked).select(sky.x.mul(sky.z.mul(0.12).add(0.55)).add(0.09), 1)
   const texel = imageAt(context.input, 'picture').sample(st)
-  const ambient = power.equal(3).select(sky.xyz, atlas.rgb.mul(atlas.a).mul(8).mul(ao))
+  const ambient = mode.equal(lightingMode.probes).select(sky.xyz, atlas.rgb.mul(atlas.a).mul(8).mul(ao))
   const colour = Fn(() => {
     // Both implicit-LOD texture reads need derivatives before any fragment is discarded.
     const pigment = texel.toVar()
-    const surfaceNormal = normal.toVar()
-    Discard(
-      draw(9)
-        .w.lessThan(0.99)
-        .and(draw(9).w.lessThan(bayerThreshold(screenCoordinate.xy))),
-    )
-    Discard(
-      draw(8)
-        .w.greaterThan(0)
-        .and(dot(axis, draw(9).xyz.sub(point)).lessThan(0)),
-    )
-    Discard(draw(7).w.greaterThan(0).and(pigment.a.lessThan(0.5)))
+    const fragmentNormal = surfaceNormal.toVar()
+    Discard(sceneDraw.opacity.lessThan(0.99).and(sceneDraw.opacity.lessThan(bayerThreshold(screenCoordinate.xy))))
+    Discard(sceneDraw.hasLightmapRegion.greaterThan(0).and(dot(axis, drawEye(draw).sub(point)).lessThan(0)))
+    Discard(sceneDraw.decalCutout.greaterThan(0).and(pigment.a.lessThan(0.5)))
     const visibility = float(1).toVar()
-    If(draw(8).w.greaterThan(0), () => {
+    If(sceneDraw.hasLightmapRegion.greaterThan(0), () => {
       visibility.assign(crease(data, v, context.choice.features.includes('HDR')))
     })
-    const base = draw(4).rgb.mul(pigment.rgb)
-    const bent = normalize(normal.add(vec3(sky.yz, 0).mul(0.5)))
+    const base = sceneDraw.albedo.mul(pigment.rgb)
+    const bent = normalize(surfaceNormal.add(vec3(sky.yz, 0).mul(0.5)))
     const lit = illuminateModern(data, {
       base,
-      metal: draw(4).w,
+      metal: sceneDraw.metallic,
       rough,
-      normal: surfaceNormal,
+      normal: fragmentNormal,
       point,
       ambient,
-      power,
+      mode,
       sky: sky.x,
       ao,
       bent,
@@ -98,19 +93,26 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
     })
     const view = eyeDirection(draw, point)
     const result = lit.mul(visibility.mul(0.28).add(0.72)).toVar()
-    If(power.equal(2), () => {
-      result.addAssign(studioLobe(view, surfaceNormal, rough).mul(lights(20).w))
+    If(mode.equal(lightingMode.calibration), () => {
+      result.addAssign(studioLobe(view, fragmentNormal, rough).mul(lights.ambientStrength))
     })
-    If(draw(5).z.greaterThan(0), () => {
+    If(sceneDraw.emission.greaterThan(0), () => {
       const emission = base
-        .mul(draw(5).z)
-        .mul(film(14).z)
-        .mul(dot(surfaceNormal, view).max(0).pow(3).mul(0.94).add(0.06))
+        .mul(sceneDraw.emission)
+        .mul(film.emissionGain)
+        .mul(dot(fragmentNormal, view).max(0).pow(3).mul(0.94).add(0.06))
       result.assign(result.mul(0.05).add(emission))
     })
     return result
   })()
-  return surfaceResult(context, data, { point, prior: point, normal, rough: rough.max(0.004), colour, alpha: float(1) })
+  return surfaceResult(context, data, {
+    point,
+    prior: point,
+    normal: surfaceNormal,
+    rough: rough.max(0.004),
+    colour,
+    alpha: float(1),
+  })
 }
 
 export const modernScene: ShaderSource = {

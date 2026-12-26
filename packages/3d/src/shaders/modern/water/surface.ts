@@ -27,13 +27,13 @@ import { displacement, waterLight } from './waves.ts'
 function intersection(context: ShaderContext, draw: (colour: Triple) => void) {
   const { input, choice } = context
   const film = frame(input),
-    eye = film(7).xyz
+    eye = film.eye
   const ray = worldPosition(film, screenUV, float(0.5)).sub(eye)
-  const level = film(7).w,
-    bounds = film(12)
+  const level = film.waterHeight,
+    bounds = film.waterBounds
   const waves = (place: Pair) => displacement(film, place, Number(choice.parameters.waves))
   const edge = (p: Triple) => p.xz.sub(bounds.xy).min(bounds.zw.sub(p.xz))
-  If(film(13).w.notEqual(0).and(ray.y.lessThan(-0.00001)), () => {
+  If(film.hasWater.notEqual(0).and(ray.y.lessThan(-0.00001)), () => {
     const flat = eye.add(ray.mul(level.sub(eye.y).div(ray.y)))
     const shore = edge(flat)
     If(shore.x.min(shore.y).greaterThanEqual(-0.3), () => {
@@ -50,7 +50,7 @@ function intersection(context: ShaderContext, draw: (colour: Triple) => void) {
       If(visible, () => {
         const slope = vec2(waves(source.add(vec2(0.012, 0))).y, waves(source.add(vec2(0, 0.012))).y).sub(wave.y)
         const normal = normalize(vec3(slope.x.mul(fade).negate(), 0.012, slope.y.mul(fade).negate()))
-        const thickness = distance(eye, floor).sub(distance(eye, point)).min(film(13).z)
+        const thickness = distance(eye, floor).sub(distance(eye, point)).min(film.waterDepth)
         draw(shadeWater(context, { film, eye, point, ray, wave, normal, thickness }))
       })
     })
@@ -74,7 +74,7 @@ function bottomColour({ input, choice }: ShaderContext, { normal, thickness, fil
   const behind = worldPosition(film, uv, textureLoad(depth, pixel).r)
   const bottom = imageAt(input).sample(behind.y.lessThan(point.y).select(uv, screenUV)).level(float(0)).rgb
   if (!choice.features.includes('CAUSTICS')) return bottom
-  const cell = behind.xz.mul(17).add(wave.xz.mul(28)).add(film(4).y)
+  const cell = behind.xz.mul(17).add(wave.xz.mul(28)).add(film.time)
   const focus = sin(cell.x.add(sin(cell.y)))
     .add(cos(cell.y.add(sin(cell.x).mul(0.4))))
     .abs()
@@ -88,13 +88,13 @@ function shadeWater(context: ShaderContext, hit: Hit) {
   const foam = smoothstep(
     0.025,
     0.12,
-    thickness.add(sin(point.x.mul(54).add(point.z.mul(40)).add(film(4).y)).mul(0.016)),
+    thickness.add(sin(point.x.mul(54).add(point.z.mul(40)).add(film.time)).mul(0.016)),
   ).oneMinus()
   const fresnel = dot(normal, normalize(ray.negate())).clamp(0, 1).oneMinus().pow(5).mul(0.85).add(0.025)
   const absorption = exp(thickness.mul(-5)).oneMinus()
   const tint = mix(vec3(0.09, 0.57, 0.53), vec3(0.005, 0.09, 0.18), absorption)
   const colour = mix(bottom, tint.mul(diffuse), absorption)
-  const gleam = dot(reflect(normalize(ray), normal), data.lights(0).xyz)
+  const gleam = dot(reflect(normalize(ray), normal), data.lights.sunDirection)
     .max(0)
     .pow(68)
   const water = mix(colour, vec3(0.46, 0.71, 0.94).mul(diffuse), fresnel).add(sun.mul(gleam).mul(5))

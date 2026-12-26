@@ -1,3 +1,4 @@
+import { materialOffset, lightingMode } from '../../shaders/modern/lighting/layout.ts'
 import type { ClothBinding3D, SplatLod3D } from '../../figure-draw/render/shared.ts'
 import type { Vector3D } from '@automataframework/core'
 import type { Material3D } from './names.ts'
@@ -89,11 +90,18 @@ export function packPhysical(material: Material3D, tables = new Map<number, Floa
   const data = uniforms3D()
   const table = tables.get(material.roughness) ?? directionalEnergy3D(material.roughness)
   tables.set(material.roughness, table)
-  data.set(table, 40)
-  data.set([...material.albedo, material.metallic], 16)
-  if (material.repeat) data.set([...material.repeat.slice(0, 2), material.roughness - material.repeat[2]], 25)
-  const mode = material.baked ? 0 : material.calibration ? 2 : material.directOnly ? 4 : 1
-  data.set([material.roughness, material.normalStrength, material.emissive, mode], 20)
+  data.set(table, materialOffset.energy)
+  data.set([...material.albedo, material.metallic], materialOffset.albedo)
+  if (material.repeat)
+    data.set([...material.repeat.slice(0, 2), material.roughness - material.repeat[2]], materialOffset.repeat)
+  const mode = material.baked
+    ? lightingMode.baked
+    : material.calibration
+      ? lightingMode.calibration
+      : material.directOnly
+        ? lightingMode.directOnly
+        : lightingMode.dynamic
+  data.set([material.roughness, material.normalStrength, material.emissive, mode], materialOffset.roughness)
   return { material, data }
 }
 

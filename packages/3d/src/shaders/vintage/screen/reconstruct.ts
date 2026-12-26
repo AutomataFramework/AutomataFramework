@@ -1,7 +1,8 @@
+import type { ScreenSettings } from './slots.ts'
 import { Fn, If, dot, float, int, ivec2, mix, smoothstep, textureLoad, textureSize, vec2, vec3 } from 'three/tsl'
 import type { Node, TextureNode } from 'three/webgpu'
 import { unpackOwnerNode } from '@automataframework/core/render'
-import type { Pair, Row, Rows, Scalar, Triple } from '../light/inputs.ts'
+import type { Pair, Row, Scalar, Triple } from '../light/inputs.ts'
 
 const transition = Fn(([fraction, pitch]: [Pair, Scalar]) => {
   const edge = vec2(0.15, 0.19)
@@ -52,7 +53,7 @@ export function reconstruction(
   image: TextureNode,
   owners: TextureNode,
   depth: TextureNode,
-  settings: Rows,
+  settings: ScreenSettings,
   hybrid: boolean,
 ) {
   const size = ivec2(textureSize(image, int(0))).toVar()
@@ -62,7 +63,7 @@ export function reconstruction(
   const outline = (point: Pixel, id: Scalar, alpha: Scalar) =>
     Fn(() => {
       const shade = float(1).toVar()
-      If(settings(0).y.greaterThan(0).and(id.notEqual(0)), () => {
+      If(settings.edges.greaterThan(0).and(id.notEqual(0)), () => {
         If(alpha.greaterThan(0), () => {
           const here = depthAt(point).toVar(),
             limit = here.add(here.oneMinus().mul(0.12).max(0.0002))
@@ -89,8 +90,10 @@ export function reconstruction(
       const point = clamp(position).toVar(),
         id = labelAt(point).toVar(),
         colour = textureLoad(image, point).toVar()
-      const row = float(point.y.sub(int(settings(3).w)))
-      return weather(colour, row, float(size.y), id, settings(1), settings(2).rgb).mul(outline(point, id, colour.a))
+      const row = float(point.y.sub(int(settings.verticalOffset)))
+      return weather(colour, row, float(size.y), id, settings.skyWeather, settings.horizon).mul(
+        outline(point, id, colour.a),
+      )
     })()
   const composite = (grid: Pair, pitch: Scalar) =>
     Fn(() => {

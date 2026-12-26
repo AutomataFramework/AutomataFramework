@@ -1,10 +1,11 @@
 import { clamp } from '@automataframework/core'
 import type { readPng } from './read.ts'
+import { clampToEdge, mirroredRepeat } from '../glb/constants.ts'
 
 export function pixel(value: number, size: number, mode: number) {
   const tile = Math.floor(value)
   const fraction = value - tile
-  const wrapped = mode === 33071 ? value : mode === 33648 && tile % 2 !== 0 ? 1 - fraction : fraction
+  const wrapped = mode === clampToEdge ? value : mode === mirroredRepeat && tile % 2 !== 0 ? 1 - fraction : fraction
   return wrapped < 0 ? 0 : wrapped >= 1 ? size - 1 : Math.floor(wrapped * size)
 }
 function bounds(values: number[], size: number) {

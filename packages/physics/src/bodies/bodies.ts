@@ -7,6 +7,8 @@ import { collisionGroups } from '../world/layers.ts'
 import { readBody3D, type BodyDescription3D, type ShapeDescription3D } from '../world/shapes.ts'
 import { liveWorld } from '../world/world.ts'
 
+const defaultBodyDensity = 1000
+
 type Models = Record<string, Model3D>
 export function colliderModel(models: Models | undefined, name: string) {
   const model = models && Object.hasOwn(models, name) ? models[name] : undefined
@@ -64,7 +66,7 @@ function describeShape(shape: ShapeDescription3D, layers: string[], models: Mode
     .setSensor(shape.sensor ?? false)
     .setFriction(shape.friction ?? 0.5)
     .setRestitution(shape.bounce ?? 0)
-    .setDensity(shape.density ?? 1000)
+    .setDensity(shape.density ?? defaultBodyDensity)
 }
 
 const colliderId = (id: string, index: number) => `${id}:${index}`

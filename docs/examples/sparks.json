@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "id": "sparks",
+  "uid": "uid://8vsv53nfggqm8",
+  "kind": "emitter",
+  "seed": 7,
+  "count": 24,
+  "life": 0.6,
+  "size": 0.06,
+  "speed": {
+    "least": 1.5,
+    "most": 3
+  },
+  "spread": 35,
+  "direction": [0, 1, 0],
+  "gravity": -6,
+  "colours": [
+    "#ffd27a",
+    "#ff7a3c"
+  ],
+  "material": "ember",
+  "fade": "shrink",
+  "lessMotion": "still"
+}

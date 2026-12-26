@@ -1,3 +1,5 @@
+import { lightLength, pointLimit } from '../frame/layout.ts'
+import { modernLightSlots } from '../frame/slots.ts'
 import {
   Break,
   Fn,
@@ -9,7 +11,6 @@ import {
   float,
   int,
   ivec2,
-  mat4,
   mix,
   smoothstep,
   textureLoad,
@@ -19,15 +20,15 @@ import {
 } from 'three/tsl'
 import type { ShaderContext, ShaderInput } from '@automataframework/core/render'
 import type { Node, TextureNode } from 'three/webgpu'
-import { rows, type Rows, type Pair, type Scalar, type Triple } from '../../shared/records.ts'
+import { rows, type Pair, type Scalar, type Triple } from '../../shared/records.ts'
 import { imageAt } from '../frame/frame.ts'
 
 export const shadowInputs: readonly ShaderInput[] = [
-  { name: 'lights', type: 'vec4', length: 21 + 2 * 256 + 32 },
+  { name: 'lights', type: 'vec4', length: lightLength(pointLimit) },
   { name: 'shadows', type: 'depth' },
 ] as const
 export const shadowData = (input: ShaderContext['input']) => ({
-  lights: rows(input, 'lights'),
+  lights: modernLightSlots(rows(input, 'lights')),
   shadows: imageAt(input, 'shadows'),
 })
 export type ShadowData = ReturnType<typeof shadowData>
@@ -62,15 +63,13 @@ function filtered(shadows: TextureNode, size: Scalar, origin: Pair, uv: Pair, re
   })
   return total.div(float(width.mul(width)))
 }
-const radiusAt = (lights: Rows, index: Index) => element(lights(2) as never, index) as unknown as Scalar
 function cascade({ lights, shadows }: ShadowData, index: Index, point: Triple, normal: Triple) {
-  const size = lights(3).y,
-    width = int(lights(3).z)
-  const texel = radiusAt(lights, index).mul(2).div(size)
-  const cosine = dot(normal, lights(0).xyz).clamp(0, 1)
+  const size = lights.shadowSize,
+    width = int(lights.filterWidth)
+  const texel = lights.cascadeRadius(index).mul(2).div(size)
+  const cosine = dot(normal, lights.sunDirection).clamp(0, 1)
   const slope = cosine.mul(cosine).oneMinus().max(0).sqrt()
-  const start = index.mul(4).add(4)
-  const view = mat4(lights(start), lights(start.add(1)), lights(start.add(2)), lights(start.add(3)))
+  const view = lights.cascadeView(index)
   const clip = view.mul(vec4(point.add(normal.mul(texel.mul(slope).mul(0.85))), 1)).toVar()
   const uv = clip.xy.mul(vec2(0.5, -0.5)).add(0.5)
   const reference = clip.z.sub(float(0.11).div(size)).toVar()
@@ -79,11 +78,11 @@ function cascade({ lights, shadows }: ShadowData, index: Index, point: Triple, n
 export const sunlight = (data: ShadowData, point: Triple, normal: Triple) =>
   Fn(() => {
     const { lights } = data
-    const range = distance(point, lights(20).xyz)
-    const count = int(lights(3).x)
+    const range = distance(point, lights.eye)
+    const count = int(lights.cascadeCount)
     const result = float(1).toVar()
     Loop(count, ({ i }) => {
-      const radius = radiusAt(lights, i)
+      const radius = lights.cascadeRadius(i)
       If(range.lessThan(radius), () => {
         const fade = smoothstep(radius.mul(0.88), radius, range)
         const current = cascade(data, i, point, normal)
@@ -102,7 +101,7 @@ export const localShadow = ({ lights, shadows }: ShadowData, delta: Triple, norm
   Fn(() => {
     const result = float(1).toVar()
     If(slot.greaterThanEqual(0), () => {
-      const size = lights(3).y,
+      const size = lights.shadowSize,
         step = float(8).div(size)
       const extent = delta.abs()
       const texel = step.mul(2).mul(extent.x.max(extent.y).max(extent.z))
@@ -118,7 +117,7 @@ export const localShadow = ({ lights, shadows }: ShadowData, delta: Triple, norm
         .oneMinus()
         .toVar()
       const tile = vec2(face, float(slot.mod(4))).toVar()
-      const layer = int(lights(3).x).add(slot.div(4)).toVar()
+      const layer = int(lights.cascadeCount).add(slot.div(4)).toVar()
       const faceSize = size.div(8)
       const origin = tileOrigin(shadows, size, layer).add(tile.mul(faceSize)).toVar()
       result.assign(filtered(shadows, faceSize, origin, uv, reference, int(3)))

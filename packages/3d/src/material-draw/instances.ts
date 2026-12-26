@@ -9,6 +9,7 @@ import { setInputs, type RenderOwner } from '@automataframework/core/render'
 import { batchStencil, stencilMesh, stencilOrder, geometryFor, clipTransform } from '../figure-draw/render/geometry.ts'
 import type { Batch3D } from '../geometry/batches.ts'
 import type { DrawList3D } from '../draw/list.ts'
+import { figureOffset } from '../shaders/shared/layout.ts'
 import { attachment } from '../geometry/attachment.ts'
 import { materialLibrary, type Custom } from './library.ts'
 import type { StencilState3D } from '../materials/material.ts'
@@ -16,30 +17,37 @@ import type { StencilState3D } from '../materials/material.ts'
 type Group = { custom: Custom; stencil?: StencilState3D | undefined; draws: Batch3D[] }
 const prepared = attachment<DrawList3D, Mesh[]>()
 
+const matrixColumns = 4
+const floatsPerColumn = 4
+const ownerOffset = matrixColumns * floatsPerColumn
+const ownerFloats = 1
+const baseStride = ownerOffset + ownerFloats
+const floatsPerBlock = 4
+
 function makeMesh(owner: RenderOwner, { custom, stencil, draws }: Group) {
   const geometry = new InstancedBufferGeometry()
   const base = geometryFor(draws[0]!.geometry, false, false)
   geometry.name = 'mesh'
   geometry.attributes = base.attributes
   geometry.instanceCount = draws.length
-  // Four clip columns, one picking id, then the shader's packed values.
-  const blocks = Math.ceil(custom.width / 4)
-  const stride = 17 + 4 * blocks
+  const blocks = Math.ceil(custom.width / floatsPerBlock)
+  const stride = baseStride + floatsPerBlock * blocks
   const data = new Float32Array(draws.length * stride)
   for (const [index, batch] of draws.entries()) {
     const offset = index * stride
     data.set(clipTransform(batch.uniforms, owner.renderer.coordinateSystem), offset)
-    data[offset + 16] = batch.uniforms[35]!
-    custom.pack(data, offset + 17, batch.instanceUniforms)
+    data[offset + ownerOffset] = batch.uniforms[figureOffset.owner]!
+    custom.pack(data, offset + baseStride, batch.instanceUniforms)
   }
   const program = owner.programs.program(custom.shader, {}, stencil ? { stencil } : {})
   const buffer = owner.buffer(custom.shader.name, 'instance', data, stride)
   const rows = new InstancedInterleavedBuffer(buffer.attribute.array, stride)
   const bind = (name: string, size: number, offset: number) =>
     geometry.setAttribute(name, new InterleavedBufferAttribute(rows, size, offset))
-  for (let index = 0; index < 4; index++) bind('clip' + index, 4, index * 4)
-  bind('pickId', 1, 16)
-  for (let index = 0; index < blocks; index++) bind('values' + index, 4, 17 + index * 4)
+  for (let index = 0; index < matrixColumns; index++) bind('clip' + index, floatsPerColumn, index * floatsPerColumn)
+  bind('pickId', ownerFloats, ownerOffset)
+  for (let index = 0; index < blocks; index++)
+    bind('values' + index, floatsPerBlock, baseStride + index * floatsPerBlock)
   const mesh = new Mesh(geometry, program.material)
   mesh.frustumCulled = false
   stencilMesh(mesh, stencil)

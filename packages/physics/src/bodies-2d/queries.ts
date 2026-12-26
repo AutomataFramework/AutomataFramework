@@ -10,13 +10,13 @@ import {
 } from '@automataframework/core'
 import Rapier from '@dimforge/rapier2d-deterministic-compat'
 import type { PhysicsSource } from '../shared/snapshot.ts'
-import { collisionGroups } from '../world/layers.ts'
+import { allCollisionLayers, collisionGroups } from '../world/layers.ts'
 import { liveWorld2D } from '../world-2d/world.ts'
 
 const still = Object.freeze({ x: 0, y: 0 })
 function* shapes(source: PhysicsSource, sensor: boolean, ask?: WorldAsk2D) {
   const live = liveWorld2D(source)
-  const mask = collisionGroups(live.layers, 'world', ask?.mask) & 0xffff
+  const mask = collisionGroups(live.layers, 'world', ask?.mask) & allCollisionLayers
   live.world.propagateModifiedBodyPositionsToColliders()
   for (const [key, handle] of live.colliders) {
     const collider = live.world.getCollider(handle)

@@ -15,7 +15,6 @@ const labels = {
   materials: 'material',
   lightings: 'lighting',
   lamps: 'lamp',
-  particles: 'particle effect',
   grades: 'grade',
   screens: 'screen',
   levels: 'level',
@@ -42,8 +41,6 @@ function references(data: Scene3D | EffectFile3D, lineOf: Locator, files: Readon
   if (data.kind === 'effects3D') {
     for (const kind of Object.keys(labels) as Kind[])
       for (const key of Object.keys(data[kind] ?? {})) add(data.id, [kind, key], key, kind)
-    for (const [key, value] of Object.entries(data.particles ?? {}))
-      add(key, ['particles', key, 'material'], value.material, 'materials')
     for (const [key, value] of Object.entries(data.levels ?? {})) {
       add(key, ['levels', key, 'grade'], value.grade, 'grades')
       add(key, ['levels', key, 'screen'], value.screen, 'screens')

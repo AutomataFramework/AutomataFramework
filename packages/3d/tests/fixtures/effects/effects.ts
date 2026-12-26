@@ -16,22 +16,6 @@ export const effects = effects3D({
     lantern: { kind: 'point', color: '#ffb060', strength: 1.4, radius: 6, flicker: 0.15 },
     beam: { kind: 'spot', color: '#fff4d6', strength: 2, radius: 12, cone: 28 },
   },
-  particles: {
-    sparks: {
-      count: 24,
-      life: 0.6,
-      size: 0.06,
-      speed: { least: 1.5, most: 3 },
-      spread: 35,
-      direction3D: { x: 0, y: 1, z: 0 },
-      gravity: -6,
-      colors: ['#ffd27a', '#ff7a3c'],
-      material: 'ember',
-      fade: 'shrink',
-      lessMotion: 'still',
-      seed: 7,
-    },
-  },
   grades: {
     dusk: { gain: '#ffe6cc', lift: '#0a1020', saturation: 0.9, contrast: 1.05 },
     dawn: { gain: '#fff2e0', saturation: 1.1 },

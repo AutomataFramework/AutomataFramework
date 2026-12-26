@@ -1,3 +1,4 @@
+import { figureOffset } from '../shaders/shared/layout.ts'
 import { compose3D, type Matrix4 } from '../geometry/matrix.ts'
 import type { Batch3D } from '../geometry/batches.ts'
 import type { Placement3D } from './surfaces.ts'
@@ -12,8 +13,8 @@ export function groupBoxes(projection: Matrix4) {
         placement.material,
         batch.shading,
         batch.bark,
-        ...batch.uniforms.slice(28, 30),
-        ...batch.uniforms.slice(36),
+        ...batch.uniforms.slice(figureOffset.sunWeight, figureOffset.cutout),
+        ...batch.uniforms.slice(figureOffset.sunDirection),
       ])
       let group = groups.get(key)
       // Display values blend in submission order.
@@ -37,12 +38,12 @@ export function groupBoxes(projection: Matrix4) {
             rows.set(matrix.subarray(axis * 4, axis * 4 + 3), offset)
             rows[offset + 3] = matrix[12 + axis]!
           }
-          rows.set(batch.uniforms.subarray(32, 36), index * 16 + 12)
+          rows.set(batch.uniforms.subarray(figureOffset.tint, figureOffset.sunDirection), index * 16 + 12)
         }
         first.instances = rows
         first.uniforms.set(projection)
-        first.uniforms.set(compose3D({ x: 0, y: 0, z: 0 }).subarray(0, 12), 16)
-        first.uniforms.fill(1, 32, 35)
+        first.uniforms.set(compose3D({ x: 0, y: 0, z: 0 }).subarray(0, 12), figureOffset.normals)
+        first.uniforms.fill(1, figureOffset.tint, figureOffset.owner)
       }
     },
   }

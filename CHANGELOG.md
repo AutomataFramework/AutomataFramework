@@ -7,7 +7,15 @@
 - Use `renderer.shared(picking).at(x, y)` in canvas CSS pixels. Pass a pane id for a pane-local pick. Shell controls and gizmos take priority over objects and ground.
 - The [cheatsheet](docs/cheatsheet.md) shows the mesh, image, ray and one-frame gizmo helpers. Editor rays use indirect mesh trees. Game rays and bakes keep their existing paths.
 
-<!-- Public API: ebeb5b8032151a1b3e7a6dddd6c640daa2144901a965051e9a7aa1a959710f7d -->
+<!-- Public API: b6eb668bd24e7be47e04ae14f0797222b878f03c3d6555f401ec2dc41a3a04b4 -->
+
+### A-28b - Walking links, obstacles and navigation meshes
+
+- Add a `navigationLink3D` to a sector for a jump, climb, ladder or portal. Give the two ends different positions within 0.5 metres of walkable ground. The builder writes `navigationLinks3D` beside the paths in `world.json`.
+- Give a moving scene object a `navigationObstacle3D` with a positive radius in metres. It can move without a new bake. `automata check` reports that agents will use links and obstacles in M4A and M4B.7.
+- Set `navigationMesh` to `true` in a [sector plan](docs/examples/navigation3D.json) to build `navigation-mesh.json`. Ship the baked file. In `@automataframework/build-3d`, pass the parsed file and two positions to `navigationPath3D`. Its status is `complete`, `partial` or `failed`.
+
+<!-- Public API: 1c3d5b7b211f4098db8f39d8664f3280fc4db6468a1130adea6f637f0619ad28 -->
 
 ### A-28a - Blend spaces, pose corrections and property tracks
 

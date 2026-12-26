@@ -10,6 +10,8 @@ Phases 2 and 3 are complete. [Gate 2](superpowers/audits/gate-2/README.md) passe
 
 Phase 4 has reached the `A-29` draft for meshes, images, rays, gizmos and pane picking. Continue in Spec A order after review.
 
+A-28b (#621) added [walking links, obstacles and optional navigation meshes](examples/navigation3D.json). Agents start using them in M4A and M4B.7.
+
 The A-25b draft stacks 2D cameras, planes, tilemaps and the layers pane on A-25j (#589). It waits for Gate 2 closeout and the A-25j merge.
 
 ## Before the refactor

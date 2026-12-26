@@ -208,6 +208,9 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Learn that the player's path leads nowhere. | `packages/tools/tests/features/check/game.test.ts` | "check reports the player path "%s"" |
 | Learn that old saves need a step for a trait. | `packages/tools/tests/features/check/game.test.ts` | "check records which traits need others, and asks for a world step when one starts to need more" |
 | Add an event from a package of your own. | `tests/consumers/packed.test.ts` | "the installed extension earns one point per tick, hears its own event, and replays to the same hash" |
+| Draw a layer from an installed extension and switch it off. | `tests/consumers/packed.test.ts` | "the packed 3D frame traces the sky node and filter and toggles only the stars" |
+| Build an extension’s files before checking, exporting and previewing a game. | `tests/consumers/packed.test.ts` | "full builds precede check and export, and dev watches inputs without rebuilding its own output" |
+| Find the same extension command from the terminal and MCP. | `tests/consumers/packed.test.ts` | "CLI and MCP discover and remove the command together and export lists the contributed target" |
 
 ## Scenes, tweens and timelines
 

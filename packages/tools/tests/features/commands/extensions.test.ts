@@ -3,7 +3,7 @@ import { createRequire } from 'node:module'
 import { unzipSync } from 'fflate'
 import { expect, test } from 'bun:test'
 import { cpSync, readFileSync, rmSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { networkInterfaces } from 'node:os'
 import { pathToFileURL } from 'node:url'
 import { type Manifest, type ReferenceGraph } from '@automataframework/core'
@@ -19,6 +19,7 @@ test('discovery reads a named package and local flags without executing them and
   const { cwd, read, write, add, project } = fixture()
   const external = '@test/outside'
   cpSync('tests/fixtures/external-extension', join(cwd, 'node_modules', external), { recursive: true })
+  cpSync(dirname(require.resolve('zod/package.json')), join(cwd, 'node_modules/zod'), { recursive: true })
   add({ ...description('hidden'), files: { module: 'never.ts' } })
   write('extensions/hidden/never.ts', 'throw Error("not loaded")')
   expect([...discover(cwd).keys()]).toEqual(['./hidden'])

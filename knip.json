@@ -7,9 +7,14 @@
         "examples/lit2d/src/main.ts",
         "tests/**/*.test.ts",
         "tests/consumers/*/game.ts",
-        "tests/fixtures/external-extension/*.ts"
+        "tests/consumers/frame.ts"
       ],
       "project": ["scripts/**/*.ts", "tests/**/*.ts", "examples/**/*.ts"]
+    },
+    "tests/fixtures/external-extension": {
+      "entry": ["*.ts"],
+      "project": ["*.ts"],
+      "ignoreDependencies": ["@automataframework/shell", "vite"]
     },
     "packages/*": {
       "entry": ["src/index.ts", "src/bin.ts", "tests/**/*.test.ts", "tests/**/*.spec.ts"],

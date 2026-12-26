@@ -148,7 +148,10 @@ describe('the other root tests run for the packages they check', () => {
     )
   })
 
-  test('packed consumers run for core, 2d and 3d and what those reach, not for the rest', () => {
+  test('packed consumers run for all installed packages and the game template', () => {
+    expect(select(input(['packages/create-automata/template/public/automata.json'])).files).toContain(
+      'tests/consumers/packed.test.ts',
+    )
     for (const [name, runs] of [
       ['core', true],
       ['2d', true],
@@ -156,7 +159,10 @@ describe('the other root tests run for the packages they check', () => {
       ['worlds', false],
       ['examples-3d', false],
       ['create-automata', false],
-      ['tools', false],
+      ['tools', true],
+      ['shell', true],
+      ['art', true],
+      ['extensions', true],
     ] as const) {
       const chosen = select(input([`packages/${name}/src/index.ts`])).files
       expect(chosen.includes('tests/consumers/packed.test.ts'), name).toBe(runs)

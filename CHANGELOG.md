@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-27b · Pace a game and change its music
+
+- Set `pacing` on the director to raise a quality on events and let it fall over time. Use `stayTicks` to hold a band and `restTicks` to ignore raises after a peak.
+- Pass a [music file](docs/examples/music.json) as `music` to `directorModule`. A phase can override the state requested by a sequence or `playMusic`. Set `resume: true` to return to the last playback position.
+- Set `fadeSeconds` on a call, an incoming state or the file, in that order of priority. Zero cuts immediately. The default is 1.5 seconds.
+
+<!-- Public API: 79134188cec4e1aba5187254fffed89cea3fe0916b91aca236c595e346c6f291 -->
+
 ### A-27a · Direct a game
 
 - Use `directorModule` from `@automataframework/extensions/director` to run [story phases](docs/examples/director.json) and [mission beats](docs/examples/mission.json). A rule or sequence can request a phase. Saves keep pending requests and remember which conditions already held.

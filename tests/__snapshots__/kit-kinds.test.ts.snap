@@ -36,6 +36,17 @@ exports[`mission keeps its public example and editor fields 1`] = `
 ]
 `;
 
+exports[`music keeps its public example and editor fields 1`] = `
+[
+  "format",
+  "id",
+  "uid",
+  "kind",
+  "fadeSeconds",
+  "states",
+]
+`;
+
 exports[`schedule keeps its public example and editor fields 1`] = `
 [
   "format",

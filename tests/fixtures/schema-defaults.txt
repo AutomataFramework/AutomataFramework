@@ -267,6 +267,7 @@ movement3D.movement.slopeLimit = 45
 movement3D.movement.speed = 5
 movement3D.movement.sprint = 1.5
 movement3D.movement.turnRate = 720
+music.fadeSeconds = 1.5
 physics2D.format = 1
 physics2D.id = "physics"
 physics2D.kind = "physics2D"

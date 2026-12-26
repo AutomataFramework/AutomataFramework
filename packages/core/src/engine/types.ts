@@ -205,7 +205,9 @@ export type Systems<GameState = unknown> = LegacySystems<GameState, Simulation<G
   onPrepare?: SystemList<PrepareSystem<GameState>>
   onDraw?: SystemList<DrawSystem>
 }
+type MusicRequest = (simulation: Simulation, state: string, options: { fadeSeconds?: number; resume?: boolean }) => void
 export type Module = {
+  readonly requestMusic?: MusicRequest | undefined
   readonly camera2D?: CameraDirector | undefined
   readonly camera3D?: CameraDirector | undefined
   readonly offers?: {
@@ -241,12 +243,10 @@ export type Engine = {
   build(options?: Partial<Pick<LoadContext, 'read' | 'signal'>> & { content?: ContentSet | null }): Promise<BuiltEngine>
 }
 export type BuiltEngine = { readonly plan: EnginePlan; readonly content: ContentSet }
-export type EnginePlan = {
+export type EnginePlan = Pick<Module, 'camera2D' | 'camera3D' | 'requestMusic'> & {
   readonly id: string
   readonly version: number
   readonly actions: ReadonlyMap<string, GameAction>
-  readonly camera2D?: CameraDirector | undefined
-  readonly camera3D?: CameraDirector | undefined
   readonly moduleNames: readonly string[]
   readonly order: Readonly<Record<ScheduleName, readonly string[]>>
   readonly kinds: ReadonlyMap<string, ContentKind>

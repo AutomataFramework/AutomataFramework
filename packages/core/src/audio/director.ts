@@ -1,3 +1,4 @@
+import type { TrackOptions } from '../requests/queue.ts'
 import { clamp } from '../numbers/numbers.ts'
 /** How long music or background sound takes to fade in or out, in seconds. */
 export const fadeSeconds = 1.5
@@ -14,11 +15,6 @@ export function fadeLevel(from: number, to: number, progress: number): number {
   return Math.sin(start + (end - start) * clamp(progress))
 }
 
-export type TrackOptions = {
-  /** Start where the track had got to when it last stopped or faded out, instead of from its beginning. */
-  resume?: boolean
-}
-
 /** What the page must do to carry out a decision: start a track, ramp its own volume, or stop it. */
 export type Order =
   | { start: string; offset: number; at: number }
@@ -26,7 +22,8 @@ export type Order =
   | { stop: string }
 
 type Track = {
-  /** A fade, from one level to another, starting at `at` and taking `fadeSeconds`. */
+  /** Seconds for this ramp, including zero for a cut. */
+  duration: number
   from: number
   to: number
   at: number
@@ -47,25 +44,29 @@ export function createDirector(lengthOf: (id: string) => number) {
   const places = new Map<string, number>()
 
   const levelOf = (track: Track, now: number): number => {
-    return fadeLevel(track.from, track.to, (now - track.at) / fadeSeconds)
+    return track.duration === 0 ? track.to : fadeLevel(track.from, track.to, (now - track.at) / track.duration)
   }
   const placeOf = (id: string, track: Track, now: number): number => {
     const length = lengthOf(id)
     const place = track.offset + now - track.began
     return length > 0 ? place % length : place
   }
-  const fade = (id: string, track: Track, to: number, now: number): Order => {
+  const fade = (id: string, track: Track, to: number, now: number, duration: number): Order => {
     track.from = levelOf(track, now)
     track.to = to
     track.at = now
-    return { fade: id, from: track.from, to, at: now, until: now + fadeSeconds }
+    track.duration = duration
+    return { fade: id, from: track.from, to, at: now, until: now + duration }
   }
-  const fadeOutAll = (now: number, but?: string): Order[] => {
+  const fadeOutAll = (now: number, duration: number, but?: string): Order[] => {
     const orders: Order[] = []
     for (const [id, track] of tracks) {
-      if (id === but || track.to === 0) continue
-      places.set(id, placeOf(id, track, now))
-      orders.push(fade(id, track, 0, now))
+      if (id === but) continue
+      if (track.to !== 0) places.set(id, placeOf(id, track, now))
+      if (duration === 0) {
+        tracks.delete(id)
+        orders.push({ stop: id })
+      } else if (track.to !== 0) orders.push(fade(id, track, 0, now, duration))
     }
     return orders
   }
@@ -73,7 +74,7 @@ export function createDirector(lengthOf: (id: string) => number) {
   const settle = (now: number): Order[] => {
     const orders: Order[] = []
     for (const [id, track] of tracks) {
-      if (track.to === 0 && now - track.at >= fadeSeconds) {
+      if (track.to === 0 && now - track.at >= track.duration) {
         tracks.delete(id)
         orders.push({ stop: id })
       }
@@ -87,16 +88,17 @@ export function createDirector(lengthOf: (id: string) => number) {
       const orders = settle(now)
       const there = tracks.get(id)
       if (there?.to === 1) return orders
-      orders.push(...fadeOutAll(now, id))
-      if (there) return [...orders, fade(id, there, 1, now)]
+      const duration = options.fadeSeconds ?? fadeSeconds
+      orders.push(...fadeOutAll(now, duration, id))
+      if (there) return [...orders, fade(id, there, 1, now, duration)]
       const offset = options.resume === true ? (places.get(id) ?? 0) : 0
-      const track: Track = { from: 0, to: 0, at: now, began: now, offset }
+      const track: Track = { duration, from: 0, to: 0, at: now, began: now, offset }
       tracks.set(id, track)
-      return [...orders, { start: id, offset, at: now }, fade(id, track, 1, now)]
+      return [...orders, { start: id, offset, at: now }, fade(id, track, 1, now, duration)]
     },
     /** Fades out whatever plays. */
     stop(now: number): Order[] {
-      return [...settle(now), ...fadeOutAll(now)]
+      return [...settle(now), ...fadeOutAll(now, fadeSeconds)]
     },
     settle,
     /** Each track still heard, with its own level from 0 to 1, in the order they started. */

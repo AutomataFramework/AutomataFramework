@@ -421,6 +421,11 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Replay phase changes when input arrives late | `packages/extensions/tests/features/director/director.test.ts` | "late input rolls back the phase and the seen list to the same result as straight play" |
 | Share a schedule across brains | `packages/extensions/tests/features/director/director.test.ts` | "a sequence requests the phase, and mission goals and shared schedules use the same facts" |
 | Inspect each failed condition | `packages/core/tests/features/rules/branches.test.ts` | "a failed rule traces later conditions and every member of nested groups" |
+| Hold a pacing band and rest after a peak | `packages/extensions/tests/features/director/pacing-music.test.ts` | "a band holds across crossings and peak rest suppresses hits even after a load" |
+| Roll back pacing after late input | `packages/extensions/tests/features/director/pacing-music.test.ts` | "a late hit rolls back tension, band actions and rest to straight play" |
+| Hear phase music before a saved request | `packages/extensions/tests/features/director/pacing-music.test.ts` | "the nearest phase wins until it releases the saved request and its layer gains" |
+| Crossfade and resume music in a sequence | `packages/extensions/tests/journeys/director.spec.ts` | "a director sequence crossfades layers and resumes the previous music state at its audio offset" |
+| Check music and pacing references | `packages/tools/tests/features/check/director.test.ts` | "check locates missing music states, sounds and numeric qualities in phases, bands and calls" |
 | Check mission and schedule references | `packages/tools/tests/features/check/director.test.ts` | "check reports unknown ranges inside groups, goals, sequences, schedules and phase requests" |
 | Resume a scene from a surviving checkpoint | `packages/extensions/tests/features/sequences/director.test.ts` | "a missing saved step resumes at its checkpoint or at the beginning" |
 | Keep a protected choice open while Skip is held | `packages/extensions/tests/journeys/director.spec.ts` | "a held skip cannot answer a protected question before or after loading" |

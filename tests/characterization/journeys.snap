@@ -429,6 +429,7 @@
   "examples-3d/world/tests/sustained.spec.ts / tablet-portrait medium / sustained play in world",
   "examples-3d/world/tests/world.spec.ts / RST-19, RST-67, RST-68 cross the harbour and return on webgl2",
   "examples-3d/world/tests/world.spec.ts / RST-19, RST-67, RST-68 cross the harbour and return on webgpu",
+  "extensions/tests/journeys/director.spec.ts / a director sequence crossfades layers and resumes the previous music state at its audio offset",
   "extensions/tests/journeys/director.spec.ts / a held skip cannot answer a protected question before or after loading",
   "extensions/tests/journeys/director.spec.ts / the river mission returns home with the same hash after loading in Chromium",
   "physics/tests/journeys/physics.spec.ts / a stack on a tilemap replays and rolls back to the Node hash",

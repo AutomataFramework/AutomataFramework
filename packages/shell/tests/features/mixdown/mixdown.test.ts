@@ -116,3 +116,19 @@ test('CAM-52 mixDown routes only off-centre sources through a stereo panner', as
     }
   }
 })
+
+const river = (gain: number): Ask => ({
+  track: 'music',
+  id: 'river',
+  options: { layers: [{ sound: 'waves', gain }], resume: true, fadeSeconds: 3 },
+})
+
+test('a replay mixes the changing layers, cut and resumed positions of a music state', () => {
+  const cut: Ask = { track: 'music', id: 'storm', options: { fadeSeconds: 0 } }
+  const plan = soundPlan([[river(0)], [river(0.5)], [cut], [river(1)]], levels)
+  expect(plan).toMatchObject([
+    { id: 'waves', gains: [{ gain: 0 }, { gain: 0.5 }], fadeOutSeconds: 0 },
+    { id: 'storm', fadeIn: false, fadeOutSeconds: 3 },
+    { id: 'waves', offset: plan[0]!.stop, fadeInSeconds: 3 },
+  ])
+})

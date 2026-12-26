@@ -51,5 +51,8 @@ export function phasePlan({ phases }: DirectorFile, read: (simulation: Simulatio
     machine.replace(stack, next, undefined)
     for (const row of entering.toReversed()) turn.run(row.enter ?? [])
   }
-  return { ask, update }
+  function music(id: string) {
+    return ancestors(id).find((row) => row.music)?.music
+  }
+  return { ask, update, music }
 }

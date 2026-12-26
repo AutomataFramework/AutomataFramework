@@ -28,6 +28,7 @@ import {
   sequenceKind,
   directorKind,
   missionKind,
+  musicKind,
   scheduleKind,
 } from './lib/content-kinds.ts'
 import { kindOf, text } from './lib/content-files.ts'
@@ -41,7 +42,7 @@ test('the public sequence keeps stable step ids and exposes its editor fields', 
   expect(shape?.properties?.holdControls).toMatchSnapshot()
   expect(value.steps.map((step) => step.id)).toEqual(['cross', 'safe', 'arrival'])
 })
-for (const definition of [directorKind, missionKind, scheduleKind, coreKinds.worldState]) {
+for (const definition of [directorKind, missionKind, musicKind, scheduleKind, coreKinds.worldState]) {
   test(definition.name + ' keeps its public example and editor fields', () => {
     const source = example(definition.name)
     const value = contentValue(kindOf(definition.name), JSON.parse(source))

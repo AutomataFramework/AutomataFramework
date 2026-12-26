@@ -34,6 +34,9 @@ import { createSequenceRunner, type SequenceData } from '../sequences/runner.ts'
 import type { DialogueFile } from '../talk/schema.ts'
 import type { SequenceFile } from '../sequence-content/sequence-actions-schema.ts'
 import { phasePlan, type PhaseState, type StoryTurn } from './phases.ts'
+import { musicKind, type MusicFile } from '../director-content/music.ts'
+import { pacingPlan, type PacingState } from './pacing.ts'
+import { musicPlan, type MusicState } from './music.ts'
 import { advanceMission, type MissionState } from './missions.ts'
 
 type View = Simulation | SimulationView
@@ -42,9 +45,10 @@ export type GameDirector = {
   tension(simulation: View): number
   goals(simulation: View): readonly { id: string; status: GoalStatus }[]
 }
-type DirectorState = PhaseState & { missions: Record<string, MissionState>; brains: Brains }
+type DirectorState = PhaseState & PacingState & MusicState & { missions: Record<string, MissionState>; brains: Brains }
 export type DirectorFiles = {
   director: DirectorFile
+  music?: MusicFile | readonly MusicFile[]
   worldState?: WorldStateFile
   rules?: readonly RulesFile[]
   missions?: readonly MissionFile[]
@@ -78,9 +82,14 @@ export function directorModule(files: DirectorFiles): DirectorModule {
     save: (value) => value as Json,
     load: (value) => value as DirectorState,
   })
-  const phases = phasePlan(director, (simulation) => simulation.shared(state))
+  const read = (simulation: Simulation) => simulation.shared(state)
+  const phases = phasePlan(director, read)
+  const scores = files.music ?? []
+  const music = musicPlan('kind' in scores ? [scores] : scores, read)
   const rules = createRuleManager<SequenceData>(files.worldState)
+  const pace = director.pacing && pacingPlan(director.pacing, rules, read)
   rules.registerGameAction(phases.ask)
+  rules.registerGameAction(music.change)
   rules.registerTrigger('tick')
   registerGoalActions(rules, goals)
   const sequences = createSequenceRunner(rules, files.sequences ?? [], files.dialogues)
@@ -116,14 +125,26 @@ export function directorModule(files: DirectorFiles): DirectorModule {
       const near = distance !== undefined && distance <= brain.near.steps * brain.near.stepSize
       brains.update(simulation, own.brains[brain.id]!, brain, memory, subject, near)
     }
+    pace?.(own, memory, turn)
+    music.update(simulation, own, memory, phases.music(own.stack[0]!))
   }
   const module: Module = {
+    requestMusic: music.request,
     name: 'director',
     build(engine) {
       sequences.build(engine)
       engine
-        .shared(state)
-        .kinds(directorKind, missionKind, scheduleKind, brainKind, worldStateKind, goalsKind, coreKinds.rules)
+        .shared(state, music.fade)
+        .kinds(
+          directorKind,
+          musicKind,
+          missionKind,
+          scheduleKind,
+          brainKind,
+          worldStateKind,
+          goalsKind,
+          coreKinds.rules,
+        )
         .systems({ onTick: [update] })
     },
   }

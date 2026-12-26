@@ -1,10 +1,12 @@
+import { previousModel, probeSlots, splatSky, splatTransmission } from './slots.ts'
+import { figureModel, figureNormals, figureTint, figureOpacity } from '../../shared/slots.ts'
 import { instance } from '../../shared/instances.ts'
 import { panelOffset } from '../../shared/cloth.ts'
 import { attribute, float, length, mat3, normalize, varying, vec3, vec4 } from 'three/tsl'
 import type { UniformArrayNode } from 'three/webgpu'
 import type { ShaderContext, ShaderInput, ShaderSource } from '@automataframework/core/render'
 import { boneRows, skinMatrix } from '../../shared/skin.ts'
-import { matrixAt, type Rows, type Triple } from '../../shared/records.ts'
+import type { Rows, Triple } from '../../shared/records.ts'
 import { imageAt, pictures } from '../frame/frame.ts'
 import { modernLighting, illuminateModern } from '../lighting/light.ts'
 import { shadowResult, forwardInputs, lightLimit, projection, surfaceResult } from '../forward/surface.ts'
@@ -28,12 +30,12 @@ export function pose(context: ShaderContext, splat: boolean) {
   const matrix = skin('boneRows')
   const delta = panelOffset(input, splat)
   const box = instance(choice)
-  const model = box ? box.model : matrixAt(draw, 20)
+  const model = box ? box.model : figureModel(draw)
   const place = vec4(attribute<'vec3'>(splat ? 'centre' : 'position', 'vec3'), 1)
   const world = box ? model.mul(place) : model.mul(matrix.mul(place).add(vec4(delta, 0)))
-  const prior = !box && choice.features.includes('HDR') ? matrixAt(draw, 28).mul(skin('priorRows')).mul(place) : world
+  const prior = !box && choice.features.includes('HDR') ? previousModel(draw).mul(skin('priorRows')).mul(place) : world
   const view = projection(context, data)
-  const normals = box ? box.normals : mat3(draw(4).xyz, draw(5).xyz, draw(6).xyz).mul(mat3(matrix))
+  const normals = box ? box.normals : figureNormals(draw).mul(mat3(matrix))
   return {
     data,
     box,
@@ -47,14 +49,13 @@ export function pose(context: ShaderContext, splat: boolean) {
 
 export function probeLight(draw: Rows, axis: Triple) {
   const { x, y, z } = axis.div(length(axis).max(0.000001))
-  const first = draw(12).rgb.mul(y).add(draw(13).rgb.mul(z)).add(draw(14).rgb.mul(x))
-  const second = draw(15).rgb.mul(x).mul(y).add(draw(16).rgb.mul(y).mul(z)).add(draw(19).rgb.mul(x).mul(z))
-  const polar = draw(18).rgb.mul(0.31539156).mul(z.mul(z).mul(3).sub(1))
-  const equator = draw(7)
-    .rgb.mul(0.54627422)
-    .mul(x.mul(x).sub(y.mul(y)))
-  const ambient = draw(11)
-    .rgb.mul(0.28209479)
+  const probe = probeSlots(draw)
+  const first = probe.linearY.mul(y).add(probe.linearZ.mul(z)).add(probe.linearX.mul(x))
+  const second = probe.crossXY.mul(x).mul(y).add(probe.crossYZ.mul(y).mul(z)).add(probe.crossXZ.mul(x).mul(z))
+  const polar = probe.polar.mul(0.31539156).mul(z.mul(z).mul(3).sub(1))
+  const equator = probe.equator.mul(0.54627422).mul(x.mul(x).sub(y.mul(y)))
+  const ambient = probe.constant
+    .mul(0.28209479)
     .add(first.mul(0.48860251))
     .add(second.mul(1.09254843))
     .add(polar)
@@ -72,8 +73,15 @@ export function figureResult(
     { draw, lights } = data
   const normal = normalize(axis)
   if (context.choice.features.includes('UNLIT'))
-    return surfaceResult(context, data, { point, prior, normal, rough: float(0), colour: base, alpha: draw(10).w })
-  const sky = splat ? draw(11).w : float(0)
+    return surfaceResult(context, data, {
+      point,
+      prior,
+      normal,
+      rough: float(0),
+      colour: base,
+      alpha: figureOpacity(draw),
+    })
+  const sky = splat ? splatSky(draw) : float(0)
   const lit = illuminateModern(data, {
     point,
     normal,
@@ -81,15 +89,17 @@ export function figureResult(
     ambient: probeLight(draw, axis),
     sky,
   })
-  const through = base.mul(draw(12).w).mul(normal.y.negate().max(0)).mul(lights(20).w)
-  const rough = splat ? draw(12).w.greaterThan(0).select(float(0), float(0.52)) : float(0.52)
+  const colour = splat
+    ? lit.add(base.mul(splatTransmission(draw)).mul(normal.y.negate().max(0)).mul(lights.ambientStrength))
+    : lit
+  const rough = splat ? splatTransmission(draw).greaterThan(0).select(float(0), float(0.52)) : float(0.52)
   return surfaceResult(context, data, {
     point,
     prior,
     normal,
     rough,
-    colour: splat ? lit.add(through) : lit,
-    alpha: draw(10).w,
+    colour,
+    alpha: figureOpacity(draw),
   })
 }
 export const modernMesh: ShaderSource = {
@@ -103,7 +113,7 @@ export const modernMesh: ShaderSource = {
     if (context.choice.features.includes('DEPTH_ONLY')) return shadowResult(position)
     const axis = varying(normals.mul(attribute<'vec3'>('normal', 'vec3')))
     const uv = varying(attribute<'vec2'>('coordinates', 'vec2'))
-    const pigment = varying(box ? box.tint : attribute<'vec3'>('tint', 'vec3').mul(data.draw(8).rgb))
+    const pigment = varying(box ? box.tint : attribute<'vec3'>('tint', 'vec3').mul(figureTint(data.draw)))
     const base = imageAt(context.input, 'picture').sample(uv).rgb.mul(pigment)
     const result = figureResult(context, vertex, axis, base, false)
     if (box) return { position, ...result, outputs: { ...result.outputs, ...box.outputs } }

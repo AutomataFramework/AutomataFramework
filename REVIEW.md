@@ -5,6 +5,7 @@ independently of the implementation summary.
 
 ## Evidence
 
+- Use named uniform-slot accessors in TSL shaders instead of raw numeric row indices.
 - Do not hardcode customizable things. Check that callers can supply palettes, themes, tuning tables and
   asset presets as data or files. Reject personal defaults in public packages.
 - Under any `src/` in `packages/`, keep relative imports inside their package and use public entries for

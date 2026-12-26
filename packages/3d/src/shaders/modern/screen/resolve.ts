@@ -80,7 +80,7 @@ export const modernTemporal: ShaderSource = {
       const colour = last.clamp(centre.rgb.min(mean.sub(spread)), centre.rgb.max(mean.add(spread)))
       const weight = exp(length(motion).mul(-12)).mul(0.87)
       return onScreen(prior)
-        .and(frame(input)(6).y.notEqual(0))
+        .and(frame(input).hasPreviousFrame.notEqual(0))
         .select(vec4(mix(centre.rgb, colour, weight), 1), centre)
     })(),
   }),

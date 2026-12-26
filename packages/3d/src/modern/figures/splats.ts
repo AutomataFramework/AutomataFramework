@@ -28,7 +28,8 @@ export function figures3D(settings: ModernSettings3D, bindProbes = settings.bind
     const data = figureData3D(batch, frame.projection, root, settings, opacity, bindProbes)
 
     const cards = spriteBatch.get(batch)
-    if (cards)
+    if (cards) {
+      data.set(cards.projection)
       return {
         batch,
         vertices: geometry.vertices,
@@ -37,6 +38,7 @@ export function figures3D(settings: ModernSettings3D, bindProbes = settings.bind
         image: albedo(batch.picture),
         blend: cards.blend,
       }
+    }
     if (splat && !batch.joints) {
       data[47] = settings.splatSky ?? 0
       data[51] = 0.8 * data[47]!

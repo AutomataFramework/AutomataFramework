@@ -18,7 +18,17 @@ export type QuadPicture = {
 }
 
 export type Quad = {
-  layer?: { order: number; depth: number; haze?: readonly number[] } | undefined
+  options?: import('../../view/quad.ts').QuadOptions | undefined
+  layer?:
+    | {
+        parallax?: number
+        castsShadow?: boolean
+        receivesLight?: boolean
+        order: number
+        depth: number
+        haze?: readonly number[]
+      }
+    | undefined
   picture: QuadPicture
   cutout: number
   order: number

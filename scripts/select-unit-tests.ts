@@ -35,6 +35,7 @@ export const rootReads: Record<string, readonly string[] | '*'> = {
   'tests/consumers/packed.test.ts': ['core', '2d', '3d'],
   'tests/lib/chromium-3d.test.ts': '*',
   'tests/looks/look.test.ts': ['sample-3d'],
+  'tests/looks/modules.test.ts': ['2d', '3d'],
   'tests/looks/node-import.test.ts': ['create-automata', 'examples-3d', 'sample-3d'],
   'tests/looks/one-look.test.ts': ['examples-3d'],
   'tests/scripts/browser-times.test.ts': [],

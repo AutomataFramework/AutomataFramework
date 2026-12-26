@@ -71,17 +71,20 @@ export function figureColour(
   bark: boolean,
   unlit: boolean,
   finish?: ReturnType<typeof import('../../shared/sprite.ts').spriteFinish>,
+  orthographic = false,
 ) {
   const { draw } = data
   const figure = figureSlots(draw)
   const air = atmosphereSlots(draw)
+  // Parallel rays meet the eye plane directly above each point of the stage.
+  const eye = orthographic ? vec3(world.xy, air.eye.z) : air.eye
   Discard(air.ditherFade.greaterThan(bayerThreshold(screenCoordinate.xy)))
-  if (unlit) return vec4(vintageGrade(pigment, world, air.eye, air.fog, air.lowSun), figureOpacity(draw))
+  if (unlit) return vec4(vintageGrade(pigment, world, eye, air.fog, air.lowSun), figureOpacity(draw))
   const normal = unitDirection(axis).toVar()
   const light = illuminate(data, world, normal, figureAmbient(draw, normal), figure.sunWeight).add(figure.glow)
   const lit = (finish ? light.mul(finish.pigment).add(finish.emission) : light.mul(pigment)).toVar()
   const colour = bark ? figure.bark.greaterThan(0).select(barkGrain(lit, world), lit) : lit
-  return vec4(vintageGrade(colour, world, air.eye, air.fog, air.lowSun), figureOpacity(draw))
+  return vec4(vintageGrade(colour, world, eye, air.fog, air.lowSun), figureOpacity(draw))
 }
 export const vintageMesh: ShaderSource = {
   name: 'vintage mesh',

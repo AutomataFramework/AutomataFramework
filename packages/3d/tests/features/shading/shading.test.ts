@@ -128,7 +128,14 @@ test('K-59 preserves the 22 preset files and every A-24d program hash', () => {
   for (const name of names) files.update(readFileSync(folder + name, 'utf8').replaceAll('\r\n', '\n'))
   expect(files.digest('hex')).toBe('d0f997dafead747a892bf1b8c6bffe2c321409ca8c05319a8ddf31d3cd23ba63')
   const records = JSON.parse(readFileSync('tests/characterization/shaders-a-24d.snap', 'utf8')) as string[]
-  const previous = records.filter((row) => !/ \| (plain|vintage|modern) sprite \| /.test(row))
+  const inherited = records.filter(
+    (row) => !/ \| palette snap \||ORTHOGRAPHIC| \| quadCard \| .*?(HAZE|DEPTH) \|/.test(row),
+  )
+  expect(inherited).toHaveLength(513)
+  expect(createHash('sha256').update(inherited.join('\n')).digest('hex')).toBe(
+    '724a4f5c32f0a6c23fd8644a927495d3e56915040d9a81161f06683e5c98a594',
+  )
+  const previous = inherited.filter((row) => !/ \| (plain|vintage|modern) sprite \| /.test(row))
   expect(previous).toHaveLength(401)
   expect(createHash('sha256').update(previous.join('\n')).digest('hex')).toBe(
     '767748fc76fde5082b8dda29f0b19dfcb748c922308b5a2be03b60097a95e277',

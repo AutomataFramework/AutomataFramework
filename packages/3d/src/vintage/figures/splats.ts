@@ -19,7 +19,8 @@ export function figures3D(settings: VintageSettings3D) {
     const data = figureData3D(batch, frame.projection, root, settings, settings.ditherFades ? 1 : opacity)
     data[38] = settings.ditherFades ? 1 - opacity : 0
     const cards = spriteBatch.get(batch)
-    if (cards)
+    if (cards) {
+      data.set(cards.projection)
       return {
         batch,
         vertices: geometry.vertices,
@@ -28,6 +29,7 @@ export function figures3D(settings: VintageSettings3D) {
         image: batch.picture,
         blend: cards.blend,
       }
+    }
     if (batch.joints && opacity === 1 && !splat) data[43] = 0
     const matrix = frame.projection
     const depth = matrix[3]! * root.x + matrix[7]! * root.y + matrix[11]! * root.z + matrix[15]!

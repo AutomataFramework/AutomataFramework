@@ -1,7 +1,8 @@
 import type { ScreenFilter, FilterEntry, ShaderModule } from '@automataframework/core'
 import {
-  shaderKind,
   coreKinds,
+  stageCards2D,
+  type Shading,
   type Module,
   type Place,
   type SimulationView,
@@ -25,6 +26,7 @@ import {
   uncoveredView2D,
   type Stage2D,
 } from '../renderer/renderer.ts'
+import { connectCards, stageLights } from './cards.ts'
 import { gameArea, sortLayers, stageUnits } from '../camera/projection.ts'
 import { cameraForFrame, cameraRig2D, cameraState2D, between } from '../camera/rig.ts'
 import { cameras2D } from '../scene/cameras.ts'
@@ -45,6 +47,7 @@ const place = (element: HTMLElement, at: Rectangle): void => {
 }
 
 export type ModuleOptions2D = {
+  shading?: Shading
   shaders?: readonly ShaderModule[]
   filters?: readonly ScreenFilter[]
   filterList?: readonly FilterEntry[]
@@ -74,12 +77,13 @@ export function module2D(options: ModuleOptions2D = {}): Module {
           scene2D,
           cameras2D,
           tilemap2D,
+          coreKinds.palette,
           coreKinds.pipelines,
           coreKinds.clip2D,
-          ...(names.length ? [shaderKind(names)] : []),
+          ...(names.length ? [coreKinds.shader] : []),
         )
         .traits(sprite2D, shape2D, label2D, spriteStyle2D, plane2D)
-        .shared(stage2D, cameraState2D, tileBlocks, ...(subjects?.keys ?? []))
+        .shared(stage2D, stageCards2D, cameraState2D, tileBlocks, ...(subjects?.keys ?? []))
         .subjects(...(subjects ? [subjects.finder] : []))
         .systems({
           onTick: scene ? [group('camera 2D', [follow], { phase: 'late' })] : [],
@@ -109,6 +113,7 @@ function prepare(simulation: SimulationView, renderer: Renderer, id?: string) {
   const scene = id ? simulation.content(scene2D, id) : undefined
   if (live.planes.scene !== scene) live.planes = sortLayers(scene)
   live.layer = live.planes.player
+  if (!live.composed && scene?.filters) live.cards.list(scene.filters as unknown as readonly FilterEntry[])
   const source = { simulation, settings: scene?.camera }
   const camera = readCamera(source)
   const from = camera && renderer.previous(source, readCamera, 'camera2D')
@@ -116,6 +121,7 @@ function prepare(simulation: SimulationView, renderer: Renderer, id?: string) {
     from && camera && renderer.tickProgress < 1 && !simulation.shared(cameraState2D).rig.cut
       ? between(from, camera, renderer.tickProgress)
       : camera
+  if (scene) live.lights = stageLights(renderer, simulation)
   for (const map of scene?.tilemaps ?? []) drawTilemap2D(renderer, map)
 }
 
@@ -130,7 +136,15 @@ async function open(renderer: Renderer, options: ModuleOptions2D, units: ReturnT
   canvas.style.touchAction = 'none'
   canvas.style.imageRendering = pixelArt ? 'pixelated' : 'auto'
   const live = await startRenderer(renderer, { canvas, width, height, pixelArt })
-  if (options.filters?.length) live.cards.configure(options.filters, options.filterList)
+  live.shading = options.shading ?? 'unlit'
+  if (options.filters?.length && !renderer.plan.moduleNames.includes('3d')) {
+    const filters = await Promise.all(
+      options.filters.map((filter) =>
+        manifest && renderer.read && filter.open ? filter.open(manifest, renderer.read) : filter,
+      ),
+    )
+    live.cards.configure(filters, options.filterList)
+  }
   if (!supplied) parent.append(canvas)
   const edge = edgeFill(renderer, canvas)
   live.copyEdge = edge.copy
@@ -157,7 +171,8 @@ async function open(renderer: Renderer, options: ModuleOptions2D, units: ReturnT
     resolution: () => resolution(renderer),
     ...layout(renderer, canvas, { size, pixelArt, supplied: !!supplied, edge }),
   } satisfies Stage2D)
-  renderer.setStage?.(stage, (ms) => live.counter.time('updateMs', ms))
+  if (renderer.plan.moduleNames.includes('3d')) connectCards(renderer, options)
+  else renderer.setStage?.(stage, (ms) => live.counter.time('updateMs', ms))
 }
 
 function edgeFill(renderer: Renderer, canvas: HTMLCanvasElement) {

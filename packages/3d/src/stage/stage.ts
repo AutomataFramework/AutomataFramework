@@ -1,3 +1,4 @@
+import { stageView } from './cards/stage.ts'
 import { loadMaterials } from '../material-draw/library.ts'
 import { cell3D } from '../look/cell.ts'
 import {
@@ -249,7 +250,9 @@ export async function openSurface3D(
   const rendererName = () => owner.gpu.api
   let start = 0
   let released = false
+  const cards = stageView(renderer, pipelines)
   const lowered = () => [
+    ...cards.lowered(),
     ...pipelines.lowered(),
     ...graph.trace().flatMap(({ node, reason }) => (reason ? [{ pass: node, from: true, to: false, reason }] : [])),
   ]
@@ -369,7 +372,7 @@ export async function openSurface3D(
       const submitted = now()
       counter.time('drawMs', submitted - start)
       view = shown.view
-      const override = stage.projection?.(drawing.shot, size, view)
+      const override = cards.prepare() ?? stage.projection?.(drawing.shot, size, view)
       const shot = override?.shot ?? drawing.shot
       focalLength = focalLength3D(height, shot.fieldOfView)
       matrix = override?.matrix ?? projection3D(shot, size, view)
@@ -381,6 +384,7 @@ export async function openSurface3D(
       canvas.style.imageRendering = pipelines.current() === 'automata' ? 'pixelated' : 'auto'
       counter.time('renderMs', now() - submitted)
       counter.frameDone()
+      cards.finish?.()
     },
     shutdown() {
       graph.shutdown()

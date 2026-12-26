@@ -26,8 +26,11 @@ import { episodesSchema } from './rules/episodes.ts'
 import { controlsKind } from './input/control-bindings-schema.ts'
 import { worldStateKind } from './rule-content/world.ts'
 import { rulesKind, rulesSchema } from './rule-content/schema.ts'
-import { sound } from './audio/sound.ts'
-export { sound, type SoundFile, type SoundVoice } from './audio/sound.ts'
+import { audioBusLayout } from './audio-content/layout.ts'
+export { audioBusLayout, newAudioBusLayout, type AudioBusLayout } from './audio-content/layout.ts'
+export type { SoundSource } from './audio-content/sources.ts'
+import { sound } from './audio-content/sound.ts'
+export { sound, type SoundFile, type SoundVoice } from './audio-content/sound.ts'
 export { jumpTiming, type JumpTimers, type JumpSettings } from './feel/jump.ts'
 export { gameTick, type Pace } from './numbers/timers.ts'
 import { feel } from './feel/table.ts'
@@ -159,6 +162,7 @@ export const coreKinds = {
   emitter,
   feel,
   sound,
+  audioBusLayout,
   pipelines,
   shader,
   clip2D,
@@ -486,7 +490,7 @@ export {
 } from './gameplay/effectors.ts'
 export { sceneGameplay, interactionRules, interacted } from './interactions/interactions.ts'
 export { setEffector2D, setEffector3D } from './gameplay/volumes.ts'
-export type { MouthShape3D } from './audio/sound.ts'
+export type { MouthShape3D } from './audio-content/sound.ts'
 export { developModule, timeTravel } from './develop/module.ts'
 export { createTimeTravel, type TimeTravel, type TravelOptions, type WorldSnapshot } from './develop/travel.ts'
 export { testStateKind, testStateSchema, type TestStateFile } from './develop/test-state.ts'

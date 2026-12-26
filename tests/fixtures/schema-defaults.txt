@@ -27,6 +27,7 @@ appearance3D.face.forehead = 0.5
 appearance3D.face.mouthWidth = 0.5
 appearance3D.face.nose = 0.5
 appearance3D.face.noseLength = 0.5
+audioBusLayout.buses[].gain = 1
 cameras3D.aimHelp = {}
 cameras3D.aimHelp.leanSpeed = 30
 cameras3D.aimHelp.margin = 2

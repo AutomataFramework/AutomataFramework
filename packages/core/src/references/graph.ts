@@ -9,7 +9,7 @@ import type { ContentKind, ProjectView, Reference } from '../kinds/kind.ts'
 import type { ContentProblem } from '../kinds/problems.ts'
 import { isObject, type Json } from '../lib/json.ts'
 
-export type ReferenceNode = Readonly<Reference & { file: string }>
+export type ReferenceNode = Readonly<Reference & { file: string; fixedPath?: true }>
 export type ReferenceEdge = ReferenceNode & { readonly found: boolean }
 export type CodeMention = { readonly file: string; readonly line: number; readonly id: string }
 export type ReferenceGraph = {
@@ -80,8 +80,8 @@ function targetNodes(files: ContentFiles, nodes: readonly ReferenceNode[]) {
 }
 
 // A sound file can share its id with a recording. Only the manifest asset supplies the recording.
-export function isReferenceTarget(node: ReferenceNode) {
-  return node.kind !== 'sound' || node.path[0] === 'assets'
+export function isReferenceTarget(node: ReferenceNode, path?: ContentPath) {
+  return node.kind !== 'sound' || (path?.[0] === 'source' ? node.path[0] !== 'assets' : node.path[0] === 'assets')
 }
 
 export function referenceGraph(
@@ -95,9 +95,11 @@ export function referenceGraph(
     const value = files.get(file)!
     const kind = fileKind(file, value)
     if (!kind) continue
-    if (isObject(value) && typeof value.id === 'string' && kind !== 'messages')
-      nodes.push({ kind, id: value.id, file, path: ['id'] })
     const definition = kinds.get(kind)
+    if (isObject(value) && typeof value.id === 'string' && kind !== 'messages') {
+      const fixed = definition && definition.path.endsWith('.json') && !definition.path.includes('{id}')
+      nodes.push({ kind, id: value.id, file, path: ['id'], ...(fixed && { fixedPath: true }) })
+    }
     if (!definition) continue
     const refs = fields(definition.schema, value, [])
     if (definition.moreReferences) {
@@ -111,13 +113,16 @@ export function referenceGraph(
     index,
   } of rows(files, 'assets'))
     nodes.push({ kind, id, file: 'automata.json', path: ['assets', index, 'id'] })
+  const listed = targetNodes(files, nodes)
   const targets = new Map(
-    targetNodes(files, nodes)
-      .filter(isReferenceTarget)
-      .map((node) => [node.kind + '/' + node.id, node.file]),
+    listed.filter((node) => isReferenceTarget(node)).map((node) => [node.kind + '/' + node.id, node.file]),
   )
   const edges = links.map((link) => {
     const { kind, id, within, alternativeKind } = link
+    if (kind === 'sound' && link.path[0] === 'source')
+      return Object.assign(link, {
+        found: listed.some((node) => node.kind === kind && node.id === id && isReferenceTarget(node, link.path)),
+      })
     if (alternativeKind && !targets.has(kind + '/' + id) && targets.has(alternativeKind + '/' + id))
       return Object.assign(link, { kind: alternativeKind, found: true })
     if (!within) return Object.assign(link, { found: targets.has(kind + '/' + id) })
@@ -166,7 +171,7 @@ export function referenceProblems(graph: ReferenceGraph, files: ContentFiles): C
         }
       const field = path.at(-1)
       const owner = path.length > 1 ? valueAt(files.get(file), [...path.slice(0, -1), 'id']) : undefined
-      const asset = ['model3D', 'image', 'sound', 'font'].includes(kind)
+      const asset = ['model3D', 'image', 'sound', 'font'].includes(kind) && !(kind === 'sound' && path[0] === 'source')
       const where = (asset || kind === 'prefab3D') && typeof owner === 'string' ? ' on "' + owner + '"' : ''
       const target = asset ? kind + ' asset' : kind + ' file'
       return {

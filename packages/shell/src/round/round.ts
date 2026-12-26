@@ -10,7 +10,6 @@ import {
   feedback,
   takeFeedback,
   hashState,
-  playSound,
   recordRound,
   seekRound,
   step,
@@ -121,7 +120,7 @@ export function keepRounds<GameState>(options: {
         },
         drain(keep: boolean): Ask[] {
           const simulation = simulationOf(own)
-          const sounds = takeSounds(simulation)
+          const sounds = takeSounds(simulation, keep)
           const cues = drainCues(own)
           const items = takeFeedback(simulation)
           takeBuzzes(simulation)
@@ -130,7 +129,6 @@ export function keepRounds<GameState>(options: {
           // The music plays on untouched: only the effects are asked again, and the cues are left to be shown.
           for (const item of items)
             if (item.type !== 'rumble' && item.type !== 'screen' && item.type !== 'tip') feedback(simulation, item)
-          for (const ask of sounds) if (!('track' in ask)) playSound(simulation, ask.id, ask.options)
           for (const { words, ...where } of cues) cue(simulation, words, where as Parameters<typeof cue>[2])
           return sounds
         },

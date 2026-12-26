@@ -19,7 +19,7 @@ import { atom } from 'nanostores'
 import type { Film } from '../host/host.ts'
 import type { ReplayPort, Viewer } from '../replay/viewer.ts'
 import type { Settings } from '../settings/settings.ts'
-import { mixDown, sampleRate, soundPlan } from '../sound/mixdown.ts'
+import { type AudioFiles, mixDown, sampleRate, soundPlan } from '../sound/mixdown.ts'
 import { mix } from '../sound/sound.ts'
 import { audioFrames, bitrateFor, fileName } from './plan.ts'
 
@@ -40,7 +40,7 @@ export function createFilm<GameState>(parts: {
   stage: Pick<Awaited<ReturnType<OpenStage>>, 'canvas' | 'draw'> & Partial<Pick<Stage, 'background'>>
   viewer: Viewer
   settings: { all(): Settings }
-  sound: { buffer(id: string): AudioBuffer | undefined }
+  sound: AudioFiles & { buffer(id: string): AudioBuffer | undefined }
   /** Where a saved file goes: the one seam for files. */
   deliver: HostPort['deliver']
   visible(): Promise<void>
@@ -139,7 +139,13 @@ export function createFilm<GameState>(parts: {
     if (stopped) return cancel()
     const levels = mix(parts.settings.all(), { playing: true, hidden: false })
     if (sound) {
-      const audio = await mixDown(soundPlan(asks, levels, listeners), parts.sound.buffer, all)
+      const audio = await mixDown(
+        soundPlan(asks, levels, listeners, parts.sound),
+        parts.sound.buffer,
+        all,
+        parts.sound,
+        levels,
+      )
       for (const { start, length } of audioFrames(codec === 'aac' ? 'aac' : 'opus', sampleRate, audio.length)) {
         if (stopped) return cancel()
         const part = new AudioBuffer({ length, sampleRate, numberOfChannels: audio.numberOfChannels })

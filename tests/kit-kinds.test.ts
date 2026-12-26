@@ -11,6 +11,7 @@ import {
   testStateKind,
   firstUid,
   loadGame,
+  newAudioBusLayout,
   projectKinds,
   readContent,
   referenceGraph,
@@ -24,6 +25,7 @@ import { blueprint3D, sceneKinds3D } from '@automataframework/3d/scene'
 import { blueprintSchema3D, compileBlueprint3D, kitLibrary3D } from '@automataframework/build-3d'
 import { registrationOf } from '../packages/core/src/content-set/registry.ts'
 import {
+  audioBusLayout,
   contentKinds,
   animationKinds,
   figureKinds3D,
@@ -45,6 +47,7 @@ test('the public sequence keeps stable step ids and exposes its editor fields', 
   expect(value.steps.map((step) => step.id)).toEqual(['cross', 'safe', 'arrival'])
 })
 for (const definition of [
+  audioBusLayout,
   directorKind,
   missionKind,
   musicKind,
@@ -61,6 +64,11 @@ for (const definition of [
     expect(Object.keys(shape?.properties ?? {})).toMatchSnapshot()
   })
 }
+test('a new audio layout uses the public routing and saved slider keys', () => {
+  const layout = newAudioBusLayout()
+  const uid = firstUid(layout.kind, layout.id)
+  expect(writeContent(audioBusLayout, { ...layout, uid })).toBe(example('audioBusLayout'))
+})
 const kinds = projectKinds(contentKinds)
 test('a mission links its sequence and a director links its parent phases', () => {
   const files = new Map<string, Json>(

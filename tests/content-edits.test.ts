@@ -29,6 +29,7 @@ const kinds = projectKinds({ ...contentKinds, shader: shaderKind(['studio/ink'])
 /** The kinds whose files are known by their place. */
 const places: Record<string, string> = {
   manifest: 'automata.json',
+  audioBusLayout: 'config/audio.json',
   messages: 'messages/en.json',
   messageNotes: 'messages/notes.json',
   testState: kinds.get('testState')!.path,
@@ -216,7 +217,7 @@ test.each(Object.keys(contentKinds))('two people who edit one %s file keep both 
 })
 
 /** Build each registered kind with the real schemas of its targets. Translation keys identify languages and notes. */
-function linkedGame(name: string) {
+function linkedGame(name: string, original = 'original') {
   const files = new Map<string, Json>()
   const content: Json[] = []
   const assets: Json[] = []
@@ -246,7 +247,7 @@ function linkedGame(name: string) {
         assets,
       }),
     )
-  if (name !== 'manifest') add(name, 'original')
+  if (name !== 'manifest') add(name, original)
   top()
   for (;;) {
     const missing = referenceGraph(files, kinds).edges.find((edge) => !edge.found)
@@ -270,3 +271,25 @@ test.each(Object.keys(contentKinds).filter((name) => !['messageNotes', 'messages
     expect(checkProject(after, kinds)).toEqual([])
   },
 )
+
+test('renaming the audio layout keeps the file and manifest path at config/audio.json', () => {
+  const files = linkedGame('audioBusLayout', 'audio')
+  const plan = renameOps(files, referenceGraph(files, kinds), 'audioBusLayout', 'audio', 'renamed')
+  if (!plan.ok) throw Error(JSON.stringify(plan.problems))
+  const after = committed(files, plan.value).files
+  expect(after.get('config/audio.json')).toMatchObject({ id: 'renamed' })
+  expect(after.has('config/renamed.json')).toBe(false)
+  expect(checkProject(after, kinds)).toEqual([])
+})
+
+test('renaming a scene in a content folder moves its file with its id', () => {
+  const files = linkedGame('scene2D')
+  const graph = referenceGraph(files, kinds)
+  expect(graph.nodes.find((node) => node.kind === 'scene2D')?.fixedPath).toBeUndefined()
+  const plan = renameOps(files, graph, 'scene2D', 'original', 'renamed')
+  if (!plan.ok) throw Error(JSON.stringify(plan.problems))
+  const after = committed(files, plan.value).files
+  expect(after.has('content/original.json')).toBe(false)
+  expect(after.get('content/renamed.json')).toMatchObject({ id: 'renamed' })
+  expect(checkProject(after, kinds)).toEqual([])
+})

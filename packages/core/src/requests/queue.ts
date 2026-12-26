@@ -1,4 +1,5 @@
 import type { Simulation } from '../engine/types.ts'
+import { gameTick } from '../numbers/timers.ts'
 import { request } from '../events/effects.ts'
 import { takeEffects } from '../simulation/run.ts'
 import type { Vector2D } from '../numbers/vector-2d.ts'
@@ -18,25 +19,36 @@ export type SoundOptions = {
   danger?: boolean
   lift?: 'above' | 'below'
   volume?: number
-  bus?: 'effects' | 'music' | 'background'
+  bus?: string
   loop?: boolean
   /** How far each copy may play higher or lower, from 0 (none: a voice line, a tune) to 0.5. 0.05 when not named. */
   pitch?: number
   playbackRate?: number
 }
-export type QueuedSound = { id: string; options: SoundOptions }
+export type QueuedSound = { tick?: number; id: string; options: SoundOptions }
 /** Music or background sound asked for by name; no name stops it. */
-export type QueuedTrack = { track: 'music' | 'background'; id: string | undefined; options: TrackOptions }
+export type QueuedTrack = {
+  tick?: number
+  track: 'music' | 'background'
+  id: string | undefined
+  options: TrackOptions
+}
 export type Ask = QueuedSound | QueuedTrack
 
 const sounds = request<Ask>('sounds', 256)
 
+// Preserve the wire shape while retaining each request's own tick across a batched frame.
+function enqueue(simulation: Simulation, asked: Ask) {
+  simulation.emit(sounds, Object.defineProperty(asked, 'tick', { value: gameTick(simulation) }))
+}
+
 /** Asks for a sound. A game's `update` calls this; it only writes a line in its simulation's queue. The browser plays the list (`createAudio().playQueued(simulation)`); in Node nobody does, so it is silent and keeps no more than the newest 256. */
 export function playSound(simulation: Simulation, id: string, options: SoundOptions = {}): void {
-  simulation.emit(sounds, {
+  const asked = {
     id,
     options: options.position2D ? { ...options, position2D: { ...options.position2D } } : options,
-  })
+  }
+  enqueue(simulation, asked)
 }
 
 function assertFadeSeconds(seconds: number | undefined) {
@@ -51,7 +63,7 @@ function assertFadeSeconds(seconds: number | undefined) {
 export function playMusic(simulation: Simulation, id: string, options: TrackOptions = {}): void {
   assertFadeSeconds(options.fadeSeconds)
   if (!options.layers && simulation.plan.requestMusic) return simulation.plan.requestMusic(simulation, id, options)
-  simulation.emit(sounds, { track: 'music', id, options })
+  enqueue(simulation, { track: 'music', id, options })
 }
 
 /** Fades the music out over 1.5 s. */
@@ -62,7 +74,7 @@ export function stopMusic(simulation: Simulation): void {
 /** Asks for background sound (wind, a crowd) by name, on its own bus under the music; it behaves as `playMusic` does. */
 export function playBackground(simulation: Simulation, id: string, options: TrackOptions = {}): void {
   assertFadeSeconds(options.fadeSeconds)
-  simulation.emit(sounds, { track: 'background', id, options })
+  enqueue(simulation, { track: 'background', id, options })
 }
 
 /** Fades the background sound out over 1.5 s. */
@@ -70,6 +82,9 @@ export function stopBackground(simulation: Simulation): void {
   simulation.emit(sounds, { track: 'background', id: undefined, options: {} })
 }
 
-export function takeSounds(simulation: Simulation | undefined): Ask[] {
-  return simulation ? takeEffects(simulation, sounds) : []
+export function takeSounds(simulation: Simulation | undefined, keepEffects = false): Ask[] {
+  if (!simulation) return []
+  const requests = takeEffects(simulation, sounds)
+  if (keepEffects) for (const item of requests) if (!('track' in item)) simulation.emit(sounds, item)
+  return requests
 }

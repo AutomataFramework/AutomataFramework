@@ -24,6 +24,7 @@ import { shellKindsWith } from '../../packages/shell/src/kinds.ts'
 import { worldComponents3D, worldKinds3D } from '../../packages/worlds/src/index.ts'
 
 export { figureKinds3D }
+export { audioBusLayout } from '@automataframework/core'
 export const animationKinds = [coreKinds.animation2D, figureKinds3D.animation3D] as const
 export { directorKind, missionKind, musicKind } from '../../packages/extensions/src/entries/director.ts'
 export { scheduleKind } from '../../packages/extensions/src/entries/brains.ts'

@@ -33,25 +33,30 @@ const layer = z.strictObject({
     .superRefine(uniqueIds),
   transitions: z.array(transition).superRefine(uniqueIds),
 })
-const layer3D = layer.extend({
-  states: z
-    .array(state.extend({ clip: field(name, { label: 'Clip', reference: 'clip3D' }) }))
-    .min(1)
-    .superRefine(uniqueIds),
-  joints: field(z.array(name).optional(), { label: 'Joints' }),
-  transitions: z
-    .array(
-      transition.extend({
-        blendTicks: field(z.int().nonnegative().optional(), { label: 'Blend duration', unit: 'tick' }),
-      }),
-    )
-    .superRefine(uniqueIds),
-})
-const parameters = z.record(name, field(z.enum(['number', 'boolean', 'trigger']), { label: 'Parameter type' }))
+export function layer3D() {
+  return layer.extend({
+    states: z
+      .array(state.extend({ clip: field(name, { label: 'Clip or blend space' }) }))
+      .min(1)
+      .superRefine(uniqueIds),
+    joints: field(z.array(name).optional(), { label: 'Joints' }),
+    transitions: z
+      .array(
+        transition.extend({
+          blendTicks: field(z.int().nonnegative().optional(), { label: 'Blend duration', unit: 'tick' }),
+        }),
+      )
+      .superRefine(uniqueIds),
+  })
+}
+export const parameters = z.record(name, field(z.enum(['number', 'boolean', 'trigger']), { label: 'Parameter type' }))
 export type AnimationParameters = Readonly<z.infer<typeof parameters>>
-export type AnimationLayer = DeepReadonly<Omit<z.infer<typeof layer3D>, 'joints'>>
+export type AnimationLayer = DeepReadonly<Omit<z.infer<ReturnType<typeof layer3D>>, 'joints'>>
 
-function check(file: { parameters: AnimationParameters; layers: readonly AnimationLayer[] }, context: z.RefinementCtx) {
+export function check(
+  file: { parameters: AnimationParameters; layers: readonly AnimationLayer[] },
+  context: z.RefinementCtx,
+) {
   for (const [index, one] of file.layers.entries()) {
     const ids = new Set(one.states.map((item) => item.id))
     const problem = (path: (string | number)[], message: string) =>
@@ -78,28 +83,14 @@ function check(file: { parameters: AnimationParameters; layers: readonly Animati
     })
   }
 }
-const id = z.string().regex(/^[a-z][a-z0-9-]*$/)
+export const id = z.string().regex(/^[a-z][a-z0-9-]*$/)
 const schema2D = z
   .strictObject({ ...envelope('animation2D', 1, id), parameters, layers: z.array(layer).min(1).superRefine(uniqueIds) })
   .superRefine(check)
-const schema3D = z
-  .strictObject({
-    ...envelope('animation3D', 1, id),
-    parameters,
-    layers: z.array(layer3D).min(1).superRefine(uniqueIds),
-  })
-  .superRefine(check)
 export type AnimationFile2D = DeepReadonly<z.infer<typeof schema2D>>
-export type AnimationFile3D = DeepReadonly<z.infer<typeof schema3D>>
 export const animation2D = kind<AnimationFile2D>({
   name: 'animation2D',
   format: 1,
   path: 'content/{id}.json',
   schema: schema2D,
-})
-export const animation3D = kind<AnimationFile3D>({
-  name: 'animation3D',
-  format: 1,
-  path: 'content/{id}.json',
-  schema: schema3D,
 })

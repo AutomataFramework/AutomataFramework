@@ -108,6 +108,8 @@ exports[`animation3D keeps its public example and editor fields 1`] = `
   "id",
   "uid",
   "kind",
+  "blendSpaces",
+  "modifiers",
   "parameters",
   "layers",
 ]

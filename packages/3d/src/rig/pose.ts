@@ -11,6 +11,7 @@ export type ClipLayer3D = {
   loop: boolean
   mask?: string
   joints?: readonly string[]
+  samples?: ClipLayer3D[]
   previous?: ClipLayer3D
   blend?: number
   remaining?: number
@@ -36,6 +37,17 @@ export function clipLayer3D(clips: ReadonlyMap<string, Clip3D>, playing: readonl
     const channels = { position3D: local.positions, rotation3D: local.rotations, scale3D: local.scales }
     for (const layer of playing) {
       if (layer.previous) clipLayer3D(clips, [layer.previous])(local, rig, root)
+      if (layer.samples) {
+        // clip layers lerp onto the preceding pose. Convert absolute shares to successive lerps.
+        let total = 1 - layer.weight
+        for (const sample of layer.samples) {
+          if (!sample.weight) continue
+          const share = sample.weight * layer.weight
+          total += share
+          if (share) clipLayer3D(clips, [{ ...sample, weight: share / total }])(local, rig, root)
+        }
+        continue
+      }
       const clip = clips.get(layer.clip)
       if (!clip || !layer.weight) continue
       let seconds = (layer.managed ? layer.ticks : layer.ticks * layer.speed) / ticksPerSecond
@@ -61,6 +73,10 @@ export function poseFigure3D(rig: Rig3D, layers: readonly PoseLayer3D[], root: M
     local.scales.push(scale3D.x, scale3D.y, scale3D.z)
   }
   for (const layer of layers) layer(local, rig, root)
+  writePose(rig, local, root, into)
+}
+
+export function writePose(rig: Rig3D, local: LocalPose3D, root: Matrix4, into: number[]) {
   const worlds: Matrix4[] = []
   const matrix = new Float32Array(16)
   into.length = 0

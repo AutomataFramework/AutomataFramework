@@ -51,6 +51,9 @@ export { loadScene3D } from './scene-loading/load.ts'
 export {
   animation3D,
   type AnimationFile3D,
+  type BlendSpace3D,
+  type SkeletonModifier3D,
+  type ModifierTarget3D,
   playAnimation3D,
   setAnimation3D,
   clipMarker3D,
@@ -62,3 +65,5 @@ export {
   addEffectorEffect3D,
   type Interact3D,
 } from '@automataframework/core'
+
+export { blendWeights3D } from './animation/blend.ts'

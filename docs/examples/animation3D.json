@@ -3,6 +3,37 @@
   "id": "greeting",
   "uid": "uid://1dlaidrcqvg4g",
   "kind": "animation3D",
+  "blendSpaces": [
+    {
+      "id": "greet",
+      "x": "speed",
+      "points": [
+        {
+          "id": "slow",
+          "clip": "wave",
+          "x": 0
+        },
+        {
+          "id": "fast",
+          "clip": "nod",
+          "x": 1
+        }
+      ],
+      "sync": true
+    }
+  ],
+  "modifiers": [
+    {
+      "id": "reach",
+      "type": "twoBoneIK",
+      "root": "upperArmRight",
+      "tip": "handRight",
+      "middle": "lowerArmRight",
+      "target": {
+        "subject": "handle"
+      }
+    }
+  ],
   "parameters": {
     "again": "trigger",
     "speed": "number"
@@ -20,7 +51,7 @@
         {
           "id": "playing",
           "speedFrom": "speed",
-          "clip": "wave"
+          "clip": "greet"
         }
       ],
       "transitions": [

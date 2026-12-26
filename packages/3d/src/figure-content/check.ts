@@ -1,4 +1,4 @@
-import type { Content, LinkCheck, Path, Problem } from '@automataframework/core'
+import type { AnimationFile3D, Content, LinkCheck, Path, Problem } from '@automataframework/core'
 import { boneNames3D } from '../rig/names.ts'
 import type { FigureFile3D } from './schema.ts'
 import { readFigure3D } from './read.ts'
@@ -75,6 +75,45 @@ export function figureModelProblems3D({
     if (!figure.ok) {
       problems.push(...figure.problems)
       continue
+    }
+    for (const animation of manifest.content) {
+      if (animation.kind !== 'animation3D') continue
+      const machine = files[animation.id] as AnimationFile3D | undefined
+      if (!machine?.modifiers?.length) continue
+      const sources = machine.layers.flatMap((layer) =>
+        layer.states.flatMap<{ clip: string }>(
+          (state) => machine.blendSpaces?.find((space) => space.id === state.clip)?.points ?? [state],
+        ),
+      )
+      if (
+        !sources.some(({ clip }) => {
+          const source = (files[clip] as { source?: { model: string; clip: string } } | undefined)?.source
+          return (
+            figure.value.clips.has(clip) ||
+            (!!source && (source.model === file.model || figure.value.clips.has(source.clip)))
+          )
+        })
+      )
+        continue
+      const known = new Set(figure.value.rig.joints.map((joint) => joint.name))
+      for (const item of machine.modifiers) {
+        const names =
+          'joints' in item
+            ? item.joints
+            : 'joint' in item
+              ? [item.joint, ...('source' in item ? [item.source] : [])]
+              : 'root' in item
+                ? [item.root, item.tip, ...('middle' in item ? [item.middle] : [])]
+                : []
+        for (const name of names)
+          if (!known.has(name))
+            problems.push({
+              file: animation.path,
+              line: 1,
+              message: 'Modifier "' + item.id + '" names missing joint "' + name + '" on figure "' + file.id + '".',
+              fix: 'Choose a joint from this figure.',
+            })
+      }
     }
     if (file.surface !== 'splat') continue
     const path = paths[file.model]!.replace(/\.glb$/, '.splat.glb')

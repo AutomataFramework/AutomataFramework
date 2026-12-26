@@ -231,6 +231,16 @@ export async function markerTicks() {
       { id: 'on', picture: 'lit', ticks: 2 },
       { id: 'off', picture: 'dark', ticks: 1 },
     ],
+    propertyTracks: [
+      {
+        id: 'move',
+        target: { trait: 'position2D', field: 'x' },
+        keys: [
+          { id: 'from', at: 0, value: 0, ease: 'inQuad' },
+          { id: 'to', at: 2, value: 4 },
+        ],
+      },
+    ],
     markers: [{ id: 'blink', name: 'light', frame: 'on' }],
   }
   const animation = {
@@ -277,16 +287,19 @@ export async function markerTicks() {
   }
   return [30, 60, 144].map((fps) => {
     using simulation = createSimulation(plan, content, { players: 1, seed: 3 })
-    playAnimation2D(simulation, simulation.spawn(position2D, sprite2D({ id: 'lit' })), 'lights')
+    const actor = simulation.spawn(position2D, sprite2D({ id: 'lit' }))
+    const positions: number[] = []
+    playAnimation2D(simulation, actor, 'lights')
     ticks.length = 0
     let draws = 0
     for (let tick = 0; tick < 12; tick++) {
       step(simulation, [])
+      positions.push(actor.get(position2D)!.x)
       while (draws * ticksPerSecond < (tick + 1) * fps) {
         drawFrame(simulation, device)
         draws++
       }
     }
-    return { draws, ticks: [...ticks] }
+    return { draws, positions, ticks: [...ticks] }
   })
 }

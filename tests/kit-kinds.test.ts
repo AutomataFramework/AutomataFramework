@@ -64,6 +64,19 @@ for (const definition of [
     expect(Object.keys(shape?.properties ?? {})).toMatchSnapshot()
   })
 }
+test('blend states refer to local spaces and their points refer to clip files', () => {
+  const files = new Map<string, Json>(
+    ['animation3D', 'clip3D', 'nod'].map((name) => [name + '.json', JSON.parse(example(name))]),
+  )
+  const refs = referenceGraph(files, projectKinds(contentKinds)).edges.filter(
+    (edge) => edge.file === 'animation3D.json',
+  )
+  expect(refs.map((edge) => [edge.id, edge.found])).toEqual([
+    ['wave', true],
+    ['nod', true],
+    ['wave', true],
+  ])
+})
 test('timed music and both sound sources round-trip through the editor', () => {
   for (const name of ['music-tempo', 'sound-stems', 'sound-interactive']) {
     const source = example(name)

@@ -1,3 +1,4 @@
+import { applyPropertyTracks } from './properties.ts'
 import type { Entity } from 'koota'
 import { animationPlayback, playingClip2D } from '../world/traits.ts'
 import type { Simulation, SimulationView } from '../engine/types.ts'
@@ -47,6 +48,7 @@ export function stepClips2D(simulation: Simulation) {
         const { file, length, markers } = timeline(simulation, state.clip)
         const loop = state.loop ?? file.loop
         if (!index && before < 0) start(simulation, entity, state.clip)
+        applyPropertyTracks(simulation, entity, file.propertyTracks, at, length, loop)
         fireClipMarkers(simulation, clipMarker2D, entity, state.clip, markers, before, at, length, loop)
         return { length, loop }
       })
@@ -56,6 +58,7 @@ export function stepClips2D(simulation: Simulation) {
     if (!playing) continue
     const { file, length, markers } = timeline(simulation, playing.id)
     const at = tick - playing.since
+    applyPropertyTracks(simulation, entity, file.propertyTracks, at, length, file.loop)
     fireClipMarkers(simulation, clipMarker2D, entity, playing.id, markers, at - 1, at, length, file.loop)
   }
 }

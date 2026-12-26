@@ -26,7 +26,7 @@ import {
 } from '@automataframework/core'
 import { commands3D, drawScene3D, drawBox3D, drawSprite3D } from '../draw/commands.ts'
 import { camerasKind3D } from '../camera-content/settings.ts'
-import { beginClips3D, stepClips3D } from '../figure-content/animation.ts'
+import { beginClips3D, stepClips3D } from '../animation/animation.ts'
 import { motionKinds3D } from '../figure-content/motion.ts'
 import { figureKinds3D } from '../figure-content/schema.ts'
 import { effectKinds3D } from '../effects/schema.ts'

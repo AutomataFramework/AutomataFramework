@@ -48,9 +48,10 @@ export function playClip3D(
   layers[layer] = { ticks: 0, speed: 1, weight: 1, loop: source.loop, ...options, clip }
 }
 export const figureTick = Symbol('figure tick')
+export type PreparedPose = { markers: (() => void)[]; modifiers: PoseLayer3D[] }
 export type FigureTick = {
-  prepare(entity: Entity, figure: Figure3D): void
-  markers: Map<Entity, (() => void)[]>
+  prepare(entity: Entity, figure: Figure3D): PreparedPose | undefined
+  poses: Map<Entity, PreparedPose>
 }
 
 export function stepFigures3D(world: World, more?: (entity: Entity, figure: Figure3D) => readonly PoseLayer3D[]) {
@@ -70,8 +71,13 @@ export function stepFigures3D(world: World, more?: (entity: Entity, figure: Figu
         if (layer.ticks > end) layer.ticks = end
       }
     }
-    tick?.prepare(entity, figure)
+    const prepared = tick?.prepare(entity, figure)
     const { root, matrices } = entity.get(pose3D)!
-    poseFigure3D(rig, [clipLayer3D(clips, layers), ...(more?.(entity, figure) ?? [])], new Float32Array(root), matrices)
+    poseFigure3D(
+      rig,
+      [clipLayer3D(clips, layers), ...(more?.(entity, figure) ?? []), ...(prepared?.modifiers ?? [])],
+      new Float32Array(root),
+      matrices,
+    )
   }
 }

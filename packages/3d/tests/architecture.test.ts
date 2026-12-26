@@ -60,6 +60,7 @@ const sceneParts = new Set([
   'rig',
   'pose',
   'figure-content',
+  'animation',
   'camera-content',
   'cameras',
   'camera-modes',

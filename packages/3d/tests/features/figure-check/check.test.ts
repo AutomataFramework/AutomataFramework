@@ -86,3 +86,19 @@ test('FIG-17 reports a splat-only source once across figures and clips', async (
   })
   expect(problems).toEqual([expect.objectContaining({ file: body.path, message: 'body.glb has no triangle mesh.' })])
 })
+
+test('animation checks resolve modifier joints against the loaded figure', async () => {
+  const { loaded } = await content()
+  loaded.manifest.content = [...loaded.manifest.content, { kind: 'animation3D', id: 'gesture', path: 'gesture.json' }]
+  loaded.files.gesture = {
+    layers: [{ states: [{ clip: 'wave' }] }],
+    modifiers: [{ id: 'follow', type: 'boneConstraint', joint: 'head', source: 'nose' }],
+  }
+  const problems = figureModelProblems3D({
+    ...loaded,
+    readModelBytes: (path) => (path.endsWith('.splat.glb') ? undefined : glb(bendy())),
+  })
+  expect(problems.map((problem) => problem.message)).toEqual([
+    'Modifier "follow" names missing joint "nose" on figure "bendy".',
+  ])
+})

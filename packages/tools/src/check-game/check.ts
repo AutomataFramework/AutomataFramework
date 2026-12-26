@@ -1,3 +1,4 @@
+import { animationProblems } from './animation.ts'
 import {
   type ContentSet,
   type EnginePlan,
@@ -55,5 +56,9 @@ export async function gameProblems(
   }
   const playable = game?.init ? game : game && plan ? gameFromPlan(game, plan) : undefined
   problems.push(...testStateProblems(cwd, playable, plan, gameId))
-  return [...triggerProblems(files, extensions, plan?.events, code), ...problems]
+  return [
+    ...animationProblems(files, plan, say),
+    ...triggerProblems(files, extensions, plan?.events, code),
+    ...problems,
+  ]
 }

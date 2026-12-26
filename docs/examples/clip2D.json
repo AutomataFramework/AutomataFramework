@@ -27,5 +27,32 @@
       "frame": "right",
       "name": "footstep"
     }
+  ],
+  "propertyTracks": [
+    {
+      "id": "shadow",
+      "target": {
+        "trait": "shadow",
+        "field": "width"
+      },
+      "keys": [
+        {
+          "id": "wide",
+          "at": 0,
+          "value": 8,
+          "ease": "step"
+        },
+        {
+          "id": "narrow",
+          "at": 4,
+          "value": 4
+        },
+        {
+          "id": "land",
+          "at": 6,
+          "value": 8
+        }
+      ]
+    }
   ]
 }

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-28a - Blend spaces, pose corrections and property tracks
+
+- Use [blend spaces](docs/examples/animation3D.json) to mix 3D clips along one or two parameters. Set `sync` to keep clips at the same phase. Read point shares with `blendWeights3D`.
+- List modifiers in execution order. Only `twoBoneIK` moves joints today. The checker names the milestone for each other solver and shows which modifiers share a joint.
+- Animate numeric trait or scene object fields in [sprite clips](docs/examples/clip2D.json) or [joint clips](docs/examples/clip3D.json). An easing curve or `step` applies from its key to the next key.
+
+<!-- Public API: 410670398a3bfe6b9528a149871dfcde51b3077b7dd5bc41594b8a2111b7f4f9 -->
+
 ### A-27d · Synchronize sound layers and change music on a beat
 
 - Start [synchronized stems](docs/examples/sound-stems.json) together. A numeric quality can scale the gain of each stem between its silent and full levels.

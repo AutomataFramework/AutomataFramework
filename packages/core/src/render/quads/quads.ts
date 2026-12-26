@@ -18,6 +18,7 @@ export type QuadPicture = {
 }
 
 export type Quad = {
+  layer?: { order: number; depth: number; haze?: readonly number[] } | undefined
   picture: QuadPicture
   cutout: number
   order: number
@@ -46,7 +47,7 @@ function fill(geometry: InstancedBufferGeometry, sprites: Quad[], start: number,
     const down = (picture.height * scaleY) / 2
     const cosine = Math.cos(rotation)
     const sine = Math.sin(rotation)
-    centre!.setXYZ(slot, x, y, 0)
+    centre!.setXYZ(slot, x, y, sprites[index]!.layer?.depth ?? 0)
     axes!.setXYZW(slot, across * cosine, across * sine, -down * sine, down * cosine)
     cutout!.setX(slot, sprites[index]!.cutout)
     region!.setXY(slot, picture.left, picture.share)
@@ -68,14 +69,20 @@ export function quads(owner: RenderOwner, scene: Scene) {
   programs.add([quadCard])
   const { material } = programs.program(quadCard, {}, quadState)
   const linear = programs.program(quadCard, { features: ['LINEAR'] }, quadState).material
-  function materialFor(first: Quad) {
+  function materialFor(first: Quad, depth: boolean) {
     const smooth = first.picture.atlas.description.filter === 'linear'
     const solid = isSolid(first)
-    if (!solid && !first.shader) return smooth ? linear : material
+    if (!depth && !first.layer?.haze && !solid && !first.shader) return smooth ? linear : material
     const features = smooth ? ['LINEAR'] : []
     if (solid) features.push('CUTOUT')
+    if (first.layer?.haze) features.push('HAZE')
+    if (depth) features.push('DEPTH')
     const source = first.shader?.source ?? quadCard
-    return programs.program(source, { features }, quadState).material
+    return programs.program(
+      source,
+      { features },
+      depth ? { ...quadState, depth: { test: true, write: true } } : quadState,
+    ).material
   }
   const runs: Mesh<InstancedBufferGeometry>[] = []
   function batch(index: number, count: number) {
@@ -94,7 +101,12 @@ export function quads(owner: RenderOwner, scene: Scene) {
   }
 
   return {
-    prepare(pool: Quad[], used: number, transform: readonly number[]) {
+    prepare(
+      pool: Quad[],
+      used: number,
+      transform: readonly number[] | ((layer: Quad['layer']) => readonly number[]),
+      depth = false,
+    ) {
       const sprites = inOrder(pool, used)
       let run = 0
       for (let start = 0; start < used;) {
@@ -103,10 +115,12 @@ export function quads(owner: RenderOwner, scene: Scene) {
         let end = start + 1
         while (end < used && sameBatch(first, sprites[end]!)) end++
         const mesh = batch(run++, end - start)
-        mesh.material = materialFor(first)
+        mesh.material = materialFor(first, depth)
         mesh.visible = true
         fill(mesh.geometry, sprites, start, end)
-        setInputs(mesh, { picture, transform, ...first.shader?.inputs })
+        const matrix = typeof transform === 'function' ? transform(first.layer) : transform
+        const haze = first.layer?.haze
+        setInputs(mesh, { picture, transform: matrix, ...(haze && { planeHaze: haze }), ...first.shader?.inputs })
         start = end
       }
       for (; run < runs.length; run++) runs[run]!.visible = false
@@ -124,7 +138,7 @@ export function quads(owner: RenderOwner, scene: Scene) {
 }
 
 function sameBatch(first: Quad, next: Quad) {
-  if (first.picture.atlas !== next.picture.atlas) return false
+  if (first.layer !== next.layer || first.picture.atlas !== next.picture.atlas) return false
   if (isSolid(first) !== isSolid(next)) return false
   if (first.shader === next.shader) return true
   if (!first.shader || first.shader.source !== next.shader?.source) return false
@@ -144,11 +158,15 @@ function sameBatch(first: Quad, next: Quad) {
 
 const isSolid = (quad: Quad) => quad.cutout > 0
 
+function compare(left: Quad, right: Quad) {
+  return (left.layer?.order ?? 0) - (right.layer?.order ?? 0) || left.order - right.order
+}
+
 function inOrder(pool: Quad[], used: number) {
   for (let index = 1; index < used; index++) {
-    if (pool[index]!.order < pool[index - 1]!.order) {
+    if (compare(pool[index]!, pool[index - 1]!) < 0) {
       const active = pool.length === used ? pool : pool.slice(0, used)
-      return active.toSorted((left, right) => left.order - right.order)
+      return active.toSorted(compare)
     }
   }
   return pool

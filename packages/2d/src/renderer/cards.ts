@@ -14,7 +14,7 @@ import {
   stopRenderOwner,
 } from '@automataframework/core/render'
 import { OrthographicCamera, Scene } from 'three/webgpu'
-import type { Rectangle } from './fit.ts'
+import type { PictureView } from '../camera/projection.ts'
 
 export async function openCards(canvas: HTMLCanvasElement) {
   const owner = await openRenderOwner(canvas)
@@ -65,38 +65,20 @@ function cardView(owner: import('@automataframework/core/render').RenderOwner) {
     draw(
       sprites: Quad[],
       used: number,
-      area: Rectangle,
+      view: PictureView,
       background: number,
       frame?: import('@automataframework/core').FrameView,
       access?: FilterAccess,
       grid?: { width: number; height: number },
     ) {
-      const { left, top, width, height } = area
-      const transform = [
-        2 / width,
-        0,
-        0,
-        0,
-        0,
-        -2 / height,
-        0,
-        0,
-        0,
-        0,
-        1,
-        0,
-        -1 - (2 * left) / width,
-        1 + (2 * top) / height,
-        0,
-        1,
-      ]
-      batch.prepare(sprites, used, transform)
+      const { matrix, depth = false } = view
+      batch.prepare(sprites, used, matrix, depth)
       renderer.setClearColor(background, 1)
-      if (!entries.some((entry) => entry.on) || !frame || !access) return renderer.render(scene, camera)
+      if ((!depth && !entries.some((entry) => entry.on)) || !frame || !access) return renderer.render(scene, camera)
       const { width: columns, height: rows } = grid ?? frame
       if (sceneTarget?.width !== columns || sceneTarget.height !== rows) {
         reset()
-        sceneTarget = owner.renderTexture('stage', { width: columns, height: rows, colour: 'rgba8unorm' })
+        sceneTarget = owner.renderTexture('stage', { width: columns, height: rows, colour: 'rgba8unorm', depth })
       }
       runner ??= filterRunner(owner, filters, entries)
       const before = renderer.getRenderTarget()

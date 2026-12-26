@@ -1,6 +1,7 @@
 export { editorCamera2D, editorModule2D } from './stage/editor.ts'
 export {
   clear2D,
+  drawOnPlane2D,
   rendererName2D,
   screenSize,
   stage2D,
@@ -10,12 +11,16 @@ export {
 } from './renderer/renderer.ts'
 export type { Drawn2D } from './renderer/position.ts'
 export { module2D, type ModuleOptions2D } from './stage/stage.ts'
-export { placeOf2D, scene2D, type Object2D, type Scene2D, type SceneChange2D } from './scene/scene.ts'
+export { placeOf2D, scene2D, type Object2D, type Plane2D, type Scene2D, type SceneChange2D } from './scene/scene.ts'
 export { changeObject2D } from './scene/subjects.ts'
 export { drawSprite2D, type SpriteOptions2D } from './draw/sprites.ts'
 export { drawCircle2D, drawLine2D, drawRect2D } from './draw/shapes.ts'
 export { drawText2D } from './draw/text.ts'
-export { drawEntities2D, drawSet2D, label2D, shape2D, sprite2D, spriteStyle2D } from './draw/draw.ts'
+export { drawEntities2D, drawSet2D, plane2D, label2D, shape2D, sprite2D, spriteStyle2D } from './draw/draw.ts'
 export { frameStats } from './renderer/frame-count.ts'
 export { clip2D, type Clip2D, playClip2D, clipPicture2D } from '@automataframework/core'
 export { type FrameStats, createStats, fitScale, insideView, viewOf } from '@automataframework/core'
+export { type Camera2D, type Cameras2D, cameras2D } from './scene/cameras.ts'
+export { type Tilemap2D, tilemap2D } from './scene/tilemap.ts'
+export { type CameraRequest2D, cameraRig2D, useCamera2D, releaseCamera2D } from './camera/rig.ts'
+export { drawTilemap2D } from './draw/tiles.ts'

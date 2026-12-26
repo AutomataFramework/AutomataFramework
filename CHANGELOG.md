@@ -8,7 +8,15 @@
 - Choose a fixed plane or face the camera. Light a cutout, keep the picture unlit or preserve its display bytes with `raw`. Order blended sprites with the scene's optional `sortingLayers`.
 - Explore both looks in the [HD-2D night library](packages/3d/examples/hd2d/src/room.ts). Drag to move and tap to switch looks.
 
-<!-- Public API: 4e5ce584d6082c5fae57fb48c7dc2458f095a797ebfeb075e69cd3803cadd62d -->
+<!-- Public API: 55023017e539d8d3ae81d594a36709ec497c5ee21832b6113b5608bead3e5d5b -->
+
+### A-25b · 2D cameras, planes and tilemaps
+
+- [Follow a runner](packages/2d/README.md#follow-a-runner-through-a-valley) with a saved camera, blend to a shot and hand control back.
+- Set plane order, parallax and haze in a scene. Edit a tile to rebuild its 32 by 32 block.
+- Set `pixelsPerUnit` on `module2D` and convert positions with `stageToWorld` and `worldToStage`. Inspect depth in a separate `layers` pane.
+
+<!-- Public API: ad02e0ea2b602cb364f8e5929efbce154c88f2346c83d260abc856cfa0298a4c -->
 
 ### A-25j · Shared sprite quads and clips
 

@@ -6,11 +6,12 @@ export const quadState: DrawState = { blend: 'premultiplied', depth: { test: fal
 
 export const quadCard: ShaderSource = {
   name: 'quadCard',
-  features: ['LINEAR', 'CUTOUT'],
+  features: ['LINEAR', 'CUTOUT', 'HAZE', 'DEPTH'],
   parameters: [],
   inputs: [
     { name: 'transform', type: 'mat4' },
     { name: 'picture', type: 'texture' },
+    { name: 'planeHaze', type: 'vec4', feature: 'HAZE' },
   ],
   build: quadNodes,
 }
@@ -46,9 +47,12 @@ function quadNodes(context: ShaderContext, source?: ShaderSource) {
   const material = source?.build(context)
   const colour = material ? sample.mul(material.colour as Node<'vec4'>) : sample
   const threshold = choice.features.includes('CUTOUT') ? varying(attribute<'float'>('cutout', 'float')) : undefined
+  let ink = threshold ? solid(colour, threshold) : colour
+  if (choice.features.includes('HAZE')) ink = hazed(ink, input('planeHaze') as Node<'vec4'>)
+  if (choice.features.includes('DEPTH')) ink = covered(ink)
   return {
     position: material?.position ?? (input('transform') as Node<'mat4'>).mul(vec4(point, centre.z, 1)),
-    colour: threshold ? solid(colour, threshold) : colour,
+    colour: ink,
   }
 }
 
@@ -56,5 +60,18 @@ function solid(colour: Node<'vec4'>, threshold: Node<'float'>) {
   return Fn(() => {
     Discard(colour.a.lessThan(threshold))
     return vec4(colour.rgb.div(colour.a), 1)
+  })()
+}
+
+// Mix display bytes, keeping transparent texels transparent and the result premultiplied.
+function hazed(ink: Node<'vec4'>, haze: Node<'vec4'>) {
+  const rgb = ink.rgb.mul(haze.a.oneMinus()).add(haze.rgb.mul(ink.a).mul(haze.a))
+  return vec4(rgb.mul(255).add(0.5).floor().div(255), ink.a)
+}
+
+function covered(ink: Node<'vec4'>) {
+  return Fn(() => {
+    Discard(ink.a.lessThanEqual(0))
+    return ink
   })()
 }

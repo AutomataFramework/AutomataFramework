@@ -103,6 +103,11 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Start again 40 times in one world. | `packages/core/tests/features/engine/lifecycle.test.ts` | "40 restarts keep one world and free everything else, and each run equals a new simulation" |
 | Learn who holds the open worlds. | `packages/core/tests/features/engine/lifecycle.test.ts` | "a development build warns at 12 open worlds and refuses the 17th, naming each holder" |
 | Learn everything that failed to stop. | `packages/core/tests/features/engine/lifecycle.test.ts` | "shared things stop newest first, and all their errors come in one" |
+| Follow a subject while it crosses a still area and reaches the camera limits | `packages/2d/tests/camera.test.ts` | "the camera follows once per tick, respects the still area and clamps its centre" |
+| Load a saved camera move and return to a previous subject | `packages/2d/tests/camera.test.ts` | "a saved blend resumes on the same tick and hands back to the newest winning request" |
+| Convert stage pixels to world units at three scales | `packages/2d/tests/camera.test.ts` | "stage pixels map to world units and back with y inverted and independent depth" |
+| Paint a tile and inspect the planes in the layers pane | `packages/2d/tests/features/run/planes.spec.ts` | "planes mix display bytes, redraw one block and separate at depth without changing the game" |
+| Pan through pixel art on planes at different speeds | `packages/2d/tests/features/run/planes.spec.ts` | "a slow camera shifts each plane by whole pixels for 600 frames with zero shimmer" |
 | Draw a sprite around its pivot, flip it, tint it, sample a turned picture, cut out an edge and sort a batch | `packages/2d/tests/features/run/webgpu.spec.ts` | "shared quads match the reference pixels, order and atlas draw count" |
 | Replay a clip from a saved tick | `packages/2d/tests/clip.test.ts` | "a clip holds each picture for its ticks and replays from a saved tick to the same hash" |
 | Draw each consecutive atlas run in order and preserve word edges on dark and light backgrounds | `packages/2d/tests/features/run/webgpu.spec.ts` | "one draw per atlas run blends in display values and preserves soft letter edges" |

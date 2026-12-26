@@ -15,9 +15,12 @@ export function editorPanes(renderer: Renderer, panes: readonly ViewPane[] | nul
   if (panes) {
     if (panes.length > 3 || new Set(panes.map((pane) => pane.id)).size !== panes.length)
       throw RangeError('Give up to 3 panes with different ids.')
-    for (const { area, resolution, framesPerSecond } of panes)
+    for (const { area, resolution, framesPerSecond, view } of panes) {
+      if (view.type === 'layers' && (!Number.isFinite(view.spread) || view.spread < 0 || !(view.view.zoom > 0)))
+        throw RangeError('Give the layers pane a nonnegative spread and positive zoom.')
       if (!(resolution >= 0.25 && resolution <= 1 && framesPerSecond > 0 && area.width > 0 && area.height > 0))
         throw RangeError('Give each pane a positive size and frame rate and a resolution from 0.25 to 1.')
+    }
   }
   state(renderer).panes = panes
 }

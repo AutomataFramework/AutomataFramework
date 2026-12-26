@@ -1,4 +1,4 @@
-import type { ActionCall, GameAction, SimulationView, Subject as Actor } from '../engine/types.ts'
+import type { ActionCall, GameAction, RuleEvent, RuleOptions, Subject as Actor } from '../engine/types.ts'
 import { soundAction } from '../game-actions/actions.ts'
 import { subjectDistance } from '../game-actions/near.ts'
 import { gameTick } from '../numbers/timers.ts'
@@ -38,15 +38,7 @@ export function clearFiredRules(own: SimulationHost): void {
 }
 
 type ParametersByName = Record<string, unknown>
-export type RuleOptions<Subject = undefined> = {
-  player?: number
-  tick: number
-  subject?: Subject
-  params?: ParametersByName
-  view?: Simulation | SimulationView
-  mode?: 'best' | 'all'
-}
-export type RuleEvent<Subject = undefined> = RuleOptions<Subject> & { trigger: string; memory: RuleMemory }
+export type { RuleOptions, RuleEvent }
 type Hook<Subject, Result> = (event: RuleEvent<Subject>, params: ParametersByName) => Result
 
 function registered<Value>(table: Map<string, Value>, kind: string, name: string): Value {
@@ -120,12 +112,13 @@ function run<Subject>(
       if (!definition) return registered(actions, 'action', name).run(event, action.params ?? {})
       const { subject, player, simulation } = event
       const call: ActionCall = {
+        rule: event,
         own: {},
         ...(player !== undefined && { player }),
         ...((typeof subject === 'string' || typeof subject === 'number') && { subject: subject as Actor }),
       }
       const params = definition.params.parse(action.params ?? {})
-      if (finish && definition.finish) return definition.finish(simulation, params, call)
+      if (finish) return definition.finish?.(simulation, params, call)
       if (definition.run(simulation, params, call) === 'running')
         throw Error('Action "' + name + '" cannot keep running in a rule.')
       return
@@ -191,12 +184,12 @@ export function createRuleManager<Subject = undefined>() {
   }
 
   const manager = {
-    registerGameAction(definition: GameAction) {
+    registerGameAction(definition: GameAction, options?: { player?: true }) {
       const { name, params } = definition
       actions.set(name, {
         definition,
         params,
-        player: false,
+        player: options?.player === true,
         presentation: false,
         run(event, values) {
           run({ type: 'custom', name, params: values }, event, actions)

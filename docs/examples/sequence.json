@@ -46,6 +46,15 @@
           "id": "river",
           "steps": [
             {
+              "id": "wind",
+              "type": "call",
+              "name": "sound",
+              "params": {
+                "sound": "harbour-wind",
+                "volume": 0.5
+              }
+            },
+            {
               "id": "rise",
               "type": "wait",
               "ticks": 90

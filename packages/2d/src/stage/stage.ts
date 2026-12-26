@@ -2,6 +2,7 @@ import type { ModuleOptions2D } from './options.ts'
 import {
   coreKinds,
   sceneActions,
+  sceneLighting,
   doorAction,
   stageCards2D,
   type FilterEntry,
@@ -82,7 +83,7 @@ export function module2D(options: ModuleOptions2D = {}): Module {
             simulation.trigger(doorChanged, { id, open: opened })
           }),
         )
-        .shared(stage2D, stageCards2D, cameraState2D, tileBlocks, ...(subjects?.keys ?? []))
+        .shared(sceneLighting, stage2D, stageCards2D, cameraState2D, tileBlocks, ...(subjects?.keys ?? []))
         .subjects(...(subjects ? [subjects.finder] : []))
         .systems({
           onTick: scene ? [group('camera 2D', [follow], { phase: 'late' })] : [],

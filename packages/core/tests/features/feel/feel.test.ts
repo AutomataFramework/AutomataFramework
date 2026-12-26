@@ -1,6 +1,10 @@
 import { expect, test } from 'bun:test'
 import {
   emitter,
+  createEngine,
+  sceneActions,
+  sceneEffects,
+  takeEffects,
   loadGame,
   simulationOf,
   feelParticles,
@@ -223,6 +227,45 @@ async function sparkFiles() {
   }
   return (path: string) => JSON.stringify(files[path])
 }
+
+test('sound and effect requests follow subjects in two and three dimensions', async () => {
+  const read = await sparkFiles()
+  const position2D = { x: 3, y: 5 }
+  const position3D = { x: 2, y: 7, z: 11 }
+  const { plan, content } = await createEngine()
+    .add(createFeel())
+    .kinds(emitter)
+    .actions(...sceneActions)
+    .shared(shared('yard', { bell: position2D, torch: position3D }))
+    .build({ read: async (path) => new TextEncoder().encode(read(path)) })
+  using simulation = createSimulation(plan, content, start)
+  const sound = plan.actions.get('sound')!
+  const effect = plan.actions.get('effect')!
+  const renderer = await openRenderer(plan, { parent: {} as HTMLElement })
+  try {
+    expect(sound.run(simulation, { sound: 'chime' }, { own: {} })).toBe('done')
+    expect(sound.run(simulation, { sound: 'bell', at: 'yard.bell', volume: 0 }, { own: {} })).toBe('done')
+    expect(sound.run(simulation, { sound: 'fire', at: 'yard.torch', volume: 0.4 }, { own: {} })).toBe('done')
+    expect(takeSounds(simulation)).toEqual([
+      { id: 'chime', options: {} },
+      { id: 'bell', options: { position2D, volume: 0 } },
+      { id: 'fire', options: { position3D, volume: 0.4 } },
+    ])
+    const burst = (at: string) => effect.run(simulation, { emitter: 'sparks', at }, { own: {} })
+    expect(burst('yard.bell')).toBe('done')
+    expect(burst('yard.torch')).toBe('done')
+    drawFrame(simulation, renderer, 0, 0)
+    expect(feelParticles(renderer).map(({ file, impact }) => [file.id, impact])).toEqual([
+      ['sparks', { position2D }],
+      ['sparks', { position3D }],
+    ])
+    expect(takeEffects(simulation, sceneEffects)).toEqual([])
+    expect(() => burst('missing')).toThrow('No effect position')
+    expect(() => sound.run(simulation, { sound: 'chime', at: 'missing' }, { own: {} })).toThrow('No sound source')
+  } finally {
+    renderer.destroy()
+  }
+})
 
 test('config/feel.json drives a seeded emitter and obeys reduced motion', async () => {
   const read = await sparkFiles()

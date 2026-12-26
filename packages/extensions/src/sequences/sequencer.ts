@@ -1,5 +1,7 @@
 import { registerTriggers } from './triggers.ts'
 import {
+  action,
+  type ActionCall,
   gameTick,
   checkpoint,
   findSubject,
@@ -78,6 +80,11 @@ function move(actor: Walker, to: string, skip: boolean) {
     } else throw new Error('Start the walk at a place on the map.')
   }
   return followRoute2D(map, blockers, walk, position2D, speed) === 'arrived'
+}
+
+function eventOf<Subject>(call: ActionCall) {
+  if (!call.rule) throw Error('Run sequence actions from a rule or sequence.')
+  return call.rule as RuleEvent<Subject>
 }
 
 function stop(simulation: Simulation, sequences: Sequences, run: SequenceRun) {
@@ -236,6 +243,7 @@ export function createSequencer<Subject = undefined>(
         if (definition) {
           const { player, subject } = event
           const call = {
+            rule: options,
             own,
             ...(player !== undefined && { player }),
             ...((typeof subject === 'string' || typeof subject === 'number') && { subject: subject as Actor }),
@@ -334,15 +342,33 @@ export function createSequencer<Subject = undefined>(
     manager.registerCondition('sequences.running', (event) =>
       read(event).runs.some((run) => holds(run, event.player ?? 0)),
     )
-    manager.registerAction(
-      'sequences.start',
-      (event, params) => start(event.simulation, read(event), String(params.id), event),
-      actions['sequences.start'],
+    function begin(simulation: Simulation, { id }: { id: string }, call: ActionCall) {
+      const event = eventOf<Subject>(call)
+      start(simulation, read(event), id, event)
+    }
+    manager.registerGameAction(
+      action({
+        name: 'sequences.start',
+        label: 'Start sequence',
+        params: actions['sequences.start'],
+        run(simulation, params, call) {
+          begin(simulation, params, call)
+          return 'done'
+        },
+        finish: begin,
+      }),
     )
-    manager.registerAction(
-      'sequences.skip',
-      (event) => skip(event.simulation, event, read(event), () => event, event.player),
-      actions['sequences.skip'],
+    manager.registerGameAction(
+      action({
+        name: 'sequences.skip',
+        label: 'Skip sequence',
+        params: actions['sequences.skip'],
+        run(simulation, _params, call) {
+          const event = eventOf<Subject>(call)
+          skip(simulation, event, read(event), () => event, event.player)
+          return 'done'
+        },
+      }),
       { player: true },
     )
   }

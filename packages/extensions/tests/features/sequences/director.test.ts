@@ -1,7 +1,13 @@
+import { registerGoalActions } from '../../../src/entries/goals.ts'
 import { pathsKind } from '../../../src/entries/paths.ts'
 import { test, expect } from 'bun:test'
 import {
   action,
+  sceneActions,
+  sceneEffects,
+  takeEffects,
+  takeFeedback,
+  takeSounds,
   createRuleManager,
   createSimulation,
   createEngine,
@@ -383,6 +389,110 @@ test('skipping a move places the named player at its path destination', async ()
   director.start(game, 'bridge')
   expect(director.skip(game, 'bridge')).toBe(true)
   expect(game.shared(player).get().player).toEqual({ x: 8, y: 13 })
+})
+
+function journal() {
+  const manager = createRuleManager<SequenceData>()
+  registerGoalActions(manager, {
+    format: 1,
+    kind: 'goals',
+    id: 'trip',
+    goals: [
+      { id: 'cross', words: 'Cross' },
+      { id: 'return', words: 'Return' },
+    ],
+  })
+  return manager
+}
+test('sound loads in a sequence without installing a runner', async () => {
+  const source = file([{ id: 'ring', type: 'call', name: 'sound', params: { sound: 'bell' } }])
+  const { plan } = await createEngine()
+    .kinds(sequenceKind)
+    .build({ read: readFiles([source]) })
+  plan.destroy()
+})
+
+for (const skip of [false, true])
+  test('loaded calls start a second scene and skip once during ' + (skip ? 'skip' : 'play'), async () => {
+    const files = [
+      file(
+        [
+          { type: 'call', id: 'bell', name: 'sound', params: { sound: 'bell' } },
+          { type: 'call', id: 'cross', name: 'objective', params: { goal: 'cross', status: 'done' } },
+          { type: 'call', id: 'start', name: 'sequences.start', params: { id: 'other' } },
+          { type: 'call', id: 'skip', name: 'sequences.skip' },
+          wait('pause'),
+          mark('end'),
+        ],
+        { skippable: true, holdControls: false },
+      ),
+      file([wait('stay')], { id: 'other', skippable: true, holdControls: false }),
+    ]
+    const manager = journal()
+    const director = createSequenceRunner(manager, files)
+    const { plan, content } = await createEngine()
+      .add(director)
+      .build({ read: readFiles(files) })
+    using game = createSimulation(plan, content, { players: 2, seed: 3 })
+    director.start(game, 'bridge', { player: 1 })
+    if (skip) expect(director.skip(game, 'bridge')).toBe(true)
+    else for (let tick = 0; tick < 4; tick++) step(game, [])
+    const { memory, sequences } = game.shared(director.state)
+    expect(flagOf(memory, 'goal.cross.done')).toBe(true)
+    expect(qualityOf(memory, 'end')).toBe(1)
+    expect(sequences.runs).toMatchObject([{ file: 'other', player: 1 }])
+    expect(takeSounds(game)).toHaveLength(skip ? 0 : 1)
+    expect(
+      takeFeedback(game).filter((event) => event.type === 'hud' && event.name === 'sequences.skipped'),
+    ).toHaveLength(1)
+  })
+
+const goalActions = (goal: string) => [
+  { type: 'custom' as const, id: 'bell', name: 'sound', params: { sound: 'bell' } },
+  { type: 'custom' as const, id: 'burst', name: 'effect', params: { at: 'yard.lamp', emitter: 'sparks' } },
+  { type: 'custom' as const, id: 'goal', name: 'objective', params: { goal, status: 'done' } },
+]
+
+test('skipped rule and dialogue actions update goals without playing sound or effects', async () => {
+  const manager = journal()
+  manager.registerGameAction(
+    action({
+      name: 'wind',
+      label: 'Wind',
+      params: z.strictObject({}),
+      run() {
+        return 'running'
+      },
+    }),
+  )
+  const source = file(
+    [
+      // oxlint-disable-next-line no-thenable -- rule actions
+      { type: 'run', id: 'begin', then: [...goalActions('cross'), { id: 'wind', type: 'custom', name: 'wind' }] },
+      { type: 'say', id: 'say', talk: 'dock', card: 'start' },
+    ],
+    { skippable: true },
+  )
+  // oxlint-disable-next-line no-thenable -- line actions
+  const lines = [{ words: 'Return', then: goalActions('return') }]
+  const director = createSequenceRunner(
+    manager,
+    [source],
+    [{ format: 1, kind: 'dialogue', id: 'dock', cards: [{ id: 'start', lines }] }],
+  )
+  const { plan, content } = await createEngine()
+    .add(director)
+    .shared(sharedDeepMap('yard', { lamp: { x: 1, y: 2 } }))
+    .actions(...sceneActions)
+    .build()
+  using game = createSimulation(plan, content, { players: 1, seed: 3 })
+  director.start(game, 'bridge')
+  expect(director.skip(game, 'bridge')).toBe(true)
+  const { memory } = game.shared(director.state)
+  expect(flagOf(memory, 'goal.cross.done')).toBe(true)
+  expect(flagOf(memory, 'goal.return.done')).toBe(true)
+  expect(takeSounds(game)).toEqual([])
+  expect(takeEffects(game, sceneEffects)).toEqual([])
 })
 
 test('a game action can accept a single JSON value', async () => {

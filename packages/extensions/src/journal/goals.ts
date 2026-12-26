@@ -1,4 +1,14 @@
-import { type Simulation, hudEvent, type RuleManager, type RuleMemory, flagOf, setFlag } from '@automataframework/core'
+import {
+  action,
+  type ActionCall,
+  type Simulation,
+  hudEvent,
+  type RuleManager,
+  type RuleMemory,
+  flagOf,
+  setFlag,
+} from '@automataframework/core'
+import type { z } from 'zod'
 import { actions } from './actions.ts'
 import type { Goal, GoalsFile } from './schema.ts'
 
@@ -41,17 +51,27 @@ export function finalDone(file: GoalsFile, memory: RuleMemory): boolean {
 }
 
 export function registerGoalActions<Subject>(manager: RuleManager<Subject>, file: GoalsFile): void {
-  manager.registerAction(
-    'objective',
-    ({ simulation, memory }, params) => {
-      const goal = String(params.goal)
-      if (!file.goals.some((row) => row.id === goal)) throw Error('Unknown goal "' + goal + '".')
-      setFlag(memory, 'goal.' + goal + '.open', params.status === 'open')
-      setFlag(memory, 'goal.' + goal + '.done', params.status === 'done')
-      setFlag(memory, 'goal.' + goal + '.closed', params.status === 'closed')
-      hudEvent(simulation, 'goal.changed')
-    },
-    actions.objective,
+  function objective(simulation: Simulation, params: z.infer<typeof actions.objective>, { rule }: ActionCall) {
+    if (!rule) throw Error('Run objective from a rule or sequence.')
+    const { memory } = rule
+    const { goal } = params
+    if (!file.goals.some((row) => row.id === goal)) throw Error('Unknown goal "' + goal + '".')
+    setFlag(memory, 'goal.' + goal + '.open', params.status === 'open')
+    setFlag(memory, 'goal.' + goal + '.done', params.status === 'done')
+    setFlag(memory, 'goal.' + goal + '.closed', params.status === 'closed')
+    hudEvent(simulation, 'goal.changed')
+  }
+  manager.registerGameAction(
+    action({
+      name: 'objective',
+      label: 'Set objective',
+      params: actions.objective,
+      run(simulation, params, call) {
+        objective(simulation, params, call)
+        return 'done'
+      },
+      finish: objective,
+    }),
   )
   manager.registerAction(
     'goals.complete',

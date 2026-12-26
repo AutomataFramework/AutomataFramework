@@ -1,3 +1,4 @@
+import type { sceneSubjects3D } from '../../../src/module/subjects.ts'
 import { createSequenceRunner, sequenceKind, type SequenceFile } from '../../../../extensions/src/entries/sequences.ts'
 import { expect, test } from 'bun:test'
 import {
@@ -56,12 +57,29 @@ const path = {
 async function run(settings: object = {}, ...modules: Module[]) {
   const files = [
     path,
+    {
+      format: 1,
+      id: 'fixture',
+      kind: 'prefab3D',
+      objects: [
+        {
+          id: 'bulb',
+          components: {
+            light3D: { id: 'glow', type: 'point', position3D: point(0), colour: '#ffffff', range: 3, lumens: 60 },
+          },
+        },
+      ],
+    },
     { id: 'rig', kind: 'cameras3D', format: 3, mode: 'fixed', fixed: start, ...settings },
     {
       format: 2,
       id: 'room',
       kind: 'scene3D',
       objects: [
+        {
+          id: 'post',
+          prefab: 'fixture',
+        },
         {
           id: 'lantern',
           components: {
@@ -429,6 +447,33 @@ test('an area wins until a higher priority shot takes over and returns control',
   expect(next()).toEqual(end.position3D)
   ids = []
   expect(next()).toEqual(start.position3D)
+})
+
+test('a nested lamp flickers before switching off and lights immediately when switching on', async () => {
+  using simulation = await run()
+  const light = simulation.plan.actions.get('light')!
+  const finder = simulation.plan.subjects.find(
+    (entry): entry is ReturnType<typeof sceneSubjects3D>['finder'] => 'sceneOf' in entry,
+  )!
+  const lamp = () => finder.sceneOf(simulation)!.objects.find((item) => item.id === 'post/bulb')!
+  for (const on of [false, true]) {
+    const params = { light: 'bulb', on, flicker: 6, strength: 0.5, colour: on ? '#ffffff' : '#ffaa00' }
+    const call = { own: {} }
+    for (let tick = 0; tick < 5; tick++) {
+      expect(light.run(simulation, params, call)).toBe('running')
+      expect(lamp().visible).toBe(true)
+      expect(finder.lamp(simulation, 'post/bulb')).toMatchObject({
+        lumens: on ? 30 : 60,
+        colour: on ? '#ffaa00' : '#ffffff',
+      })
+      expect(simulation.shared(sceneLighting).flicker.glow).toBeDefined()
+      step(simulation, [])
+    }
+    expect(light.run(simulation, params, call)).toBe('done')
+    expect(lamp().visible).toBe(on)
+    expect(finder.lamp(simulation, 'post/bulb')).toMatchObject({ lumens: on ? 15 : 30, colour: params.colour })
+    expect(simulation.shared(sceneLighting).flicker).toEqual({})
+  }
 })
 
 test('skipping a fading light finishes the lamp and weather without persisting a flash', async () => {

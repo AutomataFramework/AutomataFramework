@@ -1,7 +1,6 @@
 import { findSubject } from '../subjects/find.ts'
-import type { Simulation, Subject as Actor } from '../engine/types.ts'
+import type { RuleEvent, Simulation, Subject as Actor } from '../engine/types.ts'
 import type { TriggerFilter } from '../rule-content/schema.ts'
-import type { RuleEvent } from './event.ts'
 export function matchesFilter<Subject>(
   event: RuleEvent<Subject> & { simulation: Simulation },
   filter: TriggerFilter = {},

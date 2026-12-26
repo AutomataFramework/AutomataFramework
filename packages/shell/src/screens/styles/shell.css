@@ -49,7 +49,7 @@
 @source '../../hud/hud-words/*.svelte';
 @source '../../rows/slider/*.svelte';
 @source '../../turns/*.svelte';
-@source '../../root/*.svelte';
+@source '../../root/*.{svelte,ts}';
 @source '../../theme/classes.ts';
 @source '../../parts/*.svelte';
 @source '../../loading/*.svelte';

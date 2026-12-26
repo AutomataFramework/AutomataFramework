@@ -39,6 +39,8 @@ export const debugBanner = (chunk: { moduleIds: string[] }): string =>
   chunk.moduleIds.some((id) => id.includes('jsimgui')) ? debugLicence : ''
 
 export default defineConfig({
+  // The consuming game decides whether to include development tools.
+  define: { 'import.meta.env.DEV': 'import.meta.env.DEV' },
   resolve: { alias: debugAliases },
   plugins: [tailwindcss(), svelte({ compilerOptions: { css: 'injected' } })],
   build: {

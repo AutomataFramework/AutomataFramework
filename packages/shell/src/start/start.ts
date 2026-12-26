@@ -80,6 +80,7 @@ import { createPadReader } from '../remap/pad.ts'
 import { createSaveFiles } from '../saves/saves-screen/files.ts'
 import { createSavingSign } from '../saves/saves-screen/sign.ts'
 import Shell from '../root/Shell.svelte'
+import type { StartOptions } from '../stage/options.ts'
 import { levelStyle } from '../settings/settings.ts'
 import { connectSound } from '../sound/sound.ts'
 import { hasFontFace, registerFonts } from '../theme/css.ts'
@@ -87,11 +88,11 @@ import { lookOf } from '../theme/default.ts'
 import { openLanguages } from '../words/languages.ts'
 import { markLanguage } from '../words/page-language.ts'
 import { createTouchState } from '../touch-controls/state.ts'
-import { type Messages, createWords, pageWords } from '../words/words.ts'
+import { createWords, pageWords } from '../words/words.ts'
 import { type Api, createApi } from '../api/api.ts'
 import type { ChangeContent } from '../live/live.ts'
 import { followHud } from '../host/hud.ts'
-import { extensionStart, type ExtensionOptions } from '../stage/extensions.ts'
+import { extensionStart } from '../stage/extensions.ts'
 import type { Host } from '../host/host.ts'
 import { makeHost } from '../api/make-host.ts'
 import { createFilm } from '../film/film.ts'
@@ -99,23 +100,7 @@ import { episodeReader } from '../files/episode.ts'
 import { type Files, checkedReader, openBox, say } from '../files/page.ts'
 
 const pads = (): (Gamepad | null)[] => Array.from(globalThis.navigator.getGamepads?.() ?? [])
-export type StartOptions = ExtensionOptions & {
-  host?: HostPort
-  prepareLoad?: import('@automataframework/core').PrepareLoad
-  /** Read a game file in place of fetch. */
-  read?: (path: string) => Promise<Blob>
-  /** Where the game goes. The whole page by default. */
-  root?: HTMLElement
-  /**
-   * The game's own words, compiled by Paraglide. Not needed with the framework's Vite plugin (`automata()` from
-   * `@automataframework/shell/vite`), which brings a game's `messages/` in by itself.
-   */
-  messages?: Messages
-  /** Which edition this build is, by its id in the episodes file (the first edition when not given). */
-  edition?: string
-  /** Where the controls strip goes (the bottom of `root` by default); the bar's Full screen takes it too. */
-  strip?: HTMLElement
-}
+export type { StartOptions } from '../stage/options.ts'
 
 /**
  * The whole of a game's main file: loads the game's files, draws its screens from them over the canvas, and plays it.
@@ -567,6 +552,20 @@ async function begin<GameState>(
       stats: () => stage.stats(),
     },
   })
+  if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
+    const { connectPreviews } = await import('../previews/connect.ts')
+    connectPreviews({
+      box,
+      host,
+      settings,
+      words,
+      languages,
+      screens,
+      direction: manifest.direction,
+      pad: currentDevice.activePad,
+      platform,
+    })
+  }
   if (banner)
     openControlsBanner({
       ...banner,

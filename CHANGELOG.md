@@ -8,7 +8,15 @@
 - List modifiers in execution order. Only `twoBoneIK` moves joints today. The checker names the milestone for each other solver and shows which modifiers share a joint.
 - Animate numeric trait or scene object fields in [sprite clips](docs/examples/clip2D.json) or [joint clips](docs/examples/clip3D.json). An easing curve or `step` applies from its key to the next key.
 
-<!-- Public API: bb1ec1375d245d605580ca2bd6e402175b6b109891081d00b1ca2d07e78d9e2d -->
+<!-- Public API: 5293a744f2712eda3c26a8f19f3453880955e13d0334a7bed282fd7465d5800f -->
+
+### A-27b · Pace a game and change its music
+
+- Set `pacing` on the director to raise a quality on events and let it fall over time. Use `stayTicks` to hold a band and `restTicks` to ignore raises after a peak.
+- Pass a [music file](docs/examples/music.json) as `music` to `directorModule`. A phase can override the state requested by a sequence or `playMusic`. Set `resume: true` to return to the last playback position.
+- Set `fadeSeconds` on a call, an incoming state or the file, in that order of priority. Zero cuts immediately. The default is 1.5 seconds.
+
+<!-- Public API: 06a2253ea7b345769c2c6e30afd02c563e80afb2e1363fd0ed857cd631ee5089 -->
 
 ### A-28 · Animation and scene interactions
 

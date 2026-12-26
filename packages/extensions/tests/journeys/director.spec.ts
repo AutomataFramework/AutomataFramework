@@ -56,3 +56,27 @@ test('the river mission returns home with the same hash after loading', async ({
   expect(result.played.phase).toBe('home')
   expect(result.loaded).toEqual(result.played)
 })
+
+test('a director sequence crossfades layers and resumes the previous music state at its audio offset', async ({
+  page,
+}) => {
+  const code = await bundle(fileURLToPath(new URL('./music.ts', import.meta.url)))
+  await page.addScriptTag({
+    type: 'module',
+    content: code + '\nwindow.score = await playScore(' + JSON.stringify(file('music')) + ')',
+  })
+  await page.mouse.click(5, 5)
+  const result = await (
+    await page.waitForFunction(
+      () => (window as Window & { score?: Awaited<ReturnType<typeof import('./music.ts').playScore>> }).score,
+    )
+  ).jsonValue()
+  if (!result) throw Error('The score did not finish.')
+  expect(result.middle.map(({ id }) => id)).toEqual(['crossing', 'home'])
+  for (const { level } of result.middle) {
+    expect(level).toBeGreaterThan(0)
+    expect(level).toBeLessThan(1)
+  }
+  expect(result.end).toEqual([{ id: 'crossing', level: 1 }])
+  expect(result.offset).toBeCloseTo(result.elapsed, 1)
+})

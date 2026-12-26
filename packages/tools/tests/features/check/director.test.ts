@@ -111,6 +111,67 @@ test('check only warns about phases outside the starting, conditional and reques
   expect(result.code).toBe(0)
 })
 
+test('check locates missing music states, sounds and numeric qualities in phases, bands and calls', async () => {
+  const result = await check(
+    {
+      ...story,
+      phases: [{ id: 'home', music: 'unknown-phase' }],
+      pacing: {
+        quality: 'danger',
+        raise: [],
+        fallPerSecond: 0,
+        bands: [
+          {
+            id: 'rest',
+            label: 'Rest',
+            from: 0,
+            // oxlint-disable-next-line no-thenable -- band actions
+            then: [{ id: 'ask', type: 'custom', name: 'music', params: { state: 'unknown-band' } }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'score',
+      kind: 'music',
+      states: [{ id: 'wind', layers: [{ id: 'gust', sound: 'missing', quality: 'fear' }] }],
+    },
+    {
+      id: 'change',
+      kind: 'sequence',
+      format: 3,
+      steps: [{ id: 'ask', type: 'call', name: 'music', params: { state: 'unknown-call' } }],
+    },
+  )
+  expect(result.code).toBe(1)
+  for (const name of ['unknown-phase', 'unknown-band', 'unknown-call'])
+    expect(result.said).toContain('Unknown music state "' + name + '"')
+  for (const name of ['danger', 'fear']) expect(result.said).toContain('Unknown numeric quality "' + name + '"')
+  expect(result.said).toContain('Unknown sound "missing"')
+})
+
+test('check rejects out-of-order pacing bands and negative music fades', async () => {
+  const result = await check(
+    {
+      ...story,
+      phases: [{ id: 'home' }],
+      pacing: {
+        quality: 'danger',
+        raise: [],
+        fallPerSecond: 1,
+        bands: [
+          { id: 'rest', label: 'Rest', from: 0 },
+          { id: 'peak', label: 'Peak', from: 0 },
+        ],
+      },
+    },
+    { id: 'score', kind: 'music', fadeSeconds: -1, states: [{ id: 'wind', layers: [{ id: 'gust', sound: 'wind' }] }] },
+  )
+  expect(result.code).toBe(1)
+  expect(result.said).toContain('higher threshold')
+  expect(result.said).toContain('fadeSeconds')
+})
+
 test('check reports a mission named by the manifest whose file is missing', async () => {
   const cwd = templateGame()
   const top = join(cwd, 'public/automata.json')

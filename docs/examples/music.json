@@ -1,0 +1,31 @@
+{
+  "format": 1,
+  "id": "river-score",
+  "uid": "uid://94765q38b3deq",
+  "kind": "music",
+  "fadeSeconds": 3,
+  "states": [
+    {
+      "id": "crossing",
+      "layers": [
+        {
+          "id": "wind",
+          "sound": "harbour-wind",
+          "quality": "trust",
+          "from": 0,
+          "to": 40
+        }
+      ]
+    },
+    {
+      "id": "home",
+      "fadeSeconds": 0,
+      "layers": [
+        {
+          "id": "shore",
+          "sound": "harbour-wind"
+        }
+      ]
+    }
+  ]
+}

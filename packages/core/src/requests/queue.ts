@@ -2,9 +2,14 @@ import type { Simulation } from '../engine/types.ts'
 import { request } from '../events/effects.ts'
 import { takeEffects } from '../simulation/run.ts'
 import type { Vector2D } from '../numbers/vector-2d.ts'
-import type { TrackOptions } from './director.ts'
 
-export type { TrackOptions } from './director.ts'
+export type TrackOptions = {
+  fadeSeconds?: number
+  layers?: readonly { sound: string; gain: number }[]
+  /** Start where the track had got to when it last stopped or faded out, instead of from its beginning. */
+  resume?: boolean
+}
+
 export type SoundOptions = {
   position2D?: Vector2D
   reach?: { near: number; far: number }
@@ -34,11 +39,18 @@ export function playSound(simulation: Simulation, id: string, options: SoundOpti
   })
 }
 
+function assertFadeSeconds(seconds: number | undefined) {
+  if (seconds !== undefined && (!Number.isFinite(seconds) || seconds < 0))
+    throw new RangeError('Use a finite, nonnegative fade duration.')
+}
+
 /**
- * Asks for music by name: it fades in over 1.5 s, fading out what played before. Music always loops. Asking for the
+ * Asks for music by name. A call can override the state's or file's fade (default 1.5 s). Asking for the
  * track that already plays does nothing, so ask every step, from the state: after a load the right track plays.
  */
 export function playMusic(simulation: Simulation, id: string, options: TrackOptions = {}): void {
+  assertFadeSeconds(options.fadeSeconds)
+  if (!options.layers && simulation.plan.requestMusic) return simulation.plan.requestMusic(simulation, id, options)
   simulation.emit(sounds, { track: 'music', id, options })
 }
 
@@ -49,6 +61,7 @@ export function stopMusic(simulation: Simulation): void {
 
 /** Asks for background sound (wind, a crowd) by name, on its own bus under the music; it behaves as `playMusic` does. */
 export function playBackground(simulation: Simulation, id: string, options: TrackOptions = {}): void {
+  assertFadeSeconds(options.fadeSeconds)
   simulation.emit(sounds, { track: 'background', id, options })
 }
 

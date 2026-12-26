@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { createDirector, fadeLevel, fadeSeconds } from '../../../src/requests/director.ts'
+import { createDirector, fadeLevel, fadeSeconds } from '../../../src/audio/director.ts'
 
 // The director decides what one bus of tracks does (music, or background sound). It knows no Web Audio and reads no
 // clock of its own: each call is given the time, so these tests are the clock.
@@ -176,4 +176,19 @@ test('criterion 4: two directors, one a bus each, never touch each other', () =>
   expect(background.levels(5.75)).toEqual([{ id: 'wind', level: 1 }])
   expect(music.stop(10).map((order) => ('fade' in order ? order.fade : ''))).not.toContain('wind')
   expect(background.levels(12)).toEqual([{ id: 'wind', level: 1 }])
+})
+
+test('a custom crossfade sets both ramps and a cut clears even an older fading track', () => {
+  const music = director()
+  music.play('garden', {}, 0)
+  const changed = music.play('cave', { fadeSeconds: 4 }, 2)
+  expect(fadeOf(changed, 'garden')?.until).toBe(6)
+  expect(fadeOf(changed, 'cave')?.until).toBe(6)
+  expect(level(music, 'garden', 4)).toBeCloseTo(half)
+  expect(level(music, 'cave', 4)).toBeCloseTo(half)
+  const cut = music.play('wind', { fadeSeconds: 0 }, 4)
+  expect(cut).toContainEqual({ stop: 'garden' })
+  expect(cut).toContainEqual({ stop: 'cave' })
+  expect(music.levels(4)).toEqual([{ id: 'wind', level: 1 }])
+  expect(starts(music.play('cave', { resume: true, fadeSeconds: 0 }, 5))).toEqual([{ start: 'cave', at: 5, offset: 2 }])
 })

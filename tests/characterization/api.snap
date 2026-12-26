@@ -1704,12 +1704,16 @@
     "DirectorModule",
     "GameDirector",
     "MissionFile",
+    "MusicFile",
     "director",
     "directorKind",
     "directorModule",
     "directorSchema",
     "missionKind",
     "missionSchema",
+    "musicKind",
+    "musicParams",
+    "musicSchema",
     "phaseParams"
   ],
   "@automataframework/extensions/sequences": [

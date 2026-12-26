@@ -102,6 +102,7 @@ export function makePlan(modules: Module[], entries: Registrations, game: PlanOp
       game.version ?? Math.max(1, ...versions.filter((step) => step.part === 'game').map((step) => step.from + 1)),
     moduleNames: names,
     actions: table([...new Set(entries.actions)], (entry) => entry.name, 'game action'),
+    requestMusic: modules.find((item) => item.requestMusic)?.requestMusic,
     camera2D: modules.find((item) => item.camera2D)?.camera2D,
     camera3D: modules.find((item) => item.camera3D)?.camera3D,
     order,

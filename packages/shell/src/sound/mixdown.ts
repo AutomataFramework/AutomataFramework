@@ -1,4 +1,4 @@
-import { type Ask, type Listener3D, placeSound3D, secondsFromTicks } from '@automataframework/core'
+import { type Ask, clamp, type Listener3D, placeSound3D, secondsFromTicks } from '@automataframework/core'
 
 // A round's sounds mixed down into one, for its video: what the game's mixer would have played, tick by tick.
 
@@ -16,6 +16,10 @@ export type Played = {
   loop: boolean
   fadeIn: boolean
   stop?: number
+  fadeInSeconds?: number
+  fadeOutSeconds?: number
+  offset?: number
+  gains?: { at: number; gain: number }[]
 }
 
 /**
@@ -26,26 +30,45 @@ export type Played = {
  */
 export function soundPlan(asks: Ask[][], levels: Levels, listeners?: (Listener3D | undefined)[]): Played[] {
   const plan: Played[] = []
-  const tracks: Partial<Record<'music' | 'background', Played>> = {}
+  type Playing = { id: string; layers: Played[] }
+  const tracks: Partial<Record<'music' | 'background', Playing>> = {}
+  const places = { music: new Map<string, number>(), background: new Map<string, number>() }
   const looping = new Set<string>()
   asks.forEach((asked, tick) => {
     const at = secondsFromTicks(tick)
     for (const ask of asked) {
       if ('track' in ask) {
         const playing = tracks[ask.track]
-        if (playing?.id === ask.id) continue
-        if (playing) playing.stop = at
+        const { fadeSeconds, layers, resume } = ask.options
+        if (playing && playing.id === ask.id) {
+          layers?.forEach(({ gain }, index) => {
+            const gains = playing.layers[index]?.gains
+            if (gains && gains.at(-1)?.gain !== gain) gains.push({ at, gain })
+          })
+          continue
+        }
+        const saved = places[ask.track]
+        if (playing) {
+          const first = playing.layers[0]!
+          saved.set(playing.id, (first.offset ?? 0) + at - first.at)
+          for (const layer of playing.layers) {
+            layer.stop = at
+            if (fadeSeconds !== undefined) layer.fadeOutSeconds = fadeSeconds
+          }
+        }
         delete tracks[ask.track]
         if (ask.id === undefined) continue
-        const track: Played = {
-          id: ask.id,
-          at,
-          volume: levels[ask.track] * levels.master,
-          loop: true,
-          fadeIn: tick > 0,
-        }
-        tracks[ask.track] = track
-        plan.push(track)
+        const offset = resume && saved.get(ask.id)
+        const volume = levels[ask.track] * levels.master
+        const group = (layers ?? [{ sound: ask.id, gain: 1 }]).map(({ sound, gain }) => {
+          const layer: Played = { id: sound, at, volume, loop: true, fadeIn: tick > 0 && fadeSeconds !== 0 }
+          if (fadeSeconds !== undefined) layer.fadeInSeconds = fadeSeconds
+          if (offset) layer.offset = offset
+          if (layers) layer.gains = [{ at, gain }]
+          return layer
+        })
+        tracks[ask.track] = { id: ask.id, layers: group }
+        plan.push(...group)
       } else {
         const loop = ask.options.loop === true
         if (loop && looping.has(ask.id)) continue
@@ -79,17 +102,30 @@ export async function mixDown(
     const samples = buffer(played.id)
     if (!samples) continue
     const source = new AudioBufferSourceNode(audio, { buffer: samples, loop: played.loop })
-    const gain = new GainNode(audio, { gain: played.fadeIn ? 0 : played.volume })
-    if (played.fadeIn) gain.gain.linearRampToValueAtTime(played.volume, played.at + 1.5)
-    if (played.stop !== undefined) {
-      gain.gain.setValueAtTime(played.volume, played.stop)
-      gain.gain.linearRampToValueAtTime(0, played.stop + 1.5)
-      source.stop(played.stop + 1.5)
+    source.start(played.at, (played.offset ?? 0) % samples.duration)
+    const fadeIn = played.fadeIn ? (played.fadeInSeconds ?? 1.5) : 0
+    const gain = new GainNode(audio, { gain: fadeIn > 0 ? 0 : played.volume })
+    if (fadeIn > 0) {
+      gain.gain.setValueAtTime(0, played.at)
+      gain.gain.linearRampToValueAtTime(played.volume, played.at + fadeIn)
     }
-    source.connect(gain)
+    if (played.stop !== undefined) {
+      const end = played.stop + (played.fadeOutSeconds ?? 1.5)
+      const elapsed = played.stop - played.at
+      const atStop = fadeIn > 0 ? played.volume * clamp(elapsed / fadeIn) : played.volume
+      gain.gain.cancelScheduledValues(played.stop)
+      if (elapsed > 0 && elapsed <= fadeIn) gain.gain.linearRampToValueAtTime(atStop, played.stop)
+      gain.gain.setValueAtTime(atStop, played.stop)
+      if (end > played.stop) gain.gain.linearRampToValueAtTime(0, end)
+      source.stop(end)
+    }
+    if (played.gains) {
+      const layer = new GainNode(audio)
+      for (const change of played.gains) layer.gain.setValueAtTime(change.gain, change.at)
+      source.connect(layer).connect(gain)
+    } else source.connect(gain)
     if (played.pan) gain.connect(new StereoPannerNode(audio, { pan: played.pan })).connect(audio.destination)
     else gain.connect(audio.destination)
-    source.start(played.at)
   }
   return audio.startRendering()
 }

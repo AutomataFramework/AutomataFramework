@@ -24,6 +24,7 @@
       "@automataframework/characters-3d/draw": ["./packages/characters-3d/src/draw.ts"],
       "@automataframework/build-3d/kinds": ["./packages/build-3d/src/kinds.ts"],
       "@automataframework/build-3d/plan": ["./packages/build-3d/src/plan/schema.ts"],
+      "@automataframework/2d/shaders": ["./packages/2d/src/shaders.ts"],
       "@automataframework/3d/bake": ["./packages/3d/src/bake.ts"],
       "@automataframework/3d/vintage": ["./packages/3d/src/vintage.ts"],
       "@automataframework/3d/modern": ["./packages/3d/src/modern.ts"],

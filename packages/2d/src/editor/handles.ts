@@ -1,3 +1,4 @@
+import { distance2D } from '@automataframework/core'
 import type { OverlayMark, Place, Rectangle, Renderer, Vector2D } from '@automataframework/core'
 import type { Quad } from '@automataframework/core/render'
 import { gameArea } from '../camera/projection.ts'
@@ -80,7 +81,7 @@ function drag(canvas: HTMLCanvasElement, targets: Handle[], move: Move) {
     (event) => {
       const box = canvas.getBoundingClientRect()
       const handle = targets.findLast(
-        ({ centre }) => Math.hypot(event.clientX - box.left - centre.x, event.clientY - box.top - centre.y) <= 10,
+        ({ centre }) => distance2D({ x: event.clientX - box.left, y: event.clientY - box.top }, centre) <= 10,
       )
       if (!handle || held) return
       held = { handle, start: event }

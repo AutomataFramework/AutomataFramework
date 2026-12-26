@@ -105,6 +105,7 @@ export async function buildGame(
         { find: /^@automataframework\/core\/browser$/, replacement: at('core/src/browser.ts') },
         { find: /^@automataframework\/core\/render$/, replacement: at('core/src/render.ts') },
         { find: /^@automataframework\/core$/, replacement: at('core/src/index.ts') },
+        { find: /^@automataframework\/2d\/shaders$/, replacement: at('2d/src/shaders.ts') },
         { find: /^@automataframework\/2d$/, replacement: at('2d/src/index.ts') },
         { find: /^@automataframework\/3d\/(scene|vintage|modern)$/, replacement: at('3d/src/$1.ts') },
         { find: /^@automataframework\/3d$/, replacement: at('3d/src/index.ts') },

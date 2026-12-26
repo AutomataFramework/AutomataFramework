@@ -109,23 +109,30 @@ export function vintageNodes(
           { features: surfaceFeatures },
           { ...(command.blend && { blend: 'over' }), ...(stencil && { stencil }) },
         )
-        const mesh = (command.blend ? transparent : opaque).add(geometry, program.material)
-        stencilMesh(mesh, stencil)
-        setOwner(mesh, id)
         const valuesForDraw = Object.fromEntries(program.inputs.map(({ name }) => [name, bindings[name]!]))
-        setInputs(mesh, valuesForDraw)
+        const shadowOnly = command.batch?.geometry.shadowOnly
+        if (!shadowOnly) {
+          const mesh = (command.blend ? transparent : opaque).add(geometry, program.material)
+          stencilMesh(mesh, stencil)
+          setOwner(mesh, id)
+          setInputs(mesh, valuesForDraw)
+        }
         if (
           settings.shadows !== false &&
           castsShadow !== false &&
           !command.blend &&
           source.features.includes('DEPTH_ONLY')
         ) {
-          const depth = owner.programs.program(source, {
-            features: [
-              'DEPTH_ONLY',
-              ...surfaceFeatures.filter((feature) => feature === 'INSTANCES' || feature === 'LINEAR'),
-            ],
-          })
+          const depth = owner.programs.program(
+            source,
+            {
+              features: [
+                'DEPTH_ONLY',
+                ...surfaceFeatures.filter((feature) => feature === 'INSTANCES' || feature === 'LINEAR'),
+              ],
+            },
+            shadowOnly === 'front' ? { cull: 'back' } : {},
+          )
           const caster = shadows.add(geometry, depth.material)
           // Shadow casters keep the depth sort used by the recorded Vintage pass.
           caster.renderOrder = 0

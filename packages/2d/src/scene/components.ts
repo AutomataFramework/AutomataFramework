@@ -52,6 +52,36 @@ const components = {
   clip2D: schemaFromJson(
     record({ clip: { ...idShape, ...note({ label: 'Clip', reference: 'clip2D', control: 'reference' }) } }),
   ),
+  group2D: sceneFields.sprite.pick({ shader: true, params: true }).extend({
+    opacity: sceneFields.sprite.shape.alpha,
+    margin: schemaFromJson({ type: 'number', minimum: 0, ...note({ label: 'Margin', unit: 'pixel' }) }).optional(),
+  }),
+  backBuffer2D: schemaFromJson(
+    record(
+      {
+        area: record({
+          left: { type: 'number', ...note({ label: 'Left', unit: 'pixel' }) },
+          top: { type: 'number', ...note({ label: 'Top', unit: 'pixel' }) },
+          width: pixels('Width'),
+          height: pixels('Height'),
+        }),
+      },
+      [],
+    ),
+  ),
+  occluder2D: schemaFromJson(
+    record(
+      {
+        polygon: {
+          ...list(position2D),
+          minItems: 3,
+          ...note({ label: 'Shadow', control: 'polygon2D', unit: 'pixel' }),
+        },
+        oneWay: { type: 'boolean', ...note({ label: 'Block from the front only' }) },
+      },
+      ['polygon'],
+    ),
+  ),
   area2D: sceneFields.areaWithSize(size2D),
   light3D: sceneFields.lightSchema3D,
 }

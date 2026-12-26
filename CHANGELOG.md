@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-25i · Groups, reflections and unseen shadow casters
+
+- Fade a whole figure with `drawGroup2D` or place its children under a `group2D` object.
+- Use `copyBackBuffer2D` or `backBuffer2D` to freeze the view for a later shader. Import `waterShader2D` from `@automataframework/2d/shaders` for a reflection below a quad's top edge.
+- Place an `occluder2D` polygon on a plane to cast a shadow without drawing a sprite. Without a look, `automata check` explains how to enable the shadow.
+
+<!-- Public API: 4aa50214e4efc25c661b3f3fde344d22b4f4b2d6b20f58f3c43851a3412b8224 -->
+
 ### A-25g · Edit 2D objects in Automata Studio
 
 - Add parents, planes, visibility, tags and inline prefabs to `scene2D`. Use paths such as `step-0/bulb` to find and move a copy in [Lantern Bay](examples/lit2d/src/main.ts).

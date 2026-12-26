@@ -29,6 +29,8 @@ export async function gameProblems(cwd: string, { files, extensions, content, fi
       return [{ file: gameFile, line: 1, message, fix: 'Change what the game or its modules list.' }]
     }
     if (plan.moduleNames.includes('2d') && !plan.moduleNames.includes('3d')) {
+      if (files.some((file) => file.kind === 'scene2D' && /"occluder2D"\s*:/.test(file.text)))
+        say('Note: occluder2D casts no shadow. Add module3D with a look to enable shadows.')
       const lit = /\bshading\s*:\s*['"]lit['"]/
       if (
         code.some(({ lines }) => lit.test(lines.join('\n'))) ||

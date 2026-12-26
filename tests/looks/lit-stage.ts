@@ -10,7 +10,15 @@ import {
   type Manifest,
 } from '@automataframework/core'
 import { openRenderOwner, paletteSnapFilter } from '@automataframework/core/render'
-import { editorModule2D, module2D, drawSprite2D, drawOnPlane2D, drawRect2D, type Scene2D } from '@automataframework/2d'
+import {
+  changeObject2D,
+  editorModule2D,
+  module2D,
+  drawSprite2D,
+  drawOnPlane2D,
+  drawRect2D,
+  type Scene2D,
+} from '@automataframework/2d'
 import { module3D, render3D } from '@automataframework/3d'
 import { vintageLook3D } from '@automataframework/3d/vintage'
 import { modernLook3D } from '@automataframework/3d/modern'
@@ -180,12 +188,33 @@ export async function stage(api: Api) {
   const source = await render('palette')
   settings(true, false, true)
   const snapped = await render('palette')
+  settings()
+  changeObject2D(simulation, 'sun', {
+    plane: 'screen',
+    position2D: { x: 32, y: 12 },
+    components: {
+      occluder2D: {
+        polygon: [
+          { x: 0, y: 0 },
+          { x: 16, y: 0 },
+          { x: 16, y: 16 },
+          { x: 0, y: 16 },
+        ],
+      },
+    },
+  })
+  const blocked = await render('flat')
+  changeObject2D(simulation, 'sun', { components: { occluder2D: { oneWay: true } } })
+  const oneWay = await render('flat')
+  changeObject2D(simulation, 'sun', { position2D: { x: 64, y: 12 } })
+  const moved = await render('flat')
   look.look('modern')
   look.quality(1)
   const physical = await render('flat')
   const lowered = look.lowered().filter((row) => row.pass === 'shading')
   const unlit = await render('unlit')
   return {
+    occluder: [blocked(24, 20), blocked(40, 20), blocked(14, 20), oneWay(24, 20), moved(24, 20), moved(56, 20)],
     blended: { draws: raw.draws, pixels: [10, 30, 50, 70, 90].map((x) => stripes(x, 48)) },
     explicit: explicit(48, 48),
     skipped: skipped(24, 20),

@@ -4,7 +4,6 @@ import {
   type SimulationView,
   type Vector2D,
   type Vector3D,
-  type ShaderFile,
   type QuadOptions,
   type RendererKey,
   type Stage,
@@ -13,7 +12,7 @@ import {
   rendererShared,
 } from '@automataframework/core'
 import { palette, paintOf } from './color.ts'
-import type { Quad, ShaderSource } from '@automataframework/core/render'
+import type { Quad } from '@automataframework/core/render'
 import { white, type Picture } from './pictures.ts'
 import type { openCards } from './cards.ts'
 import type { Rectangle, View } from './fit.ts'
@@ -33,6 +32,7 @@ export type Word = { texture: Picture; ink: number; frame: number }
 type Live = {
   shading?: import('@automataframework/core').Shading
   lights: import('@automataframework/core').CardFrame2D['lights']
+  occluders?: import('@automataframework/core').CardFrame2D['occluders']
   composed?: boolean
   warned?: boolean
   palette: ReturnType<typeof palette>
@@ -44,7 +44,7 @@ type Live = {
   resolution: number
   background: number
   counter: ReturnType<typeof createStats>
-  shaders: Map<string, { file: ShaderFile; source: ShaderSource }>
+  shaders: Map<string, (params: QuadOptions['params'], group?: boolean) => Quad['shader']>
   textures: Map<string, Picture>
   cells: Map<string, Picture[]>
   missing: Set<string>
@@ -56,6 +56,7 @@ type Live = {
   layer: Quad['layer']
   camera?: Camera2D | undefined
   content?: SimulationView['content']
+  drawScene?(simulation: SimulationView, objects: Placed[], tilemaps?: readonly string[]): void
   drawn?(item: Placed, first: number): void
   beforePresent?(game: PictureView): PictureView
   copyEdge?(): void
@@ -68,7 +69,7 @@ type Live = {
   resized: string
   grid: { width: number; height: number }
   /** Every sprite ever made, in call order. A frame uses the first `used` of them. */
-  pool: Quad[]
+  pool: import('../composition/order.ts').Card[]
   used: number
   drawStart: number
   frame: number
@@ -98,6 +99,13 @@ export const stage2D: RendererKey<Stage2D> = rendererShared<Stage2D>('stage2D', 
     live?.cards.destroy()
   },
 })
+
+/** @internal */
+export function spriteShader(live: Live, id: string, params: QuadOptions['params'], group = false) {
+  const shader = live.shaders.get(id)
+  if (shader) return shader(params, group)
+  if (group || !live.composed) throw Error('Missing sprite shader "' + id + '".')
+}
 
 /** @internal */
 export function started(renderer: Renderer): Live {
@@ -284,6 +292,7 @@ export function nextSprite(
       shader,
     })
   else {
+    delete sprite.effect
     sprite.options = options
     sprite.layer = live.layer
     sprite.picture = picture

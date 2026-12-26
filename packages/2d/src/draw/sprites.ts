@@ -1,8 +1,7 @@
 import { paintOf } from '../renderer/color.ts'
 import type { Renderer, QuadOptions } from '@automataframework/core'
 import { type Drawn2D, placeOf } from '../renderer/position.ts'
-import { nextSprite, started } from '../renderer/renderer.ts'
-import { spriteShader } from '../renderer/shader.ts'
+import { nextSprite, started, spriteShader } from '../renderer/renderer.ts'
 import { filtered, upload, type Picture } from '../renderer/pictures.ts'
 
 /**
@@ -114,7 +113,7 @@ export function drawSpriteAt(
     paint?.tint,
     (options.alpha ?? 1) * (paint?.alpha ?? 1),
     options,
-    options.shader && !live.composed ? spriteShader(renderer, options.shader, options.params) : undefined,
+    options.shader ? spriteShader(live, options.shader, options.params) : undefined,
   )
   live.counter.count('sprite')
 }

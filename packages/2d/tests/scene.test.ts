@@ -260,3 +260,20 @@ test('the Studio inspector accepts every sprite option, labels, clips and sized 
   const file = { ...yard, objects: [{ id: 'leaf', components }] }
   expect(scene2D.schema.parse(file)).toEqual(file)
 })
+
+test('a group, a back buffer and a shadow reject invalid scene values', () => {
+  for (const components of [
+    { group2D: { opacity: 1.1 } },
+    { group2D: { margin: -1 } },
+    { backBuffer2D: { area: { left: 0, top: 0, width: 1, height: 0 } } },
+    {
+      occluder2D: {
+        polygon: [
+          { x: 0, y: 0 },
+          { x: 1, y: 1 },
+        ],
+      },
+    },
+  ])
+    expect(scene2D.schema.safeParse({ ...yard, objects: [{ id: 'pool', components }] }).success).toBe(false)
+})

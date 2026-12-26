@@ -1,8 +1,8 @@
-import type { ScreenFilter, FilterEntry, ShaderModule } from '@automataframework/core'
+import type { ModuleOptions2D } from './options.ts'
 import {
   coreKinds,
   stageCards2D,
-  type Shading,
+  type FilterEntry,
   type Module,
   type Place,
   type SimulationView,
@@ -26,18 +26,14 @@ import {
   uncoveredView2D,
   type Stage2D,
 } from '../renderer/renderer.ts'
-import { connectCards, stageLights } from './cards.ts'
 import { gameArea, sortLayers, stageUnits } from '../camera/projection.ts'
 import { cameraForFrame, cameraRig2D, cameraState2D, between } from '../camera/rig.ts'
 import { cameras2D } from '../scene/cameras.ts'
 import { path2D } from '../scene/path.ts'
 import { tilemap2D } from '../scene/tilemap.ts'
-import { drawTilemap2D, tileBlocks, releaseOldBlocks } from '../draw/tiles.ts'
+import { tileBlocks, releaseOldBlocks } from '../draw/tiles.ts'
 import { plane2D, drawSet2D, label2D, shape2D, sprite2D, spriteStyle2D } from '../draw/draw.ts'
-import { loadSpriteShaders } from '../renderer/shader.ts'
-import { loadTextures } from '../draw/sprites.ts'
 import { scene2D } from '../scene/scene.ts'
-import { drawObjects } from '../draw/objects.ts'
 import { sceneObjects, sceneSubjects2D } from '../scene/subjects.ts'
 import { coverOf, edgeFill2D } from './edge.ts'
 
@@ -46,18 +42,6 @@ const blur = 12
 const px = (value: number): string => `${value}px`
 const place = (element: HTMLElement, at: Rectangle): void => {
   Object.assign(element.style, { left: px(at.left), top: px(at.top), width: px(at.width), height: px(at.height) })
-}
-
-export type ModuleOptions2D = {
-  shading?: Shading
-  shaders?: readonly ShaderModule[]
-  filters?: readonly ScreenFilter[]
-  filterList?: readonly FilterEntry[]
-  pixelArt?: boolean
-  pixelsPerUnit?: number
-  canvas?: HTMLCanvasElement
-  /** The id of a `scene2D` file. `findSubject` and `changeObject2D` then know its things by name. */
-  scene?: string
 }
 
 export function module2D(options: ModuleOptions2D = {}): Module {
@@ -125,12 +109,7 @@ function prepare(simulation: SimulationView, renderer: Renderer, id?: string) {
     from && camera && renderer.tickProgress < 1 && !simulation.shared(cameraState2D).rig.cut
       ? between(from, camera, renderer.tickProgress)
       : camera
-  for (const map of scene?.tilemaps ?? []) drawTilemap2D(renderer, map)
-  if (scene) {
-    const objects = sceneObjects(simulation, scene)
-    live.lights = stageLights(renderer, objects)
-    drawObjects(renderer, simulation, objects)
-  }
+  if (scene) live.drawScene?.(simulation, sceneObjects(simulation, scene), scene.tilemaps)
 }
 
 async function open(renderer: Renderer, options: ModuleOptions2D, units: ReturnType<typeof stageUnits>) {
@@ -161,12 +140,6 @@ async function open(renderer: Renderer, options: ModuleOptions2D, units: ReturnT
     if (!supplied) canvas.remove()
   }
   const images = manifest?.assets.filter((asset) => asset.kind === 'image') ?? []
-  if (images.length > 0) {
-    if (!renderer.read) throw Error('Pass a read function to openRenderer to load the images in automata.json.')
-    await loadTextures(renderer, images, renderer.read)
-  }
-  if (options.shaders?.length) await loadSpriteShaders(renderer, options.shaders)
-  await live.cards.warm(renderer.pipelines, renderer.pipelineProgress)
   const stage = renderer.shared(stage2D)
   Object.assign(stage, {
     kind: '2d',
@@ -179,8 +152,13 @@ async function open(renderer: Renderer, options: ModuleOptions2D, units: ReturnT
     resolution: () => resolution(renderer),
     ...layout(renderer, canvas, { size, pixelArt, supplied: !!supplied, edge }),
   } satisfies Stage2D)
-  if (renderer.plan.moduleNames.includes('3d')) connectCards(renderer, options)
-  else renderer.setStage?.(stage, (ms) => live.counter.time('updateMs', ms))
+  const composed = renderer.plan.moduleNames.includes('3d')
+  if (composed || options.scene || options.shaders?.length || images.length) {
+    const { openScene } = await import('./cards.ts')
+    await openScene(renderer, options, images, composed)
+  }
+  await live.cards.warm(renderer.pipelines, renderer.pipelineProgress)
+  if (!composed) renderer.setStage?.(stage, (ms) => live.counter.time('updateMs', ms))
 }
 
 function edgeFill(renderer: Renderer, canvas: HTMLCanvasElement) {

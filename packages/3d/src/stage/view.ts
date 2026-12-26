@@ -171,6 +171,7 @@ export function graphView(
       shot: Shot3D,
       hooks: FrameHooks3D,
       projection?: import('@automataframework/core').Projection,
+      compose?: (target: string) => void,
     ) {
       const materials = prepareMaterials(owner, draws)
       materialStencil = !!materials?.stencil
@@ -201,6 +202,7 @@ export function graphView(
         }
         afterSolid.set(frame, () => hooks.postSolid(frameTargets, draws))
         graph!.run(frame)
+        compose?.(output)
         hooks.beforePresent(frameTargets)
         renderer.setRenderTarget(null)
         picture.value = targets.get(output).texture

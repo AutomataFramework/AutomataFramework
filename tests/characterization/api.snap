@@ -1,13 +1,16 @@
 {
   "@automataframework/2d": [
+    "BackBuffer2D",
     "Camera2D",
     "CameraRequest2D",
     "Cameras2D",
     "Clip2D",
     "Drawn2D",
     "FrameStats",
+    "Group2D",
     "ModuleOptions2D",
     "Object2D",
+    "Occluder2D",
     "PathFile2D",
     "Plane2D",
     "Scene2D",
@@ -22,9 +25,11 @@
     "clear2D",
     "clip2D",
     "clipPicture2D",
+    "copyBackBuffer2D",
     "createStats",
     "drawCircle2D",
     "drawEntities2D",
+    "drawGroup2D",
     "drawLine2D",
     "drawOnPlane2D",
     "drawRect2D",
@@ -59,6 +64,9 @@
     "useCamera2D",
     "view2D",
     "viewOf"
+  ],
+  "@automataframework/2d/shaders": [
+    "waterShader2D"
   ],
   "@automataframework/3d": [
     "Atmosphere3D",

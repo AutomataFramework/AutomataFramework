@@ -1,3 +1,5 @@
+import { effects, reflection, surface } from './effects.ts'
+import { waterShader2D } from '@automataframework/2d/shaders'
 import { frameBudget } from './budget.ts'
 import {
   createEngine,
@@ -14,10 +16,14 @@ import { atmospherePresets3D } from '@automataframework/3d/scene'
 import { border, paint, pathLamps } from './art.ts'
 import { bounce } from '../../../packages/3d/examples/bounce.ts'
 
+const query = new URLSearchParams(location.search)
+const effect = query.get('effect')
+const water = effect === 'water'
 const day = atmospherePresets3D['vintage-day']!
 const dusk = {
   ...day,
   id: 'dusk',
+  ...(effect === 'shadow' && { ambientStrength: 0.23 }),
   daylight: [0.86, 0.87, 1],
   fog: { ...day.fog, colour: [0.3, 0.28, 0.57], density: 0.024 },
 }
@@ -58,6 +64,7 @@ const harbour: Scene2D = {
     },
   },
   objects: [
+    ...effects(effect),
     {
       id: 'moon',
       components: {
@@ -67,7 +74,7 @@ const harbour: Scene2D = {
           shadow: true,
           direction3D: { x: -0.6, y: 0.3, z: 1 },
           colour: '#d4ddff',
-          lux: 55000,
+          lux: effect === 'shadow' ? 115000 : 55000,
         },
       },
     },
@@ -95,7 +102,12 @@ const harbour: Scene2D = {
     },
   ],
 }
-const entries = [harbour, dusk]
+const entries = [harbour, dusk, ...(water ? [reflection] : [])] as const
+const extra: readonly string[] = water
+  ? (['water'] as const)
+  : effect === 'group'
+    ? (['cloud'] as const)
+    : ([] as const)
 const manifest: Manifest = {
   format: 1,
   id: 'lantern-bay',
@@ -105,7 +117,7 @@ const manifest: Manifest = {
   start: 'play',
   languages: ['en'],
   content: entries.map(({ kind, id }) => ({ kind, id, path: id + '.json' })),
-  assets: ['sky', 'beacon', 'tower', 'pines'].map((id) => ({ kind: 'image', id, path: id + '.png' })),
+  assets: ['sky', 'beacon', 'tower', 'pines', ...extra].map((id) => ({ kind: 'image', id, path: id + '.png' })),
 }
 const file = (path: string) =>
   JSON.stringify(path === 'automata.json' ? manifest : entries.find((item) => item.id + '.json' === path))
@@ -119,7 +131,13 @@ function draw(renderer: Renderer) {
 async function start() {
   const { plan, content } = await createEngine()
     .add(
-      module2D({ scene: 'harbour', shading: 'lit', pixelsPerUnit: 16, filters: [bounce] }),
+      module2D({
+        scene: 'harbour',
+        shading: 'lit',
+        pixelsPerUnit: 16,
+        filters: [bounce],
+        shaders: water ? [waterShader2D] : [],
+      }),
       module3D({ looks: [vintageLook3D()] }),
     )
     .systems({ onDraw: [draw] })
@@ -129,12 +147,15 @@ async function start() {
     canvas,
     parent: document.body,
     manifest,
-    read: async (path) => (path.endsWith('.png') ? paint(path.slice(0, -4)) : new Blob([file(path)])),
+    read: async (path) => {
+      if (!path.endsWith('.png')) return new Blob([file(path)])
+      const name = path.slice(0, -4)
+      return extra.includes(name) ? surface(name) : paint(name, water)
+    },
   })
   const simulation = createSimulation(plan, content, { seed: 317, players: 1 })
   const stage = renderer.shared(stage2D)
   const look = renderer.shared(render3D)
-  const query = new URLSearchParams(location.search)
   stage.limitPixelRatio(2)
   look.quality(query.get('quality') === 'low' ? 1 : 2)
   look.setLook3D({ gridLines: 0 })
@@ -143,6 +164,7 @@ async function start() {
   resize()
   window.addEventListener('resize', resize)
   let bounceOn = true
+  let gull = true
   function toggle() {
     lit = !lit
     changeObject2D(simulation, 'lamp', { components: lantern(lit ? 2400 : 0) })
@@ -151,6 +173,10 @@ async function start() {
   window.addEventListener('keydown', (event) => {
     if (event.repeat) return
     if (event.code === 'Space') toggle()
+    if (event.code === 'KeyO' && effect === 'shadow') {
+      gull = !gull
+      changeObject2D(simulation, 'gull', { visible: gull })
+    }
     if (event.code === 'KeyB') {
       bounceOn = !bounceOn
       look.setLook3D({ filters: [{ ...reflected, on: bounceOn }] })

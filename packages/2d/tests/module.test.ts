@@ -95,6 +95,7 @@ test('the built 2D entry loads in Node without importing three or exposing it in
       return next(name, context)
     } })
     const stage = await import(${JSON.stringify(new URL('index.js', root).href)})
+    if ('waterShader2D' in stage) throw Error('The stock shader belongs in the shaders entry.')
     console.log(stage.module2D().name)
   `
   expect(execFileSync('node', ['--input-type=module', '-e', script], { encoding: 'utf8' }).trim()).toBe('2d')

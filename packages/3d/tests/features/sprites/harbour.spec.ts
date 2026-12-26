@@ -18,7 +18,7 @@ test.use({
 })
 test.setTimeout(180000)
 
-async function harbour(page: Page, visit: () => Promise<void>, quality = 'medium') {
+async function harbour(page: Page, visit: () => Promise<void>, quality = 'medium', effect = '') {
   const folder = mkdtempSync(join(tmpdir(), 'harbour-'))
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
@@ -30,7 +30,7 @@ async function harbour(page: Page, visit: () => Promise<void>, quality = 'medium
     await page.route('http://localhost/lit2d/**', (route) =>
       route.fulfill({ path: join(folder, new URL(route.request().url()).pathname.slice(7) || 'index.html') }),
     )
-    await page.goto('http://localhost/lit2d/?cold&quality=' + quality)
+    await page.goto('http://localhost/lit2d/?cold&quality=' + quality + '&effect=' + effect)
     await expect(page.locator('canvas')).toHaveAttribute('data-quality', quality, { timeout: 60000 })
     await visit()
     expect(errors).toEqual([])
@@ -86,6 +86,25 @@ for (const quality of ['medium', 'low'])
       quality,
     )
   })
+
+test('A-25i the gull casts a sharp shadow without painting a bird', async ({ page }) => {
+  await harbour(
+    page,
+    async () => {
+      await framed(page)
+      const before = await picture(page)
+      const wing = pixel(before, 108, 94)[0]!
+      expect(wing).toBeLessThan(100)
+      expect(pixel(before, 108, 96)[0]).toBeGreaterThan(150)
+      await page.keyboard.press('o')
+      await expect.poll(async () => pixel(await picture(page), 108, 94)[0]).toBeGreaterThan(150)
+      await page.keyboard.press('o')
+      await expect.poll(async () => pixel(await picture(page), 108, 94)[0]).toBe(wing)
+    },
+    'medium',
+    'shadow',
+  )
+})
 
 async function checkFrame(page: Page, { width, height }: typeof portrait) {
   const canvas = page.locator('canvas')

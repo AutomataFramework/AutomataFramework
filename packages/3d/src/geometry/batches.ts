@@ -7,6 +7,7 @@ export type TextureSource3D = {
   bytes: Uint8Array<ArrayBuffer>
 }
 export type GeometryDescription3D = {
+  shadowOnly?: 'front' | 'both'
   splatTriangles?: boolean
   layer?: number
   regions?: Uint8Array<ArrayBuffer>

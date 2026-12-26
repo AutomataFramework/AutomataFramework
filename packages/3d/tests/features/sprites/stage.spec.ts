@@ -25,6 +25,10 @@ for (const api of ['webgpu', 'webgl2'] as const)
         [136, 102, 85],
       ],
     })
+    const [blocked, invisible, outside, front, moved, shifted] = result.occluder
+    const shade = haze(2, [0.62, 0.62, 0.62])
+    for (const pixel of [blocked, front, shifted]) close(pixel!, shade)
+    for (const pixel of [invisible, outside, moved]) close(pixel!, wall(false, 0))
     const [edge, middle, near, raw] = result.fog
     expect(edge).toEqual(middle!)
     expect(raw).toEqual([136, 102, 85])

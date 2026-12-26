@@ -1,4 +1,6 @@
 import { clipPicture2D, type Renderer, type SimulationView } from '@automataframework/core'
+import { drawGroup2D, copyBackBuffer2D } from './group.ts'
+import type { Group2D, BackBuffer2D } from '../composition/order.ts'
 import type { Placed } from '../objects/resolve.ts'
 import { drawOnPlane2D, started } from '../renderer/renderer.ts'
 import { drawRect2D, drawCircle2D } from './shapes.ts'
@@ -34,14 +36,34 @@ function drawObject(renderer: Renderer, simulation: SimulationView, item: Placed
 
 export function drawObjects(renderer: Renderer, simulation: SimulationView, objects: Placed[]) {
   const live = started(renderer)
+  const groups = new Map<string, Placed[]>()
+  const parents = new Map<string, string>()
   for (const item of objects) {
-    if (!item.visible) continue
+    if (item.parent) parents.set(item.id, item.parent)
+    if (item.components?.group2D) groups.set(item.id, [])
+  }
+  function visit(item: Placed) {
+    if (!item.visible) return
     const first = live.used
     if (item.components) {
-      const draw = () => drawObject(renderer, simulation, item)
+      const draw = () => {
+        const { group2D, backBuffer2D } = item.components as { group2D?: Group2D; backBuffer2D?: BackBuffer2D }
+        if (backBuffer2D) copyBackBuffer2D(renderer, backBuffer2D)
+        drawObject(renderer, simulation, item)
+        if (group2D) drawGroup2D(renderer, group2D, () => groups.get(item.id)!.forEach(visit))
+      }
       if (item.plane) drawOnPlane2D(renderer, item.plane, draw)
       else draw()
     }
     live.drawn?.(item, first)
   }
+  if (!groups.size) return objects.forEach(visit)
+  const roots: Placed[] = []
+  for (const item of objects) {
+    let parent = item.parent
+    while (parent && !groups.has(parent)) parent = parents.get(parent)
+    const list = parent ? groups.get(parent)! : roots
+    list.push(item)
+  }
+  roots.forEach(visit)
 }

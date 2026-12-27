@@ -1,5 +1,24 @@
-import { type BuiltMesh } from '../../index.ts'
+import { baseColour, glow, type Material } from '../../materials/material.ts'
+import { surfaceMaps } from '../../render-graph/geometry/maps.ts'
+import { type BuiltMesh, type TextureSource } from '../../index.ts'
 import { vintageMaterial } from './material.ts'
+export function vintageSurface(
+  mesh: BuiltMesh,
+  file: Material,
+  pictures: Readonly<Record<string, TextureSource>> = {},
+) {
+  const texture = vintageMaterial(file.retro?.texture ?? file.id, mesh.condition)
+  const surface = packScene3D(mesh, {
+    id: texture.id,
+    wear: texture.wear,
+    colour: [...baseColour(file, 'vintage')],
+    roughness: file.roughness,
+    bump: file.normalStrength,
+    glow: glow(file),
+    transparent: file.opacity < 1,
+  })
+  return { ...surface, maps: surfaceMaps(file, mesh, pictures) }
+}
 export type Vertices3D = Float32Array<ArrayBuffer>
 export function packScene3D(mesh: BuiltMesh, material = vintageMaterial(mesh.material, mesh.condition)) {
   const vertices = new Float32Array(mesh.sky.length * 17)

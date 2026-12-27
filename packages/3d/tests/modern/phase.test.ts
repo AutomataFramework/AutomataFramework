@@ -61,7 +61,12 @@ test('RST-48 and RST-49 all Phase 1 passes, hooks and attachments', () => {
   for (const g of [medium, high]) {
     expect(g.loadOp).toBe('clear')
     expect(g.depthStoreOp).toBe('store')
-    expect(g.formats).toEqual(['rgba16float', 'rg16float', 'rgba8unorm', 'rgba8unorm'])
+    expect(g.formats).toEqual([
+      'rgba16float',
+      'rg16float',
+      g.tier === 'medium' ? 'rgba8unorm' : 'rgba16float',
+      'rgba8unorm',
+    ])
   }
 })
 test('RST-53 slow frames, recovery and ordered fallback', () => {

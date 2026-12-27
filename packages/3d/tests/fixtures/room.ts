@@ -1,7 +1,14 @@
+import type { Vector3D } from '@automataframework/core'
 import type { BuiltMesh } from '../../src/index.ts'
 
 // Both the decal wall and the glass pane have a one-metre square front.
 export function panel(material: 'brick' | 'glass', owner: number, z: number, depth: number): BuiltMesh {
+  return roomBox(material, { x: 0, y: 0, z }, { x: 1, y: 1, z: depth }, owner)
+}
+
+export function roomBox(material: string, centre: Vector3D, size: Vector3D, owner: number): BuiltMesh {
+  const origin = [centre.x, centre.y, centre.z]
+  const lengths = [size.x, size.y, size.z]
   const positions = new Float32Array(108)
   const normals = new Float32Array(108)
   const tangents = new Float32Array(108)
@@ -19,13 +26,12 @@ export function panel(material: 'brick' | 'glass', owner: number, z: number, dep
         const x = corner & 1,
           y = corner >> 1
         const offset = vertex * 3
-        positions[offset + face] = sign / 2
-        positions[offset + across] = direction * (x - 0.5)
-        positions[offset + up] = y - 0.5
-        positions[offset + 2] = z + depth * positions[offset + 2]!
+        positions[offset + face] = origin[face]! + (sign * lengths[face]!) / 2
+        positions[offset + across] = origin[across]! + direction * (x - 0.5) * lengths[across]!
+        positions[offset + up] = origin[up]! + (y - 0.5) * lengths[up]!
         normals[offset + face] = sign
         tangents[offset + across] = direction
-        uv.set([x * (across === 2 ? depth : 1), y * (up === 2 ? depth : 1)], vertex * 2)
+        uv.set([x * lengths[across]!, y * lengths[up]!], vertex * 2)
         bentNormals[vertex * 2 + 1] = 127
         vertex++
       }

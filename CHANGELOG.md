@@ -8,7 +8,48 @@
 - The Modern gallery owns `basin` and no longer shows the calibration rows. `calibrationBox`, `calibrationRows`, `calibrationSphere` and `corridorLightmap` are test fixtures.
 - World Builder keeps `coarseBakeProfile`, `auditAnatomy` and the `Inspection` type internal. For a quick bake, pass `{ seed: 7, samples: 2, spacing: 8 }` to `buildEnvironment`.
 
-<!-- Public API: 22c6d2b2da1f9ab40d4296efd09454b93059d882fb1886316774cba11e2fbd18 -->
+<!-- Public API: 79fbd54b38deb23828ea81bffde16b64691613c9e79ee94c84a73d0e493a9d9b -->
+
+### RL-6 - Walls of a tilemap
+
+- Add `tilemapOccluder2D` to cast shadows from solid tiles and the slants of ramps. One-way platforms let light through. Use `layers` to select walls and `litInside` to keep their tops lit.
+- Run `automata check` or call `tilemapNotes2D` from `@automataframework/2d/light` to find lights inside solid tiles. Move the light one pixel in front of the wall to light just one room.
+
+<!-- Public API: 65046b69107cbbaf5f64d6436845457e61e228b6348affb953febf96a6340e86 -->
+
+### M4A.1b - Bake 3D models in a browser
+
+- Import `@automataframework/3d/bake` in a browser to decode PNGs and bake models. `packGlb` now takes and returns a `Uint8Array`. Use `joinBytes` to combine byte ranges.
+
+<!-- Public API: aa20301a54b15b56a10fba4a71307ca055206d8e9ef533329b9a35b0ffdcc053 -->
+
+### M4A.1a - Project folders in core
+
+- Use `FolderFiles`, `FolderEntry`, `checkPath` and `memoryFolder` from `@automataframework/core` to work with project files in memory. Existing imports from `@automataframework/tools/sync` still work.
+
+<!-- Public API: 9eb2b4c1a7855509e2ee2965beb76a0279f45ffb2d642af5c7eb2a3e2ccfa3ac -->
+
+### M4A.0m - Ambient occlusion and contact shadows
+
+- Both lighting modes now shade corners at high and ultra. Retro applies 60% of ambient occlusion before the screen pass and reports why it omits contact shadows.
+- Set `passes.high.contactShadows` to 0, 4, 8 or 16 to control the physical sun’s contact shadow. The defaults are 0 at low and medium, 8 at high and 16 at ultra. Add the field when constructing a complete `PassSettings` object.
+
+<!-- Public API: 67a95518143c24eea5bd63f944f73f9cef92246adcd35b592b1e29b986312661 -->
+
+### RL-3 - Flashlights and soft shadows
+
+- Aim a `spot` with its object. Equal inner and outer angles give a hard beam. Set `softness` on a point or spot for shadows that widen behind a blocker.
+- Animate `light2D` from a sequence or add seeded flicker. Less motion halves the flicker and less flashing holds the component steady.
+- Use `radialBlocker` from `@automataframework/core/render` to measure the distance to a shadow edge in output pixels.
+
+<!-- Public API: 153ddf28bc44d0a0bd1e993f529477c9cc631efd5f41740e5747afb6704aaa41 -->
+
+### M4A.0e - Shared surface pictures
+
+- Supply built scenes with `surfaces.materials` and `surfaces.pictures` to use colour, normal and roughness maps under both lights. Load the map IDs with `loadStockTextures(read, names)`, where `read` opens files in `presets/textures`. For example, `brick-colour` reads `brick.colour.png`.
+- Set `tintMask: true` to keep mortar or grout at its original colour where the colour map has zero alpha. Omit it to tint the whole picture. Existing stock materials still use their generators.
+
+<!-- Public API: f3793420a77f855026171be01431f376544e3e50000c6941e650355ffa95cd54 -->
 
 ### M4A.4c - Photo camera
 

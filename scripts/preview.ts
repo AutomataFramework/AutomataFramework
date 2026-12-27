@@ -25,6 +25,8 @@ export function previewLink(log: string): string | null {
 
 // Table order breaks ties between examples. Package defaults apply only when no example matches.
 const routes = Object.entries({
+  'examples/dungeon/': '/dungeon/',
+  'examples/corridor/': '/corridor/',
   'examples/cellar/': '/cellar/',
   'examples/beacon-bay/': '/beacon-bay/',
   'scripts/check-base-figure-3d.': '/figure/',
@@ -497,9 +499,12 @@ async function build(to: string): Promise<void> {
   addMap(town)
   setRoundSeconds(town)
   const { bundle } = await import('../tests/lib/bundle.ts')
-  const cellar = join(import.meta.dirname, '../examples/cellar')
-  await bundle(join(cellar, 'main.ts'), join(to, 'cellar'))
-  cpSync(join(cellar, 'index.html'), join(to, 'cellar/index.html'))
+  for (const route of ['cellar', 'corridor', 'dungeon']) {
+    const example = join(import.meta.dirname, '../examples', route)
+    // oxlint-disable-next-line no-await-in-loop -- keep one bundle in memory at a time
+    await bundle(join(example, 'main.ts'), join(to, route))
+    cpSync(join(example, 'index.html'), join(to, route, 'index.html'))
+  }
   await buildStarter(join(to, 'starter'))
   await buildPose(join(to, 'pose'))
   await buildPhysics(join(to, 'physics'))

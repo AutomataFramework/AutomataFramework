@@ -22,6 +22,9 @@ function folders(path: string) {
 }
 
 describe('primaryRoute', () => {
+  test('the dungeon leads when the cellar shares its stage and fire', () => {
+    expect(primaryRoute(['examples/cellar/stage.ts', 'examples/dungeon/main.ts'])).toBe('/dungeon/')
+  })
   test('shell and tools sources and their feature tests open the test game', () => {
     for (const path of [
       'packages/shell/src/start/start.ts',

@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { execFileSync } from 'node:child_process'
 import { lightQualityPresets2D } from '../src/light/index.ts'
-import { polygon, blockers } from '../src/light/geometry.ts'
+import { polygon, blockers } from '../src/light/geometry/polygon.ts'
 import { rank, select, type Source } from '../src/light/rank.ts'
 import { clip, texel } from '../src/light/shaders/projection.ts'
 import { radialMap } from '../src/light/reference.ts'
@@ -81,6 +81,18 @@ test('Node and Bun rank by visibility, steady power and id in either input order
   const script = `import {rank} from '${new URL('../src/light/rank.ts', import.meta.url).href}'
     console.log(JSON.stringify(rank(${JSON.stringify(lights.toReversed())},${JSON.stringify(view)}).map(light=>light.id)))`
   expect(JSON.parse(execFileSync('node', ['--input-type=module', '-e', script], { encoding: 'utf8' }))).toEqual(ids)
+})
+
+test('soft shadows need a pair of samples and at least one pixel of penumbra', () => {
+  const light = { ...torch, softness: 6 }
+  const limits = { ...lightQualityPresets2D.medium, softSamples: 2, maximumPenumbra: 1 }
+  expect(select([light], [], [], view, limits).lowered).toEqual([])
+  for (const caps of [
+    { ...limits, softSamples: 1 },
+    { ...limits, maximumPenumbra: 0.5 },
+  ]) {
+    expect(select([light], [], [], view, caps).lowered).toEqual([{ setting: light.id, reason: 'softSamples' }])
+  }
 })
 
 test('caps keep a prefix of whole shapes and count shared edges once', () => {

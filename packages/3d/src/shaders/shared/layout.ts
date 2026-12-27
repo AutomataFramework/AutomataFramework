@@ -48,3 +48,6 @@ export const lens = uniformRow(4)
 export const contactLimit = 16
 export const contactRows = 2
 export const contactStride = contactRows * floatsPerRow
+
+// Built meshes have world-space vertices and leave the model matrix rows free.
+export const mapRows = { surface: uniformRow(20), detail: uniformRow(21) }

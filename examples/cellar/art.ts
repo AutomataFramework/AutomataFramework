@@ -1,7 +1,7 @@
-import { grain, iron, night, rack, stone, wall, wood } from './stone.ts'
+import { bricks, grain, iron, night, rack, stone, wall, wood } from './stone.ts'
 
 type Pixel = (x: number, y: number) => number | undefined
-function picture(width: number, height: number, sample: Pixel) {
+export function picture(width: number, height: number, sample: Pixel) {
   const canvas = new OffscreenCanvas(width, height)
   const brush = canvas.getContext('2d')!
   const image = brush.createImageData(width, height)
@@ -14,7 +14,7 @@ function picture(width: number, height: number, sample: Pixel) {
   brush.putImageData(image, 0, 0)
   return canvas.convertToBlob()
 }
-function sprite(rows: string[], palette: Record<string, number>) {
+export function sprite(rows: string[], palette: Record<string, number>) {
   return picture(rows[0]!.length, rows.length, (x, y) => palette[rows[y]![x]!])
 }
 const flame = { r: 0xd9481f, o: 0xff9a2e, y: 0xffd45a, w: 0xfff6d0 }
@@ -59,9 +59,33 @@ function foreground(x: number, y: number) {
   if (y >= 292 && x >= side) return y === 301 || y === 325 ? 0x1c1830 : x === side ? edge : shade
   if (y < 230 && x === 612 + ((y >> 2) & 1)) return shade
 }
+const masonry = [stone[0], stone[1], stone[2], stone[1]]
+const recess = [0x37334b, 0x403955, 0x514762, 0x443d56]
+function vault(x: number, y: number, below: boolean) {
+  const across = (x % 160) - 80
+  const height = y % 180
+  const radius = Math.hypot(across, Math.min(0, height - 92))
+  if (height < 8) {
+    if (height === 0) return x % 32 === 0 ? stone[0] : night
+    if (height === 1) return x % 32 === 0 ? night : stone[2]
+    return x % 32 === 0 ? night : x % 16 === 8 && (height === 3 || height === 6) ? stone[1] : iron
+  }
+  if (radius < 60) return bricks(x, y, 20, 10, 14, recess, night)
+  if (radius < 72) {
+    const joint = height < 92 ? Math.atan2(height - 92, across) * 5 : height / 16
+    if (Math.abs(joint % 1) < 0.09) return night
+    return below ? stone[0] : stone[3]
+  }
+  return bricks(x, y, 32, 15, 21, below ? recess : masonry, night)
+}
+
 export function artwork() {
   return {
     far: picture(640, 360, rack),
+    chamber: picture(640, 336, wall),
+    slab: picture(640, 24, (x, y) => foreground(x, y + 336)),
+    upper: picture(640, 360, (x, y) => vault(x, y, false)),
+    lower: picture(640, 360, (x, y) => vault(x, y, true)),
     cellar: picture(640, 336, (x, y) => fittings(x, y) ?? wall(x, y)),
     front: picture(640, 360, foreground),
     fire: sprite(

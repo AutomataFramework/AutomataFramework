@@ -1,5 +1,10 @@
 import {
   rendererShared,
+  rendererHost,
+  gameTick,
+  sceneLighting,
+  secondsFromTicks,
+  type SimulationView,
   type Module,
   type QualityLevel,
   type Renderer,
@@ -70,6 +75,7 @@ export const lightQualityPresets2D: Readonly<Record<QualityLevel, LightQuality2D
 
 type Project = ReturnType<typeof import('./draw/open.ts').open>
 type Frame = {
+  gain?: (light: Light2D) => number
   lights: Source[]
   shapes: Shape[]
   ground: (Placement & { id: string; shadow: GroundShadow2D; picture?: string })[]
@@ -114,10 +120,14 @@ function position(frame: Frame, at: Omit<Placement, 'plane'>, name?: string) {
 function add(frame: Frame, light: Light2D, at: ReturnType<typeof position>) {
   const source = { ...light, ...at, stageRadius: 'radius' in light ? light.radius : 0 }
   if (at.pixelArt) {
-    source.x = Math.round(source.x)
-    source.y = Math.round(source.y)
+    // Project shadows and shade fragments from the same snapped pixel centre.
+    source.x = Math.round(source.x) + 0.5
+    source.y = Math.round(source.y) + 0.5
   }
-  if ('radius' in source) source.radius *= at.zoom
+  if ('radius' in source) {
+    source.radius *= at.zoom
+    if (source.softness) source.softness *= at.zoom
+  }
   if (source.type === 'spot') source.direction += at.rotation
   frame.lights.push(source)
 }
@@ -137,6 +147,7 @@ function finish(frame: Frame, view: View, options: LightModuleOptions2D, note: (
   caps.maximumLights = Math.min(caps.maximumLights, capacity)
   const selection = select(frame.lights, frame.shapes, frame.ground, view, caps, note)
   const { drawn, rows, segments, shadows, lowered } = selection
+  for (const light of drawn) light.gain = frame.gain?.(light) ?? 1
   if (frame.look) lowered.push(lookLevel)
   frame.report = {
     quality,
@@ -151,6 +162,19 @@ function finish(frame: Frame, view: View, options: LightModuleOptions2D, note: (
   return { quality, caps, selection }
 }
 
+function prepare(simulation: SimulationView, renderer: Renderer) {
+  const { motion, hitFlash } = rendererHost(renderer)
+  const seconds = secondsFromTicks(gameTick(simulation) + renderer.tickProgress)
+  const sequence = simulation.shared(sceneLighting).flicker
+  const reduced = !hitFlash || motion === 2
+  renderer.shared(lighting).gain = ({ id, flicker }) => {
+    const gain = sequence[id]?.[reduced ? 'reduced' : 'normal'] ?? 1
+    if (!flicker || reduced) return gain
+    const phase = seconds * flicker.speed * 2 * Math.PI + (flicker.seed ?? 0)
+    return gain * Math.max(0, 1 + flicker.amount * (motion ? 0.5 : 1) * Math.sin(phase))
+  }
+}
+
 /** Register the lighting components and action alongside `module2D()`.
  * @param options - Starting quality and overrides for individual limits.
  */
@@ -161,7 +185,10 @@ export function lightModule2D(options: LightModuleOptions2D = {}): Module {
     after: ['3d', 'editor2D'],
     offers: { components2D },
     build(engine) {
-      engine.shared(lighting).actions(changeLight)
+      engine
+        .shared(lighting)
+        .actions(changeLight)
+        .systems({ onPrepare: [prepare] })
     },
     async openRenderer(renderer) {
       const { open } = await import('./draw/open.ts')

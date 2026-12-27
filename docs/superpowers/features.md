@@ -162,10 +162,14 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Keep simulation saves compatible with plain data | `packages/core/tests/features/engine/stores.test.ts` | "stores belong to one simulation and save the same JSON as plain things" |
 | Deliver only the corrected score | `packages/core/tests/features/engine/stores.test.ts` | "eight corrected ticks and a recorded play keep listeners silent until drawing" |
 | Check the diagonal seams and neighbouring rows of a radial shadow map | `packages/2d/tests/features/run/radial-depth.spec.ts` | "RL-1 radial depth crosses diagonals and stays in its faces and row on" |
+| Aim hard and graded beams, including a turned parent | `packages/2d/tests/features/run/radial-beams.spec.ts` | "RL-3 turns a hard beam with its parent and fades a graded cone on" |
+| Measure soft edges and their quality limits | `packages/2d/tests/features/run/radial-beams.spec.ts` | "RL-3 widens penumbrae across faces and falls back to crisp shadows on" |
+| Replay a flickering light and reduce its motion | `packages/2d/tests/features/run/radial-beams.spec.ts` | "RL-3 replays a light sequence and respects flashing preferences on" |
+| Fill the screen and swap hard and soft edges in the [flashlight corridor](../../examples/corridor/main.ts) | `packages/2d/tests/features/run/radial-beams.spec.ts` | "RL-3 compares the flashlight corridor at six review sizes on" |
 | Leave the background unlit and explain missing lighting | `packages/2d/tests/features/run/radial-light.spec.ts` | "RL-2b keeps the background unlit and warns only without lighting on" |
 | Blend smoke and glass over lit cards, groups and water | `packages/2d/tests/features/run/radial-light.spec.ts` | "RL-2b assigns blended cards, groups and water to receivers on" |
 | Compare hand-drawn lights and shadows with a scene file | `packages/2d/tests/features/run/radial-light.spec.ts` | "RL-2b matches hand and scene lights and keeps shadows on their plane on" |
-| Toggle the lamp’s reach in the [cellar](../../examples/cellar/main.ts) | `packages/2d/tests/features/run/radial-light.spec.ts` | "RL-2b lights the far wall through two arches on" |
+| Fill the screen and toggle the lamp’s reach in the [cellar](../../examples/cellar/main.ts) | `packages/2d/tests/features/run/radial-light.spec.ts` | "RL-2b lights the far wall through two arches on" |
 | Compare point light and pillar edges with a reference | `packages/2d/tests/features/run/radial-light.spec.ts` | "RL-2a matches the reference, eight directions and two zooms on" |
 | Hang a torch on a wall and change light quality | `packages/2d/tests/features/run/radial-light.spec.ts` | "RL-2a ignores the torch wall, handles a bow-tie and releases the map on" |
 | Track a moving shadow and GPU resources | `packages/2d/tests/features/run/radial-light.spec.ts` | "RL-2a moves a torch past a pillar for 600 frames on" |
@@ -191,8 +195,8 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Journey | Test file | Test |
 | --- | --- | --- |
 | Move a coin through four editing routes | `packages/tools/tests/features/sync/local.test.ts` | "code, JSON, the CLI and a live sync port give the same edit hash" |
-| Recover a project after an interrupted save | `packages/tools/tests/features/sync/folder.test.ts` | "every interrupted write recovers either the old project or the entire transaction" |
-| Keep a file changed outside the editor | `packages/tools/tests/features/sync/folder.test.ts` | "replaying a committed journal preserves and reports an intervening file edit" |
+| Recover a project after an interrupted save | `packages/core/tests/features/files/folder.test.ts` | "every interrupted write recovers either the old project or the entire transaction" |
+| Keep a file changed outside the editor | `packages/core/tests/features/files/folder.test.ts` | "replaying a committed journal preserves and reports an intervening file edit" |
 | Share edits across three clients | `packages/rooms/tests/sync.test.ts` | "three clients converge on 1000 mixed submits across delayed blob checks" |
 | Reconnect after history compaction | `packages/rooms/tests/sync.test.ts` | "a compacted client rebases dependent edits and reports conflicts without losing work" |
 | Retry a Git decision after later edits | `packages/rooms/tests/sync.test.ts` | "retrying Git decisions after compaction preserves later edits to both files" |
@@ -353,6 +357,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Track the same brickwork on the walk to the pier and check both sides of the harbour for bright wall joints on the round trip | `packages/3d/tests/journeys/moving-camera.spec.ts` | "Vintage keeps the market wall in shadow while walking to the pier" |
 | Walk the harbour and change figure views through five look switches at Low on six layouts and Medium on a portrait tablet | `packages/examples-3d/world/tests/sustained.spec.ts` | "sustained play" |
 | Match the recorded pass order and vary individual effect settings | `packages/3d/tests/features/render-graph/graph.spec.ts` | "A-23 executes the recorded Modern passes on every tier" |
+| Compare a box contact line and a half-shadowed floor on WebGPU and WebGL2 | `packages/3d/tests/features/render-graph/occlusion.spec.ts` | "separates ambient occlusion from sun contacts" |
 | Compare ambient occlusion, blurs, temporal smoothing and bloom across backends | `packages/3d/tests/features/render-graph/graph.spec.ts` | "A-23 candidate pictures agree on WebGPU and WebGL2" |
 | Draw mixed lighting and pass settings, report missing inputs and retain the requested light | `packages/3d/tests/features/render-graph/graph.spec.ts` | "module3D keeps custom nodes across view rebuilds and shuts them down between runs" |
 | Explain each WebGL2 adjustment while retaining file sizes | `packages/3d/tests/features/frame-pipeline/pipeline.test.ts` | "WebGL2 fits every changed program line to A4 and preserves the three sizes" |

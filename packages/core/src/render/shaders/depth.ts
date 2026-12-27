@@ -38,6 +38,46 @@ export const depthReader: ShaderSource = {
   }),
 }
 
+function stripDepth(
+  map: TextureNode,
+  offset: Node<'vec2'>,
+  axis: Node<'float'>,
+  row: Node<'float'>,
+  width: Node<'float'>,
+) {
+  const { x, y } = offset
+  const horizontal = x.abs().greaterThanEqual(y.abs())
+  const face = horizontal.select(x.lessThan(0).select(float(2), float(0)), y.lessThan(0).select(float(3), float(1)))
+  const place = horizontal.select(y, x).div(axis)
+  // Roundoff at either diagonal must stay in this face.
+  const column = place.add(1).mul(0.5).mul(width).floor().clamp(0, width.sub(1))
+  return textureLoad(map, ivec2(int(face.mul(width).add(column)), int(row))).r
+}
+
+/**
+ * Read the distance to the nearest edge along a radial ray, in output pixels.
+ * @param map - Unfiltered perspective depth strip.
+ * @param offset - Sample relative to the lamp.
+ * @param radius - Far plane in output pixels.
+ * @param row - Light row in the strip.
+ * @param width - Texels per face.
+ */
+export function radialBlocker(
+  map: TextureNode,
+  offset: Node<'vec2'>,
+  radius: Node<'float'>,
+  row: Node<'float'>,
+  width: Node<'float'>,
+): Node<'float'> {
+  const axis = offset.x.abs().max(offset.y.abs()).max(0.0001).toVar()
+  const depth = stripDepth(map, offset, axis, row, width).toVar()
+  // Undo perspective before converting face depth to distance along the ray.
+  const along = radius.div(radius.sub(depth.mul(radius.sub(1))).max(1))
+  // A perpendicular tap can land beyond the disc. A clear texel never blocks it.
+  const distance = offset.length()
+  return depth.greaterThanEqual(1).select(radius.max(distance), along.mul(distance).div(axis))
+}
+
 /**
  * Read a four-face perspective depth strip. Returns one for light and zero for shadow.
  * @param map - Unfiltered depth target with one row per light.
@@ -58,12 +98,7 @@ export function radialVisibility(
     const { x, y } = offset
     const axis = x.abs().max(y.abs()).toVar()
     If(axis.greaterThan(1.5), () => {
-      const horizontal = x.abs().greaterThanEqual(y.abs())
-      const face = horizontal.select(x.lessThan(0).select(float(2), float(0)), y.lessThan(0).select(float(3), float(1)))
-      const place = horizontal.select(y, x).div(axis)
-      // Roundoff at either diagonal must stay in this face.
-      const column = place.add(1).mul(0.5).mul(width).floor().clamp(0, width.sub(1))
-      const depth = textureLoad(map, ivec2(int(face.mul(width).add(column)), int(row))).r
+      const depth = stripDepth(map, offset, axis, row, width)
       // Compare in target space to keep the half-pixel tie stable at large distances.
       const receiver = axis.sub(0.5)
       const threshold = receiver

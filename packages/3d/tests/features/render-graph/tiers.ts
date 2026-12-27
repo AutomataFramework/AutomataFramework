@@ -60,7 +60,7 @@ export const tiers = (api: Api) =>
       }
     }
     const changes: Record<string, Partial<PassSettings>> = {
-      disabled: { ambientOcclusion: 'off' },
+      disabled: { ambientOcclusion: 'off', contactShadows: 0 },
       full: { ambientOcclusion: 'full' },
       withoutAA: { antiAliasing: 'off' },
       fast: { antiAliasing: 'fast' },
@@ -107,7 +107,7 @@ export const tiers = (api: Api) =>
           : {
               choice: forwardChoice(settings, modernScene),
               geometry: 'mesh',
-              targets: ['rgba16float', 'rg16float', 'rgba8unorm', 'rgba8unorm', 'depth24plus'],
+              targets: ['rgba16float', 'rg16float', 'rgba16float', 'rgba8unorm', 'depth24plus'],
             },
       )
       await programs.build(entry)

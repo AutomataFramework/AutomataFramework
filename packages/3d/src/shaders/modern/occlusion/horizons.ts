@@ -1,3 +1,4 @@
+import { depthNormal, contactShadow } from '../../screen/occlusion.ts'
 import { parallelEye } from '../../shared/view-position.ts'
 import type { Film } from '../frame/slots.ts'
 import {
@@ -24,7 +25,7 @@ import {
   vec2,
   vec4,
 } from 'three/tsl'
-import type { TextureNode } from 'three/webgpu'
+import type { Node, TextureNode } from 'three/webgpu'
 import type { ShaderSource } from '@automataframework/core/render'
 import type { Pair, Scalar, Triple } from '../../shared/records.ts'
 import { filmInput, frame, imageAt, pictures, pixelAt, sizeOf, worldPosition } from '../frame/frame.ts'
@@ -73,9 +74,14 @@ function integrate(plane: Plane, z: Scalar, normal: Triple) {
 }
 export const modernOcclusion: ShaderSource = {
   name: 'modern ambient occlusion',
-  features: ['ORTHOGRAPHIC'],
-  parameters: [],
-  inputs: [filmInput, ...pictures('normals'), { name: 'depth', type: 'depth' }],
+  features: ['ORTHOGRAPHIC', 'NORMALS', 'CONTACT', 'CONTACT_ONLY'],
+  parameters: [{ name: 'steps', type: 'u32', default: 0 }],
+  inputs: [
+    filmInput,
+    { name: 'normals', type: 'texture', feature: 'NORMALS' },
+    { name: 'sun', type: 'vec4', feature: 'CONTACT' },
+    { name: 'depth', type: 'depth' },
+  ],
   build: ({ input, choice }) => ({
     colour: Fn(() => {
       const film = frame(input),
@@ -85,21 +91,26 @@ export const modernOcclusion: ShaderSource = {
       const z = textureLoad(depth, coord).r
       const centre = vec2(coord).add(0.5).div(size)
       const point = worldPosition(film, centre, z)
-      const surface = textureLoad(imageAt(input, 'normals'), coord)
+      const surface = choice.features.includes('NORMALS') ? textureLoad(imageAt(input, 'normals'), coord) : undefined
+      const steps = choice.features.includes('CONTACT') ? Number(choice.parameters.steps) : 0
       const parallel = choice.features.includes('ORTHOGRAPHIC')
       const eye = parallel ? parallelEye(film, point) : undefined
       const view = normalize((eye ?? film.eye).sub(point))
       const range = distance(eye ?? film.eye, point)
       const span = parallel ? distance(worldPosition(film, vec2(0, 0), z), worldPosition(film, vec2(0, 1), z)) : range
       const radius = size.y.mul(0.32).div(span).clamp(4, 64)
-      const result = vec4(1, 0, 0, 1).toVar()
+      const result = vec4(1, 1, 0, 1).toVar()
+      const plane = { film, depth, size, centre, point, view, radius }
       If(z.lessThan(1), () => {
-        result.y.assign(range)
-        If(surface.w.notEqual(0), () => {
-          result.x.assign(
-            integrate({ film, depth, size, centre, point, view, radius }, z, normalize(surface.xyz.mul(2).sub(1))),
-          )
-        })
+        result.z.assign(range)
+        if (steps) result.y.assign(contactShadow(plane, (input('sun') as Node<'vec4'>).xyz, steps))
+        if (choice.features.includes('CONTACT_ONLY')) return
+        if (!surface) result.x.assign(integrate(plane, z, depthNormal(plane)))
+        else
+          If(surface.w.notEqual(0), () => {
+            const channels = steps ? surface.xyz.mod(256).div(255) : surface.xyz
+            result.x.assign(integrate(plane, z, normalize(channels.mul(2).sub(1))))
+          })
       })
       return result
     })(),
@@ -121,12 +132,12 @@ export const modernBlur: ShaderSource = {
         const axis = choice.features.includes('VERTICAL') ? ivec2(0, offset) : ivec2(offset, 0)
         const pixel = ivec2(screenCoordinate.xy.floor().add(vec2(axis)).clamp(vec2(0), sizeOf(image).sub(1)))
         const sample = textureLoad(image, pixel)
-        const delta = sample.y.sub(centre.y).abs()
+        const delta = sample.z.sub(centre.z).abs()
         const weight = delta.lessThan(0.68).select(exp(float(offset.mul(offset)).mul(-0.24).sub(delta.mul(18))), 0)
         sum.addAssign(weight.mul(sample.x))
         mass.addAssign(weight)
       })
-      return vec4(sum.div(mass), centre.y, 0, 1)
+      return vec4(sum.div(mass), centre.y, centre.z, 1)
     })(),
   }),
 }

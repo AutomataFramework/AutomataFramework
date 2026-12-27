@@ -28,12 +28,14 @@ export function candidate(screen: Pick<Screen, 'name' | 'output' | 'inputs'>, le
       camera.aspect = width / height
       function effect() {
         if (name === 'ambient-occlusion') {
-          const normals = keep(rtt(image('normals').mul(2).sub(1), width, height))
+          const channels = image('normals')
+          const normal = inputs.sun ? channels.mod(256).div(255) : channels
+          const normals = keep(rtt(normal.mul(2).sub(1), width, height))
           const node = keep(ao(image('depth'), normals, camera))
           node.resolutionScale = owner.targets.get(output).description.width / width
           const size = node.setSize.bind(node)
           node.setSize = () => size(width, height)
-          return vec4(node.getTextureNode().r, image('depth').r, 0, 1)
+          return vec4(node.getTextureNode().r, 1, image('depth').r, 1)
         }
         const source = image('image')
         if (name === 'temporal-aa') {
@@ -43,7 +45,7 @@ export function candidate(screen: Pick<Screen, 'name' | 'output' | 'inputs'>, le
         if (name === 'blur-x' || name === 'blur-y') {
           const direction = name === 'blur-x' ? vec2(1, 0) : vec2(0, 1)
           const blur = keep(gaussianBlur(source, direction, 1))
-          return vec4(blur.getTextureNode().r, source.g, 0, 1)
+          return vec4(blur.getTextureNode().r, source.g, source.b, 1)
         }
         if (name === 'bloom-down-1') {
           const chain = keep(bloom(source, 1, 0, 0.8))

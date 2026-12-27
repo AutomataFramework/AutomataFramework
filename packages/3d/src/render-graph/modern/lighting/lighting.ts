@@ -90,8 +90,14 @@ export function forwardChoice(settings: PassSettings, source: ShaderSource, shad
   const features: string[] = []
   if (shadow) features.push('DEPTH_ONLY')
   else {
-    if (settings.hdr || settings.antiAliasing === 'temporal' || settings.ambientOcclusion !== 'off')
+    if (
+      settings.hdr ||
+      settings.contactShadows ||
+      settings.antiAliasing === 'temporal' ||
+      settings.ambientOcclusion !== 'off'
+    )
       features.push('HDR')
+    if (settings.contactShadows && source.features.includes('CONTACT')) features.push('CONTACT')
     if (settings.specularOcclusion && settings.ambientOcclusion !== 'off' && source.features.includes('OCCLUSION'))
       features.push('OCCLUSION')
   }
@@ -183,7 +189,7 @@ function surfaces(owner: RenderOwner, settings: LightingSettings, view: View, la
           if (caster) scratch[figureOffset.pixelWidth] = scratch[figureOffset.pixelHeight] = 1.7 / settings.shadowSize
           bindings.draw = scratch
         }
-        if (occlusion) bindings.previousAO = targets.previous('occlusion') ?? current.inputs.previousAO!
+        if (occlusion) bindings.previousAO = targets.previous('ambient') ?? current.inputs.previousAO!
       })
       setInputs(mesh, bindings)
     }
@@ -263,9 +269,14 @@ export function lightingNodes(owner: RenderOwner, settings: LightingSettings, vi
   targets.add('depth', { format: 'depth24plus' })
   const outputs = ['owner']
   if (hdr || settings.extra) outputs.unshift('velocity', 'normal')
-  for (const name of outputs) targets.add(name, { format: name === 'velocity' ? 'rg16float' : 'rgba8unorm' })
+  for (const name of outputs)
+    targets.add(name, {
+      format:
+        name === 'velocity' ? 'rg16float' : name === 'normal' && settings.contactShadows ? 'rgba16float' : 'rgba8unorm',
+    })
   const { scene, update, destroy } = surfaces(owner, settings, view)
-  const reads = clusteredLights && owner.gpu.api === 'webgpu' ? ['shadows', 'grid'] : ['shadows']
+  const reads = layers ? ['shadows'] : []
+  if (clusteredLights && owner.gpu.api === 'webgpu') reads.push('grid')
   nodes.push({
     name: 'forward',
     reads,

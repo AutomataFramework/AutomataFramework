@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { isBuiltin } from 'node:module'
-import { dirname, resolve } from 'node:path'
+import { dirname, resolve, sep } from 'node:path'
 import { references } from '../../../scripts/module-paths.ts'
 import manifest from '../package.json' with { type: 'json' }
 
@@ -42,9 +42,12 @@ test('world-builder uses only its declared dependencies and avoids browser APIs 
   }
 })
 
+const clipImport = resolve(source, 'clip-import') + sep
+
 function checkPageImports(entry: string, read: (file: string) => string) {
   const files = new Set([entry])
   for (const file of files) {
+    if (!entry.startsWith(clipImport) && file.startsWith(clipImport)) throw Error(entry + ' reaches ' + file)
     for (const { value } of references(file, read(file))) {
       if (isBuiltin(value) || /^(?:node:|(?:navcat|math)(?:\/|$))/.test(value)) throw Error(file + ' imports ' + value)
       if (value.startsWith('.') || value.startsWith('@automataframework/'))
@@ -54,6 +57,20 @@ function checkPageImports(entry: string, read: (file: string) => string) {
 }
 
 const readSource = (file: string) => readFileSync(file, 'utf8')
+
+test('every clip importer file loads without Node', () => {
+  for (const file of new Bun.Glob('**/*.ts').scanSync({ cwd: clipImport }))
+    checkPageImports(resolve(clipImport, file), readSource)
+})
+
+test('kinds and pictures reject even type-only references to the clip importer', () => {
+  for (const name of ['kinds', 'pictures']) {
+    const entry = resolve(source, name + '.ts')
+    const planted = (file: string) =>
+      readSource(file) + (file === entry ? "\nexport type { BvhMotion } from './clip-import/bvh.ts'" : '')
+    expect(() => checkPageImports(entry, planted)).toThrow(entry + ' reaches ' + resolve(clipImport, 'bvh.ts'))
+  }
+})
 
 test('kinds and pictures load without Node, navcat or math', async () => {
   const entrypoints = ['kinds', 'pictures'].map((name) => {

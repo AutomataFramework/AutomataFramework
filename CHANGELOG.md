@@ -7,7 +7,14 @@
 - Use `compassPlaces`, `flatPlace` and `pinPlace` from `@automataframework/extensions/goals` to place goals, map pins and cardinal directions from a view's heading. Nearby marks share a place and `more` counts the others.
 - Enable `compass` with `goals` to validate compass HUD items. `automata check` points to the line of a missing map.
 
-<!-- Public API: b9e7b3189c0b8ec60ffb94e0e2ec9269ffc840bd303e788d3183de90b8db98a9 -->
+<!-- Public API: 75ea9dff647700d42a9f202a64442b2db60f57a08b943d9ec0265eeddb8d2459 -->
+
+### M4A.1t - Transfer motion between rigs
+
+- Call `alignRigs` once for a pair of skeletons and pass the result to `fitPose` for each frame. Both are available from `@automataframework/3d/scene`.
+- Set `retarget.from` to a figure or model ID to follow the first other posed figure that matches. Its latest pose influences mapped joints and hip travel according to `weight`. The result enters saves and replay hashes.
+
+<!-- Public API: a95533d9c63e6df40f0b42d55a1b6dfa2e610d1d3e65037df5da7fd104221edf -->
 
 ### M4A.0d - One lamp for both looks
 

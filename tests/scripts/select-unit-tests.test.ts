@@ -13,7 +13,7 @@ import {
   type Readers,
   type Selection,
 } from '../../scripts/select-unit-tests.ts'
-import { testArguments, testTurns } from '../../scripts/test.ts'
+import { testArguments, testParallelism, testTurns } from '../../scripts/test.ts'
 
 const packages = readPackages()
 const files = [...new Bun.Glob('{packages,tests}/**/*.test.ts').scanSync('.')]
@@ -217,6 +217,23 @@ describe('one package at a time', () => {
       expect(scripts?.test, name).toBe(wanted)
     }
   })
+})
+
+test('Windows keeps two test workers even on larger hosts', () => {
+  expect(testParallelism(true, 1)).toBe(2)
+  expect(testParallelism(true, 8)).toBe(2)
+})
+
+test('other hosts use one test worker per available core, with a minimum of two and a maximum of four', () => {
+  expect(testParallelism(false, 1)).toBe(2)
+  expect(testParallelism(false, 3)).toBe(3)
+  expect(testParallelism(false, 4)).toBe(4)
+  expect(testParallelism(false, 8)).toBe(4)
+})
+
+test.each([0, -1, 2.5, NaN, Infinity])('a core count of %p yields two test workers', (cores) => {
+  expect(testParallelism(false, cores)).toBe(2)
+  expect(testParallelism(true, cores)).toBe(2)
 })
 
 describe('on Windows the two suites that share build locks take turns', () => {

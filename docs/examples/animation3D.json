@@ -24,6 +24,12 @@
   ],
   "modifiers": [
     {
+      "id": "follow",
+      "weight": 0.5,
+      "type": "retarget",
+      "from": "guide"
+    },
+    {
       "id": "reach",
       "type": "twoBoneIK",
       "root": "upperArmRight",

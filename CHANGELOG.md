@@ -7,7 +7,14 @@
 - Remove `hybridScreen` from `LookSettings` and `VintageSettings`. Old look files still load. The project check reports the removed field once and saving the look drops it.
 - Vintage scales the native picture with bilinear filtering. Edges and bloom remain available. The courtyard no longer offers the CRT switch.
 
-<!-- Public API: 941f66ac843fc3157ca166e026d442320b2cbf7d2cfc5e649fdb24a497051719 -->
+<!-- Public API: 068a076690f5eedfc1dea503641aac89ce36d2deb76bc2e03d42debbb97447e6 -->
+
+### RL-2a - Radial shadows and point lights
+
+- Use `radialShadowShader2D` to record the nearest occluder in each direction and `lightShader2D` to apply point lights and crisp shadows to an opaque lit plane.
+- Use `radialVisibility` from the core renderer to read the shadow map. It returns a float node with 1 for light and 0 for shadow.
+
+<!-- Public API: ff766350deff4c251efe2a2642baad03077252efbaded2f827c5ced8c67039e9 -->
 
 ### RL-1 - Opt-in 2D light data
 

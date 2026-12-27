@@ -8,6 +8,8 @@ Spec A is complete (92/92 units) at `148a04d9eb193238f3d89bd6b4ad0d0c28ac805a`. 
 
 The [M4A.0 rendering spec](superpowers/specs/2026-12-27-m4a0-flat-look-splats-surfaces-screen-design.md#102-the-units-in-order) covers **21 units** (`M4A.0a`–`M4A.0s`, with `f` and `q` split in two). Only `M4A.0p` refreshes the bake encoding. [Decisions D1–D12](superpowers/specs/2026-12-27-m4a0-flat-look-splats-surfaces-screen-design.md#112-locked-decisions) are locked. Under D12 Option 2, each rendering unit needs independent visual review before merge. Captures stay provisional until the owner reviews them together after `M4B`.
 
+The [M4A.1 and M4A.4 spec](superpowers/specs/2026-12-27-m4a1-m4a4-characters-clips-cloth-seams-photo-compass-design.md#102-the-units-in-order) covers **34 units**. The 30 units of `M4A.1` cover characters, clips from datasets, cloth and public figure seams. The four units of `M4A.4` cover the photo camera and headless compass. [Decisions D1–D16](superpowers/specs/2026-12-27-m4a1-m4a4-characters-clips-cloth-seams-photo-compass-design.md#122-locked-decisions) are locked.
+
 `RL-0` through `RL-4`, `RL-6` and `RL-7` run beside M4. `M4A.0d` unlocks `RL-5` once the lamp contract test passes on `main`. `RL-8` runs with the M5 examples. Close Gate RL before approving the public 2D sample game spec.
 
 ## Framework refactor record

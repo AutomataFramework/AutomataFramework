@@ -12,6 +12,7 @@ import type { Occluder2D } from '../composition/types.ts'
 import { changeLight } from './action.ts'
 import { components2D } from './components.ts'
 import { polygon, type Shape, type Placement } from './geometry.ts'
+import { capacity } from './shaders/projection.ts'
 import { select, type Source } from './rank.ts'
 import type { GroundShadow2D, Light2D, LightModuleOptions2D, LightQuality2D, LightReport2D } from './types.ts'
 export type {
@@ -80,7 +81,7 @@ function reset(frame: Frame) {
   frame.lights.length = frame.shapes.length = frame.ground.length = 0
 }
 const lookLevel = { setting: 'quality', reason: 'The look sets the quality level.' }
-const lighting: RendererKey<Frame> = rendererShared('light2D', {
+const lighting: RendererKey<Frame> = rendererShared<Frame>('light2D', {
   create: () => ({
     lights: [],
     shapes: [],
@@ -88,11 +89,17 @@ const lighting: RendererKey<Frame> = rendererShared('light2D', {
     look: false,
     report: { quality: 'medium', lights: 0, shadowLights: 0, segments: 0, instances: 0, groundShadows: 0, lowered: [] },
   }),
-  shutdown: reset,
+  shutdown(frame) {
+    reset(frame)
+    frame.project?.destroy()
+  },
+  stop(frame) {
+    frame.project?.destroy()
+  },
 })
 
 function position(frame: Frame, at: Omit<Placement, 'plane'>, name?: string) {
-  const { area, plane, zoom } = frame.project!(name)
+  const { area, plane, zoom, pixelArt } = frame.project!.place(name)
   return {
     x: (at.x - area.left) * zoom,
     y: (at.y - area.top) * zoom,
@@ -100,11 +107,16 @@ function position(frame: Frame, at: Omit<Placement, 'plane'>, name?: string) {
     scale: at.scale * zoom,
     plane,
     zoom,
+    pixelArt,
   }
 }
 
 function add(frame: Frame, light: Light2D, at: ReturnType<typeof position>) {
   const source = { ...light, ...at, stageRadius: 'radius' in light ? light.radius : 0 }
+  if (at.pixelArt) {
+    source.x = Math.round(source.x)
+    source.y = Math.round(source.y)
+  }
   if ('radius' in source) source.radius *= at.zoom
   if (source.type === 'spot') source.direction += at.rotation
   frame.lights.push(source)
@@ -119,10 +131,15 @@ function collect(frame: Frame, item: Placed) {
   if (groundShadow2D) frame.ground.push({ ...at, id: item.id, shadow: groundShadow2D as GroundShadow2D })
 }
 
-function finish(frame: Frame, view: View, options: LightModuleOptions2D) {
+function finish(frame: Frame, view: View, options: LightModuleOptions2D, note: (message: string) => void) {
   const { quality } = frame.report
   const caps = { ...lightQualityPresets2D[quality], ...options.presets?.[quality] }
-  const { drawn, rows, segments, shadows, lowered } = select(frame.lights, frame.shapes, frame.ground, view, caps)
+  caps.maximumLights = Math.min(caps.maximumLights, capacity)
+  const blocked = !frame.look && frame.lights.length > 0 && !frame.project!.eligible(frame.lights)
+  if (blocked) reset(frame)
+  const selection = select(frame.lights, frame.shapes, frame.ground, view, caps, note)
+  const { drawn, rows, segments, shadows, lowered } = selection
+  if (blocked) lowered.push({ setting: 'receiver', reason: 'Lighting needs one fully covered lit plane.' })
   if (frame.look) lowered.push(lookLevel)
   frame.report = {
     quality,
@@ -134,6 +151,7 @@ function finish(frame: Frame, view: View, options: LightModuleOptions2D) {
     lowered,
   }
   reset(frame)
+  return { quality, caps, selection }
 }
 
 /** Register the lighting components and action alongside `module2D()`.
@@ -156,7 +174,7 @@ export function lightModule2D(options: LightModuleOptions2D = {}): Module {
       frame.project = open(
         renderer,
         (item) => collect(frame, item),
-        (view) => finish(frame, view, options),
+        (view, note) => finish(frame, view, options, note),
       )
     },
   }

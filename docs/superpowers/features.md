@@ -162,6 +162,11 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Keep simulation saves compatible with plain data | `packages/core/tests/features/engine/stores.test.ts` | "stores belong to one simulation and save the same JSON as plain things" |
 | Deliver only the corrected score | `packages/core/tests/features/engine/stores.test.ts` | "eight corrected ticks and a recorded play keep listeners silent until drawing" |
 | Check the diagonal seams and neighbouring rows of a radial shadow map | `packages/2d/tests/features/run/radial-depth.spec.ts` | "RL-1 radial depth crosses diagonals and stays in its faces and row on" |
+| Keep uncovered or mixed planes unchanged | `packages/2d/tests/features/run/radial-light.spec.ts` | "RL-2a lights only a fully covered lit plane on" |
+| Compare point light and pillar edges with a reference | `packages/2d/tests/features/run/radial-light.spec.ts` | "RL-2a matches the reference, eight directions and two zooms on" |
+| Hang a torch on a wall and change light quality | `packages/2d/tests/features/run/radial-light.spec.ts` | "RL-2a ignores the torch wall, handles a bow-tie and releases the map on" |
+| Track a moving shadow and GPU resources | `packages/2d/tests/features/run/radial-light.spec.ts` | "RL-2a moves a torch past a pillar for 600 frames on" |
+| Inspect two pillars and a crate in a stone cellar | `packages/2d/tests/features/run/radial-light.spec.ts` | "RL-2a torch-lit cellar at five review sizes on" |
 | Add a light to a scene and change it by id | `packages/2d/tests/light.test.ts` | "a timed action changes the light by its own id and clears flicker" |
 | Fade overlapping sprites together and reflect a frozen copy in water | `packages/2d/tests/features/run/composition.spec.ts` | "A-25i groups fade once and water mirrors the copy before later draws on" |
 | Toggle the gull shadow in [Lantern Bay](../../examples/lit2d/src/effects.ts) with O (`?effect=shadow`, `?effect=water` or `?effect=group`) | `packages/3d/tests/features/sprites/harbour.spec.ts` | "A-25i the gull casts a sharp shadow without painting a bird" |

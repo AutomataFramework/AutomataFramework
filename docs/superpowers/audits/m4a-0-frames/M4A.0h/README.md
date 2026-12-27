@@ -4,7 +4,7 @@ All replacements are provisional. [The frame record](../../../../../tests/charac
 
 ## Motion
 
-The [near walk](../../../../../packages/3d/tests/fixtures/splats/near-walk.ts) moves 0.025 m per frame through a 0.1 m depth radius. At 320 ? 180 on Chromium, WebGL2 and WebGPU covered 16, 12, 8, 4, 0 and 0 samples of the central 4 ? 4 cell. The largest opacity step was 0.25 against a limit of 0.26. The largest RGB channel change was 199 of 255 for an individual sample and 49.75 for a cell average. The [browser test](../../../../../packages/3d/tests/features/splat-surface/mixed.spec.ts) limits these changes to 200 and 50.
+The [near walk](../../../../../packages/3d/tests/fixtures/splats/near-walk.ts) moves 0.025 m per frame through a 0.1 m depth radius. At 320 × 180 on Chromium, WebGL2 and WebGPU covered 16, 12, 8, 4, 0 and 0 samples of the central 4 × 4 cell. The largest opacity step was 0.25 against a limit of 0.26. The largest RGB channel change was 199 of 255 for an individual sample and 49.75 for a cell average. The [browser test](../../../../../packages/3d/tests/features/splat-surface/mixed.spec.ts) limits these changes to 200 and 50.
 
 At the edge of the picture, the last covered sample stayed within 0.432 device coordinates of the centre across the pan. The footprint limit is 0.45. Changing the orthographic near plane from 0.2 to 2 metres preserved all 788 covered pixels.
 

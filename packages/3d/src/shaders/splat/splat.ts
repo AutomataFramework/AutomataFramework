@@ -104,6 +104,7 @@ export function splatVertex(
   normals: Node<'mat3'>,
   source: Rows | { axes: Node<'mat3'>; settings: Row },
   orthographic: boolean,
+  depthOnly = false,
 ) {
   const ratio = typeof source === 'function' ? source(figureRows.surface.index).w : undefined
   const { axes, settings } =
@@ -118,7 +119,9 @@ export function splatVertex(
     const a = project(directions[0]),
       b = project(directions[1]),
       c = project(directions[2])
-    const fade = splatNearFade(middle, splatDepthRadius(a, b, c), settings.w, orthographic).toVar()
+    // Shadow passes reuse the camera draw buffer, but the light has its own projection.
+    const near = depthOnly ? float(0) : settings.w
+    const fade = splatNearFade(middle, splatDepthRadius(a, b, c), near, orthographic).toVar()
     const visible = splatInView(middle, fade)
     const result = vec4(2, 2, 2, 1).toVar()
     axis.assign(vec3(0))

@@ -11,6 +11,7 @@ export const vintageSplat: ShaderSource = {
   parameters: [],
   inputs: figureInputs,
   build(context) {
+    const depthOnly = context.choice.features.includes('DEPTH_ONLY')
     const { position: centre, world, projection, normals, data } = figureVertex(context, true)
     const { position, axis, local, filter } = splatVertex(
       centre,
@@ -18,13 +19,14 @@ export const vintageSplat: ShaderSource = {
       normals,
       data.draw,
       context.choice.features.includes('ORTHOGRAPHIC'),
+      depthOnly,
     )
     const tint = varying(attribute<'vec4'>('tint', 'vec4'))
     return {
       position,
       colour: Fn(() => {
         Discard(splatCovers(local, tint.a, filter).not())
-        if (context.choice.features.includes('DEPTH_ONLY')) return vec4(0)
+        if (depthOnly) return vec4(0)
         return figureColour(
           data,
           world,

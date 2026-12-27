@@ -14,6 +14,8 @@ import {
 import { withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
 import { modernScene, modernPond } from '../../../src/shaders/modern/forward/scene.ts'
 import { modernMesh } from '../../../src/shaders/modern/figures/figure.ts'
+import { vintageLightLength } from '../../../src/shaders/vintage/light/layout.ts'
+import { vintageSplat } from '../../../src/shaders/vintage/figures/splat.ts'
 import { modernSplat } from '../../../src/shaders/modern/figures/splat.ts'
 import { picture, depthPicture } from './modern-fixture.ts'
 import { filmData, identity } from './modern-screen.ts'
@@ -21,7 +23,7 @@ import { filmData, identity } from './modern-screen.ts'
 const repeat = (values: number[], count = 3) => Array.from({ length: count }, () => values).flat()
 export function geometryFor(source: ShaderSource) {
   const weights = [1, 0, 0, 0]
-  if (source === modernSplat)
+  if (source === modernSplat || source === vintageSplat)
     return programGeometry('skinnedSplat', {
       centre: [0, 0, 0],
       axisA: [0, -0.1, 0],
@@ -105,15 +107,28 @@ export function lamps(limit: number) {
   return lights
 }
 type Fixture = ReturnType<typeof bindings>
-async function render(owner: RenderOwner, resources: Fixture, source: ShaderSource, features: string[], power = 1) {
+async function render(
+  owner: RenderOwner,
+  resources: Fixture,
+  source: ShaderSource,
+  features: string[],
+  draw = drawData(source, 1),
+) {
   const hdr = features.includes('HDR')
   const limit = hdr ? 64 : 4
-  const program = owner.programs.program(source, { features, parameters: { lights: limit } })
+  const vintage = source === vintageSplat
+  const program = owner.programs.program(source, vintage ? { features } : { features, parameters: { lights: limit } })
   const geometry = geometryFor(source)
   const mesh = new Mesh(geometry, program.material)
   mesh.frustumCulled = false
   setOwner(mesh, 513)
-  const inputs: Record<string, InputValue> = { ...resources, lights: lamps(limit), draw: drawData(source, power) }
+  const inputs: Record<string, InputValue> = { ...resources, lights: lamps(limit), draw }
+  if (vintage) {
+    inputs.draw = draw.subarray(0, 96)
+    inputs.lights = new Float32Array(vintageLightLength * 4)
+    inputs.shadow = resources.shadows
+    inputs.environment = resources.picture
+  }
   if (source === modernPond) inputs.lightView = [1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0.25, 1]
   setInputs(mesh, Object.fromEntries(program.inputs.map(({ name }) => [name, inputs[name]!])))
   const { targets } = owner
@@ -142,6 +157,8 @@ async function render(owner: RenderOwner, resources: Fixture, source: ShaderSour
   geometry.dispose()
   return [...values.flat(), Math.round(z * 255)]
 }
+// The skinned centre is at z = 0.2. Translate it to the requested light-space distance.
+const localView = (distance: number) => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0.5, 1, 0, 0, 0, distance - 0.2]
 export const forward = (api: Api) =>
   withOwner(api, async (owner) => {
     const resources = bindings(owner)
@@ -162,6 +179,18 @@ export const forward = (api: Api) =>
     }
     for (const power of [0, 2, 3, 4])
       // oxlint-disable-next-line no-await-in-loop
-      results['power ' + power] = await render(owner, resources, modernScene, [], power)
-    return results
+      results['power ' + power] = await render(owner, resources, modernScene, [], drawData(modernScene, power))
+    const draw = drawData(modernSplat, 1)
+    draw[figureRows.splat.w] = 2
+    const casts = async (source: ShaderSource, lightView = identity) => {
+      const pixel = await render(owner, { ...resources, lightView }, source, ['DEPTH_ONLY'], draw)
+      return pixel.at(-1)! < 255
+    }
+    const shadows = {
+      vintageSun: await casts(vintageSplat),
+      modernSun: await casts(modernSplat),
+      localInside: await casts(modernSplat, localView(0.13)),
+      localOutside: await casts(modernSplat, localView(0.11)),
+    }
+    return { results, shadows }
   })

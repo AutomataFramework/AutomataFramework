@@ -12,6 +12,7 @@ export const modernSplat: ShaderSource = {
   parameters: lightLimit,
   inputs: figureBindings,
   build(context) {
+    const depthOnly = context.choice.features.includes('DEPTH_ONLY')
     const vertex = pose(context, true)
     const { position: centre, transform, data, normals } = vertex
     const { position, axis, local, filter } = splatVertex(
@@ -20,10 +21,11 @@ export const modernSplat: ShaderSource = {
       normals,
       data.draw,
       context.choice.features.includes('ORTHOGRAPHIC'),
+      depthOnly,
     )
     const tint = varying(attribute<'vec4'>('tint', 'vec4'))
     const discard = () => Discard(splatCovers(local, tint.a, filter).not())
-    if (context.choice.features.includes('DEPTH_ONLY')) {
+    if (depthOnly) {
       const shadow = shadowResult(position)
       return {
         ...shadow,

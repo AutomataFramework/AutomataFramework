@@ -87,7 +87,7 @@ function looks(owner: RenderOwner) {
     draw.set([1, 1, 1, 1], 32)
     draw.set([1, 1, 1, 1], 40)
     draw[figureRows.surface.w] = 1
-    draw.set([1, splatPixel(width), splatPixel(height), 1], figureRows.splat.x)
+    draw.set([1, splatPixel(width), splatPixel(height), 0.1], figureRows.splat.x)
     draw.set(identity, 80)
     return draw
   }

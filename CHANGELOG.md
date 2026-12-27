@@ -7,7 +7,15 @@
 - `Trait` now defaults to the full component schema. Use `Trait<{ health: number }>` when a component has a known field.
 - A `ResourceUID` read from nested content keeps its brand and can be passed directly to a function that takes a string.
 
-<!-- Public API: b788620ab753c0aa27525d87c7a89e2a40537745511be3aa086f55c2ef9f33e7 -->
+<!-- Public API: cdae62bda37e07b4a785932c8acf018b348041cf63b311991a1f143f87958db6 -->
+
+### RL-2b - Lighting across 2D planes
+
+- Use `reach: 'scene'` to light other planes while keeping shadows on the lamp’s plane. Set `bands` for flat steps in the light.
+- Mix lit sprites, groups and water with `unlit` and `raw` cards. At half opacity a card takes over the pixel. Below half it shares the light of the card underneath.
+- Draw lights and blockers for one frame with `drawLight2D` and `drawOccluder2D`. Use `lightReceiverShader2D` to draw the receiver texture. Custom callers of `lightShader2D` now supply the receiver texture and the bands, plane and reach in `radial`.
+
+<!-- Public API: c5ebff3bc14a2eecd52ffc785e70f047742121c5bb4daef5cef11a85dab75e29 -->
 
 ### RL-2a - Radial shadows and point lights
 

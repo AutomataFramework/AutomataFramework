@@ -44,15 +44,19 @@ export async function gameProblems(
       const message = error instanceof Error ? error.message : String(error)
       return [{ file: gameFile, line: 1, message, fix: 'Change what the game or its modules list.' }]
     }
-    if (plan.moduleNames.includes('2d') && !plan.moduleNames.includes('3d')) {
+    const standalone = plan.moduleNames.includes('2d') && !plan.moduleNames.includes('3d')
+    if (standalone && content) {
+      for (const file of files) if (file.kind === 'scene2D') groupNotes(file, say)
+    }
+    if (standalone && !plan.moduleNames.includes('light2D')) {
       if (files.some((file) => file.kind === 'scene2D' && /"occluder2D"\s*:/.test(file.text)))
-        say('Note: occluder2D casts no shadow. Add module3D with a look to enable shadows.')
+        say('Note: occluder2D casts no shadow. Add lightModule2D() or module3D with a look to enable shadows.')
       const lit = /\bshading\s*:\s*['"]lit['"]/
       if (
         code.some(({ lines }) => lit.test(lines.join('\n'))) ||
         files.some((file) => file.kind === 'scene2D' && file.text.match(/"shading"\s*:\s*"lit"/))
       )
-        say('Note: Drawing a lit sprite unlit. Add module3D with a look to light the stage.')
+        say('Note: Drawing a lit sprite unlit. Add lightModule2D() or module3D with a look to light the stage.')
     }
     problems.push(...requiredTraitProblems(cwd, plan, code, fix, say))
     if (content) problems.push(...(await playerProblems(cwd, game, content, code, say)))
@@ -65,4 +69,30 @@ export async function gameProblems(
     ...triggerProblems(files, extensions, plan?.events, code),
     ...problems,
   ]
+}
+
+type Child = { id: string; parent?: string; components?: { sprite2D?: { shading?: string }; group2D?: unknown } }
+type Group = { objects?: Child[] }
+function groupNotes(file: Loaded, say: (message: string) => void) {
+  const scene = file.value as Group & { prefabs?: Record<string, Group> }
+  for (const group of [scene, ...Object.values(scene.prefabs ?? {})]) {
+    if (!Array.isArray(group.objects)) continue
+    const items = new Map(group.objects.map((item) => [item.id, item]))
+    for (const item of group.objects) {
+      if (!item.components?.sprite2D?.shading) continue
+      let parent = item.parent
+      const seen = new Set<string>()
+      while (parent && !seen.has(parent)) {
+        seen.add(parent)
+        const ancestor = items.get(parent)
+        if (ancestor?.components?.group2D) {
+          say(
+            `Note: ${file.path} ${item.id} ignores shading inside group ${parent}. The group takes the shading of the stage.`,
+          )
+          break
+        }
+        parent = ancestor?.parent
+      }
+    }
+  }
 }

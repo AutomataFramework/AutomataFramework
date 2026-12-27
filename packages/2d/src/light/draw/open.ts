@@ -1,10 +1,10 @@
 import type { QualityLevel, Renderer, View } from '@automataframework/core'
 import type { Placed } from '../../objects/resolve.ts'
 import { started } from '../../renderer/renderer.ts'
-import { gameArea } from '../../camera/projection.ts'
+import { gameArea, type PictureView } from '../../camera/projection.ts'
 import type { Frame } from './frame.ts'
 import { lightPass } from './pass.ts'
-import { receiver } from './receiver.ts'
+import { hasReceiver } from './receiver.ts'
 import { radialShadowShader2D } from '../shaders/map.ts'
 import { lightShader2D } from '../shaders/light.ts'
 
@@ -23,6 +23,7 @@ export function open(
   }
   let pass: ReturnType<typeof lightPass> | undefined
   let level: QualityLevel | undefined
+  let view: PictureView
   let other: typeof cards.step
   const step: NonNullable<typeof cards.step> = {
     before() {
@@ -30,7 +31,7 @@ export function open(
       pass!.before()
     },
     after(picture) {
-      return pass!.after(other?.after(picture) ?? picture)
+      return pass!.after(other?.after(picture) ?? picture, view)
     },
   }
   function destroy() {
@@ -51,18 +52,18 @@ export function open(
     )
     if (level !== quality) destroy()
     if (cards.step === step) cards.step = other
-    if (!live.composed && selection.drawn.length) {
+    if (!live.composed && selection.drawn.length && hasReceiver(live)) {
       level = quality
-      pass ??= lightPass(cards.owner, caps, pixelArt)
+      pass ??= lightPass(live, caps)
       pass.prepare(selection)
       other = cards.step
       cards.step = step
     }
-    return previous?.(game) ?? game
+    view = previous?.(game) ?? game
+    return view
   }
   return {
     destroy,
-    eligible: receiver(live),
     place(plane?: string) {
       const layer = plane ? live.planes.layers.get(plane) : live.layer
       const area = gameArea(live, layer?.parallax)

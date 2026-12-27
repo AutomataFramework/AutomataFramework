@@ -113,7 +113,7 @@ function blur(x: number, y: number, vertical: boolean) {
     sum += weight * at(a, b)
     mass += weight
   }
-  return [sum / mass, at(x, y, distances) * 255, 0, 255]
+  return [sum / mass, 255, at(x, y, distances) * 255, 255]
 }
 export const grey = (v: number) => [v, v, v, 255]
 function reduction() {

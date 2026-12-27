@@ -36,7 +36,7 @@ test('GLB source stamps exclude neither splat points nor the binary chunk', () =
       automataBake: { source: stamp, points },
     }
     const bytes = pack({ asset: { version: '2.0', extras } }, Buffer.alloc(4, byte))
-    return bake('figure.splat.glb', bytes)
+    return bake('figure.splat.glb', Buffer.from(bytes))
   }
   const before = figure(first)
   expect(Object.keys(before.stamps)).toHaveLength(3)
@@ -166,6 +166,10 @@ test('each M4A.0 picture names its status, recording unit and replaced picture',
   expect(pictures.filter(([, picture]) => picture.unit === 'M4A.0c')).toHaveLength(32)
   expect(pictures.filter(([, picture]) => picture.unit === 'M4A.0d')).toHaveLength(2)
   expect(pictures.filter(([, picture]) => picture.unit === 'M4A.0h')).toHaveLength(7)
+  const changed = pictures.filter(([, picture]) => picture.unit === 'M4A.0m').map(([name]) => name)
+  expect(changed.toSorted()).toEqual(
+    ['webgl2/vintage', 'webgpu/modern', 'webgpu/vintage'].flatMap((look) => [look + '/high', look + '/ultra']),
+  )
   for (const [name, picture] of pictures) {
     expect(picture.status, name).toBe('provisional')
     expect(picture.unit, name).toMatch(/^M4A\.0[a-z]\d*$/)

@@ -22,7 +22,6 @@
     },
     "./bake": {
       "types": "./dist/bake.d.ts",
-      "browser": "./dist/layer-leaks/find.js",
       "import": "./dist/bake.js"
     },
     "./scene": {
@@ -49,6 +48,7 @@
   "dependencies": {
     "@automataframework/core": "workspace:*",
     "@pmndrs/klipp": "0.20.1",
+    "fflate": "0.8.4",
     "three": "0.188.0",
     "three-mesh-bvh": "0.10.1",
     "zod": "4.6.6"

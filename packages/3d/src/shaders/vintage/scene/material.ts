@@ -1,10 +1,9 @@
-import { Fn, If, Loop, dot, float, ivec2, length, mix, smoothstep, uint, uvec2, vec2, vec3 } from 'three/tsl'
+import { Fn, If, Loop, dot, float, length, mix, smoothstep, vec2, vec3 } from 'three/tsl'
 import { peak } from '../light/light.ts'
 import { wedge } from '../../splat/footprint.ts'
 import type { Pair, Scalar, Triple, Row } from '../light/inputs.ts'
+import { bandLimit, hashCell, noiseAt } from '../../surface/band-limit.ts'
 
-export const bandLimit = (footprint: Scalar, period: Scalar | number) =>
-  smoothstep(0, 1, float(1.6).sub(footprint.mul(3.2).div(period)))
 const stripeIntegral = (x: Scalar, width: Scalar) => x.floor().mul(width).add(x.fract().min(width))
 export const stripePeriodic = Fn(([x, period, footprint]: [Scalar, Scalar, Scalar]) => {
   const width = float(0.012).div(period)
@@ -13,25 +12,6 @@ export const stripePeriodic = Fn(([x, period, footprint]: [Scalar, Scalar, Scala
   return stripeIntegral(end, width)
     .sub(stripeIntegral(end.sub(span), width))
     .div(span)
-})
-
-export const hashCell = Fn(([cell]: [Pair]) => {
-  const point = uvec2(ivec2(cell)).toVar()
-  const bits = point.x
-    .mul(uint(1597334677))
-    .add(point.y.mul(uint(3812015801)))
-    .toVar()
-  const hash = bits
-    .bitXor(bits.shiftRight(uint(16)))
-    .mul(uint(2246822519))
-    .toVar()
-  return float(hash.bitXor(hash.shiftRight(uint(13))).bitAnd(uint(65535))).div(65535)
-})
-export const noiseAt = Fn(([point]: [Pair]) => {
-  const cell = point.floor().toVar()
-  const blend = smoothstep(vec2(0), vec2(1), point.fract()).toVar()
-  const row = (y: number) => mix(hashCell(cell.add(vec2(0, y))), hashCell(cell.add(vec2(1, y))), blend.x)
-  return mix(row(0), row(1), blend.y)
 })
 
 const stripes = (cell: Pair, size: Pair, footprint: Scalar) =>

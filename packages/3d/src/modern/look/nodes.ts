@@ -40,7 +40,13 @@ export function physicalAssets(
 ) {
   const field = settings.lightField && irradianceVolume(settings.lightField, passes.lightFieldCoefficients)
   const figure = figures3D(settings, settings.bindProbes ?? probeBinding3D(field))
-  const meshes: Command3D[] = sceneCommands3D(scene?.meshes ?? [], settings, neutral3D, !passes.refraction)
+  const meshes: Command3D[] = sceneCommands3D(
+    scene?.meshes ?? [],
+    settings,
+    neutral3D,
+    !passes.refraction,
+    scene?.surfaces,
+  )
   return { cache: surfaceCache(owner, true), figure, meshes }
 }
 
@@ -84,7 +90,7 @@ export function physicalNodes(
     Object.assign(inputs, {
       sky,
       atlas: cache.picture(command.atlas),
-      bumps: cache.picture(command.normal ?? flatNormal),
+      bumps: inputs.bumps ?? cache.picture(command.normal ?? flatNormal),
       grid: cache.picture(),
       previousAO: cache.picture(),
     })
@@ -119,7 +125,7 @@ export function physicalNodes(
     library,
   )
   const accumulated =
-    passes.antiAliasing === 'temporal' ? 'resolved' : passes.ambientOcclusion !== 'off' ? 'occlusion' : undefined
+    passes.antiAliasing === 'temporal' ? 'resolved' : passes.ambientOcclusion !== 'off' ? 'ambient' : undefined
   const first = nodes[0]!
   const refresh = first.update
   const close = first.destroy

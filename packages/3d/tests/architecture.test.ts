@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 import { readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
+import { references } from '../../../scripts/module-paths.ts'
 import layers from '../modules.json' with { type: 'json' }
 
 const root = resolve(import.meta.dirname, '..')
@@ -30,6 +31,7 @@ test('3D-4 no dependency on the 2D renderer', () => {
   expect(Object.keys(manifest.dependencies).toSorted()).toEqual([
     '@automataframework/core',
     '@pmndrs/klipp',
+    'fflate',
     'three',
     'three-mesh-bvh',
     'zod',
@@ -53,7 +55,7 @@ test('3D-5 no cost to games using other packages', () => {
 })
 function domain(file: string) {
   const [part, nested] = relative(source, file).split(sep)
-  return part === 'cameras' && nested === 'drawing' ? 'cameras/drawing' : part!
+  return part === 'cameras' && (nested === 'drawing' || nested === 'photo') ? 'cameras/' + nested : part!
 }
 const sceneParts = new Set([
   'geometry',
@@ -74,6 +76,7 @@ const sceneParts = new Set([
   'animation/solvers',
   'animation',
   'cameras',
+  'cameras/photo',
   'camera-modes',
   'camera-rig',
   'effects',
@@ -118,13 +121,14 @@ const shaderParts = new Set(
   files(join(source, 'shaders')).map((file) => relative(source, dirname(file)).split(sep).join('/')),
 )
 test('Modern and Vintage shaders depend only on their own layers and shared helpers', () => {
-  for (const look of [...looks, 'splat']) {
+  for (const look of [...looks, 'splat', 'screen', 'surface']) {
     const folder = join(source, 'shaders', look)
     for (const file of files(folder))
       for (const name of imports(file)) {
         if (!name.startsWith('.')) continue
         const target = relative(join(source, 'shaders'), resolve(dirname(file), name)).split(sep)[0]!
-        expect([look, 'shared', 'splat'], file + ' imports ' + name).toContain(target)
+        const allowed = looks.includes(look) ? [look, 'shared', 'splat', 'screen', 'surface'] : [look, 'shared']
+        expect(allowed, file + ' imports ' + name).toContain(target)
       }
   }
 })
@@ -194,7 +198,10 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
             (!scene && !bake && (target === 'shaders' || drawingParts.has(target))),
           file + ' imports ' + name,
         ).toBe(true)
-      } else if (name.startsWith('node:')) expect(bakeParts.has(part)).toBe(true)
+      } else if (name === 'fflate' || name.startsWith('fflate/')) {
+        expect(file).toBe(join(source, 'bake/read.ts'))
+        expect(name).toBe('fflate')
+      } else if (name.startsWith('node:')) throw Error(file + ' imports ' + name)
       else if (scene || bake) expect(['@automataframework/core', 'zod']).toContain(name)
     }
   }
@@ -238,7 +245,15 @@ test('only the drawing adapter imports the camera library, through its core entr
   expect(found).toEqual(['@pmndrs/klipp'])
   expect(read(adapter)).not.toMatch(/performance\.now|Math\.random/)
 })
-const cameraParts = new Set(['camera-content', 'cameras', 'cameras/drawing', 'camera-modes', 'camera-rig', 'light'])
+const cameraParts = new Set([
+  'camera-content',
+  'cameras',
+  'cameras/drawing',
+  'cameras/photo',
+  'camera-modes',
+  'camera-rig',
+  'light',
+])
 test('CAM-3 and BFY-16 light areas and camera calculations have no platform trig or shared mutable state', () => {
   const problems: string[] = []
   for (const file of files(source).filter(
@@ -282,6 +297,26 @@ test('PHY-28 and FIG-13 pose arithmetic and its transitive maths imports stay ex
     if (exact(file)) expect(read(file), relative(source, file)).not.toMatch(/\bMath\s*\.\s*(?!(?:sqrt|floor)\b)\w+/)
     for (const name of imports(file)) if (name.startsWith('.')) reachable.add(resolve(dirname(file), name))
   }
+})
+
+function checkBakeEntry(load = read) {
+  const reachable = new Set([join(source, 'bake.ts')])
+  for (const file of reachable) {
+    for (const { value: name } of references(file, load(file))) {
+      if (/^(?:node:|(?:navcat|math)(?:\/|$))/.test(name)) throw Error(file + ' imports ' + name)
+      reachable.add(Bun.resolveSync(name === 'fflate' ? 'fflate/browser' : name, dirname(file)))
+    }
+  }
+}
+
+test('the full bake entry loads without Node or navigation dependencies', () => {
+  const entry = JSON.parse(read(join(root, 'package.json'))).exports['./bake']
+  expect(entry.browser ?? entry.import).toBe('./dist/bake.js')
+  checkBakeEntry()
+  const reader = join(source, 'bake/read.ts')
+  expect(() => checkBakeEntry((file) => (file === reader ? "import 'node:fs'" : read(file)))).toThrow('imports node:fs')
+  for (const part of bakeParts)
+    for (const file of files(join(source, part))) expect(read(file), relative(source, file)).not.toMatch(/\bBuffer\b/)
 })
 
 test('BAKE-10 bake sums use only portable Math operations', () => {

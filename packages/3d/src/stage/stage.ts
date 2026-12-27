@@ -375,7 +375,7 @@ export async function openSurface3D(
       beforeDraw3D?.(frameDraws3D(own, frame, shot), renderer)
       live.flush()
       pipelines.state()?.contacts?.(drawing.contactPools)
-      const pick = graph.draw(frame, shot, passes, override?.projection, cards.compose)
+      const pick = graph.draw(frame, shot, passes, override?.projection, cards.compose, drawing.rig?.photo)
       if (pick) {
         const picks = pickViews(renderer)
         picks.canvas = canvas

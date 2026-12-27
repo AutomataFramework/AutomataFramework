@@ -5,7 +5,7 @@ type OptionalLookKey = {
   [Key in keyof LookSettings]-?: undefined extends LookSettings[Key] ? Key : never
 }[keyof LookSettings]
 type Setting = keyof PassSettings | OptionalLookKey | 'edges' | 'toneMap' | 'passes'
-type MissingInput = { node: string; input: string }
+type MissingInput = { node: string; input?: string; reason?: string }
 type Note = 'read' | 'unread' | { omitted: MissingInput; unread: boolean }
 type Rule = Note | ((passes: PassSettings, defaults?: PassSettings) => Note)
 type Row = Record<'plain' | 'retro' | 'physical', Rule>
@@ -28,12 +28,19 @@ export const traceTable: Record<Setting, Row> = {
   clusteredLights: { plain: 'read', retro: 'unread', physical: 'read' },
   skyCubeSize: { plain: 'read', retro: 'unread', physical: 'read' },
   lightFieldCoefficients: { plain: 'read', retro: 'unread', physical: 'read' },
-  ambientOcclusion: {
+  ambientOcclusion: { plain: 'read', retro: 'read', physical: 'read' },
+  contactShadows: {
     plain: 'read',
     retro: (passes, defaults) =>
-      passes.ambientOcclusion === 'off' || passes.ambientOcclusion === defaults?.ambientOcclusion
-        ? 'unread'
-        : { omitted: { node: 'ambient-occlusion', input: 'normal' }, unread: true },
+      !defaults || passes.contactShadows
+        ? {
+            omitted: {
+              node: 'contact-shadows',
+              reason: 'Needs the sun term, which the retro forward pass alone holds.',
+            },
+            unread: false,
+          }
+        : 'read',
     physical: 'read',
   },
   bloom: { plain: 'read', retro: 'read', physical: 'read' },
@@ -129,7 +136,8 @@ export function lookNotes(raw: unknown) {
     for (const key of Object.keys(file.passes?.[level as keyof typeof look.passes] ?? {})) {
       const path = 'passes.' + level + '.' + key
       const missing = omitted[key]
-      if (missing) notes.add(path + ': omitted ' + missing.node + ' (missing input "' + missing.input + '").')
+      if (missing?.reason) notes.add(path + ': omitted ' + missing.node + '. ' + missing.reason)
+      else if (missing) notes.add(path + ': omitted ' + missing.node + ' (missing input "' + missing.input + '").')
       if (unread.includes(key)) notes.add(path + ' is unread.')
     }
   }

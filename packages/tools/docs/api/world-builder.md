@@ -16,6 +16,62 @@ blueprint: import("@automataframework/core").ContentKind<{ format: 1; id: string
 sectorsKinds: { sectors3D: z.ZodObject<{ format: z.ZodType<1, number, z.core.$ZodTypeInternals<1, number>>; id: z.ZodString; uid: z.ZodOptional<z.ZodType<import("@automataframework/core").ResourceUID, import("@automataframework/core").ResourceUID, z.core.$ZodTypeInternals<import("@automataframework/core").ResourceUID, import("@automataframework/core").ResourceUID>>>; kind: z.ZodLiteral<"sectors3D">; palette: z.ZodOptional<z.ZodString>; seed: z.ZodInt; navigationMesh: z.ZodOptional<z.ZodBoolean>; start: z.ZodString; reach: z.ZodArray<z.ZodString>; sectors: z.ZodArray<z.ZodObject<{ id: z.ZodString; region: z.ZodString; use: z.ZodEnum<{ interior: "interior"; outside: "outside"; roofed: "roofed"; }>; components: z.ZodOptional<z.ZodObject<{ navigation3D: z.ZodOptional<z.ZodUnion<readonly [z.ZodEnum<{ blocked: "blocked"; walkable: "walkable"; }>, z.ZodNumber]>>; navigationLink3D: z.ZodOptional<z.ZodObject<{ from3D: z.ZodTuple<[z.ZodNumber, z.ZodNumber, z.ZodNumber], null>; to3D: z.ZodTuple<[z.ZodNumber, z.ZodNumber, z.ZodNumber], null>; type: z.ZodEnum<{ climb: "climb"; jump: "jump"; ladder: "ladder"; portal: "portal"; }>; cost: z.ZodNumber; }, z.core.$strict>>; navigationObstacle3D: z.ZodOptional<z.ZodObject<{ radius: z.ZodNumber; }, z.core.$strict>>; }, z.core.$strict>>; walkable: z.ZodBoolean; loop2D: z.ZodArray<z.ZodTuple<[z.ZodNumber, z.ZodNumber], null>>; holes2D: z.ZodOptional<z.ZodArray<z.ZodArray<z.ZodTuple<[z.ZodNumber, z.ZodNumber], null>>>>; floor: z.ZodNumber; ceiling: z.ZodNumber; floorSlope2D: z.ZodOptional<z.ZodTuple<[z.ZodNumber, z.ZodNumber], null>>; ceilingSlope2D: z.ZodOptional<z.ZodTuple<[z.ZodNumber, z.ZodNumber], null>>; surfaces: z.ZodObject<{ floor: z.ZodObject<{ material: z.ZodString; condition: z.ZodOptional<z.ZodEnum<{ pristine: "pristine"; weathered: "weathered"; worn: "worn"; }>>; }, z.core.$strict>; ceiling: z.ZodOptional<z.ZodObject<{ material: z.ZodString; condition: z.ZodOptional<z.ZodEnum<{ pristine: "pristine"; weathered: "weathered"; worn: "worn"; }>>; }, z.core.$strict>>; walls: z.ZodObject<{ material: z.ZodString; condition: z.ZodOptional<z.ZodEnum<{ pristine: "pristine"; weathered: "weathered"; worn: "worn"; }>>; fade: z.ZodOptional<z.ZodBoolean>; }, z.core.$strict>; }, z.core.$strict>; }, z.core.$strict>>; openings: z.ZodArray<z.ZodObject<{ id: z.ZodString; from: z.ZodString; to: z.ZodString; kind: z.ZodEnum<{ door: "door"; open: "open"; partition: "partition"; step: "step"; window: "window"; }>; a2D: z.ZodTuple<[z.ZodNumber, z.ZodNumber], null>; b2D: z.ZodTuple<[z.ZodNumber, z.ZodNumber], null>; sill: z.ZodOptional<z.ZodNumber>; height: z.ZodNumber; fade: z.ZodOptional<z.ZodBoolean>; }, z.core.$strict>>; anatomy: z.ZodOptional<z.ZodArray<z.ZodObject<{ id: z.ZodString; kit: z.ZodString; on: z.ZodString; parameters: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodUnion<readonly [z.ZodNumber, z.ZodString, z.ZodBoolean]>>>; }, z.core.$strict>>>; assets: z.ZodOptional<z.ZodArray<z.ZodObject<{ id: z.ZodString; asset: z.ZodString; moving: z.ZodOptional<z.ZodBoolean>; sector: z.ZodString; position2D: z.ZodTuple<[z.ZodNumber, z.ZodNumber], null>; position3D: z.ZodOptional<z.ZodTuple<[z.ZodNumber, z.ZodNumber, z.ZodNumber], null>>; camera: z.ZodOptional<z.ZodNullable<z.ZodEnum<{ props: "props"; world: "world"; }>>>; turn: z.ZodOptional<z.ZodNumber>; class: z.ZodOptional<z.ZodEnum<{ foliage: "foliage"; prop: "prop"; "prop-large": "prop-large"; "prop-small": "prop-small"; soft: "soft"; structure: "structure"; tree: "tree"; }>>; surface: z.ZodOptional<z.ZodEnum<{ mesh: "mesh"; splat: "splat"; }>>; }, z.core.$strict>>>; splats: z.ZodOptional<z.ZodArray<z.ZodObject<{ id: z.ZodString; on: z.ZodString; radius: z.ZodNumber; count: z.ZodInt; kind: z.ZodEnum<{ bush: "bush"; canopy: "canopy"; cloud: "cloud"; ivy: "ivy"; mist: "mist"; moss: "moss"; vista: "vista"; }>; target3D: z.ZodOptional<z.ZodTuple<[z.ZodNumber, z.ZodNumber, z.ZodNumber], null>>; }, z.core.$strict>>>; decals: z.ZodOptional<z.ZodArray<z.ZodObject<{ id: z.ZodString; picture: z.ZodString; turn: z.ZodOptional<z.ZodNumber>; on: z.ZodString; at2D: z.ZodTuple<[z.ZodNumber, z.ZodNumber], null>; size2D: z.ZodTuple<[z.ZodNumber, z.ZodNumber], null>; }, z.core.$strict>>>; stations: z.ZodOptional<z.ZodArray<z.ZodObject<{ id: z.ZodString; position3D: z.ZodTuple<[z.ZodNumber, z.ZodNumber, z.ZodNumber], null>; lookAt3D: z.ZodTuple<[z.ZodNumber, z.ZodNumber, z.ZodNumber], null>; lens: z.ZodNumber; }, z.core.$strict>>>; }, z.core.$strict>; }
 ```
 
+## `@automataframework/world-builder/pictures`
+
+### `Palette3D`
+
+```typescript
+export type Palette3D = readonly string[];
+```
+
+### `convertPicture`
+
+```typescript
+export declare function convertPicture(picture: Picture, palette: Palette3D, { dither }?: { dither?: boolean | undefined; }): Picture;
+```
+
+### `dilateGutter`
+
+```typescript
+export declare function dilateGutter(image: Picture, coverage: Uint8Array): Picture;
+```
+
+### `figureTriangleLimit`
+
+```typescript
+figureTriangles: number
+```
+
+### `nearestColour`
+
+```typescript
+export declare function nearestColour(palette: Palette3D, hex: string): string;
+```
+
+### `readPalette3D`
+
+```typescript
+export declare function readPalette3D(input: unknown, file?: string): Result<Palette3D>;
+```
+
+### `resurrect64`
+
+```typescript
+resurrect64: readonly string[]
+```
+
+### `uvCoverage`
+
+```typescript
+export declare function uvCoverage({ width, height }: Pick<Picture, 'width' | 'height'>, meshes: readonly Surface[]): Uint8Array<ArrayBuffer>;
+```
+
+### `writePng`
+
+```typescript
+export declare function writePng(image: Picture | IndexedPicture, alpha?: boolean): Uint8Array;
+```
+
 ## `@automataframework/world-builder/plan`
 
 ### `Opening`
@@ -449,7 +505,7 @@ resurrect64: readonly string[]
 ### `sampleMaterial`
 
 ```typescript
-export declare function sampleMaterial(name: string, condition: 'pristine' | 'weathered' | 'worn', u: number, v: number): { id: number; roughness: number; bump: number; glow: number; transparent: boolean; wear: number; colour: number[]; metallic: number; };
+export declare function sampleMaterial(name: string, condition: 'pristine' | 'weathered' | 'worn', u: number, v: number): { id: number; roughness: number; bump: number; glow: number; transparent: boolean; wear: 0 | 1 | 2; colour: number[]; metallic: number; };
 ```
 
 ### `sectors`

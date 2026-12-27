@@ -29,7 +29,7 @@ export const pixelAt = (image: TextureNode) => textureLoad(image, ivec2(screenCo
 export const onScreen = (uv: Pair) => uv.x.min(uv.y).greaterThanEqual(0).and(uv.x.max(uv.y).lessThanEqual(1))
 
 export { worldPosition } from '../../shared/view-position.ts'
-export const heightFog = (film: Film, rgb: Triple, eye: Triple, point: Triple) =>
+export const heightFog = (film: Film, rgb: Triple, eye: Triple, point: Triple, direct?: Triple) =>
   Fn(() => {
     const h = point.y.sub(eye.y).mul(film.fogFalloff).clamp(-40, 40)
     // The horizontal limit avoids subtractive cancellation.
@@ -41,7 +41,13 @@ export const heightFog = (film: Film, rgb: Triple, eye: Triple, point: Triple) =
       .mul(distance(point, eye))
       .mul(exp(eye.y.negate().mul(film.fogFalloff).clamp(-40, 40)))
       .mul(integral)
-    return mix(film.fogColour, rgb, exp(optical.negate()))
+    const transmission = exp(optical.negate())
+    if (direct) {
+      const shaded = rgb.toVar()
+      direct.mulAssign(transmission)
+      return mix(film.fogColour, shaded, transmission)
+    }
+    return mix(film.fogColour, rgb, transmission)
   })()
 
 const stable = (value: Scalar) => value.abs().lessThan(0.000001).select(0, value)

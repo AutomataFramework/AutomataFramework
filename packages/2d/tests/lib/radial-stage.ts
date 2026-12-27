@@ -3,6 +3,7 @@ import {
   createSimulation,
   drawFrame,
   openRenderer,
+  type Module,
   type Manifest,
   type Renderer,
 } from '@automataframework/core'
@@ -30,6 +31,7 @@ export async function stage(
   pixelArt = true,
   lighting = true,
   scene?: Scene2D,
+  director?: Module,
 ) {
   const canvas = document.createElement('canvas')
   const owner = await openRenderOwner(canvas, api === 'webgl2' ? { api } : {})
@@ -47,6 +49,7 @@ export async function stage(
   let paint: (renderer: Renderer) => void
   const engine = createEngine().add(module2D({ shading: 'lit', pixelArt, ...(scene && { scene: scene.id }) }))
   if (lighting) engine.add(lightModule2D())
+  if (director) engine.add(director)
   const { plan, content } = await engine.systems({ onDraw: [(renderer) => paint(renderer)] }).build({
     read: async (path) => new TextEncoder().encode(JSON.stringify(path === 'automata.json' ? manifest : scene)),
   })
@@ -67,6 +70,7 @@ export async function stage(
   return {
     frame,
     live,
+    simulation,
     owner,
     renderer,
     [Symbol.dispose]() {

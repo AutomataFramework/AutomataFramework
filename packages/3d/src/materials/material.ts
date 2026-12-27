@@ -60,6 +60,7 @@ const schema = z.strictObject({
   normalStrength: field(amount, normal),
   opacity: field(share, { label: 'Opacity', unit: 'share' }),
   repeat: field(z.tuple([repeat, repeat]), { label: 'Repeat', unitless: 'Tiles per metre', control: 'vector2D' }),
+  tintMask: field(z.boolean().optional(), { label: 'Tint mask' }),
   maps: z.strictObject({
     colour: image('Colour'),
     normal: image('Normals'),
@@ -116,6 +117,7 @@ export const material = kind({
 export function baseColour(surface: Material, look: 'vintage' | 'modern') {
   const { retro, physical, colour, linearColour } = surface
   const common = linearColour ?? channels(colour)
+  if (surface.maps.colour || surface.maps.normal || surface.maps.roughness) return common
   if (look === 'modern') return physical?.albedo ?? common
   return retro?.linearTint ?? (retro?.tint ? channels(retro.tint) : common)
 }

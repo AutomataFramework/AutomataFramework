@@ -1,7 +1,7 @@
 import type { DeepReadonly, Projection, Subject, Vector3D } from '@automataframework/core'
 
 /** Selects how a 3D camera follows or frames its subject. */
-export type CameraMode = 'orbit' | 'shoulder' | 'firstPerson' | 'rail' | 'fixed'
+export type CameraMode = 'orbit' | 'shoulder' | 'firstPerson' | 'rail' | 'fixed' | 'photo'
 /** Describes a camera's position, aim, lens and orientation. */
 export type CameraPose = {
   position3D: Vector3D

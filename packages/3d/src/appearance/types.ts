@@ -39,6 +39,8 @@ export type PassSettings = {
   skyCubeSize: 64 | 128 | 256
   lightFieldCoefficients: 4 | 9
   ambientOcclusion: 'off' | 'half' | 'full'
+  /** Steps towards the sun for screen-space contact shadows. Zero turns them off. */
+  contactShadows: 0 | 4 | 8 | 16
   specularOcclusion: boolean
   bloom: number
   antiAliasing: 'off' | 'fast' | 'temporal'

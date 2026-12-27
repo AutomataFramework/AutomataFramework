@@ -6,7 +6,60 @@
 
 - Set `passes.translucentSplats` to limit the number of splats sorted per frame. A zero budget uses ordered coverage. Read `splatSorts` and `splatOrderBytes` on the first 3D trace row to check how often a view updates its order.
 
-<!-- Public API: 8a5339eefeffd45fda93961c4a13bda546745fe347da469fbf260b1b151b4e47 -->
+<!-- Public API: 6ebec098aac971a5da4c20b8f83a3c9a0af79c016ad4f51a1022eeec1932d270 -->
+
+### M4A.1b - Bake 3D models in a browser
+
+- Import `@automataframework/3d/bake` in a browser to decode PNGs and bake models. `packGlb` now takes and returns a `Uint8Array`. Use `joinBytes` to combine byte ranges.
+
+<!-- Public API: aa20301a54b15b56a10fba4a71307ca055206d8e9ef533329b9a35b0ffdcc053 -->
+
+### M4A.1a - Project folders in core
+
+- Use `FolderFiles`, `FolderEntry`, `checkPath` and `memoryFolder` from `@automataframework/core` to work with project files in memory. Existing imports from `@automataframework/tools/sync` still work.
+
+<!-- Public API: 9eb2b4c1a7855509e2ee2965beb76a0279f45ffb2d642af5c7eb2a3e2ccfa3ac -->
+
+### M4A.0m - Ambient occlusion and contact shadows
+
+- Both lighting modes now shade corners at high and ultra. Retro applies 60% of ambient occlusion before the screen pass and reports why it omits contact shadows.
+- Set `passes.high.contactShadows` to 0, 4, 8 or 16 to control the physical sun’s contact shadow. The defaults are 0 at low and medium, 8 at high and 16 at ultra. Add the field when constructing a complete `PassSettings` object.
+
+<!-- Public API: 67a95518143c24eea5bd63f944f73f9cef92246adcd35b592b1e29b986312661 -->
+
+### RL-3 - Flashlights and soft shadows
+
+- Aim a `spot` with its object. Equal inner and outer angles give a hard beam. Set `softness` on a point or spot for shadows that widen behind a blocker.
+- Animate `light2D` from a sequence or add seeded flicker. Less motion halves the flicker and less flashing holds the component steady.
+- Use `radialBlocker` from `@automataframework/core/render` to measure the distance to a shadow edge in output pixels.
+
+<!-- Public API: 153ddf28bc44d0a0bd1e993f529477c9cc631efd5f41740e5747afb6704aaa41 -->
+
+### M4A.0e - Shared surface pictures
+
+- Supply built scenes with `surfaces.materials` and `surfaces.pictures` to use colour, normal and roughness maps under both lights. Load the map IDs with `loadStockTextures(read, names)`, where `read` opens files in `presets/textures`. For example, `brick-colour` reads `brick.colour.png`.
+- Set `tintMask: true` to keep mortar or grout at its original colour where the colour map has zero alpha. Omit it to tint the whole picture. Existing stock materials still use their generators.
+
+<!-- Public API: f3793420a77f855026171be01431f376544e3e50000c6941e650355ffa95cd54 -->
+
+### M4A.4c - Photo camera
+
+- Run `photo.open` and `photo.close` from rules to hold the rig and pause running scenes. Higher-priority shots still take control. Closing resumes only the scenes paused by the photo.
+- Supply an open camera through `module3D({ photoCamera })`. Use `openPhotoCamera`, `flyPhotoCamera` and `setPhotoCamera` from `@automataframework/3d/scene` to move and frame the shot without changing replay state. Walls block flight even when the game camera fades them. Focus, filter and exposure settings are stored for later rendering.
+
+<!-- Public API: 940be8fb74573161f781eab0dea7b3856b213412ac3c296e47ac76987cd85c2b -->
+
+### M4A.1c - Picture tools for web pages
+
+- Import `@automataframework/world-builder/pictures` to read palette data, convert colours, paint UV gutters and write PNGs in a page. Use `loadPalette3D` from the package root to read a local file in Node.
+
+<!-- Public API: a3c39e8134a8993c32fef5945fcadd60419c7c666bf218e502c61238dd9c3b9e -->
+
+### M4A.0p - Smaller baked assets
+
+- The world builder compresses PNG rows and simplifies meshes with meshoptimizer. Both lightmap readers preserve the original RGBM pixels across all five PNG row filters.
+
+<!-- Public API: 75ea9dff647700d42a9f202a64442b2db60f57a08b943d9ec0265eeddb8d2459 -->
 
 ### M4A.4b - Headless compass
 
@@ -29,6 +82,10 @@
 - Size a shader array from a numeric program parameter with `ShaderInput.length`. The length is `base + each * min(value, most)`.
 
 <!-- Public API: 4793dbd8db94939cfc90ae0333f63a855712135cce9fa48ba1ab05c17b8f24fe -->
+
+### M4A.0h - Splat visibility at camera edges
+
+- Splats fade as they cross the near plane. Their projected size stays bounded at the edges of the view.
 
 ### M4A.4a - Camera facing without a renderer
 

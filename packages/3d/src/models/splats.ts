@@ -101,6 +101,10 @@ function points({ source, accessor }: Omit<Model, 'meshes'>, primitive: Primitiv
     ...(attributes['_REGION'] !== undefined && {
       regions: new Uint8Array(read('_REGION', 'SCALAR', [unsignedByte], false)),
     }),
+    ...(attributes['_ATLAS_UV'] !== undefined && { atlasUV: new Float32Array(read('_ATLAS_UV', 'VEC2')) }),
+    ...(attributes['_COVERED'] !== undefined && {
+      covered: new Uint8Array(read('_COVERED', 'SCALAR', [unsignedByte], false)),
+    }),
     ...(primitive.extras !== undefined && { extras: primitive.extras }),
     ...(cloth && { cloth }),
   }

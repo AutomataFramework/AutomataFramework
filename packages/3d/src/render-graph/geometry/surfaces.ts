@@ -26,6 +26,7 @@ type Command = {
   batch?: Batch
   data: Float32Array
   image?: TextureSource | undefined
+  maps?: ReturnType<typeof import('./maps.ts').surfaceMaps>
   rows?: Float32Array
   prior?: Float32Array
   cloth?: ClothBinding | undefined
@@ -49,17 +50,18 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
   const sprites = spritePool(owner)
   const lifetime = keeper3D(() => {})
   const pictures = new Map<object, GpuTexture>()
+  const nearestMips = new Map<object, GpuTexture>()
   const points = new Map<object, GpuTexture>()
   const meshes = new Map<object, { geometry: BufferGeometry; details?: GpuTexture }>()
   const transient: BufferGeometry[] = []
   const white = { width: 1, height: 1, bytes: new Uint8Array(4).fill(255) }
   const zero = new Float32Array(4)
-  function picture(value = white as TextureSource, nearest = false) {
-    const cache = nearest ? points : pictures
+  function picture(value = white as TextureSource, nearest = false, mipmapped = false) {
+    const cache = nearest ? (mipmapped ? nearestMips : points) : pictures
     let found = cache.get(value)
     if (!found) {
       const { width, height, bytes, wrapS, wrapT } = value
-      const mipLevels = nearest ? 1 : 1 + Math.floor(Math.log2(Math.max(width, height)))
+      const mipLevels = nearest && !mipmapped ? 1 : 1 + Math.floor(Math.log2(Math.max(width, height)))
       found = owner.texture('picture', {
         width,
         height,
@@ -189,7 +191,11 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
     const inputs: Record<string, InputValue> = {
       ...indexed?.inputs,
       draw: data,
-      picture: picture(command.image, cards?.nearest ?? command.nearest),
+      picture: picture(command.image, cards?.nearest ?? command.nearest, !!command.maps),
+    }
+    if (command.maps || source.inputs.some(({ name }) => name === 'roughnessMap')) {
+      inputs.roughnessMap = picture(command.maps?.roughnessMap, command.nearest, true)
+      if (command.maps || !physical) inputs.bumps = picture(command.maps?.normal, command.nearest, true)
     }
     if (cards) Object.assign(inputs, spriteInputs(cards, picture))
     if (mesh.details) inputs.details = mesh.details
@@ -227,6 +233,7 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
       meshes.clear()
       pictures.clear()
       points.clear()
+      nearestMips.clear()
     },
   }
 }

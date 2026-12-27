@@ -54,11 +54,12 @@ export const writtenReach: Record<string, string[]> = {
  */
 export const unitReads: Record<string, string[]> = {
   '2d': ['extensions'],
-  '3d': ['tools'],
+  '3d': ['tools', 'examples-3d/', 'create-automata/template-3d/'],
   art: ['examples-3d/'],
   'base-figures': ['world-builder'],
   'world-builder': ['worlds', 'examples-3d/'],
   characters: ['examples-3d/'],
+  core: ['tools/'],
   'create-automata': ['tools'],
   physics: ['create-automata'],
   shell: ['create-automata/template/', 'tools/src/check-look/'],

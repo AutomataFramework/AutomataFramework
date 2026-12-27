@@ -16,6 +16,7 @@ import {
 import {
   discoverTestFiles,
   orderTestFiles,
+  shouldSchedule,
   slowSuites,
   testArguments,
   testParallelism,
@@ -137,7 +138,7 @@ describe('a package change runs the tests of every package that reaches it', () 
     for (const name of ['core', '2d', 'shell', 'extensions', 'rooms'])
       expect(chosenPackages(worlds)).not.toContain(name)
     const example = select(input(['packages/examples-3d/looks/src/main.ts']))
-    expect(chosenPackages(example)).toEqual(['art', 'characters', 'tools', 'world-builder'])
+    expect(chosenPackages(example)).toEqual(['3d', 'art', 'characters', 'tools', 'world-builder'])
   })
 
   test('a file that one unit test reads across packages runs that test, and its neighbours do not', () => {
@@ -300,10 +301,29 @@ describe('slow suites start first on parallel workers', () => {
   })
 
   test('Bun receives relative weights for ordinary files as well as slow suites', () => {
-    const { files: weights } = testTimings([...ordinary, figure, preview])
+    const { files: weights } = testTimings([...ordinary, figure, preview, ...slowSuites])
+    expect(slowSuites).toHaveLength(31)
+    expect(weights[slowSuites[0]!]).toBe(145_000)
+    expect(weights['tests/scripts/preview.test.ts']).toBe(136_800)
+    expect(weights['tests/scripts/figure.test.ts']).toBe(116_500)
+    expect(weights['tests/consumers/packed.test.ts']).toBe(83_100)
+    expect(weights['packages/world-builder/tests/environment.test.ts']).toBe(12_000)
+    expect(weights['tests/gate.test.ts']).toBe(200)
     expect(weights['tests/scripts/preview.test.ts']!).toBeGreaterThan(weights['tests/scripts/figure.test.ts']!)
     expect(weights['tests/scripts/figure.test.ts']!).toBeGreaterThan(weights['tests/gate.test.ts']!)
     expect(weights['tests/gate.test.ts']).toBeGreaterThan(0)
+  })
+
+  test('package folders schedule their slow files without treating option values as paths', () => {
+    const folders = testArguments(['--package', 'core'], () => true)
+    expect(shouldSchedule(folders, false)).toBe(true)
+    expect(shouldSchedule([...ordinary, ...folders], false)).toBe(true)
+    expect(shouldSchedule([preview], false)).toBe(true)
+    expect(shouldSchedule(folders, true)).toBe(false)
+    expect(shouldSchedule([...folders, '--timings=mine.json'], false)).toBe(false)
+    expect(shouldSchedule([figure, '--timings', 'mine.json'], false)).toBe(false)
+    expect(shouldSchedule([...ordinary, '-t', 'gate'], false)).toBe(false)
+    expect(shouldSchedule([...ordinary, '--test-name-pattern', preview], false)).toBe(false)
   })
 
   test('the full run finds every unit test and excludes browser specs and dependencies', () => {

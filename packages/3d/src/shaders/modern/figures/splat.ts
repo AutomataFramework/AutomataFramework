@@ -9,7 +9,7 @@ import { figureBindings, figureResult, pose } from './figure.ts'
 
 export const modernSplat: ShaderSource = {
   name: 'modern splat',
-  features: ['ROWS', 'SORTED', 'ORTHOGRAPHIC', 'DEBAND', 'DEPTH_ONLY', 'HDR', 'UNLIT'],
+  features: ['ROWS', 'SORTED', 'ORTHOGRAPHIC', 'DEBAND', 'DEPTH_ONLY', 'HDR', 'CONTACT', 'UNLIT'],
   parameters: lightLimit,
   inputs: [...figureBindings, ...rowInputs],
   build(context) {

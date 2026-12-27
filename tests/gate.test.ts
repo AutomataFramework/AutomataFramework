@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
+import manifest from '../package.json' with { type: 'json' }
 import { testShell } from './lib/test-shell.ts'
 
 interface Job {
@@ -73,9 +74,9 @@ test('every change gets one fast install and all checks, only main gets journey 
     'pnpm knip',
     'pnpm typecheck',
     'pnpm test:ci',
-    'pnpm build',
     'bun scripts/check-line-budgets.ts',
   ])
+  expect(manifest.scripts['test:ci']).toStartWith('pnpm build && ')
   // Both selectors diff the merge commit against its first parent, which a checkout of one commit does not have.
   for (const job of [jobs.fast, jobs.browser]) expect(job?.steps[0]?.with).toEqual({ 'fetch-depth': 2 })
   expect(jobs.fast.steps.find((step) => step.run === 'pnpm test:ci')?.env).toEqual({

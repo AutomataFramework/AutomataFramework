@@ -842,6 +842,11 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Compose a walk with a corrected blend and deliver clip events in late | `tests/animation.test.ts` | "a walk composes with blend corrections before tracks and final markers arrive in late" |
 | Synchronize clips by phase | `tests/animation.test.ts` | "synchronized samples share phase across unequal clip lengths" |
 | Reach targets after mixing the pose | `tests/animation.test.ts` | "two-bone corrections reach positions, subjects and sockets in file order" |
+| Follow a moving target with a limited turn in [Pose practice](../../packages/examples-3d/pose/src/main.ts) | `packages/3d/tests/features/animation/solvers.test.ts` | "lookAt and aim follow a moving subject up to the turn limit" |
+| Copy a joint’s position, rotation or scale | `packages/3d/tests/features/animation/solvers.test.ts` | "later constraints see the earlier turn and blend only selected channels in model space" |
+| Reach a point with a chain of bones | `packages/3d/tests/features/animation/solvers.test.ts` | "six joints reach within a millimetre and straighten beyond reach" |
+| Lay a tail along a path | `packages/3d/tests/features/animation/solvers.test.ts` | "splineIK walks unequal path segments without shortening bones around corners" |
+| Replay a two-bone reach | `tests/animation.test.ts` | "A-28a replays the two-bone animation with its original state and matrix hashes" |
 | Move numbers in [ticks](../examples/clip2D.json) or [frames](../examples/clip3D.json) | `tests/animation.test.ts` | "frame and tick tracks agree after a seek and rollback at three draw rates" |
 | Play [sprite states](../examples/animation2D.json) on either stage and [joint states](../examples/animation3D.json) on a figure | `tests/animation.test.ts` | "one state graph crosses the same markers on stage sprites, world sprites and joints at three draw rates" |
 | Draw at three rates with one marker schedule | `packages/2d/tests/features/run/webgpu.spec.ts` | "clip markers and property tracks keep their ticks at 30, 60 and 144 draws per second" |

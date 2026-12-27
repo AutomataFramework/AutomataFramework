@@ -8,7 +8,15 @@
 - Create look-owned lights with `lantern` from either look. Both accept the same `PointLight`, with separate `power.retro` and `power.physical`. Both rank by distance before limiting the count and report cuts through `lowered()`. Physical lighting now follows flicker and draws up to 240 lamps.
 - Size a shader array from a numeric program parameter with `ShaderInput.length`. The length is `base + each * min(value, most)`.
 
-<!-- Public API: c0cf30eec835e50634fa654de7fb25a1c9a9b625fd33afd4bdb241d0e43df2d5 -->
+<!-- Public API: 8b757e8e3b48f11d3af0505c3675d2f9452259dadbcac415fa7b762313924700 -->
+
+### M4A.1s - Pose modifiers
+
+- Use `lookAt` and `aim` to follow a target up to `maxDegrees`. Use `boneConstraint` to copy a joint’s model-space position, rotation or scale.
+- Reach a target with `fabrikIK` or follow a path with `splineIK`. These five modifiers now affect saved poses and replay hashes.
+- Apply the same modifiers to procedural poses with `modifierLayer` from `@automataframework/3d/scene`.
+
+<!-- Public API: 87ec7f1537557d896b8e12eb5cee65bfea1236e38448dda96405f4e49aa4e764 -->
 
 ### M4A.0a - Trait schemas and read-only resource IDs
 

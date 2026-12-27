@@ -59,8 +59,10 @@ function numeric(files: readonly Loaded[], plan: EnginePlan | undefined, target:
 function notes(path: string, modifiers: readonly SkeletonModifier[], say: (message: string) => void) {
   const writers = new Map<string, string[]>()
   for (const item of modifiers) {
-    if (item.type !== 'twoBoneIK') {
-      const milestone = item.type === 'physicalBone' ? 'M4B.7' : 'M4A.1'
+    if (item.type === 'springBone')
+      say('Note: ' + path + ' ' + item.id + ' (springBone) Enable the cloth extension to move this modifier.')
+    if (item.type === 'physicalBone' || item.type === 'retarget') {
+      const milestone = item.type === 'physicalBone' ? 'M4B.7' : 'M4A.1t'
       say('Note: ' + path + ' ' + item.id + ' (' + item.type + ') moves no joints until ' + milestone + '.')
     }
     const joints =

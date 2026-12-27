@@ -64,6 +64,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} CraftInputs */
 /** @typedef {{}} CraftingInputs */
 /** @typedef {{}} CreditsInputs */
+/** @typedef {{}} Creditsattributions1Inputs */
 /** @typedef {{}} Creditsfaster1Inputs */
 /** @typedef {{ count: NonNullable<unknown> }} DeathsInputs */
 /** @typedef {{}} _DeleteInputs */
@@ -1389,6 +1390,21 @@ export const credits = /** @type {((inputs?: CreditsInputs, options?: { locale?:
 	if (locale === "es") return __es.credits(inputs)
 	return __en.credits(inputs)
 });
+/**
+* | output |
+* | --- |
+* | "Attributions" |
+*
+* @param {Creditsattributions1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const creditsattributions1 = /** @type {((inputs?: Creditsattributions1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Creditsattributions1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.creditsattributions1(inputs)
+	return __en.creditsattributions1(inputs)
+});
+export { creditsattributions1 as "creditsAttributions" }
 /**
 * | output |
 * | --- |

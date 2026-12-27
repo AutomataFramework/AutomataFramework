@@ -511,6 +511,7 @@ async function begin<GameState>(
     layoutBindings: (id) => layoutsBindings(controls, id) ?? settings.defaultBindings(),
     touchInput,
     hints: stageHints(stage, setup, () => gameTick(session.state())),
+    attributions: manifest.attributions,
     credits: () => ofKind<Credits>('credits')[0],
     access,
     assetUrl,

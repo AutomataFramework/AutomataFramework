@@ -1,3 +1,4 @@
+import { lightLength, contactStart } from '../../../src/shaders/modern/frame/layout.ts'
 import { createRenderGraph3D } from '../../../src/render-graph/execution/graph.ts'
 import { frame } from '../render-graph/frame.ts'
 import { Mesh, Scene } from 'three/webgpu'
@@ -93,13 +94,13 @@ export function bindings(owner: RenderOwner) {
   }
 }
 export function lamps(limit: number) {
-  const lights = new Float32Array(565 * 4)
+  const lights = new Float32Array(lightLength(limit) * 4)
   lights.set([-0.6, 0, 0.8, 1, 0.55, 0.4, 0.3, 0, 2, 4, 0, 0, 1, 4, 2, 0])
   lights.set(identity, 16)
   lights[26] = 0.1
   lights[30] = 0.5
-  lights.set([0, 0, 1, 0.8, 0, 0, 1.2, 2, 0.18, 0.13, 0.09, -1], 80)
-  lights.set([0, 0, 0, 1, 0.2, 1.2], (21 + limit * 2) * 4)
+  lights.set([0, 0, 1, 0.8, 0, 0, 1.2, 2, 0.18, 0.13, 0.09, 1], 80)
+  lights.set([0, 0, 0, 1, 0.2, 1.2], contactStart(limit) * 4)
   return lights
 }
 type Fixture = ReturnType<typeof bindings>

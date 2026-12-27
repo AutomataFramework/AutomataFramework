@@ -1,3 +1,4 @@
+import { vintageLightLength, vintageLightRows } from '../../../src/shaders/vintage/light/layout.ts'
 import type { RenderOwner } from '@automataframework/core/render'
 import { vintageMesh } from '../../../src/shaders/vintage/figures/figure.ts'
 import { vintageSplat } from '../../../src/shaders/vintage/figures/splat.ts'
@@ -75,8 +76,8 @@ async function robot({ draw, hardware, lighting }: Fixture, bytes: string) {
 function looks(owner: RenderOwner) {
   const { film, shadows, sky, grid } = bindings(owner)
   const environment = fixturePicture(owner, 'environment', Array.from({ length: 16 }, () => [64, 80, 96, 255]).flat())
-  const lights = new Float32Array(134 * 4)
-  lights[407] = 1
+  const lights = new Float32Array(vintageLightLength * 4)
+  lights[vintageLightRows.sunTintAmbient.w] = 1
   const identity = compose(origin)
   function data(transform: Float32Array, rows: number) {
     const draw = new Float32Array(rows * 4)

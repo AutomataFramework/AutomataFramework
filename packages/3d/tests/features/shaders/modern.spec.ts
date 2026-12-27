@@ -82,7 +82,7 @@ function gridReference(limit: number) {
     const x = (cell % 16) * 2 - 15 + 0.25,
       y = (Math.floor(cell / 16) % 16) * 2 - 15 - 0.5,
       z = Math.floor(cell / 256) * 2 - 15 + 0.75
-    for (let i = 0; i < limit - 1; i++) {
+    for (let i = 0; i < Math.min(limit - 1, 240); i++) {
       const distance = squared((i % 17) - 8 - x) + squared((i % 13) - 6 - y) + squared((i % 11) - 5 - z)
       if (distance < (1.1 + (i % 4)) ** 2) words[cell * stride + (i >> 5)]! |= 1 << (i % 32)
     }

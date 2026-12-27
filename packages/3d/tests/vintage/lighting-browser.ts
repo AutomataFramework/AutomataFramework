@@ -1,3 +1,4 @@
+import { lantern } from '../../src/vintage.ts'
 import { recordPageExtensions } from '../../../../tests/lib/three-extensions.ts'
 import { openFixture, fixtureLook } from './fixture.ts'
 import { type PointLight, type ContactPool } from '../../src/vintage.ts'
@@ -58,12 +59,7 @@ async function measure() {
   const west = shadow(await draw(), -1)
   sun.direction3D = at(-2, 1, -1)
   sun.sunKey = 'day'
-  const lamp = (x: number, z: number): PointLight => ({
-    position3D: at(x, 0.15, z),
-    radius: 0.45,
-    strength: 0.55,
-    colour: [1, 0.4, 0.1],
-  })
+  const lamp = (x: number, z: number): PointLight => lantern(at(x, 0.15, z), 'none', 550, 0.45, [1, 0.4, 0.1])
   const far = lamp(6, 0)
   pointLights.push(far)
   const alone = (await draw()).red(6, 0) - baseline.red(6, 0)

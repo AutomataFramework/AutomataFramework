@@ -1,3 +1,4 @@
+import { lantern } from '../src/vintage.ts'
 import { expect, mock, test } from 'bun:test'
 import {
   createSimulation,
@@ -201,11 +202,8 @@ test('a Vintage lamp updated during game preparation is blended before drawing',
           vintage.update({
             pointLights: [
               {
+                ...lantern({ x: view.state.tick * 4, y: 0, z: 0 }, 'none', 1000, 1, [1, 1, 1]),
                 id: 'torch',
-                position3D: { x: view.state.tick * 4, y: 0, z: 0 },
-                radius: 1,
-                colour: [1, 1, 1],
-                strength: 1,
               },
             ],
           })

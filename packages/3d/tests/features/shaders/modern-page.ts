@@ -1,3 +1,4 @@
+import { lightLength } from '../../../src/shaders/modern/frame/layout.ts'
 export { shadows } from './modern-shadows.ts'
 import { picture, depthPicture } from './modern-fixture.ts'
 export { forward } from './modern-draw.ts'
@@ -93,7 +94,7 @@ export const surfaces = (api: Api) =>
     const image = picture(owner, 'scene', shades.flatMap(grey))
     const depth = depthPicture(owner, depths)
     const normal = picture(owner, 'normals', normals, true)
-    const lights = new Float32Array(565 * 4)
+    const lights = new Float32Array(lightLength(4) * 4)
     lights.set([0, 1, 0, 0, 0.7, 0.5, 0.3, 0])
     const inputs = { image, film, lights, shadows: depth, depth }
     const size = { width, height }

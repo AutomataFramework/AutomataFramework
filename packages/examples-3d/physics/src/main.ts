@@ -1,3 +1,4 @@
+import { lantern } from '@automataframework/3d/vintage'
 import { readAsset } from '@automataframework/shell'
 import { modernLook } from '@automataframework/3d/modern'
 import { stagePlace3D, galleryTools } from '../../camera/src/stage.ts'
@@ -14,7 +15,7 @@ async function start() {
   const bytes = async (name: string) => new Uint8Array(await (await file(name)).arrayBuffer())
   const lightField = studio.readLightField(await bytes('light.bin'))
   const scene = studio.readBuiltScene(await bytes('shell.glb'), { light: lightField })
-  const lamp = { position3D: at(4, 4.6, 6), radius: 8, colour: [1, 0.84, 0.65] as const, strength: 2.4 }
+  const lamp = { ...lantern(at(4, 4.6, 6), 'none', 2400, 8, [1, 0.84, 0.65]) }
   const assets: Parameters<typeof physicsGame>[2] = await (await file('assets.json')).json()
   const bench = [4, 5, 6, 7, 8].map((x) => ({ position3D: at(x, 0, 3), radius: 1.1, strength: 0.64 }))
   const look = vintageLook({ lightField, pointLights: [lamp], contactPools: bench })

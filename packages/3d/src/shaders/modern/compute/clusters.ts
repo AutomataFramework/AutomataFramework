@@ -18,7 +18,7 @@ export function lightClusters(records: BufferAttribute, grid: BufferAttribute, l
       const mask = uint(0).toVar()
       const first = word.mul(32).toVar()
       Loop({ start: first, end: int(float(first).add(32).min(lights.pointCount)) }, ({ i: lamp }) => {
-        const point = lights.pointPositionRange(lamp)
+        const point = lights.pointLight(lamp).positionRange
         const delta = orthographic
           ? lights.relative(point.xyz).sub(centre).abs().sub(lights.cellSize.mul(0.5)).max(vec3(0))
           : point.xyz.sub(centre).abs().sub(1).max(vec3(0))

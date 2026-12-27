@@ -39,8 +39,16 @@ if (mode === '--times' && output) {
       const { starter, shell, ...provisional } = frames
       compare('frames.starter', approved.frames.starter, starter)
       compare('frames.shell', approved.frames.shell, shell)
+      const replacements = JSON.parse(readFileSync(join(baseline, 'frames-m4a-0.snap'), 'utf8'))
+      for (const name of Object.keys(provisional)) {
+        const entry = replacements.frames[name]
+        if (!entry) continue
+        const { status: _status, unit: _unit, replaces: _replaces, ...record } = entry
+        compare('frames-m4a-0.' + name, record, provisional[name])
+        delete provisional[name]
+      }
       check('frames-a-24d', { chromium, frames: provisional })
-      check('shaders-a-24d', shaders)
+      check('shaders-m4a-0', shaders)
     }
   })
 }

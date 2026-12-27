@@ -219,6 +219,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Scale words and sprites. | `packages/2d/tests/motion.test.ts` | "detached sprite options expire after catch-up and scaled text keeps its anchor" |
 | Move spotlights and shadows. | `packages/3d/tests/motion.test.ts` | "Vintage spotlights follow their ids and turn the short way with moving shadows and sunlight" |
 | Update a lamp in the current frame. | `packages/3d/tests/module.test.ts` | "a Vintage lamp updated during game preparation is blended before drawing" |
+| Rank local lights before the quality or capacity cut. | `packages/3d/tests/features/look/lamp-contract.test.ts` | "C3 both looks rank before the cut and report the limiting resource" |
 
 ## Separate games on one page
 

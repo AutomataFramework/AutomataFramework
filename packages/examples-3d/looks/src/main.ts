@@ -69,7 +69,9 @@ async function start() {
       lightField,
       contactPools,
       sun: { sunKey: atmosphere, direction3D: at(-1, 0.79, 0.61), colour: [1, 0.9, 0.71], strength, shadowRadius: 7 },
-      pointLights: lamps.map((light) => Object.assign({ strength: lamp }, light)),
+      pointLights: lamps.map(({ position3D, radius, colour }) =>
+        lantern(position3D, 'none', lamp * 1000, radius, colour),
+      ),
     }
   }
   function status() {

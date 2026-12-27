@@ -45,7 +45,6 @@ type Surface = {
 }
 export type View = {
   film: Float32Array
-  uniform?: Float32Array
   lights: Float32Array<ArrayBuffer>
   surfaces: readonly Surface[]
   dynamic?: boolean
@@ -153,7 +152,7 @@ function surfaces(owner: RenderOwner, settings: LightingSettings, view: View, la
       if (layer === undefined) stencilMesh(mesh, stencil)
       setOwner(mesh, id)
       const shared: Record<string, InputValue> = {
-        lights: view.uniform ?? view.lights,
+        lights: view.lights,
         film: view.film,
         shadows: targets.get('shadows'),
       }

@@ -1,3 +1,4 @@
+import { lightLength, pointLimit } from '../../packages/3d/src/shaders/modern/frame/layout.ts'
 import { radialShadowShader2D, lightReceiverShader2D, lightShader2D } from '../../packages/2d/src/shaders.ts'
 import { paletteSnap } from '../../packages/core/src/render/shaders/palette-snap.ts'
 import { vintageSprite } from '../../packages/3d/src/shaders/vintage/figures/sprite.ts'
@@ -70,7 +71,7 @@ const step: Omit<Module, 'source'> = {
   state: { depth: { test: false, write: false } },
 }
 /** Every TSL module that is a whole program, by the name of its export. The check fails when one is not here. */
-const modules: Record<string, Module> = {
+export const modules: Record<string, Module> = {
   litSurface: { source: litSurface, targets: ['rgba8unorm', 'depth24plus'], geometry: () => 'mesh' },
   depthReader: { source: depthReader, ...step },
   grade: { source: grade, ...step },
@@ -112,7 +113,15 @@ const modules: Record<string, Module> = {
   modernPresent: { source: modernPresent, ...step },
   modernOcclusion: { source: modernOcclusion, ...step },
   modernBlur: { source: modernBlur, ...step },
-  modernWater: { source: modernWater, ...step, variants: () => [{ waves: 4 }, { waves: 6 }, { waves: 8 }] },
+  modernWater: {
+    source: modernWater,
+    ...step,
+    variants: () => [
+      { waves: 4, lights: 16 },
+      { waves: 6, lights: 64 },
+      { waves: 8, lights: 256 },
+    ],
+  },
   modernBloomDown: { source: modernBloomDown, ...step },
   modernBloomUp: { source: modernBloomUp, ...step },
   modernExposure: { source: modernExposure, ...step },
@@ -144,7 +153,7 @@ async function digest(text: string) {
 }
 
 async function buildCompute(owner: RenderOwner) {
-  const records = owner.buffer('lights', 'storage', new Float32Array(565 * 4), 4)
+  const records = owner.buffer('lights', 'storage', new Float32Array(lightLength(pointLimit) * 4), 4)
   const grid = owner.buffer('grid', 'storage', new Uint32Array(4096 * 8))
   const bins = owner.buffer('histogram', 'storage', new Uint32Array(65))
   const scene = owner.texture('scene', { width: 8, height: 8, format: 'rgba8unorm', use: ['read'], filter: 'linear' })

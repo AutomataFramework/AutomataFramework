@@ -12,7 +12,7 @@ type Browser = typeof globalThis & {
     read(): Promise<Targets>
     path?: { quality: number; phase: number }
     contactPools?: Pools
-    points: { lumens: number }[]
+    points: { power: { physical: number } }[]
   }
 }
 test.use({
@@ -47,12 +47,12 @@ async function measure(
       const pools = view.contactPools ?? view.stage.contactPools ?? []
       const strengths = pools.map((pool) => pool.strength)
       const lamps = view.points ?? []
-      const powers = lamps.map((lamp) => lamp.lumens)
+      const powers = lamps.map((lamp) => lamp.power.physical)
       if (mode === 'contact') for (const pool of pools) pool.strength = 0
-      if (mode === 'lamps') for (const lamp of lamps) lamp.lumens = 0
+      if (mode === 'lamps') for (const lamp of lamps) lamp.power.physical = 0
       const reference = mode === 'day' ? frame : await settle()
       pools.forEach((pool, i) => (pool.strength = strengths[i]!))
-      lamps.forEach((lamp, i) => (lamp.lumens = powers[i]!))
+      lamps.forEach((lamp, i) => (lamp.power.physical = powers[i]!))
       const linear = Array.from({ length: 256 }, (_, i) => (i <= 10 ? i / 3294.6 : ((i / 255 + 0.055) / 1.055) ** 2.4))
       function value(pixels: Uint8Array, i: number) {
         return (

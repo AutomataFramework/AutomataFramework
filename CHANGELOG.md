@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### M4A.0d - One lamp for both looks
+
+- For a sun, set `lux` to the old `retro.strength` times 100000. For a local light use `lumens` equal to the old strength times 1000 and `range` equal to the old radius. The light schema rejects `retro`.
+- Create look-owned lights with `lantern` from either look. Both accept the same `PointLight`, with separate `power.retro` and `power.physical`. Both rank by distance before limiting the count and report cuts through `lowered()`. Physical lighting now follows flicker and draws up to 240 lamps.
+- Size a shader array from a numeric program parameter with `ShaderInput.length`. The length is `base + each * min(value, most)`.
+
+<!-- Public API: 58b3603169ff866eaf61140ff2efe7180de3190e29a7516ad84ed546a5c5750a -->
+
 ### M4A.0c - Vintage display scaling
 
 - Remove `hybridScreen` from `LookSettings` and `VintageSettings`. Old look files still load. The project check reports the removed field once and saving the look drops it.

@@ -26,6 +26,7 @@
   "light",
   "look",
   "shaders/shared",
+  "shaders/splat",
   "shaders/plain",
   "shaders/vintage/light",
   "shaders/vintage/scene",

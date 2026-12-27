@@ -1,7 +1,7 @@
 import { Discard, ivec2, screenUV, textureLoad, textureSize, vec2, vec4 } from 'three/tsl'
 import type { Node, TextureNode } from 'three/webgpu'
 import type { ShaderContext, ShaderInput } from '@automataframework/core/render'
-import { clipDepth } from './fade.ts'
+import { clipDepth } from '../shared/fade.ts'
 
 export const rawInputs: readonly ShaderInput[] = [
   { name: 'worldDepth', type: 'depth', feature: 'RAW' },

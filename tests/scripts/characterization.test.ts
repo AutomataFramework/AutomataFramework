@@ -148,15 +148,27 @@ test('a changed record names the first divergent tick, shader, pass or public en
   expect(() => compare('states', { yard: ['a', 'b'] }, { yard: ['a', 'c'] })).toThrow('states.yard.1 differs')
 })
 
-test('every replacement picture names its unit, review status and previous picture', () => {
-  const { frames } = snapshot('frames-m4a-0')
-  const entries = Object.entries<{ unit: string; status: string; replaces: string; presented: string }>(frames)
-  expect(entries.length).toBeGreaterThan(0)
-  for (const [name, frame] of entries) {
-    expect(frame.unit, name).toMatch(/^M4A\.0[a-z]\d*$/)
-    expect(frame.status, name).toBe('provisional')
-    expect(frame.replaces, name).toMatch(/^[a-f0-9]{64}$/)
-    expect(frame.presented, name).toMatch(/^[a-f0-9]{64}$/)
-    expect(frame.presented, name).not.toBe(frame.replaces)
+test('each M4A.0 picture names its status, recording unit and replaced picture', () => {
+  const { frames, goldens } = snapshot('frames-m4a-0')
+  const previous = snapshot('frames-a-24d').frames
+  for (const name of Object.keys(frames)) expect(previous).not.toHaveProperty(name)
+  type Picture = { unit: string; status: string; replaces: string } & (
+    { presented: string } | { frame: string | { presented: string } }
+  )
+  const pictures = Object.entries<Picture>({ ...frames, ...goldens })
+  expect(pictures.filter(([, picture]) => picture.unit === 'M4A.0c')).toHaveLength(32)
+  expect(pictures.filter(([, picture]) => picture.unit === 'M4A.0h')).toHaveLength(7)
+  for (const [name, picture] of pictures) {
+    expect(picture.status, name).toBe('provisional')
+    expect(picture.unit, name).toMatch(/^M4A\.0[a-z]\d*$/)
+    const frame = 'frame' in picture ? picture.frame : picture
+    const hash = typeof frame === 'string' ? frame : frame.presented
+    expect(hash, name).toMatch(/^[a-f0-9]{64}$/)
+    expect(picture.replaces, name).toMatch(/^[a-f0-9]{64}$/)
+    expect(hash, name).not.toBe(picture.replaces)
   }
+  for (const name of ['statue.txt', 'crate.txt'])
+    expect(Bun.CryptoHasher.hash('sha256', readFileSync('packages/3d/tests/goldens/' + name), 'hex')).toBe(
+      goldens[name].frame,
+    )
 })

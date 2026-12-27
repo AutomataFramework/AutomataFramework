@@ -1,6 +1,7 @@
 import { chromium3DLaunchOptions } from '../../../../tests/lib/chromium-3d.ts'
 import { test, expect } from '@playwright/test'
 import { join } from 'node:path'
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { bundle } from '../../../../tests/lib/bundle.ts'
 import { statue } from '../features/splat-surface/statue.ts'
@@ -12,6 +13,7 @@ declare global {
   }
 }
 let built: Promise<string> | undefined
+const { goldens } = JSON.parse(readFileSync('tests/characterization/frames-m4a-0.snap', 'utf8'))
 const decode = (data: string) => Uint8Array.from(Buffer.from(data, 'base64')).buffer
 test.use({
   isMobile: false,
@@ -108,6 +110,12 @@ test('3D-27 to 3D-32 looks agree on both backends', async ({ context }) => {
     expect(outlined.size).toBe(2)
     const plain = await render('plain')
     expect((await render('test-look')).frame.pixels === plain.frame.pixels).toBe(true)
+    const plainCrate = await render('plain', true)
+    for (const [name, sample] of [
+      ['statue', plain],
+      ['crate', plainCrate],
+    ] as const)
+      expect(createHash('sha256').update(sample.pixels).digest('hex')).toBe(goldens['plain/' + name].frame)
     const initial = await render()
     expect(initial.frame.pixels === plain.frame.pixels).toBe(false)
     async function checkGolden(front: boolean) {

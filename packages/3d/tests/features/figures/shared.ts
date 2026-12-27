@@ -1,3 +1,5 @@
+import { figureRows } from '../../../src/shaders/shared/layout.ts'
+import { splatPixel } from '../../../src/shaders/splat/constants.ts'
 import type { RenderOwner } from '@automataframework/core/render'
 import { vintageMesh } from '../../../src/shaders/vintage/figures/figure.ts'
 import { vintageSplat } from '../../../src/shaders/vintage/figures/splat.ts'
@@ -84,7 +86,8 @@ function looks(owner: RenderOwner) {
     draw.set(identity.subarray(0, 12), 16)
     draw.set([1, 1, 1, 1], 32)
     draw.set([1, 1, 1, 1], 40)
-    draw.set([1, 1.5 / width, 1.5 / height, 1], 68)
+    draw[figureRows.surface.w] = 1
+    draw.set([1, splatPixel(width), splatPixel(height), 0.1], figureRows.splat.x)
     draw.set(identity, 80)
     return draw
   }

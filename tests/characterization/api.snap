@@ -622,7 +622,8 @@
     "resurrect64"
   ],
   "@automataframework/base-figures": [
-    "automataBase"
+    "automataBase",
+    "automataTemplates"
   ],
   "@automataframework/base-figures/figures/*": [
     "./figures/*"
@@ -680,6 +681,7 @@
     "BaseFigureTemplate",
     "BoneMap",
     "FaceLandmarks",
+    "FigureFiles",
     "HumanBone",
     "PreparedFigure",
     "SkinPaintProfile",

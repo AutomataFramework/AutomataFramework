@@ -7,14 +7,28 @@
 - Use `setLightQuality2D` to choose a level and `lightReport2D` to inspect the last frame. Low quality keeps pixel art sharp and halves the lighting resolution in smooth mode. Dropped tile blocks now include their index.
 - Run `automata check` to find scenes over the low limits. Measure both rooms at medium quality on the preview’s `/budget/` page.
 
-<!-- Public API: 01eec85bbe4939923038a099f6494d519575c66c886c486cc1cc68cf8aaa4298 -->
+<!-- Public API: 8713f706238d6618a125c92582eecf14013ed7d2cf88604a553ff7f06ceefaec -->
+
+### M4A.1d - Author characters in a browser
+
+- Read the bundled template data from `automataTemplates` in `@automataframework/base-figures`.
+- Pass `{ project, supplied }` as `FigureFiles` to `authorFigure`, `checkTemplates` and `checkAuthored`. Await their results. The folders hold public game files and supplied base figures respectively.
+- Await `validateAppearance(input, file, project)` and `appearanceKindsFor(project, content)` to resolve shared resources. Pass a prepared model with its template to `shapeBody`. The six command names and their output stay the same.
+
+<!-- Public API: 8713f706238d6618a125c92582eecf14013ed7d2cf88604a553ff7f06ceefaec -->
+
+### M4A.1w - Keep clip credits with exported games
+
+- Web and itch exports include the licence notices for the clips they ship. The credits screen shows the authors after the game's own credits. `automata check` reports incomplete CC-BY-4.0 credits.
+
+<!-- Public API: be156643609b3692ff07b82a37b4392c421bf9e396b61abf06c7e1cff66ae7f8 -->
 
 ### RL-4 - Grounded sprite shadows
 
 - Add `groundShadow2D` to a sprite, clip or group to pin its shadow to the floor. For hand drawing, call `drawGroundShadow2D` after the floor and before the figure. Overlapping shadows in one plane and order keep the stronger shade.
 - Use `groundShadowShader2D` from `@automataframework/2d/shaders` for the cutout and contact ellipse.
 
-<!-- Public API: 01eec85bbe4939923038a099f6494d519575c66c886c486cc1cc68cf8aaa4298 -->
+<!-- Public API: 8713f706238d6618a125c92582eecf14013ed7d2cf88604a553ff7f06ceefaec -->
 
 ### M4A.0i - Solid and translucent splats
 

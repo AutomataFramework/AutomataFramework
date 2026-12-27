@@ -80,6 +80,9 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Recover moved assets by digest | `packages/tools/tests/features/commands/assets.test.ts` | "A-32 repairs a unique digest move without changing author settings or guessing between copies" |
 | Check budgets before packaging | `packages/tools/tests/features/commands/assets.test.ts` | "A-32 check and export enforce the strictest enabled target, asset and class budgets" |
 | Run build steps before an export | `packages/tools/tests/features/commands/export.test.ts` | "A-31b runs every step in order once before each read and packages equal output twice" |
+| Check clip sources, licence texts and notices | `tests/licences.test.ts` | "every shipped clip has one verified source" |
+| Keep clip notices with the game | `packages/tools/tests/features/commands/export.test.ts` | "export puts the same clip notices and credit lines in web and itch" |
+| Catch incomplete clip credits | `packages/tools/tests/features/commands/export.test.ts` | "check names the empty CC-BY-4.0 field" |
 | Link to external credits in an itch.io game | `packages/tools/tests/features/commands/export.test.ts` | "itch allows expressions, relative imports and external links" |
 | Pack the same files across engines and time zones | `packages/tools/tests/features/sync/zip.test.ts` | "A-31b one build has identical zip bytes in Node and Bun east and west of Greenwich" |
 | Play both exported starters on a different origin | `packages/tools/tests/journeys/export.spec.ts` | "'A-31b packed ' + target + ' saves, reloads and replays in a cross-origin frame, isolation ' + isolated" |
@@ -451,6 +454,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Keep the `FigureBatch` tag and mask specific to each draw. | `packages/3d/tests/features/figure-live/live.test.ts` | "RST-103 and RST-108 figure defaults, overrides and tags belong to the queued draw" |
 | Draw two outfits through a custom pipeline with region bytes, unsigned layer masks and per-draw tags. | `packages/3d/tests/journeys/outfits.spec.ts` | 'RST-103 and RST-108 a public pipeline draws only the selected layers on ' + backend |
 | Decode manifest layer numbers in primitive order. | `packages/3d/tests/features/figure-live/live.test.ts` | "RST-108 manifest primitives carry their own layer in decoded order" |
+| Author both supplied figures in a browser over `memoryFolder`. | `packages/characters/tests/author.spec.ts` | "author both supplied figures in memory without Node" |
 | Hide a garment and swap a belt with `layerMask`. | `packages/characters/tests/standalone.test.ts` | "RST-108 draw a default outfit, hide a layer and swap a belt" |
 | Expand indexed regions, copy live updates and free the region buffer. | `packages/3d/tests/features/figure-live/live.test.ts` | "RST-104 live region bytes follow indexed corners, copy updates and release their storage" |
 | Read manifest region bytes in mesh and splat draw order. | `packages/3d/tests/features/figure-live/live.test.ts` | 'RST-104 manifest regions follow ' + surface + ' geometry order' |
@@ -816,6 +820,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Speed up the credits or wait for them to end | `packages/shell/tests/journeys/game-pieces.spec.ts` | "A34: Enter and Use quadruple travel, Escape leaves and the last line sends done" |
 | Hold and leave credits on a phone or gamepad | `packages/shell/tests/journeys/game-pieces.spec.ts` | "A34: pad A holds, B leaves, a finger holds and Back is always there in a short box" |
 | Hold the second pad to roll credits faster with no text scale | `packages/shell/tests/journeys/game-pieces.spec.ts` | "the second connected pad speeds up credits" |
+| Read clip credits in both orientations and move through them with a gamepad | `packages/shell/tests/journeys/credits.spec.ts` | "clip credits" |
 | Read still credits with reduced motion | `packages/shell/tests/journeys/game-pieces.spec.ts` | "A34: still credits have Back and no hint" |
 | Keep the countdown ring inside its card, pause during the count and replay a finished round | `packages/shell/tests/journeys/game-pieces.spec.ts` | "A35: resume holds ticks, can pause again and replays exactly" |
 | Resume with Escape, browser Back, B or Start | `packages/shell/tests/journeys/game-pieces.spec.ts` | "on Pause starts the countdown before play steps" |

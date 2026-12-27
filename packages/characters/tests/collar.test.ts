@@ -1,7 +1,8 @@
+import { shapeBody } from './files.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { cross, dot, normalize3D, subtract3D, type Vector3D } from '@automataframework/core'
-import { buildOutfit, shapeBody } from '../src/author.ts'
+import { buildOutfit } from '../src/author.ts'
 import { actions, authored, beside, strike } from './layers.ts'
 import { boneRows } from '@automataframework/3d'
 import { simulateCloth } from '../src/draw.ts'
@@ -50,7 +51,8 @@ function strapSamples(
 }
 
 for (const id of ['keeper', 'watchman']) {
-  const { recipe, bytes, names, layers } = authored(
+  // oxlint-disable-next-line no-await-in-loop -- keep one set of fitted layers in memory at a time.
+  const { recipe, bytes, names, layers } = await authored(
     new URL('../../examples-3d/figure/public/content/' + id + '.json', import.meta.url),
   )
   const outfit = buildOutfit(shapeBody(recipe.base, recipe.body), recipe.outfit)

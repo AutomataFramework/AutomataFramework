@@ -384,6 +384,7 @@
   "roomOpen": "空き",
   "deaths": "死亡回数：{count}",
   "resumeIn": "再開まであと{count}秒",
+  "creditsAttributions": "出典と著作者",
   "creditsFaster": "長押しで早送り",
   "sign": "看板",
   "checkpointReached": "チェックポイントに到達しました",

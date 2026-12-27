@@ -384,6 +384,7 @@
   "roomOpen": "空位",
   "deaths": "死亡次数：{count}",
   "resumeIn": "{count}秒后继续",
+  "creditsAttributions": "署名",
   "creditsFaster": "按住加速",
   "sign": "路牌",
   "checkpointReached": "已到达检查点",

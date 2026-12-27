@@ -1,11 +1,13 @@
 [
   "lib",
   "extensions",
+  "extension-checks",
   "check-models",
   "check-look",
   "check-words",
   "check-content",
   "check-game",
+  "credits",
   "export",
   "edit",
   "sync",

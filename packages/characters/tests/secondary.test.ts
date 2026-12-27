@@ -1,9 +1,10 @@
+import { shapeBody } from './files.ts'
 import { automataBase } from '@automataframework/base-figures'
 import { expect, spyOn, test } from 'bun:test'
 import { figureTextureCache } from '@automataframework/3d'
 import * as drape from '../src/garment-drape/constraints.ts'
 import { simulateCloth } from '../src/draw.ts'
-import { defaultAppearance, shapeBody } from '../src/author.ts'
+import { defaultAppearance } from '../src/author.ts'
 
 test('RST-118 a live step calls neither authoring constraint nor capsule test', () => {
   const recipe = defaultAppearance(automataBase[0].id)

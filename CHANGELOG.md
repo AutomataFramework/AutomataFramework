@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### M4A.0n - Outlines and bloom keys
+
+- Turn on `edges` to draw one render line on the near side of silhouettes in Plain, Automata, Vintage and Modern. Automata keeps edges on by default. Add `outlineSeams: false` when constructing a complete `PassSettings` object. Set it to true for lighter lines at creases and figure region boundaries.
+- Set `bloomKeys.brightness` and `bloomKeys.warmth` to pairs of thresholds for the largest colour channel and red minus blue. Equal thresholds make a hard step. Use `[-1, -1]` for warmth to let every colour glow. Omit `bloomKeys` for the lighting defaults.
+
+<!-- Public API: eb234b084373130893cebc0c09b76035f31e08aca0624ab2e4df5701cad78f96 -->
+
 ### M4A.0m - Ambient occlusion and contact shadows
 
 - Both lighting modes now shade corners at high and ultra. Retro applies 60% of ambient occlusion before the screen pass and reports why it omits contact shadows.

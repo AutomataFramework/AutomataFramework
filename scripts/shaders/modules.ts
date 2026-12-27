@@ -34,7 +34,7 @@ import { modernScene, modernPond } from '../../packages/3d/src/shaders/modern/fo
 import { modernMesh } from '../../packages/3d/src/shaders/modern/figures/figure.ts'
 import { modernSplat } from '../../packages/3d/src/shaders/modern/figures/splat.ts'
 import { modernCopy, modernPresent, modernTemporal } from '../../packages/3d/src/shaders/modern/screen/resolve.ts'
-import { retroFinish } from '../../packages/3d/src/shaders/screen/occlusion.ts'
+import { screenFinish } from '../../packages/3d/src/shaders/screen/outline.ts'
 import { modernOcclusion, modernBlur } from '../../packages/3d/src/shaders/modern/occlusion/horizons.ts'
 import { modernWater } from '../../packages/3d/src/shaders/modern/water/surface.ts'
 import {
@@ -118,7 +118,7 @@ export const modules: Record<string, Module> = {
   modernCopy: { source: modernCopy, ...step },
   modernTemporal: { source: modernTemporal, ...step },
   modernPresent: { source: modernPresent, ...step },
-  retroFinish: { source: retroFinish, ...step },
+  screenFinish: { source: screenFinish, ...step },
   modernOcclusion: {
     source: modernOcclusion,
     ...step,

@@ -502,6 +502,8 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Compare 287 splats against the CPU raster in three box poses and check twelve independently posed cloth panels on both backends. | `packages/3d/tests/journeys/figure.spec.ts` | 'A-22a robot and twelve clothed figures on ' + backend |
 | Draw the same animated figure as triangles or splats on both backends | `packages/3d/tests/journeys/figure.spec.ts` | 'FIG-23 to FIG-27 software ' + backend |
 | Change looks on the next frame while keeping camera and game state | `packages/3d/tests/journeys/frame-pipeline.spec.ts` | 'RST-14 and RST-85 switch looks and read frame targets on ' + backend |
+| Outline the near side of a sphere and add creases and region seams | `packages/3d/tests/features/shaders/outline.spec.ts` | "draws one line on the sphere, three cube creases and a flat region seam under every look" |
+| Let a lantern glow without making the sunlit wall glow | `packages/3d/tests/features/shaders/outline.spec.ts` | "bloom separates a white wall and a warm lantern, including hard thresholds" |
 | Switch between the default pixel grid, plain lighting and a package look | `packages/3d/tests/journeys/look.spec.ts` | "3D-27 to 3D-32 looks agree on both backends" |
 
 ## 2D physics

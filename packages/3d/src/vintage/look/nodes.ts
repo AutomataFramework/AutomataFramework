@@ -1,4 +1,4 @@
-import { retroFinish } from '../../shaders/screen/occlusion.ts'
+import { finishScreen } from '../../render-graph/passes/finish.ts'
 import { modernOcclusion } from '../../shaders/modern/occlusion/horizons.ts'
 import { filmLength, filmOffset } from '../../shaders/modern/frame/layout.ts'
 import type { PassSettings } from '../../appearance/types.ts'
@@ -19,7 +19,7 @@ import { passes3D, prepareMaterial3D } from '../figures/order.ts'
 import { screenData3D, gridOffset3D } from '../screen/screen.ts'
 import { environmentFlag, lighting3D, resolution } from '../light/sun.ts'
 import type { VintageSettings } from '../settings/settings.ts'
-import { vintageScreen } from '../../shaders/vintage/screen/screen.ts'
+import { retroScreen, vintageScreen } from '../../shaders/vintage/screen/screen.ts'
 import { screenNode } from '../../render-graph/passes/screen.ts'
 import type { RenderNode } from '../../render-graph/types.ts'
 import { surfaceCache } from '../../render-graph/geometry/surfaces.ts'
@@ -68,11 +68,10 @@ export function vintageNodes(
   const screen = new Float32Array(36)
   const ambient = passes?.ambientOcclusion ?? 'off'
   const film = new Float32Array(filmLength * 4)
-  const picture = ambient === 'off' ? 'colour' : 'finished'
+  const picture = settings.edges || ambient !== 'off' ? 'finished' : 'colour'
   const finish: RenderNode[] = []
   if (ambient !== 'off') {
     targets.add('occlusion', { format: 'rgba8unorm', scale: ambient === 'half' ? 0.5 : 1, filter: 'linear' })
-    targets.add('finished', { format: 'rgba8unorm', filter: 'linear' })
     finish.push(
       screenNode({
         name: 'ambient-occlusion',
@@ -81,13 +80,11 @@ export function vintageNodes(
         inputs: { depth: 'depth', film },
         choice: { features: orthographic ? ['ORTHOGRAPHIC'] : [] },
       }),
-      screenNode({
-        name: 'finish',
-        source: retroFinish,
-        output: 'finished',
-        inputs: { image: 'colour', depth: 'depth', occlusion: 'occlusion' },
-      }),
     )
+  }
+  if (picture === 'finished') {
+    targets.add('finished', { format: 'rgba8unorm', filter: 'linear' })
+    finish.push(screenNode(finishScreen('colour', film, settings.edges, passes?.outlineSeams, ambient !== 'off')))
   }
   nativeColour.set(owner, async () => {
     const output = owner.renderTexture('native Vintage', { width, height, colour: 'rgba8unorm' })
@@ -99,7 +96,6 @@ export function vintageNodes(
       pass.draw(owner.programs.program(vintageScreen, { features }), output.target, {
         picture: targets.get(picture),
         owners: targets.get('owner'),
-        depth: targets.get('depth'),
         settings: values.subarray(0, screenOffset.film),
         film: values.subarray(screenOffset.film),
       })
@@ -236,13 +232,12 @@ export function vintageNodes(
     ...finish,
     screenNode({
       name: 'screen',
-      source: vintageScreen,
+      source: passes?.bloomKeys ? retroScreen(passes.bloomKeys) : vintageScreen,
       choice: { features },
       output: 'screen',
       inputs: {
         picture,
         owners: 'owner',
-        depth: 'depth',
         settings: screen.subarray(0, screenOffset.film),
         film: screen.subarray(screenOffset.film),
       },

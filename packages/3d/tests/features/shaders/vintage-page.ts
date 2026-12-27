@@ -13,6 +13,8 @@ import {
   screenPass,
   targetWriter,
 } from '@automataframework/core/render'
+import { screenFinish } from '../../../src/shaders/screen/outline.ts'
+import { filmOffset, filmLength } from '../../../src/shaders/modern/frame/layout.ts'
 import { vintageScreen } from '../../../src/shaders/vintage/screen/screen.ts'
 import { width, height, pixels, sky, horizon, modes } from './vintage-screen.ts'
 import { drawScreen, evaluate, withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
@@ -253,15 +255,30 @@ export const screens = (api: Api) =>
         }),
       ),
     })
+    const finished = owner.texture('finished', {
+      width,
+      height,
+      format: 'rgba8unorm',
+      use: ['read', 'target'],
+      filter: 'linear',
+    })
+    const projection = new Float32Array(filmLength * 4)
+    projection.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1], filmOffset.projection)
+    screen.draw(owner.programs.program(screenFinish, { features: ['EDGES'] }), owner.target([finished]), {
+      image: picture,
+      owners,
+      depth,
+      film: projection,
+    })
     screen.destroy()
     const results = []
     for (const { scale, bloom, edges, sharpen = 0 } of modes) {
       const size = { width: width * scale, height: height * scale }
-      const settings = [0, edges, bloom, 0, ...sky, 0, ...horizon, 0, size.width, size.height, 0, 1]
+      const settings = [0, 0, bloom, 0, ...sky, 0, ...horizon, 0, size.width, size.height, 0, 1]
       const film = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, -1, 0, sharpen, 0]
       // oxlint-disable-next-line no-await-in-loop -- draws share the render target bindings
       const bytes = await drawGraphScreen(owner, vintageScreen, size, {
-        inputs: { picture, owners, depth, settings, film },
+        inputs: { picture: edges ? finished : picture, owners, settings, film },
       })
       results.push([...bytes])
     }

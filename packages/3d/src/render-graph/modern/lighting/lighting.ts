@@ -50,6 +50,7 @@ export type View = {
   dynamic?: boolean
   orthographic?: boolean
   deband?: boolean
+  edges?: boolean
   clear?: [number, number, number, number]
   transparent?: Scene
   casters?: (index: number, layer: number) => boolean

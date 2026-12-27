@@ -10,7 +10,8 @@ const changedProgram = (line: string) => {
   const name = line.split(' | ')[1] ?? ''
   return (
     name.endsWith(' splat') ||
-    ['retro finish', 'modern ambient occlusion', 'modern blur'].includes(name) ||
+    (name === 'plain look' && /EDGES|SEAMS/.test(line)) ||
+    ['screen finish', 'automata look', 'vintage screen', 'modern ambient occlusion', 'modern blur'].includes(name) ||
     (name === 'modern colour copy' && line.includes(' | OCCLUSION | ')) ||
     /^(vintage|modern) (sprite|scene|mesh|decal|rain|pond|clear and water|light clusters)/.test(name)
   )

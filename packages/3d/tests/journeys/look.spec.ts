@@ -103,7 +103,7 @@ test('3D-27 to 3D-32 looks agree on both backends', async ({ context }) => {
         const label = owners[neighbour]
         if (label === 98 || label === 82) {
           outlined.add(label)
-          expect(Array.from(output.slice(i * 4, i * 4 + 3))).toEqual(palette[0]!)
+          expect(Array.from(output.slice(neighbour * 4, neighbour * 4 + 3))).toEqual(palette[0]!)
         }
       }
     }

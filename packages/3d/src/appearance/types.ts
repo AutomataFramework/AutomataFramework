@@ -40,6 +40,10 @@ export type PassSettings = {
   /** Steps towards the sun for screen-space contact shadows. Zero turns them off. */
   contactShadows: 0 | 4 | 8 | 16
   specularOcclusion: boolean
+  /** Include creases and figure regions when the look draws edges. */
+  outlineSeams: boolean
+  /** Thresholds for the brightest channel and red minus blue. Omit to use the lighting defaults. */
+  bloomKeys?: { brightness: readonly [number, number]; warmth: readonly [number, number] }
   bloom: number
   antiAliasing: 'off' | 'fast' | 'temporal'
   hdr: boolean

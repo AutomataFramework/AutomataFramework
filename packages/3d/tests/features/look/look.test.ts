@@ -38,12 +38,12 @@ function ink(labels: number[], depths: number[]) {
   )
   return labels.flatMap((_, i) => (frame.slice(4 * i, 4 * i + 3).join() === palette[0]!.join() ? [i] : []))
 }
-test('3D-28 ink lies on the far side or on the higher owner at a seam', () => {
+test('3D-28 ink lies on the nearer side of a depth jump between owners', () => {
   expect(ink([1, 1, 1, 1], [0, 0, 0, 0])).toEqual([])
-  expect(ink([1, 1, 1, 1], [0, 0, 0.5, 0.5])).toEqual([2])
-  expect(ink([2, 2, 1, 1], [0, 0, 0.5, 0.5])).toEqual([2])
-  expect(ink([2, 2, 1, 1], [0, 0, 0, 0])).toEqual([1])
-  expect(ink([0, 0, 1, 0, 0], [1, 1, 0, 1, 1])).toEqual([1, 3])
+  expect(ink([1, 1, 1, 1], [0, 0, 0.5, 0.5])).toEqual([])
+  expect(ink([2, 2, 1, 1], [0, 0, 0.5, 0.5])).toEqual([1])
+  expect(ink([2, 2, 1, 1], [0, 0, 0, 0])).toEqual([])
+  expect(ink([0, 0, 1, 0, 0], [1, 1, 0, 1, 1])).toEqual([2])
 })
 test('3D-31 nearest row count wins, larger cell on ties', () => {
   for (const keep of [720, 1080, 1440, 1536, ...Array.from({ length: 3000 }, (_, i) => 1200 + i)]) {

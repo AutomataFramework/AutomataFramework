@@ -223,7 +223,6 @@ test('Vintage air, rain, finish and screen offsets match their shader channels',
   channels(scene.glowRegion.x, vintageSceneOffset.glowRegion)
   channels(scene.skyTop, [vintageSceneOffset.skyTop, 33, 34])
   const screen = screenSlots(addresses)
-  channels(screen.edges, 1)
   channels(screen.bloomMode, screenOffset.bloomMode)
   channels(screen.skyWeather.x, screenOffset.skyWeather)
   channels(screen.horizon, [8, 9, 10])

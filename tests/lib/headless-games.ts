@@ -83,6 +83,7 @@ const stage = {
   looks: { current: () => 'plain' },
   look: () => ({}),
   look3D: () => ({ atmosphere: 'day' }),
+  setLook3D() {},
   canvas: { width: 1280, height: 720 },
   quality3D: () => 1,
   rendererName3D: () => 'none',

@@ -2,9 +2,6 @@ import { screenRows } from './layout.ts'
 import type { Rows } from '../../shared/records.ts'
 
 export const screenSlots = (settings: Rows) => ({
-  get edges() {
-    return settings(screenRows.effects.index).y
-  },
   get bloomMode() {
     return settings(screenRows.effects.index).z
   },

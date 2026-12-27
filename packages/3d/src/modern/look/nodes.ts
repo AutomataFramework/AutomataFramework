@@ -58,6 +58,7 @@ export function physicalNodes(
   library = false,
   assets?: ReturnType<typeof physicalAssets>,
   orthographic = false,
+  edges = false,
 ) {
   if (orthographic) passes = { ...passes, shadowCascades: Math.min(1, passes.shadowCascades) }
   const { width, height } = owner.targets
@@ -112,6 +113,7 @@ export function physicalNodes(
       transparent,
       clear,
       dynamic: true,
+      edges,
       orthographic,
       deband: !!settings.film?.grade?.deband,
       casters(index, layer) {

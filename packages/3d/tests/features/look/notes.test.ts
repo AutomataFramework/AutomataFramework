@@ -61,10 +61,10 @@ test('each preset and tier keeps its ordered trace, with lights read by retro', 
     ultra: { contactShadows, antiAliasing, refraction },
   }
   const physicalUnread = {
-    low: ['edges', 'caustics', 'waves', 'specularOcclusion'],
-    medium: ['edges', 'specularOcclusion'],
-    high: ['edges'],
-    ultra: ['edges'],
+    low: ['caustics', 'waves', 'specularOcclusion'],
+    medium: ['specularOcclusion'],
+    high: [],
+    ultra: [],
   }
   for (const preset of Object.values(lookPresets)) {
     for (const level of ['low', 'medium', 'high', 'ultra'] as const) {
@@ -108,11 +108,10 @@ test('physical notes keep conditional settings in order and report the missing b
   const look = { ...lookPresets.modern, edges: true, ditherFades: false, jitter: true }
   const low = { exposure: 'bloom-histogram' as const, resolutionScale: 0.75 }
   expect(passNotes3D(look, { ...qualityPresets.low, ...low })).toEqual({
-    unread: ['edges', 'ditherFades', 'caustics', 'waves', 'specularOcclusion', 'jitter', 'minimumScale'],
+    unread: ['ditherFades', 'caustics', 'waves', 'specularOcclusion', 'jitter', 'minimumScale'],
     omitted: { exposure: { node: 'histogram', input: 'bloom-down-1' } },
   })
   expect(lookNotes({ ...look, passes: { low } })).toEqual([
-    'edges is unread.',
     'ditherFades is unread.',
     'jitter is unread.',
     'passes.low.exposure: omitted histogram (missing input "bloom-down-1").',

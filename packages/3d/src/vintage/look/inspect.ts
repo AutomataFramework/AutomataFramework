@@ -71,6 +71,7 @@ export function vintageInspection<State>(
       for (const key of Object.keys(settings)) Reflect.deleteProperty(settings, key)
       Object.assign(settings, vintageDefaults, view.settings, { time: () => 0 })
       const { stage, draw } = (session ??= await open())
+      stage.setLook3D({ edges: settings.edges })
       stage.fit(640, 360, { left: request.offset, top: 0, width: 640, height: 360 })
       if (request.layers) draw(true, view.station)
       const background = request.layers ? (await stage.readTargets3D()).colour : undefined

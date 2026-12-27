@@ -1,30 +1,14 @@
-import { filmLength } from './layout.ts'
+export { filmInput, imageAt, sizeOf } from '../../shared/screen.ts'
 import { clipTransform } from '../../shared/slots.ts'
 import { filmSlots, previousClipTransform, type Film } from './slots.ts'
-import {
-  Fn,
-  distance,
-  exp,
-  float,
-  int,
-  ivec2,
-  mix,
-  screenCoordinate,
-  textureLoad,
-  textureSize,
-  vec2,
-  vec4,
-} from 'three/tsl'
+import { Fn, distance, exp, float, ivec2, mix, screenCoordinate, textureLoad, vec2, vec4 } from 'three/tsl'
 import type { TextureNode, UniformArrayNode } from 'three/webgpu'
 import type { ShaderContext, ShaderInput } from '@automataframework/core/render'
 import { rows, type Rows, type Pair, type Scalar, type Triple } from '../../shared/records.ts'
 
-export const filmInput: ShaderInput = { name: 'film', type: 'vec4', length: filmLength }
 export const pictures = (...names: string[]): ShaderInput[] => names.map((name) => ({ name, type: 'texture' }))
-export const imageAt = (input: ShaderContext['input'], name = 'image') => input(name) as TextureNode
 export const filmRows = (input: ShaderContext['input']) => input('film') as unknown as UniformArrayNode<'vec4'>
 export const frame = (input: ShaderContext['input']) => filmSlots(rows(input, 'film'))
-export const sizeOf = (image: TextureNode) => vec2(textureSize(image, int(0)))
 export const pixelAt = (image: TextureNode) => textureLoad(image, ivec2(screenCoordinate.xy))
 export const onScreen = (uv: Pair) => uv.x.min(uv.y).greaterThanEqual(0).and(uv.x.max(uv.y).lessThanEqual(1))
 

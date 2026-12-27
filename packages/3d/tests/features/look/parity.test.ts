@@ -70,6 +70,7 @@ test('A-23 gets the old pipeline numbers at every level of every look file', () 
         skyCubeSize: old.cubeSize,
         lightFieldCoefficients: old.coefficients,
         ambientOcclusion: old.gtao,
+        outlineSeams: false,
         contactShadows: level === 'high' ? 8 : level === 'ultra' ? 16 : 0,
         specularOcclusion: old.specularOcclusion,
         bloom: id === 'vintage' ? 1 : old.bloom,
@@ -221,6 +222,6 @@ test('a fixed grid leaves both scale settings unread once', () => {
 })
 test('only authored cells generate notes for missing pictures and unread settings', () => {
   for (const id of ['modern', 'vintage']) expect(lookNotes(preset(id))).toEqual([])
-  expect(lookNotes({ ...preset('modern'), edges: true })).toEqual(['edges is unread.'])
+  expect(lookNotes({ ...preset('modern'), edges: true })).toEqual([])
   expect(lookNotes({ ...preset('vintage'), passes: { low: { ambientOcclusion: 'half' } } })).toEqual([])
 })

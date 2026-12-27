@@ -59,7 +59,14 @@ async function start() {
               : skies[sky]!,
       })
     controls.vintage!.update(lighting(sky))
-    if (controls.active() === 'vintage') stage.setLook3D({ edges })
+    stage.setLook3D({ edges })
+    if (query.get('seams') === '1') {
+      const { passes } = stage.look3D()
+      const seams = (level: core.QualityLevel) => ({ ...passes[level], outlineSeams: true })
+      stage.setLook3D({
+        passes: { low: seams('low'), medium: seams('medium'), high: seams('high'), ultra: seams('ultra') },
+      })
+    }
   }
   function lighting(index: number): Partial<VintageSettings> {
     const atmosphere = skies[index]!
@@ -76,7 +83,7 @@ async function start() {
   }
   function status() {
     const surface = splat ? 'splat' : 'mesh'
-    const suffix = !shortLandscape() && controls.active() === 'vintage' && edges ? 'Edges' : ''
+    const suffix = !shortLandscape() && edges ? 'Edges' : ''
     const { textures } = stage.look3D()
     return { textures, look: controls.active(), sky: skies[sky]!, surface: surface + suffix }
   }

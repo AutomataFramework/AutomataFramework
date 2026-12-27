@@ -24,14 +24,11 @@ function nearest(red: number, green: number, blue: number) {
 export function referenceLook(targets: Targets, plain: boolean, near: number, far: number) {
   const { width, colour, owner, depth } = targets
   const distance = (pixel: number) => (near * far) / (far - depth[pixel]! * (far - near))
-  const step = (a: number, b: number) => distance(a) - distance(b) > 0.05 * distance(b) + 0.02
+  const step = (a: number, b: number) => distance(a) - distance(b) > Math.max(0.05 * distance(b), 0.02)
   function ink(pixel: number) {
     const column = pixel % width
     return [pixel - width, pixel + width, column ? pixel - 1 : pixel, column === width - 1 ? pixel : pixel + 1].some(
-      (other) =>
-        other >= 0 &&
-        other < depth.length &&
-        (step(pixel, other) || (!step(other, pixel) && owner[other] !== 0 && owner[pixel]! > owner[other]!)),
+      (other) => other >= 0 && other < depth.length && owner[other] !== owner[pixel] && step(other, pixel),
     )
   }
   const result = new Uint8Array(colour.length)

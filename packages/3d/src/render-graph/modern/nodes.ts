@@ -6,11 +6,18 @@ import type { RenderOwner } from '@automataframework/core/render'
 import { modernBlur, modernOcclusion } from '../../shaders/modern/occlusion/horizons.ts'
 import { modernCopy, modernPresent, modernTemporal } from '../../shaders/modern/screen/resolve.ts'
 import { modernWater } from '../../shaders/modern/water/surface.ts'
-import { modernBloomDown, modernBloomUp, modernComposite, modernExposure } from '../../shaders/modern/meter/bloom.ts'
+import {
+  bloomDown,
+  modernBloomDown,
+  modernBloomUp,
+  modernComposite,
+  modernExposure,
+} from '../../shaders/modern/meter/bloom.ts'
 import { countLight, resolveLight } from '../../shaders/modern/compute/histogram.ts'
 import type { RenderNode } from '../types.ts'
 import { lightingNodes, type View } from './lighting/lighting.ts'
 import { screenNode, type Screen } from '../passes/screen.ts'
+import { finishScreen } from '../passes/finish.ts'
 import { candidate } from './candidates.ts'
 
 import type { PassSettings } from '../../appearance/types.ts'
@@ -164,6 +171,10 @@ function resolveImage({ add, nodes, settings, view }: Omit<Steps, 'owner'>) {
     }
     image = 'water'
   }
+  if (view.edges) {
+    add(finishScreen(image, film, true, settings.outlineSeams))
+    image = 'finished'
+  }
   if (antiAliasing === 'temporal') {
     add(
       {
@@ -203,7 +214,7 @@ function finishFrame({ owner, nodes, settings, view, add }: Steps, image: string
       {
         name,
         output: name,
-        source: modernBloomDown,
+        source: level === 1 && settings.bloomKeys ? bloomDown(settings.bloomKeys) : modernBloomDown,
         inputs: { image: glow },
         choice: { features: level === 1 ? ['PREFILTER'] : [] },
       },

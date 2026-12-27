@@ -1,15 +1,12 @@
 import {
-  Fn,
   If,
   Loop,
   cross,
   dot,
   float,
   ivec2,
-  mix,
   normalize,
   screenCoordinate,
-  screenUV,
   smoothstep,
   step,
   textureLoad,
@@ -17,7 +14,6 @@ import {
   vec4,
 } from 'three/tsl'
 import type { TextureNode } from 'three/webgpu'
-import type { ShaderSource } from '@automataframework/core/render'
 import { bayerThreshold } from '../shared/bayer.ts'
 import type { Pair, Triple } from '../shared/records.ts'
 import { parallelBack, worldPosition } from '../shared/view-position.ts'
@@ -72,26 +68,4 @@ export function contactShadow({ film, depth, size, centre, point }: Surface, sun
   })
   const edge = centre.min(centre.oneMinus())
   return blocked.mul(smoothstep(0, 0.05, edge.x.min(edge.y))).oneMinus()
-}
-
-export const retroFinish: ShaderSource = {
-  name: 'retro finish',
-  features: [],
-  parameters: [],
-  inputs: [
-    { name: 'image', type: 'texture' },
-    { name: 'occlusion', type: 'texture' },
-    { name: 'depth', type: 'depth' },
-  ],
-  build: ({ input }) => ({
-    colour: Fn(() => {
-      const pixel = ivec2(screenCoordinate.xy)
-      const original = textureLoad(input('image') as TextureNode, pixel)
-      const red = (input('occlusion') as TextureNode).sample(screenUV).level(float(0)).r
-      const factor = textureLoad(input('depth') as TextureNode, pixel)
-        .r.lessThan(1)
-        .select(mix(1, red, 0.6), 1)
-      return vec4(original.rgb.mul(factor), original.a)
-    })(),
-  }),
 }

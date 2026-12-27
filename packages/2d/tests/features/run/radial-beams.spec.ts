@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { openRenderPage, renderLaunchOptions, run } from '../../../../core/tests/lib/render-page.ts'
+import { fillScreen, safeRoom } from '../../lib/room-screen.ts'
 import type * as Beams from '../../lib/radial-beams.ts'
 import { fileURLToPath } from 'node:url'
 import { bundle } from '../../../../../tests/lib/bundle.ts'
@@ -122,24 +123,19 @@ for (const api of ['webgpu', 'webgl2'] as const) {
       [1024, 768],
     ] as const) {
       // oxlint-disable-next-line no-await-in-loop -- inspect one canvas through orientation changes
-      await page.setViewportSize({ width, height })
-      const scale = Math.min(width / 640, 1)
-      // oxlint-disable-next-line no-await-in-loop
-      await expect
-        .poll(() => canvas.boundingBox())
-        .toEqual({
-          x: (width - 640 * scale) / 2,
-          y: (height - 360 * scale) / 2,
-          width: 640 * scale,
-          height: 360 * scale,
-        })
-      // oxlint-disable-next-line no-await-in-loop
-      await page.screenshot({ path: path(width + 'x' + height), scale: 'css' })
+      const image = await fillScreen(page, width, height)
+      writeFileSync(path(width + 'x' + height), image)
     }
     await page.setViewportSize({ width: 640, height: 360 })
     await expect(canvas).toHaveCSS('width', '640px')
     const original = await canvas.screenshot({ scale: 'css' })
-    const crops = await page.evaluate(async (source) => {
+    await safeRoom(page, original)
+    const {
+      crops,
+      missed: columns,
+      clipped,
+      shadows,
+    } = await page.evaluate(async (source) => {
       const image = new Image()
       image.src = 'data:image/png;base64,' + source
       await image.decode()
@@ -152,8 +148,40 @@ for (const api of ['webgpu', 'webgl2'] as const) {
         draw.drawImage(image, x, y, 64, 32, 0, 0, result.width, result.height)
         return result.toDataURL().split(',')[1]!
       }
-      return { cone: crop(169, 64), penumbra: crop(183, 267) }
+      const frame = document.createElement('canvas')
+      frame.width = image.width
+      frame.height = image.height
+      const context = frame.getContext('2d')!
+      context.drawImage(image, 0, 0)
+      const pixels = context.getImageData(0, 0, 640, 360).data
+      const lit = (x: number, y: number) => pixels[4 * (640 * y + x) + 2]! > 36
+      // The upper edge leaves the flashlight at 4° minus half its 32° opening.
+      const missed = []
+      for (let x = 91; x <= 280; x++) {
+        const y = Math.ceil(103 - (x - 90) * Math.tan(Math.PI / 15))
+        if (!lit(x, y) || lit(x, y - 1)) missed.push(x)
+      }
+      const count = (from: number, to: number, channel: number) => {
+        let total = 0
+        for (let i = from * 640; i < to * 640; i++) if (pixels[4 * i + channel] === 255) total++
+        return total
+      }
+      const shadow = (x: number, top: number, bottom: number) =>
+        [top - 1, top, bottom - 1, bottom].map((y) => lit(x, y))
+      return {
+        crops: { cone: crop(169, 64), penumbra: crop(183, 267) },
+        missed,
+        clipped: [count(0, 168, 2), count(222, 344, 0)],
+        shadows: [shadow(340, 82, 113), shadow(481, 131, 158)],
+      }
     }, original.toString('base64'))
+    expect(columns).toEqual([])
+    expect(clipped[0]).toBe(0)
+    expect(clipped[1]).toBeLessThan(50)
+    expect(shadows).toEqual([
+      [true, false, false, true],
+      [true, false, false, true],
+    ])
     for (const [name, data] of Object.entries(crops)) writeFileSync(path(name + '-8x'), Buffer.from(data, 'base64'))
     await canvas.click()
     expect(original.equals(await canvas.screenshot({ scale: 'css' }))).toBe(false)

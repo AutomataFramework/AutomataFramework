@@ -7,8 +7,15 @@ import {
   type Renderer,
 } from '@automataframework/core'
 import { openRenderOwner } from '@automataframework/core/render'
-import { module2D, type Scene2D } from '@automataframework/2d'
+import { module2D, stage2D, type Scene2D } from '@automataframework/2d'
 import { lightModule2D, lightReport2D } from '@automataframework/2d/light'
+
+export function* rooms(renderer: Renderer, height: number, offset = 0) {
+  const { left, top, right, bottom } = renderer.shared(stage2D).view().view
+  for (let band = Math.floor((top + offset) / height); band * height - offset < bottom; band++)
+    for (let column = Math.floor(left / 640); column * 640 < right; column++)
+      yield { x: column * 640, y: band * height - offset, column, band }
+}
 
 export async function showRoom(
   api: 'webgpu' | 'webgl2' | undefined,
@@ -27,6 +34,7 @@ export async function showRoom(
     languages: ['en'],
     start: 'play',
     size: [640, 360],
+    grows: 'both',
     assets: [...images.keys()].map((id) => ({ id, kind: 'image', path: id + '.png' })),
     content: [{ id: scene.id, kind: scene.kind, path: 'room.json' }],
   }
@@ -54,7 +62,8 @@ export async function showRoom(
   viewport.content = 'width=device-width, initial-scale=1, viewport-fit=cover'
   document.head.append(viewport)
   document.body.style.cssText =
-    'display:grid;place-items:center;margin:0;box-sizing:border-box;height:100dvh;background:#100e1a;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'
+    'position:relative;overflow:clip;margin:0;box-sizing:border-box;width:100vw;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'
+  canvas.style.position = 'absolute'
   canvas.tabIndex = 0
   canvas.setAttribute('role', 'button')
   canvas.setAttribute('aria-label', label)
@@ -63,14 +72,23 @@ export async function showRoom(
     if (event.key === 'Enter' || event.key === ' ') toggle()
   })
   document.body.append(canvas)
+  const stage = renderer.shared(stage2D)
   function fit() {
+    const { clientWidth, clientHeight } = document.body
     const style = getComputedStyle(document.body)
-    const clientWidth = document.body.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
-    const clientHeight = document.body.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)
-    const room = Math.min(clientWidth / 640, clientHeight / 360)
-    const scale = room >= 1 ? Math.floor(room) : room
-    canvas.style.width = 640 * scale + 'px'
-    canvas.style.height = 360 * scale + 'px'
+    const left = parseFloat(style.paddingLeft)
+    const top = parseFloat(style.paddingTop)
+    stage.fit(clientWidth, clientHeight, {
+      left,
+      top,
+      width: clientWidth - left - parseFloat(style.paddingRight),
+      height: clientHeight - top - parseFloat(style.paddingBottom),
+    })
+    // Supplied canvases keep their own position, including the fractional overdraw at smaller scales.
+    const { canvas: box } = stage.view()
+    canvas.style.left = box.left + 'px'
+    canvas.style.top = box.top + 'px'
+    draw()
   }
   fit()
   window.addEventListener('resize', fit)
@@ -83,6 +101,5 @@ export async function showRoom(
     },
     { once: true },
   )
-  draw()
   return { backend: owner.gpu.api, report: lightReport2D(renderer) }
 }

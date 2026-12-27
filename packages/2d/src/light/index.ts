@@ -120,8 +120,9 @@ function position(frame: Frame, at: Omit<Placement, 'plane'>, name?: string) {
 function add(frame: Frame, light: Light2D, at: ReturnType<typeof position>) {
   const source = { ...light, ...at, stageRadius: 'radius' in light ? light.radius : 0 }
   if (at.pixelArt) {
-    source.x = Math.round(source.x)
-    source.y = Math.round(source.y)
+    // Project shadows and shade fragments from the same snapped pixel centre.
+    source.x = Math.round(source.x) + 0.5
+    source.y = Math.round(source.y) + 0.5
   }
   if ('radius' in source) {
     source.radius *= at.zoom

@@ -1,7 +1,7 @@
 import type { Renderer } from '@automataframework/core'
 import { drawOnPlane2D, drawSprite2D, type Scene2D } from '@automataframework/2d'
 import { drawLight2D, drawOccluder2D } from '@automataframework/2d/light'
-import { showRoom } from './stage.ts'
+import { rooms, showRoom } from './stage.ts'
 import { artwork } from './art.ts'
 
 const layer = { haze: 0, castsShadow: false, receivesLight: true }
@@ -63,8 +63,15 @@ function lightRoom(renderer: Renderer, reach: 'plane' | 'scene') {
   drawOccluder2D(renderer, { polygon: barrel.map(([x, y]) => ({ x, y })), litInside: true }, { x: 0, y: 0 })
 }
 function cellar(renderer: Renderer, reach: 'scene' | 'plane') {
-  drawOnPlane2D(renderer, 'far', () => drawSprite2D(renderer, 'far', 0, 0))
-  drawSprite2D(renderer, 'cellar', 0, 0)
+  for (const { x, y, column, band } of rooms(renderer, 360)) {
+    if (band) {
+      drawSprite2D(renderer, band < 0 ? 'upper' : 'lower', x, y)
+      continue
+    }
+    drawOnPlane2D(renderer, 'far', () => drawSprite2D(renderer, 'far', x, y))
+    drawSprite2D(renderer, column ? 'chamber' : 'cellar', x, y)
+    if (column) drawOnPlane2D(renderer, 'front', () => drawSprite2D(renderer, 'slab', x, 336))
+  }
   const unlit = { shading: 'unlit' } as const
   drawSprite2D(renderer, 'fire', 167, 141, unlit)
   drawSprite2D(renderer, 'smoke', 165, 93, { ...unlit, alpha: 0.3 })

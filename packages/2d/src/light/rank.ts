@@ -88,7 +88,9 @@ export function select(
   const lowered = [
     ...ranked.slice(drawn.length).map(cut('maximumLights')),
     ...casters.slice(lamps.length).map(cut('maximumShadowLights')),
-    ...(caps.softSamples ? [] : lamps.filter((light) => light.softness).map(cut('softSamples'))),
+    ...(caps.softSamples >= 2 && caps.maximumPenumbra >= 1
+      ? []
+      : lamps.filter((light) => light.softness).map(cut('softSamples'))),
     ...dropped.map((item) => cut('maximumSegments')(item.shape)),
     ...shadows.splice(caps.maximumGroundShadows).map(cut('maximumGroundShadows')),
   ]

@@ -125,7 +125,7 @@ export async function film(api: Api) {
   steady.push(await sample())
   host.motion = 0
   host.hitFlash = true
-  director.start(game.simulation, 'dim')
+  director.start()
   const reduced: number[] = []
   const hashes = [],
     frames = []

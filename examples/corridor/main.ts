@@ -1,14 +1,17 @@
 import type { Renderer } from '@automataframework/core'
 import { drawSprite2D } from '@automataframework/2d'
 import { drawLight2D, drawOccluder2D } from '@automataframework/2d/light'
-import { showRoom } from '../cellar/stage.ts'
-import { artwork, pillars, walls } from './art.ts'
+import { rooms, showRoom } from '../cellar/stage.ts'
+import { artwork, octagon, pillars, walls } from './art.ts'
 
 function illuminate(renderer: Renderer, alternate: boolean) {
-  drawSprite2D(renderer, 'room', 0, 0)
-  drawSprite2D(renderer, 'scout', 72, 97)
-  drawSprite2D(renderer, 'lens', 83, 101, { shading: 'unlit' })
-  drawSprite2D(renderer, 'lantern', 116, 277, { shading: 'unlit' })
+  for (const { x, y, column, band } of rooms(renderer, 600, 120)) {
+    const tile = band ? 'passage' : column < 0 ? 'west' : column > 0 ? 'east' : 'room'
+    drawSprite2D(renderer, tile, x, y)
+  }
+  drawSprite2D(renderer, 'scout', 70, 88)
+  drawSprite2D(renderer, 'lens', 85, 101, { shading: 'unlit' })
+  drawSprite2D(renderer, 'flame', 118, 277, { shading: 'unlit' })
   drawLight2D(renderer, { id: 'night', type: 'ambient', colour: '#3a4370', intensity: 0.38 }, { x: 0, y: 0 })
   drawLight2D(
     renderer,
@@ -38,12 +41,8 @@ function illuminate(renderer: Renderer, alternate: boolean) {
     },
     { x: 120, y: 283 },
   )
-  const circle = Array.from({ length: 16 }, (_, index) => {
-    const angle = (index * Math.PI) / 8
-    return { x: 11 * Math.cos(angle), y: 11 * Math.sin(angle) }
-  })
-  for (const pillar of pillars) drawOccluder2D(renderer, { polygon: circle, litInside: true }, pillar)
-  for (const [x, y, width, height] of [...walls, [153, 269, 14, 14] as const]) {
+  for (const pillar of pillars) drawOccluder2D(renderer, { polygon: octagon, litInside: true }, pillar)
+  for (const [x, y, width, height] of walls) {
     const polygon = [
       { x: 0, y: 0 },
       { x: width, y: 0 },

@@ -1,14 +1,6 @@
-import {
-  createEngine,
-  createRuleManager,
-  createSimulation,
-  hashState,
-  step,
-  type Simulation,
-} from '@automataframework/core'
+import { createEngine, type Module, createSimulation, hashState, step, type Simulation } from '@automataframework/core'
 import { module2D, type Scene2D } from '@automataframework/2d'
 import { lightModule2D } from '@automataframework/2d/light'
-import { createSequenceRunner } from '../../../extensions/src/entries/sequences.ts'
 
 export const room: Scene2D = {
   format: 1,
@@ -31,22 +23,22 @@ export const room: Scene2D = {
     },
   ],
 }
-export function recording() {
-  return createSequenceRunner(createRuleManager(), [
-    {
-      format: 3,
-      kind: 'sequence',
-      id: 'dim',
-      steps: [
-        {
-          type: 'call',
-          id: 'light',
-          name: 'light2D',
-          params: { light: 'lamp', flicker: 6, strength: 0.5, colour: '#ff0000' },
-        },
-      ],
+export function recording(): Module & { start(): void } {
+  const params = { light: 'lamp', flicker: 6, strength: 0.5, colour: '#ff0000' }
+  const call = { own: {} }
+  let running = false
+  function dim(simulation: Simulation) {
+    if (running) running = simulation.plan.actions.get('light2D')!.run(simulation, params, call) === 'running'
+  }
+  return {
+    name: 'recording',
+    build(engine) {
+      engine.systems({ onTick: [dim] })
     },
-  ])
+    start() {
+      running = true
+    },
+  }
 }
 export function advance(game: Simulation) {
   step(game, [{ down: [], sticks: {} }])
@@ -71,6 +63,6 @@ export async function hashes() {
     })
   using game = createSimulation(plan, content, { players: 1, seed: 8 })
   step(game, [])
-  director.start(game, 'dim')
+  director.start()
   return Array.from({ length: 8 }, () => advance(game))
 }

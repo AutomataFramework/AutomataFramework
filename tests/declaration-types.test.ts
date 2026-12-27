@@ -1,6 +1,6 @@
 import { expect, expectTypeOf, test } from 'bun:test'
 import { execFileSync } from 'node:child_process'
-import { globSync, readFileSync } from 'node:fs'
+import { existsSync, globSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseSync, Visitor } from 'rolldown/utils'
 import type { DeepReadonly, ResourceUID, Trait } from '@automataframework/core'
@@ -37,8 +37,22 @@ function explicitAny(file: string) {
   return count
 }
 
+function buildMissingDeclarations() {
+  const missing = publishable('.').filter(({ dir }) => {
+    const dist = join(dir, 'dist')
+    const files = existsSync(dist) ? globSync('**/*.d.ts', { cwd: dist }) : []
+    return files.length === 0
+  })
+  if (!missing.length) return
+
+  const filters = missing.flatMap(({ manifest }) => ['--filter', `${manifest.name}...`])
+  const args = ['--recursive', '--if-present', ...filters, 'build']
+  if (process.platform === 'win32') execFileSync('cmd.exe', ['/d', '/c', 'pnpm', ...args], { stdio: 'inherit' })
+  else execFileSync('pnpm', args, { stdio: 'inherit' })
+}
+
 test('public declarations keep only the recorded uses of any', () => {
-  if (process.env.AUTOMATA_BUILT !== '1') execFileSync('pnpm', ['build'], { stdio: 'inherit' })
+  buildMissingDeclarations()
   const found: Record<string, number> = {}
   for (const { dir } of publishable('.')) {
     const files = globSync('**/*.d.ts', { cwd: join(dir, 'dist') })

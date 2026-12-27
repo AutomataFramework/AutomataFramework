@@ -18,6 +18,22 @@ test('shot: command line: a picture of the built game on a phone, once it reache
   expect(result).toEqual({ code: 0, said: 'Saved a picture of the game on a phone as shots/phone-30.png.' })
   // The phone is 375 by 667 at twice the pixels.
   expect(png(join(dir, 'shots/phone-30.png'))).toEqual({ width: 750, height: 1334 })
+
+  await test.step('Start the lit 2D starter through its first visit and menu', async () => {
+    const starter = await builtTemplate({
+      'src/main.ts': `import { startGame } from '@automataframework/shell'
+import { module2D } from '@automataframework/2d'
+import { module3D } from '@automataframework/3d'
+import { vintageLook } from '@automataframework/3d/vintage'
+import { game } from './game.ts'
+
+startGame({ ...game, modules: [module2D({ scene: 'yard', shading: 'lit' }), module3D({ looks: [vintageLook()] })] })
+`,
+    })
+    const shot = await cli(starter, ['shot', '--tick', '30', '--size', 'computer', '--file', 'round1.png'], env)
+    expect(shot.code, shot.said).toBe(0)
+    expect(png(join(starter, 'round1.png'))).toEqual({ width: 1440, height: 900 })
+  })
 })
 
 test('shot: MCP: the same picture as a tool, on a computer, under the name given', async () => {

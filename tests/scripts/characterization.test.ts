@@ -148,14 +148,64 @@ test('a changed record names the first divergent tick, shader, pass or public en
   expect(() => compare('states', { yard: ['a', 'b'] }, { yard: ['a', 'c'] })).toThrow('states.yard.1 differs')
 })
 
+test('M4A.0f1 keeps the Modern gallery and all eight quality captures', () => {
+  const { frames } = snapshot('frames-a-24d')
+  const pictures = Object.keys(frames)
+    .filter((name) => name.includes('modern'))
+    .toSorted()
+    .map((name) => frames[name].presented)
+  expect(pictures).toHaveLength(9)
+  expect(Bun.CryptoHasher.hash('sha256', JSON.stringify(pictures), 'hex')).toBe(
+    '0424d9f5a45054d22b1eaab4f44c323ce8f0f6268e9a161a8f2a7654b8c75c2e',
+  )
+})
+
 test('each M4A.0 picture names its status, recording unit and replaced picture', () => {
-  const { frames, goldens } = snapshot('frames-m4a-0')
+  const { frames, goldens, history } = snapshot('frames-m4a-0')
   const previous = snapshot('frames-a-24d').frames
   for (const name of Object.keys(frames)) expect(previous).not.toHaveProperty(name)
   type Picture = { unit: string; status: string; replaces: string } & (
     { presented: string } | { frame: string | { presented: string } }
   )
-  const pictures = Object.entries<Picture>({ ...frames, ...goldens })
+  const active = Object.entries<Picture>({ ...frames, ...goldens })
+  const replaced = Object.entries<Picture>(history)
+  expect(replaced).toHaveLength(28)
+  for (const [name, picture] of replaced) {
+    expect(frames[name].replaces).toBe('presented' in picture && picture.presented)
+  }
+  const pictures = [...active, ...replaced]
+  const vintage = active.filter(([, picture]) => picture.unit === 'M4A.0f1').map(([name]) => name)
+  const expected = [
+    'camera',
+    'capsule',
+    'looks',
+    'orbit',
+    'physics',
+    'pose',
+    'props',
+    'sectors',
+    'troupe',
+    'world',
+    'starter-3d',
+  ]
+  for (const backend of ['webgl2', 'webgpu']) {
+    for (const quality of ['low', 'medium', 'high', 'ultra']) expected.push(backend + '/vintage/' + quality)
+    expected.push(backend + '/courtyard/1280x720', backend + '/reduced-motion/640x360')
+    for (const size of [
+      '1080x810',
+      '1280x720',
+      '1537x865',
+      '1920x1080',
+      '360x640',
+      '390x844',
+      '640x360',
+      '720x1280',
+      '810x1080',
+      '844x390',
+    ])
+      expected.push(backend + '/dusk/' + size)
+  }
+  expect(vintage.toSorted()).toEqual(expected.toSorted())
   expect(pictures.filter(([, picture]) => picture.unit === 'M4A.0c')).toHaveLength(32)
   expect(pictures.filter(([, picture]) => picture.unit === 'M4A.0d')).toHaveLength(2)
   expect(pictures.filter(([, picture]) => picture.unit === 'M4A.0h')).toHaveLength(7)

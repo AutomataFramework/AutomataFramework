@@ -23,7 +23,8 @@ export function testArguments(args: string[], hasTests: (folder: string) => bool
 
 /** Keep Windows at two workers to limit build lock contention. */
 export function testParallelism(windows: boolean, cores: number): number {
-  return windows ? 2 : Math.min(4, Math.max(2, cores))
+  const count = Number.isFinite(cores) ? Math.trunc(cores) : 2
+  return windows ? 2 : Math.min(4, Math.max(2, count))
 }
 
 /** These suites build the same games and contend for the same build locks, so Windows gives each a turn of its own. */

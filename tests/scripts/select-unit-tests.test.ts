@@ -231,6 +231,11 @@ test('other hosts use one test worker per available core, with a minimum of two 
   expect(testParallelism(false, 8)).toBe(4)
 })
 
+test.each([0, -1, 2.5, NaN, Infinity])('a core count of %p yields two test workers', (cores) => {
+  expect(testParallelism(false, cores)).toBe(2)
+  expect(testParallelism(true, cores)).toBe(2)
+})
+
 describe('on Windows the two suites that share build locks take turns', () => {
   const preview = './tests/scripts/preview.test.ts'
   const figure = './tests/scripts/figure.test.ts'

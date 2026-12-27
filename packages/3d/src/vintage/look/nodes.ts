@@ -25,9 +25,14 @@ import { meshPool, batchStencil, stencilMesh, clipTransform } from '../../figure
 
 export const sources = [vintageSprite, vintageScene, vintageDecal, vintageMesh, vintageSplat, vintageRain] as const
 
-export function vintageNodes(owner: RenderOwner, settings: VintageSettings, scene: BuiltScene | null): RenderNode[] {
+export function vintageNodes(
+  owner: RenderOwner,
+  settings: VintageSettings,
+  scene: BuiltScene | null,
+  scaled = false,
+): RenderNode[] {
   const { targets, renderer } = owner
-  const { width, height } = targets
+  const viewport: [number, number, number, number] = [0, 0, targets.width, targets.height]
   const screenSize = nativeScreen.get(owner) ? targets : renderer.domElement
   const cache = surfaceCache(owner, false)
   const meshes = scene?.meshes ?? []
@@ -51,8 +56,10 @@ export function vintageNodes(owner: RenderOwner, settings: VintageSettings, scen
   })
   const clearColour: [number, number, number, number] = [0, 0, 0, 1]
   const features = settings.grade?.deband ? ['DEBAND'] : []
+  if (scaled) features.push('LINE_DISTANCE')
   const screen = new Float32Array(36)
   nativeColour.set(owner, async () => {
+    const { width, height } = targets
     const output = owner.renderTexture('native Vintage', { width, height, colour: 'rgba8unorm' })
     const pass = screenPass(renderer)
     const values = screen.slice()
@@ -76,7 +83,9 @@ export function vintageNodes(owner: RenderOwner, settings: VintageSettings, scen
     name: 'shadow',
     reads: [],
     writes: ['shadow'],
-    update({ draws, camera }) {
+    update({ draws, camera, width, height }) {
+      viewport[2] = width
+      viewport[3] = height
       cache.begin()
       for (const pool of pools) pool.begin()
       const time = settings.time?.() ?? 0
@@ -157,6 +166,8 @@ export function vintageNodes(owner: RenderOwner, settings: VintageSettings, scen
       const data = screenData3D(settings, time, [screenSize.width, screenSize.height, ...offset], stage)
       for (let channel = 0; channel < 3; channel++) clearColour[channel] = stage ? draws.solid.background[channel]! : 0
       screen.set(data.subarray(0, 36))
+      screen[screenOffset.gridWidth] = width
+      screen[screenOffset.gridHeight] = height
     },
     build: (context) =>
       context.scene({
@@ -183,11 +194,12 @@ export function vintageNodes(owner: RenderOwner, settings: VintageSettings, scen
         const result = context.scene({
           name: 'forward',
           scene: solid,
+          viewport,
           draws: 'solid',
           outputs: ['owner'],
           clear: clearColour,
         })
-        context.scene({ name: 'clear', scene: clear, draws: 'clear' })
+        context.scene({ name: 'clear', scene: clear, draws: 'clear', viewport })
         return result
       },
     },

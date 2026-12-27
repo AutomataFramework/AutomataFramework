@@ -85,6 +85,10 @@ test('automata check notes a scene filter before grade and leaves display filter
       )
       return cli(root, ['check'])
     }
+    const reserved = await check('pixel')
+    expect(reserved.code, reserved.said).toBe(0)
+    expect(reserved.said).toContain('The filter "pixel" is reserved and draws nothing yet.')
+    expect(reserved.said).not.toContain('apply grade before every other scene filter')
     const scene = await check('custom')
     expect(scene.said).toContain('apply grade before every other scene filter')
     expect(scene.code, scene.said).toBe(0)

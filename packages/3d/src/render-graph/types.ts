@@ -10,6 +10,8 @@ import type { CameraView } from '../figure-draw/frame.ts'
 
 /** Supplies the camera, draw list and quality settings for a 3D frame. */
 export type FrameView3D = FrameView & {
+  /** Current render lines, or zero when the look has no grid. */
+  readonly lines: number
   readonly camera: CameraView
   readonly draws: DrawList
   readonly quality: QualityLevel

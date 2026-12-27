@@ -13,7 +13,8 @@ import { buildGraph } from '../../render-graph/execution/graph.ts'
 import type { RenderNode, FrameView3D } from '../../render-graph/types.ts'
 import type { FrameTargets, DrawList, Shot } from '../../draw/list.ts'
 import type { FrameHooks } from './listener.ts'
-import type { QualityLevel } from '@automataframework/core'
+import { mostLines, renderLines } from '../../appearance/lines.ts'
+import { distance3D, type QualityLevel } from '@automataframework/core'
 import type { selectLook3D } from '../pipelines/select.ts'
 export function graphView(
   owner: RenderOwner,
@@ -37,6 +38,8 @@ export function graphView(
   let frameTargets: FrameTargets
   let material: NodeMaterial
   let quad: QuadMesh
+  const grid = { gridLines: 0 }
+  let previous = { lines: 0, milliseconds: 0 }
   let frames = 0,
     first = true
   function close(keepScene = false) {
@@ -75,9 +78,10 @@ export function graphView(
     const state = selection.state()
     const settings = selection.look3D()
     const passes = selection.passes()
-    const grid = look.lighting === 'plain' ? 0 : settings.gridLines
-    const scale = grid
-      ? grid / Math.min(across, down)
+    grid.gridLines = look.lighting === 'plain' ? 0 : (settings.gridLines ?? 0)
+    if (passes.lineScale === 1 && !passes.lineDistance && across < down) grid.gridLines *= down / across
+    const scale = grid.gridLines
+      ? mostLines(grid, passes, down) / down
       : typeof passes.resolutionScale === 'number'
         ? passes.resolutionScale
         : (state?.scale?.() ?? 1)
@@ -85,17 +89,8 @@ export function graphView(
       height = Math.max(1, Math.round(down * scale))
     const enabled = settings.filters.filter((entry) => entry.on && entry.name !== 'grade')
     const scene = JSON.stringify([look.name, passes, selection.deband(), state?.revision?.()])
-    const next = [
-      orthographic,
-      materialStencil,
-      tail.length,
-      width,
-      height,
-      across,
-      down,
-      scene,
-      JSON.stringify(enabled),
-    ].join('/')
+    const size = [width, height, across, down]
+    const next = JSON.stringify([orthographic, materialStencil, tail.length, size, scene, enabled])
     if (next === key && graph) return
     close(sceneKey === scene)
     sceneKey = scene
@@ -194,11 +189,19 @@ export function graphView(
       const materials = prepareMaterials(owner, draws)
       materialStencil = !!materials?.stencil
       try {
-        resize(renderer.domElement.width, renderer.domElement.height)
+        const { width, height } = renderer.domElement
+        resize(width, height)
+        const milliseconds = now()
+        if (first) previous = { lines: 0, milliseconds }
+        const distance = distance3D(shot.position3D, shot.target3D)
+        const lines = renderLines(grid, selection.passes(), distance, height, previous, milliseconds)
+        // Carry the unused fraction of a pair across frames faster than 40 Hz.
+        previous = { lines, milliseconds: milliseconds - ((milliseconds - previous.milliseconds) % 25) }
         const frame: FrameView3D = {
-          width: targets.width,
-          height: targets.height,
-          milliseconds: now(),
+          lines,
+          width: lines ? Math.max(1, Math.round((lines * width) / height)) : targets.width,
+          height: lines || targets.height,
+          milliseconds,
           tick: frames++,
           tickProgress: 0,
           photo: false,

@@ -106,18 +106,25 @@ test('WebGL2 fits every changed program line to A4 and preserves the three sizes
     reason: expect.stringContaining('A4'),
   })
   for (const preset of Object.values(qualityPresets)) {
-    const sizes = { pixelRatio: 1.7, resolutionScale: 0.8, minimumScale: 0.55 }
+    const sizes = {
+      pixelRatio: 1.7,
+      resolutionScale: 0.8,
+      minimumScale: 0.55,
+      lineScale: 1.5,
+      lineDistance: { near: 2, far: 8, farScale: 0.5 },
+    }
     const file = { ...preset, ...sizes }
     const fit = modern.fit(gpu, file)
     expect(fit.passes).toEqual({ ...qualityPresets.low, ...sizes })
-    const changes = Object.entries(qualityPresets.low).filter(
-      ([key, to]) => !Object.hasOwn(sizes, key) && file[key as keyof typeof file] !== to,
+    const changes = (Object.keys(qualityPresets.low) as (keyof typeof file)[]).filter(
+      (key): key is Exclude<keyof typeof file, keyof typeof sizes> =>
+        !Object.hasOwn(sizes, key) && file[key] !== qualityPresets.low[key],
     )
     expect(fit.lowered).toEqual(
-      changes.map(([pass, to]) => ({
+      changes.map((pass) => ({
         pass,
-        from: file[pass as keyof typeof file],
-        to,
+        from: file[pass],
+        to: qualityPresets.low[pass],
         reason: expect.stringContaining('A4'),
       })),
     )

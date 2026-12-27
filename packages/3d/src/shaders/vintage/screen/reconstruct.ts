@@ -18,7 +18,7 @@ const neighbours = (point: Pixel, edge: (at: Pixel) => Node<'bool'>) =>
     .or(edge(point.sub(ivec2(0, 1))))
 
 export function reconstruction(image: TextureNode, owners: TextureNode, depth: TextureNode, settings: ScreenSettings) {
-  const size = ivec2(textureSize(image, int(0))).toVar()
+  const size = ivec2(settings.gridSize ?? textureSize(image, int(0))).toVar()
   const clamp = (point: Pixel) => ivec2(vec2(point).max(vec2(0)).min(vec2(size).sub(1)))
   const labelAt = (point: Pixel) => unpackOwnerNode(textureLoad(owners, clamp(point)))
   const depthAt = (point: Pixel) => textureLoad(depth, clamp(point)).r

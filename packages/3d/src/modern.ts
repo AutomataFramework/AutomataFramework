@@ -46,6 +46,7 @@ export function modernLook(
       const fitted = { ...passes }
       const lowered = []
       for (const pass of Object.keys(qualityPresets.low) as (keyof typeof passes)[]) {
+        if (pass === 'lineDistance' || pass === 'lineScale') continue
         if (pass === 'pixelRatio' || pass === 'resolutionScale' || pass === 'minimumScale') continue
         const from = passes[pass],
           to = qualityPresets.low[pass]

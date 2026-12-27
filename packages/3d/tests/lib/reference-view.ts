@@ -39,6 +39,7 @@ export async function openView(canvas: HTMLCanvasElement) {
       },
       draw(draws: DrawList, shot: Shot, hooks: FrameHooks) {
         selection.state()?.observe?.({
+          lines: 0,
           width: canvas.width,
           height: canvas.height,
           draws,

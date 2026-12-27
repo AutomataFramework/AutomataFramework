@@ -4,7 +4,7 @@ export { filterAccess } from './requests/presentation.ts'
 export { filterSteps, filterStep, filterRunner } from './render/filters/runner.ts'
 export { paletteSnapFilter } from './render/filters/palette.ts'
 export { gradeFilter, crtFilter, lcdFilter } from './render/filters/filters.ts'
-export type * from './view/filters.ts'
+export * from './view/filters.ts'
 // `@automataframework/core/render`: the one `three` renderer of a canvas. The main entry never imports this file,
 // because no file of `three` may load in Node (rule S22).
 export { openRenderOwner, stopRenderOwner } from './render/owner/owner.ts'

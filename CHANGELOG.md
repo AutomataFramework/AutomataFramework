@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### M4A.0k - Camera distance and render lines
+
+- Set `lineScale` per quality level and use `lineDistance` to change the grid between two camera distances. Read the current count from `FrameView3D.lines`. Custom frame producers supply zero for a look without a grid.
+- Rename custom filters called `pixel`. The name is reserved and entries with that name draw nothing.
+
+<!-- Public API: 60031b6d35dbd65b1dde656d3dec1858011c3ea9c5930b458fc2b803d713b83a -->
+
 ### M4A.4a - Camera facing without a renderer
 
 - Read the resolved ground position and heading with `cameraFacing3D` or `cameraFacing2D`. The 2D rig faces north. In 3D, north is negative z and east is positive x.

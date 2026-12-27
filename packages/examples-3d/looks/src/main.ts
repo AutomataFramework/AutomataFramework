@@ -59,7 +59,14 @@ async function start() {
               : skies[sky]!,
       })
     controls.vintage!.update(lighting(sky))
-    if (controls.active() === 'vintage') stage.setLook3D({ edges })
+    if (controls.active() === 'vintage') {
+      stage.setLook3D({ edges })
+      if (query.get('lines') === 'distance') {
+        const passes = structuredClone(stage.look3D().passes)
+        for (const level of Object.values(passes)) level.lineDistance = { near: 3.45, far: 3.9, farScale: 0.5 }
+        stage.setLook3D({ passes })
+      }
+    }
   }
   function lighting(index: number): Partial<VintageSettings> {
     const atmosphere = skies[index]!

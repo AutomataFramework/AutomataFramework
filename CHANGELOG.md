@@ -7,7 +7,21 @@
 - Run `photo.open` and `photo.close` from rules to hold the rig and pause running scenes. Higher-priority shots still take control. Closing resumes only the scenes paused by the photo.
 - Supply an open camera through `module3D({ photoCamera })`. Use `openPhotoCamera`, `flyPhotoCamera` and `setPhotoCamera` from `@automataframework/3d/scene` to move and frame the shot without changing replay state. Walls block flight even when the game camera fades them. Focus, filter and exposure settings are stored for later rendering.
 
-<!-- Public API: 11955e1ffd714a4e5bca42f06df30be0eb2295403550a2fc83bfadc2e586f713 -->
+<!-- Public API: 8750d21b7d49a8dbcf22bd0f1304e320addd8d1d51f9ec1a7bf4a9da35b15c01 -->
+
+### M4A.4b - Headless compass
+
+- Use `compassPlaces`, `flatPlace` and `pinPlace` from `@automataframework/extensions/goals` to place goals, map pins and cardinal directions from a view's heading. Nearby marks share a place and `more` counts the others.
+- Enable `compass` with `goals` to validate compass HUD items. `automata check` points to the line of a missing map.
+
+<!-- Public API: 75ea9dff647700d42a9f202a64442b2db60f57a08b943d9ec0265eeddb8d2459 -->
+
+### M4A.1t - Transfer motion between rigs
+
+- Call `alignRigs` once for a pair of skeletons and pass the result to `fitPose` for each frame. Both are available from `@automataframework/3d/scene`.
+- Set `retarget.from` to a figure or model ID to follow the first other posed figure that matches. Its latest pose influences mapped joints and hip travel according to `weight`. The result enters saves and replay hashes.
+
+<!-- Public API: a95533d9c63e6df40f0b42d55a1b6dfa2e610d1d3e65037df5da7fd104221edf -->
 
 ### M4A.0d - One lamp for both looks
 

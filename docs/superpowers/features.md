@@ -368,6 +368,10 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Light a sprite like a wall in both looks | `packages/3d/tests/features/sprites/sprites.spec.ts` | "A-25k a lit sprite matches a wall in Vintage and Modern on" |
 | Face the camera and keep pixel edges sharp | `packages/3d/tests/features/sprites/sprites.spec.ts` | "A-25k all three billboard modes keep hard texels from three cameras on" |
 | Read the camera position and heading without drawing a frame | `packages/3d/tests/features/camera/rig.test.ts` | "the headless rig faces north then east without changing the state hash" |
+| Track a fixed goal through six turns of the view | `packages/extensions/tests/features/compass/facing.spec.ts` | "CAM-59 the host compass follows the view through a turn" |
+| Group nearby goals and pins without hiding cardinal directions | `packages/extensions/tests/features/compass/compass.test.ts` | "CAM-55 letters turn independently of grouped marks" |
+| Convert a map pin to a compass position | `packages/extensions/tests/features/compass/compass.test.ts` | "CAM-56 pins invert the map plane on x and z" |
+| Find a broken compass map reference on its line | `packages/tools/tests/features/check/compass.test.ts` | "CAM-57 check points to the compass map line when the id belongs to another kind" |
 | Start a saved camera rig from a preset | `packages/3d/tests/features/camera/rig.test.ts` | "each preset fills ordinary fields, and a label alone changes nothing" |
 | Keep the camera looking down during a blend | `packages/3d/tests/features/camera/rig.test.ts` | "an isometric orbit keeps its pitch through the first and last ticks of a blend" |
 | Light an orthographic view on high quality | `packages/3d/tests/features/look/orthographic.test.ts` | "high quality orthographic nodes pack the light grid beside a single shadow cascade" |
@@ -848,6 +852,8 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Copy a joint’s position, rotation or scale | `packages/3d/tests/features/animation/solvers.test.ts` | "later constraints see the earlier turn and blend only selected channels in model space" |
 | Reach a point with a chain of bones | `packages/3d/tests/features/animation/solvers.test.ts` | "six joints reach within a millimetre and straighten beyond reach" |
 | Lay a tail along a path | `packages/3d/tests/features/animation/solvers.test.ts` | "splineIK walks unequal path segments without shortening bones around corners" |
+| Transfer motion between the two base figures | `packages/3d/tests/features/rig/fit.test.ts` | "1,000 poses round trip through both default rigs within a tenth of a degree in Node and Bun" |
+| Follow [a guide’s movements](../examples/animation3D.json) at half weight | `tests/animation.test.ts` | "retarget blends a live figure by id or model and replays to its recorded hash" |
 | Replay a two-bone reach | `tests/animation.test.ts` | "A-28a replays the two-bone animation with its original state and matrix hashes" |
 | Move numbers in [ticks](../examples/clip2D.json) or [frames](../examples/clip3D.json) | `tests/animation.test.ts` | "frame and tick tracks agree after a seek and rollback at three draw rates" |
 | Play [sprite states](../examples/animation2D.json) on either stage and [joint states](../examples/animation3D.json) on a figure | `tests/animation.test.ts` | "one state graph crosses the same markers on stage sprites, world sprites and joints at three draw rates" |

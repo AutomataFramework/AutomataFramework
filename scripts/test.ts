@@ -3,8 +3,9 @@
 // Usage: bun scripts/test.ts [<path or Bun option>...]
 //    or: bun scripts/test.ts --package <package>... [<Bun option>...]
 // Give an option its value with `=`; after `--package`, a word on its own is read as a package.
-import { existsSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, globSync, mkdtempDisposableSync, readFileSync, writeFileSync } from 'node:fs'
+import { availableParallelism, tmpdir } from 'node:os'
+import { join, sep } from 'node:path'
 
 const root = join(import.meta.dirname, '..')
 
@@ -20,8 +21,76 @@ export function testArguments(args: string[], hasTests: (folder: string) => bool
   return [...folders, ...rest.filter((arg) => arg.startsWith('-'))]
 }
 
+/** Keep Windows at two workers to limit build lock contention. */
+export function testParallelism(windows: boolean, cores: number): number {
+  const count = Number.isFinite(cores) ? Math.trunc(cores) : 2
+  return windows ? 2 : Math.min(4, Math.max(2, count))
+}
+
 /** These suites build the same games and contend for the same build locks, so Windows gives each a turn of its own. */
 const buildSuites = ['tests/scripts/preview.test.ts', 'tests/scripts/figure.test.ts']
+
+export const slowSuites: readonly string[] = [
+  'packages/core/tests/features/rollback/session.test.ts',
+  'packages/tools/tests/features/commands/packs.test.ts',
+  'packages/characters/tests/troupe.test.ts',
+  ...buildSuites,
+  'packages/characters/tests/outfit.test.ts',
+  'packages/characters/tests/template.test.ts',
+  'tests/scripts/prepare-base-figure-3d.test.ts',
+  'tests/no-content.test.ts',
+  'tests/scripts/publish-preview.test.ts',
+  'packages/world-builder/tests/environment.test.ts',
+]
+
+function priority(file: string): number {
+  const index = slowSuites.indexOf(file.replace(/^\.\//, ''))
+  return index < 0 ? 0 : slowSuites.length - index
+}
+
+const fileOrPatternOptions = new Set([
+  '-t',
+  '--test-name-pattern',
+  '--path-ignore-patterns',
+  '--preload',
+  '--reporter-outfile',
+  '--timings',
+])
+
+function isTestFile(arg: string, index: number, args: readonly string[]): boolean {
+  return !arg.startsWith('-') && arg.endsWith('.test.ts') && !fileOrPatternOptions.has(args[index - 1] ?? '')
+}
+
+/** Sort only file slots so an option stays beside its value. */
+export function orderTestFiles(files: readonly string[]): string[] {
+  const ordered = files.filter(isTestFile).toSorted((left, right) => priority(right) - priority(left))
+  let index = 0
+  return files.map((arg, position) => (isTestFile(arg, position, files) ? ordered[index++]! : arg))
+}
+
+function ignoredPaths(): string[] {
+  const configuration = Bun.TOML.parse(readFileSync(join(root, 'bunfig.toml'), 'utf8')) as {
+    test: { pathIgnorePatterns: string[] }
+  }
+  return configuration.test.pathIgnorePatterns
+}
+
+export function discoverTestFiles(): string[] {
+  return globSync('**/*.test.ts', { cwd: root, exclude: [...ignoredPaths(), '**/node_modules/**'] }).map(
+    (path) => './' + path.replaceAll(sep, '/'),
+  )
+}
+
+// Bun reorders parallel runs and gives unknown files priority. Give every file a weight, including ordinary tests.
+export function testTimings(paths: readonly string[]) {
+  const files = Object.fromEntries(paths.map((path) => [path.slice(2), 1 + priority(path) * 1000]))
+  return { version: 1, files }
+}
+
+/** Compiling messages and launching child processes can exceed Bun's 5s default on busy workers. */
+export function testTimeout(windows: boolean): string {
+  return windows ? '--timeout=30000' : '--timeout=15000'
+}
 
 /** The `bun test` runs for the arguments given, in order. Options go to every run. */
 export function testTurns(args: string[], windows: boolean): string[][] {
@@ -37,20 +106,29 @@ export function testTurns(args: string[], windows: boolean): string[][] {
 
 if (import.meta.main) {
   const windows = process.platform === 'win32'
-  // Compiling messages and launching child processes can exceed Bun's 5s default on Windows.
-  // Tests with their own deadlines keep them.
-  const timeout = windows ? ['--timeout=30000'] : []
+  const parallel = '--parallel=' + testParallelism(windows, availableParallelism())
 
   // The root holds `bunfig.toml`, so a package's own `test` script runs from there too.
   const run = async (args: string[]) => {
-    const tests = Bun.spawn([process.execPath, 'test', '--isolate', '--parallel=2', ...timeout, ...args], {
+    const paths = windows ? args : orderTestFiles(args.length ? args : discoverTestFiles())
+    const options = ['--isolate', parallel, testTimeout(windows)]
+    const schedule = !windows && paths.some(priority) && !paths.some((arg) => arg.startsWith('--timings'))
+    using directory = schedule ? mkdtempDisposableSync(join(tmpdir(), 'unit-tests-')) : undefined
+    if (directory) {
+      const timings = join(directory.path, 'timings.json')
+      // The selector can mix package folders with individual files.
+      const files = args.length ? discoverTestFiles() : paths
+      writeFileSync(timings, JSON.stringify(testTimings(files)))
+      options.push('--timings=' + timings)
+    }
+    const tests = Bun.spawn([process.execPath, 'test', ...options, ...paths], {
       cwd: root,
       env: { ...(windows ? { RAYON_NUM_THREADS: '4' } : {}), ...process.env, AUTOMATA_BUILT: '1' },
       stdin: 'inherit',
       stdout: 'inherit',
       stderr: 'inherit',
     })
-    return tests.exited
+    return await tests.exited
   }
 
   let args: string[]
@@ -73,10 +151,7 @@ if (import.meta.main) {
   if (!windows || args.length) process.exit(await runTurns(testTurns(args, windows)))
 
   // Command-line patterns replace Bun's configuration, so retain the browser and dependency exclusions.
-  const configuration = Bun.TOML.parse(await Bun.file(join(root, 'bunfig.toml')).text()) as {
-    test: { pathIgnorePatterns: string[] }
-  }
-  const alreadyRun = [...configuration.test.pathIgnorePatterns, ...buildSuites]
+  const alreadyRun = [...ignoredPaths(), ...buildSuites]
   const remaining = alreadyRun.map((path) => '--path-ignore-patterns=' + path)
   process.exit(await runTurns([...buildSuites.map((path) => ['./' + path]), remaining]))
 }

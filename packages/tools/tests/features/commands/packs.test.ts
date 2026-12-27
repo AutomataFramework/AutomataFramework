@@ -333,7 +333,7 @@ test('RST-21 environment build repairs missing, stale and edited files through C
   await damage('manifest.json')
   expect((await mcp(cwd, 'check_game')).error).toBe(false)
   expect((await cli(cwd, ['check'])).code).toBe(0)
-}, 30000)
+}, 60000)
 
 test('RST-2 figure limits and check are discovered together on the CLI and MCP', async () => {
   const cwd = game()
@@ -488,7 +488,7 @@ test('RST-37 author, record, bake and reject edited figures in a game', async ()
   expect((await mcp(cwd, 'figure_author')).error).toBe(false)
   writeFileSync(recipe, source.replace('"height": 164', '"height": 165'))
   expect((await cli(cwd, ['check'])).said).toContain('no longer matches')
-}, 60000)
+}, 120000)
 
 test('RST-2 and RST-83 prepare and check a model from both interfaces', async () => {
   const cwd = templateGame()

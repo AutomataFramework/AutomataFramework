@@ -347,6 +347,8 @@
     "OrbitSettings",
     "PassSettings",
     "PathFile3D",
+    "PhotoCamera",
+    "PhotoPush",
     "PhysicalMaterial",
     "Point2D",
     "Polygon2D",
@@ -433,6 +435,7 @@
     "figureKinds",
     "figureModelProblems",
     "fitPose",
+    "flyPhotoCamera",
     "forward",
     "giveFigures",
     "gradeData3D",
@@ -465,6 +468,7 @@
     "navigationObstacle",
     "nearestOnPath",
     "onSegment2D",
+    "openPhotoCamera",
     "openScene",
     "orbitCamera",
     "orbitShot",
@@ -516,6 +520,7 @@
     "sectorsSchema",
     "setAnimation3D",
     "setEffector3D",
+    "setPhotoCamera",
     "shapes",
     "shorterTurn",
     "shoulderShot",
@@ -2139,6 +2144,17 @@
   "@automataframework/world-builder/kinds": [
     "blueprint",
     "sectorsKinds"
+  ],
+  "@automataframework/world-builder/pictures": [
+    "Palette3D",
+    "convertPicture",
+    "dilateGutter",
+    "figureTriangleLimit",
+    "nearestColour",
+    "readPalette3D",
+    "resurrect64",
+    "uvCoverage",
+    "writePng"
   ],
   "@automataframework/world-builder/plan": [
     "Opening",

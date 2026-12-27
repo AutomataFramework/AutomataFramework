@@ -13,8 +13,37 @@ import { buildGraph } from '../../render-graph/execution/graph.ts'
 import type { RenderNode, FrameView3D } from '../../render-graph/types.ts'
 import type { FrameTargets, DrawList, Shot } from '../../draw/list.ts'
 import type { FrameHooks } from './listener.ts'
-import type { QualityLevel } from '@automataframework/core'
+import type { Projection, QualityLevel } from '@automataframework/core'
 import type { selectLook3D } from '../pipelines/select.ts'
+export function frameView(
+  { width, height }: { width: number; height: number },
+  draws: DrawList,
+  shot: Shot,
+  quality: QualityLevel,
+  milliseconds: number,
+  tick: number,
+  projection?: Projection,
+  photo = false,
+): FrameView3D {
+  return {
+    width,
+    height,
+    milliseconds,
+    tick,
+    tickProgress: 0,
+    photo,
+    fading: !!draws.faded.length,
+    draws,
+    quality,
+    camera: {
+      ...shot,
+      near: shot.near ?? 0.1,
+      far: shot.far ?? 400,
+      projection: projection ?? shot.projection ?? { type: 'perspective', fieldOfView: shot.fieldOfView ?? 50 },
+    },
+  }
+}
+
 export function graphView(
   owner: RenderOwner,
   extra: readonly RenderNode[],
@@ -192,31 +221,16 @@ export function graphView(
       draws: DrawList,
       shot: Shot,
       hooks: FrameHooks,
-      projection?: import('@automataframework/core').Projection,
+      projection?: Projection,
       compose?: (target: string) => void,
+      photo = false,
     ) {
       orthographic = (projection ?? shot.projection)?.type === 'orthographic'
       const materials = prepareMaterials(owner, draws)
       materialStencil = !!materials?.stencil
       try {
         resize(renderer.domElement.width, renderer.domElement.height)
-        const frame: FrameView3D = {
-          width: targets.width,
-          height: targets.height,
-          milliseconds: now(),
-          tick: frames++,
-          tickProgress: 0,
-          photo: false,
-          fading: !!draws.faded.length,
-          draws,
-          quality: level,
-          camera: {
-            ...shot,
-            near: shot.near ?? 0.1,
-            far: shot.far ?? 400,
-            projection: projection ?? shot.projection ?? { type: 'perspective', fieldOfView: shot.fieldOfView ?? 50 },
-          },
-        }
+        const frame = frameView(targets, draws, shot, level, now(), frames++, projection, photo)
         if (!secondary) selection.state()?.observe?.(frame)
         draws.faded.sort((a, b) => b.distance - a.distance || a.owner - b.owner)
         if (first) {

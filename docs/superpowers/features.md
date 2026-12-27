@@ -406,6 +406,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Journey | Test file | Test |
 | --- | --- | --- |
 | Use public package entries across package boundaries. | `tests/package-boundaries.test.ts` | "package source uses public entries across package boundaries" |
+| Map pictures to a palette, paint UV gutters and write PNGs with `@automataframework/world-builder/pictures` in a page. | `packages/world-builder/tests/architecture.test.ts` | "kinds and pictures load without Node, navcat or math" |
 | Register sector plans with `@automataframework/world-builder/kinds` in the browser. | `tests/package-boundaries.test.ts` | "the public sectors kinds entry has no transitive Node imports" |
 | Keep shared settings and grade data independent of both adapters. | `packages/3d/tests/architecture.test.ts` | "RST-45 shared settings and grade data have no shader or renderer dependencies" |
 | Wrap a built-in look with a game-side `FramePipeline3D`. | `packages/3d/tests/features/frame-pipeline/stage.test.ts` | "a game can wrap Plain without changing what the built-in look draws" |
@@ -444,6 +445,8 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Hide a garment and swap a belt with `layerMask`. | `packages/characters/tests/standalone.test.ts` | "RST-108 draw a default outfit, hide a layer and swap a belt" |
 | Expand indexed regions, copy live updates and free the region buffer. | `packages/3d/tests/features/figure-live/live.test.ts` | "RST-104 live region bytes follow indexed corners, copy updates and release their storage" |
 | Read manifest region bytes in mesh and splat draw order. | `packages/3d/tests/features/figure-live/live.test.ts` | 'RST-104 manifest regions follow ' + surface + ' geometry order' |
+| Read all five PNG row filters in baked RGBM lightmaps. | `packages/3d/tests/features/baked-light/atlas.test.ts` | "every baked region matches the original RGBA pixels in both readers" |
+| Preserve optional texture coordinates and covering layers on splats. | `packages/3d/tests/features/glb-write/regions.test.ts` | "optional splat atlas coordinates and covering layers preserve the original bytes when absent" |
 | Round-trip `_REGION` and primitive extras through mesh and splat files. | `packages/3d/tests/features/glb-write/regions.test.ts` | "RST-104 region bytes and primitive extras round trip through both readers" |
 | Reject malformed `_REGION` accessors. | `packages/3d/tests/features/glb-write/regions.test.ts` | "RST-104 reject invalid _REGION accessors on meshes and splats" |
 | Bake the region of the corner with the largest barycentric weight. | `packages/3d/tests/features/glb-write/regions.test.ts` | "RST-104 the heaviest vertex owns each splat on a reordered triangle" |

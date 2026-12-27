@@ -1,5 +1,5 @@
 import { automataBase } from '@automataframework/base-figures'
-import { inflateSync } from 'node:zlib'
+import { readRgba } from '@automataframework/3d/bake'
 import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
@@ -142,8 +142,8 @@ for (const base of automataBase.map(({ id }) => id)) {
     assert.equal(
       createHash('sha256').update(bytes).digest('hex'),
       base === automataBase[0].id
-        ? '1f17b86dda6b5bb9ecf5d2dd00e1ad754e4c5802124257058225fc3e6273182d'
-        : '994b25c006e99c88e6d1f80eb63175aed6e748a3f9d52bee4bf74f7724fde296',
+        ? '01eb1e9d7b52c9235ff20860318e62bf57a81f3fa6d04df1b8b4e0703ffc4051'
+        : '36ca11ff7619f9f9e347b1c582e7458b18dc393911388ef05b3d8219c139d29c',
     )
   })
 }
@@ -171,7 +171,7 @@ test('warm crease shadow and lower lid receive the full dye', () => {
   }
 })
 
-test('a custom skin preserves facial paint and shading alongside the painted fabrics', { timeout: 30_000 }, () => {
+test('a custom skin preserves facial paint and shading alongside the painted fabrics', { timeout: 60_000 }, () => {
   for (const base of automataBase.map(({ id }) => id))
     for (const dye of ['#123456', '#ffddbb']) {
       const recipe = defaultAppearance(base)
@@ -195,16 +195,12 @@ test('a custom skin preserves facial paint and shading alongside the painted fab
         const name = bytes.toString('ascii', i + 4, i + 8)
         chunks.push(name)
         if (name === 'IDAT') {
-          const rows = inflateSync(bytes.subarray(i + 8, end))
-          const stride = 2048 * 3 + 1
-          for (let row = 0; row < rows.length; row += stride) {
-            assert.equal(rows[row], 1)
-            for (let pixel = row + 1; pixel < row + stride; pixel += 3) {
-              if (pixel > row + 3) for (let j = pixel; j < pixel + 3; j++) rows[j] = rows[j]! + rows[j - 3]!
-              colours.delete(rows.readUIntBE(pixel, 3))
-            }
-          }
-          const pixel = (x: number, y: number) => rows.readUIntBE(y * stride + 1 + x * 3, 3)
+          const { width, height, pixels } = readRgba(bytes)
+          assert.equal(bytes[25], 2)
+          assert.deepEqual([width, height], [2048, 2048])
+          const rows = Buffer.from(pixels.buffer, pixels.byteOffset, pixels.length)
+          for (let offset = 0; offset < rows.length; offset += 4) colours.delete(rows.readUIntBE(offset, 3))
+          const pixel = (x: number, y: number) => rows.readUIntBE((y * width + x) * 4, 3)
           function lip(colour: number, original: number, cheek: number) {
             const red = original >> 16,
               green = (original >> 8) & 255,

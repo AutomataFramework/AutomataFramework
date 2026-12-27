@@ -16,7 +16,8 @@ For Mediabunny’s unmodified video encoder, the [published source](https://www.
 | [`math`](https://github.com/pmndrs/math) | 0.2.0 | MIT | `@pmndrs/klipp`, `world-builder` and `navcat` |
 | [`three`](https://github.com/mrdoob/three.js) | 0.188.0 | MIT | `core` (the `/render` entry only), `2d` and `3d` |
 | [`three-mesh-bvh`](https://github.com/gkjohnson/three-mesh-bvh) | 0.10.1 | MIT | `3d` |
-| [`fflate`](https://github.com/101arrowz/fflate) | 0.8.4 | MIT | `tools` (zip exports) |
+| [`fflate`](https://github.com/101arrowz/fflate) | 0.8.4 | MIT | `tools` (zip exports) and `world-builder` (baked pictures) |
+| [`meshoptimizer`](https://github.com/zeux/meshoptimizer) | 1.3.0 | MIT | `world-builder` (mesh levels) |
 | [`@clack/prompts`](https://www.npmjs.com/package/@clack/prompts) | 1.9.0 | MIT | `create-automata` |
 | [`@colyseus/core`](https://www.npmjs.com/package/@colyseus/core) | 0.18.30 | MIT | `rooms` |
 | [`@colyseus/sdk`](https://www.npmjs.com/package/@colyseus/sdk) | 0.18.10 | MIT | `shell` |
@@ -129,6 +130,32 @@ THE SOFTWARE.
 MIT License
 
 Copyright (c) 2026 Arjun Barrett
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## meshoptimizer 1.3.0
+
+```text
+MIT License
+
+Copyright (c) 2016-2026 Arseny Kapoulkine
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

@@ -274,9 +274,9 @@ Follow the [game and editor sequence](../queue.md#game-features-in-code-and-in-e
 | 18a | Pause play, frame a photo, apply filters and save or share it. | 2 | step 18 | #360 merged the shell input split. Draft #398 for the photo camera and filters is paused. Review the UI mockup first. |
 | 19 | Move a fixed camera along a rail. | 2 | step 18a | Draft #396 for rail cameras and scene validation is paused. |
 | 19-t | Blend nearby shots and cut between distant cameras. | 2 | step 18 | Camera director #400 is a paused draft. |
-| 20 | Run cutscenes and move actors along paths. | 2 | step 19 | M5 spec #364 and walker #380 merged. Draft #407 for cutscene runners is paused. |
-| 20-t | Run camera steps in sequences and return control after a shot. | 2 | step 19 | #369 merged six camera step checks and skip reporting. Camera settling #403 and runners #407 are paused drafts. |
-| 20-q | Require a fresh hold or confirmed tap to skip. | 2 | step 19 | #374 merged the skip guard. Review the prompt and ring before adding UI. |
+| 20 | Run cutscenes and move actors along paths. | 2 | step 19 | M5 spec #364 and walker #380 merged. `A-27` ported the cutscene runners (#407). |
+| 20-t | Run camera steps in sequences and return control after a shot. | 2 | step 19 | #369 merged six camera step checks and skip reporting. `A-27` ported camera direction (#400), camera settling (#403) and cutscene runners (#407). |
+| 20-q | Require a fresh hold or confirmed tap to skip. | 2 | step 19 | #374 merged the skip guard. After the `M4B.8c` review, get the owner’s approval of the mockup for the skip prompt and hold ring. Finish the Cutscenes & skip UI and polish, then run the final beautify pass before `M5.0`, the first npm publish (owner decision, 2026-12-27). |
 | 22-t | Light figures and scenery consistently across a frame. | 1 | step 20 (moved before step 21, owner 2026-12-18) | M6 spec #363 and retro area lighting #401 merged. Modern lighting #406 closed. Step 23 replaces area-mixed retro and modern rendering with one Vintage or Modern look per frame. |
 | 22-effects | Share light, material and particle settings between code and scene files. | 1 (the spec), then 2 | step 20 (moved before step 21, owner 2026-12-18) | #375 merged effects files and #379 merged scene lighting and link checks. Step 23 supersedes the closed particle replay PR #388. |
 | 21 | Build Lantern Yard as the playable public sample. | 1 | step 20 and Beautify (1g: 22-t and 22-effects) | #397 merged the sample package and #408 the animated keeper. The R5 rebuild supersedes closed gameplay PR #410 and camera fix #411, with prop clearance handled in R1-8. |
@@ -301,7 +301,7 @@ Each milestone stands up its target playable example route first, or alongside i
 
 ### M4 rendering after Gate A
 
-Spec A is complete (92/92 units) at `148a04d9eb193238f3d89bd6b4ad0d0c28ac805a`. Automated verification for Gate A passed. On 2026-12-27 the owner dropped the Gate A sign-off pause. Continue through `M4B` and stop there before `M5`.
+Spec A is complete (92/92 units) at `148a04d9eb193238f3d89bd6b4ad0d0c28ac805a`. Automated verification for Gate A passed. On 2026-12-27 the owner dropped the Gate A sign-off pause. The current unattended run stops after `M4B.8c` for the owner’s review.
 
 Follow [Spec A §10.5](specs/2026-12-22-framework-architectural-refactor-design.md#105-order-of-the-whole-roadmap-and-hand-off) after the refactor and before the M5 example rebuild.
 
@@ -311,7 +311,9 @@ Start with the [M4A.0 rendering spec](specs/2026-12-27-m4a0-flat-look-splats-sur
 
 The [M4A.1 and M4A.4 spec](specs/2026-12-27-m4a1-m4a4-characters-clips-cloth-seams-photo-compass-design.md) splits [34 units](specs/2026-12-27-m4a1-m4a4-characters-clips-cloth-seams-photo-compass-design.md#102-the-units-in-order) across `M4A.1a`–`M4A.1ad` and `M4A.4a`–`M4A.4d`. After `M4A.0p` adds the optional splat fields, `M4A.1f` fills `_ATLAS_UV` and `M4A.1aa` fills `_COVERED`. [Decisions D1–D16](specs/2026-12-27-m4a1-m4a4-characters-clips-cloth-seams-photo-compass-design.md#122-locked-decisions) are locked.
 
-The [M4B spec](specs/2026-12-27-m4b-tier3-atmosphere-reflections-world-systems-design.md) starts after all 55 units of Gate M4A merge. Its [54 units](specs/2026-12-27-m4b-tier3-atmosphere-reflections-world-systems-design.md#142-the-units-in-order) run from `M4B.0a` through `M4B.8c`. They cover Tier 3, Vintage pixel and painted light, Modern phases 2–8 and the outside bridge. [Decisions D1–D20](specs/2026-12-27-m4b-tier3-atmosphere-reflections-world-systems-design.md#152-locked-decisions) are locked. After `M4B.8c`, stop for the [owner’s review](specs/2026-12-27-m4b-tier3-atmosphere-reflections-world-systems-design.md#153-owed-at-the-stop) before `M5`.
+The [M4B spec](specs/2026-12-27-m4b-tier3-atmosphere-reflections-world-systems-design.md) starts after all 55 units of Gate M4A merge. Its [54 units](specs/2026-12-27-m4b-tier3-atmosphere-reflections-world-systems-design.md#142-the-units-in-order) run from `M4B.0a` through `M4B.8c`. They cover Tier 3, Vintage pixel and painted light, Modern phases 2–8 and the outside bridge. [Decisions D1–D20](specs/2026-12-27-m4b-tier3-atmosphere-reflections-world-systems-design.md#152-locked-decisions) are locked.
+
+After `M4B.8c`, stop for the [owner’s review](specs/2026-12-27-m4b-tier3-atmosphere-reflections-world-systems-design.md#153-owed-at-the-stop). On 2026-12-27 the owner placed the remaining Cutscenes & skip UI and polish (`20-q`) after that review. Run the final beautify pass next, before `M5.0` (first npm publish).
 
 | Work | Implementation | Status |
 |---|---|---|

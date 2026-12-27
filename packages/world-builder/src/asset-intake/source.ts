@@ -1,6 +1,6 @@
 import { local } from '../asset-settings/local.ts'
 export { local }
-import { bakeDigest } from '@automataframework/3d/bake'
+import { bakeDigest, readRgba } from '@automataframework/3d/bake'
 import { checkFigure, limits, measure } from '../asset-shape/budget.ts'
 import { simplify } from '../asset-shape/levels.ts'
 import { render } from '../asset-shape/render.ts'
@@ -139,6 +139,15 @@ export function write(
   writeFileSync(ledger, rows.join('\n') + '\n')
   return folder
 }
+function sameImpostor(saved: Buffer, baked: Uint8Array) {
+  const end = 45 + saved.readUInt32BE(33)
+  return (
+    saved.subarray(0, 33).equals(baked.subarray(0, 33)) &&
+    saved.toString('ascii', 37, 41) === 'IDAT' &&
+    saved.subarray(end).equals(baked.subarray(-12)) &&
+    isDeepStrictEqual(readRgba(saved), readRgba(baked))
+  )
+}
 /**
  * Checks model files and their preparation manifests.
  * @param cwd - Game project directory.
@@ -191,7 +200,14 @@ export function checkModels(cwd: string, listed = new Set<string>()): Problem[] 
         })
       )
         throw Error('Prepare every file under models.')
-      const { manifest: expected } = describe(options, sourceHash, readFileSync(output('model.glb')))
+      const { manifest: expected, files } = describe(options, sourceHash, readFileSync(output('model.glb')))
+      // A previous bake may encode the same impostor with different PNG filters. Its ledger still pins every byte.
+      for (const entry of expected.outputs) {
+        if (!entry.path.endsWith('.png')) continue
+        const saved = readFileSync(output(entry.path))
+        const digest = bakeDigest(saved)
+        if (entry.sha256 !== digest && sameImpostor(saved, files[entry.path]!)) entry.sha256 = digest
+      }
       if (!isDeepStrictEqual(m, JSON.parse(JSON.stringify(expected)))) throw Error(id + ' changed since preparation.')
       if (!readFileSync(local(cwd, 'SOURCE.md'), 'utf8').split('\n').includes(row(expected)))
         throw Error(id + ' needs its matching SOURCE.md row.')

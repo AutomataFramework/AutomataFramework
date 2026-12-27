@@ -1,0 +1,96 @@
+import { expect, test } from 'bun:test'
+import { createHash } from 'node:crypto'
+import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { crc32, deflateSync, inflateSync } from 'node:zlib'
+import { buildExamples, prepareCrate } from '../../../../../scripts/environment-examples.ts'
+import { readRgba } from '../../../src/bake/read.ts'
+import { readLightField } from '../../../src/light/field.ts'
+import { decode } from '../../../src/modern/baked-light/atlas.ts'
+
+function chunk(type: string, bytes: Buffer) {
+  const result = Buffer.alloc(12 + bytes.length)
+  result.writeUInt32BE(bytes.length)
+  result.write(type, 4)
+  bytes.copy(result, 8)
+  result.writeUInt32BE(crc32(result.subarray(4, -4)), result.length - 4)
+  return result
+}
+function picture(rows: number[][]) {
+  return Buffer.concat([
+    Buffer.from('89504e470d0a1a0a', 'hex'),
+    chunk('IHDR', Buffer.from([0, 0, 0, 2, 0, 0, 0, rows.length, 8, 6, 0, 0, 0])),
+    chunk('IDAT', deflateSync(Buffer.from(rows.flat()))),
+    chunk('IEND', Buffer.alloc(0)),
+  ])
+}
+
+const first = [10, 20, 30, 40, 50, 60, 70, 80]
+const second = [20, 10, 50, 60, 40, 80, 50, 70]
+const encoded = [
+  [0, ...second],
+  [1, 20, 10, 50, 60, 20, 70, 0, 10],
+  [2, 10, -10, 20, 20, -10, 20, -20, -10],
+  [3, 15, 0, 35, 40, 5, 45, -10, 0],
+  [4, 10, -10, 20, 20, -10, 20, -20, -10],
+]
+for (const [filter, row] of encoded.entries())
+  test('RGBM filter ' + filter + ' reconstructs both rows', async () => {
+    const start = [
+      [0, ...first],
+      [1, ...first.slice(0, 4), 40, 40, 40, 40],
+      [2, ...first],
+      [3, ...first.slice(0, 4), 45, 50, 55, 60],
+      [4, ...first.slice(0, 4), 40, 40, 40, 40],
+    ]
+    expect((await decode(picture([start[filter]!, row]))).bytes).toEqual(Uint8Array.from([...first, ...second]))
+  })
+
+test('filters can change between rows and unknown filters fail', async () => {
+  const mixed = picture(encoded)
+  expect((await decode(mixed)).bytes).toEqual(readRgba(mixed).pixels)
+  await expect(decode(picture([[5, ...first]]))).rejects.toThrow('Invalid RGBM filter')
+  expect(() => readRgba(picture([[5, ...first]]))).toThrow('invalid PNG filter')
+})
+
+async function checkAtlas(bytes: Uint8Array) {
+  const png = Buffer.from(bytes)
+  expect(png.toString('ascii', 12, 16)).toBe('IHDR')
+  expect(png[25]).toBe(6)
+  expect(png.toString('ascii', 37, 41)).toBe('IDAT')
+  const end = 41 + png.readUInt32BE(33)
+  expect(png.toString('ascii', end + 8, end + 12)).toBe('IEND')
+  expect(png.length).toBe(end + 16)
+  const { width, height, pixels } = readRgba(png)
+  expect(inflateSync(png.subarray(41, end))).toHaveLength((width * 4 + 1) * height)
+  const atlas = await decode(png)
+  expect([atlas.width, atlas.height]).toEqual([width, height])
+  expect(atlas.bytes).toEqual(pixels)
+  return pixels
+}
+
+test('every baked region matches the original RGBA pixels in both readers', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'atlases-'))
+  const packages = resolve(import.meta.dir, '../../../..')
+  try {
+    const games = join(root, 'packages')
+    const manifests = new Bun.Glob('examples-3d/*/public/automata.json').scanSync(packages)
+    for (const file of [...manifests, 'create-automata/template-3d/public/automata.json']) {
+      const source = resolve(packages, file, '..')
+      cpSync(source, resolve(games, file, '..'), { recursive: true, filter: (path) => path !== join(source, 'built') })
+    }
+    buildExamples({ packages: games, tests: () => undefined })
+    prepareCrate(join(root, 'props'))
+    const files = [...new Bun.Glob('**/light.bin').scanSync({ cwd: root, dot: true })]
+      .map((file) => file.replaceAll('\\', '/'))
+      .toSorted()
+    const maps = files.flatMap((file) => Object.values(readLightField(readFileSync(join(root, file))).lightmaps ?? {}))
+    expect(maps).toHaveLength(48)
+    const hash = createHash('sha256')
+    for (const pixels of await Promise.all(maps.map(checkAtlas))) hash.update(pixels)
+    expect(hash.digest('hex')).toBe('239eb1af2aff0e633198b45cceb72b925da7e52ed39ce170248f4cd7109c008f')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+}, 60000)

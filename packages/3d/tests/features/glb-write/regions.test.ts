@@ -94,3 +94,21 @@ test('RST-104 region-free bakes keep the original format 1 and 2 bytes', () => {
     expect(createHash('sha256').update(output).digest('hex')).toBe(digest)
   }
 })
+
+test('optional splat atlas coordinates and covering layers preserve the original bytes when absent', () => {
+  const original = writeStaticSplats(triangle)
+  expect(createHash('sha256').update(original).digest('hex')).toBe(
+    '74ed46bd70f3f9eb72c9d8176918bd93cba2e4750a852cdc312c0db5b168ae5b',
+  )
+  const atlasUV = new Float32Array([0, 1, 0.25, 0.75, 0.5, 0])
+  const covered = new Uint8Array([0, 7, 255])
+  for (const fields of [{}, { atlasUV }, { covered }, { atlasUV, covered }]) {
+    const bytes = writeStaticSplats({ ...triangle, ...fields })
+    const points = checked(readSplats('points', bytes)).splats[0]!
+    expect(points.atlasUV).toEqual(fields.atlasUV)
+    expect(points.covered).toEqual(fields.covered)
+    expect(points.regions).toEqual(regions)
+  }
+  expect(() => writeStaticSplats({ ...triangle, atlasUV: atlasUV.slice(1) })).toThrow(RangeError)
+  expect(() => writeStaticSplats({ ...triangle, covered: covered.slice(1) })).toThrow(RangeError)
+})

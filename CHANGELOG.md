@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M4A.0p - Smaller baked assets
+
+- The world builder compresses PNG rows and simplifies meshes with meshoptimizer. Both lightmap readers preserve the original RGBM pixels across all five PNG row filters.
+
+<!-- Public API: 75ea9dff647700d42a9f202a64442b2db60f57a08b943d9ec0265eeddb8d2459 -->
+
 ### M4A.4b - Headless compass
 
 - Use `compassPlaces`, `flatPlace` and `pinPlace` from `@automataframework/extensions/goals` to place goals, map pins and cardinal directions from a view's heading. Nearby marks share a place and `more` counts the others.
@@ -23,6 +29,10 @@
 - Size a shader array from a numeric program parameter with `ShaderInput.length`. The length is `base + each * min(value, most)`.
 
 <!-- Public API: 4793dbd8db94939cfc90ae0333f63a855712135cce9fa48ba1ab05c17b8f24fe -->
+
+### M4A.0h - Splat visibility at camera edges
+
+- Splats fade as they cross the near plane. Their projected size stays bounded at the edges of the view.
 
 ### M4A.4a - Camera facing without a renderer
 

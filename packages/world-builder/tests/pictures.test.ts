@@ -101,7 +101,7 @@ test('PNG contains only RGB image data with no alpha or metadata', () => {
   )
   expect(names).toEqual(['IHDR', 'IDAT', 'IEND'])
   expect([...data.IHDR!]).toEqual([0, 0, 0, 2, 0, 0, 0, 2, 8, 2, 0, 0, 0])
-  expect([...inflateSync(data.IDAT!)]).toEqual([1, 1, 2, 3, 5, 255, 6, 1, 7, 6, 5, 0, 0, 0])
+  expect([...inflateSync(data.IDAT!)]).toEqual([1, 1, 2, 3, 5, 255, 6, 4, 6, 4, 2, 0, 0, 252])
   expect(data.IEND!.length).toBe(0)
 })
 
@@ -113,17 +113,27 @@ test('indexed PNG validates its palette and writes only requested transparency',
   expect(data.IHDR![9]).toBe(3)
   expect([...data.PLTE!]).toEqual([...image.palette])
   expect([...data.tRNS!]).toEqual([0])
-  expect([...inflateSync(data.IDAT!)]).toEqual([1, 1, 255])
+  expect([...inflateSync(data.IDAT!)]).toEqual([0, 1, 0])
   expect(() => writePng({ ...image, indices: Uint8Array.of(2, 0) })).toThrow('palette')
 })
 
-test('fixed DEFLATE round trips literals, overlapping matches and distant repeats', () => {
+test('deterministic zlib round trips literals, overlapping matches and distant repeats', () => {
   const run = Buffer.alloc(65537, 253)
   const pattern = Buffer.from(Array.from({ length: 256 }, (_, index) => index))
   for (const bytes of [Buffer.alloc(0), pattern, run, Buffer.concat([pattern, run.subarray(0, 32512), pattern])]) {
     const stream = deflate(bytes)
-    expect(stream[2]! & 7).toBe(3)
+    expect(deflate(bytes)).toEqual(stream)
     expect(inflateSync(stream)).toEqual(bytes)
   }
   expect(deflate(run).length).toBeLessThan(1024)
+})
+
+test('RGBA picks the smallest signed residual sum per row and the lowest filter on a tie', () => {
+  const values = [0, 0, 0, 80, 80, 80, 79, 79, 79, 85, 75, 75, 43, 38, 0]
+  const pixels = Uint8Array.from(values.flatMap((value) => Array(4).fill(value)))
+  const { names, data } = readChunks(writePng({ width: 3, height: 5, pixels }, true))
+  expect(names).toEqual(['IHDR', 'IDAT', 'IEND'])
+  expect(data.IHDR![9]).toBe(6)
+  const rows = inflateSync(data.IDAT!)
+  expect(Array.from(rows.filter((_, index) => index % 13 === 0))).toEqual([0, 1, 4, 2, 3])
 })

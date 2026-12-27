@@ -1,6 +1,6 @@
 import { shaderInput, type ShaderInput } from '@automataframework/core/render'
 import type { InputValue, ShaderChoice, ShaderNode, ShaderSource } from '@automataframework/core/render'
-import type { NodeContext, RenderNode } from './types.ts'
+import type { NodeContext, RenderNode } from '../types.ts'
 
 type Binding = InputValue | string | ((context: NodeContext) => ShaderNode)
 export type Screen = {

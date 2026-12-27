@@ -1,11 +1,12 @@
+import { clamp } from '@automataframework/core'
 import { materialReference, fraction, mix, smooth } from './vintage-material.ts'
 
 export const modes = [
-  { scale: 1, hybrid: false, bloom: 0, edges: 0, sharpen: 0.7 },
-  { scale: 1, hybrid: false, bloom: -1, edges: 1 },
-  { scale: 2, hybrid: false, bloom: 0, edges: 0 },
-  { scale: 3, hybrid: true, bloom: 0, edges: 1 },
-  { scale: 8, hybrid: true, bloom: 1, edges: 1 },
+  { scale: 1, bloom: 0, edges: 0, sharpen: 0.7 },
+  { scale: 1, bloom: -1, edges: 1 },
+  { scale: 2, bloom: 0, edges: 0 },
+  { scale: 3, bloom: 0, edges: 1 },
+  { scale: 8, bloom: 1, edges: 1 },
 ]
 export const width = 5,
   height = 4
@@ -17,27 +18,10 @@ export const pixels = Array.from({ length: width * height }, (_, i) => ({
   depth: i % 4 === 2 ? 0.8 : 0.3,
 }))
 
-function modulation(base: number[], x: number, y: number, pitch: number) {
-  const phase = (value: number) => 6.2831853 * fraction(value / Math.max(3, pitch) - 0.5)
-  const a = Math.cos(phase(x)),
-    b = Math.cos(phase(y)),
-    fine = smooth(4.35, 7.4, pitch)
-  const opening = (c: number) =>
-    c - 0.47 * fine * (2 * c * c - 1) + 0.17 * smooth(6.4, 9.1, pitch) * c * (4 * c * c - 3)
-  const luma = 0.25 * base[0]! + 0.65 * base[1]! + 0.1 * base[2]!
-  const mask = 0.09 * opening(a) + 0.14 * (1.52 - 1.21 * smooth(0.08, 0.93, luma)) * opening(b)
-  const wing = 0.866 * Math.sin(phase(x)) * (1 - 0.45 * fine * a)
-  return base.map((value, i) => {
-    const stripes = [-0.5 * a - wing, a, -0.5 * a + wing]
-    const high = mask + 0.13 * stripes[i]! * smooth(2.8, 6.1, pitch)
-    return value + mix(0.065 * a + 0.17 * b, high, smooth(2.15, 3.6, pitch)) * value * (1 - value)
-  })
-}
-const pixel = (x: number, y: number) =>
-  pixels[Math.max(0, Math.min(height - 1, y)) * width + Math.max(0, Math.min(width - 1, x))]!
+const pixel = (x: number, y: number) => pixels[clamp(y, 0, height - 1) * width + clamp(x, 0, width - 1)]!
 function native(x: number, y: number, edges: number) {
-  x = Math.min(width - 1, Math.max(0, x))
-  y = Math.min(height - 1, Math.max(0, y))
+  x = clamp(x, 0, width - 1)
+  y = clamp(y, 0, height - 1)
   const { colour, depth, owner } = pixel(x, y)
   const alpha = colour[3]! / 255
   const outline =
@@ -72,14 +56,12 @@ function halo(x: number, y: number) {
   return sum
 }
 
-export function screenReference({ scale, edges, bloom, hybrid, sharpen = 0 }: (typeof modes)[number]) {
-  const transition = (t: number, edge: number) =>
-    hybrid ? mix(t, smooth(edge, 1 - edge, t), smooth(0.76, 2.55, scale)) : t
+export function screenReference({ scale, edges, bloom, sharpen = 0 }: (typeof modes)[number]) {
   function composite(x: number, y: number) {
     const u = Math.floor(x - 0.5),
       v = Math.floor(y - 0.5)
-    const across = transition(fraction(x - 0.5), 0.15),
-      down = transition(fraction(y - 0.5), 0.19)
+    const across = fraction(x - 0.5),
+      down = fraction(y - 0.5)
     return sky.map((_, i) => {
       const row = (j: number) => mix(native(u, j, edges)[i]!, native(u + 1, j, edges)[i]!, across)
       return mix(row(v), row(v + 1), down)
@@ -89,12 +71,6 @@ export function screenReference({ scale, edges, bloom, hybrid, sharpen = 0 }: (t
     const x = ((index % (width * scale)) + 0.5) / scale,
       y = (Math.floor(index / (width * scale)) + 0.5) / scale
     const base = bloom < 0 ? native(Math.floor(x), Math.floor(y), edges) : composite(x, y)
-    if (hybrid) {
-      const field = Math.max(Math.abs((x * 2) / width - 1), Math.abs((y * 2) / height - 1))
-      const rim = 0.16 * smooth(0.51, 1, field) * smooth(1.9, 4.5, scale)
-      base[0] = mix(base[0]!, composite(x - 0.3, y)[0]!, rim)
-      base[2] = mix(base[2]!, composite(x + 0.3, y)[2]!, rim)
-    }
     if (bloom > 0)
       halo(x, y).forEach((value, i) => {
         base[i]! += value * (1 - base[i]!)
@@ -109,8 +85,7 @@ export function screenReference({ scale, edges, bloom, hybrid, sharpen = 0 }: (t
         base[channel] = original + Math.max(0, (centre + weight * sum) / (1 + 4 * weight)) - centre
       })
     }
-    const toned = base.map((value) => Math.min(1, Math.max(0, value)))
-    const colour = hybrid ? modulation(toned, x * scale, y * scale, scale) : toned
+    const colour = base.map((value) => clamp(value, 0, 1))
     return [...colour.map((c) => Math.round(c * 255)), 255]
   }).flat()
 }

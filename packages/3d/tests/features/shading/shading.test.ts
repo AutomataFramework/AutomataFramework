@@ -123,7 +123,7 @@ test('S30 warms only the shading variants named by the game', async () => {
   }
 })
 
-test('K-59 preserves the 22 preset files and every A-24d program hash', () => {
+test('K-59 preserves the 22 preset files and every retained A-24d program hash', () => {
   const folder = 'packages/3d/presets/materials/'
   const names = readdirSync(folder)
     .filter((name) => name.endsWith('.json'))
@@ -136,22 +136,24 @@ test('K-59 preserves the 22 preset files and every A-24d program hash', () => {
   const inherited = records.filter(
     (row) => !/ \| palette snap \|| \| quad owners \||ORTHOGRAPHIC| \| quadCard \| .*?(HAZE|DEPTH) \|/.test(row),
   )
-  expect(inherited).toHaveLength(513)
+  // M4A.0c retires two display variants on each backend in all three generations.
+  expect(inherited.filter((row) => row.includes(' | vintage screen | '))).toHaveLength(4)
+  expect(inherited).toHaveLength(509)
   expect(createHash('sha256').update(inherited.join('\n')).digest('hex')).toBe(
-    '724a4f5c32f0a6c23fd8644a927495d3e56915040d9a81161f06683e5c98a594',
+    'b1b7666836531a31486803ea47a4c10005ac38ad7ae9d4c3210544abf4366197',
   )
   const previous = inherited.filter((row) => !/ \| (plain|vintage|modern) sprite \| /.test(row))
-  expect(previous).toHaveLength(401)
+  expect(previous).toHaveLength(397)
   expect(createHash('sha256').update(previous.join('\n')).digest('hex')).toBe(
-    '767748fc76fde5082b8dda29f0b19dfcb748c922308b5a2be03b60097a95e277',
+    '5a3aafa06931973c9641e25d4fa94bff9c45d5004922783a5faff2c7f2d041e9',
   )
   const added = previous.filter((row) => row.includes(' | quadCard | CUTOUT |'))
   expect(added).toHaveLength(4)
   const old = previous
     .filter((row) => !added.includes(row) && !/UNLIT|RAW|INSTANCES/.test(row))
     .map((row) => row.replace(' | quadCard | ', ' | sprite card 2D | '))
-  expect(old).toHaveLength(245)
+  expect(old).toHaveLength(241)
   expect(createHash('sha256').update(old.join('\n')).digest('hex')).toBe(
-    '4c12e4de7452d26ec49b7f46a69991936486f51e51d7f707a183ce165860d2a3',
+    '351a4a8c96c03321aac7229ae9448fbb4e21b2c95ab89eea48da960977c84c83',
   )
 })

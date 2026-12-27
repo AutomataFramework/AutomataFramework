@@ -1,12 +1,12 @@
-import { finishSolids } from '../material-draw/instances.ts'
-import { withStencil } from './order/stencil.ts'
-import { attachment } from '../geometry/attachment.ts'
+import { finishSolids } from '../../material-draw/instances.ts'
+import { withStencil } from '../order/stencil.ts'
+import { attachment } from '../../geometry/attachment.ts'
 import { Color, Vector4, type Scene, type Camera, type RenderTarget } from 'three/webgpu'
 import { texture } from 'three/tsl'
 import type { RenderOwner } from '@automataframework/core/render'
-import { batchPass } from '../figure-draw/render/pass.ts'
-import { viewCamera } from './geometry/camera.ts'
-import type { FrameView3D, ScenePass } from './types.ts'
+import { batchPass } from '../../figure-draw/render/pass.ts'
+import { viewCamera } from '../geometry/camera.ts'
+import type { FrameView3D, ScenePass } from '../types.ts'
 
 export const afterSolid = attachment<FrameView3D, () => void>()
 function draw(
@@ -44,7 +44,7 @@ function draw(
 export function scenePass(
   owner: RenderOwner,
   pass: ScenePass,
-  stencil?: import('../materials/material.ts').StencilState,
+  stencil?: import('../../materials/material.ts').StencilState,
 ) {
   const { renderer, targets } = owner
   const { outputs = [], into, clear, colour = 'colour', depth = 'depth' } = pass

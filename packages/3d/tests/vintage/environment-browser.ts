@@ -115,7 +115,6 @@ async function environment() {
 Object.assign(window, { environment })
 export type Environment = typeof environment
 
-// A sky-only frame isolates display modulation from geometry and texture detail.
 export async function skyScreen(width: number, height: number) {
   const canvas = document.createElement('canvas')
   const backend = await openFixture(canvas)
@@ -123,42 +122,24 @@ export async function skyScreen(width: number, height: number) {
   copy.width = width
   copy.height = height
   const context = copy.getContext('2d')!
-  function render(hybridScreen: boolean) {
-    const look = fixtureLook({ hybridScreen, bloom: false })
-    look.open(backend, { meshes: [] })
-    look.resize(width, height)
-    const projection = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1])
-    const solid = { background: [0, 0, 0, 1], draws: [], program: { pass: 'mesh' as const } }
-    look.draw(
-      { projection, solid, faded: [] },
-      { position3D: { x: 0, y: 0, z: 1 }, target3D: { x: 0, y: 0, z: 0 } },
-      { postSolid() {}, beforePresent() {} },
-    )
-    context.drawImage(canvas, 0, 0)
-    look.close()
-    return context.getImageData(0, 0, width, height).data
-  }
-  const plain = render(false)
-  const hybrid = render(true)
+  const look = fixtureLook({ bloom: false })
+  look.open(backend, { meshes: [] })
+  look.resize(width, height)
+  const projection = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1])
+  const solid = { background: [0, 0, 0, 1], draws: [], program: { pass: 'mesh' as const } }
+  look.draw(
+    { projection, solid, faded: [] },
+    { position3D: { x: 0, y: 0, z: 1 }, target3D: { x: 0, y: 0, z: 0 } },
+    { postSolid() {}, beforePresent() {} },
+  )
+  context.drawImage(canvas, 0, 0)
+  look.close()
   const kind = backend.native().kind
   backend.release()
-  // Compare local averages over whole three-pixel periods along the top border.
-  let tint = 0,
-    change = 0,
-    drift = 0
-  for (let x = 0; x + 24 <= width; x += 24) {
-    const sums = [0, 0, 0]
-    for (let y = 0; y < 12; y++)
-      for (let column = x; column < x + 24; column++)
-        for (let channel = 0; channel < 3; channel++) {
-          const index = (y * width + column) * 4 + channel
-          const difference = hybrid[index]! - plain[index]!
-          change += Math.abs(difference)
-          sums[channel]! += difference
-        }
-    tint = Math.max(tint, Math.abs(sums[1]! - (sums[0]! + sums[2]!) / 2) / 288)
-    drift = Math.max(drift, ...sums.map((value) => Math.abs(value) / 288))
-  }
-  return { kind, tint, drift, change: change / (width * 36) }
+  const pixels = new Uint32Array(context.getImageData(0, 0, width, height).data.buffer)
+  let nonUniformRows = 0
+  for (let start = 0; start < pixels.length; start += width)
+    if (pixels.subarray(start, start + width).some((pixel) => pixel !== pixels[start])) nonUniformRows++
+  return { kind, nonUniformRows, gradient: pixels[0] !== pixels.at(-1) }
 }
 Object.assign(window, { skyScreen })

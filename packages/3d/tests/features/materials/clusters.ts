@@ -2,9 +2,9 @@ import { Mesh, MeshLambertNodeMaterial, PlaneGeometry, Scene } from 'three/webgp
 import { dot, int, positionWorld, texture, uint, vec3 } from 'three/tsl'
 import { withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
 import { recordAt } from '../../../src/shaders/shared/records.ts'
-import { clusters } from '../../../src/render-graph/modern/lighting.ts'
-import { clusteredCandidate, clusterLamp } from '../../../src/render-graph/modern/clustered.ts'
-import { createRenderGraph3D } from '../../../src/render-graph/graph.ts'
+import { clusters } from '../../../src/render-graph/modern/lighting/lighting.ts'
+import { clusteredCandidate, clusterLamp } from '../../../src/render-graph/modern/lighting/clustered.ts'
+import { createRenderGraph3D } from '../../../src/render-graph/execution/graph.ts'
 import type { Light } from '../../../src/materials/light.ts'
 import { frame } from '../render-graph/frame.ts'
 

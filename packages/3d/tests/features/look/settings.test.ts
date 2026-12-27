@@ -10,6 +10,7 @@ import {
   type LookChanges,
 } from '../../../src/index.ts'
 import { contentValue, writeContent } from '@automataframework/core'
+import { lookNotes } from '../../../src/scene.ts'
 import { grades } from '../../modern/presets.ts'
 test('RST-112 frozen looks keep independent controls across a lighting change', () => {
   for (const name of ['vintage', 'modern'] as const) {
@@ -24,7 +25,6 @@ test('RST-112 frozen looks keep independent controls across a lighting change', 
     edges: true,
   })
   expect(lookSettings(night, { lighting: 'physical' })).toEqual({ ...night, lighting: 'physical' })
-  expect(lookSettings('modern', { hybridScreen: true }).hybridScreen).toBe(true)
   for (const [key, value] of Object.entries({
     shadowCascades: 2,
     mood: 'late',
@@ -52,6 +52,22 @@ test('RST-112 frozen looks keep independent controls across a lighting change', 
     ).toThrow(name)
   }
 })
+test('old look files drop the retired display setting and report it once', () => {
+  const removedScreen = ['hy', 'bridScreen'].join('')
+  const legacy = { format: 1, kind: 'look3D', id: 'custom', preset: 'vintage', mood: 'night' }
+  for (const original of [legacy, lookPresets.vintage, lookPresets.modern]) {
+    for (const enabled of [false, true]) {
+      const file = Object.freeze({ ...original, [removedScreen]: enabled })
+      const loaded = contentValue(lookKind, file)
+      expect(loaded).toEqual(contentValue(lookKind, original))
+      expect(writeContent(lookKind, loaded)).not.toContain(removedScreen)
+      expect(lookNotes(file)).toEqual([...lookNotes(original), removedScreen + ' was removed.'])
+      expect(() => contentValue(lookKind, { ...file, otherScreen: true })).toThrow()
+    }
+  }
+  expect(() => lookSettings('vintage', { [removedScreen]: true } as LookChanges)).toThrow(removedScreen)
+})
+
 test('format one imports the old mood in its lighting set and writes only changed cells', () => {
   for (const preset of ['modern', 'vintage']) {
     const file = {

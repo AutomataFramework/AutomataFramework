@@ -1,5 +1,5 @@
 import type { LookSettings, PassSettings } from '../appearance/types.ts'
-import { look as lookKind } from './appearance-settings.ts'
+import { look as lookKind, removedScreen } from '../appearance/schema.ts'
 
 export function passNotes3D(look: LookSettings, passes: PassSettings, defaults?: PassSettings) {
   const unread: string[] = []
@@ -12,7 +12,7 @@ export function passNotes3D(look: LookSettings, passes: PassSettings, defaults?:
     if (passes.refraction) omitted.refraction = { node: 'clear-and-water', input: 'shadows' }
     unread.push('jitter', 'splatSky', 'toneMap')
   } else if (look.lighting === 'physical') {
-    unread.push('edges', 'ditherFades', 'hybridScreen')
+    unread.push('edges', 'ditherFades')
     if (!passes.refraction) unread.push('caustics', 'waves')
     if (passes.ambientOcclusion === 'off') unread.push('specularOcclusion')
     if (passes.antiAliasing !== 'temporal') unread.push('jitter')
@@ -35,7 +35,7 @@ export function passNotes3D(look: LookSettings, passes: PassSettings, defaults?:
  * @param raw - Unparsed look settings.
  */
 export function lookNotes(raw: unknown) {
-  const result = lookKind.schema.safeParse(raw)
+  const result = lookKind.schema.safeParse(lookKind.fromLegacy!(raw))
   if (!result.success) return []
   const look = result.data
   const file = raw as Partial<LookSettings>
@@ -58,5 +58,6 @@ export function lookNotes(raw: unknown) {
       if (unread.includes(key)) notes.add(path + ' is unread.')
     }
   }
+  if (Object.hasOwn(file, removedScreen)) notes.add(removedScreen + ' was removed.')
   return [...notes]
 }

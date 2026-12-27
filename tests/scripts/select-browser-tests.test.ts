@@ -587,6 +587,8 @@ describe('the 3D packages are left out of CI (owner, 2026-12-23)', () => {
     expect(manifest.pairs).toContain('[small-phone] › extensions/tests/features/compass/facing.spec.ts')
     expect(manifest.pairs).toContain('[small-phone] › extensions/tests/journeys/tempo.spec.ts')
     expect(manifest.pairs).toContain('[small-phone] › tools/tests/journeys/export.spec.ts')
+    for (const profile of ['small-phone', 'tablet', 'computer', 'phone-webkit'])
+      expect(manifest.pairs).toContain(`[${profile}] › shell/tests/journeys/credits.spec.ts`)
     for (const profile of ['small-phone', 'tablet'])
       expect(manifest.pairs).toContain(`[${profile}] › world-builder/tests/clip-import/engines.spec.ts`)
     expect(manifest.pairs).toContain('[small-phone] › shell/tests/features/mixdown/mixdown.spec.ts')

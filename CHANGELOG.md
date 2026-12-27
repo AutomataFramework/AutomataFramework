@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M4A.1w - Keep clip credits with exported games
+
+- Web and itch exports include the licence notices for the clips they ship. The credits screen shows the authors after the game's own credits. `automata check` reports incomplete CC-BY-4.0 credits.
+
+<!-- Public API: be156643609b3692ff07b82a37b4392c421bf9e396b61abf06c7e1cff66ae7f8 -->
+
 ### RL-4 - Grounded sprite shadows
 
 - Add `groundShadow2D` to a sprite, clip or group to pin its shadow to the floor. For hand drawing, call `drawGroundShadow2D` after the floor and before the figure. Overlapping shadows in one plane and order keep the stronger shade.

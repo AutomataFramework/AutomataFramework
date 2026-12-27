@@ -5,6 +5,8 @@
   "2d/tests/features/frame-count/frame-count.spec.ts / with real frames the count is a whole number of frames a second and the lowest is never above it",
   "2d/tests/features/run/composition.spec.ts / A-25i groups fade once and water mirrors the copy before later draws on webgl2",
   "2d/tests/features/run/composition.spec.ts / A-25i groups fade once and water mirrors the copy before later draws on webgpu",
+  "2d/tests/features/run/ground-shadow.spec.ts / RL-4 a flat editor pane picks through a ground shadow on webgl2",
+  "2d/tests/features/run/ground-shadow.spec.ts / RL-4 a flat editor pane picks through a ground shadow on webgpu",
   "2d/tests/features/run/ground-shadow.spec.ts / RL-4 a moving light gives stable shadow pixels over 600 frames on webgl2",
   "2d/tests/features/run/ground-shadow.spec.ts / RL-4 a moving light gives stable shadow pixels over 600 frames on webgpu",
   "2d/tests/features/run/ground-shadow.spec.ts / RL-4 a slot keeps the stronger shadow in either draw order on webgl2",

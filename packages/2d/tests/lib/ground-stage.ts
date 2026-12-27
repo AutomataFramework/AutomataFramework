@@ -1,7 +1,8 @@
 import { pickViews, step, type Renderer } from '@automataframework/core'
-import { drawSprite2D, type Scene2D } from '../../src/index.ts'
+import { drawSprite2D, editorModule2D, type Scene2D } from '../../src/index.ts'
 import { picture } from '../../../../examples/cellar/art.ts'
 import { drawGroundShadow2D, drawLight2D, lightReport2D } from '../../src/light/index.ts'
+import { drawPane, paneHits } from './ground-pane.ts'
 import { stage, pillar, torch } from './radial-stage.ts'
 import type { Api } from '../../../core/tests/lib/shader-fixture.ts'
 
@@ -65,6 +66,12 @@ const scene: Scene2D = {
     { id: 'sun', components: { light2D: sun } },
   ],
 }
+export async function editorPicks(api: Api) {
+  using game = await stage(api, 96, 96, true, true, undefined, editorModule2D(), images())
+  const image = await game.frame(drawPane)
+  return { ...(await paneHits(game.renderer)), shade: pixel(image, 40, 56) }
+}
+
 export async function orderPictures(api: Api) {
   using game = await yard(api, scene)
   const image = await game.frame(() => {})

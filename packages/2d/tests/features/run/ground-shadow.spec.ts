@@ -39,6 +39,14 @@ for (const api of ['webgpu', 'webgl2'] as const) {
     expect(result.slots).toEqual([166, 166, 166, 166, 255])
     expect(result.lowered).toEqual([{ setting: '0', reason: 'ground shadow slots' }])
   })
+  test('RL-4 a flat editor pane picks through a ground shadow on ' + api, async ({ page }) => {
+    const errors = await openRenderPage(page, new URL('../../lib/ground-stage.ts', import.meta.url))
+    const result = await run<Stage, 'editorPicks'>(page, 'editorPicks', api)
+    expect(errors).toEqual([])
+    expect(result.shade).toEqual([166, 166, 166, 255])
+    expect(result.floor).toBe('17')
+    expect(result.empty).toBeUndefined()
+  })
   test('RL-4 scene and hand floors precede a flipped sprite or grouped picture on ' + api, async ({ page }) => {
     const errors = await openRenderPage(page, new URL('../../lib/ground-stage.ts', import.meta.url))
     const result = await run<Stage, 'orderPictures'>(page, 'orderPictures', api)

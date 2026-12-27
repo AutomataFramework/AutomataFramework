@@ -62,6 +62,7 @@ export function open(
     )
     if (level !== quality) destroy()
     if (cards.step === step) cards.step = other
+    view = previous?.(game) ?? game
     if (!live.composed && selection.drawn.length && (selection.slots.length || hasReceiver(live))) {
       level = quality
       pass ??= lightPass(live, caps)
@@ -69,7 +70,6 @@ export function open(
       other = cards.step
       cards.step = step
     }
-    view = previous?.(game) ?? game
     return view
   }
   return {

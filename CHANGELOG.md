@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### M4A.0a - Trait schemas and read-only resource IDs
+
+- `Trait` now defaults to the full component schema. Use `Trait<{ health: number }>` when a component has a known field.
+- A `ResourceUID` read from nested content keeps its brand and can be passed directly to a function that takes a string.
+
+<!-- Public API: 2dff9da45c0927f9efb3875b4a91842ffeb694882dc0835bfa12aa57f82a3188 -->
+
 ### M4A.0c - Vintage display scaling
 
 - Remove `hybridScreen` from `LookSettings` and `VintageSettings`. Old look files still load. The project check reports the removed field once and saving the look drops it.

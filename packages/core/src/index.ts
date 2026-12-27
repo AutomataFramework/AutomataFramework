@@ -108,7 +108,7 @@ export { findSubject, placeSubject } from './subjects/find.ts'
 export { entitiesOf, entityCounts, restore, snapshot } from './snapshot/snapshot.ts'
 export type { Entities } from './snapshot/snapshot.ts'
 // The ECS types a game's code names, so it needs no import of its own from Koota.
-export type { Entity, Trait, World } from 'koota'
+export type { Entity, World } from 'koota'
 export { rulesSchema }
 export type { Ticking } from './numbers/timers.ts'
 export {
@@ -445,7 +445,7 @@ export type {
   SceneState,
 } from './engine/types.ts'
 export type { ScheduleName, TickPhase } from './schedule/compile.ts'
-export type { NamedTrait, TraitDefinition, RelationDefinition } from './world/traits.ts'
+export type { Trait, NamedTrait, TraitDefinition, RelationDefinition } from './world/traits.ts'
 export {
   gameStore,
   simulationOf,

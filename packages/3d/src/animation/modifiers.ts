@@ -40,6 +40,9 @@ export function modifierLayer(
       return vector(socketInPose(simulation, entity, target.socket, matrices))
     }
     const context = {
+      simulation,
+      entity,
+      rig,
       frame,
       local,
       model: () => poseFrame(local, rig, compose({ x: 0, y: 0, z: 0 })),

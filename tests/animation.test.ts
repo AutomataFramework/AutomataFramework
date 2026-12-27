@@ -296,7 +296,7 @@ const reach = {
   pole: { position3D: { x: 0, y: 1, z: 2 } },
 } as const
 const other = { ...reach, id: 'right', target: { position3D: { x: 1, y: 1, z: 0 } } }
-async function runPose(modifiers: readonly SkeletonModifier[], mix = false, rate = 1) {
+async function runPose(modifiers: readonly SkeletonModifier[], mix = false, rate = 1, withSource = false) {
   const { plan } = await createEngine()
     .add(module3D({ looks: [plainLook()] }))
     .traits(position3D)
@@ -323,7 +323,21 @@ async function runPose(modifiers: readonly SkeletonModifier[], mix = false, rate
   const sockets = [
     { id: 'goal', joint: 'hips', position3D: { x: 2, y: 2, z: 0 }, rotation3D: { x: 0, y: 0, z: 0, w: 1 } },
   ]
-  giveFigures(new Map([['bendy', { ...figure, clips, sockets }]]), hostOf(simulation.state))
+  const figures = new Map([['bendy', { ...figure, clips, sockets }]])
+  if (withSource) {
+    const source = { ...figure, id: 'keeper', model: 'guide', clips, sockets }
+    figures.set(source.id, source)
+  }
+  giveFigures(figures, hostOf(simulation.state))
+  if (withSource) {
+    const guide = spawnFigure(simulation.entities, 'keeper', { position3D: { x: 10, y: 0, z: 0 } })
+    playClip3D(simulation.entities, guide, 'slow')
+    stepFigures(simulation.entities, () => [
+      (local) => {
+        local.rotations.splice(12, 4, 0, 0, 1, 0)
+      },
+    ])
+  }
   simulation.spawn(subjectName({ name: 'goal' }), position3D(other.target.position3D))
   const actor = spawnFigure(simulation.entities, 'bendy')
   playAnimation3D(simulation, actor, 'gesture')
@@ -386,6 +400,19 @@ test('A-28a replays the two-bone animation with its original state and matrix ha
   const result = await runPose([reach])
   expect(result.hash).toBe('16d969be64c9d6a7')
   expect(Bun.hash(JSON.stringify(result.pose.matrices))).toBe(17488026233076221690n)
+})
+
+test('retarget blends a live figure by id or model and replays to its recorded hash', async () => {
+  const follow = { type: 'retarget', id: 'follow', from: 'keeper', weight: 'rate' } as const
+  const replay = (weight: number, from = 'keeper') => runPose([{ ...follow, from }], false, weight, true)
+  const full = await replay(1)
+  const half = await replay(0.5, 'guide')
+  const start = await replay(0)
+  expect(full.pose.hand[0]).toBeCloseTo(4.5)
+  expect(half.pose.hand[0]).toBeCloseTo(1.5)
+  expect(start.pose).toEqual(await pose([]))
+  expect((await replay(1)).hash).toBe(full.hash)
+  expect(full.hash).toBe('fd18cbb022baf857')
 })
 
 async function trackRun(spatial: boolean, fps: number) {

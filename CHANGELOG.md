@@ -7,7 +7,14 @@
 - Set `lineScale` per quality level and use `lineDistance` to change the grid between two camera distances. Read the current count from `FrameView3D.lines`. Custom frame producers supply zero for a look without a grid.
 - Rename custom filters called `pixel`. The name is reserved and entries with that name draw nothing.
 
-<!-- Public API: 34f32cdbd8dcb10ffa043dc6175929e9f6cb76fec38839b900199f8a9070aa95 -->
+<!-- Public API: cf62b6c129403fc5b8de6c57385e6928dee0ece1ed4f976ef0d71279c561baff -->
+
+### M4A.1t - Transfer motion between rigs
+
+- Call `alignRigs` once for a pair of skeletons and pass the result to `fitPose` for each frame. Both are available from `@automataframework/3d/scene`.
+- Set `retarget.from` to a figure or model ID to follow the first other posed figure that matches. Its latest pose influences mapped joints and hip travel according to `weight`. The result enters saves and replay hashes.
+
+<!-- Public API: a95533d9c63e6df40f0b42d55a1b6dfa2e610d1d3e65037df5da7fd104221edf -->
 
 ### M4A.0d - One lamp for both looks
 

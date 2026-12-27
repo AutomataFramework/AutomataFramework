@@ -9,6 +9,7 @@ const allowed = new Set([
   'lightShader2D',
   'LightModuleOptions2D',
   'lightModule2D',
+  'tilemapNotes2D',
   'LightQuality2D',
   'lightQualityPresets2D',
   'setLightQuality2D',
@@ -29,6 +30,7 @@ const allowed = new Set([
 
 const candidates = [
   '([a-z0-9_]*(light|shadow|occluder|atmosphere|frameView)|lamp)[a-z0-9_]*2d[a-z0-9_]*',
+  'tilemapNotes2D',
   'lampTrait|ambientColour|keyLight|shadowLength',
   '(planes|shadows|occluders|light|water|bloom|palette-snap)-2d',
 ].join('|')

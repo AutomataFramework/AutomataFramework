@@ -7,27 +7,51 @@ export async function fillScreen(
   inspectEdges = across !== 640 && across !== 1280,
 ) {
   await page.setViewportSize({ width: across, height: down })
+  const canvas = page.locator('canvas')
   await expect
     .poll(() =>
-      page.locator('canvas').evaluate((canvas) => {
-        const { left, top, right, bottom } = canvas.getBoundingClientRect()
-        return [left, top, right - innerWidth, bottom - innerHeight].every((delta, index) =>
-          index < 2 ? delta <= 0 && delta > -1 : delta >= 0 && delta < 1,
-        )
-      }),
+      canvas.evaluate(
+        (element, { across: width, down: height }) => {
+          const { left, top, right, bottom } = element.getBoundingClientRect()
+          // Below native width the stage rounds out to whole game pixels at both edges.
+          const shownHeight = width < 640 ? Math.round(bottom) - Math.round(top) : Math.round(bottom - top)
+          return (
+            window.innerWidth === width &&
+            window.innerHeight === height &&
+            left <= 0 &&
+            left > -1 &&
+            top <= 0 &&
+            top > -1 &&
+            right - width >= 0 &&
+            right - width < 1 &&
+            bottom - height >= 0 &&
+            bottom - height < 1 &&
+            Math.round(right - left) === width &&
+            shownHeight === height
+          )
+        },
+        { across, down },
+      ),
     )
     .toBe(true)
+  await expect(canvas).toHaveCSS('width', across + 'px')
+  if (across < 640) await expect(canvas).toHaveCSS('height', new RegExp('^' + down + '(?:[.][0-9]+)?px$'))
+  else await expect(canvas).toHaveCSS('height', down + 'px')
+  await page.evaluate(async () => {
+    await new Promise(requestAnimationFrame)
+    await new Promise(requestAnimationFrame)
+  })
   const image = await page.screenshot({ scale: 'css' })
   if (inspectEdges) {
     const edges = await page.evaluate(async (source) => {
       const picture = new Image()
       picture.src = 'data:image/png;base64,' + source
       await picture.decode()
-      const canvas = document.createElement('canvas')
+      const frame = document.createElement('canvas')
       const { width, height } = picture
-      canvas.width = width
-      canvas.height = height
-      const brush = canvas.getContext('2d')!
+      frame.width = width
+      frame.height = height
+      const brush = frame.getContext('2d')!
       brush.drawImage(picture, 0, 0)
       const colours = (x: number, y: number, columns: number, rows: number) =>
         new Set(new Uint32Array(brush.getImageData(x, y, columns, rows).data.buffer)).size

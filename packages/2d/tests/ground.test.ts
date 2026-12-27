@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { groundFrame } from '../src/light/model/feet.ts'
-import { polygon } from '../src/light/geometry.ts'
+import { polygon } from '../src/light/geometry/polygon.ts'
 import { lightQualityPresets2D } from '../src/light/index.ts'
 import { select, type Source } from '../src/light/rank.ts'
 

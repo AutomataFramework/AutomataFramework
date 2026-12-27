@@ -1,5 +1,5 @@
 import type { Vector2D, View } from '@automataframework/core'
-import { blockers, type Shape } from './geometry.ts'
+import { blockers, type Shape } from './geometry/polygon.ts'
 import { clip } from './model/projection.ts'
 import type { LightQuality2D } from './types.ts'
 

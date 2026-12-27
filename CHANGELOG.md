@@ -7,7 +7,20 @@
 - Add `groundShadow2D` to a sprite, clip or group to pin its shadow to the floor. For hand drawing, call `drawGroundShadow2D` after the floor and before the figure. Overlapping shadows in one plane and order keep the stronger shade.
 - Use `groundShadowShader2D` from `@automataframework/2d/shaders` for the cutout and contact ellipse.
 
-<!-- Public API: c1deb3606bff74b10f538dc80dedde96c6b82fdb363f61c1d34acb757c1853f1 -->
+<!-- Public API: f6d6b0f73f32e9e33ac7fde752541b28b15d7ed71dab7c7d814cd185a4821f61 -->
+
+### RL-6 - Walls of a tilemap
+
+- Add `tilemapOccluder2D` to cast shadows from solid tiles and the slants of ramps. One-way platforms let light through. Use `layers` to select walls and `litInside` to keep their tops lit.
+- Run `automata check` or call `tilemapNotes2D` from `@automataframework/2d/light` to find lights inside solid tiles. Move the light one pixel in front of the wall to light just one room.
+
+<!-- Public API: 65046b69107cbbaf5f64d6436845457e61e228b6348affb953febf96a6340e86 -->
+
+### M4A.1b - Bake 3D models in a browser
+
+- Import `@automataframework/3d/bake` in a browser to decode PNGs and bake models. `packGlb` now takes and returns a `Uint8Array`. Use `joinBytes` to combine byte ranges.
+
+<!-- Public API: aa20301a54b15b56a10fba4a71307ca055206d8e9ef533329b9a35b0ffdcc053 -->
 
 ### M4A.1a - Project folders in core
 

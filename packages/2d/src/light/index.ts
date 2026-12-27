@@ -14,12 +14,21 @@ import {
 import type { Placed } from '../objects/resolve.ts'
 import { type Drawn2D, placeOf } from '../renderer/position.ts'
 import type { Occluder2D } from '../composition/types.ts'
+import { tileShapes } from './geometry/tiles.ts'
 import { changeLight } from './action.ts'
 import { components2D } from './components.ts'
-import { polygon, type Shape, type Placement } from './geometry.ts'
+import { polygon, type Shape, type Placement } from './geometry/polygon.ts'
 import { capacity } from './model/projection.ts'
 import { select, type Source } from './rank.ts'
-import type { GroundShadow2D, Light2D, LightModuleOptions2D, LightQuality2D, LightReport2D } from './types.ts'
+import type {
+  GroundShadow2D,
+  Light2D,
+  LightModuleOptions2D,
+  LightQuality2D,
+  LightReport2D,
+  TilemapOccluder2D,
+} from './types.ts'
+export { tilemapNotes2D } from './notes.ts'
 export type {
   GroundShadow2D,
   Light2D,
@@ -78,6 +87,7 @@ type Frame = {
   gain?: (light: Light2D) => number
   lights: Source[]
   shapes: Shape[]
+  tiles: ReturnType<typeof tileShapes>
   ground: import('./draw/frame.ts').Caster[]
   report: LightReport2D
   project?: Project
@@ -91,6 +101,7 @@ const lighting: RendererKey<Frame> = rendererShared<Frame>('light2D', {
   create: () => ({
     lights: [],
     shapes: [],
+    tiles: tileShapes(),
     ground: [],
     look: false,
     report: { quality: 'medium', lights: 0, shadowLights: 0, segments: 0, instances: 0, groundShadows: 0, lowered: [] },
@@ -134,7 +145,13 @@ function add(frame: Frame, light: Light2D, at: ReturnType<typeof position>) {
 }
 
 function collect(frame: Frame, item: Placed, index: number, card?: import('../composition/order.ts').Card) {
-  const { light2D, occluder2D, groundShadow2D } = item.components ?? {}
+  const { light2D, occluder2D, groundShadow2D, tilemapOccluder2D } = item.components ?? {}
+  if (tilemapOccluder2D) {
+    const walls = tilemapOccluder2D as TilemapOccluder2D
+    const map = frame.project!.map(walls.tilemap)
+    const origin = { x: 0, y: 0, scale: 1, rotation: 0 }
+    frame.shapes.push(...frame.tiles(item.id, walls, map, (plane) => position(frame, origin, plane)))
+  }
   if (!light2D && !occluder2D && !groundShadow2D) return
   const at = position(frame, { ...item.position2D, rotation: item.rotation, scale: item.scale }, item.plane)
   if (light2D) add(frame, light2D as Light2D, at)

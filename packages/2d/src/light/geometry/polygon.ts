@@ -1,9 +1,9 @@
 import { clamp, type Vector2D } from '@automataframework/core'
-import type { Occluder2D } from '../composition/types.ts'
-import type { Edge } from './model/projection.ts'
+import type { Occluder2D } from '../../composition/types.ts'
+import type { Edge } from '../model/projection.ts'
 
 export type Placement = Vector2D & { rotation: number; scale: number; plane: number; pixelArt?: boolean }
-export type Shape = ReturnType<typeof polygon>
+export type Shape = ReturnType<typeof polygon> & { forLight?(light: Vector2D): (Edge | undefined)[] }
 
 export function polygon(id: string, shape: Occluder2D, at: Placement, block = 0) {
   const radians = (at.rotation * Math.PI) / 180
@@ -71,12 +71,15 @@ export function blockers(
     return edges
   }
   let inside = false
-  for (const [index, [a, b, c, d]] of shape.edges.entries()) {
+  const source = shape.forLight?.(light) ?? shape.edges
+  for (const [index, segment] of source.entries()) {
+    if (!segment) continue
+    const [a, b, c, d] = segment
     const edge: Edge = [a - light.x, b - light.y, c - light.x, d - light.y]
     const [x, y, u, v] = edge
     const distance = squared(edge)
-    if (distance <= 1) return ignore()
-    if (y > 0 !== v > 0 && x - (y * (u - x)) / (v - y) > 0) inside = !inside
+    if (!shape.forLight && distance <= 1) return ignore()
+    if (!shape.forLight && y > 0 !== v > 0 && x - (y * (u - x)) / (v - y) > 0) inside = !inside
     if (distance < light.radius ** 2 && shape.winding * side(edge, 0, 0) >= 0) edges.set(index, edge)
   }
   return inside ? ignore() : edges

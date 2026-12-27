@@ -102,7 +102,8 @@
     "lightModule2D",
     "lightQualityPresets2D",
     "lightReport2D",
-    "setLightQuality2D"
+    "setLightQuality2D",
+    "tilemapNotes2D"
   ],
   "@automataframework/3d": [
     "AnimationFile3D",
@@ -276,6 +277,7 @@
     "bakeProblems",
     "bounds",
     "findLayerLeaks",
+    "joinBytes",
     "multiply",
     "packGlb",
     "readRgba",

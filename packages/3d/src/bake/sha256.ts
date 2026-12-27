@@ -1,7 +1,8 @@
-import { createHash } from 'node:crypto'
+import { assetDigest } from '@automataframework/core'
 
 /**
  * Returns the hexadecimal SHA-256 digest of a bake input.
  * @param data - Bytes or text to hash.
  */
-export const bakeDigest = (data: Uint8Array | string) => createHash('sha256').update(data).digest('hex')
+export const bakeDigest = (data: Uint8Array | string) =>
+  assetDigest(typeof data === 'string' ? new TextEncoder().encode(data) : data)

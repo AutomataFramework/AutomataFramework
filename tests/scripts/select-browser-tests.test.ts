@@ -544,6 +544,7 @@ test('the Mac WebKit gate selects the camera journeys and sustained walkthroughs
         (!project.grep || [project.grep].flat().some((pattern) => pattern.test(title))),
     ),
   )
+  expect(selected.filter((title) => title.includes('/radial-tiles.spec.ts / '))).toHaveLength(2)
   expect(selected.filter((title) => title.includes('/moving-camera.spec.ts / '))).toHaveLength(4)
   expect(selected.filter((title) => title.includes('sustained play in world'))).toHaveLength(7)
   expect(selected.filter((title) => title.includes('sustained play in figure'))).toHaveLength(7)
@@ -554,8 +555,8 @@ describe('the 3D packages are left out of CI (owner, 2026-12-23)', () => {
   const ci = (changed: string[], more: Partial<Input> = {}) =>
     select(input(changed, { event: 'push', excludePackages, pieces: 10, ...more }))
 
-  test('the six packages hold 134 of the 385 pairs, and a full run is the other 251', () => {
-    expect(keys).toHaveLength(385)
+  test('the six packages hold 134 of the 386 pairs, and a full run is the other 252', () => {
+    expect(keys).toHaveLength(386)
     expect(keys.filter(is3D)).toHaveLength(134)
     expect(keys.filter(is3D)).toContain('[small-phone] › 3d/tests/features/shaders/brick.spec.ts')
     expect(keys.filter(is3D)).toContain('[small-phone] › 3d/tests/features/shaders/vintage.spec.ts')
@@ -571,7 +572,7 @@ describe('the 3D packages are left out of CI (owner, 2026-12-23)', () => {
     const manifest = ci(['pnpm-lock.yaml'])
     expect(manifest.mode).toBe('all')
     expect(manifest.pairs).toEqual(keys.filter((key) => !is3D(key)))
-    expect(manifest.pairs).toHaveLength(251)
+    expect(manifest.pairs).toHaveLength(252)
     expect(manifest.pairs).toContain('[small-phone] › core/tests/features/audio/sources.spec.ts')
     expect(manifest.pairs).toContain('[small-phone] › extensions/tests/features/compass/facing.spec.ts')
     expect(manifest.pairs).toContain('[small-phone] › extensions/tests/journeys/tempo.spec.ts')
@@ -581,6 +582,7 @@ describe('the 3D packages are left out of CI (owner, 2026-12-23)', () => {
     expect(manifest.pairs).toContain('[small-phone] › 2d/tests/features/run/ground-shadow.spec.ts')
     expect(manifest.pairs).toContain('[small-phone] › 2d/tests/features/run/radial-depth.spec.ts')
     expect(manifest.pairs).toContain('[small-phone] › 2d/tests/features/run/radial-beams.spec.ts')
+    expect(manifest.pairs).toContain('[small-phone] › 2d/tests/features/run/radial-tiles.spec.ts')
     expect(manifest.pairs).toContain('[small-phone] › shell/tests/journeys/host.spec.ts')
     expect(manifest.pairs).toContain('[small-phone] › 2d/tests/features/run/path.spec.ts')
     for (const profile of ['small-phone', 'tablet'])
@@ -623,7 +625,7 @@ describe('the 3D packages are left out of CI (owner, 2026-12-23)', () => {
     for (const changed of [['packages/examples-3d/looks/src/main.ts', 'scripts/preview.ts'], []]) {
       const manifest = ci(changed)
       expect(manifest.mode).toBe('all')
-      expect(manifest.pairs).toHaveLength(251)
+      expect(manifest.pairs).toHaveLength(252)
     }
   })
 })

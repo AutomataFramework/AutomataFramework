@@ -12,7 +12,7 @@ The package search reads the following file and line exceptions. Each line has t
 | `packages/base-figures/templates/automata-girl.json` | 42 | `7a5592946a53f86a1fc596ae1cb894ac9551ebf1cdcf94814b1447a4ae0b7981` | Original model licence in the template |
 | `docs/examples/baseFigureTemplate3D.json` | 42 | `7a5592946a53f86a1fc596ae1cb894ac9551ebf1cdcf94814b1447a4ae0b7981` | Canonical example of the licensed template |
 | `packages/base-figures/SOURCE.md` | 7 | `667cbdc9105a5136aecf06fc580c9fe9ab7025aebf98160f56a02429949580f8` | Original licence confirmation from 2026-12-20 |
-| `tests/characterization/journeys.snap` | 234 | `bb6c1507e736badb1c08ade5728a8434665c7467d12354b1ec26ba43f6c966a2` | A-01 journey identity before the folder move |
+| `tests/characterization/journeys.snap` | 236 | `bb6c1507e736badb1c08ade5728a8434665c7467d12354b1ec26ba43f6c966a2` | A-01 journey identity before the folder move |
 
 ### Content, state and bake keys
 

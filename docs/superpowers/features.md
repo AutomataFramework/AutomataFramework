@@ -167,6 +167,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Replay a flickering light and reduce its motion | `packages/2d/tests/features/run/radial-beams.spec.ts` | "RL-3 replays a light sequence and respects flashing preferences on" |
 | Project a sprite or group onto the floor in the [yard at dusk](../../examples/yard/main.ts) and move the lantern around it | `packages/2d/tests/features/run/ground-shadow.spec.ts` | "RL-4 fills the yard at dusk and turns the lantern through eight positions on" |
 | Fill the screen and swap hard and soft edges in the [flashlight corridor](../../examples/corridor/main.ts) | `packages/2d/tests/features/run/radial-beams.spec.ts` | "RL-3 compares the flashlight corridor at six review sizes on" |
+| Move a torch between rooms in the [tiled dungeon](../../examples/dungeon/main.ts) and see which tiles block it | `packages/2d/tests/features/run/radial-tiles.spec.ts` | "RL-6 lights one tiled dungeon room through the platform and above both ramps on" |
 | Leave the background unlit and explain missing lighting | `packages/2d/tests/features/run/radial-light.spec.ts` | "RL-2b keeps the background unlit and warns only without lighting on" |
 | Blend smoke and glass over lit cards, groups and water | `packages/2d/tests/features/run/radial-light.spec.ts` | "RL-2b assigns blended cards, groups and water to receivers on" |
 | Compare hand-drawn lights and shadows with a scene file | `packages/2d/tests/features/run/radial-light.spec.ts` | "RL-2b matches hand and scene lights and keeps shadows on their plane on" |

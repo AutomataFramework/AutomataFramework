@@ -1,4 +1,5 @@
 import { groupNotes } from '../check-content/groups.ts'
+import { tileNotes } from './tiles.ts'
 import { monitorProblems } from '../extensions/monitors.ts'
 import type { Enabled } from '../extensions/index-source.ts'
 import { animationProblems } from './animation.ts'
@@ -46,6 +47,7 @@ export async function gameProblems(
       return [{ file: gameFile, line: 1, message, fix: 'Change what the game or its modules list.' }]
     }
     const standalone = plan.moduleNames.includes('2d') && !plan.moduleNames.includes('3d')
+    if (content && plan.moduleNames.includes('light2D')) await tileNotes(cwd, files, say)
     if (plan.moduleNames.includes('2d') && content) {
       for (const file of files) if (file.kind === 'scene2D') groupNotes(file, say, standalone)
     }

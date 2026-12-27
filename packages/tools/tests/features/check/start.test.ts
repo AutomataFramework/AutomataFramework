@@ -205,3 +205,54 @@ test('the light module silences missing-light notes and explains shading inside 
   expect(said).not.toContain('Drawing a lit sprite unlit')
   expect(code, said).toBe(0)
 })
+
+const lamp = (id: string, x: number) => ({
+  id,
+  position2D: { x, y: 8 },
+  components: { light2D: { id, type: 'point', colour: '#ffffff', radius: 80 } },
+})
+
+test('check names the light inside a solid cell and tells the author how to keep the wall blocking', async () => {
+  const dir = templateGame()
+  const manifest = 'public/automata.json'
+  const data = read(dir, manifest)
+  write(dir, manifest, {
+    ...data,
+    assets: [{ id: 'stone', kind: 'image', path: 'stone.png' }],
+    content: [...(data.content as object[]), { id: 'room', kind: 'tilemap2D', path: 'content/room.json' }],
+  })
+  writeFileSync(join(dir, 'public/stone.png'), new Uint8Array([1]))
+  const game = readFileSync(join(dir, 'src/game.ts'), 'utf8')
+  write(
+    dir,
+    'src/game.ts',
+    "import { lightModule2D } from '@automataframework/2d/light'\n" +
+      game.replace('[module2D()]', '[module2D(), lightModule2D()]'),
+  )
+  write(dir, 'public/content/room.json', {
+    format: 1,
+    id: 'room',
+    kind: 'tilemap2D',
+    tileSize: 16,
+    tiles: 'stone',
+    solid: { 1: 'solid', 2: 'one-way' },
+    layers: [{ id: 'walls', blocks: { '0,0': [1, 2, ...Array(1022).fill(0)] } }],
+  })
+  const path = 'public/content/yard.json'
+  const scene = read(dir, path)
+  write(dir, path, {
+    ...scene,
+    objects: [
+      ...(scene.objects as object[]),
+      { id: 'walls', components: { tilemapOccluder2D: { tilemap: 'room' } } },
+      lamp('torch', 8),
+      lamp('plank', 24),
+    ],
+  })
+  const { code, said } = await cli(dir, ['check'])
+  expect(code, said).toBe(0)
+  expect(said).toContain(
+    'torch is inside a solid tile of room. That tile does not block this light. Move the light out of the tile if it should.',
+  )
+  expect(said).not.toContain('plank is inside')
+})

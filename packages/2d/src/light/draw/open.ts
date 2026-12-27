@@ -1,5 +1,6 @@
 import type { QualityLevel, Renderer, View } from '@automataframework/core'
 import type { Placed } from '../../objects/resolve.ts'
+import { tilemap2D } from '../../scene/tilemap.ts'
 import { started } from '../../renderer/renderer.ts'
 import { gameArea, type PictureView } from '../../camera/projection.ts'
 import type { Card } from '../../composition/order.ts'
@@ -99,6 +100,7 @@ export function open(
         },
       }
     },
+    map: (id: string) => live.content!(tilemap2D, id),
     place(plane?: string) {
       const layer = plane ? live.planes.layers.get(plane) : live.layer
       const area = gameArea(live, layer?.parallax)

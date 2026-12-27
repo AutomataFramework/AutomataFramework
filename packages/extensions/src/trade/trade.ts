@@ -12,12 +12,21 @@ import { type ItemsFile, giveItem, itemOf, itemsProblems, takeItem } from '../it
 import { actions } from './actions.ts'
 import { type ShopFile, type RecipesFile, tradeProblems } from './schema.ts'
 
+/** Reports whether a purchase succeeded or why it failed. */
 export type Bought = 'bought' | 'closed' | 'unknown' | 'no-money' | 'no-stock' | 'no-room'
+/** Reports whether a sale succeeded or why it failed. */
 export type Sold = 'sold' | 'closed' | 'unknown' | 'none-held'
+/** Reports whether crafting succeeded or why it failed. */
 export type Crafted = 'crafted' | 'closed' | 'unknown' | 'missing' | 'no-room'
 
 const soldKey = (shop: ShopFile, item: string) => `shop.${shop.id}.sold.${item}`
 
+/**
+ * Looks up remaining stock for an item.
+ * @param shop - Shop definition.
+ * @param memory - Rule memory for the current run.
+ * @param item - Item ID.
+ */
 export function stockLeft(shop: ShopFile, memory: RuleMemory, item: string): number | null {
   const row = shop.sells.find((one) => one.item === item)
   if (!row) return 0
@@ -32,6 +41,14 @@ function open(file: ShopFile | RecipesFile, memory: RuleMemory): boolean {
   return !tests.some((test) => test.type === 'custom') && facts.test(memory, tests, { tick: 0 })
 }
 
+/**
+ * Attempts a purchase using the shop's stock and prices.
+ * @param shop - Shop definition.
+ * @param items - Item definitions.
+ * @param memory - Rule memory for the current run.
+ * @param item - Item to buy.
+ * @param count - Quantity to purchase.
+ */
 export function buy(shop: ShopFile, items: ItemsFile, memory: RuleMemory, item: string, count = 1): Bought {
   return open(shop, memory) ? purchase(shop, items, memory, item, count) : 'closed'
 }
@@ -60,6 +77,14 @@ function purchase(shop: ShopFile, items: ItemsFile, memory: RuleMemory, item: st
   return 'bought'
 }
 
+/**
+ * Attempts a sale under the shop's trading rules.
+ * @param shop - Shop definition.
+ * @param items - Item definitions.
+ * @param memory - Rule memory for the current run.
+ * @param item - Item to sell.
+ * @param count - Quantity to sell.
+ */
 export function sell(shop: ShopFile, items: ItemsFile, memory: RuleMemory, item: string, count = 1): Sold {
   return open(shop, memory) ? sale(shop, items, memory, item, count) : 'closed'
 }
@@ -79,6 +104,13 @@ function sale(shop: ShopFile, items: ItemsFile, memory: RuleMemory, item: string
   return 'sold'
 }
 
+/**
+ * Attempts to craft an item from a recipe.
+ * @param recipes - Recipe collection.
+ * @param items - Item definitions.
+ * @param memory - Rule memory for the current run.
+ * @param recipe - Recipe ID.
+ */
 export function craft(recipes: RecipesFile, items: ItemsFile, memory: RuleMemory, recipe: string): Crafted {
   return open(recipes, memory) ? make(recipes, items, memory, recipe) : 'closed'
 }
@@ -129,6 +161,12 @@ function registerOpen<Subject, File extends ShopFile | RecipesFile>(
   return byId
 }
 
+/**
+ * Registers shop transactions as rule actions.
+ * @param manager - Rule manager receiving the actions.
+ * @param shops - Shop definitions.
+ * @param items - Item definitions.
+ */
 export function registerShopActions<Subject>(
   manager: RuleManager<Subject>,
   shops: readonly ShopFile[],
@@ -150,6 +188,12 @@ export function registerShopActions<Subject>(
   }
 }
 
+/**
+ * Registers crafting actions for recipe collections.
+ * @param manager - Rule manager receiving the actions.
+ * @param recipes - Recipe collections.
+ * @param items - Item definitions.
+ */
 export function registerRecipeActions<Subject>(
   manager: RuleManager<Subject>,
   recipes: readonly RecipesFile[],

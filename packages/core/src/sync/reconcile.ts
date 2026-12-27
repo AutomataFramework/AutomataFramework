@@ -5,7 +5,10 @@ import { referenceGraph, rows } from '../references/graph.ts'
 import type { ProjectKinds } from '../transactions/check.ts'
 import type { ReconcileRequest, ReconcileResult, SubmitResult, SyncMark, SyncPort } from './types.ts'
 
-/** Hash all canonical file values by key, independently of folder enumeration order. */
+/**
+ * Hash all canonical file values by key, independently of folder enumeration order.
+ * @param files - Files to fingerprint.
+ */
 export function syncHash(files: ContentFiles): string {
   return hashJson(Object.fromEntries(files))
 }
@@ -74,12 +77,24 @@ function comparison(request: ReconcileRequest, head: ContentFiles) {
   return { base, files, wrong, hashes }
 }
 
+/**
+ * Collects asset digests from a project.
+ * @param files - Files to inspect.
+ */
 export function assetHashes(files: ContentFiles): Sha256[] {
   return rows(files, 'assets').flatMap(({ row }) => (row.sha256 ? [row.sha256 as Sha256] : []))
 }
 
 type Head = { files: ContentFiles; revision: number }
 
+/**
+ * Reconciles local edits with the current project revision.
+ * @param request - Client revision and pending work.
+ * @param kinds - Project content definitions.
+ * @param head - Reads the current revision.
+ * @param missing - Checks for missing blobs.
+ * @param submit - Submits reconciled edits.
+ */
 export async function reconcile(
   request: ReconcileRequest,
   kinds: ProjectKinds,

@@ -117,6 +117,10 @@ export function playOf(
 /**
  * `about` says which game and build made the play; a replay in CI uses it to find the right one. `edit` changes the
  * content that `own` has loaded, and the play keeps the edit with its tick.
+ * @param game - Game to record.
+ * @param start - Initial player and seed settings.
+ * @param about - Game and build identifiers.
+ * @param own - Host for the recording.
  */
 export function recordPlay<GameState>(
   game: Playable<GameState>,
@@ -147,6 +151,9 @@ export function recordPlay<GameState>(
 /**
  * Plays the recording again from its seed. `same` says the end is the very one it was recorded with. The edits of the
  * play go in at their ticks, and at the end the content of `own` is what it was before.
+ * @param game - Game to run.
+ * @param play - Recorded play data.
+ * @param own - Host for the replay.
  */
 export function replayPlay<GameState>(
   game: Game<GameState>,

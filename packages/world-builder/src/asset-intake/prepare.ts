@@ -12,6 +12,12 @@ export const input = visualInput.omit({ pivot3D: true, levels: true }).extend({
   file: visualInput.shape.file.or(soundInput.shape.file),
   class: visualInput.shape.class.or(soundInput.shape.class).optional(),
 })
+/**
+ * Prepares a sound or visual asset for the project.
+ * @param cwd - Game project directory.
+ * @param value - Asset preparation request.
+ * @param browser - Opens a browser for decoding when needed.
+ */
 export function prepareAsset<Options extends { class: keyof typeof sizes }>(cwd: string, value: Options): string
 export function prepareAsset(cwd: string, value: unknown, browser?: OpenBrowser): string | Promise<string>
 export function prepareAsset(cwd: string, value: unknown, browser?: OpenBrowser) {

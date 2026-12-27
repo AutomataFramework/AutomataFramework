@@ -45,6 +45,12 @@ export function stencilState({
 }: NonNullable<DrawState['stencil']>) {
   return { compare, pass, fail, depthFail, readMask, writeMask }
 }
+/**
+ * Configures stencil tests and writes on a material.
+ * @param material - Material to configure.
+ * @param state - Stencil comparison and operations.
+ * @param reference - Reference value for the test.
+ */
 export function applyStencil(material: Material, state: NonNullable<DrawState['stencil']>, reference = 0) {
   const { compare, pass, fail, depthFail, readMask, writeMask } = stencilState(state)
   material.stencilWrite = true

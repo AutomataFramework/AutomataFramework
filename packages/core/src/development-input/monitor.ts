@@ -3,12 +3,20 @@ import { hostOf } from '../world/host.ts'
 import type { Simulation, EnginePlan, MonitorChannel } from '../engine/types.ts'
 import { closestNames } from '../kinds/close-names.ts'
 
+/** Supplies a numeric sample or named fields to a monitor. */
 export type MonitorValue = number | Readonly<Record<string, number | string>>
+/** Lists scheduled systems and registered monitors. */
 export type PlanOrder = { readonly order: EnginePlan['order']; readonly monitors: readonly MonitorChannel[] }
 type Sample = { tick: number; values: Record<string, MonitorValue> }
 const sample = Symbol('monitor sample')
 type Monitored = Simulation & { [sample]?: (channel: string, value: MonitorValue) => void }
 
+/**
+ * Records a value on a development monitor.
+ * @param simulation - Simulation that owns the state.
+ * @param channel - Monitor channel identifier.
+ * @param value - Sample to record.
+ */
 export function monitor(simulation: Simulation, channel: string, value: MonitorValue) {
   if (!(import.meta as { env?: { PROD?: boolean } }).env?.PROD) (simulation as Monitored)[sample]?.(channel, value)
 }

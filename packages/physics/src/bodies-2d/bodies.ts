@@ -40,6 +40,14 @@ function describe(shape: ShapeDescription2D, unit: number, layers: string[]) {
     .setDensity(shape.density ?? 1000)
 }
 
+/**
+ * Creates a planar rigid body with its configured shapes.
+ * @param source - Physics world owner.
+ * @param id - Body identifier.
+ * @param description - Body and collider settings.
+ * @param position2D - Initial position.
+ * @param rotation - Initial angle in degrees.
+ */
 export function addBody2D(
   source: PhysicsSource,
   id: string,
@@ -78,6 +86,11 @@ export function bodyOf(source: PhysicsSource, id: string) {
   if (handle === undefined) throw Error(`Add body "${id}" before using it.`)
   return live.world.getRigidBody(handle)
 }
+/**
+ * Removes a planar body from the physics world.
+ * @param source - Physics world owner.
+ * @param id - Body identifier.
+ */
 export function removeBody2D(source: PhysicsSource, id: string) {
   const live = liveWorld2D(source)
   const body = bodyOf(source, id)
@@ -92,20 +105,50 @@ export function removeBody2D(source: PhysicsSource, id: string) {
   forget(live, id)
   delete live.saved
 }
+/**
+ * Reads the position of a planar body.
+ * @param source - Physics world owner.
+ * @param id - Body identifier.
+ * @param into - Optional destination vector.
+ */
 export function bodyPosition2D(source: PhysicsSource, id: string, into?: Vector2D) {
   return scale2D(bodyOf(source, id).translation(into), liveWorld2D(source).pixelsPerMetre, into)
 }
+/**
+ * Reads the linear velocity of a planar body.
+ * @param source - Physics world owner.
+ * @param id - Body identifier.
+ * @param into - Optional destination vector.
+ */
 export function bodyVelocity2D(source: PhysicsSource, id: string, into?: Vector2D) {
   return scale2D(bodyOf(source, id).linvel(into), liveWorld2D(source).pixelsPerMetre, into)
 }
+/**
+ * Returns a planar body's rotation in degrees.
+ * @param source - Physics world owner.
+ * @param id - Body identifier.
+ */
 export function bodyRotation2D(source: PhysicsSource, id: string) {
   return bodyOf(source, id).rotation() / radians
 }
+/**
+ * Sets a planar body's linear velocity.
+ * @param source - Physics world owner.
+ * @param id - Body identifier.
+ * @param velocity2D - New velocity vector.
+ */
 export function setBodyVelocity2D(source: PhysicsSource, id: string, velocity2D: Vector2D) {
   const live = liveWorld2D(source)
   bodyOf(source, id).setLinvel(scale2D(velocity2D, 1 / live.pixelsPerMetre), true)
   delete live.saved
 }
+/**
+ * Immediately places a planar body at a position and optional angle.
+ * @param source - Physics world owner.
+ * @param id - Body identifier.
+ * @param position2D - Destination position.
+ * @param rotation - New angle in degrees.
+ */
 export function placeBody2D(source: PhysicsSource, id: string, position2D: Vector2D, rotation?: number) {
   const live = liveWorld2D(source)
   const body = bodyOf(source, id)
@@ -113,6 +156,13 @@ export function placeBody2D(source: PhysicsSource, id: string, position2D: Vecto
   if (rotation !== undefined) body.setRotation(rotation * radians, true)
   delete live.saved
 }
+/**
+ * Sets a kinematic body's target for the next planar step.
+ * @param source - Physics world owner.
+ * @param id - Body identifier.
+ * @param position2D - Next position.
+ * @param rotation - Next angle in degrees.
+ */
 export function moveBodyTo2D(source: PhysicsSource, id: string, position2D: Vector2D, rotation?: number) {
   const live = liveWorld2D(source)
   const body = bodyOf(source, id)
@@ -121,10 +171,23 @@ export function moveBodyTo2D(source: PhysicsSource, id: string, position2D: Vect
   if (rotation !== undefined) body.setNextKinematicRotation(rotation * radians)
   delete live.saved
 }
+/**
+ * Changes the gravity multiplier of a planar body.
+ * @param source - Physics world owner.
+ * @param id - Body identifier.
+ * @param scale - Multiplier for world gravity.
+ */
 export function setBodyGravityScale2D(source: PhysicsSource, id: string, scale: number) {
   bodyOf(source, id).setGravityScale(scale, true)
   delete liveWorld2D(source).saved
 }
+/**
+ * Enables or disables a collider on a planar body.
+ * @param source - Physics world owner.
+ * @param id - Body identifier.
+ * @param shape - Collider index.
+ * @param enabled - Whether the collider participates.
+ */
 export function setShapeEnabled2D(source: PhysicsSource, id: string, shape: number, enabled: boolean) {
   const body = bodyOf(source, id)
   if (!Number.isInteger(shape) || shape < 0 || shape >= body.numColliders())

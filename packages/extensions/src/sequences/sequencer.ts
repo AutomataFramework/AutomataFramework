@@ -50,14 +50,23 @@ import {
   type Leaf,
   type SequenceFile,
 } from '../sequence-content/sequence-actions-schema.ts'
+/** Creates an empty list of active sequences. */
 export const createSequences = (): Sequences => ({ runs: [] })
+/** Supplies a step with timing, participants and rule memory. */
 export type StepEvent<Subject = undefined> = Who<Subject> & { tick: number; memory: RuleMemory }
 type Params = Record<string, unknown>
+/** Advances one scripted step and reports its status. */
 export type StepRun<Subject> = (event: StepEvent<Subject>, params: Params, own: StepData) => 'running' | 'done'
 type Finish<Subject> = (event: StepEvent<Subject>, params: Params, own: StepData) => void
 type Reader<Subject> = (player?: number) => { memory: RuleMemory; subject?: Subject }
+/** Combines navigation state, position and speed for scripted movement. */
 export type Walker = { map: PathMap; blockers: Blockers; walk: Walk; position2D: Vector2D; speed: number }
 const holds = (run: SequenceRun, player?: number) => run.player === undefined || run.player === player
+/**
+ * Checks whether a sequence holds a player's controls.
+ * @param sequences - Running sequences.
+ * @param player - Player to check.
+ */
 export function sequenceHolds(sequences: Sequences, player: number) {
   return sequences.runs.some((run) => holds(run, player) && run.holdControls !== false)
 }
@@ -93,6 +102,12 @@ function stop(simulation: Simulation, sequences: Sequences, run: SequenceRun) {
   if (index >= 0) sequences.runs.splice(index, 1)
 }
 
+/**
+ * Builds a sequencer with optional dialogue and walking services.
+ * @param manager - Rule manager for scripted actions.
+ * @param files - Sequence definitions.
+ * @param parts - Services used by individual steps.
+ */
 export function createSequencer<Subject = undefined>(
   manager: RuleManager<Subject>,
   files: readonly SequenceFile[],

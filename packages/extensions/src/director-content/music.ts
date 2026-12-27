@@ -27,6 +27,7 @@ const state = z.strictObject({
   fadeSeconds,
   layers: z.array(layer).min(1).superRefine(uniqueIds),
 })
+/** Validates music states and transitions. */
 export const musicSchema = z
   .strictObject({
     ...envelope('music', 1, name),
@@ -36,10 +37,13 @@ export const musicSchema = z
     transitions: musicTransitions.optional(),
   })
   .superRefine((score, context) => checkTransitions(score.states, score.transitions ?? [], score.tempo, context))
+/** Defines music states available to the director. */
 export type MusicFile = Omit<z.input<typeof musicSchema>, 'transitions'> & {
   transitions?: readonly MusicTransition[] | undefined
 }
+/** Registers music definitions as content. */
 export const musicKind = kind({ name: 'music', format: 1, path: 'content/{id}.json', schema: musicSchema })
+/** Validates a music state request and its fade options. */
 export const musicParams = z.strictObject({
   state: field(name, { label: 'Music state' }),
   fadeSeconds,

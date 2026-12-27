@@ -6,7 +6,16 @@ export function priority(word: string) {
   return word === 'goalNew' ? 0 : word === 'achievementEarned' ? 1 : defaultNoticePriority
 }
 
-/** A free rectangle can slide to a stage edge or the edge of a blocker. Keep the player's entire column clear below their head. */
+/**
+ * A free rectangle can slide to a stage edge or the edge of a blocker. Keep the player's entire column clear below their head.
+ * @param stage - Available stage bounds.
+ * @param controls - Control rectangles to avoid.
+ * @param player - Player bounds to avoid.
+ * @param size - Notice dimensions.
+ * @param compact - Use the compact layout.
+ * @param laneOnly - Restrict placement to the notice lane.
+ * @param preferTop - Try the upper area first.
+ */
 export function noticeRoom(
   stage: Box,
   controls: Box[],

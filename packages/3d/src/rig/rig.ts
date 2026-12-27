@@ -4,7 +4,12 @@ import { compose, invert3D, multiply, type Matrix4, type Quaternion } from '../g
 import { readSkin, type SkinModel } from '../models/skins.ts'
 import { boneNames, type BoneNames } from './names.ts'
 
+/**
+ * Associates an entity with a figure and its joints.
+ * @param params - Initial field overrides for this trait.
+ */
 export const rig = trait('rig3D', () => ({ figure: '', joints: [] as string[] }))
+/** Describes a joint's place in a skeleton. */
 export type RigJoint = {
   name: string
   parent: number
@@ -14,6 +19,7 @@ export type RigJoint = {
   inverseBind: Matrix4
   bind: Matrix4
 }
+/** Stores a figure's skeleton and joint relationships. */
 export type Rig = { joints: readonly RigJoint[] }
 
 const vector = (values: ArrayLike<number>, start = 0) => ({
@@ -88,6 +94,12 @@ function namedSkin(model: SkinModel, file: string, names: BoneNames) {
   }
   return { ok: true as const, value: joints }
 }
+/**
+ * Constructs a rig from a skinned model.
+ * @param model - Model containing the skin.
+ * @param file - Source path for diagnostics.
+ * @param names - Joint naming scheme.
+ */
 export function readRig(model: SkinModel, file: string, names = boneNames()): Result<Rig> {
   const skin = namedSkin(model, file, names)
   if (!skin.ok) return skin
@@ -114,6 +126,13 @@ export function readRig(model: SkinModel, file: string, names = boneNames()): Re
   }
   return { ok: true, value: { joints } }
 }
+/**
+ * Maps a model's skin joints to indices in another rig.
+ * @param skeleton - Destination rig.
+ * @param model - Source skin model.
+ * @param file - Source path for diagnostics.
+ * @param names - Joint naming scheme.
+ */
 export function remapJoints(skeleton: Rig, model: SkinModel, file: string, names = boneNames()): Result<number[]> {
   const skin = namedSkin(model, file, names)
   if (!skin.ok) return skin

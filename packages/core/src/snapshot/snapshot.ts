@@ -13,7 +13,10 @@ function unnamed(world: World, table?: Table): void {
     throw new Error('A trait was added to the world itself, which saves cannot keep. Add it to an entity instead.')
 }
 
-/** The game's surviving entities in creation order, which is also the order restore spawns them in. */
+/**
+ * The game's surviving entities in creation order, which is also the order restore spawns them in.
+ * @param world - Entity world to enumerate.
+ */
 export function entitiesOf(world: World): Entity[] {
   const own = world[$internal].worldEntity
   return creationOrder(world).filter((entity) => entity !== own)
@@ -22,6 +25,8 @@ export function entitiesOf(world: World): Entity[] {
 /**
  * The world as plain JSON (Memento): the same world always gives the same text, in any world slot, whatever order the
  * game defined its traits in. Raw Koota ids are never written; references use the 0, 1, 2 numbering.
+ * @param world - World to capture.
+ * @param table - Trait definitions for encoding.
  */
 export function snapshot(world: World, table?: Table): Entities {
   unnamed(world, table)
@@ -69,6 +74,9 @@ const byName = (traits: Parameters<typeof namedTraits>[0]) =>
 /**
  * Empties `world` and rebuilds it from `saved`, so its snapshot is the same bytes again. A trait name the game no
  * longer has is a problem with the file, given back as a sentence.
+ * @param world - World to repopulate.
+ * @param saved - Saved world snapshot.
+ * @param table - Trait definitions for decoding.
  */
 export function restore(world: World, saved: Entities, table?: Table): { ok: true } | { ok: false; missing: string } {
   const named = byName(table?.values() ?? world.traits)
@@ -101,7 +109,10 @@ function rebuild(world: World, entities: Entities, named: ReturnType<typeof byNa
   })
 }
 
-/** How many entities the world has, and how many have each named trait, by name (`?debug`). */
+/**
+ * How many entities the world has, and how many have each named trait, by name (`?debug`).
+ * @param world - Entity world to count.
+ */
 export function entityCounts(world: World): { entities: number; traits: [name: string, count: number][] } {
   const list = entitiesOf(world)
   const traits = namedTraits(world.traits)

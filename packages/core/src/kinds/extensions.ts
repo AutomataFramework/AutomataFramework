@@ -4,6 +4,7 @@ import type { ContentKind } from './kind.ts'
 import type { ContentProblem } from './problems.ts'
 import type { Manifest, LoadedManifest } from './manifest.ts'
 
+/** Locates a value by property names and array indices. */
 export type Path = (string | number)[]
 /** One opt-in set of game pieces. Plain data and pure functions: no page, no Svelte, nothing kept between games. */
 export type Extension = {
@@ -34,6 +35,7 @@ export type Extension = {
     words?(file: ListedFile): Iterable<string>
   }
 }
+/** Describes a file listed for loading. */
 export type ListedFile = { path: string; kind: string; value: unknown }
 /** A content problem whose path has only keys and indexes, so its line in the text can be looked up. */
 export type PlacedProblem = ContentProblem & { path: Path }
@@ -45,6 +47,10 @@ export type LinkCheck = {
   problems(content: { manifest: LoadedManifest; files: Record<string, unknown> }): Problem[]
 }
 
+/**
+ * Collects content kinds supplied by extensions.
+ * @param extensions - Installed extensions to inspect.
+ */
 export function kindsOf(extensions: readonly Extension[]): Record<string, ZodType | ContentKind> {
   const kinds = new Map<string, ZodType | ContentKind>()
   for (const extension of extensions)
@@ -55,8 +61,18 @@ export function kindsOf(extensions: readonly Extension[]): Record<string, ZodTyp
   return Object.fromEntries(kinds)
 }
 
+/**
+ * Formats instructions for enabling an extension in the manifest.
+ * @param name - Missing extension name.
+ */
 export const addExtensionMessage = (name: string) => `Add "${name}" to "extensions" in automata.json.`
 
+/**
+ * Compares declared extensions with those provided by the game.
+ * @param listed - Names in the manifest.
+ * @param given - Extensions supplied at startup.
+ * @param lineOf - Maps a manifest index to a source line.
+ */
 export function extensionProblems(
   listed: readonly string[],
   given: readonly Extension[],

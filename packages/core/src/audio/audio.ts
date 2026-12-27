@@ -22,7 +22,11 @@ type TrackLevel = { id: string; level: number }
 /** What plays now: the time on the audio clock, each bus's tracks with their own level, and the effects playing. */
 export type AudioState = { time: number; tracks: Record<TrackBus, TrackLevel[]>; effects: number }
 
-/** The live mixer and director. A supplied offline context uses the same nodes for sample comparisons. */
+/**
+ * The live mixer and director. A supplied offline context uses the same nodes for sample comparisons.
+ * @param layout - Bus routing configuration.
+ * @param context - Live or offline audio context.
+ */
 export function createAudio(layout?: AudioBusLayout, context: AudioContext | OfflineAudioContext = new AudioContext()) {
   const sounds = new Map<string, AudioBuffer>()
   let started = 0

@@ -7,6 +7,13 @@ import { type Vector3D, cross, dot, length3D, normalize3D, subtract3D } from '..
 
 export type { Listener3D } from '../world/host.ts'
 
+/**
+ * Positions and orients the listener in 3D space.
+ * @param renderer - Renderer for the current view.
+ * @param position3D - Listener location.
+ * @param forward - Forward direction.
+ * @param up3D - Up direction.
+ */
 export function listenFrom3D(renderer: Renderer, position3D: Vector3D, forward: Vector3D, up3D: Vector3D): void {
   rendererHost(renderer).listener3D = {
     position3D: { ...position3D },
@@ -15,16 +22,29 @@ export function listenFrom3D(renderer: Renderer, position3D: Vector3D, forward: 
   }
 }
 
+/**
+ * Checks whether a listener is available.
+ * @param own - Owner of the listener state.
+ */
 export function hasListener(own: SimulationHost | Renderer): boolean {
   return ('shared' in own ? rendererHost(own) : own).listener3D !== undefined
 }
 
+/**
+ * Consumes a host's pending 3D listener placement.
+ * @param own - Host supplying listener state.
+ */
 export function takeListener3D(own: SimulationHost): Listener3D | undefined {
   const current = own.listener3D
   if (current) (own as InsideHost).listener3D = undefined
   return current
 }
 
+/**
+ * Calculates pan, gain, bearing and elevation cues for a spatial sound.
+ * @param position3D - Sound source position.
+ * @param listener - Listener position and orientation.
+ */
 export function placeSound3D(
   position3D: Vector3D,
   listener: Listener3D,

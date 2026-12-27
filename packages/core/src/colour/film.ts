@@ -1,5 +1,6 @@
 import { clamp } from '../numbers/numbers.ts'
 import type { GradeSettings } from './grade.ts'
+/** Provides overrides for colour grading. */
 export type GradeOptions = {
   exposure?: number
   toneMap?: 'none' | 'ACES' | 'AgX'
@@ -7,6 +8,12 @@ export type GradeOptions = {
   time?: number
 }
 const signed = (value = 0) => clamp(value, -1, 1)
+/**
+ * Packs grading controls into a float buffer.
+ * @param g - Grade settings to encode.
+ * @param options - Grading overrides.
+ * @param into - Destination buffer.
+ */
 export function gradeData(g: GradeSettings, options: GradeOptions = {}, into: Float32Array = new Float32Array(20)) {
   into.set([
     2 ** (g.exposure ?? 0) * (options.exposure ?? 1),

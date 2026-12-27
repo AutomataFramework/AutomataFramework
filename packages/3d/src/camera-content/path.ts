@@ -17,6 +17,7 @@ import {
 import { z } from 'zod'
 import { id, notes, vector } from '../prefabs/shapes.ts'
 
+/** Defines an open or closed route through 3D points. */
 export type PathFile3D = {
   format: 1
   id: string
@@ -27,6 +28,7 @@ export type PathFile3D = {
   points: readonly { id: string; position3D: Vector3D }[]
 }
 
+/** Validates 3D path content files. */
 export const path3D: ContentKind<PathFile3D> = kind<PathFile3D>({
   name: 'path3D',
   format: 1,
@@ -49,6 +51,11 @@ export const path3D: ContentKind<PathFile3D> = kind<PathFile3D>({
 type Path = DeepReadonly<PathFile3D>
 export const lastPlace = (path: Path) => path.points.length - (path.closed ? 0 : 1)
 
+/**
+ * Samples the 3D position at a fractional path index.
+ * @param path - Path to sample.
+ * @param at - Fractional point index along the path.
+ */
 export function pathPoint3D(path: Path, at: number): Vector3D {
   const { points, closed } = path
   const point = (index: number) =>
@@ -76,6 +83,11 @@ function chords(path: Path, at: number, visit: (start: Vector3D, end: Vector3D, 
     start = end
   }
 }
+/**
+ * Measures distance along a 3D path up to a point index.
+ * @param path - Path to sample.
+ * @param at - End index for the measurement.
+ */
 export function pathLength3D(path: Path, at = lastPlace(path)): number {
   let length = 0
   chords(path, at, (start, end) => {
@@ -83,6 +95,11 @@ export function pathLength3D(path: Path, at = lastPlace(path)): number {
   })
   return length
 }
+/**
+ * Finds the fractional path index closest to a world point.
+ * @param path - Path to sample.
+ * @param point3D - World position to project.
+ */
 export function nearestOnPath(path: Path, point3D: Vector3D): number {
   let best = Infinity
   let along = 0

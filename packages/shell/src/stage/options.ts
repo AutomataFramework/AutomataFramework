@@ -2,6 +2,7 @@ import type { HostPort } from '@automataframework/core'
 import type { Messages } from '../words/words.ts'
 import type { ExtensionOptions } from './extensions.ts'
 
+/** Configures shell startup, extensions and host services. */
 export type StartOptions = ExtensionOptions & {
   host?: HostPort
   prepareLoad?: import('@automataframework/core').PrepareLoad

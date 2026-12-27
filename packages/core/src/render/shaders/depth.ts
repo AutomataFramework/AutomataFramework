@@ -10,7 +10,10 @@ const packDepth = Fn(([depth]: [Node<'float'>]) => {
   const byte = (shift: number) => float(whole.shiftRight(uint(shift)).bitAnd(uint(255)))
   return vec4(vec3(byte(0), byte(8), byte(16)).div(255), 1)
 })
-/** The depths in the bytes that `packDepth` wrote. */
+/**
+ * The depths in the bytes that `packDepth` wrote.
+ * @param bytes - Packed depth pixels.
+ */
 export const unpackDepth = (bytes: Uint8Array) =>
   Float32Array.from(
     { length: bytes.length / 4 },

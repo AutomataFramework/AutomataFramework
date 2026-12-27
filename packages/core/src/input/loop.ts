@@ -21,6 +21,8 @@ const browserEnv = (): LoopEnv => ({
  * step stays 1/60 s of game time, so a game does the very same at any speed. An error in either goes to `onError`
  * once and stops the loop. A paused clock holds its fraction. A waiting step did not run and is retried
  * next frame. A frozen step ran, but holds the newest picture until the next moving step.
+ * @param run - Game callbacks to schedule.
+ * @param env - Clock and frame scheduling environment.
  */
 export function startLoop(
   run: {

@@ -57,6 +57,11 @@ function references(file: Sequence, about: About, itemsListed = true) {
   }
   return issues
 }
+/**
+ * Checks sequences and their references for problems.
+ * @param files - Sequence definitions.
+ * @param about - Context for checking steps and links.
+ */
 export function sequenceProblems(files: readonly SequenceFile[], about: About): string[] {
   const issues = files.flatMap((file) => fileIssues(sequenceKind, file))
   if (issues.length) return issues.map((issue) => issue.message)

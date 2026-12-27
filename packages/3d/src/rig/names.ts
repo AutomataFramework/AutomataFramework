@@ -27,8 +27,15 @@ for (const side of ['Left', 'Right']) {
     landmarks[prefix + mixamo] = bone + side
   }
 }
+/** Lists recognised humanoid bones. */
 export const humanoidBoneNames = Object.freeze(landmarks)
+/** Defines the naming rules for joint lookup. */
 export type BoneNames = (name: string) => string
+/**
+ * Builds a bone naming scheme for a rig.
+ * @param names - Naming convention.
+ * @param joints - Custom joint mappings.
+ */
 export function boneNames(
   names: 'humanoid' | 'own' = 'humanoid',
   joints: Readonly<Record<string, string>> = {},

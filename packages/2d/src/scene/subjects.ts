@@ -26,6 +26,7 @@ const resolvedScene = sharedCache('resolvedScene2D', {
   create: (): Resolution => ({}),
 })
 
+/** Finds and changes objects in a named 2D scene. */
 export type SceneFinder2D = SceneObjects & {
   sceneObjects: typeof sceneObjects
   scene2D: string
@@ -79,7 +80,12 @@ export function sceneSubjects2D(id: string) {
   return { finder, tick, keys: [sceneChanges2D, resolvedScene, key] }
 }
 
-/** Changes a thing of the scene in this run only. It is saved state. */
+/**
+ * Changes a thing of the scene in this run only. It is saved state.
+ * @param simulation - Simulation that owns the state.
+ * @param name - Object name within the scene.
+ * @param change - Edits to apply for this run.
+ */
 export function changeObject2D(simulation: Simulation, name: string, change: SceneChange2D): void {
   const finder = simulation.plan.subjects.find((one): one is SceneFinder2D => 'change2D' in one)
   if (!finder) throw Error("Name the scene to change in the game's modules, such as `module2D({ scene: 'yard' })`.")

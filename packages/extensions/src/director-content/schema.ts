@@ -50,6 +50,7 @@ const pacing = z.strictObject({
     }),
   restTicks: ticks('Rest'),
 })
+/** Validates the game director's configuration. */
 export const directorSchema = z
   .strictObject({
     ...envelope('director', 1, name),
@@ -75,7 +76,9 @@ export const directorSchema = z
       }
     }
   })
+/** Defines the game director's phases and behaviour. */
 export type DirectorFile = z.infer<typeof directorSchema>
+/** Registers game director configurations. */
 export const directorKind = kind({
   name: 'director',
   format: 1,
@@ -106,6 +109,7 @@ const beat = z.strictObject({
   then: actions('Then'),
   checkpoint: field(z.boolean().optional(), { label: 'Checkpoint' }),
 })
+/** Validates mission start conditions, beats and failure actions. */
 export const missionSchema = z.strictObject({
   ...envelope('mission', 1, name),
   label: rowLabel,
@@ -114,6 +118,9 @@ export const missionSchema = z.strictObject({
   failWhen: conditions('Fail when'),
   onFail: field(z.enum(['checkpoint', 'restart', 'end']).default('end'), { label: 'On failure' }),
 })
+/** Describes a mission managed by the director. */
 export type MissionFile = z.input<typeof missionSchema>
+/** Registers missions as content. */
 export const missionKind = kind({ name: 'mission', format: 1, path: 'content/{id}.json', schema: missionSchema })
+/** Validates a request to change phase. */
 export const phaseParams = z.strictObject({ phase: field(name, { label: 'Phase' }) })

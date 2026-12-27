@@ -135,7 +135,12 @@ export function thingOf(
   return undefined
 }
 
-/** `player` says whose thing the word `player` means. Undefined when nobody has that name now. */
+/**
+ * `player` says whose thing the word `player` means. Undefined when nobody has that name now.
+ * @param simulation - Simulation resolving the subject.
+ * @param subject - Subject reference.
+ * @param player - Player for relative references.
+ */
 export function findSubject(
   simulation: SimulationView | Simulation,
   subject: Subject,
@@ -155,7 +160,13 @@ export function findSubject(
   }
 }
 
-/** Puts it somewhere else. It changes the simulation, so only a tick or a command may call it. */
+/**
+ * Puts it somewhere else. It changes the simulation, so only a tick or a command may call it.
+ * @param simulation - Simulation containing the subject.
+ * @param subject - Subject to move.
+ * @param place - Destination position.
+ * @param player - Player for relative references.
+ */
 export function placeSubject(simulation: Simulation, subject: Subject, place: Place, player?: number): void {
   const thing = thingOf(simulation, subject, player)
   if (thing) return thing.move(simulation, place)

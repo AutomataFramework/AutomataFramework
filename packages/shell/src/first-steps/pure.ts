@@ -1,6 +1,7 @@
 import { getContext } from 'svelte'
 import type { Host } from '../host/host.ts'
 export type { Host }
+/** Retrieves the shell host from Svelte context. */
 export const getHost = () => getContext<Host>('host')
 export * as classes from '../theme/classes.ts'
 export { scrollBar as ScrollBar } from '../dialogs/scroll-bar.ts'

@@ -39,16 +39,19 @@ function trim(pictures: Map<string, Word>, frame: number): void {
     picture.texture.atlas.destroy()
   }
 }
-
-/**
- * How many pictures of words are kept.
- * @public Read by the browser tests, which reach it through the page.
- */
+/** Count cached text images.
+ * @public Used by browser tests through the page. */
 export const textCacheSize = (renderer: Renderer): number => started(renderer).words.size
 
 type Options = { size?: number; color?: string; align?: 'left' | 'center' | 'right' }
-
-/** Draws words. x is the left end, the middle or the right end of them, as `align` says; y is their top. */
+/** Draw a line of text with its top at the given height.
+ * @param renderer - Current frame renderer.
+ * @param text - Words to display.
+ * @param thing - Point or entity at the text anchor.
+ * @param options - Size, colour and horizontal alignment.
+ * @param x - Left, centre or right anchor according to alignment.
+ * @param y - Top of the text.
+ * @example `drawText2D(renderer, 'Go', player)` */
 export function drawText2D(renderer: Renderer, text: string, thing: Drawn2D, options?: Options): void
 export function drawText2D(renderer: Renderer, text: string, x: number, y: number, options?: Options): void
 export function drawText2D(

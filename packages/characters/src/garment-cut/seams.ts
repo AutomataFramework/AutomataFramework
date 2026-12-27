@@ -2,6 +2,11 @@ import { add3D, normalize3D } from '@automataframework/core'
 import { point3D, type fitGarment } from './garment-fit.ts'
 import type { Garment3D } from '../recipe/outfit.ts'
 
+/**
+ * Joins fitted garment panels along their seams.
+ * @param grid - Fitted panel grid.
+ * @param seams - Edges to join.
+ */
 export function stitchGarment(grid: ReturnType<typeof fitGarment>, seams: Garment3D['seams'] = []) {
   const parent = grid.ease.map((_, i) => i)
   function root(i: number) {

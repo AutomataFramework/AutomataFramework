@@ -28,6 +28,7 @@ import { figureKinds as figures } from './figure-content/schema.ts'
 import { motionKinds3D } from './figure-content/motion.ts'
 export { figure, type BoneSocket, type FigureFile } from './figure-content/schema.ts'
 export type { PoseFile, ClipFile } from './figure-content/motion.ts'
+/** Groups figure and animation content definitions. */
 export const figureKinds = { ...figures, ...motionKinds3D }
 export { readFigure, loadFigures, type Figure, type Figures } from './figure-content/read.ts'
 export { giveFigures, stepFigures, spawnFigure } from './figure-content/play.ts'
@@ -50,6 +51,7 @@ export * from './effects/scene.ts'
 import { makeEffectCheck3D } from './effects/check.ts'
 import { areaAt } from './light/areas.ts'
 export { areaAt, regionDepth, modeAt } from './light/areas.ts'
+/** Checks references between scene effects and content. */
 export const effectCheck = makeEffectCheck3D(areaAt)
 export { type AimTarget, cameraCommand } from './cameras/aim.ts'
 export { fadeable, aimTargets, cameraComponents } from './cameras/targets.ts'

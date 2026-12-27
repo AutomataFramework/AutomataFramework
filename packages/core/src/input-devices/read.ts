@@ -62,6 +62,10 @@ const nonzero = (vector: Vector | undefined): vector is Vector =>
  * Reads the keyboard, the gamepads, the touch controls, and the mouse and trackpad on `surface`, into the `Inputs` a
  * game's `update` takes, one entry per seat (one per binding by default). Changes to either list apply on the next
  * read. Touch beats the pad, the pad beats the mouse and the mouse beats the keys.
+ * @param controls - Game action definitions.
+ * @param bindings - Bindings for each player.
+ * @param given - Input device and environment overrides.
+ * @param seats - Player seat assignments.
  */
 export function readInputs(
   controls: Controls,

@@ -46,6 +46,7 @@ type Options = Parameters<OpenStage>[0]
 export type StageOptions = Omit<Options, 'manifest'> & {
   manifest: Omit<Options['manifest'], 'look3D'> & { look3D?: string | ManifestLook | undefined }
 }
+/** Exposes the 3D drawing surface and frame operations. */
 export type Stage3D = Omit<Stage, 'view'> & {
   timeUpdate(ms: number): void
   view(): Shown & { uncovered: View }

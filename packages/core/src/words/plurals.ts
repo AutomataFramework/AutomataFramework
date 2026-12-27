@@ -1,3 +1,4 @@
+/** Lists the names of plural forms. */
 export const pluralCategoryNames = Object.freeze(['zero', 'one', 'two', 'few', 'many', 'other'] as const)
 /** The six plural categories of CLDR, the shared language data of browsers and Node. */
 export type PluralCategory = (typeof pluralCategoryNames)[number]
@@ -14,6 +15,7 @@ function hasRules(language: string): boolean {
 /**
  * The categories that a language needs: `other`, and each one that a whole number from 0 to 199 selects. The list that
  * `Intl` itself gives follows its version: only some hold `many` for French, where it stands for a million.
+ * @param language - Language tag whose plural rules to inspect.
  */
 export function pluralCategories(language: string): readonly PluralCategory[] {
   // For a language that it does not know, `Intl` would use the rules of the machine's own.

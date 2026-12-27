@@ -4,6 +4,7 @@ import { actions } from '../progression/actions.ts'
 import { tab } from '../lib/tab.ts'
 import { check } from '../progression/check.ts'
 export * from '../progression/skills.ts'
+/** Adds skill content and unlock actions. */
 export const skills: Extension = {
   check,
   name: 'skills',

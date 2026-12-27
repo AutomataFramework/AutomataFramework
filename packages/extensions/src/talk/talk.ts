@@ -11,7 +11,9 @@ import {
 } from '@automataframework/core'
 import { type DialogueFile, type Card, actions, talkProblems } from './schema.ts'
 
+/** Describes a selectable dialogue response. */
 export type TalkChoice = { words: string; open: boolean }
+/** Tracks the current speaker, line and available choices. */
 export type OpenTalk = {
   file: string
   card: string
@@ -22,13 +24,25 @@ export type OpenTalk = {
   visited?: string[]
   choices?: TalkChoice[]
 }
+/** Records a speaker, message and optional player selection. */
 export type TalkLogLine = [speaker: string, words: string, chosen?: true]
+/** Tracks conversations and dialogue history. */
 export type Talks = { open: Record<string, OpenTalk>; log: TalkLogLine[] }
+/** Creates initial conversation state. */
 export const createTalks = (): Talks => ({ open: {}, log: [] })
+/** Limits the number of retained dialogue lines. */
 export const talkLogMost = 300
+/** Sets the duration of spoken feedback in ticks. */
 export const spokenTicks = 180
+/** Identifies the player and subject of a scripted event. */
 export type Who<Subject> = { player?: number; subject?: Subject }
+/**
+ * Checks whether dialogue holds a player's controls.
+ * @param talks - Conversation state.
+ * @param player - Player to check.
+ */
 export const talkHolds = (talks: Talks, player: number) => Object.hasOwn(talks.open, player)
+/** Runs dialogue and processes player choices. */
 export type Talker<Subject = undefined> = ReturnType<typeof createTalker<Subject>>
 type Entry = { file: string; card: Card }
 const seen = ({ file, card }: Entry) => `talk.${file}.${card.id}.seen`
@@ -47,6 +61,12 @@ function say(
   feedback(simulation, { type: 'line', speaker, words, ticks, at: gameTick(state) })
 }
 
+/**
+ * Builds a dialogue controller after validating conversations.
+ * @param manager - Rule manager for dialogue actions.
+ * @param files - Conversations to run.
+ * @param skippable - Dialogue IDs exempt from ending checks.
+ */
 export function createTalker<Subject = undefined>(
   manager: RuleManager<Subject>,
   files: readonly DialogueFile[],

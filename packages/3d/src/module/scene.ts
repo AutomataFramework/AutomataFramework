@@ -30,7 +30,12 @@ export function worldPlace3D({ parent, position3D, world }: Object3D): Vector3D 
   return parent ? { x: world[12]!, y: world[13]!, z: world[14]! } : { ...position3D }
 }
 
-/** Where the file puts a thing. An unknown name throws and lists the closest ones. */
+/** Find an object's world position by path or unique name, suggesting nearby names on failure.
+ * @param scene - Loaded 3D scene.
+ * @param path - Object path or unambiguous name.
+ * @param prefabs - Prefab definitions referenced by the scene.
+ * @example `placeOf3D(scene, 'door')`
+ */
 export function placeOf3D(
   scene: DeepReadonly<Scene3D>,
   path: string,

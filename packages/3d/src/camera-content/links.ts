@@ -22,6 +22,7 @@ function* shots(steps: Step[], base: Path): Generator<{ path: Path; shot: NonNul
   }
 }
 const located = Symbol('shot lines')
+/** Checks references from cutscene sequences. */
 export const cutsceneCheck: LinkCheck = {
   kind: 'sequence',
   locate(file, lineOf) {

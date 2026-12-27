@@ -5,6 +5,7 @@ import { z as schema } from 'zod'
 import type { Shading, Vector3D } from '@automataframework/core'
 import type { Quaternion, Matrix4 } from '../geometry/matrix.ts'
 import type { Geometry, Batch, Program3D } from '../geometry/batches.ts'
+/** Specifies the transform and appearance of a draw. */
 export type Placement = {
   position3D: Vector3D
   rotation3D?: Quaternion
@@ -18,6 +19,7 @@ export type Placement = {
   bark?: boolean
 }
 export type SceneLight3D = { sunDirection3D: Vector3D; ambient: number }
+/** Describes lighting supplied to a draw. */
 export type DrawLight = SceneLight3D & { sun?: number; glow?: number; tint?: readonly [number, number, number] }
 export type LightSlot3D = (
   position3D: Vector3D,
@@ -25,6 +27,7 @@ export type LightSlot3D = (
   material: string | undefined,
   frame: SceneLight3D,
 ) => DrawLight
+/** Prepares mesh or splat geometry with its shader program. */
 export type Surface = {
   name: 'mesh' | 'splat'
   program: Program3D

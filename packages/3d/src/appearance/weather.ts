@@ -3,12 +3,23 @@ import type { GradeControl, GradeSettings } from '@automataframework/core'
 import type { Atmosphere, LookSettings } from './types.ts'
 import type { LinearColour } from '../materials/colour.ts'
 
+/**
+ * Applies the look's grade overrides to atmospheric settings unless grading is disabled.
+ * @param look - Look containing the grade filter.
+ * @param air - Atmospheric grading inputs.
+ */
 export function gradeOf(look: LookSettings, air: Atmosphere): GradeSettings {
   const entry = look.filters.find((filter) => filter.name === 'grade')
   if (entry && !entry.on) return { sharpness: 0 }
   return { ...air.grade, ...(entry?.settings as GradeSettings) }
 }
 const neutral: GradeSettings = { gamma: 1, gain: 1, sharpness: 0.24 }
+/**
+ * Interpolates two atmospheres with a clamped blend factor.
+ * @param from - Starting atmosphere.
+ * @param to - Destination atmosphere.
+ * @param strength - Share of the destination from zero to one.
+ */
 export function blendAtmosphere(from: Atmosphere, to: Atmosphere, strength: number): Atmosphere {
   const share = clamp(strength)
   if (share === 0) return from

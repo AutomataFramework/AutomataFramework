@@ -11,6 +11,11 @@ function centre(points: Point2D[]): Point2D {
   ]
 }
 type Clearance = { width: number; height: number }
+/**
+ * Builds world data from compiled sectors and portal states.
+ * @param plan - Compiled sector layout.
+ * @param closedDoors - Initially closed door IDs.
+ */
 export function buildWorld(plan: CompiledSectors, closedDoors: readonly string[] = []) {
   const { owners } = surfaceSpans(plan)
   const positions = new Map<string, Vector3D>()

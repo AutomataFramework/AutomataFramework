@@ -12,6 +12,7 @@ import type { z } from 'zod'
 import { actions } from './actions.ts'
 import type { Goal, GoalsFile } from './schema.ts'
 
+/** Describes progress towards a goal. */
 export type GoalStatus = 'locked' | 'open' | 'done' | 'closed'
 
 const done = (memory: RuleMemory, id: string) => flagOf(memory, `goal.${id}.done`)
@@ -26,15 +27,33 @@ function status(file: GoalsFile, memory: RuleMemory, goal: Goal): GoalStatus {
   return 'open'
 }
 
+/**
+ * Looks up a goal's current status.
+ * @param file - Goal definitions.
+ * @param memory - Rule memory for the current run.
+ * @param id - Goal to inspect.
+ */
 export function goalStatus(file: GoalsFile, memory: RuleMemory, id: string): GoalStatus {
   const goal = file.goals.find((one) => one.id === id)
   return goal ? status(file, memory, goal) : 'locked'
 }
 
+/**
+ * Lists goals that are currently open.
+ * @param file - Goal definitions.
+ * @param memory - Rule memory for the current run.
+ */
 export function openGoals(file: GoalsFile, memory: RuleMemory): Goal[] {
   return file.goals.filter((goal) => status(file, memory, goal) === 'open')
 }
 
+/**
+ * Records completion of a goal.
+ * @param simulation - Simulation that owns the state.
+ * @param file - Goal definitions.
+ * @param memory - Rule memory for the current run.
+ * @param id - Goal to complete.
+ */
 export function completeGoal(simulation: Simulation, file: GoalsFile, memory: RuleMemory, id: string): boolean {
   const goal = file.goals.find((one) => one.id === id)
   if (!goal || status(file, memory, goal) !== 'open') return false
@@ -46,10 +65,20 @@ export function completeGoal(simulation: Simulation, file: GoalsFile, memory: Ru
   return true
 }
 
+/**
+ * Checks whether any final goal is complete.
+ * @param file - Goal definitions.
+ * @param memory - Rule memory for the current run.
+ */
 export function finalDone(file: GoalsFile, memory: RuleMemory): boolean {
   return file.goals.some((goal) => goal.final && done(memory, goal.id))
 }
 
+/**
+ * Registers goal progress actions.
+ * @param manager - Rule manager receiving the actions.
+ * @param file - Goal definitions.
+ */
 export function registerGoalActions<Subject>(manager: RuleManager<Subject>, file: GoalsFile): void {
   function objective(simulation: Simulation, params: z.infer<typeof actions.objective>, { rule }: ActionCall) {
     if (!rule) throw Error('Run objective from a rule or sequence.')

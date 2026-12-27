@@ -40,6 +40,7 @@ export type Layout = {
   tap?: string[]
   early?: Record<string, number>
 }
+/** Names drag and double-tap actions for touch input. */
 export type TouchLook = { drag: string; doubleTap: string }
 
 /** The `controls` content kind: every action, and each player's own keys where they differ. Formats may change. */
@@ -105,6 +106,7 @@ const mouse = z.array(z.enum([...mouseButtons, ...mouseSticks]))
 
 // A controls file may leave `kind` out of its own schema: the reader checks that line.
 const { kind: _kind, ...lines } = envelope('controls', 2, id)
+/** Validates game actions and their control layouts. */
 export const controlsSchema = z
   .looseObject({
     ...lines,
@@ -236,7 +238,10 @@ function layoutProblems(
   }
 }
 
-/** The bindings a game starts with: one per entry of `players` (one when there are none), each with its own keys. */
+/**
+ * The bindings a game starts with: one per entry of `players` (one when there are none), each with its own keys.
+ * @param controls - Configured actions and layouts.
+ */
 export function defaultBindings(controls: Controls): Bindings[] {
   return Array.from({ length: Math.max(1, controls.players.length) }, (_, player) => {
     const own = controls.players[player]?.keys ?? {}
@@ -256,6 +261,8 @@ const over = (own: Record<string, string[]>, given: Record<string, string[]> | u
 /**
  * The bindings of the layout `layoutId` (Command: a layout changes which inputs give each action, never the game). It
  * is player 1's: the other players keep the file's own. An unknown layout, or a file with none, gives the file's own.
+ * @param controls - Configured actions and layouts.
+ * @param layoutId - Layout to activate.
  */
 export function layoutBindings(controls: Controls, layoutId: string): Bindings[] {
   const all = defaultBindings(controls)

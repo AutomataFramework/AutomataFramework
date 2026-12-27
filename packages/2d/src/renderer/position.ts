@@ -2,6 +2,7 @@ import { type Entity, type Renderer, feelTarget, lerp, lerp2D, position2D } from
 
 type Transform = { readonly rotation?: number; readonly scale?: number }
 type Point = Transform & { readonly x: number; readonly y: number }
+/** Supplies a sprite's placement through an entity or an explicit point. */
 export type Drawn2D = Entity | Point
 
 function pointOf(thing: Drawn2D): Point | undefined {

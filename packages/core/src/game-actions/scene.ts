@@ -14,6 +14,7 @@ import { request } from '../events/effects.ts'
 const id = z.string().min(1)
 const ticks = field(z.int().nonnegative().optional(), { label: 'Duration', unit: 'tick' })
 const gain = field(z.number().nonnegative().optional(), { label: 'Strength', unitless: 'Light multiplier' })
+/** Validates parameters for scene actions. */
 export const sceneActionParams = {
   collider: z.strictObject({
     body: field(id, { label: 'Body' }),
@@ -59,11 +60,13 @@ type Lighting = {
   weather?: { id: string; strength: number }
   flicker: Record<string, { normal: number; reduced: number }>
 }
+/** Stores scene weather and light flicker state in the simulation. */
 export const sceneLighting = sharedObject('sceneLighting', {
   create: (): Lighting => ({ flicker: {} }),
   save: (state) => (state.weather || Object.keys(state.flicker).length ? state : undefined),
   load: (value) => value as Lighting,
 })
+/** Queues scene emitter requests with their impact data. */
 export const sceneEffects = request<{ emitter: string; impact: Impact }>('sceneEffects', 256)
 function timed<Params extends { ticks?: number | undefined; flicker?: number | undefined }>(
   name: string,
@@ -88,7 +91,12 @@ function timed<Params extends { ticks?: number | undefined; flicker?: number | u
     },
   })
 }
+/** Announces a change to a door. */
 export const doorChanged = event<{ id: string; open: boolean }>('doorChanged')
+/**
+ * Creates an action that sets a door's open state.
+ * @param change - Applies the change to a named door.
+ */
 export function doorAction(change: (simulation: Simulation, id: string, open: boolean) => void) {
   return timed('door', 'Set door', sceneActionParams.door, (simulation, { door, open }, _call, share) => {
     if (share === 1) change(simulation, door, open)
@@ -97,6 +105,7 @@ export function doorAction(change: (simulation: Simulation, id: string, open: bo
 function show(simulation: Simulation, { thing, shown }: z.infer<typeof sceneActionParams.show>) {
   scene(simulation, thing).change(simulation, thing, { visible: shown })
 }
+/** Groups the available scene actions. */
 export const sceneActions: readonly GameAction[] = Object.freeze([
   action({
     name: 'animation',

@@ -92,6 +92,12 @@ function shapeOf(run: Run, size: number, options: Options): ShapeDescription2D {
   }
 }
 
+/**
+ * Creates collision geometry from a tilemap.
+ * @param source - Physics world owner.
+ * @param tilemap - Map ID or tilemap data.
+ * @param options - Collider generation settings.
+ */
 export function addTilemapColliders2D(
   source: PhysicsSource,
   tilemap: string | DeepReadonly<Tilemap2D>,

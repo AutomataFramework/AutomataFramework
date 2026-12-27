@@ -33,6 +33,11 @@ function assets(folder: FolderFiles, prefix: string) {
   }
 }
 
+/**
+ * Opens a sync endpoint over a folder's content.
+ * @param folder - Backing file operations.
+ * @param kinds - Project content definitions.
+ */
 export async function folderSync(folder: FolderFiles, kinds: ProjectKinds): Promise<SyncPort> {
   const project = (await folder.list('public')).some((entry) => entry.path === 'public/automata.json')
   const pathOf = project ? diskPath : (key: string) => key

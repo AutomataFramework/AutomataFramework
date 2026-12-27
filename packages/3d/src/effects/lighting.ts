@@ -7,6 +7,7 @@ import type { Scene3D, Prefab, SceneObject } from '../scene/schema.ts'
 import type { Matrix4 } from '../geometry/matrix.ts'
 
 const name = zod.string().regex(/^[a-z][a-z0-9-]*$/)
+/** Defines component schemas for scene lighting effects. */
 export const effectComponents = {
   lightArea3D: zod.strictObject({
     lighting: field(name, { label: 'Lighting' }),
@@ -21,6 +22,7 @@ export const effectComponents = {
 export type EffectComponents3D = {
   [Key in keyof typeof effectComponents]?: zod.infer<(typeof effectComponents)[Key]>
 }
+/** Associates a scene region with a lighting preset and priority. */
 export type LightArea = {
   path: string
   priority: number
@@ -29,6 +31,7 @@ export type LightArea = {
   region: NonNullable<SceneObject['region']>
   world: Matrix4
 }
+/** Collects lighting regions and lamps for a scene. */
 export type SceneLighting = {
   areas: LightArea[]
   lamps: {
@@ -40,6 +43,11 @@ export type SceneLighting = {
     direction3D: Vector3D
   }[]
 }
+/**
+ * Resolves the lighting regions and lamps in a scene.
+ * @param resolved - Resolved scene to inspect.
+ * @param settings - Named effect presets.
+ */
 export function sceneLighting3D(resolved: ResolvedScene, settings: EffectSettings): SceneLighting {
   const areas: LightArea[] = []
   const lamps: SceneLighting['lamps'] = []

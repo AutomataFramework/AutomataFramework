@@ -25,6 +25,7 @@ export {
   type FloatingSettings3D,
   type MovementSettings3D,
 } from './world/movement.ts'
+/** Groups content definitions for 3D physics. */
 export const physicsKinds3D = Object.freeze({ ...worldKinds, movement3D: movementSchema3D })
 export {
   physics2D,

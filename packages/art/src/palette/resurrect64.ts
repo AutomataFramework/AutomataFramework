@@ -1,4 +1,5 @@
 // Resurrect 64 in inspection order. Ties keep the first swatch.
+/** Lists the hexadecimal colours of the Resurrect 64 palette. */
 export const resurrect64: readonly string[] = Object.freeze(
   `2e222f 3e3546 625565 966c6c ab947a 694f62 7f708a 9babb2
    c7dcd0 ffffff 6e2727 b33831 ea4f36 f57d4a ae2334 e83b3b

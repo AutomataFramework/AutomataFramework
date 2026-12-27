@@ -15,6 +15,7 @@ type Wait =
   | { reason: 'conditions'; conditions: ConditionTrace[]; left?: number }
   | { reason: 'words' | 'place' | 'lanes' | 'controls' | 'action' }
 type Early = { path: readonly string[]; until: ConditionTrace[]; left?: number }
+/** Describes active lanes, waits and control holds. */
 export type SequenceState = {
   readonly id: string
   readonly player?: number

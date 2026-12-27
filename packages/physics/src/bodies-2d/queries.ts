@@ -61,6 +61,10 @@ export function cast(
   }
   return nearest
 }
+/** Get the 2D physics queries for testing movement, sight and sensor areas.
+ * @param source - Game with 2D physics enabled.
+ * @example `worldQuery2D(simulation)`
+ */
 export function worldQuery2D(source: PhysicsSource): WorldQuery2D {
   return {
     ground: (from, reach, ask) => cast(source, from, { x: 0, y: Math.max(0, reach) }, ask),

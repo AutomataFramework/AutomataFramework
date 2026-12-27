@@ -8,6 +8,7 @@ type Lighting = RenderType<'lighting'>
 import type { DrawList } from '../draw/list.ts'
 import type { CameraView } from '../figure-draw/frame.ts'
 
+/** Supplies the camera, draw list and quality settings for a 3D frame. */
 export type FrameView3D = FrameView & {
   readonly camera: CameraView
   readonly draws: DrawList
@@ -44,6 +45,7 @@ export type NodeContext = {
   /** A step that only computes. WebGPU only. It runs before the pictures of its frame. */
   compute(step: ShaderNode): void
 }
+/** Defines a drawing pass within a scene. */
 export type ScenePass = {
   readonly name: string
   /** A prepared scene for a look with its own materials. Otherwise the pass draws the frame batches. */
@@ -63,12 +65,14 @@ export type ScenePass = {
   /** `clear` is the colour to start from. Without it the pass draws over what an earlier pass left in the same targets. */
   readonly clear?: readonly number[]
 }
+/** Runs and traces ordered render nodes and releases their resources. */
 export type RenderGraph = {
   readonly names: readonly string[]
   run(frame: FrameView3D): void
   destroy(): void
   trace(): readonly NodeTrace[]
 }
+/** Reports work performed or skipped by a render node. */
 export type NodeTrace = {
   reason?: string
   unread?: readonly string[]

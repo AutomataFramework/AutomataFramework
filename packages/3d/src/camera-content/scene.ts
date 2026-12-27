@@ -40,6 +40,7 @@ export type CameraFinder = SubjectFinder & { sceneOf(simulation: Simulation): Re
 export function runningScene(simulation: Simulation) {
   return simulation.plan.subjects.find((one): one is CameraFinder => 'sceneOf' in one)?.sceneOf(simulation)
 }
+/** Collects camera definitions from resolved scene objects. */
 export function sceneCameras({ objects }: ResolvedScene) {
   return objects.flatMap(({ id, components, region }) =>
     components?.camera3D ? [{ id, region, ...cameraComponent.parse(components.camera3D) }] : [],
@@ -65,6 +66,7 @@ function cameraPath(scene: Scene3D, id: string): Path {
   return prefix
 }
 const located = Symbol('camera lines')
+/** Checks camera references in a 3D scene. */
 export const cameraCheck: LinkCheck = {
   kind: 'scene3D',
   locate(file, lineOf) {

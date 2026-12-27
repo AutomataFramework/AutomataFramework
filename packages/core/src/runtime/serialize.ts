@@ -7,10 +7,9 @@ import { type State, attach, sharingRun } from './game.ts'
 
 /** A state as the hash, a save, `tools play` and `__automata.state()` see it. */
 export type Serialized<GameState> = Omit<State<GameState>, 'world'> & { entities?: Entities }
-
 /**
- * The one way a state becomes JSON. The world joins as `entities` only when it has an entity, so a game with an
- * empty world gives the very same text (and hash) as before worlds existed.
+ * Omit empty entity lists to preserve the JSON and hashes of games without entities.
+ * @param state - Run state to encode.
  */
 export function serialize<GameState>(state: State<GameState>): Serialized<GameState>
 export function serialize<GameState>(state: SimulationState<GameState> | Simulation<GameState>): SavedRun<GameState>
@@ -23,13 +22,15 @@ export function serialize<GameState>(value: Simulation<GameState> | SimulationSt
   sharingRun(own)?.saveShared(state)
   return savedState(state, own)
 }
-
-/**
- * The one way back from JSON (a load, a replay's jump): the running game's world takes `saved`'s things, and the world
- * goes back on the state. Presses, a checkpoint and a slow moment asked before it never count after it.
- * Fails, changing no thing, when `saved` has a kind of thing this game no longer has.
- */
+/** Restore saved entities and discard earlier presses, checkpoint requests and slow motion.
+ * Unknown entity kinds leave the running game unchanged. */
 type Restored<Value> = { ok: true; state: Value } | { ok: false; missing: string }
+/**
+ * Restores saved state into a simulation or host.
+ * @param saved - Saved run or serialised state.
+ * @param simulation - Existing simulation to restore.
+ * @param host - Host for a restored run.
+ */
 export function restoreState<GameState>(
   saved: SavedRun<GameState>,
   simulation: Simulation<GameState>,

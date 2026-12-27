@@ -5,7 +5,9 @@ import type { Skin } from '../models/skins.ts'
 import type { Model } from '../models/model.ts'
 import { ModelError } from '../glb/read.ts'
 
+/** Selects humanoid or custom naming and optional joint aliases. */
 export type RigNames = { names: 'humanoid' | 'own'; joints?: Record<string, string> }
+/** Controls seeded sampling, regional density and skin bindings for a bake. */
 export type BakeOptions = {
   interpolateBindings?: boolean | undefined
   seed: number

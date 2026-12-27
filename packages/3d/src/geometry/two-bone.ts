@@ -31,6 +31,11 @@ function rotation(from: Vector3D, to: Vector3D): Quaternion {
 /**
  * Rotate each original bone vector independently in the input coordinate frame.
  * pole3D is a direction toward which the joint should bend.
+ * @param root3D - Start of the first bone.
+ * @param joint3D - Joint between the bones.
+ * @param tip3D - End of the second bone.
+ * @param target3D - Desired tip position.
+ * @param pole3D - Point guiding the bend.
  */
 export function twoBone(root3D: Vector3D, joint3D: Vector3D, tip3D: Vector3D, target3D: Vector3D, pole3D: Vector3D) {
   const upper = subtract3D(joint3D, root3D)

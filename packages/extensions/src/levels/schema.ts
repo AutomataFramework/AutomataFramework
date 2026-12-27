@@ -18,6 +18,7 @@ const signSchema = z.strictObject({
   reach: field(z.number().nonnegative().optional(), { label: 'Reach', unit: 'pixel' }),
 })
 
+/** Validates doors, checkpoints and signs. */
 export const placesSchema = z
   .strictObject({
     ...envelope('places', 1, name),
@@ -47,7 +48,9 @@ export const placesSchema = z
     }
   })
 
+/** Stores the interactive places in a level. */
 export type PlacesFile = z.infer<typeof placesSchema>
+/** Describes a positioned sign for proximity checks. */
 export type SignThing = z.infer<typeof signSchema>
 
 export const placesKind = kind({

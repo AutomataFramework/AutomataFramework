@@ -2,6 +2,12 @@ import { z } from 'zod'
 import { readBuiltScene } from '../built-scene/read.ts'
 import { readLightField } from './field.ts'
 
+/**
+ * Loads a built scene and its assets from the build manifest.
+ * @param read - Reads resources by ID.
+ * @param id - Scene build name.
+ * @param extra - Additional resources to request.
+ */
 export async function builtScene(
   read: (ids: readonly string[]) => Promise<Record<string, unknown>>,
   id: string,

@@ -15,13 +15,21 @@ import { resume } from '../sequence-flow/paths.ts'
 import { createTalker, createTalks, type Talks } from '../talk/talk.ts'
 import type { DialogueFile } from '../talk/schema.ts'
 
+/** Controls the execution of scripted sequences. */
 export type SequenceRunner = Module & {
   start(simulation: Simulation, id: string, who?: { player?: number }): boolean
   stop(simulation: Simulation, id: string): void
   skip(simulation: Simulation, id: string): boolean
   running(simulation: SimulationView | Simulation): readonly SequenceState[]
 }
+/** Combines sequence, dialogue and rule state. */
 export type SequenceData = { sequences: Sequences; memory: RuleMemory; talks: Talks }
+/**
+ * Creates a sequence runner with dialogue support.
+ * @param manager - Rule manager for sequence state.
+ * @param files - Sequence definitions.
+ * @param dialogues - Dialogue resources used by steps.
+ */
 export function createSequenceRunner(
   manager: RuleManager<SequenceData>,
   files: readonly SequenceFile[],

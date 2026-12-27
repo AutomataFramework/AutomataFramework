@@ -17,8 +17,10 @@ import { environmentCheck3D } from './environment/check.ts'
 export { craftPiece, type CraftedPiece } from './environment/craft.ts'
 export { environment, environmentSchema, type Environment } from './environment/schema.ts'
 export { compileEnvironment } from './environment/compile.ts'
+/** Registers environment content for world modules. */
 export const worldKinds = { environment3D: environmentKind3D }
 export { worldComponents, fairGrow, type Area } from './play/area.ts'
+/** Checks links among environments, brains and areas. */
 export const worldLinks: readonly LinkCheck[] = Object.freeze([environmentCheck3D, brainLinks3D, areaLinks3D])
 export { worldQuestions } from './play/questions.ts'
 export { readBuiltWorld, type BuiltWorld } from './play/read.ts'

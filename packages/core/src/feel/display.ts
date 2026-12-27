@@ -25,15 +25,27 @@ export const feelFrame = rendererShared<Frame>('feel frame', {
   },
 })
 
-/** Latest camera impulse from the feel table, without consuming the shell's feedback queue. */
+/**
+ * Latest camera impulse from the feel table, without consuming the shell's feedback queue.
+ * @param renderer - Renderer for the current view.
+ */
 export function feelShake(renderer: Renderer): Readonly<Shake> | undefined {
   if (renderer.plan?.moduleNames?.includes('feel')) return renderer.shared(feelFrame).shake
 }
 
+/**
+ * Returns particle bursts prepared by the feel module.
+ * @param renderer - Renderer for the current view.
+ */
 export function feelParticles(renderer: Renderer) {
   return renderer.plan?.moduleNames?.includes('feel') ? renderer.shared(feelFrame).bursts : []
 }
 
+/**
+ * Finds feedback associated with a source in the current frame.
+ * @param renderer - Renderer for the current view.
+ * @param source - Source key to look up.
+ */
 export function feelTarget(renderer: Renderer, source: unknown) {
   if (renderer.plan?.moduleNames?.includes('feel')) return renderer.shared(feelFrame).targets.get(source)
 }

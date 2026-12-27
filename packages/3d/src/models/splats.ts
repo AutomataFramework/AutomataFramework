@@ -98,13 +98,24 @@ function points({ source, accessor }: Omit<Model, 'meshes'>, primitive: Primitiv
     ...(cloth && { cloth }),
   }
 }
+/** Stores decoded splat attributes. */
 export type Splats = NonNullable<ReturnType<typeof points>>
+/**
+ * Parses splat data and reports format errors.
+ * @param file - Source path for diagnostics.
+ * @param bytes - Encoded splats.
+ */
 export function readSplats(file: string, bytes: Uint8Array) {
   const result = readPrimitives3D<Splats>(file, bytes, 0, points)
   if (!result.ok) return result
   const { meshes: splats, ...container } = result.value
   return { ok: true as const, value: { ...container, splats } }
 }
+/**
+ * Decodes a model according to its asset descriptor.
+ * @param asset - Model asset metadata.
+ * @param bytes - Asset contents.
+ */
 export function readModel(asset: Manifest['assets'][number], bytes: Uint8Array) {
   const splat = (asset.surface ?? 'mesh') === 'splat'
   const result = splat ? readSplats(asset.path, bytes) : readGlb(asset.path, bytes)

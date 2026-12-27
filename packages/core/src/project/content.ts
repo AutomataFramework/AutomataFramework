@@ -32,6 +32,13 @@ function refusal(project: ProjectView, name: string, id: string) {
     )
 }
 
+/**
+ * Plans edits to create a content resource.
+ * @param project - Current project view.
+ * @param kind - Definition for the new resource.
+ * @param id - New resource ID.
+ * @param values - Initial content fields.
+ */
 export function createContentOps(project: ProjectView, kind: ContentKind, id: string, values: Json = {}): Plan {
   const { name, format } = kind
   const refused = refusal(project, name, id)
@@ -65,6 +72,12 @@ export function createContentOps(project: ProjectView, kind: ContentKind, id: st
   return { ops }
 }
 
+/**
+ * Plans edits to remove a content resource.
+ * @param project - Current project view.
+ * @param kind - Definition of the resource.
+ * @param id - ID to remove.
+ */
 export function deleteContentOps(project: ProjectView, kind: ContentKind, id: string): Plan {
   const refused = refusal(project, kind.name, id)
   if (refused) return refused

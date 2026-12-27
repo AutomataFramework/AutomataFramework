@@ -46,8 +46,14 @@ const map = z.strictObject({
 })
 /** A map as code may write it, with or without the ids of its conditions. */
 export type MapFile = z.input<typeof map>
+/** Collects path and place resources referenced by maps. */
 export type MapReferences = { paths: readonly PathsFile[]; places: readonly PlacesFile[] }
 
+/**
+ * Reports invalid map content and references.
+ * @param file - Map definition.
+ * @param references - Related paths and places.
+ */
 export function mapsProblems(file: MapFile, references?: MapReferences) {
   const problems: { path: (string | number)[]; message: string; fix: string }[] = []
   const issue = (path: (string | number)[], message: string, fix: string) => problems.push({ path, message, fix })
@@ -87,6 +93,7 @@ export function mapsProblems(file: MapFile, references?: MapReferences) {
   return problems
 }
 
+/** Validates map resources. */
 export const mapSchema = map
   .superRefine((file, check) => {
     for (const { path, message, fix } of mapsProblems(file))
@@ -94,6 +101,7 @@ export const mapSchema = map
   })
   .meta({ examples: [{ kind: 'map', format: 2, id: 'region', picture: 'land', legend: [], places: [] }] })
 const nameTravel = changeFields({ travel: changeFields({ when: nameConditions }) })
+/** Registers maps as content. */
 export const mapKind = kind({
   name: 'map',
   format: 2,

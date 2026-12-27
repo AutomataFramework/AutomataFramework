@@ -3,6 +3,10 @@ import type { EffectSettings } from '../effects/settings.ts'
 import { retroLight } from '../light/retro.ts'
 import { setLighting3D } from './commands.ts'
 
+/**
+ * Applies visual effects and scene lighting to the renderer.
+ * @param renderer - Renderer for the current view.
+ */
 export function beautify(
   renderer: Renderer,
   {

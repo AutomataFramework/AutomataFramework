@@ -53,6 +53,7 @@ function activity(pausing: boolean, listener: () => void) {
   return () => controller.abort()
 }
 
+/** Creates a host backed by browser services. */
 export function browserHost(): HostPort {
   const screen = browserScreen()
   const haptics = deviceCanBuzz()

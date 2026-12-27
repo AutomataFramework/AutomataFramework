@@ -20,6 +20,7 @@ export type {
 } from '../../pipelines/types.ts'
 import type { BufferAttribute, Node, NodeMaterial, RenderTarget, Texture, WebGPURenderer } from 'three/webgpu'
 
+/** Describes the active graphics device and backend. */
 export type GpuInfo = {
   readonly api: 'webgpu' | 'webgl2'
   readonly name: string
@@ -30,16 +31,19 @@ export type GpuInfo = {
   }
   readonly features: ReadonlySet<string>
 }
+/** Configures creation of rendering resources. */
 export type RenderOwnerOptions = {
   /** A test, or a player's own setting, asks for WebGL2. Left out, WebGPU is used where the browser has it. */
   readonly api?: 'webgl2'
 }
+/** Provides access to shader values shared across programs. */
 export type GlobalUniforms = {
   readonly names: readonly string[]
   declare(name: string, type: GlobalUniformType): void
   set(name: string, value: number | readonly number[]): void
   node(name: string): ShaderNode
 }
+/** Owns rendering resources and their lifetime. */
 export type RenderOwner = {
   readonly globalUniforms: GlobalUniforms
   readonly gpu: GpuInfo
@@ -68,6 +72,7 @@ export type RenderOwner = {
   destroy(): Promise<void>
 }
 
+/** Specifies the data and layout of a texture. */
 export type TextureDescription = {
   readonly width: number
   readonly height: number
@@ -84,7 +89,9 @@ export type TextureDescription = {
   readonly wrapS?: 'clamp' | 'repeat'
   readonly wrapT?: 'clamp' | 'repeat'
 }
+/** Represents a typed array of numeric GPU data. */
 export type GpuNumbers = Exclude<ArrayBufferView<ArrayBuffer>, DataView>
+/** Represents a texture allocated for GPU use. */
 export type GpuTexture = {
   readonly name: string
   readonly description: TextureDescription
@@ -94,6 +101,7 @@ export type GpuTexture = {
   write(pixels: GpuNumbers | ImageBitmap, place?: { layer?: number; mipLevel?: number }): void
   destroy(): void
 }
+/** Represents a buffer allocated for GPU use. */
 export type GpuBuffer = {
   readonly name: string
   readonly use: 'vertex' | 'index' | 'instance' | 'storage'
@@ -131,6 +139,7 @@ export type TargetSet = {
   resize(width: number, height: number): void
   destroy(): void
 }
+/** Describes a texture that receives rendered output. */
 export type RenderTextureDescription = {
   readonly width: number
   readonly height: number
@@ -159,9 +168,13 @@ import type {
   ShaderResult as Result,
 } from '../../pipelines/shader.ts'
 export type { ShaderInput, ShaderParameter } from '../../pipelines/shader.ts'
+/** Defines a shader's inputs, features and implementation. */
 export type ShaderSource = ShaderModule<ShaderNode>
+/** Supplies resources to a shader builder. */
 export type ShaderContext = Context<ShaderNode>
+/** Returns a shader node or compilation problems. */
 export type ShaderResult = Result<ShaderNode>
+/** Represents a prepared shader program. */
 export type ShaderProgram = {
   readonly name: string
   /** The source name, the sorted features, the sorted parameters and the draw state. It names the material. */
@@ -174,6 +187,7 @@ export type ShaderProgram = {
   /** Set when a pipeline of this program did not build, with any targets and any geometry. It stays set. */
   readonly error: string | undefined
 }
+/** Registers and retrieves programs for rendering. */
 export type ProgramManager = {
   /** Makes shader modules known by name, so an entry can name them. */
   add(sources: readonly ShaderSource[]): void

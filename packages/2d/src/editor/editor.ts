@@ -130,10 +130,19 @@ const editorKey = /* @__PURE__ */ rendererShared('editor2D', {
   shutdown: (value) => value.reset(),
   stop: (value) => value.stop(),
 })
+/**
+ * Sets the editor view or clears it to restore the game camera.
+ * @param renderer - Renderer for the current view.
+ * @param view - Camera override with positive zoom, or null.
+ */
 export function editorCamera2D(renderer: Renderer, view: EditorView2D | null) {
   if (view && !(view.zoom > 0)) throw RangeError('Give the editor camera a positive zoom.')
   renderer.shared(editorKey).state.camera = view
 }
+/**
+ * Adds 2D editing tools to the engine.
+ * @param options - Optional handler for moving objects.
+ */
 export function editorModule2D(options: { move?: Move } = {}): Module {
   return {
     name: 'editor2D',

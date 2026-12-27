@@ -3,6 +3,12 @@ import type { ClothBinding, SplatLod3D } from '../../figure-draw/render/shared.t
 import type { Vector3D } from '@automataframework/core'
 import type { ContactPool, FigureBatch, LightField, TextureSource } from '../../index.ts'
 
+/**
+ * Fits a native pixel grid to a target resolution.
+ * @param width - Target width.
+ * @param height - Target height.
+ * @param lines - Desired scanline count.
+ */
 export function nativeGrid(width: number, height: number, lines = 360) {
   if (!(width > 0 && height > 0 && Number.isFinite(width + height))) throw RangeError('Invalid display size.')
   const scale = lines ? lines / Math.min(width, height) : 1
@@ -10,6 +16,7 @@ export function nativeGrid(width: number, height: number, lines = 360) {
 }
 
 export type { ClothBinding }
+/** Describes a point source for vintage lighting. */
 export type PointLight = {
   id?: string
   position3D: Vector3D
@@ -20,6 +27,7 @@ export type PointLight = {
   flicker?: { amplitude: number; rate: number; seed: number }
 }
 export type { ContactPool }
+/** Defines the direction and appearance of sunlight. */
 export type Sun = {
   sunKey: string
   direction3D: Vector3D
@@ -27,6 +35,7 @@ export type Sun = {
   strength: number
   shadowRadius?: number
 }
+/** Configures the vintage renderer's lights and display. */
 export type VintageSettings = {
   doors?: () => readonly { min3D: Vector3D; max3D: Vector3D }[]
   sectors?: readonly {
@@ -57,6 +66,7 @@ export type VintageSettings = {
   textures?: Readonly<Record<string, TextureSource>>
   cloth?: (batch: FigureBatch) => ClothBinding | undefined
 }
+/** Provides the initial vintage rendering settings. */
 export const vintageDefaults: VintageSettings = {
   atmosphere: atmospherePresets['vintage-day']!,
   edges: false,

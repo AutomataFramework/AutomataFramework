@@ -26,6 +26,12 @@ export {
 export { worldQuery3D } from './bodies/queries.ts'
 export { touches3D, type PhysicsTouch3D } from './world/touches.ts'
 export { physicsKinds3D, physicsComponents3D } from './kinds.ts'
+/**
+ * Creates physics bodies for a resolved 3D scene.
+ * @param source - Physics world owner.
+ * @param resolved - Scene with expanded objects.
+ * @param options - Body creation options.
+ */
 export const addSceneBodies3D = sceneBodies(liveWorld)
 export {
   movement3D,

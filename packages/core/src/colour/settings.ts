@@ -5,6 +5,7 @@ const number = z.number()
 const share = number.min(0).max(1)
 const signed = number.min(-1).max(1)
 const control = (label: string, range = signed) => field(range.optional(), { label, unitless: 'Grade control' })
+/** Validates colour grading settings. */
 export const gradeSchema = z.strictObject({
   deband: field(z.boolean().optional(), { label: 'Deband' }),
   exposure: control('Exposure', number),

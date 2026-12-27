@@ -1,4 +1,5 @@
 import { ticksFromSeconds } from '@automataframework/core'
+/** Tracks fade values by obstructing wall ID. */
 export type WallFades = Record<string, number>
 type FadeState3D = { fades: WallFades; holds: WallFades }
 
@@ -9,6 +10,11 @@ export function updateWallFades3D(camera: FadeState3D, blockers: readonly string
     Object.assign(camera, wallFade(camera.fades, blockers, camera))
 }
 
+/**
+ * Updates opacity as walls enter and leave the camera's line of sight.
+ * @param fades - Fade values to update.
+ * @param blockers - Owners currently blocking the shot.
+ */
 export function wallFade(
   fades: WallFades,
   blockers: readonly string[],

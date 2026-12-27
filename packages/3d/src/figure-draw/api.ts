@@ -5,6 +5,7 @@ import type { TextureSource } from '../geometry/batches.ts'
 import { jointLimit } from '../geometry/rows.ts'
 /** Each point has four joint indices and four weights that add up to one. */
 export type FigurePoints = { joints: Uint16Array; weights: Float32Array; regions?: Uint8Array; layer?: number }
+/** Stores a figure surface as skinned mesh geometry. */
 export type FigureMesh = FigurePoints & {
   kind: 'mesh'
   positions: Float32Array
@@ -15,6 +16,7 @@ export type FigureMesh = FigurePoints & {
   indices?: Uint32Array
   texture?: TextureSource
 }
+/** Stores a figure surface as a cloud of oriented points. */
 export type FigureCloud = FigurePoints & {
   kind: 'cloud'
   positions: Float32Array
@@ -24,7 +26,9 @@ export type FigureCloud = FigurePoints & {
   /** RGB or RGBA bytes per point. Coverage comes from opacity. */
   colors: Uint8Array
 }
+/** Supplies either a mesh or a point cloud for a figure. */
 export type FigurePart = FigureMesh | FigureCloud
+/** Selects attributes and layers to change on a figure part. */
 export type FigureUpdate = Partial<
   Pick<FigureCloud, 'regions' | 'positions' | 'rotations' | 'scales' | 'opacity' | 'colors'>
 > & {
@@ -58,6 +62,13 @@ function length(id: string, name: string, expected: number, received: number) {
   if (expected !== received)
     throw new RangeError(`Figure "${id}" expected ${expected} values for ${name} but received ${received}.`)
 }
+/**
+ * Registers figure surfaces and their rig for drawing.
+ * @param owner - Renderer or simulation host that owns the figure.
+ * @param id - Lookup key for the figure.
+ * @param parts - Mesh or cloud surfaces.
+ * @param rig - Skeleton driving the surfaces.
+ */
 export function registerFigure(owner: Owner, id: string, parts: FigurePart | readonly FigurePart[], rig: Rig): void {
   const { figures, prepare } = registry3D(owner)
   if (!prepare) throw Error('Open the 3D stage before registering a figure.')
@@ -91,6 +102,12 @@ export function registerFigure(owner: Owner, id: string, parts: FigurePart | rea
   })
   figures.set(id, { parts: copies, dirty: new Set(), ...prepare(id, copies, count) })
 }
+/**
+ * Updates selected attributes of a registered figure.
+ * @param owner - Renderer or simulation host that owns the resources.
+ * @param id - Registered figure key.
+ * @param changes - Attributes and layers to replace.
+ */
 export function updateFigure(owner: Owner, id: string, changes: FigureUpdate): void {
   const { parts, dirty, draw, regions } = figure(owner, id)
   const index = changes.part ?? 0
@@ -112,6 +129,11 @@ export function updateFigure(owner: Owner, id: string, changes: FigureUpdate): v
   for (const write of writes) write()
   if (writes.length) dirty.add(index)
 }
+/**
+ * Releases a registered figure and removes its entry.
+ * @param owner - Renderer or simulation host that owns the figure.
+ * @param id - Registered figure key.
+ */
 export function releaseFigure(owner: Owner, id: string): void {
   figure(owner, id).release()
   registry3D(owner).figures.delete(id)

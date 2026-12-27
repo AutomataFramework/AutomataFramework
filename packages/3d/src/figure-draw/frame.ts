@@ -4,7 +4,9 @@ import { draws } from './submit.ts'
 import { updateFigure } from './api.ts'
 
 export type { CameraView } from '../cameras/camera.ts'
+/** Pairs a frame's camera shot with its figure draws. */
 export type FrameDraws = { readonly camera: Shot; readonly figures: readonly FigureDraw[] }
+/** Identifies a drawn figure and allows its region colours to change. */
 export type FigureDraw = {
   readonly figure: string
   readonly layer: number

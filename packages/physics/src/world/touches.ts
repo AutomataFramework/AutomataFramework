@@ -13,6 +13,10 @@ export function saveTouches(source: PhysicsSource): TouchState {
 export function loadTouches(source: PhysicsSource, { inside, touches }: TouchState) {
   current(source).overlaps = { inside, touches }
 }
+/**
+ * Lists tracked 3D touches for the current world.
+ * @param source - Physics world owner.
+ */
 export function touches3D(source: PhysicsSource): readonly PhysicsTouch3D[] {
   return saveTouches(source).touches
 }

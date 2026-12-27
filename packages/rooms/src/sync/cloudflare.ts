@@ -7,6 +7,10 @@ type Bucket = {
   put(key: string, value: Uint8Array, options: { onlyIf: { etagDoesNotMatch: string } }): Promise<unknown>
 }
 
+/**
+ * Adapts an R2 bucket to the blob store interface.
+ * @param bucket - Bucket holding asset data.
+ */
 export function r2BlobStore(bucket: Bucket): BlobStore {
   return {
     async has(hash) {
@@ -27,6 +31,10 @@ type DurableStorage = {
   sql: { exec(query: string, ...values: (string | number)[]): Iterable<Record<string, unknown>> }
 }
 
+/**
+ * Adapts durable storage to the project log interface.
+ * @param storage - Transactional storage backing the log.
+ */
 export function durableLogStorage(storage: DurableStorage): LogStorage & { compact(): void } {
   const sql = (query: string, ...values: (string | number)[]) => [...storage.sql.exec(query, ...values)]
   storage.transactionSync(() => {

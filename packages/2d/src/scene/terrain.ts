@@ -38,7 +38,13 @@ function chooseTile({ x, y }: Vector2D, rules: Rules, terrainAt: TerrainAt) {
 
 const key = (x: number, y: number) => x + ',' + y
 
-/** Return row-ordered writes for the stroke and the neighbours that can gain or lose a connection. */
+/**
+ * Return row-ordered writes for the stroke and the neighbours that can gain or lose a connection.
+ * @param tilemap - Tile definitions and current layer contents.
+ * @param layer - Layer ID to paint.
+ * @param terrain - Terrain ID for the brush.
+ * @param cells - Grid cells in the stroke.
+ */
 export function paintTerrain2D(
   tilemap: DeepReadonly<Tilemap2D>,
   layer: string,

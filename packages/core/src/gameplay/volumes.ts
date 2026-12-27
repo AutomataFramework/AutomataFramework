@@ -81,9 +81,21 @@ function changeVolume(simulation: Simulation, dimension: Dimension, id: string, 
   const schema = dimension === '2D' ? effector2D : effector3D
   scene.state.changes[id] = schema.parse({ ...volume, ...change, id })
 }
+/**
+ * Changes selected fields of a 2D effector.
+ * @param simulation - Simulation that owns the state.
+ * @param id - Effector ID.
+ * @param change - New field values.
+ */
 export function setEffector2D(simulation: Simulation, id: string, change: Partial<Effector2D>) {
   changeVolume(simulation, '2D', id, change)
 }
+/**
+ * Changes selected fields of a 3D effector.
+ * @param simulation - Simulation that owns the state.
+ * @param id - Effector ID.
+ * @param change - New field values.
+ */
 export function setEffector3D(simulation: Simulation, id: string, change: Partial<Effector3D>) {
   changeVolume(simulation, '3D', id, change)
 }

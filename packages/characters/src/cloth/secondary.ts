@@ -2,6 +2,7 @@ import { scale3D, add3D, arcCosine, clamp, length3D, secondsFromTicks, subtract3
 import type { BoneRows, FigureCloth } from '@automataframework/3d'
 import { type Particle3D } from './particle.ts'
 
+/** Describes a node affected by secondary motion. */
 export type SecondaryNode = FigureCloth['particles'][number]
 type Spring = Extract<SecondaryNode, { kind: 'spring' }>
 const seconds = secondsFromTicks(1)
@@ -29,6 +30,7 @@ function bend(rows: BoneRows, joint: number, parent: number) {
   return squared < 1e-10 ? 0 : arcCosine(clamp(1 - squared / 4, -1, 1)) / arcCosine(-1)
 }
 
+/** Creates a cloth simulation from particles and their rig. */
 export function simulateCloth({ particles, order, rig }: Pick<FigureCloth, 'particles' | 'order' | 'rig'>) {
   if (particles.length > 128) throw RangeError('A figure can have at most 128 secondary nodes.')
   const offsets = new Float32Array(128 * 4)

@@ -1,5 +1,12 @@
 import type { BuiltMesh } from '../../index.ts'
 import type { Vector3D } from '@automataframework/core'
+/**
+ * Builds a box for material calibration.
+ * @param centre - Box centre.
+ * @param size - Dimensions along each axis.
+ * @param material - Surface name.
+ * @param owner - Picking ID.
+ */
 export function calibrationBox(centre: Vector3D, size: number, material: string, owner: number): BuiltMesh {
   const positions = [],
     normals = [],

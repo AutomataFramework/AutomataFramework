@@ -1,5 +1,6 @@
 import { normalize3D, subtract3D, dot, type Vector3D } from '@automataframework/core'
 
+/** Stores baked directional light samples for a volume. */
 export type LightField = {
   indirectCoefficients?: Float32Array
   lightmaps?: Record<string, Uint8Array>
@@ -11,6 +12,7 @@ export type LightField = {
   bentNormals: Int8Array
 }
 // Real orthonormal basis, bands zero through two.
+/** Evaluates nine spherical harmonic basis functions for a direction. */
 export function harmonics({ x, y, z }: Vector3D) {
   return [
     0.2820947918,
@@ -26,6 +28,11 @@ export function harmonics({ x, y, z }: Vector3D) {
 }
 const invalid = () => new Error('Invalid baked light data.')
 
+/**
+ * Decodes a light field and checks its expected digest.
+ * @param bytes - Encoded lighting data.
+ * @param expectedHash - Digest expected for the field.
+ */
 export function readLightField(bytes: Uint8Array, expectedHash?: Uint8Array): LightField {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length)
   if (bytes.length < 52 || view.getUint32(32) !== 0x4c495445 || ![1, 2].includes(view.getUint32(36, true)))
@@ -85,6 +92,13 @@ export function readLightField(bytes: Uint8Array, expectedHash?: Uint8Array): Li
   }
   return { ...field, lightmaps, indirectCoefficients }
 }
+/**
+ * Samples incident diffuse lighting at a surface.
+ * @param field - Baked light samples.
+ * @param position3D - Surface position.
+ * @param normal3D - Surface normal.
+ * @param key - Lighting key or blend of keys.
+ */
 export function irradianceAt(
   field: LightField,
   position3D: Vector3D,

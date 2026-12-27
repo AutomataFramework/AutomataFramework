@@ -1,6 +1,8 @@
 import { contentKey } from '@automataframework/core'
 
+/** Identifies a folder entry by path, byte count and change time. */
 export type FolderEntry = { readonly path: string; readonly bytes: number; readonly changed: number }
+/** Provides file operations for a project folder. */
 export type FolderFiles = {
   /** All files below this folder, with paths relative to the project. */
   list(folder: string): Promise<readonly FolderEntry[]>
@@ -15,6 +17,10 @@ export function checkPath(path: string): string {
   return path
 }
 
+/**
+ * Creates an in-memory folder with optional initial files.
+ * @param files - Initial bytes by path.
+ */
 export function memoryFolder(files: Readonly<Record<string, Uint8Array>> = {}) {
   const contents = new Map<string, { bytes: Uint8Array; changed: number }>()
   const listeners = new Set<(paths: readonly string[]) => void>()

@@ -26,7 +26,11 @@ export function connectGame(url: URL, guard: RemoteGuard, serve: (port: RemotePo
   }
 }
 
-/** A Vite connection dedicated to the tool. A text header precedes each group of binary frames. */
+/**
+ * A Vite connection dedicated to the tool. A text header precedes each group of binary frames.
+ * @param socket - WebSocket carrying inspection messages.
+ * @param guard - Optional connection guard.
+ */
 export function socketPort(socket: WebSocket, guard?: RemoteGuard): RemotePort {
   socket.binaryType = 'arraybuffer'
   const messages = new Set<Parameters<RemotePort['onMessage']>[0]>()

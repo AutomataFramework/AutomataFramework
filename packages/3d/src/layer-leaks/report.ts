@@ -2,6 +2,7 @@ import type { Vector3D } from '@automataframework/core'
 import { drawTriangles, type Surface, type View } from './raster.ts'
 import { drawSplats, type Cloud } from './cover.ts'
 
+/** Identifies where an inner layer shows through an outer layer in a test pose. */
 export type LayerLeak = {
   readonly pose: string
   readonly direction: string

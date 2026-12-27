@@ -5,6 +5,7 @@ import { musicKind, musicParams } from '../director-content/music.ts'
 export * from '../director-content/music.ts'
 export * from '../director-content/schema.ts'
 export * from '../director/module.ts'
+/** Adds director, mission and music content to the game. */
 export const director: Extension = {
   name: 'director',
   check,

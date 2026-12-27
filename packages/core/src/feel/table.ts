@@ -46,9 +46,12 @@ const schema = z.strictObject({
   entries: z.array(entry).superRefine(uniqueIds),
 })
 
+/** Configures feedback for one event. */
 export type FeelEntry = z.infer<typeof entry>
+/** Maps events to game feedback settings. */
 export type FeelTable = { format: 1; id: string; kind: 'feel'; entries: readonly FeelEntry[] }
 
+/** Validates feedback table content. */
 export const feel: ContentKind<FeelTable> = kind({
   name: 'feel',
   format: 1,

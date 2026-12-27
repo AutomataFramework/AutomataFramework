@@ -1,5 +1,6 @@
 import type { ContentPath } from './field.ts'
 
+/** Describes a reference from one resource to another. */
 export type Reference = {
   kind: string
   id: string
@@ -11,9 +12,13 @@ export type Reference = {
   /** A member of a list in a particular content file. */
   within?: { kind: string; id: string; list: string }
 }
+/** Identifies a resource in a reference graph. */
 export type ReferenceNode = Readonly<Reference & { file: string; fixedPath?: true }>
+/** Connects a resource to a referenced target. */
 export type ReferenceEdge = ReferenceNode & { readonly found: boolean }
+/** Locates a resource mention in source code. */
 export type CodeMention = { readonly file: string; readonly line: number; readonly id: string }
+/** Indexes resources and the references between them. */
 export type ReferenceGraph = {
   readonly format: 1
   readonly nodes: readonly ReferenceNode[]

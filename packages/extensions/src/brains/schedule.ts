@@ -8,9 +8,12 @@ const row = z.strictObject({
   want: field(name, { label: 'Want' }),
   place: field(name.optional(), { label: 'Place' }),
 })
+/** Validates scheduled behaviour by time of day. */
 export const scheduleSchema = z.strictObject({
   ...envelope('schedule', 1, name),
   rows: z.array(row).min(1).superRefine(uniqueIds),
 })
+/** Registers schedules as content. */
 export const scheduleKind = kind({ name: 'schedule', format: 1, path: 'content/{id}.json', schema: scheduleSchema })
+/** Stores a validated daily schedule. */
 export type ScheduleFile = z.infer<typeof scheduleSchema>

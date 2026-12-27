@@ -3,6 +3,7 @@ import { checkSize, type RemotePort } from './port.ts'
 
 type Listener = (value: Json) => void
 export type RemoteAnswer = { readonly value: Json; readonly bytes: readonly ArrayBuffer[] }
+/** Provides the client side of a remote inspection connection. */
 export type RemoteClient = {
   call(method: string, params?: Json): Promise<Json>
   callForBytes(method: string, params?: Json): Promise<RemoteAnswer>
@@ -10,6 +11,10 @@ export type RemoteClient = {
   close(): void
 }
 
+/**
+ * Connects an inspection client to a remote endpoint.
+ * @param port - Transport for inspection messages.
+ */
 export function connectRemote(port: RemotePort): RemoteClient {
   let next = 0
   let closed = false

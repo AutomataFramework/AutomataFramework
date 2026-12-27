@@ -23,7 +23,7 @@ function signature(checker: Checker, item: Symbol) {
   return item.name + ': ' + declarations.join(' ')
 }
 
-type DescribeExport = (checker: Checker, item: Symbol) => string
+type DescribeExport = (checker: Checker, item: Symbol, entry: string) => string
 
 export function publicApi(surface: 'names' | 'declarations' | DescribeExport = 'names') {
   // TypeScript's synchronous API needs Node's pipe descriptors, which Bun lacks on Linux.
@@ -64,7 +64,7 @@ export function publicApi(surface: 'names' | 'declarations' | DescribeExport = '
             .map((item) => {
               if (surface === 'names') return item.name
               const describe = surface === 'declarations' ? signature : surface
-              return describe(project!.checker, item)
+              return describe(project!.checker, item, name)
             })
             .toSorted()
         }

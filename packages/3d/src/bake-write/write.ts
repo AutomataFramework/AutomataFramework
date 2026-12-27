@@ -3,6 +3,11 @@ import type { Skin } from '../models/skins.ts'
 import type { splats } from './splats.ts'
 import { unsignedByte, float32 } from '../glb/constants.ts'
 
+/**
+ * Builds a joint hierarchy from the nodes used by a skin.
+ * @param model - Model containing the nodes.
+ * @param skin - Joint bindings to trace.
+ */
 export function skeleton(model: Model, skin: Skin) {
   const used = new Set(skin.joints.flatMap((joint) => [joint.node, ...joint.ancestors]))
   const indices = [...used].toSorted((a, b) => a - b)
@@ -17,6 +22,10 @@ export function skeleton(model: Model, skin: Skin) {
   })
   return { nodes, roots: [...roots].map(slot), joints: skin.joints.map((joint) => slot(joint.node)) }
 }
+/**
+ * Computes axis-aligned bounds for packed vertex positions.
+ * @param positions - Consecutive x, y and z coordinates.
+ */
 export function bounds(positions: Float32Array) {
   const min = [Infinity, Infinity, Infinity],
     max = [-Infinity, -Infinity, -Infinity]
@@ -27,6 +36,11 @@ export function bounds(positions: Float32Array) {
   })
   return { min, max }
 }
+/**
+ * Packs a glTF JSON object and binary payload into a GLB.
+ * @param json - glTF JSON object.
+ * @param binary - Buffer for the binary chunk.
+ */
 export function pack(json: unknown, binary: Buffer) {
   const text = Buffer.from(JSON.stringify(json))
   const length = text.length + ((4 - (text.length % 4)) % 4)
@@ -62,6 +76,10 @@ export function writeGlb(
   )
 }
 type StaticSplats = Omit<ReturnType<typeof splats>, 'joints' | 'weights'> & { extras?: unknown }
+/**
+ * Encodes static splats for storage.
+ * @param data - Splat attributes to pack.
+ */
 export function writeStaticSplats(data: StaticSplats): Uint8Array {
   return encode(data)
 }

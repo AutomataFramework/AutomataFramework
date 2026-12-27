@@ -11,8 +11,11 @@ import {
 
 // Koota numbers traits by a module-wide counter, so a trait's number depends on the order a game defines them. A
 // snapshot keys each value by the name given here instead, which stays the same however the code is ordered.
+/** Identifies a trait by its registered name and prerequisites. */
 export type NamedTrait = { readonly traitName: string; readonly requires: readonly NamedTrait[] }
+/** Defines the data attached to an entity by a named trait. */
 export type TraitDefinition<Fields extends Schema> = Trait<Fields> & NamedTrait
+/** Defines a named relationship between entities. */
 export type RelationDefinition = Relation<Trait> & NamedTrait
 type Named = { name: string; trait: Trait; relation: Relation<Trait> | null; schema: string }
 
@@ -28,7 +31,12 @@ function nameTrait(entry: Named, requires: readonly NamedTrait[] = []) {
     Object.defineProperty(entry.trait, descriptor, { value: entry })
 }
 
-/** Names are unique within an engine plan. Independent games may choose different fields for the same name. */
+/** Define a named set of fields that entities can share and saves can restore.
+ * @param name - Unique trait name in this game.
+ * @param schema - Default fields or a factory for them.
+ * @param options - Other traits required on the same entity.
+ * @example `trait('enemy', { health: 3 })`
+ */
 export function trait<TraitSchema extends Schema>(
   name: string,
   schema?: TraitSchema,
@@ -39,7 +47,11 @@ export function trait<TraitSchema extends Schema>(
   return made as TraitDefinition<TraitSchema>
 }
 
-/** A named Koota relation between entities, such as `relation('childOf')`. A snapshot writes its targets by number. */
+/** Define a named link between entities whose targets survive saves.
+ * @param name - Unique relation name in this game.
+ * @param options - Set exclusive to allow only one target.
+ * @example `relation('follows')`
+ */
 export function relation(name: string, options: { exclusive?: boolean } = {}): RelationDefinition {
   const made = kootaRelation(options.exclusive === true ? { exclusive: true } : {}) as unknown as Relation<Trait>
   const inner = (made as unknown as Record<symbol, { trait: Trait } | undefined>)[$internal]
@@ -103,13 +115,24 @@ export function checkGiven(items: readonly ConfigurableTrait[], table: TraitTabl
   }
 }
 
-/** Where a thing is, in the game's own pixels. Every 2D game's `position2D` is this one, so saves restore it by name. */
+/** Give an entity a saved position in game pixels.
+ * @param params - Initial x and y coordinates.
+ * @example `position2D({ x: 10, y: 12 })`
+ */
 export const position2D = trait('position2D', { x: 0, y: 0 })
 
-/** A name for an entity that code makes: `simulation.spawn(enemy(), subjectName({ name: 'east-guard' }))`. */
+/**
+ * A name for an entity that code makes: `simulation.spawn(enemy(), subjectName({ name: 'east-guard' }))`.
+ * @param params - Initial subject name fields.
+ */
 export const subjectName = trait('subjectName', { name: '' })
 
-/** The scene that spawned an entity and takes it away again when it stops. */
+/**
+ * The scene that spawned an entity and takes it away again when it stops.
+ * @param target - Scene entity to relate to.
+ * @param params - Relationship field values.
+ * @param targetQuery - Query selecting the target.
+ */
 export const inScene = relation('inScene', { exclusive: true })
 
 /** Marks the entity that `inScene` points to, so that a load finds the entities of a scene again. */
@@ -126,6 +149,10 @@ export type AnimationPosition = {
   length: number
   loop: boolean
 }
+/**
+ * Stores an entity's current animation playback state.
+ * @param params - Initial field overrides for this trait.
+ */
 export const animationPlayback = trait('animationPlayback', () => ({
   kind: 'animation2D' as 'animation2D' | 'animation3D',
   id: '',

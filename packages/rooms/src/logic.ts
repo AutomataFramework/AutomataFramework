@@ -285,7 +285,10 @@ function createMatch(
   return { join, leave, receive, update }
 }
 
-/** Dice supply unsigned 32-bit integers. Connections keep their own limits even between rooms. */
+/**
+ * Dice supply unsigned 32-bit integers. Connections keep their own limits even between rooms.
+ * @param clock - Clock used for room timing.
+ */
 export function createRooms(clock: Clock) {
   const rooms = new Map<string, ReturnType<typeof createMatch>>()
   const connections = new Set<Wire>()

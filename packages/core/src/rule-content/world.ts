@@ -34,11 +34,14 @@ const quality = z
           message: 'must increase from one range to the next',
         })
   })
+/** Validates world flags and numeric qualities with unique IDs. */
 export const worldStateSchema = z.strictObject({
   ...envelope('worldState', 1, name),
   qualities: z.array(quality).superRefine(uniqueIds),
 })
+/** Defines world values available to rules. */
 export type WorldStateFile = z.infer<typeof worldStateSchema>
+/** Registers the world state content format. */
 export const worldStateKind = kind({
   name: 'worldState',
   format: 1,

@@ -1,5 +1,6 @@
 import type { FilterEntry, Json, ResourceUID, Vector2D } from '@automataframework/core'
 
+/** Defines a scene layer's parallax, haze and response to light. */
 export type Plane2D = {
   id: string
   parallax: number
@@ -9,6 +10,7 @@ export type Plane2D = {
   receivesLight: boolean
 }
 
+/** Describes one object in a scene's parent hierarchy. */
 export type Object2D = {
   id: string
   parent?: string
@@ -24,6 +26,7 @@ export type Object2D = {
   overrides?: Readonly<Record<string, Json>>
   components?: Readonly<Record<string, Json>>
 }
+/** Stores the objects, planes and visual settings of a 2D scene. */
 export type Scene2D = {
   format: 1
   id: string

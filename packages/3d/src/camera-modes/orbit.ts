@@ -19,7 +19,9 @@ import { updateWallFades3D, type WallFades } from '../cameras/fade.ts'
 
 const defaults = cameras3D()
 const seconds = secondsFromTicks(1)
+/** Controls how an orbit camera turns and frames its target. */
 export type OrbitSettings = CameraSettings['orbit']
+/** Holds mutable tracking and spring state for an orbit camera. */
 export type OrbitCamera = ReturnType<typeof createOrbitCamera>
 type Input = {
   look: LookInput
@@ -29,10 +31,15 @@ type Input = {
   fadeable?: readonly string[]
 }
 
+/**
+ * Validates orbit settings and fills in defaults.
+ * @param data - Orbit configuration to read.
+ */
 export function orbitCamera(data: unknown): OrbitSettings {
   return cameras3D({ orbit: data }).orbit
 }
 
+/** Creates an orbit camera from orbit and shoulder settings. */
 export function createOrbitCamera({ orbit, shoulder } = defaults) {
   return {
     yaw: orbit.yaw,
@@ -124,6 +131,15 @@ function follow(camera: OrbitCamera, target: Vector3D, headHeight: number) {
   }
 }
 
+/**
+ * Advances orbit tracking, turning and obstruction handling by one tick.
+ * @param simulation - Simulation that owns the state.
+ * @param camera - Orbit state to update.
+ * @param input - Target and look controls.
+ * @param query - World queries for camera collisions.
+ * @param tick - Current simulation tick.
+ * @param settings - Orbit and collision tuning.
+ */
 export function updateOrbitCamera(
   simulation: Simulation,
   camera: OrbitCamera,
@@ -157,6 +173,12 @@ export function updateOrbitCamera(
   updateWallFades3D(camera, fadeSweep(query, input, position(camera, arm.value), settings.shoulder))
 }
 
+/**
+ * Builds a shot from the orbit arm and pivot.
+ * @param camera - Current orbit state.
+ * @param settings - Field of view settings.
+ * @param _motion - Reserved motion preference, currently ignored.
+ */
 export function orbitShot(camera: OrbitCamera, settings = defaults, _motion: 0 | 1 | 2 = 0): Shot {
   return {
     position3D: position(camera, camera.arm.value),

@@ -36,6 +36,12 @@ function settings(
   }
 }
 const basename = (file: string) => file.split(/[\\/]/).at(-1)!
+/**
+ * Bakes a GLB into splat data and reports model problems.
+ * @param file - Source path for diagnostics.
+ * @param bytes - GLB contents.
+ * @param options - Sampling and rig settings.
+ */
 export function bakeModel(
   file: string,
   bytes: Uint8Array,
@@ -101,6 +107,14 @@ function readMark(bytes: Uint8Array) {
     return
   }
 }
+/**
+ * Checks source and baked model data for bake problems.
+ * @param file - Source path for diagnostics.
+ * @param bytes - Original GLB contents.
+ * @param baked - Existing bake if available.
+ * @param options - Expected bake settings.
+ * @param requireTexture - Whether the source must include a texture.
+ */
 export function bakeProblems(
   file: string,
   bytes: Uint8Array,

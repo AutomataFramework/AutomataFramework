@@ -1,7 +1,11 @@
 import type { Vector3D, WorldQuery3D } from '@automataframework/core'
 import type { CameraSettings, CameraTarget } from '../camera-content/settings.ts'
 
-/** Collect owners along the player's sight line after the camera has settled. */
+/**
+ * Collect owners along the player's sight line after the camera has settled.
+ * @param query - World queries for camera collisions.
+ * @param camera - Settled camera position.
+ */
 export function fadeSweep(
   query: WorldQuery3D | null,
   { target, fadeable }: { target: Pick<CameraTarget, 'position3D' | 'body'>; fadeable?: readonly string[] },

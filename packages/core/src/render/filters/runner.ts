@@ -6,6 +6,11 @@ import { shaderInput } from '../programs/program.ts'
 import type { GpuTexture, RenderOwner, ShaderNode } from '../contract/types.ts'
 import type { FilterAccess, FilterEntry, ScreenFilter } from '../../view/filters.ts'
 
+/**
+ * Resolves a list of filter settings against registered filters.
+ * @param filters - Available filter definitions.
+ * @param entries - Ordered filter requests.
+ */
 export function filterSteps(filters: readonly ScreenFilter[], entries: readonly FilterEntry[]) {
   const registry = new Map(filters.map((filter) => [filter.name, filter]))
   return entries
@@ -20,7 +25,10 @@ export function filterSteps(filters: readonly ScreenFilter[], entries: readonly 
 }
 
 type Step = ReturnType<typeof filterSteps>[number]
-/** Texture inputs are image and optional previous. Other inputs consume the uniform block in declaration order. */
+/**
+ * Texture inputs are image and optional previous. Other inputs consume the uniform block in declaration order.
+ * @param globals - Looks up a shared uniform by name.
+ */
 export function filterStep(
   { filter, settings }: Step,
   globals: RenderOwner['globalUniforms']['node'] = (name) => {
@@ -69,7 +77,12 @@ export function filterStep(
   }
 }
 
-/** One runner per view. Only a step that reads its previous output needs a second target. */
+/**
+ * One runner per view. Only a step that reads its previous output needs a second target.
+ * @param owner - Owner of rendering resources.
+ * @param filters - Available filter definitions.
+ * @param entries - Ordered filter settings.
+ */
 export function filterRunner(owner: RenderOwner, filters: readonly ScreenFilter[], entries: readonly FilterEntry[]) {
   const { renderer } = owner
   const steps = filterSteps(filters, entries).map((step) => {

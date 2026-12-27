@@ -20,6 +20,7 @@ import { gameArea, gameView, sortLayers, type PictureView } from '../camera/proj
 import type { Placed } from '../objects/resolve.ts'
 import type { Camera2D } from '../scene/cameras.ts'
 
+/** Converts positions between the 2D stage and 3D world. */
 export type Stage2D = Stage & {
   readonly kind: '2d'
   readonly pixelsPerUnit: number
@@ -79,6 +80,7 @@ type Live = {
 type Opened = Stage2D & { live: Live }
 
 // The shared factory is synchronous. Only the module opens the device, before the first frame.
+/** Locates the renderer's shared 2D stage. */
 export const stage2D: RendererKey<Stage2D> = rendererShared<Stage2D>('stage2D', {
   create: () => ({ kind: '2d' }) as Stage2D,
   shutdown(stage) {
@@ -155,7 +157,10 @@ export async function startRenderer(
   return live
 }
 
-/** `webgpu` or `webgl`: which renderer this game draws with. */
+/**
+ * `webgpu` or `webgl`: which renderer this game draws with.
+ * @param renderer - Renderer for the current view.
+ */
 export const rendererName2D = (renderer: Renderer): 'webgpu' | 'webgl' => started(renderer).name
 
 // Resized only when what it shows or how finely changes (Dirty Flag): resizing clears the canvas and its buffers.
@@ -187,13 +192,15 @@ export function showArea(renderer: Renderer, drawn: Rectangle, view: View, wante
 /** The resolution now drawn at: real pixels for each of the game's own. */
 export const resolution = (renderer: Renderer): number => started(renderer).resolution
 
-/** The game's size in its own pixels, from `automata.json`: the part always seen, whole on every screen. */
+/**
+ * The game's size in its own pixels, from `automata.json`: the part always seen, whole on every screen.
+ * @param renderer - Renderer for the current view.
+ */
 export const screenSize = (renderer: Renderer): [number, number] => [started(renderer).width, started(renderer).height]
 
-/**
- * What the screen shows on the player's plane. Without a camera the part always seen is 0, 0 to `screenSize(renderer)`, and
- * where the screen has room `left` and `top` are under 0 and `right` and `bottom` past the size. For drawing only (a
- * background across all of it, a camera): a game's update never reads it, so a replay plays the same on every screen.
+/** Read the visible bounds on the player's plane, including extra space beyond the game's design size.
+ * @param renderer - Current frame renderer, for drawing only so replays stay independent of screen size.
+ * @example `view2D(renderer)`
  */
 export const view2D = (renderer: Renderer): View => {
   const live = started(renderer)
@@ -225,6 +232,7 @@ export const setUncovered = (renderer: Renderer, view: View): void => {
  * the rectangle. Standing chips and slots still count when they resize while the bar is visible.
  * On touch, a game with `use` reserves its action row even with nothing in reach,
  * except when the row covers the corner controls.
+ * @param renderer - Renderer for the current view.
  */
 export const uncoveredView2D = (renderer: Renderer): View => {
   const live = started(renderer)
@@ -246,7 +254,11 @@ export function beginFrame(renderer: Renderer): void {
 /** The frame number text uses to know which of its pictures this frame still needs. */
 export const frameNumber = (renderer: Renderer): number => started(renderer).frame
 
-/** Paints the background and throws away everything drawn so far this frame. */
+/** Discard earlier draws in this frame and paint the background.
+ * @param renderer - Current frame renderer.
+ * @param color - Background colour.
+ * @example `clear2D(renderer, '#101820')`
+ */
 export function clear2D(renderer: Renderer, color = '#101820'): void {
   const live = started(renderer)
   live.background = paintOf(color, live.palette).tint
@@ -344,6 +356,12 @@ export const poolStats = (renderer: Renderer): { size: number; shown: number } =
   shown: started(renderer).used,
 })
 
+/** Draw on a named plane and restore the previous plane afterwards.
+ * @param renderer - Current frame renderer.
+ * @param plane - Layer name in the scene.
+ * @param draw - Drawing commands for this layer.
+ * @example `drawOnPlane2D(renderer, 'road', () => drawSprite2D(renderer, 'coin', coin))`
+ */
 export function drawOnPlane2D(renderer: Renderer, plane: string, draw: () => void): void {
   const live = started(renderer)
   const next = live.planes.layers.get(plane)

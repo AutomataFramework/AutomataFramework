@@ -53,6 +53,12 @@ function levels(voice: Voice, options: TrackOptions, now: number) {
   })
 }
 
+/**
+ * Creates a player for tracks routed through a mixer.
+ * @param context - Audio scheduling context.
+ * @param mixer - Mixer receiving the tracks.
+ * @param started - Callback when playback starts.
+ */
 export function createTrackPlayer(context: BaseAudioContext, mixer: Mixer, started?: () => void) {
   const lengths = new Map<string, number>()
   let director = createDirector((id) => lengths.get(id) ?? 0)

@@ -4,7 +4,10 @@ import type { Json } from '../lib/json.ts'
 import { fieldKey, fieldOf, type FieldMeta, type ContentPath, type FieldAction } from '../fields/field.ts'
 import { definitionOf, selectedSchema } from '../fields/inside.ts'
 
-/** Include optional fields and every union branch, even in a project with no files of this kind. */
+/**
+ * Include optional fields and every union branch, even in a project with no files of this kind.
+ * @param schema - Content schema to inspect.
+ */
 export function inspectorFields(schema: ZodType) {
   const actions: FieldAction[] = []
   const components = new Set<string>()
@@ -48,7 +51,12 @@ export function inspectorFields(schema: ZodType) {
   return { actions, components: [...components] }
 }
 
-/** Resolve id steps against the current file before selecting the active union branch. */
+/**
+ * Resolve id steps against the current file before selecting the active union branch.
+ * @param schema - Schema describing the fields.
+ * @param value - Current content value.
+ * @param path - Location of the target field.
+ */
 export function fieldActionsAt(schema: ZodType, value: Json, path: ContentPath): readonly FieldAction[] | undefined {
   let node = schema
   let current: Json | undefined = value

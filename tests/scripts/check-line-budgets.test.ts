@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { counts, status } from '../../scripts/check-line-budgets.ts'
+import { counts, sourceLines, status } from '../../scripts/check-line-budgets.ts'
 
 test('workspace sources fit their budgets', () => {
   const rows = counts(process.cwd())
@@ -83,4 +83,37 @@ test('count the entire domain, separating styles and generated files', () => {
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
+})
+
+test('only lines wholly inside TSDoc escape the budget', () => {
+  const examples: [string, number][] = [
+    ['  /** A summary. */ /** Another. */  ', 0],
+    ['/**\n\n */', 0],
+    ['/**\r\n * Details.\r\n\r\n */\r\n', 0],
+    ['// /** Still a line comment. */', 1],
+    ['/*\n * Still a block comment.\n */', 3],
+    ['/**/\nconst x = 1', 2],
+    ['const s = "/**\\n...\\n*/"', 1],
+    ['const s = `start\n/**\n...\n*/\n${`/** nested */`}`', 5],
+    ['const pattern = /[/** ... */]/', 1],
+    ['const x = 1 /** trailing */', 1],
+    ['/** leading */ const x = 1', 1],
+    ['/** one */ /* ordinary */ /** two */', 1],
+    ['const x = 1 /** start\n * middle\n */', 1],
+    ['const s = "🎲"\n/** Unicode prefix. */', 1],
+    ['const x = 1 /** trailing\n * details\n */ + 2', 2],
+    ['\n/** docs */\n\n// keep', 3],
+  ]
+  for (const [source, expected] of examples) {
+    for (const file of ['a.ts', 'a.js']) expect(sourceLines(file, source), source).toBe(expected)
+    expect(
+      sourceLines('a.svelte', '<script>\n' + source + (source.endsWith('\n') ? '' : '\n') + '</script>'),
+      source,
+    ).toBe(expected + 2)
+  }
+  const component =
+    '<script module>\n/** module */\n</script>\n<script lang="ts">\n/** local */\nlet x: number\n</script>'
+  expect(sourceLines('a.svelte', component)).toBe(5)
+  expect(sourceLines('a.css', '/** style */')).toBe(1)
+  expect(sourceLines('a.svelte', '<p>\n/** text */\n</p>')).toBe(3)
 })

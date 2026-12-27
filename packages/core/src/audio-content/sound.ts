@@ -33,9 +33,11 @@ const soundVoice = z.strictObject({
   seed: field(z.int().optional(), { label: 'Noise seed', unitless: 'Initial state for the noise generator' }),
 })
 
+/** Shapes a synthesised voice with a waveform, frequency sweep and amplitude envelope. */
 export type SoundVoice = z.infer<typeof soundVoice>
 
 const mouthShape = z.enum(['rest', 'closed', 'narrow', 'open', 'wide', 'round', 'teeth', 'tongue'])
+/** Names a mouth pose for a speech cue. */
 export type MouthShape = z.infer<typeof mouthShape>
 const cue = z.strictObject({
   tick: field(z.int().nonnegative(), { label: 'Time', unit: 'tick' }),
@@ -59,5 +61,7 @@ const schema = z
     message: 'Choose exactly one audio file, voice or source.',
   })
 
+/** Describes a playable sound resource. */
 export type SoundFile = z.infer<typeof schema>
+/** Validates sound content files. */
 export const sound = kind<SoundFile>({ name: 'sound', format: 1, path: 'content/{id}.json', schema, check: checkSound })

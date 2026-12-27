@@ -18,6 +18,7 @@ export type AtomicOp =
   | { op: 'deleteFile'; file: string; value: Json }
   | { op: 'renameFile'; file: string; to: string }
 
+/** Represents a SHA-256 content digest. */
 export type Sha256 = string & { readonly brand: 'sha256' }
 
 /** Ops that happen together or not at all. */
@@ -33,8 +34,10 @@ export type Transaction = {
   /** Blobs that must exist before this transaction is accepted. */
   readonly blobs?: readonly Sha256[]
 }
+/** Describes a transaction accepted into the edit history. */
 export type Committed = { revision: number; time: string; transaction: Transaction }
 
+/** Reports competing changes to the same content. */
 export type Conflict = {
   /** Which op of the transaction, from 0. */
   readonly index: number
@@ -57,7 +60,9 @@ export type Conflict = {
 
 /** From a file's key (`contentKey`) to its value. */
 export type ContentFiles = ReadonlyMap<string, Json>
+/** Describes why a proposed edit was refused. */
 export type Refused = { ok: false; conflicts: readonly Conflict[] }
+/** Records canonical operations and the result of applying them. */
 export type Applied =
   /** `ops` is what was really done, in canonical form. A log stores these, because their undo is exact. */
   { ok: true; files: ContentFiles; changed: readonly string[]; ops: readonly AtomicOp[] } | Refused

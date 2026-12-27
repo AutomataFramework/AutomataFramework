@@ -24,6 +24,10 @@ type Component = {
   decoded: boolean
 }
 
+/**
+ * Decodes JPEG image data.
+ * @param bytes - Encoded JPEG bytes.
+ */
 export function decodeJpeg(bytes: Uint8Array) {
   let offset = 0
   const byte = () => bytes[offset++] ?? refuse()

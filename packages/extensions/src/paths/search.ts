@@ -1,4 +1,6 @@
+/** Provides adjacent places and their traversal costs. */
 export type Neighbours = (place: number, visit: (next: number, cost: number) => void) => void
+/** Lists the places on a route and its traversal cost. */
 export type Route = { places: number[]; cost: number }
 
 type Entry = { place: number; cost: number; estimate: number; total: number; previous: Entry | undefined }
@@ -40,7 +42,12 @@ function checkPlace(place: number): void {
   if (!Number.isSafeInteger(place) || place < 0) throw new Error('A place must be a whole number of 0 or more.')
 }
 
-/** Cheapest route including both ends. The estimate must never exceed the remaining cost. */
+/**
+ * Cheapest route including both ends. The estimate must never exceed the remaining cost.
+ * @param from - Starting place index.
+ * @param to - Destination index.
+ * @param neighbours - Supplies reachable neighbours.
+ */
 export function findRoute(
   from: number,
   to: number,

@@ -5,6 +5,7 @@ import { request } from '../events/effects.ts'
 import { takeEffects } from '../simulation/run.ts'
 import type { Vector2D } from '../numbers/vector-2d.ts'
 
+/** Controls playback of a music or background track. */
 export type TrackOptions = {
   tempo?: MusicTempo
   transitions?: readonly MusicTransition[]
@@ -60,9 +61,11 @@ function assertFadeSeconds(seconds: number | undefined) {
     throw new RangeError('Use a finite, nonnegative fade duration.')
 }
 
-/**
- * Asks for music by name. A call can override the state's or file's fade (default 1.5 s). Asking for the
- * track that already plays does nothing, so ask every step, from the state: after a load the right track plays.
+/** Request a track without restarting it if it is already playing.
+ * @param simulation - Running game.
+ * @param id - Music id.
+ * @param options - Fade, layers, tempo and transition settings.
+ * @example `playMusic(simulation, 'theme')`
  */
 export function playMusic(simulation: Simulation, id: string, options: TrackOptions = {}): void {
   assertFadeSeconds(options.fadeSeconds)
@@ -70,18 +73,29 @@ export function playMusic(simulation: Simulation, id: string, options: TrackOpti
   enqueue(simulation, { track: 'music', id, options })
 }
 
-/** Fades the music out over 1.5 s. */
+/**
+ * Fades the music out over 1.5 s.
+ * @param simulation - Simulation requesting the stop.
+ */
 export function stopMusic(simulation: Simulation): void {
   simulation.emit(sounds, { track: 'music', id: undefined, options: {} })
 }
 
-/** Asks for background sound (wind, a crowd) by name, on its own bus under the music; it behaves as `playMusic` does. */
+/**
+ * Asks for background sound (wind, a crowd) by name, on its own bus under the music; it behaves as `playMusic` does.
+ * @param simulation - Simulation requesting playback.
+ * @param id - Background track ID.
+ * @param options - Playback settings.
+ */
 export function playBackground(simulation: Simulation, id: string, options: TrackOptions = {}): void {
   assertFadeSeconds(options.fadeSeconds)
   enqueue(simulation, { track: 'background', id, options })
 }
 
-/** Fades the background sound out over 1.5 s. */
+/**
+ * Fades the background sound out over 1.5 s.
+ * @param simulation - Simulation requesting the stop.
+ */
 export function stopBackground(simulation: Simulation): void {
   simulation.emit(sounds, { track: 'background', id: undefined, options: {} })
 }

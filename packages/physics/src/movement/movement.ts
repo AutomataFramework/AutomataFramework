@@ -27,6 +27,7 @@ const radians = Math.PI / 180
 const seconds = 1 / ticksPerSecond
 const schema = movementSchema3D.shape.movement
 type Settings = ReturnType<typeof schema.parse>
+/** Describes movement controls for a 3D character. */
 export type CharacterInput3D = { direction3D: Vector3D; jumpHeld: boolean; jumpPressed: boolean; sprint: boolean }
 function initialMotion(tick: number, height: number) {
   return {
@@ -120,6 +121,14 @@ function slide(source: PhysicsSource, capsule: Capsule, rise: number, nudge: num
   }
 }
 
+/**
+ * Advances a spatial capsule from character controls.
+ * @param source - Physics world owner.
+ * @param capsule - Capsule to move.
+ * @param input - Movement and jump requests.
+ * @param tick - Current simulation tick.
+ * @param settings - Controller tuning.
+ */
 export function moveFloatingCapsule3D(
   source: PhysicsSource,
   capsule: Capsule,
@@ -197,6 +206,11 @@ export function moveCapsule(
   return { jumped: jump.jumped, velocity }
 }
 
+/**
+ * Derives a capsule's orientation from its facing and ground slope.
+ * @param capsule - Capsule with facing and slope data.
+ * @param into - Optional destination quaternion.
+ */
 export function capsuleRotation(capsule: Capsule, into?: Quaternion): Quaternion {
   const { facing3D, slopeNormal3D: normal } = capsule
   const yaw = angleOf(facing3D.x, facing3D.z) / 2
@@ -212,6 +226,12 @@ export function capsuleRotation(capsule: Capsule, into?: Quaternion): Quaternion
   })
 }
 
+/**
+ * Queries the surface beneath a capsule for a landing indicator.
+ * @param source - Physics world owner.
+ * @param capsule - Capsule to project.
+ * @param query - World query for the landing surface.
+ */
 export function landingMark(source: PhysicsSource, capsule: Capsule, query: WorldQuery3D) {
   const reach = capsule.motion?.reach ?? schema.parse(undefined).markReach
   return capsule.grounded || !reach

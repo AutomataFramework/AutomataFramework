@@ -2,7 +2,9 @@ import type { Inputs, PlayerInput } from '../runtime/game.ts'
 import type { Memento } from '../replay/memento.ts'
 import { inputDelayTicks, mementoCount } from './numbers.ts'
 
+/** Carries player input for a rollback step. */
 export type RollbackInput = { place: number; from: number; list: PlayerInput[]; at: number }
+/** Carries information exchanged by rollback peers. */
 export type RollbackMessage =
   | ({ type: 'inputs' } & RollbackInput)
   | { type: 'idle'; place: number; from: number; to: number }

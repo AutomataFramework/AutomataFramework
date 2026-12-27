@@ -11,6 +11,7 @@ import { figureFile } from '../figure-file/write.ts'
 import { fitOutfit3D, outfitLayers3D } from '../outfit/outfit.ts'
 import { fitHair3D } from '../hair/hair-build.ts'
 
+/** Reports measured proportions, layer leaks and validation problems. */
 export type TemplateReport = {
   readonly ok: boolean
   readonly layerLeaks: readonly LayerLeak[]
@@ -97,6 +98,11 @@ function dress(template: BaseFigureTemplate, model: Model) {
   return findLayerLeaks(figureFile(body, layers), undefined, { width: 48, height: 96 })
 }
 
+/**
+ * Checks a template's bindings against model geometry.
+ * @param template - Base template to check.
+ * @param model - Model bytes containing the referenced geometry.
+ */
 export async function validateTemplate(template: BaseFigureTemplate, model: Uint8Array): Promise<TemplateReport> {
   let layerLeaks: readonly LayerLeak[] = []
   const measured = {

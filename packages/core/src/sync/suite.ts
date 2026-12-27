@@ -3,7 +3,10 @@ import type { Sha256, Transaction } from '../edits/types.ts'
 import { submitWithBlobs } from './port.ts'
 import type { SyncPort } from './types.ts'
 
-/** Runs against a fresh project without taking a dependency on a particular test runner. */
+/**
+ * Runs against a fresh project without taking a dependency on a particular test runner.
+ * @param makePort - Creates a sync endpoint for testing.
+ */
 export async function syncPortSuite(makePort: () => SyncPort | Promise<SyncPort>): Promise<void> {
   const port = await makePort()
   const file = 'messages/en.json'

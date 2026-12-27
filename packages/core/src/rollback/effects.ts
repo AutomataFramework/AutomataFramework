@@ -6,6 +6,7 @@ import { type Popup, takePopupDetails } from '../requests/popups.ts'
 import type { Simulation } from '../engine/types.ts'
 import { takeCheckpoint, takeSlowMotion } from '../runtime/game.ts'
 
+/** Groups presentation requests produced by a rollback tick. */
 export type RollbackEffects = {
   tick: number
   sounds: Ask[]

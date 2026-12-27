@@ -15,9 +15,19 @@ const session = Symbol('editor session')
 export function editorState(renderer: Renderer & { [session]?: State }): State {
   return (renderer[session] ??= {})
 }
+/**
+ * Sets the scene shown in the editor overlay.
+ * @param renderer - Renderer for the current view.
+ * @param scene - Overlay marks to display.
+ */
 export function editorOverlay(renderer: Renderer, scene: OverlayScene | null) {
   editorState(renderer).scene = scene
 }
+/**
+ * Configures the editor's view panes.
+ * @param renderer - Renderer for the current view.
+ * @param panes - Pane layout to display.
+ */
 export function editorPanes(renderer: Renderer, panes: readonly ViewPane[] | null) {
   if (panes) {
     if (panes.length > 3 || new Set(panes.map((pane) => pane.id)).size !== panes.length)
@@ -32,6 +42,12 @@ export function editorPanes(renderer: Renderer, panes: readonly ViewPane[] | nul
   editorState(renderer).panes = panes
 }
 
+/**
+ * Connects a canvas to an editor pane renderer.
+ * @param renderer - Renderer for the current view.
+ * @param canvas - Canvas receiving editor draws.
+ * @param open - Creates the pane renderer.
+ */
 export function editorLayer(renderer: Renderer, canvas: HTMLCanvasElement, open: () => PaneRenderer) {
   const picks = pickViews(renderer)
   const pending: Gizmos = []

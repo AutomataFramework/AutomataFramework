@@ -1552,7 +1552,8 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Journey | Test | Evidence |
 | --- | --- | --- |
 | Compile the published examples | `tests/docs-code.test.ts` | TypeScript examples compile against the public declarations |
+| Check public API documentation | `tests/audit-tsdoc.test.ts` | every public export documents its purpose and parameters and beginner calls have examples |
 | Recreate a guide picture | `tests/guide-pictures.test.ts` | Every guide links its picture, source and shot command |
 | Check public signatures | `tests/api-docs.test.ts` | API pages match the exports and signatures of every package |
-| Keep analytics out of games | `tests/open-boundary.test.ts` | a planted analytics import fails the open boundary |
+| Keep private imports and network calls out of games | `tests/open-boundary.test.ts` | planted private imports and network calls fail the open boundary |
 | Bring a fork through review | `tests/scripts/check-private-names.test.ts` | refuses an empty or missing secret |

@@ -17,6 +17,7 @@ const properties = Object.freeze({
 const form = <Name extends string>(name: Name) => field(z.literal(name), { label: 'Shape' })
 const radius = field(positive, { label: 'Radius', unit: 'metre' })
 const height = field(positive, { label: 'Height', unit: 'metre' })
+/** Validates a spatial collision shape. */
 export const shapeSchema3D = z
   .discriminatedUnion(
     'shape',
@@ -51,6 +52,7 @@ export const shapeSchema3D = z
     'Make the capsule at least as tall as its diameter',
   )
 
+/** Validates a spatial rigid body definition. */
 export const bodySchema3D = z
   .strictObject({
     ...bodyFields,
@@ -69,13 +71,17 @@ export const bodySchema3D = z
         })
     })
   })
+/** Configures a 3D character controller component. */
 export type CharacterController3D = z.input<typeof physicsComponents3D.characterController3D>
 const nameShapes = changeFields({ shapes: withIds('shape') })
 /** Checks a body written in code, whose shapes may have no ids. */
 export const readBody3D = (body: unknown) => bodySchema3D.parse(nameShapes(body))
+/** Specifies a spatial body's motion and colliders. */
 export type BodyDescription3D = z.input<typeof bodySchema3D>
+/** Defines geometry for a spatial collider. */
 export type ShapeDescription3D = z.input<typeof shapeSchema3D>
 
+/** Lists the physics components accepted in 3D scenes. */
 export const physicsComponents3D = Object.freeze({
   characterController3D: controller('movement3D'),
   body3D: bodySchema3D,

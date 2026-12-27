@@ -17,6 +17,7 @@ export const particle = z.discriminatedUnion('kind', [
   }),
   z.object({ kind: z.literal('flexion'), joint, direction: triple, gain: number.nonnegative() }),
 ])
+/** Stores the particles and rig used to animate cloth. */
 export type FigureCloth = {
   particles: z.infer<typeof particle>[]
   rig: Rig
@@ -27,6 +28,10 @@ const cloth = Symbol('figure cloth')
 export function bindCloth(geometry: Geometry, value: FigureCloth) {
   Object.defineProperty(geometry, cloth, { value, configurable: true })
 }
+/**
+ * Looks up cloth data attached to geometry.
+ * @param geometry - Geometry carrying the cloth binding.
+ */
 export function figureCloth(geometry: Geometry) {
   return (geometry as { [cloth]?: FigureCloth })[cloth]
 }

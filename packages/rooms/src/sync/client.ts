@@ -5,6 +5,11 @@ import { verified, type BlobStore } from './storage.ts'
 type Person = { id: string; name: string; data?: Json }
 type Client = SyncPort & { disconnect(): void; present(data: Json): void }
 
+/**
+ * Coordinates connected sync clients and their presence.
+ * @param log - Shared project log.
+ * @param blobs - Storage for asset bytes.
+ */
 export function syncClients(log: LiveLog, blobs: BlobStore) {
   const online = new Map<(event: SyncEvent) => void, Person>()
   function presence() {

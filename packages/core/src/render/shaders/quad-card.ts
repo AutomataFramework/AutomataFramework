@@ -2,8 +2,10 @@ import { Discard, Fn, attribute, varying, vec2, vec4 } from 'three/tsl'
 import { LinearFilter, type Node, type TextureNode } from 'three/webgpu'
 import type { DrawState, ShaderSource, ShaderContext } from '../contract/types.ts'
 
+/** Sets premultiplied blending and disables depth operations for quads. */
 export const quadState: DrawState = { blend: 'premultiplied', depth: { test: false, write: false } }
 
+/** Defines the shader for a textured card. */
 export const quadCard: ShaderSource = {
   name: 'quadCard',
   features: ['LINEAR', 'CUTOUT', 'HAZE', 'DEPTH'],
@@ -16,6 +18,10 @@ export const quadCard: ShaderSource = {
   build: quadNodes,
 }
 
+/**
+ * Adapts a material shader for drawing quads.
+ * @param source - Shader supplying the material inputs.
+ */
 export function quadMaterial(source: ShaderSource): ShaderSource {
   const extra = source.inputs.filter((input) => !quadCard.inputs.some((base) => base.name === input.name))
   return {
@@ -27,6 +33,7 @@ export function quadMaterial(source: ShaderSource): ShaderSource {
   }
 }
 
+/** Defines a quad shader for writing picking IDs. */
 export const quadOwners: ShaderSource = {
   ...quadCard,
   name: 'quad owners',

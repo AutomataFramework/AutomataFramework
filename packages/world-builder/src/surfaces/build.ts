@@ -11,6 +11,10 @@ function hull(points: Vector3D[], offset: Vector3D, ground?: string) {
     ...(ground ? { ground } : {}),
   }
 }
+/**
+ * Builds collision geometry from a sector layout.
+ * @param plan - Compiled sector layout.
+ */
 export function buildColliders(plan: CompiledSectors) {
   const bodies: { id: string; fadeable: boolean; shapes: ReturnType<typeof hull>[] }[] = []
   for (const sector of plan.sectors) {

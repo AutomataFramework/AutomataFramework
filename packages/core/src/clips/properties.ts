@@ -5,6 +5,7 @@ import { tween } from '../numbers/eases.ts'
 import { slotOf } from '../tweens/targets.ts'
 import type { Clip2D } from './clip.ts'
 
+/** Animates a property along a timeline. */
 export type PropertyTrack = NonNullable<Clip2D['propertyTracks']>[number]
 
 function sample(keys: PropertyTrack['keys'], at: number) {
@@ -16,6 +17,16 @@ function sample(keys: PropertyTrack['keys'], at: number) {
   return from.ease === 'step' ? from.value : tween(from.value, to.value, (at - from.at) / (to.at - from.at), from.ease)
 }
 
+/**
+ * Samples property tracks and applies them to an entity.
+ * @param simulation - Simulation that owns the state.
+ * @param entity - Entity receiving changes.
+ * @param tracks - Property curves to evaluate.
+ * @param at - Playback position.
+ * @param length - Clip duration.
+ * @param loop - Whether the timeline wraps.
+ * @param unitsPerTick - Timeline units per simulation tick.
+ */
 export function applyPropertyTracks(
   simulation: Simulation,
   entity: Entity,

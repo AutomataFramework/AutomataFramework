@@ -31,6 +31,7 @@ const compareInput = z.object({
   b: folder.describe('The later inspection folder.'),
 })
 
+/** Lists world building commands and their tool bindings. */
 export const commands = [
   {
     name: 'inspect',

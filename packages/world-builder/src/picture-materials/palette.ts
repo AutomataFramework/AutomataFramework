@@ -3,10 +3,16 @@ import { oklab, clamp, parseJson, type Result } from '@automataframework/core'
 import { lstatSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { checkPixels, type Picture } from '../pictures/picture.ts'
+/** Defines colours for 3D surface conversion. */
 export type Palette3D = readonly string[]
 export { resurrect64 }
 
 const valid = /^#[0-9a-f]{6}$/i
+/**
+ * Parses palette data and reports errors against its file.
+ * @param input - Palette data.
+ * @param file - Source path for diagnostics.
+ */
 export function readPalette3D(input: unknown, file = 'palette.json'): Result<Palette3D> {
   const fail = (line: number, message: string): Result<never> => ({
     ok: false,
@@ -31,6 +37,11 @@ export function readPalette3D(input: unknown, file = 'palette.json'): Result<Pal
   return { ok: true, value: Object.freeze([...colours]) }
 }
 
+/**
+ * Loads a named palette relative to a directory.
+ * @param name - Palette reference.
+ * @param directory - Directory containing the palette.
+ */
 export function loadPalette3D(name: string, directory = '.'): Palette3D {
   if (name === 'resurrect64') return resurrect64
   if (!/^(?:[\w.-]+\/)*[\w.-]+\.json$/.test(name)) throw Error('Choose a local palette JSON file.')
@@ -61,12 +72,22 @@ function closest(swatches: ReturnType<typeof oklab>[], hex: string) {
   return nearest
 }
 
+/**
+ * Returns the closest palette colour to a hexadecimal colour.
+ * @param palette - Candidate colours.
+ * @param hex - Source colour in hexadecimal.
+ */
 export function nearestColour(palette: Palette3D, hex: string): string {
   if (!valid.test(hex)) throw Error('Write the colour as #rrggbb.')
   return palette[closest(palette.map(oklab), hex)]!
 }
 
 const order = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
+/**
+ * Converts a picture to colours from a palette.
+ * @param picture - Source image.
+ * @param palette - Destination palette.
+ */
 export function convertPicture(picture: Picture, palette: Palette3D, { dither = true } = {}): Picture {
   checkPixels(picture)
   const { width, height } = picture

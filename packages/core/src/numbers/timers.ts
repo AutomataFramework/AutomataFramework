@@ -3,14 +3,26 @@
 
 /** The game's steps in a second: the one step rate. */
 export const ticksPerSecond = 60
-/** Whole ticks in `seconds`, rounded. */
+/**
+ * Whole ticks in `seconds`, rounded.
+ * @param seconds - Duration in seconds.
+ */
 export const ticksFromSeconds = (seconds: number): number => Math.round(seconds * ticksPerSecond)
+/**
+ * Converts a simulation tick count to seconds.
+ * @param ticks - Number of ticks.
+ */
 export const secondsFromTicks = (ticks: number): number => ticks / ticksPerSecond
 
+/** Tracks how long game time stays frozen. */
 export type Pace = { frozenTicks: number; frozenUntil?: number }
+/** Supplies a tick count and optional pause information. */
 export type Ticking = { readonly tick: number; readonly pace?: Readonly<Pace> }
 
-/** Gameplay deadlines stand still while input and network ticks advance. */
+/** Read the gameplay tick, excluding ticks spent frozen.
+ * @param source - Tick state or the game that owns it.
+ * @example `gameTick(simulation)`
+ */
 export function gameTick(source: Ticking | { readonly state: Ticking }): number {
   const state = 'state' in source ? source.state : source
   return state.tick - (state.pace?.frozenTicks ?? 0)

@@ -11,6 +11,7 @@ type Page = {
   close(): Promise<void>
 }
 
+/** Provides project access and output for commands. */
 export type Io = {
   cwd: string
   env: Record<string, string | undefined>
@@ -20,6 +21,7 @@ export type Io = {
   browser?(): Promise<Page>
 }
 
+/** Defines a command's inputs and execution behaviour. */
 export type Command = {
   name: string
   tool: string

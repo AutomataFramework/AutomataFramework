@@ -11,6 +11,7 @@ import type { Upgrades } from '../world/versions.ts'
 export type Explanation = { message: string; fix?: string; path?: readonly PropertyKey[] }
 
 export type { Reference } from '../fields/references.ts'
+/** Exposes project content and references for inspection. */
 export type ProjectView = {
   readonly files: ReadonlyMap<string, Json>
   readonly graph: ReferenceGraph
@@ -18,6 +19,7 @@ export type ProjectView = {
   find(kind: string, id: string): string | undefined
 }
 
+/** Defines how a versioned content resource is read and checked. */
 export type ContentKind<Value = unknown> = {
   readonly name: string
   /** Import a file that predates both the kind and the format lines. */
@@ -36,6 +38,10 @@ export type ContentKind<Value = unknown> = {
   explain?(issue: core.$ZodIssue, file: unknown): Explanation | readonly Explanation[] | undefined
 }
 
+/**
+ * Creates a typed content kind from its definition.
+ * @param definition - Schema, format and loading rules.
+ */
 export function kind<Value>(definition: ContentKind<Value>): ContentKind<Value> {
   if (!Number.isSafeInteger(definition.format) || definition.format < 1)
     throw new Error(`The format of "${definition.name}" must be a positive integer.`)

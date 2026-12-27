@@ -11,6 +11,7 @@ import {
   normalize3D,
 } from '@automataframework/core'
 import { type Matrix4, lens3D, multiply, transform } from '../geometry/matrix.ts'
+/** Frames a world target from a camera position with optional lens overrides. */
 export type Shot = {
   position3D: Vector3D
   target3D: Vector3D
@@ -24,17 +25,27 @@ export const defaultShot3D: Shot = { position3D: { x: 0, y: 4, z: 10 }, target3D
 export function focalLength3D(height: number, fieldOfView = 50) {
   return height / (2 * Math.tan((fieldOfView * Math.PI) / 360))
 }
+/** Describes the shot with its projection resolved. */
 export type CameraView = Readonly<Omit<Shot, 'fieldOfView' | 'near' | 'far' | 'projection'>> & {
   readonly projection: Projection
   readonly near: number
   readonly far: number
 }
+/** Pairs the view and projection matrices with the active lens. */
 export type CameraMatrices = {
   readonly toView: Matrix4
   readonly toPicture: Matrix4
   readonly projection: Projection
 }
 
+/**
+ * Builds an orthographic projection matrix.
+ * @param height - Vertical span in world units.
+ * @param aspect - Width divided by height.
+ * @param near - Near clipping distance.
+ * @param far - Far clipping distance.
+ * @param signed - Use a depth range from minus one to one.
+ */
 export function orthoLens(height: number, aspect: number, near: number, far: number, signed = false) {
   const depth = far - near
   return new Float32Array([
@@ -114,14 +125,32 @@ export function matricesForShot(
   }
   return { toView, toPicture: multiply(lens, toView), projection: mode }
 }
+/** Build the view and projection transforms for a camera.
+ * @param camera - Camera pose, lens and clipping distances.
+ * @param shown - Visible screen bounds.
+ * @example `cameraMatrices(camera, screen)`
+ */
 export function cameraMatrices(camera: CameraView, shown: View): CameraMatrices {
   const width = shown.right - shown.left,
     height = shown.bottom - shown.top
   return matricesForShot(camera, [width, height], { left: 0, top: 0, right: width, bottom: height })
 }
+/**
+ * Builds the projection for a shot in the current view.
+ * @param shot - Shot and lens settings.
+ * @param size - Render target dimensions.
+ * @param view - Active viewport.
+ * @param signed - Use signed clip depth.
+ */
 export function projection(shot: Shot, size: readonly [number, number], view: View, signed = false) {
   return matricesForShot(shot, size, view, signed).toPicture
 }
+/** Cast a world-space ray through a point on the screen.
+ * @param camera - Camera pose, lens and clipping distances.
+ * @param shown - Visible screen bounds.
+ * @param pointer - Point in those screen coordinates.
+ * @example `cameraRay(camera, screen, pointer)`
+ */
 export function cameraRay(camera: CameraView, shown: View, pointer: Vector2D) {
   const { right, up, back } = cameraAxes(camera)
   const { position3D, projection: mode, near } = camera
@@ -135,7 +164,14 @@ export function cameraRay(camera: CameraView, shown: View, pointer: Vector2D) {
     return { origin3D: add3D(position3D, subtract3D(offset, scale3D(back, near))), direction3D: scale3D(back, -1) }
   return { origin3D: { ...position3D }, direction3D: normalize3D(subtract3D(offset, back)) }
 }
+/** Reports a projected point's screen coordinates and visibility. */
 export type Projected = { x: number; y: number; visible: boolean }
+/** Map a world point to screen coordinates and report whether it lies inside the view.
+ * @param matrix - Camera matrices or combined projection matrix.
+ * @param view - Screen bounds.
+ * @param point - World position.
+ * @example `project(cameraMatrices(camera, screen), screen, position3D)`
+ */
 export function project(matrix: CameraMatrices | Matrix4, view: View, point: Vector3D): Projected {
   const { x, y, visible } = picture(matrix instanceof Float32Array ? matrix : matrix.toPicture, view, point)
   return { x, y, visible }
@@ -153,6 +189,12 @@ function picture(matrix: Matrix4, view: View, point: Vector3D) {
   }
 }
 
+/**
+ * Projects a world point into the viewport and retains its depth.
+ * @param camera - View and projection transforms.
+ * @param view - Destination viewport.
+ * @param point - World position to project.
+ */
 export function projectWithDepth(camera: CameraMatrices, view: View, point: Vector3D) {
   const projected = picture(camera.toPicture, view, point)
   if (camera.projection.type === 'orthographic') projected.distance = -transform(camera.toView, point).z

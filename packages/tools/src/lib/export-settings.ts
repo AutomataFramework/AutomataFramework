@@ -1,6 +1,7 @@
 import { envelope, field, kind, type Json, type ResourceUID } from '@automataframework/core'
 import { z } from 'zod'
 
+/** Configures game export. */
 export type ExportSettings = {
   format: 1
   id: string
@@ -37,6 +38,7 @@ const target = z.strictObject({
   settings: field(z.json().optional(), { label: 'Target settings' }),
   tags: field(z.array(tag).optional(), { label: 'Game tags' }),
 })
+/** Registers export settings as content. */
 export const exportKind = kind<ExportSettings>({
   name: 'export',
   format: 1,

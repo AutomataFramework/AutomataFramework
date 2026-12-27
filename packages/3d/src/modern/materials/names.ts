@@ -1,5 +1,6 @@
 import type { TextureSource } from '../../index.ts'
 
+/** Specifies a modern surface's physical properties. */
 export type Material = {
   directOnly?: boolean
   calibration?: boolean

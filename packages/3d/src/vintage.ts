@@ -13,7 +13,12 @@ import { defineLook3D, type LookDefinition } from './look-definition/definition.
 import type { BuiltScene } from './scene.ts'
 import type { adapter3D } from './vintage/settings/adapter.ts'
 type Options = NonNullable<Parameters<typeof adapter3D>[0]>
+/** Exposes controls for vintage rendering. */
 export type VintageControls = { update(changes: Options): void }
+/** Create the vintage 3D look with its own materials and lighting.
+ * @param options - Rendering settings, optional built scene and callback for live controls.
+ * @example `vintageLook()`
+ */
 export function vintageLook(
   options: Options & { scene?: BuiltScene; ready?(controls: VintageControls): void } = {},
 ): LookDefinition {
@@ -33,6 +38,10 @@ export function vintageLook(
 }
 export { vintageBox } from './vintage/look/box.ts'
 import type { vintageInspection as inspection } from './vintage/look/inspect.ts'
+/**
+ * Loads the vintage inspection renderer.
+ * @param options - Arguments forwarded to the inspection setup.
+ */
 export async function vintageInspection<State>(...options: Parameters<typeof inspection<State>>) {
   const { vintageInspection: inspect } = await import('./vintage/look/inspect.ts')
   return inspect(...options)

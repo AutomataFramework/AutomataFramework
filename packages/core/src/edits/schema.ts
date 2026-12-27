@@ -33,6 +33,7 @@ const transactionSchema = z.strictObject({
   blobs: z.array(z.string().regex(/^[0-9a-f]{64}$/)).optional(),
 }) as unknown as z.ZodType<Transaction>
 
+/** Validates a batch of transactions held for later use. */
 export const heldBatchSchema = z.strictObject({
   format: z.literal(1),
   id: text,

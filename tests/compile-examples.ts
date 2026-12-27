@@ -2,6 +2,7 @@ import { expect } from 'bun:test'
 import { spawnSync } from 'node:child_process'
 import { globSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { typescriptBlocks } from '../scripts/typescript-blocks.ts'
 import { context } from './docs-context.ts'
 
 export function compileExamples(files: string[]) {
@@ -21,7 +22,7 @@ export function compileExamples(files: string[]) {
         .replace('/README.md', '')
         .replaceAll('/', '_')
       let index = 0
-      for (const [, code] of readFileSync(file, 'utf8').matchAll(/^`{3}(?:ts|typescript)\b[^\n]*\n([\s\S]*?)^`{3}/gm)) {
+      for (const code of typescriptBlocks(readFileSync(file, 'utf8'))) {
         const name = label + '-' + ++index
         writeFileSync(
           join(folder, name + '.ts'),

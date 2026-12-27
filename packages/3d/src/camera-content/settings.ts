@@ -10,6 +10,7 @@ import {
 } from '@automataframework/core'
 import { z } from 'zod'
 
+/** Supplies the tracked body's pose and movement to a camera. */
 export type CameraTarget = {
   body: string
   position3D: Vector3D
@@ -142,6 +143,7 @@ const settings = z.strictObject({
     .strictObject({ radius: amount('Reach', 'metre', 6), speed: amount('Speed', 'metrePerSecond', 3) })
     .prefault({}),
 })
+/** Configures camera behaviour independently of file metadata. */
 export type CameraSettings = Omit<z.output<typeof settings>, 'id' | 'uid' | 'kind' | 'format'>
 
 function requirement(issue: z.core.$ZodIssue): string {
@@ -168,6 +170,7 @@ function inDegrees(file: unknown) {
   return { ...(file as object), orbit: { ...orbit, turnSpeed: orbit.turnSpeed * degreesPerRadian } }
 }
 
+/** Validates versioned 3D camera settings. */
 export const camerasKind: ContentKind<CameraSettings> = kind({
   name: 'cameras3D',
   format: 3,
@@ -185,7 +188,10 @@ export const camerasKind: ContentKind<CameraSettings> = kind({
   },
 })
 
-/** Settings written in code. Without a `format` line they are format 1, so `turnSpeed` is in radians per second. */
+/** Validate 3D camera settings and fill in defaults.
+ * @param data - Camera overrides, with turn speed in radians per second for the default format.
+ * @example `cameras3D({ shoulder: { leadSeconds: 0.05 } })`
+ */
 export function cameras3D(data: unknown = {}): CameraSettings {
   const parsed = contentValue(camerasKind, data)
   return Object.fromEntries(

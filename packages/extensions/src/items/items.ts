@@ -22,6 +22,7 @@ const identifier = z.string().min(1)
 const ownId = field(identifier, { label: 'Id' })
 const ownName = field(identifier, { label: 'Name', control: 'words' })
 const labels = z.array(z.strictObject({ id: ownId, label: ownName }))
+/** Validates inventory item definitions. */
 export const itemsSchema = z
   .strictObject({
     ...envelope('items', 1, identifier),
@@ -71,10 +72,24 @@ export const itemsSchema = z
           issue(['items', index, 'stats', stat], `names an unknown stat "${stat}"`, 'Use an id from "stats".')
     }
   })
+/** Stores the items available to the game. */
 export type ItemsFile = z.infer<typeof itemsSchema>
+/** Describes one inventory entry. */
 export type Item = ItemsFile['items'][number]
+/**
+ * Finds an item definition by ID.
+ * @param file - Item definitions.
+ * @param id - Item ID to find.
+ */
 export const itemOf = (file: ItemsFile, id: string): Item | undefined => file.items.find((item) => item.id === id)
 
+/**
+ * Adds items subject to inventory limits.
+ * @param file - Item definitions.
+ * @param memory - Rule memory for the current run.
+ * @param id - Item to give.
+ * @param count - Quantity requested.
+ */
 export function giveItem(file: ItemsFile, memory: RuleMemory, id: string, count = 1): number {
   const item = itemOf(file, id)
   if (!item || !Number.isSafeInteger(count) || count <= 0) return 0
@@ -83,6 +98,13 @@ export function giveItem(file: ItemsFile, memory: RuleMemory, id: string, count 
   return added
 }
 
+/**
+ * Takes items from the player's inventory.
+ * @param file - Item definitions.
+ * @param memory - Rule memory for the current run.
+ * @param id - Item to take.
+ * @param count - Quantity requested.
+ */
 export function takeItem(file: ItemsFile, memory: RuleMemory, id: string, count = 1): boolean {
   const item = itemOf(file, id)
   if (!item || !Number.isSafeInteger(count) || count <= 0 || itemCountOf(memory, id) < count) return false
@@ -92,6 +114,11 @@ export function takeItem(file: ItemsFile, memory: RuleMemory, id: string, count 
   return true
 }
 
+/**
+ * Reports invalid items and missing image references.
+ * @param file - Item definitions.
+ * @param images - Available image IDs.
+ */
 export function itemsProblems(file: ItemsFile, images?: ReadonlySet<string>) {
   const problems = fileIssues(itemsSchema, file)
   if (problems.length) return problems
@@ -99,6 +126,12 @@ export function itemsProblems(file: ItemsFile, images?: ReadonlySet<string>) {
   return problems
 }
 
+/**
+ * Lists held items and quantities, optionally filtered by kind.
+ * @param file - Item definitions.
+ * @param memory - Rule memory for the current run.
+ * @param kind - Item category to include.
+ */
 export function heldItems(file: ItemsFile, memory: RuleMemory, kind?: string): { item: Item; count: number }[] {
   return file.items.flatMap((item) => {
     const count = itemCountOf(memory, item.id)
@@ -106,6 +139,12 @@ export function heldItems(file: ItemsFile, memory: RuleMemory, kind?: string): {
   })
 }
 
+/**
+ * Finds the item occupying an equipment slot.
+ * @param file - Item definitions.
+ * @param memory - Rule memory for the current run.
+ * @param slot - Slot to inspect.
+ */
 export function equippedIn(file: ItemsFile, memory: RuleMemory, slot: string): Item | undefined {
   return file.items.find((item) => item.slot === slot && flagOf(memory, `equip.${slot}.${item.id}`))
 }
@@ -116,6 +155,12 @@ function changes(before?: Item, after?: Item): Record<string, number> {
   return Object.fromEntries([...delta].filter(([, value]) => value !== 0))
 }
 
+/**
+ * Computes the changes from equipping an item.
+ * @param file - Item definitions.
+ * @param memory - Rule memory for the current run.
+ * @param id - Candidate equipment ID.
+ */
 export function equipChange(file: ItemsFile, memory: RuleMemory, id: string): Record<string, number> {
   const item = itemOf(file, id)
   return item?.slot ? changes(equippedIn(file, memory, item.slot), item) : {}
@@ -128,6 +173,12 @@ function wear(memory: RuleMemory, before?: Item, after?: Item): void {
   for (const [stat, value] of Object.entries(changes(before, after))) addQuality(memory, `stat.${stat}`, value)
 }
 
+/**
+ * Attempts to equip a held item in its slot.
+ * @param file - Item definitions.
+ * @param memory - Rule memory for the current run.
+ * @param id - Item to equip.
+ */
 export function equip(file: ItemsFile, memory: RuleMemory, id: string): boolean {
   const item = itemOf(file, id)
   if (!item?.slot || !itemCountOf(memory, id)) return false
@@ -135,6 +186,12 @@ export function equip(file: ItemsFile, memory: RuleMemory, id: string): boolean 
   return true
 }
 
+/**
+ * Removes equipment from a slot.
+ * @param file - Item definitions.
+ * @param memory - Rule memory for the current run.
+ * @param slot - Slot to clear.
+ */
 export function unequip(file: ItemsFile, memory: RuleMemory, slot: string): boolean {
   const item = equippedIn(file, memory, slot)
   if (!item) return false
@@ -142,6 +199,13 @@ export function unequip(file: ItemsFile, memory: RuleMemory, slot: string): bool
   return true
 }
 
+/**
+ * Attempts to equip or use an inventory item.
+ * @param simulation - Simulation that owns the state.
+ * @param file - Item definitions.
+ * @param memory - Rule memory for the current run.
+ * @param id - Item to use.
+ */
 export function useItem(
   simulation: Simulation,
   file: ItemsFile,
@@ -157,6 +221,11 @@ export function useItem(
   return 'used'
 }
 
+/**
+ * Registers inventory operations as rule actions.
+ * @param manager - Rule manager receiving the actions.
+ * @param file - Item definitions.
+ */
 export function registerItemActions<Subject>(manager: RuleManager<Subject>, file: ItemsFile): void {
   requireValid(itemsProblems(file))
   for (const item of file.items) if (item.use) manager.registerTrigger(`item.${item.id}`)

@@ -12,12 +12,18 @@ import {
 import { proceduralLayer } from './layer.ts'
 import { viseme, type SpeechCue } from './speech.ts'
 
+/** Describes an actor's timed waypoints and actions. */
 export type ActorScript = {
   waypoints: readonly { tick: number; position3D: Vector3D; facing3D?: Vector3D }[]
   actions: readonly { tick: number; duration: number; kind: MotionAction }[]
   speech: readonly SpeechCue[]
 }
+/** Tracks a cast of scripted actors on a shared timeline. */
 export type Troupe = { tick: number; actors: MotionIntent[]; script: readonly ActorScript[] }
+/**
+ * Creates a cast after validating actor waypoints.
+ * @param script - Scripts for the actors.
+ */
 export function troupe(script: readonly ActorScript[]): Troupe {
   for (const { waypoints } of script) {
     if (
@@ -32,6 +38,10 @@ export function troupe(script: readonly ActorScript[]): Troupe {
   stepTroupe(cast)
   return cast
 }
+/**
+ * Advances a scripted cast by one tick.
+ * @param cast - Troupe to update.
+ */
 export function stepTroupe(cast: Troupe) {
   const tick = ++cast.tick
   for (const [index, actor] of cast.actors.entries()) {
@@ -59,6 +69,11 @@ export function stepTroupe(cast: Troupe) {
 }
 
 // Cast order is figure spawn order. A rewind starts a fresh set of foot plants.
+/**
+ * Poses the cast's figures against the ground.
+ * @param world - World containing actor entities.
+ * @param ground - Surface sampler for foot placement.
+ */
 export function poseCast(world: World, { actors, tick }: Pick<Troupe, 'actors' | 'tick'>, ground: GroundQuery) {
   let index = 0
 

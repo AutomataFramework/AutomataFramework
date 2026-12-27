@@ -3,7 +3,10 @@ import { programGeometry } from '../programs/geometry.ts'
 import { setInputs, type InputValue } from '../programs/program.ts'
 import type { ShaderProgram } from '../contract/types.ts'
 
-/** Draws full-screen steps: one triangle that covers every pixel of a target, or of the canvas for `null`. */
+/**
+ * Draws full-screen steps: one triangle that covers every pixel of a target, or of the canvas for `null`.
+ * @param renderer - WebGPU renderer used for the screen pass.
+ */
 export function screenPass(renderer: WebGPURenderer) {
   const cover = new Mesh(programGeometry('screen'), undefined)
   cover.name = 'full-screen step'

@@ -130,6 +130,7 @@ function dialogueShape(allowCycles: boolean) {
       }
     })
 }
+/** Validates dialogue cards and choices. */
 export const dialogueSchema = dialogueShape(true)
 const standalone = dialogueShape(false)
 export function endingIssues(file: DialogueFile) {
@@ -140,6 +141,7 @@ const nameParts = changeFields({ when: nameConditions, then: nameActions })
 const nameChoices = changeFields({ choices: withIds('choice', nameParts) })
 const nameLines = withIds('line', (one) => nameChoices(nameParts(one)))
 const nameCard = changeFields({ when: nameConditions, lines: nameLines })
+/** Registers dialogue files as content. */
 export const dialogueKind = kind({
   name: 'dialogue',
   format: 2,
@@ -151,7 +153,13 @@ export const dialogueKind = kind({
       ? { message: 'A choice has no words.', fix: 'Give the choice a "words" message.' }
       : undefined,
 })
+/** Describes a conversation and its branching cards. */
 export type DialogueFile = z.input<typeof dialogueSchema>
+/**
+ * Reports invalid dialogues and problems reaching their endings.
+ * @param files - Conversations to inspect.
+ * @param skippable - Dialogue IDs exempt from ending checks.
+ */
 export function talkProblems(files: readonly DialogueFile[], skippable: ReadonlySet<string> = new Set()): string[] {
   return files.flatMap((file) => {
     const issues = fileIssues(dialogueKind, file)

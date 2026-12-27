@@ -20,7 +20,10 @@ type Model = {
   animations?: Named[]
 }
 
-/** Read embedded pictures without loading a renderer. Keep unknown glTF fields intact on write. */
+/**
+ * Read embedded pictures without loading a renderer. Keep unknown glTF fields intact on write.
+ * @param bytes - GLB containing embedded images.
+ */
 export function glbPictures(bytes: Uint8Array) {
   if (bytes.length < 20) throw Error('Use a binary glTF 2 model.')
   const header = new DataView(bytes.buffer, bytes.byteOffset, bytes.length)

@@ -1,4 +1,7 @@
-/** Read a browser asset before starting a game. */
+/**
+ * Read a browser asset before starting a game.
+ * @param path - Asset URL to fetch.
+ */
 export const readAsset = (path: string) => fetch(path)
 // `@automataframework/shell`: the screens around a game, drawn from its content files. Formats may change.
 export { browserHost } from './platform/browser.ts'

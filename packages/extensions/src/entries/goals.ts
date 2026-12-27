@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { check } from '../journal/check.ts'
 export * from '../journal/schema.ts'
 export * from '../journal/goals.ts'
+/** Adds goal tracking and actions. */
 export const goals: Extension = {
   check,
   name: 'goals',

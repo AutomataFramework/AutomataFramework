@@ -48,6 +48,11 @@ function model(cwd: string, name: string) {
     size: z.tuple([size, size, size]).parse(record.size),
   }
 }
+/**
+ * Validates asset placements and collision shapes in a sector plan.
+ * @param cwd - Game project directory.
+ * @param plan - Plan containing assets and sectors.
+ */
 export function validatePlacements(cwd: string, plan: Pick<SectorsPlan, 'assets' | 'sectors'>) {
   if ('kind' in plan) sectorsSchema.parse(plan)
   const models = new Map<string, ReturnType<typeof model>>()

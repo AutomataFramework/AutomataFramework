@@ -169,9 +169,11 @@ function freeId(scene: string, ids: ReadonlySet<string>) {
   return id
 }
 
-/**
- * Starts a scene from `scenes` in `defineGame` beside those that already run, and gives back its id. When a system
- * asks, it starts at the end of the tick. The id is the scene's name, with a number after it while the name is taken.
+/** Start another scene and return its instance id, deferring a system's request until the tick ends.
+ * @param simulation - Running game.
+ * @param scene - Scene name registered in defineGame.
+ * @param options - Initial data and optional unique id, otherwise the scene name with a suffix when needed.
+ * @example `startScene(simulation, 'yard')`
  */
 export function startScene(
   simulation: Simulation,
@@ -189,13 +191,22 @@ export function startScene(
   return id
 }
 
-/** Stops a scene and removes the entities it made. Does nothing when it does not run. */
+/** Stop a running scene and remove the entities it created.
+ * @param simulation - Running game.
+ * @param id - Instance id from startScene, ignored if already stopped.
+ * @example `stopScene(simulation, sceneId)`
+ */
 export function stopScene(simulation: Simulation, id: string): void {
   const changes = controlOf(simulation)
   if (changes.ids().has(id)) changes.ask({ type: 'stop', id })
 }
 
-/** A paused scene keeps its entities, and its `update` does not run. */
+/**
+ * A paused scene keeps its entities, and its `update` does not run.
+ * @param simulation - Simulation that owns the state.
+ * @param id - Scene identifier.
+ * @param paused - Whether to suspend the scene.
+ */
 export function pauseScene(simulation: Simulation, id: string, paused: boolean): void {
   const changes = controlOf(simulation)
   const ids = changes.ids()

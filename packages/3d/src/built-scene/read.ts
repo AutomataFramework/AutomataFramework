@@ -30,6 +30,11 @@ function tangents(positions: Float32Array, uv: Float32Array) {
   return values
 }
 type LightSamples3D = { sky: Uint8Array; bentNormals: Int8Array }
+/**
+ * Decodes a built scene into renderable meshes.
+ * @param shell - Encoded shell geometry.
+ * @param options - Supplementary geometry and lighting inputs.
+ */
 export function readBuiltScene(
   shell: Uint8Array,
   options: { anatomy?: Uint8Array; light?: LightSamples3D } = {},

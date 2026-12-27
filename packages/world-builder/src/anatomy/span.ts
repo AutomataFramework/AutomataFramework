@@ -3,6 +3,11 @@ import type { CompiledSectors } from '../plan-compile/check.ts'
 import { floorAt, ceilingAt } from '../plan-compile/compile.ts'
 import { wallThickness } from '../surfaces/build.ts'
 import type { Point2D } from '@automataframework/3d/scene'
+/**
+ * Measures a named span in a compiled sector layout.
+ * @param plan - Compiled sector layout.
+ * @param on - Opening, floor, wall, edge or corner reference.
+ */
 export function measureSpan(plan: CompiledSectors, on: string) {
   if (!/^(?:(?:opening|floor|wall):[a-z][a-z0-9-]*|(?:edge|corner):[a-z][a-z0-9-]*\/\d+)$/.test(on))
     throw Error('Invalid span ' + on + '.')

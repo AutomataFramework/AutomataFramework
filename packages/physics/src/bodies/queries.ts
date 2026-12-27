@@ -61,6 +61,10 @@ function cast(source: PhysicsSource, from: Vector3D, direction: Vector3D, reach:
   return nearest
 }
 
+/** Get the 3D physics queries for testing movement, sight and sensor areas.
+ * @param source - Game with 3D physics enabled.
+ * @example `worldQuery3D(simulation)`
+ */
 export function worldQuery3D(source: PhysicsSource): WorldQuery3D {
   return {
     ground: (from, reach, ask) => cast(source, from, { x: 0, y: -1, z: 0 }, reach, ask),

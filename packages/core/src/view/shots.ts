@@ -1,6 +1,8 @@
+/** Describes the transition when a shot relinquishes control. */
 export type HandBack = { readonly release: true; readonly blendTicks?: number; readonly ease?: 'smooth' | 'straight' }
 
 type Transition = Omit<HandBack, 'release'>
+/** Tracks active shot requests and their return transition. */
 export type ShotStack<Request> = {
   next: number
   runs?: Record<string, string>
@@ -8,7 +10,10 @@ export type ShotStack<Request> = {
   back?: Transition
 }
 
-/** Both rigs save the stack as data. A newer request wins a tie, even after a load. */
+/**
+ * Both rigs save the stack as data. A newer request wins a tie, even after a load.
+ * @param state - Saved shot requests and transitions.
+ */
 export function shotStack<Request extends Transition & { priority?: number }>(state: ShotStack<Request>) {
   function active() {
     let best: (typeof state.shots)[number] | undefined
@@ -36,7 +41,12 @@ export function shotStack<Request extends Transition & { priority?: number }>(st
   }
 }
 
-/** A run replaces only its own request. Its handle lives with the stack so a load restores both. */
+/**
+ * A run replaces only its own request. Its handle lives with the stack so a load restores both.
+ * @param stack - Gets the stack for a simulation.
+ * @param take - Activates a request.
+ * @param releaseShot - Releases a shot.
+ */
 export function directShots<Context, Request>(
   stack: (simulation: Context) => ShotStack<Request>,
   take: (simulation: Context, request: Request) => string,

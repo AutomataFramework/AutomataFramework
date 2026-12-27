@@ -1,5 +1,11 @@
 import type { Garment3D } from '../recipe/outfit.ts'
 
+/**
+ * Samples fabric, pattern and trim colour at a garment coordinate.
+ * @param u - Horizontal texture coordinate.
+ * @param v - Vertical texture coordinate.
+ * @param trim - Edges receiving trim.
+ */
 export function garmentColour({ fabric, pattern }: Garment3D, u: number, v: number, trim: readonly string[] = []) {
   if (
     (u < 0.034 && trim.includes('u0')) ||

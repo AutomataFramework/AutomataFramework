@@ -10,5 +10,7 @@ const schema = z.strictObject({
   ...envelope('palette', 1, z.string().regex(/^[a-z][a-z0-9-]*$/)),
   colours: paletteList,
 })
+/** Defines a named collection of colours. */
 export type Palette = z.infer<typeof schema>
+/** Validates palette resources. */
 export const palette = kind({ name: 'palette', format: 1, path: 'content/{id}.json', schema })

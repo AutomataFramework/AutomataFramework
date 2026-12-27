@@ -1,6 +1,10 @@
 import type { Renderer, WorldHit3D } from '@automataframework/core'
 import { drawPlane } from './commands.ts'
 
+/**
+ * Draws a landing marker aligned with the hit surface.
+ * @param renderer - Renderer for the current view.
+ */
 export function drawLandingMark(renderer: Renderer, { position3D, normal3D }: WorldHit3D) {
   const { x, y, z } = normal3D
   const divisor = 1 + y

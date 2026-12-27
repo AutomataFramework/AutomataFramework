@@ -28,6 +28,8 @@ export type Round = {
  * marked)` after it, with `marked` from `takeCheckpoint()`, and `finish(state)` at its outcome. A step that did not move
  * the game on (it already had an outcome) is not kept. Past `most` ticks the oldest part is dropped, so memory is
  * bounded however long a round runs. `every` and `most` are for tests.
+ * @param state - State at the start of the round.
+ * @param options - Sampling interval and retention limit.
  */
 export function recordRound(
   state: State<unknown>,
@@ -78,6 +80,10 @@ export function recordRound(
  * The state at exactly `tick` of `round`, held to its first and last tick: the nearest Memento at or before it put
  * back, then the noted inputs played forward. A checkpoint or slow moment asked on the way is cleared: a jump is not
  * play. (Sounds, buzzes and pop-ups asked on the way are left for the caller, which plays none of them.)
+ * @param game - Game to replay.
+ * @param round - Recorded round.
+ * @param tick - Requested playback tick.
+ * @param own - Host for seeking.
  */
 export function seekRound<GameState>(
   game: Game<GameState>,

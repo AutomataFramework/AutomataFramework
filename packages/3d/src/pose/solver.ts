@@ -80,6 +80,13 @@ export function poseFrame(local: LocalPose, rig: Rig, root: Matrix4) {
 
   return frame
 }
+/**
+ * Builds a pose layer that solves the requested movement.
+ * @param intent - Desired motion.
+ * @param query - World contacts to query.
+ * @param state - Persistent solver state.
+ * @param settings - Solver tuning.
+ */
 export function poseSolverLayer(
   intent: PoseIntent,
   query: WorldQuery3D,

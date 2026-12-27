@@ -40,12 +40,14 @@ import { musicPlan, type MusicState } from './music.ts'
 import { advanceMission, type MissionState } from './missions.ts'
 
 type View = Simulation | SimulationView
+/** Exposes phase, tension and goals to game systems. */
 export type GameDirector = {
   phase(simulation: View): string
   tension(simulation: View): number
   goals(simulation: View): readonly { id: string; status: GoalStatus }[]
 }
 type DirectorState = PhaseState & PacingState & MusicState & { missions: Record<string, MissionState>; brains: Brains }
+/** Collects director settings and related game content. */
 export type DirectorFiles = {
   director: DirectorFile
   music?: MusicFile | readonly MusicFile[]
@@ -60,6 +62,7 @@ export type DirectorFiles = {
 }
 const goalsKind = kind({ name: 'goals', format: 1, path: 'content/{id}.json', schema: goalsSchema })
 
+/** Combines director state with rules, sequences and behaviour runners. */
 export type DirectorModule = Module &
   GameDirector & {
     state: SharedKey<DirectorState, 'gameDirector'>
@@ -67,6 +70,10 @@ export type DirectorModule = Module &
     sequences: ReturnType<typeof createSequenceRunner>
     brains: ReturnType<typeof createBrainRunner<SequenceData>>
   }
+/**
+ * Builds a game director module from its content.
+ * @param files - Director configuration and supporting files.
+ */
 export function directorModule(files: DirectorFiles): DirectorModule {
   const director = directorSchema.parse(files.director)
   const missions = (files.missions ?? []).map((file) => missionSchema.parse(file))

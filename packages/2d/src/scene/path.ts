@@ -11,6 +11,7 @@ import {
 } from '@automataframework/core'
 import { fileSchema, idShape, list, note, position2D, record } from './schema.ts'
 
+/** Defines a straight or smooth route through 2D points. */
 export type PathFile2D = {
   format: 1
   id: string
@@ -38,6 +39,7 @@ const schema = fileSchema<PathFile2D>(
   'Give each point a different id.',
 )
 
+/** Validates 2D path content files. */
 export const path2D: ContentKind<PathFile2D> = kind({
   name: 'path2D',
   format: 1,
@@ -48,7 +50,11 @@ export const path2D: ContentKind<PathFile2D> = kind({
 type Path = DeepReadonly<PathFile2D>
 const lastPlace = (path: Path) => path.points.length - (path.closed ? 0 : 1)
 
-/** Point indices count from zero. A closed path ends one step beyond the last point, back at the first. */
+/**
+ * Point indices count from zero. A closed path ends one step beyond the last point, back at the first.
+ * @param path - Path to sample.
+ * @param at - Fractional point index along the path.
+ */
 export function pathPoint2D(path: Path, at: number): Vector2D {
   const { points, closed } = path
   const place = clamp(at, 0, lastPlace(path))
@@ -67,7 +73,11 @@ export function pathPoint2D(path: Path, at: number): Vector2D {
   }
 }
 
-/** Length in pixels through `at`. Smooth segments use the rail's sixteen chords per segment. */
+/**
+ * Length in pixels through `at`. Smooth segments use the rail's sixteen chords per segment.
+ * @param path - Path to sample.
+ * @param at - End index for the length measurement.
+ */
 export function pathLength2D(path: Path, at = lastPlace(path)): number {
   const limit = clamp(at, 0, lastPlace(path))
   const pieces = path.curve === 'straight' ? 1 : 16

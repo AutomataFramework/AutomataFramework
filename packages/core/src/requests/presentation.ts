@@ -6,6 +6,10 @@ import { rendererHost } from '../simulation/renderer.ts'
 import { runOf } from '../simulation/run.ts'
 import { motionLevel } from './motion.ts'
 
+/**
+ * Validates a named presentation preference.
+ * @param definition - Preference metadata and default value.
+ */
 export function presentationFlag(definition: PresentationFlag): PresentationFlag {
   const { id, label, help, default: value } = definition
   if (
@@ -20,6 +24,11 @@ export function presentationFlag(definition: PresentationFlag): PresentationFlag
   return definition
 }
 
+/**
+ * Reads the active value of a presentation flag.
+ * @param from - View or renderer supplying preferences.
+ * @param id - Flag identifier.
+ */
 export function presentationFlagOn(from: SimulationView | Renderer, id: string): boolean {
   if (planOf(from.plan).ticking || 'spawn' in from)
     throw Error('Cannot read presentation flag "' + id + '" during a tick.')
@@ -30,6 +39,10 @@ export function presentationFlagOn(from: SimulationView | Renderer, id: string):
   return flags?.[id] ?? flag.default
 }
 
+/**
+ * Derives filter accessibility settings from motion preferences.
+ * @param player - Renderer supplying the preference.
+ */
 export function filterAccess(player?: Renderer): FilterAccess {
   const level = player ? motionLevel(player) : 0
   const access = { lessMotion: level > 0, lessFlashing: level === 2 }

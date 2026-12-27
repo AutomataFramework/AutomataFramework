@@ -6,6 +6,7 @@ import { takeReloaded } from '../content/load-game-content.ts'
 import { startingPlayers } from '../input-frame/input.ts'
 import { step } from '../runtime/tick.ts'
 import { upgrade } from '../content/upgrade.ts'
+import { cloneSnapshot } from './clone.ts'
 import { hashState } from './hash.ts'
 
 /** Every input a player made, in runs of the same inputs, and where the play ended: enough to play it again exactly. */
@@ -40,7 +41,7 @@ export function addingRuns(runs: Runs = []): { runs: Runs; add(inputs: Inputs): 
   return {
     runs,
     add(inputs) {
-      const copy = structuredClone(inputs)
+      const copy = cloneSnapshot(inputs)
       const text = JSON.stringify(copy)
       const last = runs[runs.length - 1]
       if (last && text === lastText) last[0] += 1
@@ -66,7 +67,7 @@ export function playRuns<GameState>(
   let next = state
   for (const [ticks, inputs] of runs) {
     for (let n = 0; n < ticks && played < most; n += 1, played += 1)
-      next = step(game, between(next), structuredClone(inputs))
+      next = step(game, between(next), cloneSnapshot(inputs))
   }
   return between(next)
 }

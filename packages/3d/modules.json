@@ -16,6 +16,7 @@
   "animation/solvers",
   "animation",
   "cameras",
+  "cameras/photo",
   "camera-modes",
   "camera-rig",
   "effects",

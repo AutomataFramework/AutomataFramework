@@ -42,8 +42,14 @@ export {
   type PoseSolverState,
   type PoseIntent,
 } from './pose/solver.ts'
-export { fadeSweep } from './cameras/sweep.ts'
-export { cameraSweep } from './cameras/collision.ts'
+export { cameraSweep, fadeSweep } from './cameras/sweep.ts'
+export {
+  openPhotoCamera,
+  flyPhotoCamera,
+  setPhotoCamera,
+  type PhotoCamera,
+  type PhotoPush,
+} from './cameras/photo/photo.ts'
 export { springArm, type SpringArm } from './cameras/arm.ts'
 export { effects, effectKinds, type EffectFile } from './effects/schema.ts'
 export { readEffects, type EffectSettings } from './effects/settings.ts'

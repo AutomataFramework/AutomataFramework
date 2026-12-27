@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### M4A.4c - Photo camera
+
+- Run `photo.open` and `photo.close` from rules to hold the rig and pause running scenes. Higher-priority shots still take control. Closing resumes only the scenes paused by the photo.
+- Supply an open camera through `module3D({ photoCamera })`. Use `openPhotoCamera`, `flyPhotoCamera` and `setPhotoCamera` from `@automataframework/3d/scene` to move and frame the shot without changing replay state. Walls block flight even when the game camera fades them. Focus, filter and exposure settings are stored for later rendering.
+
+<!-- Public API: 11955e1ffd714a4e5bca42f06df30be0eb2295403550a2fc83bfadc2e586f713 -->
+
 ### M4A.0d - One lamp for both looks
 
 - For a sun, set `lux` to the old `retro.strength` times 100000. For a local light use `lumens` equal to the old strength times 1000 and `range` equal to the old radius. The light schema rejects `retro`.

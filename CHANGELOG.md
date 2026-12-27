@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### M4A.0a - Trait schemas and read-only resource IDs
+
+- `Trait` now defaults to the full component schema. Use `Trait<{ health: number }>` when a component has a known field.
+- A `ResourceUID` read from nested content keeps its brand and can be passed directly to a function that takes a string.
+
+<!-- Public API: b788620ab753c0aa27525d87c7a89e2a40537745511be3aa086f55c2ef9f33e7 -->
+
 ### RL-2a - Radial shadows and point lights
 
 - Use `radialShadowShader2D` to record the nearest occluder in each direction and `lightShader2D` to apply point lights and crisp shadows to an opaque lit plane.

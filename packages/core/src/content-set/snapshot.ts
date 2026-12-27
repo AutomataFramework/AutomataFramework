@@ -2,13 +2,21 @@ import { contentMeaning } from './meaning.ts'
 import { closestNames } from '../kinds/close-names.ts'
 import { hashJson } from '../lib/hash-json.ts'
 import type { ContentKind } from '../kinds/kind.ts'
+import type { Json } from '../lib/json.ts'
 
-/** Makes nested properties read-only. */
-export type DeepReadonly<Value> = Value extends (...parts: never[]) => unknown
+type Primitive = string | number | bigint | boolean | symbol | null | undefined
+
+// Json is already read-only. Mapping its recursive fields again exhausts the compiler on scenes.
+type ReadonlyField<Value> = [Json, Value] extends [Value, Json] ? Value : DeepReadonly<Value>
+
+/** Makes nested properties read-only. A branded primitive such as `ResourceUID` stays itself. */
+export type DeepReadonly<Value> = Value extends Primitive
   ? Value
-  : Value extends object
-    ? { readonly [Key in keyof Value]: DeepReadonly<Value[Key]> }
-    : Value
+  : Value extends (...parts: never[]) => unknown
+    ? Value
+    : Value extends object
+      ? { readonly [Key in keyof Value]: ReadonlyField<Value[Key]> }
+      : Value
 
 /** Provides typed content lookup for a revision and its hash. */
 export type ContentSet = {

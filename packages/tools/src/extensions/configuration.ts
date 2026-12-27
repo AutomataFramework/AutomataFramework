@@ -1,9 +1,43 @@
 import { discover, syncIndex, extensionFolder } from './discover.ts'
-import { existsSync } from 'node:fs'
+import { nodeFolder } from '../lib/node-folder.ts'
+import { placesFor } from '../lib/beside.ts'
+import { checkPath, memoryFolder } from '@automataframework/core'
+import { existsSync, realpathSync, lstatSync } from 'node:fs'
 import { join } from 'node:path'
 import { importFresh } from '../lib/fresh-import.ts'
 import { defineTools, type Config, type ToolModule } from '../lib/tool-module.ts'
 import { validateBuilds } from '../lib/builds.ts'
+
+export function figureFiles(cwd: string, folder = 'public') {
+  const characters = placesFor(cwd, '@automataframework/characters').find(existsSync)
+  const supplied = placesFor(characters ? realpathSync(characters) : cwd, '@automataframework/base-figures').find(
+    existsSync,
+  )
+  let root = cwd
+  if (folder)
+    for (const segment of checkPath(folder).split('/')) {
+      root = join(root, segment)
+      if (lstatSync(root, { throwIfNoEntry: false })?.isSymbolicLink())
+        throw Error('Folder paths cannot cross symbolic links')
+    }
+  return { project: nodeFolder(root), supplied: supplied ? nodeFolder(supplied) : memoryFolder() }
+}
+
+export function figureCommand(cwd: string, name: string, input: { path?: string }) {
+  const path =
+    name === 'figure check' ? input.path?.replaceAll('\\', '/').replace(/\/$/, '').replace(/^\.\//, '') : undefined
+  if (
+    path &&
+    path !== '.' &&
+    !path.endsWith('.json') &&
+    (!/^[a-z][a-z0-9-]*$/.test(path) || existsSync(join(cwd, path)))
+  ) {
+    return { files: figureFiles(cwd, path + '/public'), values: { path: '.' } }
+  }
+  const local = path?.endsWith('.json') && !path.startsWith('public/')
+  return { files: figureFiles(cwd, local ? '' : 'public'), values: path ? { path } : input }
+}
+
 export const packs = [
   {
     name: '@automataframework/world-builder',

@@ -1,7 +1,7 @@
 import type { Module, Problem } from '@automataframework/core'
 import { sourceFiles, type CodeFile } from '../lib/code-files.ts'
-import { extensionFolder } from './discover.ts'
-import type { Enabled } from './index-source.ts'
+import { extensionFolder } from '../extensions/discover.ts'
+import type { Enabled } from '../extensions/index-source.ts'
 
 function literal(token: string | undefined) {
   if (!token || !/^['"`]/.test(token) || token.includes('${')) return undefined

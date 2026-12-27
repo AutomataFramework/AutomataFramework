@@ -1,6 +1,6 @@
 import { groupNotes } from '../check-content/groups.ts'
 import { tileNotes } from './tiles.ts'
-import { monitorProblems } from '../extensions/monitors.ts'
+import { monitorProblems } from '../extension-checks/monitors.ts'
 import type { Enabled } from '../extensions/index-source.ts'
 import { animationProblems } from './animation.ts'
 import {

@@ -1,4 +1,5 @@
-import { inspectorProblems } from '../extensions/inspector.ts'
+import { creditProblems } from '../credits/check.ts'
+import { inspectorProblems } from '../extension-checks/inspector.ts'
 import { skinProblems } from './skins.ts'
 import { assetProblems } from '../assets/check.ts'
 import { targetLimits } from '../assets/budgets.ts'
@@ -104,6 +105,7 @@ export async function inspectProject(input: CheckInput, io: Io, installed: reado
   const budgets = active.map((target) => ({ id: target.id, limits: targetLimits(target, settings) }))
   const problems = [
     ...(await assetProblems(io.cwd, project, budgets)),
+    ...(gated.manifest ? creditProblems(io.cwd, gated.manifest) : []),
     ...gated.problems.map(words.schema),
     ...inspectorProblems(io, on, project.kinds),
     ...gated.keys.map(keyProblem),

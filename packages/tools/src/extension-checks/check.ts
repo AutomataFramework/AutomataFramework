@@ -14,9 +14,9 @@ import {
 } from '@automataframework/core'
 import { importFresh } from '../lib/fresh-import.ts'
 import type { ToolModule } from '../lib/tool-module.ts'
-import { extensionFolder } from './discover.ts'
-import type { Enabled } from './index-source.ts'
-import type { ExtensionManifest } from './manifest.ts'
+import { extensionFolder } from '../extensions/discover.ts'
+import type { Enabled } from '../extensions/index-source.ts'
+import type { ExtensionManifest } from '../extensions/manifest.ts'
 
 async function registrations(folder: string, entry: ExtensionManifest, tools: ToolModule | undefined, cwd: string) {
   const definitions: ContentKind[] = [...(tools?.kinds ?? [])]

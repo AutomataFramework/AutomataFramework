@@ -124,7 +124,7 @@ Picks use CSS pixels in the main canvas or named pane. Record a game command bef
 Press B to see the authored pair, V to compare mesh and splat views and Space to inspect faces
 and hands. Check sleeve seams and the shape of each hand before adding motion.
 
-Start with a base template from `@automataframework/base-figures`. Use `defaultAppearance` from
+Choose a template from `automataTemplates` in `@automataframework/base-figures`. Pass its `id` to `defaultAppearance` from
 `@automataframework/characters/author` to make a recipe. Change one body measurement, rebuild the
 figure and compare the same pose. In the game, load the character once, spawn a figure for each
 actor and give each actor its own animation state.
@@ -187,6 +187,16 @@ to the figure's `clips` array.
 
 Call `playClip3D(world, actor, 'walk')` once when walking starts. The keys already fit the figure.
 Run `npm run check` and watch the feet as the stride repeats.
+
+### Share the clip credit
+
+Run `npx automata check` before exporting. For a CC-BY-4.0 clip, the check names any missing
+credit line, licence address or description of the changes. Correct the credit file and import the clip again.
+
+Run `npx automata export web` and open `dist/web/THIRD_PARTY_NOTICES.txt`. It lists the dataset,
+authors, source, licence, changes and licence text. Keep this file with the game. The itch archive
+includes it at the root too. On the credits screen, the shell shows the exported manifest’s
+`attributions` after the game's own credits. Games without clips omit both the file and the field.
 
 # Cutscenes and missions
 

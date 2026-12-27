@@ -1,6 +1,6 @@
 # Character recipes
 
-Use `@automataframework/characters/author` in Node to prepare or check an appearance.
+Use `@automataframework/characters/author` in a browser, Node or Bun to prepare or check an appearance.
 The play and draw entries expose the `Appearance` type without loading the authoring commands.
 
 ```ts
@@ -8,7 +8,7 @@ import { defaultAppearance, validateAppearance } from '@automataframework/charac
 
 const keeper = defaultAppearance('automata-girl')
 keeper.outfit[0]!.fabric.shell = '#227788'
-const result = validateAppearance(keeper)
+const result = await validateAppearance(keeper)
 if (!result.ok) console.error(result.problems)
 ```
 
@@ -33,8 +33,8 @@ stations that the garment patterns use. Omit `faceLandmarks` to measure the head
 
 Run `automata validate-template harbour` before dressing a new template named `harbour`. The report
 measures the model, checks the rig and skin under the test shirt, then fits that shirt and a hairstyle.
-In Node, call `await validateTemplate(template, bytes)`, then `defaultAppearance(template)` and
-`authorFigure({ id: template.id, template, bytes }, recipe)`.
+Call `await validateTemplate(template, bytes)`, then `defaultAppearance(template)` and
+`await authorFigure({ id: template.id, template, bytes }, recipe, files)`.
 
 The report includes `layerLeaks` for the test outfit. After `authorFigure` succeeds,
 `result.value.layerLeaks` describes the [mesh check](../3d/README.md#check-clothing-layers).
@@ -46,7 +46,7 @@ To share clothes and hair, list an [outfit](../../docs/examples/outfit3D.json) a
 [hairstyle](../../docs/examples/hair3D.json) in the manifest. Use their ids in the recipe, for example
 `"outfit": "signal"` and `"hair": "crest"`. Either field can still hold the inline data. A format 1
 outfit or hairstyle gains stable ids for unnamed trims, panel stations and hair pieces on upgrade.
-`validateAppearance(text, file, publicFolder)` reads the listed files and returns an inline recipe
+`await validateAppearance(text, file, files.project)` reads the listed files and returns an inline recipe
 ready for authoring. The content schema keeps the references for editing and renaming.
 
 Format 3 of `outfit3D` requires a nonnegative whole `layer` on each garment. Zero sits next
@@ -68,25 +68,54 @@ automata figure check
 
 Without a path, the last command checks every `appearance3D` file listed in `public/automata.json`.
 You can also pass a listed id or a game folder. Pass JSON text and a filename to
-`validateAppearance(text, file)` to get line numbers. For a recipe defined in code,
+`await validateAppearance(text, file)` to get line numbers. For a recipe defined in code,
 `appearance(data)` returns the checked appearance or throws an error with the same `problems`.
 
-## Sculpt a skinned mesh in Node
+## Prepare figure files
+
+Pass two folders to `authorFigure`. The project folder starts at the game's `public/` directory.
+The supplied folder starts at the root of `@automataframework/base-figures`. In a browser,
+serve that package's files at `/base-figures/` and fetch just the template, model and source record
+for the base you use.
 
 ```ts
-import { defaultAppearance, shapeBody, shapeFace } from '@automataframework/characters/author'
+import { memoryFolder } from '@automataframework/core'
+import { authorFigure, defaultAppearance } from '@automataframework/characters/author'
+
+const recipe = defaultAppearance('automata-boy')
+const supplied = memoryFolder()
+const files = { project: memoryFolder(), supplied }
+const paths = ['SOURCE.md', 'templates/automata-boy.json', 'models/automata-boy.glb']
+await Promise.all(paths.map(async path => {
+  const response = await fetch('/base-figures/' + path)
+  if (!response.ok) throw Error('Cannot load ' + path)
+  await supplied.writeWhole(path, new Uint8Array(await response.arrayBuffer()))
+}))
+const result = await authorFigure(recipe.base, recipe, files)
+if (!result.ok) throw Error(result.problems[0]!.message)
+```
+
+For a project with shared resources, load `automata.json` and the referenced files into
+`files.project`. In Node, use `nodeFolder` from `@automataframework/tools` for each directory.
+The six CLI commands open both folders for you.
+
+## Sculpt a skinned mesh
+
+```ts
+import { defaultAppearance, defaultTemplate, shapeBody, shapeFace } from '@automataframework/characters/author'
 
 const { base, body, face } = defaultAppearance('automata-boy')
-const figure = shapeBody(base, { ...body, height: 174, shoulders: 0.65 })
+const bytes = await files.supplied.read('models/automata-boy.glb')
+const figure = shapeBody({ id: base, template: defaultTemplate(base), bytes }, { ...body, height: 174, shoulders: 0.65 })
 const mesh = shapeFace(figure, { ...face, jaw: 0.6, eyeTilt: 0.4 })
 ```
 
-Each body edit starts from the packaged GLB and checks its published SHA-256. Reuse the body
+Each body edit starts from the prepared GLB. `authorFigure` checks the published SHA-256 when loading a supplied base. Reuse the body
 for separate face edits. The result contains positions in metres, normals, triangle indices,
 texture coordinates, the source material and a rig with four joint and weight slots per vertex.
 Neutral controls preserve the prepared positions and joint transforms exactly.
 
-## Fit clothing and hair in Node
+## Fit clothing and hair
 
 Use the same checked recipe and sculpted mesh for all four calls.
 
@@ -191,7 +220,7 @@ use 0 through 5 respectively. Eyes use 8, lips 9 and brows 10. Clothing and foot
 outfit layer. Each splat inherits its strongest corner’s region. Custom skin tones retain texture
 shading and facial paint.
 
-In Node, call `authorFigure(recipe.base, recipe)` from the author entry. You can also pass
+Call `await authorFigure(recipe.base, recipe, files)` from the author entry. You can also pass
 `{ id: recipe.base, bytes }` as the first argument. The bytes must match the published base.
 On success, `result.value.bytes` holds the mesh. Pass those bytes or `result.value` to
 `authorRecord` to read the base id, SHA-256 hashes, format and mesh counts. The recipe hash

@@ -1,10 +1,17 @@
 import { hash } from 'node:crypto'
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, cpSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { Sha256 } from '@automataframework/core'
+import { clipCredits, notices } from '../credits/credits.ts'
+import type { FolderFiles, Manifest, Sha256 } from '@automataframework/core'
 import type { ExportBuild, ToolContext } from '../lib/tool-module.ts'
 import { nodeFolder } from '../project/node-folder.ts'
 import { packZip } from '../sync/zip.ts'
+
+export async function writeNotices(site: FolderFiles, manifest: Manifest) {
+  const credits = await clipCredits(site, manifest)
+  if (credits.length) await site.writeWhole('THIRD_PARTY_NOTICES.txt', new TextEncoder().encode(notices(credits)))
+  return [...new Set(credits.map(({ line }) => line).filter((line) => line.trim()))]
+}
 
 export function fileInfo(path: string, bytes: Uint8Array) {
   return { path, bytes: bytes.length, sha256: hash('sha256', bytes) as Sha256 }

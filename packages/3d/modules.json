@@ -63,6 +63,7 @@
   "primitives",
   "picking",
   "editor",
+  "stage/frame",
   "stage",
   "scene-loading",
   "module",

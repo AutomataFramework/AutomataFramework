@@ -1,7 +1,7 @@
 import { warmLooks } from './pipelines/warm.ts'
 import { openRenderOwner, stopRenderOwner } from '@automataframework/core/render'
 import type { RenderNode } from '../render-graph/types.ts'
-import { graphView } from './view.ts'
+import { graphView } from './frame/view.ts'
 export async function openView(
   canvas: HTMLCanvasElement,
   nodes: readonly RenderNode[],

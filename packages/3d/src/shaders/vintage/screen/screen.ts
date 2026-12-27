@@ -66,8 +66,10 @@ export const vintageScreen: ShaderSource = {
           })
         })
         const strength = filmSharpness(rows(input, 'film'))
+        const clampUV = (point: Pair) =>
+          target ? point.clamp(vec2(0.5).div(target), size.sub(0.5).div(target)) : point
         If(strength.greaterThan(0), () => {
-          base.addAssign(sharpen(image, strength, source).sub(image.sample(source).level(int(0)).rgb))
+          base.addAssign(sharpen(image, strength, source, clampUV).sub(image.sample(clampUV(source)).level(int(0)).rgb))
         })
         const colour = gradeFilter.tone(film, base, uv, choice.features.includes('DEBAND'))
         return vec4(colour, 1)

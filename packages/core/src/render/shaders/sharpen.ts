@@ -6,15 +6,21 @@ import type { Node, TextureNode } from 'three/webgpu'
  * @param picture - Image to sharpen.
  * @param strength - Amount of sharpening.
  * @param uv - Sampling coordinates.
+ * @param clampUV - Restrict each sample to the active part of a padded picture.
  */
-export const sharpen = (picture: TextureNode, strength: Node<'float'>, uv: Node<'vec2'>) =>
+export const sharpen = (
+  picture: TextureNode,
+  strength: Node<'float'>,
+  uv: Node<'vec2'>,
+  clampUV = (point: Node<'vec2'>) => point,
+) =>
   Fn(() => {
     const step = vec2(1)
       .div(vec2(textureSize(picture, int(0))))
       .toVar()
     const at = (x: number, y: number) =>
       picture
-        .sample(uv.add(step.mul(vec2(x, y))))
+        .sample(clampUV(uv.add(step.mul(vec2(x, y)))))
         .level(int(0))
         .rgb.toVar()
     const [centre, left, right, top, bottom] = [at(0, 0), at(-1, 0), at(1, 0), at(0, -1), at(0, 1)]

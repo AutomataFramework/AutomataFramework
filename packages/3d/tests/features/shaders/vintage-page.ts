@@ -225,6 +225,7 @@ async function drawSurface(owner: RenderOwner, shadow: GpuTexture, source: Shade
   geometry.dispose()
   return [...bytes]
 }
+const film = (sharpen: number) => [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, -1, 0, sharpen, 0]
 export const screens = (api: Api) =>
   withOwner(api, async (owner) => {
     const image = (name: string, bytes: number[]) => {
@@ -264,13 +265,36 @@ export const screens = (api: Api) =>
     for (const { scale, bloom, edges, sharpen = 0 } of modes) {
       const size = { width: width * scale, height: height * scale }
       const settings = [0, edges, bloom, 0, ...sky, 0, ...horizon, 0, size.width, size.height, 0, 1]
-      const film = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, -1, 0, sharpen, 0]
       // oxlint-disable-next-line no-await-in-loop -- draws share the render target bindings
       const bytes = await drawGraphScreen(owner, vintageScreen, size, {
-        inputs: { picture, owners, depth, settings, film },
+        inputs: { picture, owners, depth, settings, film: film(sharpen) },
       })
       results.push([...bytes])
     }
+    const padded = owner.texture('padded', { width, height, format: 'rgba8unorm', use: ['read'], filter: 'linear' })
+    padded.write(
+      Uint8Array.from(
+        pixels.flatMap((_, i) => {
+          const value = i % width < 2 && i < 2 * width ? 96 : 255
+          return [value, value, value, 0]
+        }),
+      ),
+    )
+    const sharpened = await drawGraphScreen(
+      owner,
+      vintageScreen,
+      { width: 4, height: 4 },
+      {
+        choice: { features: ['LINE_DISTANCE'], parameters: {} },
+        inputs: {
+          picture: padded,
+          owners,
+          depth,
+          settings: [2, 0, 0, 2, ...sky, 0, ...horizon, 0, 4, 4, 0, 1],
+          film: film(0.7),
+        },
+      },
+    )
     const draw = new Float32Array(24 * 4),
       lamps = new Float32Array(vintageLightLength * 4)
     draw.set([0, 0, 0, 0.68], 16)
@@ -302,6 +326,7 @@ export const screens = (api: Api) =>
     )
     return {
       results,
+      sharpened: [...sharpened],
       edge: Array.from(edge).filter((_, index) => index % 4 === 0),
       samples: [...samples],
       scene: await drawSurface(owner, depth, vintageScene),

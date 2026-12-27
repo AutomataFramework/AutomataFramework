@@ -5,9 +5,10 @@
 ### M4A.0k - Camera distance and render lines
 
 - Set `lineScale` per quality level and use `lineDistance` to change the grid between two camera distances. Read the current count from `FrameView3D.lines`. Custom frame producers supply zero for a look without a grid.
+- Vintage sharpening ignores unused pixels outside the active grid. Custom shaders can pass a `clampUV` function to `sharpen` to limit each sample.
 - Rename custom filters called `pixel`. The name is reserved and entries with that name draw nothing.
 
-<!-- Public API: f34980ebe2f9daf22f2cdb6f5015e2177b6d03a8998181d078529219b65dd938 -->
+<!-- Public API: b5b246977400c115f2576b306161d1d8d08d0e03371ade05125d35e377ffcbc0 -->
 
 ### M4A.4b - Headless compass
 

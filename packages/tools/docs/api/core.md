@@ -4829,7 +4829,7 @@ export declare function shaderInput(input: ShaderInput, parameters?: Required<Sh
 ### `sharpen`
 
 ```typescript
-sharpen: (picture: TextureNode, strength: Node<'float'>, uv: Node<'vec2'>) => Node<"vec3">
+sharpen: (picture: TextureNode, strength: Node<'float'>, uv: Node<'vec2'>, clampUV?: (point: Node<'vec2'>) => Node<"vec2">) => Node<"vec3">
 ```
 
 ### `stopRenderOwner`

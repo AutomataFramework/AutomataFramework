@@ -6,7 +6,9 @@ import { measure, withBuild } from './characterization/games.ts'
 import { recordPipelines } from './characterization/pipelines.ts'
 import { journeys, publicApi } from './characterization/inventory.ts'
 
-const inherited = (line: string) => !line.split(' | ')[1]?.endsWith(' splat')
+const splat = (line: string) => line.split(' | ')[1]?.endsWith(' splat')
+const radialLight = (line: string) =>
+  /^(webgpu|webgl2) \| (radialShadowShader2D|lightReceiverShader2D|lightShader2D) \| /.test(line)
 const baseline = 'tests/characterization'
 const [mode, output] = process.argv.slice(2)
 if (mode === '--times' && output) {
@@ -48,11 +50,14 @@ if (mode === '--times' && output) {
       check('frames-a-24d', { chromium, frames: provisional })
       check('frames-m4a-0', { ...current, chromium })
       const previous: string[] = JSON.parse(readFileSync(join(baseline, 'shaders-a-24d.snap'), 'utf8'))
-      compare('shaders-a-24d', previous.filter(inherited), shaders.filter(inherited))
-      check(
-        'shaders-m4a-0',
-        shaders.filter((line) => !inherited(line)),
+      const original: string[] = JSON.parse(readFileSync(join(baseline, 'shaders.snap'), 'utf8'))
+      compare(
+        'shaders-a-24d',
+        previous.filter((line) => !splat(line)),
+        shaders.filter((line) => !splat(line) && !radialLight(line)),
       )
+      compare('shaders', original.filter(radialLight), shaders.filter(radialLight))
+      check('shaders-m4a-0', shaders.filter(splat))
     }
   })
 }

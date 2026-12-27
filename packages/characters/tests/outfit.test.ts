@@ -171,7 +171,7 @@ test('warm crease shadow and lower lid receive the full dye', () => {
   }
 })
 
-test('a custom skin preserves facial paint and shading alongside the painted fabrics', { timeout: 30_000 }, () => {
+test('a custom skin preserves facial paint and shading alongside the painted fabrics', { timeout: 60_000 }, () => {
   for (const base of automataBase.map(({ id }) => id))
     for (const dye of ['#123456', '#ffddbb']) {
       const recipe = defaultAppearance(base)

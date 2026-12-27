@@ -252,26 +252,49 @@ test('only the development CLI installs the QR encoder and Vite belongs to the g
 
 const imports = (file: string) => references(file, readFileSync(file, 'utf8')).map((item) => item.value)
 
-test('A-31b only the tools zip writer imports the single pinned fflate version', () => {
-  expect(dependencies('tools').fflate).toBe('0.8.4')
+function checkEncoders(name: string, version: string, owners: string[], writers: string[]) {
   for (const manifest of new Bun.Glob('*/package.json').scanSync(packages)) {
-    const name = manifest.split(/[\\/]/)[0]!
-    if (name !== 'tools') expect(dependencies(name)?.fflate, name).toBeUndefined()
+    const owner = manifest.split(/[\\/]/)[0]!
+    expect(dependencies(owner)?.[name], owner).toBe(owners.includes(owner) ? version : undefined)
   }
   const lock = Bun.YAML.parse(readFileSync(join(packages, '../pnpm-lock.yaml'), 'utf8')) as {
     packages: Record<string, unknown>
     snapshots: Record<string, unknown>
   }
   for (const group of [lock.packages, lock.snapshots])
-    expect(Object.keys(group).filter((key) => key.startsWith('fflate@'))).toEqual(['fflate@0.8.4'])
+    expect(Object.keys(group).filter((key) => key.startsWith(name + '@'))).toEqual([name + '@' + version])
 
-  const writers = []
+  const found = []
   for (const file of new Bun.Glob('**/src/**/*.{ts,js,mjs,cjs,mts,cts,svelte,css}').scanSync(packages)) {
     const path = file.replaceAll('\\', '/')
     if (path.includes('/node_modules/') || path.includes('/dist/')) continue
-    if (imports(join(packages, file)).some((name) => /^fflate(?:\/|$)/.test(name))) writers.push(path)
+    if (imports(join(packages, file)).some((item) => item.split('/')[0] === name)) found.push(path)
   }
-  expect(writers).toEqual(['tools/src/sync/zip.ts'])
+  expect(found.toSorted()).toEqual(writers)
+}
+
+test('A-31b only tools and world-builder depend on the pinned fflate', () => {
+  checkEncoders('fflate', '0.8.4', ['tools', 'world-builder'], ['tools/src/sync/zip.ts'])
+})
+
+test('only world-builder depends on the pinned meshoptimizer', () => {
+  checkEncoders('meshoptimizer', '1.3.0', ['world-builder'], [])
+})
+
+test('the 3D starter ships neither bake encoder', async () => {
+  const entry = join(packages, 'create-automata/template-3d/src/main.ts')
+  const bundle = await Bun.build({
+    entrypoints: [entry],
+    external: ['@automataframework/shell/fonts/*', '*.css?inline', '@mori2003/jsimgui'],
+    tsconfig: join(packages, '../tsconfig.json'),
+    target: 'browser',
+    metafile: true,
+    loader: { '.svelte': 'text' },
+  })
+  expect(bundle.success).toBe(true)
+  expect(
+    Object.keys(bundle.metafile!.inputs).filter((path) => /node_modules[\\/](fflate|meshoptimizer)[\\/]/.test(path)),
+  ).toEqual([])
 })
 
 test('S33 only the opt-in physics entry can reach 2D Rapier', () => {

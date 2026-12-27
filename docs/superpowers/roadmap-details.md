@@ -305,6 +305,10 @@ Spec A is complete (92/92 units) at `148a04d9eb193238f3d89bd6b4ad0d0c28ac805a`. 
 
 Follow [Spec A §10.5](specs/2026-12-22-framework-architectural-refactor-design.md#105-order-of-the-whole-roadmap-and-hand-off) after the refactor and before the M5 example rebuild.
 
+Start with the [M4A.0 rendering spec](specs/2026-12-27-m4a0-flat-look-splats-surfaces-screen-design.md). Its [21 units](specs/2026-12-27-m4a0-flat-look-splats-surfaces-screen-design.md#102-the-units-in-order) span `M4A.0a`–`M4A.0s`, including `f1`, `f2`, `q1` and `q2`. Only `M4A.0p` refreshes the bake encoding.
+
+[Decisions D1–D12](specs/2026-12-27-m4a0-flat-look-splats-surfaces-screen-design.md#112-locked-decisions) are locked. D12 Option 2 requires an independent visual review before each rendering unit merges. Keep captures provisional until the owner reviews them in one batch after `M4B`.
+
 | Work | Implementation | Status |
 |---|---|---|
 | Tier 3 | Use the render graph, quality tiers, execution trace and `RenderTexture`. | Planned for M4 |
@@ -323,7 +327,7 @@ Follow [Spec A §10.5](specs/2026-12-22-framework-architectural-refactor-design.
 | RL-2b | Add the receiver, reach, bands and drawing by hand | RL-2a | Beside M4 |
 | RL-3 | Add spot lights, soft edges and flicker | RL-2b | Beside M4 |
 | RL-4 | Ground sprite shadows | RL-2b, RL-3 | Beside M4 |
-| RL-5 | Draw radial lights under a look | RL-3, RL-4, `M4A.0` | After the flat `look3D` lands |
+| RL-5 | Draw radial lights under a look | RL-3, RL-4, [`M4A.0d`](specs/2026-12-27-m4a0-flat-look-splats-surfaces-screen-design.md#15-the-contract-with-rl-5) | After `M4A.0c` and `M4A.0d` merge and `lamp-contract.test.ts` passes on `main` |
 | RL-6 | Cast shadows from tilemap walls | RL-2a | Beside M4 |
 | RL-7 | Set quality levels and caps and measure the budget | RL-3, RL-4, RL-6 | Beside M4 |
 | RL-8 | Update Lantern Bay and add three standalone examples in six languages | RL-5, RL-7 | With the M5 examples |

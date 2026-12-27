@@ -11,6 +11,7 @@
   "scene",
   "rig",
   "pose",
+  "rig-fit",
   "figure-content",
   "camera-content",
   "animation/solvers",

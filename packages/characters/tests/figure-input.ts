@@ -7,13 +7,11 @@ export const suppliedBytes = Object.fromEntries(
 )
 
 const content = ['watchman', 'keeper'].map((id) => ({ id, kind: 'appearance3D', path: 'content/' + id + '.json' }))
-const encode = (value: unknown) => new TextEncoder().encode(JSON.stringify(value))
 export const projectBytes: Record<string, Uint8Array> = {
-  'automata.json': encode({ name: 'Figures', content }),
+  'automata.json': new TextEncoder().encode(JSON.stringify({ name: 'Figures', content })),
 }
-for (const [index, { id, path }] of content.entries()) {
-  const recipe = JSON.parse(readFileSync(new URL('./fixtures/author/' + id + '.json', import.meta.url), 'utf8'))
-  projectBytes[path] = encode({ ...recipe, base: automataBase[index]!.id })
+for (const { id, path } of content) {
+  projectBytes[path] = readFileSync(new URL('./fixtures/author/' + id + '.json', import.meta.url))
 }
 
 export const expected = {

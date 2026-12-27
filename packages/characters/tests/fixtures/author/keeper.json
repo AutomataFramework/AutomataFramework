@@ -3,6 +3,7 @@
   "id": "keeper",
   "uid": "uid://ehqff5ms3jdm7",
   "kind": "appearance3D",
+  "base": "automata-girl",
   "seed": 1,
   "skin": "source",
   "body": {
@@ -33,14 +34,20 @@
         {
           "id": "cuff-1",
           "kind": "cuff",
-          "panels": ["outer-left", "inner-left"],
+          "panels": [
+            "outer-left",
+            "inner-left"
+          ],
           "height": 0.042,
           "lift": 0.007
         },
         {
           "id": "cuff-2",
           "kind": "cuff",
-          "panels": ["outer-right", "inner-right"],
+          "panels": [
+            "outer-right",
+            "inner-right"
+          ],
           "height": 0.042,
           "lift": 0.007
         }
@@ -193,43 +200,70 @@
       "seams": [
         {
           "id": "fly",
-          "join": ["hips-left.u0", "hips-right.u0"]
+          "join": [
+            "hips-left.u0",
+            "hips-right.u0"
+          ]
         },
         {
           "id": "seat",
-          "join": ["hips-left.u1", "hips-right.u1"]
+          "join": [
+            "hips-left.u1",
+            "hips-right.u1"
+          ]
         },
         {
           "id": "fork-left",
-          "join": ["hips-left.v0", "outer-left.v0"],
+          "join": [
+            "hips-left.v0",
+            "outer-left.v0"
+          ],
           "stitched": false
         },
         {
           "id": "fork-right",
-          "join": ["hips-right.v0", "outer-right.v0"],
+          "join": [
+            "hips-right.v0",
+            "outer-right.v0"
+          ],
           "stitched": false
         },
         {
           "id": "crotch",
-          "join": ["inner-left.v0", "inner-right.v0"],
+          "join": [
+            "inner-left.v0",
+            "inner-right.v0"
+          ],
           "stitched": false
         },
         {
           "id": "inseam-left",
-          "join": ["outer-left.u1", "inner-left.u0"]
+          "join": [
+            "outer-left.u1",
+            "inner-left.u0"
+          ]
         },
         {
           "id": "inseam-right",
-          "join": ["outer-right.u1", "inner-right.u0"]
+          "join": [
+            "outer-right.u1",
+            "inner-right.u0"
+          ]
         },
         {
           "id": "front-left",
-          "join": ["inner-left.u1", "outer-left.u0"],
+          "join": [
+            "inner-left.u1",
+            "outer-left.u0"
+          ],
           "stitched": false
         },
         {
           "id": "front-right",
-          "join": ["inner-right.u1", "outer-right.u0"],
+          "join": [
+            "inner-right.u1",
+            "outer-right.u0"
+          ],
           "stitched": false
         }
       ]
@@ -328,11 +362,17 @@
       "seams": [
         {
           "id": "heel-left",
-          "join": ["upper-left.u0", "upper-left.u1"]
+          "join": [
+            "upper-left.u0",
+            "upper-left.u1"
+          ]
         },
         {
           "id": "heel-right",
-          "join": ["upper-right.u0", "upper-right.u1"]
+          "join": [
+            "upper-right.u0",
+            "upper-right.u1"
+          ]
         }
       ]
     },
@@ -453,15 +493,24 @@
       "seams": [
         {
           "id": "side-left",
-          "join": ["front-left.u1", "back.u0"]
+          "join": [
+            "front-left.u1",
+            "back.u0"
+          ]
         },
         {
           "id": "side-right",
-          "join": ["front-right.u1", "back.u1"]
+          "join": [
+            "front-right.u1",
+            "back.u1"
+          ]
         },
         {
           "id": "front",
-          "join": ["front-left.u0", "front-right.u0"],
+          "join": [
+            "front-left.u0",
+            "front-right.u0"
+          ],
           "stitched": false
         }
       ]
@@ -477,7 +526,11 @@
         {
           "id": "collar-1",
           "kind": "collar",
-          "panels": ["front-left", "back", "front-right"],
+          "panels": [
+            "front-left",
+            "back",
+            "front-right"
+          ],
           "stand": 0.036,
           "fall": 0.058,
           "point": 0.035,
@@ -506,14 +559,18 @@
         {
           "id": "cuff-4",
           "kind": "cuff",
-          "panels": ["sleeve-left"],
+          "panels": [
+            "sleeve-left"
+          ],
           "height": 0.06,
           "lift": 0.009
         },
         {
           "id": "cuff-5",
           "kind": "cuff",
-          "panels": ["sleeve-right"],
+          "panels": [
+            "sleeve-right"
+          ],
           "height": 0.06,
           "lift": 0.009
         },
@@ -603,7 +660,9 @@
         {
           "id": "cuff-17",
           "kind": "cuff",
-          "panels": ["front-left"],
+          "panels": [
+            "front-left"
+          ],
           "height": 0.032,
           "lift": 0.0035,
           "edge": "v0"
@@ -611,7 +670,9 @@
         {
           "id": "cuff-18",
           "kind": "cuff",
-          "panels": ["back"],
+          "panels": [
+            "back"
+          ],
           "height": 0.032,
           "lift": 0.0035,
           "edge": "v0"
@@ -619,7 +680,9 @@
         {
           "id": "cuff-19",
           "kind": "cuff",
-          "panels": ["front-right"],
+          "panels": [
+            "front-right"
+          ],
           "height": 0.032,
           "lift": 0.0035,
           "edge": "v0"
@@ -773,19 +836,31 @@
       "seams": [
         {
           "id": "side-left",
-          "join": ["front-left.u1", "back.u0"]
+          "join": [
+            "front-left.u1",
+            "back.u0"
+          ]
         },
         {
           "id": "side-right",
-          "join": ["front-right.u1", "back.u1"]
+          "join": [
+            "front-right.u1",
+            "back.u1"
+          ]
         },
         {
           "id": "underarm-left",
-          "join": ["sleeve-left.u0", "sleeve-left.u1"]
+          "join": [
+            "sleeve-left.u0",
+            "sleeve-left.u1"
+          ]
         },
         {
           "id": "underarm-right",
-          "join": ["sleeve-right.u0", "sleeve-right.u1"]
+          "join": [
+            "sleeve-right.u0",
+            "sleeve-right.u1"
+          ]
         }
       ]
     },
@@ -859,7 +934,10 @@
       "seams": [
         {
           "id": "loop",
-          "join": ["band.u0", "band.u1"],
+          "join": [
+            "band.u0",
+            "band.u1"
+          ],
           "stitched": false
         }
       ]
@@ -934,7 +1012,10 @@
       "seams": [
         {
           "id": "loop",
-          "join": ["band.u0", "band.u1"],
+          "join": [
+            "band.u0",
+            "band.u1"
+          ],
           "stitched": false
         }
       ]

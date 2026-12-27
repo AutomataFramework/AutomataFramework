@@ -1,6 +1,6 @@
 # LP: 3D water, rain, Vintage and Modern parity, and every look value in JSON
 
-Status: **Revision 2**, after two independent reviews of Revision 1. Base: `origin/main` at `9495767d4d9eead51b738d86464f632551d53599`.
+Status: **Revision 3**, after two independent reviews of Revision 1 and two of Revision 2. Base: `origin/main` at `9495767d4d9eead51b738d86464f632551d53599`.
 Parent specs: Spec A (`docs/superpowers/specs/2026-12-22-framework-architectural-refactor-design.md`, sections 1.3, 5 and 10.5).
 Stacks on: [M4A.0](2026-12-27-m4a0-flat-look-splats-surfaces-screen-design.md) Revision 2. Runs before: [M4B](2026-12-27-m4b-tier3-atmosphere-reflections-world-systems-design.md) Revision 2. Section 9 says what each of the two gives this spec and takes from it.
 
@@ -29,6 +29,19 @@ The questions that a design round would have asked are answered as locked decisi
 - **The guard.** Section 3.4 names what passes by rule and where named constants live, and sections 8 and 10 give every remaining number of a look or shader file to a unit.
 - **Blocks.** `air` row 4 holds the grid flag. `waterStyle` is 20 rows, 320 B. The three map flags take `mapRows.maps`, row 22.
 - **Smaller fixes.** `coneFade` is 1 for a point lamp and its power is stated. `follow` cannot divide by zero. The Vintage sun block holds `shadowRadius`. The four grade numbers of `skyClear3D` are shared with `tone()` in core. The light key is blended on the processor at every tier. Section 2.3 classes five more atmosphere fields. Section 11 is measured again with one stated rule for its last column.
+
+**What Revision 3 changes.** Two reviews read Revision 2. One found a fault that blocked it and five smaller points, and the other left four notes. This revision answers all ten and changes nothing else. Every fact it adds was read at `9495767d`. No browser was run.
+
+- **Shore foam on Low and under Vintage.** Revision 2 blended the whole surface over the floor at one opacity, `max(leastOpacity, 1 - seenY)`. That is a fifth at the waterline, so the foam, the mirror and the glint were drawn at a fifth of their weight exactly where the foam lives. Section 5.3 now writes that surface with premultiplied alpha: the cover thins the body of the water alone, and the mirror, the glint and the foam keep their full weight. The fog is split the same way. `LP-2c` and `LP-2d` gain the foam check of `LP-2b`.
+- **The blended cell** (section 13.2 and `LP-3b`) asks for a value between the two ends only where the two ends differ. Modern `day` and `rain` hold the same three sky colours.
+- **`basin` is processor-only.** Sections 3.3 and 3.5 give the group no uniform row by rule, so the check of `LP-0b` that pairs leaves with places is exact.
+- **The width of a streak** can be measured on the shorter side of the picture (`rain.shortSide`, section 6.1). Modern ships it on, so a phone has one rain in both orientations. Vintage ships it off and holds. The floor of one pixel stays.
+- **The tint of Modern rain.** The planned values give a streak the chroma `[0.34, 0.56, 0.93]`, which is close to the blue streak that `D12` exists to avoid. Section 6.2 and `LP-3b` make it a line of the review with a measured bound.
+- **The floor `0.0002` of the outline** passes the guard by rule and is named as a constant all the same (section 8.6).
+- **The files that no section named.** Section 8.9 gains a table of three shader files and eleven processor files, each with its class and its unit, and `LP-0a` holds them in `values.md`.
+- **The order of `modules.json` is a rule.** `tests/module-graph.test.ts` holds it (section 2.6), so the column "Stands" of section 3.7 binds. One planned import went the wrong way, and `LP-3a` drops it.
+- **What the shared rain shader is handed** (section 6.1): the slots of `rain` and a callback for the fog, as `shaders/water/surface.ts` is handed its inputs.
+- **Two fallbacks more.** `LP-4e` deletes the `?? 0.43` of `vintage/look/inspect.ts:87`, and `LP-5e` gives the `knee = 0.3` of `vintage/light/atmosphere.ts:3` to the style.
 
 ---
 
@@ -199,7 +212,7 @@ On WebGL2 every uniform array is a std140 block of its own, and a block holds at
 - `linear` and `id` come from `materials/colour.ts:5`. `colour` and `share` are two local helpers of `appearance/schema.ts:12-14`.
 - `tests/fixtures/schema-defaults.txt` lists every Zod default of every kind (312 lines). A changed default needs a new format and an upgrade. Every line of `PassSettings` has a default for each quality level (`appearance/passes.ts`).
 - `scripts/check-line-budgets.ts` counts `.json` under `src` toward a module. `packages/3d/presets/` holds the 22 stock materials and their pictures and is not counted.
-- **The layers of `packages/3d`.** `packages/3d/tests/architecture.test.ts` holds the rules. `modules.json` must equal the union of five sets: `sceneParts`, `bakeParts`, `drawingParts`, every folder under `vintage/` and `modern/`, and every folder with a file under `shaders/`. A file of `sceneParts` imports only from `sceneParts`, core and Zod, and names no GPU. A file under `vintage/` or `modern/` imports only from a fixed list of 14 entries. A shader under `shaders/splat`, `shaders/screen` or `shaders/surface` imports only from its own folder and `shaders/shared`, and a shader of a look imports also from those three. The order of `modules.json` is a convention that no script checks.
+- **The layers of `packages/3d`.** `packages/3d/tests/architecture.test.ts` holds the rules. `modules.json` must equal the union of five sets: `sceneParts`, `bakeParts`, `drawingParts`, every folder under `vintage/` and `modern/`, and every folder with a file under `shaders/`. A file of `sceneParts` imports only from `sceneParts`, core and Zod, and names no GPU. A file under `vintage/` or `modern/` imports only from a fixed list of 14 entries. A shader under `shaders/splat`, `shaders/screen` or `shaders/surface` imports only from its own folder and `shaders/shared`, and a shader of a look imports also from those three. **The order of `modules.json` is a rule.** `tests/module-graph.test.ts` fails when the list is not the set of folders that hold a file (lines 64 to 68), and when a file imports from a module that does not stand earlier in the list than its own (lines 85 to 87). Revision 2 called the order a convention that no script checks, and that was wrong.
 
 ---
 
@@ -258,7 +271,7 @@ const rain = z.strictObject({
   skyTint: field(share, { label: 'Tint from the sky', unit: 'share', control: 'slider', min: 0, max: 1 }),
   opacity: field(share, { label: 'Opacity at the head', unit: 'share', control: 'slider', min: 0, max: 1 }),
   streakLength: metres('Streak length', 2),
-  streakWidth: number('Streak width', 'Clip units across the picture', 0, 0.02),
+  streakWidth: number('Streak width', 'Clip units across the width or the shorter side', 0, 0.02),
   density: count('Streaks at full rain', 16384),
   windSlant: field(share, { label: 'Slant taken from the wind', unit: 'share', control: 'slider', min: 0, max: 1 }),
   tailFade: field(share, { label: 'Fade toward the tail', unit: 'share', control: 'slider', min: 0, max: 1, ...tuning }),
@@ -268,6 +281,7 @@ const rain = z.strictObject({
   height: metres('Height of the rain box', 100, tuning),
   nearFade: range('Fade near the camera', 'metre', 0, 100, tuning),
   leastWidth: field(z.number().min(0).max(4), { label: 'Least streak width', unit: 'pixel', control: 'number', min: 0, max: 4, ...tuning }),
+  shortSide: field(share, { label: 'Width measured on the shorter side', unit: 'share', control: 'slider', min: 0, max: 1, ...tuning }),
   nightFloor: number('Least light on a streak', 'Linear radiance', 0, 1, tuning),
   fogFade: field(share, { label: 'Fade into the fog', unit: 'share', control: 'slider', min: 0, max: 1, ...tuning }),
 })
@@ -331,10 +345,10 @@ look-styles/modern.json ──contentValue, once──▶ LookStyle ──adaptL
 
 - **Parse.** `look-styles/files.ts` imports the three files and freezes them unparsed, as `atmospheres/files.ts` does. `look/appearance-settings.ts` parses each with `contentValue(lookStyle, file)` when it loads and exports `lookStylePresets`, beside `lookPresets` and `atmospherePresets`. A stock file that fails its schema fails every test that imports the package.
 - **Resolve.** `adaptLook3D(look, level, lessMotion, files, weather)` already resolves a project atmosphere through `files`. `Appearance` gains `styles` and `waters`, the two maps of `readAppearance`. `adaptLook3D` resolves `look.style` through `files.styles`, then through the stock files, and returns it as `FrameLook3D.style`. It returns `FrameLook3D.waters` the same way, for section 5.1.
-- **Layout.** `look-style/layout.ts` walks the schema of one lighting in key order and returns one place for each leaf: its path, its row, its first float and its size. A number takes one float, a range two, a colour three. Within a group the colours are placed first, one to a row in `xyz`. The other floats fill the `w` of those rows and then whole rows. So a group of `t` colours and `n` floats in all takes `max(t, ceil(n / 4))` rows. An integer, a boolean, an enum and a string get no place: they are read on the processor (a particle count, the material of the rim). The file is plain TypeScript with no shader import, so a module of `sceneParts` may hold it.
+- **Layout.** `look-style/layout.ts` walks the schema of one lighting in key order and returns one place for each leaf: its path, its row, its first float and its size. A number takes one float, a range two, a colour three. Within a group the colours are placed first, one to a row in `xyz`. The other floats fill the `w` of those rows and then whole rows. So a group of `t` colours and `n` floats in all takes `max(t, ceil(n / 4))` rows. An integer, a boolean, an enum and a string get no place: they are read on the processor (a particle count, the material of the rim). **A whole group can be processor-only.** The hand-written table below gives such a group 0 rows, and then none of its leaves gets a place, whatever its type. `basin` of `waterStyle3D` is the one such group: `water/basin.ts` reads its seven metres when it builds the rim, and no shader reads them. A number that only the processor reads inside a group that has rows keeps its place. The float it costs is read by nothing in TSL, and the rule needs no list of exceptions. The file is plain TypeScript with no shader import, so a module of `sceneParts` may hold it.
 - **Slots.** `shaders/style/slots.ts` turns the places into an object of the schema's shape whose leaves are TSL nodes, `rows.element(row).xyz` and so on. A shader writes `slots.rain.colour`. It never writes a row number.
 - **Pack.** `look-style/pack.ts` writes a `Float32Array` from a parsed style and the same places. It runs when the style changes, compared by identity, not each frame.
-- **One table is written by hand:** the first row and the row count of each group, so that a new field in one group moves no slot of another and `shaders.snap` changes only where a unit works. A test fails when a group outgrows its rows.
+- **One table is written by hand:** the first row and the row count of each group, so that a new field in one group moves no slot of another and `shaders.snap` changes only where a unit works. A test fails when a group outgrows its rows. The same test fails when a leaf of a group with 0 rows has a place, or has no row in `look/notes.ts` that names its reader on the processor.
 
 So a field is written once, in the schema, and its value once, in the file. There is no slot table, no default object and no second list of names.
 
@@ -352,7 +366,7 @@ So a field is written once, in the schema, and its value once, in the file. Ther
 - An argument of `uniformRow`, `element`, `int`, `uint` or `Loop`, or an index: a place in a layout or a count.
 - A whole file named `layout.ts`, `slots.ts` or `inputs.ts`. Those files hold rows, offsets and lengths and no look value (*measured* in the 21 such files under `shaders/`).
 - The integers of bytes and bit packing: `8`, `16`, `24`, `32`, `63`, `64`, `127`, `128`, `255`, `256` and `65535`. `shaders/screen/sun.ts` packs six bits of sun into each channel with them, and `shaders/plain/automata.ts` unpacks a palette entry.
-- A precision guard: a number whose size is above 0 and at most `0.001`. Every look value at the base is larger (*measured* among the values of sections 5 to 8: the smallest in code is `0.002`, the slope bias of the contact shadow, and the smallest planned is `0.0014`, the width of a Modern streak). The floors of a division such as `max(0.0001)` and `1e-12` are of this class.
+- A precision guard: a number whose size is above 0 and at most `0.001`. Every look value at the base is larger (*measured* among the values of sections 5 to 8: the smallest in code is `0.002`, the slope bias of the contact shadow, and the smallest planned is `0.0025`, the width of a Modern streak). The floors of a division such as `max(0.0001)` and `1e-12` are of this class.
 - A whole file named `constants.ts`. This is where a number goes that is none of the above and still not a look value.
 
 **`constants.ts`.** `shaders/splat/constants.ts` exists at the base with five named numbers (*measured*). `LP-0a` makes that the pattern. `shaders/shared/constants.ts` holds what several modules share: the luminance weights, the studio direction, `9.81`, the Bayer table. A shader module or a processor module of a look may hold a `constants.ts` of its own for what it alone uses: a kernel, a bias, the unit box of a mesh. Every export has a TSDoc line that starts with its class, one of `Mathematics`, `Physics`, `Kernel`, `Precision`, `Layout` or `Mirror`, and says why no designer would change it. The test fails an export without such a line. A reviewer who can imagine a designer changing a number sends it to a style. `Mirror` marks a number that must equal one in another package, and names the test that holds them equal.
@@ -390,7 +404,7 @@ The group `cel` of `plain` needs no block: it is packed into `values`, the array
 | 4 | `x`: 1 when a shelter grid is bound, else 0. `yz`: the size in pixels of the picture that rain is drawn into | `skyLevel`: the level by which the look scales its sky light. `sun.ambient` under Modern, `ambientStrength` under Vintage |
 | 5 | free | free. M4B.1f puts `wetness` and `snowStrength` in `x` and `y` (section 9.2) |
 
-`waterStyle` has two groups. The floats are counted from the schema of section 5.1 as it stands after `LP-2c`.
+`waterStyle` has two groups with rows. The floats are counted from the schema of section 5.1 as it stands after `LP-2c`.
 
 | Group | Colours | Floats in all | Rows by the rule of section 3.3 | Rows kept |
 | --- | ---: | ---: | ---: | ---: |
@@ -398,7 +412,7 @@ The group `cel` of `plain` needs no block: it is packed into `values`, the array
 | `detail` | 0 | 28 | `ceil(28 / 4)` = 7 | 8 |
 | **Together** | | 71 | 18 | **20, which is 320 B** |
 
-The seven numbers of `basin` and its material are read on the processor and take no row. While the two files of `LP-2a` live, the same 20 rows hold 30 shown floats in 8 rows and 24 `detail` floats in 6.
+**`basin` is processor-only and has no uniform row.** It is the third group of the hand-written table, with 0 rows (section 3.3). Its seven metres are number leaves, and by the rule of that section none gets a place. Its material is a string and gets none either. `water/basin.ts` reads all eight when it builds the rim. The 71 floats above do not count them, so the check of `LP-0b` is exact: every number leaf of a group with rows has one place, every place has one leaf, and no leaf of `basin` has a place. While the two files of `LP-2a` live, the same 20 rows hold 30 shown floats in 8 rows and 24 `detail` floats in 6.
 
 ### 3.6 The byte audit
 
@@ -420,7 +434,7 @@ The seven numbers of `basin` and its material are read on the processor and take
 
 ### 3.7 New modules and their place in `modules.json`
 
-All *planned*. What binds is `packages/3d/tests/architecture.test.ts` (section 2.6). So each new module is given a layer, and the split follows the layers: a schema or a JSON file that `appearance` or `scene` imports is in `sceneParts` and holds no shader, a file that builds TSL nodes is under `shaders/`, and a file that imports a shader layout or builds a mesh for a look is in `drawingParts`.
+All *planned*. Two tests bind: `packages/3d/tests/architecture.test.ts` for the layers, and `tests/module-graph.test.ts` for the order of `modules.json` (section 2.6). The column "Stands" below is therefore a rule, not a convention: a file may import only from a module that stands before its own. So each new module is given a layer, and the split follows the layers: a schema or a JSON file that `appearance` or `scene` imports is in `sceneParts` and holds no shader, a file that builds TSL nodes is under `shaders/`, and a file that imports a shader layout or builds a mesh for a look is in `drawingParts`.
 
 | Module | Layer | Created by | Stands | Holds |
 | --- | --- | --- | --- | --- |
@@ -441,6 +455,8 @@ Three imports change so that the layers hold.
 - **`wedge` moves to `shaders/shared`** in `LP-1a`, as `shaders/shared/wedge.ts`. `environment.ts` imports it from `shaders/splat/footprint.ts:5` today, and a shared shader module may import only from its own folder and `shaders/shared`. `footprint.ts` and `shaders/vintage/scene/material.ts:3` import it from the new place.
 - **`shelter/grid.ts` and `water/basin.ts` import their types from where they are defined:** `BuiltMesh` from `built-scene/types.ts`, and `Lifetime`, `own` and `dispose` from `geometry/lifetime.ts`. Both files import them through `index.ts` today, which only a file under `vintage/` or `modern/` may do.
 - **`shaders/surface` never imports `shaders/shelter`.** The roof over a puddle is multiplied in by the shader of each look (section 6.3), and `shaders/water/surface.ts` takes the height of the rings as an argument, so it needs neither `shaders/surface` nor `shaders/shelter`.
+
+**One import changes so that the order holds.** The imports that this section and sections 4 to 6 name were read against the list at the base, and one goes the wrong way. `vintage/scene/rain.ts` imports `uniforms3D` and the type `Command3D` from `vintage/scene/scene.ts` (*measured*, line 4). `weather` stands after `render-graph/passes`, which is before every folder of `vintage/`. So `weather/rain.ts` drops that import in `LP-3a` and returns plain data, and each look makes its own draw from it (section 6.1).
 
 The edits of `architecture.test.ts`, each in the unit that makes it true:
 
@@ -582,7 +598,7 @@ The helpers are those of `look-style/fields.ts` (section 3.2). The fields above 
 | `foamWarp`, `foamInner`, `foamPatch` | `1.6`, `0.2`, `[0.37, 0.5]` | The warp of the foam edge, its inner edge as a share of the width, and the scale and speed of the patches |
 | `causticWarp`, `causticFocus`, `causticRain` | `28`, `12`, `0.7` | How waves bend the caustics, how sharp they are, and how much full rain dims them |
 | `wetlineSmooth` | `0.35` | The share of its roughness that wet stone keeps |
-| `leastOpacity` | `0.2` | The least opacity of the surface on a tier with no refraction |
+| `leastOpacity` | `0.2` | The least share of the floor that the body of the water hides, on a tier with no refraction (section 5.3) |
 
 The step `0.012` of the slope and the gravity `9.81` are not fields. They go to `constants.ts` as `Kernel` and `Physics`.
 
@@ -644,7 +660,7 @@ Every Modern frame holds (section 1.4). `LP-2c` deletes `pond.json`, and from th
 
 ### 5.3 The natural bay (`LP-2b` for High and Medium, `LP-2c` for Low)
 
-The formulas live in `shaders/water/surface.ts`, and every water program calls them: `shaders/modern/water/surface.ts` on High and Medium, `pondColour` on Low, and `shaders/vintage/water/water.ts` (section 5.5). A program gives them its own inputs and takes back one colour.
+The formulas live in `shaders/water/surface.ts`, and every water program calls them: `shaders/modern/water/surface.ts` on High and Medium, `pondColour` on Low, and `shaders/vintage/water/water.ts` (section 5.5). A program gives them its own inputs and takes back one colour, or on Low and under Vintage one premultiplied colour and its alpha. The slots of the style, the rows of `air`, the height of the rings and the fog of the look are all arguments, so the shared file imports none of them (section 3.7).
 
 Inputs of every formula: the point `P` on the surface, the view direction `V` from the surface to the eye, the depth `d` of water along the view ray (from the scene depth on High and Medium, from `depth` and the distance to the shore on Low and under Vintage), the weather clock `t` of `air` (0 under "less motion"), the wind `W` in metres a second, the light `light = s.ambient + sun × sunHeight` of the water (`waterLight` today), and `s`, the style, with `s.detail` written `q`.
 
@@ -700,7 +716,7 @@ body    = mix(s.deepColour, s.shallowColour, seenY) × light
 water   = mix(body, refracted, seen)
 ```
 
-`refracted` is the scene behind the surface, read at `uv + N.xz × min(d × s.refraction.strength, s.refraction.most)`. With `clarityTint` at `[1, 1, 1]` this is the formula of today. On Low and under Vintage there is no copy of the scene, so `water` is `body`, and the surface is blended over the floor with the opacity `max(q.leastOpacity, 1 - seenY)`.
+`refracted` is the scene behind the surface, read at `uv + N.xz × min(d × s.refraction.strength, s.refraction.most)`. With `clarityTint` at `[1, 1, 1]` this is the formula of today. On Low and under Vintage there is no copy of the scene. The floor that is already in the picture stands in for `refracted`, and the blend does the mixing. The paragraph "Low and Vintage" below writes it out.
 
 **Foam.** A band at the shore, broken by two patterns so that it never reads as a line:
 
@@ -735,6 +751,23 @@ colour  = fog(surface, P)
 1. The body of the water and the mirror are mixed by the Fresnel term, and the glint is added on top.
 2. Foam covers both. It is lit by the light of the water, not by the mirror, so foam under a dark sky is dark.
 3. **The fog of the atmosphere comes last**, over water, mirror, glint and foam alike, so far water sinks into the fog as the land beside it does. `fog` is the fog of the look: `heightFog(film, surface, eye, P)` under Modern at every tier, and the haze of `vintageGrade` under Vintage. That is the order of today's `shadeWater` (section 2.1). Revision 1 did not write it.
+
+**Low and Vintage: the same surface, with premultiplied alpha.** These two programs cannot read `refracted`. The floor is in the picture already, and the blend puts the water over it. Revision 2 blended the whole surface at one opacity, `max(q.leastOpacity, 1 - seenY)`. At the shore `seenY` is near 1, so that opacity was `leastOpacity`, a fifth, and it scaled the foam, the mirror and the glint with the body. The foam lives at the shore, so it was drawn at a fifth of its weight. Only the body of the water should thin out there. So the program writes a premultiplied colour, in which each term has its own weight:
+
+```
+cover   = max(q.leastOpacity, 1 - seenY)                 // the share of the floor that the body hides
+alpha   = 1 - (1 - foam) × (1 - F) × (1 - cover)
+lit     = (1 - foam) × ((1 - F) × cover × body + F × mirror + glint) + foam × s.foam.colour × light
+rgb     = lit × clear + fogColour × (1 - clear) × alpha
+picture = rgb + (1 - alpha) × picture                    // the blend `premultiplied`
+```
+
+- **It is the surface above, not a second one.** Put `water = cover × body + (1 - cover) × floor` into the three lines of the whole surface and multiply out. The terms without `floor` are `lit`, and the factor of `floor` is `1 - alpha`. The blend supplies that last term from the picture.
+- **Only the body is scaled by the cover.** At the waterline `cover` is `leastOpacity`, so `(1 - F) × cover × body` is faint and the floor shows. The mirror keeps its weight `F`, the glint is added whole, and the foam keeps its weight `foam`. Shore foam at `foam.strength: 0.8` is drawn at 0.8, where Revision 2 drew it at 0.16.
+- **The fog.** `clear` is the share of light that the fog of the look lets through from `P` to the eye, and `fogColour` is its colour: `exp(-optical)` and the fog colour of `heightFog` under Modern, `1 - haze` and the horizon colour of `vintageGrade` under Vintage. The fog that is added is weighted by `alpha`, because the floor behind carries its own fog already and shows through by `1 - alpha`. Where the water is deep `alpha` is 1 and the line is `mix(lit, fogColour, 1 - clear)`, which is `fog(surface, P)`, so far water sinks into the fog as on High.
+- **The rest of a grade follows the same rule.** A term that scales is applied to `lit`, and a term that adds light is weighted by `alpha`. Under Vintage the term that adds is the lift of the low-sun grade. The shoulder of `vintageGrade` is applied to `rgb` last, as it is to every fragment.
+- **The draw.** Both draws come after the solid meshes, are tested against depth, write none, and use the blend `premultiplied`. The draw layer has that blend beside `over` (*measured*, `figure-draw/render/pass.ts:104-105`, `sprites/pipelines.ts:28-29`). The pond of the Low tier is an opaque draw today (`blend: false`, `modern/surface/scene.ts:84`), and `LP-2c` changes it. `alpha` is never under `cover`, so the surface is never more see-through than `1 - leastOpacity`.
+- **What differs from High and Medium, and is meant.** The floor is not bent by refraction, it carries no caustic, and it fades by `seenY` in every channel and not by `seen`. Those three need the copy of the scene.
 
 **The wet edge.** The stone at the water is darker and smoother. The opaque surface shader of both looks calls one function, `wetline`, in `shaders/water/wetline.ts`:
 
@@ -785,8 +818,8 @@ rough   = mix(rough, q.wetlineSmooth × rough, wet × step(0, above))
 
 ### 5.5 Water under Vintage (`LP-2d`)
 
-- **What is drawn.** The grid of 48 by 48 cells that the Low tier draws (`pond3D`, moved to `water/body.ts`), with the first two waves of the sum. It is a see-through draw of the Vintage scene node, after the solid meshes, tested against depth and writing none.
-- **How it is shaded.** `shaders/vintage/water/water.ts` calls the formulas of `shaders/water/surface.ts` with the Vintage inputs: `light` is `illuminate` of the retro light, `skyAt` is `skyColour` with `air`, there is no refraction and no caustic, the surface is blended with the opacity `max(q.leastOpacity, 1 - seenY)`, and the fog is the haze of `vintageGrade`. Foam, rings, ripples, the glint and the wet edge are the same functions.
+- **What is drawn.** The grid of 48 by 48 cells that the Low tier draws (`pond3D`, moved to `water/body.ts`), with the first two waves of the sum. It is a see-through draw of the Vintage scene node, after the solid meshes, tested against depth and writing none, with the blend `premultiplied`. `vintage/look/nodes.ts:153` gives every see-through command the blend `over` today (*measured*), and `LP-2d` lets a command name its blend.
+- **How it is shaded.** `shaders/vintage/water/water.ts` calls the formulas of `shaders/water/surface.ts` with the Vintage inputs: `light` is `illuminate` of the retro light, `skyAt` is `skyColour` with `air`, there is no refraction and no caustic, and the fog is the haze of `vintageGrade`. The surface is written with premultiplied alpha, as section 5.3 has it for Low and Vintage: the cover `max(q.leastOpacity, 1 - seenY)` thins the body of the water alone, the mirror, the glint and the foam keep their full weight, and the haze is weighted by `alpha`. So foam at the shore is never faded with the water under it. Foam, rings, ripples, the glint and the wet edge are the same functions.
 - **What makes it Vintage.** Nothing in the water shader. The picture then goes through the Vintage screen as every other pixel does: the grid of lines, the palette and the dither.
 - **Why it does not shimmer.** A Vintage pixel is several pixels of the screen, and the palette and the dither turn a small change of colour into a flip of a whole pixel. Ripples and a sharp glint would flip pixels in still water. The two fades and the cap of section 5.3 are measured in the pixels of the picture the water is drawn into, which under Vintage is the coarse one. So the fine layer of ripples is already gone at a distance where Modern still shows it, and the glint is as wide as the coarse grid can hold. `LP-2d` holds this with a count of flips (section 10.4).
 - **If a game wants it calmer still,** it gives the Vintage body a style of its own (section 5.1).
@@ -799,6 +832,10 @@ rough   = mix(rough, q.wetlineSmooth × rough, wet × step(0, above))
 ### 6.1 One rain for both looks (`LP-3a`)
 
 `shaders/vintage/scene/rain.ts` moves to `shaders/weather/rain.ts` and `vintage/scene/rain.ts` to `weather/rain.ts`. The program reads the group `rain` of the style and the block `air`, and no longer a row of the Vintage scene. This is the one definition of a streak. Section 6.2 adds where Modern draws it and nothing else.
+
+**What the shader is handed.** `shaders/weather` may import its own folder, `shaders/shared` and `shaders/shelter`, and nothing more (section 3.7). So `shaders/weather/rain.ts` imports neither `shaders/style` nor the fog of a look. Its builder takes both as arguments from `weather/rain.ts`: `rain`, the slots of the group `rain`, which the processor module cuts from `slots(places)` of `shaders/style/slots.ts`, and `fogClear(position)`, a callback that returns `clear` of the formula below. `weather/rain.ts` takes that callback from the look that draws. Modern hands it the `exp(-optical)` of `heightFog`, and Vintage the `1 - haze` of `vintageGrade`. `shaders/water/surface.ts` gets its inputs the same way (section 5.3).
+
+**What `weather/rain.ts` returns.** `vintage/scene/rain.ts` returns a `Command3D` and fills `uniforms3D()`, both imported from `vintage/scene/scene.ts` (*measured*, line 4). `weather` stands before every folder of `vintage/` in `modules.json`, and `tests/module-graph.test.ts` fails an import of a later module (section 2.6). The streak no longer reads a row of the Vintage scene, so `weather/rain.ts` has no use for `uniforms3D`. It drops the import and returns plain data: the program, the list of seeds and `count`. `vintage/look/nodes.ts` makes its `Command3D` from that, and the node `rain` of section 6.2 makes the Modern draw.
 
 ```
 count     = ceil(style.rain.density × air.rain)        // the first `count` seeds of one fixed list
@@ -817,14 +854,16 @@ position  = foot + streak × tip × style.rain.streakLength
 ```
 axis      = the direction on the screen from the foot to the head, with the shape of the picture divided out
 side      = drift is zero ? (1, 0) : (axis.y, -axis.x)                        // across the streak
-wanted    = style.rain.streakWidth × air.size.x / 2                           // pixels
+basis     = mix(air.size.x, min(air.size.x, air.size.y), style.rain.shortSide) // pixels
+wanted    = style.rain.streakWidth × basis / 2                                // pixels
 drawn     = max(wanted, style.rain.leastWidth)                                // pixels
 clip.xy  += side × corner.x × drawn × (2 / air.size) × clip.w
 ```
 
-- **Today** the quad is widened along clip `+x` by `0.003 × clip.w` (section 2.2). `side` is `(1, 0)` whenever the drift is zero, chosen by the uniform and not by a tolerance, and `drawn × 2 / air.size.x` is then `streakWidth`. So with no wind and `leastWidth` at 0 the Vintage program computes what it computes today.
+- **Today** the quad is widened along clip `+x` by `0.003 × clip.w` (section 2.2). `side` is `(1, 0)` whenever the drift is zero, chosen by the uniform and not by a tolerance. With `shortSide` at 0 the basis is `air.size.x`, and `drawn × 2 / air.size.x` is then `streakWidth`. So with no wind, and with `shortSide` and `leastWidth` at 0, the Vintage program computes what it computes today.
+- **The shorter side.** A share of the width gives one phone two rains: at `0.003` a streak is 0.59 px wide at 390 × 844 and 1.27 px at 844 × 390, the same device turned. With `shortSide` at 1 the basis is `min(air.size.x, air.size.y)`, so the width in pixels is the same in both orientations and follows the size of the device and not its shape. Modern ships 1. Vintage ships 0, because its approved frames have the width of today, and the shorter side would thin every landscape frame of `vintage-rain` by the ratio of the sides. It is one more slider that a Vintage project may raise.
 - **With wind** the streak leans, and a quad widened along `+x` would grow thinner the more it leans. `side` is then at a right angle to the streak on the screen, so the width is the width across it at any slant.
-- **The floor.** `streakWidth` is a share of the picture, so a narrow picture gets a narrow streak: `0.0014` is 0.9 px at 1280 wide and 0.27 px at 390 wide, which a rasteriser draws as broken dots. `leastWidth` holds the quad to one pixel of the picture it is drawn into. A streak that the floor widens is dimmed by `wanted / drawn`, so it covers what it would have covered and the rain is no heavier on a phone.
+- **The floor.** `streakWidth` is a share of the picture, so a small picture gets a narrow streak: the Modern `0.0025` of the shorter side is 0.9 px at 1280 × 720 and 0.49 px at 390 × 844 and at 844 × 390, which a rasteriser draws as broken dots. `leastWidth` holds the quad to one pixel of the picture it is drawn into. A streak that the floor widens is dimmed by `wanted / drawn`, so it covers what it would have covered and the rain is no heavier on a phone.
 - The switch of `side` at a wind of exactly zero is a step: a streak at the edge of a wide picture is widened along a line a few degrees off the one that the faintest wind gives it. It changes the width of a streak by the cosine of that angle and is recorded in section 12.3 with its bound.
 
 **The colour and the opacity.**
@@ -858,7 +897,7 @@ The stock values. The first seven fields are shown, and the rest are `advanced`.
 | `skyTint` | `0` | `1` |
 | `opacity` | `0.32` | `0.2` |
 | `streakLength` | `0.15` | `0.28` |
-| `streakWidth` | `0.003` | `0.0014` |
+| `streakWidth` | `0.003` | `0.0025` |
 | `density` | `3100` | `4200` |
 | `windSlant` | `1` | `1` |
 | `tailFade` | `0.23` | `0.14` |
@@ -866,16 +905,20 @@ The stock values. The first seven fields are shown, and the rest are `advanced`.
 | `span`, `height` | `18`, `10` | the same |
 | `nearFade` | `[0.45, 1.6]` | the same |
 | `leastWidth` | `0` | `1` |
+| `shortSide` | `0` | `1` |
 | `nightFloor` | `0` | `0.05` |
 | `fogFade` | `0` | `1` |
 
-**Vintage holds.** At `rain: 1` and no wind the Vintage program computes what it computes today, from uniforms: `side` is `(1, 0)`, `drawn` is `wanted`, `lit` is unread, and the fog factor is `mix(1, clear, 0)`. `vintage-rain` frames hold, by section 1.4. The three zeros are the three places where Modern differs, and each is a slider that a Vintage project may raise.
+The Modern `streakWidth` is the width of Revision 2 in the new measure. Revision 2 had `0.0014` of the width, which is 0.9 px at 1280 × 720. `0.0025` of the shorter side is the same 0.9 px there.
+
+**Vintage holds.** At `rain: 1` and no wind the Vintage program computes what it computes today, from uniforms: `side` is `(1, 0)`, the basis is `air.size.x`, `drawn` is `wanted`, `lit` is unread, and the fog factor is `mix(1, clear, 0)`. `vintage-rain` frames hold, by section 1.4. The four zeros of the advanced rows are the four places where Modern differs, and each is a slider that a Vintage project may raise.
 
 ### 6.2 Rain under Modern (`LP-3b`)
 
 - The node `rain` draws the program of section 6.1 into the scene picture. On the Low tier it follows `forward`. On the other tiers it follows `late-cards` (*from M4A*, M4A.0o), so it is inside the scene picture and passes through tone, bloom and every filter, tested against the depth of the scene and writing none.
 - A frame with `air.rain` at 0 skips the node, and the trace says `no rain`. Every Modern frame that is not rain is equal byte for byte.
 - The colour is that of section 6.1 with the values of `modern.json`. This section defines no other.
+- **The tint is a line of the review.** With the planned values a Modern streak has the chroma `rain.colour × sky.horizon` under every stock sky: `[0.78, 0.86, 0.95] × [0.44, 0.65, 0.98]` is `[0.34, 0.56, 0.93]` (*inferred*, before tone). That is a saturation of 0.63 in HSV, and it is close to the blue pixel streak that `D12` names as the cost of the other answer. So the unit does not take the starting values as landed. Its review answers one more line with yes or no: rain reads as pale streaks that take a little of the sky, and not as blue lines. As a check that a test can run before a person looks: in a fixture that draws the rain of Day over black, the mean of the streak pixels after tone has a saturation under 0.45 in HSV, at every tier. If it has not, the unit lowers `skyTint` or moves `colour` away from blue until it has. That is a change of `modern.json` alone, and the values it lands on go to the batch of section 12.3.
 - **Night.** All six Modern skies hold the horizon `[0.44, 0.65, 0.98]`, and `night` has `sun.ambient` at `0.26` (*measured*), so `skyLight` at Night has a luminance near 0.16 and the floor of `0.05` is not reached. It is there for a project sky that is darker. The unit holds both cases with a count: at Night, and under a fixture sky of black, the streak pixels differ from the same frame at `rain: 0` by at least 2 steps of 255 on average after tone, at every tier and at 390 × 844.
 - Under temporal anti-aliasing a thin streak with no motion vector may smear. That reads as rain, but the unit measures it: a streak may not leave a trail longer than three times its length. If it does, the node moves after `temporal-aa` (risk K6).
 - Every Modern frame of the `rain` atmosphere moves. That is the point of the unit.
@@ -948,6 +991,7 @@ Sections 4.2 and 4.3.
   ```
 
   The path is `vintageSun` (`vintage/settings/lights.ts:4-12`): the strength is `lux / 100000`, which is `0.43`. The tint is `linearColour`, which is `[1, 0.92, 0.8]`. The radius is passed on only when the block names it, so the block names `8`. Without that line the deleted `?? 8` of `sun.ts:39` would leave the shadow matrix with no radius. The unit's first commit proves the three numbers through that path. If one differs, the block is changed until they are equal, never the frame. An atmosphere with no `sun` then has no sun under Vintage, as under Modern.
+- **One more copy of the fallback.** `vintage/look/inspect.ts:87` counts the lights of an inspection picture with `Number((settings.sun?.strength ?? 0.43) > 0)` (*measured*), so it counts a sun where the settings name none. `LP-4e` deletes that `?? 0.43` with the others, and a scene with no `sun` counts no sun, which is what is drawn from then on. An inspection under a stock Vintage atmosphere counts what it counts today, because the file now names its sun (*inferred*, and shown by the unit).
 - `blendAtmosphere` keeps its own `?? 8` (`appearance/weather.ts:86`). It is the radius of a sun that names none when two suns are mixed, an integer of the processor that the guard passes, and it is listed in `values.md`.
 - **What moves.** No stock Vintage frame. A Modern atmosphere shown under the retro light moves, because its gains and its kelvin are now read. The mixes of M4A.0q2 that show one are recorded again.
 
@@ -1053,7 +1097,7 @@ Whatever M4A.0g leaves of `wetPuddleMask` and `windowReflection` in `shaders/vin
 - **`radius` and `scatter` of bloom are new names.** The code has no `bloomRadius` and no `bloomScatter`. `radius` multiplies the two tap distances of the upsample (`0.5` at the corners, `1` at the sides), and `scatter` is the mix `0.84` between a level and the one below it.
 - **The two keys of bloom stay where M4A.0n puts them,** in `PassSettings.bloomKeys` (*from M4A*). They are already JSON and already differ by quality level. They are not written a second time in a style.
 - **`occlusionPixels` is a pass line, not a style field.** `horizons.ts:101` clamps the radius of the occlusion to between 4 and 64 pixels. That is a count of pixels a device can afford, the class of `shadowSize` and `skyCubeSize`. `LP-5c` adds `occlusionPixels: [4, 64]` to `PassSettings` at every level, with its lines in `tests/fixtures/schema-defaults.txt` and its row in `look/notes.ts`.
-- **The floor `0.0002` of the outline** (`reconstruct.ts:31`) keeps the depth limit above the step of the depth buffer. It is a `Precision` constant.
+- **The floor `0.0002` of the outline** (`reconstruct.ts:31`) keeps the depth limit above the step of the depth buffer. It is not a field. It is under `0.001`, so the guard passes it by the precision rule of section 3.4, and it is no offence in the record at any time. `LP-5c` names it all the same, as a `Precision` export of `shaders/vintage/screen/constants.ts` beside the kernels of the halo, the way section 8.9 names `shadowBias` with its pair. If M4A.0n has moved the line to `shaders/screen/outline.ts` by then, the export goes to `shaders/screen/constants.ts`. The `0.12` beside it is the field `depthLimit`.
 - **Kernels.** The 24 taps of the halo, their six to a ring, the turn `0.4` between rings and the angle `1.04719755` go to `shaders/vintage/screen/constants.ts`. The taps of `horizons.ts` (`tap² / 16`, the two numbers of its rotation, `1.04719755`, `1.570796`, `0.25`) and the seven taps of its blur go to `shaders/modern/occlusion/constants.ts`. The luminance weights `(0.299, 0.587, 0.114)` of `resolve.ts:27,44` and its tap shares `1 / 6` and `0.5` go to `shaders/shared/constants.ts` and `shaders/modern/screen/constants.ts`.
 - The fallbacks `emission 1`, `bloom 0.34`, `bounce 0` of `modern/post/grade.ts:41` are deleted. Every atmosphere holds its `gains`, and the schema requires them.
 
@@ -1086,6 +1130,7 @@ Whatever M4A.0g leaves of `wetPuddleMask` and `windowReflection` in `shaders/vin
 - The five numbers of `shaders/splat/constants.ts` are named constants today. They shape how a splat is drawn, so they become fields, and that file keeps only what is mathematics: the hash `2654435761` and `16777216` of `footprint.ts:19`.
 - The four numbers of `splatLod` (`modern/look/look.ts`) are lifted in the form that M4A.0j leaves them (*from M4A*).
 - The rest of `filter.ts` is bias and kernel, and section 8.9 lists it.
+- **The knee of an atmosphere that names none.** `vintage/light/atmosphere.ts:3` writes `knee = 0.3` as a default of `air3D` (*measured*). It is the number of `kneeStart`, and it means the same: at the start of the knee `lampLight` raises nothing (`shaders/vintage/light/light.ts:51`). `LP-5e` makes that default read `lamps.kneeStart` of the style on the processor, so the number is written once. `LP-0a` lists it in `values.md` with that owner. Every frame holds, because the value is `0.3` on both sides.
 
 ### 8.9 The list that the guard cannot make
 
@@ -1119,6 +1164,25 @@ The guard of section 3.4 does not see an integer on the processor, and it cannot
 | `modern/sky/sky.ts:63-67` | The ACES fit and the gamma | `gradeCurve` of core, a `Mirror` | `LP-1b` |
 | `modern/baked-light/field.ts:30,49`, `atlas.ts:36-37` | The floor `1e-12` of a weight, the window `27 / (4 π²)`, the range `8` of the packed light | Passed by rule, `modern/baked-light/constants.ts` as `Mathematics`, and the field `atlasGain` | `LP-1c`, `LP-5a` |
 | `shelter/grid.ts` (lines 14 and 43 of `vintage/settings/grid.ts` today) | The limit `0.0001` of a flat normal, the `0.7` that makes a face a roof | Passed by rule, and `shelter/constants.ts` as `Mathematics` | `LP-1a` |
+
+**The files that no other section names.** Three shader files and eleven processor files hold a number that the guard counts and that sections 5 to 8 and the table above do not name (*measured*, by reading each file at the base). Without a row here they would be files of the record with no owner, and the review of `LP-0a` would fail on them (section 3.4). `LP-0a` writes each into `values.md` with the row below.
+
+| File | What its numbers are | Where they go | Unit |
+| --- | --- | --- | --- |
+| `shaders/shared/view-position.ts:20` | The `-2` that turns the y of a picture into the y of clip space | `shaders/shared/constants.ts`, `Mathematics` | `LP-0a` |
+| `shaders/surface/band-limit.ts:6` | `1.6` and `3.2`: a pattern fades from 3/16 of its period in a pixel to half its period. The multipliers of its hash are arguments of `uint` and pass by rule | `shaders/shared/constants.ts`, `Kernel` | `LP-0a` |
+| `shaders/vintage/light/environment.ts:30,61`, which is `shaders/shelter/environment.ts` from `LP-1a` on | `0.9999`, the far end of a ray, kept short of its target. Its `0.0001` and `0.000001` pass by rule | `shaders/shelter/constants.ts`, `Precision` | `LP-3a`, which edits the file for `drift` |
+| `modern/look/sphere.ts:65-68` | The calibration chart: the grey `0.18` and the metal `[1, 0.6, 0.17]`, the roughness from `0.05` to 1, the spacing `0.65` and `0.39`, the lift `0.43` and the radius `0.18` | `modern/look/constants.ts`: the two albedos as `Physics`, the rest as `Mathematics`. A chart that a style could change would measure nothing | `LP-5e` |
+| `modern/lights/matrices.ts:4,25` | `0.99`, the cosine past which the sun takes another up axis, and the depth offset `0.03` of a cube face | `modern/lights/constants.ts`, `Precision` | `LP-5e` |
+| `vintage/light/sun.ts:15` | The same `0.99` for the Vintage sun. Its fallbacks leave with `LP-4e` (section 7.6) | `vintage/light/constants.ts`, `Precision` | `LP-5e` |
+| `modern/occlusion/corners.ts:37` | `0.999`, the cosine at which two faces are one plane. Its `0.0001` passes by rule | `modern/occlusion/constants.ts`, `Precision` | `LP-5c` |
+| `modern/post/meter.ts:8` | `2.5`, the lux of exposure value 0, and the least lux `0.01` | `modern/post/constants.ts`, `Physics` and `Precision` | `LP-5c` |
+| `modern/tiers/scale.ts:41,51` | `0.05`, the step by which the governor of frame time moves the render scale. Its counts are integers. The least scale is a pass line already, `minimumScale` | `modern/tiers/constants.ts`, `Mathematics` | `LP-5c` |
+| `vintage/light/atmosphere.ts:3` | `knee = 0.3`, the knee of an atmosphere that names none | It reads `lamps.kneeStart` (section 8.8) | `LP-5e` |
+| `vintage/look/inspect.ts:87` | `?? 0.43`, the strength of the fallback sun | Deleted (section 7.6) | `LP-4e` |
+| `vintage/look/inspect.ts:28`, `render-graph/passes/plain.ts:18` | The near plane `0.1` of the two cameras that have no scene camera. `far: 400` is an integer | A `constants.ts` in each module, `Precision` | `LP-4e`, `LP-0b` |
+| `vintage/figures/splats.ts:39`, `modern/figures/splats.ts:51` | `0.8`, the share of a figure's height on the screen that picks its splat level, and the least depth `0.01` of that division | The `0.8` is lifted with the numbers of `splatLod`, in the form that M4A.0j leaves them (section 8.8). The `0.01` goes to a `constants.ts` in each module, `Precision` | `LP-5e` |
+| `modern/figures/splats.ts:47`, `render-graph/passes/plain.ts:25-33` | The transmission `0.8`, and the eight numbers of `cel` | The fields `figures.splatTransmission` (section 8.8) and `cel` (section 8.1) | `LP-5e`, `LP-0b` |
 
 `LP-5f` closes the list: every row of the first class names the field that holds it, and every other row names its class and its file.
 
@@ -1238,12 +1302,12 @@ Phases 4 and 5 do not wait for phases 2 and 3. After `LP-0b`, the chains `1a, 3a
 ### 10.4 Each unit
 
 **LP-0a, the guard and the list of values (S).**
-- *Files:* new `tests/look-literals.test.ts`, new `tests/characterization/look-literals.snap`, new `packages/3d/src/shaders/shared/constants.ts` (the seven mathematical triples and the kernels the unit finds, moved with their names and their class lines), new `docs/superpowers/audits/lp/values.md`, `docs/queue.md` (the 25 units).
-- *Checks:* a planted file with `vec3(0.2, 0.4, 0.6)` in a shader fails the test, and the same triple in a `constants.ts` with a class line passes. The same export with no class line fails. A planted `[0.46, 0.72, 1]` in `modern/` fails. Each rule of section 3.4 has a planted case that passes: `-0.5`, `255`, `0.0005`, a number in a `layout.ts`. A planted `0.002` fails. Raising one count of the record fails, and so does lowering the tree without lowering the record. Every file in the record is named by a unit in sections 5 to 8, checked by the review against `values.md`. Moving a constant into `constants.ts` changes no program of `shaders.snap` beyond the import. Every frame is equal byte for byte.
+- *Files:* new `tests/look-literals.test.ts`, new `tests/characterization/look-literals.snap`, new `packages/3d/src/shaders/shared/constants.ts` (the seven mathematical triples and the kernels the unit finds, moved with their names and their class lines, the numbers of `shaders/shared/view-position.ts` and `shaders/surface/band-limit.ts` among them), new `docs/superpowers/audits/lp/values.md`, `docs/queue.md` (the 25 units).
+- *Checks:* a planted file with `vec3(0.2, 0.4, 0.6)` in a shader fails the test, and the same triple in a `constants.ts` with a class line passes. The same export with no class line fails. A planted `[0.46, 0.72, 1]` in `modern/` fails. Each rule of section 3.4 has a planted case that passes: `-0.5`, `255`, `0.0005`, a number in a `layout.ts`. A planted `0.002` fails. Raising one count of the record fails, and so does lowering the tree without lowering the record. Every file in the record is named by a unit in sections 5 to 8, checked by the review against `values.md`. The fourteen files of the second table of section 8.9 are in `values.md` with the class and the unit that the table gives them: `shaders/shared/view-position.ts`, `shaders/surface/band-limit.ts` and `shaders/vintage/light/environment.ts`, and on the processor `modern/look/sphere.ts`, `modern/lights/matrices.ts`, `modern/occlusion/corners.ts`, `modern/post/meter.ts`, `modern/tiers/scale.ts`, `vintage/light/atmosphere.ts` (the `knee = 0.3` of line 3), `vintage/light/sun.ts`, `vintage/look/inspect.ts`, `vintage/figures/splats.ts`, `modern/figures/splats.ts` and `render-graph/passes/plain.ts`. Moving a constant into `constants.ts` changes no program of `shaders.snap` beyond the import. Every frame is equal byte for byte.
 
 **LP-0b, `lookStyle3D`, the `style` block and the group `cel` (M).**
 - *Files:* new modules `packages/3d/src/look-styles/`, `look-style/` and `shaders/style/`, `packages/3d/modules.json`, `packages/3d/tests/architecture.test.ts` (section 3.7), `appearance/schema.ts` (the field `style`, and `colour` and `share` move out), `appearance/types.ts`, `scene/schema-entry.ts`, `module/module.ts` and `packages/3d/tests/module.test.ts`, `look/read.ts`, `look/appearance-settings.ts` (`lookStylePresets`), `look/adapter.ts` (`Appearance.styles`, `FrameLook3D.style`), `look/notes.ts` (the rows), the eight files of `look-presets/`, `render-graph/passes/plain.ts`, `packages/tools/src/check-models/models.ts`, `packages/core/src/fields/field.ts` (the TSDoc line of `group`), `packages/3d/src/index.ts`, `tests/characterization/api.snap` and `docs/api/` (the kind and its type), `packages/tools/skills/choose-a-look/SKILL.md`, new `packages/3d/tests/features/look-style/fields.test.ts` and `shown.txt`.
-- *Checks:* the layout gives every number leaf one place and every place one leaf. The walk of section 3.2 passes, and a planted leaf without a label, a unit, a control or bounds fails it, a tuple and an integer among the cases. `shown.txt` equals the schema, and a field moved to `advanced` without the file fails. `tests/content-annotations.test.ts` passes with the kind in `sceneKinds`, `lighting` among its literals. A stock file with a field missing fails at import, and the message names the field. `automata check` rejects a `look3D` whose style has another lighting. The plan of `module3D` holds `lookStyle3D`. `readAppearance` returns a project style, and `check-models` names a project that holds such a file with no reader for it. The notes of the four fields of `cel` reach JSON Schema under `x-automata` with their labels, controls and groups, read in a test. A project style with `inkShare: 0.1`, written into `appearance.styles` and followed by `stage.setLook({})`, changes the next Automata frame with no program compiled, counted by the trace. With the stock file every Automata frame is equal byte for byte. The byte test of section 3.6 and the block count of every program on forced WebGL2 are in the unit, with the counts at the base in its first commit.
+- *Checks:* the layout gives every number leaf of a group with rows one place and every place one leaf. A planted group with 0 rows gets no place, and it fails without a reader on the processor in `look/notes.ts`. The walk of section 3.2 passes, and a planted leaf without a label, a unit, a control or bounds fails it, a tuple and an integer among the cases. `shown.txt` equals the schema, and a field moved to `advanced` without the file fails. `tests/content-annotations.test.ts` passes with the kind in `sceneKinds`, `lighting` among its literals. A stock file with a field missing fails at import, and the message names the field. `automata check` rejects a `look3D` whose style has another lighting. The plan of `module3D` holds `lookStyle3D`. `readAppearance` returns a project style, and `check-models` names a project that holds such a file with no reader for it. The notes of the four fields of `cel` reach JSON Schema under `x-automata` with their labels, controls and groups, read in a test. A project style with `inkShare: 0.1`, written into `appearance.styles` and followed by `stage.setLook({})`, changes the next Automata frame with no program compiled, counted by the trace. With the stock file every Automata frame is equal byte for byte. The byte test of section 3.6 and the block count of every program on forced WebGL2 are in the unit, with the counts at the base in its first commit.
 
 **LP-1a, the shelter grid becomes shared (M).**
 - *Files:* new modules `shelter/` (`grid.ts`, `constants.ts`) and `shaders/shelter/` (`environment.ts` and the header row, moved), new `shaders/shared/wedge.ts`, `shaders/splat/footprint.ts` and `shaders/vintage/scene/material.ts` (the import of `wedge`), `modules.json`, `packages/3d/tests/architecture.test.ts`, `vintage/settings/settings.ts` and `adapter.ts`, `shaders/vintage/light/light.ts` and `layout.ts`, `shaders/vintage/scene/rain.ts` and `finish.ts`, `vintage/look/nodes.ts` (imports), `modern/look/look.ts` (the type `Shelter` in its options, and the grid built and kept), `packages/examples-3d/sectors/src/main.ts`, new fixture `packages/3d/tests/fixtures/weather/eave`.
@@ -1259,27 +1323,27 @@ Phases 4 and 5 do not wait for phases 2 and 3. After `LP-0b`, the chains `1a, 3a
 
 **LP-2a, `waterStyle3D` and the lift (M).**
 - *Files:* new modules `water-style/` (`schema.ts`, `bay.json`, `pond.json`, `files.ts`) and `water/` (`body.ts`, `basin.ts`), `modules.json` (the two join, `modern/water-low` leaves), `packages/3d/tests/architecture.test.ts`, `scene/schema-entry.ts`, `module/module.ts` and `packages/3d/tests/module.test.ts`, `look/read.ts`, `look/appearance-settings.ts` (`waterStylePresets`), `look/adapter.ts` (`Appearance.waters`, `FrameLook3D.waters`), `packages/tools/src/check-models/models.ts`, `modern/water-low/pond.ts` and `modern/post/basin.ts` (moved), `modern/post/frame.ts` (the defaults leave), `shaders/modern/water/{surface,waves,slots,layout}.ts`, `shaders/modern/forward/scene.ts` (`modernPond`), `modern/look/look.ts`, `modern/surface/scene.ts`, `packages/3d/src/modern.ts` (exports), `api.snap`, `shown.txt`.
-- *Checks:* every Modern frame with water holds at every tier and on both backends. The two files hold the table of section 5.2 number for number, read against the code by the review. The profile of `basin` is equal to today's at every point. The walk of `LP-0b` passes for the kind, and every field of `detail` is `advanced`. The block is 20 rows. A body with `style: 'harbour'`, the id of a project file, is drawn with that file, and a red `deepColour` written into `appearance.waters` reddens the next frame with no program compiled and no option set again. An id that nothing holds throws with the id in the message. `check-models` names a project with a `waterStyle3D` file and no reader. The guard counts of the three water shader files fall to what section 5.3 still needs.
+- *Checks:* every Modern frame with water holds at every tier and on both backends. The two files hold the table of section 5.2 number for number, read against the code by the review. The profile of `basin` is equal to today's at every point. The walk of `LP-0b` passes for the kind, and every field of `detail` is `advanced`. The block is 20 rows, and the seven metres of `basin` have no place in it. A body with `style: 'harbour'`, the id of a project file, is drawn with that file, and a red `deepColour` written into `appearance.waters` reddens the next frame with no program compiled and no option set again. An id that nothing holds throws with the id in the message. `check-models` names a project with a `waterStyle3D` file and no reader. The guard counts of the three water shader files fall to what section 5.3 still needs.
 
 **LP-2b, the natural bay, High and Medium (M).**
 - *Files:* new module `shaders/water/` (`surface.ts`, `wetline.ts`, `constants.ts`), `modules.json`, `packages/3d/tests/architecture.test.ts`, `shaders/modern/water/surface.ts` and `waves.ts`, `shaders/modern/forward/scene.ts` (the call of `wetline`), `water-style/schema.ts` and `bay.json` (the new fields, and `detail` as section 5.1 has it), the group `rings` in both styles, `shaders/surface/puddles.ts` (reads `rings`), `shown.txt`.
 - *Checks:* the first commit lists every constant of section 5.3 as a field or a named constant. A fixture with a red sky gives red water at a grazing angle and none of the old blue: no pixel of the surface is within 0.02 of `(0.46, 0.71, 0.94)` times its light. At night the mirror is darker than at day by the ratio of the two skies. **The order:** in a fixture fog of density 0.5, water 40 m away is the fog colour within 2 steps of 255, foam and glint among it. With `rain: 0` there is no ring, and with `rain: 1` there are rings on all open water. Rings and ripples are equal in two frames a second apart under "less motion". **The fades:** a band of water where a ripple cycle is under two pixels changes between the frames of the strip no more than the same band with `rippleStrength: 0`, within one step of 255, and the count of glint pixels brighter than all eight of their neighbours is at most a twentieth of the glint pixels. Foam covers between 20 % and 80 % of the shore band along the rim, so it is neither a line nor gone. The stone within `wetlineHeight` above the water and all stone under it is darker by `wetlineDarkening`, read from the opaque picture, and the roughness of a point under water is that of dry stone. Puddle frames hold. The six lines of section 5.4 are answered by the review, the first with its measured saturation. The frames of section 10.3 are recorded at the three sizes, each with its three pictures.
 
 **LP-2c, the natural bay, Low, and one water file (M).**
-- *Files:* `shaders/modern/water/waves.ts` (`pondColour`, `pondWaves`), `shaders/modern/forward/scene.ts`, `water-style/pond.json` (deleted), `water-style/schema.ts` (`lowWaves` leaves), the test `one water file`.
-- *Checks:* Low and High, seen from above at noon in the middle of the bay, differ by less than 0.08 in each channel, which holds that the tiers show one water. The surface is never more see-through than `1 - leastOpacity`. The forced WebGL2 run draws the bay with the sky of the atmosphere, and far water is the fog colour as on High. `pond.json` is gone and the test that looks for it passes. The six lines of section 5.4 are answered for Low. Frames are recorded at the three sizes.
+- *Files:* `shaders/modern/water/waves.ts` (`pondColour`, `pondWaves`), `shaders/water/surface.ts` (the premultiplied form of section 5.3), `shaders/modern/forward/scene.ts`, `modern/surface/scene.ts` (the pond becomes a see-through draw with the blend `premultiplied`), `water-style/pond.json` (deleted), `water-style/schema.ts` (`lowWaves` leaves), the test `one water file`.
+- *Checks:* Low and High, seen from above at noon in the middle of the bay, differ by less than 0.08 in each channel, which holds that the tiers show one water. `alpha` is never under `leastOpacity`: over a white floor no pixel of the surface keeps more than `1 - leastOpacity` of the floor. **Shore foam keeps its weight:** foam covers between 20 % and 80 % of the shore band along the rim, so it is neither a line nor gone, as in `LP-2b`. With no fog, `foam.strength: 1` and `foam.breakup: 0`, a pixel of the band whose `foam` is 1 is `s.foam.colour` times its light within 0.08 in each channel, where one opacity for the whole surface would leave it a fifth of that over the floor. The forced WebGL2 run draws the bay with the sky of the atmosphere, and far water is the fog colour as on High. `pond.json` is gone and the test that looks for it passes. The six lines of section 5.4 are answered for Low. Frames are recorded at the three sizes.
 
 **LP-2d, water under Vintage (M).**
 - *Files:* new module `shaders/vintage/water/`, `modules.json` (the architecture test fails until it is listed), `vintage/look/nodes.ts` (the draw), `vintage/settings/settings.ts` (`water`), `shaders/vintage/scene/scene.ts` (the call of `wetline`), `packages/examples-3d/modern/src/main.ts`, `look/notes.ts`.
-- *Checks:* at the stations Bay and Pool the basin holds water under Vintage in all five moods. With no `water` option every Vintage frame is equal byte for byte and no water program is compiled. The water is hidden by a wall in front of it and shows the floor at the shore. **Calm water does not shimmer:** at Bay and Pool under `vintage-day`, with `rain: 0` and no wind, over the strip of eight frames in two seconds, at most 2 % of the water pixels change their palette colour from one frame to the next, and no pixel changes in more than two of the seven steps. Under "less motion" none changes. A body with a style of its own is drawn with that style under Vintage while Modern keeps `bay`. Both backends draw it. Frames are recorded at the three sizes.
+- *Checks:* at the stations Bay and Pool the basin holds water under Vintage in all five moods. With no `water` option every Vintage frame is equal byte for byte and no water program is compiled. The water is hidden by a wall in front of it and shows the floor at the shore. **Shore foam keeps its weight:** foam covers between 20 % and 80 % of the shore band along the rim, as in `LP-2b` and `LP-2c`, read from the scene picture before the Vintage screen. With no haze, `foam.strength: 1` and `foam.breakup: 0`, a pixel of the band whose `foam` is 1 is `s.foam.colour` times its light within 0.08 in each channel there. `alpha` is never under `leastOpacity`. **Calm water does not shimmer:** at Bay and Pool under `vintage-day`, with `rain: 0` and no wind, over the strip of eight frames in two seconds, at most 2 % of the water pixels change their palette colour from one frame to the next, and no pixel changes in more than two of the seven steps. Under "less motion" none changes. A body with a style of its own is drawn with that style under Vintage while Modern keeps `bay`. Both backends draw it. Frames are recorded at the three sizes.
 
 **LP-3a, one rain (M).**
-- *Files:* new module `shaders/weather/` (`rain.ts`, moved), `weather/rain.ts` (moved from `vintage/scene/rain.ts`), `modules.json`, `packages/3d/tests/architecture.test.ts`, `shaders/shelter/environment.ts` (`drift`), `shaders/vintage/scene/slots.ts` and `layout.ts` (`rainEyeTime` and `rain` leave), `vintage/figures/order.ts` and `vintage/screen/screen.ts` (the two rows), `shaders/vintage/scene/finish.ts` (the puddle reads `air.grown`), `vintage/look/nodes.ts`, `weather/uniforms.ts` (wind, drift, the grid flag, the size, `skyLevel`), the group `rain` in both styles and the schema, `shown.txt`.
-- *Checks:* `vintage-rain` frames hold. **The sweep:** at `rain` 0, 0.05, 0.25, 0.5 and 1 the count of streaks drawn is 0, 155, 775, 1,550 and 3,100, each streak of a step is where it is in the next, and the puddle cover with `grown` settled rises at each step with no cover at 0. `git grep -n "rain > 0" -- packages/3d/src/vintage packages/3d/src/shaders/vintage` finds nothing. A fixture wind of 6 m/s along x leans every streak by `atan(6 / (fall × height))` within one degree, which is 31.9 degrees at the mean fall of 9.63 m/s, read from the picture. The width across that leaning streak is the width of a straight one within a tenth. With `leastWidth: 1` at 390 × 844 no streak has a gap along its length, and its opacity is lower by `wanted / drawn`. With `fogFade: 1` a streak 15 m into a fog of density 0.2 is fainter by the fog's share within a tenth, and with `fogFade: 0` it is not. In the `eave` fixture a streak under the roof is gone, and with that wind the dry line moves by `drift × 2 m` within 5 cm. Under "less motion" two frames are equal. `sheltered` with no drift returns today's answer on a table of 200 points.
+- *Files:* new module `shaders/weather/` (`rain.ts`, moved), `weather/rain.ts` (moved from `vintage/scene/rain.ts`, with its import of `vintage/scene/scene.ts` dropped), `modules.json`, `packages/3d/tests/architecture.test.ts`, `shaders/shelter/environment.ts` (`drift`) and a new `shaders/shelter/constants.ts`, `shaders/vintage/scene/slots.ts` and `layout.ts` (`rainEyeTime` and `rain` leave), `vintage/figures/order.ts` and `vintage/screen/screen.ts` (the two rows), `shaders/vintage/scene/finish.ts` (the puddle reads `air.grown`), `vintage/look/nodes.ts`, `weather/uniforms.ts` (wind, drift, the grid flag, the size, `skyLevel`), the group `rain` in both styles and the schema, `shown.txt`.
+- *Checks:* `vintage-rain` frames hold. **The sweep:** at `rain` 0, 0.05, 0.25, 0.5 and 1 the count of streaks drawn is 0, 155, 775, 1,550 and 3,100, each streak of a step is where it is in the next, and the puddle cover with `grown` settled rises at each step with no cover at 0. `git grep -n "rain > 0" -- packages/3d/src/vintage packages/3d/src/shaders/vintage` finds nothing. A fixture wind of 6 m/s along x leans every streak by `atan(6 / (fall × height))` within one degree, which is 31.9 degrees at the mean fall of 9.63 m/s, read from the picture. The width across that leaning streak is the width of a straight one within a tenth. With `leastWidth: 1` at 390 × 844 no streak has a gap along its length, and its opacity is lower by `wanted / drawn`. With `fogFade: 1` a streak 15 m into a fog of density 0.2 is fainter by the fog's share within a tenth, and with `fogFade: 0` it is not. In the `eave` fixture a streak under the roof is gone, and with that wind the dry line moves by `drift × 2 m` within 5 cm. Under "less motion" two frames are equal. `sheltered` with no drift returns today's answer on a table of 200 points. With `leastWidth: 0`, a `streakWidth` of `0.01` and `shortSide: 1`, a streak is as wide in pixels at 844 × 390 as at 390 × 844 within a tenth, and with `shortSide: 0` it is `streakWidth` of the width at both sizes, as today. `tests/module-graph.test.ts` passes, and `weather/rain.ts` imports nothing under `vintage/`. `shaders/weather/rain.ts` imports only its own folder, `shaders/shared` and `shaders/shelter`, held by the architecture test, and takes the slots of `rain` and `fogClear` as arguments.
 
 **LP-3b, rain under Modern (M).**
 - *Files:* `render-graph/modern/nodes.ts` (the node `rain`), `modern/frame/graph.ts` (its place in each tier), `modern/look/look.ts` and `nodes.ts`, `weather/rain.ts`, `look/notes.ts`, `modern.json`.
-- *Checks:* a Modern frame with `rain: 0` is equal byte for byte and the trace says `no rain`. With `rain: 1` streaks are in front of the far wall and behind a near one. Day rain is brighter than Night rain by the ratio of `skyLight`. **Night rain is seen:** at Night, and under a fixture sky of black, the streak pixels differ from the same frame at `rain: 0` by at least 2 steps of 255 on average after tone, at every tier, at 1280 × 720 and at 390 × 844. **The blend:** under `{ from: day, to: rain, mix: 0.5 }` the streaks are those of `rain: 0.5`, the sky and the fog are halfway, and no value of the frame is that of either end. On forced WebGL2 the Low tier draws it. A streak under temporal anti-aliasing leaves no trail longer than three times its length. The GPU time of the node at `density: 4200` is reported for the reference phone. Frames are recorded at the three sizes.
+- *Checks:* a Modern frame with `rain: 0` is equal byte for byte and the trace says `no rain`. With `rain: 1` streaks are in front of the far wall and behind a near one. Day rain is brighter than Night rain by the ratio of `skyLight`. **Night rain is seen:** at Night, and under a fixture sky of black, the streak pixels differ from the same frame at `rain: 0` by at least 2 steps of 255 on average after tone, at every tier, at 1280 × 720 and at 390 × 844. **The blend:** under `{ from: day, to: rain, mix: 0.5 }` the streaks are those of `rain: 0.5`, the sky and the fog are halfway where the two ends differ, and no value of the frame that differs between the two ends is that of either end. Modern `day` and `rain` hold the same three sky colours (*measured*, section 4.2), so the Modern sky of this cell is that one sky, and the check for it is that it has not moved. **The tint:** in a fixture that draws the rain of Day over black, the mean of the streak pixels after tone has a saturation under 0.45 in HSV, and the review answers the line of section 6.2. On forced WebGL2 the Low tier draws it. A streak under temporal anti-aliasing leaves no trail longer than three times its length. The GPU time of the node at `density: 4200` is reported for the reference phone. Frames are recorded at the three sizes.
 
 **LP-3c, rings and puddles stop at a roof (S).**
 - *Files:* `render-graph/modern/nodes.ts` and `modern/look/nodes.ts` (the grid as an input), `shaders/modern/forward/scene.ts`, `shaders/modern/water/surface.ts` and `waves.ts`, `shaders/vintage/water/water.ts`, `shaders/vintage/scene/finish.ts`, `vintage/look/nodes.ts`.
@@ -1302,8 +1366,8 @@ Phases 4 and 5 do not wait for phases 2 and 3. After `LP-0b`, the chains `1a, 3a
 - *Checks:* a fading mesh is equal byte for byte. A fading splat figure uses ordered coverage with the setting on and blends with it off. A draw at opacity 0 is not submitted, counted in the trace, and the frame is equal.
 
 **LP-4e, Vintage gains, tone map, kelvin and sun (M).**
-- *Files:* `vintage/settings/adapter.ts` and `lights.ts`, `vintage/screen/screen.ts` (line 16), `materials/light.ts`, `vintage/light/sun.ts` (the three fallbacks leave), the five `atmospheres/vintage-*.json`, `packages/examples-3d/modern/src/main.ts` (the workaround leaves), `look/notes.ts`. No shader file.
-- *Checks:* the first commit proves the sun block of section 7.6 number for number: strength `0.43`, tint `[1, 0.92, 0.8]`, radius 8. Every stock Vintage frame holds, and the Vintage screen program is equal byte for byte. `gains.interior: 0.5` halves an interior lamp and leaves an exterior one. `toneMap: 'ACES'` under Vintage changes a bright pixel and `none` does not. A sun of 3,000 K is warmer than one of 9,000 K under Vintage. An atmosphere with no sun has no sun shadow.
+- *Files:* `vintage/settings/adapter.ts` and `lights.ts`, `vintage/screen/screen.ts` (line 16), `materials/light.ts`, `vintage/light/sun.ts` (the three fallbacks leave), `vintage/look/inspect.ts` (the `?? 0.43` of line 87 leaves, and the near plane of line 28 gets its name), the five `atmospheres/vintage-*.json`, `packages/examples-3d/modern/src/main.ts` (the workaround leaves), `look/notes.ts`. No shader file.
+- *Checks:* the first commit proves the sun block of section 7.6 number for number: strength `0.43`, tint `[1, 0.92, 0.8]`, radius 8. Every stock Vintage frame holds, and the Vintage screen program is equal byte for byte. `gains.interior: 0.5` halves an interior lamp and leaves an exterior one. `toneMap: 'ACES'` under Vintage changes a bright pixel and `none` does not. A sun of 3,000 K is warmer than one of 9,000 K under Vintage. An atmosphere with no sun has no sun shadow, and an inspection of it counts no sun. `git grep -n "0\.43" -- packages/3d/src/vintage` finds nothing.
 
 **LP-4f, metal under Vintage, the rim in both (M).**
 - *Files:* `vintage/materials/resources.ts`, `shaders/vintage/scene/scene.ts`, `shaders/vintage/figures/figure.ts`, `vintage/figures/mesh.ts`, `modern/figures/mesh.ts`, the groups `figures` and `surfaces` in both styles, `shown.txt`.
@@ -1364,7 +1428,7 @@ A unit is reverted only after every unit that needs it, in the reverse order of 
 | `3d/shaders/style` | 0b +45. | 45 |
 | `3d/shaders/shelter` | 1a +125. 3a +14. | 139 |
 | `3d/shaders/weather` | 3a +85. 3b +12. | 97 |
-| `3d/shaders/water` | 2b +135. 2c +10. 2d +6. | 151 |
+| `3d/shaders/water` | 2b +135. 2c +16. 2d +6. | 157 |
 | `3d/shaders/vintage/water` | 2d +80. 3c +6. | 86 |
 
 **Modules that exist**
@@ -1391,20 +1455,21 @@ A unit is reverted only after every unit that needs it, in the reverse order of 
 | `3d/shaders/vintage/screen` | 182 | 18 | 5c +8. 5d +6. | 214 |
 | `3d/shaders/vintage/figures` | 229 | 14 | 4f +10. 5e +6. | 259 |
 | `3d/vintage/settings` | 270 | 6 | 1a −117. 2d +6. 4e +16. | 298 |
-| `3d/vintage/look` | 411 | 44 | 1a +2. 1b +4. 2d +14. 3a −4. 3c +4. | 479 |
+| `3d/vintage/look` | 411 | 44 | 1a +2. 1b +4. 2d +14. 3a −4. 3c +4. 4e +3. | 482 |
 | `3d/vintage/scene` | 39 | 0 | 3a −19. | 39 |
 | `3d/vintage/materials` | 67 | 0 | 4f +6. | 73 |
 | `3d/vintage/figures` | 233 | 8 | 3a +2. 4f +6. 5e +4. | 253 |
 | `3d/vintage/screen` | 24 | 0 | 3a +2. 4e +4. | 30 |
-| `3d/vintage/light` | 71 | 0 | 4e −6. | 71 |
-| `3d/modern/look` | 437 | 0 | 1a +14. 1b +4. 1c +8. 2a −4. 3b +10. 3c +4. 4d +4. | 481 |
+| `3d/vintage/light` | 71 | 0 | 4e −6. 5e +4. | 75 |
+| `3d/modern/look` | 437 | 0 | 1a +14. 1b +4. 1c +8. 2a −4. 3b +10. 3c +4. 4d +4. 5e +10. | 491 |
 | `3d/modern/sky` | 124 | 0 | 1b +10. | 134 |
-| `3d/modern/post` | 183 | 0 | 1b +6. 2a −61. 5c +4. | 193 |
+| `3d/modern/post` | 183 | 0 | 1b +6. 2a −61. 5c +8. | 197 |
 | `3d/modern/water-low` | 25 | 0 | 2a −25. The module leaves `modules.json`. | 25 |
 | `3d/modern/baked-light` | 94 | 0 | 1c +16. 5a +2. | 112 |
-| `3d/modern/surface` | 102 | 0 | 1c +3. 2a +2. | 107 |
+| `3d/modern/surface` | 102 | 0 | 1c +3. 2a +2. 2c +2. | 109 |
 | `3d/modern/figures` | 101 | 7 | 4c +6. 4d +3. 5e +4. | 121 |
-| `3d/modern/lights` | 162 | 0 | 4b +4. | 166 |
+| `3d/modern/lights` | 162 | 0 | 4b +4. 5e +4. | 170 |
+| `3d/modern/tiers` | 157 | 0 | 5c +4. | 161 |
 | `3d/modern/occlusion` | 93 | 0 | 5c +6. | 99 |
 | `3d/modern/frame` | 33 | 0 | 3b +6. | 39 |
 | `3d/render-graph/modern` | 358 | 50 | 3b +14. 3c +6. | 428 |
@@ -1430,6 +1495,7 @@ A unit is reverted only after every unit that needs it, in the reverse order of 
 - **`tools/check-models` is past the warning line at the base** (515) and gets two lines.
 - **`look-styles` is all JSON** and ends under 480. If the three files outgrow it, the module becomes one module for each lighting before any file is moved out of `src` (`D2`).
 - **No unit touches `stage`, `stage/pipelines`, `draw` or `core/render/programs`.** The three new blocks are inputs of render nodes, which a look declares, and not of a stage pipeline (*inferred*; `LP-0b` confirms it before it writes code, and splits first if it is wrong). `stage.setLook` exists and is called as it is.
+- **Eight rows changed in Revision 3.** `shaders/water` and `modern/surface` have room for the premultiplied surface of section 5.3. `modern/look`, `modern/lights`, `vintage/light`, `modern/post`, `vintage/look` and the new row `modern/tiers` have room for the constants of the second table of section 8.9. The other files of that table fit the room that their units had.
 - **Six modules shrink:** `shaders/vintage/light`, `vintage/settings`, `shaders/vintage/scene`, `modern/post`, `vintage/scene` and `vintage/light`. One leaves.
 - A module that is not in these tables is edited only for an import path or an export line that follows a moved file.
 
@@ -1522,6 +1588,7 @@ pnpm test:browser:3d:webkit --project=webkit-webgl2  # the same Mac, WebGL2 forc
 # Single checks that this spec names
 bun test tests/look-literals.test.ts                                    # the guard, from LP-0a on
 bun test packages/3d/tests/architecture.test.ts                         # the layers, in every unit of section 3.7
+bun test tests/module-graph.test.ts                                     # the order of modules.json, in every unit of section 3.7
 bun test tests/content-annotations.test.ts                              # labels, units, controls and bounds of the two kinds
 bun test tests/canonical-files.test.ts                                  # the style files and the defaults fixture
 bun test packages/3d/tests/features/look-style/fields.test.ts           # shown.txt against the schema
@@ -1530,6 +1597,7 @@ bun test packages/3d/tests/features/look/lamp-contract.test.ts          # C1 to 
 git grep -n -E "vec3\((0?\.[0-9]+|[0-9]+\.[0-9]+), ?(0?\.[0-9]+|[0-9]+\.[0-9]+)" -- packages/3d/src/shaders ':(exclude,glob)packages/3d/src/shaders/**/constants.ts'   # nothing after LP-5f
 git grep -n "rain > 0" -- packages/3d/src/vintage packages/3d/src/shaders/vintage   # nothing after LP-3a
 git grep -n "indexOf('day')" -- packages/3d/src/modern                  # nothing after LP-1c
+git grep -n "0\.43" -- packages/3d/src/vintage                           # nothing after LP-4e
 git grep -n "pond.json" -- packages/3d                                  # nothing after LP-2c
 git grep -n '"status": "provisional"' -- tests/characterization/frames-lp.snap | wc -l    # the size of the batch
 ```
@@ -1555,7 +1623,7 @@ A matrix of settled moods does not show what happens between them. Three gates d
 | Gate | What is drawn | What must hold | First run by |
 | --- | --- | --- | --- |
 | **The rain sweep** | Bay and `eave` under both looks at `rain` 0, 0.05, 0.25, 0.5 and 1, with everything else of the atmosphere fixed | Streak count, ring count and puddle cover rise at each step and are 0 at 0. No streak, ring or puddle of a step is missing at the next. The backdrop and the sky do not step | `LP-3a` for Vintage, `LP-3b` for Modern, `LP-3c` for rings and puddles |
-| **The blended cell** | Bay under `{ from: day, to: rain, mix: 0.5 }`, both looks, every tier | Every value of the frame lies between its two ends within one step of 255: sky, fog, ambient, water mirror, streak count. Nothing takes the value of one end alone | `LP-3b`, and `LP-2d` for the water |
+| **The blended cell** | Bay under `{ from: day, to: rain, mix: 0.5 }`, both looks, every tier | Where the two ends differ, every value of the frame lies between them within one step of 255: sky, fog, ambient, water mirror, streak count. Nothing that differs takes the value of one end alone. Where the two ends are equal, the value is that one value: Modern `day` and `rain` hold the same `sky.top`, `sky.horizon` and `sky.ground` (*measured*), so the Modern sky of this cell does not move, and the gate reads the fog, the rain and the streak count for the blend | `LP-3b`, and `LP-2d` for the water |
 | **The eave walk** | A camera that crosses the dry line of `eave` in ten steps of half a metre, at `rain: 1`, with no wind and with a fixture wind of 6 m/s | Streaks, rings and puddles end at one line in every frame, the line of the two looks agrees within one cell of the grid, and it moves by `drift × 2 m` under the wind | `LP-3c` |
 
 ---

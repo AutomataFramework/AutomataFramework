@@ -1,3 +1,4 @@
+import { coarseBakeProfile } from '../src/environment/build.ts'
 import { afterEach, expect, test } from 'bun:test'
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -5,7 +6,7 @@ import { join } from 'node:path'
 import * as core from '@automataframework/core'
 import * as physics from '../../physics/src/index.ts'
 import { physicsGame } from '../../examples-3d/physics/src/game.ts'
-import { buildEnvironment, prepareAsset, coarseBakeProfile, writePng } from '../src/index.ts'
+import { buildEnvironment, prepareAsset, writePng } from '../src/index.ts'
 import { placementCommands } from '../src/asset-place/place.ts'
 import { writeWav } from '../src/codecs/wav.ts'
 const source = join(import.meta.dir, '../../examples-3d/physics')

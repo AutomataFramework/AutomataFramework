@@ -3,7 +3,8 @@ import { cpSync, mkdirSync, writeFileSync, rmSync, existsSync, readFileSync, rea
 import { join } from 'node:path'
 import { sourceHook } from './source-3d.ts'
 const hook = await sourceHook()
-const { prepareAsset, buildEnvironment, coarseBakeProfile } = await import('../packages/world-builder/src/index.ts')
+const { prepareAsset } = await import('../packages/world-builder/src/index.ts')
+const { buildEnvironment, coarseBakeProfile } = await import('../packages/world-builder/src/environment/build.ts')
 hook?.deregister()
 export { buildEnvironment, coarseBakeProfile }
 export function starterRoom(packages: string) {

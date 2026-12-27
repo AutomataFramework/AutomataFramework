@@ -1,10 +1,10 @@
-import { modernLook } from '@automataframework/3d/modern'
-import { contactPool } from '@automataframework/3d/modern'
+import { pointLight, vintageBox } from '../../shared/src/room.ts'
+import { contactPool, modernLook } from '@automataframework/3d/modern'
 import { pose } from '@automataframework/3d/scene'
 import { lookControls } from '../../pose/src/looks.ts'
 import * as core from '@automataframework/core'
 import * as studio from '@automataframework/3d'
-import { lantern, vintageLook, vintageBox } from '@automataframework/3d/vintage'
+import { vintageLook } from '@automataframework/3d/vintage'
 import { readBuiltWorld } from '@automataframework/worlds'
 import * as physics from '@automataframework/physics'
 export const at = (x: number, y: number, z: number) => ({ x, y, z })
@@ -87,11 +87,11 @@ export async function room(readAsset: ReadAsset, opacity: (id: string) => number
   const colour = [1, 0.83, 0.61] as const
   const look = vintageLook({
     ...settings,
-    pointLights: lamps.map((position3D) => lantern(position3D, 'none', 1500, 6, colour)),
+    pointLights: lamps.map((position3D) => pointLight(position3D, 'none', 1500, 6, colour)),
     sun: { sunKey: 'day', direction3D: at(-1, 0.79, 0.61), colour: [1, 0.9, 0.71], strength: 0.62, shadowRadius: 7 },
   })
   const fill = [at(-3.6, 1.65, 0.92), at(4.6, 2.8, 1.8), at(-3.5, 3.5, -5.2)]
-  const points = fill.map((position3D) => lantern(position3D, 'none', 5100, 6, colour))
+  const points = fill.map((position3D) => pointLight(position3D, 'none', 5100, 6, colour))
   const controls = lookControls()
   const looks = [look, modernLook({ scene: scene, lightField, materials, points }), studio.plainLook()]
   const assets = crowns.map(({ id, path }) => ({

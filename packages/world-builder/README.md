@@ -2,14 +2,17 @@
 
 Use the main entry in Node for asset preparation, environment builds and inspection.
 In a game, import `sectorsKinds` from `@automataframework/world-builder/kinds` to register sector plans
-without loading Node modules.
+without loading Node modules. Use `@automataframework/world-builder/pictures` in a page to convert colours,
+paint UV gutters and write PNGs. Pass palette data to `readPalette3D`. To load a file in Node, use
+`loadPalette3D` from the main entry.
 
 ## Prepare textures
 
 Use this package in Node 24 or later to prepare a baseline JPEG for a mesh. Each picture holds its width, height and row-major RGBA bytes. The UV mask uses one byte per texel.
 
 ```ts
-import { decodeJpeg, dilateGutter, downscale, uvCoverage, writePng } from '@automataframework/world-builder'
+import { decodeJpeg, downscale } from '@automataframework/world-builder'
+import { dilateGutter, uvCoverage, writePng } from '@automataframework/world-builder/pictures'
 
 const picture = downscale(decodeJpeg(jpegBytes))
 const mask = uvCoverage(picture, meshes)

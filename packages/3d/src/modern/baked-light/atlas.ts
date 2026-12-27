@@ -1,3 +1,4 @@
+import { predictor } from '../../appearance/png-predictor.ts'
 import { clamp } from '@automataframework/core'
 import { irradianceAt, type LightField, type BuiltMesh } from '../../index.ts'
 import { clampToEdge } from '../../draw/wrapping.ts'
@@ -42,8 +43,8 @@ export function corridorLightmap(field: LightField, meshes: BuiltMesh[], x: numb
     }
   return lightmap(width, 1, bytes)
 }
-// The baker emits one Sub-filtered RGBA stream. Canvas would premultiply the RGBM multiplier.
-async function decode(png: Uint8Array) {
+// Canvas would premultiply the RGBM multiplier.
+export async function decode(png: Uint8Array) {
   const view = new DataView(png.buffer, png.byteOffset, png.length)
   if (png.length < 45 || 41 + view.getUint32(33) > png.length) throw Error('Invalid RGBM PNG')
   const width = view.getUint32(16),
@@ -56,9 +57,19 @@ async function decode(png: Uint8Array) {
   if (rows.length !== height * (stride + 1)) throw Error('Invalid RGBM rows')
   const bytes = new Uint8Array(height * stride)
   for (let y = 0; y < height; y++) {
-    if (rows[y * (stride + 1)] !== 1) throw Error('Invalid RGBM filter')
-    for (let i = y * stride; i < (y + 1) * stride; i++)
-      bytes[i] = rows[i + y + 1]! + (i % stride < 4 ? 0 : bytes[i - 4]!)
+    const filter = rows[y * (stride + 1)]!
+    if (filter > 4) throw Error('Invalid RGBM filter')
+    for (let i = y * stride; i < (y + 1) * stride; i++) {
+      const previous = i % stride >= 4
+      bytes[i] =
+        rows[i + y + 1]! +
+        predictor(
+          filter,
+          previous ? bytes[i - 4]! : 0,
+          bytes[i - stride] ?? 0,
+          previous ? (bytes[i - stride - 4] ?? 0) : 0,
+        )
+    }
   }
   return lightmap(width, height, bytes)
 }

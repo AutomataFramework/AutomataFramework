@@ -3,7 +3,8 @@ import type { OpenBrowser } from '../picture-classes/decode.ts'
 import { checkSeams } from './seams.ts'
 import { writePng } from '../pictures/png.ts'
 import type { Picture } from '../pictures/picture.ts'
-import { loadPalette3D, convertPicture } from './palette.ts'
+import { convertPicture } from './palette.ts'
+import { loadPalette3D } from './palette-file.ts'
 function vintage(image: Picture) {
   const scale = Math.min(1, 360 / Math.min(image.width, image.height))
   return resize(image, Math.round(image.width * scale), Math.round(image.height * scale))

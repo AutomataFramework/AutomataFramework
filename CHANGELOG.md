@@ -8,7 +8,19 @@
 - Animate `light2D` from a sequence or add seeded flicker. Less motion halves the flicker and less flashing holds the component steady.
 - Use `radialBlocker` from `@automataframework/core/render` to measure the distance to a shadow edge in output pixels.
 
-<!-- Public API: 062bb50853c68db7abe3d47c5a524693f4ba21c0d7ab229887a7edcec102ff05 -->
+<!-- Public API: 5cb73decbf93db71e265ee93d373c497e0b9aaccf10ab0fb0bb0430a2469ffe6 -->
+
+### M4A.1c - Picture tools for web pages
+
+- Import `@automataframework/world-builder/pictures` to read palette data, convert colours, paint UV gutters and write PNGs in a page. Use `loadPalette3D` from the package root to read a local file in Node.
+
+<!-- Public API: a3c39e8134a8993c32fef5945fcadd60419c7c666bf218e502c61238dd9c3b9e -->
+
+### M4A.0p - Smaller baked assets
+
+- The world builder compresses PNG rows and simplifies meshes with meshoptimizer. Both lightmap readers preserve the original RGBM pixels across all five PNG row filters.
+
+<!-- Public API: 75ea9dff647700d42a9f202a64442b2db60f57a08b943d9ec0265eeddb8d2459 -->
 
 ### M4A.4b - Headless compass
 
@@ -31,6 +43,10 @@
 - Size a shader array from a numeric program parameter with `ShaderInput.length`. The length is `base + each * min(value, most)`.
 
 <!-- Public API: 4793dbd8db94939cfc90ae0333f63a855712135cce9fa48ba1ab05c17b8f24fe -->
+
+### M4A.0h - Splat visibility at camera edges
+
+- Splats fade as they cross the near plane. Their projected size stays bounded at the edges of the view.
 
 ### M4A.4a - Camera facing without a renderer
 

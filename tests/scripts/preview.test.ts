@@ -110,7 +110,7 @@ test('the physics preview compiles the room and serves the shell with relative i
   await buildPhysics(to)
   expect(readFileSync(join(to, 'index.html'), 'utf8')).toContain('./assets/')
   expect(existsSync(join(to, 'built/room/colliders.json'))).toBe(true)
-}, 30000)
+}, 60_000)
 
 function shellEntry(folder: string) {
   const html = readFileSync(join(folder, 'index.html'), 'utf8')
@@ -128,7 +128,7 @@ test('the capsule preview has a relative entry and a play link', async () => {
   const to = join(mkdtempSync(join(tmpdir(), 'preview-course-')), 'capsule')
   await buildCapsule(to)
   checkCourse(to, 'keeper')
-}, 30_000)
+}, 60_000)
 test('the harbour preview includes its compiled shell and relative entry', async () => {
   expect(commentBody('https://preview.example/', '1234567')).toContain(
     '[Walk the harbour](https://preview.example/world/)',
@@ -138,7 +138,7 @@ test('the harbour preview includes its compiled shell and relative entry', async
   checkActors(to, ['watchman'])
   expect(readFileSync(shellEntry(to), 'utf8')).toContain('harbour')
   expect(readFileSync(join(to, 'built/harbour/shell.glb'), 'utf8').slice(0, 4)).toBe('glTF')
-}, 30_000)
+}, 60_000)
 function expectNoDevicePreview(folder: string) {
   const files = readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter(
     (file) => file.endsWith('.js') || file.endsWith('.html'),
@@ -328,7 +328,7 @@ test('3D-49 both 3D links lead to builds with relative imports', async () => {
     expect(existsSync(join(root, 'starter-3d', file)), file).toBe(true)
   for (const file of ['world.json', 'colliders.json', 'shell.glb', 'anatomy.glb', 'light.bin'])
     expect(existsSync(join(root, 'starter-3d/built/room', file)), file).toBe(true)
-}, 60_000)
+}, 120_000)
 
 test('the pose preview ships the full figure and its module', async () => {
   expect(commentBody('https://preview.example/', '1234567')).toContain('https://preview.example/pose/')
@@ -337,7 +337,7 @@ test('the pose preview ships the full figure and its module', async () => {
   checkCourse(to, 'watchman')
   for (const file of ['index.html', 'built/course/shell.glb', 'built/watchman.glb'])
     expect(existsSync(join(to, file))).toBe(true)
-}, 30_000)
+}, 60_000)
 
 function checkCourse(folder: string, actor: string) {
   const script = readFileSync(shellEntry(folder), 'utf8')

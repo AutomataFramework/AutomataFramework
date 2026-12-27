@@ -69,8 +69,9 @@ const sceneParts = new Set([
   'rig',
   'pose',
   'figure-content',
-  'animation',
   'camera-content',
+  'animation/solvers',
+  'animation',
   'cameras',
   'camera-modes',
   'camera-rig',
@@ -201,6 +202,11 @@ test('PHY-28 and PHY-83 two-bone uses only core and maths and avoids native tran
     .forEach((line, index) => {
       expect(line, `${relative(source, file)}:${index + 1}`).not.toMatch(/\bMath\.(sin|cos|tan|atan2|acos|exp|pow)\b/)
     })
+})
+
+test('animation solvers keep platform trigonometry out of replay hashes', () => {
+  for (const file of files(join(source, 'animation/solvers')))
+    expect(read(file), relative(source, file)).not.toMatch(/\bMath\s*\.\s*(?!(?:sqrt|PI)\b)\w+/)
 })
 
 const adapter = join(source, 'cameras/drawing/adapter.ts')

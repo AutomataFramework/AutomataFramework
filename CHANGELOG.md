@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### M4A.1s - Pose modifiers
+
+- Use `lookAt` and `aim` to follow a target up to `maxDegrees`. Use `boneConstraint` to copy a joint’s model-space position, rotation or scale.
+- Reach a target with `fabrikIK` or follow a path with `splineIK`. These five modifiers now affect saved poses and replay hashes.
+- Apply the same modifiers to procedural poses with `modifierLayer` from `@automataframework/3d/scene`.
+
+<!-- Public API: 87ec7f1537557d896b8e12eb5cee65bfea1236e38448dda96405f4e49aa4e764 -->
+
 ### M4A.0a - Trait schemas and read-only resource IDs
 
 - `Trait` now defaults to the full component schema. Use `Trait<{ health: number }>` when a component has a known field.

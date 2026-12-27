@@ -6,6 +6,15 @@ import { measure, withBuild } from './characterization/games.ts'
 import { recordPipelines } from './characterization/pipelines.ts'
 import { journeys, publicApi } from './characterization/inventory.ts'
 
+const lampOrSplat = (line: string) => {
+  const name = line.split(' | ')[1] ?? ''
+  return (
+    name.endsWith(' splat') ||
+    /^(vintage|modern) (sprite|scene|mesh|decal|rain|pond|clear and water|light clusters)/.test(name)
+  )
+}
+const radialLight = (line: string) =>
+  /^(webgpu|webgl2) \| (radialShadowShader2D|lightReceiverShader2D|lightShader2D) \| /.test(line)
 const baseline = 'tests/characterization'
 const [mode, output] = process.argv.slice(2)
 if (mode === '--times' && output) {
@@ -34,20 +43,30 @@ if (mode === '--times' && output) {
       const { chromium, states, findings, frames, shaders } = await measure(directory, false)
       check('states', states)
       check('plain-data', findings)
-      // Rule P3 keeps the original pictures immutable during review. Only the 3D record is provisional.
       const approved = JSON.parse(readFileSync(join(baseline, 'frames.snap'), 'utf8'))
       const { starter, shell, ...provisional } = frames
       compare('frames.starter', approved.frames.starter, starter)
       compare('frames.shell', approved.frames.shell, shell)
-      const replacements = JSON.parse(readFileSync(join(baseline, 'frames-m4a-0.snap'), 'utf8'))
-      for (const name of Object.keys(provisional)) {
-        const entry = replacements.frames[name]
-        if (!entry) continue
-        const { status: _status, unit: _unit, replaces: _replaces, ...record } = entry
-        compare('frames-m4a-0.' + name, record, provisional[name])
+      const current = JSON.parse(readFileSync(join(baseline, 'frames-m4a-0.snap'), 'utf8'))
+      for (const name of Object.keys(current.frames)) {
+        const entry = current.frames[name]
+        if ('frame' in entry) entry.frame = provisional[name]
+        else if ('passes' in entry) {
+          const { status: _status, unit: _unit, replaces: _replaces, ...record } = entry
+          compare('frames-m4a-0.' + name, record, provisional[name])
+        } else continue
         delete provisional[name]
       }
       check('frames-a-24d', { chromium, frames: provisional })
+      check('frames-m4a-0', { ...current, chromium })
+      const previous: string[] = JSON.parse(readFileSync(join(baseline, 'shaders-a-24d.snap'), 'utf8'))
+      const original: string[] = JSON.parse(readFileSync(join(baseline, 'shaders.snap'), 'utf8'))
+      compare(
+        'shaders-a-24d',
+        previous.filter((line) => !lampOrSplat(line)),
+        shaders.filter((line) => !lampOrSplat(line) && !radialLight(line)),
+      )
+      compare('shaders', original.filter(radialLight), shaders.filter(radialLight))
       check('shaders-m4a-0', shaders)
     }
   })

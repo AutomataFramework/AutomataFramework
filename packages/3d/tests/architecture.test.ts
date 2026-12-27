@@ -100,6 +100,7 @@ const drawingParts = new Set([
   'render-graph/modern',
   'filters',
   'stage/cards',
+  'stage/frame',
   'stage/pipelines',
   'primitives',
   'picking',
@@ -115,13 +116,13 @@ const shaderParts = new Set(
   files(join(source, 'shaders')).map((file) => relative(source, dirname(file)).split(sep).join('/')),
 )
 test('Modern and Vintage shaders depend only on their own layers and shared helpers', () => {
-  for (const look of looks) {
+  for (const look of [...looks, 'splat']) {
     const folder = join(source, 'shaders', look)
     for (const file of files(folder))
       for (const name of imports(file)) {
         if (!name.startsWith('.')) continue
         const target = relative(join(source, 'shaders'), resolve(dirname(file), name)).split(sep)[0]!
-        expect([look, 'shared'], file + ' imports ' + name).toContain(target)
+        expect([look, 'shared', 'splat'], file + ' imports ' + name).toContain(target)
       }
   }
 })

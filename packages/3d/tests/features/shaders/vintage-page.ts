@@ -17,8 +17,8 @@ import { vintageScreen } from '../../../src/shaders/vintage/screen/screen.ts'
 import { width, height, pixels, sky, horizon, modes } from './vintage-screen.ts'
 import { drawScreen, evaluate, withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
 import { clothOffset } from '../../../src/shaders/shared/cloth.ts'
-import { filteredEllipse } from '../../../src/shaders/shared/splat.ts'
-import { filteredCoverage, filteredRadius, keepSplat } from '../../../src/shaders/shared/footprint.ts'
+import { splatEllipse } from '../../../src/shaders/splat/splat.ts'
+import { filteredCoverage, filteredRadius, keepSplat } from '../../../src/shaders/splat/footprint.ts'
 import { barkGrain, figureAmbient } from '../../../src/shaders/vintage/figures/figure.ts'
 import { blocked, sheltered } from '../../../src/shaders/vintage/light/environment.ts'
 import {
@@ -136,13 +136,7 @@ export const figures = (api: Api) =>
         const offset = clothOffset(probe, vec4(2, 3, 5, 7), seed).toVar()
         const ambient = figureAmbient(probe, eye.xyz).toVar()
         const radius = filteredRadius(seed.xy, seed.zw, settings).toVar()
-        const ellipse = filteredEllipse(
-          vec2(0),
-          seed.xy.mul(radius),
-          seed.zw.mul(radius),
-          float(1),
-          settings.yz,
-        ).toVar()
+        const ellipse = splatEllipse(vec2(0), seed.xy.mul(radius), seed.zw.mul(radius), float(1), settings.yz).toVar()
         return [
           ...channels(drop),
           rainOpacity(tip, eye.w),
@@ -150,7 +144,7 @@ export const figures = (api: Api) =>
           ...channels(offset),
           ...channels(ambient),
           radius,
-          ...channels(ellipse),
+          ...channels(ellipse.xyz),
           filteredCoverage(eye.xy, seed.x),
           keepSplat(uint(seed.w.mul(100)), seed.y).select(1, 0),
         ]

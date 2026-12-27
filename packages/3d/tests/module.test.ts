@@ -1,6 +1,8 @@
 import { lantern } from '../src/vintage.ts'
 import { expect, mock, test } from 'bun:test'
 import {
+  takeFacing,
+  takeListener3D,
   createSimulation,
   createSimulationHost,
   defineGame,
@@ -17,6 +19,7 @@ import {
   type Renderer,
 } from '@automataframework/core'
 import { camera as drawCamera, drawBox, drawContactPool, module3D, plainLook, render } from '../src/index.ts'
+import { cameraRig3D } from '../src/scene.ts'
 import { defineLook3D } from '../src/look-definition/definition.ts'
 import { adapter3D } from '../src/vintage/settings/adapter.ts'
 import { commands3D } from '../src/draw/commands.ts'
@@ -98,6 +101,39 @@ test('module3D registers content, isolates renderers and resets moving contacts 
     frame()
     expect(first.shared(commands3D).contactPools).toHaveLength(0)
     expect(rendered).toEqual([first, first])
+  } finally {
+    plan.destroy()
+  }
+})
+
+test('the stage reports rig facing even when a different shot drives the audio listener', async () => {
+  const listed = { ...manifest, content: [{ kind: 'cameras3D', id: 'rig', path: 'rig.json' }] }
+  const fixed = { position3D: { x: 3, y: 8, z: 1 }, target3D: { x: 6, y: 0, z: 1 } }
+  const rig = { format: 3, kind: 'cameras3D', id: 'rig', mode: 'fixed', fixed }
+  const read = async (path: string) => new TextEncoder().encode(JSON.stringify(path === 'automata.json' ? listed : rig))
+  const shot = { position3D: { x: 0, y: 1, z: 4 }, target3D: { x: 0, y: 1, z: 0 } }
+  const source = defineGame({
+    modules: [module3D({ looks: [plainLook()] })],
+    systems: { onPrepare: [(_view, renderer) => drawCamera(renderer, shot)] },
+  })
+  const { plan, content } = await engineFor(source).build({ read })
+  using own = createSimulationHost()
+  try {
+    const renderer = await openRenderer(plan, {
+      host: own,
+      parent: {} as HTMLElement,
+      canvas: { style: {} } as HTMLCanvasElement,
+      manifest: listed,
+      read: async (path) => new Blob([await read(path)]),
+    })
+    const simulation = createSimulation(plan, content, { players: 1, seed: 1 })
+    drawFrame(simulation, renderer)
+    expect(takeFacing(own)).toBeUndefined()
+    takeListener3D(own)
+    cameraRig3D(simulation, 'rig')
+    drawFrame(simulation, renderer)
+    expect(takeFacing(own)).toEqual({ position2D: { x: 3, y: 1 }, degrees: 90 })
+    expect(takeListener3D(own)?.position3D).toEqual(shot.position3D)
   } finally {
     plan.destroy()
   }

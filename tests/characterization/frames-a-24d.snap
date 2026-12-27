@@ -1,39 +1,6 @@
 {
   "chromium": "159.0.8154.6",
   "frames": {
-    "camera": {
-      "renderer": "webgpu",
-      "width": 640,
-      "height": 360,
-      "presented": "c9c2aeb0a8b5d45753c56e0c96cd9eb24d61d939b3b4e3b05979de65c655dc88",
-      "colour": "912b256e6133cd6dd45d0515f2e87bac72e2d527ab7b78ff32a82569d765eeea",
-      "owner": "70d190a125ed16b5513f3bbf3aab3025b4d2f0d3ce7784e64f3ec8c7ed444f81",
-      "depth": "d53c2c9574da7a1d84b6470bc7aa01a357f9a13d3033bd2951b883091e8c5317",
-      "passes": [
-        "render shadow",
-        "render scene",
-        "render screen",
-        "render screen",
-        "render screen"
-      ],
-      "nodes": [
-        {
-          "node": "shadow",
-          "passes": 1,
-          "skipped": false
-        },
-        {
-          "node": "forward",
-          "passes": 2,
-          "skipped": false
-        },
-        {
-          "node": "screen",
-          "passes": 1,
-          "skipped": false
-        }
-      ]
-    },
     "capsule": {
       "renderer": "webgpu",
       "width": 640,
@@ -227,39 +194,6 @@
         },
         {
           "node": "composite",
-          "passes": 1,
-          "skipped": false
-        }
-      ]
-    },
-    "orbit": {
-      "renderer": "webgpu",
-      "width": 640,
-      "height": 360,
-      "presented": "823a338f3cbbdbf8218c015765f409e94aa4181788398d5fdfe883e8ea4eb92d",
-      "colour": "a68dbcd2d16c7a8330454bea6ee6453a42d84b985633bdf913174e063d30ee2b",
-      "owner": "b3ab8a5ab7aea18634d9993e6b694ad13c7bc03b2abf991442e4fcb93467d9f9",
-      "depth": "27272d74c2f915eb3396306433eb703c6c192e76b5be39ba07197008b31cec51",
-      "passes": [
-        "render shadow",
-        "render scene",
-        "render screen",
-        "render screen",
-        "render screen"
-      ],
-      "nodes": [
-        {
-          "node": "shadow",
-          "passes": 1,
-          "skipped": false
-        },
-        {
-          "node": "forward",
-          "passes": 2,
-          "skipped": false
-        },
-        {
-          "node": "screen",
           "passes": 1,
           "skipped": false
         }
@@ -491,32 +425,6 @@
         },
         {
           "node": "screen",
-          "passes": 1,
-          "skipped": false
-        }
-      ]
-    },
-    "sample-3d": {
-      "renderer": "webgpu",
-      "width": 320,
-      "height": 180,
-      "presented": "21ec430dbffaedb73d667afe2fe1aa8696cf04f13c8e33f44e009ee2cacadc9f",
-      "colour": "1a85c69ce67fa6093c6d7adb2f1ec9f1aae1b1f457eb570325194091ab6692dc",
-      "owner": "9c9de86780a94f4343859425c5e9a2ed6c406d2cb7f1c9b3108d4459bce0a1e7",
-      "depth": "6def0596578a04d1266734d2471cd81061cdb664728c2b838d802eb44d0a50db",
-      "passes": [
-        "render scene",
-        "render screen",
-        "render screen"
-      ],
-      "nodes": [
-        {
-          "node": "forward",
-          "passes": 1,
-          "skipped": false
-        },
-        {
-          "node": "present",
           "passes": 1,
           "skipped": false
         }

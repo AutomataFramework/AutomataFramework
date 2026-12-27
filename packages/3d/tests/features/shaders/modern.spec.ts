@@ -53,7 +53,10 @@ for (const api of ['webgpu', 'webgl2'] as const) {
     // Hardware WebGL2 compiles each distinct material on its first draw.
     test.setTimeout(240_000)
     const errors = await openRenderPage(page, fixture)
-    const results = await run<typeof Checks, 'forward'>(page, 'forward', api)
+    const { results, shadows } = await run<typeof Checks, 'forward'>(page, 'forward', api)
+    await test.step('DEPTH_ONLY splats keep sun and local shadows with perspective near = 2', async () => {
+      expect(shadows).toEqual({ vintageSun: true, modernSun: true, localInside: true, localOutside: false })
+    })
     expect(errors).toEqual([])
     for (const [name, expected] of Object.entries(forwardReference(api))) compare(name, results[name]!, expected)
   })

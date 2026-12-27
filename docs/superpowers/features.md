@@ -367,6 +367,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Light [Lantern Bay](../../examples/lit2d/src/main.ts) and match the nearest palette colours | `packages/3d/tests/features/sprites/stage.spec.ts` | "A-25c the stage takes light, haze, shadows and palette colours on" |
 | Light a sprite like a wall in both looks | `packages/3d/tests/features/sprites/sprites.spec.ts` | "A-25k a lit sprite matches a wall in Vintage and Modern on" |
 | Face the camera and keep pixel edges sharp | `packages/3d/tests/features/sprites/sprites.spec.ts` | "A-25k all three billboard modes keep hard texels from three cameras on" |
+| Read the camera position and heading without drawing a frame | `packages/3d/tests/features/camera/rig.test.ts` | "the headless rig faces north then east without changing the state hash" |
 | Start a saved camera rig from a preset | `packages/3d/tests/features/camera/rig.test.ts` | "each preset fills ordinary fields, and a label alone changes nothing" |
 | Keep the camera looking down during a blend | `packages/3d/tests/features/camera/rig.test.ts` | "an isometric orbit keeps its pitch through the first and last ticks of a blend" |
 | Light an orthographic view on high quality | `packages/3d/tests/features/look/orthographic.test.ts` | "high quality orthographic nodes pack the light grid beside a single shadow cascade" |
@@ -402,9 +403,10 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Register sector plans with `@automataframework/world-builder/kinds` in the browser. | `tests/package-boundaries.test.ts` | "the public sectors kinds entry has no transitive Node imports" |
 | Keep shared settings and grade data independent of both adapters. | `packages/3d/tests/architecture.test.ts` | "RST-45 shared settings and grade data have no shader or renderer dependencies" |
 | Wrap a built-in look with a game-side `FramePipeline3D`. | `packages/3d/tests/features/frame-pipeline/stage.test.ts` | "a game can wrap Plain without changing what the built-in look draws" |
-| Check Gaussian half-maximum coverage, the close-up radius cap and hidden centres in the CPU reference. | `packages/3d/tests/features/splat-surface/reference.test.ts` | "opaque splats reach Gaussian half maximum, respect the 0.35 NDC cap and cull hidden centres" |
-| Check skinned Gaussian coverage in the Plain shaders. | `packages/3d/tests/features/splat-surface/reference.test.ts` | "skinned shaders bound Gaussian half maximum on WebGL2 and WebGPU" |
-| Measure skinned splat radii and opacity in the CPU reference. | `packages/3d/tests/features/splat-surface/reference.test.ts` | "skinned reference splats reach Gaussian half maximum within the 0.35 NDC cap" |
+| Cap opaque splats and cull hidden centres. | `packages/3d/tests/features/splat-surface/reference.test.ts` | "opaque splats respect the 0.45 NDC cap and cull hidden centres" |
+| Fade splats over their depth radius. | `packages/3d/tests/features/splat-surface/reference.test.ts` | "the near walk fades across one depth radius without exceeding the cap" |
+| Filter skinned splat radii and opacity. | `packages/3d/tests/features/splat-surface/reference.test.ts` | "skinned reference splats use filtered coverage within the 0.45 NDC cap" |
+| Check the near walk, orthographic near plane and frustum pan on both backends. | `packages/3d/tests/features/splat-surface/mixed.spec.ts` | "3D-24 and 3D-25 mixed depth, owners and one-word switch" |
 | Draw 128 joints and the unpruned 87-joint figure within one pixel in the shared figure pass. | `packages/3d/tests/journeys/bone-rows.spec.ts` | "RST-101 every vertex follows its joints on ${backend} with shared figure draw" |
 | Accept a 128-joint rig and report the limit on the 129th joint. | `packages/3d/tests/features/bone-rows/rows.test.ts` | "RST-102 both rig readers keep 128 joints and name both counts at 129" |
 | Read the same packed bone rows in GLSL and WGSL. | `packages/3d/tests/features/bone-rows/rows.test.ts` | "RST-102 both shader blocks read the same three vec4 columns per joint" |

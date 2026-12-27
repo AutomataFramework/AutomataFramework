@@ -84,6 +84,21 @@
   "@automataframework/2d/shaders": [
     "waterShader2D"
   ],
+  "@automataframework/2d/light": [
+    "GroundShadow2D",
+    "Light2D",
+    "LightModuleOptions2D",
+    "LightQuality2D",
+    "LightReport2D",
+    "TilemapOccluder2D",
+    "drawGroundShadow2D",
+    "drawLight2D",
+    "drawOccluder2D",
+    "lightModule2D",
+    "lightQualityPresets2D",
+    "lightReport2D",
+    "setLightQuality2D"
+  ],
   "@automataframework/3d": [
     "AnimationFile3D",
     "Atmosphere",

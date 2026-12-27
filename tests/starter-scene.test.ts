@@ -32,6 +32,7 @@ import {
   swapContent,
   takeReloaded,
 } from '@automataframework/core'
+import { lightModule2D } from '@automataframework/2d/light'
 import { render } from '@automataframework/3d'
 import { giveFigures, loadFigures } from '@automataframework/3d/scene'
 
@@ -82,6 +83,23 @@ const right: Inputs = [{ down: [], sticks: { move: [1, 0] } }]
 const walk = (simulation: Simulation, ticks: number) => {
   for (let tick = 0; tick < ticks; tick++) step(simulation, right)
 }
+
+async function walkHashes(extra: Module[]) {
+  const game = { ...flat, modules: [...flat.modules!, ...extra] }
+  const { plan, content } = await engineFor(game).build({ read: reader('template') })
+  using simulation = createSimulation(plan, content, { players: 1, seed: 1 })
+  const hashes = [hashState(simulation)]
+  for (let tick = 0; tick < 90; tick++) {
+    step(simulation, right)
+    hashes.push(hashState(simulation))
+  }
+  expect(simulation.shared(flatYard).get().reached).toBe(1)
+  return hashes
+}
+
+test('adding 2D lighting preserves every hash of the starter walk', async () => {
+  expect(await walkHashes([lightModule2D()])).toEqual(await walkHashes([]))
+})
 
 /** Puts what a scene file has at `from` at `to`, whatever the layout of the file. */
 const move =

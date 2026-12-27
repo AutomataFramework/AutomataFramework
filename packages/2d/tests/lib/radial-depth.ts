@@ -1,3 +1,4 @@
+import { clip, type Edge } from '../../src/light/shaders/projection.ts'
 import { unpackDepth, type RenderOwner, type ShaderSource } from '@automataframework/core/render'
 import { float, int, ivec2, screenCoordinate, textureLoad, vec4 } from 'three/tsl'
 import { BufferGeometry, Float32BufferAttribute, Mesh, PerspectiveCamera, type TextureNode } from 'three/webgpu'
@@ -5,42 +6,19 @@ import { drawScreen, withOwner, type Api } from '../../../core/tests/lib/shader-
 
 const width = 256
 const radius = 128
-type Edge = readonly [number, number, number, number]
 
-// In each face the other coordinate keeps its sign, including on the two negative axes.
-function piece([x, y, endX, endY]: Edge, face: number) {
-  const sign = face < 2 ? 1 : -1
-  const [start, side] = face % 2 ? [y * sign, x] : [x * sign, y]
-  const [end, other] = face % 2 ? [endY * sign, endX] : [endX * sign, endY]
-  let from = 0
-  let to = 1
-  for (const [a, b] of [
-    [start - 1, end - 1],
-    [start - side, end - other],
-    [start + side, end + other],
-  ] as const) {
-    if (a < 0 && b < 0) return
-    if (a < 0) from = Math.max(from, a / (a - b))
-    if (b < 0) to = Math.min(to, a / (a - b))
-  }
-  if (from >= to) return
-  function project(fraction: number) {
-    const depth = start + (end - start) * fraction
-    const place = (side + (other - side) * fraction) / depth
-    return { depth, column: ((place + 1) * width) / 2 }
-  }
-  const first = project(from),
-    last = project(to)
-  const [left, right] = first.column < last.column ? [first, last] : [last, first]
-  if (left.column === right.column) return
+function piece(edge: Edge, face: number) {
+  const bounds = clip(edge, face, width)
+  if (!bounds) return
+  const { low, high, start, end } = bounds
   // Fit each perspective view into one quarter of the middle row, retaining camera depth.
   const vertex = (column: number, depth: number, up: number) => [
     ((face + column / width) / 2 - 1) * depth,
     (up * depth) / 3,
     -depth,
   ]
-  const a = (up: number) => vertex(Math.max(0, Math.floor(left.column)), left.depth, up)
-  const b = (up: number) => vertex(Math.min(width, Math.ceil(right.column)), right.depth, up)
+  const a = (up: number) => vertex(low, start, up)
+  const b = (up: number) => vertex(high, end, up)
   return [...a(-1), ...b(-1), ...a(1), ...a(1), ...b(-1), ...b(1)]
 }
 

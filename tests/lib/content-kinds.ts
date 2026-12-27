@@ -19,6 +19,7 @@ import {
   physicsKinds2D,
   physicsKinds3D,
 } from '../../packages/physics/src/kinds.ts'
+import { lightModule2D } from '../../packages/2d/src/light/index.ts'
 import { sceneKind2D, cameras2D, path2D, tilemap2D } from '../../packages/2d/src/index.ts'
 import { extensionKind } from '../../packages/tools/src/extensions/manifest.ts'
 import { assetSettings } from '../../packages/tools/src/lib/asset-settings.ts'
@@ -53,7 +54,7 @@ export const contentKinds: Record<string, ContentKind['schema'] | ContentKind> =
   ...worldKinds,
   ...sectorsKinds,
   ...appearanceKinds,
-  scene2D: sceneKind2D({ components: physicsComponents2D }),
+  scene2D: sceneKind2D({ components: { ...physicsComponents2D, ...lightModule2D().offers?.components2D } }),
   cameras2D,
   tilemap2D,
   path2D,

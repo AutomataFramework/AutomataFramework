@@ -1,3 +1,4 @@
+import { radialMap } from '../../../src/light/reference.ts'
 import { expect, test } from '@playwright/test'
 import { openRenderPage, renderLaunchOptions, run } from '../../../../core/tests/lib/render-page.ts'
 import type * as Checks from '../../lib/radial-depth.ts'
@@ -24,6 +25,8 @@ function reference(x: number, y: number) {
 }
 
 function checkSeams({ pixels, depths }: { pixels: number[]; depths: number[] }) {
+  const edges = [-1, 1].flatMap((x) => [-1, 1].map((y) => [8 * x, 32 * y, 32 * x, 8 * y] as const))
+  const sample = radialMap(edges, 128, row)
   for (const signX of [-1, 1])
     for (const signY of [-1, 1])
       for (const extent of [18, 22])
@@ -31,6 +34,9 @@ function checkSeams({ pixels, depths }: { pixels: number[]; depths: number[] }) 
           const x = signX * (extent + offset)
           const y = signY * extent
           const { face, column, blocker, shadow } = reference(x, y)
+          const result = sample(x, y)
+          expect(result).toMatchObject({ face, column, shadow })
+          expect(result.blocker).toBeCloseTo(blocker, 8)
           expect(shadow).toBe(extent === 22)
           const pixel = ((y + 32) * 64 + x + 32) * 4
           expect(pixels.slice(pixel, pixel + 3), String([x, y])).toEqual([face, column, shadow ? 255 : 0])
@@ -61,4 +67,25 @@ for (const api of ['webgpu', 'webgl2'] as const)
     expect(result.api).toBe(api)
     checkSeams(result.seams)
     checkWall(result.wall)
+  })
+
+for (const api of ['webgpu', 'webgl2'] as const)
+  test('RL-1 scene and hand draws share one frame and respect limits on ' + api, async ({ page }) => {
+    const errors = await openRenderPage(page, new URL('../../lib/light-frame.ts', import.meta.url))
+    const results = await run<typeof import('../../lib/light-frame.ts'), 'frames'>(page, 'frames', api)
+    expect(errors).toEqual([])
+    expect(results.calls).toEqual(['before', '64x64'])
+    expect(results.reports).toEqual([
+      {
+        quality: 'low',
+        lights: 1,
+        shadowLights: 1,
+        segments: 4,
+        instances: 4,
+        groundShadows: 1,
+        lowered: [{ setting: 'torch', reason: 'maximumLights' }],
+      },
+      { quality: 'high', lights: 2, shadowLights: 2, segments: 4, instances: 8, groundShadows: 1, lowered: [] },
+      { quality: 'high', lights: 1, shadowLights: 1, segments: 0, instances: 0, groundShadows: 0, lowered: [] },
+    ])
   })

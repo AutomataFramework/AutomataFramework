@@ -1,4 +1,4 @@
-import { hostOf } from '@automataframework/core'
+import * as core from '@automataframework/core'
 import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { createLife, keepDeaths, kill } from '../../../../extensions/src/entries/life.ts'
 import {
@@ -8,7 +8,7 @@ import {
   useDoor,
   canAutosave,
 } from '../../../../extensions/src/entries/levels.ts'
-import { afterEach, beforeEach, expect, test } from 'bun:test'
+import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test'
 import {
   Events,
   type Game,
@@ -27,6 +27,7 @@ import {
   createSaves,
   cue,
   hashState,
+  hostOf,
   loadEpisode,
   loadGame,
   observe,
@@ -121,7 +122,7 @@ function sessionFor<GameState>(
     ...(more.flush && { flush: more.flush }),
     ...(more.saved && { saved: more.saved }),
     prepareLoad: more.prepareLoad,
-    keepsRounds: more.keepsRounds === true,
+    ...(more.keepsRounds !== undefined && { keepsRounds: more.keepsRounds }),
     episodes: more.episodes,
     ...(more.seats ? { seats: more.seats } : {}),
     ...(more.runEnded ? { runEnded: more.runEnded } : {}),
@@ -360,26 +361,23 @@ const playTo = (session: ReturnType<typeof round>['session']): void => {
 }
 
 test('no watch-replay button: no round is begun, nothing is noted and no Memento is made', () => {
-  const real = globalThis.structuredClone
-  let mementos = 0
-  // A spy on every copy made: a Memento is the only copy of a whole state with its tick.
-  globalThis.structuredClone = ((value: unknown, options?: StructuredSerializeOptions) => {
-    if (typeof value === 'object' && value !== null && 'state' in value && 'tick' in value) mementos += 1
-    return real(value, options)
-  }) as typeof structuredClone
+  const recordRound = spyOn(core, 'recordRound')
   try {
-    const without = round()
-    without.session.newGame()
-    playTo(without.session)
-    expect(mementos).toBe(0)
-    expect(without.session.hasReplay.get()).toBe(false)
-    expect(without.session.replay()).toBeUndefined()
+    for (const options of [{}, { keepsRounds: false }]) {
+      const { session } = round(options)
+      session.newGame()
+      playTo(session)
+      expect(recordRound).not.toHaveBeenCalled()
+      expect(session.hasReplay.get()).toBe(false)
+      expect(session.replay()).toBeUndefined()
+    }
     const kept = round({ keepsRounds: true })
     kept.session.newGame()
     playTo(kept.session)
-    expect(mementos).toBeGreaterThan(0)
+    expect(recordRound).toHaveBeenCalled()
+    expect(kept.session.replay()?.last).toBe(50)
   } finally {
-    globalThis.structuredClone = real
+    recordRound.mockRestore()
   }
 })
 

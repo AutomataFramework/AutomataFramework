@@ -4,7 +4,9 @@ The owner used a third-party AI 3D generator to create both figures. Both rigs u
 
 On 2026-12-20, McThayDT confirmed in writing:
 
-> I confirm the generator's licence permits commercial use, public redistribution in `@automataframework/base-figures`, and removing the embedded provenance block under K3.
+> I confirm the generator's licence permits commercial use, public redistribution in `@automataframework/base-3d`, and removing the embedded provenance block under K3.
+
+(A-33b renamed this package to `@automataframework/base-figures`.)
 
 Each entry in `automataBase` records `"origin": "generated"`.
 

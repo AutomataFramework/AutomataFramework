@@ -22,6 +22,9 @@ function folders(path: string) {
 }
 
 describe('primaryRoute', () => {
+  test('opens the yard for grounded shadows', () => {
+    expect(primaryRoute(['examples/yard/main.ts', 'packages/2d/src/light/draw/slots.ts'])).toBe('/yard/')
+  })
   test('shell and tools sources and their feature tests open the test game', () => {
     for (const path of [
       'packages/shell/src/start/start.ts',

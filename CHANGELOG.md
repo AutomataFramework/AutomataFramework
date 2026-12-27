@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### RL-4 - Grounded sprite shadows
+
+- Add `groundShadow2D` to a sprite, clip or group to pin its shadow to the floor. For hand drawing, call `drawGroundShadow2D` after the floor and before the figure. Overlapping shadows in one plane and order keep the stronger shade.
+- Use `groundShadowShader2D` from `@automataframework/2d/shaders` for the cutout and contact ellipse.
+
+<!-- Public API: cfda221428b24ba95e6dc1f7950c8e6ae98597245794033f59da7f656e3fe342 -->
+
 ### RL-3 - Flashlights and soft shadows
 
 - Aim a `spot` with its object. Equal inner and outer angles give a hard beam. Set `softness` on a point or spot for shadows that widen behind a blocker.

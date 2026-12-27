@@ -22,7 +22,7 @@ export async function showRoom(
   scene: Scene2D,
   images: Map<string, Promise<Blob>>,
   label: string,
-  paint: (renderer: Renderer, alternate: boolean) => void,
+  paint: (renderer: Renderer, alternate: boolean, step: number) => void,
 ) {
   const canvas = document.createElement('canvas')
   const owner = await openRenderOwner(canvas, api === 'webgl2' ? { api } : {})
@@ -38,10 +38,10 @@ export async function showRoom(
     assets: [...images.keys()].map((id) => ({ id, kind: 'image', path: id + '.png' })),
     content: [{ id: scene.id, kind: scene.kind, path: 'room.json' }],
   }
-  let alternate = false
+  let step = 0
   const { plan, content } = await createEngine()
     .add(module2D({ scene: scene.id, shading: 'lit', pixelArt: true }), lightModule2D())
-    .systems({ onDraw: [(renderer) => paint(renderer, alternate)] })
+    .systems({ onDraw: [(renderer) => paint(renderer, step % 2 === 1, step)] })
     .build({
       read: async (path) => new TextEncoder().encode(JSON.stringify(path === 'automata.json' ? manifest : scene)),
     })
@@ -54,7 +54,7 @@ export async function showRoom(
   const simulation = createSimulation(plan, content, { players: 1, seed: 8 })
   const draw = () => drawFrame(simulation, renderer)
   const toggle = () => {
-    alternate = !alternate
+    step++
     draw()
   }
   const viewport = document.createElement('meta')

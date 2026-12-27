@@ -1,6 +1,11 @@
 import { expect, type Page } from '@playwright/test'
 
-export async function fillScreen(page: Page, across: number, down: number) {
+export async function fillScreen(
+  page: Page,
+  across: number,
+  down: number,
+  inspectEdges = across !== 640 && across !== 1280,
+) {
   await page.setViewportSize({ width: across, height: down })
   await expect
     .poll(() =>
@@ -13,7 +18,7 @@ export async function fillScreen(page: Page, across: number, down: number) {
     )
     .toBe(true)
   const image = await page.screenshot({ scale: 'css' })
-  if (across !== 640 && across !== 1280) {
+  if (inspectEdges) {
     const edges = await page.evaluate(async (source) => {
       const picture = new Image()
       picture.src = 'data:image/png;base64,' + source

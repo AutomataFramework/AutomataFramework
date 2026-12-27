@@ -4,7 +4,7 @@ import { Break, Fn, If, Loop, float, int, ivec2, screenCoordinate, textureLoad, 
 import type { Node, TextureNode, UniformArrayNode } from 'three/webgpu'
 import { capacity } from './projection.ts'
 
-function fade(distance: Node<'float'>, falloff: Node<'float'>, bands: Node<'float'>) {
+export function fade(distance: Node<'float'>, falloff: Node<'float'>, bands: Node<'float'>) {
   const smooth = distance.mul(distance).oneMinus()
   const value = falloff.equal(0).select(smooth.mul(smooth), falloff.equal(1).select(distance.oneMinus(), float(1)))
   return quantize(value, bands)

@@ -12,12 +12,12 @@ import {
 } from '@automataframework/core'
 import type { Quaternion } from './matrix.ts'
 
-function perpendicular(axis: Vector3D) {
+export function perpendicular(axis: Vector3D) {
   const reference = Math.abs(axis.x) < 0.8 ? { x: 1, y: 0, z: 0 } : { x: 0, y: 1, z: 0 }
   return normalize3D(cross(axis, reference))
 }
 
-function rotation(from: Vector3D, to: Vector3D): Quaternion {
+export function rotation(from: Vector3D, to: Vector3D): Quaternion {
   if (!length3D(from) || !length3D(to)) return { x: 0, y: 0, z: 0, w: 1 }
   const start = normalize3D(from)
   const end = normalize3D(to)

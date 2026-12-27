@@ -37,19 +37,21 @@ const chain = { root: field(name, { label: 'Root' }), tip: field(name, { label: 
 const joints = field(z.array(name).min(1).readonly(), { label: 'Joints' })
 const base = { id: recordId, weight: field(share.optional(), { label: 'Weight or parameter', unit: 'share' }) }
 const type = <Name extends string>(value: Name) => field(z.literal(value), { label: 'Type' })
+const maxDegrees = field(z.number().nonnegative().optional(), { label: 'Maximum turn', unit: 'degree' })
 const modifier = z.discriminatedUnion('type', [
   z.strictObject({
     ...base,
     type: type('lookAt'),
     joint,
     target,
-    maxDegrees: field(z.number().nonnegative().optional(), { label: 'Maximum turn', unit: 'degree' }),
+    maxDegrees,
   }),
   z.strictObject({
     ...base,
     type: type('aim'),
     joint,
     target,
+    maxDegrees,
     axis3D: field(vector.optional(), { label: 'Axis', control: 'vector3D', unitless: 'Direction' }),
   }),
   z.strictObject({

@@ -8,7 +8,11 @@ import { advanceMotion, jumpMotion, motion, proceduralLayer, type MotionIntent }
 
 const at = (x: number, y: number, z: number) => ({ x, y, z })
 type ReadAsset = (path: string) => Promise<Response>
-export async function course(readAsset: ReadAsset, mode: 'pose' | 'capsule', direct?: (intent: MotionIntent) => void) {
+export async function course(
+  readAsset: ReadAsset,
+  mode: 'pose' | 'capsule',
+  direct?: (intent: MotionIntent) => core.SkeletonModifier[],
+) {
   const read = async (file: string) => (await readAsset('built/course/' + file + '.json')).json()
   const engine = await physics.loadPhysics3D()
   const built = readBuiltWorld(await read('world'), await read('colliders'))
@@ -102,9 +106,10 @@ export async function course(readAsset: ReadAsset, mode: 'pose' | 'capsule', dir
                 : target
             if (action === 'reach') intent.right.target3D = target
           }
-          direct?.(intent)
+          const modifiers = direct?.(intent)
           scene.stepFigures(simulation.entities, (entity, figure) => [
             proceduralLayer(entity, figure, ground(simulation)),
+            ...(modifiers?.length ? [scene.modifierLayer3D(simulation, entity, modifiers)] : []),
           ])
           const stride =
             mode === 'pose'

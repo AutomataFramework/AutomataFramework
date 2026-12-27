@@ -48,7 +48,7 @@ export const path3D: ContentKind<PathFile3D> = kind<PathFile3D>({
     ),
 })
 
-type Path = DeepReadonly<PathFile3D>
+export type Path = DeepReadonly<PathFile3D>
 export const lastPlace = (path: Path) => path.points.length - (path.closed ? 0 : 1)
 
 /**
@@ -73,7 +73,11 @@ export function pathPoint3D(path: Path, at: number): Vector3D {
   return { x: value('x'), y: value('y'), z: value('z') }
 }
 
-function chords(path: Path, at: number, visit: (start: Vector3D, end: Vector3D, place: number, step: number) => void) {
+export function chords(
+  path: Path,
+  at: number,
+  visit: (start: Vector3D, end: Vector3D, place: number, step: number) => void,
+) {
   const limit = clamp(at, 0, lastPlace(path))
   const step = path.curve === 'smooth' ? 1 / 16 : 1
   let start = path.points[0]!.position3D

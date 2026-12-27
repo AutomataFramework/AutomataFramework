@@ -63,7 +63,10 @@ export function check(
     const ids = new Set(one.states.map((item) => item.id))
     const problem = (path: (string | number)[], message: string) =>
       context.addIssue({ code: 'custom', path: ['layers', index, ...path], message })
-    if (!ids.has(one.start)) problem(['start'], 'Choose a state in this layer.')
+    const requireState = (id: string, path: (string | number)[]) => {
+      if (!ids.has(id)) problem(path, 'Choose a state in this layer.')
+    }
+    requireState(one.start, ['start'])
     one.states.forEach(({ speedFrom }, at) => {
       if (speedFrom && file.parameters[speedFrom] !== 'number')
         problem(['states', at, 'speedFrom'], 'Choose a number parameter.')
@@ -71,7 +74,7 @@ export function check(
     one.transitions.forEach(({ from, to, when }, at) => {
       const path = ['transitions', at]
       if (from !== '*' && !ids.has(from)) problem([...path, 'from'], 'Choose a state or *.')
-      if (!ids.has(to)) problem([...path, 'to'], 'Choose a state in this layer.')
+      requireState(to, [...path, 'to'])
       when.forEach((test, row) => {
         const type = file.parameters[test.parameter]
         if (

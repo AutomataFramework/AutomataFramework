@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### M4A.1s - Pose modifiers
+
+- Use `lookAt` and `aim` to follow a target up to `maxDegrees`. Use `boneConstraint` to copy a joint’s model-space position, rotation or scale.
+- Reach a target with `fabrikIK` or follow a path with `splineIK`. These five modifiers now affect saved poses and replay hashes.
+- Apply the same modifiers to procedural poses with `modifierLayer3D` from `@automataframework/3d/scene`.
+
+<!-- Public API: c62423daf4a86a43915e187f9232a9312f332cf039057dd67babdc261abed27e -->
+
 ### RL-2b - Lighting across 2D planes
 
 - Use `reach: 'scene'` to light other planes while keeping shadows on the lamp’s plane. Set `bands` for flat steps in the light.

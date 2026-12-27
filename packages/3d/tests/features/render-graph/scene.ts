@@ -9,7 +9,7 @@ import {
   type ShaderSource,
 } from '@automataframework/core/render'
 import { withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
-import { createRenderGraph3D, renderView3D } from '../../../src/render-graph/graph.ts'
+import { createRenderGraph3D, renderView3D } from '../../../src/render-graph/execution/graph.ts'
 import { nativeGrid } from '../../../src/vintage/settings/settings.ts'
 import type { RenderNode } from '../../../src/render-graph/types.ts'
 import { frame } from './frame.ts'

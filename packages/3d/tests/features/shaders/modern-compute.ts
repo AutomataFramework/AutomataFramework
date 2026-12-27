@@ -1,4 +1,4 @@
-import { createRenderGraph3D } from '../../../src/render-graph/graph.ts'
+import { createRenderGraph3D } from '../../../src/render-graph/execution/graph.ts'
 import { frame } from '../render-graph/frame.ts'
 import { withOwner } from '../../../../core/tests/lib/shader-fixture.ts'
 import { lightClusters } from '../../../src/shaders/modern/compute/clusters.ts'

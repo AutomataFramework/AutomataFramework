@@ -143,7 +143,7 @@ test('the active pass controls the dynamic floor, jitter and metering', () => {
   expect(film.manualEV100).toBeDefined()
 })
 
-import { shadowAtlas } from '../../../src/render-graph/modern/lighting.ts'
+import { shadowAtlas } from '../../../src/render-graph/modern/lighting/lighting.ts'
 test('Ultra keeps every shadow tile at full resolution on an 8192 pixel device', () => {
   expect(shadowAtlas(2048, 5, 8192)).toEqual({ columns: 2, size: { width: 4096, height: 6144 } })
 })

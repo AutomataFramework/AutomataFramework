@@ -1,6 +1,6 @@
 import { Fn, screenCoordinate, float, uint, vec2, vec3, vec4 } from 'three/tsl'
 import { drawGraphScreen } from '../render-graph/reference.ts'
-import { renderView3D } from '../../../src/render-graph/graph.ts'
+import { renderView3D } from '../../../src/render-graph/execution/graph.ts'
 import { frame } from '../render-graph/frame.ts'
 import { Mesh, Scene } from 'three/webgpu'
 import {

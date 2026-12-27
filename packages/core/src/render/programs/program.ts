@@ -97,8 +97,20 @@ function pictureInput(name: string, start: Texture): Input {
     },
   }
 }
-/** Creates a shader input matching its declared type. */
-export function shaderInput({ name, type, length }: ShaderInput): Input {
+export function inputLength(length: ShaderInput['length'], parameters: Required<ShaderChoice>['parameters']) {
+  if (typeof length !== 'object') return length
+  return length.base + length.each * Math.min(Number(parameters[length.parameter]), length.most)
+}
+
+/**
+ * Creates a shader input matching its declared type.
+ * @param input - Input declaration.
+ * @param parameters - Completed program parameters for a variable length.
+ */
+export function shaderInput(input: ShaderInput, parameters: Required<ShaderChoice>['parameters'] = {}): Input {
+  const { name, type } = input
+  const length = inputLength(input.length, parameters)
+  if (Number.isNaN(length)) throw RangeError(name)
   if (type === 'texture') return pictureInput(name, new DataTexture(new Uint8Array(4), 1, 1))
   if (type === 'cube') return pictureInput(name, new CubeTexture())
   if (type === 'depth') return pictureInput(name, new DepthTexture(1, 1))
@@ -146,7 +158,7 @@ export function makeProgram(
   key: string,
 ) {
   const read = source.inputs.filter(({ feature }) => !feature || choice.features.includes(feature))
-  const inputs = new Map(read.map((input) => [input.name, shaderInput(input)]))
+  const inputs = new Map(read.map((input) => [input.name, shaderInput(input, choice.parameters)]))
   const result: ShaderResult = source.build({
     choice,
     globals,

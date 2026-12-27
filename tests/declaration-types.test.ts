@@ -9,9 +9,9 @@ import { publishable } from '../scripts/publish-preview.ts'
 // Existing declaration leaks. Exact counts make a cleanup remove its allowance in the same change.
 const allowed = {
   'packages/2d/dist/renderer/cards.d.ts': 1,
-  'packages/3d/dist/shaders/modern/figures/figure.d.ts': 6,
-  'packages/3d/dist/shaders/modern/lighting/light.d.ts': 6,
-  'packages/3d/dist/shaders/modern/shadow/filter.d.ts': 6,
+  'packages/3d/dist/shaders/modern/figures/figure.d.ts': 5,
+  'packages/3d/dist/shaders/modern/lighting/light.d.ts': 5,
+  'packages/3d/dist/shaders/modern/shadow/filter.d.ts': 5,
   'packages/3d/dist/shaders/vintage/figures/figure.d.ts': 2,
   'packages/3d/dist/shaders/vintage/light/inputs.d.ts': 2,
   'packages/art/dist/pixels/core.d.ts': 4,

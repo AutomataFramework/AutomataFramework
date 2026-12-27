@@ -25,6 +25,7 @@ import {
   cameraPresets,
   cameras3D,
   pitch as pitchAngle,
+  cameraFacing3D,
   cameraFades,
   cameraComponents,
   cameraRig3D,
@@ -114,6 +115,27 @@ async function run(settings: object = {}, ...modules: Module[]) {
     .build({ read })
   return createSimulation(plan, content, { players: 1, seed: 3 })
 }
+test('the headless rig faces north then east without changing the state hash', async () => {
+  using simulation = await run()
+  const initial = hashState(simulation)
+  expect(cameraFacing3D(simulation)).toBeUndefined()
+  expect(hashState(simulation)).toBe(initial)
+  cameraRig3D(simulation, 'rig')
+  expect(cameraFacing3D(simulation)).toEqual({ position2D: { x: 0, y: 4 }, degrees: 0 })
+  useCamera3D(simulation, { shot: { position3D: point(-3, 8, 2), target3D: point(4, 1, 2) }, blendTicks: 0 })
+  step(simulation, [])
+  cameraRig3D(simulation, 'rig')
+  const saved = serialize(simulation)
+  const before = hashState(simulation)
+  const east = { position2D: { x: -3, y: 2 }, degrees: 90 }
+  expect(cameraFacing3D(simulation)).toEqual(east)
+  expect(hashState(simulation)).toBe(before)
+  using restored = await run()
+  expect(restoreState(saved, restored).ok).toBe(true)
+  expect(cameraFacing3D(restored)).toEqual(east)
+  expect(hashState(restored)).toBe(before)
+})
+
 test('a path measures the closing segment and finds the nearest place in three dimensions', () => {
   const route = { ...path, closed: true }
   expect(path3D.schema.safeParse(route).success).toBe(true)

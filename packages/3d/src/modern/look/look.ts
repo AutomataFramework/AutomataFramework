@@ -1,4 +1,4 @@
-import { lightColour } from '../../materials/light.ts'
+import { lampFrame } from '../../light/lamps.ts'
 import { filmFromLook } from '../post/grade.ts'
 import type { PlaceLamp3D, LookState } from '../../look-definition/definition.ts'
 import type { TextureSource, BuiltScene } from '../../index.ts'
@@ -26,6 +26,7 @@ export function modernState3D(initial: ModernLookOptions & { film?: ModernSettin
 } {
   const options: ModernLookOptions = {}
   const settings: ModernSettings = { splatLod: { nearPixels: 120, farPixels: 28, farStride: 5, nearScale: 1.16 } }
+  const selection = lampFrame('physical')
   let stageShadows = 0
   let lamps: ModernSettings['points']
   let defaultSun: ModernSettings['sun']
@@ -144,27 +145,15 @@ export function modernState3D(initial: ModernLookOptions & { film?: ModernSettin
     prepareLights(place: PlaceLamp3D) {
       if (options.points) settings.points = lamps = options.points.map(place)
     },
-    stageLights(lights) {
+    lampFrame: selection,
+    stageLights(lights, cards) {
       const sun = lights.find((light) => light.type === 'sun')
       if (sun) settings.sun = { ...sun, direction: sun.direction3D }
       else if (defaultSun) settings.sun = defaultSun
       else delete settings.sun
-      const points = lights.flatMap((light) =>
-        light.type === 'sun'
-          ? []
-          : [
-              {
-                position3D: light.position3D,
-                colour: [...lightColour(light, 'modern')],
-                lumens: light.lumens,
-                range: light.range,
-                shadow: !!light.shadow,
-                ...(light.lamp && { lamp: light.lamp }),
-              },
-            ],
-      )
-      const next = [...(lamps ?? options.points ?? []), ...points]
-      const count = shadows(points)
+      const { time, lessMotion } = settings.film ?? {}
+      const next = selection.select(lights, cards, lamps ?? options.points, look?.passes.lights, time, lessMotion)
+      const count = shadows(next)
       if (count !== stageShadows) rebuild()
       stageShadows = count
       settings.points = next

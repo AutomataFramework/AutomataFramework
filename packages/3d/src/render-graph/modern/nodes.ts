@@ -98,7 +98,10 @@ function ambientLight(add: Steps['add'], film: View['film'], ambientOcclusion: P
 }
 
 export function waterChoice(settings: PassSettings) {
-  return { features: settings.caustics ? ['CAUSTICS'] : [], parameters: { waves: settings.waves } }
+  return {
+    features: settings.caustics ? ['CAUSTICS'] : [],
+    parameters: { lights: settings.lights, waves: settings.waves },
+  }
 }
 function resolveImage({ add, nodes, settings, view }: Omit<Steps, 'owner'>) {
   const { film, lights } = view
@@ -121,7 +124,7 @@ function resolveImage({ add, nodes, settings, view }: Omit<Steps, 'owner'>) {
       name: 'clear-and-water',
       source: modernWater,
       output: 'water',
-      inputs: { image, film, lights: view.uniform ?? lights, depth: 'depth', shadows: 'shadows' },
+      inputs: { image, film, lights, depth: 'depth', shadows: 'shadows' },
       choice: waterChoice(settings),
     })
     const shade = water.build

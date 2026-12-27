@@ -16,11 +16,11 @@ export default defineConfig({
       ],
       use: { browserName: 'webkit' },
     },
-    {
-      name: 'webkit-3d',
+    ...['webkit-3d', 'webkit-webgl2'].map((name) => ({
+      name,
       testMatch: '**/examples-3d/world/tests/sustained.spec.ts',
       grep: /sustained play/,
-      use: { browserName: 'webkit' },
-    },
+      use: { browserName: 'webkit' as const },
+    })),
   ],
 })

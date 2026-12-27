@@ -1,6 +1,20 @@
-import { type Renderer, hasListener, listenFrom3D, normalize3D, subtract3D } from '@automataframework/core'
-import type { DrawList, FrameTargets, Shot } from '../draw/list.ts'
-import { postSolid3D } from '../render-graph/order/pass.ts'
+import {
+  type Renderer,
+  type SimulationView,
+  faceFrom,
+  hasListener,
+  listenFrom3D,
+  normalize3D,
+  subtract3D,
+} from '@automataframework/core'
+import { cameraFacing3D } from '../../camera-rig/rig.ts'
+import type { DrawList, FrameTargets, Shot } from '../../draw/list.ts'
+import { postSolid3D } from '../../render-graph/order/pass.ts'
+
+export function faceFromRig(simulation: SimulationView, renderer: Renderer) {
+  const facing = cameraFacing3D(simulation)
+  if (facing) faceFrom(renderer, facing)
+}
 
 /**
  * Aligns the audio listener with a camera shot.

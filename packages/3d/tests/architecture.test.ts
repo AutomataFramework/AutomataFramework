@@ -100,6 +100,7 @@ const drawingParts = new Set([
   'render-graph/modern',
   'filters',
   'stage/cards',
+  'stage/frame',
   'stage/pipelines',
   'primitives',
   'picking',
@@ -115,13 +116,13 @@ const shaderParts = new Set(
   files(join(source, 'shaders')).map((file) => relative(source, dirname(file)).split(sep).join('/')),
 )
 test('Modern and Vintage shaders depend only on their own layers and shared helpers', () => {
-  for (const look of looks) {
+  for (const look of [...looks, 'splat']) {
     const folder = join(source, 'shaders', look)
     for (const file of files(folder))
       for (const name of imports(file)) {
         if (!name.startsWith('.')) continue
         const target = relative(join(source, 'shaders'), resolve(dirname(file), name)).split(sep)[0]!
-        expect([look, 'shared'], file + ' imports ' + name).toContain(target)
+        expect([look, 'shared', 'splat'], file + ' imports ' + name).toContain(target)
       }
   }
 })
@@ -129,6 +130,8 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
   expect([...sceneParts, ...bakeParts, ...drawingParts, ...lookParts, ...shaderParts].toSorted()).toEqual(
     layers.toSorted(),
   )
+  // The shared lamp adapter packs shader rows. The rest of light stays portable.
+  const lampAdapter = join(source, 'light/lamps.ts')
   const portable = new Set(
     [
       'draw/figure',
@@ -144,7 +147,8 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
   for (const file of files(source)) {
     const part = domain(file)
     const look = looks.find((entry) => part === entry || part === entry + '.ts')
-    const scene = portable.has(file) || file === join(source, 'scene.ts') || sceneParts.has(part)
+    const scene =
+      portable.has(file) || file === join(source, 'scene.ts') || (sceneParts.has(part) && file !== lampAdapter)
     const bake = file === join(source, 'bake.ts') || bakeParts.has(part)
     if (scene || bake)
       expect(read(file).replace("z.enum(['open', 'step', 'door', 'window', 'partition'])", '')).not.toMatch(
@@ -155,7 +159,7 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
         const path = resolve(dirname(file), name)
         const target = domain(path)
         if (look) {
-          const entry = ['stage', 'module', 'figure-draw', 'sprites'].includes(target)
+          const entry = ['stage', 'module', 'figure-draw', 'sprites', 'light'].includes(target)
             ? relative(source, path).split(sep).join('/')
             : target
           expect(
@@ -172,6 +176,7 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
               'sprites/batch.ts',
               'figure-draw/render/geometry.ts',
               'look-definition',
+              'light/lamps.ts',
               'figure-draw/render/shared.ts',
             ],
             file + ' imports ' + name,
@@ -180,7 +185,7 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
         }
         expect(
           portable.has(path) ||
-            sceneParts.has(target) ||
+            (sceneParts.has(target) && (path !== lampAdapter || (!scene && !bake))) ||
             (bake && bakeParts.has(target)) ||
             (!scene && !bake && (target === 'shaders' || drawingParts.has(target))),
           file + ' imports ' + name,
@@ -235,7 +240,8 @@ test('CAM-3 and BFY-16 light areas and camera calculations have no platform trig
     (path) => cameraParts.has(domain(path)) && path !== join(source, 'cameras/camera.ts'),
   )) {
     const code = read(file)
-    if (file !== join(source, 'cameras/angles.ts'))
+    if (file === join(source, 'light/lamps.ts')) expect(code).toContain('sine(phase)')
+    else if (file !== join(source, 'cameras/angles.ts'))
       expect(
         imports(file).includes('@automataframework/core') && /\b(?:sine|cosine|angleOf|arcCosine)\b/.test(code),
       ).toBe(false)

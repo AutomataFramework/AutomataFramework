@@ -1,3 +1,4 @@
+import { lampRows } from '../../shared/lamps.ts'
 import { lightLength, pointLimit } from '../frame/layout.ts'
 import { modernLightSlots } from '../frame/slots.ts'
 import {
@@ -18,13 +19,18 @@ import {
   vec2,
   vec4,
 } from 'three/tsl'
-import type { ShaderContext, ShaderInput } from '@automataframework/core/render'
+import type { ShaderContext, ShaderInput, ShaderParameter } from '@automataframework/core/render'
 import type { Node, TextureNode } from 'three/webgpu'
 import { rows, type Pair, type Scalar, type Triple } from '../../shared/records.ts'
 import { imageAt } from '../frame/frame.ts'
 
+export const lightLimit: readonly ShaderParameter[] = [{ name: 'lights', type: 'u32', default: 4 }] as const
 export const shadowInputs: readonly ShaderInput[] = [
-  { name: 'lights', type: 'vec4', length: lightLength(pointLimit) },
+  {
+    name: 'lights',
+    type: 'vec4',
+    length: { parameter: 'lights', base: lightLength(0), each: lampRows, most: pointLimit },
+  },
   { name: 'shadows', type: 'depth' },
 ] as const
 export const shadowData = (input: ShaderContext['input'], orthographic = false) => ({

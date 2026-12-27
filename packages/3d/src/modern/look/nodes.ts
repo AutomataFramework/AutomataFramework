@@ -101,7 +101,6 @@ export function physicalNodes(
     {
       film,
       lights: lighting.data,
-      uniform: lighting.uniform,
       shadowViews,
       surfaces,
       transparent,
@@ -178,7 +177,7 @@ export function physicalNodes(
       stencilMesh(mesh, surface.stencil)
       const bindings: Record<string, import('@automataframework/core/render').InputValue> = {
         ...inputs,
-        lights: lighting.uniform,
+        lights: lighting.data,
         film,
         shadows: owner.targets.get('shadows'),
         ...(passes.clusteredLights && { grid: owner.targets.get('grid') }),

@@ -111,7 +111,7 @@ export const splats = (api: Api) =>
       tint: [1, 1, 0.5],
       light: [0, 0, -1, 0.25],
       surface: [1, 0],
-      pixel: [1.5 / width, 1.5 / height],
+      splatSettings: [1, 1.5 / width, 1.5 / height, 0.1],
     }
     // A flat disc, a quarter of the picture wide in the middle of the left half.
     const numbers = {

@@ -36,7 +36,7 @@ import { commands3D } from '../draw/commands.ts'
 import { frameDraws3D, type FrameDraws } from '../figure-draw/frame.ts'
 import { drawing3D } from '../draw/draw.ts'
 import type { BuiltScene } from '../draw/list.ts'
-import { frameHooks3D, listenFromShot, type FrameHooks } from './listener.ts'
+import { frameHooks3D, listenFromShot, type FrameHooks } from './frame/listener.ts'
 import { selectLook3D } from './pipelines/select.ts'
 import { definitionOf, plainLook, type LookDefinition, type LookState } from '../look-definition/definition.ts'
 import type { RenderNode, NodeTrace } from '../render-graph/types.ts'
@@ -240,6 +240,7 @@ export async function openSurface3D(
   const cards = stageView(renderer, pipelines)
   const lowered = () => [
     ...pipelines.lowered(),
+    ...(pipelines.state()?.lampFrame?.lowered ?? []),
     ...graph.trace().flatMap(({ node, reason }) => (reason ? [{ pass: node, from: true, to: false, reason }] : [])),
   ]
   Object.assign(stage, {
@@ -364,6 +365,7 @@ export async function openSurface3D(
       view = shown.view
       const override = cards.prepare() ?? stage.projection?.(drawing.shot, size, view)
       const shot = override?.shot ?? drawing.shot
+      cards.stageLights(shot.target3D)
       const camera = matricesForShot(shot, size, view)
       matrix = override ? { ...camera, toPicture: override.matrix, projection: override.projection } : camera
       const lens = matrix.projection

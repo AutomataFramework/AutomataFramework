@@ -1,3 +1,4 @@
+import { lampRows } from '../../shared/lamps.ts'
 import { contactLimit, contactRows, floatsPerRow, lens, uniformRow } from '../../shared/layout.ts'
 
 export const filmLayout = {
@@ -51,9 +52,8 @@ export const lightOffset = {
   ambientStrength: lightRows.eye.w,
 } as const
 export const cascadeRows = 4
-export const pointRows = 2
-export const pointLimit = 256
-export const contactStart = (limit: number) => lightRows.points.index + limit * pointRows
+export const pointLimit = 240
+export const contactStart = (limit: number) => lightRows.points.index + Math.min(limit, pointLimit) * lampRows
 export const lightLength = (limit: number) => contactStart(limit) + contactLimit * contactRows
-export const pointOffset = (index: number) => lightRows.points.x + index * pointRows * floatsPerRow
+export const pointOffset = (index: number) => lightRows.points.x + index * lampRows * floatsPerRow
 export const cascadeOffset = (index: number) => lightRows.cascades.x + index * cascadeRows * floatsPerRow

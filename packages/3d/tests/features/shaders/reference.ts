@@ -1,6 +1,6 @@
 // The shared functions of the 3D shaders in plain TypeScript, written from the WGSL and the GLSL of `surfaces/` and
 // `built-scene/`. A test compares each TSL function with them. Every case is a list of numbers, four for each vector.
-import { cross, dot, normalize3D } from '@automataframework/core'
+import { clamp, cross, dot, normalize3D } from '@automataframework/core'
 
 /** Numbers from -1 to 1 that are equal in every run. */
 function sequence(seed: number) {
@@ -18,7 +18,6 @@ const unit = (next: () => number) => {
 }
 const list = (count: number, make: (index: number) => Numbers) =>
   Array.from({ length: count }, (_, index) => make(index))
-const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value))
 const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
 
 /** Pixel. */
@@ -75,22 +74,24 @@ export const ellipses = {
   }),
   expected(given: Numbers, webgl2: boolean) {
     const [x, y, z, w] = given as [number, number, number, number]
-    const seen = w > 0.12 && z >= (webgl2 ? -w : 0) && Math.max(Math.abs(x), Math.abs(y)) <= 1.35 * w
-    const [across, down] = [clamp(x / w, -1.35, 1.35), clamp(y / w, -1.35, 1.35)]
+    const seen = w > 0.12 && z >= (webgl2 ? -w : 0) && Math.max(Math.abs(x), Math.abs(y)) <= 1.45 * w
+    const [across, down] = [clamp(x / w, -1, 1), clamp(y / w, -1, 1)]
     const slopes = [4, 8, 12].map(
       (at) => [given[at]! - across * given[at + 3]!, given[at + 1]! - down * given[at + 3]!] as const,
     )
-    const cap = (0.35 * w) / extent
+    const cap = 0.45 * w
     const pixel = [16, 17].map((at) => Math.min(given[at]! * w, cap))
     const sum = (value: (slope: readonly [number, number]) => number) =>
       slopes.reduce((total, slope) => total + value(slope), 0)
     const [xx, yy, xy] = [sum(([left]) => left ** 2), sum(([, top]) => top ** 2), sum(([left, top]) => left * top)]
     const largest = 0.5 * (xx + yy + Math.hypot(xx - yy, 2 * xy))
     const gain = clamp((cap ** 2 - Math.max(...pixel) ** 2) / Math.max(largest, 1e-20), 0, 1)
-    const variance = [Math.max(xx * gain, pixel[0]! ** 2), Math.max(yy * gain, pixel[1]! ** 2)] as const
+    const variance = [xx * gain + pixel[0]! ** 2, yy * gain + pixel[1]! ** 2] as const
     const first = Math.sqrt(variance[0])
     const shear = (xy * gain) / Math.max(first, 1e-8)
-    return [Number(seen), ...slopes[0]!, first, shear, Math.sqrt(Math.max(0, variance[1] - shear ** 2))]
+    const k = Math.sqrt(clamp((gain ** 2 * (xx * yy - xy ** 2)) / (variance[0] * variance[1] - (xy * gain) ** 2)))
+    const fade = clamp((w - 0.12) / Math.max(1e-6, extent * Math.hypot(given[7]!, given[11]!, given[15]!)))
+    return [Number(seen), ...slopes[0]!, first, shear, Math.sqrt(Math.max(0, variance[1] - shear ** 2)), k, fade]
   },
 }
 /** Three axes, of which each is the shortest in turn, two are equal in some and one is nothing in some. */
@@ -128,7 +129,10 @@ export const axes = {
 /** Opacity and a place in the quad. */
 export const covers = {
   cases: list(200, () => [(random() + 1) / 2, random() * extent, random() * extent, 0]),
-  expected: ([opacity, x, y]: Numbers) => [Number(opacity! * Math.exp(-0.5 * (x! ** 2 + y! ** 2)) >= 0.5)],
+  expected: ([opacity, x, y]: Numbers) => {
+    const t = clamp(2 * (x! ** 2 + y! ** 2) - 1)
+    return [opacity! * (1 - t * t * (3 - 2 * t))]
+  },
 }
 /** A clip position. */
 export const depths = {

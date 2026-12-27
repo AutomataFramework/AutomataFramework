@@ -7,6 +7,7 @@ import {
   shotStack,
   ticksFromSeconds,
   type Entity,
+  type Facing,
   type HandBack,
   type Json,
   type ShotStack,
@@ -134,6 +135,16 @@ export function cameraRig3D(simulation: Simulation, settings: string, query: Wor
   rig.tick = tick
   rig.current = { id: settings, mode: goal.mode, pose }
   return rig.current
+}
+
+/**
+ * Reads the last resolved rig pose without drawing a frame. Negative z is north and positive x is east.
+ * @param simulation - Run or view holding the camera rig.
+ */
+export function cameraFacing3D(simulation: Simulation | SimulationView): Facing | undefined {
+  const pose = simulation.shared(cameraState3D).state.current?.pose
+  if (!pose) return
+  return { position2D: { x: pose.position3D.x, y: pose.position3D.z }, degrees: pose.yaw }
 }
 
 /**

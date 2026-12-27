@@ -8,7 +8,22 @@
 - Animate `light2D` from a sequence or add seeded flicker. Less motion halves the flicker and less flashing holds the component steady.
 - Use `radialBlocker` from `@automataframework/core/render` to measure the distance to a shadow edge in output pixels.
 
-<!-- Public API: f6aabb08bd0f016ad1c0019221093f74f4ca76f2bef0f83de48ab8d2e1064665 -->
+<!-- Public API: d49a1e0271ac2feda4b1edc25ba9754eff2ef1d96217e0f9d44e55c9dc322640 -->
+
+### M4A.0d - One lamp for both looks
+
+- For a sun, set `lux` to the old `retro.strength` times 100000. For a local light use `lumens` equal to the old strength times 1000 and `range` equal to the old radius. The light schema rejects `retro`.
+- Create look-owned lights with `lantern` from either look. Both accept the same `PointLight`, with separate `power.retro` and `power.physical`. Both rank by distance before limiting the count and report cuts through `lowered()`. Physical lighting now follows flicker and draws up to 240 lamps.
+- Size a shader array from a numeric program parameter with `ShaderInput.length`. The length is `base + each * min(value, most)`.
+
+<!-- Public API: 4793dbd8db94939cfc90ae0333f63a855712135cce9fa48ba1ab05c17b8f24fe -->
+
+### M4A.4a - Camera facing without a renderer
+
+- Read the resolved ground position and heading with `cameraFacing3D` or `cameraFacing2D`. The 2D rig faces north. In 3D, north is negative z and east is positive x.
+- Supply a view's `Facing` with `faceFrom`. The 3D stage does this from the rig. Read it once with `takeFacing` or the shell's `host.facing()`. Saves and replay hashes stay unchanged.
+
+<!-- Public API: 06d4854ba1d21201e5cd8d3768ec0f28c231b7ee78399bd803e7b6379d20343d -->
 
 ### M4A.1s - Pose modifiers
 

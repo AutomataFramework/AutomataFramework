@@ -1,3 +1,4 @@
+import { nodeFolder } from '../packages/tools/src/lib/node-folder.ts'
 import { automataBase } from '../packages/base-figures/src/index.ts'
 import { expect, test } from 'bun:test'
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs'
@@ -120,9 +121,11 @@ test('a 256-colour list works loose or in a palette file with the same order', (
     expect(resolvePalette('sky.json', [], () => input)).toEqual(colours)
 })
 
-test('listed clothes and hair bake exactly like the inline recipe', () => {
+test('listed clothes and hair bake exactly like the inline recipe', async () => {
   const root = mkdtempSync(join(tmpdir(), 'wardrobe-'))
   try {
+    const project = nodeFolder(root)
+    const supplied = nodeFolder('packages/base-figures')
     const inline = defaultAppearance(automataBase[0].id)
     const garments = inline.outfit.map(({ layer: _layer, ...garment }) => garment)
     const outfit = { format: 2, id: 'coat', kind: 'outfit3D', garments }
@@ -147,16 +150,16 @@ test('listed clothes and hair bake exactly like the inline recipe', () => {
       ['outfit3D', true],
       ['palette', true],
     ])
-    expect(validateAppearance(withPalette, 'keeper.json', root).ok).toBe(true)
-    const checked = validateAppearance(recipe, 'keeper.json', root)
+    expect((await validateAppearance(withPalette, 'keeper.json', project)).ok).toBe(true)
+    const checked = await validateAppearance(recipe, 'keeper.json', project)
     if (!checked.ok) throw Error(JSON.stringify(checked.problems))
     expect(checked.value).toEqual(inline)
-    const original = authorFigure(inline.base, inline)
-    const shared = authorFigure(inline.base, asFile, root)
+    const original = await authorFigure(inline.base, inline, { project, supplied })
+    const shared = await authorFigure(inline.base, asFile, { project, supplied })
     if (!original.ok || !shared.ok) throw Error('Could not bake both recipes')
     expect(Buffer.from(original.value.bytes).equals(shared.value.bytes)).toBe(true)
     writeFileSync(join(root, 'part-0.json'), JSON.stringify({ ...outfit, id: 'other' }))
-    expect(validateAppearance(recipe, 'keeper.json', root)).toMatchObject({
+    expect(await validateAppearance(recipe, 'keeper.json', project)).toMatchObject({
       ok: false,
       problems: [{ path: ['outfit'] }],
     })

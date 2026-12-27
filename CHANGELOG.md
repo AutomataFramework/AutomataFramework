@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### M4A.1d - Author characters in a browser
+
+- Pass `{ project, supplied }` as `FigureFiles` to `authorFigure`, `checkTemplates` and `checkAuthored`. Await their results. The folders hold public game files and supplied base figures respectively.
+- Await `validateAppearance(input, file, project)` and `appearanceKindsFor(project, content)` to resolve shared resources. Pass a prepared model with its template to `shapeBody`. The six command names and their output stay the same.
+
+<!-- Public API: 9370dd68b93a677b65676710d78221c83011d1c29bccda922b3998aefee2227a -->
+
 ### M4A.1b - Bake 3D models in a browser
 
 - Import `@automataframework/3d/bake` in a browser to decode PNGs and bake models. `packGlb` now takes and returns a `Uint8Array`. Use `joinBytes` to combine byte ranges.

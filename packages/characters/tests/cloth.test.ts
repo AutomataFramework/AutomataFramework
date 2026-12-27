@@ -1,3 +1,4 @@
+import { files } from './files.ts'
 import { automataBase } from '@automataframework/base-figures'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
@@ -24,8 +25,8 @@ function checked<Value>(result: Result<Value>) {
 const read = (path: string) => readFileSync(new URL(path, import.meta.url))
 const options = { count: 20000, seed: 1, density: { face: 4, hands: 3 }, names: { names: 'humanoid' as const } }
 const recipe = appearance(JSON.parse(read('../../examples-3d/figure/public/content/keeper.json').toString()))
-function prepareOutfit() {
-  const { bytes } = checked(authorFigure(recipe.base, recipe))
+async function prepareOutfit() {
+  const { bytes } = checked(await authorFigure(recipe.base, recipe, files))
   const source = checked(readGlb('keeper.glb', bytes))
   const rig = checked(readRig(source, 'keeper.glb', boneNames('own')))
   const particles: SecondaryNode[] = JSON.parse(
@@ -42,9 +43,8 @@ function prepareOutfit() {
   })
   return { source, bytes, motion, rows, particles, rig }
 }
-let cached: ReturnType<typeof prepareOutfit> | undefined
+const value = await prepareOutfit()
 function outfit() {
-  const value = (cached ??= prepareOutfit())
   value.motion.reset()
   return value
 }
@@ -192,11 +192,11 @@ test('RST-118 one visit per node and rest on load, seek and reset', { timeout: 6
     )
   }
 })
-test('RST-118 a 129th node names the hair setting to lower', { timeout: 60000 }, () => {
+test('RST-118 a 129th node names the hair setting to lower', { timeout: 60000 }, async () => {
   const { particles } = outfit()
   const full = structuredClone(recipe)
   full.hair.locks += (128 - particles.length) / 2
-  const bytes = Buffer.from(checked(authorFigure(full.base, full)).bytes)
+  const bytes = Buffer.from(checked(await authorFigure(full.base, full, files)).bytes)
   assert.equal(JSON.parse(bytes.toString('utf8', 20, 20 + bytes.readUInt32LE(12))).extras.automataCloth.length, 128)
   full.hair.pieces = [
     {
@@ -210,7 +210,7 @@ test('RST-118 a 129th node names the hair setting to lower', { timeout: 60000 },
       ],
     },
   ]
-  const result = authorFigure(full.base, full)
+  const result = await authorFigure(full.base, full, files)
   assert.ok(!result.ok)
   assert.equal(result.problems[0]!.message, 'Lower hair locks to stay within 128 secondary nodes.')
 })

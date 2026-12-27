@@ -7,7 +7,8 @@ import { skin, fold, displace, yaw } from './poses.ts'
 import { walker } from './walk.ts'
 
 for (const id of ['keeper', 'watchman']) {
-  const { recipe, bytes, names, layers } = authored(
+  // oxlint-disable-next-line no-await-in-loop -- keep one set of fitted layers in memory at a time.
+  const { recipe, bytes, names, layers } = await authored(
     new URL('../../examples-3d/figure/public/content/' + id + '.json', import.meta.url),
   )
   const body = layers.find(({ layer }) => layer === 0)!

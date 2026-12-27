@@ -1,3 +1,4 @@
+import { files } from './files.ts'
 import { expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { automataBase } from '@automataframework/base-figures'
@@ -87,9 +88,10 @@ test('a third template wears the existing outfit and hair, walks and bakes bound
   expect(report.problems).toEqual([])
   expect(report.measured.faceLandmarks.front).toBeGreaterThan(template.faceLandmarks!.front)
   const recipe = appearance(JSON.parse(read('../examples-3d/figure/public/content/keeper.json').toString()))
-  const authored = authorFigure(
+  const authored = await authorFigure(
     { id: third.id, template: third, bytes: body },
     { ...recipe, base: third.id, skin: '#cc9988' },
+    files,
   )
   if (!authored.ok) throw Error(authored.problems[0]!.message)
   const mesh = authored.value.bytes

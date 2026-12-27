@@ -1,7 +1,7 @@
-import { suppliedTemplate } from './files.ts'
+import boy from '@automataframework/base-figures/templates/automata-boy.json' with { type: 'json' }
+import girl from '@automataframework/base-figures/templates/automata-girl.json' with { type: 'json' }
 import { z } from 'zod'
 import { contentValue, envelope, field, kind } from '@automataframework/core'
-import { automataBase } from '@automataframework/base-figures'
 import { humanJoints, type BoneMap, type HumanBone } from '@automataframework/3d/scene'
 import { id } from './outfit.ts'
 
@@ -83,7 +83,7 @@ export const baseFigureTemplate = kind({
  * @param name - Bundled template ID.
  */
 export function defaultTemplate(name: string): BaseFigureTemplate {
-  const entry = automataBase.find((item) => item.id === name)
+  const entry = [boy, girl].find((item) => item.id === name)
   if (!entry) throw Error('List a baseFigureTemplate3D file for "' + name + '" in automata.json.')
-  return contentValue(baseFigureTemplate, suppliedTemplate(entry.template))
+  return contentValue(baseFigureTemplate, entry)
 }

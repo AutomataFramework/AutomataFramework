@@ -2,6 +2,7 @@ import { test, expect } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { automataBase } from '@automataframework/base-figures'
+import { files as figureFiles } from './files.ts'
 import { createAssetServer } from '@automataframework/core'
 import { defaultAppearance } from '../src/recipe/schema.ts'
 import { loadCharacter } from '../src/index.ts'
@@ -28,7 +29,7 @@ test('one character loads its rig, clips, separate outfit, hair and sockets', as
     manifest: { assets: Object.keys(files).map((key) => ({ id: key, path: key + '.json', kind: 'json' })) },
     read: async (path) =>
       path === asset.id
-        ? readFileSync(join(base, asset.path))
+        ? figureFiles.supplied.read(asset.path)
         : new TextEncoder().encode(JSON.stringify(files[path.slice(0, -5)])),
   })
   try {

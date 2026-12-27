@@ -1,3 +1,4 @@
+import { shapeBody } from './files.ts'
 import { automataBase } from '@automataframework/base-figures'
 import { readRgba } from '@automataframework/3d/bake'
 import { createHash } from 'node:crypto'
@@ -13,7 +14,6 @@ import {
   stitchGarment,
   drapeGarment,
   buildOutfit,
-  shapeBody,
   shapeFace,
   defaultAppearance,
 } from '../src/author.ts'

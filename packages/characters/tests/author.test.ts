@@ -1,3 +1,4 @@
+import { files } from './files.ts'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createHash } from 'node:crypto'
@@ -44,19 +45,20 @@ function collapsed({ positions, indices }: { positions: ArrayLike<number>; indic
   )
 }
 for (const [id, fingerprint] of Object.entries(fingerprints)) {
-  test('RST-37 and RST-44 ' + id + ' compiles deterministically and follows ten poses', { timeout: 60000 }, () => {
+  const title = 'RST-37 and RST-44 ' + id + ' compiles deterministically and follows ten poses'
+  test(title, { timeout: 60000 }, async () => {
     const path = new URL('../../examples-3d/figure/public/content/' + id + '.json', import.meta.url)
     const recipe = appearance(JSON.parse(readFileSync(path, 'utf8')))
     const bytes = readFileSync(new URL('../../base-figures/models/' + recipe.base + '.glb', import.meta.url))
-    const figure = checked(authorFigure({ id: recipe.base, bytes }, recipe))
-    const again = checked(authorFigure(recipe.base, recipe))
+    const figure = checked(await authorFigure({ id: recipe.base, bytes }, recipe, files))
+    const again = checked(await authorFigure(recipe.base, recipe, files))
     assert.deepEqual(again.layerLeaks, figure.layerLeaks)
     assert.ok(figure.layerLeaks.some((leak) => leak.source === 'mesh' && leak.pose !== 'rest'))
     assert.equal(hash(again.bytes), fingerprint)
     assert.equal(hash(figure.bytes), fingerprint)
     assert.deepEqual(authorRecord(figure.bytes), again.record)
     assert.deepEqual(authorRecord(figure), figure.record)
-    assert.equal(authorFigure({ id: recipe.base, bytes: figure.bytes }, recipe).ok, false)
+    assert.equal((await authorFigure({ id: recipe.base, bytes: figure.bytes }, recipe, files)).ok, false)
     const model = checked(readGlb(id, figure.bytes))
     const mesh = model.meshes[0]!
     const source = Buffer.from(figure.bytes)

@@ -1,3 +1,4 @@
+import { files } from './files.ts'
 import { readFileSync } from 'node:fs'
 import { cross, dot, normalize3D, subtract3D, type Vector3D } from '@automataframework/core'
 import { readGlb, readSkin } from '@automataframework/3d/scene'
@@ -13,9 +14,9 @@ export type Layer = {
   cloth?: { joints: ArrayLike<number>; weights: ArrayLike<number> } | undefined
 }
 /** Author the figure in a recipe file and read every layer back with its joint weights. */
-export function authored(path: URL) {
+export async function authored(path: URL) {
   const recipe = appearance(JSON.parse(readFileSync(path, 'utf8')))
-  const result = authorFigure(recipe.base, recipe)
+  const result = await authorFigure(recipe.base, recipe, files)
   if (!result.ok) throw Error(result.problems[0]!.message)
   const { bytes } = result.value
   const model = readGlb(recipe.id, bytes)

@@ -9,7 +9,7 @@ import {
 import { Mesh, MeshBasicNodeMaterial, PlaneGeometry, Scene, type Node } from 'three/webgpu'
 import { vec4 } from 'three/tsl'
 import { module3D, render, plainLook, camera, drawBox, setGlobalUniform, type RenderNode } from '../../../src/index.ts'
-import { createRenderGraph3D } from '../../../src/render-graph/graph.ts'
+import { createRenderGraph3D } from '../../../src/render-graph/execution/graph.ts'
 import { frame } from './frame.ts'
 import { manifest } from '../../lib/blockout/game.ts'
 import clay from '../../../../../docs/examples/blue-clay.json' with { type: 'json' }

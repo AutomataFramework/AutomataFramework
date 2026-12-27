@@ -5,7 +5,7 @@ import { gaussianBlur } from 'three/addons/tsl/display/GaussianBlurNode.js'
 import { traa } from 'three/addons/tsl/display/TRAANode.js'
 import { bloom } from 'three/addons/tsl/display/BloomNode.js'
 import type { RenderNode } from '../types.ts'
-import type { Screen } from '../screen.ts'
+import type { Screen } from '../passes/screen.ts'
 
 /** Each row still materializes its own picture. Internal library draws count towards that row. */
 export function candidate(screen: Pick<Screen, 'name' | 'output' | 'inputs'>, levels: number): RenderNode {

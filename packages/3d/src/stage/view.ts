@@ -4,12 +4,12 @@ import { qualityPresets } from '../appearance/passes.ts'
 import { passNotes3D } from '../look/notes.ts'
 import { screenFilters } from '../filters/nodes.ts'
 import { nativeColour, nativeScreen, readPhysical } from '../render-graph/geometry/read.ts'
-import { afterSolid } from '../render-graph/scene.ts'
-import { fadedObjects } from '../render-graph/fade.ts'
+import { afterSolid } from '../render-graph/passes/scene.ts'
+import { fadedObjects } from '../render-graph/passes/fade.ts'
 import { unpackOwner, unpackDepth, type RenderOwner } from '@automataframework/core/render'
 import { NodeMaterial, QuadMesh } from 'three/webgpu'
 import { texture } from 'three/tsl'
-import { buildGraph } from '../render-graph/graph.ts'
+import { buildGraph } from '../render-graph/execution/graph.ts'
 import type { RenderNode, FrameView3D } from '../render-graph/types.ts'
 import type { FrameTargets, DrawList, Shot } from '../draw/list.ts'
 import type { FrameHooks } from './listener.ts'
@@ -84,7 +84,7 @@ export function graphView(
     const width = Math.max(1, Math.round(across * scale)),
       height = Math.max(1, Math.round(down * scale))
     const enabled = settings.filters.filter((entry) => entry.on && entry.name !== 'grade')
-    const scene = JSON.stringify([look.name, passes, settings.hybridScreen, selection.deband(), state?.revision?.()])
+    const scene = JSON.stringify([look.name, passes, selection.deband(), state?.revision?.()])
     const next = [
       orthographic,
       materialStencil,

@@ -16,8 +16,9 @@ const at = (x: number, y: number, z: number) => ({ x, y, z })
 async function start() {
   const query = new URLSearchParams(location.search)
   const skies = ['day', 'dusk', 'night', 'rain', 'fog'] as const
-  let sky = Math.max(0, skies.indexOf(query.get('atmosphere') as (typeof skies)[number]))
-  const flags = ['', 'edges', 'crt', 'surface'].map((key, i) => query.get(key) === ['', '1', '1', 'splat'][i])
+  let sky = core.clamp(skies.indexOf(query.get('atmosphere') as (typeof skies)[number]), 0, skies.length - 1)
+  let edges = query.get('edges') === '1'
+  let splat = query.get('surface') === 'splat'
   const figures = ['watchman-figure', 'keeper-figure']
   const feet = [at(3.4, 0, 3.58), at(4.58, 0, 3.82)]
 
@@ -44,11 +45,11 @@ async function start() {
   const settings = scene.cameras3D().look
   const speed = { x: 0, y: 0 }
   let [yaw, pitch] = [0, 0]
-  function select(index: number) {
-    if (index === 0) sky = (sky + 1) % skies.length
-    if (index === 4) yaw = pitch = speed.x = speed.y = 0
-    if (index > 0 && index < 4) flags[index] = !flags[index]
-    if (index <= 0 && controls.active() !== 'plain')
+  function select(action = 'style') {
+    if (action === 'atmosphere') sky = (sky + 1) % skies.length
+    if (action === 'edges') edges = !edges
+    if (action === 'surface') splat = !splat
+    if ((action === 'style' || action === 'atmosphere') && controls.active() !== 'plain')
       stage.setLook3D({
         atmosphere:
           controls.active() === 'vintage'
@@ -58,7 +59,7 @@ async function start() {
               : skies[sky]!,
       })
     controls.vintage!.update(lighting(sky))
-    if (controls.active() === 'vintage') stage.setLook3D({ edges: !!flags[1], hybridScreen: !!flags[2] })
+    if (controls.active() === 'vintage') stage.setLook3D({ edges })
   }
   function lighting(index: number): Partial<VintageSettings> {
     const atmosphere = skies[index]!
@@ -72,9 +73,8 @@ async function start() {
     }
   }
   function status() {
-    const effects = !shortLandscape() && controls.active() === 'vintage' ? flags.slice(1, 3) : []
-    const surface = flags[3] ? 'splat' : 'mesh'
-    const suffix = ['Edges', 'Crt'].filter((_, i) => effects[i]).join('')
+    const surface = splat ? 'splat' : 'mesh'
+    const suffix = !shortLandscape() && controls.active() === 'vintage' && edges ? 'Edges' : ''
     const { textures } = stage.look3D()
     return { textures, look: controls.active(), sky: skies[sky]!, surface: surface + suffix }
   }
@@ -94,17 +94,17 @@ async function start() {
         onTick: [
           (simulation) => {
             const state = simulation.state
-            if (controls.toggle(simulation)) select(-1)
+            if (controls.toggle(simulation)) select()
             if (controls.active() !== 'plain' && core.wasPressed(simulation, 'textures'))
               stage.setLook3D({ textures: stage.look3D().textures === 'source' ? 'palette' : 'source' })
-            for (const [i, action] of ['atmosphere', 'edges', 'crt', 'surface'].entries())
-              if (core.wasPressed(simulation, action)) select(i)
+            for (const action of ['atmosphere', 'edges', 'surface'])
+              if (core.wasPressed(simulation, action)) select(action)
             const turns = scene.lookTurns(speed, scene.readLook(simulation), settings, core.secondsFromTicks(1))
             for (const turn of Object.values(turns)) {
               yaw += (turn.x * Math.PI) / 180
               pitch = core.clamp(pitch + (turn.y * Math.PI) / 180, -0.47, 0.32)
             }
-            if (core.wasPressed(simulation, 'recenter')) select(4)
+            if (core.wasPressed(simulation, 'recenter')) yaw = pitch = speed.x = speed.y = 0
             tick = core.gameTick(state)
           },
         ],
@@ -124,7 +124,7 @@ async function start() {
             const poses = [...simulation.query(scene.pose)]
             for (const [i, id] of figures.entries())
               if (!background || i)
-                studio.drawFigure(renderer, id + (live && flags[3] ? '-splat' : ''), poses[i]!.get(scene.pose)!, {
+                studio.drawFigure(renderer, id + (live && splat ? '-splat' : ''), poses[i]!.get(scene.pose)!, {
                   owner: 60001 + i,
                 })
           },
@@ -169,7 +169,7 @@ async function start() {
         Object.assign(tools, { inspect })
         stage = view
         controls.connect(stage)
-        select(-1)
+        select()
         if (query.get('textures') === 'palette') stage.setLook3D({ textures: 'palette' })
         stage.hudValues = status
       }),

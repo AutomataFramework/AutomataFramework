@@ -104,7 +104,7 @@ number of R1 to R5-6 changes.
 | M4A.1 | The roadmap's, and not specified here. It adds the solvers for the modifiers after `twoBoneIK`, and `retarget` through two bone maps. Phase 8 below builds on it |
 | M4B.0 | The Phase 1 baseline, taken with `automata measure` on the devices at hand. A device nobody has is written "not measured" (K17). The budget notes of K20 read this baseline |
 | R5-10 to R5-16 | Modern Phases 2 to 8. The roadmap calls them M4B.1 to M4B.7, in the same order |
-| M5.0 | The owner's first npm publish of the 3D packages. The hybrid screen is out of this repository before it |
+| M5.0 | The owner's first npm publish of the 3D packages. The display mask is out of this repository before it |
 
 The roadmap's other M4A units, M4A.2 to M4A.4, are not specified here either.
 
@@ -114,8 +114,8 @@ M4A.0 adds no feature that a player sees. It adds no setting, no preset and no t
 has made those by Gate A. It does three things and nothing else:
 
 1. It deletes the four Gate A shims that the refactor's `tests/gate-a-shims.test.ts` lists:
-   `Material3D.retro`, `Material3D.physical`, `Light3D.retro`, and `LookSettings3D.hybridScreen` with the
-   hybrid screen behind it and the hybrid CRT and LCD part of `reconstruction/shaders.ts`.
+   `Material3D.retro`, `Material3D.physical`, `Light3D.retro`, and the retired display field of `LookSettings3D` with the
+   display mask behind it and the combined CRT and LCD part of `reconstruction/shaders.ts`.
 2. It deletes both procedural texture generators, Vintage's and Modern's, and gives every preset one set of
    shared, real, cleared texture files.
 3. It goes through the mixes of settings that the flat file allows, and the owner approves target pictures
@@ -127,7 +127,7 @@ folders before Gate A. So M4A.0's checks name symbols, shader features and behav
 
 | Thing | At Gate A | After M4A.0 |
 |---|---|---|
-| Look settings | `LookSettings3D` is one flat file of the kind `look3D` (A-24a). Its settings are `preset`, `lighting`, `atmosphere`, `textures`, `textureFilter`, `edges`, `toneMap`, `filters` and `passes`, the four optional fields `gridLines?: number`, `jitter?: boolean`, `ditherFades?: boolean` and `splatSky?: number`, and the shim `hybridScreen`. `gridLines` is the count of lines along the short side of the picture on which the scene is drawn: `gridLines: 360` in the `vintage` preset, and left out in `modern`, which draws at the size of the canvas. `jitter: false` holds the camera still under temporal anti-aliasing. `ditherFades` fades a thing through an ordered pattern of whole pixels in place of blending. `splatSky` is the share of the sky's light that a splat figure takes, from 0 to 1. None of the four is a shim. `bark` names single draws, so it is no field of the file: it is `bark?: boolean` in `Placement3D` (for `drawModel3D` and shape draws) and `FigureOptions3D`. `preset` is a label that nothing reads. `lighting` picks the node that draws the light, and every other field is free of that choice. No field is refused because of another, which ends the refusal of K30 of the companion and of RST-112. Only the `vintage` and `modern` presets at the four levels are approved pictures | The same type without `hybridScreen`. `gridLines`, `jitter`, `ditherFades` and `splatSky` stay, and so does `bark` in `Placement3D` and `FigureOptions3D`. The unit goes through the mixes of settings, and the owner approves target pictures for them (K24). No field, preset or rule is added |
+| Look settings | `LookSettings3D` is one flat file of the kind `look3D` (A-24a). Its settings are `preset`, `lighting`, `atmosphere`, `textures`, `textureFilter`, `edges`, `toneMap`, `filters` and `passes`, the four optional fields `gridLines?: number`, `jitter?: boolean`, `ditherFades?: boolean` and `splatSky?: number`, and the optional display mask shim. `gridLines` is the count of lines along the short side of the picture on which the scene is drawn: `gridLines: 360` in the `vintage` preset, and left out in `modern`, which draws at the size of the canvas. `jitter: false` holds the camera still under temporal anti-aliasing. `ditherFades` fades a thing through an ordered pattern of whole pixels in place of blending. `splatSky` is the share of the sky's light that a splat figure takes, from 0 to 1. None of the four is a shim. `bark` names single draws, so it is no field of the file: it is `bark?: boolean` in `Placement3D` (for `drawModel3D` and shape draws) and `FigureOptions3D`. `preset` is a label that nothing reads. `lighting` picks the node that draws the light, and every other field is free of that choice. No field is refused because of another, which ends the refusal of K30 of the companion and of RST-112. Only the `vintage` and `modern` presets at the four levels are approved pictures | The same type without the optional display mask. `gridLines`, `jitter`, `ditherFades` and `splatSky` stay, and so does `bark` in `Placement3D` and `FigureOptions3D`. The unit goes through the mixes of settings, and the owner approves target pictures for them (K24). No field, preset or rule is added |
 | Pass settings and 3D quality | `passes` holds one `PassSettings3D` for each of `low`, `medium`, `high` and `ultra`. `qualityPresets3D` holds the four starting presets, with the numbers of today's tiers (A-24a). `PassSettings3D` has 21 lines: `shadowCascades`, `shadowReach`, `localShadows`, `shadowSize`, `shadowTaps`, `lights`, `clusteredLights`, `skyCubeSize`, `lightFieldCoefficients`, `ambientOcclusion`, `specularOcclusion`, `bloom`, `antiAliasing`, `hdr`, `refraction`, `caustics`, `waves`, `exposure`, `pixelRatio`, `resolutionScale` and `minimumScale`. Each line is changed alone (A-24b). `pixelRatio?: number` is the one optional line. `qualityPresets3D` leaves it out at all four levels, and so do the files of `vintage` and `modern`, and the count stays 21. Where a look sets the cell, it takes the place of the shell's cap. The `vintage` file writes `bloom: 1` at each level, and no `pixelRatio`. `reflections` and `motionBlur` are names kept for later lines, and no file may use them yet. `modernTiers3D` keeps only its ten budgets, and `effectQuality3D` is deleted (A-24b) | No change. `reflections` becomes a line in R5-11, which is M4B.2, and `motionBlur` in R5-15, which is M4B.6, each with the pass that reads it |
 | Backends | WebGPU and WebGL2 are a capability bound, never a look or a mode (A-24b). `fit` of a look sets each line that the device cannot run to the value that it can. The file keeps its value. `Render3D.lowered` and `LookPort.lowered` list each line with its reason, and nothing throws. On WebGL2 the physical light has the programs of the `low` column and no others. So there `fit` of `modernLook3D()` sets each line that differs from the `low` value of `qualityPresets3D` to that value, whether the file asks for more or for less, and gives A4 of the refactor as the reason. `shadowReach` shows that "more" is not the test: `medium` holds 8 and `low` holds 16, so `shadowReach` becomes 16 on WebGL2, which is what its one cascade covers. In the same way `shadowSize` becomes 1024, `skyCubeSize` becomes 64, and `clusteredLights` goes off, so the compute pass `light-clusters` leaves the graph. Three lines are kept as the file has them, because they are sizes and no program depends on them: `pixelRatio`, `resolutionScale` and `minimumScale`. WebGL2 turns on no extension (K16, RST-85) | No change. Both backends and the automatic fallback stay |
 | 2D light quality | A lit 2D scene reads the `passes` of its `look3D`, with `qualityPresets3D` as the start. Decision A17 of the refactor withdrew the separate table of 2D presets before it was code (A-25c) | No change |
@@ -135,7 +135,7 @@ folders before Gate A. So M4A.0's checks name symbols, shader features and behav
 | Atmosphere | `Atmosphere3D` is one file for both lights (A-24a). It holds `time`, `sky` with `top`, `horizon` and `ground`, `fog` with `colour`, `density`, `height` and `falloff`, `rain`, `wind`, `sun`, `meter`, `gains`, `figureRim` and `grade`. It also holds the optional `daylight`, `knee`, `emissiveReflection`, `lowSun`, `lightKey` and `ambientStrength?: number`, which the retro light reads. `ambientStrength` says how strong the light of the sky and of the baked light field is for the retro light, and it is 1 when left out. It is not the `ambient` of a sun, which is the share of the sky for the physical light. None of those six is a shim. `meter` is the lux that sets the exposure at every value of the `exposure` line but `off` | No change. The unit deletes none of the six optional fields |
 | Lights | `Light3D` is one type in physical units (A-24): `lumens` and `range` for a point, a spot and an area light, and `lux` for a sun. Any light may carry `linearColour?: LinearColour3D`, `shadow?: boolean`, `flicker?: { amount: number; speed: number; seed?: number }` and `lamp`, which is `exterior` or `interior`. A spot carries `cone: { inner: number; outer: number }`. The two are the cosines of its half-angles, as `innerCos` and `outerCos` of today's retro light are, so `inner` is the larger number. A sun may carry `kelvin`, `ambient`, `sunKey` and `shadowRadius`. `sunKey` is the sun key of the baked light field, and it overrides `atmosphere.lightKey` when set. `shadowRadius` is the half-width in metres of the orthographic sun shadow map around the focus, and it defaults to 8 in the retro light. None of those eight optional fields is a shim. The shim is `retro?: { strength: number; radius?: number }`, which keeps the numbers of today's Vintage lights. The schema asks for `radius` on a point, a spot and an area light and takes none on a sun, whose reach is `shadowRadius` | The `retro` block is deleted from the type and, in the file's version step, from every file. The documented conversion from `lumens` and `range` is the only way. The eight optional fields stay, and a cone stays two cosines |
 | Material textures | `Material3D` is one type (A-24) with two shims. Beside `colour` and `emissive` it carries `linearColour?: LinearColour3D`, the exact three numbers of the colour, and `emissiveStrength?: number`, which is 1 when left out. Neither is a shim. `retro` is a partial `RetroMaterial3D`. It holds `texture`, the name of the picture that Vintage makes for itself in a shader, in `material-shaders/material.ts` today, with `shine`, `tint` and `linearTint?: LinearColour3D`, the exact three numbers of `tint`. The 22 stock files carry their colour in the top-level `linearColour` and write no `tint` and no `linearTint`. That pair stays the retro override, for a file whose own colour is not the one that the retro light was approved with. `physical` is a partial `PhysicalMaterial3D`. It holds `directOnly: boolean`, `calibration: boolean` and `baked: string`. It holds the four numbers that Modern keeps apart for a material: `albedo?: LinearColour3D`, `emission?: number`, `roughness?: number` and `normalStrength?: number`. `emission` is one number and no colour, because its shader takes one. It holds the tile that Modern makes for itself, in `material-settings/tiles.ts` today, as `tile?: string` and `referenceRoughness?: number` | Both blocks and both generators are deleted. `linearColour` and `emissiveStrength` stay. Every material reads one set of prepared texture files under every preset. A shader feature is on when the material carries the map or the value that needs it. What a look needs beyond that, it works out from the material and the pass settings |
-| Hybrid screen | `LookSettings3D.hybridScreen` is the fourth shim, off by default. Behind it are the hybrid screen and the hybrid CRT and LCD part of `reconstruction/shaders.ts`. The rest of that file is Vintage's display stage | The setting and the hybrid code are removed from this repository. Vintage's display stage stays. Only the generic `crtFilter` and `lcdFilter` and the `ScreenFilter` seam stay public |
+| Display mask | The retired display field of `LookSettings3D` is the fourth shim, off by default. Behind it are the display mask and the combined CRT and LCD part of `reconstruction/shaders.ts`. The rest of that file is Vintage's display stage | The setting and the display mask code are removed from this repository. Vintage's display stage stays. Only the generic `crtFilter` and `lcdFilter` and the `ScreenFilter` seam stay public |
 
 **Rules that already hold at Gate A.** The refactor makes them, and M4A.0 changes none.
 
@@ -249,13 +249,13 @@ folders before Gate A. So M4A.0's checks name symbols, shader features and behav
 - **A player's controls wait on a mockup.** A game sets overrides in its files and in its code. A settings row
   that lets a player change one pass setting needs a mockup approved at real device sizes first (K14).
 
-**The hybrid screen leaves this repository.** M4A.0 deletes the `hybridScreen` setting, the hybrid screen
-behind it, the hybrid CRT and LCD part of `reconstruction/shaders.ts` and the half of RST-26 that tests
+**The display mask leaves this repository.** M4A.0 deletes the optional display mask setting, the display mask
+behind it, the combined CRT and LCD part of `reconstruction/shaders.ts` and the half of RST-26 that tests
 them. The rest of that shader file is Vintage's display stage. It is not touched, and it keeps its bilinear
 scaling and its soft bloom. The unit merges before M5.0, so the first published 3D package never holds the
-hybrid code. What stays public is generic and MIT: `crtFilter` and `lcdFilter`, written from signal
+display mask code. What stays public is generic and MIT: `crtFilter` and `lcdFilter`, written from signal
 equations and off by default, on the `ScreenFilter` seam, over 2D and 3D pictures. The refactor's unit A-25
-builds and tests them. A custom hybrid CRT and LCD reconstruction is a private `ScreenFilter`, kept in a
+builds and tests them. A custom combined CRT and LCD reconstruction is a private `ScreenFilter`, kept in a
 private package outside this repository. The roadmap's M4B.8 shows, outside this repository, that it plugs
 in through the public seams alone. This repository holds none of its code, names, settings or pictures,
 and no public test depends on it.
@@ -290,7 +290,7 @@ path, because the refactor has moved and renamed every file of `main` by Gate A.
 - **M4A.0-5.** Node and browser: a recorded play gives the same hash at every tick under both look presets,
   under each quality preset and under ten sets of overrides drawn from a committed seed.
 - **M4A.0-6.** Node: after the version step no content file holds a `retro` or `physical` block of a
-  material, a `retro` block of a light or a `hybridScreen` setting. Running the step a second time changes
+  material, a `retro` block of a light or an optional display mask setting. Running the step a second time changes
   no byte. The shim test holds an empty list and fails on a planted block. A light that had a `retro` block
   draws through the documented conversion from `lumens` and `range`.
 - **M4A.0-7.** Node and browser: the refactor's tests of a lit 2D scene against plain TypeScript, and of the
@@ -301,14 +301,14 @@ path, because the refactor has moved and renamed every file of `main` by Gate A.
   optional `seed`, and `lamp` stay on a light. `cone` stays on a spot, as two cosines. `kelvin`, `ambient`,
   `sunKey` and `shadowRadius` stay on a sun. The snapshot of `Material3D` differs by its `retro` and
   `physical` blocks alone, and `linearColour` and `emissiveStrength` stay. The snapshot of
-  `LookSettings3D` differs by `hybridScreen` alone, and `gridLines`, `jitter`, `ditherFades` and
+  `LookSettings3D` differs by the optional display mask alone, and `gridLines`, `jitter`, `ditherFades` and
   `splatSky` stay. `bark` stays in `Placement3D` and `FigureOptions3D`. The snapshot of `PassSettings3D` is equal, with its
   21 lines, of which `pixelRatio` alone is optional.
 - **M4A.0-9.** Node and browser: no export, type, schema field or content file under `packages/` holds the
-  name `hybridScreen`. The composed text of every Vintage program holds none of the hybrid CRT and LCD
+  name the optional display mask. The composed text of every Vintage program holds none of the combined CRT and LCD
   functions, which the unit's description lists by name, and it still holds the display stage's own.
   Vintage still draws that stage: its bilinear scaling and its soft bloom give the frames approved for the
-  unit, and what stands of RST-26 without the hybrid screen passes. `crtFilter` and `lcdFilter` pass their
+  unit, and what stands of RST-26 without the display mask passes. `crtFilter` and `lcdFilter` pass their
   own tests with no edit. The private names check passes on the unit.
 - **M4A.0-10.** Owner: the gate shows `/looks/` and `/modern/` beside the approved target pictures on a phone,
   a tablet and a computer, with the pictures of the mixes and the list of shared textures and their
@@ -334,7 +334,7 @@ M4A.0 replaces the rest after it.
 | RST-48, RST-54 and the tier table: exact sets and caps for each tier | Phase 1 as built | From A-24a and A-24b, before Gate A: they hold for each preset of `qualityPresets3D` with no override, and `modernTiers3D` keeps its ten budgets. The table's pixel-ratio cap is the one row that no preset holds: `pixelRatio` is an optional line that every preset leaves out, so the shell's cap sizes the canvas. A game that overrides a line owns its frame time |
 | `effectQuality3D`, and the half of `modernTiers3D` that says which pass a tier may run | Phase 1 as built | From A-24a and A-24b, before Gate A: the 21 lines of `PassSettings3D`. `effectQuality3D` is deleted with its test case, because no renderer reads it |
 | RST-53, and the fallback order in the rules for tile-based renderers: it ends at Vintage | Phase 1 as built | It ends at the `vintage` preset, where the build holds that look |
-| RST-26, RST-60, R2-6, K24 and the `hybrid-screen` part: the optional hybrid screen | R2-6 as built, until M4A.0 merges | From M4A.0: removed from this repository, with the hybrid CRT and LCD part of `reconstruction/shaders.ts`. `crtFilter` and `lcdFilter` are the public CRT and LCD, tested under A-25 of the refactor. Less motion reaches them through each filter's `safe` values |
+| RST-26, RST-60, R2-6, K24 and the `screen` part: the optional display mask | R2-6 as built, until M4A.0 merges | From M4A.0: removed from this repository, with the combined CRT and LCD part of `reconstruction/shaders.ts`. `crtFilter` and `lcdFilter` are the public CRT and LCD, tested under A-25 of the refactor. Less motion reaches them through each filter's `safe` values |
 | Look A's materials row, and Modern's `material-settings` tiles: procedural materials | R2-4 and R5-1 as built, through Gate A | From M4A.0: both generators and the `Material3D.retro` and `Material3D.physical` blocks are deleted. Every material reads one set of prepared, cleared texture files |
 | Vintage lights in `strength` and `radius` | R2-4 as built, and through Gate A in the `Light3D.retro` block | From M4A.0: the block is deleted. The documented conversion from `lumens` and `range` is the only way |
 
@@ -596,7 +596,7 @@ no reference code is copied: every part below is written fresh against this repo
 | The surface compiler | Floors and ceilings triangulate, walls split at openings into upper, lower and middle spans, and every surface gets a material and UVs in metres | Layer 1's surfaces |
 | The vertex-light baker | Sixteen fixed rays in two rings give one sky-visibility byte a vertex, camera-free and deterministic, bound to the scene by a hash | Vintage's baked light, extended with irradiance probes |
 | The anatomy compiler | A blueprint language (`let`, `if`, `repeat`, `forEach`, `use`, and primitives such as beveled box, frame, panel with hole, lathe, tube, louvre bank and fasteners) compiles to batched mesh groups, and an audit refuses coplanar and overlapping faces | Layer 2's kits, blueprints and audit |
-| The reference renderer | Procedural materials, sky-visibility light, up to 32 point lights, a baked sun shadow map with contact pools, day, dusk, night, rain and fog, a 64-colour palette applied after lighting on the native grid, and a hybrid screen reconstruction | the Vintage look, with the palette and the screen reconstruction kept as options that are off by default |
+| The reference renderer | Procedural materials, sky-visibility light, up to 32 point lights, a baked sun shadow map with contact pools, day, dusk, night, rain and fog, a 64-colour palette applied after lighting on the native grid, and a display mask reconstruction | the Vintage look, with the palette and the screen reconstruction kept as options that are off by default |
 | The character authoring compiler | A version 1 `Appearance` JSON with `body`, `face`, `garment` and `hair`, limits for every control, strict validation with no silent clamp, and a provenance record of source and recipe hashes | the recipe and the compiler's contract |
 | The independent 60 Hz player | A motion intent solved into a pose each tick, foot planting, two-bone limbs, XPBD cloth after the pose, two-actor scenes, scripted ensembles and a speech channel of ticks and mouth values | the procedural runtime |
 | The headless inspection tools | Native frames rendered without a window, with colour counts and palette membership measured | `automata inspect` |
@@ -630,7 +630,7 @@ preview route or in an example again (RST-71).
 | M2 E5: a JPEG texture is refused | A baseline JPEG is decoded by the framework's own decoder (K4). WebP and progressive JPEG go through the pinned platform decode (K21) |
 | M2-8: figures named `automata-base-female` and `automata-base-male`, with clips | `automata-girl` and `automata-boy`, with no clips: R1-5 |
 | M6: retro and modern lighting mixed in one picture by area | The look decides the whole frame. An area may carry a lighting for each look |
-| M6-5 modern lighting with four lamps, M6-6 the grade and the retro screen | Modern Mode's clustered lights and post chain; Vintage's atmosphere with its grade, and its optional hybrid screen |
+| M6-5 modern lighting with four lamps, M6-6 the grade and the retro screen | Modern Mode's clustered lights and post chain; Vintage's atmosphere with its grade, and its optional display mask |
 | M6's `lighting` switch in the sample, a recorded input | The look toggle, a presentation setting that is never recorded |
 | M6-19 the final figures in Lantern Yard | R5-7, which rebuilds the whole game |
 | M1's `automataLook3D` and M6-4's flat retro light as what examples show | `vintageLook3D`. The old look stays for the tests that pin it and is deleted when its last caller moves (R5-8) |
@@ -1411,7 +1411,7 @@ each splat from its normal and sets its scale and density by level of detail, in
 **Amended 2026-12-22.** This section records the two-pipeline design that R1 to R5-6 built, and it
 stands for that work. The framework refactor puts both looks on one render graph as starting presets of one
 flat `LookSettings3D`, and makes the quality tiers starting presets. It does so before Gate A, with every
-frame equal. M4A.0 then deletes the four shims and both texture generators, and takes the hybrid screen out
+frame equal. M4A.0 then deletes the four shims and both texture generators, and takes the display mask out
 of this repository. [What M4A.0 supersedes](#what-m4a0-supersedes) lists each rule below that is replaced,
 and from when.
 
@@ -1482,7 +1482,7 @@ account(bytes: number): void
 
 A realistic PS2- and PSP-era retro look, on a native grid, replacing the flat M1 and M6-4 look in every example.
 By default it draws true, naturalistic colour with bilinear filtering. The hard pixel look is three options, each
-off by default: the silhouette edge, the colour palette pass and the hybrid screen.
+off by default: the silhouette edge, the colour palette pass and the display mask.
 
 | Stage | What it does |
 |---|---|
@@ -1498,8 +1498,8 @@ off by default: the silhouette edge, the colour palette pass and the hybrid scre
 | Texture filtering | bilinear, with mipmaps. A prepared picture is pre-filtered to the grid's texel density and sampled from the mip that matches one texel a pixel, so textures do not shimmer |
 | Silhouette edge (`edges`, default `false`) | off, no outline is drawn, so a realistic figure reads cleanly with no hard pixel line round it. A game may turn it on: where the `r16uint` owner target changes from a figure to anything else, the figure's one-pixel edge is darkened one step, a palette step when the palette is on. It is read from the owner target and costs no pass |
 | Colour palette pass (`palette`, default `'off'`) | `palette` is `'off'`, `'resurrect64'` or a game's own list of colours. On, every surface and frame colour is converted to Resurrect 64, or to the game's palette, after lighting on the native grid with an ordered dither. The dither table is anchored to the native grid and to the surface's own texels, never to the screen position of a moving thing, so a still camera gives a still picture and a walking figure does not crawl |
-| Display | the native frame is scaled to the display with bilinear filtering and a soft additive bloom with halation, as a PS2 picture had. With `palette` on and `hybridScreen` off, it is scaled by crisp whole-number nearest pixels and nothing is blended, so every display pixel keeps an exact palette colour |
-| Hybrid screen (`hybridScreen`, default `false`) | an optional CRT and LCD reconstruction from the native frame to the display: scanline and mask structure, crisp at whole multiples. Its mean colour stays within 4 of 255 of the same frame with it off |
+| Display | the native frame is scaled to the display with bilinear filtering and a soft additive bloom with halation, as a PS2 picture had. With `palette` on and the optional display mask off, it is scaled by crisp whole-number nearest pixels and nothing is blended, so every display pixel keeps an exact palette colour |
+| Display mask (default `false`) | an optional CRT and LCD reconstruction from the native frame to the display: scanline and mask structure, crisp at whole multiples. Its mean colour stays within 4 of 255 of the same frame with it off |
 
 Vintage costs three passes: the sun's shadow, the native scene, and the display stage, which holds the scaling,
 the bloom and, when it is on, the reconstruction. It runs the same at every quality tier and on both backends,
@@ -1951,7 +1951,7 @@ it.
 
 | Part | Budget | Holds |
 |---|---|---|
-| `settings` | 150 | the atmosphere presets with their grades, and the look's settings: `edges`, `palette` and `hybridScreen`, each off by default |
+| `settings` | 150 | the atmosphere presets with their grades, and the look's settings: `edges`, `palette` and the optional display mask, each off by default |
 | `material-shaders` | 250 | the procedural material chunk with `glow`, in WGSL and GLSL |
 | `geometry` | 250 | packing built surfaces and anatomy with their light |
 | `point-lights` | 250 | choosing 32, their uniforms, flicker |
@@ -1964,7 +1964,7 @@ it.
 | `transparency` | 150 | glass and clear things, sorted far to near, depth tested and not written |
 | `edges` | 120 | the optional silhouette edge, read from the owner target; off by default |
 | `palette` | 150 | the optional palette pass: Resurrect 64 or a game's own palette, and the dither anchored to the native grid; off by default |
-| `hybrid-screen` | 250 | the display stage: bilinear scaling with the soft bloom and halation, crisp whole-number pixels under a palette, and the optional CRT and LCD reconstruction |
+| `screen` | 250 | the display stage: bilinear scaling with the soft bloom and halation, crisp whole-number pixels under a palette, and the optional CRT and LCD reconstruction |
 | `pipeline` | 250 | the frame's order and targets |
 | `look` | 150 | `vintageLook3D` |
 | `rest` | 60 | the entry |
@@ -2118,7 +2118,7 @@ budget. R3-7 still joins the layers: one build order, light that sees anatomy an
 | R2-3 | R2-2 | sky visibility, bent normals, the path trace, probes; `light-field`; `environment light` |
 | R2-4 | R1-9, and the owner (K24) | Vintage's materials with `glow`, geometry, scene and figure shaders, glass and filtered textures, on the native grid |
 | R2-5 | R2-3, R2-4 | Vintage's point lights, the sun's shadow and contact pools |
-| R2-6 | R2-5, R2-7, R1-6 | Vintage's atmosphere and grade, the display stage with its soft bloom, and the three options that are off by default: the silhouette edge, the palette pass with its anchored dither and the hybrid screen; `vintageLook3D`; stands up the live `/looks/` example (`packages/examples-3d/looks`, 120 lines or fewer) on one built scene, so this unit and every later `vintage-3d` pull request link `/looks/` first, with no marker sending them to `/figure/` |
+| R2-6 | R2-5, R2-7, R1-6 | Vintage's atmosphere and grade, the display stage with its soft bloom, and the three options that are off by default: the silhouette edge, the palette pass with its anchored dither and the display mask; `vintageLook3D`; stands up the live `/looks/` example (`packages/examples-3d/looks`, 120 lines or fewer) on one built scene, so this unit and every later `vintage-3d` pull request link `/looks/` first, with no marker sending them to `/figure/` |
 | R2-7 | R2-2, R2-3 | `environment build`, the manifest with relative paths and the made-file checks; `public/built/` ignored and built in the preview build inside its time budget; the Playwright `globalSetup` and its test bake profile |
 | R2-8 | R2-6, R2-7, R1-7 | inspection works on a built plan in Vintage |
 | R2-9 | R2-8, R1-6 | stands up the `/sectors/` example, finishes `/looks/` for the gate and retires the old `/3d/` and `/beautify/` fixtures |
@@ -2171,7 +2171,7 @@ budget. R3-7 still joins the layers: one build order, light that sees anatomy an
 | R5-8 | R5-7 | every old fixture route, M1's flat look as an example look and its callers removed; the feature map updated |
 | R5-9 | R5-7, and the owner (K17) | the Phase 1 measurement on a real iPhone Pro Max and a real iPhone SE; the `measure-on-a-phone` skill |
 | **Gate R5, Phase 1** | R5-8, R5-9 | the owner plays Lantern Yard in both looks and sees the measurements |
-| M4A.0 | Gate A of the [framework refactor](2026-12-22-framework-architectural-refactor-design.md), and the owner (new target pictures and texture clearance) | Added on 2026-12-22. It deletes the four Gate A shims, which are `Material3D.retro`, `Material3D.physical`, `Light3D.retro`, and `LookSettings3D.hybridScreen` with the hybrid CRT and LCD part of `reconstruction/shaders.ts`. It deletes both procedural texture generators for shared prepared textures. The owner approves target pictures for both presets and for the mixes of settings (K24). The flat settings and every preset are the refactor's, landed before Gate A. It merges before M5.0. [M4A.0](#m4a0-one-renderer-presets-only) holds it |
+| M4A.0 | Gate A of the [framework refactor](2026-12-22-framework-architectural-refactor-design.md), and the owner (new target pictures and texture clearance) | Added on 2026-12-22. It deletes the four Gate A shims, which are `Material3D.retro`, `Material3D.physical`, `Light3D.retro`, and the retired display field of `LookSettings3D` with the combined CRT and LCD part of `reconstruction/shaders.ts`. It deletes both procedural texture generators for shared prepared textures. The owner approves target pictures for both presets and for the mixes of settings (K24). The flat settings and every preset are the refactor's, landed before Gate A. It merges before M5.0. [M4A.0](#m4a0-one-renderer-presets-only) holds it |
 | R5-10 | After the [framework refactor](2026-12-22-framework-architectural-refactor-design.md) and owner approval at Gate A. The owner’s 2026-12-22 decision removes Lantern Yard (R5-7) and Gate R5, Phase 1 as prerequisites for Modern Phases 2–8 (R5-10–R5-16). The owner still confirms each phase’s budget (K20) and reviews its measurements at a separate gate. The 2026-12-22 amendment adds M4A.0 as a prerequisite. | Phase 2: atmosphere and weather, with localized `FogVolume` shapes and custom volumetric fog shaders |
 | R5-11 | R5-10 | Phase 3: reflections and real-time global illumination, with floating-point `.hdr` and `.exr` environment maps filtered at run time for split-sum image-based light, bicubic lightmap filtering and tinted baked shadows |
 | R5-12 | R5-11 | Phase 4: geometry at scale and foliage. **After Gate A (2026-12-22):** without distant billboarding at run time. The owner excluded impostor card swaps at a distance |
@@ -2276,10 +2276,10 @@ marked both, software WebGPU. Browser tests read targets as numbers; none takes 
   within 2 pixels, and it moves when the sun key changes.
 - **RST-25.** Browser: each of `day`, `dusk`, `night`, `rain` and `fog` changes the frame's mean value and hue
   in the direction a committed table says, and `rain` darkens the floor.
-- **RST-26.** Browser: with `hybridScreen` off and `palette` on, each native pixel is a whole block of display
+- **RST-26.** Browser: with the optional display mask off and `palette` on, each native pixel is a whole block of display
   pixels, scaled by crisp whole-number nearest pixels, and every display pixel is a palette colour. With
-  `hybridScreen` on, the picture's mean colour is within 4 of 255 of the same frame with it off.
-  **After Gate A (2026-12-22).** M4A.0 takes `hybridScreen` and the hybrid CRT and LCD part of the
+  the optional display mask on, the picture's mean colour is within 4 of 255 of the same frame with it off.
+  **After Gate A (2026-12-22).** M4A.0 takes the optional display mask and the combined CRT and LCD part of the
   reconstruction shaders out of this repository before M5.0, and this criterion's second sentence goes with
   them. Vintage's display stage stays. The public `crtFilter` and `lcdFilter` are tested under A-25 of the
   framework refactor.
@@ -2416,8 +2416,8 @@ marked both, software WebGPU. Browser tests read targets as numbers; none takes 
   test for each. It updates the phase's pass-count tables and RST-48's lists before the phase opens. Each
   measurement is taken on a quality preset with no override.
 - **RST-60.** Browser: with Less motion on, motion blur, flare and screen shake are off under Modern and the
-  hybrid screen's flicker is off under Vintage.
-  **After Gate A (2026-12-22).** The hybrid screen clause goes with M4A.0. From R5-15, chromatic aberration
+  display mask's flicker is off under Vintage.
+  **After Gate A (2026-12-22).** The display mask clause goes with M4A.0. From R5-15, chromatic aberration
   is off with Less motion on, whatever its setting says.
 - **RST-61.** Browser: a sound behind a wall is quieter and duller than the same sound in the open; a sector's
   reverb tail is longer in a larger room; a footstep on wood and on stone picks different sounds. Every sound
@@ -2677,7 +2677,7 @@ binds only what Automata writes. That includes the lines of RST-23, RST-50 and R
 - The framework generates no model, picture or sound from a prompt. It briefs, prepares and checks.
 - No private file, palette, catalog, effect or name from the reference toolkits is read or carried over, and no
   reference code is copied. The private names check runs on every unit.
-- After M4A.0 this repository holds no hybrid CRT and LCD reconstruction. A custom one is a private
+- After M4A.0 this repository holds no combined CRT and LCD reconstruction. A custom one is a private
   `ScreenFilter` in a private package outside this repository. Only the generic `crtFilter` and `lcdFilter`
   and the `ScreenFilter` seam are public, and no public test, example or picture depends on the private one.
 - The additions of 2026-12-22 name no engine, editor or vendor. A name in code font is the framework

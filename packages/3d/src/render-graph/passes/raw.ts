@@ -1,7 +1,7 @@
 import { OrthographicCamera } from 'three/webgpu'
 import type { RenderOwner } from '@automataframework/core/render'
-import { batchPass } from '../figure-draw/render/pass.ts'
-import type { FrameView3D } from './types.ts'
+import { batchPass } from '../../figure-draw/render/pass.ts'
+import type { FrameView3D } from '../types.ts'
 
 export function displayPass(owner: RenderOwner) {
   const { targets, renderer } = owner

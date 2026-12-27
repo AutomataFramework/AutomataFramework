@@ -18,9 +18,12 @@ declare global {
 test.use({
   launchOptions: chromium3DLaunchOptions(),
 })
-type Options = Partial<
-  Pick<VintageSettings, 'edges' | 'hybridScreen' | 'grade' | 'lessMotion' | 'bloom' | 'pointLights'>
-> & { atmosphere?: string; timeSeconds?: number; offset?: number; wide?: boolean }
+type Options = Partial<Pick<VintageSettings, 'edges' | 'grade' | 'lessMotion' | 'bloom' | 'pointLights'>> & {
+  atmosphere?: string
+  timeSeconds?: number
+  offset?: number
+  wide?: boolean
+}
 async function session(context: BrowserContext, kind: string) {
   const { open, owners } = await courtyard(context)
   const page = await open(kind)
@@ -197,7 +200,7 @@ function parity(a: Frame, b: Frame) {
   if (process.env.VINTAGE_SHOTS) console.log(differences)
   return Object.values(differences).reduce((sum, count) => sum + count, 0)
 }
-test('RST-22, RST-26, RST-89 true colour, silhouettes and hybrid display on both backends', async ({ context }) => {
+test('RST-22, RST-26, RST-89 true colour, silhouettes and bilinear scaling on both backends', async ({ context }) => {
   async function check(kind: string) {
     const { frame, close } = await session(context, kind)
     const dusk = await frame('dusk')
@@ -208,8 +211,7 @@ test('RST-22, RST-26, RST-89 true colour, silhouettes and hybrid display on both
     expect(clear.colour.equals(dusk.colour)).toBe(true)
     const large = await frame('dusk', { wide: true, bloom: true })
     expect(large.colour.equals(dusk.colour)).toBe(true)
-    const crt = await frame('dusk-crt', { wide: true, hybridScreen: true })
-    const edges = await frame('dusk-edges', { wide: true, hybridScreen: false, edges: true })
+    const edges = await frame('dusk-edges', { wide: true, edges: true })
     const depth = new Float32Array(Uint8Array.from(Buffer.from(dusk.depth, 'base64')).buffer)
     let architecture = 0
     let darkened = 0
@@ -233,8 +235,7 @@ test('RST-22, RST-26, RST-89 true colour, silhouettes and hybrid display on both
     expect(architecture).toBeGreaterThan(100)
     expect(darkened).toBeGreaterThan(300)
     expect((await frame('', { wide: true, bloom: false, edges: false })).wrong).toBe(0)
-    expect(crt.means).not.toEqual(large.means)
-    expect(crt.means.every((v, i) => Math.abs(large.means[i]! - v) <= 4)).toBe(true)
+    expect(large.means.every((value, i) => Math.abs(dusk.means[i]! - value) <= 1)).toBe(true)
     await close()
     return dusk
   }
@@ -284,7 +285,6 @@ for (const kind of ['webgl2', 'webgpu'])
     expect(moving.colour.equals(rain.colour)).toBe(false)
     const calm = await frame('', {
       lessMotion: true,
-      hybridScreen: true,
       pointLights: [
         {
           position3D: { x: 4, y: 1, z: 1 },
@@ -331,7 +331,7 @@ for (const kind of ['webgl2', 'webgpu'])
   })
 
 for (const kind of ['webgl2', 'webgpu']) {
-  test('Hybrid sky stays neutral and band limited across display pitches on ' + kind, async ({ page }) => {
+  test('Vintage sky stays uniform across each row at different display sizes on ' + kind, async ({ page }) => {
     await page.route('http://localhost/', (route) =>
       route.fulfill({ contentType: 'text/html', body: '<!doctype html><body></body>' }),
     )
@@ -345,9 +345,8 @@ for (const kind of ['webgl2', 'webgpu']) {
     async function check(width: number, height: number) {
       const result = await page.evaluate(([across, down]) => window.skyScreen(across, down), [width, height] as const)
       expect(result.kind).toBe(kind)
-      expect(result.change).toBeGreaterThan(2)
-      expect(result.tint).toBeLessThan(1)
-      expect(result.drift).toBeLessThan(1)
+      expect(result.nonUniformRows).toBe(0)
+      expect(result.gradient).toBe(true)
     }
     await check(640, 360)
     await check(1280, 720)

@@ -8,7 +8,21 @@
 - Animate `light2D` from a sequence or add seeded flicker. Less motion halves the flicker and less flashing holds the component steady.
 - Use `radialBlocker` from `@automataframework/core/render` to measure the distance to a shadow edge in output pixels.
 
-<!-- Public API: 23a91fc321e7ea33b134331cd66ced57c92d3dc779effaf5f8f8c6867b130cc9 -->
+<!-- Public API: e9ebaa593a50714197e617c04c0919dbe7d3ae8e9b67ce9791bd596c7b33ba83 -->
+
+### M4A.0a - Trait schemas and read-only resource IDs
+
+- `Trait` now defaults to the full component schema. Use `Trait<{ health: number }>` when a component has a known field.
+- A `ResourceUID` read from nested content keeps its brand and can be passed directly to a function that takes a string.
+
+<!-- Public API: 2dff9da45c0927f9efb3875b4a91842ffeb694882dc0835bfa12aa57f82a3188 -->
+
+### M4A.0c - Vintage display scaling
+
+- Remove `hybridScreen` from `LookSettings` and `VintageSettings`. Old look files still load. The project check reports the removed field once and saving the look drops it.
+- Vintage scales the native picture with bilinear filtering. Edges and bloom remain available. The courtyard no longer offers the CRT switch.
+
+<!-- Public API: e7c05d9beb6bf906333646963230373eaab0ae47023b0702c70e65a3ef6ebfd8 -->
 
 ### RL-2b - Lighting across 2D planes
 

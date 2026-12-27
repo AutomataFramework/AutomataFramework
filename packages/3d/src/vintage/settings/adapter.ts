@@ -8,7 +8,6 @@ type Options = Partial<
     | 'grade'
     | 'atmosphere'
     | 'edges'
-    | 'hybridScreen'
     | 'textureFilter'
     | 'bloom'
     | 'lessMotion'
@@ -35,7 +34,6 @@ export function adapter3D(initial: Options) {
   }
   update(initial)
   function configure({ look, air, key, passes, grade, lessMotion }: FrameLook3D) {
-    const { edges, hybridScreen = false, textureFilter, textures, gridLines = 0, ditherFades = false } = look
     sun = options.sun ?? (air.sun && vintageLights([air.sun], air.lightKey ?? '').sun)
     shadows = passes.shadowCascades > 0
     limit = passes.lights
@@ -43,19 +41,17 @@ export function adapter3D(initial: Options) {
       atmosphere: air,
       sun,
       lightKey: key,
-      edges,
-      hybridScreen,
+      edges: look.edges,
       bloom: passes.bloom > 0,
       lessMotion,
-      textureFilter,
+      textureFilter: look.textureFilter,
       grade,
-      gridLines,
-      ditherFades,
+      gridLines: look.gridLines ?? 0,
+      ditherFades: look.ditherFades ?? false,
     })
-    if (palette !== (textures === 'palette')) {
-      palette = textures === 'palette'
-      update({ textures: options.textures ?? {} })
-    }
+    if (palette === (look.textures === 'palette')) return
+    palette = look.textures === 'palette'
+    update({ textures: options.textures ?? {} })
   }
   function contacts(pools: NonNullable<VintageSettings['contactPools']>) {
     settings.contactPools = options.contactPools?.length ? [...options.contactPools, ...pools] : pools

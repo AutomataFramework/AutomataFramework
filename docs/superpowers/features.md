@@ -970,7 +970,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Orbit the Vintage courtyard and check scaling and opening seams | `packages/examples-3d/looks/tests/looks.spec.ts` | 'RST-67, RST-68 explore the Vintage courtyard on ' + backend |
 | Block lamps behind walls and closed doors, shelter rain and keep outdoor puddles | `packages/3d/tests/vintage/vintage-environment.spec.ts` | "Walls and moving doors block light while roofs shelter rain" |
 | Keep finish IDs stable across procedural materials and wear levels | `packages/3d/tests/vintage/core.test.ts` | "All finishes and three wear levels share stable material indices" |
-| Check three passes, silhouette edges and hybrid screen brightness | `packages/3d/tests/vintage/vintage-atmospheres.spec.ts` | "RST-22, RST-26, RST-89 true colour, silhouettes and hybrid display on both backends" |
+| Check three passes, silhouette edges and bilinear scaling | `packages/3d/tests/vintage/vintage-atmospheres.spec.ts` | "RST-22, RST-26, RST-89 true colour, silhouettes and bilinear scaling on both backends" |
 | Check frame stability in each atmosphere | `packages/3d/tests/vintage/vintage-atmospheres.spec.ts` | "RST-89 still and sliding frames in every atmosphere" |
 | Change weather, freeze motion and switch looks | `packages/3d/tests/vintage/vintage-atmospheres.spec.ts` | "RST-25, RST-47, RST-60, RST-85, RST-114 weather, motion and look switching" |
 | Light mesh and splat figures at a doorway | `packages/3d/tests/vintage/vintage-lights-shadows.spec.ts` | "Vintage courtyard lanterns light both figures and the shop on both backends" |

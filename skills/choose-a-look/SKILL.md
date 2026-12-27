@@ -57,7 +57,7 @@ stage.setLook({
 })
 ```
 
-Use edges, bloom and the hybrid screen with retro lighting. Physical lighting offers
+Use edges and bloom with retro lighting. Physical lighting offers
 shadow cascades, resolution scale and a choice of tone curve. Less motion stops grain
 in both looks and keeps the vignette.
 Use quality 1 for Low, 2 for Medium and 3 for High. Modern uses Low on the fallback renderer.

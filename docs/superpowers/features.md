@@ -451,6 +451,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Keep the `FigureBatch` tag and mask specific to each draw. | `packages/3d/tests/features/figure-live/live.test.ts` | "RST-103 and RST-108 figure defaults, overrides and tags belong to the queued draw" |
 | Draw two outfits through a custom pipeline with region bytes, unsigned layer masks and per-draw tags. | `packages/3d/tests/journeys/outfits.spec.ts` | 'RST-103 and RST-108 a public pipeline draws only the selected layers on ' + backend |
 | Decode manifest layer numbers in primitive order. | `packages/3d/tests/features/figure-live/live.test.ts` | "RST-108 manifest primitives carry their own layer in decoded order" |
+| Author both supplied figures in a browser over `memoryFolder`. | `packages/characters/tests/author.spec.ts` | "author both supplied figures in memory without Node" |
 | Hide a garment and swap a belt with `layerMask`. | `packages/characters/tests/standalone.test.ts` | "RST-108 draw a default outfit, hide a layer and swap a belt" |
 | Expand indexed regions, copy live updates and free the region buffer. | `packages/3d/tests/features/figure-live/live.test.ts` | "RST-104 live region bytes follow indexed corners, copy updates and release their storage" |
 | Read manifest region bytes in mesh and splat draw order. | `packages/3d/tests/features/figure-live/live.test.ts` | 'RST-104 manifest regions follow ' + surface + ' geometry order' |

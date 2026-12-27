@@ -27,10 +27,11 @@ const contexts: Record<string, string> = {
   '2d-4': 'declare const columns: number, rows: number, drawMap: (left: number, top: number, size: number) => void',
   '3d-1': 'declare const pose: Parameters<typeof drawFigure>[2]',
   '3d-3': 'declare const meshBytes: Uint8Array, splatBytes: Uint8Array',
-  'characters-3':
+  'characters-3': 'declare const files: import("@automataframework/characters/author").FigureFiles',
+  'characters-4':
     'declare const base: Parameters<typeof defaultAppearance>[0], mesh: Parameters<typeof buildOutfit>[0]',
-  'characters-4': 'declare const state: Core.State<object>',
-  'characters-5': 'declare const actor: Core.Entity, ground: Parameters<typeof proceduralLayer>[2], tick: number',
+  'characters-5': 'declare const state: Core.State<object>',
+  'characters-6': 'declare const actor: Core.Entity, ground: Parameters<typeof proceduralLayer>[2], tick: number',
   'core-2': `
  declare const arrivals: Core.RollbackMessage[], readMyInput: () => Core.PlayerInput
  declare function relay(packet: Core.RollbackMessage): void

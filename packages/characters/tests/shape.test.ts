@@ -1,10 +1,11 @@
+import { shapeBody } from './files.ts'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { add3D, cross, dot, normalize3D, subtract3D } from '@automataframework/core'
 import { automataBase } from '@automataframework/base-figures'
 import { boneNames, compose, poseFigure, readGlb, readRig, readSkin } from '@automataframework/3d/scene'
-import { controlLimits, defaultAppearance, shapeBody, shapeFace } from '../src/author.ts'
+import { controlLimits, defaultAppearance, shapeFace } from '../src/author.ts'
 
 type Mesh = ReturnType<typeof shapeFace>
 const tolerance = 1 / 65536

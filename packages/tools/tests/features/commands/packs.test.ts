@@ -376,6 +376,11 @@ test('RST-2 figure limits and check are discovered together on the CLI and MCP',
   writeFileSync(join(folder, 'automata.json'), JSON.stringify({ content }))
   expect(await cli(cwd, ['figure', 'check', 'public/keeper.json'])).toEqual({ code: 0, said: 'Checked keeper.' })
   expect(await cli(cwd, ['figure', 'check', 'keeper'])).toEqual({ code: 0, said: 'Checked keeper.' })
+  const nested = join(cwd, 'nested/public')
+  mkdirSync(nested, { recursive: true })
+  writeFileSync(join(nested, 'automata.json'), JSON.stringify({ content: [content[0]] }))
+  writeFileSync(join(nested, 'keeper.json'), source)
+  expect(await cli(cwd, ['figure', 'check', './nested'])).toEqual({ code: 0, said: 'Checked keeper.' })
   const ink = join(folder, 'ink.json')
   writeFileSync(ink, JSON.stringify(source.match(/#[0-9a-f]{6}/g)))
   writeFileSync(file, JSON.stringify({ ...JSON.parse(source), colours: { palette: 'ink.json' } }))
@@ -391,6 +396,8 @@ test('RST-2 figure limits and check are discovered together on the CLI and MCP',
   expect((await cli(cwd, ['figure', 'check'])).said).toContain('friend.json, line 3')
   writeFileSync(friend, source.replace('keeper', 'friend'))
   expect(await cli(cwd, ['figure', 'check'])).toEqual({ code: 0, said: 'Checked keeper, friend.' })
+  expect(await cli(cwd, ['figure', 'check', './'])).toEqual({ code: 0, said: 'Checked keeper, friend.' })
+  expect(await cli(cwd, ['figure', 'check', '../outside'])).toEqual({ code: 1, said: 'Invalid folder path' })
   expect((await mcp(cwd, 'figure_check')).error).toBe(false)
   const wrong = source.replace('"height": 164', '"height": 999')
   writeFileSync(file, wrong)
@@ -403,6 +410,10 @@ test('RST-2 figure limits and check are discovered together on the CLI and MCP',
   expect(readdirSync(folder).toSorted()).toEqual(['automata.json', 'friend.json', 'keeper.json'])
   writeFileSync(join(cwd, 'outside.json'), source)
   symlinkSync(cwd, join(folder, 'linked'), 'junction')
+  expect(await cli(cwd, ['figure', 'check', 'public/linked'])).toEqual({
+    code: 1,
+    said: 'Folder paths cannot cross symbolic links',
+  })
   content[0]!.path = 'linked/outside.json'
   content.push({ kind: 'baseFigureTemplate3D', id: 'escaped', path: '../outside.json' })
   writeFileSync(join(folder, 'automata.json'), JSON.stringify({ content }))

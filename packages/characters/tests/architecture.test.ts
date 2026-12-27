@@ -21,27 +21,15 @@ test('only author reaches recipe checks, sculpting and commands at runtime', () 
     const from = file.replaceAll('\\', '/')
     const visual = draw.has(from) || from === 'draw.ts'
     const author = from !== 'index.ts' && !plays(from) && !visual
-    expect(text, file).not.toMatch(/\b(document|window|navigator)\b/)
+    expect(text, file).not.toMatch(/\b(document|window|navigator|Buffer|process|import\.meta\.resolve)\b/)
     if (!author && from !== 'draw.ts')
       expect(text.replace(/\bMath\s*\.\s*(sqrt|floor)\b/g, ''), file).not.toMatch(/\bMath\b/)
     const runtime = new Set(scanner.scan(text).imports.map((item) => item.path))
     const imports = new Set(runtime)
     for (const match of text.matchAll(/(?:from\s*|import\s*\(?\s*)['"]([^'"]+)['"]/g)) imports.add(match[1]!)
     for (const name of imports) {
-      if (name.startsWith('node:'))
-        expect(
-          [
-            'texture-atlas/atlas.ts',
-            'texture-atlas/pack.ts',
-            'authoring/author.ts',
-            'authoring/pose.ts',
-            'authoring/commands.ts',
-            'recipe/files.ts',
-            'author.ts',
-          ],
-          file,
-        ).toContain(from)
-      else if (name === '@automataframework/world-builder') expect(author, file).toBe(true)
+      expect(name, file).not.toStartWith('node:')
+      if (name === '@automataframework/world-builder/pictures') expect(author, file).toBe(true)
       else if (!name.startsWith('.'))
         expect(name, file).toMatch(/^(?:@automataframework\/(?:core|3d|base-figures)|zod)(?:\/|$)/)
       else if (!author) {

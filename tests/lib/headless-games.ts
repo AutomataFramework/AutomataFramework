@@ -1,3 +1,4 @@
+import { nodeFolder } from '../../packages/tools/src/lib/node-folder.ts'
 // Every example and starter, played with no browser and no pictures.
 import { afterAll, beforeAll, mock } from 'bun:test'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
@@ -128,9 +129,12 @@ function prepare(game: string) {
 
 const pair = join(built, 'pair')
 const crate = join(built, 'crate/built')
-beforeAll(() => {
+beforeAll(async () => {
   copy('examples-3d/figure', pair)
-  const authored = authorGame3D({ cwd: pair, say() {} })
+  const authored = await authorGame3D({
+    files: { project: nodeFolder(join(pair, 'public')), supplied: nodeFolder(join(packages, 'base-figures')) },
+    say() {},
+  })
   if (!authored.ok) throw Error(authored.problems[0]!.message)
   for (const name of ['watchman', 'keeper']) {
     const figure = JSON.parse(readFileSync(join(pair, `public/built/${name}.json`), 'utf8'))

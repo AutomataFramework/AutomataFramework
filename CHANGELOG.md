@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### M4A.1d - Author characters in a browser
+
+- Read the bundled template data from `automataTemplates` in `@automataframework/base-figures`.
+- Pass `{ project, supplied }` as `FigureFiles` to `authorFigure`, `checkTemplates` and `checkAuthored`. Await their results. The folders hold public game files and supplied base figures respectively.
+- Await `validateAppearance(input, file, project)` and `appearanceKindsFor(project, content)` to resolve shared resources. Pass a prepared model with its template to `shapeBody`. The six command names and their output stay the same.
+
+<!-- Public API: 8713f706238d6618a125c92582eecf14013ed7d2cf88604a553ff7f06ceefaec -->
+
 ### M4A.1w - Keep clip credits with exported games
 
 - Web and itch exports include the licence notices for the clips they ship. The credits screen shows the authors after the game's own credits. `automata check` reports incomplete CC-BY-4.0 credits.

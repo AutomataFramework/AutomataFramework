@@ -1,17 +1,10 @@
+import { shapeBody } from './files.ts'
 import { automataBase } from '@automataframework/base-figures'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { subtract3D, length3D, type Vector3D } from '@automataframework/core'
-import {
-  appearance,
-  defaultAppearance,
-  shapeBody,
-  fitGarment,
-  stitchGarment,
-  drapeGarment,
-  buildOutfit,
-} from '../src/author.ts'
+import { appearance, defaultAppearance, fitGarment, stitchGarment, drapeGarment, buildOutfit } from '../src/author.ts'
 import { skin, matrices, poses } from './poses.ts'
 import { intersections } from './intersections.ts'
 import { distanceTo } from './surface.ts'

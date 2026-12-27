@@ -239,6 +239,7 @@
   "3d/tests/vintage/vintage-surfaces.spec.ts / RST-22, RST-85, RST-89 Vintage courtyard on both software backends",
   "3d/tests/vintage/vintage-surfaces.spec.ts / RST-89 sign pixels keep wall depth and owner on webgl2",
   "3d/tests/vintage/vintage-surfaces.spec.ts / RST-89 sign pixels keep wall depth and owner on webgpu",
+  "characters/tests/author.spec.ts / author both supplied figures in memory without Node",
   "characters-3d/tests/motion.spec.ts / RST-36 compare the 240-tick walk with Object.is",
   "core/tests/features/audio/audio.spec.ts / B26: the left edge favours the left channel and an unplaced sound is centred",
   "core/tests/features/audio/audio.spec.ts / B66: a looping marked sound renews its mark on each audible tick without restarting",

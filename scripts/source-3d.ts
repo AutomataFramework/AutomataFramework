@@ -4,6 +4,8 @@ export const sourceHook = async () =>
     ? undefined
     : (await import('node:module')).registerHooks({
         resolve(name, context, next) {
+          if (name === '@automataframework/world-builder/pictures')
+            return next(new URL('../packages/world-builder/src/pictures.ts', import.meta.url).href, context)
           if (name === '@automataframework/art/pixels')
             return next(new URL('../packages/art/src/pixels/index.ts', import.meta.url).href, context)
           if (name === '@automataframework/3d/scene' || name === '@automataframework/3d/bake')

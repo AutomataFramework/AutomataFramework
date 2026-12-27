@@ -4,6 +4,8 @@ A little 2D game made with Automata Framework: walk the white square onto the ye
 
 - `npm run dev` plays it on your computer.
 - `npm run check` looks for mistakes.
+- After building, `npm run shot -- --tick 30 --size computer` starts a new game from the menu and saves
+  `shots/computer-30.png` once the game reaches tick 30. Leave out `--tick` to capture the first screen.
 - After `npm run build`, `npm run shot -- --pipelines` saves a picture and records what the renderer can prepare
   during loading. Build again to include the optional `public/config/pipelines.json` file.
 - `npm run link` puts it on a link anyone can open. Everything in this folder becomes public on GitHub.

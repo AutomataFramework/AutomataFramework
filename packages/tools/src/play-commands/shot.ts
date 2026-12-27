@@ -6,8 +6,32 @@ import { openGame, sizes } from './open.ts'
 import { fail, ok } from '../lib/result.ts'
 import type { Io } from '../lib/command-types.ts'
 
-// What every game in a browser shares on `window`.
-type Game = Record<string, { state(): { tick: number }; pipelines?(): unknown } | undefined>
+type Game = {
+  __automata?: {
+    state(): { tick: number }
+    pipelines?(): unknown
+    started?: boolean
+    screen?(): string
+    send?(event: string): void
+  }
+}
+
+// The shell draws its first frame before it asks the startup questions. Only play advances ticks.
+function startForShot() {
+  const game = (window as unknown as Game)['__automata']
+  if (game?.started === undefined) return true
+  if (!game.started) {
+    const button = document.querySelector<HTMLButtonElement>(
+      '.automata-press-to-start, .automata-shell .modal button.primary',
+    )
+    if (button) button.click()
+    else if (game.screen?.() === 'pick-language') game.send?.('language-picked')
+    return false
+  }
+  if (game.screen?.() !== 'menu') return game.state().tick > 0
+  game.send?.('new-game')
+  return true
+}
 
 export const notBuilt = fail([
   { file: 'dist', line: 1, message: 'The game is not built yet.', fix: 'Run npm run build, then try again.' },
@@ -44,6 +68,7 @@ export const shot = {
     if (!existsSync(join(io.cwd, 'dist', 'index.html'))) return notBuilt
     const opened = await openGame(io.cwd, io.env, io.say, { size: input.size })
     try {
+      if (input.tick > 0) await opened.page.waitForFunction(startForShot)
       await opened.page.waitForFunction(
         (tick) => ((window as unknown as Game)['__automata']?.state().tick ?? 0) >= tick,
         input.tick,

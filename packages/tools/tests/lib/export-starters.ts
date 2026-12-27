@@ -18,21 +18,27 @@ const packages = [
 ]
 
 function pnpm(folder: string, ...args: string[]) {
+  // CI caches npm for the newcomer journey, but pnpm may still need registry metadata.
+  const env = { npm_config_offline: 'false' }
   const script = process.env['npm_execpath']
-  if (script?.includes('pnpm')) return runWithin(folder, 'node', [script, ...args])
-  if (process.platform === 'win32') return runWithin(folder, 'cmd.exe', ['/d', '/c', 'pnpm', ...args])
-  return runWithin(folder, 'pnpm', args)
+  if (script?.includes('pnpm')) return runWithin(folder, 'node', [script, ...args], env)
+  if (process.platform === 'win32') return runWithin(folder, 'cmd.exe', ['/d', '/c', 'pnpm', ...args], env)
+  return runWithin(folder, 'pnpm', args, env)
 }
 
 export function starterFolder() {
   return mkdtempSync(join(tmpdir(), 'export-games-'))
 }
 
+// Packing reads the same dist folders that another worker's build can replace.
+export function withStarterBuildLock(root: string, work: () => Promise<void>) {
+  return oneAtATime(join(root, 'node_modules/.automata-export-build-lock'), work)
+}
+
 export async function installStarters(folder: string) {
   const root = process.cwd()
   const filters = packages.flatMap((name) => ['--filter', './packages/' + name + '...'])
-  // Packing reads the same dist folders that another worker's build can replace.
-  await oneAtATime(join(root, 'node_modules/.automata-export-build-lock'), async () => {
+  await withStarterBuildLock(root, async () => {
     pnpm(root, ...filters, '--if-present', 'build')
     pnpm(root, ...filters, '-r', 'pack', '--pack-destination', folder)
   })

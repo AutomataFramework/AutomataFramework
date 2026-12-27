@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### M4A.4c - Photo camera
+
+- Run `photo.open` and `photo.close` from rules to hold the rig and pause running scenes. Higher-priority shots still take control. Closing resumes only the scenes paused by the photo.
+- Supply an open camera through `module3D({ photoCamera })`. Use `openPhotoCamera`, `flyPhotoCamera` and `setPhotoCamera` from `@automataframework/3d/scene` to move and frame the shot without changing replay state. Walls block flight even when the game camera fades them. Focus, filter and exposure settings are stored for later rendering.
+
+<!-- Public API: 940be8fb74573161f781eab0dea7b3856b213412ac3c296e47ac76987cd85c2b -->
+
 ### M4A.1c - Picture tools for web pages
 
 - Import `@automataframework/world-builder/pictures` to read palette data, convert colours, paint UV gutters and write PNGs in a page. Use `loadPalette3D` from the package root to read a local file in Node.

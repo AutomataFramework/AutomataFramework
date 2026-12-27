@@ -268,7 +268,7 @@ Follow the [game and editor sequence](../queue.md#game-features-in-code-and-in-e
 | 17 | Follow the player over the shoulder and place sounds relative to the camera. | 2 | step 16a | M4 spec #356, sweep and spring arm #371, shoulder camera #386 and 3D sound and marks #367 merged. |
 | 17-t | Support stick, mouse and touch look, recentering and Less motion. | 2 | step 16a | #368 merged look input and settings and #391 merged touch and Less motion. |
 | 17-q | Slow aim near targets on gamepad and touch. Keep mouse aim unchanged. | 2 | step 16a | #390 merged headless aim help. The strength control needs a mockup. |
-| 17-compass | Show camera facing, goals and pins on a compass bar. | 2 | step 16a, 14-goal and 14-map | Headless compass #405 is a paused draft. Review a mockup before adding the bar. |
+| 17-compass | Show camera facing, goals and pins on a compass bar. | 2 | step 16a, 14-goal and 14-map | M4A.4b ports the headless compass from [#405](https://github.com/AutomataFramework/AutomataFramework/pull/405). The goals entry places goals and map pins from the resolved rig heading (CAM-53 to CAM-59). The bar still needs an approved mockup at real device sizes (D13). |
 | 18 | Orbit the player with configurable distance, angles and axis locks. | 2 | step 17 | #394 merged the orbit camera and room. R3 rebuilds the example. |
 | 18-t | Fade the entire wall between camera and player. | 2 | step 17 | #409 merged at `c55362e5`. R1-8 separates props from camera obstacles. |
 | 18a | Pause play, frame a photo, apply filters and save or share it. | 2 | step 18 | #360 merged the shell input split. Draft #398 for the photo camera and filters is paused. Review the UI mockup first. |

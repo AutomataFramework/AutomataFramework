@@ -13,7 +13,16 @@ import {
   type Readers,
   type Selection,
 } from '../../scripts/select-unit-tests.ts'
-import { testArguments, testParallelism, testTurns } from '../../scripts/test.ts'
+import {
+  discoverTestFiles,
+  orderTestFiles,
+  slowSuites,
+  testArguments,
+  testParallelism,
+  testTimeout,
+  testTimings,
+  testTurns,
+} from '../../scripts/test.ts'
 
 const packages = readPackages()
 const files = [...new Bun.Glob('{packages,tests}/**/*.test.ts').scanSync('.')]
@@ -261,4 +270,52 @@ describe('on Windows the two suites that share build locks take turns', () => {
     const { files: chosen } = select(input(['packages/tools/src/bin.ts']))
     expect(testTurns(testPaths(chosen, files), true).slice(0, 2)).toEqual([[preview], [figure]])
   })
+})
+
+describe('slow suites start first on parallel workers', () => {
+  const preview = './tests/scripts/preview.test.ts'
+  const figure = './tests/scripts/figure.test.ts'
+  const ordinary = ['./tests/gate.test.ts', './tests/clamps.test.ts']
+
+  test('all priorities precede the other files, with no additions, losses or reordering of the rest', () => {
+    const priority = slowSuites.map((path) => './' + path)
+    const original = Object.freeze([ordinary[0]!, ...priority.toReversed(), ordinary[1]!])
+    expect(orderTestFiles(original)).toEqual([...priority, ...ordinary])
+    expect(orderTestFiles([...ordinary, figure])).toEqual([figure, ...ordinary])
+  })
+
+  test('only file arguments move, leaving folders, flags and their values in place', () => {
+    const options = ['-t', 'gate', './packages/core/tests/', '--bail']
+    expect(orderTestFiles([figure, ...options, preview])).toEqual([preview, ...options, figure])
+    expect(orderTestFiles(options)).toEqual(options)
+    for (const flag of ['-t', '--path-ignore-patterns']) {
+      const filter = [flag, './match.test.ts']
+      expect(orderTestFiles([...filter, figure, preview])).toEqual([...filter, preview, figure])
+    }
+    expect(testTurns([figure, ...options, preview], true)).toEqual([
+      [preview, '-t', 'gate', '--bail'],
+      [figure, '-t', 'gate', '--bail'],
+      ['./packages/core/tests/', '-t', 'gate', '--bail'],
+    ])
+  })
+
+  test('Bun receives relative weights for ordinary files as well as slow suites', () => {
+    const { files: weights } = testTimings([...ordinary, figure, preview])
+    expect(weights['tests/scripts/preview.test.ts']!).toBeGreaterThan(weights['tests/scripts/figure.test.ts']!)
+    expect(weights['tests/scripts/figure.test.ts']!).toBeGreaterThan(weights['tests/gate.test.ts']!)
+    expect(weights['tests/gate.test.ts']).toBeGreaterThan(0)
+  })
+
+  test('the full run finds every unit test and excludes browser specs and dependencies', () => {
+    const discovered = discoverTestFiles()
+    expect(discovered).toContain(preview)
+    expect(discovered).toContain('./packages/core/tests/features/rollback/session.test.ts')
+    expect(discovered.some((file) => file.endsWith('.spec.ts') || file.includes('/node_modules/'))).toBe(false)
+    expect(discovered.toSorted()).toEqual(files.map((file) => './' + file))
+  })
+})
+
+test('the default deadline accounts for compilation and child processes on each platform', () => {
+  expect(testTimeout(false)).toBe('--timeout=15000')
+  expect(testTimeout(true)).toBe('--timeout=30000')
 })

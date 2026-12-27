@@ -9,6 +9,7 @@ const manifest = (directory: string) =>
     private?: boolean
     license?: string
     name: string
+    version: string
     dependencies?: Record<string, string>
     optionalDependencies?: Record<string, string>
     peerDependencies?: Record<string, string>
@@ -85,5 +86,22 @@ test('packages are MIT and their installed runtime dependencies declare a licenc
     const own = manifest(directory)
     if (!own.private || own.license) expect(own.license, own.name).toBe('MIT')
     if (!own.private) visit(directory)
+  }
+})
+
+test('notices name the installed version of each direct external dependency of public packages', () => {
+  const notices = readFileSync(join(packages, '../THIRD_PARTY_NOTICES.md'), 'utf8')
+  const versions = new Map(
+    Array.from(notices.matchAll(/^\| \[`([^`]+)`\]\([^)]+\) \| ([^ ]+) \|/gm), (match) => [match[1], match[2]]),
+  )
+  for (const entry of readdirSync(packages)) {
+    const directory = join(packages, entry)
+    if (!existsSync(join(directory, 'package.json'))) continue
+    const own = manifest(directory)
+    if (own.private) continue
+    for (const name of Object.keys(own.dependencies ?? {})) {
+      if (!name.startsWith('@automataframework/'))
+        expect(versions.get(name), name).toBe(manifest(join(directory, 'node_modules', name)).version)
+    }
   }
 })

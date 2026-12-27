@@ -1,6 +1,6 @@
 import type { Model } from '../models/model.ts'
 import type { Skin } from '../models/skins.ts'
-import type { splats } from './splats.ts'
+import type { SplatData } from './splats.ts'
 import { unsignedByte, float32 } from '../glb/constants.ts'
 
 /**
@@ -57,12 +57,7 @@ export function pack(json: unknown, binary: Buffer) {
   binary.copy(output, 28 + length)
   return output
 }
-export function writeGlb(
-  model: Model,
-  skin: Skin | undefined,
-  data: ReturnType<typeof splats>,
-  mark: (binary: Uint8Array) => unknown,
-) {
+export function writeGlb(model: Model, skin: Skin | undefined, data: SplatData, mark: (binary: Uint8Array) => unknown) {
   const extras = model.source.extras
   const lattice =
     data.cloth && extras && typeof extras === 'object' && 'automataCloth' in extras
@@ -75,7 +70,7 @@ export function writeGlb(
     lattice,
   )
 }
-type StaticSplats = Omit<ReturnType<typeof splats>, 'joints' | 'weights'> & { extras?: unknown }
+type StaticSplats = Omit<SplatData, 'joints' | 'weights'> & { extras?: unknown }
 /**
  * Encodes static splats for storage.
  * @param data - Splat attributes to pack.
@@ -116,6 +111,10 @@ function encode(
   }
   if (data.regions && data.regions.length * 3 !== data.positions.length)
     throw new RangeError('Expected one region per point.')
+  if (data.atlasUV && data.atlasUV.length * 3 !== data.positions.length * 2)
+    throw new RangeError('Expected one atlas UV pair per point.')
+  if (data.covered && data.covered.length * 3 !== data.positions.length)
+    throw new RangeError('Expected one covering layer per point.')
   const extension = 'KHR_gaussian_splatting'
   const attributes = {
     POSITION: add(data.positions, 'VEC3', 3),
@@ -124,6 +123,8 @@ function encode(
     [extension + ':OPACITY']: add(data.opacity, 'SCALAR', 1),
     [extension + ':SH_DEGREE_0_COEF_0']: add(data.colours, 'VEC3', 3),
     ...(data.regions && { _REGION: add(data.regions, 'SCALAR', 1) }),
+    ...(data.atlasUV && { _ATLAS_UV: add(data.atlasUV, 'VEC2', 2) }),
+    ...(data.covered && { _COVERED: add(data.covered, 'SCALAR', 1) }),
     ...(data.cloth && {
       _CLOTH_PARTICLES: add(data.cloth.particles, 'VEC4', 4),
       _CLOTH_WEIGHTS: add(data.cloth.weights, 'VEC4', 4),

@@ -26,11 +26,11 @@ test('A-32 cleaning marked pixels uses the deterministic PNG writer and preserve
   expect(await preparePixels('.', finished, settings)).toBe(finished)
 })
 
-function chunk(source: Buffer, name: string, bytes: Buffer) {
+function chunk(source: Buffer, name: string, bytes: Uint8Array) {
   const block = Buffer.alloc(12 + bytes.length)
   block.writeUInt32BE(bytes.length)
   block.write(name, 4)
-  bytes.copy(block, 8)
+  block.set(bytes, 8)
   let crc = -1
   for (const byte of block.subarray(4, -4)) {
     crc ^= byte

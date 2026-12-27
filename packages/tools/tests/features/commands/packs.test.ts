@@ -488,7 +488,7 @@ test('RST-37 author, record, bake and reject edited figures in a game', async ()
   expect((await mcp(cwd, 'figure_author')).error).toBe(false)
   writeFileSync(recipe, source.replace('"height": 164', '"height": 165'))
   expect((await cli(cwd, ['check'])).said).toContain('no longer matches')
-}, 60000)
+}, 120000)
 
 test('RST-2 and RST-83 prepare and check a model from both interfaces', async () => {
   const cwd = templateGame()

@@ -61,7 +61,7 @@ test('the original yard bytes survive opting into a mesh and back out', () => {
   const original = files.map((name) => bakeDigest(read(name)))
   expect(files).toEqual(['colliders.json', 'light.bin', 'manifest.json', 'shell.glb', 'world.json'])
   // The pre-link manifest covers every original output and the source path.
-  expect(bakeDigest(read('manifest.json'))).toBe('c0b1a1acbbe434fa15f5382dbccd5b73c9a7aff3663b48feae9d76bb4b08c0d1')
+  expect(bakeDigest(read('manifest.json'))).toBe('07680ff15cfe0f7635fe4456e848728c8c97a3ad139205ca79ed8717ca47c3d4')
   build({ ...yard, navigationMesh: true })
   for (const [index, name] of files.entries())
     if (name !== 'manifest.json') expect(bakeDigest(read(name)), name).toBe(original[index]!)

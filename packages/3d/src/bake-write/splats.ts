@@ -56,6 +56,7 @@ export function influence(primitive: Skin['primitives'][number], corners: number
 }
 const eyeRegion = 8
 const coefficient = 0.28209479177387814
+export type SplatData = ReturnType<typeof splats> & { atlasUV?: Float32Array; covered?: Uint8Array }
 export function splats(model: Model, skin: Skin | undefined, options: BakeOptions) {
   const { count } = options
   const authored = authoredRegions(model)

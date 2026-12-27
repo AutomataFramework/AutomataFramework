@@ -1,11 +1,11 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test'
-import { execFileSync, spawnSync } from 'node:child_process'
+import { execFile, execFileSync } from 'node:child_process'
 import { cpSync, existsSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { promisify } from 'node:util'
 import { packedGame, watchGoal } from './game.ts'
-import { pack } from '../../scripts/publish-preview.ts'
 
 const root = resolve(import.meta.dir, '../..')
 const outside = mkdtempSync(join(tmpdir(), 'consumers-'))
@@ -14,8 +14,10 @@ const extension = join(outside, 'external-extension')
 
 afterAll(() => rmSync(outside, { recursive: true, force: true, maxRetries: 3 }))
 
-beforeAll(() => {
-  for (const name of [
+const execute = promisify(execFile)
+
+beforeAll(async () => {
+  const packages = [
     'core',
     '2d',
     '3d',
@@ -26,10 +28,18 @@ beforeAll(() => {
     'base-figures',
     'characters',
     'world-builder',
-  ]) {
-    const { tarball } = pack(join(root, 'packages', name), outside)
-    renameSync(tarball, join(outside, name + '.tgz'))
+  ].values()
+  async function packNext() {
+    for (const name of packages) {
+      const cwd = join(root, 'packages', name)
+      // oxlint-disable-next-line no-await-in-loop -- each worker packs one tarball at a time.
+      const { stdout } = await execute('pnpm', ['pack', '--pack-destination', outside, '--json'], { cwd })
+      renameSync(JSON.parse(stdout).filename, join(outside, name + '.tgz'))
+    }
   }
+  // Let every writer finish before cleanup, even when one pack fails.
+  const results = await Promise.allSettled(Array.from({ length: 4 }, packNext))
+  for (const result of results) if (result.status === 'rejected') throw result.reason
   for (const name of ['2d', '3d']) cpSync(join(import.meta.dir, name), join(outside, name), { recursive: true })
   cpSync(join(root, 'tests/fixtures/external-extension'), extension, { recursive: true })
   writeFileSync(
@@ -55,7 +65,7 @@ overrides:
   execFileSync('pnpm', ['install', '--prefer-offline', '--ignore-scripts'], { cwd: outside })
 }, 90_000)
 
-function compile(folder: string, resolution: string, ...files: string[]) {
+async function compile(folder: string, resolution: string, ...files: string[]) {
   const module = resolution === 'nodenext' ? 'nodenext' : 'esnext'
   const args = [
     compiler,
@@ -73,7 +83,19 @@ function compile(folder: string, resolution: string, ...files: string[]) {
     '--allowImportingTsExtensions',
     ...files,
   ]
-  return spawnSync('node', args, { cwd: folder, encoding: 'utf8' })
+  // Six concurrent compilers would otherwise each use every available core.
+  const child = Bun.spawn(['node', ...args], {
+    cwd: folder,
+    env: { ...process.env, GOMAXPROCS: '1' },
+    stdout: 'pipe',
+    stderr: 'pipe',
+  })
+  const [status, stdout, stderr] = await Promise.all([
+    child.exited,
+    Bun.readableStreamToText(child.stdout),
+    Bun.readableStreamToText(child.stderr),
+  ])
+  return { status, stdout, stderr }
 }
 
 test('the extension manifest points to the module exported by the package', () => {
@@ -93,27 +115,31 @@ test('the extension manifest points to the module exported by the package', () =
 
 for (const resolution of ['nodenext', 'bundler']) {
   for (const name of ['2d', '3d', 'external-extension']) {
-    test(`${name} compiles against installed declarations with ${resolution}`, () => {
-      const folder = join(outside, name)
-      const result = compile(
-        folder,
-        resolution,
-        ...(folder === extension
-          ? ['play.ts', 'tools.ts', 'frame.ts', 'actions.ts', 'inspect.ts', 'state.ts', 'folder.ts']
-          : ['game.ts']),
-      )
-      expect(result.status, result.stdout + result.stderr).toBe(0)
-    }, 30_000)
+    test.concurrent(
+      `${name} compiles against installed declarations with ${resolution}`,
+      async () => {
+        const folder = join(outside, name)
+        const result = await compile(
+          folder,
+          resolution,
+          ...(folder === extension
+            ? ['play.ts', 'tools.ts', 'frame.ts', 'actions.ts', 'inspect.ts', 'state.ts', 'folder.ts']
+            : ['game.ts']),
+        )
+        expect(result.status, result.stdout + result.stderr).toBe(0)
+      },
+      30_000,
+    )
   }
 }
 
-test('the extension cannot import a shipped file outside core exports', () => {
+test('the extension cannot import a shipped file outside core exports', async () => {
   const internal = '@automataframework/core/dist/engine/keys.js'
   const file = realpathSync(join(extension, 'node_modules', internal))
   expect(file.startsWith(realpathSync(outside))).toBe(true)
   expect(existsSync(file.replace(/\.js$/, '.d.ts'))).toBe(true)
   writeFileSync(join(extension, 'internal.ts'), `import { shared } from '${internal}'\nvoid shared\n`)
-  const result = compile(extension, 'nodenext', 'internal.ts')
+  const result = await compile(extension, 'nodenext', 'internal.ts')
   expect(result.status).not.toBe(0)
   expect(result.stdout).toContain(`TS2307: Cannot find module '${internal}'`)
 }, 30_000)
@@ -155,13 +181,13 @@ test('the presentation flags agree, preserve recorded hashes and reject a retain
   expect(JSON.parse(run('state.ts', 'flags'))).toEqual(flags)
 })
 
-test('tick systems cannot read presentation flags through a simulation', () => {
+test('tick systems cannot read presentation flags through a simulation', async () => {
   writeFileSync(
     join(extension, 'tick.ts'),
     `import {createEngine, presentationFlagOn} from '@automataframework/core'
   createEngine().systems({onTick:[simulation => {presentationFlagOn(simulation, 'score:stars')}]})`,
   )
-  const result = compile(extension, 'nodenext', 'tick.ts')
+  const result = await compile(extension, 'nodenext', 'tick.ts')
   expect(result.status).not.toBe(0)
   expect(result.stdout).toMatch(/TS2345: Argument of type 'Simulation/)
 }, 30_000)

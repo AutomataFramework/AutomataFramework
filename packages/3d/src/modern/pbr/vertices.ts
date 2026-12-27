@@ -7,7 +7,9 @@ export type Command3D = {
   vertices: Vertices3D
   data: Vertices3D
   image?: TextureSource | undefined
+  maps?: ReturnType<typeof import('../../render-graph/geometry/maps.ts').surfaceMaps>
   cloth?: ClothBinding | undefined
+  nearest?: boolean
   decal?: boolean
   rows?: BoneRows
   prior?: BoneRows

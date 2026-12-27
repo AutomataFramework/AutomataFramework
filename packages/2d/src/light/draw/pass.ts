@@ -73,7 +73,22 @@ function shadowMap(owner: RenderOwner, caps: Limits) {
   }
 }
 
-function uniforms(faceWidth: number, strip: GpuTexture) {
+function setCone(cones: Float32Array, offset: number, light: Selection['rows'][number]['light']) {
+  if (light.type === 'point') {
+    cones.set([0, 0, -1, 0], offset)
+    return
+  }
+  const angle = (light.direction * Math.PI) / 180
+  const inner = Math.fround(Math.cos((light.innerAngle * Math.PI) / 360))
+  const outer = Math.fround(Math.cos((light.outerAngle * Math.PI) / 360))
+  // A zero reciprocal marks hard cones, including angles equal at uniform precision.
+  cones.set([Math.cos(angle), Math.sin(angle), outer, inner > outer ? 1 / (inner - outer) : 0], offset)
+}
+
+function uniforms(caps: Limits, strip: GpuTexture) {
+  const faceWidth = caps.shadowMapWidth / 4
+  const cones = new Float32Array(capacity * 4)
+  const filter = new Float32Array([Math.floor(caps.softSamples / 2), caps.maximumPenumbra])
   const base = new Float32Array(3)
   const lamps = new Float32Array(capacity * 4)
   const colours = new Float32Array(capacity * 4)
@@ -84,11 +99,13 @@ function uniforms(faceWidth: number, strip: GpuTexture) {
     inputs,
     planes,
     update({ drawn, rows, lowered }: Selection) {
+      const spot = drawn.some((light) => light.type === 'spot')
+      let soft = false
       base.fill(drawn.some((light) => light.type === 'ambient') ? 0 : 1)
       inputs.count = planes.length = 0
       for (const light of drawn) {
         const rgb = parseInt(light.colour.slice(1), 16)
-        const strength = (light.intensity ?? 1) / 255
+        const strength = ((light.intensity ?? 1) * (light.gain ?? 1)) / 255
         const red = (rgb >> 16) * strength
         const green = ((rgb >> 8) & 255) * strength
         const blue = (rgb & 255) * strength
@@ -98,7 +115,6 @@ function uniforms(faceWidth: number, strip: GpuTexture) {
           base[2]! += blue
           continue
         }
-        if (light.type !== 'point') continue
         const row = rows.findIndex((item) => item.light === light)
         if (row >= 0 && light.radius > faceWidth / 2) lowered.push({ setting: light.id, reason: 'shadowMapWidth' })
         const index = inputs.count++
@@ -115,7 +131,11 @@ function uniforms(faceWidth: number, strip: GpuTexture) {
         radial[offset] = light.bands ?? 0
         radial[offset + 1] = planes.indexOf(light.plane) + 1
         radial[offset + 2] = Number(light.reach === 'scene')
+        radial[offset + 3] = light.softness ?? 0
+        soft ||= row >= 0 && !!light.softness && filter[0]! > 0 && caps.maximumPenumbra >= 1
+        if (spot) setCone(cones, offset, light)
       }
+      return { spot, soft, cones, filter }
     },
   }
 }
@@ -128,21 +148,14 @@ export function lightPass(stage: ReturnType<typeof started>, caps: Limits) {
   const mask = receiver(stage)
   const map = shadowMap(owner, caps)
   const screen = screenPass(owner.renderer)
-  const values = uniforms(caps.shadowMapWidth / 4, map.strip)
-  const program = owner.programs.program(
-    lightShader2D,
-    {
-      features: pixelArt ? ['PIXEL_ART'] : [],
-      parameters: { lights: caps.maximumLights },
-    },
-    { depth: { test: false, write: false } },
-  )
+  const values = uniforms(caps, map.strip)
+  let effects: ReturnType<typeof values.update>
   let output: RenderTexture | undefined
   let rows: Selection['rows']
   return {
     prepare(frame: Selection) {
       rows = frame.rows
-      values.update(frame)
+      effects = values.update(frame)
     },
     before() {
       map.draw(rows)
@@ -155,7 +168,16 @@ export function lightPass(stage: ReturnType<typeof started>, caps: Limits) {
       }
       values.inputs.receivers = mask.draw(view, values.planes)
       values.inputs.picture = picture
-      screen.draw(program, output.target, values.inputs)
+      const features = pixelArt ? ['PIXEL_ART'] : []
+      const { spot, soft, cones, filter } = effects
+      if (spot) features.push('SPOT')
+      if (soft) features.push('SOFT')
+      const program = owner.programs.program(
+        lightShader2D,
+        { features, parameters: { lights: caps.maximumLights } },
+        { depth: { test: false, write: false } },
+      )
+      screen.draw(program, output.target, { ...values.inputs, ...(spot && { cones }), ...(soft && { filter }) })
       return output.texture
     },
     destroy() {

@@ -37,10 +37,10 @@ export async function receivers(api: Api) {
 const map = (x: number, radius: number) =>
   radialMap(
     [
-      [44 - x, -8, 52 - x, -8],
-      [52 - x, -8, 52 - x, 8],
-      [52 - x, 8, 44 - x, 8],
-      [44 - x, 8, 44 - x, -8],
+      [44 - x, -8.5, 52 - x, -8.5],
+      [52 - x, -8.5, 52 - x, 7.5],
+      [52 - x, 7.5, 44 - x, 7.5],
+      [44 - x, 7.5, 44 - x, -8.5],
     ],
     radius,
     1024,
@@ -59,14 +59,14 @@ export async function reference(api: Api) {
     drawLight2D(renderer, { ...torch, id: 'blue', colour: '#0000a0', radius: 60, castsShadow: false }, { x: 16, y: 48 })
     pillar(renderer, 44, 40, 8, 16)
   })
-  const red = map(16, 80),
-    green = map(80, 72)
+  const red = map(16.5, 80),
+    green = map(80.5, 72)
   let maximum = 0
   let worst = ''
   for (let y = 0; y < size; y++)
     for (let x = 0; x < size; x++) {
-      const dx = x + 0.5 - 16,
-        dy = y + 0.5 - 48
+      const dx = x - 16,
+        dy = y - 48
       const left = Math.hypot(dx, dy),
         right = Math.hypot(dx - 64, dy)
       const smooth = red(dx, dy).shadow ? 0 : Math.max(0, 1 - (left / 80) ** 2) ** 2
@@ -108,8 +108,8 @@ export async function compass(api: Api) {
       })
       const x = 48 - dx * 10 * zoom,
         y = 48 - dy * 10 * zoom
-      const lightX = 48 + dx * 16 * zoom,
-        lightY = 48 + dy * 16 * zoom
+      const lightX = 48.5 + dx * 16 * zoom,
+        lightY = 48.5 + dy * 16 * zoom
       const left = 45 * zoom - (zoom - 1) * 48 - lightX
       const top = 45 * zoom - (zoom - 1) * 48 - lightY
       const right = left + 6 * zoom,

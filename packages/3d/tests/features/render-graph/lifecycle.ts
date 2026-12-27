@@ -110,6 +110,7 @@ export async function mixes() {
     if (physical) stage.setLook({ edges: true })
     else {
       passes.low.ambientOcclusion = 'half'
+      passes.low.contactShadows = 16
       stage.setLook({ passes })
     }
     draw()

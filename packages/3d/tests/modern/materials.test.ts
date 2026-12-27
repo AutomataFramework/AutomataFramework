@@ -76,7 +76,7 @@ for (const tier of ['low', 'medium', 'high'] as const)
       splatLod: { nearPixels: 120, farPixels: 28, farStride: 5, nearScale: 1 },
     }
     const lights = lights3D(qualityPresets[tier], settings)
-    expect(lights.caps.contactShadows).toBe(true)
+    expect(lights.caps.contactShadows).toBe(qualityPresets[tier].contactShadows)
     lights.update(origin)
     const radius = contactStart(lights.caps.lights) * 4 + 3
     expect(lights.data[radius]).toBeCloseTo(0.56)

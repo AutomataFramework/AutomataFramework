@@ -92,6 +92,7 @@ test('only lines wholly inside TSDoc escape the budget', () => {
     ['/**\r\n * Details.\r\n\r\n */\r\n', 0],
     ['// /** Still a line comment. */', 1],
     ['/*\n * Still a block comment.\n */', 3],
+    ['/**/\nconst x = 1', 2],
     ['const s = "/**\\n...\\n*/"', 1],
     ['const s = `start\n/**\n...\n*/\n${`/** nested */`}`', 5],
     ['const pattern = /[/** ... */]/', 1],

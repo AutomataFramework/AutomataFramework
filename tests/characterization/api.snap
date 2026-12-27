@@ -2139,6 +2139,17 @@
     "blueprint",
     "sectorsKinds"
   ],
+  "@automataframework/world-builder/pictures": [
+    "Palette3D",
+    "convertPicture",
+    "dilateGutter",
+    "figureTriangleLimit",
+    "nearestColour",
+    "readPalette3D",
+    "resurrect64",
+    "uvCoverage",
+    "writePng"
+  ],
   "@automataframework/world-builder/plan": [
     "Opening",
     "Sector",

@@ -404,6 +404,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Journey | Test file | Test |
 | --- | --- | --- |
 | Use public package entries across package boundaries. | `tests/package-boundaries.test.ts` | "package source uses public entries across package boundaries" |
+| Map pictures to a palette, paint UV gutters and write PNGs with `@automataframework/world-builder/pictures` in a page. | `packages/world-builder/tests/architecture.test.ts` | "kinds and pictures load without Node, navcat or math" |
 | Register sector plans with `@automataframework/world-builder/kinds` in the browser. | `tests/package-boundaries.test.ts` | "the public sectors kinds entry has no transitive Node imports" |
 | Keep shared settings and grade data independent of both adapters. | `packages/3d/tests/architecture.test.ts` | "RST-45 shared settings and grade data have no shader or renderer dependencies" |
 | Wrap a built-in look with a game-side `FramePipeline3D`. | `packages/3d/tests/features/frame-pipeline/stage.test.ts` | "a game can wrap Plain without changing what the built-in look draws" |

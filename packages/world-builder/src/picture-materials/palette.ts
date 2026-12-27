@@ -1,7 +1,5 @@
 import { resurrect64 } from '@automataframework/art/pixels'
 import { oklab, clamp, parseJson, type Result } from '@automataframework/core'
-import { lstatSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { checkPixels, type Picture } from '../pictures/picture.ts'
 /** Defines colours for 3D surface conversion. */
 export type Palette3D = readonly string[]
@@ -9,8 +7,8 @@ export { resurrect64 }
 
 const valid = /^#[0-9a-f]{6}$/i
 /**
- * Parses palette data and reports errors against its file.
- * @param input - Palette data.
+ * Reads up to 256 distinct colours and reports malformed entries by source line.
+ * @param input - A colour array, an object with a colours array, JSON text or the name `resurrect64`.
  * @param file - Source path for diagnostics.
  */
 export function readPalette3D(input: unknown, file = 'palette.json'): Result<Palette3D> {
@@ -35,27 +33,6 @@ export function readPalette3D(input: unknown, file = 'palette.json'): Result<Pal
     colours.add(hex)
   }
   return { ok: true, value: Object.freeze([...colours]) }
-}
-
-/**
- * Loads a named palette relative to a directory.
- * @param name - Palette reference.
- * @param directory - Directory containing the palette.
- */
-export function loadPalette3D(name: string, directory = '.'): Palette3D {
-  if (name === 'resurrect64') return resurrect64
-  if (!/^(?:[\w.-]+\/)*[\w.-]+\.json$/.test(name)) throw Error('Choose a local palette JSON file.')
-  let file = directory
-  for (const part of name.split('/')) {
-    file = join(file, part)
-    if (part === '..' || lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink() !== false)
-      throw Error('Choose a local palette JSON file without symbolic links.')
-  }
-  if (!lstatSync(file).isFile()) throw Error('Choose a palette JSON file.')
-  const result = readPalette3D(readFileSync(file, 'utf8'), name)
-  if (result.ok) return result.value
-  const { line, message } = result.problems[0]!
-  throw Object.assign(Error(name + ' line ' + line + '. ' + message), { problems: result.problems })
 }
 
 function closest(swatches: ReturnType<typeof oklab>[], hex: string) {
@@ -84,7 +61,7 @@ export function nearestColour(palette: Palette3D, hex: string): string {
 
 const order = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
 /**
- * Converts a picture to colours from a palette.
+ * Maps RGB to the nearest palette colours in Oklab, preserving alpha. Ordered dithering defaults to on.
  * @param picture - Source image.
  * @param palette - Destination palette.
  */

@@ -6,7 +6,13 @@
 
 - Use `FolderFiles`, `FolderEntry`, `checkPath` and `memoryFolder` from `@automataframework/core` to work with project files in memory. Existing imports from `@automataframework/tools/sync` still work.
 
-<!-- Public API: 6a27dc291ff77d063e882412463398342483406926883ab4a01027f35c546c94 -->
+<!-- Public API: ba1881ef286fbfe5ecf4553ee9bf92591e3d228b5b8e1ff87c8b6efea0c79fcf -->
+
+### M4A.1c - Picture tools for web pages
+
+- Import `@automataframework/world-builder/pictures` to read palette data, convert colours, paint UV gutters and write PNGs in a page. Use `loadPalette3D` from the package root to read a local file in Node.
+
+<!-- Public API: a3c39e8134a8993c32fef5945fcadd60419c7c666bf218e502c61238dd9c3b9e -->
 
 ### M4A.0p - Smaller baked assets
 

@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
 import { readFileSync, readdirSync } from 'node:fs'
+import { automataBase } from '../../../../base-figures/src/index.ts'
 import { readSplats } from '../../../src/models/splats.ts'
 import { splatSolidOpacity } from '../../../src/shaders/splat/constants.ts'
 
@@ -13,8 +14,8 @@ test('opacity histogram of the repository splat figures', () => {
     const solid = values.filter((value) => value >= splatSolidOpacity).length
     histogram[file] = { solid, translucent: values.length - solid }
   }
-  expect(histogram).toEqual({
-    'automata-boy.splat.glb': { solid: 20000, translucent: 0 },
-    'automata-girl.splat.glb': { solid: 20000, translucent: 0 },
-  })
+  expect(automataBase).toHaveLength(2)
+  expect(histogram).toEqual(
+    Object.fromEntries(automataBase.map(({ id }) => [id + '.splat.glb', { solid: 20000, translucent: 0 }])),
+  )
 })

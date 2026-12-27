@@ -1,4 +1,4 @@
-import { selectRows, splatIndices } from './splats/split.ts'
+import { selectRows, splatIndices } from './splats/rows.ts'
 import type { Geometry } from '../geometry/batches.ts'
 import type { Rig } from '../rig/rig.ts'
 import { z } from 'zod'

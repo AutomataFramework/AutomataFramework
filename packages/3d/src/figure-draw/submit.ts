@@ -1,4 +1,4 @@
-import { splatRoot } from './splats/sort.ts'
+import { splatRoot } from './splats/rows.ts'
 import { previewPose } from './preview.ts'
 import { type Shading, type Entity, type Renderer, type SimulationHost } from '@automataframework/core'
 import { matrixAt } from '../motion/motion.ts'

@@ -1,8 +1,6 @@
 import { clamp } from '@automataframework/core'
 import { InstancedBufferAttribute, Vector3 } from 'three/webgpu'
-import { attachment } from '../../geometry/attachment.ts'
 
-export const splatRoot = attachment<Float32Array, readonly number[]>()
 const turn = Math.cos(Math.PI / 90)
 const lastKey = 65535
 

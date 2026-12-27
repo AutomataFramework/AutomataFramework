@@ -1,6 +1,7 @@
 import { Matrix4, Vector3 } from 'three/webgpu'
 import type { Batch, Geometry } from '../../geometry/batches.ts'
-import { depthOrder, splatOrder, splatRoot } from '../../figure-draw/splats/sort.ts'
+import { depthOrder, splatOrder } from '../../figure-draw/splats/sort.ts'
+import { splatRoot } from '../../figure-draw/splats/rows.ts'
 import { split, translucent } from '../../figure-draw/splats/split.ts'
 import { figureOffset } from '../../shaders/shared/layout.ts'
 import type { FrameView3D } from '../../render-graph/types.ts'

@@ -57,7 +57,6 @@ export function vintageNodes(owner: RenderOwner, settings: VintageSettings, scen
     const pass = screenPass(renderer)
     const values = screen.slice()
     values[screenOffset.bloomMode] = -1
-    values[screenOffset.hybrid] = 0
     values.set([width, height], screenOffset.outputSize)
     try {
       pass.draw(owner.programs.program(vintageScreen, { features }), output.target, {
@@ -154,12 +153,8 @@ export function vintageNodes(owner: RenderOwner, settings: VintageSettings, scen
       pass.finish(submit)
       for (const pool of pools) pool.finish()
       const stage = camera.projection.type === 'orthographic'
-      const data = screenData3D(
-        settings,
-        time,
-        gridOffset3D(draws.projection, width, height),
-        stage,
-      )(screenSize.width, screenSize.height, false)
+      const offset = gridOffset3D(draws.projection, width, height)
+      const data = screenData3D(settings, time, [screenSize.width, screenSize.height, ...offset], stage)
       for (let channel = 0; channel < 3; channel++) clearColour[channel] = stage ? draws.solid.background[channel]! : 0
       screen.set(data.subarray(0, 36))
     },
@@ -199,7 +194,7 @@ export function vintageNodes(owner: RenderOwner, settings: VintageSettings, scen
     screenNode({
       name: 'screen',
       source: vintageScreen,
-      choice: { features: settings.hybridScreen ? ['HYBRID', ...features] : features },
+      choice: { features },
       output: 'screen',
       inputs: {
         picture: 'colour',

@@ -51,7 +51,6 @@ export async function walk() {
     const { play, hashes } = record(yard, own)
     const runs = replay(yard, own, play, (state, name, tier) => {
       stage.look(name)
-      if (name === 'vintage') stage.setLook3D({ hybridScreen: true })
       stage.quality(tier)
       drawFrame(yard, state)
     })
@@ -163,7 +162,6 @@ export async function switchFrames() {
     for (const name of ['modern', 'vintage']) {
       stage.look(name)
       stage.setLook({ filters: [{ id: 'grade', name: 'grade', settings: { grain: 1, vignette: 0.2 }, on: true }] })
-      if (name === 'vintage') stage.setLook3D({ hybridScreen: true })
       time = 0
       void modern.update({ film: { time, manualEV100: 14 } })
       pixels()

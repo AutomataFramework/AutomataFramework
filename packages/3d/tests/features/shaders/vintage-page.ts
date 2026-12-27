@@ -266,13 +266,12 @@ export const screens = (api: Api) =>
     })
     screen.destroy()
     const results = []
-    for (const { scale, hybrid, bloom, edges, sharpen = 0 } of modes) {
+    for (const { scale, bloom, edges, sharpen = 0 } of modes) {
       const size = { width: width * scale, height: height * scale }
-      const settings = [0, edges, bloom, Number(hybrid), ...sky, 0, ...horizon, 0, size.width, size.height, 0, 1]
+      const settings = [0, edges, bloom, 0, ...sky, 0, ...horizon, 0, size.width, size.height, 0, 1]
       const film = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, -1, 0, sharpen, 0]
       // oxlint-disable-next-line no-await-in-loop -- draws share the render target bindings
       const bytes = await drawGraphScreen(owner, vintageScreen, size, {
-        choice: { features: hybrid ? ['HYBRID'] : [] },
         inputs: { picture, owners, depth, settings, film },
       })
       results.push([...bytes])

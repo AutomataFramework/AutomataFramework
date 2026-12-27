@@ -9,12 +9,8 @@
       "choices": [
         "mesh",
         "meshEdges",
-        "meshCrt",
-        "meshEdgesCrt",
         "splat",
-        "splatEdges",
-        "splatCrt",
-        "splatEdgesCrt"
+        "splatEdges"
       ],
       "shows": "stage.surface",
       "label": "surface",

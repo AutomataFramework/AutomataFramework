@@ -147,3 +147,16 @@ test('a changed record names the first divergent tick, shader, pass or public en
   }
   expect(() => compare('states', { yard: ['a', 'b'] }, { yard: ['a', 'c'] })).toThrow('states.yard.1 differs')
 })
+
+test('every replacement picture names its unit, review status and previous picture', () => {
+  const { frames } = snapshot('frames-m4a-0')
+  const entries = Object.entries<{ unit: string; status: string; replaces: string; presented: string }>(frames)
+  expect(entries.length).toBeGreaterThan(0)
+  for (const [name, frame] of entries) {
+    expect(frame.unit, name).toMatch(/^M4A\.0[a-z]\d*$/)
+    expect(frame.status, name).toBe('provisional')
+    expect(frame.replaces, name).toMatch(/^[a-f0-9]{64}$/)
+    expect(frame.presented, name).toMatch(/^[a-f0-9]{64}$/)
+    expect(frame.presented, name).not.toBe(frame.replaces)
+  }
+})

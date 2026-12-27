@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### M4A.0c - Vintage display scaling
+
+- Remove `hybridScreen` from `LookSettings` and `VintageSettings`. Old look files still load. The project check reports the removed field once and saving the look drops it.
+- Vintage scales the native picture with bilinear filtering. Edges and bloom remain available. The courtyard no longer offers the CRT switch.
+
+<!-- Public API: 941f66ac843fc3157ca166e026d442320b2cbf7d2cfc5e649fdb24a497051719 -->
+
 ### RL-1 - Opt-in 2D light data
 
 - Add `lightModule2D()` from `@automataframework/2d/light` alongside `module2D()` to load scenes with `light2D`, `groundShadow2D` and `tilemapOccluder2D`.

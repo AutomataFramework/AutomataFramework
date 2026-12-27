@@ -1,5 +1,5 @@
 {
-  "howToPlay": "Change the sky or switch styles. Drag to orbit. Try Edges and CRT in Vintage.",
+  "howToPlay": "Change the sky or switch styles. Drag to orbit. Try Edges in Vintage.",
   "stickKeys": "{up} {left} {down} {right}",
   "statusLabel": "Sky",
   "startExample": "Start",
@@ -17,10 +17,6 @@
   "fog": "Fog",
   "mesh": "Mesh",
   "meshEdges": "Edges · Mesh",
-  "meshCrt": "CRT · Mesh",
-  "meshEdgesCrt": "Edges · CRT · Mesh",
   "splat": "Splat",
-  "splatEdges": "Edges · Splat",
-  "splatCrt": "CRT · Splat",
-  "splatEdgesCrt": "Edges · CRT · Splat"
+  "splatEdges": "Edges · Splat"
 }

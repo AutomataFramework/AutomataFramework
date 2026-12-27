@@ -1,6 +1,7 @@
 import {
   type Entity,
   type DeepReadonly,
+  type Facing,
   type HandBack,
   type Json,
   type Simulation,
@@ -158,6 +159,16 @@ export function cameraRig2D(simulation: Simulation, settings: string): DeepReado
     rig.current = between(blend.from, end, blend.straight ? share : smoothStep(share))
   }
   return rig.current
+}
+
+/**
+ * Reads the last resolved centre of the north-up 2D rig without drawing a frame.
+ * @param simulation - Run or view holding the camera rig.
+ */
+export function cameraFacing2D(simulation: Simulation | SimulationView): Facing | undefined {
+  const camera = simulation.shared(cameraState2D).rig.current
+  if (!camera) return
+  return { position2D: { ...camera.position2D }, degrees: 0 }
 }
 
 /** @internal */

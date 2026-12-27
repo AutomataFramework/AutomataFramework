@@ -327,6 +327,7 @@ export {
   hasListener,
   placeSound3D,
 } from './requests/sound-position-3d.ts'
+export { faceFrom, takeFacing, type Facing } from './requests/facing.ts'
 export { listenFrom2D, takeListener2D, placeSound2D } from './requests/position.ts'
 export type { Listener2D, Heard } from './requests/position.ts'
 export { playSound, takeSounds, type Ask, type SoundOptions } from './requests/position.ts'

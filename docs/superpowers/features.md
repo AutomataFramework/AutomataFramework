@@ -366,6 +366,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Light [Lantern Bay](../../examples/lit2d/src/main.ts) and match the nearest palette colours | `packages/3d/tests/features/sprites/stage.spec.ts` | "A-25c the stage takes light, haze, shadows and palette colours on" |
 | Light a sprite like a wall in both looks | `packages/3d/tests/features/sprites/sprites.spec.ts` | "A-25k a lit sprite matches a wall in Vintage and Modern on" |
 | Face the camera and keep pixel edges sharp | `packages/3d/tests/features/sprites/sprites.spec.ts` | "A-25k all three billboard modes keep hard texels from three cameras on" |
+| Read the camera position and heading without drawing a frame | `packages/3d/tests/features/camera/rig.test.ts` | "the headless rig faces north then east without changing the state hash" |
 | Start a saved camera rig from a preset | `packages/3d/tests/features/camera/rig.test.ts` | "each preset fills ordinary fields, and a label alone changes nothing" |
 | Keep the camera looking down during a blend | `packages/3d/tests/features/camera/rig.test.ts` | "an isometric orbit keeps its pitch through the first and last ticks of a blend" |
 | Light an orthographic view on high quality | `packages/3d/tests/features/look/orthographic.test.ts` | "high quality orthographic nodes pack the light grid beside a single shadow cascade" |

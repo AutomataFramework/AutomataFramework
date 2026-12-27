@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### M4A.4a - Camera facing without a renderer
+
+- Read the resolved ground position and heading with `cameraFacing3D` or `cameraFacing2D`. The 2D rig faces north. In 3D, north is negative z and east is positive x.
+- Supply a view's `Facing` with `faceFrom`. The 3D stage does this from the rig. Read it once with `takeFacing` or the shell's `host.facing()`. Saves and replay hashes stay unchanged.
+
+<!-- Public API: d87a81cf7a3dee31d50660c56315c2c1edc50163501f1c9a75c4cabc0179c66c -->
+
 ### M4A.0c - Vintage display scaling
 
 - Remove `hybridScreen` from `LookSettings` and `VintageSettings`. Old look files still load. The project check reports the removed field once and saving the look drops it.

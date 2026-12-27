@@ -1,3 +1,4 @@
+import { splatBuffers, splatBlend } from '../../figure-draw/splats/buffers.ts'
 import { spritePool } from '../../sprites/pool.ts'
 import { spriteShader } from '../../sprites/shader.ts'
 import { spriteBatch, spriteInputs } from '../../sprites/batch.ts'
@@ -40,6 +41,9 @@ export type Surface = {
   inputs: Record<string, InputValue>
   features?: string[]
   source: ShaderSource
+}
+export function clearState({ features, stencil }: Surface) {
+  return features?.includes('SORTED') ? splatBlend : { blend: 'over' as const, ...(stencil && { stencil }) }
 }
 export function surfaceCache(owner: RenderOwner, physical: boolean) {
   const sprites = spritePool(owner)
@@ -107,6 +111,7 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
     found.write(pixels)
     return found
   }
+  const buffers = splatBuffers(records, physical)
   function build({ batch, vertices, unlit }: Command) {
     if (batch) {
       const splat = batch.geometry.program?.pass === 'splat'
@@ -148,6 +153,8 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
     const features: string[] = []
     if (batch?.shading === 'unlit') features.push('UNLIT')
     let mesh = meshes.get(vertices)
+    const indexed = batch && buffers.bind(batch, features)
+    if (indexed) mesh = indexed
     const cards = batch && spriteBatch.get(batch)
     if (cards) {
       if (!physical && cards.items[0]?.stageEye) features.push('ORTHOGRAPHIC')
@@ -163,7 +170,7 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
       mesh = { geometry: geometryFor(batch.geometry, false, true, instances) }
       transient.push(mesh.geometry)
     }
-    if (!mesh || batch?.geometry.live?.dirty) {
+    if (!mesh || (!indexed && batch?.geometry.live?.dirty)) {
       if (!mesh)
         lifetime.keep(
           vertices,
@@ -180,6 +187,7 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
       if (batch?.geometry.live) batch.geometry.live.dirty = false
     }
     const inputs: Record<string, InputValue> = {
+      ...indexed?.inputs,
       draw: data,
       picture: picture(command.image, cards?.nearest ?? command.nearest),
     }
@@ -193,6 +201,7 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
     }
     return {
       shadowOnly: batch?.geometry.shadowOnly,
+      ...(indexed && { castsShadow: false }),
       ...(cards && { castsShadow: cards.castsShadow }),
       geometry: mesh.geometry,
       source: cards ? spriteShader(owner, cards, source, inputs, picture) : source,
@@ -212,6 +221,7 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
     },
     destroy() {
       for (const geometry of transient) geometry.dispose()
+      buffers.destroy()
       sprites.destroy()
       lifetime.close()
       meshes.clear()

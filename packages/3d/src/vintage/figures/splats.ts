@@ -1,3 +1,4 @@
+import { translucent } from '../../figure-draw/splats/split.ts'
 import { spriteBatch } from '../../sprites/batch.ts'
 import { vintageSprite } from '../../shaders/vintage/figures/sprite.ts'
 import { splatPixel } from '../../shaders/splat/constants.ts'
@@ -54,7 +55,7 @@ export function figures3D(settings: VintageSettings) {
       data,
       image: batch.picture ?? settings.modelTextures?.[data[figureOffset.owner]!] ?? geometry.texture,
       cloth,
-      blend: !settings.ditherFades && opacity < 1,
+      blend: !!translucent.get(batch)?.order || (!settings.ditherFades && opacity < 1),
     }
   }
 }

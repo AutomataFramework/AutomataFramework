@@ -149,13 +149,20 @@ test('a changed record names the first divergent tick, shader, pass or public en
 })
 
 test('each M4A.0 picture names its status, recording unit and replaced picture', () => {
-  const { frames, goldens } = snapshot('frames-m4a-0')
+  const { frames, goldens, previous: replaced } = snapshot('frames-m4a-0')
   const previous = snapshot('frames-a-24d').frames
   for (const name of Object.keys(frames)) expect(previous).not.toHaveProperty(name)
   type Picture = { unit: string; status: string; replaces: string } & (
     { presented: string } | { frame: string | { presented: string } }
   )
-  const pictures = Object.entries<Picture>({ ...frames, ...goldens })
+  const current = { ...frames, ...goldens }
+  const history = Object.entries<Picture>(replaced)
+  const pictures = [...Object.entries<Picture>(current), ...history]
+  expect(pictures.filter(([, picture]) => picture.unit === 'M4A.0i')).toHaveLength(7)
+  for (const [name, picture] of history) {
+    const frame = 'frame' in picture ? picture.frame : picture
+    expect(current[name].replaces).toBe(typeof frame === 'string' ? frame : frame.presented)
+  }
   expect(pictures.filter(([, picture]) => picture.unit === 'M4A.0c')).toHaveLength(32)
   expect(pictures.filter(([, picture]) => picture.unit === 'M4A.0d')).toHaveLength(2)
   expect(pictures.filter(([, picture]) => picture.unit === 'M4A.0h')).toHaveLength(7)

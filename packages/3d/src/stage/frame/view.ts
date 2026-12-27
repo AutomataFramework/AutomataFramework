@@ -1,3 +1,4 @@
+import { splatView } from './splats.ts'
 import { pickingView } from '../../picking/view.ts'
 import { prepareMaterials } from '../../material-draw/instances.ts'
 import { qualityPresets } from '../../appearance/passes.ts'
@@ -25,6 +26,8 @@ export function graphView(
 ) {
   const { targets, renderer } = owner
   const tail: RenderNode[] = []
+  const prepareSplats = splatView()
+  let splats: ReturnType<typeof prepareSplats> | undefined
   let fade: ReturnType<typeof fadedObjects> | undefined
   let graph: ReturnType<typeof buildGraph> | undefined
   let orthographic = false
@@ -155,6 +158,7 @@ export function graphView(
     shutdown: () => graph?.shutdown(),
     read,
     readScreen,
+    lowered: () => splats?.lowered ?? [],
     trace: () => {
       const traces = graph?.trace() ?? []
       if (!traces.length) return traces
@@ -164,7 +168,12 @@ export function graphView(
         qualityPresets[level],
       )
       const rows = [...traces]
-      rows[0] = { ...rows[0]!, unread }
+      rows[0] = {
+        ...rows[0]!,
+        unread,
+        splatSorts: splats?.splatSorts ?? 0,
+        splatOrderBytes: splats?.splatOrderBytes ?? 0,
+      }
       for (const { node, input } of Object.values(omitted))
         if (!rows.some((row) => row.node === node))
           rows.push({
@@ -212,6 +221,7 @@ export function graphView(
             projection: projection ?? shot.projection ?? { type: 'perspective', fieldOfView: shot.fieldOfView ?? 50 },
           },
         }
+        splats = prepareSplats(frame, selection.passes().translucentSplats)
         if (!secondary) selection.state()?.observe?.(frame)
         draws.faded.sort((a, b) => b.distance - a.distance || a.owner - b.owner)
         if (first) {

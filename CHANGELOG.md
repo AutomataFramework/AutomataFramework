@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M4A.0i - Solid and translucent splats
+
+- Set `passes.translucentSplats` to limit the number of splats sorted per frame. A zero budget uses ordered coverage. Read `splatSorts` and `splatOrderBytes` on the first 3D trace row to check how often a view updates its order.
+
+<!-- Public API: 8a5339eefeffd45fda93961c4a13bda546745fe347da469fbf260b1b151b4e47 -->
+
 ### M4A.4b - Headless compass
 
 - Use `compassPlaces`, `flatPlace` and `pinPlace` from `@automataframework/extensions/goals` to place goals, map pins and cardinal directions from a view's heading. Nearby marks share a place and `more` counts the others.

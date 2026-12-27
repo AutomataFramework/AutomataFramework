@@ -1,3 +1,4 @@
+import { glass } from './glass.ts'
 import { modernLook } from '@automataframework/3d/modern'
 import { stagePlace3D, galleryTools } from '../../camera/src/stage.ts'
 import { lookControls } from '../../pose/src/looks.ts'
@@ -100,6 +101,7 @@ async function start() {
             color: '#34445b',
             owner: 1,
           })
+          if (query.has('glass') && !inspecting) glass(renderer)
           const poses = [...simulation.query(scene.pose)]
           for (const [side, x] of [-0.55, 0.55].entries()) {
             if (view === 2 && side) continue

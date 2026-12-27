@@ -1,3 +1,4 @@
+import { translucent } from '../../figure-draw/splats/split.ts'
 import { spriteBatch } from '../../sprites/batch.ts'
 import { modernSprite } from '../../shaders/modern/figures/sprite.ts'
 import { splatPixel } from '../../shaders/splat/constants.ts'
@@ -66,7 +67,7 @@ export function figures3D(settings: ModernSettings, bindProbes = settings.bindPr
       data,
       image: albedo(batch.picture ?? settings.modelTextures?.[data[figureOffset.owner]!] ?? geometry.texture),
       cloth,
-      blend: opacity < 1,
+      blend: !!translucent.get(batch)?.order || opacity < 1,
     }
   }
 }

@@ -1,3 +1,4 @@
+import { selectRows, splatIndices } from './splats/split.ts'
 import type { Geometry } from '../geometry/batches.ts'
 import type { Rig } from '../rig/rig.ts'
 import { z } from 'zod'
@@ -33,5 +34,10 @@ export function bindCloth(geometry: Geometry, value: FigureCloth) {
  * @param geometry - Geometry carrying the cloth binding.
  */
 export function figureCloth(geometry: Geometry) {
-  return (geometry as { [cloth]?: FigureCloth })[cloth]
+  const value = (geometry as { [cloth]?: FigureCloth })[cloth]
+  const indices = splatIndices.get(geometry)
+  if (!value || !indices || Object.hasOwn(geometry, cloth)) return value
+  const part = { ...value, attributes: selectRows(value.attributes, indices, 8) }
+  bindCloth(geometry, part)
+  return part
 }

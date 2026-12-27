@@ -376,6 +376,141 @@
       ]
     },
     "camera": {
+      "unit": "M4A.0i",
+      "status": "provisional",
+      "replaces": "3e729977c23210b2a26b0cf03e86820a586de6cbf6cffb81e7f6cfc6a0f7bcb9",
+      "frame": {
+        "renderer": "webgpu",
+        "width": 640,
+        "height": 360,
+        "presented": "8091cd2d45f9335b5c0fc097ea5a8b906937fc1f51c566e92a6e65a035670842",
+        "colour": "da7eb00d6b3a62c2df5e7e137645ab936e227e62e3c7e628393163e3f5fa2232",
+        "owner": "c5766295f81fbc7e5ad987fb3d76840f7513c277436ddc68964a53425467f744",
+        "depth": "cc818ef097b9cd4a6379cf6f71bdba18e816e514ded4454f4699ef0ac048b12e",
+        "passes": [
+          "render shadow",
+          "render scene",
+          "render screen",
+          "render screen",
+          "render screen"
+        ],
+        "nodes": [
+          {
+            "node": "shadow",
+            "passes": 1,
+            "skipped": false
+          },
+          {
+            "node": "forward",
+            "passes": 2,
+            "skipped": false
+          },
+          {
+            "node": "screen",
+            "passes": 1,
+            "skipped": false
+          }
+        ]
+      }
+    },
+    "orbit": {
+      "unit": "M4A.0i",
+      "status": "provisional",
+      "replaces": "709c6fbc9c3176b97dc5a2f12337e13d94af92f9048bd91f35a55669fd24c9f8",
+      "frame": {
+        "renderer": "webgpu",
+        "width": 640,
+        "height": 360,
+        "presented": "c4fc39b379866919d6a538b1624a1dfeaa799e6f310e5b18703b6c5b0f0d18db",
+        "colour": "3674c1cf925e4d1ec5c6c10110dd4844eb8e5e69b634dc2fdebdc9cc1895382e",
+        "owner": "172e047f6e22a2c3a2d528681ac452473985b8fe8bdb924a41e835faf67353bf",
+        "depth": "7bef958aa59adfddb69a9ff2ad94f517d6c274aa6b979c69a53219f048e6cbf5",
+        "passes": [
+          "render shadow",
+          "render scene",
+          "render screen",
+          "render screen",
+          "render screen"
+        ],
+        "nodes": [
+          {
+            "node": "shadow",
+            "passes": 1,
+            "skipped": false
+          },
+          {
+            "node": "forward",
+            "passes": 2,
+            "skipped": false
+          },
+          {
+            "node": "screen",
+            "passes": 1,
+            "skipped": false
+          }
+        ]
+      }
+    },
+    "sample-3d": {
+      "unit": "M4A.0i",
+      "status": "provisional",
+      "replaces": "da45948a4c3430b7d9710a8387dabbfb5fdc5026f3b7d3c5addf355cc8686e7e",
+      "frame": {
+        "renderer": "webgpu",
+        "width": 320,
+        "height": 180,
+        "presented": "9fcd007313fdc04a74c0efb862f3fb56987d98ebccb19aaa4a93a221f646eeb1",
+        "colour": "3b7254926683181df1b33eb8b6b35b6a6798b10f213d9f02bb1a1c4f9d050a06",
+        "owner": "f3e2bbae30f31d1cbf9a9f946885f38ef5d746bbbe98cb2340d22c1abcad12c5",
+        "depth": "fd21a2cfce6d78b63eb3ae7ebd6ac6749baa8231dbe062e257bcfcbbaf16095e",
+        "passes": [
+          "render scene",
+          "render screen",
+          "render screen"
+        ],
+        "nodes": [
+          {
+            "node": "forward",
+            "passes": 1,
+            "skipped": false
+          },
+          {
+            "node": "present",
+            "passes": 1,
+            "skipped": false
+          }
+        ]
+      }
+    }
+  },
+  "goldens": {
+    "statue.txt": {
+      "unit": "M4A.0i",
+      "status": "provisional",
+      "replaces": "0906ec4cbb126a8893bf61d5b76dbc132a3904b726ab64e39d9a0d8f4605011d",
+      "frame": "a5e734c961143b48ccc6e166281629efbcaba846b7a05e57a319086a73a20deb"
+    },
+    "crate.txt": {
+      "unit": "M4A.0i",
+      "status": "provisional",
+      "replaces": "3b4b962cac32aa3f74223f7c530aed5bc957e2be198d97e9c0f172f4689b1208",
+      "frame": "4b7d4c0987238c2cc3ea200316b467d889a0e4c3418e7138efcc23a34b5b8eea"
+    },
+    "plain/statue": {
+      "unit": "M4A.0i",
+      "status": "provisional",
+      "replaces": "f95d9cf90d26c10af95ae98295f15de5b1a977af02e65cbe17e4798074a4fc46",
+      "frame": "4899e04366c0fdb6bf1cdf69281c8d6118214935e045eef130eed52698f93739"
+    },
+    "plain/crate": {
+      "unit": "M4A.0i",
+      "status": "provisional",
+      "replaces": "3fc10ee310fb1783e39fba0f8b777c51e9c774bc1e1db299508c95f9ce3a9659",
+      "frame": "2d593df049ff592ea7eed9d10a3e9f1a03f02e70235238ac9dd166cb44e23bc2"
+    }
+  },
+  "previous": {
+    "camera": {
       "unit": "M4A.0h",
       "status": "provisional",
       "replaces": "c9c2aeb0a8b5d45753c56e0c96cd9eb24d61d939b3b4e3b05979de65c655dc88",
@@ -481,9 +616,7 @@
           }
         ]
       }
-    }
-  },
-  "goldens": {
+    },
     "statue.txt": {
       "unit": "M4A.0h",
       "status": "provisional",

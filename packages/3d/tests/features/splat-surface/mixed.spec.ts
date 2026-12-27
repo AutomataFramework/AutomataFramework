@@ -89,7 +89,7 @@ test('3D-24 and 3D-25 mixed depth, owners and one-word switch', async ({ context
     expect(radii.at(-1)).toBe(0)
     expect(radii[0]).toBeGreaterThan(0.35)
     for (const [index, radius] of radii.entries()) {
-      if (index <= 18) expect(radius).toBeCloseTo(0.45 * 0.956, 2)
+      if (index <= 18) expect(radius).toBeCloseTo(0.45 * Math.sqrt(0.75), 2)
       expect(radius).toBeLessThanOrEqual(0.45)
       if (index) expect(radius - radii[index - 1]!).toBeLessThanOrEqual(0.45)
     }

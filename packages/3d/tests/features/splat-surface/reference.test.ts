@@ -105,12 +105,11 @@ test('opaque splats respect the 0.45 NDC cap and cull hidden centres', async () 
   expect(await pixels(0, 0.10048)).toHaveLength(0)
   expect(await pixels(0.3, 0.2)).toHaveLength(0)
   const distant = await pixels(0, 20)
-  expect(Math.max(...distant)).toBeCloseTo(0.956 * Math.hypot(0.1, 0.0075), 2)
+  expect(Math.max(...distant)).toBeCloseTo(Math.sqrt(0.75) * Math.hypot(0.1, 0.0075), 2)
   const close = await pixels(0, 0.2)
   expect(Math.max(...close)).toBeLessThanOrEqual(0.45)
-  const count = close.length
-  expect(count).toBeGreaterThan(5750)
-  expect(count).toBeLessThan(5850)
+  // Half coverage falls at squared radius 0.75, inside the capped 45-pixel ellipse.
+  expect(close).toHaveLength(4784)
 })
 
 test('the near walk fades across one depth radius without exceeding the cap', () => {
@@ -174,8 +173,8 @@ test('skinned reference splats use filtered coverage within the 0.45 NDC cap', a
     return owner.subarray(100 * 201 + 100, 101 * 201).lastIndexOf(1)
   }
   // One NDC unit spans 100.5 pixels. Test the last covered pixel on the centre row.
-  expect(await radius(0.1)).toBe(Math.floor(0.956 * Math.hypot(10.05 * 1.18, 0.75)))
+  expect(await radius(0.1)).toBe(Math.floor(Math.hypot(10.05 * 1.18, 0.75 * Math.sqrt(0.75))))
   expect(await radius(0.008)).toBe(1)
   expect(await radius(0.1, 0.01)).toBe(-1)
-  expect(await radius(2)).toBe(Math.floor(100.5 * 0.45 * 0.956))
+  expect(await radius(2)).toBe(Math.floor(100.5 * 0.45 * Math.sqrt(0.75)))
 })

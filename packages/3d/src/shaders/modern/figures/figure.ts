@@ -17,21 +17,25 @@ export const figureBindings: readonly ShaderInput[] = [
   { name: 'boneRows', type: 'vec4', length: boneRows.length! },
   { name: 'priorRows', type: 'vec4', length: boneRows.length!, feature: 'HDR' },
 ] as const
-export function pose(context: ShaderContext, splat: boolean) {
+export function pose(
+  context: ShaderContext,
+  splat: boolean,
+  point?: ReturnType<typeof import('../../shared/splat-rows.ts').indexedSplat>,
+) {
   const { input, choice } = context
   const data = modernLighting(context),
     { draw } = data
   const skin = (name: string) =>
     skinMatrix(
       input(name) as unknown as UniformArrayNode<'vec4'>,
-      attribute<'uvec4'>('joints', 'uvec4'),
-      attribute<'vec4'>('weights', 'vec4'),
+      point?.joints ?? attribute<'uvec4'>('joints', 'uvec4'),
+      point?.weights ?? attribute<'vec4'>('weights', 'vec4'),
     )
   const matrix = skin('boneRows')
-  const delta = panelOffset(input, splat)
+  const delta = panelOffset(input, splat, point?.order)
   const box = instance(choice)
   const model = box ? box.model : figureModel(draw)
-  const place = vec4(attribute<'vec3'>(splat ? 'centre' : 'position', 'vec3'), 1)
+  const place = vec4(point?.centre ?? attribute<'vec3'>(splat ? 'centre' : 'position', 'vec3'), 1)
   const world = box ? model.mul(place) : model.mul(matrix.mul(place).add(vec4(delta, 0)))
   const prior = !box && choice.features.includes('HDR') ? previousModel(draw).mul(skin('priorRows')).mul(place) : world
   const view = projection(context, data)

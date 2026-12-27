@@ -141,6 +141,8 @@ const choices = (features: readonly string[]) =>
   Array.from({ length: 2 ** features.length }, (_, mask) =>
     features.filter((_feature, bit) => (mask >> bit) & 1),
   ).filter((set) => {
+    if (set.includes('SORTED') && !set.includes('ROWS')) return false
+    if (set.includes('ROWS') && set.some((key) => ['DEPTH_ONLY', 'RAW'].includes(key))) return false
     if (set.includes('RAW') && (set.includes('FADED') || set.includes('UNLIT'))) return false
     if (set.includes('DEPTH_ONLY') && set.includes('UNLIT')) return false
     if (set.includes('INSTANCES') && set.some((name) => ['SKINNED', 'CLOTH', 'FADED'].includes(name))) return false

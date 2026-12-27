@@ -1,4 +1,5 @@
 import { vintageSprite } from '../../shaders/vintage/figures/sprite.ts'
+import { splatBlend } from '../../figure-draw/splats/buffers.ts'
 import { figureOffset } from '../../shaders/shared/layout.ts'
 import { vintageLightRows } from '../../shaders/vintage/light/layout.ts'
 import { screenOffset } from '../../shaders/vintage/screen/layout.ts'
@@ -108,7 +109,9 @@ export function vintageNodes(owner: RenderOwner, settings: VintageSettings, scen
         const program = owner.programs.program(
           source,
           { features: surfaceFeatures },
-          { ...(command.blend && { blend: 'over' }), ...(stencil && { stencil }) },
+          surfaceFeatures.includes('SORTED')
+            ? splatBlend
+            : { ...(command.blend && { blend: 'over' }), ...(stencil && { stencil }) },
         )
         const valuesForDraw = Object.fromEntries(program.inputs.map(({ name }) => [name, bindings[name]!]))
         const shadowOnly = command.batch?.geometry.shadowOnly

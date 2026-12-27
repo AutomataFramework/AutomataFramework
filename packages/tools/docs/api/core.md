@@ -4583,7 +4583,7 @@ export type ShaderContext = Context<ShaderNode>;
 ### `ShaderInput`
 
 ```typescript
-export type ShaderInput = { readonly name: string; readonly type: GlobalUniformType | 'mat4' | 'texture' | 'cube' | 'depth'; readonly length?: number; readonly feature?: string; };
+export type ShaderInput = { readonly name: string; readonly type: GlobalUniformType | 'mat4' | 'texture' | 'cube' | 'depth'; readonly length?: number | { readonly parameter: string; readonly base: number; readonly each: number; readonly most: number; }; readonly feature?: string; };
 ```
 
 ### `ShaderNode`
@@ -4811,7 +4811,7 @@ export declare function setOwner(object: Object3D, id: number): void;
 ### `shaderInput`
 
 ```typescript
-export declare function shaderInput({ name, type, length }: ShaderInput): Input;
+export declare function shaderInput(input: ShaderInput, parameters?: Required<ShaderChoice>['parameters']): Input;
 ```
 
 ### `sharpen`

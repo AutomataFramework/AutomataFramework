@@ -1,4 +1,5 @@
-import { lightRows, filmLayout, drawView, cascadeRows, pointRows, contactStart } from './layout.ts'
+import { lampSlots } from '../../shared/lamps.ts'
+import { lightRows, filmLayout, drawView, cascadeRows, contactStart } from './layout.ts'
 import { figureRows } from '../../shared/layout.ts'
 import { mat4, element, vec3, dot } from 'three/tsl'
 import type { Node } from 'three/webgpu'
@@ -117,8 +118,7 @@ export const modernLightSlots = (lights: Rows) => ({
     const start = index.mul(cascadeRows).add(lightRows.cascades.index)
     return mat4(lights(start), lights(start.add(1)), lights(start.add(2)), lights(start.add(3)))
   },
-  pointPositionRange: (index: Index) => lights(index.mul(pointRows).add(lightRows.points.index)),
-  pointColourShadow: (index: Index) => lights(index.mul(pointRows).add(lightRows.points.index + 1)),
+  pointLight: (index: Index) => lampSlots(lights, index, lightRows.points.index),
   contactStart,
   contactPool: (index: Index) => lights(index),
   contactStrength: (index: Index) => lights(index.add(1)),

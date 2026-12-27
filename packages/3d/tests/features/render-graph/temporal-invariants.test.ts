@@ -168,7 +168,7 @@ test('velocity reprojects history and never a current picture', () => {
 })
 
 test('forward specular occlusion rejects previous AO on frame zero', () => {
-  const inputs = new Map(modernScene.inputs.map((input) => [input.name, shaderInput(input).node]))
+  const inputs = new Map(modernScene.inputs.map((input) => [input.name, shaderInput(input, { lights: 4 }).node]))
   expect(inputs.has('previousAO')).toBe(true)
   inputs.set('previousAO', read('previousAO'))
   const { colour } = modernScene.build({

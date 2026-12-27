@@ -1,0 +1,255 @@
+import { expect, expectTypeOf, test } from 'bun:test'
+import { readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { stageCards2D, type Renderer, type SimulationView } from '@automataframework/core'
+import { shaderInput } from '@automataframework/core/render'
+import { modules } from '../../../../../scripts/shaders/modules.ts'
+import { lampCapacity, lampCutReasons, lampPower, lantern, lookLamps, type LookLamp } from '../../../src/light/lamps.ts'
+import { lightSchema, physicalSun, type Light } from '../../../src/materials/light.ts'
+import { look as lookKind, qualityPresets } from '../../../src/scene.ts'
+import { removedScreen } from '../../../src/appearance/schema.ts'
+import type { LoweredPass, LookState } from '../../../src/look-definition/definition.ts'
+import { stageView } from '../../../src/stage/cards/stage.ts'
+import { adapter3D } from '../../../src/vintage/settings/adapter.ts'
+import { lighting3D } from '../../../src/vintage/light/sun.ts'
+import { lights3D } from '../../../src/modern/lights/lights.ts'
+import { lampRows } from '../../../src/shaders/shared/lamps.ts'
+import { pointOffset, contactStart, lightLength } from '../../../src/shaders/modern/frame/layout.ts'
+import { vintageLightRows, vintageLightLength } from '../../../src/shaders/vintage/light/layout.ts'
+import { films } from '../../modern/presets.ts'
+
+const focus = { x: 0, y: 0, z: 0 }
+const frame = { lighting: 'retro', limit: 4, focus, time: 0, lessMotion: false } as const
+const point = (x: number, id = 'bulb') => ({
+  id,
+  type: 'point' as const,
+  position3D: { ...focus, x },
+  range: 2,
+  colour: '#ffffff',
+  lumens: 800,
+})
+const card: LookLamp = { ...lantern(focus, 'interior', 5, 3), power: { retro: 0.37, physical: 5 } }
+const programs = (): string[] => JSON.parse(readFileSync('tests/characterization/shaders-m4a-0.snap', 'utf8'))
+
+test('C1 the look names the lighting and both retired fields are absent', () => {
+  for (const schema of lightSchema.options) expect(Object.keys(schema.shape)).not.toContain('retro')
+  const fields = Object.keys(Reflect.get(lookKind.schema, 'shape'))
+  expect(fields).toContain('lighting')
+  expect(fields).not.toContain(removedScreen)
+  const shims = readFileSync('tests/gate-a-shims.test.ts', 'utf8')
+  expect(shims).not.toContain('Light.retro')
+  expect(shims).not.toContain('LookSettings.' + removedScreen)
+})
+
+test('C2 one stage call keeps scene lights and frame lights together', () => {
+  const calls: string[][] = []
+  const state: Pick<LookState, 'stageLights'> = {
+    stageLights(lights, cards) {
+      expect(cards).toEqual([])
+      calls.push(lights.map((light) => light.id))
+    },
+  }
+  let withFrame = false
+  const source = {
+    read: () =>
+      withFrame
+        ? {
+            front: 1,
+            back: 0,
+            area: { left: 0, top: 0, width: 10, height: 10 },
+            cards: [],
+            lights: [{ component: point(1, 'frame'), position3D: focus }],
+          }
+        : undefined,
+  }
+  const renderer = {
+    plan: { moduleNames: ['2d'] },
+    host: { hitFlash: true },
+    shared: (key: unknown) => (key === stageCards2D ? source : {}),
+  } as unknown as Renderer
+  const selection = { current: () => 'plain', selected: () => ({ lighting: 'plain' }), state: () => state }
+  const stage = stageView(renderer, selection as unknown as Parameters<typeof stageView>[1])
+  const simulation = { shared: () => ({ flicker: {} }) } as unknown as SimulationView
+  const scene = {
+    objects: [{ visible: true, world: new Float32Array(16), components: { light3D: point(2, 'scene') } }],
+  }
+  for (const [room, cards] of [
+    [true, false],
+    [false, true],
+    [true, true],
+    [false, false],
+  ] as const) {
+    withFrame = cards
+    stage.lights(simulation, room ? (scene as unknown as Parameters<typeof stage.lights>[1]) : undefined)
+    stage.prepare()
+    stage.stageLights(focus)
+  }
+  expect(calls).toEqual([['scene'], ['frame'], ['scene', 'frame'], []])
+})
+
+test('C3 both looks rank before the cut and report the limiting resource', () => {
+  for (const lighting of ['retro', 'physical'] as const) {
+    for (const order of [
+      [5, 1, 6, 2, 4, 3],
+      [6, 5, 4, 3, 2, 1],
+    ]) {
+      const result = lookLamps(
+        order.map((x) => point(x)),
+        [],
+        { ...frame, lighting },
+      )
+      expect(result.lamps.map((lamp) => lamp.position3D.x)).toEqual([1, 2, 3, 4])
+      expect(result.lowered).toEqual({ pass: 'lights', from: 6, to: 4, reason: lampCutReasons.level })
+    }
+    const tied = lookLamps([point(1, 'z'), point(-1, 'a'), point(1, 'a'), point(2)], [card], { ...frame, lighting })
+    expect(tied.lamps.map((lamp) => lamp.position3D.x)).toEqual([-1, 1, 1, 2])
+    expect(tied.lamps.map((lamp) => lamp.id)).toEqual(['a', 'a', 'z', 'bulb'])
+    const to = lampCapacity[lighting],
+      from = to + 1
+    const result = lookLamps(
+      Array.from({ length: from }, (_, i) => point(i)),
+      [],
+      { ...frame, lighting, limit: 256 },
+    )
+    expect(result.lamps).toHaveLength(to)
+    expect(result.lowered).toEqual({ pass: 'lights', from, to, reason: lampCutReasons.capacity })
+  }
+  const owned = lantern({ ...focus, x: 10 }, 'none', 1000, 2)
+  const selected = lookLamps([point(1)], [], { ...frame, limit: 1, focus: owned.position3D }, [owned])
+  expect(selected.lamps).toEqual([owned])
+})
+
+function physical(points: LookLamp[]) {
+  const lights = lights3D(qualityPresets.low, { points, film: films.day })
+  lights.update(focus)
+  return lights.data.slice(pointOffset(0), pointOffset(1))
+}
+
+test('C4 sun strength, range and independent powers reach the two loops', () => {
+  expect(lampPower(800)).toEqual({ retro: 0.8, physical: 800 })
+  const sun = { type: 'sun', id: 'sun', lux: 65000, direction3D: { ...focus, y: 1 }, colour: '#ffffff' } as const
+  const vintage = adapter3D({})
+  vintage.stageLights([sun], [card])
+  expect(vintage.settings.sun?.strength).toBe(0.65)
+  expect(physicalSun(sun).power).toBe(0.65)
+  const rows = lighting3D(vintage.settings, focus)
+  expect(rows[3]).toBe(3)
+  expect(rows[7]).toBe(Math.fround(0.37))
+  const { lamps } = lookLamps([], [card], { ...frame, lighting: 'physical' })
+  expect(physical(lamps)[7]).toBe(Math.fround((5 * films.day.lighting.interior) / (400 * Math.PI)))
+  const light = { ...point(1), flicker: { amount: 0.5, speed: 1, seed: 0 } }
+  for (const lessMotion of [false, true]) {
+    const result = lookLamps([light], [], { ...frame, lighting: 'physical', time: 0.25, lessMotion })
+    expect(result.lamps[0]!.power.physical).toBe(lessMotion ? 800 : 1200)
+  }
+})
+
+test('C5 four disjoint rows fit each recorded uniform block', () => {
+  expect(lampCapacity).toEqual({ retro: 32, physical: 240 })
+  expect(lampRows).toBe(4)
+  expect(vintageLightRows.sunProjection.index).toBe(128)
+  expect(vintageLightLength * 16).toBe(2656)
+  for (let limit = 0; limit <= 32; limit++)
+    expect(limit * lampRows).toBeLessThanOrEqual(vintageLightRows.sunProjection.index)
+  for (let limit = 0; limit <= 240; limit++) {
+    expect(pointOffset(limit)).toBe(contactStart(limit) * 4)
+    expect(lightLength(limit)).toBe(21 + 4 * limit + 32)
+  }
+  expect([4, 16, 64, 240, 256].map((limit) => lightLength(limit) * 16)).toEqual([1104, 1872, 4944, 16208, 16208])
+  expect(Array.from(physical([card]).slice(14))).toEqual([0, 0])
+  const tagged = { ...card, reserved: [7, 11] as const }
+  expect(
+    Array.from(physical(lookLamps([], [{ ...card, position3D: { ...focus, x: 2 } }, tagged], frame).lamps).slice(14)),
+  ).toEqual([7, 11])
+  const record = programs()
+  for (const { source } of Object.values(modules)) {
+    const input = source.inputs.find((item) => item.name === 'lights')
+    if (!input) continue
+    const lines = record.filter((line) => line.includes(' | ' + source.name + ' | '))
+    expect(lines.length, source.name).toBeGreaterThan(0)
+    const limits = new Set(lines.map((line) => Number(/lights=(\d+)/.exec(line)?.[1] ?? 0)))
+    for (const lights of limits) {
+      const length = lights ? lightLength(lights) : vintageLightLength
+      const values = new Float32Array(length * 4)
+      const binding = shaderInput(input, { lights })
+      binding.set(values)
+      expect(values.byteLength).toBeLessThanOrEqual(16384)
+    }
+  }
+})
+
+test('C6 only the shared lamp slots index lamp rows', () => {
+  const root = 'packages/3d/src/shaders'
+  const direct =
+    /\b(?:lampRows|pointRows|vintagePointRows)\b|\b(?:lights|lamps)(?:\.element)?\(\s*(?:\d+|(?:index|i|lamp)\.mul)|\b(?:lamps|lights)\[/
+  for (const file of new Bun.Glob('**/*.ts').scanSync(root)) {
+    if (file.replaceAll('\\', '/') === 'shared/lamps.ts') continue
+    const code = readFileSync(join(root, file), 'utf8')
+    const expressions = code.replace(
+      /^.*(?:import |const (?:pointStride|lampEnd|pointOffset|contactStart) = |each: lampRows).*$/gm,
+      '',
+    )
+    expect(expressions, file).not.toMatch(direct)
+  }
+  for (const path of ['modern/frame', 'vintage/light'])
+    expect(readFileSync(join(root, path, 'slots.ts'), 'utf8')).toContain('lampSlots(lights, index')
+})
+
+test('C7 both arrays carry the spot axis and outer cosine', () => {
+  const spot: Light = {
+    ...point(2),
+    type: 'spot',
+    direction3D: { x: 0, y: -2, z: 0 },
+    cone: { inner: 0.75, outer: 0.5 },
+  }
+  const vintage = adapter3D({})
+  vintage.stageLights([spot], [])
+  const rows = lighting3D(vintage.settings, focus)
+  const other = physical(lookLamps([spot], [], { ...frame, lighting: 'physical' }).lamps)
+  for (const data of [rows, other]) expect(Array.from(data.slice(8, 12))).toEqual([0, -2.75, 0, 0.5])
+  expect(Array.from(rows.slice(14, 16))).toEqual([0, 0])
+})
+
+test('C8 six orthographic shaders have programs on both backends', () => {
+  const lines = programs()
+  for (const look of ['modern', 'vintage'])
+    for (const kind of ['Sprite', 'Mesh', 'Splat']) {
+      const { source } = modules[look + kind]!
+      expect(source.features).toContain('ORTHOGRAPHIC')
+      for (const backend of ['webgpu', 'webgl2'])
+        expect(
+          lines.some(
+            (line) => line.startsWith(backend + ' | ' + source.name + ' | ') && line.includes(' | ORTHOGRAPHIC | '),
+          ),
+        ).toBe(true)
+    }
+})
+
+test('C9 ordinary lamp programs retain both hashes without a radial feature', () => {
+  const lines = programs().filter((line) => / \| (modern|vintage) (mesh|scene|sprite|splat) \| /.test(line))
+  expect(lines.length).toBeGreaterThan(0)
+  for (const line of lines) {
+    expect(line).not.toContain('RADIAL')
+    expect(line).toMatch(/ \| [a-f0-9]{64} [a-f0-9]{64}$/)
+  }
+})
+
+test('C10 lowered entries have exactly four fields', () => {
+  expectTypeOf<keyof LoweredPass>().toEqualTypeOf<'pass' | 'from' | 'to' | 'reason'>()
+  const { lowered } = lookLamps([point(1)], [], { ...frame, limit: 0 })
+  expect(Object.keys(lowered!).toSorted()).toEqual(['from', 'pass', 'reason', 'to'])
+})
+
+test('C11 shared shader files stay on the agreed list', () => {
+  expect(readdirSync('packages/core/src/render/shaders').toSorted()).toEqual([
+    'colour.ts',
+    'depth.ts',
+    'display.ts',
+    'grade.ts',
+    'owner.ts',
+    'palette-snap.ts',
+    'quad-card.ts',
+    'sharpen.ts',
+    'target-writer.ts',
+  ])
+})

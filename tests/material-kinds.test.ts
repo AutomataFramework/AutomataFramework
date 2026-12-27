@@ -1,3 +1,4 @@
+import { vintageDefaults } from '../packages/3d/src/vintage/settings/settings.ts'
 import { expect, test } from 'bun:test'
 import { readFileSync, readdirSync } from 'node:fs'
 import {
@@ -22,8 +23,8 @@ import { packScene3D } from '../packages/3d/src/modern/pbr/vertices.ts'
 import { physicalSurface } from '../packages/3d/src/modern/materials/file.ts'
 import { modernMaterials, surfaceData } from '../packages/3d/src/modern/materials/settings.ts'
 import { passes3D, prepareSurface3D, prepareMaterial3D } from '../packages/3d/src/vintage/figures/order.ts'
-import { vintageDefaults } from '../packages/3d/src/vintage/settings/settings.ts'
-import { vintageLights } from '../packages/3d/src/vintage/settings/lights.ts'
+import { adapter3D } from '../packages/3d/src/vintage/settings/adapter.ts'
+import { lookLamps } from '../packages/3d/src/light/lamps.ts'
 import { lighting3D } from '../packages/3d/src/vintage/light/sun.ts'
 import { physicalSun } from '../packages/3d/src/materials/light.ts'
 import { suns } from '../packages/3d/tests/modern/presets.ts'
@@ -133,8 +134,7 @@ test('Vintage packs exact sun, cone and seeded flicker at rest and in motion', (
     ...common,
     id: 'sky',
     type: 'sun',
-    lux: 53000,
-    retro: { strength: 0.41 },
+    lux: 41000,
     shadowRadius: 6,
     sunKey: 'night',
   } as const
@@ -143,39 +143,35 @@ test('Vintage packs exact sun, cone and seeded flicker at rest and in motion', (
     id: 'lamp',
     type: 'spot',
     position3D: eye,
-    lumens: 350,
-    range: 3,
-    retro: { strength: 0.52, radius: 5 },
+    lumens: 520,
+    range: 5,
     cone: { inner: 0.92, outer: 0.62 },
     flicker: { amount: 0.21, speed: 1.4, seed: 0.36 },
   } as const
-  const lights = vintageLights([lightSchema.parse(sun), lightSchema.parse(spot)], 'day')
-  const before = {
-    sun: { direction3D, colour: linearColour, strength: 0.41, shadowRadius: 6, sunKey: 'night' },
-    pointLights: [
-      {
-        id: 'lamp',
-        position3D: eye,
-        colour: linearColour,
-        strength: 0.52,
-        radius: 5,
-        cone: { direction3D, innerCos: 0.92, outerCos: 0.62 },
-        flicker: { amplitude: 0.21, rate: 1.4, seed: 0.36 },
-      },
-    ],
-  }
-  expect(lights).toEqual(before)
-  for (const lessMotion of [true, false])
-    expect(lighting3D({ ...vintageDefaults, ...lights, lessMotion }, origin, 2.75)).toEqual(
-      lighting3D({ ...vintageDefaults, ...before, lessMotion }, origin, 2.75),
+  for (const lessMotion of [true, false]) {
+    const { settings, stageLights } = adapter3D({ time: () => 2.75 })
+    settings.lessMotion = lessMotion
+    stageLights([lightSchema.parse(sun), lightSchema.parse(spot)], [])
+    expect(settings.sun).toEqual({
+      direction3D,
+      colour: linearColour,
+      strength: 0.41,
+      shadowRadius: 6,
+      sunKey: 'night',
+    })
+    const packed = lighting3D(settings, origin)
+    const gain = lessMotion ? 1 : 1 + 0.21 * Math.sin(2.75 * 1.4 * 2 * Math.PI + 0.36)
+    const axis = 2.92 / Math.hypot(-1, 0.7, 0.3)
+    expect(packed.slice(0, 12)).toEqual(
+      new Float32Array([eye.x, eye.y, eye.z, 5, ...linearColour, 0.52 * gain, -axis, 0.7 * axis, 0.3 * axis, 0.62]),
     )
-  expect(lightSchema.safeParse({ ...spot, retro: { strength: 1 } }).success).toBe(false)
-  expect(lightSchema.safeParse({ ...sun, retro: spot.retro }).success).toBe(false)
+  }
+  expect(lightSchema.safeParse({ ...spot, retro: { strength: 0.52, radius: 5 } }).success).toBe(false)
   expect(lightSchema.safeParse({ ...spot, cone: { inner: 1, outer: 1 } }).success).toBe(true)
   expect(lightSchema.safeParse({ ...spot, cone: { inner: 0.1, outer: 0.8 } }).success).toBe(false)
 })
 
-test('area and point lamps use range and flux unless a preset supplies Vintage units', () => {
+test('area and point lamps use range and flux', () => {
   const lamp = {
     id: 'lamp',
     colour: '#4080ff',
@@ -187,10 +183,19 @@ test('area and point lamps use range and flux unless a preset supplies Vintage u
   }
   const area = lightSchema.parse({ ...lamp, type: 'area', direction3D: eye, size: { width: 1, height: 2 } })
   const point = lightSchema.parse({ ...lamp, type: 'point', linearColour: [0.25, 0.5, 1.1] })
-  expect(vintageLights([area, point], 'dusk').pointLights).toEqual([
-    { id: 'lamp', position3D: origin, strength: 0.25, radius: 4, colour: [64 / 255, 128 / 255, 1] },
-    { id: 'lamp', position3D: origin, strength: 0.25, radius: 4, colour: [0.25, 0.5, 1.1] },
-  ])
+  const { lamps } = lookLamps([area, point], [], {
+    lighting: 'retro',
+    limit: 4,
+    focus: origin,
+    time: 0,
+    lessMotion: false,
+  })
+  expect(lamps).toMatchObject(
+    [
+      [64 / 255, 128 / 255, 1],
+      [0.25, 0.5, 1.1],
+    ].map((colour) => ({ id: 'lamp', position3D: origin, power: { retro: 0.25, physical: 250 }, range: 4, colour })),
+  )
   expect(lightSchema.safeParse({ ...area, size: undefined }).success).toBe(false)
   expect(lightSchema.safeParse({ ...point, cone: { inner: 1, outer: 0.4 } }).success).toBe(false)
 })

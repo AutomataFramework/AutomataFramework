@@ -7,7 +7,15 @@
 - Call `alignRigs` once for a pair of skeletons and pass the result to `fitPose` for each frame. Both are available from `@automataframework/3d/scene`.
 - Set `retarget.from` to a figure or model ID to follow the first other posed figure that matches. Its latest pose influences mapped joints and hip travel according to `weight`. The result enters saves and replay hashes.
 
-<!-- Public API: 8fea02825bbdab792774c653eeff59c77a7ebfcec28d9b761640e2ee61077980 -->
+<!-- Public API: a95533d9c63e6df40f0b42d55a1b6dfa2e610d1d3e65037df5da7fd104221edf -->
+
+### M4A.0d - One lamp for both looks
+
+- For a sun, set `lux` to the old `retro.strength` times 100000. For a local light use `lumens` equal to the old strength times 1000 and `range` equal to the old radius. The light schema rejects `retro`.
+- Create look-owned lights with `lantern` from either look. Both accept the same `PointLight`, with separate `power.retro` and `power.physical`. Both rank by distance before limiting the count and report cuts through `lowered()`. Physical lighting now follows flicker and draws up to 240 lamps.
+- Size a shader array from a numeric program parameter with `ShaderInput.length`. The length is `base + each * min(value, most)`.
+
+<!-- Public API: 4793dbd8db94939cfc90ae0333f63a855712135cce9fa48ba1ab05c17b8f24fe -->
 
 ### M4A.4a - Camera facing without a renderer
 

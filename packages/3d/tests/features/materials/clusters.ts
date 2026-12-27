@@ -1,3 +1,5 @@
+import { lookLamps } from '../../../src/light/lamps.ts'
+import { pointOffset } from '../../../src/shaders/modern/frame/layout.ts'
 import { Mesh, MeshLambertNodeMaterial, PlaneGeometry, Scene } from 'three/webgpu'
 import { dot, int, positionWorld, texture, uint, vec3 } from 'three/tsl'
 import { withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
@@ -9,7 +11,7 @@ import type { Light } from '../../../src/materials/light.ts'
 import { frame } from '../render-graph/frame.ts'
 
 const size = 64
-const lamps = Array.from({ length: 32 }, (_, index): Extract<Light, { type: 'point' }> => ({
+const sources = Array.from({ length: 32 }, (_, index): Extract<Light, { type: 'point' }> => ({
   id: 'lamp-' + index,
   type: 'point',
   colour: ['#ff7040', '#60a0ff', '#8cff60'][index % 3]!,
@@ -17,13 +19,20 @@ const lamps = Array.from({ length: 32 }, (_, index): Extract<Light, { type: 'poi
   range: 1.8,
   lumens: 180 + index,
 }))
+const { lamps } = lookLamps(sources, [], {
+  lighting: 'physical',
+  limit: 32,
+  focus: { x: 0, y: 0, z: 0 },
+  time: 0,
+  lessMotion: false,
+})
 export const compareClusters = (api: Api) =>
   withOwner(api, async (owner) => {
     const { targets } = owner
     targets.resize(size, size)
     targets.add('colour', { format: 'rgba8unorm' })
     targets.add('depth', { format: 'depth24plus' })
-    const records = new Float32Array((21 + lamps.length * 2) * 4)
+    const records = new Float32Array(pointOffset(lamps.length))
     records[3] = lamps.length
     const grid = clusters(owner, records, lamps.length)
     const read = recordAt(texture(targets.get('grid').texture))
@@ -42,7 +51,7 @@ export const compareClusters = (api: Api) =>
     for (const [index, lamp] of lamps.entries()) {
       const light = clusterLamp(lamp)
       const { x, y, z } = lamp.position3D
-      records.set([x, y, z, lamp.range], 84 + index * 8)
+      records.set([x, y, z, lamp.range], pointOffset(index))
       const cell = positionWorld.mul(0.5).floor().add(8)
       const bytes = read(int(dot(cell, vec3(1, 16, 256))))
         .mul(255)

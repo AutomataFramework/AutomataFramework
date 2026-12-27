@@ -1,3 +1,5 @@
+import type { LookLamp, lampFrame } from '../light/lamps.ts'
+import type { Light } from '../materials/light.ts'
 import { attachment } from '../geometry/attachment.ts'
 import type { QualityLevel, Vector3D } from '@automataframework/core'
 import type { RenderType, ShaderModule } from '@automataframework/core'
@@ -19,13 +21,8 @@ export type MaterialBinding = {
   readonly textures: Readonly<Record<string, GpuTexture>>
   readonly solid: boolean
 }
-/** Records a render setting reduced from its requested value. */
-export type LoweredPass = {
-  readonly pass: keyof PassSettings | 'lighting' | (string & {})
-  readonly from: number | boolean | string
-  readonly to: number | boolean | string
-  readonly reason: string
-}
+import type { LoweredPass } from '../look/adapter.ts'
+export type { LoweredPass }
 /** Defines a rendering look and how its passes adapt to device limits. */
 export type LookDefinition = {
   fit(
@@ -51,7 +48,8 @@ export type LookState = {
   configure?(frame: FrameLook3D): void
   environment?(light: import('../light/field.ts').LightField): void | Promise<void>
   prepare?(scene: BuiltScene | null): Promise<void>
-  stageLights?(lights: readonly import('../materials/light.ts').Light[]): void
+  lampFrame?: ReturnType<typeof lampFrame>
+  stageLights?(lights: readonly Light[], cardLamps: readonly LookLamp[]): void
   prepareLights?(place: PlaceLamp3D): void
   contacts?(pools: readonly import('../draw/commands.ts').ContactPool[]): void
   activate?(level: QualityLevel, webgpu: boolean, now: () => number): void

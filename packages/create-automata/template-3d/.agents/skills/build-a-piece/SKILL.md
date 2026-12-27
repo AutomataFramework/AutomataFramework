@@ -1,9 +1,15 @@
 ---
 name: build-a-piece
-description: Turn a request for a solid 3D prop into a reusable environment piece.
+description: Use when building a reusable solid 3D prop from simple shapes.
 ---
+<!-- Generated from skills/ by scripts/sync-skills.ts. -->
 
 # Build a piece
+
+Use `npm run create` (`create_content`) to add content and `npm run delete` (`delete_content`) to remove it.
+Change fields with `npm run edit` (`edit_content`), ids and references with `npm run rename` (`rename_content`).
+Run actions via `npm run press` (`press_action`). `npm run new` (`scaffold_code`) starts files. Edit TypeScript.
+Hand-edit JSON only where commands fall short. Read Nano Stores game state with `simulation.shared(score).get().coins`.
 
 Pick a short name and put the piece under that key in the environment's `pieces`.
 Break the silhouette into at most 256 boxes, wedges and upright 12-sided cylinders.

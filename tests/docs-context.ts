@@ -11,15 +11,15 @@ import * as cast from '@automataframework/characters'
 declare const ground: Parameters<typeof cast.proceduralLayer>[2]
 `
 const contexts: Record<string, string> = {
-  'tools_skills_direct-a-performance_SKILL.md-1': cast,
-  'tools_skills_direct-a-performance_SKILL.md-2': cast,
-  'tools_skills_code-or-json_SKILL.md-1': "import { scene2D, placeOf2D } from '@automataframework/2d'",
-  'tools_skills_choose-a-look_SKILL.md-1': `
+  'skills_direct-a-performance_SKILL.md-1': cast,
+  'skills_direct-a-performance_SKILL.md-2': cast,
+  'skills_code-or-json_SKILL.md-1': "import { scene2D, placeOf2D } from '@automataframework/2d'",
+  'skills_choose-a-look_SKILL.md-1': `
   type Vintage = NonNullable<Parameters<typeof vintageLook>[0]>
   type Modern = NonNullable<Parameters<typeof modernLook>[0]>
   declare const source: NonNullable<Vintage['textures']>, palette: NonNullable<Vintage['palette']>
   declare const scene: NonNullable<Modern['scene']>, materials: NonNullable<Modern['materials']>, lightField: NonNullable<Modern['lightField']>`,
-  'tools_skills_choose-a-look_SKILL.md-2': `
+  'skills_choose-a-look_SKILL.md-2': `
   import { render } from '@automataframework/3d'
   const stage = renderer.shared(render)`,
   '2d-1': 'declare const player: Core.Vector2D & { facingLeft: boolean }',

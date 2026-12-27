@@ -2,22 +2,19 @@
 name: author-a-character
 description: Use when making a character from a base figure and an appearance recipe.
 ---
+<!-- Generated from skills/ by scripts/sync-skills.ts. -->
 
 # Author a character
 
-List a `baseFigureTemplate3D` and its licensed `model3D` in `public/automata.json`. Map joint names with `boneMap`.
-Run `automata validate-template <id>` before `automata figure limits --base <id>`.
-```sh
-node --input-type=module <<'NODE'
-import { writeFileSync } from 'node:fs'
-import { automataBase } from '@automataframework/base-figures'
-import { defaultAppearance } from '@automataframework/characters/author'
-const recipe = defaultAppearance(automataBase[1].id)
-writeFileSync('public/content/keeper.json', JSON.stringify(recipe, null, 2) + '\n', { flag: 'wx' })
-NODE
-```
+Use `npm run create` (`create_content`) to add content and `npm run delete` (`delete_content`) to remove it.
+Change fields with `npm run edit` (`edit_content`), ids and references with `npm run rename` (`rename_content`).
+Run actions via `npm run press` (`press_action`). `npm run new` (`scaffold_code`) starts files. Edit TypeScript.
+Hand-edit JSON only where commands fall short. Read Nano Stores game state with `simulation.shared(score).get().coins`.
 
-In `public/automata.json`, add a `content` entry with id `keeper`, kind `appearance3D` and path content/keeper.json.
+List kind `baseFigureTemplate3D` and its licensed `model3D` in `public/automata.json`. Map joints with `boneMap`.
+Run `automata validate-template <id>` before `automata figure limits --base <id>`.
+Use `defaultAppearance` from @automataframework/characters/author with the id of a template from
+`automataBase` in @automataframework/base-figures. Create content of kind `appearance3D` with id `keeper`.
 
 ## Match a reference
 
@@ -27,7 +24,7 @@ fastenings and boots. Match colours last. Compare all four angles, the head and 
 
 ## Shape and dress the figure
 
-Set `format` to 2 and give the recipe a fixed whole `seed`. Set `body.height` in centimetres from 140 to 210.
+Use `format` 4 and give the recipe a fixed whole `seed`. Set `body.height` in centimetres from 140 to 210.
 Set `body.headTilt` in degrees from −30 to 30. Keep other `body` and `face` controls between 0 and 1.
 List 1 to 30 garments in `outfit`, from the skin out. Give each a unique `id`, lowercase `slot`, boolean
 `worn`, positive `thickness` in metres and a `pattern` of `solid`, `stripe` or `sash`. Wear only one garment per slot.
@@ -68,12 +65,12 @@ layer 30, off by default. Add `1 << 30` when a garment comes off. Keep gameplay 
 
 Use the mesh by default. For splats, run `automata bake keeper-figure`. Leave public/built/keeper.splat.glb out of
 the asset list. Copy the figure file into `public/content/` with a new id, `keeper-body` as its model and
-`"surface": "splat"`. List it as `figure3D` in `content`. Bake again after each change.
+`"surface": "splat"`. List it as kind `figure3D` in `content`. Bake again after each change.
 Hair, free hems and soft fabric follow springs. Joint envelopes lift cloth as elbows, knees, shoulders and hips bend.
 Above 128 nodes, lower the named panel’s `nu` or `nv`, or reduce `hair.locks`. Author and bake again.
 Use one `clothDraw(() => tick)` controller per stage. Pass its `cloth` function to Vintage and Modern.
 The controller runs `simulateCloth` once per drawn tick. Springs start at rest.
-Give each figure its own `owner`. Keep motion outside `state.game` and reset after loading, seeking or switching looks.
+Give each figure its own `owner`. Keep motion out of saves and reset after loading, seeking or switching looks.
 
 Follow `.agents/skills/direct-a-performance/SKILL.md` to pose a wave, a reach and a crouch, and look for skin through
 the cloth. Run `npm run build`, then `automata inspect keeper`. Check silhouettes and hems in `shots/inspect/`.

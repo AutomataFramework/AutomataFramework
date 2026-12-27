@@ -38,8 +38,11 @@ const commands = await loadCommands(game)
 const read = (path: string) => readFileSync(join(game, path), 'utf8')
 const scripts = JSON.parse(read('package.json')).scripts as Record<string, string>
 const skills = [
+  'author-2d-scene',
   'author-a-character',
+  'automata-core',
   'brief-an-asset',
+  'build-a-piece',
   'build-an-environment',
   'choose-a-look',
   'code-or-json',
@@ -47,6 +50,7 @@ const skills = [
   'dress-with-anatomy',
   'find-an-example',
   'inspect-before-showing',
+  'make-pixel-art',
   'prepare-a-prop',
   'prepare-a-sound',
   'prepare-a-texture',
@@ -67,9 +71,7 @@ function expectSkillCopies(folder: string) {
   for (const place of places) {
     for (const file of skillFiles) {
       const path = join(folder, place, file)
-      expect(readFileSync(path), `${file}: Run node scripts/sync-starter-skills.ts`).toEqual(
-        readFileSync(join(source, file)),
-      )
+      expect(readFileSync(path), `${file}: Run node scripts/sync-skills.ts`).toEqual(readFileSync(join(source, file)))
     }
   }
 }
@@ -77,8 +79,7 @@ function expectSkillCopies(folder: string) {
 test("the starter's skills are the tools' own, in both places", () => {
   expect(skillFiles).toEqual(skills.map((name) => `${name}/SKILL.md`))
   for (const base of templates) {
-    const expected = base === 'template' ? skillFiles : [...skillFiles, 'build-a-piece/SKILL.md'].toSorted()
-    for (const place of places) expect(files(join(starter, base, place))).toEqual(expected)
+    for (const place of places) expect(files(join(starter, base, place))).toEqual(skillFiles)
     expectSkillCopies(join(starter, base))
   }
 })
@@ -296,7 +297,9 @@ test('everything a skill or the guide names is really there', () => {
   for (const file of guidance) {
     const text = read(file).replace(/```[^]*?```/g, '')
     for (const [, span = ''] of text.matchAll(/`([^`\n]+)`/g)) {
-      if (span.startsWith('npm run ')) {
+      if (span.startsWith('{"action":"read"')) {
+        expect(existsSync(join(tools, 'docs', JSON.parse(span).path)), span).toBe(true)
+      } else if (span.startsWith('npm run ')) {
         const name = span.split(' ')[2]!
         expect(Object.hasOwn(scripts, name), span).toBe(true)
         const command = commands.find((entry) => entry.name === name)
@@ -309,7 +312,8 @@ test('everything a skill or the guide names is really there', () => {
       } else if (/^\w+_\w+$/.test(span))
         expect(
           commands.some(({ tool }) => tool === span) ||
-            (file === skillPath('use-the-tools') && packTools.includes(span)),
+            (file === skillPath('use-the-tools') && [...packTools, 'validate_template'].includes(span)) ||
+            (file === skillPath('make-pixel-art') && span === 'asset_prepare'),
           span,
         ).toBe(true)
       else if (span.endsWith('()')) expect({ ...core, ...drawing }, span).toHaveProperty(span.slice(0, -2))
@@ -352,7 +356,7 @@ test('RST-69 and RST-82 both starters teach the public look adapters', () => {
     'modernTiers',
     'LookSettings',
     'lookPresets',
-    'setLook3D',
+    'setLook',
     "textures: 'palette'",
     'parametric grade',
     'moods3D',

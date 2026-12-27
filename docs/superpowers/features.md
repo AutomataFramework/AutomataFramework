@@ -8,6 +8,13 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`, or `pnpm test:browser:
 The rest run with `pnpm test`, or `pnpm test:pkg <package>` after `pnpm build`.
 For tests that assemble a title at runtime, the table shows the title expression from the test file.
 
+## Installed skills and documentation
+
+| Journey | Test | Title |
+| --- | --- | --- |
+| Choose a task from the starter router | `tests/Skills.test.ts` | "the router covers every skill in under 100 lines" |
+| Find and read a guide offline | `packages/tools/tests/features/commands/docs.test.ts` | "docs: MCP searches and reads the installed guides offline" |
+
 ## Time travel and test states
 
 | Journey | Test | Title |

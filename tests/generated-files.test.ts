@@ -6,6 +6,13 @@ import { execFileSync } from 'node:child_process'
 /** Folders whose files a program writes. Paraglide's compiler writes the shell's compiled words. */
 export const generatedFolders = [
   'packages/shell/compiled/',
+  'packages/tools/skills/',
+  'packages/tools/docs/',
+  'packages/create-automata/template-3d/.agents/skills/',
+  'packages/create-automata/template-3d/.claude/skills/',
+  'site/.well-known/agent-skills/index.json',
+  'llms.txt',
+  'llms-full.txt',
   'packages/create-automata/template/.agents/skills/',
   'packages/create-automata/template/.claude/skills/',
 ]

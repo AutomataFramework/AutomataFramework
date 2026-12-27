@@ -180,6 +180,19 @@ test('the inspector lists metadata before loading the extension and streams a ti
   run('inspect.ts', 'remote', pathToFileURL(join(game.cwd, 'extensions/index.ts')).href)
 }, 30_000)
 
+test('the packed MCP server searches and reads its own documentation outside the workspace', () => {
+  const game = packedGame(extension)
+  game.write('docs/cheatsheet.md', 'wrong version')
+  function call(input: object) {
+    const request = { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'search_docs', arguments: input } }
+    const reply = JSON.parse(game.cli(['mcp'], 0, JSON.stringify(request) + '\n')).result
+    expect(reply.isError).toBe(false)
+    return reply.content[0].text
+  }
+  expect(call({ action: 'search', query: 'cheatsheet' })).toContain('cheatsheet.md')
+  expect(call({ action: 'read', path: 'cheatsheet.md' })).toBe(readFileSync('docs/cheatsheet.md', 'utf8'))
+}, 30_000)
+
 test('CLI and MCP discover and remove the command together and export lists the contributed target', () => {
   const game = packedGame(extension)
   expect(game.cli(['--help'])).toContain('show-score')

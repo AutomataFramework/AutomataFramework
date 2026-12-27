@@ -1,0 +1,54 @@
+# AutomataFramework
+
+## Documentation
+
+- [Game cheatsheet](docs/cheatsheet.md)
+- [Characters](docs/guides/characters.md)
+- [Cutscenes and missions](docs/guides/cutscenes-and-missions.md)
+- [Editing content](docs/guides/editing-content.md)
+- [Exporting](docs/guides/exporting.md)
+- [Your first 2D game](docs/guides/first-2d.md)
+- [Your first 3D game](docs/guides/first-3d.md)
+- [How a hit feels](docs/guides/hit-feel.md)
+- [Light and depth in 2D and 3D](docs/guides/light-and-depth.md)
+- [Looks and filters](docs/guides/looks-and-filters.md)
+- [Materials and lights](docs/guides/materials-and-lights.md)
+- [Rooms and portals](docs/guides/rooms-and-portals.md)
+- [Saves and replays](docs/guides/saves-and-replays.md)
+- [Sprites](docs/guides/sprites.md)
+- [Writing an extension](docs/guides/writing-an-extension.md)
+- [2d](docs/api/2d.md)
+- [3d](docs/api/3d.md)
+- [art](docs/api/art.md)
+- [base-figures](docs/api/base-figures.md)
+- [characters](docs/api/characters.md)
+- [core](docs/api/core.md)
+- [create-automata](docs/api/create-automata.md)
+- [extensions](docs/api/extensions.md)
+- [physics](docs/api/physics.md)
+- [rooms](docs/api/rooms.md)
+- [shell](docs/api/shell.md)
+- [tools](docs/api/tools.md)
+- [world-builder](docs/api/world-builder.md)
+- [worlds](docs/api/worlds.md)
+
+## Skills
+
+- [author-2d-scene](skills/author-2d-scene/SKILL.md): Use when composing, lighting and polishing a layered 2D scene at its playing size.
+- [author-a-character](skills/author-a-character/SKILL.md): Use when making a character from a base figure and an appearance recipe.
+- [automata-core](skills/automata-core/SKILL.md): Use when starting a game or choosing the commands and skill for the next change.
+- [brief-an-asset](skills/brief-an-asset/SKILL.md): Use when asking someone to make a model, reference picture, texture or sound.
+- [build-a-piece](skills/build-a-piece/SKILL.md): Use when building a reusable solid 3D prop from simple shapes.
+- [build-an-environment](skills/build-an-environment/SKILL.md): Use when making or changing a 3D scene with rooms, paths or outdoor spaces.
+- [choose-a-look](skills/choose-a-look/SKILL.md): Use when choosing Vintage or Modern for a 3D game, setting the light or changing picture quality.
+- [code-or-json](skills/code-or-json/SKILL.md): Use when deciding whether to put game data in a file or in code, or moving it between the two.
+- [direct-a-performance](skills/direct-a-performance/SKILL.md): Use when scripting motion, a two-actor scene, an ensemble or speech.
+- [dress-with-anatomy](skills/dress-with-anatomy/SKILL.md): Use when fitting trim to a 3D scene or adding a decal or sign.
+- [find-an-example](skills/find-an-example/SKILL.md): Use when looking for a small working game that shows how to add one feature.
+- [inspect-before-showing](skills/inspect-before-showing/SKILL.md): Use when preparing to show someone a 3D picture or share a link to a 3D game.
+- [make-pixel-art](skills/make-pixel-art/SKILL.md): Use when bringing generated pixel art into a game, including textures embedded in a model.
+- [prepare-a-prop](skills/prepare-a-prop/SKILL.md): Use when bringing a .glb model from any outside source into a 3D scene.
+- [prepare-a-sound](skills/prepare-a-sound/SKILL.md): Use when a recording or exported sound needs to go into a game.
+- [prepare-a-texture](skills/prepare-a-texture/SKILL.md): Use when an exported map, sign or decal needs to go into a game.
+- [use-the-tools](skills/use-the-tools/SKILL.md): Use when checking a change, trying inputs, saving a play, taking a picture or sharing the game.
+- [where-things-go](skills/where-things-go/SKILL.md): Use when adding, moving or looking for a file in the game, from a menu button to a new level.

@@ -2,8 +2,14 @@
 name: where-things-go
 description: Use when adding, moving or looking for a file in the game, from a menu button to a new level.
 ---
+<!-- Generated from skills/ by scripts/sync-skills.ts. -->
 
 # Where things go
+
+Use `npm run create` (`create_content`) to add content and `npm run delete` (`delete_content`) to remove it.
+Change fields with `npm run edit` (`edit_content`), ids and references with `npm run rename` (`rename_content`).
+Run actions via `npm run press` (`press_action`). `npm run new` (`scaffold_code`) starts files. Edit TypeScript.
+Hand-edit JSON only where commands fall short. Read Nano Stores game state with `simulation.shared(score).get().coins`.
 
 Start in `public/automata.json`. Its `content` list gives each file an `id` (its name in the game), a `kind`
 (what it holds) and a `path` (where to find it, starting inside `public/`). The game skips unlisted content.

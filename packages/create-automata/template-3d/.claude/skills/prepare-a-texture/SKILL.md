@@ -2,9 +2,16 @@
 name: prepare-a-texture
 description: Use when an exported map, sign or decal needs to go into a game.
 ---
+<!-- Generated from skills/ by scripts/sync-skills.ts. -->
 
 # Prepare a texture
 
+Use `npm run create` (`create_content`) to add content and `npm run delete` (`delete_content`) to remove it.
+Change fields with `npm run edit` (`edit_content`), ids and references with `npm run rename` (`rename_content`).
+Run actions via `npm run press` (`press_action`). `npm run new` (`scaffold_code`) starts files. Edit TypeScript.
+Hand-edit JSON only where commands fall short. Read Nano Stores game state with `simulation.shared(score).get().coins`.
+
+Follow `.agents/skills/make-pixel-art/SKILL.md` first for generated pixel art.
 Put one power-of-two PNG per map in intake/textures. Use sRGB for colour and linear data for
 normal, orm and height. Leave a clear four percent margin around signs and decals.
 

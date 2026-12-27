@@ -20,6 +20,7 @@
     "shot": "automata shot",
     "smooth": "automata smooth",
     "export": "automata export",
+    "docs": "automata docs",
     "link": "automata link"
   },
   "dependencies": {

@@ -2,10 +2,14 @@
 name: use-the-tools
 description: Use when checking a change, trying inputs, saving a play, taking a picture or sharing the game.
 ---
+<!-- Generated from skills/ by scripts/sync-skills.ts. -->
 
 # Use the tools
 
-Run `npm install` in the game folder. Start MCP with `.mcp.json` or use the commands below.
+Use `npm run create` (`create_content`) to add content and `npm run delete` (`delete_content`) to remove it.
+Change fields with `npm run edit` (`edit_content`), ids and references with `npm run rename` (`rename_content`).
+Run actions via `npm run press` (`press_action`). `npm run new` (`scaffold_code`) starts files. Edit TypeScript.
+Hand-edit JSON only where commands fall short. Read Nano Stores game state with `simulation.shared(score).get().coins`.
 
 | Command | MCP tool | When to use it |
 | --- | --- | --- |
@@ -24,6 +28,7 @@ Run `npm install` in the game folder. Start MCP with `.mcp.json` or use the comm
 | `npm run shot` | `take_screenshot` | After `npm run build`, save a picture of the game. |
 | `npm run smooth` | `check_smoothness` | After `npm run build`, measure frames. “Not measured” is not a pass. |
 | `npm run export` | `export_game` | Use `npm run export -- web` or `-- itch`. Only publish on request. |
+| `npm run docs` | `search_docs` | Find pages with `--action search --query light`, then `--action read --path`. |
 | `npm run link` | `make_link` | Only on request. Sign in first. Everything in the folder becomes public. |
 
 For 2D, `npm run shot -- --pipelines` also records which shaders to prepare during loading. Build again to use it.
@@ -32,7 +37,6 @@ Run `npm run check -- --fix` to restore the framework's missing or changed skill
 ## Optional 3D command packs
 
 List modules in `automata.config.ts`. See `npx automata --help`. MCP announces command changes.
-
 With @automataframework/world-builder, use these commands to build and inspect a scene.
 
 | Command | MCP tool | When to use it |
@@ -52,21 +56,19 @@ With @automataframework/world-builder, use these commands to build and inspect a
 | `automata inspect` | `inspect_frames` | Save pictures from the inspection stations. |
 | `automata inspect compare` | `inspect_compare` | Compare two inspections. |
 | `automata measure` | `measure_frames` | Measure frame times on a route. |
-
 With @automataframework/characters, follow `.agents/skills/author-a-character/SKILL.md` to make a figure.
 Use `.agents/skills/direct-a-performance/SKILL.md` to move it. Use the appearance id for `automata figure author keeper`
 and `automata figure pose keeper`. To bake splats, use the figure id as in `automata bake keeper-figure`.
 
 | Command | MCP tool | When to use it |
 | --- | --- | --- |
+| `automata validate-template` | `validate_template` | Check the base template and joint map. |
 | `automata figure limits` | `figure_limits` | Look up the range of each control. |
 | `automata figure check` | `figure_check` | Check the appearance recipe. |
 | `automata figure author` | `figure_author` | Build the figure from its recipe. |
 | `automata figure record` | `figure_record` | Look up how a figure was made. |
 | `automata figure pose` | `figure_pose` | Check joint positions during a motion. |
 
-For example, run `npx automata environment build yard` to build the plan named `yard`.
-Run `npx automata environment build --help` to see the inputs.
 ## Try a move
 
 There are 60 ticks in a second. Each input gives a number of ticks and what the player does for that long.
@@ -74,7 +76,3 @@ For a game with a button called `right`, `[[30, { "down": ["right"] }], [10, {}]
 then lets go for 10. This starter uses a stick called `move`. Walk right to the first yellow square with
 `npm run play -- --inputs '[[80,{"sticks":{"move":[1,0]}}]]'`.
 Use the same flag with `npm run record`. For MCP, send the JSON as text in the `inputs` field.
-
-## Make a change
-
-Look up content and record a play before editing rules. Check, play, replay, build and inspect a screenshot.

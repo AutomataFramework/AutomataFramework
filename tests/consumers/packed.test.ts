@@ -32,6 +32,14 @@ beforeAll(() => {
   }
   for (const name of ['2d', '3d']) cpSync(join(import.meta.dir, name), join(outside, name), { recursive: true })
   cpSync(join(root, 'tests/fixtures/external-extension'), extension, { recursive: true })
+  writeFileSync(
+    join(extension, 'folder.ts'),
+    `import { memoryFolder } from '@automataframework/core'
+import { type FolderFiles, folderSync } from '@automataframework/tools/sync'
+const folder: FolderFiles = memoryFolder()
+void folderSync(folder, new Map())
+`,
+  )
   // Published dependencies name versions. Keep every framework edge on the tarballs under test.
   writeFileSync(
     join(outside, 'pnpm-workspace.yaml'),
@@ -91,7 +99,7 @@ for (const resolution of ['nodenext', 'bundler']) {
         folder,
         resolution,
         ...(folder === extension
-          ? ['play.ts', 'tools.ts', 'frame.ts', 'actions.ts', 'inspect.ts', 'state.ts']
+          ? ['play.ts', 'tools.ts', 'frame.ts', 'actions.ts', 'inspect.ts', 'state.ts', 'folder.ts']
           : ['game.ts']),
       )
       expect(result.status, result.stdout + result.stderr).toBe(0)

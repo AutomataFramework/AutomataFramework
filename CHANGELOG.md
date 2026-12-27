@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M4A.1a - Project folders in core
+
+- Use `FolderFiles`, `FolderEntry`, `checkPath` and `memoryFolder` from `@automataframework/core` to work with project files in memory. Existing imports from `@automataframework/tools/sync` still work.
+
+<!-- Public API: 6a27dc291ff77d063e882412463398342483406926883ab4a01027f35c546c94 -->
+
 ### M4A.0p - Smaller baked assets
 
 - The world builder compresses PNG rows and simplifies meshes with meshoptimizer. Both lightmap readers preserve the original RGBM pixels across all five PNG row filters.

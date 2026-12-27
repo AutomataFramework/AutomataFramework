@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### RL-3 - Flashlights and soft shadows
+
+- Aim a `spot` with its object. Equal inner and outer angles give a hard beam. Set `softness` on a point or spot for shadows that widen behind a blocker.
+- Animate `light2D` from a sequence or add seeded flicker. Less motion halves the flicker and less flashing holds the component steady.
+- Use `radialBlocker` from `@automataframework/core/render` to measure the distance to a shadow edge in output pixels.
+
+<!-- Public API: 153ddf28bc44d0a0bd1e993f529477c9cc631efd5f41740e5747afb6704aaa41 -->
+
 ### M4A.0e - Shared surface pictures
 
 - Supply built scenes with `surfaces.materials` and `surfaces.pictures` to use colour, normal and roughness maps under both lights. Load the map IDs with `loadStockTextures(read, names)`, where `read` opens files in `presets/textures`. For example, `brick-colour` reads `brick.colour.png`.

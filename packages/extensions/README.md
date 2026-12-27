@@ -187,6 +187,48 @@ Rules can read `goal.<id>.done` and `goal.<id>.closed` in the same saved rule me
 Register `registerGoalActions(rules, file)` before adding rules that use `goals.complete` with an `id`.
 Call `finalDone(file, memory)` to decide when to end play.
 
+## Headless compass
+
+List `"goals"` and `"compass"` in the manifest and import both descriptors from
+`@automataframework/extensions/goals`. To guide the player to the gate and their camp,
+read the rig after it resolves the current tick. This works without drawing a frame.
+
+```ts
+import { cameraFacing3D } from '@automataframework/3d/scene'
+import { compassPlaces, flatPlace, pinPlace } from '@automataframework/extensions/goals'
+
+const plane = { origin3D: { x: -20, y: 0, z: -20 }, scale: 8 }
+const facing = cameraFacing3D(simulation)
+const places = facing
+  ? compassPlaces(facing, [
+      { id: 'gate', kind: 'goal', position2D: flatPlace({ x: 10, y: 2, z: -5 }) },
+      { id: 'camp', kind: 'pin', position2D: pinPlace({ x: 40, y: 16 }, plane) },
+    ])
+  : []
+```
+
+In the shell, `host.facing()` consumes the latest heading once. A turning 2D view can supply
+it with `faceFrom(own, { position2D, degrees })`. Degrees run clockwise from north.
+
+The default span is 180 degrees. Each place has a `share` from −1 (left) to 1 (right).
+A mark outside the span stays at the edge with `side` set to `left` or `right`. Marks closer
+than `gap` (default 0.08 in share units) share the nearest mark's place. Its `more` counts
+the other marks. The four cardinal directions always keep their own places.
+
+The extension declares `compass.turned` and supplies data for your own HUD. It draws no bar.
+For pins, enable `maps` and its dependencies, list a map file and use its id in the HUD item.
+`automata check` reports the line of an unknown map. Omit `map` and `plane` for goals alone.
+
+```json
+{
+  "type": "compass",
+  "id": "direction",
+  "where": "top",
+  "map": "town",
+  "plane": { "origin3D": { "x": -20, "y": 0, "z": -20 }, "scale": 8 }
+}
+```
+
 ## Items and equipment
 
 List an `items` file under `content` in `automata.json`. Give each item a kind, a name, an icon and a

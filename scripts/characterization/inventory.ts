@@ -23,9 +23,12 @@ function signature(checker: Checker, item: Symbol) {
   return item.name + ': ' + declarations.join(' ')
 }
 
-export function publicApi(surface: 'names' | 'declarations' = 'names') {
+type DescribeExport = (checker: Checker, item: Symbol) => string
+
+export function publicApi(surface: 'names' | 'declarations' | DescribeExport = 'names') {
   // TypeScript's synchronous API needs Node's pipe descriptors, which Bun lacks on Linux.
   if (process.versions.bun) {
+    if (typeof surface === 'function') throw Error('Run custom export reports with Node.')
     const output = execFileSync('node', [fileURLToPath(import.meta.url), surface], {
       encoding: 'utf8',
       maxBuffer: 64 * 1024 * 1024,
@@ -35,7 +38,7 @@ export function publicApi(surface: 'names' | 'declarations' = 'names') {
   const api = new API()
   const entries: Record<string, string[]> = {}
   try {
-    const config = surface === 'names' ? 'tsconfig.json' : 'tests/characterization/declarations.json'
+    const config = surface === 'declarations' ? 'tests/characterization/declarations.json' : 'tsconfig.json'
     const [project] = api.updateSnapshot({ openProjects: [resolve(config)] }).getProjects()
     for (const folder of readdirSync('packages').toSorted()) {
       const root = resolve('packages', folder)
@@ -48,17 +51,21 @@ export function publicApi(surface: 'names' | 'declarations' = 'names') {
           continue
         }
         const source = target.types.replace('./dist/', './src/').replace('.d.ts', '.ts')
-        const path = resolve(root, surface === 'names' ? source : target.types)
+        const path = resolve(root, surface === 'declarations' ? target.types : source)
         const matches = path.includes('*') ? globSync(path.replaceAll('\\', '/')).toSorted() : [path]
         if (!matches.length) throw Error('Missing public entries for ' + key)
         for (const match of matches) {
           const file = project!.program.getSourceFile(match)
           const symbol = file && project!.checker.getSymbolAtLocation(file)
           if (!symbol) throw Error('Missing public entry ' + key)
-          const name = key.replace('*', match.slice(path.indexOf('*'), surface === 'names' ? -3 : -5))
+          const name = key.replace('*', match.slice(path.indexOf('*'), surface === 'declarations' ? -5 : -3))
           entries[name] = project!.checker
             .getExportsOfModule(symbol)
-            .map((item) => (surface === 'names' ? item.name : signature(project!.checker, item)))
+            .map((item) => {
+              if (surface === 'names') return item.name
+              const describe = surface === 'declarations' ? signature : surface
+              return describe(project!.checker, item)
+            })
             .toSorted()
         }
       }

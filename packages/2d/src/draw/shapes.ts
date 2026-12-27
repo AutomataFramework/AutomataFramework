@@ -82,6 +82,13 @@ export function drawRect2D(
   counter.count('rect')
 }
 
+/** Draw a filled circle centred on a point or entity.
+ * @param renderer - Current frame renderer.
+ * @param thing - Centre in stage coordinates.
+ * @param radius - Distance from centre to edge.
+ * @param color - CSS fill colour.
+ * @example `drawCircle2D(renderer, coin, 6, 'gold')`
+ */
 export function drawCircle2D(renderer: Renderer, thing: Drawn2D, radius: number, color?: string): void
 export function drawCircle2D(renderer: Renderer, x: number, y: number, radius: number, color?: string): void
 export function drawCircle2D(

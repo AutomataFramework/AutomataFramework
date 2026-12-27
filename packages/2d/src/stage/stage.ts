@@ -49,6 +49,10 @@ const place = (element: HTMLElement, at: Rectangle): void => {
   Object.assign(element.style, { left: px(at.left), top: px(at.top), width: px(at.width), height: px(at.height) })
 }
 
+/** Register the sprite stage and its drawing systems.
+ * @param options - Scene, scale, shaders and filters for this stage.
+ * @example `module2D({ pixelsPerUnit: 16 })`
+ */
 export function module2D(options: ModuleOptions2D = {}): Module {
   const units = stageUnits(options.pixelsPerUnit ?? 1)
   const shaders = options.shaders ?? []

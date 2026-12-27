@@ -60,7 +60,13 @@ function cell(renderer: Renderer, id: string, whole: Picture, n: number): Pictur
 
 export type SpriteOptions2D = QuadOptions & { scale?: number; rotation?: number }
 
-/** Draws the picture `id` at its pivot. Without a pivot the top left is at x, y and it turns on its middle. */
+/** Draw a picture at its pivot. With no pivot the top left sits at the point and the picture turns about its centre.
+ * @param renderer - Current frame renderer.
+ * @param id - Picture in the manifest.
+ * @param thing - Point or entity to draw at.
+ * @param options - Pivot, order and shading overrides.
+ * @example `drawSprite2D(renderer, 'coin', coin)`
+ */
 export function drawSprite2D(renderer: Renderer, id: string, thing: Drawn2D, options?: SpriteOptions2D): void
 export function drawSprite2D(renderer: Renderer, id: string, x: number, y: number, options?: SpriteOptions2D): void
 export function drawSprite2D(

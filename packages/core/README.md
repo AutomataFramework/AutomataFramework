@@ -93,6 +93,7 @@ again. Use the seeded dice and the framework's effect queues. Keep clocks, devic
 driver.
 
 ```ts
+import { createRollbackSession } from '@automataframework/core'
 const match = createRollbackSession(game, { players: 2, seed: 7 }, {
   place: 0,
   context: host,
@@ -135,9 +136,12 @@ went down, so that jump is lost. `takePress` keeps it: ask it only where the gam
 press that went down this tick, or within the action's early time, that no earlier call took.
 
 ```ts
-update(state, _inputs, simulation) {
+import { takePress, type Game } from '@automataframework/core'
+
+type Jumper = { grounded: boolean; speed: number }
+const update: Game<Jumper>['update'] = (state, _inputs, simulation) => {
   // Asked only on the ground: a press up to the early time before landing still jumps, once.
-  if (onGround(state) && takePress(simulation, 'jump')) jump(state)
+  if (state.game.grounded && takePress(simulation, 'jump')) state.game.speed = -4
   return state
 }
 ```
@@ -283,6 +287,7 @@ A scene is a part of a game that starts and stops, such as a shop, a storm or a 
 then start it by name. Any number can run side by side, and one scene can run twice.
 
 ```ts
+import { type SceneDefinition, defineGame, startScene, pauseScene, stopScene } from '@automataframework/core'
 const storm: SceneDefinition = {
   name: 'storm',
   start: (simulation) => void simulation.spawn(cloud),
@@ -301,6 +306,7 @@ they started. `Events.sceneStarted` and `Events.sceneStopped` tell the rest of t
 `startTween` moves one number over some ticks. The number is in a shared thing of the game or in a trait of an entity.
 
 ```ts
+import { startTween, startTimeline } from '@automataframework/core'
 startTween(simulation, { target: { game: ['door', 'y'] }, from: 0, to: 40, ticks: 30, ease: 'inOutQuad' })
 startTimeline(simulation, {
   tracks: [
@@ -433,6 +439,7 @@ bytes unless you register a loader with `assets.add(loader)`. A loader can load 
 its context and stop work when its signal aborts.
 
 ```ts
+import { createAssetServer } from '@automataframework/core'
 const assets = createAssetServer({
   manifest,
   async read(path, signal) {
@@ -459,7 +466,8 @@ An edit is an op on one file. It names the place and carries what was there befo
 history, and an edit of a value that somebody else changed is found.
 
 ```ts
-const faster = { op: 'set', file: 'content/yard.json', path: ['speed'], from: 1, to: 2 }
+import { applyTransaction } from '@automataframework/core'
+const faster = { op: 'set' as const, file: 'content/yard.json', path: ['speed'], from: 1, to: 2 }
 const applied = applyTransaction(files, { id, base: 0, author: 'ann', label: 'Go faster', ops: [faster] }, kinds)
 ```
 
@@ -742,6 +750,7 @@ export async function startRun(canvas: HTMLCanvasElement): Promise<RenderOwner> 
 Use `plus` to choose what survives a finished run. For example, a game can keep coins and reset the score.
 
 ```ts
+import { type Game } from '@automataframework/core'
 const game: Game<{ coins: number; score: number }> = {
   init: ({ plus }) => ({ coins: Number(plus?.kept ?? 0), score: 0 }),
   plus: (state) => state.game.coins,
@@ -798,6 +807,7 @@ In a tick system, call `monitor(simulation, 'speed', speed)`. The bridge groups 
 Replaying recorded ticks with `time.seek` or `time.step` produces no new samples.
 
 ```ts
+import { connectRemote, messagePort } from '@automataframework/core'
 const client = connectRemote(messagePort(gameWindow, { origin, token }))
 const stop = client.on('develop.monitors', sample => console.log(sample))
 await client.call('time.pause')

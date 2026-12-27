@@ -1,19 +1,7 @@
 import { validateData } from '../lib/validate.ts'
 import type { Entity } from 'koota'
-import type {
-  Subject,
-  EffectKey,
-  EventKey,
-  Impact,
-  Observer,
-  PlainData,
-  Json,
-  Renderer,
-  RendererKey,
-  SharedKey,
-  SharedObject,
-  Simulation,
-} from './types.ts'
+import type { Subject, EffectKey, EventKey, Impact, Observer, PlainData } from './types.ts'
+import type { Json, Renderer, RendererKey, SharedKey, SharedObject, Simulation } from './types.ts'
 
 const definition = Symbol('shared definition')
 type Factory<Owner, Value> = { create(owner: Owner): Value; stop?(value: Value): void }
@@ -22,6 +10,11 @@ type RendererFactory<Value> = Factory<Renderer, Value> & {
   shutdown?(value: Value): void
 }
 
+/** Give each run its own copy of a named object.
+ * @param name - Unique key in the saved game.
+ * @param starting - Plain data to clone at the start of a run.
+ * @example `shared('score', { coins: 0 })`
+ */
 export function shared<const Name extends string, Value extends object>(
   name: Name,
   starting: Value & PlainData<Value>,
@@ -65,6 +58,11 @@ export function effect<Item>(name: string, options: { keep?: 'every' | 'latest' 
 export function event<Payload>(name: string): EventKey<Payload> {
   return Object.freeze({ name })
 }
+/** Run a handler when the simulation triggers an event.
+ * @param key - Event to listen for.
+ * @param run - Receives the simulation and event payload.
+ * @example `observe(Events.contentReloaded, placeThingsAgain)`
+ */
 export function observe<Payload>(key: EventKey<Payload>, run: Observer<Payload>['run']): Observer<Payload> {
   return Object.freeze({ event: key, run })
 }

@@ -223,10 +223,20 @@ function end(simulation: Simulation, outcome: 'win' | 'lose') {
   state.outcome = outcome
   simulation.trigger(Events.outcomeSet, { outcome })
 }
+/** End the run with a win if no outcome has been set.
+ * @param simulation - Game to finish.
+ * @example `win(simulation)`
+ */
 export const win = (simulation: Simulation): void => end(simulation, 'win')
 export const lose = (simulation: Simulation): void => end(simulation, 'lose')
 
 type InputSource = Simulation | SimulationView
+/** Check whether a player holds an action on this tick.
+ * @param simulation - Running game or read-only view.
+ * @param action - Action id in the controls file.
+ * @param player - Zero-based player number, defaulting to zero.
+ * @example `isDown(simulation, 'right')`
+ */
 export const isDown = (simulation: InputSource, action: string, player = 0) => simulation.input.isDown(action, player)
 export const wasPressed = (simulation: InputSource, action: string, player = 0) =>
   simulation.input.wasPressed(action, player)

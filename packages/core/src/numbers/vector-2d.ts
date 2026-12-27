@@ -28,6 +28,11 @@ export function distanceSquared2D(one: Vector2D, two: Vector2D): number {
   const down = one.y - two.y
   return across * across + down * down
 }
+/** Measure straight-line distance in the units of the two points.
+ * @param one - Starting point.
+ * @param two - End point.
+ * @example `distance2D(player, coin)`
+ */
 export const distance2D = (one: Vector2D, two: Vector2D): number => lengthOf(one.x - two.x, one.y - two.y)
 
 /** `vector` at length 1, the same way; a zero vector stays zero. */

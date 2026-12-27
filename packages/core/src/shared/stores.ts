@@ -44,6 +44,11 @@ export function sharedMap<const Name extends string, Value extends object>(
   return savedKey(name, 'map', starting)
 }
 
+/** Create a saved store whose nested fields can change independently.
+ * @param name - Key used to save and restore the store.
+ * @param starting - Initial values copied for each simulation.
+ * @example `sharedDeepMap('yard', { player: { x: 0, y: 0 } })`
+ */
 export function sharedDeepMap<const Name extends string, Value extends NestedData>(
   name: Name,
   starting: Value & PlainData<Value>,

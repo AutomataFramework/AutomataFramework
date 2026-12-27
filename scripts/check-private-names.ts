@@ -27,7 +27,8 @@ export function parseNames(secret: string | undefined): string[] {
   if (names.length === 0) {
     throw new Error(
       'PRIVATE_NAMES is empty or not set, so nothing can be checked. A pull request from a fork never gets it, so this ' +
-        'check cannot pass there: a maintainer will bring your change into a branch of this repo, where it can.',
+        'check cannot pass there. After review, a maintainer will bring your change to a repository branch. See ' +
+        'https://github.com/AutomataFramework/AutomataFramework/blob/main/CONTRIBUTING.md#pull-requests-from-a-fork',
     )
   }
   const short = names.filter((name) => name.length < 4).length

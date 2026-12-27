@@ -154,6 +154,10 @@ export function drawEntities3D(
   }
 }
 
+/** Register the 3D stage and the looks a player can switch between.
+ * @param options - Looks, scene and render graph settings.
+ * @example `module3D({ looks: [plainLook()] })`
+ */
 export function module3D<Source extends ShaderModule = ShaderModule>(
   options: ModuleOptions3D<Source>,
 ): Module & { readonly shaders: readonly Source[] } {

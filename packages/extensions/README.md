@@ -3,6 +3,7 @@
 List the features in `automata.json` and pass their descriptors to core.
 
 ```ts
+import { loadGame } from '@automataframework/core'
 import { life } from '@automataframework/extensions/life'
 import { levels, canAutosave } from '@automataframework/extensions/levels'
 
@@ -327,7 +328,7 @@ const game = { sequences: createSequences(), memory: createRuleMemory() }
 runner.registerActions(() => game.sequences)
 runner.start({ tick: 0 }, game.sequences, 'depart', { player: 0 })
 const held = sequenceHolds(game.sequences, 0)
-runner.update({ tick: 0 }, game.sequences, () => ({ memory: game.memory }))
+runner.update(simulation, { tick: 0 }, game.sequences, () => ({ memory: game.memory }))
 ```
 
 Keep the runs in saved game state. Call `update` each tick and use `sequenceHolds` in the game's
@@ -369,6 +370,7 @@ showTip(simulation, hints, memory, 'rest', { tick: 5 })
 List the extensions in the manifest and give the shell their UI entries.
 
 ```ts
+import { startGame } from '@automataframework/shell'
 import { goals } from '@automataframework/extensions/goals'
 import { journal } from '@automataframework/extensions/journal'
 import { tips } from '@automataframework/extensions/tips'
@@ -392,6 +394,7 @@ See the [playable test game](../shell/tests/fixtures/test-game/src/journal.ts) a
 ## Inventory and equipment
 
 ```ts
+import { startGame } from '@automataframework/shell'
 import { items, registerItemActions } from '@automataframework/extensions/items'
 import { itemsUi } from '@automataframework/extensions/ui/items'
 
@@ -409,6 +412,7 @@ Select an equipment slot to compare each candidate with the current stats before
 ### Difficulty in Settings
 
 ```ts
+import { startGame } from '@automataframework/shell'
 import { difficulty } from '@automataframework/extensions/difficulty'
 import { difficultyUi } from '@automataframework/extensions/ui/difficulty'
 
@@ -425,6 +429,11 @@ Read the level with `difficultyOf(file, memory)` when applying the game's rules.
 ## Skills, Stats, shops and crafting
 
 ```ts
+import { startGame } from '@automataframework/shell'
+import { items } from '@automataframework/extensions/items'
+import { skills } from '@automataframework/extensions/skills'
+import { stats } from '@automataframework/extensions/stats'
+import { trade } from '@automataframework/extensions/trade'
 import { skillsUi } from '@automataframework/extensions/ui/skills'
 import { statsUi } from '@automataframework/extensions/ui/stats'
 import { tradeUi } from '@automataframework/extensions/ui/trade'

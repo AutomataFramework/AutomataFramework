@@ -1,31 +1,74 @@
-# AutomataFramework
+# Automata Framework
 
-A small, agent-first framework for web games. Its [3D package](packages/3d/README.md) plays animation clips
-on meshes and splats. Run `npx automata bake` in a game to generate splats from its models.
-See how [Lantern Bay](examples/lit2d/src/main.ts) lights a [2D stage](packages/2d/README.md#light-a-stage) with the Vintage look.
+![Lantern Bay, a lit 2D scene](docs/guides/pictures/light-and-depth.png)
 
-Public packages are available on npm under the `preview` tag, including [@automataframework/core](https://www.npmjs.com/package/@automataframework/core).
-Follow along at https://automataframework.com.
+Build 2D and 3D web games in TypeScript with a fixed tick, editable scenes and replayable input.
 
-All packages use the [MIT licence](LICENSE). The pictures you make are yours.
+```sh
+npm create automata@preview
+```
 
-For game assets, [save import settings and check target budgets](packages/tools/README.md#keep-asset-settings).
-Run `automata check --target itch` to see which assets exceed that target's limits.
+## Collect a coin in the yard
 
-To clean a local PNG, put a matching `hero.art.json` beside `hero.png` with
-`{ "maxColours": 16, "cell": 8 }` and run `make-art clean hero.png`. This replaces the PNG in place
-without a service call. The first cleanup records the shrink in `hero.art.json`. Keep that file beside
-the sprite so later colour or alpha repairs preserve its size. If you replace the PNG with another noisy
-8× original, run the same command to shrink it again. Set `"cell": 1` to keep the current dimensions.
+```ts
+import {
+  defineGame, distance2D, Events, isDown, observe, playSound, sharedDeepMap, win,
+  type Renderer, type Simulation, type SimulationView,
+} from '@automataframework/core'
+import { drawCircle2D, module2D, placeOf2D, scene2D } from '@automataframework/2d'
+import { startGame } from '@automataframework/shell'
 
-In a generation brief, set `palette` to `"resurrect64"`, a list such as `["#112233", "#ffeecc"]`,
-or a local JSON path such as `"palettes/ink.json"`. The file holds a list or an object such as
-`{ "colours": ["#112233", "#ffeecc"] }`. Paths start in the brief's directory and cannot use
-`..` or symbolic links. Omit `palette` to let the cleaner choose colours.
+const yard = sharedDeepMap('yard', {
+  player: { x: 0, y: 0, speed: 2 },
+  coin: { x: 0, y: 0 },
+})
 
-In code, pass the palette explicitly to `toPalette(picture, palette)`. Import `resurrect64` from
-`@automataframework/art` or use `readPalette` with a list, a `{ colours }` object or their JSON text.
-It accepts six-digit hex colours with or without `#`. Use `loadPalette("palettes/ink.json", directory)`
-to read a file. The directory defaults to the working directory.
+/** The places come from the scene file. Move the coin in an editor and it moves in the running game. */
+function placeThings(simulation: Simulation) {
+  const store = simulation.shared(yard)
+  const scene = simulation.content(scene2D, 'yard')
+  store.setKey('player', { ...store.get().player, ...placeOf2D(scene, 'player') })
+  store.setKey('coin', placeOf2D(scene, 'coin'))
+}
 
-For development, see [local verification](AGENTS.md#local-verification) and the [current queue](docs/queue.md).
+/** Only when somebody edits the yard. Any other edit leaves the player where they stand. */
+function placeThingsAgain(simulation: Simulation, { ids }: { ids: readonly string[] }) {
+  if (ids.includes('yard')) placeThings(simulation)
+}
+
+function movePlayer(simulation: Simulation) {
+  const store = simulation.shared(yard)
+  const { player } = store.get()
+  const right = Number(isDown(simulation, 'right')) - Number(isDown(simulation, 'left'))
+  store.setKey('player.x', player.x + right * player.speed)
+}
+
+function collectCoin(simulation: Simulation) {
+  const { player, coin } = simulation.shared(yard).get()
+  const playerHasCoin = distance2D(player, coin) < 16
+  if (!playerHasCoin) return
+  playSound(simulation, 'coin')
+  win(simulation)
+}
+
+function drawYard(simulation: SimulationView, renderer: Renderer) {
+  const { player, coin } = simulation.shared(yard).get()
+  drawCircle2D(renderer, coin, 6, 'gold')
+  drawCircle2D(renderer, player, 8, 'white')
+}
+
+startGame(
+  defineGame({
+    modules: [module2D()],
+    shared: [yard],
+    systems: {
+      onStart: [placeThings],
+      onTick: [movePlayer, collectCoin],
+      onPrepare: [drawYard],
+    },
+    observers: [observe(Events.contentReloaded, placeThingsAgain)],
+  }),
+)
+```
+
+[Cheatsheet](docs/cheatsheet.md) · [Guides](docs/guides.md) · [Examples](examples/) · [3D examples](packages/examples-3d/) · [API](docs/api/) · [MIT licence](LICENSE) · [Contributing](CONTRIBUTING.md)

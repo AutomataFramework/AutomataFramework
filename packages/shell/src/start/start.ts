@@ -107,6 +107,9 @@ export type { StartOptions } from '../stage/options.ts'
  * A mistake in a file is written on the page and no game starts. `window.__automata` is there from the start, and
  * `ready` is true once the first frame is on the screen. Gives back the game's own events (`events` has them too), and
  * `changeContent`, the one port a changed content file comes in by.
+ * @param source - Game definition or playable game.
+ * @param options - Host, controls and content overrides.
+ * @example `startGame(game)`
  */
 export function startGame<GameState>(
   source: Game<GameState> | GameDefinition<GameState>,

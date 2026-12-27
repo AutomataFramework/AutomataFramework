@@ -33,6 +33,8 @@ crossing it returns the sector immediately. For another environment it also asks
 the destination. Keep the asset server in the host.
 
 ```ts
+import { environmentLoader } from '@automataframework/worlds'
+import { startGame } from '@automataframework/shell'
 const prepareLoad = environmentLoader(assets, (next) => {
   current = next
 })

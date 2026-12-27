@@ -34,6 +34,7 @@ For example, the [test game](tests/fixtures/test-game/src/extension.ts) register
 Routes tab, an atlas screen and two overlay buttons.
 
 ```ts
+import { startGame } from '@automataframework/shell'
 startGame(game, { extensions: [atlas], ui: [atlasUi] })
 ```
 
@@ -215,7 +216,10 @@ round after the hook and writes the updated Autosave. The lost state has its own
 during the hook. Copy the values you need before the hook returns.
 
 ```ts
-retry(restored, lost) {
+import type { Game } from '@automataframework/core'
+import { keepDeaths, type Life } from '@automataframework/extensions/life'
+
+const retry: Game<{ life: Life }>['retry'] = (restored, lost) => {
   keepDeaths(restored.game.life, lost.game.life)
   return restored
 }

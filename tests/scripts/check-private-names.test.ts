@@ -17,6 +17,9 @@ describe('parseNames', () => {
   test('refuses an empty or missing secret', () => {
     expect(() => parseNames('')).toThrow('empty')
     expect(() => parseNames(undefined)).toThrow('empty')
+    for (const secret of [undefined, '']) {
+      expect(() => parseNames(secret)).toThrow('CONTRIBUTING.md#pull-requests-from-a-fork')
+    }
     expect(() => parseNames(' , ')).toThrow('empty')
   })
 

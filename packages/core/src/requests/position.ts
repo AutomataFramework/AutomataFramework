@@ -9,6 +9,12 @@ import { playSound as enqueue, type QueuedSound, type QueuedTrack, takeSounds as
 export type SoundOptions = Omit<QueuedSound['options'], 'position2D'> & Partial<Position>
 export type Ask = QueuedTrack | { tick?: number; id: string; options: SoundOptions }
 export const takeSounds: (simulation: Simulation | undefined, keepEffects?: boolean) => Ask[] = drain
+/** Queue a sound for the host after this tick.
+ * @param simulation - Run that produced the sound.
+ * @param id - Sound in the game manifest.
+ * @param options - Playback and spatial settings.
+ * @example `playSound(simulation, 'coin')`
+ */
 export function playSound(simulation: Simulation, id: string, options: SoundOptions = {}): void {
   const request = options.position3D ? { ...options, position3D: { ...options.position3D } } : options
   enqueue(simulation, id, request)

@@ -102,6 +102,11 @@ export function named(scene: Scene, id: string, objects = resolve(scene)) {
   throw Error('The scene "' + scene.id + '" has nothing called "' + id + '".' + closestNames(id, known))
 }
 
+/** Copy the position of a named scene object.
+ * @param scene - Loaded scene definition.
+ * @param name - Object identifier in the scene.
+ * @example `placeOf2D(scene, 'coin')`
+ */
 export function placeOf2D(scene: DeepReadonly<Scene2D>, name: string): Vector2D {
   return { ...named(sourceOf(scene), name).position2D }
 }

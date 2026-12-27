@@ -7,7 +7,13 @@
 - Add `groundShadow2D` to a sprite, clip or group to pin its shadow to the floor. For hand drawing, call `drawGroundShadow2D` after the floor and before the figure. Overlapping shadows in one plane and order keep the stronger shade.
 - Use `groundShadowShader2D` from `@automataframework/2d/shaders` for the cutout and contact ellipse.
 
-<!-- Public API: bc7e4406165064ee2aa6b636436544419a262328964d051ca62eae539c4d2262 -->
+<!-- Public API: 86c1972d01d511b0de551aca979b5c2f89e9a1d7582d72b3f790873dd1528bc6 -->
+
+### M4A.1v - Fit a BVH capture to a figure
+
+- Use `automata clip import` or `clip_import` to cut a credited animation for a listed figure. The game loads motion-only GLBs alongside the figure model.
+
+<!-- Public API: 8b8c1ce5523beabaa9a480d27aa61a37478f4132301735a408edb4900223ff8c -->
 
 ### M4A.0b - Keep example fixtures out of the public API
 

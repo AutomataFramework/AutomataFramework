@@ -12,3 +12,59 @@ actor and give each actor its own animation state.
 
 [Reproduce](../guides.md#reproduce-a-picture) state [`characters`](states.json) from [`figure`](../../packages/examples-3d/figure/src/main.ts)
 with `automata shot --tick 0 --size computer --file characters.png`.
+
+## Fit a walk to a figure
+
+Choose a `figure3D` or `baseFigureTemplate3D` listed in the game. The 3D starter lists
+`automata-boy`. Put the BVH capture, map and credit in the project folder outside `public`.
+
+In `bones.json`, map the parts that move to the exact names in the capture. Use the root for
+`hips`. For a walk with a joint called `LeftThigh`, the map might look like this.
+
+```json
+{
+  "hips": "Hips",
+  "leftUpperLeg": "LeftThigh",
+  "leftLowerLeg": "LeftShin",
+  "leftFoot": "LeftFoot",
+  "rightUpperLeg": "RightThigh",
+  "rightLowerLeg": "RightShin",
+  "rightFoot": "RightFoot"
+}
+```
+
+Use the dataset's own attribution and source in `credit.json`. This example describes a generated
+test walk. The importer accepts CC0-1.0, MIT and CC-BY-4.0. For CC-BY-4.0, the credit line, licence
+address and description of changes must each contain text.
+
+```json
+{
+  "dataset": "Test walk",
+  "licence": "CC-BY-4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "url": "https://example.org/walk",
+  "line": "Test walk, 2026",
+  "changes": "Cut one stride and fitted it to the figure."
+}
+```
+
+Run this command from the project root. The MCP tool is `clip_import`, with `file` for the BVH path.
+
+```sh
+npx automata clip import walk.bvh --template automata-boy --map bones.json --id walk --frames 1:33 --loop --credit credit.json
+```
+
+Frames start at 1 and include both ends. By default, `--root inPlace` removes steady horizontal travel
+and keeps the rise and fall of the hips. Use `--root travel` for a move such as a lunge. For a repeating
+stride, `--loop` blends the final eight frames into the first.
+
+The command lists `public/models/clips/walk.glb` and `public/content/walk.json` in `public/automata.json`.
+The GLB carries the credit and digests of the capture and template model. To play it, add this entry
+to the figure's `clips` array.
+
+```json
+{ "id": "walk", "name": "walk", "model": "walk-motion", "clip": "walk", "loop": true }
+```
+
+Call `playClip3D(world, actor, 'walk')` once when walking starts. The keys already fit the figure.
+Run `npm run check` and watch the feet as the stride repeats.

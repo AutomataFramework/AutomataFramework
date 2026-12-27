@@ -24,8 +24,7 @@ test('world-builder uses only its declared dependencies and avoids browser APIs 
     const text = readFileSync(path, 'utf8')
     expect(text, file).not.toMatch(/\b(document|window|navigator|eval)\b|\bnew\s+Function\b|\bFunction\s*\(|node:zlib/)
     const imports = new Set(scanner.scan(text).imports.map((item) => item.path))
-    // Include type-only references, which the runtime scanner drops.
-    for (const match of text.matchAll(/(?:(?<!['"])from\s*|import\s*\(?\s*)['"]([^'"]+)['"]/g)) imports.add(match[1]!)
+    for (const { value } of references(path, text)) imports.add(value)
     for (const name of imports) {
       expect(name, file).not.toMatch(/^(?:node:)?zlib(?:\/|$)/)
       if (name === 'fflate' || name === 'meshoptimizer') {
@@ -58,9 +57,12 @@ function checkPageImports(entry: string, read: (file: string) => string) {
 
 const readSource = (file: string) => readFileSync(file, 'utf8')
 
-test('every clip importer file loads without Node', () => {
-  for (const file of new Bun.Glob('**/*.ts').scanSync({ cwd: clipImport }))
-    checkPageImports(resolve(clipImport, file), readSource)
+test('the clip importer loads without Node and uses only deterministic math', () => {
+  for (const file of new Bun.Glob('**/*.ts').scanSync({ cwd: clipImport })) {
+    const path = resolve(clipImport, file)
+    checkPageImports(path, readSource)
+    expect(readSource(path), file).not.toMatch(/\bMath\b(?!\s*\.\s*(?:sqrt|floor|round)\s*\()/)
+  }
 })
 
 test('kinds and pictures reject even type-only references to the clip importer', () => {

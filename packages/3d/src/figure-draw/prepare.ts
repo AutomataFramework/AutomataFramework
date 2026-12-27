@@ -1,25 +1,25 @@
 import { regionBytes3D } from '../draw/figure.ts'
 import { allLayers, figureLayer3D } from '../draw/layers.ts'
 import type { SimulationHost } from '@automataframework/core'
-import type { Geometry3D } from '../geometry/batches.ts'
+import type { Geometry } from '../geometry/batches.ts'
 import type { BatchStore3D } from '../geometry/batches.ts'
-import { own3D, dispose3D, replaceable3D, type Lifetime3D } from '../geometry/lifetime.ts'
+import { own as sceneOwn, dispose, replaceable3D, type Lifetime } from '../geometry/lifetime.ts'
 import { attributes3D } from '../surfaces/skin.ts'
 import { meshVertices3D, animatedMesh3D } from '../surfaces/mesh.ts'
 import { cloudVertices3D, animatedCloud3D } from '../surfaces/splat.ts'
 import { registry3D } from './api.ts'
-export type PreparedFigure3D = { parts: Geometry3D[]; order: number[]; layerMask: number; lifetime?: Lifetime3D }
-export function liveFigures3D(own: SimulationHost, backend: BatchStore3D, draws: Map<string, PreparedFigure3D>) {
+export type PreparedFigure = { parts: Geometry[]; order: number[]; layerMask: number; lifetime?: Lifetime }
+export function liveFigures3D(own: SimulationHost, backend: BatchStore3D, draws: Map<string, PreparedFigure>) {
   const registry = registry3D(own)
   registry.prepare = (id, inputs, count) => {
     if (draws.has(id)) throw Error(`Figure "${id}" already exists.`)
-    const lifetime: Lifetime3D = new Set()
-    const parts: Geometry3D[] = []
+    const lifetime: Lifetime = new Set()
+    const parts: Geometry[] = []
     const white = { width: 1, height: 1, bytes: new Uint8Array(4).fill(255) }
     function release() {
       draws.delete(id)
       parts.length = 0
-      dispose3D(lifetime)
+      dispose(lifetime)
     }
     function regions(index: number, values: Uint8Array) {
       const part = inputs[index]!
@@ -35,7 +35,7 @@ export function liveFigures3D(own: SimulationHost, backend: BatchStore3D, draws:
       for (const [index, part] of inputs.entries()) {
         const mesh = part.kind === 'mesh'
         const program = backend.createProgram(mesh ? animatedMesh3D : animatedCloud3D)
-        const texture = mesh && own3D(lifetime, backend.createTexture(part.texture ?? white))
+        const texture = mesh && sceneOwn(lifetime, backend.createTexture(part.texture ?? white))
         const vertices = pack[index]!()
         const skin = attributes3D(part, mesh ? part.indices : undefined)
         const geometry = backend.createGeometry({ program, vertices, skin, live: {}, ...(texture && { texture }) })

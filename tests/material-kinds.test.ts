@@ -12,22 +12,22 @@ import {
   upgradeFiles,
   writeContent,
 } from '@automataframework/core'
-import { material3D, lightSchema3D, sceneKinds3D } from '@automataframework/3d/scene'
+import { material, lightSchema, sceneKinds } from '@automataframework/3d/scene'
 import { registrationOf } from '../packages/core/src/content-set/registry.ts'
 import { kindOf, text } from './lib/content-files.ts'
 import { contentKinds } from './lib/content-kinds.ts'
-import { surfaceMaterials3D } from '../packages/3d/src/built-scene/material.ts'
-import { calibrationSphere3D } from '../packages/3d/src/modern/look/sphere.ts'
+import { surfaceMaterials } from '../packages/3d/src/built-scene/material.ts'
+import { calibrationSphere } from '../packages/3d/src/modern/look/sphere.ts'
 import { packScene3D } from '../packages/3d/src/modern/pbr/vertices.ts'
 import { physicalSurface } from '../packages/3d/src/modern/materials/file.ts'
-import { modernMaterials3D, surfaceData3D } from '../packages/3d/src/modern/materials/settings.ts'
+import { modernMaterials, surfaceData } from '../packages/3d/src/modern/materials/settings.ts'
 import { passes3D, prepareSurface3D, prepareMaterial3D } from '../packages/3d/src/vintage/figures/order.ts'
-import { vintageDefaults3D } from '../packages/3d/src/vintage/settings/settings.ts'
+import { vintageDefaults } from '../packages/3d/src/vintage/settings/settings.ts'
 import { vintageLights } from '../packages/3d/src/vintage/settings/lights.ts'
 import { lighting3D } from '../packages/3d/src/vintage/light/sun.ts'
 import { physicalSun } from '../packages/3d/src/materials/light.ts'
 import { suns } from '../packages/3d/tests/modern/presets.ts'
-import { type Sun3D } from '../packages/3d/src/modern/sky/sky.ts'
+import { type Sun } from '../packages/3d/src/modern/sky/sky.ts'
 
 for (const [name, sample] of [
   ['material3D', 'blue-clay'],
@@ -66,7 +66,7 @@ for (const name of ['look3D', 'atmosphere3D'] as const) {
 const origin = { x: 0, y: 0, z: 0 }
 const eye = { x: 0, y: 0, z: 3 }
 function vintage(surface: ReturnType<typeof prepareSurface3D>) {
-  const draw = passes3D([surface], vintageDefaults3D)
+  const draw = passes3D([surface], vintageDefaults)
   const program = { pass: 'mesh', vertex: '', fragment: '', wgsl: '' } as const
   const frame = { projection: new Float32Array(16), solid: { program, background: [], draws: [] }, faded: [] }
   const blocks: Float32Array[] = []
@@ -78,34 +78,34 @@ function vintage(surface: ReturnType<typeof prepareSurface3D>) {
 
 test('all 22 materials pack the same vertices and uniforms for both looks and every wear level', () => {
   const folder = 'packages/3d/presets/materials/'
-  const names = Object.keys(surfaceMaterials3D)
+  const names = Object.keys(surfaceMaterials)
   expect(names).toHaveLength(22)
-  expect(names.filter((name) => !Object.hasOwn(modernMaterials3D, name))).toHaveLength(12)
+  expect(names.filter((name) => !Object.hasOwn(modernMaterials, name))).toHaveLength(12)
   expect(readdirSync(folder).toSorted()).toEqual(names.map((name) => name + '.json').toSorted())
   const overrides = JSON.parse(text('packages/examples-3d/modern/public/content/materials.json'))
   for (const name of names) {
     const source = text(folder + name + '.json')
-    const file = contentValue(material3D, JSON.parse(source))
-    expect(writeContent(material3D, file)).toBe(source)
+    const file = contentValue(material, JSON.parse(source))
+    expect(writeContent(material, file)).toBe(source)
     expect(file.retro?.texture).toBe(name)
-    expect(material3D.schema.safeParse({ ...file, retro: { texture: 'absent' } }).success).toBe(false)
+    expect(material.schema.safeParse({ ...file, retro: { texture: 'absent' } }).success).toBe(false)
     expect(
-      checkProject(new Map([['content/' + name + '.json', JSON.parse(source)]]), projectKinds(sceneKinds3D)),
+      checkProject(new Map([['content/' + name + '.json', JSON.parse(source)]]), projectKinds(sceneKinds)),
     ).toEqual([])
     for (const condition of ['pristine', 'weathered', 'worn'] as const) {
-      const mesh = { ...calibrationSphere3D(origin, 1, name, 1), condition }
-      const settings = { splatLod: vintageDefaults3D.splatLod }
+      const mesh = { ...calibrationSphere(origin, 1, name, 1), condition }
+      const settings = { splatLod: vintageDefaults.splatLod }
       expect(vintage(prepareMaterial3D(mesh, file)), name).toEqual(vintage(prepareSurface3D(mesh)))
       const vertices = packScene3D(mesh)
-      expect(physicalSurface(file, mesh), name).toEqual({ vertices, ...surfaceData3D(mesh, settings) })
+      expect(physicalSurface(file, mesh), name).toEqual({ vertices, ...surfaceData(mesh, settings) })
       if (overrides[name]) {
         const changed = contentValue(
-          material3D,
+          material,
           JSON.parse(text('packages/examples-3d/modern/presets/materials/' + name + '.json')),
         )
         expect(physicalSurface(changed, mesh)).toEqual({
           vertices,
-          ...surfaceData3D(mesh, { ...settings, materials: overrides }),
+          ...surfaceData(mesh, { ...settings, materials: overrides }),
         })
         expect(vintage(prepareMaterial3D(mesh, changed))).toEqual(vintage(prepareSurface3D(mesh)))
       }
@@ -115,7 +115,7 @@ test('all 22 materials pack the same vertices and uniforms for both looks and ev
 
 test('Modern keeps every sun, the outdoor sun and the sky without ambient', () => {
   const cases = JSON.parse(readFileSync('tests/fixtures/a24-suns.json', 'utf8')) as {
-    sun: Sun3D
+    sun: Sun
     expected: ReturnType<typeof physicalSun>
   }[]
   expect(cases.slice(0, 5).map((row) => row.sun)).toEqual(Object.values(suns))
@@ -149,7 +149,7 @@ test('Vintage packs exact sun, cone and seeded flicker at rest and in motion', (
     cone: { inner: 0.92, outer: 0.62 },
     flicker: { amount: 0.21, speed: 1.4, seed: 0.36 },
   } as const
-  const lights = vintageLights([lightSchema3D.parse(sun), lightSchema3D.parse(spot)], 'day')
+  const lights = vintageLights([lightSchema.parse(sun), lightSchema.parse(spot)], 'day')
   const before = {
     sun: { direction3D, colour: linearColour, strength: 0.41, shadowRadius: 6, sunKey: 'night' },
     pointLights: [
@@ -166,13 +166,13 @@ test('Vintage packs exact sun, cone and seeded flicker at rest and in motion', (
   }
   expect(lights).toEqual(before)
   for (const lessMotion of [true, false])
-    expect(lighting3D({ ...vintageDefaults3D, ...lights, lessMotion }, origin, 2.75)).toEqual(
-      lighting3D({ ...vintageDefaults3D, ...before, lessMotion }, origin, 2.75),
+    expect(lighting3D({ ...vintageDefaults, ...lights, lessMotion }, origin, 2.75)).toEqual(
+      lighting3D({ ...vintageDefaults, ...before, lessMotion }, origin, 2.75),
     )
-  expect(lightSchema3D.safeParse({ ...spot, retro: { strength: 1 } }).success).toBe(false)
-  expect(lightSchema3D.safeParse({ ...sun, retro: spot.retro }).success).toBe(false)
-  expect(lightSchema3D.safeParse({ ...spot, cone: { inner: 1, outer: 1 } }).success).toBe(true)
-  expect(lightSchema3D.safeParse({ ...spot, cone: { inner: 0.1, outer: 0.8 } }).success).toBe(false)
+  expect(lightSchema.safeParse({ ...spot, retro: { strength: 1 } }).success).toBe(false)
+  expect(lightSchema.safeParse({ ...sun, retro: spot.retro }).success).toBe(false)
+  expect(lightSchema.safeParse({ ...spot, cone: { inner: 1, outer: 1 } }).success).toBe(true)
+  expect(lightSchema.safeParse({ ...spot, cone: { inner: 0.1, outer: 0.8 } }).success).toBe(false)
 })
 
 test('area and point lamps use range and flux unless a preset supplies Vintage units', () => {
@@ -185,14 +185,14 @@ test('area and point lamps use range and flux unless a preset supplies Vintage u
     lamp: 'interior',
     shadow: true,
   }
-  const area = lightSchema3D.parse({ ...lamp, type: 'area', direction3D: eye, size: { width: 1, height: 2 } })
-  const point = lightSchema3D.parse({ ...lamp, type: 'point', linearColour: [0.25, 0.5, 1.1] })
+  const area = lightSchema.parse({ ...lamp, type: 'area', direction3D: eye, size: { width: 1, height: 2 } })
+  const point = lightSchema.parse({ ...lamp, type: 'point', linearColour: [0.25, 0.5, 1.1] })
   expect(vintageLights([area, point], 'dusk').pointLights).toEqual([
     { id: 'lamp', position3D: origin, strength: 0.25, radius: 4, colour: [64 / 255, 128 / 255, 1] },
     { id: 'lamp', position3D: origin, strength: 0.25, radius: 4, colour: [0.25, 0.5, 1.1] },
   ])
-  expect(lightSchema3D.safeParse({ ...area, size: undefined }).success).toBe(false)
-  expect(lightSchema3D.safeParse({ ...point, cone: { inner: 1, outer: 0.4 } }).success).toBe(false)
+  expect(lightSchema.safeParse({ ...area, size: undefined }).success).toBe(false)
+  expect(lightSchema.safeParse({ ...point, cone: { inner: 1, outer: 0.4 } }).success).toBe(false)
 })
 
 test('shader names are scoped to the game and closest offers are reported', () => {

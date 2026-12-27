@@ -6,12 +6,12 @@ import {
   engineFor,
   openRenderer,
 } from '@automataframework/core'
-import { module3D, plainLook3D, render3D } from '@automataframework/3d'
+import { module3D, plainLook, render } from '@automataframework/3d'
 import survival, { showStars } from 'external-extension'
 import { scoreSky } from 'external-extension/render'
 
 export async function frame() {
-  const scene = module3D({ looks: [plainLook3D()], ...scoreSky })
+  const scene = module3D({ looks: [plainLook()], ...scoreSky })
   const { plan, content } = await engineFor(defineGame({ modules: [survival, scene] })).build({ content: null })
   try {
     using host = createSimulationHost()
@@ -34,7 +34,7 @@ export async function frame() {
       },
     })
     using simulation = createSimulation(plan, content, { players: 1, seed: 17 })
-    const stage = renderer.shared(render3D)
+    const stage = renderer.shared(render)
     stage.setLook({ filters: [{ id: 'stars', name: 'stars', settings: {}, on: true }] })
     drawFrame(simulation, renderer)
     const trace = stage

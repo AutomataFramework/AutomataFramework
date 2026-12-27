@@ -1,7 +1,7 @@
 import type { Scene3D } from '@automataframework/3d/scene'
-import type { Area3D } from '../../../src/index.ts'
+import type { Area } from '../../../src/index.ts'
 
-function area(id: string, x: number, z: number, area3D: Area3D) {
+function area(id: string, x: number, z: number, area3D: Area) {
   return {
     id,
     position3D: { x, y: 1.1, z },

@@ -1,4 +1,4 @@
-export function gpuTiming3D(device?: GPUDevice) {
+export function gpuTiming(device?: GPUDevice) {
   const supported = device?.features.has('timestamp-query') ?? false
   return {
     supported,

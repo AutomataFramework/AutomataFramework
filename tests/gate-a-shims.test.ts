@@ -1,14 +1,14 @@
 import { expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { tracked } from './lib/tracked-files.ts'
-import { surfaceMaterials3D } from '../packages/3d/src/built-scene/material.ts'
+import { surfaceMaterials } from '../packages/3d/src/built-scene/material.ts'
 
-const shims = ['Light3D.retro', 'LookSettings3D.hybridScreen', 'Material3D.physical', 'Material3D.retro']
+const shims = ['Light.retro', 'LookSettings.hybridScreen', 'Material.physical', 'Material.retro']
 function declarations(text: string) {
   const found: string[] = []
   for (const match of text.matchAll(/@deprecated\b[\s\S]*?\*\/\s*(?:readonly\s+)?(\w+)/g)) {
     const owner = [...text.slice(0, match.index).matchAll(/\b(?:type|interface)\s+(\w+)/g)].at(-1)?.[1]
-    found.push((owner === 'Light' ? 'Light3D' : owner) + '.' + match[1])
+    found.push((owner === 'LightValue' ? 'Light' : owner) + '.' + match[1])
   }
   return found
 }
@@ -19,12 +19,12 @@ test('only four approved picture shims exist and a fifth fails the gate', () => 
   const files = new Bun.Glob('packages/*/src/**/*.ts').scanSync('.')
   const actual = [...files].flatMap((file) => declarations(readFileSync(file, 'utf8')))
   guard(actual)
-  const fifth = declarations('type Light3D = { /** @deprecated */ fifth?: {gain:number} }')
+  const fifth = declarations('type Light = { /** @deprecated */ fifth?: {gain:number} }')
   expect(() => guard([...actual, ...fifth])).toThrow('fifth')
 })
 
 const allowed = new Set([
-  ...Object.keys(surfaceMaterials3D).map((name) => 'packages/3d/presets/materials/' + name + '.json'),
+  ...Object.keys(surfaceMaterials).map((name) => 'packages/3d/presets/materials/' + name + '.json'),
   ...['glow', 'stone', 'wood', 'slate'].map(
     (name) => 'packages/examples-3d/modern/presets/materials/' + name + '.json',
   ),

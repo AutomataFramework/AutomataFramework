@@ -54,7 +54,7 @@ export const content = {
       ...coreKinds,
       export: exportKind,
       assetSettings,
-      ...(await readerFor(io.cwd))?.sceneKinds3D,
+      ...(await readerFor(io.cwd))?.sceneKinds,
       ...kindsOf(extensions),
       ...(await shellKindsFor(io.cwd, extensions)),
     }

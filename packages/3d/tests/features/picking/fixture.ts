@@ -11,14 +11,14 @@ import {
 } from '@automataframework/core'
 import { openRenderOwner } from '@automataframework/core/render'
 import {
-  camera3D,
-  drawBox3D,
+  camera,
+  drawBox,
   drawSprite3D,
   module3D,
-  plainLook3D,
-  render3D,
+  plainLook,
+  render,
   editorModule3D,
-  editorRay3D,
+  editorRay,
   drawGizmoLine3D,
 } from '../../../src/index.ts'
 import { manifest } from '../../lib/blockout/game.ts'
@@ -39,12 +39,12 @@ export async function hits(api: 'webgpu' | 'webgl2') {
   let front = 1,
     kind: 'solid' | 'blend' | 'raw' = 'solid'
   const game = defineGame({
-    modules: [module3D({ looks: [plainLook3D()] }), editorModule3D()],
+    modules: [module3D({ looks: [plainLook()] }), editorModule3D()],
     systems: {
       onPrepare: [
         (_, renderer) => {
-          camera3D(renderer, { position3D: { ...centre, z: 5 }, target3D: centre, projection })
-          drawBox3D(renderer, { position3D: centre, scale3D: { x: 4, y: 3, z: 0.2 }, owner: 4097 })
+          camera(renderer, { position3D: { ...centre, z: 5 }, target3D: centre, projection })
+          drawBox(renderer, { position3D: centre, scale3D: { x: 4, y: 3, z: 0.2 }, owner: 4097 })
           drawSprite3D(renderer, 'mask', {
             owner: 513,
             billboard: 'camera',
@@ -86,7 +86,7 @@ export async function hits(api: 'webgpu' | 'webgl2') {
   ])
   async function check() {
     draw()
-    const data = await renderer.shared(render3D).readTargets()
+    const data = await renderer.shared(render).readTargets()
     const row = Math.floor(data.height / 2) * data.width
     return {
       owner: [1, 2].map((index) => String(data.owner[row + Math.floor((data.width * index) / 3)])),
@@ -111,7 +111,7 @@ export async function hits(api: 'webgpu' | 'webgl2') {
   }
   results.push(await project(views[0]), await project(views[1]))
   const ray = { origin3D: { ...centre, z: 5 }, direction3D: { ...centre, z: -1 } }
-  const mesh = [editorRay3D(renderer, ray, 4097), editorRay3D(renderer, ray, 4097, 'copy')]
+  const mesh = [editorRay(renderer, ray, 4097), editorRay(renderer, ray, 4097, 'copy')]
   const left = { ...centre, x: -1 },
     right = { ...centre, x: 1 }
   drawGizmoLine3D(renderer, left, right, { id: 'faint', width: 5, behind: 'faint' })

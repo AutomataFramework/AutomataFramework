@@ -1,11 +1,11 @@
-import { readLook3D, updateShoulderCamera3D, type ShoulderCamera3D } from '@automataframework/3d/scene'
+import { readLook, updateShoulderCamera, type ShoulderCamera } from '@automataframework/3d/scene'
 import { type Simulation, wasPressed } from '@automataframework/core'
 import { bodyVelocity3D, bodyPosition3D, worldQuery3D, type FloatingCapsule3D } from '@automataframework/physics'
 import type { Settings } from '../settings/settings.ts'
 
 export function follow(
   simulation: Simulation,
-  camera: ShoulderCamera3D,
+  camera: ShoulderCamera,
   capsule: FloatingCapsule3D,
   tick: number,
   settings: Settings,
@@ -19,10 +19,10 @@ export function follow(
     grounded,
     landed: 0,
   }
-  updateShoulderCamera3D(
+  updateShoulderCamera(
     simulation,
     camera,
-    { look: readLook3D(simulation), recenter: wasPressed(simulation, 'recenter'), target },
+    { look: readLook(simulation), recenter: wasPressed(simulation, 'recenter'), target },
     worldQuery3D(simulation),
     tick,
     settings.cameras,

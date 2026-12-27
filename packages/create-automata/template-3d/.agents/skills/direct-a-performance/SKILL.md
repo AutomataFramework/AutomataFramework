@@ -12,18 +12,18 @@ with the appearance id to sample joint positions every 30 ticks through a two-se
 
 ## Move one actor
 
-Use `scene` from @automataframework/3d/scene and `cast` from @automataframework/characters-3d. Spawn once.
+Use `scene` from @automataframework/3d/scene and `cast` from @automataframework/characters. Spawn once.
 
 ```ts
-const actor = scene.spawnFigure3D(world, 'keeper-figure')
-actor.add(cast.motion3D)
-const intent = actor.get(cast.motion3D)!.intent
+const actor = scene.spawnFigure(world, 'keeper-figure')
+actor.add(cast.motion)
+const intent = actor.get(cast.motion)!.intent
 ```
 
 Start `position3D` at the feet in world metres. Set `facing3D`. Each tick call
-`cast.advanceMotion3D(intent, nextPosition, legLength)` with a new position and hip-to-ankle length in metres.
-It updates travel, speed and stride phase from horizontal displacement. Use `capsuleFeet3D` from
-@automataframework/physics after moving a capsule. Call `cast.jumpMotion3D(intent, grounded, velocityY)`
+`cast.advanceMotion(intent, nextPosition, legLength)` with a new position and hip-to-ankle length in metres.
+It updates travel, speed and stride phase from horizontal displacement. Use `capsuleFeet` from
+@automataframework/physics after moving a capsule. Call `cast.jumpMotion(intent, grounded, velocityY)`
 every tick from first ground contact through takeoff, flight and recovery.
 Shape the pose with `idle`, `breath`, `shift`, `lean`, `crouch` and `react`.
 
@@ -43,21 +43,21 @@ Query ground under each foot and toe, excluding the actor's collider. Return flo
 `null` over gaps. Use `() => 0` only on flat ground. Step once per tick after setting intent.
 
 ```ts
-scene.stepFigures3D(world, (entity, figure) => [cast.proceduralLayer3D(entity, figure, ground)])
+scene.stepFigures(world, (entity, figure) => [cast.proceduralLayer(entity, figure, ground)])
 ```
 
-Save `motion3D` with the world. Draw the solved `pose3D` with `drawFigure3D` from @automataframework/3d.
+Save `motion3D` with the world. Draw the solved `pose` with `drawFigure` from @automataframework/3d.
 
 ## Pass a parcel
 
-Spawn two figures with `motion3D` in order. Call `livePair3D(centre)`, then `poseCast3D(world, pair, ground)` at tick 0.
-Call `stepLivePair3D(pair)` then pose the cast each tick. Draw a cube of side `parcelWidth3D` at `pair.object3D`.
-At `contactTick3D` (120), check both hands on opposite sides of the parcel centred at `pair.grip3D`.
+Spawn two figures with `motion` in order. Call `livePair(centre)`, then `poseCast(world, pair, ground)` at tick 0.
+Call `stepLivePair(pair)` then pose the cast each tick. Draw a cube of side `parcelWidth` at `pair.object3D`.
+At `contactTick` (120), check both hands on opposite sides of the parcel centred at `pair.grip3D`.
 Step once more and check that the parcel follows the receiver.
 
 ## Cue a group and time speech
 
-Pass `troupe3D(script)` an array of `ActorScript3D` in spawn order. Each actor needs `waypoints`, `actions`
+Pass `troupe(script)` an array of `ActorScript` in spawn order. Each actor needs `waypoints`, `actions`
 and `speech`. Use empty lists for no actions or speech. The troupe assigns blink seeds in cast order.
 
 ```json
@@ -69,8 +69,8 @@ and `speech`. Use empty lists for no actions or speech. The troupe assigns blink
 ```
 
 Start at tick 0. Increase waypoint ticks by whole numbers. Repeat a position to wait. Add `facing3D` to turn.
-The first active action wins. Pose tick zero, then call `stepTroupe3D(troupe)` and `poseCast3D(world, troupe, ground)`.
-For solo speech use `speech3D(cues, tick)` for mouth or `viseme3D(cues, tick)` for mouth, jawDrop and round.
+The first active action wins. Pose tick zero, then call `stepTroupe(troupe)` and `poseCast(world, troupe, ground)`.
+For solo speech use `speech(cues, tick)` for mouth or `viseme(cues, tick)` for mouth, jawDrop and round.
 Values ease into each key over up to five ticks. Set a zero key for silence. Play voice separately.
 
 Render matching 3D orthographic poses in Chromium. Align the camera, floor and scale with each reference.

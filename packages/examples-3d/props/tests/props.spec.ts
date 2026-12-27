@@ -3,11 +3,11 @@ import { start, resume } from '../../camera/start.ts'
 import { test, expect } from '@playwright/test'
 import { join } from 'node:path'
 import { buildProps } from '../../../../scripts/preview.ts'
-import type { Targets3D } from '@automataframework/3d'
+import type { Targets } from '@automataframework/3d'
 
 type Browser = typeof globalThis & {
   button: number
-  __automata3D: { read(when?: () => boolean): Promise<Targets3D>; yaw(): number; rendererName3D(): string }
+  __automata3D: { read(when?: () => boolean): Promise<Targets>; yaw(): number; rendererName3D(): string }
 }
 test.use({
   browserName: 'chromium',

@@ -13,14 +13,14 @@ import {
 } from '@automataframework/core/render'
 import { lightClusters } from '../../shaders/modern/compute/clusters.ts'
 import { modernScene } from '../../shaders/modern/forward/scene.ts'
-import type { RenderNode3D, ScenePass3D } from '../types.ts'
+import type { RenderNode, ScenePass } from '../types.ts'
 
-import type { PassSettings3D } from '../../appearance/types.ts'
+import type { PassSettings } from '../../appearance/types.ts'
 import { modernMesh } from '../../shaders/modern/figures/figure.ts'
 import { modernSplat } from '../../shaders/modern/figures/splat.ts'
-type LightingSettings = PassSettings3D & { extra: boolean }
+type LightingSettings = PassSettings & { extra: boolean }
 
-function lightBlock(settings: PassSettings3D, lights: Float32Array) {
+function lightBlock(settings: PassSettings, lights: Float32Array) {
   const { shadowCascades, shadowReach, shadowSize, skyCubeSize, shadowTaps } = settings
   lights.fill(0, lightOffset.cascadeRadius, lightOffset.cascadeCount)
   lights[lightOffset.skyMaxLevel] = Math.log2(skyCubeSize)
@@ -36,7 +36,7 @@ function probeRows(draw: Float32Array, reduced: Float32Array) {
 type Surface = {
   shadowOnly?: 'front' | 'both' | undefined
   castsShadow?: boolean
-  stencil?: import('../../materials/material.ts').StencilState3D | undefined
+  stencil?: import('../../materials/material.ts').StencilState | undefined
   geometry: BufferGeometry
   id: number
   inputs: Record<string, InputValue>
@@ -58,12 +58,7 @@ export type View = {
   shadowViews: readonly Float32Array[]
 }
 
-export function clusters(
-  owner: RenderOwner,
-  lights: View['lights'],
-  limit: number,
-  orthographic = false,
-): RenderNode3D {
+export function clusters(owner: RenderOwner, lights: View['lights'], limit: number, orthographic = false): RenderNode {
   const width = 128
   const words = 4096 * Math.ceil(limit / 32)
   const records = owner.buffer('lamps', 'storage', lights, 4)
@@ -92,7 +87,7 @@ export function clusters(
   }
 }
 
-export function forwardChoice(settings: PassSettings3D, source: ShaderSource, shadow = false) {
+export function forwardChoice(settings: PassSettings, source: ShaderSource, shadow = false) {
   const features: string[] = []
   if (shadow) features.push('DEPTH_ONLY')
   else {
@@ -214,7 +209,7 @@ export function shadowAtlas(width: number, layers: number, limit: number) {
 }
 export function lightingNodes(owner: RenderOwner, settings: LightingSettings, view: View, tileScale: number) {
   const { targets } = owner
-  const nodes: RenderNode3D[] = []
+  const nodes: RenderNode[] = []
   const { shadowCascades, hdr, clusteredLights } = settings
   const width = settings.shadowSize * tileScale
   lightBlock(settings, view.lights)
@@ -232,7 +227,7 @@ export function lightingNodes(owner: RenderOwner, settings: LightingSettings, vi
     const views = cascade ? 1 : 6 * Math.min(4, local - first)
     const tile = cascade ? width : width / 8
     const tiles: ReturnType<typeof surfaces>[] = []
-    const passes = Array.from({ length: views }, (_, index): ScenePass3D => {
+    const passes = Array.from({ length: views }, (_, index): ScenePass => {
       const matrix = cascade ? layer : shadowCascades + first * 6 + index
       const tileScene = surfaces(owner, settings, view, matrix)
       tiles.push(tileScene)

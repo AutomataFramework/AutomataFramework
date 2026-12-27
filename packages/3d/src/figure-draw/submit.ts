@@ -1,34 +1,34 @@
 import { previewPose } from './preview.ts'
 import { type Shading, type Entity, type Renderer, type SimulationHost } from '@automataframework/core'
 import { matrixAt } from '../motion/motion.ts'
-import { pose3D } from '../rig/pose.ts'
+import { pose as poseComponent } from '../rig/pose.ts'
 import { layerMask3D } from '../draw/layers.ts'
-import { own3D } from '../geometry/lifetime.ts'
-import { boneRows3D } from '../geometry/rows.ts'
+import { own as sceneOwn } from '../geometry/lifetime.ts'
+import { boneRows } from '../geometry/rows.ts'
 import { commands3D, queueFigure3D } from '../draw/commands.ts'
-import type { PreparedFigure3D } from './prepare.ts'
+import type { PreparedFigure } from './prepare.ts'
 
 const key = Symbol('figure draws')
 export function draws(own: SimulationHost) {
-  const host = own as SimulationHost & { [key]?: Map<string, PreparedFigure3D> }
-  return (host[key] ??= new Map<string, PreparedFigure3D>())
+  const host = own as SimulationHost & { [key]?: Map<string, PreparedFigure> }
+  return (host[key] ??= new Map<string, PreparedFigure>())
 }
 
-export type FigurePose3D = Entity | { root?: readonly number[]; matrices: readonly number[] }
-export type Colour3D = string
-export type FigureOptions3D = {
+export type FigurePose = Entity | { root?: readonly number[]; matrices: readonly number[] }
+export type Colour = string
+export type FigureOptions = {
   bark?: boolean
   owner?: number
   shading?: Shading
   material?: string
-  instanceUniforms?: import('../geometry/batches.ts').InstanceUniforms3D
-  colour?: Colour3D
+  instanceUniforms?: import('../geometry/batches.ts').InstanceUniforms
+  colour?: Colour
   layerMask?: number
   tag?: object
 }
-type Pose = Exclude<FigurePose3D, Entity>
-const readPose = (source: FigurePose3D) => (typeof source === 'number' ? source.get(pose3D) : source)
-function copyPose(source: FigurePose3D) {
+type Pose = Exclude<FigurePose, Entity>
+const readPose = (source: FigurePose) => (typeof source === 'number' ? source.get(poseComponent) : source)
+function copyPose(source: FigurePose) {
   const pose = readPose(source)
   if (!pose) return
   return { matrices: new Float32Array(pose.matrices), root: new Float32Array(pose.root ?? pose.matrices.slice(0, 16)) }
@@ -61,10 +61,10 @@ function anonymousPose(renderer: Renderer, figure: string, restore: () => void) 
   first()
   if (!renderer.development || warned.has(figure)) return
   warned.add(figure)
-  console.warn('Give drawFigure3D(renderer, "' + figure + '", pose, { owner }) a different owner for each copy.')
+  console.warn('Give drawFigure(renderer, "' + figure + '", pose, { owner }) a different owner for each copy.')
 }
 
-export function drawFigure3D(renderer: Renderer, figure: string, source: FigurePose3D, options: FigureOptions3D = {}) {
+export function drawFigure(renderer: Renderer, figure: string, source: FigurePose, options: FigureOptions = {}) {
   const pose = readPose(source)
   if (!pose) throw Error('Give the figure a pose3D before drawing.')
   const drawing = renderer.shared(commands3D)
@@ -79,11 +79,11 @@ export function drawFigure3D(renderer: Renderer, figure: string, source: FigureP
   const shown =
     ((import.meta as { env?: { DEV?: boolean } }).env?.DEV ? previewPose(renderer, figure, source) : undefined) ??
     blendPose(from, pose, renderer.tickProgress)
-  const joints = own3D(prepared.lifetime, boneRows3D(order, shown.matrices))
+  const joints = sceneOwn(prepared.lifetime, boneRows(order, shown.matrices))
   const root = rootOf(shown)
   if (!entity && owner === undefined) {
     anonymousPose(renderer, figure, () => {
-      boneRows3D(order, pose.matrices, joints)
+      boneRows(order, pose.matrices, joints)
       Object.assign(root, rootOf(pose))
     })
   }
@@ -105,7 +105,7 @@ export function drawFigure3D(renderer: Renderer, figure: string, source: FigureP
 const textureKey = (source: object) =>
   'offsets' in source && source.offsets instanceof Float32Array ? source.offsets : source
 /** Each layer has its own attributes but shares one offset texture per actor. */
-export function figureTextureCache3D<Texture>() {
+export function figureTextureCache<Texture>() {
   const textures = new WeakMap<object, Texture>()
   const revisions = new WeakMap<object, number>()
   return {

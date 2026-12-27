@@ -15,7 +15,7 @@ export interface PackageJson {
  * `pnpm test:browser:3d` runs them locally (owner, 2026-12-23). Once a GPU runner exists, remove this list and
  * `--exclude-3d` from `ci.yml`.
  */
-export const localBrowser3DPackages = ['examples-3d', '3d', 'sample-3d', 'worlds', 'physics', 'characters-3d'] as const
+export const localBrowser3DPackages = ['examples-3d', '3d', 'sample-3d', 'worlds', 'physics', 'characters'] as const
 
 const packagesFolder = 'packages/'
 const scope = '@automataframework/'
@@ -27,16 +27,16 @@ const scope = '@automataframework/'
  */
 export const writtenReach: Record<string, string[]> = {
   'sample-3d': ['shell'], // The journey imports the shell's build and serve helpers.
-  'examples-3d': ['characters-3d', 'build-3d', 'worlds', 'extensions', 'physics'],
-  '3d': ['core', 'shell', 'physics', 'base-3d', 'build-3d'],
+  'examples-3d': ['characters', 'world-builder', 'worlds', 'extensions', 'physics'],
+  '3d': ['core', 'shell', 'physics', 'base-figures', 'world-builder'],
   physics: ['core', '3d'],
   // The choose-a-look journey replays Lantern Yard through both public adapters.
   tools: [
     'sample-3d',
     '2d',
     '3d',
-    'build-3d',
-    'characters-3d',
+    'world-builder',
+    'characters',
     'shell',
     'create-automata',
     'extensions',
@@ -56,9 +56,9 @@ export const unitReads: Record<string, string[]> = {
   '2d': ['extensions'],
   '3d': ['tools'],
   art: ['examples-3d/'],
-  'base-3d': ['build-3d'],
-  'build-3d': ['worlds', 'examples-3d/'],
-  'characters-3d': ['examples-3d/'],
+  'base-figures': ['world-builder'],
+  'world-builder': ['worlds', 'examples-3d/'],
+  characters: ['examples-3d/'],
   'create-automata': ['tools'],
   physics: ['create-automata'],
   shell: ['create-automata/template/', 'tools/src/check-look/'],

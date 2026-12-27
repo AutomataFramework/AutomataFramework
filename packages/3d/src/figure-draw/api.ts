@@ -1,11 +1,11 @@
 import { rendererHost, type Renderer, type SimulationHost } from '@automataframework/core'
 import { layerMask3D } from '../draw/layers.ts'
-import type { Rig3D } from '../rig/rig.ts'
-import type { TextureSource3D } from '../geometry/batches.ts'
-import { jointLimit3D } from '../geometry/rows.ts'
+import type { Rig } from '../rig/rig.ts'
+import type { TextureSource } from '../geometry/batches.ts'
+import { jointLimit } from '../geometry/rows.ts'
 /** Each point has four joint indices and four weights that add up to one. */
-export type FigurePoints3D = { joints: Uint16Array; weights: Float32Array; regions?: Uint8Array; layer?: number }
-export type FigureMesh3D = FigurePoints3D & {
+export type FigurePoints = { joints: Uint16Array; weights: Float32Array; regions?: Uint8Array; layer?: number }
+export type FigureMesh = FigurePoints & {
   kind: 'mesh'
   positions: Float32Array
   normals: Float32Array
@@ -13,9 +13,9 @@ export type FigureMesh3D = FigurePoints3D & {
   /** RGBA bytes per vertex. */
   colors?: Uint8Array
   indices?: Uint32Array
-  texture?: TextureSource3D
+  texture?: TextureSource
 }
-export type FigureCloud3D = FigurePoints3D & {
+export type FigureCloud = FigurePoints & {
   kind: 'cloud'
   positions: Float32Array
   rotations: Float32Array
@@ -24,9 +24,9 @@ export type FigureCloud3D = FigurePoints3D & {
   /** RGB or RGBA bytes per point. Coverage comes from opacity. */
   colors: Uint8Array
 }
-export type FigurePart3D = FigureMesh3D | FigureCloud3D
-export type FigureUpdate3D = Partial<
-  Pick<FigureCloud3D, 'regions' | 'positions' | 'rotations' | 'scales' | 'opacity' | 'colors'>
+export type FigurePart = FigureMesh | FigureCloud
+export type FigureUpdate = Partial<
+  Pick<FigureCloud, 'regions' | 'positions' | 'rotations' | 'scales' | 'opacity' | 'colors'>
 > & {
   part?: number
   layerMask?: number
@@ -38,10 +38,10 @@ type Prepared = {
   regions(index: number, values: Uint8Array): void
   release(): void
 }
-type Live = Prepared & { parts: FigurePart3D[]; dirty: Set<number> }
+type Live = Prepared & { parts: FigurePart[]; dirty: Set<number> }
 type Registry = {
   figures: Map<string, Live>
-  prepare?: (id: string, parts: FigurePart3D[], count: number) => Prepared
+  prepare?: (id: string, parts: FigurePart[], count: number) => Prepared
 }
 const key = Symbol('live figures')
 type Owner = Renderer | SimulationHost
@@ -58,17 +58,11 @@ function length(id: string, name: string, expected: number, received: number) {
   if (expected !== received)
     throw new RangeError(`Figure "${id}" expected ${expected} values for ${name} but received ${received}.`)
 }
-export function registerFigure3D(
-  owner: Owner,
-  id: string,
-  parts: FigurePart3D | readonly FigurePart3D[],
-  rig: Rig3D,
-): void {
+export function registerFigure(owner: Owner, id: string, parts: FigurePart | readonly FigurePart[], rig: Rig): void {
   const { figures, prepare } = registry3D(owner)
   if (!prepare) throw Error('Open the 3D stage before registering a figure.')
   const count = rig.joints.length
-  if (count > jointLimit3D)
-    throw Error(`Figure "${id}" has ${count} joints and can have at most ${jointLimit3D} joints.`)
+  if (count > jointLimit) throw Error(`Figure "${id}" has ${count} joints and can have at most ${jointLimit} joints.`)
   const inputs = 'kind' in parts ? [parts] : parts
   if (!inputs.length) throw Error(`Figure "${id}" needs at least one part.`)
   const copies = inputs.map((input) => {
@@ -97,12 +91,12 @@ export function registerFigure3D(
   })
   figures.set(id, { parts: copies, dirty: new Set(), ...prepare(id, copies, count) })
 }
-export function updateFigure3D(owner: Owner, id: string, changes: FigureUpdate3D): void {
+export function updateFigure(owner: Owner, id: string, changes: FigureUpdate): void {
   const { parts, dirty, draw, regions } = figure(owner, id)
   const index = changes.part ?? 0
   const part = parts[index]
   if (!Number.isInteger(index) || !part) throw new RangeError(`Figure "${id}" has no part ${index}.`)
-  const arrays: FigureUpdate3D = part
+  const arrays: FigureUpdate = part
   const writes: (() => void)[] = []
   for (const name of ['positions', 'normals', 'rotations', 'scales', 'opacity', 'colors'] as const) {
     const values = changes[name]
@@ -118,7 +112,7 @@ export function updateFigure3D(owner: Owner, id: string, changes: FigureUpdate3D
   for (const write of writes) write()
   if (writes.length) dirty.add(index)
 }
-export function releaseFigure3D(owner: Owner, id: string): void {
+export function releaseFigure(owner: Owner, id: string): void {
   figure(owner, id).release()
   registry3D(owner).figures.delete(id)
 }

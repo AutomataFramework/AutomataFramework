@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'nod
 import { join, resolve } from 'node:path'
 import { cli, templateGame } from '../../lib/tools.ts'
 import { gate } from '../../../src/export/check.ts'
-import { cameras3D, orbitCamera3D } from '../../../../3d/src/scene.ts'
+import { cameras3D, orbitCamera } from '../../../../3d/src/scene.ts'
 import { cameras } from '../../../../3d/tests/fixtures/cameras/cameras.ts'
 
 function game(path = 'config/cameras.json') {
@@ -71,7 +71,7 @@ for (const [block, field, value] of [
       const line = text.split('\n').findIndex((row) => row.includes('"' + field + '"')) + 1
       expect(problems[0]).toMatchObject({ file: 'public/' + path, line })
       expect(problems[0]!.message).toContain(field)
-      if (block === 'orbit') expect(() => orbitCamera3D(data[block])).toThrow(problems[0]!.message)
+      if (block === 'orbit') expect(() => orbitCamera(data[block])).toThrow(problems[0]!.message)
       expect(() => cameras3D(data)).toThrow(problems[0]!.message)
     } finally {
       rmSync(root, { recursive: true, force: true })

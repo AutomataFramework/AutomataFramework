@@ -1,7 +1,7 @@
 import { pickViews } from '@automataframework/core'
 import { stageView } from './cards/stage.ts'
 import { loadMaterials } from '../material-draw/library.ts'
-import { cell3D } from '../look/cell.ts'
+import { cell } from '../look/cell.ts'
 import {
   motionLevel,
   type QualityLevel,
@@ -17,14 +17,14 @@ import {
   viewOf,
 } from '@automataframework/core'
 import {
-  type Projected3D,
+  type Projected,
   focalLength3D,
   matricesForShot,
-  type CameraMatrices3D,
-  project3D,
-  projectWithDepth3D,
+  type CameraMatrices,
+  project,
+  projectWithDepth,
 } from '../cameras/camera.ts'
-import type { Targets3D } from '../geometry/batches.ts'
+import type { Targets } from '../geometry/batches.ts'
 import { openView } from './open.ts'
 import { batchStore3D } from '../geometry/batches.ts'
 
@@ -33,20 +33,15 @@ import { draws } from '../figure-draw/submit.ts'
 import { loadFigureDraws3D } from '../figure-draw/figures.ts'
 import { lampAt } from '../motion/motion.ts'
 import { commands3D } from '../draw/commands.ts'
-import { frameDraws3D, type FrameDraws3D } from '../figure-draw/frame.ts'
+import { frameDraws3D, type FrameDraws } from '../figure-draw/frame.ts'
 import { drawing3D } from '../draw/draw.ts'
-import type { BuiltScene3D } from '../draw/list.ts'
-import { frameHooks3D, listenFromShot3D, type FrameHooks3D } from './listener.ts'
+import type { BuiltScene } from '../draw/list.ts'
+import { frameHooks3D, listenFromShot, type FrameHooks } from './listener.ts'
 import { selectLook3D } from './pipelines/select.ts'
-import { definitionOf, plainLook3D, type LookDefinition3D, type LookState } from '../look-definition/definition.ts'
-import type { RenderNode3D, NodeTrace3D } from '../render-graph/types.ts'
-import {
-  look3D as lookKind,
-  type LookSettings3D,
-  type LookPreset3D,
-  type LookChanges3D,
-} from '../look/appearance-settings.ts'
-type ManifestLook = LookChanges3D & { preset: LookPreset3D }
+import { definitionOf, plainLook, type LookDefinition, type LookState } from '../look-definition/definition.ts'
+import type { RenderNode, NodeTrace } from '../render-graph/types.ts'
+import { look as lookKind, type LookSettings, type LookPreset, type LookChanges } from '../look/appearance-settings.ts'
+type ManifestLook = LookChanges & { preset: LookPreset }
 type Options = Parameters<OpenStage>[0]
 export type StageOptions = Omit<Options, 'manifest'> & {
   manifest: Omit<Options['manifest'], 'look3D'> & { look3D?: string | ManifestLook | undefined }
@@ -54,30 +49,30 @@ export type StageOptions = Omit<Options, 'manifest'> & {
 export type Stage3D = Omit<Stage, 'view'> & {
   timeUpdate(ms: number): void
   view(): Shown & { uncovered: View }
-  look3D(): LookSettings3D
-  setLook3D(change: string | LookChanges3D): void
-  look(name?: string): LookSettings3D
+  look3D(): LookSettings
+  setLook3D(change: string | LookChanges): void
+  look(name?: string): LookSettings
   setWeather(id: string, strength?: number): void
-  setLook(change: string | LookChanges3D): void
-  lowered(): readonly import('../look-definition/definition.ts').LoweredPass3D[]
-  trace3D(): readonly NodeTrace3D[]
+  setLook(change: string | LookChanges): void
+  lowered(): readonly import('../look-definition/definition.ts').LoweredPass[]
+  trace3D(): readonly NodeTrace[]
   readScreen3D(): Promise<Uint8Array>
-  readTargets(): Promise<Targets3D>
+  readTargets(): Promise<Targets>
   quality(level: 1 | 2 | 3): void
   quality3D(): 1 | 2 | 3
-  project3D(point: Vector3D): Projected3D
-  readTargets3D(): Promise<Targets3D>
+  project3D(point: Vector3D): Projected
+  readTargets3D(): Promise<Targets>
   gpuBytes3D(): number
   rendererName3D(): 'webgpu' | 'webgl2'
   release(): void
 }
-export type Surface3D = Stage3D & {
+export type Surface = Stage3D & {
   projection?: import('../cameras/camera.ts').CameraOverride
   views: {
     owner: import('@automataframework/core').RenderType<'owner'>
     pipelines: ReturnType<typeof selectLook3D>
-    list(matrix: CameraMatrices3D['toPicture'], count: (name: string) => void): import('../draw/list.ts').DrawList3D
-    tail: RenderNode3D[]
+    list(matrix: CameraMatrices['toPicture'], count: (name: string) => void): import('../draw/list.ts').DrawList
+    tail: RenderNode[]
     filters: readonly import('@automataframework/core').ScreenFilter[]
     now: () => number
   }
@@ -103,29 +98,29 @@ export async function openSurface3D(
     beforeDraw3D,
     now = renderer.now ?? (() => renderer.milliseconds),
   }: {
-    appearance?: import('../look/adapter.ts').Appearance3D
-    look?: string | LookSettings3D
-    beforeDraw3D?(draws: FrameDraws3D, renderer: Renderer): void
-    looks?: readonly LookDefinition3D[]
+    appearance?: import('../look/adapter.ts').Appearance
+    look?: string | LookSettings
+    beforeDraw3D?(draws: FrameDraws, renderer: Renderer): void
+    looks?: readonly LookDefinition[]
     globalUniforms?: Readonly<Record<string, import('@automataframework/core').GlobalUniformType>>
     shaders?: readonly import('@automataframework/core').ShaderModule[]
     filters?: readonly import('@automataframework/core').ScreenFilter[]
-    nodes?: readonly RenderNode3D[]
-    light?: import('../light/field.ts').LightField3D
-    scene?: BuiltScene3D | null
-    hooks?: Partial<FrameHooks3D>
+    nodes?: readonly RenderNode[]
+    light?: import('../light/field.ts').LightField
+    scene?: BuiltScene | null
+    hooks?: Partial<FrameHooks>
     now?: () => number
   } = {},
-  stage = {} as Surface3D,
-): Promise<Surface3D> {
+  stage = {} as Surface,
+): Promise<Surface> {
   const own = renderer.shared(commands3D).own
   const { parent, manifest } = options
-  const { look3D, ...assets } = manifest
+  const { look3D: initialLook, ...assets } = manifest
   const { size, grows = 'both' } = assets
   const [width, height] = size
   const canvas = options.canvas ?? document.createElement('canvas')
   const requested = new URLSearchParams(globalThis.location?.search).get('look')
-  let selected = initial ?? look3D
+  let selected = initial ?? initialLook
   if (typeof selected === 'object' && 'preset' in selected) {
     selected = lookKind.schema.parse(
       lookKind.fromLegacy!({ format: 1, kind: 'look3D', id: selected.preset, ...selected }),
@@ -133,12 +128,10 @@ export async function openSurface3D(
   }
   const available = [
     ...looks,
-    ...['plain', 'automata']
-      .filter((name) => !looks.some((item) => item.name === name))
-      .map((name) => plainLook3D(name)),
+    ...['plain', 'automata'].filter((name) => !looks.some((item) => item.name === name)).map((name) => plainLook(name)),
   ]
   const { owner, graph, warm, release: releaseView } = await openView(canvas, nodes, now, filters, renderer)
-  const states = new Map<LookDefinition3D, LookState>()
+  const states = new Map<LookDefinition, LookState>()
   const backend = batchStore3D()
   const { begin, drawing, list, load } = drawing3D(renderer, backend)
   try {
@@ -212,7 +205,7 @@ export async function openSurface3D(
     const device = globalThis.devicePixelRatio || 1
     const grid = pipelines.current() === 'automata'
     ratio = grid
-      ? device / cell3D(shown.scale * height * device)
+      ? device / cell(shown.scale * height * device)
       : Math.min(pipelines.pixelRatio(activeLevel()) ?? cap, device)
     const pixels = grid ? Math.ceil : Math.round
     const columns = Math.max(1, pixels(at.width * ratio))
@@ -237,7 +230,7 @@ export async function openSurface3D(
   }
   fit(width, height)
   let view = shown!.view
-  let matrix: CameraMatrices3D | undefined
+  let matrix: CameraMatrices | undefined
   let focalLength = 0
   const middle = { x: width / 2, y: height / 2, visible: false }
   const rendererName = () => owner.gpu.api
@@ -300,7 +293,7 @@ export async function openSurface3D(
     },
     shakesItself: () => !!motionLevel(renderer) || drawing.rig?.shot === drawing.shot,
     readTargets3D: graph.read,
-    project3D: (point) => (matrix ? project3D(matrix, view, point) : { ...middle }),
+    project3D: (point) => (matrix ? project(matrix, view, point) : { ...middle }),
     background: () => drawing.background,
     stats: counter.stats,
     timeUpdate: (ms) => counter.time('updateMs', ms),
@@ -332,7 +325,7 @@ export async function openSurface3D(
       }
     },
     toPage: (place) => {
-      const projected = 'z' in place && matrix ? projectWithDepth3D(matrix, view, place) : undefined
+      const projected = 'z' in place && matrix ? projectWithDepth(matrix, view, place) : undefined
       const point = projected ?? ('z' in place ? middle : { x: place.x, y: place.y, visible: true })
       const { x, y, visible } = point
       const at = parent.getBoundingClientRect()
@@ -364,7 +357,7 @@ export async function openSurface3D(
       cards.lights(simulation, room)
     },
     present() {
-      listenFromShot3D(renderer, drawing.shot)
+      listenFromShot(renderer, drawing.shot)
       const submitted = now()
       counter.time('drawMs', submitted - start)
       view = shown.view
@@ -404,6 +397,6 @@ export async function openSurface3D(
       releaseView()
       if (!options.canvas) canvas.remove()
     },
-  } satisfies Surface3D)
+  } satisfies Surface)
   return stage
 }

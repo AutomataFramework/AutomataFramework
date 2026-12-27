@@ -32,8 +32,8 @@ import {
   swapContent,
   takeReloaded,
 } from '@automataframework/core'
-import { render3D } from '@automataframework/3d'
-import { giveFigures3D, loadFigures3D } from '@automataframework/3d/scene'
+import { render } from '@automataframework/3d'
+import { giveFigures, loadFigures } from '@automataframework/3d/scene'
 
 // A starter's own tsconfig.json hides the repo's paths to the packages, so a copy without it is what plays here.
 const cache = join(import.meta.dir, '../node_modules/.cache')
@@ -63,7 +63,7 @@ const { styleButton }: typeof import('../packages/create-automata/template-3d/sr
 type Edit = (text: string) => string
 const same: Edit = (text) => text
 
-const base3D = join(import.meta.dir, '../packages/base-3d')
+const base3D = join(import.meta.dir, '../packages/base-figures')
 /** Reads a starter's own files, with one of them edited. The base figure is copied in when a 3D game is installed. */
 function reader(template: string, file = '', edit = same) {
   const folder = join(import.meta.dir, '../packages/create-automata', template, 'public')
@@ -141,9 +141,9 @@ async function openDeep(host: SimulationHost) {
   const text = async (path: string) => new TextDecoder().decode(await read(path))
   const loaded = await loadGame(text, host, { kinds: Object.fromEntries(plan.kinds) })
   if (!loaded.ok) throw Error(JSON.stringify(loaded.problems))
-  const figures = await loadFigures3D(loaded.value.manifest, read)
+  const figures = await loadFigures(loaded.value.manifest, read)
   if (!figures.ok) throw Error(JSON.stringify(figures.problems))
-  giveFigures3D(figures.value, host)
+  giveFigures(figures.value, host)
   const game = gameFromPlan(deep, plan)
   return { game, text, state: newState(game, { players: 1, seed: 1 }, host) }
 }
@@ -181,8 +181,8 @@ function screen(name: string): Module {
   const looks = { current: () => look, choose: (next: string) => void (look = next) }
   return {
     name: 'screen',
-    build: (engine) => void engine.shared(render3D),
-    openRenderer: async (renderer) => void Object.assign(renderer.shared(render3D), { looks }),
+    build: (engine) => void engine.shared(render),
+    openRenderer: async (renderer) => void Object.assign(renderer.shared(render), { looks }),
   }
 }
 
@@ -192,7 +192,7 @@ async function openScreen(name: string) {
   const renderer = await openRenderer(plan, { parent: {} as HTMLElement })
   const simulation = createSimulation(plan, content, { players: 1, seed: 1 })
   return {
-    look: () => renderer.shared(render3D).hudValues!(),
+    look: () => renderer.shared(render).hudValues!(),
     press() {
       for (const down of [['switch-look'], []]) step(simulation, [{ down, sticks: {} }])
       drawFrame(simulation, renderer)

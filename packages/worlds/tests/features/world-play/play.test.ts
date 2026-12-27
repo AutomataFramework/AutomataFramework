@@ -4,8 +4,8 @@ import * as lifePiece from '@automataframework/extensions/life'
 import { updateLevels } from '@automataframework/extensions/levels'
 import { finalDone, goalStatus } from '@automataframework/extensions/goals'
 import { bodyPosition3D, bodyVelocity3D, placeBody3D, worldQuery3D, touches3D } from '@automataframework/physics'
-import { fairGrow3D } from '../../../src/index.ts'
-import { appearAt3D, updateWorldPlay3D } from '../../../src/play.ts'
+import { fairGrow } from '../../../src/index.ts'
+import { appearAt, updateWorldPlay } from '../../../src/play.ts'
 import { goals } from '../../fixtures/play-room/game.ts'
 import { run } from '../../fixtures/play-room/run.ts'
 
@@ -27,7 +27,7 @@ test('PHY-43 a fall returns on tick 36 with sixty protected ticks', () => {
     const landing = { position3D: position(own), tick: state.tick, drop: 4, speed: 10, ground: 'stone' }
     for (let offset = 1; offset <= 60; offset++) {
       capsule.landed = { ...landing, tick: play.appearedAt + offset }
-      updateWorldPlay3D(room.simulation, play, { tick: capsule.landed.tick }, { ...room, goals })
+      updateWorldPlay(room.simulation, play, { tick: capsule.landed.tick }, { ...room, goals })
       expect(life.health.now).toBe(offset === 60 ? 5 : 6)
       expect(!!capsule.landed).toBe(offset === 60)
     }
@@ -109,7 +109,7 @@ test('PHY-47 the level transition owns the door cooldown', () => {
 test('PHY-48 starts face the camera and require solid ground', () => {
   run(({ own, simulation, scene, capsule, play, advance }) => {
     const appear = (name: string) =>
-      appearAt3D(simulation, play, capsule, scene, name, worldQuery3D(own), 0, { x: 3, y: 8, z: 0 })
+      appearAt(simulation, play, capsule, scene, name, worldQuery3D(own), 0, { x: 3, y: 8, z: 0 })
     expect(appear('start')).toBe(true)
     expect(capsule.facing3D).toEqual({ x: 1, y: 0, z: 0 })
     expect(position(own).y).toBeCloseTo(1.1)
@@ -140,9 +140,9 @@ test('PHY-49 completed goals survive loading without a second event', () => {
 test('PHY-51 fair sensors spare a capsule brushing the drawn edge', () => {
   run(({ own, advance, life, scene }) => {
     const spikes = scene.objects.find((item) => item.id === 'spikes')!
-    expect(fairGrow3D(spikes)).toBe(0.9)
-    expect(fairGrow3D(scene.objects.find((item) => item.id === 'flag')!)).toBe(1.1)
-    expect(fairGrow3D({ ...spikes, components: { area3D: { kind: 'danger', amount: 1, fair: 2 } } })).toBe(2)
+    expect(fairGrow(spikes)).toBe(0.9)
+    expect(fairGrow(scene.objects.find((item) => item.id === 'flag')!)).toBe(1.1)
+    expect(fairGrow({ ...spikes, components: { area3D: { kind: 'danger', amount: 1, fair: 2 } } })).toBe(2)
     placeBody3D(own, 'player', { x: -0.22, y: 1.1, z: -2 })
     advance(2)
     expect(life.health.now).toBe(6)

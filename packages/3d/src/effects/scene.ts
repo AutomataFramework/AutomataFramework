@@ -1,2 +1,2 @@
-export { effectComponents3D, sceneLighting3D } from './lighting.ts'
-export type { SceneLighting3D, LightArea3D } from './lighting.ts'
+export { effectComponents, sceneLighting3D } from './lighting.ts'
+export type { SceneLighting, LightArea } from './lighting.ts'

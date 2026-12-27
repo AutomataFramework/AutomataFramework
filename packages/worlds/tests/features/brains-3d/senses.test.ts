@@ -12,8 +12,8 @@ import {
 } from '@automataframework/core'
 import { brainKind, createBrainRunner, type BrainState } from '@automataframework/extensions/brains'
 import { worldQuery3D } from '@automataframework/physics'
-import { sees3D, hears3D, senseFacts3D } from '../../../src/index.ts'
-import { setPortal3D } from '../../../src/play.ts'
+import { sees, hears, senseFacts } from '../../../src/index.ts'
+import { setPortal } from '../../../src/play.ts'
 import { inHarbour, start } from '../../fixtures/harbour/game.ts'
 import { resident, deliveries } from './resident.ts'
 
@@ -32,15 +32,15 @@ test('PHY-54 the gate blocks sight and halves hearing range', () =>
   inHarbour((game, own) => {
     const { blockers } = newState(game, start, own).game
     const query = worldQuery3D(own)
-    expect(sees3D(query, eye3D, facing3D, target3D, cone)).toBe(false)
-    expect(hears3D(query, eye3D, target3D, 2)).toBe(false)
-    expect(hears3D(query, eye3D, target3D, 4)).toBe(true)
-    setPortal3D(own, blockers, 'gate', false)
-    expect(sees3D(query, eye3D, facing3D, target3D, cone)).toBe(true)
-    expect(sees3D(query, eye3D, { x: 0, y: 1, z: 0 }, target3D, cone)).toBe(false)
-    expect(sees3D(query, eye3D, facing3D, target3D, { ...cone, range: 1 })).toBe(false)
-    expect(hears3D(query, eye3D, target3D, 2)).toBe(true)
-    expect(hears3D(query, eye3D, target3D, 1)).toBe(false)
+    expect(sees(query, eye3D, facing3D, target3D, cone)).toBe(false)
+    expect(hears(query, eye3D, target3D, 2)).toBe(false)
+    expect(hears(query, eye3D, target3D, 4)).toBe(true)
+    setPortal(own, blockers, 'gate', false)
+    expect(sees(query, eye3D, facing3D, target3D, cone)).toBe(true)
+    expect(sees(query, eye3D, { x: 0, y: 1, z: 0 }, target3D, cone)).toBe(false)
+    expect(sees(query, eye3D, facing3D, target3D, { ...cone, range: 1 })).toBe(false)
+    expect(hears(query, eye3D, target3D, 2)).toBe(true)
+    expect(hears(query, eye3D, target3D, 1)).toBe(false)
   }))
 
 test('PHY-55 sensed facts change a want and replay to the same hash', () =>
@@ -85,12 +85,7 @@ test('PHY-55 sensed facts change a want and replay to the same hash', () =>
         const subject = simulation.state.game
         const query = worldQuery3D(simulation)
         const target = isDown(simulation, 'near') ? { ...eye3D, z: -0.5 } : target3D
-        senseFacts3D(
-          subject.memory,
-          brain.id,
-          sees3D(query, eye3D, facing3D, target, cone),
-          hears3D(query, eye3D, target, 2),
-        )
+        senseFacts(subject.memory, brain.id, sees(query, eye3D, facing3D, target, cone), hears(query, eye3D, target, 2))
         runner.update(simulation.state, subject.own, brain, subject.memory, subject, false)
       },
     }

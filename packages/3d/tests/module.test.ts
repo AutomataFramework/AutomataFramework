@@ -15,7 +15,7 @@ import {
   openRenderer,
   type Renderer,
 } from '@automataframework/core'
-import { camera3D, drawBox3D, drawContactPool3D, module3D, plainLook3D, render3D } from '../src/index.ts'
+import { camera as drawCamera, drawBox, drawContactPool, module3D, plainLook, render } from '../src/index.ts'
 import { defineLook3D } from '../src/look-definition/definition.ts'
 import { adapter3D } from '../src/vintage/settings/adapter.ts'
 import { commands3D } from '../src/draw/commands.ts'
@@ -33,7 +33,7 @@ test('module3D registers content, isolates renderers and resets moving contacts 
   const position3D = { x: 0, y: 0, z: 0 }
   const camera = { position3D: { x: 0, y: 0, z: 4 }, target3D: position3D }
   const rendered: Renderer[] = []
-  const plain = plainLook3D()
+  const plain = plainLook()
   expect(Object.keys(plain).toSorted()).toEqual(['fit', 'lighting', 'material', 'name', 'nodes', 'start'])
   const source = defineGame({
     modules: [
@@ -52,9 +52,9 @@ test('module3D registers content, isolates renderers and resets moving contacts 
     systems: {
       onPrepare: [
         (_simulation, renderer) => {
-          camera3D(renderer, camera)
-          drawBox3D(renderer, { position3D, owner: 7 })
-          if (!rendered.length) drawContactPool3D(renderer, { position3D, radius: 1, strength: 0.5 })
+          drawCamera(renderer, camera)
+          drawBox(renderer, { position3D, owner: 7 })
+          if (!rendered.length) drawContactPool(renderer, { position3D, radius: 1, strength: 0.5 })
         },
       ],
     },
@@ -93,7 +93,7 @@ test('module3D registers content, isolates renderers and resets moving contacts 
     frame()
     expect(first.shared(commands3D).contactPools).toHaveLength(1)
     expect(second.shared(commands3D).contactPools).toHaveLength(0)
-    expect((await first.shared(render3D).readTargets()).owner).toContain(7)
+    expect((await first.shared(render).readTargets()).owner).toContain(7)
     frame()
     expect(first.shared(commands3D).contactPools).toHaveLength(0)
     expect(rendered).toEqual([first, first])
@@ -116,7 +116,7 @@ async function crateScene() {
   }
   const drawn: unknown[] = []
   const source = defineGame({
-    modules: [module3D({ looks: [plainLook3D()], scene: 'room', look: 'plain' })],
+    modules: [module3D({ looks: [plainLook()], scene: 'room', look: 'plain' })],
     systems: {
       onDraw: [
         (renderer) => {
@@ -187,7 +187,7 @@ test('an edit of a paused scene is drawn at once, and a thing that the run moved
 
 test('a Vintage lamp updated during game preparation is blended before drawing', async () => {
   const vintage = adapter3D({})
-  const look = defineLook3D('plain', plainLook3D().start, undefined, async () => ({
+  const look = defineLook3D('plain', plainLook().start, undefined, async () => ({
     nodes: () => [],
     prepareLights: vintage.prepareLights,
   }))
@@ -242,7 +242,7 @@ test('a Vintage lamp updated during game preparation is blended before drawing',
 
 test('40 runs share one stage, each starts without the frames of the last, and the stage closes once', async () => {
   const log: string[] = []
-  const look = defineLook3D('plain', plainLook3D().start, undefined, async () => {
+  const look = defineLook3D('plain', plainLook().start, undefined, async () => {
     log.push('open')
     return { nodes: () => [], shutdown: () => void log.push('forget'), destroy: () => void log.push('close') }
   })
@@ -254,13 +254,13 @@ test('40 runs share one stage, each starts without the frames of the last, and t
     manifest: { ...manifest, content: [] },
     read: async () => new Blob(),
   })
-  const stage = renderer.shared(render3D)
+  const stage = renderer.shared(render)
   using simulation = createSimulation(plan, content, { players: 1, seed: 1 })
   for (let run = 0; run < 40; run++) {
     drawFrame(simulation, renderer)
     renderer.shutdown()
     restartSimulation(simulation, { players: 1, seed: run })
-    expect(renderer.shared(render3D)).toBe(stage)
+    expect(renderer.shared(render)).toBe(stage)
   }
   expect(log.splice(0)).toEqual(['open', ...Array.from({ length: 40 }, () => 'forget')])
   renderer.destroy()

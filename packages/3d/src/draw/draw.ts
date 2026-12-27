@@ -6,23 +6,23 @@ import { groupBoxes } from '../surfaces/instances.ts'
 import { loadModels3D, modelStore3D } from './load.ts'
 import { type OpenStage, length3D, subtract3D, type Renderer } from '@automataframework/core'
 import { defaultShot3D } from '../cameras/camera.ts'
-import { type BatchStore3D, type Batch3D } from '../geometry/batches.ts'
-import type { DrawList3D, FigureBatch3D } from './list.ts'
+import { type BatchStore3D, type Batch } from '../geometry/batches.ts'
+import type { DrawList, FigureBatch } from './list.ts'
 import { commands3D, sunlight } from './commands.ts'
 import { worldUniforms } from '../surfaces/world.ts'
 import { type Matrix4 } from '../geometry/matrix.ts'
 import { channels3D } from '../surfaces/surfaces.ts'
 import { meshSurface3D } from '../surfaces/mesh.ts'
-import { shapes3D } from './shapes.ts'
+import { shapes } from './shapes.ts'
 export function drawing3D(renderer: Renderer, backend: BatchStore3D) {
   const surface = meshSurface3D(backend)
-  const geometry = new Map<keyof typeof shapes3D, Batch3D['geometry']>()
+  const geometry = new Map<keyof typeof shapes, Batch['geometry']>()
   const models = modelStore3D(renderer, backend)
   const finishes = new Map<string, Finish>()
-  const images = new Map<string, import('../geometry/batches.ts').TextureSource3D>()
+  const images = new Map<string, import('../geometry/batches.ts').TextureSource>()
   const sprite = spriteDraws(images, finishes)
-  const pool: Batch3D[] = []
-  const draws: Batch3D[] = []
+  const pool: Batch[] = []
+  const draws: Batch[] = []
   const drawing = renderer.shared(commands3D)
   return {
     async load(
@@ -44,13 +44,13 @@ export function drawing3D(renderer: Renderer, backend: BatchStore3D) {
       drawing.background = '#000000'
     },
     drawing,
-    list(projection: Matrix4, count: (name: string) => void): DrawList3D {
+    list(projection: Matrix4, count: (name: string) => void): DrawList {
       draws.length = 0
-      const raw: Batch3D[] = []
+      const raw: Batch[] = []
       const boxes = groupBoxes(projection)
       let batches = 0
       let sprites = false
-      const faded: DrawList3D['faded'] = []
+      const faded: DrawList['faded'] = []
       for (let index = 0; index < drawing.count; index++) {
         const { shape, placement } = drawing.pool[index]!
         if (typeof shape !== 'string' && 'sprite' in shape) {
@@ -67,9 +67,9 @@ export function drawing3D(renderer: Renderer, backend: BatchStore3D) {
         const shading = placement.shading ?? finish?.shading
         const weight = (placement.fade ?? 1) * (finish?.opacity ?? 1)
         if (weight <= 0) continue
-        const group: Batch3D[] = shading === 'raw' ? raw : weight < 1 ? [] : draws
+        const group: Batch[] = shading === 'raw' ? raw : weight < 1 ? [] : draws
         if (group !== draws && group !== raw) fade(group, weight, placement.owner ?? index + 1)
-        function fade(batchesToDraw: Batch3D[], opacity: number, owner: number) {
+        function fade(batchesToDraw: Batch[], opacity: number, owner: number) {
           faded.push({
             program: surface.program,
             draws: batchesToDraw,
@@ -84,7 +84,7 @@ export function drawing3D(renderer: Renderer, backend: BatchStore3D) {
             ? drawing.light
             : (drawing.slot?.(figure ? shape.root : placement.position3D, figure, placement.material, drawing.light) ??
               drawing.light)
-        function submit(prepared: Batch3D['geometry']) {
+        function submit(prepared: Batch['geometry']) {
           const layer = prepared.layer ?? 0
           if (figure && !((shape.data.layerMask >>> layer) & 1)) return
           const batch = (pool[batches++] ??= { geometry: prepared, uniforms: new Float32Array(batchFloats) })
@@ -107,7 +107,7 @@ export function drawing3D(renderer: Renderer, backend: BatchStore3D) {
           if (typeof shape !== 'string' && 'world' in shape && shape.world)
             worldUniforms(shape.world, projection, batch.uniforms)
           if (figure) {
-            const part: FigureBatch3D = { ...batch, ...shape.data, layer }
+            const part: FigureBatch = { ...batch, ...shape.data, layer }
             if (prepared.regions) part.regionBuffer = prepared.regions
             group.push(part)
             count('figure3D')
@@ -137,7 +137,7 @@ export function drawing3D(renderer: Renderer, backend: BatchStore3D) {
         }
         let prepared = geometry.get(shape)
         if (!prepared) {
-          prepared = surface.prepare(shapes3D[shape]())
+          prepared = surface.prepare(shapes[shape]())
           geometry.set(shape, prepared)
         }
         submit(prepared)

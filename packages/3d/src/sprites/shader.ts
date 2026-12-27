@@ -3,7 +3,7 @@ import type { InputValue, RenderOwner, ShaderSource } from '@automataframework/c
 import { attachment } from '../geometry/attachment.ts'
 import { channels } from '../materials/colour.ts'
 import type { Cards } from './batch.ts'
-import type { TextureSource3D } from '../geometry/batches.ts'
+import type { TextureSource } from '../geometry/batches.ts'
 
 type Library = {
   files: ReadonlyMap<string, ShaderFile>
@@ -18,7 +18,7 @@ export function spriteShader(
   cards: Cards,
   base: ShaderSource,
   inputs: Record<string, InputValue>,
-  texture: (source: TextureSource3D, nearest: boolean) => InputValue,
+  texture: (source: TextureSource, nearest: boolean) => InputValue,
 ) {
   const { sprite } = cards.items[0]!
   const id = sprite.shader ?? cards.material?.shader

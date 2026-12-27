@@ -13,14 +13,14 @@ import { defineGame, shared, trait, relation, position2D, group, event, observe,
 import { module2D, scene2D, placeOf2D, clear2D, drawRect2D, drawCircle2D, drawLine2D, drawText2D, drawSprite2D,
   drawTilemap2D, drawEntities2D, view2D, playClip2D, cameraRig2D, useCamera2D, drawOnPlane2D, drawGizmoBox2D,
   drawGizmoLine2D, drawGizmoText2D } from '@automataframework/2d'
-import { module3D, plainLook3D, scene3D, loadScene3D, placeOf3D, drawSprite3D, changeObject3D, createMeshBox3D,
-  createMeshSphere3D, createMeshCapsule3D, createMeshCylinder3D, createMeshPlane3D, createMeshHeightmap3D, rayBox3D,
-  raySphere3D, rayTriangle3D, rayMesh3D, boxesTouch3D, drawGizmoLine3D, drawGizmoBox3D, drawGizmoSphere3D,
+import { module3D, plainLook, scene3D, loadScene, placeOf3D, drawSprite3D, changeObject3D, createMeshBox,
+  createMeshSphere, createMeshCapsule, createMeshCylinder, createMeshPlane, createMeshHeightmap, rayBox,
+  raySphere, rayTriangle, rayMesh, boxesTouch, drawGizmoLine3D, drawGizmoBox3D, drawGizmoSphere,
   drawGizmoText3D } from '@automataframework/3d'
-import { spawnFigure3D, playClip3D, cameraRig3D, useCamera3D, cameraRay3D, project3D, cameraMatrices3D,
+import { spawnFigure, playClip3D, cameraRig3D, useCamera3D, cameraRay, project, cameraMatrices,
 } from '@automataframework/3d/scene'
-import { loadCharacter3D } from '@automataframework/characters-3d'
-import { loadEnvironment3D } from '@automataframework/worlds'
+import { loadCharacter } from '@automataframework/characters'
+import { loadEnvironment } from '@automataframework/worlds'
 import { worldQuery2D } from '@automataframework/physics/2d'
 import { worldQuery3D } from '@automataframework/physics'
 
@@ -28,7 +28,7 @@ const yard = shared('yard', { player: { x: 10, y: 12 } })
 const enemy = trait('enemy', { health: 3 })
 const follows = relation('follows')
 const modules = [module2D()]
-const room = module3D({ looks: [plainLook3D()] })
+const room = module3D({ looks: [plainLook()] })
 const applyHits = (simulation: Simulation) => simulation.query(enemy, position2D)
 const combat = group('combat', [applyHits], { after: ['movement'] })
 const systems = { onStart: [], onTick: [group('movement', []), combat], onPrepare: [], onDraw: [] }
@@ -71,24 +71,24 @@ const screen = view2D(renderer)
 playClip2D(simulation, actor, 'walk')
 cameraRig2D(simulation, 'follow')
 useCamera2D(simulation, { target: actor })
-loadScene3D(assets, 'room')
-loadEnvironment3D(assets, 'garden')
-loadCharacter3D(assets, 'guide')
-const guide = spawnFigure3D(simulation.entities, 'guide')
+loadScene(assets, 'room')
+loadEnvironment(assets, 'garden')
+loadCharacter(assets, 'guide')
+const guide = spawnFigure(simulation.entities, 'guide')
 playClip3D(simulation.entities, guide, 'wave')
 const position3D = placeOf3D(simulation.content(scene3D, 'room'), 'door')
 drawSprite3D(renderer, 'flag', { position3D, owner: 42 })
 changeObject3D(simulation, 'door', { position3D })
 const camera = { ...cameraRig3D(simulation, 'orbit').pose, near: 0.1, far: 100 }
 useCamera3D(simulation, { target: guide })
-const ray = cameraRay3D(camera, screen, player)
-project3D(cameraMatrices3D(camera, screen), screen, position3D)
-const mesh = createMeshBox3D(1, 2, 1)
-createMeshSphere3D(2)
-createMeshCapsule3D(0.5, 1)
-createMeshCylinder3D(1, 2)
-createMeshPlane3D(4, 4)
-createMeshHeightmap3D([[0, 1], [1, 0]])
+const ray = cameraRay(camera, screen, player)
+project(cameraMatrices(camera, screen), screen, position3D)
+const mesh = createMeshBox(1, 2, 1)
+createMeshSphere(2)
+createMeshCapsule(0.5, 1)
+createMeshCylinder(1, 2)
+createMeshPlane(4, 4)
+createMeshHeightmap([[0, 1], [1, 0]])
 createImageColour(8, 8, 0xff0000)
 createImageGradient(8, 8, 0, 0xffffff)
 createImageChecked(8, 8, 0, 0xffffff)
@@ -97,11 +97,11 @@ distance2D(player, coin)
 const low = { x: 0, y: 0, z: 0 }, high = { x: 1, y: 1, z: 1 }
 const box = { low3D: low, high3D: high }
 distance3D(low, high)
-rayBox3D(ray, box)
-raySphere3D(ray, low, 1)
-rayTriangle3D(ray, low, high, position3D)
-rayMesh3D(ray, mesh)
-boxesTouch3D(box, box)
+rayBox(ray, box)
+raySphere(ray, low, 1)
+rayTriangle(ray, low, high, position3D)
+rayMesh(ray, mesh)
+boxesTouch(box, box)
 worldQuery2D(simulation)
 worldQuery3D(simulation)
 drawGizmoLine2D(renderer, player, coin)
@@ -109,7 +109,7 @@ drawGizmoBox2D(renderer, player, guard)
 drawGizmoText2D(renderer, coin, 'Coin')
 drawGizmoLine3D(renderer, low, high)
 drawGizmoBox3D(renderer, low, high)
-drawGizmoSphere3D(renderer, low, 1)
+drawGizmoSphere(renderer, low, 1)
 drawGizmoText3D(renderer, high, 'Door')
 const hit = await renderer.shared(picking).at(32, 24, { layers: ['object'] })
 ```

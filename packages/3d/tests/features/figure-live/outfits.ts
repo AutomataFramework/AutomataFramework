@@ -1,8 +1,8 @@
 import { fixtureStage } from '../../lib/stage.ts'
 import { fixtureRenderer } from '../../lib/renderer.ts'
 import { createSimulationHost, newState, type Game } from '@automataframework/core'
-import { camera3D, drawFigure3D, registerFigure3D, type Targets3D } from '@automataframework/3d'
-import { compose3D } from '@automataframework/3d/scene'
+import { camera, drawFigure, registerFigure, type Targets } from '@automataframework/3d'
+import { compose } from '@automataframework/3d/scene'
 import { manifest } from '../../lib/blockout/game.ts'
 import { mesh, origin, pose, rig } from './parts.ts'
 import { outfitPipeline } from './pipeline.ts'
@@ -14,7 +14,7 @@ const part = (layer: number, x: number) => ({
   positions: mesh.positions.map((value, i) => (i % 3 ? value : value + x)),
 })
 
-function same(a: Targets3D, b: Targets3D, index: number) {
+function same(a: Targets, b: Targets, index: number) {
   return (
     a.owner[index] === b.owner[index] &&
     a.depth[index] === b.depth[index] &&
@@ -36,16 +36,16 @@ async function outfits() {
       throw Error('No assets expected.')
     },
   })
-  registerFigure3D(own, 'bird', [part(0, 0.7), part(1, 0), part(31, 1.4)], rig)
+  registerFigure(own, 'bird', [part(0, 0.7), part(1, 0), part(31, 1.4)], rig)
   let masks: number[] = []
   const game: Game<number> = {
     init: () => 0,
     update: (state) => state,
     draw() {
-      camera3D(fixtureRenderer(own), { position3D: { ...origin, z: 3 }, target3D: origin })
+      camera(fixtureRenderer(own), { position3D: { ...origin, z: 3 }, target3D: origin })
       for (const [index, layerMask] of masks.entries()) {
-        const matrices = [...compose3D({ ...origin, y: -index })]
-        drawFigure3D(fixtureRenderer(own), 'bird', { matrices }, { layerMask, owner: 71 + index, tag })
+        const matrices = [...compose({ ...origin, y: -index })]
+        drawFigure(fixtureRenderer(own), 'bird', { matrices }, { layerMask, owner: 71 + index, tag })
       }
     },
   }
@@ -66,7 +66,7 @@ async function outfits() {
   const bottom = await draw(0, high + 1)
   const rejected = [-1, 2 ** 32, 1.5, NaN].map((layerMask) => {
     try {
-      drawFigure3D(fixtureRenderer(own), 'bird', pose, { layerMask })
+      drawFigure(fixtureRenderer(own), 'bird', pose, { layerMask })
       return false
     } catch (error) {
       return error instanceof RangeError

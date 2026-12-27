@@ -3,7 +3,7 @@ import {
   applyPropertyTracks,
   hostOf,
   type AnimationFile3D,
-  type BlendSpace3D,
+  type BlendSpace,
   clamp,
   clipMarker3D,
   contentIds,
@@ -17,10 +17,10 @@ import {
 } from '@automataframework/core'
 import { triangulate, weights } from './blend.ts'
 import { corrections } from './modifiers.ts'
-import { rig3D } from '../rig/rig.ts'
-import { clipLayer3D, clips3D, pose3D, poseFigure3D, type ClipLayer3D } from '../rig/pose.ts'
-import { motionKinds3D, type ClipFile3D } from '../figure-content/motion.ts'
-import type { Figure3D } from '../figure-content/read.ts'
+import { rig as rigComponent } from '../rig/rig.ts'
+import { clipLayer, clips as clipComponent, pose as poseComponent, poseFigure, type ClipLayer } from '../rig/pose.ts'
+import { motionKinds3D, type ClipFile } from '../figure-content/motion.ts'
+import type { Figure } from '../figure-content/read.ts'
 import { figureTick, type FigureTick, type PreparedPose, loaded, playClip3D } from '../figure-content/play.ts'
 
 function cross(
@@ -33,7 +33,7 @@ function cross(
   loop: boolean,
   position = after,
 ) {
-  const { framesPerSecond, markers, propertyTracks } = simulation.content<ClipFile3D>('clip3D', id)
+  const { framesPerSecond, markers, propertyTracks } = simulation.content<ClipFile>('clip3D', id)
   applyPropertyTracks(simulation, entity, propertyTracks, position, length, loop, framesPerSecond / ticksPerSecond)
   const timed = markers.map(({ id: marker, name, data, frame }) => ({
     id: marker,
@@ -44,7 +44,7 @@ function cross(
   fireClipMarkers(simulation, clipMarker3D, entity, id, timed, before, after, length, loop)
 }
 
-function blend(layer: ClipLayer3D) {
+function blend(layer: ClipLayer) {
   if (!layer.previous || !layer.blend || !layer.remaining) return
   layer.previous.ticks += layer.previous.speed
   for (const sample of layer.previous.samples ?? []) sample.ticks += layer.previous.speed
@@ -56,7 +56,7 @@ const meshes = Symbol('animation meshes')
 function spacesFor(simulation: Simulation, file: AnimationFile3D) {
   const { parts } = hostOf(simulation.entities)
   let cache = parts.get(meshes) as
-    WeakMap<AnimationFile3D, Map<string, { space: BlendSpace3D; mesh: ReturnType<typeof triangulate> }>> | undefined
+    WeakMap<AnimationFile3D, Map<string, { space: BlendSpace; mesh: ReturnType<typeof triangulate> }>> | undefined
   if (!cache) parts.set(meshes, (cache = new WeakMap()))
   let spaces = cache.get(file)
   if (!spaces) {
@@ -66,12 +66,12 @@ function spacesFor(simulation: Simulation, file: AnimationFile3D) {
   return spaces
 }
 
-function advance(simulation: Simulation, entity: Entity, { clips }: Figure3D): PreparedPose | undefined {
+function advance(simulation: Simulation, entity: Entity, { clips }: Figure): PreparedPose | undefined {
   const playback = entity.get(animationPlayback)
   if (playback?.kind !== 'animation3D') return
   const animation = simulation.content(motionKinds3D.animation3D, playback.id)
   const spaces = animation.blendSpaces && spacesFor(simulation, animation)
-  const { layers } = entity.get(clips3D)!
+  const { layers } = entity.get(clipComponent)!
   const markers: PreparedPose['markers'] = []
   stepAnimation(simulation, entity, 'animation3D', ({ state, before, at, change, speed, finished }, index, joints) => {
     if (finished) {
@@ -143,7 +143,7 @@ function advance(simulation: Simulation, entity: Entity, { clips }: Figure3D): P
           markers.push(() =>
             cross(simulation, entity, source.id, before < 0 ? -1 : before * ratio, at * ratio, duration, repeat),
           )
-        const sample: ClipLayer3D = { clip, weight, ticks: at, speed: ratio, loop: repeat }
+        const sample: ClipLayer = { clip, weight, ticks: at, speed: ratio, loop: repeat }
         if (joints) sample.joints = joints
         return sample
       })
@@ -151,7 +151,7 @@ function advance(simulation: Simulation, entity: Entity, { clips }: Figure3D): P
     return { length, loop }
   })
   const modifiers = animation.modifiers?.length
-    ? [corrections(simulation, entity, animation.modifiers, playback.values, entity.get(pose3D)!.matrices)]
+    ? [corrections(simulation, entity, animation.modifiers, playback.values, entity.get(poseComponent)!.matrices)]
     : []
   return { markers, modifiers }
 }
@@ -173,7 +173,7 @@ export function beginClips3D(simulation: Simulation) {
   hostOf(simulation.state).parts.set(figureTick, tick)
 }
 
-function directClip(files: readonly Pick<ClipFile3D, 'id' | 'source'>[], name: string, model: string) {
+function directClip(files: readonly Pick<ClipFile, 'id' | 'source'>[], name: string, model: string) {
   return (
     files.find((file) => file.id === name) ??
     files.find((file) => file.source.clip === name && file.source.model === model) ??
@@ -185,14 +185,14 @@ export function stepClips3D(simulation: Simulation) {
   const { parts } = hostOf(simulation.state)
   const tick = parts.get(figureTick) as FigureTick | undefined
   parts.delete(figureTick)
-  if (!simulation.query(clips3D).length) return
+  if (!simulation.query(clipComponent).length) return
   const files = contentIds(simulation, motionKinds3D.clip3D).map((id) => simulation.content(motionKinds3D.clip3D, id))
   if (!files.length && !tick) return
   for (const entity of entitiesOf(simulation.entities)) {
-    const playing = entity.get(clips3D)
-    if (!playing || !entity.has(rig3D)) continue
+    const playing = entity.get(clipComponent)
+    if (!playing || !entity.has(rigComponent)) continue
     const { layers } = playing
-    const figure = loaded(simulation.entities, entity.get(rig3D)!.figure)
+    const figure = loaded(simulation.entities, entity.get(rigComponent)!.figure)
     const { rig, clips } = figure
     const posed = tick?.poses.has(entity)
     const pending = tick?.prepare(entity, figure)
@@ -217,8 +217,8 @@ export function stepClips3D(simulation: Simulation) {
       )
     }
     if (pending && !posed) {
-      const { root, matrices } = entity.get(pose3D)!
-      poseFigure3D(rig, [clipLayer3D(clips, layers), ...pending.modifiers], new Float32Array(root), matrices)
+      const { root, matrices } = entity.get(poseComponent)!
+      poseFigure(rig, [clipLayer(clips, layers), ...pending.modifiers], new Float32Array(root), matrices)
     }
   }
 }

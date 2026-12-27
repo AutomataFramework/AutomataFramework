@@ -1,15 +1,15 @@
 import { editorLayer, type Renderer, type Place } from '@automataframework/core'
 import { targetSet } from '@automataframework/core/render'
-import type { Surface3D } from '../stage/stage.ts'
+import type { Surface } from '../stage/stage.ts'
 import { graphView } from '../stage/view.ts'
 import { frameHooks3D } from '../stage/listener.ts'
-import { projection3D } from '../cameras/camera.ts'
-import type { CameraView3D } from '../figure-draw/frame.ts'
-import { transform3D, type Matrix4 } from '../geometry/matrix.ts'
-import type { ResolvedScene3D } from '../scene/resolve.ts'
+import { projection } from '../cameras/camera.ts'
+import type { CameraView } from '../figure-draw/frame.ts'
+import { transform, type Matrix4 } from '../geometry/matrix.ts'
+import type { ResolvedScene } from '../scene/resolve.ts'
 import type { FrameView3D } from '../render-graph/types.ts'
 
-export function plan(camera: CameraView3D, cutAt?: number): CameraView3D {
+export function plan(camera: CameraView, cutAt?: number): CameraView {
   if (camera.projection.type !== 'orthographic') throw Error('A plan needs an orthographic camera.')
   const { position3D } = camera
   const near = cutAt === undefined ? camera.near : Math.max(camera.near, position3D.y - cutAt)
@@ -24,14 +24,14 @@ export function plan(camera: CameraView3D, cutAt?: number): CameraView3D {
 function project(matrix: Matrix4, width: number, height: number) {
   return (point: Place) => {
     if (!('z' in point)) return point
-    const { x, y, z, w } = transform3D(matrix, point)
+    const { x, y, z, w } = transform(matrix, point)
     return { x: ((1 + x / w) * width) / 2, y: ((1 - y / w) * height) / 2, depth: z / w }
   }
 }
 export function install(
   renderer: Renderer,
-  stage: Surface3D & { scene?: ResolvedScene3D },
-  camera: () => CameraView3D | null | undefined,
+  stage: Surface & { scene?: ResolvedScene },
+  camera: () => CameraView | null | undefined,
 ) {
   const {
     views: { owner, list, pipelines, tail, filters, now },
@@ -39,14 +39,14 @@ export function install(
   } = stage
   const device = owner.renderer
   let frame: FrameView3D
-  let game: Parameters<typeof projection3D>[0]
+  let game: Parameters<typeof projection>[0]
   const find = (thing: string) =>
     Number(thing) || (stage.scene?.objects.findIndex((item) => item.id === thing) ?? -1) + 1
   stage.projection = (shot, size, view) => {
     game = shot
     const active = camera()
     if (!active) return
-    return { shot: active, matrix: projection3D(active, size, view), projection: active.projection }
+    return { shot: active, matrix: projection(active, size, view), projection: active.projection }
   }
   const layer = editorLayer(renderer, canvas, () => {
     let tick = 0
@@ -61,7 +61,7 @@ export function install(
             : pane.view.type === 'free'
               ? pane.view.camera
               : game
-        const matrix = projection3D(shot, [width, height], { left: 0, top: 0, right: width, bottom: height })
+        const matrix = projection(shot, [width, height], { left: 0, top: 0, right: width, bottom: height })
         const draws = list(matrix, () => {})
         device.setSize(width, height, false)
         view.sync(pipelines, frame.quality)

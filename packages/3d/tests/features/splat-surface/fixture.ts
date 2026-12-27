@@ -1,7 +1,7 @@
 import { fixtureRenderer } from '../../lib/renderer.ts'
 import { newState, hostOf, type SimulationHost, createSimulationHost, type Manifest } from '@automataframework/core'
-import { clear3D, camera3D, drawModel3D, drawBox3D } from '../../../src/index.ts'
-import { projection3D } from '../../../src/scene.ts'
+import { clear3D, camera, drawModel, drawBox } from '../../../src/index.ts'
+import { projection } from '../../../src/scene.ts'
 import { manifest } from '../../lib/blockout/game.ts'
 import { drawing3D, referenceBackend3D } from '../../lib/reference-backend.ts'
 export type Choice = 'mesh' | 'splat' | 'default'
@@ -22,9 +22,9 @@ export function mixed(choice: Choice): Manifest {
 }
 function crate(own: SimulationHost, front: boolean) {
   const z = front ? 1 : -1
-  drawModel3D(fixtureRenderer(own), 'crate', { position3D: { x: -0.75, y: -0.48, z }, owner: 41, color: '#a35426' })
+  drawModel(fixtureRenderer(own), 'crate', { position3D: { x: -0.75, y: -0.48, z }, owner: 41, color: '#a35426' })
   function board(x: number, y: number, width: number, height: number, angle = 0) {
-    drawBox3D(fixtureRenderer(own), {
+    drawBox(fixtureRenderer(own), {
       position3D: { x: x - 0.75, y: y - 0.48, z: z + 0.03 },
       scale3D: { x: width, y: height, z: 0.05 },
       rotation3D: { x: 0, y: 0, z: Math.sin(angle / 2), w: Math.cos(angle / 2) },
@@ -39,7 +39,7 @@ function crate(own: SimulationHost, front: boolean) {
   board(0, 0, 2.45, 0.18, Math.PI / 4)
 }
 const statue = (own: SimulationHost) =>
-  drawModel3D(fixtureRenderer(own), 'statue', { position3D: { x: 0.48, y: 0, z: 0 }, owner: 82 })
+  drawModel(fixtureRenderer(own), 'statue', { position3D: { x: 0.48, y: 0, z: 0 }, owner: 82 })
 export function scene(front: boolean, reverse = false) {
   return {
     init: () => 0,
@@ -47,7 +47,7 @@ export function scene(front: boolean, reverse = false) {
     draw(state: object) {
       const own = hostOf(state)
       clear3D(fixtureRenderer(own), '#233248')
-      camera3D(fixtureRenderer(own), {
+      camera(fixtureRenderer(own), {
         position3D: { x: 0, y: 0, z: 5 },
         target3D: { x: 0, y: 0, z: 0 },
         near: 1,
@@ -67,6 +67,6 @@ export async function reference(front: boolean, reverse: boolean, choice: Choice
   await frame.load({ manifest: mixed(choice), read })
   frame.begin()
   scene(front, reverse).draw(newState(scene(front, reverse), { players: 1, seed: 1 }, own))
-  frame.render(projection3D(frame.drawing.shot, manifest.size, { left: 0, top: 0, right: 320, bottom: 180 }), () => {})
+  frame.render(projection(frame.drawing.shot, manifest.size, { left: 0, top: 0, right: 320, bottom: 180 }), () => {})
   return backend.readTargets()
 }

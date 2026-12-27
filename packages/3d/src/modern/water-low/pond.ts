@@ -1,10 +1,10 @@
-export type Water3D = {
+export type Water = {
   bounds: [number, number, number, number]
   height: number
   flow?: [number, number]
   depth?: number
 }
-export function pond3D(water: Water3D) {
+export function pond3D(water: Water) {
   const [left, near, right, far] = water.bounds
   const grid = 48
   const vertices = new Float32Array(grid * grid * 6 * 17)

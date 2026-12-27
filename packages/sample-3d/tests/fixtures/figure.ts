@@ -1,11 +1,11 @@
 import { createSimulationHost, loadGame, recordPlay, replayPlay, type Result } from '@automataframework/core'
-import { loadFigures3D, giveFigures3D, pose3D } from '@automataframework/3d/scene'
+import { loadFigures, giveFigures, pose } from '@automataframework/3d/scene'
 import { loadPhysics3D } from '@automataframework/physics'
 import { shellKinds } from '../../../shell/src/kinds.ts'
 import { extensions } from '../../src/features/settings/settings.ts'
 import { readYard } from '../../src/features/view/read.ts'
 import { engineFor, openRenderer, gameFromPlan, drawFrame } from '@automataframework/core'
-import { render3D } from '@automataframework/3d'
+import { render } from '@automataframework/3d'
 import { lanternYard } from '../../src/game.ts'
 
 function checked<Value>(result: Result<Value>) {
@@ -22,8 +22,8 @@ export async function loadYard(read: (path: string) => Promise<Uint8Array>) {
       kinds: { ...Object.fromEntries(plan.kinds), ...shellKinds },
     }),
   )
-  const figures = checked(await loadFigures3D(content.manifest, read))
-  giveFigures3D(figures, own)
+  const figures = checked(await loadFigures(content.manifest, read))
+  giveFigures(figures, own)
   return { own, content, figures, game, plan }
 }
 export async function replay(url: string, play: Parameters<typeof replayPlay>[1]) {
@@ -45,14 +45,14 @@ async function picture() {
     pixelArt: true,
     read: readYard,
   })
-  const stage = renderer.shared(render3D)
+  const stage = renderer.shared(render)
   const active = gameFromPlan(game, plan, renderer)
   stage.fit(innerWidth, innerHeight)
   const recording = recordPlay(active, { players: 1, seed: 17 }, undefined, own)
   for (let tick = 0; tick < 18; tick++) recording.push([{ down: [], sticks: { move: [0, -1] } }])
   for (let tick = 0; tick < 59; tick++) recording.push([{ down: [], sticks: {} }])
   const state = recording.push([{ down: [], sticks: {} }])
-  if (!state.world.queryFirst(pose3D)) throw new Error('Missing keeper')
+  if (!state.world.queryFirst(pose)) throw new Error('Missing keeper')
   drawFrame(active, state)
   const play = recording.finish()
   const { width, height, owner } = await stage.readTargets3D()

@@ -1,13 +1,13 @@
 import { vintagePointLimit, pointStride, coneRow } from '../../shaders/vintage/light/layout.ts'
 import { floatsPerRow } from '../../shaders/shared/layout.ts'
-import { dot3D, normalize3D, subtract3D, type Vector3D } from '@automataframework/core'
-import type { PointLight3D } from '../settings/settings.ts'
+import { dot, normalize3D, subtract3D, type Vector3D } from '@automataframework/core'
+import type { PointLight } from '../settings/settings.ts'
 
-export function packLights3D(lights: readonly PointLight3D[], focus: Vector3D, time: number, lessMotion = false) {
+export function packLights3D(lights: readonly PointLight[], focus: Vector3D, time: number, lessMotion = false) {
   const active = lights.filter((light) => light.strength > 0 && light.radius > 0)
   const ranked = active.map((light, index) => {
     const delta = subtract3D(light.position3D, focus)
-    return { light, index, id: light.id ?? '', distance: dot3D(delta, delta) }
+    return { light, index, id: light.id ?? '', distance: dot(delta, delta) }
   })
   ranked.sort((a, b) => a.distance - b.distance || (a.id < b.id ? -1 : a.id > b.id ? 1 : a.index - b.index))
   const data = new Float32Array(vintagePointLimit * pointStride)

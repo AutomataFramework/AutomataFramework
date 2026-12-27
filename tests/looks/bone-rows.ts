@@ -1,9 +1,9 @@
 import { withOwner, type Api } from '../../packages/core/tests/lib/shader-fixture.ts'
 import { referenceBackend3D } from '../../packages/3d/tests/lib/reference-backend.ts'
 import { figurePass } from '../../packages/3d/tests/lib/figure-pass.ts'
-import { boneRows3D } from '../../packages/3d/src/index.ts'
+import { boneRows } from '../../packages/3d/src/index.ts'
 import { splatSurface3D } from '../../packages/3d/src/surfaces/splat.ts'
-import { compose3D, readGlb3D, readRig3D, readSkin3D, remapJoints3D } from '../../packages/3d/src/scene.ts'
+import { compose, readGlb, readRig, readSkin, remapJoints } from '../../packages/3d/src/scene.ts'
 
 import type { Result } from '../../packages/core/src/index.ts'
 
@@ -14,7 +14,7 @@ function checked<Value>(result: Result<Value>) {
 const width = 720,
   height = 360
 const origin = { x: 0, y: 0, z: 0 }
-const identity = compose3D(origin)
+const identity = compose(origin)
 const shot = { position3D: { ...origin, z: 2 }, target3D: origin }
 
 function centre(index: number) {
@@ -23,22 +23,21 @@ function centre(index: number) {
 
 function probes(surface: ReturnType<typeof splatSurface3D>, total: number, bytes: string) {
   const file = 'figure.glb'
-  const model = checked(readGlb3D(file, Uint8Array.fromBase64(bytes)))
+  const model = checked(readGlb(file, Uint8Array.fromBase64(bytes)))
   const skin = model.source.skins[0]!
   if (total === 128) {
     delete skin.inverseBindMatrices
     while (skin.joints.length < total)
       skin.joints.push(model.source.nodes.push({ name: 'extra' + skin.joints.length, children: [] }) - 1)
   }
-  const rig = checked(readRig3D(model, file))
-  const order = checked(remapJoints3D(rig, model, file))
+  const rig = checked(readRig(model, file))
+  const order = checked(remapJoints(rig, model, file))
   if (rig.joints.length !== total || order.some((joint, index) => joint !== index)) throw Error('Changed joint order')
   const offsets = order.map((index) => ({ x: ((index % 16) + 1) / 32, y: (Math.floor(index / 16) + 1) / 16, z: 0 }))
-  const matrices = offsets.flatMap((offset) => [...compose3D(offset)])
+  const matrices = offsets.flatMap((offset) => [...compose(offset)])
   // Separate coincident corners into pixel cells, preserving all RST-4 influences.
   // Probe every joint too, including those with no original weight.
-  const { joints, weights } =
-    total === 87 ? checked(readSkin3D(model, file)).primitives[0]! : { joints: [], weights: [] }
+  const { joints, weights } = total === 87 ? checked(readSkin(model, file)).primitives[0]! : { joints: [], weights: [] }
   for (const index of order) {
     joints.push(index, 0, 0, 0)
     weights.push(1, 0, 0, 0)
@@ -68,7 +67,7 @@ function probes(surface: ReturnType<typeof splatSurface3D>, total: number, bytes
     },
     { joints, weights },
   )
-  const batch = { geometry, uniforms: new Float32Array(40), joints: boneRows3D(order, matrices) }
+  const batch = { geometry, uniforms: new Float32Array(40), joints: boneRows(order, matrices) }
   surface.draw(
     batch,
     { owner: total, position3D: origin },

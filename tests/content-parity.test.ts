@@ -46,7 +46,7 @@ test.each(games)(
     const written = Object.fromEntries(
       listed.flatMap((path) => {
         if (path.startsWith('built/')) return []
-        const base = join(import.meta.dir, '../packages/base-3d')
+        const base = join(import.meta.dir, '../packages/base-figures')
         const read = (folder: string) => JSON.parse(readFileSync(join(folder, path), 'utf8'))
         let data: unknown
         try {

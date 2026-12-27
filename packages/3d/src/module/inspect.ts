@@ -1,5 +1,5 @@
 import type { Stage3D } from '../stage/stage.ts'
-import { plainLook3D } from '../look-definition/definition.ts'
+import { plainLook } from '../look-definition/definition.ts'
 
 type View = { station: string; look: string }
 type Scene = {
@@ -11,12 +11,12 @@ type Scene = {
   lights: number
 }
 
-export function inspection3D() {
+export function inspection() {
   let triangles = 0,
     drawCalls = 0,
     near = 0,
     far = 0
-  const look = plainLook3D('inspection', ({ draws: frame, camera: shot }) => {
+  const look = plainLook('inspection', ({ draws: frame, camera: shot }) => {
     near = shot.near ?? 0.1
     far = shot.far ?? 400
     drawCalls = frame.solid.draws.length

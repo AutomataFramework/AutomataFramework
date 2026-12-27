@@ -1,11 +1,11 @@
 import { bendy, checked, heroFiles } from '../../lib/figure-fixture.ts'
 import { glb, splatFile } from '../../lib/glb.ts'
-import { readGlb3D, readSkin3D } from '../../../src/scene.ts'
+import { readGlb, readSkin } from '../../../src/scene.ts'
 
 function bendySplats() {
   const input = bendy()
-  const model = checked(readGlb3D('bendy.glb', glb(input)))
-  const { joints, weights } = checked(readSkin3D(model, 'bendy.glb')).primitives[0]!
+  const model = checked(readGlb('bendy.glb', glb(input)))
+  const { joints, weights } = checked(readSkin(model, 'bendy.glb')).primitives[0]!
   const file = splatFile(model.meshes[0]!.positions, false, false, true)
   const bones = input.source.skins[0]!.joints.toReversed()
   function offset(name: string) {

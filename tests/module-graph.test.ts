@@ -48,7 +48,7 @@ function sourceEdges(name: string, edges: Map<string, string[]>, problems: strin
   const owner = (file: string) => moduleName(file.slice(root.length), order)
   if (
     [
-      'characters-3d',
+      'characters',
       'physics',
       'worlds',
       'core',
@@ -56,7 +56,7 @@ function sourceEdges(name: string, edges: Map<string, string[]>, problems: strin
       '2d',
       'art',
       '3d',
-      'build-3d',
+      'world-builder',
       'shell',
       'tools',
     ].includes(name)
@@ -122,7 +122,7 @@ test('folding a package keeps its public entry and resolves self imports without
   expect(moves.get(entry)).toBe('packages/3d/src/day.ts')
   expect(moves.get(file)).toBe('packages/3d/src/day/sky/light.ts')
   expect(rewrite(entry, "export * from './features/sun/light.ts'", moves)).toBe("export * from './day/sky/light.ts'")
-  const source = "import type { Light3D } from '@automataframework/3d/scene'\nconst name = '@automataframework/3d'"
+  const source = "import type { Light } from '@automataframework/3d/scene'\nconst name = '@automataframework/3d'"
   expect(rewrite(file, source, moves)).toBe(source.replace('@automataframework/3d/scene', '../../scene.ts'))
   expect(() => destinations(plan, [entry, file, 'packages/3d/src/day.ts'])).toThrow('Duplicate move')
 })
@@ -185,7 +185,7 @@ test('A-29 only the renderer mesh adapter builds indirect trees, outside simulat
       !file.startsWith('packages/3d/src/picking/') &&
       (/\bonTick\b/.test(source) || !file.startsWith('packages/3d/src/'))
     )
-      expect(source, file).not.toMatch(/\b(?:meshHit|editorRay3D|meshRays)\b|picking\/tree/)
+      expect(source, file).not.toMatch(/\b(?:meshHit|editorRay|meshRays)\b|picking\/tree/)
   }
   expect(users).toEqual([adapter])
   expect(read(adapter).match(/new MeshBVH\(/g)).toHaveLength(1)

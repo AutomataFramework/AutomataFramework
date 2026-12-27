@@ -10,23 +10,23 @@ import {
   type OpenStage,
 } from '@automataframework/core'
 import { defineLook3D } from '../../look-definition/definition.ts'
-import { module3D, render3D, type BuiltScene3D } from '../../index.ts'
-import { vintageDefaults3D, type VintageSettings3D } from '../settings/settings.ts'
+import { module3D, render, type BuiltScene } from '../../index.ts'
+import { vintageDefaults, type VintageSettings } from '../settings/settings.ts'
 import { vintageNodes } from './nodes.ts'
-import { lookPresets3D } from '../../look/appearance-settings.ts'
+import { lookPresets } from '../../look/appearance-settings.ts'
 
-type Station = { station: string; settings: Partial<VintageSettings3D> }
-export function vintageInspection3D<State>(
+type Station = { station: string; settings: Partial<VintageSettings> }
+export function vintageInspection<State>(
   options: Parameters<OpenStage>[0] & { canvas: HTMLCanvasElement },
-  scene: BuiltScene3D,
+  scene: BuiltScene,
   views: Station[],
   game: (background: boolean, station?: string) => GameDefinition<State>,
   subject: number,
 ) {
-  const settings = { ...vintageDefaults3D }
+  const settings = { ...vintageDefaults }
   const counts = { triangles: 0, drawCalls: 0 }
   const camera = { near: 0.1, far: 400 }
-  const look = defineLook3D('inspection', lookPresets3D.vintage, scene, async () => ({
+  const look = defineLook3D('inspection', lookPresets.vintage, scene, async () => ({
     nodes: (owner) => vintageNodes(owner, settings, scene),
     observe({ camera: shot }) {
       camera.near = shot.near
@@ -46,7 +46,7 @@ export function vintageInspection3D<State>(
     }
     const { plan } = await engineFor(source).build({ content: null })
     const renderer = await openRenderer(plan, { host: own, ...options, manifest })
-    const stage = renderer.shared(render3D)
+    const stage = renderer.shared(render)
     try {
       const active = gameFromPlan(source, plan, renderer)
       const state = newState(active, { players: 1, seed: 7 }, own)
@@ -69,7 +69,7 @@ export function vintageInspection3D<State>(
       const view = views.find(({ station }) => station === request.station)
       if (!view) throw RangeError('Unknown Vintage station.')
       for (const key of Object.keys(settings)) Reflect.deleteProperty(settings, key)
-      Object.assign(settings, vintageDefaults3D, view.settings, { time: () => 0 })
+      Object.assign(settings, vintageDefaults, view.settings, { time: () => 0 })
       const { stage, draw } = (session ??= await open())
       stage.fit(640, 360, { left: request.offset, top: 0, width: 640, height: 360 })
       if (request.layers) draw(true, view.station)

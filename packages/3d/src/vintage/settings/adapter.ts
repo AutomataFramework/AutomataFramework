@@ -1,10 +1,10 @@
 import { vintageLights } from './lights.ts'
 import type { PlaceLamp3D } from '../../look-definition/definition.ts'
 import type { FrameLook3D } from '../../look/adapter.ts'
-import { vintageDefaults3D, type VintageSettings3D } from './settings.ts'
+import { vintageDefaults, type VintageSettings } from './settings.ts'
 type Options = Partial<
   Omit<
-    VintageSettings3D,
+    VintageSettings,
     | 'grade'
     | 'atmosphere'
     | 'edges'
@@ -17,14 +17,14 @@ type Options = Partial<
     | 'ditherFades'
   >
 > & {
-  palette?: VintageSettings3D['textures']
+  palette?: VintageSettings['textures']
 }
 export function adapter3D(initial: Options) {
-  const settings = { ...vintageDefaults3D }
+  const settings = { ...vintageDefaults }
   const options = { ...initial }
   let palette = false
-  let sun: VintageSettings3D['sun']
-  let lamps: VintageSettings3D['pointLights']
+  let sun: VintageSettings['sun']
+  let lamps: VintageSettings['pointLights']
   let shadows = true
   let limit = 32
   function update(changes: Options) {
@@ -57,7 +57,7 @@ export function adapter3D(initial: Options) {
       update({ textures: options.textures ?? {} })
     }
   }
-  function contacts(pools: NonNullable<VintageSettings3D['contactPools']>) {
+  function contacts(pools: NonNullable<VintageSettings['contactPools']>) {
     settings.contactPools = options.contactPools?.length ? [...options.contactPools, ...pools] : pools
   }
   return {
@@ -65,7 +65,7 @@ export function adapter3D(initial: Options) {
     prepareLights(place: PlaceLamp3D) {
       if (options.pointLights) settings.pointLights = lamps = options.pointLights.map(place)
     },
-    stageLights(lights: readonly import('../../materials/light.ts').Light3D[]) {
+    stageLights(lights: readonly import('../../materials/light.ts').Light[]) {
       const scene = vintageLights(lights, settings.atmosphere.lightKey ?? '')
       settings.sun = scene.sun ?? sun
       settings.shadows = shadows && lights.find((light) => light.type === 'sun')?.shadow !== false

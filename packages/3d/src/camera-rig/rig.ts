@@ -15,18 +15,18 @@ import {
   type Subject,
   type WorldQuery3D,
 } from '@automataframework/core'
-import { camerasKind3D, type CameraSettings3D } from '../camera-content/settings.ts'
-import { conflicting, type CameraRequest3D, type CameraRig3D, type CameraPose3D } from '../camera-content/requests.ts'
+import { camerasKind, type CameraSettings } from '../camera-content/settings.ts'
+import { conflicting, type CameraRequest3D, type CameraRig, type CameraPose } from '../camera-content/requests.ts'
 import { path3D, lastPlace } from '../camera-content/path.ts'
 import { drive, destination, type Drive } from './drive.ts'
 import { blendPose, fixedPose, progress } from './poses.ts'
 
 type Rig = ShotStack<CameraRequest3D> & {
-  current?: CameraRig3D
+  current?: CameraRig
   tick?: number
   active?: string
   drives: Record<string, Drive>
-  blend?: { from: CameraPose3D; elapsed: number; ticks: number; straight: boolean; glide: boolean }
+  blend?: { from: CameraPose; elapsed: number; ticks: number; straight: boolean; glide: boolean }
 }
 function remap(state: Rig, translate: (target: Entity) => number) {
   return {
@@ -71,13 +71,13 @@ export function releaseCamera3D(simulation: Simulation, id: string, back?: Omit<
   shotStack(state).release(id, back)
   delete state.drives[id]
 }
-export function cameraRig3D(simulation: Simulation, settings: string, query: WorldQuery3D | null = null): CameraRig3D {
+export function cameraRig3D(simulation: Simulation, settings: string, query: WorldQuery3D | null = null): CameraRig {
   const { state: rig } = simulation.shared(cameraState3D)
   const tick = gameTick(simulation)
   if (rig.tick === tick && rig.current?.id === settings) return rig.current
   const active = shotStack(rig).active()
   const request = active?.request ?? {}
-  const config = simulation.content(camerasKind3D, settings) as CameraSettings3D
+  const config = simulation.content(camerasKind, settings) as CameraSettings
   const goal = destination(simulation, request, config, query)
   const id = active?.id ?? (goal.area ? 'area:' + goal.area : '')
   if (rig.active !== id && !active) delete rig.drives[id]
@@ -120,7 +120,7 @@ export function cameraRig3D(simulation: Simulation, settings: string, query: Wor
 }
 
 /** Opacity by scene path, for the same material callbacks as the standalone cameras. */
-export function cameraFades3D(simulation: Simulation | SimulationView): Readonly<Record<string, number>> {
+export function cameraFades(simulation: Simulation | SimulationView): Readonly<Record<string, number>> {
   const { state } = simulation.shared(cameraState3D)
   const activeDrive = state.drives[state.active ?? '']
   return activeDrive?.orbit?.fades ?? activeDrive?.shoulder?.fades ?? activeDrive?.walls?.fades ?? {}
@@ -128,7 +128,7 @@ export function cameraFades3D(simulation: Simulation | SimulationView): Readonly
 
 export function cameraBlendTicks3D(simulation: Simulation) {
   const id = simulation.shared(cameraState3D).state.current?.id
-  return id ? ticksFromSeconds(simulation.content(camerasKind3D, id).blend.seconds) : 0
+  return id ? ticksFromSeconds(simulation.content(camerasKind, id).blend.seconds) : 0
 }
 
 export const cameraDirector3D = directShots<Simulation, CameraRequest3D>(

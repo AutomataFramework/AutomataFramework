@@ -1,38 +1,38 @@
 import type { Spring, Vector3D } from '@automataframework/core'
-import { compose3D, multiply3D, type Matrix4, type Quaternion3D } from '../geometry/matrix.ts'
-export type PoseIntent3D = {
+import { compose, multiply, type Matrix4, type Quaternion } from '../geometry/matrix.ts'
+export type PoseIntent = {
   stance: 'stand' | 'walk'
   velocity3D?: Vector3D
   lookAt3D?: Vector3D
-  reach?: { hand: 'left' | 'right'; target3D: Vector3D; grip3D?: Quaternion3D }
+  reach?: { hand: 'left' | 'right'; target3D: Vector3D; grip3D?: Quaternion }
 }
-export type PoseSolverSettings3D = { hipDropMost?: number; ankleHeight?: number; strideLength?: number }
+export type PoseSolverSettings = { hipDropMost?: number; ankleHeight?: number; strideLength?: number }
 export type Plant3D = { target3D: Vector3D; normal3D: Vector3D }
-export type PoseSolverState3D = {
+export type PoseSolverState = {
   phase: number
   previous3D?: Vector3D
   feet?: Record<number, Spring>
   plants?: Record<number, Plant3D>
   look?: Spring
   lookAt3D?: Vector3D
-  arms: Record<string, { weight: Spring; reach: NonNullable<PoseIntent3D['reach']>; grip: Spring; turn?: Quaternion3D }>
+  arms: Record<string, { weight: Spring; reach: NonNullable<PoseIntent['reach']>; grip: Spring; turn?: Quaternion }>
 }
-export function createPoseSolver3D(): PoseSolverState3D {
+export function createPoseSolver(): PoseSolverState {
   return { phase: 0, arms: {} }
 }
 export type Chain = [number, number, number]
 export type Frame = {
   parent: (index: number) => number
   world: (index: number) => Matrix4
-  turn: (index: number, rotation: Quaternion3D, weight: number) => void
-  bones: (chain: Chain, changes: { upper: Quaternion3D; lower: Quaternion3D }, weight: number) => void
+  turn: (index: number, rotation: Quaternion, weight: number) => void
+  bones: (chain: Chain, changes: { upper: Quaternion; lower: Quaternion }, weight: number) => void
 }
 export function vector(values: ArrayLike<number>, start = 12) {
   return { x: values[start]!, y: values[start + 1]!, z: values[start + 2]! }
 }
-export function inverse({ x, y, z, w }: Quaternion3D) {
+export function inverse({ x, y, z, w }: Quaternion) {
   return { x: -x, y: -y, z: -z, w }
 }
-export function append(parent: Matrix4, position: Vector3D, rotation: Quaternion3D, scale: Vector3D) {
-  return multiply3D(parent, compose3D(position, rotation, scale))
+export function append(parent: Matrix4, position: Vector3D, rotation: Quaternion, scale: Vector3D) {
+  return multiply(parent, compose(position, rotation, scale))
 }

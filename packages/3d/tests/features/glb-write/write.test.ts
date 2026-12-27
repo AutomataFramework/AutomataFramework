@@ -1,11 +1,11 @@
 import { expect, test } from 'bun:test'
-import { readGlb3D, readSplats3D, readSkin3D } from '../../../src/scene.ts'
+import { readGlb, readSplats, readSkin } from '../../../src/scene.ts'
 import { checked } from '../../lib/figure-fixture.ts'
 import { glb, crate } from '../../lib/glb.ts'
 import { bake, bytes, options } from '../bake/fixture.ts'
 test('BAKE-3 and BAKE-4 a single point primitive round trips with the original bind hierarchy', () => {
-  const model = checked(readGlb3D('hero.glb', bytes))
-  const output = checked(readSplats3D('hero.splat.glb', bake({ ...options, count: 400 })))
+  const model = checked(readGlb('hero.glb', bytes))
+  const output = checked(readSplats('hero.splat.glb', bake({ ...options, count: 400 })))
   const { source, splats } = output
   expect(source.meshes).toHaveLength(1)
   expect(source.meshes[0]!.primitives).toHaveLength(1)
@@ -21,7 +21,7 @@ test('BAKE-3 and BAKE-4 a single point primitive round trips with the original b
   )
   expect(source.images).toEqual([])
   expect(source.animations).toEqual([])
-  expect(checked(readSkin3D(output, 'out')).joints).toEqual(checked(readSkin3D(model, 'in')).joints)
+  expect(checked(readSkin(output, 'out')).joints).toEqual(checked(readSkin(model, 'in')).joints)
   expect(source.nodes.slice(1)).toEqual(model.source.nodes.slice(1))
   const points = splats[0]!
   expect(points.count).toBe(400)
@@ -33,7 +33,7 @@ test('BAKE-3 and BAKE-4 a single point primitive round trips with the original b
 test('unskinned triangles need no texture and carry no skin', () => {
   const input = crate()
   input.source.meshes[0]!.primitives[0]!.material = 1
-  const output = checked(readSplats3D('plain', bake(options, glb(input))))
+  const output = checked(readSplats('plain', bake(options, glb(input))))
   expect(output.source.skins).toEqual([])
   expect(output.splats[0]!.joints).toBeUndefined()
   expect(output.splats[0]!.colours.slice(0, 3).map((value) => Math.round(value * 255))).toEqual([0, 255, 0])

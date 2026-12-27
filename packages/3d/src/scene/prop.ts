@@ -14,5 +14,5 @@ const schema = zod.strictObject({
   collider: region.optional(),
   sockets: zod.array(socket).superRefine(uniqueIds).optional(),
 })
-export type PropFile3D = zod.infer<typeof schema>
-export const prop3D = kind({ name: 'prop3D', format: 1, path: 'content/{id}.json', schema })
+export type PropFile = zod.infer<typeof schema>
+export const prop = kind({ name: 'prop3D', format: 1, path: 'content/{id}.json', schema })

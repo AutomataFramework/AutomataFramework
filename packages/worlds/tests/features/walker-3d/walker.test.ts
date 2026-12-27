@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test'
 import { createRuleManager, createRuleMemory } from '@automataframework/core'
 import { type PathsFile, createBlockers, createWalk, setBlocker } from '@automataframework/extensions/paths'
 import { type SequenceFile, createSequencer, createSequences } from '@automataframework/extensions/sequences'
-import { createPathMap3D, createWalker3D, settleWalker3D, walkerFor3D } from '../../../src/index.ts'
+import { createPathMap3D, createWalker, settleWalker, walkerFor } from '../../../src/index.ts'
 
 const paths: PathsFile = {
   format: 1,
@@ -34,12 +34,12 @@ const move = { type: 'move', who: 'guide', to: 'bend' } as const
 type Steps = SequenceFile['steps']
 
 function scene(steps: Steps, speed = 1.875) {
-  const guide = createWalker3D(map, 'foot')
-  const guest = createWalker3D(map, 'top')
+  const guide = createWalker(map, 'foot')
+  const guest = createWalker(map, 'top')
   const blockers = createBlockers(paths)
   const file: SequenceFile = { format: 1, kind: 'sequence', id: 'climb', paths: paths.id, skippable: true, steps }
   const runner = createSequencer(createRuleManager(), [file], {
-    walker: (who) => walkerFor3D(who === 'guide' ? guide : guest, map, blockers, speed),
+    walker: (who) => walkerFor(who === 'guide' ? guide : guest, map, blockers, speed),
   })
   const sequences = createSequences()
   const memory = createRuleMemory()
@@ -49,8 +49,8 @@ function scene(steps: Steps, speed = 1.875) {
     clock.tick++
     if (skip) expect(runner.skip(testSimulation(), clock, sequences, () => ({ memory }))).toBe(true)
     else runner.update(testSimulation(), clock, sequences, () => ({ memory }))
-    settleWalker3D(guide, map)
-    settleWalker3D(guest, map)
+    settleWalker(guide, map)
+    settleWalker(guest, map)
   }
   return { guide, guest, blockers, advance, sequences, clock }
 }
@@ -125,7 +125,7 @@ function expectSkipParity(steps: Steps) {
 test('CUT-20 converts speed without rounding the tick duration first', () => {
   const { guide, advance, blockers } = scene([move], 111)
   advance()
-  expect(walkerFor3D(guide, map, blockers, 111).speed).toBe(3.7)
+  expect(walkerFor(guide, map, blockers, 111).speed).toBe(3.7)
 })
 
 function gateTrace(closed: boolean) {

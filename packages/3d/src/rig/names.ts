@@ -27,12 +27,12 @@ for (const side of ['Left', 'Right']) {
     landmarks[prefix + mixamo] = bone + side
   }
 }
-export const humanoidBoneNames3D = Object.freeze(landmarks)
-export type BoneNames3D = (name: string) => string
-export function boneNames3D(
+export const humanoidBoneNames = Object.freeze(landmarks)
+export type BoneNames = (name: string) => string
+export function boneNames(
   names: 'humanoid' | 'own' = 'humanoid',
   joints: Readonly<Record<string, string>> = {},
-): BoneNames3D {
+): BoneNames {
   return (name) => {
     if (Object.hasOwn(joints, name)) return joints[name]!
     if (names === 'own') return name

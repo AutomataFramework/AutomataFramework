@@ -1,11 +1,11 @@
 import { readAsset } from '@automataframework/shell'
-import { modernLook3D } from '@automataframework/3d/modern'
-import { lantern3D, contactPool3D } from '@automataframework/3d/modern'
+import { modernLook } from '@automataframework/3d/modern'
+import { lantern, contactPool } from '@automataframework/3d/modern'
 import { lookControls } from '../../pose/src/looks.ts'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
-import { vintageBox3D, vintageLook3D, vintageInspection3D, type VintageSettings3D } from '@automataframework/3d/vintage'
+import { vintageBox, vintageLook, vintageInspection, type VintageSettings } from '@automataframework/3d/vintage'
 import { startGame } from '@automataframework/shell'
 import { stagePlace3D, galleryTools, shortLandscape } from '../../camera/src/stage.ts'
 
@@ -21,21 +21,21 @@ async function start() {
   const figures = ['watchman-figure', 'keeper-figure']
   const feet = [at(3.4, 0, 3.58), at(4.58, 0, 3.82)]
 
-  const contactPools = feet.map((point) => contactPool3D(point))
+  const contactPools = feet.map((point) => contactPool(point))
   const built = async (name: string) => new Uint8Array(await (await read('built/courtyard/' + name)).arrayBuffer())
-  const lightField = studio.readLightField3D(await built('light.bin'))
-  const shell = studio.readBuiltScene3D(await built('shell.glb'), { light: lightField })
-  type Fixture = [Parameters<typeof vintageBox3D>[0], number, number, number, number, number, number]
+  const lightField = studio.readLightField(await built('light.bin'))
+  const shell = studio.readBuiltScene(await built('shell.glb'), { light: lightField })
+  type Fixture = [Parameters<typeof vintageBox>[0], number, number, number, number, number, number]
   const boxes: Fixture[] = await (await readAsset('content/fixtures.json')).json()
-  const fixtures = boxes.map(([m, x, y, z, w, h, d], i) => vintageBox3D(m, at(x, y, z), at(w, h, d), 1000 + i))
+  const fixtures = boxes.map(([m, x, y, z, w, h, d], i) => vintageBox(m, at(x, y, z), at(w, h, d), 1000 + i))
   const lamps = boxes
     .filter(([m]) => m === 'glow')
     .toSorted((a, b) => b[3] - a[3])
     .map(([, x, y, z]) => ({ position3D: at(x, y, z), radius: z > 4 ? 3.5 : 3.3, colour: [1, 0.61, 0.24] as const }))
-  for (const { position3D: p } of lamps) if (p.z > 4) contactPools.push(contactPool3D(at(p.x, 0, p.z), 0.48))
+  for (const { position3D: p } of lamps) if (p.z > 4) contactPools.push(contactPool(at(p.x, 0, p.z), 0.48))
   let tick = 0
-  const palette = await studio.loadMaterialPictures3D(read, 'built/courtyard')
-  const look = vintageLook3D({
+  const palette = await studio.loadMaterialPictures(read, 'built/courtyard')
+  const look = vintageLook({
     ready: (value) => (controls.vintage = value),
     time: () => core.secondsFromTicks(tick),
     palette,
@@ -60,9 +60,9 @@ async function start() {
     controls.vintage!.update(lighting(sky))
     if (controls.active() === 'vintage') stage.setLook3D({ edges: !!flags[1], hybridScreen: !!flags[2] })
   }
-  function lighting(index: number): Partial<VintageSettings3D> {
+  function lighting(index: number): Partial<VintageSettings> {
     const atmosphere = skies[index]!
-    const lamp = studio.atmospherePresets3D[atmosphere]!.gains.exterior
+    const lamp = studio.atmospherePresets[atmosphere]!.gains.exterior
     const strength = [1.05, 0.46, 0.08, 0.1, 0.2][index]!
     return {
       lightField,
@@ -86,8 +86,8 @@ async function start() {
       start(_, simulation) {
         if (background === undefined) Object.assign(feet[0]!, stagePlace3D(simulation, 'watchman'))
         const world = simulation.entities
-        for (const [i, id] of figures.entries()) scene.spawnFigure3D(world, id, { position3D: feet[i]! })
-        scene.stepFigures3D(world)
+        for (const [i, id] of figures.entries()) scene.spawnFigure(world, id, { position3D: feet[i]! })
+        scene.stepFigures(world)
         return {}
       },
       systems: {
@@ -99,7 +99,7 @@ async function start() {
               stage.setLook3D({ textures: stage.look3D().textures === 'source' ? 'palette' : 'source' })
             for (const [i, action] of ['atmosphere', 'edges', 'crt', 'surface'].entries())
               if (core.wasPressed(simulation, action)) select(i)
-            const turns = scene.lookTurns3D(speed, scene.readLook3D(simulation), settings, core.secondsFromTicks(1))
+            const turns = scene.lookTurns(speed, scene.readLook(simulation), settings, core.secondsFromTicks(1))
             for (const turn of Object.values(turns)) {
               yaw += (turn.x * Math.PI) / 180
               pitch = core.clamp(pitch + (turn.y * Math.PI) / 180, -0.47, 0.32)
@@ -120,11 +120,11 @@ async function start() {
             const shift = live && shortLandscape() ? 1.3 : live && innerWidth < 400 ? -0.44 : 0
             const height = live && innerWidth < 400 ? 1.58 : live && innerHeight > innerWidth ? 0.76 : 0.97
             const target3D = at(4 + shift * Math.cos(angle), height, 3.7 - shift * Math.sin(angle))
-            studio.camera3D(renderer, { position3D, target3D, near: 0.1, far: 35 })
-            const poses = [...simulation.query(scene.pose3D)]
+            studio.camera(renderer, { position3D, target3D, near: 0.1, far: 35 })
+            const poses = [...simulation.query(scene.pose)]
             for (const [i, id] of figures.entries())
               if (!background || i)
-                studio.drawFigure3D(renderer, id + (live && flags[3] ? '-splat' : ''), poses[i]!.get(scene.pose3D)!, {
+                studio.drawFigure(renderer, id + (live && flags[3] ? '-splat' : ''), poses[i]!.get(scene.pose)!, {
                   owner: 60001 + i,
                 })
           },
@@ -132,13 +132,13 @@ async function start() {
       },
     })
   const points = lamps.map(({ position3D }) =>
-    lantern3D(position3D, 'exterior', position3D.z > 4 ? 4300 : 1300, 3.6, [1, 0.48, 0.16]),
+    lantern(position3D, 'exterior', position3D.z > 4 ? 4300 : 1300, 3.6, [1, 0.48, 0.16]),
   )
   const controls = lookControls()
   let stage: studio.Stage3D
   const skies3D = await Promise.all(
     skies.map(async (station) =>
-      core.contentValue(studio.atmosphere3D, await (await readAsset('content/vintage-' + station + '.json')).json()),
+      core.contentValue(studio.atmosphere, await (await readAsset('content/vintage-' + station + '.json')).json()),
     ),
   )
   const views = skies.map((station, i) => ({
@@ -161,15 +161,11 @@ async function start() {
       ...(source.modules ?? []),
       studio.module3D({
         scene: 'stage',
-        looks: [
-          look,
-          modernLook3D({ scene: builtScene, lightField, points, contactPools, palette }),
-          studio.plainLook3D(),
-        ],
+        looks: [look, modernLook({ scene: builtScene, lightField, points, contactPools, palette }), studio.plainLook()],
       }),
       galleryTools(tools, async (view, options) => {
         const canvas = document.createElement('canvas')
-        const inspect = await vintageInspection3D({ ...options, canvas }, builtScene, views, courtyard, 60001)
+        const inspect = await vintageInspection({ ...options, canvas }, builtScene, views, courtyard, 60001)
         Object.assign(tools, { inspect })
         stage = view
         controls.connect(stage)

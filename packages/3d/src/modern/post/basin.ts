@@ -1,9 +1,9 @@
-import type { BuiltMesh3D } from '../../index.ts'
-import { cross3D, normalize3D, subtract3D, type Vector3D } from '@automataframework/core'
-import type { Water3D } from '../water-low/pond.ts'
+import type { BuiltMesh } from '../../index.ts'
+import { cross, normalize3D, subtract3D, type Vector3D } from '@automataframework/core'
+import type { Water } from '../water-low/pond.ts'
 
 // A sloping inner lip meets the water at its authored bounds. The open bottom uses the scene floor.
-export function basin3D({ bounds, height }: Water3D, owner: number): BuiltMesh3D {
+export function basin({ bounds, height }: Water, owner: number): BuiltMesh {
   const [left, back, right, front] = bounds
   const positions: number[] = [],
     normals: number[] = [],
@@ -26,7 +26,7 @@ export function basin3D({ bounds, height }: Water3D, owner: number): BuiltMesh3D
   }
   function face(a: Vector3D, b: Vector3D, c: Vector3D, d: Vector3D) {
     const tangent = normalize3D(subtract3D(b, a))
-    const normal = normalize3D(cross3D(tangent, subtract3D(d, a)))
+    const normal = normalize3D(cross(tangent, subtract3D(d, a)))
     for (const p of [a, b, c, a, c, d]) {
       positions.push(p.x, p.y, p.z)
       normals.push(normal.x, normal.y, normal.z)

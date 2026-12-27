@@ -1,15 +1,15 @@
 import { addFloatingCapsule3D } from './capsule.ts'
 import { movement3D } from '../world/movement.ts'
 import type { LiveWorld, PhysicsSource } from '../world/world.ts'
-import type { Model3D, ResolvedScene3D } from '@automataframework/3d/scene'
+import type { Model, ResolvedScene } from '@automataframework/3d/scene'
 import type { Vector3D } from '@automataframework/core'
 import { colliderModel, addBody3D, placeBody3D, removeBody3D } from '../bodies/bodies.ts'
 import { physicsComponents3D, readBody3D, type ShapeDescription3D, type BodyDescription3D } from '../world/shapes.ts'
 import { worldScale, scaleProblem, scaleFix } from '../world/check.ts'
 
-type Object3D = ResolvedScene3D['objects'][number]
-type Options = { models?: Record<string, Model3D>; grow?(object: Object3D): number }
-type Record3D = { description: string; matrix: string; meshes: Model3D[] }
+type Object3D = ResolvedScene['objects'][number]
+type Options = { models?: Record<string, Model>; grow?(object: Object3D): number }
+type Record3D = { description: string; matrix: string; meshes: Model[] }
 type SceneWorld = LiveWorld & {
   scene?: { world: unknown; records: Map<string, Record3D> }
 }
@@ -56,7 +56,7 @@ function scaled(id: string, shape: ShapeDescription3D, scale: Vector3D, grow = 1
 }
 
 export function sceneBodies(current: (source: PhysicsSource) => SceneWorld) {
-  return function addSceneBodies3D(source: PhysicsSource, resolved: ResolvedScene3D, options: Options = {}) {
+  return function addSceneBodies3D(source: PhysicsSource, resolved: ResolvedScene, options: Options = {}) {
     const live = current(source)
     if (!live.scene || live.scene.world !== live.world) live.scene = { world: live.world, records: new Map() }
     const { records } = live.scene
@@ -96,7 +96,7 @@ export function sceneBodies(current: (source: PhysicsSource) => SceneWorld) {
         const layer = groups.layer ?? (live.layers.includes('areas') ? 'areas' : 'world')
         body.shapes.push(scaled(id, { ...region, ...groups, layer, sensor: true }, scale, options.grow?.(item)))
       }
-      const meshes: Model3D[] = []
+      const meshes: Model[] = []
       for (const shape of body.shapes) {
         if (shape.shape !== 'mesh') continue
         meshes.push(colliderModel(options.models, shape.model))

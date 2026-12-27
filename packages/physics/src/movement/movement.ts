@@ -1,6 +1,6 @@
 import type { PhysicsSource } from '../world/world.ts'
 import {
-  type Quaternion3D,
+  type Quaternion,
   angleOf,
   jumpTiming,
   arcCosine,
@@ -19,7 +19,7 @@ import {
   setBodyGravityScale3D,
   setBodyVelocity3D,
 } from '../bodies/bodies.ts'
-import { capsuleFeet3D } from './capsule.ts'
+import { capsuleFeet } from './capsule.ts'
 import { movementSchema3D, type FloatingCapsule3D, type MovementSettings3D } from '../world/movement.ts'
 import { worldQuery3D } from '../bodies/queries.ts'
 
@@ -140,7 +140,7 @@ export function moveCapsule(
   const rules = schema.parse(settings)
   const { id, grounded, floating } = capsule
   const velocity = bodyVelocity3D(source, id)
-  const feet = capsuleFeet3D(source, capsule)
+  const feet = capsuleFeet(source, capsule)
   const motion = (capsule.motion ??= initialMotion(tick, feet.y))
   motion.reach = rules.markReach
   capsule.landed = null
@@ -197,7 +197,7 @@ export function moveCapsule(
   return { jumped: jump.jumped, velocity }
 }
 
-export function capsuleRotation3D(capsule: Capsule, into?: Quaternion3D): Quaternion3D {
+export function capsuleRotation(capsule: Capsule, into?: Quaternion): Quaternion {
   const { facing3D, slopeNormal3D: normal } = capsule
   const yaw = angleOf(facing3D.x, facing3D.z) / 2
   const tilt = normal.x || normal.z ? (capsule.motion?.lean.value ?? 0) / 2 : 0
@@ -212,7 +212,7 @@ export function capsuleRotation3D(capsule: Capsule, into?: Quaternion3D): Quater
   })
 }
 
-export function landingMark3D(source: PhysicsSource, capsule: Capsule, query: WorldQuery3D) {
+export function landingMark(source: PhysicsSource, capsule: Capsule, query: WorldQuery3D) {
   const reach = capsule.motion?.reach ?? schema.parse(undefined).markReach
   return capsule.grounded || !reach
     ? null

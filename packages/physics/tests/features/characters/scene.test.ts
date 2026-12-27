@@ -14,7 +14,7 @@ import {
   swapContent,
   type Simulation,
 } from '@automataframework/core'
-import { resolveScene3D, sceneKind3D } from '@automataframework/3d/scene'
+import { resolveScene, sceneKind3D } from '@automataframework/3d/scene'
 import {
   removeBody2D,
   loadPhysics2D,
@@ -57,7 +57,7 @@ const scene = sceneKind3D({ components: physicsComponents3D }).schema.parse({
   ],
 })
 function spawn(simulation: Simulation, flat: boolean) {
-  if (!flat) return addSceneBodies3D(simulation, resolveScene3D(scene))
+  if (!flat) return addSceneBodies3D(simulation, resolveScene(scene))
   addSceneBodies2D(simulation, {
     format: 1,
     id: 'room',
@@ -273,7 +273,7 @@ test('removing the last restored 3D scene character omits its save keys again', 
   using simulation = walk.simulation
   walk.advance(9)
   expect(restoreState(walk.saved(), simulation).ok).toBe(true)
-  addSceneBodies3D(simulation, resolveScene3D({ ...scene, objects: [] }))
+  addSceneBodies3D(simulation, resolveScene({ ...scene, objects: [] }))
   const saved = walk.saved().physics
   expect(saved).not.toHaveProperty('characters')
   expect(saved).not.toHaveProperty('movementFiles')

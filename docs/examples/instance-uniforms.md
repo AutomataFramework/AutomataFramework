@@ -18,8 +18,8 @@ Save this shader file as `content/paint.json` and register the `ink` shader sour
 Set `"shader": "paint"` on a material named `boxes`. Draw both boxes in `onPrepare`. The first uses the red starting colour. The second supplies blue.
 
 ```ts
-drawBox3D(renderer, { material: 'boxes', position3D: { x: -1, y: 0, z: 0 } })
-drawBox3D(renderer, {
+drawBox(renderer, { material: 'boxes', position3D: { x: -1, y: 0, z: 0 } })
+drawBox(renderer, {
   material: 'boxes',
   position3D: { x: 1, y: 0, z: 0 },
   instanceUniforms: { tint: [0, 0, 1] },

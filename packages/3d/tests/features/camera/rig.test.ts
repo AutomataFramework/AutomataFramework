@@ -19,30 +19,30 @@ import {
   distance3D,
 } from '@automataframework/core'
 import { plan as planCamera } from '../../../src/module/overlay.ts'
-import { module3D, plainLook3D } from '../../../src/index.ts'
+import { module3D, plainLook } from '../../../src/index.ts'
 import {
-  cutsceneCheck3D,
-  cameraPresets3D,
+  cutsceneCheck,
+  cameraPresets,
   cameras3D,
-  pitch3D,
-  cameraFades3D,
-  cameraComponents3D,
+  pitch as pitchAngle,
+  cameraFades,
+  cameraComponents,
   cameraRig3D,
   releaseCamera3D,
   useCamera3D,
-  nearestOnPath3D,
+  nearestOnPath,
   pathPoint3D,
   pathLength3D,
   path3D,
-  cameraMatrices3D,
-  cameraRay3D,
-  projectWithDepth3D,
+  cameraMatrices,
+  cameraRay,
+  projectWithDepth,
   type CameraRequest3D,
-  type CameraPose3D,
+  type CameraPose,
 } from '../../../src/scene.ts'
 
-function checkPitch({ position3D, target3D, pitch }: CameraPose3D) {
-  expect(pitch).toBe(pitch3D(subtract3D(target3D, position3D)))
+function checkPitch({ position3D, target3D, pitch }: CameraPose) {
+  expect(pitch).toBe(pitchAngle(subtract3D(target3D, position3D)))
 }
 const point = (x: number, y = 0, z = 0) => ({ x, y, z })
 const start = { position3D: point(0, 0, 4), target3D: point(0) }
@@ -110,7 +110,7 @@ async function run(settings: object = {}, ...modules: Module[]) {
       JSON.stringify(fileName === 'automata.json' ? manifest : files.find((file) => file.id + '.json' === fileName)),
     )
   const { plan, content } = await createEngine()
-    .add(module3D({ scene: 'room', looks: [plainLook3D()] }), ...modules)
+    .add(module3D({ scene: 'room', looks: [plainLook()] }), ...modules)
     .build({ read })
   return createSimulation(plan, content, { players: 1, seed: 3 })
 }
@@ -119,7 +119,7 @@ test('a path measures the closing segment and finds the nearest place in three d
   expect(path3D.schema.safeParse(route).success).toBe(true)
   expect(pathPoint3D(route, 1.25)).toEqual(point(3, 0, 4))
   expect(pathLength3D(route)).toBe(8)
-  expect(nearestOnPath3D(route, point(3, 2, 5))).toBe(0.75)
+  expect(nearestOnPath(route, point(3, 2, 5))).toBe(0.75)
   expect(pathPoint3D({ ...path, curve: 'smooth' }, 0.5)).toEqual(point(2, 0, 4))
 })
 const cases = [
@@ -194,7 +194,7 @@ test('hitstop holds a camera blend and resumes on the next pose', async () => {
   expect(next().position3D).toEqual(end.position3D)
 })
 test('each preset fills ordinary fields, and a label alone changes nothing', async () => {
-  for (const preset of Object.values(cameraPresets3D)) {
+  for (const preset of Object.values(cameraPresets)) {
     // oxlint-disable-next-line no-await-in-loop -- release each simulation before opening the next.
     using simulation = await run(preset)
     const rig = cameraRig3D(simulation, 'rig')
@@ -215,22 +215,22 @@ test('each preset fills ordinary fields, and a label alone changes nothing', asy
 test('parallel rays start at their own near point and view depth never changes pixel size', () => {
   const view = { left: 0, top: 0, right: 160, bottom: 80 }
   const camera = { ...start, projection: { type: 'orthographic', height: 8 } as const, near: 1, far: 20 }
-  const matrices = cameraMatrices3D(camera, view)
+  const matrices = cameraMatrices(camera, view)
   for (const z of [0, -10]) {
-    const pixel = projectWithDepth3D(matrices, view, point(2, 1, z))
+    const pixel = projectWithDepth(matrices, view, point(2, 1, z))
     expect(pixel).toEqual({ x: 100, y: 30, visible: true, distance: 4 - z })
   }
-  const ray = cameraRay3D(camera, view, { x: 100, y: 30 })
+  const ray = cameraRay(camera, view, { x: 100, y: 30 })
   expect(ray.origin3D).toEqual(point(2, 1, 3))
-  expect(ray.direction3D).toEqual(cameraRay3D(camera, view, { x: 70, y: 0 }).direction3D)
+  expect(ray.direction3D).toEqual(cameraRay(camera, view, { x: 70, y: 0 }).direction3D)
 })
 
 test('a scene override changes only the fields it names', () => {
   for (const mode of ['shoulder', 'orbit', 'firstPerson', 'rail'])
-    expect(cameraComponents3D.camera3D.parse({ mode, settings: { fieldOfView: 65 } }).settings).toEqual({
+    expect(cameraComponents.camera3D.parse({ mode, settings: { fieldOfView: 65 } }).settings).toEqual({
       fieldOfView: 65,
     })
-  expect(() => cameraComponents3D.camera3D.parse({ mode: 'orbit', rail: 'route' })).toThrow('Choose one camera')
+  expect(() => cameraComponents.camera3D.parse({ mode: 'orbit', rail: 'route' })).toThrow('Choose one camera')
 })
 test('a rail following a subject stops at walls and fades blocking props', async () => {
   using simulation = await run()
@@ -247,7 +247,7 @@ test('a rail following a subject stops at walls and fades blocking props', async
     },
   })
   expect(rig.pose.position3D.x).toBeGreaterThan(2)
-  expect(cameraFades3D(simulation).sign).toBeLessThan(1)
+  expect(cameraFades(simulation).sign).toBeLessThan(1)
 })
 test('a glide interpolates aim and lens while a lower priority request waits', async () => {
   using simulation = await run()
@@ -301,7 +301,7 @@ for (const mode of ['orbit', 'shoulder', 'firstPerson'])
   })
 
 test('an isometric orbit keeps its pitch through the first and last ticks of a blend', async () => {
-  using simulation = await run(cameraPresets3D.isometric)
+  using simulation = await run(cameraPresets.isometric)
   const from = cameraRig3D(simulation, 'rig').pose
   useCamera3D(simulation, { mode: 'shoulder', blendTicks: 4 })
   for (let tick = 1; tick <= 4; tick++) {
@@ -346,7 +346,7 @@ test('a plan rejects a cut at or beyond the far plane', () => {
 
 test('partial shoulder tiers inherit the other stops from the rig', async () => {
   const settings = { tiers: { middle: 1.6 } }
-  expect(cameraComponents3D.camera3D.parse({ mode: 'shoulder', settings }).settings).toEqual(settings)
+  expect(cameraComponents.camera3D.parse({ mode: 'shoulder', settings }).settings).toEqual(settings)
   using simulation = await run({ shoulder: { restTier: 'far', tiers: { far: 3 } } })
   useCamera3D(simulation, { camera: 'side' })
   const { position3D, target3D } = cameraRig3D(simulation, 'rig').pose
@@ -515,7 +515,7 @@ test('nested camera references name the missing object, camera and rail on their
     shot: shotRequest,
   }))
   const film = { steps: [{ type: 'parallel', lanes: [{ steps }] }] }
-  cutsceneCheck3D.locate(film, (pathToField) => 10 + Number(pathToField[5]))
+  cutsceneCheck.locate(film, (pathToField) => 10 + Number(pathToField[5]))
   const room = { id: 'room', objects: [{ id: 'lamp' }, { id: 'side', components: { camera3D: { mode: 'fixed' } } }] }
   const manifest = {
     content: [
@@ -523,8 +523,8 @@ test('nested camera references name the missing object, camera and rail on their
       { id: 'room', kind: 'scene3D', path: 'room.json' },
       { id: 'route', kind: 'path3D', path: 'route.json' },
     ],
-  } as Parameters<typeof cutsceneCheck3D.problems>[0]['manifest']
-  const issues = cutsceneCheck3D.problems({ manifest, files: { room, film } })
+  } as Parameters<typeof cutsceneCheck.problems>[0]['manifest']
+  const issues = cutsceneCheck.problems({ manifest, files: { room, film } })
   expect(issues.map((issue) => issue.line)).toEqual([10, 11, 12])
   expect(issues.map((issue) => issue.fix)).toEqual([
     'Did you mean "lamp"?',

@@ -1,7 +1,7 @@
 import { hostOf } from '@automataframework/core'
 import { playFixture } from '../../lib/play.ts'
 import { fixtureRenderer } from '../../lib/renderer.ts'
-import { camera3D, drawModel3D } from '../../../src/index.ts'
+import { camera, drawModel } from '../../../src/index.ts'
 import { mixed, scene, type Choice } from './fixture.ts'
 let stage: Awaited<ReturnType<typeof playFixture<number>>> | undefined
 function encode(data: Uint8Array | Uint16Array | Float32Array) {
@@ -28,8 +28,8 @@ async function footprint() {
   const game = scene(false)
   game.draw = (state) => {
     const own = hostOf(state)
-    camera3D(fixtureRenderer(own), { position3D: { x: 0, y: 0, z: 0 }, target3D: { x: 0, y: 0, z: -1 }, near: 0.1 })
-    drawModel3D(fixtureRenderer(own), 'statue', { position3D, owner: 82 })
+    camera(fixtureRenderer(own), { position3D: { x: 0, y: 0, z: 0 }, target3D: { x: 0, y: 0, z: -1 }, near: 0.1 })
+    drawModel(fixtureRenderer(own), 'statue', { position3D, owner: 82 })
   }
   const probe = await playFixture(game, { manifest: { ...mixed('splat'), look3D: 'plain' } })
   probe.pause()

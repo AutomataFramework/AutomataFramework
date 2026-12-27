@@ -1,12 +1,12 @@
 import { retroLit } from './reference-lights.ts'
 import { referenceLook } from './reference-looks.ts'
-import { clamp, cross3D, dot3D, normalize3D } from '@automataframework/core'
+import { clamp, cross, dot, normalize3D } from '@automataframework/core'
 import {
   batchStore3D,
-  type Targets3D,
-  type Batch3D,
+  type Targets,
+  type Batch,
   type SurfaceFrame3D,
-  type FadedFrame3D,
+  type FadedFrame,
 } from '../../src/geometry/batches.ts'
 import { drawing3D as prepare } from '../../src/draw/draw.ts'
 export function drawing3D(renderer: Parameters<typeof prepare>[0], backend: ReturnType<typeof referenceBackend3D>) {
@@ -20,7 +20,7 @@ export function drawing3D(renderer: Parameters<typeof prepare>[0], backend: Retu
     },
   }
 }
-import { transform3D } from '../../src/scene.ts'
+import { transform as sceneTransform } from '../../src/scene.ts'
 
 type Snap = (value: number) => number
 
@@ -30,7 +30,7 @@ function wrap(index: number, size: number, mode?: number) {
   const offset = index - tile * size
   return mode === 33648 && tile % 2 ? size - 1 - offset : offset
 }
-function sample(texture: Batch3D['geometry']['texture'], u: number, v: number, channel: number) {
+function sample(texture: Batch['geometry']['texture'], u: number, v: number, channel: number) {
   if (!texture) return 255
   const { width, height, bytes, wrapS, wrapT } = texture
   const x = u * width - 0.5,
@@ -45,7 +45,7 @@ function sample(texture: Batch3D['geometry']['texture'], u: number, v: number, c
   return row(top) * (1 - y + top) + row(top + 1) * (y - top)
 }
 
-function deform({ geometry, joints, uniforms }: Batch3D): Batch3D {
+function deform({ geometry, joints, uniforms }: Batch): Batch {
   const skin = geometry.skin!
   const indices = new Uint32Array(skin.buffer)
   const vertices = geometry.vertices.slice()
@@ -63,7 +63,7 @@ function deform({ geometry, joints, uniforms }: Batch3D): Batch3D {
         }
     }
     const transform = (offset: number) =>
-      transform3D(
+      sceneTransform(
         matrix,
         { x: vertices[start + offset]!, y: vertices[start + offset + 1]!, z: vertices[start + offset + 2]! },
         offset === 0 ? 1 : 0,
@@ -73,7 +73,7 @@ function deform({ geometry, joints, uniforms }: Batch3D): Batch3D {
     const axes = splat ? [3, 6, 9].map(transform) : [normalize3D(transform(3))]
     let shortest = 0
     for (const [index, axis] of axes.entries())
-      if (dot3D(axis, axis) < dot3D(axes[shortest]!, axes[shortest]!)) shortest = index
+      if (dot(axis, axis) < dot(axes[shortest]!, axes[shortest]!)) shortest = index
     for (let index = 0; index < axes.length; index++) {
       const { x, y, z } = axes[(index + shortest) % axes.length]!
       vertices.set([x, y, z], start + 3 + index * 3)
@@ -82,8 +82,8 @@ function deform({ geometry, joints, uniforms }: Batch3D): Batch3D {
   return { geometry: { ...geometry, vertices }, uniforms }
 }
 function ellipses(
-  { width, height, colour, owner, depth }: Targets3D,
-  { geometry: { vertices }, uniforms }: Batch3D,
+  { width, height, colour, owner, depth }: Targets,
+  { geometry: { vertices }, uniforms }: Batch,
   snap: Snap,
 ) {
   for (let start = 0; start < vertices.length; start += 16) {
@@ -92,7 +92,7 @@ function ellipses(
       y: vertices[start + offset + 1]!,
       z: vertices[start + offset + 2]!,
     })
-    const centre = transform3D(uniforms, vector(0))
+    const centre = sceneTransform(uniforms, vector(0))
     const distance = centre.z / centre.w
     const opacity = vertices[start + 15]!
     if (centre.w <= 0.12 || distance < 0 || distance >= 1 || opacity < 0.5) continue
@@ -102,7 +102,7 @@ function ellipses(
     const x = ((1 + horizontal) * width) / 2,
       y = ((1 - vertical) * height) / 2
     const axes = [3, 6, 9].map((offset) => {
-      const axis = transform3D(uniforms, vector(offset), 0)
+      const axis = sceneTransform(uniforms, vector(offset), 0)
       return {
         x: ((axis.x - horizontal * axis.w) * width) / (2 * centre.w),
         y: ((vertical * axis.w - axis.y) * height) / (2 * centre.w),
@@ -129,11 +129,11 @@ function ellipses(
     const determinant = xx * yy - xy * xy
     if (determinant <= 0) continue
     const shortest = vector(3)
-    const axis = dot3D(shortest, shortest) ? shortest : cross3D(vector(6), vector(9))
-    const direction = normalize3D(transform3D(uniforms.subarray(16), axis, 0))
+    const axis = dot(shortest, shortest) ? shortest : cross(vector(6), vector(9))
+    const direction = normalize3D(sceneTransform(uniforms.subarray(16), axis, 0))
     const sign = axes[1]!.x * axes[2]!.y > axes[1]!.y * axes[2]!.x ? -1 : 1
     const light = { x: uniforms[36]!, y: uniforms[37]!, z: uniforms[38]! }
-    const lit = retroLit(uniforms[39]!, uniforms[28]!, sign * dot3D(direction, light), uniforms[29]!)
+    const lit = retroLit(uniforms[39]!, uniforms[28]!, sign * dot(direction, light), uniforms[29]!)
     // Interpolate local coordinates over the two triangles after subpixel snapping.
     const horizontalRadius = extent * Math.sqrt(xx)
     const shear = (extent * xy) / Math.sqrt(xx)
@@ -166,7 +166,7 @@ function ellipses(
   }
 }
 
-function rasterize({ width, height, owner, colour, depth }: Targets3D, { geometry, uniforms }: Batch3D, snap: Snap) {
+function rasterize({ width, height, owner, colour, depth }: Targets, { geometry, uniforms }: Batch, snap: Snap) {
   const vertices = geometry.vertices
   const normalMatrix = uniforms.subarray(16, 32)
   const light = { x: uniforms[36]!, y: uniforms[37]!, z: uniforms[38]! }
@@ -175,13 +175,13 @@ function rasterize({ width, height, owner, colour, depth }: Targets3D, { geometr
     return { x: vertices[index]!, y: vertices[index + 1]!, z: vertices[index + 2]! }
   }
   function vertex(index: number) {
-    const point = transform3D(uniforms, vector(index))
+    const point = sceneTransform(uniforms, vector(index))
     return {
       x: snap(((1 + point.x / point.w) * width) / 2),
       y: snap(((1 - point.y / point.w) * height) / 2),
       depth: point.z / point.w,
       weight: 1 / point.w,
-      normal: transform3D(normalMatrix, vector(index + 3), 0),
+      normal: sceneTransform(normalMatrix, vector(index + 3), 0),
     }
   }
   for (let start = 0; start < vertices.length; start += 33) {
@@ -222,7 +222,7 @@ function rasterize({ width, height, owner, colour, depth }: Targets3D, { geometr
           middle * second.weight * second.normal[axis] +
           last * third.weight * third.normal[axis]
         const normal = normalize3D({ x: component('x'), y: component('y'), z: component('z') })
-        const lit = retroLit(ambient, uniforms[28]!, dot3D(normal, light), uniforms[29]!)
+        const lit = retroLit(ambient, uniforms[28]!, dot(normal, light), uniforms[29]!)
         depth[index] = distance
         owner[index] = uniforms[35]!
         const weight = head * first.weight + middle * second.weight + last * third.weight
@@ -251,7 +251,7 @@ export function referenceBackend3D() {
 export function rasterBackend3D(hardware: boolean) {
   const steps = hardware ? 256 : 16
   const snap: Snap = (value) => Math.round(value * steps) / steps
-  let targets: Targets3D
+  let targets: Targets
   let frame: Uint8Array
   return {
     ...batchStore3D(),
@@ -277,7 +277,7 @@ export function rasterBackend3D(hardware: boolean) {
         else rasterize(targets, batch, snap)
       }
     },
-    drawFaded(objects: FadedFrame3D) {
+    drawFaded(objects: FadedFrame) {
       for (const { draws, weight } of objects) {
         const scratch = structuredClone(targets)
         for (const draw of draws) {
@@ -302,7 +302,7 @@ export function rasterBackend3D(hardware: boolean) {
     async readFrame() {
       return frame.slice()
     },
-    writeTargets(source: Targets3D) {
+    writeTargets(source: Targets) {
       targets = structuredClone(source)
     },
     release() {},

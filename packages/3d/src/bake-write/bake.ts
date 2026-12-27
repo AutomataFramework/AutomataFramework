@@ -1,17 +1,17 @@
-import { bakeDigest3D } from '../bake/sha256.ts'
+import { bakeDigest } from '../bake/sha256.ts'
 import type { Problem, Result } from '@automataframework/core'
-import { readGlb3D } from '../models/model.ts'
-import { readSkin3D } from '../models/skins.ts'
+import { readGlb } from '../models/model.ts'
+import { readSkin } from '../models/skins.ts'
 import { ModelError } from '../glb/read.ts'
-import type { BakeOptions3D } from '../bake/sample.ts'
-import { findLayerLeaks3D } from '../layer-leaks/find.ts'
-import type { LayerLeak3D } from '../layer-leaks/report.ts'
+import type { BakeOptions } from '../bake/sample.ts'
+import { findLayerLeaks } from '../layer-leaks/find.ts'
+import type { LayerLeak } from '../layer-leaks/report.ts'
 import { splats } from './splats.ts'
 import { writeGlb } from './write.ts'
 
 function settings(
   bytes: Uint8Array,
-  { seed, count, density, names, interpolateBindings }: BakeOptions3D,
+  { seed, count, density, names, interpolateBindings }: BakeOptions,
   format: number,
 ) {
   const joints = names.joints
@@ -28,7 +28,7 @@ function settings(
   return {
     format,
     ...(interpolateBindings && { interpolateBindings }),
-    source: bakeDigest3D(bytes),
+    source: bakeDigest(bytes),
     seed,
     count,
     density: { face: density.face, hands: density.hands },
@@ -36,12 +36,12 @@ function settings(
   }
 }
 const basename = (file: string) => file.split(/[\\/]/).at(-1)!
-export function bakeModel3D(
+export function bakeModel(
   file: string,
   bytes: Uint8Array,
-  options: BakeOptions3D,
-): Result<Uint8Array> & { readonly layerLeaks?: readonly LayerLeak3D[]; readonly layerReportError?: string } {
-  const result = readGlb3D(file, bytes)
+  options: BakeOptions,
+): Result<Uint8Array> & { readonly layerLeaks?: readonly LayerLeak[]; readonly layerReportError?: string } {
+  const result = readGlb(file, bytes)
   if (!result.ok) return result
   const model = result.value
   const fail = (message: string, fix: string): Result<Uint8Array> => ({
@@ -57,7 +57,7 @@ export function bakeModel3D(
     ![density.face, density.hands].every((value) => value >= 1 && value <= 16)
   )
     return fail(' has invalid bake settings.', 'Use a whole seed, 100 to 262144 points and densities from 1 to 16.')
-  const parsed = model.source.nodes.some((node) => node.skin !== undefined) ? readSkin3D(model, file) : undefined
+  const parsed = model.source.nodes.some((node) => node.skin !== undefined) ? readSkin(model, file) : undefined
   if (parsed && !parsed.ok) return parsed
   const skin = parsed?.value
   if (skin && skin.joints.length > 256)
@@ -66,11 +66,11 @@ export function bakeModel3D(
     const data = splats(model, skin, options)
     const value = writeGlb(model, skin, data, (binary) => ({
       ...settings(bytes, options, data.cloth ? 2 : 1),
-      points: bakeDigest3D(binary),
+      points: bakeDigest(binary),
     }))
     // The baker accepts rigs outside the pose reader's limits. A report cannot invalidate their bytes.
     try {
-      const layerLeaks = findLayerLeaks3D(bytes, value, { width: 48, height: 96 })
+      const layerLeaks = findLayerLeaks(bytes, value, { width: 48, height: 96 })
       return { ok: true, value, layerLeaks }
     } catch (error) {
       return { ok: true, value, layerReportError: error instanceof Error ? error.message : 'Cannot inspect layers.' }
@@ -96,19 +96,19 @@ function readMark(bytes: Uint8Array) {
     )
       return
     const mark = JSON.parse(data.toString('utf8', 20, end)).asset.extras.automataBake
-    if (mark.points === bakeDigest3D(data.subarray(end + 8))) return mark
+    if (mark.points === bakeDigest(data.subarray(end + 8))) return mark
   } catch {
     return
   }
 }
-export function bakeProblems3D(
+export function bakeProblems(
   file: string,
   bytes: Uint8Array,
   baked: Uint8Array | undefined,
-  options: BakeOptions3D,
+  options: BakeOptions,
   requireTexture = true,
 ): Problem[] {
-  const model = readGlb3D(file, bytes)
+  const model = readGlb(file, bytes)
   if (!model.ok) return model.problems
   const name = basename(file)
   if (requireTexture && model.value.meshes.some((mesh) => !mesh.material.texture))

@@ -1,6 +1,6 @@
 import { test, expect, type Page, type TestInfo } from '@playwright/test'
 import { join } from 'node:path'
-import type { Stage3D, Targets3D } from '@automataframework/3d'
+import type { Stage3D, Targets } from '@automataframework/3d'
 import { buildOrbit, buildLooks, buildSectors } from '../../../../scripts/preview.ts'
 import { options } from '../../camera/browser.ts'
 import { paceFrames } from '../../camera/pace.ts'
@@ -8,7 +8,7 @@ import { start } from '../../camera/start.ts'
 
 type Browser = typeof globalThis & {
   __automata3D: {
-    read(when?: () => boolean): Promise<Targets3D>
+    read(when?: () => boolean): Promise<Targets>
     camera: { yaw: number; fades: Record<string, number> }
     stage: Stage3D
   }

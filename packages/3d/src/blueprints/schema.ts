@@ -1,7 +1,7 @@
 import { changeFields, envelope, field, kind, recordId, uniqueIds, withIds } from '@automataframework/core'
 import { z } from 'zod'
 
-export const shapes3D = [
+export const shapes = [
   'box',
   'beveledBox',
   'frame',
@@ -34,7 +34,7 @@ const position3D = field(triple.optional(), { label: 'Position', unit: 'metre' }
 const primitive = z
   .strictObject({
     id: recordId,
-    kind: field(z.enum(shapes3D), { label: 'Shape' }),
+    kind: field(z.enum(shapes), { label: 'Shape' }),
     material: field(id, { label: 'Surface material' }),
     tag: field(z.enum(['structural', 'detail']), { label: 'Role' }),
     size3D: field(triple, { label: 'Size', unit: 'metre' }),
@@ -73,14 +73,14 @@ const use = z.strictObject({
 })
 
 type Expression = z.infer<typeof expression>
-export type BlueprintNode3D =
+export type BlueprintNode =
   | z.infer<typeof primitive>
   | z.infer<typeof binding>
   | z.infer<typeof use>
-  | { id: string; kind: 'if'; condition: Expression; body: BlueprintNode3D[]; else?: BlueprintNode3D[] | undefined }
-  | { id: string; kind: 'repeat'; name: string; count: Expression; body: BlueprintNode3D[] }
-  | { id: string; kind: 'forEach'; name: string; values: Expression[]; body: BlueprintNode3D[] }
-const body: z.ZodType<BlueprintNode3D[]> = z
+  | { id: string; kind: 'if'; condition: Expression; body: BlueprintNode[]; else?: BlueprintNode[] | undefined }
+  | { id: string; kind: 'repeat'; name: string; count: Expression; body: BlueprintNode[] }
+  | { id: string; kind: 'forEach'; name: string; values: Expression[]; body: BlueprintNode[] }
+const body: z.ZodType<BlueprintNode[]> = z
   .array(
     z.discriminatedUnion('kind', [
       primitive,
@@ -129,8 +129,8 @@ const schema = z.strictObject({
   parameters: z.record(name, parameter),
   body,
 })
-export type BlueprintFile3D = z.infer<typeof schema>
-export const blueprint3D = kind({
+export type BlueprintFile = z.infer<typeof schema>
+export const blueprint = kind({
   name: 'blueprint3D',
   format: 1,
   path: 'content/kits/{id}.json',

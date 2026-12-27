@@ -2,12 +2,12 @@ import { expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { readContent } from '@automataframework/core'
-import { craftPiece3D, type CraftedPiece3D, environment3D, worldKinds3D } from '../../../src/index.ts'
+import { craftPiece, type CraftedPiece, environment, worldKinds } from '../../../src/index.ts'
 import { harbour } from '../../fixtures/harbour/harbour.ts'
 
-const bench = harbour.pieces.bench as CraftedPiece3D
-function closed(piece: CraftedPiece3D) {
-  const { model, shapes } = craftPiece3D(piece)
+const bench = harbour.pieces.bench as CraftedPiece
+function closed(piece: CraftedPiece) {
+  const { model, shapes } = craftPiece(piece)
   expect(model.meshes).toHaveLength(1)
   expect(shapes).toHaveLength(piece.parts.filter((part) => part.solid !== false).length)
   const { positions, normals, indices, material, colours } = model.meshes[0]!
@@ -50,14 +50,14 @@ test('PHY-64 invalid parts name the piece and fix', () => {
     [[{ ...first, shape: 'disc' }], 'box'],
     [[{ ...first, extra: true }], 'Remove unknown'],
   ] as const) {
-    const result = readContent(worldKinds3D.environment3D, { ...harbour, pieces: { bench: { parts } } })
+    const result = readContent(worldKinds.environment3D, { ...harbour, pieces: { bench: { parts } } })
     if (result.ok) throw Error('Accepted an invalid part')
     expect(result.problems[0]!.path.slice(0, 3)).toEqual(['pieces', 'bench', 'parts'])
     expect(result.problems[0]!.message).toContain(fix)
   }
 })
 const problems = (piece: unknown) => {
-  const result = readContent(worldKinds3D.environment3D, { ...harbour, pieces: { ...harbour.pieces, bench: piece } })
+  const result = readContent(worldKinds.environment3D, { ...harbour, pieces: { ...harbour.pieces, bench: piece } })
   return result.ok ? [] : result.problems.map(({ path, message }) => [path.slice(2).join('.'), message])
 }
 test('a mistake in a model piece names each field, and a model is a mesh unless it says splat', () => {
@@ -67,7 +67,7 @@ test('a mistake in a model piece names each field, and a model is a mesh unless 
   ])
   expect(problems({ parts: [] })).toEqual([['parts', expect.stringContaining('Too small')]])
   expect(problems(5)).toEqual([['', expect.stringContaining('expected object')]])
-  expect(environment3D({ ...harbour, pieces: { ...harbour.pieces, oak: { model: 'oak' } } }).pieces.oak).toEqual({
+  expect(environment({ ...harbour, pieces: { ...harbour.pieces, oak: { model: 'oak' } } }).pieces.oak).toEqual({
     model: 'oak',
     surface: 'mesh',
   })

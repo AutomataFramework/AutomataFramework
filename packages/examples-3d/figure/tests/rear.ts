@@ -1,24 +1,24 @@
-import { packGlb3D } from '@automataframework/3d/bake'
+import { packGlb } from '@automataframework/3d/bake'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createSimulationHost } from '@automataframework/core'
-import { readGlb3D, readRig3D, pose3D, poseFigure3D, compose3D, type Figure3D } from '@automataframework/3d/scene'
-import { motion3D, proceduralLayer3D } from '@automataframework/characters-3d'
+import { readGlb, readRig, pose, poseFigure, compose, type Figure } from '@automataframework/3d/scene'
+import { motion, proceduralLayer } from '@automataframework/characters'
 
 export function rearPoses(folder: string, id: string) {
-  const model = readGlb3D(id, readFileSync(join(folder, 'built', id + '.glb')))
+  const model = readGlb(id, readFileSync(join(folder, 'built', id + '.glb')))
   if (!model.ok) throw Error(model.problems[0]!.message)
-  const rig = readRig3D(model.value, id)
+  const rig = readRig(model.value, id)
   if (!rig.ok) throw Error(rig.problems[0]!.message)
-  const figure: Figure3D = { id, model: id, surface: 'mesh', rig: rig.value, clips: new Map() }
+  const figure: Figure = { id, model: id, surface: 'mesh', rig: rig.value, clips: new Map() }
   const context = createSimulationHost()
   try {
     return [0.2, 0.45, 0.95, 'run', 'reach', 0.0625, 0.5625, 0.625, 0.875].flatMap((phase) => {
-      const actor = context.world.spawn(pose3D, motion3D)
-      const { intent } = actor.get(motion3D)!
-      const layer = proceduralLayer3D(actor, figure, () => 0)
+      const actor = context.world.spawn(pose, motion)
+      const { intent } = actor.get(motion)!
+      const layer = proceduralLayer(actor, figure, () => 0)
       const matrices: number[] = []
-      const root = compose3D({ x: 0, y: 0, z: 0 })
+      const root = compose({ x: 0, y: 0, z: 0 })
       // Establish planted feet before the jump recovery.
       for (let tick = 0; tick < 16; tick++) {
         if (tick === 12) {
@@ -26,7 +26,7 @@ export function rearPoses(folder: string, id: string) {
           else if (phase === 'run') Object.assign(intent, { speed: 3.4, phase: 0.45 })
           else Object.assign(intent, { action: { kind: 'recover', progress: 0.36 }, speed: 3.4, phase })
         }
-        poseFigure3D(figure.rig, [layer], root, matrices)
+        poseFigure(figure.rig, [layer], root, matrices)
       }
       return [150, 180, 210].map((degrees) => {
         const angle = (degrees * Math.PI) / 180,
@@ -60,7 +60,7 @@ export function markLayers(path: string) {
         pbrMetallicRoughness: { metallicFactor: 0, baseColorFactor: slot === 'strap' ? [0, 1, 0, 1] : [1, 0, 0, 1] },
       })
     }
-    return Buffer.from(packGlb3D(model, bytes.subarray(28 + length)))
+    return Buffer.from(packGlb(model, bytes.subarray(28 + length)))
   }
   const attributes = model.meshes[0].primitives[0].attributes
   const at = (name: string, width: number) => {

@@ -83,7 +83,7 @@ export async function inspectProject(input: CheckInput, io: Io, installed: reado
   if (looks.length) {
     const reader = await readerFor(io.cwd)
     for (const file of looks) {
-      for (const note of reader?.lookNotes3D?.(file.value) ?? []) io.say('Note: ' + file.path + ' ' + note)
+      for (const note of reader?.lookNotes?.(file.value) ?? []) io.say('Note: ' + file.path + ' ' + note)
       const { filters } = file.value as { filters?: { name: string }[] }
       const grade = filters?.findIndex((entry) => entry.name === 'grade') ?? -1
       if (grade > 0 && filters?.slice(0, grade).some((entry) => !['crt', 'lcd'].includes(entry.name)))

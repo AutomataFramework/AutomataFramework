@@ -19,15 +19,15 @@ import {
   drawRect2D,
   type Scene2D,
 } from '@automataframework/2d'
-import { module3D, render3D } from '@automataframework/3d'
-import { vintageLook3D } from '@automataframework/3d/vintage'
-import { modernLook3D } from '@automataframework/3d/modern'
-import { atmospherePresets3D } from '@automataframework/3d/scene'
+import { module3D, render as sceneRender } from '@automataframework/3d'
+import { vintageLook } from '@automataframework/3d/vintage'
+import { modernLook } from '@automataframework/3d/modern'
+import { atmospherePresets } from '@automataframework/3d/scene'
 
 const colours = ['#190b34', '#3490ab', '#eb9945', '#af385d', '#f8edc1'] as const
 const snap = { id: 'inks', name: 'paletteSnap', settings: { palette: 'inks' }, on: false }
 const paper = { format: 1, kind: 'palette', id: 'inks', colours }
-const base = atmospherePresets3D['vintage-day']!
+const base = atmospherePresets['vintage-day']!
 const air = { ...base, id: 'mist', daylight: [1, 1, 1], fog: { ...base.fog, colour: [0.2, 0.4, 0.7], density: 0.14 } }
 const plane = { castsShadow: false, receivesLight: true, haze: 0 }
 const yard: Scene2D = {
@@ -141,7 +141,7 @@ export async function stage(api: Api) {
   }
   const { plan, content } = await createEngine()
     .add(
-      module3D({ looks: [vintageLook3D(), modernLook3D()] }),
+      module3D({ looks: [vintageLook(), modernLook()] }),
       module2D({ pixelsPerUnit: 16, scene: 'yard', filters: [paletteSnapFilter] }),
     )
     .systems({ onDraw: [draw] })
@@ -155,7 +155,7 @@ export async function stage(api: Api) {
     read: async (path) => (path.endsWith('.png') ? image(path) : new Blob([file(path)])),
   })
   using simulation = createSimulation(plan, content, { seed: 1, players: 1 })
-  const look = renderer.shared(render3D)
+  const look = renderer.shared(sceneRender)
   look.quality(2)
   function settings(shadows = true, bloom = false, on = false) {
     const { passes } = look.look3D()
@@ -259,7 +259,7 @@ export async function moveLamp(api: Api) {
   const { plan, content } = await createEngine()
     .add(
       module2D({ scene: 'yard', pixelsPerUnit: 16, filters: [paletteSnapFilter] }),
-      module3D({ looks: [vintageLook3D()] }),
+      module3D({ looks: [vintageLook()] }),
       editorModule2D({
         move(name, position2D) {
           placeSubject(simulation, name, position2D)
@@ -278,7 +278,7 @@ export async function moveLamp(api: Api) {
     read: async (path) => (path.endsWith('.png') ? image(path) : new Blob([file(path)])),
   })
   using simulation = createSimulation(plan, content, { players: 1, seed: 4 })
-  const look = renderer.shared(render3D)
+  const look = renderer.shared(sceneRender)
   look.quality(2)
   const frame = () => {
     drawFrame(simulation, renderer)

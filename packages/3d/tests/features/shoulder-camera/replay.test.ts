@@ -14,7 +14,7 @@ import {
 } from '@automataframework/core'
 import { loadPhysics3D } from '../../../../physics/src/index.ts'
 import { cameraYard, type YardState } from '../../fixtures/camera-yard/game.ts'
-import { shoulderShot3D } from '../../../src/scene.ts'
+import { shoulderShot } from '../../../src/scene.ts'
 
 test('CAM-22 and CAM-24 yard replay, save, rollback and motion levels agree', async () => {
   const game = cameraYard(await loadPhysics3D())
@@ -37,7 +37,7 @@ test('CAM-22 and CAM-24 yard replay, save, rollback and motion levels agree', as
       const saves: Serialized<YardState>[] = []
       const hashes = inputs.map((frame) => {
         const state = recording.push(frame)
-        shoulderShot3D(state.game.camera, undefined, motionLevel(own))
+        shoulderShot(state.game.camera, undefined, motionLevel(own))
         if (state.tick === 300 || state.tick === 584 || state.tick === 592)
           saves.push(structuredClone(serialize(state)))
         return hashState(state)

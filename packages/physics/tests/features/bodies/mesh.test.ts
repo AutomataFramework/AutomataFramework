@@ -1,11 +1,11 @@
 import { expect, test } from 'bun:test'
-import { readGlb3D, resolveScene3D } from '@automataframework/3d/scene'
+import { readGlb, resolveScene } from '@automataframework/3d/scene'
 import { glb } from '../../../../3d/tests/lib/glb.ts'
 import { addBody3D, addSceneBodies3D, bodyPosition3D, loadPhysics3D, removeBody3D } from '../../../src/index.ts'
 import { fallingBox, point } from '../../lib/physics.ts'
 
 test('PHY-70 a ball rests on the second primitive of a static glb mesh', async () => {
-  const result = readGlb3D('crate.glb', glb())
+  const result = readGlb('crate.glb', glb())
   if (!result.ok) throw new Error(result.problems[0]!.message)
   const models = { crate: result.value }
   const box = fallingBox(await loadPhysics3D())
@@ -17,7 +17,7 @@ test('PHY-70 a ball rests on the second primitive of a static glb mesh', async (
       'static',
     )
     expect(() => addBody3D(box.own, 'missing', { type: 'static', shapes }, point(0))).toThrow('crate')
-    const scene = resolveScene3D({
+    const scene = resolveScene({
       format: 1,
       kind: 'scene3D',
       id: 'test',

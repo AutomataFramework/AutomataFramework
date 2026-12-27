@@ -1,13 +1,13 @@
-import type { Model3D, Rig3D, Skin3D } from '@automataframework/3d/scene'
+import type { Model, Rig, Skin } from '@automataframework/3d/scene'
 
 import { sourceHook } from '../source-3d.ts'
 const hook = await sourceHook()
 export const scene = await import('@automataframework/3d/scene')
-export const pictures = await import('@automataframework/build-3d')
-export const { bakeProblems3D } = await import('@automataframework/3d/bake')
+export const pictures = await import('@automataframework/world-builder')
+export const { bakeProblems } = await import('@automataframework/3d/bake')
 hook?.deregister()
 
-export function restHeight(model: Model3D, skin: Skin3D, rig: Rig3D) {
+export function restHeight(model: Model, skin: Skin, rig: Rig) {
   // Pruning changes joint order. The original skin owns the bind matrices and weight slots.
   const slots = new Map(skin.joints.map((joint, index) => [joint.name, index]))
   const offsets = new Map<number, number>()
@@ -17,7 +17,7 @@ export function restHeight(model: Model3D, skin: Skin3D, rig: Rig3D) {
     return { ...joint, inverseBind: skin.joints[slot]!.inverseBind }
   })
   const matrices: number[] = []
-  scene.poseFigure3D({ joints }, [], scene.compose3D({ x: 0, y: 0, z: 0 }), matrices)
+  scene.poseFigure({ joints }, [], scene.compose({ x: 0, y: 0, z: 0 }), matrices)
   let low = Infinity,
     high = -Infinity
   for (const [index, { positions }] of model.meshes.entries()) {

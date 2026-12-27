@@ -1,13 +1,13 @@
 import { chromium3DLaunchOptions } from '../../../../scripts/chromium-3d.ts'
 import { test, expect, type Page } from '@playwright/test'
 import { join } from 'node:path'
-import type { Targets3D } from '@automataframework/3d'
+import type { Targets } from '@automataframework/3d'
 import { buildPhysics } from '../../../../scripts/preview.ts'
 
 type Browser = typeof globalThis & {
   button: number
   __automata: { state(): { tick: number; game: { bodies: number; yaw: number } }; screen(): string }
-  __automata3D: { read(): Promise<Targets3D>; renderer(): string; memory(): number; release(): void }
+  __automata3D: { read(): Promise<Targets>; renderer(): string; memory(): number; release(): void }
 }
 test.use({
   browserName: 'chromium',

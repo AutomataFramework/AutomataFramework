@@ -12,7 +12,7 @@ import {
   takeSounds,
 } from '@automataframework/core'
 import { createAudio } from '@automataframework/core/browser'
-import { camera3D } from '../../../src/index.ts'
+import { camera } from '../../../src/index.ts'
 import { manifest } from '../../lib/blockout/game.ts'
 import { heardSounds } from '../../../../shell/src/sound-marks/heard.ts'
 import { mixDown, soundPlan } from '../../../../shell/src/sound/mixdown.ts'
@@ -37,8 +37,8 @@ export async function checkSound3D() {
     init: () => 0,
     update: (state) => state,
     draw() {
-      camera3D(fixtureRenderer(own), { position3D: { ...eye, x: 10 }, target3D: eye })
-      camera3D(fixtureRenderer(own), { position3D: eye, target3D: { ...eye, z: direction * 4 } })
+      camera(fixtureRenderer(own), { position3D: { ...eye, x: 10 }, target3D: eye })
+      camera(fixtureRenderer(own), { position3D: eye, target3D: { ...eye, z: direction * 4 } })
       if (override) listenFrom3D(fixtureRenderer(own), { ...eye, x: 9 }, { x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 })
     },
   }

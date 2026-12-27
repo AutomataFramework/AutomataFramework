@@ -2,19 +2,19 @@ import { feelTarget } from '@automataframework/core'
 import {
   type Renderer,
   type Vector3D,
-  type Quaternion3D,
+  type Quaternion,
   lerp,
-  dot3D,
-  cross3D,
+  dot as dotProduct,
+  cross,
   normalize3D,
   subtract3D,
   length3D,
   add3D,
   scale3D,
 } from '@automataframework/core'
-import type { Placement3D } from '../surfaces/surfaces.ts'
-import type { Shot3D } from '../cameras/camera.ts'
-import { compose3D, type Matrix4 } from '../geometry/matrix.ts'
+import type { Placement } from '../surfaces/surfaces.ts'
+import type { Shot } from '../cameras/camera.ts'
+import { compose, type Matrix4 } from '../geometry/matrix.ts'
 import { decompose3D } from '../rig/rig.ts'
 
 const unit = { x: 1, y: 1, z: 1 }
@@ -25,8 +25,8 @@ function between(from: Vector3D, to: Vector3D, share: number) {
   return { x: lerp(from.x, to.x, share), y: lerp(from.y, to.y, share), z: lerp(from.z, to.z, share) }
 }
 
-function slerp(from: Quaternion3D, to: Quaternion3D, share: number) {
-  const dot = dot3D(from, to) + from.w * to.w
+function slerp(from: Quaternion, to: Quaternion, share: number) {
+  const dot = dotProduct(from, to) + from.w * to.w
   const angle = Math.acos(Math.min(1, Math.abs(dot)))
   const weight = (part: number) => (angle < 1e-6 ? part : Math.sin(part * angle) / Math.sin(angle))
   const left = weight(1 - share)
@@ -34,7 +34,7 @@ function slerp(from: Quaternion3D, to: Quaternion3D, share: number) {
   return { ...add3D(scale3D(from, left), scale3D(to, right)), w: from.w * left + to.w * right }
 }
 
-function blend(from: Placement3D, to: Placement3D, share: number) {
+function blend(from: Placement, to: Placement, share: number) {
   return {
     position3D: between(from.position3D, to.position3D, share),
     rotation3D: slerp(from.rotation3D ?? identity, to.rotation3D ?? identity, share),
@@ -42,13 +42,13 @@ function blend(from: Placement3D, to: Placement3D, share: number) {
   }
 }
 
-const copyPlacement = (source: Placement3D) => ({
+const copyPlacement = (source: Placement) => ({
   position3D: { ...source.position3D },
   rotation3D: { ...(source.rotation3D ?? identity) },
   scale3D: { ...(source.scale3D ?? unit) },
 })
 
-export function placementAt(renderer: Renderer, kind: string, source: Placement3D) {
+export function placementAt(renderer: Renderer, kind: string, source: Placement) {
   const key = source.owner === undefined ? source : kind + ':' + source.owner
   const follow = {
     kind,
@@ -76,7 +76,7 @@ export function matrixAt(from: Matrix4, to: Matrix4, share: number) {
   const after = decompose3D(to)
   if (!before || !after) return to
   const { position3D, rotation3D, scale3D: size } = blend(before, after, share)
-  return compose3D(position3D, rotation3D, size)
+  return compose(position3D, rotation3D, size)
 }
 
 const copyWorld = (world: Matrix4) => world.slice()
@@ -94,13 +94,13 @@ const copyVector = (point: Vector3D) => ({ ...point })
 function directionAt(from: Vector3D, to: Vector3D, share: number) {
   const start = normalize3D(from)
   const end = normalize3D(to)
-  const cosine = dot3D(start, end)
-  const normal = cross3D(start, end)
+  const cosine = dotProduct(start, end)
+  const normal = cross(start, end)
   const sine = length3D(normal)
   if (sine === 0 && cosine >= 0) return to
   // Opposite directions have no unique plane of rotation.
-  const axis = sine ? normal : cross3D(start, Math.abs(start.y) < 0.9 ? vertical : { x: 1, y: 0, z: 0 })
-  const tangent = normalize3D(cross3D(axis, start))
+  const axis = sine ? normal : cross(start, Math.abs(start.y) < 0.9 ? vertical : { x: 1, y: 0, z: 0 })
+  const tangent = normalize3D(cross(axis, start))
   const angle = Math.atan2(sine, cosine) * share
   return add3D(scale3D(start, Math.cos(angle)), scale3D(tangent, Math.sin(angle)))
 }
@@ -130,28 +130,28 @@ export function lampAt<Lamp extends LampSource>(renderer: Renderer, lamp: Lamp) 
   return placed
 }
 
-function orientation(shot: Shot3D) {
+function orientation(shot: Shot) {
   const back = normalize3D(subtract3D(shot.position3D, shot.target3D))
-  const right = normalize3D(cross3D(shot.up3D ?? vertical, back))
-  const up = cross3D(back, right)
+  const right = normalize3D(cross(shot.up3D ?? vertical, back))
+  const up = cross(back, right)
   return decompose3D(
     new Float32Array([right.x, right.y, right.z, 0, up.x, up.y, up.z, 0, back.x, back.y, back.z, 0, 0, 0, 0, 1]),
   )?.rotation3D
 }
-const copyCamera = (shot: Shot3D) => ({
+const copyCamera = (shot: Shot) => ({
   position3D: { ...shot.position3D },
   target3D: { ...shot.target3D },
   up3D: { ...(shot.up3D ?? vertical) },
 })
-const distance = (shot: Shot3D) => length3D(subtract3D(shot.target3D, shot.position3D))
-export function cameraAt(renderer: Renderer, shot: Shot3D) {
+const distance = (shot: Shot) => length3D(subtract3D(shot.target3D, shot.position3D))
+export function cameraAt(renderer: Renderer, shot: Shot) {
   const from = renderer.previous(shot, copyCamera, 'camera', 'frame')
   const share = renderer.tickProgress
   if (!from || share === 1) return shot
   const before = orientation(from)
   const after = orientation(shot)
   if (!before || !after) return shot
-  const basis = compose3D(origin, slerp(before, after, share))
+  const basis = compose(origin, slerp(before, after, share))
   const position3D = between(from.position3D, shot.position3D, share)
   const back = { x: basis[8]!, y: basis[9]!, z: basis[10]! }
   const target3D = subtract3D(position3D, scale3D(back, lerp(distance(from), distance(shot), share)))

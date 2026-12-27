@@ -19,7 +19,6 @@ export function browserArguments(args: string[], packages: string[]): string[] {
   const unknown = named.filter((name) => !allowed.includes(name))
   if (unknown.length > 0) throw new Error(`${unknown.join(', ')} is not one of ${allowed.join(', ')}.`)
   if (mode === '--package' && named.length === 0) throw new Error(`Name a package: ${allowed.join(', ')}.`)
-  // Playwright matches each filter anywhere in a spec's path, so the closing slash keeps `3d` out of `base-3d`.
   return [...(named.length > 0 ? named : allowed).map((name) => `packages/${name}/`), ...options]
 }
 

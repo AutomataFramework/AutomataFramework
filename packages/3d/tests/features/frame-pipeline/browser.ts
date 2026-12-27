@@ -2,7 +2,7 @@ import { recordPageExtensions } from '../../../../../tests/lib/three-extensions.
 import { fixtureStage } from '../../lib/stage.ts'
 import { allocation } from './allocation.ts'
 import { createSimulationHost, newState, hashState } from '@automataframework/core'
-import { type FrameTargets3D } from '../../../src/index.ts'
+import { type FrameTargets } from '../../../src/index.ts'
 import { settings } from '../figures/game.ts'
 import { referenceLook } from '../../lib/reference-looks.ts'
 import { game, owners } from './scene.ts'
@@ -12,7 +12,7 @@ async function exercise() {
   const native = await allocation()
   const own = createSimulationHost()
   const order: string[] = []
-  let active: FrameTargets3D
+  let active: FrameTargets
   const open = fixtureStage(
     {
       hooks: {

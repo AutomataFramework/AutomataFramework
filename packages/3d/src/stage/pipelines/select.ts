@@ -1,20 +1,20 @@
 import type { QualityLevel } from '@automataframework/core'
-import type { LookDefinition3D, LookState } from '../../look-definition/definition.ts'
-import { adaptLook3D, type Appearance3D } from '../../look/adapter.ts'
+import type { LookDefinition, LookState } from '../../look-definition/definition.ts'
+import { adaptLook3D, type Appearance } from '../../look/adapter.ts'
 import {
-  lookSettings3D,
-  lookPresets3D,
-  type LookSettings3D,
-  type LookChanges3D,
-  type LookPreset3D,
+  lookSettings,
+  lookPresets,
+  type LookSettings,
+  type LookChanges,
+  type LookPreset,
 } from '../../look/appearance-settings.ts'
 
 export function selectLook3D(
-  looks: readonly LookDefinition3D[],
-  states: Map<LookDefinition3D, LookState>,
-  initial: string | LookSettings3D | undefined,
-  files?: Appearance3D,
-  gpu?: Parameters<LookDefinition3D['fit']>[0],
+  looks: readonly LookDefinition[],
+  states: Map<LookDefinition, LookState>,
+  initial: string | LookSettings | undefined,
+  files?: Appearance,
+  gpu?: Parameters<LookDefinition['fit']>[0],
   supplied = looks,
 ) {
   const candidates = supplied.length ? supplied : looks
@@ -26,7 +26,7 @@ export function selectLook3D(
     lessMotion = false
   let deband = false
   const warned = new Set<string>()
-  function fit(passes: LookSettings3D['passes'][QualityLevel]) {
+  function fit(passes: LookSettings['passes'][QualityLevel]) {
     return gpu ? selected.fit(gpu, passes) : { passes, lowered: [] }
   }
   let fitted: ReturnType<typeof fit>
@@ -34,7 +34,7 @@ export function selectLook3D(
     if (settings.lighting === selected.lighting) return fitted.lowered
     const from = settings.lighting
     const suggestion =
-      from === 'physical' ? ' Add modernLook3D() to looks.' : from === 'retro' ? ' Add vintageLook3D() to looks.' : ''
+      from === 'physical' ? ' Add modernLook() to looks.' : from === 'retro' ? ' Add vintageLook() to looks.' : ''
     const reason = 'No look of this game draws the ' + from + ' light.' + suggestion
     return [{ pass: 'lighting', from, to: selected.lighting, reason }, ...fitted.lowered]
   }
@@ -61,17 +61,17 @@ export function selectLook3D(
     deband = !!frame.grade.deband
     state.configure(frame)
   }
-  function setLook3D(change: string | LookChanges3D) {
+  function setLook3D(change: string | LookChanges) {
     let next = selected
-    let value: LookSettings3D
+    let value: LookSettings
     if (typeof change === 'string') {
       const file = files?.looks.get(change)
       const definition = looks.find((item) => item.name === change)
-      if (file) value = lookSettings3D(file)
+      if (file) value = lookSettings(file)
       else if (definition) {
         next = definition
         value = definition.start
-      } else if (Object.hasOwn(lookPresets3D, change)) value = lookSettings3D(change as LookPreset3D)
+      } else if (Object.hasOwn(lookPresets, change)) value = lookSettings(change as LookPreset)
       else
         throw Error(
           'automata.json asks for the look "' +
@@ -79,12 +79,12 @@ export function selectLook3D(
             '", but the game did not hand it in. Pass it to module3D({ looks: [...] }).',
         )
       // Switching a preset preserves the player's texture choices. An explicit look file supplies its own.
-      const preset = Object.hasOwn(lookPresets3D, change)
+      const preset = Object.hasOwn(lookPresets, change)
       if (!file && preset && configured)
         value = { ...value, textures: settings.textures, textureFilter: settings.textureFilter }
       configured = !!file || preset
     } else {
-      value = lookSettings3D(settings, change)
+      value = lookSettings(settings, change)
       configured = true
     }
     if (value.lighting !== next.lighting)

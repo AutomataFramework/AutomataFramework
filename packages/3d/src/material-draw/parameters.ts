@@ -1,6 +1,6 @@
 import type { ShaderFile } from '@automataframework/core'
 import type { GpuTexture, InputValue } from '@automataframework/core/render'
-import type { Material3D } from '../materials/material.ts'
+import type { Material } from '../materials/material.ts'
 import { channels } from '../materials/colour.ts'
 type Pictures = Readonly<Record<string, GpuTexture>>
 export function picture(pictures: Pictures, name: string) {
@@ -8,7 +8,7 @@ export function picture(pictures: Pictures, name: string) {
   if (!found) throw Error('Missing shader image "' + name + '".')
   return found
 }
-export function parameters(shader: ShaderFile, { material, pictures }: { material: Material3D; pictures: Pictures }) {
+export function parameters(shader: ShaderFile, { material, pictures }: { material: Material; pictures: Pictures }) {
   const values: Record<string, InputValue> = {}
   for (const field of shader.fields) {
     if (field.per === 'instance') continue

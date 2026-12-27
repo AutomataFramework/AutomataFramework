@@ -68,7 +68,7 @@ describe('what only the unit tests read', () => {
   })
 
   test('adds no browser spec: an example still reaches its own specs alone', () => {
-    expect(unitReads['build-3d']).toContain('examples-3d/')
+    expect(unitReads['world-builder']).toContain('examples-3d/')
     expect([...(reachedBy(packages).get('examples-3d') ?? [])]).toEqual(['examples-3d'])
   })
 })

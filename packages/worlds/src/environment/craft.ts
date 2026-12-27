@@ -1,9 +1,9 @@
-import { compose3D, transform3D, type Mesh3D, type Model3D } from '@automataframework/3d/scene'
+import { compose, transform, type Mesh, type Model } from '@automataframework/3d/scene'
 import {
   type Vector3D,
   changeFields,
   cosine,
-  cross3D,
+  cross,
   field,
   normalize3D,
   recordId,
@@ -55,9 +55,9 @@ export const crafted = zod.strictObject({
   parts: zod.array(partSchema).min(1).max(256, 'Use at most 256 parts').superRefine(uniqueIds),
 })
 export const nameParts = withIds('part')
-export type CraftedPiece3D = zod.input<typeof crafted>
+export type CraftedPiece = zod.input<typeof crafted>
 
-function solid(part: CraftedPiece3D['parts'][number]) {
+function solid(part: CraftedPiece['parts'][number]) {
   const points: Vector3D[] = []
   const faces: number[][] = []
   if (part.shape === 'cylinder') {
@@ -97,16 +97,16 @@ function solid(part: CraftedPiece3D['parts'][number]) {
   return { points, faces }
 }
 
-export function craftPiece3D(
-  piece: CraftedPiece3D,
+export function craftPiece(
+  piece: CraftedPiece,
   name = 'piece',
 ): {
-  model: Model3D
+  model: Model
   shapes: ShapeDescription3D[]
 } {
   const result = crafted.safeParse(changeFields({ parts: nameParts })(piece))
   if (!result.success) throw new Error(`Fix "${name}": ${result.error.message}. Remove unknown fields.`)
-  const mesh: Mesh3D = {
+  const mesh: Mesh = {
     positions: [],
     normals: [],
     coordinates: [],
@@ -119,12 +119,12 @@ export function craftPiece3D(
   for (const part of result.data.parts) {
     const { position3D, rotation3D, shape, color } = part
     const { points, faces } = solid(part)
-    const matrix = compose3D(position3D, rotation3D)
-    const vertices = points.map((point) => transform3D(matrix, point))
+    const matrix = compose(position3D, rotation3D)
+    const vertices = points.map((point) => transform(matrix, point))
     const colour = [1, 3, 5].map((offset) => Number.parseInt(color.slice(offset, offset + 2), 16) / 255)
     for (const face of faces) {
       const [a, b, c] = face.map((index) => vertices[index]!)
-      const normal = normalize3D(cross3D(subtract3D(b!, a!), subtract3D(c!, a!)))
+      const normal = normalize3D(cross(subtract3D(b!, a!), subtract3D(c!, a!)))
       const start = mesh.positions.length / 3
       for (const index of face) {
         const point = vertices[index]!
@@ -140,7 +140,7 @@ export function craftPiece3D(
     else if (shape === 'box') shapes.push({ ...placement, shape, size3D: part.size3D })
     else shapes.push({ ...placement, shape, radius: part.radius, height: part.height })
   }
-  const model: Model3D = {
+  const model: Model = {
     meshes: [mesh],
     views: [],
     accessor() {

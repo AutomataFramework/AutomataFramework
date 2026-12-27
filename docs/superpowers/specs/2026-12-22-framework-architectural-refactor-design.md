@@ -950,7 +950,7 @@ import {
   type Simulation,
 } from '@automataframework/core'
 import { changeObject3D, module3D, placeOf3D, scene3D } from '@automataframework/3d'
-import { vintageLook3D } from '@automataframework/3d/vintage'
+import { vintageLook } from '@automataframework/3d/vintage'
 import { startGame } from '@automataframework/shell'
 
 const yard = sharedDeepMap('yard', {
@@ -990,7 +990,7 @@ function collectCoin(simulation: Simulation) {
 
 startGame(
   defineGame({
-    modules: [module3D({ looks: [vintageLook3D()], scene: 'yard' })],
+    modules: [module3D({ looks: [vintageLook()], scene: 'yard' })],
     shared: [yard],
     systems: { onStart: [placeThings], onTick: [movePlayer, collectCoin] },
     observers: [observe(Events.contentReloaded, placeThingsAgain)],

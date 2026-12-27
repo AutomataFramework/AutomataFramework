@@ -1,8 +1,8 @@
 import type { Result } from '@automataframework/core'
-import type { Model3D } from './model.ts'
+import type { Model } from './model.ts'
 import { signedByte, unsignedByte, signedShort, unsignedShort, float32 } from '../glb/constants.ts'
 
-export type RawClip3D = {
+export type RawClip = {
   name: string
   channels: {
     node: number
@@ -12,19 +12,16 @@ export type RawClip3D = {
     step: boolean
   }[]
 }
-export function readClips3D(
-  { source, accessor }: Pick<Model3D, 'source' | 'accessor'>,
-  file: string,
-): Result<RawClip3D[]> {
-  const clips: RawClip3D[] = []
+export function readClips({ source, accessor }: Pick<Model, 'source' | 'accessor'>, file: string): Result<RawClip[]> {
+  const clips: RawClip[] = []
   for (const [clipIndex, animation] of source.animations.entries()) {
     const name = typeof animation.name === 'string' && animation.name ? animation.name : 'clip ' + (clipIndex + 1)
-    const fail = (reason: string, fix = 'Export the clip with sampled keys.'): Result<RawClip3D[]> => ({
+    const fail = (reason: string, fix = 'Export the clip with sampled keys.'): Result<RawClip[]> => ({
       ok: false,
       problems: [{ file, line: 1, message: file + ' clip ' + name + ' ' + reason + '.', fix }],
     })
     if (!animation.channels.length) return fail('has no keys')
-    const channels: RawClip3D['channels'] = []
+    const channels: RawClip['channels'] = []
     for (const {
       target: { node, path },
       sampler,

@@ -1,6 +1,6 @@
 import { readAsset } from '@automataframework/shell'
 import { stagePlace3D, galleryTools } from '../../camera/src/stage.ts'
-import { vintageLook3D } from '@automataframework/3d/vintage'
+import { vintageLook } from '@automataframework/3d/vintage'
 import { lookControls } from '../../pose/src/looks.ts'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
@@ -13,27 +13,27 @@ const built = async (name: string) => new Uint8Array(await (await readAsset('bui
 const at = (x: number, y: number, z: number) => ({ x, y, z })
 
 async function start() {
-  const lightField = modern.windowedIrradiance3D(studio.readLightField3D(await built('light.bin')))
-  const shell = studio.readBuiltScene3D(await built('shell.glb'), { light: lightField })
-  const materials: Record<string, Partial<modern.Material3D>> = await (await readAsset('content/materials.json')).json()
+  const lightField = modern.windowedIrradiance(studio.readLightField(await built('light.bin')))
+  const shell = studio.readBuiltScene(await built('shell.glb'), { light: lightField })
+  const materials: Record<string, Partial<modern.Material>> = await (await readAsset('content/materials.json')).json()
   const { owners } = await (await readAsset('built/hall/world.json')).json()
   const meshes = shell.meshes.filter((mesh) => mesh.owner !== owners['terrace-2'])
-  meshes.push(modern.calibrationBox3D(at(8.6, 0.4, -2.5), 0.8, 'slate', 2002))
+  meshes.push(modern.calibrationBox(at(8.6, 0.4, -2.5), 0.8, 'slate', 2002))
   const position = at(7.76, 1.45, 3.45)
-  const points = [{ ...modern.lantern3D(position, 'interior', 2300, 4.2, [1, 0.36, 0.09]), shadow: true }]
-  const film: modern.Film3D = {}
-  const contactPools = [modern.contactPool3D(at(4.5, 0, -0.62)), modern.contactPool3D(at(8.6, 0, -2.5), 1)]
-  const water: modern.Water3D = { bounds: [1.15, -3.68, 3.32, -0.55], height: 0.2 }
+  const points = [{ ...modern.lantern(position, 'interior', 2300, 4.2, [1, 0.36, 0.09]), shadow: true }]
+  const film: modern.Film = {}
+  const contactPools = [modern.contactPool(at(4.5, 0, -0.62)), modern.contactPool(at(8.6, 0, -2.5), 1)]
+  const water: modern.Water = { bounds: [1.15, -3.68, 3.32, -0.55], height: 0.2 }
   const lamp = { position3D: position, colour: [1, 0.5, 0.24] as const, strength: 0.9, radius: 4.2 }
-  const vintage = vintageLook3D({ lightField, pointLights: [lamp] })
+  const vintage = vintageLook({ lightField, pointLights: [lamp] })
   materials.glow = { ...materials.glow, emissive: 1.35 }
   const timing = (ms: number) => (path.ms = ms)
   const controls = lookControls()
-  meshes.push(modern.calibrationSphere3D(position, 0.09, 'glow', 2000), modern.basin3D(water, 2001))
-  meshes.push(...modern.calibrationRows3D(at(4.5, 1.17, 0.52), 1000, materials))
+  meshes.push(modern.calibrationSphere(position, 0.09, 'glow', 2000), modern.basin(water, 2001))
+  meshes.push(...modern.calibrationRows(at(4.5, 1.17, 0.52), 1000, materials))
   const path = { phase: -1, ms: 0, quality: undefined as 1 | 2 | 3 | undefined }
   let stage: studio.Stage3D
-  const tier = () => modern.modernTier3D(stage.quality3D(), stage.rendererName3D() === 'webgpu')
+  const tier = () => modern.modernTier(stage.quality3D(), stage.rendererName3D() === 'webgpu')
   const moods = ['day', 'dusk', 'night', 'rain', 'fog']
   const currentSky = () => stage.look3D().atmosphere.replace(/^vintage-/, '')
   function sizeLook() {
@@ -50,8 +50,8 @@ async function start() {
     versions: [],
     start(_, simulation) {
       const world = simulation.entities
-      scene.spawnFigure3D(world, 'watchman-figure', { position3D: stagePlace3D(simulation, 'watchman') })
-      scene.stepFigures3D(world)
+      scene.spawnFigure(world, 'watchman-figure', { position3D: stagePlace3D(simulation, 'watchman') })
+      scene.stepFigures(world)
       return initial()
     },
     systems: {
@@ -68,7 +68,7 @@ async function start() {
             : previous
           const next = ([2, 3, 1] as const)[stage.quality3D() - 1]!
           if (core.wasPressed(simulation, 'tier')) stage.quality((path.quality = next))
-          lamp.strength = studio.atmospherePresets3D[mood]!.gains.interior
+          lamp.strength = studio.atmospherePresets[mood]!.gains.interior
           const outside = player.sun
           if (core.wasPressed(simulation, 'walk')) {
             player.box = player.station === 'Pool'
@@ -86,9 +86,9 @@ async function start() {
           }
           if (core.wasPressed(simulation, 'splat')) player.splat = !player.splat
           if (core.wasPressed(simulation, 'recenter')) player.yaw = player.pitch = player.speed.x = player.speed.y = 0
-          const turns = scene.lookTurns3D(
+          const turns = scene.lookTurns(
             player.speed,
-            scene.readLook3D(simulation),
+            scene.readLook(simulation),
             scene.cameras3D().look,
             core.secondsFromTicks(1),
           )
@@ -104,14 +104,14 @@ async function start() {
           const origin = stagePlace3D(simulation, 'watchman')
           const z = (player.sun ? -2.8 : origin.z) + progress * (player.sun ? 6.18 : 4)
           contactPools[0]!.position3D = at(origin.x + player.x + 2.5 * progress ** 2, origin.y, z)
-          scene.placeFigure3D(world.queryFirst(scene.pose3D)!, { position3D: contactPools[0]!.position3D })
-          scene.stepFigures3D(world, () => (progress > 0 && progress < 1 ? [scene.strideLayer3D(3 * progress)] : []))
+          scene.placeFigure(world.queryFirst(scene.pose)!, { position3D: contactPools[0]!.position3D })
+          scene.stepFigures(world, () => (progress > 0 && progress < 1 ? [scene.strideLayer(3 * progress)] : []))
           player.station = player.box ? 'Box' : z < 0 ? (player.sun ? 'Pool' : 'Bay') : 'Hall'
         },
       ],
       onPrepare: [
         (simulation, renderer) => {
-          for (const pool of contactPools) studio.drawContactPool3D(renderer, pool)
+          for (const pool of contactPools) studio.drawContactPool(renderer, pool)
           const {
             tick,
             game: { progress, x, yaw, pitch, splat, box, sun: outside },
@@ -127,7 +127,7 @@ async function start() {
           const offset = path.phase < 0 ? 0 : 0.4 * Math.cos(2 * Math.PI * path.phase)
           const height = (outside ? 2.15 : 1.26) - pitch * 3
           const lens = Math.min(42, (360 / Math.PI) * Math.atan(0.7 / aspect))
-          studio.camera3D(
+          studio.camera(
             renderer,
             box || path.phase >= 0
               ? { position3D: at(5.4, 1, -2 + offset), target3D: at(8.6, 0.5, -2.65), fieldOfView: lens }
@@ -142,7 +142,7 @@ async function start() {
                 },
           )
           const id = 'watchman-figure' + (splat ? '-splat' : '')
-          studio.drawFigure3D(renderer, id, simulation.query(scene.pose3D)[0]!, { owner: 60001 })
+          studio.drawFigure(renderer, id, simulation.query(scene.pose)[0]!, { owner: 60001 })
         },
       ],
     },
@@ -156,7 +156,7 @@ async function start() {
         scene: 'stage',
         looks: [
           vintage,
-          modern.modernLook3D({
+          modern.modernLook({
             scene: { meshes },
             ready: (value) => (controls.modern = value),
             lightField,
@@ -166,7 +166,7 @@ async function start() {
             water,
             timing,
           }),
-          studio.plainLook3D(),
+          studio.plainLook(),
         ],
       }),
       galleryTools(tools, (surface) => {

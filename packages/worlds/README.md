@@ -4,11 +4,11 @@ Use a paths graph and a map in a 3D game without installing physics.
 
 Give `createPathMap3D(paths, positions3D)` one world position per graph place in file order.
 Start a walk with `requestRoute` from `@automataframework/extensions/paths`.
-Call `nextPlace3D(map, blockers, walk, position3D, reach)` each tick. While walking, steer the body toward the returned
+Call `nextPlace(map, blockers, walk, position3D, reach)` each tick. While walking, steer the body toward the returned
 `position3D`. Reach ignores height. Changing a blocker replans from the last reached place.
 
 A map plane has an `origin3D` and a positive `scale` in map units per world unit.
-`toMap2D` projects x and z. `fromMap2D` and `mapPlace3D` ask for ground downward from the origin's height
+`toMap2D` projects x and z. `fromMap2D` and `mapPlace` ask for ground downward from the origin's height
 and return null when there is no hit within reach. Place the origin above the terrain.
 `updateMap3D` and `pinMap3D` share the map's discovery flags and pin slots.
 
@@ -28,18 +28,18 @@ the same environment. To name an arrival in another file, write the destination 
 List both environments in `automata.json`. Run `automata check` to verify that the gate touches the dock
 in the port. The local route ends at the departing portal.
 
-When the player crosses, set the current sector to `crossPortal3D(simulation, portal)`. For a local
+When the player crosses, set the current sector to `crossPortal(simulation, portal)`. For a local
 crossing it returns the sector immediately. For another environment it also asks the host to load
 the destination. Keep the asset server in the host.
 
 ```ts
-const prepareLoad = environmentLoader3D(assets, (next) => {
+const prepareLoad = environmentLoader(assets, (next) => {
   current = next
 })
 startGame(game, { prepareLoad })
 ```
 
-The host pauses at that tick. `loadEnvironment3D(assets, 'port')` reads the built shell, any anatomy
+The host pauses at that tick. `loadEnvironment(assets, 'port')` reads the built shell, any anatomy
 listed in the bake, and the light field. Its `world` includes bodies, navigation and sectors. Only a
 complete group replaces the old one. For manual loads, call the returned `release()` after replacing it.
 The [harbour example](../examples-3d/world/src/main.ts) uses the same loader.

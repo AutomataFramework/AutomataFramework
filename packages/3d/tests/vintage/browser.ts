@@ -1,22 +1,22 @@
 import { recordPageExtensions } from '../../../../tests/lib/three-extensions.ts'
 import { fixtureStage } from '../lib/stage.ts'
-import { vintageLook3D, type VintageControls3D } from '../../src/vintage.ts'
+import { vintageLook, type VintageControls } from '../../src/vintage.ts'
 import { fixtureRenderer } from '../lib/renderer.ts'
 import { setMotion, createSimulationHost, newState, type Game, type Manifest } from '@automataframework/core'
 import {
-  camera3D,
-  light3D,
-  drawFigure3D,
-  lookSettings3D,
-  atmospherePresets3D,
-  readBuiltScene3D,
-  readLightField3D,
-  type FrameTargets3D,
-  type Targets3D,
+  camera,
+  light,
+  drawFigure,
+  lookSettings,
+  atmospherePresets,
+  readBuiltScene,
+  readLightField,
+  type FrameTargets,
+  type Targets,
 } from '@automataframework/3d'
-import { spawnFigure3D, stepFigures3D, pose3D } from '@automataframework/3d/scene'
-import { automataBase3D } from '../../../base-3d/src/index.ts'
-import { type ClothBinding3D } from '../../src/vintage.ts'
+import { spawnFigure, stepFigures, pose } from '@automataframework/3d/scene'
+import { automataBase } from '../../../base-figures/src/index.ts'
+import { type ClothBinding } from '../../src/vintage.ts'
 import { shop3D, slab3D } from './hall.ts'
 const at = (x: number, y: number, z: number) => ({ x, y, z })
 const bytes = async (path: string) => new Uint8Array(await (await fetch(path)).arrayBuffer())
@@ -26,14 +26,14 @@ async function setup(
   variant: 'normal' | 'pane' | 'night' | 'gradient' | 'sign' | 'day' | 'dusk' | 'unlit',
 ) {
   recordPageExtensions()
-  const lightField = readLightField3D(await bytes('light.bin'))
-  const built = readBuiltScene3D(await bytes('shell.glb'), { light: lightField })
+  const lightField = readLightField(await bytes('light.bin'))
+  const built = readBuiltScene(await bytes('shell.glb'), { light: lightField })
   const courtyard = variant === 'day' || variant === 'dusk' || variant === 'unlit'
   const dusk = variant === 'dusk' || variant === 'unlit'
   const meshes = [...built.meshes, ...shop3D(variant === 'pane', variant === 'gradient')]
   const textures: Record<string, typeof print> = {}
   if (variant === 'sign') {
-    const signed = readBuiltScene3D(await bytes('shell.glb'), { anatomy: await bytes('anatomy.glb') })
+    const signed = readBuiltScene(await bytes('shell.glb'), { anatomy: await bytes('anatomy.glb') })
     meshes.push(...signed.meshes.slice(built.meshes.length))
     const ink = new Uint8Array(32 * 16 * 4)
     for (let y = 2; y < 14; y++) for (let x = 2; x < 30; x++) ink.set([255, 208, 15, 255], 4 * (32 * y + x))
@@ -60,10 +60,10 @@ async function setup(
     const red = 48 + Math.floor((i % 1024) / 8)
     print.bytes.set([red, i % 2 ? 230 : 30, 100, 255], i * 4)
   }
-  const bindings = new Map<object, ClothBinding3D>()
-  let pipeline!: VintageControls3D
-  let targets!: FrameTargets3D
-  const look = vintageLook3D({
+  const bindings = new Map<object, ClothBinding>()
+  let pipeline!: VintageControls
+  let targets!: FrameTargets
+  const look = vintageLook({
     ready(value) {
       pipeline = value
     },
@@ -122,12 +122,12 @@ async function setup(
     }
     return nodes
   }
-  let solid: Promise<Targets3D> | undefined
+  let solid: Promise<Targets> | undefined
   const own = createSimulationHost()
   const open = fixtureStage(
     {
       ...(!location.search && {
-        look: lookSettings3D('vintage', {
+        look: lookSettings('vintage', {
           atmosphere: dusk ? 'vintage-dusk' : variant === 'night' ? 'vintage-night' : 'vintage-day',
         }),
       }),
@@ -135,7 +135,7 @@ async function setup(
       appearance: {
         looks: new Map(),
         atmospheres: new Map(
-          Object.entries(atmospherePresets3D).map(([id, air]) => [
+          Object.entries(atmospherePresets).map(([id, air]) => [
             id,
             courtyard ? { ...air, ambientStrength: dusk ? 0.78 : 0.62 } : air,
           ]),
@@ -163,8 +163,8 @@ async function setup(
     languages: ['en'],
     start: 'play',
     look3D: location.search ? 'plain' : 'vintage',
-    assets: automataBase3D.map((item) => item.asset),
-    content: automataBase3D.map((item) => item.content),
+    assets: automataBase.map((item) => item.asset),
+    content: automataBase.map((item) => item.content),
   }
   const stage = await open({
     parent: document.body,
@@ -187,23 +187,23 @@ async function setup(
   let showFigures = true
   const game: Game<number> = {
     init(_, world) {
-      for (const [index, { id }] of automataBase3D.entries()) spawnFigure3D(world, id, { position3D: feet[index]! })
-      stepFigures3D(world)
+      for (const [index, { id }] of automataBase.entries()) spawnFigure(world, id, { position3D: feet[index]! })
+      stepFigures(world)
       return 0
     },
     update: (state) => state,
     draw({ world }) {
-      camera3D(fixtureRenderer(own), {
+      camera(fixtureRenderer(own), {
         position3D: courtyard ? at(3.92, 1.91, 4.68) : at(4.23, 1.26, 4.37),
         target3D: courtyard ? at(4, 0.81, 1.52) : at(4, 0.86, 1.6),
         near: 0.2,
         far: 20,
       })
-      light3D(fixtureRenderer(own), { ambient: 0.5, sunDirection3D: at(-0.55, 0.72, 0.8) })
+      light(fixtureRenderer(own), { ambient: 0.5, sunDirection3D: at(-0.55, 0.72, 0.8) })
       if (!showFigures) return
-      const poses = [...world.query(pose3D)]
-      for (const [index, { id }] of automataBase3D.entries()) {
-        drawFigure3D(fixtureRenderer(own), id, poses[index]!.get(pose3D)!, { owner: 60001 + index })
+      const poses = [...world.query(pose)]
+      for (const [index, { id }] of automataBase.entries()) {
+        drawFigure(fixtureRenderer(own), id, poses[index]!.get(pose)!, { owner: 60001 + index })
       }
     },
   }

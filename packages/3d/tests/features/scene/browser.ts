@@ -1,8 +1,8 @@
 import { hostOf } from '@automataframework/core'
 import { playFixture } from '../../lib/play.ts'
 import { fixtureRenderer } from '../../lib/renderer.ts'
-import { drawBox3D, drawScene3D, camera3D } from '../../../src/index.ts'
-import { sceneKinds3D, resolveScene3D } from '../../../src/scene.ts'
+import { drawBox, drawScene, camera } from '../../../src/index.ts'
+import { sceneKinds, resolveScene } from '../../../src/scene.ts'
 import { manifest } from '../../lib/blockout/game.ts'
 import { courtyard } from '../../fixtures/scenes/courtyard.ts'
 import data from '../../fixtures/scenes/courtyard.json' with { type: 'json' }
@@ -10,17 +10,17 @@ function owners(values: Uint16Array) {
   return [...new Set(values)].filter((value) => value !== 0).toSorted((left, right) => left - right)
 }
 async function render() {
-  let scene = resolveScene3D(courtyard)
+  let scene = resolveScene(courtyard)
   const stage = await playFixture(
     {
       init: () => 0,
       update: (state) => state,
       draw(state) {
         const renderer = fixtureRenderer(hostOf(state))
-        camera3D(renderer, { position3D: { x: 0, y: 2, z: 10 }, target3D: { x: 0, y: 1, z: 0 } })
-        drawBox3D(renderer, { position3D: { x: 100, y: 0, z: 0 } })
-        drawBox3D(renderer, { position3D: { x: -100, y: 0, z: 0 } })
-        drawScene3D(renderer, scene)
+        camera(renderer, { position3D: { x: 0, y: 2, z: 10 }, target3D: { x: 0, y: 1, z: 0 } })
+        drawBox(renderer, { position3D: { x: 100, y: 0, z: 0 } })
+        drawBox(renderer, { position3D: { x: -100, y: 0, z: 0 } })
+        drawScene(renderer, scene)
       },
     },
     { manifest: { ...manifest, assets: [{ kind: 'model3D', id: 'crate', path: 'crate.glb' }] } },
@@ -29,7 +29,7 @@ async function render() {
     stage.fit(...manifest.size)
     stage.drawNow()
     const code = await stage.readTargets3D()
-    scene = resolveScene3D(sceneKinds3D.scene3D.schema.parse(data))
+    scene = resolveScene(sceneKinds.scene3D.schema.parse(data))
     stage.drawNow()
     const json = await stage.readTargets3D()
     const identical = (['owner', 'depth', 'colour'] as const).every(

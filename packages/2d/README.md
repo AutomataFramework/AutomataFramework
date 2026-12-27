@@ -40,7 +40,7 @@ the lamp. Press B to switch the example's [light-bounce filter](../3d/examples/b
 ```ts
 engine.add(
   module2D({ scene: 'harbour', pixelsPerUnit: 16, shading: 'lit', filters: [paletteSnapFilter] }),
-  module3D({ looks: [vintageLook3D()] }),
+  module3D({ looks: [vintageLook()] }),
 )
 ```
 

@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { bakeProblems3D, bakeModel3D } from '../../../src/bake.ts'
+import { bakeProblems, bakeModel } from '../../../src/bake.ts'
 import { checked, bendy } from '../../lib/figure-fixture.ts'
 import { glb } from '../../lib/glb.ts'
 import { bake, bytes, json, options } from './fixture.ts'
@@ -10,7 +10,7 @@ import { bake, bytes, json, options } from './fixture.ts'
 test('BAKE-2 two Node processes and two calls produce identical bytes', () => {
   const expected = bake()
   expect(bake()).toEqual(expected)
-  expect(checked(bakeModel3D('elsewhere.glb', bytes, options))).toEqual(expected)
+  expect(checked(bakeModel('elsewhere.glb', bytes, options))).toEqual(expected)
   const program = `
     import {registerHooks} from 'node:module'
     const core = new URL('../core/src/index.ts',import.meta.url).href
@@ -36,15 +36,15 @@ const renamed = (joints: Record<string, string>) => bake({ ...options, names: { 
 test('the mark checks the input, sorted rig, settings and actual binary chunk', () => {
   const file = 'models/hero.glb'
   const output = bake()
-  expect(bakeProblems3D(file, bytes, undefined, options)[0]?.message).toBe('models/hero.splat.glb is not there.')
-  expect(bakeProblems3D(file, bytes, output, options)).toEqual([])
-  expect(bakeProblems3D(file, bytes, output, { ...options, seed: 2 })[0]?.message).toContain('older')
+  expect(bakeProblems(file, bytes, undefined, options)[0]?.message).toBe('models/hero.splat.glb is not there.')
+  expect(bakeProblems(file, bytes, output, options)).toEqual([])
+  expect(bakeProblems(file, bytes, output, { ...options, seed: 2 })[0]?.message).toContain('older')
   expect(renamed({ a: 'head', b: 'hips' })).toEqual(renamed({ b: 'hips', a: 'head' }))
   output[output.length - 1] = output.at(-1)! ^ 1
-  expect(bakeProblems3D(file, bytes, output, options)[0]?.message).toContain('changed by hand')
+  expect(bakeProblems(file, bytes, output, options)[0]?.message).toContain('changed by hand')
   const input = bendy()
   Object.assign(input.source.materials[0]!, { pbrMetallicRoughness: {} })
-  expect(bakeProblems3D(file, glb(input), undefined, options)[0]?.message).toContain('has no texture')
+  expect(bakeProblems(file, glb(input), undefined, options)[0]?.message).toContain('has no texture')
 })
 
 test('BAKE-12 a missing skin does not hide a missing figure texture', () => {
@@ -54,7 +54,7 @@ test('BAKE-12 a missing skin does not hide a missing figure texture', () => {
   Object.assign(input.source.materials[0]!, { pbrMetallicRoughness: {} })
   const file = 'models/hero.glb'
   const source = glb(input)
-  expect(bakeProblems3D(file, source, undefined, options)).toEqual([
+  expect(bakeProblems(file, source, undefined, options)).toEqual([
     {
       file,
       line: 1,
@@ -62,5 +62,5 @@ test('BAKE-12 a missing skin does not hide a missing figure texture', () => {
       fix: 'Export it with its base colour texture.',
     },
   ])
-  expect(bakeProblems3D(file, source, bake(options, source), options, false)).toEqual([])
+  expect(bakeProblems(file, source, bake(options, source), options, false)).toEqual([])
 })

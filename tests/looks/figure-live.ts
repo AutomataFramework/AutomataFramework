@@ -1,18 +1,18 @@
 import { preparedPose } from '../../packages/3d/src/figure-draw/render/poses.ts'
 import { hostOf } from '@automataframework/core'
 import { fixtureStage } from '../../packages/3d/tests/lib/stage.ts'
-import { plainLook3D, type LookDefinition3D } from '@automataframework/3d'
-import { modernLook3D } from '@automataframework/3d/modern'
-import { vintageLook3D } from '@automataframework/3d/vintage'
+import { plainLook, type LookDefinition } from '@automataframework/3d'
+import { modernLook } from '@automataframework/3d/modern'
+import { vintageLook } from '@automataframework/3d/vintage'
 import { fixtureRenderer } from '../../packages/3d/tests/lib/renderer.ts'
 import { createSimulationHost, newState, type Game } from '@automataframework/core'
 import {
-  drawFigure3D,
-  camera3D,
-  registerFigure3D,
-  updateFigure3D,
-  releaseFigure3D,
-  type DrawList3D,
+  drawFigure,
+  camera as drawCamera,
+  registerFigure,
+  updateFigure,
+  releaseFigure,
+  type DrawList,
 } from '@automataframework/3d'
 
 import { cloud, mesh, move, origin, pose, rig } from '../../packages/3d/tests/features/figure-live/parts.ts'
@@ -22,10 +22,10 @@ async function exercise(name: string) {
   const own = createSimulationHost()
   // A stable cloth binding must not keep the previous frame's mesh positions alive.
   const binding = { attributes: new Float32Array(24), offsets: new Float32Array(4) }
-  const cloth = ({ geometry }: DrawList3D['solid']['draws'][number]) =>
+  const cloth = ({ geometry }: DrawList['solid']['draws'][number]) =>
     geometry.program?.pass === 'mesh' ? binding : undefined
   const makePipeline = () =>
-    name === 'modern' ? modernLook3D({ cloth }) : name === 'vintage' ? vintageLook3D({ cloth }) : plainLook3D()
+    name === 'modern' ? modernLook({ cloth }) : name === 'vintage' ? vintageLook({ cloth }) : plainLook()
   const pipeline = makePipeline()
   const blocks = new Set<Float32Array>()
   const submitted = new WeakSet<object>()
@@ -78,7 +78,7 @@ async function exercise(name: string) {
     }
     return nodes
   }
-  const open = (context: typeof own, look: LookDefinition3D) =>
+  const open = (context: typeof own, look: LookDefinition) =>
     fixtureStage(
       { looks: [look] },
       context,
@@ -95,11 +95,11 @@ async function exercise(name: string) {
     init: () => 0,
     update: (state) => state,
     draw(frameState) {
-      camera3D(fixtureRenderer(hostOf(frameState)), { position3D: { ...origin, z: 3 }, target3D: origin })
+      drawCamera(fixtureRenderer(hostOf(frameState)), { position3D: { ...origin, z: 3 }, target3D: origin })
       if (separate) {
-        drawFigure3D(fixtureRenderer(hostOf(frameState)), 'bird', pose, { owner: 28 })
-        drawFigure3D(fixtureRenderer(hostOf(frameState)), 'mist', pose, { owner: 29 })
-      } else drawFigure3D(fixtureRenderer(hostOf(frameState)), 'bird', pose, { owner: 27 })
+        drawFigure(fixtureRenderer(hostOf(frameState)), 'bird', pose, { owner: 28 })
+        drawFigure(fixtureRenderer(hostOf(frameState)), 'mist', pose, { owner: 29 })
+      } else drawFigure(fixtureRenderer(hostOf(frameState)), 'bird', pose, { owner: 27 })
     },
   }
   const state = newState(game, { players: 1, seed: 1 }, own)
@@ -109,13 +109,13 @@ async function exercise(name: string) {
   const before = bytes()
   blocks.clear()
   const parts = [mesh, cloud, { ...cloud, positions: new Float32Array([10, 0, 0]) }]
-  const register = () => registerFigure3D(own, 'bird', parts, rig)
+  const register = () => registerFigure(own, 'bird', parts, rig)
   register()
   const refusals = [
     register,
-    () => registerFigure3D(own, 'hero', mesh, rig),
-    () => updateFigure3D(own, 'bird', { part: 1, normals: mesh.normals }),
-    () => updateFigure3D(own, 'bird', { positions: new Float32Array(2) }),
+    () => registerFigure(own, 'hero', mesh, rig),
+    () => updateFigure(own, 'bird', { part: 1, normals: mesh.normals }),
+    () => updateFigure(own, 'bird', { positions: new Float32Array(2) }),
   ].map((attempt) => {
     try {
       attempt()
@@ -152,20 +152,20 @@ async function exercise(name: string) {
   rows = uploads = 0
   for (let index = 0; index < 100; index++) {
     const positions = index === 99 ? move(mesh) : mesh.positions.slice()
-    updateFigure3D(own, 'bird', { positions })
+    updateFigure(own, 'bird', { positions })
     positions.fill(0)
   }
-  updateFigure3D(own, 'bird', { part: 1, positions: move(cloud) })
+  updateFigure(own, 'bird', { part: 1, positions: move(cloud) })
   const pending = { uploads, bytes: bytes(), pixels: await pixels() }
   const next = draw()
   const moved = await pixels()
   const steady = draw()
   const rowCharges = blocks.size
-  releaseFigure3D(own, 'bird')
+  releaseFigure(own, 'bird')
   const released = bytes() - before
   separate = true
-  registerFigure3D(own, 'bird', mesh, rig)
-  registerFigure3D(own, 'mist', cloud, rig)
+  registerFigure(own, 'bird', mesh, rig)
+  registerFigure(own, 'mist', cloud, rig)
   draw()
   const { owner } = await stage.readTargets3D()
   const owners = [...new Set(owner)].toSorted()
@@ -175,18 +175,13 @@ async function exercise(name: string) {
     const context = createSimulationHost()
     const renderer = await open(context, makePipeline())
     renderer.limitPixelRatio(1)
-    registerFigure3D(
+    registerFigure(
       context,
       'bird',
       region === undefined ? mesh : { ...mesh, regions: new Uint8Array([0, region, region]) },
       rig,
     )
-    registerFigure3D(
-      context,
-      'mist',
-      region === undefined ? cloud : { ...cloud, regions: new Uint8Array([region]) },
-      rig,
-    )
+    registerFigure(context, 'mist', region === undefined ? cloud : { ...cloud, regions: new Uint8Array([region]) }, rig)
     renderer.draw(game, newState(game, { players: 1, seed: 1 }, context))
     const targets = await renderer.readTargets3D()
     if (

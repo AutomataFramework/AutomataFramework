@@ -4,10 +4,10 @@ Render a built scene and the stage’s mesh or splat draws. True colour uses a n
 
 ```ts
 import { module3D } from '@automataframework/3d'
-import { vintageLook3D } from '@automataframework/3d/vintage'
+import { vintageLook } from '@automataframework/3d/vintage'
 
 const feet = { x: 3.4, y: 0, z: 1.32 }
-const vintage = vintageLook3D({
+const vintage = vintageLook({
   ambientStrength: 0.78,
   sun: {
     sunKey: 'dusk',
@@ -25,7 +25,7 @@ const modules = [module3D({ scene: 'hall', looks: [vintage] })]
 ```
 
 To start at dusk from the manifest, set `"look3D": { "preset": "vintage", "mood": "dusk" }`.
-The stage passes retro `LookSettings3D` to the adapter's `configure` method.
+The stage passes retro `LookSettings` to the adapter's `configure` method.
 Use [both adapters](README.md#switch-presets) to switch lighting during play.
 
 Select `surface: "splat"` in a figure recipe to use the splat bake. Supply RGBA8 images keyed by material in `textures` to replace procedural colour. Keep images and cloth bindings stable while a pipeline is open. Update cloth offsets in place.
@@ -42,12 +42,12 @@ Solid shell walls block point lights. Windows and open doors transmit light. To 
 
 Pass `sectors` from the built world when opening the look. Rain and puddles stay outside the horizontal bounds of each `interior` or `roofed` sector below its ceiling. With only a shell, Vintage uses the bounds of downward-facing ceiling meshes. Split irregular shelters into rectangular bounds for a closer fit.
 
-For a fixture, append a `vintageBox3D(material, position3D, size3D, owner)` mesh to the scene before opening it. Position is the centre and size is in metres. The courtyard uses the centres of its `glow` boxes as lamp positions.
+For a fixture, append a `vintageBox(material, position3D, size3D, owner)` mesh to the scene before opening it. Position is the centre and size is in metres. The courtyard uses the centres of its `glow` boxes as lamp positions.
 
 Vintage draws in true colour and scales the native grid with bilinear filtering. The shorter side stays at 360 pixels. Call `stage.setLook3D({ edges: true })` to darken the foreground pixel at a depth step or a figure’s silhouette to 65% of its colour. Call `stage.setLook3D({ hybridScreen: true })` for sharper scaling and a colour mask. Scanline harmonics fade out when the display has too few pixels to show them. Both switches default to off. Native readback includes weather and edges. Bloom and the screen mask affect only the display.
 
-[Prepare palette textures](../build-3d/README.md#prepare-a-picture) before opening either look.
-Pass the copies as `palette` alongside the original `textures` in `vintageLook3D`.
+[Prepare palette textures](../world-builder/README.md#prepare-a-picture) before opening either look.
+Pass the copies as `palette` alongside the original `textures` in `vintageLook`.
 Call `stage.setLook3D({ textures: 'palette' })` to use the copies or choose `'source'` to return to the originals.
 Vintage lights the selected art in true colour. Lighting and weather can change its colours on screen.
 
@@ -64,12 +64,12 @@ The example builds [the plan](../examples-3d/sectors/public/content/hall.json) i
 ## Inspect a built plan
 
 The [courtyard example](../examples-3d/looks/src/main.ts) exposes
-`vintageInspection3D(options, scene, views, game, subject)` as `globalThis.__automata3D.inspect`.
+`vintageInspection(options, scene, views, game, subject)` as `globalThis.__automata3D.inspect`.
 Pass stage options with a separate canvas, the built scene, and a list of `{ station, settings }` pairs.
 The game factory receives `true` for the background pass. Omit just the figure with owner ID `subject`
 in that pass. Keep the camera fixed and draw the other figures in both passes.
 
-Run `automata inspect --route /looks/` with the [build package](../build-3d/README.md) installed.
+Run `automata inspect --route /looks/` with the [build package](../world-builder/README.md) installed.
 The inspection stage draws at tick zero with seed 7. It shifts the projection right by the requested
 number of native pixels and reads 640 × 360 RGBA, 16-bit owners and linear depth. Counts cover the
 active sun and up to 32 point lights, plus geometry draws and triangles in the colour pass.

@@ -6,7 +6,7 @@ export type Detail3D = {
   budget: { limits: { far: number } }
   impostor: { directions: Vector3D[]; span: number; side: number }
 }
-export function selectDetail3D(model: Detail3D, eye: Vector3D, base: Vector3D, projection?: Projection) {
+export function selectDetail(model: Detail3D, eye: Vector3D, base: Vector3D, projection?: Projection) {
   const { id, size, budget } = model
   const center = { ...base, y: base.y + size[1]! / 2 }
   const distance = projection?.type === 'orthographic' ? projection.height : length3D(subtract3D(eye, center))
@@ -22,7 +22,7 @@ export function cardVertices3D({ side, span }: Detail3D['impostor'], view: numbe
   const quad = [0, 1, 3, 3, 2, 0]
   return new Float32Array(quad.flatMap((index) => vertex(index >> 1, index & 1)))
 }
-export function detailAssets3D({ id }: Detail3D, root: string) {
+export function detailAssets({ id }: Detail3D, root: string) {
   return ['lod0', 'lod1'].map((name) => ({
     kind: 'model3D' as const,
     id: id + '-' + name,
@@ -30,7 +30,7 @@ export function detailAssets3D({ id }: Detail3D, root: string) {
     surface: 'mesh' as const,
   }))
 }
-export function boxEdges3D(size: number[], base: Vector3D, thickness = 0.025) {
+export function boxEdges(size: number[], base: Vector3D, thickness = 0.025) {
   const edges = []
   for (let axis = 0; axis < 3; axis++)
     for (const a of [-1, 1])

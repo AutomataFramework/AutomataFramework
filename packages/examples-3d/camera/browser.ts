@@ -3,12 +3,12 @@ import { start, testPointerLock } from './start.ts'
 import { test, expect, type Page, type TestInfo } from '@playwright/test'
 import { join } from 'node:path'
 import { buildCamera, buildOrbit } from '../../../scripts/preview.ts'
-import type { Targets3D } from '@automataframework/3d'
+import type { Targets } from '@automataframework/3d'
 type Browser = typeof globalThis & {
   button: number
   __automata3D: {
     rendererName3D(): string
-    read(when?: () => boolean): Promise<Targets3D>
+    read(when?: () => boolean): Promise<Targets>
     camera: { yaw: number; length?: number; arm?: { value: number }; fades: Record<string, number> }
     position3D: { x: number; z: number }
   }

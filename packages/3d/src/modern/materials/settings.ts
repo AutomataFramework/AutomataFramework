@@ -1,20 +1,13 @@
 import { materialOffset, lightingMode } from '../../shaders/modern/lighting/layout.ts'
-import type { ClothBinding3D, SplatLod3D } from '../../figure-draw/render/shared.ts'
+import type { ClothBinding, SplatLod3D } from '../../figure-draw/render/shared.ts'
 import type { Vector3D } from '@automataframework/core'
-import type { Material3D } from './names.ts'
+import type { Material } from './names.ts'
 import { tile } from './tiles.ts'
 import type { FrameEffects3D } from '../post/frame.ts'
-import type {
-  BuiltMesh3D,
-  ContactPool3D,
-  FigureBatch3D,
-  LightField3D,
-  TextureSource3D,
-  LookSettings3D,
-} from '../../index.ts'
+import type { BuiltMesh, ContactPool, FigureBatch, LightField, TextureSource, LookSettings } from '../../index.ts'
 import { directionalEnergy3D } from '../../materials/energy.ts'
 import { uniforms3D } from '../pbr/vertices.ts'
-export type PointLight3D = {
+export type PointLight = {
   position3D: Vector3D
   colour: number[]
   lumens: number
@@ -22,14 +15,14 @@ export type PointLight3D = {
   lamp?: 'exterior' | 'interior'
   shadow?: boolean
 }
-export type ModernSettings3D = FrameEffects3D &
-  Partial<Pick<LookSettings3D, 'textureFilter' | 'gridLines' | 'passes'>> & {
+export type ModernSettings = FrameEffects3D &
+  Partial<Pick<LookSettings, 'textureFilter' | 'gridLines' | 'passes'>> & {
     resolutionScale?: number | 'dynamic'
     shadowCascades?: number | 'tier'
-    contactPools?: readonly ContactPool3D[]
+    contactPools?: readonly ContactPool[]
     splatSky?: number
-    modelTextures?: Readonly<Record<number, TextureSource3D>>
-    points?: PointLight3D[]
+    modelTextures?: Readonly<Record<number, TextureSource>>
+    points?: PointLight[]
     bindProbes?: (root: Vector3D, data: Float32Array) => void
     /** Feed measured rendering times back into resolution. Omit for manual frameTime samples. */
     adaptive?: boolean
@@ -39,18 +32,18 @@ export type ModernSettings3D = FrameEffects3D &
     ultra?: boolean
     fallback?: () => void
     log?: (step: string) => void
-    lightField?: LightField3D
-    lightmap?: TextureSource3D
-    bakedMeshes?: ReadonlyMap<BuiltMesh3D, TextureSource3D> | undefined
-    materials?: Record<string, Partial<Material3D>>
-    cloth?: ((batch: FigureBatch3D) => ClothBinding3D | undefined) | undefined
+    lightField?: LightField
+    lightmap?: TextureSource
+    bakedMeshes?: ReadonlyMap<BuiltMesh, TextureSource> | undefined
+    materials?: Record<string, Partial<Material>>
+    cloth?: ((batch: FigureBatch) => ClothBinding | undefined) | undefined
     splatLod: SplatLod3D
   }
-export type { Material3D } from './names.ts'
-function preset(albedo: number[], roughness: number, metallic = 0, normalStrength = 0.3, emissive = 0): Material3D {
+export type { Material } from './names.ts'
+function preset(albedo: number[], roughness: number, metallic = 0, normalStrength = 0.3, emissive = 0): Material {
   return { albedo, roughness, metallic, normalStrength, emissive }
 }
-export const modernMaterials3D = {
+export const modernMaterials = {
   brick: tile('brick', preset([0.55, 0.29, 0.21], 0.88, 0, 0.85)),
   plaster: tile('plaster', preset([0.84, 0.74, 0.58], 0.78)),
   cobble: tile('cobble', preset([0.32, 0.3, 0.27], 0.76, 0, 0.86)),
@@ -62,11 +55,11 @@ export const modernMaterials3D = {
   stone: tile('stone', preset([0.43, 0.42, 0.38], 0.85)),
   glow: preset([1, 0.62, 0.21], 0.4, 0, 0, 1.15),
 }
-export function modernMaterial3D(mesh: BuiltMesh3D, settings: ModernSettings3D) {
+export function modernMaterial(mesh: BuiltMesh, settings: ModernSettings) {
   const name = mesh.material ?? 'stone'
-  const base = Object.hasOwn(modernMaterials3D, name)
-    ? modernMaterials3D[name as keyof typeof modernMaterials3D]
-    : preset(modernMaterials3D.stone.albedo, 0.85)
+  const base = Object.hasOwn(modernMaterials, name)
+    ? modernMaterials[name as keyof typeof modernMaterials]
+    : preset(modernMaterials.stone.albedo, 0.85)
   return {
     ...weathered(base, mesh.condition),
     ...settings.materials?.[name],
@@ -74,19 +67,16 @@ export function modernMaterial3D(mesh: BuiltMesh3D, settings: ModernSettings3D) 
   }
 }
 
-export function weathered(base: Material3D, condition: BuiltMesh3D['condition']) {
+export function weathered(base: Material, condition: BuiltMesh['condition']) {
   const wear = { pristine: 0, weathered: 0.09, worn: 0.2 }[condition ?? 'pristine']
   return { ...base, roughness: Math.min(1, base.roughness + wear), normalStrength: base.normalStrength + wear }
 }
 
 const energy = Symbol('surface energy')
-export function surfaceData3D(
-  mesh: BuiltMesh3D,
-  settings: ModernSettings3D & { [energy]?: Map<number, Float32Array> },
-) {
-  return packPhysical(modernMaterial3D(mesh, settings), (settings[energy] ??= new Map()))
+export function surfaceData(mesh: BuiltMesh, settings: ModernSettings & { [energy]?: Map<number, Float32Array> }) {
+  return packPhysical(modernMaterial(mesh, settings), (settings[energy] ??= new Map()))
 }
-export function packPhysical(material: Material3D, tables = new Map<number, Float32Array>()) {
+export function packPhysical(material: Material, tables = new Map<number, Float32Array>()) {
   const data = uniforms3D()
   const table = tables.get(material.roughness) ?? directionalEnergy3D(material.roughness)
   tables.set(material.roughness, table)
@@ -105,15 +95,15 @@ export function packPhysical(material: Material3D, tables = new Map<number, Floa
   return { material, data }
 }
 
-export function lantern3D(
-  position3D: PointLight3D['position3D'],
+export function lantern(
+  position3D: PointLight['position3D'],
   lamp: 'exterior' | 'interior',
   lumens: number,
   range: number,
   colour = [1, 0.61, 0.24],
-): PointLight3D {
+): PointLight {
   return { position3D, lamp, lumens, range, colour }
 }
-export function contactPool3D(position3D: PointLight3D['position3D'], radius = 0.56, strength = 0.61, aspect = 1.2) {
+export function contactPool(position3D: PointLight['position3D'], radius = 0.56, strength = 0.61, aspect = 1.2) {
   return { position3D, radius, strength, aspect }
 }

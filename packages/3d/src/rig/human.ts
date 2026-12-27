@@ -1,5 +1,5 @@
 /** Joint names used by the garment patterns and the two supplied rigs. */
-export const humanJoints3D = Object.freeze({
+export const humanJoints = Object.freeze({
   hips: 'pelvis',
   spine: 'spine_01',
   chest: 'spine_03',
@@ -22,5 +22,5 @@ export const humanJoints3D = Object.freeze({
   rightFoot: 'foot_r',
   rightToes: 'ball_r',
 })
-export type HumanBone3D = keyof typeof humanJoints3D
-export type BoneMap3D = Readonly<Partial<Record<HumanBone3D, string>>>
+export type HumanBone = keyof typeof humanJoints
+export type BoneMap = Readonly<Partial<Record<HumanBone, string>>>

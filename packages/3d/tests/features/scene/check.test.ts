@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { loadGame } from '@automataframework/core'
 import { cli } from '../../../../tools/tests/lib/tools.ts'
-import { effectCheck3D, sceneCheck3D, sceneKinds3D, resolveScene3D } from '../../../src/scene.ts'
+import { effectCheck, sceneCheck, sceneKinds, resolveScene } from '../../../src/scene.ts'
 import { manifest } from '../../lib/blockout/game.ts'
 import { glb, splatFile } from '../../lib/glb.ts'
 
@@ -119,11 +119,11 @@ for (const [name, body, field, words] of cases) {
         extensions: [
           {
             name: 'stage',
-            kinds: sceneKinds3D,
+            kinds: sceneKinds,
             links: [
               {
-                ...sceneCheck3D,
-                problems: (content) => sceneCheck3D.problems({ ...content, readModelBytes: () => glb() }),
+                ...sceneCheck,
+                problems: (content) => sceneCheck.problems({ ...content, readModelBytes: () => glb() }),
               },
             ],
           },
@@ -133,7 +133,7 @@ for (const [name, body, field, words] of cases) {
     if (loaded.ok) throw new Error('Accepted ' + name)
     expect(loaded.problems).toHaveLength(1)
     expect(loaded.problems[0]?.line).toBe(line)
-    if (name.includes('loop')) expect(() => resolveScene3D(sceneKinds3D.scene3D.schema.parse(data))).toThrow()
+    if (name.includes('loop')) expect(() => resolveScene(sceneKinds.scene3D.schema.parse(data))).toThrow()
   })
 }
 test('3D-46 the package supplies the shape for a valid scene', async () => {
@@ -186,8 +186,8 @@ test('model and effect checks ignore wrong-kind and malformed prefab targets', (
       },
       files: { yard, light },
     }
-    expect(sceneCheck3D.problems({ ...input, readModelBytes: () => glb() })).toEqual([])
-    expect(effectCheck3D.problems(input)).toEqual([])
+    expect(sceneCheck.problems({ ...input, readModelBytes: () => glb() })).toEqual([])
+    expect(effectCheck.problems(input)).toEqual([])
   }
 })
 

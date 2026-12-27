@@ -1,5 +1,5 @@
 import { srgbToLinear, type Renderer } from '@automataframework/core'
-import { drawBox3D, drawSprite3D } from '@automataframework/3d'
+import { drawBox, drawSprite3D } from '@automataframework/3d'
 
 export const at = (x: number, y: number, z: number) => ({ x, y, z })
 const books = ['#883938', '#ac6337', '#326e76', '#783d58', '#4c537a', '#327365', '#b39557'] as const
@@ -40,7 +40,7 @@ function blocks(renderer: Renderer, modern: boolean) {
           .toString(16)
           .padStart(2, '0'),
       )
-    drawBox3D(renderer, { position3D: at(x, y, z), scale3D: at(width, height, depth), color, shading })
+    drawBox(renderer, { position3D: at(x, y, z), scale3D: at(width, height, depth), color, shading })
   }
 }
 

@@ -16,20 +16,20 @@ import {
   type SceneState3D,
   scene3D,
   sceneKind3D,
-  sceneKinds3D,
-  resolveScene3D,
-  openScene3D,
+  sceneKinds,
+  resolveScene,
+  openScene,
   changeObject3D,
-  writeScene3D,
+  writeScene,
 } from '../../../src/scene.ts'
 import { courtyard } from '../../fixtures/scenes/courtyard.ts'
 
 const text = readFileSync(new URL('../../fixtures/scenes/courtyard.json', import.meta.url), 'utf8')
-const json = sceneKinds3D.scene3D.schema.parse(JSON.parse(text))
+const json = sceneKinds.scene3D.schema.parse(JSON.parse(text))
 const start = { seed: 12, players: 1 }
 function game(file: Scene3D): Game<SceneState3D> {
   return {
-    init: () => openScene3D(file),
+    init: () => openScene(file),
     update(state) {
       changeObject3D(state.game, 'east', { position3D: { x: 10 + state.tick, y: 1, z: 4 } })
       return state
@@ -38,15 +38,15 @@ function game(file: Scene3D): Game<SceneState3D> {
 }
 function position(file: Scene3D, id: string, state?: SceneState3D) {
   return Array.from(
-    resolveScene3D(file, state)
+    resolveScene(file, state)
       .objects.find((item) => item.id === id)!
       .world.subarray(12, 15),
   )
 }
 test('3D-38 courtyard bytes, traversal and world matrices', () => {
-  expect(writeScene3D({ ...courtyard, uid: json.uid })).toBe(text)
-  expect(resolveScene3D(courtyard)).toEqual(resolveScene3D(json))
-  expect(resolveScene3D(json).objects.map((item) => item.id)).toEqual([
+  expect(writeScene({ ...courtyard, uid: json.uid })).toBe(text)
+  expect(resolveScene(courtyard)).toEqual(resolveScene(json))
+  expect(resolveScene(json).objects.map((item) => item.id)).toEqual([
     'floor',
     'box',
     'east',
@@ -75,7 +75,7 @@ test('3D-39 a saved parent moves the whole instance', () => {
 test('3D-40 reloading changes both bulbs except the overridden field', () => {
   const file = structuredClone(json)
   Object.assign(file.prefabs!.lamp!.objects[1]!, { model: 'new', position3D: { x: 0, y: 5, z: 0 } })
-  const bulbs = resolveScene3D(file).objects.filter((item) => item.id.endsWith('/bulb'))
+  const bulbs = resolveScene(file).objects.filter((item) => item.id.endsWith('/bulb'))
   expect(bulbs.map((item) => [item.model, item.position3D?.y])).toEqual([
     ['new', 2.2],
     ['new', 5],
@@ -87,15 +87,15 @@ test('nested paths apply inner, outer and saved overrides in order', () => {
     prefabs: { ...json.prefabs, pair: { objects: [json.objects[2]!] } },
     objects: [{ id: 'pair', prefab: 'pair', overrides: { 'east/bulb': { position3D: { x: 0, y: 0, z: 0 } } } }],
   })
-  const loaded = sceneKinds3D.scene3D.schema.parse(JSON.parse(writeScene3D(file)))
+  const loaded = sceneKinds.scene3D.schema.parse(JSON.parse(writeScene(file)))
   expect(position(loaded, 'pair/east/bulb')).toEqual([3, 0, 0])
-  const state = openScene3D(file)
+  const state = openScene(file)
   changeObject3D(state, 'pair/east/bulb', { position3D: { x: 0, y: 9, z: 0 } })
   expect(position(loaded, 'pair/east/bulb', state)).toEqual([3, 9, 0])
 })
 test('3D-42 forward parents retain identity and world transforms', () => {
-  const before = resolveScene3D(json).objects
-  const after = resolveScene3D({ ...json, objects: json.objects.toReversed() }).objects
+  const before = resolveScene(json).objects
+  const after = resolveScene({ ...json, objects: json.objects.toReversed() }).objects
   expect(after[0]?.id).toBe('doorway')
   for (const item of before) expect(after.find((other) => other.id === item.id)).toEqual(item)
 })
@@ -128,7 +128,7 @@ test('the packages beside a game never change the order in which its components 
     { body3D, zone3D },
   ].map((known) => {
     const own = sceneKind3D({ components: known })
-    return writeScene3D(contentValue(own, { ...json, prefabs: {}, objects: [{ id: 'player', components }] }), own)
+    return writeScene(contentValue(own, { ...json, prefabs: {}, objects: [{ id: 'player', components }] }), own)
   })
   expect(written[0]).toBe(written[1]!)
   expect(written[0]!.indexOf('body3D')).toBeLessThan(written[0]!.indexOf('zone3D'))
@@ -145,9 +145,7 @@ test('writing omits local defaults but keeps explicit overrides', () => {
     ...json,
     objects: [{ id: 'lamp', prefab: 'lamp', ...defaults, overrides: { bulb: defaults } }],
   })
-  expect(JSON.parse(writeScene3D(file)).objects).toEqual([
-    { id: 'lamp', prefab: 'lamp', overrides: { bulb: defaults } },
-  ])
+  expect(JSON.parse(writeScene(file)).objects).toEqual([{ id: 'lamp', prefab: 'lamp', overrides: { bulb: defaults } }])
 })
 test('a rotated scaled parent carries a child along its local axis', () => {
   const file = scene3D({

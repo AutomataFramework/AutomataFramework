@@ -1,13 +1,13 @@
-import { type Model3D, readGlb3D, vertices3D } from '../models/model.ts'
+import { type Model, readGlb, vertices3D } from '../models/model.ts'
 import { type OpenStage, type Renderer } from '@automataframework/core'
 import { splatSurface3D } from '../surfaces/splat.ts'
-import type { BatchStore3D, Geometry3D } from '../geometry/batches.ts'
+import type { BatchStore3D, Geometry } from '../geometry/batches.ts'
 import type { meshSurface3D } from '../surfaces/mesh.ts'
-import { readModel3D } from '../models/splats.ts'
+import { readModel } from '../models/splats.ts'
 import { cardVertices3D } from '../built-scene/card.ts'
 import { store } from './models.ts'
 type SurfaceName = 'mesh' | 'splat'
-export type PreparedModel3D = { preferred: SurfaceName; mesh?: Geometry3D[]; splat?: Geometry3D[] }
+export type PreparedModel3D = { preferred: SurfaceName; mesh?: Geometry[]; splat?: Geometry[] }
 export function modelStore3D(renderer: Renderer, backend: BatchStore3D) {
   const models = new Map<string, PreparedModel3D>()
   let white: ReturnType<BatchStore3D['createTexture']> | undefined
@@ -59,10 +59,10 @@ export async function loadModels3D(
     const data = new Uint8Array(bytes)
     const preferred = asset.surface ?? 'mesh'
     const prepared: PreparedModel3D = { preferred }
-    let originalMesh: Model3D | undefined
-    let model = readModel3D(asset, data)
+    let originalMesh: Model | undefined
+    let model = readModel(asset, data)
     if (!model.ok && model.problems[0]?.message === asset.path + ' has no splats in it.') {
-      const mesh = readGlb3D(asset.path, data)
+      const mesh = readGlb(asset.path, data)
       if (figureModels?.has(asset.id)) model = mesh
       else if (mesh.ok) {
         const path = asset.path.replace(/\.glb$/i, '.splat.glb')
@@ -72,7 +72,7 @@ export async function loadModels3D(
           .catch(() => undefined)
         if (baked) {
           originalMesh = mesh.value
-          model = readModel3D({ ...asset, path }, new Uint8Array(baked))
+          model = readModel({ ...asset, path }, new Uint8Array(baked))
         }
       }
     }
@@ -103,7 +103,7 @@ export async function loadModels3D(
         ),
       )
       if (available) {
-        const alternate = readModel3D({ ...asset, surface: other }, data)
+        const alternate = readModel({ ...asset, surface: other }, data)
         // oxlint-disable-next-line no-await-in-loop
         if (alternate.ok) await upload(alternate.value)
       }

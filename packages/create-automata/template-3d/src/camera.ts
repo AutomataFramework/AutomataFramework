@@ -2,13 +2,13 @@ import { gameTick } from '@automataframework/core'
 import type { Simulation } from '@automataframework/core'
 import {
   cameras3D,
-  createShoulderCamera3D,
-  placeFigure3D,
-  pose3D,
-  readLook3D,
-  stepFigures3D,
-  strideLayer3D,
-  updateShoulderCamera3D,
+  createShoulderCamera,
+  placeFigure,
+  pose,
+  readLook,
+  stepFigures,
+  strideLayer,
+  updateShoulderCamera,
 } from '@automataframework/3d/scene'
 import {
   angleOf,
@@ -25,7 +25,7 @@ import { roomQuery } from './room.ts'
 import { previous, yard } from './things.ts'
 
 export const cameraSettings = cameras3D({ shoulder: { boxAcross: 0.15, boxAlong: 0.15, leadSeconds: 0.05 } })
-export const camera = sharedAtom('camera', createShoulderCamera3D(cameraSettings))
+export const camera = sharedAtom('camera', createShoulderCamera(cameraSettings))
 
 /** Stands the figure where the player is, and swings its legs by how far the player walked. */
 export function moveFigure(simulation: Simulation) {
@@ -34,11 +34,11 @@ export function moveFigure(simulation: Simulation) {
   const walked = player.walked + step
   if (step) simulation.shared(yard).setKey('player.walked', walked)
   const halfTurn = angleOf(player.facing3D.x, player.facing3D.z) / 2
-  placeFigure3D(simulation.entities.queryFirst(pose3D)!, {
+  placeFigure(simulation.entities.queryFirst(pose)!, {
     position3D: { ...player.position3D },
     rotation3D: { x: 0, y: sine(halfTurn), z: 0, w: cosine(halfTurn) },
   })
-  stepFigures3D(simulation.entities, () => (step ? [strideLayer3D(walked)] : []))
+  stepFigures(simulation.entities, () => (step ? [strideLayer(walked)] : []))
 }
 
 /** Runs after moveFigure, which still needs the place of the last tick. */
@@ -63,11 +63,11 @@ export function followPlayer(simulation: Simulation) {
     holds: { ...current.holds },
     fades: { ...current.fades },
   }
-  updateShoulderCamera3D(
+  updateShoulderCamera(
     simulation,
     next,
     {
-      look: readLook3D(simulation),
+      look: readLook(simulation),
       recenter: wasPressed(simulation, 'recenter'),
       target: { body: 'player', position3D, velocity3D, facing3D, grounded: true, landed: 0 },
     },

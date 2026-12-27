@@ -68,8 +68,8 @@ const clip = z.strictObject({
   propertyTracks: z.array(track).superRefine(uniqueIds).optional(),
 })
 
-export type PoseFile3D = z.infer<typeof pose>
-export type ClipFile3D = z.infer<typeof clip>
+export type PoseFile = z.infer<typeof pose>
+export type ClipFile = z.infer<typeof clip>
 export const motionKinds3D = {
   animation3D,
   pose3D: kind({ name: 'pose3D', format: 1, path: 'content/{id}.json', schema: pose }),

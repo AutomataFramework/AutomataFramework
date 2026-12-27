@@ -1,10 +1,10 @@
 import { channels } from '../materials/colour.ts'
 import type { InputValue, GpuTexture } from '@automataframework/core/render'
 import { attachment } from '../geometry/attachment.ts'
-import type { Batch3D, TextureSource3D } from '../geometry/batches.ts'
+import type { Batch, TextureSource } from '../geometry/batches.ts'
 import type { Matrix4 } from '../geometry/matrix.ts'
 import type { SpriteCommand } from './sprite.ts'
-import { glow, type Material3D } from '../materials/material.ts'
+import { glow, type Material } from '../materials/material.ts'
 
 type Card = SpriteCommand & { owner: number; tint: Float32Array }
 export type Cards = {
@@ -13,10 +13,10 @@ export type Cards = {
   projection: Matrix4
   orthographic?: boolean
   view: Matrix4
-  images: ReadonlyMap<string, TextureSource3D>
-  atlas: TextureSource3D
-  normal?: TextureSource3D | undefined
-  material?: Material3D | undefined
+  images: ReadonlyMap<string, TextureSource>
+  atlas: TextureSource
+  normal?: TextureSource | undefined
+  material?: Material | undefined
   nearest: boolean
   castsShadow: boolean
   blend: boolean
@@ -24,9 +24,9 @@ export type Cards = {
   order: number
 }
 export const hasSprites = attachment<object, boolean>()
-export const spriteBatch = attachment<Batch3D, Cards>()
+export const spriteBatch = attachment<Batch, Cards>()
 
-export function spriteInputs(cards: Cards, picture: (source: TextureSource3D, nearest: boolean) => InputValue) {
+export function spriteInputs(cards: Cards, picture: (source: TextureSource, nearest: boolean) => InputValue) {
   const { view, normal, nearest, material } = cards
   const emission = material ? (material.physical?.emission ?? glow(material)) : 0
   return {
@@ -39,12 +39,12 @@ export function spriteInputs(cards: Cards, picture: (source: TextureSource3D, ne
   }
 }
 
-export function compareSprites(first?: Batch3D, second?: Batch3D) {
+export function compareSprites(first?: Batch, second?: Batch) {
   const left = first && spriteBatch.get(first)
   const right = second && spriteBatch.get(second)
   return (left?.layer ?? 0) - (right?.layer ?? 0) || (left?.order ?? 0) - (right?.order ?? 0)
 }
-export function joinSprites(previous: Batch3D | undefined, next: Batch3D) {
+export function joinSprites(previous: Batch | undefined, next: Batch) {
   const left = previous && spriteBatch.get(previous)
   const right = spriteBatch.get(next)
   if (

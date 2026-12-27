@@ -61,6 +61,6 @@ export function objectsOf(schemas: Record<string, zod.ZodType>) {
   })
 }
 
-export type SceneObject3D = zod.input<ReturnType<typeof objectsOf>>[number]
-export type SceneChange3D = NonNullable<SceneObject3D['overrides']>[string]
-export type ObjectGroup3D = { objects: SceneObject3D[] }
+export type SceneObject = zod.input<ReturnType<typeof objectsOf>>[number]
+export type SceneChange3D = NonNullable<SceneObject['overrides']>[string]
+export type ObjectGroup3D = { objects: SceneObject[] }

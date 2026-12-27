@@ -1,21 +1,21 @@
 # @automataframework/3d/modern
 
-Use `modernLook3D` for physically based lighting on a [3D stage](README.md).
+Use `modernLook` for physically based lighting on a [3D stage](README.md).
 Open `/modern/` on the preview to compare the same gallery under five moods.
 Press M for Mood, T for Tier, V for Splat and L for Style.
 
 ## Light a built scene
 
-Read the shell and light field from the same [environment build](../build-3d/README.md#baked-light).
+Read the shell and light field from the same [environment build](../world-builder/README.md#baked-light).
 Add the module to your game definition.
 
 ```ts
-import { module3D, readBuiltScene3D, readLightField3D } from '@automataframework/3d'
-import { modernLook3D } from '@automataframework/3d/modern'
+import { module3D, readBuiltScene, readLightField } from '@automataframework/3d'
+import { modernLook } from '@automataframework/3d/modern'
 
-const lightField = readLightField3D(lightBytes)
-const scene = readBuiltScene3D(shellBytes, { light: lightField })
-const modern = modernLook3D({ scene, lightField, film: { exterior: true } })
+const lightField = readLightField(lightBytes)
+const scene = readBuiltScene(shellBytes, { light: lightField })
+const modern = modernLook({ scene, lightField, film: { exterior: true } })
 const modules = [module3D({ looks: [modern] })]
 ```
 
@@ -23,7 +23,7 @@ The adapter matches baked lightmaps to scene meshes by region. Supply `bakedMesh
 mapping. Use `film.exterior` for outdoor exposure. To replace the light field, use the `ready(controls)` callback and await
 `controls.update({ lightField: nextField })` before drawing.
 
-Pass source materials as `materials` and decoded [palette copies](../build-3d/README.md#prepare-a-picture)
+Pass source materials as `materials` and decoded [palette copies](../world-builder/README.md#prepare-a-picture)
 as `palette`, both keyed by material name. Call `stage.setLook3D({ textures: 'palette' })` to replace
 only the colour textures with available copies. Normal maps and other material settings stay in place.
 

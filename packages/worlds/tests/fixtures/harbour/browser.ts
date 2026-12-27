@@ -10,8 +10,8 @@ import {
   createRuleMemory,
   type Manifest,
 } from '@automataframework/core'
-import { addModel3D, drawScene3D, camera3D, clear3D } from '../../../../3d/src/index.ts'
-import { resolveScene3D } from '@automataframework/3d/scene'
+import { addModel, drawScene, camera, clear3D } from '../../../../3d/src/index.ts'
+import { resolveScene } from '@automataframework/3d/scene'
 import { loadPhysics3D, bodyPosition3D } from '@automataframework/physics'
 import { findPlace } from '@automataframework/extensions/maps'
 import { mountMap } from '../../../../shell/tests/fixtures/harbour-map.ts'
@@ -41,12 +41,12 @@ const stage = await fixtureStage(
   pixelArt: false,
   read: async (path) => (await fetch(path)).blob(),
 })
-for (const [id, model] of Object.entries(world.models)) addModel3D(own, id, model)
+for (const [id, model] of Object.entries(world.models)) addModel(own, id, model)
 const seed = { players: 1, seed: 1 }
 async function overlap(front: boolean) {
   const file = structuredClone(world.scene)
   file.objects.find((item) => item.id === 'wall')!.position3D!.z = front ? -1 : -3
-  const scene = resolveScene3D(file)
+  const scene = resolveScene(file)
   for (const item of scene.objects) item.visible = item.id === 'wall' || item.id === 'tree'
   const game = {
     init: () => 0,
@@ -55,13 +55,13 @@ async function overlap(front: boolean) {
     },
     draw() {
       clear3D(fixtureRenderer(own), '#21334a')
-      camera3D(fixtureRenderer(own), {
+      camera(fixtureRenderer(own), {
         position3D: { x: 3, y: 1.6, z: 4 },
         target3D: { x: 3, y: 1.6, z: -2 },
         near: 1,
         far: 12,
       })
-      drawScene3D(fixtureRenderer(own), scene)
+      drawScene(fixtureRenderer(own), scene)
     },
   }
   stage.draw(game, newState(game, seed, own))

@@ -1,11 +1,11 @@
-import { type Model3D, readGlb3D } from '../models/model.ts'
-import { readSplats3D } from '../models/splats.ts'
+import { type Model, readGlb } from '../models/model.ts'
+import { readSplats } from '../models/splats.ts'
 import { binding, deform, ellipsoids, posesFor, rigFor, transforms } from './pose.ts'
-import { compareLayers, type LayerLeak3D } from './report.ts'
+import { compareLayers, type LayerLeak } from './report.ts'
 import { directions, view } from './raster.ts'
 import { radii, type Cloud } from './cover.ts'
 
-function wardrobe(model: Model3D) {
+function wardrobe(model: Model) {
   const { automataLayerMask: mask } = (model.source.extras ?? {}) as { automataLayerMask?: number }
   const parts = model.meshes
     .flatMap((mesh) => {
@@ -38,7 +38,7 @@ function wardrobe(model: Model3D) {
 }
 
 function prepareCloud(bytes: Uint8Array, regions: Map<number, number>, rig: ReturnType<typeof rigFor>) {
-  const result = readSplats3D('splats', bytes)
+  const result = readSplats('splats', bytes)
   if (!result.ok) throw Error(result.problems[0]!.message)
   const model = result.value
   const order = binding(model, rig)
@@ -69,15 +69,15 @@ function prepareCloud(bytes: Uint8Array, regions: Map<number, number>, rig: Retu
 }
 
 /** Compare the visible layers of a dressed GLB and its optional splat bake. */
-export function findLayerLeaks3D(
+export function findLayerLeaks(
   mesh: Uint8Array,
   splats?: Uint8Array,
   options?: { poses?: readonly string[]; width?: number; height?: number },
-): readonly LayerLeak3D[] {
+): readonly LayerLeak[] {
   const { width = 256, height = 512 } = options ?? {}
   if (![width, height].every((value) => Number.isInteger(value) && value >= 3 && value <= 4096))
     throw new RangeError('Use whole picture dimensions from 3 to 4096 pixels.')
-  const result = readGlb3D('mesh', mesh)
+  const result = readGlb('mesh', mesh)
   if (!result.ok) throw Error(result.problems[0]!.message)
   const model = result.value
   const { layers, regions, surfaces } = wardrobe(model)
@@ -85,7 +85,7 @@ export function findLayerLeaks3D(
   const rig = rigFor(model)
   const order = binding(model, rig)
   const prepare = splats && prepareCloud(splats, regions, rig)
-  const leaks: LayerLeak3D[] = []
+  const leaks: LayerLeak[] = []
   for (const pose of options?.poses ?? posesFor(rig)) {
     const matrices = transforms(rig, pose)
     const posed = surfaces.map(({ mesh: part, skin, layer }) => ({

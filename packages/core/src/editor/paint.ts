@@ -1,4 +1,4 @@
-import { add3D, subtract3D, scale3D, cross3D, normalize3D, type Vector3D } from '../numbers/vector-3d.ts'
+import { add3D, subtract3D, scale3D, cross, normalize3D, type Vector3D } from '../numbers/vector-3d.ts'
 import type { Place } from '../view/stage.ts'
 import type { OverlayScene, OverlayTargets, Project } from './types.ts'
 const point = (value: Place): Vector3D => ('z' in value ? value : { ...value, z: 0 })
@@ -73,8 +73,8 @@ export function paintMarks(
         const vertex = { x: index & 1 ? high.x : low.x, y: index & 2 ? high.y : low.y, z: index & 4 ? high.z : low.z }
         const rotation = mark.turn
         if (!rotation) return vertex
-        const twice = scale3D(cross3D(rotation, subtract3D(vertex, centre)), 2)
-        return add3D(vertex, add3D(scale3D(twice, rotation.w), cross3D(rotation, twice)))
+        const twice = scale3D(cross(rotation, subtract3D(vertex, centre)), 2)
+        return add3D(vertex, add3D(scale3D(twice, rotation.w), cross(rotation, twice)))
       }
       for (let index = 0; index < 8; index++)
         for (const bit of [1, 2, 4]) if (!(index & bit)) segment(corner(index), corner(index | bit))
@@ -83,10 +83,8 @@ export function paintMarks(
       const normal = normalize3D(ring ? (mark.facing ?? { x: 0, y: 0, z: 1 }) : point(mark.direction))
       const centre = ring ? point(mark.centre) : add3D(point(mark.tip), scale3D(normal, mark.length))
       const radius = ring ? mark.radius : mark.length * Math.tan(mark.angle / 2)
-      const across = normalize3D(
-        cross3D(normal, Math.abs(normal.y) < 0.9 ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 }),
-      )
-      const up = cross3D(normal, across)
+      const across = normalize3D(cross(normal, Math.abs(normal.y) < 0.9 ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 }))
+      const up = cross(normal, across)
       const edge = (angle: number) =>
         add3D(centre, add3D(scale3D(across, radius * Math.cos(angle)), scale3D(up, radius * Math.sin(angle))))
       for (let index = 0; index < 48; index++) {

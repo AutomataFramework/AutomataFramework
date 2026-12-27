@@ -6,8 +6,8 @@ import { openPage, MissingBrowser } from '../play-commands/open.ts'
 import type { packs } from '../extensions/configuration.ts'
 
 export async function packCommands(cwd: string, pack: (typeof packs)[number]): Promise<Command[]> {
-  const module = await beside<{ commands3D: Command[] }>(cwd, pack.name, pack.entry)
-  return (module?.commands3D ?? []).map(({ name, tool, summary, input, run }) => ({
+  const module = await beside<{ commands: Command[] }>(cwd, pack.name, pack.entry)
+  return (module?.commands ?? []).map(({ name, tool, summary, input, run }) => ({
     name,
     tool,
     summary,

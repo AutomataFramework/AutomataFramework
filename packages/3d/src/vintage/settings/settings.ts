@@ -1,16 +1,16 @@
-import { atmospherePresets3D, type Atmosphere3D } from '../../scene.ts'
-import type { ClothBinding3D, SplatLod3D } from '../../figure-draw/render/shared.ts'
+import { atmospherePresets, type Atmosphere } from '../../scene.ts'
+import type { ClothBinding, SplatLod3D } from '../../figure-draw/render/shared.ts'
 import type { Vector3D } from '@automataframework/core'
-import type { ContactPool3D, FigureBatch3D, LightField3D, TextureSource3D } from '../../index.ts'
+import type { ContactPool, FigureBatch, LightField, TextureSource } from '../../index.ts'
 
-export function nativeGrid3D(width: number, height: number, lines = 360) {
+export function nativeGrid(width: number, height: number, lines = 360) {
   if (!(width > 0 && height > 0 && Number.isFinite(width + height))) throw RangeError('Invalid display size.')
   const scale = lines ? lines / Math.min(width, height) : 1
   return { width: Math.round(width * scale), height: Math.round(height * scale) }
 }
 
-export type { ClothBinding3D }
-export type PointLight3D = {
+export type { ClothBinding }
+export type PointLight = {
   id?: string
   position3D: Vector3D
   radius: number
@@ -19,15 +19,15 @@ export type PointLight3D = {
   cone?: { direction3D: Vector3D; innerCos: number; outerCos: number }
   flicker?: { amplitude: number; rate: number; seed: number }
 }
-export type { ContactPool3D }
-export type Sun3D = {
+export type { ContactPool }
+export type Sun = {
   sunKey: string
   direction3D: Vector3D
   colour: readonly [number, number, number]
   strength: number
   shadowRadius?: number
 }
-export type VintageSettings3D = {
+export type VintageSettings = {
   doors?: () => readonly { min3D: Vector3D; max3D: Vector3D }[]
   sectors?: readonly {
     use: 'interior' | 'roofed' | 'outside'
@@ -39,26 +39,26 @@ export type VintageSettings3D = {
   /** Replace alpha blending of camera fades with ordered coverage in colour, depth and owner. */
   ditherFades?: boolean
   opacity?: (owner: number) => number
-  modelTextures?: Readonly<Record<number, TextureSource3D>>
-  pointLights?: readonly PointLight3D[]
-  contactPools?: readonly ContactPool3D[]
+  modelTextures?: Readonly<Record<number, TextureSource>>
+  pointLights?: readonly PointLight[]
+  contactPools?: readonly ContactPool[]
   shadows?: boolean
-  sun?: Sun3D | undefined
+  sun?: Sun | undefined
   time?: () => number
   lessMotion?: boolean
   gridLines?: number
   lightKey?: string | { from: string; to: string; mix: number }
-  atmosphere: Atmosphere3D
+  atmosphere: Atmosphere
   edges: boolean
   hybridScreen: boolean
   bloom: boolean
   splatLod: SplatLod3D
-  lightField?: LightField3D | undefined
-  textures?: Readonly<Record<string, TextureSource3D>>
-  cloth?: (batch: FigureBatch3D) => ClothBinding3D | undefined
+  lightField?: LightField | undefined
+  textures?: Readonly<Record<string, TextureSource>>
+  cloth?: (batch: FigureBatch) => ClothBinding | undefined
 }
-export const vintageDefaults3D: VintageSettings3D = {
-  atmosphere: atmospherePresets3D['vintage-day']!,
+export const vintageDefaults: VintageSettings = {
+  atmosphere: atmospherePresets['vintage-day']!,
   edges: false,
   hybridScreen: false,
   bloom: true,

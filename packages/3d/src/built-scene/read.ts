@@ -1,7 +1,7 @@
 import { normalize3D } from '@automataframework/core'
 import { z as zod } from 'zod'
 import { container3D, required, ModelError } from '../glb/read.ts'
-import type { BuiltMesh3D, BuiltScene3D } from './types.ts'
+import type { BuiltMesh, BuiltScene } from './types.ts'
 
 const appearance = zod.object({
   name: zod.string().optional(),
@@ -30,11 +30,11 @@ function tangents(positions: Float32Array, uv: Float32Array) {
   return values
 }
 type LightSamples3D = { sky: Uint8Array; bentNormals: Int8Array }
-export function readBuiltScene3D(
+export function readBuiltScene(
   shell: Uint8Array,
   options: { anatomy?: Uint8Array; light?: LightSamples3D } = {},
-): BuiltScene3D {
-  const meshes: BuiltMesh3D[] = []
+): BuiltScene {
+  const meshes: BuiltMesh[] = []
   let offset = 0
   function append(bytes: Uint8Array, isShell: boolean) {
     const { source, accessor } = container3D(bytes)

@@ -3,10 +3,10 @@ import { Discard, Fn, screenUV, textureLoad, textureSize, ivec2, vec2 } from 'th
 import { programGeometry, setInputs, type ShaderSource } from '@automataframework/core/render'
 import { withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
 import { vintageNodes } from '../../../src/vintage/look/nodes.ts'
-import { vintageDefaults3D } from '../../../src/vintage/settings/settings.ts'
+import { vintageDefaults } from '../../../src/vintage/settings/settings.ts'
 import { physicalNodes } from '../../../src/modern/look/nodes.ts'
-import { calibrationBox3D } from '../../../src/modern/pbr/box.ts'
-import { qualityPresets3D } from '../../../src/scene.ts'
+import { calibrationBox } from '../../../src/modern/pbr/box.ts'
+import { qualityPresets } from '../../../src/scene.ts'
 import { createRenderGraph3D } from '../../../src/render-graph/graph.ts'
 import { frame } from './frame.ts'
 
@@ -36,10 +36,10 @@ export function cardFixture(quadCard: ShaderSource, quadState: import('@automata
       const size = forward ? 64 : 32
       renderer.setSize(64, 64, false)
       targets.resize(size, size)
-      const scene = { meshes: [calibrationBox3D({ x: 0, y: 0, z: 0.45 }, 0.5, 'brick', 7)] }
+      const scene = { meshes: [calibrationBox({ x: 0, y: 0, z: 0.45 }, 0.5, 'brick', 7)] }
       const nodes = forward
-        ? physicalNodes(owner, qualityPresets3D.low, { splatLod: vintageDefaults3D.splatLod }, scene)
-        : vintageNodes(owner, { ...vintageDefaults3D }, scene)
+        ? physicalNodes(owner, qualityPresets.low, { splatLod: vintageDefaults.splatLod }, scene)
+        : vintageNodes(owner, { ...vintageDefaults }, scene)
       const graph = createRenderGraph3D(owner, nodes)
       const view = frame(size, size)
       const transform = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]

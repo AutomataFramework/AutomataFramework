@@ -1,5 +1,5 @@
-import { effects3D } from '../../../src/scene.ts'
-export const effects = effects3D({
+import { effects as sceneEffects } from '../../../src/scene.ts'
+export const effects = sceneEffects({
   format: 1,
   id: 'effects',
   kind: 'effects3D',

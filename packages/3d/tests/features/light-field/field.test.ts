@@ -1,9 +1,9 @@
 import { expect, test } from 'bun:test'
-import { irradianceAt3D, type LightField3D } from '../../../src/scene.ts'
+import { irradianceAt, type LightField } from '../../../src/scene.ts'
 
 test('RST-20 a subnormal squared distance samples the probe without overflow', () => {
   const origin = { x: 0, y: 0, z: 0 }
-  const field: LightField3D = {
+  const field: LightField = {
     hash: new Uint8Array(32),
     sunKeys: ['day'],
     positions3D: [origin, { ...origin, x: 1 }],
@@ -13,7 +13,7 @@ test('RST-20 a subnormal squared distance samples the probe without overflow', (
   }
   field.coefficients.set([1, 2, 3])
   const normal = { ...origin, y: 1 }
-  const exact = irradianceAt3D(field, origin, normal)
+  const exact = irradianceAt(field, origin, normal)
   expect(exact.every(Number.isFinite)).toBe(true)
-  expect(irradianceAt3D(field, { ...origin, x: 1e-160 }, normal)).toEqual(exact)
+  expect(irradianceAt(field, { ...origin, x: 1e-160 }, normal)).toEqual(exact)
 })

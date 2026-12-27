@@ -1,6 +1,6 @@
-import { vintageBox3D } from '../packages/3d/src/vintage/look/box.ts'
+import { vintageBox } from '../packages/3d/src/vintage/look/box.ts'
 import { pack } from '../packages/3d/src/bake-write/write.ts'
-import { writePng } from '../packages/build-3d/src/pictures/png.ts'
+import { writePng } from '../packages/world-builder/src/pictures/png.ts'
 
 export function quayCrate() {
   const positions: number[] = [],
@@ -9,7 +9,7 @@ export function quayCrate() {
   const timber = [0.58, 0.38, 0.21],
     iron = [0.24, 0.31, 0.36]
   function plank(x: number, y: number, z: number, w: number, h: number, d: number, tint = timber, angle = 0) {
-    const box = vintageBox3D('wood', { x: 0, y: 0, z: 0 }, { x: w, y: h, z: d }, 1)
+    const box = vintageBox('wood', { x: 0, y: 0, z: 0 }, { x: w, y: h, z: d }, 1)
     const c = Math.cos(angle),
       s = Math.sin(angle)
     for (let i = 0; i < 36; i++) {

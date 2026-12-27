@@ -1,9 +1,9 @@
 import { ClusteredLighting } from 'three/addons/lighting/ClusteredLighting.js'
 import { Color, PointLight, SpotLight, type Scene } from 'three/webgpu'
-import { lightColour, type Light3D } from '../../materials/light.ts'
-import type { RenderNode3D } from '../types.ts'
+import { lightColour, type Light } from '../../materials/light.ts'
+import type { RenderNode } from '../types.ts'
 
-type Lamp = Extract<Light3D, { type: 'point' | 'spot' }>
+type Lamp = Extract<Light, { type: 'point' | 'spot' }>
 
 export function clusterLamp(lamp: Lamp) {
   const colour = new Color(...lightColour(lamp, 'modern'))
@@ -26,7 +26,7 @@ export function clusteredCandidate(scene: Scene, lamps: readonly Lamp[]) {
   const lighting = new ClusteredLighting(Math.max(1, lamps.length))
   const lights = lamps.map(clusterLamp)
   for (const light of lights) scene.add(light)
-  const node: RenderNode3D = {
+  const node: RenderNode = {
     name: 'light-clusters',
     reads: [],
     writes: ['colour', 'depth'],

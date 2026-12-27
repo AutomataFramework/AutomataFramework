@@ -1,21 +1,21 @@
 import { expect, test } from 'bun:test'
 import type { RenderOwner } from '@automataframework/core/render'
-import { material3D, plainLook3D } from '../../../src/index.ts'
-import { modernLook3D } from '../../../src/modern.ts'
-import { vintageLook3D } from '../../../src/vintage.ts'
+import { material, plainLook } from '../../../src/index.ts'
+import { modernLook } from '../../../src/modern.ts'
+import { vintageLook } from '../../../src/vintage.ts'
 import { definitionOf, type ViewControls } from '../../../src/look-definition/definition.ts'
 import { directionalEnergy3D } from '../../../src/materials/energy.ts'
 import glass from '../../../presets/materials/glass.json' with { type: 'json' }
 import glow from '../../../presets/materials/glow.json' with { type: 'json' }
 import brick from '../../../presets/materials/brick.json' with { type: 'json' }
 
-for (const look of [plainLook3D(), vintageLook3D(), modernLook3D()])
+for (const look of [plainLook(), vintageLook(), modernLook()])
   test(look.name + ' binds stock materials only on an opened owner', async () => {
     const owner = {} as RenderOwner
-    const bind = (file: unknown) => look.material(material3D.schema.parse(file), owner)
+    const bind = (file: unknown) => look.material(material.schema.parse(file), owner)
     expect(() => bind(glass)).toThrow('Open ' + look.name)
     await definitionOf(look)!.load(owner, {} as ViewControls, null)
-    expect(() => look.material(material3D.schema.parse(glass), {} as RenderOwner)).toThrow('Open ' + look.name)
+    expect(() => look.material(material.schema.parse(glass), {} as RenderOwner)).toThrow('Open ' + look.name)
     const physical = look.name === 'modern'
     const pane = bind(glass)
     expect(pane.solid).toBe(physical)

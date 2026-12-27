@@ -14,23 +14,23 @@ import {
   addFloatingCapsule3D,
   bodyPosition3D,
   bodyVelocity3D,
-  capsuleFeet3D,
+  capsuleFeet,
   moveFloatingCapsule3D,
   physicsModule3D,
-  updateFloatingCapsule3D,
+  updateFloatingCapsule,
   worldQuery3D,
   type FloatingCapsule3D,
   type PhysicsEngine3D,
 } from '../../../../physics/src/index.ts'
-import { camera3D, clear3D, drawBox3D, drawCapsule3D } from '../../../src/index.ts'
+import { camera as drawCamera, clear3D, drawBox, drawCapsule } from '../../../src/index.ts'
 import {
   cameras3D,
-  createShoulderCamera3D,
-  moveDirection3D,
-  readLook3D,
-  shoulderShot3D,
-  updateShoulderCamera3D,
-  type ShoulderCamera3D,
+  createShoulderCamera,
+  moveDirection,
+  readLook,
+  shoulderShot,
+  updateShoulderCamera,
+  type ShoulderCamera,
 } from '../../../src/scene.ts'
 
 export const manifest: Manifest = {
@@ -74,7 +74,7 @@ const yard = [
   box('ramp', 0, 0.2, -10, 5, 1, 7, '#f7bc57', 0.2),
   box('deck', 0, 0.9, -16, 5, 1, 5, '#dd8946'),
 ]
-export type YardState = { camera: ShoulderCamera3D; capsule: FloatingCapsule3D }
+export type YardState = { camera: ShoulderCamera; capsule: FloatingCapsule3D }
 export function cameraYard(engine: PhysicsEngine3D, observe?: (fieldOfView: number) => void): Playable<YardState> {
   const definition = defineGame<[], YardState>({
     modules: [physicsModule3D(engine)],
@@ -88,7 +88,7 @@ export function cameraYard(engine: PhysicsEngine3D, observe?: (fieldOfView: numb
           rotation3D,
         )
       return {
-        camera: createShoulderCamera3D(settings),
+        camera: createShoulderCamera(settings),
         capsule: addFloatingCapsule3D(simulation, 'player', { x: 0, y: 1.1, z: 2 }),
       }
     },
@@ -96,12 +96,12 @@ export function cameraYard(engine: PhysicsEngine3D, observe?: (fieldOfView: numb
       const { tick } = simulation.state
       const { camera, capsule } = game
       const [x, y] = stick(simulation, 'move')
-      updateFloatingCapsule3D(simulation, capsule)
+      updateFloatingCapsule(simulation, capsule)
       moveFloatingCapsule3D(
         simulation,
         capsule,
         {
-          direction3D: moveDirection3D({ x, y }, camera.yaw),
+          direction3D: moveDirection({ x, y }, camera.yaw),
           jumpHeld: false,
           jumpPressed: false,
           sprint: isDown(simulation, 'sprint'),
@@ -110,16 +110,16 @@ export function cameraYard(engine: PhysicsEngine3D, observe?: (fieldOfView: numb
       )
       const target = {
         body: capsule.id,
-        position3D: capsuleFeet3D(simulation, capsule),
+        position3D: capsuleFeet(simulation, capsule),
         velocity3D: bodyVelocity3D(simulation, capsule.id),
         facing3D: capsule.facing3D,
         grounded: capsule.grounded,
         landed: capsule.landed?.speed ?? 0,
       }
-      updateShoulderCamera3D(
+      updateShoulderCamera(
         simulation,
         camera,
-        { look: readLook3D(simulation), recenter: wasPressed(simulation, 'recenter'), target },
+        { look: readLook(simulation), recenter: wasPressed(simulation, 'recenter'), target },
         worldQuery3D(simulation),
         tick,
         settings,
@@ -134,12 +134,12 @@ export function cameraYard(engine: PhysicsEngine3D, observe?: (fieldOfView: numb
         game: { camera },
       } = frame
       clear3D(fixtureRenderer(own), '#25344c')
-      const shot = shoulderShot3D(camera, settings, motionLevel(own))
+      const shot = shoulderShot(camera, settings, motionLevel(own))
       observe?.(shot.fieldOfView!)
-      camera3D(fixtureRenderer(own), shot)
+      drawCamera(fixtureRenderer(own), shot)
       for (const { position3D, size3D, rotation3D, color } of yard)
-        drawBox3D(fixtureRenderer(own), { position3D, scale3D: size3D, rotation3D, color })
-      drawCapsule3D(fixtureRenderer(own), {
+        drawBox(fixtureRenderer(own), { position3D, scale3D: size3D, rotation3D, color })
+      drawCapsule(fixtureRenderer(own), {
         position3D: bodyPosition3D(own, 'player'),
         scale3D: { x: 0.6, y: 0.6, z: 0.6 },
         color: '#fff5d4',

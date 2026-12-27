@@ -83,7 +83,7 @@ export const builtins = {
     ),
   ),
   area2D: sceneFields.areaWithSize(size2D),
-  light3D: sceneFields.lightSchema3D,
+  light3D: sceneFields.lightSchema,
 }
 
 type Components = Record<string, ContentKind['schema']>

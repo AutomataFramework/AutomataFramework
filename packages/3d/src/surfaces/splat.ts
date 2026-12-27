@@ -1,14 +1,14 @@
 import { attributes3D } from './skin.ts'
-import type { Skin3D } from '../models/skins.ts'
+import type { Skin } from '../models/skins.ts'
 import type { BatchStore3D, ProgramSource3D } from '../geometry/batches.ts'
-import type { Splats3D } from '../models/splats.ts'
-import { compose3D, multiply3D } from '../geometry/matrix.ts'
-import { type Surface3D, place3D } from './surfaces.ts'
+import type { Splats } from '../models/splats.ts'
+import { compose, multiply } from '../geometry/matrix.ts'
+import { type Surface, place3D } from './surfaces.ts'
 
 // Store the shortest axis first. The other two define its facing in the projected image.
 function instances(points: {
   count: number
-  matrix: Splats3D['matrix']
+  matrix: Splats['matrix']
   positions: ArrayLike<number>
   rotations: ArrayLike<number>
   scales: ArrayLike<number>
@@ -28,7 +28,7 @@ function instances(points: {
     const w = rotations[index * 4 + 3]!
     const magnitude = Math.sqrt(x * x + y * y + z * z + w * w)
     const rotation = magnitude ? { x: x / magnitude, y: y / magnitude, z: z / magnitude, w: w / magnitude } : undefined
-    const axes = multiply3D(matrix, compose3D(vector(positions), rotation, vector(scales)))
+    const axes = multiply(matrix, compose(vector(positions), rotation, vector(scales)))
     const squaredLength = (offset: number) => axes[offset]! ** 2 + axes[offset + 1]! ** 2 + axes[offset + 2]! ** 2
     let shortest = 0
     for (const offset of [4, 8]) if (squaredLength(offset) < squaredLength(shortest) * 0.99999) shortest = offset
@@ -49,20 +49,20 @@ const shaders: ProgramSource3D = { pass: 'splat' }
 export const animatedCloud3D = { pass: 'splat' as const, skinned: true }
 export function splatSurface3D(backend: BatchStore3D) {
   const program = backend.createProgram(shaders)
-  const surface: Surface3D = {
+  const surface: Surface = {
     name: 'splat',
     program,
     prepare: (vertices) => backend.createGeometry({ vertices, program }),
     draw: place3D,
   }
-  function prepareSkin(points: Splats3D, skin: Skin3D['primitives'][number]) {
+  function prepareSkin(points: Splats, skin: Skin['primitives'][number]) {
     return backend.createGeometry({
       vertices: instances(points),
       program: backend.createProgram(animatedCloud3D),
       skin: attributes3D(skin),
     })
   }
-  return { ...surface, prepareSkin, prepareModel: (points: Splats3D) => surface.prepare(instances(points)) }
+  return { ...surface, prepareSkin, prepareModel: (points: Splats) => surface.prepare(instances(points)) }
 }
 
 export function cloudVertices3D(points: {
@@ -79,5 +79,5 @@ export function cloudVertices3D(points: {
   for (let point = 0; point < count; point++)
     for (let channel = 0; channel < 3; channel++)
       colours[point * 3 + channel] = colors[point * channels + channel]! / 255
-  return instances({ positions, rotations, scales, opacity, colours, count, matrix: compose3D({ x: 0, y: 0, z: 0 }) })
+  return instances({ positions, rotations, scales, opacity, colours, count, matrix: compose({ x: 0, y: 0, z: 0 }) })
 }

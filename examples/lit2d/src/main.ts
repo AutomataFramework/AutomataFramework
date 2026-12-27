@@ -10,17 +10,17 @@ import {
   type Renderer,
 } from '@automataframework/core'
 import { module2D, drawSprite2D, drawOnPlane2D, changeObject2D, stage2D, type Scene2D } from '@automataframework/2d'
-import { module3D, render3D } from '@automataframework/3d'
-import { modernLook3D } from '@automataframework/3d/modern'
-import { vintageLook3D } from '@automataframework/3d/vintage'
-import { atmospherePresets3D } from '@automataframework/3d/scene'
+import { module3D, render } from '@automataframework/3d'
+import { modernLook } from '@automataframework/3d/modern'
+import { vintageLook } from '@automataframework/3d/vintage'
+import { atmospherePresets } from '@automataframework/3d/scene'
 import { border, paint, pathLamps } from './art.ts'
 import { bounce } from '../../../packages/3d/examples/bounce.ts'
 
 const query = new URLSearchParams(location.search)
 const effect = query.get('effect')
 const water = effect === 'water'
-const day = atmospherePresets3D['vintage-day']!
+const day = atmospherePresets['vintage-day']!
 const dusk = {
   ...day,
   id: 'dusk',
@@ -140,7 +140,7 @@ async function start() {
         filters: [bounce],
         shaders: water ? [waterShader2D] : [],
       }),
-      module3D({ looks: [modern ? modernLook3D() : vintageLook3D()] }),
+      module3D({ looks: [modern ? modernLook() : vintageLook()] }),
     )
     .systems({ onDraw: [draw] })
     .build({ read: async (path) => new TextEncoder().encode(file(path)) })
@@ -157,7 +157,7 @@ async function start() {
   })
   const simulation = createSimulation(plan, content, { seed: 317, players: 1 })
   const stage = renderer.shared(stage2D)
-  const look = renderer.shared(render3D)
+  const look = renderer.shared(render)
   stage.limitPixelRatio(2)
   look.quality(query.get('quality') === 'low' ? 1 : 2)
   look.setLook3D({ gridLines: 0 })

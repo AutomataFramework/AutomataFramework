@@ -1,34 +1,29 @@
 import {
-  multiplyQuaternions3D,
+  multiplyQuaternions,
   springToward,
   ticksPerSecond,
   type WorldQuery3D,
   type Spring,
 } from '@automataframework/core'
-import { decompose3D, type Rig3D } from '../rig/rig.ts'
+import { decompose3D, type Rig } from '../rig/rig.ts'
 import type { Matrix4 } from '../geometry/matrix.ts'
-import type { LocalPose3D, PoseLayer3D } from '../rig/pose.ts'
+import type { LocalPose, PoseLayer } from '../rig/pose.ts'
 import {
   append,
   inverse,
   vector,
   type Frame,
   type Chain,
-  type PoseSolverSettings3D,
-  type PoseSolverState3D,
-  type PoseIntent3D,
+  type PoseSolverSettings,
+  type PoseSolverState,
+  type PoseIntent,
 } from './pose-intent.ts'
 import { plantFeet } from './feet.ts'
 import { reachArm, gripHand } from './reach.ts'
 import { look } from './look.ts'
-export {
-  createPoseSolver3D,
-  type PoseSolverSettings3D,
-  type PoseSolverState3D,
-  type PoseIntent3D,
-} from './pose-intent.ts'
+export { createPoseSolver, type PoseSolverSettings, type PoseSolverState, type PoseIntent } from './pose-intent.ts'
 
-function landmarks(rig: Rig3D) {
+function landmarks(rig: Rig) {
   const names = new Map(rig.joints.map((joint, index) => [joint.name, index]))
   function limb(side: string, part: string, end: string): Chain | undefined {
     const upper = names.get('upper' + part + side),
@@ -51,7 +46,7 @@ function ease(spring: Spring, on: boolean) {
 function newSpring() {
   return { value: 0, velocity: 0 }
 }
-export function poseFrame(local: LocalPose3D, rig: Rig3D, root: Matrix4) {
+export function poseFrame(local: LocalPose, rig: Rig, root: Matrix4) {
   const parent = (index: number) => rig.joints[index]!.parent
   const rotation = (index: number) => ({ ...vector(local.rotations, index * 4), w: local.rotations[index * 4 + 3]! })
   const world: Frame['world'] = (index) =>
@@ -66,7 +61,7 @@ export function poseFrame(local: LocalPose3D, rig: Rig3D, root: Matrix4) {
   const orientation = (index: number) => decompose3D(world(index))!.rotation3D
   const turn: Frame['turn'] = (index, target, weight) => {
     const from = rotation(index)
-    const to = multiplyQuaternions3D(inverse(orientation(parent(index))), target)
+    const to = multiplyQuaternions(inverse(orientation(parent(index))), target)
     const sign = from.x * to.x + from.y * to.y + from.z * to.z + from.w * to.w < 0 ? -1 : 1
     const values = (['x', 'y', 'z', 'w'] as const).map((key) => from[key] * (1 - weight) + sign * weight * to[key])
     const length = Math.sqrt(values.reduce((sum, value) => sum + value * value, 0))
@@ -77,20 +72,20 @@ export function poseFrame(local: LocalPose3D, rig: Rig3D, root: Matrix4) {
     parent,
     turn,
     bones([upper, lower], change, weight) {
-      const second = multiplyQuaternions3D(change.lower, orientation(lower))
-      turn(upper, multiplyQuaternions3D(change.upper, orientation(upper)), weight)
+      const second = multiplyQuaternions(change.lower, orientation(lower))
+      turn(upper, multiplyQuaternions(change.upper, orientation(upper)), weight)
       turn(lower, second, weight)
     },
   }
 
   return frame
 }
-export function poseSolverLayer3D(
-  intent: PoseIntent3D,
+export function poseSolverLayer(
+  intent: PoseIntent,
   query: WorldQuery3D,
-  state: PoseSolverState3D,
-  settings: PoseSolverSettings3D = {},
-): PoseLayer3D {
+  state: PoseSolverState,
+  settings: PoseSolverSettings = {},
+): PoseLayer {
   return (local, rig, root) => {
     const parts = landmarks(rig)
     const frame = poseFrame(local, rig, root)

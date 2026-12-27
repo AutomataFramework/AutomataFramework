@@ -6,7 +6,7 @@ import { main } from '../packages/art/src/bin.ts'
 import { blownUp } from '../packages/art/tests/features/clean/blown-up.ts'
 import { checkPixelArt } from '../packages/art/src/pixels/index.ts'
 import { decodePng, encodePng } from '../packages/art/src/lib/png.ts'
-import { prepareAsset3D } from '../packages/build-3d/src/index.ts'
+import { prepareAsset } from '../packages/world-builder/src/index.ts'
 import { pixelProblems } from '../packages/tools/src/check-content/check.ts'
 import { cli, templateGame } from '../packages/tools/tests/lib/tools.ts'
 import { gate } from '../packages/tools/src/export/check.ts'
@@ -23,7 +23,7 @@ test('asset prepare and the build gate reject a marked 2,000-colour picture unti
     }
     const prepare = () =>
       Promise.resolve(
-        prepareAsset3D(root, {
+        prepareAsset(root, {
           file: 'intake/item.png',
           id: 'item',
           class: 'decal',
@@ -90,7 +90,7 @@ for (const softEdge of [false, true])
         }
         const finished = await cleanAndCheck()
         expect(
-          await prepareAsset3D(root, {
+          await prepareAsset(root, {
             file: 'intake/hero.png',
             id: 'hero',
             class: 'albedo',
@@ -123,7 +123,7 @@ test('a palette file beside a mark controls check, asset prepare and offline cle
     writeFileSync(file, encodePng(16, 16, rgba))
     writeFileSync(mark, JSON.stringify({ palette: 'ink.json', maxColours: 5, cell: 1 }))
     const prepare = () =>
-      prepareAsset3D(root, {
+      prepareAsset(root, {
         file: 'intake/tile.png',
         id: 'tile',
         class: 'decal',

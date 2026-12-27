@@ -1,14 +1,14 @@
-import { baseColour, glow, type Material3D } from '../../materials/material.ts'
-import type { BuiltMesh3D, TextureSource3D } from '../../index.ts'
-import type { Material3D as Surface } from './names.ts'
+import { baseColour, glow, type Material } from '../../materials/material.ts'
+import type { BuiltMesh, TextureSource } from '../../index.ts'
+import type { Material as Surface } from './names.ts'
 import { packPhysical, weathered } from './settings.ts'
 import { packScene3D } from '../pbr/vertices.ts'
 import { tile } from './tiles.ts'
 
 export function physicalSurface(
-  file: Material3D,
-  mesh: BuiltMesh3D,
-  pictures: Readonly<Record<string, TextureSource3D>> = {},
+  file: Material,
+  mesh: BuiltMesh,
+  pictures: Readonly<Record<string, TextureSource>> = {},
 ) {
   const { physical, metallic, maps } = file
   const roughness = physical?.roughness ?? file.roughness

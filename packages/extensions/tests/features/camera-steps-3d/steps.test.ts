@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { cameraStepParams3D, frameworkStepParams, sequenceSchema } from '../../../src/entries/sequences.ts'
+import { cameraStepParams, frameworkStepParams, sequenceSchema } from '../../../src/entries/sequences.ts'
 
 const position3D = { x: 4, y: 3, z: 6 }
 const target3D = { x: 7, y: 1, z: 0 }
@@ -12,7 +12,7 @@ const examples = {
   'camera.reset': { seconds: 0.8 },
 }
 test('CUT-2 the framework reserves exactly six camera steps', () => {
-  expect(frameworkStepParams).toBe(cameraStepParams3D)
+  expect(frameworkStepParams).toBe(cameraStepParams)
   expect(Object.isFrozen(frameworkStepParams)).toBe(true)
   expect(Object.keys(frameworkStepParams).toSorted()).toEqual(Object.keys(examples).toSorted())
 })

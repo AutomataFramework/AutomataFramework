@@ -12,22 +12,22 @@ import {
   type Vector3D,
   type WorldQuery3D,
 } from '@automataframework/core'
-import { camerasKind3D } from '../../camera-content/settings.ts'
+import { camerasKind } from '../../camera-content/settings.ts'
 import { path3D } from '../../camera-content/path.ts'
 import { cameraState3D } from '../../camera-rig/rig.ts'
 import { progress } from '../../camera-rig/poses.ts'
-import type { ResolvedScene3D } from '../../scene/resolve.ts'
-import { fadeable3D } from '../targets.ts'
-import { cameraSweep3D } from '../collision.ts'
-import { fadeSweep3D } from '../sweep.ts'
-import { wallFade3D } from '../fade.ts'
+import type { ResolvedScene } from '../../scene/resolve.ts'
+import { fadeable as sceneFadeable } from '../targets.ts'
+import { cameraSweep } from '../collision.ts'
+import { fadeSweep } from '../sweep.ts'
+import { wallFade } from '../fade.ts'
 
 export type CameraQuery = (simulation: SimulationView) => WorldQuery3D | null
-export function frameOf(simulation: SimulationView, renderer: Renderer, scene?: ResolvedScene3D, query?: CameraQuery) {
+export function frameOf(simulation: SimulationView, renderer: Renderer, scene?: ResolvedScene, query?: CameraQuery) {
   const { state } = simulation.shared(cameraState3D)
   const rig = state.current
   if (!rig) return
-  const settings = simulation.content(camerasKind3D, rig.id)
+  const settings = simulation.content(camerasKind, rig.id)
   if (
     settings.body !== 'OrbitFollowBody' &&
     settings.body !== 'SplineDollyBody' &&
@@ -67,7 +67,7 @@ export function frameOf(simulation: SimulationView, renderer: Renderer, scene?: 
     volume: camera?.region ? camera : scene?.objects.find((item) => item.id === rig.id),
     query: query?.(simulation) ?? null,
     target,
-    fadeable: scene ? fadeable3D(scene) : [],
+    fadeable: scene ? sceneFadeable(scene) : [],
   }
 }
 export type CameraFrame = NonNullable<ReturnType<typeof frameOf>>
@@ -80,7 +80,7 @@ export function shorten(frame: CameraFrame, eye: Vector3D) {
     settings: { shoulder },
   } = frame
   const pivot = add3D(target.position3D, { x: 0, y: shoulder.headHeight, z: 0 })
-  const result = cameraSweep3D(
+  const result = cameraSweep(
     query,
     pivot,
     eye,
@@ -99,10 +99,10 @@ export function wallOpacity() {
   let walls = { fades: {} as Record<string, number>, holds: {} as Record<string, number> }
   let before = walls
   return (frame: CameraFrame, eye: Vector3D) => {
-    const blockers = fadeSweep3D(frame.query, frame, eye, frame.settings.shoulder)
+    const blockers = fadeSweep(frame.query, frame, eye, frame.settings.shoulder)
     if (tick !== frame.tick) before = walls
     tick = frame.tick
-    walls = wallFade3D(before.fades, blockers, before)
+    walls = wallFade(before.fades, blockers, before)
     return walls.fades
   }
 }

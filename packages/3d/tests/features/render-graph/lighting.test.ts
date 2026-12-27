@@ -1,9 +1,9 @@
 import { expect, test } from 'bun:test'
 import { BufferGeometry, MeshBasicMaterial, type Scene } from 'three/webgpu'
 import type { RenderOwner } from '@automataframework/core/render'
-import { qualityPresets3D } from '../../../src/appearance/passes.ts'
+import { qualityPresets } from '../../../src/appearance/passes.ts'
 import { lightingNodes } from '../../../src/render-graph/modern/lighting.ts'
-import type { NodeContext3D, ScenePass3D } from '../../../src/render-graph/types.ts'
+import type { NodeContext, ScenePass } from '../../../src/render-graph/types.ts'
 import { frame } from './frame.ts'
 
 test('Modern retains unchanged draws but refreshes caster membership and feature choices', () => {
@@ -29,7 +29,7 @@ test('Modern retains unchanged draws but refreshes caster membership and feature
   let casts = true
   const nodes = lightingNodes(
     owner,
-    { ...qualityPresets3D.low, extra: false },
+    { ...qualityPresets.low, extra: false },
     {
       dynamic: true,
       surfaces,
@@ -42,11 +42,11 @@ test('Modern retains unchanged draws but refreshes caster membership and feature
   )
   const scenes = new Map<string, Scene>()
   const context = {
-    scene(pass: ScenePass3D) {
+    scene(pass: ScenePass) {
       scenes.set(pass.name, pass.scene!)
       return {}
     },
-  } as NodeContext3D
+  } as NodeContext
   for (const node of nodes) node.build(context)
   const shadow = scenes.get('shadow-cascade-1')!
   const forward = scenes.get('forward')!

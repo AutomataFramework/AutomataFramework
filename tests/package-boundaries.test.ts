@@ -17,7 +17,7 @@ function violations(file: string, text: string) {
   const look = lookOf(file)
   return references(file, text)
     .filter(({ value: specifier, start }) => {
-      if (name !== 'build-3d' && /^(?:navcat|math)(?:\/|$)/.test(specifier)) return true
+      if (name !== 'world-builder' && /^(?:navcat|math)(?:\/|$)/.test(specifier)) return true
       if (name !== 'physics' && specifier.startsWith('@dimforge/rapier2d')) return true
       if ((name === '2d' || name === '3d') && /^@automataframework\/physics(?:\/|$)/.test(specifier)) return true
       if (name === 'physics' && /^@automataframework\/2d(?:\/|$)/.test(specifier))
@@ -75,7 +75,7 @@ test('neither 3D look can import the other, even for types', () => {
     const target = `../../${other}/look/look.ts`
     expect(violations(file, `import type { Options } from '${target}'`)).toEqual([target])
     expect(violations(file, `export * from '../../${other}.ts'`)).toEqual([`../../${other}.ts`])
-    expect(violations(file, "import type { Light3D } from '../../scene.ts'")).toEqual([])
+    expect(violations(file, "import type { Light } from '../../scene.ts'")).toEqual([])
   }
 })
 
@@ -126,7 +126,7 @@ test('package source uses public entries across package boundaries', () => {
 
 // A bundler may pass `using` through as it is, and older versions of Safari then refuse the whole file.
 test('source that runs in a browser never declares anything with `using`', () => {
-  const nodeOnly = /^(tools|build-3d|create-automata)\//
+  const nodeOnly = /^(tools|world-builder|create-automata)\//
   const found = [...new Bun.Glob('*/src/**/*.{ts,svelte}').scanSync(packages)]
     .map((file) => file.replaceAll('\\', '/'))
     .filter((file) => !nodeOnly.test(file))
@@ -142,8 +142,8 @@ test('K-52 simulation code cannot use the mesh baker or its maths', () => {
 })
 
 test('the public sectors kinds entry has no transitive Node imports', async () => {
-  const entry = Bun.resolveSync('@automataframework/build-3d/kinds', import.meta.dirname)
-  expect(entry).toBe(join(packages, 'build-3d/src/kinds.ts'))
+  const entry = Bun.resolveSync('@automataframework/world-builder/kinds', import.meta.dirname)
+  expect(entry).toBe(join(packages, 'world-builder/src/kinds.ts'))
   const files = new Set([entry])
   for (const file of files) {
     for (const { value: specifier } of references(file, readFileSync(file, 'utf8'))) {
@@ -160,13 +160,13 @@ test('the public sectors kinds entry has no transitive Node imports', async () =
   expect(
     Object.keys(bundle.metafile!.inputs).filter((path) => /node_modules[\\/](navcat|math)[\\/]/.test(path)),
   ).toEqual([])
-  const { sectorsKinds3D, blueprint3D } = await import('@automataframework/build-3d/kinds')
+  const { sectorsKinds, blueprint } = await import('@automataframework/world-builder/kinds')
   const scene = await import('@automataframework/3d/scene')
-  const plan = await import('@automataframework/build-3d/plan')
-  expect(blueprint3D).toBe(scene.blueprint3D)
-  expect(scene.sectorsSchema3D).toBeDefined()
-  expect(sectorsKinds3D.sectors3D).toBe(scene.sectorsSchema3D)
-  expect(plan.sectors3D).toBe(scene.sectors3D)
+  const plan = await import('@automataframework/world-builder/plan')
+  expect(blueprint).toBe(scene.blueprint)
+  expect(scene.sectorsSchema).toBeDefined()
+  expect(sectorsKinds.sectors3D).toBe(scene.sectorsSchema)
+  expect(plan.sectors).toBe(scene.sectors)
 })
 
 for (const look of ['modern', 'vintage']) {
@@ -191,7 +191,7 @@ for (const look of ['modern', 'vintage']) {
 
 test('K-63 the camera adapter, builder and navcat share one exact math version', () => {
   expect(dependencies('3d')['@pmndrs/klipp']).toBe('0.20.1')
-  expect(dependencies('build-3d')).toMatchObject({ navcat: '0.5.0', math: '0.2.0' })
+  expect(dependencies('world-builder')).toMatchObject({ navcat: '0.5.0', math: '0.2.0' })
   const lock = Bun.YAML.parse(readFileSync(join(packages, '../pnpm-lock.yaml'), 'utf8')) as {
     overrides: Record<string, string>
     packages: Record<string, unknown>

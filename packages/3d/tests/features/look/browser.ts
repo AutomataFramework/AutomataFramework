@@ -1,10 +1,10 @@
 import { fixtureStage } from '../../lib/stage.ts'
-import { plainLook3D } from '../../../src/look-definition/definition.ts'
+import { plainLook } from '../../../src/look-definition/definition.ts'
 import { compareLooks } from '../shaders/shaders-page.ts'
 import { type FixtureStage as Stage3D } from '../../lib/stage.ts'
 import { fixtureRenderer } from '../../lib/renderer.ts'
 import { createSimulationHost, newState } from '@automataframework/core'
-import { light3D, drawBox3D } from '../../../src/index.ts'
+import { light, drawBox } from '../../../src/index.ts'
 import { mixed, scene } from '../splat-surface/fixture.ts'
 import { samples } from '../../lib/reference-looks.ts'
 
@@ -17,7 +17,7 @@ async function render(name: string | undefined, front: boolean, width: number, h
   stage?.release()
   const own = createSimulationHost()
   const manifest = { ...mixed('splat'), ...(name ? { look3D: name } : {}) }
-  const open = fixtureStage({ looks: [plainLook3D('test-look')] }, own)
+  const open = fixtureStage({ looks: [plainLook('test-look')] }, own)
   stage = await open({
     manifest,
     parent: document.body,
@@ -31,8 +31,8 @@ async function render(name: string | undefined, front: boolean, width: number, h
     const draw = game.draw
     game.draw = (state) => {
       draw(state)
-      light3D(fixtureRenderer(own), { ambient: 1, sunDirection3D: { x: 0, y: 1, z: 0 } })
-      drawBox3D(fixtureRenderer(own), { position3D: { x: -2, y: 0, z: 0 }, color: '#38c7b9', owner: 98 })
+      light(fixtureRenderer(own), { ambient: 1, sunDirection3D: { x: 0, y: 1, z: 0 } })
+      drawBox(fixtureRenderer(own), { position3D: { x: -2, y: 0, z: 0 }, color: '#38c7b9', owner: 98 })
     }
   }
   stage.draw(game, newState(game, { players: 1, seed: 1 }, own))

@@ -6,7 +6,7 @@ const cubes = Symbol('sky cubes')
 /** Keeps CPU pixels with a look's settings across look switches. Only the active cube owns a GPU texture. */
 export function skyCubes3D(owner: { [cubes]?: Map<string, Cube> }) {
   const skies = (owner[cubes] ??= new Map())
-  return function environment3D(size: number, sun: Sun) {
+  return function environment(size: number, sun: Sun) {
     const key = [size, sun.x, sun.y, sun.z, sun.ambient, sun.power, ...sun.colour].join(',')
     const cube = skies.get(key) ?? generate(size, sun)
     skies.delete(key)

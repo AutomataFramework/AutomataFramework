@@ -15,17 +15,17 @@ import {
 import type { Mesh } from 'three/webgpu'
 import { picture, parameters } from './parameters.ts'
 import { materialLibrary } from './library.ts'
-import { lightColour, physicalSun, type Light3D } from '../materials/light.ts'
-import { baseColour, glow, type Material3D } from '../materials/material.ts'
+import { lightColour, physicalSun, type Light } from '../materials/light.ts'
+import { baseColour, glow, type Material } from '../materials/material.ts'
 import { sunDirection, sunRadiance, materialOpacity, materialLength } from '../shaders/material/slots.ts'
 import { litSurface } from '../shaders/material/surface.ts'
 import { directionalEnergy3D } from '../materials/energy.ts'
 
 type Pictures = Readonly<Record<string, GpuTexture>>
 type Surface = {
-  material: Material3D
+  material: Material
   look: 'vintage' | 'modern'
-  sun: Extract<Light3D, { type: 'sun' }>
+  sun: Extract<Light, { type: 'sun' }>
   eye: Vector3D
   pictures: Pictures
 }
@@ -91,7 +91,7 @@ export function materialBinder(owner: RenderOwner, sources: readonly ShaderSourc
   }
 }
 
-export function materialBinding(material: Material3D, physical: boolean, owner?: RenderOwner) {
+export function materialBinding(material: Material, physical: boolean, owner?: RenderOwner) {
   const custom = material.shader && owner && materialLibrary.get(owner.programs)?.get(material.id)?.custom
   if (custom) {
     const values: number[] = []

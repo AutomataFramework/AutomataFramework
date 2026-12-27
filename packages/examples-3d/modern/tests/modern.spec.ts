@@ -3,9 +3,9 @@ import { test, expect, type Page } from '@playwright/test'
 import { join } from 'node:path'
 import { buildModern } from '../../../../scripts/preview.ts'
 import { paceFrames } from '../../camera/pace.ts'
-import { renderGraph3D, type ModernTier3D } from '../../../3d/src/modern/frame/graph.ts'
-import type { Targets3D } from '@automataframework/3d'
-import type { ModernControls3D } from '@automataframework/3d/modern'
+import { renderGraph, type ModernTier } from '../../../3d/src/modern/frame/graph.ts'
+import type { Targets } from '@automataframework/3d'
+import type { ModernControls } from '@automataframework/3d/modern'
 type Browser = typeof globalThis & {
   forward: string[]
   passes: string[]
@@ -21,8 +21,8 @@ type Browser = typeof globalThis & {
     stage: import('@automataframework/3d').Stage3D
     film: { lessMotion: boolean; time?: number }
     points: { lumens: number }[]
-    look: ModernControls3D
-    read(): Promise<Targets3D>
+    look: ModernControls
+    read(): Promise<Targets>
     renderer(): string
   }
 }
@@ -250,7 +250,7 @@ for (const backend of ['webgl2', 'webgpu'])
     })
     expect(highlights).toBeGreaterThan(135)
     const medium = backend === 'webgpu' && info.project.name === 'computer' ? await bayColours(page) : undefined
-    async function passes(tier: ModernTier3D) {
+    async function passes(tier: ModernTier) {
       const attachments = await page.evaluate(async () => {
         const host = globalThis as Browser
         await new Promise(requestAnimationFrame)
@@ -262,7 +262,7 @@ for (const backend of ['webgl2', 'webgpu'])
           trace: host['__automata3D'].stage.trace3D().map((step) => ({ node: step.node, passes: step.passes })),
         }
       })
-      const graph = renderGraph3D(tier, { fade: false, photo: false })
+      const graph = renderGraph(tier, { fade: false, photo: false })
       const shadows = Array.from({ length: graph.cascades }, (_, index) => 'shadow-cascade-' + (index + 1))
       const local = tier === 'high' ? ['shadow-local-1'] : []
       expect(attachments.trace.map(({ node }) => node).toSorted()).toEqual(

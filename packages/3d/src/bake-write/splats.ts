@@ -1,10 +1,10 @@
 import { outfitSlot, samplePoint, type Border } from '../bake/visibility.ts'
-import { clamp, dot3D, subtract3D, normalize3D } from '@automataframework/core'
-import type { Model3D } from '../models/model.ts'
-import type { Skin3D } from '../models/skins.ts'
+import { clamp, dot, subtract3D, normalize3D } from '@automataframework/core'
+import type { Model } from '../models/model.ts'
+import type { Skin } from '../models/skins.ts'
 import { readPng } from '../bake/read.ts'
 import { eyeTexels, pixel, clothTexel } from '../bake/texels.ts'
-import { authoredRegions, samples, triangles, type BakeOptions3D } from '../bake/sample.ts'
+import { authoredRegions, samples, triangles, type BakeOptions } from '../bake/sample.ts'
 import { ModelError } from '../glb/read.ts'
 
 function rotation(x: number, y: number, z: number) {
@@ -23,13 +23,13 @@ function footprint(border: Border, centre: Point, orientation: number[], size: n
   const [x, y, z, w] = orientation as [number, number, number, number]
   for (const { start, tangent, length: span } of border) {
     const delta = subtract3D(centre, start)
-    const along = dot3D(delta, tangent)
-    const distance = Math.sqrt(clamp(dot3D(delta, delta) - along * along, 0, size * size))
+    const along = dot(delta, tangent)
+    const distance = Math.sqrt(clamp(dot(delta, delta) - along * along, 0, size * size))
     if (distance + overlap >= width) continue
     width = clamp(distance + overlap, minimum, size)
     if (border.length > 1) length = clamp((along < span - along ? along : span - along) + overlap, minimum, length)
-    const horizontal = dot3D(tangent, { x: 1 - 2 * (y * y + z * z), y: 2 * (x * y + w * z), z: 2 * (x * z - w * y) })
-    const vertical = dot3D(tangent, { x: 2 * (x * y - w * z), y: 1 - 2 * (x * x + z * z), z: 2 * (y * z + w * x) })
+    const horizontal = dot(tangent, { x: 1 - 2 * (y * y + z * z), y: 2 * (x * y + w * z), z: 2 * (x * z - w * y) })
+    const vertical = dot(tangent, { x: 2 * (x * y - w * z), y: 1 - 2 * (x * x + z * z), z: 2 * (y * z + w * x) })
     // Half-angle rotation about the normal, with the same sign for either edge direction.
     const magnitude = Math.sqrt(horizontal * horizontal + vertical * vertical)
     const projection = magnitude ? clamp(horizontal / magnitude, -1, 1) : 1
@@ -41,7 +41,7 @@ function footprint(border: Border, centre: Point, orientation: number[], size: n
     scales: [length, width, size / 10],
   }
 }
-export function influence(primitive: Skin3D['primitives'][number], corners: number[], shares: number[]) {
+export function influence(primitive: Skin['primitives'][number], corners: number[], shares: number[]) {
   const sums = new Map<number, number>()
   for (const [index, corner] of corners.entries()) {
     for (let slot = 4 * corner; slot < 4 * corner + 4; slot++) {
@@ -56,7 +56,7 @@ export function influence(primitive: Skin3D['primitives'][number], corners: numb
 }
 const eyeRegion = 8
 const coefficient = 0.28209479177387814
-export function splats(model: Model3D, skin: Skin3D | undefined, options: BakeOptions3D) {
+export function splats(model: Model, skin: Skin | undefined, options: BakeOptions) {
   const { count } = options
   const authored = authoredRegions(model)
   const positions = new Float32Array(count * 3),

@@ -3,7 +3,7 @@ import { lerp } from '../numbers/numbers.ts'
 import { seededRandom } from '../numbers/random.ts'
 import { secondsFromTicks, ticksPerSecond } from '../numbers/timers.ts'
 import type { Vector2D } from '../numbers/vector-2d.ts'
-import { add3D, cross3D, normalize3D, scale3D, type Vector3D } from '../numbers/vector-3d.ts'
+import { add3D, cross, normalize3D, scale3D, type Vector3D } from '../numbers/vector-3d.ts'
 import type { Emitter } from './schema.ts'
 
 export type EmitterTime = { startTick: number; tick: number; tickProgress: number }
@@ -32,8 +32,8 @@ function directions({ direction: [x, y, z], spread }: Emitter, plane: boolean) {
   const largest = Math.max(Math.abs(x), Math.abs(y), Math.abs(z))
   const forward = normalize3D({ x: x / largest, y: y / largest, z: z / largest })
   const reference = Math.abs(forward.z) < 0.9 ? { x: 0, y: 0, z: 1 } : { x: 0, y: 1, z: 0 }
-  const side = normalize3D(cross3D(reference, forward))
-  const up = cross3D(forward, side)
+  const side = normalize3D(cross(reference, forward))
+  const up = cross(forward, side)
   const radians = (spread * Math.PI) / 180
   return (offset: number, turn: number) => {
     if (!spread) return forward

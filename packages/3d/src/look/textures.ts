@@ -1,7 +1,7 @@
-import type { TextureSource3D } from '../geometry/batches.ts'
-type Pictures = Readonly<Record<string, TextureSource3D>>
+import type { TextureSource } from '../geometry/batches.ts'
+type Pictures = Readonly<Record<string, TextureSource>>
 /** Share one selection between Vintage textures and Modern material overrides. */
-export function materialTextures3D({
+export function materialTextures({
   textures,
   source,
   palette,
@@ -16,11 +16,11 @@ export function materialTextures3D({
 }
 
 /** Load the material copies listed by the environment build. */
-export async function loadMaterialPictures3D(read: (path: string) => Promise<Blob>, folder: string) {
+export async function loadMaterialPictures(read: (path: string) => Promise<Blob>, folder: string) {
   const { outputs } = JSON.parse(await (await read(folder + '/manifest.json')).text()) as {
     outputs: { path: string }[]
   }
-  const palette: Record<string, TextureSource3D> = {}
+  const palette: Record<string, TextureSource> = {}
   await Promise.all(
     outputs.map(async ({ path }) => {
       const name = /\/materials\/([^/]+)\.palette\.png$/.exec(path)?.[1]

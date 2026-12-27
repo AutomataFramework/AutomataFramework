@@ -1,20 +1,20 @@
-import { cross3D, length3D, subtract3D, type Vector3D } from '@automataframework/core'
-import { multiply3D, transform3D, type Quaternion3D } from '../geometry/matrix.ts'
-import { twoBone3D } from '../geometry/two-bone.ts'
-import type { Rig3D } from '../rig/rig.ts'
+import { cross, length3D, subtract3D, type Vector3D } from '@automataframework/core'
+import { multiply, transform, type Quaternion } from '../geometry/matrix.ts'
+import { twoBone } from '../geometry/two-bone.ts'
+import type { Rig } from '../rig/rig.ts'
 import { vector, type Frame, type Chain } from './pose-intent.ts'
 
-export function reachArm(frame: Frame, rig: Rig3D, chain: Chain, target: Vector3D, weight: number) {
+export function reachArm(frame: Frame, rig: Rig, chain: Chain, target: Vector3D, weight: number) {
   const [upper, lower, hand] = chain
   const parent = frame.world(rig.joints[upper]!.parent)
   const origin = vector(rig.joints[upper]!.bind)
   const elbow = subtract3D(vector(rig.joints[lower]!.bind), origin)
   const axis = subtract3D(vector(rig.joints[hand]!.bind), origin)
-  const bend = cross3D(cross3D(axis, elbow), axis)
+  const bend = cross(cross(axis, elbow), axis)
   const ancestor = rig.joints[rig.joints[upper]!.parent]
-  const space = ancestor ? multiply3D(parent, ancestor.inverseBind) : parent
-  const pole = transform3D(space, length3D(bend) ? bend : { x: 0, y: -1, z: 0 }, 0)
-  const change = twoBone3D(
+  const space = ancestor ? multiply(parent, ancestor.inverseBind) : parent
+  const pole = transform(space, length3D(bend) ? bend : { x: 0, y: -1, z: 0 }, 0)
+  const change = twoBone(
     vector(frame.world(upper)),
     vector(frame.world(lower)),
     vector(frame.world(hand)),
@@ -23,6 +23,6 @@ export function reachArm(frame: Frame, rig: Rig3D, chain: Chain, target: Vector3
   )
   frame.bones(chain, change, weight)
 }
-export function gripHand(frame: Frame, chain: Chain, turn: Quaternion3D, weight: number) {
+export function gripHand(frame: Frame, chain: Chain, turn: Quaternion, weight: number) {
   frame.turn(chain[2], turn, weight)
 }

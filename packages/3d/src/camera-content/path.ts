@@ -2,7 +2,7 @@ import {
   clamp,
   curveComponent,
   distance3D,
-  dot3D,
+  dot,
   envelope,
   field,
   kind,
@@ -83,14 +83,14 @@ export function pathLength3D(path: Path, at = lastPlace(path)): number {
   })
   return length
 }
-export function nearestOnPath3D(path: Path, point3D: Vector3D): number {
+export function nearestOnPath(path: Path, point3D: Vector3D): number {
   let best = Infinity
   let along = 0
   chords(path, lastPlace(path), (start, end, place, step) => {
     const span = subtract3D(end, start)
     const delta = subtract3D(point3D, start)
-    const squared = dot3D(span, span)
-    const share = squared ? clamp(dot3D(delta, span) / squared, 0, 1) : 0
+    const squared = dot(span, span)
+    const share = squared ? clamp(dot(delta, span) / squared, 0, 1) : 0
     const distance = distance3D(delta, scale3D(span, share))
     if (distance < best) {
       best = distance

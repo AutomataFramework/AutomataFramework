@@ -1,9 +1,9 @@
 import {
-  multiplyQuaternions3D,
+  multiplyQuaternions,
   arcCosine,
   type Spring,
-  cross3D,
-  dot3D,
+  cross,
+  dot,
   clamp,
   cosine,
   length3D,
@@ -14,15 +14,15 @@ import {
   type WorldQuery3D,
 } from '@automataframework/core'
 import { decompose3D } from '../rig/rig.ts'
-import { twoBone3D } from '../geometry/two-bone.ts'
-import type { LocalPose3D } from '../rig/pose.ts'
+import { twoBone } from '../geometry/two-bone.ts'
+import type { LocalPose } from '../rig/pose.ts'
 import {
   vector,
   type Frame,
   type Chain,
-  type PoseIntent3D,
-  type PoseSolverState3D,
-  type PoseSolverSettings3D,
+  type PoseIntent,
+  type PoseSolverState,
+  type PoseSolverSettings,
   type Plant3D,
 } from './pose-intent.ts'
 
@@ -35,11 +35,11 @@ export function plantFeet(
   frame: Frame,
   legs: Chain[],
   hips: number | undefined,
-  local: LocalPose3D,
-  intent: PoseIntent3D,
-  state: PoseSolverState3D,
+  local: LocalPose,
+  intent: PoseIntent,
+  state: PoseSolverState,
   query: WorldQuery3D,
-  settings: PoseSolverSettings3D,
+  settings: PoseSolverSettings,
   ease: (spring: Spring, on: boolean) => number,
 ) {
   const root = frame.world(-1)
@@ -88,9 +88,9 @@ export function plantFeet(
     const x = vector(parent, 0),
       y = vector(parent, 4),
       z = vector(parent, 8)
-    const determinant = dot3D(x, cross3D(y, z))
+    const determinant = dot(x, cross(y, z))
     if (determinant)
-      for (const [axis, row] of [cross3D(y, z), cross3D(z, x), cross3D(x, y)].entries()) {
+      for (const [axis, row] of [cross(y, z), cross(z, x), cross(x, y)].entries()) {
         const offset = hips * 3 + axis
         local.positions[offset] = local.positions[offset]! - (drop * row.y) / determinant
       }
@@ -100,7 +100,7 @@ export function plantFeet(
     const hit = plants[foot]
     if (!hit) continue
     const weight = feet[foot]!.value
-    const change = twoBone3D(
+    const change = twoBone(
       vector(frame.world(upper)),
       vector(frame.world(lower)),
       vector(frame.world(foot)),
@@ -108,6 +108,6 @@ export function plantFeet(
       forward,
     )
     frame.bones(chain, change, weight)
-    frame.turn(foot, multiplyQuaternions3D(tilt(hit.normal3D), decompose3D(root)!.rotation3D), weight)
+    frame.turn(foot, multiplyQuaternions(tilt(hit.normal3D), decompose3D(root)!.rotation3D), weight)
   }
 }

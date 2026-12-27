@@ -10,15 +10,15 @@ import {
 } from '@automataframework/core/render'
 import { withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
 import { createRenderGraph3D, renderView3D } from '../../../src/render-graph/graph.ts'
-import { nativeGrid3D } from '../../../src/vintage/settings/settings.ts'
-import type { RenderNode3D } from '../../../src/render-graph/types.ts'
+import { nativeGrid } from '../../../src/vintage/settings/settings.ts'
+import type { RenderNode } from '../../../src/render-graph/types.ts'
 import { frame } from './frame.ts'
 
 function sweep(owner: RenderOwner) {
   const { targets } = owner
   let count = 0
   for (let short = 300; short <= 3000; short++) {
-    const grid = nativeGrid3D(short * 2, short)
+    const grid = nativeGrid(short * 2, short)
     targets.resize(grid.width, grid.height)
     const graph = createRenderGraph3D(owner, [
       {
@@ -123,7 +123,7 @@ export const scene = (api: Api) =>
     shadow.destroy()
     let builds = 0,
       updates = 0
-    const solid: RenderNode3D = {
+    const solid: RenderNode = {
       name: 'solid',
       reads: [],
       writes: ['colour', 'owner', 'depth'],
@@ -135,7 +135,7 @@ export const scene = (api: Api) =>
         updates++
       },
     }
-    const clear: RenderNode3D = {
+    const clear: RenderNode = {
       name: 'glass',
       reads: [],
       writes: ['colour', 'depth'],
@@ -160,7 +160,7 @@ export const scene = (api: Api) =>
       createRenderGraph3D(owner, [{ ...solid, build: (context) => ({ colour: context.previous('colour') }) }]),
     )
     const lifecycle: string[] = []
-    const compute: RenderNode3D = {
+    const compute: RenderNode = {
       name: 'particles',
       reads: [],
       writes: [],
@@ -173,7 +173,7 @@ export const scene = (api: Api) =>
     const required =
       api === 'webgl2' ? refusal(() => createRenderGraph3D(owner, [{ ...compute, compute: 'required' }])) : ''
     let clock = 0
-    const active: RenderNode3D = {
+    const active: RenderNode = {
       ...solid,
       resize: (_, width, height) => lifecycle.push(`resize ${width}x${height}`),
       shutdown: () => lifecycle.push('shutdown'),

@@ -8,15 +8,7 @@ import {
 } from '@automataframework/core/render'
 import { Mesh, MeshBasicNodeMaterial, PlaneGeometry, Scene, type Node } from 'three/webgpu'
 import { vec4 } from 'three/tsl'
-import {
-  module3D,
-  render3D,
-  plainLook3D,
-  camera3D,
-  drawBox3D,
-  setGlobalUniform3D,
-  type RenderNode3D,
-} from '../../../src/index.ts'
+import { module3D, render, plainLook, camera, drawBox, setGlobalUniform, type RenderNode } from '../../../src/index.ts'
 import { createRenderGraph3D } from '../../../src/render-graph/graph.ts'
 import { frame } from './frame.ts'
 import { manifest } from '../../lib/blockout/game.ts'
@@ -105,38 +97,38 @@ export async function boxes(api: Api) {
   const canvas = document.createElement('canvas')
   const owner = await open(api, canvas)
   let mode = 'boxes'
-  const look = plainLook3D()
+  const look = plainLook()
   const game = defineGame({
     modules: [module3D({ looks: [look], globalUniforms: { sun: 'f32', wind: 'vec3' }, shaders: [ink, light] })],
     start: () => ({}),
     systems: {
       onPrepare: [
         (_, renderer) => {
-          camera3D(renderer, { position3D: { x: 0, y: 0, z: 5 }, target3D: { x: 0, y: 0, z: 0 }, fieldOfView: 90 })
+          camera(renderer, { position3D: { x: 0, y: 0, z: 5 }, target3D: { x: 0, y: 0, z: 0 }, fieldOfView: 90 })
           if (mode === 'boxes') {
-            setGlobalUniform3D(renderer, 'sun', 128 / 255)
+            setGlobalUniform(renderer, 'sun', 128 / 255)
             for (let index = 0; index < 100; index++)
-              drawBox3D(renderer, {
+              drawBox(renderer, {
                 material: 'boxes',
                 position3D: { x: (index % 10) - 4.5, y: 4.5 - Math.floor(index / 10), z: 0 },
                 scale3D: { x: 0.75, y: 0.75, z: 0.01 },
                 ...(index && { instanceUniforms: { tint: [0, index / 128, 1] } }),
               })
-          } else if (mode === 'global') drawBox3D(renderer, { material: 'light-box', position3D: { x: 0, y: 0, z: 0 } })
+          } else if (mode === 'global') drawBox(renderer, { material: 'light-box', position3D: { x: 0, y: 0, z: 0 } })
           else if (mode === 'mask') {
-            drawBox3D(renderer, {
+            drawBox(renderer, {
               material: 'inside',
               position3D: { x: 0, y: 0, z: 1 },
               color: '#00ff00',
               scale3D: { x: 5, y: 5, z: 0.1 },
             })
-            drawBox3D(renderer, {
+            drawBox(renderer, {
               material: 'window',
               position3D: { x: 0, y: 0, z: 0 },
               color: '#ff0000',
               scale3D: { x: 2, y: 2, z: 0.1 },
             })
-          } else drawBox3D(renderer, { position3D: { x: 0, y: 0, z: 0 } })
+          } else drawBox(renderer, { position3D: { x: 0, y: 0, z: 0 } })
         },
       ],
     },
@@ -149,7 +141,7 @@ export async function boxes(api: Api) {
     read: async (path) => new Blob([JSON.stringify(files.find((file) => file.id + '.json' === path))]),
   })
   using simulation = createSimulation(plan, content, { players: 1, seed: 1 })
-  const stage = renderer.shared(render3D)
+  const stage = renderer.shared(render)
   stage.limitPixelRatio(1)
   const capture = async (name: string) => {
     mode = name
@@ -198,7 +190,7 @@ export async function boxes(api: Api) {
   return { ...result, released: stage.gpuBytes3D() }
 }
 
-function square(name: string, size: number, colour: number, stencil?: RenderNode3D['stencil']): RenderNode3D {
+function square(name: string, size: number, colour: number, stencil?: RenderNode['stencil']): RenderNode {
   const material = new MeshBasicNodeMaterial({ color: colour, depthWrite: false })
   const geometry = new PlaneGeometry(size, size)
   const scene = new Scene().add(new Mesh(geometry, material))

@@ -1,15 +1,15 @@
-import { modernLook3D } from '../../../src/modern.ts'
-import { qualityPresets3D } from '../../../src/appearance/passes.ts'
+import { modernLook } from '../../../src/modern.ts'
+import { qualityPresets } from '../../../src/appearance/passes.ts'
 import type { RenderOwner } from '@automataframework/core/render'
 import { test, expect } from 'bun:test'
-import { plainLook3D } from '../../../src/look-definition/definition.ts'
+import { plainLook } from '../../../src/look-definition/definition.ts'
 import { selectLook3D } from '../../../src/stage/pipelines/select.ts'
 import { plainMeshes3D } from '../../../src/surfaces/plain.ts'
 import { batchStore3D } from '../../../src/geometry/batches.ts'
 
 test('only the last requested look is selected with the current quality', () => {
-  const first = plainLook3D('first'),
-    second = plainLook3D('second')
+  const first = plainLook('first'),
+    second = plainLook('second')
   const selection = selectLook3D([first, second], new Map(), 'first')
   selection.setLook3D('second')
   selection.setLook3D('first')
@@ -21,8 +21,8 @@ test('only the last requested look is selected with the current quality', () => 
   expect(selection.pixelRatio('high')).toBe(second.start.passes.high.pixelRatio)
 })
 test('unmatched lighting draws with the first pipeline and leaves the file intact', () => {
-  const modern = { ...plainLook3D(), name: 'studio', lighting: 'physical' as const }
-  const pipelines = selectLook3D([modern, plainLook3D()], new Map(), 'modern')
+  const modern = { ...plainLook(), name: 'studio', lighting: 'physical' as const }
+  const pipelines = selectLook3D([modern, plainLook()], new Map(), 'modern')
   pipelines.setLook3D({ lighting: 'unavailable', atmosphere: 'night', textures: 'palette' })
   expect(pipelines.current()).toBe('studio')
   expect(pipelines.look3D().lighting).toBe('unavailable')
@@ -81,7 +81,7 @@ test('Plain uploads built meshes once, refreshes opacity and releases every buff
 
 test('WebGL2 offers Modern Low even when the Vintage file requests bloom', () => {
   const gpu = { api: 'webgl2' } as RenderOwner['gpu']
-  const selection = selectLook3D([modernLook3D()], new Map(), 'vintage', undefined, gpu)
+  const selection = selectLook3D([modernLook()], new Map(), 'vintage', undefined, gpu)
   expect(selection.current()).toBe('modern')
   expect(selection.look3D().lighting).toBe('retro')
   expect(selection.look3D().passes.low.bloom).toBe(1)
@@ -89,7 +89,7 @@ test('WebGL2 offers Modern Low even when the Vintage file requests bloom', () =>
 })
 
 test('WebGL2 fits every changed program line to A4 and preserves the three sizes', () => {
-  const modern = modernLook3D()
+  const modern = modernLook()
   const gpu = { api: 'webgl2' } as RenderOwner['gpu']
   const selection = selectLook3D([modern], new Map(), 'modern', undefined, gpu)
   expect(selection.qualities()).toEqual(['low'])
@@ -105,12 +105,12 @@ test('WebGL2 fits every changed program line to A4 and preserves the three sizes
     to: false,
     reason: expect.stringContaining('A4'),
   })
-  for (const preset of Object.values(qualityPresets3D)) {
+  for (const preset of Object.values(qualityPresets)) {
     const sizes = { pixelRatio: 1.7, resolutionScale: 0.8, minimumScale: 0.55 }
     const file = { ...preset, ...sizes }
     const fit = modern.fit(gpu, file)
-    expect(fit.passes).toEqual({ ...qualityPresets3D.low, ...sizes })
-    const changes = Object.entries(qualityPresets3D.low).filter(
+    expect(fit.passes).toEqual({ ...qualityPresets.low, ...sizes })
+    const changes = Object.entries(qualityPresets.low).filter(
       ([key, to]) => !Object.hasOwn(sizes, key) && file[key as keyof typeof file] !== to,
     )
     expect(fit.lowered).toEqual(

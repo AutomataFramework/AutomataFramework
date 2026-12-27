@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { newState, serialize, recordPlay, replayPlay, type Play } from '@automataframework/core'
 import type { SavedPhysics3D } from '@automataframework/physics'
-import { environmentSchema3D } from '../../../src/index.ts'
+import { environmentSchema } from '../../../src/index.ts'
 import { inHarbour, start } from '../../fixtures/harbour/game.ts'
 import json from '../../fixtures/harbour/harbour.json' with { type: 'json' }
 
@@ -18,5 +18,5 @@ test('PHY-76 harbour code and JSON share collider bytes and replay hash', async 
   await inHarbour((game, own) => {
     expect((serialize(newState(game, start, own)).physics as SavedPhysics3D).snapshot).toBe(snapshot)
     expect(replayPlay(game, play).same).toBe(true)
-  }, environmentSchema3D.parse(json))
+  }, environmentSchema.parse(json))
 })

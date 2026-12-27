@@ -1,19 +1,19 @@
 import type { ShaderSource } from '@automataframework/core/render'
-import type { ClothBinding3D } from '../../figure-draw/render/shared.ts'
-import type { BuiltMesh3D, BoneRows3D, TextureSource3D } from '../../index.ts'
+import type { ClothBinding } from '../../figure-draw/render/shared.ts'
+import type { BuiltMesh, BoneRows, TextureSource } from '../../index.ts'
 export type Command3D = {
   shader: ShaderSource
-  batch?: import('../../draw/list.ts').Batch3D
+  batch?: import('../../draw/list.ts').Batch
   vertices: Vertices3D
   data: Vertices3D
-  image?: TextureSource3D | undefined
-  cloth?: ClothBinding3D | undefined
+  image?: TextureSource | undefined
+  cloth?: ClothBinding | undefined
   decal?: boolean
-  rows?: BoneRows3D
-  prior?: BoneRows3D
+  rows?: BoneRows
+  prior?: BoneRows
   figure?: boolean
-  normal?: TextureSource3D | undefined
-  atlas?: TextureSource3D | undefined
+  normal?: TextureSource | undefined
+  atlas?: TextureSource | undefined
   blend: boolean
 }
 // 20 vectors of draw data, then the model transform.
@@ -30,7 +30,7 @@ export const sceneVertex = {
   skyOrIrradiance: 13,
 } as const
 
-export function packScene3D(mesh: BuiltMesh3D) {
+export function packScene3D(mesh: BuiltMesh) {
   const vertices = new Float32Array(mesh.sky.length * sceneVertex.stride)
   for (let i = 0; i < mesh.sky.length; i++) {
     const offset = i * sceneVertex.stride

@@ -1,11 +1,11 @@
 import { readContent } from '@automataframework/core'
-import { effectKinds3D, type EffectFile3D } from './schema.ts'
+import { effectKinds, type EffectFile } from './schema.ts'
 
 function rgb(color = '#ffffff') {
   const value = Number.parseInt(color.slice(1), 16)
   return { red: (value >> 16) / 255, green: ((value >> 8) & 255) / 255, blue: (value & 255) / 255 }
 }
-type Lighting = NonNullable<EffectFile3D['lightings']>[string]
+type Lighting = NonNullable<EffectFile['lightings']>[string]
 function lighting(value: Lighting) {
   const direction3D = value.direction3D ?? { x: 0.42, y: 0.82, z: 0.38 }
   if (value.mode === 'retro')
@@ -15,14 +15,14 @@ function lighting(value: Lighting) {
 }
 
 /** Keys are source filenames, so a duplicate can point to both definitions. */
-export function readEffects3D(files: Readonly<Record<string, unknown>>) {
+export function readEffects(files: Readonly<Record<string, unknown>>) {
   const sources = Object.entries(files).map(([path, data]) => {
-    const read = readContent(effectKinds3D.effects3D, data)
+    const read = readContent(effectKinds.effects3D, data)
     if (!read.ok) throw new Error(path + ': ' + read.problems[0]!.message)
     return { path, file: read.value }
   })
   function merge<Entry, Setting>(
-    select: (file: EffectFile3D) => Record<string, Entry> | undefined,
+    select: (file: EffectFile) => Record<string, Entry> | undefined,
     label: string,
     resolve: (value: Entry) => Setting,
   ) {
@@ -90,4 +90,4 @@ export function readEffects3D(files: Readonly<Record<string, unknown>>) {
     ),
   }
 }
-export type EffectSettings3D = ReturnType<typeof readEffects3D>
+export type EffectSettings = ReturnType<typeof readEffects>

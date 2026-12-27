@@ -2,7 +2,7 @@ import type { Vector3D } from '@automataframework/core'
 import { drawTriangles, type Surface, type View } from './raster.ts'
 import { drawSplats, type Cloud } from './cover.ts'
 
-export type LayerLeak3D = {
+export type LayerLeak = {
   readonly pose: string
   readonly direction: string
   readonly inner: string
@@ -140,7 +140,7 @@ export function compareLayers(frame: View, surfaces: Surface[], layers: Layer[],
     for (let j = 1; j < cover.length; j++) if (cover[j]![i]! > cover[dominant]![i]!) dominant = j
     if (cover[dominant]![i]! > 0 && layers[dominant]!.order < rank) splats[i] = outer * layers.length + dominant
   }
-  function collect(picture: Uint32Array, source: LayerLeak3D['source']) {
+  function collect(picture: Uint32Array, source: LayerLeak['source']) {
     return groups(frame, picture, nearest).map(({ pair, pixels, position3D }) => ({
       pixels,
       position3D,

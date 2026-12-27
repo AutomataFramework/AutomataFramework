@@ -1,6 +1,6 @@
-import { shapes3D } from '../draw/shapes.ts'
+import { shapes } from '../draw/shapes.ts'
 
-export type TriangleMesh3D = { positions: ArrayLike<number>; indices: ArrayLike<number> }
+export type TriangleMesh = { positions: ArrayLike<number>; indices: ArrayLike<number> }
 function mesh() {
   const positions: number[] = [],
     indices: number[] = []
@@ -17,24 +17,24 @@ function primitive(data: Float32Array, width: number, height: number, depth: num
   }
   return { positions, indices }
 }
-export function createMeshBox3D(width = 1, height = 1, depth = 1) {
-  return primitive(shapes3D.box(), width, height, depth)
+export function createMeshBox(width = 1, height = 1, depth = 1) {
+  return primitive(shapes.box(), width, height, depth)
 }
-export function createMeshPlane3D(width = 1, depth = 1) {
-  return primitive(shapes3D.plane(), width, 1, depth)
+export function createMeshPlane(width = 1, depth = 1) {
+  return primitive(shapes.plane(), width, 1, depth)
 }
-export function createMeshCapsule3D(radius = 0.5, length = 1) {
-  const data = shapes3D.capsule()
+export function createMeshCapsule(radius = 0.5, length = 1) {
+  const data = shapes.capsule()
   for (let index = 1; index < data.length; index += 6) {
     const sign = Math.sign(data[index]!)
     data[index] = (data[index]! - sign / 2) * 2 * radius + (sign * length) / 2
   }
   return primitive(data, 2 * radius, 1, 2 * radius)
 }
-export function createMeshSphere3D(radius = 0.5) {
-  return createMeshCapsule3D(radius, 0)
+export function createMeshSphere(radius = 0.5) {
+  return createMeshCapsule(radius, 0)
 }
-export function createMeshCylinder3D(radius = 0.5, height = 1, sides = 32) {
+export function createMeshCylinder(radius = 0.5, height = 1, sides = 32) {
   if (!Number.isInteger(sides) || sides < 3) throw RangeError('Give the cylinder at least three sides.')
   const { positions, indices, quad } = mesh()
   positions.push(0, -height / 2, 0, 0, height / 2, 0)
@@ -50,7 +50,7 @@ export function createMeshCylinder3D(radius = 0.5, height = 1, sides = 32) {
   }
   return { positions, indices }
 }
-export function createMeshHeightmap3D(rows: readonly (readonly number[])[], spacing = 1) {
+export function createMeshHeightmap(rows: readonly (readonly number[])[], spacing = 1) {
   const { positions, indices, quad } = mesh()
   const width = rows[0]?.length ?? 0
   if (width < 2 || rows.length < 2) throw RangeError('Give the heightmap at least two rows and columns.')

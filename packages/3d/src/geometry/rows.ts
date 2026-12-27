@@ -1,9 +1,8 @@
-export const jointLimit3D = 128
+export const jointLimit = 128
 /** Each column of a mat3x4 holds one of the top three rows of a skinning matrix. */
-export type BoneRows3D = Float32Array<ArrayBuffer>
-export function boneRows3D(order: readonly number[], matrices: readonly number[], into?: BoneRows3D): BoneRows3D {
-  if (order.length > jointLimit3D)
-    throw new RangeError(`Cannot pack ${order.length} joints into ${jointLimit3D} slots.`)
+export type BoneRows = Float32Array<ArrayBuffer>
+export function boneRows(order: readonly number[], matrices: readonly number[], into?: BoneRows): BoneRows {
+  if (order.length > jointLimit) throw new RangeError(`Cannot pack ${order.length} joints into ${jointLimit} slots.`)
   const rows = into ?? new Float32Array(order.length * 12)
   if (rows.length < order.length * 12) throw new RangeError('The destination cannot hold all bone rows.')
   let offset = 0

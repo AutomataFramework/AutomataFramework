@@ -9,15 +9,15 @@ import { vintageRain } from '../../shaders/vintage/scene/rain.ts'
 import { nativeColour, nativeScreen } from '../../render-graph/geometry/read.ts'
 import { Scene } from 'three/webgpu'
 import { screenPass, setInputs, setOwner, type RenderOwner } from '@automataframework/core/render'
-import { environment3D } from '../settings/grid.ts'
-import type { BuiltScene3D } from '../../draw/list.ts'
+import { environment as sceneEnvironment } from '../settings/grid.ts'
+import type { BuiltScene } from '../../draw/list.ts'
 import { passes3D, prepareSurface3D } from '../figures/order.ts'
 import { screenData3D, gridOffset3D } from '../screen/screen.ts'
 import { environmentFlag, lighting3D, resolution } from '../light/sun.ts'
-import type { VintageSettings3D } from '../settings/settings.ts'
+import type { VintageSettings } from '../settings/settings.ts'
 import { vintageScreen } from '../../shaders/vintage/screen/screen.ts'
 import { screenNode } from '../../render-graph/screen.ts'
-import type { RenderNode3D } from '../../render-graph/types.ts'
+import type { RenderNode } from '../../render-graph/types.ts'
 import { surfaceCache } from '../../render-graph/geometry/surfaces.ts'
 import type { Command3D } from '../scene/scene.ts'
 import { rain3D } from '../scene/rain.ts'
@@ -25,17 +25,13 @@ import { meshPool, batchStencil, stencilMesh, clipTransform } from '../../figure
 
 export const sources = [vintageSprite, vintageScene, vintageDecal, vintageMesh, vintageSplat, vintageRain] as const
 
-export function vintageNodes(
-  owner: RenderOwner,
-  settings: VintageSettings3D,
-  scene: BuiltScene3D | null,
-): RenderNode3D[] {
+export function vintageNodes(owner: RenderOwner, settings: VintageSettings, scene: BuiltScene | null): RenderNode[] {
   const { targets, renderer } = owner
   const { width, height } = targets
   const screenSize = nativeScreen.get(owner) ? targets : renderer.domElement
   const cache = surfaceCache(owner, false)
   const meshes = scene?.meshes ?? []
-  const environment = environment3D(meshes, settings)
+  const environment = sceneEnvironment(meshes, settings)
   const prepare = passes3D(meshes.map(prepareSurface3D), settings)
   const solid = new Scene(),
     clear = new Scene(),
@@ -77,7 +73,7 @@ export function vintageNodes(
       output.destroy()
     }
   })
-  const shadow: RenderNode3D = {
+  const shadow: RenderNode = {
     name: 'shadow',
     reads: [],
     writes: ['shadow'],

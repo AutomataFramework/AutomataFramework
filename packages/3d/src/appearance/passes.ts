@@ -1,8 +1,8 @@
 import { field, type QualityLevel } from '@automataframework/core'
 import { z } from 'zod'
-import type { PassSettings3D } from './types.ts'
+import type { PassSettings } from './types.ts'
 
-function preset(index: number): PassSettings3D {
+function preset(index: number): PassSettings {
   const pick = <const Value>(...values: [Value, Value, Value, Value]) => values[index]!
   return {
     shadowCascades: index + 1,
@@ -27,14 +27,14 @@ function preset(index: number): PassSettings3D {
     minimumScale: index === 3 ? 0.75 : 0.67,
   }
 }
-export const qualityPresets3D: Readonly<Record<QualityLevel, PassSettings3D>> = Object.freeze({
+export const qualityPresets: Readonly<Record<QualityLevel, PassSettings>> = Object.freeze({
   low: Object.freeze(preset(0)),
   medium: Object.freeze(preset(1)),
   high: Object.freeze(preset(2)),
   ultra: Object.freeze(preset(3)),
 })
 
-function level(base: PassSettings3D) {
+function level(base: PassSettings) {
   const count = z.int().nonnegative()
   const share = z.number().positive().max(1)
   return z
@@ -81,9 +81,9 @@ function level(base: PassSettings3D) {
 }
 export const passes = z
   .strictObject({
-    low: level(qualityPresets3D.low),
-    medium: level(qualityPresets3D.medium),
-    high: level(qualityPresets3D.high),
-    ultra: level(qualityPresets3D.ultra),
+    low: level(qualityPresets.low),
+    medium: level(qualityPresets.medium),
+    high: level(qualityPresets.high),
+    ultra: level(qualityPresets.ultra),
   })
-  .default(qualityPresets3D)
+  .default(qualityPresets)

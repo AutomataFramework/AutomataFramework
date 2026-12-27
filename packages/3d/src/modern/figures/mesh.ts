@@ -1,15 +1,15 @@
 import { figureOffset } from '../../shaders/shared/layout.ts'
-import { type Batch3D } from '../../index.ts'
+import { type Batch } from '../../index.ts'
 import { modelColumn } from '../../figure-draw/render/shared.ts'
 import { srgbToLinear, type Vector3D } from '@automataframework/core'
 import { uniforms3D } from '../pbr/vertices.ts'
-import { type ModernSettings3D } from '../materials/settings.ts'
+import { type ModernSettings } from '../materials/settings.ts'
 
 export function figureData3D(
-  batch: Batch3D,
+  batch: Batch,
   projection: Float32Array,
   root: Vector3D,
-  settings: ModernSettings3D,
+  settings: ModernSettings,
   opacity: number,
   bindProbes = settings.bindProbes,
 ) {

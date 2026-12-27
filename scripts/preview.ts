@@ -8,7 +8,7 @@
 //   node scripts/preview.ts comment          writes or updates the comment (GH_TOKEN, GITHUB_REPOSITORY, PR, SHA, LINK)
 //   node scripts/preview.ts body             puts the link atop the pull request's text (GH_TOKEN, GITHUB_REPOSITORY, PR, LINK)
 import { copyFigures } from '../packages/create-automata/template-3d/figure.js'
-import { automataBase3D } from '../packages/base-3d/src/index.ts'
+import { automataBase } from '../packages/base-figures/src/index.ts'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
@@ -54,9 +54,9 @@ const routes = Object.entries({
   'packages/examples-3d/sample-3d/': '/sample-3d/',
   'packages/examples-3d/starter-3d/': '/starter-3d/',
   'packages/sample-3d/': '/sample-3d/',
-  'packages/base-3d/': '/figure/',
-  'packages/characters-3d/': '/figure/',
-  'packages/build-3d/': '/sectors/',
+  'packages/base-figures/': '/figure/',
+  'packages/characters/': '/figure/',
+  'packages/world-builder/': '/sectors/',
   'packages/3d/src/vintage': '/looks/',
   'packages/3d/tests/vintage/': '/looks/',
   'packages/3d/src/modern': '/modern/',
@@ -288,12 +288,12 @@ async function putLinkInBody(): Promise<void> {
 
 const build3DAliases = [
   {
-    find: '@automataframework/build-3d/kinds',
-    replacement: join(import.meta.dirname, '../packages/build-3d/src/kinds.ts'),
+    find: '@automataframework/world-builder/kinds',
+    replacement: join(import.meta.dirname, '../packages/world-builder/src/kinds.ts'),
   },
   {
-    find: '@automataframework/build-3d/plan',
-    replacement: join(import.meta.dirname, '../packages/build-3d/src/plan/schema.ts'),
+    find: '@automataframework/world-builder/plan',
+    replacement: join(import.meta.dirname, '../packages/world-builder/src/plan/schema.ts'),
   },
 ]
 
@@ -317,9 +317,9 @@ export async function buildStarter(
     const { version } = JSON.parse(readFileSync(join(starter, 'package.json'), 'utf8'))
     create(game, join(starter, template), version)
     if (template === 'template-3d') {
-      const { starterRoom, buildEnvironment3D, coarseBakeProfile3D } = await import('./environment-examples.ts')
+      const { starterRoom, buildEnvironment, coarseBakeProfile } = await import('./environment-examples.ts')
       const room = starterRoom(join(starter, '..'))
-      const result = buildEnvironment3D(room, 'room', coarseBakeProfile3D)
+      const result = buildEnvironment(room, 'room', coarseBakeProfile)
       if (!result.ok) throw Error(result.problems[0]!.message)
       cpSync(join(room, 'public/built'), join(game, 'public/built'), { recursive: true })
       copyStarterFigures(join(game, 'public'))
@@ -332,7 +332,7 @@ export async function buildStarter(
 
 /** Preview builds have source packages in place of the starter's installed dependencies. */
 export function copyStarterFigures(folder: string) {
-  copyFigures(folder, automataBase3D, (path: string) => join(import.meta.dirname, '../packages/base-3d', path))
+  copyFigures(folder, automataBase, (path: string) => join(import.meta.dirname, '../packages/base-figures', path))
 }
 
 export const buildPose = (to: string) => buildStudio(to, 'pose')
@@ -413,8 +413,8 @@ async function buildStudio(
     cpSync(join(source, '../figure/public/built'), join(to, 'built'), { recursive: true })
     return
   }
-  for (const { asset, splat } of automataBase3D)
-    for (const path of [asset.path, splat]) cpSync(join(source, '../../base-3d', path), join(to, path))
+  for (const { asset, splat } of automataBase)
+    for (const path of [asset.path, splat]) cpSync(join(source, '../../base-figures', path), join(to, path))
 }
 
 export async function build3D(to: string) {
@@ -433,7 +433,7 @@ export async function build3D(to: string) {
   await buildStarter(join(to, 'starter-3d'), 'template-3d')
 }
 
-export async function buildSample(to: string, bake?: typeof import('../packages/3d/src/bake.ts').bakeModel3D) {
+export async function buildSample(to: string, bake?: typeof import('../packages/3d/src/bake.ts').bakeModel) {
   const { buildGame, oneAtATime } = await import('../packages/shell/tests/lib/test-game.ts')
   const { makeAssets, loadBaker } = await import('../packages/sample-3d/make-assets.ts')
   const root = join(import.meta.dirname, '../packages/sample-3d')

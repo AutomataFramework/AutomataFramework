@@ -1,12 +1,12 @@
 import { readAsset } from '@automataframework/shell'
-import { modernLook3D } from '@automataframework/3d/modern'
-import { contactPool3D, modernMaterials3D } from '@automataframework/3d/modern'
+import { modernLook } from '@automataframework/3d/modern'
+import { contactPool, modernMaterials } from '@automataframework/3d/modern'
 import { lookControls } from '../../pose/src/looks.ts'
 import { azimuth, elevation } from './orbit.ts'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
-import { vintageBox3D, vintageLook3D } from '@automataframework/3d/vintage'
+import { vintageBox, vintageLook } from '@automataframework/3d/vintage'
 import { startGame } from '@automataframework/shell'
 import { extraAssets, stagePlace3D, galleryTools, shortLandscape } from '../../camera/src/stage.ts'
 
@@ -22,21 +22,21 @@ async function start() {
   const root = 'built/public/models/quay/'
   const crate = await (await readAsset(root + 'manifest.json')).json()
   const budget = crate.budget
-  const edges = studio.boxEdges3D(crate.collision.size, feet[1]!)
+  const edges = studio.boxEdges(crate.collision.size, feet[1]!)
   let visible = false,
     level = 0
 
-  const lightField = studio.readLightField3D(await built('light.bin'))
-  const shell = studio.readBuiltScene3D(await built('shell.glb'), { light: lightField })
-  type Fixture = [Parameters<typeof vintageBox3D>[0], number, number, number, number, number, number]
+  const lightField = studio.readLightField(await built('light.bin'))
+  const shell = studio.readBuiltScene(await built('shell.glb'), { light: lightField })
+  type Fixture = [Parameters<typeof vintageBox>[0], number, number, number, number, number, number]
   const boxes: Fixture[] = await (await readAsset('content/fixtures.json')).json()
-  const fixtures = boxes.map(([m, x, y, z, w, h, d], i) => vintageBox3D(m, at(x, y, z), at(w, h, d), 1000 + i))
+  const fixtures = boxes.map(([m, x, y, z, w, h, d], i) => vintageBox(m, at(x, y, z), at(w, h, d), 1000 + i))
   let tick = 0
-  const contactPools = [contactPool3D(feet[0]!), contactPool3D(feet[1]!, 1.34, 0.86, 1)]
+  const contactPools = [contactPool(feet[0]!), contactPool(feet[1]!, 1.34, 0.86, 1)]
   for (const [material, x, , z] of boxes)
-    if (material === 'glow' && z > 4) contactPools.push(contactPool3D(at(x, 0, z), 0.48))
-  const modelTextures = { 60002: modernMaterials3D.wood.texture! }
-  const look = vintageLook3D({
+    if (material === 'glow' && z > 4) contactPools.push(contactPool(at(x, 0, z), 0.48))
+  const modelTextures = { 60002: modernMaterials.wood.texture! }
+  const look = vintageLook({
     modelTextures,
     lightField,
     time: () => core.secondsFromTicks(tick),
@@ -60,8 +60,8 @@ async function start() {
     start(_, simulation) {
       Object.assign(feet[0]!, stagePlace3D(simulation, 'watchman'))
       const world = simulation.entities
-      scene.spawnFigure3D(world, 'watchman-figure', { position3D: feet[0]! })
-      scene.stepFigures3D(world)
+      scene.spawnFigure(world, 'watchman-figure', { position3D: feet[0]! })
+      scene.stepFigures(world)
       return { ...describe(), collision: 'collisionOff' }
     },
     systems: {
@@ -70,7 +70,7 @@ async function start() {
           const state = simulation.state
           controls.toggle(simulation)
           if (core.wasPressed(simulation, 'collision')) select(0)
-          const turns = scene.lookTurns3D(speed, scene.readLook3D(simulation), settings, core.secondsFromTicks(1))
+          const turns = scene.lookTurns(speed, scene.readLook(simulation), settings, core.secondsFromTicks(1))
           for (const turn of Object.values(turns)) {
             yaw += (turn.x * Math.PI) / 180
             pitch = core.clamp(pitch + (turn.y * Math.PI) / 180, -0.47, 0.32)
@@ -88,13 +88,13 @@ async function start() {
           const portrait = innerHeight > innerWidth
           const targetHeight = portrait ? 1.17 : shortLandscape() ? 1.01 : 0.9
           const fieldOfView = portrait && level === 2 ? 42 : 50
-          studio.camera3D(renderer, { position3D, target3D: at(4, targetHeight, 3.7), fieldOfView, near: 0.1, far: 35 })
-          studio.drawFigure3D(renderer, 'watchman-figure', [...simulation.query(scene.pose3D)][0]!.get(scene.pose3D)!, {
+          studio.camera(renderer, { position3D, target3D: at(4, targetHeight, 3.7), fieldOfView, near: 0.1, far: 35 })
+          studio.drawFigure(renderer, 'watchman-figure', [...simulation.query(scene.pose)][0]!.get(scene.pose)!, {
             owner: 60001,
           })
-          const detail = studio.selectDetail3D(crate, position3D, feet[1]!)
-          studio.drawModel3D(renderer, detail.asset, { ...detail, owner: 60002 })
-          if (visible) for (const edge of edges) studio.drawBox3D(renderer, { ...edge, color: '#48ffdc', owner: 60003 })
+          const detail = studio.selectDetail(crate, position3D, feet[1]!)
+          studio.drawModel(renderer, detail.asset, { ...detail, owner: 60002 })
+          if (visible) for (const edge of edges) studio.drawBox(renderer, { ...edge, color: '#48ffdc', owner: 60003 })
         },
       ],
     },
@@ -112,7 +112,7 @@ async function start() {
   }
   function describe() {
     const position3D = eye()
-    const detail = studio.selectDetail3D(crate, position3D, feet[1]!)
+    const detail = studio.selectDetail(crate, position3D, feet[1]!)
     const { level: mesh } = detail
     return { status: level === 2 ? 'far' : mesh, used: budget[mesh], limit: budget.limits[mesh] }
   }
@@ -120,18 +120,18 @@ async function start() {
     ...game,
     modules: [
       ...(game.modules ?? []),
-      extraAssets(studio.detailAssets3D(crate, root)),
+      extraAssets(studio.detailAssets(crate, root)),
       studio.module3D({
         scene: 'stage',
         looks: [
           look,
-          modernLook3D({
+          modernLook({
             scene: { meshes: [...shell.meshes, ...fixtures] },
             lightField,
             contactPools,
             modelTextures,
           }),
-          studio.plainLook3D(),
+          studio.plainLook(),
         ],
       }),
       galleryTools({ yaw: () => yaw, contactPools }, (view) => {

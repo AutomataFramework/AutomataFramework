@@ -13,7 +13,7 @@ export {
   type SequenceStep,
   type Sequence,
 } from '../sequence-content/sequence-actions-schema.ts'
-export { cameraStepParams3D } from '../sequence-content/steps.ts'
+export { cameraStepParams } from '../sequence-content/steps.ts'
 export * from './sequencer.ts'
 export const sequences: Extension = {
   name: 'sequences',

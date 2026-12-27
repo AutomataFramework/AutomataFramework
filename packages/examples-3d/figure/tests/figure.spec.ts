@@ -1,26 +1,26 @@
 import { chromium3DLaunchOptions, limitExtensions, threeExtensions } from '../../../../scripts/chromium-3d.ts'
 import { rearPoses, markLayers } from './rear.ts'
-import { automataBase3D } from '@automataframework/base-3d'
+import { automataBase } from '@automataframework/base-figures'
 import { test, expect, type Page } from '@playwright/test'
-import { bakeModel3D, packGlb3D } from '@automataframework/3d/bake'
-import type { VintageControls3D } from '@automataframework/3d/vintage'
-import type { clothDraw3D } from '@automataframework/characters-3d/draw'
+import { bakeModel, packGlb } from '@automataframework/3d/bake'
+import type { VintageControls } from '@automataframework/3d/vintage'
+import type { clothDraw } from '@automataframework/characters/draw'
 import { mkdtempSync, rmSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { buildFigure } from '../../../../scripts/preview.ts'
-import type { inspection3D, Stage3D } from '@automataframework/3d'
+import type { inspection, Stage3D } from '@automataframework/3d'
 
 type Studio = {
   redraw(): void
   select(surface: 0 | 1): void
-  vintage: VintageControls3D
-  motion: ReturnType<typeof clothDraw3D>
-  pose3D: typeof import('@automataframework/3d/scene').pose3D
+  vintage: VintageControls
+  motion: ReturnType<typeof clothDraw>
+  pose3D: typeof import('@automataframework/3d/scene').pose
   stage: Stage3D & Pick<Awaited<ReturnType<import('@automataframework/core').OpenStage>>, 'draw'>
   yaw(): number
-  inspect: ReturnType<ReturnType<typeof inspection3D>['connect']>
-  modern: import('@automataframework/3d/modern').ModernControls3D
+  inspect: ReturnType<ReturnType<typeof inspection>['connect']>
+  modern: import('@automataframework/3d/modern').ModernControls
 }
 type Browser = typeof globalThis & {
   __automata: {
@@ -45,7 +45,7 @@ test.beforeAll(async () => {
   folder = mkdtempSync(join(tmpdir(), 'figure-'))
   await buildFigure(folder)
   const manifest = JSON.parse(readFileSync(join(folder, 'automata.json'), 'utf8'))
-  for (const { asset, content } of automataBase3D) {
+  for (const { asset, content } of automataBase) {
     expect(manifest.assets).toContainEqual(asset)
     expect(manifest.content).toContainEqual(content)
   }
@@ -60,7 +60,7 @@ test.beforeAll(async () => {
       delete attributes['_CLOTH_WEIGHTS']
       delete attributes['_CLOTH_PARTICLES']
     }
-    const result = bakeModel3D(id, packGlb3D(model, bytes.subarray(end + 8)), { names: rig, ...bake })
+    const result = bakeModel(id, packGlb(model, bytes.subarray(end + 8)), { names: rig, ...bake })
     if (!result.ok) throw Error(result.problems[0]!.message)
     legacy.set('/figure/built/' + id + '.splat.glb', Buffer.from(result.value))
   }
@@ -573,7 +573,7 @@ test('RST-43 both coats hide inner splats in rear and three-quarter jumps', asyn
   await start(page)
   const result = await page.evaluate(
     async (poses) => {
-      const { stage, redraw, select, inspect, pose3D } = (globalThis as Browser)['__automata3D']
+      const { stage, redraw, select, inspect, pose3D: pose } = (globalThis as Browser)['__automata3D']
       inspect.stations('watchman')
       stage.fit(1200, 884)
       stage.look('modern')
@@ -581,7 +581,7 @@ test('RST-43 both coats hide inner splats in rear and three-quarter jumps', asyn
       let angle = 0
       stage.draw = (game, state) => {
         // Install the test pose before the read-only prepare phase, then restore the live actors.
-        const actors = Array.from(state.world.query(pose3D), (entity) => entity.get(pose3D)!)
+        const actors = Array.from(state.world.query(pose), (entity) => entity.get(pose)!)
         const originals = actors.map((actor) => actor.matrices)
         try {
           for (const actor of actors) {

@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 import { rmSync } from 'node:fs'
 import { join } from 'node:path'
 import type { GalleryStage as Stage3D } from '../../camera/src/stage.ts'
-import type { Targets3D } from '@automataframework/3d'
+import type { Targets } from '@automataframework/3d'
 import {
   buildLooks,
   buildSectors,
@@ -98,7 +98,7 @@ for (const backend of ['webgl2', 'webgpu'])
           async ({ example, style }) => {
             const host = globalThis as Browser
             const { stage } = host['__automata3D']
-            const { owner, colour, width, height } = await new Promise<Targets3D>((resolve) => {
+            const { owner, colour, width, height } = await new Promise<Targets>((resolve) => {
               const draw = stage.draw
               stage.draw = (game, state) => {
                 draw(game, state)

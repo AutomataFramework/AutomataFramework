@@ -5,10 +5,10 @@ import { parseSync, Visitor } from 'rolldown/utils'
 
 test('only the glTF constants modules spell out wrap modes and component types', () => {
   const packages = resolve(import.meta.dirname, '../../../..')
-  const definitions = new Set(['3d/src/glb/constants.ts', 'build-3d/src/codecs/gltf.ts'])
+  const definitions = new Set(['3d/src/glb/constants.ts', 'world-builder/src/codecs/gltf.ts'])
   const codes = new Set([33071, 10497, 33648, 5120, 5121, 5122, 5123, 5124, 5125, 5126])
   const violations: string[] = []
-  const sources = new Bun.Glob('{3d,build-3d}/src/**/*.{ts,js,mts,mjs,tsx,jsx}')
+  const sources = new Bun.Glob('{3d,world-builder}/src/**/*.{ts,js,mts,mjs,tsx,jsx}')
   for (const path of sources.scanSync(packages)) {
     const file = path.replaceAll('\\', '/')
     if (definitions.delete(file)) continue

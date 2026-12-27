@@ -1,4 +1,4 @@
-import { cameraAxes, type CameraView3D } from '../../render-graph/geometry/camera.ts'
+import { cameraAxes, type CameraView } from '../../render-graph/geometry/camera.ts'
 import { add3D, scale3D } from '@automataframework/core'
 import {
   lightRows,
@@ -11,11 +11,11 @@ import {
 import { floatsPerRow } from '../../shaders/shared/layout.ts'
 import { packContacts } from '../occlusion/contact.ts'
 import type { Vector3D } from '@automataframework/core'
-import type { ModernSettings3D } from '../materials/settings.ts'
+import type { ModernSettings } from '../materials/settings.ts'
 import { sunlight3D } from '../sky/sky.ts'
 import { cascade3D } from './matrices.ts'
-import type { PassSettings3D } from '../../appearance/types.ts'
-export function lights3D(passes: PassSettings3D, settings: Partial<ModernSettings3D>) {
+import type { PassSettings } from '../../appearance/types.ts'
+export function lights3D(passes: PassSettings, settings: Partial<ModernSettings>) {
   const caps = {
     ...passes,
     contactShadows: true,
@@ -30,7 +30,7 @@ export function lights3D(passes: PassSettings3D, settings: Partial<ModernSetting
   const snapshot = () => settings.sun && { ...settings.sun, direction: { ...settings.sun.direction } }
   let previous = snapshot()
   const sun = sunlight3D(previous)
-  const slots: NonNullable<ModernSettings3D['points']> = []
+  const slots: NonNullable<ModernSettings['points']> = []
   const splits = Array.from({ length: caps.cascades }, (_, i) => passes.shadowReach * 2 ** i)
   // TSL declares a fixed uniform array. Only the active prefix goes into cluster storage.
   const uniform = new Float32Array(lightLength(pointLimit) * floatsPerRow)
@@ -55,7 +55,7 @@ export function lights3D(passes: PassSettings3D, settings: Partial<ModernSetting
   function update(
     eye: Vector3D,
     uploadSky?: (sun: ReturnType<typeof sunlight3D>) => void,
-    camera?: CameraView3D,
+    camera?: CameraView,
     aspect = 1,
   ) {
     const source = settings.sun

@@ -6,8 +6,8 @@ import { fadedObjects } from '../../../src/render-graph/fade.ts'
 import { createSimulationHost } from '@automataframework/core'
 import { unpackDepth, unpackOwner, type RenderOwner } from '@automataframework/core/render'
 import { withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
-import { drawBox3D, drawSprite3D, drawScene3D, type Sprite3D } from '../../../src/index.ts'
-import { compose3D, resolveScene3D, scene3D } from '../../../src/scene.ts'
+import { drawBox, drawSprite3D, drawScene, type Sprite } from '../../../src/index.ts'
+import { compose, resolveScene, scene3D } from '../../../src/scene.ts'
 import { drawing3D } from '../../../src/draw/draw.ts'
 import { batchStore3D } from '../../../src/geometry/batches.ts'
 import { fixtureRenderer } from '../../lib/renderer.ts'
@@ -44,13 +44,13 @@ async function sample(owner: RenderOwner, look: 'low' | 'vintage' | 'medium' | '
   await paint(drawing)
   const { graph, view, width } = scene(owner, look)
   let fade: ReturnType<typeof fadedObjects> | undefined
-  const projection = compose3D({ x: 0, y: 0, z: 0.5 }, undefined, { x: 1, y: 1, z: -0.1 })
+  const projection = compose({ x: 0, y: 0, z: 0.5 }, undefined, { x: 1, y: 1, z: -0.1 })
   const position3D = { x: 0, y: 0, z: 0.4 }
-  function sprite(options: Partial<Sprite3D> = {}, id = 'paint') {
+  function sprite(options: Partial<Sprite> = {}, id = 'paint') {
     drawSprite3D(renderer, id, { position3D, pixelsPerUnit: 1, owner: 513, ...options })
   }
   function wall() {
-    drawBox3D(renderer, {
+    drawBox(renderer, {
       owner: 42,
       position3D: { x: 0, y: 0, z: 0.1 },
       scale3D: { x: 2, y: 2, z: 0.1 },
@@ -101,11 +101,9 @@ async function sample(owner: RenderOwner, look: 'low' | 'vintage' | 'medium' | '
   const dark = await frame(() => sprite({ shading: 'lit', normalMap: 'left' }))
   const blend = await frame(() => {
     wall()
-    drawScene3D(
+    drawScene(
       renderer,
-      resolveScene3D(
-        scene3D({ kind: 'scene3D', format: 2, id: 'hall', sortingLayers: ['rear', 'front'], objects: [] }),
-      ),
+      resolveScene(scene3D({ kind: 'scene3D', format: 2, id: 'hall', sortingLayers: ['rear', 'front'], objects: [] })),
     )
     sprite({ cutout: 0, sortingLayer: 'front', order: 1, frame: 1, castsShadow: true }, 'atlas')
     sprite({ cutout: 0, sortingLayer: 'front', order: 0, castsShadow: true })

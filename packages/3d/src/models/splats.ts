@@ -1,6 +1,6 @@
 import { clamp, type Manifest } from '@automataframework/core'
 import { z } from 'zod'
-import { type Model3D, readPrimitives3D, readGlb3D } from './model.ts'
+import { type Model, readPrimitives3D, readGlb } from './model.ts'
 import { ModelError, required } from '../glb/read.ts'
 import type { Matrix4 } from '../geometry/matrix.ts'
 import { signedByte, unsignedByte, signedShort, unsignedShort, float32, indexFormats } from '../glb/constants.ts'
@@ -11,8 +11,8 @@ const settings = z.object({
   projection: z.literal('perspective').optional(),
   sortingMethod: z.literal('cameraDistance').optional(),
 })
-type Primitive = Model3D['source']['meshes'][number]['primitives'][number]
-function points({ source, accessor }: Omit<Model3D, 'meshes'>, primitive: Primitive, matrix: Matrix4) {
+type Primitive = Model['source']['meshes'][number]['primitives'][number]
+function points({ source, accessor }: Omit<Model, 'meshes'>, primitive: Primitive, matrix: Matrix4) {
   const raw = primitive.extensions?.[extension]
   if (raw === undefined) return
   const parsed = settings.safeParse(raw)
@@ -98,16 +98,16 @@ function points({ source, accessor }: Omit<Model3D, 'meshes'>, primitive: Primit
     ...(cloth && { cloth }),
   }
 }
-export type Splats3D = NonNullable<ReturnType<typeof points>>
-export function readSplats3D(file: string, bytes: Uint8Array) {
-  const result = readPrimitives3D<Splats3D>(file, bytes, 0, points)
+export type Splats = NonNullable<ReturnType<typeof points>>
+export function readSplats(file: string, bytes: Uint8Array) {
+  const result = readPrimitives3D<Splats>(file, bytes, 0, points)
   if (!result.ok) return result
   const { meshes: splats, ...container } = result.value
   return { ok: true as const, value: { ...container, splats } }
 }
-export function readModel3D(asset: Manifest['assets'][number], bytes: Uint8Array) {
+export function readModel(asset: Manifest['assets'][number], bytes: Uint8Array) {
   const splat = (asset.surface ?? 'mesh') === 'splat'
-  const result = splat ? readSplats3D(asset.path, bytes) : readGlb3D(asset.path, bytes)
+  const result = splat ? readSplats(asset.path, bytes) : readGlb(asset.path, bytes)
   if (result.ok) return result
   const problem = result.problems[0]!
   if (problem.message === asset.path + (splat ? ' has no splats in it.' : ' has no triangle mesh.')) {

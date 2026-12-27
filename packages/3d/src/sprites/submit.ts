@@ -1,13 +1,13 @@
 import { batchFloats, figureOffset } from '../shaders/shared/layout.ts'
 import { clamp } from '@automataframework/core'
-import type { Batch3D, TextureSource3D } from '../geometry/batches.ts'
+import type { Batch, TextureSource } from '../geometry/batches.ts'
 import type { Matrix4 } from '../geometry/matrix.ts'
-import { place3D, type DrawLight3D, type Placement3D } from '../surfaces/surfaces.ts'
+import { place3D, type DrawLight, type Placement } from '../surfaces/surfaces.ts'
 import type { Finish } from '../surfaces/finishes.ts'
 import { spriteBatch } from './batch.ts'
 import type { SpriteCommand } from './sprite.ts'
 
-export function spriteDraws(images: Map<string, TextureSource3D>, finishes: Map<string, Finish>) {
+export function spriteDraws(images: Map<string, TextureSource>, finishes: Map<string, Finish>) {
   const vertices = new Float32Array(0)
   function picture(id: string) {
     const image = images.get(id)
@@ -16,11 +16,11 @@ export function spriteDraws(images: Map<string, TextureSource3D>, finishes: Map<
   }
   return (
     shape: SpriteCommand,
-    placement: Placement3D,
+    placement: Placement,
     index: number,
     layers: readonly string[],
     projection: Matrix4,
-    light: DrawLight3D,
+    light: DrawLight,
   ) => {
     const id = shape.picture
     const sprite = {
@@ -38,7 +38,7 @@ export function spriteDraws(images: Map<string, TextureSource3D>, finishes: Map<
     const layer = sprite.sortingLayer ? layers.indexOf(sprite.sortingLayer) : 0
     if (layer < 0) throw Error('Unknown sprite sorting layer "' + sprite.sortingLayer + '".')
     projection = shape.projection ?? projection
-    const batch: Batch3D = { geometry: { vertices }, shading, picture: atlas, uniforms: new Float32Array(batchFloats) }
+    const batch: Batch = { geometry: { vertices }, shading, picture: atlas, uniforms: new Float32Array(batchFloats) }
     if (sprite.material) batch.material = sprite.material
     place3D(batch, { ...sprite, color: sprite.colour ?? '#ffffff' }, projection, light, index + 1)
     const tint = batch.uniforms.slice(figureOffset.tint, figureOffset.owner)

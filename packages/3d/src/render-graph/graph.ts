@@ -7,7 +7,7 @@ import type { RenderOwner, RenderTexture, ShaderNode } from '@automataframework/
 import { missingInputs, orderedNodes } from './order/order.ts'
 import { displayPass } from './raw.ts'
 import { scenePass } from './scene.ts'
-import type { FrameView3D, NodeTrace3D, RenderGraph3D, RenderNode3D, ScenePass3D } from './types.ts'
+import type { FrameView3D, NodeTrace, RenderGraph, RenderNode, ScenePass } from './types.ts'
 
 type Step = (frame: FrameView3D) => void
 type Build = {
@@ -48,7 +48,7 @@ function picture(build: Build, name: string, previous = false) {
   return node
 }
 
-function screen(build: Build, name: string, output: ShaderNode, last: boolean, stencil: RenderNode3D['stencil']): Step {
+function screen(build: Build, name: string, output: ShaderNode, last: boolean, stencil: RenderNode['stencil']): Step {
   const { owner, release } = build
   const { renderer } = owner
   const target = () => owner.target([owner.targets.get(name)], stencil ? owner.targets.get('depth') : undefined)
@@ -83,7 +83,7 @@ function screen(build: Build, name: string, output: ShaderNode, last: boolean, s
   }
 }
 
-function compile(build: Build, node: RenderNode3D, last: boolean) {
+function compile(build: Build, node: RenderNode, last: boolean) {
   const { owner, pictures } = build
   const steps: Step[] = []
   const scenes = new Set<ShaderNode>()
@@ -116,7 +116,7 @@ function compile(build: Build, node: RenderNode3D, last: boolean) {
 function measured(
   owner: RenderOwner,
   now: () => number,
-  node: Pick<RenderNode3D, 'name' | 'when' | 'update'>,
+  node: Pick<RenderNode, 'name' | 'when' | 'update'>,
   steps: Step[] | undefined,
 ) {
   const { renderer } = owner
@@ -124,8 +124,8 @@ function measured(
   let latest: number | undefined
   let serial = 0,
     resolved = 0
-  return (frame: FrameView3D): NodeTrace3D => {
-    const trace: NodeTrace3D = {
+  return (frame: FrameView3D): NodeTrace => {
+    const trace: NodeTrace = {
       node: node.name,
       passes: 0,
       draws: 0,
@@ -177,18 +177,14 @@ function frameClock() {
   }
 }
 
-export function createRenderGraph3D(
-  owner: RenderOwner,
-  nodes: readonly RenderNode3D[],
-  now = frameClock(),
-): RenderGraph3D {
+export function createRenderGraph3D(owner: RenderOwner, nodes: readonly RenderNode[], now = frameClock()): RenderGraph {
   return buildGraph(owner, nodes, [], now)
 }
 
 export function buildGraph(
   owner: RenderOwner,
-  nodes: readonly RenderNode3D[],
-  extra: readonly RenderNode3D[],
+  nodes: readonly RenderNode[],
+  extra: readonly RenderNode[],
   now: () => number,
   materialStencil = false,
 ) {
@@ -205,7 +201,7 @@ export function buildGraph(
   const stencil = materialStencil || sorted.some((node) => node.stencil)
   owner.targets.stencil('depth', stencil)
   const build: Build = { owner, pictures: new Map(), release: [], refresh: [] }
-  let traces: NodeTrace3D[] = []
+  let traces: NodeTrace[] = []
   let destroyed = false
   function destroy() {
     if (destroyed) return
@@ -277,7 +273,7 @@ export function buildGraph(
 export function renderView3D(
   owner: RenderOwner,
   into: RenderTexture,
-  view: { frame: FrameView3D; pass: Omit<ScenePass3D, 'into'> },
+  view: { frame: FrameView3D; pass: Omit<ScenePass, 'into'> },
 ) {
   const { frame, pass } = view
   const graph = createRenderGraph3D(owner, [

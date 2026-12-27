@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { join } from 'node:path'
-import type { Stage3D, Targets3D } from '@automataframework/3d'
+import type { Stage3D, Targets } from '@automataframework/3d'
 import { buildLooks, buildModern, buildOrbit, buildProps, buildSectors } from '../../../../scripts/preview.ts'
 import { options } from '../../camera/browser.ts'
 type Pools = { strength: number }[]
@@ -9,7 +9,7 @@ type Browser = typeof globalThis & {
   __automata3D: {
     camera: { yaw: number }
     stage: Stage3D & { setQuality?: Stage3D['quality']; contactPools?: Pools }
-    read(): Promise<Targets3D>
+    read(): Promise<Targets>
     path?: { quality: number; phase: number }
     contactPools?: Pools
     points: { lumens: number }[]

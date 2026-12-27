@@ -9,8 +9,8 @@ import {
   ticksPerSecond,
   type Renderer,
 } from '@automataframework/core'
-import { module3D, plainLook3D, render3D, camera3D, drawLandingMark3D } from '@automataframework/3d'
-import { bodyPosition3D, landingMark3D, worldQuery3D } from '../../../physics/src/index.ts'
+import { module3D, plainLook, render, camera, drawLandingMark } from '@automataframework/3d'
+import { bodyPosition3D, landingMark, worldQuery3D } from '../../../physics/src/index.ts'
 import { course } from '../src/course.ts'
 
 // Run the same sector game at exact ticks. A separate target isolates the landing ring from sector owners.
@@ -18,17 +18,17 @@ async function replayCourse() {
   const { game: source } = await course(fetch, 'capsule')
   const own = createSimulationHost()
   const manifest = await (await fetch('automata.json')).json()
-  let markToDraw: ReturnType<typeof landingMark3D>
+  let markToDraw: ReturnType<typeof landingMark>
   const definition = {
     ...source,
-    modules: [...(source.modules ?? []), module3D({ looks: [plainLook3D()] })],
+    modules: [...(source.modules ?? []), module3D({ looks: [plainLook()] })],
     systems: {
       ...source.systems,
       onPrepare: [],
       onDraw: [
         (target: Renderer) => {
-          camera3D(target, { position3D: { x: 4, y: 4, z: 9 }, target3D: { x: 4, y: 0, z: 5 } })
-          if (markToDraw) drawLandingMark3D(target, markToDraw)
+          camera(target, { position3D: { x: 4, y: 4, z: 9 }, target3D: { x: 4, y: 0, z: 5 } })
+          if (markToDraw) drawLandingMark(target, markToDraw)
         },
       ],
     },
@@ -42,7 +42,7 @@ async function replayCourse() {
     pixelArt: false,
     read: async (path) => (await fetch(path)).blob(),
   })
-  const stage = renderer.shared(render3D)
+  const stage = renderer.shared(render)
   const game = gameFromPlan(definition, plan, renderer)
   try {
     stage.fit(640, 360)
@@ -52,7 +52,7 @@ async function replayCourse() {
       let state = step()
       while (state.tick < seconds * ticksPerSecond) state = step()
       const position = bodyPosition3D(own, 'player')
-      const mark = landingMark3D(own, state.game, worldQuery3D(own))
+      const mark = landingMark(own, state.game, worldQuery3D(own))
       return { state, position, mark }
     }
     const walk = advance(0.5, false)

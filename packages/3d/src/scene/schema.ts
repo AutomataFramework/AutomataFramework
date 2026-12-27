@@ -1,4 +1,4 @@
-import { navigationObstacle3D } from './sectors.ts'
+import { navigationObstacle } from './sectors.ts'
 import { spriteComponent, sortingLayers } from './sprite.ts'
 import {
   type ContentKind,
@@ -12,12 +12,12 @@ import {
 } from '@automataframework/core'
 import { z as zod } from 'zod'
 import { materialComponent } from '../materials/material.ts'
-import { lightSchema3D } from '../materials/light.ts'
+import { lightSchema } from '../materials/light.ts'
 import { checkLights } from './lights.ts'
 import { checkLinks, prefabReferences } from '../prefabs/links.ts'
 import { id } from '../prefabs/shapes.ts'
-import { objectsOf, type SceneObject3D, type SceneChange3D } from '../prefabs/objects.ts'
-export type { SceneObject3D, SceneChange3D }
+import { objectsOf, type SceneObject, type SceneChange3D } from '../prefabs/objects.ts'
+export type { SceneObject, SceneChange3D }
 
 type Options = { components?: Record<string, zod.ZodType> }
 function sceneShape(components: Record<string, zod.ZodType>) {
@@ -33,7 +33,7 @@ function prefabShape(components: Record<string, zod.ZodType>) {
   return zod.strictObject({ ...envelope('prefab3D', 1, id), objects: objectsOf(components) })
 }
 export type Scene3D = zod.input<ReturnType<typeof sceneShape>>
-export type Prefab3D = zod.input<ReturnType<typeof prefabShape>>
+export type Prefab = zod.input<ReturnType<typeof prefabShape>>
 
 const nameShapes = sceneFields.changeBodies('body3D', changeFields({ shapes: withIds('shape') }))
 // Both current file formats can contain Rapier names, even in partial prefab overrides.
@@ -87,12 +87,12 @@ function explain(issue: zod.core.$ZodIssue, file: unknown) {
 }
 export function sceneKind3D(options: Options = {}): ContentKind<Scene3D> {
   const components = {
-    navigationObstacle3D,
+    navigationObstacle3D: navigationObstacle,
     ...gameplay3D,
     sprite3D: spriteComponent,
     material3D: materialComponent,
     ...options.components,
-    light3D: lightSchema3D,
+    light3D: lightSchema,
   }
   return kind<Scene3D>({
     name: 'scene3D',
@@ -106,16 +106,16 @@ export function sceneKind3D(options: Options = {}): ContentKind<Scene3D> {
     explain,
   })
 }
-export function prefabKind3D(options: Options = {}): ContentKind<Prefab3D> {
+export function prefabKind(options: Options = {}): ContentKind<Prefab> {
   const components = {
-    navigationObstacle3D,
+    navigationObstacle3D: navigationObstacle,
     ...gameplay3D,
     sprite3D: spriteComponent,
     material3D: materialComponent,
     ...options.components,
-    light3D: lightSchema3D,
+    light3D: lightSchema,
   }
-  return kind<Prefab3D>({
+  return kind<Prefab>({
     name: 'prefab3D',
     format: 1,
     path: 'content/{id}.json',
@@ -126,10 +126,10 @@ export function prefabKind3D(options: Options = {}): ContentKind<Prefab3D> {
     explain,
   })
 }
-export const sceneKinds3D = { scene3D: sceneKind3D(), prefab3D: prefabKind3D() }
-export function prefab3D(data: Prefab3D): Prefab3D {
-  return contentValue(sceneKinds3D.prefab3D, data)
+export const sceneKinds = { scene3D: sceneKind3D(), prefab3D: prefabKind() }
+export function prefab(data: Prefab): Prefab {
+  return contentValue(sceneKinds.prefab3D, data)
 }
 export function scene3D(data: Scene3D): Scene3D {
-  return contentValue(sceneKinds3D.scene3D, data)
+  return contentValue(sceneKinds.scene3D, data)
 }

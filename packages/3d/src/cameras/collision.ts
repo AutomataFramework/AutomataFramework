@@ -1,7 +1,7 @@
 import { length3D, subtract3D, type Vector3D, type WorldAsk3D, type WorldQuery3D } from '@automataframework/core'
 
 /** Keep the raw hit for tier selection and the usable distance for camera placement. */
-export function cameraSweep3D(
+export function cameraSweep(
   query: WorldQuery3D | null,
   from3D: Vector3D,
   to3D: Vector3D,

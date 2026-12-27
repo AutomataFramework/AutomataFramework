@@ -2,7 +2,7 @@ import { testRenderer } from '../../../../../tests/lib/renderer.ts'
 // Criterion 11a: the film saves a picture of the moment shown, or the whole round as a video, through the one seam
 // for files (`deliver`). Stand-ins here for the canvas, the game, the encoder and the host; the browsers' own encoding
 // is walked in `save-replay.spec.ts`.
-import { type SimulationHost, createSimulationHost, hasListener3D, listenFrom3D } from '@automataframework/core'
+import { type SimulationHost, createSimulationHost, hasListener, listenFrom3D } from '@automataframework/core'
 import { expect, test } from 'bun:test'
 import { createFilm } from '../../../src/film/film.ts'
 import { type ReplayPort, createViewer } from '../../../src/replay/viewer.ts'
@@ -301,12 +301,12 @@ test('CAM-52 a film consumes the game listener after every draw, including the l
     ticks: 3,
     own,
     draw() {
-      pending.push(hasListener3D(own))
+      pending.push(hasListener(own))
       listen()
     },
   })
   listen()
   await film.saveVideo()
   expect(pending).toEqual([false, false, false])
-  expect(hasListener3D(own)).toBe(false)
+  expect(hasListener(own)).toBe(false)
 })

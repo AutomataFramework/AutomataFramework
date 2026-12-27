@@ -3,15 +3,15 @@ import { start, resume } from '../../camera/start.ts'
 import { test, expect } from '@playwright/test'
 import { join } from 'node:path'
 import { buildPose, buildCapsule } from '../../../../scripts/preview.ts'
-import type { Targets3D } from '@automataframework/3d'
-import type { MotionFeet3D, MotionIntent3D } from '@automataframework/characters-3d'
+import type { Targets } from '@automataframework/3d'
+import type { MotionFeet, MotionIntent } from '@automataframework/characters'
 type Browser = typeof globalThis & {
   __automata: {
-    state(): { entities: { motion3D: { intent: MotionIntent3D; feet: MotionFeet3D } }[] }
+    state(): { entities: { motion3D: { intent: MotionIntent; feet: MotionFeet } }[] }
   }
   button: number
   __automata3D: {
-    read(): Promise<Targets3D>
+    read(): Promise<Targets>
     rendererName3D(): string
     yaw(): number
     action(): string

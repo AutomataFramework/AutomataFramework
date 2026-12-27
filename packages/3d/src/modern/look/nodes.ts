@@ -10,8 +10,8 @@ import { Scene } from 'three/webgpu'
 import { setInputs, type RenderOwner } from '@automataframework/core/render'
 import { surfaceCache, type Surface } from '../../render-graph/geometry/surfaces.ts'
 import { modernNodes } from '../../render-graph/modern/nodes.ts'
-import type { BuiltScene3D, PassSettings3D } from '../../index.ts'
-import type { ModernSettings3D } from '../materials/settings.ts'
+import type { BuiltScene, PassSettings } from '../../index.ts'
+import type { ModernSettings } from '../materials/settings.ts'
 import { meshPool, stencilMesh, clipTransform } from '../../figure-draw/render/geometry.ts'
 import { figures3D } from '../figures/splats.ts'
 import { cameraFrame3D } from '../post/frame.ts'
@@ -23,7 +23,7 @@ import { skyCubes3D } from '../sky/cube.ts'
 import { skyClear3D } from '../sky/sky.ts'
 import { sceneCommands3D, updatePond3D } from '../surface/scene.ts'
 import { neutral3D } from '../baked-light/atlas.ts'
-import { probeBinding3D, irradianceVolume3D } from '../baked-light/field.ts'
+import { probeBinding3D, irradianceVolume } from '../baked-light/field.ts'
 import type { Command3D } from '../pbr/vertices.ts'
 
 export const sources = [modernSprite, modernScene, modernMesh, modernSplat, modernPond] as const
@@ -34,11 +34,11 @@ const flatNormal = { width: 1, height: 1, bytes: new Uint8Array([128, 128, 255, 
 // Geometry and uploaded materials belong to the scene. A change in resolution replaces only the view targets.
 export function physicalAssets(
   owner: RenderOwner,
-  passes: PassSettings3D,
-  settings: ModernSettings3D,
-  scene: BuiltScene3D | null,
+  passes: PassSettings,
+  settings: ModernSettings,
+  scene: BuiltScene | null,
 ) {
-  const field = settings.lightField && irradianceVolume3D(settings.lightField, passes.lightFieldCoefficients)
+  const field = settings.lightField && irradianceVolume(settings.lightField, passes.lightFieldCoefficients)
   const figure = figures3D(settings, settings.bindProbes ?? probeBinding3D(field))
   const meshes: Command3D[] = sceneCommands3D(scene?.meshes ?? [], settings, neutral3D, !passes.refraction)
   return { cache: surfaceCache(owner, true), figure, meshes }
@@ -46,9 +46,9 @@ export function physicalAssets(
 
 export function physicalNodes(
   owner: RenderOwner,
-  passes: PassSettings3D,
-  settings: ModernSettings3D,
-  scene: BuiltScene3D | null,
+  passes: PassSettings,
+  settings: ModernSettings,
+  scene: BuiltScene | null,
   library = false,
   assets?: ReturnType<typeof physicalAssets>,
   orthographic = false,

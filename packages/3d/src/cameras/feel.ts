@@ -1,11 +1,11 @@
 import { type Spring, clamp, inverseLerp, secondsFromTicks, springToward } from '@automataframework/core'
-import type { CameraSettings3D, CameraTarget3D } from '../camera-content/settings.ts'
+import type { CameraSettings, CameraTarget } from '../camera-content/settings.ts'
 
 export function updateFeel3D(
   { widen, dip }: { widen: Spring; dip: Spring },
-  { velocity3D: { x, z }, landed }: CameraTarget3D,
+  { velocity3D: { x, z }, landed }: CameraTarget,
   extra: number,
-  { widenFrom, widenFull, widenMost, dipFrom, dipMost }: CameraSettings3D['shoulder'],
+  { widenFrom, widenFull, widenMost, dipFrom, dipMost }: CameraSettings['shoulder'],
 ) {
   const seconds = secondsFromTicks(1)
   const share = clamp(inverseLerp(widenFrom, widenFull, Math.sqrt(x * x + z * z)))

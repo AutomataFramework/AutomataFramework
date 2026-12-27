@@ -7,7 +7,7 @@ import {
   type SubjectFinder,
 } from '@automataframework/core'
 import { z } from 'zod'
-import { listedPrefabs, resolveScene3D, type ResolvedScene3D } from '../scene/resolve.ts'
+import { listedPrefabs, resolveScene, type ResolvedScene } from '../scene/resolve.ts'
 import type { Scene3D } from '../scene/schema.ts'
 import { cameraModes, projectionSchema } from './fields.ts'
 import { conflicting } from './requests.ts'
@@ -36,11 +36,11 @@ export const cameraComponent = z
     }
   })
 
-export type CameraFinder = SubjectFinder & { sceneOf(simulation: Simulation): ResolvedScene3D | undefined }
+export type CameraFinder = SubjectFinder & { sceneOf(simulation: Simulation): ResolvedScene | undefined }
 export function runningScene(simulation: Simulation) {
   return simulation.plan.subjects.find((one): one is CameraFinder => 'sceneOf' in one)?.sceneOf(simulation)
 }
-export function sceneCameras3D({ objects }: ResolvedScene3D) {
+export function sceneCameras({ objects }: ResolvedScene) {
   return objects.flatMap(({ id, components, region }) =>
     components?.camera3D ? [{ id, region, ...cameraComponent.parse(components.camera3D) }] : [],
   )
@@ -65,7 +65,7 @@ function cameraPath(scene: Scene3D, id: string): Path {
   return prefix
 }
 const located = Symbol('camera lines')
-export const cameraCheck3D: LinkCheck = {
+export const cameraCheck: LinkCheck = {
   kind: 'scene3D',
   locate(file, lineOf) {
     Object.defineProperty(file, located, { value: lineOf, configurable: true })
@@ -80,11 +80,11 @@ export const cameraCheck3D: LinkCheck = {
       if (!scene) continue
       let resolved
       try {
-        resolved = resolveScene3D(scene, undefined, prefabs)
+        resolved = resolveScene(scene, undefined, prefabs)
       } catch {
         continue
       }
-      const cameras = sceneCameras3D(resolved)
+      const cameras = sceneCameras(resolved)
       const first = cameras.find((camera) => camera.default)
       for (const camera of cameras) {
         const path = cameraPath(scene, camera.id)

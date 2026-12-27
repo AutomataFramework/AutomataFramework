@@ -3,9 +3,9 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createAssetServer, createLoadBoundary, createRollbackSession, type Game } from '@automataframework/core'
-import { buildEnvironment3D, coarseBakeProfile3D } from '../../../../build-3d/src/index.ts'
+import { buildEnvironment, coarseBakeProfile } from '../../../../world-builder/src/index.ts'
 import plan from '../../../../../docs/examples/sectors3D.json' with { type: 'json' }
-import { crossPortal3D, environmentLoader3D, loadEnvironment3D } from '../../../src/index.ts'
+import { crossPortal, environmentLoader, loadEnvironment } from '../../../src/index.ts'
 
 const portal = {
   id: 'gate',
@@ -17,7 +17,7 @@ const portal = {
 const game: Game<{ sector: string }> = {
   init: () => ({ sector: 'outside' }),
   update(state, _inputs, simulation) {
-    if (state.tick === 1) state.game.sector = crossPortal3D(simulation, portal)
+    if (state.tick === 1) state.game.sector = crossPortal(simulation, portal)
     return state
   },
 }
@@ -31,7 +31,7 @@ test('a portal loads the baked world atomically and opposite read orders give eq
       JSON.stringify({ content: [{ kind: plan.kind, id: plan.id, path: 'plan.json' }] }),
     )
     writeFileSync(join(root, 'plan.json'), JSON.stringify(plan))
-    expect(buildEnvironment3D(cwd, plan.id, coarseBakeProfile3D).ok).toBe(true)
+    expect(buildEnvironment(cwd, plan.id, coarseBakeProfile).ok).toBe(true)
     async function run(reverse: boolean) {
       const gate = Promise.withResolvers<void>()
       const begun = Promise.withResolvers<void>()
@@ -47,7 +47,7 @@ test('a portal loads the baked world atomically and opposite read orders give eq
         },
       })
       const loads = createLoadBoundary(
-        environmentLoader3D(assets, ({ world, built }) => {
+        environmentLoader(assets, ({ world, built }) => {
           expect(world.bodies.length).toBeGreaterThan(0)
           expect(world.map.places.has(plan.start)).toBe(true)
           expect(world.sectors.length).toBe(plan.sectors.length)
@@ -77,7 +77,7 @@ test('a portal loads the baked world atomically and opposite read orders give eq
           },
         })
         await expect(
-          loadEnvironment3D(bad, plan.id).then(({ world }) => {
+          loadEnvironment(bad, plan.id).then(({ world }) => {
             active = world.id + '-changed'
           }),
         ).rejects.toThrow('missing light')

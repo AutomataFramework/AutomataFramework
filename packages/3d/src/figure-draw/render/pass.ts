@@ -14,20 +14,20 @@ import {
   type RenderOwner,
   type ShaderSource,
 } from '@automataframework/core/render'
-import type { Batch3D } from '../../geometry/batches.ts'
+import type { Batch } from '../../geometry/batches.ts'
 import { poseUniforms } from './poses.ts'
 import { plainMesh } from '../../shaders/plain/mesh.ts'
 import { plainSplat } from '../../shaders/plain/splat.ts'
 import { meshPool, batchStencil, stencilMesh, clipTransform } from './geometry.ts'
-import type { ClothBinding3D } from './shared.ts'
+import type { ClothBinding } from './shared.ts'
 
 const identity = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0])
-type Draw = Batch3D & { cloth?: ClothBinding3D }
+type Draw = Batch & { cloth?: ClothBinding }
 
 type FigureLook = {
   mesh: ShaderSource
   splat: ShaderSource
-  inputs(batch: Batch3D, transform: Float32Array): Record<string, InputValue>
+  inputs(batch: Batch, transform: Float32Array): Record<string, InputValue>
 }
 
 type Frame = { draws: readonly Draw[]; look?: FigureLook; blend?: boolean; sceneDepth?: GpuTexture }

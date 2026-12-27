@@ -8,8 +8,8 @@ test('workspace sources fit their budgets', () => {
   const rows = counts(process.cwd())
   expect(rows.filter((row) => row.status === 'fail')).toEqual([])
   for (const name of [
-    'characters-3d',
-    'build-3d',
+    'characters',
+    'world-builder',
     '3d',
     'examples-3d/seams',
     'create-automata/template',

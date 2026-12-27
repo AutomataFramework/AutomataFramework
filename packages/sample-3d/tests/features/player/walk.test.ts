@@ -1,4 +1,4 @@
-import { bakeModel3D } from '@automataframework/3d/bake'
+import { bakeModel } from '@automataframework/3d/bake'
 import { makeAssets } from '../../../make-assets.ts'
 import { loadYard } from '../../fixtures/figure.ts'
 import { test, expect } from 'bun:test'
@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { recordPlay, replayPlay, serialize, restoreState, hashState, step, type Inputs } from '@automataframework/core'
 import { bodyPosition3D } from '@automataframework/physics'
 test('G3D-7 a walk across the quay replays twice and resumes halfway', async () => {
-  makeAssets(undefined, bakeModel3D)
+  makeAssets(undefined, bakeModel)
   const { own, game } = await loadYard((path) => readFile(join(import.meta.dirname, '../../../public', path)))
   try {
     const input: Inputs = [{ down: [], sticks: { move: [0, -1] } }]

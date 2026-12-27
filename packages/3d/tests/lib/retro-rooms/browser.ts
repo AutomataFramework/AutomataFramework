@@ -1,11 +1,11 @@
 import { playFixture } from '../play.ts'
 
 import { rooms, game } from './rooms.ts'
-async function start(look3D: string) {
+async function start(look: string) {
   let x = -1.7
   const stage = await playFixture(
     game(() => x),
-    { manifest: { ...rooms, look3D } },
+    { manifest: { ...rooms, look3D: look } },
   )
   stage.pause()
   stage.limitPixelRatio(1)

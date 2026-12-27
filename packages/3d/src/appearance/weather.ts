@@ -1,20 +1,20 @@
 import { clamp } from '@automataframework/core'
 import type { GradeControl, GradeSettings } from '@automataframework/core'
-import type { Atmosphere3D, LookSettings3D } from './types.ts'
-import type { LinearColour3D } from '../materials/colour.ts'
+import type { Atmosphere, LookSettings } from './types.ts'
+import type { LinearColour } from '../materials/colour.ts'
 
-export function gradeOf3D(look: LookSettings3D, air: Atmosphere3D): GradeSettings {
+export function gradeOf(look: LookSettings, air: Atmosphere): GradeSettings {
   const entry = look.filters.find((filter) => filter.name === 'grade')
   if (entry && !entry.on) return { sharpness: 0 }
   return { ...air.grade, ...(entry?.settings as GradeSettings) }
 }
 const neutral: GradeSettings = { gamma: 1, gain: 1, sharpness: 0.24 }
-export function blendAtmosphere3D(from: Atmosphere3D, to: Atmosphere3D, strength: number): Atmosphere3D {
+export function blendAtmosphere(from: Atmosphere, to: Atmosphere, strength: number): Atmosphere {
   const share = clamp(strength)
   if (share === 0) return from
   if (share === 1) return to
   const mix = (a: number, b: number) => a + (b - a) * share
-  function colour(a: LinearColour3D, b: LinearColour3D): LinearColour3D {
+  function colour(a: LinearColour, b: LinearColour): LinearColour {
     return [mix(a[0], b[0]), mix(a[1], b[1]), mix(a[2], b[2])]
   }
   const grade: Partial<Record<GradeControl, number>> & { deband?: boolean } = {}
@@ -56,7 +56,7 @@ export function blendAtmosphere3D(from: Atmosphere3D, to: Atmosphere3D, strength
     ambientStrength: mix(from.ambientStrength ?? 1, to.ambientStrength ?? 1),
   }
 }
-type Sun = Atmosphere3D['sun']
+type Sun = Atmosphere['sun']
 function blendSun(from: Sun, to: Sun, mix: (a: number, b: number) => number): Sun {
   const a = from ?? to,
     b = to ?? from

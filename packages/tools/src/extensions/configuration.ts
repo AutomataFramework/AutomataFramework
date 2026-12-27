@@ -6,11 +6,11 @@ import { defineTools, type Config, type ToolModule } from '../lib/tool-module.ts
 import { validateBuilds } from '../lib/builds.ts'
 export const packs = [
   {
-    name: '@automataframework/build-3d',
+    name: '@automataframework/world-builder',
     entry: 'index',
     groups: ['environment', 'anatomy', 'asset', 'splats', 'inspect', 'measure'],
   },
-  { name: '@automataframework/characters-3d', entry: 'author', groups: ['figure', 'validate-template'] },
+  { name: '@automataframework/characters', entry: 'author', groups: ['figure', 'validate-template'] },
 ]
 
 export async function configuration(cwd: string, installed: readonly ToolModule[] = []) {

@@ -110,8 +110,8 @@ const file = z.strictObject({
   sectors: z.array(sector).min(1),
   portals: z.array(portal),
 })
-export type Environment3D = z.input<typeof file>
-export const environmentSchema3D: z.ZodType<Environment3D> = file.superRefine(
+export type Environment = z.input<typeof file>
+export const environmentSchema: z.ZodType<Environment> = file.superRefine(
   ({ sectors, portals, pieces, map }, context) => {
     const issue = (path: (string | number)[], message: string, fix: string) =>
       context.addIssue({ code: 'custom', path, message, params: { fix } })
@@ -151,15 +151,15 @@ const pieceWords = (issue: z.core.$ZodIssue) =>
 
 const namePiece = changeFields({ parts: nameParts, collider: withIds('collider') })
 const nameTravel = changeFields({ travel: changeFields({ when: nameConditions }) })
-export const environmentKind3D: ContentKind<Environment3D> = kind({
+export const environmentKind3D: ContentKind<Environment> = kind({
   name: 'environment3D',
   format: 2,
   path: 'content/{id}.json',
-  schema: environmentSchema3D,
+  schema: environmentSchema,
   upgrades: { 1: changeFields({ pieces: changeEach(namePiece), sectors: changeEach(nameTravel) }) },
-  moreReferences({ id: environment, portals }) {
+  moreReferences({ id: environmentId, portals }) {
     const links: Reference[] = []
-    const local = { kind: 'environment3D', id: environment, list: 'sectors' }
+    const local = { kind: 'environment3D', id: environmentId, list: 'sectors' }
     for (const [index, { from, to }] of portals.entries()) {
       links.push({ kind: 'sector', id: from, path: ['portals', index, 'from'], within: local })
       if (typeof to === 'string') {
@@ -182,7 +182,7 @@ export const environmentKind3D: ContentKind<Environment3D> = kind({
     return source.portals.flatMap(({ to }, index) => {
       if (typeof to === 'string') return []
       const key = project.find('environment3D', to.environment)
-      const target = key ? (project.file(key) as Environment3D | undefined) : undefined
+      const target = key ? (project.file(key) as Environment | undefined) : undefined
       if (
         !Array.isArray(target?.portals) ||
         !Array.isArray(target.sectors) ||
@@ -206,11 +206,11 @@ export const environmentKind3D: ContentKind<Environment3D> = kind({
     if (path[0] !== 'pieces' || path.length < 2 || issue.code === 'invalid_key') return undefined
     if (issue.code !== 'invalid_union' || path.length > 2) return { message: pieceWords(issue) }
     // A piece that lists parts is a crafted one, so only the mistakes against that form help.
-    const written = (data as Environment3D).pieces[String(path[1])]
+    const written = (data as Environment).pieces[String(path[1])]
     const branch = written instanceof Object && 'parts' in written ? 0 : 1
     return issue.errors[branch]!.map((found) => ({ path: [...path, ...found.path], message: pieceWords(found) }))
   },
 })
-export function environment3D(data: Environment3D): Environment3D {
+export function environment(data: Environment): Environment {
   return contentValue(environmentKind3D, data)
 }

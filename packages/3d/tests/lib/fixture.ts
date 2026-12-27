@@ -1,9 +1,9 @@
 import { fixtureRenderer } from './renderer.ts'
 import { createSimulationHost, newState, drawFrame } from '@automataframework/core'
-import { projection3D } from '../../src/scene.ts'
+import { projection } from '../../src/scene.ts'
 import { blockout, manifest } from './blockout/game.ts'
 import { drawing3D, referenceBackend3D } from './reference-backend.ts'
-import type { Targets3D } from '../../src/index.ts'
+import type { Targets } from '../../src/index.ts'
 export function reference(reverse = false) {
   using own = createSimulationHost()
   const backend = referenceBackend3D()
@@ -15,13 +15,13 @@ export function reference(reverse = false) {
   frame.begin()
   drawFrame(game, state)
   frame.render(
-    projection3D(frame.drawing.shot, manifest.size, { left: 0, top: 0, right: width, bottom: height }),
+    projection(frame.drawing.shot, manifest.size, { left: 0, top: 0, right: width, bottom: height }),
     () => {},
   )
   return backend.readTargets()
 }
 
-export function compare(actual: Targets3D, expected: Targets3D) {
+export function compare(actual: Targets, expected: Targets) {
   const { width, height, owner, colour, depth } = expected
   if (width !== actual.width || height !== actual.height) throw new Error('Wrong target size')
   const failures = { owner: 0, depth: 0, colour: 0 }

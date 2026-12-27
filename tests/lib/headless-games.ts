@@ -14,11 +14,11 @@ import {
   gameFromPlan,
   loadGame,
 } from '@automataframework/core'
-import { giveFigures3D, loadFigures3D } from '@automataframework/3d/scene'
+import { giveFigures, loadFigures } from '@automataframework/3d/scene'
 import * as vintage from '@automataframework/3d/vintage'
-import { bakeModel3D } from '../../packages/3d/src/bake.ts'
-import { buildEnvironment3D, coarseBakeProfile3D } from '../../packages/build-3d/src/index.ts'
-import { authorGame3D } from '../../packages/characters-3d/src/authoring/commands.ts'
+import { bakeModel } from '../../packages/3d/src/bake.ts'
+import { buildEnvironment, coarseBakeProfile } from '../../packages/world-builder/src/index.ts'
+import { authorGame3D } from '../../packages/characters/src/authoring/commands.ts'
 import { makeAssets } from '../../packages/sample-3d/make-assets.ts'
 import { coreText } from '../../packages/tools/src/check-models/models.ts'
 import { copyStarterFigures } from '../../scripts/preview.ts'
@@ -33,7 +33,7 @@ mkdirSync(cache, { recursive: true })
 const built = mkdtempSync(join(cache, 'headless-games-'))
 afterAll(() => rmSync(built, { recursive: true, force: true }))
 
-type Manifest = Parameters<typeof loadFigures3D>[0]
+type Manifest = Parameters<typeof loadFigures>[0]
 type Tools = { name: string; openRenderer?(renderer: unknown): Promise<void> | void }
 let started: { game: GameDefinition<unknown>; extensions: readonly Extension[] } | undefined
 /** Where the game that is starting finds its files, first match first. */
@@ -55,14 +55,14 @@ mock.module('@automataframework/shell', () => ({
 }))
 
 // Two examples open a second renderer for their pictures, and steer a look that only a renderer makes ready.
-const { vintageLook3D } = vintage
-const steered: Pick<NonNullable<Parameters<typeof vintageLook3D>[0]>, 'ready'> = {}
+const { vintageLook } = vintage
+const steered: Pick<NonNullable<Parameters<typeof vintageLook>[0]>, 'ready'> = {}
 mock.module('@automataframework/3d/vintage', () => ({
   ...vintage,
-  vintageInspection3D: async () => ({}),
-  vintageLook3D(settings: Parameters<typeof vintageLook3D>[0]) {
+  vintageInspection: async () => ({}),
+  vintageLook(settings: Parameters<typeof vintageLook>[0]) {
     steered.ready = settings?.ready ?? (() => {})
-    return vintageLook3D(settings)
+    return vintageLook(settings)
   },
 }))
 
@@ -117,12 +117,12 @@ function prepare(game: string) {
   prepared.add(game)
   const cwd = copy(game)
   if (game === 'create-automata/template-3d') copyStarterFigures(folder)
-  if (game === 'sample-3d') makeAssets(join(cwd, 'public'), bakeModel3D)
+  if (game === 'sample-3d') makeAssets(join(cwd, 'public'), bakeModel)
   const list = join(cwd, 'public/automata.json')
   writeFileSync(list, readFileSync(list, 'utf8').replace('__ID__', 'starter').replace('__TITLE__', 'Starter'))
   const { content }: Manifest = JSON.parse(readFileSync(list, 'utf8'))
   if (!content.some(({ kind }) => String(kind) === 'sectors3D')) return folder
-  const result = buildEnvironment3D(cwd, undefined, coarseBakeProfile3D)
+  const result = buildEnvironment(cwd, undefined, coarseBakeProfile)
   if (!result.ok) throw Error(result.problems[0]!.message)
   return folder
 }
@@ -150,7 +150,7 @@ export function projectSources(name: string) {
     join(pair, 'public'),
     join(crate, 'public'),
     join(crate, '..'),
-    join(packages, 'base-3d'),
+    join(packages, 'base-figures'),
     join(packages, 'examples-3d/looks/public'),
   ]
   return { folder, text: (path: string) => find(path).toString() }
@@ -197,10 +197,10 @@ export async function openGame(
   const loaded = await loadGame(readText, host, { extensions, kinds })
   if (!loaded.ok) throw Error(JSON.stringify(loaded.problems))
   const { manifest } = loaded.value
-  const figures = await loadFigures3D(manifest, read)
+  const figures = await loadFigures(manifest, read)
   if (!figures.ok) throw Error(JSON.stringify(figures.problems))
-  giveFigures3D(figures.value, host)
-  steered.ready?.({ update() {} } as unknown as vintage.VintageControls3D)
+  giveFigures(figures.value, host)
+  steered.ready?.({ update() {} } as unknown as vintage.VintageControls)
   const tools = (definition.modules as readonly Tools[] | undefined)?.find((module) => module.name === 'gallery tools')
   await tools?.openRenderer?.({ shared: () => stage, manifest, read: readAsset } satisfies Partial<
     Record<keyof Renderer, unknown>

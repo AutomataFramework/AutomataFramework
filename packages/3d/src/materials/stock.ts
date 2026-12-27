@@ -1,7 +1,7 @@
 function finish(id: number, colour: number[], roughness: number, bump: number, glow = 0, transparent = false) {
   return { id, colour, roughness, bump, glow, transparent }
 }
-export const surfaceMaterials3D = {
+export const surfaceMaterials = {
   brick: finish(0, [0.65, 0.335, 0.225], 0.89, 0.42),
   plaster: finish(1, [0.84, 0.76, 0.62], 0.91, 0.12),
   cobble: finish(2, [0.45, 0.46, 0.465], 0.76, 0.58),

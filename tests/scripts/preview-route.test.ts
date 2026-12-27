@@ -32,7 +32,7 @@ describe('primaryRoute', () => {
       expect(primaryRoute([path])).toBe('/')
   })
   test('a blueprint change with a playable harbour opens the world first', () => {
-    const route = primaryRoute(['packages/build-3d/src/index.ts', 'packages/examples-3d/world/src/main.ts'])
+    const route = primaryRoute(['packages/world-builder/src/index.ts', 'packages/examples-3d/world/src/main.ts'])
     expect(route).toBe('/world/')
     expect(bodyWithLink('Harbour', link, route)?.split('\n')[0]).toBe(headline(link, '/world/') + ' ' + bodyMarker)
   })
@@ -42,9 +42,9 @@ describe('primaryRoute', () => {
       '3d/tests/vintage': 'looks',
       '3d/src/modern': 'modern',
       '3d/tests/modern': 'modern',
-      'base-3d': 'figure',
-      'characters-3d': 'figure',
-      'build-3d': 'sectors',
+      'base-figures': 'figure',
+      characters: 'figure',
+      'world-builder': 'sectors',
       'examples-3d': 'figure',
       'sample-3d': 'sample-3d',
       'create-automata/template-3d': 'starter-3d',

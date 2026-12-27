@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { compose3D } from '../../../src/scene.ts'
+import { compose } from '../../../src/scene.ts'
 import { splatSurface3D } from '../../../src/surfaces/splat.ts'
 import { meshSurface3D } from '../../../src/surfaces/mesh.ts'
 import { referenceBackend3D } from '../../lib/reference-backend.ts'
@@ -18,7 +18,7 @@ test('reference mesh interpolates tint and filters the texture at interpolated U
     -1, -1, 0, 0, 0, 1, 0, 0, 1, 1, 1, 1, -1, 0, 0, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 0, 0, 1, 0.5, 1, 0, 1, 1,
   ])
   const batch = { geometry: backend.createGeometry({ vertices, texture }), uniforms: new Float32Array(40) }
-  surface.draw(batch, { position3D: origin }, compose3D(origin), light, 1)
+  surface.draw(batch, { position3D: origin }, compose(origin), light, 1)
   backend.drawSurfaces({ background: [0, 0, 0, 1], program: surface.program, draws: [batch] })
   expect(Array.from((await backend.readTargets()).colour)).toEqual([64, 96, 0, 255])
 })
@@ -28,7 +28,7 @@ test('a rotated ellipse uses centre depth, faces the camera and discards faint p
   const surface = splatSurface3D(backend)
   const geometry = surface.prepareModel({
     count: 2,
-    matrix: compose3D(origin),
+    matrix: compose(origin),
     positions: [0, 0, 0.5, 0, 0, 0.25],
     scales: [0.5, 0.1, 0.05, 1, 1, 0.1],
     rotations: [Math.SQRT1_2, Math.SQRT1_2, 0, 0, 0, 0, 0, 1],
@@ -36,7 +36,7 @@ test('a rotated ellipse uses centre depth, faces the camera and discards faint p
     colours: [1, 0, 0, 0, 1, 0],
   })
   const batch = { geometry, uniforms: new Float32Array(40) }
-  surface.draw(batch, { position3D: origin }, compose3D(origin), light, 3)
+  surface.draw(batch, { position3D: origin }, compose(origin), light, 3)
   backend.drawSurfaces({ background: [0, 0, 0, 1], program: surface.program, draws: [batch] })
   const { depth, owner, colour } = await backend.readTargets()
   const middle = 220
@@ -53,7 +53,7 @@ test('quantized rotation preserves disc radii and a zero thickness disc stays li
   const surface = splatSurface3D(backend)
   const geometry = surface.prepareModel({
     count: 1,
-    matrix: compose3D(origin),
+    matrix: compose(origin),
     positions: [0, 0, 0.5],
     scales: [0.5, 0.1, 0],
     rotations: [0, 0, 90 / 127, 90 / 127],
@@ -65,7 +65,7 @@ test('quantized rotation preserves disc radii and a zero thickness disc stays li
   expect(vertices[7]).toBeCloseTo(0.5, 6)
   expect(vertices[9]).toBeCloseTo(-0.1, 6)
   const batch = { geometry, uniforms: new Float32Array(40) }
-  surface.draw(batch, { position3D: origin }, compose3D(origin), light, 4)
+  surface.draw(batch, { position3D: origin }, compose(origin), light, 4)
   backend.drawSurfaces({ background: [0, 0, 0, 1], program: surface.program, draws: [batch] })
   const { owner, colour } = await backend.readTargets()
   expect(owner[220]).toBe(4)
@@ -78,7 +78,7 @@ test('opaque splats reach Gaussian half maximum, respect the 0.35 NDC cap and cu
   const surface = splatSurface3D(backend)
   const geometry = surface.prepareModel({
     count: 1,
-    matrix: compose3D(origin),
+    matrix: compose(origin),
     positions: [0, 0, 0],
     scales: [2, 2, 2],
     rotations: [0, 0, 0, 1],
@@ -87,7 +87,7 @@ test('opaque splats reach Gaussian half maximum, respect the 0.35 NDC cap and cu
   })
   const batch = { geometry, uniforms: new Float32Array(40) }
   async function pixels(x: number, w: number) {
-    const projection = compose3D(origin)
+    const projection = compose(origin)
     projection[15] = w
     surface.draw(batch, { position3D: { x, y: 0, z: 0.05 } }, projection, light, 3)
     backend.drawSurfaces({ background: [0, 0, 0, 1], program: surface.program, draws: [batch] })
@@ -124,7 +124,7 @@ test('skinned reference splats reach Gaussian half maximum within the 0.35 NDC c
     const geometry = surface.prepareSkin(
       {
         count: 1,
-        matrix: compose3D(origin),
+        matrix: compose(origin),
         positions: [0, 0, 0.5],
         scales: [scale, scale, scale],
         rotations: [0, 0, 0, 1],
@@ -135,7 +135,7 @@ test('skinned reference splats reach Gaussian half maximum within the 0.35 NDC c
     )
     const program = geometry.program!
     const batch = { geometry, joints, uniforms: new Float32Array(40) }
-    surface.draw(batch, { position3D: origin }, compose3D(origin), light, 1)
+    surface.draw(batch, { position3D: origin }, compose(origin), light, 1)
     backend.drawSurfaces({ background: [0, 0, 0, 1], program, draws: [batch] })
     const { owner } = await backend.readTargets()
     return owner.subarray(100 * 201 + 100, 101 * 201).lastIndexOf(1)

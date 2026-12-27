@@ -1,14 +1,14 @@
 import { fixtureRenderer } from '../../lib/renderer.ts'
 import { test, expect } from 'bun:test'
 import { createSimulationHost } from '@automataframework/core'
-import { drawModel3D } from '../../../src/index.ts'
-import { projection3D } from '../../../src/scene.ts'
+import { drawModel } from '../../../src/index.ts'
+import { projection } from '../../../src/scene.ts'
 import { drawing3D, referenceBackend3D } from '../../lib/reference-backend.ts'
 import { manifest } from '../../lib/blockout/game.ts'
 import { bendy } from '../../lib/figure-fixture.ts'
 import { glb } from '../../lib/glb.ts'
 
-test('FIG-7 drawModel3D draws the bind pose even with a translated skin node and clips', async () => {
+test('FIG-7 drawModel draws the bind pose even with a translated skin node and clips', async () => {
   const backend = referenceBackend3D()
   backend.resize(320, 180)
   const own = createSimulationHost()
@@ -24,9 +24,9 @@ test('FIG-7 drawModel3D draws the bind pose even with a translated skin node and
     read: async () => new Blob([new Uint8Array(bytes)]),
   })
   frame.begin()
-  drawModel3D(fixtureRenderer(own), 'hero', { position3D: { x: 0, y: 0, z: 0 }, owner: 7 })
+  drawModel(fixtureRenderer(own), 'hero', { position3D: { x: 0, y: 0, z: 0 }, owner: 7 })
   frame.render(
-    projection3D({ position3D: { x: 0, y: 0, z: 5 }, target3D: { x: 0, y: 0, z: 0 } }, manifest.size, {
+    projection({ position3D: { x: 0, y: 0, z: 5 }, target3D: { x: 0, y: 0, z: 0 } }, manifest.size, {
       left: 0,
       top: 0,
       right: 320,

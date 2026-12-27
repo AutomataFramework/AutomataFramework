@@ -10,7 +10,7 @@ import {
 } from '@automataframework/core'
 import { z } from 'zod'
 
-export type CameraTarget3D = {
+export type CameraTarget = {
   body: string
   position3D: Vector3D
   facing3D: Vector3D
@@ -142,7 +142,7 @@ const settings = z.strictObject({
     .strictObject({ radius: amount('Reach', 'metre', 6), speed: amount('Speed', 'metrePerSecond', 3) })
     .prefault({}),
 })
-export type CameraSettings3D = Omit<z.output<typeof settings>, 'id' | 'uid' | 'kind' | 'format'>
+export type CameraSettings = Omit<z.output<typeof settings>, 'id' | 'uid' | 'kind' | 'format'>
 
 function requirement(issue: z.core.$ZodIssue): string {
   switch (issue.code) {
@@ -168,7 +168,7 @@ function inDegrees(file: unknown) {
   return { ...(file as object), orbit: { ...orbit, turnSpeed: orbit.turnSpeed * degreesPerRadian } }
 }
 
-export const camerasKind3D: ContentKind<CameraSettings3D> = kind({
+export const camerasKind: ContentKind<CameraSettings> = kind({
   name: 'cameras3D',
   format: 3,
   path: 'config/{id}.json',
@@ -186,9 +186,9 @@ export const camerasKind3D: ContentKind<CameraSettings3D> = kind({
 })
 
 /** Settings written in code. Without a `format` line they are format 1, so `turnSpeed` is in radians per second. */
-export function cameras3D(data: unknown = {}): CameraSettings3D {
-  const parsed = contentValue(camerasKind3D, data)
+export function cameras3D(data: unknown = {}): CameraSettings {
+  const parsed = contentValue(camerasKind, data)
   return Object.fromEntries(
     Object.entries(parsed).filter(([key]) => !['kind', 'id', 'format', 'uid'].includes(key)),
-  ) as CameraSettings3D
+  ) as CameraSettings
 }

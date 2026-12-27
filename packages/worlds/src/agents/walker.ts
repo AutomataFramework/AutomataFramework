@@ -25,7 +25,7 @@ function facing(x: number, z: number, fallback: Vector3D) {
   return x || z ? normalize3D({ x, y: 0, z }) : fallback
 }
 
-export function createWalker3D(map: PathMap3D, place: string, facing3D?: Vector3D): Walker3D {
+export function createWalker(map: PathMap3D, place: string, facing3D?: Vector3D): Walker3D {
   const index = map.places.get(place)
   if (index === undefined) throw new Error(`There is no place named "${place}".`)
   return {
@@ -55,10 +55,10 @@ function edgeOf(map: PathMap3D, walk: Walk) {
 }
 
 /** Supply the sequencer's walker for a speed in metres per second. */
-export function walkerFor3D(actor: Walker3D, map: PathMap3D, blockers: Blockers, speed: number): Walker {
+export function walkerFor(actor: Walker3D, map: PathMap3D, blockers: Blockers, speed: number): Walker {
   if (actor.walk.goal < 0) {
     // A skip can finish several moves before the next tick.
-    if (actor.from2D) settleWalker3D(actor, map)
+    if (actor.from2D) settleWalker(actor, map)
     actor.from2D = { ...actor.flat2D }
   }
   const { flat2D, walk } = actor
@@ -76,7 +76,7 @@ export function walkerFor3D(actor: Walker3D, map: PathMap3D, blockers: Blockers,
 }
 
 /** Lift the graph position into the world after each sequencer tick or skip. */
-export function settleWalker3D(actor: Walker3D, map: PathMap3D): void {
+export function settleWalker(actor: Walker3D, map: PathMap3D): void {
   const { flat2D, from2D, walk } = actor
   if (!from2D) return
   if (walk.goal < 0) {

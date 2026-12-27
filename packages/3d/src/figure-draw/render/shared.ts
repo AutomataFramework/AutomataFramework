@@ -1,5 +1,5 @@
-import { clamp, cross3D, dot3D, type Vector3D } from '@automataframework/core'
-import type { Batch3D } from '../../geometry/batches.ts'
+import { clamp, cross, dot, type Vector3D } from '@automataframework/core'
+import type { Batch } from '../../geometry/batches.ts'
 
 // Recover each model column from clip coordinates, including off-centre lenses.
 export function modelColumn(projection: Float32Array, uniforms: Float32Array, column: number) {
@@ -8,19 +8,19 @@ export function modelColumn(projection: Float32Array, uniforms: Float32Array, co
   const a = row(0),
     b = row(1),
     c = row(depth)
-  const x = cross3D(b, c),
-    y = cross3D(c, a),
-    z = cross3D(a, b)
+  const x = cross(b, c),
+    y = cross(c, a),
+    z = cross(a, b)
   const delta = (i: number) => uniforms[column + i]! - (column === 12 ? projection[12 + i]! : 0)
   const component = (key: keyof Vector3D) =>
-    (x[key] * delta(0) + y[key] * delta(1) + z[key] * delta(depth)) / (dot3D(a, x) || 1)
+    (x[key] * delta(0) + y[key] * delta(1) + z[key] * delta(depth)) / (dot(a, x) || 1)
   return { x: component('x'), y: component('y'), z: component('z') }
 }
-export function origin3D(projection: Float32Array, { uniforms, joints }: Batch3D) {
+export function origin3D(projection: Float32Array, { uniforms, joints }: Batch) {
   return joints ? { x: joints[3]!, y: joints[7]!, z: joints[11]! } : modelColumn(projection, uniforms, 12)
 }
 
-export type ClothBinding3D = {
+export type ClothBinding = {
   /** Four particle indices and four weights per expanded vertex or splat. */
   attributes: Float32Array
   /** One row of RGBA displacements, refreshed each draw. */

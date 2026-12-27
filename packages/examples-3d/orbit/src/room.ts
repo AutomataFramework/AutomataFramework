@@ -1,11 +1,11 @@
-import { modernLook3D } from '@automataframework/3d/modern'
-import { contactPool3D } from '@automataframework/3d/modern'
-import { pose3D } from '@automataframework/3d/scene'
+import { modernLook } from '@automataframework/3d/modern'
+import { contactPool } from '@automataframework/3d/modern'
+import { pose } from '@automataframework/3d/scene'
 import { lookControls } from '../../pose/src/looks.ts'
 import * as core from '@automataframework/core'
 import * as studio from '@automataframework/3d'
-import { vintageLook3D, vintageBox3D } from '@automataframework/3d/vintage'
-import { readBuiltWorld3D } from '@automataframework/worlds'
+import { vintageLook, vintageBox } from '@automataframework/3d/vintage'
+import { readBuiltWorld } from '@automataframework/worlds'
 import * as physics from '@automataframework/physics'
 export const at = (x: number, y: number, z: number) => ({ x, y, z })
 export type ReadAsset = (path: string) => Promise<Response>
@@ -27,18 +27,18 @@ export async function waymark(readAsset: ReadAsset) {
 export async function room(readAsset: ReadAsset, opacity: (id: string) => number) {
   const file = (name: string) => readAsset('built/courtyard/' + name)
   const bytes = async (name: string) => new Uint8Array(await (await file(name)).arrayBuffer())
-  const world = readBuiltWorld3D(await (await file('world.json')).json(), await (await file('colliders.json')).json())
-  const lightField = studio.readLightField3D(await bytes('light.bin'))
+  const world = readBuiltWorld(await (await file('world.json')).json(), await (await file('colliders.json')).json())
+  const lightField = studio.readLightField(await bytes('light.bin'))
   const anatomy = await bytes('anatomy.glb')
-  const built = studio.readBuiltScene3D(await bytes('shell.glb'), { light: lightField, anatomy })
+  const built = studio.readBuiltScene(await bytes('shell.glb'), { light: lightField, anatomy })
   const owners = new Map(world.walls.map((item) => [item.owner, item.id]))
   const props: { id: string; position3D: core.Vector3D; size3D: core.Vector3D }[] = []
   const meshes = [...built.meshes]
-  function box(id: string, m: Parameters<typeof vintageBox3D>[0], position3D: core.Vector3D, size3D: core.Vector3D) {
+  function box(id: string, m: Parameters<typeof vintageBox>[0], position3D: core.Vector3D, size3D: core.Vector3D) {
     const owner = 1000 + props.length
     owners.set(owner, id)
     props.push({ id, position3D, size3D })
-    meshes.push(vintageBox3D(m, position3D, size3D, owner))
+    meshes.push(vintageBox(m, position3D, size3D, owner))
   }
   box('post', 'wood', at(-2, 1.25, 1.6), at(0.28, 2.5, 0.28))
   box('rail', 'brass', at(0, 1.65, 1.6), at(2, 0.14, 0.16))
@@ -59,11 +59,11 @@ export async function room(readAsset: ReadAsset, opacity: (id: string) => number
     return { id, tree: tree.id, position3D: at(...tree.position3D), owner: 3000 + index }
   })
   function draw(renderer: core.Renderer, simulation: core.SimulationView) {
-    const root = simulation.query(pose3D)[0]?.get(pose3D)?.root
+    const root = simulation.query(pose)[0]?.get(pose)?.root
     if (root) foot.position3D = at(root[12]!, root[13]!, root[14]!)
-    for (const pool of contactPools) studio.drawContactPool3D(renderer, pool)
+    for (const pool of contactPools) studio.drawContactPool(renderer, pool)
     trees.forEach(({ id, asset, position3D }, index) =>
-      studio.drawModel3D(renderer, asset, {
+      studio.drawModel(renderer, asset, {
         position3D: at(...position3D),
         bark: true,
         owner: 2000 + index,
@@ -71,13 +71,13 @@ export async function room(readAsset: ReadAsset, opacity: (id: string) => number
       }),
     )
     placements.forEach(({ id, tree, position3D, owner }) =>
-      studio.drawModel3D(renderer, id, { position3D, owner, fade: opacity(tree) }),
+      studio.drawModel(renderer, id, { position3D, owner, fade: opacity(tree) }),
     )
   }
   const { textures, materials } = await waymark(readAsset)
   const scene = { meshes, opacity: (owner: number) => opacity(owners.get(owner) ?? '') }
-  const foot = contactPool3D(at(-3.5, 0, 0))
-  const contactPools = [foot, ...trees.map((tree) => contactPool3D(at(...tree.position3D), 1.12, 0.72))]
+  const foot = contactPool(at(-3.5, 0, 0))
+  const contactPools = [foot, ...trees.map((tree) => contactPool(at(...tree.position3D), 1.12, 0.72))]
   const settings = {
     lightField,
     textures,
@@ -85,7 +85,7 @@ export async function room(readAsset: ReadAsset, opacity: (id: string) => number
   }
   const lamps = world.sectors.length > 1 ? [-4, 0, 4].flatMap((x) => [at(x, 3, 1.8), at(x, 3, 4.2)]) : []
   const colour = [1, 0.83, 0.61] as const
-  const look = vintageLook3D({
+  const look = vintageLook({
     ...settings,
     pointLights: lamps.map((position3D) => ({ position3D, colour, radius: 6, strength: 1.5 })),
     sun: { sunKey: 'day', direction3D: at(-1, 0.79, 0.61), colour: [1, 0.9, 0.71], strength: 0.62, shadowRadius: 7 },
@@ -93,7 +93,7 @@ export async function room(readAsset: ReadAsset, opacity: (id: string) => number
   const fill = [at(-3.6, 1.65, 0.92), at(4.6, 2.8, 1.8), at(-3.5, 3.5, -5.2)]
   const points = fill.map((position3D) => ({ position3D, colour: [...colour], range: 6, lumens: 5100 }))
   const controls = lookControls()
-  const looks = [look, modernLook3D({ scene: scene, lightField, materials, points }), studio.plainLook3D()]
+  const looks = [look, modernLook({ scene: scene, lightField, materials, points }), studio.plainLook()]
   const assets = crowns.map(({ id, path }) => ({
     id,
     path: 'built/courtyard/' + path,

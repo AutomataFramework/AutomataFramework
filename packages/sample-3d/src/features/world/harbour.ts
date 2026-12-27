@@ -1,18 +1,18 @@
 import type { Simulation } from '@automataframework/core'
-import { resolveScene3D, type Scene3D } from '@automataframework/3d/scene'
+import { resolveScene, type Scene3D } from '@automataframework/3d/scene'
 import { createRuleMemory } from '@automataframework/core'
-import { compileEnvironment3D, type Environment3D } from '@automataframework/worlds'
-import { createWorldPlay3D } from '@automataframework/worlds/play'
+import { compileEnvironment, type Environment } from '@automataframework/worlds'
+import { createWorldPlay } from '@automataframework/worlds/play'
 import { createLife } from '@automataframework/extensions/life'
 import { createLevels } from '@automataframework/extensions/levels'
 import { addSceneBodies3D } from '@automataframework/physics'
 
 export function harbour(simulation: Simulation) {
-  const file = simulation.content<Environment3D>('environment3D', 'harbour')
-  const built = compileEnvironment3D(file)
+  const file = simulation.content<Environment>('environment3D', 'harbour')
+  const built = compileEnvironment(file)
   const set = simulation.content<Scene3D>('scene3D', 'harbour-set')
   built.scene.objects.push(...set.objects)
-  const scene = resolveScene3D(built.scene)
+  const scene = resolveScene(built.scene)
   return {
     ...built,
     pieces: file.pieces,
@@ -34,6 +34,6 @@ export function initialProgress() {
     life: createLife(1, { level: 'levels', position2D: { x: 0, y: 3 } }),
     levels: createLevels('levels'),
     memory: createRuleMemory(),
-    play: createWorldPlay3D(),
+    play: createWorldPlay(),
   }
 }

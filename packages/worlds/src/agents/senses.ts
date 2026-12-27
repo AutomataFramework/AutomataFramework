@@ -10,7 +10,7 @@ import {
 
 type Sight = Pick<WorldQuery3D, 'sight'>
 
-export function sees3D(
+export function sees(
   query: Sight,
   eye3D: Vector3D,
   facing3D: Vector3D,
@@ -26,12 +26,12 @@ export function sees3D(
   return projection >= distance * facingLength * (cosine(halfAngle) - Number.EPSILON) && !query.sight(eye3D, target3D)
 }
 
-export function hears3D(query: Sight, ear3D: Vector3D, sound3D: Vector3D, loudness: number): boolean {
+export function hears(query: Sight, ear3D: Vector3D, sound3D: Vector3D, loudness: number): boolean {
   const distance = length3D(subtract3D(sound3D, ear3D))
   return distance <= loudness && (distance <= loudness / 2 || !query.sight(ear3D, sound3D))
 }
 
-export function senseFacts3D(memory: RuleMemory, id: string, sees: boolean, hears: boolean): void {
-  setFlag(memory, `brain.${id}.sees`, sees)
-  setFlag(memory, `brain.${id}.hears`, hears)
+export function senseFacts(memory: RuleMemory, id: string, canSee: boolean, canHear: boolean): void {
+  setFlag(memory, `brain.${id}.sees`, canSee)
+  setFlag(memory, `brain.${id}.hears`, canHear)
 }

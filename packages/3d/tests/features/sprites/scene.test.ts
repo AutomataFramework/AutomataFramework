@@ -8,8 +8,8 @@ import {
   restoreState,
   hashState,
 } from '@automataframework/core'
-import { module3D, plainLook3D, sprite3D, drawScene3D } from '../../../src/index.ts'
-import { scene3D, resolveScene3D } from '../../../src/scene.ts'
+import { module3D, plainLook, sprite3D, drawScene } from '../../../src/index.ts'
+import { scene3D, resolveScene } from '../../../src/scene.ts'
 import { drawEntities3D } from '../../../src/module/module.ts'
 import { commands3D } from '../../../src/draw/commands.ts'
 import { fixtureRenderer } from '../../lib/renderer.ts'
@@ -28,7 +28,7 @@ test('sprite3D follows a parent transform without changing the scene format', ()
     ],
   })
   const renderer = fixtureRenderer()
-  drawScene3D(renderer, resolveScene3D(scene))
+  drawScene(renderer, resolveScene(scene))
   const { pool, sortingLayers } = renderer.shared(commands3D)
   expect(sortingLayers).toEqual(['wall', 'cast'])
   expect(pool[0]?.shape).toMatchObject({
@@ -55,7 +55,7 @@ test('a sprite3D plays core clip pictures on their ticks and replays to one hash
   }
   const project = { ...manifest, content: [{ id: 'signal', kind: 'clip2D', path: 'signal.json' }] }
   const { plan, content } = await createEngine()
-    .add(module3D({ looks: [plainLook3D()] }))
+    .add(module3D({ looks: [plainLook()] }))
     .build({
       read: async (path) => new TextEncoder().encode(JSON.stringify(path === 'automata.json' ? project : clip)),
     })

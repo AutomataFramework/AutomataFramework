@@ -1,31 +1,25 @@
 import { splatScales3D } from '../../../../tests/lib/splat-regions.ts'
 import { expect, test } from 'bun:test'
-import type { LightField3D } from '@automataframework/3d'
-import {
-  vintageBox3D,
-  nativeGrid3D,
-  vintageDefaults3D,
-  vintageMaterial3D,
-  vintageMaterials3D,
-} from '../../src/vintage.ts'
+import type { LightField } from '@automataframework/3d'
+import { vintageBox, nativeGrid, vintageDefaults, vintageMaterial, vintageMaterials } from '../../src/vintage.ts'
 import { mip3D } from '../../src/draw/mips.ts'
 import { splatLod3D } from '../../src/figure-draw/render/shared.ts'
 import { figures3D } from '../../src/vintage/figures/splats.ts'
 import { probe3D } from '../../src/vintage/figures/mesh.ts'
 import { farToNear3D } from '../../src/vintage/figures/order.ts'
 test('Vintage preserves aspect on a 360 short side with natural colour and bloom', () => {
-  expect(nativeGrid3D(1280, 720)).toEqual({ width: 640, height: 360 })
-  expect(nativeGrid3D(360, 640)).toEqual({ width: 360, height: 640 })
-  expect(nativeGrid3D(1024, 768)).toEqual({ width: 480, height: 360 })
-  expect(nativeGrid3D(393, 852)).toEqual({ width: 360, height: 780 })
-  expect(() => nativeGrid3D(0, 1)).toThrow()
-  expect(vintageDefaults3D).toMatchObject({
+  expect(nativeGrid(1280, 720)).toEqual({ width: 640, height: 360 })
+  expect(nativeGrid(360, 640)).toEqual({ width: 360, height: 640 })
+  expect(nativeGrid(1024, 768)).toEqual({ width: 480, height: 360 })
+  expect(nativeGrid(393, 852)).toEqual({ width: 360, height: 780 })
+  expect(() => nativeGrid(0, 1)).toThrow()
+  expect(vintageDefaults).toMatchObject({
     edges: false,
     hybridScreen: false,
     bloom: true,
     atmosphere: { id: 'vintage-day' },
   })
-  expect(nativeGrid3D(1280, 580)).toEqual({ width: 794, height: 360 })
+  expect(nativeGrid(1280, 580)).toEqual({ width: 794, height: 360 })
 })
 test('All finishes and three wear levels share stable material indices', () => {
   const names = [
@@ -52,19 +46,19 @@ test('All finishes and three wear levels share stable material indices', () => {
     'rubber',
     'enamel',
   ]
-  expect(Object.keys(vintageMaterials3D)).toEqual(names)
+  expect(Object.keys(vintageMaterials)).toEqual(names)
   for (const [id, name] of names.entries()) {
-    expect(vintageMaterial3D(name, 'pristine')).toMatchObject({ wear: 0, id })
-    expect(vintageMaterial3D(name)).toMatchObject({ wear: 1, id, transparent: name === 'glass' })
-    expect(vintageMaterial3D(name, 'worn').wear).toBe(2)
+    expect(vintageMaterial(name, 'pristine')).toMatchObject({ wear: 0, id })
+    expect(vintageMaterial(name)).toMatchObject({ wear: 1, id, transparent: name === 'glass' })
+    expect(vintageMaterial(name, 'worn').wear).toBe(2)
   }
-  expect(vintageMaterial3D('glow').glow).toBeGreaterThan(0)
-  expect(vintageMaterial3D()).toEqual(vintageMaterial3D('stone'))
+  expect(vintageMaterial('glow').glow).toBeGreaterThan(0)
+  expect(vintageMaterial()).toEqual(vintageMaterial('stone'))
 })
 const origin = { x: 0, y: 0, z: 0 },
   up = { x: 0, y: 1, z: 0 }
 test('probe direction, position and sun key reach the figure lighting uniforms', () => {
-  const field: LightField3D = {
+  const field: LightField = {
     hash: new Uint8Array(),
     sky: new Uint8Array(),
     bentNormals: new Int8Array(),
@@ -85,7 +79,7 @@ test('transparent batches sort by camera depth even when the nearest is off axis
   expect(farToNear3D([near, far], { position3D: origin, target3D: up })).toEqual([far, near])
 })
 test('near splats retain full density while distant splats widen and decimate', () => {
-  const lod = vintageDefaults3D.splatLod
+  const lod = vintageDefaults.splatLod
   const near = splatLod3D(180, 20000, lod),
     dense = splatLod3D(180, 48000, lod),
     far = splatLod3D(20, 20000, lod)
@@ -104,7 +98,7 @@ test('odd mip levels include the last texel', () => {
 })
 
 test('lantern fixtures expose six outward faces at the light position', () => {
-  const mesh = vintageBox3D('glow', { x: 3, y: 2, z: 1 }, { x: 0.25, y: 0.5, z: 0.25 }, 1024)
+  const mesh = vintageBox('glow', { x: 3, y: 2, z: 1 }, { x: 0.25, y: 0.5, z: 0.25 }, 1024)
   expect(mesh.material).toBe('glow')
   expect(mesh.owner).toBe(1024)
   expect(mesh.positions.length).toBe(108)
@@ -119,7 +113,7 @@ test('lantern fixtures expose six outward faces at the light position', () => {
 
 test('yard and harbour posts preserve metres along every upright face', () => {
   for (const y of [2.5, 2.7, 5]) {
-    const mesh = vintageBox3D('wood', { x: 0, y: y / 2, z: 0 }, { x: 0.24, y, z: 0.24 }, 1000)
+    const mesh = vintageBox('wood', { x: 0, y: y / 2, z: 0 }, { x: 0.24, y, z: 0.24 }, 1000)
     for (let index = 0; index < mesh.positions.length / 3; index++) {
       if (mesh.normals[3 * index + 1]) continue
       expect(mesh.uv[2 * index + 1]).toBeCloseTo(mesh.positions[3 * index + 1]!)
@@ -132,7 +126,7 @@ test('wood grain follows the longest side of each plank face without stretching'
     { x: 1.2, y: 0.1, z: 1.05 },
     { x: 0.08, y: 0.1, z: 0.8 },
   ]) {
-    const mesh = vintageBox3D('wood', { x: 0, y: 0, z: 0 }, size, 1)
+    const mesh = vintageBox('wood', { x: 0, y: 0, z: 0 }, size, 1)
     for (let start = 0; start < 36; start += 6) {
       const normal = mesh.normals.subarray(start * 3, start * 3 + 3)
       const sides = [size.x, size.y, size.z].filter((_, axis) => !normal[axis])
@@ -146,7 +140,7 @@ test('wood grain follows the longest side of each plank face without stretching'
 })
 
 test('RST-105 only baked splats use the regional footprint in Vintage', () => {
-  const scales = splatScales3D(figures3D(vintageDefaults3D))
+  const scales = splatScales3D(figures3D(vintageDefaults))
   expect(scales.live).toBeCloseTo(1.16)
   expect(scales.liveTagged).toBe(scales.live)
   expect(scales.baked).toBe(scales.live)

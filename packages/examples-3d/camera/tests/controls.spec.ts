@@ -10,18 +10,18 @@ import {
 } from '../../../../scripts/preview.ts'
 import { options } from '../browser.ts'
 import { paceFrames } from '../pace.ts'
-import { shoulderShot3D, type ShoulderCamera3D } from '../../../3d/src/scene.ts'
-import { projection3D, project3D } from '../../../3d/src/cameras/camera.ts'
+import { shoulderShot, type ShoulderCamera } from '../../../3d/src/scene.ts'
+import { projection, project } from '../../../3d/src/cameras/camera.ts'
 import type { Vector3D, View } from '@automataframework/core'
 
 type Browser = typeof globalThis & {
   __automata: {
-    state(): { game: { camera: ShoulderCamera3D; previous: Vector3D; x: number; grounded: boolean; status: string } }
+    state(): { game: { camera: ShoulderCamera; previous: Vector3D; x: number; grounded: boolean; status: string } }
     stats(): { renderer: string }
     view(): { view: View; scale: number }
   }
   __automata3D: {
-    camera: ShoulderCamera3D
+    camera: ShoulderCamera
     position3D: Vector3D
     position(): Vector3D
     yaw(): number
@@ -48,9 +48,9 @@ async function framing(page: Page, width: number, height: number) {
     return { camera: studio?.camera ?? game.camera, feet: studio?.position3D ?? game.previous, ...api.view() }
   })
   expect(camera.length).toBeCloseTo(1.35)
-  const matrix = projection3D(shoulderShot3D(camera), [640, 360], view)
-  const head = project3D(matrix, view, { ...feet, y: feet.y + 1.76 })
-  const base = project3D(matrix, view, feet)
+  const matrix = projection(shoulderShot(camera), [640, 360], view)
+  const head = project(matrix, view, { ...feet, y: feet.y + 1.76 })
+  const base = project(matrix, view, feet)
   const share = ((base.y - head.y) * scale) / height
   expect(((head.x - view.left) * scale) / width).toBeGreaterThan(0.2)
   expect(((head.x - view.left) * scale) / width).toBeLessThan(0.45)
@@ -179,7 +179,7 @@ for (const renderer of ['webgl2', 'webgpu'])
         await page.waitForFunction(() => (globalThis as Browser)['__automata'].state().game.camera.pitch === 70)
         const camera = await page.evaluate(() => (globalThis as Browser)['__automata'].state().game.camera)
         await page.keyboard.up('ArrowUp')
-        expect(shoulderShot3D(camera).position3D.y).toBeGreaterThanOrEqual(0.25)
+        expect(shoulderShot(camera).position3D.y).toBeGreaterThanOrEqual(0.25)
         expect(camera.length).toBeLessThan(1.35)
       }
       if (route === '/capsule/') {

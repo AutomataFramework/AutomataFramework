@@ -1,6 +1,6 @@
-import type { BuiltMesh3D } from '../../index.ts'
+import type { BuiltMesh } from '../../index.ts'
 import type { Vector3D } from '@automataframework/core'
-export function calibrationSphere3D(centre: Vector3D, radius: number, material: string, owner: number): BuiltMesh3D {
+export function calibrationSphere(centre: Vector3D, radius: number, material: string, owner: number): BuiltMesh {
   const normals: number[] = [],
     positions: number[] = [],
     tangents: number[] = [],
@@ -41,10 +41,10 @@ export function calibrationSphere3D(centre: Vector3D, radius: number, material: 
   }
 }
 
-export function calibrationRows3D(
+export function calibrationRows(
   centre: Vector3D,
   owner: number,
-  materials: Record<string, Partial<import('../materials/settings.ts').Material3D>>,
+  materials: Record<string, Partial<import('../materials/settings.ts').Material>>,
 ) {
   return Array.from({ length: 20 }, (_, i) => {
     const [metallic, column] = [Number(i >= 10), i % 10] as const
@@ -52,7 +52,7 @@ export function calibrationRows3D(
     const albedo = metallic ? [1, 0.6, 0.17] : [0.18, 0.18, 0.18]
     materials[name] = { calibration: !metallic, metallic, roughness: 0.05 + 0.95 * (column / 9) ** 2, albedo }
     const x = centre.x + (column < 5 ? -1 : 1) * (0.65 + 0.39 * (column < 5 ? 4 - column : column - 5))
-    const sphere = calibrationSphere3D({ x, y: centre.y + metallic * 0.43, z: centre.z }, 0.18, name, owner + i)
+    const sphere = calibrationSphere({ x, y: centre.y + metallic * 0.43, z: centre.z }, 0.18, name, owner + i)
     sphere.sky.fill(255)
     return sphere
   })

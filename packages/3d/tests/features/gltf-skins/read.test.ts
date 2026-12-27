@@ -1,13 +1,13 @@
 import { test, expect } from 'bun:test'
-import { readSplats3D, readGlb3D, readSkin3D, readRig3D, compose3D } from '../../../src/scene.ts'
+import { readSplats, readGlb, readSkin, readRig, compose } from '../../../src/scene.ts'
 import { bendy, bendyHeavy, bendyHeavyMoving, bendyFull, bendyFull87, checked } from '../../lib/figure-fixture.ts'
 import { glb, splatFile } from '../../lib/glb.ts'
 
 const file = 'hero.glb'
-const model = () => checked(readGlb3D(file, glb(bendy())))
+const model = () => checked(readGlb(file, glb(bendy())))
 test('FIG-1 seven joints and six boxes keep their bind transforms and weights', () => {
   const mesh = model()
-  const { joints, primitives } = checked(readSkin3D(mesh, file))
+  const { joints, primitives } = checked(readSkin(mesh, file))
   expect(joints.map((joint) => joint.name)).toEqual([
     'pelvis',
     'spine_01',
@@ -43,14 +43,14 @@ test('FIG-1 seven joints and six boxes keep their bind transforms and weights', 
   }
   delete mesh.source.skins[0]!.inverseBindMatrices
   mesh.accessor(mesh.meshes[0]!.attributes.WEIGHTS_0!)[0] = 3
-  const normalized = checked(readSkin3D(mesh, file))
-  expect(normalized.joints[0]!.inverseBind).toEqual(compose3D({ x: 0, y: 0, z: 0 }))
+  const normalized = checked(readSkin(mesh, file))
+  expect(normalized.joints[0]!.inverseBind).toEqual(compose({ x: 0, y: 0, z: 0 }))
   expect(normalized.primitives[0]!.weights[0]).toBe(1)
 })
 function refuse(pattern: RegExp, change: (mesh: ReturnType<typeof model>) => void) {
   const mesh = model()
   change(mesh)
-  const result = readRig3D(mesh, file)
+  const result = readRig(mesh, file)
   if (result.ok) throw new Error('accepted broken skin')
   expect(result.problems).toHaveLength(1)
   expect(result.problems[0]!.message).toContain(file)
@@ -87,19 +87,19 @@ test('fixture variants retain the weighted skeleton and extra joints for prepara
     [bendyFull, 63, 63, 1024],
     [bendyFull87, 87, 63, 1024],
   ] as const) {
-    const mesh = checked(readGlb3D(file, glb(make())))
-    const skin = checked(readSkin3D(mesh, file))
+    const mesh = checked(readGlb(file, glb(make())))
+    const skin = checked(readSkin(mesh, file))
     expect(skin.joints.length).toBe(total)
     const { joints, weights } = skin.primitives[0]!
     expect(new Set(joints.filter((_, index) => weights[index]! > 0)).size).toBe(active)
     expect(Buffer.from(mesh.meshes[0]!.material.texture!.bytes).readUInt32BE(16)).toBe(size)
-    expect(checked(readRig3D(mesh, file)).joints).toHaveLength(total)
+    expect(checked(readRig(mesh, file)).joints).toHaveLength(total)
   }
 })
 
 test('editing skin indices leaves the cached accessor intact', () => {
   const mesh = model()
-  checked(readSkin3D(mesh, file)).primitives[0]!.joints[0] = 6
+  checked(readSkin(mesh, file)).primitives[0]!.joints[0] = 6
   expect(mesh.accessor(mesh.meshes[0]!.attributes.JOINTS_0!)[0]).toBe(0)
 })
 
@@ -114,8 +114,8 @@ test('dual surfaces read their own skins independently', () => {
   const nodes = [{ mesh: 0, skin: 0 }, { mesh: 1, skin: 1 }, ...['a', 'b', 'c', 'd'].map((name) => ({ name }))]
   const skins = [{ joints: [2, 3, 4, 5] }, { joints: [5, 4, 3, 2] }]
   const bytes = glb({ source: { ...source, meshes, nodes, skins }, binary })
-  const mesh = checked(readGlb3D(file, bytes))
-  const splats = checked(readSplats3D(file, bytes))
-  expect(checked(readSkin3D(mesh, file)).joints[0]!.name).toBe('a')
-  expect(checked(readSkin3D(splats, file)).joints[0]!.name).toBe('d')
+  const mesh = checked(readGlb(file, bytes))
+  const splats = checked(readSplats(file, bytes))
+  expect(checked(readSkin(mesh, file)).joints[0]!.name).toBe('a')
+  expect(checked(readSkin(splats, file)).joints[0]!.name).toBe('d')
 })

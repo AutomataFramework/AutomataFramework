@@ -1,7 +1,7 @@
 import { fixtureRenderer } from '../../lib/renderer.ts'
 import { test, expect } from 'bun:test'
-import { beautify3D, drawBox3D, light3D } from '../../../src/index.ts'
-import { projection3D, readEffects3D, compose3D } from '../../../src/scene.ts'
+import { beautify, drawBox, light } from '../../../src/index.ts'
+import { projection, readEffects, compose } from '../../../src/scene.ts'
 import { drawing3D, referenceBackend3D } from '../../lib/reference-backend.ts'
 function render(sun: number | undefined, tint = '#ffffff', material?: string, level = 0.2) {
   const backend = referenceBackend3D()
@@ -11,8 +11,8 @@ function render(sun: number | undefined, tint = '#ffffff', material?: string, le
   frame.begin()
   const position3D = { x: 0, y: 0, z: 0 }
   const direction3D = { x: 0, y: 0, z: 1 }
-  light3D(renderer, { ambient: level, sunDirection3D: direction3D })
-  const settings = readEffects3D({
+  light(renderer, { ambient: level, sunDirection3D: direction3D })
+  const settings = readEffects({
     file: {
       format: 1,
       id: 'test',
@@ -22,7 +22,7 @@ function render(sun: number | undefined, tint = '#ffffff', material?: string, le
     },
   })
   if (sun !== undefined)
-    beautify3D(renderer, {
+    beautify(renderer, {
       settings,
       tick: 0,
       lighting: {
@@ -32,16 +32,16 @@ function render(sun: number | undefined, tint = '#ffffff', material?: string, le
             path: 'room',
             name: 'room',
             priority: 0,
-            world: compose3D(position3D),
+            world: compose(position3D),
             region: { shape: 'sphere', radius: 5 },
             lighting: settings.lightings.room!,
           },
         ],
       },
     })
-  drawBox3D(renderer, { position3D, ...(material && { material }) })
+  drawBox(renderer, { position3D, ...(material && { material }) })
   frame.render(
-    projection3D({ position3D: { x: 1, y: 1, z: 2 }, target3D: position3D }, [80, 80], {
+    projection({ position3D: { x: 1, y: 1, z: 2 }, target3D: position3D }, [80, 80], {
       left: 0,
       top: 0,
       right: 80,

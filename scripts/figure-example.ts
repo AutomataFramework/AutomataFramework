@@ -1,4 +1,4 @@
-import { automataBase3D } from '../packages/base-3d/src/index.ts'
+import { automataBase } from '../packages/base-figures/src/index.ts'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { sourceHook } from './source-3d.ts'
@@ -20,7 +20,7 @@ async function preparePair() {
     const manifest: Content['manifest'] = read('automata.json')
     // Global setup prepares the pair before workers start. Direct preview builds prepare it once per process.
     if (!process.env.TEST_WORKER_INDEX) {
-      const { authorGame3D } = await import('../packages/characters-3d/src/authoring/commands.ts')
+      const { authorGame3D } = await import('../packages/characters/src/authoring/commands.ts')
       const reader = await import('../packages/3d/src/scene.ts')
       const baker = await import('../packages/3d/src/bake.ts')
       const io = { cwd, say() {} }
@@ -30,7 +30,7 @@ async function preparePair() {
       for (const { id, kind, path } of manifest.content) {
         if (kind !== 'figure3D') continue
         const written = read(path)
-        const figure = contentValue(reader.figureKinds3D.figure3D, written)
+        const figure = contentValue(reader.figureKinds.figure3D, written)
         files[id] = figure
         writeFileSync(
           join(folder, path.replace('.json', '-splat.json')),
@@ -48,11 +48,11 @@ async function preparePair() {
 
 export function pairManifest(manifest: Content['manifest']) {
   const figures = manifest.content.filter((row) => row.kind === 'figure3D')
-  const content = [...automataBase3D.map((f) => f.content), ...figures].flatMap((entry) => {
+  const content = [...automataBase.map((f) => f.content), ...figures].flatMap((entry) => {
     const id = entry.id + '-splat'
     return [entry, { ...entry, id, uid: firstUid(entry.kind, id), path: entry.path.replace('.json', '-splat.json') }]
   })
-  const assets = [...manifest.assets, ...automataBase3D.map((f) => f.asset)]
+  const assets = [...manifest.assets, ...automataBase.map((f) => f.asset)]
   const screens = manifest.content.filter(({ kind }) => kind !== 'appearance3D' && kind !== 'figure3D')
   return { ...manifest, assets, content: [...content, ...screens] }
 }

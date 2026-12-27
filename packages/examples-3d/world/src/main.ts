@@ -1,23 +1,23 @@
 import { readAsset } from '@automataframework/shell'
-import { modernLook3D } from '@automataframework/3d/modern'
+import { modernLook } from '@automataframework/3d/modern'
 import { lookControls } from '../../pose/src/looks.ts'
 import { waymark } from '../../orbit/src/room.ts'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
-import { vintageBox3D, vintageLook3D } from '@automataframework/3d/vintage'
+import { vintageBox, vintageLook } from '@automataframework/3d/vintage'
 import { startGame } from '@automataframework/shell'
 import { stagePlace3D, galleryTools } from '../../camera/src/stage.ts'
-import { loadEnvironment3D, createWalker3D, walkerFor3D, settleWalker3D } from '@automataframework/worlds'
+import { loadEnvironment, createWalker, walkerFor, settleWalker } from '@automataframework/worlds'
 import { followRoute2D, requestRoute } from '@automataframework/extensions/paths'
 
 const at = (x: number, y: number, z: number) => ({ x, y, z })
 
-type Box = [Parameters<typeof vintageBox3D>[0], number, number, number, number, number, number]
+type Box = [Parameters<typeof vintageBox>[0], number, number, number, number, number, number]
 type Backing = [kind: 'backing', x: number, y: number, z: number, width: number, height: number, facingZ: -1 | 1]
 
 // The camera stays between the two walls. Face the backing outwards so only its shadow reaches the walkway.
-function backing3D([, x, y, z, width, height, facing]: Backing, owner: number): scene.BuiltMesh3D {
+function backing3D([, x, y, z, width, height, facing]: Backing, owner: number): scene.BuiltMesh {
   const positions = new Float32Array(18)
   const normals = new Float32Array(18)
   const tangents = new Float32Array(18)
@@ -44,20 +44,20 @@ async function bootWorld() {
   const assets = core.createAssetServer({
     read: async (path) => new Uint8Array(await (await readAsset(path)).arrayBuffer()),
   })
-  const { world: harbour, light: lightField, built: shell } = await loadEnvironment3D(assets, 'harbour')
+  const { world: harbour, light: lightField, built: shell } = await loadEnvironment(assets, 'harbour')
   const { map, blockers, start, reach } = harbour
   assets.destroy()
-  let actor = createWalker3D(map, start)
+  let actor = createWalker(map, start)
   let here = start
   let tick = 0
   function depart() {
     if (actor.walk.goal >= 0) return
-    walkerFor3D(actor, map, blockers, 3)
+    walkerFor(actor, map, blockers, 3)
     const goal = here === start ? reach[0]! : start
     if (!requestRoute(map, blockers, actor.walk, map.places.get(here)!, map.places.get(goal)!)) return
     here = goal
   }
-  const stride: scene.PoseLayer3D = ({ rotations }, rig) => {
+  const stride: scene.PoseLayer = ({ rotations }, rig) => {
     if (actor.walk.goal < 0) return
     for (const [i, joint] of rig.joints.entries()) {
       if (!joint.name.startsWith('upperLeg')) continue
@@ -74,12 +74,12 @@ async function bootWorld() {
     const owner = firstFixture + index
     if (fixture[0] === 'backing') return backing3D(fixture, owner)
     const [material, x, y, z, width, height, depth] = fixture
-    return vintageBox3D(material, at(x, y, z), at(width, height, depth), owner)
+    return vintageBox(material, at(x, y, z), at(width, height, depth), owner)
   })
   // Modern draws both sides of unbaked fixtures, so hide the panels in its colour and owner passes.
   const opacity = (owner: number) => (fixtures[owner - firstFixture]?.[0] === 'backing' ? 0 : 1)
   const { textures, materials } = await waymark(readAsset)
-  const look = vintageLook3D({
+  const look = vintageLook({
     lightField,
     textures,
     time: () => core.secondsFromTicks(tick),
@@ -97,11 +97,11 @@ async function bootWorld() {
     versions: [],
     start(_, simulation) {
       const world = simulation.entities
-      actor = createWalker3D(map, start)
+      actor = createWalker(map, start)
       here = start
       tick = yaw = pitch = lookSpeed.x = lookSpeed.y = 0
-      scene.spawnFigure3D(world, id, { position3D: actor.position3D })
-      scene.stepFigures3D(world)
+      scene.spawnFigure(world, id, { position3D: actor.position3D })
+      scene.stepFigures(world)
       return { status: 'toPier' }
     },
     systems: {
@@ -112,13 +112,13 @@ async function bootWorld() {
           tick++
           if (core.wasPressed(simulation, 'walk')) depart()
           if (actor.walk.goal >= 0) {
-            const { walk, position2D, speed } = walkerFor3D(actor, map, blockers, 3)
+            const { walk, position2D, speed } = walkerFor(actor, map, blockers, 3)
             followRoute2D(map, blockers, walk, position2D, speed)
-            settleWalker3D(actor, map)
+            settleWalker(actor, map)
           }
-          const turns = scene.lookTurns3D(
+          const turns = scene.lookTurns(
             lookSpeed,
-            scene.readLook3D(simulation),
+            scene.readLook(simulation),
             scene.cameras3D().look,
             core.secondsFromTicks(1),
           )
@@ -127,13 +127,13 @@ async function bootWorld() {
             pitch = core.clamp(pitch + (turn.y * Math.PI) / 180, -0.47, 0.32)
           }
           if (core.wasPressed(simulation, 'recenter')) yaw = pitch = lookSpeed.x = lookSpeed.y = 0
-          const entity = [...simulation.entities.query(scene.pose3D)][0]!
+          const entity = [...simulation.entities.query(scene.pose)][0]!
           const angle = Math.atan2(actor.facing3D.x, actor.facing3D.z) / 2
-          scene.placeFigure3D(entity, {
+          scene.placeFigure(entity, {
             position3D: actor.position3D,
             rotation3D: { x: 0, y: Math.sin(angle), z: 0, w: Math.cos(angle) },
           })
-          scene.stepFigures3D(simulation.entities, () => [stride])
+          scene.stepFigures(simulation.entities, () => [stride])
           state.game.status =
             actor.walk.goal >= 0
               ? here === start
@@ -149,8 +149,8 @@ async function bootWorld() {
           const { x, y, z } = actor.position3D
           const rise = core.clamp((x - 11) / 3.5) * 1.2
           const position3D = at(x - Math.sin(yaw) * 3.6, y + 1.48 - pitch * 3 + rise, z + Math.cos(yaw) * 3.6)
-          studio.camera3D(renderer, { position3D, target3D: at(x, y + 0.95, z), near: 0.1, far: 35 })
-          studio.drawPlane3D(renderer, {
+          studio.camera(renderer, { position3D, target3D: at(x, y + 0.95, z), near: 0.1, far: 35 })
+          studio.drawPlane(renderer, {
             position3D: stagePlace3D(simulation, 'water'),
             scale3D: at(7, 1, 8),
             color: '#285f76',
@@ -159,14 +159,14 @@ async function bootWorld() {
           const time = core.secondsFromTicks(tick)
           for (let i = 0; i < 12; i++) {
             const wave = Math.sin(i * 11 + time)
-            studio.drawPlane3D(renderer, {
+            studio.drawPlane(renderer, {
               position3D: at(11.6 + ((i * 2.73) % 5.8) + wave * 0.08, 0.29, -1.25 - i * 0.31),
               scale3D: at(0.6 + wave * 0.35, 1, 0.07),
               color: i % 3 ? '#427e96' : '#739dae',
               owner: 2000,
             })
           }
-          studio.drawFigure3D(renderer, id, [...simulation.query(scene.pose3D)][0]!.get(scene.pose3D)!, {
+          studio.drawFigure(renderer, id, [...simulation.query(scene.pose)][0]!.get(scene.pose)!, {
             owner: 60001,
           })
         },
@@ -181,8 +181,8 @@ async function bootWorld() {
         scene: 'stage',
         looks: [
           look,
-          modernLook3D({ scene: { meshes: [...shell.meshes, ...meshes], opacity }, lightField, materials }),
-          studio.plainLook3D(),
+          modernLook({ scene: { meshes: [...shell.meshes, ...meshes], opacity }, lightField, materials }),
+          studio.plainLook(),
         ],
       }),
       galleryTools({ yaw: () => yaw, pitch: () => pitch, position: () => actor.position3D }, (view) => {

@@ -4,10 +4,10 @@ import { mkdtempSync, readFileSync, writeFileSync, rmSync, readdirSync } from 'n
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { crc32, deflateSync } from 'node:zlib'
-import { bakeModel3D } from '@automataframework/3d/bake'
+import { bakeModel } from '@automataframework/3d/bake'
 import { bendyFull, bendyFull87, bendyHeavy, checked } from '../../packages/3d/tests/lib/figure-fixture.ts'
 import { glb } from '../../packages/3d/tests/lib/glb.ts'
-import { jpeg } from '../../packages/build-3d/tests/fixture.ts'
+import { jpeg } from '../../packages/world-builder/tests/fixture.ts'
 
 const directory = mkdtempSync(join(tmpdir(), 'gate-'))
 afterAll(() => rmSync(directory, { recursive: true, force: true }))
@@ -24,7 +24,7 @@ function gate(bytes: Buffer, bake: Buffer = bytes) {
     writeFileSync(
       path,
       checked(
-        bakeModel3D('figure.glb', bake, {
+        bakeModel('figure.glb', bake, {
           seed: 1,
           count: 20000,
           density: { face: 4, hands: 3 },

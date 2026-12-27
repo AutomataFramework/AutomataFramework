@@ -20,7 +20,7 @@ const space = z.strictObject({
   points: z.array(point).min(1).superRefine(uniqueIds),
   sync: field(z.boolean().optional(), { label: 'Synchronize phase' }),
 })
-export type BlendSpace3D = Omit<z.infer<typeof space>, 'points'> & { points: readonly z.infer<typeof point>[] }
+export type BlendSpace = Omit<z.infer<typeof space>, 'points'> & { points: readonly z.infer<typeof point>[] }
 
 const vector = z.strictObject({ x: z.number(), y: z.number(), z: z.number() })
 const target = z.union([
@@ -28,7 +28,7 @@ const target = z.union([
   z.strictObject({ socket: field(name, { label: 'Socket' }) }),
   z.strictObject({ position3D: field(vector, { label: 'Position', control: 'vector3D', unit: 'metre' }) }),
 ])
-export type ModifierTarget3D = z.infer<typeof target>
+export type ModifierTarget = z.infer<typeof target>
 const share = z.union([z.number().min(0).max(1), name])
 const joint = field(name, { label: 'Joint' })
 const chain = { root: field(name, { label: 'Root' }), tip: field(name, { label: 'Tip' }) }
@@ -100,7 +100,7 @@ const modifier = z.discriminatedUnion('type', [
     blend: field(share, { label: 'Blend or parameter', unit: 'share' }),
   }),
 ])
-export type SkeletonModifier3D = z.infer<typeof modifier>
+export type SkeletonModifier = z.infer<typeof modifier>
 const skeleton = {
   blendSpaces: z.array(space).superRefine(uniqueIds).optional(),
   modifiers: z.array(modifier).superRefine(uniqueIds).optional(),

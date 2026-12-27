@@ -1,17 +1,17 @@
 import type { ShaderSource } from '@automataframework/core/render'
-import type { ClothBinding3D } from '../../figure-draw/render/shared.ts'
+import type { ClothBinding } from '../../figure-draw/render/shared.ts'
 import { type Vertices3D } from '../materials/resources.ts'
-import type { BoneRows3D, TextureSource3D } from '../../index.ts'
+import type { BoneRows, TextureSource } from '../../index.ts'
 export type Command3D = {
   unlit?: boolean
   nearest?: boolean
   shader: ShaderSource
-  batch?: import('../../draw/list.ts').Batch3D
+  batch?: import('../../draw/list.ts').Batch
   vertices: Vertices3D
   data: Vertices3D
-  image?: TextureSource3D | undefined
-  cloth?: ClothBinding3D | undefined
-  rows?: BoneRows3D
+  image?: TextureSource | undefined
+  cloth?: ClothBinding | undefined
+  rows?: BoneRows
   figure?: boolean
   blend: boolean
 }

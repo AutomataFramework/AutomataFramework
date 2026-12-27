@@ -1,15 +1,15 @@
 import { filmOffset, filmLayout } from '../../shaders/modern/frame/layout.ts'
-import type { PassSettings3D } from '../../appearance/types.ts'
-import type { Sun3D } from '../sky/sky.ts'
+import type { PassSettings } from '../../appearance/types.ts'
+import type { Sun } from '../sky/sky.ts'
 import type { Vector3D } from '@automataframework/core'
-import { type Film3D, filmData3D } from './grade.ts'
-import { areaExposure3D, referenceEV3D, type ExposureArea3D } from './meter.ts'
-import type { Water3D } from '../water-low/pond.ts'
+import { type Film, filmData3D } from './grade.ts'
+import { areaExposure3D, referenceEV, type ExposureArea } from './meter.ts'
+import type { Water } from '../water-low/pond.ts'
 import { jitter3D } from './resolve.ts'
-export type FrameEffects3D = { film?: Film3D; water?: Water3D | undefined; lightAreas?: ExposureArea3D[]; sun?: Sun3D }
+export type FrameEffects3D = { film?: Film; water?: Water | undefined; lightAreas?: ExposureArea[]; sun?: Sun }
 export function cameraFrame3D(
   settings: FrameEffects3D,
-  { hdr, antiAliasing }: Pick<PassSettings3D, 'hdr' | 'antiAliasing'>,
+  { hdr, antiAliasing }: Pick<PassSettings, 'hdr' | 'antiAliasing'>,
   width: number,
   height: number,
 ) {
@@ -18,7 +18,7 @@ export function cameraFrame3D(
     const { film = {}, water, lightAreas, sun } = settings
     const exposure =
       film.manualEV100 !== undefined
-        ? 2 ** (referenceEV3D - film.manualEV100)
+        ? 2 ** (referenceEV - film.manualEV100)
         : film.lighting
           ? areaExposure3D(eye, film.lighting.lux, lightAreas)
           : hdr

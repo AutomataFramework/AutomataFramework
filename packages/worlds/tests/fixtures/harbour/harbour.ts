@@ -1,5 +1,5 @@
-import { environment3D } from '../../../src/index.ts'
-export const harbour = environment3D({
+import { environment } from '../../../src/index.ts'
+export const harbour = environment({
   format: 1,
   id: 'harbour',
   kind: 'environment3D',

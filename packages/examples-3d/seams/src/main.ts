@@ -1,8 +1,8 @@
-import { modernLook3D } from '@automataframework/3d/modern'
-import { vintageLook3D } from '@automataframework/3d/vintage'
+import { modernLook } from '@automataframework/3d/modern'
+import { vintageLook } from '@automataframework/3d/vintage'
 import { startGame } from '@automataframework/shell'
 import { gameTick, motionLevel, wasPressed, defineGame } from '@automataframework/core'
-import { compose3D } from '@automataframework/3d/scene'
+import { compose } from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
 import { stagePlace3D, galleryTools } from '../../camera/src/stage.ts'
 
@@ -13,11 +13,11 @@ const paint = (regions: ArrayLike<number>, palette: number[]) =>
 
 async function start() {
   const origin = { x: 0, y: 0, z: 0 }
-  const bind = compose3D(origin)
+  const bind = compose(origin)
   const scale3D = { x: 1, y: 1, z: 1 }
   const rest = { parent: -1, bind, inverseBind: bind, position3D: origin, rotation3D: { ...origin, w: 1 }, scale3D }
   const joints = ['left', 'right', 'body'].map((name) => Object.assign({ name }, rest))
-  function butterfly(moon: boolean, layer = 0): studio.FigureMesh3D {
+  function butterfly(moon: boolean, layer = 0): studio.FigureMesh {
     const [positions, regions, bones]: [number[], number[], number[]] = [[], [], []]
     const [light, mid, dark] = moon ? ([4, 5, 6] as const) : ([1, 2, 3] as const)
     for (const side of [-1, 1]) {
@@ -76,7 +76,7 @@ async function start() {
 
   const natural = [0xfff7cf, 0xffdf77, 0xff9345, 0xe94b63, 0x97ffdb, 0x29bde2, 0x6764df, 0x382755, 0xffedbc]
   const tinted = [0xfff7cf, 0xbaff91, 0x31d49c, 0x138492, 0xffdf92, 0xff6e89, 0xc7499d, 0x282044, 0xfaffab]
-  function beforeDraw3D({ figures }: studio.FrameDraws3D) {
+  function beforeDraw3D({ figures }: studio.FrameDraws) {
     for (const { tag: owner, layer, layerMask, regions, setColours } of figures) {
       if (owner !== tag || !regions) continue
       tag.mask = layerMask
@@ -90,7 +90,7 @@ async function start() {
   }
   const paperWings = defineGame<[], { wings: string; tint: string; marks: keyof typeof masks }>({
     modules: [
-      studio.module3D({ scene: 'stage', looks: [vintageLook3D(), modernLook3D(), studio.plainLook3D()], beforeDraw3D }),
+      studio.module3D({ scene: 'stage', looks: [vintageLook(), modernLook(), studio.plainLook()], beforeDraw3D }),
       galleryTools({ tag }),
     ],
     traits: [],
@@ -114,20 +114,20 @@ async function start() {
           if (current.wings !== game.wings) {
             const part = butterfly(game.wings === 'moon')
             if (!current.wings)
-              studio.registerFigure3D(renderer, 'wings', [part, butterfly(false, 1), butterfly(false, 2)], { joints })
-            else studio.updateFigure3D(renderer, 'wings', { positions: part.positions, regions: part.regions! })
+              studio.registerFigure(renderer, 'wings', [part, butterfly(false, 1), butterfly(false, 2)], { joints })
+            else studio.updateFigure(renderer, 'wings', { positions: part.positions, regions: part.regions! })
             current.wings = game.wings
           }
           const phone = innerHeight > innerWidth && innerWidth <= 480
           const target3D = { ...origin, y: phone ? -0.4 : 0 }
-          studio.camera3D(renderer, { position3D: { ...target3D, z: phone ? 4.5 : 3.55 }, target3D })
+          studio.camera(renderer, { position3D: { ...target3D, z: phone ? 4.5 : 3.55 }, target3D })
           const angle = motionLevel(renderer) ? 0 : 0.16 + 0.14 * Math.sin(tick / 12)
           const position3D = stagePlace3D(simulation, 'wings')
           const wing = (side: number) =>
-            compose3D(position3D, { x: 0, z: 0, y: -side * Math.sin(angle), w: Math.cos(angle) })
+            compose(position3D, { x: 0, z: 0, y: -side * Math.sin(angle), w: Math.cos(angle) })
           const matrices = [...wing(-1), ...wing(1), ...bind]
           tag.tint = game.tint
-          studio.drawFigure3D(renderer, 'wings', { matrices }, { owner: 7, layerMask: masks[game.marks], tag })
+          studio.drawFigure(renderer, 'wings', { matrices }, { owner: 7, layerMask: masks[game.marks], tag })
         },
       ],
     },

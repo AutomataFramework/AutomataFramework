@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { readGlb3D, readSkin3D, readSplats3D } from '../../../src/scene.ts'
+import { readGlb, readSkin, readSplats } from '../../../src/scene.ts'
 import { influence } from '../../../src/bake-write/splats.ts'
 import { samples } from '../../../src/bake/sample.ts'
 import { bendy, checked } from '../../lib/figure-fixture.ts'
@@ -19,11 +19,11 @@ test('BAKE-7 read every texel through repeat, clamp and mirror with and without 
         input.binary.writeFloatLE(input.binary.readFloatLE(i + 4) - 1, i + 4)
       }
       const bytes = glb(input)
-      const model = checked(readGlb3D('hero', bytes))
+      const model = checked(readGlb('hero', bytes))
       const uv = model.meshes[0]!.coordinates
-      const points = checked(readSplats3D('points', bake(options, bytes))).splats[0]!
+      const points = checked(readSplats('points', bake(options, bytes))).splats[0]!
       let index = 0
-      for (const { corners } of samples(model, checked(readSkin3D(model, 'hero')), options)) {
+      for (const { corners } of samples(model, checked(readSkin(model, 'hero')), options)) {
         const column = (uv[corners[0]! * 2]! - 1) * 4 - 0.5,
           row = (uv[corners[0]! * 2 + 1]! + 1) * 4 - 0.5
         const x = mode === 33071 ? 3 : mode === 33648 ? 3 - column : column

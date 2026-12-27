@@ -1,23 +1,23 @@
 import type { Json, ResourceUID, QualityLevel } from '@automataframework/core'
 import type { GradeSettings } from '@automataframework/core'
-import type { LinearColour3D } from '../materials/colour.ts'
-import type { Light3D } from '../materials/light.ts'
-export type Lighting3D = 'plain' | 'retro' | 'physical' | (string & Record<never, never>)
+import type { LinearColour } from '../materials/colour.ts'
+import type { Light } from '../materials/light.ts'
+export type Lighting = 'plain' | 'retro' | 'physical' | (string & Record<never, never>)
 
-export type LookSettings3D = {
+export type LookSettings = {
   format: 1
   id: string
   uid?: ResourceUID
   kind: 'look3D'
   preset: string
-  lighting: Lighting3D
+  lighting: Lighting
   atmosphere: string
   textures: 'source' | 'palette'
   textureFilter: 'nearest' | 'bilinear'
   edges: boolean
   toneMap: 'none' | 'ACES' | 'AgX'
   filters: readonly { id: string; name: string; settings: Json; on: boolean }[]
-  passes: Readonly<Record<QualityLevel, PassSettings3D>>
+  passes: Readonly<Record<QualityLevel, PassSettings>>
   gridLines?: number
   jitter?: boolean
   ditherFades?: boolean
@@ -25,7 +25,7 @@ export type LookSettings3D = {
   /** @deprecated Temporary, for the approved Vintage pictures. M4A.0 deletes it (section 5.6). */
   hybridScreen?: boolean
 }
-export type PassSettings3D = {
+export type PassSettings = {
   shadowCascades: number
   shadowReach: number
   localShadows: number
@@ -48,22 +48,22 @@ export type PassSettings3D = {
   resolutionScale: number | 'dynamic'
   minimumScale: number
 }
-export type Atmosphere3D = {
+export type Atmosphere = {
   format: 1
   kind: 'atmosphere3D'
   uid?: ResourceUID
   readonly id: string
   time: number
-  sky: { top: LinearColour3D; horizon: LinearColour3D; ground: LinearColour3D }
-  fog: { colour: LinearColour3D; density: number; height: number; falloff: number }
+  sky: { top: LinearColour; horizon: LinearColour; ground: LinearColour }
+  fog: { colour: LinearColour; density: number; height: number; falloff: number }
   rain: number
   wind: { direction: number; speed: number }
-  sun?: Extract<Light3D, { type: 'sun' }>
+  sun?: Extract<Light, { type: 'sun' }>
   meter: number
   gains: { exterior: number; interior: number; emission: number; bounce: number; bloom: number }
   figureRim: number
   grade: GradeSettings
-  daylight?: LinearColour3D
+  daylight?: LinearColour
   knee?: number
   emissiveReflection?: number
   lowSun?: number

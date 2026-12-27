@@ -26,16 +26,16 @@ export function createPathMap3D(paths: PathsFile, positions3D: readonly Vector3D
   return { ...map, positions3D, sectors }
 }
 
-export type NextPlace3D =
+export type NextPlace =
   { status: 'idle' | 'blocked' | 'arrived' } | { status: 'walking'; place: number; position3D: Vector3D }
 
-export function nextPlace3D(
+export function nextPlace(
   map: PathMap3D,
   blockers: Blockers,
   walk: Walk,
   position3D: Vector3D,
   reach: number,
-): NextPlace3D {
+): NextPlace {
   if (walk.goal < 0) return { status: 'idle' }
   if (walk.version !== blockers.version) {
     const current = walk.places[walk.index] ?? walk.index

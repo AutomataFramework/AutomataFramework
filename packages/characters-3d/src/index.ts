@@ -1,8 +1,0 @@
-export type { Appearance3D } from './recipe/schema.ts'
-export * from './gait/motion-intent.ts'
-export { proceduralLayer3D } from './motion/layer.ts'
-export * from './motion/speech.ts'
-export * from './gait/pair.ts'
-export * from './motion/troupe.ts'
-export { loadCharacter3D } from './motion/load.ts'
-export * from './motion/mouth.ts'

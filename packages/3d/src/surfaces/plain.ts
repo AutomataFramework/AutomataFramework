@@ -1,7 +1,7 @@
 import { figureOffset, plainOffset, batchFloats } from '../shaders/shared/layout.ts'
-import type { Batch3D, Program3D } from '../geometry/batches.ts'
+import type { Batch, Program3D } from '../geometry/batches.ts'
 import type { BatchStore3D } from '../geometry/batches.ts'
-import type { BuiltScene3D } from '../built-scene/types.ts'
+import type { BuiltScene } from '../built-scene/types.ts'
 import type { Matrix4 } from '../geometry/matrix.ts'
 import type { Vector3D } from '@automataframework/core'
 // One built-scene program per backend, shared by looks and quality tiers.
@@ -9,10 +9,10 @@ const scenePrograms = Symbol('scenePrograms')
 
 export function plainMeshes3D() {
   let backend: BatchStore3D
-  const built: Batch3D[] = []
-  let opacity: BuiltScene3D['opacity']
+  const built: Batch[] = []
+  let opacity: BuiltScene['opacity']
   return {
-    open(graphics: BatchStore3D, scene: BuiltScene3D | null) {
+    open(graphics: BatchStore3D, scene: BuiltScene | null) {
       backend = graphics
       opacity = scene?.opacity
       if (!scene?.meshes.length) return

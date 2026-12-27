@@ -7,16 +7,16 @@ import {
   ticksPerSecond,
   type Vector3D,
 } from '@automataframework/core'
-import { bodyPosition3D, bodyVelocity3D, capsuleFeet3D, type FloatingCapsule3D } from '@automataframework/physics'
+import { bodyPosition3D, bodyVelocity3D, capsuleFeet, type FloatingCapsule3D } from '@automataframework/physics'
 
-export type LandingFeel3D = { distance: number; puffs: { position3D: Vector3D; tick: number }[] }
-export function createLandingFeel3D(): LandingFeel3D {
+export type LandingFeel = { distance: number; puffs: { position3D: Vector3D; tick: number }[] }
+export function createLandingFeel(): LandingFeel {
   return { distance: 0, puffs: [] }
 }
 
-export function updateLandingFeel3D(
+export function updateLandingFeel(
   simulation: Simulation,
-  feel: LandingFeel3D,
+  feel: LandingFeel,
   capsule: FloatingCapsule3D,
   tick: number,
   appearedAt: number,
@@ -26,7 +26,7 @@ export function updateLandingFeel3D(
   const { landed, ground, grounded } = capsule
   if (appearedAt === tick) {
     feel.distance = 0
-    feel.puffs.push({ position3D: capsuleFeet3D(simulation, capsule), tick })
+    feel.puffs.push({ position3D: capsuleFeet(simulation, capsule), tick })
   }
   if (landed?.tick === tick) {
     const { position3D, drop } = landed

@@ -1,23 +1,23 @@
-import { resolveScene3D, type Prefab3D, type Scene3D, type SceneObject3D } from '@automataframework/3d/scene'
+import { resolveScene, type Prefab, type Scene3D, type SceneObject } from '@automataframework/3d/scene'
 import type { LinkCheck, Problem } from '@automataframework/core'
 import type { PlacesFile } from '@automataframework/extensions/levels'
 import type { GoalsFile } from '@automataframework/extensions/goals'
-import type { Area3D } from './area.ts'
+import type { Area } from './area.ts'
 
 const locations = Symbol('locations')
-type Prefabs = Record<string, Prefab3D>
+type Prefabs = Record<string, Prefab>
 function resolvedObjects(scene: Scene3D, prefabs: Prefabs) {
   try {
-    const resolved = resolveScene3D(scene, undefined, prefabs)
+    const resolved = resolveScene(scene, undefined, prefabs)
     return new Map(resolved.objects.map((item) => [item.id, item]))
   } catch {
     // The prefab checker reports unresolved paths and cycles.
-    return new Map<string, SceneObject3D>()
+    return new Map<string, SceneObject>()
   }
 }
 
 function* group(scene: Scene3D, prefabs: Prefabs, prefix: string[]) {
-  let resolved: Map<string, SceneObject3D> | undefined
+  let resolved: Map<string, SceneObject> | undefined
   for (const [index, item] of scene.objects.entries()) {
     const path = [...prefix, 'objects', index]
     yield { item, path, fields: item.components?.area3D }
@@ -44,10 +44,10 @@ export const areaLinks3D: LinkCheck = {
     const problems: Problem[] = []
     const rooms = new Map<string, PlacesFile>()
     const goals = new Set<string>()
-    const prefabs = new Map<string, Prefab3D>()
+    const prefabs = new Map<string, Prefab>()
     for (const { kind, id } of manifest.content) {
       if (kind === 'prefab3D') {
-        const target = files[id] as Prefab3D | undefined
+        const target = files[id] as Prefab | undefined
         if (Array.isArray(target?.objects)) prefabs.set(id, target)
       }
       if (kind === 'places' && files[id]) rooms.set(id, files[id] as PlacesFile)
@@ -56,11 +56,11 @@ export const areaLinks3D: LinkCheck = {
     const prefabFiles = Object.fromEntries(prefabs)
     for (const { kind, id, path: file } of manifest.content) {
       if ((kind !== 'scene3D' && kind !== 'prefab3D') || !files[id]) continue
-      const source = files[id] as Scene3D | Prefab3D
+      const source = files[id] as Scene3D | Prefab
       if (!Array.isArray(source.objects)) continue
       const scene: Scene3D = source.kind === 'scene3D' ? source : { ...source, kind: 'scene3D', format: 2 }
       for (const { item, path, fields } of objects(scene, prefabFiles)) {
-        const area = item.components?.area3D as Area3D | undefined
+        const area = item.components?.area3D as Area | undefined
         if (!area || !fields) continue
         const report = (field: string, message: string, fix: string) => {
           // The source checks inherited fields once. A new destination can invalidate an inherited arrival.

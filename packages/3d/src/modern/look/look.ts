@@ -1,51 +1,51 @@
 import { lightColour } from '../../materials/light.ts'
 import { filmFromLook } from '../post/grade.ts'
 import type { PlaceLamp3D, LookState } from '../../look-definition/definition.ts'
-import type { TextureSource3D, BuiltScene3D } from '../../index.ts'
+import type { TextureSource, BuiltScene } from '../../index.ts'
 import type { FrameLook3D } from '../../look/adapter.ts'
 import { physicalAssets, physicalNodes, sources } from './nodes.ts'
-import { dynamicResolution3D, resolutionFeedback3D } from '../tiers/scale.ts'
+import { dynamicResolution, resolutionFeedback } from '../tiers/scale.ts'
 import { frameClock3D } from '../tiers/time.ts'
 import type { QualityLevel } from '@automataframework/core'
-import { regionLightmaps3D } from '../baked-light/atlas.ts'
-import type { ModernSettings3D } from '../materials/settings.ts'
+import { regionLightmaps } from '../baked-light/atlas.ts'
+import type { ModernSettings } from '../materials/settings.ts'
 
-export type ModernLookOptions3D = Partial<
+export type ModernLookOptions = Partial<
   Omit<
-    ModernSettings3D,
+    ModernSettings,
     'resolutionScale' | 'shadowCascades' | 'textureFilter' | 'film' | 'passes' | 'gridLines' | 'splatSky'
   >
 > & {
-  film?: Pick<NonNullable<ModernSettings3D['film']>, 'time' | 'manualEV100'>
-  palette?: Readonly<Record<string, TextureSource3D>>
+  film?: Pick<NonNullable<ModernSettings['film']>, 'time' | 'manualEV100'>
+  palette?: Readonly<Record<string, TextureSource>>
 }
-export function modernState3D(initial: ModernLookOptions3D & { film?: ModernSettings3D['film'] } = {}): LookState & {
-  update(changes: ModernLookOptions3D): Promise<void>
-  frameTime: ReturnType<typeof resolutionFeedback3D>['frameTime']
+export function modernState3D(initial: ModernLookOptions & { film?: ModernSettings['film'] } = {}): LookState & {
+  update(changes: ModernLookOptions): Promise<void>
+  frameTime: ReturnType<typeof resolutionFeedback>['frameTime']
 } {
-  const options: ModernLookOptions3D = {}
-  const settings: ModernSettings3D = { splatLod: { nearPixels: 120, farPixels: 28, farStride: 5, nearScale: 1.16 } }
+  const options: ModernLookOptions = {}
+  const settings: ModernSettings = { splatLod: { nearPixels: 120, farPixels: 28, farStride: 5, nearScale: 1.16 } }
   let stageShadows = 0
-  let lamps: ModernSettings3D['points']
-  let defaultSun: ModernSettings3D['sun']
+  let lamps: ModernSettings['points']
+  let defaultSun: ModernSettings['sun']
   let version = 0
   const rebuild = () => version++
   let active: QualityLevel = 'medium',
     scale = 1
-  const { frameTime, reset } = resolutionFeedback3D(settings, (tier, factor) => {
+  const { frameTime, reset } = resolutionFeedback(settings, (tier, factor) => {
     active = tier
     scale = factor
   })
   let clock: ReturnType<typeof frameClock3D> | undefined
-  let scene: BuiltScene3D | null = null
+  let scene: BuiltScene | null = null
   let revision = 0
 
-  async function prepare(next: BuiltScene3D | null) {
+  async function prepare(next: BuiltScene | null) {
     scene = next
     const current = ++revision
     const { lightField, bakedMeshes } = options
     const maps =
-      bakedMeshes ?? (lightField?.lightmaps && next ? await regionLightmaps3D(lightField, next.meshes) : undefined)
+      bakedMeshes ?? (lightField?.lightmaps && next ? await regionLightmaps(lightField, next.meshes) : undefined)
     if (current !== revision) return
     if (maps) settings.bakedMeshes = maps
     else delete settings.bakedMeshes
@@ -82,7 +82,7 @@ export function modernState3D(initial: ModernLookOptions3D & { film?: ModernSett
     if (previous?.look.textures !== value.textures) materials()
     if (previous?.passes.shadowCascades !== passes.shadowCascades) rebuild()
   }
-  function update(changes: ModernLookOptions3D) {
+  function update(changes: ModernLookOptions) {
     const toggleWater = 'water' in changes && !!changes.water !== !!options.water
     const previous = options.film
     Object.assign(options, changes)
@@ -122,7 +122,7 @@ export function modernState3D(initial: ModernLookOptions3D & { film?: ModernSett
       scale = 1
       reset(
         active,
-        dynamicResolution3D(active, {
+        dynamicResolution(active, {
           ...options,
           get passes() {
             return settings.passes
@@ -168,7 +168,7 @@ export function modernState3D(initial: ModernLookOptions3D & { film?: ModernSett
       stageShadows = count
       settings.points = next
     },
-    contacts(pools: NonNullable<ModernSettings3D['contactPools']>) {
+    contacts(pools: NonNullable<ModernSettings['contactPools']>) {
       settings.contactPools = options.contactPools ? [...options.contactPools, ...pools] : pools
     },
     configure,
@@ -177,4 +177,4 @@ export function modernState3D(initial: ModernLookOptions3D & { film?: ModernSett
   }
 }
 
-const shadows = (items: NonNullable<ModernSettings3D['points']>) => items.filter((item) => item.shadow).length
+const shadows = (items: NonNullable<ModernSettings['points']>) => items.filter((item) => item.shadow).length

@@ -1,6 +1,6 @@
 import { field, ticksFromSeconds } from '@automataframework/core'
 import { z } from 'zod'
-import { cameraStepParams3D } from './steps.ts'
+import { cameraStepParams } from './steps.ts'
 
 const point = z.strictObject({ x: z.number(), y: z.number(), z: z.number() })
 const place = { control: 'vector3D', unit: 'metre' } as const
@@ -124,11 +124,11 @@ export function upgradeStep(value: unknown): unknown {
     value.type !== 'call' ||
     !('name' in value) ||
     typeof value.name !== 'string' ||
-    !Object.hasOwn(cameraStepParams3D, value.name)
+    !Object.hasOwn(cameraStepParams, value.name)
   )
     return value
   const { name, params = {}, ...rest } = value as Record<string, unknown>
-  const result = cameraStepParams3D[name as keyof typeof cameraStepParams3D].safeParse(params)
+  const result = cameraStepParams[name as keyof typeof cameraStepParams].safeParse(params)
   if (!result.success) return value
   const { seconds, ease, fieldOfView, around3D, rail, target3D, ...other } = result.data as Record<string, unknown>
   const ticks = typeof seconds === 'number' ? ticksFromSeconds(seconds) : undefined

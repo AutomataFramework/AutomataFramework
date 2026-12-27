@@ -1,22 +1,22 @@
 import type { Vector3D } from '@automataframework/core'
-import type { EffectSettings3D } from '../effects/settings.ts'
-import { areaAt3D, regionDepth3D } from './areas.ts'
+import type { EffectSettings } from '../effects/settings.ts'
+import { areaAt, regionDepth } from './areas.ts'
 
-export type RetroLight3D = Extract<EffectSettings3D['lightings'][string], { mode: 'retro' }>
-export function retroLight3D(
-  lighting: Parameters<typeof areaAt3D>[0],
+export type RetroLight = Extract<EffectSettings['lightings'][string], { mode: 'retro' }>
+export function retroLight(
+  lighting: Parameters<typeof areaAt>[0],
   position3D: Vector3D,
-  frame: RetroLight3D,
+  frame: RetroLight,
   figure = false,
-): RetroLight3D {
-  const area = areaAt3D(lighting, position3D)
+): RetroLight {
+  const area = areaAt(lighting, position3D)
   if (!area || area.lighting.mode !== 'retro') return frame
   const light = area.lighting
   if (!figure) return light
-  const share = Math.max(0, regionDepth3D(area, position3D) / 0.5)
+  const share = Math.max(0, regionDepth(area, position3D) / 0.5)
   if (share >= 1) return light
   const next =
-    areaAt3D({ ...lighting, areas: lighting.areas.filter((other) => other !== area) }, position3D)?.lighting ?? frame
+    areaAt({ ...lighting, areas: lighting.areas.filter((other) => other !== area) }, position3D)?.lighting ?? frame
   if (next.mode !== 'retro') return light
   if (share === 0) return next
   const mix = (a: number, b: number) => a * share + b * (1 - share)

@@ -1,9 +1,9 @@
 import { test, expect } from 'bun:test'
 import { readFileSync } from 'node:fs'
-import { readGlb3D, readModel3D } from '../../../src/scene.ts'
+import { readGlb, readModel } from '../../../src/scene.ts'
 import { crate, glb, image } from '../../lib/glb.ts'
 function read(data = crate()) {
-  const result = readGlb3D('crate.glb', glb(data))
+  const result = readGlb('crate.glb', glb(data))
   if (!result.ok) throw new Error(result.problems[0]!.message)
   return result.value
 }
@@ -39,7 +39,7 @@ for (const [name, reason] of Object.entries({
 })) {
   test('3D-15 ' + name, () => {
     const file = name + '.glb'
-    const result = readGlb3D(file, readFileSync(new URL('../../fixtures/models/' + file, import.meta.url)))
+    const result = readGlb(file, readFileSync(new URL('../../fixtures/models/' + file, import.meta.url)))
     if (result.ok) throw new Error('Accepted ' + file)
     expect(result.problems).toHaveLength(1)
     const problem = result.problems[0]!
@@ -61,8 +61,8 @@ test('3D-16 bind pose ignores mesh translation and retains joints, weights and c
 })
 test('figure defaults to mesh and an explicit splat wins', () => {
   const asset = { id: 'crate', path: 'crate.glb', kind: 'model3D', role: 'figure' } as const
-  expect(readModel3D(asset, glb()).ok).toBe(true)
-  expect(readModel3D({ ...asset, surface: 'splat' }, glb()).ok).toBe(false)
+  expect(readModel(asset, glb()).ok).toBe(true)
+  expect(readModel({ ...asset, surface: 'splat' }, glb()).ok).toBe(false)
 })
 test('refuses unsupported encodings and bad references before upload', () => {
   const cases = [
@@ -83,6 +83,6 @@ test('refuses unsupported encodings and bad references before upload', () => {
   for (const change of cases) {
     const data = crate()
     change(data)
-    expect(readGlb3D('bad.glb', glb(data)).ok).toBe(false)
+    expect(readGlb('bad.glb', glb(data)).ok).toBe(false)
   }
 })

@@ -1,11 +1,11 @@
 import { openRenderOwner, stopRenderOwner } from '@automataframework/core/render'
 import { vintageNodes } from '../../src/vintage/look/nodes.ts'
-import { vintageDefaults3D, type VintageSettings3D } from '../../src/vintage/settings/settings.ts'
+import { vintageDefaults, type VintageSettings } from '../../src/vintage/settings/settings.ts'
 import { graphView } from '../../src/stage/view.ts'
 import { selectLook3D } from '../../src/stage/pipelines/select.ts'
-import { plainLook3D } from '../../src/look-definition/definition.ts'
-import { lookPresets3D } from '../../src/look/appearance-settings.ts'
-import type { BuiltScene3D } from '../../src/draw/list.ts'
+import { plainLook } from '../../src/look-definition/definition.ts'
+import { lookPresets } from '../../src/look/appearance-settings.ts'
+import type { BuiltScene } from '../../src/draw/list.ts'
 export async function openFixture(canvas: HTMLCanvasElement) {
   const owner = await openRenderOwner(canvas)
   const changes: number[] = []
@@ -29,21 +29,21 @@ export async function openFixture(canvas: HTMLCanvasElement) {
   gpu?.addEventListener('uncapturederror', (event) => fixture.errors.push(event.error.message))
   return fixture
 }
-export function fixtureLook(options: Partial<VintageSettings3D>) {
+export function fixtureLook(options: Partial<VintageSettings>) {
   let graph: ReturnType<typeof graphView>
   let fixture: Awaited<ReturnType<typeof openFixture>>
-  const settings = { ...vintageDefaults3D, ...options }
+  const settings = { ...vintageDefaults, ...options }
   function sample() {
     const delta = fixture.gpuBytes() - fixture.changes.reduce((sum, value) => sum + value, 0)
     if (delta) fixture.changes.push(delta)
   }
   return {
-    open(current: typeof fixture, scene: BuiltScene3D) {
+    open(current: typeof fixture, scene: BuiltScene) {
       fixture = current
       const look = {
-        ...plainLook3D('vintage'),
-        lighting: lookPresets3D.vintage.lighting,
-        start: lookPresets3D.vintage,
+        ...plainLook('vintage'),
+        lighting: lookPresets.vintage.lighting,
+        start: lookPresets.vintage,
         nodes: () => vintageNodes(current.owner, settings, scene),
       }
       graph = graphView(current.owner, [], () => 0)

@@ -1,10 +1,10 @@
-import { cross3D, dot3D, normalize3D, type Vector3D } from '@automataframework/core'
-import type { PointLight3D } from '../materials/settings.ts'
+import { cross, dot, normalize3D, type Vector3D } from '@automataframework/core'
+import type { PointLight } from '../materials/settings.ts'
 export function cascade3D(eye: Vector3D, sun: Vector3D, radius: number, size: number) {
-  const right = normalize3D(cross3D(Math.abs(sun.y) > 0.99 ? { x: 1, y: 0, z: 0 } : { x: 0, y: 1, z: 0 }, sun))
-  const up = cross3D(sun, right)
+  const right = normalize3D(cross(Math.abs(sun.y) > 0.99 ? { x: 1, y: 0, z: 0 } : { x: 0, y: 1, z: 0 }, sun))
+  const up = cross(sun, right)
   const step = (2 * radius) / size
-  const centre = (axis: Vector3D) => Math.round(dot3D(axis, eye) / step) * step
+  const centre = (axis: Vector3D) => Math.round(dot(axis, eye) / step) * step
   const depth = 4 * radius
   const matrix = new Float32Array(16)
   for (const [i, key] of (['x', 'y', 'z'] as const).entries())
@@ -13,7 +13,7 @@ export function cascade3D(eye: Vector3D, sun: Vector3D, radius: number, size: nu
   return matrix
 }
 // Six 90 degree views. The two cyclic axes are the face coordinates in the receiver.
-export function pointView3D(light: PointLight3D, face: number) {
+export function pointView3D(light: PointLight, face: number) {
   const axis = face >> 1,
     sign = face % 2 ? -1 : 1
   const matrix = new Float32Array(16)

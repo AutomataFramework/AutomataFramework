@@ -3,8 +3,8 @@ import { expect, test } from 'bun:test'
 import { readFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { preparedProblems, soundBudgets } from './lib/prepared-content.ts'
-import { prepareAsset3D, writePng } from '../packages/build-3d/src/index.ts'
-import { writeWav } from '../packages/build-3d/src/codecs/wav.ts'
+import { prepareAsset, writePng } from '../packages/world-builder/src/index.ts'
+import { writeWav } from '../packages/world-builder/src/codecs/wav.ts'
 import { quayCrate } from '../scripts/quay-crate.ts'
 import { join } from 'node:path'
 
@@ -52,7 +52,7 @@ function contentProblems(paths: string[]): string[] {
     if (fixtures.test(path) || shell.test(path)) return false
     if (/^packages\/shell\/fonts\/[^/]+\.woff2$/.test(path)) return false
     if (
-      /^packages\/(base-3d\/models|3d\/tables|(sample-3d|examples-3d\/[^/]+)\/public\/(models|textures|sounds|light))\//.test(
+      /^packages\/(base-figures\/models|3d\/tables|(sample-3d|examples-3d\/[^/]+)\/public\/(models|textures|sounds|light))\//.test(
         path,
       )
     )
@@ -145,7 +145,7 @@ test('RST-84 listed, stripped and cleared models, pictures and sounds', async ()
     ] as const) {
       writeFileSync(join(cwd, 'intake', file), bytes)
       // oxlint-disable-next-line no-await-in-loop -- the exports share one SOURCE.md ledger.
-      await prepareAsset3D(cwd, { ...options, class: kind, id: kind, file: 'intake/' + file })
+      await prepareAsset(cwd, { ...options, class: kind, id: kind, file: 'intake/' + file })
     }
     const files = [
       'SOURCE.md',

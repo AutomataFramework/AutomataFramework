@@ -23,7 +23,7 @@ const language = z
     params: { fix: 'Take "notes" out of "languages".', sentence: true },
   })
 
-const look3D = { schema: z.string().min(1), note: { label: '3D look' } }
+const look = { schema: z.string().min(1), note: { label: '3D look' } }
 /** Which ways a screen of another shape shows more of the world: `both` when left out; `none` keeps one screen. */
 const grows = { schema: z.enum(['both', 'wider', 'taller', 'none']), note: { label: 'Grows' } }
 /** Which ways a touch device may be held. */
@@ -35,7 +35,7 @@ const settings = {
   name: field(z.string().min(1), { label: 'Name' }),
   /** The part of the world always seen, whole on every screen, in the game's own pixels. */
   size: field(z.tuple([pixels, pixels]), { label: 'Size', unit: 'pixel', control: 'vector2D' }),
-  look3D: field(look3D.schema, look3D.note),
+  look3D: field(look.schema, look.note),
   grows: field(grows.schema, grows.note),
   orientations: field(orientations.schema, orientations.note),
   fullscreen: field(fullscreen.schema, fullscreen.note),
@@ -75,7 +75,7 @@ const { kind: _kind, ...lines } = envelope('manifest', 2, id)
 const manifestSchema = z.object({
   ...lines,
   ...settings,
-  look3D: field(look3D.schema.optional(), look3D.note),
+  look3D: field(look.schema.optional(), look.note),
   grows: field(grows.schema.optional(), grows.note),
   orientations: field(orientations.schema.optional(), orientations.note),
   fullscreen: field(fullscreen.schema.optional(), fullscreen.note),

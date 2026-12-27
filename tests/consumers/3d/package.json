@@ -3,6 +3,9 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@automataframework/base-figures": "file:../base-figures.tgz",
+    "@automataframework/characters": "file:../characters.tgz",
+    "@automataframework/world-builder": "file:../world-builder.tgz",
     "@automataframework/core": "file:../core.tgz",
     "@automataframework/3d": "file:../3d.tgz"
   }

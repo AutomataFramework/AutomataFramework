@@ -1,8 +1,8 @@
-import type { ResolvedScene3D, Scene3D } from '@automataframework/3d/scene'
+import type { ResolvedScene, Scene3D } from '@automataframework/3d/scene'
 import type { Path, Problem, Vector3D } from '@automataframework/core'
 import type { BodyDescription3D } from './shapes.ts'
 
-type Object3D = ResolvedScene3D['objects'][number]
+type Object3D = ResolvedScene['objects'][number]
 export function worldScale({ world }: Object3D) {
   const length = (i: number) => Math.sqrt(world[i]! ** 2 + world[i + 1]! ** 2 + world[i + 2]! ** 2)
   return { x: length(0), y: length(4), z: length(8) }
@@ -13,9 +13,9 @@ export function scaleProblem(shape: string, { x, y, z }: Vector3D) {
 }
 export const scaleFix = 'Use the same scale on all three axes.'
 
-export function physicsProblems3D(
+export function physicsProblems(
   scene: Scene3D,
-  resolved: ResolvedScene3D,
+  resolved: ResolvedScene,
   layers: string[],
   file: string,
   lineOf: (path: Path) => number,

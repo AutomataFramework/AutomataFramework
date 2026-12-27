@@ -1,12 +1,12 @@
 import { environmentHeader } from '../../shaders/vintage/light/layout.ts'
 import { clamp } from '@automataframework/core'
-import { type BuiltMesh3D, type Lifetime3D, own3D, dispose3D } from '../../index.ts'
-import type { VintageSettings3D } from './settings.ts'
+import { type BuiltMesh, type Lifetime, own, dispose } from '../../index.ts'
+import type { VintageSettings } from './settings.ts'
 
 type Wall = [number, number, number, number, number, number, number, number]
 // Shell fans have a single apex and a vertical opposite edge. Interpolating
 // both heights preserves sloping sills, lintels and split portal corners.
-function shellWalls3D(meshes: readonly BuiltMesh3D[]) {
+function shellWalls3D(meshes: readonly BuiltMesh[]) {
   const walls: Wall[] = []
   for (const { positions, normals, material, lightmapRegion } of meshes) {
     if (!lightmapRegion || material === 'glass' || material?.startsWith('decal-')) continue
@@ -37,7 +37,7 @@ function shellWalls3D(meshes: readonly BuiltMesh3D[]) {
 }
 
 // A compiled ceiling faces down. Use its bounds when the caller only has the shell.
-function shellRoofs3D(meshes: readonly BuiltMesh3D[]) {
+function shellRoofs3D(meshes: readonly BuiltMesh[]) {
   const roofs: number[][] = []
   for (const { lightmapRegion, positions, normals } of meshes) {
     if (!lightmapRegion || !(normals[1]! < -0.7)) continue
@@ -49,7 +49,7 @@ function shellRoofs3D(meshes: readonly BuiltMesh3D[]) {
   return roofs
 }
 
-export function environment3D(meshes: readonly BuiltMesh3D[], settings: VintageSettings3D) {
+export function environment(meshes: readonly BuiltMesh[], settings: VintageSettings) {
   const walls = shellWalls3D(meshes)
   const roofs =
     settings.sectors
@@ -91,7 +91,7 @@ export function environment3D(meshes: readonly BuiltMesh3D[], settings: VintageS
   data[environmentHeader.y] = data.length / 4
   for (const roof of roofs) data.push(...roof)
   const doorStart = data.length
-  const lifetime: Lifetime3D = new Set()
+  const lifetime: Lifetime = new Set()
   let texture: { offsets: Float32Array<ArrayBuffer>; width: number; immutable: boolean } | undefined
   return () => {
     const doors = settings.doors?.() ?? []
@@ -99,13 +99,13 @@ export function environment3D(meshes: readonly BuiltMesh3D[], settings: VintageS
     const size = doorStart + doors.length * 8
     if (!texture || texture.offsets.length < size) {
       const width = Math.min(size / 4, 256)
-      dispose3D(lifetime)
-      texture = own3D(lifetime, {
+      dispose(lifetime)
+      texture = own(lifetime, {
         width,
         immutable: !settings.doors,
         offsets: new Float32Array(Math.ceil(size / (4 * width)) * 4 * width),
       })
-      own3D(lifetime, texture.offsets)
+      own(lifetime, texture.offsets)
       texture.offsets.set(data)
     }
     if (settings.doors) texture.immutable = false

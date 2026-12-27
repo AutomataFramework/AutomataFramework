@@ -252,7 +252,7 @@ const packTools = [
 
 test('the tools skill pairs every optional command with its pack tool', () => {
   const text = read(skillPath('use-the-tools'))
-  for (const name of ['build-3d', 'characters-3d']) expect(text).toContain('@automataframework/' + name)
+  for (const name of ['world-builder', 'characters']) expect(text).toContain('@automataframework/' + name)
   for (const tool of packTools) {
     const command = tool.replace(/_frames$/, '').replace('_', ' ')
     expect(text).toContain(`| \`automata ${command}\` | \`${tool}\` |`)
@@ -345,13 +345,13 @@ test('nothing private, unfinished or local is in what a game is made with', () =
 test('RST-69 and RST-82 both starters teach the public look adapters', () => {
   const guide = read(skillPath('choose-a-look'))
   for (const term of [
-    'vintageLook3D',
-    'modernLook3D',
+    'vintageLook',
+    'modernLook',
     'module3D',
     'stage.look',
-    'modernTiers3D',
-    'LookSettings3D',
-    'lookPresets3D',
+    'modernTiers',
+    'LookSettings',
+    'lookPresets',
     'setLook3D',
     "textures: 'palette'",
     'parametric grade',

@@ -74,43 +74,22 @@ importers:
         specifier: 15.1.0
         version: 15.1.0
 
-  packages/base-3d: {}
+  packages/base-figures: {}
 
-  packages/build-3d:
+  packages/characters:
     dependencies:
       '@automataframework/3d':
         specifier: workspace:*
         version: link:../3d
-      '@automataframework/art':
+      '@automataframework/base-figures':
         specifier: workspace:*
-        version: link:../art
+        version: link:../base-figures
       '@automataframework/core':
         specifier: workspace:*
         version: link:../core
-      math:
-        specifier: 0.2.0
-        version: 0.2.0
-      navcat:
-        specifier: 0.5.0
-        version: 0.5.0(three@0.188.0)
-      zod:
-        specifier: 4.6.6
-        version: 4.6.6
-
-  packages/characters-3d:
-    dependencies:
-      '@automataframework/3d':
+      '@automataframework/world-builder':
         specifier: workspace:*
-        version: link:../3d
-      '@automataframework/base-3d':
-        specifier: workspace:*
-        version: link:../base-3d
-      '@automataframework/build-3d':
-        specifier: workspace:*
-        version: link:../build-3d
-      '@automataframework/core':
-        specifier: workspace:*
-        version: link:../core
+        version: link:../world-builder
       zod:
         specifier: 4.6.6
         version: 4.6.6
@@ -151,12 +130,12 @@ importers:
       '@automataframework/3d':
         specifier: workspace:*
         version: link:../3d
-      '@automataframework/base-3d':
+      '@automataframework/base-figures':
         specifier: workspace:*
-        version: link:../base-3d
-      '@automataframework/characters-3d':
+        version: link:../base-figures
+      '@automataframework/characters':
         specifier: workspace:*
-        version: link:../characters-3d
+        version: link:../characters
       '@automataframework/core':
         specifier: workspace:*
         version: link:../core
@@ -359,6 +338,27 @@ importers:
       uqr:
         specifier: 0.1.3
         version: 0.1.3
+      zod:
+        specifier: 4.6.6
+        version: 4.6.6
+
+  packages/world-builder:
+    dependencies:
+      '@automataframework/3d':
+        specifier: workspace:*
+        version: link:../3d
+      '@automataframework/art':
+        specifier: workspace:*
+        version: link:../art
+      '@automataframework/core':
+        specifier: workspace:*
+        version: link:../core
+      math:
+        specifier: 0.2.0
+        version: 0.2.0
+      navcat:
+        specifier: 0.5.0
+        version: 0.5.0(three@0.188.0)
       zod:
         specifier: 4.6.6
         version: 4.6.6

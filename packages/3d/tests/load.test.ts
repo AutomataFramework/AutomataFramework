@@ -1,6 +1,6 @@
 import { test, expect } from 'bun:test'
 import { createAssetServer } from '@automataframework/core'
-import { loadScene3D } from '../src/index.ts'
+import { loadScene } from '../src/index.ts'
 import clay from '../../../docs/examples/blue-clay.json' with { type: 'json' }
 
 test('a missing colour map leaves the previous scene and shared model on screen', async () => {
@@ -40,9 +40,9 @@ test('a missing colour map leaves the previous scene and shared model on screen'
     release: () => released.push('gate'),
   })
   try {
-    let shown = await loadScene3D(assets, 'yard')
+    let shown = await loadScene(assets, 'yard')
     await expect(
-      loadScene3D(assets, 'hall').then((next) => {
+      loadScene(assets, 'hall').then((next) => {
         shown = next
       }),
     ).rejects.toThrow('missing texture')

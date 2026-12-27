@@ -1,12 +1,12 @@
 import { type Simulation, stick as readStick, type Vector2D } from '@automataframework/core'
-import type { CameraSettings3D } from '../camera-content/settings.ts'
+import type { CameraSettings } from '../camera-content/settings.ts'
 
-export type LookInput3D = { stick: Vector2D; drag: Vector2D; mouse: Vector2D }
-export function readLook3D(
+export type LookInput = { stick: Vector2D; drag: Vector2D; mouse: Vector2D }
+export function readLook(
   simulation: Simulation,
-  names: Partial<Record<keyof LookInput3D, string>> = {},
+  names: Partial<Record<keyof LookInput, string>> = {},
   player = 0,
-): LookInput3D {
+): LookInput {
   function read(action: string) {
     const [x, y] = readStick(simulation, action, player)
     return { x, y }
@@ -17,14 +17,14 @@ export function readLook3D(
     mouse: read(names.mouse ?? 'look-mouse'),
   }
 }
-type LookSettings = CameraSettings3D['look']
+type LookSettings = CameraSettings['look']
 function approach(speed: number, wanted: number, settings: LookSettings, seconds: number) {
   const rate = Math.abs(wanted) < Math.abs(speed) ? settings.slowDown : settings.speedUp
   const step = rate * seconds
   return speed < wanted ? Math.min(speed + step, wanted) : Math.max(speed - step, wanted)
 }
 /** Update the camera's stick speed and keep this tick's turns separate for aim help. */
-export function lookTurns3D(speed: Vector2D, input: LookInput3D, settings: LookSettings, seconds: number): LookInput3D {
+export function lookTurns(speed: Vector2D, input: LookInput, settings: LookSettings, seconds: number): LookInput {
   const { stick, drag, mouse } = input
   const { deadZone, stickSpeed, dragSpeed, mouseSpeed, flipVertical } = settings
   const length = Math.sqrt(stick.x * stick.x + stick.y * stick.y)

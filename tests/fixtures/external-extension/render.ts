@@ -1,11 +1,11 @@
 import { schemaFromJson } from '@automataframework/core'
 import type { ScreenFilter, ShaderSource } from '@automataframework/core/render'
-import type { RenderNode3D } from '@automataframework/3d'
+import type { RenderNode } from '@automataframework/3d'
 import { screenUV, vec4 } from 'three/tsl'
 import type { Node, TextureNode } from 'three/webgpu'
 import { showStars } from 'external-extension'
 
-const sky: RenderNode3D = {
+const sky: RenderNode = {
   name: 'score.sky',
   reads: [],
   after: ['present'],

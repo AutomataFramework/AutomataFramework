@@ -4,11 +4,11 @@ import { ao } from 'three/addons/tsl/display/GTAONode.js'
 import { gaussianBlur } from 'three/addons/tsl/display/GaussianBlurNode.js'
 import { traa } from 'three/addons/tsl/display/TRAANode.js'
 import { bloom } from 'three/addons/tsl/display/BloomNode.js'
-import type { RenderNode3D } from '../types.ts'
+import type { RenderNode } from '../types.ts'
 import type { Screen } from '../screen.ts'
 
 /** Each row still materializes its own picture. Internal library draws count towards that row. */
-export function candidate(screen: Pick<Screen, 'name' | 'output' | 'inputs'>, levels: number): RenderNode3D {
+export function candidate(screen: Pick<Screen, 'name' | 'output' | 'inputs'>, levels: number): RenderNode {
   const { name, output, inputs } = screen
   const camera = new PerspectiveCamera()
   const ortho = new OrthographicCamera()

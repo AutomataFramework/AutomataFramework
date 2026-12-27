@@ -1,18 +1,18 @@
 import type { Result } from '@automataframework/core'
-import type { Model3D } from './model.ts'
-import type { Splats3D } from './splats.ts'
-import { compose3D, type Matrix4 } from '../geometry/matrix.ts'
+import type { Model } from './model.ts'
+import type { Splats } from './splats.ts'
+import { compose, type Matrix4 } from '../geometry/matrix.ts'
 import { float32 } from '../glb/constants.ts'
 
-export type SkinModel3D = Model3D | (Omit<Model3D, 'meshes'> & { splats: Splats3D[] })
-export type Skin3D = {
+export type SkinModel = Model | (Omit<Model, 'meshes'> & { splats: Splats[] })
+export type Skin = {
   joints: { node: number; name: string; parent: number; inverseBind: Matrix4; ancestors: number[] }[]
   primitives: { joints: number[]; weights: number[]; cloth?: { joints: number[]; weights: number[] } }[]
 }
 
-export function readSkin3D(model: SkinModel3D, file: string): Result<Skin3D> {
+export function readSkin(model: SkinModel, file: string): Result<Skin> {
   const { source, accessor } = model
-  const fail = (reason: string, fix = 'Export the figure with one armature.'): Result<Skin3D> => ({
+  const fail = (reason: string, fix = 'Export the figure with one armature.'): Result<Skin> => ({
     ok: false,
     problems: [{ file, line: 1, message: file + ' ' + reason + '.', fix }],
   })
@@ -52,7 +52,7 @@ export function readSkin3D(model: SkinModel3D, file: string): Result<Skin3D> {
   if (entry && (entry.type !== 'MAT4' || entry.componentType !== float32 || entry.count < indices.size))
     return fail('has invalid inverse bind matrices')
   const matrices = slot === undefined ? undefined : accessor(slot)
-  const joints: Skin3D['joints'] = []
+  const joints: Skin['joints'] = []
   for (const [node, index] of indices) {
     const name = source.nodes[node]!.name
     if (typeof name !== 'string' || !name) return fail('has an unnamed joint', 'Give each joint a name.')
@@ -65,10 +65,10 @@ export function readSkin3D(model: SkinModel3D, file: string): Result<Skin3D> {
     }
     const inverseBind = matrices
       ? new Float32Array(matrices.slice(index * 16, index * 16 + 16))
-      : compose3D({ x: 0, y: 0, z: 0 })
+      : compose({ x: 0, y: 0, z: 0 })
     joints.push({ node, name, parent: parent === undefined ? -1 : indices.get(parent)!, ancestors, inverseBind })
   }
-  const primitives: Skin3D['primitives'] = []
+  const primitives: Skin['primitives'] = []
   for (const part of 'meshes' in model ? model.meshes : model.splats) {
     const read = (key: string) => {
       if (!('attributes' in part)) return

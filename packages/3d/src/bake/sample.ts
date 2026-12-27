@@ -1,20 +1,20 @@
 import * as visibility from './visibility.ts'
 import { seededRandom, normalize3D } from '@automataframework/core'
-import { boneNames3D } from '../rig/names.ts'
-import type { Skin3D } from '../models/skins.ts'
-import type { Model3D } from '../models/model.ts'
+import { boneNames } from '../rig/names.ts'
+import type { Skin } from '../models/skins.ts'
+import type { Model } from '../models/model.ts'
 import { ModelError } from '../glb/read.ts'
 
-export type RigNames3D = { names: 'humanoid' | 'own'; joints?: Record<string, string> }
-export type BakeOptions3D = {
+export type RigNames = { names: 'humanoid' | 'own'; joints?: Record<string, string> }
+export type BakeOptions = {
   interpolateBindings?: boolean | undefined
   seed: number
   count: number
   density: { face: number; hands: number }
-  names: RigNames3D
+  names: RigNames
 }
-function factors(skin: Skin3D, { names, density }: BakeOptions3D) {
-  const resolve = boneNames3D(names.names, names.joints)
+function factors(skin: Skin, { names, density }: BakeOptions) {
+  const resolve = boneNames(names.names, names.joints)
   return skin.joints.map((_, index) => {
     while (index >= 0) {
       const joint = skin.joints[index]!
@@ -26,7 +26,7 @@ function factors(skin: Skin3D, { names, density }: BakeOptions3D) {
     return 1
   })
 }
-export function authoredRegions(model: Model3D) {
+export function authoredRegions(model: Model) {
   const extras = model.source.extras as { automataRegions?: unknown } | undefined
   return model.meshes.length > 0 && model.meshes.every((mesh) => Boolean(mesh.regions)) && extras?.automataRegions === 1
 }
@@ -41,7 +41,7 @@ type Triangle = {
   factor: number
   end: number
 }
-export function triangles(model: Model3D, skin: Skin3D | undefined, options: BakeOptions3D) {
+export function triangles(model: Model, skin: Skin | undefined, options: BakeOptions) {
   const regions = skin ? factors(skin, options) : []
   const hidden = authoredRegions(model) ? visibility.garmentIndex(model, !!options.interpolateBindings) : undefined
   const result: Triangle[] = []
@@ -120,9 +120,9 @@ export function triangles(model: Model3D, skin: Skin3D | undefined, options: Bak
   return { result, total, hidden }
 }
 export function* samples(
-  model: Model3D,
-  skin: Skin3D | undefined,
-  options: BakeOptions3D,
+  model: Model,
+  skin: Skin | undefined,
+  options: BakeOptions,
   { result, total, hidden } = triangles(model, skin, options),
 ) {
   const authored = authoredRegions(model)

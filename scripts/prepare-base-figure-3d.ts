@@ -1,17 +1,17 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
-import type { Model3D, Skin3D } from '@automataframework/3d/scene'
+import type { Model, Skin } from '@automataframework/3d/scene'
 import { scene, restHeight } from './base-figure/figure.ts'
 import { prepareTextures } from './base-figure/textures.ts'
 
-const { readGlb3D, readSkin3D, readClips3D, readRig3D, bindClip3D, boneNames3D } = scene
+const { readGlb, readSkin, readClips, readRig, bindClip, boneNames } = scene
 
 function checked<Value>(result: { ok: true; value: Value } | { ok: false; problems: { message: string }[] }) {
   if (!result.ok) throw new Error(result.problems[0]!.message)
   return result.value
 }
 
-function skeleton(model: Model3D, skin: Skin3D) {
+function skeleton(model: Model, skin: Skin) {
   const weighted = new Set<number>()
   for (const { joints, weights } of skin.primitives)
     joints.forEach((joint, index) => {
@@ -30,7 +30,7 @@ function skeleton(model: Model3D, skin: Skin3D) {
   }
   const { source } = model
   const retained = new Set(kept.map((joint) => joint.node))
-  const clips = checked(readClips3D(model, 'Figure'))
+  const clips = checked(readClips(model, 'Figure'))
     .map((clip) => ({
       name: clip.name,
       channels: clip.channels.filter(({ node, path, values }) => {
@@ -62,16 +62,16 @@ function skeleton(model: Model3D, skin: Skin3D) {
     accessor: (slot: number) =>
       jointSlots.has(slot) ? model.accessor(slot).map((index) => remap[index]!) : model.accessor(slot),
   }
-  const names = boneNames3D('own')
-  const rig = checked(readRig3D(reduced, 'Figure', names))
-  const animations = clips.map((clip) => checked(bindClip3D(clip, rig, reduced, 'Figure', names)))
+  const names = boneNames('own')
+  const rig = checked(readRig(reduced, 'Figure', names))
+  const animations = clips.map((clip) => checked(bindClip(clip, rig, reduced, 'Figure', names)))
   return { rig, animations, remap, kept }
 }
 
 const jointNode = (index: number) => index + 1
 
-function prepare(model: Model3D, height?: number) {
-  const skin = checked(readSkin3D(model, 'Figure'))
+function prepare(model: Model, height?: number) {
+  const skin = checked(readSkin(model, 'Figure'))
   const { rig, animations, remap, kept } = skeleton(model, skin)
   const scale = height === undefined ? 1 : height / restHeight(model, skin, rig)
   if (!Number.isFinite(scale) || scale <= 0) throw new Error('Give a figure with a positive rest height.')
@@ -233,7 +233,7 @@ function sourceModel(bytes: Buffer) {
     bytes.fill(32, 20, end)
     json.copy(bytes, 20)
   }
-  return checked(readGlb3D('Figure', bytes))
+  return checked(readGlb('Figure', bytes))
 }
 
 try {

@@ -37,7 +37,7 @@ const lamp = {
 }
 const cosine = z.number().min(-1).max(1)
 const type = <Name extends string>(name: Name) => field(z.literal(name), { label: 'Light type' })
-export const lightSchema3D = z.discriminatedUnion('type', [
+export const lightSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: type('point'), ...lamp }),
   z.strictObject({
     type: type('spot'),

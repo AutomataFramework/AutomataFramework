@@ -1,4 +1,4 @@
-import type { Targets3D } from '../../src/index.ts'
+import type { Targets } from '../../src/index.ts'
 import { automata56 } from '../../src/shaders/plain/palette.ts'
 
 export const palette = automata56.map((hex) =>
@@ -21,7 +21,7 @@ function nearest(red: number, green: number, blue: number) {
   }
   return palette[winner]!
 }
-export function referenceLook(targets: Targets3D, plain: boolean, near: number, far: number) {
+export function referenceLook(targets: Targets, plain: boolean, near: number, far: number) {
   const { width, colour, owner, depth } = targets
   const distance = (pixel: number) => (near * far) / (far - depth[pixel]! * (far - near))
   const step = (a: number, b: number) => distance(a) - distance(b) > 0.05 * distance(b) + 0.02

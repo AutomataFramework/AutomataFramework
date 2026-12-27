@@ -7,13 +7,13 @@ import { modernCopy, modernPresent, modernTemporal } from '../../shaders/modern/
 import { modernWater } from '../../shaders/modern/water/surface.ts'
 import { modernBloomDown, modernBloomUp, modernComposite, modernExposure } from '../../shaders/modern/meter/bloom.ts'
 import { countLight, resolveLight } from '../../shaders/modern/compute/histogram.ts'
-import type { RenderNode3D } from '../types.ts'
+import type { RenderNode } from '../types.ts'
 import { lightingNodes, type View } from './lighting.ts'
 import { screenNode, type Screen } from '../screen.ts'
 import { candidate } from './candidates.ts'
 
-import type { PassSettings3D } from '../../appearance/types.ts'
-function histogram(owner: RenderOwner, first: RenderNode3D, last: RenderNode3D, image: string) {
+import type { PassSettings } from '../../appearance/types.ts'
+function histogram(owner: RenderOwner, first: RenderNode, last: RenderNode, image: string) {
   const empty = new Uint32Array(65)
   const bins = owner.buffer('histogram', 'storage', empty)
   const { width, height } = owner.targets.get('bloom-down-1').description
@@ -41,13 +41,7 @@ function histogram(owner: RenderOwner, first: RenderNode3D, last: RenderNode3D, 
   return { ...last, writes: [...last.writes, 'meter'] }
 }
 
-export function modernNodes(
-  owner: RenderOwner,
-  settings: PassSettings3D,
-  view: View,
-  library = false,
-  shadowScale = 1,
-) {
+export function modernNodes(owner: RenderOwner, settings: PassSettings, view: View, library = false, shadowScale = 1) {
   const extra = settings.ambientOcclusion !== 'off' || settings.antiAliasing === 'temporal'
   const nodes = lightingNodes(owner, { ...settings, extra }, view, shadowScale)
   const { targets } = owner
@@ -72,12 +66,12 @@ export function modernNodes(
 
 type Steps = {
   owner: RenderOwner
-  nodes: RenderNode3D[]
-  settings: PassSettings3D
+  nodes: RenderNode[]
+  settings: PassSettings
   view: View
-  add: (screen: Screen, scale?: number, history?: boolean) => RenderNode3D
+  add: (screen: Screen, scale?: number, history?: boolean) => RenderNode
 }
-function ambientLight(add: Steps['add'], film: View['film'], ambientOcclusion: PassSettings3D['ambientOcclusion']) {
+function ambientLight(add: Steps['add'], film: View['film'], ambientOcclusion: PassSettings['ambientOcclusion']) {
   if (ambientOcclusion === 'off') return
   const scale = ambientOcclusion === 'half' ? 0.5 : 1
   add(
@@ -103,7 +97,7 @@ function ambientLight(add: Steps['add'], film: View['film'], ambientOcclusion: P
   )
 }
 
-export function waterChoice(settings: PassSettings3D) {
+export function waterChoice(settings: PassSettings) {
   return { features: settings.caustics ? ['CAUSTICS'] : [], parameters: { waves: settings.waves } }
 }
 function resolveImage({ add, nodes, settings, view }: Omit<Steps, 'owner'>) {

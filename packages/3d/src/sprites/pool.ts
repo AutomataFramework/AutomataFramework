@@ -1,10 +1,10 @@
 import { quadGeometry, type RenderOwner } from '@automataframework/core/render'
 import { clamp, srgbToLinear } from '@automataframework/core'
-import { compose3D } from '../geometry/matrix.ts'
-import type { TextureSource3D } from '../geometry/batches.ts'
+import { compose } from '../geometry/matrix.ts'
+import type { TextureSource } from '../geometry/batches.ts'
 import type { Cards } from './batch.ts'
 
-export function sizeOf({ sprite, size }: Cards['items'][number], atlas: TextureSource3D) {
+export function sizeOf({ sprite, size }: Cards['items'][number], atlas: TextureSource) {
   const density = sprite.pixelsPerUnit ?? 100
   if (!(density > 0)) throw Error('Give pixelsPerUnit a positive value.')
   const scale = (sprite.scale ?? 1) / density
@@ -74,7 +74,7 @@ function fill({ geometry, data, facing }: ReturnType<typeof allocate>, cards: Ca
     const { position3D, rotation3D, billboard, pivot = [0.5, 0.5] } = sprite
     const { x, y, z } = position3D
     const { across, down, left, share } = sizeOf(card, atlas)
-    const model = compose3D(position3D, rotation3D)
+    const model = compose(position3D, rotation3D)
     const colour = linear ? card.tint.map(srgbToLinear) : card.tint
     centre!.setXYZ(index, x, y, z)
     axes!.setXYZW(index, across / 2, -down / 2, across * (0.5 - pivot[0]), down * (pivot[1] - 0.5))

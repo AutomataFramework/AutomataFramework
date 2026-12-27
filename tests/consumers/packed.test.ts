@@ -15,7 +15,18 @@ const extension = join(outside, 'external-extension')
 afterAll(() => rmSync(outside, { recursive: true, force: true, maxRetries: 3 }))
 
 beforeAll(() => {
-  for (const name of ['core', '2d', '3d', 'extensions', 'tools', 'art', 'shell']) {
+  for (const name of [
+    'core',
+    '2d',
+    '3d',
+    'extensions',
+    'tools',
+    'art',
+    'shell',
+    'base-figures',
+    'characters',
+    'world-builder',
+  ]) {
     const { tarball } = pack(join(root, 'packages', name), outside)
     renameSync(tarball, join(outside, name + '.tgz'))
   }
@@ -26,6 +37,9 @@ beforeAll(() => {
     join(outside, 'pnpm-workspace.yaml'),
     `packages: ['2d', '3d', 'external-extension']
 overrides:
+  '@automataframework/3d': file:./3d.tgz
+  '@automataframework/base-figures': file:./base-figures.tgz
+  '@automataframework/world-builder': file:./world-builder.tgz
   '@automataframework/core': file:./core.tgz
   '@automataframework/art': file:./art.tgz
 `,

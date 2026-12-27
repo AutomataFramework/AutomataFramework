@@ -1,5 +1,5 @@
 import type { Simulation } from '@automataframework/core'
-import { moveDirection3D } from '@automataframework/3d/scene'
+import { moveDirection } from '@automataframework/3d/scene'
 import { checkpoint, clamp, clampLength2D, distance3D, hint, stick, win } from '@automataframework/core'
 import { camera } from './camera.ts'
 import { coinPlaces, placeCoin, yard } from './things.ts'
@@ -14,7 +14,7 @@ export function movePlayer(simulation: Simulation) {
   if (!x && !y) return
   const store = simulation.shared(yard)
   const { player } = store.get()
-  const facing3D = moveDirection3D(clampLength2D({ x, y }, 1), simulation.shared(camera).get().yaw)
+  const facing3D = moveDirection(clampLength2D({ x, y }, 1), simulation.shared(camera).get().yaw)
   const { position3D, speed } = player
   store.setKey('player', {
     ...player,

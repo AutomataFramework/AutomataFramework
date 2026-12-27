@@ -1,8 +1,8 @@
 import { fixtureRenderer } from '../../lib/renderer.ts'
 import { test, expect } from 'bun:test'
 import { createSimulationHost } from '@automataframework/core'
-import { drawScene3D } from '../../../src/index.ts'
-import { resolveScene3D, projection3D } from '../../../src/scene.ts'
+import { drawScene } from '../../../src/index.ts'
+import { resolveScene, projection } from '../../../src/scene.ts'
 import { drawing3D, referenceBackend3D } from '../../lib/reference-backend.ts'
 import { manifest } from '../../lib/blockout/game.ts'
 import { statue } from '../splat-surface/statue.ts'
@@ -16,7 +16,7 @@ test('one model draws both scene surfaces with owners in resolved order', async 
     manifest: { ...manifest, assets: [{ id: 'dual', kind: 'model3D', path: 'dual.glb' }] },
     read: async () => new Blob([new Uint8Array(statue())]),
   })
-  const scene = resolveScene3D({
+  const scene = resolveScene({
     format: 1,
     id: 'yard',
     kind: 'scene3D',
@@ -27,9 +27,9 @@ test('one model draws both scene surfaces with owners in resolved order', async 
     ],
   })
   frame.begin()
-  drawScene3D(fixtureRenderer(own), scene)
+  drawScene(fixtureRenderer(own), scene)
   frame.render(
-    projection3D({ position3D: { x: 0, y: 0, z: 5 }, target3D: { x: 0, y: 0, z: 0 } }, manifest.size, {
+    projection({ position3D: { x: 0, y: 0, z: 5 }, target3D: { x: 0, y: 0, z: 0 } }, manifest.size, {
       left: 0,
       top: 0,
       right: 320,

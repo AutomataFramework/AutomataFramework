@@ -1,8 +1,8 @@
-import { modernLook3D } from '@automataframework/3d/modern'
+import { modernLook } from '@automataframework/3d/modern'
 import { stagePlace3D, galleryTools } from '../../camera/src/stage.ts'
 import { lookControls } from '../../pose/src/looks.ts'
-import { clothDraw3D } from '@automataframework/characters-3d/draw'
-import { vintageLook3D } from '@automataframework/3d/vintage'
+import { clothDraw } from '@automataframework/characters/draw'
+import { vintageLook } from '@automataframework/3d/vintage'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
@@ -19,10 +19,10 @@ async function start() {
   const stations = ['duo-front', 'duo-angle', 'face-hands', 'compare']
   const modes = ['mesh', 'splat', 'compare']
   const query = new URLSearchParams(location.search)
-  const { look: inspection, connect } = studio.inspection3D()
+  const { look: inspection, connect } = studio.inspection()
 
-  const motion = clothDraw3D(() => current.tick, wind)
-  const vintage = vintageLook3D({ cloth: motion.cloth, ready: (value) => (controls.vintage = value) })
+  const motion = clothDraw(() => current.tick, wind)
+  const vintage = vintageLook({ cloth: motion.cloth, ready: (value) => (controls.vintage = value) })
   const controls = lookControls()
   let { view, mode, yaw, pitch, subject, pair } = { view: 0, mode: 0, yaw: 0, pitch: 0, subject: 0, pair: 0 }
   let { inspecting, hidden } = { inspecting: false, hidden: false }
@@ -48,8 +48,8 @@ async function start() {
       pair = view = 0
       select(Math.max(0, modes.indexOf(query.get('surface') ?? '')))
       for (const x of [-0.55, 0.55])
-        for (const id of figures) scene.spawnFigure3D(world, id, { position3D: { x, y: 0, z: 0 } })
-      scene.stepFigures3D(world)
+        for (const id of figures) scene.spawnFigure(world, id, { position3D: { x, y: 0, z: 0 } })
+      scene.stepFigures(world)
       return status()
     },
     systems: {
@@ -64,9 +64,9 @@ async function start() {
             if (controls.active() !== 'modern') stage.look(pair ? 'vintage' : 'plain')
             select(mode, view)
           }
-          const turns = scene.lookTurns3D(
+          const turns = scene.lookTurns(
             speed,
-            scene.readLook3D(simulation),
+            scene.readLook(simulation),
             scene.cameras3D().look,
             core.secondsFromTicks(1),
           )
@@ -89,29 +89,29 @@ async function start() {
           const y =
             (view === 2 ? 1.29 - subject * 0.05 : 0.88) + (inspecting ? 0 : ((top + bottom - 288) * distance) / 618)
           studio.clear3D(renderer, '#52677e')
-          studio.light3D(renderer, { ambient: 0.52, sunDirection3D: at(-0.55, 0.72, 0.8) })
+          studio.light(renderer, { ambient: 0.52, sunDirection3D: at(-0.55, 0.72, 0.8) })
           const focus = view === 2 ? -0.55 : 0,
             eye = Math.max(0.3, y + distance * (0.1 - pitch))
           const position3D = at(focus + Math.sin(angle) * distance, eye, Math.cos(angle) * distance)
-          studio.camera3D(renderer, { position3D, target3D: at(focus, y, 0), near: 0.2, far: 12 })
-          studio.drawBox3D(renderer, {
+          studio.camera(renderer, { position3D, target3D: at(focus, y, 0), near: 0.2, far: 12 })
+          studio.drawBox(renderer, {
             position3D: stagePlace3D(simulation, 'platform'),
             scale3D: at(3, 0.18, 1.65),
             color: '#34445b',
             owner: 1,
           })
-          const poses = [...simulation.query(scene.pose3D)]
+          const poses = [...simulation.query(scene.pose)]
           for (const [side, x] of [-0.55, 0.55].entries()) {
             if (view === 2 && side) continue
-            studio.drawCapsule3D(renderer, {
+            studio.drawCapsule(renderer, {
               position3D: at(x, 0, 0),
               scale3D: at(0.68, 0.004, 0.44),
               color: '#182636',
               owner: 1,
             })
             const index = pair * 4 + (view === 3 ? subject + side : (view === 2 ? subject : side * 2) + mode)
-            const pose = poses[side * figures.length + index]!.get(scene.pose3D)!
-            if (!hidden) studio.drawFigure3D(renderer, figures[index]!, pose, { owner: 2 + side })
+            const pose = poses[side * figures.length + index]!.get(scene.pose)!
+            if (!hidden) studio.drawFigure(renderer, figures[index]!, pose, { owner: 2 + side })
           }
         },
       ],
@@ -126,8 +126,8 @@ async function start() {
         scene: 'stage',
         looks: [
           vintage,
-          modernLook3D({ ready: (value) => (controls.modern = value), cloth: motion.cloth }),
-          studio.plainLook3D(),
+          modernLook({ ready: (value) => (controls.modern = value), cloth: motion.cloth }),
+          studio.plainLook(),
           inspection,
         ],
       }),
@@ -165,7 +165,7 @@ async function start() {
           vintage: controls.vintage,
           modern,
           motion,
-          pose3D: scene.pose3D,
+          pose3D: scene.pose,
           redraw: () => redraw?.(),
           select,
         })

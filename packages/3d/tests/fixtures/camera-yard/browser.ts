@@ -2,7 +2,7 @@ import { fixtureStage } from '../../lib/stage.ts'
 import { playInput } from '../../../../shell/src/play-input/input.ts'
 import { startSettings } from '../../../../shell/src/startup/startup.ts'
 import { browserAsks } from '../../../../shell/src/settings/settings.ts'
-import { yaw3D } from '../../../src/scene.ts'
+import { yaw } from '../../../src/scene.ts'
 import {
   defaultBindings,
   type Controls,
@@ -121,7 +121,7 @@ async function start() {
         return state.game.camera.yaw
       },
       get facing() {
-        return yaw3D(state.game.capsule.facing3D)
+        return yaw(state.game.capsule.facing3D)
       },
       motion(level: 0 | 2) {
         settings.set('motion', level)

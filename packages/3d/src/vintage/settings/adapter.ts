@@ -1,4 +1,5 @@
-import { vintageLights } from './lights.ts'
+import { lampFrame, type LookLamp } from '../../light/lamps.ts'
+import { vintageSun } from './lights.ts'
 import type { PlaceLamp3D } from '../../look-definition/definition.ts'
 import type { FrameLook3D } from '../../look/adapter.ts'
 import { vintageDefaults, type VintageSettings } from './settings.ts'
@@ -19,7 +20,8 @@ type Options = Partial<
   palette?: VintageSettings['textures']
 }
 export function adapter3D(initial: Options) {
-  const settings = { ...vintageDefaults }
+  const settings: VintageSettings & { staged?: readonly LookLamp[] } = { ...vintageDefaults }
+  const frame = lampFrame('retro')
   const options = { ...initial }
   let palette = false
   let sun: VintageSettings['sun']
@@ -34,7 +36,7 @@ export function adapter3D(initial: Options) {
   }
   update(initial)
   function configure({ look, air, key, passes, grade, lessMotion }: FrameLook3D) {
-    sun = options.sun ?? (air.sun && vintageLights([air.sun], air.lightKey ?? '').sun)
+    sun = options.sun ?? (air.sun && vintageSun(air.sun, air.lightKey ?? ''))
     shadows = passes.shadowCascades > 0
     limit = passes.lights
     Object.assign(settings, {
@@ -58,14 +60,22 @@ export function adapter3D(initial: Options) {
   }
   return {
     settings,
+    lampFrame: frame,
     prepareLights(place: PlaceLamp3D) {
       if (options.pointLights) settings.pointLights = lamps = options.pointLights.map(place)
     },
-    stageLights(lights: readonly import('../../materials/light.ts').Light[]) {
-      const scene = vintageLights(lights, settings.atmosphere.lightKey ?? '')
-      settings.sun = scene.sun ?? sun
-      settings.shadows = shadows && lights.find((light) => light.type === 'sun')?.shadow !== false
-      settings.pointLights = [...(lamps ?? []), ...scene.pointLights].slice(0, limit)
+    stageLights(lights: readonly import('../../materials/light.ts').Light[], cards: readonly LookLamp[]) {
+      const sky = lights.find((light) => light.type === 'sun')
+      settings.sun = sky ? vintageSun(sky, settings.atmosphere.lightKey ?? '') : sun
+      settings.shadows = shadows && sky?.shadow !== false
+      settings.staged = frame.select(
+        lights,
+        cards,
+        lamps ?? options.pointLights,
+        limit,
+        settings.time?.(),
+        settings.lessMotion,
+      )
     },
     contacts,
     update,

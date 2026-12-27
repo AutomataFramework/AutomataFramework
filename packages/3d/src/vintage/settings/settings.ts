@@ -16,16 +16,8 @@ export function nativeGrid(width: number, height: number, lines = 360) {
 }
 
 export type { ClothBinding }
-/** Describes a point source for vintage lighting. */
-export type PointLight = {
-  id?: string
-  position3D: Vector3D
-  radius: number
-  colour: readonly [number, number, number]
-  strength: number
-  cone?: { direction3D: Vector3D; innerCos: number; outerCos: number }
-  flicker?: { amplitude: number; rate: number; seed: number }
-}
+/** One local light shared by both looks. */
+export type PointLight = import('../../light/lamps.ts').LookLamp
 export type { ContactPool }
 /** Defines the direction and appearance of sunlight. */
 export type Sun = {

@@ -10,8 +10,9 @@ export type ShaderInput = {
   readonly name: string
   /** `depth` is a picture in a depth format, which a shader reads as one number. */
   readonly type: GlobalUniformType | 'mat4' | 'texture' | 'cube' | 'depth'
-  /** Makes it an array of this many, such as the bone rows of a skin. */
-  readonly length?: number
+  /** Array length, fixed or computed as `base + each * min(parameter, most)`. */
+  readonly length?:
+    number | { readonly parameter: string; readonly base: number; readonly each: number; readonly most: number }
   /** Read only when this feature is chosen, so a thing without a skin gives no bones. */
   readonly feature?: string
 }

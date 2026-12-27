@@ -1,3 +1,4 @@
+import { lantern } from '../src/vintage.ts'
 import { readFileSync } from 'node:fs'
 import { sceneSubjects3D, changeObject3D } from '../src/module/subjects.ts'
 import { scene3D } from '../src/module/scene.ts'
@@ -264,12 +265,10 @@ test('Vintage spotlights follow their ids and turn the short way with moving sha
     vintage.update({
       pointLights: [
         {
+          ...lantern(position(x), 'none', 1000, 3, [1, 1, 1]),
           id: 'door',
-          position3D: position(x),
-          radius: 3,
-          colour: [1, 1, 1],
-          strength: 1,
-          cone: { direction3D, innerCos: 0.9, outerCos: 0.8 },
+          axis3D: direction3D,
+          cone: { inner: 0.9, outer: 0.8 },
         },
       ],
     })
@@ -283,8 +282,8 @@ test('Vintage spotlights follow their ids and turn the short way with moving sha
   scene.frame(0.5)
   const lamp = vintage.settings.pointLights![0]!
   expect(lamp.position3D.x).toBe(2)
-  expect(lamp.cone!.direction3D.x).toBeCloseTo(-1)
-  expect(lamp.cone!.direction3D.y).toBeCloseTo(0)
+  expect(lamp.axis3D.x).toBeCloseTo(-1)
+  expect(lamp.axis3D.y).toBeCloseTo(0)
   expect(scene.drawing.contactPools.at(-1)!.position3D.x).toBe(2)
   expect(scene.drawing.light.sunDirection3D.x).toBeCloseTo(-1)
   scene.frame()

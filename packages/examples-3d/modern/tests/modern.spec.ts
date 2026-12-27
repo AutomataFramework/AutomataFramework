@@ -20,7 +20,7 @@ type Browser = typeof globalThis & {
     path: { phase: number; quality?: number }
     stage: import('@automataframework/3d').Stage3D
     film: { lessMotion: boolean; time?: number }
-    points: { lumens: number }[]
+    points: { power: { physical: number } }[]
     look: ModernControls
     read(): Promise<Targets>
     renderer(): string
@@ -46,12 +46,12 @@ async function lantern(page: Page) {
     const { read, points } = (globalThis as Browser)['__automata3D']
     const lit = await read()
     const point = points[0]!,
-      lumens = point.lumens
-    point.lumens = 0
+      lumens = point.power.physical
+    point.power.physical = 0
     await new Promise(requestAnimationFrame)
     await new Promise(requestAnimationFrame)
     const unlit = await read()
-    point.lumens = lumens
+    point.power.physical = lumens
     let warm = 0
     for (const [i, id] of lit.owner.entries()) {
       if ((id !== 1 && id !== 5) || id !== unlit.owner[i]) continue

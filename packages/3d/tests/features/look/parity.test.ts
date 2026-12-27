@@ -1,3 +1,4 @@
+import { vintageLightRows } from '../../../src/shaders/vintage/light/layout.ts'
 import { expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { contentValue, writeContent, type QualityLevel } from '@automataframework/core'
@@ -35,7 +36,10 @@ test('all eleven atmospheres reproduce the original frame uniforms', () => {
       expect(
         {
           air: air3D(settings.atmosphere, eye),
-          sun: Array.from(lighting3D(settings, eye).slice(384, 408)),
+          sunRow: vintageLightRows.sunProjection.index,
+          sun: Array.from(
+            lighting3D(settings, eye).slice(vintageLightRows.sunProjection.x, vintageLightRows.contacts.x),
+          ),
           screen: Array.from(screenData3D(settings, 2, [640, 360, 1, 2])),
           glow: emission3D(2, settings.atmosphere),
           daylight: settings.atmosphere.daylight,
@@ -158,7 +162,7 @@ test('individual pass cells control cascade, light, probe and target sizes', () 
   const lighting = (change: Partial<typeof high>) => lights3D({ ...high, ...change }, {})
   expect(lighting({ shadowReach: 12 }).update(eye)).not.toEqual(lighting({}).update(eye))
   expect(lighting({ shadowTaps: 9 }).data[14]).toBe(3)
-  expect(lighting({ lights: 16 }).data.length).toBe(lighting({}).data.length - 48 * 8)
+  expect(lighting({ lights: 16 }).data.length).toBe(lighting({}).data.length - 48 * 16)
   for (const skyCubeSize of [64, 128] as const) {
     const light = lighting({ skyCubeSize })
     expect(skyCubes3D({})(light.caps.cubeSize, light.sun).faces[0]!.width).toBe(skyCubeSize)

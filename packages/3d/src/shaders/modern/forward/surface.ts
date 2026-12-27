@@ -3,7 +3,7 @@ import { clipTransform } from '../../shared/slots.ts'
 import { drawEye } from '../frame/slots.ts'
 import { vec4 } from 'three/tsl'
 import type { Node } from 'three/webgpu'
-import { gradeFilter, type ShaderContext, type ShaderInput, type ShaderParameter } from '@automataframework/core/render'
+import { gradeFilter, type ShaderContext, type ShaderInput } from '@automataframework/core/render'
 import type { Scalar, Triple } from '../../shared/records.ts'
 import { filmInput, filmRows, heightFog, pictures, velocity } from '../frame/frame.ts'
 import { shadowInputs } from '../shadow/filter.ts'
@@ -22,7 +22,7 @@ export const shadowResult = (position: Node<'vec4'>) => ({
   colour: vec4(0),
   polygonOffset: { factor: 1, units: 1 },
 })
-export const lightLimit: readonly ShaderParameter[] = [{ name: 'lights', type: 'u32', default: 4 }] as const
+export { lightLimit } from '../shadow/filter.ts'
 export const projection = (context: ShaderContext, data: Lighting) =>
   context.choice.features.includes('DEPTH_ONLY')
     ? (context.input('lightView') as Node<'mat4'>)

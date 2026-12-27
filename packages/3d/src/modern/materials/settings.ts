@@ -7,15 +7,8 @@ import type { FrameEffects3D } from '../post/frame.ts'
 import type { BuiltMesh, ContactPool, FigureBatch, LightField, TextureSource, LookSettings } from '../../index.ts'
 import { directionalEnergy3D } from '../../materials/energy.ts'
 import { uniforms3D } from '../pbr/vertices.ts'
-/** Describes a local light emitting from a point. */
-export type PointLight = {
-  position3D: Vector3D
-  colour: number[]
-  lumens: number
-  range: number
-  lamp?: 'exterior' | 'interior'
-  shadow?: boolean
-}
+/** One local light shared by both looks. */
+export type PointLight = import('../../light/lamps.ts').LookLamp
 /** Combines materials and lighting options for modern rendering. */
 export type ModernSettings = FrameEffects3D &
   Partial<Pick<LookSettings, 'textureFilter' | 'gridLines' | 'passes'>> & {
@@ -108,23 +101,6 @@ export function packPhysical(material: Material, tables = new Map<number, Float3
   return { material, data }
 }
 
-/**
- * Creates a local lantern light.
- * @param position3D - Light origin.
- * @param lamp - Interior or exterior placement.
- * @param lumens - Luminous flux.
- * @param range - Light reach.
- * @param colour - Emitted colour.
- */
-export function lantern(
-  position3D: PointLight['position3D'],
-  lamp: 'exterior' | 'interior',
-  lumens: number,
-  range: number,
-  colour = [1, 0.61, 0.24],
-): PointLight {
-  return { position3D, lamp, lumens, range, colour }
-}
 /**
  * Creates a pool of contact shading.
  * @param position3D - Pool centre.

@@ -1,5 +1,5 @@
 import { instance } from '../shared/instances.ts'
-import { rawInputs, displayColour } from '../shared/raw.ts'
+import { rawInputs, displayColour } from './raw.ts'
 import { clothInputs, panelOffset } from '../shared/cloth.ts'
 import { Discard, Fn, attribute, mat3, normalize, varying, vec4 } from 'three/tsl'
 import type { Node, TextureNode, UniformArrayNode } from 'three/webgpu'

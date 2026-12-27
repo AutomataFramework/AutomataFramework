@@ -1,5 +1,6 @@
+import { lampSlots } from '../../shared/lamps.ts'
 import { contactRows } from '../../shared/layout.ts'
-import { vintageLightRows, atmosphereRows, vintagePointRows, coneRow } from './layout.ts'
+import { vintageLightRows, atmosphereRows } from './layout.ts'
 import type { Node } from 'three/webgpu'
 import { matrixAt, type Rows } from '../../shared/records.ts'
 
@@ -35,20 +36,7 @@ export const vintageLightSlots = (lights: Rows) => ({
   get hasEnvironment() {
     return lights(vintageLightRows.firstStrength.index).z
   },
-  pointLight(index: Index) {
-    const start = index.mul(vintagePointRows).toVar()
-    return {
-      get positionRadius() {
-        return lights(start)
-      },
-      get colourStrength() {
-        return lights(start.add(1))
-      },
-      get cone() {
-        return lights(start.add(coneRow))
-      },
-    }
-  },
+  pointLight: (index: Index) => lampSlots(lights, index),
   contact(index: Index) {
     const start = index.mul(contactRows).add(vintageLightRows.contacts.index)
     return {

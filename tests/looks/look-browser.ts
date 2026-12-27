@@ -11,7 +11,7 @@ import {
   openRenderer,
   drawFrame,
 } from '../../packages/core/src/index.ts'
-import { modernLook as modernDefinition } from '../../packages/3d/src/modern.ts'
+import { lantern, modernLook as modernDefinition } from '../../packages/3d/src/modern.ts'
 import { vintageLook as vintageDefinition } from '../../packages/3d/src/vintage.ts'
 import { module3D, render, type FrameTargets } from '../../packages/3d/src/index.ts'
 import { pose } from '../../packages/3d/src/scene.ts'
@@ -150,7 +150,7 @@ export async function switchFrames() {
   const raised = pixels()
   stage.setLook3D({ atmosphere: 'night' })
   const night = pixels()
-  await modern.update({ points: [{ position3D: { x: 1, y: 1, z: 1 }, range: 5, colour: [1, 0.5, 0.2], lumens: 1200 }] })
+  await modern.update({ points: [lantern({ x: 1, y: 1, z: 1 }, 'none', 1200, 5, [1, 0.5, 0.2])] })
   const lit = pixels()
   if (original !== modern.targets()) throw Error('Live edits replaced the render targets')
   stage.setLook3D({ atmosphere: 'day' })

@@ -12,7 +12,7 @@ async function openLibrary() {
   const lamps = [at(-1.43, 2.05, -0.35), at(1.43, 2.05, -0.35)] as const
   const vintage = vintageLook({
     sun: { direction3D: direction, sunKey: 'day', colour: [1, 0.87, 0.78], strength: 0.73 },
-    pointLights: lamps.map((position3D) => ({ position3D, colour: [1, 0.44, 0.14], radius: 2.8, strength: 0.77 })),
+    pointLights: lamps.map((position3D) => lantern(position3D, 'none', 770, 2.8, [1, 0.44, 0.14])),
   })
   const modern = modernLook({
     sun: { direction, lux: 72000 },

@@ -110,7 +110,7 @@ export function figureReference(values: number[]) {
     yy = (b * b + d * d) * radius ** 2,
     xy = (a * b + c * d) * radius ** 2
   const largest = 0.5 * (xx + yy + Math.hypot(xx - yy, 2 * xy))
-  const gain = Math.min(1, (0.35 ** 2 - height ** 2) / largest)
+  const gain = Math.min(1, (0.45 ** 2 - Math.max(width, height) ** 2) / largest)
   const first = Math.sqrt(xx * gain + width ** 2),
     shear = (xy * gain) / first
   const hash = Math.imul(Math.floor(d * 100), 2654435761) >>> 8

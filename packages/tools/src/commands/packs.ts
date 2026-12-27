@@ -20,11 +20,17 @@ export async function packCommands(cwd: string, pack: (typeof packs)[number]): P
     summary,
     input,
     async run(values, io) {
-      try {
-        if (pack.name === '@automataframework/characters') {
-          const command = figureCommand(io.cwd, name, values)
-          return await run(command.values, { ...io, files: command.files })
+      if (pack.name === '@automataframework/characters') {
+        let command
+        try {
+          command = figureCommand(io.cwd, name, values)
+        } catch (error) {
+          if (!(error instanceof Error)) throw error
+          return fail([{ file: '', line: 0, message: error.message, fix: '' }])
         }
+        return run(command.values, { ...io, files: command.files })
+      }
+      try {
         const context = { ...io, files: nodeFolder(io.cwd), browser: io.browser ?? (() => openPage(io.env)) }
         return await run(values, context)
       } catch (error) {

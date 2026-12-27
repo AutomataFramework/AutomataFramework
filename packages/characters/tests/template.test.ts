@@ -1,3 +1,4 @@
+import { projectFigure3D } from '../src/base-figure/load.ts'
 import { files } from './files.ts'
 import { expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
@@ -29,6 +30,19 @@ for (const { id, template, asset } of automataBase) {
     expect(report.measured.faceLandmarks.front).toBeCloseTo(figure.faceLandmarks!.front, 0)
   })
 }
+test('only a missing project manifest allows fallback to a supplied figure', async () => {
+  const { id } = automataBase[0]
+  const denied = Error('Folder paths cannot cross symbolic links')
+  const project = {
+    ...files.project,
+    read: async () => {
+      throw denied
+    },
+  }
+  await expect(projectFigure3D(project, id)).rejects.toBe(denied)
+  expect(await projectFigure3D(files.project, id)).toBe(id)
+})
+
 const source = automataBase[1]
 const template = defaultTemplate(source.id)
 const bytes = read(source.asset.path)

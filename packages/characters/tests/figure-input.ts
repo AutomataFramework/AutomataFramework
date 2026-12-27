@@ -5,11 +5,16 @@ export const suppliedBytes = Object.fromEntries(
     (path) => [path, readFileSync(new URL('../../base-figures/' + path, import.meta.url))] as const,
   ),
 )
-export const projectBytes = Object.fromEntries(
-  ['automata.json', 'content/keeper.json', 'content/watchman.json'].map(
-    (path) => [path, readFileSync(new URL('../../examples-3d/figure/public/' + path, import.meta.url))] as const,
-  ),
-)
+
+const content = ['watchman', 'keeper'].map((id) => ({ id, kind: 'appearance3D', path: 'content/' + id + '.json' }))
+const encode = (value: unknown) => new TextEncoder().encode(JSON.stringify(value))
+export const projectBytes: Record<string, Uint8Array> = {
+  'automata.json': encode({ name: 'Figures', content }),
+}
+for (const [index, { id, path }] of content.entries()) {
+  const recipe = JSON.parse(readFileSync(new URL('./fixtures/author/' + id + '.json', import.meta.url), 'utf8'))
+  projectBytes[path] = encode({ ...recipe, base: automataBase[index]!.id })
+}
 
 export const expected = {
   'keeper.glb': '9335490181ffcde27c4c8501aaa3bc6b6726d3f8d20a80726a21fc0d70af7196',

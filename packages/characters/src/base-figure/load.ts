@@ -23,9 +23,10 @@ export class TemplateFileError extends Error {
 }
 
 export async function projectFigure3D(project: FolderFiles, id: string) {
-  const text = await readText(project, 'automata.json').catch(async (error) => {
-    if ((await project.list('')).some((entry) => entry.path === 'automata.json')) throw error
-    return undefined
+  const text = await readText(project, 'automata.json').catch((error: unknown) => {
+    if (error instanceof Error && error.message === 'Missing file automata.json') return undefined
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return undefined
+    throw error
   })
   if (text === undefined) return id
   const manifest = JSON.parse(text) as Manifest

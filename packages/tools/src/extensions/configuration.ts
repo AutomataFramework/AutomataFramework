@@ -25,7 +25,7 @@ export function figureFiles(cwd: string, folder = 'public') {
 
 export function figureCommand(cwd: string, name: string, input: { path?: string }) {
   const path =
-    name === 'figure check' ? input.path?.replaceAll('\\', '/').replace(/^\.\//, '').replace(/\/$/, '') : undefined
+    name === 'figure check' ? input.path?.replaceAll('\\', '/').replace(/\/$/, '').replace(/^\.\//, '') : undefined
   if (
     path &&
     path !== '.' &&

@@ -4,10 +4,11 @@
 
 ### M4A.1d - Author characters in a browser
 
+- Read the bundled template data from `automataTemplates` in `@automataframework/base-figures`.
 - Pass `{ project, supplied }` as `FigureFiles` to `authorFigure`, `checkTemplates` and `checkAuthored`. Await their results. The folders hold public game files and supplied base figures respectively.
 - Await `validateAppearance(input, file, project)` and `appearanceKindsFor(project, content)` to resolve shared resources. Pass a prepared model with its template to `shapeBody`. The six command names and their output stay the same.
 
-<!-- Public API: 9370dd68b93a677b65676710d78221c83011d1c29bccda922b3998aefee2227a -->
+<!-- Public API: e6b085cf283e508299509c643f5abfb796513a23e1111da23795186ab59669a5 -->
 
 ### M4A.1v - Fit a BVH capture to a figure
 

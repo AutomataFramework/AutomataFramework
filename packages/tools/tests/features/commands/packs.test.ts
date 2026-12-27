@@ -396,6 +396,8 @@ test('RST-2 figure limits and check are discovered together on the CLI and MCP',
   expect((await cli(cwd, ['figure', 'check'])).said).toContain('friend.json, line 3')
   writeFileSync(friend, source.replace('keeper', 'friend'))
   expect(await cli(cwd, ['figure', 'check'])).toEqual({ code: 0, said: 'Checked keeper, friend.' })
+  expect(await cli(cwd, ['figure', 'check', './'])).toEqual({ code: 0, said: 'Checked keeper, friend.' })
+  expect(await cli(cwd, ['figure', 'check', '../outside'])).toEqual({ code: 1, said: 'Invalid folder path' })
   expect((await mcp(cwd, 'figure_check')).error).toBe(false)
   const wrong = source.replace('"height": 164', '"height": 999')
   writeFileSync(file, wrong)
@@ -408,6 +410,10 @@ test('RST-2 figure limits and check are discovered together on the CLI and MCP',
   expect(readdirSync(folder).toSorted()).toEqual(['automata.json', 'friend.json', 'keeper.json'])
   writeFileSync(join(cwd, 'outside.json'), source)
   symlinkSync(cwd, join(folder, 'linked'), 'junction')
+  expect(await cli(cwd, ['figure', 'check', 'public/linked'])).toEqual({
+    code: 1,
+    said: 'Folder paths cannot cross symbolic links',
+  })
   content[0]!.path = 'linked/outside.json'
   content.push({ kind: 'baseFigureTemplate3D', id: 'escaped', path: '../outside.json' })
   writeFileSync(join(folder, 'automata.json'), JSON.stringify({ content }))

@@ -9,6 +9,11 @@ function encode(files: Record<string, Uint8Array>) {
 }
 
 test('author both supplied figures in memory without Node', async ({ page }) => {
+  test.setTimeout(180_000)
+  const messages: string[] = []
+  const errors: string[] = []
+  page.on('console', (message) => messages.push(message.text()))
+  page.on('pageerror', (error) => errors.push(error.message))
   const content = await bundle(resolve(import.meta.dirname, 'author-page.ts'))
   await page.addScriptTag({ type: 'module', content })
   const result = await page.evaluate(
@@ -18,5 +23,7 @@ test('author both supplied figures in memory without Node', async ({ page }) => 
     },
     { project: encode(projectBytes), supplied: encode(suppliedBytes) },
   )
+  expect(messages).toEqual([])
+  expect(errors).toEqual([])
   expect(result).toEqual({ lines: ['Authored watchman.', 'Authored keeper.'], hashes: expected })
 })

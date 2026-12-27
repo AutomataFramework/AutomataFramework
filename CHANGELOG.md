@@ -7,7 +7,14 @@
 - Both lighting modes now shade corners at high and ultra. Retro applies 60% of ambient occlusion before the screen pass and reports why it omits contact shadows.
 - Set `passes.high.contactShadows` to 0, 4, 8 or 16 to control the physical sun’s contact shadow. The defaults are 0 at low and medium, 8 at high and 16 at ultra. Add the field when constructing a complete `PassSettings` object.
 
-<!-- Public API: 131062907049d1feaac819179d8a7119df5af712b908bfe76632168addb81dd4 -->
+<!-- Public API: 3e16c30915040054d647d41e817ca4041fb0c68862bb7f720d5d90ba22e1a293 -->
+
+### M4A.4b - Headless compass
+
+- Use `compassPlaces`, `flatPlace` and `pinPlace` from `@automataframework/extensions/goals` to place goals, map pins and cardinal directions from a view's heading. Nearby marks share a place and `more` counts the others.
+- Enable `compass` with `goals` to validate compass HUD items. `automata check` points to the line of a missing map.
+
+<!-- Public API: 75ea9dff647700d42a9f202a64442b2db60f57a08b943d9ec0265eeddb8d2459 -->
 
 ### M4A.1t - Transfer motion between rigs
 

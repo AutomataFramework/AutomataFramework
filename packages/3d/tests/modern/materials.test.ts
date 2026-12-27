@@ -83,12 +83,14 @@ for (const tier of ['low', 'medium', 'high'] as const)
     expect(lights.data[radius]).toBe(0)
   })
 
-test('calibration rows cover the squared roughness ramp with sky reflections on every sample', () => {
+test('dielectric and metallic calibration rows cover the squared roughness ramp with sky reflections', () => {
   const materials: Record<string, Partial<Material>> = {}
   const spheres = calibrationRows(origin, 1000, materials)
   expect(spheres).toHaveLength(20)
   for (const [index, sphere] of spheres.entries()) {
     const material = materials[sphere.material!]!
+    expect(material.metallic).toBe(index < 10 ? 0 : 1)
+    expect(material.calibration).toBe(index < 10)
     expect(material.roughness).toBeCloseTo(0.05 + 0.95 * ((index % 10) / 9) ** 2)
     expect(material.directOnly).toBeFalsy()
     expect(sphere.sky.every((value) => value === 255)).toBe(true)

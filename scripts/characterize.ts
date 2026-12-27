@@ -16,7 +16,7 @@ const changedProgram = (line: string) => {
   )
 }
 const radialLight = (line: string) =>
-  /^(webgpu|webgl2) \| (radialShadowShader2D|lightReceiverShader2D|lightShader2D) \| /.test(line)
+  /^(webgpu|webgl2) \| (groundShadowShader2D|radialShadowShader2D|lightReceiverShader2D|lightShader2D) \| /.test(line)
 const baseline = 'tests/characterization'
 const [mode, output] = process.argv.slice(2)
 if (mode === '--times' && output) {

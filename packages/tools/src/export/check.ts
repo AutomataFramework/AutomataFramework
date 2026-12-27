@@ -55,7 +55,8 @@ export async function gate(
       ? await gameOf(cwd)
       : undefined
   const modules = game && 'modules' in game ? (game.modules ?? []) : []
-  for (const { offers } of modules) Object.assign(checkedExtensions.components2D, offers?.components2D)
+  const components = { ...checkedExtensions.components2D }
+  for (const module of modules) Object.assign(components, module.offers?.components2D)
   const names = [...extensions, ...modules].flatMap((item) => item.offers?.shaders ?? [])
   const scenes = await scenesFor(cwd, request)
   const kinds = {
@@ -63,7 +64,7 @@ export async function gate(
     extension: extensionKind,
     export: exportKind,
     assetSettings,
-    ...(await shellKindsFor(cwd, extensions, checkedExtensions.components2D)),
+    ...(await shellKindsFor(cwd, extensions, components)),
     ...scenes.kinds,
     shader: shaderKind(names),
   }

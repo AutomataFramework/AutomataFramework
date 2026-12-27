@@ -18,7 +18,7 @@ import { tileShapes } from './geometry/tiles.ts'
 import { changeLight } from './action.ts'
 import { components2D } from './components.ts'
 import { polygon, type Shape, type Placement } from './geometry/polygon.ts'
-import { capacity } from './shaders/projection.ts'
+import { capacity } from './model/projection.ts'
 import { select, type Source } from './rank.ts'
 import type {
   GroundShadow2D,
@@ -88,7 +88,7 @@ type Frame = {
   lights: Source[]
   shapes: Shape[]
   tiles: ReturnType<typeof tileShapes>
-  ground: (Placement & { id: string; shadow: GroundShadow2D; picture?: string })[]
+  ground: import('./draw/frame.ts').Caster[]
   report: LightReport2D
   project?: Project
   look: boolean
@@ -137,13 +137,14 @@ function add(frame: Frame, light: Light2D, at: ReturnType<typeof position>) {
   }
   if ('radius' in source) {
     source.radius *= at.zoom
+    source.height = (source.height ?? 32) * at.zoom
     if (source.softness) source.softness *= at.zoom
   }
   if (source.type === 'spot') source.direction += at.rotation
   frame.lights.push(source)
 }
 
-function collect(frame: Frame, item: Placed) {
+function collect(frame: Frame, item: Placed, index: number, card?: import('../composition/order.ts').Card) {
   const { light2D, occluder2D, groundShadow2D, tilemapOccluder2D } = item.components ?? {}
   if (tilemapOccluder2D) {
     const walls = tilemapOccluder2D as TilemapOccluder2D
@@ -155,7 +156,8 @@ function collect(frame: Frame, item: Placed) {
   const at = position(frame, { ...item.position2D, rotation: item.rotation, scale: item.scale }, item.plane)
   if (light2D) add(frame, light2D as Light2D, at)
   if (occluder2D) frame.shapes.push(polygon(item.id, occluder2D as Occluder2D, at))
-  if (groundShadow2D) frame.ground.push({ ...at, id: item.id, shadow: groundShadow2D as GroundShadow2D })
+  if (groundShadow2D && card)
+    frame.ground.push({ ...at, index, card, id: item.id, shadow: groundShadow2D as GroundShadow2D })
 }
 
 function finish(frame: Frame, view: View, options: LightModuleOptions2D, note: (message: string) => void) {
@@ -164,6 +166,12 @@ function finish(frame: Frame, view: View, options: LightModuleOptions2D, note: (
   caps.maximumLights = Math.min(caps.maximumLights, capacity)
   const selection = select(frame.lights, frame.shapes, frame.ground, view, caps, note)
   const { drawn, rows, segments, shadows, lowered } = selection
+  const groups = Map.groupBy(shadows, (item) => item.plane + '/' + (item.shadow.order ?? 0))
+  const slots = [...groups.values()].toSorted(
+    ([a], [b]) => a!.plane - b!.plane || (a!.shadow.order ?? 0) - (b!.shadow.order ?? 0),
+  )
+  for (const extra of slots.splice(4))
+    for (const item of extra) lowered.push({ setting: item.id, reason: 'ground shadow slots' })
   for (const light of drawn) light.gain = frame.gain?.(light) ?? 1
   if (frame.look) lowered.push(lookLevel)
   frame.report = {
@@ -172,11 +180,11 @@ function finish(frame: Frame, view: View, options: LightModuleOptions2D, note: (
     shadowLights: rows.length,
     segments,
     instances: rows.reduce((sum, row) => sum + row.pieces.length, 0),
-    groundShadows: shadows.length,
+    groundShadows: slots.reduce((count, items) => count + items.length, 0),
     lowered,
   }
   reset(frame)
-  return { quality, caps, selection }
+  return { quality, caps, selection: { drawn, rows, lowered, slots } }
 }
 
 function prepare(simulation: SimulationView, renderer: Renderer) {
@@ -214,7 +222,7 @@ export function lightModule2D(options: LightModuleOptions2D = {}): Module {
       frame.report.quality = (frame.look ? renderer.quality : options.quality) ?? 'medium'
       frame.project = open(
         renderer,
-        (item) => collect(frame, item),
+        (item, index, card) => collect(frame, item, index, card),
         (view, note) => finish(frame, view, options, note),
       )
     },
@@ -273,6 +281,7 @@ export function drawGroundShadow2D(
   thing: Drawn2D,
   shadow: GroundShadow2D = {},
 ): void {
-  const { ground } = renderer.shared(lighting)
-  ground.push({ ...locate(renderer, thing), picture, id: String(ground.length), shadow })
+  const frame = renderer.shared(lighting)
+  const at = locate(renderer, thing)
+  frame.ground.push({ ...at, ...frame.project!.hand(picture, at), id: String(frame.ground.length), shadow })
 }

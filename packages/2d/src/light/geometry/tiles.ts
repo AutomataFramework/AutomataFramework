@@ -1,6 +1,6 @@
 import type { Vector2D } from '@automataframework/core'
 import { blockSide, type Tilemap2D } from '../../scene/tilemap.ts'
-import type { Edge } from '../shaders/projection.ts'
+import type { Edge } from '../model/projection.ts'
 import { cell, contours, type Layer } from './contours.ts'
 
 type View = { x: number; y: number; scale: number; plane: number; pixelArt?: boolean }

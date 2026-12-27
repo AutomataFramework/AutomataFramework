@@ -45,7 +45,7 @@ async function start() {
   window.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && document.pointerLockElement === stage.canvas) document.exitPointerLock?.()
   })
-  const fit = () => stage.fit(innerWidth, innerHeight)
+  const fit = () => stage.fit(document.body.clientWidth, document.body.clientHeight)
   window.addEventListener('resize', fit)
   fit()
   let state = newState(game, { players: 1, seed: 1 }, own)

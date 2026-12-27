@@ -1,12 +1,44 @@
 import { rendererShared, type Renderer, type SimulationView } from '@automataframework/core'
+import { blendPose, progress } from '../../camera-rig/poses.ts'
+import { cameraState3D } from '../../camera-rig/rig.ts'
+import type { CameraRig } from '../../camera-content/requests.ts'
+import { photoShot, type PhotoCamera } from '../photo/photo.ts'
 import type { ResolvedScene } from '../../scene/resolve.ts'
 import { cameraDrawing } from './adapter.ts'
 import { frameOf, type CameraQuery } from './frame.ts'
 
 export const drawnRig = rendererShared('drawn camera rig', {
-  create: cameraDrawing,
-  shutdown: (drawing) => drawing.reset(),
+  create: () => ({ adapter: cameraDrawing(), photo: undefined as Pick<PhotoCamera, 'pose' | 'roll'> | undefined }),
+  shutdown(drawing) {
+    drawing.adapter.reset()
+    drawing.photo = undefined
+  },
 })
-export function prepareRig(simulation: SimulationView, renderer: Renderer, scene?: ResolvedScene, query?: CameraQuery) {
-  return renderer.shared(drawnRig).prepare(frameOf(simulation, renderer, scene, query), renderer)
+export function prepareRig(
+  simulation: SimulationView,
+  renderer: Renderer,
+  scene?: ResolvedScene,
+  query?: CameraQuery,
+  photoCamera?: (rig: CameraRig, milliseconds: number) => PhotoCamera | undefined,
+) {
+  const { current: rig, blend } = simulation.shared(cameraState3D).state
+  const drawing = renderer.shared(drawnRig)
+  if (rig?.mode === 'photo' && photoCamera) {
+    const camera = photoCamera(rig, renderer.now?.() ?? renderer.milliseconds)
+    if (camera) {
+      drawing.adapter.reset()
+      drawing.photo = { pose: structuredClone(camera.pose), roll: camera.roll }
+      return { saved: rig.pose, shot: photoShot(camera), fades: {}, photo: true }
+    }
+  }
+  const prepared = drawing.adapter.prepare(frameOf(simulation, renderer, scene, query), renderer)
+  // The saved blend starts at the held pose. Only this renderer knows where the flight ended.
+  if (drawing.photo && rig && blend) {
+    const share = progress(blend.elapsed, blend.ticks, blend.straight)
+    const pose = blendPose(drawing.photo.pose, prepared?.shot ?? rig.pose, share, false)
+    const shot = photoShot({ pose, roll: drawing.photo.roll * (1 - share) })
+    return { saved: rig.pose, shot, fades: prepared?.fades ?? {} }
+  }
+  drawing.photo = undefined
+  return prepared
 }

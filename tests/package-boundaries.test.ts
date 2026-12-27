@@ -158,7 +158,9 @@ test('the public sectors kinds entry has no transitive Node imports', async () =
   const bundle = await Bun.build({ entrypoints: [entry], target: 'browser', metafile: true })
   expect(bundle.success).toBe(true)
   expect(
-    Object.keys(bundle.metafile!.inputs).filter((path) => /node_modules[\\/](navcat|math)[\\/]/.test(path)),
+    Object.keys(bundle.metafile!.inputs).filter((path) =>
+      /node_modules[\\/](navcat|math|fflate|meshoptimizer)[\\/]/.test(path),
+    ),
   ).toEqual([])
   const { sectorsKinds, blueprint } = await import('@automataframework/world-builder/kinds')
   const scene = await import('@automataframework/3d/scene')
@@ -274,11 +276,16 @@ function checkEncoders(name: string, version: string, owners: string[], writers:
 }
 
 test('A-31b only tools and world-builder depend on the pinned fflate', () => {
-  checkEncoders('fflate', '0.8.4', ['tools', 'world-builder'], ['tools/src/sync/zip.ts'])
+  checkEncoders(
+    'fflate',
+    '0.8.4',
+    ['tools', 'world-builder'],
+    ['tools/src/sync/zip.ts', 'world-builder/src/codecs/deflate.ts'],
+  )
 })
 
 test('only world-builder depends on the pinned meshoptimizer', () => {
-  checkEncoders('meshoptimizer', '1.3.0', ['world-builder'], [])
+  checkEncoders('meshoptimizer', '1.3.0', ['world-builder'], ['world-builder/src/asset-shape/levels.ts'])
 })
 
 test('the 3D starter ships neither bake encoder', async () => {

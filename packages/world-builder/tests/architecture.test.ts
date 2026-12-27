@@ -10,7 +10,9 @@ test('world-builder uses only its declared dependencies and avoids browser APIs 
     '@automataframework/3d',
     '@automataframework/art',
     '@automataframework/core',
+    'fflate',
     'math',
+    'meshoptimizer',
     'navcat',
     'zod',
   ])
@@ -24,7 +26,9 @@ test('world-builder uses only its declared dependencies and avoids browser APIs 
     for (const match of text.matchAll(/(?:(?<!['"])from\s*|import\s*\(?\s*)['"]([^'"]+)['"]/g)) imports.add(match[1]!)
     for (const name of imports) {
       expect(name, file).not.toMatch(/^(?:node:)?zlib(?:\/|$)/)
-      if (/^(?:math|navcat)(?:\/|$)/.test(name)) {
+      if (name === 'fflate' || name === 'meshoptimizer') {
+        expect(file.replaceAll('\\', '/')).toBe(name === 'fflate' ? 'codecs/deflate.ts' : 'asset-shape/levels.ts')
+      } else if (/^(?:math|navcat)(?:\/|$)/.test(name)) {
         expect(file.replaceAll('\\', '/')).toMatch(/^(?:navigation\/mesh|plan-compile\/ground)\.ts$/)
         expect(['math', 'navcat', 'navcat/blocks']).toContain(name)
       } else if (!name.startsWith('.')) {

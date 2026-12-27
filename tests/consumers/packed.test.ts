@@ -47,6 +47,35 @@ overrides:
   execFileSync('pnpm', ['install', '--prefer-offline', '--ignore-scripts'], { cwd: outside })
 }, 90_000)
 
+test('the installed 2D game lists both core palettes in its manifest', async () => {
+  const folder = join(outside, '2d')
+  const coreFolder = join(folder, 'node_modules/@automataframework/core')
+  const { loadGame, palette } = await import(pathToFileURL(join(coreFolder, 'dist/index.js')).href)
+  const content = ['automata56', 'resurrect64'].map((id) => ({
+    id,
+    kind: 'palette',
+    path: 'presets/palettes/' + id + '.json',
+  }))
+  const manifest = {
+    format: 1,
+    id: 'game',
+    name: 'Game',
+    start: 'play',
+    languages: ['en'],
+    size: [320, 180],
+    content,
+    assets: [],
+  }
+  const result = await loadGame(
+    async (path: string) =>
+      path === 'automata.json' ? JSON.stringify(manifest) : readFileSync(join(coreFolder, path), 'utf8'),
+    undefined,
+    { kinds: { palette } },
+  )
+  expect(result.ok, JSON.stringify(result.problems)).toBe(true)
+  expect(Object.keys(result.value.files).toSorted()).toEqual(['automata56', 'resurrect64'])
+})
+
 function compile(folder: string, resolution: string, ...files: string[]) {
   const module = resolution === 'nodenext' ? 'nodenext' : 'esnext'
   const args = [

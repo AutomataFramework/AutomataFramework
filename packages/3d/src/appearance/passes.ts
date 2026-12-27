@@ -5,6 +5,7 @@ import type { PassSettings } from './types.ts'
 function preset(index: number): PassSettings {
   const pick = <const Value>(...values: [Value, Value, Value, Value]) => values[index]!
   return {
+    paletteTable: 0,
     shadowCascades: index + 1,
     shadowReach: index === 0 ? 16 : 8,
     localShadows: pick(0, 0, 4, 8),
@@ -40,6 +41,7 @@ function level(base: PassSettings) {
   const share = z.number().positive().max(1)
   return z
     .strictObject({
+      paletteTable: field(z.literal([0, 64]).default(base.paletteTable), { label: 'Palette table', unit: 'count' }),
       shadowCascades: field(count.max(4).default(base.shadowCascades), { label: 'Sun cascades', unit: 'count' }),
       shadowReach: field(z.number().positive().default(base.shadowReach), { label: 'First cascade', unit: 'metre' }),
       localShadows: field(count.default(base.localShadows), { label: 'Local shadows', unit: 'count' }),

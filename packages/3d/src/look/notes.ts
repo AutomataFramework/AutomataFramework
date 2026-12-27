@@ -15,6 +15,7 @@ const water: Rule = (passes) => (passes.refraction ? 'read' : 'unread')
 export const traceTable: Record<Setting, Row> = {
   uid: { plain: 'read', retro: 'read', physical: 'read' },
   passes: { plain: 'read', retro: 'read', physical: 'read' },
+  paletteTable: { plain: 'read', retro: 'read', physical: 'read' },
   gridLines: { plain: 'read', retro: 'read', physical: 'read' },
   edges: { plain: 'read', retro: 'read', physical: 'unread' },
   ditherFades: { plain: 'read', retro: 'read', physical: 'unread' },

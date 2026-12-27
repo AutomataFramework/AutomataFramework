@@ -6,7 +6,7 @@ import { screenFilters } from '../../filters/nodes.ts'
 import { nativeColour, nativeScreen, readPhysical } from '../../render-graph/geometry/read.ts'
 import { afterSolid } from '../../render-graph/passes/scene.ts'
 import { fadedObjects } from '../../render-graph/passes/fade.ts'
-import { unpackOwner, unpackDepth, type RenderOwner } from '@automataframework/core/render'
+import { paletteSnapFilter, unpackOwner, unpackDepth, type RenderOwner } from '@automataframework/core/render'
 import { NodeMaterial, QuadMesh } from 'three/webgpu'
 import { texture } from 'three/tsl'
 import { buildGraph } from '../../render-graph/execution/graph.ts'
@@ -85,7 +85,9 @@ export function graphView(
       height = Math.max(1, Math.round(down * scale))
     const enabled = settings.filters.filter((entry) => entry.on && entry.name !== 'grade')
     const scene = JSON.stringify([look.name, passes, selection.deband(), state?.revision?.()])
+    const palettes = paletteSnapFilter.live(player?.host, enabled)
     const next = [
+      palettes?.key,
       orthographic,
       materialStencil,
       tail.length,
@@ -112,7 +114,10 @@ export function graphView(
       passes,
       orthographic,
     )
-    const effects = screenFilters(owner, filters, enabled, player, () => frames)
+    const active = palettes
+      ? filters.map((filter) => (filter.name === paletteSnapFilter.name ? palettes.open() : filter))
+      : filters
+    const effects = screenFilters(owner, active, enabled, player, () => frames, passes)
     output = effects.output
     const passesInOrder = [...nodes, ...effects.nodes]
     const last = tail.map((node) => ({ ...node, after: [...passesInOrder, ...extra].map((pass) => pass.name) }))

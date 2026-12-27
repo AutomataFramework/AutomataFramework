@@ -1,4 +1,4 @@
-import { bayerThreshold } from '../shared/bayer.ts'
+import { bayerThreshold } from '@automataframework/core/render'
 import { screenCoordinate, Fn, dot, float, mix, smoothstep, uint, vec2 } from 'three/tsl'
 import type { Node } from 'three/webgpu'
 import type { Row, Pair, Scalar, Triple } from '../shared/records.ts'

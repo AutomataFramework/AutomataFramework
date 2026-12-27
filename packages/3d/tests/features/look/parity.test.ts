@@ -60,6 +60,7 @@ test('A-23 gets the old pipeline numbers at every level of every look file', () 
       const old = modernTiers[level]
       const { passes } = adaptLook3D(look, level, false)
       expect<unknown>(passes, id + '/' + level).toEqual({
+        paletteTable: 0,
         shadowCascades: old.cascades,
         shadowReach: level === 'low' ? 16 : 8,
         localShadows: old.localShadows,

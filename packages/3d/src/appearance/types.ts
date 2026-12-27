@@ -27,6 +27,8 @@ export type LookSettings = {
 }
 /** Controls shadow quality and the cost of rendering passes. */
 export type PassSettings = {
+  /** Use 64 cells per channel for palette lookup, or zero for an exact search. */
+  paletteTable: 0 | 64
   shadowCascades: number
   shadowReach: number
   localShadows: number

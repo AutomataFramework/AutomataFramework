@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { oklab } from '@automataframework/core'
 import { expect, test } from '@playwright/test'
 import { openRenderPage, renderLaunchOptions, run } from '../../../../core/tests/lib/render-page.ts'
@@ -51,6 +52,19 @@ for (const api of ['webgpu', 'webgl2'] as const)
     expect(result.restored).toEqual([])
     expect(result.physical).not.toEqual(result.unlit)
     expect(result.physical[0]).toBeGreaterThan(result.distant[0]!)
+    expect(createHash('sha256').update(JSON.stringify(result.palette)).digest('hex')).toBe(
+      'feb5efeadb4b96a9bda296c91bd7e26a1f2f63d605b2e0f211a050f4a326f2f8',
+    )
+    expect(result.sameBytes).toBe(true)
+    expect(result.bytes).toBe(1048576)
+    expect(result.rebuilds).toBe(2)
+    const allowed = result.colours.map((hex) => Number.parseInt(hex.slice(1), 16))
+    for (const [red, green, blue] of result.table) expect(allowed).toContain(red! * 65536 + green! * 256 + blue!)
+    const differences = result.table.filter((rgb, x) => String(rgb) !== String(result.palette[x]![1])).length
+    expect(differences).toBeLessThanOrEqual(1)
+    expect(new Set(result.replaced.map(String))).toEqual(new Set(['0,0,0', '255,255,255']))
+    expect(result.dithered).toEqual(result.repeat)
+    expect(result.dithered).not.toEqual(Array(4).fill(result.replaced).flat())
     for (const [input, output] of result.palette) {
       const sample = oklab('#' + input.map((byte) => byte.toString(16).padStart(2, '0')).join(''))
       const distance = (ink: string) => oklab(ink).reduce((sum, value, index) => sum + (sample[index]! - value) ** 2, 0)
@@ -128,4 +142,25 @@ for (const api of ['webgpu', 'webgl2'] as const)
     expect(moved).toMatchObject({ clean: true, selected: true, moved: true, excluded: 'out' })
     expect(moved.to[0]!).toBeLessThan(moved.from[0]!)
     expect(moved.to[1]!).toBeGreaterThan(moved.from[1]!)
+  })
+
+for (const api of ['webgpu', 'webgl2'] as const)
+  test('M4A.0l the 2D runner dithers an exact two-colour ramp on ' + api, async ({ page }) => {
+    const errors = await openRenderPage(page, new URL('./palette.ts', import.meta.url))
+    const result = await run<typeof import('./palette.ts'), 'paletteRunner'>(page, 'paletteRunner', api)
+    expect(errors).toEqual([])
+    const order = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
+    // Oklab lightness 0.5 is the midpoint between black and white.
+    const middle = 1.055 * 0.125 ** (1 / 2.4) - 0.055
+    function ramp(dither: number) {
+      return Array.from({ length: 1024 }, (_, index) => {
+        const place = order[Math.floor(index / 256) * 4 + (index % 4)]!
+        const offset = ((place + 0.5) / 16 - 0.5) * dither * 2 ** (-1 / 3)
+        return (index % 256) / 255 + offset > middle ? 255 : 0
+      })
+    }
+    expect(result.exact).toEqual(ramp(0))
+    expect(result.half).toEqual(ramp(0.5))
+    expect(result.full).toEqual(ramp(1))
+    expect(result.repeat).toEqual(result.full)
   })

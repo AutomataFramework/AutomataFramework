@@ -1,3 +1,5 @@
+import { figureRows } from '../../src/shaders/shared/layout.ts'
+import { covers, footprint } from './reference-splat.ts'
 import { retroLit } from './reference-lights.ts'
 import { referenceLook } from './reference-looks.ts'
 import { clamp, cross, dot, normalize3D } from '@automataframework/core'
@@ -25,7 +27,7 @@ import { transform as sceneTransform } from '../../src/scene.ts'
 type Snap = (value: number) => number
 
 function wrap(index: number, size: number, mode?: number) {
-  if (mode === 33071) return Math.max(0, Math.min(size - 1, index))
+  if (mode === 33071) return clamp(index, 0, size - 1)
   const tile = Math.floor(index / size)
   const offset = index - tile * size
   return mode === 33648 && tile % 2 ? size - 1 - offset : offset
@@ -83,7 +85,7 @@ function deform({ geometry, joints, uniforms }: Batch): Batch {
 }
 function ellipses(
   { width, height, colour, owner, depth }: Targets,
-  { geometry: { vertices }, uniforms }: Batch,
+  { geometry: { vertices, skin, live }, uniforms }: Batch,
   snap: Snap,
 ) {
   for (let start = 0; start < vertices.length; start += 16) {
@@ -95,39 +97,22 @@ function ellipses(
     const centre = sceneTransform(uniforms, vector(0))
     const distance = centre.z / centre.w
     const opacity = vertices[start + 15]!
-    if (centre.w <= 0.12 || distance < 0 || distance >= 1 || opacity < 0.5) continue
-    const horizontal = centre.x / centre.w,
-      vertical = centre.y / centre.w
-    if (Math.abs(horizontal) > 1.35 || Math.abs(vertical) > 1.35) continue
-    const x = ((1 + horizontal) * width) / 2,
-      y = ((1 - vertical) * height) / 2
-    const axes = [3, 6, 9].map((offset) => {
-      const axis = sceneTransform(uniforms, vector(offset), 0)
-      return {
-        x: ((axis.x - horizontal * axis.w) * width) / (2 * centre.w),
-        y: ((vertical * axis.w - axis.y) * height) / (2 * centre.w),
-      }
-    })
-    const rawX = axes.reduce((sum, axis) => sum + axis.x ** 2, 0)
-    const rawY = axes.reduce((sum, axis) => sum + axis.y ** 2, 0)
-    const rawCross = axes.reduce((sum, axis) => sum + axis.x * axis.y, 0)
-    const a = (4 * rawX) / width ** 2,
-      b = (4 * rawY) / height ** 2,
-      c = (4 * rawCross) / (width * height)
-    const largest = (a + b + Math.sqrt((a - b) ** 2 + 4 * c * c)) / 2
-    const extent = 1.18
-    const cap = 0.35 / extent
-    const floor = Math.min(cap, 1.5 / Math.min(width, height))
-    const gain = clamp((cap ** 2 - floor ** 2) / Math.max(largest, 1e-20))
-    function variance(raw: number, size: number) {
-      const minimum = Math.min(0.75, (cap * size) / 2) ** 2
-      return Math.max(raw * gain, minimum)
-    }
-    const xx = variance(rawX, width)
-    const yy = variance(rawY, height)
-    const xy = rawCross * gain
-    const determinant = xx * yy - xy * xy
-    if (determinant <= 0) continue
+    if (distance < 0 || distance >= 1) continue
+    const directions = [3, 6, 9].map((offset) => sceneTransform(uniforms, vector(offset), 0))
+    const orthographic = !uniforms[3] && !uniforms[7] && !uniforms[11] && uniforms[15] === 1
+    const shape = footprint(
+      centre,
+      directions,
+      width,
+      height,
+      uniforms[figureRows.surface.w]!,
+      orthographic,
+      !!skin && !live,
+    )
+    if (!shape) continue
+    const { axes, xx, yy, xy, determinant, fade, k } = shape
+    const x = ((1 + centre.x / centre.w) * width) / 2,
+      y = ((1 - centre.y / centre.w) * height) / 2
     const shortest = vector(3)
     const axis = dot(shortest, shortest) ? shortest : cross(vector(6), vector(9))
     const direction = normalize3D(sceneTransform(uniforms.subarray(16), axis, 0))
@@ -135,16 +120,16 @@ function ellipses(
     const light = { x: uniforms[36]!, y: uniforms[37]!, z: uniforms[38]! }
     const lit = retroLit(uniforms[39]!, uniforms[28]!, sign * dot(direction, light), uniforms[29]!)
     // Interpolate local coordinates over the two triangles after subpixel snapping.
-    const horizontalRadius = extent * Math.sqrt(xx)
-    const shear = (extent * xy) / Math.sqrt(xx)
-    const verticalRadius = extent * Math.sqrt(determinant / xx)
+    const horizontalRadius = Math.sqrt(xx)
+    const shear = xy / Math.sqrt(xx)
+    const verticalRadius = Math.sqrt(determinant / xx)
     const left = snap(x - horizontalRadius),
       right = snap(x + horizontalRadius)
     const lowLeft = snap(y - shear + verticalRadius),
       lowRight = snap(y + shear + verticalRadius)
     const highLeft = snap(y - shear - verticalRadius),
       highRight = snap(y + shear - verticalRadius)
-    const down = extent * Math.sqrt(yy)
+    const down = Math.sqrt(yy)
     for (let row = Math.max(0, Math.floor(y - down)); row < Math.min(height, y + down); row++)
       for (let column = Math.max(0, Math.floor(left)); column < Math.min(width, right); column++) {
         const index = row * width + column
@@ -155,8 +140,8 @@ function ellipses(
         const span = delta > 0 ? lowLeft - highLeft : lowRight - highRight
         if (!span || left === right) continue
         const v = 1 - u - delta / span
-        const radius = extent ** 2 * ((2 * u - 1) ** 2 + (2 * v - 1) ** 2)
-        if (opacity * Math.exp(-0.5 * radius) < 0.5) continue
+        const radius = (2 * u - 1) ** 2 + (2 * v - 1) ** 2
+        if (!covers(radius, opacity, fade, k, column, row)) continue
         owner[index] = uniforms[35]!
         depth[index] = distance
         for (let channel = 0; channel < 3; channel++)

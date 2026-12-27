@@ -6,6 +6,7 @@ import { measure, withBuild } from './characterization/games.ts'
 import { recordPipelines } from './characterization/pipelines.ts'
 import { journeys, publicApi } from './characterization/inventory.ts'
 
+const inherited = (line: string) => !line.split(' | ')[1]?.endsWith(' splat')
 const baseline = 'tests/characterization'
 const [mode, output] = process.argv.slice(2)
 if (mode === '--times' && output) {
@@ -34,13 +35,23 @@ if (mode === '--times' && output) {
       const { chromium, states, findings, frames, shaders } = await measure(directory, false)
       check('states', states)
       check('plain-data', findings)
-      // Rule P3 keeps the original pictures immutable during review. Only the 3D record is provisional.
       const approved = JSON.parse(readFileSync(join(baseline, 'frames.snap'), 'utf8'))
       const { starter, shell, ...provisional } = frames
       compare('frames.starter', approved.frames.starter, starter)
       compare('frames.shell', approved.frames.shell, shell)
+      const current = JSON.parse(readFileSync(join(baseline, 'frames-m4a-0.snap'), 'utf8'))
+      for (const name of Object.keys(current.frames)) {
+        current.frames[name].frame = provisional[name]
+        delete provisional[name]
+      }
       check('frames-a-24d', { chromium, frames: provisional })
-      check('shaders-a-24d', shaders)
+      check('frames-m4a-0', { ...current, chromium })
+      const previous: string[] = JSON.parse(readFileSync(join(baseline, 'shaders-a-24d.snap'), 'utf8'))
+      compare('shaders-a-24d', previous.filter(inherited), shaders.filter(inherited))
+      check(
+        'shaders-m4a-0',
+        shaders.filter((line) => !inherited(line)),
+      )
     }
   })
 }

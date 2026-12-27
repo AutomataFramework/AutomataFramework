@@ -147,3 +147,26 @@ test('a changed record names the first divergent tick, shader, pass or public en
   }
   expect(() => compare('states', { yard: ['a', 'b'] }, { yard: ['a', 'c'] })).toThrow('states.yard.1 differs')
 })
+
+test('each M4A.0 picture names its status, recording unit and replaced picture', () => {
+  const { frames, goldens } = snapshot('frames-m4a-0')
+  const previous = snapshot('frames-a-24d').frames
+  for (const name of Object.keys(frames)) expect(previous).not.toHaveProperty(name)
+  for (const record of [...Object.values(frames), ...Object.values(goldens)] as {
+    unit: string
+    status: string
+    replaces: string
+    frame: string | { presented: string }
+  }[]) {
+    expect(['provisional', 'approved']).toContain(record.status)
+    expect(record.unit).toMatch(/^M4A\.0[a-z]\d?$/)
+    const hash = typeof record.frame === 'string' ? record.frame : record.frame.presented
+    expect(hash).toMatch(/^[a-f0-9]{64}$/)
+    expect(record.replaces).toMatch(/^[a-f0-9]{64}$/)
+    expect(hash).not.toBe(record.replaces)
+  }
+  for (const name of ['statue.txt', 'crate.txt'])
+    expect(Bun.CryptoHasher.hash('sha256', readFileSync('packages/3d/tests/goldens/' + name), 'hex')).toBe(
+      goldens[name].frame,
+    )
+})

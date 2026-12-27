@@ -76,6 +76,23 @@ test('3D-24 and 3D-25 mixed depth, owners and one-word switch', async ({ context
     expect(footprint.outside).toBe(0)
     expect(footprint.close).toBeGreaterThan(0.03)
     expect(footprint.close).toBeLessThan(0.1)
+    expect(footprint.partial).toBeGreaterThan(0)
+    expect(footprint.partial).toBeLessThan(footprint.close)
+    expect(footprint.whole).toBeGreaterThan(100)
+    expect(footprint.unchanged).toBe(true)
+    expect(footprint.opacity).toEqual([1, 0.75, 0.5, 0.25, 0, 0])
+    for (const [index, value] of footprint.opacity.entries())
+      if (index) expect(Math.abs(value - footprint.opacity[index - 1]!)).toBeLessThanOrEqual(0.26)
+    expect(footprint.pixelDelta).toBeLessThanOrEqual(200)
+    expect(footprint.cellDelta).toBeLessThanOrEqual(50)
+    const { radii } = footprint
+    expect(radii.at(-1)).toBe(0)
+    expect(radii[0]).toBeGreaterThan(0.35)
+    for (const [index, radius] of radii.entries()) {
+      if (index <= 18) expect(radius).toBeCloseTo(0.45 * 0.956, 2)
+      expect(radius).toBeLessThanOrEqual(0.45)
+      if (index) expect(radius - radii[index - 1]!).toBeLessThanOrEqual(0.45)
+    }
     await page.close()
   }
   await check('webgl2')

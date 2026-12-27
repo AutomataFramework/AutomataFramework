@@ -1,19 +1,14 @@
 import { spriteShader } from '../../sprites/shader.ts'
 import { spriteBatch, spriteInputs } from '../../sprites/batch.ts'
 import { plainSprite } from '../../shaders/plain/sprite.ts'
-import { figureOffset, plainOffset, batchFloats } from '../../shaders/shared/layout.ts'
+import { splatExtent, splatPixel } from '../../shaders/splat/constants.ts'
+import { figureRows, figureOffset, plainOffset, batchFloats } from '../../shaders/shared/layout.ts'
 import { batchCache } from './cache.ts'
 import { plainCard } from '../../shaders/plain/card.ts'
 import { plainScene } from '../../shaders/plain/scene.ts'
 import { type Camera, Color, OrthographicCamera, Scene } from 'three/webgpu'
-import {
-  setInputs,
-  setOwner,
-  type GpuTexture,
-  type InputValue,
-  type RenderOwner,
-  type ShaderSource,
-} from '@automataframework/core/render'
+import { setInputs, setOwner } from '@automataframework/core/render'
+import type { GpuTexture, InputValue, RenderOwner, ShaderSource } from '@automataframework/core/render'
 import type { Batch } from '../../geometry/batches.ts'
 import { poseUniforms } from './poses.ts'
 import { plainMesh } from '../../shaders/plain/mesh.ts'
@@ -69,7 +64,12 @@ export function batchPass(owner: RenderOwner, scene = new Scene()) {
           tint: uniforms.subarray(figureOffset.tint, figureOffset.owner),
           light: uniforms.subarray(figureOffset.sunDirection, batchFloats),
         }
-    if (splat && !look) inputs.pixel = [1.5 / width, 1.5 / height]
+    if (splat && !look) {
+      // Baked skin radii are standard deviations. Preserve half-height support before filtering.
+      const radius = joints && !geometry.live ? splatExtent : 1
+      inputs.splatSettings = [radius, splatPixel(width), splatPixel(height), uniforms[figureRows.surface.w]!]
+      if (!transform[3] && !transform[7] && !transform[11]) features.push('ORTHOGRAPHIC')
+    }
     if (cards) Object.assign(inputs, spriteInputs(cards, cache.pigment))
     if (!splat) inputs.picture = cache.pigment(batch.picture ?? geometry.texture, cards?.nearest ?? raw)
     if (joints || look) {

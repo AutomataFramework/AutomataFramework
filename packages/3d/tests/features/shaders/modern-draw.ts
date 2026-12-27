@@ -1,3 +1,4 @@
+import { figureRows } from '../../../src/shaders/shared/layout.ts'
 import { createRenderGraph3D } from '../../../src/render-graph/graph.ts'
 import { frame } from '../render-graph/frame.ts'
 import { Mesh, Scene } from 'three/webgpu'
@@ -56,7 +57,8 @@ export function drawData(source: ShaderSource, power: number) {
     draw.set(identity.slice(0, 12), 16)
     draw.set([0.8, 0.7, 0.6, 513], 32)
     draw.set([0.02, 0.03, 0.04, 0.8, 0.3, 0.2, 0.1, 0.4, 0, 0, 0, 0.32], 40)
-    draw.set([-1, 0.05, 0.05, 1], 68)
+    draw[figureRows.surface.w] = 1
+    draw.set([-1, 0.05, 0.05, 0.1], figureRows.splat.x)
     draw.set(identity, 80)
     draw.set(identity, 112)
   }

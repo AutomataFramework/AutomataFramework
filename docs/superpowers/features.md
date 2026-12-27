@@ -162,7 +162,10 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Keep simulation saves compatible with plain data | `packages/core/tests/features/engine/stores.test.ts` | "stores belong to one simulation and save the same JSON as plain things" |
 | Deliver only the corrected score | `packages/core/tests/features/engine/stores.test.ts` | "eight corrected ticks and a recorded play keep listeners silent until drawing" |
 | Check the diagonal seams and neighbouring rows of a radial shadow map | `packages/2d/tests/features/run/radial-depth.spec.ts` | "RL-1 radial depth crosses diagonals and stays in its faces and row on" |
-| Keep uncovered or mixed planes unchanged | `packages/2d/tests/features/run/radial-light.spec.ts` | "RL-2a lights only a fully covered lit plane on" |
+| Leave the background unlit and explain missing lighting | `packages/2d/tests/features/run/radial-light.spec.ts` | "RL-2b keeps the background unlit and warns only without lighting on" |
+| Blend smoke and glass over lit cards, groups and water | `packages/2d/tests/features/run/radial-light.spec.ts` | "RL-2b assigns blended cards, groups and water to receivers on" |
+| Compare hand-drawn lights and shadows with a scene file | `packages/2d/tests/features/run/radial-light.spec.ts` | "RL-2b matches hand and scene lights and keeps shadows on their plane on" |
+| Toggle the lamp’s reach in the [cellar](../../examples/cellar/main.ts) | `packages/2d/tests/features/run/radial-light.spec.ts` | "RL-2b lights the far wall through two arches on" |
 | Compare point light and pillar edges with a reference | `packages/2d/tests/features/run/radial-light.spec.ts` | "RL-2a matches the reference, eight directions and two zooms on" |
 | Hang a torch on a wall and change light quality | `packages/2d/tests/features/run/radial-light.spec.ts` | "RL-2a ignores the torch wall, handles a bow-tie and releases the map on" |
 | Track a moving shadow and GPU resources | `packages/2d/tests/features/run/radial-light.spec.ts` | "RL-2a moves a torch past a pillar for 600 frames on" |

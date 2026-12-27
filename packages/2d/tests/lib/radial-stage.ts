@@ -7,7 +7,7 @@ import {
   type Renderer,
 } from '@automataframework/core'
 import { openRenderOwner } from '@automataframework/core/render'
-import { module2D, drawRect2D } from '../../src/index.ts'
+import { module2D, drawRect2D, type Scene2D } from '../../src/index.ts'
 import { started } from '../../src/renderer/renderer.ts'
 import { lightModule2D, drawLight2D, drawOccluder2D } from '../../src/light/index.ts'
 import type { Api } from '../../../core/tests/lib/shader-fixture.ts'
@@ -23,7 +23,14 @@ export const box = (width: number, height: number) => [
 export function pillar(renderer: Renderer, x: number, y: number, width: number, height: number, litInside = false) {
   drawOccluder2D(renderer, { polygon: box(width, height), litInside }, { x, y })
 }
-export async function stage(api: Api, width: number, height: number, pixelArt = true, lighting = true) {
+export async function stage(
+  api: Api,
+  width: number,
+  height: number,
+  pixelArt = true,
+  lighting = true,
+  scene?: Scene2D,
+) {
   const canvas = document.createElement('canvas')
   const owner = await openRenderOwner(canvas, api === 'webgl2' ? { api } : {})
   if (owner.gpu.api !== api) throw Error('Expected ' + api + ', got ' + owner.gpu.api)
@@ -35,13 +42,13 @@ export async function stage(api: Api, width: number, height: number, pixelArt = 
     start: 'play',
     size: [width, height],
     assets: [],
-    content: [],
+    content: scene ? [{ kind: 'scene2D', id: scene.id, path: 'scene.json' }] : [],
   }
   let paint: (renderer: Renderer) => void
-  const engine = createEngine().add(module2D({ shading: 'lit', pixelArt }))
+  const engine = createEngine().add(module2D({ shading: 'lit', pixelArt, ...(scene && { scene: scene.id }) }))
   if (lighting) engine.add(lightModule2D())
   const { plan, content } = await engine.systems({ onDraw: [(renderer) => paint(renderer)] }).build({
-    read: async () => new TextEncoder().encode(JSON.stringify(manifest)),
+    read: async (path) => new TextEncoder().encode(JSON.stringify(path === 'automata.json' ? manifest : scene)),
   })
   const renderer = await openRenderer(plan, { canvas, parent: document.body, manifest })
   const simulation = createSimulation(plan, content, { players: 1, seed: 8 })

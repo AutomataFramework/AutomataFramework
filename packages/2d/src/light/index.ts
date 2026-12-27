@@ -135,11 +135,8 @@ function finish(frame: Frame, view: View, options: LightModuleOptions2D, note: (
   const { quality } = frame.report
   const caps = { ...lightQualityPresets2D[quality], ...options.presets?.[quality] }
   caps.maximumLights = Math.min(caps.maximumLights, capacity)
-  const blocked = !frame.look && frame.lights.length > 0 && !frame.project!.eligible(frame.lights)
-  if (blocked) reset(frame)
   const selection = select(frame.lights, frame.shapes, frame.ground, view, caps, note)
   const { drawn, rows, segments, shadows, lowered } = selection
-  if (blocked) lowered.push({ setting: 'receiver', reason: 'Lighting needs one fully covered lit plane.' })
   if (frame.look) lowered.push(lookLevel)
   frame.report = {
     quality,

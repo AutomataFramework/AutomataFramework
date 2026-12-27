@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### RL-2b - Lighting across 2D planes
+
+- Use `reach: 'scene'` to light other planes while keeping shadows on the lamp’s plane. Set `bands` for flat steps in the light.
+- Mix lit sprites, groups and water with `unlit` and `raw` cards. At half opacity a card takes over the pixel. Below half it shares the light of the card underneath.
+- Draw lights and blockers for one frame with `drawLight2D` and `drawOccluder2D`. Use `lightReceiverShader2D` to draw the receiver texture. Custom callers of `lightShader2D` now supply the receiver texture and the bands, plane and reach in `radial`.
+
+<!-- Public API: c5ebff3bc14a2eecd52ffc785e70f047742121c5bb4daef5cef11a85dab75e29 -->
+
 ### RL-2a - Radial shadows and point lights
 
 - Use `radialShadowShader2D` to record the nearest occluder in each direction and `lightShader2D` to apply point lights and crisp shadows to an opaque lit plane.

@@ -1,7 +1,6 @@
 import { drawRect2D, type Occluder2D } from '../../src/index.ts'
 import { lightReport2D, drawOccluder2D, drawLight2D, setLightQuality2D } from '../../src/light/index.ts'
 import { radialMap } from '../../src/light/reference.ts'
-import { sortLayers } from '../../src/camera/projection.ts'
 import type { Renderer } from '@automataframework/core'
 import type { Api } from '../../../core/tests/lib/shader-fixture.ts'
 import { stage, box, dark, torch, pillar } from './radial-stage.ts'
@@ -21,47 +20,18 @@ export async function receivers(api: Api) {
   }
   const baseline = await plain.frame(paint)
   const empty = differs(baseline, await game.frame(paint))
-  const reports: { difference: number; lights: number; settings: string[] }[] = []
-  const draw = async (scene: (renderer: Renderer) => void) => {
-    const before = await game.frame(scene)
-    const after = await game.frame((renderer) => {
-      scene(renderer)
-      drawLight2D(renderer, dark, { x: 0, y: 0 })
-    })
-    const report = lightReport2D(game.renderer)
-    reports.push({
-      lights: report.lights,
-      difference: differs(before, after),
-      settings: report.lowered.map((item) => item.setting),
-    })
-  }
-  await draw((renderer) => drawRect2D(renderer, 0, 0, size - 1, size))
-  await draw((renderer) => {
-    floor(renderer)
-    drawRect2D(renderer, 10, 10, 3, 3)
-    game.live.pool[1]!.options = { shading: 'unlit' }
+  const partial = await game.frame((renderer) => {
+    drawRect2D(renderer, 0, 0, size - 1, size)
+    drawLight2D(renderer, dark, { x: 0, y: 0 })
   })
-  await draw((renderer) => {
-    const settings = { haze: 0, castsShadow: false, receivesLight: true }
-    game.live.planes = sortLayers({
-      format: 1,
-      kind: 'scene2D',
-      id: 'room',
-      objects: [],
-      planes: [
-        { ...settings, id: 'near', parallax: 1 },
-        { ...settings, id: 'far', parallax: 0.5 },
-      ],
-    })
-    floor(renderer)
-  })
+  const report = lightReport2D(game.renderer)
   const tiled = await game.frame((renderer) => {
     drawRect2D(renderer, 0, 0, size / 2, size)
     drawRect2D(renderer, size / 2, 0, size / 2, size)
     drawLight2D(renderer, dark, { x: 0, y: 0 })
   })
   const after = differs(baseline, await game.frame(paint))
-  return { empty, after, reports, tiled: pixel(tiled, 10, 10) }
+  return { empty, after, partial: [pixel(partial, 94, 0), pixel(partial, 95, 0)], report, tiled: pixel(tiled, 10, 10) }
 }
 
 const map = (x: number, radius: number) =>

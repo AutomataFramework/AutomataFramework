@@ -7,7 +7,22 @@
 - Read the resolved ground position and heading with `cameraFacing3D` or `cameraFacing2D`. The 2D rig faces north. In 3D, north is negative z and east is positive x.
 - Supply a view's `Facing` with `faceFrom`. The 3D stage does this from the rig. Read it once with `takeFacing` or the shell's `host.facing()`. Saves and replay hashes stay unchanged.
 
-<!-- Public API: d87a81cf7a3dee31d50660c56315c2c1edc50163501f1c9a75c4cabc0179c66c -->
+<!-- Public API: 06d4854ba1d21201e5cd8d3768ec0f28c231b7ee78399bd803e7b6379d20343d -->
+
+### M4A.1s - Pose modifiers
+
+- Use `lookAt` and `aim` to follow a target up to `maxDegrees`. Use `boneConstraint` to copy a joint’s model-space position, rotation or scale.
+- Reach a target with `fabrikIK` or follow a path with `splineIK`. These five modifiers now affect saved poses and replay hashes.
+- Apply the same modifiers to procedural poses with `modifierLayer` from `@automataframework/3d/scene`.
+
+<!-- Public API: 87ec7f1537557d896b8e12eb5cee65bfea1236e38448dda96405f4e49aa4e764 -->
+
+### M4A.0a - Trait schemas and read-only resource IDs
+
+- `Trait` now defaults to the full component schema. Use `Trait<{ health: number }>` when a component has a known field.
+- A `ResourceUID` read from nested content keeps its brand and can be passed directly to a function that takes a string.
+
+<!-- Public API: 2dff9da45c0927f9efb3875b4a91842ffeb694882dc0835bfa12aa57f82a3188 -->
 
 ### M4A.0c - Vintage display scaling
 

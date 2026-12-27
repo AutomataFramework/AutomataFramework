@@ -19,7 +19,11 @@ export function socketPose(simulation: Simulation, figure: Entity, socket: strin
   const world = simulation.entities
   if (!world.has(figure) || !figure.has(rigComponent) || !figure.has(poseComponent))
     throw Error('Choose a figure in this simulation.')
-  const { id, rig, sockets = [] } = loaded(world, figure.get(rigComponent)!.figure)
+  return socketInPose(simulation, figure, socket, figure.get(poseComponent)!.matrices)
+}
+
+export function socketInPose(simulation: Simulation, figure: Entity, socket: string, matrices: number[]) {
+  const { id, rig, sockets = [] } = loaded(simulation.entities, figure.get(rigComponent)!.figure)
   const point = sockets.find((entry) => entry.id === socket)
   if (!point)
     throw Error(
@@ -31,7 +35,6 @@ export function socketPose(simulation: Simulation, figure: Entity, socket: strin
     )
   const pose = figure.get(poseComponent)!
   // Before the first tick the figure is at rest. A read must not advance its clips or change its save.
-  let { matrices } = pose
   if (!matrices.length) {
     matrices = []
     poseFigure(rig, [], new Float32Array(pose.root), matrices)

@@ -167,8 +167,7 @@ export function cameraRig2D(simulation: Simulation, settings: string): DeepReado
  */
 export function cameraFacing2D(simulation: Simulation | SimulationView): Facing | undefined {
   const camera = simulation.shared(cameraState2D).rig.current
-  if (!camera) return
-  return { position2D: { ...camera.position2D }, degrees: 0 }
+  return camera && { position2D: { ...camera.position2D }, degrees: 0 }
 }
 
 /** @internal */

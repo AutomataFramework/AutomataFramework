@@ -16,7 +16,7 @@ import {
   type Simulation,
 } from '@automataframework/core'
 import { triangulate, weights } from './blend.ts'
-import { corrections } from './modifiers.ts'
+import { modifierLayer } from './modifiers.ts'
 import { rig as rigComponent } from '../rig/rig.ts'
 import { clipLayer, clips as clipComponent, pose as poseComponent, poseFigure, type ClipLayer } from '../rig/pose.ts'
 import { motionKinds3D, type ClipFile } from '../figure-content/motion.ts'
@@ -151,7 +151,7 @@ function advance(simulation: Simulation, entity: Entity, { clips }: Figure): Pre
     return { length, loop }
   })
   const modifiers = animation.modifiers?.length
-    ? [corrections(simulation, entity, animation.modifiers, playback.values, entity.get(poseComponent)!.matrices)]
+    ? [modifierLayer(simulation, entity, animation.modifiers, playback.values)]
     : []
   return { markers, modifiers }
 }

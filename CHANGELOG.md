@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### RL-1 - Opt-in 2D light data
+
+- Add `lightModule2D()` from `@automataframework/2d/light` alongside `module2D()` to load scenes with `light2D`, `groundShadow2D` and `tilemapOccluder2D`.
+- Set `litInside` on a polygon occluder and use `lightReport2D` to inspect the frame's light and shadow limits. This entry collects lighting data. Visible lighting and ground shadows follow in later units.
+
+<!-- Public API: dc743dbf38d42a850676f1d4e8833137d24abd7677f5eb45e96e8018051d450a -->
+
 ### A-33b - Final package and export names
 
 - Under `@automataframework`, replace `base-3d` with `base-figures`, `characters-3d` with `characters` and `build-3d` with `world-builder`. Keep existing subpaths.

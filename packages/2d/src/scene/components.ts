@@ -78,6 +78,7 @@ export const builtins = {
           ...note({ label: 'Shadow', control: 'polygon2D', unit: 'pixel' }),
         },
         oneWay: { type: 'boolean', ...note({ label: 'Block from the front only' }) },
+        litInside: { type: 'boolean', ...note({ label: 'Lit inside' }) },
       },
       ['polygon'],
     ),

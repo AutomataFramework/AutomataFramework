@@ -25,6 +25,7 @@
       "@automataframework/characters/draw": ["./packages/characters/src/draw.ts"],
       "@automataframework/world-builder/kinds": ["./packages/world-builder/src/kinds.ts"],
       "@automataframework/world-builder/plan": ["./packages/world-builder/src/plan/schema.ts"],
+      "@automataframework/2d/light": ["./packages/2d/src/light/index.ts"],
       "@automataframework/2d/shaders": ["./packages/2d/src/shaders.ts"],
       "@automataframework/3d/bake": ["./packages/3d/src/bake.ts"],
       "@automataframework/3d/vintage": ["./packages/3d/src/vintage.ts"],

@@ -24,6 +24,10 @@
     "./shaders": {
       "types": "./dist/shaders.d.ts",
       "import": "./dist/shaders.js"
+    },
+    "./light": {
+      "types": "./dist/light/index.d.ts",
+      "import": "./dist/light/index.js"
     }
   },
   "files": [

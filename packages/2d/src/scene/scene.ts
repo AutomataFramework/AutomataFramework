@@ -56,22 +56,14 @@ type Options = { components?: Record<string, ContentKind['schema']> }
 export function sceneKind2D(options: Options = {}): ContentKind<Scene2D> {
   const components = { ...options.components, ...builtins }
   const schema = withObjects(file, components).superRefine((scene, context) => {
-    const { planes = [], filters = [] } = scene
-    const steps = new Set<string>()
-    for (const [index, { id }] of filters.entries()) {
-      if (steps.has(id))
-        context.addIssue({
-          code: 'custom',
-          path: ['filters', index, 'id'],
-          message: 'Give each filter step a different id.',
-        })
-      steps.add(id)
-    }
-    const ids = new Set<string>()
-    for (const [index, { id }] of planes.entries()) {
-      if (ids.has(id))
-        context.addIssue({ code: 'custom', path: ['planes', index, 'id'], message: 'Give each plane a different id.' })
-      ids.add(id)
+    for (const key of ['filters', 'planes'] as const) {
+      const ids = new Set<string>()
+      const label = key === 'filters' ? 'filter step' : 'plane'
+      const message = 'Give each ' + label + ' a different id.'
+      for (const [index, { id }] of (scene[key] ?? []).entries()) {
+        if (ids.has(id)) context.addIssue({ code: 'custom', path: [key, index, 'id'], message })
+        ids.add(id)
+      }
     }
 
     const groups = [['', scene], ...Object.entries(scene.prefabs ?? {})] as const
@@ -118,7 +110,9 @@ export function sceneKind2D(options: Options = {}): ContentKind<Scene2D> {
         fix:
           key === 'body2D' || key === 'characterController2D'
             ? 'Add physicsModule2D or remove this component.'
-            : 'Remove this component.',
+            : ['light2D', 'groundShadow2D', 'tilemapOccluder2D'].includes(key)
+              ? 'Add lightModule2D() from "@automataframework/2d/light" or remove this component.'
+              : 'Remove this component.',
       }))
     },
   })

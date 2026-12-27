@@ -17,6 +17,7 @@ function resolve(file: string, value: string) {
 
 function reachable() {
   const pending = new Set([
+    ...new Bun.Glob('packages/2d/src/light/**/*.ts').scanSync('.'),
     'packages/core/src/runtime/tick.ts',
     'packages/core/src/simulation/run.ts',
     'packages/core/src/replay/plays.ts',

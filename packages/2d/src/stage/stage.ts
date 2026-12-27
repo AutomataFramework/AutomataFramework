@@ -18,19 +18,7 @@ import {
   pagePoint2D,
 } from '@automataframework/core'
 import { type Shown, type Rectangle, insideView, viewOf } from '../renderer/fit.ts'
-import {
-  backgroundColor,
-  beginFrame,
-  present,
-  rendererName2D,
-  setUncovered,
-  showArea,
-  stage2D,
-  started,
-  startRenderer,
-  uncoveredView2D,
-  type Stage2D,
-} from '../renderer/renderer.ts'
+import * as drawing from '../renderer/renderer.ts'
 import { gameArea, sortLayers, stageUnits } from '../camera/projection.ts'
 import { cameraForFrame, cameraRig2D, cameraState2D, cameraDirector2D, between } from '../camera/rig.ts'
 import { cameras2D } from '../scene/cameras.ts'
@@ -68,6 +56,7 @@ export function module2D(options: ModuleOptions2D = {}): Module {
     camera2D: cameraDirector2D,
     offers: { shaders: names },
     build(engine) {
+      const keys = subjects?.keys ?? []
       engine
         .kinds(
           sceneKind2D({ components: engine.components2D }),
@@ -90,7 +79,7 @@ export function module2D(options: ModuleOptions2D = {}): Module {
             simulation.trigger(doorChanged, { id, open: opened })
           }),
         )
-        .shared(picking, sceneLighting, stage2D, stageCards2D, cameraState2D, tileBlocks, ...(subjects?.keys ?? []))
+        .shared(picking, sceneLighting, drawing.stage2D, stageCards2D, cameraState2D, tileBlocks, ...keys)
         .subjects(...(subjects ? [subjects.finder] : []))
         .systems({
           onTick: [
@@ -104,7 +93,7 @@ export function module2D(options: ModuleOptions2D = {}): Module {
             }),
             drawSet2D,
           ],
-          onDraw: [group('present 2D', [present], { after: ['*'] })],
+          onDraw: [group('present 2D', [drawing.present], { after: ['*'] })],
         })
     },
     async openRenderer(renderer) {
@@ -117,9 +106,9 @@ const readCamera = ({ simulation, settings }: { simulation: SimulationView; sett
   cameraForFrame(simulation, settings)
 
 function prepare(simulation: SimulationView, renderer: Renderer, id?: string) {
-  const live = started(renderer)
+  const live = drawing.started(renderer)
   releaseOldBlocks(renderer)
-  beginFrame(renderer)
+  drawing.beginFrame(renderer)
   live.content = simulation.content
   const scene = id ? simulation.content(scene2D, id) : undefined
   if (live.planes.scene !== scene) live.planes = sortLayers(scene)
@@ -145,7 +134,7 @@ async function open(renderer: Renderer, options: ModuleOptions2D, units: ReturnT
   if (!supplied) canvas.style.position = 'absolute'
   canvas.style.touchAction = 'none'
   canvas.style.imageRendering = pixelArt ? 'pixelated' : 'auto'
-  const live = await startRenderer(renderer, { canvas, width, height, pixelArt })
+  const live = await drawing.startRenderer(renderer, { canvas, width, height, pixelArt })
   live.shading = options.shading ?? 'unlit'
   if (options.filters?.length && !renderer.plan.moduleNames.includes('3d')) {
     const filters = await Promise.all(
@@ -156,25 +145,26 @@ async function open(renderer: Renderer, options: ModuleOptions2D, units: ReturnT
     live.cards.configure(filters, options.filterList)
   }
   if (!supplied) parent.append(canvas)
-  const edge = edgeFill(renderer, canvas)
+  const background = () => drawing.backgroundColor(renderer)
+  const edge = edgeFill(canvas, background, live.now)
   live.copyEdge = edge.copy
   live.release = () => {
     edge.remove()
     if (!supplied) canvas.remove()
   }
   const images = manifest?.assets.filter((asset) => asset.kind === 'image') ?? []
-  const stage = renderer.shared(stage2D)
+  const stage = renderer.shared(drawing.stage2D)
   Object.assign(stage, {
     kind: '2d',
     ...units,
     canvas,
     stats: live.counter.stats,
-    rendererName: () => rendererName2D(renderer),
+    rendererName: () => drawing.rendererName2D(renderer),
     pipelines: live.cards.owner.programs.seen,
-    background: () => backgroundColor(renderer),
+    background,
     resolution: () => live.resolution,
     ...layout(renderer, canvas, { size, pixelArt, supplied: !!supplied, edge }),
-  } satisfies Stage2D)
+  } satisfies drawing.Stage2D)
   const composed = renderer.plan.moduleNames.includes('3d')
   if (composed || options.scene || options.shaders?.length || images.length) {
     const { openScene } = await import('./cards.ts')
@@ -184,7 +174,7 @@ async function open(renderer: Renderer, options: ModuleOptions2D, units: ReturnT
   if (!composed) renderer.setStage?.(stage, (ms) => live.counter.time('updateMs', ms))
 }
 
-function edgeFill(renderer: Renderer, canvas: HTMLCanvasElement) {
+function edgeFill(canvas: HTMLCanvasElement, background: () => string, now: () => number) {
   let edge: { element: HTMLCanvasElement; copy(): void } | undefined
   function show(at: Rectangle, boxWidth: number, boxHeight: number) {
     const room =
@@ -194,7 +184,7 @@ function edgeFill(renderer: Renderer, canvas: HTMLCanvasElement) {
       const element = document.createElement('canvas')
       element.style.cssText = `position:absolute;pointer-events:none;filter:blur(${blur}px) brightness(70%)`
       canvas.before(element)
-      edge = { element, ...edgeFill2D(element, canvas, () => backgroundColor(renderer), started(renderer).now) }
+      edge = { element, ...edgeFill2D(element, canvas, background, now) }
     }
     edge.element.hidden = !room
     place(edge.element, coverOf({ width: boxWidth, height: boxHeight }, at, 2 * blur))
@@ -226,7 +216,7 @@ function layout(
   let drawn: Rectangle = { left: 0, top: 0, width, height }
   let box: [number, number, Rectangle | undefined] | undefined
   let clearBox: Rectangle | undefined
-  const updateUncovered = (): void => setUncovered(renderer, insideView(shown, clearBox))
+  const updateUncovered = (): void => drawing.setUncovered(renderer, insideView(shown, clearBox))
   let cap = Number.POSITIVE_INFINITY
   const fit = (boxWidth: number, boxHeight: number, keep?: Rectangle): void => {
     box = [boxWidth, boxHeight, keep]
@@ -248,11 +238,11 @@ function layout(
     }
     // Pixel art stays at its own size and is grown by whole numbers, which keeps it sharp. Anything else is drawn
     // at the size it is shown, on this screen's own pixel grid (or fewer pixels, under the graphics setting's cap).
-    const wanted = pixelArt ? undefined : scale * Math.min(cap, globalThis.devicePixelRatio || 1)
-    showArea(renderer, drawn, shown.view, wanted)
-    const { cards } = started(renderer)
+    const density = globalThis.devicePixelRatio || 1
+    const wanted = pixelArt ? undefined : scale * Math.min(cap, density)
+    drawing.showArea(renderer, drawn, shown.view, wanted)
+    const { cards } = drawing.started(renderer)
     if (cards.display()) {
-      const density = globalThis.devicePixelRatio || 1
       const across = Math.round(at.width * density),
         down = Math.round(at.height * density)
       if (canvas.width !== across || canvas.height !== down) cards.owner.renderer.setSize(across, down, false)
@@ -262,7 +252,7 @@ function layout(
   }
   return {
     toPage(point: Place) {
-      const live = started(renderer)
+      const live = drawing.started(renderer)
       const parent = renderer.parent.getBoundingClientRect()
       if (!live.camera || 'z' in point) return pagePoint2D(point, shown, parent)
       const area = gameArea(live)
@@ -281,7 +271,7 @@ function layout(
      */
     fit,
     /** How the game is shown now: its scale, the canvas's box and its 0, 0 in the box's pixels, and the view. */
-    view: () => ({ ...structuredClone(shown), uncovered: uncoveredView2D(renderer) }),
+    view: () => ({ ...structuredClone(shown), uncovered: drawing.uncoveredView2D(renderer) }),
     /** The shell's clear rectangle in the same box pixels as fit's keep. Omit to restore the full view. */
     setUncoveredArea(next?: Rectangle): void {
       clearBox = next && { ...next }
@@ -310,7 +300,7 @@ function layout(
     /** Where in the game's own pixels a point on the page is: outside the part always seen too (under 0, or past). */
     pointAt(x: number, y: number): [number, number] {
       const at = canvas.getBoundingClientRect()
-      const area = gameArea(started(renderer))
+      const area = gameArea(drawing.started(renderer))
       return [area.left + ((x - at.left) * area.width) / at.width, area.top + ((y - at.top) * area.height) / at.height]
     },
   }

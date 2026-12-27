@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### RL-6 - Walls of a tilemap
+
+- Add `tilemapOccluder2D` to cast shadows from solid tiles and the slants of ramps. One-way platforms let light through. Use `layers` to select walls and `litInside` to keep their tops lit.
+- Run `automata check` or call `tilemapNotes2D` from `@automataframework/2d/light` to find lights inside solid tiles. Move the light one pixel in front of the wall to light just one room.
+
+<!-- Public API: 325cb4445a9d09b9edeb70de51dc4d9e0d6c7b1906743768b950aec3828b022c -->
+
 ### RL-3 - Flashlights and soft shadows
 
 - Aim a `spot` with its object. Equal inner and outer angles give a hard beam. Set `softness` on a point or spot for shadows that widen behind a blocker.

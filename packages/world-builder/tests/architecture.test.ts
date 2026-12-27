@@ -1,6 +1,8 @@
 import { expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { isBuiltin } from 'node:module'
+import { dirname, resolve } from 'node:path'
+import { references } from '../../../scripts/module-paths.ts'
 import manifest from '../package.json' with { type: 'json' }
 
 const source = resolve(import.meta.dir, '../src')
@@ -38,4 +40,39 @@ test('world-builder uses only its declared dependencies and avoids browser APIs 
       }
     }
   }
+})
+
+function checkPageImports(entry: string, read: (file: string) => string) {
+  const files = new Set([entry])
+  for (const file of files) {
+    for (const { value } of references(file, read(file))) {
+      if (isBuiltin(value) || /^(?:node:|(?:navcat|math)(?:\/|$))/.test(value)) throw Error(file + ' imports ' + value)
+      if (value.startsWith('.') || value.startsWith('@automataframework/'))
+        files.add(Bun.resolveSync(value, dirname(file)))
+    }
+  }
+}
+
+const readSource = (file: string) => readFileSync(file, 'utf8')
+
+test('kinds and pictures load without Node, navcat or math', async () => {
+  const entrypoints = ['kinds', 'pictures'].map((name) => {
+    const entry = Bun.resolveSync('@automataframework/world-builder/' + name, import.meta.dir)
+    expect(entry).toBe(resolve(source, name + '.ts'))
+    checkPageImports(entry, readSource)
+    return entry
+  })
+  const bundle = await Bun.build({ entrypoints, target: 'browser', metafile: true })
+  expect(bundle.success).toBe(true)
+  expect(
+    Object.keys(bundle.metafile!.inputs).filter((path) => /node_modules[\\/](navcat|math)[\\/]/.test(path)),
+  ).toEqual([])
+  const scripts = await Promise.all(bundle.outputs.map((output) => output.text()))
+  for (const script of scripts) expect(script).not.toMatch(/\bBuffer\b/)
+})
+
+test('pictures rejects a node:fs import planted in the palette parser', () => {
+  const palette = resolve(source, 'picture-materials/palette.ts')
+  const planted = (file: string) => readSource(file) + (file === palette ? "\nimport 'node:fs'" : '')
+  expect(() => checkPageImports(resolve(source, 'pictures.ts'), planted)).toThrow(palette + ' imports node:fs')
 })

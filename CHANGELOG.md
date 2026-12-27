@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M4A.1c - Picture tools for web pages
+
+- Import `@automataframework/world-builder/pictures` to read palette data, convert colours, paint UV gutters and write PNGs in a page. Use `loadPalette3D` from the package root to read a local file in Node.
+
+<!-- Public API: a3c39e8134a8993c32fef5945fcadd60419c7c666bf218e502c61238dd9c3b9e -->
+
 ### M4A.0p - Smaller baked assets
 
 - The world builder compresses PNG rows and simplifies meshes with meshoptimizer. Both lightmap readers preserve the original RGBM pixels across all five PNG row filters.

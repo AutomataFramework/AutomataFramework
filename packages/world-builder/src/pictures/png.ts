@@ -7,16 +7,26 @@ const checksums = Uint32Array.from({ length: 256 }, (_, index) => {
   return value
 })
 
+function joinBytes(pieces: Uint8Array[]) {
+  const bytes = new Uint8Array(pieces.reduce((sum, piece) => sum + piece.length, 0))
+  let offset = 0
+  for (const piece of pieces) {
+    bytes.set(piece, offset)
+    offset += piece.length
+  }
+  return bytes
+}
+
 function word(value: number) {
-  const bytes = Buffer.alloc(4)
-  bytes.writeUInt32BE(value)
+  const bytes = new Uint8Array(4)
+  new DataView(bytes.buffer).setUint32(0, value)
   return bytes
 }
 function chunk(name: 'IHDR' | 'PLTE' | 'tRNS' | 'IDAT' | 'IEND', data: Uint8Array) {
-  const body = Buffer.concat([Buffer.from(name), data])
+  const body = joinBytes([new TextEncoder().encode(name), data])
   let crc = 0xffffffff
   for (const byte of body) crc = checksums[(crc ^ byte) & 255]! ^ (crc >>> 8)
-  return Buffer.concat([word(data.length), body, word(~crc >>> 0)])
+  return joinBytes([word(data.length), body, word(~crc >>> 0)])
 }
 
 function paeth(left: number, above: number, corner: number) {
@@ -46,8 +56,8 @@ export function writePng(image: Picture | IndexedPicture, alpha = false): Uint8A
   const pixels = indexed ? image.indices : image.pixels
   checkPixels({ width, height, pixels }, indexed ? 1 : 4)
   const chunks = [
-    Buffer.from('89504e470d0a1a0a', 'hex'),
-    chunk('IHDR', Buffer.concat([word(width), word(height), Buffer.from([8, indexed ? 3 : alpha ? 6 : 2, 0, 0, 0])])),
+    Uint8Array.of(137, 80, 78, 71, 13, 10, 26, 10),
+    chunk('IHDR', joinBytes([word(width), word(height), Uint8Array.of(8, indexed ? 3 : alpha ? 6 : 2, 0, 0, 0)])),
   ]
   if (indexed) {
     const { palette, transparency } = image
@@ -62,12 +72,12 @@ export function writePng(image: Picture | IndexedPicture, alpha = false): Uint8A
     }
   }
   const rows = filterRows(pixels, width, height, indexed ? 1 : alpha ? 4 : 3)
-  return Buffer.concat([...chunks, chunk('IDAT', deflate(rows)), chunk('IEND', Buffer.alloc(0))])
+  return joinBytes([...chunks, chunk('IDAT', deflate(rows)), chunk('IEND', new Uint8Array(0))])
 }
 
 function filterRows(pixels: Uint8Array, width: number, height: number, channels: number) {
   const stride = width * channels
-  const rows = Buffer.alloc((stride + 1) * height)
+  const rows = new Uint8Array((stride + 1) * height)
   const sourceWidth = channels === 1 ? 1 : 4
   const candidates = Array.from({ length: 5 }, () => new Int8Array(stride))
   for (let y = 0; y < height; y++) {

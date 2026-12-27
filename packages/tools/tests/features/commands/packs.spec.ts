@@ -48,8 +48,18 @@ test('RST-12 and RST-90 the installed inspection pack saves repeatable native st
       join(route, 'index.html'),
       `<script>
       let frame = 0
+      let ready = false
+      globalThis.__automata = {
+        get ready() {
+          requestAnimationFrame(() => { ready = true })
+          return ready
+        }
+      }
       globalThis.__automata3D = { inspect: {
-        stations: id => id === 'hero' ? ['front','back'].map(station => ({station,look:'vintage'})) : [],
+        stations(id) {
+          if (!ready) throw Error('Inspection started before the first frame')
+          return id === 'hero' ? ['front','back'].map(station => ({station,look:'vintage'})) : []
+        },
         async render({station,look,offset,layers}) {
           if (look !== 'vintage' || offset !== Math.max(0,frame % 60 - 29) || layers !== (frame % 60 === 0))
             throw Error('Wrong camera sequence')

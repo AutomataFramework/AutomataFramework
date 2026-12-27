@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os'
 import { extname, join } from 'node:path'
 import { type Page, expect, test } from '@playwright/test'
 import { looksApart } from '../../../shell/tests/lib/fixture.ts'
+import { withStarterBuildLock } from '../lib/export-starters.ts'
 import { commandLimit, journeyLimit, runWithin, runWithinInBackground } from '../lib/run-within.ts'
 
 // Playwright runs from the folder that holds playwright.config.ts, the repo's root.
@@ -208,10 +209,12 @@ function standInGithub(bareRoot: string, calls: string[]): Promise<Server> {
 test('a newcomer makes a game with one line, plays it, and puts it on a link', async ({ page }) => {
   test.setTimeout(journeyLimit)
   // 1. Pack the packages and install them outside the repo.
-  run(repo, 'pnpm', ['--recursive', '--if-present', 'build'])
   const packs = join(work, 'packs')
   mkdirSync(packs)
-  for (const name of names) run(join(repo, 'packages', name), 'pnpm', ['pack', '--pack-destination', packs])
+  await withStarterBuildLock(repo, async () => {
+    run(repo, 'pnpm', ['--recursive', '--if-present', 'build'])
+    for (const name of names) run(join(repo, 'packages', name), 'pnpm', ['pack', '--pack-destination', packs])
+  })
   const tarballs = Object.fromEntries(
     readdirSync(packs).map((file) => [
       file.replace(/-\d+\.\d+\.\d+.*$/, '').replace(/^automataframework-/, ''),

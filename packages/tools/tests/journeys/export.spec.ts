@@ -3,8 +3,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { unzipSync } from 'fflate'
 import { chromium3DLaunchOptions } from '../../../../tests/lib/chromium-3d.ts'
-import { installStarters, packedGame, starterFolder } from '../lib/export-starters.ts'
-import { runWithin } from '../lib/run-within.ts'
+import { installStarters, packedGame, runPacked, starterFolder } from '../lib/export-starters.ts'
 import type { Api } from '../../../shell/src/api/api.ts'
 
 test.use({
@@ -30,10 +29,10 @@ const walks = {
 type Dimension = keyof typeof walks
 
 let folder: string
-test.beforeAll(() => {
+test.beforeAll(async () => {
   test.setTimeout(240_000)
   folder = starterFolder()
-  installStarters(folder)
+  await installStarters(folder)
 })
 test.afterAll(() => {
   if (folder) rmSync(folder, { recursive: true, force: true, maxRetries: 3 })
@@ -116,7 +115,7 @@ function compareArchives(game: string) {
     if (!readFileSync('dist/itch/game.zip').equals(packed)) throw Error('Zip bytes differ')`
   for (const engine of ['node', 'bun'])
     for (const TZ of ['Asia/Tokyo', 'America/Los_Angeles'])
-      runWithin(game, engine, engine === 'node' ? ['--input-type=module', '-e', script] : ['-e', script], { TZ })
+      runPacked(game, engine, engine === 'node' ? ['--input-type=module', '-e', script] : ['-e', script], { TZ })
 }
 
 for (const dimension of ['2d', '3d'] as const) {
@@ -139,7 +138,7 @@ for (const dimension of ['2d', '3d'] as const) {
       writeFileSync(screenFile, JSON.stringify(win, null, 2) + '\n')
       const original = readFileSync(join(game, 'public/automata.json'))
       const reports = ['web', 'itch'].map((target) =>
-        JSON.parse(runWithin(game, 'node', [made.tools, 'export', target])),
+        JSON.parse(runPacked(game, 'node', [made.tools, 'export', target])),
       )
       expect(reports[0].contentHash).toBe(reports[1].contentHash)
       expect(readFileSync(join(game, 'public/automata.json'))).toEqual(original)

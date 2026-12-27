@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { BufferGeometry, MeshBasicMaterial, type Scene } from 'three/webgpu'
 import type { RenderOwner } from '@automataframework/core/render'
 import { qualityPresets } from '../../../src/appearance/passes.ts'
-import { lightingNodes } from '../../../src/render-graph/modern/lighting.ts'
+import { lightingNodes } from '../../../src/render-graph/modern/lighting/lighting.ts'
 import type { NodeContext, ScenePass } from '../../../src/render-graph/types.ts'
 import { frame } from './frame.ts'
 

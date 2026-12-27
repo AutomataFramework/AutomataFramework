@@ -1,12 +1,12 @@
-import { automataLook } from '../shaders/plain/automata.ts'
-import { automata56 } from '../shaders/plain/palette.ts'
+import { automataLook } from '../../shaders/plain/automata.ts'
+import { automata56 } from '../../shaders/plain/palette.ts'
 import type { RenderOwner } from '@automataframework/core/render'
-import type { BuiltScene } from '../draw/list.ts'
-import { batchStore3D } from '../geometry/batches.ts'
-import { plainMeshes3D } from '../surfaces/plain.ts'
-import { plainLook } from '../shaders/plain/look.ts'
+import type { BuiltScene } from '../../draw/list.ts'
+import { batchStore3D } from '../../geometry/batches.ts'
+import { plainMeshes3D } from '../../surfaces/plain.ts'
+import { plainLook } from '../../shaders/plain/look.ts'
 import { screenNode } from './screen.ts'
-import type { RenderNode } from './types.ts'
+import type { RenderNode } from '../types.ts'
 export function plainNodes(owner: RenderOwner, scene: BuiltScene | null, palette = false): RenderNode[] {
   const { targets } = owner
   const meshes = plainMeshes3D()

@@ -1,6 +1,6 @@
 import type { InputValue, RenderOwner, ShaderSource, ShaderChoice } from '@automataframework/core/render'
-import { createRenderGraph3D } from '../../../src/render-graph/graph.ts'
-import { screenNode } from '../../../src/render-graph/screen.ts'
+import { createRenderGraph3D } from '../../../src/render-graph/execution/graph.ts'
+import { screenNode } from '../../../src/render-graph/passes/screen.ts'
 import { frame } from './frame.ts'
 
 export async function drawGraphScreen(

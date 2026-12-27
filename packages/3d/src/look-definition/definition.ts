@@ -113,7 +113,7 @@ export function defineLook3D(
 export function plainLook(name = 'plain', observe?: LookState['observe']): LookDefinition {
   const start = { ...lookPresets.vintage, lighting: 'plain', gridLines: 0 }
   return defineLook3D(name, start, undefined, async (_, scene) => {
-    const { plainNodes } = await import('../render-graph/plain.ts')
+    const { plainNodes } = await import('../render-graph/passes/plain.ts')
     return { nodes: (owner) => plainNodes(owner, scene, name === 'automata'), ...(observe && { observe }) }
   })
 }

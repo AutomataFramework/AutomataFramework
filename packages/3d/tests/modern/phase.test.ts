@@ -1,4 +1,4 @@
-import { shadowAtlas } from '../../src/render-graph/modern/lighting.ts'
+import { shadowAtlas } from '../../src/render-graph/modern/lighting/lighting.ts'
 import { sceneCommands3D } from '../../src/modern/surface/scene.ts'
 import { neutral3D } from '../../src/modern/baked-light/atlas.ts'
 import { frameClock3D } from '../../src/modern/tiers/time.ts'

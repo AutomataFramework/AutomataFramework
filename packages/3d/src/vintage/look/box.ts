@@ -1,6 +1,6 @@
 import type { BuiltMesh } from '../../index.ts'
 import type { Vector3D } from '@automataframework/core'
-import type { vintageMaterials } from '../materials/material.ts'
+import type { surfaceMaterials } from '../../materials/stock.ts'
 /**
  * Keep timber grain in metres even on tall uprights.
  * @param material - Vintage finish.
@@ -9,7 +9,7 @@ import type { vintageMaterials } from '../materials/material.ts'
  * @param owner - Picking ID.
  */
 export function vintageBox(
-  material: keyof typeof vintageMaterials,
+  material: keyof typeof surfaceMaterials,
   position3D: Vector3D,
   size3D: Vector3D,
   owner: number,

@@ -12,9 +12,6 @@
   "opacity": 1,
   "repeat": [1, 1],
   "maps": {},
-  "retro": {
-    "texture": "copper"
-  },
   "physical": {
     "albedo": [0.43, 0.42, 0.38],
     "roughness": 0.85,

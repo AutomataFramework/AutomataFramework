@@ -3,13 +3,9 @@ import { vintageSceneSlots } from './slots.ts'
 import { Fn, If, dot, mix, normalize, reflect, smoothstep, vec2, vec3, vec4 } from 'three/tsl'
 import { sheltered } from '../light/environment.ts'
 import { pointLights, visibility } from '../light/light.ts'
-import type { Lighting, Pair, Row, Scalar, Triple } from '../light/inputs.ts'
+import type { Lighting, Pair, Scalar, Triple } from '../light/inputs.ts'
 import { bandLimit, noiseAt } from '../../surface/band-limit.ts'
-import { bumpNormal } from '../../surface/bump.ts'
 
-const relief = bumpNormal((uv) => noiseAt(uv.mul(11)), 0.18)
-export const perturbNormalTan = (normal: Triple, tangent: Triple, uv: Pair, footprint: Scalar, finish: Row) =>
-  relief(normal, tangent, uv, footprint, finish.z.lessThanEqual(0).and(finish.w.lessThanEqual(0)).select(finish.y, 0))
 export const wetPuddleMask = Fn(([point, footprint]: [Pair, Scalar]) => {
   const broad = noiseAt(point.mul(0.42).add(vec2(3.1, -1.7)))
   const rotated = vec2(dot(point, vec2(0.8, -0.6)), dot(point, vec2(0.6, 0.8))).toVar()
@@ -85,7 +81,8 @@ export const finishSurface = (
         const puddle = wetPuddleMask(world.xz, footprint).toVar()
         const sheen = puddle.mul(cosine.abs().min(1).oneMinus().pow(3).mul(0.45).add(0.36))
         const diffuse = smoothstep(1, 2, lights.sunTintAmbient.w).mul(0.35).add(0.65).sub(puddle.mul(0.18))
-        result.rgb.assign(lit.mul(diffuse).add(skyReflection(ray, horizon, sky).mul(sheen)))
+        // Reflected sky replaces part of the wet diffuse light on dark stock tiles.
+        result.rgb.assign(mix(lit.mul(diffuse), skyReflection(ray, horizon, sky).mul(0.25), sheen))
       })
     })
     return result

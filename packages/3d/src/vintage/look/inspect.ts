@@ -12,6 +12,7 @@ import {
 import { defineLook3D } from '../../look-definition/definition.ts'
 import { module3D, render, type BuiltScene } from '../../index.ts'
 import { vintageDefaults, type VintageSettings } from '../settings/settings.ts'
+import { vintageSceneFiles } from '../../look/stock.ts'
 import { vintageNodes } from './nodes.ts'
 import { lookPresets } from '../../look/appearance-settings.ts'
 
@@ -26,13 +27,16 @@ export function vintageInspection<State>(
   const settings = { ...vintageDefaults }
   const counts = { triangles: 0, drawCalls: 0 }
   const camera = { near: 0.1, far: 400 }
-  const look = defineLook3D('inspection', lookPresets.vintage, scene, async () => ({
-    nodes: (owner) => vintageNodes(owner, settings, scene),
-    observe({ camera: shot }) {
-      camera.near = shot.near
-      camera.far = shot.far
-    },
-  }))
+  const look = defineLook3D('inspection', lookPresets.vintage, scene, async () => {
+    const built = await vintageSceneFiles(scene, options.read)
+    return {
+      nodes: (owner) => vintageNodes(owner, settings, built),
+      observe({ camera: shot }) {
+        camera.near = shot.near
+        camera.far = shot.far
+      },
+    }
+  })
   async function open() {
     const own = createSimulationHost()
     const size: [number, number] = [640, 360]

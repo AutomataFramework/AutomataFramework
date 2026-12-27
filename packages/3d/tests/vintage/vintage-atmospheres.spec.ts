@@ -256,10 +256,10 @@ for (const kind of ['webgl2', 'webgpu'])
     const rain = await frame('rain', { atmosphere: 'rain', wide: true })
     // Mean and standard deviation of the calibrated courtyard, in 8-bit luma levels.
     for (const [picture, mean, contrast] of [
-      [day, 70.03, 31.34],
-      [night, 37.4, 27.99],
-      [dusk, 68.65, 29.65],
-      [fog, 130.17, 24.44],
+      [day, 59.52, 30.48],
+      [night, 33.01, 28.46],
+      [dusk, 59.28, 29.42],
+      [fog, 124.99, 26.47],
     ] as const) {
       const actual = picture.mean().luma
       let variance = 0

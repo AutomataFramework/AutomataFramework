@@ -34,46 +34,34 @@ import { rainPosition, rainOpacity } from '../../../src/shaders/vintage/scene/ra
 import { skyLight, vintageScene, vintageDecal } from '../../../src/shaders/vintage/scene/scene.ts'
 import {
   finishSurface,
-  perturbNormalTan,
   wetPuddleMask,
   windowReflection,
   skyReflection,
 } from '../../../src/shaders/vintage/scene/finish.ts'
 import { bandLimit, hashCell, noiseAt } from '../../../src/shaders/surface/band-limit.ts'
-import { pattern, stripePeriodic, surface } from '../../../src/shaders/vintage/scene/material.ts'
+import { bumpNormal } from '../../../src/shaders/surface/bump.ts'
+import { wornColour } from '../../../src/shaders/surface/tint.ts'
 import { materialCases } from './vintage-material.ts'
 import { lightCases, figureCases, environmentCases, environment, probes } from './vintage-reference.ts'
 
 const channels = (colour: Triple) => [colour.x, colour.y, colour.z]
 export const materials = (api: Api) =>
   withOwner(api, (owner) =>
-    evaluate(owner, 'materials', materialCases, 12, (given) => {
+    evaluate(owner, 'materials', materialCases, 10, (given) => {
       const point = given(0),
         uv = point.xy,
         pixel = point.z,
-        id = point.w,
-        finish = given(1)
-      const normal = perturbNormalTan(vec3(0, 1, 0), vec3(1, 0, 0), uv, pixel, finish).toVar()
-      const lit = surface(
-        uv,
-        vec3(0.7, 0.5, 0.2),
-        vec4(id, 0.3, 0, 0),
-        finish,
-        vec3(0.82, 0.53, 1.23),
-        vec4(0, 0, 1, 1),
-        pixel,
-        vec2(0.01, 0),
-        vec2(0, 0.02),
-      ).toVar()
+        wear = point.w
+      const relief = bumpNormal((at) => noiseAt(at.mul(11)), 0.18)
+      const normal = relief(vec3(0, 1, 0), vec3(1, 0, 0), uv, pixel, float(0.52)).toVar()
+      const worn = wornColour(vec3(0.7, 0.5, 0.2), uv, pixel, wear).toVar()
       return [
         hashCell(uv.floor()),
         noiseAt(uv),
         bandLimit(pixel, 0.18),
-        stripePeriodic(uv.x, float(0.36), pixel),
-        pattern(id, uv, pixel),
         wetPuddleMask(uv, pixel),
         ...channels(normal),
-        ...channels(lit),
+        ...channels(worn),
       ]
     }),
   )

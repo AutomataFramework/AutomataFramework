@@ -6,12 +6,8 @@ import {
   Fn,
   If,
   attribute,
-  dFdx,
-  dFdy,
   dot,
-  fwidth,
   int,
-  length,
   mix,
   normalize,
   screenCoordinate,
@@ -25,11 +21,11 @@ import type { TextureNode } from 'three/webgpu'
 import type { ShaderContext, ShaderSource } from '@automataframework/core/render'
 import { bayerThreshold } from '../../shared/bayer.ts'
 import { parallelEye } from '../../shared/view-position.ts'
-import { illuminate, vintageGrade } from '../light/light.ts'
+import { illuminate, peak, vintageGrade } from '../light/light.ts'
 import { lightingInputs, litInputs, recordAt, type Triple } from '../light/inputs.ts'
-import { finishSurface, perturbNormalTan } from './finish.ts'
-import { mappedSurface } from '../../surface/tint.ts'
-import { surface } from './material.ts'
+import { finishSurface } from './finish.ts'
+import { mappedSurface, wornColour } from '../../surface/tint.ts'
+import { footprintOf } from '../../surface/band-limit.ts'
 
 export const skyLight = Fn(([sky, tint]: [Triple, Triple]) => {
   const z = sky.y.abs().oneMinus().sub(sky.z.abs())
@@ -78,25 +74,24 @@ function sceneProgram({ input, choice }: ShaderContext, decal: boolean) {
       const maps = mappedSurface(input, draw, uv, axis, tangent)
       const base = mix(sceneDraw.colour, picture.sample(uv).rgb, sceneDraw.hasPicture).toVar()
       const normal = axis.toVar()
-      const footprint = length(fwidth(uv)).toVar()
+      const footprint = footprintOf(uv).toVar()
+      const properties = sceneDraw.finish
+      const sheen = sceneDraw.metallic.mul(0.08).add(0.16)
       If(maps.enabled, () => {
         normal.assign(maps.normal())
-        const sheen = maps.rough.oneMinus().mul(0.16)
-        base.assign(maps.colour(sceneDraw.colour).add(sheen))
-      }).Else(() => {
-        normal.assign(perturbNormalTan(axis, tangent, uv, footprint, sceneDraw.finish))
+        base.assign(maps.colour(sceneDraw.colour).add(maps.rough.oneMinus().mul(sheen)))
+      }).ElseIf(sceneDraw.hasPicture.equal(0), () => {
+        const wear = info.y
+        const roughness = properties.x.add(wear.equal(2).select(0.2, wear.mul(0.09))).min(1)
+        base.assign(wornColour(base, uv, footprint, wear).add(roughness.oneMinus().mul(sheen)))
       })
-      const lit = surface(
-        uv,
-        base,
-        info,
-        sceneDraw.finish,
-        lighting(normal),
-        sceneDraw.glowRegion,
-        footprint,
-        dFdx(uv),
-        dFdy(uv),
-      ).toVar()
+      const irradiance = lighting(normal).toVar()
+      const lit = base.mul(irradiance).toVar()
+      If(properties.z.greaterThan(0), () => {
+        // Keep the hue of the light when its brightest channel exceeds the display range.
+        const emission = sceneDraw.colour.mul(properties.z).add(base.mul(irradiance).mul(properties.y)).toVar()
+        lit.assign(emission.div(peak(emission).max(1)))
+      })
       Discard(air.ditherFade.greaterThan(bayerThreshold(screenCoordinate.xy)).or(back.and(sceneDraw.opacity.equal(1))))
       const finish = finishSurface(data, lit, world, normal, uv, info.x, footprint, eye).toVar()
       return vec4(grade(finish.rgb), finish.a)

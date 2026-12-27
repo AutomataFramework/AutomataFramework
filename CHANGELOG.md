@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### M4A.0f1 - Vintage stock materials
+
+- Remove `retro` from material files. Vintage reads the shared colour, roughness, metallic and normal strength. The 15 textured stock materials use the pictures shipped with the package. Modern keeps its physical overrides.
+- Use `surfaceMaterials` for vertex identifiers and `surfaceMaterial(name, condition)` for the identifier and wear level. The Vintage aliases return the same data.
+
+<!-- Public API: 093a652b81306e52e1615d1e334ec728574dfa3203d3171511027ef7a92a2e20 -->
+
 ### M4A.0e - Shared surface pictures
 
 - Supply built scenes with `surfaces.materials` and `surfaces.pictures` to use colour, normal and roughness maps under both lights. Load the map IDs with `loadStockTextures(read, names)`, where `read` opens files in `presets/textures`. For example, `brick-colour` reads `brick.colour.png`.

@@ -33,7 +33,6 @@ test('check repairs swatches once and refuses ambiguous suns and unknown shaders
       opacity: 1,
       repeat: [1, 1],
       maps: {},
-      retro: { tint: colour, linearTint: [1.4, 0.5, 0] },
     }
     function add(
       value:
@@ -50,32 +49,41 @@ test('check repairs swatches once and refuses ambiguous suns and unknown shaders
     add(scene)
     add(material)
     const presets = resolve(import.meta.dirname, '../../../../3d/presets')
-    for (const name of readdirSync(join(presets, 'textures'))) {
-      if (!name.endsWith('.colour.png')) continue
-      const id = name.split('.')[0]!
-      const stock = JSON.parse(readFileSync(join(presets, 'materials', id + '.json'), 'utf8'))
-      const maps = Object.fromEntries(
-        ['colour', 'normal', 'roughness'].map((kind) => {
-          const key = id + '-' + kind
-          const path = id + '.' + kind + '.png'
+    const expected = new Map<string, object>()
+    for (const folder of [join(presets, 'materials'), resolve(presets, '../../examples-3d/modern/presets/materials')]) {
+      for (const name of readdirSync(folder)) {
+        const stock = JSON.parse(readFileSync(join(folder, name), 'utf8'))
+        const id = expected.has(stock.id) ? 'modern-' + stock.id : stock.id
+        for (const [kind, key] of Object.entries(stock.maps)) {
+          if (manifest.assets.some((asset: { id: string }) => asset.id === key)) continue
+          const path = stock.id + '.' + kind + '.png'
           copyFileSync(join(presets, 'textures', path), file(path))
           manifest.assets.push({ id: key, kind: 'image', path })
-          return [kind, key]
-        }),
-      )
-      add({ ...stock, maps, tintMask: true })
+        }
+        delete stock.uid
+        expected.set(id, { ...stock, id })
+        add({ ...stock, id, colour })
+      }
     }
+    expect(expected.size).toBe(26)
     const check = () => asWritten(cwd, ['check'])
     const repair = () => asWritten(cwd, ['check', '--write'])
     const found = await check()
     expect(found.code).not.toBe(0)
     expect(found.said).toContain('#fff4ea')
     expect(found.said).toContain('#ffe6b5')
-    expect(found.said).toContain('#ff8000')
     const fixed = await repair()
     expect(fixed.code, fixed.said).toBe(0)
     expect(await check()).toEqual({ code: 0, said: 'All good. The game is ready to play.' })
-    expect(read('content/clay.json')).toMatchObject({ colour: '#ffe6b5', retro: { tint: '#ff8000' } })
+    expect(read('content/clay.json')).toMatchObject({ colour: '#ffe6b5' })
+    for (const [id, value] of expected) expect(read('content/' + id + '.json')).toMatchObject(value)
+    const original = readFileSync(file('content/clay.json'))
+    const clay = read('content/clay.json')
+    write('content/clay.json', { ...clay, retro: { texture: 'brick' } })
+    const rejected = await check()
+    expect(rejected.code).not.toBe(0)
+    expect(rejected.said).toContain('retro')
+    writeFileSync(file('content/clay.json'), original)
     const changed = read('content/room.json')
     const key = changed.objects[0].components.light3D
     expect(key.colour).toBe('#fff4ea')

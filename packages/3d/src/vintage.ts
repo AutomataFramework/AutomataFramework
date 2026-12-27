@@ -37,7 +37,8 @@ export function vintageLook(
       async prepare(current, read) {
         sceneFiles = await vintageSceneFiles(current, read, settings.textures)
       },
-      nodes: (owner) => vintageNodes(owner, state.settings, sceneFiles),
+      nodes: (owner, _tier, passes, orthographic) =>
+        vintageNodes(owner, state.settings, sceneFiles, passes, orthographic),
       environment: (lightField) => state.update({ lightField }),
     }
   })

@@ -26,7 +26,10 @@ test('a new pass without a row names the uncovered key and lighting model', () =
   expect(() => checkRows(Object.keys(planted.shape))).toThrow('Missing trace row for unlistedPass under plain')
 })
 
-const ambientOcclusion = { node: 'ambient-occlusion', input: 'normal' }
+const contactShadows = {
+  node: 'contact-shadows',
+  reason: 'Needs the sun term, which the retro forward pass alone holds.',
+}
 const antiAliasing = { node: 'temporal-aa', input: 'velocity' }
 const refraction = { node: 'clear-and-water', input: 'shadows' }
 
@@ -40,7 +43,6 @@ test('each preset and tier keeps its ordered trace, with lights read by retro', 
     'clusteredLights',
     'skyCubeSize',
     'lightFieldCoefficients',
-    'ambientOcclusion',
     'specularOcclusion',
     'antiAliasing',
     'hdr',
@@ -53,10 +55,10 @@ test('each preset and tier keeps its ordered trace, with lights read by retro', 
     'resolutionScale',
   ]
   const retroOmitted = {
-    low: {},
-    medium: { antiAliasing, refraction },
-    high: { ambientOcclusion, antiAliasing, refraction },
-    ultra: { ambientOcclusion, antiAliasing, refraction },
+    low: { contactShadows },
+    medium: { contactShadows, antiAliasing, refraction },
+    high: { contactShadows, antiAliasing, refraction },
+    ultra: { contactShadows, antiAliasing, refraction },
   }
   const physicalUnread = {
     low: ['edges', 'caustics', 'waves', 'specularOcclusion'],
@@ -70,27 +72,36 @@ test('each preset and tier keeps its ordered trace, with lights read by retro', 
       const retro = preset.lighting === 'retro'
       const unread = retro ? retroUnread : physicalUnread[level]
       expect(passNotes3D(preset, passes)).toEqual({ unread, omitted: retro ? retroOmitted[level] : {} })
-      expect(passNotes3D(preset, passes, qualityPresets[level])).toEqual({ unread, omitted: {} })
+      expect(passNotes3D(preset, passes, qualityPresets[level])).toEqual({
+        unread,
+        omitted: retro && passes.contactShadows ? { contactShadows } : {},
+      })
     }
   }
 })
 
 test('only changed retro omissions reach the stage and authored notes name each missing input', () => {
   const look = { ...lookPresets.vintage, jitter: true, splatSky: 0, toneMap: 'ACES' as const }
-  const low = { lights: 2, pixelRatio: 1, ambientOcclusion: 'half', antiAliasing: 'temporal', refraction: true }
+  const low = {
+    lights: 2,
+    pixelRatio: 1,
+    ambientOcclusion: 'half',
+    contactShadows: 16,
+    antiAliasing: 'temporal',
+    refraction: true,
+  }
   expect(lookNotes({ ...look, passes: { low } })).toEqual([
     'jitter is unread.',
     'splatSky is unread.',
     'toneMap is unread.',
-    'passes.low.ambientOcclusion: omitted ambient-occlusion (missing input "normal").',
-    'passes.low.ambientOcclusion is unread.',
+    'passes.low.contactShadows: omitted contact-shadows. ' + contactShadows.reason,
     'passes.low.antiAliasing: omitted temporal-aa (missing input "velocity").',
     'passes.low.antiAliasing is unread.',
     'passes.low.refraction: omitted clear-and-water (missing input "shadows").',
     'passes.low.refraction is unread.',
   ])
   const changed = { ...qualityPresets.medium, ambientOcclusion: 'half' as const }
-  expect(passNotes3D(look, changed, qualityPresets.medium).omitted).toEqual({ ambientOcclusion })
+  expect(passNotes3D(look, changed, qualityPresets.medium).omitted).toEqual({})
 })
 
 test('physical notes keep conditional settings in order and report the missing bloom input', () => {
@@ -129,4 +140,17 @@ test('retro keeps supplied pass order, while plain and custom lighting accept th
   expect(retro.unread.slice(-3)).toEqual(['jitter', 'splatSky', 'toneMap'])
   for (const lighting of ['plain', 'custom'])
     expect(passNotes3D({ ...settings, lighting }, mixed)).toEqual({ unread: [], omitted: {} })
+})
+
+test('contact steps are discrete and independent of ambient occlusion', () => {
+  for (const steps of [0, 4, 8, 16] as const) {
+    const passes = passSchema.parse({ low: { contactShadows: steps } }).low
+    expect(passes.contactShadows).toBe(steps)
+    expect(passes.ambientOcclusion).toBe('off')
+    expect(passNotes3D(lookPresets.modern, { ...qualityPresets.low, contactShadows: steps }).unread).not.toContain(
+      'contactShadows',
+    )
+  }
+  for (const steps of [-1, 1, 4.5, 32])
+    expect(passSchema.safeParse({ low: { contactShadows: steps } }).success).toBe(false)
 })

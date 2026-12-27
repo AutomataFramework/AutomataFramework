@@ -163,13 +163,15 @@ test('M4A.0f1 keeps the Modern gallery and all eight quality captures', () => {
 test('each M4A.0 picture names its status, recording unit and replaced picture', () => {
   const { frames, goldens, history } = snapshot('frames-m4a-0')
   const previous = snapshot('frames-a-24d').frames
-  for (const name of Object.keys(frames)) expect(previous).not.toHaveProperty(name)
+  const retained = Object.keys(frames).filter((name) => name in previous)
+  expect(retained.toSorted()).toEqual(['webgpu/modern/high', 'webgpu/modern/ultra'])
+  for (const name of retained) expect(frames[name].replaces).toBe(previous[name].presented)
   type Picture = { unit: string; status: string; replaces: string } & (
     { presented: string } | { frame: string | { presented: string } }
   )
   const active = Object.entries<Picture>({ ...frames, ...goldens })
   const replaced = Object.entries<Picture>(history)
-  expect(replaced).toHaveLength(28)
+  expect(replaced).toHaveLength(32)
   for (const [name, picture] of replaced) {
     expect(frames[name].replaces).toBe('presented' in picture && picture.presented)
   }
@@ -209,6 +211,10 @@ test('each M4A.0 picture names its status, recording unit and replaced picture',
   expect(pictures.filter(([, picture]) => picture.unit === 'M4A.0c')).toHaveLength(32)
   expect(pictures.filter(([, picture]) => picture.unit === 'M4A.0d')).toHaveLength(2)
   expect(pictures.filter(([, picture]) => picture.unit === 'M4A.0h')).toHaveLength(7)
+  const changed = pictures.filter(([, picture]) => picture.unit === 'M4A.0m').map(([name]) => name)
+  expect(changed.toSorted()).toEqual(
+    ['webgl2/vintage', 'webgpu/modern', 'webgpu/vintage'].flatMap((look) => [look + '/high', look + '/ultra']),
+  )
   for (const [name, picture] of pictures) {
     expect(picture.status, name).toBe('provisional')
     expect(picture.unit, name).toMatch(/^M4A\.0[a-z]\d*$/)

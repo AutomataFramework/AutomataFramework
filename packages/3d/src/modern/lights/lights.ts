@@ -19,7 +19,6 @@ import type { PassSettings } from '../../appearance/types.ts'
 export function lights3D(passes: PassSettings, settings: Partial<ModernSettings>) {
   const caps = {
     ...passes,
-    contactShadows: true,
     atlases: Math.ceil(passes.localShadows / 4),
     cascades: Math.min(
       passes.shadowCascades,

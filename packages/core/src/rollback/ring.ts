@@ -1,6 +1,7 @@
 import type { Inputs, PlayerInput } from '../runtime/game.ts'
 import type { Memento } from '../replay/memento.ts'
 import { inputDelayTicks, mementoCount } from './numbers.ts'
+import { cloneSnapshot } from '../replay/clone.ts'
 
 /** Carries player input for a rollback step. */
 export type RollbackInput = { place: number; from: number; list: PlayerInput[]; at: number }
@@ -95,7 +96,7 @@ export function createRing<GameState>(initial: Memento<GameState>, places: numbe
   function inputsForStep(tick: number): Inputs {
     const { inputs, complete } = resolve(tick)
     // Predictions come from game state, and idle or away players can share the same input.
-    if (!complete || inputs.includes(idle) || inputs.includes(away)) return structuredClone(inputs)
+    if (!complete || inputs.includes(idle) || inputs.includes(away)) return cloneSnapshot(inputs)
     return inputs.map(actions)
   }
 

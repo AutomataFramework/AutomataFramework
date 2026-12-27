@@ -47,7 +47,7 @@ export async function measure(directory: string, timing: boolean) {
       for (const tier of ['low', 'medium', 'high', 'ultra']) {
         const quality = tier === 'low' ? 1 : tier === 'medium' ? 2 : 3
         const key = [webgl ? 'webgl2' : 'webgpu', look, tier].join('/')
-        const ultra = tier === 'ultra' && !webgl && look === 'modern'
+        const ultra = tier === 'ultra' && (look === 'vintage' || (!webgl && look === 'modern'))
         // oxlint-disable-next-line no-await-in-loop -- each tier is activated on the same stage.
         const { frame } = await page.evaluate(play, { name, timing, quality, ultra, look } satisfies Run)
         if (frame?.renderer !== (webgl ? 'webgl2' : 'webgpu')) throw Error('Unexpected renderer for ' + key)

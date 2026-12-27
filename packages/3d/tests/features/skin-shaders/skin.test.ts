@@ -9,6 +9,6 @@ for (const source of [plainMesh, plainSplat])
     expect(boneRows.length! * 16).toBe(6144)
     const vectors = source.inputs
       .filter((value) => value !== boneRows)
-      .reduce((total, value) => total + (value.type === 'mat4' ? 4 : 1) * (value.length ?? 1), 0)
+      .reduce((total, value) => total + (value.type === 'mat4' ? 4 : 1) * Number(value.length ?? 1), 0)
     expect(vectors).toBeLessThanOrEqual(256)
   })

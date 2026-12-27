@@ -83,7 +83,7 @@ export function vintageInspection<State>(
       const image = { width, height, pixels }
       if (!background) return image
       const owners = Array.from({ length: 65536 }, (_, id) => (id === subject ? 'figure' : id ? 'owner-' + id : 'sky'))
-      const points = settings.pointLights?.filter((light) => light.strength > 0 && light.radius > 0) ?? []
+      const points = settings.pointLights?.filter((light) => light.power.retro > 0 && light.range > 0) ?? []
       const lights = Math.min(32, points.length) + Number((settings.sun?.strength ?? 0.43) > 0)
       const { near, far } = camera
       const linear = Uint8Array.from(depth, (d) => Math.round((255 * near * d) / (far - d * (far - near))))

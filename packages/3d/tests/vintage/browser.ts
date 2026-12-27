@@ -1,3 +1,4 @@
+import { lantern } from '../../src/vintage.ts'
 import { recordPageExtensions } from '../../../../tests/lib/three-extensions.ts'
 import { fixtureStage } from '../lib/stage.ts'
 import { vintageLook, type VintageControls } from '../../src/vintage.ts'
@@ -92,15 +93,10 @@ async function setup(
     pointLights:
       variant === 'dusk'
         ? [
-            { position3D: at(4, 1.76, 0.73), colour: [1, 0.5, 0.18], radius: 2.05, strength: 0.48 },
+            lantern(at(4, 1.76, 0.73), 'none', 480, 2.05, [1, 0.5, 0.18]),
             // Warm front fill keeps both faces readable against the backlit doorway.
-            { position3D: at(3.94, 1.82, 2.78), colour: [1, 0.8, 0.54], radius: 2.95, strength: 0.86 },
-            ...[1.91, 6.09].map((x) => ({
-              position3D: at(x, 1.1, 0.84),
-              colour: [1, 0.48, 0.16] as const,
-              radius: 2,
-              strength: 0.52,
-            })),
+            lantern(at(3.94, 1.82, 2.78), 'none', 860, 2.95, [1, 0.8, 0.54]),
+            ...[1.91, 6.09].map((x) => lantern(at(x, 1.1, 0.84), 'none', 520, 2, [1, 0.48, 0.16])),
           ]
         : [],
   })

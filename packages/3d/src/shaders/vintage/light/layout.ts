@@ -1,3 +1,4 @@
+import { lampRows } from '../../shared/lamps.ts'
 import { contactLimit, contactRows, floatsPerRow, uniformRow } from '../../shared/layout.ts'
 
 export const atmosphereRows = {
@@ -13,14 +14,15 @@ export const atmosphereOffset = {
 
 export const environmentHeader = uniformRow(1)
 export const vintagePointLimit = 32
-export const vintagePointRows = 3
-export const coneRow = 2
-export const pointStride = vintagePointRows * floatsPerRow
+export const pointStride = lampRows * floatsPerRow
+const lampEnd = vintagePointLimit * lampRows
+const sunMatrixRows = 4
+const contacts = uniformRow(lampEnd + sunMatrixRows + 2)
 export const vintageLightRows = {
-  sunProjection: uniformRow(vintagePointLimit * vintagePointRows),
-  sunDirectionStrength: uniformRow(100),
-  sunTintAmbient: uniformRow(101),
-  contacts: uniformRow(102),
-  firstStrength: uniformRow(103),
+  sunProjection: uniformRow(lampEnd),
+  sunDirectionStrength: uniformRow(lampEnd + sunMatrixRows),
+  sunTintAmbient: uniformRow(lampEnd + sunMatrixRows + 1),
+  contacts,
+  firstStrength: uniformRow(contacts.index + 1),
 } as const
 export const vintageLightLength = vintageLightRows.contacts.index + contactLimit * contactRows

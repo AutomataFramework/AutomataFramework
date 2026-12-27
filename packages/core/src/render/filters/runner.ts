@@ -2,7 +2,7 @@ import { NodeMaterial, QuadMesh } from 'three/webgpu'
 import { texture } from 'three/tsl'
 import type { Json } from '../../lib/json.ts'
 import type { FrameView } from '../../view/stage.ts'
-import { shaderInput } from '../programs/program.ts'
+import { inputLength, shaderInput } from '../programs/program.ts'
 import type { GpuTexture, RenderOwner, ShaderNode } from '../contract/types.ts'
 import { reservedFilterNames, type FilterAccess, type FilterEntry, type ScreenFilter } from '../../view/filters.ts'
 
@@ -41,7 +41,8 @@ export function filterStep(
   },
 ) {
   const { shader } = filter
-  const bindings = new Map(shader.inputs.map((input) => [input.name, shaderInput(input)]))
+  const parameters = Object.fromEntries(shader.parameters.map((p) => [p.name, p.default]))
+  const bindings = new Map(shader.inputs.map((input) => [input.name, shaderInput(input, parameters)]))
   const features: string[] = []
   if (filter.name === 'grade') {
     const { sharpness, deband } = settings as import('../../colour/grade.ts').GradeSettings
@@ -52,7 +53,7 @@ export function filterStep(
     globals,
     choice: {
       features,
-      parameters: Object.fromEntries(shader.parameters.map((p) => [p.name, p.default])),
+      parameters,
     },
     input(name): ShaderNode {
       const binding = bindings.get(name)
@@ -64,14 +65,18 @@ export function filterStep(
     colour,
     history: bindings.has('previous'),
     update(image: GpuTexture, previous: GpuTexture | undefined, frame: FrameView, access: FilterAccess) {
+      const { width, height } = image.description
       const values = filter.uniforms(filter.safe?.(settings, access) ?? settings, frame)
       let offset = 0
-      for (const { name, type, length = 1 } of shader.inputs) {
+      for (const input of shader.inputs) {
+        const { name, type } = input
         const binding = bindings.get(name)!
         if (type === 'texture') binding.set(name === 'previous' ? (previous ?? image) : image)
-        else if (name === 'imageSize') binding.set([image.description.width, image.description.height])
+        else if (name === 'imageSize') binding.set([width, height])
         else {
-          const count = length * (type === 'f32' ? 1 : type === 'mat4' ? 16 : Number(type.at(-1)))
+          const count =
+            (inputLength(input.length, parameters) ?? 1) *
+            (type === 'f32' ? 1 : type === 'mat4' ? 16 : Number(type.at(-1)))
           binding.set(values.subarray(offset, offset + count))
           offset += count
         }

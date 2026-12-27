@@ -1,3 +1,4 @@
+import { contactStart } from '../../src/shaders/modern/frame/layout.ts'
 import { qualityPresets } from '../../src/scene.ts'
 import { films, suns } from './presets.ts'
 import { test, expect } from 'bun:test'
@@ -50,7 +51,7 @@ test('the camera and the two lamp classes follow the same five moods across tier
     const points = [lantern(origin, 'exterior', 400 * Math.PI, 5), lantern(origin, 'interior', 400 * Math.PI, 5)]
     const lights = lights3D(qualityPresets['low'], { points, film, sun: suns[name] })
     lights.update(origin)
-    gains.push([lights.data[88], lights.data[96]].map((x) => Number(x!.toFixed(2))))
+    gains.push([lights.data[91], lights.data[107]].map((x) => Number(x!.toFixed(2))))
     const frame = (hdr: boolean) =>
       cameraFrame3D({ film }, { ...qualityPresets.low, hdr }, 640, 360)(new Float32Array(16), origin).data
     expect(frame(true)[0]).toBe(frame(false)[0])
@@ -77,7 +78,7 @@ for (const tier of ['low', 'medium', 'high'] as const)
     const lights = lights3D(qualityPresets[tier], settings)
     expect(lights.caps.contactShadows).toBe(true)
     lights.update(origin)
-    const radius = (21 + 2 * lights.caps.lights) * 4 + 3
+    const radius = contactStart(lights.caps.lights) * 4 + 3
     expect(lights.data[radius]).toBeCloseTo(0.56)
     const mesh = calibrationBox(origin, 1, 'wood', 1)
     expect(sceneCommands3D([mesh], settings, white3D, tier === 'low')).toHaveLength(1)

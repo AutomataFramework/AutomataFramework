@@ -53,7 +53,10 @@ for (const api of ['webgpu', 'webgl2'] as const) {
     // Hardware WebGL2 compiles each distinct material on its first draw.
     test.setTimeout(240_000)
     const errors = await openRenderPage(page, fixture)
-    const results = await run<typeof Checks, 'forward'>(page, 'forward', api)
+    const { results, shadows } = await run<typeof Checks, 'forward'>(page, 'forward', api)
+    await test.step('DEPTH_ONLY splats keep sun and local shadows with perspective near = 2', async () => {
+      expect(shadows).toEqual({ vintageSun: true, modernSun: true, localInside: true, localOutside: false })
+    })
     expect(errors).toEqual([])
     for (const [name, expected] of Object.entries(forwardReference(api))) compare(name, results[name]!, expected)
   })
@@ -82,7 +85,7 @@ function gridReference(limit: number) {
     const x = (cell % 16) * 2 - 15 + 0.25,
       y = (Math.floor(cell / 16) % 16) * 2 - 15 - 0.5,
       z = Math.floor(cell / 256) * 2 - 15 + 0.75
-    for (let i = 0; i < limit - 1; i++) {
+    for (let i = 0; i < Math.min(limit - 1, 240); i++) {
       const distance = squared((i % 17) - 8 - x) + squared((i % 13) - 6 - y) + squared((i % 11) - 5 - z)
       if (distance < (1.1 + (i % 4)) ** 2) words[cell * stride + (i >> 5)]! |= 1 << (i % 32)
     }

@@ -284,11 +284,11 @@ test('light headers, cascades and indexed records use the same strides as the pa
     const i = indexAt(index)
     const point = vintage.pointLight(i)
     const start = index * pointStride
-    channels(point.positionRadius.x, start)
-    channels(point.colourStrength.x, start + 4)
+    channels(point.positionRange.x, start)
+    channels(point.colourScale.x, start + 4)
     channels(point.cone.x, start + 8)
-    channels(modern.pointPositionRange(i).x, pointOffset(index))
-    channels(modern.pointColourShadow(i).x, pointOffset(index) + 4)
+    channels(modern.pointLight(i).positionRange.x, pointOffset(index))
+    channels(modern.pointLight(i).colourScale.x, pointOffset(index) + 4)
     const contact = vintage.contact(i)
     const at = vintageLightRows.contacts.x + index * contactStride
     channels(contact.positionRadius.x, at)

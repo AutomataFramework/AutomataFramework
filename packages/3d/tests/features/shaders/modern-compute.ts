@@ -1,3 +1,4 @@
+import { lightLength, pointOffset, pointLimit } from '../../../src/shaders/modern/frame/layout.ts'
 import { createRenderGraph3D } from '../../../src/render-graph/execution/graph.ts'
 import { frame } from '../render-graph/frame.ts'
 import { withOwner } from '../../../../core/tests/lib/shader-fixture.ts'
@@ -8,13 +9,14 @@ import { grey, shades } from './modern-screen.ts'
 export const compute = () =>
   withOwner('webgpu', async (owner) => {
     const { renderer } = owner
-    const records = new Float32Array(565 * 4)
+    const records = new Float32Array(lightLength(pointLimit) * 4)
     records.set([0.25, -0.5, 0.75], 80)
     const grids = []
     for (const limit of [16, 64, 256]) {
-      const count = limit - 1
+      const count = Math.min(limit - 1, pointLimit)
       records[3] = count
-      for (let i = 0; i < count; i++) records.set([(i % 17) - 8, (i % 13) - 6, (i % 11) - 5, 1.1 + (i % 4)], 84 + 8 * i)
+      for (let i = 0; i < count; i++)
+        records.set([(i % 17) - 8, (i % 13) - 6, (i % 11) - 5, 1.1 + (i % 4)], pointOffset(i))
       const lamps = owner.buffer('lamps', 'storage', records, 4)
       const grid = owner.buffer('grid', 'storage', new Uint32Array(4096 * Math.ceil(limit / 32)).fill(0xffffffff))
       const graph = createRenderGraph3D(owner, [

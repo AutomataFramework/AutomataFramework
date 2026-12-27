@@ -1,3 +1,5 @@
+import { filteredCoverage } from '../../../src/shaders/splat/footprint.ts'
+import { shortestFirst } from '../../../src/shaders/plain/splat.ts'
 import { mat3, uvec4 } from 'three/tsl'
 import type { Node, UniformArrayNode } from 'three/webgpu'
 import { drawGraphScreen as drawScreen } from '../render-graph/reference.ts'
@@ -7,14 +9,14 @@ import { clipDepth } from '../../../src/shaders/shared/fade.ts'
 import { retroLight, studioLight } from '../../../src/shaders/shared/light.ts'
 import { skinMatrix } from '../../../src/shaders/shared/skin.ts'
 import {
-  shortestFirst,
   splatAxis,
-  splatCovers,
+  splatNearFade,
+  splatDepthRadius,
   splatEllipse,
   splatInView,
   splatNormal,
   splatSlope,
-} from '../../../src/shaders/shared/splat.ts'
+} from '../../../src/shaders/splat/splat.ts'
 import { automataLook } from '../../../src/shaders/plain/automata.ts'
 import { plainLook } from '../../../src/shaders/plain/look.ts'
 import { automata56 } from '../../../src/shaders/plain/palette.ts'
@@ -31,11 +33,19 @@ export const functions = (api: Api) =>
       retroLight(given(0).xyz, given(1), given(2).xy),
       studioLight(given(0).xyz),
     ]),
-    ellipses: await evaluate(owner, 'ellipse', ellipses.cases, 6, (given) => {
+    ellipses: await evaluate(owner, 'ellipse', ellipses.cases, 8, (given) => {
       const slope = (index: number) => splatSlope(given(index), given(0)).toVar()
       const slopes = [slope(1), slope(2), slope(3)] as const
       const ellipse = splatEllipse(...slopes, given(0).w, given(4).xy).toVar()
-      return [splatInView(given(0)).select(1, 0), slopes[0].x, slopes[0].y, ...parts(ellipse)]
+      const fade = splatNearFade(given(0), splatDepthRadius(given(1), given(2), given(3)), given(4).z, false)
+      return [
+        splatInView(given(0), fade).select(1, 0),
+        slopes[0].x,
+        slopes[0].y,
+        ...parts(ellipse.xyz),
+        ellipse.w,
+        fade,
+      ]
     }),
     axes: await evaluate(owner, 'axes', axes.cases, 12, (given) => {
       const all = [given(0).xyz, given(1).xyz, given(2).xyz] as const
@@ -43,9 +53,7 @@ export const functions = (api: Api) =>
       const normal = splatNormal(all, [given(3).xy, given(3).zw], mat3(1, 0, 0, 0, 1, 0, 0, 0, 1)).toVar()
       return [...[0, 1, 2].flatMap((index) => parts(splatAxis(sorted, index))), ...parts(normal)]
     }),
-    covers: await evaluate(owner, 'covers', covers.cases, 1, (given) => [
-      splatCovers(given(0).x, given(0).yz).select(1, 0),
-    ]),
+    covers: await evaluate(owner, 'covers', covers.cases, 1, (given) => [filteredCoverage(given(0).yz, given(0).x)]),
     depths: await evaluate(owner, 'depth', depths.cases, 1, (given) => [clipDepth(given(0))]),
     skins: await evaluate(
       owner,

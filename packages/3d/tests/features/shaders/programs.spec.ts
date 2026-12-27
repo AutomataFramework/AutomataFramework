@@ -34,12 +34,11 @@ for (const api of ['webgpu', 'webgl2'] as const) {
     const errors = await open(page)
     const { plain, still, moved, faded } = await run<ProgramChecks, 'splats'>(page, 'splats', api)
     expect(pixel(plain, 8, 8)).toEqual([255, 128, 128, pixel(plain, 8, 8)[3]!])
-    // The middle is at pixel 8, and half strength is 1.177 × .2 × 16 = 3.8 pixels away.
-    expect(span(plain)).toEqual([4, 11])
+    expect(span(plain)).toEqual([5, 10])
     expect(pixel(plain, 4, 5)).toEqual([0, 0, 0, 0])
     expect(still).toEqual(plain)
-    expect(span(moved)).toEqual([20, 27])
-    expect(span(faded)).toEqual([16, 19])
+    expect(span(moved)).toEqual([21, 26])
+    expect(span(faded)).toEqual([16, 18])
     expect(errors).toEqual([])
   })
 

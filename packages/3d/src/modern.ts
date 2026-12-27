@@ -1,3 +1,4 @@
+export { lantern } from './light/lamps.ts'
 import { qualityPresets } from './appearance/passes.ts'
 import { lookPresets } from './look/appearance-settings.ts'
 export * from './modern/frame/graph.ts'
@@ -8,7 +9,6 @@ export {
   modernMaterials,
   modernMaterial,
   surfaceData,
-  lantern,
   contactPool,
   type ModernSettings,
   type Material,

@@ -1,5 +1,5 @@
 import { environmentHeader } from './layout.ts'
-import { wedge } from '../../shared/footprint.ts'
+import { wedge } from '../../splat/footprint.ts'
 import { Break, Fn, If, Loop, element, float, int, ivec2, mix, vec2, bool } from 'three/tsl'
 import type { Node } from 'three/webgpu'
 import type { Pair, Records, Row, Scalar, Triple } from './inputs.ts'

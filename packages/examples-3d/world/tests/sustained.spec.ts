@@ -151,12 +151,16 @@ for (const [profile, width, height, deviceScaleFactor, graphics = 'low'] of prof
     for (const game of ['world', 'figure'] as const)
       test('sustained play in ' + game, async ({ page }, info) => {
         // Finish the initial mesh-to-splat change before measuring either Vintage graph.
+        const webgl = info.project.name === 'webkit-webgl2'
+        if (webgl) await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
         const errors = await open(page, game, 'look=plain', graphics)
         await interact(page, game)
         const samples = []
         for (const look of ['vintage', 'modern', 'plain', 'vintage', 'modern']) {
           // oxlint-disable-next-line no-await-in-loop -- each switch replaces the previous graph
           const result = await page.evaluate(play, look)
+          if (webgl) expect(result.api).toBe('webgl2')
+          if (info.project.name === 'webkit-3d') expect(result.api).toBe('webgpu')
           expect(result.look).toBe(look)
           expect(result.quality).toBe(graphics === 'low' ? 1 : 2)
           if (graphics === 'medium' && look === 'modern' && result.api === 'webgl2')

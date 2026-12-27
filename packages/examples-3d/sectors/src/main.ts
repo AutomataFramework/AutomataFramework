@@ -64,7 +64,7 @@ async function start() {
       sectors,
       contactPools,
       sun: { sunKey: atmosphere, direction3D: at(-1, 0.79, 0.61), colour: [1, 0.9, 0.71], strength, shadowRadius: 7 },
-      pointLights: lamps.map((position3D) => ({ position3D, strength: lamp, radius: 5, colour: [1, 0.61, 0.24] })),
+      pointLights: lamps.map((position3D) => lantern(position3D, 'none', lamp * 1000, 5)),
     }
   }
   function status() {

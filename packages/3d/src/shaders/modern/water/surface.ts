@@ -22,7 +22,7 @@ import type { ShaderContext, ShaderSource } from '@automataframework/core/render
 import type { Pair, Triple, Scalar } from '../../shared/records.ts'
 import { filmInput, frame, heightFog, imageAt, pictures, pixelAt, sizeOf, worldPosition } from '../frame/frame.ts'
 import { parallelEye } from '../../shared/view-position.ts'
-import { shadowData, shadowInputs } from '../shadow/filter.ts'
+import { lightLimit, shadowData, shadowInputs } from '../shadow/filter.ts'
 import { displacement, waterLight } from './waves.ts'
 
 function intersection(context: ShaderContext, draw: (colour: Triple) => void) {
@@ -105,7 +105,7 @@ function shadeWater(context: ShaderContext, hit: Hit) {
 export const modernWater: ShaderSource = {
   name: 'modern clear and water',
   features: ['ORTHOGRAPHIC', 'CAUSTICS'],
-  parameters: [{ name: 'waves', type: 'u32', default: 4 }],
+  parameters: [...lightLimit, { name: 'waves', type: 'u32', default: 4 }],
   inputs: [filmInput, ...shadowInputs, ...pictures('image'), { name: 'depth', type: 'depth' }],
   build: (context) => ({
     colour: Fn(() => {

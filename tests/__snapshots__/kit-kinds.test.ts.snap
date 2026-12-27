@@ -5028,32 +5028,6 @@ exports[`prefab3D editor schema 1`] = `
                           "unit": "metre",
                         },
                       },
-                      "retro": {
-                        "additionalProperties": false,
-                        "properties": {
-                          "radius": {
-                            "exclusiveMinimum": 0,
-                            "type": "number",
-                            "x-automata": {
-                              "label": "Radius",
-                              "unit": "metre",
-                            },
-                          },
-                          "strength": {
-                            "minimum": 0,
-                            "type": "number",
-                            "x-automata": {
-                              "label": "Strength",
-                              "unitless": "Retro light gain",
-                            },
-                          },
-                        },
-                        "required": [
-                          "strength",
-                          "radius",
-                        ],
-                        "type": "object",
-                      },
                       "shadow": {
                         "type": "boolean",
                         "x-automata": {
@@ -5258,32 +5232,6 @@ exports[`prefab3D editor schema 1`] = `
                           "unit": "metre",
                         },
                       },
-                      "retro": {
-                        "additionalProperties": false,
-                        "properties": {
-                          "radius": {
-                            "exclusiveMinimum": 0,
-                            "type": "number",
-                            "x-automata": {
-                              "label": "Radius",
-                              "unit": "metre",
-                            },
-                          },
-                          "strength": {
-                            "minimum": 0,
-                            "type": "number",
-                            "x-automata": {
-                              "label": "Strength",
-                              "unitless": "Retro light gain",
-                            },
-                          },
-                        },
-                        "required": [
-                          "strength",
-                          "radius",
-                        ],
-                        "type": "object",
-                      },
                       "shadow": {
                         "type": "boolean",
                         "x-automata": {
@@ -5461,32 +5409,6 @@ exports[`prefab3D editor schema 1`] = `
                           "label": "Range",
                           "unit": "metre",
                         },
-                      },
-                      "retro": {
-                        "additionalProperties": false,
-                        "properties": {
-                          "radius": {
-                            "exclusiveMinimum": 0,
-                            "type": "number",
-                            "x-automata": {
-                              "label": "Radius",
-                              "unit": "metre",
-                            },
-                          },
-                          "strength": {
-                            "minimum": 0,
-                            "type": "number",
-                            "x-automata": {
-                              "label": "Strength",
-                              "unitless": "Retro light gain",
-                            },
-                          },
-                        },
-                        "required": [
-                          "strength",
-                          "radius",
-                        ],
-                        "type": "object",
                       },
                       "shadow": {
                         "type": "boolean",
@@ -5675,23 +5597,6 @@ exports[`prefab3D editor schema 1`] = `
                           "label": "Illuminance",
                           "unit": "lux",
                         },
-                      },
-                      "retro": {
-                        "additionalProperties": false,
-                        "properties": {
-                          "strength": {
-                            "minimum": 0,
-                            "type": "number",
-                            "x-automata": {
-                              "label": "Strength",
-                              "unitless": "Retro light gain",
-                            },
-                          },
-                        },
-                        "required": [
-                          "strength",
-                        ],
-                        "type": "object",
                       },
                       "shadow": {
                         "type": "boolean",
@@ -8872,28 +8777,6 @@ exports[`prefab3D editor schema 1`] = `
                                 "unit": "metre",
                               },
                             },
-                            "retro": {
-                              "additionalProperties": false,
-                              "properties": {
-                                "radius": {
-                                  "exclusiveMinimum": 0,
-                                  "type": "number",
-                                  "x-automata": {
-                                    "label": "Radius",
-                                    "unit": "metre",
-                                  },
-                                },
-                                "strength": {
-                                  "minimum": 0,
-                                  "type": "number",
-                                  "x-automata": {
-                                    "label": "Strength",
-                                    "unitless": "Retro light gain",
-                                  },
-                                },
-                              },
-                              "type": "object",
-                            },
                             "shadow": {
                               "type": "boolean",
                               "x-automata": {
@@ -9072,28 +8955,6 @@ exports[`prefab3D editor schema 1`] = `
                                 "unit": "metre",
                               },
                             },
-                            "retro": {
-                              "additionalProperties": false,
-                              "properties": {
-                                "radius": {
-                                  "exclusiveMinimum": 0,
-                                  "type": "number",
-                                  "x-automata": {
-                                    "label": "Radius",
-                                    "unit": "metre",
-                                  },
-                                },
-                                "strength": {
-                                  "minimum": 0,
-                                  "type": "number",
-                                  "x-automata": {
-                                    "label": "Strength",
-                                    "unitless": "Retro light gain",
-                                  },
-                                },
-                              },
-                              "type": "object",
-                            },
                             "shadow": {
                               "type": "boolean",
                               "x-automata": {
@@ -9247,28 +9108,6 @@ exports[`prefab3D editor schema 1`] = `
                                 "label": "Range",
                                 "unit": "metre",
                               },
-                            },
-                            "retro": {
-                              "additionalProperties": false,
-                              "properties": {
-                                "radius": {
-                                  "exclusiveMinimum": 0,
-                                  "type": "number",
-                                  "x-automata": {
-                                    "label": "Radius",
-                                    "unit": "metre",
-                                  },
-                                },
-                                "strength": {
-                                  "minimum": 0,
-                                  "type": "number",
-                                  "x-automata": {
-                                    "label": "Strength",
-                                    "unitless": "Retro light gain",
-                                  },
-                                },
-                              },
-                              "type": "object",
                             },
                             "shadow": {
                               "type": "boolean",
@@ -9434,20 +9273,6 @@ exports[`prefab3D editor schema 1`] = `
                                 "label": "Illuminance",
                                 "unit": "lux",
                               },
-                            },
-                            "retro": {
-                              "additionalProperties": false,
-                              "properties": {
-                                "strength": {
-                                  "minimum": 0,
-                                  "type": "number",
-                                  "x-automata": {
-                                    "label": "Strength",
-                                    "unitless": "Retro light gain",
-                                  },
-                                },
-                              },
-                              "type": "object",
                             },
                             "shadow": {
                               "type": "boolean",

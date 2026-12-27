@@ -3,24 +3,24 @@ import { readFileSync } from 'node:fs'
 import { tracked } from './lib/tracked-files.ts'
 import { surfaceMaterials } from '../packages/3d/src/built-scene/material.ts'
 
-const shims = ['Light.retro', 'Material.physical', 'Material.retro']
+const shims = ['Material.physical', 'Material.retro']
 function declarations(text: string) {
   const found: string[] = []
   for (const match of text.matchAll(/@deprecated\b[\s\S]*?\*\/\s*(?:readonly\s+)?(\w+)/g)) {
     const owner = [...text.slice(0, match.index).matchAll(/\b(?:type|interface)\s+(\w+)/g)].at(-1)?.[1]
-    found.push((owner === 'LightValue' ? 'Light' : owner) + '.' + match[1])
+    found.push(owner + '.' + match[1])
   }
   return found
 }
 function guard(names: string[]) {
   if (JSON.stringify(names.toSorted()) !== JSON.stringify(shims)) throw Error('Unexpected shims ' + names.join(', '))
 }
-test('only three approved picture shims exist and a fourth fails the gate', () => {
+test('only two approved picture shims exist and a third fails the gate', () => {
   const files = new Bun.Glob('packages/*/src/**/*.ts').scanSync('.')
   const actual = [...files].flatMap((file) => declarations(readFileSync(file, 'utf8')))
   guard(actual)
-  const fourth = declarations('type Light = { /** @deprecated */ fourth?: {gain:number} }')
-  expect(() => guard([...actual, ...fourth])).toThrow('fourth')
+  const third = declarations('type Light = { /** @deprecated */ third?: {gain:number} }')
+  expect(() => guard([...actual, ...third])).toThrow('third')
 })
 
 const allowed = new Set([

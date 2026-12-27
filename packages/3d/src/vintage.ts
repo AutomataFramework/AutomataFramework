@@ -1,3 +1,4 @@
+export { lantern } from './light/lamps.ts'
 import { lookPresets } from './look/appearance-settings.ts'
 export {
   nativeGrid,

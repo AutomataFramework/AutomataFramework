@@ -1,3 +1,4 @@
+import { lantern, lampPower } from '../../src/light/lamps.ts'
 import { qualityPresets } from '../../src/scene.ts'
 import { films, suns } from './presets.ts'
 import { test, expect } from 'bun:test'
@@ -11,18 +12,18 @@ import { cascade3D, pointView3D } from '../../src/modern/lights/matrices.ts'
 import type { Command3D } from '../../src/modern/pbr/vertices.ts'
 const environment = skyCubes3D({})
 const origin = { x: 0, y: 0, z: 0 }
-const point = { position3D: origin, range: 2, lumens: 400, colour: [1, 0.5, 0.2], shadow: true }
+const point = { ...lantern(origin, 'none', 400, 2, [1, 0.5, 0.2]), shadow: true }
 test('RST-54 forward and clustered limits, cascade splits and local shadow slots', () => {
   const points = Array.from({ length: 260 }, () => ({ ...point }))
   for (const [index, tier] of (['low', 'medium', 'high', 'ultra'] as const).entries()) {
     const { data, slots, splits, update, caps } = lights3D(qualityPresets[tier], { points })
-    expect(data[3]).toBe([4, 16, 64, 256][index]!)
+    expect(data[3]).toBe([4, 16, 64, 240][index]!)
     expect(slots.length).toBe([0, 0, 4, 8][index]!)
     expect(Math.ceil(slots.length / 4)).toBe(caps.atlases)
     expect(splits).toEqual([[16], [8, 16], [8, 16, 32], [8, 16, 32, 64]][index]!)
     expect(update(origin)).toHaveLength(index + 1)
-    expect(data[91]).toBe(index < 2 ? -1 : 0)
-    expect(data[91 + slots.length * 8]).toBe(-1)
+    expect(data[96]).toBe(index < 2 ? 0 : 1)
+    expect(data[96 + slots.length * 16]).toBe(0)
   }
 })
 test('sun projection is stable through subtexel motion and advances by a texel', () => {
@@ -117,11 +118,11 @@ test('replacing live point lights reassigns shadow slots and removes stale light
   const settings = { points: [point] }
   const lights = lights3D(qualityPresets['high'], settings)
   lights.update(origin)
-  const next = { ...point, lumens: 1200 }
+  const next = { ...point, power: lampPower(1200) }
   settings.points = [{ ...point, shadow: false }, next]
   lights.update(origin)
   expect(lights.slots).toEqual([next])
-  expect([lights.data[3], lights.data[15], lights.data[91], lights.data[99]]).toEqual([2, 1, -1, 0])
+  expect([lights.data[3], lights.data[15], lights.data[96], lights.data[112]]).toEqual([2, 1, 0, 1])
   settings.points = []
   lights.update(origin)
   expect([lights.data[3], lights.data[15]]).toEqual([0, 0])
@@ -178,7 +179,7 @@ test('Modern packs contacts after the active light slots at every level', () => 
   for (const passes of Object.values(qualityPresets)) {
     pool.strength = 0.75
     const lighting = lights3D(passes, { contactPools: [pool] })
-    const offset = (21 + 2 * passes.lights) * 4
+    const offset = (21 + 4 * Math.min(240, passes.lights)) * 4
     lighting.update(pool.position3D)
     expect(Array.from(lighting.data.subarray(offset, offset + 5))).toEqual([2, 1, 3, 0.5, 0.75])
     pool.strength = 0

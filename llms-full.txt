@@ -194,6 +194,10 @@ yard and check that the first trip is shorter. The scene supplies positions, the
 and the renderer reads those positions. To change the pace of all three trips, change the player’s
 speed in `src/things.ts` instead.
 
+The starter uses Nano Stores to track the player and coin.
+In `src/things.ts`, `sharedDeepMap` defines the `yard` store. Read the player's current speed
+with `simulation.shared(yard).get().player.speed` during a tick.
+
 [Reproduce](../guides.md#reproduce-a-picture) state [`first-2d`](states.json) from [`starter`](../../packages/create-automata/template/src/main.ts)
 with `automata shot --tick 0 --size computer --file first-2d.png`.
 

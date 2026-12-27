@@ -27,11 +27,17 @@ export const docs = {
     } else {
       if (!query) return fail([{ file: '', line: 0, message: 'Missing query.', fix: 'Supply words to find.' }])
       const words = query.toLowerCase().split(/\s+/)
+      const containsAll = (text: string) => {
+        const lower = text.toLowerCase()
+        return words.every((word) => lower.includes(word))
+      }
       const matches = pages.flatMap((page) => {
-        const line = [page, ...read(page).split('\n')].find((text) =>
-          words.every((word) => text.toLowerCase().includes(word)),
-        )
-        return line ? [page + ' — ' + line.trim().slice(0, 180)] : []
+        const content = read(page)
+        if (!containsAll(page + '\n' + content)) return []
+        const lines = content.split('\n')
+        const line =
+          lines.find(containsAll) ?? lines.find((text) => words.some((word) => text.toLowerCase().includes(word)))
+        return [page + ' — ' + (line ?? page).trim().slice(0, 180)]
       })
       io.say(matches.join('\n') || 'No matching pages.')
     }

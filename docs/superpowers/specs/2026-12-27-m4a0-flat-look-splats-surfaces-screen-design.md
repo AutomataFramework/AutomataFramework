@@ -110,7 +110,7 @@ Spec A sections 8.6 (rule 4) and 10.5 allow one change of bake encoding after Ga
 
 The reader and the writer change in the same unit, because a game that loads a lightmap written with a new filter through the old reader fails to open its look. `atlas.ts` is not a bake encoder and moves no digest by itself.
 
-No other unit of M4A.0 may move a digest of `tests/characterization/digests.snap` (*measured*: 247 entries). The splat levels of section 5.5 are built when a figure loads and are never baked (`D4`, locked), so they move none. The stock texture files of section 6.2 are committed source files and are not outputs of a bake. A unit that finds it must move a digest stops and asks. After M4A.0p merges, Spec A's rule holds again: no later unit changes a bake encoding without a new owner decision. Filling the two splat fields in M4A.1f changes what is sampled, not the encoding.
+No other unit of M4A.0 may move a digest of `tests/characterization/digests.snap` (*measured*: 247 entries). The splat levels of section 5.5 are built when a figure loads and are never baked (`D4`, locked), so they move none. The stock texture files of section 6.2 are committed source files and are not outputs of a bake. A unit that finds it must move a digest stops and asks. After M4A.0p merges, Spec A's rule holds again: no later unit changes a bake encoding without a new owner decision. Filling the two splat fields in M4A.1f and M4A.1aa changes what is sampled, not the encoding.
 
 ### 1.5 The contract with `RL-5`
 

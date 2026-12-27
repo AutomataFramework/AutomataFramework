@@ -1,6 +1,6 @@
 # M4A.1 and M4A.4: characters, clips from datasets, the cloth extension, public figure seams, the photo camera and the headless compass
 
-Status: **Revision 2**, for a delta check by the plan audit. It resolves the 20 findings of the audit of Revision 1 and locks D1 to D16. Finding 8 is resolved in the form that M4A.0 Revision 2 allows and not as the audit wrote it (section 14). Base: `origin/main` at `148a04d9eb193238f3d89bd6b4ad0d0c28ac805a`.
+Status: **Revision 2**, audited. It resolves the 20 findings of the audit of Revision 1 and locks D1 to D16. Finding 8 is resolved in the form that M4A.0 Revision 2 allows and not as the audit wrote it (section 14). Base: `origin/main` at `148a04d9eb193238f3d89bd6b4ad0d0c28ac805a`.
 Parent specs: Spec A (`docs/superpowers/specs/2026-12-22-framework-architectural-refactor-design.md`, sections 8.6, 9.5, 10.5, 10.6, 12.4, 12.8, 12.9, decisions A24 and A25) and M4A.0 (`docs/superpowers/specs/2026-12-27-m4a0-flat-look-splats-surfaces-screen-design.md`, sections 1.3, 1.4, 3.6, 7.6 and 10.5), which was finalized alongside this revision and which this spec was read against afterwards.
 
 Every fact is labelled. *Measured* was read in a file at the base commit, in a paused pull request, or run against the public registry on 2026-12-27. *Inferred* follows from measured code but was not run. *Planned* is a design choice of this spec that its unit must prove. For Revision 2 every line count was measured again by running `bun scripts/check-line-budgets.ts` in a copy of the base commit (`git archive 148a04d9`), and each code claim of the audit was read there before it was taken.
@@ -1229,14 +1229,14 @@ Revision 1 asked these of the owner. Each is now locked with the answer that the
 
 ## 14. Alignment with the M4A.0 draft
 
-M4A.1 and M4A.4 stand on M4A.0. The audit of Revision 1 named four places where the two drafts had to say the same. M4A.0 reached its Revision 2 while this revision was written, and this spec does not edit that file. The table says where each place stands now (*measured* in `docs/superpowers/specs/2026-12-27-m4a0-flat-look-splats-surfaces-screen-design.md`, Revision 2, 2026-12-27).
+The Revision 1 audit identified four points where M4A.1 and M4A.4 must agree with M4A.0. Section 1.4 of M4A.0 now names both units that fill the splat fields. The table compares the two specs (*measured* in `docs/superpowers/specs/2026-12-27-m4a0-flat-look-splats-surfaces-screen-design.md`, Revision 2, 2026-12-27).
 
 | # | Place in the M4A.0 draft | What it says now | This spec | State |
 | --- | --- | --- | --- | --- |
 | 1 | Section 3.8, the row `auditAnatomy` of the trims | "Leaves `index.ts`. It stays in `anatomy/audit.ts` for its tests. M4A.1 does not touch it: the bake gate of Spec A section 12.9 is `findLayerLeaks`." | Section 13.21 | Agrees |
 | 2 | Unit M4A.0j, its checks | "V8 through Node, JavaScriptCore through Bun, then a WebKit page" | Sections 6.1, 10.1 and 13.15 | Agrees |
 | 3 | Section 7.6, the order of `late-cards` | `sortingLayer`, then the owner from far to near, then `order` within one owner. A draw with no owner is its own owner. | Section 4.2 and unit m | Agrees |
-| 4a | Section 1.4 and unit M4A.0p, the splat fields | Two optional fields, `_ATLAS_UV` (`VEC2`, float) and `_COVERED` (`SCALAR`, unsigned byte, 0 for none), written only when the baker hands them over. "M4A.1f fills them." | Sections 8.3 and 8.4, D10. Unit f hands over `_ATLAS_UV`. Unit aa hands over `_COVERED`, where the M4A.0 draft names f alone. | Agrees, but for which unit fills `_COVERED`. One word of M4A.0 section 1.4: "M4A.1f and M4A.1aa fill them." |
+| 4a | Section 1.4 and unit M4A.0p, the splat fields | Two optional fields, `_ATLAS_UV` (`VEC2`, float) and `_COVERED` (`SCALAR`, unsigned byte, 0 for none), written only when the baker hands them over. "M4A.1f and M4A.1aa fill them." | Sections 8.3 and 8.4, D10. Unit f hands over `_ATLAS_UV`. Unit aa hands over `_COVERED`. | Agrees |
 | 4b | Section 3.6, the place of `colourMatrix` | `sceneFilterOrder` is dropped. A list keeps its order. "The photo camera of M4A.4d appends one `colourMatrix` entry, a scene filter, at the end of the look's list." | Section 9.3 follows it. | Agrees. The place that the audit of Revision 1 asked for is superseded. |
 
 **Why 4b differs from the audit of Revision 1.** The audit of Revision 1 of this spec asked for `sceneFilterOrder = ['grade', 'colourMatrix', 'pixel', 'paletteSnap']`. The audit of the M4A.0 draft found that a fixed order of scene filters reorders the lists of looks that exist, and its Revision 2 dropped the constant. The two cannot both hold. This spec follows the parent, for three reasons:

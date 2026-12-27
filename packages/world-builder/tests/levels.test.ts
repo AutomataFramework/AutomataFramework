@@ -4,8 +4,8 @@ import { expect, test } from 'bun:test'
 import { readGlb } from '@automataframework/3d/scene'
 import { bounds } from '@automataframework/3d/bake'
 import { quayCrate } from '../../../scripts/quay-crate.ts'
-import { simplify, triangles } from '../src/asset-shape/levels.ts'
-import { limits, measure, totals } from '../src/asset-shape/budget.ts'
+import { simplify } from '../src/asset-shape/levels.ts'
+import { limits, measure, totals, triangles } from '../src/asset-shape/budget.ts'
 import { selectDetail, cardVertices3D } from '../../3d/src/built-scene/card.ts'
 function crate() {
   const model = readGlb('crate', quayCrate())
@@ -99,4 +99,10 @@ test('RST-94 the quay crate stays on meshes out to 100 metres', () => {
 })
 test('RST-94 wrapping a negative UV cannot sample past the last texel', () => {
   expect([-1e-17, -0.25, 0, 1, 1.25].map((value) => wrappedTexel(value, 128))).toEqual([127, 96, 0, 0, 32])
+})
+
+test('mesh levels retain the original joint and weight indices on bound primitives', () => {
+  const part = crate().meshes[0]!
+  const bound = { ...part, attributes: { ...part.attributes, JOINTS_0: 3, WEIGHTS_0: 4 } }
+  expect(simplify([bound], 400)[0]).toBe(bound)
 })

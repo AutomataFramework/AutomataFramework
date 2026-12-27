@@ -18,8 +18,8 @@ function checked<Value>(result: Result<Value>) {
 const hash = (data: Uint8Array | string) => createHash('sha256').update(data).digest('hex')
 type Primitive = { attributes: { POSITION: number } }
 const fingerprints = {
-  keeper: '5a3ddb9f97745d4b559c9f5c2a0ef78a405b8f65a5538fcb86305073e483c121',
-  watchman: '8c3f011601b9babeeb435aa77581a5b19ffac536a331bbef4993b64cc745d9b9',
+  keeper: '9335490181ffcde27c4c8501aaa3bc6b6726d3f8d20a80726a21fc0d70af7196',
+  watchman: 'e0250c64aabff5f2404fb451da91d70cef1567c1fb8c7fb6cc91b2ae32fa6639',
 }
 /** Fixed since format 2, so a figure made from an older recipe stays valid. */
 const recipeHashes = new Map([

@@ -8,7 +8,19 @@
 - Vintage sharpening ignores unused pixels outside the active grid. Custom shaders can pass a `clampUV` function to `sharpen` to limit each sample.
 - Rename custom filters called `pixel`. The name is reserved and entries with that name draw nothing.
 
-<!-- Public API: b5b246977400c115f2576b306161d1d8d08d0e03371ade05125d35e377ffcbc0 -->
+<!-- Public API: cbdfb340f7be8e10a4fb95a3a56b6296af8bfdf9c75da86ce2d1013e82051780 -->
+
+### M4A.1c - Picture tools for web pages
+
+- Import `@automataframework/world-builder/pictures` to read palette data, convert colours, paint UV gutters and write PNGs in a page. Use `loadPalette3D` from the package root to read a local file in Node.
+
+<!-- Public API: a3c39e8134a8993c32fef5945fcadd60419c7c666bf218e502c61238dd9c3b9e -->
+
+### M4A.0p - Smaller baked assets
+
+- The world builder compresses PNG rows and simplifies meshes with meshoptimizer. Both lightmap readers preserve the original RGBM pixels across all five PNG row filters.
+
+<!-- Public API: 75ea9dff647700d42a9f202a64442b2db60f57a08b943d9ec0265eeddb8d2459 -->
 
 ### M4A.4b - Headless compass
 
@@ -31,6 +43,10 @@
 - Size a shader array from a numeric program parameter with `ShaderInput.length`. The length is `base + each * min(value, most)`.
 
 <!-- Public API: 4793dbd8db94939cfc90ae0333f63a855712135cce9fa48ba1ab05c17b8f24fe -->
+
+### M4A.0h - Splat visibility at camera edges
+
+- Splats fade as they cross the near plane. Their projected size stays bounded at the edges of the view.
 
 ### M4A.4a - Camera facing without a renderer
 

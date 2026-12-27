@@ -65,7 +65,11 @@ function vault(x: number, y: number, below: boolean) {
   const across = (x % 160) - 80
   const height = y % 180
   const radius = Math.hypot(across, Math.min(0, height - 92))
-  if (height < 8) return height === 0 ? night : height === 1 ? stone[2] : iron
+  if (height < 8) {
+    if (height === 0) return x % 32 === 0 ? stone[0] : night
+    if (height === 1) return x % 32 === 0 ? night : stone[2]
+    return x % 32 === 0 ? night : x % 16 === 8 && (height === 3 || height === 6) ? stone[1] : iron
+  }
   if (radius < 60) return bricks(x, y, 20, 10, 14, recess, night)
   if (radius < 72) {
     const joint = height < 92 ? Math.atan2(height - 92, across) * 5 : height / 16

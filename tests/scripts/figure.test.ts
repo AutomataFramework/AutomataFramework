@@ -96,5 +96,5 @@ for (const [name, build] of Object.entries(builds))
         rmSync(root, { recursive: true, force: true })
       }
     },
-    30000,
+    60000,
   )

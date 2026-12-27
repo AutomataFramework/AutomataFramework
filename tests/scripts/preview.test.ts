@@ -169,7 +169,7 @@ describe('buildStarter', () => {
     expectNoNavigationBaker(modules)
     expect([...modules].filter((id) => /\/node_modules\/(@pmndrs\/klipp|math)\//.test(id))).toEqual([])
     expect([...modules].some((id) => id.endsWith('/core/src/render/shaders/quad-card.ts'))).toBe(true)
-    expect([...modules].filter((id) => id.includes('/packages/3d/src/shaders/'))).toEqual([])
+    expect([...modules].filter((id) => /\/packages\/(3d\/src|2d\/src\/light)\//.test(id))).toEqual([])
     expectNoDevicePreview(to)
     expect(existsSync(join(to, 'index.html'))).toBe(true)
     const manifest = JSON.parse(readFileSync(join(to, 'automata.json'), 'utf8')) as { id: string; name: string }

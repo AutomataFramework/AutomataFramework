@@ -7,7 +7,15 @@
 - Remove `hybridScreen` from `LookSettings` and `VintageSettings`. Old look files still load. The project check reports the removed field once and saving the look drops it.
 - Vintage scales the native picture with bilinear filtering. Edges and bloom remain available. The courtyard no longer offers the CRT switch.
 
-<!-- Public API: 068a076690f5eedfc1dea503641aac89ce36d2deb76bc2e03d42debbb97447e6 -->
+<!-- Public API: e7c05d9beb6bf906333646963230373eaab0ae47023b0702c70e65a3ef6ebfd8 -->
+
+### RL-2b - Lighting across 2D planes
+
+- Use `reach: 'scene'` to light other planes while keeping shadows on the lamp’s plane. Set `bands` for flat steps in the light.
+- Mix lit sprites, groups and water with `unlit` and `raw` cards. At half opacity a card takes over the pixel. Below half it shares the light of the card underneath.
+- Draw lights and blockers for one frame with `drawLight2D` and `drawOccluder2D`. Use `lightReceiverShader2D` to draw the receiver texture. Custom callers of `lightShader2D` now supply the receiver texture and the bands, plane and reach in `radial`.
+
+<!-- Public API: c5ebff3bc14a2eecd52ffc785e70f047742121c5bb4daef5cef11a85dab75e29 -->
 
 ### RL-2a - Radial shadows and point lights
 

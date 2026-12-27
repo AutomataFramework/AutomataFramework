@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { openRenderPage, renderLaunchOptions, run } from '../../../../core/tests/lib/render-page.ts'
 import type * as Scenes from '../../lib/radial-scenes.ts'
+import type * as Receivers from '../../lib/radial-receivers.ts'
 import type * as Stage from '../../lib/radial-stage.ts'
 
 test.describe.configure({ mode: 'parallel' })
@@ -9,15 +10,58 @@ test.use({
 })
 
 for (const api of ['webgpu', 'webgl2'] as const) {
-  test('RL-2a lights only a fully covered lit plane on ' + api, async ({ page }) => {
+  test('RL-2b keeps the background unlit and warns only without lighting on ' + api, async ({ page }) => {
+    await page.addInitScript(() => Object.assign(globalThis, { process: { env: { NODE_ENV: 'development' } } }))
+    const notes: string[] = []
+    page.on('console', (message) => {
+      if (message.text().includes('Drawing a lit sprite')) notes.push(message.text())
+    })
     const errors = await openRenderPage(page, new URL('../../lib/radial-scenes.ts', import.meta.url))
     const result = await run<typeof Scenes, 'receivers'>(page, 'receivers', api)
     expect(errors).toEqual([])
-    expect(result).toEqual({
+    expect(notes).toEqual([
+      'Drawing a lit sprite unlit. Add lightModule2D, or module3D with a look, to light the stage.',
+    ])
+    expect(result).toMatchObject({
       empty: 0,
       after: 0,
-      reports: Array.from({ length: 3 }, () => ({ difference: 0, lights: 0, settings: ['receiver'] })),
+      partial: [0, 16],
+      report: { lights: 1, lowered: [] },
       tiled: 0,
+    })
+  })
+
+  test('RL-2b assigns blended cards, groups and water to receivers on ' + api, async ({ page }) => {
+    const errors = await openRenderPage(page, new URL('../../lib/radial-receivers.ts', import.meta.url))
+    const { full, dim, bright, water } = await run<typeof Receivers, 'cards'>(page, 'cards', api)
+    expect(errors).toEqual([])
+    expect(full[0]).toEqual([160, 192, 224, 255])
+    expect(full[4]).toEqual(full[0])
+    for (const index of [0, 2, 3, 4, 6, 8, 10]) {
+      expect(dim[index]).toEqual(full[index])
+      expect(bright[index]).toEqual(full[index])
+    }
+    for (const index of [1, 5, 7, 9]) {
+      for (const [channel, value] of full[index]!.entries()) {
+        expect(dim[index]![channel]).toBeLessThanOrEqual(value)
+        expect(Math.abs(dim[index]![channel]! - (channel === 3 ? 255 : value / 4))).toBeLessThanOrEqual(1)
+      }
+    }
+    expect(water).toEqual([
+      [32, 24, 16, 255],
+      [128, 96, 64, 255],
+    ])
+  })
+
+  test('RL-2b matches hand and scene lights and keeps shadows on their plane on ' + api, async ({ page }) => {
+    const errors = await openRenderPage(page, new URL('../../lib/radial-receivers.ts', import.meta.url))
+    const result = await run<typeof Receivers, 'reach'>(page, 'reach', api)
+    expect(errors).toEqual([])
+    expect(result).toMatchObject({
+      same: true,
+      plane: [255, 0, 0, 96],
+      scene: [255, 0, 255, 96],
+      report: { lights: 2, lowered: [] },
     })
   })
 
@@ -63,6 +107,56 @@ for (const api of ['webgpu', 'webgl2'] as const) {
     expect(result.restored).toEqual(result.medium)
     expect(result.shutdown.buffers).toBe(0)
     expect(result.shutdown.textures).toBe(4 + 96 * 96 * 4)
+  })
+
+  test('RL-2b lights the far wall through two arches on ' + api, async ({ page, browserName }) => {
+    const errors = await openRenderPage(page, new URL('../../../../../examples/cellar/main.ts', import.meta.url))
+    const frame = await run<typeof import('../../../../../examples/cellar/main.ts'), 'farWall'>(page, 'farWall', api)
+    expect(frame.backend).toBe(api)
+    expect(frame.report).toMatchObject({
+      quality: 'medium',
+      lights: 3,
+      shadowLights: 2,
+      lowered: [
+        { setting: 'torch', reason: 'shadowMapWidth' },
+        { setting: 'lamp', reason: 'shadowMapWidth' },
+      ],
+    })
+    const output = process.env.AUTOMATA_CELLAR_CAPTURES
+    const webkit = browserName === 'webkit'
+    const canvas = page.locator('canvas')
+    async function check(width: number, height: number) {
+      await page.setViewportSize({ width, height })
+      const room = Math.min(width / 640, height / 360)
+      const scale = room >= 1 ? Math.floor(room) : room
+      await expect
+        .poll(() => canvas.boundingBox())
+        .toEqual({
+          x: (width - 640 * scale) / 2,
+          y: (height - 360 * scale) / 2,
+          width: 640 * scale,
+          height: 360 * scale,
+        })
+      const main = width === 640
+      if (!output || (webkit ? api !== 'webgpu' || !main : api === 'webgl2' && !main) || width === 1280) return
+      const suffix = main ? '-' + (webkit ? 'webkit' : api) : ''
+      await page.screenshot({ path: output + '/far-wall-' + width + 'x' + height + suffix + '.png', scale: 'css' })
+    }
+    await check(640, 360)
+    await check(390, 844)
+    await check(844, 390)
+    await check(768, 1024)
+    await check(1024, 768)
+    await check(1280, 720)
+    await page.setViewportSize({ width: 640, height: 360 })
+    await expect(canvas).toHaveCSS('width', '640px')
+    const original = await canvas.screenshot({ scale: 'css' })
+    await canvas.click()
+    expect(original.equals(await canvas.screenshot({ scale: 'css' }))).toBe(false)
+    await canvas.press('Enter')
+    await canvas.blur()
+    expect(original.equals(await canvas.screenshot({ scale: 'css' }))).toBe(true)
+    expect(errors).toEqual([])
   })
 
   test('RL-2a torch-lit cellar at five review sizes on ' + api, async ({ page }, info) => {

@@ -1,52 +1,76 @@
-import { clamp } from '@automataframework/core'
-import type { GpuTexture } from '@automataframework/core/render'
-import { gameArea } from '../../camera/projection.ts'
+import { quads, type RenderTexture, type ShaderSource } from '@automataframework/core/render'
+import { Color, OrthographicCamera, Scene } from 'three/webgpu'
+import type { PictureView } from '../../camera/projection.ts'
+import { orderCards, type Card } from '../../composition/order.ts'
+import { composition } from '../../composition/pictures.ts'
 import type { started } from '../../renderer/renderer.ts'
-import type { Selection } from './frame.ts'
+import { lightReceiverShader2D, receiverShader } from '../shaders/receiver.ts'
 
 type Stage = ReturnType<typeof started>
 
-// Until the receiver pass exists, require proof that opaque lit cards cover the picture.
+function lit(stage: Stage, card: Card) {
+  if (card.effect && !('children' in card.effect)) return false
+  return card.layer?.receivesLight !== false && (card.options?.shading ?? stage.shading) === 'lit'
+}
+
+export function hasReceiver(stage: Stage) {
+  for (let index = 0; index < stage.used; index++) if (lit(stage, stage.pool[index]!)) return true
+  return false
+}
+
 export function receiver(stage: Stage) {
-  const opacity = new WeakMap<GpuTexture, boolean>()
-  let pixels = new Uint8Array(0)
-  function opaque(atlas: GpuTexture) {
-    if (!opacity.has(atlas)) {
-      const data = (atlas.texture.image as { data?: Uint8Array } | undefined)?.data
-      opacity.set(atlas, !!data && data.every((value, index) => index % 4 !== 3 || value === 255))
+  const { owner } = stage.cards
+  const { renderer } = owner
+  const scene = new Scene()
+  const camera = new OrthographicCamera()
+  const batch = quads(owner, scene)
+  const pictures = composition(owner, batch, () => renderer.render(scene, camera))
+  let target: RenderTexture | undefined
+  const colour = new Color()
+  const masks = new WeakMap<ShaderSource, ShaderSource>()
+  function shader(source?: ShaderSource) {
+    if (!source) return lightReceiverShader2D
+    let mask = masks.get(source)
+    if (!mask) {
+      mask = receiverShader(source)
+      masks.set(source, mask)
     }
-    return opacity.get(atlas)
+    return mask
   }
-  return (lights: Selection['drawn']) => {
-    const { used, pool, planes, grid } = stage
-    if (!used || planes.layers.size > 1) return false
-    const layer = pool[0]!.layer
-    if (
-      layer?.receivesLight === false ||
-      lights.some((light) => 'radius' in light && light.plane !== (layer?.order ?? 0))
-    )
-      return false
-    const area = gameArea(stage, layer?.parallax)
-    pixels.fill(0)
-    let full = false
-    const { width, height } = grid
-    const column = (x: number) => clamp(Math.ceil(((x - area.left) * width) / area.width - 0.5), 0, width)
-    const row = (y: number) => clamp(Math.ceil(((y - area.top) * height) / area.height - 0.5), 0, height)
-    for (let index = 0; index < used; index++) {
-      const card = pool[index]!
-      if (card.layer !== layer || card.effect || (card.options?.shading ?? stage.shading) !== 'lit') return false
-      if (full || card.shader || card.rotation || card.alpha < 1 || !opaque(card.picture.atlas)) continue
-      const across = Math.abs(card.scaleX * card.picture.width) / 2
-      const down = Math.abs(card.scaleY * card.picture.height) / 2
-      const left = column(card.x - across),
-        right = column(card.x + across)
-      const top = row(card.y - down),
-        bottom = row(card.y + down)
-      full = !left && !top && right === width && bottom === height
-      if (full) continue
-      if (pixels.length !== width * height) pixels = new Uint8Array(width * height)
-      for (let y = top; y < bottom; y++) pixels.fill(1, y * width + left, y * width + right)
-    }
-    return full || (pixels.length === width * height && !pixels.includes(0))
+  return {
+    draw(view: PictureView, planes: number[]) {
+      const { width, height } = stage.grid
+      if (target?.width !== width || target.height !== height) {
+        target?.destroy()
+        target = owner.renderTexture('receivers', { width, height, colour: 'rgba8unorm' })
+      }
+      const cards = stage.pool.slice(0, stage.used)
+      cards.sort(orderCards)
+      for (const [index, card] of cards.entries()) {
+        if (card.effect && !('children' in card.effect)) continue
+        // Only planes with a radial light need distinct codes. Zero means no lamp on this plane.
+        const plane = planes.indexOf(card.layer?.order ?? 0) + 1
+        const inputs = { ...card.shader?.inputs, receiver: [Number(lit(stage, card)), plane / 255] }
+        cards[index] = { ...card, shader: { source: shader(card.shader?.source), inputs } }
+      }
+      const previous = renderer.getRenderTarget()
+      const alpha = renderer.getClearAlpha()
+      renderer.getClearColor(colour)
+      try {
+        renderer.setRenderTarget(target.target)
+        renderer.setClearColor(0, 1)
+        renderer.clear()
+        pictures.run(target.texture, cards, view)
+        return target.texture
+      } finally {
+        renderer.setRenderTarget(previous)
+        renderer.setClearColor(colour, alpha)
+      }
+    },
+    destroy() {
+      pictures.trim()
+      batch.destroy()
+      target?.destroy()
+    },
   }
 }

@@ -8,6 +8,7 @@ type Point = Vector2D & {
   radius: number
   falloff?: 'smooth' | 'linear' | 'none'
   bands?: number
+  reach?: 'plane' | 'scene'
 }
 type Lamp = { id: string; colour: string; intensity?: number } & ({ type: 'ambient' | 'sun' } | Point)
 

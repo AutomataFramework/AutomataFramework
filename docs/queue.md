@@ -10,6 +10,8 @@ The [M4A.0 rendering spec](superpowers/specs/2026-12-27-m4a0-flat-look-splats-su
 
 The [M4A.1 and M4A.4 spec](superpowers/specs/2026-12-27-m4a1-m4a4-characters-clips-cloth-seams-photo-compass-design.md#102-the-units-in-order) covers **34 units**. The 30 units of `M4A.1` cover characters, clips from datasets, cloth and public figure seams. The four units of `M4A.4` cover the photo camera and headless compass. [Decisions D1–D16](superpowers/specs/2026-12-27-m4a1-m4a4-characters-clips-cloth-seams-photo-compass-design.md#122-locked-decisions) are locked.
 
+After Gate M4A, the [M4B spec](superpowers/specs/2026-12-27-m4b-tier3-atmosphere-reflections-world-systems-design.md#142-the-units-in-order) covers **54 units** across Tier 3, Vintage, Modern phases 2–8 and the outside bridge. [Decisions D1–D20](superpowers/specs/2026-12-27-m4b-tier3-atmosphere-reflections-world-systems-design.md#152-locked-decisions) are locked. Stop after `M4B.8c` for the owner’s review before `M5`.
+
 `RL-0` through `RL-4`, `RL-6` and `RL-7` run beside M4. `M4A.0d` unlocks `RL-5` once the lamp contract test passes on `main`. `RL-8` runs with the M5 examples. Close Gate RL before approving the public 2D sample game spec.
 
 ## Framework refactor record

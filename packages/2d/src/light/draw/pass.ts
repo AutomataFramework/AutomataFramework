@@ -7,6 +7,9 @@ import {
   type RenderTexture,
 } from '@automataframework/core/render'
 import { Mesh, OrthographicCamera, type InstancedBufferGeometry } from 'three/webgpu'
+import type { PictureView } from '../../camera/projection.ts'
+import type { started } from '../../renderer/renderer.ts'
+import { receiver } from './receiver.ts'
 import type { Limits, Selection } from './frame.ts'
 import { capacity } from '../shaders/projection.ts'
 import { lightShader2D } from '../shaders/light.ts'
@@ -74,13 +77,15 @@ function uniforms(faceWidth: number, strip: GpuTexture) {
   const base = new Float32Array(3)
   const lamps = new Float32Array(capacity * 4)
   const colours = new Float32Array(capacity * 4)
-  const bands = new Float32Array(capacity)
-  const inputs = { base, lamps, colours, bands, faceWidth, strip, picture: strip, count: 0 }
+  const planes: number[] = []
+  const radial = new Float32Array(capacity * 4)
+  const inputs = { base, lamps, colours, radial, faceWidth, strip, receivers: strip, picture: strip, count: 0 }
   return {
     inputs,
+    planes,
     update({ drawn, rows, lowered }: Selection) {
       base.fill(drawn.some((light) => light.type === 'ambient') ? 0 : 1)
-      inputs.count = 0
+      inputs.count = planes.length = 0
       for (const light of drawn) {
         const rgb = parseInt(light.colour.slice(1), 16)
         const strength = (light.intensity ?? 1) / 255
@@ -106,13 +111,21 @@ function uniforms(faceWidth: number, strip: GpuTexture) {
         colours[offset + 1] = green
         colours[offset + 2] = blue
         colours[offset + 3] = light.falloff === 'none' ? 2 : light.falloff === 'linear' ? 1 : 0
-        bands[index] = light.bands ?? 0
+        planes.push(light.plane)
+        radial[offset] = light.bands ?? 0
+        radial[offset + 1] = planes.indexOf(light.plane) + 1
+        radial[offset + 2] = Number(light.reach === 'scene')
       }
     },
   }
 }
 
-export function lightPass(owner: RenderOwner, caps: Limits, pixelArt: boolean) {
+export function lightPass(stage: ReturnType<typeof started>, caps: Limits) {
+  const {
+    cards: { owner },
+    pixelArt,
+  } = stage
+  const mask = receiver(stage)
   const map = shadowMap(owner, caps)
   const screen = screenPass(owner.renderer)
   const values = uniforms(caps.shadowMapWidth / 4, map.strip)
@@ -134,17 +147,19 @@ export function lightPass(owner: RenderOwner, caps: Limits, pixelArt: boolean) {
     before() {
       map.draw(rows)
     },
-    after(picture: GpuTexture) {
+    after(picture: GpuTexture, view: PictureView) {
       const { width, height } = picture.description
       if (output?.width !== width || output.height !== height) {
         output?.destroy()
         output = owner.renderTexture('lit stage', { width, height, colour: 'rgba8unorm' })
       }
+      values.inputs.receivers = mask.draw(view, values.planes)
       values.inputs.picture = picture
       screen.draw(program, output.target, values.inputs)
       return output.texture
     },
     destroy() {
+      mask.destroy()
       map.destroy()
       output?.destroy()
       screen.destroy()

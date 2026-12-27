@@ -25,6 +25,7 @@ export function previewLink(log: string): string | null {
 
 // Table order breaks ties between examples. Package defaults apply only when no example matches.
 const routes = Object.entries({
+  'examples/cellar/': '/cellar/',
   'examples/beacon-bay/': '/beacon-bay/',
   'scripts/check-base-figure-3d.': '/figure/',
   'scripts/prepare-base-figure-3d.': '/figure/',
@@ -492,6 +493,10 @@ async function build(to: string): Promise<void> {
   cpSync(built, town, { recursive: true })
   addMap(town)
   setRoundSeconds(town)
+  const { bundle } = await import('../tests/lib/bundle.ts')
+  const cellar = join(import.meta.dirname, '../examples/cellar')
+  await bundle(join(cellar, 'main.ts'), join(to, 'cellar'))
+  cpSync(join(cellar, 'index.html'), join(to, 'cellar/index.html'))
   await buildStarter(join(to, 'starter'))
   await buildPose(join(to, 'pose'))
   await buildPhysics(join(to, 'physics'))

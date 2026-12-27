@@ -1,0 +1,31 @@
+import type { BuiltMesh } from '../../built-scene/types.ts'
+import type { Material } from '../../materials/material.ts'
+import type { TextureSource } from '../../geometry/batches.ts'
+import { wearLevels } from '../../materials/stock.ts'
+import { mapRows } from '../../shaders/shared/layout.ts'
+
+export function surfaceMaps(file: Material, mesh: BuiltMesh, pictures: Readonly<Record<string, TextureSource>>) {
+  const { maps, repeat, tintMask, normalStrength, roughness } = file
+  if (!maps.colour && !maps.normal && !maps.roughness) return
+  function find(name?: string) {
+    if (!name) return
+    const picture = pictures[name]
+    if (!picture) throw Error('Missing material image "' + name + '".')
+    return picture
+  }
+  const image = find(maps.colour)
+  const normal = find(maps.normal)
+  const roughnessMap = find(maps.roughness)
+  const period = image ? 2 / Math.max(repeat[0] * image.width, repeat[1] * image.height) : 0
+  const wear = wearLevels[mesh.condition ?? 'weathered']
+  const strength = normalStrength + [0, 0.09, 0.2][wear]!
+  return {
+    image,
+    normal,
+    roughnessMap,
+    pack(data: Float32Array) {
+      data.set([...repeat, Number(!!tintMask), wear], mapRows.surface.x)
+      data.set([Number(!!normal), period, roughness, strength], mapRows.detail.x)
+    },
+  }
+}

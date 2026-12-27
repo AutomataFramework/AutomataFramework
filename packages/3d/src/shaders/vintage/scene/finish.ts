@@ -1,31 +1,15 @@
 import { atmosphereSlots } from '../light/slots.ts'
 import { vintageSceneSlots } from './slots.ts'
-import { Fn, If, cross, dot, length, mix, normalize, reflect, smoothstep, vec2, vec3, vec4 } from 'three/tsl'
+import { Fn, If, dot, mix, normalize, reflect, smoothstep, vec2, vec3, vec4 } from 'three/tsl'
 import { sheltered } from '../light/environment.ts'
 import { pointLights, visibility } from '../light/light.ts'
 import type { Lighting, Pair, Row, Scalar, Triple } from '../light/inputs.ts'
-import { bandLimit, noiseAt } from './material.ts'
+import { bandLimit, noiseAt } from '../../surface/band-limit.ts'
+import { bumpNormal } from '../../surface/bump.ts'
 
-export const perturbNormalTan = Fn(([normal, tangent, uv, footprint, finish]: [Triple, Triple, Pair, Scalar, Row]) => {
-  const axis = tangent.sub(normal.mul(dot(tangent, normal))).toVar()
-  const gain = finish.y.mul(bandLimit(footprint, 0.18))
-  const slope = (offset: Pair) => noiseAt(uv.add(offset).mul(11)).sub(noiseAt(uv.sub(offset).mul(11)))
-  const result = normal.toVar()
-  If(
-    gain
-      .notEqual(0)
-      .and(finish.z.lessThanEqual(0))
-      .and(finish.w.lessThanEqual(0))
-      .and(length(axis).greaterThanEqual(0.001)),
-    () => {
-      const along = normalize(axis),
-        step = vec2(footprint.mul(0.65).max(0.008), 0)
-      const shift = along.mul(slope(step)).add(cross(normal, along).mul(slope(step.yx)))
-      result.assign(normalize(normal.sub(shift.mul(gain).mul(0.38))))
-    },
-  )
-  return result
-})
+const relief = bumpNormal((uv) => noiseAt(uv.mul(11)), 0.18)
+export const perturbNormalTan = (normal: Triple, tangent: Triple, uv: Pair, footprint: Scalar, finish: Row) =>
+  relief(normal, tangent, uv, footprint, finish.z.lessThanEqual(0).and(finish.w.lessThanEqual(0)).select(finish.y, 0))
 export const wetPuddleMask = Fn(([point, footprint]: [Pair, Scalar]) => {
   const broad = noiseAt(point.mul(0.42).add(vec2(3.1, -1.7)))
   const rotated = vec2(dot(point, vec2(0.8, -0.6)), dot(point, vec2(0.6, 0.8))).toVar()

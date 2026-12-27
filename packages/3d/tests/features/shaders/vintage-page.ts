@@ -39,14 +39,8 @@ import {
   windowReflection,
   skyReflection,
 } from '../../../src/shaders/vintage/scene/finish.ts'
-import {
-  bandLimit,
-  hashCell,
-  noiseAt,
-  pattern,
-  stripePeriodic,
-  surface,
-} from '../../../src/shaders/vintage/scene/material.ts'
+import { bandLimit, hashCell, noiseAt } from '../../../src/shaders/surface/band-limit.ts'
+import { pattern, stripePeriodic, surface } from '../../../src/shaders/vintage/scene/material.ts'
 import { materialCases } from './vintage-material.ts'
 import { lightCases, figureCases, environmentCases, environment, probes } from './vintage-reference.ts'
 
@@ -213,7 +207,7 @@ async function drawSurface(owner: RenderOwner, shadow: GpuTexture, source: Shade
     picture,
     shadow,
     environment: picture,
-    ...(source === vintageScene && { details }),
+    ...(source === vintageScene && { details, bumps: picture, roughnessMap: picture }),
   })
   const target = owner.renderTexture('surface', { width: 1, height: 1, colour: 'rgba8unorm', depth: true })
   renderView3D(owner, target, {

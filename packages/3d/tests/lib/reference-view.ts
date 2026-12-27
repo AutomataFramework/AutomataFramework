@@ -1,7 +1,7 @@
+import { frameView, type graphView } from '../../src/stage/frame/view.ts'
 import { referenceBackend3D } from './reference-backend.ts'
-import type { FrameTargets, DrawList, Shot } from '../../src/draw/list.ts'
+import type { FrameTargets } from '../../src/draw/list.ts'
 import type { selectLook3D } from '../../src/stage/pipelines/select.ts'
-import type { FrameHooks } from '../../src/stage/frame/listener.ts'
 export async function openView(canvas: HTMLCanvasElement) {
   const raster = referenceBackend3D()
   let selection: ReturnType<typeof selectLook3D>
@@ -37,20 +37,9 @@ export async function openView(canvas: HTMLCanvasElement) {
       sync(looks: ReturnType<typeof selectLook3D>) {
         selection = looks
       },
-      draw(draws: DrawList, shot: Shot, hooks: FrameHooks) {
-        selection.state()?.observe?.({
-          lines: 0,
-          width: canvas.width,
-          height: canvas.height,
-          draws,
-          quality: 'medium',
-          photo: false,
-          fading: false,
-          tick: 0,
-          tickProgress: 0,
-          milliseconds: 0,
-          camera: { ...shot, near: 0.1, far: 400, projection: { type: 'perspective', fieldOfView: 50 } },
-        })
+      draw(...[draws, shot, hooks, projection, , photo]: Parameters<ReturnType<typeof graphView>['draw']>) {
+        const size = { width: canvas.width, height: canvas.height, lines: 0 }
+        selection.state()?.observe?.(frameView(size, draws, shot, 'medium', 0, 0, projection, photo))
         raster.drawSurfaces(draws.solid)
         hooks.postSolid(targets, draws)
         hooks.beforePresent(targets)

@@ -3,7 +3,8 @@ import { lightingMode, materialOffset } from '../../shaders/modern/lighting/layo
 import { sceneOffset } from '../../shaders/modern/forward/layout.ts'
 import { pondRows } from '../../shaders/modern/water/layout.ts'
 import { shellCorners } from '../occlusion/corners.ts'
-import { irradianceAt, type BuiltMesh, type TextureSource } from '../../index.ts'
+import { irradianceAt, type BuiltMesh, type BuiltScene, type TextureSource } from '../../index.ts'
+import { physicalSurface } from '../materials/file.ts'
 import { surfaceData, type ModernSettings } from '../materials/settings.ts'
 import { modernScene as shader, modernPond as waterShader } from '../../shaders/modern/forward/scene.ts'
 import { packScene3D, sceneVertex, uniforms3D, type Command3D } from '../pbr/vertices.ts'
@@ -25,12 +26,16 @@ export function sceneCommands3D(
   settings: ModernSettings,
   neutral: TextureSource,
   low: boolean,
+  files?: BuiltScene['surfaces'],
 ) {
   const corners = shellCorners(meshes)
   const solid = meshes.map((mesh): Command3D => {
-    const { material, data } = surfaceData(mesh, settings)
+    const file = files?.materials[mesh.material ?? 'stone']
+    const packed = file && physicalSurface(file, mesh, files?.pictures)
+    const { material, data } = packed ?? surfaceData(mesh, settings)
+    const maps = packed && 'mapped' in packed ? packed.mapped : undefined
     data[sceneOffset.opacity] = 1
-    const vertices = packScene3D(mesh)
+    const vertices = packed?.vertices ?? packScene3D(mesh)
     corners(mesh, data)
     const decal = mesh.material?.startsWith('decal-') ?? false
     data[sceneOffset.decalCutout] = Number(decal)
@@ -57,7 +62,18 @@ export function sceneCommands3D(
     }
     const { texture: image, baked, normal } = material
     const atlas = baked ?? settings.lightmap ?? neutral
-    return { shader, vertices, data, decal, image, atlas, normal, blend: false }
+    return {
+      shader,
+      vertices,
+      data,
+      decal,
+      image: maps ? maps.image : image,
+      atlas,
+      normal,
+      maps,
+      nearest: !!maps && settings.textureFilter === 'nearest',
+      blend: false,
+    }
   })
   const { water } = settings
   if (!water || !low) return solid

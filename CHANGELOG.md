@@ -8,7 +8,21 @@
 - Vintage sharpening ignores unused pixels outside the active grid. Custom shaders can pass a `clampUV` function to `sharpen` to limit each sample.
 - Rename custom filters called `pixel`. The name is reserved and entries with that name draw nothing.
 
-<!-- Public API: cbdfb340f7be8e10a4fb95a3a56b6296af8bfdf9c75da86ce2d1013e82051780 -->
+<!-- Public API: 607645fda47a9171562f17307a1e9d0442bbaa62eb143de24312573d4d549176 -->
+
+### M4A.0e - Shared surface pictures
+
+- Supply built scenes with `surfaces.materials` and `surfaces.pictures` to use colour, normal and roughness maps under both lights. Load the map IDs with `loadStockTextures(read, names)`, where `read` opens files in `presets/textures`. For example, `brick-colour` reads `brick.colour.png`.
+- Set `tintMask: true` to keep mortar or grout at its original colour where the colour map has zero alpha. Omit it to tint the whole picture. Existing stock materials still use their generators.
+
+<!-- Public API: f3793420a77f855026171be01431f376544e3e50000c6941e650355ffa95cd54 -->
+
+### M4A.4c - Photo camera
+
+- Run `photo.open` and `photo.close` from rules to hold the rig and pause running scenes. Higher-priority shots still take control. Closing resumes only the scenes paused by the photo.
+- Supply an open camera through `module3D({ photoCamera })`. Use `openPhotoCamera`, `flyPhotoCamera` and `setPhotoCamera` from `@automataframework/3d/scene` to move and frame the shot without changing replay state. Walls block flight even when the game camera fades them. Focus, filter and exposure settings are stored for later rendering.
+
+<!-- Public API: 940be8fb74573161f781eab0dea7b3856b213412ac3c296e47ac76987cd85c2b -->
 
 ### M4A.1c - Picture tools for web pages
 

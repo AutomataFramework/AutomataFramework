@@ -99,6 +99,8 @@
   "3d/tests/features/retro-light.spec.ts / BFY-26 BFY-29 BFY-32 retro rooms webgpu plain",
   "3d/tests/features/scene/scene.spec.ts / 3D-45 identical scene targets on webgl2",
   "3d/tests/features/scene/scene.spec.ts / 3D-45 identical scene targets on webgpu",
+  "3d/tests/features/shaders/brick.spec.ts / webgl2 brick mortar keeps its colour under both lights",
+  "3d/tests/features/shaders/brick.spec.ts / webgpu brick mortar keeps its colour under both lights",
   "3d/tests/features/shaders/modern.spec.ts / webgl2 Modern cascade blends, point shadows and contact pools match filtered depth",
   "3d/tests/features/shaders/modern.spec.ts / webgl2 Modern horizons and water match reconstructed world points",
   "3d/tests/features/shaders/modern.spec.ts / webgl2 Modern low and HDR surfaces, motion and depth casters match the reference",

@@ -11,7 +11,7 @@ import { Scene } from 'three/webgpu'
 import { screenPass, setInputs, setOwner, type RenderOwner } from '@automataframework/core/render'
 import { environment as sceneEnvironment } from '../settings/grid.ts'
 import type { BuiltScene } from '../../draw/list.ts'
-import { passes3D, prepareSurface3D } from '../figures/order.ts'
+import { passes3D, prepareMaterial3D } from '../figures/order.ts'
 import { screenData3D, gridOffset3D } from '../screen/screen.ts'
 import { environmentFlag, lighting3D, resolution } from '../light/sun.ts'
 import type { VintageSettings } from '../settings/settings.ts'
@@ -37,7 +37,11 @@ export function vintageNodes(
   const cache = surfaceCache(owner, false)
   const meshes = scene?.meshes ?? []
   const environment = sceneEnvironment(meshes, settings)
-  const prepare = passes3D(meshes.map(prepareSurface3D), settings)
+  const files = scene?.surfaces
+  const prepare = passes3D(
+    meshes.map((mesh) => prepareMaterial3D(mesh, files?.materials[mesh.material ?? 'stone'], files?.pictures)),
+    settings,
+  )
   const solid = new Scene(),
     clear = new Scene(),
     casters = new Scene()

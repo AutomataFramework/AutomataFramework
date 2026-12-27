@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { copyFileSync, readdirSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { asWritten, templateGame } from '../../lib/tools.ts'
 
@@ -49,6 +49,22 @@ test('check repairs swatches once and refuses ambiguous suns and unknown shaders
     }
     add(scene)
     add(material)
+    const presets = resolve(import.meta.dirname, '../../../../3d/presets')
+    for (const name of readdirSync(join(presets, 'textures'))) {
+      if (!name.endsWith('.colour.png')) continue
+      const id = name.split('.')[0]!
+      const stock = JSON.parse(readFileSync(join(presets, 'materials', id + '.json'), 'utf8'))
+      const maps = Object.fromEntries(
+        ['colour', 'normal', 'roughness'].map((kind) => {
+          const key = id + '-' + kind
+          const path = id + '.' + kind + '.png'
+          copyFileSync(join(presets, 'textures', path), file(path))
+          manifest.assets.push({ id: key, kind: 'image', path })
+          return [kind, key]
+        }),
+      )
+      add({ ...stock, maps, tintMask: true })
+    }
     const check = () => asWritten(cwd, ['check'])
     const repair = () => asWritten(cwd, ['check', '--write'])
     const found = await check()
@@ -58,6 +74,7 @@ test('check repairs swatches once and refuses ambiguous suns and unknown shaders
     expect(found.said).toContain('#ff8000')
     const fixed = await repair()
     expect(fixed.code, fixed.said).toBe(0)
+    expect(await check()).toEqual({ code: 0, said: 'All good. The game is ready to play.' })
     expect(read('content/clay.json')).toMatchObject({ colour: '#ffe6b5', retro: { tint: '#ff8000' } })
     const changed = read('content/room.json')
     const key = changed.objects[0].components.light3D

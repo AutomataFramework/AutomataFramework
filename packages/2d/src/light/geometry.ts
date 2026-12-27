@@ -1,6 +1,6 @@
 import { clamp, type Vector2D } from '@automataframework/core'
 import type { Occluder2D } from '../composition/types.ts'
-import type { Edge } from './shaders/projection.ts'
+import type { Edge } from './model/projection.ts'
 
 export type Placement = Vector2D & { rotation: number; scale: number; plane: number; pixelArt?: boolean }
 export type Shape = ReturnType<typeof polygon>

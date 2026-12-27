@@ -2,7 +2,7 @@ import { cone, penumbra } from './edges.ts'
 import { radialBlocker, radialVisibility, type ShaderSource } from '@automataframework/core/render'
 import { Break, Fn, If, Loop, float, int, ivec2, screenCoordinate, textureLoad, vec2, vec4 } from 'three/tsl'
 import type { Node, TextureNode, UniformArrayNode } from 'three/webgpu'
-import { capacity } from './projection.ts'
+import { capacity } from '../model/projection.ts'
 
 export function fade(distance: Node<'float'>, falloff: Node<'float'>, bands: Node<'float'>) {
   const smooth = distance.mul(distance).oneMinus()

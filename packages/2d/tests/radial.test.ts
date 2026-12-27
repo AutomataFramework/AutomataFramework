@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { lightQualityPresets2D } from '../src/light/index.ts'
 import { polygon, blockers } from '../src/light/geometry.ts'
 import { rank, select, type Source } from '../src/light/rank.ts'
-import { clip, texel } from '../src/light/shaders/projection.ts'
+import { clip, texel } from '../src/light/model/projection.ts'
 import { radialMap } from '../src/light/reference.ts'
 
 const at = { x: 0, y: 0, rotation: 0, scale: 1, plane: 0 }

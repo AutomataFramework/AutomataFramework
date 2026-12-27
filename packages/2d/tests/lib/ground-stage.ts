@@ -1,4 +1,4 @@
-import { step, type Renderer } from '@automataframework/core'
+import { pickViews, step, type Renderer } from '@automataframework/core'
 import { drawSprite2D, type Scene2D } from '../../src/index.ts'
 import { picture } from '../../../../examples/cellar/art.ts'
 import { drawGroundShadow2D, drawLight2D, lightReport2D } from '../../src/light/index.ts'
@@ -69,6 +69,9 @@ export async function orderPictures(api: Api) {
   using game = await yard(api, scene)
   const image = await game.frame(() => {})
   using hand = await yard(api, { ...scene, objects: scene.objects!.slice(1) })
+  const floorHit = await pickViews(game.renderer).main.view!.object(38 / 96, 56 / 96)
+  await hand.frame(() => {})
+  const emptyHit = await pickViews(hand.renderer).main.view!.object(38 / 96, 56 / 96)
   const other = await hand.frame((renderer) => floor(renderer, -1))
   using group = await yard(api, {
     ...scene,
@@ -84,7 +87,14 @@ export async function orderPictures(api: Api) {
     ],
   })
   const pair = await group.frame((renderer) => floor(renderer, -1))
-  return { scene: row(image), hand: row(other), group: row(pair), count: lightReport2D(group.renderer).groundShadows }
+  return {
+    floorHit: floorHit?.id,
+    emptyHit,
+    scene: row(image),
+    hand: row(other),
+    group: row(pair),
+    count: lightReport2D(group.renderer).groundShadows,
+  }
 }
 export async function lamps(api: Api) {
   using game = await yard(api)

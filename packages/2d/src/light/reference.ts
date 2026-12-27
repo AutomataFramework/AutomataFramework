@@ -1,5 +1,5 @@
-import { clip, type Edge } from './shaders/projection.ts'
-import { stripOf } from './shaders/strip.ts'
+import { clip, type Edge } from './model/projection.ts'
+import { stripOf } from './model/strip.ts'
 
 export function radialMap(edges: readonly Edge[], radius: number, shadowMapWidth: number) {
   const pieces = []

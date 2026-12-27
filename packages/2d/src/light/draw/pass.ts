@@ -12,7 +12,7 @@ import type { started } from '../../renderer/renderer.ts'
 import { shadowSlots } from './slots.ts'
 import { receiver, hasReceiver } from './receiver.ts'
 import type { Limits, Selection } from './frame.ts'
-import { uniforms } from '../shaders/uniforms.ts'
+import { uniforms } from '../model/uniforms.ts'
 import { lightShader2D } from '../shaders/light.ts'
 import { radialShadowShader2D } from '../shaders/map.ts'
 

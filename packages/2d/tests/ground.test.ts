@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { groundFrame } from '../src/light/shaders/feet.ts'
+import { groundFrame } from '../src/light/model/feet.ts'
 import { polygon } from '../src/light/geometry.ts'
 import { lightQualityPresets2D } from '../src/light/index.ts'
 import { select, type Source } from '../src/light/rank.ts'
@@ -93,7 +93,7 @@ test('a named light at zero stays off, a dark sun yields to a torch and overhead
   expect(frame({ ...point, gain: 0 })(feet).silhouettes[0]!.base).toBe(0.35)
   expect(frame(point)(feet, { contact: 0 }).blob).toBeUndefined()
 })
-test('the foot strip follows a pillar edge monotonically at both floor angles', () => {
+function pillarFrame() {
   const pillar = polygon(
     'pillar',
     {
@@ -107,7 +107,17 @@ test('the foot strip follows a pillar edge monotonically at both floor angles', 
     { ...feet, rotation: 0, scale: 1 },
   )
   const view = { left: -128, top: -128, right: 128, bottom: 128 }
-  const draw = groundFrame(select([point], [pillar], [], view, lightQualityPresets2D.medium), 1024)
+  return groundFrame(select([point], [pillar], [], view, lightQualityPresets2D.medium), 1024)
+}
+test('a left anchor exposes the right side of the feet beside a pillar', () => {
+  const draw = pillarFrame()
+  expect(draw(feet).silhouettes).toEqual([])
+  const exposed = draw(feet, { anchor: [0, 1] })
+  expect(exposed.silhouettes).toHaveLength(1)
+  expect(exposed.blob?.base).toBeGreaterThan(0)
+})
+test('the foot strip follows a pillar edge monotonically at both floor angles', () => {
+  const draw = pillarFrame()
   for (const flatten of [0.5, 0.15]) {
     const blocked = draw(feet, { flatten })
     expect(blocked.ranked[0]!.stand).toBe(0)

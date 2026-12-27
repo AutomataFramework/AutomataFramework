@@ -4,8 +4,8 @@ import { flatView, gameArea } from '../../camera/projection.ts'
 import type { Card } from '../../composition/order.ts'
 import type { started } from '../../renderer/renderer.ts'
 import { groundShadowShader2D } from '../shaders/ground.ts'
-import { setCone } from '../shaders/uniforms.ts'
-import { groundFrame } from '../shaders/feet.ts'
+import { setCone } from '../model/uniforms.ts'
+import { groundFrame } from '../model/feet.ts'
 import type { Caster, Selection } from './frame.ts'
 
 type Stage = ReturnType<typeof started>

@@ -56,4 +56,4 @@ export type TilemapOccluder2D = {
   litInside?: boolean
 }
 
-export type { GroundShadow2D, Light2D } from './shaders/sources.ts'
+export type { GroundShadow2D, Light2D } from './model/sources.ts'

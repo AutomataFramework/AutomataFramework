@@ -17,7 +17,7 @@ import type { Occluder2D } from '../composition/types.ts'
 import { changeLight } from './action.ts'
 import { components2D } from './components.ts'
 import { polygon, type Shape, type Placement } from './geometry.ts'
-import { capacity } from './shaders/projection.ts'
+import { capacity } from './model/projection.ts'
 import { select, type Source } from './rank.ts'
 import type { GroundShadow2D, Light2D, LightModuleOptions2D, LightQuality2D, LightReport2D } from './types.ts'
 export type {

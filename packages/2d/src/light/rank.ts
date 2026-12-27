@@ -1,10 +1,10 @@
 import type { Vector2D, View } from '@automataframework/core'
 import { blockers, type Shape } from './geometry.ts'
-import { clip } from './shaders/projection.ts'
+import { clip } from './model/projection.ts'
 import type { LightQuality2D } from './types.ts'
 
-import type { Source } from './shaders/sources.ts'
-export type { Source } from './shaders/sources.ts'
+import type { Source } from './model/sources.ts'
+export type { Source } from './model/sources.ts'
 type Ground = Vector2D & { id: string }
 type Radial = Extract<Source, { radius: number }>
 

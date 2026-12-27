@@ -43,6 +43,8 @@ for (const api of ['webgpu', 'webgl2'] as const) {
     const errors = await openRenderPage(page, new URL('../../lib/ground-stage.ts', import.meta.url))
     const result = await run<Stage, 'orderPictures'>(page, 'orderPictures', api)
     expect(errors).toEqual([])
+    expect(result.floorHit).toBe('tile')
+    expect(result.emptyHit).toBeUndefined()
     expect(result.scene).toEqual([255, 255, 166, 166, 255, 255])
     expect(result.hand).toEqual(result.scene)
     expect(result.group).toEqual([255, 166, 166, 255, 166, 166])

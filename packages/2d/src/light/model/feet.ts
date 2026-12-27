@@ -41,7 +41,7 @@ function corners(feet: Feet, shadow: GroundShadow2D, ux: number, uy: number, len
 
 export function groundFrame({ drawn, rows }: Lighting, width: number) {
   const strips = rows.map(({ light, pieces }) => stripOf(pieces, light.radius, width))
-  function sampleFeet(light: Lamp, feet: Feet) {
+  function sampleFeet(light: Lamp, feet: Feet, across: number) {
     const x = feet.x - light.x,
       y = feet.y - light.y
     const fade = fadeAt(light, x, y)
@@ -50,19 +50,22 @@ export function groundFrame({ drawn, rows }: Lighting, width: number) {
     let stand = 0
     if (fade)
       for (let index = 0; index < 16; index++) {
-        const offset = x + feet.width * (index / 15 - 0.5)
+        const offset = x + feet.width * (index / 15 - across)
         if (fadeAt(light, offset, y) && !strip?.(offset, y).shadow) stand += 1 / 16
       }
     return { light, row, x, y, fade, stand, weight: (light.intensity ?? 1) * fade * stand }
   }
   return (feet: Feet, shadow: GroundShadow2D = {}) => {
     const { opacity = 0.35, contact = 0.5, flatten = 0.5, maximumLength = 2 * feet.height } = shadow
+    const across = shadow.anchor?.[0] ?? 0.5
     const sources = drawn.filter((light) => (light.intensity ?? 1) > 0 && (!shadow.light || shadow.light === light.id))
     const sun = sources.find((light) => light.type === 'sun')
     const candidates = sun
       ? []
       : sources.flatMap((light) =>
-          'radius' in light && (light.plane === feet.plane || light.reach === 'scene') ? [sampleFeet(light, feet)] : [],
+          'radius' in light && (light.plane === feet.plane || light.reach === 'scene')
+            ? [sampleFeet(light, feet, across)]
+            : [],
         )
     const ranked = candidates.toSorted(
       (a, b) => b.weight - a.weight || (a.light.id < b.light.id ? -1 : a.light.id > b.light.id ? 1 : 0),

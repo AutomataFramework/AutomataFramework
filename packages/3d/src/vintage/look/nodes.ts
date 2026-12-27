@@ -1,3 +1,7 @@
+import { retroFinish } from '../../shaders/screen/occlusion.ts'
+import { modernOcclusion } from '../../shaders/modern/occlusion/horizons.ts'
+import { filmLength, filmOffset } from '../../shaders/modern/frame/layout.ts'
+import type { PassSettings } from '../../appearance/types.ts'
 import { vintageSprite } from '../../shaders/vintage/figures/sprite.ts'
 import { figureOffset } from '../../shaders/shared/layout.ts'
 import { vintageLightRows } from '../../shaders/vintage/light/layout.ts'
@@ -25,7 +29,13 @@ import { meshPool, batchStencil, stencilMesh, clipTransform } from '../../figure
 
 export const sources = [vintageSprite, vintageScene, vintageDecal, vintageMesh, vintageSplat, vintageRain] as const
 
-export function vintageNodes(owner: RenderOwner, settings: VintageSettings, scene: BuiltScene | null): RenderNode[] {
+export function vintageNodes(
+  owner: RenderOwner,
+  settings: VintageSettings,
+  scene: BuiltScene | null,
+  passes?: PassSettings,
+  orthographic = false,
+): RenderNode[] {
   const { targets, renderer } = owner
   const { width, height } = targets
   const screenSize = nativeScreen.get(owner) ? targets : renderer.domElement
@@ -56,6 +66,29 @@ export function vintageNodes(owner: RenderOwner, settings: VintageSettings, scen
   const clearColour: [number, number, number, number] = [0, 0, 0, 1]
   const features = settings.grade?.deband ? ['DEBAND'] : []
   const screen = new Float32Array(36)
+  const ambient = passes?.ambientOcclusion ?? 'off'
+  const film = new Float32Array(filmLength * 4)
+  const picture = ambient === 'off' ? 'colour' : 'finished'
+  const finish: RenderNode[] = []
+  if (ambient !== 'off') {
+    targets.add('occlusion', { format: 'rgba8unorm', scale: ambient === 'half' ? 0.5 : 1, filter: 'linear' })
+    targets.add('finished', { format: 'rgba8unorm', filter: 'linear' })
+    finish.push(
+      screenNode({
+        name: 'ambient-occlusion',
+        source: modernOcclusion,
+        output: 'occlusion',
+        inputs: { depth: 'depth', film },
+        choice: { features: orthographic ? ['ORTHOGRAPHIC'] : [] },
+      }),
+      screenNode({
+        name: 'finish',
+        source: retroFinish,
+        output: 'finished',
+        inputs: { image: 'colour', depth: 'depth', occlusion: 'occlusion' },
+      }),
+    )
+  }
   nativeColour.set(owner, async () => {
     const output = owner.renderTexture('native Vintage', { width, height, colour: 'rgba8unorm' })
     const pass = screenPass(renderer)
@@ -64,7 +97,7 @@ export function vintageNodes(owner: RenderOwner, settings: VintageSettings, scen
     values.set([width, height], screenOffset.outputSize)
     try {
       pass.draw(owner.programs.program(vintageScreen, { features }), output.target, {
-        picture: targets.get('colour'),
+        picture: targets.get(picture),
         owners: targets.get('owner'),
         depth: targets.get('depth'),
         settings: values.subarray(0, screenOffset.film),
@@ -81,6 +114,11 @@ export function vintageNodes(owner: RenderOwner, settings: VintageSettings, scen
     reads: [],
     writes: ['shadow'],
     update({ draws, camera }) {
+      if (finish.length) {
+        const { x, y, z } = camera.position3D
+        film.set([x, y, z], filmOffset.eye)
+        film.set(draws.projection, filmOffset.projection)
+      }
       cache.begin()
       for (const pool of pools) pool.begin()
       const time = settings.time?.() ?? 0
@@ -195,13 +233,14 @@ export function vintageNodes(owner: RenderOwner, settings: VintageSettings, scen
         return result
       },
     },
+    ...finish,
     screenNode({
       name: 'screen',
       source: vintageScreen,
       choice: { features },
       output: 'screen',
       inputs: {
-        picture: 'colour',
+        picture,
         owners: 'owner',
         depth: 'depth',
         settings: screen.subarray(0, screenOffset.film),

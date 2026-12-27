@@ -136,11 +136,19 @@ test('module3D keeps custom nodes across view rebuilds and shuts them down betwe
     expect(mix.drawn).toBe(true)
     expect(mix.trace.some((row) => row.passes > 0)).toBe(true)
   }
-  expect(retro!.trace.find((row) => row.node === 'ambient-occlusion')).toMatchObject({
-    skipped: true,
-    reason: 'Missing input "normal".',
-  })
-  expect(retro!.lowered).toContainEqual(expect.objectContaining({ pass: 'ambient-occlusion' }))
+  expect(retro!.trace.filter((row) => !row.skipped).map((row) => row.node)).toEqual([
+    'shadow',
+    'forward',
+    'ambient-occlusion',
+    'finish',
+    'screen',
+  ])
+  const unread = retro!.trace.flatMap((row) => row.unread ?? [])
+  expect(unread).not.toContain('ambientOcclusion')
+  expect(unread).toContain('specularOcclusion')
+  const reason = 'Needs the sun term, which the retro forward pass alone holds.'
+  expect(retro!.trace.find((row) => row.node === 'contact-shadows')).toMatchObject({ skipped: true, reason })
+  expect(retro!.lowered).toContainEqual(expect.objectContaining({ pass: 'contact-shadows', reason }))
   expect(physical!.trace.flatMap((row) => row.unread ?? [])).toContain('edges')
   expect(retro!.lighting).toBe('physical')
   expect(retro!.settings).toEqual(['lighting'])

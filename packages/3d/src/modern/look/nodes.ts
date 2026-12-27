@@ -125,7 +125,7 @@ export function physicalNodes(
     library,
   )
   const accumulated =
-    passes.antiAliasing === 'temporal' ? 'resolved' : passes.ambientOcclusion !== 'off' ? 'occlusion' : undefined
+    passes.antiAliasing === 'temporal' ? 'resolved' : passes.ambientOcclusion !== 'off' ? 'ambient' : undefined
   const first = nodes[0]!
   const refresh = first.update
   const close = first.destroy

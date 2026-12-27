@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M4A.1v - Fit a BVH capture to a figure
+
+- Use `automata clip import` or `clip_import` to cut a credited animation for a listed figure. The game loads motion-only GLBs alongside the figure model.
+
+<!-- Public API: 97f99232a1859b262a9faf9a50f24fd9c74cd1319a671d665d33ba901ba01aa1 -->
+
 ### M4A.1b - Bake 3D models in a browser
 
 - Import `@automataframework/3d/bake` in a browser to decode PNGs and bake models. `packGlb` now takes and returns a `Uint8Array`. Use `joinBytes` to combine byte ranges.

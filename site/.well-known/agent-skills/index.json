@@ -20,7 +20,7 @@
       "type": "skill-md",
       "description": "Use when starting a game or choosing the commands and skill for the next change.",
       "url": "/skills/automata-core/SKILL.md",
-      "digest": "sha256:709708b0637d0431d216ce13495e3250c39a95d4022185fdadb45ea4f738735d"
+      "digest": "sha256:cd086446658ed2c402631d2f5f97c5de68064ec3657156de91a07e53755ba6c1"
     },
     {
       "name": "brief-an-asset",
@@ -77,6 +77,13 @@
       "description": "Use when looking for a small working game that shows how to add one feature.",
       "url": "/skills/find-an-example/SKILL.md",
       "digest": "sha256:803867108c0f4e13bcab964ec0fb4a659f482b08dbf12c8bd2216fe9171ae727"
+    },
+    {
+      "name": "import-a-clip",
+      "type": "skill-md",
+      "description": "Use when fitting a BVH motion capture to a 3D figure and saving its credit with the clip.",
+      "url": "/skills/import-a-clip/SKILL.md",
+      "digest": "sha256:66f8f6f9c1575bc7779a77fe848a79c1950d61f7f43269ae78b9b8129c424a87"
     },
     {
       "name": "inspect-before-showing",

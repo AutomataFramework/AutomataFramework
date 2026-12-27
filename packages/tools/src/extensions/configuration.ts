@@ -8,7 +8,7 @@ export const packs = [
   {
     name: '@automataframework/world-builder',
     entry: 'index',
-    groups: ['environment', 'anatomy', 'asset', 'splats', 'inspect', 'measure'],
+    groups: ['clip', 'environment', 'anatomy', 'asset', 'splats', 'inspect', 'measure'],
   },
   { name: '@automataframework/characters', entry: 'author', groups: ['figure', 'validate-template'] },
 ]

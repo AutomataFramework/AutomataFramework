@@ -301,7 +301,7 @@ coarseBakeProfile: Readonly<{ seed: 7; samples: 2; spacing: 8; }>
 ### `commands`
 
 ```typescript
-commands: { name: string; tool: string; summary: string; input: z.ZodObject<{}, z.core.$strip>; run(value: unknown, io: { cwd: string; say(line: string): void; browser?: unknown; }): Promise<Result<string[]>>; }[]
+commands: ({ name: string; tool: string; summary: string; input: z.ZodObject<{ file: z.ZodString; template: z.ZodString; map: z.ZodString; id: z.ZodString; frames: z.ZodString; loop: z.ZodDefault<z.ZodBoolean>; root: z.ZodDefault<z.ZodEnum<{ inPlace: "inPlace"; travel: "travel"; }>>; credit: z.ZodString; }, z.core.$strip>; run(args: z.infer<z.ZodObject<{ file: z.ZodString; template: z.ZodString; map: z.ZodString; id: z.ZodString; frames: z.ZodString; loop: z.ZodDefault<z.ZodBoolean>; root: z.ZodDefault<z.ZodEnum<{ inPlace: "inPlace"; travel: "travel"; }>>; credit: z.ZodString; }, z.core.$strip>>, { files, say }: { files?: import("@automataframework/core").FolderFiles; say(line: string): void; }): Promise<Result<string[]>>; } | { name: string; tool: string; summary: string; input: z.ZodObject<{}, z.core.$strip>; run(value: unknown, io: { cwd: string; say(line: string): void; browser?: unknown; }): Promise<Result<string[]>>; })[]
 ```
 
 ### `compileBlueprint`

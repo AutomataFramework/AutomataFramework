@@ -31,6 +31,7 @@ export default defineConfig({
         '**/extensions/tests/journeys/director.spec.ts',
         '**/3d/tests/features/{stage,sound,shoulder,orbit,fade,touch-look,retro-light}.spec.ts',
         '**/3d/tests/journeys/pose-numbers.spec.ts',
+        '**/world-builder/tests/clip-import/engines.spec.ts',
         '**/3d/tests/journeys/{figure,baked-figure}.spec.ts',
         '**/examples-3d/figure/tests/figure.spec.ts',
         '**/examples-3d/modern/tests/modern.spec.ts',

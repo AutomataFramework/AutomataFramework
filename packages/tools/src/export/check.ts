@@ -50,8 +50,12 @@ export async function gate(
   const config = configured ?? (await configuration(cwd))
   const checkedExtensions = await checkExtensions(cwd, config.on, config.tools)
   const { extensions, problems, inspect, content, listedAssets } = await extensionsFor(cwd)
-  const game = Array.isArray(content) && content.some((row) => row?.kind === 'shader') ? await gameOf(cwd) : undefined
+  const game =
+    Array.isArray(content) && content.some((row) => row?.kind === 'shader' || row?.kind === 'scene2D')
+      ? await gameOf(cwd)
+      : undefined
   const modules = game && 'modules' in game ? (game.modules ?? []) : []
+  for (const { offers } of modules) Object.assign(checkedExtensions.components2D, offers?.components2D)
   const names = [...extensions, ...modules].flatMap((item) => item.offers?.shaders ?? [])
   const scenes = await scenesFor(cwd, request)
   const kinds = {

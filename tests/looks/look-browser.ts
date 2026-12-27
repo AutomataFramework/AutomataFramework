@@ -1,3 +1,5 @@
+import { lantern } from '../../packages/3d/src/light/lamps.ts'
+import { vintageBox } from '../../packages/examples-3d/shared/src/room.ts'
 import { recordPageExtensions } from '../lib/three-extensions.ts'
 import { fixtureStage } from '../../packages/3d/tests/lib/stage.ts'
 import {
@@ -11,12 +13,11 @@ import {
   openRenderer,
   drawFrame,
 } from '../../packages/core/src/index.ts'
-import { lantern, modernLook as modernDefinition } from '../../packages/3d/src/modern.ts'
+import { modernLook as modernDefinition } from '../../packages/3d/src/modern.ts'
 import { vintageLook as vintageDefinition } from '../../packages/3d/src/vintage.ts'
 import { module3D, render, type FrameTargets } from '../../packages/3d/src/index.ts'
 import { pose } from '../../packages/3d/src/scene.ts'
 import { loadPhysics3D } from '../../packages/physics/src/index.ts'
-import { vintageBox } from '../../packages/3d/src/vintage.ts'
 
 import { settings } from '../../packages/3d/tests/features/figures/game.ts'
 import { game } from '../../packages/3d/tests/features/frame-pipeline/scene.ts'

@@ -1,4 +1,4 @@
-import { lantern } from '../../src/vintage.ts'
+import { lantern } from '../../src/light/lamps.ts'
 import { recordPageExtensions } from '../../../../tests/lib/three-extensions.ts'
 import { openFixture, fixtureLook } from './fixture.ts'
 import { type PointLight, type ContactPool } from '../../src/vintage.ts'

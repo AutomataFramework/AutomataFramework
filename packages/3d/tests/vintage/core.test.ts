@@ -1,7 +1,7 @@
 import { splatScales3D } from '../../../../tests/lib/splat-regions.ts'
 import { expect, test } from 'bun:test'
 import type { LightField } from '@automataframework/3d'
-import { vintageBox, nativeGrid, vintageDefaults, vintageMaterial, vintageMaterials } from '../../src/vintage.ts'
+import { nativeGrid, vintageDefaults, vintageMaterial, vintageMaterials } from '../../src/vintage.ts'
 import { mip3D } from '../../src/draw/mips.ts'
 import { splatLod3D } from '../../src/figure-draw/render/shared.ts'
 import { figures3D } from '../../src/vintage/figures/splats.ts'
@@ -94,48 +94,6 @@ test('odd mip levels include the last texel', () => {
   expect(
     mip3D({ width: 3, height: 1, bytes: new Uint8Array([0, 0, 0, 255, 30, 60, 90, 255, 60, 90, 120, 255]) }).bytes,
   ).toEqual(new Uint8Array([30, 50, 70, 255]))
-})
-
-test('lantern fixtures expose six outward faces at the light position', () => {
-  const mesh = vintageBox('glow', { x: 3, y: 2, z: 1 }, { x: 0.25, y: 0.5, z: 0.25 }, 1024)
-  expect(mesh.material).toBe('glow')
-  expect(mesh.owner).toBe(1024)
-  expect(mesh.positions.length).toBe(108)
-  const centre = [3, 2, 1]
-  for (const [i, normal] of mesh.normals.entries()) {
-    const axis = i % 3
-    const offset = mesh.positions[i]! - centre[axis]!
-    expect(Math.abs(offset)).toBe(axis === 1 ? 0.25 : 0.125)
-    if (normal) expect(Math.sign(offset)).toBe(normal)
-  }
-})
-
-test('yard and harbour posts preserve metres along every upright face', () => {
-  for (const y of [2.5, 2.7, 5]) {
-    const mesh = vintageBox('wood', { x: 0, y: y / 2, z: 0 }, { x: 0.24, y, z: 0.24 }, 1000)
-    for (let index = 0; index < mesh.positions.length / 3; index++) {
-      if (mesh.normals[3 * index + 1]) continue
-      expect(mesh.uv[2 * index + 1]).toBeCloseTo(mesh.positions[3 * index + 1]!)
-    }
-  }
-})
-
-test('wood grain follows the longest side of each plank face without stretching', () => {
-  for (const size of [
-    { x: 1.2, y: 0.1, z: 1.05 },
-    { x: 0.08, y: 0.1, z: 0.8 },
-  ]) {
-    const mesh = vintageBox('wood', { x: 0, y: 0, z: 0 }, size, 1)
-    for (let start = 0; start < 36; start += 6) {
-      const normal = mesh.normals.subarray(start * 3, start * 3 + 3)
-      const sides = [size.x, size.y, size.z].filter((_, axis) => !normal[axis])
-      const face = mesh.uv.subarray(start * 2, start * 2 + 12)
-      expect(Math.max(...face.filter((_, i) => i % 2 === 0))).toBeCloseTo(Math.min(...sides))
-      expect(Math.max(...face.filter((_, i) => i % 2 === 1))).toBeCloseTo(Math.max(...sides))
-      const tangent = mesh.tangents.subarray(start * 3, start * 3 + 3)
-      expect([size.x, size.y, size.z][tangent.findIndex((v) => v !== 0)]).toBe(Math.min(...sides))
-    }
-  }
 })
 
 test('RST-105 only baked splats use the regional footprint in Vintage', () => {

@@ -166,6 +166,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Measure soft edges and their quality limits | `packages/2d/tests/features/run/radial-beams.spec.ts` | "RL-3 widens penumbrae across faces and falls back to crisp shadows on" |
 | Replay a flickering light and reduce its motion | `packages/2d/tests/features/run/radial-beams.spec.ts` | "RL-3 replays a light sequence and respects flashing preferences on" |
 | Fill the screen and swap hard and soft edges in the [flashlight corridor](../../examples/corridor/main.ts) | `packages/2d/tests/features/run/radial-beams.spec.ts` | "RL-3 compares the flashlight corridor at six review sizes on" |
+| Move a torch between rooms in the [tiled dungeon](../../examples/dungeon/main.ts) and see which tiles block it | `packages/2d/tests/features/run/radial-tiles.spec.ts` | "RL-6 lights one tiled dungeon room through the platform and above both ramps on" |
 | Leave the background unlit and explain missing lighting | `packages/2d/tests/features/run/radial-light.spec.ts` | "RL-2b keeps the background unlit and warns only without lighting on" |
 | Blend smoke and glass over lit cards, groups and water | `packages/2d/tests/features/run/radial-light.spec.ts` | "RL-2b assigns blended cards, groups and water to receivers on" |
 | Compare hand-drawn lights and shadows with a scene file | `packages/2d/tests/features/run/radial-light.spec.ts` | "RL-2b matches hand and scene lights and keeps shadows on their plane on" |
@@ -472,11 +473,11 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Load regional lightmaps in Modern and allow explicit overrides. | `packages/3d/tests/modern/look.test.ts` | "Modern loads region maps on stage preparation unless the game supplies its own" |
 | Compare a probe-lit box with the lightmapped wall at four stations in [/modern/](/modern/). | `packages/examples-3d/modern/tests/modern.spec.ts` | 'RST-87 compare a probe-lit box with the lightmapped terrace at four stations ' + backend + ' ' + level |
 | Reuse fresh coarse bakes and enforce the 60-second preview budget. | `tests/scripts/environment-examples.test.ts` | "RST-86 selected examples bake once and full setup skips fresh coarse profiles" |
-| Record the coarse profile and reject stale test manifests. | `packages/world-builder/tests/bake-profile.test.ts` | "RST-86 only the coarse profile is exported and old test manifests are stale" |
+| Record the coarse profile and reject stale test manifests. | `packages/world-builder/tests/bake-profile.test.ts` | "RST-86 the coarse profile is internal and old test manifests are stale" |
 | Rebake light with the recorded profile and compare coarse and default [lightmaps](../../packages/world-builder/README.md#baked-light). | `packages/world-builder/tests/bake-profile.test.ts` | "RST-86 coarse and default bakes share shell UVs, atlas dimensions and two-texel gutters" |
 | Bake regional lightmaps and check the gutters and PNG bytes. | `packages/world-builder/tests/lightmaps.test.ts` | "RST-87 regional RGBM charts have disjoint two-texel gutters and identical bytes in both runtimes" |
 | Run `automata measure /modern/ --local` or omit `--local` and open the printed address on a phone. Add `--heat` for ten minutes. | `packages/world-builder/tests/measure.test.ts` | "automata measure records a fixed tier and checks all six frame gates" |
-| Switch tiers to compare Bay reflections, Hall lantern bloom and Pool terrace shadows. Cycle Mood at the pool to see height fog, colour grading, foam and refracted light. Check FXAA, temporal anti-aliasing and High occlusion with Less motion. | `packages/examples-3d/modern/tests/modern.spec.ts` | "Modern gallery ${backend}" |
+| Walk through the Bay without calibration samples. Switch tiers to compare Hall lantern bloom and Pool terrace shadows. Cycle Mood at the pool to see height fog, colour grading, foam and refracted light. Check FXAA, temporal anti-aliasing and High occlusion with Less motion. | `packages/examples-3d/modern/tests/modern.spec.ts` | "Modern gallery ${backend}" |
 | Drag to look and double tap to recenter | `packages/3d/tests/features/touch-look.spec.ts` | "CAM-31 touch look and recenter" |
 | Keep the sprint field of view steady with Less motion | `packages/3d/tests/features/touch-look.spec.ts` | "CAM-32 Less motion during a sprint" |
 | Slow stick and drag turns over visible aim targets | `packages/3d/tests/features/aim-help/aim.test.ts` | "CAM-34 stronger aim help takes longer to cross a target" |
@@ -493,6 +494,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Load a scene file and replay the same game as a scene built in code | `packages/3d/tests/features/scene/scene.test.ts` | "3D-43 a recording made in code replays from either source" |
 | Open the blockout and starter from the preview comment | `tests/scripts/preview.test.ts` | "3D-49 both 3D links lead to builds with relative imports" |
 | Save and resume a waving figure | `packages/3d/tests/features/figure-read/play.test.ts` | "FIG-18 and FIG-19 hand crosses the switch and a mid-wave save continues identically" |
+| [Import a BVH walk](../guides/characters.md#fit-a-walk-to-a-figure) | `packages/world-builder/tests/clip-import/play.test.ts` | "playClip3D plants each stance foot on both default figures" |
 | Play rotation, scale and translation keys in a clip | `packages/3d/tests/features/clips/clips.test.ts` | "FIG-9 Wave follows the short arc, linear scale and stepped head keys" |
 | Bake figures and keep unchanged files | `packages/tools/tests/features/commands/bake.test.ts` | "bake: command line writes once and leaves unchanged files alone" |
 | Detect missing, outdated or edited splats | `packages/tools/tests/features/commands/bake.test.ts` | "BAKE-13 check detects missing, stale and edited output until rebaked" |

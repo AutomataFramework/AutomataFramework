@@ -18,6 +18,12 @@ export function sprite(rows: string[], palette: Record<string, number>) {
   return picture(rows[0]!.length, rows.length, (x, y) => palette[rows[y]![x]!])
 }
 const flame = { r: 0xd9481f, o: 0xff9a2e, y: 0xffd45a, w: 0xfff6d0 }
+export function fire() {
+  return sprite(
+    ['...r...', '..ror..', '..oyo.r', '.royor.', '.oyyyo.', 'royywyo', 'oyywwyo', 'oyywwyo', '.oywyo.', '..ooo..'],
+    flame,
+  )
+}
 const glint = 0x6d6878
 function pillar(x: number, y: number) {
   const end = y < 12 || y >= 184
@@ -88,10 +94,7 @@ export function artwork() {
     lower: picture(640, 360, (x, y) => vault(x, y, true)),
     cellar: picture(640, 336, (x, y) => fittings(x, y) ?? wall(x, y)),
     front: picture(640, 360, foreground),
-    fire: sprite(
-      ['...r...', '..ror..', '..oyo.r', '.royor.', '.oyyyo.', 'royywyo', 'oyywwyo', 'oyywwyo', '.oywyo.', '..ooo..'],
-      flame,
-    ),
+    fire: fire(),
     smoke: picture(11, 46, (x, y) => {
       const rise = 45 - y
       const offset = x - 5 - Math.round(Math.sin(rise * 0.22) * 3)

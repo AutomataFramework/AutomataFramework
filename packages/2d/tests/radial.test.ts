@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { execFileSync } from 'node:child_process'
 import { lightQualityPresets2D } from '../src/light/index.ts'
-import { polygon, blockers } from '../src/light/geometry.ts'
+import { polygon, blockers } from '../src/light/geometry/polygon.ts'
 import { rank, select, type Source } from '../src/light/rank.ts'
 import { clip, texel } from '../src/light/shaders/projection.ts'
 import { radialMap } from '../src/light/reference.ts'

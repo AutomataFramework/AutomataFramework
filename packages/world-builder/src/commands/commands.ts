@@ -1,3 +1,4 @@
+import { clipImport } from '../clip-import/command.ts'
 import { placementCommands } from '../asset-place/place.ts'
 import { assetBrief } from '../asset-place/brief.ts'
 import { failure } from './failure.ts'
@@ -66,6 +67,7 @@ export const commands = [
       }
     },
   },
+  clipImport,
   environmentCheck,
   anatomyList,
   anatomyAudit(withSectorPlans),

@@ -1,3 +1,4 @@
+import { readClips } from './clips.ts'
 import { type Result, normalize3D, cross, dot, subtract3D } from '@automataframework/core'
 import { type Matrix4, compose, multiply, transform } from '../geometry/matrix.ts'
 import { container3D, required, ModelError } from '../glb/read.ts'
@@ -207,7 +208,11 @@ export function readPrimitives3D<Part>(
       for (const slot of source.nodes.keys()) if (!children.has(slot)) visit(slot, identity)
       if (visited.size !== source.nodes.length) throw new ModelError('has a loop in its nodes')
     } else for (const slot of source.meshes.keys()) append(slot, identity)
-    if (!meshes.length) throw new ModelError(mode === 4 ? 'has no triangle mesh' : 'has no splats in it')
+    // A separate motion model supplies keys for a figure whose skin lives in another GLB.
+    if (mode === 4 && !source.meshes.length && source.animations.length) {
+      const clips = readClips(container, file)
+      if (!clips.ok) return clips
+    } else if (!meshes.length) throw new ModelError(mode === 4 ? 'has no triangle mesh' : 'has no splats in it')
     return { ok: true, value: { ...container, meshes } }
   } catch (error) {
     const reason = error instanceof ModelError ? error.message : 'has invalid glTF data'

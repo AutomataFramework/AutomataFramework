@@ -85,7 +85,7 @@ The cause of all three is one gap. A lit 2D stage has one kind of shadow, a silh
 | Section 3.6, "Quality is the look's. There is no second table of presets." | Holds. | Holds in a game with a look. Its one level is the level of the look. `lightQualityPresets2D` is read at that level and gives only the numbers that a look has none for: the radial shadow map, the soft samples and the ground shadows. Both tables cap the count of lights, and the smaller cap wins, as [What happens over a cap](#what-happens-over-a-cap) says. In a game with no look `lightQualityPresets2D` is the one table. |
 | Section 3.6, "A lit 2D scene at `low` may turn every shadow off" | Holds. | Holds for the shadow maps of a look. A radial light keeps its shadow at `low`, for up to four lights. |
 | Section 3.10 and acceptance 22 of section 10.3, the search for 2D names of lights | Holds. Unit `A-25c` and Gate A run it as written. | `RL-0` gives the search an allow list of exactly the names in [Public API and content schema](#public-api-and-content-schema). Every other withdrawn name still fails it. |
-| Section 3.10, `packages/2d` holds at most eight modules and stays under 3,500 source lines | Holds. | The cap of 3,500 stays for the eight modules that the root reaches, and [Every edit of the root, with its budget](#every-edit-of-the-root-with-its-budget) keeps the count at 3,496. `modules.json` gains three entries that the root never reaches: `light`, `light/draw` and `light/shaders`. `light` and `light/draw` together hold at most 1,200 source lines, and the script holds each under its 700. |
+| Section 3.10, size of `packages/2d` | Holds. | **A26, amended by the owner on 2026-12-27.** The root still reaches at most eight modules and at most 3,500 non-shader source lines. [Every edit of the root, with its budget](#every-edit-of-the-root-with-its-budget) accounts for 3,496 lines. The opt-in `packages/2d/src/light/*` may contain up to four non-shader modules, each with at most 700 source lines and together at most 2,200. They are `light`, `light/draw`, `light/geometry` and at most one more submodule for `RL-4`, `RL-5` or `RL-7`. The shader module `light/shaders` is excluded from both counts. |
 | Risk `K-56`, a lit 2D game ships the 3D package | Certain. | True only for a game that wants the light of a look. A game with radial light alone ships no file of `3d`. |
 | Unit `A-25i`, "an occluder in a game with no look does nothing and gets a note of `automata check`" | Holds. | True in a game with neither a look nor `lightModule2D`. The note then names both fixes. |
 | Unit `A-25i`, the picture `shadow.png` | Provisional until Gate A. | [The A-25i shadow picture](#the-a-25i-shadow-picture) gives the disposition at Gate A and the later change of the example. |
@@ -113,7 +113,7 @@ Every name is a full word. A name that has or may have a 3D form ends in `2D`. A
 ```ts
 // @automataframework/2d/light
 import type { Module, QualityLevel, Renderer } from '@automataframework/core'
-import type { Drawn2D, Occluder2D } from '@automataframework/2d'
+import type { Drawn2D, Occluder2D, Scene2D, Tilemap2D } from '@automataframework/2d'
 
 export type LightModuleOptions2D = {
   /** The level that the game starts at. `medium` when left out. A game with a look has the level of the look. */
@@ -123,6 +123,9 @@ export type LightModuleOptions2D = {
 }
 /** Needs `module2D`. Adds the components `light2D`, `groundShadow2D` and `tilemapOccluder2D`, and the action `light2D`. */
 export declare function lightModule2D(options?: LightModuleOptions2D): Module
+
+/** Report shadow-casting radial lights inside solid tiles on their plane. */
+export declare function tilemapNotes2D(scene: Scene2D, maps: readonly Tilemap2D[]): string[]
 
 /** The caps of one level. The table in "Mobile frame-time budget and caps" has the starting numbers. */
 export type LightQuality2D = {
@@ -501,7 +504,7 @@ The eight modules that the root reaches hold 3,496 of 3,500 lines, and `scene` h
 - **Lines.** The sum is 0, so `packages/2d` stays at 3,496 of 3,500. By module: `renderer` goes from 673 to 678, `draw` from 666 to 667, `scene` from 700 to 697, `stage` from 564 to 561, and `composition` stays at 147. Each is under its 700. Nothing moves out of the root.
 - **Bytes.** The byte column is *planned*, from the length of the text that each edit adds or takes out. The sum must be at most 256 bytes, raw, in the bundle of the 2D starter. `RL-1` measures rows 1 to 8 in its first commit, before anything else is built, and `RL-2b` measures the sum again with row 9.
 - **If a number does not hold.** If the count of lines after `RL-1` is over 3,496, or the sum of bytes is over 256, the unit stops and asks the owner. It raises neither number.
-- **Not source lines of the root.** `packages/2d/modules.json` gains its three entries and `packages/2d/package.json` gains the export `./light`. `src/shaders.ts` gains the four exports of the shaders, and a shader file is not counted. The entry file is `src/light/index.ts`, in the module `light`.
+- **Not source lines of the root.** `packages/2d/modules.json` lists the opt-in modules separately and `packages/2d/package.json` gains the export `./light`. `src/shaders.ts` gains the four exports of the shaders, and a shader file is not counted. The entry file is `src/light/index.ts`, in the module `light`.
 - **Outside `packages/2d`.** `RL-5` adds an optional field to the lights of `CardFrame2D` in `packages/core/src/shared/stage-cards.ts`, for the row and the plane. It is a type and adds no byte. The notes of `automata check` are in `packages/tools`.
 
 ## Shadow edges and the pixel grid
@@ -828,7 +831,7 @@ The owner's rule prefers separate public examples that each show one thing. So `
 | R4 | Two ground shadows darken twice. | Medium | Low | `RL-4` proves the stronger of two in a slot first, and `RL-5` the shared depth under a look. Each has a named fallback that the owner sees. |
 | R5 | The strength of a lamp of a look does not match the standalone light. | Medium | Low | One number for each look, fitted once to a fixture and recorded. Only the cells that say "Kept" are compared. |
 | R6 | A device misses the budget at `medium`. | Medium | Medium | The caps are data. `RL-7` lowers them in a fixed order with a lever that works in pixel art, and the owner signs the result off. |
-| R7 | The light entry grows into the pipeline that `A17` withdrew. | Low | High | The non-goals, the cap of 1,200 lines and the allow list of the name search. A feature past them needs a new owner decision. |
+| R7 | The light entry grows into the pipeline that `A17` withdrew. | Low | High | The owner amended `A26` on 2026-12-27. The opt-in entry may have at most four non-shader modules, 700 source lines per module and 2,200 in total. Exceeding these limits, changing the non-goals or extending the name allow list requires a new owner decision. |
 | R8 | A new picture merges before the owner has seen it. | Medium | Medium | Target frames at device sizes before the first commit of each visual unit. Opus reviews each picture. Every picture is provisional until Gate RL. |
 | R9 | A look cannot read the plane of a card or give the map to a card shader. | Medium | Medium | `RL-5` proves both first. Each has a stated fallback and an entry in `lowered`, and the table of the look is corrected before the unit merges. |
 | R10 | Authors expect a tinted ground shadow. | Medium | Low | The non-goal says why it is black. The palette snap filter gives it a hue. A multiply blend state is a later owner decision, with its bytes. |

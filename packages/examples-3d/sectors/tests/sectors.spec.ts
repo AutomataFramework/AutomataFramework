@@ -7,7 +7,7 @@ import type { Stage3D, Targets } from '@automataframework/3d'
 type Browser = typeof globalThis & {
   button: number
   __automata3D: {
-    inspect: Awaited<ReturnType<typeof import('@automataframework/3d/vintage').vintageInspection>>
+    inspect: ReturnType<typeof import('../../shared/src/inspection.ts').vintageInspection>
     stage: Stage3D
     read(): Promise<Targets>
     yaw(): number

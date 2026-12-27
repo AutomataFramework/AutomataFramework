@@ -1,11 +1,12 @@
+import { vintageInspection } from '../../shared/src/inspection.ts'
+import { pointLight, vintageBox } from '../../shared/src/room.ts'
 import { readAsset } from '@automataframework/shell'
-import { modernLook } from '@automataframework/3d/modern'
-import { lantern, contactPool } from '@automataframework/3d/modern'
+import { contactPool, modernLook } from '@automataframework/3d/modern'
 import { lookControls } from '../../pose/src/looks.ts'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
-import { vintageBox, vintageLook, vintageInspection, type VintageSettings } from '@automataframework/3d/vintage'
+import { vintageLook, type VintageSettings } from '@automataframework/3d/vintage'
 import { startGame } from '@automataframework/shell'
 import { shortLandscape, stagePlace3D, galleryTools } from '../../camera/src/stage.ts'
 
@@ -64,7 +65,7 @@ async function start() {
       sectors,
       contactPools,
       sun: { sunKey: atmosphere, direction3D: at(-1, 0.79, 0.61), colour: [1, 0.9, 0.71], strength, shadowRadius: 7 },
-      pointLights: lamps.map((position3D) => lantern(position3D, 'none', lamp * 1000, 5)),
+      pointLights: lamps.map((position3D) => pointLight(position3D, 'none', lamp * 1000, 5, [1, 0.61, 0.24])),
     }
   }
   function status() {
@@ -131,7 +132,7 @@ async function start() {
         ],
       },
     })
-  const points = lamps.map((point) => lantern(point, 'interior', 11300, 4.6, [1, 0.52, 0.16]))
+  const points = lamps.map((point) => pointLight(point, 'interior', 11300, 4.6, [1, 0.52, 0.16]))
   const controls = lookControls()
   const night = core.contentValue(studio.atmosphere, await (await readAsset('content/vintage-night.json')).json())
   const views: { station: string; settings: Partial<VintageSettings> }[] = skies.map((station, i) => ({
@@ -152,9 +153,9 @@ async function start() {
         scene: 'stage',
         looks: [look, modernLook({ scene: builtScene, lightField, points, contactPools }), studio.plainLook()],
       }),
-      galleryTools(tools, async (surface, options) => {
+      galleryTools(tools, (surface, options) => {
         const canvas = document.createElement('canvas')
-        const inspect = await vintageInspection({ ...options, canvas }, builtScene, views, hall, 60001)
+        const inspect = vintageInspection({ ...options, canvas }, builtScene, views, hall, 60001)
         Object.assign(tools, { inspect })
         stage = surface
         controls.connect(stage)

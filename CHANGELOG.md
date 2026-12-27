@@ -7,7 +7,15 @@
 - Add `groundShadow2D` to a sprite, clip or group to pin its shadow to the floor. For hand drawing, call `drawGroundShadow2D` after the floor and before the figure. Overlapping shadows in one plane and order keep the stronger shade.
 - Use `groundShadowShader2D` from `@automataframework/2d/shaders` for the cutout and contact ellipse.
 
-<!-- Public API: f6d6b0f73f32e9e33ac7fde752541b28b15d7ed71dab7c7d814cd185a4821f61 -->
+<!-- Public API: bc7e4406165064ee2aa6b636436544419a262328964d051ca62eae539c4d2262 -->
+
+### M4A.0b - Keep example fixtures out of the public API
+
+- Use a scene `light3D` or a `PointLight` value in place of `lantern` from either look. The examples share their own helpers for lamps, `vintageBox` and `vintageInspection`.
+- The Modern gallery owns `basin` and no longer shows the calibration rows. `calibrationBox`, `calibrationRows`, `calibrationSphere` and `corridorLightmap` are test fixtures.
+- World Builder keeps `coarseBakeProfile`, `auditAnatomy` and the `Inspection` type internal. For a quick bake, pass `{ seed: 7, samples: 2, spacing: 8 }` to `buildEnvironment`.
+
+<!-- Public API: 79fbd54b38deb23828ea81bffde16b64691613c9e79ee94c84a73d0e493a9d9b -->
 
 ### RL-6 - Walls of a tilemap
 

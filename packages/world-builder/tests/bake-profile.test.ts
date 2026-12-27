@@ -5,11 +5,11 @@ import { join } from 'node:path'
 import { readRgba, bakeDigest } from '@automataframework/3d/bake'
 import { readLightField } from '@automataframework/3d/scene'
 import example from '../../../docs/examples/sectors3D.json' with { type: 'json' }
+import { coarseBakeProfile as coarse } from '../src/environment/build.ts'
 import * as build from '../src/index.ts'
 import { environmentLight } from '../src/commands/light.ts'
 
 const content = [{ kind: 'sectors3D', id: 'yard', path: 'yard.json' }]
-const coarse = build.coarseBakeProfile
 const roots: string[] = []
 afterEach(() => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true })
@@ -26,8 +26,9 @@ function yard() {
   return { cwd, file, manifest, bake }
 }
 
-test('RST-86 only the coarse profile is exported and old test manifests are stale', () => {
+test('RST-86 the coarse profile is internal and old test manifests are stale', () => {
   expect(coarse).toEqual({ seed: 7, samples: 2, spacing: 8 })
+  expect('coarseBakeProfile' in build).toBe(false)
   expect('testBakeProfile3D' in build).toBe(false)
   const command = build.commands.find(({ name }) => name === 'environment build')
   expect(Object.keys(command!.input.shape)).toEqual(['id'])

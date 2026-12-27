@@ -1,3 +1,4 @@
+import { vintageBox } from '../../shared/src/room.ts'
 import { readAsset } from '@automataframework/shell'
 import { modernLook } from '@automataframework/3d/modern'
 import { contactPool, modernMaterials } from '@automataframework/3d/modern'
@@ -6,7 +7,7 @@ import { azimuth, elevation } from './orbit.ts'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
-import { vintageBox, vintageLook } from '@automataframework/3d/vintage'
+import { vintageLook } from '@automataframework/3d/vintage'
 import { startGame } from '@automataframework/shell'
 import { extraAssets, stagePlace3D, galleryTools, shortLandscape } from '../../camera/src/stage.ts'
 

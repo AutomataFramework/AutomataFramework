@@ -1,9 +1,24 @@
 import { clamp, createSimulation, defineGame, drawFrame, engineFor, openRenderer } from '@automataframework/core'
 import { camera, module3D, render } from '@automataframework/3d'
 import { vintageLook } from '@automataframework/3d/vintage'
-import { modernLook, lantern } from '@automataframework/3d/modern'
+import { modernLook, type PointLight } from '@automataframework/3d/modern'
 import { at, library } from './room.ts'
 import { portrait } from './figures.ts'
+
+function lamp(position3D: PointLight['position3D'], modern: boolean): PointLight {
+  return {
+    id: '',
+    position3D,
+    lamp: modern ? 'interior' : 'none',
+    range: modern ? 3 : 2.8,
+    colour: modern ? [1, 0.34, 0.08] : [1, 0.44, 0.14],
+    power: { retro: 0.77, physical: 4600 },
+    axis3D: at(0, 0, 0),
+    cone: { inner: 0, outer: 0 },
+    shadow: false,
+    reserved: [0, 0],
+  }
+}
 
 async function openLibrary() {
   const viewport = document.documentElement
@@ -12,11 +27,11 @@ async function openLibrary() {
   const lamps = [at(-1.43, 2.05, -0.35), at(1.43, 2.05, -0.35)] as const
   const vintage = vintageLook({
     sun: { direction3D: direction, sunKey: 'day', colour: [1, 0.87, 0.78], strength: 0.73 },
-    pointLights: lamps.map((position3D) => lantern(position3D, 'none', 770, 2.8, [1, 0.44, 0.14])),
+    pointLights: lamps.map((position3D) => lamp(position3D, false)),
   })
   const modern = modernLook({
     sun: { direction, lux: 72000 },
-    points: lamps.map((position) => lantern(position, 'interior', 4600, 3, [1, 0.34, 0.08])),
+    points: lamps.map((position) => lamp(position, true)),
     film: { manualEV100: 15.15 },
   })
   let angle = 0

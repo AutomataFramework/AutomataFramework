@@ -1,4 +1,4 @@
-import { Fn, float, ivec2, screenCoordinate, textureLoad, uint, vec3, vec4 } from 'three/tsl'
+import { Fn, If, float, int, ivec2, screenCoordinate, textureLoad, uint, vec3, vec4 } from 'three/tsl'
 import type { Node, TextureNode } from 'three/webgpu'
 import type { ShaderSource } from '../contract/types.ts'
 
@@ -36,4 +36,42 @@ export const depthReader: ShaderSource = {
   build: ({ input }) => ({
     colour: packDepth(textureLoad(input('picture') as TextureNode, ivec2(screenCoordinate.xy)).r),
   }),
+}
+
+/**
+ * Read a four-face perspective depth strip. Returns one for light and zero for shadow.
+ * @param map - Unfiltered depth target with one row per light.
+ * @param offset - Output pixels from the lamp to the sample.
+ * @param radius - Far plane in output pixels. The near plane is one pixel.
+ * @param row - Zero-based light row.
+ * @param width - Texels per face, a quarter of the strip width.
+ */
+export function radialVisibility(
+  map: TextureNode,
+  offset: Node<'vec2'>,
+  radius: Node<'float'>,
+  row: Node<'float'>,
+  width: Node<'float'>,
+): Node<'float'> {
+  return Fn(() => {
+    const visible = float(1).toVar()
+    const { x, y } = offset
+    const axis = x.abs().max(y.abs()).toVar()
+    If(axis.greaterThan(1.5), () => {
+      const horizontal = x.abs().greaterThanEqual(y.abs())
+      const face = horizontal.select(x.lessThan(0).select(float(2), float(0)), y.lessThan(0).select(float(3), float(1)))
+      const place = horizontal.select(y, x).div(axis)
+      // Roundoff at either diagonal must stay in this face.
+      const column = place.add(1).mul(0.5).mul(width).floor().clamp(0, width.sub(1))
+      const depth = textureLoad(map, ivec2(int(face.mul(width).add(column)), int(row))).r
+      // Compare in target space to keep the half-pixel tie stable at large distances.
+      const receiver = axis.sub(0.5)
+      const threshold = receiver
+        .sub(1)
+        .mul(radius)
+        .div(receiver.mul(radius.sub(1)))
+      visible.assign(float(depth.add(1 / deepest).greaterThanEqual(threshold)))
+    })
+    return visible
+  })()
 }

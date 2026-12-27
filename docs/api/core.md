@@ -4766,6 +4766,12 @@ quadState: DrawState
 export declare function quads(owner: RenderOwner, scene: Scene): { prepare(pool: Quad[], used: number, transform: readonly number[] | ((layer: Quad['layer']) => readonly number[]), depth?: boolean): void; reset(): void; destroy(): void; };
 ```
 
+### `radialVisibility`
+
+```typescript
+export declare function radialVisibility(map: TextureNode, offset: Node<'vec2'>, radius: Node<'float'>, row: Node<'float'>, width: Node<'float'>): Node<'float'>;
+```
+
 ### `screenPass`
 
 ```typescript

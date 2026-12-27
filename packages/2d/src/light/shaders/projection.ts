@@ -1,3 +1,6 @@
+// Shared upper bound of the light uniforms and the processor's selection.
+export const capacity = 32
+
 // A face keeps the sign of the transverse coordinate, even on the negative axes.
 export type Edge = readonly [number, number, number, number]
 

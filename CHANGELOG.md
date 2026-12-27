@@ -8,7 +8,15 @@
 - Animate `light2D` from a sequence or add seeded flicker. Less motion halves the flicker and less flashing holds the component steady.
 - Use `radialBlocker` from `@automataframework/core/render` to measure the distance to a shadow edge in output pixels.
 
-<!-- Public API: e9ebaa593a50714197e617c04c0919dbe7d3ae8e9b67ce9791bd596c7b33ba83 -->
+<!-- Public API: f6aabb08bd0f016ad1c0019221093f74f4ca76f2bef0f83de48ab8d2e1064665 -->
+
+### M4A.1s - Pose modifiers
+
+- Use `lookAt` and `aim` to follow a target up to `maxDegrees`. Use `boneConstraint` to copy a joint’s model-space position, rotation or scale.
+- Reach a target with `fabrikIK` or follow a path with `splineIK`. These five modifiers now affect saved poses and replay hashes.
+- Apply the same modifiers to procedural poses with `modifierLayer` from `@automataframework/3d/scene`.
+
+<!-- Public API: 87ec7f1537557d896b8e12eb5cee65bfea1236e38448dda96405f4e49aa4e764 -->
 
 ### M4A.0a - Trait schemas and read-only resource IDs
 

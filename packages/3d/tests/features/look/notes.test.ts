@@ -1,0 +1,132 @@
+import { expect, test } from 'bun:test'
+import { z } from 'zod'
+import { lookPresets, qualityPresets } from '../../../src/look/appearance-settings.ts'
+import { lookNotes, passNotes3D, traceTable } from '../../../src/look/notes.ts'
+import { passes as passSchema } from '../../../src/appearance/passes.ts'
+import { look as lookKind } from '../../../src/appearance/schema.ts'
+
+function checkRows(keys: Iterable<string>) {
+  for (const key of keys) {
+    for (const lighting of ['plain', 'retro', 'physical'] as const) {
+      if (!Object.hasOwn(traceTable, key) || !Object.hasOwn(traceTable[key as keyof typeof traceTable], lighting))
+        throw Error('Missing trace row for ' + key + ' under ' + lighting)
+    }
+  }
+}
+
+test('every pass and optional look field has a rule under each lighting model', () => {
+  for (const level of Object.values(passSchema.unwrap().shape)) checkRows(Object.keys(level.unwrap().shape))
+  if (!(lookKind.schema instanceof z.ZodObject)) throw Error('Expected the look schema to be an object')
+  const shape: z.ZodRawShape = lookKind.schema.shape
+  checkRows(Object.keys(shape).filter((key) => z.safeParse(shape[key]!, undefined).success))
+})
+
+test('a new pass without a row names the uncovered key and lighting model', () => {
+  const planted = passSchema.unwrap().shape.low.unwrap().extend({ unlistedPass: z.boolean() })
+  expect(() => checkRows(Object.keys(planted.shape))).toThrow('Missing trace row for unlistedPass under plain')
+})
+
+const ambientOcclusion = { node: 'ambient-occlusion', input: 'normal' }
+const antiAliasing = { node: 'temporal-aa', input: 'velocity' }
+const refraction = { node: 'clear-and-water', input: 'shadows' }
+
+test('each preset and tier keeps its ordered trace, with lights read by retro', () => {
+  const retroUnread = [
+    'shadowCascades',
+    'shadowReach',
+    'localShadows',
+    'shadowSize',
+    'shadowTaps',
+    'clusteredLights',
+    'skyCubeSize',
+    'lightFieldCoefficients',
+    'ambientOcclusion',
+    'specularOcclusion',
+    'antiAliasing',
+    'hdr',
+    'refraction',
+    'caustics',
+    'waves',
+    'exposure',
+    'minimumScale',
+    'toneMap',
+    'resolutionScale',
+  ]
+  const retroOmitted = {
+    low: {},
+    medium: { antiAliasing, refraction },
+    high: { ambientOcclusion, antiAliasing, refraction },
+    ultra: { ambientOcclusion, antiAliasing, refraction },
+  }
+  const physicalUnread = {
+    low: ['edges', 'caustics', 'waves', 'specularOcclusion'],
+    medium: ['edges', 'specularOcclusion'],
+    high: ['edges'],
+    ultra: ['edges'],
+  }
+  for (const preset of Object.values(lookPresets)) {
+    for (const level of ['low', 'medium', 'high', 'ultra'] as const) {
+      const passes = preset.passes[level]
+      const retro = preset.lighting === 'retro'
+      const unread = retro ? retroUnread : physicalUnread[level]
+      expect(passNotes3D(preset, passes)).toEqual({ unread, omitted: retro ? retroOmitted[level] : {} })
+      expect(passNotes3D(preset, passes, qualityPresets[level])).toEqual({ unread, omitted: {} })
+    }
+  }
+})
+
+test('only changed retro omissions reach the stage and authored notes name each missing input', () => {
+  const look = { ...lookPresets.vintage, jitter: true, splatSky: 0, toneMap: 'ACES' as const }
+  const low = { lights: 2, pixelRatio: 1, ambientOcclusion: 'half', antiAliasing: 'temporal', refraction: true }
+  expect(lookNotes({ ...look, passes: { low } })).toEqual([
+    'jitter is unread.',
+    'splatSky is unread.',
+    'toneMap is unread.',
+    'passes.low.ambientOcclusion: omitted ambient-occlusion (missing input "normal").',
+    'passes.low.ambientOcclusion is unread.',
+    'passes.low.antiAliasing: omitted temporal-aa (missing input "velocity").',
+    'passes.low.antiAliasing is unread.',
+    'passes.low.refraction: omitted clear-and-water (missing input "shadows").',
+    'passes.low.refraction is unread.',
+  ])
+  const changed = { ...qualityPresets.medium, ambientOcclusion: 'half' as const }
+  expect(passNotes3D(look, changed, qualityPresets.medium).omitted).toEqual({ ambientOcclusion })
+})
+
+test('physical notes keep conditional settings in order and report the missing bloom input', () => {
+  const look = { ...lookPresets.modern, edges: true, ditherFades: false, jitter: true }
+  const low = { exposure: 'bloom-histogram' as const, resolutionScale: 0.75 }
+  expect(passNotes3D(look, { ...qualityPresets.low, ...low })).toEqual({
+    unread: ['edges', 'ditherFades', 'caustics', 'waves', 'specularOcclusion', 'jitter', 'minimumScale'],
+    omitted: { exposure: { node: 'histogram', input: 'bloom-down-1' } },
+  })
+  expect(lookNotes({ ...look, passes: { low } })).toEqual([
+    'edges is unread.',
+    'ditherFades is unread.',
+    'jitter is unread.',
+    'passes.low.exposure: omitted histogram (missing input "bloom-down-1").',
+  ])
+})
+
+test('a fixed grid marks each scale once, including for plain and custom lighting', () => {
+  for (const lighting of ['plain', 'custom', 'physical', 'retro']) {
+    const look = { ...lookPresets.modern, lighting, gridLines: 90 }
+    for (const resolutionScale of ['dynamic', 0.75] as const) {
+      const passes = { ...qualityPresets.low, resolutionScale }
+      const scales = passNotes3D(look, passes).unread.filter((key) => key.endsWith('Scale'))
+      const minimumFirst = lighting === 'retro' || (lighting === 'physical' && resolutionScale !== 'dynamic')
+      expect(scales).toEqual(minimumFirst ? ['minimumScale', 'resolutionScale'] : ['resolutionScale', 'minimumScale'])
+    }
+  }
+})
+
+test('retro keeps supplied pass order, while plain and custom lighting accept the same mix', () => {
+  const settings = { ...lookPresets.modern, jitter: true, splatSky: 0.5 }
+  const reversed = Object.fromEntries(Object.entries(qualityPresets.high).toReversed())
+  const mixed = { ...reversed, ...qualityPresets.high }
+  const retro = passNotes3D({ ...settings, lighting: 'retro' }, mixed)
+  expect(retro.unread.slice(0, 4)).toEqual(['minimumScale', 'exposure', 'waves', 'caustics'])
+  expect(retro.unread.slice(-3)).toEqual(['jitter', 'splatSky', 'toneMap'])
+  for (const lighting of ['plain', 'custom'])
+    expect(passNotes3D({ ...settings, lighting }, mixed)).toEqual({ unread: [], omitted: {} })
+})

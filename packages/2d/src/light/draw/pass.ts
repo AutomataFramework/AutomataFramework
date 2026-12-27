@@ -9,9 +9,10 @@ import {
 import { Mesh, OrthographicCamera, type InstancedBufferGeometry } from 'three/webgpu'
 import type { PictureView } from '../../camera/projection.ts'
 import type { started } from '../../renderer/renderer.ts'
-import { receiver } from './receiver.ts'
+import { shadowSlots } from './slots.ts'
+import { receiver, hasReceiver } from './receiver.ts'
 import type { Limits, Selection } from './frame.ts'
-import { capacity } from '../shaders/projection.ts'
+import { uniforms } from '../model/uniforms.ts'
 import { lightShader2D } from '../shaders/light.ts'
 import { radialShadowShader2D } from '../shaders/map.ts'
 
@@ -73,53 +74,6 @@ function shadowMap(owner: RenderOwner, caps: Limits) {
   }
 }
 
-function uniforms(faceWidth: number, strip: GpuTexture) {
-  const base = new Float32Array(3)
-  const lamps = new Float32Array(capacity * 4)
-  const colours = new Float32Array(capacity * 4)
-  const planes: number[] = []
-  const radial = new Float32Array(capacity * 4)
-  const inputs = { base, lamps, colours, radial, faceWidth, strip, receivers: strip, picture: strip, count: 0 }
-  return {
-    inputs,
-    planes,
-    update({ drawn, rows, lowered }: Selection) {
-      base.fill(drawn.some((light) => light.type === 'ambient') ? 0 : 1)
-      inputs.count = planes.length = 0
-      for (const light of drawn) {
-        const rgb = parseInt(light.colour.slice(1), 16)
-        const strength = (light.intensity ?? 1) / 255
-        const red = (rgb >> 16) * strength
-        const green = ((rgb >> 8) & 255) * strength
-        const blue = (rgb & 255) * strength
-        if (!('radius' in light)) {
-          base[0]! += red
-          base[1]! += green
-          base[2]! += blue
-          continue
-        }
-        if (light.type !== 'point') continue
-        const row = rows.findIndex((item) => item.light === light)
-        if (row >= 0 && light.radius > faceWidth / 2) lowered.push({ setting: light.id, reason: 'shadowMapWidth' })
-        const index = inputs.count++
-        const offset = index * 4
-        lamps[offset] = light.x
-        lamps[offset + 1] = light.y
-        lamps[offset + 2] = light.radius
-        lamps[offset + 3] = light.radius > 1 ? row : -1
-        colours[offset] = red
-        colours[offset + 1] = green
-        colours[offset + 2] = blue
-        colours[offset + 3] = light.falloff === 'none' ? 2 : light.falloff === 'linear' ? 1 : 0
-        planes.push(light.plane)
-        radial[offset] = light.bands ?? 0
-        radial[offset + 1] = planes.indexOf(light.plane) + 1
-        radial[offset + 2] = Number(light.reach === 'scene')
-      }
-    },
-  }
-}
-
 export function lightPass(stage: ReturnType<typeof started>, caps: Limits) {
   const {
     cards: { owner },
@@ -128,26 +82,26 @@ export function lightPass(stage: ReturnType<typeof started>, caps: Limits) {
   const mask = receiver(stage)
   const map = shadowMap(owner, caps)
   const screen = screenPass(owner.renderer)
-  const values = uniforms(caps.shadowMapWidth / 4, map.strip)
-  const program = owner.programs.program(
-    lightShader2D,
-    {
-      features: pixelArt ? ['PIXEL_ART'] : [],
-      parameters: { lights: caps.maximumLights },
-    },
-    { depth: { test: false, write: false } },
-  )
+  const values = uniforms(caps, map.strip)
+  let effects: ReturnType<typeof values.update>
   let output: RenderTexture | undefined
-  let rows: Selection['rows']
+  let frame: Selection
+  let ground: ReturnType<typeof shadowSlots> | undefined
+  let lit = false
   return {
-    prepare(frame: Selection) {
-      rows = frame.rows
-      values.update(frame)
+    prepare(next: Selection) {
+      frame = next
+      lit = hasReceiver(stage)
+      if (frame.slots.length) (ground ??= shadowSlots(stage, map.strip)).prepare(frame)
+      effects = values.update(frame)
     },
     before() {
-      map.draw(rows)
+      map.draw(frame.rows)
+      if (frame.slots.length) ground!.draw(frame)
     },
     after(picture: GpuTexture, view: PictureView) {
+      ground?.restore()
+      if (!lit) return picture
       const { width, height } = picture.description
       if (output?.width !== width || output.height !== height) {
         output?.destroy()
@@ -155,10 +109,20 @@ export function lightPass(stage: ReturnType<typeof started>, caps: Limits) {
       }
       values.inputs.receivers = mask.draw(view, values.planes)
       values.inputs.picture = picture
-      screen.draw(program, output.target, values.inputs)
+      const features = pixelArt ? ['PIXEL_ART'] : []
+      const { spot, soft, cones, filter } = effects
+      if (spot) features.push('SPOT')
+      if (soft) features.push('SOFT')
+      const program = owner.programs.program(
+        lightShader2D,
+        { features, parameters: { lights: caps.maximumLights } },
+        { depth: { test: false, write: false } },
+      )
+      screen.draw(program, output.target, { ...values.inputs, ...(spot && { cones }), ...(soft && { filter }) })
       return output.texture
     },
     destroy() {
+      ground?.destroy()
       mask.destroy()
       map.destroy()
       output?.destroy()

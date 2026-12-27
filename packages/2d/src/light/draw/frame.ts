@@ -1,26 +1,16 @@
 import type { QualityLevel, Vector2D } from '@automataframework/core'
-import type { clip } from '../shaders/projection.ts'
+import type { Card } from '../../composition/order.ts'
+import type { GroundShadow2D } from '../model/sources.ts'
+import type { Lighting, Limits } from '../model/uniforms.ts'
+export type { Limits } from '../model/uniforms.ts'
 
-type Piece = NonNullable<ReturnType<typeof clip>>
-type Point = Vector2D & {
-  type: 'point' | 'spot'
+export type Caster = Vector2D & {
+  id: string
   plane: number
-  radius: number
-  falloff?: 'smooth' | 'linear' | 'none'
-  bands?: number
-  reach?: 'plane' | 'scene'
+  zoom: number
+  index: number
+  shadow: GroundShadow2D
+  card?: Card | undefined
 }
-type Lamp = { id: string; colour: string; intensity?: number } & ({ type: 'ambient' | 'sun' } | Point)
-
-export type Selection = {
-  drawn: Lamp[]
-  rows: { light: Point; pieces: Piece[] }[]
-  lowered: { setting: string; reason: string }[]
-}
-export type Limits = {
-  maximumLights: number
-  maximumShadowLights: number
-  maximumSegments: number
-  shadowMapWidth: number
-}
+export type Selection = Lighting & { slots: Caster[][] }
 export type Frame = { quality: QualityLevel; caps: Limits; selection: Selection }

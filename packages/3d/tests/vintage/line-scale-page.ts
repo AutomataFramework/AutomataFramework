@@ -16,7 +16,7 @@ export const sweep = (api: Api) =>
       ...plainLook('vintage'),
       lighting: start.lighting,
       start,
-      nodes: () => vintageNodes(owner, vintageDefaults, scene, !!selection.passes().lineDistance),
+      nodes: () => vintageNodes(owner, vintageDefaults, scene, selection.passes(), false, selection.look3D().gridLines),
     }
     const selection: ReturnType<typeof selectLook3D> = selectLook3D([look], new Map(), 'vintage')
     const passes = structuredClone(start.passes)

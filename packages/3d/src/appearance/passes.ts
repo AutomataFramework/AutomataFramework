@@ -5,6 +5,7 @@ import type { PassSettings } from './types.ts'
 function preset(index: number): PassSettings {
   const pick = <const Value>(...values: [Value, Value, Value, Value]) => values[index]!
   return {
+    translucentSplats: pick(0, 16384, 65536, 131072),
     shadowCascades: index + 1,
     shadowReach: index === 0 ? 16 : 8,
     localShadows: pick(0, 0, 4, 8),
@@ -15,6 +16,7 @@ function preset(index: number): PassSettings {
     skyCubeSize: pick(64, 128, 256, 256),
     lightFieldCoefficients: index ? 9 : 4,
     ambientOcclusion: pick('off', 'off', 'half', 'full'),
+    contactShadows: pick(0, 0, 8, 16),
     specularOcclusion: index >= 2,
     bloom: pick(0, 3, 4, 6),
     antiAliasing: index ? 'temporal' : 'fast',
@@ -52,6 +54,7 @@ function level(base: PassSettings) {
   const share = z.number().positive().max(1)
   return z
     .strictObject({
+      translucentSplats: field(count.default(base.translucentSplats), { label: 'Sorted splats', unit: 'count' }),
       shadowCascades: field(count.max(4).default(base.shadowCascades), { label: 'Sun cascades', unit: 'count' }),
       shadowReach: field(z.number().positive().default(base.shadowReach), { label: 'First cascade', unit: 'metre' }),
       localShadows: field(count.default(base.localShadows), { label: 'Local shadows', unit: 'count' }),
@@ -69,6 +72,10 @@ function level(base: PassSettings) {
       }),
       ambientOcclusion: field(z.enum(['off', 'half', 'full']).default(base.ambientOcclusion), {
         label: 'Ambient occlusion',
+      }),
+      contactShadows: field(z.literal([0, 4, 8, 16]).default(base.contactShadows), {
+        label: 'Contact shadow steps',
+        unit: 'count',
       }),
       specularOcclusion: field(z.boolean().default(base.specularOcclusion), { label: 'Specular occlusion' }),
       bloom: field(count.default(base.bloom), { label: 'Bloom steps', unit: 'count' }),

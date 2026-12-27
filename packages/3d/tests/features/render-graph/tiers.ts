@@ -4,7 +4,7 @@ import { waterChoice } from '../../../src/render-graph/modern/nodes.ts'
 import { modernWater } from '../../../src/shaders/modern/water/surface.ts'
 import { modernLook } from '../../../src/modern.ts'
 import { physicalNodes } from '../../../src/modern/look/nodes.ts'
-import { calibrationBox } from '../../../src/modern/pbr/box.ts'
+import { calibrationBox } from '../../fixtures/calibration/box.ts'
 import { vintageDefaults } from '../../../src/vintage/settings/settings.ts'
 import type { PassSettings } from '../../../src/appearance/types.ts'
 import { unpackOwner } from '@automataframework/core/render'
@@ -60,7 +60,7 @@ export const tiers = (api: Api) =>
       }
     }
     const changes: Record<string, Partial<PassSettings>> = {
-      disabled: { ambientOcclusion: 'off' },
+      disabled: { ambientOcclusion: 'off', contactShadows: 0 },
       full: { ambientOcclusion: 'full' },
       withoutAA: { antiAliasing: 'off' },
       fast: { antiAliasing: 'fast' },
@@ -107,7 +107,7 @@ export const tiers = (api: Api) =>
           : {
               choice: forwardChoice(settings, modernScene),
               geometry: 'mesh',
-              targets: ['rgba16float', 'rg16float', 'rgba8unorm', 'rgba8unorm', 'depth24plus'],
+              targets: ['rgba16float', 'rg16float', 'rgba16float', 'rgba8unorm', 'depth24plus'],
             },
       )
       await programs.build(entry)

@@ -275,12 +275,12 @@ function checkEncoders(name: string, version: string, owners: string[], writers:
   expect(found.toSorted()).toEqual(writers)
 }
 
-test('A-31b only tools and world-builder depend on the pinned fflate', () => {
+test('A-31b only 3d, tools and world-builder depend on the pinned fflate', () => {
   checkEncoders(
     'fflate',
     '0.8.4',
-    ['tools', 'world-builder'],
-    ['tools/src/sync/zip.ts', 'world-builder/src/codecs/deflate.ts'],
+    ['3d', 'tools', 'world-builder'],
+    ['3d/src/bake/read.ts', 'tools/src/sync/zip.ts', 'world-builder/src/codecs/deflate.ts'],
   )
 })
 

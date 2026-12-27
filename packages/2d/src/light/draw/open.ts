@@ -1,7 +1,10 @@
 import type { QualityLevel, Renderer, View } from '@automataframework/core'
 import type { Placed } from '../../objects/resolve.ts'
+import { tilemap2D } from '../../scene/tilemap.ts'
 import { started } from '../../renderer/renderer.ts'
 import { gameArea, type PictureView } from '../../camera/projection.ts'
+import type { Card } from '../../composition/order.ts'
+import { groundShadowShader2D } from '../shaders/ground.ts'
 import type { Frame } from './frame.ts'
 import { lightPass } from './pass.ts'
 import { hasReceiver } from './receiver.ts'
@@ -10,7 +13,7 @@ import { lightShader2D } from '../shaders/light.ts'
 
 export function open(
   renderer: Renderer,
-  collect: (item: Placed) => void,
+  collect: (item: Placed, index: number, card?: Card) => void,
   finish: (view: View, note: (message: string) => void) => Frame,
 ) {
   const live = started(renderer)
@@ -41,9 +44,16 @@ export function open(
   }
   if (!live.composed) {
     live.warned = true
-    cards.owner.programs.add([radialShadowShader2D, lightShader2D])
+    cards.owner.programs.add([radialShadowShader2D, lightShader2D, groundShadowShader2D])
   }
-  live.beforeObject = collect
+  const { pool, drawn } = live
+  live.drawn = (item, first) => {
+    drawn?.(item, first)
+    const fields = item.components
+    const index = fields?.group2D ? live.used - 1 : first + Number(!!fields?.shape2D) + Number(!!fields?.backBuffer2D)
+    const picture = fields?.group2D || fields?.sprite2D || fields?.clip2D
+    collect(item, index, live.pool === pool && picture && index < live.used ? pool[index] : undefined)
+  }
   const previous = live.beforePresent
   live.beforePresent = (game) => {
     const { quality, caps, selection } = finish(
@@ -52,18 +62,45 @@ export function open(
     )
     if (level !== quality) destroy()
     if (cards.step === step) cards.step = other
-    if (!live.composed && selection.drawn.length && hasReceiver(live)) {
+    view = previous?.(game) ?? game
+    if (!live.composed && selection.drawn.length && (selection.slots.length || hasReceiver(live))) {
       level = quality
       pass ??= lightPass(live, caps)
       pass.prepare(selection)
       other = cards.step
       cards.step = step
     }
-    view = previous?.(game) ?? game
     return view
   }
   return {
     destroy,
+    hand(id: string, at: { x: number; y: number; scale: number; rotation: number; zoom: number }) {
+      const picture = live.textures.get(id)
+      const index = live.used
+      if (!picture) return { index }
+      const scale = at.scale / at.zoom
+      const area = gameArea(live, live.layer?.parallax)
+      const x = area.left + at.x / at.zoom + (picture.width * scale) / 2,
+        y = area.top + at.y / at.zoom + (picture.height * scale) / 2
+      return {
+        index,
+        card: {
+          picture,
+          x,
+          y,
+          scaleX: scale,
+          scaleY: scale,
+          layer: live.layer,
+          rotation: (at.rotation * Math.PI) / 180,
+          cutout: 0,
+          order: 0,
+          tint: 0xffffff,
+          alpha: 1,
+          shader: undefined,
+        },
+      }
+    },
+    map: (id: string) => live.content!(tilemap2D, id),
     place(plane?: string) {
       const layer = plane ? live.planes.layers.get(plane) : live.layer
       const area = gameArea(live, layer?.parallax)

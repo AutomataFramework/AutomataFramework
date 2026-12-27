@@ -1,15 +1,11 @@
+import { lantern } from '../../src/light/lamps.ts'
+import { calibrationBox } from '../fixtures/calibration/box.ts'
+import { calibrationRows } from '../fixtures/calibration/sphere.ts'
 import { contactStart } from '../../src/shaders/modern/frame/layout.ts'
 import { qualityPresets } from '../../src/scene.ts'
 import { films, suns } from './presets.ts'
 import { test, expect } from 'bun:test'
-import {
-  modernMaterials,
-  lantern,
-  contactPool,
-  calibrationBox,
-  calibrationRows,
-  type Material,
-} from '../../src/modern.ts'
+import { modernMaterials, contactPool, type Material } from '../../src/modern.ts'
 import { lights3D } from '../../src/modern/lights/lights.ts'
 import { sceneCommands3D } from '../../src/modern/surface/scene.ts'
 import { neutral3D as white3D } from '../../src/modern/baked-light/atlas.ts'
@@ -76,7 +72,7 @@ for (const tier of ['low', 'medium', 'high'] as const)
       splatLod: { nearPixels: 120, farPixels: 28, farStride: 5, nearScale: 1 },
     }
     const lights = lights3D(qualityPresets[tier], settings)
-    expect(lights.caps.contactShadows).toBe(true)
+    expect(lights.caps.contactShadows).toBe(qualityPresets[tier].contactShadows)
     lights.update(origin)
     const radius = contactStart(lights.caps.lights) * 4 + 3
     expect(lights.data[radius]).toBeCloseTo(0.56)
@@ -87,12 +83,14 @@ for (const tier of ['low', 'medium', 'high'] as const)
     expect(lights.data[radius]).toBe(0)
   })
 
-test('the Bay covers the squared roughness ramp with sky reflections on every sample', () => {
+test('dielectric and metallic calibration rows cover the squared roughness ramp with sky reflections', () => {
   const materials: Record<string, Partial<Material>> = {}
   const spheres = calibrationRows(origin, 1000, materials)
   expect(spheres).toHaveLength(20)
   for (const [index, sphere] of spheres.entries()) {
     const material = materials[sphere.material!]!
+    expect(material.metallic).toBe(index < 10 ? 0 : 1)
+    expect(material.calibration).toBe(index < 10)
     expect(material.roughness).toBeCloseTo(0.05 + 0.95 * ((index % 10) / 9) ** 2)
     expect(material.directOnly).toBeFalsy()
     expect(sphere.sky.every((value) => value === 255)).toBe(true)

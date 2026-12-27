@@ -1,14 +1,14 @@
+import { corridorLightmap } from './corridor.ts'
+import { calibrationBox } from '../fixtures/calibration/box.ts'
+import { calibrationSphere } from '../fixtures/calibration/sphere.ts'
 import { shadowAtlas } from '../../src/render-graph/modern/lighting/lighting.ts'
 import { sceneCommands3D } from '../../src/modern/surface/scene.ts'
 import { neutral3D } from '../../src/modern/baked-light/atlas.ts'
 import { frameClock3D } from '../../src/modern/tiers/time.ts'
 import { test, expect } from 'bun:test'
 import {
-  calibrationBox,
   regionLightmaps,
-  calibrationSphere,
   windowedIrradiance,
-  corridorLightmap,
   modernMaterial,
   modernTier,
   modernTiers,
@@ -61,7 +61,12 @@ test('RST-48 and RST-49 all Phase 1 passes, hooks and attachments', () => {
   for (const g of [medium, high]) {
     expect(g.loadOp).toBe('clear')
     expect(g.depthStoreOp).toBe('store')
-    expect(g.formats).toEqual(['rgba16float', 'rg16float', 'rgba8unorm', 'rgba8unorm'])
+    expect(g.formats).toEqual([
+      'rgba16float',
+      'rg16float',
+      g.tier === 'medium' ? 'rgba8unorm' : 'rgba16float',
+      'rgba8unorm',
+    ])
   }
 })
 test('RST-53 slow frames, recovery and ordered fallback', () => {

@@ -490,6 +490,18 @@ export type FilterEntry = { readonly id: string; readonly name: string; readonly
 export type FiredRule = { tick: number; ruleId: string; trigger: string; };
 ```
 
+### `FolderEntry`
+
+```typescript
+export type FolderEntry = { readonly path: string; readonly bytes: number; readonly changed: number; };
+```
+
+### `FolderFiles`
+
+```typescript
+export type FolderFiles = { list(folder: string): Promise<readonly FolderEntry[]>; read(path: string): Promise<Uint8Array>; writeWhole(path: string, bytes: Uint8Array): Promise<void>; remove(path: string): Promise<void>; watch(listener: (paths: readonly string[]) => void): () => void; };
+```
+
 ### `FoundSubject`
 
 ```typescript
@@ -2104,6 +2116,12 @@ export declare function checkFile(text: string, entry: Entry, kinds: Kinds | Reg
 export declare function checkFilter(event: string, filter: TriggerFilter | undefined, check: z.RefinementCtx, path?: (string | number)[]): void;
 ```
 
+### `checkPath`
+
+```typescript
+export declare function checkPath(path: string): string;
+```
+
 ### `checkProject`
 
 ```typescript
@@ -3056,6 +3074,12 @@ export declare function matchesFilter<Subject>(event: RuleEvent<Subject> & { sim
 
 ```typescript
 mementoCount: number
+```
+
+### `memoryFolder`
+
+```typescript
+export declare function memoryFolder(files?: Readonly<Record<string, Uint8Array>>): FolderFiles & { readonly writes: number; stopAfter(count: number): void; };
 ```
 
 ### `memoryHost`
@@ -4788,6 +4812,12 @@ quadState: DrawState
 
 ```typescript
 export declare function quads(owner: RenderOwner, scene: Scene): { prepare(pool: Quad[], used: number, transform: readonly number[] | ((layer: Quad['layer']) => readonly number[]), depth?: boolean): void; reset(): void; destroy(): void; };
+```
+
+### `radialBlocker`
+
+```typescript
+export declare function radialBlocker(map: TextureNode, offset: Node<'vec2'>, radius: Node<'float'>, row: Node<'float'>, width: Node<'float'>): Node<'float'>;
 ```
 
 ### `radialVisibility`

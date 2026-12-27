@@ -25,7 +25,7 @@ export function renderGraph(tier: ModernTier, options: { photo?: boolean; fade?:
       ]
   const formats: GPUTextureFormat[] = low
     ? ['rgba8unorm', 'rgba8unorm']
-    : ['rgba16float', 'rg16float', 'rgba8unorm', 'rgba8unorm']
+    : ['rgba16float', 'rg16float', high ? 'rgba16float' : 'rgba8unorm', 'rgba8unorm']
   return {
     tier,
     full,

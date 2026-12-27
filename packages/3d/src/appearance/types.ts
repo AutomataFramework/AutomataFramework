@@ -27,6 +27,8 @@ export type LookSettings = {
 }
 /** Controls shadow quality and the cost of rendering passes. */
 export type PassSettings = {
+  /** Maximum number of see-through splats to sort per frame. Zero uses ordered coverage. */
+  translucentSplats: number
   shadowCascades: number
   shadowReach: number
   localShadows: number
@@ -37,6 +39,8 @@ export type PassSettings = {
   skyCubeSize: 64 | 128 | 256
   lightFieldCoefficients: 4 | 9
   ambientOcclusion: 'off' | 'half' | 'full'
+  /** Steps towards the sun for screen-space contact shadows. Zero turns them off. */
+  contactShadows: 0 | 4 | 8 | 16
   specularOcclusion: boolean
   bloom: number
   antiAliasing: 'off' | 'fast' | 'temporal'

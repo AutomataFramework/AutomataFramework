@@ -1,5 +1,10 @@
 import {
   rendererShared,
+  rendererHost,
+  gameTick,
+  sceneLighting,
+  secondsFromTicks,
+  type SimulationView,
   type Module,
   type QualityLevel,
   type Renderer,
@@ -9,12 +14,21 @@ import {
 import type { Placed } from '../objects/resolve.ts'
 import { type Drawn2D, placeOf } from '../renderer/position.ts'
 import type { Occluder2D } from '../composition/types.ts'
+import { tileShapes } from './geometry/tiles.ts'
 import { changeLight } from './action.ts'
 import { components2D } from './components.ts'
-import { polygon, type Shape, type Placement } from './geometry.ts'
-import { capacity } from './shaders/projection.ts'
+import { polygon, type Shape, type Placement } from './geometry/polygon.ts'
+import { capacity } from './model/projection.ts'
 import { select, type Source } from './rank.ts'
-import type { GroundShadow2D, Light2D, LightModuleOptions2D, LightQuality2D, LightReport2D } from './types.ts'
+import type {
+  GroundShadow2D,
+  Light2D,
+  LightModuleOptions2D,
+  LightQuality2D,
+  LightReport2D,
+  TilemapOccluder2D,
+} from './types.ts'
+export { tilemapNotes2D } from './notes.ts'
 export type {
   GroundShadow2D,
   Light2D,
@@ -70,9 +84,11 @@ export const lightQualityPresets2D: Readonly<Record<QualityLevel, LightQuality2D
 
 type Project = ReturnType<typeof import('./draw/open.ts').open>
 type Frame = {
+  gain?: (light: Light2D) => number
   lights: Source[]
   shapes: Shape[]
-  ground: (Placement & { id: string; shadow: GroundShadow2D; picture?: string })[]
+  tiles: ReturnType<typeof tileShapes>
+  ground: import('./draw/frame.ts').Caster[]
   report: LightReport2D
   project?: Project
   look: boolean
@@ -85,6 +101,7 @@ const lighting: RendererKey<Frame> = rendererShared<Frame>('light2D', {
   create: () => ({
     lights: [],
     shapes: [],
+    tiles: tileShapes(),
     ground: [],
     look: false,
     report: { quality: 'medium', lights: 0, shadowLights: 0, segments: 0, instances: 0, groundShadows: 0, lowered: [] },
@@ -114,21 +131,33 @@ function position(frame: Frame, at: Omit<Placement, 'plane'>, name?: string) {
 function add(frame: Frame, light: Light2D, at: ReturnType<typeof position>) {
   const source = { ...light, ...at, stageRadius: 'radius' in light ? light.radius : 0 }
   if (at.pixelArt) {
-    source.x = Math.round(source.x)
-    source.y = Math.round(source.y)
+    // Project shadows and shade fragments from the same snapped pixel centre.
+    source.x = Math.round(source.x) + 0.5
+    source.y = Math.round(source.y) + 0.5
   }
-  if ('radius' in source) source.radius *= at.zoom
+  if ('radius' in source) {
+    source.radius *= at.zoom
+    source.height = (source.height ?? 32) * at.zoom
+    if (source.softness) source.softness *= at.zoom
+  }
   if (source.type === 'spot') source.direction += at.rotation
   frame.lights.push(source)
 }
 
-function collect(frame: Frame, item: Placed) {
-  const { light2D, occluder2D, groundShadow2D } = item.components ?? {}
+function collect(frame: Frame, item: Placed, index: number, card?: import('../composition/order.ts').Card) {
+  const { light2D, occluder2D, groundShadow2D, tilemapOccluder2D } = item.components ?? {}
+  if (tilemapOccluder2D) {
+    const walls = tilemapOccluder2D as TilemapOccluder2D
+    const map = frame.project!.map(walls.tilemap)
+    const origin = { x: 0, y: 0, scale: 1, rotation: 0 }
+    frame.shapes.push(...frame.tiles(item.id, walls, map, (plane) => position(frame, origin, plane)))
+  }
   if (!light2D && !occluder2D && !groundShadow2D) return
   const at = position(frame, { ...item.position2D, rotation: item.rotation, scale: item.scale }, item.plane)
   if (light2D) add(frame, light2D as Light2D, at)
   if (occluder2D) frame.shapes.push(polygon(item.id, occluder2D as Occluder2D, at))
-  if (groundShadow2D) frame.ground.push({ ...at, id: item.id, shadow: groundShadow2D as GroundShadow2D })
+  if (groundShadow2D && card)
+    frame.ground.push({ ...at, index, card, id: item.id, shadow: groundShadow2D as GroundShadow2D })
 }
 
 function finish(frame: Frame, view: View, options: LightModuleOptions2D, note: (message: string) => void) {
@@ -137,6 +166,13 @@ function finish(frame: Frame, view: View, options: LightModuleOptions2D, note: (
   caps.maximumLights = Math.min(caps.maximumLights, capacity)
   const selection = select(frame.lights, frame.shapes, frame.ground, view, caps, note)
   const { drawn, rows, segments, shadows, lowered } = selection
+  const groups = Map.groupBy(shadows, (item) => item.plane + '/' + (item.shadow.order ?? 0))
+  const slots = [...groups.values()].toSorted(
+    ([a], [b]) => a!.plane - b!.plane || (a!.shadow.order ?? 0) - (b!.shadow.order ?? 0),
+  )
+  for (const extra of slots.splice(4))
+    for (const item of extra) lowered.push({ setting: item.id, reason: 'ground shadow slots' })
+  for (const light of drawn) light.gain = frame.gain?.(light) ?? 1
   if (frame.look) lowered.push(lookLevel)
   frame.report = {
     quality,
@@ -144,11 +180,24 @@ function finish(frame: Frame, view: View, options: LightModuleOptions2D, note: (
     shadowLights: rows.length,
     segments,
     instances: rows.reduce((sum, row) => sum + row.pieces.length, 0),
-    groundShadows: shadows.length,
+    groundShadows: slots.reduce((count, items) => count + items.length, 0),
     lowered,
   }
   reset(frame)
-  return { quality, caps, selection }
+  return { quality, caps, selection: { drawn, rows, lowered, slots } }
+}
+
+function prepare(simulation: SimulationView, renderer: Renderer) {
+  const { motion, hitFlash } = rendererHost(renderer)
+  const seconds = secondsFromTicks(gameTick(simulation) + renderer.tickProgress)
+  const sequence = simulation.shared(sceneLighting).flicker
+  const reduced = !hitFlash || motion === 2
+  renderer.shared(lighting).gain = ({ id, flicker }) => {
+    const gain = sequence[id]?.[reduced ? 'reduced' : 'normal'] ?? 1
+    if (!flicker || reduced) return gain
+    const phase = seconds * flicker.speed * 2 * Math.PI + (flicker.seed ?? 0)
+    return gain * Math.max(0, 1 + flicker.amount * (motion ? 0.5 : 1) * Math.sin(phase))
+  }
 }
 
 /** Register the lighting components and action alongside `module2D()`.
@@ -161,7 +210,10 @@ export function lightModule2D(options: LightModuleOptions2D = {}): Module {
     after: ['3d', 'editor2D'],
     offers: { components2D },
     build(engine) {
-      engine.shared(lighting).actions(changeLight)
+      engine
+        .shared(lighting)
+        .actions(changeLight)
+        .systems({ onPrepare: [prepare] })
     },
     async openRenderer(renderer) {
       const { open } = await import('./draw/open.ts')
@@ -170,7 +222,7 @@ export function lightModule2D(options: LightModuleOptions2D = {}): Module {
       frame.report.quality = (frame.look ? renderer.quality : options.quality) ?? 'medium'
       frame.project = open(
         renderer,
-        (item) => collect(frame, item),
+        (item, index, card) => collect(frame, item, index, card),
         (view, note) => finish(frame, view, options, note),
       )
     },
@@ -229,6 +281,7 @@ export function drawGroundShadow2D(
   thing: Drawn2D,
   shadow: GroundShadow2D = {},
 ): void {
-  const { ground } = renderer.shared(lighting)
-  ground.push({ ...locate(renderer, thing), picture, id: String(ground.length), shadow })
+  const frame = renderer.shared(lighting)
+  const at = locate(renderer, thing)
+  frame.ground.push({ ...at, ...frame.project!.hand(picture, at), id: String(frame.ground.length), shadow })
 }

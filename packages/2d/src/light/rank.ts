@@ -1,9 +1,10 @@
 import type { Vector2D, View } from '@automataframework/core'
-import { blockers, type Shape } from './geometry.ts'
-import { clip } from './shaders/projection.ts'
-import type { Light2D, LightQuality2D } from './types.ts'
+import { blockers, type Shape } from './geometry/polygon.ts'
+import { clip } from './model/projection.ts'
+import type { LightQuality2D } from './types.ts'
 
-export type Source = Light2D & Vector2D & { plane: number; stageRadius?: number }
+import type { Source } from './model/sources.ts'
+export type { Source } from './model/sources.ts'
 type Ground = Vector2D & { id: string }
 type Radial = Extract<Source, { radius: number }>
 
@@ -24,7 +25,7 @@ export function rank(lights: readonly Source[], view: View) {
 function touched(light: Radial, face: number) {
   if (light.type === 'point') return true
   const turn = Math.abs(((((light.direction - face * 90) % 360) + 540) % 360) - 180)
-  return turn < 45 + light.outerAngle / 2
+  return turn <= 45 + light.outerAngle / 2
 }
 
 function candidate(shape: Shape, lamps: Radial[], note?: (message: string) => void) {
@@ -56,10 +57,10 @@ const cut =
   (reason: string) =>
   ({ id }: { id: string }) => ({ setting: id, reason })
 
-export function select(
+export function select<Caster extends Ground>(
   lights: Source[],
   shapes: Shape[],
-  ground: Ground[],
+  ground: Caster[],
   view: View,
   caps: LightQuality2D,
   note?: (message: string) => void,
@@ -88,6 +89,9 @@ export function select(
   const lowered = [
     ...ranked.slice(drawn.length).map(cut('maximumLights')),
     ...casters.slice(lamps.length).map(cut('maximumShadowLights')),
+    ...(caps.softSamples >= 2 && caps.maximumPenumbra >= 1
+      ? []
+      : lamps.filter((light) => light.softness).map(cut('softSamples'))),
     ...dropped.map((item) => cut('maximumSegments')(item.shape)),
     ...shadows.splice(caps.maximumGroundShadows).map(cut('maximumGroundShadows')),
   ]

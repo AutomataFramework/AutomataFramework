@@ -1,4 +1,4 @@
-import { lantern } from '../../src/vintage.ts'
+import { lantern } from '../../src/light/lamps.ts'
 import { recordPageExtensions } from '../../../../tests/lib/three-extensions.ts'
 import { fixtureStage } from '../lib/stage.ts'
 import { vintageLook, type VintageControls } from '../../src/vintage.ts'

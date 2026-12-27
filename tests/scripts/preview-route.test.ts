@@ -22,6 +22,12 @@ function folders(path: string) {
 }
 
 describe('primaryRoute', () => {
+  test('opens the yard for grounded shadows', () => {
+    expect(primaryRoute(['examples/yard/main.ts', 'packages/2d/src/light/draw/slots.ts'])).toBe('/yard/')
+  })
+  test('the dungeon leads when the cellar shares its stage and fire', () => {
+    expect(primaryRoute(['examples/cellar/stage.ts', 'examples/dungeon/main.ts'])).toBe('/dungeon/')
+  })
   test('shell and tools sources and their feature tests open the test game', () => {
     for (const path of [
       'packages/shell/src/start/start.ts',
@@ -46,6 +52,7 @@ describe('primaryRoute', () => {
       characters: 'figure',
       'world-builder': 'sectors',
       'examples-3d': 'figure',
+      'examples-3d/shared': 'looks',
       'sample-3d': 'sample-3d',
       'create-automata/template-3d': 'starter-3d',
       '3d': 'sectors',
@@ -54,6 +61,7 @@ describe('primaryRoute', () => {
       'physics/tests/features/floating-capsule': 'capsule',
       '3d/tests/features/figure-live': 'seams',
       '3d/tests/features/figures': 'figure',
+      '3d/tests/fixtures/calibration': 'modern',
       '3d/tests/fixtures/camera-yard': 'camera',
       '3d/tests/fixtures/orbit-room': 'orbit',
       '3d/tests/fixtures/pose-numbers': 'pose',
@@ -104,7 +112,10 @@ describe('primaryRoute', () => {
       expect(primaryRoute([`${path}/package.json`]), path).not.toBe('/')
       if (name === 'examples-3d') {
         for (const folder of folders(path)) {
-          expect(primaryRoute([`${path}/${folder}/index.html`])).toBe(`/${folder}/`)
+          const directory = `${path}/${folder}/`
+          const index = directory + 'index.html'
+          if (existsSync(join(root, index))) expect(primaryRoute([index])).toBe(`/${folder}/`)
+          else expect(primaryRoute([directory]), directory).not.toBe('/')
         }
       }
       const fixtures = `${path}/tests/fixtures`

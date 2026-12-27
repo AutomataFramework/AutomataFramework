@@ -36,7 +36,7 @@ test('GLB source stamps exclude neither splat points nor the binary chunk', () =
       automataBake: { source: stamp, points },
     }
     const bytes = pack({ asset: { version: '2.0', extras } }, Buffer.alloc(4, byte))
-    return bake('figure.splat.glb', bytes)
+    return bake('figure.splat.glb', Buffer.from(bytes))
   }
   const before = figure(first)
   expect(Object.keys(before.stamps)).toHaveLength(3)
@@ -149,16 +149,27 @@ test('a changed record names the first divergent tick, shader, pass or public en
 })
 
 test('each M4A.0 picture names its status, recording unit and replaced picture', () => {
-  const { frames, goldens } = snapshot('frames-m4a-0')
+  const { frames, goldens, previous: replaced } = snapshot('frames-m4a-0')
   const previous = snapshot('frames-a-24d').frames
   for (const name of Object.keys(frames)) expect(previous).not.toHaveProperty(name)
   type Picture = { unit: string; status: string; replaces: string } & (
     { presented: string } | { frame: string | { presented: string } }
   )
-  const pictures = Object.entries<Picture>({ ...frames, ...goldens })
+  const current = { ...frames, ...goldens }
+  const history = Object.entries<Picture>(replaced)
+  const pictures = [...Object.entries<Picture>(current), ...history]
+  expect(pictures.filter(([, picture]) => picture.unit === 'M4A.0i')).toHaveLength(7)
+  for (const [name, picture] of history) {
+    const frame = 'frame' in picture ? picture.frame : picture
+    expect(current[name].replaces).toBe(typeof frame === 'string' ? frame : frame.presented)
+  }
   expect(pictures.filter(([, picture]) => picture.unit === 'M4A.0c')).toHaveLength(32)
   expect(pictures.filter(([, picture]) => picture.unit === 'M4A.0d')).toHaveLength(2)
   expect(pictures.filter(([, picture]) => picture.unit === 'M4A.0h')).toHaveLength(7)
+  const changed = pictures.filter(([, picture]) => picture.unit === 'M4A.0m').map(([name]) => name)
+  expect(changed.toSorted()).toEqual(
+    ['webgl2/vintage', 'webgpu/modern', 'webgpu/vintage'].flatMap((look) => [look + '/high', look + '/ultra']),
+  )
   for (const [name, picture] of pictures) {
     expect(picture.status, name).toBe('provisional')
     expect(picture.unit, name).toMatch(/^M4A\.0[a-z]\d*$/)

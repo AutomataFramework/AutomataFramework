@@ -8,7 +8,68 @@
 - Vintage sharpening ignores unused pixels outside the active grid. Custom shaders can pass a `clampUV` function to `sharpen` to limit each sample.
 - Rename custom filters called `pixel`. The name is reserved and entries with that name draw nothing.
 
-<!-- Public API: 607645fda47a9171562f17307a1e9d0442bbaa62eb143de24312573d4d549176 -->
+<!-- Public API: 70297e18e40db7bb71083c84ea198d7b8f9702e4cb4bd6e47fcc052cd0ed7fd7 -->
+
+### RL-4 - Grounded sprite shadows
+
+- Add `groundShadow2D` to a sprite, clip or group to pin its shadow to the floor. For hand drawing, call `drawGroundShadow2D` after the floor and before the figure. Overlapping shadows in one plane and order keep the stronger shade.
+- Use `groundShadowShader2D` from `@automataframework/2d/shaders` for the cutout and contact ellipse.
+
+<!-- Public API: 01eec85bbe4939923038a099f6494d519575c66c886c486cc1cc68cf8aaa4298 -->
+
+### M4A.0i - Solid and translucent splats
+
+- Set `passes.translucentSplats` to limit the number of splats sorted per frame. A zero budget uses ordered coverage. Read `splatSorts` and `splatOrderBytes` on the first 3D trace row to check how often a view updates its order.
+
+<!-- Public API: fbddc2104333fb0cd4d3a976a107b9c9f284370b0e998f3327697e6898176ff3 -->
+
+### M4A.1v - Fit a BVH capture to a figure
+
+- Use `automata clip import` or `clip_import` to cut a credited animation for a listed figure. The game loads motion-only GLBs alongside the figure model.
+
+<!-- Public API: 8b8c1ce5523beabaa9a480d27aa61a37478f4132301735a408edb4900223ff8c -->
+
+### M4A.0b - Keep example fixtures out of the public API
+
+- Use a scene `light3D` or a `PointLight` value in place of `lantern` from either look. The examples share their own helpers for lamps, `vintageBox` and `vintageInspection`.
+- The Modern gallery owns `basin` and no longer shows the calibration rows. `calibrationBox`, `calibrationRows`, `calibrationSphere` and `corridorLightmap` are test fixtures.
+- World Builder keeps `coarseBakeProfile`, `auditAnatomy` and the `Inspection` type internal. For a quick bake, pass `{ seed: 7, samples: 2, spacing: 8 }` to `buildEnvironment`.
+
+<!-- Public API: 79fbd54b38deb23828ea81bffde16b64691613c9e79ee94c84a73d0e493a9d9b -->
+
+### RL-6 - Walls of a tilemap
+
+- Add `tilemapOccluder2D` to cast shadows from solid tiles and the slants of ramps. One-way platforms let light through. Use `layers` to select walls and `litInside` to keep their tops lit.
+- Run `automata check` or call `tilemapNotes2D` from `@automataframework/2d/light` to find lights inside solid tiles. Move the light one pixel in front of the wall to light just one room.
+
+<!-- Public API: 65046b69107cbbaf5f64d6436845457e61e228b6348affb953febf96a6340e86 -->
+
+### M4A.1b - Bake 3D models in a browser
+
+- Import `@automataframework/3d/bake` in a browser to decode PNGs and bake models. `packGlb` now takes and returns a `Uint8Array`. Use `joinBytes` to combine byte ranges.
+
+<!-- Public API: aa20301a54b15b56a10fba4a71307ca055206d8e9ef533329b9a35b0ffdcc053 -->
+
+### M4A.1a - Project folders in core
+
+- Use `FolderFiles`, `FolderEntry`, `checkPath` and `memoryFolder` from `@automataframework/core` to work with project files in memory. Existing imports from `@automataframework/tools/sync` still work.
+
+<!-- Public API: 9eb2b4c1a7855509e2ee2965beb76a0279f45ffb2d642af5c7eb2a3e2ccfa3ac -->
+
+### M4A.0m - Ambient occlusion and contact shadows
+
+- Both lighting modes now shade corners at high and ultra. Retro applies 60% of ambient occlusion before the screen pass and reports why it omits contact shadows.
+- Set `passes.high.contactShadows` to 0, 4, 8 or 16 to control the physical sun’s contact shadow. The defaults are 0 at low and medium, 8 at high and 16 at ultra. Add the field when constructing a complete `PassSettings` object.
+
+<!-- Public API: 67a95518143c24eea5bd63f944f73f9cef92246adcd35b592b1e29b986312661 -->
+
+### RL-3 - Flashlights and soft shadows
+
+- Aim a `spot` with its object. Equal inner and outer angles give a hard beam. Set `softness` on a point or spot for shadows that widen behind a blocker.
+- Animate `light2D` from a sequence or add seeded flicker. Less motion halves the flicker and less flashing holds the component steady.
+- Use `radialBlocker` from `@automataframework/core/render` to measure the distance to a shadow edge in output pixels.
+
+<!-- Public API: 153ddf28bc44d0a0bd1e993f529477c9cc631efd5f41740e5747afb6704aaa41 -->
 
 ### M4A.0e - Shared surface pictures
 

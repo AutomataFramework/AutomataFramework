@@ -1,3 +1,4 @@
+import { nodeFolder } from '../project/node-folder.ts'
 import type { Command } from '../lib/command-types.ts'
 import { beside } from '../lib/beside.ts'
 import { fail } from '../lib/result.ts'
@@ -14,7 +15,8 @@ export async function packCommands(cwd: string, pack: (typeof packs)[number]): P
     input,
     async run(values, io) {
       try {
-        return await run(values, { ...io, browser: io.browser ?? (() => openPage(io.env)) })
+        const context = { ...io, files: nodeFolder(io.cwd), browser: io.browser ?? (() => openPage(io.env)) }
+        return await run(values, context)
       } catch (error) {
         if (!(error instanceof MissingBrowser)) throw error
         return fail([{ file: '', line: 0, message: error.message, fix: '' }])

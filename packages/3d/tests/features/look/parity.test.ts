@@ -60,6 +60,7 @@ test('A-23 gets the old pipeline numbers at every level of every look file', () 
       const old = modernTiers[level]
       const { passes } = adaptLook3D(look, level, false)
       expect<unknown>(passes, id + '/' + level).toEqual({
+        translucentSplats: { low: 0, medium: 16384, high: 65536, ultra: 131072 }[level],
         shadowCascades: old.cascades,
         shadowReach: level === 'low' ? 16 : 8,
         localShadows: old.localShadows,
@@ -70,6 +71,7 @@ test('A-23 gets the old pipeline numbers at every level of every look file', () 
         skyCubeSize: old.cubeSize,
         lightFieldCoefficients: old.coefficients,
         ambientOcclusion: old.gtao,
+        contactShadows: level === 'high' ? 8 : level === 'ultra' ? 16 : 0,
         specularOcclusion: old.specularOcclusion,
         bloom: id === 'vintage' ? 1 : old.bloom,
         antiAliasing: old.taa ? 'temporal' : 'fast',
@@ -222,8 +224,5 @@ test('a fixed grid leaves both scale settings unread once', () => {
 test('only authored cells generate notes for missing pictures and unread settings', () => {
   for (const id of ['modern', 'vintage']) expect(lookNotes(preset(id))).toEqual([])
   expect(lookNotes({ ...preset('modern'), edges: true })).toEqual(['edges is unread.'])
-  expect(lookNotes({ ...preset('vintage'), passes: { low: { ambientOcclusion: 'half' } } })).toEqual([
-    'passes.low.ambientOcclusion: omitted ambient-occlusion (missing input "normal").',
-    'passes.low.ambientOcclusion is unread.',
-  ])
+  expect(lookNotes({ ...preset('vintage'), passes: { low: { ambientOcclusion: 'half' } } })).toEqual([])
 })

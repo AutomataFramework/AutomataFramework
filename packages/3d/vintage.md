@@ -8,7 +8,6 @@ import { vintageLook } from '@automataframework/3d/vintage'
 
 const feet = { x: 3.4, y: 0, z: 1.32 }
 const vintage = vintageLook({
-  ambientStrength: 0.78,
   sun: {
     sunKey: 'dusk',
     direction3D: { x: -1, y: 0.74, z: 0.49 },
@@ -17,32 +16,43 @@ const vintage = vintageLook({
     shadowRadius: 5,
   },
   pointLights: [
-    { id: 'door', position3D: { x: 4, y: 1.76, z: 0.73 }, radius: 2.05, colour: [1, 0.5, 0.18], strength: 0.48 },
+    {
+      id: 'door',
+      position3D: { x: 4, y: 1.76, z: 0.73 },
+      range: 2.05,
+      colour: [1, 0.5, 0.18],
+      power: { retro: 0.48, physical: 480 },
+      lamp: 'none',
+      axis3D: { x: 0, y: 0, z: 0 },
+      cone: { inner: 0, outer: 0 },
+      shadow: false,
+      reserved: [0, 0],
+    },
   ],
   contactPools: [{ position3D: feet, radius: 0.55, strength: 0.56 }],
 })
 const modules = [module3D({ scene: 'hall', looks: [vintage] })]
 ```
 
-To start at dusk from the manifest, set `"look3D": { "preset": "vintage", "mood": "dusk" }`.
+To start at dusk from the manifest, set `"look3D": { "preset": "vintage", "atmosphere": "vintage-dusk" }`.
 The stage passes retro `LookSettings` to the adapter's `configure` method.
 Use [both adapters](README.md#switch-presets) to switch lighting during play.
 
 Select `surface: "splat"` in a figure recipe to use the splat bake. Supply RGBA8 images keyed by material in `textures` to replace procedural colour. Keep images and cloth bindings stable while a pipeline is open. Update cloth offsets in place.
 
-Use `ambientStrength` to scale the sky and probe fill independently of the sun and lamps. It defaults to 1. Lower it for more contrast between sunlit and shaded surfaces.
+Set `ambientStrength` in the atmosphere file to scale the sky and probe fill independently of the sun and lamps. It defaults to 1. Lower it for more contrast between sunlit and shaded surfaces.
 
 The sun direction points from the surface toward the sun. Set `sunKey` to the baked probe key and update the direction when the sun moves. The 1024 × 1024 shadow map follows the camera target in whole texels. Its half-width defaults to 8 metres. Move each contact pool with its figure or prop. The first 16 active pools darken nearby upward-facing surfaces.
 
-Vintage picks the 32 active lamps nearest the camera target. Equal distances use the lamp ID, then input order. Where lamps overlap, their combined light rolls off smoothly while preserving the colour ratios. A cone points out from the lamp. Set `innerCos` above `outerCos` for a soft boundary. For replayable flicker, supply `time: () => tick / ticksPerSecond` and a lamp's `flicker` with fractional `amplitude`, `rate` in cycles per second and `seed` in radians. Time defaults to zero. Call `stage.setLook3D({ lessMotion: true })` to hold the original strength.
+Vintage picks the 32 active lamps nearest the camera target. Equal distances use the lamp ID, then input order. Where lamps overlap, their combined light rolls off smoothly while preserving the colour ratios. A cone points out from the lamp. Set `cone.inner` above `cone.outer` for a soft boundary. For replayable flicker, supply `time: () => tick / ticksPerSecond` and a lamp's `flicker` with fractional `amount`, `speed` in cycles per second and `seed` in radians. Time defaults to zero. Less motion holds the original strength.
 
-Use `stage.setLook3D({ mood: 'rain', lessMotion: true })` between frames. Use `controls.update` from the `ready(controls)` callback to replace the sun, lamps, light field and contact pools. Day has light haze, dusk has warm highlights and cool shadows, night has a navy sky, rain adds moving streaks and wet reflections, and fog reduces distant contrast. Less motion freezes the rain and turns off lamp flicker.
+Use `stage.setLook3D({ atmosphere: 'vintage-rain' })` between frames. Use `controls.update` from the `ready(controls)` callback to replace the sun, lamps, light field and contact pools. Day has light haze, dusk has warm highlights and cool shadows, night has a navy sky, rain adds moving streaks and wet reflections, and fog reduces distant contrast. Less motion freezes the rain and turns off lamp flicker.
 
 Solid shell walls block point lights. Windows and open doors transmit light. To close a doorway, pass `doors: () => [{ min3D, max3D }]` to the look. Return the current world-space bounds of each closed door every frame and omit open doors.
 
 Pass `sectors` from the built world when opening the look. Rain and puddles stay outside the horizontal bounds of each `interior` or `roofed` sector below its ceiling. With only a shell, Vintage uses the bounds of downward-facing ceiling meshes. Split irregular shelters into rectangular bounds for a closer fit.
 
-For a fixture, append a `vintageBox(material, position3D, size3D, owner)` mesh to the scene before opening it. Position is the centre and size is in metres. The courtyard uses the centres of its `glow` boxes as lamp positions.
+The [room helper](../examples-3d/shared/src/room.ts) builds box meshes for the examples. Each box has a centre, a size in metres and a picking ID. The courtyard uses the centres of its `glow` boxes as lamp positions.
 
 Vintage draws in true colour and scales the native grid with bilinear filtering. The shorter side stays at 360 pixels. Call `stage.setLook3D({ edges: true })` to darken the foreground pixel at a depth step or a figure’s silhouette to 65% of its colour. Edges default to off. Native readback includes weather and edges. Bloom affects only the display.
 
@@ -63,8 +73,8 @@ The example builds [the plan](../examples-3d/sectors/public/content/hall.json) i
 
 ## Inspect a built plan
 
-The [courtyard example](../examples-3d/looks/src/main.ts) exposes
-`vintageInspection(options, scene, views, game, subject)` as `globalThis.__automata3D.inspect`.
+The [courtyard example](../examples-3d/looks/src/main.ts) exposes its
+[inspection helper](../examples-3d/shared/src/inspection.ts) as `globalThis.__automata3D.inspect`.
 Pass stage options with a separate canvas, the built scene, and a list of `{ station, settings }` pairs.
 The game factory receives `true` for the background pass. Omit just the figure with owner ID `subject`
 in that pass. Keep the camera fixed and draw the other figures in both passes.

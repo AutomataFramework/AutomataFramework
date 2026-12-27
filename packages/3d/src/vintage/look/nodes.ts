@@ -1,4 +1,9 @@
+import { retroFinish } from '../../shaders/screen/occlusion.ts'
+import { modernOcclusion } from '../../shaders/modern/occlusion/horizons.ts'
+import { filmLength, filmOffset } from '../../shaders/modern/frame/layout.ts'
+import type { PassSettings } from '../../appearance/types.ts'
 import { vintageSprite } from '../../shaders/vintage/figures/sprite.ts'
+import { splatBlend } from '../../figure-draw/splats/buffers.ts'
 import { figureOffset } from '../../shaders/shared/layout.ts'
 import { vintageLightRows } from '../../shaders/vintage/light/layout.ts'
 import { screenOffset } from '../../shaders/vintage/screen/layout.ts'
@@ -29,7 +34,9 @@ export function vintageNodes(
   owner: RenderOwner,
   settings: VintageSettings,
   scene: BuiltScene | null,
-  scaled = false,
+  passes?: PassSettings,
+  orthographic = false,
+  gridLines = 0,
 ): RenderNode[] {
   const { targets, renderer } = owner
   const viewport: [number, number, number, number] = [0, 0, targets.width, targets.height]
@@ -60,8 +67,31 @@ export function vintageNodes(
   })
   const clearColour: [number, number, number, number] = [0, 0, 0, 1]
   const features = settings.grade?.deband ? ['DEBAND'] : []
-  if (scaled) features.push('LINE_DISTANCE')
+  if (gridLines && passes?.lineDistance) features.push('LINE_DISTANCE')
   const screen = new Float32Array(36)
+  const ambient = passes?.ambientOcclusion ?? 'off'
+  const film = new Float32Array(filmLength * 4)
+  const picture = ambient === 'off' ? 'colour' : 'finished'
+  const finish: RenderNode[] = []
+  if (ambient !== 'off') {
+    targets.add('occlusion', { format: 'rgba8unorm', scale: ambient === 'half' ? 0.5 : 1, filter: 'linear' })
+    targets.add('finished', { format: 'rgba8unorm', filter: 'linear' })
+    finish.push(
+      screenNode({
+        name: 'ambient-occlusion',
+        source: modernOcclusion,
+        output: 'occlusion',
+        inputs: { depth: 'depth', film },
+        choice: { features: orthographic ? ['ORTHOGRAPHIC'] : [] },
+      }),
+      screenNode({
+        name: 'finish',
+        source: retroFinish,
+        output: 'finished',
+        inputs: { image: 'colour', depth: 'depth', occlusion: 'occlusion' },
+      }),
+    )
+  }
   nativeColour.set(owner, async () => {
     const { width, height } = targets
     const output = owner.renderTexture('native Vintage', { width, height, colour: 'rgba8unorm' })
@@ -71,7 +101,7 @@ export function vintageNodes(
     values.set([width, height], screenOffset.outputSize)
     try {
       pass.draw(owner.programs.program(vintageScreen, { features }), output.target, {
-        picture: targets.get('colour'),
+        picture: targets.get(picture),
         owners: targets.get('owner'),
         depth: targets.get('depth'),
         settings: values.subarray(0, screenOffset.film),
@@ -90,6 +120,11 @@ export function vintageNodes(
     update({ draws, camera, width, height }) {
       viewport[2] = width
       viewport[3] = height
+      if (finish.length) {
+        const { x, y, z } = camera.position3D
+        film.set([x, y, z], filmOffset.eye)
+        film.set(draws.projection, filmOffset.projection)
+      }
       cache.begin()
       for (const pool of pools) pool.begin()
       const time = settings.time?.() ?? 0
@@ -121,7 +156,9 @@ export function vintageNodes(
         const program = owner.programs.program(
           source,
           { features: surfaceFeatures },
-          { ...(command.blend && { blend: 'over' }), ...(stencil && { stencil }) },
+          surfaceFeatures.includes('SORTED')
+            ? splatBlend
+            : { ...(command.blend && { blend: 'over' }), ...(stencil && { stencil }) },
         )
         const valuesForDraw = Object.fromEntries(program.inputs.map(({ name }) => [name, bindings[name]!]))
         const shadowOnly = command.batch?.geometry.shadowOnly
@@ -207,13 +244,14 @@ export function vintageNodes(
         return result
       },
     },
+    ...finish,
     screenNode({
       name: 'screen',
       source: vintageScreen,
       choice: { features },
       output: 'screen',
       inputs: {
-        picture: 'colour',
+        picture,
         owners: 'owner',
         depth: 'depth',
         settings: screen.subarray(0, screenOffset.film),

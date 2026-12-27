@@ -240,6 +240,7 @@ export type {
   Transaction,
 } from './edits/types.ts'
 export { contentKey } from './edits/key.ts'
+export { type FolderEntry, type FolderFiles, checkPath, memoryFolder } from './files/folder.ts'
 export { applyOp, invertOp } from './edits/apply.ts'
 export { diffFiles } from './edits/diff.ts'
 export { heldBatchSchema, opsSchema } from './edits/schema.ts'

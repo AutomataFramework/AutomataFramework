@@ -1,3 +1,4 @@
+import { splatView } from './splats.ts'
 import { pickingView } from '../../picking/view.ts'
 import { prepareMaterials } from '../../material-draw/instances.ts'
 import { qualityPresets } from '../../appearance/passes.ts'
@@ -56,6 +57,8 @@ export function graphView(
 ) {
   const { targets, renderer } = owner
   const tail: RenderNode[] = []
+  const prepareSplats = splatView()
+  let splats: ReturnType<typeof prepareSplats> | undefined
   let fade: ReturnType<typeof fadedObjects> | undefined
   let graph: ReturnType<typeof buildGraph> | undefined
   let orthographic = false
@@ -180,6 +183,7 @@ export function graphView(
     shutdown: () => graph?.shutdown(),
     read,
     readScreen,
+    lowered: () => splats?.lowered ?? [],
     trace: () => {
       const traces = graph?.trace() ?? []
       if (!traces.length) return traces
@@ -189,13 +193,18 @@ export function graphView(
         qualityPresets[level],
       )
       const rows = [...traces]
-      rows[0] = { ...rows[0]!, unread }
-      for (const { node, input } of Object.values(omitted))
+      rows[0] = {
+        ...rows[0]!,
+        unread,
+        splatSorts: splats?.splatSorts ?? 0,
+        splatOrderBytes: splats?.splatOrderBytes ?? 0,
+      }
+      for (const { node, input, reason } of Object.values(omitted))
         if (!rows.some((row) => row.node === node))
           rows.push({
             node,
             skipped: true,
-            reason: 'Missing input "' + input + '".',
+            reason: reason ?? 'Missing input "' + input + '".',
             draws: 0,
             passes: 0,
             triangles: 0,
@@ -234,6 +243,7 @@ export function graphView(
           height: lines || targets.height,
         }
         const frame = frameView(size, draws, shot, level, milliseconds, frames++, projection, photo)
+        splats = prepareSplats(frame, selection.passes().translucentSplats)
         if (!secondary) selection.state()?.observe?.(frame)
         draws.faded.sort((a, b) => b.distance - a.distance || a.owner - b.owner)
         if (first) {

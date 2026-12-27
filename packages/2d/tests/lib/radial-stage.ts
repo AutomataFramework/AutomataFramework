@@ -3,6 +3,7 @@ import {
   createSimulation,
   drawFrame,
   openRenderer,
+  type Module,
   type Manifest,
   type Renderer,
 } from '@automataframework/core'
@@ -30,6 +31,8 @@ export async function stage(
   pixelArt = true,
   lighting = true,
   scene?: Scene2D,
+  director?: Module,
+  images = new Map<string, Promise<Blob>>(),
 ) {
   const canvas = document.createElement('canvas')
   const owner = await openRenderOwner(canvas, api === 'webgl2' ? { api } : {})
@@ -41,16 +44,22 @@ export async function stage(
     languages: ['en'],
     start: 'play',
     size: [width, height],
-    assets: [],
+    assets: [...images.keys()].map((id) => ({ id, kind: 'image', path: id + '.png' })),
     content: scene ? [{ kind: 'scene2D', id: scene.id, path: 'scene.json' }] : [],
   }
   let paint: (renderer: Renderer) => void
   const engine = createEngine().add(module2D({ shading: 'lit', pixelArt, ...(scene && { scene: scene.id }) }))
   if (lighting) engine.add(lightModule2D())
+  if (director) engine.add(director)
   const { plan, content } = await engine.systems({ onDraw: [(renderer) => paint(renderer)] }).build({
     read: async (path) => new TextEncoder().encode(JSON.stringify(path === 'automata.json' ? manifest : scene)),
   })
-  const renderer = await openRenderer(plan, { canvas, parent: document.body, manifest })
+  const renderer = await openRenderer(plan, {
+    canvas,
+    parent: document.body,
+    manifest,
+    read: async (path) => images.get(path.slice(0, -4))!,
+  })
   const simulation = createSimulation(plan, content, { players: 1, seed: 8 })
   const target = owner.renderTexture('inspection', { width, height, colour: 'rgba8unorm' })
   const live = started(renderer)
@@ -67,6 +76,7 @@ export async function stage(
   return {
     frame,
     live,
+    simulation,
     owner,
     renderer,
     [Symbol.dispose]() {

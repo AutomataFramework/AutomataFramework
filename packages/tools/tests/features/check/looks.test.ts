@@ -50,10 +50,11 @@ test('automata check explains only authored 3D cells without failing the game', 
     expect(stock.said).not.toContain('is unread')
     expect(stock.code, stock.said).toBe(0)
     preset.passes.low.ambientOcclusion = 'half'
+    preset.passes.low.contactShadows = 16
     writeFileSync(look, JSON.stringify(preset, null, 2) + '\n')
     const changed = await cli(root, ['check'])
-    expect(changed.said).toContain('passes.low.ambientOcclusion is unread')
-    expect(changed.said).toContain('missing input "normal"')
+    expect(changed.said).not.toContain('passes.low.ambientOcclusion')
+    expect(changed.said).toContain('Needs the sun term, which the retro forward pass alone holds.')
     expect(changed.said).not.toContain('passes.high')
     expect(changed.code, changed.said).toBe(0)
   } finally {

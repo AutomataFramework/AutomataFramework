@@ -1,4 +1,4 @@
-import { clip, type Edge } from '../../src/light/shaders/projection.ts'
+import { clip, type Edge } from '../../src/light/model/projection.ts'
 import { unpackDepth, type RenderOwner, type ShaderSource } from '@automataframework/core/render'
 import { float, int, ivec2, screenCoordinate, textureLoad, vec4 } from 'three/tsl'
 import { BufferGeometry, Float32BufferAttribute, Mesh, PerspectiveCamera, type TextureNode } from 'three/webgpu'

@@ -6,16 +6,18 @@ import { measure, withBuild } from './characterization/games.ts'
 import { recordPipelines } from './characterization/pipelines.ts'
 import { journeys, publicApi } from './characterization/inventory.ts'
 
-const currentShader = (line: string) => {
+const changedProgram = (line: string) => {
   const name = line.split(' | ')[1] ?? ''
   return (
     (name === 'vintage screen' && line.includes(' | LINE_DISTANCE | ')) ||
     name.endsWith(' splat') ||
+    ['retro finish', 'modern ambient occlusion', 'modern blur'].includes(name) ||
+    (name === 'modern colour copy' && line.includes(' | OCCLUSION | ')) ||
     /^(vintage|modern) (sprite|scene|mesh|decal|rain|pond|clear and water|light clusters)/.test(name)
   )
 }
 const radialLight = (line: string) =>
-  /^(webgpu|webgl2) \| (radialShadowShader2D|lightReceiverShader2D|lightShader2D) \| /.test(line)
+  /^(webgpu|webgl2) \| (groundShadowShader2D|radialShadowShader2D|lightReceiverShader2D|lightShader2D) \| /.test(line)
 const baseline = 'tests/characterization'
 const [mode, output] = process.argv.slice(2)
 if (mode === '--times' && output) {
@@ -64,8 +66,8 @@ if (mode === '--times' && output) {
       const original: string[] = JSON.parse(readFileSync(join(baseline, 'shaders.snap'), 'utf8'))
       compare(
         'shaders-a-24d',
-        previous.filter((line) => !currentShader(line)),
-        shaders.filter((line) => !currentShader(line) && !radialLight(line)),
+        previous.filter((line) => !changedProgram(line)),
+        shaders.filter((line) => !changedProgram(line) && !radialLight(line)),
       )
       compare('shaders', original.filter(radialLight), shaders.filter(radialLight))
       check('shaders-m4a-0', shaders)

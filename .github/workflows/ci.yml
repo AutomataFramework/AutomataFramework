@@ -172,6 +172,9 @@ jobs:
         with:
           node-version: 24.21.0
           cache: pnpm
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
       - run: pnpm install --frozen-lockfile
       # Playwright's browsers and their system packages, from caches; a cold download is bounded here and names itself.
       - uses: ./.github/actions/setup-browsers

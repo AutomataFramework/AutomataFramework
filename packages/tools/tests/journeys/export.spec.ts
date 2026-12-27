@@ -88,7 +88,8 @@ async function play(page: Page, site: string, dimension: Dimension, isolated: bo
   const saved = await frame.evaluate(() => window['__automata'].hash())
   await frame.getByRole('button', { name: 'Save', exact: true }).click()
   const slot = frame.getByRole('button', { name: /^Save 1/i })
-  await slot.click()
+  // Saving redraws the scene and reads the thumbnail synchronously, which can exceed 15 s on SwiftShader.
+  await slot.click(dimension === '3d' ? { timeout: 60_000 } : {})
   await expect(slot).not.toContainText('Empty')
   const reloaded = await open()
   await reloaded.getByRole('button', { name: 'Continue', exact: true }).click()

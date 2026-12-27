@@ -88,7 +88,8 @@ export async function play({ name, timing, quality, ultra, look, picture }: Run)
   const { game, stage, first, newState, step, hashState } = window.corpus
   const scene = stage as typeof stage & Stage3D
   const modern = (Reflect.get(window, '__automata3D') as unknown as { look?: ModernControls } | undefined)?.look
-  if (ultra) {
+  if (ultra && look === 'vintage') stage.looks!.setQuality('ultra')
+  else if (ultra) {
     await modern!.update({ ultra: true, touch: false, adaptive: false })
     stage.looks!.setQuality('low')
   } else stage.looks?.setQuality(quality === 1 ? 'low' : quality === 2 ? 'medium' : 'high')
@@ -130,7 +131,7 @@ export async function play({ name, timing, quality, ultra, look, picture }: Run)
     hashes.push(hashState(state))
   }
   if (look) stage.looks!.choose(look)
-  if (ultra) {
+  if (ultra && look === 'modern') {
     draw()
     stage.looks!.setQuality('high')
     draw()

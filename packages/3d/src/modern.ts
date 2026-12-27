@@ -1,4 +1,3 @@
-export { lantern } from './light/lamps.ts'
 import { qualityPresets } from './appearance/passes.ts'
 import { lookPresets } from './look/appearance-settings.ts'
 export * from './modern/frame/graph.ts'
@@ -14,7 +13,7 @@ export {
   type Material,
   type PointLight,
 } from './modern/materials/settings.ts'
-export { lightmap, corridorLightmap, regionLightmaps } from './modern/baked-light/atlas.ts'
+export { lightmap, regionLightmaps } from './modern/baked-light/atlas.ts'
 export { irradianceVolume, windowedIrradiance } from './modern/baked-light/field.ts'
 import { defineLook3D, type LookDefinition } from './look-definition/definition.ts'
 import type { ModernLookOptions, modernState3D } from './modern/look/look.ts'
@@ -57,11 +56,8 @@ export function modernLook(
     },
   )
 }
-export * from './modern/look/sphere.ts'
-export { calibrationBox } from './modern/pbr/box.ts'
 export { type Film } from './modern/post/grade.ts'
 export { ev100, referenceEV } from './modern/post/meter.ts'
 export type { Water } from './modern/water-low/pond.ts'
 export type { HeightFog } from './modern/pbr/fog.ts'
 export type { ExposureArea } from './modern/post/meter.ts'
-export { basin } from './modern/post/basin.ts'

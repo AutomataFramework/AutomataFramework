@@ -1,3 +1,4 @@
+import { vintageBox } from '../../shared/src/room.ts'
 import {
   createSimulationHost,
   newState,
@@ -8,7 +9,7 @@ import {
   drawFrame,
 } from '@automataframework/core'
 import { camera, materialTextures, module3D, render } from '@automataframework/3d'
-import { vintageBox, vintageLook } from '@automataframework/3d/vintage'
+import { vintageLook } from '@automataframework/3d/vintage'
 import { modernLook } from '@automataframework/3d/modern'
 
 const at = (x: number, y: number, z: number) => ({ x, y, z })

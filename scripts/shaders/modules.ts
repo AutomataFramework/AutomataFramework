@@ -35,6 +35,7 @@ import { modernScene, modernPond } from '../../packages/3d/src/shaders/modern/fo
 import { modernMesh } from '../../packages/3d/src/shaders/modern/figures/figure.ts'
 import { modernSplat } from '../../packages/3d/src/shaders/modern/figures/splat.ts'
 import { modernCopy, modernPresent, modernTemporal } from '../../packages/3d/src/shaders/modern/screen/resolve.ts'
+import { retroFinish } from '../../packages/3d/src/shaders/screen/occlusion.ts'
 import { modernOcclusion, modernBlur } from '../../packages/3d/src/shaders/modern/occlusion/horizons.ts'
 import { modernWater } from '../../packages/3d/src/shaders/modern/water/surface.ts'
 import {
@@ -59,7 +60,13 @@ const forward = (geometry: GeometryKind): Omit<Module, 'source'> => ({
   geometry: () => geometry,
   targets: (features) =>
     features.includes('HDR') && !features.includes('DEPTH_ONLY')
-      ? ['rgba16float', 'rg16float', 'rgba8unorm', 'rgba8unorm', 'depth24plus']
+      ? [
+          'rgba16float',
+          'rg16float',
+          features.includes('CONTACT') ? 'rgba16float' : 'rgba8unorm',
+          'rgba8unorm',
+          'depth24plus',
+        ]
       : surface,
   variants: (features) =>
     features.includes('HDR') && !features.includes('DEPTH_ONLY')
@@ -113,7 +120,12 @@ export const modules: Record<string, Module> = {
   modernCopy: { source: modernCopy, ...step },
   modernTemporal: { source: modernTemporal, ...step },
   modernPresent: { source: modernPresent, ...step },
-  modernOcclusion: { source: modernOcclusion, ...step },
+  retroFinish: { source: retroFinish, ...step },
+  modernOcclusion: {
+    source: modernOcclusion,
+    ...step,
+    variants: (features) => (features.includes('CONTACT') ? [4, 8, 16].map((steps) => ({ steps })) : [{}]),
+  },
   modernBlur: { source: modernBlur, ...step },
   modernWater: {
     source: modernWater,
@@ -143,6 +155,16 @@ const choices = (features: readonly string[]) =>
   Array.from({ length: 2 ** features.length }, (_, mask) =>
     features.filter((_feature, bit) => (mask >> bit) & 1),
   ).filter((set) => {
+    if (set.includes('CONTACT') && features.includes('HDR') && !set.includes('HDR')) return false
+    if (
+      set.includes('CONTACT') &&
+      features.includes('OCCLUSION') &&
+      !features.includes('HDR') &&
+      !set.includes('OCCLUSION')
+    )
+      return false
+    if (set.includes('CONTACT_ONLY') && !set.includes('CONTACT')) return false
+    if (set.includes('CONTACT') && set.includes('DEPTH_ONLY')) return false
     if (set.includes('RAW') && (set.includes('FADED') || set.includes('UNLIT'))) return false
     if (set.includes('DEPTH_ONLY') && set.includes('UNLIT')) return false
     if (set.includes('INSTANCES') && set.some((name) => ['SKINNED', 'CLOTH', 'FADED'].includes(name))) return false

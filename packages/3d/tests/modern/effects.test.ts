@@ -3,7 +3,7 @@ import { films, suns, filmFor, grades } from './presets.ts'
 import { filmData3D } from '../../src/modern/post/grade.ts'
 import { expect, test } from 'bun:test'
 import { lights3D } from '../../src/modern/lights/lights.ts'
-import { basin, renderGraph, ev100 } from '../../src/modern.ts'
+import { renderGraph, ev100 } from '../../src/modern.ts'
 import { areaExposure3D } from '../../src/modern/post/meter.ts'
 import { bloomSizes3D } from '../../src/modern/post/chain.ts'
 import { cameraFrame3D } from '../../src/modern/post/frame.ts'
@@ -147,18 +147,6 @@ test('a mood change moves the shadow cascades and dims the incident sun in place
     expect(lights.update(eye)).not.toEqual(day)
     expect(lights.data[4]!).toBeLessThan(noon)
   }
-})
-test('the stone rim rises above the water on every side and slopes down to the floor', () => {
-  const mesh = basin({ bounds: [1, 2, 3, 4], height: 0.2 }, 42)
-  for (const [axis, low, high] of [
-    [0, 1, 3],
-    [2, 2, 4],
-  ] as const) {
-    const edge = mesh.positions.filter((_, index) => index % 3 === axis && mesh.positions[index - axis + 1]! > 0.2)
-    expect(Math.min(...edge)).toBeLessThan(low)
-    expect(Math.max(...edge)).toBeGreaterThan(high)
-  }
-  expect(mesh.positions.some((value, index) => index % 3 === 1 && value === 0)).toBe(true)
 })
 test('Low water spans the authored bounds with shore UVs', () => {
   const grid = pond3D({ bounds: [1, 2, 3, 4], height: 0.5 })

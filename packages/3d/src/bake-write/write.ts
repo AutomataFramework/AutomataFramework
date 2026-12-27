@@ -1,3 +1,4 @@
+import { joinBytes } from '../bake/bytes.ts'
 import type { Model } from '../models/model.ts'
 import type { Skin } from '../models/skins.ts'
 import type { SplatData } from './splats.ts'
@@ -39,22 +40,24 @@ export function bounds(positions: Float32Array) {
 /**
  * Packs a glTF JSON object and binary payload into a GLB.
  * @param json - glTF JSON object.
- * @param binary - Buffer for the binary chunk.
+ * @param binary - Bytes for the binary chunk.
  */
-export function pack(json: unknown, binary: Buffer) {
-  const text = Buffer.from(JSON.stringify(json))
+export function pack(json: unknown, binary: Uint8Array): Uint8Array {
+  const encoder = new TextEncoder()
+  const text = encoder.encode(JSON.stringify(json))
   const length = text.length + ((4 - (text.length % 4)) % 4)
-  const output = Buffer.alloc(28 + length + binary.length)
-  output.write('glTF')
-  output.writeUInt32LE(2, 4)
-  output.writeUInt32LE(output.length, 8)
-  output.writeUInt32LE(length, 12)
-  output.write('JSON', 16)
-  text.copy(output, 20)
+  const output = new Uint8Array(28 + length + binary.length)
+  const view = new DataView(output.buffer)
+  output.set(encoder.encode('glTF'))
+  view.setUint32(4, 2, true)
+  view.setUint32(8, output.length, true)
+  view.setUint32(12, length, true)
+  output.set(encoder.encode('JSON'), 16)
+  output.set(text, 20)
   output.fill(32, 20 + text.length, 20 + length)
-  output.writeUInt32LE(binary.length, 20 + length)
-  output.write('BIN\0', 24 + length)
-  binary.copy(output, 28 + length)
+  view.setUint32(20 + length, binary.length, true)
+  output.set(encoder.encode('BIN\0'), 24 + length)
+  output.set(binary, 28 + length)
   return output
 }
 export function writeGlb(model: Model, skin: Skin | undefined, data: SplatData, mark: (binary: Uint8Array) => unknown) {
@@ -84,7 +87,7 @@ function encode(
   mark?: (binary: Uint8Array) => unknown,
   extras?: unknown,
 ) {
-  const pieces: Buffer[] = []
+  const pieces: Uint8Array[] = []
   const bufferViews: { buffer: number; byteOffset: number; byteLength: number; byteStride?: number }[] = []
   const accessors: { bufferView: number; componentType: number; count: number; type: string }[] = []
   let byteOffset = 0
@@ -92,9 +95,10 @@ function encode(
     const floats = values instanceof Float32Array
     // Each vertex attribute must start on a four-byte boundary.
     const padded = !floats && width === 1
-    const bytes = Buffer.alloc(padded ? values.length * 4 : values.byteLength)
-    if (floats) values.forEach((value, index) => bytes.writeFloatLE(value, index * 4))
-    else if (padded) values.forEach((value, index) => bytes.writeUInt8(value, index * 4))
+    const bytes = new Uint8Array(padded ? values.length * 4 : values.byteLength)
+    const view = new DataView(bytes.buffer)
+    if (floats) values.forEach((value, index) => view.setFloat32(index * 4, value, true))
+    else if (padded) values.forEach((value, index) => view.setUint8(index * 4, value))
     else bytes.set(values)
     const bufferView = bufferViews.length
     bufferViews.push({ buffer: 0, byteOffset, byteLength: bytes.length, ...(padded && { byteStride: 4 }) })
@@ -146,7 +150,7 @@ function encode(
           },
         ]
       : undefined
-  const binary = Buffer.concat(pieces)
+  const binary = joinBytes(pieces)
   const extensions = { [extension]: { kernel: 'ellipse', colorSpace: 'srgb_rec709_display' } }
   return pack(
     {

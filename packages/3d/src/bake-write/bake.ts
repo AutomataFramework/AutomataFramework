@@ -89,20 +89,22 @@ export function bakeModel(
   }
 }
 function readMark(bytes: Uint8Array) {
-  const data = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.length)
+  const data = new DataView(bytes.buffer, bytes.byteOffset, bytes.length)
+  const decoder = new TextDecoder()
+  const text = (start: number, end: number) => decoder.decode(bytes.subarray(start, end))
   try {
-    const end = 20 + data.readUInt32LE(12)
+    const end = 20 + data.getUint32(12, true)
     if (
-      data.toString('ascii', 0, 4) !== 'glTF' ||
-      data.readUInt32LE(4) !== 2 ||
-      data.readUInt32LE(8) !== data.length ||
-      data.toString('ascii', 16, 20) !== 'JSON' ||
-      data.toString('ascii', end + 4, end + 8) !== 'BIN\0' ||
-      data.readUInt32LE(end) !== data.length - end - 8
+      text(0, 4) !== 'glTF' ||
+      data.getUint32(4, true) !== 2 ||
+      data.getUint32(8, true) !== bytes.length ||
+      text(16, 20) !== 'JSON' ||
+      text(end + 4, end + 8) !== 'BIN\0' ||
+      data.getUint32(end, true) !== bytes.length - end - 8
     )
       return
-    const mark = JSON.parse(data.toString('utf8', 20, end)).asset.extras.automataBake
-    if (mark.points === bakeDigest(data.subarray(end + 8))) return mark
+    const mark = JSON.parse(text(20, end)).asset.extras.automataBake
+    if (mark.points === bakeDigest(bytes.subarray(end + 8))) return mark
   } catch {
     return
   }

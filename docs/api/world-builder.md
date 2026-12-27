@@ -136,12 +136,6 @@ export type BlueprintNode = InputNode<Node3D>;
 export type CompiledSectors = Omit<ReturnType<typeof buildShell>, 'failures'> & { sectors: ReturnType<typeof meshSector>[]; };
 ```
 
-### `Inspection`
-
-```typescript
-export type Inspection = FrameRenderer & { release?(): void; stations(id?: string): View[] | Promise<View[]>; };
-```
-
 ### `LightInput`
 
 ```typescript
@@ -220,12 +214,6 @@ export type SectorsPlan = z.infer<typeof sectorsSchema>;
 export type Triangle2D = [Point2D, Point2D, Point2D];
 ```
 
-### `auditAnatomy`
-
-```typescript
-export declare function auditAnatomy(entries: { id: string; groups: Groups3D; moving?: boolean; }[], shell?: { id: string; points: Vector3D[]; }[]): string[];
-```
-
 ### `bakeLight`
 
 ```typescript
@@ -290,12 +278,6 @@ export declare function checkModels(cwd: string, listed?: Set<string>): Problem[
 
 ```typescript
 export declare function checkSectors(text: string, entry: Entry): Result<CompiledSectors>;
-```
-
-### `coarseBakeProfile`
-
-```typescript
-coarseBakeProfile: Readonly<{ seed: 7; samples: 2; spacing: 8; }>
 ```
 
 ### `commands`
@@ -505,7 +487,7 @@ resurrect64: readonly string[]
 ### `sampleMaterial`
 
 ```typescript
-export declare function sampleMaterial(name: string, condition: 'pristine' | 'weathered' | 'worn', u: number, v: number): { id: number; roughness: number; bump: number; glow: number; transparent: boolean; wear: number; colour: number[]; metallic: number; };
+export declare function sampleMaterial(name: string, condition: 'pristine' | 'weathered' | 'worn', u: number, v: number): { id: number; roughness: number; bump: number; glow: number; transparent: boolean; wear: 0 | 1 | 2; colour: number[]; metallic: number; };
 ```
 
 ### `sectors`

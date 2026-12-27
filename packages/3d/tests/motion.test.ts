@@ -1,4 +1,4 @@
-import { lantern } from '../src/vintage.ts'
+import { lantern } from '../src/light/lamps.ts'
 import { readFileSync } from 'node:fs'
 import { sceneSubjects3D, changeObject3D } from '../src/module/subjects.ts'
 import { scene3D } from '../src/module/scene.ts'

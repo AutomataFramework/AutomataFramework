@@ -1,4 +1,4 @@
-import { lantern } from '../src/vintage.ts'
+import { lantern } from '../src/light/lamps.ts'
 import { expect, mock, test } from 'bun:test'
 import {
   takeFacing,

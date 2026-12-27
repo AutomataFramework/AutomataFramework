@@ -55,7 +55,7 @@ export const screens = (api: Api) =>
     const occlusion = picture(
       owner,
       'ao',
-      shades.flatMap((v, i) => [v / 255, distances[i]!, 0, 1]),
+      shades.flatMap((v, i) => [v / 255, 1, distances[i]!, 1]),
       true,
     )
     const draw = async (source: ShaderSource, inputs: Record<string, InputValue>, features: string[] = []) => {
@@ -99,7 +99,12 @@ export const surfaces = (api: Api) =>
     const inputs = { image, film, lights, shadows: depth, depth }
     const size = { width, height }
     return {
-      ao: [...(await drawScreen(owner, modernOcclusion, size, { inputs: { depth, film, normals: normal } }))],
+      ao: [
+        ...(await drawScreen(owner, modernOcclusion, size, {
+          inputs: { depth, film, normals: normal },
+          choice: { features: ['NORMALS'] },
+        })),
+      ],
       water: [...(await drawScreen(owner, modernWater, size, { inputs }))],
       caustics: [
         ...(await drawScreen(owner, modernWater, size, {

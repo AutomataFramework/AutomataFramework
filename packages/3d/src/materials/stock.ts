@@ -1,3 +1,4 @@
+export const wearLevels = { pristine: 0, weathered: 1, worn: 2 } as const
 function finish(id: number, colour: number[], roughness: number, bump: number, glow = 0, transparent = false) {
   return { id, colour, roughness, bump, glow, transparent }
 }
@@ -25,4 +26,14 @@ export const surfaceMaterials = {
   copper: finish(19, [0.77, 0.43, 0.26], 0.34, 0.15),
   rubber: finish(20, [0.14, 0.15, 0.16], 0.88, 0.17),
   enamel: finish(21, [0.76, 0.8, 0.81], 0.22, 0.06),
+}
+
+/**
+ * Selects a surface finish for a vintage mesh.
+ * @param name - Material name.
+ * @param condition - Wear state to apply.
+ */
+export function surfaceMaterial(name?: string, condition: keyof typeof wearLevels = 'weathered') {
+  const key = name && Object.hasOwn(surfaceMaterials, name) ? (name as keyof typeof surfaceMaterials) : 'stone'
+  return { ...surfaceMaterials[key], wear: wearLevels[condition] }
 }

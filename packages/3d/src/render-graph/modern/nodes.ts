@@ -1,3 +1,4 @@
+import { lightRows } from '../../shaders/modern/frame/layout.ts'
 import { storage, uintBitsToFloat, vec4 } from 'three/tsl'
 import type { TextureNode } from 'three/webgpu'
 import { nativeScreen } from '../geometry/read.ts'
@@ -42,7 +43,8 @@ function histogram(owner: RenderOwner, first: RenderNode, last: RenderNode, imag
 }
 
 export function modernNodes(owner: RenderOwner, settings: PassSettings, view: View, library = false, shadowScale = 1) {
-  const extra = settings.ambientOcclusion !== 'off' || settings.antiAliasing === 'temporal'
+  const extra =
+    settings.contactShadows > 0 || settings.ambientOcclusion !== 'off' || settings.antiAliasing === 'temporal'
   const nodes = lightingNodes(owner, { ...settings, extra }, view, shadowScale)
   const { targets } = owner
   const { bloom, hdr } = settings
@@ -71,24 +73,34 @@ type Steps = {
   view: View
   add: (screen: Screen, scale?: number, history?: boolean) => RenderNode
 }
-function ambientLight(add: Steps['add'], film: View['film'], ambientOcclusion: PassSettings['ambientOcclusion']) {
-  if (ambientOcclusion === 'off') return
+function ambientLight(add: Steps['add'], { film, lights }: View, { ambientOcclusion, contactShadows }: PassSettings) {
+  if (ambientOcclusion === 'off' && !contactShadows) return
+  const features = ['NORMALS']
+  if (contactShadows) features.push('CONTACT')
+  if (ambientOcclusion === 'off') features.push('CONTACT_ONLY')
   const scale = ambientOcclusion === 'half' ? 0.5 : 1
   add(
     {
       name: 'ambient-occlusion',
       source: modernOcclusion,
-      output: 'ambient',
-      inputs: { depth: 'depth', normals: 'normal', film },
+      output: 'occlusion',
+      inputs: {
+        depth: 'depth',
+        normals: 'normal',
+        film,
+        ...(contactShadows && { sun: lights.subarray(lightRows.sun.x, lightRows.sun.x + 4) }),
+      },
+      choice: { features, parameters: { steps: contactShadows } },
     },
     scale,
   )
-  add({ name: 'blur-x', source: modernBlur, output: 'horizontal', inputs: { image: 'ambient' } }, scale)
+  if (ambientOcclusion === 'off') return
+  add({ name: 'blur-x', source: modernBlur, output: 'horizontal', inputs: { image: 'occlusion' } }, scale)
   add(
     {
       name: 'blur-y',
       source: modernBlur,
-      output: 'occlusion',
+      output: 'ambient',
       inputs: { image: 'horizontal' },
       choice: { features: ['VERTICAL'] },
     },
@@ -106,16 +118,23 @@ export function waterChoice(settings: PassSettings) {
 function resolveImage({ add, nodes, settings, view }: Omit<Steps, 'owner'>) {
   const { film, lights } = view
   const { ambientOcclusion, antiAliasing } = settings
-  const occluded = ambientOcclusion !== 'off'
-  ambientLight(add, film, ambientOcclusion)
+  const occluded = ambientOcclusion !== 'off' || settings.contactShadows > 0
+  ambientLight(add, view, settings)
   let image = 'colour'
   if (settings.refraction || occluded) {
     add({
       name: 'colour-copy',
       source: modernCopy,
       output: 'copy',
-      inputs: occluded ? { image, normal: 'normal', occlusion: 'occlusion' } : { image },
-      choice: { features: occluded ? ['OCCLUSION'] : [] },
+      inputs: occluded
+        ? {
+            image,
+            normal: 'normal',
+            occlusion: ambientOcclusion === 'off' ? 'occlusion' : 'ambient',
+            ...(settings.contactShadows && { contact: 'occlusion' }),
+          }
+        : { image },
+      choice: { features: occluded ? (settings.contactShadows ? ['OCCLUSION', 'CONTACT'] : ['OCCLUSION']) : [] },
     })
     image = 'copy'
   }

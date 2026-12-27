@@ -4,6 +4,7 @@ import { vintageSceneSlots } from './slots.ts'
 import {
   Discard,
   Fn,
+  If,
   attribute,
   dFdx,
   dFdy,
@@ -27,6 +28,7 @@ import { parallelEye } from '../../shared/view-position.ts'
 import { illuminate, vintageGrade } from '../light/light.ts'
 import { lightingInputs, litInputs, recordAt, type Triple } from '../light/inputs.ts'
 import { finishSurface, perturbNormalTan } from './finish.ts'
+import { mappedSurface } from '../../surface/tint.ts'
 import { surface } from './material.ts'
 
 export const skyLight = Fn(([sky, tint]: [Triple, Triple]) => {
@@ -73,9 +75,17 @@ function sceneProgram({ input, choice }: ShaderContext, decal: boolean) {
   return {
     position,
     colour: Fn(() => {
+      const maps = mappedSurface(input, draw, uv, axis, tangent)
       const base = mix(sceneDraw.colour, picture.sample(uv).rgb, sceneDraw.hasPicture).toVar()
+      const normal = axis.toVar()
       const footprint = length(fwidth(uv)).toVar()
-      const normal = perturbNormalTan(axis, tangent, uv, footprint, sceneDraw.finish).toVar()
+      If(maps.enabled, () => {
+        normal.assign(maps.normal())
+        const sheen = maps.rough.oneMinus().mul(0.16)
+        base.assign(maps.colour(sceneDraw.colour).add(sheen))
+      }).Else(() => {
+        normal.assign(perturbNormalTan(axis, tangent, uv, footprint, sceneDraw.finish))
+      })
       const lit = surface(
         uv,
         base,
@@ -97,7 +107,12 @@ export const vintageScene: ShaderSource = {
   name: 'vintage scene',
   features: ['ORTHOGRAPHIC', 'DEPTH_ONLY'],
   parameters: [],
-  inputs: [...inputs, { name: 'details', type: 'texture' }],
+  inputs: [
+    ...inputs,
+    { name: 'details', type: 'texture' },
+    { name: 'bumps', type: 'texture' },
+    { name: 'roughnessMap', type: 'texture' },
+  ],
   build: (context) => sceneProgram(context, false),
 }
 export const vintageDecal: ShaderSource = {

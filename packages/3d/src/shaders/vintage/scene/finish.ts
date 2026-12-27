@@ -81,8 +81,7 @@ export const finishSurface = (
         const puddle = wetPuddleMask(world.xz, footprint).toVar()
         const sheen = puddle.mul(cosine.abs().min(1).oneMinus().pow(3).mul(0.45).add(0.36))
         const diffuse = smoothstep(1, 2, lights.sunTintAmbient.w).mul(0.35).add(0.65).sub(puddle.mul(0.18))
-        // Reflected sky replaces part of the wet diffuse light on dark stock tiles.
-        result.rgb.assign(mix(lit.mul(diffuse), skyReflection(ray, horizon, sky).mul(0.25), sheen))
+        result.rgb.assign(lit.mul(diffuse).add(skyReflection(ray, horizon, sky).mul(sheen).mul(0.25)))
       })
     })
     return result

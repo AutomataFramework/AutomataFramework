@@ -31,6 +31,8 @@ async function session(context: BrowserContext, kind: string) {
   const selected = await page.evaluate(async () => {
     history.replaceState(null, '', '?look=vintage')
     window.studio = await window.setupVintage('mesh', 'dusk')
+    // Measure the five-pass display path before High adds occlusion and finish.
+    window.studio.stage.quality(2)
     window.studio.stage.setLook3D({ atmosphere: 'vintage-dusk' })
     return window.studio.backend.name
   })
@@ -165,7 +167,7 @@ async function session(context: BrowserContext, kind: string) {
     return { ...result, colour, owner, mean }
   }
   async function close() {
-    const counts = await page.evaluate(async () => {
+    const { counts, graph: high } = await page.evaluate(async () => {
       const { stage, game, state, backend, released } = window.studio
       stage.look('plain')
       stage.draw(game, state)
@@ -173,12 +175,18 @@ async function session(context: BrowserContext, kind: string) {
       const plain = backend.gpuBytes()
       const vintageReleased = released.at(-1)
       stage.look('vintage')
+      stage.quality(3)
       stage.draw(game, state)
       const { owner } = await stage.readTargets3D()
       const reopened = backend.gpuBytes()
+      const graph = stage.trace3D().map((row) => (row.skipped ? 'skip ' : '') + row.node)
       stage.release()
-      return [vintageReleased, reopened, backend.gpuBytes(), owner.includes(60001), owner.includes(100), plain]
+      return {
+        counts: [vintageReleased, reopened, backend.gpuBytes(), owner.includes(60001), owner.includes(100), plain],
+        graph,
+      }
     })
+    expect(high).toEqual(['shadow', 'forward', 'ambient-occlusion', 'finish', 'screen', 'skip contact-shadows'])
     expect(counts).toEqual([0, expect.any(Number), 0, true, true, expect.any(Number)])
     expect(counts[5]).toBeGreaterThan(0)
     expect(counts[1]).toBeGreaterThan(0)

@@ -11,6 +11,7 @@ import {
   mix,
   normalize,
   screenCoordinate,
+  smoothstep,
   varying,
   vec2,
   vec3,
@@ -72,14 +73,17 @@ function sceneProgram({ input, choice }: ShaderContext, decal: boolean) {
     position,
     colour: Fn(() => {
       const maps = mappedSurface(input, draw, uv, axis, tangent)
-      const base = mix(sceneDraw.colour, picture.sample(uv).rgb, sceneDraw.hasPicture).toVar()
+      // Fade the display-space lift out in low ambient light to retain the dark end of the Vintage grade.
+      const exposure = smoothstep(0.75, 1, data.lights.sunTintAmbient.w)
+      const albedo = mix(sceneDraw.colour, sceneDraw.colour.sqrt(), exposure).toVar()
+      const base = mix(albedo, picture.sample(uv).rgb, sceneDraw.hasPicture).toVar()
       const normal = axis.toVar()
       const footprint = footprintOf(uv).toVar()
       const properties = sceneDraw.finish
       const sheen = sceneDraw.metallic.mul(0.08).add(0.16)
       If(maps.enabled, () => {
         normal.assign(maps.normal())
-        base.assign(maps.colour(sceneDraw.colour).add(maps.rough.oneMinus().mul(sheen)))
+        base.assign(maps.colour(albedo).add(maps.rough.oneMinus().mul(sheen)))
       }).ElseIf(sceneDraw.hasPicture.equal(0), () => {
         const wear = info.y
         const roughness = properties.x.add(wear.equal(2).select(0.2, wear.mul(0.09))).min(1)

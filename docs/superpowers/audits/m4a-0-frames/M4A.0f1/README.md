@@ -95,7 +95,28 @@ The four statue and crate goldens use no stock materials.
 
 The [frame record](../../../../../tests/characterization/frames-m4a-0.snap) replaces 19 game and tier captures and 24 display fixtures. Its `replaces` values point to the committed pictures. The history preserves the earlier provisional links. The sky fixtures contain no stock material.
 
-The 15 removals from the [earlier record](../../../../../tests/characterization/frames-a-24d.snap) are capsule, looks, physics, pose, props, sectors, troupe, world, starter-3d and the medium, high and ultra Vintage tiers on both backends. Camera, orbit, both low tiers and the 24 display fixtures supersede earlier provisional records. The original frame lock is unchanged.
+The [courtyard test](../../../../../packages/examples-3d/looks/tests/lighting.spec.ts) samples the floor by owner.
+Vintage converts the linear tint before applying the tile and wear. The conversion fades in from ambient
+strength 0.75 to 1, preserving the low-light grade. Wet tiles add a quarter-strength sky reflection to
+the attenuated diffuse light. The courtyard ran on macOS with Chromium 159.0.8154.6 and WebKit 27.2.
+
+| Browser and renderer | Night linear mean | Rain linear mean | Day floor ΔL* by quality |
+| --- | ---: | ---: | --- |
+| Chromium WebGL2 | 0.15857 | 0.15310 | Low 6.37 |
+| Chromium WebGPU | 0.16401 | 0.15377 | Low 6.37, Medium 6.35, High 5.85 |
+| WebKit WebGL2 | 0.15861 | 0.15313 | Low 6.36 |
+| WebKit WebGPU | 0.16299 | 0.15308 | Low 6.36, Medium 6.34, High 5.90 |
+
+The High and Ultra Vintage captures supersede the four M4A.0m pictures in the history. The two
+M4A.0m WebGPU Modern captures still check ambient occlusion against their own references. All nine
+original Modern captures remain in the [earlier record](../../../../../tests/characterization/frames-a-24d.snap).
+
+## Before the lighting correction
+
+The following comparisons record the initial migration at `108f1850`. Its 15 removals from the earlier
+record were capsule, looks, physics, pose, props, sectors, troupe, world, starter-3d and the medium,
+high and ultra Vintage tiers on both backends. Camera, orbit, both low tiers and the 24 display
+fixtures superseded earlier provisional records.
 
 The world capture on this host also differed from the published reference before migration. The two local world captures share identical depth and owner buffers. Four Modern traces differ only in generated compute group numbers between these builds. No Modern reference was rewritten.
 
@@ -103,7 +124,7 @@ Both examples use the stage default of growing in both directions. At 390 by 844
 
 These comparisons use Chromium 159.0.8154.6 on Windows at the canvas sizes above. The [display fixture procedure](../c/README.md) was repeated on both revisions. Each dusk view draws twice with the same seed and must agree. The original display hashes came from a different host. The table compares the two local captures directly. Changed pixels count any RGB difference. Mean error averages the absolute difference over all three channels and all pixels, in levels out of 255.
 
-All 49 game and tier captures retain their owner and depth hashes. State hashes agree. All nine Modern views retain their presented pixels. Independent visual review and Apple WebKit 27.2 checks on a Mac are pending. Canvas sizes do not establish device performance.
+All 49 game and tier captures retain their owner and depth hashes. State hashes agree. All nine Modern views retain their presented pixels. Canvas sizes do not establish device performance.
 
 | Frame | Before (RGBA SHA-256) | After (RGBA SHA-256) | Changed pixels | Mean error |
 | --- | --- | --- | ---: | ---: |

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### M4A.4b - Headless compass
+
+- Use `compassPlaces`, `flatPlace` and `pinPlace` from `@automataframework/extensions/goals` to place goals, map pins and cardinal directions from a view's heading. Nearby marks share a place and `more` counts the others.
+- Enable `compass` with `goals` to validate compass HUD items. `automata check` points to the line of a missing map.
+
+<!-- Public API: b0d05b5982c7b740bc9c3fc2cd2d3fe1097d8e231efa0b873686377f7671fc84 -->
+
 ### M4A.4a - Camera facing without a renderer
 
 - Read the resolved ground position and heading with `cameraFacing3D` or `cameraFacing2D`. The 2D rig faces north. In 3D, north is negative z and east is positive x.

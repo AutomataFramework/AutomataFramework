@@ -4,12 +4,19 @@ import type { Splats } from './splats.ts'
 import { compose, type Matrix4 } from '../geometry/matrix.ts'
 import { float32 } from '../glb/constants.ts'
 
+/** Describes model data needed to read skin bindings. */
 export type SkinModel = Model | (Omit<Model, 'meshes'> & { splats: Splats[] })
+/** Maps skinned vertices to a joint hierarchy. */
 export type Skin = {
   joints: { node: number; name: string; parent: number; inverseBind: Matrix4; ancestors: number[] }[]
   primitives: { joints: number[]; weights: number[]; cloth?: { joints: number[]; weights: number[] } }[]
 }
 
+/**
+ * Reads a model's skin or reports invalid joint data.
+ * @param model - Model to inspect.
+ * @param file - Source path for diagnostics.
+ */
 export function readSkin(model: SkinModel, file: string): Result<Skin> {
   const { source, accessor } = model
   const fail = (reason: string, fix = 'Export the figure with one armature.'): Result<Skin> => ({

@@ -48,6 +48,7 @@ const character = z.object({
 })
 const base = snapshot.extend({ format: z.literal(1), oneWay: z.array(z.string()) })
 const savedWorld = base.extend({ characters: z.record(z.string(), character).optional(), movementFiles })
+/** Captures a 2D physics world for restoration. */
 export type SavedPhysics2D = z.output<typeof base> & {
   characters?: Record<string, FloatingCapsule2D>
   movementFiles?: Record<string, string>
@@ -76,6 +77,11 @@ function save(source: PhysicsSource): SavedPhysics2D {
   }
 }
 
+/**
+ * Creates a 2D physics module using a loaded engine.
+ * @param engine - Initialised 2D engine.
+ * @param settings - Provides physics settings for a simulation.
+ */
 export function physicsModule2D(
   engine: PhysicsEngine2D,
   settings: (simulation: Simulation) => PhysicsSettings2D = () => ({}),

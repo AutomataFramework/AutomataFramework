@@ -8,6 +8,7 @@ import { checking } from '../lib/development.ts'
 import { storePaths } from './paths.ts'
 
 type Source = SharedKey<ReadableStore<unknown>>
+/** Extracts the value types of a list of stores. */
 export type StoreValues<Sources extends readonly Source[]> = {
   [Index in keyof Sources]: Sources[Index] extends SharedKey<ReadableStore<infer Value>> ? DeepReadonly<Value> : never
 }
@@ -20,6 +21,10 @@ export function recipeOf(key: SharedKey<unknown>): Recipe | undefined {
   return (key as { [recipe]?: Recipe })[recipe]
 }
 
+/**
+ * Checks whether a shared key refers to a persisted store.
+ * @param key - Shared key to inspect.
+ */
 export function isSavedStore(key: SharedKey<unknown>): boolean {
   return key.scope === 'saved' && !!recipeOf(key)
 }
@@ -29,6 +34,12 @@ function savedKey<Name extends string>(name: Name, kind: 'atom' | 'map' | 'neste
   return Object.freeze({ name, scope: 'saved' as const, [recipe]: { kind, initial: structuredClone(starting) } })
 }
 
+/** Create a saved store whose value is replaced as a whole.
+ * @param name - Unique key in the saved game.
+ * @param starting - Initial plain data copied for each run.
+ * @param _notPlainData - Leave this empty. TypeScript rejects non-plain data here.
+ * @example `sharedAtom('lives', 3)`
+ */
 export function sharedAtom<const Name extends string, Value>(
   name: Name,
   starting: Value,
@@ -37,6 +48,11 @@ export function sharedAtom<const Name extends string, Value>(
   return savedKey(name, 'atom', starting)
 }
 
+/** Create a saved store whose top-level fields can change independently.
+ * @param name - Unique key in the saved game.
+ * @param starting - Initial fields copied for each run.
+ * @example `sharedMap('previous', { x: 0, y: 0, z: 0 })`
+ */
 export function sharedMap<const Name extends string, Value extends object>(
   name: Name,
   starting: Value & PlainData<Value>,
@@ -44,6 +60,11 @@ export function sharedMap<const Name extends string, Value extends object>(
   return savedKey(name, 'map', starting)
 }
 
+/** Create a saved store whose nested fields can change independently.
+ * @param name - Key used to save and restore the store.
+ * @param starting - Initial values copied for each simulation.
+ * @example `sharedDeepMap('yard', { player: { x: 0, y: 0 } })`
+ */
 export function sharedDeepMap<const Name extends string, Value extends NestedData>(
   name: Name,
   starting: Value & PlainData<Value>,
@@ -51,6 +72,12 @@ export function sharedDeepMap<const Name extends string, Value extends NestedDat
   return savedKey(name, 'nested', starting)
 }
 
+/**
+ * Creates a named store derived from other stores.
+ * @param name - Shared store name.
+ * @param sources - Stores to observe.
+ * @param derive - Computes a value from the sources.
+ */
 export function sharedComputed<const Name extends string, const Sources extends readonly Source[], Value>(
   name: Name,
   sources: Sources,

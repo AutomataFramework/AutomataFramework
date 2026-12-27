@@ -121,7 +121,12 @@ export function sceneSubjects3D(id: string) {
   return { finder, movedScene, tick, keys: [moved, last, key] }
 }
 
-/** Changes a thing of the running scene. The change is saved with the game and never written to the file. */
+/** Override fields on an object in the running 3D scene.
+ * @param simulation - Game with a scene registered through module3D.
+ * @param path - Object path in the scene.
+ * @param fields - Overrides saved with the game, leaving the scene file intact.
+ * @example `changeObject3D(simulation, 'door', { position3D })`
+ */
 export function changeObject3D(simulation: Simulation, path: string, fields: SceneChange3D): void {
   const finder = simulation.plan.subjects.find((one): one is SceneFinder3D => 'change3D' in one)
   if (!finder) throw Error("Name the scene to change in the game's modules, such as `module3D({ scene: 'yard' })`.")

@@ -21,6 +21,7 @@ export function advanceRecorded(own: SimulationHost, inputs: Inputs) {
   active.advance(inputs)
 }
 export const attached = Symbol('rendered host')
+/** Identifies the time travel service. */
 export const timeTravel: RendererKey<TimeTravel> = /* @__PURE__ */ rendererShared<TimeTravel>('timeTravel', {
   create(renderer) {
     const { parts } = rendererHost(renderer)
@@ -68,6 +69,10 @@ function attach(simulation: Parameters<typeof directors>[0], options: Options) {
   }
 }
 
+/**
+ * Adds development monitors and inspection services to an engine.
+ * @param options - Monitor definitions and development settings.
+ */
 export function developModule(options: Options = {}): Module {
   return {
     name: 'develop',

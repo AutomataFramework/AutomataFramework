@@ -1,4 +1,5 @@
 import type { Shading } from '@automataframework/core'
+/** Supplies texture dimensions, pixel bytes and optional wrapping modes. */
 export type TextureSource = {
   width: number
   height: number
@@ -6,6 +7,7 @@ export type TextureSource = {
   wrapT?: number
   bytes: Uint8Array<ArrayBuffer>
 }
+/** Describes geometry buffers and how to update or release them. */
 export type GeometryDescription = {
   shadowOnly?: 'front' | 'both'
   splatTriangles?: boolean
@@ -19,10 +21,14 @@ export type GeometryDescription = {
   program?: Program3D
 }
 export type ProgramSource3D = { skinned?: boolean; pass: 'mesh' | 'splat' | 'card' | 'scene' }
+/** Describes vertex and skin data prepared for drawing. */
 export type Geometry = GeometryDescription
 export type Program3D = ProgramSource3D
+/** Supplies texture pixels and sampling bounds for a draw. */
 export type Texture = TextureSource
+/** Supplies shader values per instance. */
 export type InstanceUniforms = Readonly<Record<string, number | readonly number[]>>
+/** Groups geometry and draw state for submission together. */
 export type Batch = {
   shading?: Shading
   opacity?: number
@@ -35,8 +41,10 @@ export type Batch = {
   joints?: Float32Array<ArrayBuffer> | undefined
   uniforms: Float32Array<ArrayBuffer>
 }
+/** Stores colour, depth and owner buffers at a common resolution. */
 export type Targets = { width: number; height: number; colour: Uint8Array; depth: Float32Array; owner: Uint16Array }
 export type SurfaceFrame3D = { background: number[]; program: Program3D; draws: Batch[] }
+/** Weights groups of draws for a transition between frames. */
 export type FadedFrame = { program: Program3D; draws: Batch[]; weight: number }[]
 export function batchStore3D() {
   let bytes = 0

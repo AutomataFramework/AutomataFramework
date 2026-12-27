@@ -10,6 +10,7 @@ import type { QualityLevel } from '@automataframework/core'
 import { regionLightmaps } from '../baked-light/atlas.ts'
 import type { ModernSettings } from '../materials/settings.ts'
 
+/** Configures the modern lighting and display pipeline. */
 export type ModernLookOptions = Partial<
   Omit<
     ModernSettings,

@@ -55,6 +55,7 @@ export const crafted = zod.strictObject({
   parts: zod.array(partSchema).min(1).max(256, 'Use at most 256 parts').superRefine(uniqueIds),
 })
 export const nameParts = withIds('part')
+/** Describes a piece of constructed geometry. */
 export type CraftedPiece = zod.input<typeof crafted>
 
 function solid(part: CraftedPiece['parts'][number]) {
@@ -97,6 +98,11 @@ function solid(part: CraftedPiece['parts'][number]) {
   return { points, faces }
 }
 
+/**
+ * Creates a model and collision shapes from a crafted piece.
+ * @param piece - Piece definition.
+ * @param name - Name used for diagnostics.
+ */
 export function craftPiece(
   piece: CraftedPiece,
   name = 'piece',

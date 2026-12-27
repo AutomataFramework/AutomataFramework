@@ -3,6 +3,7 @@ import type { Json } from '../lib/json.ts'
 
 /** A key, an item found by id, or an index into a fixed-length tuple such as a vector. */
 export type ContentStep = string | { readonly id: string } | number
+/** Locates a nested content value by fields, indices or IDs. */
 export type ContentPath = readonly ContentStep[]
 
 const controls = [
@@ -31,7 +32,9 @@ const controls = [
   'actions',
   'hidden',
 ] as const
+/** Selects an inspector control for a field. */
 export type FieldControl = (typeof controls)[number]
+/** Lists supported units for content fields. */
 export const fieldUnits = Object.freeze([
   'metre',
   'centimetre',
@@ -62,6 +65,7 @@ export const fieldUnits = Object.freeze([
   'degreePerSecond',
   'perSecond',
 ] as const)
+/** Names a unit shown alongside a field. */
 export type FieldUnit = (typeof fieldUnits)[number]
 
 /**
@@ -79,6 +83,7 @@ export type FieldAction = {
   /** Values to write. Each `path` starts at the object that holds the field. A `set` with no `to` removes the value. */
   set?: readonly { path: ContentPath; to?: Json }[]
 }
+/** Describes how a content field appears in an inspector. */
 export type FieldMeta = {
   label: string
   help?: string
@@ -100,13 +105,19 @@ export type FieldMeta = {
 /** The one key that holds what a tool may know about a field, in Zod and in JSON Schema alike. */
 export const fieldKey = 'x-automata'
 
-/** Says how a tool shows a value. Call it last: a later `.optional()` or `.default()` makes a schema without it. */
+/**
+ * Says how a tool shows a value. Call it last: a later `.optional()` or `.default()` makes a schema without it.
+ * @param schema - Validation schema for the field.
+ * @param meta - Editor hints and constraints.
+ */
 export function field<Schema extends z.ZodType>(schema: Schema, meta: FieldMeta): Schema {
   return schema.meta({ [fieldKey]: meta }) as Schema
 }
 
 const text = z.string().min(1)
+/** Validates one step in a content path. */
 export const contentStep = z.union([z.string(), z.number(), z.strictObject({ id: text })])
+/** Validates an action offered for a content field. */
 export const fieldActionSchema = z
   .strictObject({
     id: text,

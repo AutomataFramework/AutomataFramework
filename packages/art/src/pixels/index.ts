@@ -6,6 +6,7 @@ export { glbPictures } from '../lib/glb.ts'
 export { resurrect64 } from '../palette/resurrect64.ts'
 export type { Picture }
 export type { PixelArtRequest }
+/** Reports pixel grid dimensions, palette use and partial transparency. */
 export type PixelArtReport = {
   readonly cell: { readonly width: number; readonly height: number }
   readonly width: number
@@ -53,6 +54,11 @@ function statistics({ rgba }: Picture) {
   }
 }
 
+/**
+ * Cleans raster pixels under a set of art constraints.
+ * @param picture - Original image.
+ * @param request - Cleanup rules and colour limits.
+ */
 export async function cleanPixelArt(
   picture: Picture,
   request: PixelArtRequest,
@@ -100,6 +106,11 @@ function enlarged(picture: Picture, known?: number) {
   return changes >= (known === undefined ? 64 : 1)
 }
 
+/**
+ * Checks a picture against pixel art constraints.
+ * @param picture - Image to inspect.
+ * @param request - Expected pixel and colour properties.
+ */
 export function checkPixelArt(picture: Picture, request: PixelArtRequest): readonly PixelArtProblem[] {
   validate(picture, request)
   const { uniqueColours, palette, partlyClearPixels } = statistics(picture)

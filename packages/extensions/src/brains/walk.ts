@@ -5,6 +5,11 @@ import type { BrainRunner } from './brains.ts'
 
 type Walker = { map: PathMap; blockers: Blockers; walk: Walk; position2D: Vector2D; speed: number }
 
+/**
+ * Registers walking to a destination as a brain action.
+ * @param runner - Brain runner to extend.
+ * @param read - Gets movement state for a subject.
+ */
 export function registerWalkAction<Subject>(runner: BrainRunner<Subject>, read: (subject: Subject) => Walker): void {
   runner.registerAction('walk-to', (subject, params) => {
     const { map, blockers, walk, position2D, speed } = read(subject)

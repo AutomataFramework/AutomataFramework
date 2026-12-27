@@ -83,6 +83,11 @@ export function targetGroups(renderer: WebGPURenderer) {
 }
 export type TargetGroups = ReturnType<typeof targetGroups>
 
+/**
+ * Creates a collection of render targets keyed to frame use.
+ * @param make - Allocates a render target.
+ * @param frame - Reads the current frame number.
+ */
 export function targetSet(make: Make, frame: () => number): TargetSet {
   type Target = { options: Parameters<TargetSet['add']>[1]; now?: GpuTexture; before?: GpuTexture; drawnAt?: number }
   const all = new Map<string, Target>()

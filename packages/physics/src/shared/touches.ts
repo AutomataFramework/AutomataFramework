@@ -1,4 +1,5 @@
 type Pair = [string, string]
+/** Identifies a body, area and phase of a planar contact. */
 export type PhysicsTouch = { area: string; body: string; phase: 'enter' | 'stay' | 'leave' }
 export type TouchState = { inside: Pair[]; touches: PhysicsTouch[] }
 

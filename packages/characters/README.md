@@ -91,6 +91,7 @@ Neutral controls preserve the prepared positions and joint transforms exactly.
 Use the same checked recipe and sculpted mesh for all four calls.
 
 ```ts
+import { defaultAppearance } from '@automataframework/characters/author'
 import { bindCloth, buildAtlas, buildHair, buildOutfit } from '@automataframework/characters/author'
 
 const recipe = defaultAppearance(base)
@@ -242,6 +243,9 @@ facing and travel vectors, speed in metres per second and phase in cycles. Advan
 stride. Supply a ground function returning the floor height in metres or `null` over empty space.
 
 ```ts
+import { motion, proceduralLayer } from '@automataframework/characters'
+import { secondsFromTicks } from '@automataframework/core'
+import { stepFigures } from '@automataframework/3d/scene'
 const { intent } = actor.get(motion)!
 intent.position3D = position3D
 intent.speed = 1

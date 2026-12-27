@@ -14,8 +14,11 @@ export function draws(own: SimulationHost) {
   return (host[key] ??= new Map<string, PreparedFigure>())
 }
 
+/** Supplies a pose from an entity or explicit joint and root transforms. */
 export type FigurePose = Entity | { root?: readonly number[]; matrices: readonly number[] }
+/** Specifies a figure colour as text. */
 export type Colour = string
+/** Overrides material, shading and ownership for a figure. */
 export type FigureOptions = {
   bark?: boolean
   owner?: number
@@ -64,6 +67,13 @@ function anonymousPose(renderer: Renderer, figure: string, restore: () => void) 
   console.warn('Give drawFigure(renderer, "' + figure + '", pose, { owner }) a different owner for each copy.')
 }
 
+/** Draw a loaded figure in its current pose.
+ * @param renderer - Current frame renderer.
+ * @param figure - Figure id in the manifest.
+ * @param source - Posed entity or pose data.
+ * @param options - Material and visibility overrides, with a stable owner for each copy.
+ * @example `drawFigure(renderer, 'guide', guide, { owner: 42 })`
+ */
 export function drawFigure(renderer: Renderer, figure: string, source: FigurePose, options: FigureOptions = {}) {
   const pose = readPose(source)
   if (!pose) throw Error('Give the figure a pose3D before drawing.')

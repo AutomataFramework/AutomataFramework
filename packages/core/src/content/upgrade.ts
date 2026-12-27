@@ -7,7 +7,12 @@ import { type Upgrades, stepForward } from '../world/versions.ts'
 export const newest = (steps: Upgrades = {}): number =>
   Math.max(1, ...Object.keys(steps).map((from) => Number(from) + 1))
 
-/** Runs every step from the file's format to the newest. Upgrading a file that is already newest changes nothing. */
+/**
+ * Runs every step from the file's format to the newest. Upgrading a file that is already newest changes nothing.
+ * @param kind - Name of the content kind.
+ * @param file - File data to upgrade.
+ * @param steps - Migrations indexed by version.
+ */
 export function upgrade(kind: string, file: unknown, steps: Upgrades = {}): Result<unknown> {
   const where = `a ${kind} file`
   if (!isObject(file) || typeof file.format !== 'number' || !Number.isInteger(file.format) || file.format < 0)

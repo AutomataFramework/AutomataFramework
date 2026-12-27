@@ -2,6 +2,12 @@ import type { Vector3D, WorldQuery3D } from '@automataframework/core'
 import type { Blockers } from '@automataframework/extensions/paths'
 import type { PathMap3D } from '../agents/paths.ts'
 
+/**
+ * Provides spatial queries about sectors and routes.
+ * @param query - World queries.
+ * @param pathMap - Spatial route map.
+ * @param blockers - Current closures.
+ */
 export function worldQuestions(query: WorldQuery3D, pathMap: PathMap3D, blockers: Blockers) {
   const sectors = pathMap.sectors ?? pathMap.places
   function sectorAt(position3D: Vector3D) {

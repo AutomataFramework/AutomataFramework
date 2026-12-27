@@ -1,5 +1,9 @@
 import { type Vector2D, normalize2D } from '@automataframework/core'
 
+/**
+ * Converts a hit direction into weights for the screen edges.
+ * @param from2D - Direction of the hit.
+ */
 export function sidesFrom2D(from2D?: Vector2D) {
   const { x, y } = normalize2D(from2D ?? { x: 0, y: 0 })
   if (x === 0 && y === 0) return { left: 1, right: 1, top: 1, bottom: 1 }
@@ -11,7 +15,12 @@ export function sidesFrom2D(from2D?: Vector2D) {
   }
 }
 
-/** Clip the segment from a point in the box. The angle is clockwise from the right, in radians. */
+/**
+ * Clip the segment from a point in the box. The angle is clockwise from the right, in radians.
+ * @param box - Rectangle to intersect.
+ * @param from - Ray origin.
+ * @param to - Point determining the ray direction.
+ */
 export function edgePoint2D(
   box: { left: number; top: number; width: number; height: number },
   from: Vector2D,

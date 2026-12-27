@@ -1538,3 +1538,14 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Both players can replay the same match after late inputs | `packages/shell/tests/features/online-play/match.test.ts` | "late inputs roll both peers back and both recordings replay identically in Node" |
 | A dropped player returns, leaves and joins again | `packages/shell/tests/features/online-play/match.test.ts` | "a five-second outage returns by token, a leave frees the place and a drop-in comes back" |
 | A third disagreement returns the players to the same room | `packages/shell/tests/features/online-play/match.test.ts` | "both sides replace a split on capture or restore, and a third split keeps the unready room" |
+
+## Learning and contributing
+
+| Journey | Test | Evidence |
+| --- | --- | --- |
+| Compile the published examples | `tests/docs-code.test.ts` | TypeScript examples compile against the public declarations |
+| Check public API documentation | `tests/audit-tsdoc.test.ts` | every public export documents its purpose and parameters and beginner calls have examples |
+| Recreate a guide picture | `tests/guide-pictures.test.ts` | Every guide links its picture, source and shot command |
+| Check public signatures | `tests/api-docs.test.ts` | API pages match the exports and signatures of every package |
+| Keep private imports and network calls out of games | `tests/open-boundary.test.ts` | planted private imports and network calls fail the open boundary |
+| Bring a fork through review | `tests/scripts/check-private-names.test.ts` | refuses an empty or missing secret |

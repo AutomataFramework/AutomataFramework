@@ -1,7 +1,11 @@
 import { clamp } from '@automataframework/core'
 
-/** Draw outside the list's mask, in the 10 px already reserved for its focus rings. The browser may
- * hide its own bar on touch screens. Game screens always show the thumb. Other tall lists keep the native bar. */
+/**
+ * Draw outside the list's mask, in the 10 px already reserved for its focus rings. The browser may
+ * hide its own bar on touch screens. Game screens always show the thumb. Other tall lists keep the native bar.
+ * @param list - Scrolling list element.
+ * @param measure - Measures the list when its layout changes.
+ */
 export function scrollBar(list: HTMLElement, measure: (list: HTMLElement) => void) {
   const track = document.createElement('div')
   track.className = 'scroll-bar'

@@ -16,15 +16,24 @@ function freeze<Value>(value: Value): Value {
   }
   return value
 }
+/** Names a built-in set of look settings. */
 export type LookPreset = keyof typeof files
+/** Specifies overrides for a look preset. */
 export type LookChanges = Partial<LookSettings>
+/** Lists built-in rendering looks. */
 export const lookPresets = freeze(
   Object.fromEntries(Object.entries(files).map(([name, file]) => [name, contentValue(look, file)])),
 ) as Readonly<Record<LookPreset, LookSettings>>
+/** Lists built-in atmospheric settings. */
 export const atmospherePresets: Readonly<Record<string, Atmosphere>> = freeze(
   Object.fromEntries(skies.map((file) => [file.id, contentValue(atmosphere, file)])),
 )
 
+/**
+ * Combines a base look and its overrides.
+ * @param base - Starting look.
+ * @param changes - Settings to override.
+ */
 export function lookSettings(base: LookPreset | LookSettings, changes: LookChanges = {}): LookSettings {
   if (typeof base === 'string' && !Object.hasOwn(lookPresets, base)) throw RangeError('Unknown look preset ' + base)
   const initial = typeof base === 'string' ? lookPresets[base] : base

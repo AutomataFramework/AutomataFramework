@@ -6,6 +6,7 @@ import { tab, id } from '../lib/tab.ts'
 import { check } from '../maps/check.ts'
 export * from '../maps/schema.ts'
 export * from '../maps/maps.ts'
+/** Adds map discovery and travel actions. */
 export const maps: Extension = {
   check,
   name: 'maps',

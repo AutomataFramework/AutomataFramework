@@ -5,7 +5,9 @@ import { assetDigest } from './digest.ts'
 import { checking } from '../lib/development.ts'
 
 declare const valueType: unique symbol
+/** Tracks whether an asset is waiting, loading, ready or failed. */
 export type AssetState = 'waiting' | 'loading' | 'ready' | 'failed'
+/** Identifies an asset and carries its loaded value type. */
 export type Handle<Value> = {
   readonly id: string
   readonly uid: ResourceUID | undefined
@@ -13,6 +15,7 @@ export type Handle<Value> = {
   readonly sha256: Sha256 | undefined
   readonly [valueType]?: Value
 }
+/** Reports loaded assets and bytes against group totals. */
 export type AssetProgress = {
   readonly group: string
   readonly loaded: number
@@ -20,6 +23,7 @@ export type AssetProgress = {
   readonly bytesLoaded: number
   readonly bytesTotal: number | undefined
 }
+/** Decodes, measures and releases assets of a given kind. */
 export type Loader<Value = unknown> = {
   readonly kind: string
   readonly extensions: readonly string[]
@@ -27,10 +31,13 @@ export type Loader<Value = unknown> = {
   size?(value: Value): { bytes: number; gpuBytes: number }
   release?(value: Value): void
 }
+/** Lets an asset loader request dependencies and observe cancellation. */
 export type LoaderContext = { load<Value>(id: string): Promise<Value>; readonly signal: AbortSignal }
+/** Replaces each handle in a group with its loaded value. */
 export type LoadedGroup<Group> = {
   readonly [Key in keyof Group]: Group[Key] extends Handle<infer Value> ? Value : never
 }
+/** Loads game assets, tracks progress and gives callers handles to the loaded values. */
 export type AssetServer = {
   add(loader: Loader): void
   load<Value>(id: string): Handle<Value>
@@ -271,6 +278,12 @@ export function createAssetServer({ read, manifest, development = checking }: Op
   }
 }
 
+/**
+ * Checks the declared asset digest when development checks are enabled.
+ * @param file - Asset ID and expected digest.
+ * @param data - Loaded bytes or buffer source.
+ * @param development - Whether to check the digest.
+ */
 export async function verifyAsset(
   file: { id: string; sha256?: string | undefined },
   data: Uint8Array | { arrayBuffer(): Promise<ArrayBuffer> },

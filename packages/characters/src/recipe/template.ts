@@ -35,7 +35,9 @@ const paint = z.strictObject({
   lip: z.strictObject({ offset: distance('Lip offset'), strength: share('Lip strength') }),
   lightSkinCorrection: share('Light skin correction'),
 })
+/** Locates facial features on a base mesh. */
 export type FaceLandmarks = z.output<typeof landmarks>
+/** Defines how a character's skin is painted. */
 export type SkinPaintProfile = z.output<typeof paint>
 
 const text = z.string().regex(/\S/, 'Write at least one non-space character.')
@@ -61,7 +63,9 @@ const schema = z.strictObject({
     note: field(text.optional(), { label: 'Source note' }),
   }),
 })
+/** Describes the model and controls for a base figure. */
 export type BaseFigureTemplate = z.output<typeof schema>
+/** Validates base figure template resources. */
 export const baseFigureTemplate = kind({
   name: 'baseFigureTemplate3D',
   format: 1,
@@ -74,6 +78,10 @@ export const baseFigureTemplate = kind({
   },
 })
 
+/**
+ * Looks up a bundled base figure template by ID.
+ * @param name - Bundled template ID.
+ */
 export function defaultTemplate(name: string): BaseFigureTemplate {
   const entry = automataBase.find((item) => item.id === name)
   if (!entry) throw Error('List a baseFigureTemplate3D file for "' + name + '" in automata.json.')

@@ -12,6 +12,12 @@ export function prepareSoundFile(cwd: string, options: Options, browser?: OpenBr
   }
   return options.file.endsWith('.wav') ? save() : decodeSound(source, options.file, browser, decodeAudio).then(save)
 }
+/**
+ * Prepares a sound asset after validating its input.
+ * @param cwd - Game project directory.
+ * @param value - Sound preparation request.
+ * @param decodeAudio - Optional audio decoder.
+ */
 export async function prepareSound(cwd: string, value: unknown, decodeAudio?: DecodeAudio) {
   return prepareSoundFile(cwd, soundInput.parse(value), undefined, decodeAudio)
 }

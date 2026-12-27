@@ -1,3 +1,4 @@
+/** Specifies palette and quality requirements for pixel art. */
 export type PixelArtRequest = {
   /** The most colours in the result, not counting clear. */
   readonly maxColours: number

@@ -159,7 +159,11 @@ async function open(canvas: Canvas, { api }: RenderOwnerOptions): Promise<Render
   }
 }
 
-/** Opens the `three` renderer of a canvas. Asking again for the same canvas gives the same object. */
+/**
+ * Opens the `three` renderer of a canvas. Asking again for the same canvas gives the same object.
+ * @param surface - Drawing surface to initialise.
+ * @param options - Backend and resource settings.
+ */
 export async function openRenderOwner(
   surface: HTMLCanvasElement | OffscreenCanvas,
   options: RenderOwnerOptions = {},
@@ -181,7 +185,10 @@ export async function openRenderOwner(
   }
 }
 
-/** For the `stop` of a renderer key, which returns nothing. The canvas is used up at once, and a late failure is reported here. */
+/**
+ * For the `stop` of a renderer key, which returns nothing. The canvas is used up at once, and a late failure is reported here.
+ * @param owner - Rendering resources to destroy.
+ */
 export function stopRenderOwner(owner: RenderOwner) {
   owner.destroy().catch((error: unknown) => {
     // oxlint-disable-next-line no-console -- the caller has returned, so nobody else can hear of it

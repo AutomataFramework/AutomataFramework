@@ -11,6 +11,7 @@ import { fail, ok, type Result } from '../lib/result.ts'
 import { fileKind, isReferenceTarget, rows, type ReferenceGraph, type ReferenceNode } from '../references/graph.ts'
 
 export type Assets = ReadonlyMap<string, { readonly bytes: number; readonly sha256?: Sha256 }>
+/** Maps resource UIDs to files and records duplicate assignments. */
 export type UidIndex = {
   readonly files: ReadonlyMap<ResourceUID, string>
   readonly twice: readonly { readonly uid: ResourceUID; readonly files: readonly string[] }[]
@@ -22,6 +23,10 @@ const ordered = (files: ContentFiles) =>
     .toSorted()
     .filter((key) => !key.startsWith('built/') && fileKind(key, files.get(key)!) !== 'messages')
 
+/**
+ * Builds a UID index from project content.
+ * @param files - Files to index.
+ */
 export function uidIndex(files: ContentFiles): UidIndex {
   const keys = new Map<ResourceUID, string[]>()
   for (const key of ordered(files)) {
@@ -96,6 +101,14 @@ function reservedKeys(files: ContentFiles) {
   return new Set([...files.keys(), ...rows(files).map(({ row }) => row.path)].map(folded))
 }
 
+/**
+ * Plans a rename and updates affected references.
+ * @param files - Current project files.
+ * @param graph - Links between resources.
+ * @param kind - Resource kind.
+ * @param from - Existing ID.
+ * @param to - Replacement ID.
+ */
 export function renameOps(files: ContentFiles, graph: ReferenceGraph, kind: string, from: string, to: string): Plan {
   const matches = graph.nodes.filter((node) => node.kind === kind && node.id === from)
   const candidates = matches.length === 1 ? matches : matches.filter((match) => isReferenceTarget(match))
@@ -164,7 +177,13 @@ function identities(files: ContentFiles, graph: ReferenceGraph) {
   return { listed, assets, ids, nodes, copies, index, allocate }
 }
 
-/** Row positions, not id selectors, also address rows with identical ids from a merge. */
+/**
+ * Row positions, not id selectors, also address rows with identical ids from a merge.
+ * @param files - Project files to repair.
+ * @param graph - Resource links.
+ * @param inventory - Available asset inventory.
+ * @param problems - Problems to address.
+ */
 export function repairOps(
   files: ContentFiles,
   graph: ReferenceGraph,

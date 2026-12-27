@@ -128,7 +128,9 @@ function triangle(container: Container, primitive: Primitive, matrix: Matrix4) {
     ...(primitive.extras !== undefined && { extras: primitive.extras }),
   }
 }
+/** Stores mesh geometry and its material data. */
 export type Mesh = ReturnType<typeof triangle>
+/** Holds a decoded model and its source glTF payload. */
 export type Model = Container & { meshes: Mesh[] }
 export function vertices3D({ positions, normals, coordinates, colours, indices, material }: Mesh) {
   const vertices = new Float32Array(indices.length * 11)
@@ -225,6 +227,11 @@ export function readPrimitives3D<Part>(
     }
   }
 }
+/**
+ * Parses a GLB or reports model errors.
+ * @param file - Source path for diagnostics.
+ * @param bytes - GLB contents.
+ */
 export function readGlb(file: string, bytes: Uint8Array): Result<Model> {
   return readPrimitives3D(file, bytes, 4, triangle)
 }

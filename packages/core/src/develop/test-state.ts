@@ -6,6 +6,7 @@ import { kind } from '../kinds/kind.ts'
 import type { Command } from '../world/host.ts'
 import type { Start } from '../world/types.ts'
 
+/** Stores a game state for use in a test. */
 export type TestStateFile = {
   format: 1
   id: string
@@ -42,6 +43,7 @@ const command = z.strictObject({
     unitless: 'Defined by the command',
   }),
 })
+/** Validates the format of a test state. */
 export const testStateSchema = z.strictObject({
   ...envelope('testState', 1, z.string().regex(/^[a-z0-9][a-z0-9-]*$/)),
   label: field(name, { label: 'Label' }),
@@ -67,6 +69,7 @@ export const testStateSchema = z.strictObject({
     })
     .optional(),
 })
+/** Registers saved test states as content. */
 export const testStateKind = kind({
   name: 'testState',
   format: 1,

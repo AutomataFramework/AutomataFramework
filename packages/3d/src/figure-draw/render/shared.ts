@@ -20,6 +20,7 @@ export function origin3D(projection: Float32Array, { uniforms, joints }: Batch) 
   return joints ? { x: joints[3]!, y: joints[7]!, z: joints[11]! } : modelColumn(projection, uniforms, 12)
 }
 
+/** Binds each expanded vertex or splat to weighted cloth particles. */
 export type ClothBinding = {
   /** Four particle indices and four weights per expanded vertex or splat. */
   attributes: Float32Array

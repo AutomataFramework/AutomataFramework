@@ -1,7 +1,14 @@
 import { cross, dot, type Quaternion, type Vector3D } from '@automataframework/core'
+/** Represents a four by four transformation matrix. */
 export type Matrix4 = Float32Array<ArrayBuffer>
 export type { Quaternion } from '@automataframework/core'
 
+/**
+ * Multiplies two transforms in left-to-right matrix order.
+ * @param left - Left matrix.
+ * @param right - Right matrix.
+ * @param into - Destination for the product.
+ */
 export function multiply(left: Matrix4, right: Matrix4, into = new Float32Array(16)) {
   const result = into === left || into === right ? new Float32Array(16) : into
   for (let column = 0; column < 16; column += 4) {
@@ -15,12 +22,23 @@ export function multiply(left: Matrix4, right: Matrix4, into = new Float32Array(
   return into
 }
 
+/**
+ * Applies a matrix to a point or direction.
+ * @param matrix - Transform to apply.
+ * @param w - Homogeneous component, zero for directions.
+ */
 export function transform(matrix: Matrix4, { x, y, z }: Vector3D, w = 1) {
   const component = (row: number) =>
     matrix[row]! * x + matrix[row + 4]! * y + matrix[row + 8]! * z + matrix[row + 12]! * w
   return { x: component(0), y: component(1), z: component(2), w: component(3) }
 }
 
+/**
+ * Builds a transform from translation, rotation and scale.
+ * @param position - Translation vector.
+ * @param scale - Scale along each axis.
+ * @param into - Destination matrix.
+ */
 export function compose(
   position: Vector3D,
   { x, y, z, w }: Quaternion = { x: 0, y: 0, z: 0, w: 1 },

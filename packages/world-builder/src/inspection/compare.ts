@@ -11,6 +11,11 @@ function report(folder: string) {
   throw new Error('Choose two inspection folders that each contain a readable inspect.json.')
 }
 
+/**
+ * Compares the inspection data of two builds.
+ * @param folderA - Original inspection directory.
+ * @param folderB - New inspection directory.
+ */
 export function inspectCompare(folderA: string, folderB: string) {
   const changes: string[] = []
   function compare(path: string, before: unknown, after: unknown) {

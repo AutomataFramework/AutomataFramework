@@ -1,5 +1,6 @@
 import { idShape, note, record } from './schema.ts'
 
+/** Maps neighbouring sides or corners to matching terrain tiles. */
 export type Terrain2D = {
   id: string
   label: string

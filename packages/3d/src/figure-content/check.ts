@@ -17,6 +17,7 @@ function references(file: FigureFile, lineOf: (field: Path) => number) {
   return rows
 }
 const located = Symbol('located')
+/** Checks references in figure definitions. */
 export const figureCheck: LinkCheck = {
   kind: 'figure3D',
   locate(file, lineOf) {
@@ -42,6 +43,7 @@ export const figureCheck: LinkCheck = {
   },
 }
 
+/** Reports model problems for figures in a content manifest. */
 export function figureModelProblems({
   manifest,
   files,

@@ -5,6 +5,11 @@ import { nextPlace, type PathMap3D } from './paths.ts'
 
 type Walker = { map: PathMap3D; blockers: Blockers; walk: Walk; position3D: Vector3D; speed: number; step?: number }
 
+/**
+ * Registers a spatial walking action with a brain runner.
+ * @param runner - Brain runner to extend.
+ * @param read - Retrieves movement data for an actor.
+ */
 export function registerWalkAction3D<Subject>(runner: BrainRunner<Subject>, read: (subject: Subject) => Walker): void {
   runner.registerAction('walk-to-3d', (subject, params) => {
     const { map, blockers, walk, position3D, speed, step = 1 / ticksPerSecond } = read(subject)

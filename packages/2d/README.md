@@ -12,6 +12,7 @@ when the original fits that limit.
 ## Draw a sprite at its feet
 
 ```ts
+import { drawSprite2D } from '@automataframework/2d'
 drawSprite2D(renderer, 'runner', player, {
   pivot: [0.5, 1],
   flipX: player.facingLeft,
@@ -38,6 +39,10 @@ The quad multiplies the sampled picture by the shader's colour. Omitted fields u
 the lamp. Press B to switch the example's [light-bounce filter](../3d/examples/bounce.ts).
 
 ```ts
+import { module2D } from '@automataframework/2d'
+import { paletteSnapFilter } from '@automataframework/core/render'
+import { module3D } from '@automataframework/3d'
+import { vintageLook } from '@automataframework/3d/vintage'
 engine.add(
   module2D({ scene: 'harbour', pixelsPerUnit: 16, shading: 'lit', filters: [paletteSnapFilter] }),
   module3D({ looks: [vintageLook()] }),
@@ -92,7 +97,9 @@ of the world (see core's README). Everything a game draws keeps 0, 0 at the top 
 Draw the background and ground across the view, not the size, so a wide or tall screen has no empty strip:
 
 ```ts
-function ground(simulation, renderer) {
+import { view2D, clear2D, drawRect2D } from '@automataframework/2d'
+import type { SimulationView, Renderer } from '@automataframework/core'
+function ground(simulation: SimulationView, renderer: Renderer) {
   const view = view2D(renderer)
   clear2D(renderer, '#87ceeb')
   drawRect2D(renderer, view.left, 150, view.right - view.left, view.bottom - 150, '#3a7d44')
@@ -103,6 +110,7 @@ For a map, fit its contents between the edges returned by `uncoveredView2D(rende
 `onPrepare` so the map follows a change in screen size, text or controls.
 
 ```ts
+import { uncoveredView2D } from '@automataframework/2d'
 const { left, top, right, bottom } = uncoveredView2D(renderer)
 const tileSize = Math.floor(Math.min((right - left) / columns, (bottom - top) / rows))
 if (tileSize > 0) drawMap(left, top, tileSize)
@@ -128,6 +136,8 @@ Use `module2D({ scene: 'valley', pixelArt: true, pixelsPerUnit: 16 })`. Move the
 `placeSubject(simulation, 'runner', position2D)` on a tick. The stage follows it and draws the scene's maps.
 
 ```ts
+import { type SimulationView, type Renderer, findSubject } from '@automataframework/core'
+import { drawOnPlane2D, drawCircle2D, drawSprite2D } from '@automataframework/2d'
 function drawValley(simulation: SimulationView, renderer: Renderer) {
   drawOnPlane2D(renderer, 'ridge', () => drawCircle2D(renderer, 220, 88, 60, '#425f65'))
   const runner = findSubject(simulation, 'runner')!
@@ -177,6 +187,8 @@ List the [patrol](../../docs/examples/path2D.json) in the manifest. On each tick
 sixtieth of a segment. The last segment of a closed path leads back to the first point.
 
 ```ts
+import { path2D, pathPoint2D } from '@automataframework/2d'
+import { placeSubject } from '@automataframework/core'
 const patrol = simulation.content(path2D, 'patrol')
 const at = (simulation.state.tick / 60) % patrol.points.length
 placeSubject(simulation, 'runner', pathPoint2D(patrol, at))
@@ -210,6 +222,7 @@ Give a sprite a stable owner number. A cutout skips transparent texels. Blended 
 In an editor with `editorModule2D()`, draw a handle for one frame and pick it in canvas CSS pixels.
 
 ```ts
+import { drawSprite2D, drawGizmoBox2D } from '@automataframework/2d'
 drawSprite2D(renderer, 'coin', 12, 12, { owner: 42, cutout: 0.5 })
 drawGizmoBox2D(renderer, { x: 12, y: 12 }, { x: 28, y: 28 }, { id: 'coin-handle' })
 ```

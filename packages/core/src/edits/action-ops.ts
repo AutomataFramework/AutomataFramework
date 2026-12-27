@@ -7,7 +7,13 @@ import { fieldActionSchema, type ContentPath, type FieldAction } from '../fields
 
 const buttonSchema = fieldActionSchema.safeExtend({ on: z.string().min(1).optional() })
 
-/** Later writes see earlier ones, including changes to item ids. */
+/**
+ * Later writes see earlier ones, including changes to item ids.
+ * @param files - Current editable files.
+ * @param file - File containing the field.
+ * @param path - Field location.
+ * @param action - Inspector action to perform.
+ */
 export function fieldActionOps(
   files: ContentFiles,
   file: string,

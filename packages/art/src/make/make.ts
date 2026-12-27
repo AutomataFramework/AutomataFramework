@@ -59,7 +59,11 @@ async function paidCall<Value>(
   }
 }
 
-/** Makes one picture from a brief: fal.ai, then the pixel-art pipeline. Gives back the picture's path. */
+/**
+ * Makes one picture from a brief: fal.ai, then the pixel-art pipeline. Gives back the picture's path.
+ * @param briefPath - Path to the art brief.
+ * @param deps - Services for generation and accounting.
+ */
 export async function makeArt(briefPath: string, deps: Deps): Promise<string> {
   const brief = readBrief(briefPath)
   const request = {
@@ -104,7 +108,12 @@ export async function makeArt(briefPath: string, deps: Deps): Promise<string> {
 const REIMAGINE =
   'Reimagine this pixel-art picture: keep its subject, pose and colours, and make it read clearly at a small size.'
 
-/** The review step: fal.ai reimagines a picture, and its answer is saved beside it as `<name>.reimagined.png`. */
+/**
+ * The review step: fal.ai reimagines a picture, and its answer is saved beside it as `<name>.reimagined.png`.
+ * @param picturePath - Image to review.
+ * @param deps - Services for image review and accounting.
+ * @param prompt - Instructions for reimagining the image.
+ */
 export async function reviewArt(picturePath: string, deps: Deps, prompt = REIMAGINE): Promise<string> {
   const { id, cost } = MODELS.reimagine
   const name = basename(picturePath).replace(/\.png$/i, '')

@@ -9,9 +9,15 @@ const editorKey = /* @__PURE__ */ rendererShared<Session>('editor3D', {
   shutdown: (value) => value.reset?.(),
   stop: (value) => value.reset?.(),
 })
+/**
+ * Overrides the 3D editor view or restores the game view.
+ * @param renderer - Renderer for the current view.
+ * @param view - Editor camera or null.
+ */
 export function editorCamera3D(renderer: Renderer, view: CameraView | null) {
   renderer.shared(editorKey).camera = view
 }
+/** Adds 3D scene editing to the engine. */
 export function editorModule3D(): Module {
   return {
     name: 'editor3D',

@@ -47,7 +47,11 @@ const between = (from: Vector3D, to: Vector3D, t: number) => {
 
 const spread = (i: number, count: number, jitter: number) => -Math.PI + (2 * Math.PI * (i + 0.5 + jitter)) / count
 
-/** Cover the scalp, line it, then lay the main mass and a broken outer layer along the recipe's guide. */
+/**
+ * Cover the scalp, line it, then lay the main mass and a broken outer layer along the recipe's guide.
+ * @param body - Body mesh supplying the head shape.
+ * @param hair - Hairstyle and fit controls.
+ */
 export function buildHair(body: BodyMesh, hair: Appearance['hair']): ReturnType<typeof surface> & { rigid: number[] } {
   return fitHair3D(body, hair, mannequin3D(body))
 }

@@ -14,6 +14,7 @@ function mistakeIn(text: string): string | undefined {
 /**
  * The one name of a content file: its path from the content root, with `/`. It gives the key back, or what is wrong
  * with it. Every edit goes through here, so none can reach a file outside the project.
+ * @param text - Resource path to check.
  */
 export function contentKey(text: string): Result<string, ContentProblem> {
   const mistake = mistakeIn(text)

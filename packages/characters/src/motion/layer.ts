@@ -9,6 +9,12 @@ import { face } from './face.ts'
 import { cycle } from '../gait/cycle.ts'
 import { gait } from '../gait/gait.ts'
 
+/**
+ * Builds a procedural pose layer from an actor's motion.
+ * @param entity - Entity with motion state.
+ * @param figure - Figure whose rig will be posed.
+ * @param ground - Ground sampler for the feet.
+ */
 export function proceduralLayer(entity: Entity, figure: Figure, ground: GroundQuery): PoseLayer {
   return (local, rig, root) => {
     if (rig !== figure.rig) throw Error('Use the figure being stepped.')

@@ -3,6 +3,11 @@ import { addSceneBodies3D, addBody3D, setShapeEnabled3D, worldQuery3D } from '@a
 import { fairGrow } from './area.ts'
 import type { BuiltWorld } from './read.ts'
 
+/**
+ * Installs a built world's scene bodies and portals.
+ * @param simulation - Simulation or host receiving the world.
+ * @param world - Built geometry and portal data.
+ */
 export function openBuiltWorld(simulation: SimulationHost | Simulation, world: BuiltWorld) {
   addSceneBodies3D(simulation, world.scene, { grow: fairGrow })
   for (const portal of world.portals) {

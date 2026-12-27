@@ -2,7 +2,12 @@ import type { Renderer } from '@automataframework/core'
 import { ticksFromSeconds, type Vector3D } from '@automataframework/core'
 import { drawBox } from './commands.ts'
 
-/** Age in simulation ticks since the puff appeared. */
+/**
+ * Age in simulation ticks since the puff appeared.
+ * @param renderer - Renderer for the current view.
+ * @param position3D - Centre of the puff.
+ * @param age - Ticks since the effect began.
+ */
 export function drawPuff(renderer: Renderer, position3D: Vector3D, age: number) {
   const progress = age / ticksFromSeconds(0.4)
   if (progress < 0 || progress >= 1) return

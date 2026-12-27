@@ -35,9 +35,13 @@ export const effector3D = z.strictObject({
   ]),
   direction3D: field(vector3D.optional(), { label: 'Direction', control: 'vector3D', unitless: 'Unit vector' }),
 })
+/** Describes an area of influence in two dimensions. */
 export type Effector2D = z.infer<typeof effector2D>
+/** Describes an area of influence in three dimensions. */
 export type Effector3D = z.infer<typeof effector3D>
+/** Defines the boundary of a 2D effector. */
 export type EffectorShape2D = Effector2D['shape']
+/** Defines the volume of a 3D effector. */
 export type EffectorShape3D = Effector3D['shape']
 
 const interact = z.strictObject({
@@ -57,12 +61,18 @@ const interact = z.strictObject({
     .superRefine(uniqueIds)
     .readonly(),
 })
+/** Configures how a subject can interact. */
 export type Interact = z.infer<typeof interact>
+/** Defines interaction options and reach in pixels. */
 export type Interact2D = Interact
+/** Defines interaction options and reach in metres. */
 export type Interact3D = Interact
+/** Validates walkability or a positive traversal cost. */
 export const navigation3D = field(z.union([z.enum(['walkable', 'blocked']), z.number().positive()]), {
   label: 'Navigation',
   unitless: 'Travel cost',
 })
+/** Groups gameplay component schemas for 2D scenes. */
 export const gameplay2D = { effector2D, interact2D: interact }
+/** Groups gameplay component schemas for 3D scenes. */
 export const gameplay3D = { navigation3D, effector3D, interact3D: interact }

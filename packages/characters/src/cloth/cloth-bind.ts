@@ -6,6 +6,11 @@ import { envelopes3D } from './flexion.ts'
 
 type Surface = Pick<ReturnType<typeof surface>, 'positions' | 'pins' | 'joints' | 'weights'> & { rigid?: number[] }
 type Garment = Surface & { rig: Rig; free: number[]; panels: Panel3D[]; coats: number[]; straps: number[] }
+/**
+ * Builds cloth bindings for garments and hair.
+ * @param garment - Garment surface data.
+ * @param hair - Hair surface data.
+ */
 export function bindCloth(garment: Garment, hair: Surface) {
   const particles: SecondaryNode[] = []
   const envelopes = envelopes3D(garment.rig, garment.positions)

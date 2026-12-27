@@ -1,4 +1,5 @@
 import type { GlobalUniformType, ShaderChoice } from './types.ts'
+/** Describes an input exposed by a shader. */
 export type ShaderParameter = {
   readonly name: string
   readonly type: 'u32' | 'i32' | 'f32' | 'bool'
@@ -14,6 +15,7 @@ export type ShaderInput = {
   /** Read only when this feature is chosen, so a thing without a skin gives no bones. */
   readonly feature?: string
 }
+/** Declares shader features, parameters, inputs and a node builder. */
 export type ShaderModule<ShaderNode = object> = {
   readonly name: string
   readonly features: readonly string[]

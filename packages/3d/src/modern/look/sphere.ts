@@ -1,5 +1,12 @@
 import type { BuiltMesh } from '../../index.ts'
 import type { Vector3D } from '@automataframework/core'
+/**
+ * Builds a sphere for comparing material response.
+ * @param centre - Sphere centre.
+ * @param radius - Sphere radius.
+ * @param material - Surface name.
+ * @param owner - Picking ID.
+ */
 export function calibrationSphere(centre: Vector3D, radius: number, material: string, owner: number): BuiltMesh {
   const normals: number[] = [],
     positions: number[] = [],
@@ -41,6 +48,12 @@ export function calibrationSphere(centre: Vector3D, radius: number, material: st
   }
 }
 
+/**
+ * Builds two rows of calibration spheres with increasing roughness.
+ * @param centre - Reference position.
+ * @param owner - First picking ID.
+ * @param materials - Table receiving the sample materials.
+ */
 export function calibrationRows(
   centre: Vector3D,
   owner: number,

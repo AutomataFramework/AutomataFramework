@@ -12,6 +12,10 @@ function missing(error: unknown) {
   return (error as NodeJS.ErrnoException).code === 'ENOENT'
 }
 
+/**
+ * Creates a filesystem adapter rooted at a local directory.
+ * @param path - Folder root.
+ */
 export function nodeFolder(path: string): FolderFiles {
   const root = resolve(path)
   // oxlint-disable no-await-in-loop -- check each parent before descending and prune empty folders from the bottom up
@@ -95,7 +99,11 @@ export function nodeFolder(path: string): FolderFiles {
   }
 }
 
-/** Open the game's local edit log for a development server. */
+/**
+ * Open the game's local edit log for a development server.
+ * @param root - Project root.
+ * @param kinds - Project content definitions.
+ */
 export async function liveContent(root = process.cwd(), kinds?: ProjectKinds): Promise<SyncPort> {
   return folderSync(nodeFolder(root), kinds ?? readProject(root, (await gate(root)).kinds).kinds)
 }

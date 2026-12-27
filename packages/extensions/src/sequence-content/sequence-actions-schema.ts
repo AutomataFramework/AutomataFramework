@@ -21,7 +21,9 @@ import { id } from '../lib/tab.ts'
 import { cameraStepParams, cameraStepProblem } from './steps.ts'
 import { shot2D, shot3D, upgradeStep } from './camera.ts'
 const name = z.string().min(1)
+/** Lists step name prefixes reserved by the framework. */
 export const reservedStepPrefixes = ['camera.'] as const
+/** Maps framework step names to their parameter schemas. */
 export const frameworkStepParams: Readonly<Record<string, z.ZodType>> = cameraStepParams
 export const actions = { 'sequences.start': z.strictObject({ id }), 'sequences.skip': z.strictObject({}) }
 const stepLines = <Type extends string>(type: Type) => ({
@@ -88,6 +90,7 @@ type Group = { holdControls?: boolean | undefined } & (
     }
   | { type: 'if'; when: z.output<typeof conditionList>; then: SequenceStep[]; else?: SequenceStep[] | undefined }
 )
+/** Describes a single operation in a sequence. */
 export type SequenceStep = Leaf | ({ id: string } & Group)
 const skip = field(z.boolean().optional(), { label: 'Can be skipped' })
 const children = z
@@ -130,6 +133,7 @@ const triggerSchema = z.strictObject({
   // oxlint-disable-next-line no-thenable -- rule actions
   then: field(actionList.min(1), { label: 'Then', control: 'actions' }),
 })
+/** Validates sequence steps and execution settings. */
 export const sequenceSchema = z
   .strictObject({
     ...envelope('sequence', 3, id),
@@ -188,6 +192,7 @@ export const sequenceSchema = z
 // oxlint-disable-next-line no-thenable -- rule action list
 const nameParts = changeFields({ when: nameConditions, then: nameActions })
 const nameSteps = withIds('step', (one) => changeFields({ steps: withIds('step', nameParts) })(nameParts(one)))
+/** Registers scripted sequences as content. */
 export const sequenceKind = kind({
   name: 'sequence',
   format: 3,
@@ -217,8 +222,10 @@ export const sequenceKind = kind({
   },
 })
 
+/** Represents a validated sequence. */
 export type Sequence = z.output<typeof sequenceSchema>
 type OldLeaf = z.input<typeof leafSchema>
+/** Accepts authored sequences including earlier step formats. */
 export type SequenceFile = Omit<z.input<typeof sequenceSchema>, 'steps'> & {
   steps: (SequenceStep | OldLeaf | { type: 'together'; id?: string; steps: OldLeaf[] })[]
 }

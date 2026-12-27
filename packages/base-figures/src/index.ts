@@ -9,4 +9,5 @@ function baseFigure3D<const Id extends string>(id: Id) {
   } as const
 }
 
+/** The bundled base figures with their template, content and model paths. */
 export const automataBase = [baseFigure3D('automata-boy'), baseFigure3D('automata-girl')] as const

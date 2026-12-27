@@ -10,8 +10,14 @@ import {
 import { angleBetween, forward as forwardVector, pitch as pitchAngle, shorterTurn, yaw as yawAngle } from './angles.ts'
 import type { CameraSettings } from '../camera-content/settings.ts'
 
+/** Describes a spherical aim target and its optional physics body. */
 export type AimTarget = { id: string; position3D: Vector3D; radius: number; body?: string }
 
+/**
+ * Applies an aim command and reports whether the camera handled it.
+ * @param camera - Aim state to update.
+ * @param command - Incoming control command.
+ */
 export function cameraCommand(camera: { aimStrength: number }, command: Command): boolean {
   if (command.name !== 'camera.aim-help') return false
   const strength = command.params?.strength

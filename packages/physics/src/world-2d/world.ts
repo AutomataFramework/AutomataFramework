@@ -17,11 +17,17 @@ import type { FloatingCapsule2D } from './movement.ts'
 export const characterGroup = 0x0002fffe
 export const floorGroup = 0x0001fffd
 const worlds = Symbol('2D worlds')
+/** Tracks the worlds owned by an initialised 2D physics engine. */
 export type PhysicsEngine2D = { [worlds]: number }
+/** Initialises the planar physics backend and returns its engine handle. */
 export async function loadPhysics2D(): Promise<PhysicsEngine2D> {
   await Rapier.init()
   return { [worlds]: 0 }
 }
+/**
+ * Reports the number of 2D physics worlds.
+ * @param engine - Engine whose worlds to count.
+ */
 export const physicsStats2D = (engine: PhysicsEngine2D) => ({ worlds: engine[worlds] })
 
 const key = Symbol('physics2D')
@@ -112,6 +118,10 @@ export function stepWorld2D(source: PhysicsSource) {
     }
   })
 }
+/**
+ * Lists tracked 2D touches for the current world.
+ * @param source - Physics world owner.
+ */
 export function touches2D(source: PhysicsSource): readonly PhysicsTouch[] {
   return liveWorld2D(source).overlaps.touches
 }

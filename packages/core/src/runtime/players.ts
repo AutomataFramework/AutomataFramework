@@ -5,8 +5,15 @@ import type { State } from '../world/types.ts'
 const absent = (input: Inputs[number] | undefined) => input?.away || input?.turned
 const unchanged: readonly number[] = Object.freeze([])
 
-/** The ids that joined or left at the start of this tick, in place order. */
+/**
+ * The ids that joined or left at the start of this tick, in place order.
+ * @param simulation - Simulation tracking player arrivals.
+ */
 export const playersJoined = (simulation: Simulation): readonly number[] => hostOf(simulation.state).joined ?? unchanged
+/**
+ * Returns the IDs of players who left the simulation.
+ * @param simulation - Simulation tracking departures.
+ */
 export const playersLeft = (simulation: Simulation): readonly number[] => hostOf(simulation.state).left ?? unchanged
 
 /** Compare with the saved players, so stepping from a restored state gives the same changes. */

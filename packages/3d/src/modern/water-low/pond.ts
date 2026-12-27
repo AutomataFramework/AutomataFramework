@@ -1,3 +1,4 @@
+/** Defines a water surface and its bounds. */
 export type Water = {
   bounds: [number, number, number, number]
   height: number

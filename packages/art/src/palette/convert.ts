@@ -20,7 +20,11 @@ function distance(a: readonly number[], b: readonly number[]): number {
   return (2 + r / 256) * dr * dr + 4 * dg * dg + (2 + (255 - r) / 256) * db * db
 }
 
-/** Each pixel becomes the nearest palette colour, fully solid, or fully clear (all zeros). */
+/**
+ * Each pixel becomes the nearest palette colour, fully solid, or fully clear (all zeros).
+ * @param picture - Source pixels.
+ * @param palette - Allowed colours.
+ */
 export function toPalette(picture: Picture, palette: readonly string[]): Picture {
   const colours = readPalette(palette).map(rgb)
   const nearest = new Map<number, [number, number, number]>()

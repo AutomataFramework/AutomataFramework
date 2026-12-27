@@ -4,11 +4,16 @@ import { field } from '@automataframework/core'
 import type { AimTarget } from './aim.ts'
 import type { ResolvedScene } from '../scene/resolve.ts'
 
+/** Provides scene component schemas for cameras and aim targets. */
 export const cameraComponents = {
   camera3D: cameraComponent,
   aimTarget3D: z.strictObject({ radius: field(z.number().positive(), { label: 'Radius', unit: 'metre' }) }),
 }
 
+/**
+ * Collects aim targets from a resolved scene.
+ * @param resolved - Resolved scene to inspect.
+ */
 export function aimTargets(resolved: ResolvedScene): AimTarget[] {
   const targets: AimTarget[] = []
   for (const { id, world, components } of resolved.objects) {
@@ -20,6 +25,10 @@ export function aimTargets(resolved: ResolvedScene): AimTarget[] {
   return targets
 }
 
+/**
+ * Lists scene objects eligible to fade out of the camera's way.
+ * @param resolved - Resolved scene to inspect.
+ */
 export function fadeable(resolved: ResolvedScene) {
   return resolved.objects
     .filter(({ components, tags }) => {

@@ -39,6 +39,9 @@ function inOneForm(op: AtomicOp, after: ContentFiles): AtomicOp {
 /**
  * Applies every op or none. The result is brought to its one form and checked once, at the end: a door and the wall
  * that it cuts are two ops, and the state between them is wrong. `files` must be in that form already.
+ * @param files - Starting content files.
+ * @param transaction - Edits to apply atomically.
+ * @param kinds - Project content definitions.
  */
 export function applyTransaction(files: ContentFiles, transaction: Transaction, kinds: ProjectKinds): Applied {
   const { ops } = transaction
@@ -77,7 +80,12 @@ export function applyTransaction(files: ContentFiles, transaction: Transaction, 
   }
 }
 
-/** Undoes the last change first. It is work of its own, so it is in no group. */
+/**
+ * Undoes the last change first. It is work of its own, so it is in no group.
+ * @param transaction - Transaction to undo.
+ * @param id - ID for the inverse.
+ * @param base - Revision to apply the inverse to.
+ */
 export function invertTransaction(transaction: Transaction, id: string, base: number): Transaction {
   const { author, label, ops } = transaction
   return { id, base, author, label: `Undo: ${label}`, ops: ops.toReversed().map(invertOp) }
@@ -86,7 +94,13 @@ export function invertTransaction(transaction: Transaction, id: string, base: nu
 /** What a project's files are now, and every transaction that made them so. */
 export type Log = { readonly files: ContentFiles; readonly history: readonly Committed[] }
 
-/** Applies a transaction and stores what it really did. The log knows each id, so sending one twice changes nothing. */
+/**
+ * Applies a transaction and stores what it really did. The log knows each id, so sending one twice changes nothing.
+ * @param log - Project history to update.
+ * @param transaction - Proposed edits.
+ * @param kinds - Project content definitions.
+ * @param time - Commit timestamp.
+ */
 export function commitTransaction(
   log: Log,
   transaction: Transaction,

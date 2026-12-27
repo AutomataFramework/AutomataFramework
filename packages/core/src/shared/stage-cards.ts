@@ -6,7 +6,9 @@ import type { Rectangle } from '../view/fit-rectangle.ts'
 import type { Stage } from '../view/stage.ts'
 import type { Vector3D } from '../numbers/vector-3d.ts'
 
+/** Stores pixel bytes with their image dimensions. */
 export type StageImage2D = { width: number; height: number; bytes: Uint8Array<ArrayBuffer> }
+/** Describes a card drawn on a two-dimensional stage. */
 export type StageCard2D = {
   layer?: number
   image: StageImage2D
@@ -17,6 +19,7 @@ export type StageCard2D = {
   size: readonly [number, number]
   options: QuadOptions
 }
+/** Collects stage cards and their view bounds for one frame. */
 export type CardFrame2D = {
   front: number
   back: number

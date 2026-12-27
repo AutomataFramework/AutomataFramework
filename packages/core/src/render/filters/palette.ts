@@ -18,6 +18,7 @@ function swatches(colours: readonly string[], count: number) {
   return data
 }
 
+/** Maps screen colours to a palette. */
 export const paletteSnapFilter: ScreenFilter = {
   name: 'paletteSnap',
   space: 'scene',

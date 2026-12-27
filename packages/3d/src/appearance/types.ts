@@ -2,8 +2,10 @@ import type { Json, ResourceUID, QualityLevel } from '@automataframework/core'
 import type { GradeSettings } from '@automataframework/core'
 import type { LinearColour } from '../materials/colour.ts'
 import type { Light } from '../materials/light.ts'
+/** Names a built-in or custom lighting model. */
 export type Lighting = 'plain' | 'retro' | 'physical' | (string & Record<never, never>)
 
+/** Combines a visual preset with lighting, atmosphere and filters. */
 export type LookSettings = {
   format: 1
   id: string
@@ -25,6 +27,7 @@ export type LookSettings = {
   /** @deprecated Temporary, for the approved Vintage pictures. M4A.0 deletes it (section 5.6). */
   hybridScreen?: boolean
 }
+/** Controls shadow quality and the cost of rendering passes. */
 export type PassSettings = {
   shadowCascades: number
   shadowReach: number
@@ -48,6 +51,7 @@ export type PassSettings = {
   resolutionScale: number | 'dynamic'
   minimumScale: number
 }
+/** Defines sky colours and environmental lighting at a time of day. */
 export type Atmosphere = {
   format: 1
   kind: 'atmosphere3D'

@@ -19,6 +19,7 @@ import { type Life, isDead } from './life.ts'
 import { actions } from './actions.ts'
 import type { PlacesFile, SignThing } from './schema.ts'
 
+/** Names a level destination and how the player should arrive. */
 export type LevelChange = {
   to: string
   arrive?: string
@@ -26,18 +27,33 @@ export type LevelChange = {
   reason: 'door' | 'respawn' | 'rule' | 'game'
   urgent?: true
 }
+/** Tracks the current level and pending transitions. */
 export type Levels = {
   now: string
   queue: LevelChange[]
   change: (LevelChange & { swapAt: number; doneAt: number }) | null
   doorReadyAt: number
 }
+/** Controls fade durations and the wait between doors. */
 export type LevelSettings = { outTicks: number; holdTicks: number; inTicks: number; doorWaitTicks: number }
+/** Provides default level transition timings. */
 export const levelSettings: LevelSettings = { outTicks: 18, holdTicks: 6, inTicks: 18, doorWaitTicks: ticksPerSecond }
+/**
+ * Initialises an empty transition queue at a starting level.
+ * @param first - Starting level ID.
+ */
 export const createLevels = (first: string): Levels => ({ now: first, queue: [], change: null, doorReadyAt: 0 })
+/**
+ * Checks whether a level transition is pending or underway.
+ * @param levels - Level transition state.
+ */
 export const levelBusy = (levels: Levels): boolean => levels.change !== null
 
-/** Keep request order for duplicate detection. Dispatch the oldest urgent request first. */
+/**
+ * Keep request order for duplicate detection. Dispatch the oldest urgent request first.
+ * @param levels - Level transition state.
+ * @param change - Destination and arrival settings.
+ */
 export function requestLevel(levels: Levels, change: LevelChange): void {
   const last = levels.queue.at(-1) ?? levels.change
   if (
@@ -53,12 +69,22 @@ export function requestLevel(levels: Levels, change: LevelChange): void {
   levels.queue.push(structuredClone(change))
 }
 
-/** Check again at the end of the step and when hiding the page, even if a checkpoint was marked earlier. */
+/**
+ * Check again at the end of the step and when hiding the page, even if a checkpoint was marked earlier.
+ * @param state - Run state to check before saving.
+ */
 export function canAutosave(state: Ticking & { game?: unknown; outcome?: string | null }): boolean {
   const game = state.game as { life?: Life; levels?: Levels } | undefined
   return !state.outcome && game?.life?.health?.now !== 0 && game?.levels?.change?.doneAt === undefined
 }
 
+/**
+ * Advances level transitions using the game clock.
+ * @param simulation - Simulation that owns the state.
+ * @param state - Simulation clock.
+ * @param levels - Level transition state.
+ * @param settings - Transition timing settings.
+ */
 export function updateLevels(
   simulation: Simulation,
   state: Ticking & { game?: unknown },
@@ -91,11 +117,29 @@ export function updateLevels(
   return destination
 }
 
+/**
+ * Marks an entity as a door to another location.
+ * @param params - Initial field overrides for this trait.
+ */
 export const door = trait('door', { id: '', to: '', arrive: '' })
+/**
+ * Marks a checkpoint entity.
+ * @param params - Initial field overrides for this trait.
+ */
 export const savePoint = trait('savePoint', { id: '' })
 const signReach = 48
+/**
+ * Gives an entity a sign to display.
+ * @param params - Initial field overrides for this trait.
+ */
 export const sign = trait('sign', { id: '', words: '', repeat: 'once' as SignThing['repeat'], reach: signReach })
 
+/**
+ * Attempts a door transition after checking the wait time.
+ * @param state - Simulation clock.
+ * @param levels - Level transition state.
+ * @param one - Door destination and arrival point.
+ */
 export function useDoor(state: Ticking, levels: Levels, one: { to: string; arrive: string }): boolean {
   if (
     levelBusy(levels) ||
@@ -107,6 +151,13 @@ export function useDoor(state: Ticking, levels: Levels, one: { to: string; arriv
   return true
 }
 
+/**
+ * Saves a respawn point when alive and outside a level transition.
+ * @param simulation - Simulation that owns the state.
+ * @param life - Health and respawn state.
+ * @param levels - Level transition state.
+ * @param here - Checkpoint location.
+ */
 export function reachCheckpoint(simulation: Simulation, life: Life, levels: Levels, here: Vector2D): boolean {
   if (isDead(life) || levelBusy(levels)) return false
   life.respawn = { level: levels.now, position2D: { ...here } }
@@ -114,6 +165,11 @@ export function reachCheckpoint(simulation: Simulation, life: Life, levels: Leve
   return true
 }
 
+/**
+ * Spawns the places defined for a level.
+ * @param world - World receiving the entities.
+ * @param file - Place definitions.
+ */
 export function addPlaces(world: World, file: PlacesFile): void {
   for (const { position2D: at, ...one } of file.doors) world.spawn(position2D(at), door(one))
   for (const { position2D: at, id } of file.checkpoints) world.spawn(position2D(at), savePoint({ id }))
@@ -121,8 +177,18 @@ export function addPlaces(world: World, file: PlacesFile): void {
     world.spawn(position2D(at), sign({ ...one, reach }))
 }
 
+/** Tracks signs in range of the player. */
 export type Signs = { seen: Record<string, true>; inside: string | null; overlaps?: string[] }
+/** Creates empty sign tracking state. */
 export const createSigns = (): Signs => ({ seen: {}, inside: null })
+/**
+ * Checks nearby signs and updates their messages.
+ * @param simulation - Simulation that owns the state.
+ * @param state - Simulation clock.
+ * @param signs - Sign tracking state.
+ * @param from - Player position.
+ * @param things - Signs to test.
+ */
 export function updateSigns(
   simulation: Simulation,
   state: Ticking,
@@ -146,6 +212,11 @@ export function updateSigns(
   else delete signs.overlaps
 }
 
+/**
+ * Registers level transitions and checkpoints.
+ * @param manager - Rule manager receiving the actions.
+ * @param read - Reads levels, life and player position for an event.
+ */
 export function registerLevelActions<Subject>(
   manager: RuleManager<Subject>,
   read: (event: RuleEvent<Subject>) => { levels: Levels; life: Life; position2D: Vector2D },

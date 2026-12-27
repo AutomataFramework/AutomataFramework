@@ -44,7 +44,10 @@ type Asked = {
 const pipelineKey = (program: string, targets: readonly TextureFormat[], geometry: string) =>
   [program, targets.join(' + ') || 'canvas', geometry].join(' | ')
 
-/** Names one program with its targets and its geometry, as `seen` gives it and `build` takes it. */
+/**
+ * Names one program with its targets and its geometry, as `seen` gives it and `build` takes it.
+ * @param source - Shader definition for the pipeline.
+ */
 export function pipelineEntry(
   source: ShaderSource,
   { choice, state, targets, geometry }: Omit<PipelineEntry, 'id' | 'source'>,

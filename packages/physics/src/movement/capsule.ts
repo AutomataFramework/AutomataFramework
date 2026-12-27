@@ -11,6 +11,13 @@ import { floatingSchema3D, type FloatingCapsule3D, type FloatingSettings3D } fro
 import { worldQuery3D } from '../bodies/queries.ts'
 import { secondsPerStep } from '../world/units.ts'
 
+/**
+ * Creates a spatial character capsule and its controller state.
+ * @param source - Physics world owner.
+ * @param id - Body identifier.
+ * @param position3D - Spawn position.
+ * @param settings - Floating controller settings.
+ */
 export function addFloatingCapsule3D(
   source: PhysicsSource,
   id: string,
@@ -42,6 +49,12 @@ function rideHeight(capsule: FloatingCapsule3D) {
   return capsule.floating.height / 2 + capsule.floating.hoverHeight
 }
 
+/**
+ * Finds the world position of a capsule's feet.
+ * @param source - Physics world owner.
+ * @param capsule - Capsule to measure.
+ * @param into - Optional destination vector.
+ */
 export function capsuleFeet(source: PhysicsSource, capsule: FloatingCapsule3D, into?: Vector3D): Vector3D {
   const feet = bodyPosition3D(source, capsule.id, into)
   feet.y -= rideHeight(capsule)
@@ -79,6 +92,12 @@ function probe(source: PhysicsSource, capsule: FloatingCapsule3D) {
   return nearest
 }
 
+/**
+ * Updates a capsule's floating behaviour from ground probes.
+ * @param source - Physics world owner.
+ * @param capsule - Capsule to update.
+ * @param settings - Optional changes to floating settings.
+ */
 export function updateFloatingCapsule(
   source: PhysicsSource,
   capsule: FloatingCapsule3D,

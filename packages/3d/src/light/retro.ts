@@ -2,7 +2,15 @@ import type { Vector3D } from '@automataframework/core'
 import type { EffectSettings } from '../effects/settings.ts'
 import { areaAt, regionDepth } from './areas.ts'
 
+/** Describes lighting for a retro draw. */
 export type RetroLight = Extract<EffectSettings['lightings'][string], { mode: 'retro' }>
+/**
+ * Selects a local retro light or falls back to frame lighting.
+ * @param lighting - Scene lighting regions.
+ * @param position3D - World position to sample.
+ * @param frame - Default frame lighting.
+ * @param figure - Whether the surface belongs to a figure.
+ */
 export function retroLight(
   lighting: Parameters<typeof areaAt>[0],
   position3D: Vector3D,

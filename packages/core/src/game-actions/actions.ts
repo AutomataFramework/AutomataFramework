@@ -4,10 +4,15 @@ import { field } from '../fields/field.ts'
 import { findSubject } from '../subjects/find.ts'
 import { playSound } from '../requests/position.ts'
 
+/**
+ * Validates and returns a named game action.
+ * @param definition - Action metadata and implementation.
+ */
 export function action<Params>(definition: GameAction<Params>): GameAction<Params> {
   if (!definition.name.trim() || !definition.label.trim()) throw Error('Give each game action a name and label.')
   return Object.freeze(definition)
 }
+/** Defines the action for playing a sound. */
 export const soundAction = action({
   name: 'sound',
   label: 'Play sound',

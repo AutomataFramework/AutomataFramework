@@ -8,7 +8,9 @@ export type RuleMemory = {
   fired: Record<string, number>
 }
 
+/** Identifies a player by number. */
 export type Player = { id: number }
+/** Holds the tick, random seed, players and game data of a run. */
 export type State<GameState> = {
   tick: number
   pace?: Pace
@@ -28,6 +30,7 @@ export type State<GameState> = {
    */
   readonly world: World
 }
+/** Specifies initial ownership, player seats and run settings. */
 export type Start = {
   owned?: readonly string[]
   players: number

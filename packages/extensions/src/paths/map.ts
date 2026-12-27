@@ -5,12 +5,23 @@ import { type Graph, prepareGraph } from './graph.ts'
 import { centreOf2D, gridEstimate, gridNeighbours } from './grid.ts'
 import { findRoute, type Route } from './search.ts'
 
+/** Tracks closed routes and the version of their state. */
 export type Blockers = { version: number; closed: Record<string, boolean> }
 
+/**
+ * Initialises blockers from path content.
+ * @param file - Paths with initial blocker states.
+ */
 export function createBlockers(file: PathsFile): Blockers {
   return { version: 0, closed: Object.fromEntries((file.blockers ?? []).map(({ id, closed }) => [id, closed])) }
 }
 
+/**
+ * Opens or closes a named blocker.
+ * @param blockers - Blocker state to update.
+ * @param id - Blocker name.
+ * @param closed - Whether to prevent passage.
+ */
 export function setBlocker(blockers: Blockers, id: string, closed: boolean): void {
   if (!Object.hasOwn(blockers.closed, id)) throw new Error(`There is no blocker named "${id}".`)
   if (blockers.closed[id] === closed) return
@@ -18,6 +29,11 @@ export function setBlocker(blockers: Blockers, id: string, closed: boolean): voi
   blockers.version++
 }
 
+/**
+ * Registers path actions and responds to door changes.
+ * @param manager - Rule manager receiving the actions.
+ * @param read - Retrieves blockers for a rule event.
+ */
 export function registerPathActions<Subject>(
   manager: RuleManager<Subject>,
   read: (event: RuleEvent<Subject>) => Blockers,
@@ -35,12 +51,17 @@ export function registerPathActions<Subject>(
   )
 }
 
+/** Exposes route queries and positions for a path network. */
 export type PathMap = {
   places: ReadonlyMap<string, number>
   positions2D: readonly Vector2D[]
   route(blockers: Blockers, from: number, goal: number): Route | null
 }
 
+/**
+ * Builds a routing map from grid or graph data.
+ * @param file - Path definitions.
+ */
 export function createPathMap(file: PathsFile): PathMap {
   if (file.graph) {
     const { places, edges } = file.graph

@@ -34,6 +34,7 @@ type Pieces = {
   memory: RuleMemory
   scene: ResolvedScene
 }
+/** Tracks checkpoints, respawn position and fall timing. */
 export type WorldPlay = {
   respawn3D: Vector3D | null
   checkpoint: string | null
@@ -41,6 +42,7 @@ export type WorldPlay = {
   appearedAt: number
 }
 const origin = { x: 0, y: 0, z: 0 }
+/** Creates initial checkpoint and respawn state. */
 export function createWorldPlay(): WorldPlay {
   return { respawn3D: null, checkpoint: null, fallAt: null, appearedAt: -ticksPerSecond }
 }
@@ -58,6 +60,17 @@ function appear(simulation: Simulation, play: WorldPlay, capsule: Capsule, posit
   play.appearedAt = tick
 }
 
+/**
+ * Places a character at a named scene location.
+ * @param simulation - Simulation that owns the state.
+ * @param play - World progress to update.
+ * @param capsule - Character controller.
+ * @param scene - Scene containing the destination.
+ * @param name - Destination name.
+ * @param query - Collision and ground queries.
+ * @param tick - Current simulation tick.
+ * @param cameraPosition3D - Camera position for placement.
+ */
 export function appearAt(
   simulation: Simulation,
   play: WorldPlay,
@@ -90,6 +103,12 @@ export function appearAt(
   return true
 }
 
+/**
+ * Advances world gameplay including checkpoint and fall handling.
+ * @param simulation - Simulation that owns the state.
+ * @param play - World progress to update.
+ * @param state - Simulation clock.
+ */
 export function updateWorldPlay(
   simulation: Simulation,
   play: WorldPlay,

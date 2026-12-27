@@ -33,6 +33,7 @@ export const settings = z.object({
       { name: 'night', direction: { x: 1, y: 2, z: 1 }, colour: [0.03, 0.04, 0.06], sky: [0.01, 0.02, 0.04] },
     ]),
 })
+/** Configures sampling for a lighting bake. */
 export type LightOptions = z.input<typeof settings>
 type Settings = z.output<typeof settings>
 

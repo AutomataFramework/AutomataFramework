@@ -7,6 +7,7 @@ export const controller = (reference: 'movement2D' | 'movement3D') =>
   })
 
 const bodyType = z.enum(['static', 'rigidbody', 'kinematic'])
+/** Selects how a rigid body responds to motion. */
 export type BodyType = z.infer<typeof bodyType>
 
 export const bodyFields = Object.freeze({

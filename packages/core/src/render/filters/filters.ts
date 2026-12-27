@@ -18,6 +18,7 @@ const crt = z.strictObject({
 const lcd = z.strictObject({ mask: share, grid: share, persistence: share })
 const settings = (name: string, schema: z.ZodType) => ({ name, schema, format: 1, path: 'filters/' + name })
 
+/** Applies colour grading to the rendered picture. */
 export const gradeFilter: ScreenFilter & { readonly tone: typeof tone } = {
   name: 'grade',
   space: 'scene',
@@ -34,6 +35,7 @@ export const gradeFilter: ScreenFilter & { readonly tone: typeof tone } = {
     )
   },
 }
+/** Simulates a cathode-ray display. */
 export const crtFilter: ScreenFilter = {
   name: 'crt',
   space: 'display',
@@ -51,6 +53,7 @@ export const crtFilter: ScreenFilter = {
     return new Float32Array([beam, scanlines, mask, warp, glow])
   },
 }
+/** Applies a liquid-crystal display effect. */
 export const lcdFilter: ScreenFilter = {
   name: 'lcd',
   space: 'display',

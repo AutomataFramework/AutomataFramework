@@ -9,11 +9,21 @@ import {
 } from '@automataframework/core'
 import { bodyPosition3D, bodyVelocity3D, capsuleFeet, type FloatingCapsule3D } from '@automataframework/physics'
 
+/** Tracks distance and timed dust puffs for movement feedback. */
 export type LandingFeel = { distance: number; puffs: { position3D: Vector3D; tick: number }[] }
+/** Creates initial movement feedback state. */
 export function createLandingFeel(): LandingFeel {
   return { distance: 0, puffs: [] }
 }
 
+/**
+ * Updates landing and stride feedback from capsule motion.
+ * @param simulation - Simulation that owns the state.
+ * @param feel - Feedback state to advance.
+ * @param capsule - Controlled character.
+ * @param tick - Current simulation tick.
+ * @param appearedAt - Tick when the character appeared.
+ */
 export function updateLandingFeel(
   simulation: Simulation,
   feel: LandingFeel,

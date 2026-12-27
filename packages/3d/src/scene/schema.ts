@@ -32,7 +32,9 @@ function sceneShape(components: Record<string, zod.ZodType>) {
 function prefabShape(components: Record<string, zod.ZodType>) {
   return zod.strictObject({ ...envelope('prefab3D', 1, id), objects: objectsOf(components) })
 }
+/** Describes a 3D scene content file. */
 export type Scene3D = zod.input<ReturnType<typeof sceneShape>>
+/** Defines reusable scene objects for instancing. */
 export type Prefab = zod.input<ReturnType<typeof prefabShape>>
 
 const nameShapes = sceneFields.changeBodies('body3D', changeFields({ shapes: withIds('shape') }))
@@ -85,6 +87,10 @@ function explain(issue: zod.core.$ZodIssue, file: unknown) {
   const key = issue.keys[0]!
   return { path: [...path, key], ...invalid(key, 'Remove the unknown field.') }
 }
+/**
+ * Creates a scene validator with custom components.
+ * @param options - Additional scene definitions.
+ */
 export function sceneKind3D(options: Options = {}): ContentKind<Scene3D> {
   const components = {
     navigationObstacle3D: navigationObstacle,
@@ -106,6 +112,10 @@ export function sceneKind3D(options: Options = {}): ContentKind<Scene3D> {
     explain,
   })
 }
+/**
+ * Creates a prefab validator with custom components.
+ * @param options - Additional prefab definitions.
+ */
 export function prefabKind(options: Options = {}): ContentKind<Prefab> {
   const components = {
     navigationObstacle3D: navigationObstacle,
@@ -127,9 +137,17 @@ export function prefabKind(options: Options = {}): ContentKind<Prefab> {
   })
 }
 export const sceneKinds = { scene3D: sceneKind3D(), prefab3D: prefabKind() }
+/**
+ * Reads and validates prefab data.
+ * @param data - Prefab content to read.
+ */
 export function prefab(data: Prefab): Prefab {
   return contentValue(sceneKinds.prefab3D, data)
 }
+/**
+ * Reads and validates scene data.
+ * @param data - Scene content to read.
+ */
 export function scene3D(data: Scene3D): Scene3D {
   return contentValue(sceneKinds.scene3D, data)
 }

@@ -162,6 +162,11 @@ function surfaceContacts(body: BodyMesh) {
   }
 }
 
+/**
+ * Drapes a garment mesh around a body.
+ * @param body - Body surface to fit.
+ * @param mesh - Garment geometry to drape.
+ */
 export function drapeGarment(body: BodyMesh, mesh: ReturnType<typeof stitchGarment>) {
   const pins = new Set(mesh.pins)
   const segments = capsules(body)

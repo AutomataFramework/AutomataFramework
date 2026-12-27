@@ -5,6 +5,7 @@ export type Parsed =
 /**
  * Reads JSON and remembers where each value starts, so a mistake in a file can name its line. The built-in
  * `JSON.parse` says where only in some engines, so this one does it the same everywhere.
+ * @param text - JSON source to parse.
  */
 export function parseJson(text: string): Parsed {
   const starts = new Map<string, number>()
@@ -100,6 +101,11 @@ export function parseJson(text: string): Parsed {
   }
 }
 
+/**
+ * Finds the first line containing a quoted key, defaulting to line one.
+ * @param text - JSON source.
+ * @param key - Key to locate.
+ */
 export const jsonKeyRow = (text: string, key: string): number => {
   const at = text.split('\n').findIndex((line) => line.includes(`"${key}"`))
   return at < 0 ? 1 : at + 1

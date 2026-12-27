@@ -68,7 +68,12 @@ function prepareCloud(bytes: Uint8Array, regions: Map<number, number>, rig: Retu
   }
 }
 
-/** Compare the visible layers of a dressed GLB and its optional splat bake. */
+/**
+ * Compare the visible layers of a dressed GLB and its optional splat bake.
+ * @param mesh - Source mesh bytes.
+ * @param splats - Baked splats to compare.
+ * @param options - Poses and image dimensions for inspection.
+ */
 export function findLayerLeaks(
   mesh: Uint8Array,
   splats?: Uint8Array,

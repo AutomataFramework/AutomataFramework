@@ -19,6 +19,7 @@ export type KeyValue = {
   remove(key: string): void
 }
 
+/** Lists the automatic and numbered save slots. */
 export const slots = ['auto', '1', '2', '3'] as const
 
 const stateSchema = z.looseObject({
@@ -121,6 +122,11 @@ function rebuild(slot: string, saved: Record<string, unknown>, own: SimulationHo
 /**
  * The save slots of one game. `version` is the game's own version (`Game.version`): a save from an older one is moved
  * forward by the plan's version steps, and one from a newer one is refused.
+ * @param store - Storage for save data.
+ * @param gameId - Game namespace for slots.
+ * @param now - Clock used to date saves.
+ * @param version - Game save format version.
+ * @param host - Host associated with the saves.
  */
 export function createSaves(
   store: KeyValue,

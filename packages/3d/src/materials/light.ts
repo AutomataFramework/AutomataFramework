@@ -2,6 +2,7 @@ import { clamp, sceneFields, normalize3D, type ContentPath, type ContentProblem 
 import { z } from 'zod'
 import { channels, checkSwatch, temperature, type LinearColour } from './colour.ts'
 
+/** Validates the fields of a scene light. */
 export const { lightSchema } = sceneFields
 
 type LightValue<Type extends z.infer<typeof lightSchema>> = Type extends unknown
@@ -12,6 +13,7 @@ type LightValue<Type extends z.infer<typeof lightSchema>> = Type extends unknown
       retro?: Type['retro']
     }
   : never
+/** Describes a light source accepted by the renderer. */
 export type Light = LightValue<z.infer<typeof lightSchema>>
 
 export function lightProblems(file: string, path: ContentPath, light: Light): ContentProblem[] {

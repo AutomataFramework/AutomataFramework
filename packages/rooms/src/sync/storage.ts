@@ -1,5 +1,6 @@
 import { assetDigest, type Committed, type Json, type Sha256 } from '@automataframework/core'
 
+/** Reads and updates project records inside a transaction. */
 export type LogRows = {
   head(): number
   committed(id: string): number | undefined
@@ -10,10 +11,12 @@ export type LogRows = {
   writeFile(path: string, value: Json | undefined): void
 }
 
+/** Runs atomic operations on project log records. */
 export type LogStorage = {
   transaction<Result>(run: (rows: LogRows) => Result): Result
 }
 
+/** Stores and retrieves asset content by digest. */
 export type BlobStore = {
   has(hash: Sha256): Promise<boolean>
   read(hash: Sha256): Promise<Uint8Array | undefined>
@@ -26,6 +29,7 @@ export function verified(hash: Sha256, bytes: Uint8Array) {
   return copy
 }
 
+/** Creates an in-memory store for asset blobs. */
 export function memoryBlobStore(): BlobStore {
   const data = new Map<Sha256, Uint8Array>()
   return {
@@ -42,6 +46,7 @@ export function memoryBlobStore(): BlobStore {
   }
 }
 
+/** Creates in-memory storage for project log transactions. */
 export function memoryLogStorage(): LogStorage & { compact(): void } {
   let files = new Map<string, Json>()
   const ids = new Map<string, number>()

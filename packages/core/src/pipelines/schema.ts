@@ -19,6 +19,7 @@ const choice = z.object({
 
 const stencilChange = z.enum(['keep', 'zero', 'replace', 'invert', 'increment', 'decrement'])
 const stencilByte = z.int().min(0).max(255)
+/** Validates stencil test settings. */
 export const stencilTest = z.strictObject({
   reference: field(stencilByte, { label: 'Reference', unitless: 'Stencil byte' }),
   compare: field(

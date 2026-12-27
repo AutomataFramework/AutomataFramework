@@ -73,7 +73,9 @@ export const appearanceFileSchema = recipeSchema3D.extend({
   outfit: z.union([outfitSchema, field(id, { label: 'Outfit', reference: 'outfit3D' })]),
   hair: z.union([hairSchema, field(id, { label: 'Hair', reference: 'hair3D' })]),
 })
+/** Stores a versioned character appearance resource. */
 export type AppearanceFile = z.output<typeof appearanceFileSchema>
+/** Describes the body, face and styling of a character. */
 export type Appearance = z.output<typeof recipeSchema3D>
 type Recipe = z.input<typeof appearanceFileSchema>
 /** A recipe as code may write it. Format 2 had a second name for the Resurrect 64 palette. */
@@ -86,6 +88,7 @@ const garments = (trims: FieldChange, stations: FieldChange) =>
 const nameGarments = garments(withIds(byKind), withIds('station'))
 const namePieces = changeFields({ pieces: withIds('piece') })
 export const nameRecords = changeFields({ outfit: nameGarments, hair: namePieces })
+/** Validates and upgrades layered outfit files. */
 export const outfit = kind({
   name: 'outfit3D',
   format: 3,
@@ -103,6 +106,7 @@ export const outfit = kind({
     }),
   },
 })
+/** Validates and upgrades hairstyle files. */
 export const hair = kind({
   name: 'hair3D',
   format: 2,
@@ -122,6 +126,10 @@ export const madeFrom = ({ uid: _uid, ...recipe }: Appearance) =>
     'uid'
   >
 
+/**
+ * Creates an appearance within a base figure's control limits.
+ * @param base - Base figure or template.
+ */
 export function defaultAppearance(base: Base | BaseFigureTemplate): Appearance {
   const limits = controlLimits(base)
   const recipe = nameRecords({

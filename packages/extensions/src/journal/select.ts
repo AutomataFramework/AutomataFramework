@@ -1,6 +1,7 @@
 import { type ListedFile, type PlacedProblem, field } from '@automataframework/core'
 import { z } from 'zod'
 import { id, tabFields } from '../lib/tab.ts'
+/** Validates the journal tab and its content references. */
 export const journalTabSchema = z.strictObject({
   ...tabFields('journal'),
   goals: field(id.optional(), { label: 'Goals file', reference: 'goals' }),
@@ -8,6 +9,10 @@ export const journalTabSchema = z.strictObject({
   talk: field(z.literal(true).optional(), { label: 'Past talks' }),
   tips: field(id.optional(), { label: 'Tips file', reference: 'tips' }),
 })
+/**
+ * Reports problems in selection screen files.
+ * @param files - Listed project resources to inspect.
+ */
 export function selectProblems(files: readonly ListedFile[]) {
   const problems: PlacedProblem[] = []
   for (const file of files) {

@@ -13,10 +13,21 @@ export function listedPrefabs({ manifest, files }: Content) {
   return prefabs
 }
 
+/** Stores runtime changes by scene object path. */
 export type SceneState3D = { scene: string; changes: Record<string, SceneChange3D> }
+/**
+ * Starts a scene with no object overrides.
+ * @param file - Scene to open.
+ */
 export function openScene(file: Scene3D): SceneState3D {
   return { scene: file.id, changes: {} }
 }
+/**
+ * Changes fields on an object in the open scene.
+ * @param state - Scene overrides to update.
+ * @param path - Object path.
+ * @param fields - Fields to change.
+ */
 export function changeObject3D(state: SceneState3D, path: string, fields: SceneChange3D) {
   if (!/^[a-z][a-z0-9-]*(\/[a-z][a-z0-9-]*)*$/.test(path)) throw new Error('Invalid object path ' + path)
   state.changes[path] = patch(
@@ -33,11 +44,18 @@ type ResolvedObject3D = SceneObject & {
   rotation3D: NonNullable<SceneObject['rotation3D']>
   scale3D: NonNullable<SceneObject['scale3D']>
 }
+/** Holds scene objects after expansion and overrides. */
 export type ResolvedScene = {
   sortingLayers?: readonly string[]
   objects: ResolvedObject3D[]
   currentWorld?(path: string): Matrix4 | undefined
 }
+/**
+ * Resolves a scene against content and saved changes.
+ * @param file - Scene definition.
+ * @param state - Runtime overrides.
+ * @param files - Referenced content files.
+ */
 export function resolveScene(
   file: Scene3D,
   state?: SceneState3D,

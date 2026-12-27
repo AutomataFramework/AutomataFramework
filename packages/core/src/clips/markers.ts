@@ -6,9 +6,22 @@ import { Events } from '../engine/keys.ts'
 
 import type { ClipMarker } from '../engine/keys.ts'
 export type { ClipMarker }
+/** The 2D and 3D clip events identify the entity and marker reached during playback. */
 export const { clipMarker2D, clipMarker3D } = Events
 
 type Marker = { id: string; at: number; name: string; data?: unknown }
+/**
+ * Emits marker events crossed during a playback interval.
+ * @param simulation - Simulation that owns the state.
+ * @param event - Event key for the clip dimension.
+ * @param entity - Animated entity.
+ * @param clip - Clip identifier.
+ * @param markers - Markers to test.
+ * @param before - Previous playback position.
+ * @param after - Current playback position.
+ * @param length - Clip duration.
+ * @param loop - Whether playback wraps.
+ */
 export function fireClipMarkers(
   simulation: Simulation,
   event: EventKey<ClipMarker>,

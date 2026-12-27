@@ -36,6 +36,10 @@ function make(
     uv,
   }
 }
+/**
+ * Derives surface spans and owner IDs from sectors.
+ * @param plan - Compiled sector layout.
+ */
 export function surfaceSpans(plan: CompiledSectors) {
   const owners: Record<string, number> = {}
   let next = 1
@@ -77,6 +81,11 @@ export function surfaceSpans(plan: CompiledSectors) {
   }
   return { owners, spans }
 }
+/**
+ * Builds surface geometry with lightmap coordinates.
+ * @param plan - Compiled sector layout.
+ * @param far - Regions treated as distant.
+ */
 export function buildSurfaces(plan: CompiledSectors, far: readonly string[] = []) {
   const { owners, spans } = surfaceSpans(plan)
   const layout = unwrapLightmaps(spans, far)

@@ -1,6 +1,9 @@
 import type { HostPort } from './host.ts'
 
-/** Run on a fresh test host. No purchase, download or browser permission is required. */
+/**
+ * Run on a fresh test host. No purchase, download or browser permission is required.
+ * @param makeHost - Creates a host for each contract check.
+ */
 export async function hostSuite(makeHost: () => HostPort | Promise<HostPort>): Promise<void> {
   const host = await makeHost()
   const { storage, screen, lifecycle, can } = host

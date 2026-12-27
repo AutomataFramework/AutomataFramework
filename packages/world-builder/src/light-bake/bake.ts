@@ -12,7 +12,12 @@ import { settings, traceProbe, type LightOptions } from '../light/trace.ts'
 const lightBakeMagic = 0x4c495445 // LITE
 
 type World = ReturnType<typeof buildWorld>
+/** Collects world geometry and assets for baking light. */
 export type LightInput = { world: World; shell: Uint8Array; anatomy?: Uint8Array; assets?: readonly Float32Array[] }
+/**
+ * Computes a digest of lighting inputs and bake settings.
+ * @param options - Lighting bake configuration.
+ */
 export function lightHash({ world, shell, anatomy, assets = [] }: LightInput, options: LightOptions = {}) {
   const digest = createHash('sha256')
     .update(world.revision)
@@ -75,6 +80,11 @@ function grid(world: World, spacing: number) {
   return positions
 }
 
+/**
+ * Bakes light samples from a built scene.
+ * @param input - World geometry and supporting assets.
+ * @param options - Lighting bake configuration.
+ */
 export function bakeLight(input: LightInput, options: LightOptions = {}) {
   const config = settings.parse(options)
   const scene = readBuiltScene(input.shell, input.anatomy ? { anatomy: input.anatomy } : {})

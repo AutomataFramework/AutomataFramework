@@ -1,6 +1,11 @@
 import { probeOffsets, probeRows } from '../../shaders/modern/figures/layout.ts'
 import type { Vector3D } from '@automataframework/core'
 import { readLightField, type LightField } from '../../index.ts'
+/**
+ * Prepares an irradiance volume with four or nine harmonic coefficients.
+ * @param source - Encoded or decoded lighting field.
+ * @param count - Coefficients per channel.
+ */
 export function irradianceVolume(source: Uint8Array | LightField, count: 4 | 9) {
   const full = source instanceof Uint8Array ? readLightField(source) : source
   const field = full.indirectCoefficients ? { ...full, coefficients: full.indirectCoefficients } : full
@@ -36,6 +41,10 @@ export function probeBinding3D(field?: LightField) {
   }
 }
 // Squared Lanczos weights sinc²(band / 3) suppress ringing near openings while preserving DC.
+/**
+ * Attenuates higher harmonic bands to reduce ringing near openings.
+ * @param field - Harmonic samples to filter.
+ */
 export function windowedIrradiance(field: LightField) {
   const first = 27 / (4 * Math.PI ** 2)
   const coefficients = (field.indirectCoefficients ?? field.coefficients).map(

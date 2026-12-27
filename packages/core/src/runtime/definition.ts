@@ -13,7 +13,11 @@ import type { ScheduleName } from '../schedule/compile.ts'
 import { updateScenes } from '../scenes/scenes.ts'
 import { runOf } from '../simulation/run.ts'
 import type { State } from '../world/types.ts'
-
+/** Schedule systems together under a name that other groups can reference.
+ * @param name - Group name.
+ * @param systems - Systems to run together.
+ * @param options - Ordering and execution rules.
+ * @example `group('combat', [applyHits], { after: ['movement'] })` */
 export function group<System>(
   name: string,
   systems: readonly System[],
@@ -22,6 +26,7 @@ export function group<System>(
   return { ...options, name, systems }
 }
 
+/** Creates an engine for registering game modules. */
 export function createEngine(): Engine {
   return builder().engine.actions(soundAction)
 }
@@ -74,6 +79,10 @@ export function gameBuilder<GameState>(definition: GameDefinition<GameState>): R
   return built
 }
 
+/**
+ * Builds an engine for a game definition.
+ * @param definition - Game and module configuration.
+ */
 export function engineFor<GameState>(definition: GameDefinition<GameState>): Engine {
   const engine = gameBuilder(definition).engine
   if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
@@ -84,12 +93,19 @@ export function engineFor<GameState>(definition: GameDefinition<GameState>): Eng
   return engine
 }
 
-/** The plan with nothing loaded, for a tool that looks at what a game registers. */
+/**
+ * The plan with nothing loaded, for a tool that looks at what a game registers.
+ * @param definition - Game definition to compile.
+ */
 export function planFor<GameState>(definition: GameDefinition<GameState>): EnginePlan {
   return gameBuilder(definition).prepare().plan
 }
 
-/** Check all four schedules after module registration, before loading assets or opening a renderer. */
+/**
+ * Check all four schedules after module registration, before loading assets or opening a renderer.
+ * @param game - Game definition to inspect.
+ * @param args - Group name and ordered sets for a single schedule.
+ */
 export function orderProblemDetails<GameState>(game: GameDefinition<GameState>): Record<ScheduleName, OrderProblem[]>
 export function orderProblemDetails(...args: Parameters<typeof groupProblems>): OrderProblem[]
 export function orderProblemDetails(...args: [GameDefinition] | Parameters<typeof groupProblems>) {

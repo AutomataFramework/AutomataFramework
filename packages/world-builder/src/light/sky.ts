@@ -13,6 +13,11 @@ for (const y of [0.25, 0.75]) {
     ;[x, z] = [(x - z) * Math.SQRT1_2, (z + x) * Math.SQRT1_2]
   }
 }
+/**
+ * Estimates sky visibility and direction at a position.
+ * @param cast - Ray occlusion test.
+ * @param position3D - Sample position.
+ */
 export function skyAt(cast: Occlusion, position3D: Vector3D) {
   const sum = { x: 0, y: 0, z: 0 }
   let count = 0

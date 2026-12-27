@@ -13,6 +13,7 @@ Pass a custom render node with `module3D({ looks: [plainLook()], nodes: [myNode]
 Materials use `lit` by default. Set `shading` on the material file or override it for one placement, figure or scene `material3D` component.
 
 ```ts
+import { drawModel, drawBox, drawFigure } from '@automataframework/3d'
 drawModel(renderer, 'lamp', { position3D, material: 'brass' })
 drawBox(renderer, { position3D, material: 'sign', shading: 'unlit' })
 drawFigure(renderer, 'guide', pose, { shading: 'raw' })
@@ -25,6 +26,7 @@ The sign casts a shadow and keeps the fog and tone of the scene. The guide keeps
 List the picture as an image in the manifest. A 32-pixel figure at 16 pixels per unit stands two metres tall.
 
 ```ts
+import { drawSprite3D } from '@automataframework/3d'
 drawSprite3D(renderer, 'courier', {
   position3D,
   pixelsPerUnit: 16,

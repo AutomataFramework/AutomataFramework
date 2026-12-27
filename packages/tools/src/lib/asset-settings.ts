@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { assetSettingsKind, contentKey, resolvePalette, type PixelArtSettings } from '@automataframework/core'
 import { resurrect64 } from '@automataframework/art/pixels'
 
+/** Defines the content kind for asset preparation settings. */
 export const assetSettings = assetSettingsKind()
 export function local(root: string, path: string) {
   if (!contentKey(path).ok) throw Error('Use a path inside public/.')

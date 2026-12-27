@@ -123,6 +123,9 @@ function settle(files: ContentFiles, ops: readonly AtomicOp[], others: readonly 
 /**
  * Moves local work on top of newer remote work. `files` is the state after all of `remote`, which is only read to say
  * who changed what. A transaction with a conflict is left out whole. The caller gives the others their new `base`.
+ * @param local - Pending local edits.
+ * @param remote - New remote edits.
+ * @param files - Files at the common starting point.
  */
 export function rebase(
   local: readonly Transaction[],
@@ -148,6 +151,10 @@ export function rebase(
 /**
  * Undoes a whole group, newest first, on top of the current files. A later edit to the same place is a conflict. An
  * item whose old neighbour is gone comes back at the end of its list, and the label of the transaction says so.
+ * @param history - Committed transactions.
+ * @param group - Group to undo.
+ * @param files - Current project files.
+ * @param kinds - Project content definitions.
  */
 export function revertGroup(
   history: readonly Committed[],

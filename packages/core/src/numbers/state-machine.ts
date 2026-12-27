@@ -13,6 +13,7 @@ export type StateDefinition<Subject, Event = string> = {
   handle?(event: Event, subject: Subject): boolean
 }
 
+/** Manages a stack of states and dispatches events to the active one. */
 export type StateMachine<Subject, Event = string> = {
   /** Enters `name` on top; the state under it is paused (nothing runs on it). */
   push(stack: string[], name: string, subject: Subject): void
@@ -31,7 +32,10 @@ export type StateMachine<Subject, Event = string> = {
   isIn(stack: readonly string[], name: string): boolean
 }
 
-/** A machine over the states in `states`, by name. A parent that is not there, or a parent chain that loops, throws. */
+/**
+ * A machine over the states in `states`, by name. A parent that is not there, or a parent chain that loops, throws.
+ * @param states - State behaviours indexed by name.
+ */
 export function stateMachine<Subject, Event = string>(
   states: Record<string, StateDefinition<Subject, Event>>,
 ): StateMachine<Subject, Event> {

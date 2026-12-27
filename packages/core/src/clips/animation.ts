@@ -50,7 +50,9 @@ export function layer3D() {
   })
 }
 export const parameters = z.record(name, field(z.enum(['number', 'boolean', 'trigger']), { label: 'Parameter type' }))
+/** Stores values that drive an animation state machine. */
 export type AnimationParameters = Readonly<z.infer<typeof parameters>>
+/** Describes one layer of an animation state machine. */
 export type AnimationLayer = DeepReadonly<Omit<z.infer<ReturnType<typeof layer3D>>, 'joints'>>
 
 export function check(
@@ -87,7 +89,9 @@ export const id = z.string().regex(/^[a-z][a-z0-9-]*$/)
 const schema2D = z
   .strictObject({ ...envelope('animation2D', 1, id), parameters, layers: z.array(layer).min(1).superRefine(uniqueIds) })
   .superRefine(check)
+/** Defines a state machine for 2D animation. */
 export type AnimationFile2D = DeepReadonly<z.infer<typeof schema2D>>
+/** Validates 2D animation state machines. */
 export const animation2D = kind<AnimationFile2D>({
   name: 'animation2D',
   format: 1,

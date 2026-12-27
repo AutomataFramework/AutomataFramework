@@ -13,6 +13,7 @@ export function along(origin: Vector3D, direction: Vector3D, distance: number) {
 }
 type Face = { id: number; a: Vector3D; ab: Vector3D; ac: Vector3D; normal: Vector3D; min: Vector3D; max: Vector3D }
 type Hit = { normal: Vector3D; position3D: Vector3D; distance: number }
+/** Tests whether geometry blocks a light ray. */
 export type Occlusion = {
   (origin: Vector3D, direction: Vector3D, limit?: number): Hit | undefined
   shadow?: (origin: Vector3D, direction: Vector3D, limit: number) => boolean
@@ -67,6 +68,12 @@ function movingOwners(anatomy?: Uint8Array) {
   }
   return moving
 }
+/**
+ * Creates a ray occlusion test for static geometry.
+ * @param scene - Built scene to inspect.
+ * @param assets - Additional asset triangles.
+ * @param anatomy - Packed detail geometry.
+ */
 export function lightOcclusion(scene: BuiltScene, assets: readonly Float32Array[] = [], anatomy?: Uint8Array) {
   const faces: Face[] = []
   const moving = movingOwners(anatomy)

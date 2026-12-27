@@ -21,6 +21,7 @@ import {
 } from '@automataframework/core'
 import { type Camera2D, type Cameras2D, cameras2D } from '../scene/cameras.ts'
 
+/** Describes a temporary camera shot, its target and blend into view. */
 export type CameraRequest2D = {
   target?: Subject
   shot?: string | Camera2D
@@ -61,6 +62,11 @@ export const cameraState2D = sharedObject('cameraRig2D', {
   load: (saved, simulation) => open(simulation, saved as Rig),
 })
 
+/** Request a 2D camera shot and return the id used to release it.
+ * @param simulation - Running game.
+ * @param request - Target, framing and transition settings.
+ * @example `useCamera2D(simulation, { target: actor })`
+ */
 export function useCamera2D(simulation: Simulation, request: CameraRequest2D): string {
   const shot = request.shot
   if (typeof shot === 'object' && (!(shot.zoom > 0) || !Number.isFinite(shot.zoom)))
@@ -68,6 +74,12 @@ export function useCamera2D(simulation: Simulation, request: CameraRequest2D): s
   return shotStack(simulation.shared(cameraState2D).rig).take(request)
 }
 
+/**
+ * Returns control from a named camera request.
+ * @param simulation - Simulation that owns the state.
+ * @param id - Request to release.
+ * @param back - Transition back to the previous shot.
+ */
 export function releaseCamera2D(simulation: Simulation, id: string, back?: Omit<HandBack, 'release'>): void {
   shotStack(simulation.shared(cameraState2D).rig).release(id, back)
 }
@@ -112,6 +124,11 @@ export function between(from: Camera2D, to: Camera2D, share: number) {
   return { position2D: lerp2D(from.position2D, to.position2D, share), zoom: lerp(from.zoom, to.zoom, share) }
 }
 
+/** Resolve the active 2D camera shot once per game tick.
+ * @param simulation - Running game.
+ * @param settings - Camera settings content id.
+ * @example `cameraRig2D(simulation, 'follow')`
+ */
 export function cameraRig2D(simulation: Simulation, settings: string): DeepReadonly<Camera2D> {
   const { rig } = simulation.shared(cameraState2D)
   const tick = gameTick(simulation)
@@ -155,4 +172,5 @@ export const cameraDirector2D = directShots<Simulation, CameraRequest2D>(
   useCamera2D,
   releaseCamera2D,
 )
+/** Controls temporary 2D shots by run and releases them with a transition. */
 export type CameraDirector2D = typeof cameraDirector2D

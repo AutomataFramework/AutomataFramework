@@ -48,6 +48,7 @@ const monitor = z.strictObject({
   type: field(z.enum(['graph', 'table']), { label: 'Display' }),
   unit: field(z.enum(fieldUnits).optional(), { label: 'Unit' }),
 })
+/** Validates an extension manifest. */
 export const extensionKind = kind({
   name: 'extension',
   format: 1,
@@ -80,7 +81,9 @@ export const extensionKind = kind({
     }),
 })
 type Description = z.output<typeof extensionKind.schema>
+/** Associates an inspector action with its target. */
 export type InspectorAction = FieldAction & { on: string }
+/** Describes an extension and the features it provides. */
 export type ExtensionManifest = DeepReadonly<Omit<Description, 'inspectorActions'>> & {
   readonly inspectorActions?: readonly InspectorAction[] | undefined
 }

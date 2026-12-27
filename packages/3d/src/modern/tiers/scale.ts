@@ -1,6 +1,11 @@
 import { ticksPerSecond } from '@automataframework/core'
 import type { ModernTier } from '../frame/graph.ts'
 import { qualityPresets } from '../../appearance/passes.ts'
+/**
+ * Adjusts resolution and quality tiers in response to frame times.
+ * @param initial - Starting quality tier.
+ * @param options - Pass limits, device capabilities and logging options.
+ */
 export function dynamicResolution(
   initial: ModernTier,
   options: {
@@ -50,6 +55,11 @@ export function dynamicResolution(
     return { tier, scale, vintage }
   }
 }
+/**
+ * Tracks quality and scale changes and signals fallback.
+ * @param options - Scale policy and fallback handler.
+ * @param report - Receives the active tier and scale.
+ */
 export function resolutionFeedback(
   options: { resolutionScale?: number | 'dynamic'; fallback?: () => void },
   report: (tier: ModernTier, scale: number) => void,

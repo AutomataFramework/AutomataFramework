@@ -48,6 +48,7 @@ const air = z.strictObject({
   lightKey: field(z.string().min(1).optional(), { label: 'Light field key' }),
   ambientStrength: field(number.nonnegative().optional(), { label: 'Ambient strength', unitless: 'Ambient gain' }),
 })
+/** Validates sky and atmosphere content for 3D scenes. */
 export const atmosphere = kind<Atmosphere>({
   name: 'atmosphere3D',
   format: 1,
@@ -130,6 +131,7 @@ function fromLegacy(value: unknown) {
     ...rest,
   }
 }
+/** Validates 3D look presets and their lighting and filter settings. */
 export const look = kind<LookSettings>({
   name: 'look3D',
   format: 1,

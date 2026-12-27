@@ -4,6 +4,11 @@ import { activeSession, methods } from './methods.ts'
 import { checkSize, type RemotePort } from './port.ts'
 import type { RemoteAnswer } from './client.ts'
 
+/**
+ * Serves remote inspection requests for a renderer.
+ * @param renderer - Renderer being inspected.
+ * @param port - Transport carrying requests.
+ */
 export function serveRemote(renderer: Renderer, port: RemotePort): () => void {
   if (!renderer.development) throw Error('Remote inspection requires a development build.')
   let current: ReturnType<typeof methods> | undefined

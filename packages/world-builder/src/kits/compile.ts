@@ -4,6 +4,14 @@ import { blueprintSchema, type BlueprintNode, type Blueprint } from './schema.ts
 import type { Point3D } from './geometry.ts'
 type Values = Record<string, number>
 type Expression = string | number
+/**
+ * Expands a blueprint into geometry for a measured span.
+ * @param blueprint - Blueprint definition.
+ * @param span - Available length.
+ * @param parameters - Parameter overrides.
+ * @param kits - Referenced kit definitions.
+ * @param measured - Measurements used by expressions.
+ */
 export function compileBlueprint(
   blueprint: unknown,
   span: number,

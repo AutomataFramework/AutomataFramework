@@ -14,6 +14,8 @@ Phase 4 includes `A-29` (#620) for meshes, images, rays, gizmos and pane picking
 
 `A-33a` (#632) checks that all 17 projects open, accept a live edit, preserve it across a close and reopen and replay with and without it. The 13 gallery examples now register a small scene for the placement.
 
+The `A-34` draft adds the [contributor route](../CONTRIBUTING.md), [guides](guides.md), [API reference](api/) and open-source boundary checks.
+
 The `A-33b` draft applies the [final package and export names](superpowers/audits/a-33b/README.md). Gate A item 11 covers the [data names](superpowers/audits/a-33b/README.md#data-names) that stay unchanged.
 
 A-28b (#621) added [walking links, obstacles and optional navigation meshes](examples/navigation3D.json). Agents start using them in M4A and M4B.7.

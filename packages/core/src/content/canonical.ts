@@ -61,6 +61,8 @@ function canonical(
  * The one form of a value of this kind, in its newest format. A field that equals its schema default is left out,
  * except inside `overrides`. Fields follow the order of the schema, and the keys of a record are sorted. A field that
  * the schema does not know is kept, after the others.
+ * @param kind - Content definition to apply.
+ * @param value - Content to normalise.
  */
 export function canonicalize(kind: Pick<ContentKind, 'schema'>, value: unknown): Json {
   const first = isObject(value) && typeof value.format === 'number' ? lines : []
@@ -97,12 +99,18 @@ function written(value: Json, indent = ''): string {
 /**
  * The text of a content file. Equal values give equal text, so one changed field is one changed line. A list of plain
  * numbers stays on one line, and a block of 32 by 32 tiles is 32 lines.
+ * @param kind - Content definition to apply.
+ * @param value - Content to serialise.
  */
 export function writeContent(kind: Pick<ContentKind, 'schema'>, value: unknown): string {
   return written(canonicalize(kind, value)) + '\n'
 }
 
-/** The hash of what a value says. The layout of its file, the order of its keys and a written default change nothing. */
+/**
+ * The hash of what a value says. The layout of its file, the order of its keys and a written default change nothing.
+ * @param kind - Content definition to apply.
+ * @param value - Content to hash.
+ */
 export function contentHash(kind: Pick<ContentKind, 'schema'>, value: unknown): string {
   return hashJson(contentMeaning(canonicalize(kind, value)))
 }

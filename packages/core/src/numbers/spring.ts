@@ -1,5 +1,12 @@
+/** Tracks the value and velocity of a spring. */
 export type Spring = { value: number; velocity: number }
 
+/**
+ * Advances a spring towards a target.
+ * @param spring - Spring state to update.
+ * @param target - Desired resting value.
+ * @param seconds - Elapsed time in seconds.
+ */
 export function springToward(
   spring: Spring,
   target: number,

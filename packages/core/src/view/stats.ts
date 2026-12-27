@@ -14,7 +14,10 @@ type Part = 'updateMs' | 'drawMs' | 'renderMs'
 // The first readings are the page and the graphics card warming up, so the lowest count starts after them.
 const warmUpSeconds = 2
 
-/** Counts frames against a clock that is passed in, so a test can move it by hand. */
+/**
+ * Counts frames against a clock that is passed in, so a test can move it by hand.
+ * @param now - Clock for frame measurements.
+ */
 export function createStats(now: () => number) {
   let windowStart = now()
   let frames = 0

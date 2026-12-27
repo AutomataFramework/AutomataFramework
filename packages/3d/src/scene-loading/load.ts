@@ -36,6 +36,11 @@ export async function sceneFiles3D(read: Read, id: string) {
   return resolveScene(scene, undefined, Object.fromEntries(prefabs))
 }
 
+/** Load a 3D scene and its referenced assets as one bundle.
+ * @param assets - Game asset server.
+ * @param id - Scene id.
+ * @example `loadScene(assets, 'room')`
+ */
 export function loadScene(assets: AssetServer, id: string) {
   return loadAssetBundle(assets, id, async (read) => {
     const content = await sceneFiles3D(read, id)

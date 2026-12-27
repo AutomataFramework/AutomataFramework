@@ -43,7 +43,10 @@ function openCard(): Card {
   }
 }
 
-/** Listens for the dev server's changes (Observer) and hands each to the game: the page side of the live change. */
+/**
+ * Listens for the dev server's changes (Observer) and hands each to the game: the page side of the live change.
+ * @param hot - Hot module interface delivering content changes.
+ */
 export function startLive(hot: { on(event: string, listener: (change: Change) => void): void }): void {
   if (document.querySelector('meta[name="automata-dev"][content="preview"]'))
     reportDevice(hot as unknown as Parameters<typeof reportDevice>[0])

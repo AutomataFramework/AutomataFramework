@@ -6,6 +6,12 @@ import type { ProjectKinds } from '../transactions/check.ts'
 import { assetHashes, reconcile } from './reconcile.ts'
 import type { SubmitResult, SyncEvent, SyncPort } from './types.ts'
 
+/**
+ * Submits an edit with the asset blobs the server lacks.
+ * @param port - Sync endpoint.
+ * @param transaction - Edit to submit.
+ * @param read - Reads bytes by content hash.
+ */
 export async function submitWithBlobs(
   port: SyncPort,
   transaction: Transaction,
@@ -31,6 +37,7 @@ function memoryBlobs() {
   }
 }
 
+/** Persists synchronised project history and assets. */
 export type SyncStorage = {
   initial: Log
   blobs: ReturnType<typeof memoryBlobs>
@@ -39,7 +46,12 @@ export type SyncStorage = {
   readChanges(files: ContentFiles): Promise<ContentFiles>
 }
 
-/** A single project's queue. Storage acknowledges a commit before listeners or subsequent reads can see it. */
+/**
+ * A single project's queue. Storage acknowledges a commit before listeners or subsequent reads can see it.
+ * @param kinds - Project content definitions.
+ * @param storage - Persistent backing store.
+ * @param now - Clock for commit timestamps.
+ */
 export function syncSession(kinds: ProjectKinds, storage?: SyncStorage, now?: () => string): SyncPort {
   const history = [...(storage?.initial.history ?? [])]
   const floor = history.at(-1)?.revision ?? 0
@@ -187,7 +199,11 @@ export function syncSession(kinds: ProjectKinds, storage?: SyncStorage, now?: ()
   }
 }
 
-/** A reference project uses revision time unless its caller supplies a clock. */
+/**
+ * A reference project uses revision time unless its caller supplies a clock.
+ * @param kinds - Project content definitions.
+ * @param now - Clock for commit timestamps.
+ */
 export function memorySync(kinds: ProjectKinds = new Map(), now?: () => string): SyncPort {
   return syncSession(kinds, undefined, now)
 }

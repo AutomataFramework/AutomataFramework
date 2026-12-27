@@ -2,6 +2,10 @@ import type { HostPort } from './host.ts'
 
 const ignore = () => () => {}
 
+/**
+ * Creates an in-memory host with configurable ownership.
+ * @param options - Initially owned content.
+ */
 export function memoryHost(options: { owned?: readonly string[] } = {}): HostPort {
   const games = new Map<string, Map<string, string>>()
   let values: Map<string, string>

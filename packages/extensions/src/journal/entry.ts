@@ -21,6 +21,7 @@ import { messageCheck } from '../talk/story-check.ts'
 const word = z.string().min(1)
 const ownName = field(word, { label: 'Name', control: 'words' })
 const ownId = field(id, { label: 'Id' })
+/** Validates discoverable journal entries. */
 export const foundSchema = z
   .strictObject({
     ...envelope('found', 1, id),
@@ -51,9 +52,19 @@ export const foundSchema = z
       })
     }
   })
+/** Lists discoveries that can appear in the journal. */
 export type FoundFile = z.infer<typeof foundSchema>
+/** Describes a discoverable journal entry. */
 export type FoundThing = FoundFile['things'][number]
 const key = (file: FoundFile, thingId: string) => `found.${file.id}.${thingId}`
+/**
+ * Records a discovery in the journal.
+ * @param simulation - Simulation that owns the state.
+ * @param file - Journal definitions.
+ * @param memory - Rule memory for the current run.
+ * @param thingId - Entry to discover.
+ * @param player - Player making the discovery.
+ */
 export function findThing(
   simulation: Simulation,
   file: FoundFile,
@@ -67,13 +78,28 @@ export function findThing(
   notice(simulation, 'foundNotice', { icon: thing.icon, fills: { name: thing.name }, player })
   return true
 }
+/**
+ * Lists the journal entries already discovered.
+ * @param file - Journal definitions.
+ * @param memory - Rule memory for the current run.
+ */
 export function foundThings(file: FoundFile, memory: RuleMemory): FoundThing[] {
   return file.things.filter((thing) => flagOf(memory, key(file, thing.id)))
 }
+/**
+ * Counts discovered journal entries.
+ * @param file - Journal definitions.
+ * @param memory - Rule memory for the current run.
+ */
 export function foundCount(file: FoundFile, memory: RuleMemory) {
   return { found: foundThings(file, memory).length, total: file.things.length }
 }
 const find = z.strictObject({ found: id, id })
+/**
+ * Registers actions for discovering journal entries.
+ * @param manager - Rule manager receiving the actions.
+ * @param files - Journal resources.
+ */
 export function registerJournalActions<Subject>(manager: RuleManager<Subject>, files: readonly FoundFile[]): void {
   manager.registerAction(
     'journal.find',
@@ -84,6 +110,7 @@ export function registerJournalActions<Subject>(manager: RuleManager<Subject>, f
     find,
   )
 }
+/** Adds journal discoveries and their rule facts. */
 export const journal: Extension = {
   name: 'journal',
   prefixes: ['journal.'],

@@ -6,6 +6,12 @@ import { bodyPosition3D } from '../bodies/bodies.ts'
 import { updateFloatingCapsule } from './capsule.ts'
 import { moveCapsule, type CharacterInput3D } from './movement.ts'
 
+/**
+ * Moves a named 3D character using controller input.
+ * @param simulation - Simulation that owns the state.
+ * @param name - Character identifier.
+ * @param input - Requested movement.
+ */
 export function moveCharacter3D(simulation: Simulation, name: string, input: CharacterInput3D): void {
   const live = liveWorld(simulation)
   const character = live.characters.get(name)

@@ -2,6 +2,7 @@ import type { MouthShape } from '@automataframework/core'
 import type { SpeechCue } from './speech.ts'
 export type { MouthShape }
 
+/** Maps mouth shapes to jaw, rounding and mouth controls. */
 export const mouthShapes: Readonly<Record<MouthShape, Omit<SpeechCue, 'tick'>>> = Object.freeze({
   rest: { mouth: 0, jawDrop: 0, round: 0 },
   closed: { mouth: 0, jawDrop: 0, round: 0 },
@@ -13,6 +14,11 @@ export const mouthShapes: Readonly<Record<MouthShape, Omit<SpeechCue, 'tick'>>> 
   tongue: { mouth: 0.45, jawDrop: 0.3, round: 0.1 },
 })
 type Marker = { readonly tick: number; readonly shape: MouthShape }
+/**
+ * Turns timed markers into ordered speech cues.
+ * @param markers - Source markers.
+ * @param startTick - Tick offset for playback.
+ */
 export function markerCues(markers: readonly Marker[], startTick: number): readonly SpeechCue[] {
   return markers
     .toSorted((a, b) => a.tick - b.tick)
@@ -28,6 +34,12 @@ const letters = [
   ['dlnrt', 'tongue'],
   ['cghjkqx', 'narrow'],
 ] as const
+/**
+ * Estimates speech cues from the letters of a phrase.
+ * @param text - Words to animate.
+ * @param startTick - Tick when speech starts.
+ * @param ticksPerLetter - Duration assigned to each letter.
+ */
 export function textCues(text: string, startTick: number, ticksPerLetter: number): readonly SpeechCue[] {
   if (!Number.isSafeInteger(ticksPerLetter) || ticksPerLetter < 1)
     throw Error('Give a positive whole number of ticks per letter.')

@@ -3,6 +3,10 @@ import { clamp } from '@automataframework/core'
 import { checkPixels, type Picture } from './picture.ts'
 
 type Surface = Pick<Mesh, 'indices' | 'coordinates'>
+/**
+ * Builds a mask of texels covered by mesh triangles.
+ * @param meshes - Surfaces with texture coordinates.
+ */
 export function uvCoverage({ width, height }: Pick<Picture, 'width' | 'height'>, meshes: readonly Surface[]) {
   const mask = new Uint8Array(width * height)
   for (const { indices, coordinates } of meshes) {
@@ -33,7 +37,11 @@ export function uvCoverage({ width, height }: Pick<Picture, 'width' | 'height'>,
   return mask
 }
 
-/** Paint eight rings from a coverage mask, leaving both inputs unchanged. */
+/**
+ * Paint eight rings from a coverage mask, leaving both inputs unchanged.
+ * @param image - Source picture.
+ * @param coverage - Mask of covered texels.
+ */
 export function dilateGutter(image: Picture, coverage: Uint8Array): Picture {
   checkPixels(image)
   const { width, height } = image

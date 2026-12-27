@@ -1,4 +1,5 @@
 export { editorModule3D, editorCamera3D } from './editor.ts'
+/** Combines the resolved look with quality reductions. */
 export type RenderLook = {
   readonly look: Readonly<import('../look/appearance-settings.ts').LookSettings>
   readonly lowered: readonly import('../look-definition/definition.ts').LoweredPass[]

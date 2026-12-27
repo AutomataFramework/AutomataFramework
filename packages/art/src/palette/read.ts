@@ -13,11 +13,20 @@ function paletteColours(value: unknown): readonly string[] {
   )
 }
 
+/**
+ * Reads a built-in palette, JSON text or a colour list.
+ * @param input - Palette name or data.
+ */
 export function readPalette(input: unknown): readonly string[] {
   if (input === 'resurrect64') return resurrect64
   return paletteColours(typeof input === 'string' ? JSON.parse(input) : input)
 }
 
+/**
+ * Loads palette colours relative to a directory.
+ * @param input - Palette reference or data.
+ * @param directory - Base directory for palette files.
+ */
 export function loadPalette(
   input: string | readonly string[] | { readonly colours: readonly string[] },
   directory = '.',

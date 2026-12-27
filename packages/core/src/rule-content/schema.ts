@@ -62,12 +62,16 @@ const leaf = z
       issue(['atLeast'], 'exceeds the maximum count', 'Make "atLeast" no greater than "atMost".')
   })
 
+/** Describes a condition evaluated by the rules engine. */
 export type RuleCondition = z.infer<typeof leaf>
+/** Specifies a test on game state. */
 export type Condition<GameState = never> = [GameState] extends [never]
   ? RuleCondition | { id: string; type: 'any' | 'all'; of: readonly Condition[] }
   : import('../schedule/system-groups.ts').Condition<GameState>
+/** Represents a condition in authored rule data. */
 export type WrittenCondition =
   z.input<typeof leaf> | { id?: string | undefined; type: 'any' | 'all'; of: readonly WrittenCondition[] }
+/** Validates a rule condition. */
 export const condition: z.ZodType<Condition, WrittenCondition> = z.union([
   leaf,
   z.strictObject({
@@ -83,13 +87,22 @@ export const condition: z.ZodType<Condition, WrittenCondition> = z.union([
   }),
 ])
 
+/** Validates criteria for selecting triggering events. */
 export const triggerFilter = z.strictObject({
   who: field(name.optional(), { label: 'Who' }),
   target: field(name.optional(), { label: 'Target' }),
   effector: field(name.optional(), { label: 'Effector' }),
 })
+/** Restricts which events may activate a rule. */
 export type TriggerFilter = z.infer<typeof triggerFilter>
 
+/**
+ * Checks filter fields against the triggering event.
+ * @param event - Trigger name.
+ * @param filter - Criteria to validate.
+ * @param check - Receives validation issues.
+ * @param path - Location of the filter.
+ */
 export function checkFilter(
   event: string,
   filter: TriggerFilter | undefined,
@@ -117,6 +130,7 @@ export function checkFilter(
 }
 
 const item = { name: field(name, { label: 'Item' }), count: field(count, { label: 'Count', unit: 'count' }) }
+/** Validates an action in a rule. */
 export const ruleAction = z.discriminatedUnion('type', [
   z.strictObject({
     id: recordId,
@@ -150,9 +164,17 @@ export const ruleAction = z.discriminatedUnion('type', [
 
 /** Every condition of a list must hold. */
 export const conditionList = z.array(condition).superRefine(uniqueIds)
+/** Validates an ordered collection of actions. */
 export const actionList = z.array(ruleAction).superRefine(uniqueIds)
-/** The step of a format that gives an id to each condition and each action of a list. */
+/**
+ * The step of a format that gives an id to each condition and each action of a list.
+ * @param value - Condition data needing stable IDs.
+ */
 export const nameConditions = withIds('condition', (row): unknown => changeFields({ of: nameConditions })(row))
+/**
+ * Assigns missing identifiers to authored actions.
+ * @param value - Action data needing stable IDs.
+ */
 export const nameActions = withIds('action')
 
 export const ruleSchema = z
@@ -179,6 +201,7 @@ export const ruleSchema = z
     if (rule.then.length === 0) issue(['then'], 'has no actions', 'Add at least one action to "then".')
   })
 
+/** Validates a rules resource. */
 export const rulesSchema = z
   .strictObject({
     ...envelope('rules', 2, name),
@@ -208,8 +231,11 @@ export const rulesKind = kind({
   upgrades: { 1: changeFields({ rules: changeEach(nameParts) }) },
 })
 
+/** Describes an action invoked by a rule. */
 export type RuleAction = z.infer<typeof ruleAction>
+/** Pairs a trigger and conditions with actions. */
 export type Rule = z.infer<typeof ruleSchema>
+/** Stores a versioned collection of rules. */
 export type RulesFile = z.infer<typeof rulesSchema>
 /** What code may write: a condition and an action may leave their id out. */
 export type WrittenRule = z.input<typeof ruleSchema>

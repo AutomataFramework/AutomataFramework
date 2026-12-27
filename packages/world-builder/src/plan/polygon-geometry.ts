@@ -8,16 +8,32 @@ import {
   type Polygon2D,
 } from '@automataframework/3d/scene'
 
+/** Describes a triangular region in a plane. */
 export type Triangle2D = [Point2D, Point2D, Point2D]
+/**
+ * Evaluates a sloping surface's height at a point.
+ * @param base - Height at the origin.
+ * @param slope2D - Gradient along each axis.
+ * @param origin2D - Reference point.
+ * @param point2D - Position to sample.
+ */
 export function heightAt2D(base: number, slope2D: Point2D | undefined, origin2D: Point2D, point2D: Point2D) {
   return slope2D ? base + slope2D[0] * (point2D[0] - origin2D[0]) + slope2D[1] * (point2D[1] - origin2D[1]) : base
 }
+/**
+ * Tests whether a point lies inside a polygon and outside its holes.
+ * @param p - Point to test.
+ */
 export function contains2D({ loop2D, holes2D = [] }: Polygon2D, p: Point2D) {
   return (
     insideLoop(loop2D, p) &&
     !holes2D.some((hole) => insideLoop(hole, p) || edges(hole).some(([a, b]) => onSegment(a, b, p)))
   )
 }
+/**
+ * Classifies a polygon's winding from its signed area.
+ * @param loop - Ordered boundary vertices.
+ */
 export function winding2D(loop: Point2D[]) {
   return signedArea2D(loop) > 0 ? 'ccw' : 'cw'
 }
@@ -53,6 +69,7 @@ function bridge(outline: Point2D[], hole: Point2D[]) {
     ...(end === b ? [] : [end]),
   )
 }
+/** Splits a polygon with optional holes into triangles. */
 export function triangulate2D({ loop2D, holes2D = [] }: Polygon2D) {
   const ring = loop2D.slice()
   for (const hole of holes2D.toSorted((a, b) => rightmost(b)[0] - rightmost(a)[0])) bridge(ring, hole)
@@ -90,6 +107,12 @@ function clip(loop: Point2D[], distance: Distance) {
   }
   return result
 }
+/**
+ * Tests polygons for overlap subject to distance constraints.
+ * @param first - First polygon.
+ * @param second - Second polygon.
+ * @param conditions - Additional distance tests.
+ */
 export function overlaps2D(first: Polygon2D, second: Polygon2D, conditions: Distance[] = []) {
   return trianglesOverlap(triangulate2D(first), triangulate2D(second), conditions)
 }

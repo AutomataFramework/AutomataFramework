@@ -22,5 +22,7 @@ export const humanJoints = Object.freeze({
   rightFoot: 'foot_r',
   rightToes: 'ball_r',
 })
+/** Names a bone in a humanoid rig. */
 export type HumanBone = keyof typeof humanJoints
+/** Maps bone identifiers between naming conventions. */
 export type BoneMap = Readonly<Partial<Record<HumanBone, string>>>

@@ -1,4 +1,6 @@
+/** Identifies a platform for game export. */
 export type ExportTargetId = 'web' | 'itch' | 'ruken' | 'wavedash' | 'desktop' | 'mobile' | (string & {})
+/** Defines the services a game can request from its host. */
 export type HostPort = {
   readonly id: ExportTargetId
   readonly can: HostAbilities
@@ -24,6 +26,7 @@ export type HostPort = {
   readonly store?: HostStore
   ready(): Promise<void>
 }
+/** Lists capabilities advertised by a host. */
 export type HostAbilities = {
   readonly fullscreen: boolean
   readonly saveFiles: 'device' | 'handoff' | 'none'
@@ -31,6 +34,7 @@ export type HostAbilities = {
   readonly externalLinks: boolean
   readonly purchases: boolean
 }
+/** Describes storage available through the host. */
 export type HostStorage = {
   /** Reads everything before the first frame. */
   open(gameId: string): Promise<ReadonlyMap<string, string>>
@@ -38,7 +42,9 @@ export type HostStorage = {
   /** Resolves when every earlier write is safe. */
   flush(): Promise<void>
 }
+/** Reports delivery to a device, handoff or refusal. */
 export type DeliverResult = { how: 'device' | 'handoff' } | { how: 'refused'; reason: string }
+/** Lists owned items, initiates purchases and reports ownership changes. */
 export type HostStore = {
   owned(): Promise<readonly string[]>
   buy(item: string): Promise<'bought' | 'cancelled' | 'failed'>

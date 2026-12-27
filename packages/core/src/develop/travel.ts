@@ -17,11 +17,14 @@ import { revisions } from './revisions.ts'
 import { history, position } from './history.ts'
 import { inspectRun, type Inspection } from './inspect.ts'
 
+/** Pairs a saved world with its simulation tick and state hash. */
 export type WorldSnapshot = { readonly tick: number; readonly hash: string; readonly saved: Json }
+/** Controls recording and playback for time travel. */
 export type TravelOptions = {
   every?: number
   offer?(play: Play): void
 }
+/** Navigates retained simulation ticks and recordings. */
 export type TimeTravel = {
   readonly first: number
   readonly last: number
@@ -168,7 +171,13 @@ export function timeline(
   }
 }
 
-/** Index a recording once, then start paused on the first retained tick. */
+/**
+ * Index a recording once, then start paused on the first retained tick.
+ * @param plan - Engine configuration for replay.
+ * @param content - Resources used during replay.
+ * @param play - Recorded play data.
+ * @param options - History and playback settings.
+ */
 export function createTimeTravel(
   plan: EnginePlan,
   content: ContentSet,

@@ -4,6 +4,7 @@ import { actions } from './actions.ts'
 import { check } from './check.ts'
 export * from './schema.ts'
 export * from './trade.ts'
+/** Adds shop transactions and crafting. */
 export const trade: Extension = {
   check,
   name: 'trade',

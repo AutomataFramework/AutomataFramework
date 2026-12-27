@@ -52,6 +52,10 @@ export function initialState<GameState>(start: Start, game: GameState): Simulati
 }
 
 const active = Symbol('host simulation')
+/**
+ * Looks up the simulation currently active on a host.
+ * @param own - Host to inspect.
+ */
 export function simulationOf(own: SimulationHost): Simulation | undefined {
   return own.parts.get(active) as Simulation | undefined
 }
@@ -455,6 +459,13 @@ export function makeRun<GameState>(
   return Object.defineProperties(simulation, { ...live, entities }) as Simulation<GameState> & { [control]: typeof run }
 }
 
+/**
+ * Initialises a simulation from an engine plan and content.
+ * @param plan - Compiled engine configuration.
+ * @param content - Loaded game resources.
+ * @param given - Starting run settings.
+ * @param context - Optional runtime state and services.
+ */
 export function createSimulation<GameState = unknown>(
   plan: EnginePlan,
   content: ContentSet,
@@ -473,12 +484,20 @@ export function createSimulation<GameState = unknown>(
   }
 }
 
-/** For HUD paths such as game.yard.reached. A plain shared thing has no store. */
+/**
+ * For HUD paths such as game.yard.reached. A plain shared thing has no store.
+ * @param simulation - Simulation holding the store.
+ * @param name - Game store name.
+ */
 export function gameStore(simulation: Simulation | SimulationView, name: string) {
   return runOf(simulation as Simulation).byName(name)
 }
 
-/** Ends the run if it still goes on, and starts another in the same simulation. The world and the plan stay. */
+/**
+ * Ends the run if it still goes on, and starts another in the same simulation. The world and the plan stay.
+ * @param simulation - Simulation to restart.
+ * @param start - New starting settings.
+ */
 export function restartSimulation(simulation: Simulation, start: Start): void {
   runOf(simulation).restart(start)
 }
@@ -486,19 +505,33 @@ export function restartSimulation(simulation: Simulation, start: Start): void {
 /**
  * What Stop does in an editor: ends the run and goes to tick 0 of a new one, with the seed and the options of the last
  * run. It reads the content as it is now, with every edit made since that run began.
+ * @param simulation - Simulation to shut down.
  */
 export function stopSimulation(simulation: Simulation): void {
   runOf(simulation).stop()
 }
 
-/** Gives the simulation new content between two ticks. Before the first tick, its run begins again from that content. */
+/**
+ * Gives the simulation new content between two ticks. Before the first tick, its run begins again from that content.
+ * @param simulation - Simulation receiving the content.
+ * @param next - Replacement resources.
+ */
 export function swapContent(simulation: Simulation, next: ContentSet): readonly string[] {
   return runOf(simulation).swap(next)
 }
-/** The items emitted since the last take. A system in `onPrepare` passes its view. */
+/** Read and remove the requests emitted since the previous read.
+ * @param simulation - Running game or its view during frame preparation.
+ * @param key - Effect queue to drain.
+ * @example `takeEffects(view, switchLook)`
+ */
 export function takeEffects<Item>(simulation: Simulation | SimulationView, key: EffectKey<Item>): Item[] {
   return runOf(simulation as Simulation).take(key)
 }
+/**
+ * Lists content IDs of a particular kind.
+ * @param simulation - Simulation supplying content.
+ * @param kind - Resource kind to list.
+ */
 export function contentIds(simulation: Simulation, kind: ContentKind) {
   return runOf(simulation).contentIds(kind)
 }

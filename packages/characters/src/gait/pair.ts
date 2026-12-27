@@ -1,25 +1,36 @@
 import { clamp, type Vector3D } from '@automataframework/core'
 import { advanceMotion, smoothMotion, restIntent, type MotionIntent } from './motion-intent.ts'
 
+/** Tracks two actors handling a shared object. */
 export type LivePair = {
   tick: number
   actors: MotionIntent[]
   grip3D: Vector3D
   object3D: Vector3D
 }
+/** Sets the width of the parcel held by the pair. */
 export const parcelWidth = 0.18
 // Turn the two base palms inward with fingers rising along the side faces.
 const palms = Object.freeze([
   { x: 0.74, y: -0.555, z: -0.228, w: -0.304 },
   { x: 0.298, y: -0.236, z: 0.574, w: 0.726 },
 ])
+/** Marks the tick when the actors make contact. */
 export const contactTick = 120
+/**
+ * Initialises two actors around a shared grip.
+ * @param centre - Centre of the interaction.
+ */
 export function livePair(centre: Vector3D): LivePair {
   const grip3D = { x: centre.x, y: centre.y + 1.18, z: centre.z + 0.18 }
   const pair = { tick: -1, grip3D, object3D: grip3D, actors: [restIntent(), restIntent()] }
   stepLivePair(pair)
   return pair
 }
+/**
+ * Advances the paired actors and their shared parcel one tick.
+ * @param pair - Interaction state to update.
+ */
 export function stepLivePair(pair: LivePair) {
   const tick = ++pair.tick
   const { x, y, z } = pair.grip3D

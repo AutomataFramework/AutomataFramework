@@ -30,6 +30,13 @@ import {
 import { hover, nudge, crushed, wall } from './ground.ts'
 
 type Rules = ReturnType<typeof movementRules.parse>
+/**
+ * Creates a planar character capsule and its controller state.
+ * @param source - Physics world owner.
+ * @param id - Body identifier.
+ * @param position2D - Spawn position.
+ * @param settings - Movement mode and floating settings.
+ */
 export function addFloatingCapsule2D(
   source: PhysicsSource,
   id: string,
@@ -159,6 +166,14 @@ function move(source: PhysicsSource, capsule: FloatingCapsule2D, input: Characte
   setBodyVelocity2D(source, capsule.id, velocity)
   return { jumped, position, velocity, result: crushed(source, capsule, position) }
 }
+/**
+ * Advances a planar capsule from character controls.
+ * @param source - Physics world owner.
+ * @param capsule - Capsule to move.
+ * @param input - Movement and jump requests.
+ * @param tick - Current simulation tick.
+ * @param settings - Controller tuning.
+ */
 export function moveFloatingCapsule2D(
   source: PhysicsSource,
   capsule: FloatingCapsule2D,
@@ -168,6 +183,12 @@ export function moveFloatingCapsule2D(
 ): 'free' | 'crushed' {
   return move(source, capsule, input, tick, movementRules.parse(settings ?? {})).result
 }
+/**
+ * Moves a named 2D character and reports crushing.
+ * @param simulation - Simulation that owns the state.
+ * @param name - Character identifier.
+ * @param input - Requested movement.
+ */
 export function moveCharacter2D(simulation: Simulation, name: string, input: CharacterInput2D): 'free' | 'crushed' {
   const live = liveWorld2D(simulation)
   const capsule = live.characters.get(name)

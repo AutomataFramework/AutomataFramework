@@ -55,6 +55,10 @@ function routes({ id: world, sectors, portals, map }: Environment) {
   return { paths, positions3D, map: chart }
 }
 
+/**
+ * Converts an environment definition into scene data.
+ * @param data - Environment to compile.
+ */
 export function compileEnvironment(data: Environment) {
   const file = environment(data)
   const scene: Scene3D = { format: 2, id: file.id, kind: 'scene3D', objects: [] }

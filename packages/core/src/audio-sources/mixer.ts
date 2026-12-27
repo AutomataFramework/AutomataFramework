@@ -7,7 +7,13 @@ import { createBuses } from './buses.ts'
 import { soundPlanner } from './plan.ts'
 import { scheduleSound } from './schedule.ts'
 
-/** Each live game and each replay export owns its bus nodes and pool history. */
+/**
+ * Each live game and each replay export owns its bus nodes and pool history.
+ * @param context - Audio graph owner.
+ * @param definitions - Sound definitions by ID.
+ * @param buffer - Looks up decoded audio by ID.
+ * @param layout - Bus routing configuration.
+ */
 export function createSoundMixer(
   context: BaseAudioContext,
   definitions: ReadonlyMap<string, SoundFile>,

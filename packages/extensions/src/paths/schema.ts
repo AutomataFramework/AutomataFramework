@@ -40,6 +40,7 @@ const graphSchema = z.strictObject({
   edges: z.array(edgeSchema).superRefine(uniqueIds),
 })
 
+/** Validates path networks and blockers. */
 export const pathsSchema = z
   .strictObject({
     ...envelope('paths', 2, id),
@@ -117,6 +118,7 @@ export const pathsSchema = z
     examples: [{ kind: 'paths', format: 2, id: 'trail', grid: { cellSize: 16, diagonals: false, rows: ['.'] } }],
   })
 
+/** Registers path networks as content. */
 export const pathsKind = kind({
   name: 'paths',
   format: 2,

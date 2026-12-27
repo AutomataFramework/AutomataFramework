@@ -82,6 +82,12 @@ function decode(value: unknown) {
   return typeof value === 'string' ? JSON.parse(value) : value
 }
 const nameShapes = withIds('shape')
+/**
+ * Decodes a built world and its collision data.
+ * @param source - World data.
+ * @param colliders - Collider data.
+ * @param objects - Additional scene objects.
+ */
 export function readBuiltWorld(source: unknown, colliders: unknown, objects: SceneObject[] = []) {
   const world = worldFile.parse(decode(source))
   const file = colliderFile.parse(decode(colliders))
@@ -121,4 +127,5 @@ export function readBuiltWorld(source: unknown, colliders: unknown, objects: Sce
     areas: scene.objects.filter((item) => item.components?.area3D),
   }
 }
+/** Combines decoded world geometry, scene objects and portals. */
 export type BuiltWorld = ReturnType<typeof readBuiltWorld>

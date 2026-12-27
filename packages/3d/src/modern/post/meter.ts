@@ -1,6 +1,12 @@
 import { clamp, length3D, subtract3D, type Vector3D } from '@automataframework/core'
+/** Defines a region with its own exposure settings. */
 export type ExposureArea = { centre: Vector3D; radius: number; lux: number }
+/**
+ * Converts illuminance to an exposure value at ISO 100.
+ * @param lux - Incident light in lux.
+ */
 export const ev100 = (lux: number) => Math.log2(Math.max(0.01, lux) / 2.5)
+/** Sets the reference exposure at one hundred thousand lux. */
 export const referenceEV = ev100(100000)
 export function areaExposure3D(eye: Vector3D, sun: number, areas: ExposureArea[] = []) {
   let lux = sun

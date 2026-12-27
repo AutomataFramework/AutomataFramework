@@ -14,6 +14,10 @@ import { clamp } from '../numbers/numbers.ts'
 import { runOf } from './run.ts'
 
 const host = Symbol('renderer context')
+/**
+ * Returns the simulation host associated with a renderer.
+ * @param renderer - Renderer for the current view.
+ */
 export function rendererHost(renderer: Renderer): SimulationHost {
   return renderer.host ?? (renderer as StageRenderer)[host]
 }
@@ -23,6 +27,11 @@ type StageRenderer = Renderer & {
   [frame](milliseconds: number, progress: number, run: ReturnType<typeof runOf>): void
 }
 
+/**
+ * Opens a renderer for an engine plan.
+ * @param plan - Compiled engine configuration.
+ * @param options - Rendering options.
+ */
 export async function openRenderer(plan: EnginePlan, options: RendererOptions): Promise<Renderer> {
   const { keys, open, own } = planOf(plan)
   const live = new Map<RendererKey<unknown>, unknown>()
@@ -140,6 +149,9 @@ export function renderFrame(
  * Draws a paused simulation with other content, once, and each later frame shows it too. The simulation is not
  * touched: its tick, its saved state and its entities stay as they are. Its next tick begins with one swap to the last
  * content given here. When the drawing fails, the content of before stays.
+ * @param renderer - Renderer displaying the paused run.
+ * @param simulation - Paused simulation.
+ * @param next - Replacement content.
  */
 export function swapPaused(renderer: Renderer, simulation: Simulation, next: ContentSet): void {
   runOf(simulation).show(next, () => renderFrame(simulation, renderer, renderer.milliseconds, 1))

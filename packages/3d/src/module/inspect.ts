@@ -11,6 +11,7 @@ type Scene = {
   lights: number
 }
 
+/** Creates an inspection look that counts drawing work. */
 export function inspection() {
   let triangles = 0,
     drawCalls = 0,

@@ -1,0 +1,86 @@
+{
+  "first-2d": {
+    "game": "starter",
+    "tick": 0,
+    "size": "computer",
+    "source": "packages/create-automata/template/src/main.ts"
+  },
+  "first-3d": {
+    "game": "starter-3d",
+    "tick": 0,
+    "size": "computer",
+    "source": "packages/create-automata/template-3d/src/main.ts"
+  },
+  "hit-feel": {
+    "game": "physics",
+    "tick": 0,
+    "size": "computer",
+    "source": "packages/examples-3d/physics/src/main.ts"
+  },
+  "sprites": {
+    "game": "hd2d",
+    "tick": 0,
+    "size": "computer",
+    "source": "packages/3d/examples/hd2d/src/play.ts"
+  },
+  "light-and-depth": {
+    "game": "lit2d",
+    "tick": 0,
+    "size": "computer",
+    "source": "examples/lit2d/src/main.ts"
+  },
+  "looks-and-filters": {
+    "game": "looks",
+    "tick": 0,
+    "size": "computer",
+    "source": "packages/examples-3d/looks/src/main.ts"
+  },
+  "materials-and-lights": {
+    "game": "modern",
+    "tick": 0,
+    "size": "computer",
+    "source": "packages/examples-3d/modern/src/main.ts"
+  },
+  "characters": {
+    "game": "figure",
+    "tick": 0,
+    "size": "computer",
+    "source": "packages/examples-3d/figure/src/main.ts"
+  },
+  "rooms-and-portals": {
+    "game": "sectors",
+    "tick": 0,
+    "size": "computer",
+    "source": "packages/examples-3d/sectors/src/main.ts"
+  },
+  "cutscenes-and-missions": {
+    "game": "camera",
+    "tick": 0,
+    "size": "computer",
+    "source": "packages/examples-3d/camera/src/main.ts"
+  },
+  "saves-and-replays": {
+    "game": "sample-3d",
+    "tick": 0,
+    "size": "computer",
+    "source": "packages/sample-3d/src/main.ts"
+  },
+  "editing-content": {
+    "game": "props",
+    "tick": 0,
+    "size": "computer",
+    "source": "packages/examples-3d/props/src/main.ts"
+  },
+  "writing-an-extension": {
+    "game": "troupe",
+    "tick": 0,
+    "size": "computer",
+    "source": "packages/examples-3d/troupe/src/main.ts"
+  },
+  "exporting": {
+    "game": "beacon-bay",
+    "tick": 0,
+    "size": "computer",
+    "source": "packages/shell/tests/lib/beacon-bay.ts"
+  }
+}

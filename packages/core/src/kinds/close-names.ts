@@ -1,4 +1,8 @@
-/** How many letters must change to turn `a` into `b` (Levenshtein). */
+/**
+ * How many letters must change to turn `a` into `b` (Levenshtein).
+ * @param a - First spelling.
+ * @param b - Second spelling.
+ */
 export function distance(a: string, b: string): number {
   const row = Array.from({ length: b.length + 1 }, (_, n) => n)
   for (let i = 1; i <= a.length; i++) {
@@ -13,13 +17,21 @@ export function distance(a: string, b: string): number {
   return row[b.length] ?? 0
 }
 
-/** One known name within two letters of `name`, if there is exactly one. */
+/**
+ * One known name within two letters of `name`, if there is exactly one.
+ * @param name - Unrecognised spelling.
+ * @param known - Valid names to compare.
+ */
 export function closeName(name: string, known: readonly string[]): string | undefined {
   const close = known.filter((one) => distance(name, one) <= 2)
   return close.length === 1 ? close[0] : undefined
 }
 
-/** The end of an error about an unknown name: a space and `Closest names: "coin".`, or nothing when none is known. */
+/**
+ * The end of an error about an unknown name: a space and `Closest names: "coin".`, or nothing when none is known.
+ * @param name - Unrecognised spelling.
+ * @param known - Candidate names to rank.
+ */
 export function closestNames(name: string, known: readonly string[]): string {
   const ranked = known.map((candidate) => ({ candidate, edits: distance(name, candidate) }))
   const least = ranked.reduce((best, { edits }) => Math.min(best, edits), Infinity)

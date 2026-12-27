@@ -57,6 +57,11 @@ function contains(faces: Face[], point: Vector3D) {
   }
   return winding !== 0
 }
+/**
+ * Audits grouped geometry against the surrounding shell.
+ * @param entries - Geometry groups and movement flags.
+ * @param shell - Shell points by ID.
+ */
 export function auditAnatomy(
   entries: { id: string; groups: Groups3D; moving?: boolean }[],
   shell: { id: string; points: Vector3D[] }[] = [],

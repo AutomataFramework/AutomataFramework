@@ -1,6 +1,7 @@
 import { changeFields, envelope, field, kind, recordId, uniqueIds, withIds } from '@automataframework/core'
 import { z } from 'zod'
 
+/** Lists primitive shapes available to blueprint authors. */
 export const shapes = [
   'box',
   'beveledBox',
@@ -73,6 +74,7 @@ const use = z.strictObject({
 })
 
 type Expression = z.infer<typeof expression>
+/** Describes one construction step in a 3D blueprint. */
 export type BlueprintNode =
   | z.infer<typeof primitive>
   | z.infer<typeof binding>
@@ -129,7 +131,9 @@ const schema = z.strictObject({
   parameters: z.record(name, parameter),
   body,
 })
+/** Stores a validated kit blueprint and its construction steps. */
 export type BlueprintFile = z.infer<typeof schema>
+/** Reads and upgrades 3D kit blueprints. */
 export const blueprint = kind({
   name: 'blueprint3D',
   format: 1,

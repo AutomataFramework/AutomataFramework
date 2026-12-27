@@ -16,13 +16,29 @@ import type { ScheduleFile } from './schedule.ts'
 import type { BrainFile } from './schema.ts'
 import { type BrainAction, type BrainState, restart, runTree } from './tree.ts'
 
+/**
+ * Attaches decision state to an actor.
+ * @param params - Initial field overrides for this trait.
+ */
 export const mind = trait('mind', { brain: '' })
 
+/**
+ * Tests whether a destination lies within a step budget.
+ * @param from - Starting position.
+ * @param to - Destination.
+ * @param steps - Maximum step count.
+ * @param stepSize - Distance per step.
+ */
 export function withinSteps(from: Vector2D, to: Vector2D, steps: number, stepSize: number): boolean {
   const reach = steps * stepSize
   return steps >= 0 && stepSize >= 0 && distanceSquared2D(from, to) <= reach * reach
 }
 
+/**
+ * Computes the in-game hour from the game clock.
+ * @param state - Simulation clock.
+ * @param dayTicks - Length of one day in ticks.
+ */
 export function hourOf(state: Ticking, dayTicks: number): number {
   if (!Number.isSafeInteger(dayTicks) || dayTicks < 1) throw new RangeError('Use a whole day of at least one tick.')
   const today = gameTick(state) - Math.floor(gameTick(state) / dayTicks) * dayTicks
@@ -72,8 +88,15 @@ function planFor(file: BrainFile, schedules: readonly ScheduleFile[]) {
   return { choose, machine }
 }
 
+/** Runs a subject's behaviour and schedule. */
 export type BrainRunner<Subject> = ReturnType<typeof createBrainRunner<Subject>>
 
+/**
+ * Creates a behaviour runner with rules and daily schedules.
+ * @param rules - Rule evaluation services.
+ * @param schedules - Available schedules.
+ * @param dayTicks - Length of one day in ticks.
+ */
 export function createBrainRunner<Subject>(
   rules: RuleManager<Subject>,
   schedules: readonly ScheduleFile[] = [],

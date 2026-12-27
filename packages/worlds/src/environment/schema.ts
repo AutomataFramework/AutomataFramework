@@ -110,7 +110,9 @@ const file = z.strictObject({
   sectors: z.array(sector).min(1),
   portals: z.array(portal),
 })
+/** Describes a playable environment and its connections. */
 export type Environment = z.input<typeof file>
+/** Validates environment resources. */
 export const environmentSchema: z.ZodType<Environment> = file.superRefine(
   ({ sectors, portals, pieces, map }, context) => {
     const issue = (path: (string | number)[], message: string, fix: string) =>
@@ -211,6 +213,10 @@ export const environmentKind3D: ContentKind<Environment> = kind({
     return issue.errors[branch]!.map((found) => ({ path: [...path, ...found.path], message: pieceWords(found) }))
   },
 })
+/**
+ * Reads and validates environment content.
+ * @param data - Environment data to check.
+ */
 export function environment(data: Environment): Environment {
   return contentValue(environmentKind3D, data)
 }

@@ -92,6 +92,12 @@ export function weights(
   return shares
 }
 
+/**
+ * Computes animation clip weights at a point in a blend space.
+ * @param space - Clip layout to interpolate.
+ * @param x - First blend coordinate.
+ * @param y - Second coordinate for a two-dimensional blend.
+ */
 export function blendWeights(space: DeepReadonly<BlendSpace>, x: number, y?: number): Readonly<Record<string, number>> {
   return weights(space, triangulate(space), x, y)
 }

@@ -2,6 +2,10 @@ import type { Extension } from '../kinds/extensions.ts'
 import { z } from 'zod'
 import { distance } from '../kinds/close-names.ts'
 
+/**
+ * Indexes action schemas and names for lookup and suggestions.
+ * @param extensions - Extensions contributing actions.
+ */
 export function actionCatalog(extensions: readonly Extension[]): {
   shapes: Readonly<Record<string, z.ZodType>>
   prefixes: readonly string[]

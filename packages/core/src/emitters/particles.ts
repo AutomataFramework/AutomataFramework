@@ -6,6 +6,7 @@ import type { Vector2D } from '../numbers/vector-2d.ts'
 import { add3D, cross, normalize3D, scale3D, type Vector3D } from '../numbers/vector-3d.ts'
 import type { Emitter } from './schema.ts'
 
+/** Locates a particle sample relative to its emission tick. */
 export type EmitterTime = { startTick: number; tick: number; tickProgress: number }
 /** Age is in seconds, like life and repeat. */
 export type ParticleLook = { size: number; colour: string; age: number }
@@ -82,7 +83,12 @@ function particlesAt(
   return particles
 }
 
-/** Offsets in pixels. Pass only the effectors covering the emitter. */
+/**
+ * Offsets in pixels. Pass only the effectors covering the emitter.
+ * @param emitter - Particle source settings.
+ * @param time - Emission and sampling ticks.
+ * @param effectors - Forces covering the source.
+ */
 export function particlesAt2D(
   emitter: Emitter,
   time: EmitterTime,
@@ -93,7 +99,12 @@ export function particlesAt2D(
   )
 }
 
-/** Offsets in metres. Pass only the effectors covering the emitter. */
+/**
+ * Offsets in metres. Pass only the effectors covering the emitter.
+ * @param emitter - Particle source settings.
+ * @param time - Emission and sampling ticks.
+ * @param effectors - Forces covering the source.
+ */
 export function particlesAt3D(
   emitter: Emitter,
   time: EmitterTime,

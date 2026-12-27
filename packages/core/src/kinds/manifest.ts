@@ -59,7 +59,11 @@ export const builtInTags = Object.freeze([
   'debug',
 ] as const)
 
-/** The manifest as one run reads it. Each tag replaces whole settings, in the order of `tags`, and a later one wins. */
+/**
+ * The manifest as one run reads it. Each tag replaces whole settings, in the order of `tags`, and a later one wins.
+ * @param manifest - Base manifest with possible overrides.
+ * @param tags - Active override tags.
+ */
 export function applyOverrides<
   Given extends { overrides?: Readonly<Record<string, Readonly<ManifestOverride>>> | undefined },
 >(manifest: Given, tags: readonly string[]): Given {
@@ -138,7 +142,9 @@ export type CheckedManifest = z.output<typeof manifestSchema>
 /** What a game that leaves these out gets. They are no schema defaults: one that is written asks for Home Screen files. */
 const screen = Object.freeze({ orientations: 'both', fullscreen: 'optional' } as const)
 // Games may leave the screen settings out. A loaded game always has both values.
+/** Lists a game's resources and configuration. */
 export type Manifest = z.input<typeof manifestSchema>
+/** Represents the manifest after loading and resolution. */
 export type LoadedManifest = CheckedManifest & Required<Pick<CheckedManifest, keyof typeof screen>>
 export const loadedManifest = (manifest: CheckedManifest): LoadedManifest => ({ ...screen, ...manifest })
 

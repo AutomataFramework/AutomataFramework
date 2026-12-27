@@ -1,6 +1,11 @@
 import { figureCloth, type DrawList } from '@automataframework/3d'
 import { simulateCloth } from './secondary.ts'
 
+/**
+ * Creates a draw handler that advances secondary motion by tick.
+ * @param tick - Reads the current tick.
+ * @param wind - Returns wind at a given tick.
+ */
 export function clothDraw(tick: () => number, wind: (tick: number) => number = () => 0) {
   type Actor = ReturnType<typeof simulateCloth> & { generation: number; revision: number; tick: number }
   const actors = new WeakMap<object, Map<number, Actor>>()

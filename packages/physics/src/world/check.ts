@@ -13,6 +13,14 @@ export function scaleProblem(shape: string, { x, y, z }: Vector3D) {
 }
 export const scaleFix = 'Use the same scale on all three axes.'
 
+/**
+ * Checks scene physics against available layers and reports source locations.
+ * @param scene - Authored scene.
+ * @param resolved - Expanded scene objects.
+ * @param layers - Known physics layers.
+ * @param file - Source path for diagnostics.
+ * @param lineOf - Maps a field path to a line number.
+ */
 export function physicsProblems(
   scene: Scene3D,
   resolved: ResolvedScene,

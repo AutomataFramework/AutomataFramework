@@ -27,6 +27,7 @@ function preset(index: number): PassSettings {
     minimumScale: index === 3 ? 0.75 : 0.67,
   }
 }
+/** Maps each quality level to its rendering pass settings. */
 export const qualityPresets: Readonly<Record<QualityLevel, PassSettings>> = Object.freeze({
   low: Object.freeze(preset(0)),
   medium: Object.freeze(preset(1)),

@@ -9,16 +9,26 @@ const loads = request<string>('load', {
   },
 })
 
-/** Only a destination crosses the simulation boundary. The host owns both the files and the clock. */
+/**
+ * Only a destination crosses the simulation boundary. The host owns both the files and the clock.
+ * @param simulation - Simulation requesting the load.
+ * @param id - Resource to load.
+ */
 export function requestLoad(simulation: Simulation, id: string) {
   simulation.emit(loads, id)
 }
 
 type Prepared = { activate(): void; release(): void }
+/** Prepares a load before the simulation resumes. */
 export type PrepareLoad = (id: string) => Promise<Prepared>
 type Room = { hold(tick: number): void; ready(tick: number): void }
 type Pending = { id: string; file: Promise<Prepared> }
 
+/**
+ * Coordinates pending loads with optional room participation.
+ * @param prepare - Prepares a requested load.
+ * @param room - Multiplayer room to coordinate.
+ */
 export function createLoadBoundary(prepare?: PrepareLoad, room?: Room) {
   const pending = new Map<number, Pending>()
   let remote: number | undefined

@@ -22,7 +22,12 @@ import {
   resurrect64,
   type Palette3D,
 } from '@automataframework/world-builder'
+/** Provides the Resurrect 64 swatches for character painting. */
 export const palette3D = resurrect64
+/**
+ * Finds the palette colour closest to a supplied colour.
+ * @param hex - Hexadecimal source colour.
+ */
 export const nearestPalette = (hex: string) => nearestColour(palette3D, hex)
 /** Format 2 had a second name for the Resurrect 64 palette. */
 function withOnePaletteName(file: unknown) {
@@ -83,15 +88,27 @@ function appearanceKind<Value>(schema: z.ZodType<Value>): ContentKind<Value> {
 export function kindFor(directory = '.', use?: (palette: Palette3D) => void): ContentKind<Appearance> {
   return appearanceKind(recipeSchema3D.superRefine(paletteCheck(directory, use)))
 }
+/**
+ * Creates character content kinds with directory-relative palette checks.
+ * @param directory - Base for palette references.
+ */
 export const appearanceKindsFor = (directory: string) => ({
   baseFigureTemplate3D: baseFigureTemplate,
   appearance3D: appearanceKind(appearanceFileSchema.superRefine(paletteCheck(directory))),
   outfit3D: outfit,
   hair3D: hair,
 })
+/** Groups the default character appearance content kinds. */
 export const appearanceKinds = appearanceKindsFor('.')
+/** Validates the fields of an appearance recipe. */
 export const appearanceSchema = appearanceKinds.appearance3D.schema
 
+/**
+ * Checks an appearance and its palette references.
+ * @param input - Appearance data to read.
+ * @param file - Source path for diagnostics.
+ * @param directory - Base for relative palette files.
+ */
 export function validateAppearance(
   input: unknown,
   file = 'appearance3D.json',
@@ -100,6 +117,10 @@ export function validateAppearance(
   return validateRecipe(kindFor(directory), input, file, directory)
 }
 
+/**
+ * Reads a character appearance content value.
+ * @param data - Appearance file data.
+ */
 export function appearance(data: AppearanceInput3D) {
   const result = validateAppearance(data)
   if (result.ok) return result.value

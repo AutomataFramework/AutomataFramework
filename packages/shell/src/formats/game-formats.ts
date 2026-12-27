@@ -24,6 +24,10 @@ const tabs = [
   z.strictObject({ type: typed('map'), id: ownId, label: optionalLabel, map: field(id, { label: 'Map' }) }),
   z.strictObject({ type: typed('stats'), id: ownId, label: optionalLabel, stats: field(id, { label: 'Stats' }) }),
 ]
+/**
+ * Creates a selection screen schema with extra definitions.
+ * @param added - Additional selection schemas.
+ */
 export function selectSchemaWith<Added extends Readonly<Record<string, z.ZodType>>>(added: Added) {
   return z.strictObject({
     ...envelope('select', 1, id),
@@ -38,12 +42,19 @@ export function selectSchemaWith<Added extends Readonly<Record<string, z.ZodType
       .optional(),
   })
 }
+/** Validates a selection screen resource. */
 export const selectSchema = selectSchemaWith({})
+/** Defines the content of a selection screen. */
 export type SelectFile = z.infer<typeof selectSchema>
+/**
+ * Builds shell content definitions with installed extensions.
+ * @param extensions - Game extensions contributing shell content.
+ */
 export function shellKindsWith(extensions: readonly Extension[]): Record<string, z.ZodType | ContentKind> {
   if (!extensions.length) return { ...formatKinds, select: selectSchema }
   const collect = (key: 'tabs' | 'hudItems') =>
     Object.fromEntries(extensions.flatMap((one) => Object.entries(one[key] ?? {})))
   return { ...formatKinds, hud: hudKind(hudSchemaWith(collect('hudItems'))), select: selectSchemaWith(collect('tabs')) }
 }
+/** Groups the shell's standard content definitions. */
 export const shellKinds = shellKindsWith([])

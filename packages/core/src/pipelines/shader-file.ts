@@ -55,8 +55,13 @@ const schema = z
         message: 'Shader "' + id + '" (' + source + ') needs ' + count + ' instance numbers. The limit is 16.',
       })
   })
+/** Declares a shader resource and its parameters. */
 export type ShaderFile = z.infer<typeof schema>
 
+/**
+ * Creates a shader content definition restricted to known names.
+ * @param names - Allowed shader names.
+ */
 export function shaderKind(names: readonly string[]) {
   return kind({
     name: 'shader',
@@ -76,4 +81,5 @@ export function shaderKind(names: readonly string[]) {
     },
   })
 }
+/** Defines shader content for the default registry. */
 export const shader = shaderKind([])

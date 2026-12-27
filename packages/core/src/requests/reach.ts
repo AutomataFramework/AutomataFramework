@@ -2,10 +2,19 @@ import { gameTick } from '../numbers/timers.ts'
 import { type Vector2D, distanceSquared2D, moveToward2D } from '../numbers/vector-2d.ts'
 import type { Ticking } from '../numbers/timers.ts'
 
+/** Describes a candidate for interaction targeting. */
 export type Reachable = { id: number; position2D: Vector2D }
+/** Tracks a selected target and its expiry tick. */
 export type Target = { id: number | null; until: number }
 
-/** Keep the returned target in the game state. A manual choice can set its own hold deadline. */
+/**
+ * Keep the returned target in the game state. A manual choice can set its own hold deadline.
+ * @param state - Game clock.
+ * @param target - Current selection.
+ * @param from - Search origin.
+ * @param facing - Facing direction.
+ * @param things - Reachable candidates.
+ */
 export function pickTarget(
   state: Ticking,
   target: Target,
@@ -35,7 +44,11 @@ export function pickTarget(
   return { id: best, until: best === null ? 0 : gameTick(state) + holdTicks }
 }
 
-/** Move in place once per tick. Remove the pick-up from play when this returns 'taken'. */
+/**
+ * Move in place once per tick. Remove the pick-up from play when this returns 'taken'.
+ * @param pickup - Pickup location.
+ * @param player - Player location.
+ */
 export function pullPickup2D(
   pickup: Vector2D,
   player: Vector2D,

@@ -2,7 +2,12 @@ import { palette, paletteList } from '../kinds/palette.ts'
 import { isObject } from '../lib/json.ts'
 import { contentValue } from './read.ts'
 
-/** A path is relative to the requesting file. A content id always uses the public manifest. */
+/**
+ * A path is relative to the requesting file. A content id always uses the public manifest.
+ * @param name - Palette ID or path.
+ * @param resurrect64 - Built-in palette colours.
+ * @param read - Reads a local or public resource.
+ */
 export function resolvePalette(
   name: string,
   resurrect64: readonly string[],

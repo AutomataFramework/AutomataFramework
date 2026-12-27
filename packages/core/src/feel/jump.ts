@@ -1,5 +1,6 @@
 import type { DeepReadonly } from '../content-set/snapshot.ts'
 
+/** Tracks ground contact, buffered input and jumps in the air. */
 export type JumpTimers = {
   lastGround: number | null
   pressed: number | null
@@ -7,6 +8,7 @@ export type JumpTimers = {
   cut: boolean
 }
 
+/** Tunes jump buffering and airborne behaviour. */
 export type JumpSettings = {
   jumpSpeed: number
   coyoteTicks: number
@@ -17,7 +19,13 @@ export type JumpSettings = {
   apexGravity: number
 }
 
-/** Pass gameTick(simulation). Rise is positive upward in either dimension. */
+/**
+ * Pass gameTick(simulation). Rise is positive upward in either dimension.
+ * @param timers - Previous timing state.
+ * @param input - Pressed and held jump controls.
+ * @param tick - Current game tick.
+ * @param settings - Jump timing rules.
+ */
 export function jumpTiming(
   timers: DeepReadonly<JumpTimers>,
   input: { jumpPressed: boolean; jumpHeld: boolean },

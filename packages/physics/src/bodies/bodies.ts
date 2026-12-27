@@ -72,6 +72,16 @@ function describeShape(shape: ShapeDescription3D, layers: string[], models: Mode
 
 const colliderId = (id: string, index: number) => `${id}:${index}`
 
+/**
+ * Creates a spatial rigid body with its configured shapes.
+ * @param source - Physics world owner.
+ * @param id - Body identifier.
+ * @param description - Body and collider settings.
+ * @param position3D - Initial position.
+ * @param rotation3D - Initial orientation.
+ * @param models - Models supplying mesh geometry.
+ * @param meshScale - Scale for mesh colliders.
+ */
 export function addBody3D(
   source: PhysicsSource,
   id: string,
@@ -114,6 +124,11 @@ function bodyOf(source: PhysicsSource, id: string) {
   return body
 }
 
+/**
+ * Removes a spatial body from the physics world.
+ * @param source - Physics world owner.
+ * @param id - Body identifier.
+ */
 export function removeBody3D(source: PhysicsSource, id: string) {
   const live = liveWorld(source)
   const body = bodyOf(source, id)
@@ -127,18 +142,49 @@ export function removeBody3D(source: PhysicsSource, id: string) {
   delete live.saved
 }
 
+/**
+ * Reads the position of a spatial body.
+ * @param source - Physics world owner.
+ * @param id - Body identifier.
+ * @param into - Optional destination vector.
+ */
 export const bodyPosition3D = (source: PhysicsSource, id: string, into?: Vector3D): Vector3D =>
   bodyOf(source, id).translation(into)
+/**
+ * Reads the linear velocity of a spatial body.
+ * @param source - Physics world owner.
+ * @param id - Body identifier.
+ * @param into - Optional destination vector.
+ */
 export const bodyVelocity3D = (source: PhysicsSource, id: string, into?: Vector3D): Vector3D =>
   bodyOf(source, id).linvel(into)
+/**
+ * Reads a spatial body's orientation as a quaternion.
+ * @param source - Physics world owner.
+ * @param id - Body identifier.
+ * @param into - Optional destination quaternion.
+ */
 export const bodyRotation3D = (source: PhysicsSource, id: string, into?: Quaternion): Quaternion =>
   bodyOf(source, id).rotation(into)
 
+/**
+ * Sets a spatial body's linear velocity.
+ * @param source - Physics world owner.
+ * @param id - Body identifier.
+ * @param velocity3D - New velocity vector.
+ */
 export function setBodyVelocity3D(source: PhysicsSource, id: string, velocity3D: Vector3D) {
   bodyOf(source, id).setLinvel(velocity3D, true)
   delete liveWorld(source).saved
 }
 
+/**
+ * Immediately places a spatial body at a position and optional orientation.
+ * @param source - Physics world owner.
+ * @param id - Body identifier.
+ * @param position3D - Destination position.
+ * @param rotation3D - New orientation.
+ */
 export function placeBody3D(source: PhysicsSource, id: string, position3D: Vector3D, rotation3D?: Quaternion) {
   const body = bodyOf(source, id)
   body.setTranslation(position3D, true)
@@ -146,11 +192,24 @@ export function placeBody3D(source: PhysicsSource, id: string, position3D: Vecto
   delete liveWorld(source).saved
 }
 
+/**
+ * Changes the gravity multiplier of a spatial body.
+ * @param source - Physics world owner.
+ * @param id - Body identifier.
+ * @param scale - Multiplier for world gravity.
+ */
 export function setBodyGravityScale3D(source: PhysicsSource, id: string, scale: number) {
   bodyOf(source, id).setGravityScale(scale, true)
   delete liveWorld(source).saved
 }
 
+/**
+ * Enables or disables selected colliders on a spatial body.
+ * @param source - Physics world owner.
+ * @param id - Body identifier.
+ * @param shape - Collider index or all colliders.
+ * @param enabled - Whether the colliders participate.
+ */
 export function setShapeEnabled3D(source: PhysicsSource, id: string, shape: number | 'all', enabled: boolean) {
   const body = bodyOf(source, id)
   if (shape === 'all') {
@@ -161,6 +220,13 @@ export function setShapeEnabled3D(source: PhysicsSource, id: string, shape: numb
   delete liveWorld(source).saved
 }
 
+/**
+ * Sets a kinematic body's target for the next spatial step.
+ * @param source - Physics world owner.
+ * @param id - Body identifier.
+ * @param position3D - Next position.
+ * @param rotation3D - Next orientation.
+ */
 export function moveBodyTo3D(source: PhysicsSource, id: string, position3D: Vector3D, rotation3D?: Quaternion) {
   const body = bodyOf(source, id)
   requirePosition(id, body, Rapier.RigidBodyType.KinematicPositionBased)

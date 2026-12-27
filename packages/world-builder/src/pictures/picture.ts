@@ -10,7 +10,11 @@ export function checkPixels({ width, height, pixels }: Picture, channels = 4) {
   if (pixels.length !== width * height * channels) throw new Error('Supply one pixel per texel.')
 }
 
-/** Average whole boxes, counting only the pixels present in a partial edge box. */
+/**
+ * Average whole boxes, counting only the pixels present in a partial edge box.
+ * @param image - Source picture.
+ * @param maximum - Maximum dimension in pixels.
+ */
 export function downscale(image: Picture, maximum = 2048): Picture {
   checkPixels(image)
   const factor = Math.ceil(Math.max(image.width, image.height) / positive.parse(maximum))

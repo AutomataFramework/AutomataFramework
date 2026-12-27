@@ -90,7 +90,11 @@ function changes(file: string, path: ContentPath, before: Json, after: Json): At
   return sameJson(before, after) ? [] : [{ op: 'set', file, path, from: before, to: after }]
 }
 
-/** The least that turns `before` into `after`. Tools that write whole files use it, and so do changes made on disk. */
+/**
+ * The least that turns `before` into `after`. Tools that write whole files use it, and so do changes made on disk.
+ * @param before - Original file collection.
+ * @param after - Desired file collection.
+ */
 export function diffFiles(before: ContentFiles, after: ContentFiles): AtomicOp[] {
   const gone = [...before.keys()].filter((file) => !after.has(file)).toSorted()
   const fresh = [...after.keys()].filter((file) => !before.has(file)).toSorted()

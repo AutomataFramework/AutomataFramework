@@ -1,8 +1,10 @@
 import type { SimulationHost } from '../world/host.ts'
 import { ordered, synchronous } from './system-groups.ts'
 
+/** Names an engine schedule. */
 export type ScheduleName = 'onStart' | 'onTick' | 'onPrepare' | 'onDraw'
 const phases = Object.freeze(['input', 'update', 'game', 'physics', 'late'] as const)
+/** Identifies a phase within a simulation tick. */
 export type TickPhase = (typeof phases)[number]
 type Action<First, Second> = (first: First, second: Second) => void
 type Entry<System, View> = {

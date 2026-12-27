@@ -37,6 +37,10 @@ function predictor(filter: number, left: number, above: number, corner: number) 
 export function readPng(bytes: Uint8Array) {
   return decode(bytes, false)
 }
+/**
+ * Decodes an image into dimensions and RGBA pixels.
+ * @param bytes - Encoded image contents.
+ */
 export function readRgba(bytes: Uint8Array) {
   const { width, height, rgb: pixels } = decode(bytes, true)
   return { width, height, pixels }

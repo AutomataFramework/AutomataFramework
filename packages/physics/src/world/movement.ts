@@ -62,6 +62,7 @@ const movement = z.strictObject({
   cornerNudge: setting(amount.default(0.12), 'Slides past corners by', 'metre'),
 })
 
+/** Validates spatial character movement settings. */
 export const movementSchema3D = z.strictObject({
   format: field(z.literal(1).default(1), { label: 'Format', control: 'hidden' }),
   id: field(z.string().min(1).default('movement'), { label: 'Id' }),
@@ -71,12 +72,19 @@ export const movementSchema3D = z.strictObject({
   movement: movement.prefault({}),
 })
 
+/**
+ * Reads and validates 3D movement settings.
+ * @param data - Movement configuration.
+ */
 export function movement3D(data: unknown) {
   return movementSchema3D.parse(data)
 }
 
+/** Tunes the floating response of a spatial capsule. */
 export type FloatingSettings3D = z.input<typeof floatingSchema3D>
+/** Configures movement for a spatial character. */
 export type MovementSettings3D = z.input<typeof movement>
+/** Tracks a spatial character's body and floating controller state. */
 export type FloatingCapsule3D = {
   id: string
   floating: z.output<typeof floatingSchema3D>

@@ -11,7 +11,14 @@ export async function renderVoice(voice: SoundVoice, sampleRate: number) {
   return context.startRendering()
 }
 
-/** Schedule one sound. A shared start time keeps successive shell cues on the same clock. */
+/**
+ * Schedule one sound. A shared start time keeps successive shell cues on the same clock.
+ * @param context - Audio scheduling context.
+ * @param output - Destination audio node.
+ * @param voice - Voice definition to play.
+ * @param gain - Playback gain.
+ * @param start - Start time in audio context seconds.
+ */
 export function playVoice(
   context: BaseAudioContext,
   output: AudioNode,

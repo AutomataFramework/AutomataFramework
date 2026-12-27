@@ -28,7 +28,9 @@ const mark = z.strictObject({
   vertices: z.int().positive(),
   triangles: z.int().positive(),
 })
+/** Records how an authored figure was produced. */
 export type AuthorRecord = z.infer<typeof mark>
+/** Pairs baked figure bytes with authoring metadata and layer diagnostics. */
 export type AuthoredFigure = {
   bytes: Uint8Array
   record: AuthorRecord
@@ -39,10 +41,19 @@ function shapeBase3D(base: Base | PreparedFigure, body: Appearance['body']) {
   const shaped = sculptBody3D(template, body, readBody3D(template, bytes))
   return { template, shaped, baseSha256 }
 }
+/**
+ * Shapes a base mesh and retains its source digest.
+ * @param base - Base or prepared figure.
+ * @param body - Body proportions to apply.
+ */
 export function shapeBody(base: Base | PreparedFigure, body: Appearance['body']) {
   const { shaped, baseSha256 } = shapeBase3D(base, body)
   return { ...shaped, baseSha256 }
 }
+/**
+ * Extracts the authoring record embedded in a figure.
+ * @param figure - Authored figure or its GLB bytes.
+ */
 export function authorRecord(figure: AuthoredFigure | Uint8Array): AuthorRecord {
   const data = Buffer.from(figure instanceof Uint8Array ? figure : figure.bytes)
   if (data.toString('ascii', 0, 4) !== 'glTF' || data.readUInt32LE(4) !== 2 || data.readUInt32LE(8) !== data.length)
@@ -50,6 +61,12 @@ export function authorRecord(figure: AuthoredFigure | Uint8Array): AuthorRecord 
   return mark.parse(JSON.parse(data.toString('utf8', 20, 20 + data.readUInt32LE(12))).asset.extras.automataAuthor)
 }
 
+/**
+ * Bakes an appearance recipe into a figure.
+ * @param base - Base model or prepared figure.
+ * @param appearance - Appearance file to apply.
+ * @param directory - Directory for referenced resources.
+ */
 export function authorFigure(
   base: Base | PreparedFigure,
   appearance: AppearanceFile,

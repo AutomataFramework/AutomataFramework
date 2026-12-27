@@ -14,12 +14,18 @@ function capabilities(index: number) {
     gpuMilliseconds: 11,
   }
 }
+/** Lists the quality settings for modern rendering tiers. */
 export const modernTiers = {
   low: capabilities(0),
   medium: capabilities(1),
   high: capabilities(2),
   ultra: capabilities(3),
 } satisfies Record<ModernTier, unknown>
+/**
+ * Chooses a modern tier for the requested quality and backend.
+ * @param quality - Requested quality.
+ * @param webgpu - Whether WebGPU is available.
+ */
 export function modernTier(quality: 1 | 2 | 3, webgpu: boolean) {
   return webgpu ? (['low', 'medium', 'high'] as const)[quality - 1]! : 'low'
 }

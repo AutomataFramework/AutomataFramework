@@ -14,5 +14,7 @@ const schema = zod.strictObject({
   collider: region.optional(),
   sockets: zod.array(socket).superRefine(uniqueIds).optional(),
 })
+/** Describes a reusable 3D prop resource. */
 export type PropFile = zod.infer<typeof schema>
+/** Validates prop content. */
 export const prop = kind({ name: 'prop3D', format: 1, path: 'content/{id}.json', schema })

@@ -7,6 +7,10 @@ type Rows = [Node<'vec4'>, Node<'vec4'>, Node<'vec4'>, Node<'vec4'>, Node<'vec4'
  * four numbers: exposure, brilliance, contrast, highlights | shadows, whites, blacks, temperature | tint, vibrance,
  * saturation, lift | 1 / gamma, gain, vignette, grain | curve, time, sharpness, 0. The curve is 1 for AgX, 0 for ACES
  * and below 0 for none.
+ * @param film - Display transform settings.
+ * @param light - Linear light input.
+ * @param uv - Texture coordinates.
+ * @param deband - Whether to reduce visible colour bands.
  */
 export const tone = (film: UniformArrayNode<'vec4'>, light: Node<'vec3'>, uv: Node<'vec2'>, deband = false) =>
   Fn(() => {

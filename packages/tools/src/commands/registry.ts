@@ -26,6 +26,11 @@ const help = (commands: Command[], c?: Command): string =>
       ].join('\n')
     : ['What would you like to do?', ...commands.map((one) => `  ${one.name}: ${one.summary}`)].join('\n')
 
+/**
+ * Runs the command line with the supplied input and output services.
+ * @param args - Command name and arguments.
+ * @param io - Command environment and output.
+ */
 export async function main(args: string[], io: Io): Promise<number> {
   const [group = '', verb] = args
   if (group === 'dev') return (await import('../dev/command.ts')).dev(args.slice(1), io)

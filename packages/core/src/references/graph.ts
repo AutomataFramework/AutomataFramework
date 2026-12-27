@@ -80,6 +80,12 @@ export function isReferenceTarget(node: ReferenceNode, path?: ContentPath) {
   return node.kind !== 'sound' || (soundDefinitionPath(path) ? node.path[0] !== 'assets' : node.path[0] === 'assets')
 }
 
+/**
+ * Builds a graph of references across content and code.
+ * @param files - Project files to scan.
+ * @param kinds - Available content definitions.
+ * @param sourceFiles - Source files to scan for mentions.
+ */
 export function referenceGraph(
   files: ContentFiles,
   kinds: ReadonlyMap<string, ContentKind>,
@@ -130,6 +136,11 @@ export function referenceGraph(
   return { format: 1, nodes, edges, code: mentions(sourceFiles, ids) }
 }
 
+/**
+ * Combines files and their reference graph for project queries.
+ * @param files - Project file collection.
+ * @param graph - Links between resources.
+ */
 export function viewOf(files: ContentFiles, graph: ReferenceGraph): ProjectView {
   const targets = targetNodes(files, graph.nodes)
   return {

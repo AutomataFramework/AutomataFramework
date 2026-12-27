@@ -3,7 +3,11 @@ import { createRooms } from './logic.ts'
 import { type RoomListener, type RoomPort, serverMessage } from './protocol.ts'
 
 const channelName = 'automata-rooms'
-/** Run once in the demo's host tab. Each player, including the host, opens a separate port. */
+/**
+ * Run once in the demo's host tab. Each player, including the host, opens a separate port.
+ * @param name - Browser channel name.
+ * @param clock - Clock for the room host.
+ */
 export function hostSameBrowser(name?: string): () => void
 export function hostSameBrowser(clock: Clock): Host
 export function hostSameBrowser(name: string | Clock = channelName) {
@@ -46,6 +50,11 @@ export function hostSameBrowser(name: string | Clock = channelName) {
   }
 }
 
+/**
+ * Connects a room listener to a local host or browser channel.
+ * @param listener - Receives messages and closure notifications.
+ * @param name - Channel name or local host.
+ */
 export function sameBrowser(listener: RoomListener, name: string | Host = channelName): RoomPort {
   if (typeof name !== 'string') return localPort(listener, name)
   const channel = new BroadcastChannel(name)

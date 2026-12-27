@@ -20,7 +20,10 @@ export function sidecarPath(picturePath: string): string {
   return picturePath.replace(/\.png$/i, '') + '.art.json'
 }
 
-/** What is missing or wrong in a sidecar, one sentence each; empty when it is complete. */
+/**
+ * What is missing or wrong in a sidecar, one sentence each; empty when it is complete.
+ * @param value - Sidecar metadata to check.
+ */
 export function sidecarProblems(value: unknown): string[] {
   if (typeof value !== 'object' || value === null) return ['The sidecar is not an object.']
   const v = value as Record<string, unknown>

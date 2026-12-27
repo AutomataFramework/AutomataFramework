@@ -7,7 +7,10 @@ import { type ContentKind, kind } from '../kinds/kind.ts'
 import { type Shape, sayAll } from '../kinds/say.ts'
 import { fieldKey, fieldMetaSchema, layersOf } from '../fields/field.ts'
 
-/** A checker made from a JSON Schema, for a package that writes its kinds without Zod. */
+/**
+ * A checker made from a JSON Schema, for a package that writes its kinds without Zod.
+ * @param shape - JSON schema description.
+ */
 export function schemaFromJson<Value>(shape: object): ZodType<Value> {
   return z.fromJSONSchema(shape as never) as ZodType<Value>
 }

@@ -118,6 +118,7 @@ export async function makeLink(
   return 0
 }
 
+/** Defines the command for publishing a playable game link. */
 export const link = {
   summary: 'Put the game on a link anyone can open.',
   input: z.object({}),

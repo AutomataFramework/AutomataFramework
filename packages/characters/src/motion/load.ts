@@ -19,6 +19,11 @@ const appearanceFile = z.looseObject({
 const outfitFile = z.object({ kind: z.literal('outfit3D'), garments })
 const hairFile = style.extend({ kind: z.literal('hair3D'), uid: z.string().optional(), format: z.int() })
 
+/** Load a character and its motion assets as one bundle.
+ * @param assets - Game asset server.
+ * @param id - Character id.
+ * @example `loadCharacter(assets, 'guide')`
+ */
 export function loadCharacter(assets: AssetServer, id: string) {
   return loadAssetBundle(assets, id, async (read) => {
     const ids = character.parse((await read([id]))[id])

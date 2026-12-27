@@ -14,6 +14,11 @@ import {
 
 export type { CompiledSectors }
 const kinds = { sectors3D: { check: sectorsSchema, own: false, shape: undefined } }
+/**
+ * Checks sector source text and compiles the layout.
+ * @param text - JSON source.
+ * @param entry - Manifest entry for diagnostics.
+ */
 export function checkSectors(text: string, entry: Entry): Result<CompiledSectors> {
   const parsed = parseJson(text)
   const checked = checkFile(text, entry, kinds)
@@ -107,6 +112,10 @@ export function checkSectors(text: string, entry: Entry): Result<CompiledSectors
   checkNavigationLinks3D(value, issue)
   return problems.length ? { ok: false, problems } : { ok: true, value }
 }
+/**
+ * Compiles and validates a sector plan.
+ * @param plan - Sector definitions and connections.
+ */
 export function compileSectors(plan: SectorsPlan) {
   return checkSectors(JSON.stringify(plan), { id: plan.id, kind: 'sectors3D', path: plan.id + '.json' })
 }

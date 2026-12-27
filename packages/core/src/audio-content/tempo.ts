@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { field } from '../fields/field.ts'
 import { recordId, uniqueIds } from '../fields/shapes.ts'
 
+/** Validates musical timing settings. */
 export const musicTempo = z.strictObject({
   beatsPerMinute: field(z.number().positive(), { label: 'Tempo', unitless: 'Beats per minute' }),
   beatsPerBar: field(z.int().positive(), { label: 'Beats per bar', unitless: 'Number of beats in each bar' }),
@@ -14,10 +15,20 @@ const transition = z.strictObject({
   fadeBeats: field(z.number().nonnegative().optional(), { label: 'Crossfade', unitless: 'Length in beats' }),
   stinger: field(z.string().min(1).optional(), { label: 'Stinger', reference: 'sound' }),
 })
+/** Sets the beats per minute and beats per bar for a track. */
 export type MusicTempo = z.infer<typeof musicTempo>
+/** Specifies how playback changes between clips. */
 export type MusicTransition = z.infer<typeof transition>
+/** Validates music transition rules. */
 export const musicTransitions = z.array(transition).superRefine(uniqueIds)
 
+/**
+ * Reports invalid clip references and transition timing.
+ * @param clips - Available clip IDs.
+ * @param rows - Transition rules to check.
+ * @param tempo - Track timing if specified.
+ * @param context - Receives validation issues.
+ */
 export function checkTransitions(
   clips: readonly { id: string }[],
   rows: readonly MusicTransition[],

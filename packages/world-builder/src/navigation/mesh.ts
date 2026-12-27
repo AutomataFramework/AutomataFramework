@@ -6,6 +6,7 @@ import { standingHeight } from '../plan-compile/compile.ts'
 import { wallCorners } from '../surfaces/spans.ts'
 import { coordinates, walkableGround3D } from '../plan-compile/ground.ts'
 
+/** Stores a built navigation mesh. */
 export type NavigationMeshFile = { format: 1; mesh: NavMesh }
 
 export function bakeNavigationMesh3D(plan: CompiledSectors): NavigationMeshFile {
@@ -58,6 +59,12 @@ export function bakeNavigationMesh3D(plan: CompiledSectors): NavigationMeshFile 
   return { format: 1, mesh: navMesh }
 }
 
+/**
+ * Finds a path between two positions on a navigation mesh.
+ * @param file - Navigation mesh.
+ * @param from3D - Starting world position.
+ * @param to3D - Destination world position.
+ */
 export function navigationPath(file: NavigationMeshFile, from3D: Vec3, to3D: Vec3) {
   if (file.format !== 1) throw Error('Unsupported navigation mesh format.')
   const { flags, path, success } = findPath(file.mesh, from3D, to3D, [0.5, 0.5, 0.5], DEFAULT_QUERY_FILTER)

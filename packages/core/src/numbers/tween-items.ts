@@ -1,9 +1,11 @@
 import { type EaseName, tween } from './eases.ts'
 import { clamp } from './numbers.ts'
 
+/** Identifies the value animated by a tween. */
 export type TweenTarget =
   /** A path from the game's shared things, such as `['yard', 'player', 'x']`. */
   { game: readonly string[] } | { entity: number; trait: string; field: string }
+/** Describes one interpolated change. */
 export type TweenItem = {
   id: string
   target: TweenTarget
@@ -16,6 +18,7 @@ export type TweenItem = {
   /** `times` more plays after the first. With `mirror`, every second play runs backwards. */
   repeat?: { times: number; mirror: boolean }
 }
+/** Schedules tweens and markers relative to a timeline start. */
 export type TimelineItem = {
   id: string
   start: number
@@ -23,6 +26,7 @@ export type TimelineItem = {
   tracks: readonly { at: number; tween: Omit<TweenItem, 'id' | 'start'> }[]
   markers: readonly { at: number; name: string }[]
 }
+/** Stores progress through active tweens. */
 export type TweenState = { next: number; tweens: TweenItem[]; timelines: TimelineItem[] }
 
 type Moving = Omit<TweenItem, 'id'>

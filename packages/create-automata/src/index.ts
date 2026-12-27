@@ -1,7 +1,10 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 
-/** A folder name made into a game id: small letters, numbers and dashes. */
+/**
+ * A folder name made into a game id: small letters, numbers and dashes.
+ * @param folder - Destination directory for the game.
+ */
 export const gameId = (folder: string): string =>
   basename(folder)
     .toLowerCase()
@@ -13,7 +16,12 @@ const title = (id: string): string => id.replace(/-/g, ' ').replace(/^./, (c) =>
 // Names npm would drop or treat as its own, so the template keeps them under another name.
 const renames: Record<string, string> = { gitignore: '.gitignore', 'workflow-pages.yml': '.github/workflows/pages.yml' }
 
-/** Makes the game in `folder` from the template. Every game's packages are the same version as this one. Throws a plain sentence. */
+/**
+ * Makes the game in `folder` from the template. Every game's packages are the same version as this one. Throws a plain sentence.
+ * @param folder - Destination directory.
+ * @param template - Starter directory to copy.
+ * @param version - Framework version to use.
+ */
 export function create(folder: string, template: string, version: string): string {
   const id = gameId(folder)
   if (!id) throw new Error('I need a name that starts with a letter, like my-game.')

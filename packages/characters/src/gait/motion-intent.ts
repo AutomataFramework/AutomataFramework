@@ -1,9 +1,14 @@
 import { type Quaternion, smoothStep, clamp, secondsFromTicks, trait, type Vector3D } from '@automataframework/core'
 
+/** Names a gesture or movement an actor can perform. */
 export type MotionAction = 'wave' | 'reach' | 'point' | 'guard' | 'recoil' | 'balance' | 'fall' | 'recover'
+/** Returns ground height at a world position or null when no surface is found. */
 export type GroundQuery = (point: Vector3D) => number | null
+/** Identifies a finger for hand posing. */
 export type Finger = 'thumb' | 'index' | 'middle' | 'ring' | 'pinky'
+/** Pairs numeric controls for the left and right sides. */
 export type Sides = { left: number; right: number }
+/** Specifies how a character should pose a hand. */
 export type HandIntent = {
   strength?: number
   target3D?: Vector3D
@@ -14,6 +19,7 @@ export type HandIntent = {
   /** From -1 together to 1 fanned. */
   spread?: number
 }
+/** Specifies the desired facial expression. */
 export type FaceIntent = {
   blinkSeed?: number
   jawDrop?: number
@@ -29,6 +35,7 @@ export type FaceIntent = {
   /** Share of gaze taken by the eyes, from 0 (default) to 1. */
   eyeLead?: number
 }
+/** Combines travel, posture and gesture inputs for an actor. */
 export type MotionIntent = {
   position3D: Vector3D
   facing3D: Vector3D
@@ -51,6 +58,7 @@ export type MotionIntent = {
   action?: { kind: MotionAction; progress: number }
 }
 const restFace = () => ({ blink: 0, brows: 0, mouth: 0, gaze: { x: 0, y: 0 } })
+/** Creates an actor's resting motion intent. */
 export function restIntent(): MotionIntent {
   return {
     position3D: { x: 0, y: 0, z: 0 },
@@ -72,6 +80,7 @@ export function restIntent(): MotionIntent {
 function foot() {
   return { down: false, plant3D: { x: 0, y: 0, z: 0 } }
 }
+/** Creates initial foot placement state. */
 export function restFeet() {
   const face = {
     ...restFace(),
@@ -83,14 +92,28 @@ export function restFeet() {
   }
   return { tick: 0, restPhase: null as number | null, left: foot(), right: foot(), face }
 }
+/** Retains foot placement and expression state across poses. */
 export type MotionFeet = ReturnType<typeof restFeet>
+/**
+ * Adds motion intent and foot state to an entity.
+ * @param params - Initial field overrides for this trait.
+ */
 export const motion = trait('motion3D', () => ({ intent: restIntent(), feet: restFeet() }))
 
+/**
+ * Clamps a blend fraction and smooths its endpoints.
+ * @param value - Fraction to ease.
+ */
 export function smoothMotion(value: number) {
   const amount = clamp(value)
   return smoothStep(amount)
 }
 
+/**
+ * Estimates stride length and running weight from body scale and speed.
+ * @param speed - Travel speed.
+ * @param legLength - Leg length in metres.
+ */
 export function stride(speed: number, legLength: number) {
   const height = legLength * 2.1
   const run = smoothMotion((speed / height - 0.91) / 0.72)
@@ -98,7 +121,12 @@ export function stride(speed: number, legLength: number) {
   return { run, weight, length: speed ? legLength * (0.72 + 0.62 * weight + 0.52 * run) : 0 }
 }
 
-/** Advance once per fixed tick, starting at the actor's spawn position. */
+/**
+ * Advance once per fixed tick, starting at the actor's spawn position.
+ * @param intent - Motion state to advance.
+ * @param position - Actor's current world position.
+ * @param legLength - Leg length in metres.
+ */
 export function advanceMotion(intent: MotionIntent, position: Vector3D, legLength = 0.81) {
   if (!(legLength > 0) || !Number.isFinite(legLength)) throw Error('Use a positive leg length in metres.')
   const x = position.x - intent.position3D.x,
@@ -113,6 +141,12 @@ export function advanceMotion(intent: MotionIntent, position: Vector3D, legLengt
   intent.phase += distance / step.length
 }
 
+/**
+ * Updates airborne motion from ground contact and vertical speed.
+ * @param intent - Actor motion to update.
+ * @param grounded - Whether the actor has ground contact.
+ * @param velocityY - Vertical velocity.
+ */
 export function jumpMotion(intent: MotionIntent, grounded: boolean, velocityY: number) {
   const previous = intent.jump
   if (!previous && grounded) return

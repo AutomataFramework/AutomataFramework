@@ -43,6 +43,7 @@ function unique(check: z.RefinementCtx, path: (string | number)[], ids: string[]
   }
 }
 
+/** Validates a shop's trading rules. */
 export const shopSchema = z
   .strictObject({
     ...envelope('shop', 2, name),
@@ -63,6 +64,7 @@ export const shopSchema = z
       )
   })
 
+/** Validates crafting recipes. */
 export const recipesSchema = z
   .strictObject({
     ...envelope('recipes', 2, name),
@@ -94,6 +96,7 @@ export const recipesSchema = z
       )
   })
 
+/** Registers shop content. */
 export const shopKind = kind({
   name: 'shop',
   format: 2,
@@ -102,6 +105,7 @@ export const shopKind = kind({
   upgrades: { 1: changeFields({ when: nameConditions, sells: withIds('sale'), buys: withIds('purchase') }) },
 })
 const nameParts = changeFields({ from: withIds('part') })
+/** Registers crafting recipe collections. */
 export const recipesKind = kind({
   name: 'recipes',
   format: 2,
@@ -112,8 +116,14 @@ export const recipesKind = kind({
 
 /** A shop as code may write it, with or without the ids of its rows. */
 export type ShopFile = z.input<typeof shopSchema>
+/** Lists crafting recipes and their ingredients. */
 export type RecipesFile = z.input<typeof recipesSchema>
 
+/**
+ * Checks shops or recipes for invalid item references.
+ * @param file - Shop or recipe collection.
+ * @param items - Item definitions.
+ */
 export function tradeProblems(file: ShopFile | RecipesFile, items?: ItemsFile): FileIssue[] {
   const problems = fileIssues(file.kind === 'shop' ? shopKind : recipesKind, file)
   if (problems.length) return problems

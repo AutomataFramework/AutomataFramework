@@ -1,11 +1,16 @@
 import type { ResourceUID } from '../fields/uid.ts'
 
+/** Names the storage format of a texture. */
 export type TextureFormat =
   'rgba8unorm' | 'rgba16float' | 'rg16float' | 'rgba32float' | 'depth24plus' | 'depth32float' | 'depth24plus-stencil8'
+/** Specifies the value type of a shared shader input. */
 export type GlobalUniformType = 'f32' | 'vec2' | 'vec3' | 'vec4'
+/** Selects a comparison for the stencil buffer. */
 export type StencilCompare =
   'always' | 'never' | 'equal' | 'notEqual' | 'less' | 'lessEqual' | 'greater' | 'greaterEqual'
+/** Selects an operation on a stencil value. */
 export type StencilChange = 'keep' | 'zero' | 'replace' | 'invert' | 'increment' | 'decrement'
+/** Controls stencil comparisons, masks and updates. */
 export type StencilTest = {
   readonly reference: number
   readonly compare?: StencilCompare | undefined
@@ -15,6 +20,7 @@ export type StencilTest = {
   readonly readMask?: number | undefined
   readonly writeMask?: number | undefined
 }
+/** Describes the shader variant selected for a draw. */
 export type ShaderChoice = {
   readonly features?: readonly string[]
   readonly parameters?: Readonly<Record<string, number | boolean>>
@@ -40,6 +46,7 @@ export type PipelineEntry = {
   readonly targets: readonly TextureFormat[]
   readonly geometry: GeometryKind
 }
+/** Names the geometry layout expected by a shader. */
 export type GeometryKind = 'screen' | 'sprite2D' | 'card' | 'mesh' | 'skinned' | 'splat' | 'skinnedSplat' | 'instances'
 
 /** Optional startup hints for the renderer. */

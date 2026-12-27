@@ -1,3 +1,4 @@
+/** Describes an adjustable colour grading control. */
 export type GradeControl =
   | 'exposure'
   | 'brilliance'
@@ -16,4 +17,5 @@ export type GradeControl =
   | 'vignette'
   | 'grain'
   | 'sharpness'
+/** Configures colour correction and tone mapping. */
 export type GradeSettings = Readonly<Partial<Record<GradeControl, number>>> & { readonly deband?: boolean }

@@ -5,6 +5,7 @@ import type { Model } from '../models/model.ts'
 import { multiply, transform as sceneTransform, type Matrix4 } from '../geometry/matrix.ts'
 import { nodeMatrix3D, decompose3D, type Rig } from './rig.ts'
 
+/** Animates one channel of a bound joint. */
 export type ClipTrack = {
   joint: number
   path: 'position3D' | 'rotation3D' | 'scale3D'
@@ -12,6 +13,7 @@ export type ClipTrack = {
   values: Float32Array
   step: boolean
 }
+/** Groups animation tracks bound to a rig. */
 export type Clip3D = { name: string; seconds: number; loop: boolean; tracks: readonly ClipTrack[] }
 
 function foldedKeys(path: ClipTrack['path'], values: Float32Array, matrix: Matrix4) {
@@ -44,6 +46,14 @@ function foldedKeys(path: ClipTrack['path'], values: Float32Array, matrix: Matri
 }
 
 const paths = { translation: 'position3D', rotation: 'rotation3D', scale: 'scale3D' } as const
+/**
+ * Resolves imported animation channels to rig joints.
+ * @param raw - Imported animation.
+ * @param rig - Destination skeleton.
+ * @param model - Model containing source nodes.
+ * @param file - Source path for diagnostics.
+ * @param names - Bone naming convention.
+ */
 export function bindClip(
   raw: RawClip,
   rig: Rig,

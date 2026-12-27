@@ -21,14 +21,7 @@ import type { Pair, Row, Rows, Scalar, Triple } from '../shared/records.ts'
 import { figureRows } from '../shared/layout.ts'
 import { splatSettings } from '../shared/slots.ts'
 import { filteredRadius, keepSplat } from './footprint.ts'
-import {
-  splatClamp,
-  splatExtent,
-  splatFootprintCap,
-  splatNearCull,
-  splatReach,
-  splatSolidOpacity,
-} from './constants.ts'
+import { splatClamp, splatExtent, splatFootprintCap, splatNearCull, splatReach } from './constants.ts'
 export const splatDepthRadius = (a: Row, b: Row, c: Row) => length(vec3(a.w, b.w, c.w)).mul(splatExtent)
 export const splatNearFade = (centre: Row, depthRadius: Scalar, near: Scalar, orthographic: boolean) =>
   orthographic ? float(1) : centre.w.sub(near.max(splatNearCull)).div(depthRadius.max(1e-6)).clamp()
@@ -105,13 +98,14 @@ export function splatVertex(
   source: Rows | { axes: Node<'mat3'>; settings: Row },
   orthographic: boolean,
   depthOnly = false,
+  point?: ReturnType<typeof import('../shared/splat-rows.ts').indexedSplat>,
 ) {
   const ratio = typeof source === 'function' ? source(figureRows.surface.index).w : undefined
   const { axes, settings } =
-    typeof source === 'function' ? { axes: splatAxes(), settings: splatSettings(source) } : source
+    typeof source === 'function' ? { axes: point?.axes ?? splatAxes(), settings: splatSettings(source) } : source
   const local = varying(attribute<'vec3'>('position', 'vec3').xy)
   const axis = varyingProperty('vec3', 'axis')
-  const filter = varyingProperty('vec3', 'splatFilter')
+  const filter = varyingProperty('vec2', 'splatFilter')
   const project = (direction: Triple) => transform.mul(vec4(direction, 0)).toVar()
   const position = Fn(() => {
     const middle = centre.toVar()
@@ -125,8 +119,8 @@ export function splatVertex(
     const visible = splatInView(middle, fade)
     const result = vec4(2, 2, 2, 1).toVar()
     axis.assign(vec3(0))
-    filter.assign(vec3(0))
-    If(ratio ? visible.and(keepSplat(instanceIndex, ratio)) : visible, () => {
+    filter.assign(vec2(0))
+    If(ratio ? visible.and(keepSplat(point?.order ?? instanceIndex, ratio)) : visible, () => {
       const first = splatSlope(a, middle).toVar(),
         second = splatSlope(b, middle).toVar(),
         third = splatSlope(c, middle).toVar()
@@ -136,9 +130,7 @@ export function splatVertex(
       const offset = vec2(ellipse.x.mul(local.x), ellipse.y.mul(local.x).add(ellipse.z.mul(local.y)))
       result.assign(middle.add(vec4(offset, 0, 0)))
       axis.assign(splatNormal(directions, [second, third], normals))
-      // Classify before interpolation, which can move 0.9 to either side of the threshold.
-      const solid = attribute<'vec4'>('tint', 'vec4').a.greaterThanEqual(splatSolidOpacity)
-      filter.assign(vec3(fade, ellipse.w, solid.select(1, 0)))
+      filter.assign(vec2(fade, ellipse.w))
     })
     return result
   })()

@@ -6,7 +6,13 @@
 
 - Web and itch exports include the licence notices for the clips they ship. The credits screen shows the authors after the game's own credits. `automata check` reports incomplete CC-BY-4.0 credits.
 
-<!-- Public API: 029b0875ca1ad7a0bac3c27db5af81697e4860df9337585d45841aa6eb3b9041 -->
+<!-- Public API: 8c99ca8deceda72f33e65ccb817388b4ddaeba2f9a128137eafb63618f5a8477 -->
+
+### M4A.0i - Solid and translucent splats
+
+- Set `passes.translucentSplats` to limit the number of splats sorted per frame. A zero budget uses ordered coverage. Read `splatSorts` and `splatOrderBytes` on the first 3D trace row to check how often a view updates its order.
+
+<!-- Public API: fbddc2104333fb0cd4d3a976a107b9c9f284370b0e998f3327697e6898176ff3 -->
 
 ### M4A.1v - Fit a BVH capture to a figure
 

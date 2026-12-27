@@ -1,3 +1,4 @@
+import { splatRadius, translucent } from '../../figure-draw/splats/split.ts'
 import { spriteBatch } from '../../sprites/batch.ts'
 import { modernSprite } from '../../shaders/modern/figures/sprite.ts'
 import { splatPixel } from '../../shaders/splat/constants.ts'
@@ -54,7 +55,8 @@ export function figures3D(settings: ModernSettings, bindProbes = settings.bindPr
       ? splatLod3D(pixels, geometry.vertices.length / 16, settings.splatLod, bakedRegions)
       : { keepRatio: 1, scale: 1 }
     const near = batch.uniforms[figureRows.surface.w]!
-    data.set([bakedRegions ? -scale : scale, splatPixel(width), splatPixel(height), near], figureOffset.splatSettings)
+    const radius = splat ? scale * splatRadius(batch) : scale
+    data.set([bakedRegions ? -radius : radius, splatPixel(width), splatPixel(height), near], figureOffset.splatSettings)
     if (splat) data[figureRows.surface.w] = keepRatio
     const cloth = isFigureBatch(batch) ? settings.cloth?.(batch) : undefined
     return {
@@ -66,7 +68,7 @@ export function figures3D(settings: ModernSettings, bindProbes = settings.bindPr
       data,
       image: albedo(batch.picture ?? settings.modelTextures?.[data[figureOffset.owner]!] ?? geometry.texture),
       cloth,
-      blend: opacity < 1,
+      blend: !!translucent.get(batch)?.order || opacity < 1,
     }
   }
 }

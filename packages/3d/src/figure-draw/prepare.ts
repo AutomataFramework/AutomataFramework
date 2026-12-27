@@ -1,3 +1,4 @@
+import { splitSplats } from './splats/split.ts'
 import { regionBytes3D } from '../draw/figure.ts'
 import { allLayers, figureLayer3D } from '../draw/layers.ts'
 import type { SimulationHost } from '@automataframework/core'
@@ -46,7 +47,7 @@ export function liveFigures3D(own: SimulationHost, backend: BatchStore3D, draws:
           geometry.live?.release?.()
           backend.account(-bytes - (geometry.regions?.length ?? 0))
         })
-        parts.push(geometry)
+        parts.push(mesh ? geometry : splitSplats(geometry))
         if (part.regions) regions(index, part.regions)
         delete part.regions
       }
@@ -63,6 +64,7 @@ export function liveFigures3D(own: SimulationHost, backend: BatchStore3D, draws:
       upload(index) {
         const geometry = parts[index]!
         geometry.vertices = pack[index]!()
+        if (geometry.program?.pass === 'splat') splitSplats(geometry)
         geometry.live!.dirty = true
       },
     }

@@ -2,8 +2,14 @@
 name: find-an-example
 description: Use when looking for a small working game that shows how to add one feature.
 ---
+<!-- Generated from skills/ by scripts/sync-skills.ts. -->
 
 # Find an example
+
+Use `npm run create` (`create_content`) to add content and `npm run delete` (`delete_content`) to remove it.
+Change fields with `npm run edit` (`edit_content`), ids and references with `npm run rename` (`rename_content`).
+Run actions via `npm run press` (`press_action`). `npm run new` (`scaffold_code`) starts files. Edit TypeScript.
+Hand-edit JSON only where commands fall short. Read Nano Stores game state with `simulation.shared(score).get().coins`.
 
 In [the public examples][1], look under examples
 for the name below. For instance, `core/say-hello` is in examples/core/say-hello.

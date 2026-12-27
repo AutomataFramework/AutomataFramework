@@ -2,8 +2,14 @@
 name: direct-a-performance
 description: Use when scripting motion, a two-actor scene, an ensemble or speech.
 ---
+<!-- Generated from skills/ by scripts/sync-skills.ts. -->
 
 # Direct a performance
+
+Use `npm run create` (`create_content`) to add content and `npm run delete` (`delete_content`) to remove it.
+Change fields with `npm run edit` (`edit_content`), ids and references with `npm run rename` (`rename_content`).
+Run actions via `npm run press` (`press_action`). `npm run new` (`scaffold_code`) starts files. Edit TypeScript.
+Hand-edit JSON only where commands fall short. Read Nano Stores game state with `simulation.shared(score).get().coins`.
 
 Generate camera-aligned key-pose reference sheets first. Use a side three-quarter view for idle, walk contact,
 passing, run drive, jump apex and landing. Use a front three-quarter view for wave beats, reach and handoff.
@@ -12,14 +18,12 @@ with the appearance id to sample joint positions every 30 ticks through a two-se
 
 ## Move one actor
 
-Use `scene` from @automataframework/3d/scene and `cast` from @automataframework/characters. Spawn once.
-
+Import @automataframework/3d/scene as `scene` and @automataframework/characters as `cast`. Spawn once.
 ```ts
 const actor = scene.spawnFigure(world, 'keeper-figure')
 actor.add(cast.motion)
 const intent = actor.get(cast.motion)!.intent
 ```
-
 Start `position3D` at the feet in world metres. Set `facing3D`. Each tick call
 `cast.advanceMotion(intent, nextPosition, legLength)` with a new position and hip-to-ankle length in metres.
 It updates travel, speed and stride phase from horizontal displacement. Use `capsuleFeet` from
@@ -41,11 +45,9 @@ Both take pairs like `{ left: 1, right: 0 }` and default to `blink` and `brows`.
 
 Query ground under each foot and toe, excluding the actor's collider. Return floor height in metres or
 `null` over gaps. Use `() => 0` only on flat ground. Step once per tick after setting intent.
-
 ```ts
 scene.stepFigures(world, (entity, figure) => [cast.proceduralLayer(entity, figure, ground)])
 ```
-
 Save `motion3D` with the world. Draw the solved `pose` with `drawFigure` from @automataframework/3d.
 
 ## Pass a parcel
@@ -59,7 +61,6 @@ Step once more and check that the parcel follows the receiver.
 
 Pass `troupe(script)` an array of `ActorScript` in spawn order. Each actor needs `waypoints`, `actions`
 and `speech`. Use empty lists for no actions or speech. The troupe assigns blink seeds in cast order.
-
 ```json
 {
   "waypoints": [{ "tick": 0, "position3D": { "x": 0, "y": 0, "z": 0 } }],
@@ -67,7 +68,6 @@ and `speech`. Use empty lists for no actions or speech. The troupe assigns blink
   "speech": [{ "tick": 18, "mouth": 0.8 }, { "tick": 24, "mouth": 0 }]
 }
 ```
-
 Start at tick 0. Increase waypoint ticks by whole numbers. Repeat a position to wait. Add `facing3D` to turn.
 The first active action wins. Pose tick zero, then call `stepTroupe(troupe)` and `poseCast(world, troupe, ground)`.
 For solo speech use `speech(cues, tick)` for mouth or `viseme(cues, tick)` for mouth, jawDrop and round.

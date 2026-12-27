@@ -2,8 +2,14 @@
 name: prepare-a-prop
 description: Use when bringing a .glb model from any outside source into a 3D scene.
 ---
+<!-- Generated from skills/ by scripts/sync-skills.ts. -->
 
 # Prepare a prop
+
+Use `npm run create` (`create_content`) to add content and `npm run delete` (`delete_content`) to remove it.
+Change fields with `npm run edit` (`edit_content`), ids and references with `npm run rename` (`rename_content`).
+Run actions via `npm run press` (`press_action`). `npm run new` (`scaffold_code`) starts files. Edit TypeScript.
+Hand-edit JSON only where commands fall short. Read Nano Stores game state with `simulation.shared(score).get().coins`.
 
 With the build pack installed, run `automata asset brief prop crate --subject "wooden crate" --longest 0.8`.
 Use your own class, id, subject and longest side in metres. Give the maker the brief in intake/briefs/.

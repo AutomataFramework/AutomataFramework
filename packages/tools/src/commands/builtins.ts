@@ -2,6 +2,7 @@ import { exportGame } from '../targets/command.ts'
 import { bake } from '../export/bake.ts'
 import type { Problem, Result } from '@automataframework/core'
 import type { z } from 'zod'
+import { docs } from './docs.ts'
 import { check } from './check.ts'
 import { rename } from '../project/references.ts'
 import { content } from '../export/content.ts'
@@ -43,6 +44,7 @@ const builtins: Command[] = [
   builtin({ name: 'rename', tool: 'rename_content', ...rename }),
   builtin({ name: 'smooth', tool: 'check_smoothness', ...smooth }),
   builtin({ name: 'export', tool: 'export_game', ...exportGame }),
+  builtin({ name: 'docs', tool: 'search_docs', ...docs }),
   builtin({ name: 'link', tool: 'make_link', ...link }),
 ]
 

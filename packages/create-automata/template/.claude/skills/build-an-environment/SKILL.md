@@ -2,10 +2,16 @@
 name: build-an-environment
 description: Use when making or changing a 3D scene with rooms, paths or outdoor spaces.
 ---
+<!-- Generated from skills/ by scripts/sync-skills.ts. -->
 
 # Build an environment
 
-With the build pack installed, make one `sectors3D` plan in `public/content/`.
+Use `npm run create` (`create_content`) to add content and `npm run delete` (`delete_content`) to remove it.
+Change fields with `npm run edit` (`edit_content`), ids and references with `npm run rename` (`rename_content`).
+Run actions via `npm run press` (`press_action`). `npm run new` (`scaffold_code`) starts files. Edit TypeScript.
+Hand-edit JSON only where commands fall short. Read Nano Stores game state with `simulation.shared(score).get().coins`.
+
+With @automataframework/world-builder installed, create a plan of kind `sectors3D` in `public/content/`.
 List its id, kind and path in the content list in `public/automata.json`.
 Use format 1 and a fixed seed. Measure in metres with y up and draw the plan in `[x, z]`.
 

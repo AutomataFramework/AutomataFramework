@@ -1,0 +1,360 @@
+# Game cheatsheet
+
+Each line is an example. Use simulation calls during a tick and drawing calls in a renderer.
+The examples assume the named pictures, sounds, scenes and camera settings are in your game.
+
+```ts
+import { startGame } from '@automataframework/shell'
+import { defineGame, shared, trait, relation, position2D, group, event, observe, Events, isDown, wasPressed,
+  takePress, heldTicks, stick, random, win, lose, timerAfter, timerDone, gameTick, startTween, startTimeline,
+  startScene, stopScene, playSound, playMusic, popup, notice, hint, picking, distance2D, distance3D,
+  createImageColour, createImageGradient, createImageChecked, createImageNoise, type Simulation, type SimulationView,
+  type Renderer, type AssetServer } from '@automataframework/core'
+import { module2D, scene2D, placeOf2D, clear2D, drawRect2D, drawCircle2D, drawLine2D, drawText2D, drawSprite2D,
+  drawTilemap2D, drawEntities2D, view2D, playClip2D, cameraRig2D, useCamera2D, drawOnPlane2D, drawGizmoBox2D,
+  drawGizmoLine2D, drawGizmoText2D } from '@automataframework/2d'
+import { module3D, plainLook, scene3D, loadScene, placeOf3D, drawSprite3D, changeObject3D, createMeshBox,
+  createMeshSphere, createMeshCapsule, createMeshCylinder, createMeshPlane, createMeshHeightmap, rayBox,
+  raySphere, rayTriangle, rayMesh, boxesTouch, drawGizmoLine3D, drawGizmoBox3D, drawGizmoSphere,
+  drawGizmoText3D } from '@automataframework/3d'
+import { spawnFigure, playClip3D, cameraRig3D, useCamera3D, cameraRay, project, cameraMatrices,
+} from '@automataframework/3d/scene'
+import { loadCharacter } from '@automataframework/characters'
+import { loadEnvironment } from '@automataframework/worlds'
+import { worldQuery2D } from '@automataframework/physics/2d'
+import { worldQuery3D } from '@automataframework/physics'
+
+const yard = shared('yard', { player: { x: 10, y: 12 } })
+const enemy = trait('enemy', { health: 3 })
+const follows = relation('follows')
+const modules = [module2D()]
+const room = module3D({ looks: [plainLook()] })
+const applyHits = (simulation: Simulation) => simulation.query(enemy, position2D)
+const combat = group('combat', [applyHits], { after: ['movement'] })
+const systems = { onStart: [], onTick: [group('movement', []), combat], onPrepare: [], onDraw: [] }
+startGame(defineGame({ modules, shared: [yard], traits: [enemy, position2D], systems }))
+declare const simulation: Simulation, view: SimulationView, renderer: Renderer, assets: AssetServer
+const { player } = simulation.shared(yard)
+const scene = simulation.content(scene2D, 'yard')
+const guard = placeOf2D(scene, 'guard')
+const coin = placeOf2D(scene, 'coin')
+const actor = simulation.spawn(enemy, position2D)
+isDown(simulation, 'jump')
+wasPressed(simulation, 'jump')
+takePress(simulation, 'jump')
+heldTicks(simulation, 'jump')
+stick(simulation, 'move')
+if (random(simulation) < 0.5) win(simulation)
+else lose(simulation)
+simulation.trigger(Events.hit, { position2D: guard })
+const scored = event<number>('scored')
+observe(scored, (game, points) => popup(game, 'score'))
+const end = timerAfter(simulation, 30)
+timerDone(simulation, end)
+gameTick(simulation)
+startTween(simulation, { target: { game: ['yard', 'player', 'x'] }, from: 10, to: 20, ticks: 30, ease: 'linear' })
+startTimeline(simulation, { tracks: [], markers: [] })
+stopScene(simulation, startScene(simulation, 'yard'))
+playSound(simulation, 'coin')
+playMusic(simulation, 'theme')
+notice(simulation, 'found')
+hint(simulation, { label: 'collect', at: coin })
+clear2D(renderer)
+drawRect2D(renderer, player, 8, 12)
+drawCircle2D(renderer, coin, 4)
+drawLine2D(renderer, player, guard)
+drawText2D(renderer, 'Go', player)
+drawOnPlane2D(renderer, 'road', () => drawSprite2D(renderer, 'coin', coin))
+drawTilemap2D(renderer, 'field')
+drawEntities2D(view, renderer)
+const screen = view2D(renderer)
+playClip2D(simulation, actor, 'walk')
+cameraRig2D(simulation, 'follow')
+useCamera2D(simulation, { target: actor })
+loadScene(assets, 'room')
+loadEnvironment(assets, 'garden')
+loadCharacter(assets, 'guide')
+const guide = spawnFigure(simulation.entities, 'guide')
+playClip3D(simulation.entities, guide, 'wave')
+const position3D = placeOf3D(simulation.content(scene3D, 'room'), 'door')
+drawSprite3D(renderer, 'flag', { position3D, owner: 42 })
+changeObject3D(simulation, 'door', { position3D })
+const camera = { ...cameraRig3D(simulation, 'orbit').pose, near: 0.1, far: 100 }
+useCamera3D(simulation, { target: guide })
+const ray = cameraRay(camera, screen, player)
+project(cameraMatrices(camera, screen), screen, position3D)
+const mesh = createMeshBox(1, 2, 1)
+createMeshSphere(2)
+createMeshCapsule(0.5, 1)
+createMeshCylinder(1, 2)
+createMeshPlane(4, 4)
+createMeshHeightmap([[0, 1], [1, 0]])
+createImageColour(8, 8, 0xff0000)
+createImageGradient(8, 8, 0, 0xffffff)
+createImageChecked(8, 8, 0, 0xffffff)
+createImageNoise(8, 8, 42)
+distance2D(player, coin)
+const low = { x: 0, y: 0, z: 0 }, high = { x: 1, y: 1, z: 1 }
+const box = { low3D: low, high3D: high }
+distance3D(low, high)
+rayBox(ray, box)
+raySphere(ray, low, 1)
+rayTriangle(ray, low, high, position3D)
+rayMesh(ray, mesh)
+boxesTouch(box, box)
+worldQuery2D(simulation)
+worldQuery3D(simulation)
+drawGizmoLine2D(renderer, player, coin)
+drawGizmoBox2D(renderer, player, guard)
+drawGizmoText2D(renderer, coin, 'Coin')
+drawGizmoLine3D(renderer, low, high)
+drawGizmoBox3D(renderer, low, high)
+drawGizmoSphere(renderer, low, 1)
+drawGizmoText3D(renderer, high, 'Door')
+const hit = await renderer.shared(picking).at(32, 24, { layers: ['object'] })
+```
+
+Give feedback events their effects in `config/feel.json`. Gizmos last one frame with the matching editor module.
+Picks use CSS pixels in the main canvas or named pane. Record a game command before changing simulation state.
+
+# Characters
+
+![The figure comparison scene](pictures/characters.png)
+
+Press B to see the authored pair, V to compare mesh and splat views and Space to inspect faces
+and hands. Check sleeve seams and the shape of each hand before adding motion.
+
+Start with a base template from `@automataframework/base-figures`. Use `defaultAppearance` from
+`@automataframework/characters/author` to make a recipe. Change one body measurement, rebuild the
+figure and compare the same pose. In the game, load the character once, spawn a figure for each
+actor and give each actor its own animation state.
+
+[Reproduce](../guides.md#reproduce-a-picture) state [`characters`](states.json) from [`figure`](../../packages/examples-3d/figure/src/main.ts)
+with `automata shot --tick 0 --size computer --file characters.png`.
+
+# Cutscenes and missions
+
+![The shoulder camera facing the courtyard wall](pictures/cutscenes-and-missions.png)
+
+Give the mission one observable goal, such as reaching a gate. Register completion once, then
+start a sequence that points the camera towards the exit. Hold movement only for the player
+watching the sequence.
+
+Put the objective change in the game rule. Make the sequence skippable and release the camera
+when it ends. Finish the mission once by watching and once by skipping. Both runs should leave
+the gate open, restore control and award exactly one completion.
+
+[Reproduce](../guides.md#reproduce-a-picture) state [`cutscenes-and-missions`](states.json) from [`camera`](../../packages/examples-3d/camera/src/main.ts)
+with `automata shot --tick 0 --size computer --file cutscenes-and-missions.png`.
+
+# Editing content
+
+![A crate placed in the courtyard](pictures/editing-content.png)
+
+Pick a scene object by id and note its old position. In the 2D starter, open
+`public/content/yard.json` and find `coin`. To move its x coordinate with a checked edit, run
+the following from the game folder.
+
+```sh
+npx automata edit --ops '[{"op":"set","file":"content/yard.json","path":["objects",{"id":"coin"},"position2D","x"],"from":260,"to":180}]'
+npx automata check
+```
+
+A stale starting value protects someone else’s edit. Read the current file before trying another
+change. Restart the yard and verify the coin moved and the player still starts at the same place.
+
+[Reproduce](../guides.md#reproduce-a-picture) state [`editing-content`](states.json) from [`props`](../../packages/examples-3d/props/src/main.ts)
+with `automata shot --tick 0 --size computer --file editing-content.png`.
+
+# Exporting
+
+![The Beacon Bay preview in a fresh browser](pictures/exporting.png)
+
+Run `npx automata check`, then `npx automata export web` in the game folder. Serve the contents
+of `dist/web` locally over HTTP. Open it in a fresh browser profile and check the first screen,
+one full round and a reload from a save.
+
+Watch the network panel for missing files, especially when the game lives below a subdirectory.
+Keep font and asset notices in the package. For a downloadable archive use
+`npx automata export itch` and inspect `dist/itch/game.zip` before uploading it.
+
+[Reproduce](../guides.md#reproduce-a-picture) state [`exporting`](states.json) from [`beacon-bay`](../../packages/shell/tests/lib/beacon-bay.ts)
+with `automata shot --tick 0 --size computer --file exporting.png`.
+
+# Your first 2D game
+
+![The starter’s flashing lights notice](pictures/first-2d.png)
+
+Run `npm create automata@preview`, choose 2D and follow the printed install and start commands.
+Read the flashing lights notice before playing. Use the arrows or a stick to walk the white square
+to three yellow squares. The last pickup ends the run.
+
+Open `public/content/yard.json`. Change the first coin’s x coordinate from 260 to 140. Reload the
+yard and check that the first trip is shorter. The scene supplies positions, the tick moves the player,
+and the renderer reads those positions. To change the pace of all three trips, change the player’s
+speed in `src/things.ts` instead.
+
+The starter uses Nano Stores to track the player and coin.
+In `src/things.ts`, `sharedDeepMap` defines the `yard` store. Read the player's current speed
+with `simulation.shared(yard).get().player.speed` during a tick.
+
+[Reproduce](../guides.md#reproduce-a-picture) state [`first-2d`](states.json) from [`starter`](../../packages/create-automata/template/src/main.ts)
+with `automata shot --tick 0 --size computer --file first-2d.png`.
+
+# Your first 3D game
+
+![The starter player faces the first gold cube](pictures/first-3d.png)
+
+Choose 3D in `npm create automata@preview`. Start the game and use WASD or the left stick to walk
+to each gold cube. Press L during the walk. The style changes while the player keeps their place.
+
+Trace the player through `src/game.ts`. The game creates a figure once and uses its current pose to
+draw each frame. The shoulder camera follows the player. Change its distance in `src/camera.ts` and
+walk the same route. Check that the nearest cube stays visible when you turn.
+
+[Reproduce](../guides.md#reproduce-a-picture) state [`first-3d`](states.json) from [`starter-3d`](../../packages/create-automata/template-3d/src/main.ts)
+with `automata shot --tick 0 --size computer --file first-3d.png`.
+
+# How a hit feels
+
+![Crates and barrels in the physics example](pictures/hit-feel.png)
+
+Start with a single collision, such as the first crate touching the floor. In the collision handler
+emit one event when contact begins. A resting crate must stay quiet.
+
+```ts
+import { Events, type Simulation } from '@automataframework/core'
+
+function impact(simulation: Simulation, x: number, y: number) {
+  simulation.trigger(Events.hit, { position2D: { x, y } })
+}
+```
+
+Pair the event with a short sound in `config/feel.json`. Play the same input with the sound muted.
+Then add a small camera response and try reduced motion. Keep damage in the tick so both runs end
+with the same health.
+
+[Reproduce](../guides.md#reproduce-a-picture) state [`hit-feel`](states.json) from [`physics`](../../packages/examples-3d/physics/src/main.ts)
+with `automata shot --tick 0 --size computer --file hit-feel.png`.
+
+# Light and depth in 2D and 3D
+
+![Lantern Bay at dusk](pictures/light-and-depth.png)
+
+Open Lantern Bay and tap the lighthouse or press Space. Compare the lamp with its reflection.
+Press B to isolate the reflected light.
+
+Register a 3D look beside `module2D` and choose `shading: 'lit'` for the receiving sprites.
+At 16 pixels per metre a three-metre light reaches 48 pixels across the stage. Give the foreground
+and background different plane depths. Move the lamp towards the camera and check which surfaces
+brighten. In a 3D scene use the same light and distances in metres directly.
+
+[Reproduce](../guides.md#reproduce-a-picture) state [`light-and-depth`](states.json) from [`lit2d`](../../examples/lit2d/src/main.ts)
+with `automata shot --tick 0 --size computer --file light-and-depth.png`.
+
+# Looks and filters
+
+![Two figures in the courtyard](pictures/looks-and-filters.png)
+
+In the courtyard press L to switch between Vintage and Modern, P to compare source and palette
+textures, then A to change the sky. Reset before comparing the next setting.
+
+Register a filter in the module and turn it on by name in the scene’s filter list. For a limited
+palette, import `paletteSnapFilter` from `@automataframework/core/render` and set its palette to
+the id of a loaded palette file. Toggle `on` while the camera stays still. Check text, character
+silhouettes and shadow detail before using the filter across a whole game.
+
+[Reproduce](../guides.md#reproduce-a-picture) state [`looks-and-filters`](states.json) from [`looks`](../../packages/examples-3d/looks/src/main.ts)
+with `automata shot --tick 0 --size computer --file looks-and-filters.png`.
+
+# Materials and lights
+
+![The material gallery under one set of lights](pictures/materials-and-lights.png)
+
+Use two copies of the same mesh under one lamp. Give them the same base colour and change only
+the roughness of the second material. Move the camera. A rough surface spreads the highlight over
+more of the object.
+
+In the gallery press Space to start the walk. Change mood with M and quality with T. Compare
+the same pair under both settings. If neither responds to light, check for `unlit` or `raw`
+shading and confirm that the active look supports the light.
+
+[Reproduce](../guides.md#reproduce-a-picture) state [`materials-and-lights`](states.json) from [`modern`](../../packages/examples-3d/modern/src/main.ts)
+with `automata shot --tick 0 --size computer --file materials-and-lights.png`.
+
+# Rooms and portals
+
+![A doorway in the sectors example](pictures/rooms-and-portals.png)
+
+Start with two adjacent rooms and a single shared doorway. In the sectors plan, name each room
+and connect the opening to its neighbour. Rebuild the environment after changing the plan.
+Keep the opening inside the wall and wide enough for the player’s collision shape.
+
+Walk up to the threshold, look sideways and cross it in both directions. The next room should
+appear through the opening before you step inside. If it disappears at an angle, inspect the
+portal corners and room assignment before changing camera clipping distances.
+
+[Reproduce](../guides.md#reproduce-a-picture) state [`rooms-and-portals`](states.json) from [`sectors`](../../packages/examples-3d/sectors/src/main.ts)
+with `automata shot --tick 0 --size computer --file rooms-and-portals.png`.
+
+# Saves and replays
+
+![The sample game’s first language selection](pictures/saves-and-replays.png)
+
+Choose a language, start a run and collect a checkpoint. Reload the save and check the player
+position and inventory. Language is a player preference. Keep progress in the saved game state.
+
+To check a rule change, record a short run from your game folder.
+
+```sh
+npx automata record --name first-walk --seed 17 --inputs '[[30,{"sticks":{"move":[1,0]}}],[10,{}]]'
+npx automata replay
+```
+
+Keep `plays/first-walk.json` with the test. Run replay again after the edit. If the end hash
+changes, find the first differing tick before replacing the recording.
+
+[Reproduce](../guides.md#reproduce-a-picture) state [`saves-and-replays`](states.json) from [`sample-3d`](../../packages/sample-3d/src/main.ts)
+with `automata shot --tick 0 --size computer --file saves-and-replays.png`.
+
+# Sprites
+
+![Two readers in the night library](pictures/sprites.png)
+
+Put a transparent picture in the manifest as `runner`. In the prepare step draw it at the player’s
+feet. Set the pivot to the middle of the lower edge so a change of direction keeps the feet planted.
+
+```ts
+import type { Renderer, Vector2D } from '@automataframework/core'
+import { drawSprite2D } from '@automataframework/2d'
+
+function drawRunner(renderer: Renderer, feet: Vector2D, left: boolean) {
+  drawSprite2D(renderer, 'runner', feet, { pivot: [0.5, 1], flipX: left, filter: 'nearest' })
+}
+```
+
+In the night library, drag to move around the readers. Watch the shelves slide past the figures.
+Try a different pivot and look for a jump as the sprite flips.
+
+[Reproduce](../guides.md#reproduce-a-picture) state [`sprites`](states.json) from [`hd2d`](../../packages/3d/examples/hd2d/src/play.ts)
+with `automata shot --tick 0 --size computer --file sprites.png`.
+
+# Writing an extension
+
+![Two performers in the troupe example](pictures/writing-an-extension.png)
+
+Suppose a troupe needs a command to check costume ids. Keep the game’s costume data separate
+from the Node code that checks files. Start by registering a tool module in `automata.config.ts`.
+
+```ts
+import { defineTools } from '@automataframework/tools'
+
+export default defineTools({ modules: [{ name: 'costumes' }] })
+```
+
+Add a kind for the costume file and a check that reports an unknown id with its file and a suggested
+fix. Run `automata check` on a good costume and on a copy with an unknown id. Add a command only
+if the author also needs to take an action, such as rebuilding a costume atlas.
+
+[Reproduce](../guides.md#reproduce-a-picture) state [`writing-an-extension`](states.json) from [`troupe`](../../packages/examples-3d/troupe/src/main.ts)
+with `automata shot --tick 0 --size computer --file writing-an-extension.png`.

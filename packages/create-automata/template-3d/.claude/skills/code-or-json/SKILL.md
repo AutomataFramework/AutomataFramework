@@ -2,8 +2,14 @@
 name: code-or-json
 description: Use when deciding whether to put game data in a file or in code, or moving it between the two.
 ---
+<!-- Generated from skills/ by scripts/sync-skills.ts. -->
 
 # Code or JSON
+
+Use `npm run create` (`create_content`) to add content and `npm run delete` (`delete_content`) to remove it.
+Change fields with `npm run edit` (`edit_content`), ids and references with `npm run rename` (`rename_content`).
+Run actions via `npm run press` (`press_action`). `npm run new` (`scaffold_code`) starts files. Edit TypeScript.
+Hand-edit JSON only where commands fall short. Read Nano Stores game state with `simulation.shared(score).get().coins`.
 
 Every feature can be made in code alone. You never need an editor. Keep behavior in code.
 For data someone may want to change without touching code, like levels, screens or words, use hand-written JSON.
@@ -56,7 +62,7 @@ const places: Record<string, { x: number; y: number }> = {
 
 Then replace `placeOf2D(simulation.content(scene2D, 'yard'), 'player')` with `places.player`, and
 `placeOf2D(simulation.content(scene2D, 'yard'), place)` with `places[place]`.
-Remove the unused import and the yard's entry from the content list.
+Remove the unused import, check references and run `npm run delete -- scene2D yard`.
 
 ## Check the move
 

@@ -8,7 +8,14 @@
 - The Modern gallery owns `basin` and no longer shows the calibration rows. `calibrationBox`, `calibrationRows`, `calibrationSphere` and `corridorLightmap` are test fixtures.
 - World Builder keeps `coarseBakeProfile`, `auditAnatomy` and the `Inspection` type internal. For a quick bake, pass `{ seed: 7, samples: 2, spacing: 8 }` to `buildEnvironment`.
 
-<!-- Public API: f2adbded383557dcf25fb7ac99ec486bef453bd398fd2b71877f16b3924ab611 -->
+<!-- Public API: bcb86aeafa6756fc47a839d4c9c02e7a5b07e7bf2ebe897ab88966d1ea827741 -->
+
+### M4A.4b - Headless compass
+
+- Use `compassPlaces`, `flatPlace` and `pinPlace` from `@automataframework/extensions/goals` to place goals, map pins and cardinal directions from a view's heading. Nearby marks share a place and `more` counts the others.
+- Enable `compass` with `goals` to validate compass HUD items. `automata check` points to the line of a missing map.
+
+<!-- Public API: 75ea9dff647700d42a9f202a64442b2db60f57a08b943d9ec0265eeddb8d2459 -->
 
 ### M4A.1t - Transfer motion between rigs
 

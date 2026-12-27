@@ -49,7 +49,7 @@ const contexts: Record<string, string> = {
   'extensions-2': "import { gridNeighbours, findRoute, gridEstimate } from '@automataframework/extensions/paths'",
   'extensions-3':
     "import { pathsSchema, createPathMap, createBlockers, createWalk, requestRoute, followRoute2D } from '@automataframework/extensions/paths'",
-  'extensions-8':
+  'extensions-9':
     'declare const manager: Parameters<typeof registerItemActions>[0], pack: Parameters<typeof registerItemActions>[1]',
   'shell-1': `import type { ShellExtension } from '@automataframework/shell'
  declare const atlas: Core.Extension, atlasUi: ShellExtension`,
@@ -71,7 +71,7 @@ const rules = createRuleManager()
 export function context(name: string) {
   return (
     shared +
-    (/^(core-2$|shell-|extensions-(7|8|9|10)|worlds-)/.test(name) ? 'declare const game: Core.Game<object>\n' : '') +
+    (/^(core-2$|shell-|extensions-(8|9|10|11)|worlds-)/.test(name) ? 'declare const game: Core.Game<object>\n' : '') +
     (name.startsWith('world-builder') ? '' : 'declare const world: Core.World\n') +
     (/^core-([4-9]|1[01])$/.test(name) ? helpers : (contexts[name] ?? '')) +
     '\n'

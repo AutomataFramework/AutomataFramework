@@ -1573,15 +1573,22 @@
     "useDoor"
   ],
   "@automataframework/extensions/goals": [
+    "CompassMark",
+    "CompassPlace",
     "Goal",
     "GoalStatus",
     "GoalsFile",
+    "compass",
+    "compassItem",
+    "compassPlaces",
     "completeGoal",
     "finalDone",
+    "flatPlace",
     "goalStatus",
     "goals",
     "goalsSchema",
     "openGoals",
+    "pinPlace",
     "registerGoalActions"
   ],
   "@automataframework/extensions/paths": [

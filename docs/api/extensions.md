@@ -236,6 +236,18 @@ export declare function useDoor(state: Ticking, levels: Levels, one: { to: strin
 
 ## `@automataframework/extensions/goals`
 
+### `CompassMark`
+
+```typescript
+export type CompassMark = { id: string; kind: 'goal' | 'pin'; position2D: Vector2D; };
+```
+
+### `CompassPlace`
+
+```typescript
+export type CompassPlace = { id: string; kind: CompassMark['kind'] | 'north' | 'east' | 'south' | 'west'; share: number; side: 'on' | 'left' | 'right'; distance: number; more: number; };
+```
+
 ### `Goal`
 
 ```typescript
@@ -254,6 +266,24 @@ export type GoalStatus = 'locked' | 'open' | 'done' | 'closed';
 export type GoalsFile = z.infer<typeof goalsSchema>;
 ```
 
+### `compass`
+
+```typescript
+compass: Extension
+```
+
+### `compassItem`
+
+```typescript
+compassItem: z.ZodObject<{ type: z.ZodLiteral<"compass">; where: z.ZodLiteral<"top">; map: z.ZodOptional<z.ZodString>; plane: z.ZodOptional<z.ZodObject<{ origin3D: z.ZodObject<{ x: z.ZodNumber; y: z.ZodNumber; z: z.ZodNumber; }, z.core.$strip>; scale: z.ZodNumber; }, z.core.$strip>>; }, z.core.$loose>
+```
+
+### `compassPlaces`
+
+```typescript
+export declare function compassPlaces(facing: Facing, marks: readonly CompassMark[], { span, gap }?: { span?: number; gap?: number; }): CompassPlace[];
+```
+
 ### `completeGoal`
 
 ```typescript
@@ -264,6 +294,12 @@ export declare function completeGoal(simulation: Simulation, file: GoalsFile, me
 
 ```typescript
 export declare function finalDone(file: GoalsFile, memory: RuleMemory): boolean;
+```
+
+### `flatPlace`
+
+```typescript
+export declare function flatPlace(place: Vector2D | Vector3D): Vector2D;
 ```
 
 ### `goalStatus`
@@ -288,6 +324,12 @@ goalsSchema: z.ZodObject<{ format: z.ZodType<1, number, z.core.$ZodTypeInternals
 
 ```typescript
 export declare function openGoals(file: GoalsFile, memory: RuleMemory): Goal[];
+```
+
+### `pinPlace`
+
+```typescript
+export declare function pinPlace(map: Vector2D, { origin3D, scale }: { origin3D: Vector3D; scale: number; }): Vector2D;
 ```
 
 ### `registerGoalActions`

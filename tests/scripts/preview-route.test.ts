@@ -22,6 +22,9 @@ function folders(path: string) {
 }
 
 describe('primaryRoute', () => {
+  test('opens the yard for grounded shadows', () => {
+    expect(primaryRoute(['examples/yard/main.ts', 'packages/2d/src/light/draw/slots.ts'])).toBe('/yard/')
+  })
   test('the dungeon leads when the cellar shares its stage and fire', () => {
     expect(primaryRoute(['examples/cellar/stage.ts', 'examples/dungeon/main.ts'])).toBe('/dungeon/')
   })

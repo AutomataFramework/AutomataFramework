@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### M4A.1t - Transfer motion between rigs
+
+- Call `alignRigs` once for a pair of skeletons and pass the result to `fitPose` for each frame. Both are available from `@automataframework/3d/scene`.
+- Set `retarget.from` to a figure or model ID to follow the first other posed figure that matches. Its latest pose influences mapped joints and hip travel according to `weight`. The result enters saves and replay hashes.
+
+<!-- Public API: a95533d9c63e6df40f0b42d55a1b6dfa2e610d1d3e65037df5da7fd104221edf -->
+
 ### M4A.0d - One lamp for both looks
 
 - For a sun, set `lux` to the old `retro.strength` times 100000. For a local light use `lumens` equal to the old strength times 1000 and `range` equal to the old radius. The light schema rejects `retro`.

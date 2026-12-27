@@ -1,3 +1,4 @@
+import { sunShare } from '../../screen/sun.ts'
 import {
   Fn,
   Loop,
@@ -87,19 +88,25 @@ export const modernTemporal: ShaderSource = {
 }
 export const modernCopy: ShaderSource = {
   name: 'modern colour copy',
-  features: ['OCCLUSION'],
+  features: ['OCCLUSION', 'CONTACT'],
   parameters: [],
   inputs: [
     ...pictures('image'),
     { name: 'normal', type: 'texture', feature: 'OCCLUSION' },
     { name: 'occlusion', type: 'texture', feature: 'OCCLUSION' },
+    { name: 'contact', type: 'texture', feature: 'CONTACT' },
   ],
   build({ input, choice }) {
     const original = pixelAt(imageAt(input))
     if (!choice.features.includes('OCCLUSION')) return { colour: original }
     const current = imageAt(input, 'occlusion').sample(screenUV).level(float(0))
     // Filtered occlusion can cross onto an unlit surface. Check the full-resolution pixel.
-    const lit = current.y.greaterThan(0).and(pixelAt(imageAt(input, 'normal')).w.greaterThan(0))
-    return { colour: vec4(original.rgb.mul(lit.select(current.x, 1)), 1) }
+    const surface = pixelAt(imageAt(input, 'normal'))
+    const lit = current.z.greaterThan(0).and(surface.w.greaterThan(0))
+    const ambient = original.rgb.mul(lit.select(current.x, 1))
+    if (!choice.features.includes('CONTACT')) return { colour: vec4(ambient, 1) }
+    const green = imageAt(input, 'contact').sample(screenUV).level(float(0)).g
+    const loss = sunShare(surface).mul(lit.select(green, 1).oneMinus())
+    return { colour: vec4(ambient.mul(loss.oneMinus()), 1) }
   },
 }

@@ -85,7 +85,7 @@ export function bindings(owner: RenderOwner) {
     shadows: depthPicture(owner, repeat([0.2, 0.8, 0.2, 0.8], 4)),
     sky,
     grid,
-    previousAO: solid([112, 255, 0, 255]),
+    previousAO: solid([112, 255, 255, 255]),
     details: records([1, 0, 0, 0.25, 0.65, 0, 0.1, 0.25]),
     atlas: solid([20, 32, 40, 128]),
     bumps: solid([128, 128, 255, 153]),

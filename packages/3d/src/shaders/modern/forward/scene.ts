@@ -97,6 +97,7 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
     })
     const view = eyeDirection(draw, point, data.orthographic)
     const result = lit.mul(visibility.mul(0.28).add(0.72)).toVar()
+    data.direct?.mulAssign(visibility.mul(0.28).add(0.72))
     If(mode.equal(lightingMode.calibration), () => {
       result.addAssign(studioLobe(view, fragmentNormal, rough).mul(lights.ambientStrength))
     })
@@ -105,6 +106,7 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
         .mul(sceneDraw.emission)
         .mul(film.emissionGain)
         .mul(dot(fragmentNormal, view).max(0).pow(3).mul(0.94).add(0.06))
+      data.direct?.mulAssign(0.05)
       result.assign(result.mul(0.05).add(emission))
     })
     return result
@@ -121,7 +123,7 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
 
 export const modernScene: ShaderSource = {
   name: 'modern scene',
-  features: ['ORTHOGRAPHIC', 'DEBAND', 'DEPTH_ONLY', 'HDR', 'OCCLUSION'],
+  features: ['ORTHOGRAPHIC', 'DEBAND', 'DEPTH_ONLY', 'HDR', 'OCCLUSION', 'CONTACT'],
   parameters: lightLimit,
   inputs: [
     ...forwardInputs,

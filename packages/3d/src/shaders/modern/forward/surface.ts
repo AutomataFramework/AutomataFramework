@@ -1,3 +1,4 @@
+import { packLight } from '../../screen/sun.ts'
 import { parallelEye } from '../../shared/view-position.ts'
 import { clipTransform } from '../../shared/slots.ts'
 import { drawEye } from '../frame/slots.ts'
@@ -32,16 +33,13 @@ type Fragment = { colour: Triple; alpha: Scalar; normal: Triple; rough: Scalar; 
 export function surfaceResult(context: ShaderContext, data: Lighting, fragment: Fragment) {
   const { draw, film } = data
   const { colour, alpha, normal, rough, point, prior } = fragment
-  const fogged = heightFog(film, colour, data.orthographic ? parallelEye(film, point) : drawEye(draw), point)
+  const eye = data.orthographic ? parallelEye(film, point) : drawEye(draw)
+  const fogged = heightFog(film, colour, eye, point, data.direct)
   if (!context.choice.features.includes('HDR')) {
     const clip = clipTransform(draw).mul(vec4(point, 1))
     const uv = clip.xy.div(clip.w).mul(0.5).add(0.5)
-    return {
-      colour: vec4(
-        gradeFilter.tone(filmRows(context.input), fogged, uv, context.choice.features.includes('DEBAND')),
-        alpha,
-      ),
-    }
+    const deband = context.choice.features.includes('DEBAND')
+    return { colour: vec4(gradeFilter.tone(filmRows(context.input), fogged, uv, deband), alpha) }
   }
   return {
     colour: vec4(fogged, alpha),
@@ -50,7 +48,7 @@ export function surfaceResult(context: ShaderContext, data: Lighting, fragment: 
       velocity: context.choice.features.includes('UNLIT')
         ? vec4(2, 2, 0, 1)
         : vec4(velocity(draw, film, point, prior, data.orthographic), 0, 1),
-      normal: vec4(normal.mul(0.5).add(0.5), rough),
+      normal: data.direct ? packLight(normal, rough, data.direct, fogged) : vec4(normal.mul(0.5).add(0.5), rough),
     },
   }
 }

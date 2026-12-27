@@ -165,12 +165,12 @@ export function graphView(
       )
       const rows = [...traces]
       rows[0] = { ...rows[0]!, unread }
-      for (const { node, input } of Object.values(omitted))
+      for (const { node, input, reason } of Object.values(omitted))
         if (!rows.some((row) => row.node === node))
           rows.push({
             node,
             skipped: true,
-            reason: 'Missing input "' + input + '".',
+            reason: reason ?? 'Missing input "' + input + '".',
             draws: 0,
             passes: 0,
             triangles: 0,

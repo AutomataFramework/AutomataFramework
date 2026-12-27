@@ -8,7 +8,7 @@ import { figureBindings, figureResult, pose } from './figure.ts'
 
 export const modernSplat: ShaderSource = {
   name: 'modern splat',
-  features: ['ORTHOGRAPHIC', 'DEBAND', 'DEPTH_ONLY', 'HDR', 'UNLIT'],
+  features: ['ORTHOGRAPHIC', 'DEBAND', 'DEPTH_ONLY', 'HDR', 'CONTACT', 'UNLIT'],
   parameters: lightLimit,
   inputs: figureBindings,
   build(context) {

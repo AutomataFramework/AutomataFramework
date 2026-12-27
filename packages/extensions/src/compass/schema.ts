@@ -9,8 +9,12 @@ export const compassItem = z.looseObject({
   map: field(id.optional(), { label: 'Map', reference: 'map' }),
   plane: z
     .object({
-      origin3D: z.object({ x: z.number(), y: z.number(), z: z.number() }),
-      scale: z.number().positive(),
+      origin3D: field(z.object({ x: z.number(), y: z.number(), z: z.number() }), {
+        label: 'Map origin',
+        control: 'vector3D',
+        unit: 'metre',
+      }),
+      scale: field(z.number().positive(), { label: 'Scale', unitless: 'Pixels per world unit' }),
     })
     .optional(),
 })

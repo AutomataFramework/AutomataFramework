@@ -7,7 +7,15 @@
 - Remove `retro` from material files. Vintage reads the shared colour, roughness, metallic and normal strength. The 15 textured stock materials use the pictures shipped with the package. Modern keeps its physical overrides.
 - Use `surfaceMaterials` for vertex identifiers and `surfaceMaterial(name, condition)` for the identifier and wear level. The Vintage aliases return the same data.
 
-<!-- Public API: 093a652b81306e52e1615d1e334ec728574dfa3203d3171511027ef7a92a2e20 -->
+<!-- Public API: 2888f097294989601cd28b0ae361658405dc287332fbf7a0fae813ff72015d79 -->
+
+### RL-3 - Flashlights and soft shadows
+
+- Aim a `spot` with its object. Equal inner and outer angles give a hard beam. Set `softness` on a point or spot for shadows that widen behind a blocker.
+- Animate `light2D` from a sequence or add seeded flicker. Less motion halves the flicker and less flashing holds the component steady.
+- Use `radialBlocker` from `@automataframework/core/render` to measure the distance to a shadow edge in output pixels.
+
+<!-- Public API: 153ddf28bc44d0a0bd1e993f529477c9cc631efd5f41740e5747afb6704aaa41 -->
 
 ### M4A.0e - Shared surface pictures
 

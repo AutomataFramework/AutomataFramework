@@ -3,14 +3,14 @@ import type { clip } from '../shaders/projection.ts'
 
 type Piece = NonNullable<ReturnType<typeof clip>>
 type Point = Vector2D & {
-  type: 'point' | 'spot'
+  softness?: number
   plane: number
   radius: number
   falloff?: 'smooth' | 'linear' | 'none'
   bands?: number
   reach?: 'plane' | 'scene'
-}
-type Lamp = { id: string; colour: string; intensity?: number } & ({ type: 'ambient' | 'sun' } | Point)
+} & ({ type: 'point' } | { type: 'spot'; direction: number; innerAngle: number; outerAngle: number })
+type Lamp = { id: string; colour: string; intensity?: number; gain?: number } & ({ type: 'ambient' | 'sun' } | Point)
 
 export type Selection = {
   drawn: Lamp[]
@@ -18,6 +18,8 @@ export type Selection = {
   lowered: { setting: string; reason: string }[]
 }
 export type Limits = {
+  softSamples: number
+  maximumPenumbra: number
   maximumLights: number
   maximumShadowLights: number
   maximumSegments: number

@@ -14,7 +14,15 @@ function mix(a: number, b: number, t: number) {
   const channel = (shift: number) => Math.round(((a >> shift) & 255) * (1 - t) + ((b >> shift) & 255) * t)
   return (channel(16) << 16) | (channel(8) << 8) | channel(0)
 }
-function bricks(x: number, y: number, width: number, height: number, seed: number, tones: number[], gap: number) {
+export function bricks(
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  seed: number,
+  tones: number[],
+  gap: number,
+) {
   const row = Math.floor(y / height)
   const across = x + (row % 2 ? width / 2 : 0)
   if (!(across % width) || !(y % height)) return gap

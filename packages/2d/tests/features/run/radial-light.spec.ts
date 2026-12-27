@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { openRenderPage, renderLaunchOptions, run } from '../../../../core/tests/lib/render-page.ts'
+import { fillScreen, safeRoom } from '../../lib/room-screen.ts'
 import type * as Scenes from '../../lib/radial-scenes.ts'
 import type * as Receivers from '../../lib/radial-receivers.ts'
 import type * as Stage from '../../lib/radial-stage.ts'
@@ -71,7 +72,8 @@ for (const api of ['webgpu', 'webgl2'] as const) {
     const grid = await run<typeof Scenes, 'grid'>(page, 'grid', api)
     expect(grid.lowered).toEqual([{ setting: 'torch', reason: 'shadowMapWidth' }])
     expect(grid.outside).toBe(67)
-    expect(grid.band).toEqual([191, 255, 191, 191])
+    // At zoom 2 the centre snaps to pixel 49. Both pixels 32 away are inside the first band.
+    expect(grid.band).toEqual([191, 255, 255, 191])
     const pairs = await run<typeof Scenes, 'compass'>(page, 'compass', api)
     const blend = await run<typeof Scenes, 'blended'>(page, 'blended', api)
     expect(errors).toEqual([])
@@ -126,17 +128,7 @@ for (const api of ['webgpu', 'webgl2'] as const) {
     const webkit = browserName === 'webkit'
     const canvas = page.locator('canvas')
     async function check(width: number, height: number) {
-      await page.setViewportSize({ width, height })
-      const room = Math.min(width / 640, height / 360)
-      const scale = room >= 1 ? Math.floor(room) : room
-      await expect
-        .poll(() => canvas.boundingBox())
-        .toEqual({
-          x: (width - 640 * scale) / 2,
-          y: (height - 360 * scale) / 2,
-          width: 640 * scale,
-          height: 360 * scale,
-        })
+      await fillScreen(page, width, height)
       const main = width === 640
       if (!output || (webkit ? api !== 'webgpu' || !main : api === 'webgl2' && !main) || width === 1280) return
       const suffix = main ? '-' + (webkit ? 'webkit' : api) : ''
@@ -151,6 +143,7 @@ for (const api of ['webgpu', 'webgl2'] as const) {
     await page.setViewportSize({ width: 640, height: 360 })
     await expect(canvas).toHaveCSS('width', '640px')
     const original = await canvas.screenshot({ scale: 'css' })
+    await safeRoom(page, original)
     await canvas.click()
     expect(original.equals(await canvas.screenshot({ scale: 'css' }))).toBe(false)
     await canvas.press('Enter')

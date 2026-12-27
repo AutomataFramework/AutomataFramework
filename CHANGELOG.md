@@ -7,7 +7,14 @@
 - Set `lineScale` per quality level and use `lineDistance` to change the grid between two camera distances. Read the current count from `FrameView3D.lines`. Custom frame producers supply zero for a look without a grid.
 - Rename custom filters called `pixel`. The name is reserved and entries with that name draw nothing.
 
-<!-- Public API: cf62b6c129403fc5b8de6c57385e6928dee0ece1ed4f976ef0d71279c561baff -->
+<!-- Public API: f34980ebe2f9daf22f2cdb6f5015e2177b6d03a8998181d078529219b65dd938 -->
+
+### M4A.4b - Headless compass
+
+- Use `compassPlaces`, `flatPlace` and `pinPlace` from `@automataframework/extensions/goals` to place goals, map pins and cardinal directions from a view's heading. Nearby marks share a place and `more` counts the others.
+- Enable `compass` with `goals` to validate compass HUD items. `automata check` points to the line of a missing map.
+
+<!-- Public API: 75ea9dff647700d42a9f202a64442b2db60f57a08b943d9ec0265eeddb8d2459 -->
 
 ### M4A.1t - Transfer motion between rigs
 

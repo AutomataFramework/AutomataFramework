@@ -51,6 +51,23 @@ test('Seated pad movement stays read-only and multiplayer buttons show keyboard 
     const button = page.locator(selector).first()
     await page.keyboard.press('Tab')
     await button.focus()
+    const path = button.locator(':scope > .shape .ring')
+    if (await path.count()) {
+      const focus = await button.evaluate((element) => {
+        const probe = document.createElement('span')
+        probe.style.color = 'var(--focus)'
+        element.append(probe)
+        const colour = getComputedStyle(probe).color
+        probe.remove()
+        return colour
+      })
+      expect(focus).toMatch(/^rgb\(/)
+      await expect(path).toBeVisible()
+      await expect(path).toHaveCSS('stroke', focus)
+      await expect(path).toHaveCSS('stroke-opacity', '1')
+      await expect(path).toHaveCSS('stroke-width', '3px')
+      return
+    }
     await expect(button).toHaveCSS('outline-style', 'solid')
     await expect(button).toHaveCSS('outline-width', '3px')
   }

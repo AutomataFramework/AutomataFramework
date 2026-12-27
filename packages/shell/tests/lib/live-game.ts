@@ -50,6 +50,8 @@ export async function devGame(
     // Two workers can prepare different entry points. Each server needs its own optimized dependencies.
     cacheDir: join(dir, '.vite'),
     configFile: false,
+    // A previous Vite build can leave NODE_ENV=production in this worker, disabling development systems.
+    define: { 'import.meta.env.DEV': true, 'import.meta.env.PROD': false },
     logLevel: 'silent',
     plugins: [tailwindcss(), svelte(), automata()],
     resolve: {

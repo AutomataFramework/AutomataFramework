@@ -1,0 +1,91 @@
+# M4A.0d lamp counts before ranking
+
+At `4d5f4149` the only candidates for a new picture are **webgpu/vintage/low** and **webgl2/vintage/low**. Each cuts five lamps to four. No recorded physical view uses the flicker fixture.
+
+The first 49 rows follow the [driver](../../../../../scripts/characterization/games.ts) on Chromium at 640 ? 360, seed 20261222, tick 12. The count comes from the look before its cut, including look-owned lamps and excluding suns. The pass column uses the active quality after backend fitting. Plain and 2D views have no 3D lamp loop. The last column applies the new capacity to the pass.
+
+The remaining 32 rows count the [M4A.0c fixtures](../c/README.md) at their recorded settings. Dusk uses the five glow fixtures. The mesh courtyard uses four lamps at the default High level. Reduced motion replaces those four with one. The Medium sky fixture has none.
+
+| Frame | Lighting | Lamps | Pass | Cut |
+| --- | --- | ---: | ---: | ---: |
+| camera | retro | 0 | 16 | 16 |
+| capsule | retro | 0 | 16 | 16 |
+| figure | none | 0 | ? | ? |
+| looks | retro | 5 | 16 | 16 |
+| modern | physical | 1 | 16 | 16 |
+| orbit | retro | 6 | 16 | 16 |
+| physics | retro | 1 | 16 | 16 |
+| pose | retro | 0 | 16 | 16 |
+| props | retro | 0 | 16 | 16 |
+| seams | retro | 0 | 16 | 16 |
+| sectors | retro | 2 | 16 | 16 |
+| troupe | retro | 0 | 16 | 16 |
+| world | retro | 0 | 16 | 16 |
+| sample-3d | none | 0 | ? | ? |
+| starter | none | 0 | ? | ? |
+| starter-3d | retro | 0 | 16 | 16 |
+| shell | none | 0 | ? | ? |
+| webgpu/plain/low | none | 0 | ? | ? |
+| webgpu/plain/medium | none | 0 | ? | ? |
+| webgpu/plain/high | none | 0 | ? | ? |
+| webgpu/plain/ultra | none | 0 | ? | ? |
+| webgpu/automata/low | none | 0 | ? | ? |
+| webgpu/automata/medium | none | 0 | ? | ? |
+| webgpu/automata/high | none | 0 | ? | ? |
+| webgpu/automata/ultra | none | 0 | ? | ? |
+| webgpu/vintage/low | retro | 5 | 4 | 4 |
+| webgpu/vintage/medium | retro | 5 | 16 | 16 |
+| webgpu/vintage/high | retro | 5 | 64 | 32 |
+| webgpu/vintage/ultra | retro | 5 | 64 | 32 |
+| webgpu/modern/low | physical | 1 | 4 | 4 |
+| webgpu/modern/medium | physical | 1 | 16 | 16 |
+| webgpu/modern/high | physical | 1 | 64 | 64 |
+| webgpu/modern/ultra | physical | 1 | 256 | 240 |
+| webgl2/plain/low | none | 0 | ? | ? |
+| webgl2/plain/medium | none | 0 | ? | ? |
+| webgl2/plain/high | none | 0 | ? | ? |
+| webgl2/plain/ultra | none | 0 | ? | ? |
+| webgl2/automata/low | none | 0 | ? | ? |
+| webgl2/automata/medium | none | 0 | ? | ? |
+| webgl2/automata/high | none | 0 | ? | ? |
+| webgl2/automata/ultra | none | 0 | ? | ? |
+| webgl2/vintage/low | retro | 5 | 4 | 4 |
+| webgl2/vintage/medium | retro | 5 | 16 | 16 |
+| webgl2/vintage/high | retro | 5 | 64 | 32 |
+| webgl2/vintage/ultra | retro | 5 | 64 | 32 |
+| webgl2/modern/low | physical | 1 | 4 | 4 |
+| webgl2/modern/medium | physical | 1 | 4 | 4 |
+| webgl2/modern/high | physical | 1 | 4 | 4 |
+| webgl2/modern/ultra | physical | 1 | 4 | 4 |
+| webgl2/courtyard/1280x720 | retro | 4 | 64 | 32 |
+| webgl2/dusk/1080x810 | retro | 5 | 16 | 16 |
+| webgl2/dusk/1280x720 | retro | 5 | 16 | 16 |
+| webgl2/dusk/1537x865 | retro | 5 | 16 | 16 |
+| webgl2/dusk/1920x1080 | retro | 5 | 16 | 16 |
+| webgl2/dusk/360x640 | retro | 5 | 16 | 16 |
+| webgl2/dusk/390x844 | retro | 5 | 16 | 16 |
+| webgl2/dusk/640x360 | retro | 5 | 16 | 16 |
+| webgl2/dusk/720x1280 | retro | 5 | 16 | 16 |
+| webgl2/dusk/810x1080 | retro | 5 | 16 | 16 |
+| webgl2/dusk/844x390 | retro | 5 | 16 | 16 |
+| webgl2/reduced-motion/640x360 | retro | 1 | 64 | 32 |
+| webgl2/sky/1280x720 | retro | 0 | 16 | 16 |
+| webgl2/sky/1537x865 | retro | 0 | 16 | 16 |
+| webgl2/sky/1920x1080 | retro | 0 | 16 | 16 |
+| webgl2/sky/640x360 | retro | 0 | 16 | 16 |
+| webgpu/courtyard/1280x720 | retro | 4 | 64 | 32 |
+| webgpu/dusk/1080x810 | retro | 5 | 16 | 16 |
+| webgpu/dusk/1280x720 | retro | 5 | 16 | 16 |
+| webgpu/dusk/1537x865 | retro | 5 | 16 | 16 |
+| webgpu/dusk/1920x1080 | retro | 5 | 16 | 16 |
+| webgpu/dusk/360x640 | retro | 5 | 16 | 16 |
+| webgpu/dusk/390x844 | retro | 5 | 16 | 16 |
+| webgpu/dusk/640x360 | retro | 5 | 16 | 16 |
+| webgpu/dusk/720x1280 | retro | 5 | 16 | 16 |
+| webgpu/dusk/810x1080 | retro | 5 | 16 | 16 |
+| webgpu/dusk/844x390 | retro | 5 | 16 | 16 |
+| webgpu/reduced-motion/640x360 | retro | 1 | 64 | 32 |
+| webgpu/sky/1280x720 | retro | 0 | 16 | 16 |
+| webgpu/sky/1537x865 | retro | 0 | 16 | 16 |
+| webgpu/sky/1920x1080 | retro | 0 | 16 | 16 |
+| webgpu/sky/640x360 | retro | 0 | 16 | 16 |

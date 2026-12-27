@@ -18,7 +18,7 @@ import {
 import { giveFigures, loadFigures } from '@automataframework/3d/scene'
 import * as vintage from '@automataframework/3d/vintage'
 import { bakeModel } from '../../packages/3d/src/bake.ts'
-import { buildEnvironment, coarseBakeProfile } from '../../packages/world-builder/src/index.ts'
+import { buildEnvironment, coarseBakeProfile } from '../../packages/world-builder/src/environment/build.ts'
 import { authorGame3D } from '../../packages/characters/src/authoring/commands.ts'
 import { makeAssets } from '../../packages/sample-3d/make-assets.ts'
 import { coreText } from '../../packages/tools/src/check-models/models.ts'
@@ -60,7 +60,6 @@ const { vintageLook } = vintage
 const steered: Pick<NonNullable<Parameters<typeof vintageLook>[0]>, 'ready'> = {}
 mock.module('@automataframework/3d/vintage', () => ({
   ...vintage,
-  vintageInspection: async () => ({}),
   vintageLook(settings: Parameters<typeof vintageLook>[0]) {
     steered.ready = settings?.ready ?? (() => {})
     return vintageLook(settings)
@@ -91,7 +90,7 @@ const stage = {
 
 export const games = [
   ...readdirSync(join(packages, 'examples-3d'), { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && entry.name !== 'node_modules')
+    .filter((entry) => entry.isDirectory() && existsSync(join(packages, 'examples-3d', entry.name, 'src/main.ts')))
     .map(({ name }) => 'examples-3d/' + name),
   'sample-3d',
   'create-automata/template',

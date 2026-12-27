@@ -1,9 +1,10 @@
+import { coarseBakeProfile } from '../../../../world-builder/src/environment/build.ts'
 import { test, expect } from 'bun:test'
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createAssetServer, createLoadBoundary, createRollbackSession, type Game } from '@automataframework/core'
-import { buildEnvironment, coarseBakeProfile } from '../../../../world-builder/src/index.ts'
+import { buildEnvironment } from '../../../../world-builder/src/index.ts'
 import plan from '../../../../../docs/examples/sectors3D.json' with { type: 'json' }
 import { crossPortal, environmentLoader, loadEnvironment } from '../../../src/index.ts'
 

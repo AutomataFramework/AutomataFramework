@@ -1,4 +1,7 @@
-import { readAsset } from '@automataframework/shell'
+import { pointLight } from '../../shared/src/room.ts'
+import { bulb, block } from '../../shared/src/props.ts'
+import { basin } from './basin.ts'
+import { readAsset, startGame } from '@automataframework/shell'
 import { stagePlace3D, galleryTools } from '../../camera/src/stage.ts'
 import { vintageLook } from '@automataframework/3d/vintage'
 import { lookControls } from '../../pose/src/looks.ts'
@@ -6,7 +9,6 @@ import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
 import * as modern from '@automataframework/3d/modern'
-import { startGame } from '@automataframework/shell'
 
 const built = async (name: string) => new Uint8Array(await (await readAsset('built/hall/' + name)).arrayBuffer())
 
@@ -18,19 +20,16 @@ async function start() {
   const materials: Record<string, Partial<modern.Material>> = await (await readAsset('content/materials.json')).json()
   const { owners } = await (await readAsset('built/hall/world.json')).json()
   const meshes = shell.meshes.filter((mesh) => mesh.owner !== owners['terrace-2'])
-  meshes.push(modern.calibrationBox(at(8.6, 0.4, -2.5), 0.8, 'slate', 2002))
   const position = at(7.76, 1.45, 3.45)
-  const points = [{ ...modern.lantern(position, 'interior', 2300, 4.2, [1, 0.36, 0.09]), shadow: true }]
+  const points = [{ ...pointLight(position, 'interior', 2300, 4.2, [1, 0.36, 0.09]), shadow: true }]
   const film: modern.Film = {}
   const contactPools = [modern.contactPool(at(4.5, 0, -0.62)), modern.contactPool(at(8.6, 0, -2.5), 1)]
   const water: modern.Water = { bounds: [1.15, -3.68, 3.32, -0.55], height: 0.2 }
-  const lamp = { ...modern.lantern(position, 'none', 900, 4.2, [1, 0.5, 0.24]) }
+  const lamp = { ...pointLight(position, 'none', 900, 4.2, [1, 0.5, 0.24]) }
   const vintage = vintageLook({ lightField, pointLights: [lamp] })
   materials.glow = { ...materials.glow, emissive: 1.35 }
-  const timing = (ms: number) => (path.ms = ms)
   const controls = lookControls()
-  meshes.push(modern.calibrationSphere(position, 0.09, 'glow', 2000), modern.basin(water, 2001))
-  meshes.push(...modern.calibrationRows(at(4.5, 1.17, 0.52), 1000, materials))
+  meshes.push(block(at(8.6, 0.4, -2.5)), bulb(position), basin(water, 2001))
   const path = { phase: -1, ms: 0, quality: undefined as 1 | 2 | 3 | undefined }
   let stage: studio.Stage3D
   const tier = () => modern.modernTier(stage.quality3D(), stage.rendererName3D() === 'webgpu')
@@ -57,12 +56,11 @@ async function start() {
     systems: {
       onTick: [
         (simulation) => {
-          const state = simulation.state
+          const { game: player } = simulation.state
           const previous = currentSky()
           const switched = controls.toggle(simulation)
           if (switched) sizeLook()
           const world = simulation.entities
-          const { game: player } = state
           const mood = core.wasPressed(simulation, 'mood')
             ? moods[(moods.indexOf(previous) + 1) % moods.length]!
             : previous
@@ -148,31 +146,17 @@ async function start() {
     },
   })
   const tools = {}
+  const ready = (value: modern.ModernControls) => (controls.modern = value)
+  const timing = (ms: number) => (path.ms = ms)
+  const gallery = modern.modernLook({ scene: { meshes }, ready, lightField, materials, points, film, water, timing })
   startGame({
     ...game,
     modules: [
       ...(game.modules ?? []),
-      studio.module3D({
-        scene: 'stage',
-        looks: [
-          vintage,
-          modern.modernLook({
-            scene: { meshes },
-            ready: (value) => (controls.modern = value),
-            lightField,
-            materials,
-            points,
-            film,
-            water,
-            timing,
-          }),
-          studio.plainLook(),
-        ],
-      }),
+      studio.module3D({ scene: 'stage', looks: [vintage, gallery, studio.plainLook()] }),
       galleryTools(tools, (surface) => {
         stage = surface
         controls.connect(stage)
-
         sizeLook()
         const { quality, readTargets3D: read, rendererName3D: renderer } = stage
         stage.quality = (level) => quality(path.quality ?? level)

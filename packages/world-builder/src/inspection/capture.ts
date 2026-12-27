@@ -18,7 +18,7 @@ const name = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/)
 const stations = z.array(z.object({ station: name, look: name })).nonempty()
 type View = z.infer<typeof stations>[number]
 /** Renders inspection frames from named viewing stations. */
-export type Inspection = FrameRenderer & {
+type Inspection = FrameRenderer & {
   release?(): void
   stations(id?: string): View[] | Promise<View[]>
 }

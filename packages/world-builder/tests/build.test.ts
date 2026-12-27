@@ -1,3 +1,4 @@
+import { coarseBakeProfile } from '../src/environment/build.ts'
 import { expect, test } from 'bun:test'
 import {
   readFileSync,
@@ -14,7 +15,7 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { readRgba } from '@automataframework/3d/bake'
-import { coarseBakeProfile, buildEnvironment, checkBuiltEnvironment } from '../src/index.ts'
+import { buildEnvironment, checkBuiltEnvironment } from '../src/index.ts'
 
 test('sector plans reject dot segments and never read through a linked public folder', () => {
   const cwd = mkdtempSync(join(tmpdir(), 'sector-source-'))

@@ -1,6 +1,7 @@
 import { spriteBatch } from '../../sprites/batch.ts'
 import { vintageSprite } from '../../shaders/vintage/figures/sprite.ts'
-import { figureOffset } from '../../shaders/shared/layout.ts'
+import { splatPixel } from '../../shaders/splat/constants.ts'
+import { figureRows, figureOffset } from '../../shaders/shared/layout.ts'
 import { atmosphereOffset } from '../../shaders/vintage/light/layout.ts'
 import { origin3D, splatLod3D } from '../../figure-draw/render/shared.ts'
 import { type Batch, isFigureBatch } from '../../index.ts'
@@ -40,7 +41,9 @@ export function figures3D(settings: VintageSettings) {
     const { keepRatio, scale } = splat
       ? splatLod3D(pixels, geometry.vertices.length / 16, settings.splatLod, bakedRegions)
       : { keepRatio: 1, scale: 1 }
-    data.set([bakedRegions ? -scale : scale, 1.5 / width, 1.5 / height, keepRatio], figureOffset.splatSettings)
+    const near = batch.uniforms[figureRows.surface.w]!
+    data.set([bakedRegions ? -scale : scale, splatPixel(width), splatPixel(height), near], figureOffset.splatSettings)
+    if (splat) data[figureRows.surface.w] = keepRatio
     const cloth = isFigureBatch(batch) ? settings.cloth?.(batch) : undefined
     return {
       figure: !!batch.joints,

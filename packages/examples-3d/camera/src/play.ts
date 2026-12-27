@@ -22,7 +22,7 @@ export async function play(readAsset: ReadAsset, orbit: boolean) {
   })
   const shoulder = scene.createShoulderCamera(settings),
     around = scene.createOrbitCamera(settings)
-  const followCamera = { fades: {} as Readonly<Record<string, number>> }
+  const followCamera = { facing: undefined as core.Facing | undefined, fades: {} as Readonly<Record<string, number>> }
   const camera = follow ? followCamera : orbit ? around : shoulder
   const {
     controls: looksControl,
@@ -108,6 +108,7 @@ export async function play(readAsset: ReadAsset, orbit: boolean) {
           if (follow) {
             Object.assign(simulation.shared(watchman).position3D, position3D)
             scene.cameraRig3D(simulation, 'follow', worldQuery3D(simulation))
+            followCamera.facing = scene.cameraFacing3D(simulation)
           } else if (orbit)
             scene.updateOrbitCamera(simulation, around, controls, worldQuery3D(simulation), gameTick(state), settings)
           else

@@ -1,7 +1,7 @@
 import { openRenderOwner, stopRenderOwner } from '@automataframework/core/render'
 import { vintageNodes } from '../../src/vintage/look/nodes.ts'
 import { vintageDefaults, type VintageSettings } from '../../src/vintage/settings/settings.ts'
-import { graphView } from '../../src/stage/view.ts'
+import { graphView } from '../../src/stage/frame/view.ts'
 import { selectLook3D } from '../../src/stage/pipelines/select.ts'
 import { plainLook } from '../../src/look-definition/definition.ts'
 import { lookPresets } from '../../src/look/appearance-settings.ts'

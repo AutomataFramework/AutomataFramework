@@ -1,6 +1,6 @@
 import { spriteDraws } from '../sprites/submit.ts'
 import { hasSprites, joinSprites, spriteBatch } from '../sprites/batch.ts'
-import { figureOffset, batchFloats } from '../shaders/shared/layout.ts'
+import { figureRows, figureOffset, batchFloats } from '../shaders/shared/layout.ts'
 import { loadFinishes, type Finish } from '../surfaces/finishes.ts'
 import { groupBoxes } from '../surfaces/instances.ts'
 import { loadModels3D, modelStore3D } from './load.ts'
@@ -10,7 +10,6 @@ import { type BatchStore3D, type Batch } from '../geometry/batches.ts'
 import type { DrawList, FigureBatch } from './list.ts'
 import { commands3D, sunlight } from './commands.ts'
 import { worldUniforms } from '../surfaces/world.ts'
-import { type Matrix4 } from '../geometry/matrix.ts'
 import { channels3D } from '../surfaces/surfaces.ts'
 import { meshSurface3D } from '../surfaces/mesh.ts'
 import { shapes } from './shapes.ts'
@@ -44,7 +43,7 @@ export function drawing3D(renderer: Renderer, backend: BatchStore3D) {
       drawing.background = '#000000'
     },
     drawing,
-    list(projection: Matrix4, count: (name: string) => void): DrawList {
+    list(projection: DrawList['projection'], count: (name: string) => void): DrawList {
       draws.length = 0
       const raw: Batch[] = []
       const boxes = groupBoxes(projection)
@@ -101,6 +100,7 @@ export function drawing3D(renderer: Renderer, backend: BatchStore3D) {
           batch.opacity = weight
           batch.bark = placement.bark ?? false
           surface.draw(batch, placement, projection, light, index + 1)
+          if (prepared.program?.pass === 'splat') batch.uniforms[figureRows.surface.w] = drawing.shot.near ?? 0.1
           if (finish)
             for (const [channel, value] of finish.tint.entries())
               batch.uniforms[figureOffset.tint + channel] = batch.uniforms[figureOffset.tint + channel]! * value

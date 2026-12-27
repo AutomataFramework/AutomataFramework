@@ -406,6 +406,12 @@ export type ExportTargetId = 'web' | 'itch' | 'ruken' | 'wavedash' | 'desktop' |
 export type Extension = { name: string; needs?: readonly string[]; offers?: { shaders?: readonly string[]; }; kinds?: Readonly<Record<string, ZodType | ContentKind>>; links?: readonly LinkCheck[]; actions?: Readonly<Record<string, ZodType>>; prefixes?: readonly string[]; facts?: readonly string[]; hudItems?: Readonly<Record<string, ZodType>>; tabs?: Readonly<Record<string, ZodType>>; shows?: { on?: readonly string[]; when?: readonly string[]; }; check?: { warnings?(files: readonly ListedFile[], warn: (message: string) => void): void; files?(files: readonly ListedFile[], manifest: Manifest): PlacedProblem[]; action?(name: string, params: Record<string, unknown>, files: readonly ListedFile[]): PlacedProblem[]; customActions?(file: ListedFile): Iterable<{ path: Path; action: { name: string; params?: unknown; }; }>; triggers?(file: ListedFile): Iterable<string>; messages?(file: ListedFile, written: ReadonlySet<string>, language: string, translations?: ReadonlyMap<string, string>): PlacedProblem[]; words?(file: ListedFile): Iterable<string>; }; };
 ```
 
+### `Facing`
+
+```typescript
+export type Facing = { readonly position2D: Vector2D; readonly degrees: number; };
+```
+
 ### `Feedback`
 
 ```typescript
@@ -1471,7 +1477,7 @@ export type Simulation<GameState = unknown> = Reading & { readonly state: Simula
 ### `SimulationHost`
 
 ```typescript
-export type SimulationHost = { readonly name?: string | undefined; readonly children: Set<SimulationHost>; plan?: SavedPlan; worldRules?: WorldRules | undefined; flags?: Readonly<Record<string, boolean>>; hitFlash: boolean; motion: 0 | 1 | 2; listener2D?: Listener2D; listener3D?: Listener3D; rules: FiredRule[]; traces: RuleTrace[]; timing: { clock?: () => number; times: SystemTimes; }; [Symbol.dispose](): void; destroy(): void; loaded?: true; now: Inputs; before: Inputs; seen: Inputs; seenBefore: Inputs; masked: string[][]; frozenPresses: string[][]; frozenCommands: { player: number; command: Command; }[]; pending: Map<number, Command[]>; recorded?: { inputs: Inputs; counts: number[]; }; replaying?: true; joined?: readonly number[]; left?: readonly number[]; presses: Presses[]; readonly [slot]: { made(): World | undefined; drop(): void; }; readonly world: World; readonly parts: Map<symbol, unknown>; };
+export type SimulationHost = { readonly name?: string | undefined; readonly children: Set<SimulationHost>; plan?: SavedPlan; worldRules?: WorldRules | undefined; flags?: Readonly<Record<string, boolean>>; hitFlash: boolean; motion: 0 | 1 | 2; facing?: Facing; listener2D?: Listener2D; listener3D?: Listener3D; rules: FiredRule[]; traces: RuleTrace[]; timing: { clock?: () => number; times: SystemTimes; }; [Symbol.dispose](): void; destroy(): void; loaded?: true; now: Inputs; before: Inputs; seen: Inputs; seenBefore: Inputs; masked: string[][]; frozenPresses: string[][]; frozenCommands: { player: number; command: Command; }[]; pending: Map<number, Command[]>; recorded?: { inputs: Inputs; counts: number[]; }; replaying?: true; joined?: readonly number[]; left?: readonly number[]; presses: Presses[]; readonly [slot]: { made(): World | undefined; drop(): void; }; readonly world: World; readonly parts: Map<symbol, unknown>; };
 ```
 
 ### `SimulationState`
@@ -2606,6 +2612,12 @@ export declare function event<Payload>(name: string): EventKey<Payload>;
 
 ```typescript
 export declare function extensionProblems(listed: readonly string[], given: readonly Extension[], lineOf: (index: number) => number): Problem[];
+```
+
+### `faceFrom`
+
+```typescript
+export declare function faceFrom(own: SimulationHost | Renderer, facing: Facing): void;
 ```
 
 ### `fade`
@@ -4100,6 +4112,12 @@ export declare function takeCheckpoint(simulation: Simulation | undefined): bool
 
 ```typescript
 export declare function takeEffects<Item>(simulation: Simulation | SimulationView, key: EffectKey<Item>): Item[];
+```
+
+### `takeFacing`
+
+```typescript
+export declare function takeFacing(own: SimulationHost): Facing | undefined;
 ```
 
 ### `takeFeedback`

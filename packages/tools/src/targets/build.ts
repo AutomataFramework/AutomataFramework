@@ -7,7 +7,7 @@ import { nodeFolder } from '../project/node-folder.ts'
 import type { ExportProject, ExportTarget } from '../lib/tool-module.ts'
 import { exportKind } from '../lib/export-settings.ts'
 import { checkRelative } from './limits.ts'
-import { fileInfo } from './package.ts'
+import { fileInfo, writeNotices } from './package.ts'
 
 const authorKinds = new Set(['export', 'testState', 'assetSettings', 'messageNotes', 'editor', 'remote'])
 function authorPath(path: string) {
@@ -54,11 +54,14 @@ export async function buildSite(target: ExportTarget, project: ExportProject, fo
   const source = nodeFolder(join(project.folder, 'public'))
   const site = nodeFolder(folder)
   for (const { path } of await source.list('')) {
-    if (!keep(path) || path === 'automata.json') continue
+    if (!keep(path) || path === 'automata.json' || path === 'THIRD_PARTY_NOTICES.txt') continue
     if (path === 'index.html') throw Error('Keep index.html in the project root, outside public/.')
     // oxlint-disable-next-line no-await-in-loop -- copy one asset at a time
     await site.writeWhole(path, await source.read(path))
   }
+  const attributions = await writeNotices(site, output)
+  if (attributions.length) output.attributions = attributions
+  else delete output.attributions
   writeFileSync(join(folder, 'automata.json'), writeContent(coreKinds.manifest, output))
   const paths = (await site.list('')).map((file) => file.path).toSorted()
   for (const path of [

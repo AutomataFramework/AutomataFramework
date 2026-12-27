@@ -1,8 +1,13 @@
 import { afterEach, expect, test } from 'bun:test'
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { hash } from 'node:crypto'
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { unzipSync } from 'fflate'
-import { coreKinds, writeContent, type Sha256 } from '@automataframework/core'
+import { coreKinds, firstUid, memoryFolder, writeContent, type Sha256 } from '@automataframework/core'
+import { glb } from '../../../../3d/tests/lib/glb.ts'
+import { credit } from '../../../../world-builder/tests/clip-import/walk.ts'
+import { fixture as walk } from '../../../../world-builder/tests/clip-import/engines.ts'
+import { clipCredits, notices } from '../../../src/credits/credits.ts'
 import { check, exportGame, exportKind } from '../../../src/index.ts'
 import { checkLimits, checkRelative, itchLimits } from '../../../src/targets/limits.ts'
 import { asWritten, mcp, templateGame } from '../../lib/tools.ts'
@@ -33,6 +38,95 @@ function fixture() {
   )
   return { cwd, path, write, read, manifest, save, command }
 }
+
+function withClip(empty?: 'line' | 'licenceUrl' | 'changes') {
+  const game = fixture()
+  const modules = game.path('node_modules/@automataframework')
+  mkdirSync(modules, { recursive: true })
+  for (const name of ['3d', 'world-builder'])
+    symlinkSync(join(import.meta.dirname, '../../../../', name), join(modules, name), 'junction')
+  const bytes = readFileSync(walk)
+  if (empty) {
+    const start = bytes.indexOf(credit[empty])
+    expect(start).toBeGreaterThan(0)
+    bytes.fill(32, start, start + credit[empty].length)
+  }
+  const id = 'walk-motion'
+  const path = 'models/clips/walk.glb'
+  mkdirSync(game.path('public/models/clips'), { recursive: true })
+  game.manifest.assets.push({
+    id,
+    uid: firstUid('model3D', id),
+    kind: 'model3D',
+    path,
+    bytes: bytes.length,
+    sha256: hash('sha256', bytes),
+  })
+  writeFileSync(game.path('public/' + path), bytes)
+  game.save()
+  return game
+}
+
+const model = (dataset: string, line: string, licence: string) =>
+  glb({
+    source: { asset: { version: '2.0', copyright: line, extras: { automataClip: { ...credit, dataset, licence } } } },
+    binary: Buffer.alloc(4),
+  })
+
+test('clip credits sort by dataset then line and omit ordinary models and unlisted clips', async () => {
+  const files = memoryFolder({
+    'run.glb': model('Run', 'A', 'MIT'),
+    'step.glb': model('Dance', 'Z', 'CC0-1.0'),
+    'hop.glb': model('Dance', 'B', 'CC0-1.0'),
+    'unused.glb': model('Unused', 'X', 'MIT'),
+    'box.glb': glb(),
+  })
+  const { manifest } = fixture()
+  manifest.assets = ['run', 'box', 'step', 'hop'].map((id) => ({ id, kind: 'model3D', path: id + '.glb' }))
+  const credits = await clipCredits(files, manifest)
+  expect(credits.map(({ line }) => line)).toEqual(['B', 'Z', 'A'])
+  const text = notices(credits)
+  expect(text).toContain('Permission is hereby granted, free of charge')
+  expect(text.match(/CC0 1\.0 Universal/g)).toHaveLength(1)
+  expect(text).not.toContain('Unused')
+})
+
+test('export puts the same clip notices and credit lines in web and itch', async () => {
+  const { command, read, path } = withClip()
+  const first = await command('web')
+  expect(first.code, first.said).toBe(0)
+  const filename = 'THIRD_PARTY_NOTICES.txt'
+  const notice = read('dist/web/' + filename)
+  for (const field of Object.values(credit)) expect(notice).toContain(field)
+  expect(notice).toContain('Creative Commons Attribution 4.0 International Public License')
+  expect(notice).toContain('Section 8')
+  expect(JSON.parse(read('dist/web/automata.json')).attributions).toEqual([credit.line])
+  expect(JSON.parse(read('public/automata.json'))).not.toHaveProperty('attributions')
+  const again = await command('web', '--out', 'second')
+  expect(again.code, again.said).toBe(0)
+  expect(read('second/' + filename)).toBe(notice)
+  const itch = await command('itch')
+  expect(itch.code, itch.said).toBe(0)
+  const zip = unzipSync(readFileSync(path('dist/itch/game.zip')))
+  expect(new TextDecoder().decode(zip[filename])).toBe(notice)
+  expect(JSON.parse(new TextDecoder().decode(zip['automata.json'])).attributions).toEqual([credit.line])
+}, 30000)
+
+test('export without clips adds neither notices nor attributions', async () => {
+  const { command, read, path } = fixture()
+  const web = await command('web')
+  expect(web.code, web.said).toBe(0)
+  expect(existsSync(path('dist/web/THIRD_PARTY_NOTICES.txt'))).toBe(false)
+  expect(JSON.parse(read('dist/web/automata.json'))).not.toHaveProperty('attributions')
+})
+
+test.each(['line', 'changes', 'licenceUrl'] as const)('check names the empty CC-BY-4.0 field %s', async (key) => {
+  const { cwd } = withClip(key)
+  const result = await asWritten(cwd, ['check'])
+  expect(result.code).toBe(1)
+  expect(result.said).toContain('walk.glb')
+  expect(result.said).toContain('CC-BY-4.0 needs ' + key)
+})
 
 function tagged() {
   const game = fixture()

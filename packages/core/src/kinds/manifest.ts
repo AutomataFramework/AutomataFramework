@@ -85,6 +85,8 @@ const manifestSchema = z.object({
   fullscreen: field(fullscreen.schema.optional(), fullscreen.note),
   /** A tag, such as `mobile`, and the settings that replace the ones above while it holds. */
   overrides: z.record(z.string().min(1), override).optional(),
+  /** Credit lines from the clips in this export, in display order. */
+  attributions: field(z.array(z.string()).readonly().optional(), { label: 'Attributions' }),
   /** A language, and the way it is written. A language with no entry is `ltr`. */
   direction: field(z.record(z.string().min(2), z.enum(['ltr', 'rtl'])).optional(), { label: 'Writing direction' }),
   extensions: field(

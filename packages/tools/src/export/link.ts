@@ -1,3 +1,4 @@
+import { creditProblems } from '../credits/check.ts'
 import { execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
@@ -40,6 +41,7 @@ export async function makeLink(
 ): Promise<number> {
   const g = await gate(ctx.cwd)
   if (g.manifest) {
+    g.problems.push(...creditProblems(ctx.cwd, g.manifest))
     const { files } = readProject(ctx.cwd, g.kinds, true)
     for (const group of uidIndex(files).twice)
       g.problems.push({

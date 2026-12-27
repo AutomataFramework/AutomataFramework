@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M4A.1w - Keep clip credits with exported games
+
+- Web and itch exports include the licence notices for the clips they ship. The credits screen shows the authors after the game's own credits. `automata check` reports incomplete CC-BY-4.0 credits.
+
+<!-- Public API: 029b0875ca1ad7a0bac3c27db5af81697e4860df9337585d45841aa6eb3b9041 -->
+
 ### M4A.1v - Fit a BVH capture to a figure
 
 - Use `automata clip import` or `clip_import` to cut a credited animation for a listed figure. The game loads motion-only GLBs alongside the figure model.

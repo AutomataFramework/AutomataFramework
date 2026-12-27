@@ -235,6 +235,7 @@ export type Host = {
     tick(): number
     view(): { scale: number; canvas: Corner; view: Corner; uncovered?: Corner & { right: number; bottom: number } }
   }
+  attributions?: readonly string[] | undefined
   credits(): Credits | undefined
   /** The Accessibility presets, cues shown as words, and putting the controls back. */
   access: Access

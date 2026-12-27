@@ -37,7 +37,11 @@ export function roll(node: HTMLElement, host: Host) {
     )
     const held = keys.size > 0 || fingers.size > 0 || pressed
     const scale = Number(getComputedStyle(node).getPropertyValue('--ts')) || 1
-    distance += travel(Math.max(0, now - before), scale, held)
+    const reading = document.activeElement
+    if (reading instanceof HTMLElement && node.contains(reading)) {
+      // Keep the focused credit in view until the player returns to Back.
+      distance = reading.offsetTop + (viewport.clientHeight + reading.offsetHeight) / 2
+    } else distance += travel(Math.max(0, now - before), scale, held)
     before = now
     const top = viewport.clientHeight - distance
     node.style.transform = `translateY(${top}px)`

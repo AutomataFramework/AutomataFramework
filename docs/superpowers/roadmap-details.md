@@ -301,6 +301,8 @@ Each milestone stands up its target playable example route first, or alongside i
 
 ### M4 rendering after Gate A
 
+Spec A is complete (92/92 units) at `148a04d9eb193238f3d89bd6b4ad0d0c28ac805a`. Automated verification for Gate A passed. On 2026-12-27 the owner dropped the Gate A sign-off pause. Continue through `M4B` and stop there before `M5`.
+
 Follow [Spec A §10.5](specs/2026-12-22-framework-architectural-refactor-design.md#105-order-of-the-whole-roadmap-and-hand-off) after the refactor and before the M5 example rebuild.
 
 | Work | Implementation | Status |
@@ -308,6 +310,24 @@ Follow [Spec A §10.5](specs/2026-12-22-framework-architectural-refactor-design.
 | Tier 3 | Use the render graph, quality tiers, execution trace and `RenderTexture`. | Planned for M4 |
 | Vintage vertex-painted lighting | Add a Vintage node that reads vertex colour as a material input. Record light edits as operations. | Planned for M4 |
 | Vintage Low/High Pixel | Use the reserved `pixel` filter slot, a render-resolution target and `nativeGrid`. | Planned for M4 |
+
+### 2D radial lights and grounded sprite shadows
+
+[Spec A decision A26](specs/2026-12-22-framework-architectural-refactor-design.md#a26-radial-lights-and-grounded-sprite-shadows) takes effect after Gate A. Follow the [unit requirements and acceptance tests](specs/2026-12-26-2d-radial-and-grounded-shadows-design.md#units) in this order. Get owner approval of each visual unit’s target frames before its first commit.
+
+| Unit | Work | Needs | When |
+|---|---|---|---|
+| RL-0 | Record A26 and guard the withdrawn names | Gate A automated verification | Beside M4 |
+| RL-1 | Prove depth reads and add the entry, data and reference | RL-0 | Beside M4 |
+| RL-2a | Draw the radial map and a crisp point light | RL-1 | Beside M4 |
+| RL-2b | Add the receiver, reach, bands and drawing by hand | RL-2a | Beside M4 |
+| RL-3 | Add spot lights, soft edges and flicker | RL-2b | Beside M4 |
+| RL-4 | Ground sprite shadows | RL-2b, RL-3 | Beside M4 |
+| RL-5 | Draw radial lights under a look | RL-3, RL-4, `M4A.0` | After the flat `look3D` lands |
+| RL-6 | Cast shadows from tilemap walls | RL-2a | Beside M4 |
+| RL-7 | Set quality levels and caps and measure the budget | RL-3, RL-4, RL-6 | Beside M4 |
+| RL-8 | Update Lantern Bay and add three standalone examples in six languages | RL-5, RL-7 | With the M5 examples |
+| Gate RL | Owner plays all four examples on phone, tablet and computer and signs off the pictures, `medium` measurements and `shadow.png` | RL-8 | Before approval of the public 2D sample game spec |
 
 ## World
 

@@ -34,6 +34,7 @@ export const manifest: Manifest = {
   id: 'orbit-room',
   name: 'Orbit room',
   size: [480, 360],
+  grows: 'both',
   languages: ['en'],
   start: 'play',
   content: [],

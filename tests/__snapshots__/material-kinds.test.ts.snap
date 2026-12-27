@@ -537,6 +537,12 @@ exports[`material3D upgrades once and exposes a JSON editor schema 1`] = `
       ],
       "type": "object",
     },
+    "tintMask": {
+      "type": "boolean",
+      "x-automata": {
+        "label": "Tint mask",
+      },
+    },
     "uid": {
       "pattern": "^uid:\\/\\/[0-9a-f][0-9a-v]{12}$",
       "type": "string",

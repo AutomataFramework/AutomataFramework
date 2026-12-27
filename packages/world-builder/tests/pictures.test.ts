@@ -137,3 +137,52 @@ test('RGBA picks the smallest signed residual sum per row and the lowest filter 
   const rows = inflateSync(data.IDAT!)
   expect(Array.from(rows.filter((_, index) => index % 13 === 0))).toEqual([0, 1, 4, 2, 3])
 })
+
+function referenceRows(bytes: Uint8Array, width: number, channels: number) {
+  const stride = width * channels
+  const output: number[] = []
+  for (let start = 0; start < bytes.length; start += stride) {
+    const candidates = Array.from({ length: 5 }, (_, filter) =>
+      Int8Array.from(bytes.subarray(start, start + stride), (value, index) => {
+        const offset = start + index
+        const left = index < channels ? 0 : bytes[offset - channels]!
+        const above = bytes[offset - stride] ?? 0
+        const corner = index < channels ? 0 : (bytes[offset - stride - channels] ?? 0)
+        const estimate = left + above - corner
+        const neighbours = [left, above, corner]
+        const distances = neighbours.map((sample) => Math.abs(estimate - sample))
+        const nearest = neighbours[distances.indexOf(Math.min(...distances))]!
+        return value - [0, left, above, Math.floor((left + above) / 2), nearest][filter]!
+      }),
+    )
+    const scores = candidates.map((row) => row.reduce((sum, byte) => sum + Math.abs(byte), 0))
+    const best = scores.indexOf(Math.min(...scores))
+    output.push(best, ...candidates[best]!)
+  }
+  return Uint8Array.from(output)
+}
+
+test('RGB, RGBA and indexed PNGs match all five reference filters including signed wrap and ties', () => {
+  for (const [width, height] of [
+    [1, 1],
+    [1, 9],
+    [13, 1],
+    [3, 5],
+    [17, 23],
+  ] as const) {
+    const pixels = Uint8Array.from({ length: width * height * 4 }, (_, index) =>
+      index < 8 ? [0, 0, 0, 0, 255, 128, 127, 1][index]! : (index * 73) ^ (index >> 3),
+    )
+    const rgb = pixels.filter((_, index) => index % 4 !== 3)
+    const indices = pixels.slice(0, width * height)
+    const indexed = { width, height, indices, palette: new Uint8Array(256 * 3) }
+    for (const [encoded, bytes, channels] of [
+      [writePng({ width, height, pixels }), rgb, 3],
+      [writePng({ width, height, pixels }, true), pixels, 4],
+      [writePng(indexed), indices, 1],
+    ] as const) {
+      const { data } = readChunks(encoded)
+      expect(data.IDAT!).toEqual(Buffer.from(deflate(referenceRows(bytes, width, channels))))
+    }
+  }
+})

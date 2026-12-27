@@ -89,6 +89,7 @@ export function drive(
   query: WorldQuery3D | null,
 ) {
   const { mode, settings, request, rail, shot, scene } = goal
+  if (mode === 'photo') return state.start
   const straight = request.ease === 'straight'
   const previous = state.start.projection
   const lens = (fieldOfView: number): Projection =>

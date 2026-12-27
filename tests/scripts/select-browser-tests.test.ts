@@ -554,9 +554,10 @@ describe('the 3D packages are left out of CI (owner, 2026-12-23)', () => {
   const ci = (changed: string[], more: Partial<Input> = {}) =>
     select(input(changed, { event: 'push', excludePackages, pieces: 10, ...more }))
 
-  test('the six packages hold 133 of the 382 pairs, and a full run is the other 249', () => {
-    expect(keys).toHaveLength(382)
-    expect(keys.filter(is3D)).toHaveLength(133)
+  test('the six packages hold 134 of the 384 pairs, and a full run is the other 250', () => {
+    expect(keys).toHaveLength(384)
+    expect(keys.filter(is3D)).toHaveLength(134)
+    expect(keys.filter(is3D)).toContain('[small-phone] › 3d/tests/features/shaders/brick.spec.ts')
     expect(keys.filter(is3D)).toContain('[small-phone] › 3d/tests/features/shaders/vintage.spec.ts')
     expect(keys.filter(is3D)).toContain('[small-phone] › 3d/tests/features/shaders/modern.spec.ts')
     expect(keys.filter(is3D)).toContain('[small-phone] › 3d/tests/features/render-graph/graph.spec.ts')
@@ -570,7 +571,7 @@ describe('the 3D packages are left out of CI (owner, 2026-12-23)', () => {
     const manifest = ci(['pnpm-lock.yaml'])
     expect(manifest.mode).toBe('all')
     expect(manifest.pairs).toEqual(keys.filter((key) => !is3D(key)))
-    expect(manifest.pairs).toHaveLength(249)
+    expect(manifest.pairs).toHaveLength(250)
     expect(manifest.pairs).toContain('[small-phone] › core/tests/features/audio/sources.spec.ts')
     expect(manifest.pairs).toContain('[small-phone] › extensions/tests/features/compass/facing.spec.ts')
     expect(manifest.pairs).toContain('[small-phone] › extensions/tests/journeys/tempo.spec.ts')
@@ -578,6 +579,7 @@ describe('the 3D packages are left out of CI (owner, 2026-12-23)', () => {
     expect(manifest.pairs).toContain('[small-phone] › shell/tests/features/mixdown/mixdown.spec.ts')
     expect(manifest.pairs).toContain('[small-phone] › 2d/tests/features/run/planes.spec.ts')
     expect(manifest.pairs).toContain('[small-phone] › 2d/tests/features/run/radial-depth.spec.ts')
+    expect(manifest.pairs).toContain('[small-phone] › 2d/tests/features/run/radial-beams.spec.ts')
     expect(manifest.pairs).toContain('[small-phone] › shell/tests/journeys/host.spec.ts')
     expect(manifest.pairs).toContain('[small-phone] › 2d/tests/features/run/path.spec.ts')
     for (const profile of ['small-phone', 'tablet'])
@@ -585,7 +587,7 @@ describe('the 3D packages are left out of CI (owner, 2026-12-23)', () => {
     for (const name of ['owner', 'programs', 'shaders'])
       expect(manifest.pairs).toContain(`[small-phone] › core/tests/features/render/${name}.spec.ts`)
     expect(manifest.pieces.flat().toSorted()).toEqual(manifest.pairs)
-    expect(manifest.why.join('\n')).toContain('133 pair(s)')
+    expect(manifest.why.join('\n')).toContain('134 pair(s)')
   })
 
   test('a change that reaches only 3D specs runs nothing and says so, instead of everything', () => {
@@ -620,7 +622,7 @@ describe('the 3D packages are left out of CI (owner, 2026-12-23)', () => {
     for (const changed of [['packages/examples-3d/looks/src/main.ts', 'scripts/preview.ts'], []]) {
       const manifest = ci(changed)
       expect(manifest.mode).toBe('all')
-      expect(manifest.pairs).toHaveLength(249)
+      expect(manifest.pairs).toHaveLength(250)
     }
   })
 })

@@ -150,26 +150,24 @@ function stageLights(renderer: Renderer, objects: Placed[]) {
     live.occluders = objects.flatMap((item) => {
       const shape = item.components?.occluder2D as Occluder2D | undefined
       if (!shape || !item.visible) return []
-      const layer = item.plane ? live.planes.layers.get(item.plane) : live.planes.player
-      if (item.plane && !layer) throw Error('Unknown plane "' + item.plane + '".')
-      const position3D = position(renderer, item.position2D.x, item.position2D.y, layer)
       return [
         {
           ...shape,
-          position3D,
+          position3D: location(item),
           rotation: (item.rotation * Math.PI) / 180,
           scale: item.scale / renderer.shared(stage2D).pixelsPerUnit,
         },
       ]
     })
-  return objects.flatMap(({ components, position2D, plane, visible }) => {
-    if (!visible) return []
-    const component: unknown = components?.light3D
-    if (!component) return []
+  return objects.flatMap((item) => {
+    const component: unknown = item.components?.light3D
+    if (!item.visible || !component) return []
     if (!live.composed) throw Error('Add module3D with a look to use light3D in a 2D scene.')
+    return [{ component, position3D: location(item) }]
+  })
+  function location({ position2D, plane }: Placed) {
     const layer = plane ? live.planes.layers.get(plane) : live.planes.player
     if (plane && !layer) throw Error('Unknown plane "' + plane + '".')
-    const position3D = position(renderer, position2D?.x ?? 0, position2D?.y ?? 0, layer)
-    return [{ component, position3D }]
-  })
+    return position(renderer, position2D?.x ?? 0, position2D?.y ?? 0, layer)
+  }
 }

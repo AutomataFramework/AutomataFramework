@@ -47,6 +47,7 @@ export function drawObjects(renderer: Renderer, simulation: SimulationView, obje
   }
   function visit(item: Placed) {
     if (!item.visible) return
+    live.beforeObject?.(item)
     const first = live.used
     if (item.components) {
       const draw = () => {

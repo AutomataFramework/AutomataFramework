@@ -29,18 +29,19 @@ function shape(
   width: number,
   height: number,
   rotation = 0,
-  flash = 0,
+  feel?: ReturnType<typeof placeOf>['feel'],
 ): void {
   const paint = paintOf(color, started(renderer).palette)
+  const squash = feel?.squash ?? 0
   nextSprite(
     renderer,
     texture,
     centerX,
     centerY,
-    width / texture.width,
-    height / texture.height,
+    (width * (1 + squash)) / texture.width,
+    (height * (1 - squash)) / texture.height,
     rotation,
-    flash ? 0xffffff : paint.tint,
+    feel?.flash ? 0xffffff : paint.tint,
     paint.alpha,
   )
 }
@@ -69,24 +70,11 @@ export function drawRect2D(
   const { white, counter } = started(renderer)
   const [at, width, height, color = '#ffffff'] =
     typeof args[3] === 'number'
-      ? ([
-          { x: args[0] as number, y: args[1], rotation: 0, scale: 1, feel: undefined },
-          args[2],
-          args[3],
-          args[4],
-        ] as const)
+      ? ([{ x: args[0] as number, y: args[1], rotation: 0, scale: 1 }, args[2], args[3], args[4]] as const)
       : ([placeOf(renderer, args[0] as Drawn2D), args[1], args[2], args[3]] as const)
-  shape(
-    renderer,
-    white,
-    color,
-    at.x + (width * at.scale) / 2,
-    at.y + (height * at.scale) / 2,
-    width * at.scale * (1 + (at.feel?.squash ?? 0)),
-    height * at.scale * (1 - (at.feel?.squash ?? 0)),
-    at.rotation,
-    at.feel?.flash,
-  )
+  const across = width * at.scale
+  const down = height * at.scale
+  shape(renderer, white, color, at.x + across / 2, at.y + down / 2, across, down, at.rotation, at.feel)
   counter.count('rect')
 }
 /** Fill a circle centred on a point or entity.
@@ -107,17 +95,8 @@ export function drawCircle2D(
     typeof args[2] === 'number'
       ? ([{ x: args[0] as number, y: args[1], scale: 1 }, args[2], args[3]] as const)
       : ([placeOf(renderer, args[0] as Drawn2D), args[1], args[2]] as const)
-  shape(
-    renderer,
-    circle(renderer),
-    color,
-    at.x,
-    at.y,
-    radius * 2 * at.scale * (1 + (at.feel?.squash ?? 0)),
-    radius * 2 * at.scale * (1 - (at.feel?.squash ?? 0)),
-    0,
-    at.feel?.flash,
-  )
+  const diameter = radius * 2 * at.scale
+  shape(renderer, circle(renderer), color, at.x, at.y, diameter, diameter, 0, at.feel)
   started(renderer).counter.count('circle')
 }
 /** Join two pixel centres, including both endpoints.

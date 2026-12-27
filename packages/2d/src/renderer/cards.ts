@@ -2,37 +2,25 @@ import { cardPicking } from '../picking/cards.ts'
 import { composition } from '../composition/pictures.ts'
 import { orderCards, type Card } from '../composition/order.ts'
 import type { PipelineManifest, Renderer } from '@automataframework/core'
-import {
-  filterRunner,
-  type FilterEntry,
-  type ScreenFilter,
-  type RenderTexture,
-  filterAccess,
-  openRenderOwner,
-  quadMaterial,
-  type ShaderSource,
-  quads,
-  quadPipelines as stagePipelines,
-  stopRenderOwner,
-} from '@automataframework/core/render'
+import * as gpu from '@automataframework/core/render'
 import { OrthographicCamera, Scene } from 'three/webgpu'
 import type { PictureView } from '../camera/projection.ts'
 
 export async function openCards(canvas: HTMLCanvasElement) {
-  const owner = await openRenderOwner(canvas)
+  const owner = await gpu.openRenderOwner(canvas)
   return cardView(owner)
 }
-function cardView(owner: import('@automataframework/core/render').RenderOwner) {
+function cardView(owner: gpu.RenderOwner) {
   const { renderer, programs } = owner
   const camera = new OrthographicCamera()
   const scene = new Scene()
-  const batch = quads(owner, scene)
+  const batch = gpu.quads(owner, scene)
   const render = () => renderer.render(scene, camera)
   const pictures = composition(owner, batch, render)
-  let sceneTarget: RenderTexture | undefined
-  let runner: ReturnType<typeof filterRunner> | undefined
-  let filters: readonly ScreenFilter[] = []
-  let entries: readonly FilterEntry[] = []
+  let sceneTarget: gpu.RenderTexture | undefined
+  let runner: ReturnType<typeof gpu.filterRunner> | undefined
+  let filters: readonly gpu.ScreenFilter[] = []
+  let entries: readonly gpu.FilterEntry[] = []
   function reset() {
     pictures.trim()
     sceneTarget?.destroy()
@@ -42,10 +30,11 @@ function cardView(owner: import('@automataframework/core/render').RenderOwner) {
   }
   return {
     owner,
+    step: undefined as { before(): void; after(picture: gpu.GpuTexture): gpu.GpuTexture } | undefined,
     pictures,
     pick: cardPicking.bind(null, owner),
-    register(source: ShaderSource) {
-      const material = quadMaterial(source)
+    register(source: gpu.ShaderSource) {
+      const material = gpu.quadMaterial(source)
       programs.add([material])
       return material
     },
@@ -54,13 +43,13 @@ function cardView(owner: import('@automataframework/core/render').RenderOwner) {
       view.configure(filters, entries)
       return view
     },
-    configure(next: readonly ScreenFilter[], list?: readonly FilterEntry[]) {
+    configure(next: readonly gpu.ScreenFilter[], list?: readonly gpu.FilterEntry[]) {
       reset()
       filters = next
       entries =
         list ?? filters.filter((filter) => !filter.open).map(({ name }) => ({ id: name, name, settings: {}, on: true }))
     },
-    list(next: readonly FilterEntry[]) {
+    list(next: readonly gpu.FilterEntry[]) {
       if (entries === next) return
       reset()
       entries = next
@@ -71,35 +60,37 @@ function cardView(owner: import('@automataframework/core/render').RenderOwner) {
       )
     },
     warm(game?: PipelineManifest, progress?: (fraction: number) => void) {
-      const hints = [...(game?.entries ?? []), ...stagePipelines.entries]
+      const hints = [...(game?.entries ?? []), ...gpu.quadPipelines.entries]
       const unique = new Map(hints.map((entry) => [entry.id, entry]))
-      return programs.warmPipelines({ ...stagePipelines, entries: [...unique.values()] }, progress)
+      return programs.warmPipelines({ ...gpu.quadPipelines, entries: [...unique.values()] }, progress)
     },
     draw(
       sprites: Card[],
       used: number,
       view: PictureView,
       background: number,
-      frame?: import('@automataframework/core').FrameView,
-      player?: Renderer,
+      frame: import('@automataframework/core').FrameView,
+      player: Renderer,
       grid?: { width: number; height: number },
     ) {
+      const { step } = this
+      step?.before()
       const { matrix, depth = false } = view
       const composite = sprites.some((sprite, index) => index < used && sprite.effect)
-      const direct = !composite && !depth && !entries.some((entry) => entry.on)
+      const direct = !step && !composite && !depth && !entries.some((entry) => entry.on)
       if (sceneTarget && direct) reset()
       if (!composite) {
         pictures.trim()
         batch.prepare(sprites, used, matrix, depth)
       }
       renderer.setClearColor(background, 1)
-      if (direct || !frame || !player) return render()
+      if (direct) return render()
       const { width: columns, height: rows } = grid ?? frame
       if (sceneTarget?.width !== columns || sceneTarget.height !== rows) {
         reset()
         sceneTarget = owner.renderTexture('stage', { width: columns, height: rows, colour: 'rgba8unorm', depth })
       }
-      runner ??= filterRunner(owner, filters, entries)
+      runner ??= gpu.filterRunner(owner, filters, entries)
       const before = renderer.getRenderTarget()
       renderer.setRenderTarget(sceneTarget.target)
       try {
@@ -113,7 +104,8 @@ function cardView(owner: import('@automataframework/core/render').RenderOwner) {
         cards.sort(orderCards)
         pictures.run(sceneTarget.texture, cards, view)
       }
-      runner.draw(sceneTarget.texture, frame, filterAccess(player))
+      const picture = sceneTarget.texture
+      runner.draw(step ? step.after(picture) : picture, frame, gpu.filterAccess(player))
     },
     shutdown() {
       reset()
@@ -124,7 +116,7 @@ function cardView(owner: import('@automataframework/core/render').RenderOwner) {
     destroy(keepOwner = false) {
       reset()
       batch.destroy()
-      if (!keepOwner) stopRenderOwner(owner)
+      if (!keepOwner) gpu.stopRenderOwner(owner)
     },
   }
 }

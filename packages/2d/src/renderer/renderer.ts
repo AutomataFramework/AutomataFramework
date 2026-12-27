@@ -58,6 +58,7 @@ type Live = {
   camera?: Camera2D | undefined
   content?: SimulationView['content']
   drawScene?(simulation: SimulationView, objects: Placed[], tilemaps?: readonly string[]): void
+  beforeObject?(item: Placed): void
   drawn?(item: Placed, first: number): void
   beforePresent?(game: PictureView): PictureView
   copyEdge?(): void
@@ -124,6 +125,7 @@ export async function startRenderer(
   const { openCards } = await import('./cards.ts')
   const cards = await openCards(options.canvas)
   cards.owner.renderer.setSize(options.width, options.height, false)
+  const now = renderer.now ?? (() => renderer.milliseconds)
   const live: Live = {
     cards,
     lights: [],
@@ -137,8 +139,8 @@ export async function startRenderer(
     background: 0x101820,
     white: white(cards.owner),
     palette: palette(),
-    now: renderer.now ?? (() => renderer.milliseconds),
-    counter: createStats(renderer.now ?? (() => renderer.milliseconds)),
+    now,
+    counter: createStats(now),
     shaders: new Map(),
     textures: new Map(),
     cells: new Map(),
@@ -287,27 +289,15 @@ export function nextSprite(
   const index = live.used++
   const sprite = live.pool[index]
   const { order = 0, cutout = 0 } = options ?? {}
-  if (!sprite)
-    live.pool.push({
-      options,
-      layer: live.layer,
-      picture,
-      x,
-      y,
-      scaleX,
-      scaleY,
-      rotation,
-      tint,
-      alpha,
-      order,
-      cutout,
-      shader,
-    })
-  else {
+  const layer = live.layer
+  if (!sprite) {
+    const card = { options, layer, picture, x, y, scaleX, scaleY, rotation, tint, alpha, order, cutout, shader }
+    live.pool.push(card)
+  } else {
     delete sprite.entity
     delete sprite.effect
     sprite.options = options
-    sprite.layer = live.layer
+    sprite.layer = layer
     sprite.picture = picture
     sprite.x = x
     sprite.y = y

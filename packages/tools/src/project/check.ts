@@ -1,4 +1,4 @@
-import { inspectorProblems } from '../extensions/inspector.ts'
+import { inspectorProblems } from '../extension-checks/inspector.ts'
 import { skinProblems } from './skins.ts'
 import { assetProblems } from '../assets/check.ts'
 import { targetLimits } from '../assets/budgets.ts'

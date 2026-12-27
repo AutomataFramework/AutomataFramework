@@ -1,7 +1,7 @@
 import { assetSettings } from '../lib/asset-settings.ts'
 import { exportKind } from '../lib/export-settings.ts'
 import { configuration } from '../extensions/configuration.ts'
-import { checkExtensions } from '../extensions/check.ts'
+import { checkExtensions } from '../extension-checks/check.ts'
 import { extensionKind } from '../extensions/manifest.ts'
 import type { BakeRequest } from '../check-models/bake.ts'
 import { gameOf } from '../check-game/code.ts'

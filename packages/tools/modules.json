@@ -1,6 +1,7 @@
 [
   "lib",
   "extensions",
+  "extension-checks",
   "check-models",
   "check-look",
   "check-words",

@@ -1,18 +1,20 @@
 import { figureTint } from '../../shared/slots.ts'
-import { Discard, Fn, attribute, varying, vec4 } from 'three/tsl'
+import { Fn, attribute, varying, vec4 } from 'three/tsl'
 import type { ShaderSource } from '@automataframework/core/render'
-import { splatCovers } from '../../splat/footprint.ts'
+import { indexedSplat, rowInputs } from '../../shared/splat-rows.ts'
+import { splatColour } from '../../splat/footprint.ts'
 import { splatVertex } from '../../splat/splat.ts'
 import { figureColour, figureInputs, figureVertex } from './figure.ts'
 
 export const vintageSplat: ShaderSource = {
   name: 'vintage splat',
-  features: ['ORTHOGRAPHIC', 'DEPTH_ONLY', 'UNLIT'],
+  features: ['ROWS', 'SORTED', 'ORTHOGRAPHIC', 'DEPTH_ONLY', 'UNLIT'],
   parameters: [],
-  inputs: figureInputs,
+  inputs: [...figureInputs, ...rowInputs],
   build(context) {
+    const point = indexedSplat(context)
     const depthOnly = context.choice.features.includes('DEPTH_ONLY')
-    const { position: centre, world, projection, normals, data } = figureVertex(context, true)
+    const { position: centre, world, projection, normals, data } = figureVertex(context, true, point)
     const { position, axis, local, filter } = splatVertex(
       centre,
       projection,
@@ -20,22 +22,25 @@ export const vintageSplat: ShaderSource = {
       data.draw,
       context.choice.features.includes('ORTHOGRAPHIC'),
       depthOnly,
+      point,
     )
-    const tint = varying(attribute<'vec4'>('tint', 'vec4'))
+    const tint = varying(point?.tint ?? attribute<'vec4'>('tint', 'vec4'))
     return {
       position,
       colour: Fn(() => {
-        Discard(splatCovers(local, tint.a, filter).not())
+        const finish = splatColour(local, tint.a, filter, point?.sorted)
         if (depthOnly) return vec4(0)
-        return figureColour(
-          data,
-          world,
-          axis,
-          tint.rgb.mul(figureTint(data.draw)),
-          false,
-          context.choice.features.includes('UNLIT'),
-          undefined,
-          context.choice.features.includes('ORTHOGRAPHIC'),
+        return finish(
+          figureColour(
+            data,
+            world,
+            axis,
+            tint.rgb.mul(figureTint(data.draw)),
+            false,
+            context.choice.features.includes('UNLIT'),
+            undefined,
+            context.choice.features.includes('ORTHOGRAPHIC'),
+          ),
         )
       })(),
     }

@@ -80,6 +80,9 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Recover moved assets by digest | `packages/tools/tests/features/commands/assets.test.ts` | "A-32 repairs a unique digest move without changing author settings or guessing between copies" |
 | Check budgets before packaging | `packages/tools/tests/features/commands/assets.test.ts` | "A-32 check and export enforce the strictest enabled target, asset and class budgets" |
 | Run build steps before an export | `packages/tools/tests/features/commands/export.test.ts` | "A-31b runs every step in order once before each read and packages equal output twice" |
+| Check clip sources, licence texts and notices | `tests/licences.test.ts` | "every shipped clip has one verified source" |
+| Keep clip notices with the game | `packages/tools/tests/features/commands/export.test.ts` | "export puts the same clip notices and credit lines in web and itch" |
+| Catch incomplete clip credits | `packages/tools/tests/features/commands/export.test.ts` | "check names the empty CC-BY-4.0 field" |
 | Link to external credits in an itch.io game | `packages/tools/tests/features/commands/export.test.ts` | "itch allows expressions, relative imports and external links" |
 | Pack the same files across engines and time zones | `packages/tools/tests/features/sync/zip.test.ts` | "A-31b one build has identical zip bytes in Node and Bun east and west of Greenwich" |
 | Play both exported starters on a different origin | `packages/tools/tests/journeys/export.spec.ts` | "'A-31b packed ' + target + ' saves, reloads and replays in a cross-origin frame, isolation ' + isolated" |
@@ -165,6 +168,8 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Aim hard and graded beams, including a turned parent | `packages/2d/tests/features/run/radial-beams.spec.ts` | "RL-3 turns a hard beam with its parent and fades a graded cone on" |
 | Measure soft edges and their quality limits | `packages/2d/tests/features/run/radial-beams.spec.ts` | "RL-3 widens penumbrae across faces and falls back to crisp shadows on" |
 | Replay a flickering light and reduce its motion | `packages/2d/tests/features/run/radial-beams.spec.ts` | "RL-3 replays a light sequence and respects flashing preferences on" |
+| Project a sprite or group onto the floor in the [yard at dusk](../../examples/yard/main.ts) and move the lantern around it | `packages/2d/tests/features/run/ground-shadow.spec.ts` | "RL-4 fills the yard at dusk and turns the lantern through eight positions on" |
+| Pick the floor through a ground shadow in a flat editor pane and leave empty space unselected | `packages/2d/tests/features/run/ground-shadow.spec.ts` | "RL-4 a flat editor pane picks through a ground shadow on" |
 | Fill the screen and swap hard and soft edges in the [flashlight corridor](../../examples/corridor/main.ts) | `packages/2d/tests/features/run/radial-beams.spec.ts` | "RL-3 compares the flashlight corridor at six review sizes on" |
 | Move a torch between rooms in the [tiled dungeon](../../examples/dungeon/main.ts) and see which tiles block it | `packages/2d/tests/features/run/radial-tiles.spec.ts` | "RL-6 lights one tiled dungeon room through the platform and above both ramps on" |
 | Leave the background unlit and explain missing lighting | `packages/2d/tests/features/run/radial-light.spec.ts` | "RL-2b keeps the background unlit and warns only without lighting on" |
@@ -812,6 +817,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Speed up the credits or wait for them to end | `packages/shell/tests/journeys/game-pieces.spec.ts` | "A34: Enter and Use quadruple travel, Escape leaves and the last line sends done" |
 | Hold and leave credits on a phone or gamepad | `packages/shell/tests/journeys/game-pieces.spec.ts` | "A34: pad A holds, B leaves, a finger holds and Back is always there in a short box" |
 | Hold the second pad to roll credits faster with no text scale | `packages/shell/tests/journeys/game-pieces.spec.ts` | "the second connected pad speeds up credits" |
+| Read clip credits in both orientations and move through them with a gamepad | `packages/shell/tests/journeys/credits.spec.ts` | "clip credits" |
 | Read still credits with reduced motion | `packages/shell/tests/journeys/game-pieces.spec.ts` | "A34: still credits have Back and no hint" |
 | Keep the countdown ring inside its card, pause during the count and replay a finished round | `packages/shell/tests/journeys/game-pieces.spec.ts` | "A35: resume holds ticks, can pause again and replays exactly" |
 | Resume with Escape, browser Back, B or Start | `packages/shell/tests/journeys/game-pieces.spec.ts` | "on Pause starts the countdown before play steps" |
@@ -909,6 +915,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Exclude hidden triangles from sampling even when they carry cloth weights. | `packages/3d/tests/features/bake-sample/sample.test.ts` | "covered triangles are never sampled, with or without cloth weights" |
 | Keep seam samples inside the atlas gutter | `packages/3d/tests/features/png/read.test.ts` | "cloth seam taps stay in the four-pixel gutter and never wrap a scanline" |
 | Check coat leaks, exposed forearms and strap visibility in jumps, runs and reaches | `packages/examples-3d/figure/tests/figure.spec.ts` | "RST-43 both coats hide inner splats in rear and three-quarter jumps" |
+| [Turn around overlapping translucent splats](../../packages/examples-3d/figure/README.md) and switch to ordered coverage at Low. | `packages/3d/tests/features/splat-surface/sorted.spec.ts` | "sorted splat colours, hysteresis and buffer writes on ${backend}" |
 | [Compare cloth on meshes and splats](../../packages/characters/README.md#draw-cloth-in-vintage-and-modern) on `/figure/` in Vintage and Modern. | `packages/examples-3d/figure/tests/figure.spec.ts` | "RST-43 and RST-88 cloth coverage and release in Vintage and Modern on ${backend}" |
 | Keep planted feet steady on the deck, ramp and steps. | `packages/characters/tests/motion.test.ts` | "RST-40 stance stays locked on the deck and legs reach the ramp and steps" |
 | Check eight distinct gestures. | `packages/characters/tests/motion.test.ts` | "eight gestures drive distinct poses and preserve finite joint matrices" |

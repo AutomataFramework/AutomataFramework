@@ -1,6 +1,6 @@
 # Third-party notices
 
-Every package of this repository is MIT. Outside packages keep their own licences. The table covers direct dependencies and peers of the public packages, including authoring tools.
+Every package of this repository is MIT. Outside packages keep their own licences. Clip data keeps the licence of its dataset. The table covers direct dependencies and peers of the public packages, including authoring tools.
 The shell carries the [debug overlay notices](packages/shell/THIRD_PARTY_NOTICES.md) and [font credits and OFL 1.1](packages/shell/fonts/OFL.txt).
 The pixel tools carry [unfake’s MIT licence](packages/art/src/pixels/unfake/LICENSE) and [source history](packages/art/src/pixels/unfake/SOURCE.md).
 For Mediabunny’s unmodified video encoder, the [published source](https://www.npmjs.com/package/mediabunny/v/1.66.4) is available under MPL-2.0.
@@ -38,6 +38,11 @@ For Mediabunny’s unmodified video encoder, the [published source](https://www.
 | [`zod`](https://www.npmjs.com/package/zod) | 4.6.6 | MIT | `3d`, `characters`, `core`, `extensions`, `physics`, `rooms`, `shell`, `tools`, `world-builder`, `worlds` |
 
 `three` brings no package of its own. `@types/three` 0.188.0 is MIT and is used for development only.
+
+## Clip data
+
+The export includes the applicable licence text from [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/legalcode.txt),
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/legalcode.txt) or [MIT](LICENSE).
 
 ## @pmndrs/klipp 0.20.1
 

@@ -122,7 +122,13 @@ for (const [id, fingerprint] of Object.entries(fingerprints)) {
     assert.equal(cloud.regions.length, options.count)
     assert.equal(hash(cloud.regions), regionHashes.get(id))
     assert.deepEqual(new Set(cloud.regions), new Set([0, 1, 2, 3, 4, 5, 8, 9, 10, 17, 18, 19, 20, 21]))
-    assert.ok(cloud.opacity.every((alpha) => alpha > 0.5 && alpha < 1))
+    const attributes = baked.source.meshes[0]!.primitives[0]!.attributes
+    const opacity = baked.accessor(attributes['KHR_gaussian_splatting:OPACITY']!)
+    assert.equal(opacity.length, options.count)
+    assert.ok(opacity.every((alpha) => alpha > 0.5 && alpha < 1))
+    assert.deepEqual(new Set(opacity), new Set([Math.fround(0.88)]))
+    assert.equal(cloud.opacity.length, options.count)
+    assert.deepEqual(new Set(cloud.opacity), new Set([1]))
     const detail = { ...options, count: 48000, interpolateBindings: true, density: { face: 6, hands: 3 } }
     const detailedModel = checked(readSplats(id, checked(bakeModel(id, figure.bytes, detail))))
     const detailed = detailedModel.splats[0]!

@@ -8,7 +8,26 @@
 - Pass `{ project, supplied }` as `FigureFiles` to `authorFigure`, `checkTemplates` and `checkAuthored`. Await their results. The folders hold public game files and supplied base figures respectively.
 - Await `validateAppearance(input, file, project)` and `appearanceKindsFor(project, content)` to resolve shared resources. Pass a prepared model with its template to `shapeBody`. The six command names and their output stay the same.
 
-<!-- Public API: e6b085cf283e508299509c643f5abfb796513a23e1111da23795186ab59669a5 -->
+<!-- Public API: 8713f706238d6618a125c92582eecf14013ed7d2cf88604a553ff7f06ceefaec -->
+
+### M4A.1w - Keep clip credits with exported games
+
+- Web and itch exports include the licence notices for the clips they ship. The credits screen shows the authors after the game's own credits. `automata check` reports incomplete CC-BY-4.0 credits.
+
+<!-- Public API: be156643609b3692ff07b82a37b4392c421bf9e396b61abf06c7e1cff66ae7f8 -->
+
+### RL-4 - Grounded sprite shadows
+
+- Add `groundShadow2D` to a sprite, clip or group to pin its shadow to the floor. For hand drawing, call `drawGroundShadow2D` after the floor and before the figure. Overlapping shadows in one plane and order keep the stronger shade.
+- Use `groundShadowShader2D` from `@automataframework/2d/shaders` for the cutout and contact ellipse.
+
+<!-- Public API: 01eec85bbe4939923038a099f6494d519575c66c886c486cc1cc68cf8aaa4298 -->
+
+### M4A.0i - Solid and translucent splats
+
+- Set `passes.translucentSplats` to limit the number of splats sorted per frame. A zero budget uses ordered coverage. Read `splatSorts` and `splatOrderBytes` on the first 3D trace row to check how often a view updates its order.
+
+<!-- Public API: fbddc2104333fb0cd4d3a976a107b9c9f284370b0e998f3327697e6898176ff3 -->
 
 ### M4A.1v - Fit a BVH capture to a figure
 

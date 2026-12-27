@@ -188,6 +188,16 @@ to the figure's `clips` array.
 Call `playClip3D(world, actor, 'walk')` once when walking starts. The keys already fit the figure.
 Run `npm run check` and watch the feet as the stride repeats.
 
+### Share the clip credit
+
+Run `npx automata check` before exporting. For a CC-BY-4.0 clip, the check names any missing
+credit line, licence address or description of the changes. Correct the credit file and import the clip again.
+
+Run `npx automata export web` and open `dist/web/THIRD_PARTY_NOTICES.txt`. It lists the dataset,
+authors, source, licence, changes and licence text. Keep this file with the game. The itch archive
+includes it at the root too. On the credits screen, the shell shows the exported manifest’s
+`attributions` after the game's own credits. Games without clips omit both the file and the field.
+
 # Cutscenes and missions
 
 ![The shoulder camera facing the courtyard wall](pictures/cutscenes-and-missions.png)

@@ -1,5 +1,5 @@
 import { blockSide, type Tilemap2D } from '../../scene/tilemap.ts'
-import type { Edge } from '../shaders/projection.ts'
+import type { Edge } from '../model/projection.ts'
 
 export type Layer = Tilemap2D['layers'][number]
 type Surfaces = Tilemap2D['solid']

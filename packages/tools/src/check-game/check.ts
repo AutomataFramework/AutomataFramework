@@ -1,4 +1,5 @@
-import { tileNotes } from '../check-content/tiles.ts'
+import { groupNotes } from '../check-content/groups.ts'
+import { tileNotes } from './tiles.ts'
 import { monitorProblems } from '../extension-checks/monitors.ts'
 import type { Enabled } from '../extensions/index-source.ts'
 import { animationProblems } from './animation.ts'
@@ -47,8 +48,8 @@ export async function gameProblems(
     }
     const standalone = plan.moduleNames.includes('2d') && !plan.moduleNames.includes('3d')
     if (content && plan.moduleNames.includes('light2D')) await tileNotes(cwd, files, say)
-    if (standalone && content) {
-      for (const file of files) if (file.kind === 'scene2D') groupNotes(file, say)
+    if (plan.moduleNames.includes('2d') && content) {
+      for (const file of files) if (file.kind === 'scene2D') groupNotes(file, say, standalone)
     }
     if (standalone && !plan.moduleNames.includes('light2D')) {
       if (files.some((file) => file.kind === 'scene2D' && /"occluder2D"\s*:/.test(file.text)))
@@ -71,30 +72,4 @@ export async function gameProblems(
     ...triggerProblems(files, extensions, plan?.events, code),
     ...problems,
   ]
-}
-
-type Child = { id: string; parent?: string; components?: { sprite2D?: { shading?: string }; group2D?: unknown } }
-type Group = { objects?: Child[] }
-function groupNotes(file: Loaded, say: (message: string) => void) {
-  const scene = file.value as Group & { prefabs?: Record<string, Group> }
-  for (const group of [scene, ...Object.values(scene.prefabs ?? {})]) {
-    if (!Array.isArray(group.objects)) continue
-    const items = new Map(group.objects.map((item) => [item.id, item]))
-    for (const item of group.objects) {
-      if (!item.components?.sprite2D?.shading) continue
-      let parent = item.parent
-      const seen = new Set<string>()
-      while (parent && !seen.has(parent)) {
-        seen.add(parent)
-        const ancestor = items.get(parent)
-        if (ancestor?.components?.group2D) {
-          say(
-            `Note: ${file.path} ${item.id} ignores shading inside group ${parent}. The group takes the shading of the stage.`,
-          )
-          break
-        }
-        parent = ancestor?.parent
-      }
-    }
-  }
 }

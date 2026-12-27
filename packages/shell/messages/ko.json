@@ -384,6 +384,7 @@
   "roomOpen": "빈자리",
   "deaths": "사망 횟수: {count}",
   "resumeIn": "{count}초 후 재개",
+  "creditsAttributions": "저작자 표시",
   "creditsFaster": "길게 눌러 빨리 보기",
   "sign": "표지판",
   "checkpointReached": "체크포인트에 도달했습니다",

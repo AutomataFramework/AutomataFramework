@@ -384,6 +384,7 @@
   "roomOpen": "Open",
   "deaths": "Deaths: {count}",
   "resumeIn": "Resuming in {count}",
+  "creditsAttributions": "Attributions",
   "creditsFaster": "Hold to speed up",
   "sign": "Sign",
   "checkpointReached": "Checkpoint reached",

@@ -1,5 +1,10 @@
 import { lightLength, pointLimit } from '../../packages/3d/src/shaders/modern/frame/layout.ts'
-import { radialShadowShader2D, lightReceiverShader2D, lightShader2D } from '../../packages/2d/src/shaders.ts'
+import {
+  groundShadowShader2D,
+  radialShadowShader2D,
+  lightReceiverShader2D,
+  lightShader2D,
+} from '../../packages/2d/src/shaders.ts'
 import { paletteSnap } from '../../packages/core/src/render/shaders/palette-snap.ts'
 import { vintageSprite } from '../../packages/3d/src/shaders/vintage/figures/sprite.ts'
 import { modernSprite } from '../../packages/3d/src/shaders/modern/figures/sprite.ts'
@@ -138,6 +143,11 @@ export const modules: Record<string, Module> = {
   modernBloomUp: { source: modernBloomUp, ...step },
   modernExposure: { source: modernExposure, ...step },
   modernComposite: { source: modernComposite, ...step },
+  groundShadowShader2D: {
+    source: groundShadowShader2D,
+    targets: ['rgba8unorm', 'depth24plus'],
+    geometry: () => 'sprite2D',
+  },
   radialShadowShader2D: { source: radialShadowShader2D, targets: ['depth24plus'], geometry: () => 'sprite2D' },
   lightReceiverShader2D: {
     source: lightReceiverShader2D,
@@ -153,6 +163,8 @@ const choices = (features: readonly string[]) =>
   Array.from({ length: 2 ** features.length }, (_, mask) =>
     features.filter((_feature, bit) => (mask >> bit) & 1),
   ).filter((set) => {
+    if (set.includes('SORTED') && !set.includes('ROWS')) return false
+    if (set.includes('ROWS') && set.some((key) => ['DEPTH_ONLY', 'RAW'].includes(key))) return false
     if (set.includes('CONTACT') && features.includes('HDR') && !set.includes('HDR')) return false
     if (
       set.includes('CONTACT') &&

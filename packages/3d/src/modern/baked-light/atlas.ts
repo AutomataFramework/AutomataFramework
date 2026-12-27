@@ -1,3 +1,4 @@
+import { decodeRgba } from '../../look/textures.ts'
 import { clamp } from '@automataframework/core'
 import { irradianceAt, type LightField, type BuiltMesh } from '../../index.ts'
 import { clampToEdge } from '../../draw/wrapping.ts'
@@ -42,26 +43,6 @@ export function corridorLightmap(field: LightField, meshes: BuiltMesh[], x: numb
     }
   return lightmap(width, 1, bytes)
 }
-// The baker emits one Sub-filtered RGBA stream. Canvas would premultiply the RGBM multiplier.
-async function decode(png: Uint8Array) {
-  const view = new DataView(png.buffer, png.byteOffset, png.length)
-  if (png.length < 45 || 41 + view.getUint32(33) > png.length) throw Error('Invalid RGBM PNG')
-  const width = view.getUint32(16),
-    height = view.getUint32(20),
-    stride = width * 4
-  if (width > 2048 || height > 2048 || view.getUint32(37) !== 0x49444154 || png[25] !== 6)
-    throw Error('Invalid RGBM PNG')
-  const stream = new Blob([Uint8Array.from(png.subarray(41, 41 + view.getUint32(33)))]).stream()
-  const rows = new Uint8Array(await new Response(stream.pipeThrough(new DecompressionStream('deflate'))).arrayBuffer())
-  if (rows.length !== height * (stride + 1)) throw Error('Invalid RGBM rows')
-  const bytes = new Uint8Array(height * stride)
-  for (let y = 0; y < height; y++) {
-    if (rows[y * (stride + 1)] !== 1) throw Error('Invalid RGBM filter')
-    for (let i = y * stride; i < (y + 1) * stride; i++)
-      bytes[i] = rows[i + y + 1]! + (i % stride < 4 ? 0 : bytes[i - 4]!)
-  }
-  return lightmap(width, height, bytes)
-}
 /**
  * Builds lightmaps for regions of a scene.
  * @param field - Baked lighting to sample.
@@ -70,7 +51,10 @@ async function decode(png: Uint8Array) {
 export async function regionLightmaps(field: LightField, meshes: readonly BuiltMesh[]) {
   const maps = new Map(
     await Promise.all(
-      Object.entries(field.lightmaps ?? {}).map(async ([name, png]) => [name, await decode(png)] as const),
+      Object.entries(field.lightmaps ?? {}).map(async ([name, png]) => {
+        const { width, height, bytes } = await decodeRgba(png)
+        return [name, lightmap(width, height, bytes)] as const
+      }),
     ),
   )
   const result = new Map<BuiltMesh, ReturnType<typeof lightmap>>()

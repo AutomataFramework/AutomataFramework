@@ -449,7 +449,7 @@ resurrect64: readonly string[]
 ### `sampleMaterial`
 
 ```typescript
-export declare function sampleMaterial(name: string, condition: 'pristine' | 'weathered' | 'worn', u: number, v: number): { id: number; roughness: number; bump: number; glow: number; transparent: boolean; wear: number; colour: number[]; metallic: number; };
+export declare function sampleMaterial(name: string, condition: 'pristine' | 'weathered' | 'worn', u: number, v: number): { id: number; roughness: number; bump: number; glow: number; transparent: boolean; wear: 0 | 1 | 2; colour: number[]; metallic: number; };
 ```
 
 ### `sectors`

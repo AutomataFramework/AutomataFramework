@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### M4A.0e - Shared surface pictures
+
+- Supply built scenes with `surfaces.materials` and `surfaces.pictures` to use colour, normal and roughness maps under both lights. Load the map IDs with `loadStockTextures(read, names)`, where `read` opens files in `presets/textures`. For example, `brick-colour` reads `brick.colour.png`.
+- Set `tintMask: true` to keep mortar or grout at its original colour where the colour map has zero alpha. Omit it to tint the whole picture. Existing stock materials still use their generators.
+
+<!-- Public API: ac87cfb7b6ce72ca4f94fda11e27c351ec1be5760c2db7012e00019358fc8025 -->
+
 ### M4A.0d - One lamp for both looks
 
 - For a sun, set `lux` to the old `retro.strength` times 100000. For a local light use `lumens` equal to the old strength times 1000 and `range` equal to the old radius. The light schema rejects `retro`.

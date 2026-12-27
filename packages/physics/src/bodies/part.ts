@@ -58,6 +58,7 @@ const character = z.object({
   }),
 })
 const savedWorld = snapshot.extend({ characters: z.record(z.string(), character).optional(), movementFiles })
+/** Captures the 3D world, contacts and character state for restoration. */
 export type SavedPhysics3D = WorldSnapshot &
   TouchState & { format: 1; characters?: Record<string, Character3D>; movementFiles?: Record<string, string> }
 
@@ -101,6 +102,11 @@ function save(source: PhysicsSource): SavedPhysics3D {
   }
 }
 
+/**
+ * Creates a 3D physics module using a loaded engine.
+ * @param engine - Initialised 3D engine.
+ * @param settings - Provides physics settings for a simulation.
+ */
 export function physicsModule3D(
   engine: PhysicsEngine3D,
   settings: (simulation: Simulation) => PhysicsSettings3D = () => ({}),

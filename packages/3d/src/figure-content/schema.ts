@@ -14,6 +14,7 @@ import {
 import { z } from 'zod'
 import { id, notes, rotation, vector } from '../prefabs/shapes.ts'
 
+/** Defines a named attachment transform relative to a joint. */
 export type BoneSocket = {
   readonly id: string
   readonly joint: string
@@ -66,6 +67,7 @@ const schema = z.strictObject({
     })
     .prefault({}),
 })
+/** Describes a validated figure resource. */
 export type FigureFile = z.output<typeof schema>
 const figureKind3D: ContentKind<FigureFile> = kind({
   name: 'figure3D',
@@ -83,6 +85,10 @@ const figureKind3D: ContentKind<FigureFile> = kind({
   },
 })
 export const figureKinds = { figure3D: figureKind3D }
+/**
+ * Validates a figure definition and applies content defaults.
+ * @param data - Figure data to check.
+ */
 export function figure(data: z.input<typeof schema>): FigureFile {
   return contentValue(figureKind3D, data)
 }

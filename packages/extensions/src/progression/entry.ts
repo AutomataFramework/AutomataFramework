@@ -14,6 +14,7 @@ import { id } from '../lib/tab.ts'
 import { parameter, values } from '../lib/check.ts'
 import { messageCheck } from '../talk/story-check.ts'
 const word = z.string().min(1)
+/** Validates difficulty levels and their default. */
 export const difficultySchema = z
   .strictObject({
     ...envelope('difficulty', 1, id),
@@ -61,11 +62,23 @@ export const difficultySchema = z
       },
     ],
   })
+/** Defines available difficulty choices. */
 export type DifficultyFile = z.infer<typeof difficultySchema>
 const position = (file: DifficultyFile, levelId: string) => file.levels.findIndex((level) => level.id === levelId)
+/**
+ * Resolves the selected difficulty with a fallback to the default.
+ * @param file - Difficulty definitions.
+ * @param memory - Rule memory for the current run.
+ */
 export function difficultyOf(file: DifficultyFile, memory: RuleMemory): string {
   return file.levels[position(file, file.default) + Number(qualityOf(memory, 'difficulty'))]?.id ?? file.default
 }
+/**
+ * Changes the selected difficulty.
+ * @param file - Difficulty definitions.
+ * @param memory - Rule memory for the current run.
+ * @param level - Requested level ID.
+ */
 export function setDifficulty(file: DifficultyFile, memory: RuleMemory, level: string): boolean {
   const index = position(file, level)
   if (index < 0) return false
@@ -73,6 +86,11 @@ export function setDifficulty(file: DifficultyFile, memory: RuleMemory, level: s
   return true
 }
 const set = z.strictObject({ level: id })
+/**
+ * Registers difficulty selection actions.
+ * @param manager - Rule manager receiving the actions.
+ * @param file - Difficulty definitions.
+ */
 export function registerDifficultyActions<Subject>(manager: RuleManager<Subject>, file: DifficultyFile): void {
   manager.registerAction(
     'difficulty.set',
@@ -81,6 +99,7 @@ export function registerDifficultyActions<Subject>(manager: RuleManager<Subject>
     { player: true },
   )
 }
+/** Adds selectable difficulty levels. */
 export const difficulty: Extension = {
   name: 'difficulty',
   prefixes: ['difficulty.'],

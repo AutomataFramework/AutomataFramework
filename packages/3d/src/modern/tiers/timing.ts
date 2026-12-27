@@ -1,3 +1,7 @@
+/**
+ * Creates a timing helper that checks timestamp query support.
+ * @param device - GPU device to measure.
+ */
 export function gpuTiming(device?: GPUDevice) {
   const supported = device?.features.has('timestamp-query') ?? false
   return {

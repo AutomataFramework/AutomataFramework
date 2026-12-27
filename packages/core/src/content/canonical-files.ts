@@ -28,6 +28,8 @@ export function namedLook(manifest: unknown): unknown {
  * `texts` holds each file's text by its path, the game's own kinds and the notes for translators included. The result
  * holds only the files whose text changes. A file with a mistake or of a kind that is not known is not in it, and
  * neither is one that a bake wrote.
+ * @param texts - Source texts by file.
+ * @param kinds - Content kinds registered by the game.
  */
 export function canonicalFiles(
   texts: Readonly<Record<string, string>>,

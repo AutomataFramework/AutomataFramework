@@ -6,6 +6,11 @@ import { facets3D, type Facet3D } from '../garment-sew/cast.ts'
 import { coverBody3D } from './cover.ts'
 import { bindCloth } from '../cloth/cloth-bind.ts'
 
+/**
+ * Constructs layered garments for a body.
+ * @param body - Body mesh to dress.
+ * @param outfit - Outfit recipe.
+ */
 export function buildOutfit(body: BodyMesh, outfit: Garment3D[]) {
   return fitOutfit3D(fitting3D(body), outfit)
 }

@@ -30,6 +30,10 @@ export function passNotes3D(look: LookSettings, passes: PassSettings, defaults?:
   }
 }
 
+/**
+ * Collects notes about a valid look configuration.
+ * @param raw - Unparsed look settings.
+ */
 export function lookNotes(raw: unknown) {
   const result = lookKind.schema.safeParse(raw)
   if (!result.success) return []

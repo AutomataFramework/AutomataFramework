@@ -10,6 +10,13 @@ import {
 
 type Sight = Pick<WorldQuery3D, 'sight'>
 
+/**
+ * Tests whether a target is within view and unobstructed.
+ * @param query - World visibility test.
+ * @param eye3D - Observer eye position.
+ * @param facing3D - Viewing direction.
+ * @param target3D - Target location.
+ */
 export function sees(
   query: Sight,
   eye3D: Vector3D,
@@ -26,11 +33,25 @@ export function sees(
   return projection >= distance * facingLength * (cosine(halfAngle) - Number.EPSILON) && !query.sight(eye3D, target3D)
 }
 
+/**
+ * Checks whether a sound reaches an observer.
+ * @param query - World obstruction query.
+ * @param ear3D - Listener position.
+ * @param sound3D - Sound origin.
+ * @param loudness - Sound intensity.
+ */
 export function hears(query: Sight, ear3D: Vector3D, sound3D: Vector3D, loudness: number): boolean {
   const distance = length3D(subtract3D(sound3D, ear3D))
   return distance <= loudness && (distance <= loudness / 2 || !query.sight(ear3D, sound3D))
 }
 
+/**
+ * Writes sight and hearing results into an actor's rule flags.
+ * @param memory - Rule memory for the current run.
+ * @param id - Actor identifier.
+ * @param canSee - Whether the target is visible.
+ * @param canHear - Whether the sound is audible.
+ */
 export function senseFacts(memory: RuleMemory, id: string, canSee: boolean, canHear: boolean): void {
   setFlag(memory, `brain.${id}.sees`, canSee)
   setFlag(memory, `brain.${id}.hears`, canHear)

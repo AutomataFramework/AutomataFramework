@@ -49,6 +49,10 @@ const file = fileSchema<Scene2D>(
 const nameShapes = sceneFields.changeBodies('body2D', changeFields({ shapes: withIds('shape') }))
 type Options = { components?: Record<string, ContentKind['schema']> }
 
+/**
+ * Builds a scene content kind with built-in and custom components.
+ * @param options - Additional scene component definitions.
+ */
 export function sceneKind2D(options: Options = {}): ContentKind<Scene2D> {
   const components = { ...options.components, ...builtins }
   const schema = withObjects(file, components).superRefine((scene, context) => {

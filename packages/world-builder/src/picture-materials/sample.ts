@@ -4,7 +4,15 @@ import { writePng } from '../pictures/png.ts'
 import { join } from 'node:path'
 import { existsSync, lstatSync, mkdirSync, readdirSync, unlinkSync } from 'node:fs'
 import { surfaceMaterial, surfaceMaterials } from '@automataframework/3d/scene'
+/** Lists surface materials available to the builder. */
 export const materials = surfaceMaterials
+/**
+ * Samples a material at a texture coordinate and wear level.
+ * @param name - Material name.
+ * @param condition - Surface condition.
+ * @param u - Horizontal texture coordinate.
+ * @param v - Vertical texture coordinate.
+ */
 export function sampleMaterial(name: string, condition: 'pristine' | 'weathered' | 'worn', u: number, v: number) {
   const base = surfaceMaterial(name, condition)
   const row = Math.floor(v * 5)

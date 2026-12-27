@@ -8,6 +8,7 @@ import { checking } from '../lib/development.ts'
 import { storePaths } from './paths.ts'
 
 type Source = SharedKey<ReadableStore<unknown>>
+/** Extracts the value types of a list of stores. */
 export type StoreValues<Sources extends readonly Source[]> = {
   [Index in keyof Sources]: Sources[Index] extends SharedKey<ReadableStore<infer Value>> ? DeepReadonly<Value> : never
 }
@@ -20,6 +21,10 @@ export function recipeOf(key: SharedKey<unknown>): Recipe | undefined {
   return (key as { [recipe]?: Recipe })[recipe]
 }
 
+/**
+ * Checks whether a shared key refers to a persisted store.
+ * @param key - Shared key to inspect.
+ */
 export function isSavedStore(key: SharedKey<unknown>): boolean {
   return key.scope === 'saved' && !!recipeOf(key)
 }
@@ -67,6 +72,12 @@ export function sharedDeepMap<const Name extends string, Value extends NestedDat
   return savedKey(name, 'nested', starting)
 }
 
+/**
+ * Creates a named store derived from other stores.
+ * @param name - Shared store name.
+ * @param sources - Stores to observe.
+ * @param derive - Computes a value from the sources.
+ */
 export function sharedComputed<const Name extends string, const Sources extends readonly Source[], Value>(
   name: Name,
   sources: Sources,

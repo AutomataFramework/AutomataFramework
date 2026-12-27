@@ -20,6 +20,7 @@ import { defineLook3D, type LookDefinition } from './look-definition/definition.
 import type { ModernLookOptions, modernState3D } from './modern/look/look.ts'
 import type { BuiltScene } from './scene.ts'
 export type { ModernLookOptions }
+/** Exposes controls for modern rendering. */
 export type ModernControls = import('./look-definition/definition.ts').ViewControls &
   Pick<ReturnType<typeof modernState3D>, 'update' | 'frameTime'>
 /** Create the modern 3D look with physical lighting.

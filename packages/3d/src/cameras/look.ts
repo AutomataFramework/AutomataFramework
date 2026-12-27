@@ -1,6 +1,7 @@
 import { type Simulation, stick as readStick, type Vector2D } from '@automataframework/core'
 import type { CameraSettings } from '../camera-content/settings.ts'
 
+/** Separates stick, drag and mouse input for looking around. */
 export type LookInput = { stick: Vector2D; drag: Vector2D; mouse: Vector2D }
 /** Read stick, drag and mouse input for turning the camera.
  * @param simulation - Running game.
@@ -29,7 +30,13 @@ function approach(speed: number, wanted: number, settings: LookSettings, seconds
   const step = rate * seconds
   return speed < wanted ? Math.min(speed + step, wanted) : Math.max(speed - step, wanted)
 }
-/** Update the camera's stick speed and keep this tick's turns separate for aim help. */
+/**
+ * Update the camera's stick speed and keep this tick's turns separate for aim help.
+ * @param speed - Stick velocity to update.
+ * @param input - Look movement by device.
+ * @param settings - Sensitivity and dead zone settings.
+ * @param seconds - Elapsed time in seconds.
+ */
 export function lookTurns(speed: Vector2D, input: LookInput, settings: LookSettings, seconds: number): LookInput {
   const { stick, drag, mouse } = input
   const { deadZone, stickSpeed, dragSpeed, mouseSpeed, flipVertical } = settings

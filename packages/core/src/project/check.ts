@@ -112,6 +112,12 @@ function placement(file: string, value: Json, kind: ContentKind): ContentProblem
   return [issue(file, [], `A ${kind.name} file belongs at ${expected}.`, `Move it to ${kind.path}.`)]
 }
 
+/**
+ * Checks project files and reports content problems.
+ * @param files - Project files to validate.
+ * @param kinds - Available content definitions.
+ * @param options - Additional project checks.
+ */
 export function checkProject(
   files: ContentFiles,
   kinds: ProjectKinds,

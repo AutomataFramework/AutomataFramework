@@ -20,6 +20,11 @@ export function activeScene(simulation: Simulation) {
   if (finder) return simulation.content<DeepReadonly<Scene2D>>('scene2D', finder.scene2D)
 }
 
+/**
+ * Creates physics bodies for objects in a 2D scene.
+ * @param source - Physics world owner.
+ * @param scene - Scene defining the bodies.
+ */
 export function addSceneBodies2D(source: PhysicsSource, scene: Readonly<Scene2D>): void
 export function addSceneBodies2D(source: PhysicsSource, scene: DeepReadonly<Scene2D>): void
 export function addSceneBodies2D(source: PhysicsSource, scene: Readonly<Scene2D> | DeepReadonly<Scene2D>) {

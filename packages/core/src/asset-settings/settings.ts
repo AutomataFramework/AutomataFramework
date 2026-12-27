@@ -60,5 +60,7 @@ export function assetSettingsKind() {
   })
   return kind({ name: 'assetSettings', format: 1, path: 'content/assets/{id}.meta.json', schema })
 }
+/** Configures how an asset is prepared. */
 export type AssetSettings = z.output<ReturnType<typeof assetSettingsKind>['schema']>
+/** Sets pixel art preparation and palette limits. */
 export type PixelArtSettings = NonNullable<AssetSettings['pixelArt']>

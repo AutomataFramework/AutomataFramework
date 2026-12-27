@@ -1,6 +1,8 @@
 // Aim for 400 to 500 lines per domain. Smaller domains need no padding.
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { join } from 'node:path'
+import { parseSync } from 'rolldown/utils'
 
 export function modules(root: string, name: string): string[] | undefined {
   const file = join(root, 'packages', name, 'modules.json')
@@ -43,6 +45,54 @@ function owner(name: string, file: string, order: string[] | undefined) {
   return first === 'features' ? second : first
 }
 
+type Range = { start: number; end: number }
+
+function scriptRanges(file: string, text: string): Range[] {
+  if (!file.endsWith('.svelte')) return [{ start: 0, end: text.length }]
+  // Use the shell's compiler so markup, styles and quoted script tags stay outside the lexer.
+  const { parse } = createRequire(new URL('../packages/shell/package.json', import.meta.url))('svelte/compiler')
+  const component = parse(text, { modern: true })
+  return [component.module, component.instance].flatMap((script) => (script ? [script.content] : []))
+}
+
+export function sourceLines(file: string, text: string) {
+  const lines = text.split('\n')
+  if (text.endsWith('\n')) lines.pop()
+  if (!/\.(ts|js|svelte)$/.test(file) || !text.includes('/**')) return lines.length
+
+  const docs: Range[] = []
+  for (const { start, end } of scriptRanges(file, text)) {
+    const source = text.slice(start, end)
+    const { comments } = parseSync(file.endsWith('.svelte') ? file + '.ts' : file, source)
+    for (const comment of comments) {
+      if (
+        comment.type === 'Block' &&
+        comment.value.startsWith('*') &&
+        source.slice(comment.end - 2, comment.end) === '*/'
+      )
+        docs.push({ start: start + comment.start, end: start + comment.end })
+    }
+  }
+  docs.sort((left, right) => left.start - right.start)
+  let offset = 0
+  let index = 0
+  return lines.filter((line) => {
+    const start = offset
+    const end = start + line.length
+    offset = end + 1
+    let cursor = start
+    let covered = false
+    let other = ''
+    for (let doc = docs[index]; doc && doc.start < end; doc = docs[++index]) {
+      covered = true
+      other += text.slice(cursor, doc.start)
+      cursor = doc.end
+      if (cursor > end) break
+    }
+    return !covered || !!(other + text.slice(cursor, end)).trim()
+  }).length
+}
+
 export function counts(root: string) {
   const totals = new Map<string, number>()
   for (const name of readdirSync(join(root, 'packages'))) {
@@ -59,7 +109,7 @@ export function counts(root: string) {
       const separate = path.endsWith('.css') ? ' (CSS)' : /(^|[/.])generated[/.]/.test(path) ? ' (generated)' : ''
       const key = name + '/' + part + separate
       const text = readFileSync(join(folder, path), 'utf8')
-      const lines = text.split('\n').length - Number(text.endsWith('\n'))
+      const lines = sourceLines(path, text)
       totals.set(key, (totals.get(key) ?? 0) + lines)
     }
   }

@@ -36,7 +36,12 @@ export type Gate = {
   /** Every kind of file that the game may list, besides its own. */
   kinds: KindMap
 }
-/** What stops a game going on a link: a mistake in its files, or a file that looks like it holds a key. */
+/**
+ * What stops a game going on a link: a mistake in its files, or a file that looks like it holds a key.
+ * @param cwd - Game project directory.
+ * @param request - Requested asset bake.
+ * @param configured - Previously loaded project configuration.
+ */
 export async function gate(
   cwd: string,
   request?: BakeRequest,

@@ -65,9 +65,19 @@ function measure({ world, region }: LightArea, position3D: Vector3D, depth: bool
   }
   return Math.sign(margin) * Math.sqrt(squared)
 }
+/**
+ * Measures how far a point lies inside a lighting region.
+ * @param area - Region to measure.
+ * @param position3D - World point to test.
+ */
 export function regionDepth(area: LightArea, position3D: Vector3D) {
   return measure(area, position3D, true)
 }
+/**
+ * Finds the lighting region active at a point.
+ * @param lighting - Scene lighting regions.
+ * @param position3D - World position to test.
+ */
 export function areaAt(lighting: SceneLighting, position3D: Vector3D) {
   let best: LightArea | undefined
   for (const area of lighting.areas) {
@@ -77,6 +87,11 @@ export function areaAt(lighting: SceneLighting, position3D: Vector3D) {
   }
   return best
 }
+/**
+ * Returns the region's lighting mode or retro lighting outside all regions.
+ * @param lighting - Scene lighting regions.
+ * @param position3D - World position to test.
+ */
 export function modeAt(lighting: SceneLighting, position3D: Vector3D) {
   return areaAt(lighting, position3D)?.lighting.mode ?? 'retro'
 }

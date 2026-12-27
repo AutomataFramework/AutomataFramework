@@ -36,6 +36,7 @@ import type {
   DrawState,
 } from '../contract/types.ts'
 
+/** Supplies scalar, vector or texture data to a shader. */
 export type InputValue = number | ArrayLike<number> | GpuTexture
 
 function known(source: ShaderSource, kind: string, asked: readonly string[], names: readonly string[]) {
@@ -96,6 +97,7 @@ function pictureInput(name: string, start: Texture): Input {
     },
   }
 }
+/** Creates a shader input matching its declared type. */
 export function shaderInput({ name, type, length }: ShaderInput): Input {
   if (type === 'texture') return pictureInput(name, new DataTexture(new Uint8Array(4), 1, 1))
   if (type === 'cube') return pictureInput(name, new CubeTexture())
@@ -187,7 +189,11 @@ export function makeProgram(
 
 const given = Symbol('program inputs')
 type Drawn = Object3D & { [given]?: Readonly<Record<string, InputValue>> }
-/** Gives a drawn thing the values that its program reads. They count from its next draw on. */
+/**
+ * Gives a drawn thing the values that its program reads. They count from its next draw on.
+ * @param object - Drawable receiving shader inputs.
+ * @param values - Input values by name.
+ */
 export function setInputs(object: Object3D, values: Readonly<Record<string, InputValue>>) {
   const drawn: Drawn = object
   drawn[given] = values

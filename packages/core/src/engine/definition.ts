@@ -7,6 +7,7 @@ import type { Start } from '../world/types.ts'
 import type { Module, Observer, PlainData, PlayerSubject, SceneDefinition, SharedKey } from './types.ts'
 import type { Simulation, SimulationView, Systems, VersionStep } from './types.ts'
 
+/** Maps shared keys to the values exposed to a game. */
 export type SharedThings<Keys extends readonly SharedKey<object>[]> = {
   [Key in Keys[number] as Key['name']]: Key extends SharedKey<ReadableStore<infer Inner>>
     ? DeepReadonly<Inner>
@@ -15,10 +16,12 @@ export type SharedThings<Keys extends readonly SharedKey<object>[]> = {
       : never
 }
 
+/** Selects the object-valued fields of game state. */
 export type ObjectsOf<GameState> = {
   [Key in keyof GameState as GameState[Key] extends object ? Key : never]: GameState[Key]
 }
 
+/** Describes a game's modules, state and systems. */
 export type GameDefinition<GameState = unknown> = {
   readonly id?: string
   readonly version?: number

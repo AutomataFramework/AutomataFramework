@@ -9,6 +9,9 @@ export const fileUid = field(uid.optional(), { label: 'Lasting name', control: '
 /**
  * The lines that every content file starts with, for a kind's schema. The type of `format` takes any number, because
  * a value in an older format is read forward first.
+ * @param kind - Content kind name.
+ * @param format - Current format version.
+ * @param id - Schema for the resource ID.
  */
 export function envelope<Kind extends string, Format extends number, Id extends z.ZodType>(
   kind: Kind,
@@ -34,7 +37,11 @@ export const recordId = field(
   { label: 'Id' },
 ) as unknown as RecordId
 
-/** For `superRefine` on a list: each record needs an id of its own. */
+/**
+ * For `superRefine` on a list: each record needs an id of its own.
+ * @param rows - Records whose IDs must differ.
+ * @param check - Receives duplicate ID issues.
+ */
 export function uniqueIds(rows: readonly { id: string }[], check: z.RefinementCtx): void {
   const seen = new Set<string>()
   for (const [index, row] of rows.entries()) {

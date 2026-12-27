@@ -24,6 +24,8 @@ const wholeFile = (shape: Shape): ZodType =>
 /**
  * The kinds that `applyTransaction` checks with. `kinds` holds those of the framework and its packages, and some of
  * them are only a schema. `own` holds the JSON Schema of each of the game's own kinds.
+ * @param kinds - Registered schemas and kinds.
+ * @param own - Additional project definitions.
  */
 export function projectKinds(
   kinds: Readonly<Record<string, ContentKind | ZodType | Registration>>,
@@ -40,7 +42,12 @@ export function projectKinds(
   return all
 }
 
-/** What a file is. The place of the manifest, of the words of a language and of the notes for translators says it. */
+/**
+ * What a file is. The place of the manifest, of the words of a language and of the notes for translators says it.
+ * @param file - Content file path.
+ * @param value - Parsed file data.
+ * @param kinds - Project content definitions.
+ */
 export function kindOf(file: string, value: Json, kinds: ProjectKinds): ContentKind | undefined {
   if (file === 'automata.json') return manifestKind
   if (isNotesFile(file)) return messageNotes

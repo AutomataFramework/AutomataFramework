@@ -10,6 +10,7 @@ import type { RenderNode, FrameView3D } from '../render-graph/types.ts'
 import type { BuiltScene, FrameTargets } from '../draw/list.ts'
 import type { FrameLook3D } from '../look/adapter.ts'
 import type { Material } from '../materials/material.ts'
+/** Pairs a material shader with its uniform data. */
 export type MaterialBinding = {
   readonly shader: ShaderSource
   readonly choice: ShaderChoice
@@ -18,12 +19,14 @@ export type MaterialBinding = {
   readonly textures: Readonly<Record<string, GpuTexture>>
   readonly solid: boolean
 }
+/** Records a render setting reduced from its requested value. */
 export type LoweredPass = {
   readonly pass: keyof PassSettings | 'lighting' | (string & {})
   readonly from: number | boolean | string
   readonly to: number | boolean | string
   readonly reason: string
 }
+/** Defines a rendering look and how its passes adapt to device limits. */
 export type LookDefinition = {
   fit(
     gpu: RenderType<'gpu'>,

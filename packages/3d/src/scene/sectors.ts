@@ -17,12 +17,14 @@ const surface = z.strictObject({
   condition: field(z.enum(['pristine', 'weathered', 'worn']).optional(), { label: 'Condition' }),
 })
 const loop = z.array(point).min(3)
+/** Validates a navigation connection between world positions. */
 export const navigationLink = z.strictObject({
   from3D: field(position, { label: 'Start', ...place3D }),
   to3D: field(position, { label: 'End', ...place3D }),
   type: field(z.enum(['jump', 'climb', 'ladder', 'portal']), { label: 'Move' }),
   cost: field(number.positive(), { label: 'Cost', unitless: 'Travel cost' }),
 })
+/** Validates a navigation obstacle. */
 export const navigationObstacle = z.strictObject({
   radius: field(number.positive(), { label: 'Radius', unit: 'metre' }),
 })
@@ -131,6 +133,7 @@ const scatter = z.strictObject({
   kind: field(z.enum(['canopy', 'bush', 'moss', 'ivy', 'cloud', 'mist', 'vista']), { label: 'Kind' }),
   target3D: field(position.optional(), { label: 'Centre', ...place3D }),
 })
+/** Validates a plan of sectors and openings. */
 export const sectorsSchema = z
   .strictObject({
     ...envelope('sectors3D', 1, id),
@@ -194,10 +197,18 @@ export const sectorsSchema = z
       }
     }
   })
+/** Registers content definitions for sectors. */
 export const sectorsKinds = { sectors3D: sectorsSchema }
+/** Describes a layout of connected sectors. */
 export type SectorsPlan = z.infer<typeof sectorsSchema>
+/** Defines one region of a sector layout. */
 export type Sector = z.infer<typeof sector>
+/** Describes a passage in a sector boundary. */
 export type Opening = z.infer<typeof opening>
+/**
+ * Validates a sector layout.
+ * @param data - Sector plan to read.
+ */
 export function sectors(data: SectorsPlan) {
   return sectorsSchema.parse(data)
 }

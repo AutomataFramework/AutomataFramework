@@ -201,7 +201,12 @@ export function stopScene(simulation: Simulation, id: string): void {
   if (changes.ids().has(id)) changes.ask({ type: 'stop', id })
 }
 
-/** A paused scene keeps its entities, and its `update` does not run. */
+/**
+ * A paused scene keeps its entities, and its `update` does not run.
+ * @param simulation - Simulation that owns the state.
+ * @param id - Scene identifier.
+ * @param paused - Whether to suspend the scene.
+ */
 export function pauseScene(simulation: Simulation, id: string, paused: boolean): void {
   const changes = controlOf(simulation)
   const ids = changes.ids()

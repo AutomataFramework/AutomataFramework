@@ -4,6 +4,7 @@ export type { Shot } from '../cameras/camera.ts'
 export type { BuiltMesh, BuiltScene } from '../built-scene/types.ts'
 export type { Batch } from '../geometry/batches.ts'
 export { isFigureBatch, type FigureBatch } from './figure.ts'
+/** Selects one of three rendering quality levels. */
 export type QualityTier = 1 | 2 | 3
 /** Batches are borrowed from the stage until its next draw. */
 export type DrawList = {

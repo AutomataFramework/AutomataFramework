@@ -2,6 +2,7 @@ import type { Result } from '@automataframework/core'
 import type { Model } from './model.ts'
 import { signedByte, unsignedByte, signedShort, unsignedShort, float32 } from '../glb/constants.ts'
 
+/** Stores imported animation tracks before rig binding. */
 export type RawClip = {
   name: string
   channels: {
@@ -12,6 +13,10 @@ export type RawClip = {
     step: boolean
   }[]
 }
+/**
+ * Extracts animation clips from model data.
+ * @param file - Source path for diagnostics.
+ */
 export function readClips({ source, accessor }: Pick<Model, 'source' | 'accessor'>, file: string): Result<RawClip[]> {
   const clips: RawClip[] = []
   for (const [clipIndex, animation] of source.animations.entries()) {

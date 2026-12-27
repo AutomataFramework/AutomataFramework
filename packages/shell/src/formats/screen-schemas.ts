@@ -211,6 +211,7 @@ const total = field(z.union([z.number().int().min(1), z.string().min(1)]).option
   unit: 'count',
 })
 const showName = z.string().regex(/^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)?$/)
+/** Validates visibility conditions and triggering events. */
 export const showSchema = z
   .strictObject({
     when: field(z.array(showName).min(1).optional(), { label: 'While' }),
@@ -226,6 +227,7 @@ export const showSchema = z
     if (show.for && !show.on && !show.when?.some((name) => name !== 'always'))
       issue('Give "for" an event or a condition other than "always".')
   })
+/** Specifies when a shell element appears. */
 export type Show = z.infer<typeof showSchema>
 
 const hudIcon = z.enum(['heart', 'star', 'circle', 'flag'])
@@ -290,6 +292,10 @@ export function withTypes<Own extends Variant, Extra extends Added>(own: readonl
   const forms = [...kept, ...Object.values(added)] as unknown as [Own]
   return z.discriminatedUnion('type', forms) as unknown as ZodType<z.output<Own | Extra[keyof Extra]>>
 }
+/**
+ * Builds a HUD schema with additional item types.
+ * @param items - Extra HUD item definitions.
+ */
 export function hudSchemaWith<Items extends Added>(items: Items) {
   const shown = Object.entries(items).map(([type, piece]) => [
     type,
@@ -308,6 +314,7 @@ export function hudSchemaWith<Items extends Added>(items: Items) {
       .superRefine((rows, check) => uniqueIds(rows as { id: string }[], check)),
   })
 }
+/** Validates the standard HUD configuration. */
 export const hudSchema = hudSchemaWith({})
 export const hudKind = (schema: ZodType): ContentKind =>
   kind({
@@ -441,6 +448,7 @@ const nineSlice = z.object({
     })
     .optional(),
 })
+/** Defines the stretchable centre and borders of an image. */
 export type NineSlice = z.infer<typeof nineSlice>
 
 /** The `theme` content kind. Every key is optional: a missing one takes the shell's own look. Formats may change. */
@@ -536,15 +544,20 @@ const creditsKind = kind({
 })
 
 // A screen, a HUD and credits as code may write them, with or without the ids of their entries.
+/** Describes a shell screen. */
 export type Screen = z.input<typeof screenSchema>
 export type Item = Screen['items'][number]
 export type Chip = z.input<typeof chipSchema>
 type Wayfinding = Pick<Chip, 'id' | 'where' | 'player' | 'show'> &
   ({ type: 'goal'; goals: string } | { type: 'minimap'; map: string })
+/** Configures the heads-up display. */
 export type Hud = Pick<z.input<typeof hudSchema>, 'format' | 'id' | 'kind'> &
   Record<string, unknown> & { items: (Chip | Wayfinding)[] }
+/** Describes navigation through shell screens. */
 export type Flow = z.infer<typeof flowSchema>
+/** Defines the visual styling of the game shell. */
 export type Theme = z.infer<typeof themeSchema>
+/** Describes the game's credit entries. */
 export type Credits = z.input<typeof creditsSchema>
 export type PageFile = z.infer<typeof pageSchema>
 /** On unless the page file says false: on a device with a mouse, play pauses when the window is left. */

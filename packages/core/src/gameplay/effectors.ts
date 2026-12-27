@@ -13,7 +13,9 @@ import type { Effector2D, Effector3D } from './schema.ts'
 import { contains, tags, type Dimension, type Tags, type Volume } from './volumes.ts'
 
 export type { EffectorVisit } from '../engine/keys.ts'
+/** Entry and exit events identify the effector and the subject crossing its boundary. */
 export const { effectorEntered, effectorLeft } = Events
+/** Describes the response to an effector visit. */
 export type EffectorEffect<VolumeType, Vector> = {
   readonly name: string
   readonly params?: z.ZodType
@@ -28,9 +30,19 @@ function register(engine: Engine, dimension: Dimension, effect: Effect) {
   if (!effect.name.trim() || builtins.some((name) => effect.name === name)) throw Error('Choose a new effector name.')
   return engine.shared(sharedCache(effectName(dimension, effect.name), { create: () => effect }))
 }
+/**
+ * Registers a response to 2D effector visits.
+ * @param engine - Engine receiving the response.
+ * @param effect - Effect to apply.
+ */
 export function addEffectorEffect2D(engine: Engine, effect: EffectorEffect<Effector2D, Vector2D>) {
   return register(engine, '2D', effect)
 }
+/**
+ * Registers a response to 3D effector visits.
+ * @param engine - Engine receiving the response.
+ * @param effect - Effect to apply.
+ */
 export function addEffectorEffect3D(engine: Engine, effect: EffectorEffect<Effector3D, Vector3D>) {
   return register(engine, '3D', effect)
 }
@@ -97,7 +109,12 @@ function force(volume: Volume, center: Place, point: Place, velocity: Place) {
   return scale3D(normalize3D(vector(direction)), effect === 'repel' ? -strength : strength)
 }
 
-/** Resolve volumes once, then sample the same field for each body or spring. */
+/**
+ * Resolve volumes once, then sample the same field for each body or spring.
+ * @param simulation - Simulation that owns the state.
+ * @param dimension - Coordinate system to query.
+ * @param affects - Category affected by the forces.
+ */
 export function effectorForces(simulation: Simulation, dimension: Dimension, affects: Volume['affects'][number]) {
   const zones = tags(simulation, dimension)?.zones.filter(
     ({ volume }) => volume.enabled && volume.effect !== 'trigger' && volume.affects.includes(affects),

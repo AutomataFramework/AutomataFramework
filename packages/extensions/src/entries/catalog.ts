@@ -15,6 +15,7 @@ import { journal } from './journal.ts'
 import { tips } from './tips.ts'
 import { difficulty } from './difficulty.ts'
 
+/** Lists the built-in gameplay extensions. */
 export const catalog = [
   life,
   levels,

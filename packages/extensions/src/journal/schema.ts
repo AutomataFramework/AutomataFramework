@@ -13,7 +13,9 @@ const goalSchema = z.strictObject({
   final: field(z.boolean().optional(), { label: 'Ends the game' }),
 })
 
+/** Defines one objective and its completion settings. */
 export type Goal = z.infer<typeof goalSchema>
+/** Lists the game's objectives. */
 export type GoalsFile = z.infer<typeof goalsSchema>
 
 function* links(goal: Goal) {
@@ -21,6 +23,7 @@ function* links(goal: Goal) {
     for (const [at, id] of (goal[list] ?? []).entries()) yield { list, at, id }
 }
 
+/** Validates goal definitions. */
 export const goalsSchema = z
   .strictObject({
     ...envelope('goals', 1, name),

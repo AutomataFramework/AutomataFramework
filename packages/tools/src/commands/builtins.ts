@@ -59,6 +59,10 @@ function withCommands(io: Io, commands: readonly Command[]): Io {
   }
 }
 
+/**
+ * Loads the commands available in a project.
+ * @param cwd - Game project directory.
+ */
 export async function loadCommands(cwd: string): Promise<Command[]> {
   const commands = await commandsFor(cwd, builtins)
   function bind(item: Command): Command {
@@ -69,12 +73,14 @@ export async function loadCommands(cwd: string): Promise<Command[]> {
 }
 
 // Direct callers of the package entry have no CLI or MCP session to supply the open list.
+/** Checks a project with its configured commands. */
 export const checkProject: typeof check = {
   ...check,
   async run(input, io) {
     return check.run(input, withCommands(io, await loadCommands(io.cwd)))
   },
 }
+/** Exports a game with its project commands enabled. */
 export const exportProject: typeof exportGame = {
   ...exportGame,
   async run(input, io) {

@@ -139,6 +139,11 @@ export function write(
   writeFileSync(ledger, rows.join('\n') + '\n')
   return folder
 }
+/**
+ * Checks model files and their preparation manifests.
+ * @param cwd - Game project directory.
+ * @param listed - Asset paths already listed in the project.
+ */
 export function checkModels(cwd: string, listed = new Set<string>()): Problem[] {
   let file = 'models'
   try {

@@ -52,6 +52,7 @@ function cell(renderer: Renderer, id: string, whole: Picture, n: number): Pictur
   return list[index]
 }
 
+/** Adds scale and rotation to the appearance of a sprite. */
 export type SpriteOptions2D = QuadOptions & { scale?: number; rotation?: number }
 /** Draw a picture at its pivot, or at its top left with rotation about its centre when no pivot is set.
  * @param renderer - Current frame renderer.

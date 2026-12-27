@@ -55,23 +55,38 @@ export const episodesSchema = z
           })
   })
 
+/** Groups episodes and their editions. */
 export type Episodes = z.infer<typeof episodesSchema>
+/** Describes one playable episode. */
 export type Episode = Episodes['episodes'][number]
+/** Specifies which episodes an edition makes available. */
 export type Edition = Episodes['editions'][number]
 
-/** True when this edition may play this episode. A pure rule: the same two always give the same answer. */
+/**
+ * True when this edition may play this episode. A pure rule: the same two always give the same answer.
+ * @param edition - Edition being played.
+ * @param episode - Episode to check.
+ */
 export function isOpen(edition: Edition, episode: Episode): boolean {
   if (episode.status === 'coming-soon') return false
   return episode.status === 'out' || edition.opens.includes(episode.id)
 }
 
-/** The episode after `id` in the file's order, or undefined after the last (or for an id the file does not have). */
+/**
+ * The episode after `id` in the file's order, or undefined after the last (or for an id the file does not have).
+ * @param file - Episode listing.
+ * @param id - Current episode ID.
+ */
 export function nextAfter(file: Episodes, id: string): Episode | undefined {
   const at = file.episodes.findIndex((e) => e.id === id)
   return at < 0 ? undefined : file.episodes[at + 1]
 }
 
-/** The edition a build plays: the one it names, else the file's first. */
+/**
+ * The edition a build plays: the one it names, else the file's first.
+ * @param file - Episode listing.
+ * @param name - Requested edition name.
+ */
 export function editionOf(file: Episodes, name: string | undefined): Result<Edition> {
   const found = name === undefined ? file.editions[0] : file.editions.find((e) => e.id === name)
   if (found) return ok(found)

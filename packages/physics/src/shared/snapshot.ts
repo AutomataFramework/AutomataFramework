@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { type Simulation, type SimulationView, type SimulationHost, hostOf } from '@automataframework/core'
 
+/** Identifies a simulation, view or host with physics state. */
 export type PhysicsSource = Simulation | SimulationView | SimulationHost
 export const physicsHost = (source: PhysicsSource) => ('state' in source ? hostOf(source.state) : source)
 

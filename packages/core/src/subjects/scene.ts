@@ -1,4 +1,5 @@
 import type { Simulation, SimulationView, SubjectFinder, Json } from '../engine/types.ts'
+/** Provides access to objects belonging to a scene. */
 export type SceneObjects = SubjectFinder & {
   lamp(simulation: Simulation, id: string): unknown
   change(simulation: Simulation, id: string, fields: { visible?: boolean; components?: Record<string, Json> }): void

@@ -89,6 +89,15 @@ function scalpColour(body: BodyMesh, pixels: Uint8Array) {
 }
 
 type Surface = ReturnType<typeof surface>
+/**
+ * Builds a character texture atlas from body and clothing surfaces.
+ * @param body - Shaped body mesh.
+ * @param outfit - Garment layers and patches.
+ * @param hair - Hair surface.
+ * @param recipe - Appearance and paint settings.
+ * @param palette - Available colours.
+ * @param regions - Body region assignments.
+ */
 export function buildAtlas(
   body: BodyMesh,
   outfit: { layers: (Pick<Surface, 'indices'> & { patches: Patch3D[]; joints: number[] })[] },

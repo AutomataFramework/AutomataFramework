@@ -5,6 +5,7 @@ import type { GradeSettings } from '@automataframework/core'
 import { atmospherePresets, gradeData3D, type Atmosphere } from '../../scene.ts'
 import { referenceEV } from './meter.ts'
 import type { HeightFog } from '../pbr/fog.ts'
+/** Configures the film response for display. */
 export type Film = {
   lighting?: Atmosphere['gains'] & { lux: number }
   figureRim?: number

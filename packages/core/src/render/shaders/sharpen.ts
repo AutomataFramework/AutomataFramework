@@ -1,7 +1,12 @@
 import { Fn, int, sqrt, textureSize, vec2, vec3 } from 'three/tsl'
 import type { Node, TextureNode } from 'three/webgpu'
 
-/** Reads a picture and lifts its fine detail by the contrast around each pixel, with no ring at a hard edge. */
+/**
+ * Reads a picture and lifts its fine detail by the contrast around each pixel, with no ring at a hard edge.
+ * @param picture - Image to sharpen.
+ * @param strength - Amount of sharpening.
+ * @param uv - Sampling coordinates.
+ */
 export const sharpen = (picture: TextureNode, strength: Node<'float'>, uv: Node<'vec2'>) =>
   Fn(() => {
     const step = vec2(1)

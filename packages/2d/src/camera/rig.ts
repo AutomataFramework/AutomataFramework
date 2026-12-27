@@ -21,6 +21,7 @@ import {
 } from '@automataframework/core'
 import { type Camera2D, type Cameras2D, cameras2D } from '../scene/cameras.ts'
 
+/** Describes a temporary camera shot, its target and blend into view. */
 export type CameraRequest2D = {
   target?: Subject
   shot?: string | Camera2D
@@ -73,6 +74,12 @@ export function useCamera2D(simulation: Simulation, request: CameraRequest2D): s
   return shotStack(simulation.shared(cameraState2D).rig).take(request)
 }
 
+/**
+ * Returns control from a named camera request.
+ * @param simulation - Simulation that owns the state.
+ * @param id - Request to release.
+ * @param back - Transition back to the previous shot.
+ */
 export function releaseCamera2D(simulation: Simulation, id: string, back?: Omit<HandBack, 'release'>): void {
   shotStack(simulation.shared(cameraState2D).rig).release(id, back)
 }
@@ -165,4 +172,5 @@ export const cameraDirector2D = directShots<Simulation, CameraRequest2D>(
   useCamera2D,
   releaseCamera2D,
 )
+/** Controls temporary 2D shots by run and releases them with a transition. */
 export type CameraDirector2D = typeof cameraDirector2D

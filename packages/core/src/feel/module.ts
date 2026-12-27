@@ -109,6 +109,10 @@ function receiver(simulation: Simulation, table?: FeelTable) {
   }
 }
 
+/**
+ * Creates a feedback module from an optional event table.
+ * @param table - Mapping from events to feedback.
+ */
 export function createFeel(table?: FeelTable): Module {
   const supplied = table && feel.schema.parse(table)
   const key = sharedCache('feel events', { create: (simulation) => receiver(simulation, supplied) })

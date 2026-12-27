@@ -14,7 +14,10 @@ function lighting(value: Lighting) {
   return { mode, direction3D, ambient, sun, sunColor: rgb(sunColor) }
 }
 
-/** Keys are source filenames, so a duplicate can point to both definitions. */
+/**
+ * Keys are source filenames, so a duplicate can point to both definitions.
+ * @param files - Content files keyed by path.
+ */
 export function readEffects(files: Readonly<Record<string, unknown>>) {
   const sources = Object.entries(files).map(([path, data]) => {
     const read = readContent(effectKinds.effects3D, data)
@@ -90,4 +93,5 @@ export function readEffects(files: Readonly<Record<string, unknown>>) {
     ),
   }
 }
+/** Holds the effect presets loaded from content files. */
 export type EffectSettings = ReturnType<typeof readEffects>

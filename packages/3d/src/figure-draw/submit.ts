@@ -14,8 +14,11 @@ export function draws(own: SimulationHost) {
   return (host[key] ??= new Map<string, PreparedFigure>())
 }
 
+/** Supplies a pose from an entity or explicit joint and root transforms. */
 export type FigurePose = Entity | { root?: readonly number[]; matrices: readonly number[] }
+/** Specifies a figure colour as text. */
 export type Colour = string
+/** Overrides material, shading and ownership for a figure. */
 export type FigureOptions = {
   bark?: boolean
   owner?: number

@@ -1,7 +1,13 @@
 import { clamp } from '@automataframework/core'
 import { smoothMotion } from '../gait/motion-intent.ts'
+/** Associates a mouth pose with a playback tick. */
 export type SpeechCue = { tick: number; mouth: number; jawDrop?: number; round?: number }
 
+/**
+ * Samples the mouth transition around a playback tick.
+ * @param cues - Timed mouth movements.
+ * @param tick - Playback tick to sample.
+ */
 export function viseme(cues: readonly SpeechCue[], tick: number) {
   let current: SpeechCue | undefined, next: SpeechCue | undefined
   for (const cue of cues) {
@@ -20,6 +26,11 @@ export function viseme(cues: readonly SpeechCue[], tick: number) {
   }
   return { mouth: blend('mouth'), jawDrop: blend('jawDrop'), round: blend('round') }
 }
+/**
+ * Returns the active mouth shape for speech playback.
+ * @param cues - Speech cue sequence.
+ * @param tick - Playback tick to sample.
+ */
 export function speech(cues: readonly SpeechCue[], tick: number) {
   return viseme(cues, tick).mouth
 }

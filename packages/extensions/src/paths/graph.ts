@@ -1,11 +1,17 @@
 import type { Vector2D } from '@automataframework/core'
 import type { Neighbours } from './search.ts'
 
+/** Describes connected places for route planning. */
 export type Graph = {
   places: { id: string; position2D: Vector2D }[]
   edges: { from: number; to: number; cost: number; blocker?: string; oneWay?: true }[]
 }
 
+/**
+ * Builds a neighbour lookup that respects closed graph links.
+ * @param graph - Route graph.
+ * @param closed - Tests whether a blocker is closed.
+ */
 export function graphNeighbours(graph: Graph, closed: (blocker: string) => boolean): Neighbours {
   return prepareGraph(graph)(closed)
 }

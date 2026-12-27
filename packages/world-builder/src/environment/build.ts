@@ -17,6 +17,7 @@ import { buildWorld } from '../light-bake/world.ts'
 import { buildLight3D, lightHash, type LightInput } from '../light-bake/bake.ts'
 
 export { withSectorPlans }
+/** Provides a fixed seed and sparse lighting samples for coarse builds. */
 export const coarseBakeProfile = Object.freeze({ seed: 7, samples: 2, spacing: 8 })
 type Profile = typeof coarseBakeProfile | undefined
 const baseNames = ['world.json', 'shell.glb', 'colliders.json', 'light.bin']
@@ -153,6 +154,12 @@ function inspect(cwd: string, input: Source, profile: Profile) {
   }
 }
 
+/**
+ * Reports missing or stale environment builds.
+ * @param cwd - Game project directory.
+ * @param content - Manifest entries to check.
+ * @param profile - Expected lighting bake profile.
+ */
 export function checkBuiltEnvironment(cwd: string, content: readonly Entry[], profile?: Profile): Problem[] {
   return content
     .filter((entry) => entry?.kind === 'sectors3D')
@@ -169,6 +176,12 @@ export function checkBuiltEnvironment(cwd: string, content: readonly Entry[], pr
       }
     })
 }
+/**
+ * Checks whether all required environment builds are current.
+ * @param cwd - Game project directory.
+ * @param content - Manifest entries to check.
+ * @param profile - Expected lighting bake profile.
+ */
 export function isBuiltFresh(cwd: string, content: readonly Entry[], profile?: Profile) {
   return checkBuiltEnvironment(cwd, content, profile).length === 0
 }
@@ -241,6 +254,12 @@ function prepare(cwd: string, source: PlanSource): Result<Source> {
     return { ok: false, problems: [layerProblem(source.entry.path, error)] }
   }
 }
+/**
+ * Builds environment outputs for selected sector plans.
+ * @param cwd - Game project directory.
+ * @param id - Plan ID to limit the build.
+ * @param profile - Lighting bake settings.
+ */
 export function buildEnvironment(cwd: string, id?: string, profile?: Profile): Result<string[]> {
   return withSectorPlans(cwd, id, (source) => {
     const prepared = prepare(cwd, source)

@@ -34,8 +34,14 @@ const stats = z.strictObject({
   counts: z.array(count),
   achievements: z.array(achievement),
 })
+/** Defines counters and achievements. */
 export type StatsFile = z.infer<typeof stats>
 
+/**
+ * Reports invalid statistics and item references.
+ * @param file - Statistics and achievement definitions.
+ * @param items - Available item IDs.
+ */
 export function statsProblems(file: StatsFile, items?: ReadonlySet<string>) {
   const problems: { path: (string | number)[]; message: string; fix: string }[] = []
   const seen = new Set<string>()
@@ -68,12 +74,18 @@ export function statsProblems(file: StatsFile, items?: ReadonlySet<string>) {
   return problems
 }
 
+/** Validates statistics and achievements. */
 export const statsSchema = stats.superRefine((file, check) => {
   for (const { path, message, fix } of statsProblems(file))
     check.addIssue({ code: 'custom', path, message, params: { fix } })
 })
 
-/** The shell resolves a shows path against the whole state. */
+/**
+ * The shell resolves a shows path against the whole state.
+ * @param file - Statistics and achievement definitions.
+ * @param memory - Rule memory for the current run.
+ * @param id - Counter ID.
+ */
 export function statCount(file: StatsFile, memory: RuleMemory, id: string): number | null {
   const entry = file.counts.find((one) => one.id === id)
   if (entry?.item) return itemCountOf(memory, entry.item)
@@ -82,10 +94,24 @@ export function statCount(file: StatsFile, memory: RuleMemory, id: string): numb
   return typeof value === 'number' ? value : null
 }
 
+/**
+ * Checks whether an achievement has been earned.
+ * @param file - Statistics and achievement definitions.
+ * @param memory - Rule memory for the current run.
+ * @param id - Achievement ID.
+ */
 export function earned(file: StatsFile, memory: RuleMemory, id: string): boolean {
   return file.achievements.some((one) => one.id === id) && flagOf(memory, `achievement.${id}`)
 }
 
+/**
+ * Awards an achievement and reports whether it was newly earned.
+ * @param simulation - Simulation that owns the state.
+ * @param file - Statistics and achievement definitions.
+ * @param memory - Rule memory for the current run.
+ * @param id - Achievement ID.
+ * @param player - Player receiving the award.
+ */
 export function earn(
   simulation: Simulation,
   file: StatsFile,
@@ -101,6 +127,12 @@ export function earn(
   return true
 }
 
+/**
+ * Registers statistics and achievement actions.
+ * @param manager - Rule manager receiving the actions.
+ * @param file - Statistics and achievement definitions.
+ * @param items - Available item IDs.
+ */
 export function registerStatActions<Subject>(
   manager: RuleManager<Subject>,
   file: StatsFile,

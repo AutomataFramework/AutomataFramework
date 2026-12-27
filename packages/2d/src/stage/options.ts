@@ -1,5 +1,6 @@
 import type { ScreenFilter, FilterEntry, ShaderModule, Shading } from '@automataframework/core'
 
+/** Configures 2D rendering, filters and scene integration. */
 export type ModuleOptions2D = {
   shading?: Shading
   shaders?: readonly ShaderModule[]

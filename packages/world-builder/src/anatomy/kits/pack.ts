@@ -10,6 +10,10 @@ import { surfaceSpans } from '../../surfaces/spans.ts'
 import { materials } from '../../picture-materials/sample.ts'
 import { decalSpans } from '../../plan-compile/decals.ts'
 const folder = join(import.meta.dirname, '../../../kits')
+/**
+ * Loads the available kit blueprints for a project.
+ * @param cwd - Game project directory.
+ */
 export function kitLibrary(cwd?: string) {
   const ids = new Set<string>()
   function read(directory: string) {
@@ -39,6 +43,12 @@ export function kitLibrary(cwd?: string) {
   return kits
 }
 export type Groups3D = ReturnType<typeof compileBlueprint>
+/**
+ * Packs detailed geometry for a compiled sector plan.
+ * @param plan - Compiled sector layout.
+ * @param pictures - Picture references.
+ * @param kits - Available kit blueprints.
+ */
 export function packAnatomy(
   plan: CompiledSectors,
   pictures: Record<string, string> = {},

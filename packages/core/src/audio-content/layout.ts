@@ -16,6 +16,7 @@ const schema = z.strictObject({
   buses: z.array(bus).superRefine(uniqueIds),
 })
 type Bus = Omit<z.infer<typeof bus>, 'gain'> & { gain?: number }
+/** Describes audio buses and their routing. */
 export type AudioBusLayout = Omit<z.infer<typeof schema>, 'buses'> & { buses: readonly Bus[] }
 
 export const originalBuses = [
@@ -25,6 +26,7 @@ export const originalBuses = [
   { id: 'background', label: 'Background', to: 'master', setting: 'background' },
 ] as const
 
+/** Creates an audio layout with the default buses. */
 export function newAudioBusLayout(): AudioBusLayout {
   return {
     format: 1,
@@ -75,6 +77,7 @@ export function checkBusRoutes({ buses }: AudioBusLayout) {
   return problems
 }
 
+/** Validates audio bus definitions and routing. */
 export const audioBusLayout = kind<AudioBusLayout>({
   name: 'audioBusLayout',
   format: 1,

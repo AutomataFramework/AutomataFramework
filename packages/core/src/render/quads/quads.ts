@@ -7,8 +7,10 @@ import { quadCard, quadState } from '../shaders/quad-card.ts'
 import { pipelines } from '../../pipelines/schema.ts'
 import recorded from './pipelines.json' with { type: 'json' }
 
+/** Lists the pipelines for drawing textured quads. */
 export const quadPipelines = pipelines.schema.parse(recorded)
 
+/** Describes the image dimensions and horizontal region of a texture atlas. */
 export type QuadPicture = {
   atlas: GpuTexture
   width: number
@@ -17,6 +19,7 @@ export type QuadPicture = {
   share: number
 }
 
+/** Combines a drawable entity with layer, depth and lighting settings. */
 export type Quad = {
   entity?: import('koota').Entity | undefined
   options?: import('../../view/quad.ts').QuadOptions | undefined
@@ -42,6 +45,10 @@ export type Quad = {
   tint: number
   alpha: number
 }
+/**
+ * Allocates sprite geometry with power-of-two capacity.
+ * @param count - Number of quads to accommodate.
+ */
 export function geometryFor(count: number) {
   const capacity = 2 ** Math.ceil(Math.log2(count))
   return programGeometry('sprite2D', {
@@ -75,6 +82,11 @@ function fill(geometry: InstancedBufferGeometry, sprites: Quad[], start: number,
   for (const attribute of [centre, axes, region, tint, cutout]) attribute!.needsUpdate = true
 }
 
+/**
+ * Creates a quad drawing system for a scene.
+ * @param owner - Owner of shader programs.
+ * @param scene - Scene receiving the quads.
+ */
 export function quads(owner: RenderOwner, scene: Scene) {
   const { programs } = owner
   programs.add([quadCard])

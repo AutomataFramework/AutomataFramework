@@ -14,10 +14,12 @@ import {
 } from '@automataframework/core'
 import type { BlobStore, LogStorage } from './storage.ts'
 
+/** Exposes project snapshots, history and transaction submission. */
 export type AuthoritativeLog = Pick<SyncPort, 'submit' | 'history' | 'reconcile'> & {
   open(since?: number): SyncSnapshot
 }
 
+/** Adds subscriptions and resumable submissions to the authoritative log. */
 export type LiveLog = AuthoritativeLog & {
   subscribe(listener: (entry: Committed) => void): () => void
   resume(transaction: Transaction): Promise<SubmitResult>
@@ -31,6 +33,13 @@ export async function missing(blobs: BlobStore, hashes: readonly Sha256[]) {
   return unique.filter((_, index) => !present[index])
 }
 
+/**
+ * Creates a shared edit log backed by transactional storage.
+ * @param storage - Backing log storage.
+ * @param blobs - Asset blob storage.
+ * @param kinds - Project content definitions.
+ * @param now - Clock for commit timestamps.
+ */
 export function authoritativeLog(
   storage: LogStorage,
   blobs: BlobStore,

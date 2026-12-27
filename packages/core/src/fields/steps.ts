@@ -3,7 +3,10 @@ import { isObject } from '../lib/json.ts'
 /** Changes one value of a file. A value of another shape comes back as it is, so the schema can say what is wrong. */
 export type FieldChange = (value: unknown) => unknown
 
-/** Changes the named fields of a record. A field that is not there stays away. */
+/**
+ * Changes the named fields of a record. A field that is not there stays away.
+ * @param changes - Field transformations by name.
+ */
 export const changeFields =
   (changes: Readonly<Record<string, FieldChange>>): FieldChange =>
   (record) => {
@@ -16,7 +19,10 @@ export const changeFields =
     )
   }
 
-/** Changes every item of a list, or every value of a record. */
+/**
+ * Changes every item of a list, or every value of a record.
+ * @param change - Transformation for each value.
+ */
 export const changeEach =
   (change: FieldChange): FieldChange =>
   (items) => {
@@ -31,6 +37,8 @@ export const byType = ({ type }: Readonly<Record<string, unknown>>): string => S
 /**
  * Gives an id to every record of a list that has none, made of `noun` and its place: `line-3`. Two machines give the
  * same ids, and a second run changes nothing. `noun` may read the record, and `change` runs on each one.
+ * @param noun - ID prefix or function choosing it.
+ * @param change - Transformation for each record.
  */
 export const withIds =
   (

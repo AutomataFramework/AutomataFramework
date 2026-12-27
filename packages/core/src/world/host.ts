@@ -9,6 +9,7 @@ import type { NamedTrait } from './traits.ts'
 import type { Upgrades, VersionStep } from './versions.ts'
 import { type WorldRules, createGameWorld, traitCheckOf, useWorldRules } from './world.ts'
 
+/** Names a command and carries its arguments. */
 export type Command = { name: string; params?: Record<string, string | number | boolean> }
 
 /**
@@ -38,6 +39,10 @@ export function bindHost(state: object, own: SimulationHost) {
 export function attachedHost(state: object) {
   return (state as { [owner]?: SimulationHost })[owner]
 }
+/**
+ * Finds the simulation host that owns a run state.
+ * @param state - State created by the runtime.
+ */
 export function hostOf(state: object): SimulationHost {
   const own = (state as { [owner]?: SimulationHost })[owner]
   if (!own) throw Error('Start or restore the game before using its state.')
@@ -53,8 +58,11 @@ type SavedPlan = {
   readonly kinds: ReadonlyMap<string, { readonly upgrades?: Upgrades }>
   readonly versions: readonly VersionStep[]
 }
+/** Defines a listener's position and orientation in the plane. */
 export type Listener2D = { position2D: Vector2D; width: number; facing?: number }
+/** Defines a listener's position and axes in space. */
 export type Listener3D = { position3D: Vector3D; forward3D: Vector3D; up3D: Vector3D }
+/** Records the outcome of testing a rule condition. */
 export type ConditionTrace = {
   readonly id: string
   readonly passed: boolean
@@ -62,6 +70,7 @@ export type ConditionTrace = {
   readonly needed?: Json
   readonly of?: readonly ConditionTrace[]
 }
+/** Records the decisions made during a rule evaluation. */
 export type RuleTrace = {
   readonly tick: number
   readonly rule: string
@@ -70,7 +79,9 @@ export type RuleTrace = {
   readonly conditions: readonly ConditionTrace[]
   readonly ran: 'then' | 'else' | 'nothing'
 }
+/** Identifies a rule activation. */
 export type FiredRule = { tick: number; ruleId: string; trigger: string }
+/** Collects timing measurements for scheduled systems. */
 export type SystemTimes = { groups: Map<string, number>; sets: Map<string, number>; named: Map<string, number> }
 
 /** Everything one running game owns outside its state. Two hosts on a page share nothing. */
@@ -210,7 +221,10 @@ class Host {
 /** The host with the fields only core uses, and with the ones it may empty. */
 export type InsideHost = Host
 
-/** `name` says what the host is for when too many worlds are open. */
+/**
+ * `name` says what the host is for when too many worlds are open.
+ * @param name - Name for the simulation host.
+ */
 export function createSimulationHost(name?: string): SimulationHost {
   return new Host(name) as SimulationHost
 }

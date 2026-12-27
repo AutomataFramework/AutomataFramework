@@ -6,6 +6,13 @@ export type Detail3D = {
   budget: { limits: { far: number } }
   impostor: { directions: Vector3D[]; span: number; side: number }
 }
+/**
+ * Chooses model detail from viewing distance or orthographic height.
+ * @param model - Model dimensions and detail budget.
+ * @param eye - Camera position.
+ * @param base - Model base position.
+ * @param projection - Lens used to judge apparent size.
+ */
 export function selectDetail(model: Detail3D, eye: Vector3D, base: Vector3D, projection?: Projection) {
   const { id, size, budget } = model
   const center = { ...base, y: base.y + size[1]! / 2 }
@@ -22,6 +29,10 @@ export function cardVertices3D({ side, span }: Detail3D['impostor'], view: numbe
   const quad = [0, 1, 3, 3, 2, 0]
   return new Float32Array(quad.flatMap((index) => vertex(index >> 1, index & 1)))
 }
+/**
+ * Lists asset paths for both levels of model detail.
+ * @param root - Directory containing detail assets.
+ */
 export function detailAssets({ id }: Detail3D, root: string) {
   return ['lod0', 'lod1'].map((name) => ({
     kind: 'model3D' as const,
@@ -30,6 +41,12 @@ export function detailAssets({ id }: Detail3D, root: string) {
     surface: 'mesh' as const,
   }))
 }
+/**
+ * Builds the edges of a box at its base position.
+ * @param size - Box dimensions.
+ * @param base - Origin at the box base.
+ * @param thickness - Width of each edge.
+ */
 export function boxEdges(size: number[], base: Vector3D, thickness = 0.025) {
   const edges = []
   for (let axis = 0; axis < 3; axis++)

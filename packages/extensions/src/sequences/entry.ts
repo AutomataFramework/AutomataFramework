@@ -15,6 +15,7 @@ export {
 } from '../sequence-content/sequence-actions-schema.ts'
 export { cameraStepParams } from '../sequence-content/steps.ts'
 export * from './sequencer.ts'
+/** Adds scripted sequences and their rule actions. */
 export const sequences: Extension = {
   name: 'sequences',
   needs: ['talk', 'paths'],

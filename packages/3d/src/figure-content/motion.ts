@@ -68,7 +68,9 @@ const clip = z.strictObject({
   propertyTracks: z.array(track).superRefine(uniqueIds).optional(),
 })
 
+/** Describes a saved skeletal pose. */
 export type PoseFile = z.infer<typeof pose>
+/** Describes an animation clip for a figure. */
 export type ClipFile = z.infer<typeof clip>
 export const motionKinds3D = {
   animation3D,

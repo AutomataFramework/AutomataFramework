@@ -4,6 +4,7 @@ import { actions } from '../items/actions.ts'
 import { tab } from '../lib/tab.ts'
 import { check } from '../items/check.ts'
 export * from '../items/items.ts'
+/** Registers inventory content and item actions. */
 export const items: Extension = {
   check,
   name: 'items',

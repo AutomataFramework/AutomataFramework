@@ -146,7 +146,11 @@ function changeFiles(files: Map<string, Json>, op: AtomicOp): { op: AtomicOp } |
   return change
 }
 
-/** Applies one op to a copy. Nothing checks here that the result is valid: a transaction does that once, at its end. */
+/**
+ * Applies one op to a copy. Nothing checks here that the result is valid: a transaction does that once, at its end.
+ * @param files - Files to edit.
+ * @param op - Atomic edit to apply.
+ */
 export function applyOp(files: ContentFiles, op: AtomicOp): Applied {
   const { file } = op
   const keys = op.op === 'renameFile' ? [file, op.to] : [file]
@@ -159,7 +163,10 @@ export function applyOp(files: ContentFiles, op: AtomicOp): Applied {
   return { ok: true, files: after, changed: keys, ops: [change.op] }
 }
 
-/** The op that takes `op` back. */
+/**
+ * The op that takes `op` back.
+ * @param op - Edit to reverse.
+ */
 export function invertOp(op: AtomicOp): AtomicOp {
   const { file } = op
   switch (op.op) {

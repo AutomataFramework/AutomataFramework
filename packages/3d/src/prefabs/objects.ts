@@ -61,6 +61,8 @@ export function objectsOf(schemas: Record<string, zod.ZodType>) {
   })
 }
 
+/** Describes an object in the 3D scene hierarchy. */
 export type SceneObject = zod.input<ReturnType<typeof objectsOf>>[number]
+/** Specifies changes to a scene object's fields. */
 export type SceneChange3D = NonNullable<SceneObject['overrides']>[string]
 export type ObjectGroup3D = { objects: SceneObject[] }

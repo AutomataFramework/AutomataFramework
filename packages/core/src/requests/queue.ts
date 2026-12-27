@@ -5,6 +5,7 @@ import { request } from '../events/effects.ts'
 import { takeEffects } from '../simulation/run.ts'
 import type { Vector2D } from '../numbers/vector-2d.ts'
 
+/** Controls playback of a music or background track. */
 export type TrackOptions = {
   tempo?: MusicTempo
   transitions?: readonly MusicTransition[]
@@ -72,18 +73,29 @@ export function playMusic(simulation: Simulation, id: string, options: TrackOpti
   enqueue(simulation, { track: 'music', id, options })
 }
 
-/** Fades the music out over 1.5 s. */
+/**
+ * Fades the music out over 1.5 s.
+ * @param simulation - Simulation requesting the stop.
+ */
 export function stopMusic(simulation: Simulation): void {
   simulation.emit(sounds, { track: 'music', id: undefined, options: {} })
 }
 
-/** Asks for background sound (wind, a crowd) by name, on its own bus under the music; it behaves as `playMusic` does. */
+/**
+ * Asks for background sound (wind, a crowd) by name, on its own bus under the music; it behaves as `playMusic` does.
+ * @param simulation - Simulation requesting playback.
+ * @param id - Background track ID.
+ * @param options - Playback settings.
+ */
 export function playBackground(simulation: Simulation, id: string, options: TrackOptions = {}): void {
   assertFadeSeconds(options.fadeSeconds)
   enqueue(simulation, { track: 'background', id, options })
 }
 
-/** Fades the background sound out over 1.5 s. */
+/**
+ * Fades the background sound out over 1.5 s.
+ * @param simulation - Simulation requesting the stop.
+ */
 export function stopBackground(simulation: Simulation): void {
   simulation.emit(sounds, { track: 'background', id: undefined, options: {} })
 }

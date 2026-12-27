@@ -62,6 +62,7 @@ const want = z.strictObject({
   tree: tree(1),
 })
 
+/** Validates behaviour definitions. */
 export const brainSchema = z
   .strictObject({
     ...envelope('brain', 2, name),
@@ -112,6 +113,7 @@ const nameNode = (node: unknown): unknown =>
 /** The first node of a tree is in no list, so it is named as a list of one. */
 const nameTree = (node: unknown) => (withIds('root', nameNode)([node]) as unknown[])[0]
 const nameWant = changeFields({ adds: withIds('add', changeFields({ when: nameConditions })), tree: nameTree })
+/** Registers brain definitions as content. */
 export const brainKind = kind({
   name: 'brain',
   format: 2,

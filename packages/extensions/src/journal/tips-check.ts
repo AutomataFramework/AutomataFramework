@@ -5,6 +5,7 @@ import { parameter, values } from '../lib/check.ts'
 import { fileIssues, type FileIssue } from '../lib/file-issues.ts'
 import { messageCheck } from '../talk/story-check.ts'
 
+/** Validates gameplay tips. */
 export const tipsSchema = z.strictObject({
   ...envelope('tips', 1, id),
   tips: z
@@ -17,8 +18,11 @@ export const tipsSchema = z.strictObject({
     )
     .superRefine(uniqueIds),
 })
+/** Stores tip messages and their display settings. */
 export type TipsFile = z.infer<typeof tipsSchema>
+/** Describes one hint available to the player. */
 export type Tip = TipsFile['tips'][number]
+/** Lists actions and messages available to tips. */
 export type TipChecks = { actions: readonly string[]; messages?: ReadonlyMap<string, string> }
 function issues(file: TipsFile, about: Partial<TipChecks>) {
   const problems: FileIssue[] = []
@@ -42,6 +46,11 @@ function issues(file: TipsFile, about: Partial<TipChecks>) {
   }
   return problems
 }
+/**
+ * Checks tips against known actions and messages.
+ * @param files - Tip files to inspect.
+ * @param about - Available actions and messages.
+ */
 export function tipProblems(files: readonly TipsFile[], about: Partial<TipChecks>): string[] {
   return files.flatMap((file) => {
     const invalid = fileIssues(tipsSchema, file)

@@ -51,9 +51,11 @@ export type OpenStage = (
 export const sampleTick = Symbol('sample tick')
 const planKey = Symbol('definition plan')
 const adapters = Symbol('game definitions')
+/** Describes a game accepted by the runtime. */
 export type Playable<GameState> =
   Game<GameState> | (GameDefinition<GameState> & { init?: never; draw?(state: State<GameState>): void })
 
+/** Supplies callbacks and lifecycle hooks for a running game. */
 export type Game<GameState> = {
   readonly [planKey]?: EnginePlan
   /** Refuse checkpoints that would resume at a bad moment. */
@@ -90,7 +92,12 @@ export function attach<GameState>(state: Omit<State<GameState>, 'world'>, own: S
   Object.defineProperty(state, 'world', { get: readWorld, enumerable: false, configurable: true })
   return state as State<GameState>
 }
-/** Keep the synchronous game ports usable while the shell, rollback and plays move to plans. */
+/**
+ * Keep the synchronous game ports usable while the shell, rollback and plays move to plans.
+ * @param definition - Game callbacks and configuration.
+ * @param plan - Compiled engine plan.
+ * @param renderer - Renderer for game draws.
+ */
 export function gameFromPlan<GameState>(
   definition: GameDefinition<GameState>,
   plan: EnginePlan = gameBuilder(definition).prepare().plan,
@@ -160,6 +167,12 @@ export function planForGame<GameState>(game: Game<GameState>, systems: Systems[]
   )
 }
 
+/**
+ * Creates the initial state for a game run.
+ * @param source - Game to initialise.
+ * @param given - Starting players and seed.
+ * @param own - Host for the run.
+ */
 export function newState<GameState>(source: Game<GameState>, given: Start, own?: SimulationHost): State<GameState>
 export function newState<GameState>(source: Playable<GameState>, given: Start, own?: SimulationHost): State<GameState>
 export function newState<GameState>(
@@ -192,8 +205,13 @@ export function newState<GameState>(
   run.start(start)
   return state
 }
-/** Between ticks, invalidate cached content for the ids from `takeReloaded`, trigger `Events.contentReloaded`
- * and run the reload group once without input. */
+/**
+ * Between ticks, invalidate cached content for the ids from `takeReloaded`, trigger `Events.contentReloaded`
+ * and run the reload group once without input.
+ * @param source - Game receiving the reload.
+ * @param state - Current run state.
+ * @param ids - Changed resource IDs.
+ */
 export function runReload<GameState>(
   source: Playable<GameState>,
   state: State<GameState>,
@@ -275,14 +293,27 @@ export function checkpoint(simulation: Simulation): void {
   simulation.emit(checkpoints, true)
 }
 
+/**
+ * Requests a simulation speed between one percent and full speed.
+ * @param simulation - Simulation that owns the state.
+ * @param speed - Fraction of normal speed.
+ */
 export function slowMotion(simulation: Simulation, speed: number): void {
   simulation.emit(speeds, clamp(speed, 0.01, 1))
 }
 
+/**
+ * Consumes a pending speed request or returns normal speed.
+ * @param simulation - Simulation holding the speed request.
+ */
 export function takeSlowMotion(simulation: Simulation | undefined): number {
   return simulation ? (takeEffects(simulation, speeds)[0] ?? 1) : 1
 }
 
+/**
+ * Consumes a pending checkpoint request.
+ * @param simulation - Simulation to check.
+ */
 export function takeCheckpoint(simulation: Simulation | undefined): boolean {
   return !!simulation && takeEffects(simulation, checkpoints).length > 0
 }

@@ -57,6 +57,7 @@ const interactive = z
       context.addIssue({ code: 'custom', path: ['start'], message: 'Unknown starting clip "' + source.start + '".' })
     checkTransitions(source.clips, source.transitions, source.tempo, context)
   })
+/** Selects and combines clips, stems or pooled sounds for playback. */
 export type SoundSource =
   | { type: 'synchronized'; stems: readonly (Omit<z.infer<typeof stem>, 'gain'> & { gain?: number })[] }
   | (Omit<z.infer<typeof interactive>, 'clips' | 'transitions'> & {

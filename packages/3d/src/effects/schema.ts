@@ -81,6 +81,7 @@ const file = z.strictObject({
   screens: z.record(name, screen).optional(),
   levels: z.record(name, level).optional(),
 })
+/** Describes a validated 3D effects content file. */
 export type EffectFile = z.infer<typeof file>
 
 function requirement(issue: z.core.$ZodIssue): string {
@@ -119,7 +120,12 @@ const effectsKind3D: ContentKind<EffectFile> = kind({
     })
   },
 })
+/** Groups the content kinds for 3D effects. */
 export const effectKinds = { effects3D: effectsKind3D }
+/**
+ * Validates an effects file and returns its content value.
+ * @param data - Effect settings to check.
+ */
 export function effects(data: EffectFile): EffectFile {
   return contentValue(effectsKind3D, data)
 }

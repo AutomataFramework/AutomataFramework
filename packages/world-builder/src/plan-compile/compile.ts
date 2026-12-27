@@ -11,6 +11,7 @@ import {
 } from '@automataframework/3d/scene'
 import { heightAt2D, type Triangle2D } from '../plan/polygon-geometry.ts'
 
+/** Describes the checked geometry of a sector layout. */
 export type CompiledSectors = Omit<ReturnType<typeof buildShell>, 'failures'> & {
   sectors: ReturnType<typeof meshSector>[]
 }

@@ -10,6 +10,12 @@ export function store(owner: Renderer | SimulationHost): Models {
   const host = ('shared' in owner ? rendererHost(owner) : owner) as SimulationHost & { [key]?: Models }
   return (host[key] ??= {})
 }
+/**
+ * Registers an impostor atlas for a model.
+ * @param owner - Renderer or simulation host that owns the resources.
+ * @param model - Detail definition for the model.
+ * @param atlas - Image containing the impostor views.
+ */
 export async function addImpostor(owner: Renderer | SimulationHost, model: Detail3D, atlas: Blob) {
   const { cards } = store(owner)
   if (!cards) throw Error('Open the 3D stage before adding an impostor.')
@@ -23,6 +29,12 @@ export async function addImpostor(owner: Renderer | SimulationHost, model: Detai
     bitmap.close()
   }
 }
+/**
+ * Registers a model under an asset ID.
+ * @param owner - Renderer or simulation host that owns the resources.
+ * @param id - Lookup key for draws.
+ * @param model - Decoded model to register.
+ */
 export function addModel(owner: Renderer | SimulationHost, id: string, model: Model) {
   const { add } = store(owner)
   if (!add) throw new Error('Open the 3D stage before adding a model.')

@@ -1,9 +1,19 @@
 import { type Vector2D, moveToward2D } from '@automataframework/core'
 import type { Blockers, PathMap } from './map.ts'
 
+/** Tracks movement along a planned route. */
 export type Walk = { goal: number; places: number[]; index: number; version: number }
+/** Creates an idle walk state. */
 export const createWalk = (): Walk => ({ goal: -1, places: [], index: 0, version: 0 })
 
+/**
+ * Plans a route and assigns it to a walker.
+ * @param map - Routing map.
+ * @param blockers - Current closures.
+ * @param walk - Walk state to update.
+ * @param from - Starting place index.
+ * @param goal - Destination index.
+ */
 export function requestRoute(map: PathMap, blockers: Blockers, walk: Walk, from: number, goal: number): boolean {
   const route = map.route(blockers, from, goal)
   walk.goal = goal
@@ -22,6 +32,14 @@ export function atPlace2D(position2D: Vector2D, place: Vector2D): boolean {
   return position2D.x === place.x && position2D.y === place.y
 }
 
+/**
+ * Advances a walker along its route and reports progress.
+ * @param map - Routing map.
+ * @param blockers - Current closures.
+ * @param walk - Walk state to advance.
+ * @param position2D - Current position to update.
+ * @param speed - Movement per step.
+ */
 export function followRoute2D(
   map: PathMap,
   blockers: Blockers,

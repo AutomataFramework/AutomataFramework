@@ -49,4 +49,8 @@ export function angleOf(vertical: number, horizontal: number): number {
   return vertical < 0 || 1 / vertical === -Infinity ? -direction : direction
 }
 
+/**
+ * Computes the inverse cosine in radians.
+ * @param value - Cosine between minus one and one.
+ */
 export const arcCosine = (value: number): number => angleOf(Math.sqrt((1 - value) * (1 + value)), value)

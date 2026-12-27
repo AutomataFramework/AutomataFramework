@@ -5,6 +5,7 @@ import { check } from '../levels/check.ts'
 export { placesSchema } from '../levels/schema.ts'
 export type { PlacesFile, SignThing } from '../levels/schema.ts'
 export * from '../levels/levels.ts'
+/** Adds level transitions, signs and place definitions. */
 export const levels: Extension = {
   check,
   name: 'levels',

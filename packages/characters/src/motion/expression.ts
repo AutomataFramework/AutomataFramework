@@ -6,7 +6,11 @@ const at = (x: number, y: number, z: number) => ({ x, y, z })
 
 type Landmarks = { eye: Vector3D; lips: Vector3D; skinColor: string }
 
-/** Capsule placements for painted features without lid or jaw joints. Eye x is the distance from the lip centre. */
+/**
+ * Capsule placements for painted features without lid or jaw joints. Eye x is the distance from the lip centre.
+ * @param skin - Skin transform.
+ * @param face - Animated facial state.
+ */
 export function paintedFace(skin: Matrix4, face: MotionFeet['face'], { eye, lips, skinColor }: Landmarks) {
   const parts = []
   for (const side of ['left', 'right'] as const) {

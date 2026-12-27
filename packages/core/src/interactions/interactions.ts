@@ -12,6 +12,7 @@ import type { Interact } from '../gameplay/schema.ts'
 import { visit } from '../gameplay/effectors.ts'
 import { sceneTags, type Tags, type Dimension, type Objects } from '../gameplay/volumes.ts'
 
+/** Signals which interaction option a subject chose on a target. */
 export const { interacted } = Events
 type Option = Interact['options'][number]
 type Scene = ReturnType<Tags['read']>
@@ -23,6 +24,11 @@ function rules<Subject>(manager: RuleManager<Subject>, memory: RuleMemory, simul
   }
 }
 const name = 'interactionRules'
+/**
+ * Connects scene interactions to the rule manager.
+ * @param manager - Rules receiving interactions.
+ * @param read - Retrieves rule state from a simulation.
+ */
 export function interactionRules<Subject>(
   manager: RuleManager<Subject>,
   read: (simulation: Simulation) => { memory: RuleMemory; subject: Subject },
@@ -79,6 +85,11 @@ function choices(simulation: Simulation, scene: Scene, player: number, actions: 
   simulation.trigger(interacted, { target, option: option.id, subject: actor.entity ?? actor.key, player })
 }
 
+/**
+ * Builds gameplay behaviour from scene components.
+ * @param dimension - Coordinate system of the scene.
+ * @param objects - Scene objects with gameplay tags.
+ */
 export function sceneGameplay(dimension: Dimension, objects: Objects) {
   const gameplay = sceneTags(dimension, objects)
   const fallback = createRuleManager()

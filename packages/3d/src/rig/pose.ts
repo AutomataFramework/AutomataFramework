@@ -3,6 +3,7 @@ import { compose, multiply, type Matrix4 } from '../geometry/matrix.ts'
 import { applyTrack3D, type Clip3D } from './clips.ts'
 import type { Rig } from './rig.ts'
 
+/** Controls the timing, weight and joint mask of a playing clip. */
 export type ClipLayer = {
   clip: string
   ticks: number
@@ -18,7 +19,9 @@ export type ClipLayer = {
   markerTick?: number
   managed?: boolean
 }
+/** Stores joint transforms relative to their parents. */
 export type LocalPose = { positions: number[]; rotations: number[]; scales: number[] }
+/** Modifies a rig's local pose during animation. */
 export type PoseLayer = (local: LocalPose, rig: Rig, root: Matrix4) => void
 /** Store the root transform and joint matrices of a posed figure.
  * @param params - Initial pose fields when constructing the trait.
@@ -28,6 +31,10 @@ export const pose = trait('pose3D', () => ({
   root: Array.from(compose({ x: 0, y: 0, z: 0 })),
   matrices: [] as number[],
 }))
+/**
+ * Adds animation clip layers to an entity.
+ * @param params - Initial field overrides for this trait.
+ */
 export const clips = trait('clips3D', () => ({ layers: [] as ClipLayer[] }))
 
 function under(rig: Rig, joint: number, mask: string) {
@@ -36,6 +43,11 @@ function under(rig: Rig, joint: number, mask: string) {
   return false
 }
 
+/**
+ * Creates a pose layer from playing clips.
+ * @param available - Clips available by name.
+ * @param playing - Playback state to sample.
+ */
 export function clipLayer(available: ReadonlyMap<string, Clip3D>, playing: readonly ClipLayer[]): PoseLayer {
   return (local, rig, root) => {
     const channels = { position3D: local.positions, rotation3D: local.rotations, scale3D: local.scales }
@@ -69,6 +81,13 @@ function vector(values: number[], offset: number) {
   return { x: values[offset]!, y: values[offset + 1]!, z: values[offset + 2]! }
 }
 
+/**
+ * Applies pose layers and computes joint transforms.
+ * @param rig - Skeleton to pose.
+ * @param layers - Pose operations in order.
+ * @param root - Figure root transform.
+ * @param into - Destination for joint transforms.
+ */
 export function poseFigure(rig: Rig, layers: readonly PoseLayer[], root: Matrix4, into: number[]) {
   const local: LocalPose = { positions: [], rotations: [], scales: [] }
   for (const { position3D, rotation3D, scale3D } of rig.joints) {
@@ -97,6 +116,13 @@ export function writePose(rig: Rig, local: LocalPose, root: Matrix4, into: numbe
   }
 }
 
+/**
+ * Computes the world transform of a joint.
+ * @param rig - Skeleton defining the joints.
+ * @param matrices - Posed joint transforms.
+ * @param joint - Joint to locate.
+ * @param into - Destination matrix.
+ */
 export function jointWorld(rig: Rig, matrices: readonly number[], joint: string, into: Matrix4): Matrix4 {
   const index = rig.joints.findIndex((entry) => entry.name === joint)
   if (index < 0) throw new Error('Unknown rig joint ' + joint)

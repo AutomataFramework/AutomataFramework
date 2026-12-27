@@ -1,8 +1,11 @@
 import type { Json } from '../lib/json.ts'
 
+/** Selects how a surface is shaded. */
 export type Shading = 'lit' | 'unlit' | 'raw'
+/** Controls how a sprite faces the camera. */
 export type Billboard = 'free' | 'y' | 'camera'
 
+/** Configures the appearance of a textured quad. */
 export type QuadOptions = {
   frame?: number
   /** Anchor across and down the picture, from 0 to 1. Both turns and flips keep it fixed. */

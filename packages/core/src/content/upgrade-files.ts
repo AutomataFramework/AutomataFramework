@@ -30,6 +30,8 @@ function withUid({ format, id, uid: _uid, kind, ...rest }: Json, uid: ResourceUI
  * Brings a game's files to the newest formats and gives a `uid` to each one that has none, in the file and in its row
  * of `automata.json`. `files` holds each file's data by its path; the result holds the changed files only. Pure: two
  * machines write equal files, and a second run changes nothing.
+ * @param files - Content files keyed by path.
+ * @param kinds - Content kinds or schemas by name.
  */
 export function upgradeFiles(
   files: Readonly<Record<string, unknown>>,

@@ -19,7 +19,9 @@ import {
 import { atLine, problem } from '../kinds/problems.ts'
 import { notReadable, sayAll } from '../kinds/say.ts'
 
+/** Reads a text resource asynchronously by path. */
 export type Read = (path: string) => Promise<string>
+/** Groups a game's manifest and content files. */
 export type Content = { manifest: LoadedManifest; files: Record<string, unknown> }
 /**
  * `extensions`: the descriptors matching the names in automata.json.
@@ -73,6 +75,10 @@ function filled(written: unknown, checked: unknown): unknown {
 /**
  * The one way a file's text is checked (Pipes and Filters): read it, check its first lines and that they match
  * `automata.json`, then its kind's shape. A game's own kind leaves these lines and `uid` out of its schema.
+ * @param text - Source text to parse.
+ * @param entry - Manifest entry for the file.
+ * @param kinds - Content kinds registered by the game.
+ * @param checks - Additional validation checks.
  */
 export function checkFile(
   text: string,
@@ -319,6 +325,9 @@ export function publish(loaded: Loaded, files: Content['files']): readonly strin
 /**
  * Reads the files of one episode, once: a second call reads nothing, and two calls at once share one read. A read
  * that fails is forgotten, so the next call tries again.
+ * @param read - Reads content by path.
+ * @param episode - Episode identifier.
+ * @param own - Host retaining loaded episodes.
  */
 export function loadEpisode(read: Read, episode: string, own: SimulationHost): Promise<Result<void>> {
   const loaded = loadedOrThrow(own)
@@ -348,13 +357,20 @@ export function loadEpisode(read: Read, episode: string, own: SimulationHost): P
   return reading
 }
 
-/** Whether an episode's files are in (always, for a game loaded without `later`). */
+/**
+ * Whether an episode's files are in (always, for a game loaded without `later`).
+ * @param episode - Episode identifier.
+ * @param own - Host holding the episode cache.
+ */
 export const episodeLoaded = (episode: string, own: SimulationHost): boolean =>
   loadedIn(own)?.episodesIn.has(episode) ?? false
 
 /**
  * Takes a changed file into the running game: checked as `loadGame` checks it; when it passes, `content(id)` gives
  * the new value and `takeReloaded` names it; when it fails, nothing changes and the problems come back.
+ * @param id - Resource ID to replace.
+ * @param text - New file contents.
+ * @param own - Host receiving the replacement.
  */
 export function replaceContent(id: string, text: string, own: SimulationHost): Result<unknown> {
   const loaded = loadedOrThrow(own)
@@ -373,7 +389,10 @@ export function replaceContent(id: string, text: string, own: SimulationHost): R
   return checked
 }
 
-/** The ids changed since this was last called, and clears them (as `takeCheckpoint` does). */
+/**
+ * The ids changed since this was last called, and clears them (as `takeCheckpoint` does).
+ * @param own - Host tracking content changes.
+ */
 export function takeReloaded(own: SimulationHost): string[] {
   const loaded = loadedIn(own)
   if (!loaded || loaded.reloaded.size === 0) return []
@@ -382,10 +401,20 @@ export function takeReloaded(own: SimulationHost): string[] {
   return ids
 }
 
+/**
+ * Returns the current content of a loaded host.
+ * @param own - Host whose content to read.
+ */
 export function contentSet(own: SimulationHost): ContentSet {
   return loadedOrThrow(own).current
 }
 
+/**
+ * Looks up a loaded resource by ID and optional kind.
+ * @param own - Host holding the resource.
+ * @param id - Content identifier.
+ * @param kind - Expected resource kind.
+ */
 export function content<Value>(own: SimulationHost, id: string): Value
 export function content<Value>(own: SimulationHost, kind: ContentKind<Value>, id: string): DeepReadonly<Value>
 export function content<Value>(own: SimulationHost, ...args: [string] | [ContentKind<Value>, string]): unknown {

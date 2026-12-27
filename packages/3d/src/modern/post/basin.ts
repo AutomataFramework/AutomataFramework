@@ -3,6 +3,10 @@ import { cross, normalize3D, subtract3D, type Vector3D } from '@automataframewor
 import type { Water } from '../water-low/pond.ts'
 
 // A sloping inner lip meets the water at its authored bounds. The open bottom uses the scene floor.
+/**
+ * Builds the sloped basin rim around the water bounds.
+ * @param owner - Picking ID for the basin.
+ */
 export function basin({ bounds, height }: Water, owner: number): BuiltMesh {
   const [left, back, right, front] = bounds
   const positions: number[] = [],

@@ -27,6 +27,7 @@ const node = z.strictObject({
   }),
 })
 
+/** Validates skill definitions. */
 export const skillsSchema = z
   .strictObject({
     ...envelope('skills', 1, name),
@@ -80,9 +81,17 @@ export const skillsSchema = z
     }
   })
 
+/** Lists skills and their unlock requirements. */
 export type SkillsFile = z.infer<typeof skillsSchema>
+/** Describes a skill's availability and unlock state. */
 export type SkillStatus = 'locked' | 'open' | 'unlocked'
 
+/**
+ * Reports invalid skills and asset references.
+ * @param file - Skill definitions.
+ * @param items - Available item IDs.
+ * @param images - Available image IDs.
+ */
 export function skillsProblems(file: SkillsFile, items?: ReadonlySet<string>, images?: ReadonlySet<string>) {
   const problems = fileIssues(skillsSchema, file)
   if (problems.length) return problems
@@ -96,6 +105,12 @@ export function skillsProblems(file: SkillsFile, items?: ReadonlySet<string>, im
   return problems
 }
 
+/**
+ * Checks progress towards unlocking a skill.
+ * @param file - Skill definitions.
+ * @param memory - Rule memory for the current run.
+ * @param id - Skill ID.
+ */
 export function skillStatus(file: SkillsFile, memory: RuleMemory, id: string): SkillStatus {
   const skill = file.nodes.find((one) => one.id === id)
   if (!skill) return 'locked'
@@ -103,6 +118,12 @@ export function skillStatus(file: SkillsFile, memory: RuleMemory, id: string): S
   return skill.needs?.some((need) => !flagOf(memory, `skill.${need}`)) ? 'locked' : 'open'
 }
 
+/**
+ * Attempts to unlock a skill under its requirements.
+ * @param file - Skill definitions.
+ * @param memory - Rule memory for the current run.
+ * @param id - Skill ID.
+ */
 export function unlockSkill(file: SkillsFile, memory: RuleMemory, id: string): boolean {
   const skill = file.nodes.find((one) => one.id === id)
   if (!skill || skillStatus(file, memory, id) !== 'open' || itemCountOf(memory, file.points) < skill.cost) return false
@@ -111,6 +132,12 @@ export function unlockSkill(file: SkillsFile, memory: RuleMemory, id: string): b
   return true
 }
 
+/**
+ * Registers skill actions after checking item references.
+ * @param manager - Rule manager receiving the actions.
+ * @param file - Skill definitions.
+ * @param items - Available item IDs.
+ */
 export function registerSkillActions<Subject>(
   manager: RuleManager<Subject>,
   file: SkillsFile,

@@ -15,7 +15,11 @@ export function materialTextures({
   return { textures: selected, materials }
 }
 
-/** Load the material copies listed by the environment build. */
+/**
+ * Load the material copies listed by the environment build.
+ * @param read - Reads image resources.
+ * @param folder - Directory containing material pictures.
+ */
 export async function loadMaterialPictures(read: (path: string) => Promise<Blob>, folder: string) {
   const { outputs } = JSON.parse(await (await read(folder + '/manifest.json')).text()) as {
     outputs: { path: string }[]

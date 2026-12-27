@@ -189,6 +189,9 @@ export const coreKinds = {
 /**
  * Reads a game's files, checking core's own kinds, the caller's (`kinds`, such as the shell's) and the game's own
  * (listed in `automata.json`).
+ * @param read - Reads project files by path.
+ * @param into - Host receiving the loaded game.
+ * @param options - Content and loading settings.
  */
 export const loadGame = (read: Read, into?: SimulationHost, options: LoadOptions = {}): Promise<Result<Content>> =>
   loadWith(read, into, { ...options, kinds: { ...coreKinds, ...options.kinds } })

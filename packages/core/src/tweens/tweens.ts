@@ -99,7 +99,11 @@ export function startTimeline(simulation: Simulation, timeline: Omit<TimelineIte
   return item.id
 }
 
-/** Stops a tween or a timeline where it is, without an event. Does nothing when it has already ended. */
+/**
+ * Stops a tween or a timeline where it is, without an event. Does nothing when it has already ended.
+ * @param simulation - Simulation that owns the state.
+ * @param id - Tween identifier.
+ */
 export function stopTween(simulation: Simulation, id: string): void {
   if (!simulation.state.tweens) return
   change(simulation.state, (tweens) => {

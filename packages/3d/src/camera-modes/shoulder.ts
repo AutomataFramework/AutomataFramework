@@ -36,6 +36,7 @@ type Input = {
   widen?: number
   aimTargets?: AimTarget[]
 }
+/** Holds tracking and aim state for a shoulder camera. */
 export type ShoulderCamera = ReturnType<typeof createShoulderCamera>
 
 /** Create the mutable state for a camera following a player's shoulder.

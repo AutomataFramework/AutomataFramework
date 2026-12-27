@@ -40,9 +40,21 @@ function start(simulation: Simulation, entity: Entity, kind: File['kind'], id: s
   if (entity.has(animationPlayback)) entity.set(animationPlayback, playback)
   else entity.add(animationPlayback(playback))
 }
+/**
+ * Starts a 2D animation on an entity.
+ * @param simulation - Simulation that owns the state.
+ * @param entity - Entity to animate.
+ * @param id - Animation resource ID.
+ */
 export function playAnimation2D(simulation: Simulation, entity: Entity, id: string) {
   start(simulation, entity, 'animation2D', id)
 }
+/**
+ * Starts a 3D animation on an entity.
+ * @param simulation - Simulation that owns the state.
+ * @param entity - Entity to animate.
+ * @param id - Animation resource ID.
+ */
 export function playAnimation3D(simulation: Simulation, entity: Entity, id: string) {
   start(simulation, entity, 'animation3D', id)
 }
@@ -56,9 +68,23 @@ function set(simulation: Simulation, entity: Entity, name: string, value: number
     throw Error('Invalid animation parameter "' + name + '" for ' + current.id + '.')
   current.values[name] = value
 }
+/**
+ * Sets a parameter in an entity's 2D animation.
+ * @param simulation - Simulation that owns the state.
+ * @param entity - Animated entity.
+ * @param name - Parameter name.
+ * @param value - New parameter value.
+ */
 export function setAnimation2D(simulation: Simulation, entity: Entity, name: string, value: number | boolean) {
   set(simulation, entity, name, value, 'animation2D')
 }
+/**
+ * Sets a parameter in an entity's 3D animation.
+ * @param simulation - Simulation that owns the state.
+ * @param entity - Animated entity.
+ * @param name - Parameter name.
+ * @param value - New parameter value.
+ */
 export function setAnimation3D(simulation: Simulation, entity: Entity, name: string, value: number | boolean) {
   set(simulation, entity, name, value, 'animation3D')
 }
@@ -74,6 +100,13 @@ export function animate(
   set(simulation, entity, name, value)
 }
 
+/**
+ * Advances animation playback and applies its sampled state.
+ * @param simulation - Simulation that owns the state.
+ * @param entity - Animated entity.
+ * @param kind - Animation file kind.
+ * @param apply - Receives the updated playback position.
+ */
 export function stepAnimation(
   simulation: Simulation,
   entity: Entity,

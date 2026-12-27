@@ -10,7 +10,13 @@ import { checking } from '../lib/development.ts'
 import { beforeTick, recordChanges as record } from '../schedule/changes.ts'
 import { runGroup, synchronous } from '../schedule/system-groups.ts'
 
-/** Apply a held local menu press immediately, keeping its values for the next recorded tick. */
+/**
+ * Apply a held local menu press immediately, keeping its values for the next recorded tick.
+ * @param game - Game handling the commands.
+ * @param state - Current run state.
+ * @param player - Player issuing commands.
+ * @param commands - Commands to execute immediately.
+ */
 export function runCommandsNow<GameState>(
   game: Game<GameState>,
   state: State<GameState>,
@@ -31,6 +37,11 @@ export function runCommandsNow<GameState>(
   pending.set(player, kept)
 }
 
+/**
+ * Merges pending run commands into player inputs.
+ * @param inputs - Inputs for the tick.
+ * @param own - Host holding queued commands.
+ */
 export function withRunCommands(inputs: Inputs, own: SimulationHost): Inputs {
   if (!own.pending.size) return inputs
   const result = inputs.slice()
@@ -50,8 +61,14 @@ export function withRunCommands(inputs: Inputs, own: SimulationHost): Inputs {
 function compareGame<GameState>(game: Game<GameState>, state: State<GameState>, own: SimulationHost) {
   return beforeTick(own, state, (now) => gameRun(game, now as State<GameState>, own).savedGame())
 }
-/** Run input, update, the game's update and late at 60 ticks per second until the game has an outcome.
- * `isDown` reads this tick's inputs. */
+/**
+ * Run input, update, the game's update and late at 60 ticks per second until the game has an outcome.
+ * `isDown` reads this tick's inputs.
+ * @param simulation - Simulation to advance.
+ * @param inputs - Inputs for this tick.
+ * @param game - Game callbacks.
+ * @param state - Current run state.
+ */
 export function step<GameState>(simulation: Simulation<GameState>, inputs: Inputs): void
 export function step<GameState>(game: Playable<GameState>, state: State<GameState>, inputs: Inputs): State<GameState>
 export function step<GameState>(
@@ -110,11 +127,25 @@ export function step<GameState>(
   }
 }
 
+/**
+ * Starts recording changes for inspection.
+ * @param source - Simulation or host to observe.
+ * @param keep - Number of changes to retain.
+ * @param fold - Whether to combine changes.
+ */
 export function recordChanges(source: Simulation | SimulationHost, keep = 20, fold = false) {
   return record('plan' in source && 'state' in source ? runOf(source).own : source, keep, fold)
 }
-/** Draw the game before its draw group so the background stays underneath.
- * Drawing reads the last tick's inputs and stays out of the hash. */
+/**
+ * Draw the game before its draw group so the background stays underneath.
+ * Drawing reads the last tick's inputs and stays out of the hash.
+ * @param simulation - Simulation to draw.
+ * @param renderer - Renderer for the current view.
+ * @param milliseconds - Frame timing in milliseconds.
+ * @param tickProgress - Fraction of the tick elapsed.
+ * @param game - Game draw callbacks.
+ * @param state - Current run state.
+ */
 export function drawFrame(
   simulation: Simulation,
   renderer: Renderer,

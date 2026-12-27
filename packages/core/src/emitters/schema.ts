@@ -36,12 +36,14 @@ const schema = z.strictObject({
 })
 
 type File = z.infer<typeof schema>
+/** Defines how particles spawn and move. */
 export type Emitter = Omit<File, 'id' | 'direction' | 'colours'> & {
   readonly id: string
   direction: readonly [number, number, number]
   colours: readonly string[]
 }
 
+/** Validates particle emitter resources. */
 export const emitter: ContentKind<Emitter> = kind({
   name: 'emitter',
   format: 1,

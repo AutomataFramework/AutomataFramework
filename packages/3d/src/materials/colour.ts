@@ -1,5 +1,6 @@
 import { clamp, sceneFields, type ContentPath, type ContentProblem } from '@automataframework/core'
 
+/** Represents colour components in linear light. */
 export type LinearColour = readonly [number, number, number]
 export const { id, hex, linear, colourFields } = sceneFields
 

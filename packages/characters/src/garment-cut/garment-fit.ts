@@ -105,6 +105,11 @@ function path(body: BodyMesh, { on, along }: Panel3D) {
   }
 }
 
+/**
+ * Fits garment panels to the body's surface.
+ * @param body - Body mesh to dress.
+ * @param garment - Panel and fit settings.
+ */
 export function fitGarment(body: BodyMesh, garment: Garment3D) {
   const grid = garmentPanels3D(garment.panels)
   const source = Array.from({ length: body.positions.length / 3 }, (_, index) => ({

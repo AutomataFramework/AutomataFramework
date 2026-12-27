@@ -9,6 +9,12 @@ import {
   loopsMeet2D as loopsMeet,
   type Point2D,
 } from '@automataframework/3d/scene'
+/**
+ * Builds decal geometry on named surfaces.
+ * @param plan - Compiled sector layout.
+ * @param owners - Picking IDs by surface.
+ * @param pictures - Picture references.
+ */
 export function decalSpans(plan: CompiledSectors, owners: Record<string, number>, pictures: Record<string, string>) {
   return plan.decals.map(({ id, on, picture, at2D, size2D, turn = 0 }) => {
     if (!['sign', 'decal'].includes(pictures[picture] ?? '')) throw Error(id + ' needs a sign or decal picture.')

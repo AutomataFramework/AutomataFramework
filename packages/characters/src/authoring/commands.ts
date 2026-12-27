@@ -108,6 +108,11 @@ function compile(folder: string, entry: { id: string; path: string }, fittings: 
   if (result.value.id !== entry.id) throw Error()
   return bakeFigure3D(fittings, result.value.base, result.value, folder)
 }
+/**
+ * Checks authored figure assets against their content records.
+ * @param cwd - Game project directory.
+ * @param content - Content definitions to inspect.
+ */
 export function checkAuthored(cwd: string, content: Manifest['content']): Problem[] {
   const fittings = new Map<string, Fitting3D>()
   return content
@@ -179,6 +184,7 @@ export function authorGame3D(io: Io, id?: string): Result<null> {
   }
 }
 
+/** Lists the character authoring commands and their tool names. */
 export const commands = [
   {
     name: 'validate-template',

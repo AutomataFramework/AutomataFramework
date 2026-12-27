@@ -32,6 +32,10 @@ function call(name: string, args: Term[]): Term {
   if (name === 'clamp' && args.length === 3) return (scope) => clamp(args[0]!(scope), args[1]!(scope), args[2]!(scope))
   throw Error('Unknown function or wrong number of arguments: ' + name)
 }
+/**
+ * Compiles a number or expression into an evaluable term.
+ * @param source - Numeric literal or expression text.
+ */
 export function expression(source: number | string): Term {
   if (typeof source === 'number') return () => finite(source)
   if (source.length > 1024) throw Error('Expression too long.')

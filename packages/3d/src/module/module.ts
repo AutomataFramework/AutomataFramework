@@ -48,6 +48,7 @@ import { definitionOf, type LookDefinition } from '../look-definition/definition
 import type { Surface, Stage3D } from '../stage/stage.ts'
 import type { FrameDraws } from '../figure-draw/frame.ts'
 
+/** Configures 3D rendering and scene integration. */
 export type ModuleOptions3D<Source extends ShaderModule = ShaderModule> = {
   looks: readonly LookDefinition[]
   filters?: readonly import('@automataframework/core').ScreenFilter[]
@@ -59,6 +60,7 @@ export type ModuleOptions3D<Source extends ShaderModule = ShaderModule> = {
   cameraQuery3D?: CameraQuery
   beforeDraw3D?(draws: FrameDraws, renderer: Renderer): void
 }
+/** Names the rendering stage used for 3D draws. */
 export type Render = Stage3D
 type Opened = Surface & { scene?: ResolvedScene }
 /** The renderer key for accessing the 3D stage and its active look. */
@@ -68,6 +70,12 @@ export const render: RendererKey<Render> = rendererShared<Render>('render3D', {
   stop: (stage) => stage.release?.(),
 })
 
+/**
+ * Sets a named shader uniform shared across draws.
+ * @param renderer - Renderer for the current view.
+ * @param name - Uniform name.
+ * @param value - Shader input to store.
+ */
 export function setGlobalUniform(renderer: Renderer, name: string, value: number | readonly number[]) {
   const stage = renderer.shared(render) as Opened
   stage.views.owner.globalUniforms.set(name, value)
@@ -112,7 +120,10 @@ async function readScene(manifest: Manifest, read: Reader, id: string) {
   }
 }
 
-/** Opacity by owner for custom draws that bypass automatic scene submission. */
+/**
+ * Opacity by owner for custom draws that bypass automatic scene submission.
+ * @param renderer - Renderer for the current view.
+ */
 export function drawnCameraFades(renderer: Renderer): Readonly<Record<string, number>> {
   const drawing = renderer.shared(commands3D)
   return drawing.rig?.shot === drawing.shot ? drawing.rig.fades : {}

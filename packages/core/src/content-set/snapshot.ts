@@ -3,12 +3,14 @@ import { closestNames } from '../kinds/close-names.ts'
 import { hashJson } from '../lib/hash-json.ts'
 import type { ContentKind } from '../kinds/kind.ts'
 
+/** Makes nested properties read-only. */
 export type DeepReadonly<Value> = Value extends (...parts: never[]) => unknown
   ? Value
   : Value extends object
     ? { readonly [Key in keyof Value]: DeepReadonly<Value[Key]> }
     : Value
 
+/** Provides typed content lookup for a revision and its hash. */
 export type ContentSet = {
   readonly revision: number
   readonly hash: string

@@ -8,6 +8,7 @@ import { automata as words } from './words/plugin.ts'
 /**
  * The game's own words (see `words/plugin.ts`), the `?debug` library's licence kept in the game's build, and, with
  * `npm run dev` only, a changed content file taken live (see `live/plugin.ts`).
+ * @param options - Project settings shared by the Vite plugins.
  */
 export const automata = (options: Parameters<typeof liveContent>[0] = {}): Plugin[] => [
   words(options),

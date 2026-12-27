@@ -44,6 +44,10 @@ function timeline(simulation: Reading, clip: string) {
     markers: file.markers.map(({ id, name, data, frame }) => ({ id, name, data, at: times.get(frame)! })),
   }
 }
+/**
+ * Advances 2D clip playback for the simulation.
+ * @param simulation - Simulation that owns the state.
+ */
 export function stepClips2D(simulation: Simulation) {
   if (!simulation.query(playingClip2D).length && !simulation.query(animationPlayback).length) return
   const tick = gameTick(simulation)
@@ -82,6 +86,11 @@ function pictureAt(simulation: Reading, id: string, elapsed: number, repeat?: bo
   return frames.at(-1)!.picture
 }
 
+/**
+ * Looks up the current picture of a 2D clip.
+ * @param simulation - Simulation supplying playback time.
+ * @param entity - Animated entity or timed clip.
+ */
 export function clipPicture2D(simulation: Reading, entity: Entity | { id: string; since: number }): string | undefined {
   if (typeof entity === 'number') {
     const machine = entity.get(animationPlayback)
@@ -92,6 +101,13 @@ export function clipPicture2D(simulation: Reading, entity: Entity | { id: string
   if (playing) return pictureAt(simulation, playing.id, gameTick(simulation) - playing.since)
 }
 
+/**
+ * Resolves pictures for a 2D entity with a fallback image.
+ * @param simulation - Simulation supplying playback time.
+ * @param entity - Animated entity.
+ * @param fallback - Default picture ID.
+ * @param renderer - Renderer for preview overrides.
+ */
 export function clipPictures2D(simulation: Reading, entity: Entity, fallback: string, renderer?: Renderer) {
   if (inspecting && renderer) {
     const pose = previewPage(rendererHost(renderer)).picture

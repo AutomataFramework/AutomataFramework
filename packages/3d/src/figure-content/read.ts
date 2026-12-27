@@ -7,6 +7,7 @@ import { readPrimitives3D } from '../models/model.ts'
 import { readRig, type Rig } from '../rig/rig.ts'
 import { figureKinds, type BoneSocket, type FigureFile } from './schema.ts'
 
+/** Combines a model and rig with its figure surface settings. */
 export type Figure = {
   id: string
   surface: 'mesh' | 'splat'
@@ -16,10 +17,18 @@ export type Figure = {
   rig: Rig
   clips: ReadonlyMap<string, Clip3D>
 }
+/** Indexes loaded figures by ID. */
 export type Figures = ReadonlyMap<string, Figure>
 function failure(file: string, message: string, fix: string): Result<never> {
   return { ok: false, problems: [{ file, line: 1, message, fix }] }
 }
+/**
+ * Resolves a figure definition against available skin models.
+ * @param file - Figure definition to resolve.
+ * @param models - Loaded skin models.
+ * @param paths - Asset paths by key.
+ * @param figurePath - Source path of the figure.
+ */
 export function readFigure(
   file: FigureFile,
   models: Readonly<Record<string, SkinModel>>,
@@ -70,6 +79,12 @@ export function readFigure(
 }
 const unreadable = (path: string) =>
   failure(path, `Could not read ${path}.`, 'Check the file and its path in automata.json.')
+/**
+ * Loads figure definitions and their models from a manifest.
+ * @param manifest - Asset and content listings.
+ * @param read - Reads an asset's bytes by path.
+ * @param standalone - Optional loader for separate skin models.
+ */
 export async function loadFigures(
   manifest: Pick<LoadedManifest, 'assets' | 'content'>,
   read: (path: string) => Promise<Uint8Array>,

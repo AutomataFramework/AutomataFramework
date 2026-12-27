@@ -39,6 +39,11 @@ function shelves(spans: ReturnType<typeof measure>[], density: number) {
   }
   return charts
 }
+/**
+ * Packs surface charts into regional lightmap atlases.
+ * @param spans - Surface spans to unwrap.
+ * @param far - Regions treated as distant.
+ */
 export function unwrapLightmaps(spans: Span[], far: readonly string[] = []) {
   const notices: string[] = []
   const atlases = [...new Set(spans.map((span) => span.region))].map((region) => {

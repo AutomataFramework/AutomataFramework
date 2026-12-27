@@ -18,6 +18,7 @@ import {
 } from './numbers.ts'
 import { type RollbackInput, type RollbackMessage, actions, createRing } from './ring.ts'
 
+/** Configures a rollback game session. */
 export type RollbackOptions = {
   loads?: ReturnType<typeof createLoadBoundary>
   place: number
@@ -28,7 +29,12 @@ export type RollbackOptions = {
   effects?(effects: RollbackEffects): void
 }
 
-/** Tick t is the state before input t. Only confirmed inputs can enter the recording. */
+/**
+ * Tick t is the state before input t. Only confirmed inputs can enter the recording.
+ * @param game - Game to simulate.
+ * @param start - Initial run settings.
+ * @param options - Peer and session configuration.
+ */
 export function createRollbackSession<GameState>(
   game: Game<GameState>,
   start: Start,

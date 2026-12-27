@@ -1,3 +1,4 @@
+/** Returns texture limits and triangle targets for each class of model. */
 export function modelBudgets() {
   const sides = {
     'prop-small': 512,

@@ -1,6 +1,9 @@
 import type { Sequence, SequenceStep } from '../sequence-content/sequence-actions-schema.ts'
+/** Stores scalar values local to a step. */
 export type StepData = Record<string, number | boolean | string>
+/** Tracks a step path, local data and wait state. */
 export type SequencePlace = { path: readonly string[]; own: StepData; waiting?: true }
+/** Records progress through one running sequence. */
 export type SequenceRun = {
   file: string
   player?: number
@@ -12,6 +15,7 @@ export type SequenceRun = {
   holdControls?: boolean
   canSkip?: boolean
 }
+/** Collects active sequence runs. */
 export type Sequences = { runs: SequenceRun[] }
 export type Library = ReadonlyMap<string, Sequence>
 export const begins = (path: readonly string[], base: readonly string[]) =>

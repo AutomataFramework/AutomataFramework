@@ -7,7 +7,10 @@ type InputNode<Node> = Node extends Node3D
         : {}) &
       (Node extends { kind: 'if' } ? { else?: BlueprintNode[] | undefined } : {})
   : never
+/** Describes a construction node in a kit blueprint. */
 export type BlueprintNode = InputNode<Node3D>
+/** Defines a parameterised kit for assembling geometry. */
 export type Blueprint = Pick<BlueprintFile, 'id' | 'parameters' | 'snaps'> & { body: BlueprintNode[] }
 
+/** Validates the structure of a kit blueprint. */
 export const blueprintSchema = z.preprocess(blueprint.fromLegacy!, blueprint.schema)

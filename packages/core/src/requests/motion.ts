@@ -3,6 +3,11 @@ import type { Renderer } from '../engine/types.ts'
 import { rendererHost } from '../simulation/renderer.ts'
 
 type Level = 0 | 1 | 2
+/**
+ * Sets the motion preference for a host.
+ * @param level - Requested motion level.
+ * @param own - Host receiving the preference.
+ */
 export function setMotion(level: Level, own: SimulationHost): void {
   own.motion = level
 }

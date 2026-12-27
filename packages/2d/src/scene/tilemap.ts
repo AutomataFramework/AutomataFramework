@@ -6,6 +6,7 @@ const surfaces = ['solid', 'one-way', 'slope-up', 'slope-down'] as const
 export const blockSide = 32
 const cells = blockSide ** 2
 
+/** Describes tile size, layers and collision data for a map. */
 export type Tilemap2D = {
   format: 1
   id: string
@@ -98,6 +99,7 @@ const schema = fileSchema<Tilemap2D>(
         context.addIssue({ code: 'custom', path: ['solid', key], message: 'Name a tile by its positive number.' })
   })
 
+/** Validates tilemap content files. */
 export const tilemap2D: ContentKind<Tilemap2D> = kind({
   name: 'tilemap2D',
   format: 1,

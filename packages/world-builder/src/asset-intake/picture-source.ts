@@ -7,6 +7,11 @@ import type { preparePictures } from '../picture-materials/prepare.ts'
 import { input, local, write, checkModels } from './source.ts'
 const provenance = input.pick({ origin: true, clearance: true })
 const picture = pictureInput.extend(provenance.shape)
+/**
+ * Checks project assets against listed resources.
+ * @param cwd - Game project directory.
+ * @param listed - Listed resource paths.
+ */
 export function checkAssets(cwd: string, listed: Set<string>) {
   const resolve = (path: string) => local(cwd, path)
   const models = checkModels(cwd, listed)

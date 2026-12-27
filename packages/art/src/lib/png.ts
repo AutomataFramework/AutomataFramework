@@ -41,7 +41,12 @@ function chunk(type: string, data: Uint8Array): Uint8Array {
   return out
 }
 
-/** An 8-bit RGBA PNG of `rgba` (four bytes a pixel, rows top to bottom). */
+/**
+ * An 8-bit RGBA PNG of `rgba` (four bytes a pixel, rows top to bottom).
+ * @param width - Width in pixels.
+ * @param height - Height in pixels.
+ * @param rgba - RGBA bytes in row order.
+ */
 export function encodePng(width: number, height: number, rgba: Uint8Array): Uint8Array {
   return png(width, height, rgba, 4)
 }
@@ -95,7 +100,10 @@ function predictor(filter: number, left: number, above: number, corner: number) 
   return a <= b && a <= c ? left : b <= c ? above : corner
 }
 
-/** Reads non-interlaced eight-bit PNG files. Limit inflation before allocating the output. */
+/**
+ * Reads non-interlaced eight-bit PNG files. Limit inflation before allocating the output.
+ * @param bytes - Encoded PNG contents.
+ */
 export function decodePng(bytes: Uint8Array): Picture {
   const data = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.length)
   const invalid = Error('The PNG is damaged or incomplete.')

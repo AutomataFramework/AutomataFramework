@@ -2,6 +2,7 @@ import { modelBudgets } from '@automataframework/core'
 import { sizes } from './read.ts'
 import { triangles } from './levels.ts'
 import type { Model } from '@automataframework/3d/scene'
+/** Limits the triangle count of a figure model. */
 export const { figureTriangles } = modelBudgets()
 export function checkFigure(model: Model) {
   check('figure triangles', triangles(model.meshes), figureTriangles)

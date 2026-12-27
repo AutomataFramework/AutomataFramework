@@ -69,6 +69,7 @@ export const movementRules = z.strictObject({
   appearTicks: setting(ticks.default(30), 'Appears in', 'tick'),
   stepDistance: setting(positive.optional(), 'Distance per step', 'pixel'),
 })
+/** Validates planar character movement settings. */
 export const movementSchema2D = z.strictObject({
   format: field(z.literal(1).default(1), { label: 'Format', control: 'hidden' }),
   id: field(z.string().min(1).default('movement'), { label: 'Id' }),
@@ -84,19 +85,29 @@ export const movementKind2D: ContentKind<z.output<typeof movementSchema2D>> = ki
   path: 'config/{id}.json',
   schema: movementSchema2D,
 })
+/**
+ * Reads and validates 2D movement settings.
+ * @param data - Movement configuration.
+ */
 export function movement2D(data: unknown) {
   return movementSchema2D.parse(data)
 }
 export const characterController2D = controller('movement2D')
+/** Configures a 2D character controller component. */
 export type CharacterController2D = z.input<typeof characterController2D>
+/** Tunes the floating response of a planar capsule. */
 export type FloatingSettings2D = DeepReadonly<z.input<typeof floating>>
+/** Specifies input settings for planar movement. */
 export type MovementSettings2D = z.input<typeof movementRules>
+/** Holds resolved movement rules for a planar character. */
 export type Movement2D = Pick<z.output<typeof movementSchema2D>, 'id' | 'uid' | 'format' | 'kind'> & {
   mode?: 'sideView' | 'topDown'
   floating?: FloatingSettings2D
   movement?: MovementSettings2D
 }
+/** Describes movement controls for a 2D character. */
 export type CharacterInput2D = { direction2D: Vector2D; jumpHeld: boolean; jumpPressed: boolean; dropDown: boolean }
+/** Tracks a planar controller's body, jump timing and airborne state. */
 export type FloatingCapsule2D = {
   id: string
   mode: 'sideView' | 'topDown'

@@ -10,6 +10,9 @@ import type { ContentKind } from '../kinds/kind.ts'
  * The one way data becomes a kind's value: an older format is read forward in memory, a newer one is refused, then the
  * shape is checked. A kind can import files that predate the envelope. Code may also omit `format` when there
  * is an upgrade from format 1. `file` names the file that the data comes from.
+ * @param kind - Content definition to apply.
+ * @param data - Unvalidated file data.
+ * @param given - File and source locations for diagnostics.
  */
 export function readContent<Value>(
   kind: ContentKind<Value>,
@@ -48,7 +51,11 @@ export function readContent<Value>(
   return checked.success ? ok(checked.data) : fail(placedProblems(checked.error.issues, { ...where, value }))
 }
 
-/** `readContent` for a value written in code. The first problem is thrown, in the words a check of a file would use. */
+/**
+ * `readContent` for a value written in code. The first problem is thrown, in the words a check of a file would use.
+ * @param kind - Expected content definition.
+ * @param data - Unvalidated file data.
+ */
 export function contentValue<Value>(kind: ContentKind<Value>, data: unknown): Value {
   const read = readContent(kind, data)
   if (read.ok) return read.value

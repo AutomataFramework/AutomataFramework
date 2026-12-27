@@ -71,6 +71,12 @@ export function useCamera3D(simulation: Simulation, request: CameraRequest3D): s
   }
   return shotStack(simulation.shared(cameraState3D).state).take(request)
 }
+/**
+ * Releases a named 3D camera request.
+ * @param simulation - Simulation that owns the state.
+ * @param id - Request to release.
+ * @param back - Transition back to the previous view.
+ */
 export function releaseCamera3D(simulation: Simulation, id: string, back?: Omit<HandBack, 'release'>): void {
   const { state } = simulation.shared(cameraState3D)
   shotStack(state).release(id, back)
@@ -130,7 +136,10 @@ export function cameraRig3D(simulation: Simulation, settings: string, query: Wor
   return rig.current
 }
 
-/** Opacity by scene path, for the same material callbacks as the standalone cameras. */
+/**
+ * Opacity by scene path, for the same material callbacks as the standalone cameras.
+ * @param simulation - Simulation holding the camera rig.
+ */
 export function cameraFades(simulation: Simulation | SimulationView): Readonly<Record<string, number>> {
   const { state } = simulation.shared(cameraState3D)
   const activeDrive = state.drives[state.active ?? '']
@@ -147,4 +156,5 @@ export const cameraDirector3D = directShots<Simulation, CameraRequest3D>(
   useCamera3D,
   releaseCamera3D,
 )
+/** Controls temporary 3D shots by run and releases them with a transition. */
 export type CameraDirector3D = typeof cameraDirector3D

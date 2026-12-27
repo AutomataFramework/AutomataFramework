@@ -1,7 +1,10 @@
 import { type Vector3D, normalize3D, scale3D, add3D, subtract3D, cross, dot } from '@automataframework/core'
 import type { TriangleMesh } from './meshes.ts'
+/** Defines a picking ray by origin and direction. */
 export type Ray = { readonly origin3D: Vector3D; readonly direction3D: Vector3D }
+/** Reports a hit's distance, position and normal, or null for a miss. */
 export type RayCollision = { distance: number; position3D: Vector3D; normal3D: Vector3D } | null
+/** Encloses geometry between axis-aligned limits. */
 export type BoundingBox = { readonly low3D: Vector3D; readonly high3D: Vector3D }
 const axes = ['x', 'y', 'z'] as const
 /** Check whether two axis-aligned boxes overlap or share a boundary.

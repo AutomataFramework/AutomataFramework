@@ -2,6 +2,7 @@ import { shapes } from '@automataframework/3d/scene'
 export { shapes }
 export type Point3D = [number, number, number]
 type Face = [Point3D, Point3D, Point3D]
+/** Specifies a geometric primitive and its dimensions. */
 export type Primitive = {
   shape: (typeof shapes)[number]
   size3D: Point3D
@@ -25,6 +26,7 @@ function circle(x: number, y: number, z: number, count: number): Point3D[] {
     return [x * Math.fround(Math.cos(angle)), y * Math.fround(Math.sin(angle)), z]
   })
 }
+/** Constructs geometry for the requested primitive shape. */
 export function primitive({ shape, size3D, profile, thickness, count = 4, segments = 16 }: Primitive) {
   const [width, height, length] = size3D
   const x = width / 2,

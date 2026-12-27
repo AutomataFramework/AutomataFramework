@@ -13,6 +13,7 @@ import { type Blockers, type Walk, createWalk, requestRoute } from '@automatafra
 import type { Walker } from '@automataframework/extensions/sequences'
 import type { PathMap3D } from './paths.ts'
 
+/** Tracks a walker's spatial position, facing and route. */
 export type Walker3D = {
   position3D: Vector3D
   facing3D: Vector3D
@@ -25,6 +26,12 @@ function facing(x: number, z: number, fallback: Vector3D) {
   return x || z ? normalize3D({ x, y: 0, z }) : fallback
 }
 
+/**
+ * Creates a walker at a named place.
+ * @param map - Spatial route map.
+ * @param place - Starting place name.
+ * @param facing3D - Initial facing direction.
+ */
 export function createWalker(map: PathMap3D, place: string, facing3D?: Vector3D): Walker3D {
   const index = map.places.get(place)
   if (index === undefined) throw new Error(`There is no place named "${place}".`)
@@ -54,7 +61,13 @@ function edgeOf(map: PathMap3D, walk: Walk) {
   }
 }
 
-/** Supply the sequencer's walker for a speed in metres per second. */
+/**
+ * Supply the sequencer's walker for a speed in metres per second.
+ * @param actor - Actor to move.
+ * @param map - Spatial route map.
+ * @param blockers - Current closures.
+ * @param speed - Movement per step.
+ */
 export function walkerFor(actor: Walker3D, map: PathMap3D, blockers: Blockers, speed: number): Walker {
   if (actor.walk.goal < 0) {
     // A skip can finish several moves before the next tick.
@@ -75,7 +88,11 @@ export function walkerFor(actor: Walker3D, map: PathMap3D, blockers: Blockers, s
   return { map, blockers, walk, position2D: flat2D, speed: step }
 }
 
-/** Lift the graph position into the world after each sequencer tick or skip. */
+/**
+ * Lift the graph position into the world after each sequencer tick or skip.
+ * @param actor - Actor whose movement to resolve.
+ * @param map - Spatial route map.
+ */
 export function settleWalker(actor: Walker3D, map: PathMap3D): void {
   const { flat2D, from2D, walk } = actor
   if (!from2D) return

@@ -3,6 +3,7 @@ import { cameraSweep } from './collision.ts'
 import type { CameraSettings, CameraTarget } from '../camera-content/settings.ts'
 
 type Shoulder = CameraSettings['shoulder']
+/** Tracks the camera arm's reach, speed and collision tier. */
 export type SpringArm = { tier: keyof Shoulder['tiers']; length: number; velocity: number; extendedReach?: number }
 
 function extend(arm: SpringArm, target: number) {
@@ -16,7 +17,15 @@ function extend(arm: SpringArm, target: number) {
   arm.velocity = spring.velocity
 }
 
-/** Advance one tick from the pivot along the camera's backward unit vector. */
+/**
+ * Advance one tick from the pivot along the camera's backward unit vector.
+ * @param arm - Arm state to advance.
+ * @param pivot3D - Origin of the arm.
+ * @param backward3D - Unit direction away from the subject.
+ * @param target - Tracked body to ignore.
+ * @param query - World queries for camera collisions.
+ * @param fadeable - Owners that can fade out of the way.
+ */
 export function springArm(
   arm: SpringArm,
   pivot3D: Vector3D,

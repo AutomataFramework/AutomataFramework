@@ -4,6 +4,7 @@ import { contentValue, type Manifest, parseJson, readContent, type Problem } fro
 import { baseFigureTemplate, defaultTemplate, type BaseFigureTemplate } from '../recipe/template.ts'
 import { modelBytes, projectRoot, read, suppliedModel } from '../recipe/files.ts'
 
+/** Pairs base model bytes with a template for shaping. */
 export type PreparedFigure = { id: string; bytes: Uint8Array; template?: BaseFigureTemplate }
 
 export class TemplateFileError extends Error {

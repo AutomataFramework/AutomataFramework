@@ -9,6 +9,7 @@ type Group = {
   uv: number[]
   parts: { tag: PartTag; first: number; count: number }[]
 }
+/** Creates a builder that groups kit primitives. */
 export function kitBuilder() {
   const groups = new Map<string, Group>()
   let total = 0

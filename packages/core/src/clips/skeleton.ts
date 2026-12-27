@@ -20,6 +20,7 @@ const space = z.strictObject({
   points: z.array(point).min(1).superRefine(uniqueIds),
   sync: field(z.boolean().optional(), { label: 'Synchronize phase' }),
 })
+/** Places animation samples in a space for weighted blending. */
 export type BlendSpace = Omit<z.infer<typeof space>, 'points'> & { points: readonly z.infer<typeof point>[] }
 
 const vector = z.strictObject({ x: z.number(), y: z.number(), z: z.number() })
@@ -28,6 +29,7 @@ const target = z.union([
   z.strictObject({ socket: field(name, { label: 'Socket' }) }),
   z.strictObject({ position3D: field(vector, { label: 'Position', control: 'vector3D', unit: 'metre' }) }),
 ])
+/** Identifies the target of a skeleton modifier. */
 export type ModifierTarget = z.infer<typeof target>
 const share = z.union([z.number().min(0).max(1), name])
 const joint = field(name, { label: 'Joint' })
@@ -100,6 +102,7 @@ const modifier = z.discriminatedUnion('type', [
     blend: field(share, { label: 'Blend or parameter', unit: 'share' }),
   }),
 ])
+/** Describes a procedural adjustment to a skeletal pose. */
 export type SkeletonModifier = z.infer<typeof modifier>
 const skeleton = {
   blendSpaces: z.array(space).superRefine(uniqueIds).optional(),
@@ -113,7 +116,9 @@ const schema3D = z
     layers: z.array(layer3D()).min(1).superRefine(uniqueIds),
   })
   .superRefine(check)
+/** Defines a state machine for skeletal animation. */
 export type AnimationFile3D = DeepReadonly<z.infer<typeof schema3D>>
+/** Validates 3D animation state machines. */
 export const animation3D = kind<AnimationFile3D>({
   name: 'animation3D',
   format: 1,

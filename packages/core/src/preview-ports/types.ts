@@ -1,6 +1,7 @@
 import type { Place } from '../view/stage.ts'
 import type { Simulation } from '../engine/types.ts'
 import type { SimulationHost } from '../world/host.ts'
+/** Records a sound's loudness at the listener and its contributing factors. */
 export type HeardSound = {
   readonly id: string
   readonly sound: string
@@ -35,6 +36,7 @@ export type SoundPreviewResult = {
   /** For a `randomizer` or `count` preview, the sound ids picked in order. Empty otherwise. */
   readonly picked: readonly string[]
 }
+/** Reports an issue found while checking a screen. */
 export type ScreenProblem = {
   readonly screen: string
   readonly element: string
@@ -89,6 +91,10 @@ type Page = {
   ): () => void
 }
 const key = Symbol('preview page')
+/**
+ * Gets or creates a host's preview page.
+ * @param own - Host retaining the page.
+ */
 export function previewPage(own: SimulationHost): Page {
   let page = own.parts.get(key) as Page | undefined
   if (!page) {

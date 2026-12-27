@@ -1,5 +1,7 @@
+/** Decides whether to allow a remote read or write. */
 export type RemoteGuard = (action: 'read' | 'write') => boolean
 type Receive = (message: string, bytes: readonly ArrayBuffer[]) => void
+/** Carries messages between inspector and game. */
 export type RemotePort = {
   send(message: string, bytes?: readonly ArrayBuffer[]): void
   onMessage(listener: Receive): () => void
@@ -8,6 +10,7 @@ export type RemotePort = {
   /** Supplied by the receiving transport, never by a request. Unauthenticated ports fail closed. */
   guard?: RemoteGuard
 }
+/** Identifies a remote session and its trusted origin. */
 export type RemoteSession = { origin: string; token: string; guard?: RemoteGuard }
 
 export function checkSize(message: string) {
@@ -68,7 +71,11 @@ function endpoint(send: RemotePort['send'], disconnect: () => void, guard: Remot
   }
 }
 
-/** Client first, game second. The game owns the credentials it expects. */
+/**
+ * Client first, game second. The game owns the credentials it expects.
+ * @param session - Client session settings.
+ * @param peer - Settings for the other endpoint.
+ */
 export function memoryPorts(session: RemoteSession, peer = session): readonly [RemotePort, RemotePort] {
   const client = endpoint(
     (text, bytes = []) => game.receive(text, structuredClone(bytes)),
@@ -83,6 +90,11 @@ export function memoryPorts(session: RemoteSession, peer = session): readonly [R
   return [client.port, game.port]
 }
 
+/**
+ * Creates a window message transport for remote inspection.
+ * @param target - Window receiving messages.
+ * @param options - Session origin and token.
+ */
 export function messagePort(target: Window, options: RemoteSession): RemotePort {
   const { origin, token } = options
   if (!token || origin === '*' || origin === 'null' || new URL(origin).origin !== origin)

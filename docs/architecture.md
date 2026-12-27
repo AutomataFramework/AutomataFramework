@@ -46,5 +46,6 @@ Keep a domain in one folder under `src`. List it in `modules.json` in dependency
 Import earlier modules through their public surface and other packages through their declared exports.
 Keep the simulation independent of rendering and the host. Pass clocks, seeds and host services into
 the code that needs them. Begin with a small module and split along domain lines before it exceeds
-700 lines including comments. Aim for 400–500 lines. Run `bun scripts/check-line-budgets.ts`
+700 lines. The budget counts blank lines and comments except lines containing only TSDoc and
+whitespace in TypeScript, JavaScript and Svelte scripts. Aim for 400–500 lines. Run `bun scripts/check-line-budgets.ts`
 and the module graph tests after moving code.

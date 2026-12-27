@@ -56,7 +56,11 @@ function attribute([name, itemSize]: Attribute, count: number, values: readonly 
   return { name, list, itemSize }
 }
 
-/** Makes a geometry of one kind from its numbers. What is left out is zero. */
+/**
+ * Makes a geometry of one kind from its numbers. What is left out is zero.
+ * @param kind - Geometry layout to build.
+ * @param numbers - Vertex attribute data.
+ */
 export function programGeometry(kind: GeometryKind, numbers: Readonly<Record<string, readonly number[]>> = {}) {
   const { vertex, instance } = kinds[kind]
   const geometry = instance ? new InstancedBufferGeometry() : new BufferGeometry()

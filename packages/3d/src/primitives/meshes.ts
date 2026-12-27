@@ -1,5 +1,6 @@
 import { shapes } from '../draw/shapes.ts'
 
+/** Defines triangles by indexing a shared position buffer. */
 export type TriangleMesh = { positions: ArrayLike<number>; indices: ArrayLike<number> }
 function mesh() {
   const positions: number[] = [],

@@ -4,12 +4,15 @@ import type { FrameView } from './stage.ts'
 import type { RenderType } from '../pipelines/render-type.ts'
 import type { ShaderModule } from '../pipelines/shader.ts'
 
+/** Exposes motion, flashing and presentation preferences to filters. */
 export type FilterAccess = {
   readonly lessMotion: boolean
   readonly lessFlashing: boolean
   readonly flags?: Readonly<Record<string, boolean>>
 }
+/** Describes the shader used for a full-screen effect. */
 export type ScreenShader = ShaderModule<RenderType<'node'>>
+/** Defines a configurable image filter. */
 export type ScreenFilter = {
   readonly name: string
   readonly space: 'scene' | 'display'
@@ -20,4 +23,5 @@ export type ScreenFilter = {
   safe?(settings: Json, access: FilterAccess): Json
   uniforms(settings: Json, frame: FrameView): Float32Array
 }
+/** Requests a named filter with per-step settings. */
 export type FilterEntry = { readonly id: string; readonly name: string; readonly settings: Json; readonly on: boolean }

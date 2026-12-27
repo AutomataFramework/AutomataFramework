@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { field } from '@automataframework/core'
 
 export const baseSchema3D = id
+/** Describes the base used to shape a figure. */
 export type Base = z.infer<typeof baseSchema3D>
 
 const share = z.number().min(0).max(1)
@@ -77,6 +78,10 @@ function limits<Fields extends Record<string, Control>>(fields: Fields, height: 
   return Object.fromEntries(entries) as Record<keyof Fields, { min: number; neutral: number; max: number }>
 }
 
+/**
+ * Returns the available shaping ranges for a base figure.
+ * @param base - Base figure or template.
+ */
 export function controlLimits(base: Base | BaseFigureTemplate) {
   const height = (typeof base === 'string' ? defaultTemplate(base) : base).defaultHeightCentimetres
   return { body: limits(body.shape, height), face: limits(face.shape, height) }

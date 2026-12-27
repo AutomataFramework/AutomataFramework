@@ -9,7 +9,10 @@ export function random(simulation: Rolling): number {
   return draw(simulation.state)
 }
 
-/** A separate stream for a sound or particle effect, independent of the game's dice. */
+/**
+ * A separate stream for a sound or particle effect, independent of the game's dice.
+ * @param seed - Initial state for the independent stream.
+ */
 export function seededRandom(seed: number): () => number {
   const state = { seed: seed | 0 }
   return () => draw(state)
@@ -25,14 +28,27 @@ function draw(state: Seeded) {
 
 // The dice all roll on the one `random` and draw it exactly once, so a dice call moves a game's dice as one draw does.
 
-/** A whole number from `least` to `most`, both included. */
+/**
+ * A whole number from `least` to `most`, both included.
+ * @param state - Random state to advance.
+ * @param least - Inclusive lower bound.
+ * @param most - Inclusive upper bound.
+ */
 export const randomInteger = (state: Seeded, least: number, most: number): number =>
   least + Math.floor(draw(state) * (most - least + 1))
 
-/** One member of `list`, or undefined for an empty list (which still draws once). */
+/**
+ * One member of `list`, or undefined for an empty list (which still draws once).
+ * @param state - Random state to advance.
+ * @param list - Candidates to choose from.
+ */
 export function randomPick<Item>(state: Seeded, list: readonly Item[]): Item | undefined {
   return list[Math.floor(draw(state) * list.length)]
 }
 
-/** True about `share` of the time: never at 0, always at 1. */
+/**
+ * True about `share` of the time: never at 0, always at 1.
+ * @param simulation - Run supplying the random stream.
+ * @param share - Probability of success.
+ */
 export const chance = (simulation: Rolling, share: number): boolean => random(simulation) < share

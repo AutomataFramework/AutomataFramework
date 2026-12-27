@@ -7,6 +7,7 @@ import type { WorldQuery3D } from '../numbers/world-query.ts'
 import type { Place } from '../view/stage.ts'
 import type { Rectangle } from '../view/fit-rectangle.ts'
 
+/** Identifies an object's bounds and optional plane for picking. */
 export type PlacedThing = {
   readonly thing: string
   readonly label: string
@@ -14,7 +15,9 @@ export type PlacedThing = {
   readonly high: Place
   readonly plane?: string
 }
+/** Describes a layer available to a picking operation. */
 export type PickLayer = 'interface' | 'gizmo' | 'object' | 'ground'
+/** Reports the result of picking a scene object. */
 export type PickResult = {
   readonly layer: PickLayer
   readonly id: string
@@ -23,11 +26,13 @@ export type PickResult = {
   readonly position3D?: Vector3D
 }
 type Options = { layers?: readonly PickLayer[]; pane?: string }
+/** Provides operations for selecting drawn objects. */
 export type Picking = {
   /** CSS pixels relative to the selected pane, or to the game canvas. */
   at(x: number, y: number, options?: Options): Promise<PickResult | undefined>
   hovered(): PickResult | undefined
 }
+/** Resolves object and ground picks in one view. */
 export type PickView = {
   object(x: number, y: number): Promise<PickResult | undefined>
   ground?(x: number, y: number, query: WorldQuery3D): PickResult | undefined
@@ -106,6 +111,10 @@ export const picking: RendererKey<Picking> = /* @__PURE__ */ rendererShared('pic
   shutdown: (value) => value.reset(),
   stop: (value) => value.reset(),
 })
+/**
+ * Gets the renderer's picking views.
+ * @param renderer - Renderer for the current view.
+ */
 export function pickViews(renderer: Renderer) {
   return renderer.shared(picking) as ReturnType<typeof create>
 }

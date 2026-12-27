@@ -2,9 +2,14 @@ import { type Renderer, hasListener, listenFrom3D, normalize3D, subtract3D } fro
 import type { DrawList, FrameTargets, Shot } from '../draw/list.ts'
 import { postSolid3D } from '../render-graph/order/pass.ts'
 
+/**
+ * Aligns the audio listener with a camera shot.
+ * @param renderer - Renderer for the current view.
+ */
 export function listenFromShot(renderer: Renderer, { position3D, target3D, up3D = { x: 0, y: 1, z: 0 } }: Shot) {
   if (!hasListener(renderer)) listenFrom3D(renderer, position3D, normalize3D(subtract3D(target3D, position3D)), up3D)
 }
+/** Runs custom rendering after opaque draws or before presentation. */
 export type FrameHooks = {
   postSolid(targets: FrameTargets, frame: DrawList): void
   beforePresent(targets: FrameTargets): void

@@ -1,4 +1,10 @@
-import { isBindingPattern, isParameterDeclaration } from 'typescript/unstable/ast/is'
+import {
+  isBindingElement,
+  isBindingPattern,
+  isParameterDeclaration,
+  isVariableDeclaration,
+  isVariableStatement,
+} from 'typescript/unstable/ast/is'
 import { SignatureKind, SymbolFlags, type Symbol } from 'typescript/unstable/sync'
 import { publicApi } from './characterization/inventory.ts'
 import { beginnerExports } from './beginner-exports.ts'
@@ -23,12 +29,12 @@ const reports = publicApi((checker, item, entry) => {
     return ''
   }
   checked++
-  // A variable's comment precedes the entire export statement.
-  const leading = node
-    .getSourceFile()
-    .text.slice(0, node.getStart())
-    .replace(/(?:export )?(?:declare )?(?:const|let|var) $/, '')
-    .trimEnd()
+  // TypeScript emits one declaration comment for the whole statement, even for destructured exports.
+  let statement = node
+  if (isVariableDeclaration(node) || isBindingElement(node)) {
+    while (statement.parent && !isVariableStatement(statement)) statement = statement.parent
+  }
+  const leading = node.getSourceFile().text.slice(0, statement.getStart()).trimEnd()
   const comment = leading.slice(leading.lastIndexOf('/*'))
   const doc = comment.endsWith('*/') ? comment : ''
   const missing: string[] = []
@@ -66,4 +72,4 @@ const scope = beginnerOnly ? 'beginner' : 'first-party'
 console.log(
   `${checked} ${scope} export entries checked, ${gaps} with documentation gaps (${missingDeclarations.size} unique declarations).`,
 )
-if (beginnerOnly && gaps) process.exitCode = 1
+if (gaps) process.exitCode = 1

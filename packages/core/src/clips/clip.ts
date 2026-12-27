@@ -55,5 +55,7 @@ const schema = z
     })
   })
 
+/** Describes a sequence of pictures and timed markers. */
 export type Clip2D = z.infer<typeof schema>
+/** Validates 2D animation clips. */
 export const clip2D = kind<Clip2D>({ name: 'clip2D', format: 1, path: 'content/{id}.json', schema })

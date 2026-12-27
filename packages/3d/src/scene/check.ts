@@ -5,6 +5,7 @@ import { listedPrefabs } from './resolve.ts'
 import { references } from '../prefabs/links.ts'
 
 const located = Symbol('located')
+/** Checks links from scenes to other resources. */
 export const sceneCheck = {
   kind: 'scene3D',
   locate(file, lineOf) {

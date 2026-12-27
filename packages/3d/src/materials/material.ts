@@ -43,6 +43,7 @@ export const materialComponent = z.strictObject({
     )
     .optional(),
 })
+/** Configures stencil tests and writes. */
 export type StencilState = StencilTest & { readonly order?: number | undefined }
 const stencil = stencilTest.extend({
   order: field(z.number().optional(), { label: 'Draw order', unitless: 'Lower draws first' }),
@@ -73,13 +74,16 @@ const schema = z.strictObject({
   physical: physicalSchema.partial().optional(),
 })
 
+/** Controls the surface response under retro lighting. */
 export type RetroMaterial = Omit<z.infer<typeof retroSchema>, 'linearTint'> & {
   linearTint?: LinearColour | undefined
 }
+/** Describes a surface for physically based shading. */
 export type PhysicalMaterial = Omit<z.infer<typeof physicalSchema>, 'albedo'> & {
   albedo?: LinearColour | undefined
 }
 type Overrides<Value> = { [Key in keyof Value]?: Value[Key] | undefined }
+/** Specifies how a surface is shaded. */
 export type Material = Omit<
   z.infer<typeof schema>,
   'format' | 'kind' | 'uid' | 'id' | 'repeat' | 'linearColour' | 'params' | 'retro' | 'physical'
@@ -94,6 +98,7 @@ export type Material = Omit<
   physical?: Overrides<PhysicalMaterial> | undefined
 }
 
+/** Defines the material content kind. */
 export const material = kind({
   name: 'material3D',
   format: 1,

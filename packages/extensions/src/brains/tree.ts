@@ -1,9 +1,13 @@
 import type { WrittenCondition } from '@automataframework/core'
 import type { BrainNode } from './schema.ts'
 
+/** Records the current behaviour stack, path and wait deadline. */
 export type BrainState = { stack: string[]; path: number[]; waitUntil: number }
+/** Indexes actor behaviour state by name. */
 export type Brains = Record<string, BrainState>
+/** Reports the progress of a behaviour. */
 export type BrainStatus = 'running' | 'done' | 'failed'
+/** Implements an action a brain can perform. */
 export type BrainAction<Subject> = (subject: Subject, params: Record<string, unknown>) => BrainStatus
 
 export function restart(own: BrainState): void {

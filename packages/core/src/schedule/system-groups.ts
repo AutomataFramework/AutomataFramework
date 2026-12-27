@@ -33,6 +33,7 @@ export type LegacySystems<GameState, Owner = unknown> = {
   /** Once, between two steps, when a changed content file is taken live: a game keeps what is in play and decides what changes. */
   reload?: SystemSet<GameState, Owner>[]
 }
+/** Names a group in the legacy system schedule. */
 export type Group = keyof LegacySystems<unknown>
 
 const listOf = (names: string | readonly string[] | undefined): string[] =>
@@ -41,6 +42,9 @@ const listOf = (names: string | readonly string[] | undefined): string[] =>
 /**
  * Makes a set: `set('move', [moveAll], { after: 'read keys', when: playing })`. `before` and `after` name other sets
  * in the same group.
+ * @param name - Set name used for ordering.
+ * @param systems - Systems to run together.
+ * @param options - Scheduling constraints and conditions.
  */
 export function set<GameState, Owner = unknown>(
   name: string,
@@ -60,9 +64,15 @@ export function set<GameState, Owner = unknown>(
   }
 }
 
-/** Runs while the game has no outcome yet. */
+/**
+ * Runs while the game has no outcome yet.
+ * @param state - Run whose outcome to check.
+ */
 export const playing = <GameState>(state: State<GameState>): boolean => state.outcome === null
-/** Runs once the game is won or lost. For `draw` sets only: no fixed group runs after an outcome. */
+/**
+ * Runs once the game is won or lost. For `draw` sets only: no fixed group runs after an outcome.
+ * @param state - Run whose outcome to check.
+ */
 export const over = <GameState>(state: State<GameState>): boolean => state.outcome !== null
 
 /**
@@ -117,7 +127,11 @@ export function orderProblemDetails(group: string, sets: readonly Ordered[]): Or
   return problems
 }
 
-/** What is wrong with one group's order, in one plain sentence each; empty when it can be run. */
+/**
+ * What is wrong with one group's order, in one plain sentence each; empty when it can be run.
+ * @param group - Schedule name.
+ * @param sets - System sets to check.
+ */
 export function orderProblems(group: string, sets: readonly Ordered[]): string[] {
   return orderProblemDetails(group, sets).map((problem) => problem.message)
 }
@@ -186,6 +200,8 @@ function findLoop(sets: readonly Ordered[]): string[] | undefined {
 /**
  * The sets of one group in the order they run: each set as early as its `before` and `after` let it, and sets with no
  * order between them in the order they are listed, so a replay always runs them the same way.
+ * @param group - Schedule name.
+ * @param sets - System sets to sort.
  */
 export function ordered<Item extends Ordered>(group: string, sets: readonly Item[]): Item[] {
   const problems = orderProblems(group, sets)
@@ -213,6 +229,9 @@ export type { SystemTimes } from '../world/host.ts'
 /**
  * Runs `work` and gives back what it gives. With `?debug` on, it also keeps how long it took under `name`, so a slow
  * part of a system (finding a path, building a level) shows in the debug window next to the systems' times.
+ * @param simulation - Simulation collecting timings.
+ * @param name - Work label.
+ * @param work - Operation to measure.
  */
 export function timed<Result>(simulation: { readonly state: object }, name: string, work: () => Result): Result {
   const { clock, times } = hostOf(simulation.state).timing
@@ -226,6 +245,8 @@ export function timed<Result>(simulation: { readonly state: object }, name: stri
 /**
  * Starts timing the game's groups and sets with `clock` (such as `performance.now`), for `?debug`. Core keeps no
  * clock of its own, so a game in Node never reads one. Gives back the last times, read fresh each call.
+ * @param clock - Clock supplying timestamps.
+ * @param own - Host recording timings.
  */
 export function timeSystems(clock: () => number, own: SimulationHost): () => SystemTimes {
   const timing = own.timing

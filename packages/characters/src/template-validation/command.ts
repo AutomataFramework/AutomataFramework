@@ -39,6 +39,11 @@ export async function checkTemplate(cwd: string, id: string, file = 'automata.js
   }
 }
 
+/**
+ * Checks project templates against their source models.
+ * @param cwd - Game project directory.
+ * @param content - Content definitions to inspect.
+ */
 export async function checkTemplates(cwd: string, content: Manifest['content']): Promise<Problem[]> {
   const problems: Problem[] = []
   for (const entry of content) {

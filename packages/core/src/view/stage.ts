@@ -4,7 +4,9 @@ import type { Vector2D } from '../numbers/vector-2d.ts'
 import type { Rectangle, Shown } from './fit-rectangle.ts'
 import type { FrameStats } from './stats.ts'
 
+/** Defines the lens used to project a scene. */
 export type Projection = { type: 'perspective'; fieldOfView: number } | { type: 'orthographic'; height: number }
+/** Describes frame dimensions and timing within a simulation tick. */
 export type FrameView = {
   readonly tick: number
   readonly tickProgress: number
@@ -13,9 +15,11 @@ export type FrameView = {
   readonly height: number
 }
 
+/** Represents a position in two or three dimensions. */
 export type Place = Vector2D | Vector3D
 export type Position = { position2D: Vector2D; position3D?: never } | { position3D: Vector3D; position2D?: never }
 
+/** Manages the game canvas, visible area and rendering resolution. */
 export type Stage = {
   readonly canvas: HTMLCanvasElement
   fit(width: number, height: number, keep?: Rectangle): void
@@ -44,8 +48,11 @@ export type Stage = {
 }
 /** The point on the page, including the offset of the game's parent element. */
 export type PagePoint = Vector2D & { visible: boolean; pixelsPerUnit?: number }
+/** Sends touch control input to the game. */
 export type TouchSender = (action: string, value: boolean | readonly [number, number]) => void
+/** Names a rendering quality preset. */
 export type QualityLevel = 'low' | 'medium' | 'high' | 'ultra'
+/** Exposes available looks and supported quality levels. */
 export type LookPort = {
   names(): readonly string[]
   current(): string
@@ -56,9 +63,15 @@ export type LookPort = {
   /** What this device turned down from the chosen settings, and why. Absent on a stage that turns nothing down. */
   lowered?(): readonly { readonly setting: string; readonly reason: string }[]
 }
+/** Provides operations for capturing rendered output. */
 export type CapturePort = { picture(): Promise<Blob>; frame(): Promise<Uint8Array> }
 
-/** A flat view takes stage pixels. A 3D point stays hidden at the game's origin. */
+/**
+ * A flat view takes stage pixels. A 3D point stays hidden at the game's origin.
+ * @param place - Game position to project.
+ * @param shown - Current view placement.
+ * @param parent - Parent element's page offset.
+ */
 export function pagePoint2D(place: Place, shown: Shown, parent: Pick<Rectangle, 'left' | 'top'>) {
   const visible = !('z' in place)
   const { x, y } = visible ? place : { x: 0, y: 0 }

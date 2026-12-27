@@ -1,6 +1,11 @@
 import { zipSync } from 'fflate'
 import { checkPath, type FolderFiles } from './files.ts'
 
+/**
+ * Packs project files into a ZIP archive.
+ * @param files - Folder adapter supplying file bytes.
+ * @param folder - Folder path to pack.
+ */
 export async function packZip(files: FolderFiles, folder: string): Promise<Uint8Array> {
   const prefix = folder ? checkPath(folder) + '/' : ''
   const entries: Record<string, Uint8Array> = Object.create(null)

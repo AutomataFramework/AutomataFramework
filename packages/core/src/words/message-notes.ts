@@ -15,6 +15,7 @@ const schema = z.strictObject({
   /** By the name of a text. */
   texts: z.record(z.string(), note),
 })
+/** Supplies usage notes for translated messages. */
 export type MessageNotes = z.infer<typeof schema>
 
 /**

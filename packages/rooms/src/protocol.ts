@@ -1,6 +1,8 @@
 import { z } from 'zod'
 
+/** Lists characters allowed in room codes. */
 export const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+/** Bounds room capacity, message size and request rates. */
 export const limits = {
   places: 4,
   connections: 64,
@@ -36,7 +38,9 @@ const actions = z.strictObject({
   early: z.record(action, tick).exactOptional(),
 })
 // Presence belongs to the relay. Only a saved frame can include away players.
+/** Validates player actions with an optional absence marker for saved frames. */
 export const playerInput = actions.extend({ away: z.literal(true).exactOptional() })
+/** Carries a player's actions and absence status. */
 export type PlayerInput = z.infer<typeof playerInput>
 const memento = z
   .strictObject({
@@ -65,6 +69,7 @@ const inputs = z.strictObject({
 })
 const protocol = z.int().exactOptional()
 const hold = z.strictObject({ type: z.literal('hold'), tick, reason: z.literal('load') })
+/** Validates messages sent to the room server. */
 export const clientMessage = z.discriminatedUnion('type', [
   z
     .strictObject({ type: z.literal('make'), protocol, least: size, most: size })
@@ -85,6 +90,7 @@ const relay = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('back'), place, tick }),
 ])
 const seat = z.strictObject({ place, ready: z.boolean(), connected: z.boolean() })
+/** Validates messages sent to room clients. */
 export const serverMessage = z.discriminatedUnion('type', [
   z.strictObject({
     type: z.literal('refused'),
@@ -118,8 +124,13 @@ export const serverMessage = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('resync'), memento, inputs: z.array(relay) }),
   z.strictObject({ type: z.literal('ended'), why: z.enum(['onlineCannotKeep', 'onlineTooFew']) }),
 ])
+/** Describes a request from a room client. */
 export type ClientMessage = z.infer<typeof clientMessage>
+/** Describes a message from the room server. */
 export type ServerMessage = z.infer<typeof serverMessage>
+/** Carries data forwarded between room participants. */
 export type Relay = z.infer<typeof relay>
+/** Sends room requests and closes the connection. */
 export type RoomPort = { send(message: ClientMessage): void; close(): void }
+/** Receives server messages and connection closure notifications. */
 export type RoomListener = { receive(message: ServerMessage): void; closed(): void }

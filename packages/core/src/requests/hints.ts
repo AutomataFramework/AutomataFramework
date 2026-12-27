@@ -44,6 +44,10 @@ export function hint(simulation: Simulation, one: Hint): void {
   simulation.emit(hints, { ...one })
 }
 
+/**
+ * Collects pending interaction hints.
+ * @param simulation - Simulation holding the hints.
+ */
 export function takeHints(simulation: Simulation | undefined): Hint[] {
   const items = simulation ? takeEffects(simulation, hints) : []
   const [first] = items
@@ -56,6 +60,10 @@ export function takeHints(simulation: Simulation | undefined): Hint[] {
  * each thing in reach has, in order. The tick `next` goes down lights the next one, round again; the one tick it has
  * been held `nextHoldTicks` jumps to the first action of the thing after the one lit when the press began. Every other
  * tick gives `lit` back.
+ * @param lit - Current selection.
+ * @param counts - Hint counts by group.
+ * @param pressed - Whether Next was pressed.
+ * @param held - Duration Next has been held.
  */
 export function nextLit(lit: number, counts: readonly number[], pressed: boolean, held: number): number {
   const total = counts.reduce((sum, count) => sum + count, 0)
@@ -73,6 +81,7 @@ export function nextLit(lit: number, counts: readonly number[], pressed: boolean
 }
 
 type Mark = { kind: 'goal' | 'player'; label?: string }
+/** Identifies a point of interest to present. */
 export type Marker = Mark & { position2D: Vector2D; position3D?: Vector3D }
 const markers = request<Marker>('markers', {
   tick: true,
@@ -81,6 +90,11 @@ const markers = request<Marker>('markers', {
   },
 })
 
+/**
+ * Queues a marker for presentation.
+ * @param simulation - Simulation issuing the request.
+ * @param one - Marker to show.
+ */
 export function marker(simulation: Simulation, one: Marker | (Mark & Position)): void {
   if (one.position3D) {
     const position3D = { ...one.position3D }
@@ -89,18 +103,38 @@ export function marker(simulation: Simulation, one: Marker | (Mark & Position)):
   } else simulation.emit(markers, { ...one, position2D: { ...one.position2D } })
 }
 
+/**
+ * Collects pending presentation markers.
+ * @param simulation - Simulation holding the markers.
+ */
 export function takeMarkers(simulation: Simulation | undefined): Marker[] {
   return simulation ? takeEffects(simulation, markers) : []
 }
 
+/**
+ * Signals a discrete HUD event.
+ * @param simulation - Simulation issuing the event.
+ * @param name - Event identifier.
+ * @param player - Player receiving the event.
+ */
 export function hudEvent(simulation: Simulation, name: string, player?: number): void {
   feedback(simulation, { type: 'hud', name, ...(player !== undefined && { player }) })
 }
 
+/**
+ * Signals a HUD condition while it remains active.
+ * @param simulation - Simulation issuing the condition.
+ * @param name - Condition identifier.
+ * @param player - Player seeing the condition.
+ */
 export function hudWhile(simulation: Simulation, name: string, player?: number): void {
   feedback(simulation, { type: 'hud', name, held: true, ...(player !== undefined && { player }) })
 }
 
+/**
+ * Checks whether interaction hints are available.
+ * @param simulation - Simulation to check.
+ */
 export function inReach(simulation: Simulation): boolean {
   return runOf(simulation).has(hints)
 }

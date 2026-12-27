@@ -2,8 +2,10 @@ import type { Impact } from '../engine/types.ts'
 import type { FeelEntry, FeelTable } from './table.ts'
 import { clamp } from '../numbers/numbers.ts'
 
+/** Records an event that contributes to game feedback. */
 export type FeltEvent = { name: string; impact: Impact }
 type Request = { entry: string; impact: Impact }
+/** Combines feedback active at one instant. */
 export type FeelMoment = {
   trauma: number
   kickPercent: number
@@ -16,6 +18,12 @@ export type FeelMoment = {
   particles: readonly Request[]
 }
 
+/**
+ * Resolves event feedback for a simulation tick.
+ * @param table - Feedback definitions.
+ * @param events - Events to combine.
+ * @param tick - Current simulation tick.
+ */
 export function combineFeel(table: FeelTable, events: readonly FeltEvent[], tick: number): FeelMoment {
   return resolveFeel(table, events, tick)
 }

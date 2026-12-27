@@ -11,8 +11,14 @@ import { rig as rigComponent } from '../rig/rig.ts'
 import { pose, clips as clipComponent, clipLayer, poseFigure, type ClipLayer, type PoseLayer } from '../rig/pose.ts'
 import type { Figure, Figures } from './read.ts'
 
+/** Positions, rotates and scales a figure instance. */
 export type FigurePlacement = { position3D: Vector3D; rotation3D?: Quaternion; scale3D?: Vector3D }
 const key = Symbol('figures')
+/**
+ * Installs loaded figures on a simulation host.
+ * @param figures - Figures indexed by ID.
+ * @param into - Host receiving the figures.
+ */
 export function giveFigures(figures: Figures, into: SimulationHost) {
   into.parts.set(key, figures)
 }

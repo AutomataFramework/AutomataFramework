@@ -1,9 +1,23 @@
+/**
+ * Converts an sRGB channel to linear light.
+ * @param channel - Encoded channel value.
+ */
 export const srgbToLinear = (channel: number) =>
   channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
 
+/**
+ * Computes relative luminance from linear RGB channels.
+ * @param red - Red component.
+ * @param green - Green component.
+ * @param blue - Blue component.
+ */
 export const brightness = (red: number, green: number, blue: number) => 0.2126 * red + 0.7152 * green + 0.0722 * blue
 
 // Convert sRGB to Oklab so equal distances have a similar visual weight.
+/**
+ * Converts a hexadecimal colour to Oklab coordinates.
+ * @param hex - Source colour in hexadecimal.
+ */
 export function oklab(hex: string) {
   const linear = (start: number) => {
     const value = Number.parseInt(hex.slice(start, start + 2), 16) / 255

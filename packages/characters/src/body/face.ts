@@ -68,6 +68,11 @@ function displacement(landmarks: ShapedBody3D['landmarks'], face: Face) {
   }
 }
 
+/**
+ * Adjusts facial geometry relative to the head's reference frame.
+ * @param mesh - Shaped body mesh.
+ * @param input - Facial control values.
+ */
 export function shapeFace(mesh: ShapedBody3D, input: Face): ShapedBody3D {
   const face = controls.face.parse(input)
   if (Object.values(face).every((value) => value === 0.5)) return mesh

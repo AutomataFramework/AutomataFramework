@@ -38,7 +38,11 @@ type RuleListener = (trace: RuleTrace) => void
 function listening(own: SimulationHost) {
   return own.parts.get(listenersKey) as Set<RuleListener> | undefined
 }
-/** While a tool listens, test every condition and keep the most recent results on the host. */
+/**
+ * While a tool listens, test every condition and keep the most recent results on the host.
+ * @param own - Host whose rules to observe.
+ * @param receive - Receives rule notifications.
+ */
 export function listenToRules(own: SimulationHost, receive: RuleListener = () => {}) {
   const active = listening(own) ?? new Set<RuleListener>()
   own.parts.set(listenersKey, active)
@@ -48,9 +52,20 @@ export function listenToRules(own: SimulationHost, receive: RuleListener = () =>
     if (!active.size && listening(own) === active) own.parts.delete(listenersKey)
   }
 }
+/**
+ * Returns the rule evaluation traces held by a host.
+ * @param own - Host collecting traces.
+ */
 export const ruleTraces = (own: SimulationHost): readonly RuleTrace[] => own.traces
+/**
+ * Returns the rules recorded as fired by a host.
+ * @param own - Host collecting activations.
+ */
 export const firedRules = (own: SimulationHost): readonly FiredRule[] => own.rules
-/** Call in init to start a new history when reusing the same context. */
+/**
+ * Call in init to start a new history when reusing the same context.
+ * @param own - Host whose rule history to clear.
+ */
 export function clearFiredRules(own: SimulationHost): void {
   own.rules.length = 0
   own.traces.length = 0
@@ -134,7 +149,10 @@ function ready(rule: Rule, memory: RuleMemory, tick: number): boolean {
   return rule.repeat === 'cooldown' && tick - (memory.fired[rule.id] ?? 0) >= (rule.cooldownTicks ?? 0)
 }
 
-/** The registry holds definitions only. Each game state supplies its own facts and repeat history. */
+/**
+ * The registry holds definitions only. Each game state supplies its own facts and repeat history.
+ * @param world - Optional world definitions for the rules.
+ */
 export function createRuleManager<Subject = undefined>(world?: WorldStateFile) {
   const qualities = new Map(world?.qualities.map((row) => [row.id, row]))
   function evaluator(event: RuleEvent<Subject>, complete = true) {
@@ -365,4 +383,5 @@ export function createRuleManager<Subject = undefined>(world?: WorldStateFile) {
   return manager
 }
 
+/** Evaluates conditions and dispatches registered actions. */
 export type RuleManager<Subject = undefined> = ReturnType<typeof createRuleManager<Subject>>

@@ -35,6 +35,7 @@ export function modernLighting({ input, choice }: ShaderContext) {
     film: frame(input),
     draw: rows(input, 'draw'),
     sky: imageAt(input, 'sky'),
+    direct: choice.features.includes('CONTACT') ? vec3(0).toVar() : undefined,
     prior: choice.features.includes('OCCLUSION') ? imageAt(input, 'previousAO') : undefined,
     grid: limit > 4 ? recordAt(imageAt(input, 'grid')) : undefined,
     limit,
@@ -81,7 +82,7 @@ function priorVisibility(data: Lighting, surface: Surface, nv: Scalar) {
     .greaterThan(0)
     .and(clip.w.greaterThan(0))
     .and(onScreen(uv))
-    .and(sample.y.greaterThan(0))
+    .and(sample.z.greaterThan(0))
   const ao = valid.select(sample.x, 1)
   return nv
     .add(ao)
@@ -131,12 +132,12 @@ function environment(data: Lighting, s: MaterialLight, hemi: Triple) {
     })
     const sun = lights.sunDirection
     If(s.visibility.greaterThan(0).and(dot(normal, sun).greaterThan(0)), () => {
-      result.addAssign(
-        lights.sunRadiance
-          .mul(s.visibility)
-          .mul(sunlight(data, point, normal))
-          .mul(directLight(draw, s, sun, data.orthographic)),
-      )
+      const direct = lights.sunRadiance
+        .mul(s.visibility)
+        .mul(sunlight(data, point, normal))
+        .mul(directLight(draw, s, sun, data.orthographic))
+      data.direct?.assign(direct)
+      result.addAssign(direct)
     })
   })
   return result
@@ -167,13 +168,13 @@ function figureLight(data: Lighting, s: FigureLight, hemi: Triple) {
     .toVar()
   const cosine = dot(normal, lights.sunDirection)
   If(cosine.greaterThan(0), () => {
-    result.addAssign(
-      lights.sunRadiance
-        .mul(sunlight(data, point, normal))
-        .mul(cosine)
-        .mul(base)
-        .mul(0.45),
-    )
+    const direct = lights.sunRadiance
+      .mul(sunlight(data, point, normal))
+      .mul(cosine)
+      .mul(base)
+      .mul(0.45)
+    data.direct?.assign(direct)
+    result.addAssign(direct)
   })
   return result
 }
@@ -248,6 +249,7 @@ function localLights(data: Lighting, s: MaterialLight | FigureLight) {
 export const illuminateModern = (data: Lighting, s: MaterialLight | FigureLight) =>
   Fn(() => {
     const { lights, draw, film } = data
+    data.direct?.assign(vec3(0))
     const hemi = mix(vec3(0.74, 0.67, 0.61), vec3(0.88, 1, 1.18), s.normal.y.mul(0.5).add(0.5)).mul(film.bounceGain)
     const common = {
       point: s.point,
@@ -260,9 +262,9 @@ export const illuminateModern = (data: Lighting, s: MaterialLight | FigureLight)
       'mode' in s ? { ...s, ...common, rough: s.rough.toVar(), visibility: s.visibility.toVar() } : common
     const shade = () => {
       const lit = 'mode' in material ? environment(data, material, hemi) : figureLight(data, material, hemi)
-      return lit
-        .add(localLights(data, material))
-        .mul(contact(lights, lights.contactStart(data.limit), s.point, s.normal))
+      const weight = contact(lights, lights.contactStart(data.limit), s.point, s.normal)
+      data.direct?.mulAssign(weight)
+      return lit.add(localLights(data, material)).mul(weight)
     }
     if (!('mode' in material)) return shade()
     const result = vec3(0).toVar()

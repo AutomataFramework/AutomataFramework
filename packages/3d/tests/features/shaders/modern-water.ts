@@ -9,11 +9,11 @@ const bytes = (values: number[]) => values.map((v) => Math.round(255 * clamp(v))
 
 function visibility(x: number, y: number) {
   const depth = at(x, y, depths)
-  if (depth === 1) return [255, 0, 0, 255]
+  if (depth === 1) return [255, 255, 0, 255]
   const [px, , pz] = point(x, y, depth)
   const eye: Vector = [-px, depth, -pz]
   const distance = Math.hypot(...eye)
-  if (x === 0 && y === 0) return bytes([1, distance, 0, 1])
+  if (x === 0 && y === 0) return bytes([1, 1, distance, 1])
   const view = unit(eye)
   let sum = 0
   for (let slice = 0; slice < 3; slice++) {
@@ -46,7 +46,7 @@ function visibility(x: number, y: number) {
       sum += (length * (cosine + 2 * h * Math.sin(tilt) - Math.cos(2 * h - tilt))) / 4
     }
   }
-  return bytes([sum / 3, distance, 0, 1])
+  return bytes([sum / 3, 1, distance, 1])
 }
 const time = 0.32
 function waves(x: number, z: number, count: number): Vector {

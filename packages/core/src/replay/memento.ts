@@ -2,6 +2,7 @@ import { type SimulationHost, createSimulationHost, type InsideHost } from '../w
 import type { SimulationState } from '../engine/types.ts'
 import type { Inputs, State } from '../runtime/game.ts'
 import { type Serialized, restoreState, serialize } from '../runtime/serialize.ts'
+import { cloneSnapshot } from './clone.ts'
 
 /**
  * The state at one tick (Memento), with what the inputs of the tick before left behind (`seen` for `wasPressed`, the
@@ -33,15 +34,15 @@ export function mementoOf<GameState>(state: SimulationState<GameState>, own: Sim
   }
   // snapshot already copied every trait. Only reuse entities added by serialize, never a field from the live state.
   const entities = saved.state.entities
-  if (!entities || Object.hasOwn(state, 'entities')) return structuredClone(saved)
+  if (!entities || Object.hasOwn(state, 'entities')) return cloneSnapshot(saved)
   delete saved.state.entities
-  const copy = structuredClone(saved)
+  const copy = cloneSnapshot(saved)
   copy.state.entities = entities
   return copy
 }
 
 export function restoreMemento<GameState>(saved: Memento<GameState>, own = createSimulationHost()): State<GameState> {
-  const copy = structuredClone(saved)
+  const copy = cloneSnapshot(saved)
   const back = restoreState(copy.state, own)
   if (!back.ok) throw new Error(`A replay has a "${back.missing}" this game does not have.`)
   restoreInputs(copy, own)

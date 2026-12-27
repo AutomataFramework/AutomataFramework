@@ -26,7 +26,8 @@ the change against that copy. Reserve `--record` for creating a baseline and ins
 - `frames.snap` covers each game's default look at Medium in a 640 × 360 viewport. It also covers
   the courtyard and material gallery across both backends and the four requested levels.
   Modern promotes High to Ultra after 120 injected 8 ms samples on WebGPU. WebGL2 keeps Modern
-  at Low. The other looks use quality 3 for both High and Ultra. These are the existing fallbacks.
+  at Low. Vintage requests Ultra directly on both backends so its full-resolution occlusion
+  is tested separately from High. Plain and Automata use quality 3 for both High and Ultra.
 - Each frame records the presented canvas. 3D adds the colour, owner and depth targets.
   The trace ends before readback. WebGPU records render and compute calls with their labels or
   attachment roles. WebGL2 records each sequence of draws with the same shader pair as one line,

@@ -7,7 +7,14 @@
 - Add `tilemapOccluder2D` to cast shadows from solid tiles and the slants of ramps. One-way platforms let light through. Use `layers` to select walls and `litInside` to keep their tops lit.
 - Run `automata check` or call `tilemapNotes2D` from `@automataframework/2d/light` to find lights inside solid tiles. Move the light one pixel in front of the wall to light just one room.
 
-<!-- Public API: 325cb4445a9d09b9edeb70de51dc4d9e0d6c7b1906743768b950aec3828b022c -->
+<!-- Public API: 8522498219723b6d164f8fbc57673467c2b77a523354e5457fb1c562d636435a -->
+
+### M4A.0m - Ambient occlusion and contact shadows
+
+- Both lighting modes now shade corners at high and ultra. Retro applies 60% of ambient occlusion before the screen pass and reports why it omits contact shadows.
+- Set `passes.high.contactShadows` to 0, 4, 8 or 16 to control the physical sun’s contact shadow. The defaults are 0 at low and medium, 8 at high and 16 at ultra. Add the field when constructing a complete `PassSettings` object.
+
+<!-- Public API: 67a95518143c24eea5bd63f944f73f9cef92246adcd35b592b1e29b986312661 -->
 
 ### RL-3 - Flashlights and soft shadows
 

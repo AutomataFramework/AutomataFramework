@@ -274,6 +274,7 @@
     "bakeProblems",
     "bounds",
     "findLayerLeaks",
+    "joinBytes",
     "multiply",
     "packGlb",
     "readRgba",

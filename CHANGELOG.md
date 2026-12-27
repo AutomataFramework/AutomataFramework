@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M4A.1b - Bake 3D models in a browser
+
+- Import `@automataframework/3d/bake` in a browser to decode PNGs and bake models. `packGlb` now takes and returns a `Uint8Array`. Use `joinBytes` to combine byte ranges.
+
+<!-- Public API: 96a380a4826df37920a4d00071fbaa97e767814306ef53483ef939eef9cf9d99 -->
+
 ### M4A.1c - Picture tools for web pages
 
 - Import `@automataframework/world-builder/pictures` to read palette data, convert colours, paint UV gutters and write PNGs in a page. Use `loadPalette3D` from the package root to read a local file in Node.

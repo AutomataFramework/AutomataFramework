@@ -36,7 +36,7 @@ test('GLB source stamps exclude neither splat points nor the binary chunk', () =
       automataBake: { source: stamp, points },
     }
     const bytes = pack({ asset: { version: '2.0', extras } }, Buffer.alloc(4, byte))
-    return bake('figure.splat.glb', bytes)
+    return bake('figure.splat.glb', Buffer.from(bytes))
   }
   const before = figure(first)
   expect(Object.keys(before.stamps)).toHaveLength(3)

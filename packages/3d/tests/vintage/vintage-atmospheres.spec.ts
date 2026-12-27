@@ -1,4 +1,4 @@
-import { lantern } from '../../src/vintage.ts'
+import { lantern } from '../../src/light/lamps.ts'
 import { chromium3DLaunchOptions } from '../../../../tests/lib/chromium-3d.ts'
 import { bundle } from '../../../../tests/lib/bundle.ts'
 import type { skyScreen } from './environment-browser.ts'

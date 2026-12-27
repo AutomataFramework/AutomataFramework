@@ -1,3 +1,5 @@
+import { auditAnatomy } from '../src/anatomy/audit.ts'
+import { coarseBakeProfile } from '../src/environment/build.ts'
 import { test, expect } from 'bun:test'
 import { execFileSync } from 'node:child_process'
 import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
@@ -8,10 +10,8 @@ import example from '../../../docs/examples/sectors3D.json' with { type: 'json' 
 import {
   buildEnvironment,
   checkBuiltEnvironment,
-  coarseBakeProfile,
   buildSurfaces,
   packAnatomy,
-  auditAnatomy,
   compileSectors,
   lightOcclusion,
   validatePlacements,
@@ -96,7 +96,7 @@ test('RST-18 and RST-21 all four layers reproduce and every output is checked', 
     expect(snapshot(a)).toEqual(first)
     execFileSync(process.execPath, [
       '-e',
-      `import {buildEnvironment,coarseBakeProfile} from './packages/world-builder/src/index.ts';if(!buildEnvironment(process.argv[1],undefined,coarseBakeProfile).ok)process.exit(1)`,
+      `import {buildEnvironment,coarseBakeProfile} from './packages/world-builder/src/environment/build.ts';if(!buildEnvironment(process.argv[1],undefined,coarseBakeProfile).ok)process.exit(1)`,
       b,
     ])
     expect(snapshot(b)).toEqual(first)

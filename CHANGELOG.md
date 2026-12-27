@@ -6,7 +6,15 @@
 
 - Use `automata clip import` or `clip_import` to cut a credited animation for a listed figure. The game loads motion-only GLBs alongside the figure model.
 
-<!-- Public API: 01814a2ad44c9ee767b7fe54eb29e3dce22b05f97516c579b51203bde5a3ad34 -->
+<!-- Public API: 8b8c1ce5523beabaa9a480d27aa61a37478f4132301735a408edb4900223ff8c -->
+
+### M4A.0b - Keep example fixtures out of the public API
+
+- Use a scene `light3D` or a `PointLight` value in place of `lantern` from either look. The examples share their own helpers for lamps, `vintageBox` and `vintageInspection`.
+- The Modern gallery owns `basin` and no longer shows the calibration rows. `calibrationBox`, `calibrationRows`, `calibrationSphere` and `corridorLightmap` are test fixtures.
+- World Builder keeps `coarseBakeProfile`, `auditAnatomy` and the `Inspection` type internal. For a quick bake, pass `{ seed: 7, samples: 2, spacing: 8 }` to `buildEnvironment`.
+
+<!-- Public API: 79fbd54b38deb23828ea81bffde16b64691613c9e79ee94c84a73d0e493a9d9b -->
 
 ### RL-6 - Walls of a tilemap
 

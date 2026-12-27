@@ -5,7 +5,7 @@ import { withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.t
 import { vintageNodes } from '../../../src/vintage/look/nodes.ts'
 import { vintageDefaults } from '../../../src/vintage/settings/settings.ts'
 import { physicalNodes } from '../../../src/modern/look/nodes.ts'
-import { calibrationBox } from '../../../src/modern/pbr/box.ts'
+import { calibrationBox } from '../../fixtures/calibration/box.ts'
 import { qualityPresets } from '../../../src/scene.ts'
 import { createRenderGraph3D } from '../../../src/render-graph/execution/graph.ts'
 import { frame } from './frame.ts'

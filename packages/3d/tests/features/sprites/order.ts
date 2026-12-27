@@ -1,8 +1,9 @@
+import { panel } from '../../fixtures/room.ts'
 import { createSimulationHost } from '@automataframework/core'
 import { withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
 import { drawScene, drawSprite3D } from '../../../src/index.ts'
 import { compose, resolveScene, scene3D } from '../../../src/scene.ts'
-import { vintageBox, vintageDefaults } from '../../../src/vintage.ts'
+import { vintageDefaults } from '../../../src/vintage.ts'
 import { vintageNodes } from '../../../src/vintage/look/nodes.ts'
 import { drawing3D } from '../../../src/draw/draw.ts'
 import { batchStore3D } from '../../../src/geometry/batches.ts'
@@ -20,7 +21,7 @@ export function glassPane(api: Api) {
     const size = 96
     owner.targets.resize(size, size)
     owner.renderer.setSize(size, size, false)
-    const pane = vintageBox('glass', { x: 0, y: 0, z: 0.5 }, { x: 1, y: 1, z: 0.01 }, 7)
+    const pane = panel('glass', 7, 0.5, 0.01)
     const nodes = vintageNodes(owner, { ...vintageDefaults, bloom: false }, { meshes: [pane] })
     const graph = createRenderGraph3D(owner, nodes)
     const view = frame(size, size)

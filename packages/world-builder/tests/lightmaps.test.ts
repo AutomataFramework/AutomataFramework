@@ -1,16 +1,10 @@
+import { coarseBakeProfile } from '../src/environment/build.ts'
 import { expect, test } from 'bun:test'
 import { execFileSync } from 'node:child_process'
 import { readLightField } from '@automataframework/3d/scene'
 import { readRgba } from '@automataframework/3d/bake'
 import example from '../../../docs/examples/sectors3D.json' with { type: 'json' }
-import {
-  bakeLight,
-  buildSurfaces,
-  buildWorld,
-  compileSectors,
-  coarseBakeProfile,
-  type SectorsPlan,
-} from '../src/index.ts'
+import { bakeLight, buildSurfaces, buildWorld, compileSectors, type SectorsPlan } from '../src/index.ts'
 import { settings, traceProbe } from '../src/light/trace.ts'
 
 test('RST-87 regional RGBM charts have disjoint two-texel gutters and identical bytes in both runtimes', () => {
@@ -25,9 +19,10 @@ test('RST-87 regional RGBM charts have disjoint two-texel gutters and identical 
     import {sourceHook} from './scripts/source-3d.ts'
     await sourceHook()
     const build=await import('./packages/world-builder/src/index.ts')
+    const {coarseBakeProfile}=await import('./packages/world-builder/src/environment/build.ts')
     const plan=build.compileSectors(${JSON.stringify(example)}).value
     const {shell}=build.buildSurfaces(plan,['north'])
-    process.stdout.write(build.bakeLight({shell,world:build.buildWorld(plan)},build.coarseBakeProfile))`
+    process.stdout.write(build.bakeLight({shell,world:build.buildWorld(plan)},coarseBakeProfile))`
   const other = execFileSync('node', ['--input-type=module', '-e', script])
   expect(readLightField(new Uint8Array(other)).lightmaps).toEqual(field.lightmaps)
   expect(Object.keys(field.lightmaps!).toSorted()).toEqual(['north', 'south'])

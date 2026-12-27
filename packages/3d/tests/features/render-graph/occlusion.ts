@@ -4,7 +4,7 @@ import type { PassSettings } from '../../../src/appearance/types.ts'
 import { projection } from '../../../src/cameras/camera.ts'
 import { physicalNodes } from '../../../src/modern/look/nodes.ts'
 import { createRenderGraph3D } from '../../../src/render-graph/execution/graph.ts'
-import { vintageBox } from '../../../src/vintage/look/box.ts'
+import { roomBox } from '../../fixtures/room.ts'
 import { vintageNodes } from '../../../src/vintage/look/nodes.ts'
 import { vintageDefaults } from '../../../src/vintage/settings/settings.ts'
 import { frame } from './frame.ts'
@@ -13,10 +13,10 @@ const width = 320,
   height = 180
 const direction = { x: -1, y: 1, z: -0.35 }
 const meshes = [
-  vintageBox('plaster', { x: 0, y: -0.1, z: 0 }, { x: 5, y: 0.2, z: 3 }, 1),
-  vintageBox('wood', { x: 0, y: 0.35, z: 0 }, { x: 0.7, y: 0.7, z: 0.7 }, 2),
+  roomBox('plaster', { x: 0, y: -0.1, z: 0 }, { x: 5, y: 0.2, z: 3 }, 1),
+  roomBox('wood', { x: 0, y: 0.35, z: 0 }, { x: 0.7, y: 0.7, z: 0.7 }, 2),
 ]
-const wall = vintageBox('brick', { x: -2.35, y: 1.15, z: 0 }, { x: 0.1, y: 2.3, z: 5 }, 3)
+const wall = roomBox('brick', { x: -2.35, y: 1.15, z: 0 }, { x: 0.1, y: 2.3, z: 5 }, 3)
 // Check the ungraded colour so the screen's palette cannot hide a second shadow.
 function finishError(colour: Uint8Array, finished: Uint8Array, occlusion: Uint8Array) {
   const red = (x: number, y: number) => occlusion[(y * (width / 2) + x) * 4]! / 255

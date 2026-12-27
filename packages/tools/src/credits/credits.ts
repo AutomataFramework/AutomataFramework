@@ -51,5 +51,5 @@ export function notices(credits: readonly Credit[]) {
     const text = readFileSync(new URL('../../licences/' + licence + '.md', import.meta.url), 'utf8')
     entries.push(licence + '\n\n' + text.replaceAll('\r\n', '\n').trimEnd())
   }
-  return entries.join('\n\n') + '\n'
+  return [...new Set(entries)].join('\n\n') + '\n'
 }

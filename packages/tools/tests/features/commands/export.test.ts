@@ -51,8 +51,13 @@ function withClip(empty?: 'line' | 'licenceUrl' | 'changes') {
     expect(start).toBeGreaterThan(0)
     bytes.fill(32, start, start + credit[empty].length)
   }
-  const id = 'walk-motion'
-  const path = 'models/clips/walk.glb'
+  addClip(game, 'walk', bytes)
+  return game
+}
+
+function addClip(game: ReturnType<typeof fixture>, name: string, bytes: Uint8Array) {
+  const id = name + '-motion'
+  const path = 'models/clips/' + name + '.glb'
   mkdirSync(game.path('public/models/clips'), { recursive: true })
   game.manifest.assets.push({
     id,
@@ -64,7 +69,6 @@ function withClip(empty?: 'line' | 'licenceUrl' | 'changes') {
   })
   writeFileSync(game.path('public/' + path), bytes)
   game.save()
-  return game
 }
 
 const model = (dataset: string, line: string, licence: string) =>
@@ -111,6 +115,28 @@ test('export puts the same clip notices and credit lines in web and itch', async
   expect(new TextDecoder().decode(zip[filename])).toBe(notice)
   expect(JSON.parse(new TextDecoder().decode(zip['automata.json'])).attributions).toEqual([credit.line])
 }, 30000)
+
+test('notices keep distinct changes from the same dataset', () => {
+  const changes = 'Trimmed the last frame.'
+  const text = notices([credit, { ...credit, changes }])
+  expect(text).toContain(credit.changes)
+  expect(text).toContain(changes)
+})
+
+test('export ships two clips from one dataset with one notice and one attribution', async () => {
+  const game = withClip()
+  const step = readFileSync(walk)
+  step.write('"name":"step"', step.indexOf('"name":"walk"'))
+  addClip(game, 'step', step)
+  const web = await game.command('web')
+  expect(web.code, web.said).toBe(0)
+  const output = JSON.parse(game.read('dist/web/automata.json'))
+  for (const name of ['walk', 'step'])
+    expect(output.assets).toContainEqual(expect.objectContaining({ path: 'models/clips/' + name + '.glb' }))
+  const notice = game.read('dist/web/THIRD_PARTY_NOTICES.txt')
+  expect(notice.split('\n').filter((line) => line === credit.dataset)).toHaveLength(1)
+  expect(output.attributions).toEqual([credit.line])
+})
 
 test('export without clips adds neither notices nor attributions', async () => {
   const { command, read, path } = fixture()

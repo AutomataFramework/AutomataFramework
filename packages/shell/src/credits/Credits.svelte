@@ -37,6 +37,7 @@
 <style>
   .attribution:focus {
     outline: 3px solid var(--focus);
-    outline-offset: -3px;
+    outline-offset: 3px;
+    border-radius: 6px;
   }
 </style>

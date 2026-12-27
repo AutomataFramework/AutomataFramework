@@ -10,7 +10,7 @@ import { packZip } from '../sync/zip.ts'
 export async function writeNotices(site: FolderFiles, manifest: Manifest) {
   const credits = await clipCredits(site, manifest)
   if (credits.length) await site.writeWhole('THIRD_PARTY_NOTICES.txt', new TextEncoder().encode(notices(credits)))
-  return credits.map(({ line }) => line).filter((line) => line.trim())
+  return [...new Set(credits.map(({ line }) => line).filter((line) => line.trim()))]
 }
 
 export function fileInfo(path: string, bytes: Uint8Array) {

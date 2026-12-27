@@ -81,6 +81,7 @@ test('rolling credits hold the imported walk line in focus until the player move
     await send(page, 'win')
     await send(page, 'credits')
     await page.clock.runFor(640)
+    await page.evaluate(() => document.getAnimations().forEach((move) => move.finish()))
     await page.locator('.screen .back').focus()
     await page.keyboard.press('ArrowDown')
     await page.clock.runFor(64)

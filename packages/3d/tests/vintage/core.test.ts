@@ -15,7 +15,6 @@ test('Vintage preserves aspect on a 360 short side with natural colour and bloom
   expect(() => nativeGrid(0, 1)).toThrow()
   expect(vintageDefaults).toMatchObject({
     edges: false,
-    hybridScreen: false,
     bloom: true,
     atmosphere: { id: 'vintage-day' },
   })

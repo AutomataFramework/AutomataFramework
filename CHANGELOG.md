@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### M4A.0c - Vintage display scaling
+
+- Remove `hybridScreen` from `LookSettings` and `VintageSettings`. Old look files still load. The project check reports the removed field once and saving the look drops it.
+- Vintage scales the native picture with bilinear filtering. Edges and bloom remain available. The courtyard no longer offers the CRT switch.
+
+<!-- Public API: e7c05d9beb6bf906333646963230373eaab0ae47023b0702c70e65a3ef6ebfd8 -->
+
 ### RL-2b - Lighting across 2D planes
 
 - Use `reach: 'scene'` to light other planes while keeping shadows on the lamp’s plane. Set `bands` for flat steps in the light.

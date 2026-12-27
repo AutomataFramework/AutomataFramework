@@ -199,29 +199,29 @@ for (const backend of ['webgl2', 'webgpu']) {
     await page.waitForFunction(() => !document.pointerLockElement)
     await resume(page)
     await page.getByRole('button', { name: 'Edges', exact: true }).tap()
-    await page.getByRole('button', { name: 'CRT', exact: true }).tap()
+    await expect(page.getByRole('button', { name: 'CRT', exact: true })).toHaveCount(0)
     await page.getByRole('button', { name: 'Splat', exact: true }).tap()
     await checkEffects(page)
     expect((await sample()).left).not.toBe(day.left)
     expect(errors).toEqual([])
   })
   test('RST-68 the courtyard link restores the sky and effects on ' + backend, async ({ page }, info) => {
-    // The linked scene opens with all three effects active on its first frame.
+    // The linked scene opens with both effects active on its first frame.
     test.setTimeout(420000)
     const { errors, open } = await courtyard(page, info.outputPath('looks'), backend)
-    await open('?atmosphere=dusk&edges=1&crt=1&surface=splat')
+    await open('?atmosphere=dusk&edges=1&surface=splat')
     await expect(page.locator('.chip.text').filter({ hasText: 'Sky:' })).toContainText('Dusk')
     await checkEffects(page)
     expect(errors).toEqual([])
   })
 }
 async function checkEffects(page: Page) {
-  const body = page.getByRole('group', { name: 'Body: Edges · CRT · Splat', exact: true })
+  const body = page.getByRole('group', { name: 'Body: Edges · Splat', exact: true })
   await expect(body).toBeVisible()
   const [pause, chip] = await Promise.all([
     page.getByRole('button', { name: 'Pause', exact: true }).boundingBox(),
     body.boundingBox(),
-    expect(body).toContainText('Edges · CRT · Splat'),
+    expect(body).toContainText('Edges · Splat'),
   ])
   expect(chip!.x + chip!.width).toBeLessThan(pause!.x)
 }

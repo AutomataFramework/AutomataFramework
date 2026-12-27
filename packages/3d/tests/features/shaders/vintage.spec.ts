@@ -20,7 +20,7 @@ const grids = [
   ['obstacles', environmentCases, environmentReference],
 ] as const
 for (const api of ['webgpu', 'webgl2'] as const) {
-  test(api + ' Vintage native and hybrid screens reconstruct colour, depth and owner edges', async ({ page }) => {
+  test(api + ' Vintage native and scaled screens reconstruct colour, depth and owner edges', async ({ page }) => {
     const errors = await openRenderPage(page, new URL('./vintage-page.ts', import.meta.url))
     const { results: actual, samples, scene, decal, edge } = await run<typeof Checks, 'screens'>(page, 'screens', api)
     expect(errors).toEqual([])

@@ -27,17 +27,6 @@
       ]
     },
     {
-      "id": "crt",
-      "label": "CRT",
-      "kind": "button",
-      "keys": [
-        "KeyT"
-      ],
-      "pad": [
-        "button:3"
-      ]
-    },
-    {
       "id": "textures",
       "label": "Textures",
       "kind": "button",

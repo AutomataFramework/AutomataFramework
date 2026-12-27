@@ -18,5 +18,10 @@ for (const api of ['webgpu', 'webgl2'] as const) {
     expect(result.contrast).toBeGreaterThan(2)
     expect(result.sameViewport).toBe(true)
     expect(result.sameFilter).toBe(true)
+    const parity = { padded: [171, 96], right: true, bottom: true, ambient: 0, finished: 0 }
+    expect([result.high, result.ultra]).toEqual([
+      { ...parity, size: [43, 24] },
+      { ...parity, size: [85, 48] },
+    ])
   })
 }

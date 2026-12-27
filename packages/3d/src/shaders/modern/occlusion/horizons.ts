@@ -1,4 +1,4 @@
-import { depthNormal, contactShadow } from '../../screen/occlusion.ts'
+import { activeGrid, depthNormal, contactShadow, gridInput } from '../../screen/occlusion.ts'
 import { parallelEye } from '../../shared/view-position.ts'
 import type { Film } from '../frame/slots.ts'
 import {
@@ -30,7 +30,16 @@ import type { ShaderSource } from '@automataframework/core/render'
 import type { Pair, Scalar, Triple } from '../../shared/records.ts'
 import { filmInput, frame, imageAt, pictures, pixelAt, sizeOf, worldPosition } from '../frame/frame.ts'
 
-type Plane = { film: Film; depth: TextureNode; size: Pair; centre: Pair; point: Triple; view: Triple; radius: Scalar }
+type Plane = {
+  film: Film
+  depth: TextureNode
+  size: Pair
+  centre: Pair
+  point: Triple
+  view: Triple
+  radius: Scalar
+  pixel: Pair
+}
 
 function horizon(plane: Plane, dir: Pair, side: Scalar) {
   const { film, depth, size, centre, point, view, radius } = plane
@@ -55,7 +64,7 @@ function horizon(plane: Plane, dir: Pair, side: Scalar) {
 function integrate(plane: Plane, z: Scalar, normal: Triple) {
   const { film, centre, view, point, size } = plane
   const visibility = float(0).toVar()
-  const rotation = dot(screenCoordinate.xy.floor(), vec2(0.75487767, 0.56984029)).fract()
+  const rotation = dot(plane.pixel.floor(), vec2(0.75487767, 0.56984029)).fract()
   Loop(3, ({ i }) => {
     const angle = float(i).add(rotation).mul(1.04719755)
     const dir = vec2(cos(angle), sin(angle)).div(size).toVar()
@@ -74,20 +83,25 @@ function integrate(plane: Plane, z: Scalar, normal: Triple) {
 }
 export const modernOcclusion: ShaderSource = {
   name: 'modern ambient occlusion',
-  features: ['ORTHOGRAPHIC', 'NORMALS', 'CONTACT', 'CONTACT_ONLY'],
+  features: ['ORTHOGRAPHIC', 'NORMALS', 'CONTACT', 'CONTACT_ONLY', 'LINE_DISTANCE'],
   parameters: [{ name: 'steps', type: 'u32', default: 0 }],
   inputs: [
     filmInput,
+    gridInput,
     { name: 'normals', type: 'texture', feature: 'NORMALS' },
     { name: 'sun', type: 'vec4', feature: 'CONTACT' },
     { name: 'depth', type: 'depth' },
   ],
-  build: ({ input, choice }) => ({
+  build: (context) => ({
     colour: Fn(() => {
+      const { input, choice } = context
+      const grid = activeGrid(context, 'occlusion')
       const film = frame(input),
         depth = imageAt(input, 'depth'),
-        size = sizeOf(depth)
-      const coord = ivec2(screenUV.mul(size))
+        size = grid?.depth ?? sizeOf(depth)
+      const pixel = grid ? screenCoordinate.xy.min(grid.occlusion.sub(0.5)) : screenCoordinate.xy
+      const uv = grid ? pixel.div(grid.occlusion) : screenUV
+      const coord = ivec2(uv.mul(size))
       const z = textureLoad(depth, coord).r
       const centre = vec2(coord).add(0.5).div(size)
       const point = worldPosition(film, centre, z)
@@ -100,7 +114,7 @@ export const modernOcclusion: ShaderSource = {
       const span = parallel ? distance(worldPosition(film, vec2(0, 0), z), worldPosition(film, vec2(0, 1), z)) : range
       const radius = size.y.mul(0.32).div(span).clamp(4, 64)
       const result = vec4(1, 1, 0, 1).toVar()
-      const plane = { film, depth, size, centre, point, view, radius }
+      const plane = { film, depth, size, centre, point, view, radius, pixel }
       If(z.lessThan(1), () => {
         result.z.assign(range)
         if (steps) result.y.assign(contactShadow(plane, (input('sun') as Node<'vec4'>).xyz, steps))

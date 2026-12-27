@@ -65,9 +65,55 @@ export const sweep = (api: Api) =>
     graph.controls.resize(320, 121)
     draw(9)
     const shrunk = counts.at(-1)
+    // Raised bars cross both boundaries so cleared neighbours would lighten the last row and column.
+    scene.meshes = [
+      slab3D(-9, -5, -0.2, 18, 10, 0.2, 'plaster', 2),
+      slab3D(-9, 0.6, 0, 18, 0.25, 0.2, 'plaster', 3),
+      slab3D(0.1, -5, 0, 0.35, 10, 0.25, 'plaster', 4),
+      slab3D(-0.6, -5, 0, 0.3, 10, 0.2, 'plaster', 5),
+    ]
+    graph.controls.resize(320, 180)
+    async function read(name: string) {
+      const target = owner.targets.get(name)
+      return { ...target.description, pixels: await owner.read(target) }
+    }
+    async function parity(quality: 'high' | 'ultra') {
+      graph.sync(selection, quality)
+      selection.frame(quality, false)
+      const scaled = structuredClone(start.passes)
+      scaled[quality].lineDistance = { near: 1, far: 3, farScale: 0.5 }
+      async function capture(dynamic: boolean) {
+        selection.setLook3D({ gridLines: dynamic ? 96 : 48, passes: dynamic ? scaled : start.passes })
+        draw(3)
+        return { ambient: await read('occlusion'), finished: await read('finished') }
+      }
+      const reference = await capture(false)
+      const actual = await capture(true)
+      const { width, height: rows, pixels } = reference.ambient
+      function differences(key: keyof typeof reference) {
+        const expected = reference[key]
+        const result = actual[key]
+        return expected.pixels.filter((value, index) => {
+          const row = Math.floor(index / (4 * expected.width))
+          return value !== result.pixels[index + 4 * row * (result.width - expected.width)]
+        }).length
+      }
+      return {
+        size: [width, rows],
+        padded: [actual.finished.width, actual.finished.height],
+        right: pixels.some((value, index) => index % (4 * width) === 4 * (width - 1) && value < 240),
+        bottom: pixels.slice(-4 * width).some((value, index) => index % 4 === 0 && value < 240),
+        ambient: differences('ambient'),
+        finished: differences('finished'),
+      }
+    }
+    const high = await parity('high')
+    const ultra = await parity('ultra')
     graph.controls.close()
     return {
       api: owner.gpu.api,
+      high,
+      ultra,
       lines,
       bytes,
       height,

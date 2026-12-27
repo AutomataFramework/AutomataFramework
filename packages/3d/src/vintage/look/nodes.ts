@@ -67,28 +67,33 @@ export function vintageNodes(
   })
   const clearColour: [number, number, number, number] = [0, 0, 0, 1]
   const features = settings.grade?.deband ? ['DEBAND'] : []
-  if (gridLines && passes?.lineDistance) features.push('LINE_DISTANCE')
+  const scaled = gridLines && passes?.lineDistance ? ['LINE_DISTANCE'] : []
+  features.push(...scaled)
   const screen = new Float32Array(36)
   const ambient = passes?.ambientOcclusion ?? 'off'
   const film = new Float32Array(filmLength * 4)
+  const scale = ambient === 'half' ? 0.5 : 1
+  const gridSizes = scaled.length ? new Float32Array(4) : undefined
+  const sizes = gridSizes ? { grid: gridSizes } : {}
   const picture = ambient === 'off' ? 'colour' : 'finished'
   const finish: RenderNode[] = []
   if (ambient !== 'off') {
-    targets.add('occlusion', { format: 'rgba8unorm', scale: ambient === 'half' ? 0.5 : 1, filter: 'linear' })
+    targets.add('occlusion', { format: 'rgba8unorm', scale, filter: 'linear' })
     targets.add('finished', { format: 'rgba8unorm', filter: 'linear' })
     finish.push(
       screenNode({
         name: 'ambient-occlusion',
         source: modernOcclusion,
         output: 'occlusion',
-        inputs: { depth: 'depth', film },
-        choice: { features: orthographic ? ['ORTHOGRAPHIC'] : [] },
+        inputs: { depth: 'depth', film, ...sizes },
+        choice: { features: orthographic ? ['ORTHOGRAPHIC', ...scaled] : scaled },
       }),
       screenNode({
         name: 'finish',
         source: retroFinish,
         output: 'finished',
-        inputs: { image: 'colour', depth: 'depth', occlusion: 'occlusion' },
+        inputs: { image: 'colour', depth: 'depth', occlusion: 'occlusion', ...sizes },
+        choice: { features: scaled },
       }),
     )
   }
@@ -122,6 +127,7 @@ export function vintageNodes(
       viewport[3] = height
       if (finish.length) {
         const { x, y, z } = camera.position3D
+        gridSizes?.set([width, height, Math.round(width * scale), Math.round(height * scale)])
         film.set([x, y, z], filmOffset.eye)
         film.set(draws.projection, filmOffset.projection)
       }

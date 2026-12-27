@@ -31,6 +31,8 @@ async function session(context: BrowserContext, kind: string) {
   const selected = await page.evaluate(async () => {
     history.replaceState(null, '', '?look=vintage')
     window.studio = await window.setupVintage('mesh', 'dusk')
+    // The courtyard calibration uses the three-node graph, before High adds ambient occlusion.
+    window.studio.stage.looks!.setQuality('medium')
     window.studio.stage.setLook3D({ atmosphere: 'vintage-dusk' })
     return window.studio.backend.name
   })

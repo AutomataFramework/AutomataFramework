@@ -1,6 +1,6 @@
 import type { Vector3D, WorldQuery3D } from '@automataframework/core'
 import type { CameraSettings, CameraTarget } from '../camera-content/settings.ts'
-
+export { cameraSweep } from './collision.ts'
 /**
  * Collect owners along the player's sight line after the camera has settled.
  * @param query - World queries for camera collisions.

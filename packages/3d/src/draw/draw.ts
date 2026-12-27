@@ -64,7 +64,7 @@ export function drawing3D(renderer: Renderer, backend: BatchStore3D) {
         }
         const finish = placement.material ? finishes.get(placement.material) : undefined
         const shading = placement.shading ?? finish?.shading
-        const weight = (placement.fade ?? 1) * (finish?.opacity ?? 1)
+        const weight = (drawing.rig?.photo ? 1 : (placement.fade ?? 1)) * (finish?.opacity ?? 1)
         if (weight <= 0) continue
         const group: Batch[] = shading === 'raw' ? raw : weight < 1 ? [] : draws
         if (group !== draws && group !== raw) fade(group, weight, placement.owner ?? index + 1)

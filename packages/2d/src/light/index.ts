@@ -127,7 +127,6 @@ function finish(frame: Frame, view: View, note: (message: string) => void) {
   for (const light of drawn) light.gain = frame.gain?.(light) ?? 1
   for (const { reason } of lowered) note('2D lighting reduced by ' + reason + '. See lightReport2D for details.')
   lowered.push(...frame.level.lowered)
-  if (frame.look) lowered.push(lookLevel)
   frame.report = {
     quality,
     lights: drawn.length,
@@ -194,7 +193,9 @@ export function lightModule2D(options: LightModuleOptions2D = {}): Module {
 export function setLightQuality2D(renderer: Renderer, level: QualityLevel): void {
   const frame = renderer.shared(lighting)
   if (frame.look) {
-    if (!frame.report.lowered.includes(lookLevel)) frame.report.lowered = [...frame.report.lowered, lookLevel]
+    if (frame.level.lowered.includes(lookLevel)) return
+    frame.level.lowered = [lookLevel]
+    frame.report.lowered = [...frame.report.lowered, lookLevel]
   } else frame.level = choose(level, frame.options, frame.project!.maximum)
 }
 

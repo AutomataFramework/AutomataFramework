@@ -1,4 +1,4 @@
-import type { Vector2D, View } from '@automataframework/core'
+import { length2D, type Vector2D, type View } from '@automataframework/core'
 import type { Source } from '../model/sources.ts'
 
 export function distance({ x, y }: Vector2D, box: View) {
@@ -29,7 +29,7 @@ export function reaches(light: Source, view: View) {
     const first = Math.max(from, -span),
       last = Math.min(to, span)
     if (first > last) return false
-    const inside = (at: number) => offset * normal + at * along >= threshold * Math.hypot(offset, at)
+    const inside = (at: number) => offset * normal + at * along >= threshold * length2D({ x: offset, y: at })
     const travel = offset / normal
     return inside(first) || inside(last) || (travel > 0 && travel * along >= first && travel * along <= last)
   }

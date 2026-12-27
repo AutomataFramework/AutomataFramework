@@ -83,3 +83,22 @@ test('a small device keeps its startup reduction until the game selects a level'
   expect(lightReport2D(renderer).quality).toBe('high')
   expect(present()).toMatchObject({ quality: 'medium', lowered: [] })
 })
+
+test('a look reports its level only when the game tries to override it', async () => {
+  const { plan } = await createEngine()
+    .add({ ...module2D(), openRenderer: openStage }, { name: '3d', build() {} }, lightModule2D())
+    .build()
+  using renderer = await openRenderer(plan, { parent: {} as HTMLElement, quality: 'high' })
+  const live = started(renderer)
+  function present() {
+    live.beforePresent!(flatView(live.area))
+    return lightReport2D(renderer)
+  }
+  expect(present()).toMatchObject({ quality: 'high', lowered: [] })
+  const ignored = { setting: 'quality', reason: 'The look sets the quality level.' }
+  setLightQuality2D(renderer, 'low')
+  expect(lightReport2D(renderer).lowered).toEqual([ignored])
+  setLightQuality2D(renderer, 'medium')
+  expect(present()).toMatchObject({ quality: 'high', lowered: [ignored] })
+  expect(present().lowered).toEqual([ignored])
+})

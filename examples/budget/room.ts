@@ -65,13 +65,19 @@ export const polygon = [
   { x: 0, y: 13 },
 ]
 
-export function layout(stress: boolean) {
+export function layout(stress: boolean, portraitHeight = 0) {
+  // Turn the grid down the long axis in portrait, keeping the sprites upright.
+  const scale = portraitHeight ? Math.min(2, portraitHeight / 600) : 1
+  const place = (x: number, y: number) =>
+    portraitHeight
+      ? { x: Math.round((y * 640) / 360), y: Math.round(180 + ((x - 320) * portraitHeight) / 640), scale }
+      : { x, y, scale }
   const lamps = Array.from({ length: stress ? 16 : 8 }, (_, index) => {
-    const at = { x: 80 + 160 * (index % 4) + (index >= 8 ? 44 : 0), y: index % 8 < 4 ? 90 : 270 }
+    const at = place(80 + 160 * (index % 4) + (index >= 8 ? 44 : 0), index % 8 < 4 ? 90 : 270)
     const source = {
       id: 'lamp-' + index,
       colour: index % 3 ? '#ffb65e' : '#80e8ff',
-      radius: 128,
+      radius: 128 * scale,
       intensity: 1.2,
       castsShadow: index < 8,
       softness: index < (stress ? 4 : 2) ? 8 : 0,
@@ -82,24 +88,21 @@ export function layout(stress: boolean) {
         : { ...source, type: 'point' }
     return { at, light }
   })
-  const posts = Array.from({ length: stress ? 64 : 16 }, (_, index) => ({
-    x: 32 + 80 * (index % 8),
-    y: 20 + (stress ? 44 : 264) * Math.floor(index / 8),
-  }))
+  const posts = Array.from({ length: stress ? 64 : 16 }, (_, index) =>
+    place(32 + 80 * (index % 8), 20 + (stress ? 44 : 264) * Math.floor(index / 8)),
+  )
   const figures = Array.from({ length: stress ? 64 : 12 }, (_, index) => ({
     picture: index === 0 ? 'wanderer' : 'cat',
-    at: { x: 43 + 80 * (index % 8), y: 35 + 44 * Math.floor(index / 8) },
+    at: place(43 + 80 * (index % 8), 35 + 44 * Math.floor(index / 8)),
   }))
   return { lamps, posts, figures }
 }
 
-export function court(stress: boolean, start: () => void) {
-  const { lamps, posts, figures } = layout(stress)
+export function court(stress: boolean, start: () => void, portraitHeight = 0) {
+  const { lamps, posts, figures } = layout(stress, portraitHeight)
   return (renderer: Renderer) => {
-    drawOnPlane2D(renderer, 'masonry', () => {
-      for (const { x, y } of rooms(renderer, 360)) drawSprite2D(renderer, 'slate', x, y)
-    })
-    drawSprite2D(renderer, 'slate', 0, 0, { order: -1 })
+    drawOnPlane2D(renderer, 'masonry', () => drawSprite2D(renderer, 'slate', 0, 0))
+    for (const { x, y } of rooms(renderer, 360)) drawSprite2D(renderer, 'slate', x, y, { order: -1 })
     drawOnPlane2D(renderer, 'flames', () => {
       for (const { at } of lamps) drawSprite2D(renderer, 'lantern', at, { pivot: [0.5, 0.5] })
     })

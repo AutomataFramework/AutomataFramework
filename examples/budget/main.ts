@@ -31,12 +31,14 @@ async function open({ mode, scene, api }: Options) {
     ['court.json', JSON.stringify(room)],
     ['dusk.json', JSON.stringify(palette)],
   ])
+  const benchmark = court(scene === 'cap-stress', timer.start)
+  let paint = benchmark
   const { plan, content } = await createEngine()
     .add(
       module2D({ scene: room.id, shading: 'lit', pixelArt: mode === 'pixel-art', filters: [paletteSnapFilter] }),
       lightModule2D({ quality: 'medium' }),
     )
-    .systems({ onDraw: [court(scene === 'cap-stress', timer.start)] })
+    .systems({ onDraw: [(renderer) => paint(renderer)] })
     .build({ read: async (path) => new TextEncoder().encode(files.get(path)!) })
   const renderer = await openRenderer(plan, {
     canvas,
@@ -49,7 +51,12 @@ async function open({ mode, scene, api }: Options) {
   stage.limitPixelRatio(1)
   return {
     canvas,
-    stage,
+    fit(width: number, height: number) {
+      stage.fit(width, height)
+      const { view, canvas: box } = stage.view()
+      paint = height > width ? court(scene === 'cap-stress', timer.start, view.bottom - view.top) : benchmark
+      return box
+    },
     timer,
     gpu: owner.gpu,
     report: () => lightReport2D(renderer),
@@ -67,7 +74,7 @@ export async function budget(options: Options) {
   viewport.content = 'width=device-width, initial-scale=1, viewport-fit=cover'
   document.head.append(viewport)
   document.body.style.cssText = 'overflow:clip;margin:0;width:100vw;height:100dvh'
-  const { canvas, stage, timer, gpu, draw, report, close } = await open(options)
+  const { canvas, fit: fitStage, timer, gpu, draw, report, close } = await open(options)
   canvas.style.position = 'absolute'
   canvas.setAttribute('aria-label', 'Lantern court')
   document.body.prepend(canvas)
@@ -78,8 +85,7 @@ export async function budget(options: Options) {
       resized = true
       return
     }
-    stage.fit(document.body.clientWidth, document.body.clientHeight)
-    const { left, top } = stage.view().canvas
+    const { left, top } = fitStage(document.body.clientWidth, document.body.clientHeight)
     Object.assign(canvas.style, { left: left + 'px', top: top + 'px', objectFit: 'fill' })
     draw()
   }
@@ -99,7 +105,7 @@ export async function budget(options: Options) {
     measuring = true
     resized = false
     try {
-      stage.fit(640 * scale, 360 * scale)
+      fitStage(640 * scale, 360 * scale)
       Object.assign(canvas.style, { left: '0', top: '0', width: '100%', height: '100%', objectFit: 'cover' })
       draw()
       const lighting = report()

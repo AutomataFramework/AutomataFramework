@@ -1,7 +1,7 @@
 import { testRenderer } from '../../../../../tests/lib/renderer.ts'
 import { expect, test } from 'bun:test'
 import { createSimulationHost, listenFrom3D, takeListener3D } from '@automataframework/core'
-import { listenFromShot } from '../../../src/stage/listener.ts'
+import { listenFromShot } from '../../../src/stage/frame/listener.ts'
 test('CAM-51 a rolled camera supplies its up vector after a game override expires', async () => {
   const own = createSimulationHost()
   const renderer = await testRenderer(own)

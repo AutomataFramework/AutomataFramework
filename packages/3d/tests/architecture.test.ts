@@ -100,6 +100,7 @@ const drawingParts = new Set([
   'render-graph/modern',
   'filters',
   'stage/cards',
+  'stage/frame',
   'stage/pipelines',
   'primitives',
   'picking',

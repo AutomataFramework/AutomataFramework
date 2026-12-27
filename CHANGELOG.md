@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### M4A.4a - Camera facing without a renderer
+
+- Read the resolved ground position and heading with `cameraFacing3D` or `cameraFacing2D`. The 2D rig faces north. In 3D, north is negative z and east is positive x.
+- Supply a view's `Facing` with `faceFrom`. The 3D stage does this from the rig. Read it once with `takeFacing` or the shell's `host.facing()`. Saves and replay hashes stay unchanged.
+
+<!-- Public API: 06d4854ba1d21201e5cd8d3768ec0f28c231b7ee78399bd803e7b6379d20343d -->
+
 ### M4A.1s - Pose modifiers
 
 - Use `lookAt` and `aim` to follow a target up to `maxDegrees`. Use `boneConstraint` to copy a joint’s model-space position, rotation or scale.

@@ -58,6 +58,8 @@ type SavedPlan = {
   readonly kinds: ReadonlyMap<string, { readonly upgrades?: Upgrades }>
   readonly versions: readonly VersionStep[]
 }
+/** Where a view stands on the ground plane and where it looks, in degrees clockwise from north. */
+export type Facing = { readonly position2D: Vector2D; readonly degrees: number }
 /** Defines a listener's position and orientation in the plane. */
 export type Listener2D = { position2D: Vector2D; width: number; facing?: number }
 /** Defines a listener's position and axes in space. */
@@ -95,6 +97,7 @@ export type SimulationHost = {
   flags?: Readonly<Record<string, boolean>>
   hitFlash: boolean
   motion: 0 | 1 | 2
+  facing?: Facing
   listener2D?: Listener2D
   listener3D?: Listener3D
   rules: FiredRule[]
@@ -150,6 +153,7 @@ class Host {
   worldRules: WorldRules | undefined = undefined
   hitFlash = true
   motion: SimulationHost['motion'] = 0
+  facing: Facing | undefined = undefined
   listener2D: Listener2D | undefined = undefined
   listener3D: Listener3D | undefined = undefined
   rules: FiredRule[] = []
@@ -250,6 +254,7 @@ export function forgetRun(target: SimulationHost): void {
   rules.length = 0
   target.traces.length = 0
   for (const times of Object.values(timing.times)) times.clear()
+  fields.facing = undefined
   fields.listener2D = undefined
   fields.listener3D = undefined
   stopAll([...children].toReversed().map((child) => () => child.destroy()))

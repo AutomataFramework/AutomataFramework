@@ -6,7 +6,9 @@ Spec A is complete (92/92 units) at `148a04d9eb193238f3d89bd6b4ad0d0c28ac805a`. 
 
 **Current work.** Follow [M4 rendering](superpowers/roadmap-details.md#m4-rendering-after-gate-a) and the [radial light units](superpowers/roadmap-details.md#2d-radial-lights-and-grounded-sprite-shadows) together. The approved order is `RL-0`, `RL-1`, `RL-2a`, `RL-2b`, `RL-3`, `RL-4`, `RL-5`, `RL-6`, `RL-7`, `RL-8`, then **Gate RL**.
 
-`RL-0` through `RL-4`, `RL-6` and `RL-7` run beside M4. `RL-5` waits for `M4A.0`. `RL-8` runs with the M5 examples. Close Gate RL before approving the public 2D sample game spec.
+The [M4A.0 rendering spec](superpowers/specs/2026-12-27-m4a0-flat-look-splats-surfaces-screen-design.md#102-the-units-in-order) covers **21 units** (`M4A.0a`–`M4A.0s`, with `f` and `q` split in two). Only `M4A.0p` refreshes the bake encoding. [Decisions D1–D12](superpowers/specs/2026-12-27-m4a0-flat-look-splats-surfaces-screen-design.md#112-locked-decisions) are locked. Under D12 Option 2, each rendering unit needs independent visual review before merge. Captures stay provisional until the owner reviews them together after `M4B`.
+
+`RL-0` through `RL-4`, `RL-6` and `RL-7` run beside M4. `M4A.0d` unlocks `RL-5` once the lamp contract test passes on `main`. `RL-8` runs with the M5 examples. Close Gate RL before approving the public 2D sample game spec.
 
 ## Framework refactor record
 

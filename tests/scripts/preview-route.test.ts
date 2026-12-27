@@ -57,6 +57,7 @@ describe('primaryRoute', () => {
       '3d/tests/fixtures/camera-yard': 'camera',
       '3d/tests/fixtures/orbit-room': 'orbit',
       '3d/tests/fixtures/pose-numbers': 'pose',
+      '3d/tests/fixtures/splats': 'figure',
       'physics/tests/fixtures/capsule-ground': 'capsule',
       'physics/tests/fixtures/falling-boxes': 'physics',
       'worlds/tests/fixtures/harbour': 'world',

@@ -38,6 +38,7 @@ const routes = Object.entries({
   'packages/examples-3d/seams/': '/seams/',
   'packages/3d/tests/features/figure-live/': '/seams/',
   'packages/3d/src/figure-draw/figures.ts': '/figure/',
+  'packages/3d/tests/fixtures/splats/': '/figure/',
   'packages/3d/src/figure-draw/': '/seams/',
   'packages/examples-3d/figure/': '/figure/',
   'packages/examples-3d/sectors/': '/sectors/',

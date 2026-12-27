@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
-import { type Transaction, type Sha256, assetDigest, syncPortSuite } from '@automataframework/core'
-import { type FolderEntry, folderSync, memoryFolder } from '@automataframework/tools/sync'
+import { type Transaction, type Sha256, assetDigest, memoryFolder, syncPortSuite } from '@automataframework/core'
+import { type FolderEntry, folderSync } from '../../../../tools/src/sync/index.ts'
 
 const kinds = new Map()
 const bytes = (hello: string) => new TextEncoder().encode(JSON.stringify({ hello }))

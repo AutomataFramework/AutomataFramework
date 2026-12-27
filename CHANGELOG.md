@@ -7,7 +7,19 @@
 - Add `tilemapOccluder2D` to cast shadows from solid tiles and the slants of ramps. One-way platforms let light through. Use `layers` to select walls and `litInside` to keep their tops lit.
 - Run `automata check` or call `tilemapNotes2D` from `@automataframework/2d/light` to find lights inside solid tiles. Move the light one pixel in front of the wall to light just one room.
 
-<!-- Public API: 8522498219723b6d164f8fbc57673467c2b77a523354e5457fb1c562d636435a -->
+<!-- Public API: 65046b69107cbbaf5f64d6436845457e61e228b6348affb953febf96a6340e86 -->
+
+### M4A.1b - Bake 3D models in a browser
+
+- Import `@automataframework/3d/bake` in a browser to decode PNGs and bake models. `packGlb` now takes and returns a `Uint8Array`. Use `joinBytes` to combine byte ranges.
+
+<!-- Public API: aa20301a54b15b56a10fba4a71307ca055206d8e9ef533329b9a35b0ffdcc053 -->
+
+### M4A.1a - Project folders in core
+
+- Use `FolderFiles`, `FolderEntry`, `checkPath` and `memoryFolder` from `@automataframework/core` to work with project files in memory. Existing imports from `@automataframework/tools/sync` still work.
+
+<!-- Public API: 9eb2b4c1a7855509e2ee2965beb76a0279f45ffb2d642af5c7eb2a3e2ccfa3ac -->
 
 ### M4A.0m - Ambient occlusion and contact shadows
 

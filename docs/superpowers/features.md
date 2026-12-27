@@ -196,8 +196,8 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Journey | Test file | Test |
 | --- | --- | --- |
 | Move a coin through four editing routes | `packages/tools/tests/features/sync/local.test.ts` | "code, JSON, the CLI and a live sync port give the same edit hash" |
-| Recover a project after an interrupted save | `packages/tools/tests/features/sync/folder.test.ts` | "every interrupted write recovers either the old project or the entire transaction" |
-| Keep a file changed outside the editor | `packages/tools/tests/features/sync/folder.test.ts` | "replaying a committed journal preserves and reports an intervening file edit" |
+| Recover a project after an interrupted save | `packages/core/tests/features/files/folder.test.ts` | "every interrupted write recovers either the old project or the entire transaction" |
+| Keep a file changed outside the editor | `packages/core/tests/features/files/folder.test.ts` | "replaying a committed journal preserves and reports an intervening file edit" |
 | Share edits across three clients | `packages/rooms/tests/sync.test.ts` | "three clients converge on 1000 mixed submits across delayed blob checks" |
 | Reconnect after history compaction | `packages/rooms/tests/sync.test.ts` | "a compacted client rebases dependent edits and reports conflicts without losing work" |
 | Retry a Git decision after later edits | `packages/rooms/tests/sync.test.ts` | "retrying Git decisions after compaction preserves later edits to both files" |

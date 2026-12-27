@@ -489,6 +489,7 @@ for (const backend of ['webgl2', 'webgpu'])
       try {
         await routeGallery(low, folder, 'webgl2')
         await low.goto('http://localhost/modern/')
+        await low.waitForFunction(() => !!(globalThis as Browser)['__automata3D'], undefined, { timeout: 60000 })
         await low.getByRole('button', { name: /^(Tap|Click) to try$/ }).tap()
         await low.getByRole('button', { name: 'Start', exact: true }).tap()
         await low.waitForFunction(() => (globalThis as Browser)['__automata3D'].tier() === 'low')

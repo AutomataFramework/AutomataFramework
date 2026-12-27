@@ -8,7 +8,7 @@
       "width": 1280,
       "height": 720,
       "replaces": "4ae15edbc569aeb5b7b3a6abe95aa4608867b46b672298b47f8f977fd9e33911",
-      "presented": "41176f37b0cb1df475ea5f482a2e48d6bcfb4c8b8a75593d10bf9b00adf3463a"
+      "presented": "314f10dcc1782e8c1bbdf59bce0bbc10b502f3eb807f91ed3aed8bd93be3436c"
     },
     "webgl2/dusk/1080x810": {
       "status": "provisional",
@@ -17,7 +17,7 @@
       "width": 1080,
       "height": 810,
       "replaces": "0c4baddfc793f481c780e5fb05b1970fc23e64b1edaa7a933213da936f52737a",
-      "presented": "411db74875c9af9a2f2e4d1118292bcc0364fa6883dc3de0681ce77b0630dc84"
+      "presented": "490a1218970b24e1d53dad83b0a7dff98e17fd1b76f1b4e92ce0fccc294f86e6"
     },
     "webgl2/dusk/1280x720": {
       "status": "provisional",
@@ -26,7 +26,7 @@
       "width": 1280,
       "height": 720,
       "replaces": "8044636280fd8c1a21a2a375b897b5827e7aa26cdd2c2e83595c167c6b2f2c3c",
-      "presented": "2ef62da3c7faef6a0f6cd2c9bbba32a9da76bed463d97d4b547b0211a38a1636"
+      "presented": "9110d6ba9ef115d8be81b2b347dd166105cf857a2f8d44a44a9f17697822b1eb"
     },
     "webgl2/dusk/1537x865": {
       "status": "provisional",
@@ -35,7 +35,7 @@
       "width": 1537,
       "height": 865,
       "replaces": "5c5735315ebf17195deb4753a36d2b2a79a3dfb73c0f0cfecfca20900d169c46",
-      "presented": "c53f3f2ade01841f6970e66d73df945aacd015833738de0a3fb92c79c31e3cef"
+      "presented": "0f80c63eedf35cb1e9441390b3ed78d1f96864a2ee2b6a519f923e28ae3aa521"
     },
     "webgl2/dusk/1920x1080": {
       "status": "provisional",
@@ -44,7 +44,7 @@
       "width": 1920,
       "height": 1080,
       "replaces": "9c7996ab12803bb246e7b809e7c3531cd4ba970b36a8fad710ca5ebde2bfd2bf",
-      "presented": "b10a551939094edaedb3aacbf0465d370ed3437e5cf93771bb7e394b5508ac74"
+      "presented": "56031043ae40d6541e907e2dc8220e5e0ca9cec7d2ce86bb1185b339655a0bf8"
     },
     "webgl2/dusk/360x640": {
       "status": "provisional",
@@ -53,7 +53,7 @@
       "width": 360,
       "height": 640,
       "replaces": "877bd89047c824003b0619e02ca02bbd6ed686402113ca7031796e47ce820146",
-      "presented": "3df667dd36bcc8c72ec23ad2794a95580cfa79b5cafd87709f3ea7b9ed72b56a"
+      "presented": "ed073e8b585eaa7fdf250d093df0885c2ce4e189e8548c357a08500540d54e2e"
     },
     "webgl2/dusk/390x844": {
       "status": "provisional",
@@ -62,7 +62,7 @@
       "width": 390,
       "height": 844,
       "replaces": "dcb8678e73d8f17d2526c0740be2faeba901e04fa77a1499c039b5acaa6b7fd3",
-      "presented": "4d702865e93dd8a96a43ce13468d8598d0f1c5c912d3587fb6830540b9d648cb"
+      "presented": "51a310e89c2b4e3cc6efc063df568bdefe65e8c2fa1584c5460d7f09244f8c68"
     },
     "webgl2/dusk/640x360": {
       "status": "provisional",
@@ -71,7 +71,7 @@
       "width": 640,
       "height": 360,
       "replaces": "a13f16f6923355fe9745c4945b292261b49363df97736b315df8c22407260685",
-      "presented": "35af073e5337b6fe8c7e9ca4d704a2890add01909fcc847b685ef34abb1163b1"
+      "presented": "a4b09d041e6d474bd14d6d80b899f16f5fcbad2aaeae8c1bcc1696b7b649af96"
     },
     "webgl2/dusk/720x1280": {
       "status": "provisional",
@@ -80,7 +80,7 @@
       "width": 720,
       "height": 1280,
       "replaces": "1e03fefd86752dd950ff4bab9e6d9d47d514d875bab4ed1e85aa08109a1c836b",
-      "presented": "dff19ac030933165549b52fbc72087b814e8fec4738ced2073e7bd3f7c79ed6b"
+      "presented": "dcb02f3d685cdfe5d9be5d164243dbf67c8590c798a9eacc2f00f30e70a91b44"
     },
     "webgl2/dusk/810x1080": {
       "status": "provisional",
@@ -89,7 +89,7 @@
       "width": 810,
       "height": 1080,
       "replaces": "c6051b1f51bf8f8cdd7f5aae30fdeb85d1339f902e83dfaeefab841f5e51c6eb",
-      "presented": "48dd117c5e36bced655e83811df76e8da0f5d042445813854ad7bddb27e7e840"
+      "presented": "4488b3e618c911dfbc7676a7955e50af7edec0f6cc46f1767931acf1d537c56f"
     },
     "webgl2/dusk/844x390": {
       "status": "provisional",
@@ -98,7 +98,7 @@
       "width": 844,
       "height": 390,
       "replaces": "2cccf78f67c5d38b55134b23e54c04a829e7bc2d0e43c91d86ce2caa89a88552",
-      "presented": "aee313c04269e54833b50b21be2ab4514e2dd0d275349c842a7fa6b0e7146b97"
+      "presented": "41b032971d444b387d192ad9047a5f3baf92573881139757ddd1c342192b917f"
     },
     "webgl2/reduced-motion/640x360": {
       "status": "provisional",
@@ -107,7 +107,7 @@
       "width": 640,
       "height": 360,
       "replaces": "f2b2157106abb425bd85818a936b2d522ebecb140e22d40bb91257171f2a100b",
-      "presented": "8fefe764ab42fc0ece8d0b18df6872c63346db5e988921648b103367720150a6"
+      "presented": "ca326acad38b7a9252abbf8957e2bdcb7e2fe8fc29e602f2e4809b3e898de758"
     },
     "webgl2/sky/1280x720": {
       "status": "provisional",
@@ -152,7 +152,7 @@
       "width": 1280,
       "height": 720,
       "replaces": "c182c583d6f6f6266561caa7a72862c6931f6440b29186baba815cfaf6850010",
-      "presented": "4ebc7761c60582d6e4e4398befff280ba41f9227fdb90970a64c74dec1d0fe34"
+      "presented": "f59676e60d2971e20c85239e1cb73e71342f154fb890b50494fb7cfcc8fa15dc"
     },
     "webgpu/dusk/1080x810": {
       "status": "provisional",
@@ -161,7 +161,7 @@
       "width": 1080,
       "height": 810,
       "replaces": "2d4e54e8a1fe1d0eed87c11e394b0ad70a42c89a9d776eeb495b8444ed579763",
-      "presented": "841e6e23edeeccdae251dc0d6218245afd5fb0812bb8bc074f554806112cfaa0"
+      "presented": "d7649c7fcdef11fea8ffc423fe5b40625bbe43c007b0726e9c470e0ffba1b00e"
     },
     "webgpu/dusk/1280x720": {
       "status": "provisional",
@@ -170,7 +170,7 @@
       "width": 1280,
       "height": 720,
       "replaces": "5d2b6c1178f704d3b4868ffe14c1b5b864e04f073d86654ae3830e62ecd0c9bc",
-      "presented": "9d7c5cde75993c3e72fc2e1740e5890ec39fc97fdb8d49a11505b168421513ff"
+      "presented": "881cbb8bc5982ce264243d6954c82347cbee66e5a8c0cc5d6e1677bd3e4f46d5"
     },
     "webgpu/dusk/1537x865": {
       "status": "provisional",
@@ -179,7 +179,7 @@
       "width": 1537,
       "height": 865,
       "replaces": "d1cec33320d551c89cc2f19ced9537b16ca97353700f0888e6fbae50a449e889",
-      "presented": "3b6a8baac0721152ca4b8dc7ea2aaba8162df000ea5c6de294c3fb369a0a8173"
+      "presented": "584d47ca0c2d2a4d934fe6d8b791600da085298f11a77a77ded25a1f2d87aced"
     },
     "webgpu/dusk/1920x1080": {
       "status": "provisional",
@@ -188,7 +188,7 @@
       "width": 1920,
       "height": 1080,
       "replaces": "de258443307d57c40c1e4408e6915a722e3f9883a4f1f5d87c9308312f1f312a",
-      "presented": "11c0d4075954e310b023ee881cd068d816360aa1741e5a2a7fdbb88e90320776"
+      "presented": "0ba6761a0d910a5b200a9a6cb184dc8d7d692cade1b221f8ea9f6e945b98f1fc"
     },
     "webgpu/dusk/360x640": {
       "status": "provisional",
@@ -197,7 +197,7 @@
       "width": 360,
       "height": 640,
       "replaces": "59d9a48f20e32ccfd0771d89dcaab442bf2d694f2f7f75533a246b2885e2ea6e",
-      "presented": "e47a800e642ab033949a42e01959d03e1e77909c1eb2183678e955af9da13f65"
+      "presented": "3991d1c442af525a706f83f7f78bd66ee2439a0c9ff78f6d83b8075ad61604ec"
     },
     "webgpu/dusk/390x844": {
       "status": "provisional",
@@ -206,7 +206,7 @@
       "width": 390,
       "height": 844,
       "replaces": "1bb550360e14b4f812adb0f23a1f3fbf5dbfe32ac0767a13b83564fb74267fbd",
-      "presented": "fb0cf19c47d1c54b400f196cdbb27b129ed1587f5d57bde991504c2ddb021d3b"
+      "presented": "d8ccd71111318dd35d2bb292ba26a68fde7e2519eac5c8132e988fd0b82901a2"
     },
     "webgpu/dusk/640x360": {
       "status": "provisional",
@@ -215,7 +215,7 @@
       "width": 640,
       "height": 360,
       "replaces": "64f42b304d3b80e344c10c66cdb0f930ab44ea05cdb67b567282508f1d8a58e9",
-      "presented": "bd9df0b5510c6f923671afe90d6f66b5c8bd47d8efe0ccf69d1156fe0b90fba5"
+      "presented": "100a1e7e931bd043ad930137bf1430fb7ad56fc1021cb5d93d7383b439eee149"
     },
     "webgpu/dusk/720x1280": {
       "status": "provisional",
@@ -224,7 +224,7 @@
       "width": 720,
       "height": 1280,
       "replaces": "339d5b9eecf223de9e29562925ddbb06cc8250fc87369d43cebbce9e9fd4f4d0",
-      "presented": "6045fd2bdd23a067f4fa2f062010f31597d63a71020a17d0a6f6027b84317523"
+      "presented": "6a1ce35ea5767277582f2c259858722e838a5500e9335bc76f6ddcd28683ebf3"
     },
     "webgpu/dusk/810x1080": {
       "status": "provisional",
@@ -233,7 +233,7 @@
       "width": 810,
       "height": 1080,
       "replaces": "fd7df6276e32daf81c75614f1a0da2819e57b95e3b4d35af784317691ba6f645",
-      "presented": "7da6bed98af9bfde1ba9b672457694c4de1c104b27e7c34e70dfc99a986e0afc"
+      "presented": "97bfaf54c9d673700c3889bb413c98f3101984b5bf030a50c1e68e323bf26f01"
     },
     "webgpu/dusk/844x390": {
       "status": "provisional",
@@ -242,7 +242,7 @@
       "width": 844,
       "height": 390,
       "replaces": "b78c4e507d3703c116de449ab4e945e6025a8e8a2a87fa229d1f23ff3d3f9b89",
-      "presented": "fb76ee7e62e360d619d2ab17754a64ce8cd247747ffcef53593169a216a3b991"
+      "presented": "a6d3eb8ef9a10b9dade8c82db83219b23627e01ea016cc566188ad150148c898"
     },
     "webgpu/reduced-motion/640x360": {
       "status": "provisional",
@@ -251,7 +251,7 @@
       "width": 640,
       "height": 360,
       "replaces": "bcbb0f08b134b3864c825f5a26b58b9cd65e691020396e7d5bd9399b75e9b85d",
-      "presented": "51b4ac049e65e3a21d11d41d708fc84a8b2e492bb8f618c295ccaea8d5528ebf"
+      "presented": "227d0a6b535ced9ac80224016abedace043538ecf0f53fdded2e359c6d48686a"
     },
     "webgpu/sky/1280x720": {
       "status": "provisional",
@@ -297,10 +297,10 @@
         "renderer": "webgpu",
         "width": 640,
         "height": 360,
-        "presented": "5ec3f0d0cc29e426864bc830c5504664983cf5029bf74e8a5c2f5343c7003df3",
-        "colour": "f73a3ebdf6333e204b25e3b968fd1c16026cbf8eee2e8a99bd4e245b2f9be2a3",
+        "presented": "70aab74c5ff9d03a8d858e37fe271c3421fc929737f936bdfe408faf31a562c9",
+        "colour": "8899c822b5d8a7e5662eff44d2d7b87bc45d19c661b2e88091d713a710da77de",
         "owner": "d345a79000913374100485913889b76f2b9b11abbdfbc28518d90cc2b81c2a51",
-        "depth": "09762ee7ac752ffdc5a6466b09a385d60efabfac046bc6276cac138763a183a7",
+        "depth": "c37af8cc0cf6a39c8750731ee4b7507e3553cca64fa5716dfb110526da000069",
         "passes": [
           "render shadow",
           "render scene",
@@ -335,10 +335,10 @@
         "renderer": "webgl2",
         "width": 640,
         "height": 360,
-        "presented": "8426ee9e62ea895cdad057408fc2fc12d4eb081a11e6940426b78eb5ce1151f6",
-        "colour": "b7c0a78092c8ae94dfdd472a8363db5cd43b8ec5158e1a81fa42feb83a9f9d34",
+        "presented": "c2011ae65fb060dbcb5d63a9b7aa01a86d39934354242986475a781b03ab24e4",
+        "colour": "a56b44ce749033356cac953690cfcf6eeff2869df8897e0fd8b1a158a6752d04",
         "owner": "f1ff0f11a29d94166486e9c12a6cc13cc414af37d7a2feb8d43f573fe124bae3",
-        "depth": "1c88f2c59416a0e652b5af8fb68b7198a93e078c11fb2a3adca4f88811902af3",
+        "depth": "e214dc55c78b53dd26349ba584e6b7acbab8008d37953bfae528b8c402fc1870",
         "passes": [
           "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 6,6,6,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,6,6,66,6,6,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,6,36,6,6,36,36,6",
           "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 10548",
@@ -355,7 +355,7 @@
           "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 36,36,6",
           "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 11532,11532",
           "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 6,36,36,9,21,6,36,6,36,36,30,6,36,36,12,24,30,6,6,6,36,18,36,6,6,18,30,6,6,12,36,36,6,30,36,36,36,12,30,36,6,6,36,18,18,6,6,18,6,6,6,12,36,36,6,6,24,6,24,6,6,36,6,24,36,6,6,6,36,6,6,24,6,24,6,6,18,6,6,18,6,36,36,36,36,12,6,6,12,12,6,6,6,12,6",
-          "0d648a240b4043689f15da0b84073cd5ab737e4627736dcb202acca805afd27d 66,6,18,24,24,24,12,18,6,6,6,6,24,24,24,12,18,6,6,6,30,6,6,6,30,6,6,6,21,6,21,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,18,6,12,6,6,12,6,9,6,9,6,6,6,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,6,6,6,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36",
+          "061135cd4ef237c3a36e4a085379f5d50699df359f4df16e57056953d85c4f95 66,6,18,24,24,24,12,18,6,6,6,6,24,24,24,12,18,6,6,6,30,6,6,6,30,6,6,6,21,6,21,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,18,6,12,6,6,12,6,9,6,9,6,6,6,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,6,6,6,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36",
           "37a43c3ea011ef109d6fcb3bcd2e80a256362a116dead1cf4fc1297075f5348d 16974,6216,11532,960,10530,1758,10548,14028,5664,11532,1440,12768,1038,10812",
           "b62d62d3fbc4c2303c95064c46ac5658cf3901127cd222adc3f9e0aa0f705df0 3",
           "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
@@ -387,10 +387,10 @@
         "renderer": "webgpu",
         "width": 640,
         "height": 360,
-        "presented": "624f8c2f223a5f9b517c6015b9da9f2663bef4f4cf00b88e29b8ac94552d18b5",
-        "colour": "4fb87b9b48d3bf66232326aa029ae6e036c9ab7dd26aeb8efb427d285b8badef",
+        "presented": "3a1a143a9fba9b07c66b6ac187737385f8e60350c92b18b398587ce6a1857761",
+        "colour": "a9ab5dc473200216ed63631da8c5eeec592383d676a0787caedba09ab38c0a03",
         "owner": "70d190a125ed16b5513f3bbf3aab3025b4d2f0d3ce7784e64f3ec8c7ed444f81",
-        "depth": "aa06d416d75cc1210b9d361499a7c083d6c477f9d8d7452d0ba2316eb0ddd41a",
+        "depth": "2ebbf45797c4f17a7cfa942a7033d5729360686a6ac8142b36ffa17d3a9136d3",
         "passes": [
           "render shadow",
           "render scene",
@@ -425,10 +425,10 @@
         "renderer": "webgpu",
         "width": 640,
         "height": 360,
-        "presented": "55b9afc3537ac02d79204ae654659519bddc9ea5b7606c93e4611c21b9441c39",
-        "colour": "2b6312eb2b679d4d8d9df6759763e53d32a0fe305fa4ca29998a4b57b07d7eff",
+        "presented": "e089979fdcbbcd02ce3fe91b3739e6871c3fd5a55f6d7ca0c2ba1fae2db74a78",
+        "colour": "d71f725f520c1b905e8fa8039a06ef068817aa34524923ecf4495b34d77d1fcf",
         "owner": "d3b67f7741faacaf7eb6064a4df9bdf38c5a09f89ecbcb862a1d3f17e0c9028b",
-        "depth": "b8a8e424652d756ede1a01a9043e44141e9eeff120fbd4d099cd7841ec8f2fcd",
+        "depth": "b48f214843c9e3d28b796f9d9de62420791f67b953ea1d6f2e39a84d4417cc09",
         "passes": [
           "render shadow",
           "render scene",
@@ -494,10 +494,10 @@
         "renderer": "webgpu",
         "width": 640,
         "height": 360,
-        "presented": "d359e4146222f25305fdd88c38cce9ff61b3f17c5286c54186ef136e17660d54",
-        "colour": "6a0f0a40b9a30fd2cae35d77284bc87986fcb43beb2d1f1bf500181c788f2d9f",
+        "presented": "26553c56db134285c0d425263d2ef8769a334bfe85485ea9b7f6e6f0cdc50437",
+        "colour": "ead8043bcbcb5a78f6b316a5e43387fc17294c4230126f8b6363c5cf659b91bd",
         "owner": "7027dc8b19d101d22ef108c860042d406c6750d009460bf7367ea95a1becf48e",
-        "depth": "d785ee5d9552ff104442b8a8ed9bbd5553ee0c75151143f2cf912ee7c475ad1c",
+        "depth": "a9c22201aff8188bd25acb8993a5b0b58092b33eb0ab05d601f292218c94c182",
         "passes": [
           "render shadow",
           "render scene",
@@ -532,10 +532,10 @@
         "renderer": "webgpu",
         "width": 640,
         "height": 360,
-        "presented": "1295f2980868b9bdf8926795c07d61c0a9ddc4bc23f5afc8b58b20db76da0b94",
-        "colour": "96245db9b4d0c4096be323f232d1ee5507e907d37a8a6cef4af8409062932f5f",
+        "presented": "1d04c695451950fc2edfdfb546507a0ea3044be3ea80000389f85a65c8564b70",
+        "colour": "6002382d52aa69fe23820acaf4ea769514c82907ce35811a9948d870d1fdb9e1",
         "owner": "d345a79000913374100485913889b76f2b9b11abbdfbc28518d90cc2b81c2a51",
-        "depth": "09762ee7ac752ffdc5a6466b09a385d60efabfac046bc6276cac138763a183a7",
+        "depth": "c37af8cc0cf6a39c8750731ee4b7507e3553cca64fa5716dfb110526da000069",
         "passes": [
           "render shadow",
           "render scene",
@@ -570,10 +570,10 @@
         "renderer": "webgpu",
         "width": 640,
         "height": 360,
-        "presented": "93267b37fbd58d76b8aa03c608531c6eb5579002dbf3c5a3470a6381a804d76a",
-        "colour": "2efd8aae2821a89485cb5f72a0bd017026e2faa5893e5684fcceb0af3bcf2971",
+        "presented": "9735c258c806e9755ff5ffcca950c1c5fcb2020af29f692937319c8abc670eb0",
+        "colour": "5b1fc48a07d10f54a695ad78fc462a5a81625782e21e235c12076222f4784315",
         "owner": "47f99b82db3ed6344fc08e474f2d329c05f754b63b336cc3893be658b73a072f",
-        "depth": "52f30e8f0df6887500ec797af00e45b52c9ce658a48bd9cb6bccdf34b66795e3",
+        "depth": "75bd294a7571982d78a03f008dce254991e7304530ffa0b5453d769f7d4bcc29",
         "passes": [
           "render shadow",
           "render scene",
@@ -608,10 +608,10 @@
         "renderer": "webgpu",
         "width": 640,
         "height": 360,
-        "presented": "aa40321b71203847f52aaa18179b186f5548aab57195cdbabd5d221dc070d3f9",
-        "colour": "257cc1e71df1e34afcb14f22493391e65ba0697e46550240945bfbc2e21f375c",
+        "presented": "eb6fe8216dcf023ff2c335d4a3ba88a612215e29c973763d30b6fa3e5301bdab",
+        "colour": "6fca5cda74c9e70665c33e9f59f1f04851ff8545beab660a5c0743696bc5c692",
         "owner": "1b040dfcf84393dc8b8a217174efdccb79ab0cc57f09172ccf3c5c43c765a533",
-        "depth": "dbba8defe315b050d2d9eae9460ee39c7716284c685b15332595ecd5ddd2504f",
+        "depth": "bd4bc4d9f2edd7596c6aae527592915deecb16623a50b7b041bab7ef2a351a2a",
         "passes": [
           "render shadow",
           "render scene",
@@ -646,10 +646,10 @@
         "renderer": "webgpu",
         "width": 640,
         "height": 360,
-        "presented": "7475b06186968ef8e48b0de83485c897f317df43032eaf52e11443ee4329e695",
-        "colour": "43b162db85e352842576f13433bdad7283a080205418b2518c873ba1eba40d31",
+        "presented": "680014a5c0bfb017e71e7c9c3c79d3fa623dc28b77e1e01934dbada5fa2ffef6",
+        "colour": "1d71748f4e9eb2e01ce2edea3a532323312d761fad672567e7b4b281a9f012aa",
         "owner": "2436c2029d1927623955283128f4607c989fe85d5300db08e8781f12a39cee6e",
-        "depth": "f7e4a2618be413c6b9c711e0c40967d3426c0104fc135997eead82575c16b7b9",
+        "depth": "b4e8638a21e8dd107c884526da9529f0a49fcfe1def60d67872ccd5e791ef892",
         "passes": [
           "render shadow",
           "render scene",
@@ -684,10 +684,10 @@
         "renderer": "webgpu",
         "width": 640,
         "height": 360,
-        "presented": "8e4fb4b352b8684725a33ca8411d438a22bb8c8a99a93c30de1e7621c0a94fa8",
-        "colour": "ad1f77f3f21ed9be538928559624553d3ac0591f2e5a535e6127c475f5f2d87d",
+        "presented": "124c257688ec4934344ac35ee9a731ebbf8e73588f0b8bce22ff7731d554535f",
+        "colour": "4dbad88eeb33a2163f55e456c7cb4f24cd812c09efec4ff1a1623001b52d1a90",
         "owner": "6bfd7a8708ac3166242cbf0dafa3fa7ce39ddf3bbdd2e066a75ee130fc30b50a",
-        "depth": "bbdf9420f46054f7dda4febccc784fdd7b9c335f909a52e606c96fc152a8cf40",
+        "depth": "39aee2af7c88c28f1a46170a505311d57a8daa23f182765d40baa765f9c067e4",
         "passes": [
           "render shadow",
           "render scene",
@@ -722,10 +722,10 @@
         "renderer": "webgpu",
         "width": 640,
         "height": 360,
-        "presented": "e71b9e2f84afeb63e9b5783f2f7ef4532dfcb144f0e11d88ff1abd92332bb6f6",
-        "colour": "e71b9e2f84afeb63e9b5783f2f7ef4532dfcb144f0e11d88ff1abd92332bb6f6",
+        "presented": "641a95bc339bc1c2d9673c59c2934178d9bd1cb92652416d51722d7e553f4f30",
+        "colour": "641a95bc339bc1c2d9673c59c2934178d9bd1cb92652416d51722d7e553f4f30",
         "owner": "53853587dde6eaa760893f479fe0436cad6554204546fad64b351584695e5bd7",
-        "depth": "e03c80369c43bca72db6febeea9d951832c05d8f0d2d1eb24a3088b7e98d2203",
+        "depth": "727fb3b0003dfb2d522f67b7e6bd09401355cf3d0448aaa965226f31a4cd1d2f",
         "passes": [
           "render shadow",
           "render scene",
@@ -760,10 +760,10 @@
         "renderer": "webgpu",
         "width": 640,
         "height": 360,
-        "presented": "125a79722e4886ed618009e91d0f665b43bf55b77a04d07377ef4608bedd8a23",
-        "colour": "387e98d560631232931a82660f3de93a3168468c6c57f9c4100131c26ae228f9",
+        "presented": "c1b63fcb3a5b25b32a8748d898f88635c3030820c8a06e93ccc2f9a03ceccc4e",
+        "colour": "9a6a2d448179a7b80143c783cb49e37bb121a56ebd013d0570cea8c02a786ea6",
         "owner": "8a3246e8bacaed71b9a8046c2a3839a9fde330e785fff7d1032bf8790be37130",
-        "depth": "fd03bc4dd1344e444f5e24bdf6fdbb89b04fcc6fc59419f6c458c282231ccee8",
+        "depth": "f1e744194af33610f0e8895c90e749cda161ab9e3a0487d7196f8828421190b3",
         "passes": [
           "render shadow",
           "render scene",
@@ -798,10 +798,10 @@
         "renderer": "webgpu",
         "width": 640,
         "height": 360,
-        "presented": "be96ea020bfcff9fd050df0b072fb503b1d0f588cf7e2d59fe5e32bbe5bc1ed4",
-        "colour": "495d9e3522700beffd42201124cd4701eebc2678b999651bf6ac5e7f047799a5",
+        "presented": "b4aab2a9e0270db2c89931684aa625a0600a0fb9f736fb8d02b7ca2ddb262086",
+        "colour": "9dcdda95fd3a9df5dfbf1e04cd5d5e5559a4d18ce52e0fadcdf29d54c0602d0d",
         "owner": "d0b26702f57784ccf82732af8f8e3dfd1d51c094250bc2043acbd69209b59bf6",
-        "depth": "5f4412122fecf3778c508be8d24bb49226720a44dc10a8fc85366789b9fadd21",
+        "depth": "433d19a472f34f360cb3d661ccb529cde849e70c84355c47e89bafa0a47a999c",
         "passes": [
           "render shadow",
           "render scene",
@@ -836,10 +836,10 @@
         "renderer": "webgpu",
         "width": 640,
         "height": 360,
-        "presented": "1295f2980868b9bdf8926795c07d61c0a9ddc4bc23f5afc8b58b20db76da0b94",
-        "colour": "96245db9b4d0c4096be323f232d1ee5507e907d37a8a6cef4af8409062932f5f",
+        "presented": "1d04c695451950fc2edfdfb546507a0ea3044be3ea80000389f85a65c8564b70",
+        "colour": "6002382d52aa69fe23820acaf4ea769514c82907ce35811a9948d870d1fdb9e1",
         "owner": "d345a79000913374100485913889b76f2b9b11abbdfbc28518d90cc2b81c2a51",
-        "depth": "09762ee7ac752ffdc5a6466b09a385d60efabfac046bc6276cac138763a183a7",
+        "depth": "c37af8cc0cf6a39c8750731ee4b7507e3553cca64fa5716dfb110526da000069",
         "passes": [
           "render shadow",
           "render scene",
@@ -874,10 +874,10 @@
         "renderer": "webgpu",
         "width": 640,
         "height": 360,
-        "presented": "eed3b80ca35378786fb328597ca5364537a1d31ac1f8f96416620b659bbf080c",
-        "colour": "d68b0f8cfcb5aae2eb466aa3d2553eb9b65fba071ffc72371c274ff77f4c25f2",
+        "presented": "ced496361693a84bd02a5929b5ad61c5f21f9f364d0f0abcf1dc095006687351",
+        "colour": "d0cf7336d1b64e3a1a6b692794b41f6a7238fcf0cc7b21341e073984e231b000",
         "owner": "d345a79000913374100485913889b76f2b9b11abbdfbc28518d90cc2b81c2a51",
-        "depth": "09762ee7ac752ffdc5a6466b09a385d60efabfac046bc6276cac138763a183a7",
+        "depth": "c37af8cc0cf6a39c8750731ee4b7507e3553cca64fa5716dfb110526da000069",
         "passes": [
           "render shadow",
           "render scene",
@@ -929,10 +929,10 @@
         "renderer": "webgpu",
         "width": 640,
         "height": 360,
-        "presented": "f0f85d251163ac51af4aa779eb7e71b5638b77522fc7503bc927e54504865848",
-        "colour": "62879486b95dfd444cd3c4b1bbe909574e68068ff89f9de648090a3c0941eadf",
+        "presented": "2d01a10d894eb3d5dd0002612705bdfac7918e61cc6bf58faacdc20afa1279a0",
+        "colour": "413b3c9528acfe0e21e3fee8530786ba87d5444f2e946093a457796fcb50b8b5",
         "owner": "d345a79000913374100485913889b76f2b9b11abbdfbc28518d90cc2b81c2a51",
-        "depth": "09762ee7ac752ffdc5a6466b09a385d60efabfac046bc6276cac138763a183a7",
+        "depth": "c37af8cc0cf6a39c8750731ee4b7507e3553cca64fa5716dfb110526da000069",
         "passes": [
           "render shadow",
           "render scene",
@@ -984,10 +984,10 @@
         "renderer": "webgl2",
         "width": 640,
         "height": 360,
-        "presented": "caaccd9ea10738880a439e4b69368e6f066c9f3a24687654be3c4ee20e54f257",
-        "colour": "02bc3d260ceb2d43a9287c692b25e29ed37d297028bc95d8e17cb96413285f24",
+        "presented": "bbc072d6df42b711c5d2d56e7cd6064b4f55265c2c2ef76c681af6a466b276bc",
+        "colour": "6249e2364ed7b5b7142a795cf60a2bd547e87b0672001ed2aa2cdf8277bfe6a8",
         "owner": "f1ff0f11a29d94166486e9c12a6cc13cc414af37d7a2feb8d43f573fe124bae3",
-        "depth": "1c88f2c59416a0e652b5af8fb68b7198a93e078c11fb2a3adca4f88811902af3",
+        "depth": "e214dc55c78b53dd26349ba584e6b7acbab8008d37953bfae528b8c402fc1870",
         "passes": [
           "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 6,6,6,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,6,6,66,6,6,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,6,36,6,6,36,36,6",
           "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 10548",
@@ -1004,7 +1004,7 @@
           "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 36,36,6",
           "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 11532,11532",
           "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 6,36,36,9,21,6,36,6,36,36,30,6,36,36,12,24,30,6,6,6,36,18,36,6,6,18,30,6,6,12,36,36,6,30,36,36,36,12,30,36,6,6,36,18,18,6,6,18,6,6,6,12,36,36,6,6,24,6,24,6,6,36,6,24,36,6,6,6,36,6,6,24,6,24,6,6,18,6,6,18,6,36,36,36,36,12,6,6,12,12,6,6,6,12,6",
-          "0d648a240b4043689f15da0b84073cd5ab737e4627736dcb202acca805afd27d 66,6,18,24,24,24,12,18,6,6,6,6,24,24,24,12,18,6,6,6,30,6,6,6,30,6,6,6,21,6,21,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,18,6,12,6,6,12,6,9,6,9,6,6,6,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,6,6,6,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36",
+          "061135cd4ef237c3a36e4a085379f5d50699df359f4df16e57056953d85c4f95 66,6,18,24,24,24,12,18,6,6,6,6,24,24,24,12,18,6,6,6,30,6,6,6,30,6,6,6,21,6,21,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,18,6,12,6,6,12,6,9,6,9,6,6,6,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,6,6,6,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36",
           "37a43c3ea011ef109d6fcb3bcd2e80a256362a116dead1cf4fc1297075f5348d 16974,6216,11532,960,10530,1758,10548,14028,5664,11532,1440,12768,1038,10812",
           "b62d62d3fbc4c2303c95064c46ac5658cf3901127cd222adc3f9e0aa0f705df0 3",
           "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
@@ -1036,10 +1036,10 @@
         "renderer": "webgl2",
         "width": 640,
         "height": 360,
-        "presented": "c2bb1a9f92cc8c8b850069f61ae0fd4a393514fc47f4a7602d56edf6d28534fc",
-        "colour": "9a3d2e6bf6b5c32f89170fa7285cae7562bd7b3e1ecf7d521cb51a80ebd46346",
+        "presented": "2bc2e50eb7edea2495bb85f8ab20b33e824c972dacfb48c92d99a46db202dd81",
+        "colour": "e2e682703b0854c4f299aa518f2c2f091e7cb59d0ac3c54d94dbea3f9a46ada5",
         "owner": "f1ff0f11a29d94166486e9c12a6cc13cc414af37d7a2feb8d43f573fe124bae3",
-        "depth": "1c88f2c59416a0e652b5af8fb68b7198a93e078c11fb2a3adca4f88811902af3",
+        "depth": "e214dc55c78b53dd26349ba584e6b7acbab8008d37953bfae528b8c402fc1870",
         "passes": [
           "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 6,6,6,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,6,6,66,6,6,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,6,36,6,6,36,36,6",
           "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 10548",
@@ -1056,7 +1056,7 @@
           "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 36,36,6",
           "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 11532,11532",
           "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 6,36,36,9,21,6,36,6,36,36,30,6,36,36,12,24,30,6,6,6,36,18,36,6,6,18,30,6,6,12,36,36,6,30,36,36,36,12,30,36,6,6,36,18,18,6,6,18,6,6,6,12,36,36,6,6,24,6,24,6,6,36,6,24,36,6,6,6,36,6,6,24,6,24,6,6,18,6,6,18,6,36,36,36,36,12,6,6,12,12,6,6,6,12,6",
-          "0d648a240b4043689f15da0b84073cd5ab737e4627736dcb202acca805afd27d 66,6,18,24,24,24,12,18,6,6,6,6,24,24,24,12,18,6,6,6,30,6,6,6,30,6,6,6,21,6,21,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,18,6,12,6,6,12,6,9,6,9,6,6,6,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,6,6,6,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36",
+          "061135cd4ef237c3a36e4a085379f5d50699df359f4df16e57056953d85c4f95 66,6,18,24,24,24,12,18,6,6,6,6,24,24,24,12,18,6,6,6,30,6,6,6,30,6,6,6,21,6,21,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,18,6,12,6,6,12,6,9,6,9,6,6,6,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,6,6,6,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36",
           "37a43c3ea011ef109d6fcb3bcd2e80a256362a116dead1cf4fc1297075f5348d 16974,6216,11532,960,10530,1758,10548,14028,5664,11532,1440,12768,1038,10812",
           "15e82310cd60e10345c5534498e07d3fd28530fa466868f11315a74b809029b2 3",
           "17553b40ddc54a8866714be7d4ae9162df8cdf0198e917ae5be2b0d8242ef350 3",
@@ -1105,10 +1105,10 @@
         "renderer": "webgl2",
         "width": 640,
         "height": 360,
-        "presented": "741c6bca4334f498466f032182ad4650c294c54225cef91752418bd4fafacc45",
-        "colour": "13ce82787021336424bf3541eb768a48174d7267e574bd15458f37436637cd9b",
+        "presented": "c2052d44e5ce8e8aedf8945b4af53bacba31eb7fbc4ec9541a578de4dc502687",
+        "colour": "bf9baa20b037881b85e7c1955ac3d09936099ec758789c1c2ae2389505177e82",
         "owner": "f1ff0f11a29d94166486e9c12a6cc13cc414af37d7a2feb8d43f573fe124bae3",
-        "depth": "1c88f2c59416a0e652b5af8fb68b7198a93e078c11fb2a3adca4f88811902af3",
+        "depth": "e214dc55c78b53dd26349ba584e6b7acbab8008d37953bfae528b8c402fc1870",
         "passes": [
           "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 6,6,6,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,6,6,66,6,6,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,6,36,6,6,36,36,6",
           "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 10548",
@@ -1125,7 +1125,7 @@
           "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 36,36,6",
           "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 11532,11532",
           "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 6,36,36,9,21,6,36,6,36,36,30,6,36,36,12,24,30,6,6,6,36,18,36,6,6,18,30,6,6,12,36,36,6,30,36,36,36,12,30,36,6,6,36,18,18,6,6,18,6,6,6,12,36,36,6,6,24,6,24,6,6,36,6,24,36,6,6,6,36,6,6,24,6,24,6,6,18,6,6,18,6,36,36,36,36,12,6,6,12,12,6,6,6,12,6",
-          "0d648a240b4043689f15da0b84073cd5ab737e4627736dcb202acca805afd27d 66,6,18,24,24,24,12,18,6,6,6,6,24,24,24,12,18,6,6,6,30,6,6,6,30,6,6,6,21,6,21,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,18,6,12,6,6,12,6,9,6,9,6,6,6,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,6,6,6,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36",
+          "061135cd4ef237c3a36e4a085379f5d50699df359f4df16e57056953d85c4f95 66,6,18,24,24,24,12,18,6,6,6,6,24,24,24,12,18,6,6,6,30,6,6,6,30,6,6,6,21,6,21,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,18,6,12,6,6,12,6,9,6,9,6,6,6,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,6,6,6,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36",
           "37a43c3ea011ef109d6fcb3bcd2e80a256362a116dead1cf4fc1297075f5348d 16974,6216,11532,960,10530,1758,10548,14028,5664,11532,1440,12768,1038,10812",
           "15e82310cd60e10345c5534498e07d3fd28530fa466868f11315a74b809029b2 3",
           "17553b40ddc54a8866714be7d4ae9162df8cdf0198e917ae5be2b0d8242ef350 3",

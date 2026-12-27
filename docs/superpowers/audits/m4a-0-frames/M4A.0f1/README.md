@@ -95,10 +95,32 @@ The four statue and crate goldens use no stock materials.
 
 The [frame record](../../../../../tests/characterization/frames-m4a-0.snap) replaces 19 game and tier captures and 24 display fixtures. Its `replaces` values point to the committed pictures. The history preserves the earlier provisional links. The sky fixtures contain no stock material.
 
-The [courtyard test](../../../../../packages/examples-3d/looks/tests/lighting.spec.ts) samples the floor by owner.
-Vintage converts the linear tint before applying the tile and wear. The conversion fades in from ambient
-strength 0.75 to 1, preserving the low-light grade. Wet tiles add a quarter-strength sky reflection to
-the attenuated diffuse light. The courtyard ran on macOS with Chromium 159.0.8154.6 and WebKit 27.2.
+The [courtyard test](../../../../../packages/examples-3d/looks/tests/lighting.spec.ts) samples the
+floor and the centre lantern hood by owner. Vintage reduces the tint lift on metals and reflects a
+small share of the sky and sunlit horizon. A lower diffuse gain and a weaker sky reflection keep
+wet paving darker than dry paving. The [preset test](../../../../../packages/examples-3d/looks/tests/presets.spec.ts)
+checks this ordering in Vintage and the reverse ordering in Modern.
+
+Chromium 159.0.8154.6 on Windows produced these linear floor means at the highest quality tested
+on each backend. Day compares the same floor with Modern at each quality.
+
+| Renderer | Night | Rain | Day floor ΔL* by quality |
+| --- | ---: | ---: | --- |
+| WebGL2 | 0.13318 | 0.13318 | Low 2.63 |
+| WebGPU | 0.13791 | 0.13379 | Low 2.63, Medium 2.66, High 3.09 |
+
+At a 1280 by 720 viewport, the visible canvas measured 1280 by 604. The paving sample spans
+columns 220 through 1019 and rows 470 through 599. Mean display luma on both backends was
+113.0 in Day, 95.8 in Rain, 106.1 at Night and 54.0 at Dusk. Owner 1090 isolates the left
+lamp post from the glowing lantern. Its Day RGB mean was 104, 115, 127.
+
+All nine Modern views matched the local capture of `d0d56346` pixel for pixel. The Windows
+recording refreshes only provisional M4A.0f1 frames. Depth hashes vary across hosts.
+All 247 recorded bake digests matched.
+
+### Before the metal and paving correction
+
+The earlier macOS run at `d0d56346` used Chromium 159.0.8154.6 and WebKit 27.2.
 
 | Browser and renderer | Night linear mean | Rain linear mean | Day floor ΔL* by quality |
 | --- | ---: | ---: | --- |

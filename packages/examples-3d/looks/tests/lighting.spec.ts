@@ -287,10 +287,12 @@ for (const backend of ['webgl2', 'webgpu']) {
       async function check(look: string) {
         await open(look)
         const day = []
+        const ironHood = 1069
         for (const level of levels) {
           // oxlint-disable-next-line no-await-in-loop -- reconfigure the same scene between measurements
           expect(await quality(level)).toBe(level)
           const ids = name === 'orbit' ? [60001, 1, 3000, 3001, 3002] : [60001, 60002, 1, 14, 18, 26]
+          if (name === 'looks' && look === 'vintage') ids.push(ironHood)
           // Use the same lit frame for surface detail, Day parity and the contact comparison.
           // oxlint-disable-next-line no-await-in-loop
           const rows = await measure(page, ids, 'contact', name !== 'orbit' && look === 'modern' ? [[5, 1, 'y']] : [])
@@ -323,7 +325,8 @@ for (const backend of ['webgl2', 'webgpu']) {
             }
           }
           if (name !== 'orbit') {
-            const patches = rows.filter((row) => row.id < 60001)
+            const patches = rows.filter((row) => row.id < 60001 && row.id !== ironHood)
+            if (name === 'looks' && look === 'vintage') expect(rows.at(-1)!.mean).toBeLessThan(0.25)
             if (look === 'modern') {
               textured(patches)
               expect(Math.abs(patches[0]!.differences[0]!)).toBeLessThan(3)
@@ -334,15 +337,22 @@ for (const backend of ['webgl2', 'webgpu']) {
         if (name === 'looks') {
           await tap('Sky')
           await tap('Sky')
-          const [night] = await measure(page, [1], look === 'modern' ? 'lamps' : 'day')
+          const owners = look === 'vintage' ? [1, ironHood] : [1]
+          const [night, nightHood] = await measure(page, owners, look === 'modern' ? 'lamps' : 'day')
           expect(night!.mean).toBeGreaterThanOrEqual(0.12)
-          if (look === 'modern') {
+          expect(night!.mean).toBeLessThan(day.at(-1)![0]!.mean)
+          if (look === 'vintage') expect(nightHood!.mean).toBeLessThan(0.25)
+          else {
             expect(night!.warm).toBeGreaterThan(100)
-            expect(night!.mean).toBeLessThan(day.at(-1)![0]!.mean)
             expect(night!.poolRatio).toBeGreaterThanOrEqual(1.3)
           }
           await tap('Sky')
-          expect((await measure(page, [1]))[0]!.mean).toBeGreaterThanOrEqual(0.12)
+          const [rain, rainHood] = await measure(page, owners)
+          expect(rain!.mean).toBeGreaterThanOrEqual(0.12)
+          if (look === 'vintage') {
+            expect(rain!.mean).toBeLessThan(day.at(-1)![0]!.mean)
+            expect(rainHood!.mean).toBeLessThan(0.25)
+          }
         }
         return day
       }

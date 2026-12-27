@@ -80,8 +80,8 @@ export const finishSurface = (
       If(outdoors(), () => {
         const puddle = wetPuddleMask(world.xz, footprint).toVar()
         const sheen = puddle.mul(cosine.abs().min(1).oneMinus().pow(3).mul(0.45).add(0.36))
-        const diffuse = smoothstep(1, 2, lights.sunTintAmbient.w).mul(0.35).add(0.65).sub(puddle.mul(0.18))
-        result.rgb.assign(lit.mul(diffuse).add(skyReflection(ray, horizon, sky).mul(sheen).mul(0.25)))
+        const diffuse = smoothstep(1, 2, lights.sunTintAmbient.w).mul(0.28).add(0.65).sub(puddle.mul(0.18))
+        result.rgb.assign(lit.mul(diffuse).add(skyReflection(ray, horizon, sky).mul(sheen).mul(0.22)))
       })
     })
     return result

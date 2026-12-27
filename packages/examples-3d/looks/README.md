@@ -7,7 +7,8 @@ placed by the game and stay visible at every level.
 
 Use Sky to cycle through Day, Dusk, Night and Rain. Look for the cobble texture under the lamps at Night
 and the sky reflected in puddles during Rain. The [lighting test](tests/lighting.spec.ts) checks the
-floor in both conditions and compares Day lightness between Vintage and Modern.
+floor in both conditions and compares Day lightness between Vintage and Modern. The cobbles should
+be brightest in Day. Check the dark iron hood above the centre lantern as the sky changes.
 
 Switch to Modern on WebGPU and look at the foot of a crate in sunlight. High takes eight steps toward
 the sun and Ultra takes sixteen. Set `contactShadows` to zero in the chosen quality level to isolate

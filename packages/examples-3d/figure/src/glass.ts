@@ -5,10 +5,9 @@ import { compose } from '@automataframework/3d/scene'
 const origin = { x: 0, y: 0, z: 0 }
 const bind = compose(origin)
 const pose = { matrices: [...bind] }
-const ready = new WeakSet<Renderer>()
 
 /** Turn around the two coloured discs to see which tint is in front. */
-export function glass(renderer: Renderer) {
+export function glass(renderer: Renderer, ready: WeakSet<Renderer>) {
   if (!ready.has(renderer)) {
     const joint = {
       name: 'root',

@@ -383,10 +383,10 @@
         "renderer": "webgpu",
         "width": 640,
         "height": 360,
-        "presented": "8091cd2d45f9335b5c0fc097ea5a8b906937fc1f51c566e92a6e65a035670842",
-        "colour": "da7eb00d6b3a62c2df5e7e137645ab936e227e62e3c7e628393163e3f5fa2232",
-        "owner": "c5766295f81fbc7e5ad987fb3d76840f7513c277436ddc68964a53425467f744",
-        "depth": "cc818ef097b9cd4a6379cf6f71bdba18e816e514ded4454f4699ef0ac048b12e",
+        "presented": "466c7aa95520edbe0bead88b6f1c315dfc2e13453f8e3c2304d9bb8d2241b240",
+        "colour": "96085327066abbcfc16012861e4c99f98d18a1918a0f20ab8c643bb40408af6c",
+        "owner": "1009d7402600dbdd4ccbf3eac11bcb3af3f40fe444024d720faa3f9bda6a92ea",
+        "depth": "09d5a39e44069eddc834f63295894606f52ab02ed86c4c239ef1f032ad2ed8d8",
         "passes": [
           "render shadow",
           "render scene",
@@ -421,10 +421,10 @@
         "renderer": "webgpu",
         "width": 640,
         "height": 360,
-        "presented": "c4fc39b379866919d6a538b1624a1dfeaa799e6f310e5b18703b6c5b0f0d18db",
-        "colour": "3674c1cf925e4d1ec5c6c10110dd4844eb8e5e69b634dc2fdebdc9cc1895382e",
-        "owner": "172e047f6e22a2c3a2d528681ac452473985b8fe8bdb924a41e835faf67353bf",
-        "depth": "7bef958aa59adfddb69a9ff2ad94f517d6c274aa6b979c69a53219f048e6cbf5",
+        "presented": "a5393e68871c4afaf8acf8ba195f32f5b0b612bfb29639d4dea2d4f3aa32bd1e",
+        "colour": "7d133d6c907ccb8797b38d0c4a7861ea1a2b8d3652b62a2590735f79320ed541",
+        "owner": "787529424d486cb0b3bbe8550cbbe23a2fe0b47930ce3bd03a5f327e986684e5",
+        "depth": "7f687a224fb66ed5437a095f971a3874de7547f79dc1bcbc12fc77eec836d2dc",
         "passes": [
           "render shadow",
           "render scene",
@@ -459,10 +459,10 @@
         "renderer": "webgpu",
         "width": 320,
         "height": 180,
-        "presented": "9fcd007313fdc04a74c0efb862f3fb56987d98ebccb19aaa4a93a221f646eeb1",
-        "colour": "3b7254926683181df1b33eb8b6b35b6a6798b10f213d9f02bb1a1c4f9d050a06",
-        "owner": "f3e2bbae30f31d1cbf9a9f946885f38ef5d746bbbe98cb2340d22c1abcad12c5",
-        "depth": "fd21a2cfce6d78b63eb3ae7ebd6ac6749baa8231dbe062e257bcfcbbaf16095e",
+        "presented": "9e1abdf370e7c002ced8ef732cffbc22002a883d58b4f6271bd3fc324a455bac",
+        "colour": "c041e761efa33bcf58d69f399f2fef189674f6d34938f187c0f5ea16dd9faa0b",
+        "owner": "3ed130040ae0093db1608b86da6380212c6d10cf91859a61790dca95e3849a2a",
+        "depth": "0c2aa350ca6005d394320f0b79d61204198f4fae3a3535a68e502f6d839d637c",
         "passes": [
           "render scene",
           "render screen",
@@ -488,25 +488,25 @@
       "unit": "M4A.0i",
       "status": "provisional",
       "replaces": "0906ec4cbb126a8893bf61d5b76dbc132a3904b726ab64e39d9a0d8f4605011d",
-      "frame": "a5e734c961143b48ccc6e166281629efbcaba846b7a05e57a319086a73a20deb"
+      "frame": "d4a451f3e64ac932248fb81e06299ef35dc9c80d9ab3ad43fb4c68a227024c5c"
     },
     "crate.txt": {
       "unit": "M4A.0i",
       "status": "provisional",
       "replaces": "3b4b962cac32aa3f74223f7c530aed5bc957e2be198d97e9c0f172f4689b1208",
-      "frame": "4b7d4c0987238c2cc3ea200316b467d889a0e4c3418e7138efcc23a34b5b8eea"
+      "frame": "d892bb01f87e5fe42b51265a7ad5d5d5e76cea7ebd7515573b59c6fb7a21c1f6"
     },
     "plain/statue": {
       "unit": "M4A.0i",
       "status": "provisional",
       "replaces": "f95d9cf90d26c10af95ae98295f15de5b1a977af02e65cbe17e4798074a4fc46",
-      "frame": "4899e04366c0fdb6bf1cdf69281c8d6118214935e045eef130eed52698f93739"
+      "frame": "083c1347beef7a5dc1945770738e50e05d1b92adb0677e30b0350ac65a51c2df"
     },
     "plain/crate": {
       "unit": "M4A.0i",
       "status": "provisional",
       "replaces": "3fc10ee310fb1783e39fba0f8b777c51e9c774bc1e1db299508c95f9ce3a9659",
-      "frame": "2d593df049ff592ea7eed9d10a3e9f1a03f02e70235238ac9dd166cb44e23bc2"
+      "frame": "fa583799278f0a5ccd73bea555e4e4fac6c2cb0ac35b3faf08c5058ff6f06b79"
     }
   },
   "previous": {

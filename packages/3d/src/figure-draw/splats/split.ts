@@ -9,6 +9,11 @@ export const translucent = attachment<Batch, { order?: InstancedBufferAttribute 
 export const split = attachment<Geometry, { solid?: Geometry; clear: Geometry; centre: Vector3 }>()
 const cutoff = Math.fround(splatSolidOpacity)
 
+// Half coverage lies at squared local radius 0.75. Translucent splats use the entire falloff.
+export function splatRadius(batch: Batch, solidExtent = 1) {
+  return translucent.get(batch) ? 1 : solidExtent / Math.sqrt(0.75)
+}
+
 export function selectRows(data: Float32Array, indices: number[], width: number) {
   const rows = derived(data, new Float32Array(indices.length * width))
   for (const [index, source] of indices.entries())

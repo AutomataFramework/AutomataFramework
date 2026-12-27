@@ -1,3 +1,4 @@
+import { splatRadius } from '../splats/split.ts'
 import { splatBuffers, splatBlend } from '../splats/buffers.ts'
 import { spriteShader } from '../../sprites/shader.ts'
 import { spriteBatch, spriteInputs } from '../../sprites/batch.ts'
@@ -71,8 +72,7 @@ export function batchPass(owner: RenderOwner, scene = new Scene()) {
           light: uniforms.subarray(figureOffset.sunDirection, batchFloats),
         }
     if (splat && !look) {
-      // Half coverage is at local radius sqrt(0.75). Keep the baked skin contour at 1.18 standard deviations.
-      const radius = joints && !geometry.live ? splatExtent / Math.sqrt(0.75) : 1
+      const radius = splatRadius(batch, joints && !geometry.live ? splatExtent : 1)
       inputs.splatSettings = [radius, splatPixel(width), splatPixel(height), uniforms[figureRows.surface.w]!]
       if (!transform[3] && !transform[7] && !transform[11]) features.push('ORTHOGRAPHIC')
     }

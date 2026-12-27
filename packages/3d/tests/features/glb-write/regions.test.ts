@@ -52,6 +52,19 @@ test('RST-104 region bytes and primitive extras round trip through both readers'
   expect(() => writeStaticSplats({ ...triangle, regions: new Uint8Array(2) })).toThrow(RangeError)
 })
 
+test('regional mesh bakes are solid while imported discs retain their opacity', () => {
+  const mesh = file(true)
+  const source = JSON.parse(json(mesh))
+  source.extras = { automataRegions: 1 }
+  const authored = packGlb(source, mesh.subarray(28 + mesh.readUInt32LE(12)))
+  const baked = bake({ ...options, count: 101 }, authored)
+  const values = checked(readSplats('baked', baked)).splats[0]!.opacity
+  expect(new Set(values)).toEqual(new Set([1]))
+  const opacity = new Float32Array(3).fill(0.88)
+  const imported = writeStaticSplats({ ...triangle, opacity })
+  expect(checked(readSplats('imported', imported)).splats[0]!.opacity).toEqual([...opacity])
+})
+
 test('RST-104 reject invalid _REGION accessors on meshes and splats', () => {
   for (const change of [
     { componentType: 5126 },

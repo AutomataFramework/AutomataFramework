@@ -54,6 +54,11 @@ test('3D-24 and 3D-25 mixed depth, owners and one-word switch', async ({ context
       else previous.push(actual)
       if (index === 0) firstOwner = actual.owner
       if (index === 1) {
+        // The statue's solid torso covers the crate on the left and the background on the right.
+        let holes = 0
+        for (let y = 70; y <= 114; y++)
+          for (let x = 159; x <= 198; x++) if (actual.owner[y * actual.width + x] !== 82) holes++
+        expect(holes).toBe(0)
         expect(actual.owner).not.toEqual(firstOwner)
         expect(actual.owner[30 * 320 + 175]).toBe(82)
       }

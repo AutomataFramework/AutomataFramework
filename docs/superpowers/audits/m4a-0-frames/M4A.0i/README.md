@@ -21,7 +21,11 @@ The [vertex test](../../../../../packages/3d/tests/features/splat-surface/order.
 - Moving the camera beyond the distance threshold uploads one 65,536-byte order for 16,384 splats. Each index costs four bytes. The [split test](../../../../../packages/3d/tests/features/splat-surface/sort.test.ts) checks that instance and skin rows together keep their original byte count.
 - At low quality and with 16,385 splats at medium quality, ordered coverage keeps eight of sixteen central pixels at half opacity and reports a reduction for `translucentSplats`.
 
-The solid contour uses half coverage. A baked radius stores a standard deviation, so its quad needs a scale of 1.18 divided by the square root of 0.75. The baked Wave check covers four poses and catches a hole if that conversion is omitted.
+Half coverage falls at a local radius of `sqrt(0.75)`. Plain, Vintage and Modern divide the solid radius by that value so the contour reaches the authored edge. Plain uses 1.18 standard deviations for baked skin. Sorted and ordered translucent splats keep their full falloff.
+
+The regional mesh baker stored 0.88 on every point of opaque figures. The [reader test](../../../../../packages/3d/tests/features/glb-write/regions.test.ts) checks that these stamped bakes render solid while imported splats with the same opacity stay translucent. The stored bakes are unchanged.
+
+The [statue check](../../../../../packages/3d/tests/features/splat-surface/mixed.spec.ts) found 81 pixels of crate or background in the 40 by 45 pixel torso before compensation and zero afterward. Matching the old 0.08 cutoff also closed the gaps at 320 by 180, but left the contour inside the authored edge. On both Chromium backends the plain and outlined statues have only four enclosed openings when diagonally adjacent pixels are connected. These are the eyes, mouth and gap between the legs.
 
 ## Provisional replacements
 
@@ -29,12 +33,12 @@ The [frame record](../../../../../tests/characterization/frames-m4a-0.snap) pres
 
 | Picture | Previous | Provisional |
 | --- | --- | --- |
-| camera | `3e729977c232` | `8091cd2d45f9` |
-| orbit | `709c6fbc9c31` | `c4fc39b37986` |
-| sample-3d | `da45948a4c34` | `9fcd007313fd` |
-| statue.txt | `0906ec4cbb12` | `a5e734c96114` |
-| crate.txt | `3b4b962cac32` | `4b7d4c098723` |
-| plain/statue | `f95d9cf90d26` | `4899e04366c0` |
-| plain/crate | `3fc10ee310fb` | `2d593df049ff` |
+| camera | `3e729977c232` | `466c7aa95520` |
+| orbit | `709c6fbc9c31` | `a5393e68871c` |
+| sample-3d | `da45948a4c34` | `9e1abdf370e7` |
+| statue.txt | `0906ec4cbb12` | `d4a451f3e64a` |
+| crate.txt | `3b4b962cac32` | `d892bb01f87e` |
+| plain/statue | `f95d9cf90d26` | `083c1347beef` |
+| plain/crate | `3fc10ee310fb` | `fa583799278f` |
 
 R1 still needs Apple WebKit 27.2 on Mac with both backends, before, after and difference images for all seven replacements, and independent visual review. Device performance remains unmeasured.

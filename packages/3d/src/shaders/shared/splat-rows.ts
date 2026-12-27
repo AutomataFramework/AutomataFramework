@@ -1,4 +1,4 @@
-import type { ShaderContext, ShaderInput } from '@automataframework/core/render'
+import type { ShaderContext } from '@automataframework/core/render'
 import { attribute, textureSize, instanceIndex, int, mat3, uvec4, vec3 } from 'three/tsl'
 import type { TextureNode } from 'three/webgpu'
 import { recordAt } from './records.ts'
@@ -21,10 +21,10 @@ export function splatRows(
   }
 }
 
-export const rowInputs: ShaderInput[] = [
+export const rowInputs = [
   { name: 'splatRows', type: 'texture', feature: 'ROWS' },
   { name: 'splatSkin', type: 'texture', feature: 'ROWS' },
-]
+] as const
 
 export function indexedSplat({ choice, input }: ShaderContext) {
   if (!choice.features.includes('ROWS')) return

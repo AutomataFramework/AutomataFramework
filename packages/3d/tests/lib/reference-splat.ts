@@ -19,6 +19,7 @@ export function footprint(
   height: number,
   near: number,
   orthographic: boolean,
+  opacity: number,
   bakedSkin = false,
 ) {
   const depthRadius = splatExtent * Math.sqrt(directions.reduce((sum, axis) => sum + axis.w ** 2, 0))
@@ -26,7 +27,7 @@ export function footprint(
   if (!fade || Math.max(Math.abs(centre.x), Math.abs(centre.y)) > centre.w * splatReach) return
   const horizontal = clamp(centre.x / centre.w, -splatClamp, splatClamp)
   const vertical = clamp(centre.y / centre.w, -splatClamp, splatClamp)
-  const radius = bakedSkin ? splatExtent / Math.sqrt(0.75) : 1
+  const radius = opacity >= Math.fround(splatSolidOpacity) ? (bakedSkin ? splatExtent : 1) / Math.sqrt(0.75) : 1
   const axes = directions.map((axis) => ({
     x: ((axis.x - horizontal * axis.w) * radius * width) / (2 * centre.w),
     y: ((vertical * axis.w - axis.y) * radius * height) / (2 * centre.w),

@@ -1,7 +1,7 @@
 import { clamp, type Manifest } from '@automataframework/core'
 import { z } from 'zod'
 import { type Model, readPrimitives3D, readGlb } from './model.ts'
-import { ModelError, required } from '../glb/read.ts'
+import { bakedModel, ModelError, required } from '../glb/read.ts'
 import type { Matrix4 } from '../geometry/matrix.ts'
 import { signedByte, unsignedByte, signedShort, unsignedShort, float32, indexFormats } from '../glb/constants.ts'
 const extension = 'KHR_gaussian_splatting'
@@ -51,6 +51,13 @@ function points({ source, accessor }: Omit<Model, 'meshes'>, primitive: Primitiv
   const opacity = read(extension + ':OPACITY', 'SCALAR', [float32, unsignedByte, unsignedShort])
   if (opacity.some((value) => value < 0 || value > 1) || scales.some((value) => value < 0))
     throw new ModelError('has invalid splat opacity or size')
+  // The regional mesh baker wrote 0.88 for every point to soften its old cutout, even on opaque cloth.
+  if (
+    bakedModel.get(source) &&
+    attributes['_REGION'] !== undefined &&
+    opacity.every((value) => value === Math.fround(0.88))
+  )
+    opacity.fill(1)
   const colours = read(extension + ':SH_DEGREE_0_COEF_0', 'VEC3').map((value) => {
     const channel = clamp(0.5 + 0.28209479177387814 * value, 0, 1)
     if (parsed.data.colorSpace === 'srgb_rec709_display') return channel

@@ -1,4 +1,4 @@
-import { translucent } from '../../figure-draw/splats/split.ts'
+import { splatRadius, translucent } from '../../figure-draw/splats/split.ts'
 import { spriteBatch } from '../../sprites/batch.ts'
 import { vintageSprite } from '../../shaders/vintage/figures/sprite.ts'
 import { splatPixel } from '../../shaders/splat/constants.ts'
@@ -43,7 +43,8 @@ export function figures3D(settings: VintageSettings) {
       ? splatLod3D(pixels, geometry.vertices.length / 16, settings.splatLod, bakedRegions)
       : { keepRatio: 1, scale: 1 }
     const near = batch.uniforms[figureRows.surface.w]!
-    data.set([bakedRegions ? -scale : scale, splatPixel(width), splatPixel(height), near], figureOffset.splatSettings)
+    const radius = splat ? scale * splatRadius(batch) : scale
+    data.set([bakedRegions ? -radius : radius, splatPixel(width), splatPixel(height), near], figureOffset.splatSettings)
     if (splat) data[figureRows.surface.w] = keepRatio
     const cloth = isFigureBatch(batch) ? settings.cloth?.(batch) : undefined
     return {

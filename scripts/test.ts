@@ -4,6 +4,7 @@
 //    or: bun scripts/test.ts --package <package>... [<Bun option>...]
 // Give an option its value with `=`; after `--package`, a word on its own is read as a package.
 import { existsSync } from 'node:fs'
+import { availableParallelism } from 'node:os'
 import { join } from 'node:path'
 
 const root = join(import.meta.dirname, '..')
@@ -18,6 +19,12 @@ export function testArguments(args: string[], hasTests: (folder: string) => bool
   const missing = names.filter((_, index) => !hasTests(folders[index] ?? ''))
   if (missing.length > 0) throw new Error(`No unit tests under packages/ for ${missing.join(', ')}.`)
   return [...folders, ...rest.filter((arg) => arg.startsWith('-'))]
+}
+
+/** Keep Windows at two workers to limit build lock contention. */
+export function testParallelism(windows: boolean, cores: number): number {
+  const count = Number.isFinite(cores) ? Math.trunc(cores) : 2
+  return windows ? 2 : Math.min(4, Math.max(2, count))
 }
 
 /** These suites build the same games and contend for the same build locks, so Windows gives each a turn of its own. */
@@ -37,13 +44,14 @@ export function testTurns(args: string[], windows: boolean): string[][] {
 
 if (import.meta.main) {
   const windows = process.platform === 'win32'
+  const parallel = '--parallel=' + testParallelism(windows, availableParallelism())
   // Compiling messages and launching child processes can exceed Bun's 5s default on Windows.
   // Tests with their own deadlines keep them.
   const timeout = windows ? ['--timeout=30000'] : []
 
   // The root holds `bunfig.toml`, so a package's own `test` script runs from there too.
   const run = async (args: string[]) => {
-    const tests = Bun.spawn([process.execPath, 'test', '--isolate', '--parallel=2', ...timeout, ...args], {
+    const tests = Bun.spawn([process.execPath, 'test', '--isolate', parallel, ...timeout, ...args], {
       cwd: root,
       env: { ...(windows ? { RAYON_NUM_THREADS: '4' } : {}), ...process.env, AUTOMATA_BUILT: '1' },
       stdin: 'inherit',

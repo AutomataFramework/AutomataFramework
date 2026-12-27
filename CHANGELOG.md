@@ -8,7 +8,14 @@
 - Animate `light2D` from a sequence or add seeded flicker. Less motion halves the flicker and less flashing holds the component steady.
 - Use `radialBlocker` from `@automataframework/core/render` to measure the distance to a shadow edge in output pixels.
 
-<!-- Public API: d49a1e0271ac2feda4b1edc25ba9754eff2ef1d96217e0f9d44e55c9dc322640 -->
+<!-- Public API: 4158d7c0c1531931819ce89423aa02a6392b1b1565253db93b6934cf37ece15d -->
+
+### M4A.1t - Transfer motion between rigs
+
+- Call `alignRigs` once for a pair of skeletons and pass the result to `fitPose` for each frame. Both are available from `@automataframework/3d/scene`.
+- Set `retarget.from` to a figure or model ID to follow the first other posed figure that matches. Its latest pose influences mapped joints and hip travel according to `weight`. The result enters saves and replay hashes.
+
+<!-- Public API: a95533d9c63e6df40f0b42d55a1b6dfa2e610d1d3e65037df5da7fd104221edf -->
 
 ### M4A.0d - One lamp for both looks
 

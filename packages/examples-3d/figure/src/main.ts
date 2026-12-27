@@ -143,6 +143,7 @@ async function start() {
           figure: 'left',
           lights: 1,
           stations(id) {
+            if (!redraw) throw Error('Wait for the first figure frame before inspecting.')
             inspecting = true
             const index = figures.findIndex((figure) => figure === id || figure === id + '-figure')
             pair = index >= 4 ? 1 : 0

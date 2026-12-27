@@ -1,6 +1,7 @@
 import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { oneAtATime } from '../../../shell/tests/lib/test-game.ts'
 import { runWithin } from './run-within.ts'
 
 const packages = [
@@ -27,15 +28,14 @@ export function starterFolder() {
   return mkdtempSync(join(tmpdir(), 'export-games-'))
 }
 
-export function installStarters(folder: string) {
-  pnpm(
-    process.cwd(),
-    ...packages.flatMap((name) => ['--filter', './packages/' + name]),
-    '-r',
-    'pack',
-    '--pack-destination',
-    folder,
-  )
+export async function installStarters(folder: string) {
+  const root = process.cwd()
+  const filters = packages.flatMap((name) => ['--filter', './packages/' + name + '...'])
+  // Packing reads the same dist folders that another worker's build can replace.
+  await oneAtATime(join(root, 'node_modules/.automata-export-build-lock'), async () => {
+    pnpm(root, ...filters, '--if-present', 'build')
+    pnpm(root, ...filters, '-r', 'pack', '--pack-destination', folder)
+  })
   const tarballs = readdirSync(folder).filter((name) => name.endsWith('.tgz'))
   const versions = Object.fromEntries(
     tarballs.map((file) => [
@@ -51,13 +51,18 @@ export function installStarters(folder: string) {
   pnpm(folder, 'install', '--prefer-offline', '--ignore-scripts')
 }
 
+// pnpm puts workspace packages on Playwright's NODE_PATH. A packed game must resolve its own installation.
+export function runPacked(folder: string, command: string, args: string[], env: Record<string, string> = {}) {
+  return runWithin(folder, command, args, { ...env, NODE_PATH: '' })
+}
+
 export function packedGame(folder: string, dimension: string) {
   const game = join(folder, 'yard-' + dimension)
   const tools = join(folder, 'node_modules/@automataframework/tools/dist/bin.js')
-  runWithin(folder, 'node', ['node_modules/create-automata/dist/bin.js', 'yard-' + dimension, '--' + dimension])
+  runPacked(folder, 'node', ['node_modules/create-automata/dist/bin.js', 'yard-' + dimension, '--' + dimension])
   if (dimension === '3d') {
-    runWithin(game, 'node', ['figure.js'])
-    runWithin(game, 'node', [tools, 'environment', 'build', 'room'])
+    runPacked(game, 'node', ['figure.js'])
+    runPacked(game, 'node', [tools, 'environment', 'build', 'room'])
   }
   const config = join(game, 'vite.config.ts')
   const source = readFileSync(config, 'utf8')

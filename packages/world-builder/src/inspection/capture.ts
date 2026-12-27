@@ -22,7 +22,7 @@ export type Inspection = FrameRenderer & {
   release?(): void
   stations(id?: string): View[] | Promise<View[]>
 }
-type Game = { __automata3D?: { inspect?: Inspection } }
+type Game = { __automata?: { ready: boolean }; __automata3D?: { inspect?: Inspection } }
 
 const decode = (bytes: string) => Buffer.from(bytes, 'base64')
 
@@ -106,10 +106,11 @@ export async function inspect(page: Page, root: string, route: string, output: s
         const game = globalThis as Game
         for (let attempt = 0; attempt < 200; attempt++) {
           const inspection = game['__automata3D']?.inspect
-          if (inspection) return inspection.stations(recipe)
+          if (inspection && game['__automata']?.ready !== false) return inspection.stations(recipe)
           // oxlint-disable-next-line no-await-in-loop -- wait for game startup
           await new Promise((done) => setTimeout(done, 50))
         }
+        if (game['__automata']?.ready === false) throw new Error('The game did not draw its first frame.')
         return []
       }, id)
       const parsed = stations.safeParse(views)

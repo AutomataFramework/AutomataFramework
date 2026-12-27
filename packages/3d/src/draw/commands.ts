@@ -30,7 +30,6 @@ type Shape =
   | FigureDraw
   | SpriteCommand
   | { asset: string; world?: Matrix4; surface?: PreparedModel3D['preferred'] | undefined }
-
 export const sunlight = { sunDirection3D: { x: 0.42, y: 0.82, z: 0.38 }, ambient: 0.38 }
 export type ContactPool = { position3D: Vector3D; radius: number; strength: number; aspect?: number }
 export function frameCommands3D(own: SimulationHost) {
@@ -55,6 +54,10 @@ export function frameCommands3D(own: SimulationHost) {
 export const commands3D = rendererShared('commands3D', {
   create: (renderer) => frameCommands3D(rendererHost(renderer)),
 })
+/** Add a soft contact shadow beneath an object for this frame.
+ * @param renderer - Current frame renderer.
+ * @param pool - Position, radius, strength and optional aspect ratio.
+ * @example `drawContactPool(renderer, { position3D, radius: 1, strength: 0.8 })` */
 export function drawContactPool(renderer: Renderer, pool: ContactPool) {
   renderer.shared(commands3D).contactPools.push({ ...pool, position3D: contactAt(renderer, pool.position3D) })
 }
@@ -64,6 +67,10 @@ export function setLighting3D(renderer: Renderer, slot: LightSlot3D) {
 export function clear3D(renderer: Renderer, color: string) {
   renderer.shared(commands3D).background = color
 }
+/** Set the viewpoint for this frame.
+ * @param renderer - Current frame renderer.
+ * @param shot - Camera position, target and lens settings.
+ * @example `camera(renderer, shoulderShot(view, settings))` */
 export function camera(renderer: Renderer, shot: Shot) {
   const drawing = renderer.shared(commands3D)
   const rig = drawing.rig
@@ -95,23 +102,29 @@ export function queue(renderer: Renderer, shape: Shape, placement: Placement) {
   saved.fade = (placement.fade ?? 1) < 1 && motionLevel(renderer) ? 0 : placement.fade
   saved.color = placement.color ?? '#ffffff'
 }
+/** Draw a unit box transformed by its placement.
+ * @param renderer - Current frame renderer.
+ * @param placement - Position, optional transform and surface settings.
+ * @example `drawBox(renderer, { position3D, color: '#c87219' })` */
 export const drawBox = (renderer: Renderer, placement: Placement) =>
   queue(renderer, 'box', placementAt(renderer, 'box', placement))
 export const drawPlane = (renderer: Renderer, placement: Placement) =>
   queue(renderer, 'plane', placementAt(renderer, 'plane', placement))
 export const drawCapsule = (renderer: Renderer, placement: Placement) =>
   queue(renderer, 'capsule', placementAt(renderer, 'capsule', placement))
-
 export function queueFigure3D(renderer: Renderer, shape: FigureDraw, placement: Placement) {
   queue(renderer, shape, placement)
 }
 export const drawModel = (renderer: Renderer, asset: string, placement: Placement) =>
   queue(renderer, { asset }, placementAt(renderer, 'model:' + asset, placement))
-
+/** Place a picture in the 3D scene for this frame.
+ * @param renderer - Current frame renderer.
+ * @param id - Picture id.
+ * @param sprite - Placement and display settings.
+ * @example `drawSprite3D(renderer, 'flag', { position3D, owner: 42 })` */
 export function drawSprite3D(renderer: Renderer, id: string, sprite: Sprite) {
   queue(renderer, { picture: id, sprite: { ...sprite } }, sprite)
 }
-
 export function drawScene(renderer: Renderer, scene: ResolvedScene, { fade }: { fade?: Record<string, number> } = {}) {
   if (scene.sortingLayers) renderer.shared(commands3D).sortingLayers = scene.sortingLayers
   for (const [index, item] of scene.objects.entries()) {

@@ -48,6 +48,11 @@ export const cameraState3D = sharedObject('cameraRig3D', {
   load: (saved, simulation) => open(simulation, saved as Rig),
   save: ({ state, save }) => (state.next || state.current ? (save() as Json) : undefined),
 })
+/** Request a 3D camera shot and return the id used to release it.
+ * @param simulation - Running game.
+ * @param request - Target, camera movement and transition settings.
+ * @example `useCamera3D(simulation, { target: guide })`
+ */
 export function useCamera3D(simulation: Simulation, request: CameraRequest3D): string {
   const error = conflicting(request)
   if (error) throw Error(error)
@@ -71,6 +76,12 @@ export function releaseCamera3D(simulation: Simulation, id: string, back?: Omit<
   shotStack(state).release(id, back)
   delete state.drives[id]
 }
+/** Resolve the active 3D shot and its transitions for the current tick.
+ * @param simulation - Running game.
+ * @param settings - Camera settings content id.
+ * @param query - Optional world queries for camera placement.
+ * @example `cameraRig3D(simulation, 'orbit')`
+ */
 export function cameraRig3D(simulation: Simulation, settings: string, query: WorldQuery3D | null = null): CameraRig {
   const { state: rig } = simulation.shared(cameraState3D)
   const tick = gameTick(simulation)

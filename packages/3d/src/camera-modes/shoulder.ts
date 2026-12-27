@@ -38,6 +38,10 @@ type Input = {
 }
 export type ShoulderCamera = ReturnType<typeof createShoulderCamera>
 
+/** Create the mutable state for a camera following a player's shoulder.
+ * @param settings - Camera settings with the starting pitch and arm length.
+ * @example `createShoulderCamera(cameraSettings)`
+ */
 export function createShoulderCamera({ shoulder }: typeof defaults = defaults) {
   return {
     tier: shoulder.restTier as SpringArm['tier'],
@@ -62,6 +66,12 @@ export function createShoulderCamera({ shoulder }: typeof defaults = defaults) {
   }
 }
 
+/** Turn a two-axis movement input into a horizontal world vector relative to the camera.
+ * @param push - Horizontal and vertical input.
+ * @param yaw - Camera heading in radians.
+ * @param into - Optional vector to reuse for the result.
+ * @example `moveDirection({ x, y }, camera.yaw)`
+ */
 export function moveDirection(push: Vector2D, yaw: number, into?: Vector3D): Vector3D {
   const { x, z } = forwardVector(yaw)
   const direction = into ?? { x: 0, y: 0, z: 0 }
@@ -147,6 +157,15 @@ function follow(camera: ShoulderCamera, target: CameraTarget, { shoulder }: type
   pivot.z += springToward(camera.leadZ, z * lead, rate, seconds).value
 }
 
+/** Advance the follow camera in place for one tick, accounting for walls and player movement.
+ * @param simulation - Game receiving camera events.
+ * @param camera - Mutable shoulder camera state.
+ * @param input - Target movement and look controls.
+ * @param query - World collision queries, or null for an unobstructed view.
+ * @param tick - Current gameplay tick.
+ * @param settings - Camera tuning returned by cameras3D.
+ * @example `updateShoulderCamera(simulation, camera, input, query, gameTick(simulation), cameraSettings)`
+ */
 export function updateShoulderCamera(
   simulation: Simulation,
   camera: ShoulderCamera,
@@ -174,6 +193,12 @@ export function updateShoulderCamera(
   updateWallFades3D(camera, fadeSweep(query, input, position3D, settings.shoulder))
 }
 
+/** Convert the current shoulder camera state into a shot for the renderer.
+ * @param camera - Updated shoulder camera state.
+ * @param settings - Camera tuning returned by cameras3D.
+ * @param motion - Motion reduction level for dip and field of view changes.
+ * @example `shoulderShot(camera, cameraSettings, motionLevel(renderer))`
+ */
 export function shoulderShot(camera: ShoulderCamera, settings = defaults, motion: 0 | 1 | 2 = 0): Shot {
   const target3D = { ...camera.pivot3D }
   const position3D = subtract3D(target3D, scale3D(forwardVector(camera.yaw, camera.pitch), camera.length))

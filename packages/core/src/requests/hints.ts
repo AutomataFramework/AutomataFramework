@@ -35,6 +35,11 @@ const hints = request<Hint>('hints', {
   },
 })
 
+/** Mark an available action near an object for this tick.
+ * @param simulation - Running game.
+ * @param one - Action label, position and optional progress.
+ * @example `hint(simulation, { label: 'collect', at: coin })`
+ */
 export function hint(simulation: Simulation, one: Hint): void {
   simulation.emit(hints, { ...one })
 }

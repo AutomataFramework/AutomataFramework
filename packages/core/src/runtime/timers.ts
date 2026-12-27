@@ -1,10 +1,15 @@
 import { gameTick } from '../numbers/timers.ts'
 import type { Simulation } from '../engine/types.ts'
 import { clamp } from '../numbers/numbers.ts'
-
-/** A timer that ends `ticks` from now: the tick it ends at. */
+/** Return the gameplay tick when a delay ends.
+ * @param simulation - Running game.
+ * @param ticks - Length of the delay in ticks.
+ * @example `timerAfter(simulation, 30)` */
 export const timerAfter = (simulation: Simulation, ticks: number): number => gameTick(simulation) + ticks
-/** True from the tick the timer ends at. */
+/** Check whether a gameplay deadline has passed or arrived.
+ * @param simulation - Running game.
+ * @param timer - Deadline returned by timerAfter.
+ * @example `timerDone(simulation, end)` */
 export const timerDone = (simulation: Simulation, timer: number): boolean => gameTick(simulation) >= timer
 /** Ticks until the timer ends, never under 0. */
 export const timerLeft = (simulation: Simulation, timer: number): number =>

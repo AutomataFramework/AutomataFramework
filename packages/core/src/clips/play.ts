@@ -17,6 +17,12 @@ function start(simulation: Simulation, entity: Entity, clip: string) {
   else entity.add(playingClip2D(playback))
 }
 
+/** Start a sprite clip from its first frame, replacing any active 2D animation.
+ * @param simulation - Running game.
+ * @param entity - Entity to animate.
+ * @param clip - Clip content id.
+ * @example `playClip2D(simulation, actor, 'walk')`
+ */
 export function playClip2D(simulation: Simulation, entity: Entity, clip: string): void {
   simulation.content(clip2D, clip)
   if (entity.get(animationPlayback)?.kind === 'animation2D') entity.remove(animationPlayback)

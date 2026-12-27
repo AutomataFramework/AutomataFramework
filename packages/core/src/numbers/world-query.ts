@@ -10,6 +10,7 @@ export type WorldHit3D = {
   ground: string
 }
 export type WorldAsk3D = { mask?: readonly string[]; skip?: readonly string[] }
+/** Spatial queries for ground, swept movement, sight lines and sensor areas in a 3D world. */
 export type WorldQuery3D = {
   /** Straight down from a place, at most `reach` far. */
   ground(position3D: Vector3D, reach: number, ask?: WorldAsk3D): WorldHit3D | null

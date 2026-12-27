@@ -3,11 +3,8 @@ import type { Renderer, QuadOptions } from '@automataframework/core'
 import { type Drawn2D, placeOf } from '../renderer/position.ts'
 import { nextSprite, started, spriteShader } from '../renderer/renderer.ts'
 import { filtered, upload, type Picture } from '../renderer/pictures.ts'
-
-/**
- * Makes `source` (a canvas, an image or a bitmap) the picture called `id`. Pictures stay sharp when made bigger.
- * @public Used by the browser tests, which reach it through the page.
- */
+/** Register a canvas, image or bitmap as `id`, keeping enlarged pixels sharp.
+ * @public Used by browser tests through the page. */
 export function addTexture(renderer: Renderer, id: string, source: CanvasImageSource): void {
   const { textures, cells, cards } = started(renderer)
   const texture = upload(cards.owner, id, source, 'nearest')
@@ -16,7 +13,6 @@ export function addTexture(renderer: Renderer, id: string, source: CanvasImageSo
   textures.set(id, texture)
   cells.delete(id)
 }
-
 /** Reads each picture a game lists in `automata.json` and keeps it under its id. */
 export async function loadTextures(
   renderer: Renderer,
@@ -27,7 +23,6 @@ export async function loadTextures(
     assets.map(async ({ id, path }) => addTexture(renderer, id, await createImageBitmap(await read(path)))),
   )
 }
-
 /** A magenta square stands in for a picture that is not there, so the mistake can be seen and the game goes on. */
 function stand(renderer: Renderer, id: string): Picture {
   const live = started(renderer)
@@ -45,7 +40,6 @@ function stand(renderer: Renderer, id: string): Picture {
   }
   return live.placeholder
 }
-
 /** Cell `n` of a row of square pictures, as wide as the row is high. Counting goes round. */
 function cell(renderer: Renderer, id: string, whole: Picture, n: number): Picture {
   const size = whole.height
@@ -59,14 +53,14 @@ function cell(renderer: Renderer, id: string, whole: Picture, n: number): Pictur
 }
 
 export type SpriteOptions2D = QuadOptions & { scale?: number; rotation?: number }
-
-/** Draw a picture at its pivot. With no pivot the top left sits at the point and the picture turns about its centre.
+/** Draw a picture at its pivot, or at its top left with rotation about its centre when no pivot is set.
  * @param renderer - Current frame renderer.
  * @param id - Picture in the manifest.
  * @param thing - Point or entity to draw at.
  * @param options - Pivot, order and shading overrides.
- * @example `drawSprite2D(renderer, 'coin', coin)`
- */
+ * @param x - Horizontal anchor for the numeric form.
+ * @param y - Vertical anchor for the numeric form.
+ * @example `drawSprite2D(renderer, 'coin', coin)` */
 export function drawSprite2D(renderer: Renderer, id: string, thing: Drawn2D, options?: SpriteOptions2D): void
 export function drawSprite2D(renderer: Renderer, id: string, x: number, y: number, options?: SpriteOptions2D): void
 export function drawSprite2D(

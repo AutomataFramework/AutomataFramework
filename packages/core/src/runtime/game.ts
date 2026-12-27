@@ -48,7 +48,6 @@ export type OpenStage = (
     timeUpdate(ms: number): void
   }
 >
-
 export const sampleTick = Symbol('sample tick')
 const planKey = Symbol('definition plan')
 const adapters = Symbol('game definitions')
@@ -61,10 +60,7 @@ export type Game<GameState> = {
   canAutosave?(state: State<GameState>): boolean
   /** The traits and relations the game's entities use. Saves, replays and hashes keep exactly these. */
   traits?: readonly NamedTrait[]
-  /**
-   * The game's state at the start: what it returns becomes `state.game`. `world` is the game's ECS world,
-   * empty, for a game that starts with entities in it.
-   */
+  /** Return the initial `state.game` and populate the empty entity world if needed. */
   init(start: Start, world: World, host: SimulationHost): GameState
   /** May change the state and return it. Runs in plain Node: no drawing, no clock, no `Math.random`. */
   update(state: State<GameState>, inputs: Inputs, simulation: Simulation<GameState>): State<GameState>
@@ -72,10 +68,8 @@ export type Game<GameState> = {
   command?(state: State<GameState>, command: Command, player: number, simulation: Simulation<GameState>): void
   readonly [sampleTick]?: (simulation: Simulation<GameState>) => void
   draw?(state: State<GameState>, tickProgress?: number): void
-  /**
-   * The game's systems, in groups the framework runs (`start`, then each tick `input`, `update` and `late`, and `draw`
-   * each frame). Make each entry with `set`. `update` above runs after the `update` group.
-   */
+  /** Use `set` for start, input, update, late and draw groups.
+   * The game's update runs after the update group. */
   systems?: Systems<GameState>
   /** The game's own version, 1 when not set. Raise it when what a save holds changes, with plan version steps. */
   version?: number
@@ -86,7 +80,6 @@ export type Game<GameState> = {
   /** Bring progress from a lost run into its checkpoint. Modify it in place or return the updated state. */
   retry?(checkpoint: State<GameState>, lost: State<GameState>): State<GameState> | void
 }
-
 // One getter for all states, because V8 keeps an object with a getter of its own as a slow dictionary.
 function readWorld(this: object) {
   return hostOf(this).world
@@ -97,7 +90,6 @@ export function attach<GameState>(state: Omit<State<GameState>, 'world'>, own: S
   Object.defineProperty(state, 'world', { get: readWorld, enumerable: false, configurable: true })
   return state as State<GameState>
 }
-
 /** Keep the synchronous game ports usable while the shell, rollback and plays move to plans. */
 export function gameFromPlan<GameState>(
   definition: GameDefinition<GameState>,
@@ -200,12 +192,8 @@ export function newState<GameState>(
   run.start(start)
   return state
 }
-
-/**
- * Tells a running game which content files changed (the ids from `takeReloaded`). It drops what was worked out from
- * the old files, triggers `Events.contentReloaded` and runs the game's `reload` group once, with no inputs.
- * The shell calls it between two steps, never inside one.
- */
+/** Between ticks, invalidate cached content for the ids from `takeReloaded`, trigger `Events.contentReloaded`
+ * and run the reload group once without input. */
 export function runReload<GameState>(
   source: Playable<GameState>,
   state: State<GameState>,
@@ -228,8 +216,10 @@ function end(simulation: Simulation, outcome: 'win' | 'lose') {
  * @example `win(simulation)`
  */
 export const win = (simulation: Simulation): void => end(simulation, 'win')
+/** End the run with a loss if the outcome is still open.
+ * @param simulation - Game to finish.
+ * @example `lose(simulation)` */
 export const lose = (simulation: Simulation): void => end(simulation, 'lose')
-
 type InputSource = Simulation | SimulationView
 /** Check whether a player holds an action on this tick.
  * @param simulation - Running game or read-only view.
@@ -238,17 +228,31 @@ type InputSource = Simulation | SimulationView
  * @example `isDown(simulation, 'right')`
  */
 export const isDown = (simulation: InputSource, action: string, player = 0) => simulation.input.isDown(action, player)
+/** Check whether a player pressed an action this tick, even if takePress already consumed it.
+ * @param simulation - Running game or view.
+ * @param action - Action id.
+ * @param player - Zero-based player number.
+ * @example `wasPressed(simulation, 'jump')` */
 export const wasPressed = (simulation: InputSource, action: string, player = 0) =>
   simulation.input.wasPressed(action, player)
+/** Count how many ticks a player has held an action.
+ * @param simulation - Running game or view.
+ * @param action - Action id.
+ * @param player - Zero-based player number.
+ * @example `heldTicks(simulation, 'jump')` */
 export const heldTicks = (simulation: InputSource, action: string, player = 0) =>
   simulation.input.heldTicks(action, player)
+/** Read the horizontal and vertical values of a two-axis action.
+ * @param simulation - Running game or view.
+ * @param action - Action id.
+ * @param player - Zero-based player number.
+ * @example `stick(simulation, 'move')` */
 export const stick = (simulation: InputSource, action: string, player = 0) => simulation.input.stick(action, player)
-
-/**
- * True once per press: on the tick it is asked, when the press went down this tick, or within the action's early time
- * (`early` on the player's input, in ticks) and no earlier call took it. A game asks it where it can act, so a jump
- * pressed a little before the player lands still happens when they land. `wasPressed` is unchanged by it.
- */
+/** Consume a press once, including one buffered within the action's early window.
+ * @param simulation - Running game.
+ * @param action - Action id.
+ * @param player - Zero-based player number.
+ * @example `takePress(simulation, 'jump')` */
 export function takePress(simulation: Simulation, action: string, player = 0): boolean {
   const { own } = runOf(simulation)
   const press = own.presses[player]?.[action]
@@ -264,7 +268,9 @@ const speeds = request<number>('slow motion', {
     items[0] = Math.min(items[0] ?? 1, speed)
   },
 })
-
+/** Ask the host to save a checkpoint after this tick.
+ * @param simulation - Game to save.
+ * @example `checkpoint(simulation)` */
 export function checkpoint(simulation: Simulation): void {
   simulation.emit(checkpoints, true)
 }
@@ -280,9 +286,7 @@ export function takeSlowMotion(simulation: Simulation | undefined): number {
 export function takeCheckpoint(simulation: Simulation | undefined): boolean {
   return !!simulation && takeEffects(simulation, checkpoints).length > 0
 }
-
 type Running<GameState> = { game: Game<GameState>; run: ReturnType<typeof runOf<GameState>> }
-
 // An old game may return a new state each tick. Loads also enter through step without calling newState.
 export function gameRun<GameState>(game: Game<GameState>, state: State<GameState>, own = hostOf(state)) {
   const running = (own as InsideHost).running as Running<GameState> | undefined
@@ -290,7 +294,6 @@ export function gameRun<GameState>(game: Game<GameState>, state: State<GameState
   running.run.state = state
   return running.run
 }
-
 /** Apart from `gameRun`, where these closures would cost an allocation on every tick. */
 function startRun<GameState>(game: Game<GameState>, state: State<GameState>, own: SimulationHost, start?: Start) {
   const fields = own as InsideHost
@@ -329,7 +332,6 @@ function startRun<GameState>(game: Game<GameState>, state: State<GameState>, own
   }
   return run
 }
-
 /** The run whose shared things a save of this host holds, if its game shares any. */
 export function sharingRun(own: SimulationHost) {
   const { stopShared, running } = own as InsideHost

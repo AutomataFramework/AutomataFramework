@@ -50,11 +50,8 @@ export function withRunCommands(inputs: Inputs, own: SimulationHost): Inputs {
 function compareGame<GameState>(game: Game<GameState>, state: State<GameState>, own: SimulationHost) {
   return beforeTick(own, state, (now) => gameRun(game, now as State<GameState>, own).savedGame())
 }
-
-/**
- * One fixed tick with `inputs` as the ones `isDown` reads: the `input` group, the `update` group, the game's `update`,
- * then the `late` group. The browser calls this 60 times a second. Nothing runs once the game has an outcome.
- */
+/** Run input, update, the game's update and late at 60 ticks per second until the game has an outcome.
+ * `isDown` reads this tick's inputs. */
 export function step<GameState>(simulation: Simulation<GameState>, inputs: Inputs): void
 export function step<GameState>(game: Playable<GameState>, state: State<GameState>, inputs: Inputs): State<GameState>
 export function step<GameState>(
@@ -116,11 +113,8 @@ export function step<GameState>(
 export function recordChanges(source: Simulation | SimulationHost, keep = 20, fold = false) {
   return record('plan' in source && 'state' in source ? runOf(source).own : source, keep, fold)
 }
-
-/**
- * One drawn frame of the game: its own `draw`, then the `draw` group, so a background the game clears to stays under
- * its things. Not in the hash. The inputs are the last tick's.
- */
+/** Draw the game before its draw group so the background stays underneath.
+ * Drawing reads the last tick's inputs and stays out of the hash. */
 export function drawFrame(
   simulation: Simulation,
   renderer: Renderer,

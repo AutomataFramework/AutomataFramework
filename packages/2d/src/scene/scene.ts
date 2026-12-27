@@ -119,5 +119,5 @@ export function sceneKind2D(options: Options = {}): ContentKind<Scene2D> {
     },
   })
 }
-
+/** The content key for reading a 2D scene and its named objects. */
 export const scene2D = sceneKind2D()

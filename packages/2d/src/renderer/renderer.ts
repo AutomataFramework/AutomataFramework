@@ -190,10 +190,9 @@ export const resolution = (renderer: Renderer): number => started(renderer).reso
 /** The game's size in its own pixels, from `automata.json`: the part always seen, whole on every screen. */
 export const screenSize = (renderer: Renderer): [number, number] => [started(renderer).width, started(renderer).height]
 
-/**
- * What the screen shows on the player's plane. Without a camera the part always seen is 0, 0 to `screenSize(renderer)`, and
- * where the screen has room `left` and `top` are under 0 and `right` and `bottom` past the size. For drawing only (a
- * background across all of it, a camera): a game's update never reads it, so a replay plays the same on every screen.
+/** Read the visible bounds on the player's plane, including extra space beyond the game's design size.
+ * @param renderer - Current frame renderer, for drawing only so replays stay independent of screen size.
+ * @example `view2D(renderer)`
  */
 export const view2D = (renderer: Renderer): View => {
   const live = started(renderer)
@@ -246,7 +245,11 @@ export function beginFrame(renderer: Renderer): void {
 /** The frame number text uses to know which of its pictures this frame still needs. */
 export const frameNumber = (renderer: Renderer): number => started(renderer).frame
 
-/** Paints the background and throws away everything drawn so far this frame. */
+/** Discard earlier draws in this frame and paint the background.
+ * @param renderer - Current frame renderer.
+ * @param color - Background colour.
+ * @example `clear2D(renderer, '#101820')`
+ */
 export function clear2D(renderer: Renderer, color = '#101820'): void {
   const live = started(renderer)
   live.background = paintOf(color, live.palette).tint
@@ -344,6 +347,12 @@ export const poolStats = (renderer: Renderer): { size: number; shown: number } =
   shown: started(renderer).used,
 })
 
+/** Draw on a named plane and restore the previous plane afterwards.
+ * @param renderer - Current frame renderer.
+ * @param plane - Layer name in the scene.
+ * @param draw - Drawing commands for this layer.
+ * @example `drawOnPlane2D(renderer, 'road', () => drawSprite2D(renderer, 'coin', coin))`
+ */
 export function drawOnPlane2D(renderer: Renderer, plane: string, draw: () => void): void {
   const live = started(renderer)
   const next = live.planes.layers.get(plane)

@@ -63,7 +63,11 @@ function change(state: SimulationState, edit: (tweens: TweenState) => void) {
   if (!tweens.tweens.length && !tweens.timelines.length) delete state.tweens
 }
 
-/** Moves one number to another over some ticks. `Events.tweenFinished` tells when it is there. */
+/** Animate one number over a given number of ticks and signal completion with Events.tweenFinished.
+ * @param simulation - Running game.
+ * @param tween - Target, endpoints, duration and easing.
+ * @example `startTween(simulation, { target: { game: ['yard', 'x'] }, from: 0, to: 10, ticks: 30, ease: 'linear' })`
+ */
 export function startTween(simulation: Simulation, tween: Omit<TweenItem, 'id' | 'start'>): string {
   const { state } = simulation
   const item = { ...copyOf(tween), id: newId('tween', state), start: gameTick(state) }
@@ -76,7 +80,11 @@ export function startTween(simulation: Simulation, tween: Omit<TweenItem, 'id' |
   return item.id
 }
 
-/** Plays several tweens by one clock. Each marker fires `Events.timelineMarker` on its tick. */
+/** Run tweens on a shared clock and fire Events.timelineMarker at each marker.
+ * @param simulation - Running game.
+ * @param timeline - Tracks and timed markers.
+ * @example `startTimeline(simulation, { tracks: [], markers: [] })`
+ */
 export function startTimeline(simulation: Simulation, timeline: Omit<TimelineItem, 'id' | 'start'>): string {
   const { state } = simulation
   const item = { ...copyOf(timeline), id: newId('timeline', state), start: gameTick(state) }

@@ -24,15 +24,34 @@ export function loaded(world: World, id: string) {
     )
   return figure
 }
+/** Set a figure's root transform before posing it.
+ * @param entity - Entity with the pose trait.
+ * @param placement - Position and optional rotation and scale.
+ * @example `placeFigure(guide, { position3D })`
+ */
 export function placeFigure(entity: Entity, { position3D, rotation3D, scale3D }: FigurePlacement) {
   entity.get(pose)!.root = Array.from(compose(position3D, rotation3D, scale3D))
 }
+/** Create an entity with the rig, pose and clip layers of a loaded figure.
+ * @param world - Entity world for the new figure.
+ * @param figure - Loaded figure id.
+ * @param placement - Initial transform.
+ * @example `spawnFigure(simulation.entities, 'guide')`
+ */
 export function spawnFigure(world: World, figure: string, placement?: FigurePlacement) {
   const joints = loaded(world, figure).rig.joints.map((joint) => joint.name)
   const entity = world.spawn(rigComponent({ figure, joints }), pose, clipComponent)
   if (placement) placeFigure(entity, placement)
   return entity
 }
+/** Start an animation clip on one layer of a figure.
+ * @param world - Entity world containing the figure.
+ * @param entity - Figure to animate.
+ * @param clip - Clip name in the figure.
+ * @param options - Playback speed, weight and other layer overrides.
+ * @param layer - Existing layer index or the next free index, starting at zero.
+ * @example `playClip3D(simulation.entities, guide, 'wave')`
+ */
 export function playClip3D(
   world: World,
   entity: Entity,
@@ -54,6 +73,11 @@ export type FigureTick = {
   poses: Map<Entity, PreparedPose>
 }
 
+/** Advance each figure's clips and recompute its joint matrices.
+ * @param world - Entity world containing the figures.
+ * @param more - Optional function returning extra pose layers per figure.
+ * @example `stepFigures(simulation.entities, () => [strideLayer(walked)])`
+ */
 export function stepFigures(world: World, more?: (entity: Entity, figure: Figure) => readonly PoseLayer[]) {
   const tick = hostOf(world).parts.get(figureTick) as FigureTick | undefined
   for (const entity of world.query(rigComponent, pose, clipComponent)) {

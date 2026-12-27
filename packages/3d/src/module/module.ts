@@ -61,6 +61,7 @@ export type ModuleOptions3D<Source extends ShaderModule = ShaderModule> = {
 }
 export type Render = Stage3D
 type Opened = Surface & { scene?: ResolvedScene }
+/** The renderer key for accessing the 3D stage and its active look. */
 export const render: RendererKey<Render> = rendererShared<Render>('render3D', {
   create: () => ({}) as Render,
   shutdown: (stage) => (stage as Partial<Opened>).shutdown?.(),

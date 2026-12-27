@@ -495,7 +495,11 @@ export function stopSimulation(simulation: Simulation): void {
 export function swapContent(simulation: Simulation, next: ContentSet): readonly string[] {
   return runOf(simulation).swap(next)
 }
-/** The items emitted since the last take. A system in `onPrepare` passes its view. */
+/** Read and remove the requests emitted since the previous read.
+ * @param simulation - Running game or its view during frame preparation.
+ * @param key - Effect queue to drain.
+ * @example `takeEffects(view, switchLook)`
+ */
 export function takeEffects<Item>(simulation: Simulation | SimulationView, key: EffectKey<Item>): Item[] {
   return runOf(simulation as Simulation).take(key)
 }

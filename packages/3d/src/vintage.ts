@@ -14,6 +14,10 @@ import type { BuiltScene } from './scene.ts'
 import type { adapter3D } from './vintage/settings/adapter.ts'
 type Options = NonNullable<Parameters<typeof adapter3D>[0]>
 export type VintageControls = { update(changes: Options): void }
+/** Create the vintage 3D look with its own materials and lighting.
+ * @param options - Rendering settings, optional built scene and callback for live controls.
+ * @example `vintageLook()`
+ */
 export function vintageLook(
   options: Options & { scene?: BuiltScene; ready?(controls: VintageControls): void } = {},
 ): LookDefinition {

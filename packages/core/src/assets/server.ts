@@ -31,6 +31,7 @@ export type LoaderContext = { load<Value>(id: string): Promise<Value>; readonly 
 export type LoadedGroup<Group> = {
   readonly [Key in keyof Group]: Group[Key] extends Handle<infer Value> ? Value : never
 }
+/** Loads game assets, tracks progress and gives callers handles to the loaded values. */
 export type AssetServer = {
   add(loader: Loader): void
   load<Value>(id: string): Handle<Value>

@@ -74,7 +74,6 @@ export type Observer<Payload> = {
   readonly event: EventKey<Payload>
   run(simulation: Simulation, payload: Payload, target: Entity | undefined): void
 }
-
 /** An entity, or a name: `player`, a path such as `yard.guard`, a `subjectName`, or a thing of a scene file. */
 export type Subject = Entity | string
 export type FoundSubject = {
@@ -142,6 +141,7 @@ type Reading = {
   content<Value>(kind: ContentKind<Value>, id: string): DeepReadonly<Value>
   query<Terms extends QueryParameter[]>(...terms: Terms): QueryResult<Terms>
 }
+/** The running game that systems can update, including its state, entities, input and events. */
 export type Simulation<GameState = unknown> = Reading & {
   readonly state: SimulationState<GameState>
   readonly game: GameState
@@ -156,11 +156,13 @@ export type Simulation<GameState = unknown> = Reading & {
   destroy(): void
   [Symbol.dispose](): void
 }
+/** The read-only view of a run that drawing systems use to prepare a frame. */
 export type SimulationView<GameState = unknown> = Reading & {
   readonly state: DeepReadonly<SimulationState<GameState>>
   readonly game: DeepReadonly<GameState>
   shared<Value>(key: SharedKey<Value>): Viewed<Value>
 }
+/** The drawing context for a frame, including shared rendering resources and tick interpolation. */
 export type Renderer = RendererOptions & {
   readonly plan: EnginePlan
   readonly tickProgress: number
@@ -208,6 +210,7 @@ export type MonitorChannel = {
   type: 'graph' | 'table'
   unit?: import('../fields/field.ts').FieldUnit
 }
+/** A reusable part of a game that registers systems and resources and can open a renderer. */
 export type Module = {
   readonly monitors?: readonly MonitorChannel[]
   readonly extensionPackage?: string

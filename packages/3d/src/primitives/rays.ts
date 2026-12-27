@@ -4,9 +4,19 @@ export type Ray = { readonly origin3D: Vector3D; readonly direction3D: Vector3D 
 export type RayCollision = { distance: number; position3D: Vector3D; normal3D: Vector3D } | null
 export type BoundingBox = { readonly low3D: Vector3D; readonly high3D: Vector3D }
 const axes = ['x', 'y', 'z'] as const
+/** Check whether two axis-aligned boxes overlap or share a boundary.
+ * @param first - Bounds of the first object.
+ * @param second - Bounds of the second object.
+ * @example `boxesTouch(playerBox, wallBox)`
+ */
 export function boxesTouch(first: BoundingBox, second: BoundingBox) {
   return axes.every((axis) => first.high3D[axis] >= second.low3D[axis] && second.high3D[axis] >= first.low3D[axis])
 }
+/** Find the first box face ahead of a ray, or return null on a miss.
+ * @param ray - Origin and direction to test.
+ * @param box - Axis-aligned bounds.
+ * @example `rayBox(ray, box)`
+ */
 export function rayBox(ray: Ray, box: BoundingBox): RayCollision {
   const direction = normalize3D(ray.direction3D)
   let near = -Infinity,
@@ -41,6 +51,12 @@ export function rayBox(ray: Ray, box: BoundingBox): RayCollision {
     normal3D: near >= 0 ? enter : leave,
   }
 }
+/** Find the nearest forward intersection with a sphere, or return null on a miss.
+ * @param ray - Origin and direction to test.
+ * @param centre - Centre of the sphere.
+ * @param radius - Distance to the surface.
+ * @example `raySphere(ray, centre, 1)`
+ */
 export function raySphere(ray: Ray, centre: Vector3D, radius: number): RayCollision {
   const direction = normalize3D(ray.direction3D)
   if (!dot(direction, direction)) return null
@@ -52,6 +68,13 @@ export function raySphere(ray: Ray, centre: Vector3D, radius: number): RayCollis
   const position3D = add3D(ray.origin3D, scale3D(direction, distance))
   return { distance, position3D, normal3D: normalize3D(subtract3D(position3D, centre)) }
 }
+/** Intersect a ray with either side of a triangle, returning null on a miss.
+ * @param ray - Origin and direction to test.
+ * @param first - First vertex.
+ * @param second - Second vertex.
+ * @param third - Third vertex, completing the winding that determines the normal.
+ * @example `rayTriangle(ray, first, second, third)`
+ */
 export function rayTriangle(ray: Ray, first: Vector3D, second: Vector3D, third: Vector3D): RayCollision {
   const direction = normalize3D(ray.direction3D)
   const across = subtract3D(second, first),
@@ -71,6 +94,11 @@ export function rayTriangle(ray: Ray, first: Vector3D, second: Vector3D, third: 
     normal3D: normalize3D(cross(across, up)),
   }
 }
+/** Find the closest triangle hit in a mesh, or return null on a miss.
+ * @param ray - Origin and direction to test.
+ * @param mesh - Vertex positions in xyz triples and triangle indices.
+ * @example `rayMesh(ray, createMeshBox())`
+ */
 export function rayMesh(ray: Ray, { positions, indices }: TriangleMesh): RayCollision {
   function vertex(index: number) {
     const start = indices[index]! * 3

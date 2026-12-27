@@ -1,4 +1,9 @@
-/** `value` kept between `least` and `most` (0 and 1 when not given). */
+/** Keep a number within an inclusive range.
+ * @param value - Number to limit.
+ * @param least - Lower bound, defaulting to zero.
+ * @param most - Upper bound, defaulting to one.
+ * @example `clamp(player.x, 0, 320)`
+ */
 export function clamp(value: number, least = 0, most = 1): number {
   if (value < least) return least
   return value > most ? most : value

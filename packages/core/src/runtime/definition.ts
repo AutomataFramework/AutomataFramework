@@ -13,7 +13,11 @@ import type { ScheduleName } from '../schedule/compile.ts'
 import { updateScenes } from '../scenes/scenes.ts'
 import { runOf } from '../simulation/run.ts'
 import type { State } from '../world/types.ts'
-
+/** Schedule systems together under a name that other groups can reference.
+ * @param name - Group name.
+ * @param systems - Systems to run together.
+ * @param options - Ordering and execution rules.
+ * @example `group('combat', [applyHits], { after: ['movement'] })` */
 export function group<System>(
   name: string,
   systems: readonly System[],

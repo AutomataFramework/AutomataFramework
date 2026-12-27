@@ -10,7 +10,10 @@ export const secondsFromTicks = (ticks: number): number => ticks / ticksPerSecon
 export type Pace = { frozenTicks: number; frozenUntil?: number }
 export type Ticking = { readonly tick: number; readonly pace?: Readonly<Pace> }
 
-/** Gameplay deadlines stand still while input and network ticks advance. */
+/** Read the gameplay tick, excluding ticks spent frozen.
+ * @param source - Tick state or the game that owns it.
+ * @example `gameTick(simulation)`
+ */
 export function gameTick(source: Ticking | { readonly state: Ticking }): number {
   const state = 'state' in source ? source.state : source
   return state.tick - (state.pace?.frozenTicks ?? 0)

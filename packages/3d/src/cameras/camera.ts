@@ -114,6 +114,11 @@ export function matricesForShot(
   }
   return { toView, toPicture: multiply(lens, toView), projection: mode }
 }
+/** Build the view and projection transforms for a camera.
+ * @param camera - Camera pose, lens and clipping distances.
+ * @param shown - Visible screen bounds.
+ * @example `cameraMatrices(camera, screen)`
+ */
 export function cameraMatrices(camera: CameraView, shown: View): CameraMatrices {
   const width = shown.right - shown.left,
     height = shown.bottom - shown.top
@@ -122,6 +127,12 @@ export function cameraMatrices(camera: CameraView, shown: View): CameraMatrices 
 export function projection(shot: Shot, size: readonly [number, number], view: View, signed = false) {
   return matricesForShot(shot, size, view, signed).toPicture
 }
+/** Cast a world-space ray through a point on the screen.
+ * @param camera - Camera pose, lens and clipping distances.
+ * @param shown - Visible screen bounds.
+ * @param pointer - Point in those screen coordinates.
+ * @example `cameraRay(camera, screen, pointer)`
+ */
 export function cameraRay(camera: CameraView, shown: View, pointer: Vector2D) {
   const { right, up, back } = cameraAxes(camera)
   const { position3D, projection: mode, near } = camera
@@ -136,6 +147,12 @@ export function cameraRay(camera: CameraView, shown: View, pointer: Vector2D) {
   return { origin3D: { ...position3D }, direction3D: normalize3D(subtract3D(offset, back)) }
 }
 export type Projected = { x: number; y: number; visible: boolean }
+/** Map a world point to screen coordinates and report whether it lies inside the view.
+ * @param matrix - Camera matrices or combined projection matrix.
+ * @param view - Screen bounds.
+ * @param point - World position.
+ * @example `project(cameraMatrices(camera, screen), screen, position3D)`
+ */
 export function project(matrix: CameraMatrices | Matrix4, view: View, point: Vector3D): Projected {
   const { x, y, visible } = picture(matrix instanceof Float32Array ? matrix : matrix.toPicture, view, point)
   return { x, y, visible }

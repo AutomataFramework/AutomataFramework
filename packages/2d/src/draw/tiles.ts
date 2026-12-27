@@ -83,7 +83,10 @@ function baked(renderer: Renderer, key: string, { sheet, cells, size }: Source) 
   blocks.set(key, { sheet, cells, picture, frame })
   return picture
 }
-
+/** Draw the tile layers of a map on their assigned planes.
+ * @param renderer - Current frame renderer.
+ * @param tilemap - Tilemap content id.
+ * @example `drawTilemap2D(renderer, 'field')` */
 export function drawTilemap2D(renderer: Renderer, tilemap: string): void {
   const { content, textures } = started(renderer)
   if (!content) throw Error('Draw a tilemap during a frame.')

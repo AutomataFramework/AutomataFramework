@@ -27,6 +27,7 @@ pnpm lint && pnpm knip && pnpm typecheck && pnpm test && bun scripts/check-line-
 Follow the [module policy](docs/architecture.md#module-policy). Keep one domain together, import through
 public entries, and test the result through a game. Add a [feature row](docs/superpowers/features.md)
 and a [migration note](CHANGELOG.md) for a public change. After building, run `node scripts/api-docs.ts`.
+Run `node scripts/audit-tsdoc.ts --beginner` to check the README, cheatsheet and both starters.
 Use `node scripts/audit-tsdoc.ts` to list missing summaries, parameter descriptions and starter examples by public entry.
 
 - **Kind**. Define the file schema and references with `kind`, register it in `kinds` and list a sample file in the manifest. Check a valid file and a broken reference with `automata check`.

@@ -40,7 +40,6 @@ export type GameDefinition<GameState = unknown> = {
   plus?(simulation: SimulationView<GameState>): unknown
   retry?(checkpoint: GameState, lost: DeepReadonly<GameState>): void
 }
-
 /** Describe one game and infer its saved state from the shared keys and start function.
  * @param definition - Modules, data and rules for each run.
  * @example `defineGame({ modules: [module2D()], shared: [yard] })`

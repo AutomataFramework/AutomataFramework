@@ -1,7 +1,10 @@
 type Seeded = { seed: number }
 type Rolling = { readonly state: Seeded }
 
-/** A seeded number from 0 up to (not including) 1. The seed lives in the state, so a saved game keeps its dice. */
+/** Draw a number from zero up to but excluding one from the run's saved random sequence.
+ * @param simulation - Game whose random state advances.
+ * @example `random(simulation)`
+ */
 export function random(simulation: Rolling): number {
   return draw(simulation.state)
 }

@@ -60,9 +60,11 @@ function assertFadeSeconds(seconds: number | undefined) {
     throw new RangeError('Use a finite, nonnegative fade duration.')
 }
 
-/**
- * Asks for music by name. A call can override the state's or file's fade (default 1.5 s). Asking for the
- * track that already plays does nothing, so ask every step, from the state: after a load the right track plays.
+/** Request a track without restarting it if it is already playing.
+ * @param simulation - Running game.
+ * @param id - Music id.
+ * @param options - Fade, layers, tempo and transition settings.
+ * @example `playMusic(simulation, 'theme')`
  */
 export function playMusic(simulation: Simulation, id: string, options: TrackOptions = {}): void {
   assertFadeSeconds(options.fadeSeconds)

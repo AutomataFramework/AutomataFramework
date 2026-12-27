@@ -28,7 +28,12 @@ function nameTrait(entry: Named, requires: readonly NamedTrait[] = []) {
     Object.defineProperty(entry.trait, descriptor, { value: entry })
 }
 
-/** Names are unique within an engine plan. Independent games may choose different fields for the same name. */
+/** Define a named set of fields that entities can share and saves can restore.
+ * @param name - Unique trait name in this game.
+ * @param schema - Default fields or a factory for them.
+ * @param options - Other traits required on the same entity.
+ * @example `trait('enemy', { health: 3 })`
+ */
 export function trait<TraitSchema extends Schema>(
   name: string,
   schema?: TraitSchema,
@@ -39,7 +44,11 @@ export function trait<TraitSchema extends Schema>(
   return made as TraitDefinition<TraitSchema>
 }
 
-/** A named Koota relation between entities, such as `relation('childOf')`. A snapshot writes its targets by number. */
+/** Define a named link between entities whose targets survive saves.
+ * @param name - Unique relation name in this game.
+ * @param options - Set exclusive to allow only one target.
+ * @example `relation('follows')`
+ */
 export function relation(name: string, options: { exclusive?: boolean } = {}): RelationDefinition {
   const made = kootaRelation(options.exclusive === true ? { exclusive: true } : {}) as unknown as Relation<Trait>
   const inner = (made as unknown as Record<symbol, { trait: Trait } | undefined>)[$internal]
@@ -103,7 +112,10 @@ export function checkGiven(items: readonly ConfigurableTrait[], table: TraitTabl
   }
 }
 
-/** Where a thing is, in the game's own pixels. Every 2D game's `position2D` is this one, so saves restore it by name. */
+/** Give an entity a saved position in game pixels.
+ * @param params - Initial x and y coordinates.
+ * @example `position2D({ x: 10, y: 12 })`
+ */
 export const position2D = trait('position2D', { x: 0, y: 0 })
 
 /** A name for an entity that code makes: `simulation.spawn(enemy(), subjectName({ name: 'east-guard' }))`. */

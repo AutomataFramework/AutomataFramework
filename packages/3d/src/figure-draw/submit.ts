@@ -64,6 +64,13 @@ function anonymousPose(renderer: Renderer, figure: string, restore: () => void) 
   console.warn('Give drawFigure(renderer, "' + figure + '", pose, { owner }) a different owner for each copy.')
 }
 
+/** Draw a loaded figure in its current pose.
+ * @param renderer - Current frame renderer.
+ * @param figure - Figure id in the manifest.
+ * @param source - Posed entity or pose data.
+ * @param options - Material and visibility overrides, with a stable owner for each copy.
+ * @example `drawFigure(renderer, 'guide', guide, { owner: 42 })`
+ */
 export function drawFigure(renderer: Renderer, figure: string, source: FigurePose, options: FigureOptions = {}) {
   const pose = readPose(source)
   if (!pose) throw Error('Give the figure a pose3D before drawing.')

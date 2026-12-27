@@ -41,7 +41,12 @@ export function normalize2D(vector: Vector2D, into?: Vector2D): Vector2D {
   return length === 0 ? put(0, 0, into) : put(vector.x / length, vector.y / length, into)
 }
 
-/** `vector`, shortened to `most` when it is longer. */
+/** Shorten a vector only when it exceeds the given length.
+ * @param vector - Movement or direction to limit.
+ * @param most - Maximum length.
+ * @param into - Optional vector to reuse for the result.
+ * @example `clampLength2D({ x, y }, 1)`
+ */
 export function clampLength2D(vector: Vector2D, most: number, into?: Vector2D): Vector2D {
   const length = length2D(vector)
   return length > most ? scale2D(vector, most / length, into) : put(vector.x, vector.y, into)

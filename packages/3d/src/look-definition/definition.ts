@@ -102,6 +102,11 @@ export function defineLook3D(
   })
   return look
 }
+/** Create a simple 3D look with plain lighting.
+ * @param name - Name used to select this look.
+ * @param observe - Optional observer for the look.
+ * @example `plainLook()`
+ */
 export function plainLook(name = 'plain', observe?: LookState['observe']): LookDefinition {
   const start = { ...lookPresets.vintage, lighting: 'plain', gridLines: 0 }
   return defineLook3D(name, start, undefined, async (_, scene) => {

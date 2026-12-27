@@ -29,6 +29,12 @@ function savedKey<Name extends string>(name: Name, kind: 'atom' | 'map' | 'neste
   return Object.freeze({ name, scope: 'saved' as const, [recipe]: { kind, initial: structuredClone(starting) } })
 }
 
+/** Create a saved store whose value is replaced as a whole.
+ * @param name - Unique key in the saved game.
+ * @param starting - Initial plain data copied for each run.
+ * @param _notPlainData - Leave this empty. TypeScript rejects non-plain data here.
+ * @example `sharedAtom('lives', 3)`
+ */
 export function sharedAtom<const Name extends string, Value>(
   name: Name,
   starting: Value,
@@ -37,6 +43,11 @@ export function sharedAtom<const Name extends string, Value>(
   return savedKey(name, 'atom', starting)
 }
 
+/** Create a saved store whose top-level fields can change independently.
+ * @param name - Unique key in the saved game.
+ * @param starting - Initial fields copied for each run.
+ * @example `sharedMap('previous', { x: 0, y: 0, z: 0 })`
+ */
 export function sharedMap<const Name extends string, Value extends object>(
   name: Name,
   starting: Value & PlainData<Value>,

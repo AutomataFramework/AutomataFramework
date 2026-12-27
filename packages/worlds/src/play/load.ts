@@ -9,6 +9,11 @@ import {
 } from '@automataframework/core'
 import { readBuiltWorld } from './read.ts'
 
+/** Load a world with its built geometry and lighting.
+ * @param assets - Game asset server.
+ * @param id - Environment id.
+ * @example `loadEnvironment(assets, 'garden')`
+ */
 export function loadEnvironment(assets: AssetServer, id: string) {
   return loadAssetBundle(assets, id, async (read) => {
     const { built, light, files, root } = await builtScene(read, id, ['world.json', 'colliders.json'])

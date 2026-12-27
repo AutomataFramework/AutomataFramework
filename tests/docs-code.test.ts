@@ -2,7 +2,13 @@ import { test, expect } from 'bun:test'
 import { spawnSync } from 'node:child_process'
 import { globSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { typescriptBlocks } from '../scripts/typescript-blocks.ts'
 import { context } from './docs-context.ts'
+
+test('both TypeScript fence labels include code and skip other languages', () => {
+  const page = ['ts', 'js', 'typescript'].map((label) => '```' + label + '\n' + label + '\n```').join('\n')
+  expect(typescriptBlocks(page)).toEqual(['ts\n', 'typescript\n'])
+})
 
 test('TypeScript examples compile against the public declarations', () => {
   const folder = mkdtempSync(resolve('node_modules/docs-'))
@@ -29,7 +35,7 @@ test('TypeScript examples compile against the public declarations', () => {
         .replace('/README.md', '')
         .replaceAll('/', '_')
       let index = 0
-      for (const [, code] of readFileSync(file, 'utf8').matchAll(/^`{3}ts\b[^\n]*\n([\s\S]*?)^`{3}/gm)) {
+      for (const code of typescriptBlocks(readFileSync(file, 'utf8'))) {
         const name = label + '-' + ++index
         writeFileSync(
           join(folder, name + '.ts'),

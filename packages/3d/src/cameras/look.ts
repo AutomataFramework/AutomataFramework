@@ -2,6 +2,12 @@ import { type Simulation, stick as readStick, type Vector2D } from '@automatafra
 import type { CameraSettings } from '../camera-content/settings.ts'
 
 export type LookInput = { stick: Vector2D; drag: Vector2D; mouse: Vector2D }
+/** Read stick, drag and mouse input for turning the camera.
+ * @param simulation - Running game.
+ * @param names - Overrides for the three action names.
+ * @param player - Zero-based player number.
+ * @example `readLook(simulation)`
+ */
 export function readLook(
   simulation: Simulation,
   names: Partial<Record<keyof LookInput, string>> = {},

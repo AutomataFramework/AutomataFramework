@@ -20,6 +20,10 @@ export type ClipLayer = {
 }
 export type LocalPose = { positions: number[]; rotations: number[]; scales: number[] }
 export type PoseLayer = (local: LocalPose, rig: Rig, root: Matrix4) => void
+/** Store the root transform and joint matrices of a posed figure.
+ * @param params - Initial pose fields when constructing the trait.
+ * @example `simulation.query(pose)`
+ */
 export const pose = trait('pose3D', () => ({
   root: Array.from(compose({ x: 0, y: 0, z: 0 })),
   matrices: [] as number[],
@@ -101,6 +105,10 @@ export function jointWorld(rig: Rig, matrices: readonly number[], joint: string,
   return multiply(into, rig.joints[index]!.bind, into)
 }
 
+/** Create a pose layer that swings arms and legs as a figure walks.
+ * @param cycles - Number of strides travelled, including the fraction of the current stride.
+ * @example `strideLayer(walked / strideLength)`
+ */
 export function strideLayer(cycles: number): PoseLayer {
   return ({ rotations }, { joints }) => {
     const phase = cycles * 6.283185307179586

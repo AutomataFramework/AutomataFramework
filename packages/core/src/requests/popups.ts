@@ -21,12 +21,22 @@ const popups = request<Popup>('popups', {
   },
 })
 
-/** Queue a message once per player between reads. Omit the player to address everyone. */
+/** Queue a message once per player between reads.
+ * @param simulation - Running game.
+ * @param word - Message key.
+ * @param options - Player number, omitted to address everyone.
+ * @example `popup(simulation, 'score')`
+ */
 export function popup(simulation: Simulation, word: string, { player }: { player?: number } = {}): void {
   simulation.emit(popups, player === undefined ? { word } : { word, player })
 }
 
-/** Combine repeated notices between reads without merging them with plain pop-ups. */
+/** Combine repeated notices between reads while keeping them separate from plain pop-ups.
+ * @param simulation - Running game.
+ * @param word - Message key.
+ * @param options - Icon, count, text substitutions and optional player number.
+ * @example `notice(simulation, 'found')`
+ */
 export function notice(
   simulation: Simulation,
   word: string,

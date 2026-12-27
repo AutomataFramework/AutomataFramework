@@ -100,6 +100,7 @@ function create() {
   }
   return state
 }
+/** The renderer key for finding what lies under a point on the canvas. */
 export const picking: RendererKey<Picking> = /* @__PURE__ */ rendererShared('picking', {
   create,
   shutdown: (value) => value.reset(),

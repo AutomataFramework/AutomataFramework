@@ -9,7 +9,6 @@ type RendererFactory<Value> = Factory<Renderer, Value> & {
   /** A run is over and another may start. Forget what it showed and keep what is loaded. */
   shutdown?(value: Value): void
 }
-
 /** Give each run its own copy of a named object.
  * @param name - Unique key in the saved game.
  * @param starting - Plain data to clone at the start of a run.
@@ -51,10 +50,18 @@ export function methodsOf(key: RendererKey<unknown>): RendererFactory<unknown>
 export function methodsOf(key: object) {
   return (key as { [definition]: unknown })[definition]
 }
-
+/** Define a queue of requests that the simulation emits for a consumer to read.
+ * @param name - Effect name.
+ * @param options - Keep every request or just the latest.
+ * @example `effect<true>('switch look')`
+ */
 export function effect<Item>(name: string, options: { keep?: 'every' | 'latest' } = {}): EffectKey<Item> {
   return Object.freeze({ name, keep: options.keep ?? 'every' })
 }
+/** Define a typed event that a simulation can trigger and observers can handle.
+ * @param name - Event name.
+ * @example `event<number>('scored')`
+ */
 export function event<Payload>(name: string): EventKey<Payload> {
   return Object.freeze({ name })
 }

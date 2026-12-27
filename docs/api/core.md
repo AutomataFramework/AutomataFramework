@@ -4769,7 +4769,7 @@ export declare function quads(owner: RenderOwner, scene: Scene): { prepare(pool:
 ### `radialVisibility`
 
 ```typescript
-export declare function radialVisibility(map: TextureNode, offset: Node<'vec2'>, radius: Node<'float'>, row: Node<'float'>, width: Node<'float'>): import("three/webgpu").VarNode<"float", import("three/webgpu").ConstNode<"float", number>>;
+export declare function radialVisibility(map: TextureNode, offset: Node<'vec2'>, radius: Node<'float'>, row: Node<'float'>, width: Node<'float'>): Node<'float'>;
 ```
 
 ### `screenPass`

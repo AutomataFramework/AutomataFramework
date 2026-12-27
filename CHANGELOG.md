@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### RL-2a - Radial shadows and point lights
+
+- Use `radialShadowShader2D` to record the nearest occluder in each direction and `lightShader2D` to apply point lights and crisp shadows to an opaque lit plane.
+- Use `radialVisibility` from the core renderer to read the shadow map. It returns a float node with 1 for light and 0 for shadow.
+
+<!-- Public API: ff766350deff4c251efe2a2642baad03077252efbaded2f827c5ced8c67039e9 -->
+
 ### RL-1 - Opt-in 2D light data
 
 - Add `lightModule2D()` from `@automataframework/2d/light` alongside `module2D()` to load scenes with `light2D`, `groundShadow2D` and `tilemapOccluder2D`.

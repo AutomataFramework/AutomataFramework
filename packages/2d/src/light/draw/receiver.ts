@@ -1,3 +1,4 @@
+import { clamp } from '@automataframework/core'
 import type { GpuTexture } from '@automataframework/core/render'
 import { gameArea } from '../../camera/projection.ts'
 import type { started } from '../../renderer/renderer.ts'
@@ -11,7 +12,7 @@ export function receiver(stage: Stage) {
   let pixels = new Uint8Array(0)
   function opaque(atlas: GpuTexture) {
     if (!opacity.has(atlas)) {
-      const data = (atlas.texture.image as { data?: Uint8Array }).data
+      const data = (atlas.texture.image as { data?: Uint8Array } | undefined)?.data
       opacity.set(atlas, !!data && data.every((value, index) => index % 4 !== 3 || value === 255))
     }
     return opacity.get(atlas)
@@ -29,8 +30,8 @@ export function receiver(stage: Stage) {
     pixels.fill(0)
     let full = false
     const { width, height } = grid
-    const column = (x: number) => Math.max(0, Math.min(width, Math.ceil(((x - area.left) * width) / area.width - 0.5)))
-    const row = (y: number) => Math.max(0, Math.min(height, Math.ceil(((y - area.top) * height) / area.height - 0.5)))
+    const column = (x: number) => clamp(Math.ceil(((x - area.left) * width) / area.width - 0.5), 0, width)
+    const row = (y: number) => clamp(Math.ceil(((y - area.top) * height) / area.height - 0.5), 0, height)
     for (let index = 0; index < used; index++) {
       const card = pool[index]!
       if (card.layer !== layer || card.effect || (card.options?.shading ?? stage.shading) !== 'lit') return false

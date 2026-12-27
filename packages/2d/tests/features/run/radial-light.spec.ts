@@ -69,19 +69,35 @@ for (const api of ['webgpu', 'webgl2'] as const) {
     const errors = await openRenderPage(page, new URL('../../lib/torch-cellar.ts', import.meta.url))
     const result = await run<typeof import('../../lib/torch-cellar.ts'), 'cellarFrame'>(page, 'cellarFrame', api)
     expect(errors).toEqual([])
-    expect(result.report).toMatchObject({ lights: 2, shadowLights: 1 })
+    expect(result.backend).toBe(api)
+    expect(result.report).toMatchObject({ quality: 'medium', lights: 2, shadowLights: 1 })
+    expect(result.report.lowered).toEqual([{ setting: 'torch', reason: 'shadowMapWidth' }])
     expect(result.report.segments).toBeGreaterThan(0)
     expect(result.centre).toBe(255)
     expect(result.shadow!).toBeLessThan(result.floor!)
+    async function resize(width: number, height: number) {
+      await page.setViewportSize({ width, height })
+      await expect.poll(() => page.evaluate(() => window.visualViewport?.scale)).toBe(1)
+      const frameWidth = Math.min(width, 640)
+      const frameHeight = (frameWidth * 360) / 640
+      await expect
+        .poll(() => page.locator('canvas').boundingBox())
+        .toEqual({
+          x: (width - frameWidth) / 2,
+          y: (height - frameHeight) / 2,
+          width: frameWidth,
+          height: frameHeight,
+        })
+    }
     for (const [width, height] of [
       [640, 360],
-      [375, 667],
-      [667, 375],
+      [390, 844],
+      [844, 390],
       [768, 1024],
       [1024, 768],
     ] as const) {
       // oxlint-disable-next-line no-await-in-loop -- resize the same frame before each capture
-      await page.setViewportSize({ width, height })
+      await resize(width, height)
       const name = 'rl-2a-torch-lit-cellar-' + width + 'x' + height + '-' + api + '.png'
       // oxlint-disable-next-line no-await-in-loop
       await page.screenshot({ path: info.outputPath(name), scale: 'css' })

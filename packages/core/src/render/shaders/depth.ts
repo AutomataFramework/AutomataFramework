@@ -52,7 +52,7 @@ export function radialVisibility(
   radius: Node<'float'>,
   row: Node<'float'>,
   width: Node<'float'>,
-) {
+): Node<'float'> {
   return Fn(() => {
     const visible = float(1).toVar()
     const { x, y } = offset

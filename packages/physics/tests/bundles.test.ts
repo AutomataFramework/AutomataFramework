@@ -15,6 +15,7 @@ function inventory(ids: Iterable<string>) {
     ),
     travel: modules.filter((id) => /\/core\/(src|dist)\/develop\//.test(id)),
     editor: modules.filter((id) => id.includes('/2d/src/editor/') || id.includes('/core/src/editor/')),
+    lighting: modules.filter((id) => /\/2d\/(?:src|dist)\/light\//.test(id)),
     three: modules.filter((id) => id.includes('/three/')).toSorted(),
     threeD: modules.filter(
       (id) =>
@@ -82,7 +83,7 @@ if (process.versions.bun) {
       env: { ...process.env, NODE_ENV: 'production', TEST_WORKER_INDEX: '', AUTOMATA_CHARACTERIZE: '' },
     })
     const { entry, plain, physics } = JSON.parse(output)
-    expect(entry).toEqual({ previews: [], travel: [], editor: [], three: [], threeD: [], rapier: true })
+    expect(entry).toEqual({ previews: [], travel: [], editor: [], lighting: [], three: [], threeD: [], rapier: true })
     expect(plain.bridge).toBe(false)
     expect(physics.bridge).toBe(false)
     expect(plain.previews).toEqual([])
@@ -92,6 +93,7 @@ if (process.versions.bun) {
     expect(plain.editor).toEqual([])
     expect(plain.rapier).toBe(false)
     expect(plain.threeD).toEqual([])
+    expect(plain.lighting).toEqual([])
     expect(plain.three.length).toBeGreaterThan(0)
     expect(plain.bytes).toBeGreaterThan(0)
     // The host port adds 5,920 bytes to the 3,598,297-byte starter at 150faaf6 on macOS.

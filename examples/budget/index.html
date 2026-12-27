@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>2D lighting budget</title>
+    <style>
+      body {
+        background: #100f22;
+        color: #fff8df;
+        font:
+          1rem/1.45 system-ui,
+          sans-serif;
+      }
+      details {
+        position: fixed;
+        left: max(12px, env(safe-area-inset-left));
+        top: max(12px, env(safe-area-inset-top));
+        box-sizing: border-box;
+        max-width: min(31rem, 90vw);
+        max-height: 88dvh;
+        overflow: auto;
+        padding: 0 1rem;
+        background: #141527f5;
+        border: 1px solid #779493;
+        border-radius: 0.6rem;
+      }
+      summary {
+        padding: 0.75rem 0;
+        font-weight: 650;
+        cursor: pointer;
+      }
+      form {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+      select,
+      input,
+      button {
+        font: inherit;
+        min-height: 44px;
+        min-width: 0;
+        padding: 0 0.6rem;
+        border: 0;
+        border-radius: 0.3rem;
+        background: #343454;
+        color: inherit;
+      }
+      button {
+        background: #ffdf86;
+        color: #100f22;
+        font-weight: 650;
+        cursor: pointer;
+      }
+      button:disabled {
+        opacity: 0.65;
+      }
+      output {
+        display: block;
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+        font-variant-numeric: tabular-nums;
+        margin: 1rem 0;
+        font-size: 0.9rem;
+      }
+    </style>
+  </head>
+  <body>
+    <details open>
+      <summary>2D lighting budget</summary>
+      <form>
+        <select name="scene" id="scene" aria-label="Scene" onchange="this.form.requestSubmit()">
+          <option value="reference">Reference</option>
+          <option value="cap-stress">Cap stress</option>
+        </select>
+        <select name="mode" id="mode" aria-label="Mode" onchange="this.form.requestSubmit()">
+          <option value="pixel-art">Pixel art</option>
+          <option value="smooth">Smooth</option>
+        </select>
+        <input autocomplete="off" placeholder="Device model" aria-label="Device model" />
+        <button type="button" disabled>Measure 600 frames</button>
+      </form>
+      <output>Real-device performance not measured</output>
+    </details>
+    <script type="module">
+      import { page } from './main.js'
+      page().catch((error) => (document.querySelector('output').textContent = String(error)))
+    </script>
+  </body>
+</html>

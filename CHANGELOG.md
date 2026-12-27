@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### RL-7 - 2D lighting quality and budgets
+
+- Use `setLightQuality2D` to choose a level and `lightReport2D` to inspect the last frame. Low quality keeps pixel art sharp and halves the lighting resolution in smooth mode. Dropped tile blocks now include their index.
+- Run `automata check` to find scenes over the low limits. Measure both rooms at medium quality on the preview’s `/budget/` page.
+
+<!-- Public API: 01eec85bbe4939923038a099f6494d519575c66c886c486cc1cc68cf8aaa4298 -->
+
 ### RL-4 - Grounded sprite shadows
 
 - Add `groundShadow2D` to a sprite, clip or group to pin its shadow to the floor. For hand drawing, call `drawGroundShadow2D` after the floor and before the figure. Overlapping shadows in one plane and order keep the stronger shade.

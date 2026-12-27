@@ -1,8 +1,8 @@
 import type { QualityLevel, Vector2D } from '@automataframework/core'
 import type { Card } from '../../composition/order.ts'
-import type { GroundShadow2D } from '../model/sources.ts'
-import type { Lighting, Limits } from '../model/uniforms.ts'
-export type { Limits } from '../model/uniforms.ts'
+import type { GroundShadow2D, LightQuality2D } from '../model/sources.ts'
+import type { Lighting } from '../model/uniforms.ts'
+export type { LightQuality2D } from '../model/sources.ts'
 
 export type Caster = Vector2D & {
   id: string
@@ -13,4 +13,4 @@ export type Caster = Vector2D & {
   card?: Card | undefined
 }
 export type Selection = Lighting & { slots: Caster[][] }
-export type Frame = { quality: QualityLevel; caps: Limits; selection: Selection }
+export type Frame = { quality: QualityLevel; caps: LightQuality2D; selection: Selection }

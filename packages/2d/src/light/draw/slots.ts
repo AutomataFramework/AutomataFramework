@@ -37,7 +37,7 @@ function bounds(card: Card): number[][] {
   return [-x, x].flatMap((u) => [-y, y].map((v) => [card.x + u * cosine - v * sine, card.y + v * cosine + u * sine]))
 }
 
-export function shadowSlots(stage: Stage, strip: GpuTexture) {
+export function shadowSlots(stage: Stage, strip: GpuTexture, grid: () => Stage['grid']) {
   const { owner } = stage.cards,
     { renderer } = owner
   const { material } = owner.programs.program(groundShadowShader2D)
@@ -97,6 +97,7 @@ export function shadowSlots(stage: Stage, strip: GpuTexture) {
       scaleY < 0 ? -1 : 1,
     ]
     const faceWidth = strip.description.width / 4
+    const surface = grid()
     for (const part of blob ? [...silhouettes, blob] : silhouettes) {
       const mesh = (meshes[count] ??= new Mesh(geometry, material))
       count++
@@ -114,7 +115,7 @@ export function shadowSlots(stage: Stage, strip: GpuTexture) {
         beam,
         top: part.corners.slice(0, 4),
         bottom: part.corners.slice(4),
-        surface: [stage.grid.width, stage.grid.height, faceWidth, lamp?.bands ?? 0],
+        surface: [surface.width, surface.height, faceWidth, lamp?.bands ?? 0],
         strength: [part.base, part.fade, threshold, falloff],
         lamp: lamp ? [lamp.x, lamp.y, lamp.radius, part.row] : [0, 0, 0, -1],
       })
@@ -128,7 +129,7 @@ export function shadowSlots(stage: Stage, strip: GpuTexture) {
   }
   return {
     prepare(frame: Selection) {
-      const { width, height } = stage.grid
+      const { width, height } = grid()
       count = used = 0
       const { slots } = frame
       scenes.length = slots.length

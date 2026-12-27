@@ -551,6 +551,7 @@ test('the Mac WebKit gate selects the camera journeys and sustained walkthroughs
         (!project.grep || [project.grep].flat().some((pattern) => pattern.test(title))),
     ),
   )
+  expect(selected.filter((title) => title.includes('/radial-budget.spec.ts / '))).toHaveLength(8)
   expect(selected.filter((title) => title.includes('/radial-tiles.spec.ts / '))).toHaveLength(2)
   expect(selected.filter((title) => title.includes('/moving-camera.spec.ts / '))).toHaveLength(4)
   expect(selected.filter((title) => title.includes('sustained play in world'))).toHaveLength(7)
@@ -562,8 +563,8 @@ describe('the 3D packages are left out of CI (owner, 2026-12-23)', () => {
   const ci = (changed: string[], more: Partial<Input> = {}) =>
     select(input(changed, { event: 'push', excludePackages, pieces: 10, ...more }))
 
-  test('the six packages hold 136 of the 390 pairs, and a full run is the other 254', () => {
-    expect(keys).toHaveLength(390)
+  test('the six packages hold 136 of the 392 pairs, and a full run is the other 256', () => {
+    expect(keys).toHaveLength(392)
     expect(keys.filter(is3D)).toHaveLength(136)
     expect(keys.filter(is3D)).toContain('[small-phone] › 3d/tests/features/shaders/brick.spec.ts')
     expect(keys.filter(is3D)).toContain('[small-phone] › 3d/tests/features/shaders/vintage.spec.ts')
@@ -579,7 +580,7 @@ describe('the 3D packages are left out of CI (owner, 2026-12-23)', () => {
     const manifest = ci(['pnpm-lock.yaml'])
     expect(manifest.mode).toBe('all')
     expect(manifest.pairs).toEqual(keys.filter((key) => !is3D(key)))
-    expect(manifest.pairs).toHaveLength(254)
+    expect(manifest.pairs).toHaveLength(256)
     expect(manifest.pairs).toContain('[small-phone] › core/tests/features/audio/sources.spec.ts')
     expect(manifest.pairs).toContain('[small-phone] › extensions/tests/features/compass/facing.spec.ts')
     expect(manifest.pairs).toContain('[small-phone] › extensions/tests/journeys/tempo.spec.ts')
@@ -591,6 +592,7 @@ describe('the 3D packages are left out of CI (owner, 2026-12-23)', () => {
     expect(manifest.pairs).toContain('[small-phone] › 2d/tests/features/run/ground-shadow.spec.ts')
     expect(manifest.pairs).toContain('[small-phone] › 2d/tests/features/run/radial-depth.spec.ts')
     expect(manifest.pairs).toContain('[small-phone] › 2d/tests/features/run/radial-beams.spec.ts')
+    expect(manifest.pairs).toContain('[small-phone] › 2d/tests/features/run/radial-budget.spec.ts')
     expect(manifest.pairs).toContain('[small-phone] › 2d/tests/features/run/radial-tiles.spec.ts')
     expect(manifest.pairs).toContain('[small-phone] › shell/tests/journeys/host.spec.ts')
     expect(manifest.pairs).toContain('[small-phone] › 2d/tests/features/run/path.spec.ts')
@@ -634,7 +636,7 @@ describe('the 3D packages are left out of CI (owner, 2026-12-23)', () => {
     for (const changed of [['packages/examples-3d/looks/src/main.ts', 'scripts/preview.ts'], []]) {
       const manifest = ci(changed)
       expect(manifest.mode).toBe('all')
-      expect(manifest.pairs).toHaveLength(254)
+      expect(manifest.pairs).toHaveLength(256)
     }
   })
 })
@@ -979,6 +981,7 @@ describe('two workers, and the tests that must run alone', () => {
       expect(alone[`examples-3d/${file}.spec.ts`]).toBe('2026-12-22-swiftshader-3d-two-workers.md')
     expect(alone['3d/tests/vintage/vintage-lights-shadows.spec.ts']).toBe('2026-12-22-swiftshader-3d-two-workers.md')
     expect(alone['3d/tests/vintage/vintage-surfaces.spec.ts']).toBe('2026-12-22-swiftshader-3d-two-workers.md')
+    expect(alone['2d/tests/features/run/radial-budget.spec.ts']).toBe('2026-12-27-radial-budget.md')
     expect(Object.keys(alone)).toContain('shell/tests/journeys/menus.spec.ts')
     expect(Object.keys(alone)).toContain('shell/tests/journeys/online.spec.ts')
     for (const [file, record] of Object.entries(alone)) {
@@ -998,8 +1001,15 @@ describe('two workers, and the tests that must run alone', () => {
     expect(lone.some((key) => key.startsWith('[tablet]'))).toBe(true)
   })
 
+  test('the lighting budget runs apart from the other 2D journeys', () => {
+    expect(splitAlone(specsOf('2d')).alone).toEqual([
+      '[computer] › 2d/tests/features/run/radial-budget.spec.ts',
+      '[small-phone] › 2d/tests/features/run/radial-budget.spec.ts',
+    ])
+  })
+
   test('a piece with no alone file runs everything two at a time', () => {
-    const piece = specsOf('2d')
+    const piece = specsOf('physics')
     expect(piece.length).toBeGreaterThan(0)
     expect(splitAlone(piece)).toEqual({ together: piece, alone: [] })
   })

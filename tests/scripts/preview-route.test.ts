@@ -22,6 +22,9 @@ function folders(path: string) {
 }
 
 describe('primaryRoute', () => {
+  test('opens the lighting budget before the examples that supply its artwork', () => {
+    expect(primaryRoute(['examples/yard/art.ts', 'examples/budget/main.ts'])).toBe('/budget/')
+  })
   test('opens the yard for grounded shadows', () => {
     expect(primaryRoute(['examples/yard/main.ts', 'packages/2d/src/light/draw/slots.ts'])).toBe('/yard/')
   })

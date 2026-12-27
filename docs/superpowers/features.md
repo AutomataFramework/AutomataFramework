@@ -165,6 +165,9 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Aim hard and graded beams, including a turned parent | `packages/2d/tests/features/run/radial-beams.spec.ts` | "RL-3 turns a hard beam with its parent and fades a graded cone on" |
 | Measure soft edges and their quality limits | `packages/2d/tests/features/run/radial-beams.spec.ts` | "RL-3 widens penumbrae across faces and falls back to crisp shadows on" |
 | Replay a flickering light and reduce its motion | `packages/2d/tests/features/run/radial-beams.spec.ts` | "RL-3 replays a light sequence and respects flashing preferences on" |
+| Check lamp rank through flicker and report every dropped shape and ground shadow | `packages/2d/tests/features/run/radial-budget.spec.ts` | "RL-7 ranks whole shapes, lamps and feet through flicker on" |
+| Keep the player and hazard visible at low quality | `packages/2d/tests/features/run/radial-budget.spec.ts` | "RL-7 keeps the player and hazard visible with crisp low shadows on" |
+| Measure the [lighting budget](../../examples/budget/main.ts) in both rooms at pixel-art and smooth resolutions | `packages/2d/tests/features/run/radial-budget.spec.ts` | "RL-7 measures 600 frames and fills the screen in" |
 | Project a sprite or group onto the floor in the [yard at dusk](../../examples/yard/main.ts) and move the lantern around it | `packages/2d/tests/features/run/ground-shadow.spec.ts` | "RL-4 fills the yard at dusk and turns the lantern through eight positions on" |
 | Pick the floor through a ground shadow in a flat editor pane and leave empty space unselected | `packages/2d/tests/features/run/ground-shadow.spec.ts` | "RL-4 a flat editor pane picks through a ground shadow on" |
 | Fill the screen and swap hard and soft edges in the [flashlight corridor](../../examples/corridor/main.ts) | `packages/2d/tests/features/run/radial-beams.spec.ts` | "RL-3 compares the flashlight corridor at six review sizes on" |

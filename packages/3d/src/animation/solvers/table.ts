@@ -1,6 +1,8 @@
 import {
   distance3D,
   subtract3D,
+  type Entity,
+  type Simulation,
   type ModifierTarget,
   type SkeletonModifier,
   type Vector3D,
@@ -9,12 +11,17 @@ import type { Path } from '../../camera-content/path.ts'
 import { twoBone } from '../../geometry/two-bone.ts'
 import { vector, type Chain, type Frame } from '../../pose/pose-intent.ts'
 import type { LocalPose } from '../../rig/pose.ts'
+import type { Rig } from '../../rig/rig.ts'
 import { constrain, move } from './constraint.ts'
 import { fabrik } from './fabrik.ts'
+import { retarget } from './retarget.ts'
 import { spline } from './spline.ts'
 import { turn } from './turn.ts'
 
 type Context = {
+  simulation: Simulation
+  entity: Entity
+  rig: Rig
   frame: Frame
   model(): Frame
   local: LocalPose
@@ -65,6 +72,7 @@ function bendChain(item: Modifiers['fabrikIK' | 'splineIK'], context: Context, w
 }
 
 const solvers: Solvers = {
+  retarget,
   lookAt: faceTarget,
   aim: faceTarget,
   fabrikIK: bendChain,

@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### M4A.1a - Project folders in core
+
+- Use `FolderFiles`, `FolderEntry`, `checkPath` and `memoryFolder` from `@automataframework/core` to work with project files in memory. Existing imports from `@automataframework/tools/sync` still work.
+
+<!-- Public API: 9eb2b4c1a7855509e2ee2965beb76a0279f45ffb2d642af5c7eb2a3e2ccfa3ac -->
+
+### M4A.0m - Ambient occlusion and contact shadows
+
+- Both lighting modes now shade corners at high and ultra. Retro applies 60% of ambient occlusion before the screen pass and reports why it omits contact shadows.
+- Set `passes.high.contactShadows` to 0, 4, 8 or 16 to control the physical sun’s contact shadow. The defaults are 0 at low and medium, 8 at high and 16 at ultra. Add the field when constructing a complete `PassSettings` object.
+
+<!-- Public API: 67a95518143c24eea5bd63f944f73f9cef92246adcd35b592b1e29b986312661 -->
+
 ### RL-3 - Flashlights and soft shadows
 
 - Aim a `spot` with its object. Equal inner and outer angles give a hard beam. Set `softness` on a point or spot for shadows that widen behind a blocker.

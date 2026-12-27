@@ -195,8 +195,8 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Journey | Test file | Test |
 | --- | --- | --- |
 | Move a coin through four editing routes | `packages/tools/tests/features/sync/local.test.ts` | "code, JSON, the CLI and a live sync port give the same edit hash" |
-| Recover a project after an interrupted save | `packages/tools/tests/features/sync/folder.test.ts` | "every interrupted write recovers either the old project or the entire transaction" |
-| Keep a file changed outside the editor | `packages/tools/tests/features/sync/folder.test.ts` | "replaying a committed journal preserves and reports an intervening file edit" |
+| Recover a project after an interrupted save | `packages/core/tests/features/files/folder.test.ts` | "every interrupted write recovers either the old project or the entire transaction" |
+| Keep a file changed outside the editor | `packages/core/tests/features/files/folder.test.ts` | "replaying a committed journal preserves and reports an intervening file edit" |
 | Share edits across three clients | `packages/rooms/tests/sync.test.ts` | "three clients converge on 1000 mixed submits across delayed blob checks" |
 | Reconnect after history compaction | `packages/rooms/tests/sync.test.ts` | "a compacted client rebases dependent edits and reports conflicts without losing work" |
 | Retry a Git decision after later edits | `packages/rooms/tests/sync.test.ts` | "retrying Git decisions after compaction preserves later edits to both files" |
@@ -357,6 +357,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Track the same brickwork on the walk to the pier and check both sides of the harbour for bright wall joints on the round trip | `packages/3d/tests/journeys/moving-camera.spec.ts` | "Vintage keeps the market wall in shadow while walking to the pier" |
 | Walk the harbour and change figure views through five look switches at Low on six layouts and Medium on a portrait tablet | `packages/examples-3d/world/tests/sustained.spec.ts` | "sustained play" |
 | Match the recorded pass order and vary individual effect settings | `packages/3d/tests/features/render-graph/graph.spec.ts` | "A-23 executes the recorded Modern passes on every tier" |
+| Compare a box contact line and a half-shadowed floor on WebGPU and WebGL2 | `packages/3d/tests/features/render-graph/occlusion.spec.ts` | "separates ambient occlusion from sun contacts" |
 | Compare ambient occlusion, blurs, temporal smoothing and bloom across backends | `packages/3d/tests/features/render-graph/graph.spec.ts` | "A-23 candidate pictures agree on WebGPU and WebGL2" |
 | Draw mixed lighting and pass settings, report missing inputs and retain the requested light | `packages/3d/tests/features/render-graph/graph.spec.ts` | "module3D keeps custom nodes across view rebuilds and shuts them down between runs" |
 | Explain each WebGL2 adjustment while retaining file sizes | `packages/3d/tests/features/frame-pipeline/pipeline.test.ts` | "WebGL2 fits every changed program line to A4 and preserves the three sizes" |

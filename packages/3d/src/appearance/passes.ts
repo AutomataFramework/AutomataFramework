@@ -15,6 +15,7 @@ function preset(index: number): PassSettings {
     skyCubeSize: pick(64, 128, 256, 256),
     lightFieldCoefficients: index ? 9 : 4,
     ambientOcclusion: pick('off', 'off', 'half', 'full'),
+    contactShadows: pick(0, 0, 8, 16),
     specularOcclusion: index >= 2,
     bloom: pick(0, 3, 4, 6),
     antiAliasing: index ? 'temporal' : 'fast',
@@ -57,6 +58,10 @@ function level(base: PassSettings) {
       }),
       ambientOcclusion: field(z.enum(['off', 'half', 'full']).default(base.ambientOcclusion), {
         label: 'Ambient occlusion',
+      }),
+      contactShadows: field(z.literal([0, 4, 8, 16]).default(base.contactShadows), {
+        label: 'Contact shadow steps',
+        unit: 'count',
       }),
       specularOcclusion: field(z.boolean().default(base.specularOcclusion), { label: 'Specular occlusion' }),
       bloom: field(count.default(base.bloom), { label: 'Bloom steps', unit: 'count' }),

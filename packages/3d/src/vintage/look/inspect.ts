@@ -27,7 +27,7 @@ export function vintageInspection<State>(
   const counts = { triangles: 0, drawCalls: 0 }
   const camera = { near: 0.1, far: 400 }
   const look = defineLook3D('inspection', lookPresets.vintage, scene, async () => ({
-    nodes: (owner) => vintageNodes(owner, settings, scene),
+    nodes: (owner, _, passes, orthographic) => vintageNodes(owner, settings, scene, passes, orthographic),
     observe({ camera: shot }) {
       camera.near = shot.near
       camera.far = shot.far

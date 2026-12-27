@@ -34,6 +34,7 @@
   "shaders/vintage/scene",
   "shaders/vintage/figures",
   "shaders/vintage/screen",
+  "shaders/screen",
   "shaders/modern/frame",
   "light",
   "shaders/modern/meter",

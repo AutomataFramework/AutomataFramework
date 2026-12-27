@@ -481,6 +481,582 @@
           }
         ]
       }
+    },
+    "webgpu/vintage/high": {
+      "status": "provisional",
+      "unit": "M4A.0m",
+      "replaces": "98481a48a7d5b2a48f8bc202ceaa72ed4c7abda70a26ee16115675c2ac5cf5ca",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "6aedfa144d66920fbd1c3b3e4b1d60615fdbd8477f15b1542fc6ee333c80031f",
+      "colour": "9fcc6d619a5b1c6ddb3e06b55fa5756bf01cebd5c16b3999c3497289a9f66551",
+      "owner": "d345a79000913374100485913889b76f2b9b11abbdfbc28518d90cc2b81c2a51",
+      "depth": "09762ee7ac752ffdc5a6466b09a385d60efabfac046bc6276cac138763a183a7",
+      "passes": [
+        "render shadow",
+        "render scene",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "shadow",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "ambient-occlusion",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "finish",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "screen",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "contact-shadows",
+          "passes": 0,
+          "skipped": true
+        }
+      ]
+    },
+    "webgpu/vintage/ultra": {
+      "status": "provisional",
+      "unit": "M4A.0m",
+      "replaces": "98481a48a7d5b2a48f8bc202ceaa72ed4c7abda70a26ee16115675c2ac5cf5ca",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "e82ad43e489d1523ca79762341f36e0fbff466b9c16010292759eb7b382d4d16",
+      "colour": "e069dcb50c652b1720056a01a21bc919c6248abcaac1b4429e3f4688f6f30d78",
+      "owner": "d345a79000913374100485913889b76f2b9b11abbdfbc28518d90cc2b81c2a51",
+      "depth": "09762ee7ac752ffdc5a6466b09a385d60efabfac046bc6276cac138763a183a7",
+      "passes": [
+        "render shadow",
+        "render scene",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "shadow",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "ambient-occlusion",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "finish",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "screen",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "contact-shadows",
+          "passes": 0,
+          "skipped": true
+        }
+      ]
+    },
+    "webgpu/modern/high": {
+      "status": "provisional",
+      "unit": "M4A.0m",
+      "replaces": "ed1373ba33f0a181283c2942f209ca3db274c242826dfd557db6c2861ad1eb2d",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "bf13c4bf82ee4ede5c63a0da1dced18461339aa8debc6139dba8625218b76285",
+      "colour": "bf13c4bf82ee4ede5c63a0da1dced18461339aa8debc6139dba8625218b76285",
+      "owner": "b8d030344a342bd47dbd4190fd90827d70821ad24b4d90047a4efaebc3a535c7",
+      "depth": "51e4cc5bd6a4afe8a94de2f3851ed315f271042e57d03f498d5a2d26edbdff52",
+      "passes": [
+        "compute computeGroup_35684",
+        "render screen",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render scene",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "compute computeGroup_35809",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "compute computeGroup_36097",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "light-clusters",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-1",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-3",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "shadow-local-1",
+          "passes": 6,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "ambient-occlusion",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "blur-x",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "blur-y",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "colour-copy",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "clear-and-water",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "temporal-aa",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-1",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-3",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-4",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-4",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-3",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-1",
+          "passes": 3,
+          "skipped": false
+        },
+        {
+          "node": "composite",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
+    "webgpu/modern/ultra": {
+      "status": "provisional",
+      "unit": "M4A.0m",
+      "replaces": "d2f0c42024ff0bc9b0f192b1637b6c1131394af82dcbe55e2d9949da5a047c1d",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "22fea9fe35de4edfcb28597181efc2f571acf9121180e60a12dc27cf1123e953",
+      "colour": "22fea9fe35de4edfcb28597181efc2f571acf9121180e60a12dc27cf1123e953",
+      "owner": "b8d030344a342bd47dbd4190fd90827d70821ad24b4d90047a4efaebc3a535c7",
+      "depth": "51e4cc5bd6a4afe8a94de2f3851ed315f271042e57d03f498d5a2d26edbdff52",
+      "passes": [
+        "compute computeGroup_54825",
+        "render screen",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render scene",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "compute computeGroup_54951",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "compute computeGroup_55425",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "light-clusters",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-1",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-3",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-4",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "shadow-local-1",
+          "passes": 6,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "ambient-occlusion",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "blur-x",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "blur-y",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "colour-copy",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "clear-and-water",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "temporal-aa",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-1",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-3",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-4",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-5",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-6",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-6",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-5",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-4",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-3",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-1",
+          "passes": 3,
+          "skipped": false
+        },
+        {
+          "node": "composite",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
+    "webgl2/vintage/high": {
+      "status": "provisional",
+      "unit": "M4A.0m",
+      "replaces": "b23d538a81fe18c6d12d1670113d10aea74f1402f3940d089158fde1ec247b22",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "c14250eee5f58e9b371aa63ca3e36c3c4ca3dd8f4f6dff8ac323b13f8b03362d",
+      "colour": "cda08672d0daaf1932696a797dae0aa6f9f19b4ea4ecab1bbf00f7075a52007e",
+      "owner": "f1ff0f11a29d94166486e9c12a6cc13cc414af37d7a2feb8d43f573fe124bae3",
+      "depth": "1c88f2c59416a0e652b5af8fb68b7198a93e078c11fb2a3adca4f88811902af3",
+      "passes": [
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 6,6,6,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,6,6,66,6,6,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,6,36,6,6,36,36,6",
+        "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 10548",
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 36",
+        "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 10812",
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 6,6",
+        "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 16974",
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 36,18,36",
+        "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 1758,960,14028,10530,1038,1440,12768",
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 36,36,30,36,36,36,12,30,6,6,6,36,18,6,6,6,36,36,21,36,18,9,6,6,6,12",
+        "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 6216",
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 36",
+        "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 5664",
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 36,36,6",
+        "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 11532,11532",
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 6,36,36,9,21,6,36,6,36,36,30,6,36,36,12,24,30,6,6,6,36,18,36,6,6,18,30,6,6,12,36,36,6,30,36,36,36,12,30,36,6,6,36,18,18,6,6,18,6,6,6,12,36,36,6,6,24,6,24,6,6,36,6,24,36,6,6,6,36,6,6,24,6,24,6,6,18,6,6,18,6,36,36,36,36,12,6,6,12,12,6,6,6,12,6",
+        "5c344046e18f854e2ad54bf354b87d9707fb02fdb93364e915a5b7e0a36e3c84 66,6,18,24,24,24,12,18,6,6,6,6,24,24,24,12,18,6,6,6,30,6,6,6,30,6,6,6,21,6,21,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,18,6,12,6,6,12,6,9,6,9,6,6,6,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,6,6,6,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36",
+        "37a43c3ea011ef109d6fcb3bcd2e80a256362a116dead1cf4fc1297075f5348d 16974,6216,11532,960,10530,1758,10548,14028,5664,11532,1440,12768,1038,10812",
+        "15e82310cd60e10345c5534498e07d3fd28530fa466868f11315a74b809029b2 3",
+        "17553b40ddc54a8866714be7d4ae9162df8cdf0198e917ae5be2b0d8242ef350 3",
+        "b62d62d3fbc4c2303c95064c46ac5658cf3901127cd222adc3f9e0aa0f705df0 3",
+        "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
+      ],
+      "nodes": [
+        {
+          "node": "shadow",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "ambient-occlusion",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "finish",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "screen",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "contact-shadows",
+          "passes": 0,
+          "skipped": true
+        }
+      ]
+    },
+    "webgl2/vintage/ultra": {
+      "status": "provisional",
+      "unit": "M4A.0m",
+      "replaces": "b23d538a81fe18c6d12d1670113d10aea74f1402f3940d089158fde1ec247b22",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "535b43fb55940d4c6979475323e7ae4e7a3ff59304e732e5d2595aee74569be8",
+      "colour": "29e49afdaed6e03c963a677328670db90222f394d414913f221bb39367c00b3a",
+      "owner": "f1ff0f11a29d94166486e9c12a6cc13cc414af37d7a2feb8d43f573fe124bae3",
+      "depth": "1c88f2c59416a0e652b5af8fb68b7198a93e078c11fb2a3adca4f88811902af3",
+      "passes": [
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 6,6,6,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,6,6,66,6,6,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,6,36,6,6,36,36,6",
+        "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 10548",
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 36",
+        "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 10812",
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 6,6",
+        "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 16974",
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 36,18,36",
+        "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 1758,960,14028,10530,1038,1440,12768",
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 36,36,30,36,36,36,12,30,6,6,6,36,18,6,6,6,36,36,21,36,18,9,6,6,6,12",
+        "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 6216",
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 36",
+        "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 5664",
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 36,36,6",
+        "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 11532,11532",
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 6,36,36,9,21,6,36,6,36,36,30,6,36,36,12,24,30,6,6,6,36,18,36,6,6,18,30,6,6,12,36,36,6,30,36,36,36,12,30,36,6,6,36,18,18,6,6,18,6,6,6,12,36,36,6,6,24,6,24,6,6,36,6,24,36,6,6,6,36,6,6,24,6,24,6,6,18,6,6,18,6,36,36,36,36,12,6,6,12,12,6,6,6,12,6",
+        "5c344046e18f854e2ad54bf354b87d9707fb02fdb93364e915a5b7e0a36e3c84 66,6,18,24,24,24,12,18,6,6,6,6,24,24,24,12,18,6,6,6,30,6,6,6,30,6,6,6,21,6,21,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,18,6,12,6,6,12,6,9,6,9,6,6,6,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,6,6,6,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36",
+        "37a43c3ea011ef109d6fcb3bcd2e80a256362a116dead1cf4fc1297075f5348d 16974,6216,11532,960,10530,1758,10548,14028,5664,11532,1440,12768,1038,10812",
+        "15e82310cd60e10345c5534498e07d3fd28530fa466868f11315a74b809029b2 3",
+        "17553b40ddc54a8866714be7d4ae9162df8cdf0198e917ae5be2b0d8242ef350 3",
+        "b62d62d3fbc4c2303c95064c46ac5658cf3901127cd222adc3f9e0aa0f705df0 3",
+        "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
+      ],
+      "nodes": [
+        {
+          "node": "shadow",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "ambient-occlusion",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "finish",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "screen",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "contact-shadows",
+          "passes": 0,
+          "skipped": true
+        }
+      ]
     }
   },
   "goldens": {

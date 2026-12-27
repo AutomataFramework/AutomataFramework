@@ -1,3 +1,4 @@
+import { vintageLightLength, vintageLightRows } from '../../../src/shaders/vintage/light/layout.ts'
 import { Fn, screenCoordinate, float, uint, vec2, vec3, vec4 } from 'three/tsl'
 import { drawGraphScreen } from '../render-graph/reference.ts'
 import { renderView3D } from '../../../src/render-graph/execution/graph.ts'
@@ -193,8 +194,8 @@ async function drawSurface(owner: RenderOwner, shadow: GpuTexture, source: Shade
   draw.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1])
   draw.set([1, 1, 1, 0.8, 0, 0, 0, 1, 1, 1, 1, 0], 16)
   draw.set([0, 0, 2, 0.3], 72)
-  const lamps = new Float32Array(134 * 4)
-  lamps[407] = 1
+  const lamps = new Float32Array(vintageLightLength * 4)
+  lamps[vintageLightRows.sunTintAmbient.w] = 1
   const picture = owner.texture('pigment', { width: 1, height: 2, format: 'rgba8unorm', use: ['read'] })
   picture.write(new Uint8Array([160, 100, 80, 255, 40, 80, 120, 128]))
   const details = owner.texture('details', { width: 3, height: 2, format: 'rgba32float', use: ['read'] })
@@ -271,13 +272,13 @@ export const screens = (api: Api) =>
       results.push([...bytes])
     }
     const draw = new Float32Array(24 * 4),
-      lamps = new Float32Array(134 * 4)
+      lamps = new Float32Array(vintageLightLength * 4)
     draw.set([0, 0, 0, 0.68], 16)
     draw.set([1, 1, 1, 1], 24)
     draw.set([...sky, 0], 32)
     draw.set([0, 2, 0, 0.3, ...horizon, 0], 72)
     lamps.set([0, 1, 0, 2, 0.6, 0.4, 0.3, 0.9])
-    lamps.set([0, 1, 0, 0.17, 0.8, 0.7, 0.6, 1.4, 0, 0, 0, 1, 0.2, 0, 0, 0], 400)
+    lamps.set([0, 1, 0, 0.17, 0.8, 0.7, 0.6, 1.4, 0, 0, 0, 1, 0.2, 0, 0, 0], vintageLightRows.sunDirectionStrength.x)
     const samples = await drawScreen(
       owner,
       finishes,
@@ -285,7 +286,7 @@ export const screens = (api: Api) =>
       { inputs: { draw, lights: lamps, shadow: depth, environment: picture } },
     )
     // Keep all nine taps in shadow and move through the far plane's fade band.
-    lamps[96 * 4 + 10] = 1
+    lamps[vintageLightRows.sunProjection.x + 10] = 1
     const edge = await drawScreen(
       owner,
       {

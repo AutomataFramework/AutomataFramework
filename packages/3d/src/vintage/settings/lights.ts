@@ -1,34 +1,12 @@
 import { lightColour, type Light } from '../../materials/light.ts'
-import type { PointLight, Sun } from './settings.ts'
+import type { Sun } from './settings.ts'
 
-/** One unit of retro strength per 1,000 lumens or 100,000 lux. Range is already in metres. */
-export function vintageLights(lights: readonly Light[], lightKey: string) {
-  const pointLights: PointLight[] = []
-  let sun: Sun | undefined
-  for (const light of lights) {
-    const colour = lightColour(light, 'vintage')
-    if (light.type === 'sun') {
-      sun = {
-        direction3D: light.direction3D,
-        colour,
-        strength: light.retro?.strength ?? light.lux / 100000,
-        sunKey: light.sunKey ?? lightKey,
-        ...(light.shadowRadius !== undefined && { shadowRadius: light.shadowRadius }),
-      }
-      continue
-    }
-    const { flicker, retro, id, position3D } = light
-    pointLights.push({
-      id,
-      position3D,
-      colour,
-      strength: retro?.strength ?? light.lumens / 1000,
-      radius: retro?.radius ?? light.range,
-      ...(light.type === 'spot' && {
-        cone: { direction3D: light.direction3D, innerCos: light.cone.inner, outerCos: light.cone.outer },
-      }),
-      ...(flicker && { flicker: { amplitude: flicker.amount, rate: flicker.speed, seed: flicker.seed ?? 0 } }),
-    })
+export function vintageSun(light: Extract<Light, { type: 'sun' }>, lightKey: string): Sun {
+  return {
+    direction3D: light.direction3D,
+    colour: lightColour(light, 'vintage'),
+    strength: light.lux / 100000,
+    sunKey: light.sunKey ?? lightKey,
+    ...(light.shadowRadius !== undefined && { shadowRadius: light.shadowRadius }),
   }
-  return { sun, pointLights }
 }

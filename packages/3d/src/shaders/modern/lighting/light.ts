@@ -221,8 +221,9 @@ function localLights(data: Lighting, s: MaterialLight | FigureLight) {
   const skipEmptyCell = clusterMask(data, point)
   Loop(int(lights.pointCount), ({ i }) => {
     skipEmptyCell?.(i)
-    const lamp = lights.pointPositionRange(i),
-      colour = lights.pointColourShadow(i)
+    const pointLight = lights.pointLight(i)
+    const lamp = pointLight.positionRange,
+      colour = pointLight.colourScale
     const ray = lamp.xyz.sub(point)
     const radius = length(ray)
     If(radius.lessThan(lamp.w), () => {
@@ -235,9 +236,10 @@ function localLights(data: Lighting, s: MaterialLight | FigureLight) {
       const gain = falloff.mul(falloff).mul(direction.y.max(0).mul(0.28).add(0.72)).div(radius.mul(radius).add(0.48))
       sum.addAssign(
         colour.rgb
+          .mul(colour.w)
           .mul(brdf)
           .mul(gain)
-          .mul(localShadow(data, ray.negate(), normal, int(colour.w))),
+          .mul(localShadow(data, ray.negate(), normal, int(pointLight.shadowSlot))),
       )
     })
   })

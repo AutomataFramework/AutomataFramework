@@ -24,7 +24,7 @@ async function start() {
   const film: modern.Film = {}
   const contactPools = [modern.contactPool(at(4.5, 0, -0.62)), modern.contactPool(at(8.6, 0, -2.5), 1)]
   const water: modern.Water = { bounds: [1.15, -3.68, 3.32, -0.55], height: 0.2 }
-  const lamp = { position3D: position, colour: [1, 0.5, 0.24] as const, strength: 0.9, radius: 4.2 }
+  const lamp = { ...modern.lantern(position, 'none', 900, 4.2, [1, 0.5, 0.24]) }
   const vintage = vintageLook({ lightField, pointLights: [lamp] })
   materials.glow = { ...materials.glow, emissive: 1.35 }
   const timing = (ms: number) => (path.ms = ms)
@@ -68,7 +68,7 @@ async function start() {
             : previous
           const next = ([2, 3, 1] as const)[stage.quality3D() - 1]!
           if (core.wasPressed(simulation, 'tier')) stage.quality((path.quality = next))
-          lamp.strength = studio.atmospherePresets[mood]!.gains.interior
+          lamp.power = { ...lamp.power, retro: studio.atmospherePresets[mood]!.gains.interior }
           const outside = player.sun
           if (core.wasPressed(simulation, 'walk')) {
             player.box = player.station === 'Pool'

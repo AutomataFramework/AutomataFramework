@@ -69,6 +69,8 @@ export function stageView(renderer: Renderer, pipelines: ReturnType<typeof selec
   const casters = shadowShapes(renderer)
   let last: string | undefined
   let lightOf = stageLight
+  let sceneLights: ReturnType<typeof stageLight>[] = []
+  let frameLights: ReturnType<typeof stageLight>[] = []
   return {
     finish: source?.finish,
     lights(simulation: SimulationView, scene?: ResolvedScene) {
@@ -80,18 +82,23 @@ export function stageView(renderer: Renderer, pipelines: ReturnType<typeof selec
         if (gain === undefined) return light
         return light.type === 'sun' ? { ...light, lux: light.lux * gain } : { ...light, lumens: light.lumens * gain }
       }
-      if (!scene?.objects.some((item) => item.components?.light3D)) return
-      const lights = scene.objects.flatMap(({ components, visible, world }) => {
+      sceneLights = (scene?.objects ?? []).flatMap(({ components, visible, world }) => {
         const component = components?.light3D
         if (!visible || !component) return []
         const position3D = { x: world[12]!, y: world[13]!, z: world[14]! }
         return [lightOf({ component, position3D })]
       })
-      pipelines.state()?.stageLights?.(lights)
+    },
+    stageLights(focus: import('@automataframework/core').Vector3D) {
+      const state = pipelines.state()
+      if (state?.lampFrame) state.lampFrame.focus = focus
+      state?.stageLights?.([...sceneLights, ...frameLights], [])
+      sceneLights = []
     },
     compose: (target: string) => source?.compose?.(target),
     prepare() {
       const frame = source?.read?.()
+      frameLights = frame?.lights.map(lightOf) ?? []
       if (!frame) return
       const { atmosphere, filters } = frame
       const key = JSON.stringify([pipelines.current(), atmosphere, filters])
@@ -100,7 +107,6 @@ export function stageView(renderer: Renderer, pipelines: ReturnType<typeof selec
           pipelines.setLook3D({ ...(atmosphere && { atmosphere }), ...(filters && { filters }) })
         last = key
       }
-      pipelines.state()?.stageLights?.(frame.lights.map(lightOf))
       const view = camera(frame)
       for (const card of frame.cards) submit(renderer, card, view)
       if (pipelines.selected().lighting !== 'plain') casters(frame.occluders)

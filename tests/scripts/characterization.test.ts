@@ -157,6 +157,7 @@ test('each M4A.0 picture names its status, recording unit and replaced picture',
   )
   const pictures = Object.entries<Picture>({ ...frames, ...goldens })
   expect(pictures.filter(([, picture]) => picture.unit === 'M4A.0c')).toHaveLength(32)
+  expect(pictures.filter(([, picture]) => picture.unit === 'M4A.0d')).toHaveLength(2)
   expect(pictures.filter(([, picture]) => picture.unit === 'M4A.0h')).toHaveLength(7)
   for (const [name, picture] of pictures) {
     expect(picture.status, name).toBe('provisional')

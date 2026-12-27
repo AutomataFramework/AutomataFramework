@@ -12,7 +12,6 @@ export const colourFields = {
 }
 
 const positive = z.number().positive()
-const strength = field(z.number().nonnegative(), { label: 'Strength', unitless: 'Retro light gain' })
 const common = {
   id: recordId,
   ...colourFields,
@@ -33,7 +32,6 @@ const lamp = {
   position3D: field(vector, { label: 'Position', control: 'vector3D', unit: 'metre' }),
   lumens: field(z.number().nonnegative(), { label: 'Flux', unit: 'lumen' }),
   range: field(positive, { label: 'Range', unit: 'metre' }),
-  retro: z.strictObject({ strength, radius: field(positive, { label: 'Radius', unit: 'metre' }) }).optional(),
 }
 const cosine = z.number().min(-1).max(1)
 const type = <Name extends string>(name: Name) => field(z.literal(name), { label: 'Light type' })
@@ -68,7 +66,6 @@ export const lightSchema = z.discriminatedUnion('type', [
     ambient: field(z.number().min(0).max(1).optional(), { label: 'Sky', unit: 'share' }),
     sunKey: field(z.string().min(1).optional(), { label: 'Baked sun key' }),
     shadowRadius: field(positive.optional(), { label: 'Shadow radius', unit: 'metre' }),
-    retro: z.strictObject({ strength }).optional(),
   }),
 ])
 

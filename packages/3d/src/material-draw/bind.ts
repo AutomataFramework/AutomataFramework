@@ -37,7 +37,7 @@ function standard(owner: RenderOwner, { material, look, sun, eye, pictures }: Su
   } = materialBinding(material, physical)
   const { x, y, z } = normalize3D(sun.direction3D)
   const sky = physicalSun(sun)
-  const strength = physical ? sky.power : (sun.retro?.strength ?? sun.lux / 100000)
+  const strength = physical ? sky.power : sun.lux / 100000
   draw.set([x, y, z, sky.ambient], sunDirection.x)
   draw.set(
     lightColour(sun, look).map((value) => value * strength),

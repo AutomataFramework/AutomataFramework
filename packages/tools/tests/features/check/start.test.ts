@@ -141,7 +141,7 @@ test('check explains the missing look once when a standalone stage asks for ligh
   write(dir, 'src/lamps.ts', "export const lamps = [{shading:'lit'},{shading:'lit'}]")
   const { code, said } = await cli(dir, ['check'])
   expect(code).toBe(0)
-  expect(said.match(/Add module3D with a look/g)).toHaveLength(1)
+  expect(said.match(/Add lightModule2D\(\) or module3D with a look/g)).toHaveLength(1)
 })
 
 test('check explains why an occluder has no shadow without a look', async () => {
@@ -159,5 +159,40 @@ test('check explains why an occluder has no shadow without a look', async () => 
   })
   const { code, said } = await cli(dir, ['check'])
   expect(code).toBe(0)
-  expect(said).toContain('occluder2D casts no shadow. Add module3D with a look')
+  expect(said).toContain('occluder2D casts no shadow. Add lightModule2D() or module3D with a look')
+})
+
+test('the light module silences missing-light notes and explains shading inside a group', async () => {
+  const dir = templateGame()
+  const manifest = 'public/automata.json'
+  write(dir, manifest, { ...read(dir, manifest), assets: [{ id: 'glass', kind: 'image', path: 'glass.png' }] })
+  writeFileSync(join(dir, 'public/glass.png'), new Uint8Array([1]))
+  const game = readFileSync(join(dir, 'src/game.ts'), 'utf8')
+  write(
+    dir,
+    'src/game.ts',
+    "import { lightModule2D } from '@automataframework/2d/light'\n" +
+      game.replace('[module2D()]', "[module2D({ shading: 'lit' }), lightModule2D()]"),
+  )
+  const file = 'public/content/yard.json'
+  const scene = read(dir, file)
+  const polygon = [
+    { x: 0, y: 0 },
+    { x: 8, y: 0 },
+    { x: 0, y: 8 },
+  ]
+  write(dir, file, {
+    ...scene,
+    objects: [
+      ...(scene.objects as object[]),
+      { id: 'pair', components: { group2D: {}, occluder2D: { polygon } } },
+      { id: 'stand', parent: 'pair' },
+      { id: 'vial', parent: 'stand', components: { sprite2D: { picture: 'glass', shading: 'unlit' } } },
+    ],
+  })
+  const { code, said } = await cli(dir, ['check'])
+  expect(said).toContain('vial ignores shading inside group pair. The group takes the shading of the stage.')
+  expect(said).not.toContain('casts no shadow')
+  expect(said).not.toContain('Drawing a lit sprite unlit')
+  expect(code, said).toBe(0)
 })

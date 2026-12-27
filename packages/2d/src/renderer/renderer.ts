@@ -284,7 +284,7 @@ export function nextSprite(
   const live = started(renderer)
   if (!live.composed && !live.warned && renderer.development && (options?.shading ?? live.shading) === 'lit') {
     live.warned = true
-    console.warn('Drawing a lit sprite unlit. Add module3D with a look to light the stage.')
+    console.warn('Drawing a lit sprite unlit. Add lightModule2D, or module3D with a look, to light the stage.')
   }
   const index = live.used++
   const sprite = live.pool[index]

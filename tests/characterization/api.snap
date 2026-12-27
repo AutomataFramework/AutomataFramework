@@ -82,6 +82,7 @@
     "viewOf"
   ],
   "@automataframework/2d/shaders": [
+    "lightReceiverShader2D",
     "lightShader2D",
     "radialShadowShader2D",
     "waterShader2D"

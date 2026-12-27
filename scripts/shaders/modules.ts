@@ -1,4 +1,4 @@
-import { radialShadowShader2D, lightShader2D } from '../../packages/2d/src/shaders.ts'
+import { radialShadowShader2D, lightReceiverShader2D, lightShader2D } from '../../packages/2d/src/shaders.ts'
 import { paletteSnap } from '../../packages/core/src/render/shaders/palette-snap.ts'
 import { vintageSprite } from '../../packages/3d/src/shaders/vintage/figures/sprite.ts'
 import { modernSprite } from '../../packages/3d/src/shaders/modern/figures/sprite.ts'
@@ -118,6 +118,12 @@ const modules: Record<string, Module> = {
   modernExposure: { source: modernExposure, ...step },
   modernComposite: { source: modernComposite, ...step },
   radialShadowShader2D: { source: radialShadowShader2D, targets: ['depth24plus'], geometry: () => 'sprite2D' },
+  lightReceiverShader2D: {
+    source: lightReceiverShader2D,
+    targets: ['rgba8unorm'],
+    geometry: () => 'sprite2D',
+    state: quadState,
+  },
   lightShader2D: { source: lightShader2D, ...step, variants: () => [8, 16, 24, 32].map((lights) => ({ lights })) },
 }
 

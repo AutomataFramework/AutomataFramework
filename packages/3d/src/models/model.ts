@@ -130,7 +130,7 @@ function triangle(container: Container, primitive: Primitive, matrix: Matrix4) {
 }
 /** Stores mesh geometry and its material data. */
 export type Mesh = ReturnType<typeof triangle>
-/** Holds a decoded model and its source document. */
+/** Holds a decoded model and its source glTF payload. */
 export type Model = Container & { meshes: Mesh[] }
 export function vertices3D({ positions, normals, coordinates, colours, indices, material }: Mesh) {
   const vertices = new Float32Array(indices.length * 11)

@@ -37,8 +37,8 @@ export function bounds(positions: Float32Array) {
   return { min, max }
 }
 /**
- * Packs a glTF document and binary payload into a GLB.
- * @param json - glTF document.
+ * Packs a glTF JSON object and binary payload into a GLB.
+ * @param json - glTF JSON object.
  * @param binary - Buffer for the binary chunk.
  */
 export function pack(json: unknown, binary: Buffer) {

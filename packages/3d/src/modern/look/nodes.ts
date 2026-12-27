@@ -8,7 +8,7 @@ import { modernSplat } from '../../shaders/modern/figures/splat.ts'
 import { modernScene, modernPond } from '../../shaders/modern/forward/scene.ts'
 import { Scene } from 'three/webgpu'
 import { setInputs, type RenderOwner } from '@automataframework/core/render'
-import { surfaceCache, type Surface } from '../../render-graph/geometry/surfaces.ts'
+import { surfaceCache, clearState, type Surface } from '../../render-graph/geometry/surfaces.ts'
 import { modernNodes } from '../../render-graph/modern/nodes.ts'
 import type { BuiltScene, PassSettings } from '../../index.ts'
 import type { ModernSettings } from '../materials/settings.ts'
@@ -177,7 +177,7 @@ export function physicalNodes(
           ],
           parameters: { lights: passes.lights },
         },
-        { blend: 'over', ...(surface.stencil && { stencil: surface.stencil }) },
+        clearState(surface),
       )
       const mesh = pool.add(geometry, program.material)
       stencilMesh(mesh, surface.stencil)

@@ -27,6 +27,8 @@ export type LookSettings = {
 }
 /** Controls shadow quality and the cost of rendering passes. */
 export type PassSettings = {
+  /** Maximum number of see-through splats to sort per frame. Zero uses ordered coverage. */
+  translucentSplats: number
   shadowCascades: number
   shadowReach: number
   localShadows: number

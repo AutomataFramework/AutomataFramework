@@ -9,7 +9,7 @@ import { displayPass } from '../passes/raw.ts'
 import { scenePass } from '../passes/scene.ts'
 import type { FrameView3D, NodeTrace, RenderGraph, RenderNode, ScenePass } from '../types.ts'
 
-type Step = (frame: FrameView3D) => void
+type Step = (frame: FrameView3D) => void | false
 type Build = {
   owner: RenderOwner
   pictures: Map<string, ShaderNode>
@@ -101,7 +101,7 @@ function compile(build: Build, node: RenderNode, last: boolean) {
     },
     compute(step) {
       if (owner.gpu.api !== 'webgpu') throw Error(`"${node.name}" needs compute on WebGPU.`)
-      steps.push(() => owner.renderer.compute(step as ComputeNode))
+      steps.push(() => void owner.renderer.compute(step as ComputeNode))
     },
   })
   for (const name of node.writes) {
@@ -142,7 +142,7 @@ function measured(
     timer?.begin()
     try {
       node.update?.(frame)
-      for (const run of steps) run(frame)
+      for (const run of steps) if (run(frame) !== false) trace.passes++
     } finally {
       if (timer) {
         const sample = ++serial
@@ -162,7 +162,6 @@ function measured(
       }
     }
     trace.cpuMilliseconds = now() - start
-    trace.passes = steps.length
     trace.draws = info.drawCalls - drawCalls
     trace.triangles = info.triangles - triangles
     return trace

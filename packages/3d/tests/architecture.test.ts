@@ -95,6 +95,7 @@ const drawingParts = new Set([
   'look-definition',
   'figure-draw',
   'figure-draw/render',
+  'figure-draw/splats',
   'render-graph/geometry',
   'render-graph/order',
   'render-graph',
@@ -183,6 +184,8 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
               'look-definition',
               'light/lamps.ts',
               'figure-draw/render/shared.ts',
+              'figure-draw/splats/buffers.ts',
+              'figure-draw/splats/split.ts',
             ],
             file + ' imports ' + name,
           ).toContain(entry)

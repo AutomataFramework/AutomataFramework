@@ -14,8 +14,12 @@ export const clothInputs: readonly ShaderInput[] = [
 ] as const
 
 /** A finished panel has two records per point, particle indices followed by their weights. */
-export function panelOffset(input: ShaderContext['input'], splat: boolean) {
+export function panelOffset(
+  input: ShaderContext['input'],
+  splat: boolean,
+  order: import('three/webgpu').Node<'uint'> = instanceIndex,
+) {
   const cloth = recordAt(input('cloth') as TextureNode)
-  const index = int(splat ? instanceIndex : vertexIndex).mul(2)
+  const index = int(splat ? order : vertexIndex).mul(2)
   return clothOffset(recordAt(input('offsets') as TextureNode), cloth(index), cloth(index.add(1)))
 }

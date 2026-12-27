@@ -9,7 +9,7 @@ test('a page imports the same walk bytes as Node and Bun', async ({ page }) => {
   const content = await bundle(resolve(import.meta.dirname, 'page.ts'))
   await page.route('https://walk.test/**', (route) =>
     route.request().url().endsWith('.glb')
-      ? route.fulfill({ body: body('automata-boy') })
+      ? route.fulfill({ body: body() })
       : route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }),
   )
   await page.goto('https://walk.test/')

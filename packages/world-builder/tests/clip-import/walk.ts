@@ -1,3 +1,4 @@
+import { automataBase } from '../../../base-figures/src/index.ts'
 import { memoryFolder, type Result } from '@automataframework/core'
 import { clipImport } from '../../src/clip-import/command.ts'
 
@@ -58,7 +59,7 @@ export const credit = {
 export const args = {
   file: 'walk.bvh',
   id: 'walk',
-  template: 'automata-boy',
+  template: automataBase[0].id,
   map: 'map.json',
   frames: '1:33',
   loop: true,

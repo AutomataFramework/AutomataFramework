@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test'
+import { automataBase } from '../../../base-figures/src/index.ts'
 import { createSimulationHost, type Manifest } from '@automataframework/core'
 import {
   loadFigures,
@@ -60,8 +61,9 @@ function soles(bytes: Uint8Array, rig: Rig) {
 }
 
 test('playClip3D plants each stance foot on both default figures', async () => {
+  expect(automataBase).toHaveLength(2)
   await Promise.all(
-    ['automata-boy', 'automata-girl'].map(async (template) => {
+    automataBase.map(async ({ id: template }) => {
       const files = await bakeWalk(body(template), template)
       const read = (path: string) => files.read('public/' + path)
       const manifest: Manifest = JSON.parse(new TextDecoder().decode(await read('automata.json')))

@@ -20,6 +20,10 @@
       "types": "./dist/kinds.d.ts",
       "import": "./dist/kinds.js"
     },
+    "./pictures": {
+      "types": "./dist/pictures.d.ts",
+      "import": "./dist/pictures.js"
+    },
     "./plan": {
       "types": "./dist/plan/schema.d.ts",
       "import": "./dist/plan/schema.js"

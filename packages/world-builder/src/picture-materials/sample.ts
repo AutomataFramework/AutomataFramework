@@ -1,5 +1,6 @@
 import type { CompiledSectors } from '../plan-compile/check.ts'
-import { loadPalette3D, convertPicture } from './palette.ts'
+import { convertPicture } from './palette.ts'
+import { loadPalette3D } from './palette-file.ts'
 import { writePng } from '../pictures/png.ts'
 import { join } from 'node:path'
 import { existsSync, lstatSync, mkdirSync, readdirSync, unlinkSync } from 'node:fs'

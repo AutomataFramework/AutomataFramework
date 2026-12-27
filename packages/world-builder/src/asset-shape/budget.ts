@@ -1,9 +1,8 @@
 import { modelBudgets } from '@automataframework/core'
+import { figureTriangles } from './figure-limit.ts'
 import { sizes } from './read.ts'
 import type { Model } from '@automataframework/3d/scene'
 export const triangles = (meshes: Model['meshes']) => meshes.reduce((sum, mesh) => sum + mesh.indices.length / 3, 0)
-/** Limits the triangle count of a figure model. */
-export const { figureTriangles } = modelBudgets()
 export function checkFigure(model: Model) {
   check('figure triangles', triangles(model.meshes), figureTriangles)
   for (const image of model.source.images) {

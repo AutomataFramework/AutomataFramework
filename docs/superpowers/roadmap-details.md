@@ -309,6 +309,8 @@ Start with the [M4A.0 rendering spec](specs/2026-12-27-m4a0-flat-look-splats-sur
 
 [Decisions D1–D12](specs/2026-12-27-m4a0-flat-look-splats-surfaces-screen-design.md#112-locked-decisions) are locked. D12 Option 2 requires an independent visual review before each rendering unit merges. Keep captures provisional until the owner reviews them in one batch after `M4B`.
 
+The [M4A.1 and M4A.4 spec](specs/2026-12-27-m4a1-m4a4-characters-clips-cloth-seams-photo-compass-design.md) splits [34 units](specs/2026-12-27-m4a1-m4a4-characters-clips-cloth-seams-photo-compass-design.md#102-the-units-in-order) across `M4A.1a`–`M4A.1ad` and `M4A.4a`–`M4A.4d`. After `M4A.0p` adds the optional splat fields, `M4A.1f` fills `_ATLAS_UV` and `M4A.1aa` fills `_COVERED`. [Decisions D1–D16](specs/2026-12-27-m4a1-m4a4-characters-clips-cloth-seams-photo-compass-design.md#122-locked-decisions) are locked.
+
 | Work | Implementation | Status |
 |---|---|---|
 | Tier 3 | Use the render graph, quality tiers, execution trace and `RenderTexture`. | Planned for M4 |

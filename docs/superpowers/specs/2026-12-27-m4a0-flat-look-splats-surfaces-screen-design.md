@@ -1,6 +1,6 @@
 # M4A.0: one material, one lamp, steady splats, world-metre surfaces and screen passes
 
-Status: **Revision 2**, for the delta audit. Base: `origin/main` at `148a04d9eb193238f3d89bd6b4ad0d0c28ac805a`.
+Status: **Revision 2**, audited. Base: `origin/main` at `148a04d9eb193238f3d89bd6b4ad0d0c28ac805a`.
 Parent specs: Spec A (`docs/superpowers/specs/2026-12-22-framework-architectural-refactor-design.md`, sections 5.6, 5.7, 8.6, 10.5, 10.6 and 12.11) and the 2D radial lights spec (`docs/superpowers/specs/2026-12-26-2d-radial-and-grounded-shadows-design.md`, unit `RL-5`).
 
 Every fact is labelled. *Measured* was read in a file at the base commit or run on 2026-12-27. *Inferred* follows from measured code but was not run. *Planned* is a design choice of this spec that its unit must prove.
@@ -106,11 +106,11 @@ Spec A sections 8.6 (rule 4) and 10.5 allow one change of bake encoding after Ga
 | Row filters chosen for each row by the PNG writer | `packages/world-builder/src/pictures/png.ts`, 71 lines |
 | **The lightmap reader undoes every filter** | `packages/3d/src/modern/baked-light/atlas.ts:46-64`. Today `decode` throws `Invalid RGBM filter` on any row whose filter is not 1, and reads one `IDAT` chunk at a fixed offset. |
 | `meshoptimizer` in place of the simplifier | `packages/world-builder/src/asset-shape/levels.ts`, 135 lines, and `asset-shape/edges.ts`, 51 lines, which only `levels.ts` imports |
-| Two optional fields for each splat in the splat writer: `_ATLAS_UV` (`VEC2`, float) and `_COVERED` (`SCALAR`, unsigned byte: the layer that covers the sample, 0 for none) | `packages/3d/src/bake-write/write.ts:126`, beside `_REGION`, and the reader `bake/read.ts`. Each is written only when the baker hands it over, as `_REGION` is, so no file of today gains one and no other digest moves here. M4A.1f fills them. |
+| Two optional fields for each splat in the splat writer: `_ATLAS_UV` (`VEC2`, float) and `_COVERED` (`SCALAR`, unsigned byte: the layer that covers the sample, 0 for none) | `packages/3d/src/bake-write/write.ts:126`, beside `_REGION`, and the reader `bake/read.ts`. Each is written only when the baker hands it over, as `_REGION` is, so no file of today gains one and no other digest moves here. M4A.1f and M4A.1aa fill them. |
 
 The reader and the writer change in the same unit, because a game that loads a lightmap written with a new filter through the old reader fails to open its look. `atlas.ts` is not a bake encoder and moves no digest by itself.
 
-No other unit of M4A.0 may move a digest of `tests/characterization/digests.snap` (*measured*: 247 entries). The splat levels of section 5.5 are built when a figure loads and are never baked (`D4`, locked), so they move none. The stock texture files of section 6.2 are committed source files and are not outputs of a bake. A unit that finds it must move a digest stops and asks. After M4A.0p merges, Spec A's rule holds again: no later unit changes a bake encoding without a new owner decision. Filling the two splat fields in M4A.1f changes what is sampled, not the encoding.
+No other unit of M4A.0 may move a digest of `tests/characterization/digests.snap` (*measured*: 247 entries). The splat levels of section 5.5 are built when a figure loads and are never baked (`D4`, locked), so they move none. The stock texture files of section 6.2 are committed source files and are not outputs of a bake. A unit that finds it must move a digest stops and asks. After M4A.0p merges, Spec A's rule holds again: no later unit changes a bake encoding without a new owner decision. Filling the two splat fields in M4A.1f and M4A.1aa changes what is sampled, not the encoding.
 
 ### 1.5 The contract with `RL-5`
 

@@ -20,7 +20,7 @@ import { socketInPose } from '../figure-content/sockets.ts'
  * @param modifiers - Corrections in application order.
  * @param values - Animation parameters for named weights.
  */
-export function modifierLayer3D(
+export function modifierLayer(
   simulation: Simulation,
   entity: Entity,
   modifiers: readonly SkeletonModifier[],

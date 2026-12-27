@@ -1,7 +1,7 @@
 import { animationPlayback, contentIds, rendererHost, ticksPerSecond, type Renderer } from '@automataframework/core'
 import { previewPage } from '@automataframework/core/browser'
 import { blendWeights } from '../animation/blend.ts'
-import { modifierLayer3D } from '../animation/modifiers.ts'
+import { modifierLayer } from '../animation/modifiers.ts'
 import { loaded } from '../figure-content/play.ts'
 import { motionKinds3D } from '../figure-content/motion.ts'
 import { rig as rigComponent } from '../rig/rig.ts'
@@ -51,7 +51,7 @@ export function enablePoses(renderer: Renderer) {
     })
     const root = [...entity.get(poseComponent)!.root]
     const matrices: number[] = []
-    const modifiers = file?.modifiers?.length ? [modifierLayer3D(simulation, entity, file.modifiers, values)] : []
+    const modifiers = file?.modifiers?.length ? [modifierLayer(simulation, entity, file.modifiers, values)] : []
     poseFigure(rig, [clipLayer(clips, layers), ...modifiers], new Float32Array(root), matrices)
     const pose = { entity, figure, root, matrices }
     rendererHost(renderer).parts.set(key, pose)

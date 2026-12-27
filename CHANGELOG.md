@@ -6,9 +6,23 @@
 
 - Use `lookAt` and `aim` to follow a target up to `maxDegrees`. Use `boneConstraint` to copy a joint’s model-space position, rotation or scale.
 - Reach a target with `fabrikIK` or follow a path with `splineIK`. These five modifiers now affect saved poses and replay hashes.
-- Apply the same modifiers to procedural poses with `modifierLayer3D` from `@automataframework/3d/scene`.
+- Apply the same modifiers to procedural poses with `modifierLayer` from `@automataframework/3d/scene`.
 
-<!-- Public API: c62423daf4a86a43915e187f9232a9312f332cf039057dd67babdc261abed27e -->
+<!-- Public API: 87ec7f1537557d896b8e12eb5cee65bfea1236e38448dda96405f4e49aa4e764 -->
+
+### M4A.0a - Trait schemas and read-only resource IDs
+
+- `Trait` now defaults to the full component schema. Use `Trait<{ health: number }>` when a component has a known field.
+- A `ResourceUID` read from nested content keeps its brand and can be passed directly to a function that takes a string.
+
+<!-- Public API: 2dff9da45c0927f9efb3875b4a91842ffeb694882dc0835bfa12aa57f82a3188 -->
+
+### M4A.0c - Vintage display scaling
+
+- Remove `hybridScreen` from `LookSettings` and `VintageSettings`. Old look files still load. The project check reports the removed field once and saving the look drops it.
+- Vintage scales the native picture with bilinear filtering. Edges and bloom remain available. The courtyard no longer offers the CRT switch.
+
+<!-- Public API: e7c05d9beb6bf906333646963230373eaab0ae47023b0702c70e65a3ef6ebfd8 -->
 
 ### RL-2b - Lighting across 2D planes
 

@@ -44,7 +44,7 @@ Pass `sectors` from the built world when opening the look. Rain and puddles stay
 
 For a fixture, append a `vintageBox(material, position3D, size3D, owner)` mesh to the scene before opening it. Position is the centre and size is in metres. The courtyard uses the centres of its `glow` boxes as lamp positions.
 
-Vintage draws in true colour and scales the native grid with bilinear filtering. The shorter side stays at 360 pixels. Call `stage.setLook3D({ edges: true })` to darken the foreground pixel at a depth step or a figure’s silhouette to 65% of its colour. Call `stage.setLook3D({ hybridScreen: true })` for sharper scaling and a colour mask. Scanline harmonics fade out when the display has too few pixels to show them. Both switches default to off. Native readback includes weather and edges. Bloom and the screen mask affect only the display.
+Vintage draws in true colour and scales the native grid with bilinear filtering. The shorter side stays at 360 pixels. Call `stage.setLook3D({ edges: true })` to darken the foreground pixel at a depth step or a figure’s silhouette to 65% of its colour. Edges default to off. Native readback includes weather and edges. Bloom affects only the display.
 
 [Prepare palette textures](../world-builder/README.md#prepare-a-picture) before opening either look.
 Pass the copies as `palette` alongside the original `textures` in `vintageLook`.

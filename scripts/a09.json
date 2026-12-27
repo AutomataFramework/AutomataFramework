@@ -5,7 +5,7 @@
     "light": ["atmosphere", "point-lights", "sun-shadow"],
     "scene": ["reflections", "scene-shaders", "rain"],
     "figures": ["decals", "figure-shaders", "figure-splats", "transparency"],
-    "screen": ["edges", "reconstruction", "hybrid-screen"],
+    "screen": ["edges", "reconstruction"],
     "look": ["pipeline", "look"]
   },
   "modern-3d:3d/modern": {

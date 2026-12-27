@@ -1,7 +1,7 @@
 import { ClusteredLighting } from 'three/addons/lighting/ClusteredLighting.js'
 import { Color, PointLight, SpotLight, type Scene } from 'three/webgpu'
-import { lightColour, type Light } from '../../materials/light.ts'
-import type { RenderNode } from '../types.ts'
+import { lightColour, type Light } from '../../../materials/light.ts'
+import type { RenderNode } from '../../types.ts'
 
 type Lamp = Extract<Light, { type: 'point' | 'spot' }>
 

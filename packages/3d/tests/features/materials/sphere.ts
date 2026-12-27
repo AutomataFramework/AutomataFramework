@@ -4,7 +4,7 @@ import { shader } from '@automataframework/core'
 import type { RenderOwner, ShaderSource } from '@automataframework/core/render'
 import { withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
 import { frame } from '../render-graph/frame.ts'
-import { renderView3D } from '../../../src/render-graph/graph.ts'
+import { renderView3D } from '../../../src/render-graph/execution/graph.ts'
 import { materialBinder } from '../../../src/material-draw/bind.ts'
 import { module3D, plainLook, material as sceneMaterial, type Light } from '../../../src/index.ts'
 import inkFile from '../../../../../docs/examples/ink.json' with { type: 'json' }

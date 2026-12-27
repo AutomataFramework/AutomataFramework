@@ -59,7 +59,6 @@ export type VintageSettings = {
   lightKey?: string | { from: string; to: string; mix: number }
   atmosphere: Atmosphere
   edges: boolean
-  hybridScreen: boolean
   bloom: boolean
   splatLod: SplatLod3D
   lightField?: LightField | undefined
@@ -70,7 +69,6 @@ export type VintageSettings = {
 export const vintageDefaults: VintageSettings = {
   atmosphere: atmospherePresets['vintage-day']!,
   edges: false,
-  hybridScreen: false,
   bloom: true,
   splatLod: { nearPixels: 120, farPixels: 28, farStride: 5, nearScale: 1.16 },
 }

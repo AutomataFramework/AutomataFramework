@@ -24,8 +24,6 @@ export type LookSettings = {
   jitter?: boolean
   ditherFades?: boolean
   splatSky?: number
-  /** @deprecated Temporary, for the approved Vintage pictures. M4A.0 deletes it (section 5.6). */
-  hybridScreen?: boolean
 }
 /** Controls shadow quality and the cost of rendering passes. */
 export type PassSettings = {

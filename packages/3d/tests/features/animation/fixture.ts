@@ -6,7 +6,7 @@ import {
   type SkeletonModifier,
   type Vector3D,
 } from '@automataframework/core'
-import { modifierLayer3D } from '../../../src/animation/modifiers.ts'
+import { modifierLayer } from '../../../src/animation/modifiers.ts'
 import { path3D } from '../../../src/camera-content/path.ts'
 import { compose } from '../../../src/geometry/matrix.ts'
 import { poseFigure } from '../../../src/rig/pose.ts'
@@ -62,7 +62,7 @@ export async function fixture(route: Vector3D[] = [at(0), at(1, 2), at(4, 1, 2)]
     },
     pose(modifiers: SkeletonModifier[], joints = chain(), root = identity) {
       const matrices: number[] = []
-      poseFigure({ joints }, [modifierLayer3D(simulation, actor, modifiers, { fade: 0.5 })], root, matrices)
+      poseFigure({ joints }, [modifierLayer(simulation, actor, modifiers, { fade: 0.5 })], root, matrices)
       return matrices
     },
   }

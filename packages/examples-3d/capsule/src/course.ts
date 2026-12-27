@@ -109,7 +109,7 @@ export async function course(
           const modifiers = direct?.(intent)
           scene.stepFigures(simulation.entities, (entity, figure) => [
             proceduralLayer(entity, figure, ground(simulation)),
-            ...(modifiers?.length ? [scene.modifierLayer3D(simulation, entity, modifiers)] : []),
+            ...(modifiers?.length ? [scene.modifierLayer(simulation, entity, modifiers)] : []),
           ])
           const stride =
             mode === 'pose'

@@ -4,10 +4,13 @@ import {
   type ConfigurableTrait,
   type Relation,
   type Schema,
-  type Trait,
+  type Trait as KootaTrait,
   relation as kootaRelation,
   trait as kootaTrait,
 } from 'koota'
+
+/** A component definition. The default is the widest schema, never `any`. */
+export type Trait<Fields extends Schema = Schema> = KootaTrait<Fields>
 
 // Koota numbers traits by a module-wide counter, so a trait's number depends on the order a game defines them. A
 // snapshot keys each value by the name given here instead, which stays the same however the code is ordered.
@@ -17,11 +20,16 @@ export type NamedTrait = { readonly traitName: string; readonly requires: readon
 export type TraitDefinition<Fields extends Schema> = Trait<Fields> & NamedTrait
 /** Defines a named relationship between entities. */
 export type RelationDefinition = Relation<Trait> & NamedTrait
-type Named = { name: string; trait: Trait; relation: Relation<Trait> | null; schema: string }
+type Named<Fields extends Schema = Schema> = {
+  name: string
+  trait: Trait<Fields>
+  relation: Relation<Trait> | null
+  schema: string
+}
 
 const descriptor = Symbol('snapshot trait')
 
-function nameTrait(entry: Named, requires: readonly NamedTrait[] = []) {
+function nameTrait<Fields extends Schema>(entry: Named<Fields>, requires: readonly NamedTrait[] = []) {
   Object.defineProperties(entry.relation ?? entry.trait, {
     traitName: { value: entry.name },
     requires: { value: Object.freeze([...requires]) },

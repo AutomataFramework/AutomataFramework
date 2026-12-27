@@ -6,7 +6,14 @@
 
 - Use `automata clip import` or `clip_import` to cut a credited animation for a listed figure. The game loads motion-only GLBs alongside the figure model.
 
-<!-- Public API: 97f99232a1859b262a9faf9a50f24fd9c74cd1319a671d665d33ba901ba01aa1 -->
+<!-- Public API: 01814a2ad44c9ee767b7fe54eb29e3dce22b05f97516c579b51203bde5a3ad34 -->
+
+### RL-6 - Walls of a tilemap
+
+- Add `tilemapOccluder2D` to cast shadows from solid tiles and the slants of ramps. One-way platforms let light through. Use `layers` to select walls and `litInside` to keep their tops lit.
+- Run `automata check` or call `tilemapNotes2D` from `@automataframework/2d/light` to find lights inside solid tiles. Move the light one pixel in front of the wall to light just one room.
+
+<!-- Public API: 65046b69107cbbaf5f64d6436845457e61e228b6348affb953febf96a6340e86 -->
 
 ### M4A.1b - Bake 3D models in a browser
 

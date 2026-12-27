@@ -1,33 +1,107 @@
 import type { LookSettings, PassSettings } from '../appearance/types.ts'
 import { look as lookKind, removedScreen } from '../appearance/schema.ts'
 
+type OptionalLookKey = {
+  [Key in keyof LookSettings]-?: undefined extends LookSettings[Key] ? Key : never
+}[keyof LookSettings]
+type Setting = keyof PassSettings | OptionalLookKey | 'edges' | 'toneMap' | 'passes'
+type MissingInput = { node: string; input: string }
+type Note = 'read' | 'unread' | { omitted: MissingInput; unread: boolean }
+type Rule = Note | ((passes: PassSettings, defaults?: PassSettings) => Note)
+type Row = Record<'plain' | 'retro' | 'physical', Rule>
+
+const water: Rule = (passes) => (passes.refraction ? 'read' : 'unread')
+
+export const traceTable: Record<Setting, Row> = {
+  uid: { plain: 'read', retro: 'read', physical: 'read' },
+  passes: { plain: 'read', retro: 'read', physical: 'read' },
+  gridLines: { plain: 'read', retro: 'read', physical: 'read' },
+  edges: { plain: 'read', retro: 'read', physical: 'unread' },
+  ditherFades: { plain: 'read', retro: 'read', physical: 'unread' },
+  shadowCascades: { plain: 'read', retro: 'unread', physical: 'read' },
+  shadowReach: { plain: 'read', retro: 'unread', physical: 'read' },
+  localShadows: { plain: 'read', retro: 'unread', physical: 'read' },
+  shadowSize: { plain: 'read', retro: 'unread', physical: 'read' },
+  shadowTaps: { plain: 'read', retro: 'unread', physical: 'read' },
+  lights: { plain: 'read', retro: 'read', physical: 'read' },
+  clusteredLights: { plain: 'read', retro: 'unread', physical: 'read' },
+  skyCubeSize: { plain: 'read', retro: 'unread', physical: 'read' },
+  lightFieldCoefficients: { plain: 'read', retro: 'unread', physical: 'read' },
+  ambientOcclusion: {
+    plain: 'read',
+    retro: (passes, defaults) =>
+      passes.ambientOcclusion === 'off' || passes.ambientOcclusion === defaults?.ambientOcclusion
+        ? 'unread'
+        : { omitted: { node: 'ambient-occlusion', input: 'normal' }, unread: true },
+    physical: 'read',
+  },
+  bloom: { plain: 'read', retro: 'read', physical: 'read' },
+  antiAliasing: {
+    plain: 'read',
+    retro: (passes, defaults) =>
+      passes.antiAliasing === 'temporal' && defaults?.antiAliasing !== 'temporal'
+        ? { omitted: { node: 'temporal-aa', input: 'velocity' }, unread: true }
+        : 'unread',
+    physical: 'read',
+  },
+  hdr: { plain: 'read', retro: 'unread', physical: 'read' },
+  refraction: {
+    plain: 'read',
+    retro: (passes, defaults) =>
+      passes.refraction && !defaults?.refraction
+        ? { omitted: { node: 'clear-and-water', input: 'shadows' }, unread: true }
+        : 'unread',
+    physical: 'read',
+  },
+  caustics: { plain: 'read', retro: 'unread', physical: water },
+  waves: { plain: 'read', retro: 'unread', physical: water },
+  specularOcclusion: {
+    plain: 'read',
+    retro: 'unread',
+    physical: (passes) => (passes.ambientOcclusion === 'off' ? 'unread' : 'read'),
+  },
+  exposure: {
+    plain: 'read',
+    retro: 'unread',
+    physical: (passes) =>
+      !passes.bloom && passes.exposure === 'bloom-histogram'
+        ? { omitted: { node: 'histogram', input: 'bloom-down-1' }, unread: false }
+        : 'read',
+  },
+  jitter: {
+    plain: 'read',
+    retro: 'unread',
+    physical: (passes) => (passes.antiAliasing === 'temporal' ? 'read' : 'unread'),
+  },
+  splatSky: { plain: 'read', retro: 'unread', physical: 'read' },
+  toneMap: { plain: 'read', retro: 'unread', physical: 'read' },
+  pixelRatio: { plain: 'read', retro: 'read', physical: 'read' },
+  resolutionScale: { plain: 'read', retro: 'read', physical: 'read' },
+  minimumScale: {
+    plain: 'read',
+    retro: 'unread',
+    physical: (passes) => (passes.resolutionScale === 'dynamic' ? 'read' : 'unread'),
+  },
+}
+
+const settings = Object.keys(traceTable) as Setting[]
+
 export function passNotes3D(look: LookSettings, passes: PassSettings, defaults?: PassSettings) {
+  const lighting = look.lighting === 'retro' ? 'retro' : look.lighting === 'physical' ? 'physical' : 'plain'
   const unread: string[] = []
-  const omitted: Record<string, { node: string; input: string }> = {}
-  if (look.lighting === 'retro') {
-    for (const key of Object.keys(passes))
-      if (!['bloom', 'pixelRatio', 'resolutionScale'].includes(key)) unread.push(key)
-    if (passes.ambientOcclusion !== 'off') omitted.ambientOcclusion = { node: 'ambient-occlusion', input: 'normal' }
-    if (passes.antiAliasing === 'temporal') omitted.antiAliasing = { node: 'temporal-aa', input: 'velocity' }
-    if (passes.refraction) omitted.refraction = { node: 'clear-and-water', input: 'shadows' }
-    unread.push('jitter', 'splatSky', 'toneMap')
-  } else if (look.lighting === 'physical') {
-    unread.push('edges', 'ditherFades')
-    if (!passes.refraction) unread.push('caustics', 'waves')
-    if (passes.ambientOcclusion === 'off') unread.push('specularOcclusion')
-    if (passes.antiAliasing !== 'temporal') unread.push('jitter')
-    if (passes.resolutionScale !== 'dynamic') unread.push('minimumScale')
-    if (!passes.bloom && passes.exposure === 'bloom-histogram')
-      omitted.exposure = { node: 'histogram', input: 'bloom-down-1' }
+  const omitted: Record<string, MissingInput> = {}
+  for (const key of settings) {
+    if (!Object.hasOwn(passes, key) && !Object.hasOwn(look, key)) continue
+    const rule = traceTable[key][lighting]
+    const note = typeof rule === 'function' ? rule(passes, defaults) : rule
+    if (note === 'read') continue
+    if (note === 'unread' || note.unread) unread.push(key)
+    if (note !== 'unread') omitted[key] = note.omitted
   }
+  // Retro traces list passes in the order supplied, before look settings and grid overrides.
+  const first = lighting === 'retro' ? Object.keys(passes).filter((key) => unread.includes(key)) : []
   if (look.gridLines) unread.push('resolutionScale', 'minimumScale')
-  if (defaults && look.lighting === 'retro')
-    for (const key of Object.keys(omitted) as (keyof PassSettings)[])
-      if (passes[key] === defaults[key]) delete omitted[key]
-  return {
-    unread: [...new Set(unread)].filter((key) => Object.hasOwn(passes, key) || Object.hasOwn(look, key)),
-    omitted,
-  }
+  return { unread: [...new Set([...first, ...unread])], omitted }
 }
 
 /**

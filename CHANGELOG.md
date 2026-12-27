@@ -8,7 +8,14 @@
 - Create look-owned lights with `lantern` from either look. Both accept the same `PointLight`, with separate `power.retro` and `power.physical`. Both rank by distance before limiting the count and report cuts through `lowered()`. Physical lighting now follows flicker and draws up to 240 lamps.
 - Size a shader array from a numeric program parameter with `ShaderInput.length`. The length is `base + each * min(value, most)`.
 
-<!-- Public API: 58b3603169ff866eaf61140ff2efe7180de3190e29a7516ad84ed546a5c5750a -->
+<!-- Public API: c0cf30eec835e50634fa654de7fb25a1c9a9b625fd33afd4bdb241d0e43df2d5 -->
+
+### M4A.0a - Trait schemas and read-only resource IDs
+
+- `Trait` now defaults to the full component schema. Use `Trait<{ health: number }>` when a component has a known field.
+- A `ResourceUID` read from nested content keeps its brand and can be passed directly to a function that takes a string.
+
+<!-- Public API: 2dff9da45c0927f9efb3875b4a91842ffeb694882dc0835bfa12aa57f82a3188 -->
 
 ### M4A.0c - Vintage display scaling
 

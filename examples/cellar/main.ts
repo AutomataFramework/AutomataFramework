@@ -48,7 +48,7 @@ function lightRoom(renderer: Renderer, reach: 'plane' | 'scene') {
     drawOccluder2D(renderer, { polygon, litInside: true }, { x, y })
   }
   block(250, 104, 32, 196)
-  block(-400, 300, 1440, 72)
+  block(-400, 300, 1440, 60)
   block(-400, -40, 1440, 66)
   const barrel = [
     [56, 268],

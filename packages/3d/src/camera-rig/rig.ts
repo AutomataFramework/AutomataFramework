@@ -24,6 +24,7 @@ import { blendPose, fixedPose, progress } from './poses.ts'
 
 type Rig = ShotStack<CameraRequest3D> & {
   current?: CameraRig
+  photo?: { request: string; paused: { id: string; since: number }[] }
   tick?: number
   active?: string
   drives: Record<string, Drive>
@@ -92,19 +93,20 @@ export function releaseCamera3D(simulation: Simulation, id: string, back?: Omit<
 export function cameraRig3D(simulation: Simulation, settings: string, query: WorldQuery3D | null = null): CameraRig {
   const { state: rig } = simulation.shared(cameraState3D)
   const tick = gameTick(simulation)
-  if (rig.tick === tick && rig.current?.id === settings) return rig.current
   const active = shotStack(rig).active()
+  const changedPhoto = rig.active !== active?.id && (rig.current?.mode === 'photo' || active?.request.mode === 'photo')
+  if (!changedPhoto && rig.tick === tick && rig.current?.id === settings) return rig.current
   const request = active?.request ?? {}
   const config = simulation.content(camerasKind, settings) as CameraSettings
   const goal = destination(simulation, request, config, query)
   const id = active?.id ?? (goal.area ? 'area:' + goal.area : '')
-  if (rig.active !== id && !active) delete rig.drives[id]
+  if (rig.active !== id && !active && rig.current?.mode !== 'photo') delete rig.drives[id]
   const from = rig.current?.pose
   const start =
     from ?? fixedPose(simulation, config.fixed, config.projection ?? { type: 'perspective', fieldOfView: 50 })
   const control = (rig.drives[id] ??= { start, elapsed: 0, value: 0, velocity: 0 })
   const end = drive(simulation, control, goal, query)
-  if (goal.mode !== 'shoulder' && end.projection.type === 'perspective' && goal.widen)
+  if (goal.mode !== 'photo' && goal.mode !== 'shoulder' && end.projection.type === 'perspective' && goal.widen)
     end.projection = {
       ...end.projection,
       fieldOfView: end.projection.fieldOfView + Math.min(goal.widen, config.shoulder.widenMost),
@@ -116,7 +118,7 @@ export function cameraRig3D(simulation: Simulation, settings: string, query: Wor
       distance3D(start.position3D, end.position3D) > config.blend.cutDistance
     const ticks = hand.blendTicks ?? (cut ? 0 : ticksFromSeconds(config.blend.seconds))
     delete rig.blend
-    if (from && ticks > 0)
+    if (from && ticks > 0 && goal.mode !== 'photo')
       rig.blend = {
         from: structuredClone(from),
         elapsed: 0,

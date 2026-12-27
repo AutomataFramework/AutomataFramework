@@ -30,18 +30,42 @@ export function testParallelism(windows: boolean, cores: number): number {
 /** These suites build the same games and contend for the same build locks, so Windows gives each a turn of its own. */
 const buildSuites = ['tests/scripts/preview.test.ts', 'tests/scripts/figure.test.ts']
 
-export const slowSuites: readonly string[] = [
-  'packages/core/tests/features/rollback/session.test.ts',
-  'packages/tools/tests/features/commands/packs.test.ts',
-  'packages/characters/tests/troupe.test.ts',
-  ...buildSuites,
-  'packages/characters/tests/outfit.test.ts',
-  'packages/characters/tests/template.test.ts',
-  'tests/scripts/prepare-base-figure-3d.test.ts',
-  'tests/no-content.test.ts',
-  'tests/scripts/publish-preview.test.ts',
-  'packages/world-builder/tests/environment.test.ts',
-]
+// Measured milliseconds, longest first. Keep equal durations in their original order.
+const durations = new Map([
+  ['packages/tools/tests/features/commands/packs.test.ts', 145_000],
+  ['tests/scripts/preview.test.ts', 136_800],
+  ['tests/scripts/figure.test.ts', 116_500],
+  ['packages/core/tests/features/rollback/session.test.ts', 105_700],
+  ['tests/consumers/packed.test.ts', 83_100],
+  ['packages/characters/tests/author.test.ts', 67_200],
+  ['packages/characters/tests/outfit.test.ts', 63_100],
+  ['tests/scripts/prepare-base-figure-3d.test.ts', 41_700],
+  ['packages/world-builder/tests/asset.test.ts', 40_500],
+  ['tests/every-example-opens.test.ts', 33_200],
+  ['packages/characters/tests/cloth.test.ts', 32_600],
+  ['packages/world-builder/tests/bake-profile.test.ts', 29_000],
+  ['tests/no-content.test.ts', 28_200],
+  ['tests/scripts/check-base-figure-3d.test.ts', 26_500],
+  ['packages/characters/tests/troupe.test.ts', 22_600],
+  ['tests/scripts/publish-preview.test.ts', 22_000],
+  ['packages/world-builder/tests/light.test.ts', 22_000],
+  ['tests/content-edits.test.ts', 21_700],
+  ['packages/tools/tests/features/commands/scaffold.test.ts', 21_500],
+  ['packages/tools/tests/features/check/starter-skills.test.ts', 21_100],
+  ['packages/characters/tests/template.test.ts', 20_200],
+  ['tests/character-kinds.test.ts', 19_900],
+  ['tests/content-parity.test.ts', 19_700],
+  ['packages/characters/tests/palette.test.ts', 16_300],
+  ['packages/shell/tests/features/words/words.test.ts', 16_100],
+  ['packages/3d/tests/features/baked-light/atlas.test.ts', 15_900],
+  ['packages/shell/tests/features/words/plugin.test.ts', 15_700],
+  ['packages/physics/tests/bundles.test.ts', 15_400],
+  ['packages/base-figures/tests/gate.test.ts', 14_600],
+  ['packages/core/tests/features/world/world.test.ts', 13_700],
+  ['packages/world-builder/tests/environment.test.ts', 12_000],
+])
+
+export const slowSuites: readonly string[] = [...durations.keys()]
 
 function priority(file: string): number {
   const index = slowSuites.indexOf(file.replace(/^\.\//, ''))
@@ -57,8 +81,17 @@ const fileOrPatternOptions = new Set([
   '--timings',
 ])
 
+function isPath(arg: string, index: number, args: readonly string[]): boolean {
+  return !arg.startsWith('-') && !fileOrPatternOptions.has(args[index - 1] ?? '')
+}
+
 function isTestFile(arg: string, index: number, args: readonly string[]): boolean {
-  return !arg.startsWith('-') && arg.endsWith('.test.ts') && !fileOrPatternOptions.has(args[index - 1] ?? '')
+  return arg.endsWith('.test.ts') && isPath(arg, index, args)
+}
+
+export function shouldSchedule(paths: readonly string[], windows: boolean): boolean {
+  if (windows || paths.some((arg) => arg.startsWith('--timings'))) return false
+  return paths.some((arg, index) => isPath(arg, index, paths) && (!arg.endsWith('.test.ts') || priority(arg) > 0))
 }
 
 /** Sort only file slots so an option stays beside its value. */
@@ -83,7 +116,12 @@ export function discoverTestFiles(): string[] {
 
 // Bun reorders parallel runs and gives unknown files priority. Give every file a weight, including ordinary tests.
 export function testTimings(paths: readonly string[]) {
-  const files = Object.fromEntries(paths.map((path) => [path.slice(2), 1 + priority(path) * 1000]))
+  const files = Object.fromEntries(
+    paths.map((path) => {
+      const file = path.replace(/^\.\//, '')
+      return [file, durations.get(file) ?? 200]
+    }),
+  )
   return { version: 1, files }
 }
 
@@ -112,7 +150,7 @@ if (import.meta.main) {
   const run = async (args: string[]) => {
     const paths = windows ? args : orderTestFiles(args.length ? args : discoverTestFiles())
     const options = ['--isolate', parallel, testTimeout(windows)]
-    const schedule = !windows && paths.some(priority) && !paths.some((arg) => arg.startsWith('--timings'))
+    const schedule = shouldSchedule(paths, windows)
     using directory = schedule ? mkdtempDisposableSync(join(tmpdir(), 'unit-tests-')) : undefined
     if (directory) {
       const timings = join(directory.path, 'timings.json')

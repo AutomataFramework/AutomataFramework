@@ -53,7 +53,7 @@ test('3D-5 no cost to games using other packages', () => {
 })
 function domain(file: string) {
   const [part, nested] = relative(source, file).split(sep)
-  return part === 'cameras' && nested === 'drawing' ? 'cameras/drawing' : part!
+  return part === 'cameras' && (nested === 'drawing' || nested === 'photo') ? 'cameras/' + nested : part!
 }
 const sceneParts = new Set([
   'geometry',
@@ -74,6 +74,7 @@ const sceneParts = new Set([
   'animation/solvers',
   'animation',
   'cameras',
+  'cameras/photo',
   'camera-modes',
   'camera-rig',
   'effects',
@@ -236,7 +237,15 @@ test('only the drawing adapter imports the camera library, through its core entr
   expect(found).toEqual(['@pmndrs/klipp'])
   expect(read(adapter)).not.toMatch(/performance\.now|Math\.random/)
 })
-const cameraParts = new Set(['camera-content', 'cameras', 'cameras/drawing', 'camera-modes', 'camera-rig', 'light'])
+const cameraParts = new Set([
+  'camera-content',
+  'cameras',
+  'cameras/drawing',
+  'cameras/photo',
+  'camera-modes',
+  'camera-rig',
+  'light',
+])
 test('CAM-3 and BFY-16 light areas and camera calculations have no platform trig or shared mutable state', () => {
   const problems: string[] = []
   for (const file of files(source).filter(

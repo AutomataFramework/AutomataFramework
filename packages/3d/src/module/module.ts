@@ -1,3 +1,6 @@
+import { photoActions, resolvePhotoRig } from '../camera-rig/photo.ts'
+import type { CameraRig } from '../camera-content/requests.ts'
+import type { PhotoCamera } from '../cameras/photo/photo.ts'
 import { drawnRig, prepareRig } from '../cameras/drawing/prepare.ts'
 import type { CameraQuery } from '../cameras/drawing/frame.ts'
 import { cameraState3D, cameraDirector3D, cameraBlendTicks3D } from '../camera-rig/rig.ts'
@@ -59,6 +62,8 @@ export type ModuleOptions3D<Source extends ShaderModule = ShaderModule> = {
   scene?: string
   look?: string
   cameraQuery3D?: CameraQuery
+  /** Supply the open photo while its request wins, using the frame clock in milliseconds. */
+  photoCamera?(rig: CameraRig, milliseconds: number): PhotoCamera | undefined
   beforeDraw3D?(draws: FrameDraws, renderer: Renderer): void
 }
 /** Names the rendering stage used for 3D draws. */
@@ -131,7 +136,7 @@ export function drawnCameraFades(renderer: Renderer): Readonly<Record<string, nu
 }
 
 type Subjects = ReturnType<typeof sceneSubjects3D>
-function begin(simulation: SimulationView, renderer: Renderer, subjects?: Subjects, query?: CameraQuery) {
+function begin(simulation: SimulationView, renderer: Renderer, options: ModuleOptions3D, subjects?: Subjects) {
   const stage = renderer.shared(render) as Opened
   stage.begin()
   faceFromRig(simulation, renderer)
@@ -150,7 +155,7 @@ function begin(simulation: SimulationView, renderer: Renderer, subjects?: Subjec
   }
   const scene = subjects?.movedScene(simulation) ?? stage.scene
   const drawing = renderer.shared(commands3D)
-  const prepared = prepareRig(simulation, renderer, scene, query)
+  const prepared = prepareRig(simulation, renderer, scene, options.cameraQuery3D, options.photoCamera)
   drawing.rig = prepared
   if (prepared) drawing.shot = prepared.shot
   if (stage.scene && scene) drawScene(renderer, scene, prepared && { fade: prepared.fades })
@@ -196,11 +201,12 @@ export function module3D<Source extends ShaderModule = ShaderModule>(
           coreKinds.shader,
         )
         .traits(sprite3D, rig, pose, clips, attachedTo3D, heldSocket3D)
-        .actions(...sceneActions)
+        .actions(...sceneActions, ...photoActions)
         .shared(picking, sceneLighting, render, commands3D, cameraState3D, drawnRig, ...(subjects?.keys ?? []))
         .subjects(...(subjects ? [subjects.finder] : []))
         .systems({
           onTick: [
+            group('resolve photo camera', [resolvePhotoRig], { phase: 'late' }),
             group('begin clips 3D', [beginClips3D], { phase: 'input' }),
             ...(subjects ? [group('gameplay 3D', [subjects.tick], { phase: 'late' as const })] : []),
             group(
@@ -216,11 +222,9 @@ export function module3D<Source extends ShaderModule = ShaderModule>(
             group('follow sockets 3D', [followSockets3D], { phase: 'late', after: ['step clips 3D'] }),
           ],
           onPrepare: [
-            group(
-              'begin 3D',
-              [(simulation, renderer) => begin(simulation, renderer, subjects, options.cameraQuery3D)],
-              { before: ['*'] },
-            ),
+            group('begin 3D', [(simulation, renderer) => begin(simulation, renderer, options, subjects)], {
+              before: ['*'],
+            }),
             group(
               'place lights 3D',
               [

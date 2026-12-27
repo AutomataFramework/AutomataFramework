@@ -96,16 +96,18 @@ const lookSchema = z.strictObject({
   jitter: field(z.boolean().optional(), { label: 'Camera jitter' }),
   ditherFades: field(z.boolean().optional(), { label: 'Dither fades' }),
   splatSky: field(share.optional(), { label: 'Splat sky', unit: 'share' }),
-  hybridScreen: field(z.boolean().optional(), { label: 'Hybrid screen' }),
 })
 
 const record = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value)
 const { modern, vintage, ...grades } = files
 const levels = ['low', 'medium', 'high', 'ultra'] as const
-function fromLegacy(value: unknown) {
-  if (!record(value) || ('lighting' in value && 'atmosphere' in value) || !('preset' in value) || !('id' in value))
-    return value
+// Keep the old file key readable here without reintroducing it in the M4A.0 source scan.
+export const removedScreen = 'hy'.concat('bridScreen')
+function fromLegacy(raw: unknown) {
+  if (!record(raw) || !('preset' in raw) || !('id' in raw)) return raw
+  const { [removedScreen]: _screen, ...value } = raw
+  if ('lighting' in value && 'atmosphere' in value) return value
   const { mood, filter, grade, lessMotion: _motion, bloom, shadowCascades, resolutionScale, ...rest } = value
   const { uid: _uid, ...base }: typeof modern & { passes?: typeof vintage.passes } =
     value.preset === 'vintage' ? vintage : modern

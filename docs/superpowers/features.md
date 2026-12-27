@@ -162,6 +162,14 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Keep simulation saves compatible with plain data | `packages/core/tests/features/engine/stores.test.ts` | "stores belong to one simulation and save the same JSON as plain things" |
 | Deliver only the corrected score | `packages/core/tests/features/engine/stores.test.ts` | "eight corrected ticks and a recorded play keep listeners silent until drawing" |
 | Check the diagonal seams and neighbouring rows of a radial shadow map | `packages/2d/tests/features/run/radial-depth.spec.ts` | "RL-1 radial depth crosses diagonals and stays in its faces and row on" |
+| Leave the background unlit and explain missing lighting | `packages/2d/tests/features/run/radial-light.spec.ts` | "RL-2b keeps the background unlit and warns only without lighting on" |
+| Blend smoke and glass over lit cards, groups and water | `packages/2d/tests/features/run/radial-light.spec.ts` | "RL-2b assigns blended cards, groups and water to receivers on" |
+| Compare hand-drawn lights and shadows with a scene file | `packages/2d/tests/features/run/radial-light.spec.ts` | "RL-2b matches hand and scene lights and keeps shadows on their plane on" |
+| Toggle the lamp’s reach in the [cellar](../../examples/cellar/main.ts) | `packages/2d/tests/features/run/radial-light.spec.ts` | "RL-2b lights the far wall through two arches on" |
+| Compare point light and pillar edges with a reference | `packages/2d/tests/features/run/radial-light.spec.ts` | "RL-2a matches the reference, eight directions and two zooms on" |
+| Hang a torch on a wall and change light quality | `packages/2d/tests/features/run/radial-light.spec.ts` | "RL-2a ignores the torch wall, handles a bow-tie and releases the map on" |
+| Track a moving shadow and GPU resources | `packages/2d/tests/features/run/radial-light.spec.ts` | "RL-2a moves a torch past a pillar for 600 frames on" |
+| Inspect two pillars and a crate in a stone cellar | `packages/2d/tests/features/run/radial-light.spec.ts` | "RL-2a torch-lit cellar at five review sizes on" |
 | Add a light to a scene and change it by id | `packages/2d/tests/light.test.ts` | "a timed action changes the light by its own id and clears flicker" |
 | Fade overlapping sprites together and reflect a frozen copy in water | `packages/2d/tests/features/run/composition.spec.ts` | "A-25i groups fade once and water mirrors the copy before later draws on" |
 | Toggle the gull shadow in [Lantern Bay](../../examples/lit2d/src/effects.ts) with O (`?effect=shadow`, `?effect=water` or `?effect=group`) | `packages/3d/tests/features/sprites/harbour.spec.ts` | "A-25i the gull casts a sharp shadow without painting a bird" |
@@ -959,7 +967,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Orbit the Vintage courtyard and check scaling and opening seams | `packages/examples-3d/looks/tests/looks.spec.ts` | 'RST-67, RST-68 explore the Vintage courtyard on ' + backend |
 | Block lamps behind walls and closed doors, shelter rain and keep outdoor puddles | `packages/3d/tests/vintage/vintage-environment.spec.ts` | "Walls and moving doors block light while roofs shelter rain" |
 | Keep finish IDs stable across procedural materials and wear levels | `packages/3d/tests/vintage/core.test.ts` | "All finishes and three wear levels share stable material indices" |
-| Check three passes, silhouette edges and hybrid screen brightness | `packages/3d/tests/vintage/vintage-atmospheres.spec.ts` | "RST-22, RST-26, RST-89 true colour, silhouettes and hybrid display on both backends" |
+| Check three passes, silhouette edges and bilinear scaling | `packages/3d/tests/vintage/vintage-atmospheres.spec.ts` | "RST-22, RST-26, RST-89 true colour, silhouettes and bilinear scaling on both backends" |
 | Check frame stability in each atmosphere | `packages/3d/tests/vintage/vintage-atmospheres.spec.ts` | "RST-89 still and sliding frames in every atmosphere" |
 | Change weather, freeze motion and switch looks | `packages/3d/tests/vintage/vintage-atmospheres.spec.ts` | "RST-25, RST-47, RST-60, RST-85, RST-114 weather, motion and look switching" |
 | Light mesh and splat figures at a doorway | `packages/3d/tests/vintage/vintage-lights-shadows.spec.ts` | "Vintage courtyard lanterns light both figures and the shop on both backends" |

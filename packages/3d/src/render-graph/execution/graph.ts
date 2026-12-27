@@ -1,13 +1,13 @@
-import { hasSprites } from '../sprites/batch.ts'
-import { spriteView } from './geometry/sprites.ts'
+import { hasSprites } from '../../sprites/batch.ts'
+import { spriteView } from '../geometry/sprites.ts'
 import { applyStencil } from '@automataframework/core/render'
 import { Timer, GPUTimer, NodeMaterial, QuadMesh, RenderPipeline, type ComputeNode } from 'three/webgpu'
 import { texture } from 'three/tsl'
 import type { RenderOwner, RenderTexture, ShaderNode } from '@automataframework/core/render'
-import { missingInputs, orderedNodes } from './order/order.ts'
-import { displayPass } from './raw.ts'
-import { scenePass } from './scene.ts'
-import type { FrameView3D, NodeTrace, RenderGraph, RenderNode, ScenePass } from './types.ts'
+import { missingInputs, orderedNodes } from '../order/order.ts'
+import { displayPass } from '../passes/raw.ts'
+import { scenePass } from '../passes/scene.ts'
+import type { FrameView3D, NodeTrace, RenderGraph, RenderNode, ScenePass } from '../types.ts'
 
 type Step = (frame: FrameView3D) => void
 type Build = {

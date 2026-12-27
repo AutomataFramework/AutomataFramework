@@ -9,7 +9,6 @@ export const screenRows = {
 } as const
 export const screenOffset = {
   bloomMode: screenRows.effects.z,
-  hybrid: screenRows.effects.w,
   skyWeather: screenRows.skyWeather.x,
   outputSize: screenRows.output.x,
   film: screenRows.film.x,

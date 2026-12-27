@@ -102,3 +102,27 @@ test('caps keep a prefix of whole shapes and count shared edges once', () => {
   const spot = { ...torch, type: 'spot', innerAngle: 15, outerAngle: 35, direction: 180 } as const
   expect(select([spot], [wall('right', 6)], [], view, limits).rows[0]!.pieces).toEqual([])
 })
+
+test('ambient and sun leave all sixteen medium slots for point lights in id order', () => {
+  const lamps = Array.from('abcdefghijklmnopq', (id) => ({ ...torch, id }))
+  const global: Source[] = [
+    { ...at, type: 'sun', colour: '#ffffff', direction: 0, elevation: 90, id: 'sun' },
+    { ...at, type: 'ambient', colour: '#ffffff', id: 'sky' },
+  ]
+  for (const sources of [lamps, lamps.toReversed()]) {
+    const { drawn, lowered } = select([...sources, ...global], [], [], view, lightQualityPresets2D.medium)
+    expect(drawn.map((light) => light.id)).toEqual(['sky', 'sun', ...'abcdefghijklmnop'])
+    expect(lowered.filter((item) => item.reason === 'maximumLights')).toEqual([
+      { setting: 'q', reason: 'maximumLights' },
+    ])
+  }
+})
+
+test('only pixel art snaps corners, after turning and scaling the polygon', () => {
+  const place = { ...at, x: 12.4, y: 9.4, rotation: 45, scale: 2 }
+  const smooth = polygon('stone', { polygon: square }, place)
+  const crisp = polygon('stone', { polygon: square }, { ...place, pixelArt: true })
+  expect(crisp.edges.flat()).toEqual(smooth.edges.flat().map(Math.round))
+  expect(crisp.edges[0]).toEqual([12, 9, 18, 15])
+  expect(smooth.edges[0]![2]).toBeCloseTo(12.4 + 4 * Math.SQRT2, 8)
+})

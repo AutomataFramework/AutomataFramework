@@ -152,18 +152,20 @@ test('each M4A.0 picture names its status, recording unit and replaced picture',
   const { frames, goldens } = snapshot('frames-m4a-0')
   const previous = snapshot('frames-a-24d').frames
   for (const name of Object.keys(frames)) expect(previous).not.toHaveProperty(name)
-  for (const record of [...Object.values(frames), ...Object.values(goldens)] as {
-    unit: string
-    status: string
-    replaces: string
-    frame: string | { presented: string }
-  }[]) {
-    expect(['provisional', 'approved']).toContain(record.status)
-    expect(record.unit).toMatch(/^M4A\.0[a-z]\d?$/)
-    const hash = typeof record.frame === 'string' ? record.frame : record.frame.presented
-    expect(hash).toMatch(/^[a-f0-9]{64}$/)
-    expect(record.replaces).toMatch(/^[a-f0-9]{64}$/)
-    expect(hash).not.toBe(record.replaces)
+  type Picture = { unit: string; status: string; replaces: string } & (
+    { presented: string } | { frame: string | { presented: string } }
+  )
+  const pictures = Object.entries<Picture>({ ...frames, ...goldens })
+  expect(pictures.filter(([, picture]) => picture.unit === 'M4A.0c')).toHaveLength(32)
+  expect(pictures.filter(([, picture]) => picture.unit === 'M4A.0h')).toHaveLength(7)
+  for (const [name, picture] of pictures) {
+    expect(picture.status, name).toBe('provisional')
+    expect(picture.unit, name).toMatch(/^M4A\.0[a-z]\d*$/)
+    const frame = 'frame' in picture ? picture.frame : picture
+    const hash = typeof frame === 'string' ? frame : frame.presented
+    expect(hash, name).toMatch(/^[a-f0-9]{64}$/)
+    expect(picture.replaces, name).toMatch(/^[a-f0-9]{64}$/)
+    expect(hash, name).not.toBe(picture.replaces)
   }
   for (const name of ['statue.txt', 'crate.txt'])
     expect(Bun.CryptoHasher.hash('sha256', readFileSync('packages/3d/tests/goldens/' + name), 'hex')).toBe(

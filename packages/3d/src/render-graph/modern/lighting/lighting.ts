@@ -1,7 +1,7 @@
-import { lightOffset } from '../../shaders/modern/frame/layout.ts'
-import { quadraticOffsets } from '../../shaders/modern/figures/layout.ts'
-import { figureOffset } from '../../shaders/shared/layout.ts'
-import { meshPool, stencilMesh } from '../../figure-draw/render/geometry.ts'
+import { lightOffset } from '../../../shaders/modern/frame/layout.ts'
+import { quadraticOffsets } from '../../../shaders/modern/figures/layout.ts'
+import { figureOffset } from '../../../shaders/shared/layout.ts'
+import { meshPool, stencilMesh } from '../../../figure-draw/render/geometry.ts'
 import { Scene, type BufferGeometry } from 'three/webgpu'
 import { float, int, screenCoordinate, storage, vec4 } from 'three/tsl'
 import {
@@ -11,13 +11,13 @@ import {
   type RenderOwner,
   type ShaderSource,
 } from '@automataframework/core/render'
-import { lightClusters } from '../../shaders/modern/compute/clusters.ts'
-import { modernScene } from '../../shaders/modern/forward/scene.ts'
-import type { RenderNode, ScenePass } from '../types.ts'
+import { lightClusters } from '../../../shaders/modern/compute/clusters.ts'
+import { modernScene } from '../../../shaders/modern/forward/scene.ts'
+import type { RenderNode, ScenePass } from '../../types.ts'
 
-import type { PassSettings } from '../../appearance/types.ts'
-import { modernMesh } from '../../shaders/modern/figures/figure.ts'
-import { modernSplat } from '../../shaders/modern/figures/splat.ts'
+import type { PassSettings } from '../../../appearance/types.ts'
+import { modernMesh } from '../../../shaders/modern/figures/figure.ts'
+import { modernSplat } from '../../../shaders/modern/figures/splat.ts'
 type LightingSettings = PassSettings & { extra: boolean }
 
 function lightBlock(settings: PassSettings, lights: Float32Array) {
@@ -36,7 +36,7 @@ function probeRows(draw: Float32Array, reduced: Float32Array) {
 type Surface = {
   shadowOnly?: 'front' | 'both' | undefined
   castsShadow?: boolean
-  stencil?: import('../../materials/material.ts').StencilState | undefined
+  stencil?: import('../../../materials/material.ts').StencilState | undefined
   geometry: BufferGeometry
   id: number
   inputs: Record<string, InputValue>

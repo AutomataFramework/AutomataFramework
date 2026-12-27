@@ -9,7 +9,7 @@ import {
   restartSimulation,
 } from '@automataframework/core'
 import { module3D, plainLook, render } from '../../../src/index.ts'
-import { screenNode } from '../../../src/render-graph/screen.ts'
+import { screenNode } from '../../../src/render-graph/passes/screen.ts'
 import { manifest } from '../../lib/blockout/game.ts'
 import type { Node } from 'three/webgpu'
 import { vec4 } from 'three/tsl'

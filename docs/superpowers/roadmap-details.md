@@ -311,6 +311,8 @@ Start with the [M4A.0 rendering spec](specs/2026-12-27-m4a0-flat-look-splats-sur
 
 The [M4A.1 and M4A.4 spec](specs/2026-12-27-m4a1-m4a4-characters-clips-cloth-seams-photo-compass-design.md) splits [34 units](specs/2026-12-27-m4a1-m4a4-characters-clips-cloth-seams-photo-compass-design.md#102-the-units-in-order) across `M4A.1a`–`M4A.1ad` and `M4A.4a`–`M4A.4d`. After `M4A.0p` adds the optional splat fields, `M4A.1f` fills `_ATLAS_UV` and `M4A.1aa` fills `_COVERED`. [Decisions D1–D16](specs/2026-12-27-m4a1-m4a4-characters-clips-cloth-seams-photo-compass-design.md#122-locked-decisions) are locked.
 
+The [M4B spec](specs/2026-12-27-m4b-tier3-atmosphere-reflections-world-systems-design.md) starts after all 55 units of Gate M4A merge. Its [54 units](specs/2026-12-27-m4b-tier3-atmosphere-reflections-world-systems-design.md#142-the-units-in-order) run from `M4B.0a` through `M4B.8c`. They cover Tier 3, Vintage pixel and painted light, Modern phases 2–8 and the outside bridge. [Decisions D1–D20](specs/2026-12-27-m4b-tier3-atmosphere-reflections-world-systems-design.md#152-locked-decisions) are locked. After `M4B.8c`, stop for the [owner’s review](specs/2026-12-27-m4b-tier3-atmosphere-reflections-world-systems-design.md#153-owed-at-the-stop) before `M5`.
+
 | Work | Implementation | Status |
 |---|---|---|
 | Tier 3 | Use the render graph, quality tiers, execution trace and `RenderTexture`. | Planned for M4 |

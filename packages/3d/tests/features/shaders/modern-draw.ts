@@ -1,5 +1,5 @@
 import { figureRows } from '../../../src/shaders/shared/layout.ts'
-import { createRenderGraph3D } from '../../../src/render-graph/graph.ts'
+import { createRenderGraph3D } from '../../../src/render-graph/execution/graph.ts'
 import { frame } from '../render-graph/frame.ts'
 import { Mesh, Scene } from 'three/webgpu'
 import {

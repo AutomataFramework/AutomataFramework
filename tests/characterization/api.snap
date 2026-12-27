@@ -82,6 +82,9 @@
     "viewOf"
   ],
   "@automataframework/2d/shaders": [
+    "lightReceiverShader2D",
+    "lightShader2D",
+    "radialShadowShader2D",
     "waterShader2D"
   ],
   "@automataframework/2d/light": [
@@ -1508,6 +1511,7 @@
     "quadPipelines",
     "quadState",
     "quads",
+    "radialVisibility",
     "screenPass",
     "setInputs",
     "setOwner",

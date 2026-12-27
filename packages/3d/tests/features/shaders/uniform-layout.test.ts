@@ -229,7 +229,7 @@ test('Vintage air, rain, finish and screen offsets match their shader channels',
   channels(screen.horizon, [8, 9, 10])
   channels(screen.outputSize, [screenOffset.outputSize, 13])
   channels(screen.verticalOffset, 15)
-  expect([screenOffset.hybrid, screenOffset.film, screenOffset.toneMap]).toEqual([3, 16, 32])
+  expect([screenOffset.film, screenOffset.toneMap]).toEqual([16, 32])
 })
 
 test('Vintage packs complete rows for the eye, fog and luminous panel', () => {

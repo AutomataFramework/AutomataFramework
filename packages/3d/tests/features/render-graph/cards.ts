@@ -7,7 +7,7 @@ import { vintageDefaults } from '../../../src/vintage/settings/settings.ts'
 import { physicalNodes } from '../../../src/modern/look/nodes.ts'
 import { calibrationBox } from '../../../src/modern/pbr/box.ts'
 import { qualityPresets } from '../../../src/scene.ts'
-import { createRenderGraph3D } from '../../../src/render-graph/graph.ts'
+import { createRenderGraph3D } from '../../../src/render-graph/execution/graph.ts'
 import { frame } from './frame.ts'
 
 const pixel = (bytes: Uint8Array, x: number) => Array.from(bytes.subarray((32 * 64 + x) * 4, (32 * 64 + x + 1) * 4))

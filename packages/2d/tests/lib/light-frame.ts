@@ -1,7 +1,7 @@
 import { createEngine, createSimulation, drawFrame, openRenderer, type Manifest } from '@automataframework/core'
 import { openRenderOwner } from '@automataframework/core/render'
 import { started } from '../../src/renderer/renderer.ts'
-import { module2D } from '../../src/index.ts'
+import { module2D, drawRect2D } from '../../src/index.ts'
 import {
   lightModule2D,
   lightReport2D,
@@ -43,10 +43,14 @@ export async function frames(api: 'webgpu' | 'webgl2') {
   if (owner.gpu.api !== api) throw Error('Expected ' + api + ', got ' + owner.gpu.api)
   let hand = true
   const { plan, content } = await createEngine()
-    .add(module2D({ scene: 'room' }), lightModule2D({ quality: 'low', presets: { low: { maximumLights: 1 } } }))
+    .add(
+      module2D({ scene: 'room', shading: 'lit' }),
+      lightModule2D({ quality: 'low', presets: { low: { maximumLights: 1 } } }),
+    )
     .systems({
       onDraw: [
         (renderer) => {
+          drawRect2D(renderer, 0, 0, 64, 64)
           if (!hand) return
           drawLight2D(renderer, { ...point, id: 'torch' }, { x: 13, y: 12 })
           drawOccluder2D(renderer, { polygon }, { x: 28, y: 10 })

@@ -41,6 +41,7 @@ if (mode === '--times' && output) {
       compare('frames.shell', approved.frames.shell, shell)
       const current = JSON.parse(readFileSync(join(baseline, 'frames-m4a-0.snap'), 'utf8'))
       for (const name of Object.keys(current.frames)) {
+        if (!('frame' in current.frames[name])) continue
         current.frames[name].frame = provisional[name]
         delete provisional[name]
       }

@@ -23,3 +23,7 @@ export const waterShader2D: ShaderSource = {
     return { colour: picture.sample(vec2(screenUV.x.add(ripple), twiceLine.sub(screenUV.y))) }
   },
 }
+
+export { radialShadowShader2D } from './light/shaders/map.ts'
+export { lightReceiverShader2D } from './light/shaders/receiver.ts'
+export { lightShader2D } from './light/shaders/light.ts'

@@ -80,7 +80,7 @@ for the RF-1 measurements.
   Modern's own. No lookup table part exists. Step 23 plans one, `colour-tables`, in Phase 7.
 - **Vintage grades in its scene pass.** `gradeGLSL` and `gradeWGSL` in `vintage-3d/atmosphere` apply the haze,
   the night tint and a highlight shoulder to each lit fragment. Its display stage, `screenShaders3D` in
-  `vintage-3d/hybrid-screen`, scales the native frame, adds the bloom and runs the optional reconstruction.
+  `vintage-3d/screen`, scales the native frame, adds the bloom and runs the optional reconstruction.
 - **The live cloth is already small.** `cloth3D` in `characters-3d/cloth` refuses more than 128 particles, while
   `3d/figures` accepts a lattice of 256 and Step 23 says 256. `distanceConstraint3D` in `characters-3d/xpbd` is
   exported and called by nothing. `cloth3D` settles for 30 silent steps after a reset.
@@ -197,7 +197,6 @@ type SharedLook3D = {
 export type RetroLook3D = SharedLook3D & {
   lighting: 'retro'
   edges: boolean
-  hybridScreen: boolean
   bloom: boolean
 }
 export type PhysicalLook3D = SharedLook3D & {
@@ -213,7 +212,7 @@ export type LookPreset3D = keyof typeof lookPresets3D
 
 export const lookPresets3D = {
   vintage: { lighting: 'retro', mood: 'day', textures: 'source', textureFilter: 'bilinear', filter: 'natural',
-    grade: { sharpness: 0 }, lessMotion: false, edges: false, hybridScreen: false, bloom: true },
+    grade: { sharpness: 0 }, lessMotion: false, edges: false, bloom: true },
   modern: { lighting: 'physical', mood: 'day', textures: 'source', textureFilter: 'bilinear', filter: 'natural',
     grade: {}, lessMotion: false, shadowCascades: 'tier', resolutionScale: 'dynamic', toneMap: 'ACES' },
 } satisfies Record<string, LookSettings3D>
@@ -224,7 +223,7 @@ export function lookSettings3D(base: LookPreset3D | LookSettings3D, changes?: Lo
 - **`lighting` is the knob that decides the adapter.** `retro` is the native 640 × 360 grid, baked sky light, 32
   point lights and one sun shadow map, drawn by `vintage-3d`. `physical` is the tiered forward renderer drawn by
   `modern-3d`. The type is a union on `lighting`, so a retro look cannot hold a cascade count and a physical look
-  cannot hold a hybrid screen.
+  cannot hold a display mask.
 - **A preset is data.** `lookPresets3D` holds two frozen values. Nothing else in the framework knows the words
   "vintage" and "modern" as settings. The `vintage` preset is Step 23's approved default look, value for value.
   It sets `sharpness` to 0, because the approved Vintage pictures are not sharpened.
@@ -289,7 +288,7 @@ openStage3D({ looks: [vintageLook3D(), modernLook3D()], look: 'vintage' })
 | `filter`, `grade` | the shared tone function in the display stage, with exposure 1 and no tone curve | the shared tone function in the composite pass after exposure, with the tone curve |
 | `shadowCascades` | not a knob: one sun shadow map | the tier's count or fewer |
 | `resolutionScale` | not a knob: the native grid | dynamic inside the tier's range, or one held scale |
-| `edges`, `hybridScreen`, `bloom` | as Step 23's Vintage stages | not knobs: bloom follows the tier |
+| `edges`, the optional display mask, `bloom` | as Step 23's Vintage stages | not knobs: bloom follows the tier |
 
 ### Palette conversion in the art pipeline
 
@@ -332,7 +331,7 @@ export function convertPicture3D(picture: Picture, palette: Palette3D, options?:
 
 **What leaves `vintage-3d`.** The `palette` part is deleted: its table, `palette3D`, `quantise` in both
 dialects and the dither. `VintageSettings3D['palette']`, `paletteScale3D` and the third parameter of
-`nativeGrid3D` go with it. `gridOffset3D` moves to `hybrid-screen`, whose `screenData3D` is the only function
+`nativeGrid3D` go with it. `gridOffset3D` moves to `screen`, whose `screenData3D` is the only function
 that takes its result. The silhouette edge
 darkens a figure's edge pixel to 0.65 of its colour, which is what it does today with the palette off. Vintage
 still costs three passes.
@@ -408,7 +407,7 @@ function runs on it.
 |---|---|---|
 | Physical, Medium and above | the composite pass, in `temporal-aa`, where they run today | the tone curve is on |
 | Physical, Low and WebGL2 | the forward pass's surface shader for the tone function, vignette and grain, as today | no sharpening. `sharpness` is read as 0 |
-| Retro, both backends | the display stage, `screenShaders3D` in `hybrid-screen`, once for each display pixel: after the scale and the bloom, and before the optional reconstruction | exposure 1 and no tone curve, because retro light is already display-referred. Sharpening takes its five taps from the native frame |
+| Retro, both backends | the display stage, `screenShaders3D` in `screen`, once for each display pixel: after the scale and the bloom, and before the optional reconstruction | exposure 1 and no tone curve, because retro light is already display-referred. Sharpening takes its five taps from the native frame |
 
 Vintage's scene pass keeps `gradeGLSL` and `gradeWGSL` in `atmosphere` as they are. They are the mood's haze and
 tint, they need each fragment's place in the world, and they are not look knobs.
@@ -890,7 +889,7 @@ is over 300, and a part that outgrows its budget is split and the unit says so.
 |---|---|---|
 | `characters-3d/xpbd` | 150 | the constraint and the capsule test move to `garment-drape`. `scaled3D` and `Particle3D` move to `secondary` |
 | `characters-3d/cloth` | 300 | `secondary` |
-| `vintage-3d/palette` | 150 | `build-3d/picture-palette`. `gridOffset3D` moves to `hybrid-screen` |
+| `vintage-3d/palette` | 150 | `build-3d/picture-palette`. `gridOffset3D` moves to `screen` |
 | `modern-3d/colour-tables` | 150, planned | nothing. It was never made |
 
 The phase adds 2,280 budget lines and removes 600 that exist, a net of 1,680. `modern-3d/tone-map` stays and
@@ -938,7 +937,7 @@ Both tables give the counts after RF-1.
 | `characters-3d/commands` | 248 of 250 | 0 | no new command and no new flag |
 | `characters-3d/rest` | 30 of 80 | 4 | the new exports |
 | `vintage-3d/settings` | 79 of 150 | 0 | `palette` and `paletteScale3D` leave |
-| `vintage-3d/hybrid-screen` | 227 of 250 | 20 | `gridOffset3D` moves in, the crisp palette scaling leaves, and the display stage calls the tone and sharpening functions |
+| `vintage-3d/screen` | 227 of 250 | 20 | `gridOffset3D` moves in, the crisp palette scaling leaves, and the display stage calls the tone and sharpening functions |
 | `vintage-3d/pipeline` | 250 of 250 | 0 | the palette resize branch leaves, and the pool's bind takes its lines |
 | `vintage-3d/figure-shaders` | 146 of 200 | 10 | the block |
 | `vintage-3d/figure-splats` | 144 of 250 | 10 | the block |
@@ -1026,7 +1025,7 @@ the words "not measured". Nothing in this phase is a device criterion.
 - **RST-25.** Browser: each of `day`, `dusk`, `night`, `rain` and `fog` changes the frame's mean value and hue in
   the direction a committed table says, under retro lighting and under physical lighting. `rain` darkens the
   floor under both.
-- **RST-26.** Browser: with `hybridScreen` on, the picture's mean colour is within 4 of 255 of the same frame
+- **RST-26.** Browser: with the optional display mask on, the picture's mean colour is within 4 of 255 of the same frame
   with it off. No source file of `vintage-3d` holds a function named `quantise`, and Vintage draws in three
   passes with every look setting.
 - **RST-39.** Node: a recorded play replays to the same hash at every tick with secondary motion on, with it
@@ -1112,7 +1111,7 @@ the words "not measured". Nothing in this phase is a device criterion.
   the test hashes what each binds. With `textures: 'source'` neither binds a palette copy. A picture with no
   palette copy draws from its source under `palette`.
 - **RST-112.** Node: `lookSettings3D('vintage')` and `lookSettings3D('modern')` equal the committed presets. A
-  change that gives `shadowCascades` to a retro look, or `hybridScreen` to a physical look, throws one sentence
+  change that gives `shadowCascades` to a retro look, or the optional display mask to a physical look, throws one sentence
   that names the knob. So does a `resolutionScale` of 0.4.
 - **RST-113.** Browser: `setLook3D('modern')` from `vintage` takes effect by the next frame and keeps the camera,
   the scene and every entity. A change of `grade` alone does not reopen the pipeline, the test counts `open`

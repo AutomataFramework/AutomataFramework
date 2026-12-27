@@ -1511,6 +1511,7 @@
     "quadPipelines",
     "quadState",
     "quads",
+    "radialBlocker",
     "radialVisibility",
     "screenPass",
     "setInputs",

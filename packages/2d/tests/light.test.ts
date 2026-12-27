@@ -1,7 +1,16 @@
 import { expect, test } from 'bun:test'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import { createEngine, createSimulation, sceneLighting, serialize, step } from '@automataframework/core'
+import { createSequenceRunner } from '../../extensions/src/entries/sequences.ts'
+import {
+  createEngine,
+  createRuleManager,
+  hashState,
+  createSimulation,
+  sceneLighting,
+  serialize,
+  step,
+} from '@automataframework/core'
 import { module2D, scene2D } from '../src/index.ts'
 import { lightModule2D } from '../src/light/index.ts'
 
@@ -133,4 +142,23 @@ test('a timed action changes the light by its own id and clears flicker', async 
     sceneChanges2D: { wall: { components: { light2D: { intensity: 0.5, colour: '#ff0000' } } } },
   })
   expect(() => action.run(simulation, { light: 'wall' }, { own: {} })).toThrow('No light named "wall".')
+})
+
+async function pauseHashes(lighting: boolean) {
+  const director = createSequenceRunner(createRuleManager(), [
+    { format: 3, kind: 'sequence', id: 'pause', steps: [{ type: 'wait', id: 'wait', ticks: 3 }] },
+  ])
+  const engine = createEngine().add(module2D(), director)
+  if (lighting) engine.add(lightModule2D())
+  const { plan, content } = await engine.build()
+  using game = createSimulation(plan, content, { seed: 1, players: 1 })
+  director.start(game, 'pause')
+  return Array.from({ length: 5 }, () => {
+    step(game, [])
+    return hashState(game)
+  })
+}
+
+test('a sequence without a light action saves the same state with or without lighting', async () => {
+  expect(await pauseHashes(true)).toEqual(await pauseHashes(false))
 })

@@ -1,14 +1,7 @@
-import {
-  createEngine,
-  createSimulation,
-  drawFrame,
-  openRenderer,
-  type Manifest,
-  type Renderer,
-} from '@automataframework/core'
-import { openRenderOwner } from '@automataframework/core/render'
-import { module2D, drawOnPlane2D, drawSprite2D, type Scene2D } from '@automataframework/2d'
-import { lightModule2D, drawLight2D, drawOccluder2D, lightReport2D } from '@automataframework/2d/light'
+import type { Renderer } from '@automataframework/core'
+import { drawOnPlane2D, drawSprite2D, type Scene2D } from '@automataframework/2d'
+import { drawLight2D, drawOccluder2D } from '@automataframework/2d/light'
+import { showRoom } from './stage.ts'
 import { artwork } from './art.ts'
 
 const layer = { haze: 0, castsShadow: false, receivesLight: true }
@@ -87,70 +80,11 @@ function cellar(renderer: Renderer, reach: 'scene' | 'plane') {
 }
 
 export async function farWall(api?: 'webgpu' | 'webgl2') {
-  const canvas = document.createElement('canvas')
-  const owner = await openRenderOwner(canvas, api === 'webgl2' ? { api } : {})
-  if (api && owner.gpu.api !== api) throw Error('Expected ' + api + ', got ' + owner.gpu.api)
-  const images = new Map(Object.entries(artwork()))
-  const manifest: Manifest = {
-    format: 1,
-    id: 'cellar',
-    name: 'Cellar',
-    languages: ['en'],
-    start: 'play',
-    size: [640, 360],
-    assets: [...images.keys()].map((id) => ({ id, kind: 'image', path: id + '.png' })),
-    content: [{ id: scene.id, kind: scene.kind, path: 'room.json' }],
-  }
-  let reach: 'scene' | 'plane' = 'scene'
-  const { plan, content } = await createEngine()
-    .add(module2D({ scene: scene.id, shading: 'lit', pixelArt: true }), lightModule2D())
-    .systems({ onDraw: [(renderer) => cellar(renderer, reach)] })
-    .build({
-      read: async (path) => new TextEncoder().encode(JSON.stringify(path === 'automata.json' ? manifest : scene)),
-    })
-  const renderer = await openRenderer(plan, {
-    canvas,
-    parent: document.body,
-    manifest,
-    read: async (path) => images.get(path.slice(0, -4))!,
-  })
-  const simulation = createSimulation(plan, content, { players: 1, seed: 8 })
-  const draw = () => drawFrame(simulation, renderer)
-  const toggle = () => {
-    reach = reach === 'scene' ? 'plane' : 'scene'
-    draw()
-  }
-  const viewport = document.createElement('meta')
-  viewport.name = 'viewport'
-  viewport.content = 'width=device-width, initial-scale=1'
-  document.head.append(viewport)
-  document.body.style.cssText = 'display:grid;place-items:center;margin:0;height:100vh;background:#100e1a'
-  canvas.tabIndex = 0
-  canvas.setAttribute('role', 'button')
-  canvas.setAttribute('aria-label', 'Toggle lamp light on the far wall')
-  canvas.addEventListener('click', toggle)
-  canvas.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter' || event.key === ' ') toggle()
-  })
-  document.body.append(canvas)
-  function fit() {
-    const { clientWidth, clientHeight } = document.documentElement
-    const room = Math.min(clientWidth / 640, clientHeight / 360)
-    const scale = room >= 1 ? Math.floor(room) : room
-    canvas.style.width = 640 * scale + 'px'
-    canvas.style.height = 360 * scale + 'px'
-  }
-  fit()
-  window.addEventListener('resize', fit)
-  window.addEventListener(
-    'pagehide',
-    () => {
-      window.removeEventListener('resize', fit)
-      simulation.destroy()
-      renderer.destroy()
-    },
-    { once: true },
+  return showRoom(
+    api,
+    scene,
+    new Map(Object.entries(artwork())),
+    'Toggle lamp light on the far wall',
+    (renderer, alternate) => cellar(renderer, alternate ? 'plane' : 'scene'),
   )
-  draw()
-  return { backend: owner.gpu.api, report: lightReport2D(renderer) }
 }

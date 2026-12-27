@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### RL-3 - Flashlights and soft shadows
+
+- Aim a `spot` with its object. Equal inner and outer angles give a hard beam. Set `softness` on a point or spot for shadows that widen behind a blocker.
+- Animate `light2D` from a sequence or add seeded flicker. Less motion halves the flicker and less flashing holds the component steady.
+- Use `radialBlocker` from `@automataframework/core/render` to measure the distance to a shadow edge in output pixels.
+
+<!-- Public API: 23a91fc321e7ea33b134331cd66ced57c92d3dc779effaf5f8f8c6867b130cc9 -->
+
 ### RL-2b - Lighting across 2D planes
 
 - Use `reach: 'scene'` to light other planes while keeping shadows on the lamp’s plane. Set `bands` for flat steps in the light.

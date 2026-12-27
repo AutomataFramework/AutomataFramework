@@ -1,7 +1,7 @@
 import { grain, iron, night, rack, stone, wall, wood } from './stone.ts'
 
 type Pixel = (x: number, y: number) => number | undefined
-function picture(width: number, height: number, sample: Pixel) {
+export function picture(width: number, height: number, sample: Pixel) {
   const canvas = new OffscreenCanvas(width, height)
   const brush = canvas.getContext('2d')!
   const image = brush.createImageData(width, height)
@@ -14,7 +14,7 @@ function picture(width: number, height: number, sample: Pixel) {
   brush.putImageData(image, 0, 0)
   return canvas.convertToBlob()
 }
-function sprite(rows: string[], palette: Record<string, number>) {
+export function sprite(rows: string[], palette: Record<string, number>) {
   return picture(rows[0]!.length, rows.length, (x, y) => palette[rows[y]![x]!])
 }
 const flame = { r: 0xd9481f, o: 0xff9a2e, y: 0xffd45a, w: 0xfff6d0 }

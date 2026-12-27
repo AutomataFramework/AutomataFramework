@@ -93,6 +93,10 @@ describe('commentBody', () => {
   })
 })
 
+test('the flashlight corridor leads when the cellar shares its stage', () => {
+  expect(primaryRoute(['examples/cellar/stage.ts', 'examples/corridor/main.ts'])).toBe('/corridor/')
+})
+
 test('the rebuilt camera leads for spring arm and fade sweeps', () => {
   expect(primaryRoute(['packages/3d/src/cameras/arm.ts'])).toBe('/camera/')
   expect(primaryRoute(['packages/3d/tests/features/fade-sweep/sweep.test.ts'])).toBe('/camera/')

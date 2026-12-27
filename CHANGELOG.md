@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M4A.0i - Solid and translucent splats
+
+- Set `passes.translucentSplats` to limit the number of splats sorted per frame. A zero budget uses ordered coverage. Read `splatSorts` and `splatOrderBytes` on the first 3D trace row to check how often a view updates its order.
+
+<!-- Public API: fbddc2104333fb0cd4d3a976a107b9c9f284370b0e998f3327697e6898176ff3 -->
+
 ### M4A.1v - Fit a BVH capture to a figure
 
 - Use `automata clip import` or `clip_import` to cut a credited animation for a listed figure. The game loads motion-only GLBs alongside the figure model.

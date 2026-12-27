@@ -74,6 +74,9 @@ export type RenderGraph = {
 }
 /** Reports work performed or skipped by a render node. */
 export type NodeTrace = {
+  /** Rest-space splat sorts and index bytes submitted during this frame. */
+  splatSorts?: number
+  splatOrderBytes?: number
   reason?: string
   unread?: readonly string[]
   node: string

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { attachment } from '../geometry/attachment.ts'
 import {
   repeat,
   clampToEdge,
@@ -22,6 +23,13 @@ const primitive = z.looseObject({
   mode: index.default(4),
   material: index.optional(),
   extensions,
+})
+export const bakedModel = attachment<object, true>()
+const bakeStamp = z.object({
+  asset: z.object({
+    generator: z.literal('automata bake'),
+    extras: z.object({ automataBake: z.object({ format: z.literal([1, 2]) }) }),
+  }),
 })
 const schema = z.looseObject({
   asset: z.object({ version: z.string() }),
@@ -138,6 +146,7 @@ function chunks(bytes: Uint8Array) {
     throw result.error
   }
   const parsed = result.data
+  if (bakeStamp.safeParse(json).success) bakedModel.set(parsed, true)
   const binary = offset < bytes.length ? chunk(0x004e4942) : new Uint8Array()
   if (offset !== bytes.length) throw new ModelError('has unexpected extra data')
   return { parsed, binary }

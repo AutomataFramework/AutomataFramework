@@ -18,6 +18,7 @@ export const traceTable: Record<Setting, Row> = {
   gridLines: { plain: 'read', retro: 'read', physical: 'read' },
   edges: { plain: 'read', retro: 'read', physical: 'unread' },
   ditherFades: { plain: 'read', retro: 'read', physical: 'unread' },
+  translucentSplats: { plain: 'read', retro: 'read', physical: 'read' },
   shadowCascades: { plain: 'read', retro: 'unread', physical: 'read' },
   shadowReach: { plain: 'read', retro: 'unread', physical: 'read' },
   localShadows: { plain: 'read', retro: 'unread', physical: 'read' },

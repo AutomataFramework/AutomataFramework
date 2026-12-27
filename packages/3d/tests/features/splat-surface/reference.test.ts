@@ -105,12 +105,11 @@ test('opaque splats respect the 0.45 NDC cap and cull hidden centres', async () 
   expect(await pixels(0, 0.10048)).toHaveLength(0)
   expect(await pixels(0.3, 0.2)).toHaveLength(0)
   const distant = await pixels(0, 20)
-  expect(Math.max(...distant)).toBeCloseTo(0.956 * Math.hypot(0.1, 0.0075), 2)
+  expect(Math.max(...distant)).toBeCloseTo(Math.hypot(0.1, 0.0075 * Math.sqrt(0.75)), 2)
   const close = await pixels(0, 0.2)
   expect(Math.max(...close)).toBeLessThanOrEqual(0.45)
-  const count = close.length
-  expect(count).toBeGreaterThan(5750)
-  expect(count).toBeLessThan(5850)
+  // Half coverage falls at squared radius 0.75, inside the capped 45-pixel ellipse.
+  expect(close).toHaveLength(4784)
 })
 
 test('the near walk fades across one depth radius without exceeding the cap', () => {
@@ -122,7 +121,7 @@ test('the near walk fades across one depth radius without exceeding the cap', ()
   let previous = 0
   for (let step = -100; step <= 200; step++) {
     const w = nearWalk.near + step / 1000
-    const shape = footprint({ x: 0, y: 0, w }, axes, 320, 180, nearWalk.near, false)
+    const shape = footprint({ x: 0, y: 0, w }, axes, 320, 180, nearWalk.near, false, 1)
     const fade = shape?.fade ?? 0
     expect(fade).toBeGreaterThanOrEqual(previous)
     expect(fade).toBeLessThanOrEqual(1)
@@ -139,7 +138,7 @@ test('the frustum edge holds the slope and a tenth-pixel disc loses energy densi
     { x: 0, y: 0.001, w: 0 },
   ]
   const at = (x: number, depth: number) =>
-    footprint({ x, y: 0, w: 1 }, [...disc, { x: 0, y: 0, w: depth }], 200, 200, 0.1, false)!
+    footprint({ x, y: 0, w: 1 }, [...disc, { x: 0, y: 0, w: depth }], 200, 200, 0.1, false, 0.5)!
   expect(at(1, 0.01).xx).toBeCloseTo(at(0.99, 0.01).xx, 1)
   expect(at(1.4, 0.01)).toEqual(at(1, 0.01))
   const tiny = at(0, 0)
@@ -174,8 +173,8 @@ test('skinned reference splats use filtered coverage within the 0.45 NDC cap', a
     return owner.subarray(100 * 201 + 100, 101 * 201).lastIndexOf(1)
   }
   // One NDC unit spans 100.5 pixels. Test the last covered pixel on the centre row.
-  expect(await radius(0.1)).toBe(Math.floor(0.956 * Math.hypot(10.05 * 1.18, 0.75)))
+  expect(await radius(0.1)).toBe(Math.floor(Math.hypot(10.05 * 1.18, 0.75 * Math.sqrt(0.75))))
   expect(await radius(0.008)).toBe(1)
   expect(await radius(0.1, 0.01)).toBe(-1)
-  expect(await radius(2)).toBe(Math.floor(100.5 * 0.45 * 0.956))
+  expect(await radius(2)).toBe(Math.floor(100.5 * 0.45 * Math.sqrt(0.75)))
 })

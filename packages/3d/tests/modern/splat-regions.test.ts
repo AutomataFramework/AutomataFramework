@@ -6,10 +6,11 @@ test('RST-105 only baked splats use the regional footprint in Modern', () => {
   const scales = splatScales3D(
     figures3D({ splatLod: { nearPixels: 120, farPixels: 28, farStride: 5, nearScale: 1.16 } }),
   )
-  expect(scales.live).toBeCloseTo(1.16)
+  expect(scales.ordered).toBe(Math.fround(1.16))
+  expect(scales.live).toBe(Math.fround(1.16 / Math.sqrt(0.75)))
   expect(scales.liveTagged).toBe(scales.live)
   expect(scales.baked).toBe(scales.live)
-  expect(scales.bakedTagged).toBe(-1)
+  expect(scales.bakedTagged).toBe(Math.fround(-1 / Math.sqrt(0.75)))
 })
 
 import { figures3D as vintageFigures } from '../../src/vintage/figures/splats.ts'

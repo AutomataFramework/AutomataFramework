@@ -42,6 +42,7 @@ const allowedFolders = [
 ]
 
 const fixtures = /^packages\/3d\/tests\/fixtures\/models\/(empty|extension|old|outside|short|wrong)\.glb$/
+const stockTexture = /^packages\/3d\/presets\/textures\/[a-z]+\.(colour|normal|roughness)\.png$/
 const shell =
   /^packages\/shell\/tests\/fixtures\/test-game\/public\/((axe|boot|coins|loaf|ore|spark)\.png|sounds\/(music-two|music|point|wind)\.wav)$/
 function contentProblems(paths: string[]): string[] {
@@ -49,7 +50,7 @@ function contentProblems(paths: string[]): string[] {
     if (/(^|\/)(intake|public\/built)\//.test(path)) return true
     if (!path.startsWith('packages/')) return false
     if (/\.(jpe?g|webp|mp3|ogg)$/i.test(path)) return true
-    if (fixtures.test(path) || shell.test(path)) return false
+    if (fixtures.test(path) || shell.test(path) || stockTexture.test(path)) return false
     if (/^packages\/shell\/fonts\/[^/]+\.woff2$/.test(path)) return false
     if (
       /^packages\/(base-figures\/models|3d\/tables|(sample-3d|examples-3d\/[^/]+)\/public\/(models|textures|sounds|light))\//.test(
@@ -115,6 +116,8 @@ test('RST-84 storage paths and RST-95 binary tables and light fields', () => {
     'other/public/built/output',
     'packages/game/file.glb',
     'packages/game/file.bin',
+    'packages/3d/presets/textures/brick.bin',
+    'packages/3d/presets/textures/brick.extra.png',
     ...['jpg', 'webp', 'mp3', 'ogg'].map((ext) => 'packages/sample-3d/public/models/file.' + ext),
   ]
   expect(contentProblems(bad)).toEqual(bad)

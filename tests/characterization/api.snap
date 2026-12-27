@@ -235,6 +235,7 @@
     "listenFromShot",
     "loadMaterialPictures",
     "loadScene",
+    "loadStockTextures",
     "look",
     "lookPresets",
     "lookSettings",

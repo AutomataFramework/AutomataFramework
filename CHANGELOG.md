@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### M4A.0e - Shared surface pictures
+
+- Supply built scenes with `surfaces.materials` and `surfaces.pictures` to use colour, normal and roughness maps under both lights. Load the map IDs with `loadStockTextures(read, names)`, where `read` opens files in `presets/textures`. For example, `brick-colour` reads `brick.colour.png`.
+- Set `tintMask: true` to keep mortar or grout at its original colour where the colour map has zero alpha. Omit it to tint the whole picture. Existing stock materials still use their generators.
+
+<!-- Public API: f3793420a77f855026171be01431f376544e3e50000c6941e650355ffa95cd54 -->
+
 ### M4A.4c - Photo camera
 
 - Run `photo.open` and `photo.close` from rules to hold the rig and pause running scenes. Higher-priority shots still take control. Closing resumes only the scenes paused by the photo.

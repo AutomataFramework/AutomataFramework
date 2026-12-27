@@ -14,4 +14,11 @@ export type BuiltMesh = {
   owner: number
 }
 /** Groups built meshes with optional opacity by owner. */
-export type BuiltScene = { meshes: readonly BuiltMesh[]; opacity?: (owner: number) => number }
+export type BuiltScene = {
+  meshes: readonly BuiltMesh[]
+  opacity?: (owner: number) => number
+  surfaces?: {
+    materials: Readonly<Record<string, import('../materials/material.ts').Material>>
+    pictures: Readonly<Record<string, import('../geometry/batches.ts').TextureSource>>
+  }
+}

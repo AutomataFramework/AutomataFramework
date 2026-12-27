@@ -1,3 +1,4 @@
+import { surfaceMaps } from '../../render-graph/geometry/maps.ts'
 import { baseColour, glow, type Material } from '../../materials/material.ts'
 import type { BuiltMesh, TextureSource } from '../../index.ts'
 import type { Material as Surface } from './names.ts'
@@ -10,8 +11,9 @@ export function physicalSurface(
   mesh: BuiltMesh,
   pictures: Readonly<Record<string, TextureSource>> = {},
 ) {
-  const { physical, metallic, maps } = file
-  const roughness = physical?.roughness ?? file.roughness
+  const { physical, metallic } = file
+  const mapped = surfaceMaps(file, mesh, pictures)
+  const roughness = mapped ? file.roughness : (physical?.roughness ?? file.roughness)
   const surface: Surface = {
     albedo: [...baseColour(file, 'modern')],
     metallic,
@@ -21,6 +23,12 @@ export function physicalSurface(
     ...(physical?.directOnly && { directOnly: true }),
     ...(physical?.calibration && { calibration: true }),
   }
+  if (physical?.baked) surface.baked = pictures[physical.baked]!
+  if (mapped) {
+    const packed = packPhysical(weathered(surface, mesh.condition ?? 'weathered'))
+    mapped.pack(packed.data)
+    return { vertices: packScene3D(mesh), ...packed, mapped }
+  }
   if (physical?.tile) {
     const reference = physical.referenceRoughness ?? roughness
     const generated = tile(physical.tile, { ...surface, roughness: reference })
@@ -28,8 +36,5 @@ export function physicalSurface(
     surface.normal = generated.normal!
     surface.repeat = [...file.repeat, reference]
   }
-  if (physical?.baked) surface.baked = pictures[physical.baked]!
-  if (maps.colour) surface.texture = pictures[maps.colour]!
-  if (maps.normal) surface.normal = pictures[maps.normal]!
   return { vertices: packScene3D(mesh), ...packPhysical(weathered(surface, mesh.condition)) }
 }

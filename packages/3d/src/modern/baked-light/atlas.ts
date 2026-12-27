@@ -43,6 +43,10 @@ export function corridorLightmap(field: LightField, meshes: BuiltMesh[], x: numb
     }
   return lightmap(width, 1, bytes)
 }
+export async function decode(png: Uint8Array) {
+  const { width, height, bytes } = await decodeRgba(png)
+  return lightmap(width, height, bytes)
+}
 /**
  * Builds lightmaps for regions of a scene.
  * @param field - Baked lighting to sample.
@@ -51,10 +55,7 @@ export function corridorLightmap(field: LightField, meshes: BuiltMesh[], x: numb
 export async function regionLightmaps(field: LightField, meshes: readonly BuiltMesh[]) {
   const maps = new Map(
     await Promise.all(
-      Object.entries(field.lightmaps ?? {}).map(async ([name, png]) => {
-        const { width, height, bytes } = await decodeRgba(png)
-        return [name, lightmap(width, height, bytes)] as const
-      }),
+      Object.entries(field.lightmaps ?? {}).map(async ([name, png]) => [name, await decode(png)] as const),
     ),
   )
   const result = new Map<BuiltMesh, ReturnType<typeof lightmap>>()

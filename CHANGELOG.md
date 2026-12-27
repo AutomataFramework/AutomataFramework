@@ -7,7 +7,19 @@
 - Supply built scenes with `surfaces.materials` and `surfaces.pictures` to use colour, normal and roughness maps under both lights. Load the map IDs with `loadStockTextures(read, names)`, where `read` opens files in `presets/textures`. For example, `brick-colour` reads `brick.colour.png`.
 - Set `tintMask: true` to keep mortar or grout at its original colour where the colour map has zero alpha. Omit it to tint the whole picture. Existing stock materials still use their generators.
 
-<!-- Public API: 085d3213d8db477d30e296789e7233f8a2c4314fa418233dd366d4d3da58a997 -->
+<!-- Public API: 9b6ca616e2266b2279f59df83815140b75b5ef997f269a723cf8c6181bf187aa -->
+
+### M4A.1c - Picture tools for web pages
+
+- Import `@automataframework/world-builder/pictures` to read palette data, convert colours, paint UV gutters and write PNGs in a page. Use `loadPalette3D` from the package root to read a local file in Node.
+
+<!-- Public API: a3c39e8134a8993c32fef5945fcadd60419c7c666bf218e502c61238dd9c3b9e -->
+
+### M4A.0p - Smaller baked assets
+
+- The world builder compresses PNG rows and simplifies meshes with meshoptimizer. Both lightmap readers preserve the original RGBM pixels across all five PNG row filters.
+
+<!-- Public API: 75ea9dff647700d42a9f202a64442b2db60f57a08b943d9ec0265eeddb8d2459 -->
 
 ### M4A.4b - Headless compass
 
@@ -30,6 +42,10 @@
 - Size a shader array from a numeric program parameter with `ShaderInput.length`. The length is `base + each * min(value, most)`.
 
 <!-- Public API: 4793dbd8db94939cfc90ae0333f63a855712135cce9fa48ba1ab05c17b8f24fe -->
+
+### M4A.0h - Splat visibility at camera edges
+
+- Splats fade as they cross the near plane. Their projected size stays bounded at the edges of the view.
 
 ### M4A.4a - Camera facing without a renderer
 

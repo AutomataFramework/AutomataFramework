@@ -179,3 +179,8 @@ test('RST-32 a named plan counts repeated instances per sector and rejects missi
   writeFileSync(path, JSON.stringify(plan))
   expect((await command.run({ plan: 'yard' }, io)).ok).toBe(false)
 }, 30000)
+
+test('prepared models still accept ledger-pinned impostors encoded before adaptive filtering', () => {
+  for (const name of ['camera', 'orbit', 'physics'])
+    expect(checkModels(join(import.meta.dir, '../../examples-3d', name)), name).toEqual([])
+}, 30000)

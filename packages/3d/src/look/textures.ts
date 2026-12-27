@@ -1,3 +1,4 @@
+import { predictor } from '../appearance/png-predictor.ts'
 import type { TextureSource } from '../geometry/batches.ts'
 type Pictures = Readonly<Record<string, TextureSource>>
 /** Share one selection between Vintage textures and Modern material overrides. */
@@ -42,7 +43,7 @@ export async function loadMaterialPictures(read: (path: string) => Promise<Blob>
   return palette
 }
 
-// Stock textures and baked lightmaps use one Sub-filtered RGBA stream. Canvas loses RGB at zero alpha.
+// Stock textures and baked lightmaps use one RGBA stream. Canvas loses RGB at zero alpha.
 export async function decodeRgba(png: Uint8Array) {
   const view = new DataView(png.buffer, png.byteOffset, png.length)
   if (png.length < 45 || 41 + view.getUint32(33) > png.length) throw Error('Invalid RGBM PNG')
@@ -56,9 +57,19 @@ export async function decodeRgba(png: Uint8Array) {
   if (rows.length !== height * (stride + 1)) throw Error('Invalid RGBM rows')
   const bytes = new Uint8Array(height * stride)
   for (let y = 0; y < height; y++) {
-    if (rows[y * (stride + 1)] !== 1) throw Error('Invalid RGBM filter')
-    for (let i = y * stride; i < (y + 1) * stride; i++)
-      bytes[i] = rows[i + y + 1]! + (i % stride < 4 ? 0 : bytes[i - 4]!)
+    const filter = rows[y * (stride + 1)]!
+    if (filter > 4) throw Error('Invalid RGBM filter')
+    for (let i = y * stride; i < (y + 1) * stride; i++) {
+      const previous = i % stride >= 4
+      bytes[i] =
+        rows[i + y + 1]! +
+        predictor(
+          filter,
+          previous ? bytes[i - 4]! : 0,
+          bytes[i - stride] ?? 0,
+          previous ? (bytes[i - stride - 4] ?? 0) : 0,
+        )
+    }
   }
   return { width, height, bytes }
 }

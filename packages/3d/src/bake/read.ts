@@ -1,3 +1,4 @@
+import { predictor } from '../appearance/png-predictor.ts'
 import { inflateSync, crc32 } from 'node:zlib'
 import { ModelError } from '../glb/read.ts'
 
@@ -19,21 +20,6 @@ const header = {
 const maxPixels = 64 * 1024 * 1024
 const channelsByType = [1, 0, 3, 1, 2, 0, 4] as const
 const indexedColour = 3
-const filterType = { none: 0, sub: 1, up: 2, average: 3, paeth: 4 } as const
-
-const distance = (value: number) => (value < 0 ? -value : value)
-function predictor(filter: number, left: number, above: number, corner: number) {
-  if (filter === filterType.none) return 0
-  if (filter === filterType.sub) return left
-  if (filter === filterType.up) return above
-  if (filter === filterType.average) return Math.floor((left + above) / 2)
-  if (filter !== filterType.paeth) throw new ModelError('has an invalid PNG filter')
-  const a = distance(above - corner),
-    b = distance(left - corner),
-    c = distance(left + above - 2 * corner)
-  return a <= b && a <= c ? left : b <= c ? above : corner
-}
-
 export function readPng(bytes: Uint8Array) {
   return decode(bytes, false)
 }
@@ -102,6 +88,7 @@ function decode(bytes: Uint8Array, alpha: boolean) {
   const rgb = new Uint8Array(width * height * (alpha ? 4 : 3))
   let output = 0
   for (let row = 0; row < rows.length; row += stride) {
+    if (rows[row]! > 4) throw new ModelError('has an invalid PNG filter')
     for (let index = row + 1; index < row + stride; index++) {
       const previous = index - channels > row
       rows[index] =

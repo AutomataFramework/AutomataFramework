@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M4A.1v - Fit a BVH capture to a figure
+
+- Use `automata clip import` or `clip_import` to cut a credited animation for a listed figure. The game loads motion-only GLBs alongside the figure model.
+
+<!-- Public API: 8b8c1ce5523beabaa9a480d27aa61a37478f4132301735a408edb4900223ff8c -->
+
 ### M4A.0b - Keep example fixtures out of the public API
 
 - Use a scene `light3D` or a `PointLight` value in place of `lantern` from either look. The examples share their own helpers for lamps, `vintageBox` and `vintageInspection`.

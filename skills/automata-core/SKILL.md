@@ -57,6 +57,7 @@ Use `search_docs` with `{"action":"search","query":"sharedDeepMap"}` and then
 | Prepare a map or decal | `prepare-a-texture` |
 | Bring in audio | `prepare-a-sound` |
 | Shape and dress a figure | `author-a-character` |
+| Fit BVH motion to a figure | `import-a-clip` |
 | Animate actors and speech | `direct-a-performance` |
 | Inspect pictures before sharing | `inspect-before-showing` |
 

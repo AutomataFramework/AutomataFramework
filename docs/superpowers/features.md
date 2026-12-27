@@ -494,6 +494,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Load a scene file and replay the same game as a scene built in code | `packages/3d/tests/features/scene/scene.test.ts` | "3D-43 a recording made in code replays from either source" |
 | Open the blockout and starter from the preview comment | `tests/scripts/preview.test.ts` | "3D-49 both 3D links lead to builds with relative imports" |
 | Save and resume a waving figure | `packages/3d/tests/features/figure-read/play.test.ts` | "FIG-18 and FIG-19 hand crosses the switch and a mid-wave save continues identically" |
+| [Import a BVH walk](../guides/characters.md#fit-a-walk-to-a-figure) | `packages/world-builder/tests/clip-import/play.test.ts` | "playClip3D plants each stance foot on both default figures" |
 | Play rotation, scale and translation keys in a clip | `packages/3d/tests/features/clips/clips.test.ts` | "FIG-9 Wave follows the short arc, linear scale and stepped head keys" |
 | Bake figures and keep unchanged files | `packages/tools/tests/features/commands/bake.test.ts` | "bake: command line writes once and leaves unchanged files alone" |
 | Detect missing, outdated or edited splats | `packages/tools/tests/features/commands/bake.test.ts` | "BAKE-13 check detects missing, stale and edited output until rebaked" |

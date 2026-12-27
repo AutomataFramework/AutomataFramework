@@ -67,6 +67,7 @@ const sceneParts = new Set([
   'prefabs',
   'scene',
   'rig',
+  'rig-fit',
   'pose',
   'figure-content',
   'camera-content',
@@ -210,8 +211,9 @@ test('PHY-28 and PHY-83 two-bone uses only core and maths and avoids native tran
 })
 
 test('animation solvers keep platform trigonometry out of replay hashes', () => {
-  for (const file of files(join(source, 'animation/solvers')))
-    expect(read(file), relative(source, file)).not.toMatch(/\bMath\s*\.\s*(?!(?:sqrt|PI)\b)\w+/)
+  for (const part of ['animation/solvers', 'rig-fit'])
+    for (const file of files(join(source, part)))
+      expect(read(file), relative(source, file)).not.toMatch(/\bMath\s*\.\s*(?!(?:sqrt|PI)\b)\w+/)
 })
 
 const adapter = join(source, 'cameras/drawing/adapter.ts')

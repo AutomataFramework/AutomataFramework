@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { createEngine, animation3D, writeContent } from '@automataframework/core'
-import { animationProblems } from '../src/check-game/animation.ts'
+import { animationProblems } from '../../../src/check-game/animation.ts'
 
 function loaded(kind: string, value: unknown) {
   return { kind, path: kind + '.json', text: JSON.stringify(value), value }
@@ -33,8 +33,8 @@ test('overlapping writers are ordered notes and only deferred solvers report mis
   expect(JSON.parse(writeContent(animation3D, file)).modifiers).toEqual(modifiers)
   const notes: string[] = []
   expect(animationProblems([loaded('animation3D', file)], undefined, (note) => notes.push(note))).toEqual([])
-  expect(notes.filter((note) => note.includes('moves no joints'))).toHaveLength(2)
-  expect(notes.join('\n')).toContain('map (retarget) moves no joints until M4A.1t')
+  expect(notes.filter((note) => note.includes('moves no joints'))).toHaveLength(1)
+  expect(notes.join('\n')).not.toContain('(retarget)')
   expect(notes.join('\n')).toContain('swing (springBone) Enable the cloth extension to move this modifier.')
   expect(notes.join('\n')).toContain('fall (physicalBone) moves no joints until M4B.7')
   expect(notes.join('\n')).toContain('elbow in order: first then last')

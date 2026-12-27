@@ -8,7 +8,14 @@
 - The Modern gallery owns `basin` and no longer shows the calibration rows. `calibrationBox`, `calibrationRows`, `calibrationSphere` and `corridorLightmap` are test fixtures.
 - World Builder keeps `coarseBakeProfile`, `auditAnatomy` and the `Inspection` type internal. For a quick bake, pass `{ seed: 7, samples: 2, spacing: 8 }` to `buildEnvironment`.
 
-<!-- Public API: 232c9fb217878366ceb5698df241297a3555e31289ec8ef6247a05f21ad1d6e8 -->
+<!-- Public API: f2adbded383557dcf25fb7ac99ec486bef453bd398fd2b71877f16b3924ab611 -->
+
+### M4A.1t - Transfer motion between rigs
+
+- Call `alignRigs` once for a pair of skeletons and pass the result to `fitPose` for each frame. Both are available from `@automataframework/3d/scene`.
+- Set `retarget.from` to a figure or model ID to follow the first other posed figure that matches. Its latest pose influences mapped joints and hip travel according to `weight`. The result enters saves and replay hashes.
+
+<!-- Public API: a95533d9c63e6df40f0b42d55a1b6dfa2e610d1d3e65037df5da7fd104221edf -->
 
 ### M4A.0d - One lamp for both looks
 

@@ -848,6 +848,8 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Copy a joint’s position, rotation or scale | `packages/3d/tests/features/animation/solvers.test.ts` | "later constraints see the earlier turn and blend only selected channels in model space" |
 | Reach a point with a chain of bones | `packages/3d/tests/features/animation/solvers.test.ts` | "six joints reach within a millimetre and straighten beyond reach" |
 | Lay a tail along a path | `packages/3d/tests/features/animation/solvers.test.ts` | "splineIK walks unequal path segments without shortening bones around corners" |
+| Transfer motion between the two base figures | `packages/3d/tests/features/rig/fit.test.ts` | "1,000 poses round trip through both default rigs within a tenth of a degree in Node and Bun" |
+| Follow [a guide’s movements](../examples/animation3D.json) at half weight | `tests/animation.test.ts` | "retarget blends a live figure by id or model and replays to its recorded hash" |
 | Replay a two-bone reach | `tests/animation.test.ts` | "A-28a replays the two-bone animation with its original state and matrix hashes" |
 | Move numbers in [ticks](../examples/clip2D.json) or [frames](../examples/clip3D.json) | `tests/animation.test.ts` | "frame and tick tracks agree after a seek and rollback at three draw rates" |
 | Play [sprite states](../examples/animation2D.json) on either stage and [joint states](../examples/animation3D.json) on a figure | `tests/animation.test.ts` | "one state graph crosses the same markers on stage sprites, world sprites and joints at three draw rates" |

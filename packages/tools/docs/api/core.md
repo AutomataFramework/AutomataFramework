@@ -406,6 +406,12 @@ export type ExportTargetId = 'web' | 'itch' | 'ruken' | 'wavedash' | 'desktop' |
 export type Extension = { name: string; needs?: readonly string[]; offers?: { shaders?: readonly string[]; }; kinds?: Readonly<Record<string, ZodType | ContentKind>>; links?: readonly LinkCheck[]; actions?: Readonly<Record<string, ZodType>>; prefixes?: readonly string[]; facts?: readonly string[]; hudItems?: Readonly<Record<string, ZodType>>; tabs?: Readonly<Record<string, ZodType>>; shows?: { on?: readonly string[]; when?: readonly string[]; }; check?: { warnings?(files: readonly ListedFile[], warn: (message: string) => void): void; files?(files: readonly ListedFile[], manifest: Manifest): PlacedProblem[]; action?(name: string, params: Record<string, unknown>, files: readonly ListedFile[]): PlacedProblem[]; customActions?(file: ListedFile): Iterable<{ path: Path; action: { name: string; params?: unknown; }; }>; triggers?(file: ListedFile): Iterable<string>; messages?(file: ListedFile, written: ReadonlySet<string>, language: string, translations?: ReadonlyMap<string, string>): PlacedProblem[]; words?(file: ListedFile): Iterable<string>; }; };
 ```
 
+### `Facing`
+
+```typescript
+export type Facing = { readonly position2D: Vector2D; readonly degrees: number; };
+```
+
 ### `Feedback`
 
 ```typescript
@@ -1471,7 +1477,7 @@ export type Simulation<GameState = unknown> = Reading & { readonly state: Simula
 ### `SimulationHost`
 
 ```typescript
-export type SimulationHost = { readonly name?: string | undefined; readonly children: Set<SimulationHost>; plan?: SavedPlan; worldRules?: WorldRules | undefined; flags?: Readonly<Record<string, boolean>>; hitFlash: boolean; motion: 0 | 1 | 2; listener2D?: Listener2D; listener3D?: Listener3D; rules: FiredRule[]; traces: RuleTrace[]; timing: { clock?: () => number; times: SystemTimes; }; [Symbol.dispose](): void; destroy(): void; loaded?: true; now: Inputs; before: Inputs; seen: Inputs; seenBefore: Inputs; masked: string[][]; frozenPresses: string[][]; frozenCommands: { player: number; command: Command; }[]; pending: Map<number, Command[]>; recorded?: { inputs: Inputs; counts: number[]; }; replaying?: true; joined?: readonly number[]; left?: readonly number[]; presses: Presses[]; readonly [slot]: { made(): World | undefined; drop(): void; }; readonly world: World; readonly parts: Map<symbol, unknown>; };
+export type SimulationHost = { readonly name?: string | undefined; readonly children: Set<SimulationHost>; plan?: SavedPlan; worldRules?: WorldRules | undefined; flags?: Readonly<Record<string, boolean>>; hitFlash: boolean; motion: 0 | 1 | 2; facing?: Facing; listener2D?: Listener2D; listener3D?: Listener3D; rules: FiredRule[]; traces: RuleTrace[]; timing: { clock?: () => number; times: SystemTimes; }; [Symbol.dispose](): void; destroy(): void; loaded?: true; now: Inputs; before: Inputs; seen: Inputs; seenBefore: Inputs; masked: string[][]; frozenPresses: string[][]; frozenCommands: { player: number; command: Command; }[]; pending: Map<number, Command[]>; recorded?: { inputs: Inputs; counts: number[]; }; replaying?: true; joined?: readonly number[]; left?: readonly number[]; presses: Presses[]; readonly [slot]: { made(): World | undefined; drop(): void; }; readonly world: World; readonly parts: Map<symbol, unknown>; };
 ```
 
 ### `SimulationState`
@@ -1969,7 +1975,7 @@ animation2D: import("../kinds/kind.ts").ContentKind<{ readonly format: 1; readon
 ### `animation3D`
 
 ```typescript
-animation3D: import("../kinds/kind.ts").ContentKind<{ readonly format: 1; readonly id: string; readonly uid?: import("../index.ts").ResourceUID | undefined; readonly kind: "animation3D"; readonly blendSpaces?: readonly { readonly id: string; readonly x: string; readonly y?: string | undefined; readonly points: readonly { readonly id: string; readonly clip: string; readonly x: number; readonly y?: number | undefined; }[]; readonly sync?: boolean | undefined; }[] | undefined; readonly modifiers?: readonly ({ readonly id: string; readonly weight?: string | number | undefined; readonly type: "lookAt"; readonly joint: string; readonly target: { readonly subject: string; } | { readonly socket: string; } | { readonly position3D: { readonly x: number; readonly y: number; readonly z: number; }; }; readonly maxDegrees?: number | undefined; } | { readonly id: string; readonly weight?: string | number | undefined; readonly type: "aim"; readonly joint: string; readonly target: { readonly subject: string; } | { readonly socket: string; } | { readonly position3D: { readonly x: number; readonly y: number; readonly z: number; }; }; readonly axis3D?: { readonly x: number; readonly y: number; readonly z: number; } | undefined; } | { readonly root: string; readonly tip: string; readonly id: string; readonly weight?: string | number | undefined; readonly type: "twoBoneIK"; readonly middle: string; readonly target: { readonly subject: string; } | { readonly socket: string; } | { readonly position3D: { readonly x: number; readonly y: number; readonly z: number; }; }; readonly pole?: { readonly subject: string; } | { readonly socket: string; } | { readonly position3D: { readonly x: number; readonly y: number; readonly z: number; }; } | undefined; } | { readonly root: string; readonly tip: string; readonly id: string; readonly weight?: string | number | undefined; readonly type: "fabrikIK"; readonly target: { readonly subject: string; } | { readonly socket: string; } | { readonly position3D: { readonly x: number; readonly y: number; readonly z: number; }; }; readonly iterations?: number | undefined; } | { readonly root: string; readonly tip: string; readonly id: string; readonly weight?: string | number | undefined; readonly type: "splineIK"; readonly path: string; } | { readonly id: string; readonly weight?: string | number | undefined; readonly type: "springBone"; readonly joints: readonly string[]; readonly stiffness: number; readonly damping: number; readonly gravity?: number | undefined; } | { readonly id: string; readonly weight?: string | number | undefined; readonly type: "boneConstraint"; readonly joint: string; readonly source: string; readonly copy: readonly ("position" | "rotation" | "scale")[]; } | { readonly id: string; readonly weight?: string | number | undefined; readonly type: "retarget"; readonly from: string; } | { readonly id: string; readonly weight?: string | number | undefined; readonly type: "physicalBone"; readonly joints: readonly string[]; readonly blend: string | number; })[] | undefined; readonly parameters: { readonly [x: string]: "boolean" | "number" | "trigger"; }; readonly layers: readonly { readonly id: string; readonly start: string; readonly states: readonly { readonly id: string; readonly speed?: number | undefined; readonly speedFrom?: string | undefined; readonly loop?: boolean | undefined; readonly clip: string; }[]; readonly joints?: readonly string[] | undefined; readonly transitions: readonly { readonly id: string; readonly from: string; readonly to: string; readonly when: readonly { readonly parameter: string; readonly is: "!=" | "<" | "<=" | "==" | ">" | ">="; readonly value: number | boolean; }[]; readonly afterEnd?: boolean | undefined; readonly blendTicks?: number | undefined; }[]; }[]; }>
+animation3D: import("../kinds/kind.ts").ContentKind<{ readonly format: 1; readonly id: string; readonly uid?: import("../index.ts").ResourceUID | undefined; readonly kind: "animation3D"; readonly blendSpaces?: readonly { readonly id: string; readonly x: string; readonly y?: string | undefined; readonly points: readonly { readonly id: string; readonly clip: string; readonly x: number; readonly y?: number | undefined; }[]; readonly sync?: boolean | undefined; }[] | undefined; readonly modifiers?: readonly ({ readonly id: string; readonly weight?: string | number | undefined; readonly type: "lookAt"; readonly joint: string; readonly target: { readonly subject: string; } | { readonly socket: string; } | { readonly position3D: { readonly x: number; readonly y: number; readonly z: number; }; }; readonly maxDegrees?: number | undefined; } | { readonly id: string; readonly weight?: string | number | undefined; readonly type: "aim"; readonly joint: string; readonly target: { readonly subject: string; } | { readonly socket: string; } | { readonly position3D: { readonly x: number; readonly y: number; readonly z: number; }; }; readonly maxDegrees?: number | undefined; readonly axis3D?: { readonly x: number; readonly y: number; readonly z: number; } | undefined; } | { readonly root: string; readonly tip: string; readonly id: string; readonly weight?: string | number | undefined; readonly type: "twoBoneIK"; readonly middle: string; readonly target: { readonly subject: string; } | { readonly socket: string; } | { readonly position3D: { readonly x: number; readonly y: number; readonly z: number; }; }; readonly pole?: { readonly subject: string; } | { readonly socket: string; } | { readonly position3D: { readonly x: number; readonly y: number; readonly z: number; }; } | undefined; } | { readonly root: string; readonly tip: string; readonly id: string; readonly weight?: string | number | undefined; readonly type: "fabrikIK"; readonly target: { readonly subject: string; } | { readonly socket: string; } | { readonly position3D: { readonly x: number; readonly y: number; readonly z: number; }; }; readonly iterations?: number | undefined; } | { readonly root: string; readonly tip: string; readonly id: string; readonly weight?: string | number | undefined; readonly type: "splineIK"; readonly path: string; } | { readonly id: string; readonly weight?: string | number | undefined; readonly type: "springBone"; readonly joints: readonly string[]; readonly stiffness: number; readonly damping: number; readonly gravity?: number | undefined; } | { readonly id: string; readonly weight?: string | number | undefined; readonly type: "boneConstraint"; readonly joint: string; readonly source: string; readonly copy: readonly ("position" | "rotation" | "scale")[]; } | { readonly id: string; readonly weight?: string | number | undefined; readonly type: "retarget"; readonly from: string; } | { readonly id: string; readonly weight?: string | number | undefined; readonly type: "physicalBone"; readonly joints: readonly string[]; readonly blend: string | number; })[] | undefined; readonly parameters: { readonly [x: string]: "boolean" | "number" | "trigger"; }; readonly layers: readonly { readonly id: string; readonly start: string; readonly states: readonly { readonly id: string; readonly speed?: number | undefined; readonly speedFrom?: string | undefined; readonly loop?: boolean | undefined; readonly clip: string; }[]; readonly joints?: readonly string[] | undefined; readonly transitions: readonly { readonly id: string; readonly from: string; readonly to: string; readonly when: readonly { readonly parameter: string; readonly is: "!=" | "<" | "<=" | "==" | ">" | ">="; readonly value: number | boolean; }[]; readonly afterEnd?: boolean | undefined; readonly blendTicks?: number | undefined; }[]; }[]; }>
 ```
 
 ### `animationPlayback`
@@ -2606,6 +2612,12 @@ export declare function event<Payload>(name: string): EventKey<Payload>;
 
 ```typescript
 export declare function extensionProblems(listed: readonly string[], given: readonly Extension[], lineOf: (index: number) => number): Problem[];
+```
+
+### `faceFrom`
+
+```typescript
+export declare function faceFrom(own: SimulationHost | Renderer, facing: Facing): void;
 ```
 
 ### `fade`
@@ -4102,6 +4114,12 @@ export declare function takeCheckpoint(simulation: Simulation | undefined): bool
 export declare function takeEffects<Item>(simulation: Simulation | SimulationView, key: EffectKey<Item>): Item[];
 ```
 
+### `takeFacing`
+
+```typescript
+export declare function takeFacing(own: SimulationHost): Facing | undefined;
+```
+
 ### `takeFeedback`
 
 ```typescript
@@ -4565,7 +4583,7 @@ export type ShaderContext = Context<ShaderNode>;
 ### `ShaderInput`
 
 ```typescript
-export type ShaderInput = { readonly name: string; readonly type: GlobalUniformType | 'mat4' | 'texture' | 'cube' | 'depth'; readonly length?: number; readonly feature?: string; };
+export type ShaderInput = { readonly name: string; readonly type: GlobalUniformType | 'mat4' | 'texture' | 'cube' | 'depth'; readonly length?: number | { readonly parameter: string; readonly base: number; readonly each: number; readonly most: number; }; readonly feature?: string; };
 ```
 
 ### `ShaderNode`
@@ -4793,7 +4811,7 @@ export declare function setOwner(object: Object3D, id: number): void;
 ### `shaderInput`
 
 ```typescript
-export declare function shaderInput({ name, type, length }: ShaderInput): Input;
+export declare function shaderInput(input: ShaderInput, parameters?: Required<ShaderChoice>['parameters']): Input;
 ```
 
 ### `sharpen`

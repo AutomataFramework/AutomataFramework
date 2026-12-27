@@ -41,7 +41,6 @@ const sun: Extract<Light, { type: 'sun' }> = {
   lux: 65000,
   ambient: 0.12,
   direction3D: { x: 0.6, y: 0, z: 0.8 },
-  retro: { strength: 0.65 },
 }
 const size = 48
 async function draw(owner: RenderOwner) {

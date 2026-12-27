@@ -4,6 +4,7 @@ import {
   type Bindings,
   type Layout,
   type createSaves,
+  takeFacing,
   createSimulationHost,
 } from '@automataframework/core'
 import { type ReadableAtom, atom, computed, map } from 'nanostores'
@@ -94,7 +95,7 @@ export function makeHost(parts: {
   saveFiles: Host['saveFiles']
   destination: string
 }): Host {
-  const { settings, actions, saves, touch, local } = parts
+  const { settings, actions, saves, touch, local, hints, session, navigator, capture } = parts
   // A new function whenever the language changes, so every word on the screens is asked for again.
   const language = computed(settings.store, (all) => all.language)
   const arrived = parts.keeper.arrived
@@ -111,18 +112,19 @@ export function makeHost(parts: {
     // A pad input has a kind before a colon (`button:0`); a key's code has none.
     return input.includes(':') ? padName(input) : keyName(input)
   }
-  const status = parts.capture.status
+  const status = capture.status
   const selected = local?.selected ?? atom(0)
   return {
     t,
     device: parts.device,
-    readPath: (path) => readPath(parts.session.state(), path),
-    round: parts.session.round,
+    facing: () => takeFacing(hints.own),
+    readPath: (path) => readPath(session.state(), path),
+    round: session.round,
     ui: parts.ui,
     game: parts.game,
     hudShares: atom<number[]>([]),
     drawnTick: parts.drawnTick,
-    counting: parts.navigator.counting,
+    counting: navigator.counting,
     signBox: atom<HTMLElement | null>(null),
     online: parts.online,
     local,
@@ -130,19 +132,19 @@ export function makeHost(parts: {
     set: (name, value) => settings.set(name, value),
     changeLanguage: (code) => parts.keeper.change(code, parts.parts, parts.words.word),
     send: (event) => parts.events.emit('send', event),
-    changedBars: parts.session.changedBars,
-    hasSave: parts.session.hasSave,
+    changedBars: session.changedBars,
+    hasSave: session.hasSave,
     languages: parts.languages,
     look: parts.look,
     lookAt: parts.lookAt,
     readableFont: parts.readableFont,
     stageWidth: width,
     setStageWidth: (w) => width.set(w),
-    noteKeyboard: (on) => parts.navigator.noteKeyboard(on),
-    settleFocus: () => parts.navigator.settleFocus(),
-    notice: parts.navigator.notice,
-    canSkip: parts.navigator.canSkip,
-    savesChanged: parts.session.savesChanged,
+    noteKeyboard: (on) => navigator.noteKeyboard(on),
+    settleFocus: () => navigator.settleFocus(),
+    notice: navigator.notice,
+    canSkip: navigator.canSkip,
+    savesChanged: session.savesChanged,
     saves: (paths) => {
       // The cards show saves while the game is paused, so they read into a world of their own.
       const cards = createSimulationHost('save cards')
@@ -168,11 +170,11 @@ export function makeHost(parts: {
       }
     },
     saving: parts.saving,
-    cannotKeep: parts.session.cannotKeep,
-    playSaved: parts.session.playSaved,
-    saveInto: (slot) => parts.navigator.saveInto(slot),
+    cannotKeep: session.cannotKeep,
+    playSaved: session.playSaved,
+    saveInto: (slot) => navigator.saveInto(slot),
     load: (slot) => parts.events.emit('send', `slot-${slot}`),
-    deleteSave: (slot) => parts.session.remove(slot),
+    deleteSave: (slot) => session.remove(slot),
     controls: computed([settings.store, selected, local?.playing ?? atom([])], (all, player, seats) =>
       actions.map((action) => {
         const keys = all.bindings[local?.keySet() ?? 0]?.keys[action.id] ?? []
@@ -196,9 +198,9 @@ export function makeHost(parts: {
     has: parts.has,
     usingPad: touch.usingPad,
     usingMouse: touch.usingMouse,
-    capturing: parts.capture.capturing,
-    capturePlace: parts.capture.place,
-    capture: (action, at = 0) => parts.capture.wait(action, at),
+    capturing: capture.capturing,
+    capturePlace: capture.place,
+    capture: (action, at = 0) => capture.wait(action, at),
     conflict: computed(status, (report) => report?.player),
     controlStatus: computed([status, language], (report) =>
       report
@@ -220,7 +222,7 @@ export function makeHost(parts: {
       settings.set('bindings', parts.layoutBindings(id))
       status.set({ word: 'nowUsing', layout: layoutName(parts.layouts[at], at) })
     },
-    resetAction: parts.capture.reset,
+    resetAction: capture.reset,
     tapping: computed(settings.store, (all) => allTap(all.bindings, actions)),
     setTap: (action, on, player) =>
       settings.set('bindings', setTapFor(settings.store.get().bindings, action, on, player)),
@@ -237,7 +239,7 @@ export function makeHost(parts: {
     resetTouch: touch.reset,
     touchEdit: touch.edit,
     touchInput: parts.touchInput,
-    hints: parts.hints,
+    hints,
     credits: parts.credits,
     access: parts.access,
     assetUrl: parts.assetUrl,
@@ -254,7 +256,7 @@ export function makeHost(parts: {
     placedHud: parts.placedHud,
     canBuzz: parts.canBuzz,
     replay: parts.viewer,
-    hasReplay: parts.session.hasReplay,
+    hasReplay: session.hasReplay,
     focusKind: atom('other'),
     saveFiles: parts.saveFiles,
     destination: parts.destination,

@@ -14,7 +14,16 @@ import {
   serialize,
   step,
 } from '@automataframework/core'
-import { cameraRig2D, cameras2D, module2D, releaseCamera2D, scene2D, tilemap2D, useCamera2D } from '../src/index.ts'
+import {
+  cameraFacing2D,
+  cameraRig2D,
+  cameras2D,
+  module2D,
+  releaseCamera2D,
+  scene2D,
+  tilemap2D,
+  useCamera2D,
+} from '../src/index.ts'
 import { stageUnits } from '../src/camera/projection.ts'
 
 const camera = {
@@ -80,6 +89,15 @@ test('a 2D scene can set weather and flicker a lamp without a 3D module', async 
   step(game, [])
   expect(light.run(game, params, call)).toBe('done')
   expect(game.shared(sceneLighting).flicker).toEqual({})
+})
+
+test('the north-up rig supplies its resolved centre without sharing the saved position', async () => {
+  using simulation = await run()
+  expect(cameraFacing2D(simulation)).toBeUndefined()
+  const resolved = cameraRig2D(simulation, 'follow')
+  const facing = cameraFacing2D(simulation)
+  expect(facing).toEqual({ position2D: { x: 20, y: 10 }, degrees: 0 })
+  expect(facing?.position2D).not.toBe(resolved.position2D)
 })
 
 test('the camera follows once per tick, respects the still area and clamps its centre', async () => {

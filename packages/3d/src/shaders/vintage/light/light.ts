@@ -62,7 +62,7 @@ export const pointLights = ({ draw, lights, record }: Lighting, world: Triple, n
     const knee = atmosphereSlots(draw).lightKnee
     Loop(vintagePointLimit, ({ i }) => {
       const point = lights.pointLight(i),
-        lamp = point.positionRadius.toVar()
+        lamp = point.positionRange.toVar()
       If(lamp.w.lessThanEqual(0), () => {
         Break()
       })
@@ -71,7 +71,7 @@ export const pointLights = ({ draw, lights, record }: Lighting, world: Triple, n
       const origin = reflection ? world : world.add(normal.mul(0.002))
       If(distance.lessThan(lamp.w), () => {
         If(blocked(record, lights.hasEnvironment, origin, lamp.xyz).not(), () => {
-          const power = point.colourStrength.toVar()
+          const power = point.colourScale.toVar()
           const factor = reflection
             ? distance
                 .div(lamp.w)

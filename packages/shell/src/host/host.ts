@@ -3,7 +3,16 @@ export type { Difficulty, GameScreen } from './types.ts'
 import type { ActionRow } from '../events/row.ts'
 import type { Events } from '../events/bus.ts'
 import type { PauseHolders } from '../events/holders.ts'
-import type { QualityLevel, Stage, Action, SimulationHost, Command, State, RuleMemory } from '@automataframework/core'
+import type {
+  Facing,
+  QualityLevel,
+  Stage,
+  Action,
+  SimulationHost,
+  Command,
+  State,
+  RuleMemory,
+} from '@automataframework/core'
 import type { MapStore, ReadableAtom, WritableAtom } from 'nanostores'
 import type { Credits, Hud, Screen } from '../formats/screen-schemas.ts'
 import type { Look } from '../theme/default.ts'
@@ -115,6 +124,8 @@ export type Host = {
   ui: import('./extensions.ts').ShellUi
   game: GamePort
   device: ReadableAtom<import('../devices/device.ts').Device>
+  /** Consumes the latest view facing supplied for the HUD. */
+  facing(): Facing | undefined
   readPath(path: string): string
   round: ReadableAtom<number>
   hudShares: WritableAtom<number[]>

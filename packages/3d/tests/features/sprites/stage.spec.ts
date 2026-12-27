@@ -80,7 +80,11 @@ for (const api of ['webgpu', 'webgl2'] as const)
   test('A-25c a standalone stage draws lit sprites unlit and explains once on ' + api, async ({ page }) => {
     const warnings: string[] = []
     page.on('console', (message) => {
-      if (message.type() === 'warning' && message.text().includes('Drawing a lit sprite')) warnings.push(message.text())
+      if (
+        message.type() === 'warning' &&
+        message.text().includes('Add lightModule2D, or module3D with a look, to light the stage.')
+      )
+        warnings.push(message.text())
     })
     const errors = await openRenderPage(page, new URL('../../../../../tests/looks/cards.ts', import.meta.url))
     const pixel = await run<typeof import('../../../../../tests/looks/cards.ts'), 'standalone'>(page, 'standalone', api)

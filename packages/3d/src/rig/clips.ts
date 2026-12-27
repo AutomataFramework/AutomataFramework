@@ -106,7 +106,7 @@ export function bindClip(
   return { ok: true, value: { name: raw.name, seconds, loop: true, tracks } }
 }
 
-function blend(first: ArrayLike<number>, second: ArrayLike<number>, weight: number, size: number) {
+export function blend(first: ArrayLike<number>, second: ArrayLike<number>, weight: number, size: number) {
   let sign = 1
   if (size === 4) {
     let dot = 0

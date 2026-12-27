@@ -1,3 +1,4 @@
+import { lantern } from '../../src/vintage.ts'
 import { atmospherePresets as air } from '../../src/scene.ts'
 import { openFixture, fixtureLook } from './fixture.ts'
 import { type PointLight } from '../../src/vintage.ts'
@@ -58,8 +59,7 @@ async function environment() {
     return { wall: sample(-2), gate: sample(2), image, colour }
   }
   const dark = await draw()
-  for (const z of [-2, 2])
-    lights.push({ position3D: { x: -1, y: 1, z }, radius: 4, strength: 1, colour: [1, 0.4, 0.1] })
+  for (const z of [-2, 2]) lights.push(lantern({ x: -1, y: 1, z }, 'none', 1000, 4, [1, 0.4, 0.1]))
   const open = await draw()
   const initialBytes = backend.gpuBytes()
   closed = true

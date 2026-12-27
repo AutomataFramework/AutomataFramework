@@ -1,24 +1,30 @@
 import {
   clamp,
   findSubject,
-  subtract3D,
   type Entity,
   type Simulation,
   type ModifierTarget,
   type SkeletonModifier,
 } from '@automataframework/core'
-import { vector, type Chain } from '../pose/pose-intent.ts'
+import { vector } from '../pose/pose-intent.ts'
 import { poseFrame } from '../pose/solver.ts'
-import { twoBone } from '../geometry/two-bone.ts'
+import { solve } from './solvers/table.ts'
+import { path3D } from '../camera-content/path.ts'
 import { writePose, type PoseLayer } from '../rig/pose.ts'
-import { socketPose } from '../figure-content/sockets.ts'
+import { compose } from '../geometry/matrix.ts'
+import { socketInPose } from '../figure-content/sockets.ts'
 
-export function corrections(
+/** Apply skeleton modifiers in order after the figure's motion layers.
+ * @param simulation - Current simulation for subject and path lookups.
+ * @param entity - Figure whose sockets can be targets.
+ * @param modifiers - Corrections in application order.
+ * @param values - Animation parameters for named weights.
+ */
+export function modifierLayer(
   simulation: Simulation,
   entity: Entity,
   modifiers: readonly SkeletonModifier[],
-  values: Record<string, number | boolean>,
-  matrices: number[],
+  values: Record<string, number | boolean> = {},
 ): PoseLayer {
   return (local, rig, root) => {
     const frame = poseFrame(local, rig, root)
@@ -29,25 +35,24 @@ export function corrections(
         return place && 'z' in place ? place : undefined
       }
       // A socket sees the layers and all earlier corrections in this tick.
+      const matrices: number[] = []
       writePose(rig, local, root, matrices)
-      return vector(socketPose(simulation, entity, target.socket))
+      return vector(socketInPose(simulation, entity, target.socket, matrices))
+    }
+    const context = {
+      simulation,
+      entity,
+      rig,
+      frame,
+      local,
+      model: () => poseFrame(local, rig, compose({ x: 0, y: 0, z: 0 })),
+      index: (name: string) => rig.joints.findIndex((joint) => joint.name === name),
+      resolve,
+      path: (id: string) => simulation.content(path3D, id),
     }
     for (const item of modifiers) {
-      if (item.type !== 'twoBoneIK') continue
       const weight = clamp(typeof item.weight === 'string' ? Number(values[item.weight]) : (item.weight ?? 1))
-      if (!weight) continue
-      const chain: Chain = [index(item.root), index(item.middle), index(item.tip)]
-      function index(name: string) {
-        return rig.joints.findIndex((joint) => joint.name === name)
-      }
-      if (chain.some((joint) => joint < 0)) continue
-      const target = resolve(item.target)
-      if (!target) continue
-      const origin = vector(frame.world(chain[0])),
-        middle = vector(frame.world(chain[1])),
-        tip = vector(frame.world(chain[2]))
-      const pole = item.pole ? resolve(item.pole) : middle
-      if (pole) frame.bones(chain, twoBone(origin, middle, tip, target, subtract3D(pole, origin)), weight)
+      if (weight) solve(item, context, weight)
     }
   }
 }

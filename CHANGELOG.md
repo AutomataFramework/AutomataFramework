@@ -2,6 +2,46 @@
 
 ## Unreleased
 
+### M4A.0p - Smaller baked assets
+
+- The world builder compresses PNG rows and simplifies meshes with meshoptimizer. Both lightmap readers preserve the original RGBM pixels across all five PNG row filters.
+
+<!-- Public API: a95533d9c63e6df40f0b42d55a1b6dfa2e610d1d3e65037df5da7fd104221edf -->
+
+### M4A.1t - Transfer motion between rigs
+
+- Call `alignRigs` once for a pair of skeletons and pass the result to `fitPose` for each frame. Both are available from `@automataframework/3d/scene`.
+- Set `retarget.from` to a figure or model ID to follow the first other posed figure that matches. Its latest pose influences mapped joints and hip travel according to `weight`. The result enters saves and replay hashes.
+
+<!-- Public API: a95533d9c63e6df40f0b42d55a1b6dfa2e610d1d3e65037df5da7fd104221edf -->
+
+### M4A.0d - One lamp for both looks
+
+- For a sun, set `lux` to the old `retro.strength` times 100000. For a local light use `lumens` equal to the old strength times 1000 and `range` equal to the old radius. The light schema rejects `retro`.
+- Create look-owned lights with `lantern` from either look. Both accept the same `PointLight`, with separate `power.retro` and `power.physical`. Both rank by distance before limiting the count and report cuts through `lowered()`. Physical lighting now follows flicker and draws up to 240 lamps.
+- Size a shader array from a numeric program parameter with `ShaderInput.length`. The length is `base + each * min(value, most)`.
+
+<!-- Public API: 4793dbd8db94939cfc90ae0333f63a855712135cce9fa48ba1ab05c17b8f24fe -->
+
+### M4A.0h - Splat visibility at camera edges
+
+- Splats fade as they cross the near plane. Their projected size stays bounded at the edges of the view.
+
+### M4A.4a - Camera facing without a renderer
+
+- Read the resolved ground position and heading with `cameraFacing3D` or `cameraFacing2D`. The 2D rig faces north. In 3D, north is negative z and east is positive x.
+- Supply a view's `Facing` with `faceFrom`. The 3D stage does this from the rig. Read it once with `takeFacing` or the shell's `host.facing()`. Saves and replay hashes stay unchanged.
+
+<!-- Public API: 06d4854ba1d21201e5cd8d3768ec0f28c231b7ee78399bd803e7b6379d20343d -->
+
+### M4A.1s - Pose modifiers
+
+- Use `lookAt` and `aim` to follow a target up to `maxDegrees`. Use `boneConstraint` to copy a joint’s model-space position, rotation or scale.
+- Reach a target with `fabrikIK` or follow a path with `splineIK`. These five modifiers now affect saved poses and replay hashes.
+- Apply the same modifiers to procedural poses with `modifierLayer` from `@automataframework/3d/scene`.
+
+<!-- Public API: 87ec7f1537557d896b8e12eb5cee65bfea1236e38448dda96405f4e49aa4e764 -->
+
 ### M4A.0a - Trait schemas and read-only resource IDs
 
 - `Trait` now defaults to the full component schema. Use `Trait<{ health: number }>` when a component has a known field.

@@ -69,8 +69,7 @@ export function blendAtmosphere(from: Atmosphere, to: Atmosphere, strength: numb
 }
 type Sun = Atmosphere['sun']
 function blendSun(from: Sun, to: Sun, mix: (a: number, b: number) => number): Sun {
-  const a = from ?? to,
-    b = to ?? from
+  const [a, b] = [from ?? to, to ?? from]
   if (!a || !b) return
   const direction3D = { ...a.direction3D }
   for (const key of ['x', 'y', 'z'] as const) direction3D[key] = mix(a.direction3D[key], b.direction3D[key])
@@ -84,7 +83,6 @@ function blendSun(from: Sun, to: Sun, mix: (a: number, b: number) => number): Su
   if (a.kelvin && b.kelvin) sun.kelvin = mix(a.kelvin, b.kelvin)
   if (a.linearColour && b.linearColour)
     sun.linearColour = a.linearColour.map((value, i) => mix(value, b.linearColour![i]!)) as [number, number, number]
-  if (a.retro || b.retro) sun.retro = { strength: mix(from?.retro?.strength ?? 0, to?.retro?.strength ?? 0) }
   if (a.shadowRadius || b.shadowRadius) sun.shadowRadius = mix(a.shadowRadius ?? 8, b.shadowRadius ?? 8)
   if (a.flicker && b.flicker)
     sun.flicker = {

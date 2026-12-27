@@ -1,3 +1,11 @@
+import type { PassSettings } from '../appearance/types.ts'
+/** Records a render setting reduced from its requested value. */
+export type LoweredPass = {
+  readonly pass: keyof PassSettings | 'lighting' | (string & {})
+  readonly from: number | boolean | string
+  readonly to: number | boolean | string
+  readonly reason: string
+}
 import {
   atmospherePresets,
   blendAtmosphere,

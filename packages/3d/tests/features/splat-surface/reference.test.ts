@@ -1,4 +1,8 @@
 import { expect, test } from 'bun:test'
+import { nearWalk } from '../../fixtures/splats/near-walk.ts'
+import { footprint } from '../../lib/reference-splat.ts'
+import { splatFootprintFloor, splatPixel } from '../../../src/shaders/splat/constants.ts'
+import { figureRows } from '../../../src/shaders/shared/layout.ts'
 import { compose } from '../../../src/scene.ts'
 import { splatSurface3D } from '../../../src/surfaces/splat.ts'
 import { meshSurface3D } from '../../../src/surfaces/mesh.ts'
@@ -32,7 +36,7 @@ test('a rotated ellipse uses centre depth, faces the camera and discards faint p
     positions: [0, 0, 0.5, 0, 0, 0.25],
     scales: [0.5, 0.1, 0.05, 1, 1, 0.1],
     rotations: [Math.SQRT1_2, Math.SQRT1_2, 0, 0, 0, 0, 0, 1],
-    opacity: [1, 0.49],
+    opacity: [1, 0.01],
     colours: [1, 0, 0, 0, 1, 0],
   })
   const batch = { geometry, uniforms: new Float32Array(40) }
@@ -42,7 +46,7 @@ test('a rotated ellipse uses centre depth, faces the camera and discards faint p
   const middle = 220
   expect(depth[middle + 3 * 21]).toBe(0.5)
   expect(owner[middle + 3 * 21]).toBe(3)
-  expect(owner[middle + 4 * 21]).toBe(0)
+  expect(owner[middle + 5 * 21]).toBe(0)
   expect(owner[middle + 5]).toBe(0)
   expect(Array.from(colour.slice(middle * 4, middle * 4 + 4))).toEqual([255, 0, 0, 255])
 })
@@ -72,7 +76,7 @@ test('quantized rotation preserves disc radii and a zero thickness disc stays li
   expect(colour[220 * 4 + 3]).toBe(255)
 })
 
-test('opaque splats reach Gaussian half maximum, respect the 0.35 NDC cap and cull hidden centres', async () => {
+test('opaque splats respect the 0.45 NDC cap and cull hidden centres', async () => {
   const backend = referenceBackend3D()
   backend.resize(200, 200)
   const surface = splatSurface3D(backend)
@@ -90,6 +94,7 @@ test('opaque splats reach Gaussian half maximum, respect the 0.35 NDC cap and cu
     const projection = compose(origin)
     projection[15] = w
     surface.draw(batch, { position3D: { x, y: 0, z: 0.05 } }, projection, light, 3)
+    batch.uniforms[figureRows.surface.w] = 0.1
     backend.drawSurfaces({ background: [0, 0, 0, 1], program: surface.program, draws: [batch] })
     const { owner } = await backend.readTargets()
     const radii: number[] = []
@@ -98,24 +103,52 @@ test('opaque splats reach Gaussian half maximum, respect the 0.35 NDC cap and cu
     return radii
   }
   expect(await pixels(0, 0.10048)).toHaveLength(0)
-  expect(await pixels(0.28, 0.2)).toHaveLength(0)
+  expect(await pixels(0.3, 0.2)).toHaveLength(0)
   const distant = await pixels(0, 20)
-  expect(Math.max(...distant)).toBeCloseTo((2 / 20) * Math.sqrt(2 * Math.LN2), 2)
+  expect(Math.max(...distant)).toBeCloseTo(0.956 * Math.hypot(0.1, 0.0075), 2)
   const close = await pixels(0, 0.2)
-  expect(Math.max(...close)).toBeLessThanOrEqual(0.35)
+  expect(Math.max(...close)).toBeLessThanOrEqual(0.45)
   const count = close.length
-  expect(count).toBeGreaterThan(3700)
-  expect(count).toBeLessThan(3900)
+  expect(count).toBeGreaterThan(5750)
+  expect(count).toBeLessThan(5850)
 })
 
-test('skinned shaders bound Gaussian half maximum on WebGL2 and WebGPU', () => {
-  const source = require('node:fs').readFileSync(require.resolve('../../../src/shaders/shared/splat.ts'), 'utf8')
-  expect(source).toContain('0.35 / splatExtent')
-  expect(source).toContain('scaled.max(pixel.mul(pixel))')
-  expect(source).toContain('mul(-0.5).exp()).greaterThanEqual(0.5)')
+test('the near walk fades across one depth radius without exceeding the cap', () => {
+  const axes = [
+    { x: 1, y: 0, w: 0 },
+    { x: 0, y: 1, w: 0 },
+    { x: 0, y: 0, w: nearWalk.scaleZ },
+  ]
+  let previous = 0
+  for (let step = -100; step <= 200; step++) {
+    const w = nearWalk.near + step / 1000
+    const shape = footprint({ x: 0, y: 0, w }, axes, 320, 180, nearWalk.near, false)
+    const fade = shape?.fade ?? 0
+    expect(fade).toBeGreaterThanOrEqual(previous)
+    expect(fade).toBeLessThanOrEqual(1)
+    expect(fade - previous).toBeLessThanOrEqual(0.010001)
+    expect(fade).toBeCloseTo(step <= 0 ? 0 : Math.min(1, step / 100), 6)
+    if (shape) expect(Math.sqrt(shape.xx) / 160).toBeLessThanOrEqual(0.450001)
+    previous = fade
+  }
 })
 
-test('skinned reference splats reach Gaussian half maximum within the 0.35 NDC cap', async () => {
+test('the frustum edge holds the slope and a tenth-pixel disc loses energy density as it widens', () => {
+  const disc = [
+    { x: 0.001, y: 0, w: 0 },
+    { x: 0, y: 0.001, w: 0 },
+  ]
+  const at = (x: number, depth: number) =>
+    footprint({ x, y: 0, w: 1 }, [...disc, { x: 0, y: 0, w: depth }], 200, 200, 0.1, false)!
+  expect(at(1, 0.01).xx).toBeCloseTo(at(0.99, 0.01).xx, 1)
+  expect(at(1.4, 0.01)).toEqual(at(1, 0.01))
+  const tiny = at(0, 0)
+  expect(splatPixel(200)).toBe((2 * splatFootprintFloor) / 200)
+  expect(Math.sqrt(tiny.xx)).toBeCloseTo(Math.sqrt(0.75 ** 2 + 0.1 ** 2), 6)
+  expect(tiny.k).toBeCloseTo(0.1 ** 2 / (0.75 ** 2 + 0.1 ** 2), 6)
+})
+
+test('skinned reference splats use filtered coverage within the 0.45 NDC cap', async () => {
   const backend = referenceBackend3D()
   backend.resize(201, 201)
   const surface = splatSurface3D(backend)
@@ -141,8 +174,8 @@ test('skinned reference splats reach Gaussian half maximum within the 0.35 NDC c
     return owner.subarray(100 * 201 + 100, 101 * 201).lastIndexOf(1)
   }
   // One NDC unit spans 100.5 pixels. Test the last covered pixel on the centre row.
-  expect(await radius(0.1)).toBe(Math.floor(100.5 * 0.1 * Math.sqrt(2 * Math.LN2)))
-  expect(await radius(0.008)).toBe(0)
-  expect(await radius(0.1, 0.49)).toBe(-1)
-  expect(await radius(2)).toBe(Math.floor(100.5 * 0.35))
+  expect(await radius(0.1)).toBe(Math.floor(0.956 * Math.hypot(10.05 * 1.18, 0.75)))
+  expect(await radius(0.008)).toBe(1)
+  expect(await radius(0.1, 0.01)).toBe(-1)
+  expect(await radius(2)).toBe(Math.floor(100.5 * 0.45 * 0.956))
 })

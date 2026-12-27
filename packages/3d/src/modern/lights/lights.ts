@@ -1,3 +1,4 @@
+import { packLamps } from '../../light/lamps.ts'
 import { cameraAxes, type CameraView } from '../../render-graph/geometry/camera.ts'
 import { add3D, scale3D } from '@automataframework/core'
 import {
@@ -32,9 +33,7 @@ export function lights3D(passes: PassSettings, settings: Partial<ModernSettings>
   const sun = sunlight3D(previous)
   const slots: NonNullable<ModernSettings['points']> = []
   const splits = Array.from({ length: caps.cascades }, (_, i) => passes.shadowReach * 2 ** i)
-  // TSL declares a fixed uniform array. Only the active prefix goes into cluster storage.
-  const uniform = new Float32Array(lightLength(pointLimit) * floatsPerRow)
-  const data = uniform.subarray(0, lightLength(passes.lights) * floatsPerRow)
+  const data = new Float32Array(lightLength(passes.lights) * floatsPerRow)
   function writeSun() {
     data.set([sun.x, sun.y, sun.z, 0, ...sun.colour.map((c) => c * sun.power)])
     data[lightOffset.ambientStrength] = sun.ambient
@@ -45,7 +44,7 @@ export function lights3D(passes: PassSettings, settings: Partial<ModernSettings>
   function bindPoints() {
     const points = settings.points ?? []
     slots.length = 0
-    const count = Math.min(caps.lights, points.length)
+    const count = Math.min(caps.lights, pointLimit, points.length)
     for (let i = 0; i < count && slots.length < caps.localShadows; i++) if (points[i]!.shadow) slots.push(points[i]!)
     data[lightOffset.pointCount] = count
     data[lightOffset.shadowCount] = slots.length
@@ -77,14 +76,15 @@ export function lights3D(passes: PassSettings, settings: Partial<ModernSettings>
     const points = bindPoints()
     packContacts(data, settings.contactPools)
     data.set([eye.x, eye.y, eye.z], lightOffset.eye)
-    for (let i = 0; i < data[lightOffset.pointCount]!; i++) {
-      const point = points[i]!
-      const { x, y, z } = point.position3D
-      const gain = point.lamp ? (settings.film?.lighting?.[point.lamp] ?? 1) : 1
-      const power = (point.lumens * gain) / (400 * Math.PI)
-      const colour = point.colour.map((channel) => channel * power)
-      data.set([x, y, z, point.range, ...colour, slots.indexOf(point)], pointOffset(i))
-    }
+    packLamps(
+      points.slice(0, data[lightOffset.pointCount]),
+      data.subarray(pointOffset(0)),
+      (point) => {
+        const gain = point.lamp === 'none' ? 1 : (settings.film?.lighting?.[point.lamp] ?? 1)
+        return (point.power.physical * gain) / (400 * Math.PI)
+      },
+      slots,
+    )
     if (camera?.projection.type === 'orthographic' && caps.cascades <= 1) {
       const { right, up, back } = cameraAxes(camera)
       const { height } = camera.projection
@@ -108,5 +108,5 @@ export function lights3D(passes: PassSettings, settings: Partial<ModernSettings>
       return matrix
     })
   }
-  return { sun, uniform, data, slots, caps, update, splits }
+  return { sun, data, slots, caps, update, splits }
 }

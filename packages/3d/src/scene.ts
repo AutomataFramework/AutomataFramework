@@ -21,7 +21,9 @@ export { boneNames, humanoidBoneNames, type BoneNames } from './rig/names.ts'
 export { jointLimit } from './geometry/rows.ts'
 export { attachTo, detach, socketPose } from './figure-content/sockets.ts'
 export { rig, readRig, remapJoints, type RigJoint, type Rig } from './rig/rig.ts'
+export { alignRigs, fitPose, type FitAlignment } from './rig-fit/fit.ts'
 export { bindClip, type Clip3D, type ClipTrack } from './rig/clips.ts'
+export { modifierLayer } from './animation/modifiers.ts'
 export { strideLayer, pose, clips, poseFigure, clipLayer, jointWorld } from './rig/pose.ts'
 export type { LocalPose, PoseLayer, ClipLayer } from './rig/pose.ts'
 import { figureKinds as figures } from './figure-content/schema.ts'
@@ -82,7 +84,14 @@ export {
   onSegment as onSegment2D,
 } from './scene/loops.ts'
 
-export { cameraFades, type CameraDirector3D, cameraRig3D, useCamera3D, releaseCamera3D } from './camera-rig/rig.ts'
+export {
+  cameraFacing3D,
+  cameraFades,
+  type CameraDirector3D,
+  cameraRig3D,
+  useCamera3D,
+  releaseCamera3D,
+} from './camera-rig/rig.ts'
 export {
   animation3D,
   type AnimationFile3D,

@@ -115,18 +115,18 @@ export function contactAt(renderer: Renderer, point: Vector3D) {
   return !from || renderer.tickProgress === 1 ? point : between(from, point, renderer.tickProgress)
 }
 
-type LampSource = { id?: string; position3D: Vector3D; cone?: { direction3D: Vector3D } }
+type LampSource = { id?: string; position3D: Vector3D; axis3D?: Vector3D }
 const copyLamp = (lamp: LampSource) => ({
   position3D: copyVector(lamp.position3D),
-  direction: lamp.cone && copyVector(lamp.cone.direction3D),
+  direction: lamp.axis3D && copyVector(lamp.axis3D),
 })
 export function lampAt<Lamp extends LampSource>(renderer: Renderer, lamp: Lamp) {
-  const from = renderer.previous(lamp, copyLamp, lamp.id ?? lamp, lamp.id === undefined ? 'live' : 'frame')
+  const from = renderer.previous(lamp, copyLamp, lamp.id || lamp, lamp.id ? 'frame' : 'live')
   const share = renderer.tickProgress
   if (!from || share === 1) return lamp
   const placed = { ...lamp, position3D: between(from.position3D, lamp.position3D, share) }
-  if (from.direction && lamp.cone)
-    placed.cone = { ...lamp.cone, direction3D: directionAt(from.direction, lamp.cone.direction3D, share) }
+  if (from.direction && lamp.axis3D && dotProduct(lamp.axis3D, lamp.axis3D))
+    placed.axis3D = directionAt(from.direction, lamp.axis3D, share)
   return placed
 }
 

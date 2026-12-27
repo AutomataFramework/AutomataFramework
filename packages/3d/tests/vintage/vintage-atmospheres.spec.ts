@@ -1,3 +1,4 @@
+import { lantern } from '../../src/vintage.ts'
 import { chromium3DLaunchOptions } from '../../../../tests/lib/chromium-3d.ts'
 import { bundle } from '../../../../tests/lib/bundle.ts'
 import type { skyScreen } from './environment-browser.ts'
@@ -287,11 +288,8 @@ for (const kind of ['webgl2', 'webgpu'])
       lessMotion: true,
       pointLights: [
         {
-          position3D: { x: 4, y: 1, z: 1 },
-          colour: [1, 0.6, 0.2],
-          radius: 3,
-          strength: 1,
-          flicker: { amplitude: 0.6, rate: 1, seed: 0 },
+          ...lantern({ x: 4, y: 1, z: 1 }, 'none', 1000, 3, [1, 0.6, 0.2]),
+          flicker: { amount: 0.6, speed: 1, seed: 0 },
         },
       ],
     })

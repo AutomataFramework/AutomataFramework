@@ -2,7 +2,8 @@ import { vintageLightLength, vintageLightRows } from '../../shaders/vintage/ligh
 import { floatsPerRow, contactStride } from '../../shaders/shared/layout.ts'
 import { cross, dot, normalize3D, type Vector3D } from '@automataframework/core'
 import { type VintageSettings } from '../settings/settings.ts'
-import { packLights3D } from './lights.ts'
+import { packLamps, type LookLamp } from '../../light/lamps.ts'
+import { vintageLamps } from './lights.ts'
 
 export const resolution = 1024
 // The first contact pool uses x and y of its second vector. Reserve z for the scene index.
@@ -26,10 +27,14 @@ export function sunMatrix3D(direction: Vector3D, focus: Vector3D, radius: number
   return matrix
 }
 
-export function lighting3D(settings: VintageSettings, focus: Vector3D, time = settings.time?.() ?? 0) {
+export function lighting3D(
+  settings: VintageSettings & { staged?: readonly LookLamp[] },
+  focus: Vector3D,
+  time = settings.time?.() ?? 0,
+) {
   const { sun, pointLights = [], lessMotion, contactPools = [], atmosphere } = settings
   const data = new Float32Array(vintageLightLength * floatsPerRow)
-  data.set(packLights3D(pointLights, focus, time, lessMotion))
+  packLamps(settings.staged ?? vintageLamps(pointLights, focus, time, lessMotion), data, (lamp) => lamp.power.retro)
   const direction = normalize3D(sun?.direction3D ?? { x: -0.58, y: 0.76, z: 0.45 })
   data.set(sunMatrix3D(direction, focus, sun?.shadowRadius ?? 8), vintageLightRows.sunProjection.x)
   data.set([direction.x, direction.y, direction.z, sun?.strength ?? 0.43], vintageLightRows.sunDirectionStrength.x)

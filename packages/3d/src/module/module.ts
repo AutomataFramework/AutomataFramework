@@ -45,6 +45,7 @@ import { look as lookKind, atmosphere } from '../look/appearance-settings.ts'
 import { scene3D } from './scene.ts'
 import { sceneSubjects3D } from './subjects.ts'
 import { definitionOf, type LookDefinition } from '../look-definition/definition.ts'
+import { faceFromRig } from '../stage/frame/listener.ts'
 import type { Surface, Stage3D } from '../stage/stage.ts'
 import type { FrameDraws } from '../figure-draw/frame.ts'
 
@@ -133,6 +134,7 @@ type Subjects = ReturnType<typeof sceneSubjects3D>
 function begin(simulation: SimulationView, renderer: Renderer, subjects?: Subjects, query?: CameraQuery) {
   const stage = renderer.shared(render) as Opened
   stage.begin()
+  faceFromRig(simulation, renderer)
   const weather = simulation.shared(sceneLighting).weather
   if (weather) stage.setWeather(weather.id, weather.strength)
   for (const { file, time, impact } of feelParticles(renderer)) {

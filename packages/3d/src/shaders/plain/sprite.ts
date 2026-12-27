@@ -2,7 +2,7 @@ import { Fn, vec4, Discard, varying } from 'three/tsl'
 import type { Node, TextureNode } from 'three/webgpu'
 import type { ShaderSource } from '@automataframework/core/render'
 import { spriteInputs, spriteVertex } from '../shared/sprite.ts'
-import { displayColour, rawInputs } from '../shared/raw.ts'
+import { displayColour, rawInputs } from './raw.ts'
 import { behindScene } from '../shared/fade.ts'
 import { retroLight } from '../shared/light.ts'
 

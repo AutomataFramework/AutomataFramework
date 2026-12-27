@@ -5,13 +5,8 @@ import { channels, checkSwatch, temperature, type LinearColour } from './colour.
 /** Validates the fields of a scene light. */
 export const { lightSchema } = sceneFields
 
-type LightValue<Type extends z.infer<typeof lightSchema>> = Type extends unknown
-  ? Omit<Type, 'id' | 'linearColour' | 'retro'> & {
-      readonly id: string
-      linearColour?: LinearColour | undefined
-      /** @deprecated Preserves approved Vintage lights until M4A.0. */
-      retro?: Type['retro']
-    }
+type LightValue<Value> = Value extends object
+  ? Omit<Value, 'id' | 'linearColour'> & { readonly id: string; linearColour?: LinearColour | undefined }
   : never
 /** Describes a light source accepted by the renderer. */
 export type Light = LightValue<z.infer<typeof lightSchema>>

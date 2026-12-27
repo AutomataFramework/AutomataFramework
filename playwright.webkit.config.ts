@@ -11,6 +11,7 @@ export default defineConfig({
         '**/3d/tests/features/sprites/*.spec.ts',
         '**/2d/tests/features/run/composition.spec.ts',
         '**/2d/tests/features/run/radial-depth.spec.ts',
+        '**/2d/tests/features/run/radial-light.spec.ts',
       ],
       use: { browserName: 'webkit' },
     },

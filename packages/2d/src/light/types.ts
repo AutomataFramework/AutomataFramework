@@ -10,7 +10,7 @@ export type LightModuleOptions2D = {
 
 /** Limits the lighting work in a frame at one quality level. */
 export type LightQuality2D = {
-  /** Lights kept in the view, including those without a shadow. */
+  /** Radial lights kept in the view, up to 32. Ambient and sun lights take no slots. */
   maximumLights: number
   /** Radial lights that can occupy a row of the map. */
   maximumShadowLights: number

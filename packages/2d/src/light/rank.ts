@@ -27,8 +27,8 @@ function touched(light: Radial, face: number) {
   return turn < 45 + light.outerAngle / 2
 }
 
-function candidate(shape: Shape, lamps: Radial[]) {
-  const rows = lamps.map((light) => blockers(shape, light))
+function candidate(shape: Shape, lamps: Radial[], note?: (message: string) => void) {
+  const rows = lamps.map((light) => blockers(shape, light, note))
   const count = new Set(rows.flatMap((row) => [...row.keys()])).size
   const nearest = Math.min(
     ...lamps.map((light) => (light.plane === shape.plane ? distance(light, shape.bounds) : Infinity)),
@@ -56,13 +56,21 @@ const cut =
   (reason: string) =>
   ({ id }: { id: string }) => ({ setting: id, reason })
 
-export function select(lights: Source[], shapes: Shape[], ground: Ground[], view: View, caps: LightQuality2D) {
+export function select(
+  lights: Source[],
+  shapes: Shape[],
+  ground: Ground[],
+  view: View,
+  caps: LightQuality2D,
+  note?: (message: string) => void,
+) {
   const ranked = rank(lights, view)
-  const drawn = ranked.slice(0, caps.maximumLights)
+  const globalCount = ranked.filter((light) => !('radius' in light)).length
+  const drawn = ranked.slice(0, globalCount + caps.maximumLights)
   const casters = drawn.filter((light): light is Radial => 'radius' in light && light.castsShadow !== false)
   const lamps = casters.slice(0, caps.maximumShadowLights)
   const candidates = shapes
-    .map((shape) => candidate(shape, lamps))
+    .map((shape) => candidate(shape, lamps, note))
     .filter((item) => item.count)
     .toSorted((a, b) => a.nearest - b.nearest || byId(a.shape, b.shape) || a.shape.block - b.shape.block)
   let segments = 0

@@ -30,7 +30,7 @@ export function resolvePhotoRig(simulation: Simulation) {
   if (state.current && state.photo) cameraRig3D(simulation, state.current.id)
 }
 
-export const photoActions = [
+export const photoActions = Object.freeze([
   action({
     name: 'photo.open',
     label: 'Open photo mode',
@@ -53,4 +53,4 @@ export const photoActions = [
     },
     finish: close,
   }),
-]
+])

@@ -246,6 +246,7 @@ test('only an open photo on the winning rig replaces the drawn camera and disabl
   expect(next().photo).toBe(false)
   releaseCamera3D(simulation, cut)
   expect(next().photo).toBe(true)
+  photo!.pose.position3D.z = 10
   releaseCamera3D(simulation, request, { blendTicks: 2 })
   const returning = next()
   expect(returning).toMatchObject({ photo: false, fading: true })

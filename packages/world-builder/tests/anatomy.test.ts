@@ -1,3 +1,5 @@
+import { auditAnatomy } from '../src/anatomy/audit.ts'
+import { coarseBakeProfile } from '../src/environment/build.ts'
 import { test, expect } from 'bun:test'
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync } from 'node:fs'
@@ -6,9 +8,7 @@ import { resolve } from 'node:path'
 import example from '../../../docs/examples/sectors3D.json' with { type: 'json' }
 import harbour from '../../examples-3d/world/public/content/harbour.json' with { type: 'json' }
 import {
-  auditAnatomy,
   buildEnvironment,
-  coarseBakeProfile,
   checkBuiltEnvironment,
   compileBlueprint,
   compileSectors,

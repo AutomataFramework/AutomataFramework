@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### M4A.0b - Keep example fixtures out of the public API
+
+- Use a scene `light3D` or a `PointLight` value in place of `lantern` from either look. The examples share their own helpers for lamps, `vintageBox` and `vintageInspection`.
+- The Modern gallery owns `basin` and no longer shows the calibration rows. `calibrationBox`, `calibrationRows`, `calibrationSphere` and `corridorLightmap` are test fixtures.
+- World Builder keeps `coarseBakeProfile`, `auditAnatomy` and the `Inspection` type internal. For a quick bake, pass `{ seed: 7, samples: 2, spacing: 8 }` to `buildEnvironment`.
+
+<!-- Public API: 232c9fb217878366ceb5698df241297a3555e31289ec8ef6247a05f21ad1d6e8 -->
+
 ### M4A.0d - One lamp for both looks
 
 - For a sun, set `lux` to the old `retro.strength` times 100000. For a local light use `lumens` equal to the old strength times 1000 and `range` equal to the old radius. The light schema rejects `retro`.

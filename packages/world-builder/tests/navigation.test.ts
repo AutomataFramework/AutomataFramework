@@ -1,3 +1,4 @@
+import { coarseBakeProfile } from '../src/environment/build.ts'
 import { afterEach, expect, test } from 'bun:test'
 import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -5,13 +6,7 @@ import { join } from 'node:path'
 import { bakeDigest } from '@automataframework/3d/bake'
 import tower from '../../../docs/examples/navigation3D.json' with { type: 'json' }
 import yard from '../../../docs/examples/sectors3D.json' with { type: 'json' }
-import {
-  buildEnvironment,
-  checkBuiltEnvironment,
-  checkSectors,
-  coarseBakeProfile,
-  navigationPath,
-} from '../src/index.ts'
+import { buildEnvironment, checkBuiltEnvironment, checkSectors, navigationPath } from '../src/index.ts'
 
 const roots: string[] = []
 afterEach(() => {

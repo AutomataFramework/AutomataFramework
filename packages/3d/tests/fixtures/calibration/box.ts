@@ -1,4 +1,4 @@
-import type { BuiltMesh } from '../../index.ts'
+import type { BuiltMesh } from '../../../src/index.ts'
 import type { Vector3D } from '@automataframework/core'
 /**
  * Builds a box for material calibration.

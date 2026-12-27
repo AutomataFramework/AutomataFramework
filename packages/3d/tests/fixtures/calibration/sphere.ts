@@ -1,4 +1,4 @@
-import type { BuiltMesh } from '../../index.ts'
+import type { BuiltMesh } from '../../../src/index.ts'
 import type { Vector3D } from '@automataframework/core'
 /**
  * Builds a sphere for comparing material response.
@@ -57,7 +57,7 @@ export function calibrationSphere(centre: Vector3D, radius: number, material: st
 export function calibrationRows(
   centre: Vector3D,
   owner: number,
-  materials: Record<string, Partial<import('../materials/settings.ts').Material>>,
+  materials: Record<string, Partial<import('../../../src/modern/materials/settings.ts').Material>>,
 ) {
   return Array.from({ length: 20 }, (_, i) => {
     const [metallic, column] = [Number(i >= 10), i % 10] as const

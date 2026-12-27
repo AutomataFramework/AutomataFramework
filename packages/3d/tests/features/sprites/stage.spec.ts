@@ -14,6 +14,8 @@ for (const api of ['webgpu', 'webgl2'] as const)
     const result = await run<typeof Fixture, 'stage'>(page, 'stage', api)
     expect(errors.slice(0, 4)).toEqual([])
     expect(result.api).toBe(api)
+    expect(result.vintageRestart).toEqual(result.flat)
+    expect(result.modernRestart).toEqual(result.physical)
     // Only the adjacent red and green stripes share both plane and order.
     expect(result.blended).toEqual({
       draws: 4,

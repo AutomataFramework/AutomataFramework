@@ -118,7 +118,8 @@ function cardView(owner: import('@automataframework/core/render').RenderOwner) {
     shutdown() {
       reset()
       batch.reset()
-      owner.shutdown()
+      // The 3D graph keeps its named targets across runs on this canvas.
+      programs.shutdown()
     },
     destroy(keepOwner = false) {
       reset()

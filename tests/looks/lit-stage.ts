@@ -165,17 +165,24 @@ export async function stage(api: Api) {
       passes: { ...passes, medium: { ...passes.medium, shadowCascades: shadows ? 1 : 0, bloom: bloom ? 1 : 0 } },
     })
   }
-  async function render(next: string) {
+  async function render(next: string, run = simulation) {
     mode = next
-    drawFrame(simulation, renderer)
+    drawFrame(run, renderer)
     const pixels = await look.readScreen3D()
     return (x: number, y: number) => Array.from(pixels.slice((y * 96 + x) * 4, (y * 96 + x) * 4 + 3))
+  }
+  async function restart() {
+    renderer.shutdown()
+    using next = createSimulation(plan, content, { seed: 1, players: 1 })
+    const frame = await render('flat', next)
+    return frame(48, 48)
   }
   settings()
   const stripes = await render('blended')
   const raw = look.trace3D().find((pass) => pass.node === 'raw')!
   const fog = await render('fog')
   const flat = await render('flat')
+  const vintageRestart = await restart()
   const bent = await render('bent')
   const explicit = await render('explicit')
   const skipped = await render('no-caster')
@@ -222,11 +229,14 @@ export async function stage(api: Api) {
   look.look('modern')
   look.quality(1)
   const physical = await render('flat')
+  const modernRestart = await restart()
   const lowered = look.lowered().filter((row) => row.pass === 'shading')
   const unlit = await render('unlit')
   changeObject2D(simulation, 'bulb', { position2D: { x: 300, y: 300 } })
   const distant = await render('flat')
   return {
+    vintageRestart,
+    modernRestart,
     both: both(24, 20),
     shadowCulling,
     occluder: [blocked(24, 20), blocked(40, 20), blocked(14, 20), oneWay(24, 20), moved(24, 20), moved(56, 20)],

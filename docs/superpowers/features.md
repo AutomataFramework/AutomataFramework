@@ -165,6 +165,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Toggle the gull shadow in [Lantern Bay](../../examples/lit2d/src/effects.ts) with O (`?effect=shadow`, `?effect=water` or `?effect=group`) | `packages/3d/tests/features/sprites/harbour.spec.ts` | "A-25i the gull casts a sharp shadow without painting a bird" |
 | Move an invisible polygon across a lit wall | `packages/3d/tests/features/sprites/stage.spec.ts` | "A-25c the stage takes light, haze, shadows and palette colours on" |
 | Draw a prefab clip, shape and label with selection outside capture | `packages/2d/tests/features/run/webgpu.spec.ts` | "A-25g the stage draws prefab clips, shapes and labels and keeps selection out of capture" |
+| Restart Vintage and Modern on the same lit 2D canvas | `packages/3d/tests/features/sprites/stage.spec.ts` | "A-25c the stage takes light, haze, shadows and palette colours on" |
 | Drag a light on a lit 2D stage | `packages/3d/tests/features/sprites/stage.spec.ts` | "A-25g a Studio handle moves a stage light outside the captured picture on" |
 | Check a scene for unregistered physics components | `packages/tools/tests/features/check/scene-2d.test.ts` | "check names unregistered physics components on 2D objects" |
 | Override one axis on a prefab child with no position | `packages/2d/tests/scene.test.ts` | "a one-axis override starts the omitted axis at zero before the parent transform" |
@@ -318,6 +319,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Capture full HD and high-density phone pictures | `packages/tools/tests/features/commands/registry.test.ts` | "shot preserves the three original profiles and accepts full HD and a 390 point phone" |
 | Prepare a 2D stage while the loading bar advances, with identical pictures on both backends | `packages/tools/tests/journeys/pipelines.spec.ts` | "warms before play and matches all cold frames" |
 | Ignore stale shader names and surface real build errors | `packages/core/tests/features/render/programs.spec.ts` | "warming skips stale names and rejects a broken shader even when compilation resolves" |
+| Start a lit 2D game from the menu for a timed screenshot | `packages/tools/tests/features/commands/shot.spec.ts` | "shot: command line: a picture of the built game on a phone, once it reaches the tick" |
 | Record a game's startup pipelines with a screenshot | `packages/tools/tests/features/commands/shot.spec.ts` | "shot --pipelines records the built starter and lists its canonical file once" |
 | Open and close a renderer 40 times without leaving anything behind | `packages/core/tests/features/render/owner.spec.ts` | ": 40 renderers on new canvases leave nothing behind" |
 | Start 40 runs on one canvas with one renderer | `packages/core/tests/features/render/owner.spec.ts` | ": 40 runs on one canvas keep one renderer and its counts" |

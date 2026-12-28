@@ -1,0 +1,47 @@
+{
+  "format": 1,
+  "id": "locomotion",
+  "uid": "uid://b72106r7raaoe",
+  "kind": "animation3D",
+  "blendSpaces": [
+    {
+      "id": "gait",
+      "x": "speed",
+      "points": [
+        {
+          "id": "idle",
+          "clip": "idle",
+          "x": 0
+        },
+        {
+          "id": "walk",
+          "clip": "walk",
+          "x": 1
+        },
+        {
+          "id": "run",
+          "clip": "run",
+          "x": 1.7
+        }
+      ],
+      "sync": true
+    }
+  ],
+  "parameters": {
+    "speed": "number"
+  },
+  "layers": [
+    {
+      "id": "body",
+      "start": "move",
+      "states": [
+        {
+          "id": "move",
+          "speedFrom": "speed",
+          "clip": "gait"
+        }
+      ],
+      "transitions": []
+    }
+  ]
+}

@@ -17,8 +17,9 @@ async function start() {
   const scale3D = { x: 1, y: 1, z: 1 }
   const rest = { parent: -1, bind, inverseBind: bind, position3D: origin, rotation3D: { ...origin, w: 1 }, scale3D }
   const joints = ['left', 'right', 'body'].map((name) => Object.assign({ name }, rest))
+  const cloudUrl = new URL('../../../../tests/fixtures/skinned-cloud/dust.glb', import.meta.url)
   const dust = new URLSearchParams(location.search).has('dust')
-    ? readSkinnedCloud('dust.glb', new Uint8Array(await (await readAsset('dust.glb')).arrayBuffer()), { joints })
+    ? readSkinnedCloud('dust.glb', new Uint8Array(await (await readAsset(cloudUrl.href)).arrayBuffer()), { joints })
     : undefined
   if (dust && !dust.ok) throw Error(dust.problems[0]!.message)
   function butterfly(moon: boolean, layer = 0): studio.FigureMesh {

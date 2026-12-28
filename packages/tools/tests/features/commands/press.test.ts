@@ -45,7 +45,7 @@ test('A-32b lists buttons and channels without running code and streams enabled 
     ok: true,
     value: [{ op: 'set', file: goal, path: ['points'], from: 5, to: 1 }],
   })
-  cpSync(join(source, 'index.ts'), join(folder, 'index.ts'))
+  for (const name of ['index.ts', 'bend.ts']) cpSync(join(source, name), join(folder, name))
   const other = { ...channel, id: 'light:count' }
   add({ ...description('light'), monitors: [other] })
   add({ ...description('off'), monitors: [{ ...channel, id: 'off:count' }] })

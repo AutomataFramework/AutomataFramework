@@ -51,7 +51,7 @@ export function clearState({ features, stencil }: Surface) {
 }
 export function surfaceCache(owner: RenderOwner, physical: boolean) {
   const live = liveBuffers()
-  const shader = figureShaders(owner.programs)
+  const shader = figureShaders(owner.programs ?? owner)
   const sprites = spritePool(owner)
   const lifetime = keeper3D(() => {})
   const pictures = new Map<object, GpuTexture>()

@@ -17,6 +17,7 @@ import {
 } from 'three/tsl'
 import { WebGLCoordinateSystem, type Node, type NodeBuilder } from 'three/webgpu'
 import type { Pair, Row, Rows, Scalar, Triple } from '../shared/records.ts'
+import { unitNormal } from '../shared/light.ts'
 import { splatSettings } from '../shared/slots.ts'
 import { filteredRadius } from './footprint.ts'
 import { splatClamp, splatExtent, splatFootprintCap, splatNearCull, splatReach } from './constants.ts'
@@ -67,20 +68,24 @@ export const splatEllipse = Fn(([slopeA, slopeB, slopeC, depth, pixelSize]: [Pai
 /** One axis of the three. The types of the library know no column of a matrix. */
 export const splatAxis = (axes: Node<'mat3'>, index: number) => element(axes as never, index) as unknown as Triple
 
+function shortestNormal([first, second, third]: readonly [Triple, Triple, Triple]) {
+  return dot(first, first).equal(0).select(cross(second, third), first)
+}
+
+export function restNormal(axes = splatAxes()) {
+  return unitNormal(shortestNormal([splatAxis(axes, 0), splatAxis(axes, 1), splatAxis(axes, 2)]))
+}
+
 /** The side of a splat that faces the camera: its shortest axis, or the normal of the other two when it is flat. */
 export const splatNormal = (
   axes: readonly [Triple, Triple, Triple],
   slopes: readonly [Node<'vec2'>, Node<'vec2'>],
   normals: Node<'mat3'>,
+  movedNormal?: Triple,
 ) =>
   Fn(() => {
-    const [first, second, third] = axes
     const [left, right] = slopes
-    const flat = dot(first, first).equal(0)
-    const normal = normals.mul(flat.select(cross(second, third), first)).toVar()
-    If(dot(normal, normal).greaterThan(0), () => {
-      normal.assign(normal.normalize())
-    })
+    const normal = unitNormal(movedNormal ?? normals.mul(shortestNormal(axes))).toVar()
     const away = left.x.mul(right.y).lessThan(left.y.mul(right.x))
     return away.select(normal.negate(), normal)
   })()
@@ -97,6 +102,7 @@ export function splatVertex(
   orthographic: boolean,
   depthOnly = false,
   point?: ReturnType<typeof import('../shared/splat-rows.ts').indexedSplat>,
+  movedNormal?: Triple,
 ) {
   const { axes, settings } =
     typeof source === 'function' ? { axes: point?.axes ?? splatAxes(), settings: splatSettings(source) } : source
@@ -126,7 +132,7 @@ export function splatVertex(
       const ellipse = splatEllipse(scale(first), scale(second), scale(third), middle.w, settings.yz).toVar()
       const offset = vec2(ellipse.x.mul(local.x), ellipse.y.mul(local.x).add(ellipse.z.mul(local.y)))
       result.assign(middle.add(vec4(offset, 0, 0)))
-      axis.assign(splatNormal(directions, [second, third], normals))
+      axis.assign(splatNormal(directions, [second, third], normals, movedNormal))
       filter.assign(vec2(fade, ellipse.w))
     })
     return result

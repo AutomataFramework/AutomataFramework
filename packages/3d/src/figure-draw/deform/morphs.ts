@@ -2,7 +2,7 @@ import type { Geometry } from '../../geometry/batches.ts'
 import { attachment } from '../../geometry/attachment.ts'
 import type { FigureMesh } from '../parts/register.ts'
 import type { FigureDeformer } from './types.ts'
-import { morphPoint } from '../../shaders/shared/deform/point.ts'
+import { morphPoint } from '../../shaders/shared/deform/morph.ts'
 
 export const morphs: FigureDeformer = { id: 'morphs', stage: 'beforeSkin', order: 0, node: morphPoint }
 export const morphTargets = attachment<Geometry, NonNullable<FigureMesh['morphs']>>()

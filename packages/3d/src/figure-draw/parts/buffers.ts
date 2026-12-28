@@ -44,25 +44,22 @@ export function liveBuffers() {
       if (cloud && name === 'position') continue
       const width = input.itemSize
       if ('isInterleavedBufferAttribute' in input) {
-        if (name === 'ownerRegion') continue
+        if (name !== 'centre') continue
+        const { stride } = input.data
         const data = reuse
           ? (held.getAttribute('centre') as InterleavedBufferAttribute).data
-          : new InstancedInterleavedBuffer(new Float32Array(size * 4), 4)
-        if (!reuse) {
-          held.setAttribute('centre', new InterleavedBufferAttribute(data, 3, 0))
-          held.setAttribute('ownerRegion', new InterleavedBufferAttribute(data, 1, 3))
-        }
+          : new InstancedInterleavedBuffer(new Float32Array(size * stride), stride)
+        if (!reuse)
+          for (const [column, attribute] of Object.entries(next.attributes))
+            if ('data' in attribute && attribute.data === input.data)
+              held.setAttribute(column, new InterleavedBufferAttribute(data, attribute.itemSize, attribute.offset))
         data.array.set(input.data.array)
         data.needsUpdate = true
         continue
       }
       if (!reuse) {
         const array =
-          input.array instanceof Uint32Array
-            ? new Uint32Array(size * width)
-            : input.array instanceof Uint8Array
-              ? new Uint8Array(size * width)
-              : new Float32Array(size * width)
+          input.array instanceof Uint32Array ? new Uint32Array(size * width) : new Float32Array(size * width)
         held.setAttribute(name, cloud ? new InstancedBufferAttribute(array, width) : new BufferAttribute(array, width))
       }
       const output = held.getAttribute(name)

@@ -19,8 +19,8 @@ function columns(data: Float32Array | Uint32Array, stride: number) {
 export const heldGeometry = attachment<Float32Array, BufferGeometry>()
 export function geometryFor(source: Batch['geometry'], splat: boolean, needsSkin: boolean, instances?: Float32Array) {
   const geometry = buildGeometry(source, splat, needsSkin, instances)
-  bindRegions(geometry, source, splat)
-  bindCoverage(geometry, source)
+  const visible = bindCoverage(geometry, source)
+  bindRegions(geometry, source, splat, visible)
   if (!splat && !source.skin) heldGeometry.set(source.vertices, geometry)
   return geometry
 }

@@ -1,4 +1,4 @@
-import { BufferAttribute, InstancedBufferAttribute, type BufferGeometry } from 'three/webgpu'
+import { BufferAttribute, type BufferGeometry } from 'three/webgpu'
 import type { Geometry } from '../../geometry/batches.ts'
 import { visibility } from './mask.ts'
 
@@ -19,6 +19,6 @@ export function bindCoverage(geometry: BufferGeometry, source: Geometry) {
     geometry.setIndex(indices)
   } else if (mode === 'clip') {
     geometry.deleteAttribute('order')
-    geometry.setAttribute('visiblePoint', new InstancedBufferAttribute(bytes, 1))
-  } else geometry.setAttribute('visiblePoint', new BufferAttribute(bytes, 1))
+    return bytes
+  } else geometry.setAttribute('visiblePoint', new BufferAttribute(Float32Array.from(bytes), 1))
 }

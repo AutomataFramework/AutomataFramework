@@ -12,3 +12,9 @@ export const studioLight = Fn(([normal]: [Node<'vec3'>]) => {
   const side = dot(normal, normalize(vec3(-0.5, 0.8, 0.6))).max(0)
   return float(0.45).add(normal.y.mul(0.14)).add(side.mul(0.41))
 })
+
+export const unitNormal = (axis: Node<'vec3'>) =>
+  dot(axis, axis)
+    .greaterThan(0)
+    .select(axis, vec3(0, 0, 1))
+    .normalize()

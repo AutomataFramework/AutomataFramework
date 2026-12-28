@@ -3,14 +3,11 @@ import type { ShaderContext, ShaderSource } from '@automataframework/core/render
 import type { Node, TextureNode } from 'three/webgpu'
 import { attachment } from '../../../geometry/attachment.ts'
 import { recordAt, type Triple } from '../records.ts'
+import { deltas, morphPoint, type Point } from './morph.ts'
+import { unitNormal } from '../light.ts'
 
-type Point = { readonly position: Triple; readonly normal: Triple; readonly region: Node<'uint'> }
 type Step = { id: string; stage: 'beforeSkin' | 'afterSkin'; node?(point: Point): Point }
 const steps = attachment<ShaderContext, Step[]>()
-const deltas = attachment<Point, Triple>()
-export function morphPoint(point: Point) {
-  return { ...point, position: point.position.add(deltas.get(point)!) }
-}
 export function withSteps(source: ShaderSource, nodes: Step[], key: string): ShaderSource {
   return {
     ...source,
@@ -28,14 +25,14 @@ export function movePoint(
   skin: Node<'mat4'>,
   splat: boolean,
   order?: Node<'uint'>,
-  axis?: Triple,
+  normal?: Triple,
 ) {
   const effects = steps.get(context)
   if (!effects) return
   const data = recordAt(context.input('pointData') as TextureNode)(int(splat ? (order ?? instanceIndex) : vertexIndex))
   let point: Point = {
     position,
-    normal: axis ?? attribute<'vec3'>(splat ? 'axisA' : 'normal', 'vec3'),
+    normal: normal ?? attribute<'vec3'>('normal', 'vec3'),
     region: uint(data.w),
   }
   for (const stage of ['beforeSkin', 'afterSkin'] as const) {
@@ -43,7 +40,7 @@ export function movePoint(
       point = {
         region: point.region,
         position: skin.mul(vec4(point.position, 1)).xyz,
-        normal: mat3(skin).mul(point.normal),
+        normal: unitNormal(mat3(skin).mul(point.normal)),
       }
     for (const step of effects)
       if (step.stage === stage && step.node) {

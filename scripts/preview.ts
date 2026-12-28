@@ -374,10 +374,7 @@ export async function buildPhysics(to: string) {
 export const buildCamera = (to: string) => buildStudio(to, 'camera')
 export const buildOrbit = (to: string) => buildStudio(to, 'orbit')
 export const buildWorld = (to: string) => buildStudio(to, 'world')
-export async function buildSeams(to: string) {
-  await buildSmallExample('packages/examples-3d/seams', to)
-  cpSync(join(import.meta.dirname, '../tests/fixtures/skinned-cloud/dust.glb'), join(to, 'dust.glb'))
-}
+export const buildSeams = (to: string) => buildSmallExample('packages/examples-3d/seams', to)
 export const buildLibrary = (to: string) => buildSmallExample('packages/3d/examples/hd2d', to)
 export const buildHarbour = (to: string) => buildSmallExample('examples/lit2d', to)
 async function buildSmallExample(

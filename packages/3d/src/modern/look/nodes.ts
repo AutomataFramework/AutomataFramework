@@ -162,7 +162,7 @@ export function physicalNodes(
       if (command.atlas && data[sceneOffset.pond]) updatePond3D(data, film)
       data.set([eye.x, eye.y, eye.z], drawView.x)
       data.set(previous ?? draws.projection, figureOffset.previousClip)
-      if (command.rows && hdr) command.prior = remember(data, command.rows)
+      if (command.rows && hdr) command.prior = remember(data, command.rows, command.batch?.geometry)
       const surface = prepared ?? bind(command)
       const { inputs, geometry, source } = surface
       if (!command.blend) {

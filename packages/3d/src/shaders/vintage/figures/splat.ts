@@ -24,6 +24,7 @@ export const vintageSplat: ShaderSource = {
       context.choice.features.includes('ORTHOGRAPHIC'),
       depthOnly,
       point,
+      movedNormal,
     )
     const tint = varying(point?.tint ?? attribute<'vec4'>('tint', 'vec4'))
     return {
@@ -35,7 +36,7 @@ export const vintageSplat: ShaderSource = {
           figureColour(
             data,
             world,
-            movedNormal ?? axis,
+            axis,
             tint.rgb.mul(figureTint(data.draw)),
             false,
             context.choice.features.includes('UNLIT'),

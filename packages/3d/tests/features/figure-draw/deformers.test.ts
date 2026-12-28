@@ -150,6 +150,15 @@ test('morph weights and replacement deltas are checked before drawing', () => {
   )
   live.close()
 })
+test('figures without targets still reject invalid morph weights', () => {
+  const { host, draw, live } = setup()
+  updateFigure(host, 'test', { replace: mesh })
+  for (const weight of [NaN, Infinity, -Infinity]) expect(() => draw(1, { lift: weight })).toThrow(/finite/)
+  const weights = Object.fromEntries(Array.from({ length: 9 }, (_, index) => [index, 1]))
+  expect(() => draw(1, weights)).toThrow(/eight/)
+  expect(() => draw(1, { ...weights, 0: 0 })).not.toThrow()
+  live.close()
+})
 test('glTF targets keep their names and transform as vectors without translation', () => {
   const file = crate()
   const surface = file.source.meshes[0]!

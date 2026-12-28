@@ -1,5 +1,5 @@
+import { restNormal } from '../../splat/splat.ts'
 import { movePoint } from '../../shared/deform/point.ts'
-import { splatAxis } from '../../splat/splat.ts'
 import { parallelEye } from '../../shared/view-position.ts'
 import { atmosphereSlots } from '../light/slots.ts'
 import { figureSlots, probeLobes, type ProbeAxis } from './slots.ts'
@@ -39,7 +39,7 @@ export function figureVertex(
   const model = box ? box.model : figureModel(draw),
     transform = clipTransform(draw)
   const place = point?.centre ?? attribute<'vec3'>(splat ? 'centre' : 'position', 'vec3')
-  const moved = movePoint(context, place, skin, splat, point?.order, point && splatAxis(point.axes, 0))
+  const moved = movePoint(context, place, skin, splat, point?.order, splat ? restNormal(point?.axes) : undefined)
   const world = box
     ? model.mul(vec4(place, 1))
     : model.mul((moved ? vec4(moved.position, 1) : skin.mul(vec4(place, 1))).add(vec4(delta, 0)))
@@ -50,7 +50,7 @@ export function figureVertex(
     world: varying(world.xyz),
     position: transform.mul(world),
     normals,
-    movedNormal: moved ? varying(figureNormals(draw).mul(moved.normal)) : undefined,
+    movedNormal: moved ? figureNormals(draw).mul(moved.normal) : undefined,
     projection: transform.mul(model).mul(skin),
   }
 }
@@ -105,7 +105,7 @@ export const vintageMesh: ShaderSource = {
   build(context) {
     const { position, data, world, normals, movedNormal, box } = figureVertex(context, false)
     if (context.choice.features.includes('DEPTH_ONLY')) return { position, colour: vec4(0) }
-    const axis = movedNormal ?? varying(normals.mul(attribute<'vec3'>('normal', 'vec3')))
+    const axis = varying(movedNormal ?? normals.mul(attribute<'vec3'>('normal', 'vec3')))
     const uv = varying(attribute<'vec2'>('coordinates', 'vec2'))
     const pigment = varying(box ? box.tint : attribute<'vec3'>('tint', 'vec3').mul(figureTint(data.draw)))
     return {

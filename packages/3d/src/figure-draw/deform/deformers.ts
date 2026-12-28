@@ -50,6 +50,7 @@ export function deformFigure(
   bones: Float32Array,
   weights?: Readonly<Record<string, number>>,
 ) {
+  if (weights) checkWeights(figure, weights)
   const active = parts.filter((part) => !posedRows.get(part))
   if (!active.length) return
   const drawing = current.get(renderer)
@@ -74,8 +75,12 @@ export function deformFigure(
     if (effect.stage === 'afterSkin') after ??= { ...frame, bones: bones.slice() }
     effect.update?.(after ?? frame)
   }
-  const live = Object.entries(frame.morphs).filter(([, value]) => value !== 0)
-  if (live.length > 8 || live.some(([, value]) => !Number.isFinite(value)))
-    throw RangeError('Figure ' + figure + ' needs at most eight finite live morph weights.')
+  checkWeights(figure, frame.morphs)
   frameFor.set(bones, { frame, nodes })
+}
+
+function checkWeights(figure: string, weights: Readonly<Record<string, number>>) {
+  const live = Object.values(weights).filter((value) => value !== 0)
+  if (live.length > 8 || live.some((value) => !Number.isFinite(value)))
+    throw RangeError('Figure ' + figure + ' needs at most eight finite live morph weights.')
 }

@@ -57,7 +57,7 @@ export function graphView(
 ) {
   const { targets, renderer } = owner
   const tail: RenderNode[] = []
-  const prepareSplats = splatView()
+  let prepareSplats = splatView()
   let splats: ReturnType<typeof prepareSplats> | undefined
   let fade: ReturnType<typeof fadedObjects> | undefined
   let graph: ReturnType<typeof buildGraph> | undefined
@@ -82,6 +82,7 @@ export function graphView(
     material?.dispose()
     graph = undefined
     if (!keepScene) {
+      prepareSplats = splatView()
       releaseScene?.()
       releaseScene = undefined
     }

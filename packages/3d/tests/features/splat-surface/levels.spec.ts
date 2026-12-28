@@ -28,6 +28,7 @@ for (const backend of ['webgpu', 'webgl2']) {
     expect(result.counts.at(-1)).toEqual([16])
     for (const pair of ['256,64', '64,16'])
       expect(result.counts.filter((counts) => counts.join() === pair)).toHaveLength(8)
+    expect(result.inspection).toEqual([256])
     expect(result.holes).toBe(0)
     expect(result.bytes).toHaveLength(1)
     expect(result.worst).toBeLessThan(0.04)

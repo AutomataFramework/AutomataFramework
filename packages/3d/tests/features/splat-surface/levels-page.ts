@@ -36,13 +36,17 @@ export async function pullBack() {
   const look = plainLook('plain', (frame) => {
     if (id === 'panel') counts.push(frame.draws.solid.draws.map((draw) => draw.geometry.vertices.length / 16))
   })
+  let inspection: number[] = []
+  const closeUp = plainLook('inspection', (frame) => {
+    inspection = frame.draws.solid.draws.map((draw) => draw.geometry.vertices.length / 16)
+  })
   const stage = await fixtureStage(
-    { looks: [look] },
+    { looks: [look, closeUp] },
     own,
   )({
     parent: document.body,
     pixelArt: false,
-    manifest: { ...manifest, look3D: 'plain' },
+    manifest: { ...manifest, size: [192, 192], look3D: 'plain' },
     read: async () => {
       throw Error('Unexpected asset')
     },
@@ -119,7 +123,12 @@ export async function pullBack() {
         delta: stage.gpuBytes3D() - glassBytes,
       })
     }
-    return { backend: stage.rendererName3D(), worst, holes, bytes: [...bytes], counts, glass }
+    // A new scene must not blend from the distant panel left by the pullback.
+    id = 'panel'
+    shot.position3D.z = 3
+    stage.look('inspection')
+    stage.draw(game, state)
+    return { backend: stage.rendererName3D(), worst, holes, bytes: [...bytes], counts, glass, inspection }
   } finally {
     stage.release()
   }

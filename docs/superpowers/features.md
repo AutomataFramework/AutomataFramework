@@ -81,7 +81,7 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Check budgets before packaging | `packages/tools/tests/features/commands/assets.test.ts` | "A-32 check and export enforce the strictest enabled target, asset and class budgets" |
 | Run build steps before an export | `packages/tools/tests/features/commands/export.test.ts` | "A-31b runs every step in order once before each read and packages equal output twice" |
 | [Seven 100STYLE gaits for both base figures](../../packages/base-figures/README.md#walk-and-run) | `packages/base-figures/tests/gate.test.ts` | "the starter pack fits both figures at 60 Hz within 2 MB" |
-| [Arm clearance and planted feet during locomotion](../../packages/base-figures/README.md#walk-and-run) | `packages/3d/tests/features/rig/locomotion.test.ts` | "keeps wrists, knees and sole contact through every stride and the walk-run blend" |
+| [Fingertips clear the projected hips and thighs through the walk-run blend](../../packages/base-figures/README.md#walk-and-run) | `packages/3d/tests/features/rig/locomotion.test.ts` | "keeps wrists, knees and sole contact through every stride and the walk-run blend" |
 | [Walk and run the figure route](../../packages/examples-3d/figure/README.md#walk-the-route) | `packages/examples-3d/figure/tests/locomotion.spec.ts` | "M4A.1x both figures blend a walk into a run on the route" |
 | Check clip sources, licence texts and notices | `tests/licences.test.ts` | "every shipped clip has one verified source" |
 | Keep clip notices with the game | `packages/tools/tests/features/commands/export.test.ts` | "export puts the same clip notices and credit lines in web and itch" |

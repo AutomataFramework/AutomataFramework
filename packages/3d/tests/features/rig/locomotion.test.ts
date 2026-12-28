@@ -3,12 +3,35 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { BufferGeometry, Float32BufferAttribute, Matrix4 } from 'three/webgpu'
 import { MeshBVH } from 'three-mesh-bvh'
-import { cross, dot, normalize3D, subtract3D, ticksPerSecond } from '@automataframework/core'
+import {
+  createEngine,
+  createSimulation,
+  hostOf,
+  step as stepSimulation,
+  cross,
+  dot,
+  normalize3D,
+  subtract3D,
+  ticksPerSecond,
+} from '@automataframework/core'
+import { module3D, plainLook } from '@automataframework/3d'
+import { snapshotOf } from '../../../../core/src/content-set/snapshot.ts'
+import { duo, movePair, route } from '../../../../examples-3d/figure/src/route.ts'
+import stride from '../../../../base-figures/clips/content/stride.json' with { type: 'json' }
 import { posedMeshes } from '../../../../../scripts/base-figure/skin.ts'
 import { automataBase } from '../../../../base-figures/src/index.ts'
 import collection from '../../../../base-figures/clips/sources/100style.json' with { type: 'json' }
 import {
   bindClip,
+  blendWeights,
+  clips as playback,
+  giveFigures,
+  pose,
+  project,
+  projection,
+  spawnFigure,
+  type Figure,
+  type ClipLayer,
   boneNames,
   clipLayer,
   compose,
@@ -27,7 +50,7 @@ function model(path: string) {
 }
 
 // Partition the original triangles by their strongest joint, then refit both trees at every key.
-function intersections(body: Model) {
+function surface(body: Model) {
   expect(body.meshes).toHaveLength(1)
   const { positions, indices } = body.meshes[0]!
   const skin = checked(readSkin(body, 'body'))
@@ -51,13 +74,45 @@ function intersections(body: Model) {
   const arms = part(/^(lowerarm|hand|middle|pinky|thumb|index|ring)_/)
   const trunk = part(/^(spine|pelvis|thigh|calf)/)
   const identity = new Matrix4()
-  return (points: Float64Array) => {
+  const hips = names.flatMap((name, index) => (/^(pelvis|thigh|spine_01)/.test(name) ? [3 * index] : []))
+  const hands = ['l', 'r'].map((side) =>
+    names.flatMap((name, index) =>
+      /^(hand|middle|pinky|thumb|index|ring)_/.test(name) && name.endsWith('_' + side) ? [3 * index] : [],
+    ),
+  )
+  for (const region of [hips, ...hands]) expect(region.length).toBeGreaterThan(0)
+  function crossesBody(points: Float64Array) {
     vertices.array.set(points)
     arms.computeBoundingBox()
     arms.boundsTree!.refit()
     trunk.boundsTree!.refit()
     return (trunk.boundsTree as MeshBVH).intersectsGeometry(arms, identity)
   }
+  // Perspective brings the inner hand closer to the projected pelvis.
+  // Check the nearest finger against the widest part of the hip and thigh.
+  function clearance(points: Float64Array, z: number, center: number) {
+    const view = { left: 0, top: 0, right: 512, bottom: 288 }
+    const { height, distance, slope } = duo
+    const shot = {
+      position3D: { x: 0, y: height + distance * slope, z: z + distance },
+      target3D: { x: 0, y: height, z },
+    }
+    const matrix = projection(shot, [view.right, view.bottom], view)
+    const screen = (i: number) => project(matrix, view, { x: points[i]!, y: points[i + 1]!, z: points[i + 2]! }).x
+    let gap = Infinity,
+      lateral = Infinity
+    for (const [index, hand] of hands.entries()) {
+      const sign = index === 0 ? 1 : -1
+      let edge = -Infinity
+      for (const i of hips) edge = Math.max(edge, sign * screen(i))
+      for (const i of hand) {
+        lateral = Math.min(lateral, sign * (points[i]! - center))
+        gap = Math.min(gap, sign * screen(i) - edge)
+      }
+    }
+    return { gap, lateral }
+  }
+  return { crossesBody, clearance }
 }
 
 function median(values: number[]) {
@@ -87,14 +142,68 @@ function stance() {
   return { sample, sliding, steps }
 }
 
-for (const { id, asset } of automataBase) {
+type Check = (matrices: number[], tick: number, z: number) => void
+
+function sampleStride({ clips, rig }: Figure, x: number, name: string | number, check: Check) {
+  const first = typeof name === 'number' ? 'walk' : name
+  const { seconds, tracks } = clips.get(first)!
+  const count = tracks[0]!.times.length
+  const matrices: number[] = []
+  const root = compose({ x, y: 0, z: 0 })
+  const space = stride.blendSpaces[0]!
+  const shares = typeof name === 'number' ? blendWeights(space, 1 + 0.7 * name) : undefined
+  for (let tick = 0; tick < count; tick++) {
+    const ticks = (tick / (count - 1)) * seconds * ticksPerSecond
+    const layer: ClipLayer = { clip: first, weight: 1, ticks, speed: 1, loop: false }
+    if (shares)
+      layer.samples = space.points.map(({ clip, id }) => ({
+        ticks,
+        loop: false,
+        clip,
+        weight: shares[id]!,
+        speed: space.sync ? clips.get(clip)!.seconds / seconds : 1,
+      }))
+    poseFigure(rig, [clipLayer(clips, [layer])], root, matrices)
+    check(matrices, tick, 0)
+  }
+}
+
+async function routePlayer(figure: Figure, x: number) {
+  const files = ['idle', 'walk', 'run', 'locomotion'].map((name) =>
+    JSON.parse(
+      readFileSync(join(import.meta.dirname, '../../../../base-figures/clips/content', name + '.json'), 'utf8'),
+    ),
+  )
+  const content = snapshotOf(files, Object.fromEntries(files.map((file) => [file.id, file])), 0)
+  const ids = [figure.id]
+  const { plan } = await createEngine()
+    .add(module3D({ looks: [plainLook()] }))
+    .systems({ onTick: [(simulation) => movePair(simulation, ids, 'route')] })
+    .build()
+  return (check: Check) => {
+    using simulation = createSimulation(plan, content, { players: 1, seed: 2 })
+    giveFigures(new Map([[figure.id, figure]]), hostOf(simulation.state))
+    const actor = spawnFigure(simulation.entities, figure.id, { position3D: { x, y: 0, z: 0 } })
+    movePair(simulation, ids, 'route', true)
+    for (let tick = 1; tick <= 8 * ticksPerSecond; tick++) {
+      stepSimulation(simulation, [])
+      const layer = actor.get(playback)!.layers[0]!
+      if (tick === 120 || tick === 360)
+        expect(layer.samples!.find((sample) => sample.clip === 'run')!.weight).toBeCloseTo(0.5)
+      check(actor.get(pose)!.matrices, tick, route(tick).z)
+    }
+  }
+}
+
+for (const [index, { id, asset }] of automataBase.entries()) {
   test(
     id + ' keeps wrists, knees and sole contact through every stride and the walk-run blend',
-    () => {
+    async () => {
       const body = model(asset.path)
       const rig = checked(readRig(body, id, boneNames('own')))
       const skin = posedMeshes(body, rig)[0]!
-      const crossesBody = intersections(body)
+      const { crossesBody, clearance } = surface(body)
+      const x = duo.sides[index]!
       const clips = new Map(
         collection.clips.map(({ id: name }) => {
           const motion = model('clips/' + id + '/' + name + '.glb')
@@ -102,36 +211,29 @@ for (const { id, asset } of automataBase) {
           return [name, checked(bindClip(raw, rig, motion, name, boneNames('own')))]
         }),
       )
-      const matrices: number[] = []
-      function point(name: string) {
-        const world = jointWorld(rig, matrices, name, new Float32Array(16))
-        return { x: world[12]!, y: world[13]!, z: world[14]! }
-      }
-      const direction = (from: string, to: string) => normalize3D(subtract3D(point(to), point(from)))
-      for (const name of [...clips.keys(), 'blend']) {
-        const first = name === 'blend' ? 'walk' : name
-        const count = clips.get(first)!.tracks[0]!.times.length
+      const figure: Figure = { id, model: asset.id, rig, clips, surface: 'mesh' }
+      const followRoute = await routePlayer(figure, x)
+      for (const name of [...clips.keys(), 0.25, 0.5, 0.75, 'route']) {
         const contact = stance()
         let ground = Infinity
-        for (let tick = 0; tick < count; tick++) {
+        const peaks = { l: 0, r: 0 }
+        const forward = typeof name === 'number' || ['idle', 'walk', 'run', 'route'].includes(name)
+        function check(matrices: number[], tick: number, z: number) {
           const label = id + ' ' + name + ' frame ' + tick
-          const sample = (clip: string, weight: number) => ({
-            clip,
-            weight,
-            loop: false,
-            speed: 1,
-            ticks: (tick / (count - 1)) * clips.get(clip)!.seconds * ticksPerSecond,
-          })
-          const layers = [sample(first, 1)]
-          if (name === 'blend') layers.push(sample('run', 0.5))
-          poseFigure(rig, [clipLayer(clips, layers)], compose({ x: 0, y: 0, z: 0 }), matrices)
+          function point(joint: string) {
+            const world = jointWorld(rig, matrices, joint, new Float32Array(16))
+            return { x: world[12]!, y: world[13]!, z: world[14]! }
+          }
+          const direction = (from: string, to: string) => normalize3D(subtract3D(point(to), point(from)))
           const across = direction('upperarm_r', 'upperarm_l')
-          for (const side of ['l', 'r']) {
+          for (const side of ['l', 'r'] as const) {
             const elbow = 'lowerarm_' + side,
               wrist = 'hand_' + side,
               tip = 'middle_03_' + side
             const forearm = direction(elbow, wrist)
-            expect(dot(forearm, direction(wrist, tip)), label + ' wrist ' + side).toBeGreaterThan(Math.SQRT1_2)
+            const angle = (Math.acos(dot(forearm, direction(wrist, tip))) * 180) / Math.PI
+            peaks[side] = Math.max(peaks[side], angle)
+            expect(angle, label + ' wrist ' + side).toBeLessThan(45)
             const sign = side === 'l' ? 1 : -1
             for (const bone of [elbow, wrist, tip])
               expect(
@@ -146,14 +248,26 @@ for (const { id, asset } of automataBase) {
             expect(dot(hinge, across), label + ' knee ' + side).toBeGreaterThan(0)
           }
           const points = skin(matrices)
+          if (forward) {
+            const { gap, lateral } = clearance(points, z, point('pelvis').x)
+            expect(gap, label + ' hand gap in pixels').toBeGreaterThan(1)
+            expect(lateral, label + ' hand to midline in metres').toBeGreaterThan(0.2)
+          }
           expect(crossesBody(points), label + ' arm contact').toBe(false)
           const lowest = contact.sample(points)
           expect(lowest, label + ' sinking').toBeGreaterThanOrEqual(0)
           ground = Math.min(ground, lowest)
         }
+
+        if (name === 'route') followRoute(check)
+        else sampleStride(figure, x, name, check)
+        if (forward) {
+          expect(Math.max(peaks.l, peaks.r)).toBeLessThan(21)
+          expect(Math.abs(peaks.l - peaks.r)).toBeLessThan(5)
+        }
         expect(ground, name + ' stance').toBeLessThan(0.02)
         expect(contact.steps.length, name + ' stance samples').toBeGreaterThan(10)
-        expect(contact.sliding(), name + ' median stance drift').toBeLessThan(0.004)
+        expect(contact.sliding(), name + ' median stance drift').toBeLessThanOrEqual(0.003)
       }
     },
     30000,

@@ -10,7 +10,8 @@ Use **Surface** to switch between **Mesh** and **Splat**, or choose **Compare** 
 
 Open [the route](/figure/?motion=route) with **Pair** set to **Bare**. Both figures walk,
 accelerate into a run over four seconds and slow back to a walk over the next four.
-Watch each hand pass the hip as the elbows bend. Drag to see the arm swing and
+At two and six seconds the walk and run have equal weight. From the front, check
+that the fingertips stay outside the hips and thighs. Drag to see the arm swing and
 footfalls from the side or switch **Surface** while the figures move.
 The centre marks are a metre apart. The camera follows the actors along the track.
 

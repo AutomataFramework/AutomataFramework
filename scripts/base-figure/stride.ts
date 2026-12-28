@@ -35,10 +35,13 @@ function swingArm(
   const forward = add3D(cross(out, across), { x: 0, y: 0, z: flexion })
   const normal = normalize3D(cross(out, forward))
   const pump = subtract3D(forearm, scale3D(normal, dot(forearm, normal)))
+  // The shoulder plane can point inward at full flexion. Keep its lift and
+  // reach, but carry the rig's outward spread in model space on both sides.
+  pump.x = rest.x
   frame.bones([upper, lower, hand], { upper: rotation(arm, out), lower: rotation(forearm, pump) }, 1)
-  // Retain wrist motion with a relaxed hand even at full elbow flexion.
+  // The captured wrists have different resting bends. Keep a small share of each turn.
   const { x, y, z, w } = rig.joints[hand]!.rotation3D
-  local.rotations.splice(hand * 4, 4, ...blend([x, y, z, w], local.rotations.slice(hand * 4, hand * 4 + 4), 0.4, 4))
+  local.rotations.splice(hand * 4, 4, ...blend([x, y, z, w], local.rotations.slice(hand * 4, hand * 4 + 4), 0.08, 4))
 }
 
 // Keep this constraint on locomotion. A reach or a gesture can deliberately cross the torso.

@@ -1,4 +1,4 @@
-import { movePair, route, selectedTake } from './route.ts'
+import { duo, movePair, route, selectedTake } from './route.ts'
 import { glass } from './glass.ts'
 import { modernLook } from '@automataframework/3d/modern'
 import { stagePlace3D, galleryTools } from '../../camera/src/stage.ts'
@@ -51,7 +51,7 @@ async function start() {
       const world = simulation.entities
       pair = view = 0
       select(Math.max(0, modes.indexOf(query.get('surface') ?? '')))
-      for (const x of [-0.55, 0.55])
+      for (const x of duo.sides)
         for (const id of figures) scene.spawnFigure(world, id, { position3D: { x, y: 0, z: 0 } })
       if (take) movePair(simulation, figures.slice(0, 4), take, true)
       else scene.stepFigures(world)
@@ -93,13 +93,14 @@ async function start() {
           const angle = -yaw + (view === 1 ? 0.55 : 0)
           const { top, bottom, left, right } = stage.view().uncovered
           const room = core.clamp(bottom - top, 1, right - left)
-          const distance = (view === 2 ? 1.21 : 2.65) * (inspecting ? 1 : Math.max(1, 246 / room))
+          const distance = (view === 2 ? 1.21 : duo.distance) * (inspecting ? 1 : Math.max(1, 246 / room))
           const y =
-            (view === 2 ? 1.29 - subject * 0.05 : 0.88) + (inspecting ? 0 : ((top + bottom - 288) * distance) / 618)
+            (view === 2 ? 1.29 - subject * 0.05 : duo.height) +
+            (inspecting ? 0 : ((top + bottom - 288) * distance) / 618)
           studio.clear3D(renderer, '#52677e')
           studio.light(renderer, { ambient: 0.52, sunDirection3D: at(-0.55, 0.72, 0.8) })
-          const focus = view === 2 ? -0.55 : 0,
-            eye = Math.max(0.3, y + distance * (0.1 - pitch))
+          const focus = view === 2 ? duo.sides[0] : 0,
+            eye = Math.max(0.3, y + distance * (duo.slope - pitch))
           const position3D = at(focus + Math.sin(angle) * distance, eye, z + Math.cos(angle) * distance)
           studio.camera(renderer, { position3D, target3D: at(focus, y, z), near: 0.2, far: 12 })
           studio.drawBox(renderer, {
@@ -119,7 +120,7 @@ async function start() {
           }
           if (query.has('glass') && !inspecting) glass(renderer, glassRenderers)
           const poses = [...simulation.query(scene.pose, scene.rig)]
-          for (const [side, x] of [-0.55, 0.55].entries()) {
+          for (const [side, x] of duo.sides.entries()) {
             if (view === 2 && side) continue
             studio.drawCapsule(renderer, {
               position3D: at(x, 0, z),

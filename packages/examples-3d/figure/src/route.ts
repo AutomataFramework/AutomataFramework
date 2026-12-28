@@ -9,6 +9,8 @@ import {
   stepFigures,
 } from '@automataframework/3d/scene'
 
+export const duo = { sides: [-0.55, 0.55], height: 0.88, distance: 2.65, slope: 0.1 } as const
+
 export function selectedTake(query: URLSearchParams) {
   const takes = ['route', 'idle', 'walk', 'run', 'walk-back', 'run-back', 'sidestep-walk', 'sidestep-run']
   return takes.find((name) => name === query.get('motion'))

@@ -20,6 +20,9 @@ for (const api of ['webgpu', 'webgl2'] as const)
       expect(Math.abs(sky! - base!)).toBeLessThanOrEqual(2)
       expect(Math.abs(shade! - base!)).toBeLessThanOrEqual(2)
       expect(lit!).toBeGreaterThan(shade! + 2)
+      // Red at (56, 48) with intensity 2, at 1 Vintage unit or 400π lumens per unit of intensity.
+      const calibrated = name === 'vintage' ? 130 : 117
+      expect(Math.abs(lit! - calibrated)).toBeLessThanOrEqual(2)
       expect(result.reference).toBeGreaterThan(24)
       expect(Math.abs(result.edge - result.reference)).toBeLessThanOrEqual(1)
       expect(Math.max(...result.outside) - Math.min(...result.outside)).toBeLessThanOrEqual(2)

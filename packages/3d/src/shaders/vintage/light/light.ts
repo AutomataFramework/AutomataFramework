@@ -67,7 +67,6 @@ const lampCurve = (hardCones: boolean) =>
   })
 
 export const lampLight = lampCurve(false)
-const stageLamp = lampCurve(true)
 
 export const pointLights = (
   { draw, lights, record, radial }: Lighting,
@@ -76,6 +75,8 @@ export const pointLights = (
   reflection?: Triple,
 ) =>
   Fn(() => {
+    // Creating a TSL function allocates node IDs, even in scenes that never use the variant.
+    const curve = radial ? lampCurve(true) : lampLight
     const total = vec3(0).toVar()
     const knee = atmosphereSlots(draw).lightKnee
     Loop(vintagePointLimit, ({ i }) => {
@@ -104,7 +105,7 @@ export const pointLights = (
                     .max(0)
                     .pow(80),
                 )
-            : (radial ? stageLamp : lampLight)(delta, lamp.w, point.cone, normal, knee)
+            : curve(delta, lamp.w, point.cone, normal, knee)
           const weight = radial ? factor.mul(radial(point.reserved, delta)) : factor
           total.addAssign(power.rgb.mul(power.w).mul(weight))
         })

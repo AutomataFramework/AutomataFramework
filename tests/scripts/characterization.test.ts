@@ -255,6 +255,36 @@ test('each M4A.0 picture names its status, recording unit and replaced picture',
     )
 })
 
+test('M4A.0q2 records each new mix against its Chromium evidence and WebKit result', () => {
+  const { mixes } = snapshot('frames-m4a-0')
+  const directory = 'docs/superpowers/audits/m4a-0-frames/q2/'
+  const read = (name: string) => JSON.parse(readFileSync(directory + name + '.json', 'utf8'))
+  const webkit = read('webkit')
+  const stills = Array.from({ length: 45 }, (_, index) => 'still-' + String(index + 1).padStart(2, '0'))
+  const strips = ['plain', 'vintage', 'modern'].flatMap((look) =>
+    ['low', 'medium', 'high', 'ultra'].map((tier) => look + '-' + tier),
+  )
+  const names = [...stills, ...strips].toSorted()
+  expect(Object.keys(mixes).toSorted()).toEqual(names)
+  expect(Object.keys(webkit.presented).toSorted()).toEqual(names)
+  for (const name of names) {
+    const evidence = read(name)
+    const { status, unit, renderer, width, height, presented } = evidence
+    expect(mixes[name], name).toEqual({ status, unit, renderer, width, height, presented })
+    expect(status).toBe('provisional')
+    expect(unit).toBe('M4A.0q2')
+    expect([width, height]).toEqual(stills.includes(name) ? [1280, 720] : [1920, 900])
+    expect(presented).toMatch(/^[a-f0-9]{64}$/)
+    expect(webkit.presented[name]).toMatch(/^[a-f0-9]{64}$/)
+    expect(evidence.trace.some((row: { draws: number }) => row.draws > 0)).toBe(true)
+    expect(evidence.lowered.map((item: { pass: string }) => item.pass)).not.toContain('lighting')
+    if (stills.includes(name)) {
+      expect(evidence.look.lighting).toBe(evidence.request.lighting)
+      expect(evidence.look.atmosphere).toBe(evidence.request.atmosphere)
+    } else expect(evidence.request.name + '-' + evidence.request.quality).toBe(name)
+  }
+})
+
 test('M4A.0g updates only the Vintage WebGL2 scene program in the four dry passes', () => {
   const { frames } = snapshot('frames-m4a-0')
   for (const tier of ['low', 'medium', 'high', 'ultra']) {

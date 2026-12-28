@@ -3317,5 +3317,463 @@
       "reference": "4bd957af739adc05e31685755f5f7d915d9fe2ba3d1d4f61ffdf13f4ee90ef49",
       "measured": "e0001ca26ab9333566b7d7a6d16ccd575e1a05448afb7f6b3717fff01292d054"
     }
+  },
+  "mixes": {
+    "still-01": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "64c3c9a7b8491557a1417a6a7a794b2f28c5a962ae3c7dc3c28d771331781dcb"
+    },
+    "still-02": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "c9001e3ccf16a98e55ac74b215dc4efb5e182c82db6a1db7f6e8bfc937b89b89"
+    },
+    "still-03": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "8fab8f200891c0c61030c72cda7f26c341a32d28bdf126cd128409a2de6670e1"
+    },
+    "still-04": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "b4e222f3440f6550641ce0582fb5037857ab0d318641758d2abf106b212a1a24"
+    },
+    "still-05": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "c9153f698eb047292eed2482808036c88d4e842d9e21fbfadc26c1cd326f363e"
+    },
+    "still-06": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "be6917a05c858a1d858ae43cf6f1fe108986649bfe15087aad0d3f8df7ecd657"
+    },
+    "still-07": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "5d50653785a637edb924d41bfbc44611846461cdad9dc52a122f5279600a9e1d"
+    },
+    "still-08": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "66de10bbf41f21b577f20c0ddff200615c34f03f6210674fe6a39ad7cadead7c"
+    },
+    "still-09": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "892670259bd3a59c491e1efa2d395b119b4b12195d5569869f12bcd4a1f61356"
+    },
+    "still-10": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "c9153f698eb047292eed2482808036c88d4e842d9e21fbfadc26c1cd326f363e"
+    },
+    "still-11": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "5d50653785a637edb924d41bfbc44611846461cdad9dc52a122f5279600a9e1d"
+    },
+    "still-12": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "4d02a35f4b29f21a5cd574032916b15aa82071dd950248f2d8a08778e0d3aa9b"
+    },
+    "still-13": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "5d50653785a637edb924d41bfbc44611846461cdad9dc52a122f5279600a9e1d"
+    },
+    "still-14": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "c9001e3ccf16a98e55ac74b215dc4efb5e182c82db6a1db7f6e8bfc937b89b89"
+    },
+    "still-15": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "65251f7879d825469a4dbe96147d552b83e6726be8b88bef4fc7de0a7c7e235a"
+    },
+    "still-16": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "c27da9177c07cbff7e722cf61ec5bfb42b6c61871b14b5de91ccdd9b66cb90c1"
+    },
+    "still-17": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "c9153f698eb047292eed2482808036c88d4e842d9e21fbfadc26c1cd326f363e"
+    },
+    "still-18": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "830effbb459b928ab63803471624af76cd1eec7940cad34f26783bdfa0bf205f"
+    },
+    "still-19": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "282c3d62273ac4c28ba8551aabe439db6f8a5eec9077100b7cee56af14319d20"
+    },
+    "still-20": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "8303a282124b464fc3a9fdfd69ca04d656b3d6375b470e1b3fe242ede7e27f6a"
+    },
+    "still-21": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "6e918aad2952c35c07a12c59419e281c0c1beb9579ea3598c4d5432acb9b00f9"
+    },
+    "still-22": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "b4e222f3440f6550641ce0582fb5037857ab0d318641758d2abf106b212a1a24"
+    },
+    "still-23": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "5d50653785a637edb924d41bfbc44611846461cdad9dc52a122f5279600a9e1d"
+    },
+    "still-24": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "ef3ffc9a7e5fc4ceec16082324123c76b9bedd8fe3a6d8875fb7955a67f8d751"
+    },
+    "still-25": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "ec6e54c79bf8557294d3d38c6f491eb9fefe52ed11118b2cf25e86dfd75c4b4b"
+    },
+    "still-26": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "47c54399709ba7f82b8b1c6b24ef8c2cf946dc7177f0db1b61de2bb60c2f15e8"
+    },
+    "still-27": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "c9001e3ccf16a98e55ac74b215dc4efb5e182c82db6a1db7f6e8bfc937b89b89"
+    },
+    "still-28": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "00e6008e2aaba8e021f4f6482f4a9ba3edb48b8fd721b8ab8654ccb1ea6478ab"
+    },
+    "still-29": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "47c54399709ba7f82b8b1c6b24ef8c2cf946dc7177f0db1b61de2bb60c2f15e8"
+    },
+    "still-30": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "ddc03712fb726577741a8ae3b36823c91f8044c84830ecfa5dc700eac6ce9b17"
+    },
+    "still-31": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "b4e222f3440f6550641ce0582fb5037857ab0d318641758d2abf106b212a1a24"
+    },
+    "still-32": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "847b59f0d75a1f2e1a2350af144508b0b418e9c96b995a9f6e3b44d7671d98c9"
+    },
+    "still-33": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "68fd0af497cbc49b0febc74a6c3792d3516980c8f8399424070dbe4815acdc38"
+    },
+    "still-34": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "eebe3a792d4f93b8a375af2ee3cf485395073ce1431a6237f941a5bf90f63b9b"
+    },
+    "still-35": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "47c54399709ba7f82b8b1c6b24ef8c2cf946dc7177f0db1b61de2bb60c2f15e8"
+    },
+    "still-36": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "5d50653785a637edb924d41bfbc44611846461cdad9dc52a122f5279600a9e1d"
+    },
+    "still-37": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "9c7f5eb7a07ef96921a84ef4e66920098ffcd16e279016d9d372b653edd78f17"
+    },
+    "still-38": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "b4e222f3440f6550641ce0582fb5037857ab0d318641758d2abf106b212a1a24"
+    },
+    "still-39": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "72595c29a6df74bf4ee74ea409e92cbce212921218821011d4f1d9bc6c2ac967"
+    },
+    "still-40": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "5d50653785a637edb924d41bfbc44611846461cdad9dc52a122f5279600a9e1d"
+    },
+    "still-41": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "830effbb459b928ab63803471624af76cd1eec7940cad34f26783bdfa0bf205f"
+    },
+    "still-42": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "3dfdb670ec70b0095ffcd68827c5832d1f2456497bea227d2131d6bff2f86064"
+    },
+    "still-43": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "47c54399709ba7f82b8b1c6b24ef8c2cf946dc7177f0db1b61de2bb60c2f15e8"
+    },
+    "still-44": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "b5c98f99c0a025048c400f27886e711211413e226456ce499cc6c753b5785254"
+    },
+    "still-45": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1280,
+      "height": 720,
+      "presented": "3c95f45cd7680bec368771308dd0db919c6891d2321466919660e7f9b52fef7f"
+    },
+    "plain-low": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1920,
+      "height": 900,
+      "presented": "0238bebebdd0048c246868697275ef15be0a534f46469004e4e0f83c9d578ea8"
+    },
+    "plain-medium": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1920,
+      "height": 900,
+      "presented": "5def2550b55e0d840ddd2deb0c42115b94a85ac284da8135dd5d24bc1b6d4b7b"
+    },
+    "plain-high": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1920,
+      "height": 900,
+      "presented": "5def2550b55e0d840ddd2deb0c42115b94a85ac284da8135dd5d24bc1b6d4b7b"
+    },
+    "plain-ultra": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1920,
+      "height": 900,
+      "presented": "5def2550b55e0d840ddd2deb0c42115b94a85ac284da8135dd5d24bc1b6d4b7b"
+    },
+    "vintage-low": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1920,
+      "height": 900,
+      "presented": "5774e485fcd637681fd0f20321fb931f86da77145c65373681602dbcbdf5a7fe"
+    },
+    "vintage-medium": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1920,
+      "height": 900,
+      "presented": "5774e485fcd637681fd0f20321fb931f86da77145c65373681602dbcbdf5a7fe"
+    },
+    "vintage-high": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1920,
+      "height": 900,
+      "presented": "78a056a4d7e169e9b03cb896a699f684db885d08d289cc0d23eccc047d0f044a"
+    },
+    "vintage-ultra": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1920,
+      "height": 900,
+      "presented": "d23caa5d49b3ff77091ad91c5246c9ccb862de49ea0545b66fbdcc0d5ca440de"
+    },
+    "modern-low": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1920,
+      "height": 900,
+      "presented": "bce94f75b5dbf0d364c96ccfd34bf8108996d783e2456fc3acd127bd8e841182"
+    },
+    "modern-medium": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1920,
+      "height": 900,
+      "presented": "4cab487db585f82711424b78e21ffe3fa80edfc8c57c286f4718dcbf8c52a9fe"
+    },
+    "modern-high": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1920,
+      "height": 900,
+      "presented": "fa7407f3d1a51e3fd4d86ebdcea18ad1a309a83a1da1910443d3d7b767587bcd"
+    },
+    "modern-ultra": {
+      "status": "provisional",
+      "unit": "M4A.0q2",
+      "renderer": "webgpu",
+      "width": 1920,
+      "height": 900,
+      "presented": "17230e00d32ed820a0ca9a04c54c0f9f22ff9f104b4710325c25cfe9d3226882"
+    }
   }
 }

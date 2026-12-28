@@ -142,8 +142,8 @@ for (const base of automataBase.map(({ id }) => id)) {
     assert.equal(
       createHash('sha256').update(bytes).digest('hex'),
       base === automataBase[0].id
-        ? '3eeec44bd67dcc215d7bbceb70d19f649071f71c90d9fa52d42db3844cc5a36e'
-        : '64019cc25e096fa6990d11471bc79d5685244d144e706f9d254786a5498f2322',
+        ? 'fcdda99416730dbddf479d2332c333f176228a51d08b85c0a7acf9e814ce8752'
+        : '19bd32c8a7613ee22a302558e112558d5aa334300dd9c7182f7ec8b5465f575c',
     )
   })
 }

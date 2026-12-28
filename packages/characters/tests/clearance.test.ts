@@ -1,3 +1,8 @@
+import { forms, hullDigest } from './supports.ts'
+import { checkPoses } from '@automataframework/3d/bake'
+import { shapeBody as prepare } from '../src/author.ts'
+import { convexHull } from '../src/garment-support/hull.ts'
+import { tailor, poseMatrices } from '../src/garment-support/support.ts'
 import { shapeBody } from './files.ts'
 import { automataBase } from '@automataframework/base-figures'
 import { readFileSync } from 'node:fs'
@@ -50,5 +55,42 @@ for (const id of ['keeper', 'watchman'])
           : [],
       )
       assert.deepEqual(inside, [], recipe.outfit[index]!.id + ' inside body')
+    }
+  })
+
+test('check-pose hull sections match the Node and Bun record on all three templates', () => {
+  assert.deepEqual(forms.map(hullDigest), [
+    '41be3d0d5cbb21b76431af3b92027e07a9a89ed5a697e60393184c7c50e46384',
+    'b8206185182013137e4b537c0d9717da7ac8d84815a7fe1f1afb4ee96732042c',
+    '8ea36be7e4378c8ba3372336c03403bd48dbb088b8613ca6076bbc5e1deb6073',
+  ])
+})
+test('tailoring a point keeps ease above the nearest supporting plane and preserves the input', () => {
+  const ends = [-1, 1]
+  const box = convexHull(
+    ['base', 'top'],
+    { x: 0, y: -1, z: 0 },
+    { x: 0, y: 1, z: 0 },
+    ends.flatMap((x) => ends.flatMap((y) => ends.map((z) => ({ x, y, z })))),
+  )
+  const points = Float32Array.of(0, 0.875, 0, 2, 0, 0)
+  assert.equal(box.reach({ x: 1, y: 0, z: 0 }, 0.5), 1)
+  assert.deepEqual(tailor(points, [box], 0.125), Float32Array.of(0, 1.125, 0, 2, 0, 0))
+  assert.equal(points[1], 0.875)
+})
+for (const base of forms)
+  test('the default, four layers, cape and hood clear every check pose on ' + base.id, { timeout: 60000 }, () => {
+    const recipe = defaultAppearance(base.template)
+    const body = prepare(base, recipe.body)
+    for (const name of ['four-layers', 'cape', 'hood']) {
+      const path = new URL('fixtures/outfits/' + name + '.json', import.meta.url)
+      recipe.outfit.push(...JSON.parse(readFileSync(path, 'utf8')).garments)
+    }
+    const mesh = buildOutfit(body, recipe.outfit)
+    const checks = checkPoses(body.rig)
+    for (const [index, transforms] of poseMatrices(body, checks).entries()) {
+      const rays = [0, 1.5, -1.5].map((slope) => intersections(body, transforms, slope))
+      for (const { x, y, z } of skin(mesh, transforms))
+        assert.ok(rays.reduce((votes, ray) => votes + ray(x, y, z), 0) <= 3, checks[index]!.name)
     }
   })

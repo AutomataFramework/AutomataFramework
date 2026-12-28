@@ -1,3 +1,4 @@
+import type { Segment } from '../garment-support/support.ts'
 import {
   scale3D,
   smoothStep,
@@ -107,18 +108,33 @@ export function tube3D(
   frames: Frame3D[],
   soup: Soup,
   {
+    supports = [],
+    room = () => 1,
     hang = () => 1.05,
     rise = 0.78,
     ceiling = Infinity,
     bound = (point: Section) => point,
   }: {
+    supports?: readonly Segment[]
+    room?: (ray: Vector3D, at: number) => number
     hang?: (at: number) => number
     rise?: number
     ceiling?: number
     bound?: (point: Section, world: Vector3D) => Section
   } = {},
 ) {
-  const rows = frames.map((slice) => outline(slice, soup, bound))
+  const rows = frames.map((slice) => {
+    const row = outline(slice, soup, bound)
+    for (const [column, { x, y }] of compass.entries()) {
+      const ray = add3D(scale3D(slice.right, x), scale3D(slice.front, y))
+      const weight = room(ray, slice.at)
+      if (!weight) continue
+      const measured = row[column]!
+      for (const support of supports)
+        row[column] = Math.max(row[column]!, measured + weight * (support.cast(slice.center, ray) - measured))
+    }
+    return row
+  })
   for (const [index, row] of rows.entries())
     if (row.some((span) => !span)) {
       const near = rows

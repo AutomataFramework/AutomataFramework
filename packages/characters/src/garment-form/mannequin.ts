@@ -1,3 +1,4 @@
+import { bodySupports } from '../garment-support/support.ts'
 import {
   scale3D,
   add3D,
@@ -10,7 +11,7 @@ import {
   type Vector3D,
 } from '@automataframework/core'
 import { landmarks3D, type BodyMesh } from '../garment-cut/garment-fit.ts'
-import { mix3D, trianglesOf, tube3D, type Frame3D } from '../cloth/tube.ts'
+import { smooth, mix3D, trianglesOf, tube3D, type Frame3D } from '../cloth/tube.ts'
 
 const arms = /^(upperarm|lowerarm|hand|thumb|index|middle|ring|pinky)_/
 const step = 0.008
@@ -37,7 +38,10 @@ const pair = <Value>(make: (side: 1 | -1) => Value) => {
 
 export type Mannequin3D = ReturnType<typeof mannequin3D>
 /** Smooth convex tubes for the trunk and limbs that tailored cloth hangs from. */
-export function mannequin3D(body: BodyMesh, hang?: number) {
+export function mannequin3D(body: BodyMesh, hang?: number, supports = bodySupports(body)) {
+  const torsoSupports = supports.filter(({ joints: [name] }) => /^(pelvis|spine)/.test(name))
+  const limb = (side: number, pattern: RegExp) =>
+    supports.filter(({ joints: [name] }) => name.endsWith(side > 0 ? '_l' : '_r') && pattern.test(name))
   const joint = landmarks3D(body)
   const middle = joint('pelvis').x
   const shoulder = joint('upperarm_l')
@@ -63,6 +67,8 @@ export function mannequin3D(body: BodyMesh, hang?: number) {
     ),
     {
       ...(hang !== undefined && { hang: () => hang, rise: 1.6 * hang }),
+      supports: torsoSupports,
+      room: (ray) => smooth((Math.abs(ray.z) - 0.5) * 2),
       ceiling: chest,
       bound: ({ x, y }, world) => ({ x: world.y > shoulder.y - 0.06 ? clamp(x, -reach, reach) : x, y }),
     },
@@ -113,6 +119,8 @@ export function mannequin3D(body: BodyMesh, hang?: number) {
       (share, { x, y }) => share < 0.5 && y < top + 0.05 && (x - middle) * side > (y > crotch - 0.01 ? -0.05 : 0),
     )
     return tube3D(frames, soup, {
+      supports: limb(side, /^(thigh|calf)/),
+      room: (ray, at) => smooth(ray.x * side) * smooth((at - ankle.y) / (knee.y - ankle.y)),
       hang: (at) => (at > knee.y - 0.05 ? 1.05 : 0.12),
       bound: ({ x, y }, world) => ({ x: (world.x - middle) * side < 0 ? x + middle - world.x : x, y }),
     })
@@ -149,9 +157,16 @@ export function mannequin3D(body: BodyMesh, hang?: number) {
     const soup = trianglesOf(body, arms, (share) => share > 0.45).filter(
       ({ corners: [a] }) => (a!.x - middle) * side > 0,
     )
-    return tube3D(frames, soup, { hang: () => 0.35, rise: 0.35 })
+    return tube3D(frames, soup, {
+      supports: limb(side, /^(upperarm|lowerarm)/),
+      room: (ray, distance) => smooth(ray.x * side) * smooth(1 - distance / at),
+      hang: () => 0.35,
+      rise: 0.35,
+    })
   }
   return {
+    joint,
+    supports,
     crotch,
     neck,
     axis: { x: middle, y: 0, z: -0.01 },

@@ -39,6 +39,10 @@ export function finishGarment3D(
   const draped = tailored
     ? { ...stitched, normals: smoothNormals3D(stitched.positions, stitched.indices) }
     : drapeGarment(body, stitched)
+  if (!tailored) {
+    fitting.settle()(draped)
+    draped.normals = smoothNormals3D(draped.positions, draped.indices)
+  }
   // UV cuts need separate attribute tuples. Both sides use the same welded position and normal.
   const expand = (values: ArrayLike<number>, width: number) =>
     Array.from(

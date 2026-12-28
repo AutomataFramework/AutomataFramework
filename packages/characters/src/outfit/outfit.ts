@@ -1,3 +1,4 @@
+import { layerRoom } from '../garment-drape/layers.ts'
 import type { Garment3D } from '../recipe-outfit/outfit.ts'
 import { point3D, type BodyMesh, type surface } from '../garment-cut/garment-fit.ts'
 import { finishGarment3D } from './finish.ts'
@@ -22,13 +23,23 @@ export function fitOutfit3D(fitting: Fitting3D, outfit: Garment3D[]) {
   const ranks = outfit.map(({ layer }, index) => layer ?? index + 1)
   const order = [...outfit.keys()].toSorted((a, b) => ranks[a]! - ranks[b]!)
   const layers: ReturnType<typeof finishGarment3D>[] = []
+  const fitted: Garment3D[] = []
   const draped = outfit.some(({ panels }) => panels.some(({ on }) => on.startsWith('sling')))
   for (const index of order) {
     const garment = outfit[index]!
     const rank = ranks[index]!
     const beneath = [...supports].flatMap(([level, facets]) => (level < rank ? facets : []))
     const depth = ranks.filter((other) => other < rank).length
-    const layer = finishGarment3D(fitting, garment, depth, beneath)
+    const pattern =
+      garment.cut === 'tailored'
+        ? layerRoom(
+            fitting.figure(garment.hang),
+            garment,
+            fitted.filter((item, i) => item.worn && ranks[i]! < rank),
+          )
+        : garment
+    fitted[index] = pattern
+    const layer = finishGarment3D(fitting, pattern, depth, beneath)
     layers[index] = layer
     if (draped && garment.worn && garment.cut === 'tailored') {
       const support = supports.get(rank) ?? []

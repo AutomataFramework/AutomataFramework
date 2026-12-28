@@ -1,3 +1,5 @@
+import { clearance } from '../garment-support/clearance.ts'
+import { bodySupports } from '../garment-support/support.ts'
 import type { BodyMesh } from '../garment-cut/garment-fit.ts'
 import { mannequin3D, type Mannequin3D } from '../garment-form/mannequin.ts'
 import { clothWeights3D } from './bind.ts'
@@ -14,9 +16,11 @@ const keep = <Key extends (number | undefined)[], Value>(make: (...key: Key) => 
 export type Fitting3D = ReturnType<typeof fitting3D>
 /** Measure a body once, so every garment shares its forms, joint weights and boot lasts. */
 export function fitting3D(body: BodyMesh) {
+  const settle = keep(() => clearance(body))
+  const supports = keep(() => bodySupports(body))
   let limbs: Pick<Mannequin3D, 'arm' | 'leg'> | undefined
   const figure = keep((hang?: number) => {
-    const form = mannequin3D(body, hang)
+    const form = mannequin3D(body, hang, supports())
     // Only the trunk depends on how the cloth hangs.
     limbs ??= { arm: form.arm, leg: form.leg }
     return { ...form, ...limbs }
@@ -25,5 +29,5 @@ export function fitting3D(body: BodyMesh) {
   const last = keep((hang: number | undefined, side: number, ease: number, rise: number) =>
     last3D(body, figure(hang), side > 0 ? 1 : -1, ease, rise),
   )
-  return { body, figure, weigh, last }
+  return { body, figure, weigh, last, settle }
 }

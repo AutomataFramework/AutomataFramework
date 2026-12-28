@@ -1,3 +1,4 @@
+import { bodySupports, tailor } from '../garment-support/support.ts'
 import {
   scale3D,
   add3D,
@@ -207,7 +208,7 @@ export function fitGarment(body: BodyMesh, garment: Garment3D) {
   return {
     ...grid,
     thickness: garment.thickness,
-    positions: new Float32Array(positions),
+    positions: tailor(new Float32Array(positions), bodySupports(body), garment.thickness / 2),
     normals: new Float32Array(normals),
     joints,
     weights,

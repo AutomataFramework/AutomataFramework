@@ -1,7 +1,7 @@
 import { multiplyQuaternions, type Quaternion, cosine, sine, type Vector3D } from '@automataframework/core'
 import { compose, multiply, transform, twoBone, type LocalPose, type Rig } from '@automataframework/3d/scene'
 const vector = (a: number[], i: number) => ({ x: a[i]!, y: a[i + 1]!, z: a[i + 2]! })
-function turn(axis: keyof Vector3D, angle: number) {
+export function turn(axis: keyof Vector3D, angle: number) {
   return { x: 0, y: 0, z: 0, w: cosine(angle / 2), [axis]: sine(angle / 2) }
 }
 export function frame3D(local: LocalPose, rig: Rig, position: Vector3D, yaw: number) {
@@ -28,7 +28,7 @@ export function frame3D(local: LocalPose, rig: Rig, position: Vector3D, yaw: num
     const length = Math.sqrt(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w)
     local.rotations.splice(i * 4, 4, q.x / length, q.y / length, q.z / length, q.w / length)
   }
-  const place = (name: string) => transform(matrix(index(name)), { x: 0, y: 0, z: 0 })
+  const place = (name: string, offset = { x: 0, y: 0, z: 0 }) => transform(matrix(index(name)), offset)
   function limb(part: string, end: string, side: string, target: Vector3D, pole: Vector3D) {
     const a = 'upper' + part + side,
       b = 'lower' + part + side,

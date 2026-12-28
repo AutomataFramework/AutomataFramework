@@ -93,7 +93,7 @@ async function interact(page: Page, game: 'figure' | 'world') {
     await page.keyboard.press('KeyR')
     await expect(page.getByRole('group', { name: 'View: Three-quarter' })).toBeVisible()
     await page.keyboard.press('KeyV')
-    await expect(page.getByRole('group', { name: 'Surface: Splat' })).toBeVisible()
+    await expect(page.getByRole('group', { name: 'Surface: Splats' })).toBeVisible()
     return
   }
   const canvas = page.locator('canvas').first()
@@ -153,7 +153,12 @@ for (const [profile, width, height, deviceScaleFactor, graphics = 'low'] of prof
         // Finish the initial mesh-to-splat change before measuring either Vintage graph.
         const webgl = info.project.name === 'webkit-webgl2'
         if (webgl) await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
-        const errors = await open(page, game, 'look=plain', graphics)
+        const errors = await open(
+          page,
+          game,
+          game === 'figure' ? 'look=plain&pair=bare&surface=mesh' : 'look=plain',
+          graphics,
+        )
         await interact(page, game)
         const samples = []
         for (const look of ['vintage', 'modern', 'plain', 'vintage', 'modern']) {

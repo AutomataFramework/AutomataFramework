@@ -256,3 +256,43 @@ test('check names the light inside a solid cell and tells the author how to keep
   )
   expect(said).not.toContain('plank is inside')
 })
+
+test('check reports each low cap and excess in a scene without tilemaps', async () => {
+  const dir = templateGame()
+  const game = readFileSync(join(dir, 'src/game.ts'), 'utf8')
+  write(
+    dir,
+    'src/game.ts',
+    "import { lightModule2D } from '@automataframework/2d/light'\n" +
+      game.replace('[module2D()]', '[module2D(), lightModule2D()]'),
+  )
+  const path = 'public/content/yard.json'
+  const scene = read(dir, path)
+  const polygon = [
+    { x: 0, y: 0 },
+    { x: 4, y: 0 },
+    { x: 4, y: 4 },
+    { x: 0, y: 4 },
+  ]
+  const walls = Array.from({ length: 33 }, (_, index) => ({
+    id: 'post-' + index,
+    components: { occluder2D: { polygon }, groundShadow2D: {} },
+  }))
+  write(dir, path, {
+    ...scene,
+    objects: [
+      ...(scene.objects as object[]),
+      ...walls,
+      ...Array.from({ length: 9 }, (_, index) => lamp('lamp-' + index, index)),
+    ],
+  })
+  const { code, said } = await cli(dir, ['check'])
+  expect(code, said).toBe(0)
+  for (const note of [
+    'maximumLights (8) by 1',
+    'maximumShadowLights (4) by 5',
+    'maximumSegments (128) by 4',
+    'maximumGroundShadows (32) by 1',
+  ])
+    expect(said).toContain('low ' + note)
+})

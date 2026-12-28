@@ -5,7 +5,11 @@ import { bindShoe } from '../footwear/last.ts'
 
 const spine = ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'spine_04', 'spine_05', 'neck_01', 'neck_02']
 /** `along` is metres from the shoulder on a sleeve and metres ahead of the ankle on a boot. */
-export type Place3D = { region: 'torso' | 'head' | 'arm' | 'leg' | 'foot'; side: number; along?: number }
+export type Place3D = {
+  region: 'torso' | 'head' | 'arm' | 'leg' | 'foot' | 'skirt' | 'band'
+  side: number
+  along?: number
+}
 
 /** Read how far the skin around a point follows the outer half of its limb, so a sleeve bends exactly like its elbow. */
 function hinge3D(body: BodyMesh, side: '_l' | '_r', upper: string, outer: string[]) {
@@ -82,7 +86,19 @@ export function clothWeights3D(body: BodyMesh) {
       trunk(share * (1 - carried))
     }
     if (region === 'head') add('head', 1)
-    else if (region === 'foot') {
+    else if (region === 'skirt' || region === 'band') {
+      const blend = smooth(0.5 + (x - middle) / (2 * Math.abs(hip.x - middle)))
+      const swing = region === 'band' ? smooth((hip.y + 0.2 - y) / 0.5) : smooth((hip.y + 0.015 - y) / 0.18)
+      for (const [end, share, hinge] of [
+        ['_l', blend, left],
+        ['_r', 1 - blend, right],
+      ] as const) {
+        const bend = hinge.knee(point)
+        add('thigh' + end, swing * share * (1 - bend))
+        add('calf' + end, swing * share * bend)
+      }
+      trunk(1 - swing)
+    } else if (region === 'foot') {
       const { shin, foot } = bindShoe(smooth((y - 0.45 * ankle.y) / (0.75 * ankle.y)), y, ankle.y)
       const bend = smooth((along! - toes + 0.02) / 0.045) * foot
       add('calf' + suffix, shin)

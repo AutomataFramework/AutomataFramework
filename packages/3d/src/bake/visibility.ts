@@ -1,4 +1,4 @@
-import { clamp, cross, dot, normalize3D, subtract3D } from '@automataframework/core'
+import { add3D, scale3D, clamp, cross, dot, normalize3D, subtract3D } from '@automataframework/core'
 import type { Mesh, Model } from '../models/model.ts'
 
 type Point = { x: number; y: number; z: number }
@@ -33,6 +33,7 @@ export function garmentIndex(model: Model) {
   }
   const panels = new Map<Mesh, { girth: Map<number, number>; narrow: boolean; rank: number }>()
   let outerRank = -Infinity
+  const overlays = new Set<number>()
   const ranks = new Map<number, number>()
   let width = 0.03
   for (const mesh of model.meshes)
@@ -41,6 +42,8 @@ export function garmentIndex(model: Model) {
   const metadata = model.source.extras as { automataLayerMask?: unknown } | undefined
   const layers = typeof metadata?.automataLayerMask === 'number' ? metadata.automataLayerMask : -1
   const grid = new Map<number, Face[]>()
+  const shadows = new Map<number, Face[]>()
+  const span = 0.06
   for (const mesh of model.meshes) {
     const { indices, positions, regions } = mesh
     const extras = mesh.extras as { automataLayer?: number; automataLayerOrder?: number } | undefined
@@ -58,20 +61,37 @@ export function garmentIndex(model: Model) {
       const region = regions?.[indices[i]!] ?? 0
       if (region < 16) continue
       ranks.set(region, rank)
+      if (narrow) overlays.add(region)
       const origin = vertexPoint(positions, indices[i]!),
         b = vertexPoint(positions, indices[i + 1]!),
         c = vertexPoint(positions, indices[i + 2]!)
       const first = subtract3D(b, origin),
         second = subtract3D(c, origin)
       const face = { origin, first, second, region, normal: normalize3D(cross(first, second)) }
-      for (let x = cell(lower(origin.x, b.x, c.x)); x <= cell(upper(origin.x, b.x, c.x)); x++)
-        for (let y = cell(lower(origin.y, b.y, c.y)); y <= cell(upper(origin.y, b.y, c.y)); y++)
-          for (let z = cell(lower(origin.z, b.z, c.z)); z <= cell(upper(origin.z, b.z, c.z)); z++) {
-            const id = key(x, y, z)
-            const bucket = grid.get(id)
-            if (bucket) bucket.push(face)
-            else grid.set(id, [face])
-          }
+      // Index the prism behind each face once. Overlay samples then need a single cell.
+      for (const [cells, depth] of [
+        [grid, 0],
+        [shadows, span],
+      ] as const) {
+        const bounds = (axis: keyof Point) => {
+          const delta = depth * face.normal[axis]
+          return [
+            cell(lower(origin[axis], b[axis], c[axis]) - upper(0, delta)),
+            cell(upper(origin[axis], b[axis], c[axis]) - lower(0, delta)),
+          ] as const
+        }
+        const [left, right] = bounds('x'),
+          [bottom, top] = bounds('y'),
+          [back, front] = bounds('z')
+        for (let x = left; x <= right; x++)
+          for (let y = bottom; y <= top; y++)
+            for (let z = back; z <= front; z++) {
+              const id = key(x, y, z)
+              const bucket = cells.get(id)
+              if (bucket) bucket.push(face)
+              else cells.set(id, [face])
+            }
+      }
     }
   }
   function covered(origin: Point, direction: Point, region: number, mode: Coverage, shell = false) {
@@ -105,6 +125,30 @@ export function garmentIndex(model: Model) {
         }
     return undefined
   }
+  const highest = [...ranks.values()].reduce((value, rank) => upper(value, rank), -Infinity)
+  function overlay(origin: Point, normal: Point, region: number, margin: number) {
+    const rank = ranks.get(region)
+    if (rank === undefined || rank === highest) return Infinity
+    let nearest = Infinity
+    const faces = shadows.get(key(cell(origin.x), cell(origin.y), cell(origin.z)))
+    if (!faces) return nearest
+    for (const face of faces) {
+      if (ranks.get(face.region)! <= rank || dot(face.normal, normal) < 0.25) continue
+      const distance = dot(subtract3D(face.origin, origin), face.normal)
+      if (distance < 0 || distance > span || distance >= nearest) continue
+      if (!hit(face, origin, face.normal, 0, span)) continue
+      if (margin) {
+        if (!overlays.has(face.region)) continue
+        const across = normalize3D(face.first)
+        const along = cross(face.normal, across)
+        const coveredAt = (ray: Point, delta: number) =>
+          covered(add3D(origin, scale3D(ray, delta)), face.normal, region, 'contact') === face.region
+        if (![across, along].every((ray) => coveredAt(ray, margin) && coveredAt(ray, -margin))) continue
+      }
+      nearest = distance
+    }
+    return nearest
+  }
   function hidden(origin: Point, normal: Point, region: number, mode: Coverage = 'rigid') {
     if (covered(origin, normal, region, mode)) {
       if (mode !== 'cuff') return true
@@ -114,6 +158,7 @@ export function garmentIndex(model: Model) {
       return true
     }
     if (mode !== 'enclosed') return false
+    if (region >= 16 && overlay(origin, normal, region, 0.004) < Infinity) return true
     // Beyond contact distance, require the same fabric around the whole point.
     const layer = covered(origin, normal, region, mode, true)
     if (!layer) return false
@@ -122,7 +167,7 @@ export function garmentIndex(model: Model) {
         if (layer !== covered({ ...origin, [axis]: origin[axis] + delta }, normal, region, mode, true)) return false
     return true
   }
-  return Object.assign(hidden, { panels, outerRank, body })
+  return Object.assign(hidden, { panels, outerRank, body, overlay })
 }
 
 export function boundaries(mesh: Mesh) {

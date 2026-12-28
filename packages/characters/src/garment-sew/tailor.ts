@@ -103,7 +103,7 @@ function drapePanel3D(
         const center = { ...pivot, y: head ? pivot.y + (top - pivot.y) * at : at }
         const point = ring(support, center, turn, ease)
         if (head && at === 1) return { point: { ...center, y: top + ease }, place: { region: 'head', side: 0 }, ease }
-        return { point, place: { region: head ? 'head' : 'leg', side: point.x > pivot.x ? 1 : -1 }, ease }
+        return { point, place: { region: head ? 'head' : 'skirt', side: 0 }, ease }
       },
     }
   }
@@ -116,7 +116,10 @@ function drapePanel3D(
     if (part === 'torso' || part === 'band')
       return {
         point: armhole(figure.torso(at, turn, ease), ease),
-        place: { region: 'torso', side: 0 },
+        place: {
+          region: part === 'torso' && stations.every((entry) => entry.level <= joint('spine_04').y) ? 'band' : part,
+          side: 0,
+        },
         ease,
       }
     if (part === 'arm') {
@@ -132,7 +135,9 @@ function drapePanel3D(
         ease,
       }
     }
-    const point = tube.place(Math.min(at, tube.end), turn, ease + 0.009 * fold(at, turn))
+    // Compress folds as the available space tapers inside a shaft.
+    const relief = clamp(ease - 0.004, 0, 0.009)
+    const point = tube.place(Math.min(at, tube.end), turn, ease + relief * fold(at, turn))
     const place: Place3D = { region: 'leg', side }
     if (fork) {
       const blend = 1 - smooth((first - at) / (outer ? 0.13 : 0.06))

@@ -1,6 +1,7 @@
 import { forms, hullDigest } from './supports.ts'
 import { checkPoses } from '@automataframework/3d/bake'
 import { shapeBody as prepare } from '../src/author.ts'
+import { clearance } from '../src/garment-support/clearance.ts'
 import { convexHull } from '../src/garment-support/hull.ts'
 import { bodySupports, tailor, poseMatrices, type ConvexSupport } from '../src/garment-support/support.ts'
 import { shapeBody } from './files.ts'
@@ -86,6 +87,35 @@ test('joint aliases and explicit bone maps preserve the same support sections', 
   assert.deepEqual(sections(actual), sections(expected))
   assert.equal(bodySupports(custom, customPoses, map), actual)
   assert.equal(bodySupports(body), expected)
+})
+
+const bind = (count: number) => ({
+  joints: Array(count * 4).fill(0) as number[],
+  weights: Array.from({ length: count * 4 }, (_, i) => (i % 4 === 0 ? 1 : 0)),
+})
+
+test('a triangle spanning the body clears it even when all three corners start outside', () => {
+  const template = forms[0]!
+  const base = prepare(template, defaultAppearance(template.template).body)
+  const corners = [-1, 1].flatMap((z) => [-1, 1].flatMap((y) => [-1, 1].flatMap((x) => [x * 0.01, y * 0.01, z * 0.01])))
+  const body = {
+    ...base,
+    ...bind(8),
+    positions: Float32Array.from(corners),
+    indices: [
+      0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5,
+    ],
+  }
+  const panel = {
+    ...bind(3),
+    indices: [0, 1, 2],
+    positions: Float32Array.of(-0.02, 0.003, 0.007, 0.02, 0.003, 0.007, 0, 0.016, 0.007),
+    normals: Float32Array.of(0, 0, 1, 0, 0, 1, 0, 0, 1),
+  }
+  clearance(body, checkPoses(body.rig).slice(0, 1))(panel)
+  for (const start of [0, 3, 6]) {
+    assert.ok(panel.positions[start + 2]! >= 0.01 && panel.positions[start + 2]! < 0.012)
+  }
 })
 
 test('tailoring a point keeps ease above the nearest supporting plane and preserves the input', () => {

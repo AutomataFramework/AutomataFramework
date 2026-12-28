@@ -19,12 +19,9 @@ export function buildOutfit(body: BodyMesh, outfit: Garment3D[]) {
 export function fitOutfit3D(fitting: Fitting3D, outfit: Garment3D[]) {
   const { body } = fitting
   const supports = new Map<number, Facet3D[]>()
-  const arms = body.rig.joints.map(({ name }) => /^(upperarm|lowerarm|hand)_/.test(name))
   const ranks = outfit.map(({ layer }, index) => layer ?? index + 1)
   const order = [...outfit.keys()].toSorted((a, b) => ranks[a]! - ranks[b]!)
   const layers: ReturnType<typeof finishGarment3D>[] = []
-  const fitted: Garment3D[] = []
-  const draped = outfit.some(({ panels }) => panels.some(({ on }) => on.startsWith('sling')))
   for (const index of order) {
     const garment = outfit[index]!
     const rank = ranks[index]!
@@ -35,33 +32,23 @@ export function fitOutfit3D(fitting: Fitting3D, outfit: Garment3D[]) {
         ? layerRoom(
             fitting.figure(garment.hang),
             garment,
-            fitted.filter((item, i) => item.worn && ranks[i]! < rank),
             outfit.filter((item, i) => item.worn && ranks[i]! > rank),
           )
         : garment
-    fitted[index] = pattern
     const layer = finishGarment3D(fitting, pattern, depth, beneath)
     layers[index] = layer
-    if (draped && garment.worn && garment.cut === 'tailored') {
+    if (garment.worn) {
       const support = supports.get(rank) ?? []
       supports.set(rank, support)
       const vertices = Array.from({ length: layer.positions.length / 3 }, (_, i) => ({
         point: point3D(layer.positions, 3 * i),
         normal: point3D(layer.normals, 3 * i),
-        joints: [],
+        joints: [0, 1, 2, 3].map((slot): [number, number] => [
+          layer.joints[4 * i + slot]!,
+          layer.weights[4 * i + slot]!,
+        ]),
       }))
-      // A strap passes under the arms.
-      const sleeve = (vertex: number) =>
-        [0, 1, 2, 3].reduce(
-          (sum, slot) => sum + (arms[layer.joints[4 * vertex + slot]!] ? layer.weights[4 * vertex + slot]! : 0),
-          0,
-        ) > 0.5
-      support.push(
-        ...facets3D(
-          vertices,
-          layer.indices.filter((_, i) => !sleeve(layer.indices[i - (i % 3)]!)),
-        ),
-      )
+      support.push(...facets3D(vertices, layer.indices))
     }
   }
   const groups = new Map<number, { surface: number[]; bands: number[] }>()

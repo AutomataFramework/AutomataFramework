@@ -5,6 +5,8 @@
 ### M4A.1j–l - Garment supports, prop grips and figure controls
 
 - Fit panels against convex body sections sampled over the check poses. Use `skirt`, `hat` and `band` as panel locations. Rebuild affected outfits and splats. Layer reports remain advisory.
+- Fit outer panels to the cloth beneath them and taper tucked cuffs. Layer reports distinguish a passing limb from a penetration and account for the depth of foreground splats.
+- Reuse verified figure builds and posed body measurements. Support sections resolve joint aliases and explicit bone maps.
 - Apply `gripPose(hand, prop)` to an open hand. Provide the prop's radial distances in metres through `ConvexSupport`.
 - Adjust eight additional body controls and five face controls. Omit the new controls or set them to 0.5 to keep existing proportions.
 

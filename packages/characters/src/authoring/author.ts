@@ -37,8 +37,13 @@ export type AuthoredFigure = {
   record: AuthorRecord
   readonly layerLeaks: readonly LayerLeak[]
 }
+// Sculpting changes positions in place. Keep a pristine decode for successive
+// control adjustments and hand each sculpt its own arrays.
+let decoded: { key: string; model: ReturnType<typeof readBody3D> } | undefined
 function shapeBase3D({ template, bytes, baseSha256 }: ReturnType<typeof preparedFigure>, body: Appearance['body']) {
-  const shaped = sculptBody3D(template, body, readBody3D(template, bytes))
+  const key = JSON.stringify([baseSha256, template])
+  if (decoded?.key !== key) decoded = { key, model: readBody3D(template, bytes) }
+  const shaped = sculptBody3D(template, body, structuredClone(decoded.model))
   return { template, shaped, baseSha256 }
 }
 /**

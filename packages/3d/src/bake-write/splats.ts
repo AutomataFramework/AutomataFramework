@@ -154,7 +154,12 @@ export function splats(model: Model, skin: Skin | undefined, options: BakeOption
     const overlap = image && border.length ? gutterWidth(mesh, corners, image.width, image.height) : 0
     const aligned = border.length ? footprint(border, centre, orientation, size, overlap) : undefined
     rotations.set(highlight ? rotation(0, 0, 1) : (aligned?.rotation ?? orientation), index * 4)
-    scales.set(aligned?.scales ?? [size, size, size * depth], index * 3)
+    const axes = aligned?.scales ?? [size, size, size * depth]
+    if (panel && direction && regions && options.interpolateBindings) {
+      const gap = surface.hidden!.overlay(centre, direction, regions[index]!, 0)
+      axes[2] = clamp(gap / 3, 0.0001, axes[2]!)
+    }
+    scales.set(axes, index * 3)
     const u = atlasUV || image ? blend(mesh.coordinates, 2, 0) : 0
     const v = atlasUV || image ? blend(mesh.coordinates, 2, 1) : 0
     atlasUV?.set([u, v], 2 * index)

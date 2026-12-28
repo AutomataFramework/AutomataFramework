@@ -11,6 +11,7 @@ import {
 import { collar3D } from '../garment-sew/collar.ts'
 import { trims3D } from '../garment-detail/trims.ts'
 import { bootTrims3D, counter3D } from '../footwear/boot.ts'
+import { stack } from '../garment-sew/stack.ts'
 import type { Facet3D } from '../garment-sew/cast.ts'
 import type { Fitting3D } from '../garment-drape/fitting.ts'
 import { bootRise } from '../garment-drape/layers.ts'
@@ -34,12 +35,27 @@ export function finishGarment3D(
   const { body } = fitting
   const { panels, seams = [], trims = [], fabric, weave = 'plain' } = garment
   const tailored = garment.cut === 'tailored'
-  const cut = tailored ? tailorGarment3D(fitting, garment, depth, beneath) : undefined
+  const arms = body.rig.joints.map(({ name }) => /^(upperarm|lowerarm|hand)_/.test(name))
+  const sling = panels.some(({ on }) => on.startsWith('sling'))
+  const trunk = panels.every(({ on }) => on === 'torso' || on === 'band')
+  const support =
+    sling || trunk
+      ? beneath.filter(([a]) => a.joints.reduce((sum, [joint, weight]) => sum + (arms[joint] ? weight : 0), 0) <= 0.5)
+      : beneath
+  const contoured =
+    tailored || panels.every((panel) => panel.on === 'torso' && panel.along.every(({ at }) => at !== 'neck_01'))
+  const cut = contoured ? tailorGarment3D(fitting, garment, depth, support) : undefined
   const grid = cut ?? fitGarment(body, garment)
   const stitched = stitchGarment(grid, seams)
-  const draped = tailored
+  const draped = contoured
     ? { ...stitched, normals: smoothNormals3D(stitched.positions, stitched.indices) }
     : drapeGarment(body, stitched)
+  // The last fits the shaft as a closed surface. Moving its vertices separately
+  // opens a gap between the boot and the sole.
+  if (support.length && !panels.every(({ on }) => on.startsWith('foot-'))) {
+    stack(draped, support, garment.thickness, sling, trunk ? fitting.figure().axis : undefined)
+    draped.normals = smoothNormals3D(draped.positions, draped.indices)
+  }
   if (!tailored || panels.some(({ on }) => ['skirt', 'hat', 'band'].includes(on))) {
     fitting.settle()(draped)
     draped.normals = smoothNormals3D(draped.positions, draped.indices)

@@ -21,7 +21,7 @@ test('both hands close each pad onto a ball, rod and box without penetration', (
         for (const [name, prop] of Object.entries(props)) {
           const { rotations, gaps } = grasp(rig, hand, prop)
           assert.deepEqual(grasp(rig, hand, prop).rotations, rotations)
-          for (const gap of gaps) assert.ok(gap >= 0 && gap <= 0.002, [base.id, hand, name, gap].join(' '))
+          for (const gap of gaps) assert.ok(gap > 0 && gap < 0.0005, [base.id, hand, name, gap].join(' '))
         }
     } finally {
       close()

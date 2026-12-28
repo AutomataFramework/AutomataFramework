@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M4A.1q - External skinned clouds
+
+- Use `readSkinnedCloud` from `@automataframework/3d/scene` to map binary glTF splats to a rig. Open `/seams/?dust=1` to see the Three.js GLTFExporter fixture follow the wings.
+
+<!-- Public API: 44b0f2631fe99c368cae0e3c81baff34010949e7275410a2ad989bbcf4137277 -->
+
 ### M4A.0j - Filtered splat levels
 
 - Figures and clouds prepare two smaller levels for each region when they load. The renderer blends between levels over eight frames, or changes immediately with reduced motion. Existing splat files work without rebaking.

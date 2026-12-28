@@ -504,6 +504,7 @@
     "readModel",
     "readRig",
     "readSkin",
+    "readSkinnedCloud",
     "readSplats",
     "regionDepth",
     "registerFigure",

@@ -1,8 +1,8 @@
 import { modernLook } from '@automataframework/3d/modern'
 import { vintageLook } from '@automataframework/3d/vintage'
-import { startGame } from '@automataframework/shell'
+import { readAsset, startGame } from '@automataframework/shell'
 import { gameTick, motionLevel, wasPressed, defineGame } from '@automataframework/core'
-import { compose } from '@automataframework/3d/scene'
+import { compose, readSkinnedCloud } from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
 import { stagePlace3D, galleryTools } from '../../camera/src/stage.ts'
 
@@ -17,6 +17,10 @@ async function start() {
   const scale3D = { x: 1, y: 1, z: 1 }
   const rest = { parent: -1, bind, inverseBind: bind, position3D: origin, rotation3D: { ...origin, w: 1 }, scale3D }
   const joints = ['left', 'right', 'body'].map((name) => Object.assign({ name }, rest))
+  const dust = new URLSearchParams(location.search).has('dust')
+    ? readSkinnedCloud('dust.glb', new Uint8Array(await (await readAsset('dust.glb')).arrayBuffer()), { joints })
+    : undefined
+  if (dust && !dust.ok) throw Error(dust.problems[0]!.message)
   function butterfly(moon: boolean, layer = 0): studio.FigureMesh {
     const [positions, regions, bones]: [number[], number[], number[]] = [[], [], []]
     const [light, mid, dark] = moon ? ([4, 5, 6] as const) : ([1, 2, 3] as const)
@@ -78,7 +82,7 @@ async function start() {
   const tinted = [0xfff7cf, 0xbaff91, 0x31d49c, 0x138492, 0xffdf92, 0xff6e89, 0xc7499d, 0x282044, 0xfaffab]
   function beforeDraw3D({ figures }: studio.FrameDraws) {
     for (const { tag: owner, layer, layerMask, regions, setColours } of figures) {
-      if (owner !== tag || !regions) continue
+      if (owner !== tag || !regions || layer === 3) continue
       tag.mask = layerMask
       const previous = painted.get(layer)
       if (previous?.regions === regions && previous.tint === tag.tint) continue
@@ -114,7 +118,17 @@ async function start() {
           if (current.wings !== game.wings) {
             const part = butterfly(game.wings === 'moon')
             if (!current.wings)
-              studio.registerFigure(renderer, 'wings', [part, butterfly(false, 1), butterfly(false, 2)], { joints })
+              studio.registerFigure(
+                renderer,
+                'wings',
+                [
+                  part,
+                  butterfly(false, 1),
+                  butterfly(false, 2),
+                  ...(dust?.value.map((cloud) => ({ ...cloud, layer: 3 })) ?? []),
+                ],
+                { joints },
+              )
             else studio.updateFigure(renderer, 'wings', { positions: part.positions, regions: part.regions! })
             current.wings = game.wings
           }
@@ -127,7 +141,12 @@ async function start() {
             compose(position3D, { x: 0, z: 0, y: -side * Math.sin(angle), w: Math.cos(angle) })
           const matrices = [...wing(-1), ...wing(1), ...bind]
           tag.tint = game.tint
-          studio.drawFigure(renderer, 'wings', { matrices }, { owner: 7, layerMask: masks[game.marks], tag })
+          studio.drawFigure(
+            renderer,
+            'wings',
+            { matrices },
+            { owner: 7, layerMask: masks[game.marks] | (dust ? 8 : 0), tag },
+          )
         },
       ],
     },

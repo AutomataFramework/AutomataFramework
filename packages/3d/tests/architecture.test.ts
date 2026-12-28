@@ -61,6 +61,7 @@ const sceneParts = new Set([
   'geometry',
   'glb',
   'models',
+  'skinned-cloud',
   'blueprints',
   'materials',
   'appearance',

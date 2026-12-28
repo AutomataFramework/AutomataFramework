@@ -168,17 +168,17 @@ export function readPrimitives3D<Part>(
   file: string,
   bytes: Uint8Array,
   mode: number,
-  decode: (container: Container, primitive: Primitive, matrix: Matrix4) => Part | undefined,
+  decode: (container: Container, primitive: Primitive, matrix: Matrix4, skin?: number) => Part | undefined,
 ): Result<Container & { meshes: Part[] }> {
   try {
     const container = container3D(bytes)
     const { source } = container
     const meshes: Part[] = []
     const identity = compose(vector([0, 0, 0]))
-    function append(slot: number, matrix: Matrix4) {
+    function append(slot: number, matrix: Matrix4, skin?: number) {
       for (const primitive of required(source.meshes[slot]).primitives) {
         if (primitive.mode === mode) {
-          const part = decode(container, primitive, matrix)
+          const part = decode(container, primitive, matrix, skin)
           if (part) meshes.push(part)
         } else if (primitive.mode !== 0 && primitive.mode !== 4) throw new ModelError('needs triangle primitives')
       }
@@ -198,7 +198,7 @@ export function readPrimitives3D<Part>(
           )
       const world = multiply(parent, local)
       if (node.skin !== undefined) required(source.skins[node.skin])
-      if (node.mesh !== undefined) append(node.mesh, node.skin === undefined ? world : identity)
+      if (node.mesh !== undefined) append(node.mesh, node.skin === undefined ? world : identity, node.skin)
       for (const child of node.children) visit(child, world)
     }
     if (source.scenes.length || source.scene !== undefined) {

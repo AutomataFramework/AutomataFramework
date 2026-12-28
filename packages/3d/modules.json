@@ -57,6 +57,7 @@
   "cameras/drawing",
   "figure-draw/cloth",
   "figure-draw",
+  "skinned-cloud",
   "figure-draw/render",
   "material-draw",
   "render-graph/geometry",

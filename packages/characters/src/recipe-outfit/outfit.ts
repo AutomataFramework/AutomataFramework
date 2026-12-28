@@ -23,6 +23,9 @@ const panel = z
     on: field(
       z.enum([
         'torso',
+        'skirt',
+        'hat',
+        'band',
         'head',
         'arm-left',
         'arm-right',
@@ -58,7 +61,7 @@ const panel = z
     if (around[0] === around[1])
       context.addIssue({ code: 'custom', path: ['around'], message: 'Choose two different turns.' })
     let previous = -1
-    const trunk = on === 'torso' || on.startsWith('sling')
+    const trunk = on === 'torso' || on === 'band' || on.startsWith('sling')
     for (const [i, { at, drop = 0 }] of along.entries()) {
       // Two stations can share a landmark when the second drops less.
       const order = typeof at === 'number' ? at : landmark.options.indexOf(at) - drop
@@ -169,15 +172,18 @@ const garment = z
   .superRefine(({ panels, seams = [], trims = [], cut }, context) => {
     distinct(panels, context, ['panels'])
     for (const [index, { on, along }] of panels.entries()) {
-      const shaped = on.startsWith('sling') || along.some(({ at, drop, turn }) => at === 'crotch' || drop || turn)
+      const shaped =
+        ['skirt', 'hat', 'band'].includes(on) ||
+        on.startsWith('sling') ||
+        along.some(({ at, drop, turn }) => at === 'crotch' || drop || turn)
       if (cut === 'tailored' ? /^(head|hand)/.test(on) : shaped)
         context.addIssue({
           code: 'custom',
           path: ['panels', index, 'on'],
           message:
             cut === 'tailored'
-              ? 'Tailor the torso, arms, legs, feet or a sling.'
-              : 'Set cut to tailored for a sling, a crotch station, drop or turn.',
+              ? 'Tailor the torso, arms, legs, feet, skirts, hats, bands or a sling.'
+              : 'Set cut to tailored for a skirt, hat, band, sling, crotch station, drop or turn.',
         })
     }
     for (const [index, detail] of trims.entries()) {

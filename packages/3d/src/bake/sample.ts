@@ -199,7 +199,12 @@ export function* samples(
           ? normalize3D(visibility.samplePoint(mesh.normals, triangle.corners, shares))
           : { x: x!, y: y!, z: z! }
         const centre = visibility.samplePoint(mesh.positions, triangle.corners, shares)
-        if (hidden(centre, normal, region, triangle.coverage)) continue
+        // The writer assigns the dominant corner's region. A mixed wrist triangle
+        // can produce a hand sample, which needs contact coverage even at a cuff.
+        const dominant = shares.reduce((best, share, i) => (share > shares[best]! ? i : best), 0)
+        const sampled = mesh.regions![triangle.corners[dominant]!]!
+        const coverage = triangle.coverage === 'cuff' && sampled !== 0 ? 'contact' : triangle.coverage
+        if (hidden(centre, normal, region, coverage)) continue
       }
       remaining--
       yield { ...triangle, size, shares }

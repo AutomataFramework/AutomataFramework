@@ -36,6 +36,7 @@ export function sling3D(
     beneath: readonly Facet3D[]
   },
 ) {
+  const supports = figure.supports.filter(({ joints: [name] }) => /^(pelvis|spine)/.test(name))
   const top = { ...figure.axis, x: figure.axis.x + side * reach, y: figure.neck }
   const hip = { ...figure.axis, x: figure.axis.x - side * (figure.girth(low, 0.25) + ease(low)), y: low }
   const up = normalize3D(subtract3D(top, hip))
@@ -55,6 +56,7 @@ export function sling3D(
       else far = distance
     }
     // Ease along the skin's own normal, because the ray can leave it at a shallow angle.
+    for (const support of supports) near = Math.max(near, support.cast(center, ray))
     const skin = add3D(center, scale3D(ray, near))
     const slant = dot(ray, figure.facing(skin.y, figure.heading(skin).turn))
     return add3D(center, scale3D(ray, near + ease(skin.y) / Math.max(0.4, slant)))

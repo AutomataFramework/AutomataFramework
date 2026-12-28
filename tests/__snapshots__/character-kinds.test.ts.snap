@@ -719,6 +719,9 @@ exports[`outfit3D editor schema 1`] = `
                 "on": {
                   "enum": [
                     "torso",
+                    "skirt",
+                    "hat",
+                    "band",
                     "head",
                     "arm-left",
                     "arm-right",

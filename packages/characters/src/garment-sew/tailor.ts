@@ -1,3 +1,5 @@
+import { bootRise } from '../garment-drape/layers.ts'
+import { ring } from '../garment-support/skirt.ts'
 import { add3D, clamp, sine, subtract3D, length3D, type Vector3D } from '@automataframework/core'
 import { landmarks3D, type fitGarment } from '../garment-cut/garment-fit.ts'
 import { garmentPanels3D } from '../garment-cut/panels.ts'
@@ -16,9 +18,6 @@ type Drape = { sample: (u: number, v: number) => Sample; crease?: Crease3D }
 /** Where a sleeve joins the trunk, in metres from the shoulder joint along the arm. */
 const armscye = -0.026
 
-/** Height of a boot's shaft above the ankle joint. A negative `drop` on its first station raises it. */
-export const bootRise = ({ along: [top] }: Panel3D) => 0.075 - (top!.drop ?? 0)
-
 /** Resolve a panel into a function from its square to the body, in the same frame as its joint weights. A strap clears the cloth `beneath` it. */
 function drapePanel3D(
   fitting: Fitting3D,
@@ -36,6 +35,8 @@ function drapePanel3D(
   const knee = joint('calf_l').y
   const level = (at: string | number) => {
     if (typeof at === 'string') return at === 'crotch' ? figure.crotch - 0.004 : joint(at).y
+    if (part === 'skirt') return joint('pelvis').y + at * (figure.ankle - joint('pelvis').y)
+    if (part === 'hat') return at
     if (part === 'arm') return at * (tube.end - tube.start)
     return figure.crotch - 0.004 + at * (figure.ankle - figure.crotch)
   }
@@ -79,7 +80,7 @@ function drapePanel3D(
   }
   if (part === 'foot') {
     const { ease } = panel.along[0]!
-    const boot = fitting.last(hang, side, ease, bootRise(panel))
+    const boot = fitting.last(hang, side, ease, bootRise(panel), panel.along.at(-1)!.ease)
     const place = (u: number, v: number): Sample => {
       const point = boot.place(v, panel.around[0] + (panel.around[1] - panel.around[0]) * u)
       return { point, place: { region: 'foot', side, along: boot.local(point).a }, ease }
@@ -91,13 +92,28 @@ function drapePanel3D(
     const { ease, from, to } = station(at)
     return { at, ease, turn: from + (to - from) * u }
   }
+  if (part === 'skirt' || part === 'hat') {
+    const head = part === 'hat'
+    const support = head ? figure.supports.find(({ joints }) => joints[0] === 'head')! : fitting.skirt()
+    const pivot = joint(head ? 'head' : 'pelvis')
+    const top = head ? support.points.reduce((most, point) => Math.max(most, point.y), pivot.y) : pivot.y
+    return {
+      sample(u, v) {
+        const { at, ease, turn } = spot(u, v)
+        const center = { ...pivot, y: head ? pivot.y + (top - pivot.y) * at : at }
+        const point = ring(support, center, turn, ease)
+        if (head && at === 1) return { point: { ...center, y: top + ease }, place: { region: 'head', side: 0 }, ease }
+        return { point, place: { region: head ? 'head' : 'leg', side: point.x > pivot.x ? 1 : -1 }, ease }
+      },
+    }
+  }
   function fold(at: number, turn: number) {
     if (part === 'arm') return crease(at, turn, at - socket - elbow, last - at) * smooth((at - socket - 0.05) / 0.06)
     return crease(at, turn, at - knee - 0.02, at - last) * smooth((first - at - 0.1) / 0.1)
   }
   function sample(u: number, v: number): Sample {
     const { at, ease, turn } = spot(u, v)
-    if (part === 'torso')
+    if (part === 'torso' || part === 'band')
       return {
         point: armhole(figure.torso(at, turn, ease), ease),
         place: { region: 'torso', side: 0 },
@@ -128,12 +144,13 @@ function drapePanel3D(
   }
   return {
     sample,
-    ...(part !== 'torso' && {
-      crease: (u: number, v: number) => {
-        const { at, turn } = spot(u, v)
-        return fold(at, turn)
-      },
-    }),
+    ...(part !== 'torso' &&
+      part !== 'band' && {
+        crease: (u: number, v: number) => {
+          const { at, turn } = spot(u, v)
+          return fold(at, turn)
+        },
+      }),
   }
   /** Tuck cloth of the trunk into the sleeve wherever the two run side by side past the armhole. */
   function armhole(point: Vector3D, ease: number) {

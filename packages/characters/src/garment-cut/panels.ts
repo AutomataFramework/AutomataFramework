@@ -15,7 +15,7 @@ export function garmentPanels3D(panels: Panel3D[]) {
     edges.set(id + '.v0', row(0))
     edges.set(id + '.v1', row(nv - 1))
     pins.push(...row(0))
-    const ascending = on === 'torso' || on === 'head'
+    const ascending = ['torso', 'head', 'hat', 'band'].includes(on)
     const forward = around[1] > around[0] === ascending
     for (let v = 0; v < nv; v++)
       for (let u = 0; u < nu; u++) {

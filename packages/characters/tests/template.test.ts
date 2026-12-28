@@ -75,7 +75,7 @@ const templates = [
   { id: custom.id, template: custom, bytes: customBody },
 ]
 for (const base of templates)
-  for (const name of ['four-layers', 'cape', 'hood']) {
+  for (const name of ['four-layers', 'cape', 'hood', 'separates']) {
     test(
       name + ' reports every exposed layer on ' + base.id,
       async () => {

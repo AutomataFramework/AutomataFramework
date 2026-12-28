@@ -1,3 +1,4 @@
+import { skirtSupport } from '../garment-support/skirt.ts'
 import { clearance } from '../garment-support/clearance.ts'
 import { bodySupports } from '../garment-support/support.ts'
 import type { BodyMesh } from '../garment-cut/garment-fit.ts'
@@ -25,9 +26,13 @@ export function fitting3D(body: BodyMesh) {
     limbs ??= { arm: form.arm, leg: form.leg }
     return { ...form, ...limbs }
   })
+  const skirt = keep(() => {
+    const form = figure()
+    return skirtSupport(supports(), form.joint('pelvis'), form.ankle)
+  })
   const weigh = keep(() => clothWeights3D(body))
-  const last = keep((hang: number | undefined, side: number, ease: number, rise: number) =>
-    last3D(body, figure(hang), side > 0 ? 1 : -1, ease, rise),
+  const last = keep((hang: number | undefined, side: number, shaftEase: number, rise: number, ease = shaftEase) =>
+    last3D(body, figure(hang), side > 0 ? 1 : -1, ease, rise, shaftEase),
   )
-  return { body, figure, weigh, last, settle }
+  return { body, figure, weigh, last, settle, skirt }
 }

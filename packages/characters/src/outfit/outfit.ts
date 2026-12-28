@@ -36,6 +36,7 @@ export function fitOutfit3D(fitting: Fitting3D, outfit: Garment3D[]) {
             fitting.figure(garment.hang),
             garment,
             fitted.filter((item, i) => item.worn && ranks[i]! < rank),
+            outfit.filter((item, i) => item.worn && ranks[i]! > rank),
           )
         : garment
     fitted[index] = pattern

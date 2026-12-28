@@ -13,7 +13,8 @@ import { trims3D } from '../garment-detail/trims.ts'
 import { bootTrims3D, counter3D } from '../footwear/boot.ts'
 import type { Facet3D } from '../garment-sew/cast.ts'
 import type { Fitting3D } from '../garment-drape/fitting.ts'
-import { bootRise, tailorGarment3D } from '../garment-sew/tailor.ts'
+import { bootRise } from '../garment-drape/layers.ts'
+import { tailorGarment3D } from '../garment-sew/tailor.ts'
 import type { Crease3D } from '../garment-detail/crease.ts'
 import { stitchGarment } from '../garment-cut/seams.ts'
 import { drapeGarment } from '../garment-drape/drape.ts'
@@ -39,7 +40,7 @@ export function finishGarment3D(
   const draped = tailored
     ? { ...stitched, normals: smoothNormals3D(stitched.positions, stitched.indices) }
     : drapeGarment(body, stitched)
-  if (!tailored) {
+  if (!tailored || panels.some(({ on }) => ['skirt', 'hat', 'band'].includes(on))) {
     fitting.settle()(draped)
     draped.normals = smoothNormals3D(draped.positions, draped.indices)
   }
@@ -112,7 +113,10 @@ export function finishGarment3D(
   const boot = (id: string) => {
     const panel = panels.find((item) => item.id === id)!
     const side = panel.on.endsWith('-right') ? -1 : 1
-    return { side, last: fitting.last(garment.hang, side, panel.along[0]!.ease, bootRise(panel)) }
+    return {
+      side,
+      last: fitting.last(garment.hang, side, panel.along[0]!.ease, bootRise(panel), panel.along.at(-1)!.ease),
+    }
   }
   const pieces = [
     ...trims3D(garment, read),

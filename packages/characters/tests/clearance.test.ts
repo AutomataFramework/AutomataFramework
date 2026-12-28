@@ -79,18 +79,22 @@ test('tailoring a point keeps ease above the nearest supporting plane and preser
   assert.equal(points[1], 0.875)
 })
 for (const base of forms)
-  test('the default, four layers, cape and hood clear every check pose on ' + base.id, { timeout: 60000 }, () => {
-    const recipe = defaultAppearance(base.template)
-    const body = prepare(base, recipe.body)
-    for (const name of ['four-layers', 'cape', 'hood']) {
-      const path = new URL('fixtures/outfits/' + name + '.json', import.meta.url)
-      recipe.outfit.push(...JSON.parse(readFileSync(path, 'utf8')).garments)
-    }
-    const mesh = buildOutfit(body, recipe.outfit)
-    const checks = checkPoses(body.rig)
-    for (const [index, transforms] of poseMatrices(body, checks).entries()) {
-      const rays = [0, 1.5, -1.5].map((slope) => intersections(body, transforms, slope))
-      for (const { x, y, z } of skin(mesh, transforms))
-        assert.ok(rays.reduce((votes, ray) => votes + ray(x, y, z), 0) <= 3, checks[index]!.name)
-    }
-  })
+  test(
+    'the default, four layers, cape, hood, skirt, hat and band clear every check pose on ' + base.id,
+    { timeout: 60000 },
+    () => {
+      const recipe = defaultAppearance(base.template)
+      const body = prepare(base, recipe.body)
+      for (const name of ['four-layers', 'cape', 'hood', 'separates']) {
+        const path = new URL('fixtures/outfits/' + name + '.json', import.meta.url)
+        recipe.outfit.push(...JSON.parse(readFileSync(path, 'utf8')).garments)
+      }
+      const mesh = buildOutfit(body, recipe.outfit)
+      const checks = checkPoses(body.rig)
+      for (const [index, transforms] of poseMatrices(body, checks).entries()) {
+        const rays = [0, 1.5, -1.5].map((slope) => intersections(body, transforms, slope))
+        for (const { x, y, z } of skin(mesh, transforms))
+          assert.ok(rays.reduce((votes, ray) => votes + ray(x, y, z), 0) <= 3, checks[index]!.name)
+      }
+    },
+  )

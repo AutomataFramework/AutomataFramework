@@ -27,7 +27,14 @@ export type Last3D = ReturnType<typeof last3D>
  * Shape a closed boot around a bare foot. The last joins a rounded toe box and heel to a shaft with a soft instep, then
  * grows until every foot vertex sits inside it.
  */
-export function last3D(body: BodyMesh, figure: Mannequin3D, side: 1 | -1, ease: number, rise: number) {
+export function last3D(
+  body: BodyMesh,
+  figure: Mannequin3D,
+  side: 1 | -1,
+  ease: number,
+  rise: number,
+  shaftEase = ease,
+) {
   const joint = landmarks3D(body)
   const bone = (name: string) => joint(name + (side > 0 ? '_l' : '_r'))
   const ankle = bone('foot'),
@@ -48,6 +55,9 @@ export function last3D(body: BodyMesh, figure: Mannequin3D, side: 1 | -1, ease: 
     const point = point3D(body.positions, i)
     if (point.y < top && (point.x - joint('pelvis').x) * side > 0) foot.push(local(point))
   }
+  const supports = figure.supports.filter(
+    ({ joints: [name] }) => /^(foot|ball)_/.test(name) && name.endsWith(side > 0 ? '_l' : '_r'),
+  )
   const low = foot.filter(({ y }) => y < ankle.y * 0.62)
   const heel = Math.min(...low.map(({ a }) => a)) - 0.008,
     toe = Math.max(...low.map(({ a }) => a)) + 0.014
@@ -107,7 +117,13 @@ export function last3D(body: BodyMesh, figure: Mannequin3D, side: 1 | -1, ease: 
     return leg * (1 - h) + vamp * h - blend * h * (1 - h)
   }
   const grow = foot.filter(({ y }) => y > soleTop - 0.004).reduce((most, point) => Math.max(most, raw(point)), 0)
-  const field = (point: ReturnType<typeof local>) => raw(point) - Math.min(grow, 0.012) - ease
+  const field = (point: ReturnType<typeof local>) =>
+    raw(point) -
+    Math.min(grow, 0.012) -
+    ease -
+    (shaftEase - ease) * smooth((point.y - ankle.y) / Math.max(0.0001, top - ankle.y))
+  const reach = (center: Vector3D, ray: Vector3D) =>
+    supports.reduce((distance, support) => Math.max(distance, support.cast(center, ray)), 0)
   function cast(center: Vector3D, ray: Vector3D) {
     let near = 0,
       far = 0.26
@@ -116,7 +132,7 @@ export function last3D(body: BodyMesh, figure: Mannequin3D, side: 1 | -1, ease: 
       if (field(local(add3D(center, scale3D(ray, distance)))) < 0) near = distance
       else far = distance
     }
-    const point = add3D(center, scale3D(ray, near))
+    const point = add3D(center, scale3D(ray, near + clamp(reach(center, ray) + ease - near, 0, 0.002)))
     // Stand the upper on the sole instead of the ground.
     const base = soleTop - 0.005
     return point.y < base && ray.y < 0 ? add3D(center, scale3D(ray, (base - center.y) / ray.y)) : point
@@ -140,11 +156,11 @@ export function last3D(body: BodyMesh, figure: Mannequin3D, side: 1 | -1, ease: 
     const cap = clamp((v - 0.8) / 0.2)
     const level = v < shaft3D ? top + ((bendAt - top) * v) / shaft3D : bendAt
     const spine = shin(level)
-    const reach = toe - 0.045
+    const toeStart = toe - 0.045
     const bend = quarter / (Math.PI / 2)
     const deep = (hinge - spine.a) * (1 - bend) + (bendAt - tread) * bend
-    const middle = spine.b + (print(reach).middle - spine.b) * smooth(travel)
-    const pivot = world(hinge + (reach - hinge) * travel, middle, level)
+    const middle = spine.b + (print(toeStart).middle - spine.b) * smooth(travel)
+    const pivot = world(hinge + (toeStart - hinge) * travel, middle, level)
     const center = add3D(subtract3D(pivot, scale3D(facing, deep)), { x: 0, y: -0.016 * smooth(cap), z: 0 })
     const radial = add3D(scale3D(facing, cosine(angle)), scale3D(across, sine(angle)))
     return cast(center, normalize3D(add3D(scale3D(radial, 1 - cap), scale3D(forward, cap))))
@@ -161,6 +177,7 @@ export function last3D(body: BodyMesh, figure: Mannequin3D, side: 1 | -1, ease: 
   }
   return {
     place,
+    reach,
     outline,
     local,
     ankle,

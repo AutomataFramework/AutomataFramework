@@ -9,6 +9,7 @@ import { journeys, publicApi } from './characterization/inventory.ts'
 const changedProgram = (line: string) => {
   const name = line.split(' | ')[1] ?? ''
   return (
+    (name === 'vintage screen' && line.includes(' | LINE_DISTANCE | ')) ||
     name.endsWith(' splat') ||
     ['retro finish', 'modern ambient occlusion', 'modern blur'].includes(name) ||
     (name === 'modern colour copy' && line.includes(' | OCCLUSION | ')) ||

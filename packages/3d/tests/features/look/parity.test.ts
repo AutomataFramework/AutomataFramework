@@ -82,6 +82,7 @@ test('A-23 gets the old pipeline numbers at every level of every look file', () 
         exposure: old.exposure === 'histogram' ? 'bloom-histogram' : old.exposure,
         resolutionScale: 'dynamic',
         minimumScale: old.minimumScale,
+        lineScale: 1,
       })
       verifyGraph(passes, level, id === 'vintage' ? 1 : old.bloom)
       expect(passes).not.toHaveProperty('pixelRatio')

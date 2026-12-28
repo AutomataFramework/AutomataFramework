@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { openRenderPage, renderLaunchOptions } from '../../../../core/tests/lib/render-page.ts'
 import { mixes, type Mix } from './mixes.ts'
 import { motions, type Motion } from './motion.ts'
-import { minAlpha, reviewPng } from './png.ts'
+import { minAlpha, motionTileHashes, reviewPng } from './png.ts'
 import type * as Checks from './page.ts'
 
 test.use({
@@ -45,6 +45,13 @@ async function record(page: Page, requests: (Mix | Motion)[]) {
       pixels.some((value, offset) => value !== pixels[offset % 4]),
       name,
     ).toBe(true)
+    if ('name' in request) {
+      expect([frame.width, frame.height], name).toEqual([1920, 900])
+      const tiles = motionTileHashes(pixels)
+      // Settled poses may match their moving counterparts, but each camera path must advance.
+      expect(new Set(tiles.slice(0, 24)).size, name).toBe(24)
+      expect(new Set(tiles.slice(24)).size, name).toBe(6)
+    }
     const presented = createHash('sha256').update(pixels).digest('hex')
     const evidence = { unit: 'M4A.0q2', status: 'provisional', request, ...frame, presented }
     writeFileSync(join(directory, name + '.png'), reviewPng(frame.width, frame.height, pixels))

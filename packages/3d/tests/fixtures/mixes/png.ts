@@ -1,9 +1,24 @@
+import { createHash } from 'node:crypto'
 import { crc32, deflateSync } from 'node:zlib'
 
 export function minAlpha(pixels: Uint8Array) {
   let minimum = 255
   for (let offset = 3; offset < pixels.length; offset += 4) minimum = Math.min(minimum, pixels[offset]!)
   return minimum
+}
+
+export function motionTileHashes(pixels: Buffer) {
+  const rowBytes = 320 * 4
+  const stride = 6 * rowBytes
+  return Array.from({ length: 30 }, (_, tile) => {
+    const hash = createHash('sha256')
+    const start = Math.floor(tile / 6) * 180 * stride + (tile % 6) * rowBytes
+    for (let row = 0; row < 180; row++) {
+      const offset = start + row * stride
+      hash.update(pixels.subarray(offset, offset + rowBytes))
+    }
+    return hash.digest('hex')
+  })
 }
 
 function chunk(name: string, bytes: Buffer) {

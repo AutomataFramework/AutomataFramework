@@ -99,6 +99,9 @@ export async function capture(request: Mix | Motion) {
     const context = sheet.getContext('2d')!
     const steps = still ? [{ pose: station(2), frames: 12, tile: 0 }] : motionFrames(request, backend === 'webgl2')
     for (const { pose, frames, tile } of steps) {
+      // WebKit reuses the first WebGPU canvas snapshot until the next presentation.
+      // oxlint-disable-next-line no-await-in-loop -- draw and copy each pose in its own animation frame
+      if (!still) await new Promise(requestAnimationFrame)
       shot = pose
       draw(frames)
       if (tile !== undefined)

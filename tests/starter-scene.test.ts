@@ -34,7 +34,7 @@ import {
 } from '@automataframework/core'
 import { lightModule2D } from '@automataframework/2d/light'
 import { render } from '@automataframework/3d'
-import { giveFigures, loadFigures } from '@automataframework/3d/scene'
+import { clips, giveFigures, loadFigures } from '@automataframework/3d/scene'
 
 // A starter's own tsconfig.json hides the repo's paths to the packages, so a copy without it is what plays here.
 const cache = join(import.meta.dir, '../node_modules/.cache')
@@ -165,6 +165,24 @@ async function openDeep(host: SimulationHost) {
   const game = gameFromPlan(deep, plan)
   return { game, text, state: newState(game, { players: 1, seed: 1 }, host) }
 }
+
+test('the 3D starter blends by distance travelled and returns to rest at a wall', async () => {
+  using host = createSimulationHost()
+  const { game, state } = await openDeep(host)
+  const actor = host.world.queryFirst(clips)!
+  function moveRight(amount: number) {
+    step(game, state, [{ down: [], sticks: { move: [amount, 0] } }])
+    return actor.get(clips)!.layers[0]?.samples?.map((sample) => sample.weight)
+  }
+  expect(moveRight(0.5)).toEqual([1, 0])
+  const blend = moveRight(0.8)!
+  expect(blend[0]).toBeGreaterThan(0)
+  expect(blend[1]).toBeGreaterThan(0)
+  expect(moveRight(1)![1]).toBeCloseTo(1)
+  for (let tick = 0; tick < 70; tick++) moveRight(1)
+  expect(simulationOf(host)!.shared(deepYard).get().player.position3D.x).toBe(4)
+  expect(actor.get(clips)!.layers).toEqual([])
+})
 
 test("a saved edit of the 3D starter's scene file moves the live coin, as the shell hands it over", async () => {
   using host = createSimulationHost()

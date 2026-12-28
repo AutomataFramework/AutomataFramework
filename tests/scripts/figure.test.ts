@@ -18,6 +18,7 @@ import {
 } from '../../scripts/preview.ts'
 
 function checkModels(folder: string, expected: number) {
+  let motions = 0
   let models = 0
   for (const entry of readdirSync(folder, { recursive: true, withFileTypes: true })) {
     const parent = entry.parentPath.replaceAll('\\', '/')
@@ -62,10 +63,18 @@ function checkModels(folder: string, expected: number) {
         }
         continue
       }
+      if (parent.includes('/figure/clips/')) {
+        expect(model.asset.extras.automataClip.licence).toBe('CC-BY-4.0')
+        expect(model.animations[0].name + '.glb').toBe(entry.name)
+        expect(model.nodes.length).toBeGreaterThanOrEqual(63)
+        motions++
+        continue
+      }
       expect(model.skins[0].joints.length).toBeGreaterThanOrEqual(63)
       models++
     }
   }
+  expect(motions).toBe(expected === 8 ? 14 : 0)
   expect(models).toBe(expected)
 }
 
@@ -90,7 +99,7 @@ for (const [name, build] of Object.entries(builds))
       const root = mkdtempSync(join(tmpdir(), 'figure-'))
       try {
         await build(join(root, name))
-        if (name === 'figure') checkModels(join(import.meta.dirname, '../../packages/examples-3d'), 4)
+        if (name === 'figure') checkModels(join(import.meta.dirname, '../../packages/examples-3d'), 6)
         checkModels(root, name === 'physics' ? 0 : name === 'figure' ? 8 : 4)
       } finally {
         rmSync(root, { recursive: true, force: true })

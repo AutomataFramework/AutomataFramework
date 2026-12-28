@@ -1,4 +1,3 @@
-import { gameTick } from '@automataframework/core'
 import type { Simulation } from '@automataframework/core'
 import {
   cameras3D,
@@ -7,11 +6,15 @@ import {
   pose,
   readLook,
   stepFigures,
-  strideLayer,
+  clips,
+  playAnimation3D,
+  setAnimation3D,
   updateShoulderCamera,
 } from '@automataframework/3d/scene'
 import {
   angleOf,
+  animationPlayback,
+  gameTick,
   cosine,
   distance3D,
   scale3D,
@@ -27,18 +30,24 @@ import { previous, yard } from './things.ts'
 export const cameraSettings = cameras3D({ shoulder: { boxAcross: 0.15, boxAlong: 0.15, leadSeconds: 0.05 } })
 export const camera = sharedAtom('camera', createShoulderCamera(cameraSettings))
 
-/** Stands the figure where the player is, and swings its legs by how far the player walked. */
+/** Blend the walk and run by the player's actual speed, including when a wall stops them. */
 export function moveFigure(simulation: Simulation) {
   const { player } = simulation.shared(yard).get()
   const step = distance3D(player.position3D, simulation.shared(previous).get())
-  const walked = player.walked + step
-  if (step) simulation.shared(yard).setKey('player.walked', walked)
+  const actor = simulation.entities.queryFirst(pose)!
+  if (step) {
+    if (!actor.has(animationPlayback)) playAnimation3D(simulation, actor, 'stride')
+    setAnimation3D(simulation, actor, 'speed', (1.7 * step) / player.speed)
+  } else if (actor.has(animationPlayback)) {
+    actor.remove(animationPlayback)
+    actor.get(clips)!.layers.length = 0
+  }
   const halfTurn = angleOf(player.facing3D.x, player.facing3D.z) / 2
-  placeFigure(simulation.entities.queryFirst(pose)!, {
+  placeFigure(actor, {
     position3D: { ...player.position3D },
     rotation3D: { x: 0, y: sine(halfTurn), z: 0, w: cosine(halfTurn) },
   })
-  stepFigures(simulation.entities, () => (step ? [strideLayer(walked)] : []))
+  stepFigures(simulation.entities)
 }
 
 /** Runs after moveFigure, which still needs the place of the last tick. */

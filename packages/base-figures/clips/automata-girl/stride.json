@@ -1,0 +1,21 @@
+{
+  "format": 2,
+  "id": "automata-girl",
+  "uid": "uid://1l02kluhh9pmu",
+  "kind": "figure3D",
+  "model": "automata-girl-body",
+  "clips": [
+    {
+      "id": "walk",
+      "name": "walk",
+      "clip": "walk",
+      "model": "walk-motion"
+    },
+    {
+      "id": "run",
+      "name": "run",
+      "clip": "run",
+      "model": "run-motion"
+    }
+  ]
+}

@@ -34,9 +34,8 @@ type Browser = typeof globalThis & {
 }
 
 test.use({
-  browserName: 'chromium',
   hasTouch: true,
-  launchOptions: chromium3DLaunchOptions(),
+  launchOptions: async ({ browserName }, use) => use(browserName === 'chromium' ? chromium3DLaunchOptions() : {}),
 })
 let folder: string
 const legacy = new Map<string, Buffer>()
@@ -76,7 +75,7 @@ test.beforeEach(async ({ page }) => {
 const control = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true })
 async function start(page: Page, query = '', settings = false) {
   await page.goto('http://localhost/figure/' + query, { timeout: 120000 })
-  const enter = (name: string | RegExp) => (query ? control(page, name).press('Enter') : control(page, name).tap())
+  const enter = (name: string | RegExp) => control(page, name).tap()
   await enter(/^(Tap|Click) to try$/)
   if (settings) {
     await control(page, 'Settings').tap()
@@ -141,16 +140,19 @@ for (const backend of ['webgl2', 'webgpu'])
       expect(await page.evaluate(() => (globalThis as Browser)['__automata3D'].stage.rendererName3D())).toBe(backend)
       await chip('Surface: ' + name)
     }
-    await open('?look=vintage', 'Mesh')
+    await open('?look=vintage&surface=mesh', 'Mesh')
     const vintageGrid = await page.evaluate(async () => {
       const { width, height } = await (globalThis as Browser)['__automata3D'].stage.readTargets3D()
       return Math.min(width, height)
     })
     expect(vintageGrid).toBe(360)
-    await open('?surface=splat', 'Splat')
+    await open('?surface=splat', 'Splats')
     await open('?surface=compare', 'Compare')
     await chip('View: Mesh | Splat')
-    await open('', 'Mesh')
+    await open('', 'Splats')
+    await chip('Pair: Dressed')
+    await checkPlacement(page)
+    await open('?pair=bare&surface=mesh', 'Mesh')
     await chip('View: Front')
     await chip('Pair: Bare')
     await checkPlacement(page)
@@ -163,7 +165,7 @@ for (const backend of ['webgl2', 'webgpu'])
     const view = page.getByRole('group', { name: 'View: Front' })
     const before = await view.boundingBox()
     await control(page, 'Pair').tap()
-    await chip('Pair: Authored')
+    await chip('Pair: Dressed')
     expect(await view.boundingBox()).toEqual(before)
     await checkPlacement(page)
     expect(await page.evaluate(() => (globalThis as Browser)['__automata'].state().game)).toEqual({
@@ -193,7 +195,7 @@ for (const backend of ['webgl2', 'webgpu'])
     const canvas = page.locator('canvas').first()
     await canvas.tap()
     await control(page, 'Surface').tap()
-    await chip('Surface: Splat')
+    await chip('Surface: Splats')
     // The key and touch button share one action. Read the release before pressing it again.
     const pressed = await page.evaluate(() => (globalThis as Browser)['__automata'].state().tick)
     await page.waitForFunction((tick) => (globalThis as Browser)['__automata'].state().tick > tick, pressed)
@@ -210,11 +212,11 @@ for (const backend of ['webgl2', 'webgpu'])
         ;(globalThis as Browser).button = value
       }, index)
     await pad(2)
-    await chip('Pair: Authored')
+    await chip('Pair: Dressed')
     await pad(3)
     await chip('View: Face & hands')
     await pad(0)
-    await chip('Surface: Splat')
+    await chip('Surface: Splats')
     await pad(-1)
     const original = page.viewportSize()!
     await page.setViewportSize({ width: 360, height: 640 })
@@ -225,7 +227,7 @@ for (const backend of ['webgl2', 'webgpu'])
     await page.setViewportSize({ width: 640, height: 360 })
     await canvas.tap()
     await expect(control(page, 'Style')).toBeVisible()
-    await chip('Pair: Authored')
+    await chip('Pair: Dressed')
     await chip('Surface: Compare')
     await expect
       .poll(() =>
@@ -341,10 +343,12 @@ for (const backend of ['webgl2', 'webgpu']) {
     test.setTimeout(240000)
     await limitExtensions(page)
     await page.addInitScript((renderer) => {
+      // Auto counts slow readbacks as slow play while the test controls the shell clock.
+      localStorage.setItem('automata:figure:settings', JSON.stringify({ graphics: 'medium' }))
       if (renderer === 'webgl2') Object.defineProperty(navigator, 'gpu', { value: undefined })
     }, backend)
     async function prepare() {
-      await start(page)
+      await start(page, '?pair=bare&surface=mesh')
       // Queue the shell's next frame after layout settles, then tick at 60 Hz.
       await page.evaluate(
         () =>
@@ -573,10 +577,11 @@ test('RST-43 both coats hide inner splats in rear and three-quarter jumps', asyn
   await start(page)
   const result = await page.evaluate(
     async (poses) => {
-      const { stage, redraw, select, inspect, pose3D: pose } = (globalThis as Browser)['__automata3D']
+      const { stage, redraw, select, inspect, modern, pose3D: pose } = (globalThis as Browser)['__automata3D']
       inspect.stations('watchman')
       stage.fit(1200, 884)
       stage.look('modern')
+      await modern.update({ cloth: () => undefined })
       const draw = stage.draw
       let angle = 0
       stage.draw = (game, state) => {

@@ -126,7 +126,7 @@ async function render(
   const mesh = new Mesh(geometry, program.material)
   mesh.frustumCulled = false
   setOwner(mesh, 513)
-  const inputs: Record<string, InputValue> = { ...resources, lights: lamps(limit), draw }
+  const inputs: Record<string, InputValue> = { ...resources, lights: lamps(limit), draw, splatTransition: [1, 0, 1, 0] }
   if (vintage) {
     inputs.draw = draw.subarray(0, 96)
     inputs.lights = new Float32Array(vintageLightLength * 4)

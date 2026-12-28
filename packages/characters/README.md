@@ -227,7 +227,7 @@ On success, `result.value.bytes` holds the mesh. Pass those bytes or `result.val
 covers the validated recipe with defaults applied. The game check rebuilds the mesh in memory
 to catch changes to its inputs or output.
 
-In the [figure example](../examples-3d/figure/), switch between Bare and Authored with B or
+In the [figure example](../examples-3d/figure/), switch between Dressed and Bare with B or
 gamepad button 2. Use V to change surfaces and Space to cycle views. A format 2 bake stores the source
 triangle, barycentric weights and four particle influences for each splat. Figures without a binding
 still bake as format 1. Older bakes draw in the fitted pose. Run `automata bake` to add motion.

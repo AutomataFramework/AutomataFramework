@@ -1,6 +1,6 @@
 import { surfaceWeather } from '../../../src/look/weather/uniforms.ts'
 import { vintageLightLength, vintageLightRows } from '../../../src/shaders/vintage/light/layout.ts'
-import { Fn, screenCoordinate, float, uint, vec2, vec3, vec4 } from 'three/tsl'
+import { Fn, screenCoordinate, float, vec2, vec3, vec4 } from 'three/tsl'
 import { drawGraphScreen } from '../render-graph/reference.ts'
 import { renderView3D } from '../../../src/render-graph/execution/graph.ts'
 import { frame } from '../render-graph/frame.ts'
@@ -21,7 +21,7 @@ import { width, height, pixels, sky, horizon, modes } from './vintage-screen.ts'
 import { drawScreen, evaluate, withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
 import { clothOffset } from '../../../src/shaders/shared/cloth.ts'
 import { splatEllipse } from '../../../src/shaders/splat/splat.ts'
-import { filteredCoverage, filteredRadius, keepSplat } from '../../../src/shaders/splat/footprint.ts'
+import { filteredCoverage, filteredRadius } from '../../../src/shaders/splat/footprint.ts'
 import { barkGrain, figureAmbient } from '../../../src/shaders/vintage/figures/figure.ts'
 import { blocked, sheltered } from '../../../src/shaders/vintage/light/environment.ts'
 import {
@@ -119,7 +119,7 @@ export const figures = (api: Api) =>
           radius,
           ...channels(ellipse.xyz),
           filteredCoverage(eye.xy, seed.x),
-          keepSplat(uint(seed.w.mul(100)), seed.y).select(1, 0),
+          ellipse.w,
         ]
       },
       { probes },

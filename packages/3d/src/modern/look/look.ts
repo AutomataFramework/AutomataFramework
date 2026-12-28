@@ -1,4 +1,5 @@
 import { stockSceneFiles } from '../../look/stock.ts'
+import { defaultSplatLod } from '../../figure-draw/render/shared.ts'
 import { lampFrame } from '../../light/lamps.ts'
 import { filmFromLook } from '../post/grade.ts'
 import type { PlaceLamp3D, LookState } from '../../look-definition/definition.ts'
@@ -26,7 +27,7 @@ export function modernState3D(initial: ModernLookOptions & { film?: ModernSettin
   frameTime: ReturnType<typeof resolutionFeedback>['frameTime']
 } {
   const options: ModernLookOptions = {}
-  const settings: ModernSettings = { splatLod: { nearPixels: 120, farPixels: 28, farStride: 5, nearScale: 1.16 } }
+  const settings: ModernSettings = { splatLod: { ...defaultSplatLod } }
   const selection = lampFrame('physical')
   let stageShadows = 0
   let lamps: ModernSettings['points']
@@ -116,6 +117,7 @@ export function modernState3D(initial: ModernLookOptions & { film?: ModernSettin
       assets = undefined
       assetOwner = undefined
     },
+    splatLod: () => settings.splatLod,
     frameTime,
     revision: () => version,
     activeQuality: () => active,

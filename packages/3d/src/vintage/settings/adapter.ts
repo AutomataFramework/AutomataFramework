@@ -64,6 +64,7 @@ export function adapter3D(initial: Options) {
   return {
     settings,
     current: () => current,
+    splatLod: () => settings.splatLod,
     lampFrame: frame,
     prepareLights(place: PlaceLamp3D) {
       if (options.pointLights) settings.pointLights = lamps = options.pointLights.map(place)

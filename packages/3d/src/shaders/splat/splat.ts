@@ -1,6 +1,5 @@
 import {
   attribute,
-  instanceIndex,
   varying,
   varyingProperty,
   vec4,
@@ -18,9 +17,8 @@ import {
 } from 'three/tsl'
 import { WebGLCoordinateSystem, type Node, type NodeBuilder } from 'three/webgpu'
 import type { Pair, Row, Rows, Scalar, Triple } from '../shared/records.ts'
-import { figureRows } from '../shared/layout.ts'
 import { splatSettings } from '../shared/slots.ts'
-import { filteredRadius, keepSplat } from './footprint.ts'
+import { filteredRadius } from './footprint.ts'
 import { splatClamp, splatExtent, splatFootprintCap, splatNearCull, splatReach } from './constants.ts'
 export const splatDepthRadius = (a: Row, b: Row, c: Row) => length(vec3(a.w, b.w, c.w)).mul(splatExtent)
 export const splatNearFade = (centre: Row, depthRadius: Scalar, near: Scalar, orthographic: boolean) =>
@@ -100,7 +98,6 @@ export function splatVertex(
   depthOnly = false,
   point?: ReturnType<typeof import('../shared/splat-rows.ts').indexedSplat>,
 ) {
-  const ratio = typeof source === 'function' ? source(figureRows.surface.index).w : undefined
   const { axes, settings } =
     typeof source === 'function' ? { axes: point?.axes ?? splatAxes(), settings: splatSettings(source) } : source
   const local = varying(attribute<'vec3'>('position', 'vec3').xy)
@@ -120,11 +117,11 @@ export function splatVertex(
     const result = vec4(2, 2, 2, 1).toVar()
     axis.assign(vec3(0))
     filter.assign(vec2(0))
-    If(ratio ? visible.and(keepSplat(point?.order ?? instanceIndex, ratio)) : visible, () => {
+    If(visible, () => {
       const first = splatSlope(a, middle).toVar(),
         second = splatSlope(b, middle).toVar(),
         third = splatSlope(c, middle).toVar()
-      const radius = ratio ? filteredRadius(second, third, settings).toVar() : settings.x
+      const radius = typeof source === 'function' ? filteredRadius(second, third, settings).toVar() : settings.x
       const scale = (slope: Pair) => slope.mul(radius)
       const ellipse = splatEllipse(scale(first), scale(second), scale(third), middle.w, settings.yz).toVar()
       const offset = vec2(ellipse.x.mul(local.x), ellipse.y.mul(local.x).add(ellipse.z.mul(local.y)))

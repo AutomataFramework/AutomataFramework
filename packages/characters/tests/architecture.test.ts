@@ -5,7 +5,7 @@ import manifest from '../package.json' with { type: 'json' }
 
 const source = resolve(import.meta.dir, '../src')
 const draw = new Set(['cloth/draw.ts', 'cloth/secondary.ts', 'cloth/particle.ts'])
-const plays = (file: string) => file.startsWith('gait/') || file.startsWith('motion/')
+const plays = (file: string) => file.startsWith('gait/') || file.startsWith('motion/') || file.startsWith('face/')
 test('only author reaches recipe checks, sculpting and commands at runtime', () => {
   expect(Object.keys(manifest.dependencies).toSorted()).toEqual([
     '@automataframework/3d',

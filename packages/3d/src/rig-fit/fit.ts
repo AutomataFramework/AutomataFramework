@@ -1,4 +1,13 @@
-import { multiplyQuaternions, scale3D, subtract3D, type Quaternion, type Vector3D } from '@automataframework/core'
+import {
+  cross,
+  length3D,
+  multiplyQuaternions,
+  scale3D,
+  subtract3D,
+  type Quaternion,
+  type Vector3D,
+} from '@automataframework/core'
+import { compose, transform } from '../geometry/matrix.ts'
 import { rotation } from '../geometry/two-bone.ts'
 import { inverse, vector } from '../pose/pose-intent.ts'
 import type { BoneMap, HumanBone } from '../rig/human.ts'
@@ -46,8 +55,20 @@ function rest({ rig, map }: Skeleton) {
   return { index, position, hips3D: hips === undefined ? origin : position(hips), turns: worldTurns(rig) }
 }
 
+// A straight capture limb has no rest bend to define roll. Use the forward pole
+// to complete both frames, then turn the swung normal around the target axis.
+function limbFrame(source: Vector3D, target: Vector3D) {
+  const swing = rotation(source, target)
+  const forward = { x: 0, y: 0, z: 1 }
+  const first = cross(source, forward)
+  const second = cross(target, forward)
+  if (!length3D(first) || !length3D(second)) return swing
+  const normal = transform(compose(origin, swing), first, 0)
+  return multiplyQuaternions(rotation(normal, second), swing)
+}
+
 /**
- * Precompute the shortest turns between corresponding rest directions. Reuse the result for every frame.
+ * Precompute the turns between corresponding rest frames. Reuse the result for every frame.
  * @param source - Capture rig and its bone names.
  * @param target - Receiving rig and its bone names.
  */
@@ -56,21 +77,29 @@ export function alignRigs(source: { rig: Rig; map: BoneMap }, target: { rig: Rig
   const to = rest(target)
   const matches = Array<FitAlignment['matches'][number]>(target.rig.joints.length).fill(undefined)
   for (const chain of chains) {
-    let child: { source: number; target: number } | undefined
-    for (const bone of chain.toReversed()) {
+    const joints = chain.flatMap((bone) => {
       const first = from.index(bone)
       const second = to.index(bone)
-      if (first === undefined || second === undefined) continue
-      const alignment = child
-        ? rotation(
-            subtract3D(from.position(child.source), from.position(first)),
-            subtract3D(to.position(child.target), to.position(second)),
-          )
-        : identity
-      // Only the leading frame rotation changes from tick to tick.
+      return first === undefined || second === undefined ? [] : [{ bone, first, second }]
+    })
+    // Truncated chains (for example, legs mapped only to the ankle) have no
+    // terminal axis to carry the roll. Keep their independent direction fits.
+    const complete = joints.at(-1)?.bone === chain.at(-1)
+    let alignment = identity
+    for (const [index, { bone, first, second }] of joints.entries()) {
+      const child = joints[index + 1]
+      const turn = source.rig.joints[first]!.rotation3D
+      const unframed = complete && !turn.x && !turn.y && !turn.z
+      if (child) {
+        const sourceAxis = subtract3D(from.position(child.first), from.position(first))
+        const targetAxis = subtract3D(to.position(child.second), to.position(second))
+        const limb = bone.endsWith('Arm') || bone.endsWith('Leg')
+        alignment = unframed && limb ? limbFrame(sourceAxis, targetAxis) : rotation(sourceAxis, targetAxis)
+      } else if (!unframed) alignment = identity
+      // A capture leaf has no direction or authored rest axes. Carry its parent's
+      // frame through the end of the chain so only the captured local turn remains.
       const adjusted = multiplyQuaternions(inverse(alignment), to.turns[second]!)
       matches[second] = { source: first, offset: multiplyQuaternions(inverse(from.turns[first]!), adjusted) }
-      child = { source: first, target: second }
     }
   }
   const hipScale =

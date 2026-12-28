@@ -1,3 +1,4 @@
+import { mouthCommand, type LoudnessMarkers } from './mouth.ts'
 import { nodeFolder } from '../lib/node-folder.ts'
 import type { Command, Io } from '../lib/command-types.ts'
 import { beside } from '../lib/beside.ts'
@@ -13,8 +14,12 @@ export async function packCommands(cwd: string, pack: (typeof packs)[number]): P
       io: Io & { files?: ReturnType<typeof figureFiles> | ReturnType<typeof nodeFolder> },
     ): ReturnType<Command['run']>
   }
-  const module = await beside<{ commands: PackCommand[] }>(cwd, pack.name, pack.entry)
-  return (module?.commands ?? []).map(({ name, tool, summary, input, run }) => ({
+  const module = await beside<{ commands: PackCommand[]; loudnessMarkers?: LoudnessMarkers }>(
+    cwd,
+    pack.name,
+    pack.entry,
+  )
+  const commands = (module?.commands ?? []).map<Command>(({ name, tool, summary, input, run }) => ({
     name,
     tool,
     summary,
@@ -39,4 +44,6 @@ export async function packCommands(cwd: string, pack: (typeof packs)[number]): P
       }
     },
   }))
+  if (module?.loudnessMarkers) commands.push(mouthCommand(module.loudnessMarkers))
+  return commands
 }

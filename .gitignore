@@ -7,5 +7,6 @@ test-results/
 playwright-report/
 .svelte-check/
 **/public/built/
+/packages/examples-3d/figure/public/models/*.splat.glb
 intake/
 measurements/

@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "id": "sidestep-run",
+  "uid": "uid://2a6knnj4b3kuo",
+  "kind": "clip3D",
+  "source": {
+    "model": "sidestep-run-motion",
+    "clip": "sidestep-run"
+  },
+  "framesPerSecond": 60,
+  "loop": true,
+  "markers": []
+}

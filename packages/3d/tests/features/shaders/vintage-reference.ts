@@ -101,7 +101,7 @@ export function figureReference(values: number[]) {
   const gain = Math.min(1, (0.45 ** 2 - Math.max(width, height) ** 2) / largest)
   const first = Math.sqrt(xx * gain + width ** 2),
     shear = (xy * gain) / first
-  const hash = Math.imul(Math.floor(d * 100), 2654435761) >>> 8
+  const filtered = (xx * gain + width ** 2) * (yy * gain + height ** 2) - (xy * gain) ** 2
   return [
     ...drop,
     ...bark,
@@ -112,7 +112,7 @@ export function figureReference(values: number[]) {
     shear,
     Math.sqrt(yy * gain + height ** 2 - shear ** 2),
     (1 - smooth(0.5, 1, x * x + y * y)) * a,
-    Number(hash < b * 16777216),
+    Math.sqrt(Math.max(0, ((xx * yy - xy * xy) * gain * gain) / filtered)),
   ]
 }
 

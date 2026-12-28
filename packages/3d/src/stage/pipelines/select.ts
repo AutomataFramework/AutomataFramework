@@ -107,6 +107,7 @@ export function selectLook3D(
       ),
     current: () => selected.name,
     deband: () => deband,
+    lessMotion: () => lessMotion,
     selected: () => selected,
     state: () => states.get(selected),
     look3D: () => settings,

@@ -1,4 +1,4 @@
-import { splitSplats } from '../figure-draw/splats/split.ts'
+import { prepareSplats } from '../figure-draw/splats/levels.ts'
 import { attributes3D } from './skin.ts'
 import type { Skin } from '../models/skins.ts'
 import type { BatchStore3D, ProgramSource3D } from '../geometry/batches.ts'
@@ -53,19 +53,31 @@ export function splatSurface3D(backend: BatchStore3D) {
   const surface: Surface = {
     name: 'splat',
     program,
-    prepare: (vertices) => splitSplats(backend.createGeometry({ vertices, program })),
+    prepare: (vertices) => prepareSplats(backend.createGeometry({ vertices, program })),
     draw: place3D,
   }
   function prepareSkin(points: Splats, skin: Skin['primitives'][number]) {
-    return splitSplats(
+    return prepareSplats(
       backend.createGeometry({
         vertices: instances(points),
+        ...(points.regions && { regions: points.regions }),
         program: backend.createProgram(animatedCloud3D),
         skin: attributes3D(skin),
       }),
     )
   }
-  return { ...surface, prepareSkin, prepareModel: (points: Splats) => surface.prepare(instances(points)) }
+  return {
+    ...surface,
+    prepareSkin,
+    prepareModel: (points: Splats) =>
+      prepareSplats(
+        backend.createGeometry({
+          vertices: instances(points),
+          program,
+          ...(points.regions && { regions: points.regions }),
+        }),
+      ),
+  }
 }
 
 export function cloudVertices3D(points: {

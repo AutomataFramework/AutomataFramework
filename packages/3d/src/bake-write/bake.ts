@@ -75,13 +75,7 @@ export function bakeModel(
       ...settings(bytes, options, data.cloth ? 2 : 1),
       points: bakeDigest(binary),
     }))
-    // The baker accepts rigs outside the pose reader's limits. A report cannot invalidate their bytes.
-    try {
-      const layerLeaks = findLayerLeaks(bytes, value, { width: 'auto', boneMap: mappedParts(options.names.joints) })
-      return { ok: true, value, layerLeaks }
-    } catch (error) {
-      return { ok: true, value, layerReportError: error instanceof Error ? error.message : 'Cannot inspect layers.' }
-    }
+    return withLayerReport(bytes, value, options)
   } catch (error) {
     if (!(error instanceof ModelError)) throw error
     if (error.message.startsWith('has no triangles'))
@@ -89,6 +83,34 @@ export function bakeModel(
     return fail("'s texture " + error.message + '.', 'Save it as a PNG and export again.')
   }
 }
+
+// Byte-only callers need no pose sweep. Keep snapshots because either buffer may be reused before the first read.
+function withLayerReport(bytes: Uint8Array, value: Uint8Array, options: BakeOptions) {
+  let snapshot: { mesh: Uint8Array; cloud: Uint8Array } | undefined = {
+    mesh: new Uint8Array(bytes),
+    cloud: new Uint8Array(value),
+  }
+  const boneMap = mappedParts(options.names.joints)
+  let report: { layerLeaks?: readonly LayerLeak[]; layerReportError?: string } | undefined
+  function inspect() {
+    if (report) return report
+    try {
+      report = { layerLeaks: findLayerLeaks(snapshot!.mesh, snapshot!.cloud, { width: 'auto', boneMap }) }
+    } catch (error) {
+      report = { layerReportError: error instanceof Error ? error.message : 'Cannot inspect layers.' }
+    }
+    snapshot = undefined
+    return report
+  }
+  return Object.defineProperties(
+    { ok: true as const, value },
+    {
+      layerLeaks: { enumerable: true, get: () => inspect().layerLeaks },
+      layerReportError: { enumerable: true, get: () => inspect().layerReportError },
+    },
+  )
+}
+
 function readMark(bytes: Uint8Array) {
   const data = new DataView(bytes.buffer, bytes.byteOffset, bytes.length)
   const decoder = new TextDecoder()

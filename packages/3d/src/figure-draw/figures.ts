@@ -12,7 +12,7 @@ import { remapJoints } from '../rig/rig.ts'
 import { meshSurface3D } from '../surfaces/mesh.ts'
 import { splatSurface3D } from '../surfaces/splat.ts'
 
-import { particle, bindCloth } from './cloth.ts'
+import { particle, bindCloth } from './cloth/binding.ts'
 import { draws } from './submit.ts'
 function checked<Value>(result: Result<Value>) {
   if (result.ok) return result.value

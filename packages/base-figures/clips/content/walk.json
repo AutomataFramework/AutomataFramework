@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "id": "walk",
+  "uid": "uid://0defldn3duflc",
+  "kind": "clip3D",
+  "source": {
+    "model": "walk-motion",
+    "clip": "walk"
+  },
+  "framesPerSecond": 60,
+  "loop": true,
+  "markers": []
+}

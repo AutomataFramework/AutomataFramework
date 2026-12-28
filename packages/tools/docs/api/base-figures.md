@@ -27,3 +27,7 @@ Exports `./templates/*`.
 ## `@automataframework/base-figures/models/*`
 
 Exports `./models/*`.
+
+## `@automataframework/base-figures/clips/*`
+
+Exports `./clips/*`.

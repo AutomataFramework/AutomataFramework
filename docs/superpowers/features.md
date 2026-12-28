@@ -866,6 +866,9 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Discover optional 3D command packs | `packages/tools/tests/features/commands/packs.test.ts` | "RST-2 each game lists and runs its own pack commands on the command line and MCP" |
 | Reject a format 1 recipe and locate invalid seam joins. | `packages/characters/tests/appearance.test.ts` | "RST-116 format 1 points to outfit and bad joins point to the offending edge" |
 | Upgrade [garment layers](../examples/outfit3D.json) in their original order. | `tests/character-kinds.test.ts` | "outfit layers upgrade in mask order and accept independent nonnegative ranks" |
+| Check mirrored limb motion and flexion on both supplied rigs. | `packages/3d/tests/features/bake/check-poses.test.ts` | "paired limbs mirror each bend and flex in the anatomical direction on both figures" |
+| Compare browser poses and garment leaks without a graphics device. | `packages/3d/tests/journeys/pose-leaks.spec.ts` | "M4A.1e check poses and layer leaks match the Node and Bun report" |
+| Compare joint limits and garment leaks across runtimes. | `packages/3d/tests/features/bake/check-poses.test.ts` | "Node and Bun produce identical check poses and layer reports" |
 | Find a hole even when both layers are white. | `packages/3d/tests/features/bake/layer-leaks.test.ts` | "a hole in a white coat reveals a white body while an intact coat passes" |
 | Identify missing splats independently of mesh faults. | `packages/3d/tests/features/bake/layer-leaks.test.ts` | "removing coat splats exposes the inner layer only in the splat report" |
 | Share an [outfit](../examples/outfit3D.json) and [hair](../examples/hair3D.json) between recipes | `tests/character-kinds.test.ts` | "listed clothes and hair bake exactly like the inline recipe" |

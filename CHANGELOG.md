@@ -7,7 +7,14 @@
 - Remove `retro` from material files. Vintage reads the shared colour, roughness, metallic and normal strength. The 15 textured stock materials use the pictures shipped with the package. Modern keeps its physical overrides.
 - Use `surfaceMaterials` for vertex identifiers and `surfaceMaterial(name, condition)` for the identifier and wear level. The Vintage aliases return the same data.
 
-<!-- Public API: 56d337e26c116ce3d5a6f0329a149cdcb33883ac06729c7cfb2c36eee8c4e9fe -->
+<!-- Public API: 02b8128d833f5988b978bd752476fa133cc6ca627ffc1f3adc32557d95b19f78 -->
+
+### M4A.1e - Inspect clothing at joint limits
+
+- Use `checkPoses` and `bendLimits` from `@automataframework/3d/bake` to inspect rest and both ends of each local bend. Pass a `boneMap` to `findLayerLeaks` for custom joint names. The ten old pose filters remain aliases for one release.
+- Authoring, baking and template validation use the same automatic picture size. Leaks remain advisory.
+
+<!-- Public API: d09538a0b71e60fd60a0951ce493a2dc8075f1dcef44bdafbaffbae46848e6b1 -->
 
 ### RL-7 - 2D lighting quality and budgets
 

@@ -66,6 +66,7 @@ describe('primaryRoute', () => {
       '3d/tests/features/figures': 'figure',
       '3d/tests/fixtures/calibration': 'modern',
       '3d/tests/fixtures/camera-yard': 'camera',
+      '3d/tests/fixtures/mixes': 'looks',
       '3d/tests/fixtures/orbit-room': 'orbit',
       '3d/tests/fixtures/pose-numbers': 'pose',
       '3d/tests/fixtures/splats': 'figure',

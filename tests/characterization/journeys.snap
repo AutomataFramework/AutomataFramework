@@ -253,6 +253,8 @@
   "3d/tests/features/stage.spec.ts / a refused device leaves the canvas available for WebGL2",
   "3d/tests/features/touch-look.spec.ts / CAM-31 touch look and recenter",
   "3d/tests/features/touch-look.spec.ts / CAM-32 Less motion during a sprint",
+  "3d/tests/fixtures/mixes/record.spec.ts / M4A.0q2 records a walk, turn and shadow crossing for each look and tier",
+  "3d/tests/fixtures/mixes/record.spec.ts / M4A.0q2 records the pairwise stills with their traces",
   "3d/tests/journeys/baked-figure.spec.ts / BAKE-17 baked Wave covers the mesh on WebGL2 and WebGPU",
   "3d/tests/journeys/bone-rows.spec.ts / RST-101 every vertex follows its joints on webgl2 with shared figure draw",
   "3d/tests/journeys/bone-rows.spec.ts / RST-101 every vertex follows its joints on webgpu with shared figure draw",

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### M4A.0q2 - Record 3D look combinations
+
+- The fixed seed selects 45 stills covering all 393 pairs of settings. The capture tests also prepare 12 motion strips for comparing Plain, Vintage and Modern across four quality levels.
+- The [look guide](skills/choose-a-look/SKILL.md) explains how to read adjustments and skipped passes. The [frame index](docs/superpowers/audits/m4a-0-frames/README.md) lists provisional pictures awaiting review.
+
+<!-- Public API: 16a79d9040c01371888852def5dc707aad6ca1b0d74d434f457880cb29ff947b -->
+
 ### RL-5 - Light stage cards under Vintage and Modern
 
 - Mount `lightModule2D()` alongside both stage modules to cast radial and ground shadows. Vintage keeps point lights and spots. Modern reports skipped spots through `lightReport2D`.

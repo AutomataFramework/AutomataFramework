@@ -190,6 +190,9 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Add a light to a scene and change it by id | `packages/2d/tests/light.test.ts` | "a timed action changes the light by its own id and clears flicker" |
 | Fade overlapping sprites together and reflect a frozen copy in water | `packages/2d/tests/features/run/composition.spec.ts` | "A-25i groups fade once and water mirrors the copy before later draws on" |
 | Toggle the gull shadow in [Lantern Bay](../../examples/lit2d/src/effects.ts) with O (`?effect=shadow`, `?effect=water` or `?effect=group`) | `packages/3d/tests/features/sprites/harbour.spec.ts` | "A-25i the gull casts a sharp shadow without painting a bird" |
+| Check every pair of 3D look settings | `packages/3d/tests/features/look/mixes.test.ts` | "M4A.0q2 covers every pair of the nine look settings" |
+| Inspect the adjustments and trace for each still | `packages/3d/tests/fixtures/mixes/record.spec.ts` | "M4A.0q2 records the pairwise stills with their traces" |
+| Compare moving and settled views across a shadow boundary | `packages/3d/tests/fixtures/mixes/record.spec.ts` | "M4A.0q2 records a walk, turn and shadow crossing for each look and tier" |
 | Dither a two-colour ramp with exact palette search | `packages/3d/tests/features/sprites/stage.spec.ts` | "M4A.0l the 2D runner dithers an exact two-colour ramp on" |
 | Rebuild a 3D palette table after a live edit | `packages/3d/tests/features/sprites/stage.spec.ts` | "A-25c the stage takes light, haze, shadows and palette colours on" |
 | Move an invisible polygon across a lit wall | `packages/3d/tests/features/sprites/stage.spec.ts` | "A-25c the stage takes light, haze, shadows and palette colours on" |

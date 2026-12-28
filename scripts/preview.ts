@@ -76,6 +76,7 @@ const routes = Object.entries({
   'packages/3d/tests/fixtures/figure-game/': '/figure/',
   'packages/3d/tests/fixtures/figures/': '/figure/',
   'packages/3d/tests/fixtures/lit-rooms/': '/looks/',
+  'packages/3d/tests/fixtures/mixes/': '/looks/',
   'packages/3d/tests/fixtures/models/': '/sectors/',
   'packages/3d/tests/fixtures/orbit-room/': '/orbit/',
   'packages/3d/tests/fixtures/pose-numbers/': '/pose/',

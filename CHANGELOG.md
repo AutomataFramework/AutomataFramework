@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+### M4A.1z - Figure deformation
+
+- Register `addFigureDeformer` callbacks before or after skinning. Use `FigureMesh.morphs` or glTF position targets and pass up to eight active weights to `drawFigure`. Joint flexion runs with morphs or registered deformers. Pass `flexion: true` to apply it on its own without a cloth callback. Extensions declare their ids in `offers.deformers`.
+
+<!-- Public API: a287d3671079734a967b0fc9e3be346dae8b3435b8245b5b673d4328367c0976 -->
+
+### M4A.1y - Live figure parts
+
+- Pass `replace`, `mask` or `posed` to `updateFigure` to resize a part, hide regions or points, or draw model-space positions. An empty mask restores visibility.
+
+<!-- Public API: 304f75fb169d822554d89c95697e1f7c58586d37ad89c6f81785d4095b40c573 -->
+
+### M4A.1q - External skinned clouds
+
+- Use `readSkinnedCloud` from `@automataframework/3d/scene` to map binary glTF splats to a rig. Open `/seams/?dust=1` to see the Three.js GLTFExporter fixture follow the wings.
+
+<!-- Public API: 44b0f2631fe99c368cae0e3c81baff34010949e7275410a2ad989bbcf4137277 -->
+
 ### M4A.4d - Photo filters and exposure
 
 - Use `colourMatrixFilter` from `@automataframework/core/render` or name `colourMatrix` in a filter list. Each of the three rows holds RGB weights and a bias. Exposure ranges from −2 to 2 stops and defaults to zero. The field unit is `stop`.

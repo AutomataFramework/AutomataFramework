@@ -247,6 +247,7 @@ export type Module = {
   readonly offers?: {
     readonly nodes?: readonly string[]
     readonly shaders?: readonly string[]
+    readonly deformers?: readonly string[]
     readonly components2D?: Readonly<Record<string, ContentKind['schema']>>
   }
   readonly name: string

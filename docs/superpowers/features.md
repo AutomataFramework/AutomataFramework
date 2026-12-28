@@ -465,6 +465,15 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Compare all seventeen controls against the neutral frame on both backends. | `packages/3d/tests/modern/effects.spec.ts` | 'RST-114 neutral and individual ' + lighting + ' grade controls on ' + backend |
 | Compare specular light in a crevice and in the open. | `packages/3d/tests/modern/effects.spec.ts` | "RST-115 Modern shader pixels preserve detail, move history and scatter bright light" |
 | Apply specular occlusion only on tiers with GTAO. | `packages/3d/tests/modern/effects.test.ts` | "RST-115 only the two GTAO tiers attenuate specular light" |
+| Shrink and restore a skinned cloud, mask regions, pose a mesh and replay morphs and joint flexion on both backends. | `packages/3d/tests/features/splat-surface/levels.spec.ts` | "external cloud, region mask and posed morph on" |
+| On `/seams/?dust=1`, switch the wings to hide one dust region and switch back to restore it. | `packages/examples-3d/seams/tests/seams.spec.ts` | "external dust follows the wing change on" |
+| Load an external cloud and keep opaque and translucent points in their regions. | `packages/3d/tests/features/gltf-splats/cloud.test.ts` | "outside clouds use the live figure levels" |
+| Keep masked meshes and splats within eight WebGPU vertex buffers, including after a resize. | `packages/3d/tests/features/figure-draw/vertex.test.ts` | "masked figure buffers fit WebGPU before and after capacity reuse" |
+| Enable joint flexion with `flexion: true` on its own, or disable it with `flexion: false` when a deformer is active. | `packages/3d/tests/features/figure-draw/deformers.test.ts` | "flexion is computed from the pose without a cloth callback or integration history" |
+| Reject invalid morph weights even on figures without morph targets. | `packages/3d/tests/features/figure-draw/deformers.test.ts` | "figures without targets still reject invalid morph weights" |
+| Keep posed and rigged parts under the same owner separate across frames. | `packages/3d/tests/modern/effects.test.ts` | "posed parts keep identity rows when a rigged sibling shares the owner" |
+| Resize a cloud and keep its existing draw buffers. | `packages/3d/tests/features/figure-live/update.test.ts` | "a hundred swaps reuse the largest cloud buffers" |
+| Replay a pose after seeking and check stage order and removal. | `packages/3d/tests/features/figure-draw/deformers.test.ts` | "deformers replay in stage, order and id order" |
 | Call `registerFigure` after opening the stage, move a mesh and cloud with `updateFigure`, then free both with `releaseFigure`. | `packages/3d/tests/journeys/figure-live.spec.ts` | "RST-106 and RST-107 live figure and RST-105 region parity on ${backend} with ${look}" |
 | Keep live geometry out of saves and coalesce repeated edits to each part. | `packages/3d/tests/features/figure-live/live.test.ts` | "RST-107 only the stage holds the copies and each dirty part uploads once" |
 | Reject invalid live figure edits without changing the figure. | `packages/3d/tests/features/figure-live/live.test.ts` | "RST-106 invalid registrations and updates leave the old figure intact" |

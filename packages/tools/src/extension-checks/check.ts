@@ -38,6 +38,7 @@ async function registrations(folder: string, entry: ExtensionManifest, tools: To
     components: Object.keys(module?.offers?.components2D ?? {}),
     nodes: module?.offers?.nodes ?? [],
     shaders: module?.offers?.shaders ?? [],
+    deformers: module?.offers?.deformers ?? [],
     commands: tools?.commands?.map((command) => command.name) ?? [],
   }
   const engine = createEngine()

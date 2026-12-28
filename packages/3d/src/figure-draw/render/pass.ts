@@ -1,3 +1,4 @@
+import { drawnCloth, figureShaders } from '../deform/bind.ts'
 import { splatRadius, splatTransition } from '../splats/split.ts'
 import { splatBuffers, splatBlend } from '../splats/buffers.ts'
 import { spriteShader } from '../../sprites/shader.ts'
@@ -32,10 +33,12 @@ type Frame = { draws: readonly Draw[]; look?: FigureLook; blend?: boolean; late?
 export function batchPass(owner: RenderOwner, scene = new Scene()) {
   const pool = meshPool(scene)
   const cache = batchCache(owner)
-  const buffers = splatBuffers((values) => cache.record('splats', values))
+  const shader = figureShaders(owner.programs)
+  const buffers = splatBuffers((values, refresh) => cache.record('splats', values, refresh))
   function bind(batch: Draw, splat: boolean, colour: GpuTexture, { look, blend, late, sceneDepth }: Frame) {
     const { width, height } = colour.description
-    const { geometry, uniforms, joints, cloth } = batch
+    const { geometry, uniforms, joints } = batch
+    const cloth = drawnCloth(batch, batch.cloth)
     const features: string[] = []
     const indexed = buffers.bind(batch, features)
     // Preparing sprite geometry also supplies the facing texture used by spriteInputs.
@@ -106,7 +109,7 @@ export function batchPass(owner: RenderOwner, scene = new Scene()) {
     Object.assign(inputs, indexed?.inputs)
     const stencil = batchStencil.get(batch)
     const program = owner.programs.program(
-      source,
+      shader(source, batch, inputs, (rows) => cache.record('offsets', rows)),
       { features },
       features.includes('SORTED')
         ? splatBlend

@@ -1,3 +1,4 @@
+import { posedRows } from '../../draw/figure.ts'
 import { figureOffset } from '../../shaders/shared/layout.ts'
 import { attachment } from '../../geometry/attachment.ts'
 import { jointLimit } from '../../geometry/rows.ts'
@@ -10,7 +11,7 @@ export const preparedPose = (rows: Float32Array) => poses.get(rows)
 export function poseUniforms(rows: Float32Array, batch?: Batch) {
   const existing = preparedPose(rows)
   if (existing) return existing
-  const live = batch?.geometry.live
+  const live = batch && !posedRows.get(batch.geometry) ? batch.geometry.live : undefined
   const id = batch?.uniforms[figureOffset.owner] ?? 0
   const records = live ? (actors.get(live) ?? new Map<number, Float32Array>()) : undefined
   const values = records?.get(id) ?? new Float32Array(jointLimit * 12)

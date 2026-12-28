@@ -1,3 +1,6 @@
+import { restNormal } from '../../splat/splat.ts'
+import { movePoint } from '../../shared/deform/point.ts'
+import { unitNormal } from '../../shared/light.ts'
 import { previousModel, probeSlots, splatSky, splatTransmission } from './slots.ts'
 import { figureModel, figureNormals, figureTint, figureOpacity } from '../../shared/slots.ts'
 import { instance } from '../../shared/instances.ts'
@@ -36,8 +39,19 @@ export function pose(
   const box = instance(choice)
   const model = box ? box.model : figureModel(draw)
   const place = vec4(point?.centre ?? attribute<'vec3'>(splat ? 'centre' : 'position', 'vec3'), 1)
-  const world = box ? model.mul(place) : model.mul(matrix.mul(place).add(vec4(delta, 0)))
-  const prior = !box && choice.features.includes('HDR') ? previousModel(draw).mul(skin('priorRows')).mul(place) : world
+  const moved = movePoint(
+    context,
+    () => place.xyz,
+    matrix,
+    splat,
+    point?.order,
+    splat ? () => restNormal(point?.axes) : undefined,
+  )
+  const world = box
+    ? model.mul(place)
+    : model.mul((moved ? vec4(moved.position, 1) : matrix.mul(place)).add(vec4(delta, 0)))
+  const prior =
+    !moved && !box && choice.features.includes('HDR') ? previousModel(draw).mul(skin('priorRows')).mul(place) : world
   const view = projection(context, data)
   const normals = box ? box.normals : figureNormals(draw).mul(mat3(matrix))
   return {
@@ -47,6 +61,7 @@ export function pose(
     prior: varying(prior.xyz),
     position: view.mul(world),
     normals,
+    movedNormal: moved ? figureNormals(draw).mul(moved.normal) : undefined,
     transform: view.mul(model).mul(matrix),
   }
 }
@@ -76,7 +91,7 @@ export function figureResult(
 ) {
   const { data, point, prior } = vertex,
     { draw, lights } = data
-  const normal = normalize(axis)
+  const normal = splat ? unitNormal(axis) : normalize(axis)
   if (context.choice.features.includes('UNLIT'))
     return surfaceResult(context, data, {
       point,
@@ -116,7 +131,7 @@ export const modernMesh: ShaderSource = {
     const vertex = pose(context, false),
       { position, normals, data, box } = vertex
     if (context.choice.features.includes('DEPTH_ONLY')) return shadowResult(position)
-    const axis = varying(normals.mul(attribute<'vec3'>('normal', 'vec3')))
+    const axis = varying(vertex.movedNormal ?? normals.mul(attribute<'vec3'>('normal', 'vec3')))
     const uv = varying(attribute<'vec2'>('coordinates', 'vec2'))
     const pigment = varying(box ? box.tint : attribute<'vec3'>('tint', 'vec3').mul(figureTint(data.draw)))
     const texel = imageAt(context.input, 'picture').sample(uv)

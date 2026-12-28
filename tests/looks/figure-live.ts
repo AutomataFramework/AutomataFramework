@@ -161,6 +161,15 @@ async function exercise(name: string) {
   const moved = await pixels()
   const steady = draw()
   const rowCharges = blocks.size
+  const hidden = new Uint32Array(8)
+  updateFigure(own, 'bird', { replace: mesh, mask: { points: Uint8Array.of(0, 1, 1) } })
+  updateFigure(own, 'bird', { part: 1, replace: cloud, mask: { regions: hidden }, posed: true })
+  draw()
+  const clipped = await pixels()
+  updateFigure(own, 'bird', { mask: { regions: hidden } })
+  updateFigure(own, 'bird', { part: 1, mask: {} })
+  draw()
+  const restored = await pixels()
   releaseFigure(own, 'bird')
   const released = bytes() - before
   separate = true
@@ -204,6 +213,8 @@ async function exercise(name: string) {
     refusals,
     registered,
     first,
+    clipped,
+    restored,
     original,
     pending,
     next,

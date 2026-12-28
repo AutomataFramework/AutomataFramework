@@ -8,10 +8,9 @@ import { buildSeams } from '../../../../scripts/preview.ts'
 
 test.setTimeout(180000)
 test.use({
-  browserName: 'chromium',
   hasTouch: true,
   deviceScaleFactor: 1,
-  launchOptions: chromium3DLaunchOptions(),
+  launchOptions: async ({ browserName }, use) => use(browserName === 'chromium' ? chromium3DLaunchOptions() : {}),
 })
 let folder: string
 test.beforeAll(async () => {
@@ -78,6 +77,7 @@ async function wings() {
     spots: dark.some((row) => row < middle),
     bands: dark.some((row) => row > middle),
     calls: stage.stats().calls.figure3D,
+    triangles: stage.trace3D().reduce((sum, node) => sum + node.triangles, 0),
     look: stage.look3D(),
     mask: tag.mask,
     paints: tag.paints,
@@ -202,6 +202,24 @@ for (const backend of ['webgl2', 'webgpu'])
     })
 
 for (const backend of ['webgl2', 'webgpu']) {
+  test('external dust follows the wing change on ' + backend, async ({ page }) => {
+    const { errors, button } = await start(page, backend, 640, 360, '?dust=1')
+    const phase = page.locator('.hud .words-chip').first()
+    await expect(phase).toHaveText('Wings: Sun')
+    const sun = await page.evaluate(wings)
+    expect(sun).toMatchObject({ backend, mask: 15, calls: 4 })
+    await button('Morph').tap()
+    await expect(phase).toHaveText('Wings: Moon')
+    const moon = await page.evaluate(wings)
+    // Masking keeps the fourth part registered but submits fewer splat quads.
+    expect(moon.calls).toBe(4)
+    expect(moon.triangles).toBeLessThan(sun.triangles)
+    await button('Morph').tap()
+    await expect(phase).toHaveText('Wings: Sun')
+    expect((await page.evaluate(wings)).triangles).toBe(sun.triangles)
+    expect(errors).toEqual([])
+  })
+
   for (const look of ['plain', 'automata', 'modern'])
     test(look + ' recolours Paper Wings and tracks layers on ' + backend, async ({ page }) => {
       const { errors, button } = await start(page, backend, 640, 480, '?look=' + look)

@@ -1,3 +1,5 @@
+import { restNormal } from '../../splat/splat.ts'
+import { movePoint } from '../../shared/deform/point.ts'
 import { parallelEye } from '../../shared/view-position.ts'
 import { atmosphereSlots } from '../light/slots.ts'
 import { figureSlots, probeLobes, type ProbeAxis } from './slots.ts'
@@ -20,10 +22,11 @@ export const figureInputs: readonly ShaderInput[] = [
 ] as const
 
 export function figureVertex(
-  { input, choice }: ShaderContext,
+  context: ShaderContext,
   splat: boolean,
   point?: ReturnType<typeof import('../../shared/splat-rows.ts').indexedSplat>,
 ) {
+  const { input, choice } = context
   const data = lightingInputs(input),
     { draw } = data
   const skin = skinMatrix(
@@ -36,7 +39,17 @@ export function figureVertex(
   const model = box ? box.model : figureModel(draw),
     transform = clipTransform(draw)
   const place = point?.centre ?? attribute<'vec3'>(splat ? 'centre' : 'position', 'vec3')
-  const world = box ? model.mul(vec4(place, 1)) : model.mul(skin.mul(vec4(place, 1)).add(vec4(delta, 0)))
+  const moved = movePoint(
+    context,
+    () => place,
+    skin,
+    splat,
+    point?.order,
+    splat ? () => restNormal(point?.axes) : undefined,
+  )
+  const world = box
+    ? model.mul(vec4(place, 1))
+    : model.mul((moved ? vec4(moved.position, 1) : skin.mul(vec4(place, 1))).add(vec4(delta, 0)))
   const normals = box ? box.normals : figureNormals(draw).mul(mat3(skin))
   return {
     data,
@@ -44,6 +57,7 @@ export function figureVertex(
     world: varying(world.xyz),
     position: transform.mul(world),
     normals,
+    movedNormal: moved ? figureNormals(draw).mul(moved.normal) : undefined,
     projection: transform.mul(model).mul(skin),
   }
 }
@@ -96,9 +110,9 @@ export const vintageMesh: ShaderSource = {
   parameters: [],
   inputs: [...figureInputs, { name: 'picture', type: 'texture' }],
   build(context) {
-    const { position, data, world, normals, box } = figureVertex(context, false)
+    const { position, data, world, normals, movedNormal, box } = figureVertex(context, false)
     if (context.choice.features.includes('DEPTH_ONLY')) return { position, colour: vec4(0) }
-    const axis = varying(normals.mul(attribute<'vec3'>('normal', 'vec3')))
+    const axis = varying(movedNormal ?? normals.mul(attribute<'vec3'>('normal', 'vec3')))
     const uv = varying(attribute<'vec2'>('coordinates', 'vec2'))
     const pigment = varying(box ? box.tint : attribute<'vec3'>('tint', 'vec3').mul(figureTint(data.draw)))
     return {

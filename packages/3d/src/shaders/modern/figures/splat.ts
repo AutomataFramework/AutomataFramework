@@ -26,6 +26,7 @@ export const modernSplat: ShaderSource = {
       context.choice.features.includes('ORTHOGRAPHIC'),
       depthOnly,
       point,
+      vertex.movedNormal,
     )
     const tint = varying(point?.tint ?? attribute<'vec4'>('tint', 'vec4'))
     const finish = () => splatColour(local, tint.a, filter, mask, point?.sorted)

@@ -26,6 +26,9 @@
     "shaders": [
       "score.stars"
     ],
+    "deformers": [
+      "score.bend"
+    ],
     "commands": [
       "show-score"
     ],

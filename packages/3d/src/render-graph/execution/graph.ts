@@ -5,7 +5,7 @@ import { Timer, GPUTimer, NodeMaterial, QuadMesh, RenderPipeline, type ComputeNo
 import { texture } from 'three/tsl'
 import type { RenderOwner, RenderTexture, ShaderNode } from '@automataframework/core/render'
 import { missingInputs, orderedNodes } from '../order/order.ts'
-import { displayPass } from '../passes/raw.ts'
+import { displayPass } from './raw.ts'
 import { scenePass } from '../passes/scene.ts'
 import type { FrameView3D, NodeTrace, RenderGraph, RenderNode, ScenePass } from '../types.ts'
 

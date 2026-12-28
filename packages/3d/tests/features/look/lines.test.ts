@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { mostLines, renderLines } from '../../../src/appearance/lines.ts'
-import { passes } from '../../../src/appearance/passes.ts'
-import { lookPresets } from '../../../src/look/appearance-settings.ts'
+import { passes, qualityPresets } from '../../../src/appearance/passes.ts'
+import { lookPresets, lookSettings } from '../../../src/look/appearance-settings.ts'
 import { passNotes3D } from '../../../src/look/notes.ts'
 
 const look = { gridLines: 360 }
@@ -51,6 +51,17 @@ test('the schema bounds both scales, orders the distances and defaults every tie
   ])
     expect(passes.safeParse({ low }).success).toBe(false)
   expect(passes.parse({ low: settings }).low).toMatchObject(settings)
+})
+
+test('a grade edit preserves the serialized pass settings for every quality tier', () => {
+  const defaults = passes.parse({})
+  for (const tier of ['low', 'medium', 'high', 'ultra'] as const)
+    expect(Object.keys(qualityPresets[tier])).toEqual(Object.keys(defaults[tier]))
+
+  const edited = lookSettings(lookPresets.modern, {
+    filters: [{ id: 'grade', name: 'grade', settings: { sharpness: 0.5 }, on: true }],
+  })
+  expect(JSON.stringify(lookPresets.modern.passes)).toBe(JSON.stringify(edited.passes))
 })
 
 test('only a grid reads the two line settings', () => {

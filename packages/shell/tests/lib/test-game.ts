@@ -126,21 +126,21 @@ export async function buildGame(
 }
 
 // Only the recorder's private build hands the loaded game to a fixed tick driver before the shell starts its loop.
-const characterization: Plugin = {
+export const characterization = {
   name: 'characterization',
   enforce: 'pre',
-  transform(source, id) {
+  transform(this: void, source, id) {
     if (id.endsWith('/3d/src/modern/look/look.ts')) {
       const call = 'physicalNodes(owner, passes, settings, scene, false, assets,'
       if (!source.includes(call)) throw Error('Cannot select the Modern candidate')
       return source.replace(call, call.replace('false', "new URLSearchParams(location.search).has('candidate')"))
     }
     // The recorder must discover the stage's list from cold draws, independent of the previous recording.
-    if (id.endsWith('/2d/src/renderer/cards.ts'))
-      return source.replace(
-        '...stagePipelines.entries',
-        "...(location.search.includes('cold') ? [] : stagePipelines.entries)",
-      )
+    if (id.endsWith('/2d/src/renderer/cards.ts')) {
+      const entries = '...gpu.quadPipelines.entries'
+      if (!source.includes(entries)) throw Error('Cannot disable 2D stage pipeline warmup for cold characterization')
+      return source.replace(entries, "...(location.search.includes('cold') ? [] : gpu.quadPipelines.entries)")
+    }
     if (!id.endsWith('/shell/src/start/start.ts')) return
     const anchor = 'const graphics = stageGraphics('
     if (!source.includes(anchor)) throw Error('Cannot find the loaded stage for characterization')
@@ -160,7 +160,7 @@ const characterization: Plugin = {
       )
     )
   },
-}
+} satisfies Plugin
 
 /** Only journey copies get long rounds. The preview plays the original levels, and live edits need formatted JSON. */
 export function setRoundSeconds(dir: string, seconds = 120): void {

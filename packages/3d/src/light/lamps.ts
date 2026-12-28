@@ -99,7 +99,10 @@ export function lookLamps(
   const { lighting, limit, focus, time, lessMotion } = frame
   const local = [...owned]
   for (const light of lights) if (light.type !== 'sun') local.push(localLamp(light))
-  const ranked = [...rank(local, focus), ...rank(cardLamps, focus)]
+  // Negative strip indices mark the stage's already ranked prefix. Ordinary card lamps still rank by distance.
+  const cards =
+    cardLamps[0] && cardLamps[0].reserved[0] < 0 ? cardLamps.map((lamp) => ({ lamp })) : rank(cardLamps, focus)
+  const ranked = [...rank(local, focus), ...cards]
   const capacity = lampCapacity[lighting]
   const lamps = ranked.slice(0, Math.min(limit, capacity)).map(({ lamp }) => flickering(lamp, time, lessMotion))
   if (lamps.length === ranked.length) return { lamps }
@@ -127,6 +130,8 @@ export function packLamps(
 export function lampFrame(lighting: Frame['lighting']) {
   return {
     focus: origin,
+    capacity: lampCapacity[lighting],
+    owned: 0,
     lowered: [] as LoweredPass[],
     select(
       lights: readonly Light[],

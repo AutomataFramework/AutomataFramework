@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### RL-5 - Light stage cards under Vintage and Modern
+
+- Mount `lightModule2D()` alongside both stage modules to cast radial and ground shadows. Vintage keeps point lights and spots. Modern reports skipped spots through `lightReport2D`.
+- Native lamps take priority. At low quality the four available places are shared. Use `reach: 'scene'` to light other planes while keeping the radial shadow on its own plane.
+- A grounded sprite casts only its ground shadow. A ground shadow may still overlap the sun shadow of another plane.
+- `automata check` explains ignored ambient lights, bands and non-smooth falloff. `tilemapNotes2D` accepts an optional flag for these notes.
+- Custom stage renderers can read the optional radial data on `CardFrame2D`, mark ground shadow targets on `StageImage2D` and sample the strip with `radialShadow` from `@automataframework/core/render`. The standalone pass uses `sampledRadialShadow` only with a positive sample count.
+
+<!-- Public API: 16a79d9040c01371888852def5dc707aad6ca1b0d74d434f457880cb29ff947b -->
+
 ### M4A.1z - Figure deformation
 
 - Register `addFigureDeformer` callbacks before or after skinning. Use `FigureMesh.morphs` or glTF position targets and pass up to eight active weights to `drawFigure`. Joint flexion runs with morphs or registered deformers. Pass `flexion: true` to apply it on its own without a cloth callback. Extensions declare their ids in `offers.deformers`.

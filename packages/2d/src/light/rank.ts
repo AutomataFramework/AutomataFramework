@@ -4,7 +4,7 @@ import { blockers, type Shape } from './geometry/polygon.ts'
 import { clip } from './model/projection.ts'
 import type { LightQuality2D } from './types.ts'
 
-import type { Source } from './model/sources.ts'
+import type { Source, StageLook } from './model/sources.ts'
 export type { Source } from './model/sources.ts'
 type Ground = Vector2D & { id: string }
 type Radial = Extract<Source, { radius: number }>
@@ -64,11 +64,40 @@ export function select<Caster extends Ground>(
   view: View,
   caps: LightQuality2D,
   note?: (message: string) => void,
+  look?: StageLook,
 ) {
-  const ranked = rank(lights, view)
+  const lowered: { setting: string; reason: string }[] = []
+  const eligible = look
+    ? lights.filter((light) => {
+        if (light.type === 'ambient') return false
+        if (light.type === 'sun') return true
+        if (look.lighting === 'physical' && light.type === 'spot') {
+          lowered.push(cut('Modern does not draw spot lights.')(light))
+          return false
+        }
+        if (look.lighting === 'plain') {
+          lowered.push(cut('This look draws the stage unlit.')(light))
+          return false
+        }
+        return true
+      })
+    : lights
+  const ranked = rank(eligible, view)
   const globalCount = ranked.filter((light) => !('radius' in light)).length
   const drawn = ranked.slice(0, globalCount + caps.maximumLights)
+  lowered.push(...ranked.slice(drawn.length).map(cut('maximumLights')))
+  if (look) {
+    lowered.push(...drawn.splice(globalCount + Math.max(0, look.available)).map(cut('passes.lights')))
+    // The ground projector and the look must agree on ignored falloff and band settings.
+    for (const [index, light] of drawn.entries()) {
+      if (!('radius' in light) || !(light.bands || light.falloff)) continue
+      const { bands: _bands, falloff: _falloff, ...smooth } = light
+      drawn[index] = smooth
+    }
+  }
   const casters = drawn.filter((light): light is Radial => 'radius' in light && light.castsShadow !== false)
+  if (look && look.lighting !== 'physical' && look.lighting !== 'retro')
+    lowered.push(...casters.splice(0).map(cut('This look has no radial shadows.')))
   const lamps = casters.slice(0, caps.maximumShadowLights)
   const candidates = shapes
     .map((shape) => candidate(shape, lamps, note))
@@ -82,12 +111,12 @@ export function select<Caster extends Ground>(
   })
   const dropped = stop < 0 ? [] : candidates.splice(stop)
   const rows = project(lamps, candidates, caps.shadowMapWidth / 4)
+  if (look) lowered.push(...lamps.filter((light) => light.radius > caps.shadowMapWidth / 8).map(cut('shadowMapWidth')))
   const x = (view.left + view.right) / 2,
     y = (view.top + view.bottom) / 2
   const centre = (item: Ground) => (item.x - x) ** 2 + (item.y - y) ** 2
   const shadows = ground.toSorted((a, b) => centre(a) - centre(b) || byId(a, b))
-  const lowered = [
-    ...ranked.slice(drawn.length).map(cut('maximumLights')),
+  lowered.push(
     ...casters.slice(lamps.length).map(cut('maximumShadowLights')),
     ...(caps.softSamples >= 2 && caps.maximumPenumbra >= 1
       ? []
@@ -97,6 +126,6 @@ export function select<Caster extends Ground>(
       reason: 'maximumSegments',
     })),
     ...shadows.splice(caps.maximumGroundShadows).map(cut('maximumGroundShadows')),
-  ]
+  )
   return { drawn, rows, segments, shadows, lowered }
 }

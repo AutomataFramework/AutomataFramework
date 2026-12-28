@@ -81,7 +81,10 @@ export function batchPass(owner: RenderOwner, scene = new Scene()) {
       if (!transform[3] && !transform[7] && !transform[11]) features.push('ORTHOGRAPHIC')
     }
     if (cards) Object.assign(inputs, spriteInputs(cards, cache.pigment))
-    if (!splat) inputs.picture = cache.pigment(batch.picture ?? geometry.texture, cards?.nearest ?? (raw && !late))
+    if (!splat)
+      inputs.picture =
+        cards?.items[0]!.card?.image.target ??
+        cache.pigment(batch.picture ?? geometry.texture, cards?.nearest ?? (raw && !late))
     if (joints || look) {
       if (!look) features.push('SKINNED')
       inputs.boneRows = poseUniforms(joints ?? identity, batch)

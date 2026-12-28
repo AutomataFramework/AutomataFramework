@@ -1,3 +1,5 @@
+import { cardLighting } from './lighting.ts'
+import type { SpriteCommand } from '../../sprites/sprite.ts'
 import { shadowShapes } from './occluders.ts'
 import type { ResolvedScene } from '../../scene/resolve.ts'
 import {
@@ -56,11 +58,30 @@ function stageLight({ component, position3D }: CardFrame2D['lights'][number]) {
   }
 }
 
-function submit(renderer: Renderer, card: StageCard2D, view: ReturnType<typeof camera>) {
+function submit(
+  renderer: Renderer,
+  card: StageCard2D,
+  view: ReturnType<typeof camera>,
+  afterGround: boolean,
+  radial?: SpriteCommand['radial'],
+) {
   const { options, rotation, position3D, picture, size } = card
   const rotation3D = { x: 0, y: 0, z: -Math.sin(rotation / 2), w: Math.cos(rotation / 2) }
   const sprite = { ...options, scale: 1, position3D, rotation3D }
-  queue(renderer, { picture, sprite, size, card, projection: view.matrix, stageEye: view.shot.position3D }, sprite)
+  queue(
+    renderer,
+    {
+      picture,
+      sprite,
+      size,
+      card,
+      afterGround,
+      ...(radial && options.shading === 'lit' && { radial }),
+      projection: view.matrix,
+      stageEye: view.shot.position3D,
+    },
+    sprite,
+  )
 }
 
 export function stageView(renderer: Renderer, pipelines: ReturnType<typeof selectLook3D>) {
@@ -70,6 +91,7 @@ export function stageView(renderer: Renderer, pipelines: ReturnType<typeof selec
   let last: string | undefined
   let lightOf = stageLight
   let sceneLights: ReturnType<typeof stageLight>[] = []
+  let cards = cardLighting()
   let frameLights: ReturnType<typeof stageLight>[] = []
   return {
     finish: source?.finish,
@@ -92,12 +114,22 @@ export function stageView(renderer: Renderer, pipelines: ReturnType<typeof selec
     stageLights(focus: import('@automataframework/core').Vector3D) {
       const state = pipelines.state()
       if (state?.lampFrame) state.lampFrame.focus = focus
-      state?.stageLights?.([...sceneLights, ...frameLights], [])
+      state?.stageLights?.([...sceneLights, ...frameLights], cards.lamps)
       sceneLights = []
     },
     compose: (target: string) => source?.compose?.(target),
     prepare() {
-      const frame = source?.read?.()
+      const budget = pipelines.state()?.lampFrame
+      const frame =
+        source?.readLit?.({
+          lighting: pipelines.selected().lighting,
+          quality: pipelines.quality(),
+          available:
+            Math.min(pipelines.passes().lights, budget?.capacity ?? Infinity) -
+            (budget?.owned ?? 0) -
+            sceneLights.filter((light) => light.type !== 'sun').length,
+        }) ?? source?.read?.()
+      cards = cardLighting(frame?.radial)
       frameLights = frame?.lights.map(lightOf) ?? []
       if (!frame) return
       const { atmosphere, filters } = frame
@@ -108,7 +140,13 @@ export function stageView(renderer: Renderer, pipelines: ReturnType<typeof selec
         last = key
       }
       const view = camera(frame)
-      for (const card of frame.cards) submit(renderer, card, view)
+      // The sorted stage places each ground target immediately before the cards it must not shade.
+      let groundLayer: number | undefined
+      for (const card of frame.cards) {
+        const layer = card.layer ?? 0
+        if (card.image.groundShadow) groundLayer = layer
+        submit(renderer, card, view, layer === groundLayer, cards.radial)
+      }
       if (pipelines.selected().lighting !== 'plain') casters(frame.occluders)
       if (drawing.shot !== defaultShot3D) return
       drawing.background = frame.background

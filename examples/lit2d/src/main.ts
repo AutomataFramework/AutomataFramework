@@ -10,6 +10,7 @@ import {
   type Renderer,
 } from '@automataframework/core'
 import { module2D, drawSprite2D, drawOnPlane2D, changeObject2D, stage2D, type Scene2D } from '@automataframework/2d'
+import { lightModule2D } from '@automataframework/2d/light'
 import { module3D, render } from '@automataframework/3d'
 import { modernLook } from '@automataframework/3d/modern'
 import { vintageLook } from '@automataframework/3d/vintage'
@@ -20,6 +21,7 @@ import { bounce } from '../../../packages/3d/examples/bounce.ts'
 const query = new URLSearchParams(location.search)
 const effect = query.get('effect')
 const water = effect === 'water'
+const radial = effect === 'radial'
 const day = atmospherePresets['vintage-day']!
 const dusk = {
   ...day,
@@ -29,6 +31,13 @@ const dusk = {
   fog: { ...day.fog, colour: [0.3, 0.28, 0.57], density: 0.024 },
 }
 const reflected = { id: 'water', name: 'bounce', on: true, settings: { gain: 0.38 } }
+function beaconLamp(lit: boolean) {
+  if (radial)
+    return {
+      light2D: { type: 'point', id: 'lantern', radius: 64, height: 12, intensity: lit ? 2.4 : 0, colour: '#ffac40' },
+    }
+  return lantern(lit ? 2400 : 0)
+}
 function lantern(lumens: number) {
   return {
     light3D: { type: 'point', id: 'lantern', position3D: { x: 0, y: 0, z: 0.65 }, lumens, colour: '#ffac40', range: 3 },
@@ -79,7 +88,7 @@ const harbour: Scene2D = {
         },
       },
     },
-    { id: 'lamp', position2D: { x: 115, y: 53 }, components: lantern(2400) },
+    { id: 'lamp', position2D: { x: 115, y: 53 }, components: beaconLamp(true) },
     {
       id: 'door',
       position2D: { x: 110, y: 114 },
@@ -94,7 +103,7 @@ const harbour: Scene2D = {
         },
       },
     },
-    ...pathLamps.map((position2D, index) => ({
+    ...(radial ? [] : pathLamps).map((position2D, index) => ({
       id: 'step-' + index,
       position2D,
       plane: 'shore',
@@ -141,6 +150,7 @@ async function start() {
         shaders: water ? [waterShader2D] : [],
       }),
       module3D({ looks: [modern ? modernLook() : vintageLook()] }),
+      ...(radial ? [lightModule2D()] : []),
     )
     .systems({ onDraw: [draw] })
     .build({ read: async (path) => new TextEncoder().encode(file(path)) })
@@ -169,13 +179,13 @@ async function start() {
   let gull = true
   function toggle() {
     lit = !lit
-    changeObject2D(simulation, 'lamp', { components: lantern(lit ? 2400 : 0) })
+    changeObject2D(simulation, 'lamp', { components: beaconLamp(lit) })
   }
   canvas.addEventListener('click', toggle)
   window.addEventListener('keydown', (event) => {
     if (event.repeat) return
     if (event.code === 'Space') toggle()
-    if (event.code === 'KeyO' && effect === 'shadow') {
+    if (event.code === 'KeyO' && (effect === 'shadow' || radial)) {
       gull = !gull
       changeObject2D(simulation, 'gull', { visible: gull })
     }

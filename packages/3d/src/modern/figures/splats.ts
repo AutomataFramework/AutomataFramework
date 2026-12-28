@@ -39,7 +39,7 @@ export function figures3D(settings: ModernSettings, bindProbes = settings.bindPr
         vertices: geometry.vertices,
         data,
         shader: modernSprite,
-        image: albedo(batch.picture),
+        image: cards.items[0]!.card?.image.target ? undefined : albedo(batch.picture),
         blend: cards.blend,
       }
     }

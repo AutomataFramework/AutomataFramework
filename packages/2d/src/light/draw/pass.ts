@@ -19,7 +19,7 @@ import { uniforms } from '../model/uniforms.ts'
 import { lightShader2D } from '../shaders/light.ts'
 import { radialShadowShader2D } from '../shaders/map.ts'
 
-function shadowMap(owner: RenderOwner, caps: LightQuality2D) {
+export function shadowMap(owner: RenderOwner, caps: LightQuality2D) {
   const { renderer } = owner
   const width = caps.shadowMapWidth
   const height = Math.max(1, caps.maximumShadowLights)

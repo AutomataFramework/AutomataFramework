@@ -20,12 +20,12 @@ test('layer decisions never name a clothing slot', () => {
 })
 
 const testPoint = (x: number, z: number) => ({ x, y: 0.05, z })
-test('only a higher worn layer hides a sample within four centimetres of its footprint', () => {
+function panels(width = 0.02, reverse = false) {
   const model = checked(readGlb('layers', bytes))
   const panel = (layer: number, rank: number, z: number) => ({
     ...model.meshes[0]!,
-    positions: [-0.02, 0, z, 0.02, 0, z, 0, 0.2, z],
-    indices: [0, 1, 2],
+    positions: [-width, 0, z, width, 0, z, 0, 0.2, z],
+    indices: reverse ? [0, 2, 1] : [0, 1, 2],
     regions: new Uint8Array(3).fill(16 + layer),
     extras: { automataLayer: layer, automataLayerOrder: rank },
   })
@@ -35,6 +35,32 @@ test('only a higher worn layer hides a sample within four centimetres of its foo
     source: { ...model.source, extras: { automataLayerMask: 7 } },
     meshes: [panel(1, 12, 0.04), panel(2, 0, 0), panel(3, 14, 0.02)],
   })
+  return { hidden, ray }
+}
+
+test('a folding cuff exposes skin while a loose layer hides fabric five centimetres below it', () => {
+  const { hidden, ray } = panels()
+  expect([
+    hidden({ x: 0, y: 0.005, z: 0.01 }, ray, 0, 'cuff'),
+    hidden({ x: 0, y: 0.005, z: 0.03 }, ray, 0, 'cuff'),
+    hidden(testPoint(0, -0.01), ray, 18, 'enclosed'),
+    hidden(testPoint(0, 0.043), ray, 18, 'enclosed'),
+    hidden(testPoint(0, -0.03), ray, 18, 'enclosed'),
+  ]).toEqual([false, false, true, true, false])
+})
+
+test('skin beyond contact needs an outward-facing panel on all sides', () => {
+  const { hidden, ray } = panels(0.1)
+  const point = testPoint(0, 0.02)
+  expect(hidden(point, ray, 0, 'contact')).toBe(false)
+  expect(hidden(point, ray, 0, 'enclosed')).toBe(true)
+  expect(hidden(testPoint(0.07, 0.02), ray, 0, 'enclosed')).toBe(false)
+  expect(panels(0.1, true).hidden(point, ray, 0, 'enclosed')).toBe(false)
+  expect(hidden(testPoint(0, 0.03), ray, 0, 'cuff')).toBe(true)
+})
+
+test('only a higher worn layer hides a sample within four centimetres of its footprint', () => {
+  const { hidden, ray } = panels()
   expect(hidden(testPoint(0, 0), ray, 18)).toBe(true)
   expect(hidden(testPoint(0, -0.0001), ray, 18)).toBe(false)
   expect(hidden(testPoint(0.016, 0), ray, 18)).toBe(false)

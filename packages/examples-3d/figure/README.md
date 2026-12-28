@@ -6,6 +6,8 @@ Open [the figure example](/figure/?surface=splat). Choose **Authored** under **P
 
 Use **Surface** to switch between **Mesh** and **Splat**, or choose **Compare** to see both side by side. Watch the sleeves while the cloth moves.
 
+Turn the camera behind the pair during a jump. The sleeves should cover the fabric beneath them while leaving the wrists visible.
+
 To check the authored pair for gaps, pass each mesh and its baked splats to `findLayerLeaks(mesh, splats, { width: 'auto' })`. At 64 × 128, even a single exposed pixel qualifies. Pass the same dimensions to `leakProblems` for repair suggestions.
 
 For a custom RGBA skin, paint the features you want to keep and leave the rest transparent. With `"skin": "#885533"`, transparent lips and eyes take the same dye as the cheeks.

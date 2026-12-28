@@ -127,13 +127,34 @@ export function splats(model: Model, skin: Skin | undefined, options: BakeOption
         ? rotation(direction.x, direction.y, direction.z)
         : rotation(normal[0]!, normal[1]!, normal[2]!)
     const centre = samplePoint(mesh.positions, corners, shares)
-    const size = authored && regions![index]! >= 16 ? radius * 1.2 : radius
+    const height = point.hem === undefined ? 0 : centre.y - point.hem
+    const waist = direction && direction.z < 0.68 ? clamp(height / 0.035) * clamp((0.25 - height) / 0.055) : 0
+    // Leave the atlas gutter in control of the border. Inside a bending
+    // panel, extra overlap and depth keep adjacent ellipses connected.
+    const panel = surface.hidden?.panels.get(mesh)
+    const overlay = panel && panel.rank > surface.hidden!.outerRank && options.interpolateBindings
+    let size = radius,
+      depth = 0.1
+    if (point.sleeve) {
+      size *= point.sleeve === 'lower' ? 2.15 : 1.82
+      depth = point.sleeve === 'lower' ? 0.88 : 0.68
+    } else if (point.coverage === 'cuff') {
+      size *= 1.25
+      depth = 0.32
+    } else if (overlay) {
+      size *= 1.35
+      depth = 0.4
+    } else if (waist) {
+      size *= 1.15 + 0.95 * waist
+      depth += 0.8 * waist
+    } else if (point.hem !== undefined) size *= 1.04
+    else if (authored && regions![index]! >= 16) size *= options.interpolateBindings && !panel?.narrow ? 0.95 : 1.2
     const { texture, factor } = mesh.material
     const image = texture && images.get(texture.index)
     const overlap = image && border.length ? gutterWidth(mesh, corners, image.width, image.height) : 0
     const aligned = border.length ? footprint(border, centre, orientation, size, overlap) : undefined
     rotations.set(highlight ? rotation(0, 0, 1) : (aligned?.rotation ?? orientation), index * 4)
-    scales.set(aligned?.scales ?? [size, size, size / 10], index * 3)
+    scales.set(aligned?.scales ?? [size, size, size * depth], index * 3)
     const u = atlasUV || image ? blend(mesh.coordinates, 2, 0) : 0
     const v = atlasUV || image ? blend(mesh.coordinates, 2, 1) : 0
     atlasUV?.set([u, v], 2 * index)

@@ -32,8 +32,8 @@ const regionHashes = new Map([
   ['watchman', '7622775f0c632e70dba3d3d5a73cf53b62479b657f0d16904fc55f75770f52a1'],
 ])
 const detailedRegions = new Map([
-  ['keeper', 'c07de0b7fb44ee2f8a32295da8b38b30792b60d62f973e080354fba5fb5c4630'],
-  ['watchman', '08636486ddc31e59fd2a58757a698198e3f936e02c8825b39458e110d91e57da'],
+  ['keeper', '725bac7d71b2289c3afe6276ac96cc4a1b779d0c247c4a1972a56c3ccfa0d770'],
+  ['watchman', '9cad423faa5dbf9ac580ae7a794bdf8ea4bb09b141b180b959a85b083ad96e16'],
 ])
 const layer = (extras: unknown) => (extras as { automataLayer: number }).automataLayer
 const count = (parts: { indices: ArrayLike<number> }[]) => parts.reduce((sum, part) => sum + part.indices.length / 3, 0)
@@ -180,7 +180,10 @@ for (const [id, fingerprint] of Object.entries(fingerprints)) {
       const cuff = region === 0 && /arm_|hand/.test(joint)
       if (region === 0 && !cuff)
         assert.ok(!underShirt(centre, normal), id + ' ' + joint + ' under front shirt at ' + index)
-      assert.ok(!coveredByGarment(centre, normal, region), id + ' skin under clothing at ' + index)
+      assert.ok(
+        !coveredByGarment(centre, normal, region, cuff ? 'cuff' : 'contact'),
+        id + ' skin under clothing at ' + index,
+      )
     }
     assert.ok(visibleSkin > 0)
     assert.equal(hash(detailed.regions!), detailedRegions.get(id))

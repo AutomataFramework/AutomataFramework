@@ -35,6 +35,9 @@ export function authoredRegions(model: Model) {
 }
 
 type Triangle = {
+  hem: number | undefined
+  sleeve: 'upper' | 'lower' | undefined
+  coverage: visibility.Coverage
   border: visibility.Border
   triangle: number
   part: number
@@ -55,30 +58,32 @@ export function triangles(model: Model, skin: Skin | undefined, options: BakeOpt
   const extras = model.source.extras as { automataCovered?: unknown } | undefined
   const covered = new Set(Array.isArray(extras?.automataCovered) ? extras.automataCovered : [])
   const growth = hidden && skin ? garmentStretch(model, skin, options.names.joints) : undefined
-  const body = new Map<number, number>()
-  if (hidden)
-    for (const mesh of model.meshes) if (mesh.regions![0]! < 16 && mesh.regions![0] !== 5) visibility.girths(mesh, body)
   let triangle = 0
   for (const { part } of parts) {
     const mesh = model.meshes[part]!
     const { positions, indices } = mesh
     const stretch = growth?.get(part)
     const tags = hidden && mesh.regions
-    const girth = tags && tags[0]! >= 16 && visibility.girths(mesh)
+    const panel = hidden?.panels.get(mesh)
     const edges = tags && visibility.boundaries(mesh)
     const weights = skin?.primitives[part]
+    const joint = (i: number) => skin?.joints[weights!.joints[i * 4]!]!.name ?? ''
+    const shell = !!(options.interpolateBindings && panel && !panel.narrow && panel.rank === hidden?.outerRank)
+    const hem = shell
+      ? positions.reduce((min, value, i) => (i % 3 === 1 && value < min ? value : min), Infinity)
+      : undefined
     function density(index: number) {
       const region = tags?.[index] ?? 0
       const head = region === 1 || region === 4 || (region >= 8 && region <= 10)
       const row = Math.floor(100 * positions[index * 3 + 1]!)
-      const band = girth && (girth.get(row) ?? 0) < (body.get(row) ?? 0) / 6
+      const band = panel && (panel.girth.get(row) ?? 0) < (hidden!.body.get(row) ?? 0) / 6
       const rate = !options.interpolateBindings
         ? 1
         : head
           ? Math.sqrt(options.density.face / 2)
           : region === 5
             ? 0.46
-            : band
+            : band || panel?.narrow
               ? 2
               : 1
       if (tags) return rate / (0.82 * visibility.spacing(region, options.density) ** 2)
@@ -103,12 +108,26 @@ export function triangles(model: Model, skin: Skin | undefined, options: BakeOpt
       const region = tags?.[corners[0]!] ?? 0
       const border = edges && (region >= 16 || region === 5) ? edges(corners) : []
       const normal = [x / length, y / length, z / length]
+      const cuff =
+        options.interpolateBindings &&
+        hidden?.panels.size &&
+        region === 0 &&
+        corners.every((i) => /arm_|hand/.test(joint(i)))
+      const trunk =
+        options.interpolateBindings && tags && region === 0 && corners.every((i) => /^(pelvis|spine)/.test(joint(i)))
+      let coverage: visibility.Coverage = 'rigid'
+      if (options.interpolateBindings) coverage = cuff ? 'cuff' : trunk || region >= 16 ? 'enclosed' : 'contact'
+      let sleeve: Triangle['sleeve']
+      if (shell) {
+        if (corners.some((i) => /lowerarm_/.test(joint(i)))) sleeve = 'lower'
+        else if (corners.some((i) => /upperarm_/.test(joint(i)))) sleeve = 'upper'
+      }
       const factor =
-        ((stretch?.[start / 3] ?? 1) * corners.reduce((sum, index) => sum + density(index), 0)) /
+        ((cuff ? 2.5 : (stretch?.[start / 3] ?? 1)) * corners.reduce((sum, index) => sum + density(index), 0)) /
         3 /
         (border.length ? 0.6 ** 2 : 1)
       total += (length / 2) * factor
-      result.push({ triangle, part, corners, normal, border, factor, end: total })
+      result.push({ triangle, part, corners, normal, border, coverage, hem, sleeve, factor, end: total })
     }
   }
   if (!total) throw new ModelError('has no triangles with area')
@@ -180,7 +199,7 @@ export function* samples(
           ? normalize3D(visibility.samplePoint(mesh.normals, triangle.corners, shares))
           : { x: x!, y: y!, z: z! }
         const centre = visibility.samplePoint(mesh.positions, triangle.corners, shares)
-        if (hidden(centre, normal, region)) continue
+        if (hidden(centre, normal, region, triangle.coverage)) continue
       }
       remaining--
       yield { ...triangle, size, shares }

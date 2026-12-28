@@ -2,7 +2,8 @@ import { clamp, cross, dot, normalize3D, subtract3D } from '@automataframework/c
 import type { Mesh, Model } from '../models/model.ts'
 
 type Point = { x: number; y: number; z: number }
-type Face = { origin: Point; first: Point; second: Point; region: number }
+type Face = { origin: Point; first: Point; second: Point; region: number; normal: Point }
+export type Coverage = 'rigid' | 'contact' | 'cuff' | 'enclosed'
 const lower = (a: number, b: number, c = a) => (a < b ? (a < c ? a : c) : b < c ? b : c)
 const upper = (a: number, b: number, c = a) => (a > b ? (a > c ? a : c) : b > c ? b : c)
 const vertexPoint = (values: number[], index: number) => ({
@@ -11,7 +12,7 @@ const vertexPoint = (values: number[], index: number) => ({
   z: values[index * 3 + 2]!,
 })
 const key = (x: number, y: number, z: number) => (x * 4096 + y) * 4096 + z
-function hit(face: Face, origin: Point, direction: Point, range: number) {
+function hit(face: Face, origin: Point, direction: Point, start: number, end: number) {
   const across = cross(direction, face.second)
   const determinant = dot(face.first, across)
   if (determinant > -1e-12 && determinant < 1e-12) return false
@@ -22,9 +23,16 @@ function hit(face: Face, origin: Point, direction: Point, range: number) {
   const v = dot(direction, other) / determinant
   if (v < 0 || u + v > 1) return false
   const distance = dot(face.second, other) / determinant
-  return distance >= 0 && distance <= range
+  return distance >= start && distance <= end
 }
 export function garmentIndex(model: Model) {
+  const body = new Map<number, number>()
+  for (const mesh of model.meshes) {
+    const region = mesh.regions?.[0] ?? 0
+    if (region < 16 && region !== 5) girths(mesh, body)
+  }
+  const panels = new Map<Mesh, { girth: Map<number, number>; narrow: boolean; rank: number }>()
+  let outerRank = -Infinity
   const ranks = new Map<number, number>()
   let width = 0.03
   for (const mesh of model.meshes)
@@ -38,16 +46,24 @@ export function garmentIndex(model: Model) {
     const extras = mesh.extras as { automataLayer?: number; automataLayerOrder?: number } | undefined
     const slot = extras?.automataLayer ?? (regions?.[0] ?? 0) - 16
     if (slot < 0 || slot > 30 || !((layers >>> slot) & 1)) continue
+    if ((regions?.[0] ?? 0) < 16) continue
+    const rank = extras?.automataLayerOrder ?? slot
+    const girth = girths(mesh)
+    // Compare the whole panel with the same body slices. A partial overlay can
+    // have a higher rank without being the outer shell that wraps a joint.
+    const narrow = [...girth].reduce((sum, [row, length]) => sum + length - (body.get(row) ?? 0), 0) < 0
+    panels.set(mesh, { girth, narrow, rank })
+    if (!narrow) outerRank = upper(outerRank, rank)
     for (let i = 0; i < indices.length; i += 3) {
       const region = regions?.[indices[i]!] ?? 0
       if (region < 16) continue
-      ranks.set(region, extras?.automataLayerOrder ?? slot)
+      ranks.set(region, rank)
       const origin = vertexPoint(positions, indices[i]!),
         b = vertexPoint(positions, indices[i + 1]!),
         c = vertexPoint(positions, indices[i + 2]!)
       const first = subtract3D(b, origin),
         second = subtract3D(c, origin)
-      const face = { origin, first, second, region }
+      const face = { origin, first, second, region, normal: normalize3D(cross(first, second)) }
       for (let x = cell(lower(origin.x, b.x, c.x)); x <= cell(upper(origin.x, b.x, c.x)); x++)
         for (let y = cell(lower(origin.y, b.y, c.y)); y <= cell(upper(origin.y, b.y, c.y)); y++)
           for (let z = cell(lower(origin.z, b.z, c.z)); z <= cell(upper(origin.z, b.z, c.z)); z++) {
@@ -58,13 +74,18 @@ export function garmentIndex(model: Model) {
           }
     }
   }
-  return (origin: Point, direction: Point, region: number) => {
+  function covered(origin: Point, direction: Point, region: number, mode: Coverage, shell = false) {
     const rank = ranks.get(region) ?? -1
-    const range = 0.04
+    const start = mode === 'rigid' ? 0 : -0.004
+    const contact = region < 16 ? 0.022 : 0.06
+    const enclosure = region < 16 ? 0.065 : 0.062
+    const range = mode === 'rigid' ? 0.04 : shell ? enclosure : contact
+    const facing = shell ? 0.25 : mode !== 'rigid' && region < 16 ? 0.1 : undefined
+    const end = start + range
     const bounds = (value: number, axis: number) => {
-      const start = value,
-        end = start + range * axis
-      return [cell(lower(start, end)), cell(upper(start, end))] as const
+      const a = value + start * axis,
+        b = value + end * axis
+      return [cell(lower(a, b)), cell(upper(a, b))] as const
     }
     const [left, right] = bounds(origin.x, direction.x),
       [bottom, top] = bounds(origin.y, direction.y),
@@ -76,11 +97,32 @@ export function garmentIndex(model: Model) {
           if (!faces) continue
           // Test the actual sample, never its triangle centre. Even a narrow band
           // can hide the layer below it only inside the band's footprint.
-          for (const face of faces)
-            if (ranks.get(face.region)! > rank && hit(face, origin, direction, range)) return true
+          for (const face of faces) {
+            if (ranks.get(face.region)! <= rank) continue
+            if (facing !== undefined && dot(face.normal, direction) <= facing) continue
+            if (hit(face, origin, direction, start, end)) return face.region
+          }
         }
-    return false
+    return undefined
   }
+  function hidden(origin: Point, normal: Point, region: number, mode: Coverage = 'rigid') {
+    if (covered(origin, normal, region, mode)) {
+      if (mode !== 'cuff') return true
+      // A bent joint can expose skin on either side of an opening.
+      for (const dy of [-0.018, 0.018])
+        if (!covered({ ...origin, y: origin.y + dy }, normal, region, mode)) return false
+      return true
+    }
+    if (mode !== 'enclosed') return false
+    // Beyond contact distance, require the same fabric around the whole point.
+    const layer = covered(origin, normal, region, mode, true)
+    if (!layer) return false
+    for (const axis of ['x', 'y', 'z'] as const)
+      for (const delta of [-0.014, 0.014])
+        if (layer !== covered({ ...origin, [axis]: origin[axis] + delta }, normal, region, mode, true)) return false
+    return true
+  }
+  return Object.assign(hidden, { panels, outerRank, body })
 }
 
 export function boundaries(mesh: Mesh) {
@@ -161,7 +203,7 @@ export function spacing(region: number, density: { face: number; hands: number }
 
 // Sum horizontal cross sections in centimetre slices. A bin stores the
 // projected area crossing it divided by its height, an average girth.
-export function girths(mesh: Mesh, lengths = new Map<number, number>()) {
+function girths(mesh: Mesh, lengths = new Map<number, number>()) {
   const { positions, indices } = mesh
   for (let i = 0; i < indices.length; i += 3) {
     const a = vertexPoint(positions, indices[i]!)

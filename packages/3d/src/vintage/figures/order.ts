@@ -7,8 +7,9 @@ import type { BuiltMesh, TextureSource, Shot, DrawList, FadedFrame } from '../..
 import { dot, subtract3D, type Vector3D } from '@automataframework/core'
 import { air3D, emission3D } from '../light/atmosphere.ts'
 import { type VintageSettings } from '../settings/settings.ts'
-import { glowRegion3D } from '../materials/material.ts'
-import { packScene3D, vintageSurface } from '../materials/resources.ts'
+import { paneRegion3D } from '../../surfaces/world.ts'
+import { stockMaterial } from '../../look/stock.ts'
+import { vintageSurface } from '../materials/resources.ts'
 import { uniforms3D, type Command3D } from '../scene/scene.ts'
 import { figures3D } from './splats.ts'
 import { origin3D } from '../../figure-draw/render/shared.ts'
@@ -17,23 +18,21 @@ export function farToNear3D<Item extends { centre: Vector3D }>(items: Item[], sh
   const forward = subtract3D(shot.target3D, shot.position3D)
   return items.toSorted((a, b) => dot(forward, subtract3D(b.centre, a.centre)))
 }
-export function prepareSurface3D(mesh: BuiltMesh) {
-  return prepareMaterial3D(mesh)
-}
 export function prepareMaterial3D(
   mesh: BuiltMesh,
   file?: Material,
   pictures?: Readonly<Record<string, TextureSource>>,
 ) {
-  const surface = file ? vintageSurface(mesh, file, pictures) : { ...packScene3D(mesh), maps: undefined }
+  file ??= { ...stockMaterial(mesh.material), maps: {} }
+  const surface = vintageSurface(mesh, file, pictures)
   return {
     owner: mesh.owner,
     ...surface,
-    alpha: file?.opacity ?? (surface.material.transparent ? 0.22 : 1),
-    glowRegion: surface.material.glow || surface.material.transparent ? glowRegion3D(mesh.uv) : undefined,
+    alpha: file.opacity,
+    glowRegion: surface.material.glow || surface.material.transparent ? paneRegion3D(mesh.uv) : undefined,
   }
 }
-type Surface = ReturnType<typeof prepareSurface3D>
+type Surface = ReturnType<typeof prepareMaterial3D>
 export function passes3D(surfaces: Surface[], settings: VintageSettings) {
   const figure = figures3D(settings)
   return (frame: DrawList, shot: Shot, width: number, height: number, submit: (command: Command3D) => void) => {
@@ -51,7 +50,8 @@ export function passes3D(surfaces: Surface[], settings: VintageSettings) {
     }
     const decals: Command3D[] = []
     const clear: { centre: Vector3D; command: Command3D }[] = []
-    for (const { vertices, material, maps, name, centre, glowRegion, owner, alpha: surfaceAlpha } of surfaces) {
+    for (const surface of surfaces) {
+      const { vertices, material, name, centre, glowRegion, owner } = surface
       const opacity = settings.opacity?.(owner) ?? 1
       if (opacity <= 0) continue
       const data = uniforms3D()
@@ -65,11 +65,13 @@ export function passes3D(surfaces: Surface[], settings: VintageSettings) {
         }
         continue
       }
-      const image = maps ? maps.image : name ? settings.textures?.[name] : undefined
+      const override = name && settings.textures?.[name]
+      const maps = override ? undefined : surface.maps
+      const image = override || maps?.image
       maps?.pack(data)
       const alpha = settings.ditherFades ? 1 : opacity
       data[atmosphereOffset.ditherFade] = settings.ditherFades ? 1 - opacity : 0
-      data.set([...material.colour, surfaceAlpha * alpha], vintageSceneOffset.colour)
+      data.set([...material.colour, surface.alpha * alpha], vintageSceneOffset.colour)
       data.set(
         [material.roughness, material.bump, emission3D(material.glow, settings.atmosphere), Number(!!maps || !!image)],
         vintageSceneOffset.finish,
@@ -77,12 +79,14 @@ export function passes3D(surfaces: Surface[], settings: VintageSettings) {
       data.set(settings.atmosphere.daylight ?? [1, 1, 1], vintageSceneOffset.daylight)
       data[vintageSceneOffset.rain] = Number(settings.atmosphere.rain > 0)
       data.set(settings.atmosphere.sky.top, vintageSceneOffset.skyTop)
+      data[vintageSceneOffset.metallic] = material.metallic
       if (glowRegion) data.set(glowRegion, vintageSceneOffset.glowRegion)
       if (material.glow) {
         // Emissive panels use the bump slot for the amount of reflected daylight.
         data[vintageSceneOffset.emissiveReflection] = settings.atmosphere.emissiveReflection ?? 1
       }
-      const command = { shader: scene3D, vertices, image, maps, data, blend: material.transparent || alpha < 1 }
+      const blend = material.transparent || alpha < 1
+      const command = { shader: scene3D, vertices, image, maps, data, blend }
       if (command.blend) clear.push({ centre, command })
       else draw(command)
     }

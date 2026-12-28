@@ -167,7 +167,7 @@ async function session(context: BrowserContext, kind: string) {
     return { ...result, colour, owner, mean }
   }
   async function close() {
-    const counts = await page.evaluate(async () => {
+    const { counts, graph: high } = await page.evaluate(async () => {
       const { stage, game, state, backend, released } = window.studio
       stage.look('plain')
       stage.draw(game, state)
@@ -175,12 +175,18 @@ async function session(context: BrowserContext, kind: string) {
       const plain = backend.gpuBytes()
       const vintageReleased = released.at(-1)
       stage.look('vintage')
+      stage.looks!.setQuality('high')
       stage.draw(game, state)
       const { owner } = await stage.readTargets3D()
       const reopened = backend.gpuBytes()
+      const graph = stage.trace3D().map((row) => (row.skipped ? 'skip ' : '') + row.node)
       stage.release()
-      return [vintageReleased, reopened, backend.gpuBytes(), owner.includes(60001), owner.includes(100), plain]
+      return {
+        counts: [vintageReleased, reopened, backend.gpuBytes(), owner.includes(60001), owner.includes(100), plain],
+        graph,
+      }
     })
+    expect(high).toEqual(['shadow', 'forward', 'ambient-occlusion', 'finish', 'screen', 'skip contact-shadows'])
     expect(counts).toEqual([0, expect.any(Number), 0, true, true, expect.any(Number)])
     expect(counts[5]).toBeGreaterThan(0)
     expect(counts[1]).toBeGreaterThan(0)
@@ -258,10 +264,10 @@ for (const kind of ['webgl2', 'webgpu'])
     const rain = await frame('rain', { atmosphere: 'rain', wide: true })
     // Mean and standard deviation of the calibrated courtyard, in 8-bit luma levels.
     for (const [picture, mean, contrast] of [
-      [day, 70.03, 31.34],
-      [night, 37.4, 27.99],
-      [dusk, 68.65, 29.65],
-      [fog, 130.17, 24.44],
+      [day, 59.52, 30.48],
+      [night, 33.01, 28.46],
+      [dusk, 59.28, 29.42],
+      [fog, 124.99, 26.47],
     ] as const) {
       const actual = picture.mean().luma
       let variance = 0

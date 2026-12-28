@@ -7,7 +7,6 @@ export {
   type Light,
   type Material,
   type PhysicalMaterial,
-  type RetroMaterial,
   type LinearColour,
 } from './scene/schema-entry.ts'
 

@@ -5,8 +5,34 @@ import { writePng } from '../pictures/png.ts'
 import { join } from 'node:path'
 import { existsSync, lstatSync, mkdirSync, readdirSync, unlinkSync } from 'node:fs'
 import { surfaceMaterial, surfaceMaterials } from '@automataframework/3d/scene'
-/** Lists surface materials available to the builder. */
-export const materials = surfaceMaterials
+function finish(id: number, colour: number[], roughness: number, bump: number, glow = 0, transparent = false) {
+  return { id, colour, roughness, bump, glow, transparent }
+}
+/** Fixed inputs to the baked palette copies. Runtime material edits must not change bake digests. */
+export const materials = {
+  brick: finish(surfaceMaterials.brick, [0.65, 0.335, 0.225], 0.89, 0.42),
+  plaster: finish(surfaceMaterials.plaster, [0.84, 0.76, 0.62], 0.91, 0.12),
+  cobble: finish(surfaceMaterials.cobble, [0.45, 0.46, 0.465], 0.76, 0.58),
+  wood: finish(surfaceMaterials.wood, [0.44, 0.26, 0.145], 0.72, 0.25),
+  iron: finish(surfaceMaterials.iron, [0.245, 0.24, 0.225], 0.39, 0.21),
+  brass: finish(surfaceMaterials.brass, [0.85, 0.61, 0.285], 0.25, 0.12),
+  glass: finish(surfaceMaterials.glass, [0.4, 0.48, 0.51], 0.1, 0.02, 0, true),
+  slate: finish(surfaceMaterials.slate, [0.31, 0.325, 0.345], 0.62, 0.28),
+  stone: finish(surfaceMaterials.stone, [0.63, 0.6, 0.535], 0.85, 0.36),
+  glow: finish(surfaceMaterials.glow, [1, 0.635, 0.2], 0.4, 0, 1.22),
+  concrete: finish(surfaceMaterials.concrete, [0.61, 0.59, 0.55], 0.86, 0.32),
+  asphalt: finish(surfaceMaterials.asphalt, [0.24, 0.25, 0.265], 0.92, 0.46),
+  stucco: finish(surfaceMaterials.stucco, [0.84, 0.79, 0.67], 0.94, 0.38),
+  tile: finish(surfaceMaterials.tile, [0.69, 0.77, 0.76], 0.31, 0.12),
+  steel: finish(surfaceMaterials.steel, [0.47, 0.51, 0.55], 0.32, 0.13),
+  shutter: finish(surfaceMaterials.shutter, [0.33, 0.37, 0.39], 0.54, 0.36),
+  canvas: finish(surfaceMaterials.canvas, [0.76, 0.69, 0.56], 0.87, 0.22),
+  fabric: finish(surfaceMaterials.fabric, [0.4, 0.46, 0.55], 0.95, 0.29),
+  chrome: finish(surfaceMaterials.chrome, [0.73, 0.76, 0.8], 0.08, 0.03),
+  copper: finish(surfaceMaterials.copper, [0.77, 0.43, 0.26], 0.34, 0.15),
+  rubber: finish(surfaceMaterials.rubber, [0.14, 0.15, 0.16], 0.88, 0.17),
+  enamel: finish(surfaceMaterials.enamel, [0.76, 0.8, 0.81], 0.22, 0.06),
+}
 /**
  * Samples a material at a texture coordinate and wear level.
  * @param name - Material name.
@@ -15,7 +41,8 @@ export const materials = surfaceMaterials
  * @param v - Vertical texture coordinate.
  */
 export function sampleMaterial(name: string, condition: 'pristine' | 'weathered' | 'worn', u: number, v: number) {
-  const base = surfaceMaterial(name, condition)
+  const key = Object.hasOwn(materials, name) ? (name as keyof typeof materials) : 'stone'
+  const base = { ...materials[key], wear: surfaceMaterial(key, condition).wear }
   const row = Math.floor(v * 5)
   const column = u * 2 + row * 0.5
   const mortar = name === 'brick' && (v * 5 - row < 0.06 || column - Math.floor(column) < 0.03)

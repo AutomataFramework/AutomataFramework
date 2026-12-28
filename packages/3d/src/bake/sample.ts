@@ -1,3 +1,4 @@
+import { garmentStretch } from './stretch/stretch.ts'
 import * as visibility from './visibility.ts'
 import { seededRandom, normalize3D } from '@automataframework/core'
 import { boneNames } from '../rig/names.ts'
@@ -53,6 +54,7 @@ export function triangles(model: Model, skin: Skin | undefined, options: BakeOpt
     .toSorted((a, b) => a.slot - b.slot)
   const extras = model.source.extras as { automataCovered?: unknown } | undefined
   const covered = new Set(Array.isArray(extras?.automataCovered) ? extras.automataCovered : [])
+  const growth = hidden && skin ? garmentStretch(model, skin, options.names.joints) : undefined
   const body = new Map<number, number>()
   if (hidden)
     for (const mesh of model.meshes) if (mesh.regions![0]! < 16 && mesh.regions![0] !== 5) visibility.girths(mesh, body)
@@ -60,6 +62,7 @@ export function triangles(model: Model, skin: Skin | undefined, options: BakeOpt
   for (const { part } of parts) {
     const mesh = model.meshes[part]!
     const { positions, indices } = mesh
+    const stretch = growth?.get(part)
     const tags = hidden && mesh.regions
     const girth = tags && tags[0]! >= 16 && visibility.girths(mesh)
     const edges = tags && visibility.boundaries(mesh)
@@ -69,7 +72,15 @@ export function triangles(model: Model, skin: Skin | undefined, options: BakeOpt
       const head = region === 1 || region === 4 || (region >= 8 && region <= 10)
       const row = Math.floor(100 * positions[index * 3 + 1]!)
       const band = girth && (girth.get(row) ?? 0) < (body.get(row) ?? 0) / 6
-      const rate = !options.interpolateBindings ? 1 : head ? 1.8 : region === 5 ? 0.46 : band ? 2 : 1
+      const rate = !options.interpolateBindings
+        ? 1
+        : head
+          ? Math.sqrt(options.density.face / 2)
+          : region === 5
+            ? 0.46
+            : band
+              ? 2
+              : 1
       if (tags) return rate / (0.82 * visibility.spacing(region, options.density) ** 2)
       if (!weights) return 1
       let value = 0
@@ -92,7 +103,10 @@ export function triangles(model: Model, skin: Skin | undefined, options: BakeOpt
       const region = tags?.[corners[0]!] ?? 0
       const border = edges && (region >= 16 || region === 5) ? edges(corners) : []
       const normal = [x / length, y / length, z / length]
-      const factor = corners.reduce((sum, index) => sum + density(index), 0) / 3 / (border.length ? 0.6 ** 2 : 1)
+      const factor =
+        ((stretch?.[start / 3] ?? 1) * corners.reduce((sum, index) => sum + density(index), 0)) /
+        3 /
+        (border.length ? 0.6 ** 2 : 1)
       total += (length / 2) * factor
       result.push({ triangle, part, corners, normal, border, factor, end: total })
     }

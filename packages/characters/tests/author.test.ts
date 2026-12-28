@@ -28,12 +28,12 @@ const recipeHashes = new Map([
   ['watchman', 'c48a09d936c146a64ce17ffb8a6ede3fa5550a34541e5bfe3ec4404b20938f27'],
 ])
 const regionHashes = new Map([
-  ['keeper', '7d77869f52a2f625fce87f6a1cd8d4db3bcdf5af7c433c96ccc19299b9ff497c'],
-  ['watchman', '29fdc1eaf2a8f03e86e965d4fc0466351cc3007451847c8c73ca2a914b7665b8'],
+  ['keeper', '417628b78b9cf681a67116d3f46fade48c9f0a36187ac121dc4a7776b00f57b8'],
+  ['watchman', '7622775f0c632e70dba3d3d5a73cf53b62479b657f0d16904fc55f75770f52a1'],
 ])
 const detailedRegions = new Map([
-  ['keeper', '5ee833c1dfcdbce87682b442030c4f6fe116ba520e2e98a610ee5a805b9f7dc9'],
-  ['watchman', 'bfa69fc67decbda3aac451984d3cec93a8d63a976c208080a2bd52deb4d67a8b'],
+  ['keeper', 'c07de0b7fb44ee2f8a32295da8b38b30792b60d62f973e080354fba5fb5c4630'],
+  ['watchman', '08636486ddc31e59fd2a58757a698198e3f936e02c8825b39458e110d91e57da'],
 ])
 const layer = (extras: unknown) => (extras as { automataLayer: number }).automataLayer
 const count = (parts: { indices: ArrayLike<number> }[]) => parts.reduce((sum, part) => sum + part.indices.length / 3, 0)

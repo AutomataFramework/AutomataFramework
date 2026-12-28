@@ -7,7 +7,21 @@
 - Choose seven 60 Hz Neutral gaits for either base figure from `@automataframework/base-figures/clips/*`. The [100STYLE credit](packages/base-figures/clips/NOTICE.md) travels with each fitted clip.
 - The 3D starter blends walk and run by speed. Open `/figure/?motion=route` to see both rigs accelerate and slow down together.
 
-<!-- Public API: f5f9508ca92c5522e2a6dd7e276a5efeb0ac1d447536e93df7258f951d12ea16 -->
+<!-- Public API: 8c54ce93eba96a37328500108f08af3019282fcd3535702799466ff5b50e12ac -->
+
+### M4A.1e - Inspect clothing at joint limits
+
+- Use `checkPoses` and `bendLimits` from `@automataframework/3d/bake` to inspect rest and both ends of each local bend. Pass a `boneMap` to `findLayerLeaks` for custom joint names. The ten old pose filters remain aliases for one release.
+- Authoring, baking and template validation use the same automatic picture size. Leaks remain advisory.
+
+<!-- Public API: d09538a0b71e60fd60a0951ce493a2dc8075f1dcef44bdafbaffbae46848e6b1 -->
+
+### RL-7 - 2D lighting quality and budgets
+
+- Use `setLightQuality2D` to choose a level and `lightReport2D` to inspect the last frame. Low quality keeps pixel art sharp and halves the lighting resolution in smooth mode. Dropped tile blocks now include their index.
+- Run `automata check` to find scenes over the low limits. Measure both rooms at medium quality on the preview’s `/budget/` page.
+
+<!-- Public API: fcf8b217762edec8e2073022988dc036cd82f74115317b8de5417e2486dbf0ca -->
 
 ### M4A.0l - Palette tables and ordered dithering
 

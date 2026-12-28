@@ -134,7 +134,7 @@ export async function bakeFigure3D(
     const output = figureFile(body, layers, { regions, png, record })
     return {
       ok: true,
-      value: { bytes: output, record, layerLeaks: findLayerLeaks(output, undefined, { width: 48, height: 96 }) },
+      value: { bytes: output, record, layerLeaks: findLayerLeaks(output, undefined, { width: 'auto' }) },
     }
   } catch (error) {
     return {

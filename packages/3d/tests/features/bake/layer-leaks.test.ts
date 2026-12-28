@@ -1,7 +1,8 @@
 import { expect, test } from 'bun:test'
 import { findLayerLeaks, writeStaticSplats, packGlb, bakeModel } from '../../../src/bake.ts'
-import { directions, view, drawTriangles, type Surface } from '../../../src/layer-leaks/raster.ts'
-import { drawSplats } from '../../../src/layer-leaks/cover.ts'
+import { directions, view, type Surface } from '../../../src/check-poses/views.ts'
+import { drawTriangles } from '../../../src/layer-leaks/raster.ts'
+import { drawSplats, ink } from '../../../src/layer-leaks/cover.ts'
 import { readGlb } from '../../../src/models/model.ts'
 import { checked } from '../../lib/figure-fixture.ts'
 import { crate, glb } from '../../lib/glb.ts'
@@ -229,4 +230,68 @@ test('a rig outside the pose reader limits still bakes and explains the missing 
   const result = bakeModel('singular.glb', glb(figure), options)
   expect(result.ok).toBe(true)
   expect(result.layerReportError).toContain('singular transform')
+})
+
+test('splat culling preserves coverage across word and picture edges', () => {
+  const cube = checked(readGlb('cube', glb())).meshes.map(({ positions, indices }) => ({
+    positions: Float64Array.from(positions),
+    indices,
+    layer: 0,
+  }))
+  const frame = view(cube, directions[0]!, { width: 65, height: 65 })
+  const points = Array.from({ length: 71 }, (_, i) => (i - 35) / frame.scale)
+  const mask = Uint16Array.from({ length: 65 * 65 }, (_, i) => (i % 5 === 0 ? 0 : 1))
+  const pointsToDraw = {
+    positions: Float64Array.from(points.flatMap((x, i) => [x, x, i % 3])),
+    axes: Float64Array.from(points.flatMap(() => [0.08, 0, 0, 0, 0.08, 0, 0, 0, 0.08])),
+    layers: Uint16Array.from(points, (_, i) => i % 2),
+    opacity: Float32Array.from(points, (_, i) => (i % 3 ? 1 : 0.4)),
+    radius: new Float64Array(points.length).fill(0.17),
+  }
+  const reference = drawSplats(
+    { ...pointsToDraw, radius: new Float64Array(points.length).fill(Infinity) },
+    frame,
+    2,
+    mask,
+  )
+  expect(reference[0]!.some(Boolean)).toBe(true)
+  expect(drawSplats(pointsToDraw, frame, 2, mask)).toEqual(reference)
+})
+
+test('opposing views preserve tied splat order and round half-depth bins independently', () => {
+  const surface = sphere()
+  const forward = view([surface], directions[0]!, { width: 33, height: 33 })
+  const back = view([surface], directions[1]!, forward)
+  for (const depths of [
+    [0, 0, 0],
+    [-1, 1e-8, 1, 0],
+  ]) {
+    const count = depths.length
+    const splats = {
+      positions: Float64Array.from(depths.flatMap((z) => [0, 0, z])),
+      axes: new Float64Array(count * 9),
+      layers: Uint16Array.from(depths, (_, index) => index),
+      opacity: new Float32Array(count).fill(0.3),
+      radius: new Float64Array(count),
+    }
+    const paint = ink(forward, count, count)
+    drawSplats(splats, forward, count, undefined, paint)
+    const paired = drawSplats(splats, back, count, undefined, paint, true)
+    expect(paired).toEqual(drawSplats(splats, back, count))
+    expect(paired[0]![16 * 33 + 16]).toBeGreaterThan(0)
+  }
+})
+
+test('the paired raster rounds half-subpixels independently on the reflected edge', () => {
+  const positions = Float64Array.of(-1, -1, 0, 1, 1, 0, 257 / 2048, 1, 0, 257 / 2048, -1, 0)
+  const surface = { positions, indices: [3, 2, 1], layer: 0 }
+  const forward = view([surface], directions[0]!, { width: 10, height: 10 })
+  const back = view([surface], directions[1]!, forward)
+  const depth = () => new Float64Array(forward.width * forward.height).fill(-Infinity)
+  const paired = depth(),
+    single = depth()
+  drawTriangles(surface, forward, depth(), paired)
+  drawTriangles(surface, back, single)
+  expect(single.some(Number.isFinite)).toBe(true)
+  expect(paired).toEqual(single)
 })

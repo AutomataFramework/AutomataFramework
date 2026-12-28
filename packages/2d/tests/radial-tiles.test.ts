@@ -105,7 +105,7 @@ test('64 reference edges fit eight shadow rows and a block over the cap contribu
   const dropped = select(lights, shapes, [], view, { ...medium, maximumSegments: 63 })
   expect(dropped.segments).toBe(0)
   expect(dropped.rows.flatMap((row) => row.pieces)).toEqual([])
-  expect(dropped.lowered).toEqual([{ setting: 'walls', reason: 'maximumSegments' }])
+  expect(dropped.lowered).toEqual([{ setting: 'walls[0]', reason: 'maximumSegments' }])
 })
 
 test('selected layers use their own planes and notes follow parent placement', () => {
@@ -130,4 +130,13 @@ test('selected layers use their own planes and notes follow parent placement', (
     ],
   } as const
   expect(tilemapNotes2D(scene, [both])).toEqual([expect.stringContaining('torch is inside a solid tile')])
+})
+
+test('an equal-distance tile block loses on index and every later block is named', () => {
+  const map = field((x, y) => Number(x % 32 === 2 && y === 2), 3)
+  const shapes = tileShapes()('walls', {}, map, origin)
+  const lamp = { ...torch, x: map.tileSize * 32, radius: 2000 }
+  const selected = select([lamp], shapes.toReversed(), [], view, { ...medium, maximumSegments: 4 })
+  expect(selected.segments).toBe(4)
+  expect(selected.lowered).toEqual(['walls[1]', 'walls[2]'].map((setting) => ({ setting, reason: 'maximumSegments' })))
 })

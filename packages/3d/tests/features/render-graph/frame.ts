@@ -2,6 +2,7 @@ import type { FrameView3D } from '../../../src/render-graph/types.ts'
 
 export function frame(width: number, height: number): FrameView3D {
   return {
+    lines: 0,
     width,
     height,
     tick: 0,

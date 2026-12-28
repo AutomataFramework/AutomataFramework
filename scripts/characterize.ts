@@ -9,6 +9,7 @@ import { journeys, publicApi } from './characterization/inventory.ts'
 const changedProgram = (line: string) => {
   const name = line.split(' | ')[1] ?? ''
   return (
+    (name === 'vintage screen' && line.includes(' | LINE_DISTANCE | ')) ||
     name.endsWith(' splat') ||
     ['retro finish', 'modern ambient occlusion', 'modern blur'].includes(name) ||
     (name === 'modern colour copy' && line.includes(' | OCCLUSION | ')) ||
@@ -18,7 +19,7 @@ const changedProgram = (line: string) => {
 const paletteVariant = (line: string) =>
   /^(webgpu|webgl2) \| (palette grid|palette snap \| (TABLE|DITHER)) \| /.test(line)
 const radialLight = (line: string) =>
-  /^(webgpu|webgl2) \| (radialShadowShader2D|lightReceiverShader2D|lightShader2D) \| /.test(line)
+  /^(webgpu|webgl2) \| (groundShadowShader2D|radialShadowShader2D|lightReceiverShader2D|lightShader2D) \| /.test(line)
 const baseline = 'tests/characterization'
 const [mode, output] = process.argv.slice(2)
 if (mode === '--times' && output) {

@@ -23,8 +23,16 @@ async function preparePair() {
       const { authorGame3D } = await import('../packages/characters/src/authoring/commands.ts')
       const reader = await import('../packages/3d/src/scene.ts')
       const baker = await import('../packages/3d/src/bake.ts')
-      const io = { cwd, say() {} }
-      const result = authorGame3D(io)
+      const { nodeFolder } = await import('../packages/tools/src/lib/node-folder.ts')
+      const io = {
+        cwd,
+        files: {
+          project: nodeFolder(folder),
+          supplied: nodeFolder(join(import.meta.dirname, '../packages/base-figures')),
+        },
+        say() {},
+      }
+      const result = await authorGame3D(io)
       if (!result.ok) throw Error(result.problems[0]!.message)
       const files: Content['files'] = {}
       for (const { id, kind, path } of manifest.content) {

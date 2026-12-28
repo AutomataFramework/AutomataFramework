@@ -5,7 +5,7 @@ import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { restHeight, scene } from '../../../scripts/base-figure/figure.ts'
-import { automataBase } from '../src/index.ts'
+import { automataBase, automataTemplates } from '../src/index.ts'
 
 const root = join(import.meta.dir, '..')
 const read = (path: string) => readFileSync(join(root, path))
@@ -75,7 +75,12 @@ test('the dependency-free package unpacks below 24 MB', () => {
       { cwd: root },
     )
     const compiled = readFileSync(join(folder, 'dist/index.js'), 'utf8')
-    expect(new Bun.Transpiler({ loader: 'js' }).scanImports(compiled)).toEqual([])
+    expect(new Bun.Transpiler({ loader: 'js' }).scanImports(compiled)).toEqual(
+      automataBase.map(({ template }) => ({ kind: 'import-statement', path: '../' + template })),
+    )
+    for (const [index, { template }] of automataBase.entries()) {
+      expect(automataTemplates[index]).toEqual(JSON.parse(readFileSync(join(folder, template), 'utf8')))
+    }
     const pack = execFileSync('npm', ['pack', '--offline', '--dry-run', '--json', '--ignore-scripts'], { cwd: folder })
     const [report] = JSON.parse(pack.toString())
     expect(report.unpackedSize).toBeLessThan(24_000_000)

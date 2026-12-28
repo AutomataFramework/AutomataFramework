@@ -8,7 +8,48 @@
 - Set `paletteTable` to 64 on a 3D quality level to trade 1 MiB per active palette for a single texture lookup. A live change to the palette rebuilds its table.
 - Copy `automata56.json` or `resurrect64.json` from `@automataframework/core/presets/palettes/` and list it in the game manifest. Custom screen filters can select shader features through `features(settings, access)`.
 
-<!-- Public API: 17057a7b6522b58bbafba227cea804a2ff8b4463556681451b8a1e9794e1d856 -->
+<!-- Public API: fcf8b217762edec8e2073022988dc036cd82f74115317b8de5417e2486dbf0ca -->
+
+### M4A.0k - Camera distance and render lines
+
+- Set `lineScale` per quality level and use `lineDistance` to change the grid between two camera distances. Read the current count from `FrameView3D.lines`. Custom frame producers supply zero for a look without a grid.
+- Vintage sharpening ignores unused pixels outside the active grid. Custom shaders can pass a `clampUV` function to `sharpen` to limit each sample.
+- Rename custom filters called `pixel`. The name is reserved and entries with that name draw nothing.
+
+<!-- Public API: 168356eb5cca77a81a742306a7cdfb16064e36389722baf06a0dee0d6f1c170f -->
+
+### M4A.1d - Author characters in a browser
+
+- Read the bundled template data from `automataTemplates` in `@automataframework/base-figures`.
+- Pass `{ project, supplied }` as `FigureFiles` to `authorFigure`, `checkTemplates` and `checkAuthored`. Await their results. The folders hold public game files and supplied base figures respectively.
+- Await `validateAppearance(input, file, project)` and `appearanceKindsFor(project, content)` to resolve shared resources. Pass a prepared model with its template to `shapeBody`. The six command names and their output stay the same.
+
+<!-- Public API: 8713f706238d6618a125c92582eecf14013ed7d2cf88604a553ff7f06ceefaec -->
+
+### M4A.1w - Keep clip credits with exported games
+
+- Web and itch exports include the licence notices for the clips they ship. The credits screen shows the authors after the game's own credits. `automata check` reports incomplete CC-BY-4.0 credits.
+
+<!-- Public API: be156643609b3692ff07b82a37b4392c421bf9e396b61abf06c7e1cff66ae7f8 -->
+
+### RL-4 - Grounded sprite shadows
+
+- Add `groundShadow2D` to a sprite, clip or group to pin its shadow to the floor. For hand drawing, call `drawGroundShadow2D` after the floor and before the figure. Overlapping shadows in one plane and order keep the stronger shade.
+- Use `groundShadowShader2D` from `@automataframework/2d/shaders` for the cutout and contact ellipse.
+
+<!-- Public API: 01eec85bbe4939923038a099f6494d519575c66c886c486cc1cc68cf8aaa4298 -->
+
+### M4A.0i - Solid and translucent splats
+
+- Set `passes.translucentSplats` to limit the number of splats sorted per frame. A zero budget uses ordered coverage. Read `splatSorts` and `splatOrderBytes` on the first 3D trace row to check how often a view updates its order.
+
+<!-- Public API: fbddc2104333fb0cd4d3a976a107b9c9f284370b0e998f3327697e6898176ff3 -->
+
+### M4A.1v - Fit a BVH capture to a figure
+
+- Use `automata clip import` or `clip_import` to cut a credited animation for a listed figure. The game loads motion-only GLBs alongside the figure model.
+
+<!-- Public API: 8b8c1ce5523beabaa9a480d27aa61a37478f4132301735a408edb4900223ff8c -->
 
 ### M4A.0b - Keep example fixtures out of the public API
 

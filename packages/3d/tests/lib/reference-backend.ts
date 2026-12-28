@@ -107,6 +107,7 @@ function ellipses(
       height,
       uniforms[figureRows.surface.w]!,
       orthographic,
+      opacity,
       !!skin && !live,
     )
     if (!shape) continue

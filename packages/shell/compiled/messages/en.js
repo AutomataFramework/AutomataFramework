@@ -62,6 +62,7 @@
 /** @typedef {{}} CraftInputs */
 /** @typedef {{}} CraftingInputs */
 /** @typedef {{}} CreditsInputs */
+/** @typedef {{}} Creditsattributions1Inputs */
 /** @typedef {{}} Creditsfaster1Inputs */
 /** @typedef {{ count: NonNullable<unknown> }} DeathsInputs */
 /** @typedef {{}} _DeleteInputs */
@@ -724,6 +725,10 @@ export const crafting = /** @type {(inputs: CraftingInputs) => LocalizedString} 
 
 export const credits = /** @type {(inputs: CreditsInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Credits`)
+};
+
+export const creditsattributions1 = /** @type {(inputs: Creditsattributions1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Attributions`)
 };
 
 export const creditsfaster1 = /** @type {(inputs: Creditsfaster1Inputs) => LocalizedString} */ () => {

@@ -1,3 +1,5 @@
+import { splatRadius } from '../splats/split.ts'
+import { splatBuffers, splatBlend } from '../splats/buffers.ts'
 import { spriteShader } from '../../sprites/shader.ts'
 import { spriteBatch, spriteInputs } from '../../sprites/batch.ts'
 import { plainSprite } from '../../shaders/plain/sprite.ts'
@@ -30,10 +32,14 @@ type Frame = { draws: readonly Draw[]; look?: FigureLook; blend?: boolean; scene
 export function batchPass(owner: RenderOwner, scene = new Scene()) {
   const pool = meshPool(scene)
   const cache = batchCache(owner)
+  const buffers = splatBuffers((values) => cache.record('splats', values))
   function bind(batch: Draw, splat: boolean, colour: GpuTexture, { look, blend, sceneDepth }: Frame) {
     const { width, height } = colour.description
     const { geometry, uniforms, joints, cloth } = batch
     const features: string[] = []
+    const indexed = buffers.bind(batch, features)
+    // Preparing sprite geometry also supplies the facing texture used by spriteInputs.
+    const meshGeometry = indexed?.geometry ?? cache.geometry(batch, splat, !!(look || joints))
     const raw = batch.shading === 'raw'
     const cards = spriteBatch.get(batch)
     if (cards?.orthographic) features.push('ORTHOGRAPHIC')
@@ -47,6 +53,7 @@ export function batchPass(owner: RenderOwner, scene = new Scene()) {
       const program = owner.programs.program(plainScene, { features: open ? ['OPEN'] : [] })
       return {
         material: program.material,
+        geometry: meshGeometry,
         inputs: {
           transform,
           tint: uniforms.subarray(plainOffset.tint, plainOffset.opacity),
@@ -65,8 +72,7 @@ export function batchPass(owner: RenderOwner, scene = new Scene()) {
           light: uniforms.subarray(figureOffset.sunDirection, batchFloats),
         }
     if (splat && !look) {
-      // Baked skin radii are standard deviations. Preserve half-height support before filtering.
-      const radius = joints && !geometry.live ? splatExtent : 1
+      const radius = splatRadius(batch, joints && !geometry.live ? splatExtent : 1)
       inputs.splatSettings = [radius, splatPixel(width), splatPixel(height), uniforms[figureRows.surface.w]!]
       if (!transform[3] && !transform[7] && !transform[11]) features.push('ORTHOGRAPHIC')
     }
@@ -96,16 +102,20 @@ export function batchPass(owner: RenderOwner, scene = new Scene()) {
       features.push('FADED')
       inputs.sceneDepth = sceneDepth
     }
+    Object.assign(inputs, indexed?.inputs)
     const stencil = batchStencil.get(batch)
     const program = owner.programs.program(
       source,
       { features },
-      raw || cards?.blend
-        ? { blend: 'premultiplied', depth: { test: false, write: false } }
-        : { ...(blend && { blend: 'over' }), ...(stencil && { stencil }) },
+      features.includes('SORTED')
+        ? splatBlend
+        : raw || cards?.blend
+          ? { blend: 'premultiplied', depth: { test: false, write: false } }
+          : { ...(blend && { blend: 'over' }), ...(stencil && { stencil }) },
     )
     return {
       material: program.material,
+      geometry: meshGeometry,
       inputs: Object.fromEntries(program.inputs.map(({ name }) => [name, inputs[name]!])),
     }
   }
@@ -119,8 +129,7 @@ export function batchPass(owner: RenderOwner, scene = new Scene()) {
       scene.clear()
       for (const batch of frame.draws) {
         const splat = batch.geometry.program?.pass === 'splat'
-        const geometry = cache.geometry(batch, splat, !!(frame.look || batch.joints))
-        const { material, inputs } = bind(batch, splat, colour, frame)
+        const { material, inputs, geometry } = bind(batch, splat, colour, frame)
         const mesh = pool.add(geometry, material)
         stencilMesh(mesh, batchStencil.get(batch))
         if (batch.shading !== 'raw') setOwner(mesh, batch.uniforms[figureOffset.owner]!)
@@ -134,6 +143,7 @@ export function batchPass(owner: RenderOwner, scene = new Scene()) {
       cache.finish()
     },
     destroy() {
+      buffers.destroy()
       pool.destroy()
       cache.destroy()
     },

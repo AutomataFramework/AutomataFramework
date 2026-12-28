@@ -1,5 +1,6 @@
 import {
   type ContentKind,
+  type FolderFiles,
   type Explanation,
   type Path,
   type Problem,
@@ -8,7 +9,7 @@ import {
 } from '@automataframework/core'
 import type { z } from 'zod'
 import { type Appearance, hair as hairKind, outfit } from '../recipe/schema.ts'
-import { listed } from '../recipe/files.ts'
+import { listed } from './files.ts'
 
 type Finding = Problem & { path: Path }
 type Validation = { ok: true; value: Appearance } | { ok: false; problems: Finding[] }
@@ -53,12 +54,12 @@ function recipeWords(issue: z.core.$ZodIssue, file: unknown): Explanation | Expl
   }
 }
 
-export function validateRecipe(
-  kind: ContentKind<Appearance>,
+export async function validateRecipe(
+  kind: (value: unknown) => Promise<ContentKind<Appearance>>,
   input: unknown,
   file: string,
-  directory = '.',
-): Validation {
+  project: FolderFiles,
+): Promise<Validation> {
   const parsed = typeof input === 'string' ? parseJson(input) : { ok: true as const, value: input, lineOf: () => 1 }
   if (!parsed.ok)
     return {
@@ -67,14 +68,15 @@ export function validateRecipe(
     }
   const value = parsed.value
   const parts: Record<string, unknown> = {}
+  // oxlint-disable no-await-in-loop -- report the first missing reference in recipe order.
   for (const field of ['outfit', 'hair'] as const) {
     if (!value || typeof value !== 'object' || !Object.hasOwn(value, field)) continue
     const name: unknown = Reflect.get(value, field)
     if (typeof name !== 'string') continue
     try {
-      if (field === 'outfit') parts.outfit = listed(directory, outfit, name).garments
+      if (field === 'outfit') parts.outfit = (await listed(project, outfit, name)).garments
       else {
-        const { format: _format, kind: _kind, uid: _uid, ...hair } = listed(directory, hairKind, name)
+        const { format: _format, kind: _kind, uid: _uid, ...hair } = await listed(project, hairKind, name)
         parts.hair = hair
       }
     } catch {
@@ -93,11 +95,21 @@ export function validateRecipe(
       }
     }
   }
+  // oxlint-enable no-await-in-loop
   const recipe = value && typeof value === 'object' && !Array.isArray(value) ? { ...value, ...parts } : value
+  return readRecipe(await kind(recipe), recipe, file, parsed.lineOf)
+}
+
+export function readRecipe(
+  kind: ContentKind<Appearance>,
+  recipe: unknown,
+  file: string,
+  lineOf: (path: Path) => number,
+): Validation {
   const read = readContent({ ...kind, explain: recipeWords }, recipe, { file })
   if (read.ok) return read
   return {
     ok: false,
-    problems: read.problems.map((found) => Object.assign(found, { line: parsed.lineOf(found.path) })),
+    problems: read.problems.map((found) => Object.assign(found, { line: lineOf(found.path) })),
   }
 }

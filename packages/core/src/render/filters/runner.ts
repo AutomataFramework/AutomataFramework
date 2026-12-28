@@ -5,24 +5,29 @@ import type { Json } from '../../lib/json.ts'
 import type { FrameView } from '../../view/stage.ts'
 import { inputLength, shaderInput } from '../programs/program.ts'
 import type { GpuTexture, RenderOwner, ShaderNode } from '../contract/types.ts'
-import type { FilterAccess, FilterEntry, ScreenFilter } from '../../view/filters.ts'
+import { reservedFilterNames, type FilterAccess, type FilterEntry, type ScreenFilter } from '../../view/filters.ts'
 
 /**
  * Resolves a list of filter settings against registered filters.
  * @param filters - Available filter definitions.
  * @param entries - Ordered filter requests.
  */
-export function filterSteps(filters: readonly ScreenFilter[], entries: readonly FilterEntry[]) {
-  const registry = new Map(filters.map((filter) => [filter.name, filter]))
-  return entries
-    .filter((entry) => entry.on)
-    .map((entry) => {
-      const filter = registry.get(entry.name)
-      if (!filter) throw Error('Register the screen filter "' + entry.name + '" in the game module.')
-      const settings = filter.settings.schema.parse(entry.settings) as Json
-      return { id: entry.id, filter, settings }
-    })
-    .toSorted((a, b) => Number(a.filter.space === 'display') - Number(b.filter.space === 'display'))
+export function filterSteps(
+  filters: readonly ScreenFilter[],
+  entries: readonly FilterEntry[],
+): { id: string; filter: ScreenFilter; settings: Json }[] {
+  const reserved: readonly string[] = reservedFilterNames
+  for (const { name } of filters) if (reserved.includes(name)) throw Error('"' + name + '" is a reserved filter name.')
+  const scene: Step[] = [],
+    display: Step[] = []
+  for (const { id, name, on, settings } of entries) {
+    if (!on || reserved.includes(name)) continue
+    const filter = filters.findLast((item) => item.name === name)
+    if (!filter) throw Error('Register filter "' + name + '" in the game module.')
+    const group = filter.space === 'scene' ? scene : display
+    group.push({ id, filter, settings: filter.settings.schema.parse(settings) as Json })
+  }
+  return [...scene, ...display]
 }
 
 type Step = ReturnType<typeof filterSteps>[number]
@@ -79,6 +84,12 @@ export function filterStep(
   }
 }
 
+function filterQuad(colour: ShaderNode | null = null) {
+  const material = new NodeMaterial()
+  material.fragmentNode = colour
+  return new QuadMesh(material) as QuadMesh & { material: NodeMaterial }
+}
+
 /**
  * One runner per view. Only a step that reads its previous output needs a second target.
  * @param owner - Owner of rendering resources.
@@ -89,8 +100,7 @@ export function filterRunner(owner: RenderOwner, filters: readonly ScreenFilter[
   const { renderer } = owner
   const steps = filterSteps(filters, entries).map((step) => {
     let built: ReturnType<typeof filterStep> | undefined
-    const material = new NodeMaterial()
-    const quad = new QuadMesh(material)
+    const quad = filterQuad()
     let prior: GpuTexture | undefined, spare: GpuTexture | undefined
     function reset() {
       prior?.destroy()
@@ -101,7 +111,7 @@ export function filterRunner(owner: RenderOwner, filters: readonly ScreenFilter[
       run(image: GpuTexture, frame: FrameView, access: FilterAccess) {
         if (!built) {
           built = filterStep(step, owner.globalUniforms.node, access)
-          material.fragmentNode = built.colour
+          quad.material.fragmentNode = built.colour
         }
         const { history, update } = built
         const { width, height } = step.filter.space === 'scene' ? image.description : frame
@@ -117,30 +127,28 @@ export function filterRunner(owner: RenderOwner, filters: readonly ScreenFilter[
       },
       destroy() {
         reset()
-        material.dispose()
+        quad.material.dispose()
       },
     }
   })
-  const material = new NodeMaterial()
-  const quad = new QuadMesh(material)
   const picture = texture()
-  material.fragmentNode = picture
+  const quad = filterQuad(picture)
   return {
     draw(source: GpuTexture, frame: FrameView, access: FilterAccess) {
       const before = renderer.getRenderTarget()
+      let output = source
       try {
-        const output = steps.reduce((image, step) => step.run(image, frame, access), source)
-        picture.value = output.texture
-        renderer.setRenderTarget(before)
-        quad.render(renderer)
-        return output
+        for (const step of steps) output = step.run(output, frame, access)
       } finally {
         renderer.setRenderTarget(before)
       }
+      picture.value = output.texture
+      quad.render(renderer)
+      return output
     },
     destroy() {
       for (const step of steps) step.destroy()
-      material.dispose()
+      quad.material.dispose()
     },
   }
 }

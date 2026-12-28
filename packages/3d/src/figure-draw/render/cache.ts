@@ -78,7 +78,7 @@ export function batchCache(owner: RenderOwner) {
     }
     return texture
   }
-  function record(name: 'cloth' | 'offsets', data: Float32Array | number) {
+  function record(name: 'cloth' | 'offsets' | 'splats', data: Float32Array | number) {
     let held = records.get(data)
     if (!held) {
       const length = typeof data === 'number' ? data : data.length

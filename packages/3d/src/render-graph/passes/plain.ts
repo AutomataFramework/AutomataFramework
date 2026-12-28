@@ -5,6 +5,7 @@ import type { BuiltScene } from '../../draw/list.ts'
 import { batchStore3D } from '../../geometry/batches.ts'
 import { plainMeshes3D } from '../../surfaces/plain.ts'
 import { plainLook } from '../../shaders/plain/look.ts'
+import { clearSplats } from './scene.ts'
 import { screenNode } from './screen.ts'
 import type { RenderNode } from '../types.ts'
 export function plainNodes(owner: RenderOwner, scene: BuiltScene | null, palette = false): RenderNode[] {
@@ -50,7 +51,7 @@ export function plainNodes(owner: RenderOwner, scene: BuiltScene | null, palette
       },
       build(context) {
         const images = context.scene({ name: 'forward', draws: 'solid', outputs: ['owner'], clear })
-
+        context.scene(clearSplats)
         return images
       },
       destroy: meshes.close,

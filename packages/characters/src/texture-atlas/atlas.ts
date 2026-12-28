@@ -1,6 +1,6 @@
 import { bodyRegions3D, dyeSkin3D } from './skin.ts'
-import { inflateSync } from 'node:zlib'
-import { convertPicture, dilateGutter, uvCoverage, writePng } from '@automataframework/world-builder'
+import { readRgba } from '@automataframework/3d/bake'
+import { convertPicture, dilateGutter, uvCoverage, writePng } from '@automataframework/world-builder/pictures'
 import type { Appearance } from '../recipe/schema.ts'
 import type { BodyMesh, surface } from '../garment-cut/garment-fit.ts'
 import { clamp } from '@automataframework/core'
@@ -9,66 +9,24 @@ import { dyes3D, patchLight3D } from '../garment-detail/weave.ts'
 import { hairTone3D } from '../hair/texture.ts'
 import { margin, packPatches3D } from './pack.ts'
 
-const pngOffset = { width: 16, height: 20, bitDepth: 24, colourType: 25, interlace: 28 }
-const skinBitDepth = 8
-const pngRgb = 2
-
 const size = 2048
 const tile = 1024
 function sourceSkin(body: BodyMesh) {
   const texture = body.material.texture
   if (!texture) throw new Error('The base needs a skin texture.')
-  const data = Buffer.from(texture.bytes)
-  if (
-    data.readUInt32BE(pngOffset.width) !== size ||
-    data.readUInt32BE(pngOffset.height) !== size ||
-    data[pngOffset.bitDepth] !== skinBitDepth ||
-    data[pngOffset.colourType] !== pngRgb ||
-    data[pngOffset.interlace]
-  )
-    throw new Error('Expected the published RGB skin.')
-  const chunks: Buffer[] = []
-  for (let i = 8; i < data.length;) {
-    const end = i + 8 + data.readUInt32BE(i)
-    if (data.toString('ascii', i + 4, i + 8) === 'IDAT') chunks.push(data.subarray(i + 8, end))
-    i = end + 4
-  }
-  const width = size * 3
-  const stride = 1 + width
-  const rows = inflateSync(Buffer.concat(chunks), { maxOutputLength: stride * size })
-  // Undo each row's filter in place. The first row has nothing above it, and the first pixel nothing beside it.
-  let above = new Uint8Array(width)
-  for (let start = 0; start < rows.length; start += stride) {
-    const filter = rows[start]!
-    const row = rows.subarray(start + 1, start + stride)
-    if (filter === 2) for (let i = 0; i < width; i++) row[i] = row[i]! + above[i]!
-    else if (filter)
-      for (let i = 0; i < width; i++) {
-        const left = i < 3 ? 0 : row[i - 3]!,
-          up = above[i]!
-        row[i] =
-          row[i]! + (filter === 1 ? left : filter === 3 ? (left + up) >> 1 : paeth(left, up, i < 3 ? 0 : above[i - 3]!))
-      }
-    above = row
-  }
-  // Average each two-by-two box while it is still packed as RGB.
+  const { width, height, pixels: rows } = readRgba(texture.bytes)
+  if (width !== size || height !== size || texture.bytes[25] !== 2) throw new Error('Expected the published RGB skin.')
+  const stride = size * 4
   const pixels = new Uint8Array(tile * tile * 4).fill(255)
   for (let y = 0; y < tile; y++)
     for (let x = 0; x < tile; x++)
       for (let channel = 0; channel < 3; channel++) {
-        const at = 2 * y * stride + 1 + 6 * x + channel
-        const sum = rows[at]! + rows[at + 3]! + rows[at + stride]! + rows[at + stride + 3]!
+        const at = 2 * y * stride + 8 * x + channel
+        const sum = rows[at]! + rows[at + 4]! + rows[at + stride]! + rows[at + stride + 4]!
         pixels[4 * (y * tile + x) + channel] = Math.round(sum / 4)
       }
   return pixels
 }
-function paeth(left: number, up: number, corner: number) {
-  const a = Math.abs(up - corner),
-    b = Math.abs(left - corner),
-    c = Math.abs(left + up - 2 * corner)
-  return a <= b && a <= c ? left : b <= c ? up : corner
-}
-
 const channels = (hex: string) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16))
 
 /** Mean skin colour of the forehead and crown, which the hairline fades into. */

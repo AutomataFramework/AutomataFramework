@@ -10,6 +10,7 @@ const splat = [
   ['axisB', 3],
   ['axisC', 3],
   ['tint', 4],
+  ['order', 1],
 ] as const
 const skin = [
   ['joints', 4],
@@ -51,7 +52,7 @@ function attribute([name, itemSize]: Attribute, count: number, values: readonly 
   const length = count * itemSize
   if (values.length && values.length !== length)
     throw Error(`"${name}" takes ${length} numbers and got ${values.length}.`)
-  const list = name === 'joints' ? new Uint32Array(length) : new Float32Array(length)
+  const list = name === 'joints' || name === 'order' ? new Uint32Array(length) : new Float32Array(length)
   list.set(values)
   return { name, list, itemSize }
 }

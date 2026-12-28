@@ -320,9 +320,6 @@ export function present(renderer: Renderer): void {
   const { width, height } = live.cards.owner.renderer.domElement
   const game = gameView(live)
   const view = live.beforePresent?.(game) ?? game
-  const picks = pickViews(renderer)
-  picks.canvas = renderer.shared(stage2D).canvas
-  picks.main.view = live.cards.pick(live.pool, live.used, view, live.grid ?? { width, height })
   live.cards.draw(
     live.pool,
     live.used,
@@ -332,6 +329,9 @@ export function present(renderer: Renderer): void {
     renderer,
     live.grid,
   )
+  const picks = pickViews(renderer)
+  picks.canvas = renderer.shared(stage2D).canvas
+  picks.main.view = live.cards.pick(live.pool, live.used, view, live.grid ?? { width, height })
   live.counter.time('renderMs', live.now() - drawn)
   live.counter.frameDone()
   live.copyEdge?.()

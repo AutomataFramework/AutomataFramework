@@ -187,10 +187,19 @@ test('the light module silences missing-light notes and explains shading inside 
       ...(scene.objects as object[]),
       { id: 'pair', components: { group2D: {}, occluder2D: { polygon } } },
       { id: 'stand', parent: 'pair' },
-      { id: 'vial', parent: 'stand', components: { sprite2D: { picture: 'glass', shading: 'unlit' } } },
+      {
+        id: 'vial',
+        parent: 'stand',
+        components: { sprite2D: { picture: 'glass', shading: 'unlit' }, groundShadow2D: {} },
+      },
+      { id: 'mirror', components: { sprite2D: { picture: 'glass', order: -1 }, groundShadow2D: {} } },
+      { id: 'window', components: { sprite2D: { picture: 'glass' }, groundShadow2D: { order: 0 } } },
     ],
   })
   const { code, said } = await cli(dir, ['check'])
+  expect(said).toContain('vial ignores groundShadow2D inside group pair. Put it on the group.')
+  expect(said).toContain('mirror draws groundShadow2D over its own figure.')
+  expect(said).not.toContain('window draws groundShadow2D')
   expect(said).toContain('vial ignores shading inside group pair. The group takes the shading of the stage.')
   expect(said).not.toContain('casts no shadow')
   expect(said).not.toContain('Drawing a lit sprite unlit')

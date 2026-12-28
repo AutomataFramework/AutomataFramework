@@ -22,8 +22,18 @@ const grids = [
 for (const api of ['webgpu', 'webgl2'] as const) {
   test(api + ' Vintage native and scaled screens reconstruct colour, depth and owner edges', async ({ page }) => {
     const errors = await openRenderPage(page, new URL('./vintage-page.ts', import.meta.url))
-    const { results: actual, samples, scene, decal, edge } = await run<typeof Checks, 'screens'>(page, 'screens', api)
+    const {
+      results: actual,
+      sharpened,
+      samples,
+      scene,
+      decal,
+      edge,
+    } = await run<typeof Checks, 'screens'>(page, 'screens', api)
     expect(errors).toEqual([])
+    expect(sharpened, 'sharpening the flat 2 by 2 grid ignores white padding').toEqual(
+      Array.from({ length: 16 }, () => [96, 96, 96, 255]).flat(),
+    )
     expect(edge).toHaveLength(6)
     for (const [index, value] of [0, 40, 128, 215, 255, 255].entries())
       expect(Math.abs(edge[index]! - value)).toBeLessThanOrEqual(1)

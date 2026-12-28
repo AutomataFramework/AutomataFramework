@@ -1,4 +1,5 @@
-import { inspectorProblems } from '../extensions/inspector.ts'
+import { creditProblems } from '../credits/check.ts'
+import { inspectorProblems } from '../extension-checks/inspector.ts'
 import { skinProblems } from './skins.ts'
 import { assetProblems } from '../assets/check.ts'
 import { targetLimits } from '../assets/budgets.ts'
@@ -16,6 +17,7 @@ import { themeProblems } from '../check-look/contrast.ts'
 import { playerWords } from '../check-words/player-words.ts'
 import { multiplayerProblems } from '../check-words/players.ts'
 import { homeScreenProblems } from '../check-look/home-screen.ts'
+import { filterNotes } from '../check-content/filters.ts'
 import { navigationNotes } from '../check-content/navigation.ts'
 import { ruleProblems } from '../check-content/rules.ts'
 import { sectionProblems } from '../check-content/sections.ts'
@@ -79,14 +81,15 @@ export async function inspectProject(input: CheckInput, io: Io, installed: reado
   const checked = gated.checked
   const files = checked ? contentFiles(io.cwd, checked) : []
   navigationNotes(files, io.say)
+  for (const file of files) if (file.kind === 'scene2D') filterNotes(file, io.say)
   const looks = files.filter((file) => file.kind === 'look3D')
   if (looks.length) {
     const reader = await readerFor(io.cwd)
     for (const file of looks) {
       for (const note of reader?.lookNotes?.(file.value) ?? []) io.say('Note: ' + file.path + ' ' + note)
-      const { filters } = file.value as { filters?: { name: string }[] }
-      const grade = filters?.findIndex((entry) => entry.name === 'grade') ?? -1
-      if (grade > 0 && filters?.slice(0, grade).some((entry) => !['crt', 'lcd'].includes(entry.name)))
+      const active = filterNotes(file, io.say)
+      const grade = active.findIndex((entry) => entry.name === 'grade')
+      if (grade > 0 && active.slice(0, grade).some((entry) => !['crt', 'lcd'].includes(entry.name)))
         io.say(
           file.path +
             ': The 3D passes apply grade before every other scene filter. Move grade first to show the drawing order.',
@@ -102,6 +105,7 @@ export async function inspectProject(input: CheckInput, io: Io, installed: reado
   const budgets = active.map((target) => ({ id: target.id, limits: targetLimits(target, settings) }))
   const problems = [
     ...(await assetProblems(io.cwd, project, budgets)),
+    ...(gated.manifest ? creditProblems(io.cwd, gated.manifest) : []),
     ...gated.problems.map(words.schema),
     ...inspectorProblems(io, on, project.kinds),
     ...gated.keys.map(keyProblem),

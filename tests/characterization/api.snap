@@ -83,6 +83,7 @@
     "viewOf"
   ],
   "@automataframework/2d/shaders": [
+    "groundShadowShader2D",
     "lightReceiverShader2D",
     "lightShader2D",
     "radialShadowShader2D",
@@ -621,7 +622,8 @@
     "resurrect64"
   ],
   "@automataframework/base-figures": [
-    "automataBase"
+    "automataBase",
+    "automataTemplates"
   ],
   "@automataframework/base-figures/figures/*": [
     "./figures/*"
@@ -679,6 +681,7 @@
     "BaseFigureTemplate",
     "BoneMap",
     "FaceLandmarks",
+    "FigureFiles",
     "HumanBone",
     "PreparedFigure",
     "SkinPaintProfile",
@@ -1323,6 +1326,7 @@
     "replaceContent",
     "replayPlay",
     "requestLoad",
+    "reservedFilterNames",
     "resolvePalette",
     "restartSimulation",
     "restore",
@@ -1531,6 +1535,7 @@
     "quads",
     "radialBlocker",
     "radialVisibility",
+    "reservedFilterNames",
     "screenPass",
     "setInputs",
     "setOwner",

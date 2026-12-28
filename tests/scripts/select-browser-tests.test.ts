@@ -110,12 +110,13 @@ test('the test list really holds specs from every package, so the cases below me
     'sample-3d',
     'shell',
     'tools',
+    'world-builder',
     'worlds',
   ])
 })
 
 describe('sized: a change runs the specs that reach it (AC1)', () => {
-  test('a shell src file gives every 3d, characters, examples-3d, extensions, physics, sample-3d, shell, tools and worlds spec and no core, 2d or art spec', () => {
+  test('a shell src file gives every 3d, characters, examples-3d, extensions, physics, sample-3d, shell, tools, world-builder and worlds spec and no core, 2d or art spec', () => {
     const manifest = select(input(['packages/shell/src/start/start.ts']))
     expect(manifest.mode).toBe('some')
     expect(chosenPackages(manifest)).toEqual([
@@ -127,6 +128,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
       'sample-3d',
       'shell',
       'tools',
+      'world-builder',
       'worlds',
     ])
     expect(manifest.pairs).toEqual(
@@ -139,13 +141,14 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
         ...specsOf('sample-3d'),
         ...specsOf('shell'),
         ...specsOf('tools'),
+        ...specsOf('world-builder'),
         ...specsOf('worlds'),
       ].toSorted(),
     )
     expect(manifest.why.join('\n')).toContain('packages/shell/src/start/start.ts')
   })
 
-  test('a 2d src file gives every 2d, 3d, characters, examples-3d, extensions, physics, sample-3d, shell, tools and worlds spec and no core or art spec', () => {
+  test('a 2d src file gives every 2d, 3d, characters, examples-3d, extensions, physics, sample-3d, shell, tools, world-builder and worlds spec and no core or art spec', () => {
     const manifest = select(input(['packages/2d/src/index.ts']))
     expect(manifest.mode).toBe('some')
     expect(chosenPackages(manifest)).toEqual([
@@ -158,6 +161,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
       'sample-3d',
       'shell',
       'tools',
+      'world-builder',
       'worlds',
     ])
     expect(manifest.pairs).toEqual(
@@ -171,12 +175,13 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
         ...specsOf('sample-3d'),
         ...specsOf('shell'),
         ...specsOf('tools'),
+        ...specsOf('world-builder'),
         ...specsOf('worlds'),
       ].toSorted(),
     )
   })
 
-  test('a 3d source change selects the 3d, characters, examples-3d, physics, sample-3d, tools and worlds browser specs', () => {
+  test('a 3d source change selects the 3d, characters, examples-3d, physics, sample-3d, tools, world-builder and worlds browser specs', () => {
     expect(select(input(['packages/3d/src/index.ts'])).pairs).toEqual(
       [
         ...specsOf('3d'),
@@ -185,6 +190,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
         ...specsOf('physics'),
         ...specsOf('sample-3d'),
         ...specsOf('tools'),
+        ...specsOf('world-builder'),
         ...specsOf('worlds'),
       ].toSorted(),
     )
@@ -198,7 +204,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
     }
   })
 
-  test('physics changes select the 3D, characters, examples-3d, physics, sample-3d, tools and worlds journeys', () => {
+  test('physics changes select the 3D, characters, examples-3d, physics, sample-3d, tools, world-builder and worlds journeys', () => {
     expect(select(input(['packages/physics/src/index.ts'])).pairs).toEqual(
       [
         ...specsOf('3d'),
@@ -207,6 +213,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
         ...specsOf('physics'),
         ...specsOf('sample-3d'),
         ...specsOf('tools'),
+        ...specsOf('world-builder'),
         ...specsOf('worlds'),
       ].toSorted(),
     )
@@ -222,7 +229,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
     const manifest = select(input(['packages/art/src/index.ts']))
     expect(manifest.mode).toBe('some')
     expect(manifest.pairs).toEqual(
-      ['3d', 'characters', 'examples-3d', 'physics', 'sample-3d', 'tools', 'worlds']
+      ['3d', 'characters', 'examples-3d', 'physics', 'sample-3d', 'tools', 'world-builder', 'worlds']
         .flatMap((name) => specsOf(name))
         .toSorted(),
     )
@@ -555,30 +562,38 @@ describe('the 3D packages are left out of CI (owner, 2026-12-23)', () => {
   const ci = (changed: string[], more: Partial<Input> = {}) =>
     select(input(changed, { event: 'push', excludePackages, pieces: 10, ...more }))
 
-  test('the six packages hold 134 of the 385 pairs, and a full run is the other 251', () => {
-    expect(keys).toHaveLength(385)
-    expect(keys.filter(is3D)).toHaveLength(134)
-    expect(keys.filter(is3D)).toContain('[small-phone] › 3d/tests/features/shaders/brick.spec.ts')
-    expect(keys.filter(is3D)).toContain('[small-phone] › 3d/tests/features/shaders/vintage.spec.ts')
-    expect(keys.filter(is3D)).toContain('[small-phone] › 3d/tests/features/shaders/modern.spec.ts')
-    expect(keys.filter(is3D)).toContain('[small-phone] › 3d/tests/features/render-graph/graph.spec.ts')
-    expect(keys.filter(is3D)).toContain('[small-phone] › 3d/tests/features/render-graph/occlusion.spec.ts')
-    expect(keys.filter(is3D)).toContain('[small-phone] › 3d/tests/features/render-graph/seams.spec.ts')
-    expect(keys.filter(is3D)).toContain('[small-phone] › 3d/tests/features/shading/shading.spec.ts')
-    expect(keys.filter(is3D)).toContain('[small-phone] › 3d/tests/features/sprites/stage.spec.ts')
-    expect(keys.filter(is3D)).toContain('[small-phone] › 3d/tests/features/sprites/harbour.spec.ts')
-    expect(keys.filter(is3D)).toContain('[small-phone] › 3d/tests/journeys/moving-camera.spec.ts')
-    expect(keys.filter(is3D)).toContain('[small-phone] › examples-3d/world/tests/sustained.spec.ts')
+  const excluded = keys.filter(is3D)
+  const kept = keys.filter((key) => !is3D(key))
+
+  test('a full CI run keeps every pair outside the 3D packages', () => {
+    expect(excluded.length).toBeGreaterThan(0)
+    expect(kept.length).toBeGreaterThan(0)
+    expect(excluded.length + kept.length).toBe(keys.length)
+    expect(excluded).toContain('[small-phone] › 3d/tests/features/shaders/brick.spec.ts')
+    expect(excluded).toContain('[small-phone] › 3d/tests/features/shaders/vintage.spec.ts')
+    expect(excluded).toContain('[small-phone] › 3d/tests/features/shaders/modern.spec.ts')
+    expect(excluded).toContain('[small-phone] › 3d/tests/features/render-graph/graph.spec.ts')
+    expect(excluded).toContain('[small-phone] › 3d/tests/features/render-graph/occlusion.spec.ts')
+    expect(excluded).toContain('[small-phone] › 3d/tests/features/render-graph/seams.spec.ts')
+    expect(excluded).toContain('[small-phone] › 3d/tests/features/shading/shading.spec.ts')
+    expect(excluded).toContain('[small-phone] › 3d/tests/features/sprites/stage.spec.ts')
+    expect(excluded).toContain('[small-phone] › 3d/tests/features/sprites/harbour.spec.ts')
+    expect(excluded).toContain('[small-phone] › 3d/tests/journeys/moving-camera.spec.ts')
+    expect(excluded).toContain('[small-phone] › examples-3d/world/tests/sustained.spec.ts')
     const manifest = ci(['pnpm-lock.yaml'])
     expect(manifest.mode).toBe('all')
-    expect(manifest.pairs).toEqual(keys.filter((key) => !is3D(key)))
-    expect(manifest.pairs).toHaveLength(251)
+    expect(manifest.pairs).toEqual(kept)
     expect(manifest.pairs).toContain('[small-phone] › core/tests/features/audio/sources.spec.ts')
     expect(manifest.pairs).toContain('[small-phone] › extensions/tests/features/compass/facing.spec.ts')
     expect(manifest.pairs).toContain('[small-phone] › extensions/tests/journeys/tempo.spec.ts')
     expect(manifest.pairs).toContain('[small-phone] › tools/tests/journeys/export.spec.ts')
+    for (const profile of ['small-phone', 'tablet', 'computer', 'phone-webkit'])
+      expect(manifest.pairs).toContain(`[${profile}] › shell/tests/journeys/credits.spec.ts`)
+    for (const profile of ['small-phone', 'tablet'])
+      expect(manifest.pairs).toContain(`[${profile}] › world-builder/tests/clip-import/engines.spec.ts`)
     expect(manifest.pairs).toContain('[small-phone] › shell/tests/features/mixdown/mixdown.spec.ts')
     expect(manifest.pairs).toContain('[small-phone] › 2d/tests/features/run/planes.spec.ts')
+    expect(manifest.pairs).toContain('[small-phone] › 2d/tests/features/run/ground-shadow.spec.ts')
     expect(manifest.pairs).toContain('[small-phone] › 2d/tests/features/run/radial-depth.spec.ts')
     expect(manifest.pairs).toContain('[small-phone] › 2d/tests/features/run/radial-beams.spec.ts')
     expect(manifest.pairs).toContain('[small-phone] › 2d/tests/features/run/radial-tiles.spec.ts')
@@ -589,7 +604,7 @@ describe('the 3D packages are left out of CI (owner, 2026-12-23)', () => {
     for (const name of ['owner', 'programs', 'shaders'])
       expect(manifest.pairs).toContain(`[small-phone] › core/tests/features/render/${name}.spec.ts`)
     expect(manifest.pieces.flat().toSorted()).toEqual(manifest.pairs)
-    expect(manifest.why.join('\n')).toContain('134 pair(s)')
+    expect(manifest.why.join('\n')).toContain(`${excluded.length} pair(s)`)
   })
 
   test('a change that reaches only 3D specs runs nothing and says so, instead of everything', () => {
@@ -609,7 +624,7 @@ describe('the 3D packages are left out of CI (owner, 2026-12-23)', () => {
   test('a change that reaches both kinds runs the rest of its reach', () => {
     const manifest = ci(['packages/3d/src/index.ts'])
     expect(manifest.mode).toBe('some')
-    expect(manifest.pairs).toEqual(specsOf('tools'))
+    expect(manifest.pairs).toEqual([...specsOf('tools'), ...specsOf('world-builder')].toSorted())
   })
 
   test('a 3D spec that the import graph adds is left out too', () => {
@@ -624,7 +639,7 @@ describe('the 3D packages are left out of CI (owner, 2026-12-23)', () => {
     for (const changed of [['packages/examples-3d/looks/src/main.ts', 'scripts/preview.ts'], []]) {
       const manifest = ci(changed)
       expect(manifest.mode).toBe('all')
-      expect(manifest.pairs).toHaveLength(251)
+      expect(manifest.pairs).toEqual(kept)
     }
   })
 })

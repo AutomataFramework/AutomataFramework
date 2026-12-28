@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 
 const allowed = new Set([
+  'groundShadowShader2D',
   'radialShadowShader2D',
   'lightReceiverShader2D',
   'lightShader2D',
@@ -46,7 +47,7 @@ test('A26 allows exactly the exported names and components in the radial light A
   const declared = [...declarations].map((match) => match[1]!)
   const components = ['light2D', 'occluder2D', 'tilemapOccluder2D', 'groundShadow2D']
   for (const component of components) expect(api).toContain('`' + component + '`')
-  const shaders = ['radialShadowShader2D', 'lightReceiverShader2D', 'lightShader2D']
+  const shaders = ['groundShadowShader2D', 'radialShadowShader2D', 'lightReceiverShader2D', 'lightShader2D']
   for (const shader of shaders)
     expect(design.split('### Where the code and the shaders live')[1]).toContain('`' + shader + '`')
   const approved = [...declared, ...components, ...shaders]

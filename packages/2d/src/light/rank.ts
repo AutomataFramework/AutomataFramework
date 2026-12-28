@@ -1,9 +1,10 @@
 import type { Vector2D, View } from '@automataframework/core'
 import { blockers, type Shape } from './geometry/polygon.ts'
-import { clip } from './shaders/projection.ts'
-import type { Light2D, LightQuality2D } from './types.ts'
+import { clip } from './model/projection.ts'
+import type { LightQuality2D } from './types.ts'
 
-export type Source = Light2D & Vector2D & { plane: number; stageRadius?: number; gain?: number }
+import type { Source } from './model/sources.ts'
+export type { Source } from './model/sources.ts'
 type Ground = Vector2D & { id: string }
 type Radial = Extract<Source, { radius: number }>
 
@@ -56,10 +57,10 @@ const cut =
   (reason: string) =>
   ({ id }: { id: string }) => ({ setting: id, reason })
 
-export function select(
+export function select<Caster extends Ground>(
   lights: Source[],
   shapes: Shape[],
-  ground: Ground[],
+  ground: Caster[],
   view: View,
   caps: LightQuality2D,
   note?: (message: string) => void,

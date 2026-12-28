@@ -1,3 +1,4 @@
+import { splatRoot } from './splats/rows.ts'
 import { previewPose } from './preview.ts'
 import { type Shading, type Entity, type Renderer, type SimulationHost } from '@automataframework/core'
 import { matrixAt } from '../motion/motion.ts'
@@ -90,6 +91,7 @@ export function drawFigure(renderer: Renderer, figure: string, source: FigurePos
     ((import.meta as { env?: { DEV?: boolean } }).env?.DEV ? previewPose(renderer, figure, source) : undefined) ??
     blendPose(from, pose, renderer.tickProgress)
   const joints = sceneOwn(prepared.lifetime, boneRows(order, shown.matrices))
+  if (pose.root && shown.root) splatRoot.set(joints, shown.root)
   const root = rootOf(shown)
   if (!entity && owner === undefined) {
     anonymousPose(renderer, figure, () => {

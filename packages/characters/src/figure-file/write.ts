@@ -1,4 +1,4 @@
-import { bounds, packGlb } from '@automataframework/3d/bake'
+import { bounds, joinBytes, packGlb } from '@automataframework/3d/bake'
 import type { BodyMesh } from '../garment-cut/garment-fit.ts'
 import type { outfitLayers3D } from '../outfit/outfit.ts'
 
@@ -14,12 +14,14 @@ export function figureFile(
   { parts, particles, mask, covered }: ReturnType<typeof outfitLayers3D>,
   atlas?: { regions: Uint8Array; png: Uint8Array; record: object },
 ) {
-  const pieces: Buffer[] = []
+  const pieces: Uint8Array[] = []
   const bufferViews: { buffer: number; byteOffset: number; byteLength: number; byteStride?: number }[] = []
   const accessors: object[] = []
   let byteLength = 0
   function view(array: Uint8Array | Float32Array | Uint32Array, padded = false) {
-    const data = padded ? Buffer.alloc(array.length * 4) : Buffer.from(array.buffer, array.byteOffset, array.byteLength)
+    const data = padded
+      ? new Uint8Array(array.length * 4)
+      : new Uint8Array(array.buffer, array.byteOffset, array.byteLength)
     if (padded) array.forEach((value, index) => (data[index * 4] = value))
     pieces.push(data)
     bufferViews.push({ buffer: 0, byteOffset: byteLength, byteLength: data.length, ...(padded && { byteStride: 4 }) })
@@ -86,8 +88,8 @@ export function figureFile(
   }))
   const inverseBindMatrices = add(new Float32Array(joints.flatMap((joint) => [...joint.inverseBind])), matrix4Width)
   const image = atlas && view(atlas.png)
-  pieces.push(Buffer.alloc((4 - (byteLength % 4)) % 4))
-  const binary = Buffer.concat(pieces)
+  pieces.push(new Uint8Array((4 - (byteLength % 4)) % 4))
+  const binary = joinBytes(pieces)
   return packGlb(
     {
       extras: {

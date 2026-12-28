@@ -1,5 +1,4 @@
 import type { World } from 'koota'
-
 import type { Pace } from '../numbers/timers.ts'
 /** Keep this in state.game. A save needs only these three plain tables. */
 export type RuleMemory = {

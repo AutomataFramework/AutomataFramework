@@ -6,7 +6,7 @@ import {
   type FieldAction,
 } from '@automataframework/core'
 import type { Io } from '../lib/command-types.ts'
-import type { Enabled } from './index-source.ts'
+import type { Enabled } from '../extensions/index-source.ts'
 
 export function inspectorProblems(io: Io, on: Enabled, kinds: ProjectKinds) {
   const problems: Problem[] = []

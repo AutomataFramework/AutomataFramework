@@ -1,6 +1,6 @@
 import { readContent, type ContentProblem } from '@automataframework/core'
 import { compose, poseFigure, type Rig } from '@automataframework/3d/scene'
-import { figureTriangleLimit } from '@automataframework/world-builder'
+import { figureTriangleLimit } from '@automataframework/world-builder/pictures'
 import { baseFigureTemplate, type BaseFigureTemplate, type FaceLandmarks } from '../recipe/template.ts'
 import { defaultAppearance } from '../recipe/schema.ts'
 import { BoneMapError, readBody3D } from '../base-figure/model.ts'

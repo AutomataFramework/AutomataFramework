@@ -3,7 +3,7 @@ import { wetColour, wetRoughness, wetSurface } from '../../surface/puddles.ts'
 import { lightingMode } from '../lighting/layout.ts'
 import { footprintOf } from '../../surface/band-limit.ts'
 import { mapRows } from '../../shared/layout.ts'
-import { mappedSurface, wornColour } from '../../surface/tint.ts'
+import { mappedSurface, wornLinearColour } from '../../surface/tint.ts'
 import { modernSceneSlots } from './slots.ts'
 import {
   Discard,
@@ -35,7 +35,7 @@ import { pondVertex, pondColour } from '../water/waves.ts'
 import { shadowResult, forwardInputs, lightLimit, projection, surfaceResult } from './surface.ts'
 
 type Vertex = { point: Triple; axis: Triple; tangent: Triple; uv: Pair; sky: Row; atlas: Pair }
-function crease(data: Lighting, v: Vertex, hdr: boolean) {
+function crease(data: Lighting, v: Vertex, hdr: boolean, footprint: Scalar) {
   const { draw, lights } = data
   const sceneDraw = modernSceneSlots(draw)
   const sun = lights.sunDirection
@@ -43,7 +43,8 @@ function crease(data: Lighting, v: Vertex, hdr: boolean) {
   const direction = v.axis.y.abs().greaterThanEqual(0.001).select(sun.xz, wall)
   const first = v.uv.sub(sceneDraw.creaseMinimum).add(step(vec2(0), direction))
   const last = sceneDraw.creaseMaximum.sub(v.uv).add(step(vec2(0), direction.negate()))
-  const edge = first.min(last)
+  // The filter can span the joint even when the sample centre is inside the face.
+  const edge = first.min(last).sub(footprint)
   return smoothstep(0.026, hdr ? 0.06 : 0.1, edge.x.min(edge.y))
 }
 export function studioLobe(view: Triple, normal: Triple, rough: Scalar) {
@@ -57,7 +58,9 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
   const { draw, film, lights } = data
   const { point, axis, tangent, sky, uv } = v
   const sceneDraw = modernSceneSlots(draw)
-  const maps = mappedSurface(context.input, draw, uv, axis, tangent)
+  // Shell floors use +Z for increasing V, opposite cross(+Y, +X).
+  const bitangentSign = step(0.5, sceneDraw.hasLightmapRegion).mul(2).mul(step(0.001, axis.y)).oneMinus()
+  const maps = mappedSurface(context.input, draw, uv, axis, tangent, { point, bitangentSign })
   const view = eyeDirection(draw, point, data.orthographic)
   const transmission = draw(mapRows.transmission.index).x
   const glass = transmission.greaterThan(0)
@@ -76,15 +79,16 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
   const colour = Fn(() => {
     // Both implicit-LOD texture reads need derivatives before any fragment is discarded.
     const pigment = texel.toVar()
-    const flat = wornColour(sceneDraw.albedo.mul(pigment.rgb), uv, footprintOf(uv), draw(mapRows.surface.index).w)
-    const base = wetColour(maps.enabled.select(maps.colour(sceneDraw.albedo), flat), wet.w).toVar()
+    const footprint = footprintOf(uv).toVar()
+    const flat = wornLinearColour(sceneDraw.albedo.mul(pigment.rgb), uv, footprint, draw(mapRows.surface.index).w)
+    const base = wetColour(maps.enabled.select(maps.colour(sceneDraw.albedo), flat).max(0), wet.w).toVar()
     const fragmentNormal = surfaceNormal.toVar()
     Discard(sceneDraw.opacity.lessThan(0.99).and(sceneDraw.opacity.lessThan(bayerThreshold(screenCoordinate.xy))))
     Discard(sceneDraw.hasLightmapRegion.greaterThan(0).and(glass.not()).and(dot(axis, view).lessThan(0)))
     Discard(sceneDraw.decalCutout.greaterThan(0).and(pigment.a.lessThan(0.5)))
     const visibility = float(1).toVar()
     If(sceneDraw.hasLightmapRegion.greaterThan(0), () => {
-      visibility.assign(crease(data, v, context.choice.features.includes('HDR')))
+      visibility.assign(crease(data, v, context.choice.features.includes('HDR'), footprint))
     })
     const bent = normalize(surfaceNormal.add(vec3(sky.yz, 0).mul(0.5)))
     const surface = {

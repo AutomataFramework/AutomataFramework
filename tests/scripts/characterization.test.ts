@@ -260,7 +260,7 @@ test('M4A.0g updates only the Vintage WebGL2 scene program in the four dry passe
     const entry = frames['webgl2/vintage/' + tier]
     expect(entry.unit).toBe('M4A.0f1')
     const programs = entry.frame.passes.map((pass: string) => pass.split(' ')[0])
-    expect(programs).toContain('b4f072d304f4ddd842594d0f82ba0223d9f131ec704d996ea6eb870e3aecf2c7')
+    expect(programs).toContain('b5897c818d136180567d15d2b92e6798ef497a52cde0a285cd681c217f7bc24b')
     expect(programs).not.toContain('edbe612a2416a22767333ba707cb1c948845882bbc2ae13124053eb574c034e2')
   }
 })
@@ -287,5 +287,18 @@ test('a host comparison checks both complete records and rejects drift on either
     const original = entry ? (entry.frame ?? record) : (legacy[name] ?? approved[name])
     expect(darwinArm64[name].reference, name).toBe(hash(original))
     expect(darwinArm64[name].measured, name).toMatch(/^[a-f0-9]{64}$/)
+  }
+})
+
+test('the ten shared-material pictures use direct comparisons on every host', () => {
+  const { frames, darwinArm64 } = snapshot('frames-m4a-0')
+  const names = Object.keys(frames).filter((name) => frames[name].unit === 'M4A.0f2')
+  expect(names).toHaveLength(10)
+  for (const name of names) {
+    const { status: _status, unit: _unit, replaces, ...record } = frames[name]
+    expect(darwinArm64[name], name).toBeUndefined()
+    expect('presented' in record, name).toBe(!('frame' in record))
+    const frame = record.frame ?? record
+    expect(() => compareFrame(name, frame, { ...frame, presented: replaces })).toThrow(name + '.presented')
   }
 })

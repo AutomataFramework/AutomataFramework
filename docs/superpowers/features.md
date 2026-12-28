@@ -408,6 +408,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Draw lit, unlit and raw meshes and figures with each look | `packages/3d/tests/features/shading/shading.spec.ts` | "A-24e shading on boxes, skinned meshes and splats on" |
 | Keep unlit pixels unchanged beside a shadowed floor and wall | `packages/3d/tests/features/shading/shading.spec.ts` | "Modern High and Ultra preserve unlit colour beside an occluded corner on webgpu" |
 | Draw a sphere with both looks and [ink](../examples/ink.json), then recover from a failed shader | `packages/3d/tests/features/materials/material.spec.ts` | "A-24 lit sphere, studio shader and mapped fallback" |
+| Preserve the colour of mortar in Modern texture mipmaps | `packages/3d/tests/modern/materials.test.ts` | "Modern filters the tinted body and the original mortar together without changing the shared picture" |
 | Grow and dry puddles across look changes | `packages/3d/tests/features/materials/puddles-glass.test.ts` | "a shared presentation clock carries wetness across looks and resets for stills and rewinds" |
 | Capture settled rain and freeze ripple motion | `packages/3d/tests/features/shaders/weather.spec.ts` | 'M4A.0g rain settles, freezes and overlaps drops on ' + api |
 | See the far side of a glass box in both looks | `packages/3d/tests/features/shaders/weather.spec.ts` | 'M4A.0g a glass box shows its far face under both lights on ' + api |

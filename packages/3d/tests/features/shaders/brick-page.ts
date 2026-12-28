@@ -127,7 +127,12 @@ export const brickWall = (api: Api) =>
         const bytes = image.bytes.map((value, i) => {
           if (i % 4 === 3) return 255
           const alpha = image.bytes[i - (i % 4) + 3]! / 255
-          return Math.round(value * (1 - alpha + alpha * file.linearColour![i % 4]!))
+          // At unit ambient the Vintage diffuse tint is the square root of the pigment.
+          const base = file.linearColour![i % 4]!
+          if (!physical) return Math.round(value * (1 - alpha + alpha * Math.sqrt(base)))
+          const rgb = value / 255
+          const joint = rgb <= 0.04045 ? rgb / 12.92 : ((rgb + 0.055) / 1.055) ** 2.4
+          return Math.round(255 * (joint * (1 - alpha) + rgb * base * alpha))
         })
         const reference = await wallView.draw(
           { ...file, linearColour: [1, 1, 1], tintMask: false },

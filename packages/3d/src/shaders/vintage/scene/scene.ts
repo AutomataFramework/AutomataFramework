@@ -22,6 +22,7 @@ import {
   vec4,
   vertexIndex,
 } from 'three/tsl'
+import type { Row } from '../../shared/records.ts'
 import type { TextureNode } from 'three/webgpu'
 import type { ShaderContext, ShaderSource } from '@automataframework/core/render'
 import { bayerThreshold } from '@automataframework/core/render'
@@ -110,6 +111,14 @@ function sceneProgram({ input, choice, globals }: ShaderContext, decal: boolean)
           .select(0, 1),
       ).toVar()
       normal.assign(wet.xyz)
+      // Exposed paving absorbs rain before the first puddles have filled.
+      const rain = (globals('surfaceRain') as Row).x
+      If(rain.greaterThan(0).and(axis.y.greaterThan(0.7)).and(transmission.equal(0)), () => {
+        If(sheltered(data.record, data.lights.hasEnvironment, world).not(), () => {
+          const damp = smoothstep(1, 2, ambient).mul(0.28).add(0.65)
+          base.mulAssign(mix(1, damp, rain.clamp(0, 1)))
+        })
+      })
       base.assign(wetColour(base, wet.w))
       If(maps.enabled.or(sceneDraw.hasPicture.equal(0)), () => {
         base.addAssign(wetRoughness(rough, wet.w).oneMinus().mul(sheen))

@@ -7,6 +7,8 @@ import { boneNames, figureKinds, humanJoints, readGlb, readRig } from '../packag
 import { readBvh, type BvhMotion } from '../packages/world-builder/src/clip-import/bvh.ts'
 import { fitClip, type ClipImport } from '../packages/world-builder/src/clip-import/fit.ts'
 import { writeClip } from '../packages/world-builder/src/clip-import/write.ts'
+import { posedMeshes } from './base-figure/skin.ts'
+import { fitStride } from './base-figure/stride.ts'
 
 const base = join(import.meta.dirname, '../packages/base-figures')
 const folder = join(base, 'clips')
@@ -57,7 +59,7 @@ function target({ id, asset }: (typeof automataBase)[number]) {
   if (!glb.ok) throw Error(glb.problems[0]!.message)
   const rig = readRig(glb.value, asset.path, boneNames('own'))
   if (!rig.ok) throw Error(rig.problems[0]!.message)
-  return { template: id, model, rig: rig.value, map: humanJoints }
+  return { template: id, model, meshes: posedMeshes(glb.value, rig.value), rig: rig.value, map: humanJoints }
 }
 
 function save(path: string, bytes: string | Uint8Array) {
@@ -115,6 +117,7 @@ function importClips(directory: string) {
         credit,
       }
       const fitted = fitClip(motion, destination, options)
+      fitStride(fitted, destination.meshes)
       const { glb, clip } = writeClip(fitted, { ...options, ...destination, source })
       const path = destination.template + '/' + cut.id + '.glb'
       save(path, glb)

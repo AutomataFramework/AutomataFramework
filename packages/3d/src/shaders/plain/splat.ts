@@ -59,7 +59,16 @@ export const plainSplat: ShaderSource = {
         point?.weights ?? attribute<'vec4'>('weights', 'vec4'),
       )
     const axes = skin ? shortestFirst(mat3(skin).mul(raw)) : raw
-    const moved = skin ? movePoint(context, centre.xyz, skin, true, point?.order, restNormal(raw)) : undefined
+    const moved = skin
+      ? movePoint(
+          context,
+          () => centre.xyz,
+          skin,
+          true,
+          point?.order,
+          () => restNormal(raw),
+        )
+      : undefined
     const posed = moved ? vec4(moved.position, 1) : skin ? skin.mul(centre) : centre
     const dressed = choice.features.includes('CLOTH')
       ? posed.add(vec4(panelOffset(input, true, point?.order), 0))

@@ -2,7 +2,8 @@ import { expect, test } from 'bun:test'
 import { readFileSync, readdirSync } from 'node:fs'
 import { clamp, smoothStep } from '@automataframework/core'
 import { loadStockTextures } from '../../../src/look/textures.ts'
-import { modernMaterials } from '../../../src/modern/materials/settings.ts'
+import { stockMaterial } from '../../../src/look/stock.ts'
+import { createHash } from 'node:crypto'
 
 const directory = new URL('../../../presets/textures/', import.meta.url)
 const names = ['brick', 'plaster', 'cobble', 'wood', 'iron', 'brass', 'slate', 'stone'] as const
@@ -60,7 +61,7 @@ const blocks = {
 function mask(name: (typeof names)[number], index: number) {
   if (name === 'iron' || name === 'brass' || name === 'plaster') return 255
   const [columns, rows] = blocks[name]
-  const [across, along] = modernMaterials[name].repeat!
+  const [across, along] = stockMaterial(name).repeat
   const row = (((index >> 8) + 0.5) * rows) / 256
   const offset = name === 'wood' || name === 'slate' ? 0 : (Math.floor(row) % 2) / 2
   const column = (((index % 256) + 0.5) * columns) / 256 + offset
@@ -73,20 +74,28 @@ function mask(name: (typeof names)[number], index: number) {
   )
 }
 
+// SHA-256 of the former generator's roughness channel at f555a58b.
+const roughnessBytes = {
+  brick: '302b0b70cf91441e1f1e581c1fb002e0dec837045c3ea7d864670b2489590fdf',
+  plaster: '11c49cffabb903010a8fbc99357239569fedb323d25fb5e5b9eb83ce379c3e88',
+  cobble: '85cd5d89736ac41e0658b5e0e86119226c7c0d28913e698f2e8832c5009529f3',
+  wood: '9d34905063b4d202a97ab03fa665022c0ea8db305cafb80c2719821fb0cb4d84',
+  iron: '61939cd96769a96487c9997f36831c0782a2dad978b39b9b1b6b3d94b24f8090',
+  brass: '10f003fc4e92d47699c8cc6a53b2169ed7b62f36103f4e32b52bb658d26c1ca8',
+  slate: '9fb1d59adee07c05e39e6dae0f37014b72357142c580c8d94fee566692c34a7b',
+  stone: '57fe013d7028bb642554c28a50f2183d3c4301452f832021078934a74545f0cb',
+}
 for (const name of names)
   test(name + ' preserves tile roughness and one minus joint', () => {
-    const generated = modernMaterials[name].normal!.bytes
+    const factor = stockMaterial(name).roughness
     const colour = pictures[name + '-colour']!.bytes
     const grey = pictures[name + '-roughness']!.bytes
-    const maximum = generated.reduce((high, value, i) => (i % 4 === 3 ? Math.max(high, value) : high), 0)
+    const maximum = Math.round(factor * 255)
     expect(readFileSync(new URL('SOURCE.md', directory), 'utf8')).toContain('| ' + maximum + '/255 |')
-    let error = 0
-    for (let i = 0; i < generated.length; i += 4) {
-      const alpha = generated[i + 3]!
-      const rough = grey[i + 1]!
-      if (rough === 255 && alpha !== maximum) throw Error('Clipped roughness at ' + i / 4)
+    const restored = new Uint8Array(grey.length / 4)
+    for (let i = 0; i < grey.length; i += 4) {
       if (colour[i + 3] !== mask(name, i / 4)) throw Error('Wrong tint mask at ' + i / 4)
-      error = Math.max(error, Math.abs((rough * maximum) / 255 - alpha))
+      restored[i / 4] = Math.round(grey[i + 1]! * factor)
     }
-    expect(error).toBeLessThanOrEqual(1)
+    expect(createHash('sha256').update(restored).digest('hex')).toBe(roughnessBytes[name])
   })

@@ -38,7 +38,7 @@ export const plainMesh: ShaderSource = {
         attribute<'vec4'>('weights', 'vec4'),
       )
     const box = instance(choice)
-    const moved = skin ? movePoint(context, place.xyz, skin, false) : undefined
+    const moved = skin ? movePoint(context, () => place.xyz, skin, false) : undefined
     const posed = moved ? vec4(moved.position, 1) : box ? box.model.mul(place) : skin ? skin.mul(place) : place
     const dressed = choice.features.includes('CLOTH') ? posed.add(vec4(panelOffset(input, false), 0)) : posed
     const position = (input('transform') as Node<'mat4'>).mul(dressed)

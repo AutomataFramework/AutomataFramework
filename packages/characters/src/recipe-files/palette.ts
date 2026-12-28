@@ -1,7 +1,7 @@
 import { baseFigureTemplate } from '../recipe/template.ts'
 import type { z } from 'zod'
 import { listed, readText, readJson } from './files.ts'
-import { id } from '../recipe/outfit.ts'
+import { id } from '../recipe-outfit/outfit.ts'
 import {
   type ContentKind,
   type FolderFiles,

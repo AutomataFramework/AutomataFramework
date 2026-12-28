@@ -85,9 +85,10 @@ export const splatNormal = (
 ) =>
   Fn(() => {
     const [left, right] = slopes
-    const normal = unitNormal(movedNormal ?? normals.mul(shortestNormal(axes))).toVar()
-    const away = left.x.mul(right.y).lessThan(left.y.mul(right.x))
-    return away.select(normal.negate(), normal)
+    const normal = (movedNormal ?? normals.mul(shortestNormal(axes))).toVar()
+    const axis = unitNormal(normal).toVar()
+    const orientation = left.x.mul(right.y).sub(left.y.mul(right.x)).toVar()
+    return orientation.lessThan(0).select(axis.negate(), axis)
   })()
 
 export const splatAxes = () =>

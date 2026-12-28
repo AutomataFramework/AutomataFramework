@@ -4,9 +4,9 @@
 
 ### M4A.1z - Figure deformation
 
-- Register `addFigureDeformer` callbacks before or after skinning. Use `FigureMesh.morphs` or glTF position targets and pass up to eight active weights to `drawFigure`. Joint flexion works without a cloth callback. Extensions declare their ids in `offers.deformers`.
+- Register `addFigureDeformer` callbacks before or after skinning. Use `FigureMesh.morphs` or glTF position targets and pass up to eight active weights to `drawFigure`. Joint flexion runs with morphs or registered deformers. Pass `flexion: true` to apply it on its own without a cloth callback. Extensions declare their ids in `offers.deformers`.
 
-<!-- Public API: d61af4ddacaa0416e19314ff43a8259685f50bade9ece02412e6cd83e993173e -->
+<!-- Public API: a287d3671079734a967b0fc9e3be346dae8b3435b8245b5b673d4328367c0976 -->
 
 ### M4A.1y - Live figure parts
 
@@ -19,6 +19,43 @@
 - Use `readSkinnedCloud` from `@automataframework/3d/scene` to map binary glTF splats to a rig. Open `/seams/?dust=1` to see the Three.js GLTFExporter fixture follow the wings.
 
 <!-- Public API: 44b0f2631fe99c368cae0e3c81baff34010949e7275410a2ad989bbcf4137277 -->
+
+### M4A.4d - Photo filters and exposure
+
+- Use `colourMatrixFilter` from `@automataframework/core/render` or name `colourMatrix` in a filter list. Each of the three rows holds RGB weights and a bias. Exposure ranges from −2 to 2 stops and defaults to zero. The field unit is `stop`.
+- The winning photo camera now applies `none`, `mono`, `sepia`, `warm`, `cool` or `vivid` after scene filters and before display effects. The same colours appear in captures. Depth of field is deferred to M4B.6.
+
+<!-- Public API: 3b9d491bbcbabaa3cc590388ca7a05bb30ac4d1c861df7153d43617dd1baa614 -->
+
+### M4A.0o - Cards after the finish
+
+- Set `afterFinish: true` on a material to blend hair or lashes over silhouette ink. The cards test scene depth, leave picking and depth unchanged, and cast no shadows. Set `sortingLayer` and `order` on a placement or sprite to keep each owner's cards together as the camera turns.
+- Use `draws: 'late'` for the card pass in a custom graph. The built-in looks report `no late draw` when the list is empty.
+
+<!-- Public API: d7201372fbcae12f237e0ec463a5cef46f0f11a3e5f524dc0756b0f6f8b6fb7c -->
+
+### M4A.0g - Puddles and glass
+
+- Rain grows puddles over 90 seconds. Dry weather drains them over 240 seconds. Use `stage.setWeather(id, strength, grown)` to set the coverage for a capture. Omit `grown` for settled weather. Reduced motion freezes the rings and wind drift.
+- Give a built surface an `opacity` below one to draw both faces as glass in Vintage and Modern. The frame darkens near the edges of its metre UV region. Camera fades still use their own coverage.
+
+<!-- Public API: e90737d7c339a8ad65bf03bc66e5fd5d00fb3b03fb82837809b37d43dcab4cc6 -->
+
+### M4A.0f2 - Shared stock materials
+
+- Remove the `physical` block from material files. Both looks read the shared colour, roughness, metallic, normal strength and emission. Omitted mesh conditions now mean `weathered` under both lights.
+- Replace `modernMaterials` texture lookups with `loadStockTextures` and the material map keys. Supply baked light through the scene's `bakedMeshes`.
+
+<!-- Public API: 90204056144f358dd7e83002d59346a63eed2579a8108d7fa2c29b2b1686578c -->
+
+### M4A.1f–i - Bake garments by layer and inspect exposed surfaces
+
+- Authored figures now keep atlas coordinates on their splats. The baker samples visible layers and gives more points to cloth that stretches in a check pose.
+- Supply an empty outfit or any subset of garments. RGBA templates can leave skin transparent where the recipe should apply dye.
+- Use `buildOutfit().groups` for surfaces and bands in layer order. This replaces the two slot-specific vertex lists.
+- Pass a layer report and its picture size to `leakProblems` from `@automataframework/3d/bake` for repair instructions. The advisory threshold is `leakLimit` pixels at 256 by 512, scaled by area.
+
+<!-- Public API: 0cbbc0a1408f1091c3a388e7901a9c8d68c2638ec4c57bbaa7afd0645d1b00e7 -->
 
 ### M4A.0j - Filtered splat levels
 

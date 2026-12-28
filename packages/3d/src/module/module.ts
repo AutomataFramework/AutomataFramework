@@ -143,7 +143,7 @@ function begin(simulation: SimulationView, renderer: Renderer, options: ModuleOp
   stage.begin()
   faceFromRig(simulation, renderer)
   const weather = simulation.shared(sceneLighting).weather
-  if (weather) stage.setWeather(weather.id, weather.strength)
+  if (weather) stage.views.pipelines.setWeather(weather.id, weather.strength)
   for (const { file, time, impact } of feelParticles(renderer)) {
     const origin = impact.position3D
     if (!origin) continue

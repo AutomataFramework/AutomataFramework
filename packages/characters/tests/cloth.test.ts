@@ -219,7 +219,7 @@ test('RST-118 a 129th node names the panel to resize', () => {
   const mesh = { positions: new Float32Array(), pins: [], joints: [], weights: [] }
   const panel = { ...recipe.outfit[0]!.panels[0]!, nu: 10, nv: 18 }
   const panels = [...Array.from({ length: 64 }, () => panel), { ...panel, id: 'sleeve' }]
-  assert.throws(() => bindCloth({ ...mesh, rig: { joints: [] }, panels, free: [], coats: [], straps: [] }, mesh), {
+  assert.throws(() => bindCloth({ ...mesh, rig: { joints: [] }, panels, free: [], groups: [] }, mesh), {
     message: 'Lower nu or nv on panel sleeve to stay within 128 secondary nodes.',
   })
 })

@@ -49,14 +49,19 @@ export function deformFigure(
   parts: Geometry[],
   bones: Float32Array,
   weights?: Readonly<Record<string, number>>,
+  enableFlexion?: boolean,
 ) {
   if (weights) checkWeights(figure, weights)
   const active = parts.filter((part) => !posedRows.get(part))
   if (!active.length) return
   const drawing = current.get(renderer)
-  const cloth = active.map(figureCloth).find((binding) => binding?.particles.some((node) => node.kind === 'flexion'))
   const targets = active.some((part) => morphTargets.get(part))
-  if (!cloth && !targets && !drawing?.effects.length) return
+  const deform = targets || !!drawing?.effects.length
+  if (!deform && !enableFlexion) return
+  const cloth =
+    (enableFlexion ?? deform) &&
+    active.map(figureCloth).find((binding) => binding?.particles.some((node) => node.kind === 'flexion'))
+  if (!cloth && !deform) return
   const effects = drawing?.effects.slice() ?? []
   if (cloth) effects.push(flexion(cloth))
   if (targets) effects.push(morphs)

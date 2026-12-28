@@ -1,14 +1,7 @@
 export { selectDetail, detailAssets, boxEdges } from './built-scene/card.ts'
 export { addImpostor, addModel } from './draw/models.ts'
 export * from './module/index.ts'
-export {
-  material,
-  lightSchema,
-  type Light,
-  type Material,
-  type PhysicalMaterial,
-  type LinearColour,
-} from './scene/schema-entry.ts'
+export { material, lightSchema, type Light, type Material, type LinearColour } from './scene/schema-entry.ts'
 
 export * from './draw/index.ts'
 export type { Placement, DrawLight, Surface } from './surfaces/surfaces.ts'

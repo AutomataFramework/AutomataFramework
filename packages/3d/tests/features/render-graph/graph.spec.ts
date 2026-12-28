@@ -149,7 +149,19 @@ test('module3D keeps custom nodes across view rebuilds and shuts them down betwe
   const reason = 'Needs the sun term, which the retro forward pass alone holds.'
   expect(retro!.trace.find((row) => row.node === 'contact-shadows')).toMatchObject({ skipped: true, reason })
   expect(retro!.lowered).toContainEqual(expect.objectContaining({ pass: 'contact-shadows', reason }))
-  expect(physical!.trace.flatMap((row) => row.unread ?? [])).toContain('edges')
+  expect(physical!.trace.flatMap((row) => row.unread ?? [])).not.toContain('edges')
+  for (const { trace } of [retro!, physical!]) {
+    const finish = trace.findIndex((row) => row.node === 'finish')
+    expect(trace[finish]).toMatchObject({ skipped: false, passes: 1 })
+    expect(trace[finish + 1]).toMatchObject({
+      node: 'late-cards',
+      skipped: true,
+      reason: 'no late draw',
+      passes: 0,
+      draws: 0,
+      triangles: 0,
+    })
+  }
   expect(retro!.lighting).toBe('physical')
   expect(retro!.settings).toEqual(['lighting'])
   expect(retro!.fallback).toEqual([

@@ -7,6 +7,10 @@ built shell primitives, placed boxes and the fixtures drawn by the game. It excl
 figure textures and the calibration samples. Plain draws the same geometry without stock shading.
 The four statue and crate goldens use no stock materials.
 
+For M4A.0f2 at `f555a58b`, the same inventory applies. Recheck every physical row below
+for weathered defaults, worn meshes, mapped roughness and mortar. The props model now reads
+the stock wood picture. Compare Vintage iron at Dusk against M4A.0f1 before accepting captures.
+
 | Frame | Lighting | Stock materials |
 | --- | --- | --- |
 | camera | retro | brass, brick, cobble, glow, iron, stone, wood |

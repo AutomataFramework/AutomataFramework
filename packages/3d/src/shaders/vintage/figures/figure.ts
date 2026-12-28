@@ -39,7 +39,14 @@ export function figureVertex(
   const model = box ? box.model : figureModel(draw),
     transform = clipTransform(draw)
   const place = point?.centre ?? attribute<'vec3'>(splat ? 'centre' : 'position', 'vec3')
-  const moved = movePoint(context, place, skin, splat, point?.order, splat ? restNormal(point?.axes) : undefined)
+  const moved = movePoint(
+    context,
+    () => place,
+    skin,
+    splat,
+    point?.order,
+    splat ? () => restNormal(point?.axes) : undefined,
+  )
   const world = box
     ? model.mul(vec4(place, 1))
     : model.mul((moved ? vec4(moved.position, 1) : skin.mul(vec4(place, 1))).add(vec4(delta, 0)))
@@ -99,7 +106,7 @@ export function figureColour(
 }
 export const vintageMesh: ShaderSource = {
   name: 'vintage mesh',
-  features: ['ORTHOGRAPHIC', 'DEPTH_ONLY', 'UNLIT', 'INSTANCES'],
+  features: ['ORTHOGRAPHIC', 'DEPTH_ONLY', 'UNLIT', 'INSTANCES', 'LATE'],
   parameters: [],
   inputs: [...figureInputs, { name: 'picture', type: 'texture' }],
   build(context) {
@@ -113,8 +120,9 @@ export const vintageMesh: ShaderSource = {
       ...(box && { outputs: box.outputs }),
       colour: Fn(() => {
         const texel = (context.input('picture') as TextureNode).sample(uv).toVar()
-        Discard(figureSlots(data.draw).cutout.greaterThan(0).and(texel.a.lessThan(0.5)))
-        return figureColour(
+        const late = context.choice.features.includes('LATE')
+        if (!late) Discard(figureSlots(data.draw).cutout.greaterThan(0).and(texel.a.lessThan(0.5)))
+        const colour = figureColour(
           data,
           world,
           axis,
@@ -124,6 +132,7 @@ export const vintageMesh: ShaderSource = {
           undefined,
           context.choice.features.includes('ORTHOGRAPHIC'),
         )
+        return late ? vec4(colour.rgb, colour.a.mul(texel.a)) : colour
       })(),
     }
   },

@@ -16,11 +16,5 @@
     "colour": "plaster-colour",
     "normal": "plaster-normal",
     "roughness": "plaster-roughness"
-  },
-  "physical": {
-    "albedo": [0.84, 0.74, 0.58],
-    "roughness": 0.78,
-    "normalStrength": 0.3,
-    "tile": "plaster"
   }
 }

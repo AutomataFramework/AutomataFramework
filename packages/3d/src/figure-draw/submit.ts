@@ -22,6 +22,8 @@ export type FigurePose = Entity | { root?: readonly number[]; matrices: readonly
 export type Colour = string
 /** Overrides material, shading and ownership for a figure. */
 export type FigureOptions = {
+  /** Apply joint corrections. Defaults on with morph targets or registered deformers. */
+  flexion?: boolean
   /** Named position-delta weights, at most eight nonzero per draw. */
   morphs?: Readonly<Record<string, number>>
   bark?: boolean
@@ -94,7 +96,7 @@ export function drawFigure(renderer: Renderer, figure: string, source: FigurePos
     ((import.meta as { env?: { DEV?: boolean } }).env?.DEV ? previewPose(renderer, figure, source) : undefined) ??
     blendPose(from, pose, renderer.tickProgress)
   const joints = sceneOwn(prepared.lifetime, boneRows(order, shown.matrices))
-  deformFigure(renderer, figure, parts, joints, options.morphs)
+  deformFigure(renderer, figure, parts, joints, options.morphs, options.flexion)
   if (pose.root && shown.root) splatRoot.set(joints, shown.root)
   const root = rootOf(shown)
   if (!entity && owner === undefined) {

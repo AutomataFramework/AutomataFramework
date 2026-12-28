@@ -60,7 +60,9 @@ for (const backend of ['webgpu', 'webgl2']) {
     if (backend === 'webgl2') await page.evaluate(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
     const fixture = await loadShaders<typeof Outside>(page, 'packages/3d/tests/features/figure-draw/page.ts')
     const bytes = outsideCloud()
-    const { start, end, hidden, replay } = await fixture.evaluate((module, data) => module.outside(data), [...bytes])
+    const result = await fixture.evaluate((module, data) => module.outside(data), [...bytes])
+    const { start, end, hidden, small, replay, folded, unfolded } = result
+    expect(result.backend).toBe(backend)
     expect(errors).toEqual([])
     expect(start.cloud).toBeGreaterThan(0)
     expect(end.cloud).toBeGreaterThan(0)
@@ -69,6 +71,10 @@ for (const backend of ['webgpu', 'webgl2']) {
     expect(hidden.cloud).toBe(-1)
     expect(hidden.mesh).toBeGreaterThan(0)
     expect(hidden.mesh).toBeLessThan(end.mesh - 30)
+    expect(small.cloud).toBeGreaterThan(0)
+    expect(small.cloud).toBeLessThan(end.cloud)
     expect(replay).toEqual(end)
+    expect(folded.mesh).toBeLessThan(end.mesh - 10)
+    expect(unfolded).toEqual(end)
   })
 }

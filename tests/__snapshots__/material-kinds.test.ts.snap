@@ -38,6 +38,12 @@ exports[`material3D upgrades once and exposes a JSON editor schema 1`] = `
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "properties": {
+    "afterFinish": {
+      "type": "boolean",
+      "x-automata": {
+        "label": "Draw after the finish",
+      },
+    },
     "colour": {
       "pattern": "^#[\\da-fA-F]{6}$",
       "type": "string",
@@ -206,107 +212,6 @@ exports[`material3D upgrades once and exposes a JSON editor schema 1`] = `
       },
       "propertyNames": {
         "type": "string",
-      },
-      "type": "object",
-    },
-    "physical": {
-      "additionalProperties": false,
-      "properties": {
-        "albedo": {
-          "items": false,
-          "maxItems": 3,
-          "minItems": 3,
-          "prefixItems": [
-            {
-              "minimum": 0,
-              "type": "number",
-            },
-            {
-              "minimum": 0,
-              "type": "number",
-            },
-            {
-              "minimum": 0,
-              "type": "number",
-            },
-          ],
-          "type": "array",
-          "x-automata": {
-            "control": "vector3D",
-            "label": "Albedo",
-            "unitless": "Linear RGB",
-          },
-        },
-        "baked": {
-          "minLength": 1,
-          "type": "string",
-          "x-automata": {
-            "label": "Baked light",
-            "reference": "image",
-          },
-        },
-        "calibration": {
-          "type": "boolean",
-          "x-automata": {
-            "label": "Calibration",
-          },
-        },
-        "directOnly": {
-          "type": "boolean",
-          "x-automata": {
-            "label": "Direct light only",
-          },
-        },
-        "emission": {
-          "minimum": 0,
-          "type": "number",
-          "x-automata": {
-            "label": "Emission",
-            "unitless": "Glow multiplier",
-          },
-        },
-        "normalStrength": {
-          "minimum": 0,
-          "type": "number",
-          "x-automata": {
-            "label": "Normal strength",
-            "unitless": "Normal map scale",
-          },
-        },
-        "referenceRoughness": {
-          "maximum": 1,
-          "minimum": 0,
-          "type": "number",
-          "x-automata": {
-            "label": "Tile roughness",
-            "unit": "share",
-          },
-        },
-        "roughness": {
-          "maximum": 1,
-          "minimum": 0,
-          "type": "number",
-          "x-automata": {
-            "label": "Roughness",
-            "unit": "share",
-          },
-        },
-        "tile": {
-          "enum": [
-            "brick",
-            "plaster",
-            "cobble",
-            "wood",
-            "iron",
-            "brass",
-            "slate",
-            "stone",
-          ],
-          "type": "string",
-          "x-automata": {
-            "label": "Tile",
-          },
-        },
       },
       "type": "object",
     },
@@ -617,6 +522,7 @@ exports[`shader upgrades once and exposes a JSON editor schema 1`] = `
               "lux",
               "kelvin",
               "decibel",
+              "stop",
               "hertz",
               "kilogram",
               "newton",

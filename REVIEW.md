@@ -117,7 +117,7 @@ Block on any failure, including visible craft defects that predate the change.
 - **Bakes.** Compare output bytes for the same inputs and seed under Node 24 and Bun. Keep garment
   seam samples inside the atlas gutter (±2 px for `margin = 4`). Check that taps cannot wrap across rows.
 - **Looks.** Check `plain`, `vintage` and `modern` on every affected route. Require built environments in
-  Plain. Unit-test `modernMaterials` for real texture and normal maps on every textured Vintage built
+  Plain. Unit-test the shared stock files for real texture and normal maps on every textured Vintage built
   material. Compare matching Day floor and wall samples across Modern and Vintage (ΔL* ≤ 15).
   Require readable Night and Rain floors (mean linear value ≥ 0.12) and visible lantern light pools.
 - **Grounding.** Check Low, Medium and High. Require ≥ 15% contact darkening within 5 cm of the base

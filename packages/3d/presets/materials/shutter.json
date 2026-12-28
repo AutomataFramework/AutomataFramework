@@ -16,10 +16,5 @@
     "colour": "shutter-colour",
     "normal": "shutter-normal",
     "roughness": "shutter-roughness"
-  },
-  "physical": {
-    "albedo": [0.43, 0.42, 0.38],
-    "roughness": 0.85,
-    "normalStrength": 0.3
   }
 }

@@ -1,5 +1,6 @@
 import type { QualityLevel } from '@automataframework/core'
 import type { LookDefinition, LookState } from '../../look-definition/definition.ts'
+import { puddleClock } from '../../look/weather/clock.ts'
 import { adaptLook3D, type Appearance } from '../../look/adapter.ts'
 import {
   lookSettings,
@@ -25,6 +26,7 @@ export function selectLook3D(
   let level: QualityLevel = 'medium',
     lessMotion = false
   let deband = false
+  const clock = puddleClock()
   const warned = new Set<string>()
   function fit(passes: LookSettings['passes'][QualityLevel]) {
     return gpu ? selected.fit(gpu, passes) : { passes, lowered: [] }
@@ -57,6 +59,7 @@ export function selectLook3D(
       lessMotion,
       files,
       weather,
+      clock,
     )
     deband = !!frame.grade.deband
     state.configure(frame)
@@ -109,6 +112,7 @@ export function selectLook3D(
     state: () => states.get(selected),
     look3D: () => settings,
     setLook3D,
+    clock,
     setWeather(id: string, strength: number) {
       if (strength >= 1) {
         weather = undefined

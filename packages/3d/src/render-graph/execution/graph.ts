@@ -5,11 +5,12 @@ import { Timer, GPUTimer, NodeMaterial, QuadMesh, RenderPipeline, type ComputeNo
 import { texture } from 'three/tsl'
 import type { RenderOwner, RenderTexture, ShaderNode } from '@automataframework/core/render'
 import { missingInputs, orderedNodes } from '../order/order.ts'
-import { displayPass } from '../passes/raw.ts'
+import { hasLate, noLateDraw, type CardLayer } from '../late.ts'
+import { displayPass } from './raw.ts'
 import { scenePass } from '../passes/scene.ts'
 import type { FrameView3D, NodeTrace, RenderGraph, RenderNode, ScenePass } from '../types.ts'
 
-type Step = (frame: FrameView3D) => void | false
+type Step = (frame: FrameView3D) => void | false | number
 type Build = {
   owner: RenderOwner
   pictures: Map<string, ShaderNode>
@@ -48,7 +49,7 @@ function picture(build: Build, name: string, previous = false) {
   return node
 }
 
-function screen(build: Build, name: string, output: ShaderNode, last: boolean, stencil: RenderNode['stencil']): Step {
+function screen(build: Build, name: string, output: ShaderNode, last: boolean, stencil: RenderNode['stencil']) {
   const { owner, release } = build
   const { renderer } = owner
   const target = () => owner.target([owner.targets.get(name)], stencil ? owner.targets.get('depth') : undefined)
@@ -83,7 +84,7 @@ function screen(build: Build, name: string, output: ShaderNode, last: boolean, s
   }
 }
 
-function compile(build: Build, node: RenderNode, last: boolean) {
+function compile(build: Build, node: RenderNode, last: boolean, warm: boolean) {
   const { owner, pictures } = build
   const steps: Step[] = []
   const scenes = new Set<ShaderNode>()
@@ -92,7 +93,16 @@ function compile(build: Build, node: RenderNode, last: boolean) {
     owner,
     read: (name) => picture(build, name),
     previous: (name) => picture(build, name, true),
-    scene(pass) {
+    scene(pass: ScenePass & { layer?: CardLayer }) {
+      if (node.when === hasLate && pass.colour) {
+        // Cards blend in place. Keep the existing picture for filters and allocate the pass on its first draw.
+        const output = picture(build, pass.colour)
+        scenes.add(output)
+        let cards: ReturnType<typeof scenePass> | undefined
+        steps.push((frame) => (cards ??= scenePass(owner, pass, node.stencil)).run(frame))
+        build.release.push(() => (cards ? cards.destroy() : pass.layer?.destroy()))
+        return { [pass.colour]: output }
+      }
       const scene = scenePass(owner, pass, node.stencil)
       build.release.push(scene.destroy)
       steps.push(scene.run)
@@ -108,7 +118,19 @@ function compile(build: Build, node: RenderNode, last: boolean) {
     const value = result[name]
     if (!value) throw Error(`"${node.name}" did not build "${name}".`)
     if (scenes.has(value)) pictures.set(name, value)
-    else steps.push(screen(build, name, value, last && name === node.writes.at(-1), node.stencil))
+    else {
+      const draw = screen(build, name, value, last && name === node.writes.at(-1), node.stencil)
+      steps.push(draw)
+      // Three compiles on first draw. Prime a conditional filter in its own target before the first frame.
+      if (warm) {
+        const previous = owner.renderer.getRenderTarget()
+        try {
+          draw()
+        } finally {
+          owner.renderer.setRenderTarget(previous)
+        }
+      }
+    }
   }
   return steps
 }
@@ -134,7 +156,10 @@ function measured(
       gpuMilliseconds: undefined,
       skipped: true,
     }
-    if (!steps || node.when?.(frame) === false) return trace
+    if (!steps || node.when?.(frame) === false) {
+      if (node.when === hasLate) trace.reason = noLateDraw
+      return trace
+    }
     trace.skipped = false
     const info = renderer.info.render
     const { drawCalls, triangles } = info
@@ -142,7 +167,10 @@ function measured(
     timer?.begin()
     try {
       node.update?.(frame)
-      for (const run of steps) if (run(frame) !== false) trace.passes++
+      for (const run of steps) {
+        const count = run(frame)
+        if (count !== false) trace.passes += count ?? 1
+      }
     } finally {
       if (timer) {
         const sample = ++serial
@@ -186,6 +214,7 @@ export function buildGraph(
   extra: readonly RenderNode[],
   now: () => number,
   materialStencil = false,
+  warm?: RenderNode,
 ) {
   const all = [...nodes, ...extra]
   const omitted = missingInputs(all, (node) => owner.gpu.api === 'webgl2' && node.compute === 'optional')
@@ -209,6 +238,7 @@ export function buildGraph(
   }
   try {
     for (const node of omitted.keys()) if (!extra.includes(node)) build.release.push(() => node.destroy?.())
+    const lastScreen = sorted.findLastIndex((node) => node.when !== hasLate)
     const runs = sorted.map((node, index) => {
       const borrowed = extra.includes(node)
       if (!borrowed) build.release.push(() => node.destroy?.())
@@ -218,7 +248,7 @@ export function buildGraph(
       }
       if (!borrowed) build.release.push(() => node.shutdown?.())
       node.resize?.(owner, owner.targets.width, owner.targets.height)
-      return measured(owner, now, node, compile(build, node, index === sorted.length - 1))
+      return measured(owner, now, node, compile(build, node, index === lastScreen, node === warm))
     })
     const display = sorted.findLastIndex((node) => node.writes.includes('screen'))
     let raw: ReturnType<typeof measured> | undefined

@@ -5,7 +5,7 @@ import { previousModel, probeSlots, splatSky, splatTransmission } from './slots.
 import { figureModel, figureNormals, figureTint, figureOpacity } from '../../shared/slots.ts'
 import { instance } from '../../shared/instances.ts'
 import { panelOffset } from '../../shared/cloth.ts'
-import { attribute, float, length, mat3, varying, vec3, vec4 } from 'three/tsl'
+import { attribute, float, length, mat3, normalize, varying, vec3, vec4 } from 'three/tsl'
 import type { UniformArrayNode } from 'three/webgpu'
 import type { ShaderContext, ShaderInput, ShaderSource } from '@automataframework/core/render'
 import { boneRows, skinMatrix } from '../../shared/skin.ts'
@@ -39,7 +39,14 @@ export function pose(
   const box = instance(choice)
   const model = box ? box.model : figureModel(draw)
   const place = vec4(point?.centre ?? attribute<'vec3'>(splat ? 'centre' : 'position', 'vec3'), 1)
-  const moved = movePoint(context, place.xyz, matrix, splat, point?.order, splat ? restNormal(point?.axes) : undefined)
+  const moved = movePoint(
+    context,
+    () => place.xyz,
+    matrix,
+    splat,
+    point?.order,
+    splat ? () => restNormal(point?.axes) : undefined,
+  )
   const world = box
     ? model.mul(place)
     : model.mul((moved ? vec4(moved.position, 1) : matrix.mul(place)).add(vec4(delta, 0)))
@@ -84,7 +91,7 @@ export function figureResult(
 ) {
   const { data, point, prior } = vertex,
     { draw, lights } = data
-  const normal = unitNormal(axis)
+  const normal = splat ? unitNormal(axis) : normalize(axis)
   if (context.choice.features.includes('UNLIT'))
     return surfaceResult(context, data, {
       point,
@@ -117,7 +124,7 @@ export function figureResult(
 }
 export const modernMesh: ShaderSource = {
   name: 'modern mesh',
-  features: ['ORTHOGRAPHIC', 'DEBAND', 'DEPTH_ONLY', 'HDR', 'CONTACT', 'UNLIT', 'INSTANCES'],
+  features: ['ORTHOGRAPHIC', 'DEBAND', 'DEPTH_ONLY', 'HDR', 'CONTACT', 'UNLIT', 'INSTANCES', 'LATE'],
   parameters: lightLimit,
   inputs: [...figureBindings, ...pictures('picture')],
   build(context) {
@@ -127,8 +134,11 @@ export const modernMesh: ShaderSource = {
     const axis = varying(vertex.movedNormal ?? normals.mul(attribute<'vec3'>('normal', 'vec3')))
     const uv = varying(attribute<'vec2'>('coordinates', 'vec2'))
     const pigment = varying(box ? box.tint : attribute<'vec3'>('tint', 'vec3').mul(figureTint(data.draw)))
-    const base = imageAt(context.input, 'picture').sample(uv).rgb.mul(pigment)
+    const texel = imageAt(context.input, 'picture').sample(uv)
+    const base = texel.rgb.mul(pigment)
     const result = figureResult(context, vertex, axis, base, false)
+    if (context.choice.features.includes('LATE'))
+      return { position, colour: vec4(result.colour.rgb, result.colour.a.mul(texel.a)) }
     if (box) return { position, ...result, outputs: { ...result.outputs, ...box.outputs } }
     return { position, ...result }
   },

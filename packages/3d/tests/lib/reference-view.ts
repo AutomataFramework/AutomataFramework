@@ -39,7 +39,7 @@ export async function openView(canvas: HTMLCanvasElement) {
       },
       draw(...[draws, shot, hooks, projection, , photo]: Parameters<ReturnType<typeof graphView>['draw']>) {
         const size = { width: canvas.width, height: canvas.height, lines: 0 }
-        selection.state()?.observe?.(frameView(size, draws, shot, 'medium', 0, 0, projection, photo))
+        selection.state()?.observe?.(frameView(size, draws, shot, 'medium', 0, 0, projection, !!photo))
         raster.drawSurfaces(draws.solid)
         hooks.postSolid(targets, draws)
         hooks.beforePresent(targets)

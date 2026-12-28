@@ -14,7 +14,6 @@ export type Command3D = {
   rows?: BoneRows
   prior?: BoneRows
   figure?: boolean
-  normal?: TextureSource | undefined
   atlas?: TextureSource | undefined
   blend: boolean
 }

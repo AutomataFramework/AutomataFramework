@@ -11,8 +11,7 @@ declare global {
   }
 }
 test.use({
-  browserName: 'chromium',
-  launchOptions: chromium3DLaunchOptions(),
+  launchOptions: async ({ browserName }, use) => use(browserName === 'chromium' ? chromium3DLaunchOptions() : {}),
 })
 for (const backend of ['webgl2', 'webgpu'])
   for (const look of ['plain', 'vintage', 'modern'])

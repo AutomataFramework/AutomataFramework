@@ -21,18 +21,18 @@ export function withSteps(source: ShaderSource, nodes: Step[], key: string): Sha
 }
 export function movePoint(
   context: ShaderContext,
-  position: Triple,
+  position: () => Triple,
   skin: Node<'mat4'>,
   splat: boolean,
   order?: Node<'uint'>,
-  normal?: Triple,
+  normal?: () => Triple,
 ) {
   const effects = steps.get(context)
   if (!effects) return
   const data = recordAt(context.input('pointData') as TextureNode)(int(splat ? (order ?? instanceIndex) : vertexIndex))
   let point: Point = {
-    position,
-    normal: normal ?? attribute<'vec3'>('normal', 'vec3'),
+    position: position(),
+    normal: normal?.() ?? attribute<'vec3'>('normal', 'vec3'),
     region: uint(data.w),
   }
   for (const stage of ['beforeSkin', 'afterSkin'] as const) {

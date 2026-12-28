@@ -16,6 +16,10 @@ export type Placement = {
   color?: string
   fade?: number | undefined
   owner?: number
+  /** Scene sorting layer for a material with afterFinish. */
+  sortingLayer?: string | undefined
+  /** Lower values blend first within one late owner. */
+  order?: number | undefined
   bark?: boolean
 }
 export type SceneLight3D = { sunDirection3D: Vector3D; ambient: number }

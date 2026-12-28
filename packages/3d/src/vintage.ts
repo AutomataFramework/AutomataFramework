@@ -26,7 +26,7 @@ export function vintageLook(
   return defineLook3D('vintage', lookPresets.vintage, scene, async (_, built) => {
     const { adapter3D } = await import('./vintage/settings/adapter.ts')
     const { vintageNodes, sources } = await import('./vintage/look/nodes.ts')
-    const { vintageSceneFiles } = await import('./look/stock.ts')
+    const { stockSceneFiles } = await import('./look/stock.ts')
     let sceneFiles = built
     const state = adapter3D(settings)
     ready?.({ update: state.update })
@@ -34,10 +34,10 @@ export function vintageLook(
       ...state,
       sources,
       async prepare(current, read) {
-        sceneFiles = await vintageSceneFiles(current, read, settings.textures)
+        sceneFiles = await stockSceneFiles(current, read, settings.textures)
       },
       nodes: (owner, look, passes, orthographic) =>
-        vintageNodes(owner, state.settings, sceneFiles, passes, orthographic, look.gridLines),
+        vintageNodes(owner, state.settings, sceneFiles, passes, orthographic, look.gridLines, state.current),
       environment: (lightField) => state.update({ lightField }),
     }
   })

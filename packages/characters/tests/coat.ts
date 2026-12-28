@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { normalize3D } from '@automataframework/core'
-import { garmentIndex, outfitSlot } from '../../3d/src/bake/visibility.ts'
+import { garmentIndex } from '../../3d/src/bake/visibility.ts'
 import type { Model } from '../../3d/src/models/model.ts'
 import { readPng } from '../../3d/src/bake/read.ts'
 import { clothTexel } from '../../3d/src/bake/texels.ts'
@@ -9,7 +9,7 @@ import { beside, strike } from './layers.ts'
 const point = (values: number[], i: number) => ({ x: values[3 * i]!, y: values[3 * i + 1]!, z: values[3 * i + 2]! })
 
 export function frontShirt(model: Model) {
-  const shirt = model.meshes.find((mesh) => outfitSlot(mesh) === 'shirt')!
+  const shirt = model.meshes.find((mesh) => (mesh.extras as { automataSlot: string }).automataSlot === 'shirt')!
   const faces = Array.from({ length: shirt.indices.length / 3 }, (_, i) =>
     shirt.indices.slice(i * 3, i * 3 + 3).map((vertex) => point(shirt.positions, vertex)),
   )
@@ -17,9 +17,11 @@ export function frontShirt(model: Model) {
     centre.z > 0 && faces.some((face) => strike(centre, normal, face) < 0.018)
 }
 
-// Check the extra enclosure test against the outer surfaces, independently of its grid.
+// Check the sample ray against worn surfaces independently of the spatial grid.
 export function checkEnclosure(model: Model) {
+  const mask = (model.source.extras as { automataLayerMask: number }).automataLayerMask
   const layers = model.meshes
+    .filter((mesh) => mask & (1 << (mesh.extras as { automataLayer: number }).automataLayer))
     .filter((mesh) => mesh.regions![0]! >= 16)
     .map((mesh) => ({
       region: mesh.regions![0]!,
@@ -31,34 +33,20 @@ export function checkEnclosure(model: Model) {
   let removed = 0,
     kept = 0
   for (const mesh of model.meshes) {
-    const slot = outfitSlot(mesh)
-    if (slot !== 'body' && mesh.regions![0]! < 16) continue
-    const contact = slot === 'shirt' || slot === 'legs' || slot === 'body'
+    const { automataLayer: layer } = mesh.extras as { automataLayer: number }
+    if (!(mask & (1 << layer)) || layer === 31) continue
     for (const i of new Set(mesh.indices)) {
       const origin = point(mesh.positions, i)
       const normal = normalize3D(point(mesh.normals, i))
       const region = mesh.regions![i]!
-      if (slot === 'coat' || slot === 'strap' || slot === 'waist') {
-        assert.equal(hidden(origin, normal, region, true, 'enclosure'), false)
-        continue
-      }
-      if (contact && hidden(origin, normal, region, true)) continue
-      if (!hidden(origin, normal, region, true, 'enclosure')) {
-        kept++
-        continue
-      }
-      removed++
-      const near = layers.flatMap((layer) =>
-        layer.region > region ? layer.triangles.filter((face) => beside(origin, face, 0.07)) : [],
+      const covered = layers.some(
+        (other) =>
+          other.region > region &&
+          other.triangles.some((face) => beside(origin, face, 0.04) && strike(origin, normal, face) <= 0.04),
       )
-      for (const axis of ['x', 'y', 'z'] as const)
-        for (const delta of [-0.005, 0, 0.005]) {
-          const start = { ...origin, [axis]: origin[axis] + delta }
-          assert.ok(
-            near.some((face) => strike(start, normal, face) < 0.065),
-            slot + ' exposed vertex ' + i,
-          )
-        }
+      assert.equal(hidden(origin, normal, region), covered, 'layer ' + layer + ' vertex ' + i)
+      if (covered) removed++
+      else kept++
     }
   }
   assert.ok(kept > 100)

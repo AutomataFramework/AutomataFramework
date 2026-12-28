@@ -31,14 +31,14 @@ function setup() {
     cloud,
   ]
   registerFigure(host, 'test', parts, { joints: [rig.joints[0]!, { ...rig.joints[0]!, parent: 0 }] })
-  function draw(tick: number, weights?: Record<string, number>) {
+  function draw(tick: number, weights?: Record<string, number>, flexion?: boolean) {
     frame.begin()
     beginDeformation(engine, renderer, tick)
     drawFigure(
       renderer,
       'test',
       { matrices: [...pose.matrices, ...pose.matrices] },
-      { owner: 1, ...(weights && { morphs: weights }) },
+      { owner: 1, ...(weights && { morphs: weights }), ...(flexion !== undefined && { flexion }) },
     )
     live.flush()
     return frame.list(compose(origin), () => {}).solid.draws
@@ -123,6 +123,9 @@ test('flexion is computed from the pose without a cloth callback or integration 
     attributes,
     particles: [{ kind: 'flexion', joint: 1, gain: 0.5, direction: [1, 0, 0] }],
   })
+  updateFigure(host, 'test', { replace: mesh })
+  expect(drawnCloth(draw(0)[0]!)).toBeUndefined()
+  expect(drawnCloth(draw(0, undefined, true)[0]!)!.offsets[0]).toBe(0)
   addFigureDeformer(engine, {
     id: 'fold',
     stage: 'beforeSkin',
@@ -139,6 +142,7 @@ test('flexion is computed from the pose without a cloth callback or integration 
   expect(sample(7)).toBe(0.5)
   expect(sample(9)).toBe(0)
   expect(sample(7)).toBe(0.5)
+  expect(drawnCloth(draw(7, undefined, false)[0]!)!.offsets[0]).toBe(0)
   live.close()
 })
 test('morph weights and replacement deltas are checked before drawing', () => {

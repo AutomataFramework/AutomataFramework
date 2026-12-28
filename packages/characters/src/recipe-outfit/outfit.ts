@@ -222,10 +222,9 @@ function checkOutfit(items: z.output<typeof garment>[], context: z.RefinementCtx
       worn.add(item.slot)
     }
 }
-export const outfit = z.array(garment).min(1).max(30).superRefine(checkOutfit)
+export const outfit = z.array(garment).max(30).superRefine(checkOutfit)
 export const layeredOutfit = z
   .array(garment.safeExtend({ layer: field(layer, order) }))
-  .min(1)
   .max(30)
   .superRefine(checkOutfit)
 // Clothes as code may write them, with or without the ids of trims and stations.

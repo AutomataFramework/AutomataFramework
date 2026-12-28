@@ -5,7 +5,7 @@ export { filterSteps, filterStep, filterRunner } from './render/filters/runner.t
 export { bayerThreshold } from './render/shaders/bayer.ts'
 export { paletteTable } from './render/filters/palette-table.ts'
 export { paletteSnapFilter } from './render/filters/palette.ts'
-export { gradeFilter, crtFilter, lcdFilter } from './render/filters/filters.ts'
+export { colourMatrixFilter, gradeFilter, crtFilter, lcdFilter } from './render/filters/filters.ts'
 export * from './view/filters.ts'
 // `@automataframework/core/render`: the one `three` renderer of a canvas. The main entry never imports this file,
 // because no file of `three` may load in Node (rule S22).

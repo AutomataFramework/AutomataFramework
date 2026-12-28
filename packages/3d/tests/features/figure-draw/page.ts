@@ -14,7 +14,9 @@ import { beginDeformation } from '../../../src/figure-draw/deform/deformers.ts'
 import { fixtureRenderer } from '../../lib/renderer.ts'
 import { fixtureStage } from '../../lib/stage.ts'
 import { manifest } from '../../lib/blockout/game.ts'
-import { mesh, origin } from '../figure-live/parts.ts'
+import { bindCloth } from '../../../src/figure-draw/cloth/binding.ts'
+import { draws } from '../../../src/figure-draw/submit.ts'
+import { cloud, mesh, origin } from '../figure-live/parts.ts'
 import { skeleton, stride } from './walk.ts'
 import { bend } from '../../../../../tests/fixtures/external-extension/bend.ts'
 
@@ -87,9 +89,30 @@ export async function outside(bytes: number[]) {
     updateFigure(host, 'outside', { mask: { regions: new Uint32Array(8) } })
     updateFigure(host, 'surface', { posed: true })
     const hidden = await read(30)
+    updateFigure(host, 'outside', { replace: cloud })
+    const small = await read(30)
     updateFigure(host, 'outside', { replace: file.value[0]! })
     updateFigure(host, 'surface', { posed: false })
-    return { start, end, hidden, replay: await read(30) }
+    const replay = await read(30)
+    const attributes = new Float32Array(24)
+    for (const index of [4, 12, 20]) attributes[index] = 1
+    bindCloth(draws(host).get('surface')!.parts[0]!, {
+      order: [0, 1],
+      rig: { joints: [skeleton.joints[0]!, { ...skeleton.joints[1]!, parent: 0 }] },
+      attributes,
+      particles: [{ kind: 'flexion', joint: 1, gain: 0.5, direction: [-1, 0, 0] }],
+    })
+    const unfold = addFigureDeformer(engine, {
+      id: 'fold',
+      stage: 'beforeSkin',
+      order: -1,
+      update({ bones }) {
+        bones[12] = bones[17] = -1
+      },
+    })
+    const folded = await read(30)
+    unfold()
+    return { start, end, hidden, small, replay, folded, unfolded: await read(30), backend: stage.rendererName3D() }
   } finally {
     stage.release()
   }

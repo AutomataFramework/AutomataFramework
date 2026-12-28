@@ -224,3 +224,15 @@ test('full-size cascades and local shadows fit the WebGPU 8192 limit', () => {
   for (const layers of [5, 6])
     expect(shadowAtlas(2048, layers, 8192)).toEqual({ columns: 2, size: { width: 4096, height: 6144 } })
 })
+
+test('photo requests preserve the Modern pass lists and the high tier fade', () => {
+  for (const tier of ['low', 'medium', 'high', 'ultra'] as const) {
+    const high = tier === 'high' || tier === 'ultra'
+    const ordinary = renderGraph(tier, { photo: false })
+    const photo = renderGraph(tier, { photo: true })
+    expect(ordinary.full.at(-1)).toBe('fade')
+    expect(ordinary.full).not.toContain('photo')
+    expect(photo).toEqual({ ...ordinary, full: [...ordinary.full.slice(0, -1), ...(high ? ['fade'] : []), 'photo'] })
+    expect(renderGraph(tier)).toEqual(high ? photo : ordinary)
+  }
+})

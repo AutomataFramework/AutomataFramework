@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { Vector3 } from 'three/webgpu'
-import { depthOrder, splatOrder } from '../../../src/figure-draw/splats/sort.ts'
+import { depthOrder, splatOrder } from '../../../src/figure-draw/splats/order/sort.ts'
 import { splatRoot } from '../../../src/figure-draw/splats/rows.ts'
 import { split, splitSplats, translucent } from '../../../src/figure-draw/splats/split.ts'
 import { splatView } from '../../../src/stage/frame/splats.ts'

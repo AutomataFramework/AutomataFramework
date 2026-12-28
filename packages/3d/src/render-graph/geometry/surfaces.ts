@@ -52,9 +52,9 @@ export function clearState({ features, stencil }: Surface) {
 }
 export function surfaceCache(owner: RenderOwner, physical: boolean) {
   const live = liveBuffers()
-  const shader = figureShaders(owner.programs ?? owner)
   const sprites = spritePool(owner)
   const lifetime = keeper3D(() => {})
+  const shader = figureShaders(owner.programs ?? owner, owner, lifetime)
   const pictures = new Map<object, GpuTexture>()
   const nearestMips = new Map<object, GpuTexture>()
   const points = new Map<object, GpuTexture>()
@@ -244,7 +244,7 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
       source: cards
         ? spriteShader(owner, cards, source, inputs, picture)
         : batch
-          ? shader(source, batch, inputs, (dataRows) => records(dataRows, true))
+          ? shader(source, batch, inputs, (dataRows, refresh = true) => records(dataRows, refresh))
           : source,
       features,
       inputs,

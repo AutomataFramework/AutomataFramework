@@ -11,6 +11,7 @@ const changedProgram = (line: string) => {
   const name = line.split(' | ')[1] ?? ''
   return (
     name.endsWith(' splat') ||
+    /^(plain|vintage|modern) (mesh|splat) surface \{/.test(name) ||
     (name === 'lit surface' && / \| lit surface \| (PICTURE \| )?blend none /.test(line)) ||
     (name === 'plain look' && /EDGES|SEAMS/.test(line)) ||
     [

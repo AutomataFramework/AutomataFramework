@@ -1,3 +1,4 @@
+import { layerOverlays } from '../../figure-surface/overlays.ts'
 import { glancingFade } from '../../figure-surface/cards.ts'
 import { restNormal } from '../../splat/splat.ts'
 import { movePoint } from '../../shared/deform/point.ts'
@@ -94,6 +95,8 @@ export function figureResult(
 ) {
   const { data, point, prior } = vertex,
     { draw, lights } = data
+  const surface = layerOverlays(context, base)
+  base = surface.base
   const normal = splat ? unitNormal(axis) : normalize(axis)
   if (context.choice.features.includes('UNLIT'))
     return surfaceResult(context, data, {
@@ -110,6 +113,7 @@ export function figureResult(
     normal,
     base: finish?.pigment ?? base,
     ambient: probeLight(draw, axis),
+    ...(surface.rough && { rough: surface.rough }),
     sky,
   })
   const colour = splat
@@ -120,7 +124,7 @@ export function figureResult(
     point,
     prior,
     normal,
-    rough: finish?.rough ?? rough,
+    rough: finish?.rough ?? surface.rough ?? rough,
     colour: finish ? colour.add(finish.emission) : colour,
     alpha: figureOpacity(draw),
   })

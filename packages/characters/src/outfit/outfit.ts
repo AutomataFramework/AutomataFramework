@@ -127,6 +127,7 @@ export function outfitLayers3D(
       extras: {
         automataLayer: layer,
         automataSlot: slot,
+        ...(worn && outfit[index]!.wears && { automataWears: true }),
         ...(order !== undefined && order !== layer && { automataLayerOrder: order }),
       },
       material: 0,

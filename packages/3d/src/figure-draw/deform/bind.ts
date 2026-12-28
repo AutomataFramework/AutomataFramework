@@ -1,3 +1,4 @@
+import { bindSurface, surfacePictures } from './surface.ts'
 import type { GpuTexture, InputValue, ShaderSource } from '@automataframework/core/render'
 import { attachment } from '../../geometry/attachment.ts'
 import { derived } from '../../geometry/lifetime.ts'
@@ -46,14 +47,15 @@ export function drawnCloth(batch: Batch, provided?: Binding) {
 type Variant = { callbacks: unknown[]; source: ShaderSource }
 const cutouts = attachment<ShaderSource, ShaderSource>()
 const shaders = attachment<object, Map<ShaderSource, Map<string, Variant[]>>>()
-export function figureShaders(manager: object) {
+export function figureShaders(manager: object, ...cache: Parameters<typeof surfacePictures> | []) {
+  const picture = cache.length ? surfacePictures(...cache) : undefined
   const variants = shaders.get(manager) ?? new Map<ShaderSource, Map<string, Variant[]>>()
   shaders.set(manager, variants)
   return (
     source: ShaderSource,
     batch: Batch,
     inputs: Record<string, InputValue>,
-    record: (rows: Float32Array) => GpuTexture,
+    record: (rows: Float32Array, refresh?: boolean) => GpuTexture,
   ) => {
     const { geometry, joints } = batch
     const card = cardLayer.get(geometry)
@@ -61,7 +63,10 @@ export function figureShaders(manager: object) {
       if (!cutouts.get(source)) cutouts.set(source, cutoutCard(source))
       source = cutouts.get(source)!
     }
-    const base = maskPoint(source, coverage(geometry))
+    const base = maskPoint(
+      bindSurface(source, geometry, inputs, (rows) => record(rows, false), picture),
+      coverage(geometry),
+    )
     const state = joints && frameFor.get(joints)
     if (!state?.nodes.length || posedRows.get(geometry)) return base
     const nodes = state.nodes.filter((node) => node !== morphs || morphTargets.get(geometry))

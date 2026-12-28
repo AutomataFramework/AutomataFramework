@@ -497,6 +497,11 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Use regional footprints for baked splats while keeping live splats unchanged in Modern. | `packages/3d/tests/modern/splat-regions.test.ts` | "RST-105 only baked splats use the regional footprint in Modern" |
 | Open `/seams/` first for a live figure change. | `tests/scripts/preview-route.test.ts` | "maps Step 23 packages and the active previews" |
 | On `/seams/`, wrap Vintage to recolour Paper Wings by region. Morph the live figure, hide and show both layers with Trim, then swap spots for bands. | `packages/examples-3d/seams/tests/seams.spec.ts` | "RST-121 Morph changes the wings on ${backend} at ${width}x${height}" |
+| On `/seams/?surface=mesh` or `?surface=splat`, use Tint to add four inks, Morph to reverse them, Swap to paint a rectangle and Trim to expose the green lining. | `packages/examples-3d/seams/tests/seams.spec.ts` | paper overlays and lining on |
+| On `/seams/?surface=dust`, tap Tint to colour just the left half of a cloud with no atlas. | `packages/examples-3d/seams/tests/seams.spec.ts` | external dust without _ATLAS_UV tints only the selected region on |
+| On `/seams/?surface=mesh&lamp`, paint the paper under a warm point light. | `packages/examples-3d/seams/tests/seams.spec.ts` | a warm point light reaches the painted mesh in |
+| Keep surrounding texels intact when painting part of a figure overlay. | `packages/3d/tests/features/figure-draw/overlays.test.ts` | painting an interior patch uploads only that rectangle and preserves every surrounding channel |
+| Preserve the intact leak report and replay the garment bake on both runtimes. | `packages/characters/tests/wear.test.ts` | covered garment samples replay across Node and Bun with wears |
 | On `/seams/`, tint Sun and Moon and track the visible layers in Plain, Automata and Modern. | `packages/examples-3d/seams/tests/seams.spec.ts` | look + ' recolours Paper Wings and tracks layers on ' + backend |
 | Bundle a game with either look on its own. | `tests/looks/one-look.test.ts` | "RST-45 single-look games never bundle the other renderer" |
 | Replay Lantern Yard under each look and check every tick. | `tests/looks/look.test.ts` | "RST-46 Lantern Yard hashes every tick independently of the selected look" |

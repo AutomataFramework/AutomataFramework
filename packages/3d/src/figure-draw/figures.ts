@@ -1,3 +1,4 @@
+import { coveredSkin } from './parts/surface.ts'
 import { loadCard } from './parts/cards.ts'
 import { bindMorphs } from './deform/morphs.ts'
 import { regionBytes3D } from '../draw/figure.ts'
@@ -94,19 +95,19 @@ export async function loadFigureDraws3D(backend: BatchStore3D, options: Options,
       geometry.layer = figureLayer3D(
         extras && typeof extras === 'object' && 'automataLayer' in extras ? extras.automataLayer : undefined,
       )
+      if (extras && typeof extras === 'object' && 'automataSlot' in extras && extras.automataSlot === 'covered')
+        coveredSkin.set(geometry, true)
       loadCard(geometry, extras, 'meshes' in file)
       const indices = 'meshes' in file ? file.meshes[index]!.indices : undefined
       if ('meshes' in file) bindMorphs(geometry, file.meshes[index]!.morphs, indices)
       if (regions) {
         geometry.regions = regionBytes3D(regions, indices)
-        // Character splat bakes retain the cloth lattice but omit the mesh region schema marker.
         geometry.bodyRegions =
-          'meshes' in file
-            ? !!modelExtras &&
-              typeof modelExtras === 'object' &&
-              'automataRegions' in modelExtras &&
-              modelExtras.automataRegions === 1
-            : particles.length > 0
+          (!!modelExtras &&
+            typeof modelExtras === 'object' &&
+            'automataRegions' in modelExtras &&
+            modelExtras.automataRegions === 1) ||
+          ('splats' in file && !!file.splats[index]!.atlasUV && regions.some((region) => region >= 17 && region <= 46))
       }
       const binding = skin.primitives[index]!.cloth
       if (!binding || !particles.length) return

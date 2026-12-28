@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### M4A.1aa - Surface overlays and garment tears
+
+- Use `setFigureOverlay` to stack up to four atlas pictures on a figure. Use `paintFigureOverlay` to update a rectangle in overlay texels. Clouds without atlas coordinates use the region settings alone.
+- Mark a garment with `wears: true` to keep the splats directly underneath. Pass `wearGarment` a layer from 1 to 30 and a mask with one byte per texel. Clear it with `null` to restore the garment.
+
+<!-- Public API: e20d02f5f4eb1eb38a2a8d986fe3b22052fc7da24cee087f3dbbdce1cee6c68f -->
+
 ### M4A.1m - Hair and lash cards
 
 - Mesh figures keep their scalp and main locks solid. Wisps and lashes blend over the outline and fade when viewed edge-on. Set `FigureMesh.afterFinish` to use the same pass for custom cards. Their `layer` sets the order within each owner.

@@ -62,6 +62,9 @@ function prepareCloud(bytes: Uint8Array, regions: Map<number, number>, rest: Ret
       radius: radius.subarray(offset, end),
     }
     opacity.set(part.opacity, offset)
+    part.covered?.forEach((layer, i) => {
+      if (layer) opacity[offset + i] = 0
+    })
     for (let i = 0; i < part.count; i++) layers[offset++] = regions.get(part.regions?.[i] ?? 0) ?? 0
     return skinPose(rest, order, part, { positions: centres, axes: local }, target, extent)
   })

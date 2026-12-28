@@ -574,7 +574,7 @@ test('RST-43 both coats hide inner splats in rear and three-quarter jumps', asyn
       contentType: 'model/gltf-binary',
     }),
   )
-  await start(page)
+  await start(page, '?surface=mesh')
   const result = await page.evaluate(
     async (poses) => {
       const { stage, redraw, select, inspect, modern, pose3D: pose } = (globalThis as Browser)['__automata3D']

@@ -264,8 +264,17 @@ test('same-colour holes and removed outer splats both produce repair instruction
 })
 
 test('a mesh leak does not block a splat bake', () => {
-  const result = bakeModel('coat.glb', dressed(0.25), options)
+  const mesh = dressed(0.25)
+  const result = bakeModel('coat.glb', mesh, options)
   expect(result.ok).toBe(true)
+  if (!result.ok) throw Error(result.problems[0]!.message)
+  const expected = findLayerLeaks(mesh, result.value, { width: 'auto' })
+  mesh.fill(0)
+  result.value.fill(0)
+  expect(result.layerReportError).toBeUndefined()
+  const leaks = result.layerLeaks
+  expect(leaks).toEqual(expected)
+  expect(result.layerLeaks).toBe(leaks)
   expect(result.layerLeaks).toContainEqual(expect.objectContaining({ source: 'mesh', outer: 'coat' }))
 })
 

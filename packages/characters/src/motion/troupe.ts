@@ -1,4 +1,4 @@
-import { normalize3D, subtract3D, type Vector3D, type World } from '@automataframework/core'
+import { hostOf, simulationOf, normalize3D, subtract3D, type Vector3D, type World } from '@automataframework/core'
 import { stepFigures } from '@automataframework/3d/scene'
 import {
   advanceMotion,
@@ -75,6 +75,7 @@ export function stepTroupe(cast: Troupe) {
  * @param ground - Surface sampler for foot placement.
  */
 export function poseCast(world: World, { actors, tick }: Pick<Troupe, 'actors' | 'tick'>, ground: GroundQuery) {
+  const simulation = simulationOf(hostOf(world))
   let index = 0
 
   stepFigures(world, (entity, figure) => {
@@ -83,7 +84,7 @@ export function poseCast(world: World, { actors, tick }: Pick<Troupe, 'actors' |
     const motion = entity.get(motionComponent)!
     if (!tick) motion.feet = restFeet()
     motion.intent = actor
-    return [proceduralLayer(entity, figure, ground)]
+    return [proceduralLayer(entity, figure, ground, simulation)]
   })
 }
 

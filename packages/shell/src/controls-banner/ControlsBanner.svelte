@@ -205,6 +205,7 @@
       {@const paged = (host.local || (paginate && slide !== 'touch')) && slide === showing}
       <div
         class="slide"
+        inert={slide !== showing}
         role="group"
         aria-roledescription="slide"
         aria-label={$t(names[slide])}
@@ -452,12 +453,15 @@
     gap: 4px 12px;
     padding-block: 2px;
   }
-  @container (max-width: 339px) {
+  @container (max-width: 420px) {
     .line.legend:not(.paged) {
       gap: 6px;
     }
     .legend .hint {
       gap: 4px;
+    }
+    .legend kbd.face {
+      padding-inline: 4px;
     }
   }
   @container (min-width: 500px) {

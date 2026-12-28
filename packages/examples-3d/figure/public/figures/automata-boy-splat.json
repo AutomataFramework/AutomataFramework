@@ -10,9 +10,9 @@
   "clips": [],
   "bake": {
     "seed": 1,
-    "count": 20000,
+    "count": 48000,
     "density": {
-      "face": 4,
+      "face": 12,
       "hands": 3
     }
   },

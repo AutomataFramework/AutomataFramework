@@ -18,6 +18,25 @@ function optionalShares<const Name extends string>(labels: Record<Name, string>)
   ])
   return Object.fromEntries(fields) as Record<Name, typeof schema>
 }
+export const contours = {
+  body: {
+    fat: 'Body fat',
+    bulk: 'Muscle bulk',
+    bust: 'Bust fullness',
+    seat: 'Seat fullness',
+    neckLength: 'Neck length',
+    hunch: 'Upper back curve',
+    faceForward: 'Head projection',
+    bodyAsymmetry: 'Uneven shoulders',
+  },
+  face: {
+    cheekHeight: 'Cheek height',
+    cheekWidth: 'Cheek width',
+    browWeight: 'Brow weight',
+    eyelidCrease: 'Eyelid crease depth',
+    eyelidHood: 'Upper lid fullness',
+  },
+}
 const body = z.strictObject({
   height: field(z.number().min(140).max(210), { label: 'Height', unit: 'centimetre' }),
   headTilt: field(z.number().min(-30).max(30).default(0), { label: 'Head tilt', unit: 'degree', control: 'angle' }),
@@ -42,6 +61,7 @@ const body = z.strictObject({
     waist: 'Waist',
     torso: 'Torso',
     head: 'Head',
+    ...contours.body,
   }),
 })
 const face = z.strictObject({
@@ -64,6 +84,7 @@ const face = z.strictObject({
     eyeSpacing: 'Space between the eyes',
     eyeDepth: 'Depth of the eyes',
     mouthWidth: 'Width of the mouth',
+    ...contours.face,
   }),
 })
 export const controls = { body, face }

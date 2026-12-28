@@ -7,6 +7,8 @@ The play and draw entries expose the `Appearance` type without loading the autho
 import { defaultAppearance, validateAppearance } from '@automataframework/characters/author'
 
 const keeper = defaultAppearance('automata-girl')
+keeper.body.neckLength = 0.6
+keeper.face.cheekHeight = 0.65
 keeper.outfit[0]!.fabric.shell = '#227788'
 const result = await validateAppearance(keeper)
 if (!result.ok) console.error(result.problems)
@@ -16,6 +18,10 @@ The [example recipe](../../docs/examples/appearance3D.json) shows the required b
 Omitted extra controls use their neutral values. Height runs from 140 to 210 cm, with a neutral
 height of 176 cm for the boy and 164 cm for the girl. Head tilt runs from −30 to 30 degrees.
 Every other body and face control runs from 0 to 1. Values outside those limits fail validation.
+
+The body controls include `fat`, `bulk`, `bust`, `seat`, `neckLength`, `hunch`, `faceForward` and `bodyAsymmetry`.
+Use `cheekHeight`, `cheekWidth`, `browWeight`, `eyelidCrease` and `eyelidHood` for local face changes.
+These controls default to 0.5.
 
 ## Choose a base figure
 
@@ -309,3 +315,12 @@ Pass a JSON file id or path to `loadCharacter(assets, id)`. It names three exist
 The figure names its model and clip sources. The appearance can contain the outfit and hair
 or name separate files. The sockets come from a `prop3D` file. Use the returned rig, bound clips,
 appearance and sockets together. Call `release()` when the character leaves play.
+## Hold a prop
+
+Add a grip layer after posing the wrist and before drawing the hand. This example holds a ball with a radius of 21 mm.
+
+```ts
+import { gripPose } from '@automataframework/characters'
+
+export const holdBall = gripPose('right', { joints: ['base', 'top'], reach: () => 0.021 })
+```

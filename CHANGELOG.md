@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### M4A.1j–l - Garment supports, prop grips and figure controls
+
+- Fit panels against convex body sections sampled over the check poses. Use `skirt`, `hat` and `band` as panel locations. Rebuild affected outfits and splats. Layer reports remain advisory.
+- Apply `gripPose(hand, prop)` to an open hand. Provide the prop's radial distances in metres through `ConvexSupport`.
+- Adjust eight additional body controls and five face controls. Omit the new controls or set them to 0.5 to keep existing proportions.
+
+<!-- Public API: e8ddaab32301e8aeff0650596b5fc4bda036e45e04e1cd43a105345d46830e35 -->
+
 ### M4A.1f–i - Bake garments by layer and inspect exposed surfaces
 
 - Authored figures now keep atlas coordinates on their splats. The baker samples visible layers and gives more points to cloth that stretches in a check pose.

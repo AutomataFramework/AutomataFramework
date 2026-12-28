@@ -642,6 +642,7 @@
   "@automataframework/characters": [
     "ActorScript",
     "Appearance",
+    "ConvexSupport",
     "Expression",
     "FaceIntent",
     "FacePose",
@@ -661,6 +662,7 @@
     "applySplatFace",
     "contactTick",
     "expressions",
+    "gripPose",
     "jumpMotion",
     "livePair",
     "loadCharacter",

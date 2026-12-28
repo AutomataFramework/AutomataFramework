@@ -101,7 +101,7 @@ export async function inspect(page: Page, root: string, route: string, output: s
   try {
     if (!existsSync(join(build, route, 'index.html'))) throw new Error('Build the game and check the inspection route.')
     await serve(build, async (origin) => {
-      await page.goto(origin + route)
+      await page.goto(origin + route + '?cold&inspect')
       const views = await page.evaluate(async (recipe) => {
         const game = globalThis as Game
         for (let attempt = 0; attempt < 200; attempt++) {

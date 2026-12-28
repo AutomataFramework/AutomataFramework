@@ -987,6 +987,7 @@ describe('two workers, and the tests that must run alone', () => {
       expect(alone[`examples-3d/${file}.spec.ts`]).toBe('2026-12-22-swiftshader-3d-two-workers.md')
     expect(alone['3d/tests/vintage/vintage-lights-shadows.spec.ts']).toBe('2026-12-22-swiftshader-3d-two-workers.md')
     expect(alone['3d/tests/vintage/vintage-surfaces.spec.ts']).toBe('2026-12-22-swiftshader-3d-two-workers.md')
+    expect(alone['tools/tests/features/commands/packs.spec.ts']).toBe('2026-12-22-swiftshader-3d-two-workers.md')
     expect(alone['2d/tests/features/run/radial-budget.spec.ts']).toBe('2026-12-27-radial-budget.md')
     expect(Object.keys(alone)).toContain('shell/tests/journeys/menus.spec.ts')
     expect(Object.keys(alone)).toContain('shell/tests/journeys/online.spec.ts')

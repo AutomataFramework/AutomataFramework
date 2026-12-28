@@ -14,6 +14,7 @@ test('a page imports the same walk bytes as Node and Bun', async ({ page }) => {
   )
   await page.goto('https://walk.test/')
   await page.addScriptTag({ type: 'module', content })
+  await page.waitForFunction(() => typeof (window as typeof window & Partial<WalkPage>).importWalk === 'function')
   const result = await page.evaluate(() => (window as typeof window & WalkPage).importWalk('/body.glb'))
   expect(readFileSync(fixture).equals(Uint8Array.from(result))).toBe(true)
 })

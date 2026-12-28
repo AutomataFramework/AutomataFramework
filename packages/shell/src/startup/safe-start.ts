@@ -42,6 +42,8 @@ export function createSafeStart(page: StartPage) {
   let leave: (() => void) | undefined
   let phase: 'idle' | 'loading' | 'guarded' | 'done' = 'idle'
   let found: 'starting' | 'recovering' | null = null
+  let paused = false
+  let pendingFailure = false
   let store: KeyValue
   let mark: string
   let settings: string
@@ -51,6 +53,10 @@ export function createSafeStart(page: StartPage) {
   const working = () => (found ? 'recovering' : 'starting')
   function failed(): void {
     if (phase !== 'loading' && phase !== 'guarded') return
+    if (paused) {
+      pendingFailure = true
+      return
+    }
     leave?.()
     write(working())
     phase = 'done'
@@ -66,8 +72,17 @@ export function createSafeStart(page: StartPage) {
       if (value === 'starting' || value === 'recovering') found = value
       if (write(working()) === null) return store
       phase = 'loading'
-      const pause = page.lifecycle.onPause(() => write(found))
-      const resume = page.lifecycle.onResume(() => write(working()))
+      const pause = page.lifecycle.onPause(() => {
+        paused = true
+        if (phase === 'loading') write(found)
+      })
+      const resume = page.lifecycle.onResume(() => {
+        paused = false
+        if (pendingFailure) {
+          pendingFailure = false
+          failed()
+        } else if (phase === 'loading') write(working())
+      })
       leave = () => {
         pause()
         resume()
@@ -88,7 +103,6 @@ export function createSafeStart(page: StartPage) {
     },
     guarded(show: (error: unknown) => void) {
       if (phase === 'loading') {
-        leave?.()
         write(found)
         phase = 'guarded'
       }
@@ -99,7 +113,11 @@ export function createSafeStart(page: StartPage) {
     },
     failed,
     shown() {
-      page.frame(() => void (phase = 'done'))
+      page.frame(() => {
+        leave?.()
+        pendingFailure = false
+        phase = 'done'
+      })
     },
     step(ask: (dialog: Dialog) => Promise<string>, target?: { box: HTMLElement; device: { get(): string } }): Step {
       return {
@@ -121,6 +139,7 @@ export function createSafeStart(page: StartPage) {
             safe: 'again',
             full: true,
           })
+          leave?.()
           phase = 'done'
           if (answer === 'defaults') write(null, settings)
           write(null)

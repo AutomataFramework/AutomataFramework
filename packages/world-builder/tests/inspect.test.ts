@@ -138,11 +138,14 @@ test('RST-90 inspect without an injected browser gives one installation sentence
 test('a bad station cannot write outside the inspection folder and still closes the page', async () => {
   const cwd = mkdtempSync(join(tmpdir(), 'station-'))
   let closed = false
+  let query = new URLSearchParams()
   try {
     mkdirSync(join(cwd, 'dist'))
     writeFileSync(join(cwd, 'dist/index.html'), '')
     const page = {
-      async goto() {},
+      async goto(url: string) {
+        query = new URL(url).searchParams
+      },
       async evaluate<Value>() {
         return [{ station: '../outside', look: 'day' }] as Value
       },
@@ -158,6 +161,9 @@ test('a bad station cannot write outside the inspection folder and still closes 
     expect(result.ok).toBe(false)
     if (!result.ok) expect(result.problems[0]?.message).toContain('station')
     expect(closed).toBe(true)
+    expect(query.has('cold')).toBe(true)
+    expect(query.has('inspect')).toBe(true)
+    expect(query.has('look')).toBe(false)
   } finally {
     rmSync(cwd, { recursive: true, force: true })
   }

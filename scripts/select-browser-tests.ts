@@ -100,6 +100,7 @@ export const alone: Record<string, string> = {
   'shell/tests/journeys/characterization.spec.ts': '2026-12-22-characterization-times.md',
   'shell/tests/journeys/menus.spec.ts': '2026-12-08-menus-stick-resume-two-workers.md',
   'shell/tests/journeys/online.spec.ts': '2026-12-19-online-o7-two-workers.md',
+  'tools/tests/features/commands/packs.spec.ts': swiftShaderRecord,
 }
 
 const isAlone = (key: string): boolean => (key.split(' › ')[1] ?? '') in alone

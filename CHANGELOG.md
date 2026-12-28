@@ -7,7 +7,15 @@
 - Use `setLightQuality2D` to choose a level and `lightReport2D` to inspect the last frame. Low quality keeps pixel art sharp and halves the lighting resolution in smooth mode. Dropped tile blocks now include their index.
 - Run `automata check` to find scenes over the low limits. Measure both rooms at medium quality on the preview’s `/budget/` page.
 
-<!-- Public API: 8713f706238d6618a125c92582eecf14013ed7d2cf88604a553ff7f06ceefaec -->
+<!-- Public API: 168356eb5cca77a81a742306a7cdfb16064e36389722baf06a0dee0d6f1c170f -->
+
+### M4A.0k - Camera distance and render lines
+
+- Set `lineScale` per quality level and use `lineDistance` to change the grid between two camera distances. Read the current count from `FrameView3D.lines`. Custom frame producers supply zero for a look without a grid.
+- Vintage sharpening ignores unused pixels outside the active grid. Custom shaders can pass a `clampUV` function to `sharpen` to limit each sample.
+- Rename custom filters called `pixel`. The name is reserved and entries with that name draw nothing.
+
+<!-- Public API: 168356eb5cca77a81a742306a7cdfb16064e36389722baf06a0dee0d6f1c170f -->
 
 ### M4A.1d - Author characters in a browser
 
@@ -28,7 +36,7 @@
 - Add `groundShadow2D` to a sprite, clip or group to pin its shadow to the floor. For hand drawing, call `drawGroundShadow2D` after the floor and before the figure. Overlapping shadows in one plane and order keep the stronger shade.
 - Use `groundShadowShader2D` from `@automataframework/2d/shaders` for the cutout and contact ellipse.
 
-<!-- Public API: 8713f706238d6618a125c92582eecf14013ed7d2cf88604a553ff7f06ceefaec -->
+<!-- Public API: 01eec85bbe4939923038a099f6494d519575c66c886c486cc1cc68cf8aaa4298 -->
 
 ### M4A.0i - Solid and translucent splats
 

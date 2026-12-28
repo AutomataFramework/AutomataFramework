@@ -173,6 +173,7 @@ const choices = (features: readonly string[]) =>
       !set.includes('OCCLUSION')
     )
       return false
+    if (set.includes('LINE_DISTANCE') && (set.includes('NORMALS') || set.includes('CONTACT'))) return false
     if (set.includes('CONTACT_ONLY') && !set.includes('CONTACT')) return false
     if (set.includes('CONTACT') && set.includes('DEPTH_ONLY')) return false
     if (set.includes('RAW') && (set.includes('FADED') || set.includes('UNLIT'))) return false

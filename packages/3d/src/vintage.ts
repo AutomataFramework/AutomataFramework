@@ -31,7 +31,8 @@ export function vintageLook(
     return {
       ...state,
       sources,
-      nodes: (owner, _tier, passes, orthographic) => vintageNodes(owner, state.settings, built, passes, orthographic),
+      nodes: (owner, look, passes, orthographic) =>
+        vintageNodes(owner, state.settings, built, passes, orthographic, look.gridLines),
       environment: (lightField) => state.update({ lightField }),
     }
   })

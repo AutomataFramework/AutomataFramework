@@ -28,7 +28,7 @@ test.use({
   browserName: 'chromium',
   hasTouch: true,
   deviceScaleFactor: 1,
-  viewport: { width: 640, height: 360 },
+  viewport: { width: 640, height: 540 },
   launchOptions: chromium3DLaunchOptions(),
 })
 const examples = {
@@ -155,7 +155,7 @@ for (const backend of ['webgl2', 'webgpu'])
         )
       const first = await measure(true)
       expect(first.backend).toBe(backend)
-      expect(first.size).toBeLessThan(360)
+      expect(first.size).toBeGreaterThan(360)
       const toggle = button(name === 'sectors' ? 'Light' : 'Style')
       await expect(toggle).toBeVisible()
       expect(await page.evaluate(overlaps)).toEqual([])

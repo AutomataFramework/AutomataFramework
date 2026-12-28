@@ -1,7 +1,10 @@
 import { screenRows } from './layout.ts'
 import type { Rows } from '../../shared/records.ts'
 
-export const screenSlots = (settings: Rows) => ({
+export const screenSlots = (settings: Rows, scaled = false) => ({
+  get gridSize() {
+    return scaled ? settings(screenRows.effects.index).xw : undefined
+  },
   get edges() {
     return settings(screenRows.effects.index).y
   },

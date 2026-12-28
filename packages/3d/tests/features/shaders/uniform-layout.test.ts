@@ -51,7 +51,19 @@ const addresses: Rows = (index) => {
     y = x + 1,
     z = x + 2,
     w = x + 3
-  return { x, y, z, w, a: w, xy: [x, y], yz: [y, z], zw: [z, w], xyz: [x, y, z], rgb: [x, y, z] } as unknown as Row
+  return {
+    x,
+    y,
+    z,
+    w,
+    a: w,
+    xy: [x, y],
+    xw: [x, w],
+    yz: [y, z],
+    zw: [z, w],
+    xyz: [x, y, z],
+    rgb: [x, y, z],
+  } as unknown as Row
 }
 
 function channels(slot: unknown, offsets: number | number[]) {
@@ -223,6 +235,8 @@ test('Vintage air, rain, finish and screen offsets match their shader channels',
   channels(scene.glowRegion.x, vintageSceneOffset.glowRegion)
   channels(scene.skyTop, [vintageSceneOffset.skyTop, 33, 34])
   const screen = screenSlots(addresses)
+  expect(screen.gridSize).toBeUndefined()
+  channels(screenSlots(addresses, true).gridSize, [screenOffset.gridWidth, screenOffset.gridHeight])
   channels(screen.edges, 1)
   channels(screen.bloomMode, screenOffset.bloomMode)
   channels(screen.skyWeather.x, screenOffset.skyWeather)

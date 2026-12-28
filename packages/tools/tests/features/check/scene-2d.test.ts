@@ -1,7 +1,22 @@
 import { expect, test } from 'bun:test'
 import { readFileSync, writeFileSync, rmSync, mkdirSync, symlinkSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { asWritten, templateGame } from '../../lib/tools.ts'
+import { asWritten, cli, templateGame } from '../../lib/tools.ts'
+
+test('check explains a reserved pixel filter in a 2D scene without loading 3D', async () => {
+  const game = templateGame()
+  try {
+    const file = join(game, 'public/content/yard.json')
+    const scene = JSON.parse(readFileSync(file, 'utf8'))
+    scene.filters = [{ id: 'future', name: 'pixel', on: true, settings: {} }]
+    writeFileSync(file, JSON.stringify(scene))
+    const result = await cli(game, ['check'])
+    expect(result.code, result.said).toBe(0)
+    expect(result.said).toContain('The filter "pixel" is reserved and draws nothing yet.')
+  } finally {
+    rmSync(game, { recursive: true, force: true })
+  }
+})
 
 test('check names unregistered physics components on 2D objects', async () => {
   const game = templateGame()

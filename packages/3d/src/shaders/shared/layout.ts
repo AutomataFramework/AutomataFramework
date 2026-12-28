@@ -45,6 +45,18 @@ export const plainOffset = {
 } as const
 
 export const lens = uniformRow(4)
+export const filmLayout = {
+  lens,
+  fog: uniformRow(5),
+  viewport: uniformRow(6),
+  eye: uniformRow(7),
+  projection: uniformRow(8),
+  waterBounds: uniformRow(12),
+  water: uniformRow(13),
+  jitter: uniformRow(14),
+  bounce: uniformRow(15),
+} as const
+export const filmLength = filmLayout.bounce.index + 1
 export const contactLimit = 16
 export const contactRows = 2
 export const contactStride = contactRows * floatsPerRow

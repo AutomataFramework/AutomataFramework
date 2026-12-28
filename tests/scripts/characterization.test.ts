@@ -148,24 +148,84 @@ test('a changed record names the first divergent tick, shader, pass or public en
   expect(() => compare('states', { yard: ['a', 'b'] }, { yard: ['a', 'c'] })).toThrow('states.yard.1 differs')
 })
 
+test('M4A.0f1 keeps the Modern gallery and all eight quality captures', () => {
+  const { frames } = snapshot('frames-a-24d')
+  const pictures = Object.keys(frames)
+    .filter((name) => name.includes('modern'))
+    .toSorted()
+    .map((name) => frames[name].presented)
+  expect(pictures).toHaveLength(9)
+  expect(Bun.CryptoHasher.hash('sha256', JSON.stringify(pictures), 'hex')).toBe(
+    '0424d9f5a45054d22b1eaab4f44c323ce8f0f6268e9a161a8f2a7654b8c75c2e',
+  )
+})
+
 test('each M4A.0 picture names its status, recording unit and replaced picture', () => {
-  const { frames, goldens, previous: replaced } = snapshot('frames-m4a-0')
+  const { frames, goldens, history, previous: originals } = snapshot('frames-m4a-0')
   const previous = snapshot('frames-a-24d').frames
-  for (const name of Object.keys(frames)) expect(previous).not.toHaveProperty(name)
+  const retained = Object.keys(frames).filter((name) => name in previous)
+  expect(retained.toSorted()).toEqual(['webgpu/modern/high', 'webgpu/modern/ultra'])
+  for (const name of retained) expect(frames[name].replaces).toBe(previous[name].presented)
   type Picture = { unit: string; status: string; replaces: string } & (
     { presented: string } | { frame: string | { presented: string } }
   )
   const current = { ...frames, ...goldens }
-  const history = Object.entries<Picture>(replaced)
-  const pictures = [...Object.entries<Picture>(current), ...history]
-  expect(pictures.filter(([, picture]) => picture.unit === 'M4A.0i')).toHaveLength(7)
-  for (const [name, picture] of history) {
+  const active = Object.entries<Picture>(current)
+  const replaced = Object.entries<Picture>(history)
+  const earlier = Object.entries<Picture>(originals)
+  expect(replaced).toHaveLength(34)
+  expect(earlier).toHaveLength(7)
+  for (const [name, picture] of [...replaced, ...earlier]) {
     const frame = 'frame' in picture ? picture.frame : picture
-    expect(current[name].replaces).toBe(typeof frame === 'string' ? frame : frame.presented)
+    const next = picture === originals[name] ? (history[name] ?? current[name]) : current[name]
+    expect(next.replaces).toBe(typeof frame === 'string' ? frame : frame.presented)
   }
+  const pictures = [...active, ...replaced, ...earlier]
+  expect(pictures.filter(([, picture]) => picture.unit === 'M4A.0i')).toHaveLength(7)
+  const vintage = active.filter(([, picture]) => picture.unit === 'M4A.0f1').map(([name]) => name)
+  const expected = [
+    'camera',
+    'capsule',
+    'looks',
+    'orbit',
+    'physics',
+    'pose',
+    'props',
+    'sectors',
+    'troupe',
+    'world',
+    'starter-3d',
+  ]
+  for (const backend of ['webgl2', 'webgpu']) {
+    for (const quality of ['low', 'medium', 'high', 'ultra']) expected.push(backend + '/vintage/' + quality)
+    expected.push(backend + '/courtyard/1280x720', backend + '/reduced-motion/640x360')
+    for (const size of [
+      '1080x810',
+      '1280x720',
+      '1537x865',
+      '1920x1080',
+      '360x640',
+      '390x844',
+      '640x360',
+      '720x1280',
+      '810x1080',
+      '844x390',
+    ])
+      expected.push(backend + '/dusk/' + size)
+  }
+  expect(vintage.toSorted()).toEqual(expected.toSorted())
   expect(pictures.filter(([, picture]) => picture.unit === 'M4A.0c')).toHaveLength(32)
   expect(pictures.filter(([, picture]) => picture.unit === 'M4A.0d')).toHaveLength(2)
   expect(pictures.filter(([, picture]) => picture.unit === 'M4A.0h')).toHaveLength(7)
+  expect(Object.keys(goldens).filter((name) => goldens[name].unit === 'M4A.0n')).toEqual(['statue.txt', 'crate.txt'])
+  const outlines = pictures.filter(([, picture]) => picture.unit === 'M4A.0n').map(([name]) => name)
+  expect(outlines.toSorted()).toEqual([
+    'crate.txt',
+    'statue.txt',
+    ...['webgl2', 'webgpu'].flatMap((backend) =>
+      ['high', 'low', 'medium', 'ultra'].map((tier) => backend + '/automata/' + tier),
+    ),
+  ])
   const changed = pictures.filter(([, picture]) => picture.unit === 'M4A.0m').map(([name]) => name)
   expect(changed.toSorted()).toEqual(
     ['webgl2/vintage', 'webgpu/modern', 'webgpu/vintage'].flatMap((look) => [look + '/high', look + '/ultra']),

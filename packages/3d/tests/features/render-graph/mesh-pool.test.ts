@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { BufferGeometry, MeshBasicMaterial, Scene } from 'three/webgpu'
-import { meshPool, stencilMesh, stencilOrder } from '../../../src/figure-draw/render/geometry.ts'
+import { geometryFor, meshPool, stencilMesh, stencilOrder } from '../../../src/figure-draw/render/geometry.ts'
 
 test('shared draws keep distinct slots, follow submission order and release only retired meshes', () => {
   const scene = new Scene()
@@ -54,4 +54,19 @@ test('a reused draw drops the previous stencil order and reference callback', ()
   expect(stencilOrder.get(plain)).toBeUndefined()
   expect(plain.onBeforeRender).toBe(original)
   pool.destroy()
+})
+
+test('character ink groups face paint and keeps garment and custom region boundaries', () => {
+  const regions = new Uint8Array([0, 1, 4, 5, 8, 9, 10, 17, 20])
+  for (const splat of [false, true]) {
+    const vertices = new Float32Array(regions.length * (splat ? 16 : 11))
+    for (const bodyRegions of [false, true]) {
+      const geometry = geometryFor({ vertices, regions, bodyRegions }, splat, true)
+      const attribute = geometry.getAttribute('ownerRegion')
+      const bytes = Array.from(regions, (_, index) => Math.round(attribute.getX(index) * 255))
+      expect(bytes).toEqual(bodyRegions ? [1, 1, 1, 1, 1, 1, 1, 17, 20] : Array.from(regions))
+      geometry.dispose()
+    }
+  }
+  expect(Array.from(regions)).toEqual([0, 1, 4, 5, 8, 9, 10, 17, 20])
 })

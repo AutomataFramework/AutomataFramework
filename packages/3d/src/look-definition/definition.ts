@@ -47,7 +47,7 @@ export type LookState = {
   nodes: LookDefinition['nodes']
   configure?(frame: FrameLook3D): void
   environment?(light: import('../light/field.ts').LightField): void | Promise<void>
-  prepare?(scene: BuiltScene | null): Promise<void>
+  prepare?(scene: BuiltScene | null, read: (path: string) => Promise<Blob>): Promise<void>
   lampFrame?: ReturnType<typeof lampFrame>
   stageLights?(lights: readonly Light[], cardLamps: readonly LookLamp[]): void
   prepareLights?(place: PlaceLamp3D): void
@@ -109,9 +109,12 @@ export function defineLook3D(
  * @example `plainLook()`
  */
 export function plainLook(name = 'plain', observe?: LookState['observe']): LookDefinition {
-  const start = { ...lookPresets.vintage, lighting: 'plain', gridLines: 0 }
+  const start = { ...lookPresets.vintage, lighting: 'plain', gridLines: 0, edges: name === 'automata' }
   return defineLook3D(name, start, undefined, async (_, scene) => {
     const { plainNodes } = await import('../render-graph/passes/plain.ts')
-    return { nodes: (owner) => plainNodes(owner, scene, name === 'automata'), ...(observe && { observe }) }
+    return {
+      nodes: (owner, look, passes) => plainNodes(owner, scene, name === 'automata', look.edges, passes.outlineSeams),
+      ...(observe && { observe }),
+    }
   })
 }

@@ -1,3 +1,4 @@
+import { filmLength, filmOffset } from '../../../src/shaders/modern/frame/layout.ts'
 import { filteredCoverage } from '../../../src/shaders/splat/footprint.ts'
 import { shortestFirst } from '../../../src/shaders/plain/splat.ts'
 import { mat3, uvec4 } from 'three/tsl'
@@ -115,16 +116,21 @@ export const compareLooks = (api: Api, source: ReturnType<typeof samples>, near:
       186,
       224,
       255,
-      0.05,
-      0.02,
-      0,
       ...automataPalette.colours.map((hex) => Number.parseInt(hex.slice(1), 16)),
     ])
+    const film = new Float32Array(filmLength * 4)
+    film.set(
+      [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, far / (near - far), -1, 0, 0, (near * far) / (near - far), 0],
+      filmOffset.projection,
+    )
     const automata = await drawScreen(
       owner,
       automataLook,
       { width, height },
-      { inputs: { ...drawn, near, far, values } },
+      {
+        inputs: { colour: drawn.colour, depth: drawn.depth, owners: drawn.owner, film, values },
+        choice: { features: ['EDGES'] },
+      },
     )
     return {
       plain: [...plain],

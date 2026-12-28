@@ -140,6 +140,12 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
   )
   // The shared lamp adapter packs shader rows. The rest of light stays portable.
   const lampAdapter = join(source, 'light/lamps.ts')
+  const presets = join(root, 'presets/materials')
+  const filesOfStock = new Set(
+    readdirSync(presets)
+      .filter((file) => file.endsWith('.json'))
+      .map((file) => join(presets, file)),
+  )
   const portable = new Set(
     [
       'draw/figure',
@@ -167,7 +173,7 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
         const path = resolve(dirname(file), name)
         const target = domain(path)
         if (look) {
-          const entry = ['stage', 'module', 'figure-draw', 'sprites', 'light'].includes(target)
+          const entry = ['stage', 'module', 'figure-draw', 'sprites', 'light', 'surfaces'].includes(target)
             ? relative(source, path).split(sep).join('/')
             : target
           expect(
@@ -184,6 +190,7 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
               'sprites/batch.ts',
               'figure-draw/render/geometry.ts',
               'look-definition',
+              'surfaces/world.ts',
               'light/lamps.ts',
               'figure-draw/render/shared.ts',
               'figure-draw/splats/buffers.ts',
@@ -194,7 +201,8 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
           continue
         }
         expect(
-          portable.has(path) ||
+          (file === join(source, 'look/stock.ts') && filesOfStock.has(path)) ||
+            portable.has(path) ||
             (sceneParts.has(target) && (path !== lampAdapter || (!scene && !bake))) ||
             (bake && bakeParts.has(target)) ||
             (!scene && !bake && (target === 'shaders' || drawingParts.has(target))),

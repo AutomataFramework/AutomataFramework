@@ -485,6 +485,8 @@ for (const backend of ['webgl2', 'webgpu'])
     expect(memory.closed).toBe(0)
     expect(errors).toEqual([])
     if (medium) {
+      // Only the sampled colours are needed while the second renderer starts.
+      await page.close()
       const low = await browser.newPage({ hasTouch: true, viewport: { width: 640, height: 360 } })
       try {
         await routeGallery(low, folder, 'webgl2')

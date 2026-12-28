@@ -5,9 +5,6 @@ export const screenSlots = (settings: Rows, scaled = false) => ({
   get gridSize() {
     return scaled ? settings(screenRows.effects.index).xw : undefined
   },
-  get edges() {
-    return settings(screenRows.effects.index).y
-  },
   get bloomMode() {
     return settings(screenRows.effects.index).z
   },

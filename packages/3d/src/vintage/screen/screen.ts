@@ -8,13 +8,13 @@ export function gridOffset3D(matrix: Float32Array, width: number, height: number
   return [Math.round((shift(0) * width) / 2), Math.round((-shift(1) * height) / 2)]
 }
 export function screenData3D(settings: VintageSettings, time: number, output: number[], stage = false) {
-  const { atmosphere, edges, bloom, lessMotion } = settings
+  const { atmosphere, bloom, lessMotion } = settings
   // An orthographic stage has its own clear colour. A sky behind it would brighten blended cards.
   const { top: zenith, horizon } = stage ? { top: [0, 0, 0], horizon: [0, 0, 0] } : atmosphere.sky
   const data = new Float32Array(20 * floatsPerRow)
   gradeData3D(settings.grade ?? { sharpness: 0 }, { lessMotion: !!lessMotion, time }, data.subarray(screenOffset.film))
   data[screenOffset.toneMap] = -1
-  data.set([0, +edges, +bloom, 0])
+  data.set([0, 0, +bloom, 0])
   data.set(
     [...zenith, (atmosphere.lowSun ?? 0) > 0 ? -1 : Number(atmosphere.rain > 0), ...horizon, lessMotion ? 0 : time],
     screenOffset.skyWeather,

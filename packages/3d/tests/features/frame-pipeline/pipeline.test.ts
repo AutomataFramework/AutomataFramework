@@ -107,6 +107,8 @@ test('WebGL2 fits every changed program line to A4 and preserves the three sizes
   })
   for (const preset of Object.values(qualityPresets)) {
     const sizes = {
+      outlineSeams: true,
+      bloomKeys: { brightness: [1, 2], warmth: [-1, -1] } as const,
       pixelRatio: 1.7,
       resolutionScale: 0.8,
       minimumScale: 0.55,

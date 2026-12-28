@@ -13,6 +13,8 @@ import {
   screenPass,
   targetWriter,
 } from '@automataframework/core/render'
+import { screenFinish } from '../../../src/shaders/screen/outline.ts'
+import { filmOffset, filmLength } from '../../../src/shaders/modern/frame/layout.ts'
 import { vintageScreen } from '../../../src/shaders/vintage/screen/screen.ts'
 import { width, height, pixels, sky, horizon, modes } from './vintage-screen.ts'
 import { drawScreen, evaluate, withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
@@ -34,46 +36,34 @@ import { rainPosition, rainOpacity } from '../../../src/shaders/vintage/scene/ra
 import { skyLight, vintageScene, vintageDecal } from '../../../src/shaders/vintage/scene/scene.ts'
 import {
   finishSurface,
-  perturbNormalTan,
   wetPuddleMask,
   windowReflection,
   skyReflection,
 } from '../../../src/shaders/vintage/scene/finish.ts'
 import { bandLimit, hashCell, noiseAt } from '../../../src/shaders/surface/band-limit.ts'
-import { pattern, stripePeriodic, surface } from '../../../src/shaders/vintage/scene/material.ts'
+import { bumpNormal } from '../../../src/shaders/surface/bump.ts'
+import { wornColour } from '../../../src/shaders/surface/tint.ts'
 import { materialCases } from './vintage-material.ts'
 import { lightCases, figureCases, environmentCases, environment, probes } from './vintage-reference.ts'
 
 const channels = (colour: Triple) => [colour.x, colour.y, colour.z]
 export const materials = (api: Api) =>
   withOwner(api, (owner) =>
-    evaluate(owner, 'materials', materialCases, 12, (given) => {
+    evaluate(owner, 'materials', materialCases, 10, (given) => {
       const point = given(0),
         uv = point.xy,
         pixel = point.z,
-        id = point.w,
-        finish = given(1)
-      const normal = perturbNormalTan(vec3(0, 1, 0), vec3(1, 0, 0), uv, pixel, finish).toVar()
-      const lit = surface(
-        uv,
-        vec3(0.7, 0.5, 0.2),
-        vec4(id, 0.3, 0, 0),
-        finish,
-        vec3(0.82, 0.53, 1.23),
-        vec4(0, 0, 1, 1),
-        pixel,
-        vec2(0.01, 0),
-        vec2(0, 0.02),
-      ).toVar()
+        wear = point.w
+      const relief = bumpNormal((at) => noiseAt(at.mul(11)), 0.18)
+      const normal = relief(vec3(0, 1, 0), vec3(1, 0, 0), uv, pixel, float(0.52)).toVar()
+      const worn = wornColour(vec3(0.7, 0.5, 0.2), uv, pixel, wear).toVar()
       return [
         hashCell(uv.floor()),
         noiseAt(uv),
         bandLimit(pixel, 0.18),
-        stripePeriodic(uv.x, float(0.36), pixel),
-        pattern(id, uv, pixel),
         wetPuddleMask(uv, pixel),
         ...channels(normal),
-        ...channels(lit),
+        ...channels(worn),
       ]
     }),
   )
@@ -254,14 +244,29 @@ export const screens = (api: Api) =>
         }),
       ),
     })
+    const finished = owner.texture('finished', {
+      width,
+      height,
+      format: 'rgba8unorm',
+      use: ['read', 'target'],
+      filter: 'linear',
+    })
+    const projection = new Float32Array(filmLength * 4)
+    projection.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1], filmOffset.projection)
+    screen.draw(owner.programs.program(screenFinish, { features: ['EDGES'] }), owner.target([finished]), {
+      image: picture,
+      owners,
+      depth,
+      film: projection,
+    })
     screen.destroy()
     const results = []
     for (const { scale, bloom, edges, sharpen = 0 } of modes) {
       const size = { width: width * scale, height: height * scale }
-      const settings = [0, edges, bloom, 0, ...sky, 0, ...horizon, 0, size.width, size.height, 0, 1]
+      const settings = [0, 0, bloom, 0, ...sky, 0, ...horizon, 0, size.width, size.height, 0, 1]
       // oxlint-disable-next-line no-await-in-loop -- draws share the render target bindings
       const bytes = await drawGraphScreen(owner, vintageScreen, size, {
-        inputs: { picture, owners, depth, settings, film: film(sharpen) },
+        inputs: { picture: edges ? finished : picture, owners, settings, film: film(sharpen) },
       })
       results.push([...bytes])
     }
@@ -283,7 +288,6 @@ export const screens = (api: Api) =>
         inputs: {
           picture: padded,
           owners,
-          depth,
           settings: [2, 0, 0, 2, ...sky, 0, ...horizon, 0, 4, 4, 0, 1],
           film: film(0.7),
         },

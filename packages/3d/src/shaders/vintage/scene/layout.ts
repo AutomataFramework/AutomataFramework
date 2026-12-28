@@ -17,4 +17,5 @@ export const vintageSceneOffset = {
   rain: sceneRows.daylight.w,
   glowRegion: sceneRows.glowRegion.x,
   skyTop: sceneRows.skyTop.x,
+  metallic: sceneRows.skyTop.w,
 } as const

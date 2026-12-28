@@ -23,9 +23,6 @@ export const materialSlots = (draw: Rows) => ({
   get metallic() {
     return draw(materialRows.albedo.index).w
   },
-  get baseOpacity() {
-    return draw(materialRows.albedo.index).a
-  },
   get roughness() {
     return draw(materialRows.finish.index).x
   },

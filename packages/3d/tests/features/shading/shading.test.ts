@@ -46,7 +46,7 @@ test('S30 the draw and scene component win over the file and a pooled draw forge
     },
     read: async (path) =>
       path.endsWith('json')
-        ? new Blob([JSON.stringify({ ...brick, shading: 'raw' })])
+        ? new Blob([JSON.stringify({ ...brick, maps: {}, shading: 'raw' })])
         : new Blob([new Uint8Array(statue())]),
   })
   const scene = resolveScene(
@@ -131,8 +131,9 @@ test('K-59 preserves the 22 preset files and every retained A-24d program hash',
   expect(names).toHaveLength(22)
   const files = createHash('sha256')
   for (const name of names) files.update(readFileSync(folder + name, 'utf8').replaceAll('\r\n', '\n'))
-  expect(files.digest('hex')).toBe('d0f997dafead747a892bf1b8c6bffe2c321409ca8c05319a8ddf31d3cd23ba63')
+  expect(files.digest('hex')).toBe('51a6b46f4d2a79baa6cc43d6fe354fc5830b4016f1bfc63a698b3d0db815bda7')
   const records = JSON.parse(readFileSync('tests/characterization/shaders-a-24d.snap', 'utf8')) as string[]
+  expect(records).toHaveLength(880)
   const inherited = records.filter(
     (row) => !/ \| palette snap \|| \| quad owners \||ORTHOGRAPHIC| \| quadCard \| .*?(HAZE|DEPTH) \|/.test(row),
   )

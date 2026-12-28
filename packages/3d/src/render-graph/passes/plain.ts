@@ -1,3 +1,4 @@
+import { filmLength, filmOffset } from '../../shaders/modern/frame/layout.ts'
 import { automataLook } from '../../shaders/plain/automata.ts'
 import automataPalette from '@automataframework/core/presets/palettes/automata56.json' with { type: 'json' }
 import type { RenderOwner } from '@automataframework/core/render'
@@ -8,7 +9,13 @@ import { plainLook } from '../../shaders/plain/look.ts'
 import { clearSplats } from './scene.ts'
 import { screenNode } from './screen.ts'
 import type { RenderNode } from '../types.ts'
-export function plainNodes(owner: RenderOwner, scene: BuiltScene | null, palette = false): RenderNode[] {
+export function plainNodes(
+  owner: RenderOwner,
+  scene: BuiltScene | null,
+  palette = false,
+  edges = palette,
+  seams = false,
+): RenderNode[] {
   const { targets } = owner
   const meshes = plainMeshes3D()
   meshes.open(batchStore3D(), scene)
@@ -16,22 +23,18 @@ export function plainNodes(owner: RenderOwner, scene: BuiltScene | null, palette
   targets.add('owner', { format: 'rgba8unorm' })
   targets.add('depth', { format: 'depth24plus' })
   targets.add('screen', { format: 'rgba8unorm' })
-  const clip = { near: 0.1, far: 400 }
+  const film = new Float32Array(filmLength * 4)
+  const features = edges ? (seams ? ['EDGES', 'SEAMS'] : ['EDGES']) : []
   const inputs = {
     colour: 'colour',
-    ...clip,
+    ...(edges && { depth: 'depth', owners: 'owner', film }),
     ...(palette && {
-      depth: 'depth',
-      owner: 'owner',
       values: new Float32Array([
         92,
         140,
         186,
         224,
         255,
-        0.05,
-        0.02,
-        0,
         ...automataPalette.colours.map((hex) => Number.parseInt(hex.slice(1), 16)),
       ]),
     }),
@@ -43,8 +46,11 @@ export function plainNodes(owner: RenderOwner, scene: BuiltScene | null, palette
       reads: [],
       writes: ['colour', 'owner', 'depth'],
       update({ draws, camera }) {
-        inputs.near = camera.near
-        inputs.far = camera.far
+        if (edges) {
+          const { x, y, z } = camera.position3D
+          film.set([x, y, z], filmOffset.eye)
+          film.set(draws.projection, filmOffset.projection)
+        }
         Object.assign(clear, draws.solid.background)
         const built = meshes.draw(draws.projection, camera.position3D)
         if (built.length) draws.solid = { ...draws.solid, draws: [...built, ...draws.solid.draws] }
@@ -56,6 +62,12 @@ export function plainNodes(owner: RenderOwner, scene: BuiltScene | null, palette
       },
       destroy: meshes.close,
     },
-    screenNode({ name: 'present', source: palette ? automataLook : plainLook, output: 'screen', inputs }),
+    screenNode({
+      name: 'present',
+      source: palette ? automataLook : plainLook,
+      output: 'screen',
+      inputs,
+      choice: { features },
+    }),
   ]
 }

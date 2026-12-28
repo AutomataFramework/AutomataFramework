@@ -27,8 +27,8 @@ export const vintageSceneSlots = (draw: Rows) => ({
   get regionScale() {
     return draw(sceneRows.glowRegion.index).zw
   },
-  get glowRegion() {
-    return draw(sceneRows.glowRegion.index)
+  get metallic() {
+    return draw(sceneRows.skyTop.index).w
   },
   get skyTop() {
     return draw(sceneRows.skyTop.index).rgb

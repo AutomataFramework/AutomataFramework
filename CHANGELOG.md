@@ -9,7 +9,21 @@
 - Use `buildOutfit().groups` for surfaces and bands in layer order. This replaces the two slot-specific vertex lists.
 - Pass a layer report and its picture size to `leakProblems` from `@automataframework/3d/bake` for repair instructions. The advisory threshold is `leakLimit` pixels at 256 by 512, scaled by area.
 
-<!-- Public API: 9f0da82eb59ccfd48304afb8984b4081899e0c6e8a0c69d5d54acd600875d5dc -->
+<!-- Public API: 634a007cbd34c476d64cb8d39716149d9db03bbcc234b850d047966455732818 -->
+
+### M4A.0n - Outlines and bloom keys
+
+- Turn on `edges` to draw one render line on the near side of silhouettes in Plain, Automata, Vintage and Modern. Automata keeps edges on by default. Add `outlineSeams: false` when constructing a complete `PassSettings` object. Set it to true for lighter lines at creases and figure region boundaries.
+- Set `bloomKeys.brightness` and `bloomKeys.warmth` to pairs of thresholds for the largest colour channel and red minus blue. Equal thresholds make a hard step. Use `[-1, -1]` for warmth to let every colour glow. Omit `bloomKeys` for the lighting defaults.
+
+<!-- Public API: 81318f26412b9a76e5d03c3380db5bf122539eb15fd159b68e69490726cf7e53 -->
+
+### M4A.0f1 - Vintage stock materials
+
+- Remove `retro` from material files. Vintage reads the shared colour, roughness, metallic and normal strength. The 15 textured stock materials use the pictures shipped with the package. Modern keeps its physical overrides.
+- Use `surfaceMaterials` for vertex identifiers and `surfaceMaterial(name, condition)` for the identifier and wear level. The Vintage aliases return the same data.
+
+<!-- Public API: 02b8128d833f5988b978bd752476fa133cc6ca627ffc1f3adc32557d95b19f78 -->
 
 ### M4A.1e - Inspect clothing at joint limits
 

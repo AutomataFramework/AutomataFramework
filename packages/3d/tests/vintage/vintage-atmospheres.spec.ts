@@ -24,6 +24,7 @@ type Options = Partial<Pick<VintageSettings, 'edges' | 'grade' | 'lessMotion' | 
   timeSeconds?: number
   offset?: number
   wide?: boolean
+  ambientOcclusion?: 'off' | 'half'
 }
 async function session(context: BrowserContext, kind: string) {
   const { open, owners } = await courtyard(context)
@@ -43,10 +44,13 @@ async function session(context: BrowserContext, kind: string) {
       async ({ options: settings, capture }) => {
         const { stage, pipeline, game, state, errors, backend } = window.studio
         const { timeSeconds = 0, offset = 0, wide = false, ...changes } = settings
-        const { atmosphere, pointLights, grade, lessMotion, bloom, ...knobs } = changes
+        const { atmosphere, pointLights, grade, lessMotion, bloom, ambientOcclusion, ...knobs } = changes
         if (lessMotion !== undefined) window.studio.setMotion(lessMotion)
         const levels = structuredClone(stage.look().passes)
-        if (bloom !== undefined) for (const cell of Object.values(levels)) cell.bloom = Number(bloom)
+        for (const cell of Object.values(levels)) {
+          if (bloom !== undefined) cell.bloom = Number(bloom)
+          if (ambientOcclusion) cell.ambientOcclusion = ambientOcclusion
+        }
         stage.setLook({
           ...knobs,
           passes: levels,
@@ -117,8 +121,10 @@ async function session(context: BrowserContext, kind: string) {
         const handle = backend.native()
         if (handle.kind === 'webgl2' && handle.gl.getError()) throw Error('WebGL error')
         return {
+          active: levels[stage.quality3D() === 3 ? 'high' : stage.quality3D() === 2 ? 'medium' : 'low'],
+          edges: stage.look().edges,
           passes: gl ? targets.size : passes,
-          graph: stage.trace3D().map((item) => item.node),
+          graph: stage.trace3D().map(({ node, skipped }) => (skipped ? node + ' (skipped)' : node)),
           image,
           means: means.map((v) => v / (width * height)),
           wrong,
@@ -136,8 +142,17 @@ async function session(context: BrowserContext, kind: string) {
     )
     expect([result.width, result.height]).toEqual([640, 360])
     expect(result.errors).toEqual([])
-    expect(result.graph).toEqual(['shadow', 'forward', 'screen'])
-    expect(result.passes).toBe(5)
+    const ambient = result.active.ambientOcclusion !== 'off'
+    const finish = result.edges || ambient
+    expect(result.graph).toEqual([
+      'shadow',
+      'forward',
+      ...(ambient ? ['ambient-occlusion'] : []),
+      ...(finish ? ['finish'] : []),
+      'screen',
+      ...(result.active.contactShadows ? ['contact-shadows (skipped)'] : []),
+    ])
+    expect(result.passes).toBe(5 + Number(ambient) + Number(finish))
     if (folder && name) {
       mkdirSync(folder, { recursive: true })
       writeFileSync(
@@ -167,7 +182,7 @@ async function session(context: BrowserContext, kind: string) {
     return { ...result, colour, owner, mean }
   }
   async function close() {
-    const counts = await page.evaluate(async () => {
+    const { counts, graph: high } = await page.evaluate(async () => {
       const { stage, game, state, backend, released } = window.studio
       stage.look('plain')
       stage.draw(game, state)
@@ -175,12 +190,18 @@ async function session(context: BrowserContext, kind: string) {
       const plain = backend.gpuBytes()
       const vintageReleased = released.at(-1)
       stage.look('vintage')
+      stage.looks!.setQuality('high')
       stage.draw(game, state)
       const { owner } = await stage.readTargets3D()
       const reopened = backend.gpuBytes()
+      const graph = stage.trace3D().map((row) => (row.skipped ? 'skip ' : '') + row.node)
       stage.release()
-      return [vintageReleased, reopened, backend.gpuBytes(), owner.includes(60001), owner.includes(100), plain]
+      return {
+        counts: [vintageReleased, reopened, backend.gpuBytes(), owner.includes(60001), owner.includes(100), plain],
+        graph,
+      }
     })
+    expect(high).toEqual(['shadow', 'forward', 'ambient-occlusion', 'finish', 'screen', 'skip contact-shadows'])
     expect(counts).toEqual([0, expect.any(Number), 0, true, true, expect.any(Number)])
     expect(counts[5]).toBeGreaterThan(0)
     expect(counts[1]).toBeGreaterThan(0)
@@ -216,23 +237,26 @@ test('RST-22, RST-26, RST-89 true colour, silhouettes and bilinear scaling on bo
     expect(large.colour.equals(dusk.colour)).toBe(true)
     const edges = await frame('dusk-edges', { wide: true, edges: true })
     const depth = new Float32Array(Uint8Array.from(Buffer.from(dusk.depth, 'base64')).buffer)
+    // Invert the perspective depth of the courtyard camera (near 0.2, far 20).
+    const near = 0.2,
+      far = 20
+    const distance = (i: number) => (near * far) / (far - depth[i]! * (far - near))
     let architecture = 0
     let darkened = 0
     dusk.owner.forEach((id, i) => {
-      const neighbours = [1, -1, 640, -640].filter(
-        (offset) =>
-          !((offset === 1 && i % 640 === 639) || (offset === -1 && i % 640 === 0)) && depth[i + offset] !== undefined,
-      )
-      const step =
-        id > 0 &&
-        id < 60001 &&
-        neighbours.some((offset) => depth[i + offset]! > depth[i]! + Math.max(0.0002, 0.12 * (1 - depth[i]!)))
-      if (step) architecture++
-      const edge = step || (id >= 60001 && neighbours.some((offset) => dusk.owner[i + offset] !== id))
-      const scale = edge ? 0.65 : 1
-      for (let c = 0; c < 3; c++)
-        if (Math.abs(edges.colour[4 * i + c]! - dusk.colour[4 * i + c]! * scale) > 1)
-          throw Error('Unexpected silhouette at ' + i)
+      const here = distance(i)
+      const edge = [1, -1, 640, -640].some((offset) => {
+        if ((offset === 1 && i % 640 === 639) || (offset === -1 && i % 640 === 0)) return false
+        const j = i + offset
+        return j >= 0 && j < depth.length && dusk.owner[j] !== id && distance(j) - here > Math.max(0.02, 0.05 * here)
+      })
+      if (edge && id > 0 && id < 60001) architecture++
+      for (const [c, ink] of [16, 15, 32].entries()) {
+        const expected = edge ? ink : dusk.colour[4 * i + c]!
+        const actual = edges.colour[4 * i + c]!
+        if (Math.abs(actual - expected) > 1)
+          throw Error('Unexpected silhouette at ' + i + ': ' + actual + ' vs ' + expected)
+      }
       if (edge && edges.colour[4 * i]! < dusk.colour[4 * i]!) darkened++
     })
     expect(architecture).toBeGreaterThan(100)
@@ -249,7 +273,8 @@ test('RST-22, RST-26, RST-89 true colour, silhouettes and bilinear scaling on bo
 for (const kind of ['webgl2', 'webgpu'])
   test('RST-25, RST-47, RST-60, RST-85, RST-114 weather, motion and look switching on ' + kind, async ({ context }) => {
     const { frame, close, floor } = await session(context, kind)
-    const day = await frame('day', { atmosphere: 'day' })
+    // The calibrated weather values below were recorded without ambient occlusion.
+    const day = await frame('day', { atmosphere: 'day', ambientOcclusion: 'off' })
     await frame('day', { wide: true })
     const dusk = await frame('', { atmosphere: 'dusk' })
     const night = await frame('night', { atmosphere: 'night' })
@@ -258,10 +283,10 @@ for (const kind of ['webgl2', 'webgpu'])
     const rain = await frame('rain', { atmosphere: 'rain', wide: true })
     // Mean and standard deviation of the calibrated courtyard, in 8-bit luma levels.
     for (const [picture, mean, contrast] of [
-      [day, 70.03, 31.34],
-      [night, 37.4, 27.99],
-      [dusk, 68.65, 29.65],
-      [fog, 130.17, 24.44],
+      [day, 59.52, 30.48],
+      [night, 33.01, 28.46],
+      [dusk, 59.28, 29.42],
+      [fog, 124.99, 26.47],
     ] as const) {
       const actual = picture.mean().luma
       let variance = 0
@@ -301,7 +326,7 @@ for (const kind of ['webgl2', 'webgpu'])
     expect(calm.means).toEqual(later.means)
     const grade = { grain: 0.7, sharpness: 0.4, vignette: 0.5 }
     const graded = await frame('', { grade, lessMotion: false })
-    expect(graded.passes).toBe(5)
+    expect(graded.passes).toBe(calm.passes)
     const quiet = await frame('', { grade, lessMotion: true })
     const stillGrade = await frame('', { grade: { ...grade, grain: 0 }, lessMotion: true })
     expect(quiet.colour.equals(stillGrade.colour)).toBe(true)
@@ -310,25 +335,33 @@ for (const kind of ['webgl2', 'webgpu'])
   })
 
 for (const kind of ['webgl2', 'webgpu'])
-  test('RST-89 still and sliding frames in every atmosphere on ' + kind, async ({ context }) => {
-    const { frame, close } = await session(context, kind)
-    async function check(atmosphere: string) {
-      const first = await frame('', { atmosphere, edges: true })
-      const still = await frame('')
-      expect(still.colour.equals(first.colour), atmosphere).toBe(true)
-      const shifted = await frame('', { offset: 1 })
-      const changed = first.owner.filter(
-        (_, i) => i % 640 !== 639 && first.colour.readUInt32BE(i * 4) !== shifted.colour.readUInt32BE(i * 4 + 4),
-      )
-      expect(changed.length / (639 * 360), atmosphere).toBeLessThan(0.02)
-    }
-    await check('day')
-    await check('dusk')
-    await check('night')
-    await check('rain')
-    await check('fog')
-    await close()
-  })
+  for (const ambientOcclusion of ['off', 'half'] as const)
+    test(
+      'RST-89 still and sliding frames in every atmosphere on ' + kind + ' with AO ' + ambientOcclusion,
+      async ({ context }) => {
+        const { frame, close } = await session(context, kind)
+        async function check(atmosphere: string) {
+          const first = await frame('', { atmosphere, edges: true, ambientOcclusion })
+          const still = await frame('')
+          expect(still.colour.equals(first.colour), atmosphere).toBe(true)
+          const shifted = await frame('', { offset: 1 })
+          // AO rotates its samples in screen space. Track the ink and owner when it runs,
+          // and compare every colour byte for the original one-pixel slide without AO.
+          function sample(picture: Frame, index: number) {
+            if (ambientOcclusion === 'off') return picture.colour.readUInt32BE(index * 4)
+            return picture.colour.readUIntBE(index * 4, 3) === 0x100f20 ? 'ink' : picture.owner[index]
+          }
+          const changed = first.owner.filter((_, i) => i % 640 !== 639 && sample(first, i) !== sample(shifted, i + 1))
+          expect(changed.length / (639 * 360), atmosphere).toBeLessThan(0.02)
+        }
+        await check('day')
+        await check('dusk')
+        await check('night')
+        await check('rain')
+        await check('fog')
+        await close()
+      },
+    )
 
 for (const kind of ['webgl2', 'webgpu']) {
   test('Vintage sky stays uniform across each row at different display sizes on ' + kind, async ({ page }) => {

@@ -572,6 +572,7 @@ describe('the 3D packages are left out of CI (owner, 2026-12-23)', () => {
     expect(excluded.length + kept.length).toBe(keys.length)
     expect(excluded).toContain('[small-phone] › 3d/tests/features/shaders/brick.spec.ts')
     expect(excluded).toContain('[small-phone] › 3d/tests/features/shaders/vintage.spec.ts')
+    expect(excluded).toContain('[small-phone] › 3d/tests/features/shaders/outline.spec.ts')
     expect(excluded).toContain('[small-phone] › 3d/tests/features/shaders/modern.spec.ts')
     expect(excluded).toContain('[small-phone] › 3d/tests/features/render-graph/graph.spec.ts')
     expect(excluded).toContain('[small-phone] › 3d/tests/features/render-graph/occlusion.spec.ts')

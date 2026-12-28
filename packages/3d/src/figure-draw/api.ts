@@ -127,7 +127,7 @@ export function updateFigure(owner: Owner, id: string, changes: FigureUpdate): v
   if (changes.layerMask !== undefined) draw.layerMask = layerMask3D(changes.layerMask)
   if (changes.regions) regions(index, changes.regions)
   for (const write of writes) write()
-  if (writes.length) dirty.add(index)
+  if (writes.length || changes.regions) dirty.add(index)
 }
 /**
  * Releases a registered figure and removes its entry.

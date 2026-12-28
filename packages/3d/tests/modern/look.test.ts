@@ -14,7 +14,9 @@ test('Modern loads region maps on stage preparation unless the game supplies its
   const scene = { meshes: [] }
   const look = modernLook({ lightField, bakedMeshes: new Map() })
   expect(look.nodes).toBeFunction()
-  await look.prepare!(scene)
+  await look.prepare!(scene, async () => {
+    throw Error('Unexpected material read')
+  })
   await expect(look.update({ bakedMeshes: undefined })).rejects.toThrow('Invalid RGBM PNG')
   await look.update({ bakedMeshes: new Map() })
 })

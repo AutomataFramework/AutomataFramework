@@ -19,8 +19,8 @@ test('outline and bloom defaults keep the original ink and choose thresholds by 
     seamStrength: 0.6,
   })
   expect(defaults.bloomKeys).toEqual({
-    retro: { brightness: [0.58, 0.89], warmth: [0.16, 0.42] },
-    physical: { brightness: [0.8, 1.65], warmth: [-1, -1] },
+    retroLighting: { brightness: [0.58, 0.89], warmth: [0.16, 0.42] },
+    physicalLighting: { brightness: [0.8, 1.65], warmth: [-1, -1] },
   })
 })
 

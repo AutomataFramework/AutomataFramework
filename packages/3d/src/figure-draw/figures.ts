@@ -93,7 +93,17 @@ export async function loadFigureDraws3D(backend: BatchStore3D, options: Options,
         extras && typeof extras === 'object' && 'automataLayer' in extras ? extras.automataLayer : undefined,
       )
       const indices = 'meshes' in file ? file.meshes[index]!.indices : undefined
-      if (regions) geometry.regions = regionBytes3D(regions, indices)
+      if (regions) {
+        geometry.regions = regionBytes3D(regions, indices)
+        // Character splat bakes retain the cloth lattice but omit the mesh region schema marker.
+        geometry.bodyRegions =
+          'meshes' in file
+            ? !!modelExtras &&
+              typeof modelExtras === 'object' &&
+              'automataRegions' in modelExtras &&
+              modelExtras.automataRegions === 1
+            : particles.length > 0
+      }
       const binding = skin.primitives[index]!.cloth
       if (!binding || !particles.length) return
       if (binding.joints.some((i) => i >= particles.length))

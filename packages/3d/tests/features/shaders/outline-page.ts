@@ -23,17 +23,17 @@ import { picture } from './modern-fixture.ts'
 
 const size = 96
 const subject = 513
-type Look = 'plain' | 'automata' | 'vintage' | 'modern'
+type Look = 'plain' | 'automata' | 'vintage' | 'modern' | 'high'
 function nodes(owner: RenderOwner, look: Look, edges: boolean, outlineSeams: boolean) {
   const passes = { ...qualityPresets.low, outlineSeams, antiAliasing: 'off' as const }
   if (look === 'vintage') return vintageNodes(owner, { ...vintageDefaults, edges, bloom: false }, null, passes, true)
-  if (look === 'modern')
+  if (look === 'modern' || look === 'high')
     return physicalNodes(
       owner,
-      passes,
+      look === 'high' ? { ...qualityPresets.high, outlineSeams } : passes,
       {
         splatLod: vintageDefaults.splatLod,
-        film: { manualEV100: referenceEV, jitter: false },
+        film: { manualEV100: referenceEV, jitter: look === 'high' },
       },
       null,
       false,
@@ -70,8 +70,8 @@ function shape(name: string) {
   }
 }
 
-async function inspect(owner: RenderOwner, look: Look) {
-  using host = createSimulationHost()
+function fixture(owner: RenderOwner, look: Look) {
+  const host = createSimulationHost()
   const renderer = fixtureRenderer(host)
   const backend = batchStore3D()
   const drawing = drawing3D(renderer, backend)
@@ -83,28 +83,26 @@ async function inspect(owner: RenderOwner, look: Look) {
   const names = ['sphere', 'cube', 'regions']
   for (const name of names) registerFigure(host, name, shape(name), rig)
   registerFigure(host, 'cloud', { ...cloud, positions: new Float32Array(3), regions: new Uint8Array([196]) }, rig)
-  names.push('cloud')
-  async function render(edges: boolean, seams: boolean) {
+  names.push('cloud', 'wall')
+  async function render(edges: boolean, seams: boolean, subjects = names) {
     targets.destroy()
     targets.resize(size, size)
     const steps = nodes(owner, look, edges, seams)
     const graph = createRenderGraph3D(owner, steps)
     const frames = []
-    for (const name of names) {
+    for (const name of subjects) {
       drawing.begin()
       drawBox(renderer, {
         owner: 1,
-        position3D: { x: 0, y: 0, z: -1 },
+        // A tilted plane reaches the frame boundary with a nonzero depth slope.
+        ...(name === 'wall' && { rotation3D: { x: 0, y: Math.sin(0.38), z: 0, w: Math.cos(0.38) } }),
+        position3D: { x: 0, y: 0, z: name === 'wall' ? 0 : -1 },
         scale3D: { x: 3, y: 3, z: 0.1 },
         color: '#ffffff',
       })
-      drawFigure(renderer, name, pose, { owner: subject })
+      if (name !== 'wall') drawFigure(renderer, name, pose, { owner: subject })
       graph.run({ ...view, draws: drawing.list(projection, () => {}) })
-      const output = steps.some((step) => step.name === 'finish')
-        ? 'finished'
-        : look === 'vintage'
-          ? 'colour'
-          : 'screen'
+      const output = look === 'vintage' ? (edges ? 'finished' : 'colour') : 'screen'
       // oxlint-disable-next-line no-await-in-loop -- read the current shape before the next draw
       const [pixels, labels] = await Promise.all([owner.read(targets.get(output)), owner.read(targets.get('owner'))])
       frames.push({ pixels, ids: unpackOwner(labels), labels })
@@ -112,12 +110,17 @@ async function inspect(owner: RenderOwner, look: Look) {
     graph.destroy()
     return frames
   }
-  const off = await render(false, false)
-  const on = await render(true, false)
-  const seams = await render(true, true)
-  const disabled = await render(false, true)
-  live.close()
-  const sphere = on[0]!
+  return {
+    render,
+    [Symbol.dispose]() {
+      live.close()
+      host[Symbol.dispose]()
+    },
+  }
+}
+
+type Picture = { pixels: Uint8Array; ids: Uint16Array }
+function silhouette(sphere: Picture) {
   let boundary = 0,
     wrong = 0
   for (const [i, id] of sphere.ids.entries()) {
@@ -126,10 +129,34 @@ async function inspect(owner: RenderOwner, look: Look) {
     const ink = [16, 15, 32].every((value, c) => sphere.pixels[i * 4 + c] === value)
     if (expected !== ink) wrong++
   }
+  return { boundary, wrong }
+}
+
+async function inspect(owner: RenderOwner, look: Look) {
+  using scene = fixture(owner, look)
+  const off = await scene.render(false, false)
+  const on = await scene.render(true, false)
+  const seams = await scene.render(true, true)
+  const disabled = await scene.render(false, true)
   const changed = seams.map(({ pixels, ids }, index) =>
     Array.from(ids.keys()).filter(
       (i) => ids[i] === subject && [0, 1, 2].some((c) => pixels[4 * i + c] !== on[index]!.pixels[4 * i + c]),
     ),
+  )
+  const border = seams.reduce((count, { pixels, ids }, index) => {
+    for (const i of ids.keys()) {
+      const x = i % size,
+        y = Math.floor(i / size)
+      if (Math.min(x, y, size - 1 - x, size - 1 - y) !== 0) continue
+      if ([0, 1, 2].some((c) => pixels[4 * i + c] !== on[index]!.pixels[4 * i + c])) count++
+    }
+    return count
+  }, 0)
+  const widths = Array.from(
+    { length: 16 },
+    (_, row) =>
+      changed[1]!.filter((i) => Math.floor(i / size) === size / 2 + 6 + row && Math.abs((i % size) - size / 2) < 5)
+        .length,
   )
   const rays = [-Math.PI / 2, Math.PI / 6, (Math.PI * 5) / 6].map(
     (angle) =>
@@ -140,8 +167,9 @@ async function inspect(owner: RenderOwner, look: Look) {
       }).length,
   )
   return {
-    boundary,
-    wrong,
+    ...silhouette(on[0]!),
+    widths,
+    border,
     rays,
     changes: changed.map((indices) => indices.length),
     regions: [...new Set(seams[2]!.labels.filter((_, i) => i % 4 === 2))].toSorted((a, b) => a - b),
@@ -158,6 +186,13 @@ export async function outlines(api: Api) {
   }
   return results
 }
+
+export const modernHigh = (api: Api) =>
+  withOwner(api, async (owner) => {
+    using scene = fixture(owner, 'high')
+    const frames = await scene.render(true, false, ['sphere', 'sphere', 'sphere', 'sphere'])
+    return frames.map(silhouette)
+  })
 
 export const bloom = (api: Api) =>
   withOwner(api, async (owner) => {

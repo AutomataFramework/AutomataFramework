@@ -66,4 +66,4 @@ export function retroScreen(keys: BloomKeys): ShaderSource {
     },
   }
 }
-export const vintageScreen: ShaderSource = retroScreen(defaults.bloomKeys.retro)
+export const vintageScreen: ShaderSource = retroScreen(defaults.bloomKeys.retroLighting)

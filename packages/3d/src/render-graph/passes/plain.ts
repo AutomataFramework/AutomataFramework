@@ -47,11 +47,7 @@ export function plainNodes(
         const built = meshes.draw(draws.projection, camera.position3D)
         if (built.length) draws.solid = { ...draws.solid, draws: [...built, ...draws.solid.draws] }
       },
-      build(context) {
-        const images = context.scene({ name: 'forward', draws: 'solid', outputs: ['owner'], clear })
-
-        return images
-      },
+      build: (context) => context.scene({ name: 'forward', draws: 'solid', outputs: ['owner'], clear }),
       destroy: meshes.close,
     },
     screenNode({

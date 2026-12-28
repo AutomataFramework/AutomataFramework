@@ -63,7 +63,7 @@ export function bloomDown(keys: BloomKeys): ShaderSource {
     }),
   }
 }
-export const modernBloomDown: ShaderSource = bloomDown(defaults.bloomKeys.physical)
+export const modernBloomDown: ShaderSource = bloomDown(defaults.bloomKeys.physicalLighting)
 export const modernBloomUp: ShaderSource = {
   name: 'modern bloom up',
   features: [],

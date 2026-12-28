@@ -21,7 +21,7 @@ type Film = Parameters<typeof worldPosition>[0]
 
 type Surface = { film: Film; depth: TextureNode; size: Pair; centre: Pair; point: Triple }
 
-export function depthNormal({ film, depth, size, centre, point }: Surface) {
+export function depthNormal({ film, depth, size, centre, point }: Surface, crease = false) {
   const back = parallelBack(film.projection)
   function neighbour(offset: Pair) {
     const pixel = centre.mul(size).add(offset).floor()
@@ -31,6 +31,18 @@ export function depthNormal({ film, depth, size, centre, point }: Surface) {
   function difference(axis: Pair) {
     const plus = neighbour(axis).sub(point)
     const minus = point.sub(neighbour(axis.negate()))
+    // At a ridge the shortest difference can cross the fold. Prefer the side
+    // whose next sample continues the same plane (device depth is affine).
+    if (crease) {
+      const pixel = centre.mul(size).floor()
+      const z = (offset: Pair) => textureLoad(depth, ivec2(pixel.add(offset).clamp(vec2(0), size.sub(1)))).r
+      const error = (offset: Pair) =>
+        z(offset.mul(2))
+          .sub(z(offset).mul(2))
+          .add(z(vec2(0)))
+          .abs()
+      return error(axis).lessThan(error(axis.negate())).select(plus, minus)
+    }
     const nearer = dot(plus, back).abs().lessThan(dot(minus, back).abs())
     return dot(minus, minus)
       .equal(0)

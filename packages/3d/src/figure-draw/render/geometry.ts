@@ -23,27 +23,21 @@ function columns(data: Float32Array | Uint32Array, stride: number) {
     )
 }
 
-function bindRegions(geometry: BufferGeometry, regions: Uint8Array, splat: boolean) {
+function bindRegions(geometry: BufferGeometry, source: Batch['geometry'], splat: boolean) {
+  const { regions, bodyRegions } = source
+  if (!regions) return
+  // The character atlas reserves 0-15 for anatomy and hair. Ink clothing boundaries, not facial features.
+  const value = (byte: number) => (bodyRegions && byte < 16 ? 1 : byte) / 255
   if (!splat) {
-    geometry.setAttribute(
-      'ownerRegion',
-      new BufferAttribute(
-        Float32Array.from(regions, (byte) => byte / 255),
-        1,
-      ),
-    )
+    geometry.setAttribute('ownerRegion', new BufferAttribute(Float32Array.from(regions, value), 1))
     return
   }
   // A skinned splat already uses all eight WebGPU vertex buffers. Share the centre buffer.
   const centres = geometry.getAttribute('centre')
   const data = new InstancedInterleavedBuffer(new Float32Array(centres.count * 4), 4)
-  for (let i = 0; i < centres.count; i++) {
-    const offset = i * 4
-    data.array[offset] = centres.getX(i)
-    data.array[offset + 1] = centres.getY(i)
-    data.array[offset + 2] = centres.getZ(i)
-    data.array[offset + 3] = regions[i]! / 255
-  }
+  const packed = new InterleavedBufferAttribute(data, 4, 0)
+  for (let i = 0; i < centres.count; i++)
+    packed.setXYZW(i, centres.getX(i), centres.getY(i), centres.getZ(i), value(regions[i]!))
   geometry.setAttribute('centre', new InterleavedBufferAttribute(data, 3, 0))
   geometry.setAttribute('ownerRegion', new InterleavedBufferAttribute(data, 1, 3))
 }
@@ -51,7 +45,7 @@ function bindRegions(geometry: BufferGeometry, regions: Uint8Array, splat: boole
 export const heldGeometry = attachment<Float32Array, BufferGeometry>()
 export function geometryFor(source: Batch['geometry'], splat: boolean, needsSkin: boolean, instances?: Float32Array) {
   const geometry = buildGeometry(source, splat, needsSkin, instances)
-  if (source.regions) bindRegions(geometry, source.regions, splat)
+  bindRegions(geometry, source, splat)
   if (!splat && !source.skin) heldGeometry.set(source.vertices, geometry)
   return geometry
 }

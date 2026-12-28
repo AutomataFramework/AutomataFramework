@@ -171,10 +171,6 @@ function resolveImage({ add, nodes, settings, view }: Omit<Steps, 'owner'>) {
     }
     image = 'water'
   }
-  if (view.edges) {
-    add(finishScreen(image, film, true, settings.outlineSeams))
-    image = 'finished'
-  }
   if (antiAliasing === 'temporal') {
     add(
       {
@@ -231,21 +227,30 @@ function finishFrame({ owner, nodes, settings, view, add }: Steps, image: string
     glow = name
   }
   if (count) nodes[nodes.length - 1] = histogram(owner, nodes[start]!, nodes.at(-1)!, image)
-  targets.add('screen', {
-    format: 'rgba8unorm',
+  const display = {
+    format: 'rgba8unorm' as const,
     ...(view.dynamic &&
       !nativeScreen.get(owner) && {
         size: { width: owner.renderer.domElement.width, height: owner.renderer.domElement.height },
       }),
-  })
+  }
+  targets.add('screen', display)
+  // Ink is display colour. Keep it out of history, exposure, bloom and the tone curve.
+  const output = view.edges ? 'graded' : 'screen'
+  function presentFrame(node: RenderNode) {
+    nodes.push(node)
+    if (!view.edges) return
+    targets.add(output, display)
+    nodes.push(screenNode({ ...finishScreen(output, film, true, settings.outlineSeams), output: 'screen' }))
+  }
   const present = {
     name: 'present',
     source: antiAliasing === 'fast' ? modernPresent : modernCopy,
-    output: 'screen',
+    output,
     inputs: { image },
   }
   if (!hdr) {
-    nodes.push(screenNode(present))
+    presentFrame(screenNode(present))
     return
   }
   const blanks: ReturnType<RenderOwner['texture']>[] = []
@@ -265,10 +270,10 @@ function finishFrame({ owner, nodes, settings, view, add }: Steps, image: string
     name: 'composite',
     source: modernComposite,
     choice: { features: view.deband ? ['DEBAND'] : [] },
-    output: 'screen',
+    output,
     inputs,
   })
-  nodes.push({
+  presentFrame({
     ...composite,
     destroy: () => {
       for (const picture of blanks) picture.destroy()

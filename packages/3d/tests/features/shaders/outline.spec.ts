@@ -14,6 +14,8 @@ for (const api of ['webgpu', 'webgl2'] as const) {
         const detail = JSON.stringify(result)
         expect(result.boundary, detail).toBeGreaterThan(150)
         expect(result.wrong, detail).toBe(0)
+        expect(result.border, detail).toBe(0)
+        expect(result.widths, detail).toEqual(Array(16).fill(1))
         expect(result.cloud, detail).toBe(true)
         expect(result.identical, detail).toBe(true)
         expect(result.changes[0], detail).toBe(0)
@@ -34,3 +36,14 @@ for (const api of ['webgpu', 'webgl2'] as const) {
     for (const pair of [result.all, result.physical]) expect(pair.every((value) => value! > 0)).toBe(true)
   })
 }
+
+test('Modern High keeps one pixel of dark ink after temporal resolve and bloom', async ({ page }) => {
+  const errors = await openRenderPage(page, new URL('./outline-page.ts', import.meta.url))
+  const result = await run<typeof Checks, 'modernHigh'>(page, 'modernHigh', 'webgpu')
+  expect(errors).toEqual([])
+  expect(result).toHaveLength(4)
+  for (const frame of result) {
+    expect(frame.boundary).toBeGreaterThan(150)
+    expect(frame.wrong, JSON.stringify(result)).toBe(0)
+  }
+})

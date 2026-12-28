@@ -21,23 +21,39 @@ export function outline(input: Parameters<typeof viewFilm>[0], colour: Triple, s
     const label = textureLoad(owners, ivec2(pixel)).toVar()
     const point = worldPosition(film, centre, textureLoad(depth, ivec2(pixel)).r).toVar()
     const distance = dot(film.eye.sub(point), back)
-    const normal = seams ? depthNormal({ film, depth, size, centre, point }).toVar() : undefined
+    const normal = seams ? depthNormal({ film, depth, size, centre, point }, true).toVar() : undefined
     return { id: unpackOwnerNode(label), region: label.b, distance, normal }
   }
-  const pixel = screenCoordinate.xy.floor().toVar()
+  const pixel = screenUV.mul(size).floor().toVar()
+  const margin = (p: Pair) => {
+    const room = p.min(size.sub(1).sub(p))
+    return room.x.min(room.y)
+  }
   const here = sample(pixel)
   const limit = here.distance.mul(share).max(length)
   const ink = float(0).toVar()
   Loop(4, ({ i }) => {
     const axis = i.lessThan(2).select(vec2(1, 0), vec2(0, 1))
     const offset = axis.mul(float(i.mod(2)).mul(2).sub(1))
-    const there = sample(pixel.add(offset).clamp(vec2(0), size.sub(1)))
+    const neighbour = pixel.add(offset)
+    const there = sample(neighbour.clamp(vec2(0), size.sub(1)))
     const same = here.id.equal(there.id)
     const end = same.not().and(there.distance.sub(here.distance).greaterThan(limit))
     ink.assign(ink.max(end.select(1, 0)))
     if (here.normal && there.normal) {
-      const crease = dot(here.normal, there.normal).lessThan(Math.cos((creaseDegrees * Math.PI) / 180))
-      const seam = same.and(here.id.notEqual(0)).and(crease.or(here.region.notEqual(there.region)))
+      // Assign each pair to its nearer pixel, breaking coplanar ties in scan order.
+      const delta = there.distance.sub(here.distance)
+      const nearer = delta.greaterThan(0).or(delta.equal(0).and(i.mod(2).equal(1)))
+      const crease = here.region
+        .equal(0)
+        .and(there.region.equal(0))
+        .and(margin(pixel).min(margin(neighbour)).greaterThanEqual(2))
+        .and(dot(here.normal, there.normal).lessThan(Math.cos((creaseDegrees * Math.PI) / 180)))
+      const seam = same
+        .and(here.id.notEqual(0))
+        .and(nearer)
+        .and(margin(neighbour).greaterThanEqual(0))
+        .and(crease.or(here.region.notEqual(there.region)))
       ink.assign(ink.max(seam.select(seamStrength, 0)))
     }
   })

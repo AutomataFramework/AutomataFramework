@@ -16,7 +16,15 @@ export const sweep = (api: Api) =>
       ...plainLook('vintage'),
       lighting: start.lighting,
       start,
-      nodes: () => vintageNodes(owner, vintageDefaults, scene, selection.passes(), false, selection.look3D().gridLines),
+      nodes: () =>
+        vintageNodes(
+          owner,
+          { ...vintageDefaults, edges: selection.look3D().edges },
+          scene,
+          selection.passes(),
+          false,
+          selection.look3D().gridLines,
+        ),
     }
     const selection: ReturnType<typeof selectLook3D> = selectLook3D([look], new Map(), 'vintage')
     const passes = structuredClone(start.passes)
@@ -77,13 +85,15 @@ export const sweep = (api: Api) =>
       const target = owner.targets.get(name)
       return { ...target.description, pixels: await owner.read(target) }
     }
-    async function parity(quality: 'high' | 'ultra') {
+    async function parity(quality: 'high' | 'ultra', edges = false) {
       graph.sync(selection, quality)
       selection.frame(quality, false)
-      const scaled = structuredClone(start.passes)
+      const fixedPasses = structuredClone(start.passes)
+      fixedPasses[quality].outlineSeams = edges
+      const scaled = structuredClone(fixedPasses)
       scaled[quality].lineDistance = { near: 1, far: 3, farScale: 0.5 }
       async function capture(dynamic: boolean) {
-        selection.setLook3D({ gridLines: dynamic ? 96 : 48, passes: dynamic ? scaled : start.passes })
+        selection.setLook3D({ edges, gridLines: dynamic ? 96 : 48, passes: dynamic ? scaled : fixedPasses })
         draw(3)
         return { ambient: await read('occlusion'), finished: await read('finished') }
       }
@@ -114,11 +124,13 @@ export const sweep = (api: Api) =>
     }
     const high = await parity('high')
     const ultra = await parity('ultra')
+    const ink = await parity('high', true)
     graph.controls.close()
     return {
       api: owner.gpu.api,
       high,
       ultra,
+      ink,
       lines,
       bytes,
       height,

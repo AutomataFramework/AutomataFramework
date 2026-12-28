@@ -1501,20 +1501,260 @@
           "skipped": false
         }
       ]
+    },
+    "webgpu/automata/low": {
+      "status": "provisional",
+      "unit": "M4A.0n",
+      "replaces": "63f478981b69b4f52d97c3bc67bfeb71ea4399c5f64e80008ab17c4e233c9a37",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 180,
+      "presented": "22b027a206a4dc806bc925a2976c8a8b9234ddb0a70d9552a8022e4cd0c1d22f",
+      "colour": "9bcfa19b2a205386a8104edabf74f87a42c2ad8edcf6fecab47e78fb773b2bfa",
+      "owner": "b9b6d1f035aac88c3514374cb523a5e7438b8ad5ee1c91f22dc88d9114ab15fb",
+      "depth": "38974ed3a29c722157ab99e6f6b551f35437ae900aeb0c37de84ced7b5fb8b78",
+      "passes": [
+        "render scene",
+        "render screen",
+        "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
+    "webgpu/automata/medium": {
+      "status": "provisional",
+      "unit": "M4A.0n",
+      "replaces": "63f478981b69b4f52d97c3bc67bfeb71ea4399c5f64e80008ab17c4e233c9a37",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 180,
+      "presented": "22b027a206a4dc806bc925a2976c8a8b9234ddb0a70d9552a8022e4cd0c1d22f",
+      "colour": "9bcfa19b2a205386a8104edabf74f87a42c2ad8edcf6fecab47e78fb773b2bfa",
+      "owner": "b9b6d1f035aac88c3514374cb523a5e7438b8ad5ee1c91f22dc88d9114ab15fb",
+      "depth": "38974ed3a29c722157ab99e6f6b551f35437ae900aeb0c37de84ced7b5fb8b78",
+      "passes": [
+        "render scene",
+        "render screen",
+        "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
+    "webgpu/automata/high": {
+      "status": "provisional",
+      "unit": "M4A.0n",
+      "replaces": "63f478981b69b4f52d97c3bc67bfeb71ea4399c5f64e80008ab17c4e233c9a37",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 180,
+      "presented": "22b027a206a4dc806bc925a2976c8a8b9234ddb0a70d9552a8022e4cd0c1d22f",
+      "colour": "9bcfa19b2a205386a8104edabf74f87a42c2ad8edcf6fecab47e78fb773b2bfa",
+      "owner": "b9b6d1f035aac88c3514374cb523a5e7438b8ad5ee1c91f22dc88d9114ab15fb",
+      "depth": "38974ed3a29c722157ab99e6f6b551f35437ae900aeb0c37de84ced7b5fb8b78",
+      "passes": [
+        "render scene",
+        "render screen",
+        "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
+    "webgpu/automata/ultra": {
+      "status": "provisional",
+      "unit": "M4A.0n",
+      "replaces": "63f478981b69b4f52d97c3bc67bfeb71ea4399c5f64e80008ab17c4e233c9a37",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 180,
+      "presented": "22b027a206a4dc806bc925a2976c8a8b9234ddb0a70d9552a8022e4cd0c1d22f",
+      "colour": "9bcfa19b2a205386a8104edabf74f87a42c2ad8edcf6fecab47e78fb773b2bfa",
+      "owner": "b9b6d1f035aac88c3514374cb523a5e7438b8ad5ee1c91f22dc88d9114ab15fb",
+      "depth": "38974ed3a29c722157ab99e6f6b551f35437ae900aeb0c37de84ced7b5fb8b78",
+      "passes": [
+        "render scene",
+        "render screen",
+        "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
+    "webgl2/automata/low": {
+      "status": "provisional",
+      "unit": "M4A.0n",
+      "replaces": "a83ad3a7a2de383eb931cd99618e0603ac754704227473b4a67580d58d165f0f",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 180,
+      "presented": "e03229c4fa8d51acc6d5cc203a3316184c7f98f3f13772259b074454f07fd4c4",
+      "colour": "8f64dedb55be8b8d253e7262193e5a5e07811ec145e4e06835fe74a5f1a7e376",
+      "owner": "c5f697477f04a09996232c51715d93fc49f49aeb9aa40f18e89d04d4adf8fa85",
+      "depth": "0c10b87135e87eca1372071d71dbb93848c04b45600d7640f90e28baa9451286",
+      "passes": [
+        "109cad61da840b7e07806baf1a1566be58b03b20ba2c812704a978b6374fb478 66,6,18,24,24,24,12,18,6,6,6,6,24,24,24,12,18,6,6,6,30,6,6,6,30,6,6,6,21,6,21,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,18,6,12,6,6,12,6,9,6,9,6,6,6,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,6,6,6",
+        "205bc2e2065e7318984ac4abea6cd053cf3cef8a9c60f78616ae92dc978372c9 36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36",
+        "9640f05d37a91cc08a2d4391fa8f15336c390eb517cd9b348b2fcce61aa4eeb0 16974,6216,11532,960,10530,1758,10548,14028,5664,11532,1440,12768,1038,10812",
+        "e3faf02aca0d5bd50b6efd563e05c74acf88b25f9c595697e17869091df94233 3",
+        "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
+      ],
+      "nodes": [
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
+    "webgl2/automata/medium": {
+      "status": "provisional",
+      "unit": "M4A.0n",
+      "replaces": "a83ad3a7a2de383eb931cd99618e0603ac754704227473b4a67580d58d165f0f",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 180,
+      "presented": "e03229c4fa8d51acc6d5cc203a3316184c7f98f3f13772259b074454f07fd4c4",
+      "colour": "8f64dedb55be8b8d253e7262193e5a5e07811ec145e4e06835fe74a5f1a7e376",
+      "owner": "c5f697477f04a09996232c51715d93fc49f49aeb9aa40f18e89d04d4adf8fa85",
+      "depth": "0c10b87135e87eca1372071d71dbb93848c04b45600d7640f90e28baa9451286",
+      "passes": [
+        "109cad61da840b7e07806baf1a1566be58b03b20ba2c812704a978b6374fb478 66,6,18,24,24,24,12,18,6,6,6,6,24,24,24,12,18,6,6,6,30,6,6,6,30,6,6,6,21,6,21,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,18,6,12,6,6,12,6,9,6,9,6,6,6,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,6,6,6",
+        "205bc2e2065e7318984ac4abea6cd053cf3cef8a9c60f78616ae92dc978372c9 36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36",
+        "9640f05d37a91cc08a2d4391fa8f15336c390eb517cd9b348b2fcce61aa4eeb0 16974,6216,11532,960,10530,1758,10548,14028,5664,11532,1440,12768,1038,10812",
+        "e3faf02aca0d5bd50b6efd563e05c74acf88b25f9c595697e17869091df94233 3",
+        "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
+      ],
+      "nodes": [
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
+    "webgl2/automata/high": {
+      "status": "provisional",
+      "unit": "M4A.0n",
+      "replaces": "a83ad3a7a2de383eb931cd99618e0603ac754704227473b4a67580d58d165f0f",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 180,
+      "presented": "e03229c4fa8d51acc6d5cc203a3316184c7f98f3f13772259b074454f07fd4c4",
+      "colour": "8f64dedb55be8b8d253e7262193e5a5e07811ec145e4e06835fe74a5f1a7e376",
+      "owner": "c5f697477f04a09996232c51715d93fc49f49aeb9aa40f18e89d04d4adf8fa85",
+      "depth": "0c10b87135e87eca1372071d71dbb93848c04b45600d7640f90e28baa9451286",
+      "passes": [
+        "109cad61da840b7e07806baf1a1566be58b03b20ba2c812704a978b6374fb478 66,6,18,24,24,24,12,18,6,6,6,6,24,24,24,12,18,6,6,6,30,6,6,6,30,6,6,6,21,6,21,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,18,6,12,6,6,12,6,9,6,9,6,6,6,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,6,6,6",
+        "205bc2e2065e7318984ac4abea6cd053cf3cef8a9c60f78616ae92dc978372c9 36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36",
+        "9640f05d37a91cc08a2d4391fa8f15336c390eb517cd9b348b2fcce61aa4eeb0 16974,6216,11532,960,10530,1758,10548,14028,5664,11532,1440,12768,1038,10812",
+        "e3faf02aca0d5bd50b6efd563e05c74acf88b25f9c595697e17869091df94233 3",
+        "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
+      ],
+      "nodes": [
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
+    "webgl2/automata/ultra": {
+      "status": "provisional",
+      "unit": "M4A.0n",
+      "replaces": "a83ad3a7a2de383eb931cd99618e0603ac754704227473b4a67580d58d165f0f",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 180,
+      "presented": "e03229c4fa8d51acc6d5cc203a3316184c7f98f3f13772259b074454f07fd4c4",
+      "colour": "8f64dedb55be8b8d253e7262193e5a5e07811ec145e4e06835fe74a5f1a7e376",
+      "owner": "c5f697477f04a09996232c51715d93fc49f49aeb9aa40f18e89d04d4adf8fa85",
+      "depth": "0c10b87135e87eca1372071d71dbb93848c04b45600d7640f90e28baa9451286",
+      "passes": [
+        "109cad61da840b7e07806baf1a1566be58b03b20ba2c812704a978b6374fb478 66,6,18,24,24,24,12,18,6,6,6,6,24,24,24,12,18,6,6,6,30,6,6,6,30,6,6,6,21,6,21,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,18,6,12,6,6,12,6,9,6,9,6,6,6,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,6,6,6",
+        "205bc2e2065e7318984ac4abea6cd053cf3cef8a9c60f78616ae92dc978372c9 36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36",
+        "9640f05d37a91cc08a2d4391fa8f15336c390eb517cd9b348b2fcce61aa4eeb0 16974,6216,11532,960,10530,1758,10548,14028,5664,11532,1440,12768,1038,10812",
+        "e3faf02aca0d5bd50b6efd563e05c74acf88b25f9c595697e17869091df94233 3",
+        "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
+      ],
+      "nodes": [
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
     }
   },
   "goldens": {
     "statue.txt": {
-      "unit": "M4A.0i",
+      "unit": "M4A.0n",
       "status": "provisional",
-      "replaces": "0906ec4cbb126a8893bf61d5b76dbc132a3904b726ab64e39d9a0d8f4605011d",
-      "frame": "d4a451f3e64ac932248fb81e06299ef35dc9c80d9ab3ad43fb4c68a227024c5c"
+      "replaces": "d4a451f3e64ac932248fb81e06299ef35dc9c80d9ab3ad43fb4c68a227024c5c",
+      "frame": "cdcdf03bbf453f9c2bd805c13835c94f53c643a94ea19aa3548e6947fbcd8ad6"
     },
     "crate.txt": {
-      "unit": "M4A.0i",
+      "unit": "M4A.0n",
       "status": "provisional",
-      "replaces": "3b4b962cac32aa3f74223f7c530aed5bc957e2be198d97e9c0f172f4689b1208",
-      "frame": "d892bb01f87e5fe42b51265a7ad5d5d5e76cea7ebd7515573b59c6fb7a21c1f6"
+      "replaces": "d892bb01f87e5fe42b51265a7ad5d5d5e76cea7ebd7515573b59c6fb7a21c1f6",
+      "frame": "00417c6df285993bcd2db0ea02fc00bf09e25c9b806b98a4039293686c42966e"
     },
     "plain/statue": {
       "unit": "M4A.0i",
@@ -2001,6 +2241,18 @@
           "skipped": true
         }
       ]
+    },
+    "statue.txt": {
+      "unit": "M4A.0i",
+      "status": "provisional",
+      "replaces": "0906ec4cbb126a8893bf61d5b76dbc132a3904b726ab64e39d9a0d8f4605011d",
+      "frame": "d4a451f3e64ac932248fb81e06299ef35dc9c80d9ab3ad43fb4c68a227024c5c"
+    },
+    "crate.txt": {
+      "unit": "M4A.0i",
+      "status": "provisional",
+      "replaces": "3b4b962cac32aa3f74223f7c530aed5bc957e2be198d97e9c0f172f4689b1208",
+      "frame": "d892bb01f87e5fe42b51265a7ad5d5d5e76cea7ebd7515573b59c6fb7a21c1f6"
     }
   },
   "previous": {

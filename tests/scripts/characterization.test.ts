@@ -173,7 +173,7 @@ test('each M4A.0 picture names its status, recording unit and replaced picture',
   const active = Object.entries<Picture>(current)
   const replaced = Object.entries<Picture>(history)
   const earlier = Object.entries<Picture>(originals)
-  expect(replaced).toHaveLength(32)
+  expect(replaced).toHaveLength(34)
   expect(earlier).toHaveLength(7)
   for (const [name, picture] of [...replaced, ...earlier]) {
     const frame = 'frame' in picture ? picture.frame : picture
@@ -217,6 +217,15 @@ test('each M4A.0 picture names its status, recording unit and replaced picture',
   expect(pictures.filter(([, picture]) => picture.unit === 'M4A.0c')).toHaveLength(32)
   expect(pictures.filter(([, picture]) => picture.unit === 'M4A.0d')).toHaveLength(2)
   expect(pictures.filter(([, picture]) => picture.unit === 'M4A.0h')).toHaveLength(7)
+  expect(Object.keys(goldens).filter((name) => goldens[name].unit === 'M4A.0n')).toEqual(['statue.txt', 'crate.txt'])
+  const outlines = pictures.filter(([, picture]) => picture.unit === 'M4A.0n').map(([name]) => name)
+  expect(outlines.toSorted()).toEqual([
+    'crate.txt',
+    'statue.txt',
+    ...['webgl2', 'webgpu'].flatMap((backend) =>
+      ['high', 'low', 'medium', 'ultra'].map((tier) => backend + '/automata/' + tier),
+    ),
+  ])
   const changed = pictures.filter(([, picture]) => picture.unit === 'M4A.0m').map(([name]) => name)
   expect(changed.toSorted()).toEqual(
     ['webgl2/vintage', 'webgpu/modern', 'webgpu/vintage'].flatMap((look) => [look + '/high', look + '/ultra']),

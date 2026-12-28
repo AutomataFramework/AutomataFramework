@@ -13,6 +13,7 @@ export type GeometryDescription = {
   splatTriangles?: boolean
   layer?: number
   regions?: Uint8Array<ArrayBuffer>
+  bodyRegions?: boolean
   vertices: Float32Array<ArrayBuffer>
   live?: { dirty?: boolean; release?: () => void }
   skin?: Float32Array<ArrayBuffer>

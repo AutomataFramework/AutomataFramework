@@ -6,11 +6,18 @@ import type { RenderOwner } from '@automataframework/core/render'
 import { modernBlur, modernOcclusion } from '../../shaders/modern/occlusion/horizons.ts'
 import { modernCopy, modernPresent, modernTemporal } from '../../shaders/modern/screen/resolve.ts'
 import { modernWater } from '../../shaders/modern/water/surface.ts'
-import { modernBloomDown, modernBloomUp, modernComposite, modernExposure } from '../../shaders/modern/meter/bloom.ts'
+import {
+  bloomDown,
+  modernBloomDown,
+  modernBloomUp,
+  modernComposite,
+  modernExposure,
+} from '../../shaders/modern/meter/bloom.ts'
 import { countLight, resolveLight } from '../../shaders/modern/compute/histogram.ts'
 import type { RenderNode } from '../types.ts'
 import { lightingNodes, type View } from './lighting/lighting.ts'
 import { screenNode, type Screen } from '../passes/screen.ts'
+import { finishScreen } from '../finish.ts'
 import { candidate } from './candidates.ts'
 
 import type { PassSettings } from '../../appearance/types.ts'
@@ -203,7 +210,7 @@ function finishFrame({ owner, nodes, settings, view, add }: Steps, image: string
       {
         name,
         output: name,
-        source: modernBloomDown,
+        source: level === 1 && settings.bloomKeys ? bloomDown(settings.bloomKeys) : modernBloomDown,
         inputs: { image: glow },
         choice: { features: level === 1 ? ['PREFILTER'] : [] },
       },
@@ -220,21 +227,30 @@ function finishFrame({ owner, nodes, settings, view, add }: Steps, image: string
     glow = name
   }
   if (count) nodes[nodes.length - 1] = histogram(owner, nodes[start]!, nodes.at(-1)!, image)
-  targets.add('screen', {
-    format: 'rgba8unorm',
+  const display = {
+    format: 'rgba8unorm' as const,
     ...(view.dynamic &&
       !nativeScreen.get(owner) && {
         size: { width: owner.renderer.domElement.width, height: owner.renderer.domElement.height },
       }),
-  })
+  }
+  targets.add('screen', display)
+  // Ink is display colour. Keep it out of history, exposure, bloom and the tone curve.
+  const output = view.edges ? 'graded' : 'screen'
+  function presentFrame(node: RenderNode) {
+    nodes.push(node)
+    if (!view.edges) return
+    targets.add(output, display)
+    nodes.push(screenNode({ ...finishScreen(output, film, true, settings.outlineSeams), output: 'screen' }))
+  }
   const present = {
     name: 'present',
     source: antiAliasing === 'fast' ? modernPresent : modernCopy,
-    output: 'screen',
+    output,
     inputs: { image },
   }
   if (!hdr) {
-    nodes.push(screenNode(present))
+    presentFrame(screenNode(present))
     return
   }
   const blanks: ReturnType<RenderOwner['texture']>[] = []
@@ -254,10 +270,10 @@ function finishFrame({ owner, nodes, settings, view, add }: Steps, image: string
     name: 'composite',
     source: modernComposite,
     choice: { features: view.deband ? ['DEBAND'] : [] },
-    output: 'screen',
+    output,
     inputs,
   })
-  nodes.push({
+  presentFrame({
     ...composite,
     destroy: () => {
       for (const picture of blanks) picture.destroy()

@@ -9,10 +9,17 @@ import { journeys, publicApi } from './characterization/inventory.ts'
 const changedProgram = (line: string) => {
   const name = line.split(' | ')[1] ?? ''
   return (
-    (name === 'vintage screen' && line.includes(' | LINE_DISTANCE | ')) ||
     name.endsWith(' splat') ||
     (name === 'lit surface' && / \| lit surface \| (PICTURE \| )?blend none /.test(line)) ||
-    ['retro finish', 'modern ambient occlusion', 'modern blur'].includes(name) ||
+    (name === 'plain look' && /EDGES|SEAMS/.test(line)) ||
+    [
+      'screen finish',
+      'retro finish',
+      'automata look',
+      'vintage screen',
+      'modern ambient occlusion',
+      'modern blur',
+    ].includes(name) ||
     (name === 'modern colour copy' && line.includes(' | OCCLUSION | ')) ||
     /^(vintage|modern) (sprite|scene|mesh|decal|rain|pond|clear and water|light clusters)/.test(name)
   )

@@ -1,19 +1,6 @@
-import {
-  Fn,
-  Loop,
-  dot,
-  exp2,
-  float,
-  ivec2,
-  textureLoad,
-  log2,
-  mix,
-  screenUV,
-  smoothstep,
-  vec2,
-  vec3,
-  vec4,
-} from 'three/tsl'
+import defaults from '../../screen/defaults.json' with { type: 'json' }
+import { bloomKey, brightest, type BloomKeys } from '../../screen/bloom-key.ts'
+import { Fn, Loop, dot, exp2, float, ivec2, textureLoad, log2, mix, screenUV, vec2, vec3, vec4 } from 'three/tsl'
 import type { TextureNode } from 'three/webgpu'
 import { sharpen, gradeFilter, type ShaderSource } from '@automataframework/core/render'
 import type { Pair, Scalar, Triple } from '../../shared/records.ts'
@@ -59,20 +46,24 @@ export const downsample = (image: TextureNode, uv: Pair) => {
   const { centre, corners } = taps(image, uv)
   return centre.add(corners(1)).mul(0.125)
 }
-export const modernBloomDown: ShaderSource = {
-  name: 'modern bloom down',
-  features: ['PREFILTER'],
-  parameters: [{ name: 'limit', type: 'f32', default: 1.6 }],
-  inputs: pictures('image'),
-  build: ({ input, choice }) => ({
-    colour: Fn(() => {
-      const rgb = downsample(imageAt(input), screenUV).toVar()
-      if (!choice.features.includes('PREFILTER')) return vec4(rgb, 1)
-      const peak = rgb.r.max(rgb.g).max(rgb.b)
-      return vec4(rgb.mul(smoothstep(0.8, 1.65, peak)).div(peak.div(Number(choice.parameters.limit)).add(1)), 1)
-    })(),
-  }),
+export function bloomDown(keys: BloomKeys): ShaderSource {
+  return {
+    name: 'modern bloom down',
+    features: ['PREFILTER'],
+    parameters: [{ name: 'limit', type: 'f32', default: 1.6 }],
+    inputs: pictures('image'),
+    build: ({ input, choice }) => ({
+      colour: Fn(() => {
+        const rgb = downsample(imageAt(input), screenUV).toVar()
+        if (!choice.features.includes('PREFILTER')) return vec4(rgb, 1)
+        const peak = brightest(rgb)
+        const key = bloomKey(rgb, keys.brightness, keys.warmth, peak)
+        return vec4(rgb.mul(key).div(peak.div(Number(choice.parameters.limit)).add(1)), 1)
+      })(),
+    }),
+  }
 }
+export const modernBloomDown: ShaderSource = bloomDown(defaults.bloomKeys.physicalLighting)
 export const modernBloomUp: ShaderSource = {
   name: 'modern bloom up',
   features: [],

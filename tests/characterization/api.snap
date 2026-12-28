@@ -278,6 +278,8 @@
     "checkPoses",
     "findLayerLeaks",
     "joinBytes",
+    "leakLimit",
+    "leakProblems",
     "multiply",
     "packGlb",
     "readRgba",

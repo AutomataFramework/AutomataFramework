@@ -1,4 +1,4 @@
-import { id } from './outfit.ts'
+import { id } from '../recipe-outfit/outfit.ts'
 import { defaultTemplate, type BaseFigureTemplate } from './template.ts'
 import { z } from 'zod'
 import { field } from '@automataframework/core'

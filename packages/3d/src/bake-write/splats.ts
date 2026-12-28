@@ -1,9 +1,9 @@
-import { outfitSlot, samplePoint, type Border } from '../bake/visibility.ts'
+import { samplePoint, type Border } from '../bake/visibility.ts'
 import { clamp, dot, subtract3D, normalize3D } from '@automataframework/core'
 import type { Model } from '../models/model.ts'
 import type { Skin } from '../models/skins.ts'
 import { readPng } from '../bake/read.ts'
-import { eyeTexels, pixel, clothTexel } from '../bake/texels.ts'
+import { gutterWidth, eyeTexels, pixel, clothTexel } from '../bake/texels.ts'
 import { authoredRegions, samples, triangles, type BakeOptions } from '../bake/sample.ts'
 import { ModelError } from '../glb/read.ts'
 
@@ -56,7 +56,7 @@ export function influence(primitive: Skin['primitives'][number], corners: number
 }
 const eyeRegion = 8
 const coefficient = 0.28209479177387814
-export type SplatData = ReturnType<typeof splats> & { atlasUV?: Float32Array; covered?: Uint8Array }
+export type SplatData = ReturnType<typeof splats> & { covered?: Uint8Array }
 export function splats(model: Model, skin: Skin | undefined, options: BakeOptions) {
   const { count } = options
   const authored = authoredRegions(model)
@@ -67,6 +67,8 @@ export function splats(model: Model, skin: Skin | undefined, options: BakeOption
   const joints = new Uint8Array(skin ? count * 4 : 0),
     weights = new Float32Array(joints.length)
   const regions = model.meshes.some((mesh) => mesh.regions) ? new Uint8Array(count) : undefined
+  const atlasUV =
+    authored && model.meshes.every((mesh) => mesh.coordinates.length) ? new Float32Array(2 * count) : undefined
   const cloth = skin?.primitives.some((part) => part.cloth)
     ? {
         particles: new Uint8Array(count * 4),
@@ -102,8 +104,6 @@ export function splats(model: Model, skin: Skin | undefined, options: BakeOption
           eyes.set(side, { ...face, shares, size: 0.00195, brightness })
       }
     }
-  const coat = authored && model.meshes.find((mesh) => outfitSlot(mesh) === 'coat')
-  const hem = coat && coat.positions.reduce((low, v, i) => (i % 3 === 1 && v < low ? v : low), Infinity)
   let index = 0
   for (const point of samples(model, skin, options, surface)) {
     const sampled = model.meshes[point.part]!
@@ -126,37 +126,42 @@ export function splats(model: Model, skin: Skin | undefined, options: BakeOption
       direction && (direction.x || direction.y || direction.z)
         ? rotation(direction.x, direction.y, direction.z)
         : rotation(normal[0]!, normal[1]!, normal[2]!)
-    const garment = authored && outfitSlot(mesh)
     const centre = samplePoint(mesh.positions, corners, shares)
-    const height = typeof hem === 'number' ? centre.y - hem : 0
-    const rear = mesh === coat && direction && direction.z < 0.68
-    const waist = rear ? clamp(height / 0.035) * clamp((0.25 - height) / 0.055) : 0
-    const sleeve =
-      mesh === coat &&
-      skin &&
-      corners.some((i) => skin.joints[skin.primitives[part]!.joints[i * 4]!]!.name.includes('arm_'))
-    const rearStrap = garment === 'strap' && centre.z < 0.06
-    let size = radius
-    if (authored && regions?.[index] === eyeRegion && !highlight) size *= 0.94
-    else if (garment === 'shirt') size *= 1.29
-    else if (garment === 'strap') size *= rearStrap ? 1.35 : 0.95
-    else if (border.length) size *= sleeve ? 1.14 : 1.08
-    else if (sleeve) size *= 1.82
-    else if (mesh === coat) size *= rear ? 1.15 + 0.67 * waist : 1.04
-    else if (garment === 'legs') size *= height > -0.15 ? 0.9 : 1.02
-    else if (point.coverage === 'cuff') size *= 1.22
-    const edge = sleeve ? 0.004 : 0.002 + 0.008 * waist
-    const overlap = mesh === coat ? edge : rearStrap ? 0.0035 : garment === 'shirt' ? 0.0026 : 0.0016
-    const aligned = border.length ? footprint(border, centre, orientation, size, overlap) : undefined
-    rotations.set(highlight ? rotation(0, 0, 1) : (aligned?.rotation ?? orientation), index * 4)
-    const depth = rearStrap ? 0.4 : sleeve ? 0.68 : 0.1 + 0.78 * waist
-    scales.set(aligned?.scales ?? [size, size, size * (point.coverage === 'cuff' ? 0.32 : depth)], index * 3)
+    const height = point.hem === undefined ? 0 : centre.y - point.hem
+    const waist = direction && direction.z < 0.68 ? clamp(height / 0.035) * clamp((0.25 - height) / 0.055) : 0
+    // Leave the atlas gutter in control of the border. Inside a bending
+    // panel, extra overlap and depth keep adjacent ellipses connected.
+    const panel = surface.hidden?.panels.get(mesh)
+    const overlay = panel && panel.rank > surface.hidden!.outerRank && options.interpolateBindings
+    let size = radius,
+      depth = 0.1
+    if (point.sleeve) {
+      size *= point.sleeve === 'lower' ? 2.15 : 1.82
+      depth = point.sleeve === 'lower' ? 0.88 : 0.68
+    } else if (point.coverage === 'cuff') {
+      size *= 1.25
+      depth = 0.32
+    } else if (overlay) {
+      size *= 1.35
+      depth = 0.4
+    } else if (waist) {
+      size *= 1.15 + 0.95 * waist
+      depth += 0.8 * waist
+    } else if (point.hem !== undefined) size *= 1.04
+    else if (authored && regions![index]! >= 16) size *= options.interpolateBindings && !panel?.narrow ? 0.95 : 1.2
     const { texture, factor } = mesh.material
     const image = texture && images.get(texture.index)
+    const overlap = image && border.length ? gutterWidth(mesh, corners, image.width, image.height) : 0
+    const aligned = border.length ? footprint(border, centre, orientation, size, overlap) : undefined
+    rotations.set(highlight ? rotation(0, 0, 1) : (aligned?.rotation ?? orientation), index * 4)
+    scales.set(aligned?.scales ?? [size, size, size * depth], index * 3)
+    const u = atlasUV || image ? blend(mesh.coordinates, 2, 0) : 0
+    const v = atlasUV || image ? blend(mesh.coordinates, 2, 1) : 0
+    atlasUV?.set([u, v], 2 * index)
     let offset = 0
     if (texture && image) {
-      const x = pixel(blend(mesh.coordinates, 2, 0), image.width, texture.wrapS)
-      const y = pixel(blend(mesh.coordinates, 2, 1), image.height, texture.wrapT)
+      const x = pixel(u, image.width, texture.wrapS)
+      const y = pixel(v, image.height, texture.wrapT)
       offset = 3 * (y * image.width + x)
     }
     for (let axis = 0; axis < 3; axis++) {
@@ -198,5 +203,6 @@ export function splats(model: Model, skin: Skin | undefined, options: BakeOption
     weights,
     ...(cloth && { cloth }),
     ...(regions && { regions }),
+    ...(atlasUV && { atlasUV }),
   }
 }

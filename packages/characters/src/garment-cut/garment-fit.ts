@@ -12,7 +12,7 @@ import {
 } from '@automataframework/core'
 import { smoothNormals3D } from '../body/body.ts'
 import type { shapeFace } from '../body/face.ts'
-import type { Garment3D, Panel3D } from '../recipe/outfit.ts'
+import type { Garment3D, Panel3D } from '../recipe-outfit/outfit.ts'
 import { garmentPanels3D } from './panels.ts'
 export type BodyMesh = ReturnType<typeof shapeFace>
 export function surface(

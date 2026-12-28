@@ -26,7 +26,8 @@ fastenings and boots. Match colours last. Compare all four angles, the head and 
 
 Use `format` 4 and give the recipe a fixed whole `seed`. Set `body.height` in centimetres from 140 to 210.
 Set `body.headTilt` in degrees from −30 to 30. Keep other `body` and `face` controls between 0 and 1.
-List 1 to 30 garments in `outfit`, from the skin out. Give each a unique `id`, lowercase `slot`, boolean
+On a 2048 by 2048 RGBA skin, leave dye areas transparent. The template keeps its painted colours.
+Use `"outfit": []` for a bare figure or list up to 30 garments. Give each a unique `id`, lowercase `slot`, boolean
 `worn`, positive `thickness` in metres and a `pattern` of `solid`, `stripe` or `sash`. Wear only one garment per slot.
 Cut 1 to 16 `panels` per garment. Give each an `id` and set `on` to `torso`, `head`, or `arm`, `hand`,
 `leg` or `foot` with `-left` or `-right`. Set `around` to two turns, with 0 at the front.
@@ -59,7 +60,7 @@ to the whole atlas. Run `automata figure check keeper`. It suggests the nearest 
 Run `automata figure author keeper`. It packs one texture into public/built/keeper.glb and lists the model as
 `keeper-body` and public/built/keeper.json as `keeper-figure`. Run `automata figure record keeper` to check the base,
 hashes and mesh counts. Run `automata check`.
-The body is layer 0, garments use layers 1 to 30 in outfit order and hair is layer 31. To swap layer 2 for layer 3,
+Body uses bit 0, garments 1 to 30 in list order, hair 31. Higher `layer` ranks cover lower ones. To swap 2 for 3,
 pass `{ layerMask: ((mask & ~(1 << 2)) | (1 << 3)) >>> 0 }` to `drawFigure`. Skin hidden by tailored clothes is on
 layer 30, off by default. Add `1 << 30` when a garment comes off. Keep gameplay choices in the game’s state.
 
@@ -72,6 +73,8 @@ Use one `clothDraw(() => tick)` controller per stage. Pass its `cloth` function 
 The controller runs `simulateCloth` once per drawn tick. Springs start at rest.
 Give each figure its own `owner`. Keep motion out of saves and reset after loading, seeking or switching looks.
 
+From @automataframework/3d/bake, pass `findLayerLeaks(mesh, splats, picture)` to `leakProblems(file, leaks, picture)`.
+Use the same dimensions for both. This advisory report names the pose, view, layers and position in metres.
 Follow `.agents/skills/direct-a-performance/SKILL.md` to pose a wave, a reach and a crouch, and look for skin through
 the cloth. Run `npm run build`, then `automata inspect keeper`. Check silhouettes and hems in `shots/inspect/`.
 Follow `.agents/skills/inspect-before-showing/SKILL.md` before sharing.

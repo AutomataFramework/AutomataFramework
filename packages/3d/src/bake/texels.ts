@@ -45,3 +45,22 @@ export function clothTexel({ rgb, width, height }: ReturnType<typeof readPng>, o
   const taps = [sample(x - 2, y), sample(x + 2, y), sample(x, y - 2), sample(x, y + 2)]
   return (rgb[offset + axis]! + 2 * taps.reduce((a, b) => (a > b ? a : b))) / 3
 }
+
+// Convert the four painted texels around a packed piece to metres at this triangle.
+export function gutterWidth(
+  mesh: { positions: number[]; coordinates: number[] },
+  corners: number[],
+  width: number,
+  height: number,
+) {
+  let shortest = Infinity
+  for (const [i, first] of corners.entries()) {
+    const second = corners[(i + 1) % 3]!
+    const delta = (axis: number) => mesh.positions[first * 3 + axis]! - mesh.positions[second * 3 + axis]!
+    const u = width * (mesh.coordinates[first * 2]! - mesh.coordinates[second * 2]!)
+    const v = height * (mesh.coordinates[first * 2 + 1]! - mesh.coordinates[second * 2 + 1]!)
+    const ratio = (delta(0) ** 2 + delta(1) ** 2 + delta(2) ** 2) / (u * u + v * v)
+    if (ratio < shortest) shortest = ratio
+  }
+  return shortest === Infinity ? 0 : 4 * Math.sqrt(shortest)
+}

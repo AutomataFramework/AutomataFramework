@@ -1,4 +1,4 @@
-import type { Panel3D } from '../recipe/outfit.ts'
+import type { Panel3D } from '../recipe-outfit/outfit.ts'
 
 export function garmentPanels3D(panels: Panel3D[]) {
   const coordinates: number[] = [],

@@ -7,7 +7,14 @@ import { prepareAsset, writePng } from '../packages/world-builder/src/index.ts'
 import { writeWav } from '../packages/world-builder/src/codecs/wav.ts'
 import { quayCrate } from '../scripts/quay-crate.ts'
 import { join } from 'node:path'
+import { automataBase } from '../packages/base-figures/src/index.ts'
+import collection from '../packages/base-figures/clips/sources/100style.json' with { type: 'json' }
 
+const fittedClips = new Set(
+  automataBase.flatMap((base) =>
+    collection.clips.map(({ id }) => 'packages/base-figures/clips/' + base.id + '/' + id + '.glb'),
+  ),
+)
 const forbidden =
   /\.(bin|glb|png|jpe?g|gif|webp|avif|svg|ico|bmp|mp3|ogg|wav|flac|m4a|aac|opus|mid|ttf|otf|woff2?|eot)$/i
 const words = /(^|\/)(messages|locales|i18n|translations)\/|\.(po|xlf|ftl)$/i
@@ -50,7 +57,7 @@ function contentProblems(paths: string[]): string[] {
     if (/(^|\/)(intake|public\/built)\//.test(path)) return true
     if (!path.startsWith('packages/')) return false
     if (/\.(jpe?g|webp|mp3|ogg)$/i.test(path)) return true
-    if (fixtures.test(path) || shell.test(path) || stockTexture.test(path)) return false
+    if (fittedClips.has(path) || fixtures.test(path) || shell.test(path) || stockTexture.test(path)) return false
     if (/^packages\/shell\/fonts\/[^/]+\.woff2$/.test(path)) return false
     if (
       /^packages\/(base-figures\/models|3d\/tables|(sample-3d|examples-3d\/[^/]+)\/public\/(models|textures|sounds|light))\//.test(
@@ -115,6 +122,7 @@ test('RST-84 storage paths and RST-95 binary tables and light fields', () => {
     'intake/source',
     'other/public/built/output',
     'packages/game/file.glb',
+    'packages/base-figures/clips/' + automataBase[0].id + '/unlisted.glb',
     'packages/game/file.bin',
     'packages/3d/presets/textures/brick.bin',
     'packages/3d/presets/textures/brick.extra.png',

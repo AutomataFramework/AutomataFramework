@@ -1,6 +1,6 @@
-import { selectRows, splatIndices } from './splats/rows.ts'
-import type { Geometry } from '../geometry/batches.ts'
-import type { Rig } from '../rig/rig.ts'
+import { selectRows, splatIndices } from '../splats/rows.ts'
+import type { Geometry } from '../../geometry/batches.ts'
+import type { Rig } from '../../rig/rig.ts'
 import { z } from 'zod'
 const number = z.number()
 const joint = z.int().nonnegative()

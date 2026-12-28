@@ -5,8 +5,15 @@ import { contactStart } from '../../src/shaders/modern/frame/layout.ts'
 import { qualityPresets } from '../../src/scene.ts'
 import { films, suns } from './presets.ts'
 import { test, expect } from 'bun:test'
-import { modernMaterials, contactPool, type Material } from '../../src/modern.ts'
+import { readFileSync } from 'node:fs'
+import { loadStockTextures } from '../../src/look/textures.ts'
+import { contactPool, type Material } from '../../src/modern.ts'
 import { lights3D } from '../../src/modern/lights/lights.ts'
+import { stockMaterial } from '../../src/look/stock.ts'
+import { mapRows } from '../../src/shaders/shared/layout.ts'
+import { surfaceMaps } from '../../src/render-graph/geometry/maps.ts'
+import { mip3D } from '../../src/draw/mips.ts'
+import { tintedPicture } from '../../src/modern/materials/file.ts'
 import { sceneCommands3D } from '../../src/modern/surface/scene.ts'
 import { neutral3D as white3D } from '../../src/modern/baked-light/atlas.ts'
 import { sky3D, sunlight3D } from '../../src/modern/sky/sky.ts'
@@ -14,13 +21,18 @@ import { bloomLimit3D } from '../../src/modern/post/chain.ts'
 import { cameraFrame3D } from '../../src/modern/post/frame.ts'
 const origin = { x: 0, y: 0, z: 0 }
 for (const name of ['brick', 'cobble', 'stone', 'plaster', 'wood', 'slate', 'iron', 'brass'] as const)
-  test(name + ' has filtered colour, tangent normals and roughness across both repeat axes', () => {
-    const { texture, normal } = modernMaterials[name]
+  test(name + ' has filtered colour, tangent normals and roughness across both repeat axes', async () => {
+    const files = await loadStockTextures(
+      async (path) => new Blob([readFileSync(new URL('../../presets/textures/' + path, import.meta.url))]),
+      ['colour', 'normal', 'roughness'].map((key) => name + '-' + key),
+    )
+    const texture = files[name + '-colour']
+    const normal = files[name + '-normal']
     for (const [map, channel] of [
       [texture, 0],
       [normal, 0],
       [normal, 1],
-      [normal, 3],
+      [files[name + '-roughness'], 1],
     ] as const) {
       const { width, height, bytes } = map!
       const count = width * height
@@ -69,7 +81,7 @@ for (const tier of ['low', 'medium', 'high'] as const)
   test(tier + ' refreshes contacts in the light buffer without extra draws', () => {
     const settings = {
       contactPools: [contactPool(origin)],
-      splatLod: { nearPixels: 120, farPixels: 28, farStride: 5, nearScale: 1 },
+      splatLod: { nearPixels: 120, farPixels: 28 },
     }
     const lights = lights3D(qualityPresets[tier], settings)
     expect(lights.caps.contactShadows).toBe(qualityPresets[tier].contactShadows)
@@ -95,4 +107,25 @@ test('dielectric and metallic calibration rows cover the squared roughness ramp 
     expect(material.directOnly).toBeFalsy()
     expect(sphere.sky.every((value) => value === 255)).toBe(true)
   }
+})
+
+test('Modern filters the tinted body and the original mortar together without changing the shared picture', () => {
+  const bytes = new Uint8Array([255, 255, 255, 255, 64, 32, 16, 0])
+  const picture = { width: 2, height: 1, bytes }
+  const red = tintedPicture(picture, [1, 0, 0])
+  const gray = tintedPicture(picture, [0.5, 0.5, 0.5])
+  expect([...red.bytes]).toEqual([255, 0, 0, 255, 64, 32, 16, 0])
+  expect([...gray.bytes]).toEqual([188, 188, 188, 255, 64, 32, 16, 0])
+  expect([...mip3D(red).bytes]).toEqual([160, 16, 8, 128])
+  expect([...bytes]).toEqual([255, 255, 255, 255, 64, 32, 16, 0])
+})
+
+test('a normal map alone cannot turn the white fallback into a pre-tinted picture', () => {
+  const mesh = calibrationBox(origin, 1, 'wood', 1)
+  const file = { ...stockMaterial('wood'), maps: { normal: 'grain' }, tintMask: true }
+  const maps = surfaceMaps(file, mesh, { grain: white3D })
+  const data = new Float32Array(96)
+  maps!.pack(data)
+  expect(data[mapRows.surface.z]).toBe(0)
+  expect(data[mapRows.detail.x]).toBe(1)
 })

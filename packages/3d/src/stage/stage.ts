@@ -1,3 +1,4 @@
+import { surfaceWeather } from '../look/weather/uniforms.ts'
 import { pickViews } from '@automataframework/core'
 import { stageView } from './cards/stage.ts'
 import { loadMaterials } from '../material-draw/library.ts'
@@ -39,6 +40,7 @@ import type { BuiltScene } from '../draw/list.ts'
 import { frameHooks3D, listenFromShot, type FrameHooks } from './frame/listener.ts'
 import { selectLook3D } from './pipelines/select.ts'
 import { definitionOf, plainLook, type LookDefinition, type LookState } from '../look-definition/definition.ts'
+import { noLateDraw } from '../render-graph/late.ts'
 import type { RenderNode, NodeTrace } from '../render-graph/types.ts'
 import { look as lookKind, type LookSettings, type LookPreset, type LookChanges } from '../look/appearance-settings.ts'
 type ManifestLook = LookChanges & { preset: LookPreset }
@@ -53,7 +55,8 @@ export type Stage3D = Omit<Stage, 'view'> & {
   look3D(): LookSettings
   setLook3D(change: string | LookChanges): void
   look(name?: string): LookSettings
-  setWeather(id: string, strength?: number): void
+  /** Set a capture's atmosphere and optional puddle growth. Omit growth for settled rain or dry ground. */
+  setWeather(id: string, strength?: number, grown?: number): void
   setLook(change: string | LookChanges): void
   lowered(): readonly import('../look-definition/definition.ts').LoweredPass[]
   trace3D(): readonly NodeTrace[]
@@ -159,10 +162,12 @@ export async function openSurface3D(
       shaders as readonly import('@automataframework/core/render').ShaderSource[],
     )
     await load(await loadFigureDraws3D(backend, { ...options, manifest: assets }, own), definitions)
+    const lighting = available.flatMap((item) => states.get(item)?.sources ?? [])
+    if (lighting.length) surfaceWeather(owner)()
     await warm(
       owner,
       renderer,
-      available.flatMap((item) => states.get(item)?.sources ?? []),
+      lighting,
       shaders as readonly import('@automataframework/core/render').ShaderSource[],
       drawing.shading,
       drawing.sprites.map((sprite) => ({
@@ -249,7 +254,11 @@ export async function openSurface3D(
     ...pipelines.lowered().filter(({ pass }) => !graph.lowered().some((entry) => entry.pass === pass)),
     ...graph.lowered(),
     ...(pipelines.state()?.lampFrame?.lowered ?? []),
-    ...graph.trace().flatMap(({ node, reason }) => (reason ? [{ pass: node, from: true, to: false, reason }] : [])),
+    ...graph
+      .trace()
+      .flatMap(({ node, reason }) =>
+        reason && reason !== noLateDraw ? [{ pass: node, from: true, to: false, reason }] : [],
+      ),
   ]
   Object.assign(stage, {
     lowered,
@@ -280,7 +289,10 @@ export async function openSurface3D(
       if (name !== undefined) stage.setLook(name)
       return pipelines.look3D()
     },
-    setWeather: (id, strength = 1) => pipelines.setWeather(id, strength),
+    setWeather(id, strength = 1, grown) {
+      pipelines.clock.reset(grown)
+      pipelines.setWeather(id, strength)
+    },
     setLook(change) {
       stage.setLook3D(change)
     },
@@ -358,6 +370,7 @@ export async function openSurface3D(
     },
     begin() {
       start = now()
+      pipelines.clock.advance(renderer.milliseconds / 1000)
       pipelines.state()?.begin?.()
       sync()
       begin()

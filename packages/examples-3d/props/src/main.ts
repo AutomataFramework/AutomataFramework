@@ -1,7 +1,6 @@
 import { vintageBox } from '../../shared/src/room.ts'
 import { readAsset } from '@automataframework/shell'
-import { modernLook } from '@automataframework/3d/modern'
-import { contactPool, modernMaterials } from '@automataframework/3d/modern'
+import { contactPool, modernLook } from '@automataframework/3d/modern'
 import { lookControls } from '../../pose/src/looks.ts'
 import { azimuth, elevation } from './orbit.ts'
 import * as core from '@automataframework/core'
@@ -36,7 +35,11 @@ async function start() {
   const contactPools = [contactPool(feet[0]!), contactPool(feet[1]!, 1.34, 0.86, 1)]
   for (const [material, x, , z] of boxes)
     if (material === 'glow' && z > 4) contactPools.push(contactPool(at(x, 0, z), 0.48))
-  const modelTextures = { 60002: modernMaterials.wood.texture! }
+  const pictures = await studio.loadStockTextures(
+    (path) => read(new URL(`../../../3d/presets/textures/${path}`, import.meta.url).href),
+    ['wood-colour'],
+  )
+  const modelTextures = { 60002: pictures['wood-colour']! }
   const look = vintageLook({
     modelTextures,
     lightField,

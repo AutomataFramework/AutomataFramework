@@ -80,6 +80,9 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Recover moved assets by digest | `packages/tools/tests/features/commands/assets.test.ts` | "A-32 repairs a unique digest move without changing author settings or guessing between copies" |
 | Check budgets before packaging | `packages/tools/tests/features/commands/assets.test.ts` | "A-32 check and export enforce the strictest enabled target, asset and class budgets" |
 | Run build steps before an export | `packages/tools/tests/features/commands/export.test.ts` | "A-31b runs every step in order once before each read and packages equal output twice" |
+| [Seven 100STYLE gaits for both base figures](../../packages/base-figures/README.md#walk-and-run) | `packages/base-figures/tests/gate.test.ts` | "the starter pack fits both figures at 60 Hz within 2 MB" |
+| [Fingertips clear the projected hips and thighs through the walk-run blend](../../packages/base-figures/README.md#walk-and-run) | `packages/3d/tests/features/rig/locomotion.test.ts` | "keeps wrists, knees and sole contact through every stride and the walk-run blend" |
+| [Walk and run the figure route](../../packages/examples-3d/figure/README.md#walk-the-route) | `packages/examples-3d/figure/tests/locomotion.spec.ts` | "M4A.1x both figures blend a walk into a run on the route" |
 | Check clip sources, licence texts and notices | `tests/licences.test.ts` | "every shipped clip has one verified source" |
 | Keep clip notices with the game | `packages/tools/tests/features/commands/export.test.ts` | "export puts the same clip notices and credit lines in web and itch" |
 | Catch incomplete clip credits | `packages/tools/tests/features/commands/export.test.ts` | "check names the empty CC-BY-4.0 field" |
@@ -383,7 +386,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Bind stock materials per look and render owner | `packages/3d/tests/features/materials/binding.test.ts` | "binds stock materials only on an opened owner" |
 | Blend translucent rain over the sky | `packages/core/tests/features/render/programs.spec.ts` | "translucent rain leaves only uncovered sky in destination alpha" |
 | Compare Day cobbles in Vintage and Modern, check Vintage iron against Dusk paving and check that Night and Rain floors stay readable and darker than Day | `packages/examples-3d/looks/tests/lighting.spec.ts` | "surface lighting and grounding on" |
-| Check [blue clay](../examples/blue-clay.json) and compare stock surfaces in both looks | `tests/material-kinds.test.ts` | "Vintage binds all 22 stock files at every wear level while Modern keeps its original uniforms" |
+| Check [blue clay](../examples/blue-clay.json) and compare stock surfaces in both looks | `tests/material-kinds.test.ts` | "Both looks bind the same 22 stock materials at every wear level" |
 | Repair colour previews and locate an unregistered shader | `packages/tools/tests/features/check/materials.test.ts` | "check repairs swatches once and refuses ambiguous suns and unknown shaders" |
 | Switch the lighthouse and reflected light at [Lantern Bay](../../examples/lit2d/src/main.ts) (`?quality=low` keeps the beacon and doorway lit) | `packages/3d/tests/features/sprites/harbour.spec.ts` | "A-25c switch the lighthouse and reflected light at" |
 | Rotate the phone in Lantern Bay and return to portrait | `packages/3d/tests/features/sprites/harbour.spec.ts` | "A-25c keep the whole harbour framed through a round trip from portrait" |
@@ -409,6 +412,10 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Draw lit, unlit and raw meshes and figures with each look | `packages/3d/tests/features/shading/shading.spec.ts` | "A-24e shading on boxes, skinned meshes and splats on" |
 | Keep unlit pixels unchanged beside a shadowed floor and wall | `packages/3d/tests/features/shading/shading.spec.ts` | "Modern High and Ultra preserve unlit colour beside an occluded corner on webgpu" |
 | Draw a sphere with both looks and [ink](../examples/ink.json), then recover from a failed shader | `packages/3d/tests/features/materials/material.spec.ts` | "A-24 lit sphere, studio shader and mapped fallback" |
+| Preserve the colour of mortar in Modern texture mipmaps | `packages/3d/tests/modern/materials.test.ts` | "Modern filters the tinted body and the original mortar together without changing the shared picture" |
+| Grow and dry puddles across look changes | `packages/3d/tests/features/materials/puddles-glass.test.ts` | "a shared presentation clock carries wetness across looks and resets for stills and rewinds" |
+| Capture settled rain and freeze ripple motion | `packages/3d/tests/features/shaders/weather.spec.ts` | 'M4A.0g rain settles, freezes and overlaps drops on ' + api |
+| See the far side of a glass box in both looks | `packages/3d/tests/features/shaders/weather.spec.ts` | 'M4A.0g a glass box shows its far face under both lights on ' + api |
 | Compare light lists for 32 lamps | `packages/3d/tests/features/materials/material.spec.ts` | "A-24 compares the light-clusters candidate with the framework on WebGPU" |
 
 ## 3D texture preparation and inspection
@@ -431,6 +438,8 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Register sector plans with `@automataframework/world-builder/kinds` in the browser. | `tests/package-boundaries.test.ts` | "the public sectors kinds entry has no transitive Node imports" |
 | Keep shared settings and grade data independent of both adapters. | `packages/3d/tests/architecture.test.ts` | "RST-45 shared settings and grade data have no shader or renderer dependencies" |
 | Wrap a built-in look with a game-side `FramePipeline3D`. | `packages/3d/tests/features/frame-pipeline/stage.test.ts` | "a game can wrap Plain without changing what the built-in look draws" |
+| Compare filtered splat vertices and skin weights across engines. | `packages/3d/tests/features/splat-surface/levels.test.ts` | "Node and Bun produce identical vertex, joint and region bytes for both filtered levels" |
+| [Pull back from a figure](../../packages/examples-3d/figure/README.md) through both detail changes while tracking coverage and GPU bytes. | `packages/3d/tests/features/splat-surface/levels.spec.ts` | "filtered splat levels through a four-second pullback on ${backend}" |
 | Cap opaque splats and cull hidden centres. | `packages/3d/tests/features/splat-surface/reference.test.ts` | "opaque splats respect the 0.45 NDC cap and cull hidden centres" |
 | Fade splats over their depth radius. | `packages/3d/tests/features/splat-surface/reference.test.ts` | "the near walk fades across one depth radius without exceeding the cap" |
 | Filter skinned splat radii and opacity. | `packages/3d/tests/features/splat-surface/reference.test.ts` | "skinned reference splats use filtered coverage within the 0.45 NDC cap" |
@@ -522,6 +531,8 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Compare 287 splats against the CPU raster in three box poses and check twelve independently posed cloth panels on both backends. | `packages/3d/tests/journeys/figure.spec.ts` | 'A-22a robot and twelve clothed figures on ' + backend |
 | Draw the same animated figure as triangles or splats on both backends | `packages/3d/tests/journeys/figure.spec.ts` | 'FIG-23 to FIG-27 software ' + backend |
 | Change looks on the next frame while keeping camera and game state | `packages/3d/tests/journeys/frame-pipeline.spec.ts` | 'RST-14 and RST-85 switch looks and read frame targets on ' + backend |
+| Blend a soft hair card over silhouette ink and hide it behind a wall | `packages/3d/tests/features/render-graph/late-cards.spec.ts` | "blends a soft card over ink without outlining it or drawing through a wall" |
+| Keep the layers of each head in order as two owners exchange places | `packages/3d/tests/features/render-graph/late-cards.test.ts` | "two heads swap at each distance crossing and keep their own card order through a full turn" |
 | Outline the near side of a sphere and add creases and region seams | `packages/3d/tests/features/shaders/outline.spec.ts` | "draws one line on the sphere, three cube creases and a flat region seam under every look" |
 | Keep Modern High silhouettes dark through successive jittered frames | `packages/3d/tests/features/shaders/outline.spec.ts` | "Modern High keeps one pixel of dark ink after temporal resolve and bloom" |
 | Let a lantern glow without making the sunlit wall glow | `packages/3d/tests/features/shaders/outline.spec.ts` | "bloom separates a white wall and a warm lantern, including hard thresholds" |
@@ -876,8 +887,16 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Check mirrored limb motion and flexion on both supplied rigs. | `packages/3d/tests/features/bake/check-poses.test.ts` | "paired limbs mirror each bend and flex in the anatomical direction on both figures" |
 | Compare browser poses and garment leaks without a graphics device. | `packages/3d/tests/journeys/pose-leaks.spec.ts` | "M4A.1e check poses and layer leaks match the Node and Bun report" |
 | Compare joint limits and garment leaks across runtimes. | `packages/3d/tests/features/bake/check-poses.test.ts` | "Node and Bun produce identical check poses and layer reports" |
+| Keep skin visible at a folding cuff and hide inner fabric across a loose fit. | `packages/3d/tests/features/bake/layers.test.ts` | "a folding cuff exposes skin while a loose layer hides fabric five centimetres below it" |
+| Diagnose visible layers by rank and normal distance. | `packages/3d/tests/features/bake/layers.test.ts` | "only a higher worn layer hides a sample within four centimetres of its footprint" |
+| Keep fabric colours inside the atlas gutter. | `packages/characters/tests/atlas-seams.test.ts` | "red and blue pieces keep their own colour at every sampled seam" |
+| Spend more samples where sleeves stretch. | `packages/3d/tests/features/bake/stretch.test.ts` | "a bending sleeve spends more of its sample budget on the elbow than the cuff" |
+| Explain layer leaks and suggest a repair (advisory). | `packages/3d/tests/features/bake/layer-leaks.test.ts` | "same-colour holes and removed outer splats both produce repair instructions" |
 | Find a hole even when both layers are white. | `packages/3d/tests/features/bake/layer-leaks.test.ts` | "a hole in a white coat reveals a white body while an intact coat passes" |
+| Report small holes at 64, 128 and 256 pixels wide. | `packages/3d/tests/features/bake/layer-leaks.test.ts` | "a small hole in the coat produces a diagnostic at every report size" |
 | Identify missing splats independently of mesh faults. | `packages/3d/tests/features/bake/layer-leaks.test.ts` | "removing coat splats exposes the inner layer only in the splat report" |
+| Bake a bare figure or a partial outfit without requiring a slot. | `packages/characters/tests/partial-outfit.test.ts` | "a listed empty outfit resolves to the same garment list as a bare recipe" |
+| Dye unpainted lips and eyes in an RGBA skin. | `packages/characters/tests/partial-outfit.test.ts` | "preserve painted eyes and dye transparent facial features" |
 | Share an [outfit](../examples/outfit3D.json) and [hair](../examples/hair3D.json) between recipes | `tests/character-kinds.test.ts` | "listed clothes and hair bake exactly like the inline recipe" |
 | Mix clips by [speed](../examples/animation3D.json) | `tests/animation.test.ts` | "blend shares cover a line, a field and degenerate hulls" |
 | Compose a walk with a corrected blend and deliver clip events in late | `tests/animation.test.ts` | "a walk composes with blend corrections before tracks and final markers arrive in late" |
@@ -899,6 +918,9 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Play a GLB clip by name and receive its markers | `tests/animation.test.ts` | "direct playback matches the GLB clip on this model before another model" |
 | Apply wind to 2D bodies in a scene | `tests/effectors.test.ts` | "wind moves only 2D rigid bodies inside its pixel bounds" |
 | Apply wind and switch every shape on a body | `tests/effectors.test.ts` | "wind pushes a rigid body and a collider action saves every disabled shape" |
+| Keep the mouth closed in silence and ignore short peaks. | `packages/characters/tests/mouth.test.ts` | "silence stays closed and a one-tick spike does not interrupt a held shape" |
+| Generate the same speech cues from loudness in both runtimes. | `packages/characters/tests/mouth.test.ts` | "a rising WAV gives closed, narrow, open and wide at identical ticks in Node and Bun" |
+| Save mouth markers with the sound file. | `packages/tools/tests/features/commands/mouth.test.ts` | "sound mouth and sound_mouth write only the recorded sound markers and leave bad inputs alone" |
 | Make speech cues from subtitles and recorded markers | `packages/characters/tests/mouth.test.ts` | "text is NFC, non-Latin letters open and close once, and sound markers keep their offsets" |
 | Describe [joint transforms](../examples/pose3D.json) and [clip markers](../examples/clip3D.json) | `tests/character-kinds.test.ts` | "a clip links the model and keeps curves in the GLB" |
 | Upgrade character files and inspect their schemas | `tests/character-kinds.test.ts` | "upgrades once and writes the public example byte for byte" |
@@ -942,6 +964,11 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Hold, scrub and change scenes with the clothed cast on `/troupe/`. | `packages/examples-3d/troupe/tests/troupe.spec.ts` | 'Plaza troupe ' + backend |
 | Compare saved pose numbers in browsers | `packages/characters/tests/motion.spec.ts` | "RST-36 compare the 240-tick walk with Object.is" |
 | Curl each finger independently, spread the hand and point with a straight index finger. | `packages/characters/tests/expression.test.ts` | "RST-119 each curl moves only three joints, spread only the first joints and point keeps the index straight" |
+| Keep the eyes and lips aligned after body and face customization. | `packages/characters/tests/splat-face.test.ts` | "body and face sliders move the animation with the sculpted eyes and lips" |
+| Match untagged eyes to authored regions and replay poses. | `packages/characters/tests/splat-face.test.ts` | " infers the same face as the author and seeks back to rest without drift" |
+| Mix seven expressions without changing neutral blinks or speech. | `packages/characters/tests/expression.test.ts` | "seven distinct expressions mix by weight and neutral preserves blink and speech bytes" |
+| Lead with the eyes and keep irises within the lids. | `packages/characters/tests/expression.test.ts` | "eyes lead until the gaze limit and both iris discs stay inside the lids for 1,000 seeded targets" |
+| Compare seven splat expressions on the dressed pair, both 48,000-splat base figures and Harbour. | `packages/examples-3d/figure/tests/faces.spec.ts` | "M4A.1o seven expressions on three templates at " |
 | Apply eye lead, automatic blinks and per-side lid and brow controls to mapped joints. | `packages/characters/tests/expression.test.ts` | "RST-119 mapped face joints follow eye lead, side controls and the automatic blink" |
 | Keep shared blink and brow defaults and clamp side overrides. | `packages/characters/tests/expression.test.ts` | "RST-119 legacy expressions set both sides and overrides stay in range" |
 | Save and replay hand and face motion with identical hashes. | `packages/characters/tests/expression.test.ts` | "RST-119 a saved and replayed performance has the same game and world hash" |

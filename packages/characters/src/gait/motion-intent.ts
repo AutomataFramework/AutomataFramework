@@ -1,4 +1,18 @@
-import { type Quaternion, smoothStep, clamp, secondsFromTicks, trait, type Vector3D } from '@automataframework/core'
+import {
+  type ModifierTarget,
+  type Quaternion,
+  smoothStep,
+  clamp,
+  secondsFromTicks,
+  trait,
+  type Vector3D,
+} from '@automataframework/core'
+
+/** The eyes turn up to maxDegrees (25 by default) before the head follows. */
+export type Gaze = { target: ModifierTarget; maxDegrees?: number }
+
+/** Signed controls from -1 to 1. Positive values raise brows, close lids, lift cheeks and turn mouth corners up. */
+export type FacePose = { brows: number; lids: number; cheeks: number; corners: number }
 
 /** Names a gesture or movement an actor can perform. */
 export type MotionAction = 'wave' | 'reach' | 'point' | 'guard' | 'recoil' | 'balance' | 'fall' | 'recover'
@@ -21,6 +35,9 @@ export type HandIntent = {
 }
 /** Specifies the desired facial expression. */
 export type FaceIntent = {
+  pose?: FacePose
+  /** Iris size from 0 to 1. */
+  pupil?: number
   blinkSeed?: number
   jawDrop?: number
   round?: number
@@ -52,12 +69,18 @@ export type MotionIntent = {
   crouch: number
   react: number
   lookAt3D?: Vector3D
+  gaze?: Gaze
   left: HandIntent
   right: HandIntent
   face: FaceIntent
   action?: { kind: MotionAction; progress: number }
 }
-const restFace = () => ({ blink: 0, brows: 0, mouth: 0, gaze: { x: 0, y: 0 } })
+const restFace = (): Pick<FaceIntent, 'blink' | 'brows' | 'mouth' | 'gaze' | 'pose' | 'pupil'> => ({
+  blink: 0,
+  brows: 0,
+  mouth: 0,
+  gaze: { x: 0, y: 0 },
+})
 /** Creates an actor's resting motion intent. */
 export function restIntent(): MotionIntent {
   return {

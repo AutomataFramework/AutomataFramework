@@ -62,4 +62,9 @@ export const contactRows = 2
 export const contactStride = contactRows * floatsPerRow
 
 // Built meshes have world-space vertices and leave the model matrix rows free.
-export const mapRows = { surface: uniformRow(20), detail: uniformRow(21) }
+export const mapRows = {
+  surface: uniformRow(20),
+  detail: uniformRow(21),
+  transmission: uniformRow(22),
+  pane: uniformRow(23),
+}

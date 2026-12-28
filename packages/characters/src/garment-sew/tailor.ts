@@ -1,7 +1,7 @@
 import { add3D, clamp, sine, subtract3D, length3D, type Vector3D } from '@automataframework/core'
 import { landmarks3D, type fitGarment } from '../garment-cut/garment-fit.ts'
 import { garmentPanels3D } from '../garment-cut/panels.ts'
-import type { Garment3D, Panel3D } from '../recipe/outfit.ts'
+import type { Garment3D, Panel3D } from '../recipe-outfit/outfit.ts'
 import { crease, type Crease3D } from '../garment-detail/crease.ts'
 import { mix3D, smooth } from '../cloth/tube.ts'
 import { sling3D } from './sling.ts'

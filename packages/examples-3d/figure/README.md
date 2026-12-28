@@ -2,6 +2,41 @@
 
 Open [the glass example](/figure/?surface=splat&glass) and turn the camera halfway around the pair. The red and blue splats overlap between the figures. The nearer colour dominates. At Low, a fixed pattern of pixels shows the background through the glass.
 
-Open [the figure example](/figure/?surface=splat). Choose **Authored** under **Pair** and **Face & hands** under **View**. Drag to turn the figures and watch the outlines as they approach the edge of the picture. Double-tap to centre them again.
+The [figure gallery](/figure/) opens on the **Dressed** pair in **Splats** mode with vintage lighting. Choose **Face & hands** under **View**. Drag to turn the figures and watch the outlines as they approach the edge of the picture. Double-tap to centre them again.
 
-Use **Surface** to switch between **Mesh** and **Splat**, or choose **Compare** to see both side by side. Watch the sleeves while the cloth moves.
+Open [the bare meshes](/figure/?pair=bare&surface=mesh) or switch **Pair** to change outfits. Use **Surface** to switch between **Mesh** and **Splats**, or choose **Compare** to see both side by side. Watch the sleeves while the cloth moves.
+
+Turn the camera behind the pair during a jump. The sleeves should cover the fabric beneath them while leaving the wrists visible.
+
+To check the authored pair for gaps, pass each mesh and its baked splats to `findLayerLeaks(mesh, splats, { width: 'auto' })`. At 64 × 128, even a single exposed pixel qualifies. Pass the same dimensions to `leakProblems` for repair suggestions.
+
+For a custom RGBA skin, paint the features you want to keep and leave the rest transparent. With `"skin": "#885533"`, transparent lips and eyes take the same dye as the cheeks.
+
+Open a close-up of [joy](/figure/?expression=joy) or [surprise](/figure/?expression=surprise&figure=automata-girl).
+Change `expression` to `neutral`, `anger`, `sorrow`, `fear` or `disgust` to compare the brows, lids, cheeks and mouth.
+
+The gallery bakes 48,000 splats for each bare figure from the bundled mesh, with extra samples around the eyes and mouth. Portraits use the figure’s own splats. Choose `keeper` (the default), `watchman`, `automata-girl` or `automata-boy` with `figure`.
+Try [sideways gaze](/figure/?expression=joy&gaze=-0.4), [a head turn](/figure/?expression=neutral&gaze=1.25) or [speech](/figure/?expression=neutral&figure=watchman&mouth=open). Change `mouth` to `closed`, `narrow`, `open` or `wide`.
+
+## Watch detail change with distance
+
+Open [the four-second pullback](/figure/?surface=splat&pullback) and watch the face and clothes as the camera moves away. Reduced motion keeps the camera still. Each region switches detail independently as it shrinks. The default borders are 120 and 28 pixels, with a 10% margin to avoid repeated switches. Each change takes eight frames, or one with reduced motion.
+
+To move the borders, pass `splatLod: { nearPixels: 140, farPixels: 32 }` to `vintageLook` or `modernLook`. The renderer builds the levels when it opens the figure. The same baked file works at all three distances.
+
+## Walk the route
+
+Open [the route](/figure/?motion=route) with **Pair** set to **Bare**. Both figures walk,
+accelerate into a run over four seconds and slow back to a walk over the next four.
+At two and six seconds the walk and run have equal weight. From the front, check
+that the fingertips stay outside the hips and thighs. Drag to see the arm swing and
+footfalls from the side or switch **Surface** while the figures move.
+The centre marks are a metre apart. The camera follows the actors along the track.
+
+To see one loop in place, open [idle](/figure/?motion=idle), [walk](/figure/?motion=walk),
+[run](/figure/?motion=run), [backward walk](/figure/?motion=walk-back),
+[backward run](/figure/?motion=run-back), [sidestep walk](/figure/?motion=sidestep-walk)
+or [sidestep run](/figure/?motion=sidestep-run).
+
+The 100STYLE Dataset - Ian Mason, Sebastian Starke and Taku Komura.
+[Source, licence and changes](../../base-figures/clips/NOTICE.md).

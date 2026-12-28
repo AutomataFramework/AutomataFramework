@@ -1,5 +1,5 @@
 import { cosine, normalize3D, sine, subtract3D, type Vector3D } from '@automataframework/core'
-import type { Garment3D, Trim3D } from '../recipe/outfit.ts'
+import type { Garment3D, Trim3D } from '../recipe-outfit/outfit.ts'
 import {
   applique3D,
   facing,

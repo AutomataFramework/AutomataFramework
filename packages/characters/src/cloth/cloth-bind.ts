@@ -1,11 +1,16 @@
 import type { surface } from '../garment-cut/garment-fit.ts'
 import type { Rig } from '@automataframework/3d/scene'
-import type { Panel3D } from '../recipe/outfit.ts'
+import type { Panel3D } from '../recipe-outfit/outfit.ts'
 import type { SecondaryNode } from './secondary.ts'
 import { envelopes3D } from './flexion.ts'
 
 type Surface = Pick<ReturnType<typeof surface>, 'positions' | 'pins' | 'joints' | 'weights'> & { rigid?: number[] }
-type Garment = Surface & { rig: Rig; free: number[]; panels: Panel3D[]; coats: number[]; straps: number[] }
+type Garment = Surface & {
+  rig: Rig
+  free: number[]
+  panels: Panel3D[]
+  groups: { surface: number[]; bands: number[] }[]
+}
 /**
  * Builds cloth bindings for garments and hair.
  * @param garment - Garment surface data.
@@ -90,13 +95,19 @@ export function bindCloth(garment: Garment, hair: Surface) {
         }
       }
     }
-    // Reuse the coat binding under each strap vertex, including its shoulder envelope.
-    if (mesh === garment && garment.coats.length)
-      for (const vertex of garment.straps) {
-        const near = garment.coats.reduce((best, i) => (distance(vertex, i) < distance(vertex, best) ? i : best))
-        indices.copyWithin(vertex * 4, near * 4, near * 4 + 4)
-        influences.copyWithin(vertex * 4, near * 4, near * 4 + 4)
+    // A narrow band moves with the nearest surface of a lower layer.
+    if (mesh === garment) {
+      const beneath: number[] = []
+      for (const { bands, surface } of garment.groups) {
+        if (beneath.length)
+          for (const vertex of bands) {
+            const near = beneath.reduce((best, i) => (distance(vertex, i) < distance(vertex, best) ? i : best))
+            indices.copyWithin(vertex * 4, near * 4, near * 4 + 4)
+            influences.copyWithin(vertex * 4, near * 4, near * 4 + 4)
+          }
+        beneath.push(...surface)
       }
+    }
     return { _CLOTH_PARTICLES: indices, _CLOTH_WEIGHTS: influences }
   }
   return { particles, garment: bind(garment, fabric), hair: bind(hair, locks) }

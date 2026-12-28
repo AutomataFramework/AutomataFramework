@@ -1,3 +1,4 @@
+import { splatTransition } from '../../figure-draw/splats/split.ts'
 import { splatBuffers, splatBlend } from '../../figure-draw/splats/buffers.ts'
 import { spritePool } from '../../sprites/pool.ts'
 import { spriteShader } from '../../sprites/shader.ts'
@@ -193,9 +194,10 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
       draw: data,
       picture: picture(command.image, cards?.nearest ?? command.nearest, !!command.maps),
     }
+    if (batch?.geometry.program?.pass === 'splat') inputs.splatTransition = splatTransition(batch)
     if (command.maps || source.inputs.some(({ name }) => name === 'roughnessMap')) {
       inputs.roughnessMap = picture(command.maps?.roughnessMap, command.nearest, true)
-      if (command.maps || !physical) inputs.bumps = picture(command.maps?.normal, command.nearest, true)
+      inputs.bumps = picture(command.maps?.normal, command.nearest, true)
     }
     if (cards) Object.assign(inputs, spriteInputs(cards, picture))
     if (mesh.details) inputs.details = mesh.details

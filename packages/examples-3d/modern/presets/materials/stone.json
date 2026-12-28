@@ -16,10 +16,5 @@
     "colour": "stone-colour",
     "normal": "stone-normal",
     "roughness": "stone-roughness"
-  },
-  "physical": {
-    "albedo": [0.23, 0.215, 0.18],
-    "normalStrength": 0.3,
-    "tile": "stone"
   }
 }

@@ -1,4 +1,4 @@
-import { splatRadius } from '../splats/split.ts'
+import { splatRadius, splatTransition } from '../splats/split.ts'
 import { splatBuffers, splatBlend } from '../splats/buffers.ts'
 import { spriteShader } from '../../sprites/shader.ts'
 import { spriteBatch, spriteInputs } from '../../sprites/batch.ts'
@@ -27,25 +27,25 @@ type FigureLook = {
   inputs(batch: Batch, transform: Float32Array): Record<string, InputValue>
 }
 
-type Frame = { draws: readonly Draw[]; look?: FigureLook; blend?: boolean; sceneDepth?: GpuTexture }
+type Frame = { draws: readonly Draw[]; look?: FigureLook; blend?: boolean; late?: boolean; sceneDepth?: GpuTexture }
 
 export function batchPass(owner: RenderOwner, scene = new Scene()) {
   const pool = meshPool(scene)
   const cache = batchCache(owner)
   const buffers = splatBuffers((values) => cache.record('splats', values))
-  function bind(batch: Draw, splat: boolean, colour: GpuTexture, { look, blend, sceneDepth }: Frame) {
+  function bind(batch: Draw, splat: boolean, colour: GpuTexture, { look, blend, late, sceneDepth }: Frame) {
     const { width, height } = colour.description
     const { geometry, uniforms, joints, cloth } = batch
     const features: string[] = []
     const indexed = buffers.bind(batch, features)
     // Preparing sprite geometry also supplies the facing texture used by spriteInputs.
     const meshGeometry = indexed?.geometry ?? cache.geometry(batch, splat, !!(look || joints))
-    const raw = batch.shading === 'raw'
+    const raw = late || batch.shading === 'raw'
     const cards = spriteBatch.get(batch)
     if (cards?.orthographic) features.push('ORTHOGRAPHIC')
     if (cards && !cards.nearest) features.push('LINEAR')
     if (batch.instances) features.push('INSTANCES')
-    if (batch.shading === 'unlit') features.push('UNLIT')
+    if (!late && batch.shading === 'unlit') features.push('UNLIT')
     if (raw) features.push('RAW')
     const transform = clipTransform(cards?.projection ?? uniforms, owner.renderer.coordinateSystem)
     if (geometry.program?.pass === 'scene') {
@@ -71,13 +71,14 @@ export function batchPass(owner: RenderOwner, scene = new Scene()) {
           tint: uniforms.subarray(figureOffset.tint, figureOffset.owner),
           light: uniforms.subarray(figureOffset.sunDirection, batchFloats),
         }
+    if (splat) inputs.splatTransition = splatTransition(batch)
     if (splat && !look) {
       const radius = splatRadius(batch, joints && !geometry.live ? splatExtent : 1)
       inputs.splatSettings = [radius, splatPixel(width), splatPixel(height), uniforms[figureRows.surface.w]!]
       if (!transform[3] && !transform[7] && !transform[11]) features.push('ORTHOGRAPHIC')
     }
     if (cards) Object.assign(inputs, spriteInputs(cards, cache.pigment))
-    if (!splat) inputs.picture = cache.pigment(batch.picture ?? geometry.texture, cards?.nearest ?? raw)
+    if (!splat) inputs.picture = cache.pigment(batch.picture ?? geometry.texture, cards?.nearest ?? (raw && !late))
     if (joints || look) {
       if (!look) features.push('SKINNED')
       inputs.boneRows = poseUniforms(joints ?? identity, batch)
@@ -132,7 +133,7 @@ export function batchPass(owner: RenderOwner, scene = new Scene()) {
         const { material, inputs, geometry } = bind(batch, splat, colour, frame)
         const mesh = pool.add(geometry, material)
         stencilMesh(mesh, batchStencil.get(batch))
-        if (batch.shading !== 'raw') setOwner(mesh, batch.uniforms[figureOffset.owner]!)
+        if (!frame.late && batch.shading !== 'raw') setOwner(mesh, batch.uniforms[figureOffset.owner]!)
         setInputs(mesh, inputs)
       }
       prepare?.(scene)

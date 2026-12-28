@@ -1,6 +1,6 @@
 import type { ShaderContext } from '@automataframework/core/render'
-import { attribute, textureSize, instanceIndex, int, mat3, uvec4, vec3 } from 'three/tsl'
-import type { TextureNode } from 'three/webgpu'
+import { attribute, float, varying, uint, textureSize, instanceIndex, int, mat3, uvec4, vec3 } from 'three/tsl'
+import type { TextureNode, Node } from 'three/webgpu'
 import { recordAt } from './records.ts'
 
 /** Four RGBA records hold the centre, three axes and tint in file order. */
@@ -22,6 +22,7 @@ export function splatRows(
 }
 
 export const rowInputs = [
+  { name: 'splatTransition', type: 'vec4' },
   { name: 'splatRows', type: 'texture', feature: 'ROWS' },
   { name: 'splatSkin', type: 'texture', feature: 'ROWS' },
 ] as const
@@ -29,7 +30,8 @@ export const rowInputs = [
 export function indexedSplat({ choice, input }: ShaderContext) {
   if (!choice.features.includes('ROWS')) return
   const sorted = choice.features.includes('SORTED')
-  const point = splatRows(input('splatRows') as TextureNode, sorted ? undefined : instanceIndex)
+  const offset = (input('splatTransition') as Node<'vec4'>).w
+  const point = splatRows(input('splatRows') as TextureNode, sorted ? undefined : instanceIndex.add(uint(offset)))
   const texture = input('splatSkin') as TextureNode
   const skin = recordAt(texture)
   // Rigid clouds share one identity skin.
@@ -37,4 +39,11 @@ export function indexedSplat({ choice, input }: ShaderContext) {
     .equal(int(2))
     .select(int(0), int(point.order).mul(2))
   return { ...point, sorted, joints: uvec4(skin(start)), weights: skin(start.add(1)) }
+}
+
+/** The two clear ranges share a single order. Solid draws carry the same test with a constant row. */
+export function levelMask({ input }: ShaderContext, point: ReturnType<typeof indexedSplat>) {
+  const span = input('splatTransition') as Node<'vec4'>
+  const index = point ? varying(float(point.order).add(0.5)) : float(0)
+  return { incoming: index.greaterThanEqual(span.y).and(index.lessThan(span.z)), share: span.x }
 }

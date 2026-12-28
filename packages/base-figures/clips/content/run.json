@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "id": "run",
+  "uid": "uid://bltooa0u3hile",
+  "kind": "clip3D",
+  "source": {
+    "model": "run-motion",
+    "clip": "run"
+  },
+  "framesPerSecond": 60,
+  "loop": true,
+  "markers": []
+}

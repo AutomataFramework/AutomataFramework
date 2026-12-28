@@ -1,4 +1,4 @@
-import { clamp, cross, dot, type Vector3D } from '@automataframework/core'
+import { cross, dot, type Vector3D } from '@automataframework/core'
 import type { Batch } from '../../geometry/batches.ts'
 
 // Recover each model column from clip coordinates, including off-centre lenses.
@@ -28,11 +28,13 @@ export type ClothBinding = {
   offsets: Float32Array<ArrayBuffer>
 }
 
-export type SplatLod3D = { nearPixels: number; farPixels: number; farStride: number; nearScale: number }
-export function splatLod3D(pixels: number, count: number, lod: SplatLod3D, regional = false) {
-  const distance = clamp((lod.nearPixels - pixels) / Math.max(1, lod.nearPixels - lod.farPixels))
-  const keepRatio = 1 / Math.max(1, 1 + distance * (lod.farStride - 1))
-  const density = regional ? 1 : clamp(Math.sqrt(20000 / count), 0.8, 1)
-  const scale = (regional ? 1 : lod.nearScale) * Math.sqrt(1 / keepRatio) * (1 + 0.14 * distance) * density
-  return { keepRatio, scale }
+/** Selects full and distant splat detail by the largest projected dimension of each region in pixels. */
+export type SplatLod3D = { nearPixels: number; farPixels: number }
+export const defaultSplatLod: SplatLod3D = { nearPixels: 120, farPixels: 28 }
+export function splatLod3D(pixels: number, { nearPixels, farPixels } = defaultSplatLod, current?: number) {
+  const above = (border: number, level: number) =>
+    current === undefined ? pixels > border : current <= level ? pixels >= border * 0.9 : pixels > border * 1.1
+  if (above(nearPixels, 0)) return 0
+  if (current === undefined && pixels === farPixels) return 1
+  return above(farPixels, 1) ? 1 : 2
 }

@@ -10,6 +10,7 @@ export type QualityTier = 1 | 2 | 3
 export type DrawList = {
   projection: Matrix4
   solid: SurfaceFrame3D
+  late?: import('../sprites/late.ts').LateDraw[]
   raw?: import('../geometry/batches.ts').Batch[]
   faded: (FadedFrame[number] & { distance: number; owner: number })[]
 }

@@ -4,6 +4,12 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import {
   hashState,
+  defineGame,
+  engineFor,
+  createSimulation,
+  shared,
+  hostOf,
+  seededRandom,
   recordPlay,
   replayPlay,
   restoreState,
@@ -13,6 +19,9 @@ import {
 } from '@automataframework/core'
 import {
   boneNames,
+  giveFigures,
+  compose,
+  transform,
   clips,
   pose as poseComponent,
   poseFigure,
@@ -22,7 +31,19 @@ import {
   spawnFigure,
   type Rig,
 } from '@automataframework/3d/scene'
-import { motion, poseCast, proceduralLayer, restIntent, type Finger, type MotionIntent } from '../src/index.ts'
+import {
+  paintedFace,
+  mixExpressions,
+  expressions,
+  motion,
+  poseCast,
+  proceduralLayer,
+  restIntent,
+  restFeet,
+  type Finger,
+  type MotionIntent,
+} from '../src/index.ts'
+import { harbour } from '../fixtures/harbour.ts'
 import { walker } from './walk.ts'
 
 const bytes = readFileSync(new URL('../../base-figures/' + automataBase[0].asset.path, import.meta.url))
@@ -192,7 +213,9 @@ test('RST-119 a saved and replayed performance has the same game and world hash'
       spawnFigure(world, 'base').add(motion)
       const intent = restIntent()
       intent.right = { grip: 0.6, fingers: { thumb: 0.2, ring: 1 }, spread: 0.8 }
+      intent.gaze = { target: { position3D: { x: 1, y: 2, z: 1 } }, maxDegrees: 15 }
       intent.face = {
+        pose: mixExpressions({ joy: 2, surprise: 1 }),
         ...intent.face,
         gaze: { x: 0.8, y: 0.3 },
         eyeLead: 0.4,
@@ -217,4 +240,139 @@ test('RST-119 a saved and replayed performance has the same game and world hash'
   assert.equal(hashState(stepGame(game, restored.state, input)), play.end.hash)
   assert.ok(replayPlay(game, JSON.parse(JSON.stringify(play)), context).same)
   close()
+})
+
+const origin = compose({ x: 0, y: 0, z: 0 })
+const landmarks = { eye: { x: 0.043, y: 1.5, z: 0.09 }, lips: { x: 0, y: 1.43, z: 0.1 }, skinColor: '#bb8866' }
+
+test('seven distinct expressions mix by weight and neutral preserves blink and speech bytes', () => {
+  const { intent, feet, solve, close } = actor()
+  const paint = () => JSON.stringify(paintedFace(origin, feet.face, landmarks))
+  assert.deepEqual(mixExpressions({}), expressions.neutral)
+  assert.deepEqual(mixExpressions({ joy: 2, anger: 1 }), mixExpressions({ anger: 2, joy: 4 }))
+  assert.throws(() => mixExpressions({ joy: -1 }))
+  const drawings = new Set<string>()
+  for (const pose of Object.values(expressions)) {
+    intent.face.pose = pose
+    solve()
+    drawings.add(paint())
+  }
+  assert.equal(drawings.size, 7)
+  for (const tick of [0, 2, 4, 9]) {
+    intent.face.mouth = tick ? 0.6 : 0
+    delete intent.face.pose
+    solve(undefined, tick)
+    const before = paint()
+    intent.face.pose = expressions.neutral
+    solve(undefined, tick)
+    assert.equal(paint(), before)
+  }
+  close()
+})
+
+test('eyes lead until the gaze limit and both iris discs stay inside the lids for 1,000 seeded targets', () => {
+  const { intent, feet, solve, close } = actor()
+  const rest = solve()
+  const point = { x: 0.1, y: 1.55, z: 2 }
+  intent.gaze = { target: { position3D: point }, maxDegrees: 20 }
+  const near = solve()
+  assert.deepEqual(near.head, rest.head)
+  assert.ok(feet.face.eyeGaze.x > 0)
+  point.x = 4
+  assert.notDeepEqual(solve().head, rest.head)
+  const random = seededRandom(119)
+  for (let tick = 0; tick < 1000; tick++) {
+    point.x = random() * 10 - 5
+    point.y = random() * 10 - 3
+    point.z = random() * 10 - 5
+    intent.face.lids = { left: random(), right: random() }
+    intent.face.pupil = random()
+    solve(undefined, tick)
+    const { eyeGaze, lids } = feet.face
+    assert.ok(Math.sqrt(eyeGaze.x ** 2 + eyeGaze.y ** 2) <= Math.PI / 9 + 1e-12)
+    const parts = paintedFace(origin, feet.face, landmarks)
+    for (const side of ['left', 'right'] as const) {
+      const centre = side === 'left' ? landmarks.eye.x : -landmarks.eye.x
+      const disc = parts.find((part) => part.color === '#30251f' && part.position3D.x * centre > 0)
+      if (lids[side] === 1) {
+        assert.equal(disc, undefined)
+        continue
+      }
+      assert.ok(disc)
+      const radius = disc.scale3D.x / 2
+      const height = 0.01 * (1 - lids[side])
+      const x = (disc.position3D.x - centre) / 0.024
+      const y = (disc.position3D.y - landmarks.eye.y) / height
+      assert.ok(Math.sqrt(x * x + y * y) + radius / height <= 1 + 1e-10)
+    }
+  }
+  close()
+})
+
+test('each template follows a moving subject through all seven poses and resolves a rig socket', async () => {
+  const stage = shared('stage', { mark: { x: 1, y: 1.5, z: 2 } })
+  const { plan, content } = await engineFor(
+    defineGame({ shared: [stage], traits: [rigComponent, poseComponent, clips, motion] }),
+  ).build()
+  using simulation = createSimulation(plan, content, { players: 1, seed: 42 })
+  const world = simulation.entities
+  const { third, body } = harbour()
+  const templates = [
+    ...automataBase.map(({ id, asset }) => ({
+      id,
+      bytes: readFileSync(new URL('../../base-figures/' + asset.path, import.meta.url)),
+      names: boneNames(),
+    })),
+    { id: third.id, bytes: body, names: boneNames('humanoid', { crown: 'head' }) },
+  ]
+  for (const { id, bytes: modelBytes, names } of templates) {
+    const model = readGlb(id, modelBytes)
+    assert.ok(model.ok)
+    const result = readRig(model.value, id, names)
+    assert.ok(result.ok)
+    const sockets = [
+      { id: 'wrist', joint: 'handLeft', position3D: { x: 0, y: 0, z: 0 }, rotation3D: { x: 0, y: 0, z: 0, w: 1 } },
+    ]
+    giveFigures(
+      new Map([[id, { id, model: id, rig: result.value, clips: new Map(), surface: 'mesh', sockets }]]),
+      hostOf(world),
+    )
+    const performer = spawnFigure(world, id)
+    performer.add(motion)
+    const intent = restIntent()
+    intent.gaze = { target: { subject: 'stage.mark' } }
+    const solve = () => {
+      poseCast(world, { actors: [intent], tick: 0 }, () => 0)
+      return performer.get(motion)!.feet.face
+    }
+    for (const pose of Object.values(expressions)) {
+      intent.face.pose = pose
+      simulation.shared(stage).mark.x *= -1
+      const face = solve()
+      assert.ok(face.eyeGaze.x * simulation.shared(stage).mark.x > 0)
+      assert.deepEqual(face.pose, pose)
+      assert.ok(performer.get(poseComponent)!.matrices.every(Number.isFinite))
+    }
+    intent.gaze.target = { socket: 'wrist' }
+    assert.ok(solve().eyeGaze.y < 0)
+    performer.destroy()
+  }
+})
+
+test('the lid and iris turn with a tilted head and close together', () => {
+  const skin = compose({ x: 1, y: 2, z: 3 }, { x: 0.5, y: 0.5, z: 0.5, w: 0.5 })
+  const { face } = restFeet()
+  face.pupil = 1
+  face.eyeGaze.x = 0.3
+  const [opening, disc] = paintedFace(skin, face, landmarks)
+  for (const part of [opening!, disc!]) {
+    const axes = compose({ x: 0, y: 0, z: 0 }, part.rotation3D)
+    const across = transform(axes, { x: 1, y: 0, z: 0 }, 0)
+    const normal = transform(axes, { x: 0, y: 1, z: 0 }, 0)
+    assert.ok(Math.abs(across.y - 1) < 1e-6)
+    assert.ok(Math.abs(normal.x - 1) < 1e-6)
+  }
+  assert.ok(disc!.position3D.y > opening!.position3D.y)
+  face.lids = { left: 1, right: 1 }
+  assert.ok(paintedFace(skin, face, landmarks).every((part) => part.color !== '#30251f'))
 })

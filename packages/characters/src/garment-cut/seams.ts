@@ -1,6 +1,6 @@
 import { add3D, normalize3D } from '@automataframework/core'
 import { point3D, type fitGarment } from './garment-fit.ts'
-import type { Garment3D } from '../recipe/outfit.ts'
+import type { Garment3D } from '../recipe-outfit/outfit.ts'
 
 /**
  * Joins fitted garment panels along their seams.

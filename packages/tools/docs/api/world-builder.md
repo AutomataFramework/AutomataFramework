@@ -478,6 +478,12 @@ export declare function readModel(asset: Manifest['assets'][number], bytes: Uint
 export declare function readPalette3D(input: unknown, file?: string): Result<Palette3D>;
 ```
 
+### `readWav`
+
+```typescript
+export declare function readWav(bytes: Uint8Array): AudioSamples;
+```
+
 ### `resurrect64`
 
 ```typescript

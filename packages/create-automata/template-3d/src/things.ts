@@ -7,7 +7,6 @@ export const yard = sharedDeepMap('yard', {
     position3D: { x: 0, y: 0, z: 0 },
     facing3D: { x: 0, y: 0, z: -1 },
     speed: 5 / ticksPerSecond,
-    walked: 0,
   },
   coin: { position3D: { x: 0, y: 0, z: 0 } },
   reached: 0,

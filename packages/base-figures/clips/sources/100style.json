@@ -1,0 +1,84 @@
+{
+  "frameCuts": "Neutral,338,5481,380,8235,357,4227,327,7445,655,1555,340,3066,354,5730,304,6775,N/A,N/A,N/A,N/A",
+  "sourceMap": {
+    "hips": "Hips",
+    "spine": "Chest",
+    "chest": "Chest4",
+    "neck": "Neck",
+    "head": "Head",
+    "leftShoulder": "LeftCollar",
+    "leftUpperArm": "LeftShoulder",
+    "leftLowerArm": "LeftElbow",
+    "leftHand": "LeftWrist",
+    "leftUpperLeg": "LeftHip",
+    "leftLowerLeg": "LeftKnee",
+    "leftFoot": "LeftAnkle",
+    "leftToes": "LeftToe",
+    "rightShoulder": "RightCollar",
+    "rightUpperArm": "RightShoulder",
+    "rightLowerArm": "RightElbow",
+    "rightHand": "RightWrist",
+    "rightUpperLeg": "RightHip",
+    "rightLowerLeg": "RightKnee",
+    "rightFoot": "RightAnkle",
+    "rightToes": "RightToe"
+  },
+  "clips": [
+    {
+      "id": "idle",
+      "file": "Neutral/Neutral_ID.bvh",
+      "sha256": "71aead2e3246bdb47a5b839cb3e60e0574e9a1a046c071cc147e2922a35f259f",
+      "first": 720,
+      "last": 799,
+      "headingDegrees": 11
+    },
+    {
+      "id": "walk",
+      "file": "Neutral/Neutral_FW.bvh",
+      "sha256": "2f28800baa299547c42c257d1c926172542a1e69b46a3d3e6aa0aded0e9b40f6",
+      "first": 564,
+      "last": 643,
+      "headingDegrees": 5
+    },
+    {
+      "id": "run",
+      "file": "Neutral/Neutral_FR.bvh",
+      "sha256": "f46ca526027a3654c8939a0123413f6008906fb32125d5e885eafcaa830831cb",
+      "first": 491,
+      "last": 538,
+      "headingDegrees": 10.5
+    },
+    {
+      "id": "walk-back",
+      "file": "Neutral/Neutral_BW.bvh",
+      "sha256": "cfa225ff3a29a38d11ecd1b72fa0d917ca6c3dc3b24b3d09a4cb5c28ee9dc5b9",
+      "first": 6130,
+      "last": 6200,
+      "headingDegrees": -14.4
+    },
+    {
+      "id": "run-back",
+      "file": "Neutral/Neutral_BR.bvh",
+      "sha256": "5661951058a5ec50e02a6708a5f9d3ccd09ff768051584cac9611aee8402ea13",
+      "first": 2479,
+      "last": 2519,
+      "headingDegrees": 57.1
+    },
+    {
+      "id": "sidestep-walk",
+      "file": "Neutral/Neutral_SW.bvh",
+      "sha256": "07225ded6df11c4eb97a7b42e6121a9e985ae7e8d0f56f9ca971429f9c507ad9",
+      "first": 1759,
+      "last": 1832,
+      "headingDegrees": -117
+    },
+    {
+      "id": "sidestep-run",
+      "file": "Neutral/Neutral_SR.bvh",
+      "sha256": "804046d4d29109515fa3f6268f85873bab1dc3d08b87dabbe644eddbf00aec71",
+      "first": 2729,
+      "last": 2767,
+      "headingDegrees": 180.7
+    }
+  ]
+}

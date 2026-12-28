@@ -1,12 +1,8 @@
 import { ordered } from '@automataframework/core'
-type Step = {
-  readonly name: string
-  readonly stencil?: { readonly order?: number | undefined }
-  readonly reads: readonly string[]
-  readonly writes: readonly string[]
-  readonly before?: readonly string[]
-  readonly after?: readonly string[]
-}
+import { hasLate } from '../late.ts'
+import type { RenderNode } from '../types.ts'
+
+type Step = Pick<RenderNode, 'name' | 'stencil' | 'reads' | 'writes' | 'before' | 'after' | 'when'>
 
 export function missingInputs<Node extends Step>(
   nodes: readonly Node[],
@@ -64,7 +60,19 @@ export function orderedNodes<Node extends Step>(nodes: readonly Node[], omitted 
       if (!other.node.stencil && other.node.writes.includes('depth')) step.after.add(other.name)
   }
   const explicit = sort().earlier
+  const cards = steps.find(({ node }) => node.when === hasLate)
+  const finish = cards?.node.after?.[0]
   for (const step of steps) {
+    // Existing writers after the finish follow its in-place blend unless explicitly ordered before it.
+    if (
+      cards &&
+      finish &&
+      step !== cards &&
+      explicit.get(step.name)!.has(finish) &&
+      !explicit.get(cards.name)!.has(step.name) &&
+      step.node.writes.some((name) => cards.node.writes.includes(name))
+    )
+      step.after.add(cards.name)
     for (const name of step.node.reads) {
       const sources = writers.get(name) ?? []
       if (sources.includes(step.name)) continue

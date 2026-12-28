@@ -60,7 +60,7 @@ export function graphView(
 ) {
   const { targets, renderer } = owner
   const tail: RenderNode[] = []
-  const prepareSplats = splatView()
+  let prepareSplats = splatView()
   let splats: ReturnType<typeof prepareSplats> | undefined
   let fade: ReturnType<typeof fadedObjects> | undefined
   let graph: ReturnType<typeof buildGraph> | undefined
@@ -85,6 +85,7 @@ export function graphView(
     material?.dispose()
     graph = undefined
     if (!keepScene) {
+      prepareSplats = splatView()
       releaseScene?.()
       releaseScene = undefined
     }
@@ -258,7 +259,12 @@ export function graphView(
         takingPhoto = !!camera
         photo?.select(camera)
         const frame = frameView(size, draws, shot, level, milliseconds, frames++, projection, takingPhoto)
-        splats = prepareSplats(frame, selection.passes().translucentSplats)
+        splats = prepareSplats(
+          frame,
+          selection.passes().translucentSplats,
+          selection.state()?.splatLod?.(),
+          selection.lessMotion(),
+        )
         if (!secondary) selection.state()?.observe?.(frame)
         draws.faded.sort((a, b) => b.distance - a.distance || a.owner - b.owner)
         if (first) {

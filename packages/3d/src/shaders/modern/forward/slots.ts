@@ -22,15 +22,6 @@ export const modernSceneSlots = (draw: Rows) => ({
   get lightingMode() {
     return draw(materialRows.finish.index).w
   },
-  get repeatWidth() {
-    return draw(materialRows.texture.index).y
-  },
-  get repeat() {
-    return draw(materialRows.texture.index).yz
-  },
-  get roughnessOffset() {
-    return draw(materialRows.texture.index).w
-  },
   get creaseMinimum() {
     return draw(creaseMinimum.index).xy
   },

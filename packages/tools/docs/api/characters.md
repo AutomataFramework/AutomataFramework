@@ -16,16 +16,34 @@ export type ActorScript = { waypoints: readonly { tick: number; position3D: Vect
 export type Appearance = z.output<typeof recipeSchema3D>;
 ```
 
+### `Expression`
+
+```typescript
+export type Expression = 'neutral' | 'joy' | 'anger' | 'sorrow' | 'surprise' | 'fear' | 'disgust';
+```
+
 ### `FaceIntent`
 
 ```typescript
-export type FaceIntent = { blinkSeed?: number; jawDrop?: number; round?: number; blink: number; brows: number; mouth: number; gaze: { x: number; y: number; }; lids?: Sides; browLift?: Sides; eyeLead?: number; };
+export type FaceIntent = { pose?: FacePose; pupil?: number; blinkSeed?: number; jawDrop?: number; round?: number; blink: number; brows: number; mouth: number; gaze: { x: number; y: number; }; lids?: Sides; browLift?: Sides; eyeLead?: number; };
+```
+
+### `FacePose`
+
+```typescript
+export type FacePose = { brows: number; lids: number; cheeks: number; corners: number; };
 ```
 
 ### `Finger`
 
 ```typescript
 export type Finger = 'thumb' | 'index' | 'middle' | 'ring' | 'pinky';
+```
+
+### `Gaze`
+
+```typescript
+export type Gaze = { target: ModifierTarget; maxDegrees?: number; };
 ```
 
 ### `GroundQuery`
@@ -61,7 +79,7 @@ export type MotionFeet = ReturnType<typeof restFeet>;
 ### `MotionIntent`
 
 ```typescript
-export type MotionIntent = { position3D: Vector3D; facing3D: Vector3D; travel3D: Vector3D; speed: number; phase: number; legLength?: number; jump?: { airborne: boolean; velocityY: number; ticks: number; }; idle: number; breath: number; shift: number; shoulderDrop?: number; lean: number; crouch: number; react: number; lookAt3D?: Vector3D; left: HandIntent; right: HandIntent; face: FaceIntent; action?: { kind: MotionAction; progress: number; }; };
+export type MotionIntent = { position3D: Vector3D; facing3D: Vector3D; travel3D: Vector3D; speed: number; phase: number; legLength?: number; jump?: { airborne: boolean; velocityY: number; ticks: number; }; idle: number; breath: number; shift: number; shoulderDrop?: number; lean: number; crouch: number; react: number; lookAt3D?: Vector3D; gaze?: Gaze; left: HandIntent; right: HandIntent; face: FaceIntent; action?: { kind: MotionAction; progress: number; }; };
 ```
 
 ### `MouthShape`
@@ -94,10 +112,22 @@ export type Troupe = { tick: number; actors: MotionIntent[]; script: readonly Ac
 export declare function advanceMotion(intent: MotionIntent, position: Vector3D, legLength?: number): void;
 ```
 
+### `applySplatFace`
+
+```typescript
+export declare function applySplatFace(prepared: ReturnType<typeof prepareSplatFace>, face: Motion): Frame;
+```
+
 ### `contactTick`
 
 ```typescript
 contactTick = 120
+```
+
+### `expressions`
+
+```typescript
+expressions: Readonly<Record<Expression, FacePose>>
 ```
 
 ### `jumpMotion`
@@ -118,16 +148,28 @@ export declare function livePair(centre: Vector3D): LivePair;
 export declare function loadCharacter(assets: AssetServer, id: string): Promise<{ figure: import("@automataframework/3d/scene").Figure; appearance: { format: 4; id: string; uid?: import("@automataframework/core").ResourceUID | undefined; kind: "appearance3D"; body: { height: number; headTilt: number; frame: number; muscle: number; shoulders: number; hips: number; posture: number; age: number; ankles: number; arms: number; calves: number; chest: number; feet: number; forearms: number; hands: number; head: number; legs: number; neck: number; thighs: number; torso: number; waist: number; wrists: number; }; face: { width: number; jaw: number; eyeSize: number; eyeTilt: number; browArch: number; lips: number; asymmetry: number; bridge: number; brows: number; cheeks: number; chin: number; ears: number; eyeDepth: number; eyeSpacing: number; forehead: number; mouthWidth: number; nose: number; noseLength: number; }; base: string; seed: number; skin: string; colours: "custom" | "resurrect64" | { palette: string; }; outfit: { id: string; layer?: number | undefined; slot: string; worn: boolean; thickness: number; cut?: "close" | "tailored" | undefined; weave?: "canvas" | "knit" | "leather" | "plain" | "twill" | undefined; trims?: ({ panel: string; id: string; kind: "seam"; from: [number, number]; to: [number, number]; } | { panel: string; at: [number, number]; lift?: number | undefined; id: string; kind: "button"; size: number; } | { panel: string; at: [number, number]; lift?: number | undefined; size: [number, number]; tilt?: number | undefined; id: string; kind: "buckle"; } | { panel: string; at: [number, number]; lift?: number | undefined; size: [number, number]; tilt?: number | undefined; id: string; kind: "pocket"; style: "cargo" | "flap" | "patch" | "welt"; } | { panel: string; id: string; kind: "placket"; edge: "u0" | "u1"; width: number; from: number; to: number; buttons: number; } | { id: string; kind: "cuff"; panels: string[]; height: number; lift: number; tab?: number | undefined; edge?: "v0" | "v1" | undefined; } | { id: string; kind: "collar"; panels: [string, string, string]; stand: number; fall: number; point: number; spread: number; } | { panel: string; id: string; kind: "sole"; height: number; } | { panel: string; id: string; kind: "toe-cap"; length: number; } | { panel: string; id: string; kind: "laces"; rows: number; })[] | undefined; hang?: number | undefined; pattern: "sash" | "solid" | "stripe"; fabric: { shell: string; lining: string; trim: string; }; panels: { id: string; on: "arm-left" | "arm-right" | "foot-left" | "foot-right" | "hand-left" | "hand-right" | "head" | "leg-left" | "leg-right" | "sling-left" | "sling-right" | "torso"; around: [number, number]; nu: number; nv: number; along: { id: string; at: number | "crotch" | "neck_01" | "pelvis" | "spine_01" | "spine_02" | "spine_03" | "spine_04" | "spine_05"; ease: number; drop?: number | undefined; turn?: [number, number] | undefined; }[]; width?: number | undefined; }[]; seams?: { id: string; join: [string, string]; trim?: boolean | undefined; stitched?: boolean | undefined; }[] | undefined; }[]; hair: { id: string; part: number; taper: number; locks: number; guide: [number, number, number][]; pieces?: { id: string; guide: [[number, number, number], [number, number, number], [number, number, number], [number, number, number]]; width: number; }[] | undefined; lift?: number | undefined; wave?: number | undefined; flick?: number | undefined; sweep?: number | undefined; shag?: number | undefined; base: string; highlight: string; }; }; outfit: { id: string; layer?: number | undefined; slot: string; worn: boolean; thickness: number; cut?: "close" | "tailored" | undefined; weave?: "canvas" | "knit" | "leather" | "plain" | "twill" | undefined; trims?: ({ panel: string; id: string; kind: "seam"; from: [number, number]; to: [number, number]; } | { panel: string; at: [number, number]; lift?: number | undefined; id: string; kind: "button"; size: number; } | { panel: string; at: [number, number]; lift?: number | undefined; size: [number, number]; tilt?: number | undefined; id: string; kind: "buckle"; } | { panel: string; at: [number, number]; lift?: number | undefined; size: [number, number]; tilt?: number | undefined; id: string; kind: "pocket"; style: "cargo" | "flap" | "patch" | "welt"; } | { panel: string; id: string; kind: "placket"; edge: "u0" | "u1"; width: number; from: number; to: number; buttons: number; } | { id: string; kind: "cuff"; panels: string[]; height: number; lift: number; tab?: number | undefined; edge?: "v0" | "v1" | undefined; } | { id: string; kind: "collar"; panels: [string, string, string]; stand: number; fall: number; point: number; spread: number; } | { panel: string; id: string; kind: "sole"; height: number; } | { panel: string; id: string; kind: "toe-cap"; length: number; } | { panel: string; id: string; kind: "laces"; rows: number; })[] | undefined; hang?: number | undefined; pattern: "sash" | "solid" | "stripe"; fabric: { shell: string; lining: string; trim: string; }; panels: { id: string; on: "arm-left" | "arm-right" | "foot-left" | "foot-right" | "hand-left" | "hand-right" | "head" | "leg-left" | "leg-right" | "sling-left" | "sling-right" | "torso"; around: [number, number]; nu: number; nv: number; along: { id: string; at: number | "crotch" | "neck_01" | "pelvis" | "spine_01" | "spine_02" | "spine_03" | "spine_04" | "spine_05"; ease: number; drop?: number | undefined; turn?: [number, number] | undefined; }[]; width?: number | undefined; }[]; seams?: { id: string; join: [string, string]; trim?: boolean | undefined; stitched?: boolean | undefined; }[] | undefined; }[]; hair: { id: string; part: number; taper: number; locks: number; guide: [number, number, number][]; pieces?: { id: string; guide: [[number, number, number], [number, number, number], [number, number, number], [number, number, number]]; width: number; }[] | undefined; lift?: number | undefined; wave?: number | undefined; flick?: number | undefined; sweep?: number | undefined; shag?: number | undefined; base: string; highlight: string; }; clips: ReadonlyMap<string, import("@automataframework/3d/scene").Clip3D>; sockets: { id: string; position3D: { x: number; y: number; z: number; }; rotation3D?: { x: number; y: number; z: number; w: number; } | undefined; }[]; models: Record<string, SkinModel>; } & { release: () => void; }>;
 ```
 
+### `loudnessCues`
+
+```typescript
+export declare function loudnessCues(samples: Float32Array, sampleRate: number, startTick: number): readonly SpeechCue[];
+```
+
 ### `markerCues`
 
 ```typescript
 export declare function markerCues(markers: readonly Marker[], startTick: number): readonly SpeechCue[];
 ```
 
+### `mixExpressions`
+
+```typescript
+export declare function mixExpressions(weights: Readonly<Partial<Record<Expression, number>>>): FacePose;
+```
+
 ### `motion`
 
 ```typescript
-motion: import("@automataframework/core").TraitDefinition<() => { intent: MotionIntent; feet: { tick: number; restPhase: number | null; left: { down: boolean; plant3D: { x: number; y: number; z: number; }; }; right: { down: boolean; plant3D: { x: number; y: number; z: number; }; }; face: { blink: number; brows: number; mouth: number; gaze: { x: number; y: number; }; jawDrop: number; round: number; eyeGaze: { x: number; y: number; }; lids: { left: number; right: number; }; browLift: { left: number; right: number; }; }; }; }>
+motion: import("@automataframework/core").TraitDefinition<() => { intent: MotionIntent; feet: { tick: number; restPhase: number | null; left: { down: boolean; plant3D: { x: number; y: number; z: number; }; }; right: { down: boolean; plant3D: { x: number; y: number; z: number; }; }; face: { pose?: FacePose; pupil?: number; blink: number; brows: number; mouth: number; gaze: { x: number; y: number; }; jawDrop: number; round: number; eyeGaze: { x: number; y: number; }; lids: { left: number; right: number; }; browLift: { left: number; right: number; }; }; }; }>
 ```
 
 ### `mouthShapes`
@@ -139,7 +181,7 @@ mouthShapes: Readonly<Record<MouthShape, Omit<SpeechCue, 'tick'>>>
 ### `paintedFace`
 
 ```typescript
-export declare function paintedFace(skin: Matrix4, face: MotionFeet['face'], { eye, lips, skinColor }: Landmarks): { mouth: boolean; position3D: { x: number; y: number; z: number; w: number; }; scale3D: { x: number; y: number; z: number; }; color: string; }[];
+export declare function paintedFace(skin: Matrix4, face: MotionFeet['face'], { eye, lips, skinColor }: Landmarks): { mouth: boolean; position3D: ReturnType<typeof transform>; scale3D: Vector3D; rotation3D?: Quaternion; color: string; }[];
 ```
 
 ### `parcelWidth`
@@ -154,16 +196,22 @@ parcelWidth = 0.18
 export declare function poseCast(world: World, { actors, tick }: Pick<Troupe, 'actors' | 'tick'>, ground: GroundQuery): void;
 ```
 
+### `prepareSplatFace`
+
+```typescript
+export declare function prepareSplatFace(cloud: FigureCloud, fallback?: { head: number; faceLandmarks: Landmarks; }): { centre3D: { x: number; y: number; z: number; }; span: number; sample(face: Motion): Frame; };
+```
+
 ### `proceduralLayer`
 
 ```typescript
-export declare function proceduralLayer(entity: Entity, figure: Figure, ground: GroundQuery): PoseLayer;
+export declare function proceduralLayer(entity: Entity, figure: Figure, ground: GroundQuery, simulation?: Simulation): PoseLayer;
 ```
 
 ### `restFeet`
 
 ```typescript
-export declare function restFeet(): { tick: number; restPhase: number | null; left: { down: boolean; plant3D: { x: number; y: number; z: number; }; }; right: { down: boolean; plant3D: { x: number; y: number; z: number; }; }; face: { blink: number; brows: number; mouth: number; gaze: { x: number; y: number; }; jawDrop: number; round: number; eyeGaze: { x: number; y: number; }; lids: { left: number; right: number; }; browLift: { left: number; right: number; }; }; };
+export declare function restFeet(): { tick: number; restPhase: number | null; left: { down: boolean; plant3D: { x: number; y: number; z: number; }; }; right: { down: boolean; plant3D: { x: number; y: number; z: number; }; }; face: { pose?: FacePose; pupil?: number; blink: number; brows: number; mouth: number; gaze: { x: number; y: number; }; jawDrop: number; round: number; eyeGaze: { x: number; y: number; }; lids: { left: number; right: number; }; browLift: { left: number; right: number; }; }; };
 ```
 
 ### `restIntent`
@@ -363,7 +411,7 @@ export declare function buildHair(body: BodyMesh, hair: Appearance['hair']): Ret
 ### `buildOutfit`
 
 ```typescript
-export declare function buildOutfit(body: BodyMesh, outfit: Garment3D[]): { layers: { positions: Float32Array<ArrayBuffer>; normals: Float32Array<ArrayBuffer>; weights: number[]; joints: number[]; coordinates: number[]; indices: number[]; pins: number[]; free: number[]; patches: import("../garment-detail/patch.ts").Patch3D[]; }[]; rig: import("@automataframework/3d/scene").Rig; coats: number[]; straps: number[]; panels: { id: string; on: "arm-left" | "arm-right" | "foot-left" | "foot-right" | "hand-left" | "hand-right" | "head" | "leg-left" | "leg-right" | "sling-left" | "sling-right" | "torso"; around: [number, number]; nu: number; nv: number; along: { id?: string | undefined; at: number | "crotch" | "neck_01" | "pelvis" | "spine_01" | "spine_02" | "spine_03" | "spine_04" | "spine_05"; ease: number; drop?: number | undefined; turn?: [number, number] | undefined; }[]; width?: number | undefined; }[]; free: number[]; pins: number[]; rigid: number[]; positions: Float32Array<ArrayBuffer>; joints: number[]; weights: number[]; };
+export declare function buildOutfit(body: BodyMesh, outfit: Garment3D[]): { layers: { positions: Float32Array<ArrayBuffer>; normals: Float32Array<ArrayBuffer>; weights: number[]; joints: number[]; coordinates: number[]; indices: number[]; pins: number[]; free: number[]; patches: import("../garment-detail/patch.ts").Patch3D[]; }[]; rig: import("@automataframework/3d/scene").Rig; groups: { surface: number[]; bands: number[]; }[]; panels: { id: string; on: "arm-left" | "arm-right" | "foot-left" | "foot-right" | "hand-left" | "hand-right" | "head" | "leg-left" | "leg-right" | "sling-left" | "sling-right" | "torso"; around: [number, number]; nu: number; nv: number; along: { id?: string | undefined; at: number | "crotch" | "neck_01" | "pelvis" | "spine_01" | "spine_02" | "spine_03" | "spine_04" | "spine_05"; ease: number; drop?: number | undefined; turn?: [number, number] | undefined; }[]; width?: number | undefined; }[]; free: number[]; pins: number[]; rigid: number[]; positions: Float32Array<ArrayBuffer>; joints: number[]; weights: number[]; };
 ```
 
 ### `checkAuthored`
@@ -424,6 +472,12 @@ export declare function garmentColour({ fabric, pattern }: Garment3D, u: number,
 
 ```typescript
 hair: import("@automataframework/core").ContentKind<{ format: 2; id: string; uid?: import("@automataframework/core").ResourceUID | undefined; kind: "hair3D"; part: number; taper: number; locks: number; guide: [number, number, number][]; pieces?: { id: string; guide: [[number, number, number], [number, number, number], [number, number, number], [number, number, number]]; width: number; }[] | undefined; lift?: number | undefined; wave?: number | undefined; flick?: number | undefined; sweep?: number | undefined; shag?: number | undefined; base: string; highlight: string; }>
+```
+
+### `loudnessMarkers`
+
+```typescript
+export declare function loudnessMarkers(samples: Float32Array, sampleRate: number): readonly Marker[];
 ```
 
 ### `nearestPalette`

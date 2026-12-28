@@ -77,18 +77,9 @@ test('transparent batches sort by camera depth even when the nearest is off axis
     far = { centre: { x: 0, y: 4, z: 0 } }
   expect(farToNear3D([near, far], { position3D: origin, target3D: up })).toEqual([far, near])
 })
-test('near splats retain full density while distant splats widen and decimate', () => {
+test('Vintage picks three levels by projected region size', () => {
   const lod = vintageDefaults.splatLod
-  const near = splatLod3D(180, 20000, lod),
-    dense = splatLod3D(180, 48000, lod),
-    far = splatLod3D(20, 20000, lod)
-  expect(near.keepRatio).toBe(1)
-  expect(dense.keepRatio).toBe(1)
-  expect(dense.scale).toBeLessThan(near.scale)
-  expect(far.keepRatio).toBe(1 / lod.farStride)
-  const middle = splatLod3D(80, 20000, lod)
-  expect(middle.keepRatio).toBeLessThan(splatLod3D(80.01, 20000, lod).keepRatio)
-  expect(far.scale).toBeGreaterThan(near.scale)
+  expect([180, 120, 80, 28, 20].map((pixels) => splatLod3D(pixels, lod))).toEqual([0, 1, 1, 1, 2])
 })
 test('odd mip levels include the last texel', () => {
   expect(
@@ -98,8 +89,8 @@ test('odd mip levels include the last texel', () => {
 
 test('RST-105 only baked splats use the regional footprint in Vintage', () => {
   const scales = splatScales3D(figures3D(vintageDefaults))
-  expect(scales.ordered).toBe(Math.fround(1.16))
-  expect(scales.live).toBe(Math.fround(1.16 / Math.sqrt(0.75)))
+  expect(scales.ordered).toBe(1)
+  expect(scales.live).toBe(Math.fround(1 / Math.sqrt(0.75)))
   expect(scales.liveTagged).toBe(scales.live)
   expect(scales.baked).toBe(scales.live)
   expect(scales.bakedTagged).toBe(Math.fround(-1 / Math.sqrt(0.75)))

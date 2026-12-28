@@ -1,0 +1,144 @@
+{
+  "format": 3,
+  "id": "four-layers",
+  "uid": "uid://1uahum703iikv",
+  "kind": "outfit3D",
+  "garments": [
+    {
+      "id": "linen",
+      "layer": 2,
+      "slot": "linen",
+      "worn": true,
+      "thickness": 0.004,
+      "pattern": "solid",
+      "fabric": {
+        "shell": "#e2b982",
+        "lining": "#ece3cd",
+        "trim": "#884433"
+      },
+      "panels": [
+        {
+          "id": "panel",
+          "on": "torso",
+          "around": [-0.23, 0.23],
+          "nu": 21,
+          "nv": 15,
+          "along": [
+            {
+              "id": "lower",
+              "at": "spine_01",
+              "ease": 0.008
+            },
+            {
+              "id": "upper",
+              "at": "spine_04",
+              "ease": 0.008
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "padding",
+      "layer": 5,
+      "slot": "padding",
+      "worn": true,
+      "thickness": 0.004,
+      "pattern": "solid",
+      "fabric": {
+        "shell": "#357d95",
+        "lining": "#ece3cd",
+        "trim": "#884433"
+      },
+      "panels": [
+        {
+          "id": "panel",
+          "on": "torso",
+          "around": [-0.2, 0.2],
+          "nu": 21,
+          "nv": 15,
+          "along": [
+            {
+              "id": "lower",
+              "at": "spine_01",
+              "ease": 0.018000000000000002
+            },
+            {
+              "id": "upper",
+              "at": "spine_04",
+              "ease": 0.018000000000000002
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tunic",
+      "layer": 9,
+      "slot": "tunic",
+      "worn": true,
+      "thickness": 0.004,
+      "pattern": "solid",
+      "fabric": {
+        "shell": "#4f5a6a",
+        "lining": "#ece3cd",
+        "trim": "#884433"
+      },
+      "panels": [
+        {
+          "id": "panel",
+          "on": "torso",
+          "around": [-0.17, 0.17],
+          "nu": 21,
+          "nv": 15,
+          "along": [
+            {
+              "id": "lower",
+              "at": "spine_01",
+              "ease": 0.028
+            },
+            {
+              "id": "upper",
+              "at": "spine_04",
+              "ease": 0.028
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tabard",
+      "layer": 12,
+      "slot": "tabard",
+      "worn": true,
+      "thickness": 0.004,
+      "pattern": "solid",
+      "fabric": {
+        "shell": "#976745",
+        "lining": "#ece3cd",
+        "trim": "#884433"
+      },
+      "panels": [
+        {
+          "id": "panel",
+          "on": "torso",
+          "around": [-0.14, 0.14],
+          "nu": 21,
+          "nv": 15,
+          "along": [
+            {
+              "id": "lower",
+              "at": "spine_01",
+              "ease": 0.038
+            },
+            {
+              "id": "upper",
+              "at": "spine_04",
+              "ease": 0.038
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -21,6 +21,7 @@ type Options = Partial<
 }
 export function adapter3D(initial: Options) {
   const settings: VintageSettings & { staged?: readonly LookLamp[] } = { ...vintageDefaults }
+  let current: FrameLook3D | undefined
   const frame = lampFrame('retro')
   const options = { ...initial }
   let palette = false
@@ -35,7 +36,9 @@ export function adapter3D(initial: Options) {
       settings.textures = palette ? { ...options.textures, ...options.palette } : (options.textures ?? {})
   }
   update(initial)
-  function configure({ look, air, key, passes, grade, lessMotion }: FrameLook3D) {
+  function configure(value: FrameLook3D) {
+    current = value
+    const { look, air, key, passes, grade, lessMotion } = value
     sun = options.sun ?? (air.sun && vintageSun(air.sun, air.lightKey ?? ''))
     shadows = passes.shadowCascades > 0
     limit = passes.lights
@@ -60,6 +63,8 @@ export function adapter3D(initial: Options) {
   }
   return {
     settings,
+    current: () => current,
+    splatLod: () => settings.splatLod,
     lampFrame: frame,
     prepareLights(place: PlaceLamp3D) {
       if (options.pointLights) settings.pointLights = lamps = options.pointLights.map(place)

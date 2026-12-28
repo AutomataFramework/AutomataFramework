@@ -10,7 +10,9 @@ test('high quality orthographic nodes pack the light grid beside a single shadow
   const width = 320,
     height = 160
   let lamps = new Float32Array()
+  const globals = new Map<string, unknown>()
   const owner = {
+    globalUniforms: { declare() {}, set: globals.set.bind(globals) },
     gpu: { api: 'webgpu', limits: { maxTextureSize: 16384 } },
     renderer: { domElement: { width, height } },
     texture: () => ({ write() {}, destroy() {} }),
@@ -28,6 +30,7 @@ test('high quality orthographic nodes pack the light grid beside a single shadow
   expect(nodes.filter((node) => node.name.startsWith('shadow-cascade'))).toHaveLength(1)
   const view = frame(width, height)
   nodes[0]!.update!(view)
+  expect(globals.get('grown')).toBe(0)
   expect(lamps[lightOffset.cascadeCount]).toBe(1)
   const cells = lamps.slice(lightRows.across.x, lightRows.centre.w)
   expect(cells.every(Number.isFinite)).toBe(true)

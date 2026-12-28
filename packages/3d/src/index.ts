@@ -1,14 +1,7 @@
 export { selectDetail, detailAssets, boxEdges } from './built-scene/card.ts'
 export { addImpostor, addModel } from './draw/models.ts'
 export * from './module/index.ts'
-export {
-  material,
-  lightSchema,
-  type Light,
-  type Material,
-  type PhysicalMaterial,
-  type LinearColour,
-} from './scene/schema-entry.ts'
+export { material, lightSchema, type Light, type Material, type LinearColour } from './scene/schema-entry.ts'
 
 export * from './draw/index.ts'
 export type { Placement, DrawLight, Surface } from './surfaces/surfaces.ts'
@@ -29,7 +22,7 @@ export { listenFromShot } from './stage/frame/listener.ts'
 export { materialTextures, loadMaterialPictures, loadStockTextures } from './look/textures.ts'
 export { drawLandingMark } from './draw/landing.ts'
 export { drawPuff } from './draw/puff.ts'
-export { figureCloth, type FigureCloth } from './figure-draw/cloth.ts'
+export { figureCloth, type FigureCloth } from './figure-draw/cloth/binding.ts'
 export {
   drawFigure,
   type FigurePose,

@@ -1,8 +1,17 @@
 import { expect, test } from 'bun:test'
-import { spawnSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { readFileSync, statSync } from 'node:fs'
 import manifest from '../package.json' with { type: 'json' }
 import { testShell } from './lib/test-shell.ts'
+
+test('packages contain no raw captures or archives and individual clip files stay under 1 MB', () => {
+  const paths = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '-z', '--', 'packages'], {
+    encoding: 'utf8',
+    maxBuffer: 8_000_000,
+  }).split('\0')
+  expect(paths.filter((path) => /\.(bvh|fbx|c3d|npz|zip|tar|tgz|gz|7z|rar)$/i.test(path))).toEqual([])
+  expect(paths.filter((path) => path.includes('/clips/') && statSync(path).size > 1_000_000)).toEqual([])
+})
 
 interface Job {
   name?: string

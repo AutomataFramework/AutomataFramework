@@ -1,3 +1,4 @@
+import { modernCards, bloomChain } from '../cards/modern.ts'
 import { lightRows } from '../../shaders/modern/frame/layout.ts'
 import { storage, uintBitsToFloat, vec4 } from 'three/tsl'
 import type { TextureNode } from 'three/webgpu'
@@ -6,13 +7,7 @@ import type { RenderOwner } from '@automataframework/core/render'
 import { modernBlur, modernOcclusion } from '../../shaders/modern/occlusion/horizons.ts'
 import { modernCopy, modernPresent, modernTemporal } from '../../shaders/modern/screen/resolve.ts'
 import { modernWater } from '../../shaders/modern/water/surface.ts'
-import {
-  bloomDown,
-  modernBloomDown,
-  modernBloomUp,
-  modernComposite,
-  modernExposure,
-} from '../../shaders/modern/meter/bloom.ts'
+import { modernBloomDown, modernBloomUp, modernComposite, modernExposure } from '../../shaders/modern/meter/bloom.ts'
 import { countLight, resolveLight } from '../../shaders/modern/compute/histogram.ts'
 import type { RenderNode } from '../types.ts'
 import { lightingNodes, type View } from './lighting/lighting.ts'
@@ -202,30 +197,8 @@ function finishFrame({ owner, nodes, settings, view, add }: Steps, image: string
   if (measured) targets.add('meter', { format: 'rgba16float', size: { width: 1, height: 1 } })
   if (exposure === 'reduction')
     nodes.push(screenNode({ name: 'exposure', source: modernExposure, output: 'meter', inputs: { image } }))
-  let glow = image
   const start = nodes.length
-  for (let level = 1; level <= bloom; level++) {
-    const name = 'bloom-down-' + level
-    add(
-      {
-        name,
-        output: name,
-        source: level === 1 && settings.bloomKeys ? bloomDown(settings.bloomKeys) : modernBloomDown,
-        inputs: { image: glow },
-        choice: { features: level === 1 ? ['PREFILTER'] : [] },
-      },
-      2 ** -level,
-    )
-    glow = name
-  }
-  for (let level = bloom; level >= 1; level--) {
-    const name = 'bloom-up-' + level
-    add(
-      { name, output: name, source: modernBloomUp, inputs: { image: glow, detail: 'bloom-down-' + level } },
-      2 ** -level,
-    )
-    glow = name
-  }
+  const glow = bloomChain(settings, image, add)
   if (count) nodes[nodes.length - 1] = histogram(owner, nodes[start]!, nodes.at(-1)!, image)
   const display = {
     format: 'rgba8unorm' as const,
@@ -239,9 +212,11 @@ function finishFrame({ owner, nodes, settings, view, add }: Steps, image: string
   const output = view.edges ? 'graded' : 'screen'
   function presentFrame(node: RenderNode) {
     nodes.push(node)
-    if (!view.edges) return
-    targets.add(output, display)
-    nodes.push(screenNode({ ...finishScreen(output, film, true, settings.outlineSeams), output: 'screen' }))
+    if (view.edges) {
+      targets.add(output, display)
+      nodes.push(screenNode({ ...finishScreen(output, film, true, settings.outlineSeams), output: 'screen' }))
+    }
+    if (view.late) nodes.push(modernCards(nodes.at(-1)!.name, view.late, settings, film, measured, !!view.deband))
   }
   const present = {
     name: 'present',

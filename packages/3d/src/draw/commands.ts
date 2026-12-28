@@ -104,6 +104,8 @@ export function queue(renderer: Renderer, shape: Shape, placement: Placement) {
   saved.bark = placement.bark ?? false
   if (placement.owner !== undefined) saved.owner = placement.owner
   else delete saved.owner
+  saved.sortingLayer = placement.sortingLayer
+  saved.order = placement.order
   if (placement.shading) saved.shading = placement.shading
   else delete saved.shading
   if (placement.material) saved.material = placement.material

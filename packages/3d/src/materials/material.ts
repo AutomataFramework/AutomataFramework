@@ -43,6 +43,7 @@ const stencil = stencilTest.extend({
 })
 const schema = z.strictObject({
   stencil: stencil.optional(),
+  afterFinish: field(z.boolean().optional(), { label: 'Blend after outlines' }),
   shading,
   ...envelope('material3D', 1, id),
   ...colourFields,

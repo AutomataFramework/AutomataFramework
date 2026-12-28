@@ -1,3 +1,4 @@
+import { orderedCards } from '../../render-graph/order/pass.ts'
 import { compareSprites, spriteBatch } from '../../sprites/batch.ts'
 import { vintageSceneOffset } from '../../shaders/vintage/scene/layout.ts'
 import { atmosphereOffset } from '../../shaders/vintage/light/layout.ts'
@@ -92,6 +93,14 @@ export function passes3D(surfaces: Surface[], settings: VintageSettings) {
     }
     for (const batch of frame.solid.draws) draw(figure(batch, frame, width, height))
     return {
+      late(send: typeof draw) {
+        if (!frame.late) return
+        for (const batch of orderedCards(frame.late, shot.position3D)) {
+          const command = figure(batch, frame, width, height, batch.opacity, true)
+          applyAir(command)
+          send(command)
+        }
+      },
       drawFaded(objects: FadedFrame) {
         for (const object of objects)
           for (const batch of object.draws)

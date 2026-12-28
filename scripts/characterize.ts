@@ -17,6 +17,7 @@ const changedProgram = (line: string) => {
       'retro finish',
       'automata look',
       'vintage screen',
+      'modern late cards',
       'modern ambient occlusion',
       'modern blur',
     ].includes(name) ||

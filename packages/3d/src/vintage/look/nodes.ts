@@ -1,3 +1,4 @@
+import { lateCards, lateState } from '../../render-graph/late.ts'
 import { finishScreen } from '../../render-graph/finish.ts'
 import { modernOcclusion } from '../../shaders/modern/occlusion/horizons.ts'
 import { filmLength, filmOffset } from '../../shaders/modern/frame/layout.ts'
@@ -55,7 +56,9 @@ export function vintageNodes(
   const opaque = meshPool(solid)
   const transparent = meshPool(clear)
   const shadows = meshPool(casters)
-  const pools = [opaque, transparent, shadows]
+  const late = new Scene()
+  const cards = meshPool(late)
+  const pools = [opaque, transparent, shadows, cards]
   const size = { width: resolution, height: resolution }
   targets.add('shadow', { format: 'depth24plus', size })
   targets.add('colour', { format: 'rgba8unorm', filter: 'linear' })
@@ -149,7 +152,7 @@ export function vintageNodes(
       const view = lights.slice(vintageLightRows.sunProjection.x, vintageLightRows.sunDirectionStrength.x)
       for (const index of [2, 6, 10, 14]) view[index] = (view[index]! + view[index + 1]!) * 0.5
       const projection = clipTransform(view, renderer.coordinateSystem)
-      function submit(command: Command3D) {
+      function submit(command: Command3D, after = false) {
         const { geometry, source, inputs, id, castsShadow, features: surfaceFeatures = [] } = cache.bind(command)
         if (
           camera.projection.type === 'orthographic' &&
@@ -157,6 +160,7 @@ export function vintageNodes(
           !surfaceFeatures.includes('ORTHOGRAPHIC')
         )
           surfaceFeatures.push('ORTHOGRAPHIC')
+        if (after && source.features.includes('LATE')) surfaceFeatures.push('LATE')
         const draw = command.data.slice()
         draw.set(clipTransform(draw, renderer.coordinateSystem))
         const bindings: Record<string, import('@automataframework/core/render').InputValue> = {
@@ -170,19 +174,22 @@ export function vintageNodes(
         const program = owner.programs.program(
           source,
           { features: surfaceFeatures },
-          surfaceFeatures.includes('SORTED')
-            ? splatBlend
-            : { ...(command.blend && { blend: 'over' }), ...(stencil && { stencil }) },
+          after
+            ? lateState
+            : surfaceFeatures.includes('SORTED')
+              ? splatBlend
+              : { ...(command.blend && { blend: 'over' }), ...(stencil && { stencil }) },
         )
         const valuesForDraw = Object.fromEntries(program.inputs.map(({ name }) => [name, bindings[name]!]))
         const shadowOnly = command.batch?.geometry.shadowOnly
         if (!shadowOnly) {
-          const mesh = (command.blend ? transparent : opaque).add(geometry, program.material)
+          const mesh = (after ? cards : command.blend ? transparent : opaque).add(geometry, program.material)
           stencilMesh(mesh, stencil)
-          setOwner(mesh, id)
+          if (!after) setOwner(mesh, id)
           setInputs(mesh, valuesForDraw)
         }
         if (
+          !after &&
           settings.shadows !== false &&
           castsShadow !== false &&
           !command.blend &&
@@ -215,6 +222,7 @@ export function vintageNodes(
         submit(rain3D(draws.projection, camera.position3D, settings.lessMotion ? 0 : time))
       pass.drawFaded(draws.faded)
       pass.finish(submit)
+      pass.late((command) => submit(command, true))
       for (const pool of pools) pool.finish()
       const stage = camera.projection.type === 'orthographic'
       const offset = gridOffset3D(draws.projection, width, height)
@@ -259,6 +267,7 @@ export function vintageNodes(
       },
     },
     ...finish,
+    lateCards(finish.at(-1)?.name ?? 'forward', picture, late),
     screenNode({
       name: 'screen',
       source: passes?.bloomKeys ? retroScreen(passes.bloomKeys) : vintageScreen,

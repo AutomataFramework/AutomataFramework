@@ -22,6 +22,7 @@ import { modernNodes } from '../../../src/render-graph/modern/nodes.ts'
 import type { NodeContext } from '../../../src/render-graph/types.ts'
 import { filmInput } from '../../../src/shaders/modern/frame/frame.ts'
 import { modernScene } from '../../../src/shaders/modern/forward/scene.ts'
+import { cardComposite } from '../../../src/shaders/modern/screen/cards.ts'
 import { modernCopy, modernTemporal } from '../../../src/shaders/modern/screen/resolve.ts'
 
 // Build deferred TSL functions offline. The renderer has no device or shared bind groups.
@@ -179,4 +180,24 @@ test('forward specular occlusion rejects previous AO on frame zero', () => {
     input: (name) => inputs.get(name)!,
   })
   expectGatedHistory(fragment(colour), 'previousAO')
+})
+
+test('late colour samples only the card layer and the requested HDR inputs, never the finished screen or history', () => {
+  for (const features of [[], ['HDR'], ['HDR', 'METER'], ['HDR', 'BLOOM'], ['HDR', 'METER', 'BLOOM', 'DEBAND']]) {
+    const { colour } = cardComposite.build({
+      globals: () => {
+        throw Error('Unexpected global')
+      },
+      choice: { features, parameters: {} },
+      input: (name) => (name === 'film' ? shaderInput(filmInput, {}).node : read(name)),
+    })
+    const samples = new Set(fragment(colour).flatMap((node) => (node instanceof TextureNode ? [node.value.name] : [])))
+    expect(samples).toEqual(
+      new Set([
+        'image',
+        ...(features.includes('BLOOM') ? ['glow'] : []),
+        ...(features.includes('METER') ? ['meter'] : []),
+      ]),
+    )
+  }
 })

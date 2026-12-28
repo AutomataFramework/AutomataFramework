@@ -109,7 +109,7 @@ export function figureResult(
 }
 export const modernMesh: ShaderSource = {
   name: 'modern mesh',
-  features: ['ORTHOGRAPHIC', 'DEBAND', 'DEPTH_ONLY', 'HDR', 'CONTACT', 'UNLIT', 'INSTANCES'],
+  features: ['ORTHOGRAPHIC', 'DEBAND', 'DEPTH_ONLY', 'HDR', 'CONTACT', 'UNLIT', 'INSTANCES', 'LATE'],
   parameters: lightLimit,
   inputs: [...figureBindings, ...pictures('picture')],
   build(context) {
@@ -119,8 +119,11 @@ export const modernMesh: ShaderSource = {
     const axis = varying(normals.mul(attribute<'vec3'>('normal', 'vec3')))
     const uv = varying(attribute<'vec2'>('coordinates', 'vec2'))
     const pigment = varying(box ? box.tint : attribute<'vec3'>('tint', 'vec3').mul(figureTint(data.draw)))
-    const base = imageAt(context.input, 'picture').sample(uv).rgb.mul(pigment)
+    const texel = imageAt(context.input, 'picture').sample(uv)
+    const base = texel.rgb.mul(pigment)
     const result = figureResult(context, vertex, axis, base, false)
+    if (context.choice.features.includes('LATE'))
+      return { position, colour: vec4(result.colour.rgb, result.colour.a.mul(texel.a)) }
     if (box) return { position, ...result, outputs: { ...result.outputs, ...box.outputs } }
     return { position, ...result }
   },

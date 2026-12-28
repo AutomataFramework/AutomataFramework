@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### M4A.0o - Cards after the finish
+
+- Set `afterFinish: true` on a material to blend hair or lashes over silhouette ink. The cards test scene depth, leave picking and depth unchanged, and cast no shadows. Set `sortingLayer` and `order` on a placement or sprite to keep each owner's cards together as the camera turns.
+- Use `draws: 'late'` for the card pass in a custom graph. The built-in looks report `no late draw` when the list is empty.
+
+<!-- Public API: d9987c2a475169df1ffd2c04ccca9f181b2efca1359f3dc53a379642637e29d6 -->
+
 ### M4A.0n - Outlines and bloom keys
 
 - Turn on `edges` to draw one render line on the near side of silhouettes in Plain, Automata, Vintage and Modern. Automata keeps edges on by default. Add `outlineSeams: false` when constructing a complete `PassSettings` object. Set it to true for lighter lines at creases and figure region boundaries.

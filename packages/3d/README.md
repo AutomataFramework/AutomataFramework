@@ -41,6 +41,17 @@ Use `free` for a poster with a fixed rotation, `y` for an upright figure or `cam
 
 A scene object's `sprite3D` component takes `picture` and the same options. The object supplies the position and rotation. List `sortingLayers` on the scene from back to front. For an animated entity, add the `sprite3D` trait and call `playClip2D` from core. See the [night library](examples/hd2d/src/room.ts).
 
+## Blend hair over an outline
+
+Set `"afterFinish": true` in the `hair` material file. Give each card the same owner as its figure.
+
+```ts
+drawSprite3D(renderer, 'fringe', { position3D, material: 'hair', owner: 42, order: 1 })
+drawSprite3D(renderer, 'wisp', { position3D, material: 'hair', owner: 42, order: 2 })
+```
+
+Soft alpha covers the ink, and a closer wall hides the cards. Cards leave depth and picking IDs intact and cast no shadow. Each sorting layer draws owners from far to near using the figure root. Within an owner, lower `order` values draw first. If there is no figure, the first card locates the owner. A card without an owner uses its own position.
+
 ## Check clothing layers
 
 ```ts

@@ -5,11 +5,12 @@ import { Timer, GPUTimer, NodeMaterial, QuadMesh, RenderPipeline, type ComputeNo
 import { texture } from 'three/tsl'
 import type { RenderOwner, RenderTexture, ShaderNode } from '@automataframework/core/render'
 import { missingInputs, orderedNodes } from '../order/order.ts'
+import { hasLate } from '../late.ts'
 import { displayPass } from './raw.ts'
 import { scenePass } from '../passes/scene.ts'
 import type { FrameView3D, NodeTrace, RenderGraph, RenderNode, ScenePass } from '../types.ts'
 
-type Step = (frame: FrameView3D) => void | false
+type Step = (frame: FrameView3D) => void | false | number
 type Build = {
   owner: RenderOwner
   pictures: Map<string, ShaderNode>
@@ -134,7 +135,10 @@ function measured(
       gpuMilliseconds: undefined,
       skipped: true,
     }
-    if (!steps || node.when?.(frame) === false) return trace
+    if (!steps || node.when?.(frame) === false) {
+      if (node.when === hasLate) trace.reason = 'no late draw'
+      return trace
+    }
     trace.skipped = false
     const info = renderer.info.render
     const { drawCalls, triangles } = info
@@ -142,7 +146,10 @@ function measured(
     timer?.begin()
     try {
       node.update?.(frame)
-      for (const run of steps) if (run(frame) !== false) trace.passes++
+      for (const run of steps) {
+        const count = run(frame)
+        if (count !== false) trace.passes += count ?? 1
+      }
     } finally {
       if (timer) {
         const sample = ++serial
@@ -209,6 +216,7 @@ export function buildGraph(
   }
   try {
     for (const node of omitted.keys()) if (!extra.includes(node)) build.release.push(() => node.destroy?.())
+    const lastScreen = sorted.findLastIndex((node) => node.when !== hasLate)
     const runs = sorted.map((node, index) => {
       const borrowed = extra.includes(node)
       if (!borrowed) build.release.push(() => node.destroy?.())
@@ -218,7 +226,7 @@ export function buildGraph(
       }
       if (!borrowed) build.release.push(() => node.shutdown?.())
       node.resize?.(owner, owner.targets.width, owner.targets.height)
-      return measured(owner, now, node, compile(build, node, index === sorted.length - 1))
+      return measured(owner, now, node, compile(build, node, index === lastScreen))
     })
     const display = sorted.findLastIndex((node) => node.writes.includes('screen'))
     let raw: ReturnType<typeof measured> | undefined

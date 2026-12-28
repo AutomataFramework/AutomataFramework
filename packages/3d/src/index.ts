@@ -22,6 +22,12 @@ export { listenFromShot } from './stage/frame/listener.ts'
 export { materialTextures, loadMaterialPictures, loadStockTextures } from './look/textures.ts'
 export { drawLandingMark } from './draw/landing.ts'
 export { drawPuff } from './draw/puff.ts'
+export {
+  setFigureOverlay,
+  paintFigureOverlay,
+  wearGarment,
+  type SurfaceOverlay,
+} from './figure-draw/deform/overlays.ts'
 export { addFigureDeformer } from './figure-draw/deform/deformers.ts'
 export type { FigureDeformer, DeformFrame, DeformPoint } from './figure-draw/deform/types.ts'
 export { applyFlexion } from './figure-draw/deform/flexion.ts'

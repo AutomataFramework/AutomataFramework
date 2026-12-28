@@ -151,6 +151,7 @@ const garment = z
     id: ownId,
     layer: field(layer.optional(), order),
     slot: field(id, { label: 'Slot' }),
+    wears: field(z.boolean().optional(), { label: 'Keep the layer beneath for tears' }),
     worn: field(z.boolean(), { label: 'Worn' }),
     thickness: setting(z.number().positive(), 'Thickness', 'metre'),
     cut: field(z.enum(['close', 'tailored']).optional(), { label: 'Cut' }),

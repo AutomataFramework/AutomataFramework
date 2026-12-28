@@ -1,3 +1,5 @@
+import { clamp, smoothStep } from '@automataframework/core'
+import { cutoutCard } from '../../../src/shaders/figure-surface/cards.ts'
 import { expect, test } from 'bun:test'
 import { programGeometry, shaderInput, type ShaderSource } from '@automataframework/core/render'
 import { Mesh, NodeMaterial, PerspectiveCamera, Scene, WebGPURenderer, type BufferGeometry } from 'three/webgpu'
@@ -13,6 +15,7 @@ import { modernSplat } from '../../../src/shaders/modern/figures/splat.ts'
 import { vintageMesh } from '../../../src/shaders/vintage/figures/figure.ts'
 import { vintageSplat } from '../../../src/shaders/vintage/figures/splat.ts'
 import { maskPoint } from '../../../src/shaders/shared/mask.ts'
+import { withSurface } from '../../../src/shaders/figure-surface/overlays.ts'
 import { withSteps } from '../../../src/shaders/shared/deform/point.ts'
 
 function offline(forceWebGL: boolean) {
@@ -31,6 +34,10 @@ function checkLayout(attributes: object[]) {
       }): { arrayStride: number; attributes: { format: string }[] }[]
     }
   }
+  for (const attribute of attributes) {
+    const { array, itemSize } = attribute as { array: ArrayLike<number>; itemSize: number }
+    expect(array instanceof Uint8Array && itemSize === 1).toBe(false)
+  }
   const buffers = attributeUtils.getVertexBufferLayout({ getAttributes: () => attributes })
   expect(buffers.length).toBeLessThanOrEqual(8)
   for (const buffer of buffers) {
@@ -40,7 +47,7 @@ function checkLayout(attributes: object[]) {
 }
 
 const gpu = offline(false)
-function compile(renderer: WebGPURenderer, geometry: BufferGeometry, source: ShaderSource, features: string[]) {
+function shaders(renderer: WebGPURenderer, geometry: BufferGeometry, source: ShaderSource, features: string[]) {
   const parameters = { lights: 4 }
   const inputs = new Map(source.inputs.map((input) => [input.name, shaderInput(input, parameters).node]))
   const result = source.build({
@@ -72,7 +79,11 @@ function compile(renderer: WebGPURenderer, geometry: BufferGeometry, source: Sha
   builder.build()
   checkLayout(builder.attributes.map(({ name }) => geometry.getAttribute(name)))
   expect(builder.fragmentShader).toContain('main')
-  return builder.vertexShader
+  if (source.name.endsWith(' cutout card')) expect(builder.fragmentShader).toContain('discard')
+  return { vertex: builder.vertexShader, fragment: builder.fragmentShader }
+}
+function compile(...args: Parameters<typeof shaders>) {
+  return shaders(...args).vertex
 }
 
 function masked(splat: boolean, regions = true): Geometry {
@@ -137,5 +148,70 @@ for (const gl of [false, true])
           }
         }
       }
+    }
+  })
+
+for (const gl of [false, true])
+  test((gl ? 'GLSL' : 'WGSL') + ' builds four overlays and tears with skin, masks, cloth and deformation', () => {
+    const renderer = gl ? offline(true) : gpu
+    for (const splat of [false, true]) {
+      const geometry = geometryFor(masked(splat), splat, true)
+      checkLayout(Object.values(geometry.attributes))
+      const rows = programGeometry('skinnedSplat')
+      for (const name of Object.keys(rows.attributes))
+        if (name !== 'position' && name !== 'order') rows.deleteAttribute(name)
+      for (const source of splat ? [plainSplat, vintageSplat, modernSplat] : [plainMesh, vintageMesh, modernMesh]) {
+        const features = source.features.includes('SKINNED') ? ['SKINNED', 'CLOTH'] : []
+        const disabled = withSurface(source, { splat, atlas: true, paint: [], wear: [], covered: false })
+        expect(disabled).toBe(source)
+        expect(shaders(renderer, geometry, disabled, features)).toEqual(shaders(renderer, geometry, source, features))
+        const active = withSurface(source, { splat, atlas: true, paint: [0, 1, 2, 3], wear: [2], covered: false })
+        const variant = withSteps(maskPoint(active, splat ? 'clip' : 'discard'), [bend], bend.id)
+        const result = shaders(renderer, geometry, variant, features)
+        expect(result.fragment).toContain('discard')
+        expect(result.vertex).toContain('visiblePoint')
+        if (source === vintageMesh || source === vintageSplat)
+          expect(shaders(renderer, geometry, variant, [...features, 'ORTHOGRAPHIC']).fragment).toContain('discard')
+        if (source.features.includes('DEPTH_ONLY'))
+          expect(shaders(renderer, geometry, variant, ['DEPTH_ONLY']).fragment).toContain('discard')
+        if (!splat) continue
+        for (const order of [['ROWS'], ['ROWS', 'SORTED']]) {
+          const bent = withSteps(active, [bend], bend.id)
+          const indexed = shaders(renderer, rows, bent, [...features, ...order])
+          expect(indexed.fragment).toContain('discard')
+        }
+        const external = withSurface(source, { splat, atlas: false, paint: [0, 2], wear: [], covered: false })
+        expect(external.inputs.filter(({ name }) => name.startsWith('overlay')).map(({ name }) => name)).toEqual([
+          'overlayRows',
+        ])
+        shaders(renderer, geometry, external, features)
+      }
+    }
+  })
+
+for (const gl of [false, true])
+  test((gl ? 'GLSL' : 'WGSL') + ' fades late figure cards in the vertex stage and cuts solid hair in shadows', () => {
+    const renderer = gl ? offline(true) : gpu
+    const geometry = geometryFor(masked(false), false, true)
+    for (const source of [vintageMesh, modernMesh]) {
+      const solid = cutoutCard(source)
+      for (const features of [[], ['DEPTH_ONLY']]) compile(renderer, geometry, solid, features)
+      for (const projection of [[], ['ORTHOGRAPHIC']])
+        for (const lighting of [[], ['UNLIT']])
+          for (const extra of source === modernMesh ? [[], ['HDR'], ['DEBAND']] : [[]]) {
+            const features = ['LATE', ...projection, ...lighting, ...extra]
+            const base = compile(renderer, geometry, source, features)
+            const card = compile(renderer, geometry, source, [...features, 'CARD'])
+            expect(card).not.toBe(base)
+            const fade = card.match(/smoothstep\(\s*(0\.08\d*),\s*(0\.3\d*),\s*abs\(\s*dot\(/)
+            expect(fade).toBeTruthy()
+            const low = Number(fade![1]),
+              high = Number(fade![2])
+            const alpha = (cosine: number) => smoothStep(clamp((Math.abs(cosine) - low) / (high - low)))
+            expect(alpha(0.1)).toBeLessThan(0.05)
+            expect(alpha(-0.09)).toBeLessThan(0.05)
+            expect(alpha(1)).toBe(1)
+            expect(alpha(-1)).toBe(1)
+          }
     }
   })

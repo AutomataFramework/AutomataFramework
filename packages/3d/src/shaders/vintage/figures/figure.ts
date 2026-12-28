@@ -1,12 +1,14 @@
+import { layerOverlays } from '../../figure-surface/overlays.ts'
+import { glancingFade } from '../../figure-surface/cards.ts'
 import { restNormal } from '../../splat/splat.ts'
 import { movePoint } from '../../shared/deform/point.ts'
-import { parallelEye } from '../../shared/view-position.ts'
+import { parallelEye, parallelBack } from '../../shared/view-position.ts'
 import { atmosphereSlots } from '../light/slots.ts'
 import { figureSlots, probeLobes, type ProbeAxis } from './slots.ts'
 import { clipTransform, figureModel, figureNormals, figureTint, figureOpacity } from '../../shared/slots.ts'
 import { instance } from '../../shared/instances.ts'
 import { panelOffset } from '../../shared/cloth.ts'
-import { Discard, Fn, attribute, dot, mat3, mix, screenCoordinate, varying, vec3, vec4 } from 'three/tsl'
+import { Discard, float, Fn, attribute, dot, mat3, mix, screenCoordinate, varying, vec3, vec4 } from 'three/tsl'
 import type { TextureNode, UniformArrayNode } from 'three/webgpu'
 import type { ShaderContext, ShaderInput, ShaderSource } from '@automataframework/core/render'
 import { bayerThreshold } from '@automataframework/core/render'
@@ -54,6 +56,7 @@ export function figureVertex(
   return {
     data,
     box,
+    vertexPoint: world.xyz,
     world: varying(world.xyz),
     position: transform.mul(world),
     normals,
@@ -91,6 +94,7 @@ export function figureColour(
   unlit: boolean,
   finish?: ReturnType<typeof import('../../shared/sprite.ts').spriteFinish>,
   orthographic = false,
+  rough?: Scalar,
 ) {
   const { draw } = data
   const figure = figureSlots(draw)
@@ -100,19 +104,35 @@ export function figureColour(
   if (unlit) return vec4(vintageGrade(pigment, world, eye, air.fog, air.lowSun), figureOpacity(draw))
   const normal = unitDirection(axis).toVar()
   const light = illuminate(data, world, normal, figureAmbient(draw, normal), figure.sunWeight).add(figure.glow)
+  const reflected = rough
+    ? light
+        .mul(normal.dot(eye.sub(world).normalize()).abs().oneMinus().pow(3))
+        .mul(float(0.52).sub(rough))
+        .mul(0.25)
+    : undefined
   const lit = (finish ? light.mul(finish.pigment).add(finish.emission) : light.mul(pigment)).toVar()
+  if (reflected) lit.addAssign(reflected)
   const colour = bark ? figure.bark.greaterThan(0).select(barkGrain(lit, world), lit) : lit
   return vec4(vintageGrade(colour, world, eye, air.fog, air.lowSun), figureOpacity(draw))
 }
 export const vintageMesh: ShaderSource = {
   name: 'vintage mesh',
-  features: ['ORTHOGRAPHIC', 'DEPTH_ONLY', 'UNLIT', 'INSTANCES', 'LATE'],
+  features: ['ORTHOGRAPHIC', 'DEPTH_ONLY', 'UNLIT', 'INSTANCES', 'LATE', 'CARD'],
   parameters: [],
   inputs: [...figureInputs, { name: 'picture', type: 'texture' }],
   build(context) {
-    const { position, data, world, normals, movedNormal, box } = figureVertex(context, false)
+    const { position, data, world, vertexPoint, normals, movedNormal, box } = figureVertex(context, false)
     if (context.choice.features.includes('DEPTH_ONLY')) return { position, colour: vec4(0) }
-    const axis = varying(movedNormal ?? normals.mul(attribute<'vec3'>('normal', 'vec3')))
+    const normal = movedNormal ?? normals.mul(attribute<'vec3'>('normal', 'vec3'))
+    const axis = varying(normal)
+    const fade = context.choice.features.includes('CARD')
+      ? glancingFade(
+          normal,
+          context.choice.features.includes('ORTHOGRAPHIC')
+            ? parallelBack(clipTransform(data.draw))
+            : atmosphereSlots(data.draw).eye.sub(vertexPoint),
+        )
+      : undefined
     const uv = varying(attribute<'vec2'>('coordinates', 'vec2'))
     const pigment = varying(box ? box.tint : attribute<'vec3'>('tint', 'vec3').mul(figureTint(data.draw)))
     return {
@@ -122,16 +142,19 @@ export const vintageMesh: ShaderSource = {
         const texel = (context.input('picture') as TextureNode).sample(uv).toVar()
         const late = context.choice.features.includes('LATE')
         if (!late) Discard(figureSlots(data.draw).cutout.greaterThan(0).and(texel.a.lessThan(0.5)))
+        const surface = layerOverlays(context, pigment.mul(texel.rgb))
         const colour = figureColour(
           data,
           world,
           axis,
-          pigment.mul(texel.rgb),
+          surface.base,
           true,
           context.choice.features.includes('UNLIT'),
           undefined,
           context.choice.features.includes('ORTHOGRAPHIC'),
+          surface.rough,
         )
+        if (fade) return vec4(colour.rgb, colour.a.mul(texel.a).mul(fade))
         return late ? vec4(colour.rgb, colour.a.mul(texel.a)) : colour
       })(),
     }

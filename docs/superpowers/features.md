@@ -500,6 +500,11 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Use regional footprints for baked splats while keeping live splats unchanged in Modern. | `packages/3d/tests/modern/splat-regions.test.ts` | "RST-105 only baked splats use the regional footprint in Modern" |
 | Open `/seams/` first for a live figure change. | `tests/scripts/preview-route.test.ts` | "maps Step 23 packages and the active previews" |
 | On `/seams/`, wrap Vintage to recolour Paper Wings by region. Morph the live figure, hide and show both layers with Trim, then swap spots for bands. | `packages/examples-3d/seams/tests/seams.spec.ts` | "RST-121 Morph changes the wings on ${backend} at ${width}x${height}" |
+| On `/seams/?surface=mesh` or `?surface=splat`, use Tint to add four inks, Morph to reverse them, Swap to paint a rectangle and Trim to expose the green lining. | `packages/examples-3d/seams/tests/seams.spec.ts` | paper overlays and lining on |
+| On `/seams/?surface=dust`, tap Tint to colour just the left half of a cloud with no atlas. | `packages/examples-3d/seams/tests/seams.spec.ts` | external dust without _ATLAS_UV tints only the selected region on |
+| On `/seams/?surface=mesh&lamp`, paint the paper under a warm point light. | `packages/examples-3d/seams/tests/seams.spec.ts` | a warm point light reaches the painted mesh in |
+| Keep surrounding texels intact when painting part of a figure overlay. | `packages/3d/tests/features/figure-draw/overlays.test.ts` | painting an interior patch uploads only that rectangle and preserves every surrounding channel |
+| Preserve the intact leak report and replay the garment bake on both runtimes. | `packages/characters/tests/wear.test.ts` | covered garment samples replay across Node and Bun with wears |
 | On `/seams/`, tint Sun and Moon and track the visible layers in Plain, Automata and Modern. | `packages/examples-3d/seams/tests/seams.spec.ts` | look + ' recolours Paper Wings and tracks layers on ' + backend |
 | Bundle a game with either look on its own. | `tests/looks/one-look.test.ts` | "RST-45 single-look games never bundle the other renderer" |
 | Replay Lantern Yard under each look and check every tick. | `tests/looks/look.test.ts` | "RST-46 Lantern Yard hashes every tick independently of the selected look" |
@@ -544,6 +549,8 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Compare 287 splats against the CPU raster in three box poses and check twelve independently posed cloth panels on both backends. | `packages/3d/tests/journeys/figure.spec.ts` | 'A-22a robot and twelve clothed figures on ' + backend |
 | Draw the same animated figure as triangles or splats on both backends | `packages/3d/tests/journeys/figure.spec.ts` | 'FIG-23 to FIG-27 software ' + backend |
 | Change looks on the next frame while keeping camera and game state | `packages/3d/tests/journeys/frame-pipeline.spec.ts` | 'RST-14 and RST-85 switch looks and read frame targets on ' + backend |
+| Check that each late mesh has a hair and lash card shader on both backends | `packages/3d/tests/features/look/lamp-contract.test.ts` | "M4A.1m adds a card variant for every late mesh and leaves earlier programs intact" |
+| [Turn two heads with solid locks, soft wisps and fitted lashes](../../packages/3d/README.md#blend-hair-over-an-outline) | `packages/3d/tests/features/figure-draw/hair-cards.spec.ts` | "orbits two layered heads and preserves the solid silhouette under wisps" |
 | Blend a soft hair card over silhouette ink and hide it behind a wall | `packages/3d/tests/features/render-graph/late-cards.spec.ts` | "blends a soft card over ink without outlining it or drawing through a wall" |
 | Keep the layers of each head in order as two owners exchange places | `packages/3d/tests/features/render-graph/late-cards.test.ts` | "two heads swap at each distance crossing and keep their own card order through a full turn" |
 | Outline the near side of a sphere and add creases and region seams | `packages/3d/tests/features/shaders/outline.spec.ts` | "draws one line on the sphere, three cube creases and a flat region seam under every look" |
@@ -951,6 +958,8 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Check skin coverage at rest, during actions and in deep folds. | `packages/characters/tests/cover.test.ts` | 'RST-142 ' + id + ' keeps skin under its cloth at rest, in four actions and at 120 degree folds' |
 | Check that collar points rest on the coat. | `packages/characters/tests/collar.test.ts` | 'RST-145 ' + id + ' collar points rest on the coat in every pose' |
 | Keep the strap outside the coat and collar in every pose. | `packages/characters/tests/collar.test.ts` | 'RST-145 ' + id + ' baldric stays outside the coat and collar in every pose' |
+| [Build hair and lashes in a stable order](../../packages/characters/README.md#hair) | `packages/characters/tests/hair.test.ts` | 'Node and Bun replay the same hair and four lid strips in the same order' |
+| Keep skin colour out of distant wisps and lashes | `packages/characters/tests/hair.test.ts` | "authored wisps and lashes stay dark and feathered down to the last mip" |
 | [Cover the scalp and layer sculpted hair](../../packages/characters/README.md#hair) | `packages/characters/tests/hair.test.ts` | 'RST-143 ' + id + ' hair leaves no bare scalp from any side' |
 | Dye skin while preserving eyes, lashes, brows, lips and highlights. | `packages/characters/tests/outfit.test.ts` | "a custom skin preserves facial paint and shading alongside the painted fabrics" |
 | [Author and bake two skinned characters](../../packages/characters/README.md#author-a-figure) with face detail and no chest skin under the shirt | `packages/characters/tests/author.test.ts` | 'RST-37 and RST-44 ' + id + ' compiles deterministically and follows ten poses' |

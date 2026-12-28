@@ -228,6 +228,9 @@
   white-space: nowrap;
 }
 .automata-shell button.pad.button span.word {
+  font-size: 0.7em;
+}
+.automata-shell button.pad.button:not(.main) span.word {
   font-size: min(0.7em, calc(16px * var(--ts, 1)));
 }
 .automata-shell button.pad.button span.compact {

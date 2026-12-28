@@ -7,7 +7,21 @@
 - The fixed seed selects 45 stills covering all 393 pairs of settings. The capture tests also prepare 12 motion strips for comparing Plain, Vintage and Modern across four quality levels.
 - The [look guide](skills/choose-a-look/SKILL.md) explains how to read adjustments and skipped passes. The [frame index](docs/superpowers/audits/m4a-0-frames/README.md) lists provisional pictures awaiting review.
 
-<!-- Public API: 16a79d9040c01371888852def5dc707aad6ca1b0d74d434f457880cb29ff947b -->
+<!-- Public API: e20d02f5f4eb1eb38a2a8d986fe3b22052fc7da24cee087f3dbbdce1cee6c68f -->
+
+### M4A.1aa - Surface overlays and garment tears
+
+- Use `setFigureOverlay` to stack up to four atlas pictures on a figure. Use `paintFigureOverlay` to update a rectangle in overlay texels. Clouds without atlas coordinates use the region settings alone.
+- Mark a garment with `wears: true` to keep the splats directly underneath. Pass `wearGarment` a layer from 1 to 30 and a mask with one byte per texel. Clear it with `null` to restore the garment.
+
+<!-- Public API: e20d02f5f4eb1eb38a2a8d986fe3b22052fc7da24cee087f3dbbdce1cee6c68f -->
+
+### M4A.1m - Hair and lash cards
+
+- Mesh figures keep their scalp and main locks solid. Wisps and lashes blend over the outline and fade when viewed edge-on. Set `FigureMesh.afterFinish` to use the same pass for custom cards. Their `layer` sets the order within each owner.
+- `buildAtlas` returns `cards.wisp` and `cards.lash` as separate PNGs with shared `cards.uv` coordinates. Their mipmaps keep skin and solid hair colours out of the soft edges.
+
+<!-- Public API: 7ac8ac5908dd3a4cc79236aa52671ecb6ab4573ff42d1311e19d86fbd7e35570 -->
 
 ### RL-5 - Light stage cards under Vintage and Modern
 

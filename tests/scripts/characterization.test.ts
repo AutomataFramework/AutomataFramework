@@ -2,7 +2,8 @@ import { expect, test } from 'bun:test'
 import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import { pack } from '../../packages/3d/src/bake-write/write.ts'
 import { bake } from '../../scripts/characterization/bakes.ts'
-import { compare, compareFrame } from '../../scripts/characterization/compare.ts'
+import { compare, compareCardFrame, compareFrame } from '../../scripts/characterization/compare.ts'
+import { lateCardGames, lateCardPasses } from '../../scripts/characterization/driver.ts'
 import { plainData } from '../../scripts/characterization/plain-data.ts'
 import { alone } from '../../scripts/select-browser-tests.ts'
 
@@ -300,5 +301,31 @@ test('the ten shared-material pictures use direct comparisons on every host', ()
     expect('presented' in record, name).toBe(!('frame' in record))
     const frame = record.frame ?? record
     expect(() => compareFrame(name, frame, { ...frame, presented: replaces })).toThrow(name + '.presented')
+  }
+})
+
+test('M4A.1m compares only the authored mesh frames directly and names the pictures they replace', () => {
+  const previous = snapshot('frames-m4a-0')
+  const { chromium, frames } = snapshot('frames-m4a-1')
+  expect(chromium).toBe(previous.chromium)
+  const legacy = snapshot('frames-a-24d').frames
+  expect(
+    Object.keys(frames)
+      .filter((name) => !name.includes('/'))
+      .toSorted(),
+  ).toEqual([...lateCardGames].toSorted())
+  expect(Object.keys(frames).toSorted()).toEqual([...lateCardPasses.keys()].toSorted())
+  for (const [name, passes] of lateCardPasses) {
+    const original = previous.frames[name] ?? legacy[name]
+    const prior = (original.frame ?? original).presented
+    const entry = frames[name]
+    const { status, unit, replaces, ...frame } = entry
+    expect({ status, unit, replaces }).toEqual({ status: 'provisional', unit: 'M4A.1m', replaces: prior })
+    expect(frame.nodes.filter((row: { node: string }) => row.node === 'late-cards')).toEqual([
+      { node: 'late-cards', passes, skipped: false },
+    ])
+    compareCardFrame(name, prior, entry, frame)
+    expect(() => compareCardFrame(name, prior, { ...entry, replaces: first }, frame)).toThrow(name + '.replaces')
+    expect(() => compareCardFrame(name, prior, entry, { ...frame, presented: first })).toThrow(name + '.presented')
   }
 })

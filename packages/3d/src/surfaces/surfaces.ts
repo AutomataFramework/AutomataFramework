@@ -1,7 +1,7 @@
 import { figureOffset } from '../shaders/shared/layout.ts'
 import { compose, multiply } from '../geometry/matrix.ts'
 import { clamp, normalize3D } from '@automataframework/core'
-import { z as schema } from 'zod'
+import { channels3D } from '../geometry/colour.ts'
 import type { Shading, Vector3D } from '@automataframework/core'
 import type { Quaternion, Matrix4 } from '../geometry/matrix.ts'
 import type { Geometry, Batch, Program3D } from '../geometry/batches.ts'
@@ -38,12 +38,6 @@ export type Surface = {
   prepare(vertices: Float32Array<ArrayBuffer>): Geometry
   draw(batch: Batch, placement: Placement, projection: Matrix4, light: DrawLight, order: number): void
 }
-const colour = schema.string().regex(/^#[0-9a-f]{6}$/i, 'Use a colour like #ffa040.')
-export function channels3D(color: string) {
-  const value = Number.parseInt(colour.parse(color).slice(1), 16)
-  return [((value >> 16) & 255) / 255, ((value >> 8) & 255) / 255, (value & 255) / 255, 1]
-}
-
 export const place3D: Surface['draw'] = function (
   { uniforms },
   { position3D, rotation3D, scale3D, color = '#ffffff', owner },

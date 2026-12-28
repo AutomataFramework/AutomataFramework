@@ -1,3 +1,4 @@
+import { cardLayer } from '../../figure-draw/parts/cards.ts'
 import { liveBuffers } from '../../figure-draw/parts/buffers.ts'
 import { drawnCloth, figureShaders } from '../../figure-draw/deform/bind.ts'
 import { splatTransition } from '../../figure-draw/splats/split.ts'
@@ -51,9 +52,9 @@ export function clearState({ features, stencil }: Surface) {
 }
 export function surfaceCache(owner: RenderOwner, physical: boolean) {
   const live = liveBuffers()
-  const shader = figureShaders(owner.programs ?? owner)
   const sprites = spritePool(owner)
   const lifetime = keeper3D(() => {})
+  const shader = figureShaders(owner.programs ?? owner, owner, lifetime)
   const pictures = new Map<object, GpuTexture>()
   const nearestMips = new Map<object, GpuTexture>()
   const points = new Map<object, GpuTexture>()
@@ -160,6 +161,7 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
     const cloth = batch ? drawnCloth(batch, command.cloth) : command.cloth
     const features: string[] = []
     if (batch?.shading === 'unlit') features.push('UNLIT')
+    if (batch && cardLayer.get(batch.geometry)?.afterFinish) features.push('CARD')
     let mesh = meshes.get(vertices)
     const indexed = batch && buffers.bind(batch, features)
     if (indexed) mesh = indexed
@@ -242,7 +244,7 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
       source: cards
         ? spriteShader(owner, cards, source, inputs, picture)
         : batch
-          ? shader(source, batch, inputs, (dataRows) => records(dataRows, true))
+          ? shader(source, batch, inputs, (dataRows, refresh = true) => records(dataRows, refresh))
           : source,
       features,
       inputs,

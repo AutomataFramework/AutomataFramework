@@ -2,6 +2,7 @@ import { authorPair } from './author-pair.ts'
 import { files } from './files.ts'
 import { expected, projectBytes, suppliedBytes } from './figure-input.ts'
 import { fixtureRenderer } from '../../3d/tests/lib/renderer.ts'
+import { figureList } from '../../3d/src/figure-draw/frame.ts'
 import { drawing3D } from '../../3d/src/draw/draw.ts'
 import { drawFigure, isFigureBatch } from '../../3d/src/index.ts'
 import { compose } from '../../3d/src/scene.ts'
@@ -59,6 +60,17 @@ test('RST-88 a format 2 splat-only actor opens without fetching the source mesh'
       own,
     )
     assert.deepEqual(requests, ['keeper.json', 'keeper.splat.glb'])
+    const renderer = fixtureRenderer(own)
+    const frame = drawing3D(renderer, referenceBackend3D())
+    frame.begin()
+    const identity = compose({ x: 0, y: 0, z: 0 })
+    drawFigure(renderer, 'keeper', { matrices: Array.from({ length: 63 }, () => [...identity]).flat() })
+    const list = figureList(frame.list)(identity, () => {})
+    assert.equal(list.late, undefined)
+    assert.deepEqual(
+      list.solid.draws.map((batch) => batch.geometry.program?.pass),
+      ['splat'],
+    )
   } finally {
     own.destroy()
   }
@@ -70,7 +82,7 @@ test('RST-108 draw a default outfit, hide a layer and swap a belt', { timeout: 6
   const end = 20 + bytes.readUInt32LE(12)
   const json = JSON.parse(bytes.toString('utf8', 20, end))
   // The reference backend runs without browser image decoding.
-  delete json.materials[0].pbrMetallicRoughness.baseColorTexture
+  for (const material of json.materials) delete material.pbrMetallicRoughness.baseColorTexture
   const mesh = packGlb(json, bytes.subarray(end + 8))
   const own = createSimulationHost()
   const backend = referenceBackend3D()
@@ -95,16 +107,16 @@ test('RST-108 draw a default outfit, hide a layer and swap a belt', { timeout: 6
     const layers = (layerMask?: number) => {
       frame.begin()
       drawFigure(fixtureRenderer(own), 'keeper', pose, layerMask === undefined ? {} : { layerMask })
-      return frame
-        .list(identity, () => {})
-        .solid.draws.filter(isFigureBatch)
-        .map((draw) => draw.layer)
+      const list = figureList(frame.list)(identity, () => {})
+      const hair = (layerMask ?? 0xffffffff) >>> 31 === 1
+      assert.deepEqual(list.late?.map((group) => group.order) ?? [], hair ? [1, 2, 3, 4, 5] : [])
+      return list.solid.draws.filter(isFigureBatch).map((draw) => draw.layer)
     }
-    assert.deepEqual(layers(), [0, 1, 2, 3, 4, 5, 31])
-    assert.deepEqual(layers(0x8000001f), [0, 1, 2, 3, 4, 31])
-    assert.deepEqual(layers(0x8000005f), [0, 1, 2, 3, 4, 6, 31])
+    assert.deepEqual(layers(), [0, 1, 2, 3, 4, 5, 0])
+    assert.deepEqual(layers(0x8000001f), [0, 1, 2, 3, 4, 0])
+    assert.deepEqual(layers(0x8000005f), [0, 1, 2, 3, 4, 6, 0])
     // Taking off the jacket brings back the skin it hid.
-    assert.deepEqual(layers(0xc000002f), [0, 1, 2, 3, 5, 30, 31])
+    assert.deepEqual(layers(0xc000002f), [0, 1, 2, 3, 5, 30, 0])
     assert.deepEqual(layers(0), [])
   } finally {
     own.destroy()

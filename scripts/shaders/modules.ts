@@ -1,3 +1,4 @@
+import { withSurface } from '../../packages/3d/src/shaders/figure-surface/overlays.ts'
 import { surfaceWeather } from '../../packages/3d/src/look/weather/uniforms.ts'
 import { lightLength, pointLimit } from '../../packages/3d/src/shaders/modern/frame/layout.ts'
 import {
@@ -59,6 +60,7 @@ import { countLight, resolveLight } from '../../packages/3d/src/shaders/modern/c
 
 type Module = {
   source: ShaderSource
+  sample?: string[]
   targets: readonly TextureFormat[] | ((features: readonly string[]) => readonly TextureFormat[])
   variants?: (features: readonly string[]) => readonly Record<string, number>[]
   geometry(features: readonly string[]): GeometryKind
@@ -172,6 +174,7 @@ const choices = (features: readonly string[]) =>
   Array.from({ length: 2 ** features.length }, (_, mask) =>
     features.filter((_feature, bit) => (mask >> bit) & 1),
   ).filter((set) => {
+    if (set.includes('CARD') && !set.includes('LATE')) return false
     if (
       set.includes('RADIAL') &&
       (!set.includes('ORTHOGRAPHIC') || set.includes('DEPTH_ONLY') || set.includes('UNLIT'))
@@ -234,10 +237,22 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
     surfaceWeather(owner)()
     const { programs, gpu } = owner
     if (gpu.api !== api) throw Error(`The check asked for ${api} and got ${gpu.api}.`)
-    programs.add(Object.values(modules).map(({ source }) => source))
+    // Surface programs are composed per draw. Capture four painted layers and one tear in each look.
+    const builds = Object.values(modules)
+    for (const base of Object.values(modules)) {
+      const { source } = base
+      if (![plainMesh, plainSplat, vintageMesh, vintageSplat, modernMesh, modernSplat].includes(source)) continue
+      const splat = source.name.endsWith(' splat')
+      builds.push({
+        ...base,
+        source: withSurface(source, { splat, atlas: true, paint: [0, 1, 2, 3], wear: [2], covered: false }),
+        sample: source.features.includes('SKINNED') ? ['SKINNED'] : ['ORTHOGRAPHIC'],
+      })
+    }
+    programs.add(builds.map(({ source }) => source))
     const lines: string[] = []
-    for (const { source, targets, geometry, state, variants } of Object.values(modules))
-      for (const features of choices(source.features))
+    for (const { source, targets, geometry, state, variants, sample } of builds)
+      for (const features of sample ? [sample] : choices(source.features))
         for (const parameters of variants?.(features) ?? [{}]) {
           const entry = pipelineEntry(source, {
             choice: { features, parameters },

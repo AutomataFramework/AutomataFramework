@@ -574,7 +574,7 @@ test('RST-43 both coats hide inner splats in rear and three-quarter jumps', asyn
       contentType: 'model/gltf-binary',
     }),
   )
-  await start(page)
+  await start(page, '?surface=mesh')
   const result = await page.evaluate(
     async (poses) => {
       const { stage, redraw, select, inspect, modern, pose3D: pose } = (globalThis as Browser)['__automata3D']
@@ -618,6 +618,7 @@ test('RST-43 both coats hide inner splats in rear and three-quarter jumps', asyn
         // Exclude the five-pixel silhouette fringe where ellipses and triangles have different edges.
         const counts = [0, 0],
           leaks = [0, 0],
+          hair = [0, 0],
           markers = [0, 0]
         let strapArea = 0,
           aligned = 0,
@@ -643,11 +644,12 @@ test('RST-43 both coats hide inner splats in rear and three-quarter jumps', asyn
           }
           const side = Number(i % width >= width / 2)
           if (coat[i]) counts[side]!++
+          if (marked[4 * i]! > 120 && marked[4 * i + 1]! > 120 && marked[4 * i + 2]! < 50) hair[side]!++
           if (marked[4 * i]! < 120 || marked[4 * i + 1]! > 50 || marked[4 * i + 2]! < 120) continue
           markers[side]!++
           if (coat[i] && inside(coat, i)) leaks[side]!++
         }
-        return { counts, leaks, markers, index, strapArea, aligned, visible, exposed, missing }
+        return { counts, leaks, markers, hair, index, strapArea, aligned, visible, exposed, missing }
       }
       // Each read must finish before the next pose replaces the shared target.
       const results: Awaited<ReturnType<typeof measure>>[] = []
@@ -661,7 +663,7 @@ test('RST-43 both coats hide inner splats in rear and three-quarter jumps', asyn
     },
     ['watchman', 'keeper'].map((id) => rearPoses(folder, id)),
   )
-  for (const { counts, leaks, markers, index, strapArea, aligned, visible, exposed, missing } of result) {
+  for (const { counts, leaks, markers, hair, index, strapArea, aligned, visible, exposed, missing } of result) {
     if (index < 12) {
       expect(strapArea).toBeGreaterThan(500)
       expect(aligned / strapArea, 'strap alignment ' + index).toBeGreaterThanOrEqual(0.85)
@@ -671,6 +673,7 @@ test('RST-43 both coats hide inner splats in rear and three-quarter jumps', asyn
       expect(exposed).toBeGreaterThan(500)
       expect(missing / exposed, 'exposed skin hidden ' + index).toBeLessThan(0.05)
     }
+    expect(Math.min(...hair)).toBeGreaterThan(0)
     expect(Math.min(...markers)).toBeGreaterThan(1000)
     expect(Math.min(...counts)).toBeGreaterThan(5000)
     expect(leaks, 'rear pose ' + index).toEqual([0, 0])

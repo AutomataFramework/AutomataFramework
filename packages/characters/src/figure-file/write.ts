@@ -12,7 +12,7 @@ const garmentRegionBase = 16
 export function figureFile(
   body: BodyMesh,
   { parts, particles, mask, covered }: ReturnType<typeof outfitLayers3D>,
-  atlas?: { regions: Uint8Array; png: Uint8Array; record: object },
+  atlas?: { regions: Uint8Array; png: Uint8Array; cards: { wisp: Uint8Array; lash: Uint8Array }; record: object },
 ) {
   const pieces: Uint8Array[] = []
   const bufferViews: { buffer: number; byteOffset: number; byteLength: number; byteStride?: number }[] = []
@@ -47,9 +47,17 @@ export function figureFile(
       }) - 1
     )
   }
-  // Seen and covered skin are two sets of triangles over the same vertices.
+  // Skin and hair share geometry across primitives. Only the cards switch UVs.
+  const coordinates = new Map<number[], number>()
+  function texcoords(uv: number[]) {
+    const known = coordinates.get(uv)
+    if (known !== undefined) return known
+    const index = add(new Float32Array(uv), 2)
+    coordinates.set(uv, index)
+    return index
+  }
   const written = new Map<Float32Array, Record<string, number>>()
-  function attributes({ mesh, uv, binding, extras }: (typeof parts)[number]) {
+  function attributes({ mesh, binding, extras }: (typeof parts)[number]) {
     const known = written.get(mesh.positions)
     if (known) return known
     const tag = extras.automataLayer === hairLayer ? hairRegion : garmentRegionBase + extras.automataLayer
@@ -62,7 +70,6 @@ export function figureFile(
       ),
       POSITION: add(mesh.positions, 3),
       NORMAL: add(mesh.normals, 3),
-      ...(atlas && { TEXCOORD_0: add(new Float32Array(uv), 2) }),
       JOINTS_0: add(new Uint8Array(mesh.joints), 4),
       WEIGHTS_0: add(new Float32Array(mesh.weights), 4),
       _CLOTH_PARTICLES: add(binding['_CLOTH_PARTICLES'], 4),
@@ -72,10 +79,10 @@ export function figureFile(
     return result
   }
   const primitives = parts.map((part) => ({
-    attributes: attributes(part),
+    attributes: { ...attributes(part), ...(atlas && { TEXCOORD_0: texcoords(part.uv) }) },
     indices: add(new Uint32Array(part.mesh.indices), scalarWidth),
-    material: atlas ? 0 : undefined,
-    extras: part.extras,
+    material: atlas ? part.material : undefined,
+    extras: 'afterFinish' in part && part.afterFinish ? { ...part.extras, automataAfterFinish: true } : part.extras,
   }))
   const { joints } = body.rig
   const children = (parent: number) => joints.flatMap((joint, i) => (joint.parent === parent ? [i + 1] : []))
@@ -87,7 +94,12 @@ export function figureFile(
     children: children(i).length ? children(i) : undefined,
   }))
   const inverseBindMatrices = add(new Float32Array(joints.flatMap((joint) => [...joint.inverseBind])), matrix4Width)
-  const image = atlas && view(atlas.png)
+  const images =
+    atlas &&
+    [atlas.png, atlas.cards.wisp, atlas.cards.lash].map((png) => ({
+      bufferView: view(png),
+      mimeType: 'image/png',
+    }))
   pieces.push(new Uint8Array((4 - (byteLength % 4)) % 4))
   const binary = joinBytes(pieces)
   return packGlb(
@@ -107,10 +119,14 @@ export function figureFile(
       skins: [{ joints: joints.map((_, i) => i + 1), inverseBindMatrices }],
       scenes: [{ nodes: [0, ...children(-1)] }],
       scene: 0,
-      ...(atlas && {
-        materials: [{ doubleSided: true, pbrMetallicRoughness: { baseColorTexture: { index: 0 }, metallicFactor: 0 } }],
-        textures: [{ source: 0 }],
-        images: [{ bufferView: image, mimeType: 'image/png' }],
+      ...(images && {
+        materials: images.map((_, index) => ({
+          doubleSided: true,
+          pbrMetallicRoughness: { baseColorTexture: { index }, metallicFactor: 0 },
+        })),
+        textures: [{ source: 0 }, { source: 1, sampler: 0 }, { source: 2, sampler: 0 }],
+        samplers: [{ wrapS: 33071, wrapT: 33071 }],
+        images,
       }),
     },
     binary,

@@ -121,10 +121,11 @@ const dropIds = changeEach((record) => {
 const withoutIds = changeFields({ outfit: garments(dropIds, dropIds), hair: changeFields({ pieces: dropIds }) })
 /** What a figure is made from, as format 2 wrote it. Names change no figure, so a figure of any format stays valid. */
 export const madeFrom = ({ uid: _uid, ...recipe }: Appearance) =>
-  withoutIds({ ...recipe, format: 2, outfit: recipe.outfit.map(({ layer: _layer, ...item }) => item) }) as Omit<
-    Recipe,
-    'uid'
-  >
+  withoutIds({
+    ...recipe,
+    format: 2,
+    outfit: recipe.outfit.map(({ layer: _layer, wears, ...item }) => (wears ? { ...item, wears } : item)),
+  }) as Omit<Recipe, 'uid'>
 
 /**
  * Creates an appearance within a base figure's control limits.

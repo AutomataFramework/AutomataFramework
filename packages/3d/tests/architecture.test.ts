@@ -55,6 +55,7 @@ test('3D-5 no cost to games using other packages', () => {
 })
 function domain(file: string) {
   const [part, nested] = relative(source, file).split(sep)
+  if (part === 'bake' && nested === 'stretch') return 'bake/stretch'
   return part === 'cameras' && (nested === 'drawing' || nested === 'photo') ? 'cameras/' + nested : part!
 }
 const sceneParts = new Set([
@@ -85,7 +86,7 @@ const sceneParts = new Set([
   'check-poses',
   'layer-leaks',
 ])
-const bakeParts = new Set(['bake', 'bake-write'])
+const bakeParts = new Set(['bake/stretch', 'bake', 'bake-write'])
 const drawingParts = new Set([
   'surfaces',
   'sprites',

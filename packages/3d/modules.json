@@ -23,6 +23,7 @@
   "effects",
   "check-poses",
   "layer-leaks",
+  "bake/stretch",
   "bake",
   "bake-write",
   "built-scene",

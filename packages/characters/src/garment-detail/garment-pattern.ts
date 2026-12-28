@@ -1,4 +1,4 @@
-import type { Garment3D } from '../recipe/outfit.ts'
+import type { Garment3D } from '../recipe-outfit/outfit.ts'
 
 /**
  * Samples fabric, pattern and trim colour at a garment coordinate.

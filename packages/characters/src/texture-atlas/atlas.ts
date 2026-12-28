@@ -15,17 +15,30 @@ function sourceSkin(body: BodyMesh) {
   const texture = body.material.texture
   if (!texture) throw new Error('The base needs a skin texture.')
   const { width, height, pixels: rows } = readRgba(texture.bytes)
-  if (width !== size || height !== size || texture.bytes[25] !== 2) throw new Error('Expected the published RGB skin.')
+  const alpha = texture.bytes[25] === 6
+  if (width !== size || height !== size || (!alpha && texture.bytes[25] !== 2))
+    throw new Error('Expected a 2048 by 2048 RGB or RGBA skin.')
   const stride = size * 4
   const pixels = new Uint8Array(tile * tile * 4).fill(255)
   for (let y = 0; y < tile; y++)
-    for (let x = 0; x < tile; x++)
+    for (let x = 0; x < tile; x++) {
+      const first = 2 * y * stride + 8 * x
+      const target = 4 * (y * tile + x)
+      const a = rows[first + 3]!,
+        b = rows[first + 7]!
+      const c = rows[first + stride + 3]!,
+        d = rows[first + stride + 7]!
+      const total = a + b + c + d
+      // RGB skins supply shading. In RGBA skins, transparent texels reserve
+      // space for dye and must not darken the painted edge beside them.
       for (let channel = 0; channel < 3; channel++) {
-        const at = 2 * y * stride + 8 * x + channel
-        const sum = rows[at]! + rows[at + 4]! + rows[at + stride]! + rows[at + stride + 4]!
-        pixels[4 * (y * tile + x) + channel] = Math.round(sum / 4)
+        const at = first + channel
+        const sum = a * rows[at]! + b * rows[at + 4]! + c * rows[at + stride]! + d * rows[at + stride + 4]!
+        pixels[target + channel] = total ? Math.round(sum / total) : 180
       }
-  return pixels
+      if (!total) pixels[target + 3] = 0
+    }
+  return { pixels, alpha }
 }
 const channels = (hex: string) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16))
 
@@ -73,8 +86,8 @@ export function buildAtlas(
     for (let channel = 0; channel < 3; channel++) pixels[at + channel] = shades[from + channel]!
     pixels[at + 3] = 255
   }
-  const skin = sourceSkin(body)
-  if (recipe.skin !== 'source') dyeSkin3D(body, regions, skin, tile, channels(recipe.skin))
+  const { pixels: skin, alpha } = sourceSkin(body)
+  if (recipe.skin !== 'source') dyeSkin3D(body, regions, skin, tile, channels(recipe.skin), alpha)
   const patches = outfit.layers.flatMap((layer) => layer.patches)
   const slots = packPatches3D(patches, tile, size)
   const fabric: number[] = []
@@ -130,6 +143,16 @@ export function buildAtlas(
     }),
     { indices: [0, 1, 2, 0, 2, 3], coordinates: [0, 0.5, 0.5, 0.5, 0.5, 1, 0, 1] },
   ])
+  if (alpha)
+    for (let y = 0; y < tile; y++)
+      for (let x = 0; x < tile; x++) if (skin[4 * (y * tile + x) + 3]) coverage[y * size + x] = 1
+  // A packed patch already owns its painted margin. Do not blend it
+  // with a neighbouring patch when filling unpainted atlas texels.
+  for (const slot of slots)
+    for (let y = slot.y - margin; y < slot.y + slot.height + margin; y++) {
+      const start = y * size + tile + slot.x - margin
+      coverage.fill(1, start, start + slot.width + 2 * margin)
+    }
   const atlas = dilateGutter(image, coverage)
   return { coordinates, png: writePng(palette ? convertPicture(atlas, palette, { dither: false }) : atlas) }
 }

@@ -877,8 +877,16 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Check mirrored limb motion and flexion on both supplied rigs. | `packages/3d/tests/features/bake/check-poses.test.ts` | "paired limbs mirror each bend and flex in the anatomical direction on both figures" |
 | Compare browser poses and garment leaks without a graphics device. | `packages/3d/tests/journeys/pose-leaks.spec.ts` | "M4A.1e check poses and layer leaks match the Node and Bun report" |
 | Compare joint limits and garment leaks across runtimes. | `packages/3d/tests/features/bake/check-poses.test.ts` | "Node and Bun produce identical check poses and layer reports" |
+| Keep skin visible at a folding cuff and hide inner fabric across a loose fit. | `packages/3d/tests/features/bake/layers.test.ts` | "a folding cuff exposes skin while a loose layer hides fabric five centimetres below it" |
+| Diagnose visible layers by rank and normal distance. | `packages/3d/tests/features/bake/layers.test.ts` | "only a higher worn layer hides a sample within four centimetres of its footprint" |
+| Keep fabric colours inside the atlas gutter. | `packages/characters/tests/atlas-seams.test.ts` | "red and blue pieces keep their own colour at every sampled seam" |
+| Spend more samples where sleeves stretch. | `packages/3d/tests/features/bake/stretch.test.ts` | "a bending sleeve spends more of its sample budget on the elbow than the cuff" |
+| Explain layer leaks and suggest a repair (advisory). | `packages/3d/tests/features/bake/layer-leaks.test.ts` | "same-colour holes and removed outer splats both produce repair instructions" |
 | Find a hole even when both layers are white. | `packages/3d/tests/features/bake/layer-leaks.test.ts` | "a hole in a white coat reveals a white body while an intact coat passes" |
+| Report small holes at 64, 128 and 256 pixels wide. | `packages/3d/tests/features/bake/layer-leaks.test.ts` | "a small hole in the coat produces a diagnostic at every report size" |
 | Identify missing splats independently of mesh faults. | `packages/3d/tests/features/bake/layer-leaks.test.ts` | "removing coat splats exposes the inner layer only in the splat report" |
+| Bake a bare figure or a partial outfit without requiring a slot. | `packages/characters/tests/partial-outfit.test.ts` | "a listed empty outfit resolves to the same garment list as a bare recipe" |
+| Dye unpainted lips and eyes in an RGBA skin. | `packages/characters/tests/partial-outfit.test.ts` | "preserve painted eyes and dye transparent facial features" |
 | Share an [outfit](../examples/outfit3D.json) and [hair](../examples/hair3D.json) between recipes | `tests/character-kinds.test.ts` | "listed clothes and hair bake exactly like the inline recipe" |
 | Mix clips by [speed](../examples/animation3D.json) | `tests/animation.test.ts` | "blend shares cover a line, a field and degenerate hulls" |
 | Compose a walk with a corrected blend and deliver clip events in late | `tests/animation.test.ts` | "a walk composes with blend corrections before tracks and final markers arrive in late" |

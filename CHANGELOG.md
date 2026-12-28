@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### M4A.1f–i - Bake garments by layer and inspect exposed surfaces
+
+- Authored figures now keep atlas coordinates on their splats. The baker samples visible layers and gives more points to cloth that stretches in a check pose.
+- Supply an empty outfit or any subset of garments. RGBA templates can leave skin transparent where the recipe should apply dye.
+- Use `buildOutfit().groups` for surfaces and bands in layer order. This replaces the two slot-specific vertex lists.
+- Pass a layer report and its picture size to `leakProblems` from `@automataframework/3d/bake` for repair instructions. The advisory threshold is `leakLimit` pixels at 256 by 512, scaled by area.
+
+<!-- Public API: 0cbbc0a1408f1091c3a388e7901a9c8d68c2638ec4c57bbaa7afd0645d1b00e7 -->
+
 ### M4A.0j - Filtered splat levels
 
 - Figures and clouds prepare two smaller levels for each region when they load. The renderer blends between levels over eight frames, or changes immediately with reduced motion. Existing splat files work without rebaking.

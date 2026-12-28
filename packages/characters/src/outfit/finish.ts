@@ -18,7 +18,7 @@ import type { Crease3D } from '../garment-detail/crease.ts'
 import { stitchGarment } from '../garment-cut/seams.ts'
 import { drapeGarment } from '../garment-drape/drape.ts'
 import { garmentColour } from '../garment-detail/garment-pattern.ts'
-import type { Garment3D } from '../recipe/outfit.ts'
+import type { Garment3D } from '../recipe-outfit/outfit.ts'
 
 /**
  * Cut, weld and drape one garment, then add its trims as further patches of the same layer. A strap rests on the cloth

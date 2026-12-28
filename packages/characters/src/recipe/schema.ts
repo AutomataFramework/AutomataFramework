@@ -12,7 +12,7 @@ import {
 import { z } from 'zod'
 import type { BaseFigureTemplate } from './template.ts'
 import { type Base, baseSchema3D, controls, controlLimits, neutrals } from './controls.ts'
-import { id, colour, outfit as outfitSchema, layeredOutfit } from './outfit.ts'
+import { id, colour, outfit as outfitSchema, layeredOutfit } from '../recipe-outfit/outfit.ts'
 export { colour }
 const share = z.number().min(0).max(1)
 const point = z.tuple([z.number(), z.number(), z.number()])

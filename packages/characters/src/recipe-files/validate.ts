@@ -32,6 +32,8 @@ function recipeWords(issue: z.core.$ZodIssue, file: unknown): Explanation | Expl
   })
   if (issue.code === 'unrecognized_keys')
     return issue.keys.map((key) => say('is an unknown field.', 'Remove it.', [...path, key]))
+  if (path.length === 1 && path[0] === 'outfit' && issue.code === 'invalid_type')
+    return say('needs a garment list or an outfit id.', 'Use [] for a bare figure.')
   if (issue.input === undefined && issue.code !== 'custom') return say('is missing.', 'Add it.')
   switch (issue.code) {
     case 'invalid_union':

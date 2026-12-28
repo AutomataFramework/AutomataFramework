@@ -150,6 +150,11 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
       .filter((file) => file.endsWith('.json'))
       .map((file) => join(presets, file)),
   )
+  const photoPresets = new Set(
+    ['none', 'mono', 'sepia', 'warm', 'cool', 'vivid'].map((name) =>
+      join(root, 'presets/filters/photo-' + name + '.json'),
+    ),
+  )
   const portable = new Set(
     [
       'draw/figure',
@@ -206,6 +211,7 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
         }
         expect(
           (file === join(source, 'look/stock.ts') && filesOfStock.has(path)) ||
+            (file === join(source, 'filters/photo.ts') && photoPresets.has(path)) ||
             portable.has(path) ||
             (sceneParts.has(target) && (path !== lampAdapter || (!scene && !bake))) ||
             (bake && bakeParts.has(target)) ||

@@ -18,7 +18,12 @@ import type { Matrix4 } from '../geometry/matrix.ts'
 import type { Placement, SceneLight3D, LightSlot3D } from '../surfaces/surfaces.ts'
 import { cameraAt, contactAt, placementAt, sunlightAt, worldAt } from '../motion/motion.ts'
 import type { shapes } from './shapes.ts'
-type DrawnRig = { photo?: boolean; saved: Shot; shot: Shot; fades: Readonly<Record<string, number>> }
+type DrawnRig = {
+  photo?: import('../cameras/photo/photo.ts').PhotoSettings
+  saved: Shot
+  shot: Shot
+  fades: Readonly<Record<string, number>>
+}
 type FigureDraw = {
   root: Placement['position3D']
   parts: Batch['geometry'][]

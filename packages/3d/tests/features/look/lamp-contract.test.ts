@@ -243,6 +243,7 @@ test('C10 lowered entries have exactly four fields', () => {
 test('C11 shared shader files stay on the agreed list', () => {
   expect(readdirSync('packages/core/src/render/shaders').toSorted()).toEqual([
     'bayer.ts',
+    'colour-matrix.ts',
     'colour.ts',
     'depth.ts',
     'display.ts',

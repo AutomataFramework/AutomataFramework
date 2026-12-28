@@ -522,6 +522,7 @@ exports[`shader upgrades once and exposes a JSON editor schema 1`] = `
               "lux",
               "kelvin",
               "decibel",
+              "stop",
               "hertz",
               "kilogram",
               "newton",

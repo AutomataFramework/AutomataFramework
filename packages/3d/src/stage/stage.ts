@@ -92,6 +92,7 @@ export async function openSurface3D(
     looks = [],
     nodes = [],
     filters = [],
+    photoCamera,
     light,
     shaders = [],
     globalUniforms = {},
@@ -109,6 +110,7 @@ export async function openSurface3D(
     globalUniforms?: Readonly<Record<string, import('@automataframework/core').GlobalUniformType>>
     shaders?: readonly import('@automataframework/core').ShaderModule[]
     filters?: readonly import('@automataframework/core').ScreenFilter[]
+    photoCamera?: import('../cameras/drawing/prepare.ts').PhotoCameraProvider
     nodes?: readonly RenderNode[]
     light?: import('../light/field.ts').LightField
     scene?: BuiltScene | null
@@ -134,7 +136,12 @@ export async function openSurface3D(
     ...looks,
     ...['plain', 'automata'].filter((name) => !looks.some((item) => item.name === name)).map((name) => plainLook(name)),
   ]
-  const { owner, graph, warm, release: releaseView } = await openView(canvas, nodes, now, filters, renderer)
+  const {
+    owner,
+    graph,
+    warm,
+    release: releaseView,
+  } = await openView(canvas, nodes, now, filters, renderer, !!photoCamera)
   const states = new Map<LookDefinition, LookState>()
   const backend = batchStore3D()
   const { begin, drawing, list, load } = drawing3D(renderer, backend)

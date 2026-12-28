@@ -7,6 +7,8 @@ import type { ResolvedScene } from '../../scene/resolve.ts'
 import { cameraDrawing } from './adapter.ts'
 import { frameOf, type CameraQuery } from './frame.ts'
 
+export type PhotoCameraProvider = (rig: CameraRig, milliseconds: number) => PhotoCamera | undefined
+
 export const drawnRig = rendererShared('drawn camera rig', {
   create: () => ({ adapter: cameraDrawing(), photo: undefined as Pick<PhotoCamera, 'pose' | 'roll'> | undefined }),
   shutdown(drawing) {
@@ -19,7 +21,7 @@ export function prepareRig(
   renderer: Renderer,
   scene?: ResolvedScene,
   query?: CameraQuery,
-  photoCamera?: (rig: CameraRig, milliseconds: number) => PhotoCamera | undefined,
+  photoCamera?: PhotoCameraProvider,
 ) {
   const { current: rig, blend } = simulation.shared(cameraState3D).state
   const drawing = renderer.shared(drawnRig)
@@ -28,7 +30,12 @@ export function prepareRig(
     if (camera) {
       drawing.adapter.reset()
       drawing.photo = { pose: structuredClone(camera.pose), roll: camera.roll }
-      return { saved: rig.pose, shot: photoShot(camera), fades: {}, photo: true }
+      return {
+        saved: rig.pose,
+        shot: photoShot(camera),
+        fades: {},
+        photo: { filter: camera.filter, exposure: camera.exposure },
+      }
     }
   }
   const prepared = drawing.adapter.prepare(frameOf(simulation, renderer, scene, query), renderer)

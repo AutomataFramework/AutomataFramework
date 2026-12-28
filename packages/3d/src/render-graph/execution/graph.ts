@@ -49,7 +49,7 @@ function picture(build: Build, name: string, previous = false) {
   return node
 }
 
-function screen(build: Build, name: string, output: ShaderNode, last: boolean, stencil: RenderNode['stencil']): Step {
+function screen(build: Build, name: string, output: ShaderNode, last: boolean, stencil: RenderNode['stencil']) {
   const { owner, release } = build
   const { renderer } = owner
   const target = () => owner.target([owner.targets.get(name)], stencil ? owner.targets.get('depth') : undefined)
@@ -84,7 +84,7 @@ function screen(build: Build, name: string, output: ShaderNode, last: boolean, s
   }
 }
 
-function compile(build: Build, node: RenderNode, last: boolean) {
+function compile(build: Build, node: RenderNode, last: boolean, warm: boolean) {
   const { owner, pictures } = build
   const steps: Step[] = []
   const scenes = new Set<ShaderNode>()
@@ -118,7 +118,19 @@ function compile(build: Build, node: RenderNode, last: boolean) {
     const value = result[name]
     if (!value) throw Error(`"${node.name}" did not build "${name}".`)
     if (scenes.has(value)) pictures.set(name, value)
-    else steps.push(screen(build, name, value, last && name === node.writes.at(-1), node.stencil))
+    else {
+      const draw = screen(build, name, value, last && name === node.writes.at(-1), node.stencil)
+      steps.push(draw)
+      // Three compiles on first draw. Prime a conditional filter in its own target before the first frame.
+      if (warm) {
+        const previous = owner.renderer.getRenderTarget()
+        try {
+          draw()
+        } finally {
+          owner.renderer.setRenderTarget(previous)
+        }
+      }
+    }
   }
   return steps
 }
@@ -202,6 +214,7 @@ export function buildGraph(
   extra: readonly RenderNode[],
   now: () => number,
   materialStencil = false,
+  warm?: RenderNode,
 ) {
   const all = [...nodes, ...extra]
   const omitted = missingInputs(all, (node) => owner.gpu.api === 'webgl2' && node.compute === 'optional')
@@ -235,7 +248,7 @@ export function buildGraph(
       }
       if (!borrowed) build.release.push(() => node.shutdown?.())
       node.resize?.(owner, owner.targets.width, owner.targets.height)
-      return measured(owner, now, node, compile(build, node, index === lastScreen))
+      return measured(owner, now, node, compile(build, node, index === lastScreen, node === warm))
     })
     const display = sorted.findLastIndex((node) => node.writes.includes('screen'))
     let raw: ReturnType<typeof measured> | undefined

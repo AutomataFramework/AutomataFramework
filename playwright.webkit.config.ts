@@ -11,6 +11,7 @@ export default defineConfig({
         '**/examples-3d/figure/tests/locomotion.spec.ts',
         '**/examples-3d/figure/tests/figure.spec.ts',
         '**/3d/tests/features/sprites/*.spec.ts',
+        '**/3d/tests/features/cameras/photo.spec.ts',
         '**/3d/tests/features/splat-surface/levels.spec.ts',
         '**/3d/tests/features/shaders/weather.spec.ts',
         '**/3d/tests/features/render-graph/late-cards.spec.ts',

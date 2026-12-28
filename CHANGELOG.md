@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### M4A.4d - Photo filters and exposure
+
+- Use `colourMatrixFilter` from `@automataframework/core/render` or name `colourMatrix` in a filter list. Each of the three rows holds RGB weights and a bias. Exposure ranges from −2 to 2 stops and defaults to zero. The field unit is `stop`.
+- The winning photo camera now applies `none`, `mono`, `sepia`, `warm`, `cool` or `vivid` after scene filters and before display effects. The same colours appear in captures. Depth of field is deferred to M4B.6.
+
+<!-- Public API: 3b9d491bbcbabaa3cc590388ca7a05bb30ac4d1c861df7153d43617dd1baa614 -->
+
 ### M4A.0o - Cards after the finish
 
 - Set `afterFinish: true` on a material to blend hair or lashes over silhouette ink. The cards test scene depth, leave picking and depth unchanged, and cast no shadows. Set `sortingLayer` and `order` on a placement or sprite to keep each owner's cards together as the camera turns.

@@ -1,4 +1,5 @@
 import { NodeMaterial, QuadMesh } from 'three/webgpu'
+import { colourMatrixFilter } from './matrix.ts'
 import { texture } from 'three/tsl'
 import { filterAccess } from '../../requests/presentation.ts'
 import type { Json } from '../../lib/json.ts'
@@ -22,7 +23,9 @@ export function filterSteps(
     display: Step[] = []
   for (const { id, name, on, settings } of entries) {
     if (!on || reserved.includes(name)) continue
-    const filter = filters.findLast((item) => item.name === name)
+    const filter =
+      filters.findLast((item) => item.name === name) ??
+      (name === colourMatrixFilter.name ? colourMatrixFilter : undefined)
     if (!filter) throw Error('Register filter "' + name + '" in the game module.')
     const group = filter.space === 'scene' ? scene : display
     group.push({ id, filter, settings: filter.settings.schema.parse(settings) as Json })

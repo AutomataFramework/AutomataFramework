@@ -115,7 +115,7 @@ function encode(
   }
   if (data.regions && data.regions.length * 3 !== data.positions.length)
     throw new RangeError('Expected one region per point.')
-  if (data.atlasUV && data.atlasUV.length * 3 !== data.positions.length * 2)
+  if (data.atlasUV && data.atlasUV.length !== 2 * (data.positions.length / 3))
     throw new RangeError('Expected one atlas UV pair per point.')
   if (data.covered && data.covered.length * 3 !== data.positions.length)
     throw new RangeError('Expected one covering layer per point.')

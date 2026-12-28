@@ -1,3 +1,5 @@
+import type { Fitting3D } from '../garment-drape/fitting.ts'
+import type { Garment3D } from '../recipe/outfit.ts'
 import { scale3D, add3D, dot, length3D, normalize3D, subtract3D, type Vector3D } from '@automataframework/core'
 import { point3D, type BodyMesh } from '../garment-cut/garment-fit.ts'
 
@@ -126,4 +128,23 @@ export function coverBody3D(body: BodyMesh, sheets: Sheet[]) {
     ;(corners.some((index) => near[index]) ? seen : hidden).push(...corners)
   }
   return { seen, hidden }
+}
+
+// Turns already measure the fraction of a girth. A sling gives a width
+// in metres instead, so convert it at each vertex's height.
+const bandShare = 1 / 6
+export function bandVertices(fitting: Fitting3D, item: Garment3D, positions: Float32Array) {
+  const bands = new Set<number>()
+  let start = 0
+  for (const { nu, nv, on, around, width } of item.panels) {
+    const end = start + nu * nv
+    for (let index = start; index < end; index++) {
+      const share = on.startsWith('sling')
+        ? (width ?? 0.044) / (2 * Math.PI * fitting.figure(item.hang).girth(positions[3 * index + 1]!, 0))
+        : Math.abs(around[1] - around[0])
+      if (share < bandShare) bands.add(index)
+    }
+    start = end
+  }
+  return bands
 }

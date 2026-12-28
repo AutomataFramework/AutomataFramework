@@ -130,6 +130,13 @@ export function buildAtlas(
     }),
     { indices: [0, 1, 2, 0, 2, 3], coordinates: [0, 0.5, 0.5, 0.5, 0.5, 1, 0, 1] },
   ])
+  // A packed patch already owns its painted margin. Do not blend it
+  // with a neighbouring patch when filling unpainted atlas texels.
+  for (const slot of slots)
+    for (let y = slot.y - margin; y < slot.y + slot.height + margin; y++) {
+      const start = y * size + tile + slot.x - margin
+      coverage.fill(1, start, start + slot.width + 2 * margin)
+    }
   const atlas = dilateGutter(image, coverage)
   return { coordinates, png: writePng(palette ? convertPicture(atlas, palette, { dither: false }) : atlas) }
 }

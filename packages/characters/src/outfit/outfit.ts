@@ -3,7 +3,7 @@ import { point3D, type BodyMesh, type surface } from '../garment-cut/garment-fit
 import { finishGarment3D } from './finish.ts'
 import { fitting3D, type Fitting3D } from '../garment-drape/fitting.ts'
 import { facets3D, type Facet3D } from '../garment-sew/cast.ts'
-import { coverBody3D } from './cover.ts'
+import { bandVertices, coverBody3D } from './cover.ts'
 import { bindCloth } from '../cloth/cloth-bind.ts'
 
 /**
@@ -17,34 +17,42 @@ export function buildOutfit(body: BodyMesh, outfit: Garment3D[]) {
 
 export function fitOutfit3D(fitting: Fitting3D, outfit: Garment3D[]) {
   const { body } = fitting
-  const beneath: Facet3D[] = []
+  const supports = new Map<number, Facet3D[]>()
   const arms = body.rig.joints.map(({ name }) => /^(upperarm|lowerarm|hand)_/.test(name))
-  const strapped = outfit.some(({ panels }) => panels.some(({ on }) => on.startsWith('sling')))
-  const layers = outfit.map((garment, depth) => {
+  const ranks = outfit.map(({ layer }, index) => layer ?? index + 1)
+  const order = [...outfit.keys()].toSorted((a, b) => ranks[a]! - ranks[b]!)
+  const layers: ReturnType<typeof finishGarment3D>[] = []
+  const draped = outfit.some(({ panels }) => panels.some(({ on }) => on.startsWith('sling')))
+  for (const index of order) {
+    const garment = outfit[index]!
+    const rank = ranks[index]!
+    const beneath = [...supports].flatMap(([level, facets]) => (level < rank ? facets : []))
+    const depth = ranks.filter((other) => other < rank).length
     const layer = finishGarment3D(fitting, garment, depth, beneath)
-    if (strapped && garment.worn && garment.cut === 'tailored') {
+    layers[index] = layer
+    if (draped && garment.worn && garment.cut === 'tailored') {
+      const support = supports.get(rank) ?? []
+      supports.set(rank, support)
       const vertices = Array.from({ length: layer.positions.length / 3 }, (_, i) => ({
         point: point3D(layer.positions, 3 * i),
         normal: point3D(layer.normals, 3 * i),
         joints: [],
       }))
       // A strap passes under the arms.
-      const sleeve = (index: number) =>
+      const sleeve = (vertex: number) =>
         [0, 1, 2, 3].reduce(
-          (sum, slot) => sum + (arms[layer.joints[4 * index + slot]!] ? layer.weights[4 * index + slot]! : 0),
+          (sum, slot) => sum + (arms[layer.joints[4 * vertex + slot]!] ? layer.weights[4 * vertex + slot]! : 0),
           0,
         ) > 0.5
-      beneath.push(
+      support.push(
         ...facets3D(
           vertices,
           layer.indices.filter((_, i) => !sleeve(layer.indices[i - (i % 3)]!)),
         ),
       )
     }
-    return layer
-  })
-  const straps: number[] = []
-  const coats: number[] = []
+  }
+  const groups = new Map<number, { surface: number[]; bands: number[] }>()
   const free: number[] = [],
     pins: number[] = [],
     rigid: number[] = []
@@ -54,9 +62,12 @@ export function fitOutfit3D(fitting: Fitting3D, outfit: Garment3D[]) {
     for (const vertex of layer.free) free.push(start + vertex)
     for (const pin of layer.pins) pins.push(start + pin)
     const item = outfit[index]!
-    if (item.worn && (item.slot === 'coat' || item.slot === 'strap')) {
-      const group = item.slot === 'coat' ? coats : straps
-      for (let i = 0; i < count; i++) group.push(start + i)
+    if (item.worn) {
+      const rank = ranks[index]!
+      const group = groups.get(rank) ?? { surface: [], bands: [] }
+      groups.set(rank, group)
+      const bands = bandVertices(fitting, item, layer.positions)
+      for (let i = 0; i < count; i++) (bands.has(i) ? group.bands : group.surface).push(start + i)
     }
     if (outfit[index]!.weave === 'leather') for (let i = 0; i < count; i++) rigid.push(start + i)
     start += count
@@ -64,8 +75,7 @@ export function fitOutfit3D(fitting: Fitting3D, outfit: Garment3D[]) {
   return {
     layers,
     rig: body.rig,
-    coats,
-    straps,
+    groups: [...groups].toSorted(([a], [b]) => a - b).map(([, group]) => group),
     panels: outfit.flatMap((item) => item.panels),
     free,
     pins,

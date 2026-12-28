@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### M4A.4d - Photo filters and exposure
+
+- Use `colourMatrixFilter` from `@automataframework/core/render` or name `colourMatrix` in a filter list. Each of the three rows holds RGB weights and a bias. Exposure ranges from −2 to 2 stops and defaults to zero. The field unit is `stop`.
+- The winning photo camera now applies `none`, `mono`, `sepia`, `warm`, `cool` or `vivid` after scene filters and before display effects. The same colours appear in captures. Depth of field is deferred to M4B.6.
+
+<!-- Public API: b2e4b34c3ef73ba4252fe72545517ca59d139950f0ab78cd0c5edf1f1cd1bfa7 -->
+
 ### M4A.0n - Outlines and bloom keys
 
 - Turn on `edges` to draw one render line on the near side of silhouettes in Plain, Automata, Vintage and Modern. Automata keeps edges on by default. Add `outlineSeams: false` when constructing a complete `PassSettings` object. Set it to true for lighter lines at creases and figure region boundaries.

@@ -8,6 +8,7 @@ import {
   type ScreenFilter,
   type FilterEntry,
 } from '@automataframework/core/render'
+import type { photoFilter } from './photo.ts'
 import type { RenderNode } from '../render-graph/types.ts'
 
 export function screenFilters(
@@ -17,23 +18,42 @@ export function screenFilters(
   player: Renderer | undefined,
   frameNumber: () => number,
   passes: import('../appearance/types.ts').PassSettings,
+  photo?: ReturnType<typeof photoFilter>,
 ) {
   const { targets } = owner
+  const steps = filterSteps(filters, entries)
+  if (photo) steps.splice(steps.findLastIndex(({ filter }) => filter.space === 'scene') + 1, 0, photo.step)
   let output = 'screen'
-  const nodes = filterSteps(filters, entries).map((item): RenderNode => {
+  let original: string | undefined
+  const current = (name: string) => (name === 'photo' && original && !photo?.active() ? original : name)
+  const nodes = steps.map((item): RenderNode => {
     const source = output
-    const name = (output = 'filter:' + item.id)
+    const appended = item === photo?.step
+    if (appended) original = source
+    const name = (output = appended ? 'photo' : 'filter:' + item.id)
     const access = { ...filterAccess(player), paletteTable: passes.paletteTable }
     const step = filterStep(item, owner.globalUniforms.node, access)
     let table: ReturnType<typeof paletteTable> | undefined
-    const size = item.filter.space === 'display' ? owner.renderer.domElement : targets
+    // With no authored scene filters Vintage can finish at display resolution.
+    const size = appended
+      ? targets.get(source).description
+      : item.filter.space === 'display'
+        ? owner.renderer.domElement
+        : targets
     const { width, height } = size
     targets.add(name, { size: { width, height }, format: 'rgba8unorm', history: step.history, frame: frameNumber })
-    return {
+    const node: RenderNode = {
       name,
       reads: [source],
       writes: [name],
       build() {
+        if (appended)
+          step.update(
+            targets.get(source),
+            undefined,
+            { width, height, tick: 0, tickProgress: 0, milliseconds: 0 },
+            access,
+          )
         if (step.features.includes('TABLE') && step.bindTable) {
           table ??= paletteTable(owner, item)
           step.bindTable(table)
@@ -43,13 +63,15 @@ export function screenFilters(
       destroy: () => table?.destroy(),
       update(frame) {
         step.update(
-          targets.get(source),
+          targets.get(current(source)),
           step.history ? targets.previous(name) : undefined,
           { ...frame, width, height },
           { ...filterAccess(player), paletteTable: passes.paletteTable },
         )
       },
     }
+    if (appended) node.when = (frame) => frame.photo && photo.active()
+    return node
   })
-  return { nodes, output }
+  return { nodes, output: () => current(output), warm: nodes.find((node) => node.name === 'photo') }
 }

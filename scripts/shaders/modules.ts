@@ -5,6 +5,7 @@ import {
   lightReceiverShader2D,
   lightShader2D,
 } from '../../packages/2d/src/shaders.ts'
+import { colourMatrix } from '../../packages/core/src/render/shaders/colour-matrix.ts'
 import { paletteGrid } from '../../packages/core/src/render/filters/palette-table.ts'
 import { paletteSnap } from '../../packages/core/src/render/filters/palette.ts'
 import { vintageSprite } from '../../packages/3d/src/shaders/vintage/figures/sprite.ts'
@@ -88,6 +89,7 @@ export const modules: Record<string, Module> = {
   litSurface: { source: litSurface, targets: ['rgba8unorm', 'depth24plus'], geometry: () => 'mesh' },
   depthReader: { source: depthReader, ...step },
   grade: { source: grade, ...step },
+  colourMatrix: { source: colourMatrix, ...step },
   paletteGrid: { source: paletteGrid, ...step },
   paletteSnap: { source: paletteSnap, ...step },
   crtScreen: { source: crtScreen, ...step },

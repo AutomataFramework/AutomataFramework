@@ -28,7 +28,12 @@ export function prepareRig(
     if (camera) {
       drawing.adapter.reset()
       drawing.photo = { pose: structuredClone(camera.pose), roll: camera.roll }
-      return { saved: rig.pose, shot: photoShot(camera), fades: {}, photo: true }
+      return {
+        saved: rig.pose,
+        shot: photoShot(camera),
+        fades: {},
+        photo: { filter: camera.filter, exposure: camera.exposure },
+      }
     }
   }
   const prepared = drawing.adapter.prepare(frameOf(simulation, renderer, scene, query), renderer)

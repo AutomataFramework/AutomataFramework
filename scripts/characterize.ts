@@ -13,6 +13,7 @@ const changedProgram = (line: string) => {
     (name === 'lit surface' && / \| lit surface \| (PICTURE \| )?blend none /.test(line)) ||
     (name === 'plain look' && /EDGES|SEAMS/.test(line)) ||
     [
+      'colourMatrix',
       'screen finish',
       'retro finish',
       'automata look',

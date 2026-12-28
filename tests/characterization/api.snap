@@ -1511,6 +1511,7 @@
     "TextureFormat",
     "applyStencil",
     "bayerThreshold",
+    "colourMatrixFilter",
     "crtFilter",
     "depthReader",
     "filterAccess",

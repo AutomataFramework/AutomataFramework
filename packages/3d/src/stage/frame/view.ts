@@ -3,6 +3,8 @@ import { pickingView } from '../../picking/view.ts'
 import { prepareMaterials } from '../../material-draw/instances.ts'
 import { qualityPresets } from '../../appearance/passes.ts'
 import { passNotes3D } from '../../look/notes.ts'
+import type { PhotoSettings } from '../../cameras/photo/photo.ts'
+import { photoFilter } from '../../filters/photo.ts'
 import { screenFilters } from '../../filters/nodes.ts'
 import { nativeColour, nativeScreen, readPhysical } from '../../render-graph/geometry/read.ts'
 import { afterSolid } from '../../render-graph/passes/scene.ts'
@@ -54,6 +56,7 @@ export function graphView(
   filters: readonly import('@automataframework/core/render').ScreenFilter[] = [],
   player?: import('@automataframework/core').Renderer,
   secondary = false,
+  photos = false,
 ) {
   const { targets, renderer } = owner
   const tail: RenderNode[] = []
@@ -87,9 +90,11 @@ export function graphView(
     }
     targets.destroy()
   }
-  let output = 'screen'
+  const photo = photos ? photoFilter() : undefined
+  let takingPhoto = false
+  let output: () => string
   let picture: ReturnType<typeof texture>
-  const readScreen = () => owner.read(targets.get(output))
+  const readScreen = () => owner.read(targets.get(output()))
   async function read() {
     const { width, height } = targets
     const [colour, labels, packed] = await Promise.all([
@@ -133,7 +138,10 @@ export function graphView(
     targets.resize(width, height)
     nativeScreen.set(
       owner,
-      enabled.some((entry) => filters.some((item) => item.name === entry.name && item.space === 'scene')),
+      enabled.some(
+        (entry) =>
+          entry.name === 'colourMatrix' || filters.some((item) => item.name === entry.name && item.space === 'scene'),
+      ),
     )
     const nodes = (secondary && state ? state : look).nodes(
       owner,
@@ -144,13 +152,13 @@ export function graphView(
     const active = palettes
       ? filters.map((filter) => (filter.name === paletteSnapFilter.name ? palettes.open() : filter))
       : filters
-    const effects = screenFilters(owner, active, enabled, player, () => frames, passes)
+    const effects = screenFilters(owner, active, enabled, player, () => frames, passes, photo)
     output = effects.output
     const passesInOrder = [...nodes, ...effects.nodes]
     const last = tail.map((node) => ({ ...node, after: [...passesInOrder, ...extra].map((pass) => pass.name) }))
-    graph = buildGraph(owner, [...passesInOrder, ...last], extra, now, materialStencil)
+    graph = buildGraph(owner, [...passesInOrder, ...last], extra, now, materialStencil, effects.warm)
     material = new NodeMaterial()
-    picture = texture(targets.get(output).texture)
+    picture = texture(targets.get(output()).texture)
     material.fragmentNode = picture
     material.depthTest = false
     material.depthWrite = false
@@ -195,6 +203,7 @@ export function graphView(
         { ...selection.look3D(), lighting: selection.selected().lighting },
         selection.passes(),
         qualityPresets[level],
+        takingPhoto,
       )
       const rows = [...traces]
       rows[0] = {
@@ -227,7 +236,7 @@ export function graphView(
       hooks: FrameHooks,
       projection?: Projection,
       compose?: (target: string) => void,
-      photo = false,
+      camera?: PhotoSettings,
     ) {
       orthographic = (projection ?? shot.projection)?.type === 'orthographic'
       const materials = prepareMaterials(owner, draws)
@@ -246,7 +255,9 @@ export function graphView(
           width: lines ? Math.max(1, Math.round((lines * width) / height)) : targets.width,
           height: lines || targets.height,
         }
-        const frame = frameView(size, draws, shot, level, milliseconds, frames++, projection, photo)
+        takingPhoto = !!camera
+        photo?.select(camera)
+        const frame = frameView(size, draws, shot, level, milliseconds, frames++, projection, takingPhoto)
         splats = prepareSplats(frame, selection.passes().translucentSplats)
         if (!secondary) selection.state()?.observe?.(frame)
         draws.faded.sort((a, b) => b.distance - a.distance || a.owner - b.owner)
@@ -261,10 +272,10 @@ export function graphView(
         })
         graph!.run(frame)
         pick ??= pickingView(owner, frame)
-        compose?.(output)
+        compose?.(output())
         hooks.beforePresent(frameTargets)
         renderer.setRenderTarget(null)
-        picture.value = targets.get(output).texture
+        picture.value = targets.get(output()).texture
         quad.render(renderer)
         if (!secondary) selection.state()?.end?.()
         return pick

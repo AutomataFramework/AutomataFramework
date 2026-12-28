@@ -10,6 +10,7 @@ type Note = 'read' | 'unread' | { omitted: MissingInput; unread: boolean }
 type Rule = Note | ((passes: PassSettings, defaults?: PassSettings) => Note)
 type Row = Record<'plain' | 'retro' | 'physical', Rule>
 
+const temporal: Rule = (passes) => (passes.antiAliasing === 'temporal' ? 'read' : 'unread')
 const water: Rule = (passes) => (passes.refraction ? 'read' : 'unread')
 
 export const traceTable: Record<Setting, Row> = {
@@ -81,11 +82,7 @@ export const traceTable: Record<Setting, Row> = {
         ? { omitted: { node: 'histogram', input: 'bloom-down-1' }, unread: false }
         : 'read',
   },
-  jitter: {
-    plain: 'read',
-    retro: 'unread',
-    physical: (passes) => (passes.antiAliasing === 'temporal' ? 'read' : 'unread'),
-  },
+  jitter: { plain: 'read', retro: 'unread', physical: temporal },
   splatSky: { plain: 'read', retro: 'unread', physical: 'read' },
   toneMap: { plain: 'read', retro: 'unread', physical: 'read' },
   pixelRatio: { plain: 'read', retro: 'read', physical: 'read' },
@@ -99,10 +96,11 @@ export const traceTable: Record<Setting, Row> = {
 
 const settings = Object.keys(traceTable) as Setting[]
 
-export function passNotes3D(look: LookSettings, passes: PassSettings, defaults?: PassSettings) {
+export function passNotes3D(look: LookSettings, passes: PassSettings, defaults?: PassSettings, photo = false) {
   const lighting = look.lighting === 'retro' ? 'retro' : look.lighting === 'physical' ? 'physical' : 'plain'
   const unread: string[] = []
   const omitted: Record<string, MissingInput> = {}
+  if (photo) omitted.focus = { node: 'focus', reason: 'Depth of field arrives in M4B.6.' }
   for (const key of settings) {
     if (!Object.hasOwn(passes, key) && !Object.hasOwn(look, key)) continue
     const rule = traceTable[key][lighting]

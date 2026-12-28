@@ -113,7 +113,7 @@ export function materialBinding(material: Material, physical: boolean, owner?: R
   }
   const values = new Float32Array(materialLength * floatsPerRow)
   const look = physical ? 'modern' : 'vintage'
-  values.set([...baseColour(material, look), physical ? material.metallic : material.opacity], materialOffset.albedo)
+  values.set([...baseColour(material, look), material.metallic], materialOffset.albedo)
   const features = physical ? ['PHYSICAL'] : []
   if (material.shading === 'unlit') features.push('UNLIT')
   if (material.shading === 'raw') {

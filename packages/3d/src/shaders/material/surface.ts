@@ -35,6 +35,6 @@ export const litSurface: ShaderSource = {
         )
       : base.mul(dot(normal, light).max(0))
     const lit = base.mul(material.ambient.add(material.emission)).add(reflected.mul(material.sunRadiance))
-    return { colour: vec4(lit, physical ? 1 : material.baseOpacity) }
+    return { colour: vec4(lit, physical ? 1 : material.opacity) }
   },
 }

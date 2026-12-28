@@ -4,7 +4,7 @@ Gate A item 11 covers these retained data names. The three public package folder
 
 ## Data names
 
-The package search reads the following file and line exceptions. Each line has to match its recorded bytes, including spaces. The third licence is the documentation copy of the same content. The last entry is a historical Playwright title, not a package import.
+The package search reads the following file and line exceptions. Each line has to match its recorded bytes, including spaces. The third licence is the documentation copy of the same content.
 
 | File | Line | SHA-256 of line without newline | Reason |
 | --- | --- | --- | --- |
@@ -12,7 +12,6 @@ The package search reads the following file and line exceptions. Each line has t
 | `packages/base-figures/templates/automata-girl.json` | 42 | `7a5592946a53f86a1fc596ae1cb894ac9551ebf1cdcf94814b1447a4ae0b7981` | Original model licence in the template |
 | `docs/examples/baseFigureTemplate3D.json` | 42 | `7a5592946a53f86a1fc596ae1cb894ac9551ebf1cdcf94814b1447a4ae0b7981` | Canonical example of the licensed template |
 | `packages/base-figures/SOURCE.md` | 7 | `667cbdc9105a5136aecf06fc580c9fe9ab7025aebf98160f56a02429949580f8` | Original licence confirmation from 2026-12-20 |
-| `tests/characterization/journeys.snap` | 255 | `bb6c1507e736badb1c08ade5728a8434665c7467d12354b1ec26ba43f6c966a2` | A-01 journey identity before the folder move |
 
 ### Content, state and bake keys
 
@@ -205,7 +204,7 @@ git show ff7bad4b2b65553a6d623a7b7d4ac86f0aa9ec4c:tests/characterization/api.sna
 | `RenderNode3D` | `RenderNode` |  |
 | `ResolvedScene3D` | `ResolvedScene` |  |
 | `RetroLight3D` | `RetroLight` |  |
-| `RetroMaterial3D` | `RetroMaterial` |  |
+| `RetroMaterial3D` | `RetroMaterial` | Removed in M4A.0f1. Vintage reads `Material`. |
 | `Rig3D` | `Rig` |  |
 | `RigJoint3D` | `RigJoint` |  |
 | `RigNames3D` | `RigNames` |  |

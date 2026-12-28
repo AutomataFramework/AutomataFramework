@@ -48,7 +48,7 @@ test('only the recorded data lines and historical documents may name a retired p
   const search = spawnSync('git', ['grep', '--untracked', '-nIE', retired.join('|'), '--', '.'], { encoding: 'utf8' })
   expect(search.status, search.stderr).toBe(0)
   const hits = packageHits(search.stdout)
-  expect(allowedTotal).toBe(5)
+  expect(allowedTotal).toBe(4)
   expect(unlisted(hits)).toEqual([])
   expect(hits).toHaveLength(allowedTotal)
 })

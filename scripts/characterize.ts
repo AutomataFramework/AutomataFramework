@@ -11,6 +11,7 @@ const changedProgram = (line: string) => {
   return (
     (name === 'vintage screen' && line.includes(' | LINE_DISTANCE | ')) ||
     name.endsWith(' splat') ||
+    (name === 'lit surface' && / \| lit surface \| (PICTURE \| )?blend none /.test(line)) ||
     ['retro finish', 'modern ambient occlusion', 'modern blur'].includes(name) ||
     (name === 'modern colour copy' && line.includes(' | OCCLUSION | ')) ||
     /^(vintage|modern) (sprite|scene|mesh|decal|rain|pond|clear and water|light clusters)/.test(name)
@@ -53,16 +54,21 @@ if (mode === '--times' && output) {
       compare('frames.starter', approved.frames.starter, starter)
       compare('frames.shell', approved.frames.shell, shell)
       const current = JSON.parse(readFileSync(join(baseline, 'frames-m4a-0.snap'), 'utf8'))
+      const legacy = JSON.parse(readFileSync(join(baseline, 'frames-a-24d.snap'), 'utf8'))
       for (const name of Object.keys(current.frames)) {
         const entry = current.frames[name]
         if ('frame' in entry) entry.frame = provisional[name]
         else if ('passes' in entry) {
           const { status: _status, unit: _unit, replaces: _replaces, ...record } = entry
           compare('frames-m4a-0.' + name, record, provisional[name])
+          if (name in legacy.frames) {
+            compare(name + '.replaces', legacy.frames[name].presented, entry.replaces)
+            delete legacy.frames[name]
+          }
         } else continue
         delete provisional[name]
       }
-      check('frames-a-24d', { chromium, frames: provisional })
+      compare('frames-a-24d', legacy, { chromium, frames: provisional })
       check('frames-m4a-0', { ...current, chromium })
       const previous: string[] = JSON.parse(readFileSync(join(baseline, 'shaders-a-24d.snap'), 'utf8'))
       const original: string[] = JSON.parse(readFileSync(join(baseline, 'shaders.snap'), 'utf8'))

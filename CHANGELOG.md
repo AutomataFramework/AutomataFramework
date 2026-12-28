@@ -6,7 +6,7 @@
 
 - Call `prepareSplatFace` once per cloud and pass `applySplatFace` output to `updateFigure` for expressions, gaze and speech. The figure gallery opens on dressed splats. Choose `?pair=bare&surface=mesh` for the base meshes.
 
-<!-- Public API: 3bc239ebea1fd755986b321971246198e5f2d763597b5c58f9744d8716bc36b2 -->
+<!-- Public API: 9ec67591d4191a44185939a0f98e4095aa9f9a2a8c0222e438e5cc25466b9535 -->
 
 ### M4A.1p - Mouth shapes from loudness
 
@@ -20,6 +20,13 @@
 - Existing angle controls and neutral faces still work.
 
 <!-- Public API: 8f57e03de041f21b89a18aaaa369fb663d73d7f123c20796a3fbd02d1e70c5d1 -->
+
+### M4A.0f1 - Vintage stock materials
+
+- Remove `retro` from material files. Vintage reads the shared colour, roughness, metallic and normal strength. The 15 textured stock materials use the pictures shipped with the package. Modern keeps its physical overrides.
+- Use `surfaceMaterials` for vertex identifiers and `surfaceMaterial(name, condition)` for the identifier and wear level. The Vintage aliases return the same data.
+
+<!-- Public API: 02b8128d833f5988b978bd752476fa133cc6ca627ffc1f3adc32557d95b19f78 -->
 
 ### M4A.1e - Inspect clothing at joint limits
 

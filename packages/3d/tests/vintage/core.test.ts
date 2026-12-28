@@ -48,10 +48,10 @@ test('All finishes and three wear levels share stable material indices', () => {
   expect(Object.keys(vintageMaterials)).toEqual(names)
   for (const [id, name] of names.entries()) {
     expect(vintageMaterial(name, 'pristine')).toMatchObject({ wear: 0, id })
-    expect(vintageMaterial(name)).toMatchObject({ wear: 1, id, transparent: name === 'glass' })
+    expect(vintageMaterial(name)).toMatchObject({ wear: 1, id })
     expect(vintageMaterial(name, 'worn').wear).toBe(2)
   }
-  expect(vintageMaterial('glow').glow).toBeGreaterThan(0)
+  expect(vintageMaterial('glow').id).toBe(vintageMaterials.glow)
   expect(vintageMaterial()).toEqual(vintageMaterial('stone'))
 })
 const origin = { x: 0, y: 0, z: 0 },

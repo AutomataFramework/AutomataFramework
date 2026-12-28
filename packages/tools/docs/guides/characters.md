@@ -91,3 +91,15 @@ when calling `proceduralLayer` directly. Set `intent.face.pupil` between 0 and 1
 For painted faces, draw each capsule from `paintedFace` with the head skin matrix, the solved
 `feet.face` and the template's eye and lip positions in metres. The eye's x coordinate is the
 distance from the lip centre. Leave gaze and pupil unset for the original neutral face.
+
+## Make mouth shapes from a recording
+
+In a game with the characters package, set the `file` of a `sound` to a listed mono WAV asset.
+Run `npx automata sound mouth line` for a sound with id `line`. The command replaces that sound's
+`mouth` markers. Keep a copy of any hand-timed markers you want to preserve. The matching MCP tool
+is `sound_mouth`.
+
+For live playback, `loudnessCues(samples, sampleRate, startTick)` takes mono PCM between -1 and 1.
+It measures root mean square level each tick. Levels below 0.02 give `closed`, then 0.02, 0.12 and
+0.35 start `narrow`, `open` and `wide`. A change must last two ticks and starts at the first of them.
+Pass these cues or `markerCues(sound.mouth, startTick)` to `viseme` for the current jaw and lip pose.

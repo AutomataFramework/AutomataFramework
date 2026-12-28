@@ -44,7 +44,7 @@ export const packs = [
     entry: 'index',
     groups: ['clip', 'environment', 'anatomy', 'asset', 'splats', 'inspect', 'measure'],
   },
-  { name: '@automataframework/characters', entry: 'author', groups: ['figure', 'validate-template'] },
+  { name: '@automataframework/characters', entry: 'author', groups: ['figure', 'validate-template', 'sound'] },
 ]
 
 export async function configuration(cwd: string, installed: readonly ToolModule[] = []) {

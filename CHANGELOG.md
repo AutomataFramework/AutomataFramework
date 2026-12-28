@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M4A.1p - Mouth shapes from loudness
+
+- Use `loudnessCues` for mono samples or run `automata sound mouth <id>` to replace a sound's mouth markers from its WAV file. The characters authoring entry exposes `loudnessMarkers` and the world builder exposes `readWav`.
+
+<!-- Public API: 262395229154024118d33f10542849278a6cda7862b67df049bf7293071971cd -->
+
 ### M4A.1o - Expressions and gaze
 
 - Use `expressions` or `mixExpressions` for `intent.face.pose`. Set `intent.gaze` to turn the eyes before the head. Pass the running simulation to `proceduralLayer` for subject targets.

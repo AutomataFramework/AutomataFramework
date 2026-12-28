@@ -6,4 +6,4 @@ export { expressions, mixExpressions, type Expression } from './motion/expressio
 export * from './gait/pair.ts'
 export * from './motion/troupe.ts'
 export { loadCharacter } from './motion/load.ts'
-export * from './motion/mouth.ts'
+export { loudnessCues, markerCues, mouthShapes, textCues, type MouthShape } from './motion/mouth.ts'

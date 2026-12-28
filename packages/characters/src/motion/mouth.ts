@@ -1,4 +1,4 @@
-import type { MouthShape } from '@automataframework/core'
+import { ticksPerSecond, type MouthShape } from '@automataframework/core'
 import type { SpeechCue } from './speech.ts'
 export type { MouthShape }
 
@@ -54,4 +54,40 @@ export function textCues(text: string, startTick: number, ticksPerLetter: number
   }
   if (tick && markers.at(-1)?.tick !== tick) markers.push({ tick, shape: 'rest' })
   return markerCues(markers, startTick)
+}
+
+/** Estimate sound-file markers from mono PCM, holding each change for two consecutive ticks.
+ * @param samples - Mono samples from -1 to 1.
+ * @param sampleRate - Samples per second.
+ */
+export function loudnessMarkers(samples: Float32Array, sampleRate: number): readonly Marker[] {
+  if (!Number.isSafeInteger(sampleRate) || sampleRate < ticksPerSecond)
+    throw Error('Supply at least one sample per game tick.')
+  const markers: Marker[] = []
+  let previous: MouthShape | undefined
+  let index = 0
+  for (let tick = 0; index < samples.length; tick++) {
+    const start = index
+    let power = 0
+    while (index < samples.length && index * ticksPerSecond < (tick + 1) * sampleRate) {
+      const sample = samples[index++]!
+      if (!(sample >= -1 && sample <= 1)) throw Error('Supply mono samples from -1 to 1.')
+      power += sample * sample
+    }
+    const level = Math.sqrt(power / (index - start))
+    const shape = level < 0.02 ? 'closed' : level < 0.12 ? 'narrow' : level < 0.35 ? 'open' : 'wide'
+    if (!tick) markers.push({ tick, shape })
+    else if (shape === previous && shape !== markers.at(-1)!.shape) markers.push({ tick: tick - 1, shape })
+    previous = shape
+  }
+  return markers
+}
+
+/** Return a speech cue at the onset of each sustained change in loudness.
+ * @param samples - Mono samples from -1 to 1.
+ * @param sampleRate - Samples per second.
+ * @param startTick - Playback tick of the first sample.
+ */
+export function loudnessCues(samples: Float32Array, sampleRate: number, startTick: number): readonly SpeechCue[] {
+  return markerCues(loudnessMarkers(samples, sampleRate), startTick)
 }

@@ -883,6 +883,9 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Play a GLB clip by name and receive its markers | `tests/animation.test.ts` | "direct playback matches the GLB clip on this model before another model" |
 | Apply wind to 2D bodies in a scene | `tests/effectors.test.ts` | "wind moves only 2D rigid bodies inside its pixel bounds" |
 | Apply wind and switch every shape on a body | `tests/effectors.test.ts` | "wind pushes a rigid body and a collider action saves every disabled shape" |
+| Keep the mouth closed in silence and ignore short peaks. | `packages/characters/tests/mouth.test.ts` | "silence stays closed and a one-tick spike does not interrupt a held shape" |
+| Generate the same speech cues from loudness in both runtimes. | `packages/characters/tests/mouth.test.ts` | "a rising WAV gives closed, narrow, open and wide at identical ticks in Node and Bun" |
+| Save mouth markers with the sound file. | `packages/tools/tests/features/commands/mouth.test.ts` | "sound mouth and sound_mouth write only the recorded sound markers and leave bad inputs alone" |
 | Make speech cues from subtitles and recorded markers | `packages/characters/tests/mouth.test.ts` | "text is NFC, non-Latin letters open and close once, and sound markers keep their offsets" |
 | Describe [joint transforms](../examples/pose3D.json) and [clip markers](../examples/clip3D.json) | `tests/character-kinds.test.ts` | "a clip links the model and keeps curves in the GLB" |
 | Upgrade character files and inspect their schemas | `tests/character-kinds.test.ts` | "upgrades once and writes the public example byte for byte" |

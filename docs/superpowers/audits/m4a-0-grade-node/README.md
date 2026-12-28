@@ -91,11 +91,26 @@ A separate full Chromium run used `webgpu` (apple metal-3) for the same six low 
 
 ## Filter order and limits
 
-An extra pair uses still-09 with grade contrast 0.5 and a colour matrix with rows [0.8, 0.1, 0, 0], [0.05, 0.9, 0, 0] and [0, 0.2, 0.7, 0.1]. Reversing their order on the base changed 0 pixels. The spike traced `filter:matrix → filter:grade` and the reverse in authored order. Swapping them changed 921,600 pixels, maximum byte difference 27. The matrix output before grade was float. The two orderings used 42,760,832 and 39,074,432 tracked bytes respectively on the spike, versus 28,015,232 for each on the base. The [CLI test](../../../../packages/tools/tests/features/check/looks.test.ts) still emitted the note for a preceding scene filter and no such note for CRT. The spike leaves the CLI alone. Retire that note only if the ordered node ships.
+Both orders use still-09 with grade contrast 0.5 and a colour matrix with rows [0.8, 0.1, 0, 0], [0.05, 0.9, 0, 0] and [0, 0.2, 0.7, 0.1].
 
-The visual limit is order of operations. The original shader uses luminance and levels, lift, gamma and gain before the curve. They now see the toned value. Sharpening also moves across reconstruction and composition. Palette quantization can turn a small change into a different swatch. Float storage avoids an eight-bit round trip but cannot preserve these operations. The extra full-screen read and write add bandwidth cost. This test cannot isolate GPU fill from submission or display pacing.
+| Comparison | Pixels changed | Byte max | ΔE₀₀ mean | p99 | What it measures |
+| --- | --- | --- | --- | --- | --- |
+| Matrix → grade (`before`), base vs candidate | 921,600 | 72 | 8.20 | 14.83 | Node drift plus the change in effective order |
+| Grade → matrix (`after`), base vs candidate | 834,973 | 78 | 3.43 | 7.21 | Node drift with the same effective order |
+| Base, `before` vs `after` | 0 | 0 | 0 | 0 | The tone pass always grades first |
+| Candidate, `before` vs `after` | 921,600 | 27 | 6.51 | 11.55 | The filter-order effect alone |
 
-The external capture packet holds 21 PNGs in `grade-node/`. They cover the worst p99 and worst single pixel per family, grade-only stills 39 and 08, and the matrix-before-grade pair. Each triplet includes an absolute RGB difference map multiplied by eight and clamped to 255. The shared `manifest.json` has SHA-256 `bab567c04fb15825c8464104dc3033217b337b65c23ec17ef1445f3ec03326fa`.
+The spike traced `filter:matrix → filter:grade` and the reverse in authored order. The matrix output before grade was float. The two orderings used 42,760,832 and 39,074,432 tracked bytes respectively on the spike, versus 28,015,232 for each on the base. The [CLI test](../../../../packages/tools/tests/features/check/looks.test.ts) still emitted the note for a preceding scene filter and no such note for CRT. The spike leaves the CLI alone. Retire that note only if the ordered node ships.
+
+## Why the pictures change
+
+The candidate for still-15 looks darker and cooler. Both images use the same 15 `automata56` swatches, but 40.3% of pixels switch swatches. The bright floor in the fog turns a darker lavender-grey and the rust-coloured box turns dark purple.
+
+Palette snapping amplifies drift that already occurs in the grade node. Even without palette snapping, 99–100% of pixels change in three Modern grade-only frames, rounded to whole percentages. The p99 ΔE₀₀ reaches 4.32 on still-09, 5.03 on still-20 and 5.89 on still-21.
+
+The node applies luminance-based levels, lift, gamma and gain after the ACES curve and square root. The original shader applies them before that curve. On the HDR path, sharpening moves from before bloom composition to after it. On the low path, grading moves past FXAA. Where ink outlines are enabled, the node grades those edges too. Float storage avoids an eight-bit round trip but cannot preserve the original order. The extra full-screen read and write add bandwidth cost. This test cannot isolate GPU fill from submission or display pacing.
+
+The external capture packet holds 26 PNGs in `grade-node/`. Eight triplets cover the worst p99 and worst single pixel per family, grade-only stills 39 and 08, and both matrix orders. Each triplet includes a base frame, a candidate frame and an absolute RGB difference map multiplied by eight and clamped to 255. Two more maps compare the orders within each version. The base map is black. The shared `manifest.json` has SHA-256 `813825a1b803b5e89e67299e7f5f74de6c6c4f5a9d52b82d9cd27112508fc5fe`.
 
 ## OWED on real reference phones
 

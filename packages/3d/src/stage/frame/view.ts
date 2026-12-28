@@ -121,7 +121,7 @@ export function graphView(
     const width = Math.max(1, Math.round(across * scale)),
       height = Math.max(1, Math.round(down * scale))
     const enabled = settings.filters.filter((entry) => entry.on && entry.name !== 'grade')
-    const scene = JSON.stringify([look.name, passes, selection.deband(), state?.revision?.()])
+    const scene = JSON.stringify([look.name, settings.edges, passes, selection.deband(), state?.revision?.()])
     const palettes = paletteSnapFilter.live(player?.host, enabled)
     const size = [width, height, across, down]
     const next = JSON.stringify([orthographic, materialStencil, tail.length, size, scene, enabled, palettes?.key])

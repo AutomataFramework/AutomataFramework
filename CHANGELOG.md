@@ -6,7 +6,7 @@
 
 - Call `prepareSplatFace` once per cloud and pass `applySplatFace` output to `updateFigure` for expressions, gaze and speech. The figure gallery opens on dressed splats. Choose `?pair=bare&surface=mesh` for the base meshes.
 
-<!-- Public API: 9ec67591d4191a44185939a0f98e4095aa9f9a2a8c0222e438e5cc25466b9535 -->
+<!-- Public API: 388184d08fe9b420d42924140cf6ff460ae5f2ed9ec1cdd1e86bdedc65a89f5c -->
 
 ### M4A.1p - Mouth shapes from loudness
 
@@ -20,6 +20,13 @@
 - Existing angle controls and neutral faces still work.
 
 <!-- Public API: 8f57e03de041f21b89a18aaaa369fb663d73d7f123c20796a3fbd02d1e70c5d1 -->
+
+### M4A.0n - Outlines and bloom keys
+
+- Turn on `edges` to draw one render line on the near side of silhouettes in Plain, Automata, Vintage and Modern. Automata keeps edges on by default. Add `outlineSeams: false` when constructing a complete `PassSettings` object. Set it to true for lighter lines at creases and figure region boundaries.
+- Set `bloomKeys.brightness` and `bloomKeys.warmth` to pairs of thresholds for the largest colour channel and red minus blue. Equal thresholds make a hard step. Use `[-1, -1]` for warmth to let every colour glow. Omit `bloomKeys` for the lighting defaults.
+
+<!-- Public API: 81318f26412b9a76e5d03c3380db5bf122539eb15fd159b68e69490726cf7e53 -->
 
 ### M4A.0f1 - Vintage stock materials
 

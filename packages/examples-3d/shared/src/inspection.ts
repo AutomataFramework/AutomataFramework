@@ -52,6 +52,7 @@ export function vintageInspection<State>(
       const { stage, draw } = (session ??= await open(settings))
       controls.update(settings)
       stage.setLook({ atmosphere: settings.atmosphere.id })
+      stage.setLook3D({ edges: settings.edges })
       stage.fit(640, 360, { left: request.offset, top: 0, width: 640, height: 360 })
       if (request.layers) draw(true, view.station)
       const background = request.layers ? (await stage.readTargets3D()).colour : undefined

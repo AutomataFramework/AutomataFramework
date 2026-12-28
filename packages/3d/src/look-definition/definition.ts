@@ -109,9 +109,12 @@ export function defineLook3D(
  * @example `plainLook()`
  */
 export function plainLook(name = 'plain', observe?: LookState['observe']): LookDefinition {
-  const start = { ...lookPresets.vintage, lighting: 'plain', gridLines: 0 }
+  const start = { ...lookPresets.vintage, lighting: 'plain', gridLines: 0, edges: name === 'automata' }
   return defineLook3D(name, start, undefined, async (_, scene) => {
     const { plainNodes } = await import('../render-graph/passes/plain.ts')
-    return { nodes: (owner) => plainNodes(owner, scene, name === 'automata'), ...(observe && { observe }) }
+    return {
+      nodes: (owner, look, passes) => plainNodes(owner, scene, name === 'automata', look.edges, passes.outlineSeams),
+      ...(observe && { observe }),
+    }
   })
 }

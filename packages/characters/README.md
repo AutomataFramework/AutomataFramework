@@ -175,10 +175,11 @@ folded locks then run from the part to the guide. `lift` raises the roots, `swee
 forehead beside the part, `wave` bends the locks, `flick` turns the tips and `shag` varies their length.
 Optional pieces follow cubic curves in head space.
 
-`buildHair` groups the cap, lining and main locks in solid layer 0. Outer locks form layer 1.
-When you author a mesh, each upper and lower lid adds a strip along its curve. These four strips
-and the outer locks blend over the finished picture and fade as they turn edge-on. The solid layer
-keeps the shadow, outline and pick. Splat figures use their baked hair without cards.
+`buildHair` keeps the cap, lining, both sets of locks and optional pieces in solid layer 0.
+Layer 1 adds fine wisps that follow the nearest hair springs. The mesh author traces each painted
+upper and lower eyelid on the reference face and fits the four lash strips to the sculpted face.
+Only the wisps and lashes blend over the finished picture and fade as they turn edge-on.
+The solid layer supplies the shadow, outline, pick and baked splat surface.
 
 ### Layers
 

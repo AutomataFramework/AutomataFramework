@@ -12,13 +12,17 @@ review and the owner's batch review are pending.
 
 ## What changed
 
-The old meshes submitted the outer locks with the solid hair. The new meshes keep the scalp,
-lining and main locks in the solid pass, cut out transparent texels and draw the outer locks and
-four lash strips after the finish. That changes the solid silhouette compared with the old bake.
-The owner and depth columns compare the complete buffers between the two builds. Separately,
-the [orbit test](../../../../../packages/3d/tests/features/figure-draw/hair-cards.spec.ts) holds
-the solid geometry fixed and toggles the wisps. The owner, depth, shadow and pick stay identical
-in that comparison.
+The cap, lining, both sets of locks and authored pieces stay solid. The mesh adds ten folded
+wisps and four strips fitted to the painted lids. The new vertices follow the existing hair
+springs or the head. All 31 splat payloads match the base build after excluding source stamps.
+
+The owner and depth columns compare the complete buffers between builds. All 42 pairs match.
+The [orbit test](../../../../../packages/3d/tests/features/figure-draw/hair-cards.spec.ts) also checks
+the shadow map and pick while toggling the soft cards. At tick 12 on Apple WebKit 27.2, the
+default Figure view matched pixel for pixel. The close-up and front views kept the hairline
+and forehead shadow. All eight 1,024 × 1,024 shadow maps matched byte for byte across two
+close-up angles, the front pair, Camera, Looks, Pose, Troupe and World. The last five scenes
+also kept their floor shadows.
 
 Each active node draws the card geometry once. Modern also composites the result and runs
 its bloom chain where enabled. The counts include those full-screen draws. Each changed pixel
@@ -27,48 +31,48 @@ by three times the pixel count, on a scale of 0 to 255.
 
 | Frame | Canvas | Changed pixels | Mean RGB error | Owner | Depth | Passes | Draws | Triangles |
 | --- | --- | ---: | ---: | --- | --- | ---: | ---: | ---: |
-| `camera` | 640 × 360 | 2,506 (1.0877%) | 0.047859 | Changed | Changed | 1 | 5 | 900 |
-| `capsule` | 640 × 360 | 560 (0.2431%) | 0.014481 | Changed | Changed | 1 | 5 | 944 |
-| `looks` | 640 × 360 | 1,577 (0.6845%) | 0.043637 | Changed | Changed | 1 | 10 | 1,844 |
-| `modern` | 640 × 360 | 225 (0.0977%) | 0.009342 | Changed | Changed | 8 | 12 | 907 |
-| `orbit` | 640 × 360 | 204 (0.0885%) | 0.003576 | Changed | Changed | 1 | 5 | 900 |
-| `pose` | 640 × 360 | 374 (0.1623%) | 0.012454 | Changed | Changed | 1 | 5 | 900 |
-| `props` | 640 × 360 | 405 (0.1758%) | 0.010663 | Changed | Changed | 1 | 5 | 900 |
-| `sectors` | 640 × 360 | 482 (0.2092%) | 0.015540 | Changed | Changed | 1 | 10 | 1,844 |
-| `troupe` | 640 × 360 | 1,583 (0.6871%) | 0.038841 | Changed | Changed | 1 | 10 | 1,844 |
-| `world` | 640 × 360 | 643 (0.2791%) | 0.012789 | Changed | Changed | 1 | 5 | 900 |
-| `webgpu/plain/low` | 640 × 360 | 546 (0.2370%) | 0.052164 | Changed | Changed | 1 | 10 | 1,844 |
-| `webgpu/plain/medium` | 640 × 360 | 546 (0.2370%) | 0.052164 | Changed | Changed | 1 | 10 | 1,844 |
-| `webgpu/plain/high` | 640 × 360 | 546 (0.2370%) | 0.052164 | Changed | Changed | 1 | 10 | 1,844 |
-| `webgpu/plain/ultra` | 640 × 360 | 546 (0.2370%) | 0.052164 | Changed | Changed | 1 | 10 | 1,844 |
-| `webgpu/automata/low` | 320 × 180 | 130 (0.2257%) | 0.077147 | Changed | Changed | 1 | 10 | 1,844 |
-| `webgpu/automata/medium` | 320 × 180 | 130 (0.2257%) | 0.077147 | Changed | Changed | 1 | 10 | 1,844 |
-| `webgpu/automata/high` | 320 × 180 | 130 (0.2257%) | 0.077147 | Changed | Changed | 1 | 10 | 1,844 |
-| `webgpu/automata/ultra` | 320 × 180 | 130 (0.2257%) | 0.077147 | Changed | Changed | 1 | 10 | 1,844 |
-| `webgpu/vintage/low` | 640 × 360 | 1,576 (0.6840%) | 0.043576 | Changed | Changed | 1 | 10 | 1,844 |
-| `webgpu/vintage/medium` | 640 × 360 | 1,577 (0.6845%) | 0.043637 | Changed | Changed | 1 | 10 | 1,844 |
-| `webgpu/vintage/high` | 640 × 360 | 2,148 (0.9323%) | 0.052674 | Changed | Changed | 1 | 10 | 1,844 |
-| `webgpu/vintage/ultra` | 640 × 360 | 1,847 (0.8016%) | 0.053322 | Changed | Changed | 1 | 10 | 1,844 |
-| `webgpu/modern/low` | 640 × 360 | 304 (0.1319%) | 0.008306 | Changed | Changed | 2 | 6 | 901 |
-| `webgpu/modern/medium` | 640 × 360 | 225 (0.0977%) | 0.009342 | Changed | Changed | 8 | 12 | 907 |
-| `webgpu/modern/high` | 640 × 360 | 393 (0.1706%) | 0.010159 | Changed | Changed | 10 | 14 | 909 |
-| `webgpu/modern/ultra` | 640 × 360 | 281 (0.1220%) | 0.009346 | Changed | Changed | 14 | 18 | 913 |
-| `webgl2/plain/low` | 640 × 360 | 548 (0.2378%) | 0.052296 | Changed | Changed | 1 | 10 | 1,844 |
-| `webgl2/plain/medium` | 640 × 360 | 548 (0.2378%) | 0.052296 | Changed | Changed | 1 | 10 | 1,844 |
-| `webgl2/plain/high` | 640 × 360 | 548 (0.2378%) | 0.052296 | Changed | Changed | 1 | 10 | 1,844 |
-| `webgl2/plain/ultra` | 640 × 360 | 548 (0.2378%) | 0.052296 | Changed | Changed | 1 | 10 | 1,844 |
-| `webgl2/automata/low` | 320 × 180 | 129 (0.2240%) | 0.076319 | Changed | Changed | 1 | 10 | 1,844 |
-| `webgl2/automata/medium` | 320 × 180 | 129 (0.2240%) | 0.076319 | Changed | Changed | 1 | 10 | 1,844 |
-| `webgl2/automata/high` | 320 × 180 | 129 (0.2240%) | 0.076319 | Changed | Changed | 1 | 10 | 1,844 |
-| `webgl2/automata/ultra` | 320 × 180 | 129 (0.2240%) | 0.076319 | Changed | Changed | 1 | 10 | 1,844 |
-| `webgl2/vintage/low` | 640 × 360 | 1,575 (0.6836%) | 0.043426 | Changed | Changed | 1 | 10 | 1,844 |
-| `webgl2/vintage/medium` | 640 × 360 | 1,578 (0.6849%) | 0.043488 | Changed | Changed | 1 | 10 | 1,844 |
-| `webgl2/vintage/high` | 640 × 360 | 2,147 (0.9319%) | 0.052462 | Changed | Changed | 1 | 10 | 1,844 |
-| `webgl2/vintage/ultra` | 640 × 360 | 1,855 (0.8051%) | 0.053252 | Changed | Changed | 1 | 10 | 1,844 |
-| `webgl2/modern/low` | 640 × 360 | 304 (0.1319%) | 0.008310 | Changed | Changed | 2 | 6 | 901 |
-| `webgl2/modern/medium` | 640 × 360 | 304 (0.1319%) | 0.008310 | Changed | Changed | 2 | 6 | 901 |
-| `webgl2/modern/high` | 640 × 360 | 304 (0.1319%) | 0.008310 | Changed | Changed | 2 | 6 | 901 |
-| `webgl2/modern/ultra` | 640 × 360 | 304 (0.1319%) | 0.008310 | Changed | Changed | 2 | 6 | 901 |
+| `camera` | 640 × 360 | 147 (0.0638%) | 0.002216 | Same | Same | 1 | 5 | 144 |
+| `capsule` | 640 × 360 | 23 (0.0100%) | 0.000399 | Same | Same | 1 | 5 | 144 |
+| `looks` | 640 × 360 | 173 (0.0751%) | 0.001277 | Same | Same | 1 | 10 | 288 |
+| `modern` | 640 × 360 | 9 (0.0039%) | 0.000822 | Same | Same | 8 | 12 | 151 |
+| `orbit` | 640 × 360 | 3 (0.0013%) | 0.000055 | Same | Same | 1 | 5 | 144 |
+| `pose` | 640 × 360 | 18 (0.0078%) | 0.000305 | Same | Same | 1 | 5 | 144 |
+| `props` | 640 × 360 | 16 (0.0069%) | 0.000576 | Same | Same | 1 | 5 | 144 |
+| `sectors` | 640 × 360 | 22 (0.0095%) | 0.000567 | Same | Same | 1 | 10 | 288 |
+| `troupe` | 640 × 360 | 36 (0.0156%) | 0.001283 | Same | Same | 1 | 10 | 288 |
+| `world` | 640 × 360 | 23 (0.0100%) | 0.000495 | Same | Same | 1 | 5 | 144 |
+| `webgpu/plain/low` | 640 × 360 | 8 (0.0035%) | 0.000067 | Same | Same | 1 | 10 | 288 |
+| `webgpu/plain/medium` | 640 × 360 | 8 (0.0035%) | 0.000067 | Same | Same | 1 | 10 | 288 |
+| `webgpu/plain/high` | 640 × 360 | 8 (0.0035%) | 0.000067 | Same | Same | 1 | 10 | 288 |
+| `webgpu/plain/ultra` | 640 × 360 | 8 (0.0035%) | 0.000067 | Same | Same | 1 | 10 | 288 |
+| `webgpu/automata/low` | 320 × 180 | 2 (0.0035%) | 0.000359 | Same | Same | 1 | 10 | 288 |
+| `webgpu/automata/medium` | 320 × 180 | 2 (0.0035%) | 0.000359 | Same | Same | 1 | 10 | 288 |
+| `webgpu/automata/high` | 320 × 180 | 2 (0.0035%) | 0.000359 | Same | Same | 1 | 10 | 288 |
+| `webgpu/automata/ultra` | 320 × 180 | 2 (0.0035%) | 0.000359 | Same | Same | 1 | 10 | 288 |
+| `webgpu/vintage/low` | 640 × 360 | 172 (0.0747%) | 0.001275 | Same | Same | 1 | 10 | 288 |
+| `webgpu/vintage/medium` | 640 × 360 | 173 (0.0751%) | 0.001277 | Same | Same | 1 | 10 | 288 |
+| `webgpu/vintage/high` | 640 × 360 | 94 (0.0408%) | 0.001095 | Same | Same | 1 | 10 | 288 |
+| `webgpu/vintage/ultra` | 640 × 360 | 136 (0.0590%) | 0.001131 | Same | Same | 1 | 10 | 288 |
+| `webgpu/modern/low` | 640 × 360 | 13 (0.0056%) | 0.000926 | Same | Same | 2 | 6 | 145 |
+| `webgpu/modern/medium` | 640 × 360 | 9 (0.0039%) | 0.000822 | Same | Same | 8 | 12 | 151 |
+| `webgpu/modern/high` | 640 × 360 | 8 (0.0035%) | 0.000806 | Same | Same | 10 | 14 | 153 |
+| `webgpu/modern/ultra` | 640 × 360 | 10 (0.0043%) | 0.000807 | Same | Same | 14 | 18 | 157 |
+| `webgl2/plain/low` | 640 × 360 | 8 (0.0035%) | 0.000067 | Same | Same | 1 | 10 | 288 |
+| `webgl2/plain/medium` | 640 × 360 | 8 (0.0035%) | 0.000067 | Same | Same | 1 | 10 | 288 |
+| `webgl2/plain/high` | 640 × 360 | 8 (0.0035%) | 0.000067 | Same | Same | 1 | 10 | 288 |
+| `webgl2/plain/ultra` | 640 × 360 | 8 (0.0035%) | 0.000067 | Same | Same | 1 | 10 | 288 |
+| `webgl2/automata/low` | 320 × 180 | 2 (0.0035%) | 0.000359 | Same | Same | 1 | 10 | 288 |
+| `webgl2/automata/medium` | 320 × 180 | 2 (0.0035%) | 0.000359 | Same | Same | 1 | 10 | 288 |
+| `webgl2/automata/high` | 320 × 180 | 2 (0.0035%) | 0.000359 | Same | Same | 1 | 10 | 288 |
+| `webgl2/automata/ultra` | 320 × 180 | 2 (0.0035%) | 0.000359 | Same | Same | 1 | 10 | 288 |
+| `webgl2/vintage/low` | 640 × 360 | 166 (0.0720%) | 0.001267 | Same | Same | 1 | 10 | 288 |
+| `webgl2/vintage/medium` | 640 × 360 | 169 (0.0734%) | 0.001273 | Same | Same | 1 | 10 | 288 |
+| `webgl2/vintage/high` | 640 × 360 | 102 (0.0443%) | 0.001117 | Same | Same | 1 | 10 | 288 |
+| `webgl2/vintage/ultra` | 640 × 360 | 143 (0.0621%) | 0.001152 | Same | Same | 1 | 10 | 288 |
+| `webgl2/modern/low` | 640 × 360 | 13 (0.0056%) | 0.000898 | Same | Same | 2 | 6 | 145 |
+| `webgl2/modern/medium` | 640 × 360 | 13 (0.0056%) | 0.000898 | Same | Same | 2 | 6 | 145 |
+| `webgl2/modern/high` | 640 × 360 | 13 (0.0056%) | 0.000898 | Same | Same | 2 | 6 | 145 |
+| `webgl2/modern/ultra` | 640 × 360 | 13 (0.0056%) | 0.000898 | Same | Same | 2 | 6 | 145 |
 
 ## Presented canvas hashes
 
@@ -78,48 +82,48 @@ checked by [M4A.0](../../../../../tests/characterization/frames-m4a-0.snap).
 
 | Frame | Replaces | Main on Mac | Provisional |
 | --- | --- | --- | --- |
-| `camera` | `3a1a143a9fba9b07c66b6ac187737385f8e60350c92b18b398587ce6a1857761` | `ec57422a8bb8c9b32c47a03710261a033cc5bfb9823dd3e1ad62203756e11e53` | `876fa57d9e034563b44ffcc39308fb0c51c0aeb22c4fd2a560df9d00c1006fb8` |
-| `capsule` | `26553c56db134285c0d425263d2ef8769a334bfe85485ea9b7f6e6f0cdc50437` | `58043444661959fa67083d54631a27bb890917a3e7a30389114ae024b133eeea` | `b1db4900001d60235ab4198eba092803a4777602f05eb6984fc1fd4c097c05e6` |
-| `looks` | `1d04c695451950fc2edfdfb546507a0ea3044be3ea80000389f85a65c8564b70` | `88403bbecdc825ba8be058186fdb85860200435d9ddb2cef9e75d3c13d25e4f7` | `15d58846442b2d7955b3f41cb61e49e1adc72ada3a562ed112539e889a535cbe` |
-| `modern` | `c86eaded94cc02d82639954b2ce49fcfa958c834bc56f9674ae66e0df249f192` | `c86eaded94cc02d82639954b2ce49fcfa958c834bc56f9674ae66e0df249f192` | `7a94849e707c70a2f04a5fa7fa2af274e07db9489c0a7f0f1ef6e6bfa27e4fc1` |
-| `orbit` | `e089979fdcbbcd02ce3fe91b3739e6871c3fd5a55f6d7ca0c2ba1fae2db74a78` | `5b7695d788837e39823023d78ea16d5ded83d3ce5eeea627fa6bd35d5ae9372a` | `55b29c10fa048398110f335e612693fe21043af00180f8b29277aed062d9488a` |
-| `pose` | `eb6fe8216dcf023ff2c335d4a3ba88a612215e29c973763d30b6fa3e5301bdab` | `56af8c255b6b8c41ea734799524108880d456ad631f9668404e34144b6e2308f` | `e065e1a9a0a35f6b41f29a20f23e2cffa2ceef536f124e609ddd7ed2887c5d7c` |
-| `props` | `b4dc3efe18b2638fc6b6609b54798c3ad0f29ebf9ea7a16b5bbbd599a59b30a4` | `b4dc3efe18b2638fc6b6609b54798c3ad0f29ebf9ea7a16b5bbbd599a59b30a4` | `4f66fdd92391dcdb2c4027011d2fc9d25ac2a5790b69f63f270befdca1cf83ba` |
-| `sectors` | `124c257688ec4934344ac35ee9a731ebbf8e73588f0b8bce22ff7731d554535f` | `1982dbfdf0384cae3faafd297984db9e6a3e7bf95d27c29895270e086c78753b` | `72026e3632e082cb3c5763f18332786fb038e3a8259e59f31eb9b52806df4455` |
-| `troupe` | `641a95bc339bc1c2d9673c59c2934178d9bd1cb92652416d51722d7e553f4f30` | `cdbbf1e6f2e5e48976e15c72babf52cef276d381f8d94ef41a1a114c11482edc` | `a4e223981f00098633700c771cf3dc7226408b1da84c1c5b5e371323282bab18` |
-| `world` | `c1b63fcb3a5b25b32a8748d898f88635c3030820c8a06e93ccc2f9a03ceccc4e` | `6e2e5baf0314b79c08bad7be52ea973d345636be58cb09d703b57e8083fd6152` | `7c765792e8b3273ef90a9cd1927498028d579339738a71493cd9d50b5fef00ff` |
-| `webgpu/plain/low` | `4bcba7bb2d53408bf4a88f36e97715e4b19c1068c069b19c87497bd240ca17ab` | `86d1ac5666bf4f14130249f91b282578f062e00536f636ec00a553047f2d4f99` | `4c9f09789622fb2feff65c6814a82d88f2016680b37cd1ff6417100cbb6812d6` |
-| `webgpu/plain/medium` | `4bcba7bb2d53408bf4a88f36e97715e4b19c1068c069b19c87497bd240ca17ab` | `86d1ac5666bf4f14130249f91b282578f062e00536f636ec00a553047f2d4f99` | `4c9f09789622fb2feff65c6814a82d88f2016680b37cd1ff6417100cbb6812d6` |
-| `webgpu/plain/high` | `4bcba7bb2d53408bf4a88f36e97715e4b19c1068c069b19c87497bd240ca17ab` | `86d1ac5666bf4f14130249f91b282578f062e00536f636ec00a553047f2d4f99` | `4c9f09789622fb2feff65c6814a82d88f2016680b37cd1ff6417100cbb6812d6` |
-| `webgpu/plain/ultra` | `4bcba7bb2d53408bf4a88f36e97715e4b19c1068c069b19c87497bd240ca17ab` | `86d1ac5666bf4f14130249f91b282578f062e00536f636ec00a553047f2d4f99` | `4c9f09789622fb2feff65c6814a82d88f2016680b37cd1ff6417100cbb6812d6` |
-| `webgpu/automata/low` | `22b027a206a4dc806bc925a2976c8a8b9234ddb0a70d9552a8022e4cd0c1d22f` | `f02d3f78071a677cc27aaff84e8b2ea389a4e8218ca28fa45ccc7d9354912394` | `1b28c2ca9d3b17125f661f9649fa8e2702ede7c87cf6eefb54fff2b56ac86c02` |
-| `webgpu/automata/medium` | `22b027a206a4dc806bc925a2976c8a8b9234ddb0a70d9552a8022e4cd0c1d22f` | `f02d3f78071a677cc27aaff84e8b2ea389a4e8218ca28fa45ccc7d9354912394` | `1b28c2ca9d3b17125f661f9649fa8e2702ede7c87cf6eefb54fff2b56ac86c02` |
-| `webgpu/automata/high` | `22b027a206a4dc806bc925a2976c8a8b9234ddb0a70d9552a8022e4cd0c1d22f` | `f02d3f78071a677cc27aaff84e8b2ea389a4e8218ca28fa45ccc7d9354912394` | `1b28c2ca9d3b17125f661f9649fa8e2702ede7c87cf6eefb54fff2b56ac86c02` |
-| `webgpu/automata/ultra` | `22b027a206a4dc806bc925a2976c8a8b9234ddb0a70d9552a8022e4cd0c1d22f` | `f02d3f78071a677cc27aaff84e8b2ea389a4e8218ca28fa45ccc7d9354912394` | `1b28c2ca9d3b17125f661f9649fa8e2702ede7c87cf6eefb54fff2b56ac86c02` |
-| `webgpu/vintage/low` | `70aab74c5ff9d03a8d858e37fe271c3421fc929737f936bdfe408faf31a562c9` | `d4c915f9572337c3fc8fbce54b0b2d38a353028ddc19db49af788da5df1432c8` | `c986d039cb4bd3acea9fd053fd6f65fc276e0482535846b4347e5e3bf014d412` |
-| `webgpu/vintage/medium` | `1d04c695451950fc2edfdfb546507a0ea3044be3ea80000389f85a65c8564b70` | `88403bbecdc825ba8be058186fdb85860200435d9ddb2cef9e75d3c13d25e4f7` | `15d58846442b2d7955b3f41cb61e49e1adc72ada3a562ed112539e889a535cbe` |
-| `webgpu/vintage/high` | `ced496361693a84bd02a5929b5ad61c5f21f9f364d0f0abcf1dc095006687351` | `67f667c56f127c5a9cd92956ac02f9896c1d16faab7eba9e5b9bca62050de3e0` | `24fd966d4fb3aba264654888dbeb633a56098f1743801b2a36bc0da390c166c4` |
-| `webgpu/vintage/ultra` | `2d01a10d894eb3d5dd0002612705bdfac7918e61cc6bf58faacdc20afa1279a0` | `4803ce0338f38a740746c9ee29769fe165db30d468fdb17ad4d677b041e2fd7e` | `b0d88062aac504496a1c02fa140ac808f99163b18bb6e84d196ec2bb4293cffb` |
-| `webgpu/modern/low` | `90e3e213a24618fd52d47502f3379c034f62e322a633146c71055a2bcbad86ec` | `90e3e213a24618fd52d47502f3379c034f62e322a633146c71055a2bcbad86ec` | `e1639e510f35955a4fd5b8356fd08140e4e621712d833eff15971cf0f30fd4eb` |
-| `webgpu/modern/medium` | `c86eaded94cc02d82639954b2ce49fcfa958c834bc56f9674ae66e0df249f192` | `c86eaded94cc02d82639954b2ce49fcfa958c834bc56f9674ae66e0df249f192` | `7a94849e707c70a2f04a5fa7fa2af274e07db9489c0a7f0f1ef6e6bfa27e4fc1` |
-| `webgpu/modern/high` | `6f59f42dfefec87dbdb6dd8284ad561f36582cbb3ac748e10795998bf54478b7` | `6f59f42dfefec87dbdb6dd8284ad561f36582cbb3ac748e10795998bf54478b7` | `c217d654680fcf258bc4feaedf7820f34965d7c86e556af5cc6892184b98d3cd` |
-| `webgpu/modern/ultra` | `e6e53c062c5121c1337fc9a1a189b149f2d4913420da1ac7ef6532f16459b3b9` | `e6e53c062c5121c1337fc9a1a189b149f2d4913420da1ac7ef6532f16459b3b9` | `a7e2ad57f8ed0a5b3cc9c85390a7619ec5f3e96b79543f3b561cd0b4552c3144` |
-| `webgl2/plain/low` | `da9e6d54e4292cf7853a959ccfdc0668f98ad13d184c3466647a9bfe2c1222c7` | `2714f636cd2e7e2627c9560a6da3cb0e395d4b1299f5a19cde1ffc863432c103` | `bd66a8ac99ea919fef4b234e8c5e17e7a9839117187bd256c0181d903d9deafa` |
-| `webgl2/plain/medium` | `da9e6d54e4292cf7853a959ccfdc0668f98ad13d184c3466647a9bfe2c1222c7` | `2714f636cd2e7e2627c9560a6da3cb0e395d4b1299f5a19cde1ffc863432c103` | `bd66a8ac99ea919fef4b234e8c5e17e7a9839117187bd256c0181d903d9deafa` |
-| `webgl2/plain/high` | `da9e6d54e4292cf7853a959ccfdc0668f98ad13d184c3466647a9bfe2c1222c7` | `2714f636cd2e7e2627c9560a6da3cb0e395d4b1299f5a19cde1ffc863432c103` | `bd66a8ac99ea919fef4b234e8c5e17e7a9839117187bd256c0181d903d9deafa` |
-| `webgl2/plain/ultra` | `da9e6d54e4292cf7853a959ccfdc0668f98ad13d184c3466647a9bfe2c1222c7` | `2714f636cd2e7e2627c9560a6da3cb0e395d4b1299f5a19cde1ffc863432c103` | `bd66a8ac99ea919fef4b234e8c5e17e7a9839117187bd256c0181d903d9deafa` |
-| `webgl2/automata/low` | `e03229c4fa8d51acc6d5cc203a3316184c7f98f3f13772259b074454f07fd4c4` | `a6a1313fb83d1508553a04b4b7fbaf7e7c97f3792cc8f49e0296dc60a2f34e44` | `0ca66a41cd8bf2f6c5118b2439313195abffe93a222b2d52c30ccd97517f55de` |
-| `webgl2/automata/medium` | `e03229c4fa8d51acc6d5cc203a3316184c7f98f3f13772259b074454f07fd4c4` | `a6a1313fb83d1508553a04b4b7fbaf7e7c97f3792cc8f49e0296dc60a2f34e44` | `0ca66a41cd8bf2f6c5118b2439313195abffe93a222b2d52c30ccd97517f55de` |
-| `webgl2/automata/high` | `e03229c4fa8d51acc6d5cc203a3316184c7f98f3f13772259b074454f07fd4c4` | `a6a1313fb83d1508553a04b4b7fbaf7e7c97f3792cc8f49e0296dc60a2f34e44` | `0ca66a41cd8bf2f6c5118b2439313195abffe93a222b2d52c30ccd97517f55de` |
-| `webgl2/automata/ultra` | `e03229c4fa8d51acc6d5cc203a3316184c7f98f3f13772259b074454f07fd4c4` | `a6a1313fb83d1508553a04b4b7fbaf7e7c97f3792cc8f49e0296dc60a2f34e44` | `0ca66a41cd8bf2f6c5118b2439313195abffe93a222b2d52c30ccd97517f55de` |
-| `webgl2/vintage/low` | `c2011ae65fb060dbcb5d63a9b7aa01a86d39934354242986475a781b03ab24e4` | `bc27ebc42aef9e83e2624f387172e87571ce11664f28d651450260c6f8676d99` | `ee52e2da0fbe1ca8e986656bf29e508a8f1d85d40c1ae4e5eb40132928094e24` |
-| `webgl2/vintage/medium` | `bbc072d6df42b711c5d2d56e7cd6064b4f55265c2c2ef76c681af6a466b276bc` | `dc31b18a68660f2fad645f20a821fc27d53b9fda126238511955bdc029367a21` | `09de85bd452361cef50ab53ccc583b9c4ebc12a0864d29847fdb6666956e5915` |
-| `webgl2/vintage/high` | `2bc2e50eb7edea2495bb85f8ab20b33e824c972dacfb48c92d99a46db202dd81` | `9860b731f7176edd891fe57222dcea95047714637550f65cb067dfbc5cc13315` | `41411021d418b8cafe8c7e462e76bb83771fbae2ab7f1e8c46e499715173e894` |
-| `webgl2/vintage/ultra` | `c2052d44e5ce8e8aedf8945b4af53bacba31eb7fbc4ec9541a578de4dc502687` | `5a50ac9ebfe89278dbca2a54091294e7ea95617aa357edc7082338ea79bb4fe2` | `b05f173e980a63c67c3a549f3c6835f623dcb8b1f3d2768d4177aa47060d9f9f` |
-| `webgl2/modern/low` | `3ab7add0790a988a6758c616cc385268a9d5c978031f0053c904ce28e2129a9b` | `3ab7add0790a988a6758c616cc385268a9d5c978031f0053c904ce28e2129a9b` | `c4e5b541ee021aa6f81835633dabdcb46c2f8151b1514562a2a320f4e48ce379` |
-| `webgl2/modern/medium` | `3ab7add0790a988a6758c616cc385268a9d5c978031f0053c904ce28e2129a9b` | `3ab7add0790a988a6758c616cc385268a9d5c978031f0053c904ce28e2129a9b` | `c4e5b541ee021aa6f81835633dabdcb46c2f8151b1514562a2a320f4e48ce379` |
-| `webgl2/modern/high` | `3ab7add0790a988a6758c616cc385268a9d5c978031f0053c904ce28e2129a9b` | `3ab7add0790a988a6758c616cc385268a9d5c978031f0053c904ce28e2129a9b` | `c4e5b541ee021aa6f81835633dabdcb46c2f8151b1514562a2a320f4e48ce379` |
-| `webgl2/modern/ultra` | `3ab7add0790a988a6758c616cc385268a9d5c978031f0053c904ce28e2129a9b` | `3ab7add0790a988a6758c616cc385268a9d5c978031f0053c904ce28e2129a9b` | `c4e5b541ee021aa6f81835633dabdcb46c2f8151b1514562a2a320f4e48ce379` |
+| `camera` | `3a1a143a9fba9b07c66b6ac187737385f8e60350c92b18b398587ce6a1857761` | `ec57422a8bb8c9b32c47a03710261a033cc5bfb9823dd3e1ad62203756e11e53` | `e821e2ac33bf51bfe8bec0fe9dab174c15d844164dd042fe78fc66bce98d007b` |
+| `capsule` | `26553c56db134285c0d425263d2ef8769a334bfe85485ea9b7f6e6f0cdc50437` | `58043444661959fa67083d54631a27bb890917a3e7a30389114ae024b133eeea` | `42b81169b7f040a9ee567981fe6d2d6b1c9b3b49e37ce3d1e790b19299a2d354` |
+| `looks` | `1d04c695451950fc2edfdfb546507a0ea3044be3ea80000389f85a65c8564b70` | `88403bbecdc825ba8be058186fdb85860200435d9ddb2cef9e75d3c13d25e4f7` | `b8e013208a671c695bd67d6106c8a568c3b9b08ca677b2b08b35264901577dbf` |
+| `modern` | `c86eaded94cc02d82639954b2ce49fcfa958c834bc56f9674ae66e0df249f192` | `c86eaded94cc02d82639954b2ce49fcfa958c834bc56f9674ae66e0df249f192` | `ea2a258f220c16fc2305507fb97b364eb233ed4393298d7cf0cbfa0706f5f436` |
+| `orbit` | `e089979fdcbbcd02ce3fe91b3739e6871c3fd5a55f6d7ca0c2ba1fae2db74a78` | `5b7695d788837e39823023d78ea16d5ded83d3ce5eeea627fa6bd35d5ae9372a` | `4a0966dd6007959937ddbc15b32f146b6d882b36a1f17fbee72f691f11120dc9` |
+| `pose` | `eb6fe8216dcf023ff2c335d4a3ba88a612215e29c973763d30b6fa3e5301bdab` | `56af8c255b6b8c41ea734799524108880d456ad631f9668404e34144b6e2308f` | `82c93b1f39d0f7c1d87859894ac6aa19478fbf28f7089f7ddcb80ead0c6af657` |
+| `props` | `b4dc3efe18b2638fc6b6609b54798c3ad0f29ebf9ea7a16b5bbbd599a59b30a4` | `b4dc3efe18b2638fc6b6609b54798c3ad0f29ebf9ea7a16b5bbbd599a59b30a4` | `67e6b0ba0aa5ede63ea46752d9a182eb44c7afee68a93b12ba11865d73bf15de` |
+| `sectors` | `124c257688ec4934344ac35ee9a731ebbf8e73588f0b8bce22ff7731d554535f` | `1982dbfdf0384cae3faafd297984db9e6a3e7bf95d27c29895270e086c78753b` | `bc04324550b944ad03b510ced5621a29a750750339d65904ff4714550d961de9` |
+| `troupe` | `641a95bc339bc1c2d9673c59c2934178d9bd1cb92652416d51722d7e553f4f30` | `cdbbf1e6f2e5e48976e15c72babf52cef276d381f8d94ef41a1a114c11482edc` | `f081307a843e268756dbe8c142e62c39ed181103f0e652b37c8c30dcdec72b4e` |
+| `world` | `c1b63fcb3a5b25b32a8748d898f88635c3030820c8a06e93ccc2f9a03ceccc4e` | `6e2e5baf0314b79c08bad7be52ea973d345636be58cb09d703b57e8083fd6152` | `8a1a35aeaec92c8d04529d887ec54a703a22207d16e7924f55bd2b4cbbbc9a1d` |
+| `webgpu/plain/low` | `4bcba7bb2d53408bf4a88f36e97715e4b19c1068c069b19c87497bd240ca17ab` | `86d1ac5666bf4f14130249f91b282578f062e00536f636ec00a553047f2d4f99` | `2ad163f0d0c171e9cb61624f103ba06a0ffb740d2cb6a4500fdf47817536aeab` |
+| `webgpu/plain/medium` | `4bcba7bb2d53408bf4a88f36e97715e4b19c1068c069b19c87497bd240ca17ab` | `86d1ac5666bf4f14130249f91b282578f062e00536f636ec00a553047f2d4f99` | `2ad163f0d0c171e9cb61624f103ba06a0ffb740d2cb6a4500fdf47817536aeab` |
+| `webgpu/plain/high` | `4bcba7bb2d53408bf4a88f36e97715e4b19c1068c069b19c87497bd240ca17ab` | `86d1ac5666bf4f14130249f91b282578f062e00536f636ec00a553047f2d4f99` | `2ad163f0d0c171e9cb61624f103ba06a0ffb740d2cb6a4500fdf47817536aeab` |
+| `webgpu/plain/ultra` | `4bcba7bb2d53408bf4a88f36e97715e4b19c1068c069b19c87497bd240ca17ab` | `86d1ac5666bf4f14130249f91b282578f062e00536f636ec00a553047f2d4f99` | `2ad163f0d0c171e9cb61624f103ba06a0ffb740d2cb6a4500fdf47817536aeab` |
+| `webgpu/automata/low` | `22b027a206a4dc806bc925a2976c8a8b9234ddb0a70d9552a8022e4cd0c1d22f` | `f02d3f78071a677cc27aaff84e8b2ea389a4e8218ca28fa45ccc7d9354912394` | `71c365d738144c6a5151b02d4c47b013141cd092bf73ed9c775672ccf1e26764` |
+| `webgpu/automata/medium` | `22b027a206a4dc806bc925a2976c8a8b9234ddb0a70d9552a8022e4cd0c1d22f` | `f02d3f78071a677cc27aaff84e8b2ea389a4e8218ca28fa45ccc7d9354912394` | `71c365d738144c6a5151b02d4c47b013141cd092bf73ed9c775672ccf1e26764` |
+| `webgpu/automata/high` | `22b027a206a4dc806bc925a2976c8a8b9234ddb0a70d9552a8022e4cd0c1d22f` | `f02d3f78071a677cc27aaff84e8b2ea389a4e8218ca28fa45ccc7d9354912394` | `71c365d738144c6a5151b02d4c47b013141cd092bf73ed9c775672ccf1e26764` |
+| `webgpu/automata/ultra` | `22b027a206a4dc806bc925a2976c8a8b9234ddb0a70d9552a8022e4cd0c1d22f` | `f02d3f78071a677cc27aaff84e8b2ea389a4e8218ca28fa45ccc7d9354912394` | `71c365d738144c6a5151b02d4c47b013141cd092bf73ed9c775672ccf1e26764` |
+| `webgpu/vintage/low` | `70aab74c5ff9d03a8d858e37fe271c3421fc929737f936bdfe408faf31a562c9` | `d4c915f9572337c3fc8fbce54b0b2d38a353028ddc19db49af788da5df1432c8` | `76cda946e495f4aa7fdc46995a5d92068f9407457b2d4560ff13d2d79b50f6eb` |
+| `webgpu/vintage/medium` | `1d04c695451950fc2edfdfb546507a0ea3044be3ea80000389f85a65c8564b70` | `88403bbecdc825ba8be058186fdb85860200435d9ddb2cef9e75d3c13d25e4f7` | `b8e013208a671c695bd67d6106c8a568c3b9b08ca677b2b08b35264901577dbf` |
+| `webgpu/vintage/high` | `ced496361693a84bd02a5929b5ad61c5f21f9f364d0f0abcf1dc095006687351` | `67f667c56f127c5a9cd92956ac02f9896c1d16faab7eba9e5b9bca62050de3e0` | `441fd5396682fcafb5f53898102781ac5d4d2662acff65e13324a9d32e16a4a7` |
+| `webgpu/vintage/ultra` | `2d01a10d894eb3d5dd0002612705bdfac7918e61cc6bf58faacdc20afa1279a0` | `4803ce0338f38a740746c9ee29769fe165db30d468fdb17ad4d677b041e2fd7e` | `484ac68cfeca58c10aca951779aa12833d97bc2eb3ff9dc8c3b3ccb22b9360b5` |
+| `webgpu/modern/low` | `90e3e213a24618fd52d47502f3379c034f62e322a633146c71055a2bcbad86ec` | `90e3e213a24618fd52d47502f3379c034f62e322a633146c71055a2bcbad86ec` | `b430561dbd11617ad8423ab4bf1d52dc1fe9157f0b20df654c9432ef4ce155df` |
+| `webgpu/modern/medium` | `c86eaded94cc02d82639954b2ce49fcfa958c834bc56f9674ae66e0df249f192` | `c86eaded94cc02d82639954b2ce49fcfa958c834bc56f9674ae66e0df249f192` | `ea2a258f220c16fc2305507fb97b364eb233ed4393298d7cf0cbfa0706f5f436` |
+| `webgpu/modern/high` | `6f59f42dfefec87dbdb6dd8284ad561f36582cbb3ac748e10795998bf54478b7` | `6f59f42dfefec87dbdb6dd8284ad561f36582cbb3ac748e10795998bf54478b7` | `d0c13f2b21ea4a490d5d290513630ea5bd2b2fe9ad1f854ab4382a1c28fa6aae` |
+| `webgpu/modern/ultra` | `e6e53c062c5121c1337fc9a1a189b149f2d4913420da1ac7ef6532f16459b3b9` | `e6e53c062c5121c1337fc9a1a189b149f2d4913420da1ac7ef6532f16459b3b9` | `50f329b5a7717439a550f95bf88d09b8c6a69c9fae66e4862357bb939b487494` |
+| `webgl2/plain/low` | `da9e6d54e4292cf7853a959ccfdc0668f98ad13d184c3466647a9bfe2c1222c7` | `2714f636cd2e7e2627c9560a6da3cb0e395d4b1299f5a19cde1ffc863432c103` | `bec3121f8acdf102fc70b5668be1d522024330b4cb2a2e918894bd0649057fae` |
+| `webgl2/plain/medium` | `da9e6d54e4292cf7853a959ccfdc0668f98ad13d184c3466647a9bfe2c1222c7` | `2714f636cd2e7e2627c9560a6da3cb0e395d4b1299f5a19cde1ffc863432c103` | `bec3121f8acdf102fc70b5668be1d522024330b4cb2a2e918894bd0649057fae` |
+| `webgl2/plain/high` | `da9e6d54e4292cf7853a959ccfdc0668f98ad13d184c3466647a9bfe2c1222c7` | `2714f636cd2e7e2627c9560a6da3cb0e395d4b1299f5a19cde1ffc863432c103` | `bec3121f8acdf102fc70b5668be1d522024330b4cb2a2e918894bd0649057fae` |
+| `webgl2/plain/ultra` | `da9e6d54e4292cf7853a959ccfdc0668f98ad13d184c3466647a9bfe2c1222c7` | `2714f636cd2e7e2627c9560a6da3cb0e395d4b1299f5a19cde1ffc863432c103` | `bec3121f8acdf102fc70b5668be1d522024330b4cb2a2e918894bd0649057fae` |
+| `webgl2/automata/low` | `e03229c4fa8d51acc6d5cc203a3316184c7f98f3f13772259b074454f07fd4c4` | `a6a1313fb83d1508553a04b4b7fbaf7e7c97f3792cc8f49e0296dc60a2f34e44` | `321ffdd0247753279ba2056f2eef3800934b8f4bfe30fae9f2b669d53c6b5154` |
+| `webgl2/automata/medium` | `e03229c4fa8d51acc6d5cc203a3316184c7f98f3f13772259b074454f07fd4c4` | `a6a1313fb83d1508553a04b4b7fbaf7e7c97f3792cc8f49e0296dc60a2f34e44` | `321ffdd0247753279ba2056f2eef3800934b8f4bfe30fae9f2b669d53c6b5154` |
+| `webgl2/automata/high` | `e03229c4fa8d51acc6d5cc203a3316184c7f98f3f13772259b074454f07fd4c4` | `a6a1313fb83d1508553a04b4b7fbaf7e7c97f3792cc8f49e0296dc60a2f34e44` | `321ffdd0247753279ba2056f2eef3800934b8f4bfe30fae9f2b669d53c6b5154` |
+| `webgl2/automata/ultra` | `e03229c4fa8d51acc6d5cc203a3316184c7f98f3f13772259b074454f07fd4c4` | `a6a1313fb83d1508553a04b4b7fbaf7e7c97f3792cc8f49e0296dc60a2f34e44` | `321ffdd0247753279ba2056f2eef3800934b8f4bfe30fae9f2b669d53c6b5154` |
+| `webgl2/vintage/low` | `c2011ae65fb060dbcb5d63a9b7aa01a86d39934354242986475a781b03ab24e4` | `bc27ebc42aef9e83e2624f387172e87571ce11664f28d651450260c6f8676d99` | `1f27b74ef988e7a6cc32b146fa318ed7c0a9a04063394941d468476e175873e8` |
+| `webgl2/vintage/medium` | `bbc072d6df42b711c5d2d56e7cd6064b4f55265c2c2ef76c681af6a466b276bc` | `dc31b18a68660f2fad645f20a821fc27d53b9fda126238511955bdc029367a21` | `cb6078ff44a9e889921c2a8b1e2a16f22013be8a50849cb0ad2151b615172525` |
+| `webgl2/vintage/high` | `2bc2e50eb7edea2495bb85f8ab20b33e824c972dacfb48c92d99a46db202dd81` | `9860b731f7176edd891fe57222dcea95047714637550f65cb067dfbc5cc13315` | `b04b897748591006f382fc701a8ce2e215e76849ccd62b7bd2628c3aed2caa27` |
+| `webgl2/vintage/ultra` | `c2052d44e5ce8e8aedf8945b4af53bacba31eb7fbc4ec9541a578de4dc502687` | `5a50ac9ebfe89278dbca2a54091294e7ea95617aa357edc7082338ea79bb4fe2` | `02981280aa98bb50c986c5cb33950c56ed3246f7924de7606f2cc151f9bd36ee` |
+| `webgl2/modern/low` | `3ab7add0790a988a6758c616cc385268a9d5c978031f0053c904ce28e2129a9b` | `3ab7add0790a988a6758c616cc385268a9d5c978031f0053c904ce28e2129a9b` | `37f3799453aac0b43d251cf700cf670fb57dab91a5f77f1745ccf4670e9e8e7d` |
+| `webgl2/modern/medium` | `3ab7add0790a988a6758c616cc385268a9d5c978031f0053c904ce28e2129a9b` | `3ab7add0790a988a6758c616cc385268a9d5c978031f0053c904ce28e2129a9b` | `37f3799453aac0b43d251cf700cf670fb57dab91a5f77f1745ccf4670e9e8e7d` |
+| `webgl2/modern/high` | `3ab7add0790a988a6758c616cc385268a9d5c978031f0053c904ce28e2129a9b` | `3ab7add0790a988a6758c616cc385268a9d5c978031f0053c904ce28e2129a9b` | `37f3799453aac0b43d251cf700cf670fb57dab91a5f77f1745ccf4670e9e8e7d` |
+| `webgl2/modern/ultra` | `3ab7add0790a988a6758c616cc385268a9d5c978031f0053c904ce28e2129a9b` | `3ab7add0790a988a6758c616cc385268a9d5c978031f0053c904ce28e2129a9b` | `37f3799453aac0b43d251cf700cf670fb57dab91a5f77f1745ccf4670e9e8e7d` |
 
 ## Reproduction
 

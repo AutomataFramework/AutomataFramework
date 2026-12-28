@@ -21,7 +21,7 @@ import { smooth } from '../cloth/tube.ts'
 import { noise } from '../garment-detail/weave.ts'
 import { cap3D, facing3D, hairline3D, scalp3D } from './scalp.ts'
 import { cardStrip, lashes3D } from '../hair-cards/lashes.ts'
-import { scalpBand, tufts } from './texture.ts'
+import { lashTuft, scalpBand, solidTufts, tufts, wispTuft } from './texture.ts'
 
 const spine = 12
 const across = [-1, 0, 1]
@@ -73,10 +73,10 @@ export function fitHair3D(body: BodyMesh, hair: Appearance['hair'], figure: Mann
   const normals = Array.from(smoothNormals3D(new Float32Array(positions), indices))
   const rigid = cap.points.map((_, i) => i)
   const pins: number[] = []
-  const layers: { layer: number; afterFinish: boolean; lash: boolean; indices: number[] }[] = []
+  const layers: { layer: number; afterFinish: boolean; indices: number[] }[] = []
   let first = 0
-  function finishLayer(layer: number, lash = false) {
-    layers.push({ layer, afterFinish: layer > 0, lash, indices: indices.slice(first) })
+  function finishLayer(layer: number) {
+    layers.push({ layer, afterFinish: layer > 0, indices: indices.slice(first) })
     first = indices.length
   }
 
@@ -102,9 +102,9 @@ export function fitHair3D(body: BodyMesh, hair: Appearance['hair'], figure: Mann
     const girth = figure.girth(outside.y, turn) + 0.03
     return flat < girth ? add3D({ ...figure.axis, y: outside.y }, scale3D(side, girth)) : outside
   }
-  function strip(path: Vector3D[], widthAt: (t: number) => number, tuft: number, gap: number) {
+  function strip(path: Vector3D[], widthAt: (t: number) => number, tuft: number, gap: number, pin = true) {
     const start = positions.length / 3
-    pins.push(...across.map((_, i) => start + i))
+    if (pin) pins.push(...across.map((_, i) => start + i))
     for (const [row, point] of path.entries()) {
       const t = row / (path.length - 1)
       const along = subtract3D(path[Math.min(row + 1, path.length - 1)]!, path[Math.max(row - 1, 0)]!)
@@ -187,11 +187,12 @@ export function fitHair3D(body: BodyMesh, hair: Appearance['hair'], figure: Mann
       tuft: i % 2,
       lining: true,
     })
+  const outerLocks: number[] = []
   for (const layer of [1, 2]) {
-    if (layer === 2) finishLayer(cap.layer)
     for (let i = 0; i < locks; i++) {
       const index = i + layer * 100
       const outer = layer === 2
+      if (outer) outerLocks.push(positions.length / 3)
       const away = spread(i, locks, (outer ? 0.5 : 0) + 0.7 * (random(index, 1) - 0.5))
       lay({
         away: angleOf(sine(away), cosine(away)),
@@ -202,7 +203,7 @@ export function fitHair3D(body: BodyMesh, hair: Appearance['hair'], figure: Mann
         wave: wave * (0.5 + random(index, 7)),
         phase: random(index, 8),
         flick: flick * (outer ? 0.4 + 1.2 * random(index, 9) : -0.6),
-        tuft: 2 + Math.floor(random(index, 10) * (tufts - 2.01)),
+        tuft: 2 + Math.floor(random(index, 10) * (solidTufts - 2.01)),
         lining: false,
       })
     }
@@ -221,9 +222,22 @@ export function fitHair3D(body: BodyMesh, hair: Appearance['hair'], figure: Mann
     strip(
       path,
       (t) => full * (0.5 + 0.5 * smooth(t / 0.25)) * (1 - hair.taper * t * t * t),
-      2 + (index % (tufts - 2)),
+      2 + (index % (solidTufts - 2)),
       0.006,
     )
+  }
+  finishLayer(cap.layer)
+  const solidVertices = positions.length / 3
+  // Follow the folded ridge of ten outer locks, lifting only the last few millimetres.
+  const wisps = Math.min(10, locks)
+  for (let i = 0; i < wisps; i++) {
+    const start = outerLocks[Math.floor((i * locks) / wisps)]!
+    const path = [8, 9, 10].map((row, step) => {
+      const at = (start + row * across.length + 1) * 3
+      const point = { x: positions[at]!, y: positions[at + 1]!, z: positions[at + 2]! }
+      return add3D(point, scale3D(normalize3D(subtract3D(point, center)), 0.0013 * step))
+    })
+    strip(path, (t) => radius * 0.042 * (1 - 0.65 * t), wispTuft, 0.007, false)
   }
   finishLayer(1)
   if (lashes)
@@ -233,11 +247,11 @@ export function fitHair3D(body: BodyMesh, hair: Appearance['hair'], figure: Mann
         rigid.push(positions.length / 3)
         positions.push(point.x, point.y, point.z)
         normals.push(normal.x, normal.y, normal.z)
-        coordinates.push((0.04 + 0.92 * u) / tufts, scalpBand * (0.01 + 0.97 * v))
+        coordinates.push((lashTuft + 0.04 + 0.92 * u) / tufts, scalpBand * (0.01 + 0.97 * v))
       },
       (rows, columns) => {
         cardStrip(indices, positions.length / 3 - rows * columns, rows, columns)
-        finishLayer(layers.length, true)
+        finishLayer(layers.length)
       },
     )
   const count = positions.length / 3
@@ -249,6 +263,7 @@ export function fitHair3D(body: BodyMesh, hair: Appearance['hair'], figure: Mann
     joints: Array.from({ length: count }, () => [scalp.head, 0, 0, 0]).flat(),
     weights: Array.from({ length: count }, () => [1, 0, 0, 0]).flat(),
     pins,
+    solidVertices,
     rigid,
     layers,
   }

@@ -4,7 +4,10 @@ import type { Panel3D } from '../recipe-outfit/outfit.ts'
 import type { SecondaryNode } from './secondary.ts'
 import { envelopes3D } from './flexion.ts'
 
-type Surface = Pick<ReturnType<typeof surface>, 'positions' | 'pins' | 'joints' | 'weights'> & { rigid?: number[] }
+type Surface = Pick<ReturnType<typeof surface>, 'positions' | 'pins' | 'joints' | 'weights'> & {
+  rigid?: number[]
+  solidVertices?: number
+}
 type Garment = Surface & {
   rig: Rig
   free: number[]
@@ -74,9 +77,11 @@ export function bindCloth(garment: Garment, hair: Surface) {
     const hems = [...free].filter((i) => !fixed.has(i) && !pinned.has(i))
     const spacing = Math.max(1, Math.ceil(hems.length / (limit / 3)))
     for (let i = 0; i < hems.length && particles.length - start < limit; i += spacing) add(hems[i]!)
+    // Late wisps follow their nearest spring but cannot displace a solid hair particle.
+    const candidates = mesh.solidVertices ?? nearest.length
     while (particles.length - start < limit) {
       let next = -1
-      for (let i = 0; i < nearest.length; i++)
+      for (let i = 0; i < candidates; i++)
         if (!fixed.has(i) && !pinned.has(i) && (next < 0 || nearest[i]! > nearest[next]!)) next = i
       if (next < 0 || !nearest[next]) break
       add(next)

@@ -100,6 +100,10 @@ for (const base of automataBase.map(({ id }) => id)) {
     assert.equal(plain.pins.length, 3 * (16 + 2 * recipe.hair.locks))
     assert.equal(hair.pins.length, plain.pins.length + 3)
     const cloth = bindCloth(garment, hair)
+    const firstWisp = Math.min(...hair.layers[1]!.indices)
+    const solid = bindCloth(garment, { ...hair, positions: hair.positions.slice(0, firstWisp * 3) })
+    assert.deepEqual(cloth.particles, solid.particles)
+    assert.deepEqual(cloth.hair['_CLOTH_PARTICLES'].slice(0, firstWisp * 4), solid.hair['_CLOTH_PARTICLES'])
     assert.ok(cloth.particles.length <= 128)
     const meshOf = (node: (typeof cloth.particles)[number]) =>
       node.kind === 'spring' && node.region === 'hair' ? 'hair' : 'garment'
@@ -142,8 +146,8 @@ for (const base of automataBase.map(({ id }) => id)) {
     assert.equal(
       createHash('sha256').update(bytes).digest('hex'),
       base === automataBase[0].id
-        ? '11f0061a45ce943388e5ca8592a9db17ec27514b029e5c5f5f98cf09703c7ac1'
-        : 'ba4bd0bcecd4b0eb13defce2e35aa8e9954ab3b69f2bc46a55489f864d21db85',
+        ? 'd72ce6e2681829c4772e004a2203f797fed00b5f2ddeaaf7eb750c0eae60a791'
+        : 'd736a1b95e223bca2d4389af3a368e20d68aa49a8b3cecf22f6c4f3a3c3d193a',
     )
   })
 }
@@ -197,9 +201,18 @@ test('a custom skin preserves facial paint and shading alongside the painted fab
         if (name === 'IDAT') {
           const { width, height, pixels } = readRgba(bytes)
           assert.equal(bytes[25], 6)
-          const tuft = 4 * (1200 * width + 20)
-          assert.ok(pixels[tuft + 3]! > 0 && pixels[tuft + 3]! < 255)
-          assert.equal(pixels[tuft + 4 * 48 + 3], 255)
+          const alpha = (x: number, y: number) => pixels[4 * (y * width + x) + 3]!
+          assert.equal(alpha(20, 1200), 255)
+          assert.equal(alpha(68, 1200), 255)
+          const wisp = alpha(48, 1030)
+          assert.ok(wisp > 0 && wisp < 255)
+          assert.equal(alpha(48, 1024), 0)
+          assert.ok(alpha(144, 1024) > wisp && alpha(144, 1024) < 255)
+          for (const start of [0, 96]) {
+            assert.equal(alpha(start, 1030), 0)
+            assert.equal(alpha(start + 95, 1030), 0)
+            assert.equal(alpha(start + 48, 1039), 0)
+          }
           assert.deepEqual([width, height], [2048, 2048])
           const rows = Buffer.from(pixels.buffer, pixels.byteOffset, pixels.length)
           for (let offset = 0; offset < rows.length; offset += 4) colours.delete(rows.readUIntBE(offset, 3))

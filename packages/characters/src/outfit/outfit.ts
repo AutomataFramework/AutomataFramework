@@ -138,8 +138,8 @@ export function outfitLayers3D(
   covered.push(...Array.from({ length: hidden.length / 3 }, (_, i) => triangles + i))
   triangles += hidden.length / 3
   // Splats sample the original hair surface. The painted eyes already include lashes.
-  for (const { indices, lash } of hair.layers) {
-    if (lash) for (let i = 0; i < indices.length / 3; i++) covered.push(triangles + i)
+  for (const { indices, afterFinish } of hair.layers) {
+    if (afterFinish) for (let i = 0; i < indices.length / 3; i++) covered.push(triangles + i)
     triangles += indices.length / 3
   }
   return {

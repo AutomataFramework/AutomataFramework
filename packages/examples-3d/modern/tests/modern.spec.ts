@@ -270,10 +270,12 @@ for (const backend of ['webgl2', 'webgpu'])
       const local = tier === 'high' ? ['shadow-local-1'] : []
       // The first inspection shows the mesh. The player switches to splats before High and Low.
       const mesh = tier === 'medium'
+      // Ten folded wisps, four lid strips and seven full-screen triangles.
+      const cardTriangles = 10 * 8 + 4 * 16 + 7
       const cards = attachments.trace.filter((row) => row.node === 'late-cards')
       expect(cards).toMatchObject([
         mesh
-          ? { skipped: false, passes: 8, draws: 12, triangles: 907 }
+          ? { skipped: false, passes: 8, draws: 12, triangles: cardTriangles }
           : { skipped: true, reason: 'no late draw', passes: 0, draws: 0, triangles: 0 },
       ])
       expect(attachments.trace.filter((row) => row.skipped)).toEqual(mesh ? [] : cards)

@@ -9,6 +9,7 @@ import { cross, dot, subtract3D, type Vector3D } from '@automataframework/core'
 import { appearance, buildHair } from '../src/author.ts'
 import { hairline3D, scalp3D } from '../src/hair/scalp.ts'
 import { hairTone3D, scalpBand } from '../src/hair/texture.ts'
+import { lashes3D } from '../src/hair-cards/lashes.ts'
 import { intersections } from './intersections.ts'
 import { matrices, poses } from './poses.ts'
 
@@ -52,7 +53,7 @@ for (const id of ['keeper', 'watchman']) {
   const body = shapeBody(recipe.base, recipe.body)
   const hair = buildHair(body, recipe.hair)
   const scalp = scalp3D(body)
-  test(id + ' keeps the lining and main mass in the solid layer and the wisps in build order', () => {
+  test(id + ' keeps every authored lock in the solid layer and the wisps in build order', () => {
     const [solid, outer] = hair.layers
     assert.deepEqual(
       hair.layers.map((part) => [part.layer, part.afterFinish]),
@@ -63,7 +64,27 @@ for (const id of ['keeper', 'watchman']) {
     )
     assert.deepEqual([...solid!.indices, ...outer!.indices], hair.indices)
     assert.ok(Math.max(...solid!.indices) < Math.min(...outer!.indices))
-    assert.equal(Math.min(...outer!.indices), hair.rigid.length + (16 + recipe.hair.locks) * 36)
+    const locks = 16 + 2 * recipe.hair.locks + (recipe.hair.pieces?.length ?? 0)
+    assert.equal(Math.min(...outer!.indices), hair.rigid.length + locks * 36)
+    assert.equal(hair.pins.length, locks * 3)
+    assert.equal(outer!.indices.length, 10 * 8 * 3)
+    assert.ok(outer!.indices.every((i) => hair.coordinates[2 * i]! >= 0.8 && hair.coordinates[2 * i]! < 0.9))
+  })
+  test(id + ' lash roots meet the painted eyelid margins', () => {
+    const reference = { ...body, positions: body.faceFrame.reference }
+    const centres: number[] = []
+    const { nose, eye } = body.landmarks
+    lashes3D(
+      reference,
+      (point, _normal, u, row) => {
+        if (row === 0 && u === 0.5) centres.push(1000 * point.y - nose - eye)
+      },
+      () => {},
+    )
+    const [upper, lower] = id === 'keeper' ? [17, -2.5] : [15, -6.5]
+    assert.equal(centres.length, 4)
+    for (const [i, height] of centres.entries())
+      assert.ok(Math.abs(height - (i % 2 ? lower : upper)) < 1, String(height))
   })
   test('RST-143 ' + id + ' hair leaves no bare scalp from any side', () => {
     for (const degrees of [0, 45, 90, 135, 180, 225, 270, 315]) {

@@ -868,6 +868,10 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Check mirrored limb motion and flexion on both supplied rigs. | `packages/3d/tests/features/bake/check-poses.test.ts` | "paired limbs mirror each bend and flex in the anatomical direction on both figures" |
 | Compare browser poses and garment leaks without a graphics device. | `packages/3d/tests/journeys/pose-leaks.spec.ts` | "M4A.1e check poses and layer leaks match the Node and Bun report" |
 | Compare joint limits and garment leaks across runtimes. | `packages/3d/tests/features/bake/check-poses.test.ts` | "Node and Bun produce identical check poses and layer reports" |
+| Diagnose visible layers by rank and normal distance. | `packages/3d/tests/features/bake/layers.test.ts` | "only a higher worn layer hides a sample within four centimetres of its footprint" |
+| Keep fabric colours inside the atlas gutter. | `packages/characters/tests/atlas-seams.test.ts` | "red and blue pieces keep their own colour at every sampled seam" |
+| Spend more samples where sleeves stretch. | `packages/3d/tests/features/bake/stretch.test.ts` | "a bending sleeve spends more of its sample budget on the elbow than the cuff" |
+| Explain layer leaks and suggest a repair (advisory). | `packages/3d/tests/features/bake/layer-leaks.test.ts` | "same-colour holes and removed outer splats both produce repair instructions" |
 | Find a hole even when both layers are white. | `packages/3d/tests/features/bake/layer-leaks.test.ts` | "a hole in a white coat reveals a white body while an intact coat passes" |
 | Identify missing splats independently of mesh faults. | `packages/3d/tests/features/bake/layer-leaks.test.ts` | "removing coat splats exposes the inner layer only in the splat report" |
 | Share an [outfit](../examples/outfit3D.json) and [hair](../examples/hair3D.json) between recipes | `tests/character-kinds.test.ts` | "listed clothes and hair bake exactly like the inline recipe" |

@@ -4,13 +4,15 @@ import { expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { automataBase } from '@automataframework/base-figures'
 import { humanJoints, readGlb, readSkin, readSplats } from '@automataframework/3d/scene'
-import { bakeModel, bounds, packGlb } from '@automataframework/3d/bake'
-import { writeContent } from '@automataframework/core'
+import { bakeModel, bounds, packGlb, leakProblems } from '@automataframework/3d/bake'
+import { readContent, writeContent } from '@automataframework/core'
 import {
   appearance,
   authorFigure,
   baseFigureTemplate,
   defaultTemplate,
+  defaultAppearance,
+  outfit,
   validateTemplate,
   type BaseFigureTemplate,
   type BoneMap,
@@ -78,7 +80,7 @@ function modelParts() {
   return { data, binary, position, points, indices: data.accessors[primitive.indices] }
 }
 
-test('a third template wears the existing outfit and hair, walks and bakes bound splats', async () => {
+function thirdTemplate() {
   const { data, binary, position, points } = modelParts()
   for (let i = 0; i < points.length; i += 3) {
     const torso = points[i + 1]! > 0.8 && points[i + 1]! < 1.32
@@ -98,6 +100,50 @@ test('a third template wears the existing outfit and hair, walks and bakes bound
     source: template.source,
     boneMap: { ...humanJoints, head: 'crown' },
   }
+  return { id: third.id, bytes: body, template: third }
+}
+
+const templates = [
+  ...automataBase.map(({ id, asset }) => ({ id, template: defaultTemplate(id), bytes: read(asset.path) })),
+  thirdTemplate(),
+]
+for (const base of templates)
+  for (const name of ['four-layers', 'cape', 'hood']) {
+    test(
+      name + ' reports every exposed layer on ' + base.id,
+      async () => {
+        const file = 'fixtures/outfits/' + name + '.json'
+        const checked = readContent(outfit, JSON.parse(readFileSync(new URL(file, import.meta.url), 'utf8')), { file })
+        if (!checked.ok) throw Error(checked.problems[0]!.message)
+        const recipe = defaultAppearance(base.template)
+        recipe.outfit = checked.value.garments
+        const authored = await authorFigure(base, recipe, files)
+        if (!authored.ok) throw Error(authored.problems[0]!.message)
+        const result = bakeModel(file, authored.value.bytes, {
+          count: 48000,
+          seed: 1,
+          density: { face: 6, hands: 3 },
+          names: { names: 'humanoid' },
+          interpolateBindings: true,
+        })
+        if (!result.ok) throw Error(result.problems[0]!.message)
+        expect(result.layerReportError).toBeUndefined()
+        const leaks = result.layerLeaks!
+        expect(leaks.filter((leak) => leak.source === 'mesh')).toEqual([...authored.value.layerLeaks])
+        const problems = leakProblems(file, leaks, { width: 64, height: 128 })
+        expect(problems).toHaveLength(leaks.length)
+        const slots = new Set(recipe.outfit.map((item) => item.slot))
+        for (const leak of leaks) expect(slots.has(leak.outer)).toBe(true)
+        const cloud = readSplats(file, result.value)
+        if (!cloud.ok) throw Error(cloud.problems[0]!.message)
+        expect(cloud.value.splats[0]!.count).toBe(48000)
+      },
+      60000,
+    )
+  }
+
+test('a third template wears the existing outfit and hair, walks and bakes bound splats', async () => {
+  const { template: third, bytes: body } = thirdTemplate()
   const report = await validateTemplate(third, body)
   expect(report.problems).toEqual([])
   expect(report.measured.faceLandmarks.front).toBeGreaterThan(template.faceLandmarks!.front)

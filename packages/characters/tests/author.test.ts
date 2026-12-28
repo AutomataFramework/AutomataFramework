@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import type { Result } from '@automataframework/core'
-import { bakeModel } from '@automataframework/3d/bake'
+import { bakeModel, leakProblems } from '@automataframework/3d/bake'
 import { readGlb, readSkin, readSplats, readRig, boneNames } from '@automataframework/3d/scene'
 import { garmentIndex } from '../../3d/src/bake/visibility.ts'
 import { samples } from '../../3d/src/bake/sample.ts'
@@ -54,6 +54,9 @@ for (const [id, fingerprint] of Object.entries(fingerprints)) {
     const again = checked(await authorFigure(recipe.base, recipe, files))
     assert.deepEqual(again.layerLeaks, figure.layerLeaks)
     assert.ok(figure.layerLeaks.some((leak) => leak.source === 'mesh' && leak.pose !== 'rest'))
+    const problems = leakProblems(id + '.json', figure.layerLeaks, { width: 64, height: 128 })
+    assert.equal(problems.length, figure.layerLeaks.length)
+    assert.ok(problems.some(({ message }) => message.includes('"legs" shows through "feet"')))
     assert.equal(hash(again.bytes), fingerprint)
     assert.equal(hash(figure.bytes), fingerprint)
     assert.deepEqual(authorRecord(figure.bytes), again.record)

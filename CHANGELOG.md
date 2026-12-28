@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### M4A.1f–h - Bake garments by layer and inspect exposed surfaces
+
+- Authored figures now keep atlas coordinates on their splats. The baker samples visible layers and gives more points to cloth that stretches in a check pose.
+- Use `buildOutfit().groups` for surfaces and bands in layer order. This replaces the two slot-specific vertex lists.
+- Pass a layer report and its picture size to `leakProblems` from `@automataframework/3d/bake` for repair instructions. The advisory threshold is `leakLimit` pixels at 256 by 512, scaled by area.
+
+<!-- Public API: 9f0da82eb59ccfd48304afb8984b4081899e0c6e8a0c69d5d54acd600875d5dc -->
+
 ### M4A.1e - Inspect clothing at joint limits
 
 - Use `checkPoses` and `bendLimits` from `@automataframework/3d/bake` to inspect rest and both ends of each local bend. Pass a `boneMap` to `findLayerLeaks` for custom joint names. The ten old pose filters remain aliases for one release.

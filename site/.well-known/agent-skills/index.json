@@ -13,7 +13,7 @@
       "type": "skill-md",
       "description": "Use when making a character from a base figure and an appearance recipe.",
       "url": "/skills/author-a-character/SKILL.md",
-      "digest": "sha256:adfb78dc7cb8774265065a7bb08a20e81cd65728db07e1d5f1fc85d4140e54cc"
+      "digest": "sha256:fef7ee4ffb34d6153aeaa5505653ac6eab4b4ec7503d3d9f89d87956085df091"
     },
     {
       "name": "automata-core",

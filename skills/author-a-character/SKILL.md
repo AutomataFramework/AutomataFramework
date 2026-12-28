@@ -71,6 +71,8 @@ Use one `clothDraw(() => tick)` controller per stage. Pass its `cloth` function 
 The controller runs `simulateCloth` once per drawn tick. Springs start at rest.
 Give each figure its own `owner`. Keep motion out of saves and reset after loading, seeking or switching looks.
 
+From @automataframework/3d/bake, pass `findLayerLeaks(mesh, splats, picture)` to `leakProblems(file, leaks, picture)`.
+Use the same dimensions for both. This advisory report names the pose, view, layers and position in metres.
 Follow `.agents/skills/direct-a-performance/SKILL.md` to pose a wave, a reach and a crouch, and look for skin through
 the cloth. Run `npm run build`, then `automata inspect keeper`. Check silhouettes and hems in `shots/inspect/`.
 Follow `.agents/skills/inspect-before-showing/SKILL.md` before sharing.

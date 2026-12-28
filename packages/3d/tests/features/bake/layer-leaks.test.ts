@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { findLayerLeaks, writeStaticSplats, packGlb, bakeModel } from '../../../src/bake.ts'
+import { leakLimit, leakProblems, findLayerLeaks, writeStaticSplats, packGlb, bakeModel } from '../../../src/bake.ts'
 import { directions, view, type Surface } from '../../../src/check-poses/views.ts'
 import { drawTriangles } from '../../../src/layer-leaks/raster.ts'
 import { drawSplats, ink } from '../../../src/layer-leaks/cover.ts'
@@ -215,6 +215,42 @@ test('cover accumulates by region in depth order, even when the body is stored f
   }
   expect(visible(0.25)).toMatchObject([{ inner: 'body', outer: 'coat', source: 'splats', pixels: 900 }])
   expect(visible(0.4)).toEqual([])
+})
+
+test('the diagnostic threshold scales with picture area, including the exact limit', () => {
+  const [leak] = findLayerLeaks(dressed(true), undefined, picture)
+  expect(leakLimit).toBe(4)
+  for (const width of [128, 256, 512]) {
+    const pixels = (width / 128) ** 2
+    const problems = leakProblems(
+      'layer.glb',
+      [
+        { ...leak!, pixels: pixels - 1 },
+        { ...leak!, pixels },
+      ],
+      { width, height: 2 * width },
+    )
+    expect(problems).toHaveLength(1)
+    expect(problems[0]?.file).toBe('layer.glb')
+  }
+})
+
+test('same-colour holes and removed outer splats both produce repair instructions', () => {
+  const missing = findLayerLeaks(dressed(false), cloud(false), picture)
+  const holes = findLayerLeaks(dressed(true), undefined, picture)
+  for (const leaks of [holes, missing]) {
+    const problems = leakProblems('coat.glb', leaks, picture)
+    expect(problems.length).toBeGreaterThan(0)
+    expect(problems).toContainEqual(
+      expect.objectContaining({
+        message: expect.stringMatching(
+          /rest from front, "body" shows through "coat" at \(-?\d+\.\d{3}, -?\d+\.\d{3}, 0\.0(?:00|10)\) metres/,
+        ),
+        fix: 'Raise the layer of "coat", or move it clear of "body" at this place.',
+      }),
+    )
+  }
+  expect(leakProblems('coat.glb', findLayerLeaks(dressed(false), cloud(true), picture), picture)).toEqual([])
 })
 
 test('a mesh leak does not block a splat bake', () => {

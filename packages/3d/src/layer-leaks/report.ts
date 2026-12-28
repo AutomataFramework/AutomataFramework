@@ -1,5 +1,5 @@
-import type { Vector3D } from '@automataframework/core'
-import type { Surface, View } from '../check-poses/views.ts'
+import type { Problem, Vector3D } from '@automataframework/core'
+import type { Picture, Surface, View } from '../check-poses/views.ts'
 import { drawTriangles } from './raster.ts'
 import { drawSplats, ink, type Cloud } from './cover.ts'
 
@@ -14,6 +14,31 @@ export type LayerLeak = {
   readonly pixels: number
   readonly source: 'mesh' | 'splats'
 }
+/** Minimum connected leak area in pixels at 256 by 512. */
+export const leakLimit = 4
+
+/**
+ * Convert leaks at or above the area-scaled limit into actionable diagnostics.
+ * @param file - Source asset or recipe to repair.
+ * @param leaks - Joined pixel groups from the layer report.
+ * @param picture - Dimensions used for the report, in pixels.
+ */
+export function leakProblems(file: string, leaks: readonly LayerLeak[], picture: Picture): readonly Problem[] {
+  const limit = (leakLimit * picture.width * picture.height) / (256 * 512)
+  return leaks
+    .filter(({ pixels }) => pixels >= limit)
+    .map(({ pose, direction, inner, outer, position3D, source }) => {
+      const { x, y, z } = position3D
+      const place = [x, y, z].map((value) => value.toFixed(3)).join(', ')
+      return {
+        file,
+        line: 1,
+        message: `In ${pose} from ${direction}, "${inner}" shows through "${outer}" at (${place}) metres (${source}).`,
+        fix: `Raise the layer of "${outer}", or move it clear of "${inner}" at this place.`,
+      }
+    })
+}
+
 export type Layer = { name: string; order: number }
 const tolerance = 0.04
 
@@ -89,7 +114,7 @@ function groups(frame: View, pixels: Uint32Array, { nearest, queue, candidates }
       visit(pixel + width)
       visit(pixel - width)
     }
-    if (count < 4) continue
+    if (count < leakLimit) continue
     const middle = queue[Math.floor(count / 2)]!
     results.push({ pair, pixels: count, position3D: frame.position(middle, nearest[middle]!) })
   }

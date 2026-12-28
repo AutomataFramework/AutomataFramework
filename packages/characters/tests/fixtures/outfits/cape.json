@@ -1,0 +1,42 @@
+{
+  "format": 3,
+  "id": "cape",
+  "uid": "uid://83t9ura5sdstd",
+  "kind": "outfit3D",
+  "garments": [
+    {
+      "id": "mantle",
+      "layer": 2,
+      "slot": "mantle",
+      "worn": true,
+      "thickness": 0.004,
+      "pattern": "solid",
+      "fabric": {
+        "shell": "#486d88",
+        "lining": "#ece3cd",
+        "trim": "#884433"
+      },
+      "panels": [
+        {
+          "id": "panel",
+          "on": "torso",
+          "around": [0.29, 0.71],
+          "nu": 21,
+          "nv": 15,
+          "along": [
+            {
+              "id": "lower",
+              "at": "pelvis",
+              "ease": 0.036
+            },
+            {
+              "id": "upper",
+              "at": "neck_01",
+              "ease": 0.012
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -96,9 +96,10 @@ The four statue and crate goldens use no stock materials.
 The [frame record](../../../../../tests/characterization/frames-m4a-0.snap) replaces 19 game and tier captures and 24 display fixtures. Its `replaces` values point to the committed pictures. The history preserves the earlier provisional links. The sky fixtures contain no stock material.
 
 The [courtyard test](../../../../../packages/examples-3d/looks/tests/lighting.spec.ts) samples the
-floor and the centre lantern hood by owner. Vintage reduces the tint lift on metals and reflects a
-small share of the sky and sunlit horizon. A lower diffuse gain and a weaker sky reflection keep
-wet paving darker than dry paving. The [preset test](../../../../../packages/examples-3d/looks/tests/presets.spec.ts)
+paving (1), left lamp shaft (1090) and centre hood (1069). At Dusk, each iron surface must stay
+at or below 1.1 times the paving luma. Under a strong low sun, Vintage dims metal reflections
+while keeping the diffuse share fixed. Dimmer scenes retain their original lighting.
+A lower diffuse gain and a weaker sky reflection keep wet paving darker than dry paving. The [preset test](../../../../../packages/examples-3d/looks/tests/presets.spec.ts)
 checks this ordering in Vintage and the reverse ordering in Modern.
 
 Chromium 159.0.8154.6 on Windows produced these linear floor means at the highest quality tested
@@ -109,12 +110,23 @@ on each backend. Day compares the same floor with Modern at each quality.
 | WebGL2 | 0.13318 | 0.13318 | Low 2.63 |
 | WebGPU | 0.13791 | 0.13379 | Low 2.63, Medium 2.66, High 3.09 |
 
-At a 1280 by 720 viewport, the visible canvas measured 1280 by 604. The paving sample spans
-columns 220 through 1019 and rows 470 through 599. Mean display luma on both backends was
-113.0 in Day, 95.8 in Rain, 106.1 at Night and 54.0 at Dusk. Owner 1090 isolates the left
-lamp post from the glowing lantern. Its Day RGB mean was 104, 115, 127.
+At Medium quality, seed 20261222 and tick zero, the courtyard filled a 1280 by 604 canvas.
+The table uses the mean RGB of shaft pixels in the colour target and the displayed paving
+in columns 220 through 1019 and rows 470 through 599. Luma uses the Rec. 709 weights on
+8-bit channels. The courtyard test compares both surfaces in the colour target by owner.
 
-All nine Modern views matched the local capture of `d0d56346` pixel for pixel. The Windows
+| Sky | Shaft RGB | Shaft luma | Hood luma | Paving luma | Shaft / paving |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Day | 104.36, 114.68, 126.89 | 113.37 | 88.81 | 112.99 | 1.003 |
+| Dusk | 48.83, 44.57, 57.80 | 46.43 | 49.22 | 54.04 | 0.859 |
+| Night | 91.34, 100.21, 129.87 | 100.47 | 77.06 | 106.07 | 0.947 |
+| Rain | 101.28, 113.97, 131.67 | 112.55 | 106.88 | 95.85 | 1.174 |
+
+Both backends agree to the precision shown. The largest Day difference from Modern across
+the four sampled surfaces was 9.38 ΔL*. At Dusk, the shaft fell from 113.11 at `63197017`
+to 46.43. The slate base stayed at 33.12. The sky and both figures kept identical colour bytes.
+
+All nine Modern views matched the local capture of `63197017` pixel for pixel. The Windows
 recording refreshes only provisional M4A.0f1 frames. Depth hashes vary across hosts.
 All 247 recorded bake digests matched.
 

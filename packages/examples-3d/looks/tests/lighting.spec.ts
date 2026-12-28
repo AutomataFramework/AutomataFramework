@@ -97,6 +97,7 @@ async function measure(
           middleCount = 0
         let count = 0,
           sum = 0,
+          luma = 0,
           warm = 0,
           signal = 0,
           energy = 0,
@@ -110,6 +111,7 @@ async function measure(
           if (owner[i] !== id) continue
           const light = value(colour, i)
           sum += light
+          luma += 0.2126 * colour[4 * i]! + 0.7152 * colour[4 * i + 1]! + 0.0722 * colour[4 * i + 2]!
           if (light < 0.012) crushed++
           if (id >= 1000 && id < 1010) highlights.push(light)
           if (id >= 3000 && id < 4000) green += colour[4 * i + 1]! - Math.max(colour[4 * i]!, colour[4 * i + 2]!)
@@ -165,6 +167,7 @@ async function measure(
           id,
           count,
           mean,
+          luma: luma / count,
           green: green / count,
           poolRatio: nearCount && middleCount ? near / nearCount / (middle / middleCount) : 0,
           // The brightest 5% spans the highlight even on the smallest projected sphere.
@@ -288,6 +291,7 @@ for (const backend of ['webgl2', 'webgpu']) {
         await open(look)
         const day = []
         const ironHood = 1069
+        const ironShaft = 1090
         for (const level of levels) {
           // oxlint-disable-next-line no-await-in-loop -- reconfigure the same scene between measurements
           expect(await quality(level)).toBe(level)
@@ -336,6 +340,15 @@ for (const backend of ['webgl2', 'webgpu']) {
         }
         if (name === 'looks') {
           await tap('Sky')
+          if (look === 'vintage') {
+            const [paving, shaft, hood] = await measure(page, [1, ironShaft, ironHood])
+            expect(paving!.luma).toBeGreaterThan(0)
+            expect(hood!.mean).toBeLessThan(0.25)
+            for (const iron of [shaft!, hood!]) {
+              expect(iron.count).toBeGreaterThan(0)
+              expect(iron.luma / paving!.luma, 'Dusk iron ' + iron.id).toBeLessThanOrEqual(1.1)
+            }
+          }
           await tap('Sky')
           const owners = look === 'vintage' ? [1, ironHood] : [1]
           const [night, nightHood] = await measure(page, owners, look === 'modern' ? 'lamps' : 'day')

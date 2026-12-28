@@ -1551,6 +1551,7 @@
     "radialShadow",
     "radialVisibility",
     "reservedFilterNames",
+    "sampledRadialShadow",
     "screenPass",
     "setInputs",
     "setOwner",

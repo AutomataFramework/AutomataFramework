@@ -1567,7 +1567,7 @@ export type StageCard2D = { layer?: number; image: StageImage2D; picture: string
 ### `StageImage2D`
 
 ```typescript
-export type StageImage2D = { width: number; height: number; bytes: Uint8Array<ArrayBuffer>; target?: RenderType<'texture'>; };
+export type StageImage2D = { width: number; height: number; bytes: Uint8Array<ArrayBuffer>; target?: RenderType<'texture'>; groundShadow?: true; };
 ```
 
 ### `Start`
@@ -4852,6 +4852,12 @@ export declare function radialVisibility(map: TextureNode, offset: Node<'vec2'>,
 
 ```typescript
 reservedFilterNames: readonly ['pixel']
+```
+
+### `sampledRadialShadow`
+
+```typescript
+export declare function sampledRadialShadow(sample: Parameters<typeof radialShadow>[0]): import("three/webgpu").VarNode<"float", import("three/webgpu").ConstNode<"float", number>>;
 ```
 
 ### `screenPass`

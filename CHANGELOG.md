@@ -8,9 +8,9 @@
 - Native lamps take priority. At low quality the four available places are shared. Use `reach: 'scene'` to light other planes while keeping the radial shadow on its own plane.
 - A grounded sprite casts only its ground shadow. A ground shadow may still overlap the sun shadow of another plane.
 - `automata check` explains ignored ambient lights, bands and non-smooth falloff. `tilemapNotes2D` accepts an optional flag for these notes.
-- Custom stage renderers can read the optional radial data on `CardFrame2D`, use GPU targets on `StageImage2D` and sample the strip with `radialShadow` from `@automataframework/core/render`.
+- Custom stage renderers can read the optional radial data on `CardFrame2D`, mark ground shadow targets on `StageImage2D` and sample the strip with `radialShadow` from `@automataframework/core/render`. The standalone pass uses `sampledRadialShadow` only with a positive sample count.
 
-<!-- Public API: 1d62e95955489cd61bde2e665b3fed8a85ac906790af1a82891c73c275ae9e1e -->
+<!-- Public API: 5beccb61b27a74190d5300322d8fd8e6f1876dd8ba95c317f104e26be0788cb6 -->
 
 ### M4A.1f–i - Bake garments by layer and inspect exposed surfaces
 

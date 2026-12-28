@@ -107,11 +107,12 @@ async function cellar(api: 'webgpu' | 'webgl2', name: 'vintage' | 'modern') {
       at,
     )
     post(renderer)
-    if (mode === 'ground' || mode === 'overlap') {
+    if (mode === 'actor' || mode === 'ground' || mode === 'overlap') {
       const actor = { x: 30, y: 40, scale: 8 }
-      for (const opacity of mode === 'overlap' ? [0.25, 0.65] : [0.65])
-        drawGroundShadow2D(renderer, 'tile', actor, { opacity, contact: 0 })
-      drawSprite2D(renderer, 'tile', actor, { cutout: 0.5 })
+      if (mode !== 'actor')
+        for (const opacity of mode === 'overlap' ? [0.25, 0.65] : [0.65])
+          drawGroundShadow2D(renderer, 'tile', actor, { opacity })
+      drawSprite2D(renderer, 'tile', actor, { cutout: 0.5, castsShadow: mode !== 'actor' })
     }
   }
   const { plan, content } = await createEngine()
@@ -151,6 +152,7 @@ async function cellar(api: 'webgpu' | 'webgl2', name: 'vintage' | 'modern') {
   const blocked = await frame('blocked')
   const wall = await frame('wall')
   const reached = await frame('wall-scene')
+  const actor = await frame('actor')
   const ground = await frame('ground')
   const overlap = await frame('overlap')
   const beam = await frame('beam')
@@ -165,6 +167,7 @@ async function cellar(api: 'webgpu' | 'webgl2', name: 'vintage' | 'modern') {
     centre: [empty, ambient, blocked, clear, beam].map((pixels) => red(pixels, 56, 48)),
     outside: [empty, clear, beam].map((pixels) => red(pixels, 89, 48)),
     wall: [wall, reached].map((pixels) => red(pixels, 56, 48)),
+    actor: [actor, ground, overlap].map((pixels) => red(pixels, 34, 47)),
     contact: [blocked, ground, overlap].map((pixels) => red(pixels, 38, 48)),
     behind: [blocked, ground].map((pixels) => red(pixels, 42, 48)),
     spot,

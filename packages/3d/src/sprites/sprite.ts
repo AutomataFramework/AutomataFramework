@@ -3,6 +3,7 @@ import type { Sprite } from '../scene/sprite-entity.ts'
 
 export type SpriteCommand = {
   entity?: import('@automataframework/core').Entity
+  afterGround?: boolean
   card?: import('@automataframework/core').StageCard2D
   radial?: {
     strip: import('@automataframework/core').RenderType<'texture'>

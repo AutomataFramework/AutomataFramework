@@ -62,6 +62,7 @@ function submit(
   renderer: Renderer,
   card: StageCard2D,
   view: ReturnType<typeof camera>,
+  afterGround: boolean,
   radial?: SpriteCommand['radial'],
 ) {
   const { options, rotation, position3D, picture, size } = card
@@ -74,6 +75,7 @@ function submit(
       sprite,
       size,
       card,
+      afterGround,
       ...(radial && options.shading === 'lit' && { radial }),
       projection: view.matrix,
       stageEye: view.shot.position3D,
@@ -138,7 +140,13 @@ export function stageView(renderer: Renderer, pipelines: ReturnType<typeof selec
         last = key
       }
       const view = camera(frame)
-      for (const card of frame.cards) submit(renderer, card, view, cards.radial)
+      // The sorted stage places each ground target immediately before the cards it must not shade.
+      let groundLayer: number | undefined
+      for (const card of frame.cards) {
+        const layer = card.layer ?? 0
+        if (card.image.groundShadow) groundLayer = layer
+        submit(renderer, card, view, layer === groundLayer, cards.radial)
+      }
       if (pipelines.selected().lighting !== 'plain') casters(frame.occluders)
       if (drawing.shot !== defaultShot3D) return
       drawing.background = frame.background

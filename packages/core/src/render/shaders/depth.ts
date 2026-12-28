@@ -119,6 +119,7 @@ function penumbra(
   distance: Scalar,
   diameter: Scalar,
   filter: Point,
+  positiveCount: boolean,
   blocker: (sample: Point) => Scalar,
 ) {
   return Fn(() => {
@@ -147,7 +148,7 @@ function penumbra(
       const width = diameter.mul(distance.sub(depth)).div(depth).clamp(1, maximum).toVar()
       const shade = float(0).toVar()
       sample(width, (_, blocked) => shade.addAssign(float(blocked)))
-      visible.assign(shade.div(count).oneMinus())
+      visible.assign(shade.div(positiveCount ? count : count.max(1)).oneMinus())
     })
     return visible
   })()
@@ -170,6 +171,18 @@ export function radialShadow(sample: {
   softness?: Scalar
   bands?: Scalar
 }) {
+  return sampleStrip(sample, false)
+}
+
+/**
+ * Sample the standalone SOFT variant, whose uniforms require a positive sample count.
+ * @param sample - Stage lamp and filter selected by the standalone lighting pass.
+ */
+export function sampledRadialShadow(sample: Parameters<typeof radialShadow>[0]) {
+  return sampleStrip(sample, true)
+}
+
+function sampleStrip(sample: Parameters<typeof radialShadow>[0], positiveCount: boolean) {
   const { strip, offset, distance, radius, row, width, same, pixelArt, filter, softness, bands } = sample
   const read = (at: Point) => radialVisibility(strip, at, radius, row, width)
   const visibility = float(1).toVar()
@@ -193,7 +206,9 @@ export function radialShadow(sample: {
     else {
       const diameter = softness.mul(2).toVar()
       If(diameter.greaterThan(0), () => {
-        const light = penumbra(offset, distance, diameter, filter, (at) => radialBlocker(strip, at, radius, row, width))
+        const light = penumbra(offset, distance, diameter, filter, positiveCount, (at) =>
+          radialBlocker(strip, at, radius, row, width),
+        )
         visibility.assign(
           pixelArt === true && bands
             ? bands.greaterThan(0).select(light.mul(bands).ceil().div(bands.max(1)), light)

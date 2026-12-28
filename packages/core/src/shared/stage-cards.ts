@@ -13,6 +13,8 @@ export type StageImage2D = {
   height: number
   bytes: Uint8Array<ArrayBuffer>
   target?: RenderType<'texture'>
+  /** A ground shadow occupies a slot in the plane's draw order. */
+  groundShadow?: true
 }
 /** Describes a card drawn on a two-dimensional stage. */
 export type StageCard2D = {

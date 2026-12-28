@@ -22,6 +22,7 @@ export type Cards = {
   blend: boolean
   layer: number
   order: number
+  groundOrder: number
 }
 export const hasSprites = attachment<object, boolean>()
 export const spriteBatch = attachment<Batch, Cards>()
@@ -42,7 +43,11 @@ export function spriteInputs(cards: Cards, picture: (source: TextureSource, near
 export function compareSprites(first?: Batch, second?: Batch) {
   const left = first && spriteBatch.get(first)
   const right = second && spriteBatch.get(second)
-  return (left?.layer ?? 0) - (right?.layer ?? 0) || (left?.order ?? 0) - (right?.order ?? 0)
+  return (
+    (left?.layer ?? 0) - (right?.layer ?? 0) ||
+    (left?.order ?? 0) - (right?.order ?? 0) ||
+    (left?.groundOrder ?? 0) - (right?.groundOrder ?? 0)
+  )
 }
 export function joinSprites(previous: Batch | undefined, next: Batch) {
   const left = previous && spriteBatch.get(previous)

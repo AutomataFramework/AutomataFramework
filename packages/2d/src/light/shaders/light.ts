@@ -1,5 +1,5 @@
 import { cone } from './edges.ts'
-import { radialShadow, type ShaderSource } from '@automataframework/core/render'
+import { sampledRadialShadow, type ShaderSource } from '@automataframework/core/render'
 import { Break, Fn, If, Loop, float, int, ivec2, screenCoordinate, textureLoad, vec4 } from 'three/tsl'
 import type { Node, TextureNode, UniformArrayNode } from 'three/webgpu'
 import { capacity } from '../model/projection.ts'
@@ -63,7 +63,7 @@ export const lightShader2D: ShaderSource = {
           const same = layer.equal(plane)
           If(distance.lessThan(radius).and(same.or(scene.equal(1))), () => {
             const colour = colours.element(i)
-            const visibility = radialShadow({
+            const visibility = sampledRadialShadow({
               strip,
               offset,
               distance,

@@ -58,7 +58,15 @@ export function drawing3D(renderer: Renderer, backend: BatchStore3D) {
           const cards = spriteBatch.get(batch)!
           if (batch.shading === 'raw') raw.push(batch)
           else if (cards.blend) fade([batch], 1, cards.items[0]!.owner)
-          else if (!joinSprites(draws.at(-1), batch)) draws.push(batch)
+          else {
+            if (cards.groundOrder) {
+              // Keep opaque depth, owner and shadow writes. Restore only colour after the coplanar slot.
+              const cover = { ...batch }
+              spriteBatch.set(cover, { ...cards, items: cards.items.slice(), blend: true, castsShadow: false })
+              fade([cover], 1, cards.items[0]!.owner)
+            }
+            if (!joinSprites(draws.at(-1), batch)) draws.push(batch)
+          }
           count('sprite3D')
           continue
         }

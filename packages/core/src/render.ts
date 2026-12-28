@@ -16,7 +16,14 @@ export { screenPass } from './render/owner/screen.ts'
 export { setInputs, shaderInput } from './render/programs/program.ts'
 export type { InputValue } from './render/programs/program.ts'
 export { packOwner, setOwner, unpackOwner, unpackOwnerNode } from './render/shaders/owner.ts'
-export { depthReader, radialBlocker, radialShadow, radialVisibility, unpackDepth } from './render/shaders/depth.ts'
+export {
+  depthReader,
+  radialBlocker,
+  radialShadow,
+  radialVisibility,
+  sampledRadialShadow,
+  unpackDepth,
+} from './render/shaders/depth.ts'
 export { tone } from './render/shaders/colour.ts'
 export { sharpen } from './render/shaders/sharpen.ts'
 export { grade } from './render/shaders/grade.ts'

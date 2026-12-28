@@ -9,6 +9,7 @@ export type Caster = Vector2D & {
   plane: number
   zoom: number
   index: number
+  hand?: boolean
   shadow: GroundShadow2D
   card?: Card | undefined
 }

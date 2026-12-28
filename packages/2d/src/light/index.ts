@@ -116,9 +116,9 @@ function collect(frame: Frame, item: Placed, index: number, card?: import('../co
 }
 
 function finish(frame: Frame, view: View, note: (message: string) => void, look?: StageLook) {
-  if (look && frame.level.quality !== look.quality) {
+  if (look && frame.level.requested !== look.quality) {
     const override = frame.level.lowered.includes(lookLevel)
-    frame.level = choose(look.quality, frame.options, Infinity)
+    frame.level = choose(look.quality, frame.options, frame.project!.maximum)
     if (override) frame.level.lowered.push(lookLevel)
   }
   const { quality, caps } = frame.level
@@ -187,7 +187,7 @@ export function lightModule2D(options: LightModuleOptions2D = {}): Module {
       )
       frame.options = options
       const requested = (frame.look ? renderer.quality : options.quality) ?? 'medium'
-      frame.level = choose(requested, options, frame.look ? Infinity : frame.project.maximum)
+      frame.level = choose(requested, options, frame.project.maximum)
       frame.report = { ...frame.report, quality: frame.level.quality, lowered: frame.level.lowered }
     },
   }
@@ -251,5 +251,5 @@ export function drawGroundShadow2D(
 ): void {
   const frame = renderer.shared(lighting)
   const at = locate(renderer, thing)
-  frame.ground.push({ ...at, ...frame.project!.hand(picture, at), id: String(frame.ground.length), shadow })
+  frame.ground.push({ ...at, ...frame.project!.hand(picture, at), hand: true, id: String(frame.ground.length), shadow })
 }

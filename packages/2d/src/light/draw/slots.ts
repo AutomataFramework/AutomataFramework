@@ -37,6 +37,29 @@ function bounds(card: Card): number[][] {
   return [-x, x].flatMap((u) => [-y, y].map((v) => [card.x + u * cosine - v * sine, card.y + v * cosine + u * sine]))
 }
 
+function suppressCasters(pool: Card[], casters: Caster[]) {
+  const matched = new Set<Card>()
+  for (const item of casters) if (!item.hand && item.card) matched.add(item.card)
+  for (const { hand, index, card, plane } of casters) {
+    if (!hand || !card) continue
+    for (let i = index; i < pool.length; i++) {
+      const sprite = pool[i]!
+      if (
+        !matched.has(sprite) &&
+        (sprite.layer?.order ?? 0) === plane &&
+        sprite.picture === card.picture &&
+        Math.abs(sprite.x - card.x) < 1e-4 &&
+        Math.abs(sprite.y - card.y) < 1e-4
+      ) {
+        matched.add(sprite)
+        break
+      }
+    }
+  }
+  for (const [index, sprite] of pool.entries())
+    if (matched.has(sprite)) pool[index] = { ...sprite, options: { ...sprite.options, castsShadow: false } }
+}
+
 export function shadowSlots(stage: Stage, strip: GpuTexture, grid: () => Stage['grid']) {
   const { owner } = stage.cards,
     { renderer } = owner
@@ -137,6 +160,7 @@ export function shadowSlots(stage: Stage, strip: GpuTexture, grid: () => Stage['
       originalCount = stage.used
       original = stage.pool
       stage.pool = original.slice(0, stage.used)
+      if (images) suppressCasters(stage.pool, slots.flat())
       const inserts = slots.map((items, index) => {
         const scene = (scenes[index] ??= new Scene())
         scene.clear()
@@ -149,14 +173,8 @@ export function shadowSlots(stage: Stage, strip: GpuTexture, grid: () => Stage['
         )
         if (images) {
           const atlas = card.picture.atlas
-          images.set(atlas, { width, height, bytes: new Uint8Array(), target: atlas })
+          images.set(atlas, { width, height, bytes: new Uint8Array(), target: atlas, groundShadow: true })
           card.layer = first.card?.layer
-          for (const item of items) {
-            const sprite = stage.pool[item.index]
-            const caster = item.card
-            if (sprite && caster && sprite.picture === caster.picture && sprite.x === caster.x && sprite.y === caster.y)
-              stage.pool[item.index] = { ...sprite, options: { ...sprite.options, castsShadow: false } }
-          }
         }
         return { card, index: Math.min(...items.map((item) => item.index)) }
       })

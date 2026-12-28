@@ -230,3 +230,29 @@ test('a rig outside the pose reader limits still bakes and explains the missing 
   expect(result.ok).toBe(true)
   expect(result.layerReportError).toContain('singular transform')
 })
+
+test('splat culling preserves coverage across word and picture edges', () => {
+  const cube = checked(readGlb('cube', glb())).meshes.map(({ positions, indices }) => ({
+    positions: Float64Array.from(positions),
+    indices,
+    layer: 0,
+  }))
+  const frame = view(cube, directions[0]!, { width: 65, height: 65 })
+  const points = Array.from({ length: 71 }, (_, i) => (i - 35) / frame.scale)
+  const mask = Uint16Array.from({ length: 65 * 65 }, (_, i) => (i % 5 === 0 ? 0 : 1))
+  const pointsToDraw = {
+    positions: Float64Array.from(points.flatMap((x, i) => [x, x, i % 3])),
+    axes: Float64Array.from(points.flatMap(() => [0.08, 0, 0, 0, 0.08, 0, 0, 0, 0.08])),
+    layers: Uint16Array.from(points, (_, i) => i % 2),
+    opacity: Float32Array.from(points, (_, i) => (i % 3 ? 1 : 0.4)),
+    radius: new Float64Array(points.length).fill(0.17),
+  }
+  const reference = drawSplats(
+    { ...pointsToDraw, radius: new Float64Array(points.length).fill(Infinity) },
+    frame,
+    2,
+    mask,
+  )
+  expect(reference[0]!.some(Boolean)).toBe(true)
+  expect(drawSplats(pointsToDraw, frame, 2, mask)).toEqual(reference)
+})

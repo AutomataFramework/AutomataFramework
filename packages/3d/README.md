@@ -46,7 +46,7 @@ A scene object's `sprite3D` component takes `picture` and the same options. The 
 ```ts
 import { findLayerLeaks } from '@automataframework/3d/bake'
 
-const leaks = findLayerLeaks(meshBytes, splatBytes)
+const leaks = findLayerLeaks(meshBytes, splatBytes, { poses: ['rest', 'leftLowerArm.z.most'] })
 for (const { pose, direction, inner, outer, pixels } of leaks)
   console.log(pose, direction, inner, 'shows through', outer, pixels)
 ```
@@ -54,8 +54,11 @@ for (const { pose, direction, inner, outer, pixels } of leaks)
 Pass a dressed GLB as a `Uint8Array`. Omit the second argument to check only the mesh.
 The browser export runs this check without a graphics device. The default picture is 256 × 512.
 For a close look at a single pose, pass `{ poses: ['rest'], width: 512, height: 1024 }` as the third argument.
-A skinned figure also checks `spine_01`, `spine_03`, `spine_04`, `spine_05`, `upperarm_l`, `upperarm_r`,
-`lowerarm_l`, `lowerarm_r`, `neck_01` and `thigh_l`. Each pose has six axial and eight diagonal views.
+Omit `poses` to check rest and both ends of every limit in `bendLimits`. Each pose has six axial
+and eight diagonal views. Pass `boneMap` to match custom names, for example `{ leftLowerArm: 'forearm' }`.
+Use `checkPoses(rig, boneMap)` to get the same names and local rotations in rig order.
+A tail or other non-human joint turns 30 degrees each way around each axis.
+The ten old bend names remain valid filters for one release.
 
 A `LayerLeak` names the exposed and covering slots, the surface (`mesh` or `splats`) and a point
 in metres. Four edge-connected pixels inside the silhouette make one finding. An outer garment
@@ -64,7 +67,9 @@ It compares layer order even when colours match. The splat check sums front-to-b
 
 In Node, `bakeModel` keeps the bytes in `result.value`. Read `result.layerLeaks` alongside them.
 If the pose reader cannot inspect a baked rig, `result.layerReportError` explains why.
-Automatic checks use 48 × 96 to stay within the [measured budget](../../docs/superpowers/audits/a-17d.md).
+Use `{ width: 'auto' }` for the same picture size as authoring, baking and template validation.
+The automatic check halves both dimensions down to 64 × 128 for a full human rig.
+Compare pixel counts only at the same size. Reports never reject a figure.
 
 ## Props and kits
 

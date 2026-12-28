@@ -82,6 +82,7 @@ const sceneParts = new Set([
   'effects',
   'light',
   'built-scene',
+  'check-poses',
   'layer-leaks',
 ])
 const bakeParts = new Set(['bake', 'bake-write'])

@@ -18,28 +18,40 @@ const weights = Float32Array.from({ length: 4097 }, (_, i) => {
   return value
 })
 
-// Once a layer owns more than half the pixel, no point behind it can win.
-// Most projected splats fit inside the nine pixels around their centre.
-function covered(remaining: Float32Array, centre: number, width: number) {
-  return (
-    !remaining[centre] &&
-    !remaining[centre - 1] &&
-    !remaining[centre + 1] &&
-    !remaining[centre - width] &&
-    !remaining[centre - width - 1] &&
-    !remaining[centre - width + 1] &&
-    !remaining[centre + width] &&
-    !remaining[centre + width - 1] &&
-    !remaining[centre + width + 1]
-  )
+// Each bit flags a pixel still open to a deeper splat. Test a whole row of
+// the conservative footprint at once before reading the three ellipsoid axes.
+function covered(rows: Uint32Array, stride: number, x: number, y: number, radius: number) {
+  const left = x - radius + 16
+  const start = (y - radius + 8) * stride + (left >>> 5)
+  const bits = (1 << (2 * radius + 1)) - 1
+  const shift = left & 31
+  const low = bits << shift,
+    high = (bits >>> 1) >>> (31 - shift)
+  for (let i = start; i <= start + 2 * radius * stride; i += stride)
+    if ((rows[i]! & low) | (rows[i + 1]! & high)) return false
+  return true
 }
-function ellipse(cloud: Cloud, index: number, frame: View, cover: Float32Array, remaining: Float32Array) {
+function ellipse(
+  cloud: Cloud,
+  index: number,
+  frame: View,
+  cover: Float32Array,
+  remaining: Float32Array,
+  rows: Uint32Array,
+  stride: number,
+) {
   const { positions, axes, opacity } = cloud
   const { right, up, scale, width, height } = frame
-  const x = Math.round((project(positions, index * 3, right) * scale + frame.offsetX) * unit)
-  const y = Math.round((project(positions, index * 3, up) * scale + frame.offsetY) * unit)
-  const centre = Math.round(y / unit) * width + Math.round(x / unit)
-  if (cloud.radius[index]! * scale < 1.5 && covered(remaining, centre, width)) return
+  const centreX = project(positions, index * 3, right) * scale + frame.offsetX
+  const centreY = project(positions, index * 3, up) * scale + frame.offsetY
+  const reach = cloud.radius[index]! * scale
+  if (
+    reach < 7 &&
+    covered(rows, stride, Math.round(centreX), Math.round(centreY), Math.max(1, Math.floor(reach + 0.5 + 0.5 / unit)))
+  )
+    return
+  const x = Math.round(centreX * unit),
+    y = Math.round(centreY * unit)
   let xx = 0,
     yy = 0,
     xy = 0
@@ -76,6 +88,7 @@ function ellipse(cloud: Cloud, index: number, frame: View, cover: Float32Array, 
       const contribution = remaining[pixel]! * alpha
       cover[pixel]! += contribution
       remaining[pixel] = cover[pixel]! > 0.5 ? 0 : remaining[pixel]! - contribution
+      if (!remaining[pixel]) rows[(row + 8) * stride + ((column + 16) >>> 5)]! &= ~(1 << (column + 16))
     }
   }
 }
@@ -94,10 +107,16 @@ export function drawSplats(cloud: Cloud, frame: View, layerCount: number, expect
   const remaining = new Float32Array(size).fill(1)
   if (expected) for (let i = 0; i < size; i++) if (!expected[i]) remaining[i] = 0
   const cover = Array.from({ length: layerCount }, () => new Float32Array(size))
+  const stride = Math.ceil((frame.width + 32) / 32)
+  const rows = new Uint32Array((frame.height + 16) * stride)
+  for (let i = 0; i < size; i++) {
+    const x = (i % frame.width) + 16
+    if (remaining[i]) rows[(Math.floor(i / frame.width) + 8) * stride + (x >>> 5)]! |= 1 << x
+  }
   const order = frontToBack(positions, frame)
   for (let i = 0; i < order.length; i++) {
     const index = order[i]!
-    ellipse(cloud, index, frame, cover[layers[index]!]!, remaining)
+    ellipse(cloud, index, frame, cover[layers[index]!]!, remaining, rows, stride)
   }
   return cover
 }

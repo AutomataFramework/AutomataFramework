@@ -1,6 +1,9 @@
+import { automaticWidth } from '../check-poses/limits.ts'
+import { selectedPoses } from '../check-poses/poses.ts'
+import type { BoneMap } from '../rig/human.ts'
 import { type Model, readGlb } from '../models/model.ts'
 import { readSplats } from '../models/splats.ts'
-import { binding, deform, ellipsoids, posesFor, rigFor, transforms } from './pose.ts'
+import { binding, deform, ellipsoids, rigFor, transforms } from './pose.ts'
 import { compareLayers, type LayerLeak } from './report.ts'
 import { directions, view } from './raster.ts'
 import { radii, type Cloud } from './cover.ts'
@@ -72,15 +75,16 @@ function prepareCloud(bytes: Uint8Array, regions: Map<number, number>, rig: Retu
  * Compare the visible layers of a dressed GLB and its optional splat bake.
  * @param mesh - Source mesh bytes.
  * @param splats - Baked splats to compare.
- * @param options - Poses and image dimensions for inspection.
+ * @param options - Select joint names, poses and picture dimensions. Defaults to 256 by 512.
+ * Use width `auto` for the calibrated bake report.
  */
 export function findLayerLeaks(
   mesh: Uint8Array,
   splats?: Uint8Array,
-  options?: { poses?: readonly string[]; width?: number; height?: number },
+  options?: { boneMap?: BoneMap; poses?: readonly string[]; width?: number | 'auto'; height?: number },
 ): readonly LayerLeak[] {
-  const { width = 256, height = 512 } = options ?? {}
-  if (![width, height].every((value) => Number.isInteger(value) && value >= 3 && value <= 4096))
+  const dimensions = [options?.width === 'auto' ? 256 : (options?.width ?? 256), options?.height ?? 512]
+  if (!dimensions.every((value) => Number.isInteger(value) && value >= 3 && value <= 4096))
     throw new RangeError('Use whole picture dimensions from 3 to 4096 pixels.')
   const result = readGlb('mesh', mesh)
   if (!result.ok) throw Error(result.problems[0]!.message)
@@ -88,11 +92,14 @@ export function findLayerLeaks(
   const { layers, regions, surfaces } = wardrobe(model)
   if (layers.length === 1) return []
   const rig = rigFor(model)
+  const poses = selectedPoses(rig, options?.poses, options?.boneMap)
+  const width = options?.width === 'auto' ? automaticWidth(poses.length) : (options?.width ?? 256)
+  const height = options?.height ?? (options?.width === 'auto' ? 2 * width : 512)
   const order = binding(model, rig)
   const prepare = splats && prepareCloud(splats, regions, rig)
   const leaks: LayerLeak[] = []
-  for (const pose of options?.poses ?? posesFor(rig)) {
-    const matrices = transforms(rig, pose)
+  for (const { name: pose, rotations } of poses) {
+    const matrices = transforms(rig, rotations)
     const posed = surfaces.map(({ mesh: part, skin, layer }) => ({
       positions: deform(part.positions, skin, order, matrices),
       indices: part.indices,

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### M4A.1e - Inspect clothing at joint limits
+
+- Use `checkPoses` and `bendLimits` from `@automataframework/3d/bake` to inspect rest and both ends of each local bend. Pass a `boneMap` to `findLayerLeaks` for custom joint names. The ten old pose filters remain aliases for one release.
+- Authoring, baking and template validation use the same automatic picture size. Leaks remain advisory.
+
+<!-- Public API: d46a1405d9f5eef572e39f236d5623cca664f2274fd30691a3a3dce4fbabe8ec -->
+
 ### M4A.1d - Author characters in a browser
 
 - Read the bundled template data from `automataTemplates` in `@automataframework/base-figures`.

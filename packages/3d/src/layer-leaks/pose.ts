@@ -1,4 +1,3 @@
-import { sine, cosine, multiplyQuaternions } from '@automataframework/core'
 import { compose, type Matrix4 } from '../geometry/matrix.ts'
 import { readRig, type Rig } from '../rig/rig.ts'
 import { poseFigure } from '../rig/pose.ts'
@@ -6,19 +5,6 @@ import { boneNames } from '../rig/names.ts'
 import type { SkinModel } from '../models/skins.ts'
 import type { Splats } from '../models/splats.ts'
 
-// The clearance suite's rest pose and ten joint bends, in local degrees.
-const bends: Record<string, readonly ['x' | 'y' | 'z', number]> = {
-  spine_01: ['x', 12],
-  spine_03: ['y', -15],
-  spine_04: ['z', 10],
-  spine_05: ['x', -12],
-  upperarm_l: ['z', 20],
-  upperarm_r: ['z', -20],
-  lowerarm_l: ['x', 20],
-  lowerarm_r: ['x', -20],
-  neck_01: ['y', 18],
-  thigh_l: ['x', 15],
-}
 const origin = { x: 0, y: 0, z: 0 }
 export function rigFor(model: SkinModel) {
   if (!model.source.skins.length) return
@@ -26,24 +12,14 @@ export function rigFor(model: SkinModel) {
   if (!rig.ok) throw Error(rig.problems[0]!.message)
   return rig.value
 }
-export function posesFor(rig?: Rig) {
-  return rig ? ['rest', ...Object.keys(bends)] : ['rest']
-}
-export function transforms(rig: Rig | undefined, pose: string) {
+export function transforms(rig: Rig | undefined, rotations: Float32Array) {
   if (!rig) return
-  const bend = bends[pose]
-  if (!bend && pose !== 'rest') throw new RangeError('Unknown check pose ' + pose)
   const matrices: number[] = []
   poseFigure(
     rig,
     [
-      ({ rotations }) => {
-        const index = rig.joints.findIndex((joint) => joint.name === pose)
-        if (!bend || index < 0) return
-        const angle = (bend[1] * Math.PI) / 360
-        const delta = { ...origin, w: cosine(angle), [bend[0]]: sine(angle) }
-        const turn = multiplyQuaternions(rig.joints[index]!.rotation3D, delta)
-        rotations.splice(index * 4, 4, turn.x, turn.y, turn.z, turn.w)
+      (local) => {
+        local.rotations = Array.from(rotations)
       },
     ],
     compose(origin),

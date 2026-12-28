@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { automataBase, automataTemplates } from '@automataframework/base-figures'
+import { bakeModel } from '@automataframework/3d/bake'
 import { readSkin, readSplats } from '@automataframework/3d/scene'
 import type { FigureCloud } from '@automataframework/3d'
 import { applySplatFace, expressions, mouthShapes, prepareSplatFace, restFeet, type Expression } from '../src/index.ts'
@@ -21,9 +22,20 @@ function controls(name: Expression, x = 0) {
   }
 }
 
-function bare(index: number) {
+function galleryCloud(index: number) {
+  const { id, asset, content } = automataBase[index]!
+  const recipe = new URL('../../examples-3d/figure/public/' + content.path, import.meta.url)
+  const { bake, rig } = JSON.parse(readFileSync(recipe, 'utf8'))
+  const mesh = readFileSync(new URL('../../base-figures/' + asset.path, import.meta.url))
+  const result = bakeModel(id, mesh, { ...bake, names: rig })
+  if (!result.ok) throw Error(result.problems[0]!.message)
+  return result.value
+}
+
+function bare(index: number, gallery = false) {
   const { splat, id } = automataBase[index]!
-  const file = readSplats(id, readFileSync(new URL('../../base-figures/' + splat, import.meta.url)))
+  const bytes = gallery ? galleryCloud(index) : readFileSync(new URL('../../base-figures/' + splat, import.meta.url))
+  const file = readSplats(id, bytes)
   if (!file.ok) throw Error(file.problems[0]!.message)
   const skin = readSkin(file.value, id)
   if (!skin.ok) throw Error(skin.problems[0]!.message)
@@ -69,6 +81,24 @@ for (const [index, { id }] of automataBase.entries()) {
     expect(applySplatFace(face, first)).toBe(result)
     expect(result).toEqual(saved)
     expect(cloud).toEqual(rest)
+  })
+  test(id + ' gallery keeps the open and wide cavity clear of lip samples', () => {
+    const { cloud, regions, fallback } = bare(index, true)
+    expect(regions.filter((region) => region === 8).length).toBeGreaterThanOrEqual(2000)
+    const face = prepareSplatFace(cloud, fallback)
+    for (const shape of [mouthShapes.open, mouthShapes.wide]) {
+      const { positions, colors } = applySplatFace(face, { ...controls('neutral'), ...shape })
+      const middle = Array.from(regions.keys()).filter(
+        (i) => regions[i] === 9 && Math.abs(positions[3 * i]! - face.centre3D.x) < face.span * 0.15,
+      )
+      const dark = middle.filter((i) => colors[3 * i]! < 65).map((i) => positions[3 * i + 1]!)
+      const low = Math.min(...dark)
+      const high = Math.max(...dark)
+      expect(high - low).toBeGreaterThan(face.span * 0.16)
+      const inside = middle.filter((i) => positions[3 * i + 1]! > low + 0.003 && positions[3 * i + 1]! < high - 0.003)
+      expect(inside.length).toBeGreaterThan(5)
+      expect(inside.every((i) => colors[3 * i]! < 85)).toBe(true)
+    }
   })
   test(id + ' keeps lateral gaze through joy, anger, sorrow and disgust', () => {
     const { cloud, regions, fallback } = bare(index)

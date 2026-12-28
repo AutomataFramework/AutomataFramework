@@ -575,10 +575,11 @@ test('RST-43 both coats hide inner splats in rear and three-quarter jumps', asyn
   await start(page)
   const result = await page.evaluate(
     async (poses) => {
-      const { stage, redraw, select, inspect, pose3D: pose } = (globalThis as Browser)['__automata3D']
+      const { stage, redraw, select, inspect, modern, pose3D: pose } = (globalThis as Browser)['__automata3D']
       inspect.stations('watchman')
       stage.fit(1200, 884)
       stage.look('modern')
+      await modern.update({ cloth: () => undefined })
       const draw = stage.draw
       let angle = 0
       stage.draw = (game, state) => {

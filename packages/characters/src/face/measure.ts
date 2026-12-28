@@ -107,6 +107,11 @@ export function measure(cloud: FigureCloud, fallback?: { head: number; faceLandm
   const { middle: x, radius: width } = range(lips, 'x', 0.01)
   const { middle: y, radius: height } = range(lips, 'y')
   if (!(width > 0 && height > 0)) throw Error('Splat lips need width and height.')
+  // Mouth tags include the inside of the head. Locate the painted seam on the front of the lips.
+  const centre = lips.filter((point) => absolute(point.x - x) < width * 0.4 && absolute(point.y - y) < height * 0.55)
+  const front = centre.reduce((depth, point) => (point.z > depth ? point.z : depth), -Infinity)
+  const edge = centre.filter((point) => point.z > front - height * 0.85).toSorted((a, b) => a.red - b.red)
+  const seam = edge.length ? mean(edge.slice(0, 1 + Math.floor(edge.length / 5)), 'y') : y
   const sides = [-1, 1].map((sign) =>
     measureSide(
       points.filter((point) => (point.x >= x ? 1 : -1) === sign),
@@ -116,5 +121,10 @@ export function measure(cloud: FigureCloud, fallback?: { head: number; faceLandm
   const eyeHeight = (sides[0]!.y + sides[1]!.y) / 2
   const span = eyeHeight - y
   if (!(span > 0)) throw Error('The eyes must be above the mouth.')
-  return { sides, lips: { x, y, width, height }, span, centre3D: { x, y: y + span * 0.48, z: range(lips, 'z').middle } }
+  return {
+    sides,
+    lips: { x, y, width, height, seam },
+    span,
+    centre3D: { x, y: y + span * 0.48, z: range(lips, 'z').middle },
+  }
 }

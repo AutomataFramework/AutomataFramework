@@ -942,7 +942,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Match untagged eyes to authored regions and replay poses. | `packages/characters/tests/splat-face.test.ts` | " infers the same face as the author and seeks back to rest without drift" |
 | Mix seven expressions without changing neutral blinks or speech. | `packages/characters/tests/expression.test.ts` | "seven distinct expressions mix by weight and neutral preserves blink and speech bytes" |
 | Lead with the eyes and keep irises within the lids. | `packages/characters/tests/expression.test.ts` | "eyes lead until the gaze limit and both iris discs stay inside the lids for 1,000 seeded targets" |
-| Compare seven splat expressions on the dressed pair, both base figures and Harbour. | `packages/examples-3d/figure/tests/faces.spec.ts` | "M4A.1o seven expressions on three templates at " |
+| Compare seven splat expressions on the dressed pair, both 48,000-splat base figures and Harbour. | `packages/examples-3d/figure/tests/faces.spec.ts` | "M4A.1o seven expressions on three templates at " |
 | Apply eye lead, automatic blinks and per-side lid and brow controls to mapped joints. | `packages/characters/tests/expression.test.ts` | "RST-119 mapped face joints follow eye lead, side controls and the automatic blink" |
 | Keep shared blink and brow defaults and clamp side overrides. | `packages/characters/tests/expression.test.ts` | "RST-119 legacy expressions set both sides and overrides stay in range" |
 | Save and replay hand and face motion with identical hashes. | `packages/characters/tests/expression.test.ts` | "RST-119 a saved and replayed performance has the same game and world hash" |

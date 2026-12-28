@@ -9,5 +9,5 @@ Open [the bare meshes](/figure/?pair=bare&surface=mesh) or switch **Pair** to ch
 Open a close-up of [joy](/figure/?expression=joy) or [surprise](/figure/?expression=surprise&figure=automata-girl).
 Change `expression` to `neutral`, `anger`, `sorrow`, `fear` or `disgust` to compare the brows, lids, cheeks and mouth.
 
-Portraits use the figure’s own splats. Choose `keeper` (the default), `watchman`, `automata-girl` or `automata-boy` with `figure`.
+The gallery bakes 48,000 splats for each bare figure from the bundled mesh, with extra samples around the eyes and mouth. Portraits use the figure’s own splats. Choose `keeper` (the default), `watchman`, `automata-girl` or `automata-boy` with `figure`.
 Try [sideways gaze](/figure/?expression=joy&gaze=-0.4), [a head turn](/figure/?expression=neutral&gaze=1.25) or [speech](/figure/?expression=neutral&figure=watchman&mouth=open). Change `mouth` to `closed`, `narrow`, `open` or `wide`.

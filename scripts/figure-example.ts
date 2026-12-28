@@ -14,12 +14,14 @@ export function buildPair() {
 async function preparePair() {
   const path = join(import.meta.dirname, '../packages/examples-3d/figure/public/automata.json')
   const manifest: Content['manifest'] = JSON.parse(readFileSync(path, 'utf8'))
-  // Each registered outfit owns its own mesh, splats and records. Playwright prepares both before its workers start.
+  // Generate both dressed and bare clouds once before Playwright starts its workers.
   if (!process.env.TEST_WORKER_INDEX) {
     const prepare = promisify(execFile)
     const outfits = manifest.content.filter(({ kind }) => kind === 'appearance3D')
     const script = join(import.meta.dirname, 'prepare-figure.ts')
-    const results = await Promise.allSettled(outfits.map(({ id }) => prepare('node', [script, id])))
+    const results = await Promise.allSettled(
+      [...outfits, ...automataBase].map(({ id }) => prepare('node', [script, id])),
+    )
     for (const result of results) if (result.status === 'rejected') throw result.reason
   }
   return pairManifest(manifest)

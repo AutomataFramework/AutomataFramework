@@ -218,8 +218,17 @@ test('cover accumulates by region in depth order, even when the body is stored f
 })
 
 test('a mesh leak does not block a splat bake', () => {
-  const result = bakeModel('coat.glb', dressed(true), options)
+  const mesh = dressed(true)
+  const result = bakeModel('coat.glb', mesh, options)
   expect(result.ok).toBe(true)
+  if (!result.ok) throw Error(result.problems[0]!.message)
+  const expected = findLayerLeaks(mesh, result.value, { width: 'auto' })
+  mesh.fill(0)
+  result.value.fill(0)
+  expect(result.layerReportError).toBeUndefined()
+  const leaks = result.layerLeaks
+  expect(leaks).toEqual(expected)
+  expect(result.layerLeaks).toBe(leaks)
   expect(result.layerLeaks).toContainEqual(expect.objectContaining({ source: 'mesh', outer: 'coat' }))
 })
 

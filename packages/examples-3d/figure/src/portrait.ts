@@ -60,6 +60,14 @@ async function load({ manifest, read }: Options, selection: Portrait) {
     if (!order.ok) throw Error(order.problems[0]!.message)
     cloud.joints = Uint16Array.from(points.joints!, (index) => order.value[index]!)
     const head = figure.rig.joints.findIndex((joint) => joint.name === 'head')
+    // The untagged bake has no hair layer to cover gaps between scalp samples at portrait magnification.
+    if (!cloud.regions && landmarks) {
+      const forehead = (landmarks.nose + landmarks.eye + 40) / 1000
+      for (let index = 0; index < cloud.opacity.length; index++) {
+        if (cloud.joints[4 * index] !== head || cloud.positions[3 * index + 1]! < forehead) continue
+        for (const axis of [0, 1]) cloud.scales[3 * index + axis] = points.scales[3 * index + axis]! * 1.28
+      }
+    }
     const animator = prepareSplatFace(cloud, landmarks && { head, faceLandmarks: landmarks })
     return { cloud, animator, rig: figure.rig }
   }

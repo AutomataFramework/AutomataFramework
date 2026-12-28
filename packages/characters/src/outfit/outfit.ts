@@ -92,7 +92,7 @@ export function outfitLayers3D(
   garment: ReturnType<typeof buildOutfit>,
   hair: ReturnType<typeof import('../hair/hair-build.ts').fitHair3D>,
   outfit: Garment3D[],
-  coordinates: { body: number[]; garment: number[]; hair: number[] },
+  coordinates: { body: number[]; garment: number[]; hair: number[]; cards: number[] },
 ) {
   const cloth = bindCloth(garment, hair)
   // Skin under tailored cloth moves to its own layer, so no pose can push it through.
@@ -102,6 +102,7 @@ export function outfitLayers3D(
     split ? garment.layers.filter((_, i) => outfit[i]!.worn && outfit[i]!.cut === 'tailored') : [],
   )
   const skin = {
+    material: 0,
     uv: coordinates.body,
     binding: {
       _CLOTH_PARTICLES: new Uint8Array(body.joints.length),
@@ -128,6 +129,7 @@ export function outfitLayers3D(
         automataSlot: slot,
         ...(order !== undefined && order !== layer && { automataLayerOrder: order }),
       },
+      material: 0,
       uv: coordinates.garment.slice(offset / 2, start / 2),
       binding: {
         _CLOTH_PARTICLES: cloth.garment['_CLOTH_PARTICLES'].subarray(offset, start),
@@ -162,7 +164,8 @@ export function outfitLayers3D(
         afterFinish,
         mesh: { ...hair, indices },
         extras: { automataLayer: 31, automataSlot: 'hair', automataCardLayer: layer },
-        uv: coordinates.hair,
+        material: afterFinish ? (layer === 1 ? 1 : 2) : 0,
+        uv: afterFinish ? coordinates.cards : coordinates.hair,
         binding: cloth.hair,
       })),
     ],

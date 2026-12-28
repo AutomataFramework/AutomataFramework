@@ -82,7 +82,7 @@ test('RST-108 draw a default outfit, hide a layer and swap a belt', { timeout: 6
   const end = 20 + bytes.readUInt32LE(12)
   const json = JSON.parse(bytes.toString('utf8', 20, end))
   // The reference backend runs without browser image decoding.
-  delete json.materials[0].pbrMetallicRoughness.baseColorTexture
+  for (const material of json.materials) delete material.pbrMetallicRoughness.baseColorTexture
   const mesh = packGlb(json, bytes.subarray(end + 8))
   const own = createSimulationHost()
   const backend = referenceBackend3D()

@@ -951,6 +951,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Check that collar points rest on the coat. | `packages/characters/tests/collar.test.ts` | 'RST-145 ' + id + ' collar points rest on the coat in every pose' |
 | Keep the strap outside the coat and collar in every pose. | `packages/characters/tests/collar.test.ts` | 'RST-145 ' + id + ' baldric stays outside the coat and collar in every pose' |
 | [Build hair and lashes in a stable order](../../packages/characters/README.md#hair) | `packages/characters/tests/hair.test.ts` | 'Node and Bun replay the same hair and four lid strips in the same order' |
+| Keep skin colour out of distant wisps and lashes | `packages/characters/tests/hair.test.ts` | "authored wisps and lashes stay dark and feathered down to the last mip" |
 | [Cover the scalp and layer sculpted hair](../../packages/characters/README.md#hair) | `packages/characters/tests/hair.test.ts` | 'RST-143 ' + id + ' hair leaves no bare scalp from any side' |
 | Dye skin while preserving eyes, lashes, brows, lips and highlights. | `packages/characters/tests/outfit.test.ts` | "a custom skin preserves facial paint and shading alongside the painted fabrics" |
 | [Author and bake two skinned characters](../../packages/characters/README.md#author-a-figure) with face detail and no chest skin under the shirt | `packages/characters/tests/author.test.ts` | 'RST-37 and RST-44 ' + id + ' compiles deterministically and follows ten poses' |

@@ -399,7 +399,7 @@ export declare function bindCloth(garment: Garment, hair: Surface): { particles:
 ### `buildAtlas`
 
 ```typescript
-export declare function buildAtlas(body: BodyMesh, outfit: { layers: (Pick<Surface, 'indices'> & { patches: Patch3D[]; joints: number[]; })[]; }, hair: Surface, recipe: Appearance, palette?: readonly string[], regions?: Uint8Array<ArrayBuffer>): { coordinates: { body: number[]; garment: number[]; hair: number[]; }; png: Uint8Array<ArrayBufferLike>; };
+export declare function buildAtlas(body: BodyMesh, outfit: { layers: (Pick<Surface, 'indices'> & { patches: Patch3D[]; joints: number[]; })[]; }, hair: Surface, recipe: Appearance, palette?: readonly string[], regions?: Uint8Array<ArrayBuffer>): { coordinates: { body: number[]; garment: number[]; hair: number[]; }; png: Uint8Array<ArrayBufferLike>; cards: { uv: number[]; wisp: Uint8Array<ArrayBufferLike>; lash: Uint8Array<ArrayBufferLike>; }; };
 ```
 
 ### `buildHair`

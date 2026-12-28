@@ -6,15 +6,27 @@ import type { BodyMesh, surface } from '../garment-cut/garment-fit.ts'
 import { clamp } from '@automataframework/core'
 import type { Patch3D } from '../garment-detail/patch.ts'
 import { dyes3D, patchLight3D } from '../garment-detail/weave.ts'
-import { cardAlpha3D, hairTone3D, scalpBand, solidTufts, tufts } from '../hair/texture.ts'
+import { cardAlpha3D, hairTone3D, lashTuft, scalpBand, solidTufts, tufts, wispTuft } from '../hair/texture.ts'
 import { margin, packPatches3D } from './pack.ts'
 
 const size = 2048
 const tile = 1024
-// Splats store absolute atlas UVs. Pack the two soft tufts into the unused strip
-// above the first solid lock row (y = 18.6), leaving all eight original tiles intact.
-const cardWidth = 96
-const cardHeight = 16
+const cardSize = 64
+
+function cardTexture(tuft: number, base: number[], palette?: readonly string[]) {
+  const light = hairTone3D(tuft / tufts, 0)[1]
+  const rgb = base.map((value) => Math.round(value * light))
+  const pixels = new Uint8Array(cardSize * cardSize * 4)
+  for (let y = 0; y < cardSize; y++)
+    for (let x = 0; x < cardSize; x++) {
+      const at = 4 * (y * cardSize + x)
+      pixels.set(rgb, at)
+      pixels[at + 3] = Math.round(255 * cardAlpha3D(tuft, (x + 0.5) / cardSize, (y + 0.5) / cardSize))
+    }
+  const image = { width: cardSize, height: cardSize, pixels }
+  return writePng(palette ? convertPicture(image, palette, { dither: false }) : image, true)
+}
+
 function sourceSkin(body: BodyMesh) {
   const texture = body.material.texture
   if (!texture) throw new Error('The base needs a skin texture.')
@@ -119,12 +131,7 @@ export function buildAtlas(
     for (let x = 0; x < tile; x++) {
       const u = (x - 10) / (tile - 20),
         v = clamp((y - 10) / (tile - 20))
-      const card = y < cardHeight && x < (tufts - solidTufts) * cardWidth
-      const place = solidTufts + (x + 0.5) / cardWidth
-      const along = (y + 0.5) / cardHeight
-      const tone = card
-        ? hairTone3D(place / tufts, along * scalpBand)
-        : hairTone3D(v > scalpBand ? u : (clamp(u, 0, 0.99999) * solidTufts) / tufts, v)
+      const tone = hairTone3D(v > scalpBand ? u : (clamp(u, 0, 0.99999) * solidTufts) / tufts, v)
       const shine = tone[0],
         light = tone[1],
         bare = tone[2]
@@ -134,21 +141,18 @@ export function buildAtlas(
           255,
           Math.round((base[i]! + (bright[i]! - base[i]!) * shine) * light * (1 - bare) + under[i]! * bare),
         )
-      const tuft = Math.floor(place)
-      pixels[at + 3] = card ? Math.round(255 * cardAlpha3D(tuft, place - tuft, along)) : 255
+      pixels[at + 3] = 255
     }
   }
   const hairUv: number[] = []
+  const cardUv: number[] = []
   for (let i = 0; i < hair.coordinates.length; i += 2) {
     const u = hair.coordinates[i]!,
       v = hair.coordinates[i + 1]!
     const place = u * tufts
-    if (v <= scalpBand && place >= solidTufts)
-      hairUv.push(((place - solidTufts) * cardWidth) / size, (tile + 0.5 + (v / scalpBand) * (cardHeight - 1)) / size)
-    else {
-      const across = v > scalpBand ? u : place / solidTufts
-      hairUv.push((10 + across * (tile - 20)) / size, (tile + 10 + v * (tile - 20)) / size)
-    }
+    const across = v > scalpBand ? u : clamp(place / solidTufts)
+    hairUv.push((10 + across * (tile - 20)) / size, (tile + 10 + v * (tile - 20)) / size)
+    cardUv.push(clamp(place - Math.floor(place)), clamp(v / scalpBand))
   }
   const coordinates = {
     body: body.coordinates.map((value) => value / 2),
@@ -167,11 +171,7 @@ export function buildAtlas(
   ])
   if (alpha)
     for (let y = 0; y < tile; y++)
-      for (let x = 0; x < tile; x++) {
-        if (skin[4 * (y * tile + x) + 3]) coverage[y * size + x] = 1
-        // Source transparency is a dye mask. Only the hair tile carries draw alpha.
-        pixels[4 * (y * size + x) + 3] = 255
-      }
+      for (let x = 0; x < tile; x++) if (skin[4 * (y * tile + x) + 3]) coverage[y * size + x] = 1
   // A packed patch already owns its painted margin. Do not blend it
   // with a neighbouring patch when filling unpainted atlas texels.
   for (const slot of slots)
@@ -180,5 +180,9 @@ export function buildAtlas(
       coverage.fill(1, start, start + slot.width + 2 * margin)
     }
   const atlas = dilateGutter(image, coverage)
-  return { coordinates, png: writePng(palette ? convertPicture(atlas, palette, { dither: false }) : atlas, true) }
+  return {
+    coordinates,
+    png: writePng(palette ? convertPicture(atlas, palette, { dither: false }) : atlas),
+    cards: { uv: cardUv, wisp: cardTexture(wispTuft, base, palette), lash: cardTexture(lashTuft, base, palette) },
+  }
 }

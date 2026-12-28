@@ -146,8 +146,8 @@ for (const base of automataBase.map(({ id }) => id)) {
     assert.equal(
       createHash('sha256').update(bytes).digest('hex'),
       base === automataBase[0].id
-        ? 'd72ce6e2681829c4772e004a2203f797fed00b5f2ddeaaf7eb750c0eae60a791'
-        : 'd736a1b95e223bca2d4389af3a368e20d68aa49a8b3cecf22f6c4f3a3c3d193a',
+        ? '3eeec44bd67dcc215d7bbceb70d19f649071f71c90d9fa52d42db3844cc5a36e'
+        : '64019cc25e096fa6990d11471bc79d5685244d144e706f9d254786a5498f2322',
     )
   })
 }
@@ -200,19 +200,7 @@ test('a custom skin preserves facial paint and shading alongside the painted fab
         chunks.push(name)
         if (name === 'IDAT') {
           const { width, height, pixels } = readRgba(bytes)
-          assert.equal(bytes[25], 6)
-          const alpha = (x: number, y: number) => pixels[4 * (y * width + x) + 3]!
-          assert.equal(alpha(20, 1200), 255)
-          assert.equal(alpha(68, 1200), 255)
-          const wisp = alpha(48, 1030)
-          assert.ok(wisp > 0 && wisp < 255)
-          assert.equal(alpha(48, 1024), 0)
-          assert.ok(alpha(144, 1024) > wisp && alpha(144, 1024) < 255)
-          for (const start of [0, 96]) {
-            assert.equal(alpha(start, 1030), 0)
-            assert.equal(alpha(start + 95, 1030), 0)
-            assert.equal(alpha(start + 48, 1039), 0)
-          }
+          assert.equal(bytes[25], 2)
           assert.deepEqual([width, height], [2048, 2048])
           const rows = Buffer.from(pixels.buffer, pixels.byteOffset, pixels.length)
           for (let offset = 0; offset < rows.length; offset += 4) colours.delete(rows.readUIntBE(offset, 3))

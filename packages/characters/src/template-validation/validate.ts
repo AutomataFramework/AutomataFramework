@@ -94,7 +94,7 @@ function dress(template: BaseFigureTemplate, model: Model) {
     if (layer.joints.length !== (layer.positions.length / 3) * 4 || layer.joints.some((slot) => !body.rig.joints[slot]))
       throw Error(name + ' binds to a missing joint.')
   }
-  const layers = outfitLayers3D(body, garment, hair, recipe.outfit, { body: [], garment: [], hair: [] })
+  const layers = outfitLayers3D(body, garment, hair, recipe.outfit, { body: [], garment: [], hair: [], cards: [] })
   return findLayerLeaks(figureFile(body, layers), undefined, { width: 'auto' })
 }
 

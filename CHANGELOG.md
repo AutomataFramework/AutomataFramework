@@ -5,8 +5,9 @@
 ### M4A.1m - Hair and lash cards
 
 - Mesh figures keep their scalp and main locks solid. Wisps and lashes blend over the outline and fade when viewed edge-on. Set `FigureMesh.afterFinish` to use the same pass for custom cards. Their `layer` sets the order within each owner.
+- `buildAtlas` returns `cards.wisp` and `cards.lash` as separate PNGs with shared `cards.uv` coordinates. Their mipmaps keep skin and solid hair colours out of the soft edges.
 
-<!-- Public API: 237c5e0fd7169d6550a043e91ab8dc04af44ba911f6087c1c55fa7e47e365d89 -->
+<!-- Public API: 7ac8ac5908dd3a4cc79236aa52671ecb6ab4573ff42d1311e19d86fbd7e35570 -->
 
 ### RL-5 - Light stage cards under Vintage and Modern
 

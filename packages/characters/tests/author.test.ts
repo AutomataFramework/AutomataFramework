@@ -19,8 +19,8 @@ function checked<Value>(result: Result<Value>) {
 const hash = (data: Uint8Array | string) => createHash('sha256').update(data).digest('hex')
 type Primitive = { attributes: { POSITION: number } }
 const fingerprints = {
-  keeper: '86a9bb192538097ae0eb862447a5953654087d1003f727a55d8cec3d24eee3a4',
-  watchman: 'b44b653e07d544740e57c6bfce7630558b49ac2446051a94c06d5e390951cc50',
+  keeper: 'c999aec4db4388f848a828d4d1e9e535fae1bd8d17d38fa80498fa75b810919a',
+  watchman: '71f9937e0ce30d32b7c604b3a884fee6ca0597bc2d92f6165097f7943e080bf9',
 }
 /** Fixed since format 2, so a figure made from an older recipe stays valid. */
 const recipeHashes = new Map([
@@ -67,8 +67,8 @@ for (const [id, fingerprint] of Object.entries(fingerprints)) {
     const source = Buffer.from(figure.bytes)
     const json = JSON.parse(source.toString('utf8', 20, 20 + source.readUInt32LE(12)))
     assert.equal(json.asset.generator, undefined)
-    assert.equal(json.materials.length, 1)
-    assert.equal(json.images.length, 1)
+    assert.equal(json.materials.length, 3)
+    assert.equal(json.images.length, 3)
     assert.deepEqual(
       model.meshes.map((part) => part.extras),
       [
@@ -85,7 +85,10 @@ for (const [id, fingerprint] of Object.entries(fingerprints)) {
       ],
     )
     assert.equal(json.extras.automataLayerMask, 0x8000003f)
-    assert.ok(json.meshes[0].primitives.every((part: { material: number }) => part.material === 0))
+    assert.deepEqual(
+      json.meshes[0].primitives.map((part: { material: number }) => part.material),
+      [0, ...recipe.outfit.map(() => 0), 0, 0, 1, 2, 2, 2, 2],
+    )
     const atlas = Buffer.from(mesh.material.texture!.bytes)
     assert.deepEqual([atlas.readUInt32BE(16), atlas.readUInt32BE(20)], [2048, 2048])
     assert.deepEqual(figure.record, {

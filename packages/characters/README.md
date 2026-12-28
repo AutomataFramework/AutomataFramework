@@ -195,6 +195,9 @@ putting a similar one on. Splat bakes skip it. A recipe with 30 garments keeps a
 Use the four indices and weights in each of `cloth.garment` and `cloth.hair` with the shared
 node list. Each entry describes a spring or a flexion node. Use `atlas.coordinates.body`,
 `atlas.coordinates.garment` and `atlas.coordinates.hair` with the same 2,048 × 2,048 `atlas.png`.
+For wisps and lashes, use `atlas.cards.uv` with `atlas.cards.wisp` or `atlas.cards.lash`.
+Each 64 × 64 PNG uses one hair colour and a soft alpha mask. The sampler clamps both axes
+so the cards stay dark as the camera pulls back.
 The builders leave the input UVs unchanged. Use `garmentColour(recipe.outfit[0]!, u, v)`
 to sample the fabric before the atlas remaps its coordinates.
 

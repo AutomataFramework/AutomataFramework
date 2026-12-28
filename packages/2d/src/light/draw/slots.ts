@@ -24,7 +24,7 @@ function sheet(atlas: GpuTexture, area: ReturnType<typeof gameArea>, plane: numb
     cutout: 0,
     order,
     shader: undefined,
-    options: { shading: 'unlit' },
+    options: { shading: 'unlit', castsShadow: false },
   }
 }
 
@@ -49,6 +49,7 @@ export function shadowSlots(stage: Stage, strip: GpuTexture, grid: () => Stage['
   let count = 0,
     used = 0
   let original: Card[] | undefined
+  let originalCount = 0
   function target(width: number, height: number, depth: boolean) {
     const index = used++,
       old = targets[index]
@@ -123,16 +124,17 @@ export function shadowSlots(stage: Stage, strip: GpuTexture, grid: () => Stage['
   }
   function restore() {
     if (!original) return
-    stage.used -= scenes.length
+    stage.used = originalCount
     stage.pool = original
     original = undefined
   }
   return {
-    prepare(frame: Selection) {
+    prepare(frame: Selection, images?: WeakMap<GpuTexture, import('@automataframework/core').StageImage2D>) {
       const { width, height } = grid()
       count = used = 0
       const { slots } = frame
       scenes.length = slots.length
+      originalCount = stage.used
       original = stage.pool
       stage.pool = original.slice(0, stage.used)
       const inserts = slots.map((items, index) => {
@@ -145,6 +147,17 @@ export function shadowSlots(stage: Stage, strip: GpuTexture, grid: () => Stage['
           first.plane,
           first.shadow.order ?? 0,
         )
+        if (images) {
+          const atlas = card.picture.atlas
+          images.set(atlas, { width, height, bytes: new Uint8Array(), target: atlas })
+          card.layer = first.card?.layer
+          for (const item of items) {
+            const sprite = stage.pool[item.index]
+            const caster = item.card
+            if (sprite && caster && sprite.picture === caster.picture && sprite.x === caster.x && sprite.y === caster.y)
+              stage.pool[item.index] = { ...sprite, options: { ...sprite.options, castsShadow: false } }
+          }
+        }
         return { card, index: Math.min(...items.map((item) => item.index)) }
       })
       for (const entry of inserts.toSorted((a, b) => b.index - a.index)) stage.pool.splice(entry.index, 0, entry.card)

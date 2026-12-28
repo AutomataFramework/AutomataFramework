@@ -1,4 +1,4 @@
-import { Fn, If, float, int, ivec2, screenCoordinate, textureLoad, uint, vec3, vec4 } from 'three/tsl'
+import { Fn, If, Loop, float, int, ivec2, vec2, screenCoordinate, textureLoad, uint, vec3, vec4 } from 'three/tsl'
 import type { Node, TextureNode } from 'three/webgpu'
 import type { ShaderSource } from '../contract/types.ts'
 
@@ -109,4 +109,98 @@ export function radialVisibility(
     })
     return visible
   })()
+}
+
+type Scalar = Node<'float'>
+type Point = Node<'vec2'>
+
+function penumbra(
+  offset: Point,
+  distance: Scalar,
+  diameter: Scalar,
+  filter: Point,
+  blocker: (sample: Point) => Scalar,
+) {
+  return Fn(() => {
+    const { x: count, y: maximum } = filter
+    const side = vec2(offset.y.negate(), offset.x).div(distance.max(0.0001)).toVar()
+    function sample(width: Scalar, visit: (edge: Scalar, blocked: Node<'bool'>) => void) {
+      Loop(int(count), ({ i }) => {
+        const share = float(i).sub(count.sub(1).mul(0.5)).div(count.sub(1).max(1))
+        const at = offset.add(side.mul(share.mul(width))).toVar()
+        const edge = blocker(at).toVar()
+        visit(edge, edge.lessThan(at.length().sub(0.5)))
+      })
+    }
+    const sum = float(0).toVar(),
+      hits = float(0).toVar()
+    sample(diameter.min(maximum), (edge, blocked) => {
+      If(blocked, () => {
+        sum.addAssign(edge)
+        hits.addAssign(1)
+      })
+    })
+    const mean = sum.div(hits.max(1)).toVar()
+    const visible = float(1).toVar()
+    If(hits.greaterThan(0).and(mean.lessThan(distance.sub(0.5))), () => {
+      const depth = mean.max(1)
+      const width = diameter.mul(distance.sub(depth)).div(depth).clamp(1, maximum).toVar()
+      const shade = float(0).toVar()
+      sample(width, (_, blocked) => shade.addAssign(float(blocked)))
+      visible.assign(shade.div(count).oneMinus())
+    })
+    return visible
+  })()
+}
+
+/**
+ * Sample a lamp's radial strip on its own plane, in output pixels. An absent row passes all light.
+ * @param sample - Pixel offset, light bounds, plane match and optional soft-edge settings.
+ */
+export function radialShadow(sample: {
+  strip: TextureNode
+  offset: Point
+  distance: Scalar
+  radius: Scalar
+  row: Scalar
+  width: Scalar
+  same: Node<'bool'>
+  pixelArt: boolean | Node<'bool'>
+  filter?: Point
+  softness?: Scalar
+  bands?: Scalar
+}) {
+  const { strip, offset, distance, radius, row, width, same, pixelArt, filter, softness, bands } = sample
+  const read = (at: Point) => radialVisibility(strip, at, radius, row, width)
+  const visibility = float(1).toVar()
+  const single = () => {
+    visibility.assign(read(offset))
+  }
+  const pair = () => {
+    const side = vec2(offset.y.negate(), offset.x).div(distance.max(0.0001)).mul(0.5)
+    visibility.assign(
+      read(offset.sub(side))
+        .add(read(offset.add(side)))
+        .mul(0.5),
+    )
+  }
+  const crisp = () => {
+    if (typeof pixelArt === 'boolean') (pixelArt ? single : pair)()
+    else If(pixelArt, single).Else(pair)
+  }
+  If(same.and(row.greaterThanEqual(0)).and(distance.greaterThanEqual(0.5)), () => {
+    if (!filter || !softness) crisp()
+    else {
+      const diameter = softness.mul(2).toVar()
+      If(diameter.greaterThan(0), () => {
+        const light = penumbra(offset, distance, diameter, filter, (at) => radialBlocker(strip, at, radius, row, width))
+        visibility.assign(
+          pixelArt === true && bands
+            ? bands.greaterThan(0).select(light.mul(bands).ceil().div(bands.max(1)), light)
+            : light,
+        )
+      }).Else(crisp)
+    }
+  })
+  return visibility
 }

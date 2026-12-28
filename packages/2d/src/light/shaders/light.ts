@@ -1,6 +1,6 @@
-import { cone, penumbra } from './edges.ts'
-import { radialBlocker, radialVisibility, type ShaderSource } from '@automataframework/core/render'
-import { Break, Fn, If, Loop, float, int, ivec2, screenCoordinate, textureLoad, vec2, vec4 } from 'three/tsl'
+import { cone } from './edges.ts'
+import { radialShadow, type ShaderSource } from '@automataframework/core/render'
+import { Break, Fn, If, Loop, float, int, ivec2, screenCoordinate, textureLoad, vec4 } from 'three/tsl'
 import type { Node, TextureNode, UniformArrayNode } from 'three/webgpu'
 import { capacity } from '../model/projection.ts'
 
@@ -57,36 +57,22 @@ export const lightShader2D: ShaderSource = {
           If(i.greaterThanEqual(int(count)), () => Break())
           const lamp = lamps.element(i).toVar()
           const { z: radius, w: row } = lamp
-          const read = (at: Node<'vec2'>) => radialVisibility(strip, at, radius, row, width)
           const offset = pixel.sub(lamp.xy).toVar()
           const distance = offset.length().toVar()
           const { x: bands, y: layer, z: scene } = radial.element(i)
           const same = layer.equal(plane)
           If(distance.lessThan(radius).and(same.or(scene.equal(1))), () => {
             const colour = colours.element(i)
-            const visibility = float(1).toVar()
-            const crisp = () => {
-              if (choice.features.includes('PIXEL_ART')) visibility.assign(read(offset))
-              else {
-                const side = vec2(offset.y.negate(), offset.x).div(distance.max(0.0001)).mul(0.5)
-                visibility.assign(
-                  read(offset.sub(side))
-                    .add(read(offset.add(side)))
-                    .mul(0.5),
-                )
-              }
-            }
-            If(same.and(row.greaterThanEqual(0)).and(distance.greaterThanEqual(0.5)), () => {
-              if (!filter) crisp()
-              else {
-                const diameter = radial.element(i).w.mul(2).toVar()
-                If(diameter.greaterThan(0), () => {
-                  const light = penumbra(offset, distance, diameter, filter, (at) =>
-                    radialBlocker(strip, at, radius, row, width),
-                  )
-                  visibility.assign(choice.features.includes('PIXEL_ART') ? quantize(light, bands) : light)
-                }).Else(crisp)
-              }
+            const visibility = radialShadow({
+              strip,
+              offset,
+              distance,
+              radius,
+              row,
+              width,
+              same,
+              pixelArt: choice.features.includes('PIXEL_ART'),
+              ...(filter && { filter, softness: radial.element(i).w, bands }),
             })
             if (beams) visibility.mulAssign(cone(beams.element(i), offset, distance))
             const attenuation = distance.lessThan(0.5).select(float(1), fade(distance.div(radius), colour.w, bands))

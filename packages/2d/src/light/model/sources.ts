@@ -1,4 +1,4 @@
-import type { Vector2D } from '@automataframework/core'
+import type { Vector2D, QualityLevel } from '@automataframework/core'
 
 type Base = {
   /** Names the light for the action `light2D`, for `groundShadow2D` and for the report. */
@@ -92,3 +92,5 @@ export type LightQuality2D = {
   /** Sprites with a ground shadow. */
   maximumGroundShadows: number
 }
+
+export type StageLook = { lighting: string; quality: QualityLevel; available: number }

@@ -267,7 +267,7 @@ export function lightingNodes(owner: RenderOwner, settings: LightingSettings, vi
       build: (context) => passes.map((pass) => context.scene(pass)).at(-1)!,
     })
   }
-  targets.add('colour', { format: hdr ? 'rgba16float' : 'rgba8unorm', filter: 'linear' })
+  targets.add('colour', { format: 'rgba16float', filter: 'linear' })
   targets.add('depth', { format: 'depth24plus' })
   const outputs = ['owner']
   if (hdr || settings.extra) outputs.unshift('velocity', 'normal')

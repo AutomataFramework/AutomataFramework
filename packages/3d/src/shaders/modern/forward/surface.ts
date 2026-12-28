@@ -38,8 +38,7 @@ export function surfaceResult(context: ShaderContext, data: Lighting, fragment: 
   if (!context.choice.features.includes('HDR')) {
     const clip = clipTransform(draw).mul(vec4(point, 1))
     const uv = clip.xy.div(clip.w).mul(0.5).add(0.5)
-    const deband = context.choice.features.includes('DEBAND')
-    return { colour: vec4(gradeFilter.tone(filmRows(context.input), fogged, uv, deband), alpha) }
+    return { colour: vec4(gradeFilter.tone(filmRows(context.input), fogged, uv, false, true), alpha) }
   }
   return {
     colour: vec4(fogged, alpha),

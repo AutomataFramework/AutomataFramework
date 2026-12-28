@@ -1,6 +1,7 @@
-import type { Renderer } from '@automataframework/core'
+import { gradeData, type GradeSettings, type Renderer } from '@automataframework/core'
 import {
   filterAccess,
+  gradeFilter,
   paletteTable,
   filterSteps,
   filterStep,
@@ -19,16 +20,35 @@ export function screenFilters(
   frameNumber: () => number,
   passes: import('../appearance/types.ts').PassSettings,
   photo?: ReturnType<typeof photoFilter>,
+  grade?: { before: number; current(): GradeSettings },
 ) {
   const { targets } = owner
-  const steps = filterSteps(filters, entries)
+  const chain = [...entries]
+  if (grade) chain.splice(grade.before, 0, { id: 'grade', name: 'grade', on: true, settings: {} })
+  const steps = filterSteps(grade ? [...filters, gradeFilter] : filters, chain)
+  const gradeIndex = steps.findIndex((item) => item.filter === gradeFilter)
+  if (grade && gradeIndex >= 0) {
+    steps[gradeIndex]!.filter = {
+      ...gradeFilter,
+      features: () => (grade.current().deband ? ['SHARPEN', 'DEBAND'] : ['SHARPEN']),
+      uniforms(_, frame) {
+        const controls = { ...grade.current(), exposure: 0, temperature: 0, tint: 0 }
+        const access = filterAccess(player)
+        return gradeData(controls, {
+          toneMap: 'none',
+          time: frame.milliseconds / 1000,
+          lessMotion: access.lessMotion || access.lessFlashing,
+        })
+      },
+    }
+  }
   if (photo) steps.splice(steps.findLastIndex(({ filter }) => filter.space === 'scene') + 1, 0, photo.step)
   let output = 'screen'
   let original: string | undefined
   let photoFrame = false
   const current = (name: string, takingPhoto: boolean) =>
     name === 'photo' && original && (!takingPhoto || !photo?.active()) ? original : name
-  const nodes = steps.map((item): RenderNode => {
+  const nodes = steps.map((item, index): RenderNode => {
     const source = output
     const appended = item === photo?.step
     if (appended) original = source
@@ -37,13 +57,19 @@ export function screenFilters(
     const step = filterStep(item, owner.globalUniforms.node, access)
     let table: ReturnType<typeof paletteTable> | undefined
     // With no authored scene filters Vintage can finish at display resolution.
-    const size = appended
-      ? targets.get(source).description
-      : item.filter.space === 'display'
-        ? owner.renderer.domElement
-        : targets
+    const size =
+      appended || index === gradeIndex
+        ? targets.get(source).description
+        : item.filter.space === 'display'
+          ? owner.renderer.domElement
+          : targets
     const { width, height } = size
-    targets.add(name, { size: { width, height }, format: 'rgba8unorm', history: step.history, frame: frameNumber })
+    targets.add(name, {
+      size: { width, height },
+      format: index < gradeIndex ? 'rgba16float' : 'rgba8unorm',
+      history: step.history,
+      frame: frameNumber,
+    })
     const node: RenderNode = {
       name,
       reads: [source],

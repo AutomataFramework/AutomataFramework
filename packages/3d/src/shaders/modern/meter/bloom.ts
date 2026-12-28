@@ -2,7 +2,7 @@ import defaults from '../../screen/defaults.json' with { type: 'json' }
 import { bloomKey, brightest, type BloomKeys } from '../../screen/bloom-key.ts'
 import { Fn, Loop, dot, exp2, float, ivec2, textureLoad, log2, mix, screenUV, vec2, vec3, vec4 } from 'three/tsl'
 import type { TextureNode } from 'three/webgpu'
-import { sharpen, gradeFilter, type ShaderSource } from '@automataframework/core/render'
+import { gradeFilter, type ShaderSource } from '@automataframework/core/render'
 import type { Pair, Scalar, Triple } from '../../shared/records.ts'
 import { filmInput, filmRows, frame, imageAt, pictures, sizeOf } from '../frame/frame.ts'
 
@@ -85,7 +85,7 @@ export const modernComposite: ShaderSource = {
     // The resolved exposure is word 64, viewed as a float in the meter texture.
     const offset = choice.features.includes('HISTOGRAM') ? 64 : 0
     const light = textureLoad(imageAt(input, 'meter'), ivec2(offset, 0)).r
-    const detail = sharpen(imageAt(input), film.sharpness, screenUV)
+    const detail = imageAt(input).sample(screenUV).level(float(0)).rgb
     const radiance = detail.add(imageAt(input, 'glow').sample(screenUV).level(float(0)).rgb.mul(film.bloomGain))
     return {
       colour: vec4(
@@ -93,7 +93,8 @@ export const modernComposite: ShaderSource = {
           filmRows(input),
           radiance.mul(film.hasFixedExposure.greaterThan(0).select(1, light)),
           screenUV,
-          choice.features.includes('DEBAND'),
+          false,
+          true,
         ),
         1,
       ),

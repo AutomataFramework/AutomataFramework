@@ -1,10 +1,9 @@
 import defaults from '../../screen/defaults.json' with { type: 'json' }
 import { bloomKey, type BloomKeys } from '../../screen/bloom-key.ts'
-import { filmSharpness } from '../../shared/slots.ts'
 import { screenSlots } from './slots.ts'
 import { Fn, If, Loop, float, int, ivec2, screenCoordinate, textureSize, vec2, vec3, vec4 } from 'three/tsl'
 import type { TextureNode, UniformArrayNode } from 'three/webgpu'
-import { sharpen, gradeFilter, type ShaderSource } from '@automataframework/core/render'
+import { gradeFilter, type ShaderSource } from '@automataframework/core/render'
 import { rows, type Pair } from '../light/inputs.ts'
 import { reconstruction } from './reconstruct.ts'
 
@@ -47,8 +46,7 @@ export function retroScreen(keys: BloomKeys): ShaderSource {
           const output = settings.outputSize,
             uv = screenCoordinate.xy.div(output).toVar(),
             grid = uv.mul(size).toVar(),
-            target = settings.gridSize && vec2(textureSize(image, int(0))).toVar(),
-            source = target ? uv.mul(size.div(target)).toVar() : uv
+            target = settings.gridSize && vec2(textureSize(image, int(0))).toVar()
           const base = vec3(0).toVar()
           If(settings.bloomMode.lessThan(0), () => {
             base.assign(nativeAt(ivec2(grid)))
@@ -58,15 +56,7 @@ export function retroScreen(keys: BloomKeys): ShaderSource {
               base.addAssign(halo(image, uv, size, keys, target).mul(base.oneMinus()))
             })
           })
-          const strength = filmSharpness(rows(input, 'film'))
-          const clampUV = (point: Pair) =>
-            target ? point.clamp(vec2(0.5).div(target), size.sub(0.5).div(target)) : point
-          If(strength.greaterThan(0), () => {
-            base.addAssign(
-              sharpen(image, strength, source, clampUV).sub(image.sample(clampUV(source)).level(int(0)).rgb),
-            )
-          })
-          const colour = gradeFilter.tone(film, base, uv, choice.features.includes('DEBAND'))
+          const colour = gradeFilter.tone(film, base, uv, false, true)
           return vec4(colour, 1)
         })(),
       }

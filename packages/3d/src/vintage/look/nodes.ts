@@ -70,7 +70,7 @@ export function vintageNodes(
   targets.add('depth', { format: 'depth24plus' })
   targets.add('owner', { format: 'rgba8unorm' })
   targets.add('screen', {
-    format: 'rgba8unorm',
+    format: 'rgba16float',
     size: { width: screenSize.width, height: screenSize.height },
   })
   const clearColour: [number, number, number, number] = [0, 0, 0, 1]

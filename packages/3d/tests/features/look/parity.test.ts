@@ -52,7 +52,7 @@ test('all eleven atmospheres reproduce the original frame uniforms', () => {
     }
   }
 })
-test('A-23 gets the old pipeline numbers at every level of every look file', () => {
+test('A-23 keeps the pass budgets with float colour and screen targets for grading', () => {
   for (const [id, look] of Object.entries(lookPresets)) {
     const text = readFileSync('packages/3d/src/look-presets/' + id + '.json', 'utf8')
     expect(writeContent(lookKind, contentValue(lookKind, JSON.parse(text)))).toBe(text)
@@ -132,7 +132,8 @@ function verifyGraph(passes: typeof qualityPresets.low, level: QualityLevel, blo
     width: old.shadowSize,
     height: old.shadowSize * (old.cascades + local),
   })
-  expect(targets.get('colour')?.format).toBe(old.colour)
+  expect(targets.get('colour')?.format).toBe('rgba16float')
+  expect(targets.get('screen')?.format).toBe('rgba16float')
   expect(targets.get('grid')?.size?.height).toBe(old.clustered ? 32 * Math.ceil(old.lights / 32) : undefined)
   expect(targets.get('occlusion')?.scale).toBe(old.gtao === 'off' ? undefined : old.gtao === 'half' ? 0.5 : 1)
   expect(targets.has('meter')).toBe(old.exposure !== 'areas')

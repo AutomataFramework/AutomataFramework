@@ -22,8 +22,7 @@ export const cardComposite: ShaderSource = {
       ? film.hasFixedExposure.greaterThan(0).select(1, textureLoad(imageAt(input, 'meter'), ivec2(0)).r)
       : float(1)
     const glow = features.includes('BLOOM') ? sample('glow').rgb.mul(film.bloomGain) : vec3(0)
-    const tone = (rgb: typeof glow) =>
-      gradeFilter.tone(filmRows(input), rgb.mul(exposure), screenUV, features.includes('DEBAND'))
+    const tone = (rgb: typeof glow) => gradeFilter.tone(filmRows(input), rgb.mul(exposure), screenUV, false, true)
     const colour = tone(layer.rgb.div(alpha.max(0.00001)).add(glow)).mul(alpha)
     // Outside the card only its halo contributes. A grade with lifted blacks must leave bare ink alone.
     const halo = features.includes('BLOOM')

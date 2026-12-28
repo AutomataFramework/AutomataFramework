@@ -127,7 +127,10 @@ export function graphView(
     const width = Math.max(1, Math.round(across * scale)),
       height = Math.max(1, Math.round(down * scale))
     const enabled = settings.filters.filter((entry) => entry.on && entry.name !== 'grade')
-    const scene = JSON.stringify([look.name, settings.edges, passes, selection.deband(), state?.revision?.()])
+    const split = look.lighting === 'physical' || look.lighting === 'retro'
+    const gradeIndex = settings.filters.findIndex((entry) => entry.name === 'grade')
+    const before = settings.filters.slice(0, Math.max(0, gradeIndex)).filter((entry) => entry.on).length
+    const scene = JSON.stringify([look.name, settings.edges, passes, selection.deband(), state?.revision?.(), before])
     const palettes = paletteSnapFilter.live(player?.host, enabled)
     const size = [width, height, across, down]
     const next = JSON.stringify([orthographic, materialStencil, tail.length, size, scene, enabled, palettes?.key])
@@ -153,7 +156,16 @@ export function graphView(
     const active = palettes
       ? filters.map((filter) => (filter.name === paletteSnapFilter.name ? palettes.open() : filter))
       : filters
-    const effects = screenFilters(owner, active, enabled, player, () => frames, passes, photo)
+    const effects = screenFilters(
+      owner,
+      active,
+      enabled,
+      player,
+      () => frames,
+      passes,
+      photo,
+      split ? { before, current: selection.grade } : undefined,
+    )
     output = effects.output
     const passesInOrder = [...nodes, ...effects.nodes]
     const last = tail.map((node) => ({ ...node, after: [...passesInOrder, ...extra].map((pass) => pass.name) }))

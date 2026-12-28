@@ -70,7 +70,7 @@ export function modernCards(
       steps.push({ quad: new QuadMesh(material), material, output, update: step.update })
     }
     function prepare() {
-      targets.add(image, { format: hdr ? 'rgba16float' : 'rgba8unorm', filter: 'linear' })
+      targets.add(image, { format: 'rgba16float', filter: 'linear' })
       const glow = hdr && bloom ? bloomChain(settings, image, add, 'late-') : undefined
       add({
         name: 'late-composite',

@@ -201,7 +201,7 @@ function finishFrame({ owner, nodes, settings, view, add }: Steps, image: string
   const glow = bloomChain(settings, image, add)
   if (count) nodes[nodes.length - 1] = histogram(owner, nodes[start]!, nodes.at(-1)!, image)
   const display = {
-    format: 'rgba8unorm' as const,
+    format: 'rgba16float' as const,
     ...(view.dynamic &&
       !nativeScreen.get(owner) && {
         size: { width: owner.renderer.domElement.width, height: owner.renderer.domElement.height },

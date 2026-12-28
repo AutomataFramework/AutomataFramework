@@ -25,7 +25,7 @@ export function selectLook3D(
   let weather: { id: string; strength: number } | undefined
   let level: QualityLevel = 'medium',
     lessMotion = false
-  let deband = false
+  let grade: import('@automataframework/core').GradeSettings = {}
   const clock = puddleClock()
   const warned = new Set<string>()
   function fit(passes: LookSettings['passes'][QualityLevel]) {
@@ -51,7 +51,7 @@ export function selectLook3D(
       console.warn(lowered()[0]!.reason)
     }
     const state = states.get(selected)
-    deband = false
+    grade = {}
     if (!state?.configure) return
     const frame = adaptLook3D(
       { ...settings, lighting: selected.lighting, passes: { ...settings.passes, [level]: fitted.passes } },
@@ -61,7 +61,7 @@ export function selectLook3D(
       weather,
       clock,
     )
-    deband = !!frame.grade.deband
+    grade = frame.grade
     state.configure(frame)
   }
   function setLook3D(change: string | LookChanges) {
@@ -107,7 +107,8 @@ export function selectLook3D(
         (quality) => fit(selected.start.passes[quality]).lowered.length === 0,
       ),
     current: () => selected.name,
-    deband: () => deband,
+    deband: () => !!grade.deband,
+    grade: () => grade,
     lessMotion: () => lessMotion,
     selected: () => selected,
     state: () => states.get(selected),

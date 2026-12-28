@@ -11,8 +11,15 @@ type Rows = [Node<'vec4'>, Node<'vec4'>, Node<'vec4'>, Node<'vec4'>, Node<'vec4'
  * @param light - Linear light input.
  * @param uv - Texture coordinates.
  * @param deband - Whether to reduce visible colour bands.
+ * @param curveOnly - Leave grading to a later screen pass.
  */
-export const tone = (film: UniformArrayNode<'vec4'>, light: Node<'vec3'>, uv: Node<'vec2'>, deband = false) =>
+export const tone = (
+  film: UniformArrayNode<'vec4'>,
+  light: Node<'vec3'>,
+  uv: Node<'vec2'>,
+  deband = false,
+  curveOnly = false,
+) =>
   Fn(() => {
     const [first, second, third, fourth, fifth] = [0, 1, 2, 3, 4].map((index) => film.element(index)) as unknown as Rows
     const luminance = vec3(0.2126, 0.7152, 0.0722)
@@ -20,14 +27,15 @@ export const tone = (film: UniformArrayNode<'vec4'>, light: Node<'vec3'>, uv: No
     const warmth = second.w.mul(0.36)
     colour.mulAssign(vec3(warmth.add(1), third.x.mul(-0.28).add(1), float(1).sub(warmth)))
 
-    const bright = dot(colour, luminance)
-    const middle = bright.div(bright.add(0.18)).toVar()
-    const dark = middle.oneMinus()
-    const detail = first.y.mul(float(0.68).sub(middle)).mul(1.8)
-    const levels = second.y.mul(middle).mul(middle).add(second.z.mul(dark).mul(dark))
-    colour.mulAssign(exp2(detail.add(mix(second.x, first.w, middle)).add(levels)))
-    colour.assign(colour.add(third.w).max(vec3(0)).pow(vec3(fourth.x)).mul(fourth.y))
-
+    if (!curveOnly) {
+      const bright = dot(colour, luminance)
+      const middle = bright.div(bright.add(0.18)).toVar()
+      const dark = middle.oneMinus()
+      const detail = first.y.mul(float(0.68).sub(middle)).mul(1.8)
+      const levels = second.y.mul(middle).mul(middle).add(second.z.mul(dark).mul(dark))
+      colour.mulAssign(exp2(detail.add(mix(second.x, first.w, middle)).add(levels)))
+      colour.assign(colour.add(third.w).max(vec3(0)).pow(vec3(fourth.x)).mul(fourth.y))
+    }
     If(fifth.x.greaterThan(0.5), () => {
       const inset = mat3(vec3(0.842, 0.042, 0.042), vec3(0.078, 0.879, 0.078), vec3(0.079, 0.079, 0.88)).mul(colour)
       const step = log2(inset.max(vec3(0.00002)))
@@ -55,6 +63,7 @@ export const tone = (film: UniformArrayNode<'vec4'>, light: Node<'vec3'>, uv: No
       colour.assign(sqrt(top.div(bottom).clamp(0, 1)))
     })
 
+    if (curveOnly) return colour
     colour.assign(colour.sub(0.5).mul(first.z.add(1)).add(0.5))
     const grey = dot(colour, luminance).toVar()
     const chroma = colour.r.max(colour.g).max(colour.b).sub(colour.r.min(colour.g).min(colour.b))

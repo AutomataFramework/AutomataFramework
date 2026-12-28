@@ -1,7 +1,9 @@
+import type { WebGPURenderer } from 'three/webgpu'
 import { createSimulationHost, newState, type Game } from '@automataframework/core'
 import { crtFilter, gradeFilter, paletteSnapFilter } from '@automataframework/core/render'
 import colours from '@automataframework/core/presets/palettes/automata56.json' with { type: 'json' }
 import { camera, clear3D, drawPlane, plainLook, type Shot } from '../../../src/index.ts'
+import type { Surface } from '../../../src/stage/stage.ts'
 import { vintageLook } from '../../../src/vintage.ts'
 import { modernLook } from '../../../src/modern.ts'
 import { manifest } from '../../lib/blockout/game.ts'
@@ -36,6 +38,16 @@ const palette = {
 }
 const read = async (path: string) =>
   path === 'ink.json' ? new Blob([JSON.stringify(colours)]) : (await fetch(path)).blob()
+
+export function manualFrames(three: Pick<WebGPURenderer, 'frameAutoUpdate' | 'updateFrame'>, draw: () => void) {
+  three.frameAutoUpdate = false
+  return (frames: number) => {
+    for (let frame = 0; frame < frames; frame++) {
+      three.updateFrame()
+      draw()
+    }
+  }
+}
 
 export async function capture(request: Mix | Motion) {
   using host = createSimulationHost()
@@ -76,6 +88,8 @@ export async function capture(request: Mix | Motion) {
       },
     }
     const state = newState(game, { players: 1, seed: 20261227 }, host)
+    const three = (stage as typeof stage & Surface).views.owner.renderer
+    const draw = manualFrames(three, () => stage.draw(game, state))
     const backend = stage.rendererName3D()
     const { width, height } = stage.canvas
     const columns = still ? 1 : 6
@@ -86,7 +100,7 @@ export async function capture(request: Mix | Motion) {
     const steps = still ? [{ pose: station(2), frames: 12, tile: 0 }] : motionFrames(request, backend === 'webgl2')
     for (const { pose, frames, tile } of steps) {
       shot = pose
-      for (let frame = 0; frame < frames; frame++) stage.draw(game, state)
+      draw(frames)
       if (tile !== undefined)
         context.drawImage(stage.canvas, (tile % columns) * width, Math.floor(tile / columns) * height)
     }

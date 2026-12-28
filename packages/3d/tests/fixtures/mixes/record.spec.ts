@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { openRenderPage, renderLaunchOptions } from '../../../../core/tests/lib/render-page.ts'
 import { mixes, type Mix } from './mixes.ts'
 import { motions, type Motion } from './motion.ts'
-import { reviewPng } from './png.ts'
+import { minAlpha, reviewPng } from './png.ts'
 import type * as Checks from './page.ts'
 
 test.use({
@@ -40,6 +40,7 @@ async function record(page: Page, requests: (Mix | Motion)[]) {
       expect(frame.look.atmosphere).toBe(request.atmosphere)
     }
     const pixels = Buffer.from(rgba, 'base64')
+    expect(minAlpha(pixels), name).toBe(255)
     expect(
       pixels.some((value, offset) => value !== pixels[offset % 4]),
       name,

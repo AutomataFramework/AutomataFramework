@@ -7,7 +7,29 @@ import { vintageLightRows } from '../../../src/shaders/vintage/light/layout.ts'
 import { lighting3D } from '../../../src/vintage/light/sun.ts'
 import { vintageDefaults } from '../../../src/vintage/settings/settings.ts'
 import { motionFrames, motions } from '../../fixtures/mixes/motion.ts'
-import { reviewPng } from '../../fixtures/mixes/png.ts'
+import { manualFrames } from '../../fixtures/mixes/page.ts'
+import { minAlpha, reviewPng } from '../../fixtures/mixes/png.ts'
+
+test('M4A.0q2 advances one renderer frame per draw across moving and settled poses', () => {
+  let frame = 0
+  const three = { frameAutoUpdate: true, updateFrame: () => frame++ }
+  const drawn: number[] = []
+  const draw = manualFrames(three, () => drawn.push(frame))
+  expect(three.frameAutoUpdate).toBe(false)
+  draw(1)
+  expect(drawn).toEqual([1])
+  draw(12)
+  expect(drawn).toEqual(Array.from({ length: 13 }, (_, index) => index + 1))
+})
+
+test('M4A.0q2 detects partial opacity and unpainted pixels anywhere in a capture', () => {
+  const pixels = Buffer.from([0, 0, 0, 255, 1, 2, 3, 255, 4, 5, 6, 255])
+  expect(minAlpha(pixels)).toBe(255)
+  pixels[7] = 254
+  expect(minAlpha(pixels)).toBe(254)
+  pixels[11] = 0
+  expect(minAlpha(pixels)).toBe(0)
+})
 
 test('M4A.0q2 walks six stations and turns once for all twelve strips', () => {
   expect(new Set(motions.map(({ name, quality }) => name + quality)).size).toBe(12)

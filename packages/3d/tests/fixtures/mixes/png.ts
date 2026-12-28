@@ -1,5 +1,11 @@
 import { crc32, deflateSync } from 'node:zlib'
 
+export function minAlpha(pixels: Uint8Array) {
+  let minimum = 255
+  for (let offset = 3; offset < pixels.length; offset += 4) minimum = Math.min(minimum, pixels[offset]!)
+  return minimum
+}
+
 function chunk(name: string, bytes: Buffer) {
   const result = Buffer.alloc(bytes.length + 12)
   result.writeUInt32BE(bytes.length)

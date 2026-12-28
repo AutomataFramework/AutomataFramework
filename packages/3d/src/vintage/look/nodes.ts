@@ -267,7 +267,7 @@ export function vintageNodes(
       },
     },
     ...finish,
-    lateCards(finish.at(-1)?.name ?? 'forward', picture, late),
+    lateCards(finish.at(-1)?.name ?? 'forward', picture, late, undefined, viewport),
     screenNode({
       name: 'screen',
       source: passes?.bloomKeys ? retroScreen(passes.bloomKeys) : vintageScreen,

@@ -38,6 +38,12 @@ exports[`material3D upgrades once and exposes a JSON editor schema 1`] = `
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "properties": {
+    "afterFinish": {
+      "type": "boolean",
+      "x-automata": {
+        "label": "Draw after the finish",
+      },
+    },
     "colour": {
       "pattern": "^#[\\da-fA-F]{6}$",
       "type": "string",

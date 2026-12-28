@@ -46,6 +46,7 @@ A scene object's `sprite3D` component takes `picture` and the same options. The 
 Set `"afterFinish": true` in the `hair` material file. Give each card the same owner as its figure.
 
 ```ts
+import { drawSprite3D } from '@automataframework/3d'
 drawSprite3D(renderer, 'fringe', { position3D, material: 'hair', owner: 42, order: 1 })
 drawSprite3D(renderer, 'wisp', { position3D, material: 'hair', owner: 42, order: 2 })
 ```

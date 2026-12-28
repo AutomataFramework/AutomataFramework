@@ -10,6 +10,7 @@ export function lateCards(
   colour: string,
   scene?: Scene,
   layer?: (context: NodeContext) => CardLayer,
+  viewport?: ScenePass['viewport'],
 ): RenderNode {
   const name = 'late-cards'
   return {
@@ -19,7 +20,13 @@ export function lateCards(
     writes: [colour],
     when: hasLate,
     build(context) {
-      const pass: ScenePass & { layer?: CardLayer } = { name, draws: 'late', colour, ...(scene && { scene }) }
+      const pass: ScenePass & { layer?: CardLayer } = {
+        name,
+        draws: 'late',
+        colour,
+        ...(scene && { scene }),
+        ...(viewport && { viewport }),
+      }
       if (layer) pass.layer = layer(context)
       return context.scene(pass)
     },

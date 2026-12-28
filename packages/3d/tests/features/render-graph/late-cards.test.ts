@@ -12,6 +12,10 @@ import { materialBinding } from '../../../src/material-draw/bind.ts'
 import { filmLength } from '../../../src/shaders/shared/layout.ts'
 import { orderedCards } from '../../../src/render-graph/order/pass.ts'
 import { orderedNodes } from '../../../src/render-graph/order/order.ts'
+import { renderLines } from '../../../src/appearance/lines.ts'
+import { vintageNodes } from '../../../src/vintage/look/nodes.ts'
+import { vintageDefaults } from '../../../src/vintage/settings/settings.ts'
+import type { NodeContext, ScenePass } from '../../../src/render-graph/types.ts'
 import { lateCards } from '../../../src/render-graph/late.ts'
 import { modernCards } from '../../../src/render-graph/cards/modern.ts'
 import { createRenderGraph3D } from '../../../src/render-graph/execution/graph.ts'
@@ -151,6 +155,52 @@ test('the finished picture has one ordered late writer before screen filters', (
   }
 })
 
+function lateCard(): NonNullable<DrawList['late']>[number] {
+  return {
+    root: origin,
+    order: 0,
+    layer: 0,
+    owner: 1,
+    draws: [{ geometry: { vertices: new Float32Array(33) }, uniforms: new Float32Array(40) }],
+  }
+}
+
+test('Vintage late cards follow the active lineDistance viewport as the camera moves', () => {
+  const gridLines = 360
+  const passes = { ...qualityPresets.medium, lineDistance: { near: 2, far: 10, farScale: 0.5 } }
+  const owner = {
+    targets: { width: 640, height: 360, add() {}, get() {} },
+    renderer: { domElement: { width: 1280, height: 720 } },
+    gpu: { limits: { maxTextureSize: 4096 } },
+    texture: () => ({ write() {}, destroy() {} }),
+    programs: { program: () => ({ inputs: [], material: { id: 1 } }) },
+  } as unknown as RenderOwner
+  const nodes = vintageNodes(owner, { ...vintageDefaults, edges: true }, null, passes, true, gridLines)
+  const late = nodes.find((node) => node.name === 'late-cards')!
+  let pass: ScenePass | undefined
+  late.build({
+    owner,
+    scene(value: ScenePass) {
+      pass = value
+      return {}
+    },
+  } as NodeContext)
+  try {
+    for (const distance of [10, 2]) {
+      const lines = renderLines({ gridLines }, passes, distance, 720, { lines: 0, milliseconds: 0 }, 0)
+      const view = frame((lines * 16) / 9, lines)
+      const camera = { ...view.camera, position3D: { ...origin, z: distance } }
+      const current = { ...view, camera, lines, draws: { ...view.draws, late: [lateCard()] } }
+      expect(late.when?.(current)).toBe(true)
+      for (const node of nodes) node.update?.(current)
+      expect(pass?.colour).toBe('finished')
+      expect(pass?.viewport).toEqual([0, 0, current.width, current.height])
+    }
+  } finally {
+    for (const node of nodes) node.destroy?.()
+  }
+})
+
 test('Modern skips empty frames and clears only the card colour while sharing native depth below a scaled display', () => {
   const pictures = new Map<string, Texture>()
   const scene = new Scene()
@@ -213,19 +263,12 @@ test('Modern skips empty frames and clears only the card colour while sharing na
     () => 0,
   )
   const view = frame(32, 32)
-  const card: NonNullable<DrawList['late']>[number] = {
-    root: origin,
-    order: 0,
-    layer: 0,
-    owner: 1,
-    draws: [{ geometry: { vertices: new Float32Array(33) }, uniforms: new Float32Array(40) }],
-  }
   try {
     graph.run(view)
     expect(graph.trace().at(-1)).toMatchObject({ skipped: true, reason: 'no late draw', passes: 0 })
     expect(pictures.size).toBe(0)
     renders.length = 0
-    graph.run({ ...view, draws: { ...view.draws, late: [card] } })
+    graph.run({ ...view, draws: { ...view.draws, late: [lateCard()] } })
     expect(graph.trace().at(-1)).toMatchObject({ skipped: false, passes: 2 + 2 * qualityPresets.medium.bloom })
     expect(clears).toEqual([[true, false, false]])
     expect(renders[1]).toEqual([true, true])

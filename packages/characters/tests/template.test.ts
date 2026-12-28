@@ -26,7 +26,7 @@ for (const { id, template, asset } of automataBase) {
     expect(writeContent(baseFigureTemplate, figure)).toBe(read(template).toString())
     const report = await validateTemplate(figure, read(asset.path))
     expect(report.problems).toEqual([])
-    expect(report.layerLeaks.every((leak) => leak.source === 'mesh')).toBe(true)
+    expect(report.layerLeaks).toHaveLength(0)
     expect(report.measured.heightCentimetres).toBeCloseTo(figure.defaultHeightCentimetres)
     expect(report.measured.triangles).toBeGreaterThan(10000)
     expect(report.measured.faceLandmarks.front).toBeCloseTo(figure.faceLandmarks!.front, 0)

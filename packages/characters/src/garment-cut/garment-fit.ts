@@ -178,7 +178,7 @@ export function fitGarment(body: BodyMesh, garment: Garment3D) {
             [c.index, v],
           ]
           normal = normalize3D(add3D(scale3D(a.normal, 1 - u - v), add3D(scale3D(b.normal, u), scale3D(c.normal, v))))
-          if (dot(normal, ray) < 0.25) normal = ray
+          if (dot(normal, ray) < (panel.on === 'head' ? 0.8 : 0.25)) normal = ray
         }
         // Open boundaries on the base can leave a ray between triangles.
         if (!corners.length) {

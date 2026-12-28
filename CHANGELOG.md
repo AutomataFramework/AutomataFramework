@@ -5,12 +5,13 @@
 ### M4A.1j–l - Garment supports, prop grips and figure controls
 
 - Fit panels against convex body sections sampled over the check poses. Use `skirt`, `hat` and `band` as panel locations. Rebuild affected outfits and splats. Layer reports remain advisory.
-- Fit outer panels to the cloth beneath them and taper tucked cuffs. Layer reports distinguish a passing limb from a penetration and account for the depth of foreground splats.
+- Subdivide cloth where a triangle passes through a bent limb. Fit outer panels to the cloth beneath them and tuck trouser cuffs inside boot shafts. Layer reports distinguish a passing limb from a penetration and account for the depth of foreground splats.
+- Pass `extraUVs` for each refined layer from `buildOutfit` to `buildAtlas` to interpolate its new texture coordinates.
 - Reuse verified figure builds and posed body measurements. Support sections resolve joint aliases and explicit bone maps.
 - Apply `gripPose(hand, prop)` to an open hand. Provide the prop's radial distances in metres through `ConvexSupport`.
 - Adjust eight additional body controls and five face controls. Omit the new controls or set them to 0.5 to keep existing proportions.
 
-<!-- Public API: 449fac5c7ae584852c6702c366a7f4dc7f29f60fc578fb96f8e6f484220432ae -->
+<!-- Public API: c8fb8faf472bee882e6c655ed5cbd5273bf372154372f98af7f85c445788d70a -->
 
 ### M4A.1z - Figure deformation
 

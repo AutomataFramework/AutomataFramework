@@ -940,6 +940,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Weld a cuff and share normals across the seam. | `packages/characters/tests/outfit.test.ts` | "RST-116 a single cuff weld removes one column and shares every normal" |
 | Fit both hands to a ball, rod and box | `packages/characters/tests/motion.test.ts` | 'both hands close each pad onto a ball, rod and box without penetration' |
 | Shape a figure with 30 body and 23 face controls | `packages/characters/tests/shape.test.ts` | id + ' each body and face control deforms a continuous surface' |
+| Check trouser clearance with the rest of the outfit removed. | `packages/characters/tests/partial-outfit.test.ts` | 'bake the ' + name + ' figure' |
 | Check draped garment clearance | `packages/characters/tests/clearance.test.ts` | 'RST-117 stitched vertex clearance in rest and ten poses on ' + base |
 | [Validate a base figure](../examples/baseFigureTemplate3D.json) and identify missing or repeated joints. | `packages/characters/tests/template.test.ts` | "missing, unknown and shared joints identify the part to repair" |
 | Fit the same clothes to a different body and bake its motion. | `packages/characters/tests/template.test.ts` | "a third template wears the existing outfit and hair, walks and bakes bound splats" |

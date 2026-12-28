@@ -48,7 +48,15 @@ export const tolerance = 0.04
 
 // A cut-out has no depth of its own. Only bridge a fully enclosed gap,
 // never a neckline or a hem open to the outside of the garment.
-function holes(depth: Float64Array, width: number, scratch: Scratch, layer: number, start: number, end: number) {
+function holes(
+  depth: Float64Array,
+  exits: Float64Array,
+  width: number,
+  scratch: Scratch,
+  layer: number,
+  start: number,
+  end: number,
+) {
   const { seen, queue, nearest, expected } = scratch
   seen.fill(0, start, end)
   seen.fill(1, start - width, start)
@@ -61,7 +69,9 @@ function holes(depth: Float64Array, width: number, scratch: Scratch, layer: numb
     while (right >= left && depth[right] === -Infinity) seen[right--] = 1
   }
   function fillGap(seed: number) {
-    let closed = true,
+    let folded = false,
+      open = false,
+      closed = true,
       head = 0,
       tail = 1
     let maxNearest = -Infinity,
@@ -77,6 +87,8 @@ function holes(depth: Float64Array, width: number, scratch: Scratch, layer: numb
         seen[next] = 2
         queue[tail++] = next
       } else if (closed) {
+        if (exits[next]! > value - 0.002) folded = true
+        if (exits[next] === -Infinity) open = true
         near = Math.max(near, value)
         far = Math.min(far, value)
       }
@@ -89,7 +101,16 @@ function holes(depth: Float64Array, width: number, scratch: Scratch, layer: numb
       visit(pixel + width)
       visit(pixel - width)
     }
-    if (!closed || maxNearest > near + tolerance || near - far > 2 * tolerance) return
+    if (
+      !closed ||
+      maxNearest > near + 0.002 ||
+      folded ||
+      (tail === 1 &&
+        open &&
+        Math.abs(depth[seed - 1]! + depth[seed + 1]! - depth[seed - width]! - depth[seed + width]!) > 0.002) ||
+      near - far > 2 * tolerance
+    )
+      return
     for (let i = 0; i < tail; i++) {
       const pixel = queue[i]!
       if (Math.abs(nearest[pixel]! - (near + far) / 2) <= tolerance) expected[pixel] = layer
@@ -211,7 +232,7 @@ export function rasterPair(frame: View, surfaces: Surface[], scratch: Scratch) {
   }
 }
 
-function meshPictures(width: number, layers: Layer[], scratch: Scratch, depths: Float64Array[]) {
+function meshPictures(width: number, layers: Layer[], scratch: Scratch, depths: Float64Array[], exits: Float64Array[]) {
   const { nearest, visible, expected } = scratch
   nearest.fill(-Infinity)
   expected.fill(0)
@@ -232,7 +253,7 @@ function meshPictures(width: number, layers: Layer[], scratch: Scratch, depths: 
     while (depth[last] === -Infinity) last--
     const start = Math.floor(first / width) * width,
       end = (Math.floor(last / width) + 1) * width
-    holes(depth, width, scratch, layer, start, end)
+    holes(depth, exits[layer]!, width, scratch, layer, start, end)
     for (let i = start; i < end; i++) if (nearest[i]! - depth[i]! <= tolerance) expected[i] = layer
   }
 }
@@ -262,13 +283,13 @@ export function compareLayers(
   const depths = reverse ? scratch.back : scratch.front
   const exits = reverse ? scratch.reverseExits : scratch.exits
   const faces = reverse ? scratch.oppositeFaces : scratch.faces
-  meshPictures(width, layers, scratch, depths)
+  meshPictures(width, layers, scratch, depths, exits)
   let meshCount = 0,
     splatCount = 0
   for (let i = width; i < size - width; i++) {
     const outer = expected[i]!
     if (!outer) continue
-    if (!insideSilhouette(nearest, i, width)) expected[i] = 0
+    if (exits[outer]![i]! > depths[outer]![i]! + 0.002 || !insideSilhouette(nearest, i, width)) expected[i] = 0
     else if (layers[visible[i]!]!.order < layers[outer]!.order) {
       const exit = exits[visible[i]!]![i]!
       if (depths[outer]![i] !== -Infinity && exit < nearest[i]! && exit > depths[outer]![i]! + 0.002) {

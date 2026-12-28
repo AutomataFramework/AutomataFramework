@@ -43,7 +43,10 @@ let decoded: { key: string; model: ReturnType<typeof readBody3D> } | undefined
 function shapeBase3D({ template, bytes, baseSha256 }: ReturnType<typeof preparedFigure>, body: Appearance['body']) {
   const key = JSON.stringify([baseSha256, template])
   if (decoded?.key !== key) decoded = { key, model: readBody3D(template, bytes) }
-  const shaped = sculptBody3D(template, body, structuredClone(decoded.model))
+  const shaped = sculptBody3D(template, body, {
+    ...decoded.model,
+    mesh: { ...decoded.model.mesh, positions: decoded.model.mesh.positions.slice() },
+  })
   return { template, shaped, baseSha256 }
 }
 /**

@@ -112,6 +112,12 @@ function ellipse(
           const innerDepth = gate.depths[layer]![centre]!
           const outerDepth = gate.depths[outer]![centre]!
           const exit = gate.exits[layer]![centre]!
+          if (
+            depth > target &&
+            gate.depths[layer]![pixel]! < target - 0.001 &&
+            (outerDepth < depth - gate.tolerance || (gate.associated && innerDepth < depth - 0.01))
+          )
+            continue
           const front = Math.max(innerDepth, exit)
           if (front > target && (outerDepth < front - gate.tolerance || exit > outerDepth + 0.002)) continue
         }

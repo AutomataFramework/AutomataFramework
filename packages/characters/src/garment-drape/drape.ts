@@ -1,15 +1,5 @@
 import { guard } from '../garment-clearance/guard.ts'
-import {
-  scale3D,
-  add3D,
-  subtract3D,
-  dot,
-  cross,
-  normalize3D,
-  length3D,
-  clamp,
-  type Vector3D,
-} from '@automataframework/core'
+import { add3D, subtract3D, dot, cross, normalize3D, length3D, clamp, type Vector3D } from '@automataframework/core'
 import { bindSurface3D, landmarks3D, point3D, type BodyMesh } from '../garment-cut/garment-fit.ts'
 import type { stitchGarment } from '../garment-cut/seams.ts'
 import { distanceConstraint3D, collide3D } from './constraints.ts'
@@ -102,6 +92,8 @@ function surfaceContacts(body: BodyMesh) {
       if (Number.isFinite(front) && Number.isFinite(back))
         point.z = front - point.z < point.z - back ? front + ease : back - ease
     }
+    const delta = { x: 0, y: 0, z: 0 },
+      correctionVector = { ...delta }
     function nearestSurface(torso = false) {
       let best = Infinity,
         away = Infinity,
@@ -118,7 +110,7 @@ function surfaceContacts(body: BodyMesh) {
         const height = normal.x * (point.x - a.x) + normal.y * (point.y - a.y) + normal.z * (point.z - a.z)
         if (height * height > best || !solid) continue
         let closest = Infinity
-        const delta = { x: 0, y: 0, z: 0 }
+
         for (const { a: start, edge, inward, length } of edges) {
           const x = point.x - start.x,
             y = point.y - start.y,
@@ -142,9 +134,18 @@ function surfaceContacts(body: BodyMesh) {
         nearest = face
         best = squared
         const distance = (away = Math.sqrt(squared))
-        const direction = outside && distance > 0 ? scale3D(delta, (height < 0 ? -1 : 1) / distance) : normal
         const correction = ease - (height < 0 ? -distance : distance)
-        contact = correction > 0 ? scale3D(direction, correction) : undefined
+        if (correction <= 0) {
+          contact = undefined
+          continue
+        }
+        const outsideEdge = outside && distance > 0
+        const outward = outsideEdge ? delta : normal
+        const sign = outsideEdge ? (height < 0 ? -1 : 1) / distance : 1
+        correctionVector.x = outward.x * sign * correction
+        correctionVector.y = outward.y * sign * correction
+        correctionVector.z = outward.z * sign * correction
+        contact = correctionVector
       }
       return { nearest, contact }
     }

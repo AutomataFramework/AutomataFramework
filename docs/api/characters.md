@@ -411,7 +411,7 @@ export declare function bindCloth(garment: Garment, hair: Surface): { particles:
 ### `buildAtlas`
 
 ```typescript
-export declare function buildAtlas(body: BodyMesh, outfit: { layers: (Pick<Surface, 'indices'> & { patches: Patch3D[]; joints: number[]; })[]; }, hair: Surface, recipe: Appearance, palette?: readonly string[], regions?: Uint8Array<ArrayBuffer>): { coordinates: { body: number[]; garment: number[]; hair: number[]; }; png: Uint8Array<ArrayBufferLike>; };
+export declare function buildAtlas(body: BodyMesh, outfit: { layers: (Pick<Surface, 'indices'> & { patches: Patch3D[]; joints: number[]; extraUVs?: [number, number][]; })[]; }, hair: Surface, recipe: Appearance, palette?: readonly string[], regions?: Uint8Array<ArrayBuffer>): { coordinates: { body: number[]; garment: number[]; hair: number[]; }; png: Uint8Array<ArrayBufferLike>; };
 ```
 
 ### `buildHair`
@@ -423,7 +423,7 @@ export declare function buildHair(body: BodyMesh, hair: Appearance['hair']): Ret
 ### `buildOutfit`
 
 ```typescript
-export declare function buildOutfit(body: BodyMesh, outfit: Garment3D[]): { layers: { positions: Float32Array<ArrayBuffer>; normals: Float32Array<ArrayBuffer>; weights: number[]; joints: number[]; coordinates: number[]; indices: number[]; pins: number[]; free: number[]; patches: import("../garment-detail/patch.ts").Patch3D[]; }[]; rig: import("@automataframework/3d/scene").Rig; groups: { surface: number[]; bands: number[]; }[]; panels: { id: string; on: "arm-left" | "arm-right" | "band" | "foot-left" | "foot-right" | "hand-left" | "hand-right" | "hat" | "head" | "leg-left" | "leg-right" | "skirt" | "sling-left" | "sling-right" | "torso"; around: [number, number]; nu: number; nv: number; along: { id?: string | undefined; at: number | "crotch" | "neck_01" | "pelvis" | "spine_01" | "spine_02" | "spine_03" | "spine_04" | "spine_05"; ease: number; drop?: number | undefined; turn?: [number, number] | undefined; }[]; width?: number | undefined; }[]; free: number[]; pins: number[]; rigid: number[]; positions: Float32Array<ArrayBuffer>; joints: number[]; weights: number[]; };
+export declare function buildOutfit(body: BodyMesh, outfit: Garment3D[]): { layers: ({ positions: Float32Array<ArrayBuffer>; normals: Float32Array<ArrayBuffer>; weights: number[]; joints: number[]; extraUVs: [number, number][]; coordinates: number[]; indices: number[]; pins: number[]; free: number[]; patches: import("../garment-detail/patch.ts").Patch3D[]; } & { coverPositions?: Float32Array; })[]; rig: import("@automataframework/3d/scene").Rig; groups: { surface: number[]; bands: number[]; }[]; panels: { id: string; on: "arm-left" | "arm-right" | "band" | "foot-left" | "foot-right" | "hand-left" | "hand-right" | "hat" | "head" | "leg-left" | "leg-right" | "skirt" | "sling-left" | "sling-right" | "torso"; around: [number, number]; nu: number; nv: number; along: { id?: string | undefined; at: number | "crotch" | "neck_01" | "pelvis" | "spine_01" | "spine_02" | "spine_03" | "spine_04" | "spine_05"; ease: number; drop?: number | undefined; turn?: [number, number] | undefined; }[]; width?: number | undefined; }[]; free: number[]; pins: number[]; rigid: number[]; positions: Float32Array<ArrayBuffer>; joints: number[]; weights: number[]; };
 ```
 
 ### `checkAuthored`

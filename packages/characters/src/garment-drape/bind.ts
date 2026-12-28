@@ -89,7 +89,7 @@ export function clothWeights3D(body: BodyMesh) {
     if (region === 'head') add('head', 1)
     else if (region === 'band') trunk(1)
     else if (region === 'skirt') {
-      const blend = smooth(0.5 + (x - middle) / (2 * Math.abs(hip.x - middle)))
+      const blend = smooth(0.5 + (x - middle) / Math.abs(hip.x - middle))
       const front = smooth((point.z - hip.z) / 0.09)
       const swing = smooth((hip.y + 0.045 + 0.072 * front - y) / 0.19)
       for (const [end, share, hinge] of [
@@ -123,8 +123,8 @@ export function clothWeights3D(body: BodyMesh) {
     } else {
       // Below the crotch each trouser leg follows its own thigh, even beside the inseam.
       const parted = region === 'leg' ? smooth((hip.y - 0.09 - y) / 0.06) : 0
-      const front = region === 'torso' ? 0.035 * smooth((point.z - hip.z) / 0.09) : 0
-      const swing = smooth((hip.y + 0.045 + front - y) / 0.17) * Math.max(smooth(across / 0.07 + 0.12), parted)
+      const front = 0.035 * smooth((point.z - hip.z) / 0.09)
+      const swing = smooth((hip.y + 0.045 + front - y) / 0.17) * Math.max(smooth(across / 0.07), parted)
       const lower = region === 'leg' ? limb.knee(point) : 0
       add('thigh' + suffix, swing * (1 - lower))
       add('calf' + suffix, swing * lower)

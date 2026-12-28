@@ -112,12 +112,8 @@ export function findLayerLeaks(
   const scratch = workspace(width * height, layers, posed)
   const paint = cloud && ink({ width, height }, layers.length, cloud.radius.length)
   const leaks: LayerLeak[] = []
-  const coverage =
-    rig && order && poses.some(({ rotations }) => rotations.some((v, i) => v !== rest.rotations[i]))
-      ? association(posed, rig, order, triangleCount, cloud?.triangles)
-      : undefined
-  const recordRest = poses[0]?.name === 'rest' && width === 64 && height === 128
-  if (coverage && !recordRest) {
+  const coverage = rig && order ? association(posed, triangleCount, cloud?.triangles) : undefined
+  if (coverage) {
     const buffers = width === 64 && height === 128 ? scratch : workspace(64 * 128, layers, posed)
     for (const [first, second] of pairs.slice(0, 3)) {
       const frame = view(posed, directions[first]!, { width: 64, height: 128 })
@@ -128,7 +124,7 @@ export function findLayerLeaks(
   }
   for (const { name: pose, rotations } of poses) {
     const joint = rotations.findIndex((value, i) => rest.rotations[i] !== value) >> 2
-    const associated = coverage?.forPose(joint)
+    const associated = coverage?.associated
     const matrices = transforms(rig, rotations)
     for (const surface of posed) surface.moved = surface.update(joint, matrices)
     if (cloud) for (const update of cloud.updates) update(joint, matrices)
@@ -139,10 +135,6 @@ export function findLayerLeaks(
       results[first] = compareLayers(frame, layers, scratch, false, cloud, paint, associated)
       const opposite = view(posed, directions[second]!, { width, height }, frame)
       results[second] = compareLayers(opposite, layers, scratch, true, cloud, paint, associated)
-      if (coverage && recordRest && pose === 'rest') {
-        coverage.record(frame, scratch.front, scratch.faces)
-        coverage.record(opposite, scratch.back, scratch.oppositeFaces)
-      }
     }
     for (const [index, group] of results.entries())
       for (const leak of group) leaks.push({ pose, direction: directions[index]!.name, ...leak })

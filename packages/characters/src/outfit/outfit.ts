@@ -1,9 +1,10 @@
 import { layerRoom } from '../garment-drape/layers.ts'
 import type { Garment3D } from '../recipe-outfit/outfit.ts'
-import { point3D, type BodyMesh, type surface } from '../garment-cut/garment-fit.ts'
+import { type BodyMesh, type surface } from '../garment-cut/garment-fit.ts'
 import { finishGarment3D } from './finish.ts'
 import { fitting3D, type Fitting3D } from '../garment-drape/fitting.ts'
-import { facets3D, type Facet3D } from '../garment-sew/cast.ts'
+import { facets, syncStacked, tuckBoots } from '../outfit-sync/sync.ts'
+import { type Facet3D } from '../garment-sew/cast.ts'
 import { bandVertices, coverBody3D } from './cover.ts'
 import { bindCloth } from '../cloth/cloth-bind.ts'
 
@@ -16,16 +17,19 @@ export function buildOutfit(body: BodyMesh, outfit: Garment3D[]) {
   return fitOutfit3D(fitting3D(body), outfit)
 }
 
+const trunk = (item: Garment3D) => item.panels.every(({ on }) => on === 'torso')
 export function fitOutfit3D(fitting: Fitting3D, outfit: Garment3D[]) {
   const { body } = fitting
   const supports = new Map<number, Facet3D[]>()
   const ranks = outfit.map(({ layer }, index) => layer ?? index + 1)
   const order = [...outfit.keys()].toSorted((a, b) => ranks[a]! - ranks[b]!)
-  const layers: ReturnType<typeof finishGarment3D>[] = []
+  const layers: (ReturnType<typeof finishGarment3D> & { coverPositions?: Float32Array })[] = []
+  const worn: number[] = []
+
   for (const index of order) {
     const garment = outfit[index]!
     const rank = ranks[index]!
-    const beneath = [...supports].flatMap(([level, facets]) => (level < rank ? facets : []))
+    const beneath = [...supports].flatMap(([level, triangles]) => (level < rank ? triangles : []))
     const depth = ranks.filter((other) => other < rank).length
     const pattern =
       garment.cut === 'tailored'
@@ -35,20 +39,40 @@ export function fitOutfit3D(fitting: Fitting3D, outfit: Garment3D[]) {
             outfit.filter((item, i) => item.worn && ranks[i]! > rank),
           )
         : garment
-    const layer = finishGarment3D(fitting, pattern, depth, beneath)
+    const layer = finishGarment3D(
+      fitting,
+      pattern,
+      depth,
+      beneath,
+      outfit.some((item, i) => item.worn && ranks[i]! > rank),
+    )
     layers[index] = layer
     if (garment.worn) {
-      const support = supports.get(rank) ?? []
-      supports.set(rank, support)
-      const vertices = Array.from({ length: layer.positions.length / 3 }, (_, i) => ({
-        point: point3D(layer.positions, 3 * i),
-        normal: point3D(layer.normals, 3 * i),
-        joints: [0, 1, 2, 3].map((slot): [number, number] => [
-          layer.joints[4 * i + slot]!,
-          layer.weights[4 * i + slot]!,
-        ]),
-      }))
-      support.push(...facets3D(vertices, layer.indices))
+      const prior = worn.filter((i) => ranks[i]! < rank)
+      let rebuild = false
+      if (garment.panels.every(({ on }) => on.startsWith('foot-')))
+        for (const i of prior) {
+          if (!outfit[i]!.panels.some(({ on }) => on.startsWith('leg-'))) continue
+          const legs = layers[i]!
+          legs.coverPositions = legs.positions.slice()
+          tuckBoots(fitting, legs, layer, garment.panels.length)
+          rebuild = true
+        }
+      if (trunk(garment) && !garment.cut) {
+        const i = prior.findLast((other) => trunk(outfit[other]!))
+        if (i !== undefined) {
+          syncStacked(fitting, layers[i]!, layer)
+          rebuild = true
+        }
+      }
+      worn.push(index)
+      if (rebuild) supports.clear()
+      for (const i of rebuild ? worn : [index]) {
+        const level = ranks[i]!
+        const support = supports.get(level) ?? []
+        support.push(...facets(layers[i]!))
+        supports.set(level, support)
+      }
     }
   }
   const groups = new Map<number, { surface: number[]; bands: number[] }>()
@@ -98,7 +122,11 @@ export function outfitLayers3D(
   const split = outfit.length < coveredLayer
   const { seen, hidden } = coverBody3D(
     body,
-    split ? garment.layers.filter((_, i) => outfit[i]!.worn && outfit[i]!.cut === 'tailored') : [],
+    split
+      ? garment.layers
+          .filter((_, i) => outfit[i]!.worn && outfit[i]!.cut === 'tailored')
+          .map((layer) => ({ indices: layer.indices, positions: layer.coverPositions ?? layer.positions }))
+      : [],
   )
   const skin = {
     uv: coordinates.body,

@@ -540,6 +540,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Compare 287 splats against the CPU raster in three box poses and check twelve independently posed cloth panels on both backends. | `packages/3d/tests/journeys/figure.spec.ts` | 'A-22a robot and twelve clothed figures on ' + backend |
 | Draw the same animated figure as triangles or splats on both backends | `packages/3d/tests/journeys/figure.spec.ts` | 'FIG-23 to FIG-27 software ' + backend |
 | Change looks on the next frame while keeping camera and game state | `packages/3d/tests/journeys/frame-pipeline.spec.ts` | 'RST-14 and RST-85 switch looks and read frame targets on ' + backend |
+| [Turn two heads with layered hair and lashes](../../packages/3d/README.md#blend-hair-over-an-outline) | `packages/3d/tests/features/figure-draw/hair-cards.spec.ts` | "orbits two layered heads and preserves the solid silhouette under wisps" |
 | Blend a soft hair card over silhouette ink and hide it behind a wall | `packages/3d/tests/features/render-graph/late-cards.spec.ts` | "blends a soft card over ink without outlining it or drawing through a wall" |
 | Keep the layers of each head in order as two owners exchange places | `packages/3d/tests/features/render-graph/late-cards.test.ts` | "two heads swap at each distance crossing and keep their own card order through a full turn" |
 | Outline the near side of a sphere and add creases and region seams | `packages/3d/tests/features/shaders/outline.spec.ts` | "draws one line on the sphere, three cube creases and a flat region seam under every look" |
@@ -947,6 +948,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Check skin coverage at rest, during actions and in deep folds. | `packages/characters/tests/cover.test.ts` | 'RST-142 ' + id + ' keeps skin under its cloth at rest, in four actions and at 120 degree folds' |
 | Check that collar points rest on the coat. | `packages/characters/tests/collar.test.ts` | 'RST-145 ' + id + ' collar points rest on the coat in every pose' |
 | Keep the strap outside the coat and collar in every pose. | `packages/characters/tests/collar.test.ts` | 'RST-145 ' + id + ' baldric stays outside the coat and collar in every pose' |
+| [Build hair and lashes in a stable order](../../packages/characters/README.md#hair) | `packages/characters/tests/hair.test.ts` | 'Node and Bun replay the same hair and four lid strips in the same order' |
 | [Cover the scalp and layer sculpted hair](../../packages/characters/README.md#hair) | `packages/characters/tests/hair.test.ts` | 'RST-143 ' + id + ' hair leaves no bare scalp from any side' |
 | Dye skin while preserving eyes, lashes, brows, lips and highlights. | `packages/characters/tests/outfit.test.ts` | "a custom skin preserves facial paint and shading alongside the painted fabrics" |
 | [Author and bake two skinned characters](../../packages/characters/README.md#author-a-figure) with face detail and no chest skin under the shirt | `packages/characters/tests/author.test.ts` | 'RST-37 and RST-44 ' + id + ' compiles deterministically and follows ten poses' |

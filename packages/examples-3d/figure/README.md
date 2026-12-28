@@ -4,6 +4,10 @@ Open [the glass example](/figure/?surface=splat&glass) and turn the camera halfw
 
 The [figure gallery](/figure/) opens on the **Dressed** pair in **Splats** mode with vintage lighting. Choose **Face & hands** under **View**. Drag to turn the figures and watch the outlines as they approach the edge of the picture. Double-tap to centre them again.
 
+Open [the dressed meshes](/figure/?surface=mesh) and choose **Face & hands**. Turn the pair slowly.
+Look for the outline through the tips of the hair and watch the lashes fade as the lids turn edge-on.
+Switch to **Splats** to compare the baked hair.
+
 Open [the bare meshes](/figure/?pair=bare&surface=mesh) or switch **Pair** to change outfits. Use **Surface** to switch between **Mesh** and **Splats**, or choose **Compare** to see both side by side. Watch the sleeves while the cloth moves.
 
 Turn the camera behind the pair during a jump. The sleeves should cover the fabric beneath them while leaving the wrists visible.

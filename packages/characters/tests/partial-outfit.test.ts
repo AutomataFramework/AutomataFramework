@@ -65,7 +65,7 @@ for (const name of ['bare', 'trousers', 'painted face']) {
         model.value.meshes
           .map((part) => (part.extras as { automataSlot: string }).automataSlot)
           .filter((slot) => slot !== 'covered'),
-      ).toEqual(['body', ...recipe.outfit.map((item) => item.slot), 'hair'])
+      ).toEqual(['body', ...recipe.outfit.map((item) => item.slot), ...Array<string>(6).fill('hair')])
       if (name === 'painted face') {
         const { pixels, width } = readRgba(model.value.meshes[0]!.material.texture!.bytes)
         const pixel = (x: number, y: number) =>

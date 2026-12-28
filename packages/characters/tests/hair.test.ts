@@ -1,3 +1,6 @@
+import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { cardBytes } from './hair-replay.ts'
 import { shapeBody } from './files.ts'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
@@ -49,6 +52,19 @@ for (const id of ['keeper', 'watchman']) {
   const body = shapeBody(recipe.base, recipe.body)
   const hair = buildHair(body, recipe.hair)
   const scalp = scalp3D(body)
+  test(id + ' keeps the lining and main mass in the solid layer and the wisps in build order', () => {
+    const [solid, outer] = hair.layers
+    assert.deepEqual(
+      hair.layers.map((part) => [part.layer, part.afterFinish]),
+      [
+        [0, false],
+        [1, true],
+      ],
+    )
+    assert.deepEqual([...solid!.indices, ...outer!.indices], hair.indices)
+    assert.ok(Math.max(...solid!.indices) < Math.min(...outer!.indices))
+    assert.equal(Math.min(...outer!.indices), hair.rigid.length + (16 + recipe.hair.locks) * 36)
+  })
   test('RST-143 ' + id + ' hair leaves no bare scalp from any side', () => {
     for (const degrees of [0, 45, 90, 135, 180, 225, 270, 315]) {
       const angle = (degrees * Math.PI) / 180
@@ -57,7 +73,7 @@ for (const id of ['keeper', 'watchman']) {
       const step = 0.002
       const above = ({ y }: Vector3D) => y > scalp.center.y - scalp.radius
       const skin = view(body, right, forward, step, above),
-        cover = view(hair, right, forward, step, above)
+        cover = view({ ...hair, indices: hair.layers[0]!.indices }, right, forward, step, above)
       const bare: string[] = []
       let scalpPixels = 0
       for (const [key, depth] of skin) {
@@ -112,4 +128,14 @@ test('RST-143 strands darken at the root, vary across a tuft and fade into the s
   assert.ok(Math.max(...row) - Math.min(...row) > 0.2)
   assert.equal(mean(1.01, 2), 0)
   assert.ok(mean(1 / scalpBand, 2) > 0.6)
+})
+
+const digest = () => createHash('sha256').update(cardBytes()).digest('hex')
+test('Node and Bun replay the same hair and four lid strips in the same order', () => {
+  const first = digest()
+  assert.equal(digest(), first)
+  const file = new URL('./hair-replay.ts', import.meta.url).href
+  const script = "import {cardBytes} from '" + file + "'; process.stdout.write(cardBytes())"
+  const bytes = execFileSync('node', ['--input-type=module', '-e', script])
+  assert.equal(createHash('sha256').update(bytes).digest('hex'), first)
 })

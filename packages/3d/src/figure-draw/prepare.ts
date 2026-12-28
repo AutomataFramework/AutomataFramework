@@ -1,3 +1,4 @@
+import { cardLayer } from './parts/cards.ts'
 import { bindMorphs } from './deform/morphs.ts'
 import { capacity, keepSlot, resized } from './parts/buffers.ts'
 import { maskPart, visibility } from './parts/mask.ts'
@@ -36,6 +37,9 @@ export function liveFigures3D(own: SimulationHost, backend: BatchStore3D, draws:
       const geometry = parts[index]!
       if (part.kind === 'mesh') bindMorphs(geometry, part.morphs, part.indices)
       geometry.layer = figureLayer3D(part.layer)
+      if (part.kind === 'mesh' && part.afterFinish)
+        cardLayer.set(geometry, { layer: geometry.layer, afterFinish: true })
+      else cardLayer.delete(geometry)
       if (part.regions) geometry.regions = regionBytes3D(part.regions, part.kind === 'mesh' ? part.indices : undefined)
       else delete geometry.regions
     }

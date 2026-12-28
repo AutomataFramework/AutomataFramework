@@ -34,7 +34,7 @@ import { draws } from '../figure-draw/submit.ts'
 import { loadFigureDraws3D } from '../figure-draw/figures.ts'
 import { lampAt } from '../motion/motion.ts'
 import { commands3D } from '../draw/commands.ts'
-import { frameDraws3D, type FrameDraws } from '../figure-draw/frame.ts'
+import { figureList, frameDraws3D, type FrameDraws } from '../figure-draw/frame.ts'
 import { drawing3D } from '../draw/draw.ts'
 import type { BuiltScene } from '../draw/list.ts'
 import { frameHooks3D, listenFromShot, type FrameHooks } from './frame/listener.ts'
@@ -144,7 +144,8 @@ export async function openSurface3D(
   } = await openView(canvas, nodes, now, filters, renderer, !!photoCamera)
   const states = new Map<LookDefinition, LookState>()
   const backend = batchStore3D()
-  const { begin, drawing, list, load } = drawing3D(renderer, backend)
+  const { begin, drawing, list: batches, load } = drawing3D(renderer, backend)
+  const list = figureList(batches)
   try {
     for (const [name, type] of Object.entries(globalUniforms)) owner.globalUniforms.declare(name, type)
     await Promise.all(

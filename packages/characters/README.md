@@ -175,9 +175,14 @@ folded locks then run from the part to the guide. `lift` raises the roots, `swee
 forehead beside the part, `wave` bends the locks, `flick` turns the tips and `shag` varies their length.
 Optional pieces follow cubic curves in head space.
 
+`buildHair` groups the cap, lining and main locks in solid layer 0. Outer locks form layer 1.
+When you author a mesh, each upper and lower lid adds a strip along its curve. These four strips
+and the outer locks blend over the finished picture and fade as they turn edge-on. The solid layer
+keeps the shadow, outline and pick. Splat figures use their baked hair without cards.
+
 ### Layers
 
-The mesh has one primitive per layer. Body and hair use layers 0 and 31. Garments use layers
+The visibility mask uses bit 0 for the body and bit 31 for all hair and lash primitives. Garments use bits
 1 through 30 in list order. The default mask shows the body, hair and each `worn` garment.
 Only one garment per `slot` can be worn. To swap layer 2 for layer 3 in a draw, pass
 `{ layerMask: ((mask & ~(1 << 2)) | (1 << 3)) >>> 0 }` to `drawFigure`.

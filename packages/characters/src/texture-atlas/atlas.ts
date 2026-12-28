@@ -6,7 +6,7 @@ import type { BodyMesh, surface } from '../garment-cut/garment-fit.ts'
 import { clamp } from '@automataframework/core'
 import type { Patch3D } from '../garment-detail/patch.ts'
 import { dyes3D, patchLight3D } from '../garment-detail/weave.ts'
-import { hairTone3D } from '../hair/texture.ts'
+import { hairTone3D, scalpBand, tufts } from '../hair/texture.ts'
 import { margin, packPatches3D } from './pack.ts'
 
 const size = 2048
@@ -113,7 +113,9 @@ export function buildAtlas(
   for (let y = 0; y < tile; y++) {
     pixels.set(skin.subarray(y * tile * 4, (y + 1) * tile * 4), y * size * 4)
     for (let x = 0; x < tile; x++) {
-      const tone = hairTone3D((x - 10) / (tile - 20), clamp((y - 10) / (tile - 20)))
+      const u = (x - 10) / (tile - 20),
+        v = clamp((y - 10) / (tile - 20))
+      const tone = hairTone3D(u, v)
       const shine = tone[0],
         light = tone[1],
         bare = tone[2]
@@ -123,7 +125,9 @@ export function buildAtlas(
           255,
           Math.round((base[i]! + (bright[i]! - base[i]!) * shine) * light * (1 - bare) + under[i]! * bare),
         )
-      pixels[at + 3] = 255
+      const edge = Math.abs(u * tufts - Math.round(u * tufts))
+      pixels[at + 3] =
+        v > scalpBand ? 255 : Math.round(255 * clamp((edge - 0.04) / 0.12) * clamp((scalpBand - v) / 0.12))
     }
   }
   const remap = (mesh: Surface, x: number, y: number) =>
@@ -145,7 +149,11 @@ export function buildAtlas(
   ])
   if (alpha)
     for (let y = 0; y < tile; y++)
-      for (let x = 0; x < tile; x++) if (skin[4 * (y * tile + x) + 3]) coverage[y * size + x] = 1
+      for (let x = 0; x < tile; x++) {
+        if (skin[4 * (y * tile + x) + 3]) coverage[y * size + x] = 1
+        // Source transparency is a dye mask. Only the hair tile carries draw alpha.
+        pixels[4 * (y * size + x) + 3] = 255
+      }
   // A packed patch already owns its painted margin. Do not blend it
   // with a neighbouring patch when filling unpainted atlas texels.
   for (const slot of slots)
@@ -154,5 +162,5 @@ export function buildAtlas(
       coverage.fill(1, start, start + slot.width + 2 * margin)
     }
   const atlas = dilateGutter(image, coverage)
-  return { coordinates, png: writePng(palette ? convertPicture(atlas, palette, { dither: false }) : atlas) }
+  return { coordinates, png: writePng(palette ? convertPicture(atlas, palette, { dither: false }) : atlas, true) }
 }

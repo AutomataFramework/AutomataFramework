@@ -19,8 +19,8 @@ function checked<Value>(result: Result<Value>) {
 const hash = (data: Uint8Array | string) => createHash('sha256').update(data).digest('hex')
 type Primitive = { attributes: { POSITION: number } }
 const fingerprints = {
-  keeper: '001a8fd3c6ca1542afb7685d526883e2edc8aa18e5c696cb5fb014cdd464ccb6',
-  watchman: 'ad703c81b91d52c4347e4d975c7261c617c1cc5a2485144e97247009a45d84f1',
+  keeper: 'f1a70440e6cbe913e15a60401e706a1313ab8deab846c1606a0bef81b3306e02',
+  watchman: '8e620f8a532ee766d658f814869033eb043b59ca209be27df61e6c26f7703dd0',
 }
 /** Fixed since format 2, so a figure made from an older recipe stays valid. */
 const recipeHashes = new Map([
@@ -75,7 +75,13 @@ for (const [id, fingerprint] of Object.entries(fingerprints)) {
         { automataLayer: 0, automataSlot: 'body' },
         ...recipe.outfit.map(({ slot }, index) => ({ automataLayer: index + 1, automataSlot: slot })),
         { automataLayer: 30, automataSlot: 'covered' },
-        { automataLayer: 31, automataSlot: 'hair' },
+        { automataLayer: 31, automataSlot: 'hair', automataCardLayer: 0 },
+        ...[1, 2, 3, 4, 5].map((automataCardLayer) => ({
+          automataLayer: 31,
+          automataSlot: 'hair',
+          automataCardLayer,
+          automataAfterFinish: true,
+        })),
       ],
     )
     assert.equal(json.extras.automataLayerMask, 0x8000003f)

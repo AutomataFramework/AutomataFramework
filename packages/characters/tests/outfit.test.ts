@@ -142,8 +142,8 @@ for (const base of automataBase.map(({ id }) => id)) {
     assert.equal(
       createHash('sha256').update(bytes).digest('hex'),
       base === automataBase[0].id
-        ? '3eeec44bd67dcc215d7bbceb70d19f649071f71c90d9fa52d42db3844cc5a36e'
-        : '64019cc25e096fa6990d11471bc79d5685244d144e706f9d254786a5498f2322',
+        ? '11f0061a45ce943388e5ca8592a9db17ec27514b029e5c5f5f98cf09703c7ac1'
+        : 'ba4bd0bcecd4b0eb13defce2e35aa8e9954ab3b69f2bc46a55489f864d21db85',
     )
   })
 }
@@ -196,7 +196,10 @@ test('a custom skin preserves facial paint and shading alongside the painted fab
         chunks.push(name)
         if (name === 'IDAT') {
           const { width, height, pixels } = readRgba(bytes)
-          assert.equal(bytes[25], 2)
+          assert.equal(bytes[25], 6)
+          const tuft = 4 * (1200 * width + 20)
+          assert.ok(pixels[tuft + 3]! > 0 && pixels[tuft + 3]! < 255)
+          assert.equal(pixels[tuft + 4 * 48 + 3], 255)
           assert.deepEqual([width, height], [2048, 2048])
           const rows = Buffer.from(pixels.buffer, pixels.byteOffset, pixels.length)
           for (let offset = 0; offset < rows.length; offset += 4) colours.delete(rows.readUIntBE(offset, 3))

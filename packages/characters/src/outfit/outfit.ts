@@ -1,5 +1,5 @@
 import type { Garment3D } from '../recipe-outfit/outfit.ts'
-import { point3D, type BodyMesh, type surface } from '../garment-cut/garment-fit.ts'
+import { point3D, type BodyMesh } from '../garment-cut/garment-fit.ts'
 import { finishGarment3D } from './finish.ts'
 import { fitting3D, type Fitting3D } from '../garment-drape/fitting.ts'
 import { facets3D, type Facet3D } from '../garment-sew/cast.ts'
@@ -90,7 +90,7 @@ const coveredLayer = 30
 export function outfitLayers3D(
   body: BodyMesh,
   garment: ReturnType<typeof buildOutfit>,
-  hair: ReturnType<typeof surface>,
+  hair: ReturnType<typeof import('../hair/hair-build.ts').fitHair3D>,
   outfit: Garment3D[],
   coordinates: { body: number[]; garment: number[]; hair: number[] },
 ) {
@@ -136,6 +136,12 @@ export function outfitLayers3D(
     }
   })
   covered.push(...Array.from({ length: hidden.length / 3 }, (_, i) => triangles + i))
+  triangles += hidden.length / 3
+  // Splats sample the original hair surface. The painted eyes already include lashes.
+  for (const { indices, lash } of hair.layers) {
+    if (lash) for (let i = 0; i < indices.length / 3; i++) covered.push(triangles + i)
+    triangles += indices.length / 3
+  }
   return {
     mask: mask >>> 0,
     covered,
@@ -152,7 +158,13 @@ export function outfitLayers3D(
             },
           ]
         : []),
-      { mesh: hair, extras: { automataLayer: 31, automataSlot: 'hair' }, uv: coordinates.hair, binding: cloth.hair },
+      ...hair.layers.map(({ layer, indices, afterFinish }) => ({
+        afterFinish,
+        mesh: { ...hair, indices },
+        extras: { automataLayer: 31, automataSlot: 'hair', automataCardLayer: layer },
+        uv: coordinates.hair,
+        binding: cloth.hair,
+      })),
     ],
   }
 }

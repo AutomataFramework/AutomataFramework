@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M4A.1m - Hair and lash cards
+
+- Mesh figures keep their scalp and main locks solid. Wisps and lashes blend over the outline and fade when viewed edge-on. Set `FigureMesh.afterFinish` to use the same pass for custom cards. Their `layer` sets the order within each owner.
+
+<!-- Public API: 8ef95d2aeb93ce597fdfe90f028c84df4f094641cfcc80fc2dff5aba2c8c2fe7 -->
+
 ### M4A.1z - Figure deformation
 
 - Register `addFigureDeformer` callbacks before or after skinning. Use `FigureMesh.morphs` or glTF position targets and pass up to eight active weights to `drawFigure`. Joint flexion runs with morphs or registered deformers. Pass `flexion: true` to apply it on its own without a cloth callback. Extensions declare their ids in `offers.deformers`.

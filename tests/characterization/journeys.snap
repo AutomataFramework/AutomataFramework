@@ -125,6 +125,8 @@
   "3d/tests/features/fade.spec.ts / CAM-77 to CAM-79 solid targets, single blend and ink on both backends",
   "3d/tests/features/fade.spec.ts / CAM-81 walk behind a fading wall",
   "3d/tests/features/fade.spec.ts / RST-13 props fade without pulling in the camera and stop the capsule",
+  "3d/tests/features/figure-draw/hair-cards.spec.ts / webgl2 orbits two layered heads and preserves the solid silhouette under wisps",
+  "3d/tests/features/figure-draw/hair-cards.spec.ts / webgpu orbits two layered heads and preserves the solid silhouette under wisps",
   "3d/tests/features/gltf-meshes/model.spec.ts / 3D-17 textured crate in bind pose on webgl2",
   "3d/tests/features/gltf-meshes/model.spec.ts / 3D-17 textured crate in bind pose on webgpu",
   "3d/tests/features/materials/material.spec.ts / A-24 compares the light-clusters candidate with the framework on WebGPU",

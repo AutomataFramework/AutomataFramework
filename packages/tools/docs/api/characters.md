@@ -405,7 +405,7 @@ export declare function buildAtlas(body: BodyMesh, outfit: { layers: (Pick<Surfa
 ### `buildHair`
 
 ```typescript
-export declare function buildHair(body: BodyMesh, hair: Appearance['hair']): ReturnType<typeof surface> & { rigid: number[]; };
+export declare function buildHair(body: BodyMesh, hair: Appearance['hair']): ReturnType<typeof surface> & { rigid: number[]; layers: { layer: number; afterFinish: boolean; indices: number[]; }[]; };
 ```
 
 ### `buildOutfit`

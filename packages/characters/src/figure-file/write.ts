@@ -75,7 +75,7 @@ export function figureFile(
     attributes: attributes(part),
     indices: add(new Uint32Array(part.mesh.indices), scalarWidth),
     material: atlas ? 0 : undefined,
-    extras: part.extras,
+    extras: 'afterFinish' in part && part.afterFinish ? { ...part.extras, automataAfterFinish: true } : part.extras,
   }))
   const { joints } = body.rig
   const children = (parent: number) => joints.flatMap((joint, i) => (joint.parent === parent ? [i + 1] : []))

@@ -1,3 +1,4 @@
+import { cloudSurface } from '../parts/surface.ts'
 import { visibility } from '../parts/mask.ts'
 import { keepSlot } from '../parts/buffers.ts'
 import { Vector3 } from 'three/webgpu'
@@ -166,24 +167,26 @@ function regionLevels(source: Geometry, indices: number[], region: number) {
 
 export function splatLevels(source: Geometry) {
   const shown = visibility.get(source)?.bytes
+  const covered = cloudSurface.get(source)?.covered
   const groups = new Map<number, number[]>()
   for (let i = 0; i < source.vertices.length / 16; i++) {
     if (shown?.[i] === 0) continue
-    const region = source.regions?.[i] ?? 0
+    const region = (source.regions?.[i] ?? 0) + 256 * (covered?.[i] ?? 0)
     const group = groups.get(region)
     if (group) group.push(i)
     else groups.set(region, [i])
   }
-  return Array.from(groups, ([region, indices]) => regionLevels(source, indices, region))
+  return Array.from(groups, ([key, indices]) => ({ ...regionLevels(source, indices, key & 255), covered: key >>> 8 }))
 }
 
-function prepareRegion(source: Geometry, { levels, ...bounds }: ReturnType<typeof regionLevels>) {
+function prepareRegion(source: Geometry, { levels, ...bounds }: ReturnType<typeof splatLevels>[number]) {
+  const slot = bounds.region + '/' + bounds.covered
   const rows: Geometry[] = []
   let count = 0
   const parts = levels.map((level, index) => {
     if (index && level === levels[0]) return
     const { solid, clear } = splitSplats(level)
-    if (solid) keepSlot(source, solid, bounds.region + '/' + index)
+    if (solid) keepSlot(source, solid, slot + '/' + index)
     const start = count
     if (clear) {
       rows.push(clear)
@@ -201,13 +204,15 @@ function prepareRegion(source: Geometry, { levels, ...bounds }: ReturnType<typeo
     }
     return result
   }
-  keepSlot(source, clear, bounds.region + '/clear')
+  keepSlot(source, clear, slot + '/clear')
   clear.vertices = pack(16, 'vertices')
   if (source.skin) clear.skin = pack(8, 'skin')
   const original = rows.flatMap((row) => splatIndices.get(row)!)
   if (source.regions) clear.regions = new Uint8Array(count).fill(bounds.region)
   splatIndices.set(clear, original)
-  return { ...bounds, clear, levels: parts.map((part) => part ?? parts[0]!) }
+  const full = cloudSurface.get(source)?.covered ? levels[0] : undefined
+  if (full) keepSlot(source, full, slot + '/full')
+  return { ...bounds, full, clear, levels: parts.map((part) => part ?? parts[0]!) }
 }
 
 export const preparedLevels = attachment<Geometry, ReturnType<typeof prepareRegion>[]>()

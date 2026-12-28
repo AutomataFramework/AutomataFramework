@@ -12,6 +12,12 @@ import {
   deformFigure,
   frameFor,
 } from '../../../src/figure-draw/deform/deformers.ts'
+import {
+  setFigureOverlay,
+  paintFigureOverlay,
+  wearGarment,
+  surfaceState,
+} from '../../../src/figure-draw/deform/overlays.ts'
 import { writeMorphs } from '../../../src/figure-draw/deform/morphs.ts'
 import { applyFlexion } from '../../../src/figure-draw/deform/flexion.ts'
 import { fixtureRenderer } from '../../lib/renderer.ts'
@@ -44,6 +50,19 @@ export function replayBytes() {
   function append(values: Float32Array | Uint8Array) {
     result.push(Buffer.from(new Uint8Array(values.buffer, values.byteOffset, values.byteLength)))
   }
+  const picture = { width: 4, height: 4, bytes: new Uint8Array(64) }
+  setFigureOverlay(host, 'test', 3, { id: 'ink', picture })
+  paintFigureOverlay(
+    host,
+    'test',
+    3,
+    { x: 1, y: 2, width: 2, height: 1 },
+    Uint8Array.of(127, 31, 41, 255, 55, 84, 20, 192),
+  )
+  wearGarment(host, 'test', 2, { picture: { width: 2, height: 1, bytes: Uint8Array.of(0, 255) }, threshold: 0.5 })
+  const state = surfaceState.get(parts[0]!)!
+  append(state.layers[3]!.picture.bytes)
+  append(state.wear.get(2)!.picture.bytes)
   for (const region of preparedLevels.get(parts[0]!)!) {
     for (const level of region.levels)
       if (level.solid) {

@@ -250,3 +250,78 @@ for (const backend of ['webgl2', 'webgpu']) {
       expect(errors).toEqual([])
     })
 }
+
+async function paperPixels() {
+  const { read, stage } = (
+    globalThis as typeof globalThis & { __automata3D: { read(): Promise<Targets>; stage: Stage3D } }
+  )['__automata3D']
+  await read()
+  const { owner, width, height, colour } = await read()
+  let left = width,
+    right = 0,
+    top = height,
+    bottom = 0
+  for (const [index, id] of owner.entries())
+    if (id === 7) {
+      const x = index % width,
+        y = Math.floor(index / width)
+      left = Math.min(left, x)
+      right = Math.max(right, x)
+      top = Math.min(top, y)
+      bottom = Math.max(bottom, y)
+    }
+  function sample(u: number) {
+    const offset = 4 * (Math.round((top + bottom) / 2) * width + Math.round(left + u * (right - left)))
+    return Array.from(colour.slice(offset, offset + 3))
+  }
+  const strip = []
+  for (let i = 1; i < 16; i++) strip.push(sample(i / 16))
+  return {
+    backend: stage.rendererName3D(),
+    lighting: stage.look3D().lighting,
+    span: right - left,
+    hole: sample(0.33),
+    paint: sample(0.75),
+    outside: sample(0.15),
+    strip,
+  }
+}
+
+for (const backend of ['webgl2', 'webgpu'])
+  for (const look of ['vintage', 'modern'])
+    for (const surface of ['mesh', 'splat'])
+      test('paper overlays and lining on ' + surface + ' in ' + look + ' on ' + backend, async ({ page }) => {
+        const { errors, button } = await start(
+          page,
+          backend,
+          640,
+          480,
+          '?look=' + (look === 'vintage' ? 'automata' : look) + '&surface=' + surface,
+        )
+        async function change(action: string, label: string) {
+          await button(action).tap()
+          await expect(page.locator('.hud .words-chip').filter({ hasText: label })).toBeVisible()
+          return page.evaluate(paperPixels)
+        }
+        const base = await page.evaluate(paperPixels)
+        expect(base.backend).toBe(backend)
+        expect(base.lighting).toBe(look === 'vintage' ? 'retro' : 'physical')
+        expect(base.span).toBeGreaterThan(100)
+        const stacked = await change('Tint', 'Tint: On')
+        expect(stacked.outside).not.toEqual(base.outside)
+        expect(stacked.outside[2]!).toBeGreaterThan(stacked.outside[0]!)
+        const reversed = await change('Morph', 'Wings: Moon')
+        expect(reversed.outside[0]!).toBeGreaterThan(reversed.outside[2]!)
+        expect((await change('Morph', 'Wings: Sun')).strip).toEqual(stacked.strip)
+        const patch = await change('Swap', 'Trim: Spots')
+        expect(patch.paint[0]!).toBeGreaterThan(patch.paint[2]!)
+        expect(patch.outside).toEqual(stacked.outside)
+        expect(patch.hole).toEqual(stacked.hole)
+        const torn = await change('Trim', 'Trim: None')
+        expect(torn.hole[1]!).toBeGreaterThan(Math.max(torn.hole[0]!, torn.hole[2]!))
+        expect(torn.strip.some(([r, g, b]) => r! > g! && r! > b!)).toBe(false)
+        expect(torn.paint).toEqual(stacked.paint)
+        expect((await page.evaluate(paperPixels)).strip).toEqual(torn.strip)
+        expect((await change('Trim', 'Trim: Both')).strip).toEqual(stacked.strip)
+        expect(errors).toEqual([])
+      })

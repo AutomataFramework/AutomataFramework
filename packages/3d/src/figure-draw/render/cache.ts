@@ -117,6 +117,7 @@ export function batchCache(owner: RenderOwner) {
     begin,
     geometry,
     pigment,
+    lifetime,
     record,
     finish() {
       for (const [data, held] of records) {

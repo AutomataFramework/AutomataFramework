@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### M4A.1aa - Surface overlays and garment tears
+
+- Use `setFigureOverlay` to stack up to four atlas pictures on a figure. Use `paintFigureOverlay` to update a rectangle in overlay texels. Clouds without atlas coordinates use the region settings alone.
+- Mark a garment with `wears: true` to keep the splats directly underneath. Pass `wearGarment` a layer from 1 to 30 and a mask with one byte per texel. Clear it with `null` to restore the garment.
+
+<!-- Public API: 4cebb1c102f5acf09524799a0e20a75b44be7431b0407aa8e697cd5af4ff5b3a -->
+
 ### M4A.1z - Figure deformation
 
 - Register `addFigureDeformer` callbacks before or after skinning. Use `FigureMesh.morphs` or glTF position targets and pass up to eight active weights to `drawFigure`. Joint flexion runs with morphs or registered deformers. Pass `flexion: true` to apply it on its own without a cloth callback. Extensions declare their ids in `offers.deformers`.

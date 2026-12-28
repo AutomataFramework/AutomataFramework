@@ -1,3 +1,4 @@
+import { layerOverlays } from '../figure-surface/overlays.ts'
 import { movePoint } from '../shared/deform/point.ts'
 import { rawInputs, displayColour } from './raw.ts'
 import { clothInputs, panelOffset } from '../shared/cloth.ts'
@@ -91,11 +92,15 @@ export const plainSplat: ShaderSource = {
       if (choice.features.includes('FADED')) Discard(behindScene(input('sceneDepth') as TextureNode, clip))
       const finish = splatColour(local, pigment.a, filter, mask, point?.sorted)
       if (choice.features.includes('RAW'))
-        return displayColour(input, clip, vec4(pigment.rgb.mul(input('tint') as Vector3), 1))
+        return displayColour(
+          input,
+          clip,
+          vec4(layerOverlays(context, pigment.rgb.mul(input('tint') as Vector3)).base, 1),
+        )
       const lit = choice.features.includes('UNLIT')
         ? 1
         : retroLight(axis, input('light') as Node<'vec4'>, input('surface') as Node<'vec2'>)
-      return finish(vec4(pigment.rgb.mul(input('tint') as Vector3), lit), true)
+      return finish(vec4(layerOverlays(context, pigment.rgb.mul(input('tint') as Vector3)).base, lit), true)
     })()
     return { position, colour }
   },

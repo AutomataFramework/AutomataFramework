@@ -1,3 +1,4 @@
+import { layerOverlays } from '../../figure-surface/overlays.ts'
 import { figureTint } from '../../shared/slots.ts'
 import { Fn, attribute, varying, vec4 } from 'three/tsl'
 import type { ShaderSource } from '@automataframework/core/render'
@@ -32,16 +33,18 @@ export const vintageSplat: ShaderSource = {
       colour: Fn(() => {
         const finish = splatColour(local, tint.a, filter, mask, point?.sorted)
         if (depthOnly) return vec4(0)
+        const surface = layerOverlays(context, tint.rgb.mul(figureTint(data.draw)))
         return finish(
           figureColour(
             data,
             world,
             axis,
-            tint.rgb.mul(figureTint(data.draw)),
+            surface.base,
             false,
             context.choice.features.includes('UNLIT'),
             undefined,
             context.choice.features.includes('ORTHOGRAPHIC'),
+            surface.rough,
           ),
         )
       })(),

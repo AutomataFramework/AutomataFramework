@@ -13,6 +13,7 @@ import { modernSplat } from '../../../src/shaders/modern/figures/splat.ts'
 import { vintageMesh } from '../../../src/shaders/vintage/figures/figure.ts'
 import { vintageSplat } from '../../../src/shaders/vintage/figures/splat.ts'
 import { maskPoint } from '../../../src/shaders/shared/mask.ts'
+import { withSurface } from '../../../src/shaders/figure-surface/overlays.ts'
 import { withSteps } from '../../../src/shaders/shared/deform/point.ts'
 
 function offline(forceWebGL: boolean) {
@@ -40,7 +41,7 @@ function checkLayout(attributes: object[]) {
 }
 
 const gpu = offline(false)
-function compile(renderer: WebGPURenderer, geometry: BufferGeometry, source: ShaderSource, features: string[]) {
+function shaders(renderer: WebGPURenderer, geometry: BufferGeometry, source: ShaderSource, features: string[]) {
   const parameters = { lights: 4 }
   const inputs = new Map(source.inputs.map((input) => [input.name, shaderInput(input, parameters).node]))
   const result = source.build({
@@ -72,7 +73,10 @@ function compile(renderer: WebGPURenderer, geometry: BufferGeometry, source: Sha
   builder.build()
   checkLayout(builder.attributes.map(({ name }) => geometry.getAttribute(name)))
   expect(builder.fragmentShader).toContain('main')
-  return builder.vertexShader
+  return { vertex: builder.vertexShader, fragment: builder.fragmentShader }
+}
+function compile(...args: Parameters<typeof shaders>) {
+  return shaders(...args).vertex
 }
 
 function masked(splat: boolean, regions = true): Geometry {
@@ -136,6 +140,42 @@ for (const gl of [false, true])
             if (shader !== source) expect(vertex.match(/normalize\(/g)!.length).toBeGreaterThanOrEqual(3)
           }
         }
+      }
+    }
+  })
+
+for (const gl of [false, true])
+  test((gl ? 'GLSL' : 'WGSL') + ' builds four overlays and tears with skin, masks, cloth and deformation', () => {
+    const renderer = gl ? offline(true) : gpu
+    for (const splat of [false, true]) {
+      const geometry = geometryFor(masked(splat), splat, true)
+      checkLayout(Object.values(geometry.attributes))
+      const rows = programGeometry('skinnedSplat')
+      for (const name of Object.keys(rows.attributes))
+        if (name !== 'position' && name !== 'order') rows.deleteAttribute(name)
+      for (const source of splat ? [plainSplat, vintageSplat, modernSplat] : [plainMesh, vintageMesh, modernMesh]) {
+        const features = source.features.includes('SKINNED') ? ['SKINNED', 'CLOTH'] : []
+        const disabled = withSurface(source, { splat, atlas: true, paint: [], wear: [], covered: false })
+        expect(disabled).toBe(source)
+        expect(shaders(renderer, geometry, disabled, features)).toEqual(shaders(renderer, geometry, source, features))
+        const active = withSurface(source, { splat, atlas: true, paint: [0, 1, 2, 3], wear: [2], covered: false })
+        const variant = withSteps(maskPoint(active, splat ? 'clip' : 'discard'), [bend], bend.id)
+        const result = shaders(renderer, geometry, variant, features)
+        expect(result.fragment).toContain('discard')
+        expect(result.vertex).toContain('visiblePoint')
+        if (source.features.includes('DEPTH_ONLY'))
+          expect(shaders(renderer, geometry, variant, ['DEPTH_ONLY']).fragment).toContain('discard')
+        if (!splat) continue
+        for (const order of [['ROWS'], ['ROWS', 'SORTED']]) {
+          const bent = withSteps(active, [bend], bend.id)
+          const indexed = shaders(renderer, rows, bent, [...features, ...order])
+          expect(indexed.fragment).toContain('discard')
+        }
+        const external = withSurface(source, { splat, atlas: false, paint: [0, 2], wear: [], covered: false })
+        expect(external.inputs.filter(({ name }) => name.startsWith('overlay')).map(({ name }) => name)).toEqual([
+          'overlayRows',
+        ])
+        shaders(renderer, geometry, external, features)
       }
     }
   })

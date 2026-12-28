@@ -1,3 +1,4 @@
+import { paperSurface } from './surface.ts'
 import { modernLook } from '@automataframework/3d/modern'
 import { vintageLook } from '@automataframework/3d/vintage'
 import { readAsset, startGame } from '@automataframework/shell'
@@ -17,6 +18,8 @@ async function start() {
   const scale3D = { x: 1, y: 1, z: 1 }
   const rest = { parent: -1, bind, inverseBind: bind, position3D: origin, rotation3D: { ...origin, w: 1 }, scale3D }
   const joints = ['left', 'right', 'body'].map((name) => Object.assign({ name }, rest))
+  const sample = new URLSearchParams(location.search).get('surface')
+  const paper = sample && paperSurface({ joints }, sample === 'splat')
   const cloudUrl = new URL('../../../../tests/fixtures/skinned-cloud/dust.glb', import.meta.url)
   const dust = new URLSearchParams(location.search).has('dust')
     ? readSkinnedCloud('dust.glb', new Uint8Array(await (await readAsset(cloudUrl.href)).arrayBuffer()), { joints })
@@ -116,6 +119,11 @@ async function start() {
       onPrepare: [
         (simulation, renderer) => {
           const { game } = simulation.state
+          if (paper) {
+            studio.camera(renderer, { position3D: { ...origin, z: 3.55 }, target3D: origin })
+            paper(renderer, [...bind, ...bind, ...bind], game)
+            return
+          }
           const tick = gameTick(simulation)
           if (current.wings !== game.wings) {
             const part = butterfly(game.wings === 'moon')

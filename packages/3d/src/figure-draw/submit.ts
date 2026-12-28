@@ -1,25 +1,19 @@
 import { deformFigure } from './deform/deformers.ts'
 import { splatRoot } from './splats/rows.ts'
 import { previewPose } from './preview.ts'
-import { type Shading, type Entity, type Renderer, type SimulationHost } from '@automataframework/core'
+import { type Shading, type Entity, type Renderer } from '@automataframework/core'
 import { matrixAt } from '../motion/motion.ts'
 import { pose as poseComponent } from '../rig/pose.ts'
 import { layerMask3D } from './parts/layers.ts'
 import { own as sceneOwn } from '../geometry/lifetime.ts'
 import { boneRows } from '../geometry/rows.ts'
 import { commands3D, queueFigure3D } from '../draw/commands.ts'
-import type { PreparedFigure } from './prepare.ts'
 
-const key = Symbol('figure draws')
-export function draws(own: SimulationHost) {
-  const host = own as SimulationHost & { [key]?: Map<string, PreparedFigure> }
-  return (host[key] ??= new Map<string, PreparedFigure>())
-}
+import { draws, type Colour, wearLayers } from './deform/overlays.ts'
+export { draws, type Colour }
 
 /** Supplies a pose from an entity or explicit joint and root transforms. */
 export type FigurePose = Entity | { root?: readonly number[]; matrices: readonly number[] }
-/** Specifies a figure colour as text. */
-export type Colour = string
 /** Overrides material, shading and ownership for a figure. */
 export type FigureOptions = {
   /** Apply joint corrections. Defaults on with morph targets or registered deformers. */
@@ -88,7 +82,7 @@ export function drawFigure(renderer: Renderer, figure: string, source: FigurePos
   if (!prepared) throw new Error(`List ${figure} as a figure3D file in automata.json.`)
   const { parts, order } = prepared
   const { owner, material, colour = '#ffffff', layerMask = prepared.layerMask, tag } = options
-  const mask = layerMask3D(layerMask)
+  const mask = wearLayers(parts, layerMask3D(layerMask))
   const entity = typeof source === 'number'
   const identity = entity ? source : figure + ':' + (owner ?? 'anonymous')
   const from = renderer.previous(source, copyPose, identity, entity ? 'live' : 'frame')

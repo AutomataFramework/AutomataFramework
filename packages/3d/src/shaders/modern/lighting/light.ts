@@ -42,7 +42,7 @@ export function modernLighting({ input, choice }: ShaderContext) {
   }
 }
 export type Lighting = ReturnType<typeof modernLighting>
-type FigureLight = { point: Triple; normal: Triple; base: Triple; sky: Scalar; ambient: Triple }
+type FigureLight = { rough?: Scalar; point: Triple; normal: Triple; base: Triple; sky: Scalar; ambient: Triple }
 type MaterialLight = Surface & {
   ambient: Triple
   mode: Scalar
@@ -164,7 +164,7 @@ function figureLight(data: Lighting, s: FigureLight, hemi: Triple) {
   const result = ambient
     .add(base.mul(hemi.add(sky)))
     .add(fill)
-    .add(rim)
+    .add(s.rough ? rim.mul(float(1.52).sub(s.rough)) : rim)
     .toVar()
   const cosine = dot(normal, lights.sunDirection)
   If(cosine.greaterThan(0), () => {
@@ -259,7 +259,11 @@ export const illuminateModern = (data: Lighting, s: MaterialLight | FigureLight)
       ambient: s.ambient.toVar(),
     }
     const material =
-      'mode' in s ? { ...s, ...common, rough: s.rough.toVar(), visibility: s.visibility.toVar() } : common
+      'mode' in s
+        ? { ...s, ...common, rough: s.rough.toVar(), visibility: s.visibility.toVar() }
+        : s.rough
+          ? { ...common, rough: s.rough }
+          : common
     const shade = () => {
       const lit = 'mode' in material ? environment(data, material, hemi) : figureLight(data, material, hemi)
       const weight = contact(lights, lights.contactStart(data.limit), s.point, s.normal)

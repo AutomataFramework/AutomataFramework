@@ -21,6 +21,10 @@ export type FigureMesh = FigurePoints & {
 /** Stores a figure surface as a cloud of oriented points. */
 export type FigureCloud = FigurePoints & {
   kind: 'cloud'
+  /** Atlas coordinates in file order, two per splat. */
+  atlasUV?: Float32Array
+  /** Garment layer hiding each point, or zero for an exposed point. */
+  covered?: Uint8Array
   positions: Float32Array
   rotations: Float32Array
   scales: Float32Array
@@ -96,6 +100,10 @@ export function checkPart(id: string, input: FigurePart, count: number) {
     if (part.indices?.some((index) => index >= points)) throw Error(`Figure "${id}" uses a missing vertex.`)
     part.colors ??= new Uint8Array(points * 4).fill(255)
   } else {
+    if (part.atlasUV) length(id, 'atlasUV', points * 2, part.atlasUV.length)
+    if (part.covered) length(id, 'covered', points, part.covered.length)
+    if (part.atlasUV?.some((value) => !Number.isFinite(value))) throw RangeError('Use finite atlas coordinates.')
+    if (part.covered?.some((layer) => layer > 30)) throw RangeError('Use a covering layer from 0 to 30.')
     length(id, 'rotations', points * 4, part.rotations.length)
     length(id, 'scales', points * 3, part.scales.length)
     length(id, 'opacity', points, part.opacity.length)

@@ -1,3 +1,4 @@
+import { layerOverlays } from '../../figure-surface/overlays.ts'
 import { restNormal } from '../../splat/splat.ts'
 import { movePoint } from '../../shared/deform/point.ts'
 import { parallelEye } from '../../shared/view-position.ts'
@@ -6,7 +7,7 @@ import { figureSlots, probeLobes, type ProbeAxis } from './slots.ts'
 import { clipTransform, figureModel, figureNormals, figureTint, figureOpacity } from '../../shared/slots.ts'
 import { instance } from '../../shared/instances.ts'
 import { panelOffset } from '../../shared/cloth.ts'
-import { Discard, Fn, attribute, dot, mat3, mix, screenCoordinate, varying, vec3, vec4 } from 'three/tsl'
+import { Discard, float, Fn, attribute, dot, mat3, mix, screenCoordinate, varying, vec3, vec4 } from 'three/tsl'
 import type { TextureNode, UniformArrayNode } from 'three/webgpu'
 import type { ShaderContext, ShaderInput, ShaderSource } from '@automataframework/core/render'
 import { bayerThreshold } from '@automataframework/core/render'
@@ -91,6 +92,7 @@ export function figureColour(
   unlit: boolean,
   finish?: ReturnType<typeof import('../../shared/sprite.ts').spriteFinish>,
   orthographic = false,
+  rough?: Scalar,
 ) {
   const { draw } = data
   const figure = figureSlots(draw)
@@ -100,7 +102,14 @@ export function figureColour(
   if (unlit) return vec4(vintageGrade(pigment, world, eye, air.fog, air.lowSun), figureOpacity(draw))
   const normal = unitDirection(axis).toVar()
   const light = illuminate(data, world, normal, figureAmbient(draw, normal), figure.sunWeight).add(figure.glow)
+  const reflected = rough
+    ? light
+        .mul(normal.dot(air.eye.sub(world).normalize()).abs().oneMinus().pow(3))
+        .mul(float(0.52).sub(rough))
+        .mul(0.25)
+    : undefined
   const lit = (finish ? light.mul(finish.pigment).add(finish.emission) : light.mul(pigment)).toVar()
+  if (reflected) lit.addAssign(reflected)
   const colour = bark ? figure.bark.greaterThan(0).select(barkGrain(lit, world), lit) : lit
   return vec4(vintageGrade(colour, world, eye, air.fog, air.lowSun), figureOpacity(draw))
 }
@@ -122,15 +131,17 @@ export const vintageMesh: ShaderSource = {
         const texel = (context.input('picture') as TextureNode).sample(uv).toVar()
         const late = context.choice.features.includes('LATE')
         if (!late) Discard(figureSlots(data.draw).cutout.greaterThan(0).and(texel.a.lessThan(0.5)))
+        const surface = layerOverlays(context, pigment.mul(texel.rgb))
         const colour = figureColour(
           data,
           world,
           axis,
-          pigment.mul(texel.rgb),
+          surface.base,
           true,
           context.choice.features.includes('UNLIT'),
           undefined,
           context.choice.features.includes('ORTHOGRAPHIC'),
+          surface.rough,
         )
         return late ? vec4(colour.rgb, colour.a.mul(texel.a)) : colour
       })(),

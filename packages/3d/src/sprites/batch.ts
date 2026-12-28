@@ -34,7 +34,7 @@ export function spriteInputs(cards: Cards, picture: (source: TextureSource, near
     finish: [material?.physical?.roughness ?? material?.roughness ?? 1, material?.metallic ?? 0],
     emission: channels(material?.emissive ?? '#000000').map((channel) => channel * emission),
     facing: cards.facing!,
-    normalMap: picture(normal ?? cards.atlas, nearest),
+    normalMap: cards.items[0]!.card?.image.target ?? picture(normal ?? cards.atlas, nearest),
     normalStrength: normal ? (material?.normalStrength ?? 1) : 0,
   }
 }
@@ -53,6 +53,7 @@ export function joinSprites(previous: Batch | undefined, next: Batch) {
     previous?.shading !== next.shading ||
     left.projection !== right.projection ||
     left.atlas !== right.atlas ||
+    (left.items[0]!.radial && left.layer !== right.layer) ||
     left.material !== right.material ||
     left.items[0]!.sprite.shader !== right.items[0]!.sprite.shader ||
     (left.items[0]!.sprite.params !== right.items[0]!.sprite.params &&

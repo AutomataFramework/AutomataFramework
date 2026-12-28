@@ -2,6 +2,7 @@ import type { Node } from 'three/webgpu'
 import type { Rows } from './records.ts'
 
 export const lampRows = 4
+export const radialLimit = 32
 
 // Uniform arrays and cluster storage use the same row reader.
 export function lampSlots(rows: Rows, index: Node<'int'>, first = 0) {

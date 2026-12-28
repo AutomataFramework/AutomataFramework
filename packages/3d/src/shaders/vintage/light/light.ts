@@ -13,6 +13,7 @@ import {
   length,
   mix,
   smoothstep,
+  step,
   textureLoad,
   textureSize,
   vec2,
@@ -41,22 +42,39 @@ export const vintageGrade = Fn(([input, world, eye, horizon, warm]: [Triple, Tri
   )
 })
 
-export const lampLight = Fn(([delta, radius, cone, normal, knee]: [Triple, Scalar, Row, Triple, Scalar]) => {
-  const ray = delta.div(length(delta).max(0.00001)).toVar()
-  const falloff = dot(delta, delta).div(radius.mul(radius)).oneMinus().toVar()
-  const axis = length(cone.xyz).toVar()
-  If(axis.greaterThan(0), () => {
-    falloff.mulAssign(smoothstep(cone.w, cone.w.add(0.00001).max(axis.sub(2)), dot(ray, cone.xyz).negate().div(axis)))
+const lampCurve = (hardCones: boolean) =>
+  Fn(([delta, radius, cone, normal, knee]: [Triple, Scalar, Row, Triple, Scalar]) => {
+    const ray = delta.div(length(delta).max(0.00001)).toVar()
+    const falloff = dot(delta, delta).div(radius.mul(radius)).oneMinus().toVar()
+    const axis = length(cone.xyz).toVar()
+    If(axis.greaterThan(0), () => {
+      const cosine = dot(ray, cone.xyz).negate().div(axis)
+      const graded = () => {
+        falloff.mulAssign(smoothstep(cone.w, cone.w.add(0.00001).max(axis.sub(2)), cosine))
+      }
+      if (hardCones) {
+        If(axis.sub(2).lessThanEqual(cone.w.add(0.000001)), () => {
+          falloff.mulAssign(step(cone.w, cosine))
+        }).Else(graded)
+      } else graded()
+    })
+    const strength = knee.sub(0.3).max(0).mul(2.1).mul(falloff).add(1)
+    return falloff
+      .mul(falloff)
+      .mul(ray.y.max(0).mul(0.28).add(0.72))
+      .mul(strength)
+      .mul(dot(normal, ray).max(0).mul(0.72).add(0.28))
   })
-  const strength = knee.sub(0.3).max(0).mul(2.1).mul(falloff).add(1)
-  return falloff
-    .mul(falloff)
-    .mul(ray.y.max(0).mul(0.28).add(0.72))
-    .mul(strength)
-    .mul(dot(normal, ray).max(0).mul(0.72).add(0.28))
-})
 
-export const pointLights = ({ draw, lights, record }: Lighting, world: Triple, normal: Triple, reflection?: Triple) =>
+export const lampLight = lampCurve(false)
+const stageLamp = lampCurve(true)
+
+export const pointLights = (
+  { draw, lights, record, radial }: Lighting,
+  world: Triple,
+  normal: Triple,
+  reflection?: Triple,
+) =>
   Fn(() => {
     const total = vec3(0).toVar()
     const knee = atmosphereSlots(draw).lightKnee
@@ -70,7 +88,10 @@ export const pointLights = ({ draw, lights, record }: Lighting, world: Triple, n
         distance = length(delta).toVar()
       const origin = reflection ? world : world.add(normal.mul(0.002))
       If(distance.lessThan(lamp.w), () => {
-        If(blocked(record, lights.hasEnvironment, origin, lamp.xyz).not(), () => {
+        const environment = radial
+          ? point.reserved.x.lessThan(0).select(float(0), lights.hasEnvironment)
+          : lights.hasEnvironment
+        If(blocked(record, environment, origin, lamp.xyz).not(), () => {
           const power = point.colourScale.toVar()
           const factor = reflection
             ? distance
@@ -83,8 +104,9 @@ export const pointLights = ({ draw, lights, record }: Lighting, world: Triple, n
                     .max(0)
                     .pow(80),
                 )
-            : lampLight(delta, lamp.w, point.cone, normal, knee)
-          total.addAssign(power.rgb.mul(power.w).mul(factor))
+            : (radial ? stageLamp : lampLight)(delta, lamp.w, point.cone, normal, knee)
+          const weight = radial ? factor.mul(radial(point.reserved, delta)) : factor
+          total.addAssign(power.rgb.mul(power.w).mul(weight))
         })
       })
     })

@@ -63,6 +63,7 @@ export function adapter3D(initial: Options) {
     splatLod: () => settings.splatLod,
     lampFrame: frame,
     prepareLights(place: PlaceLamp3D) {
+      frame.owned = options.pointLights?.length ?? 0
       if (options.pointLights) settings.pointLights = lamps = options.pointLights.map(place)
     },
     stageLights(lights: readonly import('../../materials/light.ts').Light[], cards: readonly LookLamp[]) {

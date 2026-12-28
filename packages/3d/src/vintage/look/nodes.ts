@@ -207,7 +207,8 @@ export function vintageNodes(
           values.set(projection)
           if (source === vintageSplat)
             values[figureOffset.pixelWidth] = values[figureOffset.pixelHeight] = 1.7 / resolution
-          setInputs(caster, { ...valuesForDraw, draw: values })
+          const depthInputs = Object.fromEntries(depth.inputs.map(({ name }) => [name, bindings[name]!]))
+          setInputs(caster, { ...depthInputs, draw: values })
         }
       }
       const pass = prepare(draws, camera, width, height, submit)

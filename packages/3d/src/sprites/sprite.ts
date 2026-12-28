@@ -4,6 +4,11 @@ import type { Sprite } from '../scene/sprite-entity.ts'
 export type SpriteCommand = {
   entity?: import('@automataframework/core').Entity
   card?: import('@automataframework/core').StageCard2D
+  radial?: {
+    strip: import('@automataframework/core').RenderType<'texture'>
+    settings: Float32Array
+    filter: readonly number[]
+  }
   stageEye?: Vector3D
   projection?: import('../geometry/matrix.ts').Matrix4
   picture: string

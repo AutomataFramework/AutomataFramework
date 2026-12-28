@@ -100,6 +100,10 @@ for (const base of automataBase.map(({ id }) => id)) {
     assert.equal(plain.pins.length, 3 * (16 + 2 * recipe.hair.locks))
     assert.equal(hair.pins.length, plain.pins.length + 3)
     const cloth = bindCloth(garment, hair)
+    const firstWisp = Math.min(...hair.layers[1]!.indices)
+    const solid = bindCloth(garment, { ...hair, positions: hair.positions.slice(0, firstWisp * 3) })
+    assert.deepEqual(cloth.particles, solid.particles)
+    assert.deepEqual(cloth.hair['_CLOTH_PARTICLES'].slice(0, firstWisp * 4), solid.hair['_CLOTH_PARTICLES'])
     assert.ok(cloth.particles.length <= 128)
     const meshOf = (node: (typeof cloth.particles)[number]) =>
       node.kind === 'spring' && node.region === 'hair' ? 'hair' : 'garment'

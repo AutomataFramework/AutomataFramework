@@ -36,6 +36,7 @@ export function authoredRegions(model: Model) {
 }
 
 type Triangle = {
+  lining: boolean
   hem: number | undefined
   sleeve: 'upper' | 'lower' | undefined
   coverage: visibility.Coverage
@@ -63,6 +64,8 @@ export function triangles(model: Model, skin: Skin | undefined, options: BakeOpt
   for (const { part } of parts) {
     const mesh = model.meshes[part]!
     const { positions, indices } = mesh
+    const lining =
+      !!hidden?.wear.size && (mesh.extras as { automataSlot?: string } | undefined)?.automataSlot === 'covered'
     const stretch = growth?.get(part)
     const tags = hidden && mesh.regions
     const panel = hidden?.panels.get(mesh)
@@ -96,7 +99,7 @@ export function triangles(model: Model, skin: Skin | undefined, options: BakeOpt
     }
     for (let start = 0; start < indices.length; start += 3, triangle++) {
       // Skin under clothes and spare garments stay out of the one baked surface.
-      if (covered.has(triangle)) continue
+      if (!lining && covered.has(triangle)) continue
       const corners = indices.slice(start, start + 3)
       const edge = (corner: number, axis: number) =>
         positions[3 * corners[corner]! + axis]! - positions[3 * corners[0]! + axis]!
@@ -128,7 +131,7 @@ export function triangles(model: Model, skin: Skin | undefined, options: BakeOpt
         3 /
         (border.length ? 0.6 ** 2 : 1)
       total += (length / 2) * factor
-      result.push({ triangle, part, corners, normal, border, coverage, hem, sleeve, factor, end: total })
+      result.push({ lining, triangle, part, corners, normal, border, coverage, hem, sleeve, factor, end: total })
     }
   }
   if (!total) throw new ModelError('has no triangles with area')
@@ -193,6 +196,7 @@ export function* samples(
         if (!authored) size *= Math.sqrt(1 + (1 - sum) / 2)
         for (let i = 0; i < 3; i++) shares[i] = shares[i]! / sum
       }
+      let covered = 0
       if (hidden && mesh.regions![triangle.corners[0]!] !== 5) {
         const region = mesh.regions![triangle.corners[0]!]!
         const [x, y, z] = triangle.normal
@@ -205,10 +209,14 @@ export function* samples(
         const dominant = shares.reduce((best, share, i) => (share > shares[best]! ? i : best), 0)
         const sampled = mesh.regions![triangle.corners[dominant]!]!
         const coverage = triangle.coverage === 'cuff' && sampled !== 0 ? 'contact' : triangle.coverage
-        if (hidden(centre, normal, region, coverage)) continue
+        const blocker = hidden.covering(centre, normal, region, coverage)
+        if (blocker) {
+          covered = hidden.wear.get(blocker) ?? 0
+          if (!covered) continue
+        } else if (triangle.lining) continue
       }
-      remaining--
-      yield { ...triangle, size, shares }
+      if (!covered) remaining--
+      yield { ...triangle, size, shares, covered }
     }
   }
 }

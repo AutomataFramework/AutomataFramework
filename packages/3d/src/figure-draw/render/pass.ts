@@ -33,7 +33,7 @@ type Frame = { draws: readonly Draw[]; look?: FigureLook; blend?: boolean; late?
 export function batchPass(owner: RenderOwner, scene = new Scene()) {
   const pool = meshPool(scene)
   const cache = batchCache(owner)
-  const shader = figureShaders(owner.programs)
+  const shader = figureShaders(owner.programs, owner, cache.lifetime)
   const buffers = splatBuffers((values, refresh) => cache.record('splats', values, refresh))
   function bind(batch: Draw, splat: boolean, colour: GpuTexture, { look, blend, late, sceneDepth }: Frame) {
     const { width, height } = colour.description
@@ -52,8 +52,7 @@ export function batchPass(owner: RenderOwner, scene = new Scene()) {
     if (raw) features.push('RAW')
     const transform = clipTransform(cards?.projection ?? uniforms, owner.renderer.coordinateSystem)
     if (geometry.program?.pass === 'scene') {
-      const open = !!uniforms[plainOffset.open]
-      const program = owner.programs.program(plainScene, { features: open ? ['OPEN'] : [] })
+      const program = owner.programs.program(plainScene, { features: uniforms[plainOffset.open] ? ['OPEN'] : [] })
       return {
         material: program.material,
         geometry: meshGeometry,
@@ -61,7 +60,7 @@ export function batchPass(owner: RenderOwner, scene = new Scene()) {
           transform,
           tint: uniforms.subarray(plainOffset.tint, plainOffset.opacity),
           opacity: uniforms[plainOffset.opacity]!,
-          ...(open && { eye: uniforms.subarray(plainOffset.eye, plainOffset.open) }),
+          ...(uniforms[plainOffset.open] && { eye: uniforms.subarray(plainOffset.eye, plainOffset.open) }),
         },
       }
     }
@@ -81,7 +80,10 @@ export function batchPass(owner: RenderOwner, scene = new Scene()) {
       if (!transform[3] && !transform[7] && !transform[11]) features.push('ORTHOGRAPHIC')
     }
     if (cards) Object.assign(inputs, spriteInputs(cards, cache.pigment))
-    if (!splat) inputs.picture = cache.pigment(batch.picture ?? geometry.texture, cards?.nearest ?? (raw && !late))
+    if (!splat)
+      inputs.picture =
+        cards?.items[0]!.card?.image.target ??
+        cache.pigment(batch.picture ?? geometry.texture, cards?.nearest ?? (raw && !late))
     if (joints || look) {
       if (!look) features.push('SKINNED')
       inputs.boneRows = poseUniforms(joints ?? identity, batch)
@@ -109,7 +111,7 @@ export function batchPass(owner: RenderOwner, scene = new Scene()) {
     Object.assign(inputs, indexed?.inputs)
     const stencil = batchStencil.get(batch)
     const program = owner.programs.program(
-      shader(source, batch, inputs, (rows) => cache.record('offsets', rows)),
+      shader(source, batch, inputs, (rows, refresh = true) => cache.record(refresh ? 'offsets' : 'cloth', rows)),
       { features },
       features.includes('SORTED')
         ? splatBlend

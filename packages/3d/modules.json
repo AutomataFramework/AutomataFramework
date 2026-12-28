@@ -33,6 +33,7 @@
   "look",
   "shaders/shared",
   "shaders/shared/deform",
+  "shaders/figure-surface",
   "shaders/surface",
   "shaders/splat",
   "shaders/screen",

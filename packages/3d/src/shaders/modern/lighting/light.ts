@@ -1,3 +1,4 @@
+import { radialLighting } from '../../shared/radial.ts'
 import { lightingMode } from './layout.ts'
 import { contactLimit, contactRows } from '../../shared/layout.ts'
 import { previousClipTransform } from '../frame/slots.ts'
@@ -28,10 +29,12 @@ import { frame, imageAt, onScreen } from '../frame/frame.ts'
 import { localShadow, shadowData, sunlight } from '../shadow/filter.ts'
 import { directLight, eyeDirection, scattering, studioDirection, studioShade, type Surface } from './brdf.ts'
 
-export function modernLighting({ input, choice }: ShaderContext) {
+export function modernLighting(context: ShaderContext) {
+  const { input, choice } = context
   const limit = Number(choice.parameters.lights)
   return {
     ...shadowData(input, choice.features.includes('ORTHOGRAPHIC')),
+    radial: radialLighting(context),
     film: frame(input),
     draw: rows(input, 'draw'),
     sky: imageAt(input, 'sky'),
@@ -42,7 +45,7 @@ export function modernLighting({ input, choice }: ShaderContext) {
   }
 }
 export type Lighting = ReturnType<typeof modernLighting>
-type FigureLight = { point: Triple; normal: Triple; base: Triple; sky: Scalar; ambient: Triple }
+type FigureLight = { rough?: Scalar; point: Triple; normal: Triple; base: Triple; sky: Scalar; ambient: Triple }
 type MaterialLight = Surface & {
   ambient: Triple
   mode: Scalar
@@ -164,7 +167,7 @@ function figureLight(data: Lighting, s: FigureLight, hemi: Triple) {
   const result = ambient
     .add(base.mul(hemi.add(sky)))
     .add(fill)
-    .add(rim)
+    .add(s.rough ? rim.mul(float(1.52).sub(s.rough)) : rim)
     .toVar()
   const cosine = dot(normal, lights.sunDirection)
   If(cosine.greaterThan(0), () => {
@@ -239,7 +242,7 @@ export function localLights(data: Lighting, s: MaterialLight | FigureLight) {
         colour.rgb
           .mul(colour.w)
           .mul(brdf)
-          .mul(gain)
+          .mul(data.radial ? gain.mul(data.radial(pointLight.reserved, ray)) : gain)
           .mul(localShadow(data, ray.negate(), normal, int(pointLight.shadowSlot))),
       )
     })
@@ -259,7 +262,11 @@ export const illuminateModern = (data: Lighting, s: MaterialLight | FigureLight)
       ambient: s.ambient.toVar(),
     }
     const material =
-      'mode' in s ? { ...s, ...common, rough: s.rough.toVar(), visibility: s.visibility.toVar() } : common
+      'mode' in s
+        ? { ...s, ...common, rough: s.rough.toVar(), visibility: s.visibility.toVar() }
+        : s.rough
+          ? { ...common, rough: s.rough }
+          : common
     const shade = () => {
       const lit = 'mode' in material ? environment(data, material, hemi) : figureLight(data, material, hemi)
       const weight = contact(lights, lights.contactStart(data.limit), s.point, s.normal)

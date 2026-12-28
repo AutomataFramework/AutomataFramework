@@ -1,6 +1,7 @@
 import { Matrix4, Vector3 } from 'three/webgpu'
 import type { Batch } from '../../geometry/batches.ts'
 import { depthOrder, splatOrder } from '../../figure-draw/splats/order/sort.ts'
+import { surfaceState } from '../../figure-draw/deform/overlays.ts'
 import { preparedLevels } from '../../figure-draw/splats/levels.ts'
 import { splatRoot } from '../../figure-draw/splats/rows.ts'
 import { transition, translucent } from '../../figure-draw/splats/split.ts'
@@ -61,11 +62,28 @@ function select(copy: Copy, pixels: number, lod: SplatLod3D | undefined, lessMot
   return copy.leaving === undefined ? 1 : copy.frame++ / 7
 }
 
+function exposed(batch: Batch, region: Region) {
+  return !region.covered || surfaceState.get(batch.geometry)?.wear.has(region.covered)
+}
+// These passes bypass solid/translucent splitting. They still need the original points by covering layer.
+function exposedSplats(batches: Batch[]) {
+  if (!batches.some((batch) => preparedLevels.get(batch.geometry)?.some((region) => region.covered))) return batches
+  return batches.flatMap((batch) => {
+    const regions = preparedLevels.get(batch.geometry)
+    if (!regions?.some((region) => region.covered)) return [batch]
+    return regions
+      .filter((region) => exposed(batch, region))
+      .map((region) => Object.assign({}, batch, { geometry: region.full! }))
+  })
+}
 export function splatView() {
   const copies = new WeakMap<Region, Map<number, Copy>>()
   let sort: ReturnType<typeof depthOrder> | undefined
   return (frame: FrameView3D, limit: number, lod?: SplatLod3D, lessMotion = false) => {
     const { draws } = frame
+    if (draws.raw) draws.raw = exposedSplats(draws.raw)
+    for (const group of draws.late ?? []) group.draws = exposedSplats(group.draws)
+    for (const group of draws.faded ?? []) group.draws = exposedSplats(group.draws)
     const batches = []
     const solid: Batch[] = []
     for (const batch of draws.solid.draws) {
@@ -77,6 +95,7 @@ export function splatView() {
       const view = viewOf(frame, batch)
       const owner = batch.uniforms[figureOffset.owner]!
       for (const region of regions) {
+        if (!exposed(batch, region)) continue
         let owners = copies.get(region)
         if (!owners) copies.set(region, (owners = new Map()))
         let copy = owners.get(owner)

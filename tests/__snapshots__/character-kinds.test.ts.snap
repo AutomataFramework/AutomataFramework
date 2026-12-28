@@ -1583,6 +1583,12 @@ exports[`outfit3D editor schema 1`] = `
             "maxItems": 48,
             "type": "array",
           },
+          "wears": {
+            "type": "boolean",
+            "x-automata": {
+              "label": "Keep the layer beneath for tears",
+            },
+          },
           "weave": {
             "enum": [
               "plain",

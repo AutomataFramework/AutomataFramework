@@ -18,6 +18,7 @@ import { tileShapes } from './geometry/tiles.ts'
 import { changeLight } from './action.ts'
 import { components2D } from './components.ts'
 import { polygon, type Shape, type Placement } from './geometry/polygon.ts'
+import type { StageLook } from './model/sources.ts'
 import { choose } from './quality.ts'
 export { lightQualityPresets2D } from './quality.ts'
 import { select, type Source } from './rank.ts'
@@ -114,9 +115,14 @@ function collect(frame: Frame, item: Placed, index: number, card?: import('../co
     frame.ground.push({ ...at, index, card, id: item.id, shadow: groundShadow2D as GroundShadow2D })
 }
 
-function finish(frame: Frame, view: View, note: (message: string) => void) {
+function finish(frame: Frame, view: View, note: (message: string) => void, look?: StageLook) {
+  if (look && frame.level.requested !== look.quality) {
+    const override = frame.level.lowered.includes(lookLevel)
+    frame.level = choose(look.quality, frame.options, frame.project!.maximum)
+    if (override) frame.level.lowered.push(lookLevel)
+  }
   const { quality, caps } = frame.level
-  const selection = select(frame.lights, frame.shapes, frame.ground, view, caps, note)
+  const selection = select(frame.lights, frame.shapes, frame.ground, view, caps, note, look)
   const { drawn, rows, segments, shadows, lowered } = selection
   const groups = Map.groupBy(shadows, (item) => item.plane + '/' + (item.shadow.order ?? 0))
   const slots = [...groups.values()].toSorted(
@@ -129,7 +135,7 @@ function finish(frame: Frame, view: View, note: (message: string) => void) {
   lowered.push(...frame.level.lowered)
   frame.report = {
     quality,
-    lights: drawn.length,
+    lights: look ? drawn.filter((light) => 'radius' in light).length : drawn.length,
     shadowLights: rows.length,
     segments,
     instances: rows.reduce((sum, row) => sum + row.pieces.length, 0),
@@ -144,8 +150,9 @@ function prepare(simulation: SimulationView, renderer: Renderer) {
   const { motion, hitFlash } = rendererHost(renderer)
   const seconds = secondsFromTicks(gameTick(simulation) + renderer.tickProgress)
   const sequence = simulation.shared(sceneLighting).flicker
-  const reduced = !hitFlash || motion === 2
-  renderer.shared(lighting).gain = ({ id, flicker }) => {
+  const frame = renderer.shared(lighting)
+  const reduced = !hitFlash || motion === 2 || (frame.look && motion > 0)
+  frame.gain = ({ id, flicker }) => {
     const gain = sequence[id]?.[reduced ? 'reduced' : 'normal'] ?? 1
     if (!flicker || reduced) return gain
     const phase = seconds * flicker.speed * 2 * Math.PI + (flicker.seed ?? 0)
@@ -175,12 +182,12 @@ export function lightModule2D(options: LightModuleOptions2D = {}): Module {
       frame.project = open(
         renderer,
         (item, index, card) => collect(frame, item, index, card),
-        (view, note) => finish(frame, view, note),
+        (view, note, look) => finish(frame, view, note, look),
         () => frame.level.caps.lightScale,
       )
       frame.options = options
       const requested = (frame.look ? renderer.quality : options.quality) ?? 'medium'
-      frame.level = choose(requested, options, frame.look ? Infinity : frame.project.maximum)
+      frame.level = choose(requested, options, frame.project.maximum)
       frame.report = { ...frame.report, quality: frame.level.quality, lowered: frame.level.lowered }
     },
   }
@@ -244,5 +251,5 @@ export function drawGroundShadow2D(
 ): void {
   const frame = renderer.shared(lighting)
   const at = locate(renderer, thing)
-  frame.ground.push({ ...at, ...frame.project!.hand(picture, at), id: String(frame.ground.length), shadow })
+  frame.ground.push({ ...at, ...frame.project!.hand(picture, at), hand: true, id: String(frame.ground.length), shadow })
 }

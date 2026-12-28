@@ -131,13 +131,15 @@ const shaderParts = new Set(
   files(join(source, 'shaders')).map((file) => relative(source, dirname(file)).split(sep).join('/')),
 )
 test('Modern and Vintage shaders depend only on their own layers and shared helpers', () => {
-  for (const look of [...looks, 'splat', 'screen', 'surface']) {
+  for (const look of [...looks, 'splat', 'screen', 'surface', 'figure-surface']) {
     const folder = join(source, 'shaders', look)
     for (const file of files(folder))
       for (const name of imports(file)) {
         if (!name.startsWith('.')) continue
         const target = relative(join(source, 'shaders'), resolve(dirname(file), name)).split(sep)[0]!
-        const allowed = looks.includes(look) ? [look, 'shared', 'splat', 'screen', 'surface'] : [look, 'shared']
+        const allowed = looks.includes(look)
+          ? [look, 'shared', 'splat', 'screen', 'surface', 'figure-surface']
+          : [look, 'shared']
         expect(allowed, file + ' imports ' + name).toContain(target)
       }
   }

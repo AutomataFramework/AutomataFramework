@@ -64,6 +64,8 @@ export function readSkinnedCloud(file: string, bytes: Uint8Array, rig: Rig): Res
     }
     clouds.push({
       kind: 'cloud',
+      ...(points.atlasUV && { atlasUV: points.atlasUV }),
+      ...(points.covered && { covered: points.covered }),
       positions: new Float32Array(positions),
       rotations: new Float32Array(rotations),
       scales: new Float32Array(scales),

@@ -1,3 +1,4 @@
+import { cardLayer } from './parts/cards.ts'
 import { bindMorphs } from './deform/morphs.ts'
 import { capacity, keepSlot, resized } from './parts/buffers.ts'
 import { maskPart, visibility } from './parts/mask.ts'
@@ -13,7 +14,8 @@ import { attributes3D } from '../surfaces/skin.ts'
 import { meshVertices3D, animatedMesh3D } from '../surfaces/mesh.ts'
 import { cloudVertices3D, animatedCloud3D } from '../surfaces/splat.ts'
 import { registry3D } from './api.ts'
-export type PreparedFigure = { parts: Geometry[]; order: number[]; layerMask: number; lifetime?: Lifetime }
+import { type PreparedFigure, surfaceState } from './deform/overlays.ts'
+import { cloudSurface } from './parts/surface.ts'
 export function liveFigures3D(own: SimulationHost, backend: BatchStore3D, draws: Map<string, PreparedFigure>) {
   const registry = registry3D(own)
   registry.prepare = (id, inputs, count) => {
@@ -35,7 +37,11 @@ export function liveFigures3D(own: SimulationHost, backend: BatchStore3D, draws:
       const part = inputs[index]!
       const geometry = parts[index]!
       if (part.kind === 'mesh') bindMorphs(geometry, part.morphs, part.indices)
+      if (part.kind === 'cloud') cloudSurface.set(geometry, part)
       geometry.layer = figureLayer3D(part.layer)
+      if (part.kind === 'mesh' && part.afterFinish)
+        cardLayer.set(geometry, { layer: geometry.layer, afterFinish: true })
+      else cardLayer.delete(geometry)
       if (part.regions) geometry.regions = regionBytes3D(part.regions, part.kind === 'mesh' ? part.indices : undefined)
       else delete geometry.regions
     }
@@ -121,6 +127,8 @@ export function liveFigures3D(own: SimulationHost, backend: BatchStore3D, draws:
       },
       upload(index) {
         const geometry = parts[index]!
+        const state = surfaceState.get(geometry)
+        if (state) delete state.project
         geometry.vertices = pack[index]!()
         keepSlot(geometry, geometry, 'base')
         if (geometry.program?.pass === 'splat') prepareSplats(geometry)

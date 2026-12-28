@@ -45,7 +45,8 @@ export function rearPoses(folder: string, id: string) {
   }
 }
 
-// Mark skin, inner garments and the front strap in magenta without changing geometry or depth.
+// Mark skin and inner garments magenta, the rear strap green and hair yellow.
+// Outer locks can hang over the coat where translucent mesh wisps reveal it.
 export function markLayers(path: string) {
   const bytes = readFileSync(path)
   const length = bytes.readUInt32LE(12)
@@ -75,8 +76,11 @@ export function markLayers(path: string) {
     const layer = bytes[region(i)]!
     if (layer === 20) continue
     const strap = layer === 21 && path.endsWith('watchman.splat.glb') && bytes.readFloatLE(position(i) + 8) < 0
-    for (let channel = 0; channel < 3; channel++)
-      bytes.writeFloatLE(((channel === 1) === strap ? 0.5 : -0.5) / 0.28209479, colour(i) + 4 * channel)
+    const hair = layer === 5
+    for (let channel = 0; channel < 3; channel++) {
+      const lit = hair ? channel !== 2 : (channel === 1) === strap
+      bytes.writeFloatLE((lit ? 0.5 : -0.5) / 0.28209479, colour(i) + 4 * channel)
+    }
   }
   return bytes
 }

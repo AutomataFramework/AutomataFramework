@@ -1,3 +1,7 @@
+import { attachment } from '../../geometry/attachment.ts'
+import type { Geometry } from '../../geometry/batches.ts'
+
+export const coveredSkin = attachment<Geometry, boolean>()
 export const allLayers = 0xffffffff
 
 export function figureLayer3D(layer: unknown = 0) {

@@ -27,6 +27,7 @@ export function garmentIndex(model: Model) {
   const panels = new Map<Mesh, { girth: Map<number, number>; narrow: boolean; rank: number }>()
   let outerRank = -Infinity
   const overlays = new Set<number>()
+  const wear = new Map<number, number>()
   const ranks = new Map<number, number>()
   let width = 0.03
   for (const mesh of model.meshes)
@@ -39,7 +40,8 @@ export function garmentIndex(model: Model) {
   const span = 0.06
   for (const mesh of model.meshes) {
     const { indices, positions, regions } = mesh
-    const extras = mesh.extras as { automataLayer?: number; automataLayerOrder?: number } | undefined
+    const extras = mesh.extras as
+      { automataWears?: boolean; automataLayer?: number; automataLayerOrder?: number } | undefined
     const slot = extras?.automataLayer ?? (regions?.[0] ?? 0) - 16
     if (slot < 0 || slot > 30 || !((layers >>> slot) & 1)) continue
     if ((regions?.[0] ?? 0) < 16) continue
@@ -55,6 +57,7 @@ export function garmentIndex(model: Model) {
       if (region < 16) continue
       ranks.set(region, rank)
       if (narrow) overlays.add(region)
+      if (extras?.automataWears) wear.set(region, slot)
       const origin = vertexPoint(positions, indices[i]!),
         b = vertexPoint(positions, indices[i + 1]!),
         c = vertexPoint(positions, indices[i + 2]!)
@@ -103,6 +106,7 @@ export function garmentIndex(model: Model) {
     const [left, right] = bounds(origin.x, direction.x),
       [bottom, top] = bounds(origin.y, direction.y),
       [back, front] = bounds(origin.z, direction.z)
+    let blocker: number | undefined
     for (let x = left; x <= right; x++)
       for (let y = bottom; y <= top; y++)
         for (let z = back; z <= front; z++) {
@@ -113,10 +117,14 @@ export function garmentIndex(model: Model) {
           for (const face of faces) {
             if (ranks.get(face.region)! <= rank) continue
             if (facing !== undefined && dot(face.normal, direction) <= facing) continue
-            if (hit(face, origin, direction, start, end)) return face.region
+            if (!hit(face, origin, direction, start, end)) continue
+            if (!wear.size) return face.region
+            // Two distinct coverings leave this point behind the immediate lining.
+            if (blocker && blocker !== face.region) return -1
+            blocker = face.region
           }
         }
-    return undefined
+    return blocker
   }
   const highest = [...ranks.values()].reduce((value, rank) => upper(value, rank), -Infinity)
   function overlay(origin: Point, normal: Point, region: number, margin: number) {
@@ -142,26 +150,27 @@ export function garmentIndex(model: Model) {
     }
     return nearest
   }
-  function hidden(origin: Point, normal: Point, region: number, mode: Coverage = 'rigid') {
-    const cover = covered(origin, normal, region, mode)
-    if (cover && region >= 16 && mode === 'enclosed' && overlays.has(cover))
-      return overlay(origin, normal, region, 0.01) < Infinity
-    if (cover) {
-      if (mode !== 'cuff') return true
+  function covering(origin: Point, normal: Point, region: number, mode: Coverage = 'rigid') {
+    const direct = covered(origin, normal, region, mode)
+    if (direct && region >= 16 && mode === 'enclosed' && overlays.has(direct))
+      return overlay(origin, normal, region, 0.01) < Infinity ? direct : false
+    if (direct) {
+      if (mode !== 'cuff') return direct
       // A bent joint can expose skin on either side of an opening.
       for (const dy of [-0.018, 0.018])
         if (!covered({ ...origin, y: origin.y + dy }, normal, region, mode)) return false
-      return true
+      return direct
     }
     if (mode !== 'enclosed') return false
-    if (region >= 16 && overlay(origin, normal, region, 0.01) < Infinity) return true
+    if (region >= 16 && overlay(origin, normal, region, 0.01) < Infinity) return -1
     // Beyond contact distance, require the same fabric around the whole point.
     const layer = covered(origin, normal, region, mode, true)
     if (!layer) return false
     for (const axis of ['x', 'y', 'z'] as const)
       for (const delta of [-0.014, 0.014])
         if (layer !== covered({ ...origin, [axis]: origin[axis] + delta }, normal, region, mode, true)) return false
-    return true
+    return layer
   }
-  return Object.assign(hidden, { panels, outerRank, body, overlay })
+  const hidden = (...args: Parameters<typeof covering>) => Boolean(covering(...args))
+  return Object.assign(hidden, { panels, outerRank, body, overlay, covering, wear })
 }

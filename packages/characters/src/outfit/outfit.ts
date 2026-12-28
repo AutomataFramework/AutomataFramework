@@ -1,6 +1,6 @@
 import { layerRoom } from '../garment-drape/layers.ts'
 import type { Garment3D } from '../recipe-outfit/outfit.ts'
-import { type BodyMesh, type surface } from '../garment-cut/garment-fit.ts'
+import { point3D, type BodyMesh, type surface } from '../garment-cut/garment-fit.ts'
 import { finishGarment3D } from './finish.ts'
 import { fitting3D, type Fitting3D } from '../garment-drape/fitting.ts'
 import { facets, syncStacked, tuckBoots } from '../outfit-sync/sync.ts'
@@ -113,9 +113,9 @@ const coveredLayer = 30
 export function outfitLayers3D(
   body: BodyMesh,
   garment: ReturnType<typeof buildOutfit>,
-  hair: ReturnType<typeof surface>,
+  hair: ReturnType<typeof import('../hair/hair-build.ts').fitHair3D>,
   outfit: Garment3D[],
-  coordinates: { body: number[]; garment: number[]; hair: number[] },
+  coordinates: { body: number[]; garment: number[]; hair: number[]; cards: number[] },
 ) {
   const cloth = bindCloth(garment, hair)
   // Skin under tailored cloth moves to its own layer, so no pose can push it through.
@@ -129,6 +129,7 @@ export function outfitLayers3D(
       : [],
   )
   const skin = {
+    material: 0,
     uv: coordinates.body,
     binding: {
       _CLOTH_PARTICLES: new Uint8Array(body.joints.length),
@@ -153,8 +154,10 @@ export function outfitLayers3D(
       extras: {
         automataLayer: layer,
         automataSlot: slot,
+        ...(worn && outfit[index]!.wears && { automataWears: true }),
         ...(order !== undefined && order !== layer && { automataLayerOrder: order }),
       },
+      material: 0,
       uv: coordinates.garment.slice(offset / 2, start / 2),
       binding: {
         _CLOTH_PARTICLES: cloth.garment['_CLOTH_PARTICLES'].subarray(offset, start),
@@ -163,6 +166,12 @@ export function outfitLayers3D(
     }
   })
   covered.push(...Array.from({ length: hidden.length / 3 }, (_, i) => triangles + i))
+  triangles += hidden.length / 3
+  // Splats sample the original hair surface. The painted eyes already include lashes.
+  for (const { indices, afterFinish } of hair.layers) {
+    if (afterFinish) for (let i = 0; i < indices.length / 3; i++) covered.push(triangles + i)
+    triangles += indices.length / 3
+  }
   return {
     mask: mask >>> 0,
     covered,
@@ -179,7 +188,14 @@ export function outfitLayers3D(
             },
           ]
         : []),
-      { mesh: hair, extras: { automataLayer: 31, automataSlot: 'hair' }, uv: coordinates.hair, binding: cloth.hair },
+      ...hair.layers.map(({ layer, indices, afterFinish }) => ({
+        afterFinish,
+        mesh: { ...hair, indices },
+        extras: { automataLayer: 31, automataSlot: 'hair', automataCardLayer: layer },
+        material: afterFinish ? (layer === 1 ? 1 : 2) : 0,
+        uv: afterFinish ? coordinates.cards : coordinates.hair,
+        binding: cloth.hair,
+      })),
     ],
   }
 }

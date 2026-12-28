@@ -6,11 +6,27 @@ import type { BodyMesh, surface } from '../garment-cut/garment-fit.ts'
 import { clamp } from '@automataframework/core'
 import type { Patch3D } from '../garment-detail/patch.ts'
 import { dyes3D, patchLight3D } from '../garment-detail/weave.ts'
-import { hairTone3D } from '../hair/texture.ts'
+import { cardAlpha3D, hairTone3D, lashTuft, scalpBand, solidTufts, tufts, wispTuft } from '../hair/texture.ts'
 import { margin, packPatches3D } from './pack.ts'
 
 const size = 2048
 const tile = 1024
+const cardSize = 64
+
+function cardTexture(tuft: number, base: number[], palette?: readonly string[]) {
+  const light = hairTone3D(tuft / tufts, 0)[1]
+  const rgb = base.map((value) => Math.round(value * light))
+  const pixels = new Uint8Array(cardSize * cardSize * 4)
+  for (let y = 0; y < cardSize; y++)
+    for (let x = 0; x < cardSize; x++) {
+      const at = 4 * (y * cardSize + x)
+      pixels.set(rgb, at)
+      pixels[at + 3] = Math.round(255 * cardAlpha3D(tuft, (x + 0.5) / cardSize, (y + 0.5) / cardSize))
+    }
+  const image = { width: cardSize, height: cardSize, pixels }
+  return writePng(palette ? convertPicture(image, palette, { dither: false }) : image, true)
+}
+
 function sourceSkin(body: BodyMesh) {
   const texture = body.material.texture
   if (!texture) throw new Error('The base needs a skin texture.')
@@ -127,7 +143,9 @@ export function buildAtlas(
   for (let y = 0; y < tile; y++) {
     pixels.set(skin.subarray(y * tile * 4, (y + 1) * tile * 4), y * size * 4)
     for (let x = 0; x < tile; x++) {
-      const tone = hairTone3D((x - 10) / (tile - 20), clamp((y - 10) / (tile - 20)))
+      const u = (x - 10) / (tile - 20),
+        v = clamp((y - 10) / (tile - 20))
+      const tone = hairTone3D(v > scalpBand ? u : (clamp(u, 0, 0.99999) * solidTufts) / tufts, v)
       const shine = tone[0],
         light = tone[1],
         bare = tone[2]
@@ -140,12 +158,20 @@ export function buildAtlas(
       pixels[at + 3] = 255
     }
   }
-  const remap = (mesh: Surface, x: number, y: number) =>
-    mesh.coordinates.map((value, i) => ((i % 2 ? y : x) + 10 + value * (tile - 20)) / size)
+  const hairUv: number[] = []
+  const cardUv: number[] = []
+  for (let i = 0; i < hair.coordinates.length; i += 2) {
+    const u = hair.coordinates[i]!,
+      v = hair.coordinates[i + 1]!
+    const place = u * tufts
+    const across = v > scalpBand ? u : clamp(place / solidTufts)
+    hairUv.push((10 + across * (tile - 20)) / size, (tile + 10 + v * (tile - 20)) / size)
+    cardUv.push(clamp(place - Math.floor(place)), clamp(v / scalpBand))
+  }
   const coordinates = {
     body: body.coordinates.map((value) => value / 2),
     garment: fabric,
-    hair: remap(hair, 0, tile),
+    hair: hairUv,
   }
   let offset = 0
   const coverage = uvCoverage(image, [
@@ -168,5 +194,9 @@ export function buildAtlas(
       coverage.fill(1, start, start + slot.width + 2 * margin)
     }
   const atlas = dilateGutter(image, coverage)
-  return { coordinates, png: writePng(palette ? convertPicture(atlas, palette, { dither: false }) : atlas) }
+  return {
+    coordinates,
+    png: writePng(palette ? convertPicture(atlas, palette, { dither: false }) : atlas),
+    cards: { uv: cardUv, wisp: cardTexture(wispTuft, base, palette), lash: cardTexture(lashTuft, base, palette) },
+  }
 }

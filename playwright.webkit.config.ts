@@ -8,10 +8,12 @@ export default defineConfig({
       name: 'webkit-motion',
       testMatch: [
         '**/3d/tests/journeys/moving-camera.spec.ts',
+        '**/3d/tests/fixtures/mixes/record.spec.ts',
         '**/3d/tests/journeys/figure-live.spec.ts',
         '**/examples-3d/seams/tests/seams.spec.ts',
         '**/examples-3d/figure/tests/locomotion.spec.ts',
         '**/examples-3d/figure/tests/figure.spec.ts',
+        '**/3d/tests/features/figure-draw/hair-cards.spec.ts',
         '**/3d/tests/features/sprites/*.spec.ts',
         '**/3d/tests/features/cameras/photo.spec.ts',
         '**/3d/tests/features/splat-surface/levels.spec.ts',

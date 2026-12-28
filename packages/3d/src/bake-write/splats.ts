@@ -59,7 +59,12 @@ const eyeRegion = 8
 const coefficient = 0.28209479177387814
 export type SplatData = ReturnType<typeof splats> & { covered?: Uint8Array }
 export function splats(model: Model, skin: Skin | undefined, options: BakeOptions) {
-  const { count } = options
+  const surface = triangles(model, skin, options)
+  const stream = samples(model, skin, options, surface)
+  // Retained points are additional to the visible sampling budget.
+  const retained = surface.hidden?.wear.size ? Array.from(stream) : undefined
+  const count = retained?.length ?? options.count
+  const covered = retained && new Uint8Array(count)
   const authored = authoredRegions(model)
   const positions = new Float32Array(count * 3),
     rotations = new Float32Array(count * 4),
@@ -84,7 +89,6 @@ export function splats(model: Model, skin: Skin | undefined, options: BakeOption
     if (texture.mimeType === 'image/jpeg') throw new ModelError('is a JPEG')
     images.set(texture.index, readPng(texture.bytes))
   }
-  const surface = triangles(model, skin, options)
   const edges = overlayEdges()
   if (options.interpolateBindings && surface.hidden)
     for (const { part, border } of surface.result) {
@@ -112,7 +116,8 @@ export function splats(model: Model, skin: Skin | undefined, options: BakeOption
       }
     }
   let index = 0
-  for (const point of samples(model, skin, options, surface)) {
+  for (const point of retained ?? stream) {
+    if (covered) covered[index] = point.covered
     const sampled = model.meshes[point.part]!
     const side = sampled.positions[3 * point.corners[0]!]! > 0
     const highlight = sampled.regions?.[point.corners[0]!] === eyeRegion ? eyes.get(side) : undefined
@@ -219,5 +224,6 @@ export function splats(model: Model, skin: Skin | undefined, options: BakeOption
     ...(cloth && { cloth }),
     ...(regions && { regions }),
     ...(atlasUV && { atlasUV }),
+    ...(covered && { covered }),
   }
 }

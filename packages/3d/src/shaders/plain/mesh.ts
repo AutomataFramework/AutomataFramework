@@ -1,3 +1,4 @@
+import { layerOverlays } from '../figure-surface/overlays.ts'
 import { movePoint } from '../shared/deform/point.ts'
 import { instance } from '../shared/instances.ts'
 import { rawInputs, displayColour } from './raw.ts'
@@ -60,14 +61,17 @@ export const plainMesh: ShaderSource = {
       if (choice.features.includes('FADED')) Discard(behindScene(input('sceneDepth') as TextureNode, clip))
       if (choice.features.includes('RAW') || choice.features.includes('UNLIT')) {
         const picture = (input('picture') as TextureNode).sample(uv)
-        const base = vec4((input('tint') as Node<'vec3'>).mul(factor).mul(picture.rgb), picture.a)
+        const base = vec4(
+          layerOverlays(context, (input('tint') as Node<'vec3'>).mul(factor).mul(picture.rgb)).base,
+          picture.a,
+        )
         if (choice.features.includes('RAW')) return displayColour(input, clip, base)
         Discard(picture.a.lessThan(0.5))
         return vec4(base.rgb, 1)
       }
       const lit = retroLight(normalize(direction), input('light') as Node<'vec4'>, input('surface') as Node<'vec2'>)
       const picture = (input('picture') as TextureNode).sample(uv).rgb
-      return vec4((input('tint') as Node<'vec3'>).mul(factor).mul(picture), lit)
+      return vec4(layerOverlays(context, (input('tint') as Node<'vec3'>).mul(factor).mul(picture)).base, lit)
     })()
     return { position, colour, ...(box && !choice.features.includes('RAW') && { outputs: box.outputs }) }
   },

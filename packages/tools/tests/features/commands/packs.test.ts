@@ -453,14 +453,17 @@ test('RST-37 author, record, bake and reject edited figures in a game', async ()
   const source = readFileSync(join(import.meta.dirname, '../../../../../docs/examples/appearance3D.json'), 'utf8')
   writeFileSync(recipe, source)
   expect(await cli(cwd, ['figure', 'author', 'keeper'])).toEqual({ code: 0, said: 'Authored keeper.' })
-  const checked = await cli(cwd, ['validate-template', base.id])
+  const [checked, validation] = await Promise.all([
+    cli(cwd, ['validate-template', base.id]),
+    mcp(cwd, 'validate_template', { id: base.id }),
+  ])
   expect(checked.code, checked.said).toBe(0)
   expect(JSON.parse(checked.said)).toMatchObject({
     ok: true,
     layerLeaks: expect.any(Array),
     measured: { triangles: 10232 },
   })
-  expect(await mcp(cwd, 'validate_template', { id: base.id })).toEqual({ error: false, said: checked.said })
+  expect(validation).toEqual({ error: false, said: checked.said })
   const file = join(folder, templatePath)
   writeFileSync(file, JSON.stringify({ ...template, boneMap: { hips: 'pelvis' } }))
   const failures = await Promise.all([cli(cwd, ['validate-template', base.id]), cli(cwd, ['check'])])
@@ -470,14 +473,19 @@ test('RST-37 author, record, bake and reject edited figures in a game', async ()
     expect(failed.said).toContain('Map each required part')
   }
   cpSync(join(sourceRoot, base.template), file)
-  const pose = await cli(cwd, ['figure', 'pose', 'keeper'])
+  const [pose, toolPose, record, toolRecord, check] = await Promise.all([
+    cli(cwd, ['figure', 'pose', 'keeper']),
+    mcp(cwd, 'figure_pose', { id: 'keeper' }),
+    cli(cwd, ['figure', 'record', 'keeper']),
+    mcp(cwd, 'figure_record', { id: 'keeper' }),
+    cli(cwd, ['check']),
+  ])
   expect(pose.code).toBe(0)
   expect(JSON.parse(pose.said).frames[2]).toMatchObject({ tick: 60, joints: { handRight: expect.any(Array) } })
-  expect(await mcp(cwd, 'figure_pose', { id: 'keeper' })).toEqual({ error: false, said: pose.said })
-  const record = await cli(cwd, ['figure', 'record', 'keeper'])
+  expect(toolPose).toEqual({ error: false, said: pose.said })
   expect(JSON.parse(record.said).base).toBe(automataBase[1].id)
-  expect(await mcp(cwd, 'figure_record', { id: 'keeper' })).toEqual({ error: false, said: record.said })
-  expect(await cli(cwd, ['check'])).toEqual({ code: 0, said: 'All good. The game is ready to play.' })
+  expect(toolRecord).toEqual({ error: false, said: record.said })
+  expect(check).toEqual({ code: 0, said: 'All good. The game is ready to play.' })
   const bake = await cli(cwd, ['bake', 'keeper-figure'])
   expect(bake.said).toContain('keeper.splat.glb')
   const figurePath = join(folder, 'built/keeper.json')

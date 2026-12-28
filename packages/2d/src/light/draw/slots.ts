@@ -24,7 +24,7 @@ function sheet(atlas: GpuTexture, area: ReturnType<typeof gameArea>, plane: numb
     cutout: 0,
     order,
     shader: undefined,
-    options: { shading: 'unlit' },
+    options: { shading: 'unlit', castsShadow: false },
   }
 }
 
@@ -35,6 +35,29 @@ function bounds(card: Card): number[][] {
   const cosine = Math.cos(card.rotation),
     sine = Math.sin(card.rotation)
   return [-x, x].flatMap((u) => [-y, y].map((v) => [card.x + u * cosine - v * sine, card.y + v * cosine + u * sine]))
+}
+
+function suppressCasters(pool: Card[], casters: Caster[]) {
+  const matched = new Set<Card>()
+  for (const item of casters) if (!item.hand && item.card) matched.add(item.card)
+  for (const { hand, index, card, plane } of casters) {
+    if (!hand || !card) continue
+    for (let i = index; i < pool.length; i++) {
+      const sprite = pool[i]!
+      if (
+        !matched.has(sprite) &&
+        (sprite.layer?.order ?? 0) === plane &&
+        sprite.picture === card.picture &&
+        Math.abs(sprite.x - card.x) < 1e-4 &&
+        Math.abs(sprite.y - card.y) < 1e-4
+      ) {
+        matched.add(sprite)
+        break
+      }
+    }
+  }
+  for (const [index, sprite] of pool.entries())
+    if (matched.has(sprite)) pool[index] = { ...sprite, options: { ...sprite.options, castsShadow: false } }
 }
 
 export function shadowSlots(stage: Stage, strip: GpuTexture, grid: () => Stage['grid']) {
@@ -49,6 +72,7 @@ export function shadowSlots(stage: Stage, strip: GpuTexture, grid: () => Stage['
   let count = 0,
     used = 0
   let original: Card[] | undefined
+  let originalCount = 0
   function target(width: number, height: number, depth: boolean) {
     const index = used++,
       old = targets[index]
@@ -123,18 +147,20 @@ export function shadowSlots(stage: Stage, strip: GpuTexture, grid: () => Stage['
   }
   function restore() {
     if (!original) return
-    stage.used -= scenes.length
+    stage.used = originalCount
     stage.pool = original
     original = undefined
   }
   return {
-    prepare(frame: Selection) {
+    prepare(frame: Selection, images?: WeakMap<GpuTexture, import('@automataframework/core').StageImage2D>) {
       const { width, height } = grid()
       count = used = 0
       const { slots } = frame
       scenes.length = slots.length
+      originalCount = stage.used
       original = stage.pool
       stage.pool = original.slice(0, stage.used)
+      if (images) suppressCasters(stage.pool, slots.flat())
       const inserts = slots.map((items, index) => {
         const scene = (scenes[index] ??= new Scene())
         scene.clear()
@@ -145,6 +171,11 @@ export function shadowSlots(stage: Stage, strip: GpuTexture, grid: () => Stage['
           first.plane,
           first.shadow.order ?? 0,
         )
+        if (images) {
+          const atlas = card.picture.atlas
+          images.set(atlas, { width, height, bytes: new Uint8Array(), target: atlas, groundShadow: true })
+          card.layer = first.card?.layer
+        }
         return { card, index: Math.min(...items.map((item) => item.index)) }
       })
       for (const entry of inserts.toSorted((a, b) => b.index - a.index)) stage.pool.splice(entry.index, 0, entry.card)

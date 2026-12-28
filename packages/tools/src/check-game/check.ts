@@ -47,7 +47,7 @@ export async function gameProblems(
       return [{ file: gameFile, line: 1, message, fix: 'Change what the game or its modules list.' }]
     }
     const standalone = plan.moduleNames.includes('2d') && !plan.moduleNames.includes('3d')
-    if (content && plan.moduleNames.includes('light2D')) await tileNotes(cwd, files, say)
+    if (content && plan.moduleNames.includes('light2D')) await tileNotes(cwd, files, say, !standalone)
     if (plan.moduleNames.includes('2d') && content) {
       for (const file of files) if (file.kind === 'scene2D') groupNotes(file, say, standalone)
     }

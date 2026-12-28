@@ -133,7 +133,7 @@ export const madeFrom = ({ uid: _uid, ...recipe }: Appearance) =>
     body: explicitContours('body', recipe.body),
     face: explicitContours('face', recipe.face),
     format: 2,
-    outfit: recipe.outfit.map(({ layer: _layer, ...item }) => item),
+    outfit: recipe.outfit.map(({ layer: _layer, wears, ...item }) => (wears ? { ...item, wears } : item)),
   }) as Omit<Recipe, 'uid'>
 
 /**

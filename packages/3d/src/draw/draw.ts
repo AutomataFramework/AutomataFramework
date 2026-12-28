@@ -12,7 +12,7 @@ import { type BatchStore3D, type Batch } from '../geometry/batches.ts'
 import type { DrawList, FigureBatch } from './list.ts'
 import { commands3D, sunlight } from './commands.ts'
 import { worldUniforms } from '../surfaces/world.ts'
-import { channels3D } from '../surfaces/surfaces.ts'
+import { channels3D } from '../geometry/colour.ts'
 import { meshSurface3D } from '../surfaces/mesh.ts'
 import { shapes } from './shapes.ts'
 export function drawing3D(renderer: Renderer, backend: BatchStore3D) {
@@ -62,7 +62,15 @@ export function drawing3D(renderer: Renderer, backend: BatchStore3D) {
           if (cards.material?.afterFinish) late.add(placement, undefined, batch)
           else if (batch.shading === 'raw') raw.push(batch)
           else if (cards.blend) fade([batch], 1, cards.items[0]!.owner)
-          else if (!joinSprites(draws.at(-1), batch)) draws.push(batch)
+          else {
+            if (cards.groundOrder) {
+              // Keep opaque depth, owner and shadow writes. Restore only colour after the coplanar slot.
+              const cover = { ...batch }
+              spriteBatch.set(cover, { ...cards, items: cards.items.slice(), blend: true, castsShadow: false })
+              fade([cover], 1, cards.items[0]!.owner)
+            }
+            if (!joinSprites(draws.at(-1), batch)) draws.push(batch)
+          }
           count('sprite3D')
           continue
         }

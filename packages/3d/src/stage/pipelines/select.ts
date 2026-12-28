@@ -101,6 +101,7 @@ export function selectLook3D(
   return {
     lowered,
     passes: () => fitted.passes,
+    quality: () => level,
     qualities: () =>
       (Object.keys(selected.start.passes) as QualityLevel[]).filter(
         (quality) => fit(selected.start.passes[quality]).lowered.length === 0,

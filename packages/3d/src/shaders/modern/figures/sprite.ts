@@ -1,3 +1,4 @@
+import { radialInputs } from '../../shared/radial.ts'
 import type { ShaderSource } from '@automataframework/core/render'
 import { vec4 } from 'three/tsl'
 import { spriteFinish, spriteVertex, spriteInputs } from '../../shared/sprite.ts'
@@ -7,9 +8,9 @@ import { figureResult } from './figure.ts'
 
 export const modernSprite: ShaderSource = {
   name: 'modern sprite',
-  features: ['ORTHOGRAPHIC', 'DEBAND', 'HDR', 'CONTACT', 'UNLIT', 'DEPTH_ONLY', 'LINEAR'],
+  features: ['ORTHOGRAPHIC', 'DEBAND', 'HDR', 'CONTACT', 'UNLIT', 'DEPTH_ONLY', 'LINEAR', 'RADIAL'],
   parameters: lightLimit,
-  inputs: [...forwardInputs, ...spriteInputs],
+  inputs: [...forwardInputs, ...spriteInputs, ...radialInputs],
   build(context) {
     const data = modernLighting(context)
     const { place, point, normal, texel, outputs } = spriteVertex(context)

@@ -55,7 +55,7 @@ export function choose(requested: QualityLevel, options: LightModuleOptions2D, m
     if (Math.max(caps.shadowMapWidth, caps.maximumShadowLights) > maximum) continue
     caps.maximumLights = Math.min(caps.maximumLights, capacity)
     const reason = requested + ' needs a shadow map larger than the device limit of ' + maximum + ' texels.'
-    return { quality, caps, lowered: quality === requested ? [] : [{ setting: 'quality', reason }] }
+    return { requested, quality, caps, lowered: quality === requested ? [] : [{ setting: 'quality', reason }] }
   }
   throw RangeError('No radial shadow map fits the device limit of ' + maximum + ' texels.')
 }

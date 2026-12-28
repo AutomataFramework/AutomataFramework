@@ -1,25 +1,20 @@
 import { deformFigure } from './deform/deformers.ts'
 import { splatRoot } from './splats/rows.ts'
 import { previewPose } from './preview.ts'
-import { type Shading, type Entity, type Renderer, type SimulationHost } from '@automataframework/core'
+import { type Shading, type Entity, type Renderer } from '@automataframework/core'
 import { matrixAt } from '../motion/motion.ts'
 import { pose as poseComponent } from '../rig/pose.ts'
+import { cardOwner } from './parts/cards.ts'
 import { layerMask3D } from './parts/layers.ts'
 import { own as sceneOwn } from '../geometry/lifetime.ts'
 import { boneRows } from '../geometry/rows.ts'
 import { commands3D, queueFigure3D } from '../draw/commands.ts'
-import type { PreparedFigure } from './prepare.ts'
 
-const key = Symbol('figure draws')
-export function draws(own: SimulationHost) {
-  const host = own as SimulationHost & { [key]?: Map<string, PreparedFigure> }
-  return (host[key] ??= new Map<string, PreparedFigure>())
-}
+import { draws, type Colour, wearLayers } from './deform/overlays.ts'
+export { draws, type Colour }
 
 /** Supplies a pose from an entity or explicit joint and root transforms. */
 export type FigurePose = Entity | { root?: readonly number[]; matrices: readonly number[] }
-/** Specifies a figure colour as text. */
-export type Colour = string
 /** Overrides material, shading and ownership for a figure. */
 export type FigureOptions = {
   /** Apply joint corrections. Defaults on with morph targets or registered deformers. */
@@ -28,6 +23,8 @@ export type FigureOptions = {
   morphs?: Readonly<Record<string, number>>
   bark?: boolean
   owner?: number
+  /** Scene sorting layer for late parts. */
+  sortingLayer?: string
   shading?: Shading
   material?: string
   instanceUniforms?: import('../geometry/batches.ts').InstanceUniforms
@@ -88,7 +85,7 @@ export function drawFigure(renderer: Renderer, figure: string, source: FigurePos
   if (!prepared) throw new Error(`List ${figure} as a figure3D file in automata.json.`)
   const { parts, order } = prepared
   const { owner, material, colour = '#ffffff', layerMask = prepared.layerMask, tag } = options
-  const mask = layerMask3D(layerMask)
+  const mask = wearLayers(parts, layerMask3D(layerMask))
   const entity = typeof source === 'number'
   const identity = entity ? source : figure + ':' + (owner ?? 'anonymous')
   const from = renderer.previous(source, copyPose, identity, entity ? 'live' : 'frame')
@@ -105,15 +102,19 @@ export function drawFigure(renderer: Renderer, figure: string, source: FigurePos
       Object.assign(root, rootOf(pose))
     })
   }
+  const layer = options.sortingLayer ? drawing.sortingLayers.indexOf(options.sortingLayer) : 0
+  if (layer < 0) throw Error('Unknown sorting layer "' + options.sortingLayer + '".')
+  const data = { figure, joints, layerMask: mask, tag, [cardOwner]: { root, owner, layer } }
   queueFigure3D(
     renderer,
-    { parts, root, data: { figure, joints, layerMask: mask, tag } },
+    { parts, root, data },
     {
       ...(material && { material }),
       ...(options.shading && { shading: options.shading }),
       ...(options.instanceUniforms && { instanceUniforms: options.instanceUniforms }),
       position3D: { x: 0, y: 0, z: 0 },
       color: colour,
+      sortingLayer: options.sortingLayer,
       bark: options.bark ?? false,
       ...(owner !== undefined && { owner }),
     },

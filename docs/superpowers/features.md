@@ -175,6 +175,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Keep the player and hazard visible at low quality | `packages/2d/tests/features/run/radial-budget.spec.ts` | "RL-7 keeps the player and hazard visible with crisp low shadows on" |
 | Check full-screen lighting and touch targets, then measure the [lighting budget](../../examples/budget/main.ts) in both rooms and modes | `packages/2d/tests/features/run/radial-budget.spec.ts` | "RL-7 measures 600 frames and fills the screen in" |
 | Project a sprite or group onto the floor in the [yard at dusk](../../examples/yard/main.ts) and move the lantern around it | `packages/2d/tests/features/run/ground-shadow.spec.ts` | "RL-4 fills the yard at dusk and turns the lantern through eight positions on" |
+| Compare the pillar edge with standalone lighting. Under Vintage and Modern, check that overlapping ground shadows darken the floor and leave the opaque actor unchanged. In [Lantern Bay](../../examples/lit2d/src/main.ts) use `?effect=radial`, add `&look=modern` to switch looks and press O to toggle the gull | `packages/3d/tests/features/sprites/radial.spec.ts` | "RL-5 a pillar and overlapping ground shadows under" |
 | Pick the floor through a ground shadow in a flat editor pane and leave empty space unselected | `packages/2d/tests/features/run/ground-shadow.spec.ts` | "RL-4 a flat editor pane picks through a ground shadow on" |
 | Fill the screen and swap hard and soft edges in the [flashlight corridor](../../examples/corridor/main.ts) | `packages/2d/tests/features/run/radial-beams.spec.ts` | "RL-3 compares the flashlight corridor at six review sizes on" |
 | Move a torch between rooms in the [tiled dungeon](../../examples/dungeon/main.ts) and see which tiles block it | `packages/2d/tests/features/run/radial-tiles.spec.ts` | "RL-6 lights one tiled dungeon room through the platform and above both ramps on" |
@@ -189,6 +190,9 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Add a light to a scene and change it by id | `packages/2d/tests/light.test.ts` | "a timed action changes the light by its own id and clears flicker" |
 | Fade overlapping sprites together and reflect a frozen copy in water | `packages/2d/tests/features/run/composition.spec.ts` | "A-25i groups fade once and water mirrors the copy before later draws on" |
 | Toggle the gull shadow in [Lantern Bay](../../examples/lit2d/src/effects.ts) with O (`?effect=shadow`, `?effect=water` or `?effect=group`) | `packages/3d/tests/features/sprites/harbour.spec.ts` | "A-25i the gull casts a sharp shadow without painting a bird" |
+| Check every pair of 3D look settings | `packages/3d/tests/features/look/mixes.test.ts` | "M4A.0q2 covers every pair of the nine look settings" |
+| Inspect the adjustments and trace for each still | `packages/3d/tests/fixtures/mixes/record.spec.ts` | "M4A.0q2 records the pairwise stills with their traces" |
+| Compare moving and settled views across a shadow boundary | `packages/3d/tests/fixtures/mixes/record.spec.ts` | "M4A.0q2 records a walk, turn and shadow crossing for each look and tier" |
 | Dither a two-colour ramp with exact palette search | `packages/3d/tests/features/sprites/stage.spec.ts` | "M4A.0l the 2D runner dithers an exact two-colour ramp on" |
 | Rebuild a 3D palette table after a live edit | `packages/3d/tests/features/sprites/stage.spec.ts` | "A-25c the stage takes light, haze, shadows and palette colours on" |
 | Move an invisible polygon across a lit wall | `packages/3d/tests/features/sprites/stage.spec.ts` | "A-25c the stage takes light, haze, shadows and palette colours on" |
@@ -496,6 +500,11 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Use regional footprints for baked splats while keeping live splats unchanged in Modern. | `packages/3d/tests/modern/splat-regions.test.ts` | "RST-105 only baked splats use the regional footprint in Modern" |
 | Open `/seams/` first for a live figure change. | `tests/scripts/preview-route.test.ts` | "maps Step 23 packages and the active previews" |
 | On `/seams/`, wrap Vintage to recolour Paper Wings by region. Morph the live figure, hide and show both layers with Trim, then swap spots for bands. | `packages/examples-3d/seams/tests/seams.spec.ts` | "RST-121 Morph changes the wings on ${backend} at ${width}x${height}" |
+| On `/seams/?surface=mesh` or `?surface=splat`, use Tint to add four inks, Morph to reverse them, Swap to paint a rectangle and Trim to expose the green lining. | `packages/examples-3d/seams/tests/seams.spec.ts` | paper overlays and lining on |
+| On `/seams/?surface=dust`, tap Tint to colour just the left half of a cloud with no atlas. | `packages/examples-3d/seams/tests/seams.spec.ts` | external dust without _ATLAS_UV tints only the selected region on |
+| On `/seams/?surface=mesh&lamp`, paint the paper under a warm point light. | `packages/examples-3d/seams/tests/seams.spec.ts` | a warm point light reaches the painted mesh in |
+| Keep surrounding texels intact when painting part of a figure overlay. | `packages/3d/tests/features/figure-draw/overlays.test.ts` | painting an interior patch uploads only that rectangle and preserves every surrounding channel |
+| Preserve the intact leak report and replay the garment bake on both runtimes. | `packages/characters/tests/wear.test.ts` | covered garment samples replay across Node and Bun with wears |
 | On `/seams/`, tint Sun and Moon and track the visible layers in Plain, Automata and Modern. | `packages/examples-3d/seams/tests/seams.spec.ts` | look + ' recolours Paper Wings and tracks layers on ' + backend |
 | Bundle a game with either look on its own. | `tests/looks/one-look.test.ts` | "RST-45 single-look games never bundle the other renderer" |
 | Replay Lantern Yard under each look and check every tick. | `tests/looks/look.test.ts` | "RST-46 Lantern Yard hashes every tick independently of the selected look" |
@@ -540,6 +549,8 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Compare 287 splats against the CPU raster in three box poses and check twelve independently posed cloth panels on both backends. | `packages/3d/tests/journeys/figure.spec.ts` | 'A-22a robot and twelve clothed figures on ' + backend |
 | Draw the same animated figure as triangles or splats on both backends | `packages/3d/tests/journeys/figure.spec.ts` | 'FIG-23 to FIG-27 software ' + backend |
 | Change looks on the next frame while keeping camera and game state | `packages/3d/tests/journeys/frame-pipeline.spec.ts` | 'RST-14 and RST-85 switch looks and read frame targets on ' + backend |
+| Check that each late mesh has a hair and lash card shader on both backends | `packages/3d/tests/features/look/lamp-contract.test.ts` | "M4A.1m adds a card variant for every late mesh and leaves earlier programs intact" |
+| [Turn two heads with solid locks, soft wisps and fitted lashes](../../packages/3d/README.md#blend-hair-over-an-outline) | `packages/3d/tests/features/figure-draw/hair-cards.spec.ts` | "orbits two layered heads and preserves the solid silhouette under wisps" |
 | Blend a soft hair card over silhouette ink and hide it behind a wall | `packages/3d/tests/features/render-graph/late-cards.spec.ts` | "blends a soft card over ink without outlining it or drawing through a wall" |
 | Keep the layers of each head in order as two owners exchange places | `packages/3d/tests/features/render-graph/late-cards.test.ts` | "two heads swap at each distance crossing and keep their own card order through a full turn" |
 | Outline the near side of a sphere and add creases and region seams | `packages/3d/tests/features/shaders/outline.spec.ts` | "draws one line on the sphere, three cube creases and a flat region seam under every look" |
@@ -953,6 +964,8 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Check skin coverage at rest, during actions and in deep folds. | `packages/characters/tests/cover.test.ts` | 'RST-142 ' + id + ' keeps skin under its cloth at rest, in four actions and at 120 degree folds' |
 | Check that collar points rest on the coat. | `packages/characters/tests/collar.test.ts` | 'RST-145 ' + id + ' collar points rest on the coat in every pose' |
 | Keep the strap outside the coat and collar in every pose. | `packages/characters/tests/collar.test.ts` | 'RST-145 ' + id + ' baldric stays outside the coat and collar in every pose' |
+| [Build hair and lashes in a stable order](../../packages/characters/README.md#hair) | `packages/characters/tests/hair.test.ts` | 'Node and Bun replay the same hair and four lid strips in the same order' |
+| Keep skin colour out of distant wisps and lashes | `packages/characters/tests/hair.test.ts` | "authored wisps and lashes stay dark and feathered down to the last mip" |
 | [Cover the scalp and layer sculpted hair](../../packages/characters/README.md#hair) | `packages/characters/tests/hair.test.ts` | 'RST-143 ' + id + ' hair leaves no bare scalp from any side' |
 | Dye skin while preserving eyes, lashes, brows, lips and highlights. | `packages/characters/tests/outfit.test.ts` | "a custom skin preserves facial paint and shading alongside the painted fabrics" |
 | [Author and bake two skinned characters](../../packages/characters/README.md#author-a-figure) with face detail and no chest skin under the shirt | `packages/characters/tests/author.test.ts` | 'RST-37 and RST-44 ' + id + ' compiles deterministically and follows ten poses' |

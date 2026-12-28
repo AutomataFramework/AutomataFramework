@@ -1,3 +1,4 @@
+import { cloudSurface } from '../figure-draw/parts/surface.ts'
 import { prepareSplats } from '../figure-draw/splats/levels.ts'
 import { attributes3D } from './skin.ts'
 import type { Skin } from '../models/skins.ts'
@@ -57,14 +58,14 @@ export function splatSurface3D(backend: BatchStore3D) {
     draw: place3D,
   }
   function prepareSkin(points: Splats, skin: Skin['primitives'][number]) {
-    return prepareSplats(
-      backend.createGeometry({
-        vertices: instances(points),
-        ...(points.regions && { regions: points.regions }),
-        program: backend.createProgram(animatedCloud3D),
-        skin: attributes3D(skin),
-      }),
-    )
+    const geometry = backend.createGeometry({
+      vertices: instances(points),
+      ...(points.regions && { regions: points.regions }),
+      program: backend.createProgram(animatedCloud3D),
+      skin: attributes3D(skin),
+    })
+    cloudSurface.set(geometry, points)
+    return prepareSplats(geometry)
   }
   return {
     ...surface,

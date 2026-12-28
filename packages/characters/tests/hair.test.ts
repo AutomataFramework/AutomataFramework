@@ -1,11 +1,18 @@
-import { shapeBody } from './files.ts'
+import { mip3D } from '../../3d/src/draw/mips.ts'
+import { readGlb } from '@automataframework/3d/scene'
+import { readRgba } from '@automataframework/3d/bake'
+import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { cardBytes } from './hair-replay.ts'
+import { files, shapeBody } from './files.ts'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { cross, dot, subtract3D, type Vector3D } from '@automataframework/core'
-import { appearance, buildHair } from '../src/author.ts'
+import { appearance, authorFigure, buildHair } from '../src/author.ts'
 import { hairline3D, scalp3D } from '../src/hair/scalp.ts'
 import { hairTone3D, scalpBand } from '../src/hair/texture.ts'
+import { lashes3D } from '../src/hair-cards/lashes.ts'
 import { intersections } from './intersections.ts'
 import { matrices, poses } from './poses.ts'
 
@@ -49,6 +56,39 @@ for (const id of ['keeper', 'watchman']) {
   const body = shapeBody(recipe.base, recipe.body)
   const hair = buildHair(body, recipe.hair)
   const scalp = scalp3D(body)
+  test(id + ' keeps every authored lock in the solid layer and the wisps in build order', () => {
+    const [solid, outer] = hair.layers
+    assert.deepEqual(
+      hair.layers.map((part) => [part.layer, part.afterFinish]),
+      [
+        [0, false],
+        [1, true],
+      ],
+    )
+    assert.deepEqual([...solid!.indices, ...outer!.indices], hair.indices)
+    assert.ok(Math.max(...solid!.indices) < Math.min(...outer!.indices))
+    const locks = 16 + 2 * recipe.hair.locks + (recipe.hair.pieces?.length ?? 0)
+    assert.equal(Math.min(...outer!.indices), hair.rigid.length + locks * 36)
+    assert.equal(hair.pins.length, locks * 3)
+    assert.equal(outer!.indices.length, 10 * 8 * 3)
+    assert.ok(outer!.indices.every((i) => hair.coordinates[2 * i]! >= 0.8 && hair.coordinates[2 * i]! < 0.9))
+  })
+  test(id + ' lash roots meet the painted eyelid margins', () => {
+    const reference = { ...body, positions: body.faceFrame.reference }
+    const centres: number[] = []
+    const { nose, eye } = body.landmarks
+    lashes3D(
+      reference,
+      (point, _normal, u, row) => {
+        if (row === 0 && u === 0.5) centres.push(1000 * point.y - nose - eye)
+      },
+      () => {},
+    )
+    const [upper, lower] = id === 'keeper' ? [17, -2.5] : [15, -6.5]
+    assert.equal(centres.length, 4)
+    for (const [i, height] of centres.entries())
+      assert.ok(Math.abs(height - (i % 2 ? lower : upper)) < 1, String(height))
+  })
   test('RST-143 ' + id + ' hair leaves no bare scalp from any side', () => {
     for (const degrees of [0, 45, 90, 135, 180, 225, 270, 315]) {
       const angle = (degrees * Math.PI) / 180
@@ -57,7 +97,7 @@ for (const id of ['keeper', 'watchman']) {
       const step = 0.002
       const above = ({ y }: Vector3D) => y > scalp.center.y - scalp.radius
       const skin = view(body, right, forward, step, above),
-        cover = view(hair, right, forward, step, above)
+        cover = view({ ...hair, indices: hair.layers[0]!.indices }, right, forward, step, above)
       const bare: string[] = []
       let scalpPixels = 0
       for (const [key, depth] of skin) {
@@ -112,4 +152,69 @@ test('RST-143 strands darken at the root, vary across a tuft and fade into the s
   assert.ok(Math.max(...row) - Math.min(...row) > 0.2)
   assert.equal(mean(1.01, 2), 0)
   assert.ok(mean(1 / scalpBand, 2) > 0.6)
+})
+
+const digest = () => createHash('sha256').update(cardBytes()).digest('hex')
+test('Node and Bun replay the same hair and four lid strips in the same order', () => {
+  const first = digest()
+  assert.equal(digest(), first)
+  const file = new URL('./hair-replay.ts', import.meta.url).href
+  const script = "import {cardBytes} from '" + file + "'; process.stdout.write(cardBytes())"
+  const bytes = execFileSync('node', ['--input-type=module', '-e', script])
+  assert.equal(createHash('sha256').update(bytes).digest('hex'), first)
+})
+
+test('authored wisps and lashes stay dark and feathered down to the last mip', { timeout: 30000 }, async () => {
+  const path = new URL('./fixtures/author/keeper.json', import.meta.url)
+  const recipe = appearance(JSON.parse(readFileSync(path, 'utf8')))
+  const figure = await authorFigure(recipe.base, recipe, files)
+  assert.ok(figure.ok)
+  const model = readGlb(recipe.id, figure.value.bytes)
+  assert.ok(model.ok)
+  const hair = model.value.meshes.slice(-6)
+  assert.deepEqual(
+    hair.map(({ material }) => material.texture!.index),
+    [0, 1, 2, 2, 2, 2],
+  )
+  const [solid, wisp, lash] = hair
+  const { TEXCOORD_0: atlas, ...geometry } = solid!.attributes
+  for (const part of hair.slice(1)) {
+    const { TEXCOORD_0: uv, ...shared } = part.attributes
+    assert.deepEqual(shared, geometry)
+    assert.notEqual(uv, atlas)
+    assert.equal(uv, wisp!.attributes.TEXCOORD_0)
+    assert.ok(part.coordinates.every((value) => value >= 0 && value <= 1))
+  }
+  for (const [part, shade] of [
+    [wisp!, 0.62],
+    [lash!, 0.35],
+  ] as const) {
+    const texture = part.material.texture!
+    assert.deepEqual([texture.wrapS, texture.wrapT], [33071, 33071])
+    const { width, height, pixels } = readRgba(texture.bytes)
+    assert.deepEqual([width, height, texture.bytes[25]], [64, 64, 6])
+    const rgb = [1, 3, 5].map((start) => Math.round(parseInt(recipe.hair.base.slice(start, start + 2), 16) * shade))
+    const alpha = pixels.filter((_, i) => i % 4 === 3)
+    const peak = Math.max(...alpha)
+    const at = (x: number, y: number) => alpha[y * width + x]!
+    assert.equal(at(0, 24), 0)
+    assert.equal(at(63, 24), 0)
+    assert.equal(at(32, 63), 0)
+    if (part === wisp) {
+      assert.equal(at(32, 0), 0)
+      assert.ok(at(32, 24) > 0)
+    } else assert.ok(at(32, 0) > 128)
+    assert.ok(peak > 0 && peak < 255)
+    assert.equal(Math.min(...alpha), 0)
+    assert.ok(new Set(alpha).size > 16)
+    let mip = { width, height, bytes: new Uint8Array(pixels) }
+    for (;;) {
+      for (let i = 0; i < mip.bytes.length; i += 4) {
+        assert.deepEqual([...mip.bytes.subarray(i, i + 3)], rgb)
+        assert.ok(mip.bytes[i + 3]! <= peak)
+      }
+      if (mip.width === 1) break
+      mip = mip3D(mip)
+    }
+  }
 })

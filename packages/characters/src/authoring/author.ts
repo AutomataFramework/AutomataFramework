@@ -129,8 +129,8 @@ export async function bakeFigure3D(
     const garment = fitOutfit3D(fitting, recipe.outfit)
     const hair = fitHair3D(body, recipe.hair, fitting.figure())
     const regions = bodyRegions3D(body, shaped.faceFrame.reference)
-    const { coordinates, png } = buildAtlas(body, garment, hair, recipe, palette, regions)
-    const layers = outfitLayers3D(body, garment, hair, recipe.outfit, coordinates)
+    const { coordinates, png, cards } = buildAtlas(body, garment, hair, recipe, palette, regions)
+    const layers = outfitLayers3D(body, garment, hair, recipe.outfit, { ...coordinates, cards: cards.uv })
     const { parts } = layers
     const digested = madeFrom(recipe)
     const record: AuthorRecord = {
@@ -144,7 +144,7 @@ export async function bakeFigure3D(
       vertices: [...new Set(parts.map(({ mesh }) => mesh.positions))].reduce((sum, { length }) => sum + length / 3, 0),
       triangles: parts.reduce((total, { mesh }) => total + mesh.indices.length / 3, 0),
     }
-    const output = figureFile(body, layers, { regions, png, record })
+    const output = figureFile(body, layers, { regions, png, cards, record })
     const value = { bytes: output, record, layerLeaks: findLayerLeaks(output, undefined, { width: 'auto' }) }
     lastFigure = { key: fingerprint, value: structuredClone(value) }
     return { ok: true, value }

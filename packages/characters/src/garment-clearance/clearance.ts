@@ -65,7 +65,14 @@ function crossing(vertices: Float64Array, indices: Uint32Array, slope: number) {
   for (let i = 1; i < starts.length; i++) starts[i]! += starts[i - 1]!
   const entries = new Uint32Array(starts.at(-1)!)
   scan(entries)
-  return (p: Vector3D, needBoth: boolean) => {
+  function spans(p: Vector3D) {
+    const col = cell(p.x + slope * p.z) - left,
+      row = cell(p.y) - bottom
+    if (col < 0 || col >= width || row < 0 || row >= height) return false
+    const bin = row * width + col
+    return p.z <= near[bin]! && p.z >= far[bin]!
+  }
+  function votes(p: Vector3D, needBoth: boolean) {
     const x = p.x + slope * p.z
     const col = Math.floor(x * 100) - left,
       row = Math.floor(p.y * 100) - bottom
@@ -101,6 +108,7 @@ function crossing(vertices: Float64Array, indices: Uint32Array, slope: number) {
     }
     return ahead + behind
   }
+  return Object.assign(votes, { spans })
 }
 
 type Poses = ReturnType<typeof checkPoses>
@@ -144,10 +152,16 @@ function obstacles(body: BodyMesh, checks: Poses) {
     }
     const box = (p: Vector3D) =>
       joint < 0 || (p.x >= left && p.x <= rightEdge && p.y >= bottom && p.y <= top && p.z >= back && p.z <= frontEdge)
-    const front = crossing(vertices, triangles, 0),
-      diagonal = crossing(vertices, triangles, 1.5),
-      right = crossing(vertices, triangles, -1.5)
+    // Distant hands and feet often never enter a panel's swept bounds.
+    let front: ReturnType<typeof crossing> | undefined,
+      diagonal: ReturnType<typeof crossing> | undefined,
+      right: ReturnType<typeof crossing> | undefined
     function inside(world: Vector3D) {
+      front ??= crossing(vertices, triangles, 0)
+      diagonal ??= crossing(vertices, triangles, 1.5)
+      right ??= crossing(vertices, triangles, -1.5)
+      // With no line spanning the query, each contributes at most one vote.
+      if (!front.spans(world) && !diagonal.spans(world) && !right.spans(world)) return false
       const first = front(world, false)
       const votes = first + diagonal(world, first === 0)
       return votes >= 2 && votes + right(world, votes === 2) > 3

@@ -188,9 +188,16 @@ export function drapePanels(body: BodyMesh, mesh: ReturnType<typeof stitchGarmen
   const particles = mesh.ease.map((gap, index) => {
     const position = points[index]!
     const project = contacts(position, gap + mesh.thickness / 2)
-    const bounds = segments.map((segment) => ({ start: segment.start, end: segment.end, radius: segment.radius + gap }))
+    const bounds = segments.map(({ start, end, radius }) => ({
+      start,
+      end,
+      radius: radius + gap,
+      low: Math.min(start.y, end.y) - radius - gap - 1e-6,
+      high: Math.max(start.y, end.y) + radius + gap + 1e-6,
+    }))
     function push() {
-      for (const capsule of bounds) collide3D(position, capsule)
+      for (const capsule of bounds)
+        if (position.y >= capsule.low && position.y <= capsule.high) collide3D(position, capsule)
     }
     push()
     project(true, false, (next) => valid(index, next))

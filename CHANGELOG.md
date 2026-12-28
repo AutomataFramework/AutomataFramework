@@ -2,9 +2,10 @@
 
 ## Unreleased
 
-### M4A.1f–h - Bake garments by layer and inspect exposed surfaces
+### M4A.1f–i - Bake garments by layer and inspect exposed surfaces
 
 - Authored figures now keep atlas coordinates on their splats. The baker samples visible layers and gives more points to cloth that stretches in a check pose.
+- Supply an empty outfit or any subset of garments. RGBA templates can leave skin transparent where the recipe should apply dye.
 - Use `buildOutfit().groups` for surfaces and bands in layer order. This replaces the two slot-specific vertex lists.
 - Pass a layer report and its picture size to `leakProblems` from `@automataframework/3d/bake` for repair instructions. The advisory threshold is `leakLimit` pixels at 256 by 512, scaled by area.
 

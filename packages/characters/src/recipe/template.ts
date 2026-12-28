@@ -2,7 +2,7 @@ import { automataTemplates } from '@automataframework/base-figures'
 import { z } from 'zod'
 import { contentValue, envelope, field, kind } from '@automataframework/core'
 import { humanJoints, type BoneMap, type HumanBone } from '@automataframework/3d/scene'
-import { id } from './outfit.ts'
+import { id } from '../recipe-outfit/outfit.ts'
 
 const distance = (label: string) => field(z.number(), { label, unit: 'millimetre' })
 const curve = (label: string) => field(z.number(), { label, unitless: 'Curvature per millimetre' })

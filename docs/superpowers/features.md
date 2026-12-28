@@ -874,6 +874,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Explain layer leaks and suggest a repair (advisory). | `packages/3d/tests/features/bake/layer-leaks.test.ts` | "same-colour holes and removed outer splats both produce repair instructions" |
 | Find a hole even when both layers are white. | `packages/3d/tests/features/bake/layer-leaks.test.ts` | "a hole in a white coat reveals a white body while an intact coat passes" |
 | Identify missing splats independently of mesh faults. | `packages/3d/tests/features/bake/layer-leaks.test.ts` | "removing coat splats exposes the inner layer only in the splat report" |
+| Bake a bare figure or a partial outfit without requiring a slot. | `packages/characters/tests/partial-outfit.test.ts` | "a listed empty outfit resolves to the same garment list as a bare recipe" |
 | Share an [outfit](../examples/outfit3D.json) and [hair](../examples/hair3D.json) between recipes | `tests/character-kinds.test.ts` | "listed clothes and hair bake exactly like the inline recipe" |
 | Mix clips by [speed](../examples/animation3D.json) | `tests/animation.test.ts` | "blend shares cover a line, a field and degenerate hulls" |
 | Compose a walk with a corrected blend and deliver clip events in late | `tests/animation.test.ts` | "a walk composes with blend corrections before tracks and final markers arrive in late" |

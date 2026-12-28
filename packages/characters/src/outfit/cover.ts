@@ -1,5 +1,5 @@
 import type { Fitting3D } from '../garment-drape/fitting.ts'
-import type { Garment3D } from '../recipe/outfit.ts'
+import type { Garment3D } from '../recipe-outfit/outfit.ts'
 import { scale3D, add3D, dot, length3D, normalize3D, subtract3D, type Vector3D } from '@automataframework/core'
 import { point3D, type BodyMesh } from '../garment-cut/garment-fit.ts'
 

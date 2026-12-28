@@ -1613,7 +1613,6 @@ exports[`outfit3D editor schema 1`] = `
         "type": "object",
       },
       "maxItems": 30,
-      "minItems": 1,
       "type": "array",
     },
     "id": {

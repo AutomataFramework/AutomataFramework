@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { relative, resolve } from 'node:path'
+import modules from '../modules.json' with { type: 'json' }
 import manifest from '../package.json' with { type: 'json' }
 
 const source = resolve(import.meta.dir, '../src')
@@ -39,4 +40,16 @@ test('only author reaches recipe checks, sculpting and commands at runtime', () 
       }
     }
   }
+})
+
+test('outfit records are independent of appearance and template validation', () => {
+  expect(modules).toContain('recipe-outfit')
+  expect(modules.indexOf('recipe-outfit')).toBeLessThan(modules.indexOf('recipe'))
+  const schema = readFileSync(resolve(source, 'recipe-outfit/outfit.ts'), 'utf8')
+  expect(
+    new Bun.Transpiler({ loader: 'ts' })
+      .scanImports(schema)
+      .map((item) => item.path)
+      .toSorted(),
+  ).toEqual(['@automataframework/core', 'zod'])
 })

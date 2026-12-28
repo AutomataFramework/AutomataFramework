@@ -1,6 +1,6 @@
 import type { surface } from '../garment-cut/garment-fit.ts'
 import type { Rig } from '@automataframework/3d/scene'
-import type { Panel3D } from '../recipe/outfit.ts'
+import type { Panel3D } from '../recipe-outfit/outfit.ts'
 import type { SecondaryNode } from './secondary.ts'
 import { envelopes3D } from './flexion.ts'
 

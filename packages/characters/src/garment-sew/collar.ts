@@ -2,7 +2,7 @@ import { scale3D, add3D, clamp, cross, dot, length3D, normalize3D, subtract3D } 
 import { mix3D, smooth } from '../cloth/tube.ts'
 import type { Mannequin3D } from '../garment-form/mannequin.ts'
 import { cast3D, facets3D } from './cast.ts'
-import type { Trim3D } from '../recipe/outfit.ts'
+import type { Trim3D } from '../recipe-outfit/outfit.ts'
 import {
   between3D,
   blend3D,

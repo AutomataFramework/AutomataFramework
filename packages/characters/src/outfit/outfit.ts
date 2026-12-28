@@ -1,4 +1,4 @@
-import type { Garment3D } from '../recipe/outfit.ts'
+import type { Garment3D } from '../recipe-outfit/outfit.ts'
 import { point3D, type BodyMesh, type surface } from '../garment-cut/garment-fit.ts'
 import { finishGarment3D } from './finish.ts'
 import { fitting3D, type Fitting3D } from '../garment-drape/fitting.ts'

@@ -1,20 +1,12 @@
 import type { GpuTexture } from '@automataframework/core/render'
 import { capacity, type clip } from './projection.ts'
-import type { Source } from './sources.ts'
+import type { LightQuality2D, Source } from './sources.ts'
 
 type Piece = NonNullable<ReturnType<typeof clip>>
 export type Lighting = {
   drawn: Source[]
   rows: { light: Extract<Source, { radius: number }>; pieces: Piece[] }[]
   lowered: { setting: string; reason: string }[]
-}
-export type Limits = {
-  softSamples: number
-  maximumPenumbra: number
-  maximumLights: number
-  maximumShadowLights: number
-  maximumSegments: number
-  shadowMapWidth: number
 }
 export function setCone(cones: Float32Array, offset: number, light: Lighting['rows'][number]['light']) {
   if (light.type === 'point') {
@@ -28,7 +20,7 @@ export function setCone(cones: Float32Array, offset: number, light: Lighting['ro
   cones.set([Math.cos(angle), Math.sin(angle), outer, inner > outer ? 1 / (inner - outer) : 0], offset)
 }
 
-export function uniforms(caps: Limits, strip: GpuTexture) {
+export function uniforms(caps: LightQuality2D, strip: GpuTexture) {
   const faceWidth = caps.shadowMapWidth / 4
   const cones = new Float32Array(capacity * 4)
   const filter = new Float32Array([Math.floor(caps.softSamples / 2), caps.maximumPenumbra])

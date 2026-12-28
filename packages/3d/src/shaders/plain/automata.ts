@@ -43,7 +43,7 @@ const nearest = (shade: Integers, palette: (index: Node<'int'>) => Integers) =>
   })()
 
 /**
- * The Automata look: five steps of light, 56 colours and an ink line where a nearer thing ends. `values` is the steps
+ * The Automata look shades with five light levels and the 56 swatches from the palette file. `values` is the steps
  * (5), the share and the length by which a depth has to jump (2), the colour of the ink (1) and the palette (56).
  */
 export const automataLook: ShaderSource = {

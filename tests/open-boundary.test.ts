@@ -67,16 +67,24 @@ function publicEntry(name: string) {
     return isBuiltin(name) || external.has(root)
   const subpath = '.' + name.slice(root.length)
   if (
+    /\\|%2f|%5c/i.test(subpath) ||
     subpath
+      .replace(/%2e/gi, '.')
       .split('/')
       .slice(1)
       .some((part) => !part || part === '..' || part === '.')
   )
     return false
   return (
-    packages
-      .get(root)
-      ?.some((entry) => entry === subpath || (entry.endsWith('/*') && subpath.startsWith(entry.slice(0, -1)))) ?? false
+    packages.get(root)?.some((entry) => {
+      const star = entry.indexOf('*')
+      if (star === -1) return entry === subpath
+      return (
+        subpath.length >= entry.length &&
+        subpath.startsWith(entry.slice(0, star)) &&
+        subpath.endsWith(entry.slice(star + 1))
+      )
+    }) ?? false
   )
 }
 
@@ -145,6 +153,15 @@ test('packages use public entries and only documented network adapters', () => {
   }
   expect(failures).toEqual([])
 }, 30000)
+
+test('palette exports require a JSON suffix and a path inside the package', () => {
+  const palettes = '@automataframework/core/presets/palettes/'
+  expect(publicEntry(palettes + 'automata56.json')).toBe(true)
+  expect(publicEntry(palettes + 'automata56.js')).toBe(false)
+  expect(publicEntry(palettes + '../private.json')).toBe(false)
+  expect(publicEntry(palettes + '..\\private.json')).toBe(false)
+  expect(publicEntry(palettes + '%2e%2e/private.json')).toBe(false)
+})
 
 test('planted private imports and network calls fail the open boundary', () => {
   const path = 'packages/core/src/new.ts'

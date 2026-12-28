@@ -19,8 +19,7 @@ import {
   vec4,
 } from 'three/tsl'
 import type { TextureNode } from 'three/webgpu'
-import type { ShaderContext, ShaderSource } from '@automataframework/core/render'
-import { bayerThreshold } from '../shared/bayer.ts'
+import { bayerThreshold, type ShaderContext, type ShaderSource } from '@automataframework/core/render'
 import type { Pair, Row, Triple } from '../shared/records.ts'
 import { parallelBack, worldPosition } from '../shared/view-position.ts'
 type Film = Parameters<typeof worldPosition>[0]

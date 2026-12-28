@@ -343,6 +343,22 @@ brighten. In a 3D scene use the same light and distances in metres directly.
 [Reproduce](../guides.md#reproduce-a-picture) state [`light-and-depth`](states.json) from [`lit2d`](../../examples/lit2d/src/main.ts)
 with `automata shot --tick 0 --size computer --file light-and-depth.png`.
 
+## Set a standalone 2D lighting budget
+
+Add `lightModule2D()` from `@automataframework/2d/light` beside `module2D({ shading: 'lit' })`.
+Call `setLightQuality2D(renderer, 'low')` before drawing. At low quality up to eight radial lights
+shine and four cast crisp shadows. Smooth mode computes the light at half resolution. Pixel art
+keeps the stage grid. A mounted look controls its own level.
+
+Read `lightReport2D(renderer).lowered` after the frame. Each entry names the affected object or light
+and the limit it hit. Tile blocks use a zero-based index such as `walls[1]`. A device that cannot fit
+the requested shadow map reports its texture limit under `quality`. Frame timing never changes the level.
+Run `automata check` to see how far a scene exceeds the low caps before culling.
+
+Open the [budget page](../../examples/budget/index.html) at `/budget/` in the preview. Choose Reference
+or Cap stress and run each in Pixel art and Smooth. Enter the device model before measuring. Keep the
+page visible and the orientation fixed for 600 frames. Compare fitted times only with other fitted times.
+
 # Looks and filters
 
 ![Two figures in the courtyard](pictures/looks-and-filters.png)
@@ -354,6 +370,18 @@ Register a filter in the module and turn it on by name in the scene’s filter l
 palette, import `paletteSnapFilter` from `@automataframework/core/render` and set its palette to
 the id of a loaded palette file. Toggle `on` while the camera stays still. Check text, character
 silhouettes and shadow detail before using the filter across a whole game.
+
+Copy `presets/palettes/automata56.json` or `resurrect64.json` from `@automataframework/core` into
+your game and list the file as a `palette` in `automata.json`. This entry mixes nearby colours
+in a fixed four-by-four pattern on both 2D and 3D stages.
+
+```json
+{ "id": "ink", "name": "paletteSnap", "on": true, "settings": { "palette": "automata56", "dither": 0.5 } }
+```
+
+Omit `dither` for solid colours. A 3D look can set `passes.medium.paletteTable` to `64` to
+use a 1 MiB lookup table at Medium. Colours near a boundary can switch to the next swatch.
+The default of `0` searches every swatch, as 2D always does.
 
 [Reproduce](../guides.md#reproduce-a-picture) state [`looks-and-filters`](states.json) from [`looks`](../../packages/examples-3d/looks/src/main.ts)
 with `automata shot --tick 0 --size computer --file looks-and-filters.png`.

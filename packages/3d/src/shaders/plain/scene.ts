@@ -1,7 +1,7 @@
 import { Discard, Fn, attribute, dot, normalize, screenCoordinate, varying, vec4 } from 'three/tsl'
 import type { Node } from 'three/webgpu'
 import type { ShaderSource } from '@automataframework/core/render'
-import { bayerThreshold } from '../shared/bayer.ts'
+import { bayerThreshold } from '@automataframework/core/render'
 import { studioLight } from '../shared/light.ts'
 
 /** A built scene in one colour for each material, under the studio light. */

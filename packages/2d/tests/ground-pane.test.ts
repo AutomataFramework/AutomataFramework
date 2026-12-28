@@ -3,7 +3,7 @@ import { createEngine, openRenderer, pickViews, type Renderer } from '@automataf
 import type { RenderOwner } from '@automataframework/core/render'
 import { flatView } from '../src/camera/projection.ts'
 import { editorModule2D, module2D } from '../src/index.ts'
-import { lightModule2D } from '../src/light/index.ts'
+import { lightModule2D, lightReport2D, setLightQuality2D } from '../src/light/index.ts'
 import { cardPicking } from '../src/picking/cards.ts'
 import { stage2D, started } from '../src/renderer/renderer.ts'
 import { drawPane, paneHits } from './lib/ground-pane.ts'
@@ -24,6 +24,7 @@ async function openStage(renderer: Renderer) {
     },
   }
   const owner = {
+    gpu: { limits: { maxTextureSize: 1024 } },
     renderer: { setSize() {} },
     programs: { add() {}, program: () => ({}) },
     texture: () => ({ destroy() {} }),
@@ -58,4 +59,46 @@ test('a flat editor pane picks the floor and empty space through a ground shadow
   live.beforePresent!(flatView(live.area))
   expect(live.pool[1]!.picture.atlas.name).toBe('ground shadow')
   expect(await paneHits(renderer)).toEqual({ floor: '17', empty: undefined })
+})
+
+test('a small device keeps its startup reduction until the game selects a level', async () => {
+  const { plan } = await createEngine()
+    .add({ ...module2D(), openRenderer: openStage }, lightModule2D({ quality: 'ultra' }))
+    .build()
+  using renderer = await openRenderer(plan, { parent: {} as HTMLElement })
+  const live = started(renderer)
+  function present() {
+    live.beforePresent!(flatView(live.area))
+    return lightReport2D(renderer)
+  }
+  const first = present()
+  expect(first).toMatchObject({
+    quality: 'high',
+    lowered: [{ setting: 'quality', reason: expect.stringContaining('1024') }],
+  })
+  first.quality = 'low'
+  expect(present().quality).toBe('high')
+  expect(present().lowered).toEqual(first.lowered)
+  setLightQuality2D(renderer, 'medium')
+  expect(lightReport2D(renderer).quality).toBe('high')
+  expect(present()).toMatchObject({ quality: 'medium', lowered: [] })
+})
+
+test('a look reports its level only when the game tries to override it', async () => {
+  const { plan } = await createEngine()
+    .add({ ...module2D(), openRenderer: openStage }, { name: '3d', build() {} }, lightModule2D())
+    .build()
+  using renderer = await openRenderer(plan, { parent: {} as HTMLElement, quality: 'high' })
+  const live = started(renderer)
+  function present() {
+    live.beforePresent!(flatView(live.area))
+    return lightReport2D(renderer)
+  }
+  expect(present()).toMatchObject({ quality: 'high', lowered: [] })
+  const ignored = { setting: 'quality', reason: 'The look sets the quality level.' }
+  setLightQuality2D(renderer, 'low')
+  expect(lightReport2D(renderer).lowered).toEqual([ignored])
+  setLightQuality2D(renderer, 'medium')
+  expect(present()).toMatchObject({ quality: 'high', lowered: [ignored] })
+  expect(present().lowered).toEqual([ignored])
 })

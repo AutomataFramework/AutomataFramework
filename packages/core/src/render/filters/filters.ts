@@ -25,6 +25,10 @@ export const gradeFilter: ScreenFilter & { readonly tone: typeof tone } = {
   settings: settings('grade', gradeSchema),
   shader: grade,
   tone,
+  features(value) {
+    const { sharpness, deband } = value as GradeSettings
+    return [...(sharpness ? ['SHARPEN'] : []), ...(deband ? ['DEBAND'] : [])]
+  },
   safe(value, access) {
     return access.lessMotion || access.lessFlashing ? { ...(value as GradeSettings), grain: 0 } : value
   },

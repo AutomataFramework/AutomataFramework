@@ -15,9 +15,12 @@ export function open(
   renderer: Renderer,
   collect: (item: Placed, index: number, card?: Card) => void,
   finish: (view: View, note: (message: string) => void) => Frame,
+  lightScale: () => number,
 ) {
   const live = started(renderer)
   const { cards, pixelArt } = live
+  const size = (pixels: number) => (pixelArt ? pixels : Math.max(1, Math.round(pixels * lightScale())))
+  const grid = () => ({ width: size(live.grid.width), height: size(live.grid.height) })
   const notes = new Set<string>()
   const note = (message: string) => {
     if (!renderer.development || notes.has(message)) return
@@ -57,7 +60,7 @@ export function open(
   const previous = live.beforePresent
   live.beforePresent = (game) => {
     const { quality, caps, selection } = finish(
-      { left: 0, top: 0, right: live.grid.width, bottom: live.grid.height },
+      { left: 0, top: 0, right: size(live.grid.width), bottom: size(live.grid.height) },
       note,
     )
     if (level !== quality) destroy()
@@ -65,7 +68,7 @@ export function open(
     view = previous?.(game) ?? game
     if (!live.composed && selection.drawn.length && (selection.slots.length || hasReceiver(live))) {
       level = quality
-      pass ??= lightPass(live, caps)
+      pass ??= lightPass(live, caps, grid, renderer)
       pass.prepare(selection)
       other = cards.step
       cards.step = step
@@ -74,6 +77,7 @@ export function open(
   }
   return {
     destroy,
+    maximum: cards.owner.gpu.limits.maxTextureSize,
     hand(id: string, at: { x: number; y: number; scale: number; rotation: number; zoom: number }) {
       const picture = live.textures.get(id)
       const index = live.used
@@ -104,7 +108,7 @@ export function open(
     place(plane?: string) {
       const layer = plane ? live.planes.layers.get(plane) : live.layer
       const area = gameArea(live, layer?.parallax)
-      return { area, plane: layer?.order ?? 0, zoom: live.grid.width / area.width, pixelArt }
+      return { area, plane: layer?.order ?? 0, zoom: size(live.grid.width) / area.width, pixelArt }
     },
   }
 }

@@ -6,7 +6,7 @@
 
 - Use `loudnessCues` for mono samples or run `automata sound mouth <id>` to replace a sound's mouth markers from its WAV file. The characters authoring entry exposes `loudnessMarkers` and the world builder exposes `readWav`.
 
-<!-- Public API: 262395229154024118d33f10542849278a6cda7862b67df049bf7293071971cd -->
+<!-- Public API: 2b6cbe3f146ba821420ad310763aec8cf9258c247924ba57e4cd9122761a0041 -->
 
 ### M4A.1o - Expressions and gaze
 
@@ -14,6 +14,21 @@
 - Draw the rotations returned by `paintedFace` for creases, mouth corners and iris discs. Existing angle controls and neutral faces still work.
 
 <!-- Public API: 8f57e03de041f21b89a18aaaa369fb663d73d7f123c20796a3fbd02d1e70c5d1 -->
+
+### RL-7 - 2D lighting quality and budgets
+
+- Use `setLightQuality2D` to choose a level and `lightReport2D` to inspect the last frame. Low quality keeps pixel art sharp and halves the lighting resolution in smooth mode. Dropped tile blocks now include their index.
+- Run `automata check` to find scenes over the low limits. Measure both rooms at medium quality on the preview’s `/budget/` page.
+
+<!-- Public API: fcf8b217762edec8e2073022988dc036cd82f74115317b8de5417e2486dbf0ca -->
+
+### M4A.0l - Palette tables and ordered dithering
+
+- Set `dither` from 0 to 1 on `paletteSnap` to blend nearby swatches in a fixed four-by-four pattern. Both 2D and 3D keep the exact search by default.
+- Set `paletteTable` to 64 on a 3D quality level to trade 1 MiB per active palette for a single texture lookup. A live change to the palette rebuilds its table.
+- Copy `automata56.json` or `resurrect64.json` from `@automataframework/core/presets/palettes/` and list it in the game manifest. Custom screen filters can select shader features through `features(settings, access)`.
+
+<!-- Public API: fcf8b217762edec8e2073022988dc036cd82f74115317b8de5417e2486dbf0ca -->
 
 ### M4A.0k - Camera distance and render lines
 

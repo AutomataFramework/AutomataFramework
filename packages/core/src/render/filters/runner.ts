@@ -1,5 +1,6 @@
 import { NodeMaterial, QuadMesh } from 'three/webgpu'
 import { texture } from 'three/tsl'
+import { filterAccess } from '../../requests/presentation.ts'
 import type { Json } from '../../lib/json.ts'
 import type { FrameView } from '../../view/stage.ts'
 import { inputLength, shaderInput } from '../programs/program.ts'
@@ -31,7 +32,8 @@ export function filterSteps(
 
 type Step = ReturnType<typeof filterSteps>[number]
 /**
- * Texture inputs are image and optional previous. Other inputs consume the uniform block in declaration order.
+ * Texture inputs are the current image, previous image or a bound table. Other inputs consume the uniform block in declaration order.
+ * @param access - Presentation settings when the step is built.
  * @param globals - Looks up a shared uniform by name.
  */
 export function filterStep(
@@ -39,22 +41,16 @@ export function filterStep(
   globals: RenderOwner['globalUniforms']['node'] = (name) => {
     throw Error('Unknown global uniform ' + name)
   },
+  access: FilterAccess = filterAccess(),
 ) {
   const { shader } = filter
   const parameters = Object.fromEntries(shader.parameters.map((p) => [p.name, p.default]))
-  const bindings = new Map(shader.inputs.map((input) => [input.name, shaderInput(input, parameters)]))
-  const features: string[] = []
-  if (filter.name === 'grade') {
-    const { sharpness, deband } = settings as import('../../colour/grade.ts').GradeSettings
-    if (sharpness) features.push('SHARPEN')
-    if (deband) features.push('DEBAND')
-  }
+  const features = filter.features?.(settings, access) ?? []
+  const inputs = shader.inputs.filter(({ feature }) => !feature || features.includes(feature))
+  const bindings = new Map(inputs.map((input) => [input.name, shaderInput(input, parameters)]))
   const { colour } = shader.build({
     globals,
-    choice: {
-      features,
-      parameters,
-    },
+    choice: { features, parameters },
     input(name): ShaderNode {
       const binding = bindings.get(name)
       if (!binding) throw Error('Undeclared filter input ' + name)
@@ -62,22 +58,25 @@ export function filterStep(
     },
   })
   return {
+    features,
+    bindTable: bindings.get('table')?.set,
     colour,
     history: bindings.has('previous'),
-    update(image: GpuTexture, previous: GpuTexture | undefined, frame: FrameView, access: FilterAccess) {
+    update(image: GpuTexture, previous: GpuTexture | undefined, frame: FrameView, current: FilterAccess) {
       const { width, height } = image.description
-      const values = filter.uniforms(filter.safe?.(settings, access) ?? settings, frame)
+      const values = filter.uniforms(filter.safe?.(settings, current) ?? settings, frame)
       let offset = 0
-      for (const input of shader.inputs) {
+      for (const input of inputs) {
         const { name, type } = input
-        const binding = bindings.get(name)!
-        if (type === 'texture') binding.set(name === 'previous' ? (previous ?? image) : image)
-        else if (name === 'imageSize') binding.set([width, height])
+        if (name === 'table') continue
+        const { set } = bindings.get(name)!
+        if (type === 'texture') set(name === 'previous' ? (previous ?? image) : image)
+        else if (name === 'imageSize') set([width, height])
         else {
           const count =
             (inputLength(input.length, parameters) ?? 1) *
             (type === 'f32' ? 1 : type === 'mat4' ? 16 : Number(type.at(-1)))
-          binding.set(values.subarray(offset, offset + count))
+          set(values.subarray(offset, offset + count))
           offset += count
         }
       }
@@ -85,7 +84,7 @@ export function filterStep(
   }
 }
 
-function filterQuad(colour: ShaderNode) {
+function filterQuad(colour: ShaderNode | null = null) {
   const material = new NodeMaterial()
   material.fragmentNode = colour
   return new QuadMesh(material) as QuadMesh & { material: NodeMaterial }
@@ -100,8 +99,8 @@ function filterQuad(colour: ShaderNode) {
 export function filterRunner(owner: RenderOwner, filters: readonly ScreenFilter[], entries: readonly FilterEntry[]) {
   const { renderer } = owner
   const steps = filterSteps(filters, entries).map((step) => {
-    const { colour, history, update } = filterStep(step, owner.globalUniforms.node)
-    const quad = filterQuad(colour)
+    let built: ReturnType<typeof filterStep> | undefined
+    const quad = filterQuad()
     let prior: GpuTexture | undefined, spare: GpuTexture | undefined
     function reset() {
       prior?.destroy()
@@ -110,6 +109,11 @@ export function filterRunner(owner: RenderOwner, filters: readonly ScreenFilter[
     }
     return {
       run(image: GpuTexture, frame: FrameView, access: FilterAccess) {
+        if (!built) {
+          built = filterStep(step, owner.globalUniforms.node, access)
+          quad.material.fragmentNode = built.colour
+        }
+        const { history, update } = built
         const { width, height } = step.filter.space === 'scene' ? image.description : frame
         const held = (prior ?? spare)?.description
         if (held && (held.width !== width || held.height !== height)) reset()

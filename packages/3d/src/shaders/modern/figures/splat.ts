@@ -1,7 +1,7 @@
 import { figureTint } from '../../shared/slots.ts'
 import { Fn, attribute, varying } from 'three/tsl'
 import type { ShaderSource } from '@automataframework/core/render'
-import { indexedSplat, rowInputs } from '../../shared/splat-rows.ts'
+import { indexedSplat, levelMask, rowInputs } from '../../shared/splat-rows.ts'
 import { splatColour } from '../../splat/footprint.ts'
 import { splatVertex } from '../../splat/splat.ts'
 import { shadowResult, lightLimit } from '../forward/surface.ts'
@@ -14,6 +14,7 @@ export const modernSplat: ShaderSource = {
   inputs: [...figureBindings, ...rowInputs],
   build(context) {
     const point = indexedSplat(context)
+    const mask = levelMask(context, point)
     const depthOnly = context.choice.features.includes('DEPTH_ONLY')
     const vertex = pose(context, true, point)
     const { position: centre, transform, data, normals } = vertex
@@ -27,7 +28,7 @@ export const modernSplat: ShaderSource = {
       point,
     )
     const tint = varying(point?.tint ?? attribute<'vec4'>('tint', 'vec4'))
-    const finish = () => splatColour(local, tint.a, filter, point?.sorted)
+    const finish = () => splatColour(local, tint.a, filter, mask, point?.sorted)
     if (depthOnly) {
       const shadow = shadowResult(position)
       return {

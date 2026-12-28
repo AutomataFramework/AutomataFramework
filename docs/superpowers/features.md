@@ -430,6 +430,8 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Register sector plans with `@automataframework/world-builder/kinds` in the browser. | `tests/package-boundaries.test.ts` | "the public sectors kinds entry has no transitive Node imports" |
 | Keep shared settings and grade data independent of both adapters. | `packages/3d/tests/architecture.test.ts` | "RST-45 shared settings and grade data have no shader or renderer dependencies" |
 | Wrap a built-in look with a game-side `FramePipeline3D`. | `packages/3d/tests/features/frame-pipeline/stage.test.ts` | "a game can wrap Plain without changing what the built-in look draws" |
+| Compare filtered splat vertices and skin weights across engines. | `packages/3d/tests/features/splat-surface/levels.test.ts` | "Node and Bun produce identical vertex, joint and region bytes for both filtered levels" |
+| [Pull back from a figure](../../packages/examples-3d/figure/README.md) through both detail changes while tracking coverage and GPU bytes. | `packages/3d/tests/features/splat-surface/levels.spec.ts` | "filtered splat levels through a four-second pullback on ${backend}" |
 | Cap opaque splats and cull hidden centres. | `packages/3d/tests/features/splat-surface/reference.test.ts` | "opaque splats respect the 0.45 NDC cap and cull hidden centres" |
 | Fade splats over their depth radius. | `packages/3d/tests/features/splat-surface/reference.test.ts` | "the near walk fades across one depth radius without exceeding the cap" |
 | Filter skinned splat radii and opacity. | `packages/3d/tests/features/splat-surface/reference.test.ts` | "skinned reference splats use filtered coverage within the 0.45 NDC cap" |

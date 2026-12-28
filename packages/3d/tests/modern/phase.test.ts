@@ -160,7 +160,7 @@ test('corridor UVs stop at texel centres and shared slate only receives the assi
   expect(Math.max(...hall.lightmapUV)).toBe(1 - 0.5 / atlas.width)
   const settings = {
     bakedMeshes: new Map([[hall, atlas]]),
-    splatLod: { nearPixels: 120, farPixels: 28, farStride: 5, nearScale: 1.16 },
+    splatLod: { nearPixels: 120, farPixels: 28 },
   }
   expect(modernMaterial(hall, settings).baked).toBe(atlas)
   expect(modernMaterial(terrace, settings).baked).toBeUndefined()
@@ -185,7 +185,7 @@ test('RST-87 small props sample the pivot and long props follow the light across
   const meshes = [1, 4].map((size) => calibrationBox(centre, size, 'stone', 1))
   expect(Math.min(...meshes[0]!.uv)).toBe(0)
   expect(Math.max(...meshes[0]!.uv)).toBe(1)
-  const settings = { lightField, splatLod: { nearPixels: 120, farPixels: 28, farStride: 5, nearScale: 1.16 } }
+  const settings = { lightField, splatLod: { nearPixels: 120, farPixels: 28 } }
   const commands = sceneCommands3D(meshes, settings, neutral3D, true)
   expect(commands.map(({ data }) => data[39])).toEqual([1, 1])
   const reds = commands.map(({ vertices }) => vertices.filter((_, index) => index % 17 === 13))

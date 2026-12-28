@@ -43,6 +43,7 @@ export type ViewControls = {
   bytes(): number
 }
 export type LookState = {
+  splatLod?(): import('../figure-draw/render/shared.ts').SplatLod3D
   sources?: readonly ShaderSource[]
   nodes: LookDefinition['nodes']
   configure?(frame: FrameLook3D): void

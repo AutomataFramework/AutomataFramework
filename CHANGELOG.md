@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### M4A.0j - Filtered splat levels
+
+- Figures and clouds prepare two smaller levels for each region when they load. The renderer blends between levels over eight frames, or changes immediately with reduced motion. Existing splat files work without rebaking.
+- Set `nearPixels` and `farPixels` under `splatLod` in Vintage and Modern. Remove `farStride` and `nearScale` from existing settings.
+
+<!-- Public API: 3969a5a8bf0950731468da2de946c69e6cb3faa5280f1f49d2c737d68be66c9f -->
+
 ### M4A.1x - Walk and run with the base figures
 
 - Choose seven 60 Hz Neutral gaits for either base figure from `@automataframework/base-figures/clips/*`. The [100STYLE credit](packages/base-figures/clips/NOTICE.md) travels with each fitted clip.

@@ -104,7 +104,9 @@ async function start() {
           const angle = -yaw + (view === 1 ? 0.55 : 0)
           const { top, bottom, left, right } = stage.view().uncovered
           const room = core.clamp(bottom - top, 1, right - left)
-          const distance = (view === 2 ? 1.21 : duo.distance) * (inspecting ? 1 : Math.max(1, 246 / room))
+          const pullback = query.has('pullback') && !inspecting && !core.motionLevel(renderer)
+          const zoom = pullback ? 12 ** core.clamp(core.secondsFromTicks(state.tick) / 4) : 1
+          const distance = zoom * (view === 2 ? 1.21 : duo.distance) * (inspecting ? 1 : Math.max(1, 246 / room))
           const y =
             (view === 2 ? 1.29 - subject * 0.05 : duo.height) +
             (inspecting ? 0 : ((top + bottom - 288) * distance) / 618)
@@ -114,7 +116,12 @@ async function start() {
           const focus = view === 2 ? duo.sides[0] : 0,
             eye = Math.max(0.3, y + distance * (duo.slope - pitch))
           const position3D = at(focus + Math.sin(angle) * distance, eye, z + Math.cos(angle) * distance)
-          studio.camera(renderer, { position3D, target3D: at(focus, y, z), near: 0.2, far: 12 })
+          studio.camera(renderer, {
+            position3D,
+            target3D: at(focus, y, z),
+            near: 0.2,
+            far: pullback ? distance + 12 : 12,
+          })
           studio.drawBox(renderer, {
             position3D: { ...stagePlace3D(simulation, 'platform'), z },
             scale3D: at(3, 0.18, travelling ? 18 : 1.65),

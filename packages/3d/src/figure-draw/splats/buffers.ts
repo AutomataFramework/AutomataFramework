@@ -20,16 +20,16 @@ export function splatBuffers(record: (values: Float32Array) => GpuTexture, physi
     const { order } = indexed
     features.push('ROWS')
     if (order) features.push('SORTED')
-    const key = order ?? vertices
+    const key = order ?? indexed.span ?? vertices
     let geometry = meshes.get(key)
     if (!geometry) {
       geometry = programGeometry(skin ? 'skinnedSplat' : 'splat') as InstancedBufferGeometry
       for (const name of Object.keys(geometry.attributes)) if (name !== 'position') geometry.deleteAttribute(name)
       if (order) geometry.setAttribute('order', order)
-      geometry.instanceCount = vertices.length / 16
       lifetime.keep(geometry, 0, (mesh) => mesh.dispose(), vertices)
       meshes.set(key, geometry)
     }
+    geometry.instanceCount = indexed.count ?? vertices.length / 16
     if (physical && !rows.has(vertices)) {
       const linear = derived(vertices, vertices.slice())
       for (let i = 12; i < linear.length; i += 16) for (let j = i; j < i + 3; j++) linear[j] = srgbToLinear(linear[j]!)

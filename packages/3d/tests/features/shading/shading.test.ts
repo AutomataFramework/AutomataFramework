@@ -131,7 +131,7 @@ test('K-59 preserves the 22 preset files and every retained A-24d program hash',
   expect(names).toHaveLength(22)
   const files = createHash('sha256')
   for (const name of names) files.update(readFileSync(folder + name, 'utf8').replaceAll('\r\n', '\n'))
-  expect(files.digest('hex')).toBe('51a6b46f4d2a79baa6cc43d6fe354fc5830b4016f1bfc63a698b3d0db815bda7')
+  expect(files.digest('hex')).toBe('8b6808dfe8f6d620c44d7c39e40acdb1c0c46bcc522a236c19ae9f8486c6877a')
   const records = JSON.parse(readFileSync('tests/characterization/shaders-a-24d.snap', 'utf8')) as string[]
   expect(records).toHaveLength(880)
   const inherited = records.filter(

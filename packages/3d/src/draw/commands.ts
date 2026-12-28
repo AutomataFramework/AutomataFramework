@@ -18,7 +18,12 @@ import type { Matrix4 } from '../geometry/matrix.ts'
 import type { Placement, SceneLight3D, LightSlot3D } from '../surfaces/surfaces.ts'
 import { cameraAt, contactAt, placementAt, sunlightAt, worldAt } from '../motion/motion.ts'
 import type { shapes } from './shapes.ts'
-type DrawnRig = { photo?: boolean; saved: Shot; shot: Shot; fades: Readonly<Record<string, number>> }
+type DrawnRig = {
+  photo?: import('../cameras/photo/photo.ts').PhotoSettings
+  saved: Shot
+  shot: Shot
+  fades: Readonly<Record<string, number>>
+}
 type FigureDraw = {
   root: Placement['position3D']
   parts: Batch['geometry'][]
@@ -104,6 +109,8 @@ export function queue(renderer: Renderer, shape: Shape, placement: Placement) {
   saved.bark = placement.bark ?? false
   if (placement.owner !== undefined) saved.owner = placement.owner
   else delete saved.owner
+  saved.sortingLayer = placement.sortingLayer
+  saved.order = placement.order
   if (placement.shading) saved.shading = placement.shading
   else delete saved.shading
   if (placement.material) saved.material = placement.material

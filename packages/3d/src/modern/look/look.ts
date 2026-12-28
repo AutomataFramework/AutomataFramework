@@ -1,3 +1,4 @@
+import { stockSceneFiles } from '../../look/stock.ts'
 import { defaultSplatLod } from '../../figure-draw/render/shared.ts'
 import { lampFrame } from '../../light/lamps.ts'
 import { filmFromLook } from '../post/grade.ts'
@@ -103,10 +104,10 @@ export function modernState3D(initial: ModernLookOptions & { film?: ModernSettin
   let assetOwner: Parameters<LookState['nodes']>[0] | undefined
   const nodes: LookState['nodes'] = (owner, appearance, passes, orthographic = false) => {
     if (assetOwner && assetOwner !== owner)
-      return physicalNodes(owner, passes, settings, scene, false, undefined, orthographic, appearance.edges)
+      return physicalNodes(owner, passes, settings, scene, false, undefined, orthographic, appearance.edges, () => look)
     assetOwner = owner
     assets ??= physicalAssets(owner, passes, settings, scene)
-    return physicalNodes(owner, passes, settings, scene, false, assets, orthographic, appearance.edges)
+    return physicalNodes(owner, passes, settings, scene, false, assets, orthographic, appearance.edges, () => look)
   }
   return {
     nodes,
@@ -165,7 +166,9 @@ export function modernState3D(initial: ModernLookOptions & { film?: ModernSettin
       settings.contactPools = options.contactPools ? [...options.contactPools, ...pools] : pools
     },
     configure,
-    prepare,
+    async prepare(current, read) {
+      await prepare(await stockSceneFiles(current, read))
+    },
     update,
   }
 }

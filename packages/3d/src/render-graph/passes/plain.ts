@@ -1,3 +1,4 @@
+import { lateCards } from '../late.ts'
 import { filmLength, filmOffset } from '../../shaders/modern/frame/layout.ts'
 import { automataLook } from '../../shaders/plain/automata.ts'
 import automataPalette from '@automataframework/core/presets/palettes/automata56.json' with { type: 'json' }
@@ -69,5 +70,6 @@ export function plainNodes(
       inputs,
       choice: { features },
     }),
+    lateCards('present', 'screen'),
   ]
 }

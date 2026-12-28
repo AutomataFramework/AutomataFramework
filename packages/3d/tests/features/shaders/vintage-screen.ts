@@ -1,5 +1,5 @@
 import { clamp } from '@automataframework/core'
-import { materialReference, fraction, mix, smooth } from './vintage-material.ts'
+import { fraction, mix, smooth } from './vintage-material.ts'
 
 export const modes = [
   { scale: 1, bloom: 0, edges: 0, sharpen: 0.7 },
@@ -105,12 +105,9 @@ export function finishReference() {
   const lit = point.map(
     (lamp, i) => ([0.08, 0.12, 0.16][i]! * 1.4 + tint[i]! * 0.17 * 0.7 * visible + lamp * ratio * (2 - ratio)) * 0.8,
   )
-  const window = lit.map((value, i) => {
-    const glint = tint[i]! * 0.17 * visible * 2 + power[i]! * 0.9 * 3 * 0.5 ** 2
-    const streak = 0.25 * horizon[i]! * (1 - smooth(0.02, 0.18, 0.15))
-    return (mix(value, sky[i]! * 0.85, 0.48) + glint + streak) * [0.74, 0.93, 1][i]!
-  })
-  const puddle = materialReference([0, 0, 0.01, 0, 0, 0, 0, 0])[5]!
-  const wet = lit.map((c, i) => c * (0.65 + 0.35 * smooth(1, 2, 1.4) - 0.18 * puddle) + sky[i]! * 0.36 * puddle)
-  return [...window, 0.68, ...wet, 0.68].map((value) => Math.round(255 * Math.min(1, value)))
+  const share = 0.08 / 1.04
+  const lamps = power.map((value) => value * 0.9 * 3 * 0.5 ** 2)
+  const window = lit.map((value, i) => mix(value, sky[i]!, share) + tint[i]! * 0.17 * visible * 2 + lamps[i]!)
+  const wet = lit.map((value, i) => mix(value, sky[i]! + lamps[i]!, 0.02))
+  return [...window, 0.68 + 0.32 * share, ...wet, 0.68].map((value) => Math.round(255 * Math.min(1, value)))
 }

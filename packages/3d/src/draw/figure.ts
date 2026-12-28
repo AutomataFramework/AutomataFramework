@@ -1,5 +1,7 @@
+import { attachment } from '../geometry/attachment.ts'
 import type { BoneRows } from '../geometry/rows.ts'
 import type { Batch } from '../geometry/batches.ts'
+export const posedRows = attachment<Batch['geometry'], BoneRows>()
 /** Extends a draw batch with a figure's joints and region data. */
 export type FigureBatch = Batch & {
   figure: string

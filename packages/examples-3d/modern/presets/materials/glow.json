@@ -12,9 +12,5 @@
   "normalStrength": 0,
   "opacity": 1,
   "repeat": [1, 1],
-  "maps": {},
-  "physical": {
-    "albedo": [1, 0.36, 0.09],
-    "emission": 14
-  }
+  "maps": {}
 }

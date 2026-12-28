@@ -16,7 +16,7 @@ export function packedGame(extension: string) {
       recursive: true,
     })
   }
-  for (const file of ['extension.json', 'index.ts', 'tools.ts'])
+  for (const file of ['extension.json', 'index.ts', 'bend.ts', 'tools.ts'])
     write('extensions/score/' + file, readFileSync(join(extension, file), 'utf8'))
   write('index.html', '<script type="module" src="./src/main.ts"></script>')
   write(

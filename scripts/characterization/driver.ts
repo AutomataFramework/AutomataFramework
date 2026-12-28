@@ -170,6 +170,14 @@ export async function play({ name, timing, quality, ultra, look, picture }: Run)
     }
   const { width, height, colour, owner, depth } = await scene.readTargets3D()
 
+  // The recorded games predate late cards. Prove the extra trace row did no work before comparing their nodes.
+  const traces = scene.trace3D()
+  const cards = traces.filter((row) => row.node === 'late-cards')
+  if (
+    cards.length !== 1 ||
+    cards.some((row) => !row.skipped || row.reason !== 'no late draw' || row.passes || row.draws || row.triangles)
+  )
+    throw Error('Expected one idle late-cards pass in ' + name)
   if (!passes.length || !colour.some(Boolean)) throw Error('Missing draws or empty colour target')
   const programs = await Promise.all(window.programs)
   const order: string[] = []
@@ -195,7 +203,9 @@ export async function play({ name, timing, quality, ultra, look, picture }: Run)
       owner: await digest(owner),
       depth: await digest(depth),
       passes: order,
-      nodes: scene.trace3D().map((trace) => ({ node: trace.node, passes: trace.passes, skipped: trace.skipped })),
+      nodes: traces
+        .filter((row) => row.node !== 'late-cards')
+        .map((trace) => ({ node: trace.node, passes: trace.passes, skipped: trace.skipped })),
     },
   }
 }

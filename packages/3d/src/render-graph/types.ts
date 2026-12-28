@@ -59,8 +59,8 @@ export type ScenePass = {
   readonly depth?: string
   /** A shadow tile in pixels of the atlas. */
   readonly viewport?: readonly [number, number, number, number]
-  /** Which draws of the frame take part. Left out, all of them. */
-  readonly draws?: 'solid' | 'clear' | 'shadow-casters'
+  /** Which draws of the frame take part. Left out, the solid and clear draws. */
+  readonly draws?: 'solid' | 'clear' | 'shadow-casters' | 'late'
   /** Left out, the camera of the frame. A shadow cascade gives its own. */
   camera?(frame: FrameView3D): CameraView
   readonly outputs?: readonly string[]

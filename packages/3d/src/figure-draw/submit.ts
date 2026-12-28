@@ -1,9 +1,10 @@
+import { deformFigure } from './deform/deformers.ts'
 import { splatRoot } from './splats/rows.ts'
 import { previewPose } from './preview.ts'
 import { type Shading, type Entity, type Renderer, type SimulationHost } from '@automataframework/core'
 import { matrixAt } from '../motion/motion.ts'
 import { pose as poseComponent } from '../rig/pose.ts'
-import { layerMask3D } from '../draw/layers.ts'
+import { layerMask3D } from './parts/layers.ts'
 import { own as sceneOwn } from '../geometry/lifetime.ts'
 import { boneRows } from '../geometry/rows.ts'
 import { commands3D, queueFigure3D } from '../draw/commands.ts'
@@ -21,6 +22,10 @@ export type FigurePose = Entity | { root?: readonly number[]; matrices: readonly
 export type Colour = string
 /** Overrides material, shading and ownership for a figure. */
 export type FigureOptions = {
+  /** Apply joint corrections. Defaults on with morph targets or registered deformers. */
+  flexion?: boolean
+  /** Named position-delta weights, at most eight nonzero per draw. */
+  morphs?: Readonly<Record<string, number>>
   bark?: boolean
   owner?: number
   shading?: Shading
@@ -91,6 +96,7 @@ export function drawFigure(renderer: Renderer, figure: string, source: FigurePos
     ((import.meta as { env?: { DEV?: boolean } }).env?.DEV ? previewPose(renderer, figure, source) : undefined) ??
     blendPose(from, pose, renderer.tickProgress)
   const joints = sceneOwn(prepared.lifetime, boneRows(order, shown.matrices))
+  deformFigure(renderer, figure, parts, joints, options.morphs, options.flexion)
   if (pose.root && shown.root) splatRoot.set(joints, shown.root)
   const root = rootOf(shown)
   if (!entity && owner === undefined) {

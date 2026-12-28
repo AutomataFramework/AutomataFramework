@@ -1,3 +1,5 @@
+import { liveBuffers } from '../../figure-draw/parts/buffers.ts'
+import { drawnCloth, figureShaders } from '../../figure-draw/deform/bind.ts'
 import { splatTransition } from '../../figure-draw/splats/split.ts'
 import { splatBuffers, splatBlend } from '../../figure-draw/splats/buffers.ts'
 import { spritePool } from '../../sprites/pool.ts'
@@ -48,6 +50,8 @@ export function clearState({ features, stencil }: Surface) {
   return features?.includes('SORTED') ? splatBlend : { blend: 'over' as const, ...(stencil && { stencil }) }
 }
 export function surfaceCache(owner: RenderOwner, physical: boolean) {
+  const live = liveBuffers()
+  const shader = figureShaders(owner.programs ?? owner)
   const sprites = spritePool(owner)
   const lifetime = keeper3D(() => {})
   const pictures = new Map<object, GpuTexture>()
@@ -152,7 +156,8 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
     return { geometry, details: records(extra) }
   }
   function bind(command: Command): Surface {
-    const { vertices, shader: source, data, batch, cloth, rows, prior } = command
+    const { vertices, shader: source, data, batch, rows, prior } = command
+    const cloth = batch ? drawnCloth(batch, command.cloth) : command.cloth
     const features: string[] = []
     if (batch?.shading === 'unlit') features.push('UNLIT')
     let mesh = meshes.get(vertices)
@@ -174,7 +179,16 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
       mesh = { geometry: geometryFor(batch.geometry, false, true, instances) }
       transient.push(mesh.geometry)
     }
-    if (!mesh || (!indexed && batch?.geometry.live?.dirty)) {
+    const held =
+      batch &&
+      !indexed &&
+      live(
+        batch.geometry,
+        () => build(command).geometry,
+        (key, dispose) => lifetime.keep(key, 0, dispose, key),
+      )
+    if (held) mesh = { geometry: held }
+    else if (!mesh || (!indexed && batch?.geometry.live?.dirty)) {
       if (!mesh)
         lifetime.keep(
           vertices,
@@ -200,7 +214,7 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
     if (batch?.geometry.program?.pass === 'splat') inputs.splatTransition = splatTransition(batch)
     if (command.maps || source.inputs.some(({ name }) => name === 'roughnessMap')) {
       inputs.roughnessMap = picture(command.maps?.roughnessMap, command.nearest, true)
-      if (command.maps || !physical) inputs.bumps = picture(command.maps?.normal, command.nearest, true)
+      inputs.bumps = picture(command.maps?.normal, command.nearest, true)
     }
     if (cards) {
       Object.assign(inputs, spriteInputs(cards, picture))
@@ -225,7 +239,11 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
       ...(indexed && { castsShadow: false }),
       ...(cards && { castsShadow: cards.castsShadow }),
       geometry: mesh.geometry,
-      source: cards ? spriteShader(owner, cards, source, inputs, picture) : source,
+      source: cards
+        ? spriteShader(owner, cards, source, inputs, picture)
+        : batch
+          ? shader(source, batch, inputs, (dataRows) => records(dataRows, true))
+          : source,
       features,
       inputs,
       stencil: batch && batchStencil.get(batch),

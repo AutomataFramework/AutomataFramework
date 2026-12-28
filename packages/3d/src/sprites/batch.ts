@@ -29,10 +29,10 @@ export const spriteBatch = attachment<Batch, Cards>()
 
 export function spriteInputs(cards: Cards, picture: (source: TextureSource, nearest: boolean) => InputValue) {
   const { view, normal, nearest, material } = cards
-  const emission = material ? (material.physical?.emission ?? glow(material)) : 0
+  const emission = material ? glow(material) : 0
   return {
     spriteView: view,
-    finish: [material?.physical?.roughness ?? material?.roughness ?? 1, material?.metallic ?? 0],
+    finish: [material?.roughness ?? 1, material?.metallic ?? 0],
     emission: channels(material?.emissive ?? '#000000').map((channel) => channel * emission),
     facing: cards.facing!,
     normalMap: cards.items[0]!.card?.image.target ?? picture(normal ?? cards.atlas, nearest),

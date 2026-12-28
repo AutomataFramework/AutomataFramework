@@ -7,6 +7,8 @@ import { tone } from '../shaders/colour.ts'
 import { crtScreen, lcdScreen } from '../shaders/display.ts'
 import type { ScreenFilter } from '../../view/filters.ts'
 
+export { colourMatrixFilter } from './matrix.ts'
+
 const share = z.number().min(0).max(1).optional()
 const crt = z.strictObject({
   beam: z.number().min(0.1).max(1).optional(),

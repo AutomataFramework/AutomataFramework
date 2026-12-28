@@ -95,7 +95,7 @@ function priorVisibility(data: Lighting, surface: Surface, nv: Scalar) {
     .clamp(0, 1)
 }
 
-function radiance(sky: TextureNode, direction: Triple, level: Scalar) {
+export function radiance(sky: TextureNode, direction: Triple, level: Scalar) {
   // Cancel three's X reflection for uploaded cubes. The bake already uses native face order.
   const rgb = sky.sample(vec3(direction.x.negate(), direction.yz)).level(level).rgb
   return rgb.mul(rgb).mul(4)
@@ -218,7 +218,7 @@ function clusterMask(data: Lighting, point: Triple) {
     })
   }
 }
-function localLights(data: Lighting, s: MaterialLight | FigureLight) {
+export function localLights(data: Lighting, s: MaterialLight | FigureLight) {
   const { lights, draw } = data
   const { point, normal, base } = s
   const sum = vec3(0).toVar()

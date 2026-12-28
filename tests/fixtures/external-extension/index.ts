@@ -1,3 +1,5 @@
+import { addFigureDeformer } from '@automataframework/3d'
+import { bend } from './bend.ts'
 import {
   addEffectorEffect2D,
   createFeel,
@@ -64,6 +66,7 @@ const survival: Module = {
   name: 'score',
   offers: {
     shaders: ['score.stars'],
+    deformers: [bend.id],
     nodes: ['score.sky'],
     components2D: { scoreMarker: schemaFromJson({ type: 'object', properties: {} }) },
   },
@@ -72,6 +75,7 @@ const survival: Module = {
   },
   presentationFlags: [showStars],
   build(engine) {
+    addFigureDeformer(engine, bend)
     addEffectorEffect2D(engine, {
       name: 'score.lift',
       force: (_, volume) => ({ x: 0, y: -volume.strength }),

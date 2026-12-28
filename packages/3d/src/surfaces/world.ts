@@ -17,7 +17,10 @@ export function worldUniforms(world: Matrix4, projection: Matrix4, uniforms: Mat
   for (let index = 0; index < 12; index++) normal[index] = normal[index]! / determinant
 }
 
-// Centre and inverse half-extents in metre UVs, shared by every triangle of a luminous panel.
+// Draw the far side of a pane before the near side. Other surfaces keep their usual culling.
+export const paneSides = (pane: boolean) => (pane ? (['front', 'back'] as const) : (['none'] as const))
+
+// Centre and inverse half-extents in metre UVs for one pane or luminous panel.
 export function paneRegion3D(uv: Float32Array) {
   let left = Infinity,
     right = -Infinity,
@@ -29,5 +32,6 @@ export function paneRegion3D(uv: Float32Array) {
     bottom = Math.min(bottom, uv[i + 1]!)
     top = Math.max(top, uv[i + 1]!)
   }
-  return [(left + right) / 2, (bottom + top) / 2, 2 / (right - left || 1), 2 / (top - bottom || 1)]
+  if (!uv.length || right === left || top === bottom) return [0, 0, 0, 0]
+  return [(left + right) / 2, (bottom + top) / 2, 2 / (right - left), 2 / (top - bottom)]
 }

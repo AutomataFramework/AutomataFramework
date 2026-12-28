@@ -53,6 +53,7 @@ export type View = {
   edges?: boolean
   clear?: [number, number, number, number]
   transparent?: Scene
+  late?: Scene
   casters?: (index: number, layer: number) => boolean
   /** Cascade matrices, then six face matrices per light. */
   shadowViews: readonly Float32Array[]

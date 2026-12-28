@@ -16,11 +16,5 @@
     "colour": "iron-colour",
     "normal": "iron-normal",
     "roughness": "iron-roughness"
-  },
-  "physical": {
-    "albedo": [0.56, 0.59, 0.64],
-    "roughness": 0.42,
-    "normalStrength": 0.3,
-    "tile": "iron"
   }
 }

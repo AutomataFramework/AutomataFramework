@@ -19,6 +19,7 @@ const extensions = z.record(z.string(), z.unknown()).optional()
 const wrap = z.union([z.literal(repeat), z.literal(clampToEdge), z.literal(mirroredRepeat)]).default(repeat)
 const primitive = z.looseObject({
   attributes: z.record(z.string(), index),
+  targets: z.array(z.record(z.string(), index)).optional(),
   indices: index.optional(),
   mode: index.default(4),
   material: index.optional(),
@@ -59,7 +60,7 @@ const schema = z.looseObject({
       }),
     )
     .default([]),
-  meshes: z.array(z.object({ primitives: z.array(primitive) })).default([]),
+  meshes: z.array(z.object({ primitives: z.array(primitive), extras: z.unknown().optional() })).default([]),
   nodes: z
     .array(
       z.looseObject({

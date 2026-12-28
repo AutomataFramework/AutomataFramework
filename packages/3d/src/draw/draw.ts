@@ -1,3 +1,5 @@
+import { posedRows } from './figure.ts'
+import { lateDraws } from '../sprites/late.ts'
 import { spriteDraws } from '../sprites/submit.ts'
 import { hasSprites, joinSprites, spriteBatch } from '../sprites/batch.ts'
 import { figureRows, figureOffset, batchFloats } from '../shaders/shared/layout.ts'
@@ -46,6 +48,7 @@ export function drawing3D(renderer: Renderer, backend: BatchStore3D) {
     list(projection: DrawList['projection'], count: (name: string) => void): DrawList {
       draws.length = 0
       const raw: Batch[] = []
+      const late = lateDraws(drawing.sortingLayers)
       const boxes = groupBoxes(projection)
       let batches = 0
       let sprites = false
@@ -56,7 +59,8 @@ export function drawing3D(renderer: Renderer, backend: BatchStore3D) {
           sprites = true
           const batch = sprite(shape, placement, index, drawing.sortingLayers, projection, drawing.light)
           const cards = spriteBatch.get(batch)!
-          if (batch.shading === 'raw') raw.push(batch)
+          if (cards.material?.afterFinish) late.add(placement, undefined, batch)
+          else if (batch.shading === 'raw') raw.push(batch)
           else if (cards.blend) fade([batch], 1, cards.items[0]!.owner)
           else {
             if (cards.groundOrder) {
@@ -74,8 +78,12 @@ export function drawing3D(renderer: Renderer, backend: BatchStore3D) {
         const shading = placement.shading ?? finish?.shading
         const weight = (drawing.rig?.photo ? 1 : (placement.fade ?? 1)) * (finish?.opacity ?? 1)
         if (weight <= 0) continue
-        const group: Batch[] = shading === 'raw' ? raw : weight < 1 ? [] : draws
-        if (group !== draws && group !== raw) fade(group, weight, placement.owner ?? index + 1)
+        const figure = typeof shape !== 'string' && 'root' in shape
+        if (figure && placement.owner !== undefined) late.roots.set(placement.owner, shape.root)
+        const after = finish?.file.afterFinish
+        const early = shading === 'raw' ? raw : weight < 1 ? [] : draws
+        const group = after ? late.add(placement, figure ? shape.root : undefined) : early
+        if (!after && group !== draws && group !== raw) fade(group, weight, placement.owner ?? index + 1)
         function fade(batchesToDraw: Batch[], opacity: number, owner: number) {
           faded.push({
             program: surface.program,
@@ -85,7 +93,6 @@ export function drawing3D(renderer: Renderer, backend: BatchStore3D) {
             distance: length3D(subtract3D(placement.position3D, drawing.shot.position3D)),
           })
         }
-        const figure = typeof shape !== 'string' && 'root' in shape
         const light =
           shading && shading !== 'lit'
             ? drawing.light
@@ -116,10 +123,12 @@ export function drawing3D(renderer: Renderer, backend: BatchStore3D) {
             worldUniforms(shape.world, projection, batch.uniforms)
           if (figure) {
             const part: FigureBatch = { ...batch, ...shape.data, layer }
+            part.joints = posedRows.get(prepared) ?? part.joints
             if (prepared.regions) part.regionBuffer = prepared.regions
             group.push(part)
             count('figure3D')
-          } else if (shape === 'box' && shading && !finish?.custom && weight === 1) boxes.add(group, batch, placement)
+          } else if (!after && shape === 'box' && shading && !finish?.custom && weight === 1)
+            boxes.add(group, batch, placement)
           else group.push(batch)
         }
         if (typeof shape !== 'string') {
@@ -153,7 +162,7 @@ export function drawing3D(renderer: Renderer, backend: BatchStore3D) {
       }
       boxes.finish()
       const solid = { program: surface.program, background: channels3D(drawing.background), draws }
-      const list = { projection, solid, faded, ...(raw.length && { raw }) }
+      const list = { projection, solid, faded, ...late.finish(), ...(raw.length && { raw }) }
       if (sprites) hasSprites.set(list, true)
       return list
     },

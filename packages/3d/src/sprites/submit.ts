@@ -43,6 +43,7 @@ export function spriteDraws(images: Map<string, TextureSource>, finishes: Map<st
     place3D(batch, { ...sprite, color: sprite.colour ?? '#ffffff' }, projection, light, index + 1)
     const tint = batch.uniforms.slice(figureOffset.tint, figureOffset.owner)
     if (finish) for (const [channel, value] of finish.tint.entries()) tint[channel] = tint[channel]! * value
+    if (finish?.file.afterFinish) sprite.cutout = 0
     const blend = sprite.cutout === 0
     const owner = clamp(sprite.owner ?? index + 1, 0, 65535)
     spriteBatch.set(batch, {

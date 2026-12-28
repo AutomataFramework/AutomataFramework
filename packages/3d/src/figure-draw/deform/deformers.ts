@@ -1,0 +1,91 @@
+import { motionLevel, type Engine, type Renderer } from '@automataframework/core'
+import type { DeformFrame, FigureDeformer } from './types.ts'
+import type { Geometry } from '../../geometry/batches.ts'
+import { attachment } from '../../geometry/attachment.ts'
+import { posedRows } from '../../draw/figure.ts'
+import { figureCloth } from '../cloth/binding.ts'
+import { flexion } from './flexion.ts'
+import { morphTargets, morphs } from './morphs.ts'
+
+const registrations = attachment<Engine, Map<string, FigureDeformer>>()
+const current = attachment<Renderer, { tick: number; effects: FigureDeformer[] }>()
+export const frameFor = attachment<Float32Array, { frame: DeformFrame; nodes: FigureDeformer[] }>()
+
+function checkNodes(effects: FigureDeformer[]) {
+  const nodes = effects.filter((effect) => effect.node)
+  if (nodes.length > 4)
+    throw RangeError('At most four vertex deformers: ' + nodes.map((effect) => effect.id).join(', '))
+  return nodes
+}
+/**
+ * Registers a figure deformer for this engine and returns its removal function.
+ * @param engine - Engine building the game.
+ * @param deformer - Frame or vertex callbacks with a unique id.
+ */
+export function addFigureDeformer(engine: Engine, deformer: FigureDeformer): () => void {
+  const effects = registrations.get(engine) ?? new Map<string, FigureDeformer>()
+  const { id, order, stage } = deformer
+  if (!id.trim() || id === 'flexion' || id === 'morphs' || effects.has(id))
+    throw Error('Choose a unique figure deformer id: ' + id)
+  if (!Number.isFinite(order) || (stage !== 'beforeSkin' && stage !== 'afterSkin'))
+    throw Error('Invalid figure deformer ' + id)
+  checkNodes([...effects.values(), deformer])
+  effects.set(id, deformer)
+  registrations.set(engine, effects)
+  return () => {
+    if (effects.get(id) === deformer) effects.delete(id)
+  }
+}
+export function beginDeformation(engine: Engine, renderer: Renderer, tick: number) {
+  current.set(renderer, { tick, effects: Array.from(registrations.get(engine)?.values() ?? []) })
+}
+function compare(a: FigureDeformer, b: FigureDeformer) {
+  if (a.stage !== b.stage) return a.stage === 'beforeSkin' ? -1 : 1
+  return a.order - b.order || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+}
+export function deformFigure(
+  renderer: Renderer,
+  figure: string,
+  parts: Geometry[],
+  bones: Float32Array,
+  weights?: Readonly<Record<string, number>>,
+  enableFlexion?: boolean,
+) {
+  if (weights) checkWeights(figure, weights)
+  const active = parts.filter((part) => !posedRows.get(part))
+  if (!active.length) return
+  const drawing = current.get(renderer)
+  const targets = active.some((part) => morphTargets.get(part))
+  const deform = targets || !!drawing?.effects.length
+  if (!deform && !enableFlexion) return
+  const cloth =
+    (enableFlexion ?? deform) &&
+    active.map(figureCloth).find((binding) => binding?.particles.some((node) => node.kind === 'flexion'))
+  if (!cloth && !deform) return
+  const effects = drawing?.effects.slice() ?? []
+  if (cloth) effects.push(flexion(cloth))
+  if (targets) effects.push(morphs)
+  effects.sort(compare)
+  const nodes = checkNodes(effects)
+  const frame: DeformFrame = {
+    figure,
+    tick: drawing?.tick ?? 0,
+    lessMotion: !!motionLevel(renderer),
+    bones,
+    offsets: new Float32Array(512),
+    morphs: Object.assign(Object.create(null), weights),
+  }
+  let after: DeformFrame | undefined
+  for (const effect of effects) {
+    if (effect.stage === 'afterSkin') after ??= { ...frame, bones: bones.slice() }
+    effect.update?.(after ?? frame)
+  }
+  checkWeights(figure, frame.morphs)
+  frameFor.set(bones, { frame, nodes })
+}
+
+function checkWeights(figure: string, weights: Readonly<Record<string, number>>) {
+  const live = Object.values(weights).filter((value) => value !== 0)
+  if (live.length > 8 || live.some((value) => !Number.isFinite(value)))
+    throw RangeError('Figure ' + figure + ' needs at most eight finite live morph weights.')
+}

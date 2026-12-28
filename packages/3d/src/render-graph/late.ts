@@ -1,0 +1,35 @@
+import type { Camera, Scene } from 'three/webgpu'
+import type { FrameView3D, NodeContext, RenderNode, ScenePass } from './types.ts'
+
+export type CardLayer = { draw(camera: Camera, frame: FrameView3D): number; destroy(): void }
+export const lateState = { blend: 'over', depth: { test: true, write: false } } as const
+export const noLateDraw = 'no late draw'
+export const hasLate = (frame: FrameView3D) => !!frame.draws.late?.some((group) => group.draws.length)
+
+export function lateCards(
+  after: string,
+  colour: string,
+  scene?: Scene,
+  layer?: (context: NodeContext) => CardLayer,
+  viewport?: ScenePass['viewport'],
+): RenderNode {
+  const name = 'late-cards'
+  return {
+    name,
+    after: [after],
+    reads: ['depth'],
+    writes: [colour],
+    when: hasLate,
+    build(context) {
+      const pass: ScenePass & { layer?: CardLayer } = {
+        name,
+        draws: 'late',
+        colour,
+        ...(scene && { scene }),
+        ...(viewport && { viewport }),
+      }
+      if (layer) pass.layer = layer(context)
+      return context.scene(pass)
+    },
+  }
+}

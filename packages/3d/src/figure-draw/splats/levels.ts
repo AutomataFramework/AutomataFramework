@@ -1,3 +1,5 @@
+import { visibility } from '../parts/mask.ts'
+import { keepSlot } from '../parts/buffers.ts'
 import { Vector3 } from 'three/webgpu'
 import type { Geometry } from '../../geometry/batches.ts'
 import { attachment } from '../../geometry/attachment.ts'
@@ -159,12 +161,14 @@ function regionLevels(source: Geometry, indices: number[], region: number) {
     return level
   }
   const levels = [full, filter(2 * step), filter(4 * step)]
-  return { minimum, maximum, centre, levels }
+  return { region, minimum, maximum, centre, levels }
 }
 
 export function splatLevels(source: Geometry) {
+  const shown = visibility.get(source)?.bytes
   const groups = new Map<number, number[]>()
   for (let i = 0; i < source.vertices.length / 16; i++) {
+    if (shown?.[i] === 0) continue
     const region = source.regions?.[i] ?? 0
     const group = groups.get(region)
     if (group) group.push(i)
@@ -179,6 +183,7 @@ function prepareRegion(source: Geometry, { levels, ...bounds }: ReturnType<typeo
   const parts = levels.map((level, index) => {
     if (index && level === levels[0]) return
     const { solid, clear } = splitSplats(level)
+    if (solid) keepSlot(source, solid, bounds.region + '/' + index)
     const start = count
     if (clear) {
       rows.push(clear)
@@ -196,9 +201,11 @@ function prepareRegion(source: Geometry, { levels, ...bounds }: ReturnType<typeo
     }
     return result
   }
+  keepSlot(source, clear, bounds.region + '/clear')
   clear.vertices = pack(16, 'vertices')
   if (source.skin) clear.skin = pack(8, 'skin')
   const original = rows.flatMap((row) => splatIndices.get(row)!)
+  if (source.regions) clear.regions = new Uint8Array(count).fill(bounds.region)
   splatIndices.set(clear, original)
   return { ...bounds, clear, levels: parts.map((part) => part ?? parts[0]!) }
 }

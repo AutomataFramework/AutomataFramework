@@ -41,11 +41,27 @@ function covered(rows: Uint32Array, stride: number, x: number, y: number, r: num
   return true
 }
 
-function ellipse(cloud: Cloud, index: number, frame: View, scratch: Ink, x: number, y: number) {
+export type DepthGate = {
+  expected: Uint16Array
+  depths: Float64Array[]
+  layers: { order: number }[]
+  tolerance: number
+}
+function ellipse(
+  cloud: Cloud,
+  index: number,
+  frame: View,
+  scratch: Ink,
+  x: number,
+  y: number,
+  gate?: DepthGate,
+  depth = 0,
+) {
   const { axes, opacity } = cloud
   const { right, up, scale, width, height } = frame
   const { remaining, rows, stride } = scratch
-  const cover = scratch.cover[cloud.layers[index]!]!
+  const layer = cloud.layers[index]!
+  const cover = scratch.cover[layer]!
   let xx = 0,
     yy = 0,
     xy = 0
@@ -80,6 +96,14 @@ function ellipse(cloud: Cloud, index: number, frame: View, scratch: Ink, x: numb
       const dx = column * unit - x
       const distance = a * dx * dx + b * dx * dy + c * dy * dy
       if (distance > edge) continue
+      if (gate) {
+        const outer = gate.expected[pixel]!
+        if (
+          gate.layers[layer]!.order < gate.layers[outer]!.order &&
+          depth > gate.depths[outer]![pixel]! + gate.tolerance
+        )
+          continue
+      }
       const alpha = opacity[index]! * weights[clamp(roundPixel((distance * 4096) / edge), 0, 4096)]!
       const contribution = remaining[pixel]! * alpha
       cover[pixel]! += contribution
@@ -119,6 +143,7 @@ export function drawSplats(
   expected?: Uint16Array,
   paint = ink(frame, layerCount, cloud.radius.length),
   reverse = false,
+  gate?: DepthGate,
 ) {
   const { remaining, rows, cover, stride, order, keys, sortedXYR } = paint
   const { width, height } = frame
@@ -156,7 +181,7 @@ export function drawSplats(
         y = sortedXYR[j * 4 + vertical]!,
         r = sortedXYR[j * 4 + 3]!
       if (r < smallRadius && covered(rows, stride, x, y, r, width, height)) continue
-      ellipse(cloud, order[j]!, frame, paint, x, y)
+      ellipse(cloud, order[j]!, frame, paint, x, y, gate, paint.depth[order[j]!]! * (reverse ? -1 : 1))
     }
   }
   return cover

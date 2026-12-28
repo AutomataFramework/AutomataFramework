@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test'
 import { leakLimit, leakProblems, findLayerLeaks, writeStaticSplats, packGlb, bakeModel } from '../../../src/bake.ts'
 import { directions, view, type Surface } from '../../../src/check-poses/views.ts'
-import { drawTriangles } from '../../../src/layer-leaks/raster.ts'
-import { drawSplats, ink } from '../../../src/layer-leaks/cover.ts'
+import { drawTriangles } from '../../../src/layer-raster/raster.ts'
+import { drawSplats, ink } from '../../../src/layer-raster/cover.ts'
 import { readGlb } from '../../../src/models/model.ts'
 import { checked } from '../../lib/figure-fixture.ts'
 import { crate, glb } from '../../lib/glb.ts'
@@ -62,10 +62,9 @@ test('a cube, sphere and single splat match the CPU reference table', () => {
   expect(new Set(directions.map((direction) => direction.name)).size).toBe(14)
 })
 
-function dressed(halfSize = 0, depth = 0.01, mask = 3) {
+function dressed(halfSize = 0, depth = 0.01, mask = 3, exit?: number) {
   const positions: number[][] = [[], []]
-  function panel(part: number, left: number, right: number, bottom: number, top: number) {
-    const z = part * depth
+  function panel(part: number, left: number, right: number, bottom: number, top: number, z = part * depth) {
     positions[part]!.push(
       left,
       bottom,
@@ -88,6 +87,7 @@ function dressed(halfSize = 0, depth = 0.01, mask = 3) {
     )
   }
   panel(0, -1, 1, -1, 1)
+  if (exit !== undefined) panel(0, 1, -1, -1, 1, exit)
   if (halfSize) {
     panel(1, -1, 1, -1, -halfSize)
     panel(1, -1, 1, halfSize, 1)
@@ -162,13 +162,24 @@ test('a small hole in the coat produces a diagnostic at every report size', () =
   }
 })
 
-function cloud(withCoat: boolean) {
+test('a foreground limb must exit clear of the outer face to occlude it', () => {
+  for (const [exit, penetrating] of [
+    [-0.01, false],
+    [-0.029, true],
+    [-0.035, true],
+  ] as const) {
+    const leaks = findLayerLeaks(dressed(0, -0.03, 3, exit), undefined, picture)
+    expect(leaks.some(({ direction }) => direction === 'front')).toBe(penetrating)
+  }
+})
+
+function cloud(withCoat: boolean, innerDepth = 0) {
   const positions: number[] = [],
     regions: number[] = []
   for (const layer of withCoat ? [0, 1] : [0])
     for (let x = -18; x <= 18; x++)
       for (let y = -18; y <= 18; y++) {
-        positions.push(x / 16, y / 16, layer * 0.01)
+        positions.push(x / 16, y / 16, layer ? 0.01 : innerDepth)
         regions.push(layer ? 17 : 1)
       }
   return writeStaticSplats({
@@ -198,6 +209,14 @@ test('an explicit layer rank takes precedence over the visibility bit', () => {
       pixels: 900,
     }),
   )
+})
+
+test('foreground splats stop occluding the report beyond the four centimetre contact range', () => {
+  const mesh = dressed()
+  const frontLeaks = (depth: number) =>
+    findLayerLeaks(mesh, cloud(true, depth), picture).filter((leak) => leak.direction === 'front')
+  expect(frontLeaks(0.051)).toEqual([])
+  expect(frontLeaks(0.049)).toMatchObject([{ pixels: 900, source: 'splats', inner: 'body' }])
 })
 
 test('removing coat splats exposes the inner layer only in the splat report', () => {

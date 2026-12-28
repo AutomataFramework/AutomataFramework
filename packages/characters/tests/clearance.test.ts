@@ -2,7 +2,7 @@ import { forms, hullDigest } from './supports.ts'
 import { checkPoses } from '@automataframework/3d/bake'
 import { shapeBody as prepare } from '../src/author.ts'
 import { convexHull } from '../src/garment-support/hull.ts'
-import { tailor, poseMatrices, type ConvexSupport } from '../src/garment-support/support.ts'
+import { bodySupports, tailor, poseMatrices, type ConvexSupport } from '../src/garment-support/support.ts'
 import { shapeBody } from './files.ts'
 import { automataBase } from '@automataframework/base-figures'
 import { readFileSync } from 'node:fs'
@@ -65,6 +65,29 @@ test('check-pose hull sections match the Node and Bun record on all three templa
     '8ea36be7e4378c8ba3372336c03403bd48dbb088b8613ca6076bbc5e1deb6073',
   ])
 })
+test('joint aliases and explicit bone maps preserve the same support sections', () => {
+  const base = forms[0]!
+  const body = prepare(base, defaultAppearance(base.template).body)
+  const expected = bodySupports(body)
+  const custom = {
+    ...body,
+    rig: {
+      joints: body.rig.joints.map((joint) => {
+        const name =
+          joint.name === 'thigh_l' ? 'port' : joint.name === 'lowerarm_r' ? 'mixamorigRightForeArm' : joint.name
+        return { ...joint, name }
+      }),
+    },
+  }
+  const map = { leftUpperLeg: 'port' }
+  const customPoses = checkPoses(custom.rig, map)
+  const actual = bodySupports(custom, customPoses, map)
+  const sections = (supports: typeof expected) => supports.map((s) => [s.joints, s.reach({ x: 0, y: 0, z: 1 }, 0.5)])
+  assert.deepEqual(sections(actual), sections(expected))
+  assert.equal(bodySupports(custom, customPoses, map), actual)
+  assert.equal(bodySupports(body), expected)
+})
+
 test('tailoring a point keeps ease above the nearest supporting plane and preserves the input', () => {
   const ends = [-1, 1]
   const box = convexHull(

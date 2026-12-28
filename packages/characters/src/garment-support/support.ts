@@ -1,5 +1,5 @@
 import { bakeDigest, checkPoses } from '@automataframework/3d/bake'
-import { compose, poseFigure } from '@automataframework/3d/scene'
+import { boneNames, humanJoints, type BoneMap, type HumanBone, compose, poseFigure } from '@automataframework/3d/scene'
 import { add3D, dot, subtract3D, type Vector3D } from '@automataframework/core'
 import type { shapeFace } from '../body/face.ts'
 import type { ConvexSupport } from '../gait/motion-intent.ts'
@@ -58,9 +58,19 @@ export function posed(point: Vector3D, mesh: Binding, vertex: number, matrices: 
   }
   return { x, y, z }
 }
-function segments(body: BodyMesh, poses: Poses) {
+function segments(body: BodyMesh, poses: Poses, map?: BoneMap) {
   const { joints } = body.rig
-  const names = joints.map((joint) => joint.name)
+  const resolve = boneNames()
+  const aliases = new Map<string, string>()
+  const explicit = new Map<string, string>()
+  for (const part of Object.keys(humanJoints) as HumanBone[]) {
+    const name = humanJoints[part]
+    aliases.set(resolve(name), name)
+    aliases.set(part, name)
+    const named = map?.[part]
+    if (named) explicit.set(named, name)
+  }
+  const names = joints.map(({ name }) => explicit.get(name) ?? aliases.get(name) ?? aliases.get(resolve(name)) ?? name)
   const chains = [
     ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'spine_04', 'spine_05', 'neck_01', 'neck_02', 'head'],
     ...['_l', '_r'].flatMap((side) =>
@@ -71,7 +81,7 @@ function segments(body: BodyMesh, poses: Poses) {
     ),
   ]
   const ends = new Map<number, number>()
-  for (const chain of chains)
+  for (const chain of chains.map((path) => path.filter((name) => names.includes(name))))
     for (const [index, name] of chain.entries()) {
       const from = names.indexOf(name),
         to = names.indexOf(chain[index + 1] ?? name)
@@ -107,27 +117,43 @@ function segments(body: BodyMesh, poses: Poses) {
     const next = ends.get(index)!
     if (points.length < 4) return []
     const start = origin(index)
-    const end = index === next ? add3D(start, subtract3D(start, origin(joints[index]!.parent))) : origin(next)
+    const parent = joints[index]!.parent
+    const end =
+      index !== next
+        ? origin(next)
+        : parent >= 0
+          ? add3D(start, subtract3D(start, origin(parent)))
+          : { ...start, y: start.y + 1 }
     return [convexHull([names[index]!, names[next]!], start, end, points)]
   })
 }
 
 const cache = new Map<string, Segment[]>()
-export function bodySupports(body: BodyMesh, poses: Poses = checkPoses(body.rig)): readonly Segment[] {
+const warm = new WeakMap<BodyMesh, { poses?: Poses | undefined; map?: BoneMap | undefined; result: Segment[] }>()
+const digest = (values: Float32Array | Float64Array | Uint32Array) =>
+  bakeDigest(new Uint8Array(values.buffer, values.byteOffset, values.byteLength))
+
+export function bodySupports(body: BodyMesh, poses?: Poses, map?: BoneMap): readonly Segment[] {
+  const prior = warm.get(body)
+  if (prior && prior.poses === poses && prior.map === map) return prior.result
+  const checks = poses ?? checkPoses(body.rig, map)
   const key = bakeDigest(
     JSON.stringify([
-      bakeDigest(new Uint8Array(body.positions.buffer, body.positions.byteOffset, body.positions.byteLength)),
+      digest(body.positions),
       body.rig.joints,
-      body.joints,
-      body.weights,
-      poses.map((pose) => Array.from(pose.rotations)),
+      map,
+      digest(Uint32Array.from(body.joints)),
+      digest(Float64Array.from(body.weights)),
+      digest(Float32Array.from(checks.flatMap(({ rotations }) => Array.from(rotations)))),
     ]),
   )
-  const known = cache.get(key)
-  if (known) return known
-  const result = segments(body, poses)
-  if (cache.size >= 4) cache.delete(cache.keys().next().value!)
-  cache.set(key, result)
+  let result = cache.get(key)
+  if (!result) {
+    result = segments(body, checks, map)
+    if (cache.size >= 4) cache.delete(cache.keys().next().value!)
+    cache.set(key, result)
+  }
+  warm.set(body, { poses, map, result })
   return result
 }
 function clearPoint(point: Vector3D, supports: readonly Segment[], ease: number) {

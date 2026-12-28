@@ -4,10 +4,10 @@ import type { BoneMap } from '../rig/human.ts'
 import { type Model, readGlb } from '../models/model.ts'
 import { readSplats } from '../models/splats.ts'
 import { binding, restPose, rigFor, skinPose, transforms } from '../check-poses/skin.ts'
-import { ellipsoids } from './pose.ts'
+import { ellipsoids } from '../layer-raster/pose.ts'
 import { compareLayers, rasterPair, workspace, type LayerLeak } from './report.ts'
 import { directions, pairs, view } from '../check-poses/views.ts'
-import { extent, ink } from './cover.ts'
+import { extent, ink } from '../layer-raster/cover.ts'
 
 function wardrobe(model: Model) {
   const { automataLayerMask: mask } = (model.source.extras ?? {}) as { automataLayerMask?: number }

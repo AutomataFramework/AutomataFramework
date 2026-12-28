@@ -1,7 +1,7 @@
 import type { Problem, Vector3D } from '@automataframework/core'
 import type { Picture, Surface, View } from '../check-poses/views.ts'
-import { drawTriangles } from './raster.ts'
-import { drawSplats, ink, type Cloud } from './cover.ts'
+import { drawTriangles } from '../layer-raster/raster.ts'
+import { drawSplats, ink, type Cloud } from '../layer-raster/cover.ts'
 
 /** Identifies where an inner layer shows through an outer layer in a test pose. */
 export type LayerLeak = {
@@ -132,6 +132,8 @@ export function workspace(size: number, layers: Layer[], surfaces: Surface[]) {
   return {
     front: depths(),
     back: depths(),
+    exits: depths(),
+    reverseExits: depths(),
     points: new Float64Array(surfaces.reduce((length, surface) => Math.max(length, surface.positions.length), 0)),
     nearest: new Float64Array(size),
     visible: new Uint16Array(size),
@@ -141,7 +143,10 @@ export function workspace(size: number, layers: Layer[], surfaces: Surface[]) {
     seen: new Uint8Array(size),
     mesh: new Uint32Array(size),
     splats: new Uint32Array(size),
-    cache: new Map<string, { frame: View; front: Float64Array; back: Float64Array }>(),
+    cache: new Map<
+      string,
+      { frame: View; front: Float64Array; back: Float64Array; exit: Float64Array; reverseExit: Float64Array }
+    >(),
   }
 }
 
@@ -149,7 +154,9 @@ export function rasterPair(frame: View, surfaces: Surface[], scratch: Scratch) {
   const { front, back, cache, points } = scratch
   for (let layer = 0; layer < front.length; layer++) {
     const first = front[layer]!,
-      second = back[layer]!
+      second = back[layer]!,
+      exit = scratch.exits[layer]!,
+      reverseExit = scratch.reverseExits[layer]!
     // Limit the extra depth copies to the two smaller report sizes.
     const rest = first.length <= 128 * 256 && !surfaces.some((s) => s.layer === layer && s.moved)
     const key = frame.name + layer
@@ -164,12 +171,24 @@ export function rasterPair(frame: View, surfaces: Surface[], scratch: Scratch) {
     ) {
       first.set(cached.front)
       second.set(cached.back)
+      exit.set(cached.exit)
+      reverseExit.set(cached.reverseExit)
       continue
     }
     first.fill(-Infinity)
     second.fill(-Infinity)
-    for (const surface of surfaces) if (layer === surface.layer) drawTriangles(surface, frame, first, second, points)
-    if (rest && !cached) cache.set(key, { frame, front: first.slice(), back: second.slice() })
+    exit.fill(-Infinity)
+    reverseExit.fill(-Infinity)
+    for (const surface of surfaces)
+      if (layer === surface.layer) drawTriangles(surface, frame, first, second, points, exit, reverseExit)
+    if (rest && !cached)
+      cache.set(key, {
+        frame,
+        front: first.slice(),
+        back: second.slice(),
+        exit: exit.slice(),
+        reverseExit: reverseExit.slice(),
+      })
   }
 }
 
@@ -220,7 +239,9 @@ export function compareLayers(
   const { nearest, visible, expected, mesh, splats } = scratch
   const { width } = frame
   const size = nearest.length
-  meshPictures(width, layers, scratch, reverse ? scratch.back : scratch.front)
+  const depths = reverse ? scratch.back : scratch.front
+  const exits = reverse ? scratch.reverseExits : scratch.exits
+  meshPictures(width, layers, scratch, depths)
   let meshCount = 0,
     splatCount = 0
   for (let i = width; i < size - width; i++) {
@@ -228,6 +249,11 @@ export function compareLayers(
     if (!outer) continue
     if (!insideSilhouette(nearest, i, width)) expected[i] = 0
     else if (layers[visible[i]!]!.order < layers[outer]!.order) {
+      const exit = exits[visible[i]!]![i]!
+      if (depths[outer]![i] !== -Infinity && exit < nearest[i]! && exit > depths[outer]![i]! + 0.002) {
+        expected[i] = 0
+        continue
+      }
       mesh[i] = outer * layers.length + visible[i]!
       expected[i] = 0
       scratch.candidates[meshCount++] = i
@@ -235,13 +261,27 @@ export function compareLayers(
   }
   const results = meshCount ? collect(mesh, 'mesh', meshCount) : []
   if (cloud) {
-    const cover = drawSplats(cloud, frame, layers.length, expected, paint, reverse)
+    const cover = drawSplats(cloud, frame, layers.length, expected, paint, reverse, {
+      expected,
+      depths,
+      layers,
+      tolerance,
+    })
     for (let i = width; i < size - width; i++) {
       const outer = expected[i]!
       if (!outer) continue
       let dominant = 0
       for (let j = 1; j < cover.length; j++) if (cover[j]![i]! > cover[dominant]![i]!) dominant = j
       if (cover[dominant]![i]! > 0 && layers[dominant]!.order < layers[outer]!.order) {
+        const gap = depths[outer]![i]! - depths[dominant]![i]!
+        if (
+          !(gap >= 0 && gap <= tolerance) &&
+          (expected[i - 1] !== outer ||
+            expected[i + 1] !== outer ||
+            expected[i - width] !== outer ||
+            expected[i + width] !== outer)
+        )
+          continue
         splats[i] = outer * layers.length + dominant
         scratch.candidates[splatCount++] = i
       }

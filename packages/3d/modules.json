@@ -22,6 +22,7 @@
   "camera-rig",
   "effects",
   "check-poses",
+  "layer-raster",
   "layer-leaks",
   "bake/stretch",
   "bake",

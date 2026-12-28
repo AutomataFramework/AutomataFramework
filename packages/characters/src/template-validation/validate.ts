@@ -6,7 +6,7 @@ import { defaultAppearance } from '../recipe/schema.ts'
 import { BoneMapError, readBody3D } from '../base-figure/model.ts'
 import { sculptBody3D } from '../body/body.ts'
 import { fitting3D } from '../garment-drape/fitting.ts'
-import { findLayerLeaks, type LayerLeak } from '@automataframework/3d/bake'
+import { bakeDigest, findLayerLeaks, type LayerLeak } from '@automataframework/3d/bake'
 import { figureFile } from '../figure-file/write.ts'
 import { fitOutfit3D, outfitLayers3D } from '../outfit/outfit.ts'
 import { fitHair3D } from '../hair/hair-build.ts'
@@ -81,6 +81,7 @@ function insideHead({ mesh, bounds }: Model) {
   )
 }
 
+let lastDress: { key: string; leaks: readonly LayerLeak[] } | undefined
 function dress(template: BaseFigureTemplate, model: Model) {
   const recipe = defaultAppearance(template)
   const body = sculptBody3D(template, recipe.body, model)
@@ -143,7 +144,11 @@ export async function validateTemplate(template: BaseFigureTemplate, model: Uint
         'The landmarks do not fit the head.',
         'Remove faceLandmarks to measure them from the head.',
       )
-    if (!problems.length) layerLeaks = dress(checked.value, body)
+    if (!problems.length) {
+      const key = JSON.stringify([bakeDigest(model), checked.value])
+      if (lastDress?.key !== key) lastDress = { key, leaks: dress(checked.value, body) }
+      layerLeaks = structuredClone(lastDress.leaks)
+    }
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Cannot dress this figure.'
     if (error instanceof BoneMapError)

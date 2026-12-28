@@ -1,6 +1,9 @@
+import { capacity, keepSlot, resized } from './parts/buffers.ts'
+import { maskPart, visibility } from './parts/mask.ts'
+import type { FigureMask } from './api.ts'
 import { filteredBytes, prepareSplats } from './splats/levels.ts'
-import { regionBytes3D } from '../draw/figure.ts'
-import { allLayers, figureLayer3D } from '../draw/layers.ts'
+import { posedRows, regionBytes3D } from '../draw/figure.ts'
+import { allLayers, figureLayer3D } from './parts/layers.ts'
 import type { SimulationHost } from '@automataframework/core'
 import type { Geometry } from '../geometry/batches.ts'
 import type { BatchStore3D } from '../geometry/batches.ts'
@@ -22,35 +25,63 @@ export function liveFigures3D(own: SimulationHost, backend: BatchStore3D, draws:
       parts.length = 0
       dispose(lifetime)
     }
-    function regions(index: number, values: Uint8Array) {
+    const identity = new Float32Array(count * 12)
+    for (let i = 0; i < count; i++) identity.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0], i * 12)
+    const masks: FigureMask[] = inputs.map(() => ({}))
+    const charges: number[] = []
+    const textures = inputs.map(() => new Set<() => void>())
+    function configure(index: number) {
       const part = inputs[index]!
       const geometry = parts[index]!
-      const bytes = regionBytes3D(values, part.kind === 'mesh' ? part.indices : undefined)
-      if (!geometry.regions) backend.account(bytes.length)
-      geometry.regions = bytes
+      geometry.layer = figureLayer3D(part.layer)
+      if (part.regions) geometry.regions = regionBytes3D(part.regions, part.kind === 'mesh' ? part.indices : undefined)
+      else delete geometry.regions
     }
-    const pack = inputs.map((part) =>
-      replaceable3D(lifetime, () => (part.kind === 'mesh' ? meshVertices3D(part) : cloudVertices3D(part))),
+    function account(index: number) {
+      const geometry = parts[index]!
+      const mesh = geometry.program?.pass === 'mesh'
+      const points = geometry.vertices.length / (mesh ? 11 : 16)
+      const size = resized.get(geometry) ? capacity(points) : points
+      const needed =
+        (size * (geometry.vertices.byteLength + geometry.skin!.byteLength)) / points +
+        (geometry.texture?.bytes.byteLength ?? 0) +
+        (geometry.regions?.length ?? 0) +
+        filteredBytes(geometry) +
+        (visibility.get(geometry)?.bytes.length ?? 0)
+      const previous = charges[index] ?? 0
+      const bytes = resized.get(geometry) ? Math.max(previous, needed) : needed
+      backend.account(bytes - previous)
+      charges[index] = bytes
+    }
+    const pack = inputs.map((_, index) =>
+      replaceable3D(lifetime, () => {
+        const part = inputs[index]!
+        return part.kind === 'mesh' ? meshVertices3D(part) : cloudVertices3D(part)
+      }),
     )
     try {
       for (const [index, part] of inputs.entries()) {
         const mesh = part.kind === 'mesh'
         const program = backend.createProgram(mesh ? animatedMesh3D : animatedCloud3D)
-        const texture = mesh && sceneOwn(lifetime, backend.createTexture(part.texture ?? white))
+        const texture = mesh && sceneOwn(textures[index]!, backend.createTexture(part.texture ?? { ...white }))
         const vertices = pack[index]!()
         const skin = attributes3D(part, mesh ? part.indices : undefined)
-        const geometry = backend.createGeometry({ program, vertices, skin, live: {}, ...(texture && { texture }) })
-        geometry.layer = figureLayer3D(part.layer)
-        const bytes = vertices.byteLength + skin.byteLength + (texture ? texture.bytes.byteLength : 0)
-        backend.account(bytes)
-        lifetime.add(() => {
-          geometry.live?.release?.()
-          backend.account(-bytes - (geometry.regions?.length ?? 0) - filteredBytes(geometry))
+        const geometry = backend.createGeometry({
+          program,
+          vertices,
+          skin,
+          live: sceneOwn(lifetime, {}),
+          ...(texture && { texture }),
         })
         parts.push(geometry)
-        if (part.regions) regions(index, part.regions)
-        if (!mesh) backend.account(filteredBytes(prepareSplats(geometry)))
-        delete part.regions
+        lifetime.add(() => {
+          geometry.live?.release?.()
+          dispose(textures[index]!)
+          backend.account(-(charges[index] ?? 0))
+        })
+        configure(index)
+        if (!mesh) prepareSplats(geometry)
+        account(index)
       }
     } catch (error) {
       release()
@@ -61,14 +92,37 @@ export function liveFigures3D(own: SimulationHost, backend: BatchStore3D, draws:
     return {
       release,
       draw,
-      regions,
+      configure(index, changes) {
+        const part = inputs[index]!
+        const geometry = parts[index]!
+        if (changes.replace) {
+          resized.set(geometry, true)
+          masks[index] = {}
+          if (part.kind === 'mesh') {
+            dispose(textures[index]!)
+            geometry.texture = sceneOwn(textures[index]!, backend.createTexture(part.texture ?? { ...white }))
+          }
+        }
+        if (changes.replace || changes.regions) configure(index)
+        if (changes.mask) masks[index] = structuredClone(changes.mask)
+        if (changes.posed === true) posedRows.set(geometry, identity)
+        if (changes.posed === false) posedRows.delete(geometry)
+        if (changes.replace || changes.posed !== undefined) {
+          const skin = attributes3D(part, part.kind === 'mesh' ? part.indices : undefined)
+          if (posedRows.get(geometry)) {
+            skin.fill(0)
+            for (let i = 4; i < skin.length; i += 8) skin[i] = 1
+          }
+          geometry.skin = skin
+        }
+        maskPart(geometry, part, masks[index]!)
+      },
       upload(index) {
         const geometry = parts[index]!
         geometry.vertices = pack[index]!()
-        if (geometry.program?.pass === 'splat') {
-          const before = filteredBytes(geometry)
-          backend.account(filteredBytes(prepareSplats(geometry)) - before)
-        }
+        keepSlot(geometry, geometry, 'base')
+        if (geometry.program?.pass === 'splat') prepareSplats(geometry)
+        account(index)
         geometry.live!.dirty = true
       },
     }

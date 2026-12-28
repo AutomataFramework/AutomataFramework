@@ -1,3 +1,4 @@
+import { bindCoverage } from '../parts/coverage.ts'
 import { bindRegions } from '../regions.ts'
 import { figureOffset } from '../../shaders/shared/layout.ts'
 import { WebGLCoordinateSystem, Mesh, type Scene, type Material, type BufferGeometry } from 'three/webgpu'
@@ -19,6 +20,7 @@ export const heldGeometry = attachment<Float32Array, BufferGeometry>()
 export function geometryFor(source: Batch['geometry'], splat: boolean, needsSkin: boolean, instances?: Float32Array) {
   const geometry = buildGeometry(source, splat, needsSkin, instances)
   bindRegions(geometry, source, splat)
+  bindCoverage(geometry, source)
   if (!splat && !source.skin) heldGeometry.set(source.vertices, geometry)
   return geometry
 }

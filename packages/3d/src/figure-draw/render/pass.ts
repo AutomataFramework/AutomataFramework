@@ -1,3 +1,5 @@
+import { coverage } from '../parts/coverage.ts'
+import { maskPoint } from '../../shaders/shared/mask.ts'
 import { splatRadius, splatTransition } from '../splats/split.ts'
 import { splatBuffers, splatBlend } from '../splats/buffers.ts'
 import { spriteShader } from '../../sprites/shader.ts'
@@ -32,7 +34,7 @@ type Frame = { draws: readonly Draw[]; look?: FigureLook; blend?: boolean; scene
 export function batchPass(owner: RenderOwner, scene = new Scene()) {
   const pool = meshPool(scene)
   const cache = batchCache(owner)
-  const buffers = splatBuffers((values) => cache.record('splats', values))
+  const buffers = splatBuffers((values, refresh) => cache.record('splats', values, refresh))
   function bind(batch: Draw, splat: boolean, colour: GpuTexture, { look, blend, sceneDepth }: Frame) {
     const { width, height } = colour.description
     const { geometry, uniforms, joints, cloth } = batch
@@ -106,7 +108,7 @@ export function batchPass(owner: RenderOwner, scene = new Scene()) {
     Object.assign(inputs, indexed?.inputs)
     const stencil = batchStencil.get(batch)
     const program = owner.programs.program(
-      source,
+      maskPoint(source, coverage(geometry)),
       { features },
       features.includes('SORTED')
         ? splatBlend

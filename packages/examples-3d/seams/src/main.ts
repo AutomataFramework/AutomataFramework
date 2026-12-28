@@ -129,7 +129,12 @@ async function start() {
                 ],
                 { joints },
               )
-            else studio.updateFigure(renderer, 'wings', { positions: part.positions, regions: part.regions! })
+            else studio.updateFigure(renderer, 'wings', { replace: part })
+            if (dust)
+              studio.updateFigure(renderer, 'wings', {
+                part: 3,
+                mask: game.wings === 'moon' ? { regions: Uint32Array.of(2, 0, 0, 0, 0, 0, 0, 0) } : {},
+              })
             current.wings = game.wings
           }
           const phone = innerHeight > innerWidth && innerWidth <= 480

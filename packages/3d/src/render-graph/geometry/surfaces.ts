@@ -1,3 +1,6 @@
+import { liveBuffers } from '../../figure-draw/parts/buffers.ts'
+import { coverage } from '../../figure-draw/parts/coverage.ts'
+import { maskPoint } from '../../shaders/shared/mask.ts'
 import { splatTransition } from '../../figure-draw/splats/split.ts'
 import { splatBuffers, splatBlend } from '../../figure-draw/splats/buffers.ts'
 import { spritePool } from '../../sprites/pool.ts'
@@ -48,6 +51,7 @@ export function clearState({ features, stencil }: Surface) {
   return features?.includes('SORTED') ? splatBlend : { blend: 'over' as const, ...(stencil && { stencil }) }
 }
 export function surfaceCache(owner: RenderOwner, physical: boolean) {
+  const live = liveBuffers()
   const sprites = spritePool(owner)
   const lifetime = keeper3D(() => {})
   const pictures = new Map<object, GpuTexture>()
@@ -173,7 +177,16 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
       mesh = { geometry: geometryFor(batch.geometry, false, true, instances) }
       transient.push(mesh.geometry)
     }
-    if (!mesh || (!indexed && batch?.geometry.live?.dirty)) {
+    const held =
+      batch &&
+      !indexed &&
+      live(
+        batch.geometry,
+        () => build(command).geometry,
+        (key, dispose) => lifetime.keep(key, 0, dispose, key),
+      )
+    if (held) mesh = { geometry: held }
+    else if (!mesh || (!indexed && batch?.geometry.live?.dirty)) {
       if (!mesh)
         lifetime.keep(
           vertices,
@@ -212,7 +225,11 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
       ...(indexed && { castsShadow: false }),
       ...(cards && { castsShadow: cards.castsShadow }),
       geometry: mesh.geometry,
-      source: cards ? spriteShader(owner, cards, source, inputs, picture) : source,
+      source: cards
+        ? spriteShader(owner, cards, source, inputs, picture)
+        : batch
+          ? maskPoint(source, coverage(batch.geometry))
+          : source,
       features,
       inputs,
       stencil: batch && batchStencil.get(batch),

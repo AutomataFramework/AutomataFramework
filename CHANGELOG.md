@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M4A.1y - Live figure parts
+
+- Pass `replace`, `mask` or `posed` to `updateFigure` to resize a part, hide regions or points, or draw model-space positions. An empty mask restores visibility.
+
+<!-- Public API: 304f75fb169d822554d89c95697e1f7c58586d37ad89c6f81785d4095b40c573 -->
+
 ### M4A.1q - External skinned clouds
 
 - Use `readSkinnedCloud` from `@automataframework/3d/scene` to map binary glTF splats to a rig. Open `/seams/?dust=1` to see the Three.js GLTFExporter fixture follow the wings.

@@ -1,3 +1,4 @@
+import { posedRows } from './figure.ts'
 import { spriteDraws } from '../sprites/submit.ts'
 import { hasSprites, joinSprites, spriteBatch } from '../sprites/batch.ts'
 import { figureRows, figureOffset, batchFloats } from '../shaders/shared/layout.ts'
@@ -108,6 +109,7 @@ export function drawing3D(renderer: Renderer, backend: BatchStore3D) {
             worldUniforms(shape.world, projection, batch.uniforms)
           if (figure) {
             const part: FigureBatch = { ...batch, ...shape.data, layer }
+            part.joints = posedRows.get(prepared) ?? part.joints
             if (prepared.regions) part.regionBuffer = prepared.regions
             group.push(part)
             count('figure3D')

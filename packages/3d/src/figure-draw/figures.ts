@@ -1,5 +1,5 @@
 import { regionBytes3D } from '../draw/figure.ts'
-import { allLayers, figureLayer3D, layerMask3D } from '../draw/layers.ts'
+import { allLayers, figureLayer3D, layerMask3D } from './parts/layers.ts'
 import { z } from 'zod'
 import { type SimulationHost, type OpenStage, type Result } from '@automataframework/core'
 import type { Geometry, BatchStore3D } from '../geometry/batches.ts'

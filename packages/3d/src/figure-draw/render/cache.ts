@@ -1,3 +1,4 @@
+import { liveBuffers } from '../parts/buffers.ts'
 import { spritePool } from '../../sprites/pool.ts'
 import { spriteBatch } from '../../sprites/batch.ts'
 import { clamp } from '@automataframework/core'
@@ -11,6 +12,7 @@ import { textureWrap } from '../../draw/wrapping.ts'
 const white: TextureSource = { width: 1, height: 1, bytes: new Uint8Array(4).fill(255) }
 
 export function batchCache(owner: RenderOwner) {
+  const live = liveBuffers()
   const sprites = spritePool(owner)
   const lifetime = keeper3D(() => {})
   const rigid = new Map<object, BufferGeometry>()
@@ -31,6 +33,12 @@ export function batchCache(owner: RenderOwner) {
       instances.push(result)
       return result
     }
+    const held = live(
+      source,
+      () => geometryFor(source, splat, skinned),
+      (key, dispose) => lifetime.keep(key, 0, dispose, key),
+    )
+    if (held) return held
     const meshes = skinned ? skins : rigid
     // A live edit replaces the packed vertices and releases their derived buffers.
     const key = source.live ? source.vertices : source
@@ -78,7 +86,7 @@ export function batchCache(owner: RenderOwner) {
     }
     return texture
   }
-  function record(name: 'cloth' | 'offsets' | 'splats', data: Float32Array | number) {
+  function record(name: 'cloth' | 'offsets' | 'splats', data: Float32Array | number, refresh = false) {
     let held = records.get(data)
     if (!held) {
       const length = typeof data === 'number' ? data : data.length
@@ -90,7 +98,7 @@ export function batchCache(owner: RenderOwner) {
       records.set(data, held)
       if (typeof data !== 'number') pixels.set(data)
       texture.write(pixels)
-    } else if (name === 'offsets' && typeof data !== 'number') {
+    } else if ((refresh || name === 'offsets') && typeof data !== 'number') {
       const { pixels, texture } = held
       if (data.some((value, index) => value !== pixels[index])) {
         pixels.set(data)

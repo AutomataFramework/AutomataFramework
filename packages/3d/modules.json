@@ -48,6 +48,7 @@
   "shaders/modern/screen",
   "shaders/modern/occlusion",
   "shaders/material",
+  "figure-draw/parts",
   "figure-draw/splats/order",
   "figure-draw/splats",
   "surfaces",

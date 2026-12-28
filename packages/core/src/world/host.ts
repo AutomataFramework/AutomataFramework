@@ -11,7 +11,6 @@ import { type WorldRules, createGameWorld, traitCheckOf, useWorldRules } from '.
 
 /** Names a command and carries its arguments. */
 export type Command = { name: string; params?: Record<string, string | number | boolean> }
-
 /**
  * One player's input for one tick. `early` is how many ticks early a press of each action may come and still be taken
  * (`takePress`); it travels with the inputs, so a replay reads the times it was recorded with.

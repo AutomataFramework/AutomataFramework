@@ -7,7 +7,15 @@
 - Use `checkPoses` and `bendLimits` from `@automataframework/3d/bake` to inspect rest and both ends of each local bend. Pass a `boneMap` to `findLayerLeaks` for custom joint names. The ten old pose filters remain aliases for one release.
 - Authoring, baking and template validation use the same automatic picture size. Leaks remain advisory.
 
-<!-- Public API: d46a1405d9f5eef572e39f236d5623cca664f2274fd30691a3a3dce4fbabe8ec -->
+<!-- Public API: 45ffef26971c2357834cf34f14d5984a0ef88974657452f442e14a065a9331e3 -->
+
+### M4A.0k - Camera distance and render lines
+
+- Set `lineScale` per quality level and use `lineDistance` to change the grid between two camera distances. Read the current count from `FrameView3D.lines`. Custom frame producers supply zero for a look without a grid.
+- Vintage sharpening ignores unused pixels outside the active grid. Custom shaders can pass a `clampUV` function to `sharpen` to limit each sample.
+- Rename custom filters called `pixel`. The name is reserved and entries with that name draw nothing.
+
+<!-- Public API: 168356eb5cca77a81a742306a7cdfb16064e36389722baf06a0dee0d6f1c170f -->
 
 ### M4A.1d - Author characters in a browser
 

@@ -25,6 +25,7 @@ function preset(index: number): PassSettings {
     caustics: index >= 2,
     waves: pick(2, 4, 6, 8),
     exposure: pick('areas', 'reduction', 'bloom-histogram', 'bloom-histogram'),
+    lineScale: 1,
     resolutionScale: 'dynamic',
     minimumScale: index === 3 ? 0.75 : 0.67,
   }
@@ -36,6 +37,17 @@ export const qualityPresets: Readonly<Record<QualityLevel, PassSettings>> = Obje
   high: Object.freeze(preset(2)),
   ultra: Object.freeze(preset(3)),
 })
+
+const scale = z.number().positive().max(2)
+const lineDistance = z
+  .strictObject({
+    near: field(z.number().nonnegative(), { label: 'Near', unit: 'metre' }),
+    far: field(z.number().positive(), { label: 'Far', unit: 'metre' }),
+    farScale: field(scale, { label: 'Far line scale', unitless: 'Multiplier' }),
+  })
+  .superRefine(({ near, far }, context) => {
+    if (far <= near) context.addIssue({ code: 'custom', path: ['far'], message: 'Far must be greater than near.' })
+  })
 
 function level(base: PassSettings) {
   const count = z.int().nonnegative()
@@ -83,6 +95,8 @@ function level(base: PassSettings) {
         label: 'Resolution scale',
         unit: 'share',
       }),
+      lineScale: field(scale.default(base.lineScale), { label: 'Line scale', unitless: 'Multiplier' }),
+      lineDistance: lineDistance.optional(),
       minimumScale: field(share.default(base.minimumScale), { label: 'Minimum scale', unit: 'share' }),
     })
     .default(base)

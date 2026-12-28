@@ -3622,6 +3622,12 @@ export declare function replayPlay<GameState>(game: Game<GameState>, play: Play,
 export declare function requestLoad(simulation: Simulation, id: string): void;
 ```
 
+### `reservedFilterNames`
+
+```typescript
+reservedFilterNames: readonly ['pixel']
+```
+
 ### `resolvePalette`
 
 ```typescript
@@ -4820,6 +4826,12 @@ export declare function radialBlocker(map: TextureNode, offset: Node<'vec2'>, ra
 export declare function radialVisibility(map: TextureNode, offset: Node<'vec2'>, radius: Node<'float'>, row: Node<'float'>, width: Node<'float'>): Node<'float'>;
 ```
 
+### `reservedFilterNames`
+
+```typescript
+reservedFilterNames: readonly ['pixel']
+```
+
 ### `screenPass`
 
 ```typescript
@@ -4847,7 +4859,7 @@ export declare function shaderInput(input: ShaderInput, parameters?: Required<Sh
 ### `sharpen`
 
 ```typescript
-sharpen: (picture: TextureNode, strength: Node<'float'>, uv: Node<'vec2'>) => Node<"vec3">
+sharpen: (picture: TextureNode, strength: Node<'float'>, uv: Node<'vec2'>, clampUV?: (point: Node<'vec2'>) => Node<"vec2">) => Node<"vec3">
 ```
 
 ### `stopRenderOwner`

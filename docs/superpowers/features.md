@@ -227,6 +227,8 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Recover from late online input. | `packages/core/tests/features/rollback/session.test.ts` | "corrected ticks keep entity and camera motion but a loaded memento cuts both" |
 | Catch up without blending across missed frames. | `packages/3d/tests/motion.test.ts` | "two ticks without a drawing discard old camera, mesh and figure values but resample a live actor" |
 | Scale words and sprites. | `packages/2d/tests/motion.test.ts` | "detached sprite options expire after catch-up and scaled text keeps its anchor" |
+| Reduce Vintage render lines with camera distance while keeping GPU memory flat and matching fixed-grid ambient occlusion through the last row and column. | `packages/3d/tests/vintage/line-scale.spec.ts` | "Vintage reduces lines with camera distance at constant GPU bytes" |
+| Reserve the pixel filter without changing the order of other filters. | `packages/core/tests/features/render/filters.test.ts` | "pixel cannot be registered and never runs or changes the order of other filters" |
 | Move spotlights and shadows. | `packages/3d/tests/motion.test.ts` | "Vintage spotlights follow their ids and turn the short way with moving shadows and sunlight" |
 | Update a lamp in the current frame. | `packages/3d/tests/module.test.ts` | "a Vintage lamp updated during game preparation is blended before drawing" |
 | Rank local lights before the quality or capacity cut. | `packages/3d/tests/features/look/lamp-contract.test.ts` | "C3 both looks rank before the cut and report the limiting resource" |
@@ -1001,7 +1003,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Orbit the Vintage courtyard and check scaling and opening seams | `packages/examples-3d/looks/tests/looks.spec.ts` | 'RST-67, RST-68 explore the Vintage courtyard on ' + backend |
 | Block lamps behind walls and closed doors, shelter rain and keep outdoor puddles | `packages/3d/tests/vintage/vintage-environment.spec.ts` | "Walls and moving doors block light while roofs shelter rain" |
 | Keep finish IDs stable across procedural materials and wear levels | `packages/3d/tests/vintage/core.test.ts` | "All finishes and three wear levels share stable material indices" |
-| Check three passes, silhouette edges and bilinear scaling | `packages/3d/tests/vintage/vintage-atmospheres.spec.ts` | "RST-22, RST-26, RST-89 true colour, silhouettes and bilinear scaling on both backends" |
+| Check three passes at Medium, silhouette edges and bilinear scaling | `packages/3d/tests/vintage/vintage-atmospheres.spec.ts` | "RST-22, RST-26, RST-89 true colour, silhouettes and bilinear scaling on both backends" |
 | Check frame stability in each atmosphere | `packages/3d/tests/vintage/vintage-atmospheres.spec.ts` | "RST-89 still and sliding frames in every atmosphere" |
 | Change weather, freeze motion and switch looks | `packages/3d/tests/vintage/vintage-atmospheres.spec.ts` | "RST-25, RST-47, RST-60, RST-85, RST-114 weather, motion and look switching" |
 | Light mesh and splat figures at a doorway | `packages/3d/tests/vintage/vintage-lights-shadows.spec.ts` | "Vintage courtyard lanterns light both figures and the shop on both backends" |

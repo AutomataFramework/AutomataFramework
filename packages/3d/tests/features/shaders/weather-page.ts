@@ -1,5 +1,5 @@
 import { float, vec2, vec3, vec4 } from 'three/tsl'
-import { evaluate, withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
+import { drawScreen, evaluate, withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
 import { frame } from '../render-graph/frame.ts'
 import { createRenderGraph3D } from '../../../src/render-graph/execution/graph.ts'
 import { physicalNodes } from '../../../src/modern/look/nodes.ts'
@@ -11,7 +11,8 @@ import { stockMaterial } from '../../../src/look/stock.ts'
 import { surfaceWeather } from '../../../src/look/weather/uniforms.ts'
 import { calibrationBox } from '../../fixtures/calibration/box.ts'
 import { glassSurface, paneReflectance } from '../../../src/shaders/surface/glass.ts'
-import { puddleMask, rippleHeight, wetSurface } from '../../../src/shaders/surface/puddles.ts'
+import { finePuddleNoise, puddleMask, rippleHeight, wetSurface } from '../../../src/shaders/surface/puddles.ts'
+import { modernCopy } from '../../../src/shaders/modern/screen/resolve.ts'
 import { identity } from './modern-screen.ts'
 
 export const weatherSamples = (api: Api) =>
@@ -39,6 +40,11 @@ export const weatherSamples = (api: Api) =>
     const weather = surfaceWeather(owner)
     const rain = atmospherePresets['vintage-rain']!
     const positions = Array.from({ length: 128 }, (_, i) => [i * 0.13 - 4, i * 0.09 - 3, 0, 0])
+    const drift = await evaluate(owner, 'fine puddle drift', positions, 3, (given) => {
+      const point = given(0).xy
+      const east = vec2(1, 0)
+      return [finePuddleNoise(point, vec2(0)), finePuddleNoise(point.add(east), east), finePuddleNoise(point, east)]
+    })
     async function capture(seconds: number, grown?: number, frozen = false) {
       weather(rain, seconds, grown, frozen)
       return evaluate(owner, 'settled puddles', positions, 4, (given) => {
@@ -53,10 +59,11 @@ export const weatherSamples = (api: Api) =>
     const early = await capture(10, 0.1)
     const repeat = await capture(0)
     const frozen = await capture(1, 1, true)
-    return { panes, rings, settled, early, repeat, frozen }
+    return { panes, rings, drift, settled, early, repeat, frozen }
   })
 
-async function glassBox(api: Api, physical: boolean, both: boolean) {
+type GlassLook = 'vintage' | 'low' | 'medium' | 'high'
+async function glassBox(api: Api, look: GlassLook, both: boolean) {
   return withOwner(api, async (owner) => {
     const size = 64
     owner.renderer.setSize(size, size, false)
@@ -67,15 +74,20 @@ async function glassBox(api: Api, physical: boolean, both: boolean) {
     if (!both) box.positions.fill(0, 24 * 3, 30 * 3)
     const file = { ...stockMaterial('glass'), id: 'resin', opacity: 0.42 }
     const scene = { meshes: [box], surfaces: { materials: { resin: file }, pictures: {} } }
-    const nodes = physical
-      ? physicalNodes(owner, qualityPresets.low, { splatLod: vintageDefaults.splatLod }, scene)
-      : vintageNodes(owner, { ...vintageDefaults, edges: false }, scene, qualityPresets.low)
+    const passes = qualityPresets[look === 'vintage' ? 'low' : look]
+    const nodes =
+      look === 'vintage'
+        ? vintageNodes(owner, { ...vintageDefaults, edges: false }, scene, passes)
+        : physicalNodes(owner, passes, { splatLod: vintageDefaults.splatLod }, scene)
     const graph = createRenderGraph3D(owner, nodes)
     try {
       const view = frame(size, size)
       view.draws.projection.set(identity)
       graph.run(view)
-      const bytes = await owner.read(owner.targets.get('colour'))
+      // The HDR clear pass overlays glass on copy. Read it through an RGBA8 target on both backends.
+      const bytes = passes.refraction
+        ? await drawScreen(owner, modernCopy, view, { inputs: { image: owner.targets.get('copy') } })
+        : await owner.read(owner.targets.get('colour'))
       const centre = (size * 32 + 32) * 4
       return Array.from(bytes.slice(centre, centre + 3))
     } finally {
@@ -84,7 +96,12 @@ async function glassBox(api: Api, physical: boolean, both: boolean) {
   })
 }
 
-export const glassBoxes = async (api: Api) => ({
-  modern: [await glassBox(api, true, false), await glassBox(api, true, true)],
-  vintage: [await glassBox(api, false, false), await glassBox(api, false, true)],
-})
+export async function glassBoxes(api: Api) {
+  const pair = async (look: GlassLook) => [await glassBox(api, look, false), await glassBox(api, look, true)]
+  return {
+    vintage: await pair('vintage'),
+    low: await pair('low'),
+    medium: await pair('medium'),
+    high: await pair('high'),
+  }
+}

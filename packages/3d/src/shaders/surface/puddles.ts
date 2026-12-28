@@ -4,15 +4,18 @@ import type { Pair, Row, Scalar, Triple } from '../shared/records.ts'
 import { bandLimit, hashCell, noiseAt } from './band-limit.ts'
 import { bumpNormal } from './bump.ts'
 
+const rotate = (at: Pair) => vec2(dot(at, vec2(0.8, -0.6)), dot(at, vec2(0.6, 0.8)))
+
+export function finePuddleNoise(point: Pair, drift: Pair) {
+  const rotated = rotate(point.sub(drift)).toVar()
+  return noiseAt(vec2(rotated.y, rotated.x.negate()).mul(2.1).add(vec2(-7.4, 13.2)))
+}
+
 export const puddleMask = Fn(([point, footprint, up, weather, grown]: [Pair, Scalar, Scalar, Row, Scalar]) => {
   const rain = weather.x.clamp(0, 1)
   const broad = noiseAt(point.mul(0.42).add(vec2(3.1, -1.7)))
-  const rotated = vec2(dot(point, vec2(0.8, -0.6)), dot(point, vec2(0.6, 0.8))).toVar()
-  const medium = noiseAt(rotated.mul(0.95).add(vec2(11.3, 5.9))).mul(bandLimit(footprint, 1.1))
-  const drift = weather.zw.mul(weather.y).mul(0.02)
-  const fine = noiseAt(vec2(rotated.y, rotated.x.negate()).add(drift).mul(2.1).add(vec2(-7.4, 13.2))).mul(
-    bandLimit(footprint, 0.5),
-  )
+  const medium = noiseAt(rotate(point).mul(0.95).add(vec2(11.3, 5.9))).mul(bandLimit(footprint, 1.1))
+  const fine = finePuddleNoise(point, weather.zw).mul(bandLimit(footprint, 0.5))
   const noise = broad.mul(0.58).add(medium.mul(0.28)).add(fine.mul(0.14))
   const lower = float(0.74).sub(rain.mul(grown).mul(0.25))
   return smoothstep(0.85, 0.97, up)

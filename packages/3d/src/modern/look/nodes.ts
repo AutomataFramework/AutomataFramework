@@ -198,7 +198,7 @@ export function physicalNodes(
           lights: lighting.data,
           film,
           shadows: owner.targets.get('shadows'),
-          ...(passes.clusteredLights && { grid: owner.targets.get('grid') }),
+          ...(passes.clusteredLights && owner.gpu.api === 'webgpu' && { grid: owner.targets.get('grid') }),
         }
         setInputs(mesh, Object.fromEntries(program.inputs.map(({ name }) => [name, bindings[name]!])))
       }

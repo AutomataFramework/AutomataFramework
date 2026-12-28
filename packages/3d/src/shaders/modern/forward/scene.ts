@@ -61,8 +61,10 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
   const view = eyeDirection(draw, point, data.orthographic)
   const transmission = draw(mapRows.transmission.index).x
   const glass = transmission.greaterThan(0)
-  const dry = maps.enabled.select(maps.normal(), axis)
-  const normal = glass.select(faceViewer(dry, view), dry)
+  const normal = Fn(() => {
+    const dry = maps.enabled.select(maps.normal(), axis).toVar()
+    return glass.select(faceViewer(dry, view), dry)
+  })()
   const wet = wetSurface(context.globals, point, normal, footprintOf(point.xz), () => glass.select(0, 1)).toVar()
   const surfaceNormal = wet.xyz
   const rough = wetRoughness(maps.enabled.select(maps.rough, sceneDraw.roughness), wet.w)

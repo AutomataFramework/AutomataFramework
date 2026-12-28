@@ -53,12 +53,15 @@ test('a shared presentation clock carries wetness across looks and resets for st
   expect(sample(rain).grown).toBe(1)
   expect(adaptLook3D(rain, 'low', false).grown).toBe(1)
   clock.reset(0.5)
+  expect(wet.still).toBe(0.5)
   clock.advance(0)
+  expect(wet.still).toBe(1)
   expect(sample(dry).grown).toBe(0)
+  expect(sample(dry).still).toBe(0)
   expect(JSON.stringify([dry, rain])).toBe(saved)
 })
 
-test('rain uniforms freeze the ripple clock and use the authored wind angle in degrees', () => {
+test('fine puddle drift follows world wind at two percent of its speed and freezes with the ripples', () => {
   const values = new Map<string, unknown>()
   const weather = surfaceWeather({
     globalUniforms: { declare() {}, set: values.set.bind(values) },
@@ -69,10 +72,14 @@ test('rain uniforms freeze the ripple clock and use the authored wind angle in d
   const row = values.get('surfaceRain') as number[]
   expect(row[1]).toBe(7)
   expect(row[2]).toBeCloseTo(0)
-  expect(row[3]).toBeCloseTo(3)
+  expect(row[3]).toBeCloseTo(0.42)
+  weather({ ...air, wind: { direction: 180, speed: 2 } }, 25)
+  const west = values.get('surfaceRain') as number[]
+  expect(west[2]).toBeCloseTo(-1)
+  expect(west[3]).toBeCloseTo(0)
   weather(air, 8, undefined, true)
   expect(values.get('grown')).toBe(1)
-  expect((values.get('surfaceRain') as number[])[1]).toBe(0)
+  expect((values.get('surfaceRain') as number[]).slice(1)).toEqual([0, 0, 0])
 })
 
 test('opacity alone selects both faces and metre UV regions under both lights', () => {

@@ -6,13 +6,9 @@ export function surfaceWeather({ globalUniforms }: RenderOwner) {
   globalUniforms.declare('surfaceRain', 'vec4')
   return (air?: Atmosphere, seconds = 0, grown = Number((air?.rain ?? 0) > 0), lessMotion = false) => {
     const direction = ((air?.wind.direction ?? 0) * Math.PI) / 180
-    const speed = air?.wind.speed ?? 0
+    const time = lessMotion ? 0 : seconds
+    const drift = (air?.wind.speed ?? 0) * time * 0.02
     globalUniforms.set('grown', grown)
-    globalUniforms.set('surfaceRain', [
-      air?.rain ?? 0,
-      lessMotion ? 0 : seconds,
-      Math.cos(direction) * speed,
-      Math.sin(direction) * speed,
-    ])
+    globalUniforms.set('surfaceRain', [air?.rain ?? 0, time, Math.cos(direction) * drift, Math.sin(direction) * drift])
   }
 }

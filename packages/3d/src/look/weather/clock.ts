@@ -11,7 +11,10 @@ export function puddleClock() {
       grown = capture
     },
     advance(seconds: number) {
-      if (grown !== undefined) grown = seconds < time ? undefined : grow(grown, rain, seconds - time)
+      if (seconds < time) {
+        grown = undefined
+        capture = undefined
+      } else if (grown !== undefined) grown = grow(grown, rain, seconds - time)
       time = seconds
     },
     sample(value: number) {

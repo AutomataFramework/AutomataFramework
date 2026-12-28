@@ -53,9 +53,6 @@ const schema = z.strictObject({
   params: z.record(z.string(), field(z.json(), { label: 'Parameter', unitless: 'Defined by the shader' })).optional(),
 })
 
-// Bundled presets supply only the renderer fields. Project files still go through the strict content kind.
-export const stockFields = schema.strip()
-
 /** Specifies how a surface is shaded. */
 export type Material = Omit<
   z.infer<typeof schema>,

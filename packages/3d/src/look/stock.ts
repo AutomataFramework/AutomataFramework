@@ -1,5 +1,5 @@
 import type { BuiltScene } from '../built-scene/types.ts'
-import { stockFields, type Material } from '../materials/material.ts'
+import { material, type Material } from '../materials/material.ts'
 import { loadStockTextures } from './textures.ts'
 import brick from '../../presets/materials/brick.json' with { type: 'json' }
 import plaster from '../../presets/materials/plaster.json' with { type: 'json' }
@@ -29,7 +29,7 @@ const paving = { cobble, slate, stone, asphalt, tile }
 const presets = { ...walls, ...paving, iron, brass, canvas, fabric, glass, glow, steel, chrome, copper, rubber, enamel }
 export function stockMaterial(name?: string): Material {
   const key = name && Object.hasOwn(presets, name) ? (name as keyof typeof presets) : 'stone'
-  return stockFields.parse(presets[key])
+  return material.schema.parse(presets[key])
 }
 
 export async function stockSceneFiles(

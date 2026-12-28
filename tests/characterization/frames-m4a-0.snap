@@ -355,7 +355,7 @@
           "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 36,36,6",
           "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 11532,11532",
           "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 6,36,36,9,21,6,36,6,36,36,30,6,36,36,12,24,30,6,6,6,36,18,36,6,6,18,30,6,6,12,36,36,6,30,36,36,36,12,30,36,6,6,36,18,18,6,6,18,6,6,6,12,36,36,6,6,24,6,24,6,6,36,6,24,36,6,6,6,36,6,6,24,6,24,6,6,18,6,6,18,6,36,36,36,36,12,6,6,12,12,6,6,6,12,6",
-          "edbe612a2416a22767333ba707cb1c948845882bbc2ae13124053eb574c034e2 66,6,18,24,24,24,12,18,6,6,6,6,24,24,24,12,18,6,6,6,30,6,6,6,30,6,6,6,21,6,21,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,18,6,12,6,6,12,6,9,6,9,6,6,6,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,6,6,6,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36",
+          "b4f072d304f4ddd842594d0f82ba0223d9f131ec704d996ea6eb870e3aecf2c7 66,6,18,24,24,24,12,18,6,6,6,6,24,24,24,12,18,6,6,6,30,6,6,6,30,6,6,6,21,6,21,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,18,6,12,6,6,12,6,9,6,9,6,6,6,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,6,6,6,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36",
           "37a43c3ea011ef109d6fcb3bcd2e80a256362a116dead1cf4fc1297075f5348d 16974,6216,11532,960,10530,1758,10548,14028,5664,11532,1440,12768,1038,10812",
           "b62d62d3fbc4c2303c95064c46ac5658cf3901127cd222adc3f9e0aa0f705df0 3",
           "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
@@ -640,16 +640,16 @@
     },
     "props": {
       "status": "provisional",
-      "unit": "M4A.0f1",
-      "replaces": "cc2b0c18e350249dc1466886995097f2e9b0e4d03bf94a42b75c15864ef9ba64",
+      "unit": "M4A.0f2",
+      "replaces": "680014a5c0bfb017e71e7c9c3c79d3fa623dc28b77e1e01934dbada5fa2ffef6",
       "frame": {
         "renderer": "webgpu",
         "width": 640,
         "height": 360,
-        "presented": "680014a5c0bfb017e71e7c9c3c79d3fa623dc28b77e1e01934dbada5fa2ffef6",
-        "colour": "1d71748f4e9eb2e01ce2edea3a532323312d761fad672567e7b4b281a9f012aa",
+        "presented": "95da1fbe06a97ebf86e0cc8df461e88a411385038571b6a747c5b61351103ac9",
+        "colour": "5cecd26638fcdc1b49abf9e08e4c4a72185814c6172ae6a48537ec612aa65efb",
         "owner": "2436c2029d1927623955283128f4607c989fe85d5300db08e8781f12a39cee6e",
-        "depth": "b4e8638a21e8dd107c884526da9529f0a49fcfe1def60d67872ccd5e791ef892",
+        "depth": "f7e4a2618be413c6b9c711e0c40967d3426c0104fc135997eead82575c16b7b9",
         "passes": [
           "render shadow",
           "render scene",
@@ -1004,7 +1004,7 @@
           "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 36,36,6",
           "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 11532,11532",
           "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 6,36,36,9,21,6,36,6,36,36,30,6,36,36,12,24,30,6,6,6,36,18,36,6,6,18,30,6,6,12,36,36,6,30,36,36,36,12,30,36,6,6,36,18,18,6,6,18,6,6,6,12,36,36,6,6,24,6,24,6,6,36,6,24,36,6,6,6,36,6,6,24,6,24,6,6,18,6,6,18,6,36,36,36,36,12,6,6,12,12,6,6,6,12,6",
-          "edbe612a2416a22767333ba707cb1c948845882bbc2ae13124053eb574c034e2 66,6,18,24,24,24,12,18,6,6,6,6,24,24,24,12,18,6,6,6,30,6,6,6,30,6,6,6,21,6,21,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,18,6,12,6,6,12,6,9,6,9,6,6,6,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,6,6,6,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36",
+          "b4f072d304f4ddd842594d0f82ba0223d9f131ec704d996ea6eb870e3aecf2c7 66,6,18,24,24,24,12,18,6,6,6,6,24,24,24,12,18,6,6,6,30,6,6,6,30,6,6,6,21,6,21,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,18,6,12,6,6,12,6,9,6,9,6,6,6,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,6,6,6,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36",
           "37a43c3ea011ef109d6fcb3bcd2e80a256362a116dead1cf4fc1297075f5348d 16974,6216,11532,960,10530,1758,10548,14028,5664,11532,1440,12768,1038,10812",
           "b62d62d3fbc4c2303c95064c46ac5658cf3901127cd222adc3f9e0aa0f705df0 3",
           "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
@@ -1056,7 +1056,7 @@
           "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 36,36,6",
           "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 11532,11532",
           "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 6,36,36,9,21,6,36,6,36,36,30,6,36,36,12,24,30,6,6,6,36,18,36,6,6,18,30,6,6,12,36,36,6,30,36,36,36,12,30,36,6,6,36,18,18,6,6,18,6,6,6,12,36,36,6,6,24,6,24,6,6,36,6,24,36,6,6,6,36,6,6,24,6,24,6,6,18,6,6,18,6,36,36,36,36,12,6,6,12,12,6,6,6,12,6",
-          "edbe612a2416a22767333ba707cb1c948845882bbc2ae13124053eb574c034e2 66,6,18,24,24,24,12,18,6,6,6,6,24,24,24,12,18,6,6,6,30,6,6,6,30,6,6,6,21,6,21,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,18,6,12,6,6,12,6,9,6,9,6,6,6,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,6,6,6,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36",
+          "b4f072d304f4ddd842594d0f82ba0223d9f131ec704d996ea6eb870e3aecf2c7 66,6,18,24,24,24,12,18,6,6,6,6,24,24,24,12,18,6,6,6,30,6,6,6,30,6,6,6,21,6,21,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,18,6,12,6,6,12,6,9,6,9,6,6,6,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,6,6,6,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36",
           "37a43c3ea011ef109d6fcb3bcd2e80a256362a116dead1cf4fc1297075f5348d 16974,6216,11532,960,10530,1758,10548,14028,5664,11532,1440,12768,1038,10812",
           "15e82310cd60e10345c5534498e07d3fd28530fa466868f11315a74b809029b2 3",
           "17553b40ddc54a8866714be7d4ae9162df8cdf0198e917ae5be2b0d8242ef350 3",
@@ -1125,7 +1125,7 @@
           "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 36,36,6",
           "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 11532,11532",
           "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 6,36,36,9,21,6,36,6,36,36,30,6,36,36,12,24,30,6,6,6,36,18,36,6,6,18,30,6,6,12,36,36,6,30,36,36,36,12,30,36,6,6,36,18,18,6,6,18,6,6,6,12,36,36,6,6,24,6,24,6,6,36,6,24,36,6,6,6,36,6,6,24,6,24,6,6,18,6,6,18,6,36,36,36,36,12,6,6,12,12,6,6,6,12,6",
-          "edbe612a2416a22767333ba707cb1c948845882bbc2ae13124053eb574c034e2 66,6,18,24,24,24,12,18,6,6,6,6,24,24,24,12,18,6,6,6,30,6,6,6,30,6,6,6,21,6,21,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,18,6,12,6,6,12,6,9,6,9,6,6,6,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,6,6,6,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36",
+          "b4f072d304f4ddd842594d0f82ba0223d9f131ec704d996ea6eb870e3aecf2c7 66,6,18,24,24,24,12,18,6,6,6,6,24,24,24,12,18,6,6,6,30,6,6,6,30,6,6,6,21,6,21,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,18,6,12,6,6,12,6,9,6,9,6,6,6,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,6,6,6,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36",
           "37a43c3ea011ef109d6fcb3bcd2e80a256362a116dead1cf4fc1297075f5348d 16974,6216,11532,960,10530,1758,10548,14028,5664,11532,1440,12768,1038,10812",
           "15e82310cd60e10345c5534498e07d3fd28530fa466868f11315a74b809029b2 3",
           "17553b40ddc54a8866714be7d4ae9162df8cdf0198e917ae5be2b0d8242ef350 3",
@@ -1168,17 +1168,17 @@
     },
     "webgpu/modern/high": {
       "status": "provisional",
-      "unit": "M4A.0m",
-      "replaces": "ed1373ba33f0a181283c2942f209ca3db274c242826dfd557db6c2861ad1eb2d",
+      "unit": "M4A.0f2",
+      "replaces": "bf13c4bf82ee4ede5c63a0da1dced18461339aa8debc6139dba8625218b76285",
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "bf13c4bf82ee4ede5c63a0da1dced18461339aa8debc6139dba8625218b76285",
-      "colour": "bf13c4bf82ee4ede5c63a0da1dced18461339aa8debc6139dba8625218b76285",
-      "owner": "b8d030344a342bd47dbd4190fd90827d70821ad24b4d90047a4efaebc3a535c7",
-      "depth": "51e4cc5bd6a4afe8a94de2f3851ed315f271042e57d03f498d5a2d26edbdff52",
+      "presented": "aecdf2029334267e4f106a5098326be84926ef794882128e2a32bf70e582796b",
+      "colour": "aecdf2029334267e4f106a5098326be84926ef794882128e2a32bf70e582796b",
+      "owner": "55e7afd1341e27bfc4c4070f75f0671c085b9fba792443d9bf80f79037190eaf",
+      "depth": "332e7c596d21921a886aaf6a9c8692fd9649f6e8fe53509651c75b4b0172182c",
       "passes": [
-        "compute computeGroup_35684",
+        "compute computeGroup_50776",
         "render screen",
         "render shadow",
         "render shadow",
@@ -1197,7 +1197,7 @@
         "render screen",
         "render screen",
         "render screen",
-        "compute computeGroup_35809",
+        "compute computeGroup_50901",
         "render screen",
         "render screen",
         "render screen",
@@ -1205,7 +1205,7 @@
         "render screen",
         "render screen",
         "render screen",
-        "compute computeGroup_36097",
+        "compute computeGroup_51189",
         "render screen",
         "render screen",
         "render screen",
@@ -1321,17 +1321,17 @@
     },
     "webgpu/modern/ultra": {
       "status": "provisional",
-      "unit": "M4A.0m",
-      "replaces": "d2f0c42024ff0bc9b0f192b1637b6c1131394af82dcbe55e2d9949da5a047c1d",
+      "unit": "M4A.0f2",
+      "replaces": "22fea9fe35de4edfcb28597181efc2f571acf9121180e60a12dc27cf1123e953",
       "renderer": "webgpu",
       "width": 640,
       "height": 360,
-      "presented": "22fea9fe35de4edfcb28597181efc2f571acf9121180e60a12dc27cf1123e953",
-      "colour": "22fea9fe35de4edfcb28597181efc2f571acf9121180e60a12dc27cf1123e953",
-      "owner": "b8d030344a342bd47dbd4190fd90827d70821ad24b4d90047a4efaebc3a535c7",
-      "depth": "51e4cc5bd6a4afe8a94de2f3851ed315f271042e57d03f498d5a2d26edbdff52",
+      "presented": "6e0ba87187fae052e0722b711d773251bb86b187e3709ff279e5daedb1df4338",
+      "colour": "6e0ba87187fae052e0722b711d773251bb86b187e3709ff279e5daedb1df4338",
+      "owner": "55e7afd1341e27bfc4c4070f75f0671c085b9fba792443d9bf80f79037190eaf",
+      "depth": "332e7c596d21921a886aaf6a9c8692fd9649f6e8fe53509651c75b4b0172182c",
       "passes": [
-        "compute computeGroup_54825",
+        "compute computeGroup_79796",
         "render screen",
         "render shadow",
         "render shadow",
@@ -1351,7 +1351,7 @@
         "render screen",
         "render screen",
         "render screen",
-        "compute computeGroup_54951",
+        "compute computeGroup_79922",
         "render screen",
         "render screen",
         "render screen",
@@ -1363,7 +1363,7 @@
         "render screen",
         "render screen",
         "render screen",
-        "compute computeGroup_55425",
+        "compute computeGroup_80396",
         "render screen",
         "render screen",
         "render screen",
@@ -1737,6 +1737,412 @@
         },
         {
           "node": "present",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
+    "modern": {
+      "status": "provisional",
+      "unit": "M4A.0f2",
+      "replaces": "ce4ef27907089cbbb6a2a79002e5583ee566a93acf7907bba56709ab91141778",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "4abafee087485e8466b5443f0a754f9225b60a89da70eeab4e25e6a572bcb674",
+      "colour": "4abafee087485e8466b5443f0a754f9225b60a89da70eeab4e25e6a572bcb674",
+      "owner": "55e7afd1341e27bfc4c4070f75f0671c085b9fba792443d9bf80f79037190eaf",
+      "depth": "332e7c596d21921a886aaf6a9c8692fd9649f6e8fe53509651c75b4b0172182c",
+      "passes": [
+        "compute computeGroup_34197",
+        "render screen",
+        "render shadow",
+        "render shadow",
+        "render scene",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "light-clusters",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-1",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "colour-copy",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "clear-and-water",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "temporal-aa",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "exposure",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-1",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-3",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-3",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-1",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "composite",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
+    "webgl2/modern/high": {
+      "status": "provisional",
+      "unit": "M4A.0f2",
+      "replaces": "d91d6ea08d3ff2bab3006a8e812142c85aa8b640ffc3d0d50e201803826bf6e2",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "91bfa3c5bd2cac5da1ad20776a815989f3c7eadc628201fa7f3cfcca1cf7e278",
+      "colour": "91bfa3c5bd2cac5da1ad20776a815989f3c7eadc628201fa7f3cfcca1cf7e278",
+      "owner": "8b8821b4328b65f9fea7dea1ee0003db92ac7d98940c4f01de7f44e8e7f7b07b",
+      "depth": "5a0f73c818d68a027543d2c316915298eab8c6ea1456ee551c2b70988bf92b3a",
+      "passes": [
+        "a207f01f8deb8768977039a28fb634cdbaad3493318af168898b059ced415836 24,6,6,6,24,12,6,6,15,6,15,6,6,12,6,6,6,24,36,120",
+        "91a2538f210813e55fd29517c840488074bf8df7c09bb3e72fdcbbbc80ebbaaa 16974,6216,11532,960,10530,1758,10548",
+        "a7b3366e2288c4ae5454304f6dd8f6e57ed8a51df47d5386a73d3a4ec1d85922 24,6,6,6,24,12,6,6,15,6,15,6,6,12,6,6,6,24,36,5760,120",
+        "ee063c29062afa1e3851a025e4db01b870e19de22940416e368367e50af13651 13824",
+        "dcad2d6477f05e912299725d573ddd382c97923364e14c1c1692214e8aaf0e06 16974,6216,11532,960,10530,1758,10548",
+        "c8a1f7ed9d97ddaac0ccdd575465562de8513a88fbabf14ed55bdcba3df887e5 3",
+        "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
+      ],
+      "nodes": [
+        {
+          "node": "shadow-cascade-1",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
+    "webgl2/modern/low": {
+      "status": "provisional",
+      "unit": "M4A.0f2",
+      "replaces": "d91d6ea08d3ff2bab3006a8e812142c85aa8b640ffc3d0d50e201803826bf6e2",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "91bfa3c5bd2cac5da1ad20776a815989f3c7eadc628201fa7f3cfcca1cf7e278",
+      "colour": "91bfa3c5bd2cac5da1ad20776a815989f3c7eadc628201fa7f3cfcca1cf7e278",
+      "owner": "8b8821b4328b65f9fea7dea1ee0003db92ac7d98940c4f01de7f44e8e7f7b07b",
+      "depth": "5a0f73c818d68a027543d2c316915298eab8c6ea1456ee551c2b70988bf92b3a",
+      "passes": [
+        "a207f01f8deb8768977039a28fb634cdbaad3493318af168898b059ced415836 24,6,6,6,24,12,6,6,15,6,15,6,6,12,6,6,6,24,36,120",
+        "91a2538f210813e55fd29517c840488074bf8df7c09bb3e72fdcbbbc80ebbaaa 16974,6216,11532,960,10530,1758,10548",
+        "a7b3366e2288c4ae5454304f6dd8f6e57ed8a51df47d5386a73d3a4ec1d85922 24,6,6,6,24,12,6,6,15,6,15,6,6,12,6,6,6,24,36,5760,120",
+        "ee063c29062afa1e3851a025e4db01b870e19de22940416e368367e50af13651 13824",
+        "dcad2d6477f05e912299725d573ddd382c97923364e14c1c1692214e8aaf0e06 16974,6216,11532,960,10530,1758,10548",
+        "c8a1f7ed9d97ddaac0ccdd575465562de8513a88fbabf14ed55bdcba3df887e5 3",
+        "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
+      ],
+      "nodes": [
+        {
+          "node": "shadow-cascade-1",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
+    "webgl2/modern/medium": {
+      "status": "provisional",
+      "unit": "M4A.0f2",
+      "replaces": "d91d6ea08d3ff2bab3006a8e812142c85aa8b640ffc3d0d50e201803826bf6e2",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "91bfa3c5bd2cac5da1ad20776a815989f3c7eadc628201fa7f3cfcca1cf7e278",
+      "colour": "91bfa3c5bd2cac5da1ad20776a815989f3c7eadc628201fa7f3cfcca1cf7e278",
+      "owner": "8b8821b4328b65f9fea7dea1ee0003db92ac7d98940c4f01de7f44e8e7f7b07b",
+      "depth": "5a0f73c818d68a027543d2c316915298eab8c6ea1456ee551c2b70988bf92b3a",
+      "passes": [
+        "a207f01f8deb8768977039a28fb634cdbaad3493318af168898b059ced415836 24,6,6,6,24,12,6,6,15,6,15,6,6,12,6,6,6,24,36,120",
+        "91a2538f210813e55fd29517c840488074bf8df7c09bb3e72fdcbbbc80ebbaaa 16974,6216,11532,960,10530,1758,10548",
+        "a7b3366e2288c4ae5454304f6dd8f6e57ed8a51df47d5386a73d3a4ec1d85922 24,6,6,6,24,12,6,6,15,6,15,6,6,12,6,6,6,24,36,5760,120",
+        "ee063c29062afa1e3851a025e4db01b870e19de22940416e368367e50af13651 13824",
+        "dcad2d6477f05e912299725d573ddd382c97923364e14c1c1692214e8aaf0e06 16974,6216,11532,960,10530,1758,10548",
+        "c8a1f7ed9d97ddaac0ccdd575465562de8513a88fbabf14ed55bdcba3df887e5 3",
+        "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
+      ],
+      "nodes": [
+        {
+          "node": "shadow-cascade-1",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
+    "webgl2/modern/ultra": {
+      "status": "provisional",
+      "unit": "M4A.0f2",
+      "replaces": "d91d6ea08d3ff2bab3006a8e812142c85aa8b640ffc3d0d50e201803826bf6e2",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "91bfa3c5bd2cac5da1ad20776a815989f3c7eadc628201fa7f3cfcca1cf7e278",
+      "colour": "91bfa3c5bd2cac5da1ad20776a815989f3c7eadc628201fa7f3cfcca1cf7e278",
+      "owner": "8b8821b4328b65f9fea7dea1ee0003db92ac7d98940c4f01de7f44e8e7f7b07b",
+      "depth": "5a0f73c818d68a027543d2c316915298eab8c6ea1456ee551c2b70988bf92b3a",
+      "passes": [
+        "a207f01f8deb8768977039a28fb634cdbaad3493318af168898b059ced415836 24,6,6,6,24,12,6,6,15,6,15,6,6,12,6,6,6,24,36,120",
+        "91a2538f210813e55fd29517c840488074bf8df7c09bb3e72fdcbbbc80ebbaaa 16974,6216,11532,960,10530,1758,10548",
+        "a7b3366e2288c4ae5454304f6dd8f6e57ed8a51df47d5386a73d3a4ec1d85922 24,6,6,6,24,12,6,6,15,6,15,6,6,12,6,6,6,24,36,5760,120",
+        "ee063c29062afa1e3851a025e4db01b870e19de22940416e368367e50af13651 13824",
+        "dcad2d6477f05e912299725d573ddd382c97923364e14c1c1692214e8aaf0e06 16974,6216,11532,960,10530,1758,10548",
+        "c8a1f7ed9d97ddaac0ccdd575465562de8513a88fbabf14ed55bdcba3df887e5 3",
+        "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
+      ],
+      "nodes": [
+        {
+          "node": "shadow-cascade-1",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
+    "webgpu/modern/low": {
+      "status": "provisional",
+      "unit": "M4A.0f2",
+      "replaces": "6489432b29beba343139ab862b68bd340db269222558293da6b147007eef5b4a",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "edc075c5782fba83a42135b59b67ca1697d30163095d0d9dd74c2293101e2584",
+      "colour": "edc075c5782fba83a42135b59b67ca1697d30163095d0d9dd74c2293101e2584",
+      "owner": "8b8821b4328b65f9fea7dea1ee0003db92ac7d98940c4f01de7f44e8e7f7b07b",
+      "depth": "d7e4957f8a21911517c1e66844e5fc5c8e3c31f42456fe74f7420285506c9887",
+      "passes": [
+        "render shadow",
+        "render scene",
+        "render screen",
+        "render screen",
+        "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "shadow-cascade-1",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
+    "webgpu/modern/medium": {
+      "status": "provisional",
+      "unit": "M4A.0f2",
+      "replaces": "ce4ef27907089cbbb6a2a79002e5583ee566a93acf7907bba56709ab91141778",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "4abafee087485e8466b5443f0a754f9225b60a89da70eeab4e25e6a572bcb674",
+      "colour": "4abafee087485e8466b5443f0a754f9225b60a89da70eeab4e25e6a572bcb674",
+      "owner": "55e7afd1341e27bfc4c4070f75f0671c085b9fba792443d9bf80f79037190eaf",
+      "depth": "332e7c596d21921a886aaf6a9c8692fd9649f6e8fe53509651c75b4b0172182c",
+      "passes": [
+        "compute computeGroup_41109",
+        "render screen",
+        "render shadow",
+        "render shadow",
+        "render scene",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "light-clusters",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-1",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "colour-copy",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "clear-and-water",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "temporal-aa",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "exposure",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-1",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-3",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-3",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-1",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "composite",
           "passes": 1,
           "skipped": false
         }
@@ -2253,6 +2659,380 @@
       "status": "provisional",
       "replaces": "3b4b962cac32aa3f74223f7c530aed5bc957e2be198d97e9c0f172f4689b1208",
       "frame": "d892bb01f87e5fe42b51265a7ad5d5d5e76cea7ebd7515573b59c6fb7a21c1f6"
+    },
+    "props": {
+      "status": "provisional",
+      "unit": "M4A.0f1",
+      "replaces": "cc2b0c18e350249dc1466886995097f2e9b0e4d03bf94a42b75c15864ef9ba64",
+      "frame": {
+        "renderer": "webgpu",
+        "width": 640,
+        "height": 360,
+        "presented": "680014a5c0bfb017e71e7c9c3c79d3fa623dc28b77e1e01934dbada5fa2ffef6",
+        "colour": "1d71748f4e9eb2e01ce2edea3a532323312d761fad672567e7b4b281a9f012aa",
+        "owner": "2436c2029d1927623955283128f4607c989fe85d5300db08e8781f12a39cee6e",
+        "depth": "b4e8638a21e8dd107c884526da9529f0a49fcfe1def60d67872ccd5e791ef892",
+        "passes": [
+          "render shadow",
+          "render scene",
+          "render screen",
+          "render screen",
+          "render screen"
+        ],
+        "nodes": [
+          {
+            "node": "shadow",
+            "passes": 1,
+            "skipped": false
+          },
+          {
+            "node": "forward",
+            "passes": 2,
+            "skipped": false
+          },
+          {
+            "node": "screen",
+            "passes": 1,
+            "skipped": false
+          }
+        ]
+      }
+    },
+    "webgpu/modern/high": {
+      "status": "provisional",
+      "unit": "M4A.0m",
+      "replaces": "ed1373ba33f0a181283c2942f209ca3db274c242826dfd557db6c2861ad1eb2d",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "bf13c4bf82ee4ede5c63a0da1dced18461339aa8debc6139dba8625218b76285",
+      "colour": "bf13c4bf82ee4ede5c63a0da1dced18461339aa8debc6139dba8625218b76285",
+      "owner": "b8d030344a342bd47dbd4190fd90827d70821ad24b4d90047a4efaebc3a535c7",
+      "depth": "51e4cc5bd6a4afe8a94de2f3851ed315f271042e57d03f498d5a2d26edbdff52",
+      "passes": [
+        "compute computeGroup_35684",
+        "render screen",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render scene",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "compute computeGroup_35809",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "compute computeGroup_36097",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "light-clusters",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-1",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-3",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "shadow-local-1",
+          "passes": 6,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "ambient-occlusion",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "blur-x",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "blur-y",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "colour-copy",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "clear-and-water",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "temporal-aa",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-1",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-3",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-4",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-4",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-3",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-1",
+          "passes": 3,
+          "skipped": false
+        },
+        {
+          "node": "composite",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
+    "webgpu/modern/ultra": {
+      "status": "provisional",
+      "unit": "M4A.0m",
+      "replaces": "d2f0c42024ff0bc9b0f192b1637b6c1131394af82dcbe55e2d9949da5a047c1d",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "22fea9fe35de4edfcb28597181efc2f571acf9121180e60a12dc27cf1123e953",
+      "colour": "22fea9fe35de4edfcb28597181efc2f571acf9121180e60a12dc27cf1123e953",
+      "owner": "b8d030344a342bd47dbd4190fd90827d70821ad24b4d90047a4efaebc3a535c7",
+      "depth": "51e4cc5bd6a4afe8a94de2f3851ed315f271042e57d03f498d5a2d26edbdff52",
+      "passes": [
+        "compute computeGroup_54825",
+        "render screen",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render scene",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "compute computeGroup_54951",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "compute computeGroup_55425",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "light-clusters",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-1",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-3",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-4",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "shadow-local-1",
+          "passes": 6,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "ambient-occlusion",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "blur-x",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "blur-y",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "colour-copy",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "clear-and-water",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "temporal-aa",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-1",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-3",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-4",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-5",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-6",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-6",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-5",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-4",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-3",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-1",
+          "passes": 3,
+          "skipped": false
+        },
+        {
+          "node": "composite",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
     }
   },
   "previous": {
@@ -2386,6 +3166,156 @@
       "status": "provisional",
       "replaces": "a319e8090697c1c9a40847c4dc6144cc5b998ad60b8f5dbdb9785681412cd775",
       "frame": "3fc10ee310fb1783e39fba0f8b777c51e9c774bc1e1db299508c95f9ce3a9659"
+    }
+  },
+  "darwinArm64": {
+    "camera": {
+      "reference": "e2f60fd4178144b51ca0a722d949f39c89a3a1b41ee2a944fb1f5299855db61d",
+      "measured": "042fb7f88df83f86518468b49a05c591ffcd0cf48cfede10df2d7ecc78098a94"
+    },
+    "capsule": {
+      "reference": "d1bca8be0949b04bed28daeea4ee73787837eccd572d80b66a24c0998356cf27",
+      "measured": "755be3b7f4c806e845c23a4894d5d0f06f96c94d78af2ac2f11328b266a5af35"
+    },
+    "figure": {
+      "reference": "163e8b1e005ccb233d84bc9d0912357268771f7bb0a123e0722382d7ed3e79e9",
+      "measured": "90c56cafa72888b88b26bfaf1bd6d005da229ff6fd2ef568bb7f648fb5ff15cf"
+    },
+    "looks": {
+      "reference": "8df230845be24242a884358c59471cc9b388812a17fd2e17e6ea24627b825ae0",
+      "measured": "89bf6a33f3820e2d388df2d4c5483b9e59fe3decb582256a92de52aa9e2eb6b1"
+    },
+    "orbit": {
+      "reference": "ed952887020f19e14cabf31015a7b5a73f2ff1d6c104b11ebe0bea753d2f34cc",
+      "measured": "db0680f588e6ca5c443245bcf4250f26a242a30274fa9457cb29f6c611415352"
+    },
+    "physics": {
+      "reference": "90356fce88f1befae6b34ba9a81a98a899bc7768e2b6570334067e370c549be2",
+      "measured": "a583a637536d234ecde162fb2a3b0e20dac5072d2cd99d39e68e79fd6e935feb"
+    },
+    "pose": {
+      "reference": "62cf60216a21a56393d7305e527a5c0a2278edd1bf75f0936ebc2d276124a3d7",
+      "measured": "8bfffd1c8ab112f9ab4eb94fcddf8ea72b5b3c399bccb64d221004485cbc1fd6"
+    },
+    "sample-3d": {
+      "reference": "e1e8a3f6c605ad3351a3bf801b75a5ca33718f748816c70ac0bc834a419871fe",
+      "measured": "fd50109cdd5e91bb330f5e6f32b5eca40a4225a240b5a0283c5bd1544f793205"
+    },
+    "sectors": {
+      "reference": "2d047d1f9de3e665881cd7c0d6a06fa28bea745ba1bc5f14ba7435e2b6436d02",
+      "measured": "ea3f97dd518080de62c8ee585eb52917a3fb1fdc9db9125a9d63bf129475b132"
+    },
+    "shell": {
+      "reference": "42f5683e2d40dfacbf74ceac7f0b566e5f92e2e131d37fa7407d0cce5d955c90",
+      "measured": "ad34acc53d30069e3e5ba0dffe7b07628c7897e5b591cc2647ae553411485dcd"
+    },
+    "starter-3d": {
+      "reference": "2ffab4713f75752301a5f2009cfcfc83dbc6fd663ec09abf074eb2b8f773e0fb",
+      "measured": "fabeaef6c780edeed59af649cf10e48530fe2298a4bfeaf37316a109ad741b80"
+    },
+    "troupe": {
+      "reference": "4bb837d751704565899d1746ada3d9d2decabc31c65176eb51969ad90126dad5",
+      "measured": "afd2fee0eef21848534382679b8dd74b47209231b01cee996875f3f612275510"
+    },
+    "webgl2/automata/high": {
+      "reference": "9b2399bcadcb366ed09fb4b50b7255b3bcc141ad959f2a3a593622aff48972cd",
+      "measured": "de438faf124820d2a5e6a244d92886c15df6002819aadbea6b1371bdffcc27e0"
+    },
+    "webgl2/automata/low": {
+      "reference": "9b2399bcadcb366ed09fb4b50b7255b3bcc141ad959f2a3a593622aff48972cd",
+      "measured": "de438faf124820d2a5e6a244d92886c15df6002819aadbea6b1371bdffcc27e0"
+    },
+    "webgl2/automata/medium": {
+      "reference": "9b2399bcadcb366ed09fb4b50b7255b3bcc141ad959f2a3a593622aff48972cd",
+      "measured": "de438faf124820d2a5e6a244d92886c15df6002819aadbea6b1371bdffcc27e0"
+    },
+    "webgl2/automata/ultra": {
+      "reference": "9b2399bcadcb366ed09fb4b50b7255b3bcc141ad959f2a3a593622aff48972cd",
+      "measured": "de438faf124820d2a5e6a244d92886c15df6002819aadbea6b1371bdffcc27e0"
+    },
+    "webgl2/plain/high": {
+      "reference": "793722cebb5715a71b4a113fa6f52767d270d3969e2cbbecbfe4a83d7664be70",
+      "measured": "b7328bff2e3e8184eb365eb045ca345d398393a33ceb84640fae7ae58d9a75b3"
+    },
+    "webgl2/plain/low": {
+      "reference": "793722cebb5715a71b4a113fa6f52767d270d3969e2cbbecbfe4a83d7664be70",
+      "measured": "b7328bff2e3e8184eb365eb045ca345d398393a33ceb84640fae7ae58d9a75b3"
+    },
+    "webgl2/plain/medium": {
+      "reference": "793722cebb5715a71b4a113fa6f52767d270d3969e2cbbecbfe4a83d7664be70",
+      "measured": "b7328bff2e3e8184eb365eb045ca345d398393a33ceb84640fae7ae58d9a75b3"
+    },
+    "webgl2/plain/ultra": {
+      "reference": "793722cebb5715a71b4a113fa6f52767d270d3969e2cbbecbfe4a83d7664be70",
+      "measured": "b7328bff2e3e8184eb365eb045ca345d398393a33ceb84640fae7ae58d9a75b3"
+    },
+    "webgl2/vintage/high": {
+      "reference": "5ff6e54497965ce13c5f31e84634ac059e367fb390651a381e677b73df2840d9",
+      "measured": "14f1de1990206c9ec7f03eedb1950de45fcea6f47bdd1bd95ec1152994aeb5a3"
+    },
+    "webgl2/vintage/low": {
+      "reference": "931236857d5f9b7d585697369c255d233ece7679cc738abbc80541fda6cac732",
+      "measured": "86b72e22326d1cf370042e39da2c439072b60e44a0973328a99c9ccde256811d"
+    },
+    "webgl2/vintage/medium": {
+      "reference": "713f5b88173673c552524cee8fc2fcd2aaab455c3acab7100a06321d1247604d",
+      "measured": "7e854bf0e3ae6327144f254b0ab707035be5e57995d6239132ac13a9e98f0198"
+    },
+    "webgl2/vintage/ultra": {
+      "reference": "ab743f15cce2daa7d794ad102f29b01834dd27f931901e8835cfc62a6b1ed564",
+      "measured": "9e711087395a0cb1e36a9231d5422e6f3f42079c8dd75f76797a2a916e07631e"
+    },
+    "webgpu/automata/high": {
+      "reference": "6d676d6fb9cff47776a6dfececba0664488ace41dca80ddf3a5278d54cedbd6c",
+      "measured": "8be6585bbab159f035f617e76b61d6c95d323090803570a79af12a60df90f424"
+    },
+    "webgpu/automata/low": {
+      "reference": "6d676d6fb9cff47776a6dfececba0664488ace41dca80ddf3a5278d54cedbd6c",
+      "measured": "8be6585bbab159f035f617e76b61d6c95d323090803570a79af12a60df90f424"
+    },
+    "webgpu/automata/medium": {
+      "reference": "6d676d6fb9cff47776a6dfececba0664488ace41dca80ddf3a5278d54cedbd6c",
+      "measured": "8be6585bbab159f035f617e76b61d6c95d323090803570a79af12a60df90f424"
+    },
+    "webgpu/automata/ultra": {
+      "reference": "6d676d6fb9cff47776a6dfececba0664488ace41dca80ddf3a5278d54cedbd6c",
+      "measured": "8be6585bbab159f035f617e76b61d6c95d323090803570a79af12a60df90f424"
+    },
+    "webgpu/plain/high": {
+      "reference": "8a94d0d7c24bfd9f1e3c87e08dfa798a1030644de824d7ab66f8b125789403ed",
+      "measured": "41e62363274b2ef3cb586b9dd8418d28b7671e7dd3d231aa4e94e469f4bd52b2"
+    },
+    "webgpu/plain/low": {
+      "reference": "8a94d0d7c24bfd9f1e3c87e08dfa798a1030644de824d7ab66f8b125789403ed",
+      "measured": "41e62363274b2ef3cb586b9dd8418d28b7671e7dd3d231aa4e94e469f4bd52b2"
+    },
+    "webgpu/plain/medium": {
+      "reference": "8a94d0d7c24bfd9f1e3c87e08dfa798a1030644de824d7ab66f8b125789403ed",
+      "measured": "41e62363274b2ef3cb586b9dd8418d28b7671e7dd3d231aa4e94e469f4bd52b2"
+    },
+    "webgpu/plain/ultra": {
+      "reference": "8a94d0d7c24bfd9f1e3c87e08dfa798a1030644de824d7ab66f8b125789403ed",
+      "measured": "41e62363274b2ef3cb586b9dd8418d28b7671e7dd3d231aa4e94e469f4bd52b2"
+    },
+    "webgpu/vintage/high": {
+      "reference": "4d19869dbbf9ad02f5a01721613affe612baf9b8cb61559683dfc139341cd08b",
+      "measured": "33ecdfd8c5662f448ca590ce0434e6808ebb0582cf972bf6d00a11b495232d4a"
+    },
+    "webgpu/vintage/low": {
+      "reference": "f76a839cacb492872df02ec32aef81f61498448b3a0a72c3da5594626bf12884",
+      "measured": "59f18ba70f3dd3796ecc4a996875f741df530ff8704531371ea4b40e6416d6b3"
+    },
+    "webgpu/vintage/medium": {
+      "reference": "8df230845be24242a884358c59471cc9b388812a17fd2e17e6ea24627b825ae0",
+      "measured": "89bf6a33f3820e2d388df2d4c5483b9e59fe3decb582256a92de52aa9e2eb6b1"
+    },
+    "webgpu/vintage/ultra": {
+      "reference": "f291c3ea778f1bc9d0ea464278cab9045c7c2af55f6351a19f0681c5d03ec1a7",
+      "measured": "a7a531058fcf85c9719f613758a8045e3fc9299e63616fa06db52deb5be90d25"
+    },
+    "world": {
+      "reference": "4bd957af739adc05e31685755f5f7d915d9fe2ba3d1d4f61ffdf13f4ee90ef49",
+      "measured": "3f562fb214a33cb93e2aeb843b2ec5c822e93a8c400b9ab8c967654360f757e8"
     }
   }
 }

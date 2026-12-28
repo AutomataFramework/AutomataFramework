@@ -45,9 +45,9 @@ export const weatherSamples = (api: Api) =>
       const east = vec2(1, 0)
       return [finePuddleNoise(point, vec2(0)), finePuddleNoise(point.add(east), east), finePuddleNoise(point, east)]
     })
-    async function capture(seconds: number, grown?: number, frozen = false) {
+    async function capture(name: string, seconds: number, grown?: number, frozen = false) {
       weather(rain, seconds, grown, frozen)
-      return evaluate(owner, 'settled puddles', positions, 4, (given) => {
+      return evaluate(owner, name + ' puddles', positions, 4, (given) => {
         const p = given(0).xy
         const wet = wetSurface(owner.globalUniforms.node, vec3(p.x, 0, p.y), vec3(0, 1, 0), float(0.003), () =>
           float(1),
@@ -55,10 +55,10 @@ export const weatherSamples = (api: Api) =>
         return [wet.x, wet.z, wet.w, puddleMask(p, float(0.003), float(0), vec4(1, 0, 0, 0), float(1))]
       })
     }
-    const settled = await capture(0)
-    const early = await capture(10, 0.1)
-    const repeat = await capture(0)
-    const frozen = await capture(1, 1, true)
+    const settled = await capture('settled', 0)
+    const early = await capture('early', 10, 0.1)
+    const repeat = await capture('repeat', 0)
+    const frozen = await capture('frozen', 1, 1, true)
     return { panes, rings, drift, settled, early, repeat, frozen }
   })
 

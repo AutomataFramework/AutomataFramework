@@ -70,7 +70,10 @@ export async function uploads(look: 'vintage' | 'modern', textures: 'source' | '
       host: own,
       parent: document.body,
       pixelArt: false,
-      read: async () => new Blob([JSON.stringify({ id: 'ink', format: 1, kind: 'look3D', preset: look, textures })]),
+      read: async (path) =>
+        path === 'ink.json'
+          ? new Blob([JSON.stringify({ id: 'ink', format: 1, kind: 'look3D', preset: look, textures })])
+          : (await fetch(path)).blob(),
       manifest: {
         format: 1,
         id: 'ink',

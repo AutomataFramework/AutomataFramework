@@ -58,7 +58,7 @@ function connectCards(renderer: Renderer, options: ModuleOptions2D) {
   const live = started(renderer)
   const stage = renderer.shared(stage2D)
   const shared = renderer.shared(stageCards2D)
-  const images = new WeakMap<GpuTexture, StageImage2D>()
+  const images = (shared.images = new WeakMap<GpuTexture, StageImage2D>())
   function image(atlas: GpuTexture) {
     if (!images.has(atlas)) images.set(atlas, straightImage(atlas))
     return images.get(atlas)!

@@ -1,0 +1,2305 @@
+{
+  "chromium": "159.0.8154.6",
+  "frames": {
+    "camera": {
+      "status": "provisional",
+      "unit": "M4A.1m",
+      "replaces": "3a1a143a9fba9b07c66b6ac187737385f8e60350c92b18b398587ce6a1857761",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "876fa57d9e034563b44ffcc39308fb0c51c0aeb22c4fd2a560df9d00c1006fb8",
+      "colour": "3206354261b751b6839ecd35524761ef9de159a6a2bb88893b21d710bdadfb94",
+      "owner": "56f2fb271e7d633fd3a63313058a3539e441274915c6c5bf55b25336930d74f3",
+      "depth": "63b94726db7a46fba45a54b06b178dad4cc30f9c0ca3a06f284ce4062271d785",
+      "passes": [
+        "render shadow",
+        "render scene",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "shadow",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "late-cards",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "screen",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
+    "capsule": {
+      "status": "provisional",
+      "unit": "M4A.1m",
+      "replaces": "26553c56db134285c0d425263d2ef8769a334bfe85485ea9b7f6e6f0cdc50437",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "b1db4900001d60235ab4198eba092803a4777602f05eb6984fc1fd4c097c05e6",
+      "colour": "b9b65dd538fff20c907bde54faf8d5285778d749388f6531c665bb388058d7ec",
+      "owner": "b6211dc434309d9f7c31ab4ccf873e5b06497733ba973509d66e0e00d4a85e95",
+      "depth": "6e51f39a82e5a64490574c1cc6ca969482bc72e28fe69808671cc24c74b266d6",
+      "passes": [
+        "render shadow",
+        "render scene",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "shadow",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "late-cards",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "screen",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
+    "looks": {
+      "status": "provisional",
+      "unit": "M4A.1m",
+      "replaces": "1d04c695451950fc2edfdfb546507a0ea3044be3ea80000389f85a65c8564b70",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "15d58846442b2d7955b3f41cb61e49e1adc72ada3a562ed112539e889a535cbe",
+      "colour": "5642b99f16f2fba15092a2b8790e1c8bf09d82b9330f5bbbc8dae3a169385d30",
+      "owner": "fce100b9a33d6bb4f08c9681dd9e3a78a1680bb77660c41e4379c86a62ec0bb4",
+      "depth": "5b28a21d6381bc9c5f5eed7cf83d4023eb641aedfe283463ca10d26f5738d855",
+      "passes": [
+        "render shadow",
+        "render scene",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "shadow",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "late-cards",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "screen",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
+    "modern": {
+      "status": "provisional",
+      "unit": "M4A.1m",
+      "replaces": "c86eaded94cc02d82639954b2ce49fcfa958c834bc56f9674ae66e0df249f192",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "7a94849e707c70a2f04a5fa7fa2af274e07db9489c0a7f0f1ef6e6bfa27e4fc1",
+      "colour": "7a94849e707c70a2f04a5fa7fa2af274e07db9489c0a7f0f1ef6e6bfa27e4fc1",
+      "owner": "15ad526579e360f0bc8568dd2b087f4de00ca99a32aa96279e3db3fe35e96184",
+      "depth": "2b62822113ae9faa0bc7ab00fdb47e0021554502876f44d8c27536b55925e8b7",
+      "passes": [
+        "compute computeGroup_34509",
+        "render screen",
+        "render shadow",
+        "render shadow",
+        "render scene",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "light-clusters",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-1",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "colour-copy",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "clear-and-water",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "temporal-aa",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "exposure",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-1",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-3",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-3",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-1",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "composite",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "late-cards",
+          "passes": 8,
+          "skipped": false
+        }
+      ]
+    },
+    "orbit": {
+      "status": "provisional",
+      "unit": "M4A.1m",
+      "replaces": "e089979fdcbbcd02ce3fe91b3739e6871c3fd5a55f6d7ca0c2ba1fae2db74a78",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "55b29c10fa048398110f335e612693fe21043af00180f8b29277aed062d9488a",
+      "colour": "2f3279f6fec2481fff4f15af7d551a14afa8e5a4f0877cce283b4344d9e27516",
+      "owner": "4fe81b777df0e53039bac5a8fd16f8f7d8ee224019a925ca24ee09eeeddc47de",
+      "depth": "81228ca94a009cde7765f91cfd652ff8cee669dafc26bfb9bcde377836ab4f4e",
+      "passes": [
+        "render shadow",
+        "render scene",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "shadow",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "late-cards",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "screen",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
+    "pose": {
+      "status": "provisional",
+      "unit": "M4A.1m",
+      "replaces": "eb6fe8216dcf023ff2c335d4a3ba88a612215e29c973763d30b6fa3e5301bdab",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "e065e1a9a0a35f6b41f29a20f23e2cffa2ceef536f124e609ddd7ed2887c5d7c",
+      "colour": "672205131dd2f312c8ad660171f7f56905fb253b6e89ef8e85b19a242028a556",
+      "owner": "4b2f85e770c1f2bbe0750b8e604bee2fa1dbc7db621cbcd356ef8afeb69f8ef7",
+      "depth": "49706afbcdd0a11e744ec0345506dcd8a22a18c0531e4c19ad702343d32f63a4",
+      "passes": [
+        "render shadow",
+        "render scene",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "shadow",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "late-cards",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "screen",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
+    "props": {
+      "status": "provisional",
+      "unit": "M4A.1m",
+      "replaces": "b4dc3efe18b2638fc6b6609b54798c3ad0f29ebf9ea7a16b5bbbd599a59b30a4",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "4f66fdd92391dcdb2c4027011d2fc9d25ac2a5790b69f63f270befdca1cf83ba",
+      "colour": "edd7d5d06bc17564a724c6ca78c4096e8f2bb4a2c9ffb78942fb19988edd6a09",
+      "owner": "d80a4b39d54cba5745de612457f52bcf5ba32d4324c31d611c63e3bd4314dd34",
+      "depth": "1d00d8efbd1db28fdd16663c74bbbacd33ace0432063e03e275f2632c94e1572",
+      "passes": [
+        "render shadow",
+        "render scene",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "shadow",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "late-cards",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "screen",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
+    "sectors": {
+      "status": "provisional",
+      "unit": "M4A.1m",
+      "replaces": "124c257688ec4934344ac35ee9a731ebbf8e73588f0b8bce22ff7731d554535f",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "72026e3632e082cb3c5763f18332786fb038e3a8259e59f31eb9b52806df4455",
+      "colour": "af1588b2441f917d39bd26c5cf85d7bd05711b541f0c20779c42a7562b8cc04b",
+      "owner": "1a9ae328817a457b826bfa9967f575e63e9f56705145ebe22823623a57e38602",
+      "depth": "f1f35c0fc3d87b80bcae7e2730e699c2a494363565ecc5e7e8b11b691e271b40",
+      "passes": [
+        "render shadow",
+        "render scene",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "shadow",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "late-cards",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "screen",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
+    "troupe": {
+      "status": "provisional",
+      "unit": "M4A.1m",
+      "replaces": "641a95bc339bc1c2d9673c59c2934178d9bd1cb92652416d51722d7e553f4f30",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "a4e223981f00098633700c771cf3dc7226408b1da84c1c5b5e371323282bab18",
+      "colour": "a4e223981f00098633700c771cf3dc7226408b1da84c1c5b5e371323282bab18",
+      "owner": "6542757d7144d5daccc9d60cf2ca014eee8e2b2c0d74fdabc1bd47cb3f9bb1db",
+      "depth": "949a308993f45a5e2bd949381b6f016a69c8613c9c53144babc02cf17027339b",
+      "passes": [
+        "render shadow",
+        "render scene",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "shadow",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "late-cards",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "screen",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
+    "world": {
+      "status": "provisional",
+      "unit": "M4A.1m",
+      "replaces": "c1b63fcb3a5b25b32a8748d898f88635c3030820c8a06e93ccc2f9a03ceccc4e",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "7c765792e8b3273ef90a9cd1927498028d579339738a71493cd9d50b5fef00ff",
+      "colour": "9b968e80325e3b4c41f7655ffca896445480c6aa9f160988a8e9d5506f7eea8f",
+      "owner": "2346e329f5148aea5c448e708273a41fa2ebd59db60d0496d0b745fc85b21ded",
+      "depth": "b605e9df36fb2fde937560c3256475740aa346e8f9eaf18c73f5970cedad6d7d",
+      "passes": [
+        "render shadow",
+        "render scene",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "shadow",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "late-cards",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "screen",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
+    "webgpu/plain/low": {
+      "status": "provisional",
+      "unit": "M4A.1m",
+      "replaces": "4bcba7bb2d53408bf4a88f36e97715e4b19c1068c069b19c87497bd240ca17ab",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "4c9f09789622fb2feff65c6814a82d88f2016680b37cd1ff6417100cbb6812d6",
+      "colour": "8b7ef92efdac4212d2e47fe26fc2d4378525636a926a0ba39bb784f5a6d681e0",
+      "owner": "55038c6eca42b5f6661410f62c44fbb509e2032d19457c1da99766c30e10971f",
+      "depth": "1cf0938e5e088f98a3312ae9f5b1742fdc52d1f6eaf4d3423d790449565f8515",
+      "passes": [
+        "render scene",
+        "render screen",
+        "render screen",
+        "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "late-cards",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
+    "webgpu/plain/medium": {
+      "status": "provisional",
+      "unit": "M4A.1m",
+      "replaces": "4bcba7bb2d53408bf4a88f36e97715e4b19c1068c069b19c87497bd240ca17ab",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "4c9f09789622fb2feff65c6814a82d88f2016680b37cd1ff6417100cbb6812d6",
+      "colour": "8b7ef92efdac4212d2e47fe26fc2d4378525636a926a0ba39bb784f5a6d681e0",
+      "owner": "55038c6eca42b5f6661410f62c44fbb509e2032d19457c1da99766c30e10971f",
+      "depth": "1cf0938e5e088f98a3312ae9f5b1742fdc52d1f6eaf4d3423d790449565f8515",
+      "passes": [
+        "render scene",
+        "render screen",
+        "render screen",
+        "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "late-cards",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
+    "webgpu/plain/high": {
+      "status": "provisional",
+      "unit": "M4A.1m",
+      "replaces": "4bcba7bb2d53408bf4a88f36e97715e4b19c1068c069b19c87497bd240ca17ab",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "4c9f09789622fb2feff65c6814a82d88f2016680b37cd1ff6417100cbb6812d6",
+      "colour": "8b7ef92efdac4212d2e47fe26fc2d4378525636a926a0ba39bb784f5a6d681e0",
+      "owner": "55038c6eca42b5f6661410f62c44fbb509e2032d19457c1da99766c30e10971f",
+      "depth": "1cf0938e5e088f98a3312ae9f5b1742fdc52d1f6eaf4d3423d790449565f8515",
+      "passes": [
+        "render scene",
+        "render screen",
+        "render screen",
+        "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "late-cards",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
+    "webgpu/plain/ultra": {
+      "status": "provisional",
+      "unit": "M4A.1m",
+      "replaces": "4bcba7bb2d53408bf4a88f36e97715e4b19c1068c069b19c87497bd240ca17ab",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "4c9f09789622fb2feff65c6814a82d88f2016680b37cd1ff6417100cbb6812d6",
+      "colour": "8b7ef92efdac4212d2e47fe26fc2d4378525636a926a0ba39bb784f5a6d681e0",
+      "owner": "55038c6eca42b5f6661410f62c44fbb509e2032d19457c1da99766c30e10971f",
+      "depth": "1cf0938e5e088f98a3312ae9f5b1742fdc52d1f6eaf4d3423d790449565f8515",
+      "passes": [
+        "render scene",
+        "render screen",
+        "render screen",
+        "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "late-cards",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
+    "webgpu/automata/low": {
+      "status": "provisional",
+      "unit": "M4A.1m",
+      "replaces": "22b027a206a4dc806bc925a2976c8a8b9234ddb0a70d9552a8022e4cd0c1d22f",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 180,
+      "presented": "1b28c2ca9d3b17125f661f9649fa8e2702ede7c87cf6eefb54fff2b56ac86c02",
+      "colour": "788dc0e9b039792ac8f255b7da94709bc59210fb7ebf9180a7a15073fddbe0a0",
+      "owner": "6fb5c46aa44b6c292938d3f24b87b448389f10b4bf67f453bf5005a7ca25585a",
+      "depth": "f61ad9e06b393b010efb81508d6033bc7359f2f0b0b4fdf8416c76a3f0627b04",
+      "passes": [
+        "render scene",
+        "render screen",
+        "render screen",
+        "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "late-cards",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
+    "webgpu/automata/medium": {
+      "status": "provisional",
+      "unit": "M4A.1m",
+      "replaces": "22b027a206a4dc806bc925a2976c8a8b9234ddb0a70d9552a8022e4cd0c1d22f",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 180,
+      "presented": "1b28c2ca9d3b17125f661f9649fa8e2702ede7c87cf6eefb54fff2b56ac86c02",
+      "colour": "788dc0e9b039792ac8f255b7da94709bc59210fb7ebf9180a7a15073fddbe0a0",
+      "owner": "6fb5c46aa44b6c292938d3f24b87b448389f10b4bf67f453bf5005a7ca25585a",
+      "depth": "f61ad9e06b393b010efb81508d6033bc7359f2f0b0b4fdf8416c76a3f0627b04",
+      "passes": [
+        "render scene",
+        "render screen",
+        "render screen",
+        "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "late-cards",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
+    "webgpu/automata/high": {
+      "status": "provisional",
+      "unit": "M4A.1m",
+      "replaces": "22b027a206a4dc806bc925a2976c8a8b9234ddb0a70d9552a8022e4cd0c1d22f",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 180,
+      "presented": "1b28c2ca9d3b17125f661f9649fa8e2702ede7c87cf6eefb54fff2b56ac86c02",
+      "colour": "788dc0e9b039792ac8f255b7da94709bc59210fb7ebf9180a7a15073fddbe0a0",
+      "owner": "6fb5c46aa44b6c292938d3f24b87b448389f10b4bf67f453bf5005a7ca25585a",
+      "depth": "f61ad9e06b393b010efb81508d6033bc7359f2f0b0b4fdf8416c76a3f0627b04",
+      "passes": [
+        "render scene",
+        "render screen",
+        "render screen",
+        "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "late-cards",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
+    "webgpu/automata/ultra": {
+      "status": "provisional",
+      "unit": "M4A.1m",
+      "replaces": "22b027a206a4dc806bc925a2976c8a8b9234ddb0a70d9552a8022e4cd0c1d22f",
+      "renderer": "webgpu",
+      "width": 320,
+      "height": 180,
+      "presented": "1b28c2ca9d3b17125f661f9649fa8e2702ede7c87cf6eefb54fff2b56ac86c02",
+      "colour": "788dc0e9b039792ac8f255b7da94709bc59210fb7ebf9180a7a15073fddbe0a0",
+      "owner": "6fb5c46aa44b6c292938d3f24b87b448389f10b4bf67f453bf5005a7ca25585a",
+      "depth": "f61ad9e06b393b010efb81508d6033bc7359f2f0b0b4fdf8416c76a3f0627b04",
+      "passes": [
+        "render scene",
+        "render screen",
+        "render screen",
+        "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "late-cards",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
+    "webgpu/vintage/low": {
+      "status": "provisional",
+      "unit": "M4A.1m",
+      "replaces": "70aab74c5ff9d03a8d858e37fe271c3421fc929737f936bdfe408faf31a562c9",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "c986d039cb4bd3acea9fd053fd6f65fc276e0482535846b4347e5e3bf014d412",
+      "colour": "af8fba07abde7a12c346fcf31ec4831711dcaef97634cdcd2c8ad23a7eb7397e",
+      "owner": "fce100b9a33d6bb4f08c9681dd9e3a78a1680bb77660c41e4379c86a62ec0bb4",
+      "depth": "5b28a21d6381bc9c5f5eed7cf83d4023eb641aedfe283463ca10d26f5738d855",
+      "passes": [
+        "render shadow",
+        "render scene",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "shadow",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "late-cards",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "screen",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
+    "webgpu/vintage/medium": {
+      "status": "provisional",
+      "unit": "M4A.1m",
+      "replaces": "1d04c695451950fc2edfdfb546507a0ea3044be3ea80000389f85a65c8564b70",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "15d58846442b2d7955b3f41cb61e49e1adc72ada3a562ed112539e889a535cbe",
+      "colour": "5642b99f16f2fba15092a2b8790e1c8bf09d82b9330f5bbbc8dae3a169385d30",
+      "owner": "fce100b9a33d6bb4f08c9681dd9e3a78a1680bb77660c41e4379c86a62ec0bb4",
+      "depth": "5b28a21d6381bc9c5f5eed7cf83d4023eb641aedfe283463ca10d26f5738d855",
+      "passes": [
+        "render shadow",
+        "render scene",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "shadow",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "late-cards",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "screen",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
+    "webgpu/vintage/high": {
+      "status": "provisional",
+      "unit": "M4A.1m",
+      "replaces": "ced496361693a84bd02a5929b5ad61c5f21f9f364d0f0abcf1dc095006687351",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "24fd966d4fb3aba264654888dbeb633a56098f1743801b2a36bc0da390c166c4",
+      "colour": "3bc2d625132b2328e8409dc01b91c1c572e7962a76205bcd779a0704320e5d53",
+      "owner": "fce100b9a33d6bb4f08c9681dd9e3a78a1680bb77660c41e4379c86a62ec0bb4",
+      "depth": "5b28a21d6381bc9c5f5eed7cf83d4023eb641aedfe283463ca10d26f5738d855",
+      "passes": [
+        "render shadow",
+        "render scene",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "shadow",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "ambient-occlusion",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "finish",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "late-cards",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "screen",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "contact-shadows",
+          "passes": 0,
+          "skipped": true
+        }
+      ]
+    },
+    "webgpu/vintage/ultra": {
+      "status": "provisional",
+      "unit": "M4A.1m",
+      "replaces": "2d01a10d894eb3d5dd0002612705bdfac7918e61cc6bf58faacdc20afa1279a0",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "b0d88062aac504496a1c02fa140ac808f99163b18bb6e84d196ec2bb4293cffb",
+      "colour": "529b95a7e50dd3e2c16569125d04c596d29d4d74d24d1807846b743b6ae40377",
+      "owner": "fce100b9a33d6bb4f08c9681dd9e3a78a1680bb77660c41e4379c86a62ec0bb4",
+      "depth": "5b28a21d6381bc9c5f5eed7cf83d4023eb641aedfe283463ca10d26f5738d855",
+      "passes": [
+        "render shadow",
+        "render scene",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "shadow",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "ambient-occlusion",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "finish",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "late-cards",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "screen",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "contact-shadows",
+          "passes": 0,
+          "skipped": true
+        }
+      ]
+    },
+    "webgpu/modern/low": {
+      "status": "provisional",
+      "unit": "M4A.1m",
+      "replaces": "90e3e213a24618fd52d47502f3379c034f62e322a633146c71055a2bcbad86ec",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "e1639e510f35955a4fd5b8356fd08140e4e621712d833eff15971cf0f30fd4eb",
+      "colour": "e1639e510f35955a4fd5b8356fd08140e4e621712d833eff15971cf0f30fd4eb",
+      "owner": "c28f7b8470ac9dd22d0a2fd9a4ef12d003d5d0574eeb23852b614fb0c9f96050",
+      "depth": "892b746160ca03ca6624de5e695c2307f9f1a692f6d5b45007f5ca8d8e98a4f0",
+      "passes": [
+        "render shadow",
+        "render scene",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "shadow-cascade-1",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "late-cards",
+          "passes": 2,
+          "skipped": false
+        }
+      ]
+    },
+    "webgpu/modern/medium": {
+      "status": "provisional",
+      "unit": "M4A.1m",
+      "replaces": "c86eaded94cc02d82639954b2ce49fcfa958c834bc56f9674ae66e0df249f192",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "7a94849e707c70a2f04a5fa7fa2af274e07db9489c0a7f0f1ef6e6bfa27e4fc1",
+      "colour": "7a94849e707c70a2f04a5fa7fa2af274e07db9489c0a7f0f1ef6e6bfa27e4fc1",
+      "owner": "15ad526579e360f0bc8568dd2b087f4de00ca99a32aa96279e3db3fe35e96184",
+      "depth": "2b62822113ae9faa0bc7ab00fdb47e0021554502876f44d8c27536b55925e8b7",
+      "passes": [
+        "compute computeGroup_44682",
+        "render screen",
+        "render shadow",
+        "render shadow",
+        "render scene",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "light-clusters",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-1",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "colour-copy",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "clear-and-water",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "temporal-aa",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "exposure",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-1",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-3",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-3",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-1",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "composite",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "late-cards",
+          "passes": 8,
+          "skipped": false
+        }
+      ]
+    },
+    "webgpu/modern/high": {
+      "status": "provisional",
+      "unit": "M4A.1m",
+      "replaces": "6f59f42dfefec87dbdb6dd8284ad561f36582cbb3ac748e10795998bf54478b7",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "c217d654680fcf258bc4feaedf7820f34965d7c86e556af5cc6892184b98d3cd",
+      "colour": "c217d654680fcf258bc4feaedf7820f34965d7c86e556af5cc6892184b98d3cd",
+      "owner": "15ad526579e360f0bc8568dd2b087f4de00ca99a32aa96279e3db3fe35e96184",
+      "depth": "2b62822113ae9faa0bc7ab00fdb47e0021554502876f44d8c27536b55925e8b7",
+      "passes": [
+        "compute computeGroup_58955",
+        "render screen",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render scene",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "compute computeGroup_59080",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "compute computeGroup_59368",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "light-clusters",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-1",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-3",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "shadow-local-1",
+          "passes": 6,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "ambient-occlusion",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "blur-x",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "blur-y",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "colour-copy",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "clear-and-water",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "temporal-aa",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-1",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-3",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-4",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-4",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-3",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-1",
+          "passes": 3,
+          "skipped": false
+        },
+        {
+          "node": "composite",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "late-cards",
+          "passes": 10,
+          "skipped": false
+        }
+      ]
+    },
+    "webgpu/modern/ultra": {
+      "status": "provisional",
+      "unit": "M4A.1m",
+      "replaces": "e6e53c062c5121c1337fc9a1a189b149f2d4913420da1ac7ef6532f16459b3b9",
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "a7e2ad57f8ed0a5b3cc9c85390a7619ec5f3e96b79543f3b561cd0b4552c3144",
+      "colour": "a7e2ad57f8ed0a5b3cc9c85390a7619ec5f3e96b79543f3b561cd0b4552c3144",
+      "owner": "15ad526579e360f0bc8568dd2b087f4de00ca99a32aa96279e3db3fe35e96184",
+      "depth": "2b62822113ae9faa0bc7ab00fdb47e0021554502876f44d8c27536b55925e8b7",
+      "passes": [
+        "compute computeGroup_99551",
+        "render screen",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render scene",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "compute computeGroup_99677",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "compute computeGroup_100151",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "light-clusters",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-1",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-3",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-4",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "shadow-local-1",
+          "passes": 6,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "ambient-occlusion",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "blur-x",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "blur-y",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "colour-copy",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "clear-and-water",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "temporal-aa",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-1",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-3",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-4",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-5",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-6",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-6",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-5",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-4",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-3",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-1",
+          "passes": 3,
+          "skipped": false
+        },
+        {
+          "node": "composite",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "late-cards",
+          "passes": 14,
+          "skipped": false
+        }
+      ]
+    },
+    "webgl2/plain/low": {
+      "status": "provisional",
+      "unit": "M4A.1m",
+      "replaces": "da9e6d54e4292cf7853a959ccfdc0668f98ad13d184c3466647a9bfe2c1222c7",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "bd66a8ac99ea919fef4b234e8c5e17e7a9839117187bd256c0181d903d9deafa",
+      "colour": "ef48cbd2c428d6ae1aa6307d5f685400f6dc242fb999084333f413d29131e1f2",
+      "owner": "e6f1d9de31e6fe7d8a43ee02e3aff41089050be8309797334d252db099a13988",
+      "depth": "922595365f7da22ecd985611f81989b2e48cf79352e20d8e3059ddc845e7a059",
+      "passes": [
+        "109cad61da840b7e07806baf1a1566be58b03b20ba2c812704a978b6374fb478 66,6,18,24,24,24,12,18,6,6,6,6,24,24,24,12,18,6,6,6,30,6,6,6,30,6,6,6,21,6,21,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,18,6,12,6,6,12,6,9,6,9,6,6,6,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,6,6,6",
+        "205bc2e2065e7318984ac4abea6cd053cf3cef8a9c60f78616ae92dc978372c9 36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36",
+        "9640f05d37a91cc08a2d4391fa8f15336c390eb517cd9b348b2fcce61aa4eeb0 16974,6216,11532,960,10530,1758",
+        "e76cc16067b3ee41dfae9350d54234d3d293578b8f34428410d1d350f87f2332 8040",
+        "9640f05d37a91cc08a2d4391fa8f15336c390eb517cd9b348b2fcce61aa4eeb0 14028,5664,11532,1440,12768,1038",
+        "e76cc16067b3ee41dfae9350d54234d3d293578b8f34428410d1d350f87f2332 8172",
+        "06fef0bea7949ac54f00345cd16ac2fee5d09af9b4f40869de355d539d2484a2 3",
+        "eab24250fda76394600fbbd19a8a14e939abc0731163c0f6ec5ffe5abad7fbec 2508,48,48,48,48,2640,48,48,48,48",
+        "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
+      ],
+      "nodes": [
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "late-cards",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
+    "webgl2/plain/medium": {
+      "status": "provisional",
+      "unit": "M4A.1m",
+      "replaces": "da9e6d54e4292cf7853a959ccfdc0668f98ad13d184c3466647a9bfe2c1222c7",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "bd66a8ac99ea919fef4b234e8c5e17e7a9839117187bd256c0181d903d9deafa",
+      "colour": "ef48cbd2c428d6ae1aa6307d5f685400f6dc242fb999084333f413d29131e1f2",
+      "owner": "e6f1d9de31e6fe7d8a43ee02e3aff41089050be8309797334d252db099a13988",
+      "depth": "922595365f7da22ecd985611f81989b2e48cf79352e20d8e3059ddc845e7a059",
+      "passes": [
+        "109cad61da840b7e07806baf1a1566be58b03b20ba2c812704a978b6374fb478 66,6,18,24,24,24,12,18,6,6,6,6,24,24,24,12,18,6,6,6,30,6,6,6,30,6,6,6,21,6,21,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,18,6,12,6,6,12,6,9,6,9,6,6,6,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,6,6,6",
+        "205bc2e2065e7318984ac4abea6cd053cf3cef8a9c60f78616ae92dc978372c9 36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36",
+        "9640f05d37a91cc08a2d4391fa8f15336c390eb517cd9b348b2fcce61aa4eeb0 16974,6216,11532,960,10530,1758",
+        "e76cc16067b3ee41dfae9350d54234d3d293578b8f34428410d1d350f87f2332 8040",
+        "9640f05d37a91cc08a2d4391fa8f15336c390eb517cd9b348b2fcce61aa4eeb0 14028,5664,11532,1440,12768,1038",
+        "e76cc16067b3ee41dfae9350d54234d3d293578b8f34428410d1d350f87f2332 8172",
+        "06fef0bea7949ac54f00345cd16ac2fee5d09af9b4f40869de355d539d2484a2 3",
+        "eab24250fda76394600fbbd19a8a14e939abc0731163c0f6ec5ffe5abad7fbec 2508,48,48,48,48,2640,48,48,48,48",
+        "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
+      ],
+      "nodes": [
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "late-cards",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
+    "webgl2/plain/high": {
+      "status": "provisional",
+      "unit": "M4A.1m",
+      "replaces": "da9e6d54e4292cf7853a959ccfdc0668f98ad13d184c3466647a9bfe2c1222c7",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "bd66a8ac99ea919fef4b234e8c5e17e7a9839117187bd256c0181d903d9deafa",
+      "colour": "ef48cbd2c428d6ae1aa6307d5f685400f6dc242fb999084333f413d29131e1f2",
+      "owner": "e6f1d9de31e6fe7d8a43ee02e3aff41089050be8309797334d252db099a13988",
+      "depth": "922595365f7da22ecd985611f81989b2e48cf79352e20d8e3059ddc845e7a059",
+      "passes": [
+        "109cad61da840b7e07806baf1a1566be58b03b20ba2c812704a978b6374fb478 66,6,18,24,24,24,12,18,6,6,6,6,24,24,24,12,18,6,6,6,30,6,6,6,30,6,6,6,21,6,21,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,18,6,12,6,6,12,6,9,6,9,6,6,6,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,6,6,6",
+        "205bc2e2065e7318984ac4abea6cd053cf3cef8a9c60f78616ae92dc978372c9 36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36",
+        "9640f05d37a91cc08a2d4391fa8f15336c390eb517cd9b348b2fcce61aa4eeb0 16974,6216,11532,960,10530,1758",
+        "e76cc16067b3ee41dfae9350d54234d3d293578b8f34428410d1d350f87f2332 8040",
+        "9640f05d37a91cc08a2d4391fa8f15336c390eb517cd9b348b2fcce61aa4eeb0 14028,5664,11532,1440,12768,1038",
+        "e76cc16067b3ee41dfae9350d54234d3d293578b8f34428410d1d350f87f2332 8172",
+        "06fef0bea7949ac54f00345cd16ac2fee5d09af9b4f40869de355d539d2484a2 3",
+        "eab24250fda76394600fbbd19a8a14e939abc0731163c0f6ec5ffe5abad7fbec 2508,48,48,48,48,2640,48,48,48,48",
+        "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
+      ],
+      "nodes": [
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "late-cards",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
+    "webgl2/plain/ultra": {
+      "status": "provisional",
+      "unit": "M4A.1m",
+      "replaces": "da9e6d54e4292cf7853a959ccfdc0668f98ad13d184c3466647a9bfe2c1222c7",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "bd66a8ac99ea919fef4b234e8c5e17e7a9839117187bd256c0181d903d9deafa",
+      "colour": "ef48cbd2c428d6ae1aa6307d5f685400f6dc242fb999084333f413d29131e1f2",
+      "owner": "e6f1d9de31e6fe7d8a43ee02e3aff41089050be8309797334d252db099a13988",
+      "depth": "922595365f7da22ecd985611f81989b2e48cf79352e20d8e3059ddc845e7a059",
+      "passes": [
+        "109cad61da840b7e07806baf1a1566be58b03b20ba2c812704a978b6374fb478 66,6,18,24,24,24,12,18,6,6,6,6,24,24,24,12,18,6,6,6,30,6,6,6,30,6,6,6,21,6,21,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,18,6,12,6,6,12,6,9,6,9,6,6,6,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,6,6,6",
+        "205bc2e2065e7318984ac4abea6cd053cf3cef8a9c60f78616ae92dc978372c9 36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36",
+        "9640f05d37a91cc08a2d4391fa8f15336c390eb517cd9b348b2fcce61aa4eeb0 16974,6216,11532,960,10530,1758",
+        "e76cc16067b3ee41dfae9350d54234d3d293578b8f34428410d1d350f87f2332 8040",
+        "9640f05d37a91cc08a2d4391fa8f15336c390eb517cd9b348b2fcce61aa4eeb0 14028,5664,11532,1440,12768,1038",
+        "e76cc16067b3ee41dfae9350d54234d3d293578b8f34428410d1d350f87f2332 8172",
+        "06fef0bea7949ac54f00345cd16ac2fee5d09af9b4f40869de355d539d2484a2 3",
+        "eab24250fda76394600fbbd19a8a14e939abc0731163c0f6ec5ffe5abad7fbec 2508,48,48,48,48,2640,48,48,48,48",
+        "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
+      ],
+      "nodes": [
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "late-cards",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
+    "webgl2/automata/low": {
+      "status": "provisional",
+      "unit": "M4A.1m",
+      "replaces": "e03229c4fa8d51acc6d5cc203a3316184c7f98f3f13772259b074454f07fd4c4",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 180,
+      "presented": "0ca66a41cd8bf2f6c5118b2439313195abffe93a222b2d52c30ccd97517f55de",
+      "colour": "ed7c1b932f3790297512d0c97af76f1ac6856592884e2aeba52083b7c4aee7c3",
+      "owner": "fb8fee33142a581e97be9eafefbb10b7dea65bb13717400e0cc74073858ad4c2",
+      "depth": "d40115a92d97df5689b96051a98e5ca6d80e573fbedbe1e116f07c05f91f4d16",
+      "passes": [
+        "109cad61da840b7e07806baf1a1566be58b03b20ba2c812704a978b6374fb478 66,6,18,24,24,24,12,18,6,6,6,6,24,24,24,12,18,6,6,6,30,6,6,6,30,6,6,6,21,6,21,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,18,6,12,6,6,12,6,9,6,9,6,6,6,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,6,6,6",
+        "205bc2e2065e7318984ac4abea6cd053cf3cef8a9c60f78616ae92dc978372c9 36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36",
+        "9640f05d37a91cc08a2d4391fa8f15336c390eb517cd9b348b2fcce61aa4eeb0 16974,6216,11532,960,10530,1758",
+        "e76cc16067b3ee41dfae9350d54234d3d293578b8f34428410d1d350f87f2332 8040",
+        "9640f05d37a91cc08a2d4391fa8f15336c390eb517cd9b348b2fcce61aa4eeb0 14028,5664,11532,1440,12768,1038",
+        "e76cc16067b3ee41dfae9350d54234d3d293578b8f34428410d1d350f87f2332 8172",
+        "e3faf02aca0d5bd50b6efd563e05c74acf88b25f9c595697e17869091df94233 3",
+        "eab24250fda76394600fbbd19a8a14e939abc0731163c0f6ec5ffe5abad7fbec 2508,48,48,48,48,2640,48,48,48,48",
+        "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
+      ],
+      "nodes": [
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "late-cards",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
+    "webgl2/automata/medium": {
+      "status": "provisional",
+      "unit": "M4A.1m",
+      "replaces": "e03229c4fa8d51acc6d5cc203a3316184c7f98f3f13772259b074454f07fd4c4",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 180,
+      "presented": "0ca66a41cd8bf2f6c5118b2439313195abffe93a222b2d52c30ccd97517f55de",
+      "colour": "ed7c1b932f3790297512d0c97af76f1ac6856592884e2aeba52083b7c4aee7c3",
+      "owner": "fb8fee33142a581e97be9eafefbb10b7dea65bb13717400e0cc74073858ad4c2",
+      "depth": "d40115a92d97df5689b96051a98e5ca6d80e573fbedbe1e116f07c05f91f4d16",
+      "passes": [
+        "109cad61da840b7e07806baf1a1566be58b03b20ba2c812704a978b6374fb478 66,6,18,24,24,24,12,18,6,6,6,6,24,24,24,12,18,6,6,6,30,6,6,6,30,6,6,6,21,6,21,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,18,6,12,6,6,12,6,9,6,9,6,6,6,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,6,6,6",
+        "205bc2e2065e7318984ac4abea6cd053cf3cef8a9c60f78616ae92dc978372c9 36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36",
+        "9640f05d37a91cc08a2d4391fa8f15336c390eb517cd9b348b2fcce61aa4eeb0 16974,6216,11532,960,10530,1758",
+        "e76cc16067b3ee41dfae9350d54234d3d293578b8f34428410d1d350f87f2332 8040",
+        "9640f05d37a91cc08a2d4391fa8f15336c390eb517cd9b348b2fcce61aa4eeb0 14028,5664,11532,1440,12768,1038",
+        "e76cc16067b3ee41dfae9350d54234d3d293578b8f34428410d1d350f87f2332 8172",
+        "e3faf02aca0d5bd50b6efd563e05c74acf88b25f9c595697e17869091df94233 3",
+        "eab24250fda76394600fbbd19a8a14e939abc0731163c0f6ec5ffe5abad7fbec 2508,48,48,48,48,2640,48,48,48,48",
+        "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
+      ],
+      "nodes": [
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "late-cards",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
+    "webgl2/automata/high": {
+      "status": "provisional",
+      "unit": "M4A.1m",
+      "replaces": "e03229c4fa8d51acc6d5cc203a3316184c7f98f3f13772259b074454f07fd4c4",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 180,
+      "presented": "0ca66a41cd8bf2f6c5118b2439313195abffe93a222b2d52c30ccd97517f55de",
+      "colour": "ed7c1b932f3790297512d0c97af76f1ac6856592884e2aeba52083b7c4aee7c3",
+      "owner": "fb8fee33142a581e97be9eafefbb10b7dea65bb13717400e0cc74073858ad4c2",
+      "depth": "d40115a92d97df5689b96051a98e5ca6d80e573fbedbe1e116f07c05f91f4d16",
+      "passes": [
+        "109cad61da840b7e07806baf1a1566be58b03b20ba2c812704a978b6374fb478 66,6,18,24,24,24,12,18,6,6,6,6,24,24,24,12,18,6,6,6,30,6,6,6,30,6,6,6,21,6,21,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,18,6,12,6,6,12,6,9,6,9,6,6,6,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,6,6,6",
+        "205bc2e2065e7318984ac4abea6cd053cf3cef8a9c60f78616ae92dc978372c9 36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36",
+        "9640f05d37a91cc08a2d4391fa8f15336c390eb517cd9b348b2fcce61aa4eeb0 16974,6216,11532,960,10530,1758",
+        "e76cc16067b3ee41dfae9350d54234d3d293578b8f34428410d1d350f87f2332 8040",
+        "9640f05d37a91cc08a2d4391fa8f15336c390eb517cd9b348b2fcce61aa4eeb0 14028,5664,11532,1440,12768,1038",
+        "e76cc16067b3ee41dfae9350d54234d3d293578b8f34428410d1d350f87f2332 8172",
+        "e3faf02aca0d5bd50b6efd563e05c74acf88b25f9c595697e17869091df94233 3",
+        "eab24250fda76394600fbbd19a8a14e939abc0731163c0f6ec5ffe5abad7fbec 2508,48,48,48,48,2640,48,48,48,48",
+        "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
+      ],
+      "nodes": [
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "late-cards",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
+    "webgl2/automata/ultra": {
+      "status": "provisional",
+      "unit": "M4A.1m",
+      "replaces": "e03229c4fa8d51acc6d5cc203a3316184c7f98f3f13772259b074454f07fd4c4",
+      "renderer": "webgl2",
+      "width": 320,
+      "height": 180,
+      "presented": "0ca66a41cd8bf2f6c5118b2439313195abffe93a222b2d52c30ccd97517f55de",
+      "colour": "ed7c1b932f3790297512d0c97af76f1ac6856592884e2aeba52083b7c4aee7c3",
+      "owner": "fb8fee33142a581e97be9eafefbb10b7dea65bb13717400e0cc74073858ad4c2",
+      "depth": "d40115a92d97df5689b96051a98e5ca6d80e573fbedbe1e116f07c05f91f4d16",
+      "passes": [
+        "109cad61da840b7e07806baf1a1566be58b03b20ba2c812704a978b6374fb478 66,6,18,24,24,24,12,18,6,6,6,6,24,24,24,12,18,6,6,6,30,6,6,6,30,6,6,6,21,6,21,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,18,6,12,6,6,12,6,9,6,9,6,6,6,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,6,6,6",
+        "205bc2e2065e7318984ac4abea6cd053cf3cef8a9c60f78616ae92dc978372c9 36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36",
+        "9640f05d37a91cc08a2d4391fa8f15336c390eb517cd9b348b2fcce61aa4eeb0 16974,6216,11532,960,10530,1758",
+        "e76cc16067b3ee41dfae9350d54234d3d293578b8f34428410d1d350f87f2332 8040",
+        "9640f05d37a91cc08a2d4391fa8f15336c390eb517cd9b348b2fcce61aa4eeb0 14028,5664,11532,1440,12768,1038",
+        "e76cc16067b3ee41dfae9350d54234d3d293578b8f34428410d1d350f87f2332 8172",
+        "e3faf02aca0d5bd50b6efd563e05c74acf88b25f9c595697e17869091df94233 3",
+        "eab24250fda76394600fbbd19a8a14e939abc0731163c0f6ec5ffe5abad7fbec 2508,48,48,48,48,2640,48,48,48,48",
+        "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
+      ],
+      "nodes": [
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "late-cards",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
+    "webgl2/vintage/low": {
+      "status": "provisional",
+      "unit": "M4A.1m",
+      "replaces": "c2011ae65fb060dbcb5d63a9b7aa01a86d39934354242986475a781b03ab24e4",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "ee52e2da0fbe1ca8e986656bf29e508a8f1d85d40c1ae4e5eb40132928094e24",
+      "colour": "a055f2cfa6d1b09cbf8577605ed91a00d545a4920c5b3b9dca6b73205f4cb363",
+      "owner": "f543e69c9f339c55359d86eedd7c17b009bc4be85b08d2bb7a317fc1ae2ae97a",
+      "depth": "9079d27e40b4ef7c15e0267e488f8bff648cca294f448db582fa9b8232c9289b",
+      "passes": [
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 6,6,6,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,6,6,66,6,6,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,6,36,6,6,36,36",
+        "1390f5e506ee2f9a56c7ea43ab3068b1637000e729141baff371cd8a1d192bc4 8040",
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 6,36",
+        "1390f5e506ee2f9a56c7ea43ab3068b1637000e729141baff371cd8a1d192bc4 8172",
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 6,6",
+        "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 16974",
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 36,18,36",
+        "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 1758,960,14028,10530,1038,1440,12768",
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 36,36,30,36,36,36,12,30,6,6,6,36,18,6,6,6,36,36,21,36,18,9,6,6,6,12",
+        "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 6216",
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 36",
+        "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 5664",
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 36,36,6",
+        "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 11532,11532",
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 6,36,36,9,21,6,36,6,36,36,30,6,36,36,12,24,30,6,6,6,36,18,36,6,6,18,30,6,6,12,36,36,6,30,36,36,36,12,30,36,6,6,36,18,18,6,6,18,6,6,6,12,36,36,6,6,24,6,24,6,6,36,6,24,36,6,6,6,36,6,6,24,6,24,6,6,18,6,6,18,6,36,36,36,36,12,6,6,12,12,6,6,6,12,6",
+        "b5897c818d136180567d15d2b92e6798ef497a52cde0a285cd681c217f7bc24b 66,6,18,24,24,24,12,18,6,6,6,6,24,24,24,12,18,6,6,6,30,6,6,6,30,6,6,6,21,6,21,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,18,6,12,6,6,12,6,9,6,9,6,6,6,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,6,6,6,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36",
+        "17135d01722c2ebcca8324903fa727a19eaa72cb31b5cfeedca445e72ad2c033 16974,6216,11532,960,10530,1758",
+        "642f0f816242523b3fafc3b688221d480af2f2f63d3eeccb7da81d3f1171e651 8040",
+        "17135d01722c2ebcca8324903fa727a19eaa72cb31b5cfeedca445e72ad2c033 14028,5664,11532,1440,12768,1038",
+        "642f0f816242523b3fafc3b688221d480af2f2f63d3eeccb7da81d3f1171e651 8172",
+        "8737dc75c969c2fb7d5bdc1c10b78ba4d4395699372c418a55283afb7f790b4c 2508,48,48,48,48,2640,48,48,48,48",
+        "89bbea335dab28ee5f9a4895859051ba310b314166eaeab295356723e6ea67e2 3",
+        "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
+      ],
+      "nodes": [
+        {
+          "node": "shadow",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "late-cards",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "screen",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
+    "webgl2/vintage/medium": {
+      "status": "provisional",
+      "unit": "M4A.1m",
+      "replaces": "bbc072d6df42b711c5d2d56e7cd6064b4f55265c2c2ef76c681af6a466b276bc",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "09de85bd452361cef50ab53ccc583b9c4ebc12a0864d29847fdb6666956e5915",
+      "colour": "c1d41814efebd52d402e7d8af9c7f4b9b8c3821f2ba521e0fd86832a91868d58",
+      "owner": "f543e69c9f339c55359d86eedd7c17b009bc4be85b08d2bb7a317fc1ae2ae97a",
+      "depth": "9079d27e40b4ef7c15e0267e488f8bff648cca294f448db582fa9b8232c9289b",
+      "passes": [
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 6,6,6,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,6,6,66,6,6,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,6,36,6,6,36,36",
+        "1390f5e506ee2f9a56c7ea43ab3068b1637000e729141baff371cd8a1d192bc4 8040",
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 6,36",
+        "1390f5e506ee2f9a56c7ea43ab3068b1637000e729141baff371cd8a1d192bc4 8172",
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 6,6",
+        "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 16974",
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 36,18,36",
+        "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 1758,960,14028,10530,1038,1440,12768",
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 36,36,30,36,36,36,12,30,6,6,6,36,18,6,6,6,36,36,21,36,18,9,6,6,6,12",
+        "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 6216",
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 36",
+        "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 5664",
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 36,36,6",
+        "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 11532,11532",
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 6,36,36,9,21,6,36,6,36,36,30,6,36,36,12,24,30,6,6,6,36,18,36,6,6,18,30,6,6,12,36,36,6,30,36,36,36,12,30,36,6,6,36,18,18,6,6,18,6,6,6,12,36,36,6,6,24,6,24,6,6,36,6,24,36,6,6,6,36,6,6,24,6,24,6,6,18,6,6,18,6,36,36,36,36,12,6,6,12,12,6,6,6,12,6",
+        "b5897c818d136180567d15d2b92e6798ef497a52cde0a285cd681c217f7bc24b 66,6,18,24,24,24,12,18,6,6,6,6,24,24,24,12,18,6,6,6,30,6,6,6,30,6,6,6,21,6,21,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,18,6,12,6,6,12,6,9,6,9,6,6,6,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,6,6,6,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36",
+        "17135d01722c2ebcca8324903fa727a19eaa72cb31b5cfeedca445e72ad2c033 16974,6216,11532,960,10530,1758",
+        "642f0f816242523b3fafc3b688221d480af2f2f63d3eeccb7da81d3f1171e651 8040",
+        "17135d01722c2ebcca8324903fa727a19eaa72cb31b5cfeedca445e72ad2c033 14028,5664,11532,1440,12768,1038",
+        "642f0f816242523b3fafc3b688221d480af2f2f63d3eeccb7da81d3f1171e651 8172",
+        "8737dc75c969c2fb7d5bdc1c10b78ba4d4395699372c418a55283afb7f790b4c 2508,48,48,48,48,2640,48,48,48,48",
+        "89bbea335dab28ee5f9a4895859051ba310b314166eaeab295356723e6ea67e2 3",
+        "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
+      ],
+      "nodes": [
+        {
+          "node": "shadow",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "late-cards",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "screen",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
+    "webgl2/vintage/high": {
+      "status": "provisional",
+      "unit": "M4A.1m",
+      "replaces": "2bc2e50eb7edea2495bb85f8ab20b33e824c972dacfb48c92d99a46db202dd81",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "41411021d418b8cafe8c7e462e76bb83771fbae2ab7f1e8c46e499715173e894",
+      "colour": "019aea64c7ea9309ee05a114e6f20c77cb3681c2b6832c03668396f683208bd7",
+      "owner": "f543e69c9f339c55359d86eedd7c17b009bc4be85b08d2bb7a317fc1ae2ae97a",
+      "depth": "9079d27e40b4ef7c15e0267e488f8bff648cca294f448db582fa9b8232c9289b",
+      "passes": [
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 6,6,6,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,6,6,66,6,6,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,6,36,6,6,36,36",
+        "1390f5e506ee2f9a56c7ea43ab3068b1637000e729141baff371cd8a1d192bc4 8040",
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 6,36",
+        "1390f5e506ee2f9a56c7ea43ab3068b1637000e729141baff371cd8a1d192bc4 8172",
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 6,6",
+        "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 16974",
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 36,18,36",
+        "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 1758,960,14028,10530,1038,1440,12768",
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 36,36,30,36,36,36,12,30,6,6,6,36,18,6,6,6,36,36,21,36,18,9,6,6,6,12",
+        "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 6216",
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 36",
+        "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 5664",
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 36,36,6",
+        "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 11532,11532",
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 6,36,36,9,21,6,36,6,36,36,30,6,36,36,12,24,30,6,6,6,36,18,36,6,6,18,30,6,6,12,36,36,6,30,36,36,36,12,30,36,6,6,36,18,18,6,6,18,6,6,6,12,36,36,6,6,24,6,24,6,6,36,6,24,36,6,6,6,36,6,6,24,6,24,6,6,18,6,6,18,6,36,36,36,36,12,6,6,12,12,6,6,6,12,6",
+        "b5897c818d136180567d15d2b92e6798ef497a52cde0a285cd681c217f7bc24b 66,6,18,24,24,24,12,18,6,6,6,6,24,24,24,12,18,6,6,6,30,6,6,6,30,6,6,6,21,6,21,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,18,6,12,6,6,12,6,9,6,9,6,6,6,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,6,6,6,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36",
+        "17135d01722c2ebcca8324903fa727a19eaa72cb31b5cfeedca445e72ad2c033 16974,6216,11532,960,10530,1758",
+        "642f0f816242523b3fafc3b688221d480af2f2f63d3eeccb7da81d3f1171e651 8040",
+        "17135d01722c2ebcca8324903fa727a19eaa72cb31b5cfeedca445e72ad2c033 14028,5664,11532,1440,12768,1038",
+        "642f0f816242523b3fafc3b688221d480af2f2f63d3eeccb7da81d3f1171e651 8172",
+        "c788a8aac1165a5a71cb4525c47b4686479e2709ee3b495b55aa925053cb3c9d 3",
+        "17553b40ddc54a8866714be7d4ae9162df8cdf0198e917ae5be2b0d8242ef350 3",
+        "8737dc75c969c2fb7d5bdc1c10b78ba4d4395699372c418a55283afb7f790b4c 2508,48,48,48,48,2640,48,48,48,48",
+        "89bbea335dab28ee5f9a4895859051ba310b314166eaeab295356723e6ea67e2 3",
+        "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
+      ],
+      "nodes": [
+        {
+          "node": "shadow",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "ambient-occlusion",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "finish",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "late-cards",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "screen",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "contact-shadows",
+          "passes": 0,
+          "skipped": true
+        }
+      ]
+    },
+    "webgl2/vintage/ultra": {
+      "status": "provisional",
+      "unit": "M4A.1m",
+      "replaces": "c2052d44e5ce8e8aedf8945b4af53bacba31eb7fbc4ec9541a578de4dc502687",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "b05f173e980a63c67c3a549f3c6835f623dcb8b1f3d2768d4177aa47060d9f9f",
+      "colour": "7c727eb7aec9fb7efdc300ee8d2346ac2e2c8fdfcce31babc114be27dfc938ab",
+      "owner": "f543e69c9f339c55359d86eedd7c17b009bc4be85b08d2bb7a317fc1ae2ae97a",
+      "depth": "9079d27e40b4ef7c15e0267e488f8bff648cca294f448db582fa9b8232c9289b",
+      "passes": [
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 6,6,6,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,6,6,66,6,6,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,6,36,6,6,36,36",
+        "1390f5e506ee2f9a56c7ea43ab3068b1637000e729141baff371cd8a1d192bc4 8040",
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 6,36",
+        "1390f5e506ee2f9a56c7ea43ab3068b1637000e729141baff371cd8a1d192bc4 8172",
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 6,6",
+        "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 16974",
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 36,18,36",
+        "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 1758,960,14028,10530,1038,1440,12768",
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 36,36,30,36,36,36,12,30,6,6,6,36,18,6,6,6,36,36,21,36,18,9,6,6,6,12",
+        "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 6216",
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 36",
+        "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 5664",
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 36,36,6",
+        "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 11532,11532",
+        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 6,36,36,9,21,6,36,6,36,36,30,6,36,36,12,24,30,6,6,6,36,18,36,6,6,18,30,6,6,12,36,36,6,30,36,36,36,12,30,36,6,6,36,18,18,6,6,18,6,6,6,12,36,36,6,6,24,6,24,6,6,36,6,24,36,6,6,6,36,6,6,24,6,24,6,6,18,6,6,18,6,36,36,36,36,12,6,6,12,12,6,6,6,12,6",
+        "b5897c818d136180567d15d2b92e6798ef497a52cde0a285cd681c217f7bc24b 66,6,18,24,24,24,12,18,6,6,6,6,24,24,24,12,18,6,6,6,30,6,6,6,30,6,6,6,21,6,21,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,18,6,12,6,6,12,6,9,6,9,6,6,6,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,6,6,6,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36",
+        "17135d01722c2ebcca8324903fa727a19eaa72cb31b5cfeedca445e72ad2c033 16974,6216,11532,960,10530,1758",
+        "642f0f816242523b3fafc3b688221d480af2f2f63d3eeccb7da81d3f1171e651 8040",
+        "17135d01722c2ebcca8324903fa727a19eaa72cb31b5cfeedca445e72ad2c033 14028,5664,11532,1440,12768,1038",
+        "642f0f816242523b3fafc3b688221d480af2f2f63d3eeccb7da81d3f1171e651 8172",
+        "c788a8aac1165a5a71cb4525c47b4686479e2709ee3b495b55aa925053cb3c9d 3",
+        "17553b40ddc54a8866714be7d4ae9162df8cdf0198e917ae5be2b0d8242ef350 3",
+        "8737dc75c969c2fb7d5bdc1c10b78ba4d4395699372c418a55283afb7f790b4c 2508,48,48,48,48,2640,48,48,48,48",
+        "89bbea335dab28ee5f9a4895859051ba310b314166eaeab295356723e6ea67e2 3",
+        "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
+      ],
+      "nodes": [
+        {
+          "node": "shadow",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "ambient-occlusion",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "finish",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "late-cards",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "screen",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "contact-shadows",
+          "passes": 0,
+          "skipped": true
+        }
+      ]
+    },
+    "webgl2/modern/low": {
+      "status": "provisional",
+      "unit": "M4A.1m",
+      "replaces": "3ab7add0790a988a6758c616cc385268a9d5c978031f0053c904ce28e2129a9b",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "c4e5b541ee021aa6f81835633dabdcb46c2f8151b1514562a2a320f4e48ce379",
+      "colour": "c4e5b541ee021aa6f81835633dabdcb46c2f8151b1514562a2a320f4e48ce379",
+      "owner": "c28f7b8470ac9dd22d0a2fd9a4ef12d003d5d0574eeb23852b614fb0c9f96050",
+      "depth": "844dac90fc1d9b437cf166cc84f275d89ab54c0e9550f99919268c83917a8e4a",
+      "passes": [
+        "a207f01f8deb8768977039a28fb634cdbaad3493318af168898b059ced415836 24,6,6,6,24,12,6,6,15,6,15,6,6,12,6,6,6,24,36,120",
+        "91a2538f210813e55fd29517c840488074bf8df7c09bb3e72fdcbbbc80ebbaaa 16974,6216,11532,960,10530,1758",
+        "30213358f80233049de948f855dddb8bf4dc60753b014f049b9ea15ffe93a723 8040",
+        "387682cd7ff6c45c50c0ab91e7c0d0e2c753664130a6281edbac992de4951faf 24,6,6,6,24,12,6,6,15,6,15,6,6,12,6,6,6,24,36,5760,120",
+        "ee063c29062afa1e3851a025e4db01b870e19de22940416e368367e50af13651 13824",
+        "dcad2d6477f05e912299725d573ddd382c97923364e14c1c1692214e8aaf0e06 16974,6216,11532,960,10530,1758",
+        "0378718fcee80b2686e8adfc2dbf92dc0040061591caf1160b537d2a7a18f72f 8040",
+        "c8a1f7ed9d97ddaac0ccdd575465562de8513a88fbabf14ed55bdcba3df887e5 3",
+        "6e391653fd12249fdafb5f2643d3149213f8e0dddb6acbbd968236b77552c6fb 2508,48,48,48,48",
+        "35c4f3d1d9ddff8eee914f5c6326a55e02668d076824c5b24cec2c9937a51bc9 3",
+        "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
+      ],
+      "nodes": [
+        {
+          "node": "shadow-cascade-1",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "late-cards",
+          "passes": 2,
+          "skipped": false
+        }
+      ]
+    },
+    "webgl2/modern/medium": {
+      "status": "provisional",
+      "unit": "M4A.1m",
+      "replaces": "3ab7add0790a988a6758c616cc385268a9d5c978031f0053c904ce28e2129a9b",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "c4e5b541ee021aa6f81835633dabdcb46c2f8151b1514562a2a320f4e48ce379",
+      "colour": "c4e5b541ee021aa6f81835633dabdcb46c2f8151b1514562a2a320f4e48ce379",
+      "owner": "c28f7b8470ac9dd22d0a2fd9a4ef12d003d5d0574eeb23852b614fb0c9f96050",
+      "depth": "844dac90fc1d9b437cf166cc84f275d89ab54c0e9550f99919268c83917a8e4a",
+      "passes": [
+        "a207f01f8deb8768977039a28fb634cdbaad3493318af168898b059ced415836 24,6,6,6,24,12,6,6,15,6,15,6,6,12,6,6,6,24,36,120",
+        "91a2538f210813e55fd29517c840488074bf8df7c09bb3e72fdcbbbc80ebbaaa 16974,6216,11532,960,10530,1758",
+        "30213358f80233049de948f855dddb8bf4dc60753b014f049b9ea15ffe93a723 8040",
+        "387682cd7ff6c45c50c0ab91e7c0d0e2c753664130a6281edbac992de4951faf 24,6,6,6,24,12,6,6,15,6,15,6,6,12,6,6,6,24,36,5760,120",
+        "ee063c29062afa1e3851a025e4db01b870e19de22940416e368367e50af13651 13824",
+        "dcad2d6477f05e912299725d573ddd382c97923364e14c1c1692214e8aaf0e06 16974,6216,11532,960,10530,1758",
+        "0378718fcee80b2686e8adfc2dbf92dc0040061591caf1160b537d2a7a18f72f 8040",
+        "c8a1f7ed9d97ddaac0ccdd575465562de8513a88fbabf14ed55bdcba3df887e5 3",
+        "6e391653fd12249fdafb5f2643d3149213f8e0dddb6acbbd968236b77552c6fb 2508,48,48,48,48",
+        "35c4f3d1d9ddff8eee914f5c6326a55e02668d076824c5b24cec2c9937a51bc9 3",
+        "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
+      ],
+      "nodes": [
+        {
+          "node": "shadow-cascade-1",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "late-cards",
+          "passes": 2,
+          "skipped": false
+        }
+      ]
+    },
+    "webgl2/modern/high": {
+      "status": "provisional",
+      "unit": "M4A.1m",
+      "replaces": "3ab7add0790a988a6758c616cc385268a9d5c978031f0053c904ce28e2129a9b",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "c4e5b541ee021aa6f81835633dabdcb46c2f8151b1514562a2a320f4e48ce379",
+      "colour": "c4e5b541ee021aa6f81835633dabdcb46c2f8151b1514562a2a320f4e48ce379",
+      "owner": "c28f7b8470ac9dd22d0a2fd9a4ef12d003d5d0574eeb23852b614fb0c9f96050",
+      "depth": "844dac90fc1d9b437cf166cc84f275d89ab54c0e9550f99919268c83917a8e4a",
+      "passes": [
+        "a207f01f8deb8768977039a28fb634cdbaad3493318af168898b059ced415836 24,6,6,6,24,12,6,6,15,6,15,6,6,12,6,6,6,24,36,120",
+        "91a2538f210813e55fd29517c840488074bf8df7c09bb3e72fdcbbbc80ebbaaa 16974,6216,11532,960,10530,1758",
+        "30213358f80233049de948f855dddb8bf4dc60753b014f049b9ea15ffe93a723 8040",
+        "387682cd7ff6c45c50c0ab91e7c0d0e2c753664130a6281edbac992de4951faf 24,6,6,6,24,12,6,6,15,6,15,6,6,12,6,6,6,24,36,5760,120",
+        "ee063c29062afa1e3851a025e4db01b870e19de22940416e368367e50af13651 13824",
+        "dcad2d6477f05e912299725d573ddd382c97923364e14c1c1692214e8aaf0e06 16974,6216,11532,960,10530,1758",
+        "0378718fcee80b2686e8adfc2dbf92dc0040061591caf1160b537d2a7a18f72f 8040",
+        "c8a1f7ed9d97ddaac0ccdd575465562de8513a88fbabf14ed55bdcba3df887e5 3",
+        "6e391653fd12249fdafb5f2643d3149213f8e0dddb6acbbd968236b77552c6fb 2508,48,48,48,48",
+        "35c4f3d1d9ddff8eee914f5c6326a55e02668d076824c5b24cec2c9937a51bc9 3",
+        "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
+      ],
+      "nodes": [
+        {
+          "node": "shadow-cascade-1",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "late-cards",
+          "passes": 2,
+          "skipped": false
+        }
+      ]
+    },
+    "webgl2/modern/ultra": {
+      "status": "provisional",
+      "unit": "M4A.1m",
+      "replaces": "3ab7add0790a988a6758c616cc385268a9d5c978031f0053c904ce28e2129a9b",
+      "renderer": "webgl2",
+      "width": 640,
+      "height": 360,
+      "presented": "c4e5b541ee021aa6f81835633dabdcb46c2f8151b1514562a2a320f4e48ce379",
+      "colour": "c4e5b541ee021aa6f81835633dabdcb46c2f8151b1514562a2a320f4e48ce379",
+      "owner": "c28f7b8470ac9dd22d0a2fd9a4ef12d003d5d0574eeb23852b614fb0c9f96050",
+      "depth": "844dac90fc1d9b437cf166cc84f275d89ab54c0e9550f99919268c83917a8e4a",
+      "passes": [
+        "a207f01f8deb8768977039a28fb634cdbaad3493318af168898b059ced415836 24,6,6,6,24,12,6,6,15,6,15,6,6,12,6,6,6,24,36,120",
+        "91a2538f210813e55fd29517c840488074bf8df7c09bb3e72fdcbbbc80ebbaaa 16974,6216,11532,960,10530,1758",
+        "30213358f80233049de948f855dddb8bf4dc60753b014f049b9ea15ffe93a723 8040",
+        "387682cd7ff6c45c50c0ab91e7c0d0e2c753664130a6281edbac992de4951faf 24,6,6,6,24,12,6,6,15,6,15,6,6,12,6,6,6,24,36,5760,120",
+        "ee063c29062afa1e3851a025e4db01b870e19de22940416e368367e50af13651 13824",
+        "dcad2d6477f05e912299725d573ddd382c97923364e14c1c1692214e8aaf0e06 16974,6216,11532,960,10530,1758",
+        "0378718fcee80b2686e8adfc2dbf92dc0040061591caf1160b537d2a7a18f72f 8040",
+        "c8a1f7ed9d97ddaac0ccdd575465562de8513a88fbabf14ed55bdcba3df887e5 3",
+        "6e391653fd12249fdafb5f2643d3149213f8e0dddb6acbbd968236b77552c6fb 2508,48,48,48,48",
+        "35c4f3d1d9ddff8eee914f5c6326a55e02668d076824c5b24cec2c9937a51bc9 3",
+        "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
+      ],
+      "nodes": [
+        {
+          "node": "shadow-cascade-1",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "present",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "late-cards",
+          "passes": 2,
+          "skipped": false
+        }
+      ]
+    }
+  }
+}

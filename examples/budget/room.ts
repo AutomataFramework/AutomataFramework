@@ -117,6 +117,7 @@ export function court(stress: boolean, start: () => void, portraitHeight = 0) {
       )
     for (const { light, at } of lamps) drawLight2D(renderer, light, at)
     for (const at of posts) drawOccluder2D(renderer, { polygon }, at)
+    // The first shadow opens one slot below the figures. Each later sprite matches a projection by picture and position.
     for (const { picture, at } of figures) drawGroundShadow2D(renderer, picture, at)
     for (const { picture, at } of figures) drawSprite2D(renderer, picture, at, { order: 2 })
   }

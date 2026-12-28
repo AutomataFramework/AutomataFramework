@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { serve } from '../../packages/shell/tests/lib/test-game.ts'
 import { chromium3DLaunchOptions } from '../../tests/lib/chromium-3d.ts'
-import { instrument, play, type Run } from './driver.ts'
+import { instrument, lateCardPasses, play, type Run } from './driver.ts'
 import { shaders } from './inventory.ts'
 import { plainData } from './plain-data.ts'
 
@@ -44,13 +44,26 @@ export async function measure(directory: string, timing: boolean) {
       await page.addInitScript('window.inspectData = ' + plainData.toString())
       await page.goto(server.url + path + '?' + options)
       await page.waitForFunction(() => !!window.corpus)
-      if (!look) return await page.evaluate(play, { name, timing, quality: 2 } satisfies Run)
+      if (!look)
+        return await page.evaluate(play, {
+          name,
+          timing,
+          quality: 2,
+          cardPasses: lateCardPasses.get(name),
+        } satisfies Run)
       for (const tier of ['low', 'medium', 'high', 'ultra']) {
         const quality = tier === 'low' ? 1 : tier === 'medium' ? 2 : 3
         const key = [webgl ? 'webgl2' : 'webgpu', look, tier].join('/')
         const ultra = tier === 'ultra' && (look === 'vintage' || (!webgl && look === 'modern'))
         // oxlint-disable-next-line no-await-in-loop -- each tier is activated on the same stage.
-        const { frame } = await page.evaluate(play, { name, timing, quality, ultra, look } satisfies Run)
+        const { frame } = await page.evaluate(play, {
+          name,
+          timing,
+          quality,
+          ultra,
+          look,
+          cardPasses: lateCardPasses.get(key),
+        } satisfies Run)
         if (frame?.renderer !== (webgl ? 'webgl2' : 'webgpu')) throw Error('Unexpected renderer for ' + key)
         frames[key] = frame
       }

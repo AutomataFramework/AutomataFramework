@@ -133,17 +133,23 @@ for (const backend of ['webgl2', 'webgpu'])
           host.passes.push('compute')
           return compute.call(this, descriptor)
         }
+        let drawingCards = false
         const begin = encoder.beginRenderPass
         encoder.beginRenderPass = function (descriptor) {
           const colours = Array.from(descriptor.colorAttachments)
-          host.passes.push('render')
           const depth = descriptor.depthStencilAttachment
           const load = depth?.depthLoadOp ?? 'clear'
-          if (colours.some((entry) => entry?.loadOp !== load || entry.storeOp !== 'store'))
+          const clearCards = this.label === 'clear' && load === 'load' && colours.length === 1
+          if (clearCards) drawingCards = true
+          if (depth?.depthLoadOp === 'clear' || (!depth && colours[0]?.loadOp === 'clear')) drawingCards = false
+          const cardScreen = drawingCards && !depth && colours.length === 1
+          host.passes.push(clearCards ? 'card clear' : cardScreen ? 'card screen' : 'render')
+          const colourLoad = clearCards ? 'clear' : cardScreen ? 'load' : load
+          if (colours.some((entry) => entry?.loadOp !== colourLoad || entry.storeOp !== 'store'))
             throw Error('Unexpected colour load/store')
           if (depth) {
             if (depth.depthStoreOp !== 'store') throw Error('Expected stored depth for readback')
-            host.forward.push(load + ' ' + colours.length)
+            host.forward.push(clearCards ? 'clear colour, load depth' : load + ' ' + colours.length)
           }
           return begin.call(this, descriptor)
         }
@@ -262,12 +268,25 @@ for (const backend of ['webgl2', 'webgpu'])
       const graph = renderGraph(tier, { fade: false, photo: false })
       const shadows = Array.from({ length: graph.cascades }, (_, index) => 'shadow-cascade-' + (index + 1))
       const local = tier === 'high' ? ['shadow-local-1'] : []
-      expect(attachments.trace.filter((row) => row.skipped)).toMatchObject([
-        { node: 'late-cards', skipped: true, reason: 'no late draw', passes: 0, draws: 0, triangles: 0 },
+      // The first inspection shows the mesh. The player switches to splats before High and Low.
+      const mesh = tier === 'medium'
+      const cards = attachments.trace.filter((row) => row.node === 'late-cards')
+      expect(cards).toMatchObject([
+        mesh
+          ? { skipped: false, passes: 8, draws: 12, triangles: 907 }
+          : { skipped: true, reason: 'no late draw', passes: 0, draws: 0, triangles: 0 },
       ])
+      expect(attachments.trace.filter((row) => row.skipped)).toEqual(mesh ? [] : cards)
       const active = attachments.trace.filter((row) => !row.skipped)
       expect(active.map(({ node }) => node).toSorted()).toEqual(
-        [...shadows, ...local, ...graph.full, ...graph.smaller, ...graph.compute].toSorted(),
+        [
+          ...shadows,
+          ...local,
+          ...graph.full,
+          ...graph.smaller,
+          ...graph.compute,
+          ...(mesh ? ['late-cards'] : []),
+        ].toSorted(),
       )
       // Only the first tile clears the shadow atlas. Each point lamp draws six faces.
       const tiles = shadows.length + local.length * 6
@@ -276,12 +295,24 @@ for (const backend of ['webgl2', 'webgpu'])
         ...Array<string>(tiles - 1).fill('load 0'),
         'clear ' + graph.formats.length,
         'load 1',
+        ...(mesh ? ['clear colour, load depth', 'load 1'] : []),
       ])
       expect(attachments.passes.filter((pass) => pass === 'compute')).toHaveLength(
         tier === 'high' ? 3 : graph.compute.length,
       )
-      // Presentation copies the graph's final target to the canvas once.
-      expect(attachments.passes).toHaveLength(1 + attachments.trace.reduce((total, step) => total + step.passes, 0))
+      // Presentation copies the target once. Mesh cards also clear their colour without clearing scene depth.
+      const cardStart = attachments.passes.indexOf('card clear')
+      if (mesh) {
+        expect(cardStart).toBeGreaterThan(0)
+        expect(attachments.passes.slice(cardStart)).toEqual([
+          'card clear',
+          'render',
+          ...Array<string>(7).fill('card screen'),
+          'render',
+        ])
+      } else expect(cardStart).toBe(-1)
+      const passesInGraph = attachments.trace.reduce((total, step) => total + step.passes, 0)
+      expect(attachments.passes).toHaveLength(passesInGraph + 1 + Number(mesh))
     }
     if (backend === 'webgpu') await passes('medium')
 
@@ -441,6 +472,27 @@ for (const backend of ['webgl2', 'webgpu'])
       await new Promise(requestAnimationFrame)
     })
     await expect.poll(yaw).toBe(0)
+    // Compare two drawn Low frames. The first mesh draw allocates one RGBA8 card target.
+    if (info.project.name !== 'computer') {
+      await page.keyboard.press('v')
+      await page.waitForFunction(() => !(globalThis as Browser)['__automata'].state().game.splat)
+      expect((await sample()).count).toBeGreaterThan(50)
+    }
+    const resize = await page.evaluate(async () => {
+      const { look } = (globalThis as Browser)['__automata3D']
+      const { width, height } = look.targets()
+      const before = look.bytes()
+      look.resize(80, 60)
+      const small = look.bytes()
+      look.resize(width, height)
+      const cold = look.bytes()
+      await new Promise(requestAnimationFrame)
+      await new Promise(requestAnimationFrame)
+      return { width, height, before, small, cold, after: look.bytes() }
+    })
+    expect(resize.before).toBeGreaterThan(resize.small)
+    expect(resize.before - resize.cold).toBe(resize.width * resize.height * 4)
+    expect(resize.after).toBe(resize.before)
     // Headless pages reject native lock. Exercise the canvas listener and the browser change event.
     await canvas.evaluate((target) => {
       function lock(active: boolean) {
@@ -473,22 +525,15 @@ for (const backend of ['webgl2', 'webgpu'])
     await page.waitForFunction(() => (globalThis as Browser)['__automata'].screen() === 'pause')
     const memory = await page.evaluate(() => {
       const { look } = (globalThis as Browser)['__automata3D']
-      const { width, height } = look.targets()
-      const before = look.bytes()
-      look.resize(80, 60)
-      const small = look.bytes()
-      look.resize(width, height)
-      const after = look.bytes()
+      const { width } = look.targets()
       for (let i = 0; i < 8; i++) look.frameTime(28)
       const reduced = look.targets().width
       for (let i = 0; i < 36; i++) look.frameTime(9)
       const recovered = look.targets().width
       look.close()
       look.close()
-      return { width, before, small, after, reduced, recovered, closed: look.bytes() }
+      return { width, reduced, recovered, closed: look.bytes() }
     })
-    expect(memory.before).toBeGreaterThan(memory.small)
-    expect(memory.after).toBe(memory.before)
     expect(memory.reduced).toBeLessThan(memory.width)
     expect(memory.recovered).toBe(memory.width)
     expect(memory.closed).toBe(0)

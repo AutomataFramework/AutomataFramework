@@ -296,3 +296,44 @@ test('check reports each low cap and excess in a scene without tilemaps', async 
   ])
     expect(said).toContain('low ' + note)
 })
+
+for (const look of [true, false])
+  test('check explains ignored light fields only with a look mounted (' + look + ')', async () => {
+    const dir = templateGame()
+    const game = readFileSync(join(dir, 'src/game.ts'), 'utf8')
+    const mount = look ? ', module3D({looks:[vintageLook()]})' : ''
+    write(
+      dir,
+      'src/game.ts',
+      "import {lightModule2D} from '@automataframework/2d/light'\n" +
+        (look
+          ? "import {module3D} from '@automataframework/3d'\nimport {vintageLook} from '@automataframework/3d/vintage'\n"
+          : '') +
+        game.replace('[module2D()]', '[module2D(),lightModule2D()' + mount + ']'),
+    )
+    const path = 'public/content/yard.json'
+    const scene = read(dir, path)
+    const fields = [
+      { type: 'ambient', id: 'sky' },
+      { type: 'point', id: 'torch', radius: 50, falloff: 'linear', bands: 2 },
+      { type: 'point', id: 'disc', radius: 32, falloff: 'none' },
+      { type: 'point', id: 'soft', radius: 28, falloff: 'smooth' },
+    ]
+    write(dir, path, {
+      ...scene,
+      objects: [
+        ...(scene.objects as object[]),
+        ...fields.map((light) => ({ id: light.id, components: { light2D: { ...light, colour: '#ffffff' } } })),
+      ],
+    })
+    const { code, said } = await cli(dir, ['check'])
+    expect(code, said).toBe(0)
+    for (const term of [
+      'sky: the look ignores ambient',
+      'torch: the look ignores bands',
+      'torch: the look ignores falloff linear',
+      'disc: the look ignores falloff none',
+    ])
+      expect(said.includes(term), said).toBe(look)
+    expect(said).not.toContain('soft: the look ignores')
+  })

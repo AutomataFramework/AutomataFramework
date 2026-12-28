@@ -1,3 +1,4 @@
+import type { radialLighting } from '../../shared/radial.ts'
 import { vintageLightLength } from './layout.ts'
 import { vintageLightSlots } from './slots.ts'
 import type { TextureNode } from 'three/webgpu'
@@ -28,4 +29,4 @@ export function lightingInputs(input: ShaderContext['input']) {
     shadow: input('shadow') as TextureNode,
   }
 }
-export type Lighting = ReturnType<typeof lightingInputs>
+export type Lighting = ReturnType<typeof lightingInputs> & { radial?: ReturnType<typeof radialLighting> }

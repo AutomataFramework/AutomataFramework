@@ -173,6 +173,11 @@ const choices = (features: readonly string[]) =>
     features.filter((_feature, bit) => (mask >> bit) & 1),
   ).filter((set) => {
     if (set.includes('CARD') && !set.includes('LATE')) return false
+    if (
+      set.includes('RADIAL') &&
+      (!set.includes('ORTHOGRAPHIC') || set.includes('DEPTH_ONLY') || set.includes('UNLIT'))
+    )
+      return false
     if (set.includes('LATE') && set.some((name) => ['INSTANCES', 'DEPTH_ONLY', 'CONTACT'].includes(name))) return false
     if (features.includes('METER') && !set.includes('HDR') && set.length) return false
     if (set.includes('SORTED') && !set.includes('ROWS')) return false

@@ -23,3 +23,12 @@ export function compareFrame(
   compare(path + '.reference', host.reference, digest(expected))
   compare(path + '.measured', host.measured, digest(actual))
 }
+
+/** The new capture replaces the historical picture and its host-specific comparison. */
+export function compareCardFrame(path: string, prior: string, entry: Record<string, unknown>, actual: unknown) {
+  const { status, unit, replaces, ...frame } = entry
+  compare(path + '.status', 'provisional', status)
+  compare(path + '.unit', 'M4A.1m', unit)
+  compare(path + '.replaces', prior, replaces)
+  compareFrame(path, frame, actual)
+}

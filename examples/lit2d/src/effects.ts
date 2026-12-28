@@ -30,12 +30,12 @@ export function effects(effect: string | null): Object2D[] {
         components: { backBuffer2D: {}, sprite2D: { picture: 'water', shader: 'reflection', colour: '#799ad5' } },
       },
     ]
-  if (effect === 'shadow')
+  if (effect === 'shadow' || effect === 'radial')
     return [
       {
         id: 'gull',
-        plane: 'shore',
-        position2D: { x: 96, y: 88 },
+        plane: effect === 'radial' ? 'island' : 'shore',
+        position2D: effect === 'radial' ? { x: 103, y: 68 } : { x: 96, y: 88 },
         components: {
           occluder2D: {
             polygon: [

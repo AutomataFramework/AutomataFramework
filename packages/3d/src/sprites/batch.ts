@@ -22,6 +22,7 @@ export type Cards = {
   blend: boolean
   layer: number
   order: number
+  groundOrder: number
 }
 export const hasSprites = attachment<object, boolean>()
 export const spriteBatch = attachment<Batch, Cards>()
@@ -34,7 +35,7 @@ export function spriteInputs(cards: Cards, picture: (source: TextureSource, near
     finish: [material?.roughness ?? 1, material?.metallic ?? 0],
     emission: channels(material?.emissive ?? '#000000').map((channel) => channel * emission),
     facing: cards.facing!,
-    normalMap: picture(normal ?? cards.atlas, nearest),
+    normalMap: cards.items[0]!.card?.image.target ?? picture(normal ?? cards.atlas, nearest),
     normalStrength: normal ? (material?.normalStrength ?? 1) : 0,
   }
 }
@@ -42,7 +43,11 @@ export function spriteInputs(cards: Cards, picture: (source: TextureSource, near
 export function compareSprites(first?: Batch, second?: Batch) {
   const left = first && spriteBatch.get(first)
   const right = second && spriteBatch.get(second)
-  return (left?.layer ?? 0) - (right?.layer ?? 0) || (left?.order ?? 0) - (right?.order ?? 0)
+  return (
+    (left?.layer ?? 0) - (right?.layer ?? 0) ||
+    (left?.order ?? 0) - (right?.order ?? 0) ||
+    (left?.groundOrder ?? 0) - (right?.groundOrder ?? 0)
+  )
 }
 export function joinSprites(previous: Batch | undefined, next: Batch) {
   const left = previous && spriteBatch.get(previous)
@@ -53,6 +58,7 @@ export function joinSprites(previous: Batch | undefined, next: Batch) {
     previous?.shading !== next.shading ||
     left.projection !== right.projection ||
     left.atlas !== right.atlas ||
+    (left.items[0]!.radial && left.layer !== right.layer) ||
     left.material !== right.material ||
     left.items[0]!.sprite.shader !== right.items[0]!.sprite.shader ||
     (left.items[0]!.sprite.params !== right.items[0]!.sprite.params &&

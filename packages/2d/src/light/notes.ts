@@ -10,8 +10,9 @@ import { solidCell } from './geometry/tiles.ts'
 /** Report low limits exceeded by a scene before view culling and lamps inside solid cells.
  * @param scene - Scene with lamps and tilemap occluders.
  * @param maps - Tilemaps available to the scene.
+ * @param look - Report fields that the mounted look ignores.
  */
-export function tilemapNotes2D(scene: Scene2D, maps: readonly Tilemap2D[]): string[] {
+export function tilemapNotes2D(scene: Scene2D, maps: readonly Tilemap2D[], look = false): string[] {
   const objects = resolve(scene).filter((item) => item.visible)
   const notes: string[] = []
   const read = contours()
@@ -20,7 +21,13 @@ export function tilemapNotes2D(scene: Scene2D, maps: readonly Tilemap2D[]): stri
   for (const object of objects) {
     const fields = object.components
     const lamp = fields?.light2D as Light2D | undefined
+    if (look && lamp?.type === 'ambient')
+      notes.push(lamp.id + ': the look ignores ambient light2D. Set ambientStrength in atmosphere3D instead.')
     if (lamp && 'radius' in lamp) {
+      if (look && lamp.bands !== undefined)
+        notes.push(lamp.id + ': the look ignores bands. Use the palette snap filter for steps.')
+      if (look && (lamp.falloff === 'linear' || lamp.falloff === 'none'))
+        notes.push(lamp.id + ': the look ignores falloff ' + lamp.falloff + '. Remove falloff to use the look’s curve.')
       counts.maximumLights++
       if (lamp.castsShadow !== false) counts.maximumShadowLights++
     }

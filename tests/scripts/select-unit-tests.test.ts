@@ -19,6 +19,7 @@ import {
   shouldSchedule,
   slowSuites,
   testArguments,
+  testEnvironment,
   testParallelism,
   testTimeout,
   testTimings,
@@ -227,6 +228,15 @@ describe('one package at a time', () => {
       expect(scripts?.test, name).toBe(wanted)
     }
   })
+})
+
+test('test builds limit Rayon threads on Windows and CI unless the caller sets a limit', () => {
+  expect(testEnvironment(false, {})).toEqual({ AUTOMATA_BUILT: '1' })
+  expect(testEnvironment(false, { CI: 'true' })).toEqual({ CI: 'true', RAYON_NUM_THREADS: '2', AUTOMATA_BUILT: '1' })
+  expect(testEnvironment(true, {}).RAYON_NUM_THREADS).toBe('4')
+  expect(testEnvironment(true, { CI: 'true' }).RAYON_NUM_THREADS).toBe('4')
+  for (const windows of [false, true])
+    expect(testEnvironment(windows, { CI: 'true', RAYON_NUM_THREADS: '7' }).RAYON_NUM_THREADS).toBe('7')
 })
 
 test('Windows keeps two test workers even on larger hosts', () => {

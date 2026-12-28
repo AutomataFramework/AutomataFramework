@@ -5,6 +5,8 @@ import { bendLimits, checkPoses, findLayerLeaks } from '../../../src/bake.ts'
 import { humanJoints, type HumanBone } from '../../../src/rig/human.ts'
 import { reportPicture } from '../../../src/check-poses/limits.ts'
 import { selectedPoses } from '../../../src/check-poses/poses.ts'
+import { transform } from '../../../src/geometry/matrix.ts'
+import { transforms } from '../../../src/check-poses/skin.ts'
 import { template } from '../rig/templates.ts'
 import { report, sample } from './pose-report.ts'
 
@@ -28,6 +30,49 @@ test('rest and both ends of each local limit follow human joint order on both te
       expect(rotations).toBeInstanceOf(Float32Array)
       expect(rotations.some((value, i) => value !== rest[i])).toBe(true)
       expect(rotations.every((value, i) => Math.floor(i / 4) === index || value === rest[i])).toBe(true)
+    }
+  }
+})
+
+test('paired limbs mirror each bend and flex in the anatomical direction on both figures', () => {
+  for (const base of ['boy', 'girl']) {
+    const rig = template(base)
+    const poses = new Map(checkPoses(rig).map(({ name, rotations }) => [name, transforms(rig, rotations)!]))
+    function motion(name: string) {
+      const part = name.split('.')[0] as HumanBone
+      const index = rig.joints.findIndex((joint) => joint.name === humanJoints[part])
+      return new Float32Array(poses.get(name)!.slice(index * 16, index * 16 + 16))
+    }
+    // Compare three independent offsets from the pivot. The hands have slightly different rest positions.
+    for (const name of poses.keys()) {
+      if (!name.startsWith('left')) continue
+      for (const axis of ['x', 'y', 'z']) {
+        const offset = { x: 0, y: 0, z: 0, [axis]: 0.3 }
+        const left = transform(motion(name), offset, 0)
+        const right = transform(motion(name.replace('left', 'right')), { ...offset, x: -offset.x }, 0)
+        expect(Math.hypot(left.x + right.x, left.y - right.y, left.z - right.z), base + ' ' + name).toBeLessThan(1e-3)
+      }
+    }
+    function shift(name: string, child: string) {
+      const point = rig.joints.find((joint) => joint.name === child)!.bind
+      const rest = { x: point[12]!, y: point[13]!, z: point[14]! }
+      const posed = transform(motion(name), rest)
+      return { y: posed.y - rest.y, z: posed.z - rest.z }
+    }
+    expect(shift('spine.z.least', 'spine_02').z).toBeGreaterThan(0.02)
+    expect(shift('chest.z.least', 'spine_04').z).toBeGreaterThan(0.015)
+    for (const [side, suffix] of [
+      ['left', '_l'],
+      ['right', '_r'],
+    ] as const) {
+      expect(shift(side + 'LowerLeg.z.least', 'foot' + suffix).z).toBeLessThan(-0.1)
+      expect(shift(side + 'UpperLeg.z.most', 'calf' + suffix).z).toBeGreaterThan(0.2)
+      expect(shift(side + 'LowerArm.z.least', 'hand' + suffix).z).toBeGreaterThan(0)
+      expect(shift(side + 'UpperArm.z.least', 'lowerarm' + suffix).z).toBeGreaterThan(0)
+      expect(shift(side + 'Foot.z.least', 'ball' + suffix).y).toBeLessThan(-0.04)
+      expect(shift(side + 'Foot.z.most', 'ball' + suffix).y).toBeGreaterThan(0.02)
+      expect(shift(side + 'Shoulder.y.least', 'upperarm' + suffix).y).toBeGreaterThan(0.04)
+      expect(shift(side + 'Shoulder.y.most', 'upperarm' + suffix).y).toBeLessThan(-0.01)
     }
   }
 })
@@ -69,14 +114,14 @@ test('ten legacy pose filters retain their labels and select the corresponding e
   const endpoints = [
     'spine.x.most',
     'chest.y.least',
-    'chest.z.most',
+    'chest.z.least',
     'chest.x.least',
-    'leftUpperArm.z.most',
+    'leftUpperArm.z.least',
     'rightUpperArm.z.least',
     'leftLowerArm.x.most',
-    'rightLowerArm.x.least',
+    'rightLowerArm.x.most',
     'neck.y.most',
-    'leftUpperLeg.x.most',
+    'leftUpperLeg.x.least',
   ]
   const expected = selectedPoses(rig, endpoints)
   expect(selectedPoses(rig, aliases)).toEqual(expected.map(({ rotations }, i) => ({ rotations, name: aliases[i]! })))

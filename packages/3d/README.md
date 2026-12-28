@@ -46,11 +46,12 @@ A scene object's `sprite3D` component takes `picture` and the same options. The 
 ```ts
 import { findLayerLeaks } from '@automataframework/3d/bake'
 
-const leaks = findLayerLeaks(meshBytes, splatBytes, { poses: ['rest', 'leftLowerArm.z.most'] })
+const leaks = findLayerLeaks(meshBytes, splatBytes, { poses: ['rest', 'leftLowerArm.z.least', 'rightLowerArm.z.least'] })
 for (const { pose, direction, inner, outer, pixels } of leaks)
   console.log(pose, direction, inner, 'shows through', outer, pixels)
 ```
 
+The two elbow poses bend the forearms forward on both supplied rigs.
 Pass a dressed GLB as a `Uint8Array`. Omit the second argument to check only the mesh.
 The browser export runs this check without a graphics device. The default picture is 256 × 512.
 For a close look at a single pose, pass `{ poses: ['rest'], width: 512, height: 1024 }` as the third argument.

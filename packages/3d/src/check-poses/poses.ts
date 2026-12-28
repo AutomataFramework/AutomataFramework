@@ -73,14 +73,14 @@ export function checkPoses(
 const aliases = new Map([
   ['spine_01', 'spine.x.most'],
   ['spine_03', 'chest.y.least'],
-  ['spine_04', 'chest.z.most'],
+  ['spine_04', 'chest.z.least'],
   ['spine_05', 'chest.x.least'],
-  ['upperarm_l', 'leftUpperArm.z.most'],
+  ['upperarm_l', 'leftUpperArm.z.least'],
   ['upperarm_r', 'rightUpperArm.z.least'],
   ['lowerarm_l', 'leftLowerArm.x.most'],
-  ['lowerarm_r', 'rightLowerArm.x.least'],
+  ['lowerarm_r', 'rightLowerArm.x.most'],
   ['neck_01', 'neck.y.most'],
-  ['thigh_l', 'leftUpperLeg.x.most'],
+  ['thigh_l', 'leftUpperLeg.x.least'],
 ])
 
 export function mappedParts(joints?: Readonly<Record<string, string>>): BoneMap {

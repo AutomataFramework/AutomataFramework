@@ -1,7 +1,8 @@
 import { expect, test } from 'bun:test'
 import { findLayerLeaks, writeStaticSplats, packGlb, bakeModel } from '../../../src/bake.ts'
-import { directions, view, drawTriangles, type Surface } from '../../../src/layer-leaks/raster.ts'
-import { drawSplats } from '../../../src/layer-leaks/cover.ts'
+import { directions, view, type Surface } from '../../../src/check-poses/views.ts'
+import { drawTriangles } from '../../../src/layer-leaks/raster.ts'
+import { drawSplats, ink } from '../../../src/layer-leaks/cover.ts'
 import { readGlb } from '../../../src/models/model.ts'
 import { checked } from '../../lib/figure-fixture.ts'
 import { crate, glb } from '../../lib/glb.ts'
@@ -255,4 +256,42 @@ test('splat culling preserves coverage across word and picture edges', () => {
   )
   expect(reference[0]!.some(Boolean)).toBe(true)
   expect(drawSplats(pointsToDraw, frame, 2, mask)).toEqual(reference)
+})
+
+test('opposing views preserve tied splat order and round half-depth bins independently', () => {
+  const surface = sphere()
+  const forward = view([surface], directions[0]!, { width: 33, height: 33 })
+  const back = view([surface], directions[1]!, forward)
+  for (const depths of [
+    [0, 0, 0],
+    [-1, 1e-8, 1, 0],
+  ]) {
+    const count = depths.length
+    const splats = {
+      positions: Float64Array.from(depths.flatMap((z) => [0, 0, z])),
+      axes: new Float64Array(count * 9),
+      layers: Uint16Array.from(depths, (_, index) => index),
+      opacity: new Float32Array(count).fill(0.3),
+      radius: new Float64Array(count),
+    }
+    const paint = ink(forward, count, count)
+    drawSplats(splats, forward, count, undefined, paint)
+    const paired = drawSplats(splats, back, count, undefined, paint, true)
+    expect(paired).toEqual(drawSplats(splats, back, count))
+    expect(paired[0]![16 * 33 + 16]).toBeGreaterThan(0)
+  }
+})
+
+test('the paired raster rounds half-subpixels independently on the reflected edge', () => {
+  const positions = Float64Array.of(-1, -1, 0, 1, 1, 0, 257 / 2048, 1, 0, 257 / 2048, -1, 0)
+  const surface = { positions, indices: [3, 2, 1], layer: 0 }
+  const forward = view([surface], directions[0]!, { width: 10, height: 10 })
+  const back = view([surface], directions[1]!, forward)
+  const depth = () => new Float64Array(forward.width * forward.height).fill(-Infinity)
+  const paired = depth(),
+    single = depth()
+  drawTriangles(surface, forward, depth(), paired)
+  drawTriangles(surface, back, single)
+  expect(single.some(Number.isFinite)).toBe(true)
+  expect(paired).toEqual(single)
 })

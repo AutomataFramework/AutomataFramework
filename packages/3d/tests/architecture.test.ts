@@ -310,21 +310,28 @@ function checkBakeEntry(load = read) {
   }
 }
 
+const portableBakeParts = [...bakeParts, 'check-poses', 'layer-leaks']
+
 test('the full bake entry loads without Node or navigation dependencies', () => {
   const entry = JSON.parse(read(join(root, 'package.json'))).exports['./bake']
   expect(entry.browser ?? entry.import).toBe('./dist/bake.js')
   checkBakeEntry()
   const reader = join(source, 'bake/read.ts')
   expect(() => checkBakeEntry((file) => (file === reader ? "import 'node:fs'" : read(file)))).toThrow('imports node:fs')
-  for (const part of bakeParts)
+  for (const part of portableBakeParts)
     for (const file of files(join(source, part))) expect(read(file), relative(source, file)).not.toMatch(/\bBuffer\b/)
 })
 
 test('BAKE-10 bake sums use only portable Math operations', () => {
-  for (const part of bakeParts)
+  for (const part of portableBakeParts)
     for (const file of files(join(source, part))) {
       for (const [, member] of read(file).matchAll(/\bMath\s*\.\s*(\w+)/g))
-        expect(['sqrt', 'floor', 'fround', 'imul', 'PI'], file).toContain(member!)
+        expect(
+          bakeParts.has(part)
+            ? ['sqrt', 'floor', 'fround', 'imul', 'PI']
+            : ['sqrt', 'floor', 'ceil', 'round', 'max', 'min', 'abs', 'PI'],
+          file,
+        ).toContain(member!)
     }
 })
 

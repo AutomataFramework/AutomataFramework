@@ -1,4 +1,5 @@
 // Run after pnpm build. The bake times in docs/superpowers/audits/a-17d.md are milliseconds.
+// buildPair() in scripts/figure-example.ts produces packages/examples-3d/figure/public/built/.
 // Example: node scripts/measure-layer-leaks.ts packages/examples-3d/figure/public/built/keeper.glb 14515
 import { readFileSync } from 'node:fs'
 import { reportPicture } from '../packages/3d/src/check-poses/limits.ts'

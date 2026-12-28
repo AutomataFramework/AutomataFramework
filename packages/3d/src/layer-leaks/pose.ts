@@ -1,76 +1,6 @@
 import { compose, type Matrix4 } from '../geometry/matrix.ts'
-import { readRig, type Rig } from '../rig/rig.ts'
-import { poseFigure } from '../rig/pose.ts'
-import { boneNames } from '../rig/names.ts'
-import type { SkinModel } from '../models/skins.ts'
 import type { Splats } from '../models/splats.ts'
-
 const origin = { x: 0, y: 0, z: 0 }
-export function rigFor(model: SkinModel) {
-  if (!model.source.skins.length) return
-  const rig = readRig(model, 'mesh', boneNames('own'))
-  if (!rig.ok) throw Error(rig.problems[0]!.message)
-  return rig.value
-}
-export function transforms(rig: Rig | undefined, rotations: Float32Array) {
-  if (!rig) return
-  const matrices: number[] = []
-  poseFigure(
-    rig,
-    [
-      (local) => {
-        local.rotations = Array.from(rotations)
-      },
-    ],
-    compose(origin),
-    matrices,
-  )
-  return matrices
-}
-
-export function binding(model: SkinModel, rig: Rig | undefined) {
-  if (!rig || !model.source.skins.length) return
-  const { source } = model
-  const skin = source.nodes.find((node) => node.skin !== undefined)?.skin
-  if (skin === undefined) return
-  return source.skins[skin]!.joints.map((node) =>
-    rig.joints.findIndex((joint) => joint.name === source.nodes[node]!.name),
-  )
-}
-type Weights = { joints: number[]; weights: number[] }
-export function deform(
-  values: number[],
-  skin: Weights | undefined,
-  order: number[] | undefined,
-  matrices: number[] | undefined,
-  axes?: Float64Array,
-) {
-  if (!skin || !order || !matrices) return Float64Array.from(values)
-  const result = new Float64Array(values.length)
-  const local = new Float64Array(16)
-  for (let i = 0; i < values.length; i += 3) {
-    local.fill(0)
-    for (let j = (4 * i) / 3; j < (4 * i) / 3 + 4; j++) {
-      const weight = skin.weights[j]!
-      if (!weight) continue
-      const start = 16 * order[skin.joints[j]!]!
-      for (let k = 0; k < 16; k++) local[k]! += matrices[start + k]! * weight
-    }
-    transform(local, values, i, result)
-    if (axes) {
-      local.fill(0, 12)
-      for (let k = i * 3; k < i * 3 + 9; k += 3) transform(local, axes, k, axes)
-    }
-  }
-  return result
-}
-function transform(matrix: Float64Array, values: ArrayLike<number>, index: number, into: Float64Array) {
-  const x = values[index]!,
-    y = values[index + 1]!,
-    z = values[index + 2]!
-  for (let row = 0; row < 3; row++)
-    into[index + row] = matrix[row]! * x + matrix[row + 4]! * y + matrix[row + 8]! * z + matrix[row + 12]!
-}
 export function ellipsoids({ positions, rotations, scales, matrix, count }: Splats) {
   const axes = new Float64Array(count * 9)
   const centres = Float64Array.from(positions)
@@ -96,5 +26,5 @@ export function ellipsoids({ positions, rotations, scales, matrix, count }: Spla
             matrix[row + 12]!
       }
   }
-  return { axes, centres: Array.from(centres) }
+  return { axes, centres }
 }

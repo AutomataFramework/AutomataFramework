@@ -229,7 +229,7 @@ test('C8 six orthographic shaders have programs on both backends', () => {
 
 test('C9 ordinary lamp programs retain both hashes without a radial feature', () => {
   const lines = programs().filter((line) => / \| (modern|vintage) (mesh|scene|sprite|splat) \| /.test(line))
-  const ordinary = lines.filter((line) => !line.includes(' | RADIAL | '))
+  const ordinary = lines.filter((line) => !line.includes(' | RADIAL | ') && !line.includes(' | CARD | '))
   // Pin the complete ordered keys and shader pairs from main through #697.
   expect(ordinary).toHaveLength(1164)
   expect(createHash('sha256').update(JSON.stringify(ordinary)).digest('hex')).toBe(
@@ -251,6 +251,20 @@ test('RL-5 adds only lit orthographic sprite variants with an ordinary counterpa
     expect(line).not.toMatch(/DEPTH_ONLY|UNLIT/)
     expect(keys.has(programKey(line).replace(' | RADIAL', ''))).toBe(true)
   }
+})
+
+test('M4A.1m adds a card variant for every late mesh and leaves earlier programs intact', () => {
+  const lines = programs()
+  const cards = lines.filter((line) => line.includes(' | CARD | '))
+  const previous = lines.filter((line) => !line.includes(' | CARD | '))
+  const late = previous.filter((line) => / \| (modern|vintage) mesh \| /.test(line) && line.includes(' | LATE | '))
+  expect(cards).toHaveLength(72)
+  expect(cards.map((line) => programKey(line).replace(' | CARD', ''))).toEqual(late.map(programKey))
+  expect(
+    createHash('sha256')
+      .update(JSON.stringify(previous, null, 2) + '\n')
+      .digest('hex'),
+  ).toBe('345f50b48d4eccafca47becfffd113d551c7b71d072240fdd9f8e3742c62211a')
 })
 
 test('C10 lowered entries have exactly four fields', () => {

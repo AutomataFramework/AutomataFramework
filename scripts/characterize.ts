@@ -1,7 +1,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { bakes } from './characterization/bakes.ts'
-import { compare, compareFrame } from './characterization/compare.ts'
+import { compare, compareCardFrame, compareFrame } from './characterization/compare.ts'
+import { lateCardPasses } from './characterization/driver.ts'
 import { measure, withBuild } from './characterization/games.ts'
 import { recordPipelines } from './characterization/pipelines.ts'
 import { journeys, publicApi } from './characterization/inventory.ts'
@@ -77,13 +78,22 @@ if (mode === '--times' && output) {
           const first = current.history[name] ?? entry
           compare(name + '.replaces', legacy.frames[name].presented, first.replaces)
         }
-        if (mode === '--record' && 'frame' in entry && !host[name]) entry.frame = frames[name]
+        if (mode === '--record' && 'frame' in entry && !host[name] && !lateCardPasses.has(name))
+          entry.frame = frames[name]
         const { status: _status, unit: _unit, replaces: _replaces, ...record } = entry
         expected[name] = entry.frame ?? record
       }
       compare('frames-a-24d.chromium', legacy.chromium, chromium)
       compare('frames.names', Object.keys(expected).toSorted(), Object.keys(frames).toSorted())
-      for (const name of Object.keys(expected)) compareFrame('frames.' + name, expected[name], frames[name], host[name])
+      const cards = JSON.parse(readFileSync(join(baseline, 'frames-m4a-1.snap'), 'utf8'))
+      compare('frames-m4a-1.chromium', cards.chromium, chromium)
+      compare('frames-m4a-1.names', [...lateCardPasses.keys()].toSorted(), Object.keys(cards.frames).toSorted())
+      for (const name of Object.keys(expected)) {
+        const path = 'frames.' + name
+        if (lateCardPasses.has(name)) compareCardFrame(path, expected[name].presented, cards.frames[name], frames[name])
+        else compareFrame(path, expected[name], frames[name], host[name])
+      }
+      console.log('frames-m4a-1 matched')
       check('frames-m4a-0', { ...current, chromium })
       const previous: string[] = JSON.parse(readFileSync(join(baseline, 'shaders-a-24d.snap'), 'utf8'))
       const original: string[] = JSON.parse(readFileSync(join(baseline, 'shaders.snap'), 'utf8'))

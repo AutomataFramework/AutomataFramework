@@ -127,7 +127,9 @@ test('a third template wears the existing outfit and hair, walks and bakes bound
   const skin = readSkin(model.value, third.id)
   expect(skin.ok).toBe(true)
   expect(model.value.meshes.map((part) => part.extras)).toMatchObject(
-    ['body', ...recipe.outfit.map((item) => item.slot), 'covered', 'hair'].map((automataSlot) => ({ automataSlot })),
+    ['body', ...recipe.outfit.map((item) => item.slot), 'covered', ...Array<string>(6).fill('hair')].map(
+      (automataSlot) => ({ automataSlot }),
+    ),
   )
   const walk = numbers(mesh)
   expect(walk).toHaveLength(240)

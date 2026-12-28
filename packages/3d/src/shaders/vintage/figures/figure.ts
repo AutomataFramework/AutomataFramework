@@ -1,6 +1,7 @@
+import { glancingFade } from '../../figure-surface/cards.ts'
 import { restNormal } from '../../splat/splat.ts'
 import { movePoint } from '../../shared/deform/point.ts'
-import { parallelEye } from '../../shared/view-position.ts'
+import { parallelEye, parallelBack } from '../../shared/view-position.ts'
 import { atmosphereSlots } from '../light/slots.ts'
 import { figureSlots, probeLobes, type ProbeAxis } from './slots.ts'
 import { clipTransform, figureModel, figureNormals, figureTint, figureOpacity } from '../../shared/slots.ts'
@@ -54,6 +55,7 @@ export function figureVertex(
   return {
     data,
     box,
+    vertexPoint: world.xyz,
     world: varying(world.xyz),
     position: transform.mul(world),
     normals,
@@ -106,13 +108,22 @@ export function figureColour(
 }
 export const vintageMesh: ShaderSource = {
   name: 'vintage mesh',
-  features: ['ORTHOGRAPHIC', 'DEPTH_ONLY', 'UNLIT', 'INSTANCES', 'LATE'],
+  features: ['ORTHOGRAPHIC', 'DEPTH_ONLY', 'UNLIT', 'INSTANCES', 'LATE', 'CARD'],
   parameters: [],
   inputs: [...figureInputs, { name: 'picture', type: 'texture' }],
   build(context) {
-    const { position, data, world, normals, movedNormal, box } = figureVertex(context, false)
+    const { position, data, world, vertexPoint, normals, movedNormal, box } = figureVertex(context, false)
     if (context.choice.features.includes('DEPTH_ONLY')) return { position, colour: vec4(0) }
-    const axis = varying(movedNormal ?? normals.mul(attribute<'vec3'>('normal', 'vec3')))
+    const normal = movedNormal ?? normals.mul(attribute<'vec3'>('normal', 'vec3'))
+    const axis = varying(normal)
+    const fade = context.choice.features.includes('CARD')
+      ? glancingFade(
+          normal,
+          context.choice.features.includes('ORTHOGRAPHIC')
+            ? parallelBack(clipTransform(data.draw))
+            : atmosphereSlots(data.draw).eye.sub(vertexPoint),
+        )
+      : undefined
     const uv = varying(attribute<'vec2'>('coordinates', 'vec2'))
     const pigment = varying(box ? box.tint : attribute<'vec3'>('tint', 'vec3').mul(figureTint(data.draw)))
     return {
@@ -132,6 +143,7 @@ export const vintageMesh: ShaderSource = {
           undefined,
           context.choice.features.includes('ORTHOGRAPHIC'),
         )
+        if (fade) return vec4(colour.rgb, colour.a.mul(texel.a).mul(fade))
         return late ? vec4(colour.rgb, colour.a.mul(texel.a)) : colour
       })(),
     }

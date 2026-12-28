@@ -1,3 +1,4 @@
+import { cardLayer } from '../../figure-draw/parts/cards.ts'
 import { liveBuffers } from '../../figure-draw/parts/buffers.ts'
 import { drawnCloth, figureShaders } from '../../figure-draw/deform/bind.ts'
 import { splatTransition } from '../../figure-draw/splats/split.ts'
@@ -160,6 +161,7 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
     const cloth = batch ? drawnCloth(batch, command.cloth) : command.cloth
     const features: string[] = []
     if (batch?.shading === 'unlit') features.push('UNLIT')
+    if (batch && cardLayer.get(batch.geometry)?.afterFinish) features.push('CARD')
     let mesh = meshes.get(vertices)
     const indexed = batch && buffers.bind(batch, features)
     if (indexed) mesh = indexed

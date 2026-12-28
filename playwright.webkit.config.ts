@@ -12,6 +12,7 @@ export default defineConfig({
         '**/examples-3d/seams/tests/seams.spec.ts',
         '**/examples-3d/figure/tests/locomotion.spec.ts',
         '**/examples-3d/figure/tests/figure.spec.ts',
+        '**/3d/tests/features/figure-draw/hair-cards.spec.ts',
         '**/3d/tests/features/sprites/*.spec.ts',
         '**/3d/tests/features/cameras/photo.spec.ts',
         '**/3d/tests/features/splat-surface/levels.spec.ts',

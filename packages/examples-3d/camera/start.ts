@@ -23,7 +23,7 @@ export async function start(page: Page, firstVisit = true) {
   await expect(page.locator('.chip.text').first()).toBeVisible()
   await expect(page.locator('.automata-controls-banner')).toBeVisible()
   if (page.viewportSize()?.width === 1280) {
-    const keyboard = page.getByRole('group', { name: 'Keyboard and mouse' }).locator('.line')
+    const keyboard = page.getByRole('group', { name: 'Keyboard and mouse', includeHidden: true }).locator('.line')
     await page.evaluate(() => document.fonts.ready.then(() => true))
     expect(await keyboard.evaluate((line) => line.scrollWidth - line.clientWidth)).toBe(0)
   }

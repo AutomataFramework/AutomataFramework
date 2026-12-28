@@ -4,6 +4,9 @@
   "uid": "uid://dbs2dl0nfgb0q",
   "kind": "figure3D",
   "model": "automata-boy-body",
+  "rig": {
+    "names": "humanoid"
+  },
   "clips": [
     {
       "id": "idle",
@@ -47,5 +50,13 @@
       "clip": "sidestep-run",
       "model": "sidestep-run-motion"
     }
-  ]
+  ],
+  "bake": {
+    "seed": 1,
+    "count": 48000,
+    "density": {
+      "face": 12,
+      "hands": 3
+    }
+  }
 }

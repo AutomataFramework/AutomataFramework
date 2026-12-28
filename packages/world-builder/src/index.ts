@@ -1,5 +1,6 @@
 export * from './pictures.ts'
 export { loadPalette3D } from './picture-materials/palette-file.ts'
+export { readWav } from './codecs/wav.ts'
 export { decodeJpeg } from './codecs/decode.ts'
 export { downscale, type Picture } from './pictures/picture.ts'
 export { commands } from './commands/commands.ts'

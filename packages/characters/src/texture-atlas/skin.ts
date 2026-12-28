@@ -1,22 +1,14 @@
+import { headRegion } from '../face/regions.ts'
 import { smoothStep, clamp } from '@automataframework/core'
 import type { BodyMesh } from '../garment-cut/garment-fit.ts'
 
 // Classify before head tilt and scaling. The tags follow the same vertices through every pose.
 export function bodyRegions3D(body: BodyMesh, reference: Float32Array) {
-  const { centre, nose, eye, mouth } = body.landmarks
   const regions = new Uint8Array(reference.length / 3)
   for (let i = 0; i < regions.length; i++) {
     const joint = body.rig.joints[body.joints[i * 4]!]!.name
     if (/^(hand|thumb|index|middle|ring|pinky)_/.test(joint)) regions[i] = joint.endsWith('_l') ? 2 : 3
-    if (joint !== 'head') continue
-    const x = Math.abs(reference[3 * i]! * 1000 - centre)
-    const y = reference[3 * i + 1]! * 1000 - nose
-    regions[i] = 1
-    if (reference[3 * i + 2]! < 0.035 || x > 82) continue
-    if (x < 36 && Math.abs(y - mouth) < 12) regions[i] = 9
-    else if (x > 14 && x < 72 && Math.abs(y - eye) < 16) regions[i] = 8
-    else if (x > 14 && Math.abs(y - eye - 27) < 14) regions[i] = 10
-    else regions[i] = 4
+    if (joint === 'head') regions[i] = headRegion(reference, 3 * i, body.landmarks)
   }
   return regions
 }

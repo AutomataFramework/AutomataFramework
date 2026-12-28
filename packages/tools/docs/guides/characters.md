@@ -2,8 +2,8 @@
 
 ![The figure comparison scene](pictures/characters.png)
 
-Press B to see the authored pair, V to compare mesh and splat views and Space to inspect faces
-and hands. Check sleeve seams and the shape of each hand before adding motion.
+The gallery opens on dressed splats. Press B to switch pairs, V to compare surfaces and
+Space twice to inspect faces and hands. Check sleeve seams and the shape of each hand before adding motion.
 
 Choose a template from `automataTemplates` in `@automataframework/base-figures`. Pass its `id` to `defaultAppearance` from
 `@automataframework/characters/author` to make a recipe. Change one body measurement, rebuild the
@@ -91,3 +91,50 @@ Run `npx automata export web` and open `dist/web/THIRD_PARTY_NOTICES.txt`. It li
 authors, source, licence, changes and licence text. Keep this file with the game. The itch archive
 includes it at the root too. On the credits screen, the shell shows the exported manifest’s
 `attributions` after the game's own credits. Games without clips omit both the file and the field.
+
+## Direct a face
+
+Set `intent.face.pose = mixExpressions({ joy: 2, surprise: 1 })` from `@automataframework/characters`.
+The relative weights set the brows, lids, cheeks and mouth corners. Set
+`intent.gaze = { target: { position3D: { x: 1, y: 1.6, z: 3 } }, maxDegrees: 20 }` to lead with the
+eyes and turn the head for the remaining angle. A target can also name a subject or a socket.
+`poseCast` finds subjects in a running simulation. Pass the simulation as the fourth argument
+when calling `proceduralLayer` directly. Set `intent.face.pupil` between 0 and 1 to size the pupil.
+
+For a live splat figure, call `prepareSplatFace(cloud)` once on its resting `FigureCloud`. For
+an untagged base cloud, pass `{ head, faceLandmarks }` as the second argument. Use the index of
+the head joint in the cloud and the template’s landmarks in millimetres. The animator measures
+the rest positions after body and face customization.
+
+```ts
+import { applySplatFace, prepareSplatFace, type MotionFeet } from '@automataframework/characters'
+import { drawFigure, registerFigure, updateFigure, type FigureCloud, type FigurePose } from '@automataframework/3d'
+import type { Rig } from '@automataframework/3d/scene'
+import type { Renderer } from '@automataframework/core'
+
+export function portrait(renderer: Renderer, id: string, cloud: FigureCloud, rig: Rig) {
+  const face = prepareSplatFace(cloud)
+  registerFigure(renderer, id, cloud, rig)
+
+  return (feet: MotionFeet, pose: FigurePose) => {
+    updateFigure(renderer, id, applySplatFace(face, feet.face))
+    drawFigure(renderer, id, pose, { owner: 2 })
+  }
+}
+```
+
+Each sample starts from rest and reuses the output arrays. Use a separate registered id and
+face for each independently animated actor. See [the portrait](/figure/?expression=joy) and
+[an open mouth](/figure/?expression=neutral&mouth=open&figure=watchman).
+
+## Make mouth shapes from a recording
+
+In a game with the characters package, set the `file` of a `sound` to a listed mono WAV asset.
+Run `npx automata sound mouth line` for a sound with id `line`. The command replaces that sound's
+`mouth` markers. Keep a copy of any hand-timed markers you want to preserve. The matching MCP tool
+is `sound_mouth`.
+
+For live playback, `loudnessCues(samples, sampleRate, startTick)` takes mono PCM between -1 and 1.
+It measures root mean square level each tick. Levels below 0.02 give `closed`, then 0.02, 0.12 and
+0.35 start `narrow`, `open` and `wide`. A change must last two ticks and starts at the first of them.
+Pass these cues or `markerCues(sound.mouth, startTick)` to `viseme` for the current jaw and lip pose.

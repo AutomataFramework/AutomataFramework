@@ -423,8 +423,7 @@ async function buildStudio(
   }
   for (const { path } of [...pair.content, ...pair.assets])
     if (path.startsWith('clips/')) cpSync(join(source, '../../base-figures', path), join(to, path))
-  for (const { asset, splat } of automataBase)
-    for (const path of [asset.path, splat]) cpSync(join(source, '../../base-figures', path), join(to, path))
+  for (const { asset } of automataBase) cpSync(join(source, '../../base-figures', asset.path), join(to, asset.path))
 }
 
 export async function build3D(to: string) {

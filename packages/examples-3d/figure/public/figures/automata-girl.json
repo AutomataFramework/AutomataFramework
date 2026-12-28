@@ -4,6 +4,9 @@
   "uid": "uid://1l02kluhh9pmu",
   "kind": "figure3D",
   "model": "automata-girl-body",
+  "rig": {
+    "names": "humanoid"
+  },
   "clips": [
     {
       "id": "idle",
@@ -47,5 +50,13 @@
       "clip": "sidestep-run",
       "model": "automata-girl-sidestep-run-motion"
     }
-  ]
+  ],
+  "bake": {
+    "seed": 1,
+    "count": 48000,
+    "density": {
+      "face": 12,
+      "hands": 3
+    }
+  }
 }

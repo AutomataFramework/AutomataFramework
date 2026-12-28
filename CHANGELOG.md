@@ -7,7 +7,26 @@
 - Choose seven 60 Hz Neutral gaits for either base figure from `@automataframework/base-figures/clips/*`. The [100STYLE credit](packages/base-figures/clips/NOTICE.md) travels with each fitted clip.
 - The 3D starter blends walk and run by speed. Open `/figure/?motion=route` to see both rigs accelerate and slow down together.
 
-<!-- Public API: e863617c5b5f1db35c36f172e72ba4a4e28aebc9e9c43c30f9f3739d3bb2f9cd -->
+<!-- Public API: 3969a5a8bf0950731468da2de946c69e6cb3faa5280f1f49d2c737d68be66c9f -->
+
+### M4A.1o - Animated splat faces
+
+- Call `prepareSplatFace` once per cloud and pass `applySplatFace` output to `updateFigure` for expressions, gaze and speech. The figure gallery opens on dressed splats. Choose `?pair=bare&surface=mesh` for the base meshes.
+
+<!-- Public API: 388184d08fe9b420d42924140cf6ff460ae5f2ed9ec1cdd1e86bdedc65a89f5c -->
+
+### M4A.1p - Mouth shapes from loudness
+
+- Use `loudnessCues` for mono samples or run `automata sound mouth <id>` to replace a sound's mouth markers from its WAV file. The characters authoring entry exposes `loudnessMarkers` and the world builder exposes `readWav`.
+
+<!-- Public API: 2b6cbe3f146ba821420ad310763aec8cf9258c247924ba57e4cd9122761a0041 -->
+
+### M4A.1o - Expressions and gaze
+
+- Use `expressions` or `mixExpressions` for `intent.face.pose`. Set `intent.gaze` to turn the eyes before the head. Pass the running simulation to `proceduralLayer` for subject targets.
+- Existing angle controls and neutral faces still work.
+
+<!-- Public API: 8f57e03de041f21b89a18aaaa369fb663d73d7f123c20796a3fbd02d1e70c5d1 -->
 
 ### M4A.0n - Outlines and bloom keys
 

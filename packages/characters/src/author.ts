@@ -1,3 +1,4 @@
+export { loudnessMarkers } from './motion/mouth.ts'
 export type { FigureFiles } from './recipe-files/files.ts'
 export { type Base, controlLimits } from './recipe/controls.ts'
 export { type Appearance, type AppearanceFile, defaultAppearance, outfit, hair } from './recipe/schema.ts'

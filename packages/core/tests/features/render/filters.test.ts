@@ -26,6 +26,18 @@ test('screen filters respect the two access settings independently', () => {
   expect(lcdFilter.safe!({}, flashing)).toEqual({ grid: 0, mask: 0, persistence: 0 })
   expect(gradeFilter.safe!({ grain: 0.4 }, motion)).toEqual({ grain: 0 })
 })
+test('each filter chooses its own program features from the initial access and settings', () => {
+  const access = { lessMotion: false, lessFlashing: false, paletteTable: 64 } as const
+  const settings = { sharpness: 0.5, deband: true }
+  expect(filterStep({ id: 'grade', filter: gradeFilter, settings }).features).toEqual(['SHARPEN', 'DEBAND'])
+  const custom: typeof gradeFilter = {
+    ...gradeFilter,
+    name: 'custom',
+    features: (_settings, choice) => (choice.paletteTable === 64 ? ['DEBAND'] : []),
+  }
+  expect(filterStep({ id: 'copy', filter: custom, settings }, undefined, access).features).toEqual(['DEBAND'])
+})
+
 test('enabled filters run in list order inside each space', () => {
   const registry = [crtFilter, lcdFilter, gradeFilter]
   const entries = ['lcd', 'crt', 'grade', 'unused'].map((name) => ({

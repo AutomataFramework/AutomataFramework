@@ -186,6 +186,8 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Add a light to a scene and change it by id | `packages/2d/tests/light.test.ts` | "a timed action changes the light by its own id and clears flicker" |
 | Fade overlapping sprites together and reflect a frozen copy in water | `packages/2d/tests/features/run/composition.spec.ts` | "A-25i groups fade once and water mirrors the copy before later draws on" |
 | Toggle the gull shadow in [Lantern Bay](../../examples/lit2d/src/effects.ts) with O (`?effect=shadow`, `?effect=water` or `?effect=group`) | `packages/3d/tests/features/sprites/harbour.spec.ts` | "A-25i the gull casts a sharp shadow without painting a bird" |
+| Dither a two-colour ramp with exact palette search | `packages/3d/tests/features/sprites/stage.spec.ts` | "M4A.0l the 2D runner dithers an exact two-colour ramp on" |
+| Rebuild a 3D palette table after a live edit | `packages/3d/tests/features/sprites/stage.spec.ts` | "A-25c the stage takes light, haze, shadows and palette colours on" |
 | Move an invisible polygon across a lit wall | `packages/3d/tests/features/sprites/stage.spec.ts` | "A-25c the stage takes light, haze, shadows and palette colours on" |
 | Draw a prefab clip, shape and label with selection outside capture | `packages/2d/tests/features/run/webgpu.spec.ts` | "A-25g the stage draws prefab clips, shapes and labels and keeps selection out of capture" |
 | Restart Vintage and Modern on the same lit 2D canvas | `packages/3d/tests/features/sprites/stage.spec.ts` | "A-25c the stage takes light, haze, shadows and palette colours on" |

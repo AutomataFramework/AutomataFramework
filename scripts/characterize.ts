@@ -16,6 +16,8 @@ const changedProgram = (line: string) => {
     /^(vintage|modern) (sprite|scene|mesh|decal|rain|pond|clear and water|light clusters)/.test(name)
   )
 }
+const paletteVariant = (line: string) =>
+  /^(webgpu|webgl2) \| (palette grid|palette snap \| (TABLE|DITHER)) \| /.test(line)
 const radialLight = (line: string) =>
   /^(webgpu|webgl2) \| (groundShadowShader2D|radialShadowShader2D|lightReceiverShader2D|lightShader2D) \| /.test(line)
 const baseline = 'tests/characterization'
@@ -67,7 +69,7 @@ if (mode === '--times' && output) {
       compare(
         'shaders-a-24d',
         previous.filter((line) => !changedProgram(line)),
-        shaders.filter((line) => !changedProgram(line) && !radialLight(line)),
+        shaders.filter((line) => !changedProgram(line) && !radialLight(line) && !paletteVariant(line)),
       )
       compare('shaders', original.filter(radialLight), shaders.filter(radialLight))
       check('shaders-m4a-0', shaders)

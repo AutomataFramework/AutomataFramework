@@ -4,6 +4,8 @@ import { type Model, readPrimitives3D, readGlb } from './model.ts'
 import { bakedModel, ModelError, required } from '../glb/read.ts'
 import type { Matrix4 } from '../geometry/matrix.ts'
 import { signedByte, unsignedByte, signedShort, unsignedShort, float32, indexFormats } from '../glb/constants.ts'
+import { attachment } from '../geometry/attachment.ts'
+export const cloudSkin = attachment<object, number>()
 const extension = 'KHR_gaussian_splatting'
 const settings = z.object({
   kernel: z.literal('ellipse'),
@@ -12,7 +14,13 @@ const settings = z.object({
   sortingMethod: z.literal('cameraDistance').optional(),
 })
 type Primitive = Model['source']['meshes'][number]['primitives'][number]
-function points({ source, accessor }: Omit<Model, 'meshes'>, primitive: Primitive, matrix: Matrix4) {
+function points(
+  { source, accessor }: Omit<Model, 'meshes'>,
+  primitive: Primitive,
+  matrix: Matrix4,
+  _mesh: Model['source']['meshes'][number],
+  skinIndex?: number,
+) {
   const raw = primitive.extensions?.[extension]
   if (raw === undefined) return
   const parsed = settings.safeParse(raw)
@@ -49,8 +57,11 @@ function points({ source, accessor }: Omit<Model, 'meshes'>, primitive: Primitiv
   const rotations = read(extension + ':ROTATION', 'VEC4', [float32, signedByte, signedShort])
   const scales = read(extension + ':SCALE', 'VEC3', [float32, unsignedByte, unsignedShort], 'either')
   let opacity = read(extension + ':OPACITY', 'SCALAR', [float32, unsignedByte, unsignedShort])
-  if (opacity.some((value) => value < 0 || value > 1) || scales.some((value) => value < 0))
-    throw new ModelError('has invalid splat opacity or size')
+  const invalid = opacity.findIndex(
+    (value, point) =>
+      value < 0 || value > 1 || scales[point * 3]! < 0 || scales[point * 3 + 1]! < 0 || scales[point * 3 + 2]! < 0,
+  )
+  if (invalid >= 0) throw new ModelError('has invalid splat opacity or size at point ' + invalid)
   // The regional mesh baker wrote 0.88 for every point to soften its old cutout, even on opaque cloth.
   if (
     bakedModel.get(source) &&
@@ -89,7 +100,7 @@ function points({ source, accessor }: Omit<Model, 'meshes'>, primitive: Primitiv
       if (!Number.isInteger(triangle) || triangle < 0 || Math.abs(sum - 1) > 1e-5)
         throw new ModelError('has invalid cloth triangle data')
     }
-  return {
+  const result = {
     count: indices?.length ?? count,
     positions,
     rotations,
@@ -108,6 +119,8 @@ function points({ source, accessor }: Omit<Model, 'meshes'>, primitive: Primitiv
     ...(primitive.extras !== undefined && { extras: primitive.extras }),
     ...(cloth && { cloth }),
   }
+  if (skinIndex !== undefined) cloudSkin.set(result, skinIndex)
+  return result
 }
 /** Stores decoded splat attributes. */
 export type Splats = NonNullable<ReturnType<typeof points>>

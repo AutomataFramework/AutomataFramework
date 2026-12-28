@@ -72,7 +72,7 @@ export function loadScene(assets: AssetServer, id: string) {
     )
     const materials = Object.fromEntries([...finishes].map((name) => [name, contentValue(sceneMaterial, files[name])]))
     const pictures = Object.values(materials).flatMap((material) =>
-      [...Object.values(material.maps), material.physical?.baked].filter((value) => value !== undefined),
+      Object.values(material.maps).filter((value) => value !== undefined),
     )
     return {
       content,

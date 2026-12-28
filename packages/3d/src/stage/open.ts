@@ -8,10 +8,11 @@ export async function openView(
   now: () => number,
   filters: readonly import('@automataframework/core/render').ScreenFilter[],
   renderer: import('@automataframework/core').Renderer,
+  photos: boolean,
 ) {
   const owner = await openRenderOwner(canvas).catch((cause: unknown) => {
     throw new Error('This game needs 3D graphics. Try another browser or turn on hardware acceleration.', { cause })
   })
-  const graph = graphView(owner, nodes, now, filters, renderer)
+  const graph = graphView(owner, nodes, now, filters, renderer, false, photos)
   return { owner, graph, warm: warmLooks, release: () => stopRenderOwner(owner) }
 }

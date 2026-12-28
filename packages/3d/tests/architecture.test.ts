@@ -62,6 +62,7 @@ const sceneParts = new Set([
   'geometry',
   'glb',
   'models',
+  'skinned-cloud',
   'blueprints',
   'materials',
   'appearance',
@@ -96,7 +97,9 @@ const drawingParts = new Set([
   'cameras/drawing',
   'material-draw',
   'look-definition',
+  'figure-draw/parts',
   'figure-draw/cloth',
+  'figure-draw/deform',
   'figure-draw',
   'figure-draw/render',
   'figure-draw/splats/order',
@@ -105,6 +108,7 @@ const drawingParts = new Set([
   'render-graph/order',
   'render-graph',
   'render-graph/passes',
+  'render-graph/cards',
   'render-graph/execution',
   'render-graph/modern/lighting',
   'render-graph/modern',
@@ -119,6 +123,7 @@ const drawingParts = new Set([
   'scene-loading',
   'module',
   'look',
+  'look/weather',
 ])
 const looks = ['vintage', 'modern']
 const lookParts = looks.flatMap((look) => readdirSync(join(source, look)).map((name) => look + '/' + name))
@@ -149,12 +154,19 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
       .filter((file) => file.endsWith('.json'))
       .map((file) => join(presets, file)),
   )
+  const photoPresets = new Set(
+    ['none', 'mono', 'sepia', 'warm', 'cool', 'vivid'].map((name) =>
+      join(root, 'presets/filters/photo-' + name + '.json'),
+    ),
+  )
   const portable = new Set(
     [
       'draw/figure',
       'draw/batches',
-      'draw/layers',
+      'figure-draw/parts/layers',
       'figure-draw/api',
+      'figure-draw/parts/register',
+      'figure-draw/parts/update',
       'figure-draw/index',
       'look/notes',
       'look/grade',
@@ -205,6 +217,7 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
         }
         expect(
           (file === join(source, 'look/stock.ts') && filesOfStock.has(path)) ||
+            (file === join(source, 'filters/photo.ts') && photoPresets.has(path)) ||
             portable.has(path) ||
             (sceneParts.has(target) && (path !== lampAdapter || (!scene && !bake))) ||
             (bake && bakeParts.has(target)) ||

@@ -25,6 +25,7 @@ export type PhotoCamera = {
   exposure: number
   filter: string
 }
+export type PhotoSettings = Pick<PhotoCamera, 'filter' | 'exposure'>
 /** Horizontal motion, vertical lift and stick input for one frame of flight. */
 export type PhotoPush = { move: Vector2D; rise: number; look: Vector2D }
 

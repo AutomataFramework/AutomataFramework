@@ -36,7 +36,7 @@ test('C1 the look names the lighting and both retired fields are absent', () => 
   const fields = Object.keys(Reflect.get(lookKind.schema, 'shape'))
   expect(fields).toContain('lighting')
   expect(fields).not.toContain(removedScreen)
-  const shims = readFileSync('tests/gate-a-shims.test.ts', 'utf8')
+  const shims = readFileSync('tests/no-shims.test.ts', 'utf8')
   expect(shims).not.toContain('Light.retro')
   expect(shims).not.toContain('LookSettings.' + removedScreen)
 })
@@ -243,6 +243,7 @@ test('C10 lowered entries have exactly four fields', () => {
 test('C11 shared shader files stay on the agreed list', () => {
   expect(readdirSync('packages/core/src/render/shaders').toSorted()).toEqual([
     'bayer.ts',
+    'colour-matrix.ts',
     'colour.ts',
     'depth.ts',
     'display.ts',

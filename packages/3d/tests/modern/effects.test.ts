@@ -7,6 +7,7 @@ import { renderGraph, ev100 } from '../../src/modern.ts'
 import { areaExposure3D } from '../../src/modern/post/meter.ts'
 import { bloomSizes3D } from '../../src/modern/post/chain.ts'
 import { cameraFrame3D } from '../../src/modern/post/frame.ts'
+import { posedRows } from '../../src/draw/figure.ts'
 import { poseHistory3D } from '../../src/modern/pbr/history.ts'
 import { pond3D } from '../../src/modern/water-low/pond.ts'
 import { halton3D } from '../../src/modern/post/resolve.ts'
@@ -136,6 +137,19 @@ test('prior joint and model transforms follow the owner across reordered draws',
   const prior = next(...moved)
   expect(next(...moved)).toBe(prior)
   expect([prior[127 * 12 + 3], moved[0][124]]).toEqual([3, 4])
+})
+test('posed parts keep identity rows when a rigged sibling shares the owner', () => {
+  const history = poseHistory3D()
+  const part = { vertices: new Float32Array() }
+  const identity = pose(1, 0)
+  posedRows.set(part, identity[1])
+  const first = history()
+  first(...pose(1, 3))
+  first(...identity, part)
+  const next = history()
+  expect(next(...identity, part)).toBe(identity[1])
+  expect(next(...pose(1, 4))[127 * 12 + 3]).toBe(3)
+  expect(history()(...pose(1, 5))[127 * 12 + 3]).toBe(4)
 })
 test('a mood change moves the shadow cascades and dims the incident sun in place', () => {
   const sun = { ...suns.day }

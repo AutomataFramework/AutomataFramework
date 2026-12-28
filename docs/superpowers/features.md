@@ -236,6 +236,10 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Catch up without blending across missed frames. | `packages/3d/tests/motion.test.ts` | "two ticks without a drawing discard old camera, mesh and figure values but resample a live actor" |
 | Scale words and sprites. | `packages/2d/tests/motion.test.ts` | "detached sprite options expire after catch-up and scaled text keeps its anchor" |
 | Reduce Vintage render lines with camera distance while keeping GPU memory flat and matching fixed-grid ambient occlusion through the last row and column. | `packages/3d/tests/vintage/line-scale.spec.ts` | "Vintage reduces lines with camera distance at constant GPU bytes" |
+| Mix colours with three RGB rows and an exposure in stops. | `packages/core/tests/features/render/colour-matrix.test.ts` | "colourMatrix validates three affine rows and exposure in stops" |
+| Keep the subject inside the safe area when the device turns. | `packages/3d/tests/features/cameras/photo-frame.test.ts` | "a rolled photo fills portrait and landscape with the target centred in the safe area" |
+| Check photo colours against the headless camera. | `packages/3d/tests/features/cameras/photo.spec.ts` | "colourMatrix matches 1,000 seeded colours per preset and exposure on " |
+| Capture the winning photo camera after scene filters and before display effects. | `packages/3d/tests/features/cameras/photo.spec.ts` | "capture all six photo settings after palette snap in Plain, Vintage and Modern on " |
 | Reserve the pixel filter without changing the order of other filters. | `packages/core/tests/features/render/filters.test.ts` | "pixel cannot be registered and never runs or changes the order of other filters" |
 | Move spotlights and shadows. | `packages/3d/tests/motion.test.ts` | "Vintage spotlights follow their ids and turn the short way with moving shadows and sunlight" |
 | Update a lamp in the current frame. | `packages/3d/tests/module.test.ts` | "a Vintage lamp updated during game preparation is blended before drawing" |
@@ -382,7 +386,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Bind stock materials per look and render owner | `packages/3d/tests/features/materials/binding.test.ts` | "binds stock materials only on an opened owner" |
 | Blend translucent rain over the sky | `packages/core/tests/features/render/programs.spec.ts` | "translucent rain leaves only uncovered sky in destination alpha" |
 | Compare Day cobbles in Vintage and Modern, check Vintage iron against Dusk paving and check that Night and Rain floors stay readable and darker than Day | `packages/examples-3d/looks/tests/lighting.spec.ts` | "surface lighting and grounding on" |
-| Check [blue clay](../examples/blue-clay.json) and compare stock surfaces in both looks | `tests/material-kinds.test.ts` | "Vintage binds all 22 stock files at every wear level while Modern keeps its original uniforms" |
+| Check [blue clay](../examples/blue-clay.json) and compare stock surfaces in both looks | `tests/material-kinds.test.ts` | "Both looks bind the same 22 stock materials at every wear level" |
 | Repair colour previews and locate an unregistered shader | `packages/tools/tests/features/check/materials.test.ts` | "check repairs swatches once and refuses ambiguous suns and unknown shaders" |
 | Switch the lighthouse and reflected light at [Lantern Bay](../../examples/lit2d/src/main.ts) (`?quality=low` keeps the beacon and doorway lit) | `packages/3d/tests/features/sprites/harbour.spec.ts` | "A-25c switch the lighthouse and reflected light at" |
 | Rotate the phone in Lantern Bay and return to portrait | `packages/3d/tests/features/sprites/harbour.spec.ts` | "A-25c keep the whole harbour framed through a round trip from portrait" |
@@ -408,6 +412,10 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Draw lit, unlit and raw meshes and figures with each look | `packages/3d/tests/features/shading/shading.spec.ts` | "A-24e shading on boxes, skinned meshes and splats on" |
 | Keep unlit pixels unchanged beside a shadowed floor and wall | `packages/3d/tests/features/shading/shading.spec.ts` | "Modern High and Ultra preserve unlit colour beside an occluded corner on webgpu" |
 | Draw a sphere with both looks and [ink](../examples/ink.json), then recover from a failed shader | `packages/3d/tests/features/materials/material.spec.ts` | "A-24 lit sphere, studio shader and mapped fallback" |
+| Preserve the colour of mortar in Modern texture mipmaps | `packages/3d/tests/modern/materials.test.ts` | "Modern filters the tinted body and the original mortar together without changing the shared picture" |
+| Grow and dry puddles across look changes | `packages/3d/tests/features/materials/puddles-glass.test.ts` | "a shared presentation clock carries wetness across looks and resets for stills and rewinds" |
+| Capture settled rain and freeze ripple motion | `packages/3d/tests/features/shaders/weather.spec.ts` | 'M4A.0g rain settles, freezes and overlaps drops on ' + api |
+| See the far side of a glass box in both looks | `packages/3d/tests/features/shaders/weather.spec.ts` | 'M4A.0g a glass box shows its far face under both lights on ' + api |
 | Compare light lists for 32 lamps | `packages/3d/tests/features/materials/material.spec.ts` | "A-24 compares the light-clusters candidate with the framework on WebGPU" |
 
 ## 3D texture preparation and inspection
@@ -457,6 +465,15 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Compare all seventeen controls against the neutral frame on both backends. | `packages/3d/tests/modern/effects.spec.ts` | 'RST-114 neutral and individual ' + lighting + ' grade controls on ' + backend |
 | Compare specular light in a crevice and in the open. | `packages/3d/tests/modern/effects.spec.ts` | "RST-115 Modern shader pixels preserve detail, move history and scatter bright light" |
 | Apply specular occlusion only on tiers with GTAO. | `packages/3d/tests/modern/effects.test.ts` | "RST-115 only the two GTAO tiers attenuate specular light" |
+| Shrink and restore a skinned cloud, mask regions, pose a mesh and replay morphs and joint flexion on both backends. | `packages/3d/tests/features/splat-surface/levels.spec.ts` | "external cloud, region mask and posed morph on" |
+| On `/seams/?dust=1`, switch the wings to hide one dust region and switch back to restore it. | `packages/examples-3d/seams/tests/seams.spec.ts` | "external dust follows the wing change on" |
+| Load an external cloud and keep opaque and translucent points in their regions. | `packages/3d/tests/features/gltf-splats/cloud.test.ts` | "outside clouds use the live figure levels" |
+| Keep masked meshes and splats within eight WebGPU vertex buffers, including after a resize. | `packages/3d/tests/features/figure-draw/vertex.test.ts` | "masked figure buffers fit WebGPU before and after capacity reuse" |
+| Enable joint flexion with `flexion: true` on its own, or disable it with `flexion: false` when a deformer is active. | `packages/3d/tests/features/figure-draw/deformers.test.ts` | "flexion is computed from the pose without a cloth callback or integration history" |
+| Reject invalid morph weights even on figures without morph targets. | `packages/3d/tests/features/figure-draw/deformers.test.ts` | "figures without targets still reject invalid morph weights" |
+| Keep posed and rigged parts under the same owner separate across frames. | `packages/3d/tests/modern/effects.test.ts` | "posed parts keep identity rows when a rigged sibling shares the owner" |
+| Resize a cloud and keep its existing draw buffers. | `packages/3d/tests/features/figure-live/update.test.ts` | "a hundred swaps reuse the largest cloud buffers" |
+| Replay a pose after seeking and check stage order and removal. | `packages/3d/tests/features/figure-draw/deformers.test.ts` | "deformers replay in stage, order and id order" |
 | Call `registerFigure` after opening the stage, move a mesh and cloud with `updateFigure`, then free both with `releaseFigure`. | `packages/3d/tests/journeys/figure-live.spec.ts` | "RST-106 and RST-107 live figure and RST-105 region parity on ${backend} with ${look}" |
 | Keep live geometry out of saves and coalesce repeated edits to each part. | `packages/3d/tests/features/figure-live/live.test.ts` | "RST-107 only the stage holds the copies and each dirty part uploads once" |
 | Reject invalid live figure edits without changing the figure. | `packages/3d/tests/features/figure-live/live.test.ts` | "RST-106 invalid registrations and updates leave the old figure intact" |
@@ -523,6 +540,8 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Compare 287 splats against the CPU raster in three box poses and check twelve independently posed cloth panels on both backends. | `packages/3d/tests/journeys/figure.spec.ts` | 'A-22a robot and twelve clothed figures on ' + backend |
 | Draw the same animated figure as triangles or splats on both backends | `packages/3d/tests/journeys/figure.spec.ts` | 'FIG-23 to FIG-27 software ' + backend |
 | Change looks on the next frame while keeping camera and game state | `packages/3d/tests/journeys/frame-pipeline.spec.ts` | 'RST-14 and RST-85 switch looks and read frame targets on ' + backend |
+| Blend a soft hair card over silhouette ink and hide it behind a wall | `packages/3d/tests/features/render-graph/late-cards.spec.ts` | "blends a soft card over ink without outlining it or drawing through a wall" |
+| Keep the layers of each head in order as two owners exchange places | `packages/3d/tests/features/render-graph/late-cards.test.ts` | "two heads swap at each distance crossing and keep their own card order through a full turn" |
 | Outline the near side of a sphere and add creases and region seams | `packages/3d/tests/features/shaders/outline.spec.ts` | "draws one line on the sphere, three cube creases and a flat region seam under every look" |
 | Keep Modern High silhouettes dark through successive jittered frames | `packages/3d/tests/features/shaders/outline.spec.ts` | "Modern High keeps one pixel of dark ink after temporal resolve and bloom" |
 | Let a lantern glow without making the sunlit wall glow | `packages/3d/tests/features/shaders/outline.spec.ts` | "bloom separates a white wall and a warm lantern, including hard thresholds" |

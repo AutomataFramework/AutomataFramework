@@ -1,3 +1,5 @@
+import type { CardLayer } from '../late.ts'
+import { orderedCards } from '../order/pass.ts'
 import { translucent } from '../../figure-draw/splats/split.ts'
 import { finishSolids } from '../../material-draw/instances.ts'
 import { withStencil } from '../order/stencil.ts'
@@ -35,6 +37,11 @@ function draw(
   }
   if (!batches) return
   const colour = pass.into?.texture ?? owner.targets.get(pass.colour ?? 'colour')
+  if (pass.draws === 'late') {
+    const draws = orderedCards(frame.draws.late ?? [], frame.camera.position3D)
+    batches.draw(colour, { draws, late: true, sceneDepth: owner.targets.get(pass.depth ?? 'depth') }, camera)
+    return
+  }
   const { solid, faded } = frame.draws
   const shadow = pass.draws === 'shadow-casters'
   const sorted = solid.draws.filter((batch) => translucent.get(batch)?.order)
@@ -57,7 +64,7 @@ function draw(
 
 export function scenePass(
   owner: RenderOwner,
-  pass: ScenePass,
+  pass: ScenePass & { layer?: CardLayer },
   stencil?: import('../../materials/material.ts').StencilState,
 ) {
   const { renderer, targets } = owner
@@ -69,12 +76,14 @@ export function scenePass(
     throw Error(`"${pass.name}" can write owner only for solid draws.`)
   if (colour === null && (!pass.scene || into || outputs.length))
     throw Error(`"${pass.name}" needs a prepared scene and no colour outputs to draw depth alone.`)
+  const { layer } = pass
+  const sampleDepth = pass.draws === 'late' && (!pass.scene || layer)
   const attachments = colour === null ? [] : [colour, ...outputs]
   const target = (): RenderTarget =>
     into?.target ??
     owner.target(
       attachments.map((name) => targets.get(name)),
-      targets.get(depth),
+      sampleDepth ? undefined : targets.get(depth),
     )
   if (stencil && !into) targets.stencil(depth, true)
   const initial = target()
@@ -93,8 +102,11 @@ export function scenePass(
   const background = clear && new Color().fromArray(clear)
   return {
     pictures,
-    destroy: () => batches?.destroy(),
-    run(frame: FrameView3D): void | false {
+    destroy() {
+      batches?.destroy()
+      layer?.destroy()
+    },
+    run(frame: FrameView3D): void | false | number {
       if (pass === clearSplats && !frame.draws.solid.draws.some((batch) => translucent.get(batch)?.order)) return false
       // Bind the exact owner attachments, including a history pair that may have turned since build.
       const current = target()
@@ -117,6 +129,7 @@ export function scenePass(
         renderer.autoClear = !!background
         if (background) renderer.setClearColor(background, clear?.[3] ?? 1)
         batches?.begin()
+        if (layer) return layer.draw(view, frame)
         if (stencil) withStencil(renderer, stencil, () => draw(owner, pass, frame, view, batches))
         else draw(owner, pass, frame, view, batches)
         if (pass.draws === 'solid' && outputs.includes('owner')) afterSolid.get(frame)?.()

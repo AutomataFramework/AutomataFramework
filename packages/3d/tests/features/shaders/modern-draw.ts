@@ -1,3 +1,4 @@
+import { surfaceWeather } from '../../../src/look/weather/uniforms.ts'
 import { lightLength, contactStart } from '../../../src/shaders/modern/frame/layout.ts'
 import { figureRows } from '../../../src/shaders/shared/layout.ts'
 import { createRenderGraph3D } from '../../../src/render-graph/execution/graph.ts'
@@ -68,6 +69,7 @@ export function drawData(source: ShaderSource, power: number) {
   return draw
 }
 export function bindings(owner: RenderOwner) {
+  surfaceWeather(owner)()
   const solid = (values: number[]) => picture(owner, 'texture', repeat(values, 16))
   const records = (values: number[]) => picture(owner, 'records', repeat(values, 64 / values.length), true)
   const boneRows = new Float32Array(128 * 12)

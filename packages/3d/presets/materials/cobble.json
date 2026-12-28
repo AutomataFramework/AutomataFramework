@@ -16,10 +16,5 @@
     "colour": "cobble-colour",
     "normal": "cobble-normal",
     "roughness": "cobble-roughness"
-  },
-  "physical": {
-    "albedo": [0.32, 0.3, 0.27],
-    "normalStrength": 0.86,
-    "tile": "cobble"
   }
 }

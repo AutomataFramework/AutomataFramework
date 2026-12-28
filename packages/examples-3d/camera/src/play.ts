@@ -6,7 +6,9 @@ import * as scene from '@automataframework/3d/scene'
 import { worldQuery3D } from '@automataframework/physics'
 import { room, at, type ReadAsset } from '../../orbit/src/room.ts'
 export async function play(readAsset: ReadAsset, orbit: boolean) {
-  const follow = !orbit && new URLSearchParams(location.search).get('rig') === 'follow'
+  const query = new URLSearchParams(location.search)
+  const follow = !orbit && query.get('rig') === 'follow'
+  const photo = follow && query.get('photo') === 'mono'
   const watchman = core.shared('watchman', { position3D: at(-3.5, 0, 0) })
   const settings = scene.cameras3D({
     shoulder:
@@ -108,6 +110,10 @@ export async function play(readAsset: ReadAsset, orbit: boolean) {
           if (follow) {
             Object.assign(simulation.shared(watchman).position3D, position3D)
             scene.cameraRig3D(simulation, 'follow', worldQuery3D(simulation))
+            if (photo && gameTick(state) === 1) {
+              scene.useCamera3D(simulation, { mode: 'photo' })
+              scene.cameraRig3D(simulation, 'follow', worldQuery3D(simulation))
+            }
             followCamera.facing = scene.cameraFacing3D(simulation)
           } else if (orbit)
             scene.updateOrbitCamera(simulation, around, controls, worldQuery3D(simulation), gameTick(state), settings)
@@ -148,6 +154,9 @@ export async function play(readAsset: ReadAsset, orbit: boolean) {
         scene: 'stage',
         looks,
         cameraQuery3D: worldQuery3D,
+        ...(photo && {
+          photoCamera: (rig) => scene.setPhotoCamera(scene.openPhotoCamera(rig), { filter: 'mono' }),
+        }),
         ...(follow && {
           beforeDraw3D({ camera: shot }) {
             Object.assign(followCamera, shot)

@@ -1,5 +1,5 @@
-import { scale3D, add3D, arcCosine, clamp, length3D, secondsFromTicks, subtract3D } from '@automataframework/core'
-import type { BoneRows, FigureCloth } from '@automataframework/3d'
+import { scale3D, add3D, clamp, length3D, secondsFromTicks, subtract3D } from '@automataframework/core'
+import { applyFlexion, type BoneRows, type FigureCloth } from '@automataframework/3d'
 import { type Particle3D } from './particle.ts'
 
 /** Describes a node affected by secondary motion. */
@@ -22,14 +22,6 @@ function target(rows: BoneRows, { position: [x, y, z], joints, weights }: Spring
   return result
 }
 
-function bend(rows: BoneRows, joint: number, parent: number) {
-  // The squared distance between rotation matrices is 4 (1 - cos(angle)).
-  // Subtract first so identical rotations cancel even in single precision.
-  let squared = 0
-  for (let i = 0; i < 12; i++) if (i % 4 !== 3) squared += (rows[joint * 12 + i]! - rows[parent * 12 + i]!) ** 2
-  return squared < 1e-10 ? 0 : arcCosine(clamp(1 - squared / 4, -1, 1)) / arcCosine(-1)
-}
-
 /** Creates a cloth simulation from particles and their rig. */
 export function simulateCloth({ particles, order, rig }: Pick<FigureCloth, 'particles' | 'order' | 'rig'>) {
   if (particles.length > 128) throw RangeError('A figure can have at most 128 secondary nodes.')
@@ -44,20 +36,7 @@ export function simulateCloth({ particles, order, rig }: Pick<FigureCloth, 'part
   function advance(rows: BoneRows, wind: number, restart: boolean) {
     particles.forEach((node, index) => {
       const at = index * 4
-      if (node.kind === 'flexion') {
-        const parent = parents[node.joint]!
-        if (parent < 0) {
-          offsets.fill(0, at, at + 3)
-          return
-        }
-        const gain = node.gain * bend(rows, node.joint, parent)
-        const [x, y, z] = node.direction
-        for (let axis = 0; axis < 3; axis++) {
-          const row = parent * 12 + axis * 4
-          offsets[at + axis] = (rows[row]! * x + rows[row + 1]! * y + rows[row + 2]! * z) * gain
-        }
-        return
-      }
+      if (node.kind === 'flexion') return applyFlexion(node, parents[node.joint]!, rows, offsets, index)
       const rest = target(rows, node)
       if (restart || node.pinned) {
         points[index] = { position: rest, previous: rest, pinned: node.pinned }

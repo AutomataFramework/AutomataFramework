@@ -35,6 +35,7 @@ export function spriteView(draws: DrawList, shot: Shot) {
     return cards
   }
   for (const batch of draws.solid.draws) bind(batch)
+  if (draws.late) for (const group of draws.late) for (const batch of group.draws) bind(batch)
   const depth = (batch: Batch) => {
     const centre = spriteBatch.get(batch)?.items[0]!.sprite.position3D ?? origin3D(draws.projection, batch)
     return dot(subtract3D(eye, centre), back)

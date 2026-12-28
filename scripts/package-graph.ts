@@ -59,10 +59,12 @@ export const unitReads: Record<string, string[]> = {
   'base-figures': ['world-builder'],
   'world-builder': ['worlds', 'examples-3d/'],
   characters: ['examples-3d/'],
-  core: ['tools/'],
+  // The external extension used by these three unit suites registers a figure deformer.
+  core: ['tools/', '3d'],
+  extensions: ['3d'],
   'create-automata': ['tools'],
   physics: ['create-automata'],
-  shell: ['create-automata/template/', 'tools/src/check-look/'],
+  shell: ['create-automata/template/', 'tools/src/check-look/', '3d'],
   tools: ['examples-3d/'],
   worlds: ['tools'],
 }

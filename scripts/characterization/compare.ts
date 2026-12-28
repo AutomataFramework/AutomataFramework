@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 
 export function compare(path: string, expected: unknown, actual: unknown): void {
@@ -7,4 +8,18 @@ export function compare(path: string, expected: unknown, actual: unknown): void 
     for (const key of keys) compare(path + '.' + key, Reflect.get(expected, key), Reflect.get(actual, key))
   }
   throw Error(path + ' differs. Expected ' + String(expected).slice(0, 100) + ', got ' + String(actual).slice(0, 100))
+}
+
+const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex')
+
+/** Bind a platform capture to the complete original record, including its render passes. */
+export function compareFrame(
+  path: string,
+  expected: unknown,
+  actual: unknown,
+  host?: { reference: string; measured: string },
+) {
+  if (!host || actual === undefined) return compare(path, expected, actual)
+  compare(path + '.reference', host.reference, digest(expected))
+  compare(path + '.measured', host.measured, digest(actual))
 }

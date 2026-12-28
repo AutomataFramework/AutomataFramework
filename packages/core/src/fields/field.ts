@@ -54,6 +54,7 @@ export const fieldUnits = Object.freeze([
   'lux',
   'kelvin',
   'decibel',
+  'stop',
   'hertz',
   'kilogram',
   'newton',

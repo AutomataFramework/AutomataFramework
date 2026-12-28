@@ -1,3 +1,4 @@
+import { movePoint } from '../shared/deform/point.ts'
 import { rawInputs, displayColour } from './raw.ts'
 import { clothInputs, panelOffset } from '../shared/cloth.ts'
 import { Discard, Fn, If, dot, attribute, mat3, varying, vec4 } from 'three/tsl'
@@ -8,7 +9,7 @@ import { retroLight } from '../shared/light.ts'
 import { boneRows, skinMatrix } from '../shared/skin.ts'
 import { indexedSplat, levelMask, rowInputs } from '../shared/splat-rows.ts'
 import { splatColour } from '../splat/footprint.ts'
-import { splatAxis, splatAxes, splatVertex } from '../splat/splat.ts'
+import { restNormal, splatAxis, splatAxes, splatVertex } from '../splat/splat.ts'
 
 /** Puts the shortest axis first after a skin bent them. The three columns are the axes, in an order that keeps their turn. */
 export const shortestFirst = Fn(([axes]: [Node<'mat3'>]) => {
@@ -58,19 +59,31 @@ export const plainSplat: ShaderSource = {
         point?.weights ?? attribute<'vec4'>('weights', 'vec4'),
       )
     const axes = skin ? shortestFirst(mat3(skin).mul(raw)) : raw
-    const posed = skin ? skin.mul(centre) : centre
+    const moved = skin
+      ? movePoint(
+          context,
+          () => centre.xyz,
+          skin,
+          true,
+          point?.order,
+          () => restNormal(raw),
+        )
+      : undefined
+    const posed = moved ? vec4(moved.position, 1) : skin ? skin.mul(centre) : centre
     const dressed = choice.features.includes('CLOTH')
       ? posed.add(vec4(panelOffset(input, true, point?.order), 0))
       : posed
     const settings = input('splatSettings') as Node<'vec4'>
+    const normals = mat3(input('normals') as Node<'mat4'>)
     const { position, axis, local, filter } = splatVertex(
       transform.mul(dressed),
       transform,
-      mat3(input('normals') as Node<'mat4'>),
+      normals,
       { settings, axes },
       choice.features.includes('ORTHOGRAPHIC'),
       false,
       point,
+      moved && normals.mul(moved.normal),
     )
     const pigment = varying(point?.tint ?? attribute<'vec4'>('tint', 'vec4'))
     const clip = varying(position)

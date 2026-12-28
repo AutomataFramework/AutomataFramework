@@ -117,3 +117,4 @@ export {
 } from '@automataframework/core'
 
 export { blendWeights } from './animation/blend.ts'
+export { readSkinnedCloud } from './skinned-cloud/read.ts'

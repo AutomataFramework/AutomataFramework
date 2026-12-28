@@ -1,0 +1,141 @@
+import { expect, test } from 'bun:test'
+import { programGeometry, shaderInput, type ShaderSource } from '@automataframework/core/render'
+import { Mesh, NodeMaterial, PerspectiveCamera, Scene, WebGPURenderer, type BufferGeometry } from 'three/webgpu'
+import { bend } from '../../../../../tests/fixtures/external-extension/bend.ts'
+import type { Geometry } from '../../../src/geometry/batches.ts'
+import { bufferKey, liveBuffers } from '../../../src/figure-draw/parts/buffers.ts'
+import { visibility } from '../../../src/figure-draw/parts/mask.ts'
+import { geometryFor } from '../../../src/figure-draw/render/geometry.ts'
+import { plainMesh } from '../../../src/shaders/plain/mesh.ts'
+import { plainSplat } from '../../../src/shaders/plain/splat.ts'
+import { modernMesh } from '../../../src/shaders/modern/figures/figure.ts'
+import { modernSplat } from '../../../src/shaders/modern/figures/splat.ts'
+import { vintageMesh } from '../../../src/shaders/vintage/figures/figure.ts'
+import { vintageSplat } from '../../../src/shaders/vintage/figures/splat.ts'
+import { maskPoint } from '../../../src/shaders/shared/mask.ts'
+import { withSteps } from '../../../src/shaders/shared/deform/point.ts'
+
+function offline(forceWebGL: boolean) {
+  const renderer = new WebGPURenderer({ forceWebGL, canvas: { width: 320, height: 180 } as HTMLCanvasElement })
+  Object.assign(renderer, { _bindings: undefined })
+  Object.assign(renderer.backend, { renderer, extensions: new Set() })
+  return renderer
+}
+
+// Three groups interleaved attributes and resolves each GPUVertexFormat here, before device creation.
+function checkLayout(attributes: object[]) {
+  const { attributeUtils } = gpu.backend as unknown as {
+    attributeUtils: {
+      getVertexBufferLayout(draw: {
+        getAttributes(): object[]
+      }): { arrayStride: number; attributes: { format: string }[] }[]
+    }
+  }
+  const buffers = attributeUtils.getVertexBufferLayout({ getAttributes: () => attributes })
+  expect(buffers.length).toBeLessThanOrEqual(8)
+  for (const buffer of buffers) {
+    expect(buffer.arrayStride % 4).toBe(0)
+    for (const { format } of buffer.attributes) expect(format).toMatch(/^(float|uint)32(x[234])?$/)
+  }
+}
+
+const gpu = offline(false)
+function compile(renderer: WebGPURenderer, geometry: BufferGeometry, source: ShaderSource, features: string[]) {
+  const parameters = { lights: 4 }
+  const inputs = new Map(source.inputs.map((input) => [input.name, shaderInput(input, parameters).node]))
+  const result = source.build({
+    choice: { features, parameters },
+    globals() {
+      throw Error('Unexpected global')
+    },
+    input: (name) => inputs.get(name)!,
+  })
+  const material = new NodeMaterial()
+  material.vertexNode = result.position!
+  material.fragmentNode = result.colour
+  const backend = renderer.backend as unknown as {
+    createNodeBuilder(
+      mesh: Mesh,
+      renderer: WebGPURenderer,
+    ): {
+      scene: Scene
+      camera: PerspectiveCamera
+      build(): void
+      attributes: { name: string }[]
+      vertexShader: string
+      fragmentShader: string
+    }
+  }
+  const builder = backend.createNodeBuilder(new Mesh(geometry, material), renderer)
+  builder.scene = new Scene()
+  builder.camera = new PerspectiveCamera()
+  builder.build()
+  checkLayout(builder.attributes.map(({ name }) => geometry.getAttribute(name)))
+  expect(builder.fragmentShader).toContain('main')
+  return builder.vertexShader
+}
+
+function masked(splat: boolean, regions = true): Geometry {
+  const source: Geometry = {
+    live: {},
+    program: { pass: splat ? 'splat' : 'mesh' },
+    vertices: new Float32Array(3 * (splat ? 16 : 11)),
+    ...(regions && { regions: Uint8Array.of(7, 8, 9) }),
+  }
+  visibility.set(source, { bytes: Uint8Array.of(1, 0, 1), discard: !splat })
+  return source
+}
+
+test('masked figure buffers fit WebGPU before and after capacity reuse', () => {
+  for (const splat of [true, false])
+    for (const regions of [true, false]) {
+      const source = masked(splat, regions)
+      bufferKey.set(source, {})
+      const live = liveBuffers()
+      const build = () => geometryFor(source, splat, true)
+      const held = () => live(source, build, () => {})!
+      const first = held()
+      source.vertices = source.vertices.slice()
+      source.vertices[0] = 2
+      visibility.get(source)!.bytes[0] = 0
+      expect(held()).toBe(first)
+      for (const geometry of [build(), first]) {
+        expect(geometry.getAttribute(splat ? 'centre' : 'position').getX(0)).toBe(2)
+        expect(geometry.getAttribute('visiblePoint').getX(0)).toBe(0)
+        expect(geometry.getAttribute('visiblePoint').getX(2)).toBe(1)
+        if (regions) expect(geometry.getAttribute('ownerRegion').getX(1)).toBeCloseTo(8 / 255)
+        checkLayout(Object.values(geometry.attributes))
+      }
+    }
+})
+
+for (const gl of [false, true])
+  test((gl ? 'GLSL' : 'WGSL') + ' builds masked and bent figures in every look', () => {
+    const renderer = gl ? offline(true) : gpu
+    for (const splat of [true, false]) {
+      const geometry = geometryFor(masked(splat), splat, true)
+      const rows = programGeometry('skinnedSplat')
+      for (const name of Object.keys(rows.attributes))
+        if (name !== 'position' && name !== 'order') rows.deleteAttribute(name)
+      for (const source of splat ? [plainSplat, vintageSplat, modernSplat] : [plainMesh, vintageMesh, modernMesh]) {
+        const features = source.features.includes('SKINNED') ? ['SKINNED'] : []
+        for (const shader of [source, withSteps(source, [bend], bend.id)]) {
+          const maskedShader = maskPoint(shader, splat ? 'clip' : 'discard')
+          const code = compile(renderer, geometry, maskedShader, features)
+          expect(code).toContain(gl ? 'float visiblePoint' : 'visiblePoint : f32')
+          if (!splat) continue
+          const variants = [
+            code,
+            compile(renderer, geometry, shader, features),
+            compile(renderer, rows, shader, [...features, 'ROWS']),
+            compile(renderer, rows, shader, [...features, 'ROWS', 'SORTED']),
+          ]
+          if (source === plainSplat) variants.push(compile(renderer, geometry, maskedShader, [...features, 'FADED']))
+          for (const vertex of variants) {
+            expect(vertex).toMatch(/cross\([\s\S]*0\.0, 0\.0, 1\.0[\s\S]*normalize\(/)
+            if (shader !== source) expect(vertex.match(/normalize\(/g)!.length).toBeGreaterThanOrEqual(3)
+          }
+        }
+      }
+    }
+  })

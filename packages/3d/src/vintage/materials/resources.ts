@@ -9,7 +9,7 @@ export function vintageSurface(
 ) {
   const material = {
     ...surfaceMaterial(file.id, mesh.condition),
-    colour: baseColour(file, 'vintage'),
+    colour: baseColour(file),
     roughness: file.roughness,
     metallic: file.metallic,
     bump: file.normalStrength,

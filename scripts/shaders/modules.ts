@@ -1,3 +1,4 @@
+import { surfaceWeather } from '../../packages/3d/src/look/weather/uniforms.ts'
 import { lightLength, pointLimit } from '../../packages/3d/src/shaders/modern/frame/layout.ts'
 import {
   groundShadowShader2D,
@@ -5,6 +6,7 @@ import {
   lightReceiverShader2D,
   lightShader2D,
 } from '../../packages/2d/src/shaders.ts'
+import { colourMatrix } from '../../packages/core/src/render/shaders/colour-matrix.ts'
 import { paletteGrid } from '../../packages/core/src/render/filters/palette-table.ts'
 import { paletteSnap } from '../../packages/core/src/render/filters/palette.ts'
 import { vintageSprite } from '../../packages/3d/src/shaders/vintage/figures/sprite.ts'
@@ -39,6 +41,8 @@ import { vintageScene, vintageDecal } from '../../packages/3d/src/shaders/vintag
 import { modernScene, modernPond } from '../../packages/3d/src/shaders/modern/forward/scene.ts'
 import { modernMesh } from '../../packages/3d/src/shaders/modern/figures/figure.ts'
 import { modernSplat } from '../../packages/3d/src/shaders/modern/figures/splat.ts'
+import { cardComposite } from '../../packages/3d/src/shaders/modern/screen/cards.ts'
+import { lateState } from '../../packages/3d/src/render-graph/late.ts'
 import { modernCopy, modernPresent, modernTemporal } from '../../packages/3d/src/shaders/modern/screen/resolve.ts'
 import { screenFinish, retroFinish } from '../../packages/3d/src/shaders/screen/outline.ts'
 import { modernOcclusion, modernBlur } from '../../packages/3d/src/shaders/modern/occlusion/horizons.ts'
@@ -88,6 +92,7 @@ export const modules: Record<string, Module> = {
   litSurface: { source: litSurface, targets: ['rgba8unorm', 'depth24plus'], geometry: () => 'mesh' },
   depthReader: { source: depthReader, ...step },
   grade: { source: grade, ...step },
+  colourMatrix: { source: colourMatrix, ...step },
   paletteGrid: { source: paletteGrid, ...step },
   paletteSnap: { source: paletteSnap, ...step },
   crtScreen: { source: crtScreen, ...step },
@@ -146,6 +151,7 @@ export const modules: Record<string, Module> = {
   modernBloomUp: { source: modernBloomUp, ...step },
   modernExposure: { source: modernExposure, ...step },
   modernComposite: { source: modernComposite, ...step },
+  cardComposite: { source: cardComposite, ...step, state: quadState },
   groundShadowShader2D: {
     source: groundShadowShader2D,
     targets: ['rgba8unorm', 'depth24plus'],
@@ -166,6 +172,8 @@ const choices = (features: readonly string[]) =>
   Array.from({ length: 2 ** features.length }, (_, mask) =>
     features.filter((_feature, bit) => (mask >> bit) & 1),
   ).filter((set) => {
+    if (set.includes('LATE') && set.some((name) => ['INSTANCES', 'DEPTH_ONLY', 'CONTACT'].includes(name))) return false
+    if (features.includes('METER') && !set.includes('HDR') && set.length) return false
     if (set.includes('SORTED') && !set.includes('ROWS')) return false
     if (set.includes('ROWS') && set.some((key) => ['DEPTH_ONLY', 'RAW'].includes(key))) return false
     if (set.includes('CONTACT') && features.includes('HDR') && !set.includes('HDR')) return false
@@ -218,6 +226,7 @@ async function buildCompute(owner: RenderOwner) {
 export async function buildModules(api: 'webgpu' | 'webgl2') {
   const owner = await openRenderOwner(document.createElement('canvas'), api === 'webgl2' ? { api } : {})
   try {
+    surfaceWeather(owner)()
     const { programs, gpu } = owner
     if (gpu.api !== api) throw Error(`The check asked for ${api} and got ${gpu.api}.`)
     programs.add(Object.values(modules).map(({ source }) => source))
@@ -230,6 +239,10 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
             ...(state && { state }),
             targets: typeof targets === 'function' ? targets(features) : targets,
             geometry: features.includes('INSTANCES') ? 'instances' : geometry(features),
+            ...(features.includes('LATE') && {
+              targets: [features.includes('HDR') ? 'rgba16float' : 'rgba8unorm', 'depth24plus'] as const,
+              state: lateState,
+            }),
             ...(features.includes('RAW') &&
               source !== litSurface && {
                 targets: ['rgba8unorm'] as const,

@@ -13,6 +13,11 @@ export function gradeOf(look: LookSettings, air: Atmosphere): GradeSettings {
   if (entry && !entry.on) return { sharpness: 0 }
   return { ...air.grade, ...(entry?.settings as GradeSettings) }
 }
+/** Advances the presentation-only puddle coverage after a frame. */
+export function grow(previous: number, rain: number, seconds: number) {
+  return clamp(previous + Math.max(0, seconds) * (rain > 0 ? 1 / 90 : -1 / 240))
+}
+
 const neutral: GradeSettings = { gamma: 1, gain: 1, sharpness: 0.24 }
 /**
  * Interpolates two atmospheres with a clamped blend factor.

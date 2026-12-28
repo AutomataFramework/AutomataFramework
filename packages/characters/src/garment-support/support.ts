@@ -2,14 +2,11 @@ import { bakeDigest, checkPoses } from '@automataframework/3d/bake'
 import { compose, poseFigure } from '@automataframework/3d/scene'
 import { add3D, dot, subtract3D, type Vector3D } from '@automataframework/core'
 import type { shapeFace } from '../body/face.ts'
+import type { ConvexSupport } from '../gait/motion-intent.ts'
 import { convexHull } from './hull.ts'
 
-/** A convex section measured in metres from the axis, with along in joint spans. */
-export type ConvexSupport = {
-  readonly joints: readonly [string, string]
-  reach(direction3D: Vector3D, along: number): number
-}
-export type Segment = ReturnType<typeof convexHull>
+export type { ConvexSupport } from '../gait/motion-intent.ts'
+export type Segment = ConvexSupport & ReturnType<typeof convexHull>
 type Poses = ReturnType<typeof checkPoses>
 type BodyMesh = ReturnType<typeof shapeFace>
 type Binding = Pick<BodyMesh, 'joints' | 'weights'>

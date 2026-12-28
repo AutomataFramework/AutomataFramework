@@ -10,8 +10,24 @@ import plan from '../../examples-3d/pose/public/content/course.json' with { type
 import expected from './walk.json' with { type: 'json' }
 import { transform } from '@automataframework/3d/scene'
 import { advanceMotion } from '../src/index.ts'
+import { grasp, props } from './fixtures/grip.ts'
 import { numbers, walker } from './walk.ts'
 const bytes = readFileSync(new URL('../../base-figures/' + automataBase[0].asset.path, import.meta.url))
+test('both hands close each pad onto a ball, rod and box without penetration', () => {
+  for (const base of automataBase) {
+    const { rig, close } = walker(readFileSync(new URL('../../base-figures/' + base.asset.path, import.meta.url)))
+    try {
+      for (const hand of ['left', 'right'] as const)
+        for (const [name, prop] of Object.entries(props)) {
+          const { rotations, gaps } = grasp(rig, hand, prop)
+          assert.deepEqual(grasp(rig, hand, prop).rotations, rotations)
+          for (const gap of gaps) assert.ok(gap >= 0 && gap <= 0.002, [base.id, hand, name, gap].join(' '))
+        }
+    } finally {
+      close()
+    }
+  }
+})
 test('RST-36 every tick matches the committed walk', () => {
   const samples = numbers(bytes)
   assert.equal(samples.length, 240)

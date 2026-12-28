@@ -8,6 +8,12 @@ import {
   type Vector3D,
 } from '@automataframework/core'
 
+/** A convex section measured in metres from the axis, with along in joint spans. */
+export type ConvexSupport = {
+  readonly joints: readonly [string, string]
+  reach(direction3D: Vector3D, along: number): number
+}
+
 /** The eyes turn up to maxDegrees (25 by default) before the head follows. */
 export type Gaze = { target: ModifierTarget; maxDegrees?: number }
 

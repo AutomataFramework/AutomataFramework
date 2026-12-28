@@ -2,7 +2,7 @@ import { forms, hullDigest } from './supports.ts'
 import { checkPoses } from '@automataframework/3d/bake'
 import { shapeBody as prepare } from '../src/author.ts'
 import { convexHull } from '../src/garment-support/hull.ts'
-import { tailor, poseMatrices } from '../src/garment-support/support.ts'
+import { tailor, poseMatrices, type ConvexSupport } from '../src/garment-support/support.ts'
 import { shapeBody } from './files.ts'
 import { automataBase } from '@automataframework/base-figures'
 import { readFileSync } from 'node:fs'
@@ -74,7 +74,8 @@ test('tailoring a point keeps ease above the nearest supporting plane and preser
     ends.flatMap((x) => ends.flatMap((y) => ends.map((z) => ({ x, y, z })))),
   )
   const points = Float32Array.of(0, 0.875, 0, 2, 0, 0)
-  assert.equal(box.reach({ x: 1, y: 0, z: 0 }, 0.5), 1)
+  const section: ConvexSupport = box
+  assert.equal(section.reach({ x: 1, y: 0, z: 0 }, 0.5), 1)
   assert.deepEqual(tailor(points, [box], 0.125), Float32Array.of(0, 1.125, 0, 2, 0, 0))
   assert.equal(points[1], 0.875)
 })

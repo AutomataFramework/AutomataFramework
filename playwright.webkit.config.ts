@@ -13,6 +13,7 @@ export default defineConfig({
         '**/3d/tests/features/sprites/*.spec.ts',
         '**/3d/tests/features/splat-surface/levels.spec.ts',
         '**/3d/tests/features/shaders/weather.spec.ts',
+        '**/3d/tests/features/render-graph/late-cards.spec.ts',
         '**/examples-3d/modern/tests/modern.spec.ts',
         '**/examples-3d/looks/tests/{lighting,looks}.spec.ts',
         '**/2d/tests/features/run/composition.spec.ts',

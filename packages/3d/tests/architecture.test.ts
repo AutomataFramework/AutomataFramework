@@ -104,6 +104,7 @@ const drawingParts = new Set([
   'render-graph/order',
   'render-graph',
   'render-graph/passes',
+  'render-graph/cards',
   'render-graph/execution',
   'render-graph/modern/lighting',
   'render-graph/modern',

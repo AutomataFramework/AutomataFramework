@@ -108,7 +108,7 @@ export function materialBinding(material: Material, physical: boolean, owner?: R
       instanceUniforms: custom.names,
       values: new Float32Array(values),
       textures,
-      solid: true,
+      solid: !material.afterFinish,
     }
   }
   const values = new Float32Array(materialLength * floatsPerRow)
@@ -130,6 +130,6 @@ export function materialBinding(material: Material, physical: boolean, owner?: R
     values,
     instanceUniforms: [],
     textures: {},
-    solid: material.opacity === 1,
+    solid: !material.afterFinish && material.opacity === 1,
   }
 }

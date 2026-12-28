@@ -27,9 +27,9 @@ for (const api of ['webgpu', 'webgl2'] as const)
     for (const [name, capture] of Object.entries(frames)) {
       expect(capture.repeat, name).toBe(true)
       expect(
-        capture.trace.some((row) => row.skipped),
+        capture.trace.filter((row) => row.skipped),
         name,
-      ).toBe(false)
+      ).toEqual([expect.objectContaining({ node: 'late-cards', reason: 'no late draw' })])
     }
     const { off, on, lit, before, after, omitted } = frames
     expect(off.trace.map((row) => row.node)).not.toContain('ambient-occlusion')
@@ -37,8 +37,15 @@ for (const api of ['webgpu', 'webgl2'] as const)
     // Six rows touch the box. The next strip of floor is beyond the march.
     expect(difference(off.pixels, on.pixels, 140, 113, 40, 6)).toBeGreaterThan(6)
     expect(difference(off.pixels, on.pixels, 140, 123, 40, 6)).toBe(0)
-    expect(before.trace.map((row) => row.node)).toEqual(['shadow', 'forward', 'screen'])
-    expect(after.trace.map((row) => row.node)).toEqual(['shadow', 'forward', 'ambient-occlusion', 'finish', 'screen'])
+    expect(before.trace.map((row) => row.node)).toEqual(['shadow', 'forward', 'late-cards', 'screen'])
+    expect(after.trace.map((row) => row.node)).toEqual([
+      'shadow',
+      'forward',
+      'ambient-occlusion',
+      'finish',
+      'late-cards',
+      'screen',
+    ])
     // The left wall casts across half the floor, including the left foot of the box.
     expect(difference(lit.pixels, before.pixels, 20, 50, 135, 105)).toBeGreaterThan(40)
     expect(difference(lit.pixels, before.pixels, 245, 50, 60, 105)).toBeLessThan(1)

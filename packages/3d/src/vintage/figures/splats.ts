@@ -15,12 +15,13 @@ import type { Command3D } from '../scene/scene.ts'
 
 const identity = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0])
 export function figures3D(settings: VintageSettings) {
-  return (batch: Batch, frame: DrawList, width: number, height: number, opacity = 1): Command3D => {
+  return (batch: Batch, frame: DrawList, width: number, height: number, opacity = 1, late = false): Command3D => {
     const { geometry } = batch
     const splat = (geometry.program ?? frame.solid.program).pass === 'splat'
     const root = origin3D(frame.projection, batch)
-    const data = figureData3D(batch, frame.projection, root, settings, settings.ditherFades ? 1 : opacity)
-    data[atmosphereOffset.ditherFade] = settings.ditherFades ? 1 - opacity : 0
+    const dither = settings.ditherFades && !late
+    const data = figureData3D(batch, frame.projection, root, settings, dither ? 1 : opacity)
+    data[atmosphereOffset.ditherFade] = dither ? 1 - opacity : 0
     const cards = spriteBatch.get(batch)
     if (cards) {
       data.set(cards.projection)
@@ -33,7 +34,7 @@ export function figures3D(settings: VintageSettings) {
         blend: cards.blend,
       }
     }
-    if (batch.joints && opacity === 1 && !splat) data[figureOffset.opacity] = 0
+    if (!late && batch.joints && opacity === 1 && !splat) data[figureOffset.opacity] = 0
     const bakedRegions = !geometry.live && !!geometry.regions
     const radius = splat ? splatRadius(batch) : 1
     const near = batch.uniforms[figureRows.surface.w]!

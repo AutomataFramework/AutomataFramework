@@ -95,8 +95,9 @@ export const room = (api: Api) =>
         }
         const first = await draw()
         const second = await draw()
-        const trace = graph.trace().map(({ node, skipped, cpuMilliseconds, gpuMilliseconds }) => ({
+        const trace = graph.trace().map(({ node, skipped, reason, cpuMilliseconds, gpuMilliseconds }) => ({
           node,
+          reason,
           skipped,
           cpuMilliseconds,
           gpuMilliseconds,

@@ -26,7 +26,7 @@ const contexts: Record<string, string> = {
   '2d-2': 'declare const engine: ReturnType<typeof import("@automataframework/core").createEngine>',
   '2d-4': 'declare const columns: number, rows: number, drawMap: (left: number, top: number, size: number) => void',
   '3d-1': 'declare const pose: Parameters<typeof drawFigure>[2]',
-  '3d-3': 'declare const meshBytes: Uint8Array, splatBytes: Uint8Array',
+  '3d-4': 'declare const meshBytes: Uint8Array, splatBytes: Uint8Array',
   'characters-3': 'declare const files: import("@automataframework/characters/author").FigureFiles',
   'characters-4':
     'declare const base: Parameters<typeof defaultAppearance>[0], mesh: Parameters<typeof buildOutfit>[0]',

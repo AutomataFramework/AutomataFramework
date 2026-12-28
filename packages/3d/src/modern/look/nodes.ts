@@ -1,3 +1,5 @@
+import { orderedCards } from '../../render-graph/order/pass.ts'
+import { lateState } from '../../render-graph/late.ts'
 import { paneSides } from '../../surfaces/world.ts'
 import { surfaceWeather } from '../../look/weather/uniforms.ts'
 import type { FrameLook3D } from '../../look/adapter.ts'
@@ -103,6 +105,8 @@ export function physicalNodes(
   const surfaces: Surface[] = []
   const transparent = new Scene()
   const pool = meshPool(transparent)
+  const late = new Scene()
+  const cards = meshPool(late)
   const clear: [number, number, number, number] = [0, 0, 0, 1]
   const nodes = modernNodes(
     owner,
@@ -113,6 +117,7 @@ export function physicalNodes(
       shadowViews,
       surfaces,
       transparent,
+      late,
       clear,
       dynamic: true,
       edges,
@@ -163,22 +168,23 @@ export function physicalNodes(
     const remember = history()
     cache.begin()
     pool.begin()
+    cards.begin()
     surfaces.length = 0
     const transform = clipTransform(projection, owner.renderer.coordinateSystem)
-    function submit(command: Command3D, prepared?: Surface) {
+    function submit(command: Command3D, prepared?: Surface, after = false) {
       const { data } = command
       data.set(transform)
       if (command.atlas && data[sceneOffset.pond]) updatePond3D(data, film)
       data.set([eye.x, eye.y, eye.z], drawView.x)
       data.set(previous ?? draws.projection, figureOffset.previousClip)
-      if (command.rows && hdr) command.prior = remember(data, command.rows)
+      if (!after && command.rows && hdr) command.prior = remember(data, command.rows)
       const surface = prepared ?? bind(command)
       const { inputs, geometry, source } = surface
-      if (!command.blend) {
+      if (!after && !command.blend) {
         surfaces.push(surface)
         return
       }
-      for (const cull of paneSides(source === modernScene)) {
+      for (const cull of paneSides(!after && source === modernScene)) {
         const program = owner.programs.program(
           source,
           {
@@ -186,12 +192,13 @@ export function physicalNodes(
               ...(orthographic ? ['ORTHOGRAPHIC'] : []),
               ...(hdr ? ['HDR'] : settings.film?.grade?.deband ? ['DEBAND'] : []),
               ...(surface.features ?? []),
+              ...(after && source.features.includes('LATE') ? ['LATE'] : []),
             ],
             parameters: { lights: passes.lights },
           },
-          { ...clearState(surface), cull },
+          after ? lateState : { ...clearState(surface), cull },
         )
-        const mesh = pool.add(geometry, program.material)
+        const mesh = (after ? cards : pool).add(geometry, program.material)
         stencilMesh(mesh, surface.stencil)
         const bindings: Record<string, import('@automataframework/core/render').InputValue> = {
           ...inputs,
@@ -208,11 +215,16 @@ export function physicalNodes(
     for (const batch of draws.solid.draws) submit(figure(batch, draws, width, height))
     for (const group of draws.faded)
       for (const batch of group.draws) submit(figure(batch, draws, width, height, group.weight))
+    if (draws.late)
+      for (const batch of orderedCards(draws.late, eye))
+        submit(figure(batch, draws, width, height, batch.opacity), undefined, true)
+    cards.finish()
     pool.finish()
     previous = draws.projection.slice()
     refresh?.(frame)
   }
   first.destroy = () => {
+    cards.destroy()
     pool.destroy()
     close?.()
     sky.destroy()

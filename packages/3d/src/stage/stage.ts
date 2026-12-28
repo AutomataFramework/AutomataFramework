@@ -40,6 +40,7 @@ import type { BuiltScene } from '../draw/list.ts'
 import { frameHooks3D, listenFromShot, type FrameHooks } from './frame/listener.ts'
 import { selectLook3D } from './pipelines/select.ts'
 import { definitionOf, plainLook, type LookDefinition, type LookState } from '../look-definition/definition.ts'
+import { noLateDraw } from '../render-graph/late.ts'
 import type { RenderNode, NodeTrace } from '../render-graph/types.ts'
 import { look as lookKind, type LookSettings, type LookPreset, type LookChanges } from '../look/appearance-settings.ts'
 type ManifestLook = LookChanges & { preset: LookPreset }
@@ -246,7 +247,11 @@ export async function openSurface3D(
     ...pipelines.lowered().filter(({ pass }) => !graph.lowered().some((entry) => entry.pass === pass)),
     ...graph.lowered(),
     ...(pipelines.state()?.lampFrame?.lowered ?? []),
-    ...graph.trace().flatMap(({ node, reason }) => (reason ? [{ pass: node, from: true, to: false, reason }] : [])),
+    ...graph
+      .trace()
+      .flatMap(({ node, reason }) =>
+        reason && reason !== noLateDraw ? [{ pass: node, from: true, to: false, reason }] : [],
+      ),
   ]
   Object.assign(stage, {
     lowered,

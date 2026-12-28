@@ -40,6 +40,8 @@ import { vintageScene, vintageDecal } from '../../packages/3d/src/shaders/vintag
 import { modernScene, modernPond } from '../../packages/3d/src/shaders/modern/forward/scene.ts'
 import { modernMesh } from '../../packages/3d/src/shaders/modern/figures/figure.ts'
 import { modernSplat } from '../../packages/3d/src/shaders/modern/figures/splat.ts'
+import { cardComposite } from '../../packages/3d/src/shaders/modern/screen/cards.ts'
+import { lateState } from '../../packages/3d/src/render-graph/late.ts'
 import { modernCopy, modernPresent, modernTemporal } from '../../packages/3d/src/shaders/modern/screen/resolve.ts'
 import { screenFinish, retroFinish } from '../../packages/3d/src/shaders/screen/outline.ts'
 import { modernOcclusion, modernBlur } from '../../packages/3d/src/shaders/modern/occlusion/horizons.ts'
@@ -147,6 +149,7 @@ export const modules: Record<string, Module> = {
   modernBloomUp: { source: modernBloomUp, ...step },
   modernExposure: { source: modernExposure, ...step },
   modernComposite: { source: modernComposite, ...step },
+  cardComposite: { source: cardComposite, ...step, state: quadState },
   groundShadowShader2D: {
     source: groundShadowShader2D,
     targets: ['rgba8unorm', 'depth24plus'],
@@ -167,6 +170,8 @@ const choices = (features: readonly string[]) =>
   Array.from({ length: 2 ** features.length }, (_, mask) =>
     features.filter((_feature, bit) => (mask >> bit) & 1),
   ).filter((set) => {
+    if (set.includes('LATE') && set.some((name) => ['INSTANCES', 'DEPTH_ONLY', 'CONTACT'].includes(name))) return false
+    if (features.includes('METER') && !set.includes('HDR') && set.length) return false
     if (set.includes('SORTED') && !set.includes('ROWS')) return false
     if (set.includes('ROWS') && set.some((key) => ['DEPTH_ONLY', 'RAW'].includes(key))) return false
     if (set.includes('CONTACT') && features.includes('HDR') && !set.includes('HDR')) return false
@@ -232,6 +237,10 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
             ...(state && { state }),
             targets: typeof targets === 'function' ? targets(features) : targets,
             geometry: features.includes('INSTANCES') ? 'instances' : geometry(features),
+            ...(features.includes('LATE') && {
+              targets: [features.includes('HDR') ? 'rgba16float' : 'rgba8unorm', 'depth24plus'] as const,
+              state: lateState,
+            }),
             ...(features.includes('RAW') &&
               source !== litSurface && {
                 targets: ['rgba8unorm'] as const,

@@ -92,7 +92,7 @@ export function figureColour(
 }
 export const vintageMesh: ShaderSource = {
   name: 'vintage mesh',
-  features: ['ORTHOGRAPHIC', 'DEPTH_ONLY', 'UNLIT', 'INSTANCES'],
+  features: ['ORTHOGRAPHIC', 'DEPTH_ONLY', 'UNLIT', 'INSTANCES', 'LATE'],
   parameters: [],
   inputs: [...figureInputs, { name: 'picture', type: 'texture' }],
   build(context) {
@@ -106,8 +106,9 @@ export const vintageMesh: ShaderSource = {
       ...(box && { outputs: box.outputs }),
       colour: Fn(() => {
         const texel = (context.input('picture') as TextureNode).sample(uv).toVar()
-        Discard(figureSlots(data.draw).cutout.greaterThan(0).and(texel.a.lessThan(0.5)))
-        return figureColour(
+        const late = context.choice.features.includes('LATE')
+        if (!late) Discard(figureSlots(data.draw).cutout.greaterThan(0).and(texel.a.lessThan(0.5)))
+        const colour = figureColour(
           data,
           world,
           axis,
@@ -117,6 +118,7 @@ export const vintageMesh: ShaderSource = {
           undefined,
           context.choice.features.includes('ORTHOGRAPHIC'),
         )
+        return late ? vec4(colour.rgb, colour.a.mul(texel.a)) : colour
       })(),
     }
   },

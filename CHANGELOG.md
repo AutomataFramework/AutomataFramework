@@ -1,6 +1,14 @@
 # Changelog
 
 ## Unreleased
+
+### M4A.0o - Cards after the finish
+
+- Set `afterFinish: true` on a material to blend hair or lashes over silhouette ink. The cards test scene depth, leave picking and depth unchanged, and cast no shadows. Set `sortingLayer` and `order` on a placement or sprite to keep each owner's cards together as the camera turns.
+- Use `draws: 'late'` for the card pass in a custom graph. The built-in looks report `no late draw` when the list is empty.
+
+<!-- Public API: d7201372fbcae12f237e0ec463a5cef46f0f11a3e5f524dc0756b0f6f8b6fb7c -->
+
 ### M4A.0g - Puddles and glass
 
 - Rain grows puddles over 90 seconds. Dry weather drains them over 240 seconds. Use `stage.setWeather(id, strength, grown)` to set the coverage for a capture. Omit `grown` for settled weather. Reduced motion freezes the rings and wind drift.

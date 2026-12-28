@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### M4A.1e - Inspect clothing at joint limits
+
+- Use `checkPoses` and `bendLimits` from `@automataframework/3d/bake` to inspect rest and both ends of each local bend. Pass a `boneMap` to `findLayerLeaks` for custom joint names. The ten old pose filters remain aliases for one release.
+- Authoring, baking and template validation use the same automatic picture size. Leaks remain advisory.
+
+<!-- Public API: d09538a0b71e60fd60a0951ce493a2dc8075f1dcef44bdafbaffbae46848e6b1 -->
+
 ### RL-7 - 2D lighting quality and budgets
 
 - Use `setLightQuality2D` to choose a level and `lightReport2D` to inspect the last frame. Low quality keeps pixel art sharp and halves the lighting resolution in smooth mode. Dropped tile blocks now include their index.

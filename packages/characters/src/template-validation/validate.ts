@@ -95,7 +95,7 @@ function dress(template: BaseFigureTemplate, model: Model) {
       throw Error(name + ' binds to a missing joint.')
   }
   const layers = outfitLayers3D(body, garment, hair, recipe.outfit, { body: [], garment: [], hair: [] })
-  return findLayerLeaks(figureFile(body, layers), undefined, { width: 48, height: 96 })
+  return findLayerLeaks(figureFile(body, layers), undefined, { width: 'auto' })
 }
 
 /**

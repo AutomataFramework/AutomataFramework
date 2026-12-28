@@ -32,6 +32,10 @@ function checkLayout(attributes: object[]) {
       }): { arrayStride: number; attributes: { format: string }[] }[]
     }
   }
+  for (const attribute of attributes) {
+    const { array, itemSize } = attribute as { array: ArrayLike<number>; itemSize: number }
+    expect(array instanceof Uint8Array && itemSize === 1).toBe(false)
+  }
   const buffers = attributeUtils.getVertexBufferLayout({ getAttributes: () => attributes })
   expect(buffers.length).toBeLessThanOrEqual(8)
   for (const buffer of buffers) {
@@ -163,6 +167,8 @@ for (const gl of [false, true])
         const result = shaders(renderer, geometry, variant, features)
         expect(result.fragment).toContain('discard')
         expect(result.vertex).toContain('visiblePoint')
+        if (source === vintageMesh || source === vintageSplat)
+          expect(shaders(renderer, geometry, variant, [...features, 'ORTHOGRAPHIC']).fragment).toContain('discard')
         if (source.features.includes('DEPTH_ONLY'))
           expect(shaders(renderer, geometry, variant, ['DEPTH_ONLY']).fragment).toContain('discard')
         if (!splat) continue

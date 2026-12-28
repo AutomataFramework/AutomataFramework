@@ -104,7 +104,7 @@ export function figureColour(
   const light = illuminate(data, world, normal, figureAmbient(draw, normal), figure.sunWeight).add(figure.glow)
   const reflected = rough
     ? light
-        .mul(normal.dot(air.eye.sub(world).normalize()).abs().oneMinus().pow(3))
+        .mul(normal.dot(eye.sub(world).normalize()).abs().oneMinus().pow(3))
         .mul(float(0.52).sub(rough))
         .mul(0.25)
     : undefined

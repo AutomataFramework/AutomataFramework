@@ -2,9 +2,10 @@ import { rendererHost, type SimulationHost } from '@automataframework/core'
 import type { Geometry, TextureSource } from '../../geometry/batches.ts'
 import { attachment } from '../../geometry/attachment.ts'
 import { dispose, own, type Lifetime } from '../../geometry/lifetime.ts'
-import { channels3D } from '../../surfaces/surfaces.ts'
+import { channels3D } from '../../geometry/colour.ts'
 import type { Owner } from '../parts/register.ts'
-import { coveredSkin, type garmentSamples } from '../parts/surface.ts'
+import { coveredSkin } from '../parts/layers.ts'
+import type { garmentSamples } from '../parts/surface.ts'
 
 export type PreparedFigure = { parts: Geometry[]; order: number[]; layerMask: number; lifetime?: Lifetime }
 const key = Symbol('figure draws')

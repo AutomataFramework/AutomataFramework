@@ -12,7 +12,7 @@ import { type BatchStore3D, type Batch } from '../geometry/batches.ts'
 import type { DrawList, FigureBatch } from './list.ts'
 import { commands3D, sunlight } from './commands.ts'
 import { worldUniforms } from '../surfaces/world.ts'
-import { channels3D } from '../surfaces/surfaces.ts'
+import { channels3D } from '../geometry/colour.ts'
 import { meshSurface3D } from '../surfaces/mesh.ts'
 import { shapes } from './shapes.ts'
 export function drawing3D(renderer: Renderer, backend: BatchStore3D) {

@@ -1,3 +1,4 @@
+import { pointLight } from '../../shared/src/room.ts'
 import { paperSurface } from './surface.ts'
 import { modernLook } from '@automataframework/3d/modern'
 import { vintageLook } from '@automataframework/3d/vintage'
@@ -18,13 +19,19 @@ async function start() {
   const scale3D = { x: 1, y: 1, z: 1 }
   const rest = { parent: -1, bind, inverseBind: bind, position3D: origin, rotation3D: { ...origin, w: 1 }, scale3D }
   const joints = ['left', 'right', 'body'].map((name) => Object.assign({ name }, rest))
-  const sample = new URLSearchParams(location.search).get('surface')
-  const paper = sample && paperSurface({ joints }, sample === 'splat')
+  const query = new URLSearchParams(location.search)
+  const sample = query.get('surface')
+  const lights =
+    sample && query.has('lamp') ? [pointLight({ x: -0.55, y: 0, z: 0.85 }, 'none', 1600, 2, [1, 0.35, 0.1])] : []
   const cloudUrl = new URL('../../../../tests/fixtures/skinned-cloud/dust.glb', import.meta.url)
-  const dust = new URLSearchParams(location.search).has('dust')
-    ? readSkinnedCloud('dust.glb', new Uint8Array(await (await readAsset(cloudUrl.href)).arrayBuffer()), { joints })
-    : undefined
+  const dust =
+    query.has('dust') || sample === 'dust'
+      ? readSkinnedCloud('dust.glb', new Uint8Array(await (await readAsset(cloudUrl.href)).arrayBuffer()), { joints })
+      : undefined
   if (dust && !dust.ok) throw Error(dust.problems[0]!.message)
+  const paper =
+    sample &&
+    paperSurface({ joints }, sample === 'splat', query.get('figure'), sample === 'dust' ? dust?.value : undefined)
   function butterfly(moon: boolean, layer = 0): studio.FigureMesh {
     const [positions, regions, bones]: [number[], number[], number[]] = [[], [], []]
     const [light, mid, dark] = moon ? ([4, 5, 6] as const) : ([1, 2, 3] as const)
@@ -99,7 +106,11 @@ async function start() {
   }
   const paperWings = defineGame<[], { wings: string; tint: string; marks: keyof typeof masks }>({
     modules: [
-      studio.module3D({ scene: 'stage', looks: [vintageLook(), modernLook(), studio.plainLook()], beforeDraw3D }),
+      studio.module3D({
+        scene: 'stage',
+        looks: [vintageLook({ pointLights: lights }), modernLook({ points: lights }), studio.plainLook()],
+        beforeDraw3D,
+      }),
       galleryTools({ tag }),
     ],
     traits: [],
@@ -119,8 +130,10 @@ async function start() {
       onPrepare: [
         (simulation, renderer) => {
           const { game } = simulation.state
+          const phone = innerHeight > innerWidth && innerWidth <= 480
+          const target3D = { ...origin, y: phone ? -0.4 : 0 }
+          studio.camera(renderer, { position3D: { ...target3D, z: phone ? 4.5 : 3.55 }, target3D })
           if (paper) {
-            studio.camera(renderer, { position3D: { ...origin, z: 3.55 }, target3D: origin })
             paper(renderer, [...bind, ...bind, ...bind], game)
             return
           }
@@ -147,9 +160,6 @@ async function start() {
               })
             current.wings = game.wings
           }
-          const phone = innerHeight > innerWidth && innerWidth <= 480
-          const target3D = { ...origin, y: phone ? -0.4 : 0 }
-          studio.camera(renderer, { position3D: { ...target3D, z: phone ? 4.5 : 3.55 }, target3D })
           const angle = motionLevel(renderer) ? 0 : 0.16 + 0.14 * Math.sin(tick / 12)
           const position3D = stagePlace3D(simulation, 'wings')
           const wing = (side: number) =>

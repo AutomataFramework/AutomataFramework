@@ -242,3 +242,28 @@ test('covered mesh skin takes the mask of the nearer garment even when the outer
   expect(bind(skin).source).not.toBe(plainMesh)
   close()
 })
+
+function triangle(layer: number, size: number, depth: number, facing = 1) {
+  const vertices = new Float32Array(33)
+  for (const [i, [x, y]] of (
+    [
+      [0, 0],
+      [1, 0],
+      [0, 1],
+    ] as const
+  ).entries())
+    vertices.set([x * size, y * size, depth, 0, 0, facing, x, y], 11 * i)
+  return { vertices, layer }
+}
+
+test('a broad inner triangle beats nearby coat vertices and projects each corner inside its own island', () => {
+  const skin = triangle(30, 1, 0)
+  coveredSkin.set(skin, true)
+  const inside = triangle(1, 4, 0.02)
+  const coat = triangle(2, 1, 0.05)
+  const back = triangle(3, 1, 0.01, -1)
+  const { rows, layers } = surfaceRecords(skin, undefined, garmentSamples([back, coat, inside]))
+  expect(layers).toEqual(new Set([1]))
+  expect([rows[4], rows[5], rows[12], rows[13], rows[20], rows[21]]).toEqual([0, 0, 0.25, 0, 0, 0.25])
+  expect(surfaceRecords(skin, undefined, garmentSamples([back])).layers).toEqual(new Set([3]))
+})

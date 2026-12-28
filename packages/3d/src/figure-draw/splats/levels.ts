@@ -1,3 +1,4 @@
+import { partition } from '../../geometry/partition.ts'
 import { cloudSurface } from '../parts/surface.ts'
 import { visibility } from '../parts/mask.ts'
 import { keepSlot } from '../parts/buffers.ts'
@@ -18,26 +19,7 @@ export function spacing(vertices: Float32Array, indices: number[]) {
   function build(begin: number, end: number, axis: number) {
     if (end - begin <= leafSize) return
     const middle = (begin + end) >>> 1
-    // Partition around the median without sorting or copying each subtree.
-    let left = begin,
-      right = end - 1
-    while (left < right) {
-      const pivot = at(order[(left + right) >>> 1]!, axis)
-      let low = left,
-        high = right
-      while (low <= high) {
-        while (at(order[low]!, axis) < pivot) low++
-        while (at(order[high]!, axis) > pivot) high--
-        if (low <= high) {
-          const value = order[low]!
-          order[low++] = order[high]!
-          order[high--] = value
-        }
-      }
-      if (middle <= high) right = high
-      else if (middle >= low) left = low
-      else break
-    }
+    partition(order, begin, end, axis, at)
     build(begin, middle, (axis + 1) % 3)
     build(middle + 1, end, (axis + 1) % 3)
   }

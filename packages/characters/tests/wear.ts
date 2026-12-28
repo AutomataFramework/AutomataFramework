@@ -9,8 +9,8 @@ function checked<Value>(result: Result<Value>) {
   if (!result.ok) throw Error(result.problems[0]!.message)
   return result.value
 }
-export async function bakeWear(wears: boolean) {
-  const file = new URL('../../examples-3d/figure/public/content/keeper.json', import.meta.url)
+export async function wearFiles(wears: boolean) {
+  const file = new URL('./fixtures/author/keeper.json', import.meta.url)
   const recipe = appearance(JSON.parse(readFileSync(file, 'utf8')))
   const outfit = recipe.outfit.map((garment, index) => (index === 3 ? { ...garment, wears } : garment))
   const { bytes } = checked(await authorFigure(recipe.base, { ...recipe, outfit }, files))
@@ -22,6 +22,10 @@ export async function bakeWear(wears: boolean) {
     interpolateBindings: true,
   }
   const cloud = checked(bakeModel('keeper.glb', bytes, options))
+  return { bytes, cloud }
+}
+export async function bakeWear(wears: boolean) {
+  const { bytes, cloud } = await wearFiles(wears)
   const model = checked(readSplats('keeper.splat.glb', cloud))
   const part = model.splats[0]!
   const attribute = model.source.meshes[0]!.primitives[0]!.attributes['_COVERED']

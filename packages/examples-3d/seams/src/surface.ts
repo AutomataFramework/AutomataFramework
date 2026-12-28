@@ -6,6 +6,7 @@ import {
   paintFigureOverlay,
   wearGarment,
   type FigurePart,
+  type FigureCloud,
 } from '@automataframework/3d'
 import type { Rig } from '@automataframework/3d/scene'
 
@@ -52,7 +53,8 @@ function panel(layer: number, cloud: boolean): FigurePart {
   return {
     ...shared,
     kind: 'cloud',
-    atlasUV: new Float32Array(uv),
+    // The green lining occupies a different island from the blue coat.
+    atlasUV: Float32Array.from(uv, (value) => (layer === 1 ? 0.75 + value / 4 : value)),
     covered: new Uint8Array(count).fill(layer === 2 ? 0 : layer + 1),
     rotations: Float32Array.from(shared.weights, (_, i) => Number(i % 4 === 3)),
     scales: Float32Array.from(positions, (_, i) => (i % 3 === 2 ? 0.002 : 0.034)),
@@ -71,13 +73,14 @@ const tear = {
     }),
   },
 }
-export function paperSurface(rig: Rig, cloud: boolean) {
-  const figure = 'paper'
+export function paperSurface(rig: Rig, cloud: boolean, loaded: string | null, dust?: readonly FigureCloud[]) {
+  const figure = loaded ?? 'paper'
   let previous = ''
   let painted = false
   let open = false
   return (renderer: Renderer, matrices: number[], state: { wings: string; marks: string; tint: string }) => {
-    if (!previous) registerFigure(renderer, figure, [panel(0, cloud), panel(1, cloud), panel(2, cloud)], rig)
+    if (!previous && !loaded)
+      registerFigure(renderer, figure, dust ? [...dust] : [panel(0, cloud), panel(1, cloud), panel(2, cloud)], rig)
     const key = state.wings + state.tint
     const patch = state.marks === 'spots'
     if (key !== previous) {
@@ -93,14 +96,16 @@ export function paperSurface(rig: Rig, cloud: boolean) {
             : {
                 id: 'ink-' + slot,
                 picture: { width, height: width, bytes: rgba(width, width, colour) },
-                regions: { 16: { strength: 0 }, 17: { strength: 0 }, 18: { roughness: 0.25 + slot * 0.12 } },
+                regions: dust
+                  ? { 1: { tint: '#00ff00' }, 2: { strength: 0 } }
+                  : { 16: { strength: 0 }, 17: { strength: 0 }, 18: { roughness: 0.25 + slot * 0.12 } },
               },
         )
       }
       painted = false
       previous = key
     }
-    if (state.tint === 'on' && patch !== painted) {
+    if (!dust && state.tint === 'on' && patch !== painted) {
       const at = { x: 10, y: 5, width: 4, height: 6 }
       const colour = patch ? [255, 240, 12, 255] : palette[state.wings === 'sun' ? 3 : 0]!
       paintFigureOverlay(renderer, figure, 3, at, rgba(at.width, at.height, colour))

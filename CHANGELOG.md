@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### M4A.1o - Expressions and gaze
+
+- Use `expressions` or `mixExpressions` for `intent.face.pose`. Set `intent.gaze` to turn the eyes before the head. Pass the running simulation to `proceduralLayer` for subject targets.
+- Draw the rotations returned by `paintedFace` for creases, mouth corners and iris discs. Existing angle controls and neutral faces still work.
+
+<!-- Public API: 8f57e03de041f21b89a18aaaa369fb663d73d7f123c20796a3fbd02d1e70c5d1 -->
+
 ### M4A.0k - Camera distance and render lines
 
 - Set `lineScale` per quality level and use `lineDistance` to change the grid between two camera distances. Read the current count from `FrameView3D.lines`. Custom frame producers supply zero for a look without a grid.

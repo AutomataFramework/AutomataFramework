@@ -16,16 +16,34 @@ export type ActorScript = { waypoints: readonly { tick: number; position3D: Vect
 export type Appearance = z.output<typeof recipeSchema3D>;
 ```
 
+### `Expression`
+
+```typescript
+export type Expression = 'neutral' | 'joy' | 'anger' | 'sorrow' | 'surprise' | 'fear' | 'disgust';
+```
+
 ### `FaceIntent`
 
 ```typescript
-export type FaceIntent = { blinkSeed?: number; jawDrop?: number; round?: number; blink: number; brows: number; mouth: number; gaze: { x: number; y: number; }; lids?: Sides; browLift?: Sides; eyeLead?: number; };
+export type FaceIntent = { pose?: FacePose; pupil?: number; blinkSeed?: number; jawDrop?: number; round?: number; blink: number; brows: number; mouth: number; gaze: { x: number; y: number; }; lids?: Sides; browLift?: Sides; eyeLead?: number; };
+```
+
+### `FacePose`
+
+```typescript
+export type FacePose = { brows: number; lids: number; cheeks: number; corners: number; };
 ```
 
 ### `Finger`
 
 ```typescript
 export type Finger = 'thumb' | 'index' | 'middle' | 'ring' | 'pinky';
+```
+
+### `Gaze`
+
+```typescript
+export type Gaze = { target: ModifierTarget; maxDegrees?: number; };
 ```
 
 ### `GroundQuery`
@@ -61,7 +79,7 @@ export type MotionFeet = ReturnType<typeof restFeet>;
 ### `MotionIntent`
 
 ```typescript
-export type MotionIntent = { position3D: Vector3D; facing3D: Vector3D; travel3D: Vector3D; speed: number; phase: number; legLength?: number; jump?: { airborne: boolean; velocityY: number; ticks: number; }; idle: number; breath: number; shift: number; shoulderDrop?: number; lean: number; crouch: number; react: number; lookAt3D?: Vector3D; left: HandIntent; right: HandIntent; face: FaceIntent; action?: { kind: MotionAction; progress: number; }; };
+export type MotionIntent = { position3D: Vector3D; facing3D: Vector3D; travel3D: Vector3D; speed: number; phase: number; legLength?: number; jump?: { airborne: boolean; velocityY: number; ticks: number; }; idle: number; breath: number; shift: number; shoulderDrop?: number; lean: number; crouch: number; react: number; lookAt3D?: Vector3D; gaze?: Gaze; left: HandIntent; right: HandIntent; face: FaceIntent; action?: { kind: MotionAction; progress: number; }; };
 ```
 
 ### `MouthShape`
@@ -100,6 +118,12 @@ export declare function advanceMotion(intent: MotionIntent, position: Vector3D, 
 contactTick = 120
 ```
 
+### `expressions`
+
+```typescript
+expressions: Readonly<Record<Expression, FacePose>>
+```
+
 ### `jumpMotion`
 
 ```typescript
@@ -124,10 +148,16 @@ export declare function loadCharacter(assets: AssetServer, id: string): Promise<
 export declare function markerCues(markers: readonly Marker[], startTick: number): readonly SpeechCue[];
 ```
 
+### `mixExpressions`
+
+```typescript
+export declare function mixExpressions(weights: Readonly<Partial<Record<Expression, number>>>): FacePose;
+```
+
 ### `motion`
 
 ```typescript
-motion: import("@automataframework/core").TraitDefinition<() => { intent: MotionIntent; feet: { tick: number; restPhase: number | null; left: { down: boolean; plant3D: { x: number; y: number; z: number; }; }; right: { down: boolean; plant3D: { x: number; y: number; z: number; }; }; face: { blink: number; brows: number; mouth: number; gaze: { x: number; y: number; }; jawDrop: number; round: number; eyeGaze: { x: number; y: number; }; lids: { left: number; right: number; }; browLift: { left: number; right: number; }; }; }; }>
+motion: import("@automataframework/core").TraitDefinition<() => { intent: MotionIntent; feet: { tick: number; restPhase: number | null; left: { down: boolean; plant3D: { x: number; y: number; z: number; }; }; right: { down: boolean; plant3D: { x: number; y: number; z: number; }; }; face: { pose?: FacePose; pupil?: number; blink: number; brows: number; mouth: number; gaze: { x: number; y: number; }; jawDrop: number; round: number; eyeGaze: { x: number; y: number; }; lids: { left: number; right: number; }; browLift: { left: number; right: number; }; }; }; }>
 ```
 
 ### `mouthShapes`
@@ -139,7 +169,7 @@ mouthShapes: Readonly<Record<MouthShape, Omit<SpeechCue, 'tick'>>>
 ### `paintedFace`
 
 ```typescript
-export declare function paintedFace(skin: Matrix4, face: MotionFeet['face'], { eye, lips, skinColor }: Landmarks): { mouth: boolean; position3D: { x: number; y: number; z: number; w: number; }; scale3D: { x: number; y: number; z: number; }; color: string; }[];
+export declare function paintedFace(skin: Matrix4, face: MotionFeet['face'], { eye, lips, skinColor }: Landmarks): { mouth: boolean; position3D: ReturnType<typeof transform>; scale3D: Vector3D; rotation3D?: Quaternion; color: string; }[];
 ```
 
 ### `parcelWidth`
@@ -157,13 +187,13 @@ export declare function poseCast(world: World, { actors, tick }: Pick<Troupe, 'a
 ### `proceduralLayer`
 
 ```typescript
-export declare function proceduralLayer(entity: Entity, figure: Figure, ground: GroundQuery): PoseLayer;
+export declare function proceduralLayer(entity: Entity, figure: Figure, ground: GroundQuery, simulation?: Simulation): PoseLayer;
 ```
 
 ### `restFeet`
 
 ```typescript
-export declare function restFeet(): { tick: number; restPhase: number | null; left: { down: boolean; plant3D: { x: number; y: number; z: number; }; }; right: { down: boolean; plant3D: { x: number; y: number; z: number; }; }; face: { blink: number; brows: number; mouth: number; gaze: { x: number; y: number; }; jawDrop: number; round: number; eyeGaze: { x: number; y: number; }; lids: { left: number; right: number; }; browLift: { left: number; right: number; }; }; };
+export declare function restFeet(): { tick: number; restPhase: number | null; left: { down: boolean; plant3D: { x: number; y: number; z: number; }; }; right: { down: boolean; plant3D: { x: number; y: number; z: number; }; }; face: { pose?: FacePose; pupil?: number; blink: number; brows: number; mouth: number; gaze: { x: number; y: number; }; jawDrop: number; round: number; eyeGaze: { x: number; y: number; }; lids: { left: number; right: number; }; browLift: { left: number; right: number; }; }; };
 ```
 
 ### `restIntent`

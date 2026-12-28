@@ -1,3 +1,5 @@
+import { portrait } from './portrait.ts'
+import { motion as actorMotion } from '@automataframework/characters'
 import { glass } from './glass.ts'
 import { modernLook } from '@automataframework/3d/modern'
 import { stagePlace3D, galleryTools } from '../../camera/src/stage.ts'
@@ -21,6 +23,7 @@ async function start() {
   const stations = ['duo-front', 'duo-angle', 'face-hands', 'compare']
   const modes = ['mesh', 'splat', 'compare']
   const query = new URLSearchParams(location.search)
+  const face = portrait(query)
   const { look: inspection, connect } = studio.inspection()
 
   const motion = clothDraw(() => current.tick, wind)
@@ -42,13 +45,17 @@ async function start() {
     }
   }
   const game = core.defineGame<[], ReturnType<typeof status>>({
-    traits: [],
+    traits: face ? [actorMotion] : [],
     kinds: [],
     versions: [],
     start(_, simulation) {
       const world = simulation.entities
       pair = view = 0
       select(Math.max(0, modes.indexOf(query.get('surface') ?? '')))
+      if (face) {
+        face.update(simulation)
+        return status()
+      }
       for (const x of [-0.55, 0.55])
         for (const id of figures) scene.spawnFigure(world, id, { position3D: { x, y: 0, z: 0 } })
       scene.stepFigures(world)
@@ -58,6 +65,7 @@ async function start() {
       onTick: [
         (simulation) => {
           const state = simulation.state
+          if (face) return face.update(simulation)
           controls.toggle(simulation)
           if (core.wasPressed(simulation, 'surface')) select((mode + 1) % 3)
           if (core.wasPressed(simulation, 'view')) select(view === 2 ? 2 : mode % 2, (view + 1) % 4)
@@ -92,6 +100,7 @@ async function start() {
             (view === 2 ? 1.29 - subject * 0.05 : 0.88) + (inspecting ? 0 : ((top + bottom - 288) * distance) / 618)
           studio.clear3D(renderer, '#52677e')
           studio.light(renderer, { ambient: 0.52, sunDirection3D: at(-0.55, 0.72, 0.8) })
+          if (face) return face.draw(simulation, renderer)
           const focus = view === 2 ? -0.55 : 0,
             eye = Math.max(0.3, y + distance * (0.1 - pitch))
           const position3D = at(focus + Math.sin(angle) * distance, eye, Math.cos(angle) * distance)
@@ -163,6 +172,7 @@ async function start() {
         const modern = controls.modern
 
         Object.assign(tools, {
+          portrait: face,
           inspect,
           yaw: () => yaw,
           stage: inspectionStage,

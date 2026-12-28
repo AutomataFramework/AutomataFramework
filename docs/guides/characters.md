@@ -78,3 +78,16 @@ Run `npx automata export web` and open `dist/web/THIRD_PARTY_NOTICES.txt`. It li
 authors, source, licence, changes and licence text. Keep this file with the game. The itch archive
 includes it at the root too. On the credits screen, the shell shows the exported manifest’s
 `attributions` after the game's own credits. Games without clips omit both the file and the field.
+
+## Direct a face
+
+Set `intent.face.pose = mixExpressions({ joy: 2, surprise: 1 })` from `@automataframework/characters`.
+The relative weights set the brows, lids, cheeks and mouth corners. Set
+`intent.gaze = { target: { position3D: { x: 1, y: 1.6, z: 3 } }, maxDegrees: 20 }` to lead with the
+eyes and turn the head for the remaining angle. A target can also name a subject or a socket.
+`poseCast` finds subjects in a running simulation. Pass the simulation as the fourth argument
+when calling `proceduralLayer` directly. Set `intent.face.pupil` between 0 and 1 to size the iris.
+
+For painted faces, draw each capsule from `paintedFace` with the head skin matrix, the solved
+`feet.face` and the template's eye and lip positions in metres. The eye's x coordinate is the
+distance from the lip centre. Leave gaze and pupil unset for the original neutral face.

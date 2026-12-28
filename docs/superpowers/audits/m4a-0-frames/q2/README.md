@@ -35,7 +35,7 @@ The `sun.lux` value of 11500 in `rain.json` gives retro lighting a sun strength 
 
 In this set, `plain` ignores atmosphere, textures, quality tier and rain. Only `edges` and screen filters change its pixels. Even `night` shows a daytime sky. Rain growth is invisible in `still-22`, `still-23`, `still-41` and `still-43`.
 
-Each browser produced 29 distinct stills. The 21 Plain stills fall into six groups with identical pixels within each group. The groups by `still-` number are
+Each browser produced 29 distinct stills. The 22 Plain stills fall into six groups with identical pixels within each group. The groups by `still-` number are
 `{07,11,13,23,36,40}`, `{26,29,35,43}`, `{04,22,31,38}`, `{05,10,17}`, `{02,14,27}` and `{18,41}`.
 
 ### Motion strips

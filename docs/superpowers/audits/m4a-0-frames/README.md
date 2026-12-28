@@ -18,7 +18,7 @@ The [capture notes](q2/README.md) explain the [recording spec](../../../../packa
 Both browsers passed all 57 cases. The full Chromium repeat matched 57 of 57 RGBA hashes on the same Mac.
 Independent visual review is complete. The owner approved retaining all 45 mixes as pre-Look-Parity evidence.
 
-Each browser produced 29 distinct stills because the 21 `plain` stills collapse to six images.
+Each browser produced 29 distinct stills because the 22 `plain` stills collapse to six images.
 Of 12 motion strips, nine are distinct and nine have identical moving and settled rows.
 Physical lighting overexposes `vintage-*` in `still-28`, `still-30`, `still-34`, `still-37` and `still-44`,
 turning `vintage-night` into bright daylight. In `still-24`, retro lighting with Modern `rain` and `crt`

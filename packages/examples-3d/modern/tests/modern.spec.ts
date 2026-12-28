@@ -183,7 +183,13 @@ for (const backend of ['webgl2', 'webgpu'])
     await page.waitForFunction(() => (globalThis as Browser)['__automata'].screen() === 'play')
     await expect(page.locator('.automata-controls-banner')).toBeVisible()
     await expect(button('Mute')).toBeVisible()
-    await expect(button('Full screen')).toBeVisible()
+    const fullscreen = await page.evaluate(
+      () =>
+        document.fullscreenEnabled === true ||
+        ('webkitFullscreenEnabled' in document && document.webkitFullscreenEnabled === true),
+    )
+    if (info.project.name === 'tablet' && !fullscreen) await expect(button('Full screen')).toHaveCount(0)
+    else await expect(button('Full screen')).toBeVisible()
     await expect(button('Walk')).toBeVisible()
     const tierName = () => page.evaluate(() => (globalThis as Browser)['__automata3D'].tier())
     await expect.poll(tierName).toBe(backend === 'webgpu' ? 'medium' : 'low')
@@ -250,13 +256,17 @@ for (const backend of ['webgl2', 'webgpu'])
         return {
           forward: host.forward,
           passes: host.passes,
-          trace: host['__automata3D'].stage.trace3D().map((step) => ({ node: step.node, passes: step.passes })),
+          trace: host['__automata3D'].stage.trace3D(),
         }
       })
       const graph = renderGraph(tier, { fade: false, photo: false })
       const shadows = Array.from({ length: graph.cascades }, (_, index) => 'shadow-cascade-' + (index + 1))
       const local = tier === 'high' ? ['shadow-local-1'] : []
-      expect(attachments.trace.map(({ node }) => node).toSorted()).toEqual(
+      expect(attachments.trace.filter((row) => row.skipped)).toMatchObject([
+        { node: 'late-cards', skipped: true, reason: 'no late draw', passes: 0, draws: 0, triangles: 0 },
+      ])
+      const active = attachments.trace.filter((row) => !row.skipped)
+      expect(active.map(({ node }) => node).toSorted()).toEqual(
         [...shadows, ...local, ...graph.full, ...graph.smaller, ...graph.compute].toSorted(),
       )
       // Only the first tile clears the shadow atlas. Each point lamp draws six faces.

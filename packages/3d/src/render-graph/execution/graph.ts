@@ -5,7 +5,7 @@ import { Timer, GPUTimer, NodeMaterial, QuadMesh, RenderPipeline, type ComputeNo
 import { texture } from 'three/tsl'
 import type { RenderOwner, RenderTexture, ShaderNode } from '@automataframework/core/render'
 import { missingInputs, orderedNodes } from '../order/order.ts'
-import { hasLate, noLateDraw } from '../late.ts'
+import { hasLate, noLateDraw, type CardLayer } from '../late.ts'
 import { displayPass } from './raw.ts'
 import { scenePass } from '../passes/scene.ts'
 import type { FrameView3D, NodeTrace, RenderGraph, RenderNode, ScenePass } from '../types.ts'
@@ -93,14 +93,14 @@ function compile(build: Build, node: RenderNode, last: boolean) {
     owner,
     read: (name) => picture(build, name),
     previous: (name) => picture(build, name, true),
-    scene(pass) {
+    scene(pass: ScenePass & { layer?: CardLayer }) {
       if (node.when === hasLate && pass.colour) {
         // Cards blend in place. Keep the existing picture for filters and allocate the pass on its first draw.
         const output = picture(build, pass.colour)
         scenes.add(output)
         let cards: ReturnType<typeof scenePass> | undefined
         steps.push((frame) => (cards ??= scenePass(owner, pass, node.stencil)).run(frame))
-        build.release.push(() => cards?.destroy())
+        build.release.push(() => (cards ? cards.destroy() : pass.layer?.destroy()))
         return { [pass.colour]: output }
       }
       const scene = scenePass(owner, pass, node.stencil)

@@ -8,6 +8,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { courtyard } from './courtyard.ts'
 import { resurrect64 } from '../../../world-builder/src/index.ts'
 import type { VintageSettings } from '../../src/vintage.ts'
+import type { NodeTrace } from '../../src/render-graph/types.ts'
 import type { Studio } from './browser.ts'
 declare global {
   interface Window {
@@ -17,7 +18,7 @@ declare global {
   }
 }
 test.use({
-  launchOptions: chromium3DLaunchOptions(),
+  launchOptions: async ({ browserName }, use) => use(browserName === 'chromium' ? chromium3DLaunchOptions() : {}),
 })
 type Options = Partial<Pick<VintageSettings, 'edges' | 'grade' | 'lessMotion' | 'bloom' | 'pointLights'>> & {
   atmosphere?: string
@@ -25,6 +26,17 @@ type Options = Partial<Pick<VintageSettings, 'edges' | 'grade' | 'lessMotion' | 
   offset?: number
   wide?: boolean
   ambientOcclusion?: 'off' | 'half'
+}
+function expectGraph(trace: readonly NodeTrace[], ambient: boolean, finish: boolean, contacts: boolean) {
+  expect(trace).toMatchObject([
+    { node: 'shadow', skipped: false },
+    { node: 'forward', skipped: false },
+    ...(ambient ? [{ node: 'ambient-occlusion', skipped: false }] : []),
+    ...(finish ? [{ node: 'finish', skipped: false }] : []),
+    { node: 'late-cards', skipped: true, reason: 'no late draw', passes: 0, draws: 0, triangles: 0 },
+    { node: 'screen', skipped: false },
+    ...(contacts ? [{ node: 'contact-shadows', skipped: true }] : []),
+  ])
 }
 async function session(context: BrowserContext, kind: string) {
   const { open, owners } = await courtyard(context)
@@ -124,7 +136,7 @@ async function session(context: BrowserContext, kind: string) {
           active: levels[stage.quality3D() === 3 ? 'high' : stage.quality3D() === 2 ? 'medium' : 'low'],
           edges: stage.look().edges,
           passes: gl ? targets.size : passes,
-          graph: stage.trace3D().map(({ node, skipped }) => (skipped ? node + ' (skipped)' : node)),
+          graph: stage.trace3D(),
           image,
           means: means.map((v) => v / (width * height)),
           wrong,
@@ -144,14 +156,7 @@ async function session(context: BrowserContext, kind: string) {
     expect(result.errors).toEqual([])
     const ambient = result.active.ambientOcclusion !== 'off'
     const finish = result.edges || ambient
-    expect(result.graph).toEqual([
-      'shadow',
-      'forward',
-      ...(ambient ? ['ambient-occlusion'] : []),
-      ...(finish ? ['finish'] : []),
-      'screen',
-      ...(result.active.contactShadows ? ['contact-shadows (skipped)'] : []),
-    ])
+    expectGraph(result.graph, ambient, finish, !!result.active.contactShadows)
     expect(result.passes).toBe(5 + Number(ambient) + Number(finish))
     if (folder && name) {
       mkdirSync(folder, { recursive: true })
@@ -194,14 +199,14 @@ async function session(context: BrowserContext, kind: string) {
       stage.draw(game, state)
       const { owner } = await stage.readTargets3D()
       const reopened = backend.gpuBytes()
-      const graph = stage.trace3D().map((row) => (row.skipped ? 'skip ' : '') + row.node)
+      const graph = stage.trace3D()
       stage.release()
       return {
         counts: [vintageReleased, reopened, backend.gpuBytes(), owner.includes(60001), owner.includes(100), plain],
         graph,
       }
     })
-    expect(high).toEqual(['shadow', 'forward', 'ambient-occlusion', 'finish', 'screen', 'skip contact-shadows'])
+    expectGraph(high, true, true, true)
     expect(counts).toEqual([0, expect.any(Number), 0, true, true, expect.any(Number)])
     expect(counts[5]).toBeGreaterThan(0)
     expect(counts[1]).toBeGreaterThan(0)

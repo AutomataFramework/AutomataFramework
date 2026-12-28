@@ -15,7 +15,7 @@ import { orderedNodes } from '../../../src/render-graph/order/order.ts'
 import { renderLines } from '../../../src/appearance/lines.ts'
 import { vintageNodes } from '../../../src/vintage/look/nodes.ts'
 import { vintageDefaults } from '../../../src/vintage/settings/settings.ts'
-import type { NodeContext, ScenePass } from '../../../src/render-graph/types.ts'
+import type { NodeContext, RenderNode, ScenePass } from '../../../src/render-graph/types.ts'
 import { lateCards } from '../../../src/render-graph/late.ts'
 import { modernCards } from '../../../src/render-graph/cards/modern.ts'
 import { createRenderGraph3D } from '../../../src/render-graph/execution/graph.ts'
@@ -155,6 +155,17 @@ test('the finished picture has one ordered late writer before screen filters', (
   }
 })
 
+test('an extension writing after present follows the cards and still precedes screen filters', () => {
+  const present = { name: 'present', reads: [], writes: ['depth', 'screen'] }
+  const cards = lateCards('present', 'screen')
+  const sky = { name: 'sky', after: ['present'], reads: [], writes: ['screen'] }
+  const filter = { name: 'filter', reads: ['screen'], writes: ['filtered'] }
+  expect(orderedNodes([filter, sky, cards, present])).toEqual([present, cards, sky, filter])
+  const before = { ...sky, before: ['late-cards'] }
+  expect(orderedNodes([filter, before, cards, present])).toEqual([present, before, cards, filter])
+  expect(() => orderedNodes([present, cards, sky, { ...sky, name: 'second' }])).toThrow('both write')
+})
+
 function lateCard(): NonNullable<DrawList['late']>[number] {
   return {
     root: origin,
@@ -203,7 +214,7 @@ test('Vintage late cards follow the active lineDistance viewport as the camera m
   }
 })
 
-test('Modern skips empty frames and clears only the card colour while sharing native depth below a scaled display', () => {
+function cardGraph(cards: (scene: Scene) => RenderNode) {
   const pictures = new Map<string, Texture>()
   const scene = new Scene()
   const display = new RenderTarget(64, 64)
@@ -262,24 +273,59 @@ test('Modern skips empty frames and clears only the card colour while sharing na
         writes: ['depth'],
         build: (context) => context.scene({ name: 'finish', scene: new Scene() }),
       },
-      modernCards('finish', scene, qualityPresets.medium, new Float32Array(filmLength * 4), true, false),
+      cards(scene),
     ],
     () => 0,
+  )
+  return { graph, pictures, clears, renders, displayTargets: () => displayTargets, bound: () => bound }
+}
+
+test('a custom card layer is released once whether or not it ever draws', () => {
+  for (const active of [false, true]) {
+    const events: string[] = []
+    const { graph } = cardGraph((scene) =>
+      lateCards('finish', 'screen', scene, () => {
+        events.push('allocate')
+        return {
+          draw() {
+            events.push('draw')
+            return 1
+          },
+          destroy() {
+            events.push('destroy')
+          },
+        }
+      }),
+    )
+    const view = frame(32, 32)
+    try {
+      graph.run(active ? { ...view, draws: { ...view.draws, late: [lateCard()] } } : view)
+    } finally {
+      graph.destroy()
+      graph.destroy()
+    }
+    expect(events).toEqual(active ? ['allocate', 'draw', 'destroy'] : ['allocate', 'destroy'])
+  }
+})
+
+test('Modern skips empty frames and clears only the card colour while sharing native depth below a scaled display', () => {
+  const { graph, pictures, clears, renders, displayTargets, bound } = cardGraph((scene) =>
+    modernCards('finish', scene, qualityPresets.medium, new Float32Array(filmLength * 4), true, false),
   )
   const view = frame(32, 32)
   try {
     graph.run(view)
     expect(graph.trace().at(-1)).toMatchObject({ skipped: true, reason: 'no late draw', passes: 0 })
     expect(pictures.size).toBe(0)
-    expect(displayTargets).toBe(0)
+    expect(displayTargets()).toBe(0)
     renders.length = 0
     graph.run({ ...view, draws: { ...view.draws, late: [lateCard()] } })
     expect(graph.trace().at(-1)).toMatchObject({ skipped: false, passes: 2 + 2 * qualityPresets.medium.bloom })
-    expect(displayTargets).toBeGreaterThan(0)
+    expect(displayTargets()).toBeGreaterThan(0)
     expect(clears).toEqual([[true, false, false]])
     expect(renders[1]).toEqual([true, true])
     expect(renders.at(-1)).toEqual([false, false])
-    expect(bound).toBeNull()
+    expect(bound()).toBeNull()
     graph.run(view)
     expect(graph.trace().at(-1)).toMatchObject({ skipped: true, reason: 'no late draw' })
     expect(clears).toHaveLength(1)

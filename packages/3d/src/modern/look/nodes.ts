@@ -184,7 +184,7 @@ export function physicalNodes(
         surfaces.push(surface)
         return
       }
-      for (const cull of paneSides(source === modernScene)) {
+      for (const cull of paneSides(!after && source === modernScene)) {
         const program = owner.programs.program(
           source,
           {

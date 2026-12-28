@@ -183,7 +183,7 @@ export function vintageNodes(
           shadow: targets.get('shadow'),
         }
         const stencil = command.batch && batchStencil.get(command.batch)
-        for (const cull of paneSides(source === vintageScene && draw[mapRows.transmission.x]! > 0)) {
+        for (const cull of paneSides(!after && source === vintageScene && draw[mapRows.transmission.x]! > 0)) {
           const program = owner.programs.program(
             source,
             { features: surfaceFeatures },

@@ -88,7 +88,6 @@ async function measure(
       }
       const differences = joints.map(([left, right, axis]) => seam(left, right, axis === 'x' ? 1 : width))
       return ids.map((id) => {
-        const highlights: number[] = []
         let crushed = 0,
           green = 0,
           near = 0,
@@ -113,7 +112,6 @@ async function measure(
           sum += light
           luma += 0.2126 * colour[4 * i]! + 0.7152 * colour[4 * i + 1]! + 0.0722 * colour[4 * i + 2]!
           if (light < 0.012) crushed++
-          if (id >= 1000 && id < 1010) highlights.push(light)
           if (id >= 3000 && id < 4000) green += colour[4 * i + 1]! - Math.max(colour[4 * i]!, colour[4 * i + 2]!)
           if (id === 1 && mode !== 'contact') {
             // Equal-width patches at the same depth on the floor, excluding fixtures and feet.
@@ -156,13 +154,6 @@ async function measure(
         }
         if (!count) throw Error('Missing surface ' + id)
         const mean = sum / count
-        const sorted = highlights.toSorted((a, b) => b - a)
-        const brightest = sorted.slice(0, Math.ceil(count * 0.05))
-        const highlight = brightest.reduce((total, x) => total + x, 0) / Math.max(1, brightest.length)
-        const peak = 116 * Math.cbrt(highlight)
-        const median = 116 * Math.cbrt(sorted[Math.floor(count / 2)] ?? 0)
-        // Area at half maximum above the sphere’s median lightness.
-        const half = (116 * Math.cbrt(sorted[0] ?? 0) + median) / 2
         return {
           id,
           count,
@@ -170,10 +161,6 @@ async function measure(
           luma: luma / count,
           green: green / count,
           poolRatio: nearCount && middleCount ? near / nearCount / (middle / middleCount) : 0,
-          // The brightest 5% spans the highlight even on the smallest projected sphere.
-          highlight,
-          contrast: peak - median,
-          area: sorted.filter((x) => 116 * Math.cbrt(x) > half).length / count,
           crushed: crushed / count,
           differences,
           corner,
@@ -245,23 +232,16 @@ for (const backend of ['webgl2', 'webgpu']) {
         await open('modern')
         const level = backend === 'webgpu' ? 3 : 1
         expect(await quality(level)).toBe(level)
-        const row = await measure(
-          page,
-          Array.from({ length: 10 }, (_, i) => 1000 + i),
-        )
-        for (const [i, sphere] of row.slice(1).entries()) {
-          expect(row[i]!.highlight, 'dielectric ' + sphere.id).toBeGreaterThan(sphere.highlight)
-          expect(row[i]!.contrast - sphere.contrast).toBeGreaterThan(1.5)
-          expect(sphere.area).toBeGreaterThan(row[i]!.area)
-        }
+        // The terrace wall and watchman in the opening Bay view.
+        textured(await measure(page, [8, 60001]))
         await tap('Walk')
         await page.waitForFunction(() => (globalThis as Browser)['__automata'].state().game.progress === 1)
         await tap('Mood')
         await tap('Mood')
-        const [floor, metal, bulb, figure] = await measure(page, [1, 1010, 2000, 60001], 'lamps')
+        const [floor, wall, bulb, figure] = await measure(page, [1, 5, 2000, 60001], 'lamps')
         expect(floor!.mean).toBeGreaterThanOrEqual(0.12)
         expect(floor!.warm).toBeGreaterThan(100)
-        expect(metal!.mean).toBeGreaterThan(0.015)
+        expect(wall!.mean).toBeGreaterThan(0.015)
         expect(figure!.mean).toBeGreaterThan(0.065)
         expect(bulb!.clipped).toBeLessThan(0.05)
         await page.evaluate(() => {

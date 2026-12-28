@@ -1,4 +1,4 @@
-import { lantern } from '../../src/vintage.ts'
+import { lantern } from '../../src/light/lamps.ts'
 import { chromium3DLaunchOptions } from '../../../../tests/lib/chromium-3d.ts'
 import { bundle } from '../../../../tests/lib/bundle.ts'
 import type { skyScreen } from './environment-browser.ts'
@@ -31,8 +31,8 @@ async function session(context: BrowserContext, kind: string) {
   const selected = await page.evaluate(async () => {
     history.replaceState(null, '', '?look=vintage')
     window.studio = await window.setupVintage('mesh', 'dusk')
-    // Measure the five-pass display path before High adds occlusion and finish.
-    window.studio.stage.quality(2)
+    // The courtyard calibration uses the three-node graph, before High adds ambient occlusion.
+    window.studio.stage.looks!.setQuality('medium')
     window.studio.stage.setLook3D({ atmosphere: 'vintage-dusk' })
     return window.studio.backend.name
   })
@@ -175,7 +175,7 @@ async function session(context: BrowserContext, kind: string) {
       const plain = backend.gpuBytes()
       const vintageReleased = released.at(-1)
       stage.look('vintage')
-      stage.quality(3)
+      stage.looks!.setQuality('high')
       stage.draw(game, state)
       const { owner } = await stage.readTargets3D()
       const reopened = backend.gpuBytes()

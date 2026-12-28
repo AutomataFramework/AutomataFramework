@@ -36,7 +36,7 @@ test('GLB source stamps exclude neither splat points nor the binary chunk', () =
       automataBake: { source: stamp, points },
     }
     const bytes = pack({ asset: { version: '2.0', extras } }, Buffer.alloc(4, byte))
-    return bake('figure.splat.glb', bytes)
+    return bake('figure.splat.glb', Buffer.from(bytes))
   }
   const before = figure(first)
   expect(Object.keys(before.stamps)).toHaveLength(3)
@@ -161,7 +161,7 @@ test('M4A.0f1 keeps the Modern gallery and all eight quality captures', () => {
 })
 
 test('each M4A.0 picture names its status, recording unit and replaced picture', () => {
-  const { frames, goldens, history } = snapshot('frames-m4a-0')
+  const { frames, goldens, history, previous: originals } = snapshot('frames-m4a-0')
   const previous = snapshot('frames-a-24d').frames
   const retained = Object.keys(frames).filter((name) => name in previous)
   expect(retained.toSorted()).toEqual(['webgpu/modern/high', 'webgpu/modern/ultra'])
@@ -169,13 +169,19 @@ test('each M4A.0 picture names its status, recording unit and replaced picture',
   type Picture = { unit: string; status: string; replaces: string } & (
     { presented: string } | { frame: string | { presented: string } }
   )
-  const active = Object.entries<Picture>({ ...frames, ...goldens })
+  const current = { ...frames, ...goldens }
+  const active = Object.entries<Picture>(current)
   const replaced = Object.entries<Picture>(history)
+  const earlier = Object.entries<Picture>(originals)
   expect(replaced).toHaveLength(32)
-  for (const [name, picture] of replaced) {
-    expect(frames[name].replaces).toBe('presented' in picture && picture.presented)
+  expect(earlier).toHaveLength(7)
+  for (const [name, picture] of [...replaced, ...earlier]) {
+    const frame = 'frame' in picture ? picture.frame : picture
+    const next = picture === originals[name] ? (history[name] ?? current[name]) : current[name]
+    expect(next.replaces).toBe(typeof frame === 'string' ? frame : frame.presented)
   }
-  const pictures = [...active, ...replaced]
+  const pictures = [...active, ...replaced, ...earlier]
+  expect(pictures.filter(([, picture]) => picture.unit === 'M4A.0i')).toHaveLength(7)
   const vintage = active.filter(([, picture]) => picture.unit === 'M4A.0f1').map(([name]) => name)
   const expected = [
     'camera',

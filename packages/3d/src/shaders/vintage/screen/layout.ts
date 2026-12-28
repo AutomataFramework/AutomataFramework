@@ -8,6 +8,8 @@ export const screenRows = {
   film: uniformRow(4),
 } as const
 export const screenOffset = {
+  gridWidth: screenRows.effects.x,
+  gridHeight: screenRows.effects.w,
   bloomMode: screenRows.effects.z,
   skyWeather: screenRows.skyWeather.x,
   outputSize: screenRows.output.x,

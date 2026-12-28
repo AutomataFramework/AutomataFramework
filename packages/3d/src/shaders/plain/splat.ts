@@ -6,7 +6,8 @@ import type { ShaderSource } from '@automataframework/core/render'
 import { behindScene } from '../shared/fade.ts'
 import { retroLight } from '../shared/light.ts'
 import { boneRows, skinMatrix } from '../shared/skin.ts'
-import { splatCovers } from '../splat/footprint.ts'
+import { indexedSplat, rowInputs } from '../shared/splat-rows.ts'
+import { splatColour } from '../splat/footprint.ts'
 import { splatAxis, splatAxes, splatVertex } from '../splat/splat.ts'
 
 /** Puts the shortest axis first after a skin bent them. The three columns are the axes, in an order that keeps their turn. */
@@ -23,12 +24,13 @@ export const shortestFirst = Fn(([axes]: [Node<'mat3'>]) => {
 })
 
 type Vector3 = Node<'vec3'>
-/** A cloud of splats in the plain look, each one a solid ellipse. Its light goes to alpha, as for a mesh. */
+/** Plain stores solid light in alpha and blends the lit pigment of translucent ellipses. */
 export const plainSplat: ShaderSource = {
   name: 'plain splat',
-  features: ['ORTHOGRAPHIC', 'FADED', 'SKINNED', 'CLOTH', 'UNLIT', 'RAW'],
+  features: ['ROWS', 'SORTED', 'ORTHOGRAPHIC', 'FADED', 'SKINNED', 'CLOTH', 'UNLIT', 'RAW'],
   parameters: [],
   inputs: [
+    ...rowInputs,
     { name: 'transform', type: 'mat4' },
     { name: 'normals', type: 'mat4' },
     { name: 'tint', type: 'vec3' },
@@ -40,21 +42,25 @@ export const plainSplat: ShaderSource = {
     ...clothInputs,
     ...rawInputs,
   ],
-  build({ input, choice }) {
+  build(context) {
+    const { input, choice } = context
+    const point = indexedSplat(context)
     const skinned = choice.features.includes('SKINNED')
     const transform = input('transform') as Node<'mat4'>
-    const centre = vec4(attribute<'vec3'>('centre', 'vec3'), 1)
-    const raw = splatAxes()
+    const centre = vec4(point?.centre ?? attribute<'vec3'>('centre', 'vec3'), 1)
+    const raw = point?.axes ?? splatAxes()
     const skin =
       skinned &&
       skinMatrix(
         input('boneRows') as unknown as UniformArrayNode<'vec4'>,
-        attribute<'uvec4'>('joints', 'uvec4'),
-        attribute<'vec4'>('weights', 'vec4'),
+        point?.joints ?? attribute<'uvec4'>('joints', 'uvec4'),
+        point?.weights ?? attribute<'vec4'>('weights', 'vec4'),
       )
     const axes = skin ? shortestFirst(mat3(skin).mul(raw)) : raw
     const posed = skin ? skin.mul(centre) : centre
-    const dressed = choice.features.includes('CLOTH') ? posed.add(vec4(panelOffset(input, true), 0)) : posed
+    const dressed = choice.features.includes('CLOTH')
+      ? posed.add(vec4(panelOffset(input, true, point?.order), 0))
+      : posed
     const settings = input('splatSettings') as Node<'vec4'>
     const { position, axis, local, filter } = splatVertex(
       transform.mul(dressed),
@@ -62,18 +68,20 @@ export const plainSplat: ShaderSource = {
       mat3(input('normals') as Node<'mat4'>),
       { settings, axes },
       choice.features.includes('ORTHOGRAPHIC'),
+      false,
+      point,
     )
-    const pigment = varying(attribute<'vec4'>('tint', 'vec4'))
+    const pigment = varying(point?.tint ?? attribute<'vec4'>('tint', 'vec4'))
     const clip = varying(position)
     const colour = Fn(() => {
       if (choice.features.includes('FADED')) Discard(behindScene(input('sceneDepth') as TextureNode, clip))
-      Discard(splatCovers(local, pigment.a, filter).not())
+      const finish = splatColour(local, pigment.a, filter, point?.sorted)
       if (choice.features.includes('RAW'))
         return displayColour(input, clip, vec4(pigment.rgb.mul(input('tint') as Vector3), 1))
       const lit = choice.features.includes('UNLIT')
         ? 1
         : retroLight(axis, input('light') as Node<'vec4'>, input('surface') as Node<'vec2'>)
-      return vec4(pigment.rgb.mul(input('tint') as Vector3), lit)
+      return finish(vec4(pigment.rgb.mul(input('tint') as Vector3), lit), true)
     })()
     return { position, colour }
   },

@@ -16,6 +16,14 @@
       <span>{line.names.join(', ')}</span>
     </div>
   {/each}
+  {#if host.attributions?.length}
+    <h2 class="m-0 flex-none text-center {ui.role}">{$t('creditsAttributions')}</h2>
+    {#each host.attributions as line, index (index)}
+      <p class="attribution m-0 flex-none text-center font-semibold wrap-anywhere" dir="auto" tabindex="-1">
+        {line}
+      </p>
+    {/each}
+  {/if}
 {/snippet}
 
 {#if moving}
@@ -25,3 +33,11 @@
 {:else}
   {@render lines()}
 {/if}
+
+<style>
+  .attribution:focus {
+    outline: 3px solid var(--focus);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+</style>

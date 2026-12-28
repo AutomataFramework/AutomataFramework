@@ -7,13 +7,23 @@ const audit = 'docs/superpowers/audits/a-33b/README.md'
 const retired = ['base', 'characters', 'build'].map((name) => name + '-3d')
 const rows = readFileSync(audit, 'utf8')
   .replaceAll('\r\n', '\n')
-  .matchAll(/^\| `([^`]+)` \| (\d+) \| `([a-f0-9]{64})` \| .+ \|$/gm)
-const allowed = new Map([...rows].map(([, file, line, digest]) => [file + ':' + line, digest]))
+  .matchAll(/^\| `([^`]+)` \| \d+ \| `([a-f0-9]{64})` \| .+ \|$/gm)
+const allowed = new Map<string, number>()
+for (const [, file, digest] of rows) {
+  const key = file + ':' + digest
+  allowed.set(key, (allowed.get(key) ?? 0) + 1)
+}
+const allowedTotal = [...allowed.values()].reduce((sum, count) => sum + count, 0)
 
 function unlisted(hits: string[]) {
+  const remaining = new Map(allowed)
   return hits.filter((hit) => {
-    const [, location, text] = /^(.+:\d+):(.*)$/.exec(hit)!
-    return createHash('sha256').update(text!).digest('hex') !== allowed.get(location!)
+    const [, file, text] = /^(.+?):\d+:(.*)$/s.exec(hit)!
+    const key = file + ':' + createHash('sha256').update(text!).digest('hex')
+    const count = remaining.get(key) ?? 0
+    if (count === 0) return true
+    remaining.set(key, count - 1)
+    return false
   })
 }
 
@@ -38,19 +48,25 @@ test('only the recorded data lines and historical documents may name a retired p
   const search = spawnSync('git', ['grep', '--untracked', '-nIE', retired.join('|'), '--', '.'], { encoding: 'utf8' })
   expect(search.status, search.stderr).toBe(0)
   const hits = packageHits(search.stdout)
-  expect(allowed.size).toBe(4)
+  expect(allowedTotal).toBe(4)
   expect(unlisted(hits)).toEqual([])
-  expect(hits).toHaveLength(allowed.size)
+  expect(hits).toHaveLength(allowedTotal)
 })
 
-test('a planted old name fails on another line or in a modified licence', () => {
+test('a recorded licence may move but cannot be copied, modified or duplicated', () => {
+  const file = 'docs/examples/baseFigureTemplate3D.json'
+  const licence = readFileSync(file, 'utf8')
+    .split(/\r?\n/)
+    .find((line) => line.includes(retired[0]!))!
+  const moved = file + ':1:' + licence
+  const duplicate = file + ':2:' + licence
+  expect(unlisted([moved])).toEqual([])
+  expect(unlisted([moved, duplicate])).toEqual([duplicate])
+  const copied = 'packages/game/src/index.ts:1:' + licence
+  const modified = moved + ' '
+  expect(unlisted([copied, modified])).toEqual([copied, modified])
   for (const name of retired) {
-    const location = [...allowed.keys()][0]!
-    const hits = [
-      'packages/game/src/index.ts:1:' + name,
-      location.replace(':42', ':43') + ':' + name,
-      location + ':' + name,
-    ]
+    const hits = ['packages/game/src/index.ts:1:' + name, file + ':1:' + name]
     expect(unlisted(hits)).toEqual(hits)
   }
 })

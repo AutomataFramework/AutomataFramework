@@ -83,6 +83,7 @@
     "viewOf"
   ],
   "@automataframework/2d/shaders": [
+    "groundShadowShader2D",
     "lightReceiverShader2D",
     "lightShader2D",
     "radialShadowShader2D",
@@ -101,7 +102,8 @@
     "lightModule2D",
     "lightQualityPresets2D",
     "lightReport2D",
-    "setLightQuality2D"
+    "setLightQuality2D",
+    "tilemapNotes2D"
   ],
   "@automataframework/3d": [
     "AnimationFile3D",
@@ -274,6 +276,7 @@
     "bakeProblems",
     "bounds",
     "findLayerLeaks",
+    "joinBytes",
     "multiply",
     "packGlb",
     "readRgba",
@@ -548,11 +551,8 @@
     "Sun",
     "VintageControls",
     "VintageSettings",
-    "lantern",
     "nativeGrid",
-    "vintageBox",
     "vintageDefaults",
-    "vintageInspection",
     "vintageLook",
     "vintageMaterial",
     "vintageMaterials"
@@ -568,17 +568,11 @@
     "ModernTier",
     "PointLight",
     "Water",
-    "basin",
-    "calibrationBox",
-    "calibrationRows",
-    "calibrationSphere",
     "contactPool",
-    "corridorLightmap",
     "dynamicResolution",
     "ev100",
     "gpuTiming",
     "irradianceVolume",
-    "lantern",
     "lightmap",
     "modernLook",
     "modernMaterial",
@@ -626,7 +620,8 @@
     "resurrect64"
   ],
   "@automataframework/base-figures": [
-    "automataBase"
+    "automataBase",
+    "automataTemplates"
   ],
   "@automataframework/base-figures/figures/*": [
     "./figures/*"
@@ -684,6 +679,7 @@
     "BaseFigureTemplate",
     "BoneMap",
     "FaceLandmarks",
+    "FigureFiles",
     "HumanBone",
     "PreparedFigure",
     "SkinPaintProfile",
@@ -806,6 +802,8 @@
     "FilterAccess",
     "FilterEntry",
     "FiredRule",
+    "FolderEntry",
+    "FolderFiles",
     "FoundSubject",
     "FrameStats",
     "FrameView",
@@ -1075,6 +1073,7 @@
     "changeFields",
     "checkFile",
     "checkFilter",
+    "checkPath",
     "checkProject",
     "checkTransitions",
     "checkpoint",
@@ -1234,6 +1233,7 @@
     "marker",
     "matchesFilter",
     "mementoCount",
+    "memoryFolder",
     "memoryHost",
     "memoryPorts",
     "memorySync",
@@ -1324,6 +1324,7 @@
     "replaceContent",
     "replayPlay",
     "requestLoad",
+    "reservedFilterNames",
     "resolvePalette",
     "restartSimulation",
     "restore",
@@ -1450,6 +1451,9 @@
     "worldStateSchema",
     "writeContent"
   ],
+  "@automataframework/core/presets/palettes/*.json": [
+    "./presets/palettes/*.json"
+  ],
   "@automataframework/core/browser": [
     "AudioState",
     "InputEnv",
@@ -1504,6 +1508,7 @@
     "TextureDescription",
     "TextureFormat",
     "applyStencil",
+    "bayerThreshold",
     "crtFilter",
     "depthReader",
     "filterAccess",
@@ -1516,6 +1521,7 @@
     "openRenderOwner",
     "packOwner",
     "paletteSnapFilter",
+    "paletteTable",
     "pipelineEntry",
     "programGeometry",
     "quadCard",
@@ -1527,6 +1533,7 @@
     "quads",
     "radialBlocker",
     "radialVisibility",
+    "reservedFilterNames",
     "screenPass",
     "setInputs",
     "setOwner",
@@ -2164,7 +2171,6 @@
     "BlueprintFile",
     "BlueprintNode",
     "CompiledSectors",
-    "Inspection",
     "LightInput",
     "LightOptions",
     "NavigationMeshFile",
@@ -2178,7 +2184,6 @@
     "Sector",
     "SectorsPlan",
     "Triangle2D",
-    "auditAnatomy",
     "bakeLight",
     "blueprint",
     "blueprintSchema",
@@ -2190,7 +2195,6 @@
     "checkBuiltEnvironment",
     "checkModels",
     "checkSectors",
-    "coarseBakeProfile",
     "commands",
     "compileBlueprint",
     "compileSectors",

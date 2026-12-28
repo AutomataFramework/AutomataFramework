@@ -1,4 +1,4 @@
-import { vintageBox } from '../packages/3d/src/vintage/look/box.ts'
+import { vintageBox } from '../packages/examples-3d/shared/src/room.ts'
 import { pack } from '../packages/3d/src/bake-write/write.ts'
 import { writePng } from '../packages/world-builder/src/pictures/png.ts'
 

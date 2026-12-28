@@ -20,7 +20,7 @@
       "type": "skill-md",
       "description": "Use when starting a game or choosing the commands and skill for the next change.",
       "url": "/skills/automata-core/SKILL.md",
-      "digest": "sha256:709708b0637d0431d216ce13495e3250c39a95d4022185fdadb45ea4f738735d"
+      "digest": "sha256:cd086446658ed2c402631d2f5f97c5de68064ec3657156de91a07e53755ba6c1"
     },
     {
       "name": "brief-an-asset",
@@ -79,6 +79,13 @@
       "digest": "sha256:803867108c0f4e13bcab964ec0fb4a659f482b08dbf12c8bd2216fe9171ae727"
     },
     {
+      "name": "import-a-clip",
+      "type": "skill-md",
+      "description": "Use when fitting a BVH motion capture to a 3D figure and saving its credit with the clip.",
+      "url": "/skills/import-a-clip/SKILL.md",
+      "digest": "sha256:1363b2ac4e074f481dc3674a212991135c3f9ce422230803de5e1650362ac7dc"
+    },
+    {
       "name": "inspect-before-showing",
       "type": "skill-md",
       "description": "Use when preparing to show someone a 3D picture or share a link to a 3D game.",
@@ -118,7 +125,7 @@
       "type": "skill-md",
       "description": "Use when checking a change, trying inputs, saving a play, taking a picture or sharing the game.",
       "url": "/skills/use-the-tools/SKILL.md",
-      "digest": "sha256:87a6438ac9450511cffee4b004d90cdf8645caa6984455137339b05015c4a3ec"
+      "digest": "sha256:e4412a35b6fdbaad304f5fb7a85f50484367377470a75138b49eba12a1e8e70e"
     },
     {
       "name": "where-things-go",

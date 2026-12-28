@@ -3,6 +3,7 @@ import { modernOcclusion } from '../../shaders/modern/occlusion/horizons.ts'
 import { filmLength, filmOffset } from '../../shaders/modern/frame/layout.ts'
 import type { PassSettings } from '../../appearance/types.ts'
 import { vintageSprite } from '../../shaders/vintage/figures/sprite.ts'
+import { splatBlend } from '../../figure-draw/splats/buffers.ts'
 import { figureOffset } from '../../shaders/shared/layout.ts'
 import { vintageLightRows } from '../../shaders/vintage/light/layout.ts'
 import { screenOffset } from '../../shaders/vintage/screen/layout.ts'
@@ -35,9 +36,10 @@ export function vintageNodes(
   scene: BuiltScene | null,
   passes?: PassSettings,
   orthographic = false,
+  gridLines = 0,
 ): RenderNode[] {
   const { targets, renderer } = owner
-  const { width, height } = targets
+  const viewport: [number, number, number, number] = [0, 0, targets.width, targets.height]
   const screenSize = nativeScreen.get(owner) ? targets : renderer.domElement
   const cache = surfaceCache(owner, false)
   const meshes = scene?.meshes ?? []
@@ -65,31 +67,40 @@ export function vintageNodes(
   })
   const clearColour: [number, number, number, number] = [0, 0, 0, 1]
   const features = settings.grade?.deband ? ['DEBAND'] : []
+  // Fixed and scaled grids need the same one-sided depth normals at their edges.
+  const gridFeatures = gridLines ? ['LINE_DISTANCE'] : []
+  const scaled = passes?.lineDistance ? gridFeatures : []
+  features.push(...scaled)
   const screen = new Float32Array(36)
   const ambient = passes?.ambientOcclusion ?? 'off'
   const film = new Float32Array(filmLength * 4)
+  const scale = ambient === 'half' ? 0.5 : 1
+  const gridSizes = gridLines && ambient !== 'off' ? new Float32Array(4) : undefined
+  const sizes = gridSizes ? { grid: gridSizes } : {}
   const picture = ambient === 'off' ? 'colour' : 'finished'
   const finish: RenderNode[] = []
   if (ambient !== 'off') {
-    targets.add('occlusion', { format: 'rgba8unorm', scale: ambient === 'half' ? 0.5 : 1, filter: 'linear' })
+    targets.add('occlusion', { format: 'rgba8unorm', scale, filter: 'linear' })
     targets.add('finished', { format: 'rgba8unorm', filter: 'linear' })
     finish.push(
       screenNode({
         name: 'ambient-occlusion',
         source: modernOcclusion,
         output: 'occlusion',
-        inputs: { depth: 'depth', film },
-        choice: { features: orthographic ? ['ORTHOGRAPHIC'] : [] },
+        inputs: { depth: 'depth', film, ...sizes },
+        choice: { features: orthographic ? ['ORTHOGRAPHIC', ...gridFeatures] : gridFeatures },
       }),
       screenNode({
         name: 'finish',
         source: retroFinish,
         output: 'finished',
-        inputs: { image: 'colour', depth: 'depth', occlusion: 'occlusion' },
+        inputs: { image: 'colour', depth: 'depth', occlusion: 'occlusion', ...(scaled.length ? sizes : {}) },
+        choice: { features: scaled },
       }),
     )
   }
   nativeColour.set(owner, async () => {
+    const { width, height } = targets
     const output = owner.renderTexture('native Vintage', { width, height, colour: 'rgba8unorm' })
     const pass = screenPass(renderer)
     const values = screen.slice()
@@ -113,9 +124,12 @@ export function vintageNodes(
     name: 'shadow',
     reads: [],
     writes: ['shadow'],
-    update({ draws, camera }) {
+    update({ draws, camera, width, height }) {
+      viewport[2] = width
+      viewport[3] = height
       if (finish.length) {
         const { x, y, z } = camera.position3D
+        gridSizes?.set([width, height, Math.round(width * scale), Math.round(height * scale)])
         film.set([x, y, z], filmOffset.eye)
         film.set(draws.projection, filmOffset.projection)
       }
@@ -150,7 +164,9 @@ export function vintageNodes(
         const program = owner.programs.program(
           source,
           { features: surfaceFeatures },
-          { ...(command.blend && { blend: 'over' }), ...(stencil && { stencil }) },
+          surfaceFeatures.includes('SORTED')
+            ? splatBlend
+            : { ...(command.blend && { blend: 'over' }), ...(stencil && { stencil }) },
         )
         const valuesForDraw = Object.fromEntries(program.inputs.map(({ name }) => [name, bindings[name]!]))
         const shadowOnly = command.batch?.geometry.shadowOnly
@@ -199,6 +215,8 @@ export function vintageNodes(
       const data = screenData3D(settings, time, [screenSize.width, screenSize.height, ...offset], stage)
       for (let channel = 0; channel < 3; channel++) clearColour[channel] = stage ? draws.solid.background[channel]! : 0
       screen.set(data.subarray(0, 36))
+      screen[screenOffset.gridWidth] = width
+      screen[screenOffset.gridHeight] = height
     },
     build: (context) =>
       context.scene({
@@ -225,11 +243,12 @@ export function vintageNodes(
         const result = context.scene({
           name: 'forward',
           scene: solid,
+          viewport,
           draws: 'solid',
           outputs: ['owner'],
           clear: clearColour,
         })
-        context.scene({ name: 'clear', scene: clear, draws: 'clear' })
+        context.scene({ name: 'clear', scene: clear, draws: 'clear', viewport })
         return result
       },
     },

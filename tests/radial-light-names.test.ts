@@ -3,11 +3,13 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 
 const allowed = new Set([
+  'groundShadowShader2D',
   'radialShadowShader2D',
   'lightReceiverShader2D',
   'lightShader2D',
   'LightModuleOptions2D',
   'lightModule2D',
+  'tilemapNotes2D',
   'LightQuality2D',
   'lightQualityPresets2D',
   'setLightQuality2D',
@@ -28,6 +30,7 @@ const allowed = new Set([
 
 const candidates = [
   '([a-z0-9_]*(light|shadow|occluder|atmosphere|frameView)|lamp)[a-z0-9_]*2d[a-z0-9_]*',
+  'tilemapNotes2D',
   'lampTrait|ambientColour|keyLight|shadowLength',
   '(planes|shadows|occluders|light|water|bloom|palette-snap)-2d',
 ].join('|')
@@ -44,7 +47,7 @@ test('A26 allows exactly the exported names and components in the radial light A
   const declared = [...declarations].map((match) => match[1]!)
   const components = ['light2D', 'occluder2D', 'tilemapOccluder2D', 'groundShadow2D']
   for (const component of components) expect(api).toContain('`' + component + '`')
-  const shaders = ['radialShadowShader2D', 'lightReceiverShader2D', 'lightShader2D']
+  const shaders = ['groundShadowShader2D', 'radialShadowShader2D', 'lightReceiverShader2D', 'lightShader2D']
   for (const shader of shaders)
     expect(design.split('### Where the code and the shaders live')[1]).toContain('`' + shader + '`')
   const approved = [...declared, ...components, ...shaders]

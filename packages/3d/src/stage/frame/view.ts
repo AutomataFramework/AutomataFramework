@@ -1,3 +1,4 @@
+import { splatView } from './splats.ts'
 import { pickingView } from '../../picking/view.ts'
 import { prepareMaterials } from '../../material-draw/instances.ts'
 import { qualityPresets } from '../../appearance/passes.ts'
@@ -6,17 +7,18 @@ import { screenFilters } from '../../filters/nodes.ts'
 import { nativeColour, nativeScreen, readPhysical } from '../../render-graph/geometry/read.ts'
 import { afterSolid } from '../../render-graph/passes/scene.ts'
 import { fadedObjects } from '../../render-graph/passes/fade.ts'
-import { unpackOwner, unpackDepth, type RenderOwner } from '@automataframework/core/render'
+import { paletteSnapFilter, unpackOwner, unpackDepth, type RenderOwner } from '@automataframework/core/render'
 import { NodeMaterial, QuadMesh } from 'three/webgpu'
 import { texture } from 'three/tsl'
 import { buildGraph } from '../../render-graph/execution/graph.ts'
 import type { RenderNode, FrameView3D } from '../../render-graph/types.ts'
 import type { FrameTargets, DrawList, Shot } from '../../draw/list.ts'
 import type { FrameHooks } from './listener.ts'
-import type { Projection, QualityLevel } from '@automataframework/core'
+import { mostLines, renderLines } from '../../appearance/lines.ts'
+import { distance3D, type Projection, type QualityLevel } from '@automataframework/core'
 import type { selectLook3D } from '../pipelines/select.ts'
 export function frameView(
-  { width, height }: { width: number; height: number },
+  { width, height, lines }: Pick<FrameView3D, 'width' | 'height' | 'lines'>,
   draws: DrawList,
   shot: Shot,
   quality: QualityLevel,
@@ -28,6 +30,7 @@ export function frameView(
   return {
     width,
     height,
+    lines,
     milliseconds,
     tick,
     tickProgress: 0,
@@ -54,6 +57,8 @@ export function graphView(
 ) {
   const { targets, renderer } = owner
   const tail: RenderNode[] = []
+  const prepareSplats = splatView()
+  let splats: ReturnType<typeof prepareSplats> | undefined
   let fade: ReturnType<typeof fadedObjects> | undefined
   let graph: ReturnType<typeof buildGraph> | undefined
   let orthographic = false
@@ -66,6 +71,8 @@ export function graphView(
   let frameTargets: FrameTargets
   let material: NodeMaterial
   let quad: QuadMesh
+  const grid = { gridLines: 0 }
+  let previous = { lines: 0, milliseconds: 0 }
   let frames = 0,
     first = true
   function close(keepScene = false) {
@@ -104,9 +111,10 @@ export function graphView(
     const state = selection.state()
     const settings = selection.look3D()
     const passes = selection.passes()
-    const grid = look.lighting === 'plain' ? 0 : settings.gridLines
-    const scale = grid
-      ? grid / Math.min(across, down)
+    grid.gridLines = look.lighting === 'plain' ? 0 : (settings.gridLines ?? 0)
+    if (passes.lineScale === 1 && !passes.lineDistance && across < down) grid.gridLines *= down / across
+    const scale = grid.gridLines
+      ? mostLines(grid, passes, down) / down
       : typeof passes.resolutionScale === 'number'
         ? passes.resolutionScale
         : (state?.scale?.() ?? 1)
@@ -114,17 +122,9 @@ export function graphView(
       height = Math.max(1, Math.round(down * scale))
     const enabled = settings.filters.filter((entry) => entry.on && entry.name !== 'grade')
     const scene = JSON.stringify([look.name, passes, selection.deband(), state?.revision?.()])
-    const next = [
-      orthographic,
-      materialStencil,
-      tail.length,
-      width,
-      height,
-      across,
-      down,
-      scene,
-      JSON.stringify(enabled),
-    ].join('/')
+    const palettes = paletteSnapFilter.live(player?.host, enabled)
+    const size = [width, height, across, down]
+    const next = JSON.stringify([orthographic, materialStencil, tail.length, size, scene, enabled, palettes?.key])
     if (next === key && graph) return
     close(sceneKey === scene)
     sceneKey = scene
@@ -141,7 +141,10 @@ export function graphView(
       passes,
       orthographic,
     )
-    const effects = screenFilters(owner, filters, enabled, player, () => frames)
+    const active = palettes
+      ? filters.map((filter) => (filter.name === paletteSnapFilter.name ? palettes.open() : filter))
+      : filters
+    const effects = screenFilters(owner, active, enabled, player, () => frames, passes)
     output = effects.output
     const passesInOrder = [...nodes, ...effects.nodes]
     const last = tail.map((node) => ({ ...node, after: [...passesInOrder, ...extra].map((pass) => pass.name) }))
@@ -184,6 +187,7 @@ export function graphView(
     shutdown: () => graph?.shutdown(),
     read,
     readScreen,
+    lowered: () => splats?.lowered ?? [],
     trace: () => {
       const traces = graph?.trace() ?? []
       if (!traces.length) return traces
@@ -193,7 +197,12 @@ export function graphView(
         qualityPresets[level],
       )
       const rows = [...traces]
-      rows[0] = { ...rows[0]!, unread }
+      rows[0] = {
+        ...rows[0]!,
+        unread,
+        splatSorts: splats?.splatSorts ?? 0,
+        splatOrderBytes: splats?.splatOrderBytes ?? 0,
+      }
       for (const { node, input, reason } of Object.values(omitted))
         if (!rows.some((row) => row.node === node))
           rows.push({
@@ -224,8 +233,21 @@ export function graphView(
       const materials = prepareMaterials(owner, draws)
       materialStencil = !!materials?.stencil
       try {
-        resize(renderer.domElement.width, renderer.domElement.height)
-        const frame = frameView(targets, draws, shot, level, now(), frames++, projection, photo)
+        const { width, height } = renderer.domElement
+        resize(width, height)
+        const milliseconds = now()
+        if (first) previous = { lines: 0, milliseconds }
+        const distance = distance3D(shot.position3D, shot.target3D)
+        const lines = renderLines(grid, selection.passes(), distance, height, previous, milliseconds)
+        // Carry the unused fraction of a pair across frames faster than 40 Hz.
+        previous = { lines, milliseconds: milliseconds - ((milliseconds - previous.milliseconds) % 25) }
+        const size = {
+          lines,
+          width: lines ? Math.max(1, Math.round((lines * width) / height)) : targets.width,
+          height: lines || targets.height,
+        }
+        const frame = frameView(size, draws, shot, level, milliseconds, frames++, projection, photo)
+        splats = prepareSplats(frame, selection.passes().translucentSplats)
         if (!secondary) selection.state()?.observe?.(frame)
         draws.faded.sort((a, b) => b.distance - a.distance || a.owner - b.owner)
         if (first) {

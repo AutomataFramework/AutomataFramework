@@ -75,6 +75,7 @@ const swiftShaderRecord = '2026-12-22-swiftshader-3d-two-workers.md'
  * record in `docs/superpowers/flaky/`. Remove it once the timing or rendering contention no longer applies.
  */
 export const alone: Record<string, string> = {
+  '2d/tests/features/run/radial-budget.spec.ts': '2026-12-27-radial-budget.md',
   'examples-3d/camera/tests/camera.spec.ts': swiftShaderRecord,
   'examples-3d/camera/tests/controls.spec.ts': swiftShaderRecord,
   'examples-3d/capsule/tests/replay.spec.ts': swiftShaderRecord,

@@ -11,8 +11,8 @@ normal and roughness maps. A brick wall takes its tint from `linearColour` or `c
 `tintMask: true`, the mortar keeps the colour in the picture. Set `condition` to `pristine`
 to see the wall without grime. Omit it for a weathered wall.
 
-In the gallery press Space to start the walk. Change mood with M and quality with T. Compare
-the same pair under both settings. If neither responds to light, check for `unlit` or `raw`
+In the gallery press Space to walk from the Bay to the Hall. Change mood with M and quality
+with T. Watch the lantern light on the walls. If your materials do not respond to light, check for `unlit` or `raw`
 shading and confirm that the active look supports the light.
 
 [Reproduce](../guides.md#reproduce-a-picture) state [`materials-and-lights`](states.json) from [`modern`](../../packages/examples-3d/modern/src/main.ts)

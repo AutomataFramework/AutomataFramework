@@ -187,12 +187,112 @@ test('the light module silences missing-light notes and explains shading inside 
       ...(scene.objects as object[]),
       { id: 'pair', components: { group2D: {}, occluder2D: { polygon } } },
       { id: 'stand', parent: 'pair' },
-      { id: 'vial', parent: 'stand', components: { sprite2D: { picture: 'glass', shading: 'unlit' } } },
+      {
+        id: 'vial',
+        parent: 'stand',
+        components: { sprite2D: { picture: 'glass', shading: 'unlit' }, groundShadow2D: {} },
+      },
+      { id: 'mirror', components: { sprite2D: { picture: 'glass', order: -1 }, groundShadow2D: {} } },
+      { id: 'window', components: { sprite2D: { picture: 'glass' }, groundShadow2D: { order: 0 } } },
     ],
   })
   const { code, said } = await cli(dir, ['check'])
+  expect(said).toContain('vial ignores groundShadow2D inside group pair. Put it on the group.')
+  expect(said).toContain('mirror draws groundShadow2D over its own figure.')
+  expect(said).not.toContain('window draws groundShadow2D')
   expect(said).toContain('vial ignores shading inside group pair. The group takes the shading of the stage.')
   expect(said).not.toContain('casts no shadow')
   expect(said).not.toContain('Drawing a lit sprite unlit')
   expect(code, said).toBe(0)
+})
+
+const lamp = (id: string, x: number) => ({
+  id,
+  position2D: { x, y: 8 },
+  components: { light2D: { id, type: 'point', colour: '#ffffff', radius: 80 } },
+})
+
+test('check names the light inside a solid cell and tells the author how to keep the wall blocking', async () => {
+  const dir = templateGame()
+  const manifest = 'public/automata.json'
+  const data = read(dir, manifest)
+  write(dir, manifest, {
+    ...data,
+    assets: [{ id: 'stone', kind: 'image', path: 'stone.png' }],
+    content: [...(data.content as object[]), { id: 'room', kind: 'tilemap2D', path: 'content/room.json' }],
+  })
+  writeFileSync(join(dir, 'public/stone.png'), new Uint8Array([1]))
+  const game = readFileSync(join(dir, 'src/game.ts'), 'utf8')
+  write(
+    dir,
+    'src/game.ts',
+    "import { lightModule2D } from '@automataframework/2d/light'\n" +
+      game.replace('[module2D()]', '[module2D(), lightModule2D()]'),
+  )
+  write(dir, 'public/content/room.json', {
+    format: 1,
+    id: 'room',
+    kind: 'tilemap2D',
+    tileSize: 16,
+    tiles: 'stone',
+    solid: { 1: 'solid', 2: 'one-way' },
+    layers: [{ id: 'walls', blocks: { '0,0': [1, 2, ...Array(1022).fill(0)] } }],
+  })
+  const path = 'public/content/yard.json'
+  const scene = read(dir, path)
+  write(dir, path, {
+    ...scene,
+    objects: [
+      ...(scene.objects as object[]),
+      { id: 'walls', components: { tilemapOccluder2D: { tilemap: 'room' } } },
+      lamp('torch', 8),
+      lamp('plank', 24),
+    ],
+  })
+  const { code, said } = await cli(dir, ['check'])
+  expect(code, said).toBe(0)
+  expect(said).toContain(
+    'torch is inside a solid tile of room. That tile does not block this light. Move the light out of the tile if it should.',
+  )
+  expect(said).not.toContain('plank is inside')
+})
+
+test('check reports each low cap and excess in a scene without tilemaps', async () => {
+  const dir = templateGame()
+  const game = readFileSync(join(dir, 'src/game.ts'), 'utf8')
+  write(
+    dir,
+    'src/game.ts',
+    "import { lightModule2D } from '@automataframework/2d/light'\n" +
+      game.replace('[module2D()]', '[module2D(), lightModule2D()]'),
+  )
+  const path = 'public/content/yard.json'
+  const scene = read(dir, path)
+  const polygon = [
+    { x: 0, y: 0 },
+    { x: 4, y: 0 },
+    { x: 4, y: 4 },
+    { x: 0, y: 4 },
+  ]
+  const walls = Array.from({ length: 33 }, (_, index) => ({
+    id: 'post-' + index,
+    components: { occluder2D: { polygon }, groundShadow2D: {} },
+  }))
+  write(dir, path, {
+    ...scene,
+    objects: [
+      ...(scene.objects as object[]),
+      ...walls,
+      ...Array.from({ length: 9 }, (_, index) => lamp('lamp-' + index, index)),
+    ],
+  })
+  const { code, said } = await cli(dir, ['check'])
+  expect(code, said).toBe(0)
+  for (const note of [
+    'maximumLights (8) by 1',
+    'maximumShadowLights (4) by 5',
+    'maximumSegments (128) by 4',
+    'maximumGroundShadows (32) by 1',
+  ])
+    expect(said).toContain('low ' + note)
 })

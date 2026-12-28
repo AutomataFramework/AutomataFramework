@@ -26,4 +26,5 @@ export const waterShader2D: ShaderSource = {
 
 export { radialShadowShader2D } from './light/shaders/map.ts'
 export { lightReceiverShader2D } from './light/shaders/receiver.ts'
+export { groundShadowShader2D } from './light/shaders/ground.ts'
 export { lightShader2D } from './light/shaders/light.ts'

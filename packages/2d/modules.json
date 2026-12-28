@@ -8,7 +8,9 @@
   "draw",
   "stage",
   "editor",
+  "light/model",
   "light/shaders",
+  "light/geometry",
   "light/draw",
   "light"
 ]

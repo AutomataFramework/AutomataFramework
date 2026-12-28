@@ -3,7 +3,7 @@ import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-const placesFor = (cwd: string, name: string): string[] =>
+export const placesFor = (cwd: string, name: string): string[] =>
   (createRequire(join(cwd, 'package.json')).resolve.paths(name) ?? []).map((folder) => join(folder, name))
 
 /** Prefer source when running from source, and the published entry when running the installed tools. */

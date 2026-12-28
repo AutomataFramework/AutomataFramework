@@ -5,6 +5,8 @@ import type { PassSettings } from './types.ts'
 function preset(index: number): PassSettings {
   const pick = <const Value>(...values: [Value, Value, Value, Value]) => values[index]!
   return {
+    paletteTable: 0,
+    translucentSplats: pick(0, 16384, 65536, 131072),
     shadowCascades: index + 1,
     shadowReach: index === 0 ? 16 : 8,
     localShadows: pick(0, 0, 4, 8),
@@ -24,6 +26,7 @@ function preset(index: number): PassSettings {
     caustics: index >= 2,
     waves: pick(2, 4, 6, 8),
     exposure: pick('areas', 'reduction', 'bloom-histogram', 'bloom-histogram'),
+    lineScale: 1,
     resolutionScale: 'dynamic',
     minimumScale: index === 3 ? 0.75 : 0.67,
   }
@@ -36,11 +39,24 @@ export const qualityPresets: Readonly<Record<QualityLevel, PassSettings>> = Obje
   ultra: Object.freeze(preset(3)),
 })
 
+const scale = z.number().positive().max(2)
+const lineDistance = z
+  .strictObject({
+    near: field(z.number().nonnegative(), { label: 'Near', unit: 'metre' }),
+    far: field(z.number().positive(), { label: 'Far', unit: 'metre' }),
+    farScale: field(scale, { label: 'Far line scale', unitless: 'Multiplier' }),
+  })
+  .superRefine(({ near, far }, context) => {
+    if (far <= near) context.addIssue({ code: 'custom', path: ['far'], message: 'Far must be greater than near.' })
+  })
+
 function level(base: PassSettings) {
   const count = z.int().nonnegative()
   const share = z.number().positive().max(1)
   return z
     .strictObject({
+      paletteTable: field(z.literal([0, 64]).default(base.paletteTable), { label: 'Palette table', unit: 'count' }),
+      translucentSplats: field(count.default(base.translucentSplats), { label: 'Sorted splats', unit: 'count' }),
       shadowCascades: field(count.max(4).default(base.shadowCascades), { label: 'Sun cascades', unit: 'count' }),
       shadowReach: field(z.number().positive().default(base.shadowReach), { label: 'First cascade', unit: 'metre' }),
       localShadows: field(count.default(base.localShadows), { label: 'Local shadows', unit: 'count' }),
@@ -81,6 +97,8 @@ function level(base: PassSettings) {
         label: 'Resolution scale',
         unit: 'share',
       }),
+      lineScale: field(scale.default(base.lineScale), { label: 'Line scale', unitless: 'Multiplier' }),
+      lineDistance: lineDistance.optional(),
       minimumScale: field(share.default(base.minimumScale), { label: 'Minimum scale', unit: 'share' }),
     })
     .default(base)

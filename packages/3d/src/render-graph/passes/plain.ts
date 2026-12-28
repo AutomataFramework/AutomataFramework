@@ -1,10 +1,11 @@
 import { automataLook } from '../../shaders/plain/automata.ts'
-import { automata56 } from '../../shaders/plain/palette.ts'
+import automataPalette from '@automataframework/core/presets/palettes/automata56.json' with { type: 'json' }
 import type { RenderOwner } from '@automataframework/core/render'
 import type { BuiltScene } from '../../draw/list.ts'
 import { batchStore3D } from '../../geometry/batches.ts'
 import { plainMeshes3D } from '../../surfaces/plain.ts'
 import { plainLook } from '../../shaders/plain/look.ts'
+import { clearSplats } from './scene.ts'
 import { screenNode } from './screen.ts'
 import type { RenderNode } from '../types.ts'
 export function plainNodes(owner: RenderOwner, scene: BuiltScene | null, palette = false): RenderNode[] {
@@ -31,7 +32,7 @@ export function plainNodes(owner: RenderOwner, scene: BuiltScene | null, palette
         0.05,
         0.02,
         0,
-        ...automata56.map((hex) => Number.parseInt(hex.slice(1), 16)),
+        ...automataPalette.colours.map((hex) => Number.parseInt(hex.slice(1), 16)),
       ]),
     }),
   }
@@ -50,7 +51,7 @@ export function plainNodes(owner: RenderOwner, scene: BuiltScene | null, palette
       },
       build(context) {
         const images = context.scene({ name: 'forward', draws: 'solid', outputs: ['owner'], clear })
-
+        context.scene(clearSplats)
         return images
       },
       destroy: meshes.close,

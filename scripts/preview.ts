@@ -25,6 +25,9 @@ export function previewLink(log: string): string | null {
 
 // Table order breaks ties between examples. Package defaults apply only when no example matches.
 const routes = Object.entries({
+  'examples/budget/': '/budget/',
+  'examples/yard/': '/yard/',
+  'examples/dungeon/': '/dungeon/',
   'examples/corridor/': '/corridor/',
   'examples/cellar/': '/cellar/',
   'examples/beacon-bay/': '/beacon-bay/',
@@ -56,6 +59,7 @@ const routes = Object.entries({
   'packages/examples-3d/modern/': '/modern/',
   'packages/examples-3d/sample-3d/': '/sample-3d/',
   'packages/examples-3d/starter-3d/': '/starter-3d/',
+  'packages/examples-3d/shared/': '/looks/',
   'packages/sample-3d/': '/sample-3d/',
   'packages/base-figures/': '/figure/',
   'packages/characters/': '/figure/',
@@ -65,6 +69,7 @@ const routes = Object.entries({
   'packages/3d/src/modern': '/modern/',
   'packages/3d/tests/modern/': '/modern/',
   'packages/3d/tests/fixtures/aim-range/': '/camera/',
+  'packages/3d/tests/fixtures/calibration/': '/modern/',
   'packages/3d/tests/fixtures/camera-yard/': '/camera/',
   'packages/3d/tests/fixtures/cameras/': '/camera/',
   'packages/3d/tests/fixtures/effects/': '/looks/',
@@ -496,7 +501,7 @@ async function build(to: string): Promise<void> {
   addMap(town)
   setRoundSeconds(town)
   const { bundle } = await import('../tests/lib/bundle.ts')
-  for (const route of ['cellar', 'corridor']) {
+  for (const route of ['cellar', 'corridor', 'dungeon', 'yard', 'budget']) {
     const example = join(import.meta.dirname, '../examples', route)
     // oxlint-disable-next-line no-await-in-loop -- keep one bundle in memory at a time
     await bundle(join(example, 'main.ts'), join(to, route))

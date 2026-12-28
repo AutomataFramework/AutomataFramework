@@ -1,9 +1,8 @@
+import { memoryFolder } from '@automataframework/core'
+import { files } from './files.ts'
 import { automataBase } from '@automataframework/base-figures'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
-import { join } from 'node:path'
-import { tmpdir } from 'node:os'
 import { createHash } from 'node:crypto'
 import { readRgba } from '@automataframework/3d/bake'
 import { readGlb } from '@automataframework/3d/scene'
@@ -13,42 +12,37 @@ const hash = (data: Uint8Array) => createHash('sha256').update(data).digest('hex
 test(
   'RST-110 custom colours constrain every authored texel and give identical figure bytes',
   { timeout: 60000 },
-  () => {
-    const folder = mkdtempSync(join(tmpdir(), 'art-'))
-    try {
-      const recipe = defaultAppearance(automataBase[0].id)
-      recipe.colours = { palette: 'ink.json' }
-      const colours = [
-        ...new Set([
-          ...recipe.outfit.flatMap((item) => Object.values(item.fabric)),
-          recipe.hair.base,
-          recipe.hair.highlight,
-          '#ffffff',
-        ]),
-      ]
-      writeFileSync(join(folder, 'ink.json'), JSON.stringify(colours))
-      const file = join(folder, 'figure.json')
-      const rejected = validateAppearance({ ...recipe, skin: '#fffefe' }, file)
-      assert.ok(!rejected.ok)
-      assert.match(rejected.problems[0]!.message, /nearest colour is #ffffff/)
-      const accepted = validateAppearance(recipe, file)
-      assert.ok(accepted.ok)
-      function compile() {
-        const result = authorFigure(recipe.base, recipe, folder)
-        if (!result.ok) throw Error(JSON.stringify(result.problems))
-        return result.value.bytes
-      }
-      const bytes = compile()
-      assert.equal(hash(bytes), hash(compile()))
-      const model = readGlb(recipe.id, bytes)
-      assert.ok(model.ok)
-      const { pixels } = readRgba(model.value.meshes[0]!.material.texture!.bytes)
-      const allowed = new Set(colours.map((hex) => parseInt(hex.slice(1), 16)))
-      for (let i = 0; i < pixels.length; i += 4)
-        if (!allowed.has(pixels[i]! * 65536 + pixels[i + 1]! * 256 + pixels[i + 2]!))
-          throw Error('Off-palette atlas texel ' + i / 4)
-    } finally {
-      rmSync(folder, { recursive: true, force: true })
+  async () => {
+    const recipe = defaultAppearance(automataBase[0].id)
+    recipe.colours = { palette: 'ink.json' }
+    const colours = [
+      ...new Set([
+        ...recipe.outfit.flatMap((item) => Object.values(item.fabric)),
+        recipe.hair.base,
+        recipe.hair.highlight,
+        '#ffffff',
+      ]),
+    ]
+    const file = 'figure.json'
+    const project = memoryFolder({ 'ink.json': new TextEncoder().encode(JSON.stringify(colours)) })
+    const rejected = await validateAppearance({ ...recipe, skin: '#fffefe' }, file, project)
+    assert.ok(!rejected.ok)
+    assert.match(rejected.problems[0]!.message, /nearest colour is #ffffff/)
+    const accepted = await validateAppearance(recipe, file, project)
+    assert.ok(accepted.ok)
+    async function compile() {
+      const result = await authorFigure(recipe.base, recipe, { ...files, project })
+      if (!result.ok) throw Error(JSON.stringify(result.problems))
+      return result.value.bytes
     }
+    const bytes = await compile()
+    assert.equal(hash(bytes), hash(await compile()))
+    const model = readGlb(recipe.id, bytes)
+    assert.ok(model.ok)
+    const { pixels } = readRgba(model.value.meshes[0]!.material.texture!.bytes)
+    const allowed = new Set(colours.map((hex) => parseInt(hex.slice(1), 16)))
+    for (let i = 0; i < pixels.length; i += 4)
+      if (!allowed.has(pixels[i]! * 65536 + pixels[i + 1]! * 256 + pixels[i + 2]!))
+        throw Error('Off-palette atlas texel ' + i / 4)
   },
 )

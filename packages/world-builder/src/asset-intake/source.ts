@@ -160,6 +160,19 @@ export function checkModels(cwd: string, listed = new Set<string>()): Problem[] 
     if (!existsSync(root)) return []
     for (const id of readdirSync(root)) {
       if (listed.has('models/' + id) && lstatSync(join(root, id)).isFile()) continue
+      if (id === 'clips') {
+        const folder = local(cwd, 'public/models/clips')
+        const entries = readdirSync(folder, { withFileTypes: true })
+        if (
+          entries.every((entry) => {
+            const path = 'models/clips/' + entry.name
+            if (!entry.isFile() || !entry.name.endsWith('.glb') || !listed.has(path)) return false
+            const clip = readGlb(path, readFileSync(join(folder, entry.name)))
+            return clip.ok && !clip.value.source.meshes.length && clip.value.source.animations.length > 0
+          })
+        )
+          continue
+      }
       file = 'models/' + id + '/manifest.json'
       if (!identifier.safeParse(id).success) throw Error('Remove the unlisted model file.')
       const path = local(cwd, 'public/' + file)

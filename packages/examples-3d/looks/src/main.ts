@@ -1,11 +1,12 @@
+import { vintageInspection } from '../../shared/src/inspection.ts'
+import { pointLight, vintageBox } from '../../shared/src/room.ts'
 import { readAsset } from '@automataframework/shell'
-import { modernLook } from '@automataframework/3d/modern'
-import { lantern, contactPool } from '@automataframework/3d/modern'
+import { contactPool, modernLook } from '@automataframework/3d/modern'
 import { lookControls } from '../../pose/src/looks.ts'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
-import { vintageBox, vintageLook, vintageInspection, type VintageSettings } from '@automataframework/3d/vintage'
+import { vintageLook, type VintageSettings } from '@automataframework/3d/vintage'
 import { startGame } from '@automataframework/shell'
 import { stagePlace3D, galleryTools, shortLandscape } from '../../camera/src/stage.ts'
 
@@ -59,7 +60,14 @@ async function start() {
               : skies[sky]!,
       })
     controls.vintage!.update(lighting(sky))
-    if (controls.active() === 'vintage') stage.setLook3D({ edges })
+    if (controls.active() === 'vintage') {
+      stage.setLook3D({ edges })
+      if (query.get('lines') === 'distance') {
+        const passes = structuredClone(stage.look3D().passes)
+        for (const level of Object.values(passes)) level.lineDistance = { near: 3.45, far: 3.9, farScale: 0.5 }
+        stage.setLook3D({ passes })
+      }
+    }
   }
   function lighting(index: number): Partial<VintageSettings> {
     const atmosphere = skies[index]!
@@ -70,7 +78,7 @@ async function start() {
       contactPools,
       sun: { sunKey: atmosphere, direction3D: at(-1, 0.79, 0.61), colour: [1, 0.9, 0.71], strength, shadowRadius: 7 },
       pointLights: lamps.map(({ position3D, radius, colour }) =>
-        lantern(position3D, 'none', lamp * 1000, radius, colour),
+        pointLight(position3D, 'none', lamp * 1000, radius, colour),
       ),
     }
   }
@@ -134,7 +142,7 @@ async function start() {
       },
     })
   const points = lamps.map(({ position3D }) =>
-    lantern(position3D, 'exterior', position3D.z > 4 ? 4300 : 1300, 3.6, [1, 0.48, 0.16]),
+    pointLight(position3D, 'exterior', position3D.z > 4 ? 4300 : 1300, 3.6, [1, 0.48, 0.16]),
   )
   const controls = lookControls()
   let stage: studio.Stage3D
@@ -165,9 +173,9 @@ async function start() {
         scene: 'stage',
         looks: [look, modernLook({ scene: builtScene, lightField, points, contactPools, palette }), studio.plainLook()],
       }),
-      galleryTools(tools, async (view, options) => {
+      galleryTools(tools, (view, options) => {
         const canvas = document.createElement('canvas')
-        const inspect = await vintageInspection({ ...options, canvas }, builtScene, views, courtyard, 60001)
+        const inspect = vintageInspection({ ...options, canvas }, builtScene, views, courtyard, 60001)
         Object.assign(tools, { inspect })
         stage = view
         controls.connect(stage)

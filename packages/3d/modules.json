@@ -47,6 +47,7 @@
   "shaders/modern/screen",
   "shaders/modern/occlusion",
   "shaders/material",
+  "figure-draw/splats",
   "surfaces",
   "sprites",
   "motion",

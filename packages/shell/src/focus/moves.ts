@@ -19,7 +19,7 @@ export function focusMoves(root: () => HTMLElement | undefined, navigated: (move
     const dialog = root()?.querySelector('.game-screen [role=dialog]')
     const controls = [
       ...(root()?.querySelectorAll<HTMLElement>(
-        '.view button:not([disabled]), .view input, .view [role=button][tabindex], .touch.editing button, .popups button',
+        '.view button:not([disabled]), .view input, .view .attribution[tabindex], .view [role=button][tabindex], .touch.editing button, .popups button',
       ) ?? []),
     ].filter(available)
     // A read-only Journal detail uses Back and Close outside the card.

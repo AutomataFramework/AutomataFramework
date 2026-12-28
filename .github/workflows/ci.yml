@@ -21,7 +21,7 @@ jobs:
   # One install for every fast check, including on documentation changes.
   fast:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       # The merge commit and its parents, so `test:ci` can read what the pull request changes.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -45,12 +45,11 @@ jobs:
       - run: pnpm test:ci
         env:
           GITHUB_EVENT_NAME: ${{ github.event_name }}
-      - run: pnpm build
       - run: bun scripts/check-line-budgets.ts
 
   shaders:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-pnpm

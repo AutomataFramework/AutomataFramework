@@ -1,3 +1,6 @@
+import { authorPair } from './author-pair.ts'
+import { files } from './files.ts'
+import { expected, projectBytes, suppliedBytes } from './figure-input.ts'
 import { fixtureRenderer } from '../../3d/tests/lib/renderer.ts'
 import { drawing3D } from '../../3d/src/draw/draw.ts'
 import { drawFigure, isFigureBatch } from '../../3d/src/index.ts'
@@ -5,7 +8,7 @@ import { compose } from '../../3d/src/scene.ts'
 import { loadFigureDraws3D } from '../../3d/src/figure-draw/figures.ts'
 import { manifest as baseManifest } from '../../3d/tests/lib/blockout/game.ts'
 import { referenceBackend3D } from '../../3d/tests/lib/reference-backend.ts'
-import { test } from 'bun:test'
+import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createSimulationHost } from '@automataframework/core'
@@ -15,9 +18,15 @@ import { authorFigure, appearance } from '../src/author.ts'
 const recipePath = new URL('../../examples-3d/figure/public/content/keeper.json', import.meta.url)
 const recipe = appearance(JSON.parse(readFileSync(recipePath, 'utf8')))
 /** Both tests read this one model, because authoring it takes seconds. */
-const authored = authorFigure(recipe.base, recipe)
+const authored = await authorFigure(recipe.base, recipe, files)
 
-test('RST-88 a format 2 splat-only actor opens without fetching the source mesh', async () => {
+test('both supplied figures match the published bytes in memory', { timeout: 60000 }, async () => {
+  const result = await authorPair(projectBytes, suppliedBytes)
+  assert.deepEqual(result.hashes, expected)
+  assert.deepEqual(result.lines, ['Authored watchman.', 'Authored keeper.'])
+})
+
+test('RST-88 a format 2 splat-only actor opens without fetching the source mesh', { timeout: 60000 }, async () => {
   assert.ok(authored.ok)
   const result = bakeModel('keeper.glb', authored.value.bytes, {
     count: 1000,
@@ -53,9 +62,9 @@ test('RST-88 a format 2 splat-only actor opens without fetching the source mesh'
   } finally {
     own.destroy()
   }
-}, 60000)
+})
 
-test('RST-108 draw a default outfit, hide a layer and swap a belt', async () => {
+test('RST-108 draw a default outfit, hide a layer and swap a belt', { timeout: 60000 }, async () => {
   assert.ok(authored.ok)
   const bytes = Buffer.from(authored.value.bytes)
   const end = 20 + bytes.readUInt32LE(12)
@@ -100,4 +109,4 @@ test('RST-108 draw a default outfit, hide a layer and swap a belt', async () => 
   } finally {
     own.destroy()
   }
-}, 60000)
+})

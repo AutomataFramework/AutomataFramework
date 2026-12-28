@@ -1,3 +1,4 @@
+import { coarseBakeProfile } from '../../packages/world-builder/src/environment/build.ts'
 import { afterEach, expect, test } from 'bun:test'
 import { execFileSync } from 'node:child_process'
 import {
@@ -12,7 +13,7 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { buildEnvironment, isBuiltFresh, coarseBakeProfile } from '../../packages/world-builder/src/index.ts'
+import { buildEnvironment, isBuiltFresh } from '../../packages/world-builder/src/index.ts'
 import { needsPair, selectedFiles } from '../../scripts/playwright-setup-3d.ts'
 import { buildExamples } from '../../scripts/environment-examples.ts'
 

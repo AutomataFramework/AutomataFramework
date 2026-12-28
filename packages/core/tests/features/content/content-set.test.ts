@@ -20,7 +20,7 @@ const level = kind({
 const sky = kind({ name: 'sky', format: 1, path: 'skies/{id}.json', schema: z.object({ colour: z.string() }) })
 const room = (id: string, doors?: unknown) => JSON.stringify({ format: 1, id, kind: 'level', rooms: [{ doors }] })
 
-async function load() {
+async function load(attributions?: readonly string[]) {
   const own = createSimulationHost()
   const entries = ['hall', 'hill', 'garden'].map((id) => ({
     id,
@@ -30,6 +30,7 @@ async function load() {
   const manifest = {
     format: 1,
     id: 'game',
+    attributions,
     name: 'Game',
     size: [320, 180],
     languages: ['en'],
@@ -42,8 +43,16 @@ async function load() {
   files.set('skies/hull.json', JSON.stringify({ format: 1, id: 'hull', kind: 'sky', colour: 'grey' }))
   const loaded = await loadGame(async (path) => files.get(path)!, own, { kinds: { level, sky } })
   if (!loaded.ok) throw Error(JSON.stringify(loaded.problems))
-  return { own, files: loaded.value.files }
+  return { own, files: loaded.value.files, manifest: loaded.value.manifest }
 }
+
+test('exported credits reach the manifest without changing the simulation content hash', async () => {
+  const plain = await load()
+  const credited = await load(['Test walk, 2026'])
+  expect(plain.manifest.attributions).toBeUndefined()
+  expect(credited.manifest.attributions).toEqual(['Test walk, 2026'])
+  expect(contentSet(credited.own).hash).toBe(contentSet(plain.own).hash)
+})
 
 test('typed and legacy reads share one deeply frozen value with schema defaults', async () => {
   const { own, files } = await load()

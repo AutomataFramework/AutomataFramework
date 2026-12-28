@@ -475,7 +475,7 @@ export type FieldUnit = (typeof fieldUnits)[number];
 ### `FilterAccess`
 
 ```typescript
-export type FilterAccess = { readonly lessMotion: boolean; readonly lessFlashing: boolean; readonly flags?: Readonly<Record<string, boolean>>; };
+export type FilterAccess = { readonly lessMotion: boolean; readonly lessFlashing: boolean; readonly paletteTable?: 0 | 64; readonly flags?: Readonly<Record<string, boolean>>; };
 ```
 
 ### `FilterEntry`
@@ -488,6 +488,18 @@ export type FilterEntry = { readonly id: string; readonly name: string; readonly
 
 ```typescript
 export type FiredRule = { tick: number; ruleId: string; trigger: string; };
+```
+
+### `FolderEntry`
+
+```typescript
+export type FolderEntry = { readonly path: string; readonly bytes: number; readonly changed: number; };
+```
+
+### `FolderFiles`
+
+```typescript
+export type FolderFiles = { list(folder: string): Promise<readonly FolderEntry[]>; read(path: string): Promise<Uint8Array>; writeWhole(path: string, bytes: Uint8Array): Promise<void>; remove(path: string): Promise<void>; watch(listener: (paths: readonly string[]) => void): () => void; };
 ```
 
 ### `FoundSubject`
@@ -1387,7 +1399,7 @@ export type ScheduleName = 'onStart' | 'onTick' | 'onPrepare' | 'onDraw';
 ### `ScreenFilter`
 
 ```typescript
-export type ScreenFilter = { readonly name: string; readonly space: 'scene' | 'display'; readonly settings: ContentKind; readonly shader: ScreenShader; open?(manifest: import('../kinds/manifest.ts').Manifest, read: (path: string) => Promise<Blob>): Promise<ScreenFilter>; safe?(settings: Json, access: FilterAccess): Json; uniforms(settings: Json, frame: FrameView): Float32Array; };
+export type ScreenFilter = { readonly name: string; readonly space: 'scene' | 'display'; readonly settings: ContentKind; readonly shader: ScreenShader; open?(manifest: import('../kinds/manifest.ts').Manifest, read: (path: string) => Promise<Blob>): Promise<ScreenFilter>; features?(settings: Json, access: FilterAccess): readonly string[]; safe?(settings: Json, access: FilterAccess): Json; uniforms(settings: Json, frame: FrameView): Float32Array; };
 ```
 
 ### `ScreenProblem`
@@ -2104,6 +2116,12 @@ export declare function checkFile(text: string, entry: Entry, kinds: Kinds | Reg
 export declare function checkFilter(event: string, filter: TriggerFilter | undefined, check: z.RefinementCtx, path?: (string | number)[]): void;
 ```
 
+### `checkPath`
+
+```typescript
+export declare function checkPath(path: string): string;
+```
+
 ### `checkProject`
 
 ```typescript
@@ -2263,7 +2281,7 @@ controlsSchema: z.ZodObject<{ format: z.ZodType<2, number, z.core.$ZodTypeIntern
 ### `coreKinds`
 
 ```typescript
-coreKinds: { manifest: import("./kinds/kind.ts").ContentKind<{ format: 2; id: string; uid?: import("./fields/uid.ts").ResourceUID | undefined; name: string; size: [number, number]; languages: string[]; start: "menu" | "play"; look3D?: string | undefined; grows?: "both" | "none" | "taller" | "wider" | undefined; orientations?: "both" | "landscape" | "portrait" | undefined; fullscreen?: "optional" | "required" | undefined; overrides?: Record<string, { name?: string | undefined; size?: [number, number] | undefined; look3D?: string | undefined; grows?: "both" | "none" | "taller" | "wider" | undefined; orientations?: "both" | "landscape" | "portrait" | undefined; fullscreen?: "optional" | "required" | undefined; languages?: string[] | undefined; start?: "menu" | "play" | undefined; }> | undefined; direction?: Record<string, "ltr" | "rtl"> | undefined; extensions: string[]; extensionTargets?: Record<string, Record<string, "refuse" | "strip">> | undefined; kinds?: Record<string, string> | undefined; content: { id: string; uid?: import("./fields/uid.ts").ResourceUID | undefined; kind: string; path: string; episode?: string | undefined; }[]; assets: { id: string; uid?: import("./fields/uid.ts").ResourceUID | undefined; kind: "font" | "image" | "model3D" | "sound"; surface?: "mesh" | "splat" | undefined; sha256?: string | undefined; bytes?: number | undefined; role?: "figure" | "piece" | undefined; path: string; }[]; }>; palette: import("./kinds/kind.ts").ContentKind<{ format: 1; id: string; uid?: import("./fields/uid.ts").ResourceUID | undefined; kind: "palette"; colours: string[]; }>; emitter: import("./kinds/kind.ts").ContentKind<import("./emitters/schema.ts").Emitter>; feel: import("./kinds/kind.ts").ContentKind<import("./feel/table.ts").FeelTable>; sound: import("./kinds/kind.ts").ContentKind<{ format: 1; id: string; uid?: import("./fields/uid.ts").ResourceUID | undefined; kind: "sound"; file?: string | undefined; voice?: { wave: "noise" | "saw" | "sine" | "square" | "triangle"; hertz: { from: number; to: number; }; seconds: { attack: number; hold: number; release: number; }; seed?: number | undefined; } | undefined; source?: import("./audio-content/sources.ts").SoundSource | undefined; gain?: number | undefined; pitchSpread?: number | undefined; distance?: { near: number; far: number; } | undefined; bus?: string | undefined; loop?: { start: number; end: number; } | undefined; mouth?: { tick: number; shape: "closed" | "narrow" | "open" | "rest" | "round" | "teeth" | "tongue" | "wide"; }[] | undefined; }>; audioBusLayout: import("./kinds/kind.ts").ContentKind<import("./audio-content/layout.ts").AudioBusLayout>; pipelines: import("./kinds/kind.ts").ContentKind<import("./pipelines/types.ts").PipelineManifest>; shader: import("./kinds/kind.ts").ContentKind<{ format: 1; id: string; uid?: import("./fields/uid.ts").ResourceUID | undefined; kind: "shader"; use: "filter" | "material"; source: string; fields: { id: string; label: string; type: "colour" | "image" | "number" | "vector2D" | "vector3D"; unit?: "centimetre" | "count" | "decibel" | "degree" | "degreePerSecond" | "frame" | "hertz" | "hour" | "kelvin" | "kilogram" | "lumen" | "lux" | "megabyte" | "metre" | "metrePerSecond" | "metrePerSecondSquared" | "millimetre" | "millisecond" | "newton" | "perSecond" | "percent" | "pixel" | "pixelPerSecond" | "pixelPerSecondSquared" | "second" | "share" | "tick" | "tile" | undefined; start: string | number | [number, number] | [number, number, number]; min?: number | undefined; max?: number | undefined; per?: "instance" | "material" | undefined; }[]; }>; clip2D: import("./kinds/kind.ts").ContentKind<{ format: 1; id: string; uid?: import("./fields/uid.ts").ResourceUID | undefined; kind: "clip2D"; frames: readonly { id: string; picture: string; ticks: number; }[]; loop: boolean; markers: readonly { id: string; frame: string; name: string; data?: import("zod").JSONType | undefined; }[]; propertyTracks?: readonly { id: string; target: { trait: string; field: string; } | { object: string; field: string; }; keys: readonly { id: string; at: number; value: number; ease?: "inCubic" | "inOutCubic" | "inOutQuad" | "inQuad" | "linear" | "outBack" | "outCubic" | "outQuad" | "step" | undefined; }[]; }[] | undefined; }>; animation2D: import("./kinds/kind.ts").ContentKind<{ readonly format: 1; readonly id: string; readonly uid?: import("./fields/uid.ts").ResourceUID | undefined; readonly kind: "animation2D"; readonly parameters: { readonly [x: string]: "boolean" | "number" | "trigger"; }; readonly layers: readonly { readonly id: string; readonly start: string; readonly states: readonly { readonly id: string; readonly speed?: number | undefined; readonly speedFrom?: string | undefined; readonly loop?: boolean | undefined; readonly clip: string; }[]; readonly transitions: readonly { readonly id: string; readonly from: string; readonly to: string; readonly when: readonly { readonly parameter: string; readonly is: "!=" | "<" | "<=" | "==" | ">" | ">="; readonly value: number | boolean; }[]; readonly afterEnd?: boolean | undefined; }[]; }[]; }>; messages: import("./kinds/kind.ts").ContentKind<Record<string, string | { declarations?: string[] | undefined; selectors?: string[] | undefined; match: Record<string, string>; }[]>>; messageNotes: import("./kinds/kind.ts").ContentKind<{ format: 1; id: string; uid?: import("./fields/uid.ts").ResourceUID | undefined; kind: "messageNotes"; texts: Record<string, { context?: string | undefined; plurals?: string | undefined; }>; }>; controls: import("./kinds/kind.ts").ContentKind<{ [x: string]: unknown; format: 2; id: string; uid?: import("./fields/uid.ts").ResourceUID | undefined; actions: { id: string; label: string; kind: "button" | "stick"; axis?: "horizontal" | "vertical" | undefined; keys: string[]; pad: string[]; mouse?: ("click:left" | "click:middle" | "click:right" | "move" | "pinch:in" | "pinch:out" | "scroll" | "scroll:down" | "scroll:left" | "scroll:right" | "scroll:up")[] | undefined; canTap?: boolean | undefined; touch?: boolean | undefined; }[]; players: { id: string; keys?: Record<string, string[]> | undefined; }[]; layouts?: { id: string; label?: string | undefined; says?: string | undefined; keys?: Record<string, string[]> | undefined; pad?: Record<string, string[]> | undefined; mouse?: Record<string, string[]> | undefined; tap?: string[] | undefined; early?: Record<string, number> | undefined; }[] | undefined; touchLook?: { drag: string; doubleTap: string; } | undefined; aimHelp?: boolean | undefined; touchStick?: "fixed" | "floating" | undefined; }>; episodes: import("zod").ZodObject<{ format: import("zod").ZodType<1, number, import("zod/v4/core").$ZodTypeInternals<1, number>>; id: import("zod").ZodString; uid: import("zod").ZodOptional<import("zod").ZodType<import("./fields/uid.ts").ResourceUID, import("./fields/uid.ts").ResourceUID, import("zod/v4/core").$ZodTypeInternals<import("./fields/uid.ts").ResourceUID, import("./fields/uid.ts").ResourceUID>>>; kind: import("zod").ZodLiteral<"episodes">; episodes: import("zod").ZodArray<import("zod").ZodObject<{ id: import("zod").ZodString; name: import("zod").ZodString; status: import("zod").ZodEnum<{ "coming-soon": "coming-soon"; locked: "locked"; out: "out"; }>; }, import("zod/v4/core").$strip>>; editions: import("zod").ZodArray<import("zod").ZodObject<{ id: import("zod").ZodString; name: import("zod").ZodString; opens: import("zod").ZodArray<import("zod").ZodString>; }, import("zod/v4/core").$strip>>; }, import("zod/v4/core").$loose>; rules: import("./kinds/kind.ts").ContentKind<{ format: 2; id: string; uid?: import("./fields/uid.ts").ResourceUID | undefined; kind: "rules"; rules: { id: string; trigger: string; filter?: { who?: string | undefined; target?: string | undefined; effector?: string | undefined; } | undefined; when: ({ id: string; type: "quality"; name: string; is: "!=" | "<" | "<=" | "==" | ">" | ">="; value: number | boolean; } | { id: string; type: "named"; name: string; is: string; } | { id: string; type: "flag"; name: string; value: boolean; } | { id: string; type: "item"; name: string; atLeast?: number | undefined; atMost?: number | undefined; } | { id: string; type: "near"; who: string; target: string; within: number; } | { id: string; type: "inside"; who: string; effector: string; } | { id: string; type: "custom"; name: string; params?: Record<string, unknown> | undefined; } | { id: string; type: 'any' | 'all'; of: readonly import("./rule-content/schema.ts").Condition[]; })[]; then: ({ id: string; type: "notice"; words: string; icon?: string | undefined; count?: number | undefined; fills?: Record<string, string> | undefined; order?: number | undefined; } | { id: string; type: "rumble"; strength: number; milliseconds?: number | undefined; order?: number | undefined; } | { id: string; type: "setQuality"; name: string; value: number | boolean; order?: number | undefined; } | { id: string; type: "addQuality"; name: string; by: number; order?: number | undefined; } | { id: string; type: "setFlag"; name: string; value: boolean; order?: number | undefined; } | { name: string; count?: number | undefined; id: string; type: "addItem"; order?: number | undefined; } | { name: string; count?: number | undefined; id: string; type: "removeItem"; order?: number | undefined; } | { id: string; type: "custom"; name: string; params?: Record<string, unknown> | undefined; order?: number | undefined; })[]; else?: ({ id: string; type: "notice"; words: string; icon?: string | undefined; count?: number | undefined; fills?: Record<string, string> | undefined; order?: number | undefined; } | { id: string; type: "rumble"; strength: number; milliseconds?: number | undefined; order?: number | undefined; } | { id: string; type: "setQuality"; name: string; value: number | boolean; order?: number | undefined; } | { id: string; type: "addQuality"; name: string; by: number; order?: number | undefined; } | { id: string; type: "setFlag"; name: string; value: boolean; order?: number | undefined; } | { name: string; count?: number | undefined; id: string; type: "addItem"; order?: number | undefined; } | { name: string; count?: number | undefined; id: string; type: "removeItem"; order?: number | undefined; } | { id: string; type: "custom"; name: string; params?: Record<string, unknown> | undefined; order?: number | undefined; })[] | undefined; priority?: number | undefined; repeat?: "always" | "cooldown" | "once" | undefined; cooldownTicks?: number | undefined; }[]; }>; worldState: import("./kinds/kind.ts").ContentKind<{ format: 1; id: string; uid?: import("./fields/uid.ts").ResourceUID | undefined; kind: "worldState"; qualities: ({ id: string; label: string; type: "flag"; start: boolean; } | { id: string; label: string; type: "number"; start: number; least?: number | undefined; most?: number | undefined; names?: { id: string; label: string; from: number; }[] | undefined; })[]; }>; }
+coreKinds: { manifest: import("./kinds/kind.ts").ContentKind<{ format: 2; id: string; uid?: import("./fields/uid.ts").ResourceUID | undefined; name: string; size: [number, number]; languages: string[]; start: "menu" | "play"; look3D?: string | undefined; grows?: "both" | "none" | "taller" | "wider" | undefined; orientations?: "both" | "landscape" | "portrait" | undefined; fullscreen?: "optional" | "required" | undefined; overrides?: Record<string, { name?: string | undefined; size?: [number, number] | undefined; look3D?: string | undefined; grows?: "both" | "none" | "taller" | "wider" | undefined; orientations?: "both" | "landscape" | "portrait" | undefined; fullscreen?: "optional" | "required" | undefined; languages?: string[] | undefined; start?: "menu" | "play" | undefined; }> | undefined; attributions?: readonly string[] | undefined; direction?: Record<string, "ltr" | "rtl"> | undefined; extensions: string[]; extensionTargets?: Record<string, Record<string, "refuse" | "strip">> | undefined; kinds?: Record<string, string> | undefined; content: { id: string; uid?: import("./fields/uid.ts").ResourceUID | undefined; kind: string; path: string; episode?: string | undefined; }[]; assets: { id: string; uid?: import("./fields/uid.ts").ResourceUID | undefined; kind: "font" | "image" | "model3D" | "sound"; surface?: "mesh" | "splat" | undefined; sha256?: string | undefined; bytes?: number | undefined; role?: "figure" | "piece" | undefined; path: string; }[]; }>; palette: import("./kinds/kind.ts").ContentKind<{ format: 1; id: string; uid?: import("./fields/uid.ts").ResourceUID | undefined; kind: "palette"; colours: string[]; }>; emitter: import("./kinds/kind.ts").ContentKind<import("./emitters/schema.ts").Emitter>; feel: import("./kinds/kind.ts").ContentKind<import("./feel/table.ts").FeelTable>; sound: import("./kinds/kind.ts").ContentKind<{ format: 1; id: string; uid?: import("./fields/uid.ts").ResourceUID | undefined; kind: "sound"; file?: string | undefined; voice?: { wave: "noise" | "saw" | "sine" | "square" | "triangle"; hertz: { from: number; to: number; }; seconds: { attack: number; hold: number; release: number; }; seed?: number | undefined; } | undefined; source?: import("./audio-content/sources.ts").SoundSource | undefined; gain?: number | undefined; pitchSpread?: number | undefined; distance?: { near: number; far: number; } | undefined; bus?: string | undefined; loop?: { start: number; end: number; } | undefined; mouth?: { tick: number; shape: "closed" | "narrow" | "open" | "rest" | "round" | "teeth" | "tongue" | "wide"; }[] | undefined; }>; audioBusLayout: import("./kinds/kind.ts").ContentKind<import("./audio-content/layout.ts").AudioBusLayout>; pipelines: import("./kinds/kind.ts").ContentKind<import("./pipelines/types.ts").PipelineManifest>; shader: import("./kinds/kind.ts").ContentKind<{ format: 1; id: string; uid?: import("./fields/uid.ts").ResourceUID | undefined; kind: "shader"; use: "filter" | "material"; source: string; fields: { id: string; label: string; type: "colour" | "image" | "number" | "vector2D" | "vector3D"; unit?: "centimetre" | "count" | "decibel" | "degree" | "degreePerSecond" | "frame" | "hertz" | "hour" | "kelvin" | "kilogram" | "lumen" | "lux" | "megabyte" | "metre" | "metrePerSecond" | "metrePerSecondSquared" | "millimetre" | "millisecond" | "newton" | "perSecond" | "percent" | "pixel" | "pixelPerSecond" | "pixelPerSecondSquared" | "second" | "share" | "tick" | "tile" | undefined; start: string | number | [number, number] | [number, number, number]; min?: number | undefined; max?: number | undefined; per?: "instance" | "material" | undefined; }[]; }>; clip2D: import("./kinds/kind.ts").ContentKind<{ format: 1; id: string; uid?: import("./fields/uid.ts").ResourceUID | undefined; kind: "clip2D"; frames: readonly { id: string; picture: string; ticks: number; }[]; loop: boolean; markers: readonly { id: string; frame: string; name: string; data?: import("zod").JSONType | undefined; }[]; propertyTracks?: readonly { id: string; target: { trait: string; field: string; } | { object: string; field: string; }; keys: readonly { id: string; at: number; value: number; ease?: "inCubic" | "inOutCubic" | "inOutQuad" | "inQuad" | "linear" | "outBack" | "outCubic" | "outQuad" | "step" | undefined; }[]; }[] | undefined; }>; animation2D: import("./kinds/kind.ts").ContentKind<{ readonly format: 1; readonly id: string; readonly uid?: import("./fields/uid.ts").ResourceUID | undefined; readonly kind: "animation2D"; readonly parameters: { readonly [x: string]: "boolean" | "number" | "trigger"; }; readonly layers: readonly { readonly id: string; readonly start: string; readonly states: readonly { readonly id: string; readonly speed?: number | undefined; readonly speedFrom?: string | undefined; readonly loop?: boolean | undefined; readonly clip: string; }[]; readonly transitions: readonly { readonly id: string; readonly from: string; readonly to: string; readonly when: readonly { readonly parameter: string; readonly is: "!=" | "<" | "<=" | "==" | ">" | ">="; readonly value: number | boolean; }[]; readonly afterEnd?: boolean | undefined; }[]; }[]; }>; messages: import("./kinds/kind.ts").ContentKind<Record<string, string | { declarations?: string[] | undefined; selectors?: string[] | undefined; match: Record<string, string>; }[]>>; messageNotes: import("./kinds/kind.ts").ContentKind<{ format: 1; id: string; uid?: import("./fields/uid.ts").ResourceUID | undefined; kind: "messageNotes"; texts: Record<string, { context?: string | undefined; plurals?: string | undefined; }>; }>; controls: import("./kinds/kind.ts").ContentKind<{ [x: string]: unknown; format: 2; id: string; uid?: import("./fields/uid.ts").ResourceUID | undefined; actions: { id: string; label: string; kind: "button" | "stick"; axis?: "horizontal" | "vertical" | undefined; keys: string[]; pad: string[]; mouse?: ("click:left" | "click:middle" | "click:right" | "move" | "pinch:in" | "pinch:out" | "scroll" | "scroll:down" | "scroll:left" | "scroll:right" | "scroll:up")[] | undefined; canTap?: boolean | undefined; touch?: boolean | undefined; }[]; players: { id: string; keys?: Record<string, string[]> | undefined; }[]; layouts?: { id: string; label?: string | undefined; says?: string | undefined; keys?: Record<string, string[]> | undefined; pad?: Record<string, string[]> | undefined; mouse?: Record<string, string[]> | undefined; tap?: string[] | undefined; early?: Record<string, number> | undefined; }[] | undefined; touchLook?: { drag: string; doubleTap: string; } | undefined; aimHelp?: boolean | undefined; touchStick?: "fixed" | "floating" | undefined; }>; episodes: import("zod").ZodObject<{ format: import("zod").ZodType<1, number, import("zod/v4/core").$ZodTypeInternals<1, number>>; id: import("zod").ZodString; uid: import("zod").ZodOptional<import("zod").ZodType<import("./fields/uid.ts").ResourceUID, import("./fields/uid.ts").ResourceUID, import("zod/v4/core").$ZodTypeInternals<import("./fields/uid.ts").ResourceUID, import("./fields/uid.ts").ResourceUID>>>; kind: import("zod").ZodLiteral<"episodes">; episodes: import("zod").ZodArray<import("zod").ZodObject<{ id: import("zod").ZodString; name: import("zod").ZodString; status: import("zod").ZodEnum<{ "coming-soon": "coming-soon"; locked: "locked"; out: "out"; }>; }, import("zod/v4/core").$strip>>; editions: import("zod").ZodArray<import("zod").ZodObject<{ id: import("zod").ZodString; name: import("zod").ZodString; opens: import("zod").ZodArray<import("zod").ZodString>; }, import("zod/v4/core").$strip>>; }, import("zod/v4/core").$loose>; rules: import("./kinds/kind.ts").ContentKind<{ format: 2; id: string; uid?: import("./fields/uid.ts").ResourceUID | undefined; kind: "rules"; rules: { id: string; trigger: string; filter?: { who?: string | undefined; target?: string | undefined; effector?: string | undefined; } | undefined; when: ({ id: string; type: "quality"; name: string; is: "!=" | "<" | "<=" | "==" | ">" | ">="; value: number | boolean; } | { id: string; type: "named"; name: string; is: string; } | { id: string; type: "flag"; name: string; value: boolean; } | { id: string; type: "item"; name: string; atLeast?: number | undefined; atMost?: number | undefined; } | { id: string; type: "near"; who: string; target: string; within: number; } | { id: string; type: "inside"; who: string; effector: string; } | { id: string; type: "custom"; name: string; params?: Record<string, unknown> | undefined; } | { id: string; type: 'any' | 'all'; of: readonly import("./rule-content/schema.ts").Condition[]; })[]; then: ({ id: string; type: "notice"; words: string; icon?: string | undefined; count?: number | undefined; fills?: Record<string, string> | undefined; order?: number | undefined; } | { id: string; type: "rumble"; strength: number; milliseconds?: number | undefined; order?: number | undefined; } | { id: string; type: "setQuality"; name: string; value: number | boolean; order?: number | undefined; } | { id: string; type: "addQuality"; name: string; by: number; order?: number | undefined; } | { id: string; type: "setFlag"; name: string; value: boolean; order?: number | undefined; } | { name: string; count?: number | undefined; id: string; type: "addItem"; order?: number | undefined; } | { name: string; count?: number | undefined; id: string; type: "removeItem"; order?: number | undefined; } | { id: string; type: "custom"; name: string; params?: Record<string, unknown> | undefined; order?: number | undefined; })[]; else?: ({ id: string; type: "notice"; words: string; icon?: string | undefined; count?: number | undefined; fills?: Record<string, string> | undefined; order?: number | undefined; } | { id: string; type: "rumble"; strength: number; milliseconds?: number | undefined; order?: number | undefined; } | { id: string; type: "setQuality"; name: string; value: number | boolean; order?: number | undefined; } | { id: string; type: "addQuality"; name: string; by: number; order?: number | undefined; } | { id: string; type: "setFlag"; name: string; value: boolean; order?: number | undefined; } | { name: string; count?: number | undefined; id: string; type: "addItem"; order?: number | undefined; } | { name: string; count?: number | undefined; id: string; type: "removeItem"; order?: number | undefined; } | { id: string; type: "custom"; name: string; params?: Record<string, unknown> | undefined; order?: number | undefined; })[] | undefined; priority?: number | undefined; repeat?: "always" | "cooldown" | "once" | undefined; cooldownTicks?: number | undefined; }[]; }>; worldState: import("./kinds/kind.ts").ContentKind<{ format: 1; id: string; uid?: import("./fields/uid.ts").ResourceUID | undefined; kind: "worldState"; qualities: ({ id: string; label: string; type: "flag"; start: boolean; } | { id: string; label: string; type: "number"; start: number; least?: number | undefined; most?: number | undefined; names?: { id: string; label: string; from: number; }[] | undefined; })[]; }>; }
 ```
 
 ### `cosine`
@@ -3058,6 +3076,12 @@ export declare function matchesFilter<Subject>(event: RuleEvent<Subject> & { sim
 mementoCount: number
 ```
 
+### `memoryFolder`
+
+```typescript
+export declare function memoryFolder(files?: Readonly<Record<string, Uint8Array>>): FolderFiles & { readonly writes: number; stopAfter(count: number): void; };
+```
+
 ### `memoryHost`
 
 ```typescript
@@ -3596,6 +3620,12 @@ export declare function replayPlay<GameState>(game: Game<GameState>, play: Play,
 
 ```typescript
 export declare function requestLoad(simulation: Simulation, id: string): void;
+```
+
+### `reservedFilterNames`
+
+```typescript
+reservedFilterNames: readonly ['pixel']
 ```
 
 ### `resolvePalette`
@@ -4348,6 +4378,10 @@ worldStateSchema: z.ZodObject<{ format: z.ZodType<1, number, z.core.$ZodTypeInte
 export declare function writeContent(kind: Pick<ContentKind, 'schema'>, value: unknown): string;
 ```
 
+## `@automataframework/core/presets/palettes/*.json`
+
+Exports `./presets/palettes/*.json`.
+
 ## `@automataframework/core/browser`
 
 ### `AudioState`
@@ -4433,7 +4467,7 @@ export type DrawState = { readonly stencil?: Omit<StencilTest, 'reference'>; rea
 ### `FilterAccess`
 
 ```typescript
-export type FilterAccess = { readonly lessMotion: boolean; readonly lessFlashing: boolean; readonly flags?: Readonly<Record<string, boolean>>; };
+export type FilterAccess = { readonly lessMotion: boolean; readonly lessFlashing: boolean; readonly paletteTable?: 0 | 64; readonly flags?: Readonly<Record<string, boolean>>; };
 ```
 
 ### `FilterEntry`
@@ -4559,7 +4593,7 @@ export type RenderTextureDescription = { readonly width: number; readonly height
 ### `ScreenFilter`
 
 ```typescript
-export type ScreenFilter = { readonly name: string; readonly space: 'scene' | 'display'; readonly settings: ContentKind; readonly shader: ScreenShader; open?(manifest: import('../kinds/manifest.ts').Manifest, read: (path: string) => Promise<Blob>): Promise<ScreenFilter>; safe?(settings: Json, access: FilterAccess): Json; uniforms(settings: Json, frame: FrameView): Float32Array; };
+export type ScreenFilter = { readonly name: string; readonly space: 'scene' | 'display'; readonly settings: ContentKind; readonly shader: ScreenShader; open?(manifest: import('../kinds/manifest.ts').Manifest, read: (path: string) => Promise<Blob>): Promise<ScreenFilter>; features?(settings: Json, access: FilterAccess): readonly string[]; safe?(settings: Json, access: FilterAccess): Json; uniforms(settings: Json, frame: FrameView): Float32Array; };
 ```
 
 ### `ScreenShader`
@@ -4658,6 +4692,12 @@ export type TextureFormat = 'rgba8unorm' | 'rgba16float' | 'rg16float' | 'rgba32
 export declare function applyStencil(material: Material, state: NonNullable<DrawState['stencil']>, reference?: number): void;
 ```
 
+### `bayerThreshold`
+
+```typescript
+bayerThreshold: import("three/tsl").FnNode<[import("three/webgpu").Vector2 | Node<"vec2">], Node<"float">>
+```
+
 ### `crtFilter`
 
 ```typescript
@@ -4685,7 +4725,7 @@ export declare function filterRunner(owner: RenderOwner, filters: readonly Scree
 ### `filterStep`
 
 ```typescript
-export declare function filterStep({ filter, settings }: Step, globals?: RenderOwner['globalUniforms']['node']): { colour: ShaderNode; history: boolean; update(image: GpuTexture, previous: GpuTexture | undefined, frame: FrameView, access: FilterAccess): void; };
+export declare function filterStep({ filter, settings }: Step, globals?: RenderOwner['globalUniforms']['node'], access?: FilterAccess): { features: readonly string[]; bindTable: ((value: import("../programs/program.ts").InputValue) => void) | undefined; colour: ShaderNode; history: boolean; update(image: GpuTexture, previous: GpuTexture | undefined, frame: FrameView, current: FilterAccess): void; };
 ```
 
 ### `filterSteps`
@@ -4727,7 +4767,13 @@ packOwner: (id: Node<'float'>) => Node<"vec4">
 ### `paletteSnapFilter`
 
 ```typescript
-paletteSnapFilter: ScreenFilter
+paletteSnapFilter: ScreenFilter & { live: typeof live; }
+```
+
+### `paletteTable`
+
+```typescript
+export declare function paletteTable(owner: RenderOwner, step: ReturnType<typeof filterSteps>[number]): import("../contract/types.ts").GpuTexture;
 ```
 
 ### `pipelineEntry`
@@ -4796,6 +4842,12 @@ export declare function radialBlocker(map: TextureNode, offset: Node<'vec2'>, ra
 export declare function radialVisibility(map: TextureNode, offset: Node<'vec2'>, radius: Node<'float'>, row: Node<'float'>, width: Node<'float'>): Node<'float'>;
 ```
 
+### `reservedFilterNames`
+
+```typescript
+reservedFilterNames: readonly ['pixel']
+```
+
 ### `screenPass`
 
 ```typescript
@@ -4823,7 +4875,7 @@ export declare function shaderInput(input: ShaderInput, parameters?: Required<Sh
 ### `sharpen`
 
 ```typescript
-sharpen: (picture: TextureNode, strength: Node<'float'>, uv: Node<'vec2'>) => Node<"vec3">
+sharpen: (picture: TextureNode, strength: Node<'float'>, uv: Node<'vec2'>, clampUV?: (point: Node<'vec2'>) => Node<"vec2">) => Node<"vec3">
 ```
 
 ### `stopRenderOwner`

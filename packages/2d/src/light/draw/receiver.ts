@@ -38,8 +38,7 @@ export function receiver(stage: Stage) {
     return mask
   }
   return {
-    draw(view: PictureView, planes: number[]) {
-      const { width, height } = stage.grid
+    draw(view: PictureView, planes: number[], { width, height }: Stage['grid']) {
       if (target?.width !== width || target.height !== height) {
         target?.destroy()
         target = owner.renderTexture('receivers', { width, height, colour: 'rgba8unorm' })

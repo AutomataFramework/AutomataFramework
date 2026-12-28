@@ -9,6 +9,8 @@ export function drawTriangles(
   points = new Float64Array(surface.positions.length),
   exit?: Float64Array,
   oppositeExit?: Float64Array,
+  faces?: Uint32Array,
+  oppositeFaces?: Uint32Array,
 ) {
   const { positions, indices } = surface
   const { width, height, scale, offsetX, offsetY } = frame
@@ -34,7 +36,16 @@ export function drawTriangles(
     const opposite = directions.find(
       (d) => d.front.x === -frame.front.x && d.front.y === -frame.front.y && d.front.z === -frame.front.z,
     )!
-    drawTriangles(surface, view([], opposite, frame, frame), back!, undefined, undefined, oppositeExit)
+    drawTriangles(
+      surface,
+      view([], opposite, frame, frame),
+      back!,
+      undefined,
+      undefined,
+      oppositeExit,
+      undefined,
+      oppositeFaces,
+    )
     back = oppositeExit = undefined
   }
   for (let i = 0; i < indices.length; i += 3) {
@@ -76,7 +87,11 @@ export function drawTriangles(
       for (let column = start; column <= end; column++, pixel += step, u += unit * cy, v -= unit * by) {
         if (u * sign < 0 || v * sign < 0 || (u + v - area) * sign > 0) continue
         const depth = sign * (z + (zb * u + zc * v) / area)
-        if (target) target[pixel] = Math.max(depth, target[pixel]!)
+        if (target && depth > target[pixel]!) {
+          target[pixel] = depth
+          const ids = sign > 0 ? faces : oppositeFaces
+          if (ids) ids[pixel] = (surface.first ?? 0) + i / 3
+        }
         const exits = sign > 0 ? oppositeExit : exit
         if (exits) {
           const other = (flipY ? height - 1 - row : row) * width + (flipY ? column : width - 1 - column)

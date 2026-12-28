@@ -65,12 +65,18 @@ function segments(body: BodyMesh, poses: Poses, map?: BoneMap) {
   const explicit = new Map<string, string>()
   for (const part of Object.keys(humanJoints) as HumanBone[]) {
     const name = humanJoints[part]
-    aliases.set(resolve(name), name)
-    aliases.set(part, name)
     const named = map?.[part]
-    if (named) explicit.set(named, name)
+    if (named !== undefined) explicit.set(named, name)
+    else {
+      aliases.set(resolve(name), name)
+      aliases.set(part, name)
+    }
   }
-  const names = joints.map(({ name }) => explicit.get(name) ?? aliases.get(name) ?? aliases.get(resolve(name)) ?? name)
+  const replaced = new Set(explicit.values())
+  const names = joints.map(
+    ({ name }) =>
+      explicit.get(name) ?? aliases.get(name) ?? aliases.get(resolve(name)) ?? (replaced.has(name) ? undefined : name),
+  )
   const chains = [
     ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'spine_04', 'spine_05', 'neck_01', 'neck_02', 'head'],
     ...['_l', '_r'].flatMap((side) =>

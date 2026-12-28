@@ -62,7 +62,7 @@ test('a cube, sphere and single splat match the CPU reference table', () => {
   expect(new Set(directions.map((direction) => direction.name)).size).toBe(14)
 })
 
-function dressed(halfSize = 0, depth = 0.01, mask = 3, exit?: number) {
+function dressed(halfSize = 0, depth = 0.01, mask = 3, exit?: number, offset = 0) {
   const positions: number[][] = [[], []]
   function panel(part: number, left: number, right: number, bottom: number, top: number, z = part * depth) {
     positions[part]!.push(
@@ -86,7 +86,7 @@ function dressed(halfSize = 0, depth = 0.01, mask = 3, exit?: number) {
       z,
     )
   }
-  panel(0, -1, 1, -1, 1)
+  panel(0, -1, 1, -1 + offset, 1 + offset)
   if (exit !== undefined) panel(0, 1, -1, -1, 1, exit)
   if (halfSize) {
     panel(1, -1, 1, -1, -halfSize)
@@ -192,6 +192,78 @@ function cloud(withCoat: boolean, innerDepth = 0) {
   })
 }
 
+function hinged(mesh: Uint8Array, joint: string, binding: 'shared' | 'stationary' | 'unskinned' = 'shared') {
+  const file = Buffer.from(mesh)
+  const end = 20 + file.readUInt32LE(12)
+  const source = JSON.parse(file.toString('utf8', 20, end))
+  let binary = file.subarray(end + 8)
+  source.nodes = [{ mesh: 0, skin: 0 }, { name: joint }, { name: 'stationary' }]
+  source.skins = [{ joints: [1, 2] }]
+  for (const [part, { attributes }] of source.meshes[0].primitives.entries()) {
+    if (part && binding === 'unskinned') continue
+    const count = source.accessors[attributes.POSITION].count
+    const attach = (values: Uint8Array, componentType: number) => {
+      const bufferView =
+        source.bufferViews.push({ buffer: 0, byteOffset: binary.length, byteLength: values.length }) - 1
+      binary = Buffer.concat([binary, values])
+      return source.accessors.push({ type: 'VEC4', bufferView, componentType, count }) - 1
+    }
+    attributes.JOINTS_0 = attach(new Uint8Array(4 * count).fill(binding === 'stationary' && part ? 1 : 0), 5121)
+    const weights = Float32Array.from({ length: 4 * count }, (_, index) => (index % 4 ? 0 : 1))
+    attributes.WEIGHTS_0 = attach(new Uint8Array(weights.buffer), 5126)
+  }
+  source.buffers[0].byteLength = binary.length
+  return packGlb(source, binary)
+}
+
+test('A-17d same-colour holes and absent outer splats remain visible through a bend', () => {
+  const poses = ['rest', 'spine.z.most']
+  const config = { ...picture, poses }
+  const holes = findLayerLeaks(hinged(dressed(0.25), 'spine_01'), undefined, config)
+  const missing = findLayerLeaks(hinged(dressed(), 'spine_01'), cloud(false), config)
+  for (const pose of poses) {
+    expect(holes).toContainEqual(expect.objectContaining({ pose, source: 'mesh', direction: 'front' }))
+    expect(missing).toContainEqual(expect.objectContaining({ pose, source: 'splats', direction: 'front' }))
+  }
+})
+
+test('a disjoint limb crossing a stationary panel during a single bend is not a layer leak', () => {
+  const pose = 'spine.z.most'
+  const overlap = (offset: number) =>
+    findLayerLeaks(hinged(dressed(0, -0.01, 3, undefined, offset), 'spine_01', 'stationary'), undefined, {
+      ...picture,
+      poses: [pose],
+    }).filter(({ direction }) => direction === 'front')
+  expect(overlap(1.95).length).toBeGreaterThan(0)
+  expect(overlap(2.05)).toEqual([])
+})
+
+test('a panel missing its skin cannot produce a clean bend report', () => {
+  const mesh = hinged(dressed(), 'spine_01', 'unskinned')
+  expect(() => findLayerLeaks(mesh, undefined, { ...picture, poses: ['spine.x.most'] })).toThrow(
+    'needs joints and weights',
+  )
+})
+
+test('a stationary panel still exposes a surface it covered before bending', () => {
+  const mesh = hinged(dressed(), 'spine_01', 'stationary')
+  expect(findLayerLeaks(mesh, undefined, picture)).toEqual([])
+  const poses = ['spine.x.most']
+  expect(findLayerLeaks(mesh, undefined, { ...picture, poses })).toContainEqual(
+    expect.objectContaining({ pose: poses[0], direction: 'front', source: 'mesh' }),
+  )
+})
+
+for (const [joint, pose] of [
+  ['calf_l', 'leftLowerLeg.z.most'],
+  ['clavicle_l', 'leftShoulder.z.most'],
+  ['spine_01', 'spine.z.most'],
+] as const)
+  test('a penetration sharing the moving joint stays visible in ' + pose, () => {
+    const leaks = findLayerLeaks(hinged(dressed(0, -0.01), joint), undefined, { ...picture, poses: [pose] })
+    expect(leaks).toContainEqual(expect.objectContaining({ pose, source: 'mesh', direction: 'front' }))
+  })
+
 test('an explicit layer rank takes precedence over the visibility bit', () => {
   const mesh = Buffer.from(dressed())
   const end = 20 + mesh.readUInt32LE(12)
@@ -209,6 +281,34 @@ test('an explicit layer rank takes precedence over the visibility bit', () => {
       pixels: 900,
     }),
   )
+})
+
+test('a foreground splat can only spill onto adjacent cloth while its source touches that cloth', () => {
+  const frame = view([sphere()], directions[0]!, { width: 9, height: 9 })
+  const centre = 4 * frame.width + 4
+  const target = centre + 1
+  const expected = new Uint16Array(81)
+  expected[target] = 1
+  const sample = {
+    positions: Float64Array.of(0, 0, 0.02),
+    axes: new Float64Array(9),
+    layers: Uint16Array.of(0),
+    opacity: Float32Array.of(1),
+    radius: Float64Array.of(0),
+  }
+  function spill(depth: number, cloth: number, exit: number) {
+    const depths = [new Float64Array(81), new Float64Array(81)]
+    const exits = [new Float64Array(81), new Float64Array(81)]
+    depths[0]![centre] = depth
+    depths[1]![centre] = cloth
+    exits[0]![centre] = exit
+    const gate = { expected, depths, exits, layers: [{ order: 0 }, { order: 1 }], tolerance: 0.04 }
+    return drawSplats(sample, frame, 2, expected, undefined, false, gate)[0]![target]
+  }
+  expect(spill(0.02, -Infinity, -Infinity)).toBe(0)
+  expect(spill(0.02, 0, 0.0021)).toBe(0)
+  expect(spill(0.02, 0, 0.002)).toBeGreaterThan(0)
+  expect(spill(0, -Infinity, -Infinity)).toBeGreaterThan(0)
 })
 
 test('foreground splats stop occluding the report beyond the four centimetre contact range', () => {

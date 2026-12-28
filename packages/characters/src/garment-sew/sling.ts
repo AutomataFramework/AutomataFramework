@@ -16,7 +16,7 @@ import { mix3D, smooth } from '../cloth/tube.ts'
 
 const samples = 96
 /** Room between a strap and the cloth beneath it, in metres. */
-const room = 0.009
+const room = 0.014
 /** A strap from the far hip, up the chest, over the shoulder on `side` and down the back. */
 export function sling3D(
   figure: Mannequin3D,

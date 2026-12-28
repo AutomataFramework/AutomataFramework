@@ -44,6 +44,8 @@ function covered(rows: Uint32Array, stride: number, x: number, y: number, r: num
 export type DepthGate = {
   expected: Uint16Array
   depths: Float64Array[]
+  exits: Float64Array[]
+  associated?: ((outer: number, face: number, splat: number) => boolean) | undefined
   layers: { order: number }[]
   tolerance: number
 }
@@ -83,6 +85,7 @@ function ellipse(
     c = roundPixel(xx * factor)
   const edge = roundPixel((xx * yy - xy * xy) * factor * unit * unit * extent * extent)
   if (edge <= 0) return
+  const centre = clamp(roundPixel(y / unit), 0, height - 1) * width + clamp(roundPixel(x / unit), 0, width - 1)
   const rx = extent * Math.sqrt(xx),
     ry = extent * Math.sqrt(yy)
   const start = clamp(Math.ceil(x / unit - rx), 0, width),
@@ -98,11 +101,15 @@ function ellipse(
       if (distance > edge) continue
       if (gate) {
         const outer = gate.expected[pixel]!
-        if (
-          gate.layers[layer]!.order < gate.layers[outer]!.order &&
-          depth > gate.depths[outer]![pixel]! + gate.tolerance
-        )
-          continue
+        if (gate.layers[layer]!.order < gate.layers[outer]!.order) {
+          const target = gate.depths[outer]![pixel]!
+          if (depth > target + gate.tolerance || (gate.associated && !gate.associated(outer, -1, index))) continue
+          if (
+            gate.depths[layer]![centre]! > target &&
+            (gate.depths[outer]![centre] === -Infinity || gate.exits[layer]![centre]! > target + 0.002)
+          )
+            continue
+        }
       }
       const alpha = opacity[index]! * weights[clamp(roundPixel((distance * 4096) / edge), 0, 4096)]!
       const contribution = remaining[pixel]! * alpha

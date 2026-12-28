@@ -85,6 +85,17 @@ test('joint aliases and explicit bone maps preserve the same support sections', 
   const actual = bodySupports(custom, customPoses, map)
   const sections = (supports: typeof expected) => supports.map((s) => [s.joints, s.reach({ x: 0, y: 0, z: 1 }, 0.5)])
   assert.deepEqual(sections(actual), sections(expected))
+  const shadow = {
+    ...custom,
+    joints: custom.joints.map((joint) => joint + 1),
+    rig: {
+      joints: [
+        { ...custom.rig.joints[0]!, name: 'thigh_l', parent: -1 },
+        ...custom.rig.joints.map((joint) => ({ ...joint, parent: joint.parent < 0 ? -1 : joint.parent + 1 })),
+      ],
+    },
+  }
+  assert.deepEqual(sections(bodySupports(shadow, checkPoses(shadow.rig, map), map)), sections(expected))
   assert.equal(bodySupports(custom, customPoses, map), actual)
   assert.equal(bodySupports(body), expected)
 })

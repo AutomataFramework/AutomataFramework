@@ -31,8 +31,9 @@ export function fitting3D(body: BodyMesh) {
     return skirtSupport(supports(), form.joint('pelvis'), form.ankle)
   })
   const weigh = keep(() => clothWeights3D(body))
-  const last = keep((hang: number | undefined, side: number, shaftEase: number, rise: number, ease = shaftEase) =>
-    last3D(body, figure(hang), side > 0 ? 1 : -1, ease, rise, shaftEase),
-  )
-  return { body, figure, weigh, last, settle, skirt }
+  const lasts = (lining?: Parameters<typeof last3D>[6]) =>
+    keep((hang: number | undefined, side: number, shaftEase: number, rise: number, ease = shaftEase) =>
+      last3D(body, figure(hang), side > 0 ? 1 : -1, ease, rise, shaftEase, lining),
+    )
+  return { body, figure, weigh, lasts, settle, skirt }
 }

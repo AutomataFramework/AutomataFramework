@@ -1,4 +1,4 @@
-import { clamp } from '@automataframework/core'
+import { clamp, dot, subtract3D } from '@automataframework/core'
 import { smoothNormals3D } from '../body/body.ts'
 import { fitGarment, point3D } from '../garment-cut/garment-fit.ts'
 import {
@@ -11,14 +11,15 @@ import {
 import { collar3D } from '../garment-sew/collar.ts'
 import { trims3D } from '../garment-detail/trims.ts'
 import { bootTrims3D, counter3D } from '../footwear/boot.ts'
-import { stack } from '../garment-sew/stack.ts'
+import { stack, contactGrid, clearLining } from '../garment-sew/stack.ts'
 import type { Facet3D } from '../garment-sew/cast.ts'
 import type { Fitting3D } from '../garment-drape/fitting.ts'
 import { bootRise } from '../garment-drape/layers.ts'
 import { tailorGarment3D } from '../garment-sew/tailor.ts'
 import type { Crease3D } from '../garment-detail/crease.ts'
 import { stitchGarment } from '../garment-cut/seams.ts'
-import { drapeGarment } from '../garment-drape/drape.ts'
+import { tailor } from '../garment-support/support.ts'
+import { drapePanels } from '../garment-drape/drape.ts'
 import { garmentColour } from '../garment-detail/garment-pattern.ts'
 import type { Garment3D } from '../recipe-outfit/outfit.ts'
 
@@ -42,23 +43,63 @@ export function finishGarment3D(
     sling || trunk
       ? beneath.filter(([a]) => a.joints.reduce((sum, [joint, weight]) => sum + (arms[joint] ? weight : 0), 0) <= 0.5)
       : beneath
+  const boots = panels.every(({ on }) => on.startsWith('foot-'))
+  const lining = boots && support.length ? contactGrid(support, 0.2) : undefined
+  const lastFor = fitting.lasts(
+    lining &&
+      ((point, ray) => {
+        const hit = lining(point, ray)
+        let reach = hit?.distance ?? -Infinity
+        // Carry the hem into the next ring. A ray just below an open edge misses the cloth.
+        for (const facet of lining.nearby(point) ?? [])
+          for (const vertex of facet) {
+            const delta = subtract3D(vertex.point, point)
+            const projection = dot(delta, ray)
+            const lateral = Math.sqrt(Math.max(0, dot(delta, delta) - projection * projection))
+            if (delta.y >= 0 && lateral <= 0.04 && projection < 0.07)
+              reach = Math.max(reach, projection - 0.7 * lateral)
+          }
+        return Math.max(0, reach + 2 * garment.thickness)
+      }),
+  )
   const contoured =
     tailored || panels.every((panel) => panel.on === 'torso' && panel.along.every(({ at }) => at !== 'neck_01'))
-  const cut = contoured ? tailorGarment3D(fitting, garment, depth, support) : undefined
+  const cut = contoured ? tailorGarment3D(fitting, garment, depth, lastFor, support) : undefined
   const grid = cut ?? fitGarment(body, garment)
   const stitched = stitchGarment(grid, seams)
+  const torso = new Set<number>()
+  let panelStart = 0
+  for (const { on, nu, nv } of panels) {
+    if (!contoured && on === 'torso')
+      for (let i = panelStart; i < panelStart + nu * nv; i++) torso.add(stitched.remap[i]!)
+    panelStart += nu * nv
+  }
   const draped = contoured
     ? { ...stitched, normals: smoothNormals3D(stitched.positions, stitched.indices) }
-    : drapeGarment(body, stitched)
+    : drapePanels(body, stitched, torso)
+  if (panels.every(({ on }) => on === 'head'))
+    draped.positions = tailor(
+      draped.positions,
+      fitting.figure().supports.filter(({ joints }) => joints[0] === 'head'),
+      garment.thickness,
+    )
   // The last fits the shaft as a closed surface. Moving its vertices separately
   // opens a gap between the boot and the sole.
-  if (support.length && !panels.every(({ on }) => on.startsWith('foot-'))) {
-    stack(draped, support, garment.thickness, sling, trunk ? fitting.figure().axis : undefined)
+  if (!boots) {
+    const axis = trunk ? fitting.figure().axis : undefined
+    const surface = support.length ? contactGrid(support, axis ? 0.3 : 0.72) : undefined
+    const fast = tailored && !panels.some(({ on }) => ['skirt', 'hat', 'band'].includes(on))
+    fitting.settle()(
+      draped,
+      fast ? 'chords' : 'full',
+      !fast && surface ? (matrices) => clearLining(draped, surface, matrices, axis) : undefined,
+    )
     draped.normals = smoothNormals3D(draped.positions, draped.indices)
-  }
-  if (!tailored || panels.some(({ on }) => ['skirt', 'hat', 'band'].includes(on))) {
-    fitting.settle()(draped)
-    draped.normals = smoothNormals3D(draped.positions, draped.indices)
+    if (surface) {
+      stack(draped, surface, garment.thickness, sling, axis)
+      if (!fast) fitting.settle()(draped, 'vertices')
+      draped.normals = smoothNormals3D(draped.positions, draped.indices)
+    }
   }
   // UV cuts need separate attribute tuples. Both sides use the same welded position and normal.
   const expand = (values: ArrayLike<number>, width: number) =>
@@ -131,7 +172,7 @@ export function finishGarment3D(
     const side = panel.on.endsWith('-right') ? -1 : 1
     return {
       side,
-      last: fitting.last(garment.hang, side, panel.along[0]!.ease, bootRise(panel), panel.along.at(-1)!.ease),
+      last: lastFor(garment.hang, side, panel.along[0]!.ease, bootRise(panel), panel.along.at(-1)!.ease),
     }
   }
   const pieces = [

@@ -44,6 +44,7 @@ function border(a: Vector3D, b: Vector3D) {
   return { a, edge, length }
 }
 function surfaceContacts(body: BodyMesh) {
+  const arms = body.rig.joints.map(({ name }) => /^(upperarm|lowerarm|hand)_/.test(name))
   const vertices = Array.from({ length: body.positions.length / 3 }, (_, i) => point3D(body.positions, 3 * i))
   const triangles = Array.from({ length: body.indices.length / 3 }, (_, i) => {
     const a = vertices[body.indices[3 * i]!]!,
@@ -61,6 +62,7 @@ function surfaceContacts(body: BodyMesh) {
     const wide = Math.max(...[a, b, c].map((corner) => length3D(subtract3D(corner, heart)))) + 1e-6
     return {
       i,
+      arm: [0, 1, 2].some((k) => arms[body.joints[4 * body.indices[3 * i + k]!]!]),
       normal,
       solid,
       edges,
@@ -99,12 +101,13 @@ function surfaceContacts(body: BodyMesh) {
       if (Number.isFinite(front) && Number.isFinite(back))
         point.z = front - point.z < point.z - back ? front + ease : back - ease
     }
-    function nearestSurface() {
+    function nearestSurface(torso = false) {
       let best = Infinity,
         away = Infinity,
         contact: Vector3D | undefined
       let nearest: (typeof near)[number] | undefined
       for (const face of near) {
+        if (torso && face.arm) continue
         const { normal, solid, edges, a, heart, wide } = face
         // A face is no nearer than the sphere around it.
         const hx = point.x - heart.x,
@@ -144,7 +147,7 @@ function surfaceContacts(body: BodyMesh) {
       }
       return { nearest, contact }
     }
-    return (settle = false) => {
+    return (settle = false, torso = false) => {
       if (settle) escapeFold()
       const initial = point.z
       const direction = point.z >= 0 ? 1 : -1
@@ -152,12 +155,12 @@ function surfaceContacts(body: BodyMesh) {
       // Slide toward the opening until the full thickness clears both.
       for (let attempt = 0; attempt < (settle ? 32 : 1); attempt++) {
         const { nearest, contact } = nearestSurface()
-        if (!contact || length3D(contact) < 1e-7) return nearest
+        if (!contact || length3D(contact) < 1e-7) return torso && nearest?.arm ? nearestSurface(true).nearest : nearest
         if (attempt >= 3) point.z = initial + direction * (attempt - 2) * 0.004
         else add3D(point, contact, point)
         if (!settle) return nearest
       }
-      return nearestSurface().nearest
+      return nearestSurface(torso).nearest
     }
   }
 }
@@ -168,6 +171,10 @@ function surfaceContacts(body: BodyMesh) {
  * @param mesh - Garment geometry to drape.
  */
 export function drapeGarment(body: BodyMesh, mesh: ReturnType<typeof stitchGarment>) {
+  return drapePanels(body, mesh, new Set())
+}
+
+export function drapePanels(body: BodyMesh, mesh: ReturnType<typeof stitchGarment>, torso: Set<number>) {
   const pins = new Set(mesh.pins)
   const segments = capsules(body)
   const contacts = surfaceContacts(body)
@@ -200,7 +207,7 @@ export function drapeGarment(body: BodyMesh, mesh: ReturnType<typeof stitchGarme
   const joints: number[] = [],
     weights: number[] = []
   for (const [index, { position, project }] of particles.entries()) {
-    const face = project(true)
+    const face = project(true, torso.has(index))
     if (face) {
       const { a, b, c, i } = face
       const ab = subtract3D(b, a),

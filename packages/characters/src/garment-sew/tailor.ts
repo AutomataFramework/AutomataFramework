@@ -23,6 +23,7 @@ function drapePanel3D(
   fitting: Fitting3D,
   panel: Panel3D,
   hang: number | undefined,
+  lastFor: ReturnType<Fitting3D['lasts']>,
   beneath: readonly Facet3D[],
 ): Drape {
   const joint = landmarks3D(fitting.body)
@@ -66,7 +67,7 @@ function drapePanel3D(
     const strap = sling3D(figure, {
       side,
       low: first,
-      reach: 0.118,
+      reach: 0.112,
       width: panel.width ?? 0.044,
       ease: (height) => station(height).ease,
       beneath,
@@ -80,7 +81,7 @@ function drapePanel3D(
   }
   if (part === 'foot') {
     const { ease } = panel.along[0]!
-    const boot = fitting.last(hang, side, ease, bootRise(panel), panel.along.at(-1)!.ease)
+    const boot = lastFor(hang, side, ease, bootRise(panel), panel.along.at(-1)!.ease)
     const place = (u: number, v: number): Sample => {
       const point = boot.place(v, panel.around[0] + (panel.around[1] - panel.around[0]) * u)
       return { point, place: { region: 'foot', side, along: boot.local(point).a }, ease }
@@ -117,7 +118,11 @@ function drapePanel3D(
       return {
         point: armhole(figure.torso(at, turn, ease), ease),
         place: {
-          region: part === 'torso' && stations.every((entry) => entry.level <= joint('spine_04').y) ? 'band' : part,
+          region:
+            part === 'torso' &&
+            stations.every((entry) => entry.level <= joint('spine_04').y && entry.level >= joint('pelvis').y)
+              ? 'band'
+              : part,
           side: 0,
         },
         ease,
@@ -185,6 +190,7 @@ export function tailorGarment3D(
   fitting: Fitting3D,
   garment: Garment3D,
   depth: number,
+  lastFor: ReturnType<Fitting3D['lasts']>,
   beneath: readonly Facet3D[],
 ): ReturnType<typeof fitGarment> & { creases: (Crease3D | undefined)[] } {
   const grid = garmentPanels3D(garment.panels)
@@ -196,7 +202,7 @@ export function tailorGarment3D(
     weights: number[] = [],
     ease: number[] = []
   for (const panel of garment.panels) {
-    const { sample, crease: folds } = drapePanel3D(fitting, panel, garment.hang, beneath)
+    const { sample, crease: folds } = drapePanel3D(fitting, panel, garment.hang, lastFor, beneath)
     creases.push(folds)
     for (let row = 0; row < panel.nv; row++)
       for (let column = 0; column < panel.nu; column++) {

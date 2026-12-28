@@ -1,3 +1,4 @@
+import { overlayEdges } from './edges.ts'
 import { samplePoint, type Border } from '../bake/visibility.ts'
 import { clamp, dot, subtract3D, normalize3D } from '@automataframework/core'
 import type { Model } from '../models/model.ts'
@@ -84,6 +85,12 @@ export function splats(model: Model, skin: Skin | undefined, options: BakeOption
     images.set(texture.index, readPng(texture.bytes))
   }
   const surface = triangles(model, skin, options)
+  const edges = overlayEdges()
+  if (options.interpolateBindings && surface.hidden)
+    for (const { part, border } of surface.result) {
+      const panel = surface.hidden.panels.get(model.meshes[part]!)
+      if (panel && border.length) edges.add(border, panel.rank)
+    }
   type Sample = (typeof surface.result)[number] & { shares: number[]; size: number }
   const eyes = new Map<boolean, Sample & { brightness: number }>()
   if (authored && options.interpolateBindings && count >= 2)
@@ -145,7 +152,7 @@ export function splats(model: Model, skin: Skin | undefined, options: BakeOption
       size *= 1.35
       depth = 0.4
     } else if (waist) {
-      size *= 1.15 + 0.95 * waist
+      size *= 1.15 + 0.35 * waist
       depth += 0.8 * waist
     } else if (point.hem !== undefined) size *= 1.04
     else if (authored && regions![index]! >= 16) size *= options.interpolateBindings && !panel?.narrow ? 0.95 : 1.2
@@ -157,6 +164,9 @@ export function splats(model: Model, skin: Skin | undefined, options: BakeOption
     const axes = aligned?.scales ?? [size, size, size * depth]
     if (panel && direction && regions && options.interpolateBindings) {
       const gap = surface.hidden!.overlay(centre, direction, regions[index]!, 0)
+      const limit = edges.radius(centre, direction, panel.rank, size)
+      axes[0] = clamp(axes[0]!, 0, limit)
+      axes[1] = clamp(axes[1]!, 0, limit)
       axes[2] = clamp(gap / 3, 0.0001, axes[2]!)
     }
     scales.set(axes, index * 3)

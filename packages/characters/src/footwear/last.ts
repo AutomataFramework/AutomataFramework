@@ -34,6 +34,7 @@ export function last3D(
   ease: number,
   rise: number,
   shaftEase = ease,
+  clearance?: (point: Vector3D, ray: Vector3D) => number,
 ) {
   const joint = landmarks3D(body)
   const bone = (name: string) => joint(name + (side > 0 ? '_l' : '_r'))
@@ -88,11 +89,12 @@ export function last3D(
     return box + (ankle.y * 1.02 - box) * (1 - smooth((share - 0.2) / 0.5))
   }
   const shaft = figure.leg(side)
-  const shin = (y: number) => {
+  const shin = (y: number, offset = true) => {
     const knee = bone('calf')
-    return local({ ...mix3D(ankle, knee, clamp((y - ankle.y) / (knee.y - ankle.y))), y })
+    const center = mix3D(ankle, knee, clamp((y - ankle.y) / (knee.y - ankle.y)))
+    return local({ ...center, y, z: center.z - (offset ? 0.012 * smooth((y - ankle.y) / 0.03) : 0) })
   }
-  function raw({ a, b, y }: ReturnType<typeof local>) {
+  function raw({ a, b, y }: ReturnType<typeof local>, offsetShin = true) {
     const { middle, half } = print(a)
     const share = (a - heel) / length
     // Halfway between an ellipsoid and a box, so the toe and heel come round without a point.
@@ -104,7 +106,7 @@ export function last3D(
     const round = Math.sqrt(squares.reduce((sum, value) => sum + value, 0)),
       square = Math.sqrt(Math.sqrt(squares.reduce((sum, value) => sum + value * value, 0)))
     const vamp = ((round + square) / 2 - 1) * Math.min(half, 0.04)
-    const center = shin(y)
+    const center = shin(y, offsetShin)
     const offset = { x: a - center.a, y: b - center.b }
     const flat = Math.sqrt(offset.x * offset.x + offset.y * offset.y)
     const direction = subtract3D(world(a, b, 0), world(center.a, center.b, 0))
@@ -116,7 +118,8 @@ export function last3D(
     const h = clamp(0.5 + (0.5 * (leg - vamp)) / blend)
     return leg * (1 - h) + vamp * h - blend * h * (1 - h)
   }
-  const grow = foot.filter(({ y }) => y > soleTop - 0.004).reduce((most, point) => Math.max(most, raw(point)), 0)
+  // Fit the foot before offsetting the shaft. An off-axis shin must not enlarge the sole.
+  const grow = foot.filter(({ y }) => y > soleTop - 0.004).reduce((most, point) => Math.max(most, raw(point, false)), 0)
   const field = (point: ReturnType<typeof local>) =>
     raw(point) -
     Math.min(grow, 0.012) -
@@ -132,7 +135,9 @@ export function last3D(
       if (field(local(add3D(center, scale3D(ray, distance)))) < 0) near = distance
       else far = distance
     }
-    const point = add3D(center, scale3D(ray, near + clamp(reach(center, ray) + ease - near, 0, 0.002)))
+    let point = add3D(center, scale3D(ray, near + clamp(reach(center, ray) + ease - near, 0, 0.002)))
+    if (clearance && point.y > soleTop)
+      point = add3D(point, scale3D(ray, clearance(point, ray) * smooth((point.y - ankle.y) / 0.03)))
     // Stand the upper on the sole instead of the ground.
     const base = soleTop - 0.005
     return point.y < base && ray.y < 0 ? add3D(center, scale3D(ray, (base - center.y) / ray.y)) : point

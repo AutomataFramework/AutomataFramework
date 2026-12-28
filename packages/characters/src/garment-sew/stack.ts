@@ -1,3 +1,4 @@
+import { posed } from '../garment-support/support.ts'
 import { blend3D } from '../garment-detail/patch.ts'
 import { add3D, scale3D, subtract3D, dot, normalize3D, type Vector3D } from '@automataframework/core'
 import { point3D } from '../garment-cut/garment-fit.ts'
@@ -8,7 +9,7 @@ const reach = 0.04
 const cell = (value: number) => Math.floor(value / reach)
 const key = (x: number, y: number, z: number) => (x * 4096 + y) * 4096 + z
 
-function index(facets: readonly Facet3D[]) {
+export function contactGrid(facets: readonly Facet3D[], alignment = 0.72) {
   const grid = new Map<number, Facet3D[]>()
   for (const facet of facets) {
     const [a, b, c] = facet
@@ -29,26 +30,67 @@ function index(facets: readonly Facet3D[]) {
           else grid.set(id, [facet])
         }
   }
-  return (point: Vector3D, normal: Vector3D) => {
-    const near = grid.get(key(cell(point.x), cell(point.y), cell(point.z)))
+  const nearby = (point: Vector3D) => grid.get(key(cell(point.x), cell(point.y), cell(point.z)))
+  function surface(point: Vector3D, normal: Vector3D) {
+    const near = nearby(point)
     if (!near) return
     const hit = cast3D(
       subtract3D(point, scale3D(normal, reach)),
       normal,
-      near.filter(([a]) => dot(normal, a.normal) > 0.72),
+      near.filter(([a]) => dot(normal, a.normal) > alignment),
     )
-    if (hit && hit.distance < 2 * reach) return hit
+    if (hit && hit.distance < 2 * reach) return { ...hit, distance: hit.distance - reach }
+  }
+  return Object.assign(surface, { nearby })
+}
+
+export function clearLining(
+  mesh: ReturnType<typeof stitchGarment>,
+  surface: ReturnType<typeof contactGrid>,
+  matrices: number[][],
+  axis?: Vector3D,
+) {
+  const { positions, normals } = mesh
+  for (let i = 0; i < positions.length / 3; i++) {
+    const point = point3D(positions, 3 * i)
+    const ray = axis ? normalize3D({ x: point.x - axis.x, y: 0, z: point.z - axis.z }) : point3D(normals, 3 * i)
+    const hit = surface(point, ray)
+    if (!hit) continue
+    const sheet = hit.facet
+    if (!axis && !sheet.some((vertex) => vertex.joints[0]?.[0] === mesh.joints[4 * i])) continue
+    const lining = blend3D(sheet.map((corner, k) => [corner, hit.shares[k]!]))
+    const follows = { joints: lining.joints.map((pair) => pair[0]), weights: lining.joints.map((pair) => pair[1]) }
+    const skin = {
+      joints: sheet.flatMap((v) => v.joints.map((pair) => pair[0])),
+      weights: sheet.flatMap((v) => v.joints.map((pair) => pair[1])),
+    }
+    const ahead = add3D(point, ray)
+    let shift = 0
+    for (const transform of matrices) {
+      const p = posed(point, follows, 0, transform)
+      const direction = normalize3D(subtract3D(posed(ahead, follows, 0, transform), p))
+      let contact = { x: 0, y: 0, z: 0 }
+      for (let k = 0; k < 3; k++)
+        contact = add3D(contact, scale3D(posed(sheet[k]!.point, skin, k, transform), hit.shares[k]!))
+      const delta = subtract3D(contact, p)
+      const distance = dot(delta, direction)
+      if (distance > shift && distance < reach && dot(delta, delta) - distance * distance < 0.012 ** 2) shift = distance
+    }
+    const extra = shift - Math.max(0, hit.distance)
+    if (extra > 0) {
+      const next = add3D(point, scale3D(ray, Math.min(extra, mesh.thickness)))
+      positions.set([next.x, next.y, next.z], 3 * i)
+    }
   }
 }
 
 export function stack(
   mesh: ReturnType<typeof stitchGarment>,
-  facets: readonly Facet3D[],
+  surface: ReturnType<typeof contactGrid>,
   thickness: number,
   sling: boolean,
   axis?: Vector3D,
 ) {
-  const surface = index(facets)
   const { positions, normals, indices, joints, weights } = mesh
   const room = 2 * thickness + (sling ? 0.004 : 0)
   const count = positions.length / 3
@@ -68,11 +110,11 @@ export function stack(
     // carried by a common joint, except a sling that takes its binding from the cloth.
     if (!sling && !axis && !corners.every((i) => hit.facet.some((vertex) => vertex.joints[0]?.[0] === joints[4 * i])))
       return
-    for (const i of corners) shifts[i] = Math.max(shifts[i]!, hit.distance - reach + room)
+    for (const i of corners) shifts[i] = Math.max(shifts[i]!, hit.distance + room)
     if (corners.length !== 1) return
     const start = 4 * corners[0]!
     const { joints: top } = blend3D(hit.facet.map((v, at) => [v, hit.shares[at]!]))
-    if (!sling && !top.some(([joint, weight]) => weight > 0.1 && joint === joints[start])) return
+    if (!sling && !axis && !top.some(([joint, weight]) => weight > 0.1 && joint === joints[start])) return
     for (let slot = 0; slot < 4; slot++) {
       joints[start + slot] = top[slot]?.[0] ?? 0
       weights[start + slot] = top[slot]?.[1] ?? 0

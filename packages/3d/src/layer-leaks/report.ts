@@ -44,7 +44,7 @@ export function leakProblems(file: string, leaks: readonly LayerLeak[], picture:
 }
 
 export type Layer = { name: string; order: number }
-const tolerance = 0.04
+export const tolerance = 0.04
 
 // A cut-out has no depth of its own. Only bridge a fully enclosed gap,
 // never a neckline or a hem open to the outside of the garment.
@@ -130,6 +130,8 @@ type Scratch = ReturnType<typeof workspace>
 export function workspace(size: number, layers: Layer[], surfaces: Surface[]) {
   const depths = () => layers.map(() => new Float64Array(size))
   return {
+    faces: layers.map(() => new Uint32Array(size)),
+    oppositeFaces: layers.map(() => new Uint32Array(size)),
     front: depths(),
     back: depths(),
     exits: depths(),
@@ -145,7 +147,15 @@ export function workspace(size: number, layers: Layer[], surfaces: Surface[]) {
     splats: new Uint32Array(size),
     cache: new Map<
       string,
-      { frame: View; front: Float64Array; back: Float64Array; exit: Float64Array; reverseExit: Float64Array }
+      {
+        faces: Uint32Array
+        oppositeFaces: Uint32Array
+        frame: View
+        front: Float64Array
+        back: Float64Array
+        exit: Float64Array
+        reverseExit: Float64Array
+      }
     >(),
   }
 }
@@ -153,6 +163,8 @@ export function workspace(size: number, layers: Layer[], surfaces: Surface[]) {
 export function rasterPair(frame: View, surfaces: Surface[], scratch: Scratch) {
   const { front, back, cache, points } = scratch
   for (let layer = 0; layer < front.length; layer++) {
+    const faces = scratch.faces[layer]!,
+      oppositeFaces = scratch.oppositeFaces[layer]!
     const first = front[layer]!,
       second = back[layer]!,
       exit = scratch.exits[layer]!,
@@ -169,6 +181,8 @@ export function rasterPair(frame: View, surfaces: Surface[], scratch: Scratch) {
       cached.frame.reverseX === frame.reverseX &&
       cached.frame.reverseY === frame.reverseY
     ) {
+      faces.set(cached.faces)
+      oppositeFaces.set(cached.oppositeFaces)
       first.set(cached.front)
       second.set(cached.back)
       exit.set(cached.exit)
@@ -180,10 +194,13 @@ export function rasterPair(frame: View, surfaces: Surface[], scratch: Scratch) {
     exit.fill(-Infinity)
     reverseExit.fill(-Infinity)
     for (const surface of surfaces)
-      if (layer === surface.layer) drawTriangles(surface, frame, first, second, points, exit, reverseExit)
+      if (layer === surface.layer)
+        drawTriangles(surface, frame, first, second, points, exit, reverseExit, faces, oppositeFaces)
     if (rest && !cached)
       cache.set(key, {
         frame,
+        faces: faces.slice(),
+        oppositeFaces: oppositeFaces.slice(),
         front: first.slice(),
         back: second.slice(),
         exit: exit.slice(),
@@ -235,12 +252,14 @@ export function compareLayers(
   reverse: boolean,
   cloud?: Cloud,
   paint?: ReturnType<typeof ink>,
+  associated?: (outer: number, face: number, splat?: number) => boolean,
 ) {
   const { nearest, visible, expected, mesh, splats } = scratch
   const { width } = frame
   const size = nearest.length
   const depths = reverse ? scratch.back : scratch.front
   const exits = reverse ? scratch.reverseExits : scratch.exits
+  const faces = reverse ? scratch.oppositeFaces : scratch.faces
   meshPictures(width, layers, scratch, depths)
   let meshCount = 0,
     splatCount = 0
@@ -254,6 +273,10 @@ export function compareLayers(
         expected[i] = 0
         continue
       }
+      if (associated && depths[outer]![i] !== -Infinity && !associated(outer, faces[visible[i]!]![i]!)) {
+        expected[i] = 0
+        continue
+      }
       mesh[i] = outer * layers.length + visible[i]!
       expected[i] = 0
       scratch.candidates[meshCount++] = i
@@ -262,8 +285,10 @@ export function compareLayers(
   const results = meshCount ? collect(mesh, 'mesh', meshCount) : []
   if (cloud) {
     const cover = drawSplats(cloud, frame, layers.length, expected, paint, reverse, {
+      associated,
       expected,
       depths,
+      exits,
       layers,
       tolerance,
     })

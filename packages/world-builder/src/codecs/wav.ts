@@ -1,4 +1,8 @@
 export type AudioSamples = { sampleRate: number; channels: Float32Array[] }
+/**
+ * Decode a mono or stereo PCM or float WAV into one sample array per channel.
+ * @param bytes - Complete WAV file.
+ */
 export function readWav(bytes: Uint8Array): AudioSamples {
   const buffer = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.length)
   const tag = (offset: number) => buffer.toString('latin1', offset, offset + 4)

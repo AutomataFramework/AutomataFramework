@@ -1,8 +1,10 @@
 // Spec A §7.4. Exercise the same project storage, Remote and replay contracts as an editor.
+import { clips, pose, rig } from '@automataframework/3d/scene'
 import { expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
+  animationPlayback,
   type Inputs,
   type Json,
   type Transaction,
@@ -184,3 +186,33 @@ test.each(folders)(
   },
   60000,
 )
+
+test('the figure route moves both rigs from walking through a blend into running', async () => {
+  const previous = location.search
+  location.search = '?motion=route'
+  try {
+    await using project = await openProject('examples-3d/figure')
+    using running = await project.start()
+    const state = newState(running.game, { players: 1, seed: 1 }, running.host)
+    const simulation = simulationOf(running.host)!
+    const movers = [...simulation.query(rig, pose, clips)].filter((actor) => actor.has(animationPlayback))
+    expect(movers).toHaveLength(8)
+    const frames = new Map<number, number[]>()
+    for (let tick = 1; tick <= 240; tick++) {
+      step(running.game, state, [{ down: [], sticks: {} }])
+      if (![1, 120, 240].includes(tick)) continue
+      for (const actor of movers) {
+        const samples = actor.get(clips)!.layers[0]!.samples!
+        const weight = samples.find((sample) => sample.clip === 'run')!.weight
+        expect(weight).toBeCloseTo(tick === 1 ? 0 : tick === 120 ? 0.5 : 1, 1)
+        const { matrices, root } = actor.get(pose)!
+        expect(root[14]).toBeGreaterThan((tick - 1) / 60)
+        const rotations = matrices.filter((_, index) => index % 16 < 12)
+        expect(rotations).not.toEqual(frames.get(actor))
+        frames.set(actor, rotations)
+      }
+    }
+  } finally {
+    location.search = previous
+  }
+}, 30000)

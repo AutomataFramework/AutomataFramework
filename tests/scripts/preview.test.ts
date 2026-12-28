@@ -322,7 +322,10 @@ test('3D-49 both 3D links lead to builds with relative imports', async () => {
   expect(readFileSync(join(root, 'starter-3d/index.html'), 'utf8')).toContain('src="./assets/')
   for (const file of [
     'automata.json',
-    'base-figures/' + automataBase[0].content.path,
+    'base-figures/clips/' + automataBase[0].id + '/stride.json',
+    'base-figures/clips/' + automataBase[0].id + '/walk.glb',
+    'base-figures/clips/' + automataBase[0].id + '/run.glb',
+    'base-figures/clips/content/stride.json',
     'base-figures/' + automataBase[0].asset.path,
   ])
     expect(existsSync(join(root, 'starter-3d', file)), file).toBe(true)

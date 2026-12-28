@@ -1,7 +1,7 @@
 export { bendLimits } from './check-poses/limits.ts'
 export { checkPoses } from './check-poses/poses.ts'
 export { findLayerLeaks } from './layer-leaks/find.ts'
-export type { LayerLeak } from './layer-leaks/report.ts'
+export { leakLimit, leakProblems, type LayerLeak } from './layer-leaks/report.ts'
 export { bakeModel, bakeProblems } from './bake-write/bake.ts'
 export type { BakeOptions, RigNames } from './bake/sample.ts'
 export { writeStaticSplats } from './bake-write/write.ts'

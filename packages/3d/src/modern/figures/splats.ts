@@ -4,9 +4,9 @@ import { modernSprite } from '../../shaders/modern/figures/sprite.ts'
 import { splatPixel } from '../../shaders/splat/constants.ts'
 import { figureRows, figureOffset } from '../../shaders/shared/layout.ts'
 import { splatOffset } from '../../shaders/modern/figures/layout.ts'
-import { origin3D, splatLod3D } from '../../figure-draw/render/shared.ts'
+import { origin3D } from '../../figure-draw/render/shared.ts'
 import { type Batch, isFigureBatch, derived } from '../../index.ts'
-import { srgbToLinear, length3D } from '@automataframework/core'
+import { srgbToLinear } from '@automataframework/core'
 import type { DrawList, TextureSource } from '../../index.ts'
 import type { ModernSettings } from '../materials/settings.ts'
 import { modernMesh as mesh3D } from '../../shaders/modern/figures/figure.ts'
@@ -47,17 +47,10 @@ export function figures3D(settings: ModernSettings, bindProbes = settings.bindPr
       data[splatOffset.sky] = settings.splatSky ?? 0
       data[splatOffset.transmission] = 0.8 * data[splatOffset.sky]!
     }
-    const matrix = frame.projection
-    const depth = matrix[3]! * root.x + matrix[7]! * root.y + matrix[11]! * root.z + matrix[15]!
-    const pixels = ((height * length3D({ x: matrix[1]!, y: matrix[5]!, z: matrix[9]! })) / Math.max(0.01, depth)) * 0.8
     const bakedRegions = !geometry.live && !!geometry.regions
-    const { keepRatio, scale } = splat
-      ? splatLod3D(pixels, geometry.vertices.length / 16, settings.splatLod, bakedRegions)
-      : { keepRatio: 1, scale: 1 }
+    const radius = splat ? splatRadius(batch) : 1
     const near = batch.uniforms[figureRows.surface.w]!
-    const radius = splat ? scale * splatRadius(batch) : scale
     data.set([bakedRegions ? -radius : radius, splatPixel(width), splatPixel(height), near], figureOffset.splatSettings)
-    if (splat) data[figureRows.surface.w] = keepRatio
     const cloth = isFigureBatch(batch) ? settings.cloth?.(batch) : undefined
     return {
       figure: !!batch.joints,

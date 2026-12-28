@@ -11,6 +11,8 @@ for (const api of ['webgpu', 'webgl2'] as const)
     const { backend, results } = await run<typeof Fixture, 'lateCards'>(page, 'lateCards', api)
     expect(errors).toEqual([])
     expect(backend).toBe(api)
+    // At half resolution the card spans 36 pixels around column 24 of a 96-pixel target.
+    expect(results.find((result) => result.scaledColumns)?.scaledColumns).toEqual([6, 41])
     for (const result of results) {
       const detail = JSON.stringify(result)
       const finish = result.names.indexOf('finish')

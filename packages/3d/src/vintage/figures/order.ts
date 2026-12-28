@@ -1,4 +1,5 @@
 import { orderedCards } from '../../render-graph/order/pass.ts'
+import { mapRows } from '../../shaders/shared/layout.ts'
 import { compareSprites, spriteBatch } from '../../sprites/batch.ts'
 import { vintageSceneOffset } from '../../shaders/vintage/scene/layout.ts'
 import { atmosphereOffset } from '../../shaders/vintage/light/layout.ts'
@@ -78,7 +79,7 @@ export function passes3D(surfaces: Surface[], settings: VintageSettings) {
         vintageSceneOffset.finish,
       )
       data.set(settings.atmosphere.daylight ?? [1, 1, 1], vintageSceneOffset.daylight)
-      data[vintageSceneOffset.rain] = Number(settings.atmosphere.rain > 0)
+      data[mapRows.transmission.x] = 1 - surface.alpha
       data.set(settings.atmosphere.sky.top, vintageSceneOffset.skyTop)
       data[vintageSceneOffset.metallic] = material.metallic
       if (glowRegion) data.set(glowRegion, vintageSceneOffset.glowRegion)

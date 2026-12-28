@@ -168,7 +168,9 @@ function lateCard(): NonNullable<DrawList['late']>[number] {
 test('Vintage late cards follow the active lineDistance viewport as the camera moves', () => {
   const gridLines = 360
   const passes = { ...qualityPresets.medium, lineDistance: { near: 2, far: 10, farScale: 0.5 } }
+  const globals = new Map<string, unknown>()
   const owner = {
+    globalUniforms: { declare() {}, set: globals.set.bind(globals) },
     targets: { width: 640, height: 360, add() {}, get() {} },
     renderer: { domElement: { width: 1280, height: 720 } },
     gpu: { limits: { maxTextureSize: 4096 } },
@@ -209,6 +211,7 @@ test('Modern skips empty frames and clears only the card colour while sharing na
   native.depthTexture = new DepthTexture(32, 32)
   const clears: boolean[][] = []
   const renders: unknown[] = []
+  let displayTargets = 0
   let bound: RenderTarget | null = null
   const owner = {
     globalUniforms: { node: () => undefined },
@@ -229,6 +232,7 @@ test('Modern skips empty frames and clears only the card colour while sharing na
         return native
       }
       expect(depth).toBeUndefined()
+      displayTargets++
       return display
     },
     renderer: {
@@ -267,9 +271,11 @@ test('Modern skips empty frames and clears only the card colour while sharing na
     graph.run(view)
     expect(graph.trace().at(-1)).toMatchObject({ skipped: true, reason: 'no late draw', passes: 0 })
     expect(pictures.size).toBe(0)
+    expect(displayTargets).toBe(0)
     renders.length = 0
     graph.run({ ...view, draws: { ...view.draws, late: [lateCard()] } })
     expect(graph.trace().at(-1)).toMatchObject({ skipped: false, passes: 2 + 2 * qualityPresets.medium.bloom })
+    expect(displayTargets).toBeGreaterThan(0)
     expect(clears).toEqual([[true, false, false]])
     expect(renders[1]).toEqual([true, true])
     expect(renders.at(-1)).toEqual([false, false])

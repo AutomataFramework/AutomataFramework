@@ -13,7 +13,7 @@
       "type": "skill-md",
       "description": "Use when making a character from a base figure and an appearance recipe.",
       "url": "/skills/author-a-character/SKILL.md",
-      "digest": "sha256:adfb78dc7cb8774265065a7bb08a20e81cd65728db07e1d5f1fc85d4140e54cc"
+      "digest": "sha256:a60b5081062fff4a707597d8ce427cd15317db8dafa014c602ce99adfb6e278d"
     },
     {
       "name": "automata-core",
@@ -83,7 +83,7 @@
       "type": "skill-md",
       "description": "Use when fitting a BVH motion capture to a 3D figure and saving its credit with the clip.",
       "url": "/skills/import-a-clip/SKILL.md",
-      "digest": "sha256:1363b2ac4e074f481dc3674a212991135c3f9ce422230803de5e1650362ac7dc"
+      "digest": "sha256:3ee0ca364ef4f96f0d2e8a4c89947c3841d9c4cd935973bf7f6b4bfc0f22d8e4"
     },
     {
       "name": "inspect-before-showing",

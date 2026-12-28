@@ -1,10 +1,12 @@
+import { paneRegion3D } from '../../surfaces/world.ts'
+import { mapRows } from '../../shaders/shared/layout.ts'
 import { filmOffset, filmLayout } from '../../shaders/modern/frame/layout.ts'
 import { lightingMode, materialOffset } from '../../shaders/modern/lighting/layout.ts'
 import { sceneOffset } from '../../shaders/modern/forward/layout.ts'
 import { pondRows } from '../../shaders/modern/water/layout.ts'
 import { shellCorners } from '../occlusion/corners.ts'
 import { irradianceAt, type BuiltMesh, type BuiltScene, type TextureSource } from '../../index.ts'
-import { physicalSurface } from '../materials/file.ts'
+import { physicalSurface, tintedPicture } from '../materials/file.ts'
 import { surfaceData, type ModernSettings } from '../materials/settings.ts'
 import { modernScene as shader, modernPond as waterShader } from '../../shaders/modern/forward/scene.ts'
 import { packScene3D, sceneVertex, uniforms3D, type Command3D } from '../pbr/vertices.ts'
@@ -29,13 +31,25 @@ export function sceneCommands3D(
   files?: BuiltScene['surfaces'],
 ) {
   const corners = shellCorners(meshes)
+  const pigments = new Map<string, TextureSource>()
   const solid = meshes.map((mesh): Command3D => {
-    const file = files?.materials[mesh.material ?? 'stone']
-    const packed = file && physicalSurface(file, mesh, files?.pictures)
+    const name = mesh.material ?? 'stone'
+    const file = files?.materials[name]
+    const packed = file && physicalSurface(file, mesh, settings, files?.pictures)
     const { material, data } = packed ?? surfaceData(mesh, settings)
-    const maps = packed && 'mapped' in packed ? packed.mapped : undefined
+    const maps = packed?.mapped
+    if (file?.tintMask && maps?.image) {
+      const pigment = pigments.get(name) ?? tintedPicture(maps.image, material.albedo)
+      pigments.set(name, pigment)
+      maps.image = pigment
+    }
     data[sceneOffset.opacity] = 1
-    const vertices = packed?.vertices ?? packScene3D(mesh)
+    const transmission = 1 - (material.opacity ?? 1)
+    if (transmission > 0) {
+      data[mapRows.transmission.x] = transmission
+      data.set(paneRegion3D(mesh.uv), mapRows.pane.x)
+    }
+    const vertices = packScene3D(mesh)
     corners(mesh, data)
     const decal = mesh.material?.startsWith('decal-') ?? false
     data[sceneOffset.decalCutout] = Number(decal)
@@ -60,7 +74,7 @@ export function sceneCommands3D(
         )
       }
     }
-    const { texture: image, baked, normal } = material
+    const { texture: image, baked } = material
     const atlas = baked ?? settings.lightmap ?? neutral
     return {
       shader,
@@ -69,10 +83,9 @@ export function sceneCommands3D(
       decal,
       image: maps ? maps.image : image,
       atlas,
-      normal,
       maps,
       nearest: !!maps && settings.textureFilter === 'nearest',
-      blend: false,
+      blend: transmission > 0,
     }
   })
   const { water } = settings

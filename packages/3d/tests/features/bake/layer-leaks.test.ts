@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { findLayerLeaks, writeStaticSplats, packGlb, bakeModel } from '../../../src/bake.ts'
+import { leakLimit, leakProblems, findLayerLeaks, writeStaticSplats, packGlb, bakeModel } from '../../../src/bake.ts'
 import { directions, view, type Surface } from '../../../src/check-poses/views.ts'
 import { drawTriangles } from '../../../src/layer-leaks/raster.ts'
 import { drawSplats, ink } from '../../../src/layer-leaks/cover.ts'
@@ -62,7 +62,7 @@ test('a cube, sphere and single splat match the CPU reference table', () => {
   expect(new Set(directions.map((direction) => direction.name)).size).toBe(14)
 })
 
-function dressed(hole: boolean, depth = 0.01, mask = 3) {
+function dressed(halfSize = 0, depth = 0.01, mask = 3) {
   const positions: number[][] = [[], []]
   function panel(part: number, left: number, right: number, bottom: number, top: number) {
     const z = part * depth
@@ -88,11 +88,11 @@ function dressed(hole: boolean, depth = 0.01, mask = 3) {
     )
   }
   panel(0, -1, 1, -1, 1)
-  if (hole) {
-    panel(1, -1, 1, -1, -0.25)
-    panel(1, -1, 1, 0.25, 1)
-    panel(1, -1, -0.25, -0.25, 0.25)
-    panel(1, 0.25, 1, -0.25, 0.25)
+  if (halfSize) {
+    panel(1, -1, 1, -1, -halfSize)
+    panel(1, -1, 1, halfSize, 1)
+    panel(1, -1, -halfSize, -halfSize, halfSize)
+    panel(1, halfSize, 1, -halfSize, halfSize)
   } else panel(1, -1, 1, -1, 1)
   const binary = Buffer.from(Float32Array.from(positions.flat()).buffer)
   const primitives = ['body', 'coat'].map((automataSlot, automataLayer) => ({
@@ -125,8 +125,8 @@ function dressed(hole: boolean, depth = 0.01, mask = 3) {
 const picture = { width: 34, height: 34, poses: ['rest'] }
 
 test('a hole in a white coat reveals a white body while an intact coat passes', () => {
-  expect(findLayerLeaks(dressed(false), undefined, picture)).toEqual([])
-  const holes = findLayerLeaks(dressed(true), undefined, picture)
+  expect(findLayerLeaks(dressed(), undefined, picture)).toEqual([])
+  const holes = findLayerLeaks(dressed(0.25), undefined, picture)
   expect(holes).toContainEqual(
     expect.objectContaining({
       pose: 'rest',
@@ -138,18 +138,28 @@ test('a hole in a white coat reveals a white body while an intact coat passes', 
       position3D: expect.objectContaining({ z: 0 }),
     }),
   )
-  expect(findLayerLeaks(dressed(true), undefined, picture)).toEqual(holes)
-  expect(findLayerLeaks(dressed(true, 0.01, 1), undefined, picture)).toEqual([])
+  expect(findLayerLeaks(dressed(0.25), undefined, picture)).toEqual(holes)
+  expect(findLayerLeaks(dressed(0.25, 0.01, 1), undefined, picture)).toEqual([])
 })
 
 const front = (depth: number, width: number) =>
-  findLayerLeaks(dressed(false, depth), undefined, { width, height: width }).filter(
-    (leak) => leak.direction === 'front',
-  )
-test('four linked pixels, the outer edge and four centimetres bound a leak', () => {
+  findLayerLeaks(dressed(0, depth), undefined, { width, height: width }).filter((leak) => leak.direction === 'front')
+test('the outer edge and four centimetres bound a leak even at low resolution', () => {
   expect(front(-0.041, 34)).toEqual([])
   expect(front(-0.04, 6)).toMatchObject([{ pixels: 4 }])
-  expect(front(-0.04, 5)).toEqual([])
+  expect(front(-0.04, 5)).toMatchObject([{ pixels: 1 }])
+})
+
+test('a small hole in the coat produces a diagnostic at every report size', () => {
+  const mesh = dressed(0.015)
+  for (const width of [256, 128, 64]) {
+    const size = { width, height: 2 * width }
+    const leaks = findLayerLeaks(mesh, undefined, size)
+    expect(leaks).toContainEqual(expect.objectContaining({ pixels: (width / 64) ** 2, source: 'mesh' }))
+    expect(leakProblems('coat.glb', leaks, size)).toContainEqual(
+      expect.objectContaining({ message: expect.stringContaining('"body" shows through "coat"') }),
+    )
+  }
 })
 
 function cloud(withCoat: boolean) {
@@ -172,7 +182,7 @@ function cloud(withCoat: boolean) {
 }
 
 test('an explicit layer rank takes precedence over the visibility bit', () => {
-  const mesh = Buffer.from(dressed(false))
+  const mesh = Buffer.from(dressed())
   const end = 20 + mesh.readUInt32LE(12)
   const model = JSON.parse(mesh.toString('utf8', 20, end))
   const [shirt, coat] = model.meshes[0].primitives
@@ -191,7 +201,7 @@ test('an explicit layer rank takes precedence over the visibility bit', () => {
 })
 
 test('removing coat splats exposes the inner layer only in the splat report', () => {
-  const mesh = dressed(false)
+  const mesh = dressed()
   expect(findLayerLeaks(mesh, cloud(true), picture)).toEqual([])
   const leaks = findLayerLeaks(mesh, cloud(false), picture)
   expect(leaks).toContainEqual(
@@ -201,7 +211,7 @@ test('removing coat splats exposes the inner layer only in the splat report', ()
 })
 
 test('cover accumulates by region in depth order, even when the body is stored first', () => {
-  const mesh = dressed(false)
+  const mesh = dressed()
   function visible(opacity: number) {
     const splats = writeStaticSplats({
       positions: Float32Array.of(0, 0, 0, 0, 0, 0.01, 0, 0, 0.02),
@@ -217,9 +227,54 @@ test('cover accumulates by region in depth order, even when the body is stored f
   expect(visible(0.4)).toEqual([])
 })
 
+test('the diagnostic threshold scales with picture area, including the exact limit', () => {
+  const [leak] = findLayerLeaks(dressed(0.25), undefined, picture)
+  expect(leakLimit).toBe(4)
+  for (const width of [128, 256, 512]) {
+    const pixels = (width / 128) ** 2
+    const problems = leakProblems(
+      'layer.glb',
+      [
+        { ...leak!, pixels: pixels - 1 },
+        { ...leak!, pixels },
+      ],
+      { width, height: 2 * width },
+    )
+    expect(problems).toHaveLength(1)
+    expect(problems[0]?.file).toBe('layer.glb')
+  }
+})
+
+test('same-colour holes and removed outer splats both produce repair instructions', () => {
+  const missing = findLayerLeaks(dressed(), cloud(false), picture)
+  const holes = findLayerLeaks(dressed(0.25), undefined, picture)
+  for (const leaks of [holes, missing]) {
+    const problems = leakProblems('coat.glb', leaks, picture)
+    expect(problems.length).toBeGreaterThan(0)
+    expect(problems).toContainEqual(
+      expect.objectContaining({
+        message: expect.stringMatching(
+          /rest from front, "body" shows through "coat" at \(-?\d+\.\d{3}, -?\d+\.\d{3}, 0\.0(?:00|10)\) metres/,
+        ),
+        fix: 'Raise the layer of "coat", or move it clear of "body" at this place.',
+      }),
+    )
+  }
+  expect(leakProblems('coat.glb', findLayerLeaks(dressed(), cloud(true), picture), picture)).toEqual([])
+})
+
 test('a mesh leak does not block a splat bake', () => {
-  const result = bakeModel('coat.glb', dressed(true), options)
+  const mesh = dressed(0.25)
+  const result = bakeModel('coat.glb', mesh, options)
   expect(result.ok).toBe(true)
+  if (!result.ok) throw Error(result.problems[0]!.message)
+  const expected = findLayerLeaks(mesh, result.value, { width: 'auto' })
+  mesh.fill(0)
+  result.value.fill(0)
+  expect(result.layerReportError).toBeUndefined()
+  const leaks = result.layerLeaks
+  expect(leaks).toEqual(expected)
+  expect(result.layerLeaks).toBe(leaks)
   expect(result.layerLeaks).toContainEqual(expect.objectContaining({ source: 'mesh', outer: 'coat' }))
 })
 

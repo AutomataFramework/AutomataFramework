@@ -160,6 +160,7 @@ export type AnimationPosition = {
 /**
  * Stores an entity's current animation playback state.
  * @param params - Initial field overrides for this trait.
+ * @example `actor.has(animationPlayback)`
  */
 export const animationPlayback = trait('animationPlayback', () => ({
   kind: 'animation2D' as 'animation2D' | 'animation3D',

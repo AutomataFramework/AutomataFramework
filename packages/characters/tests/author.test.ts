@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import type { Result } from '@automataframework/core'
-import { bakeModel } from '@automataframework/3d/bake'
+import { bakeModel, leakProblems } from '@automataframework/3d/bake'
 import { readGlb, readSkin, readSplats, readRig, boneNames } from '@automataframework/3d/scene'
 import { garmentIndex } from '../../3d/src/bake/visibility.ts'
 import { samples } from '../../3d/src/bake/sample.ts'
@@ -19,8 +19,8 @@ function checked<Value>(result: Result<Value>) {
 const hash = (data: Uint8Array | string) => createHash('sha256').update(data).digest('hex')
 type Primitive = { attributes: { POSITION: number } }
 const fingerprints = {
-  keeper: '9335490181ffcde27c4c8501aaa3bc6b6726d3f8d20a80726a21fc0d70af7196',
-  watchman: 'e0250c64aabff5f2404fb451da91d70cef1567c1fb8c7fb6cc91b2ae32fa6639',
+  keeper: '001a8fd3c6ca1542afb7685d526883e2edc8aa18e5c696cb5fb014cdd464ccb6',
+  watchman: 'ad703c81b91d52c4347e4d975c7261c617c1cc5a2485144e97247009a45d84f1',
 }
 /** Fixed since format 2, so a figure made from an older recipe stays valid. */
 const recipeHashes = new Map([
@@ -28,12 +28,12 @@ const recipeHashes = new Map([
   ['watchman', 'c48a09d936c146a64ce17ffb8a6ede3fa5550a34541e5bfe3ec4404b20938f27'],
 ])
 const regionHashes = new Map([
-  ['keeper', 'ba30dd38fd6862d96341145000da58c903fb863efa51c95d56f94506f3c03ff2'],
-  ['watchman', 'b10c484016a2d11274b249015a90eaff96bc1feaad1470e02529a344c4604ffb'],
+  ['keeper', '417628b78b9cf681a67116d3f46fade48c9f0a36187ac121dc4a7776b00f57b8'],
+  ['watchman', '7622775f0c632e70dba3d3d5a73cf53b62479b657f0d16904fc55f75770f52a1'],
 ])
 const detailedRegions = new Map([
-  ['keeper', 'b7c299f52520d92f66777bfecd7c394ae08adf0496cdc03aa45789de65177bec'],
-  ['watchman', 'b0683bbf19725034b3c8bb6d7e9f357a40cc14eabcb0b3bb4744ef7972a7deef'],
+  ['keeper', '725bac7d71b2289c3afe6276ac96cc4a1b779d0c247c4a1972a56c3ccfa0d770'],
+  ['watchman', '9cad423faa5dbf9ac580ae7a794bdf8ea4bb09b141b180b959a85b083ad96e16'],
 ])
 const layer = (extras: unknown) => (extras as { automataLayer: number }).automataLayer
 const count = (parts: { indices: ArrayLike<number> }[]) => parts.reduce((sum, part) => sum + part.indices.length / 3, 0)
@@ -54,6 +54,9 @@ for (const [id, fingerprint] of Object.entries(fingerprints)) {
     const again = checked(await authorFigure(recipe.base, recipe, files))
     assert.deepEqual(again.layerLeaks, figure.layerLeaks)
     assert.ok(figure.layerLeaks.some((leak) => leak.source === 'mesh' && leak.pose !== 'rest'))
+    const problems = leakProblems(id + '.json', figure.layerLeaks, { width: 64, height: 128 })
+    assert.equal(problems.length, figure.layerLeaks.length)
+    assert.ok(problems.some(({ message }) => message.includes('"legs" shows through "feet"')))
     assert.equal(hash(again.bytes), fingerprint)
     assert.equal(hash(figure.bytes), fingerprint)
     assert.deepEqual(authorRecord(figure.bytes), again.record)
@@ -178,7 +181,7 @@ for (const [id, fingerprint] of Object.entries(fingerprints)) {
       if (region === 0 && !cuff)
         assert.ok(!underShirt(centre, normal), id + ' ' + joint + ' under front shirt at ' + index)
       assert.ok(
-        !coveredByGarment(centre, normal, region, false, cuff ? 'cuff' : 'contact'),
+        !coveredByGarment(centre, normal, region, cuff ? 'cuff' : 'contact'),
         id + ' skin under clothing at ' + index,
       )
     }

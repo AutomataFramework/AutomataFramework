@@ -16,10 +16,5 @@
     "colour": "fabric-colour",
     "normal": "fabric-normal",
     "roughness": "fabric-roughness"
-  },
-  "physical": {
-    "albedo": [0.43, 0.42, 0.38],
-    "roughness": 0.85,
-    "normalStrength": 0.3
   }
 }

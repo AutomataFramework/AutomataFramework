@@ -4,6 +4,7 @@ import { drawBox, drawSprite3D } from '../../../src/index.ts'
 import { compose, qualityPresets } from '../../../src/scene.ts'
 import { referenceEV } from '../../../src/modern.ts'
 import { batchStore3D } from '../../../src/geometry/batches.ts'
+import { renderLines } from '../../../src/appearance/lines.ts'
 import { drawing3D } from '../../../src/draw/draw.ts'
 import { physicalNodes } from '../../../src/modern/look/nodes.ts'
 import { vintageNodes } from '../../../src/vintage/look/nodes.ts'
@@ -48,17 +49,18 @@ export const lateCards = (api: Api) =>
     owner.renderer.setSize(size, size, false)
     const { targets } = owner
     const view = frame(size, size)
-    async function look(name: 'vintage' | 'modern' | 'hdr') {
+    async function look(name: 'vintage' | 'modern' | 'hdr', scaled = false) {
       targets.destroy()
       targets.resize(size, size)
       const retro = name === 'vintage'
       const passes = {
         ...qualityPresets.low,
+        ...(scaled && { lineDistance: { near: 2, far: 10, farScale: 0.5 } }),
         antiAliasing: 'off' as const,
         ...(name === 'hdr' && { hdr: true, bloom: 2, exposure: 'reduction' as const }),
       }
       const nodes = retro
-        ? vintageNodes(owner, { ...vintageDefaults, edges: true, bloom: false }, null, passes, true)
+        ? vintageNodes(owner, { ...vintageDefaults, edges: true, bloom: false }, null, passes, true, scaled ? size : 0)
         : physicalNodes(
             owner,
             passes,
@@ -72,7 +74,7 @@ export const lateCards = (api: Api) =>
       const graph = createRenderGraph3D(owner, nodes)
       const red = '#ff0000',
         blue = '#0000ff'
-      async function capture(cards: [string, number, number][], wall = false) {
+      async function capture(cards: [string, number, number][], wall = false, current = view) {
         drawing.begin()
         drawBox(renderer, {
           position3D: { ...origin, z: wall ? 1.3 : -1 },
@@ -98,7 +100,7 @@ export const lateCards = (api: Api) =>
             filter: 'linear',
             castsShadow: true,
           })
-        graph.run({ ...view, draws: drawing.list(projection, () => {}) })
+        graph.run({ ...current, draws: drawing.list(projection, () => {}) })
         const [pixels, labels, depth] = await Promise.all(
           [retro ? 'finished' : 'screen', 'owner', 'depth'].map((key) => owner.read(targets.get(key))),
         )
@@ -130,6 +132,16 @@ export const lateCards = (api: Api) =>
           [blue, 0.8, 0.5],
         ])
         const empty = await capture([])
+        const columns = new Set<number>()
+        if (scaled) {
+          const lines = renderLines({ gridLines: size }, passes, 10, size, view, 0)
+          const far = { ...frame(lines, lines), lines, camera: { ...view.camera, position3D: { ...origin, z: 10 } } }
+          const background = await capture([], false, far)
+          const card = await capture([[blue, 0.6, 1]], false, far)
+          card.pixels.forEach((byte, index) => {
+            if (byte !== background.pixels[index]) columns.add(Math.floor(index / 4) % size)
+          })
+        }
         const pixel = (bytes: Uint8Array, x: number) => {
           const at = (middle * size + x) * 4
           return Array.from(bytes.slice(at, at + 3))
@@ -138,6 +150,7 @@ export const lateCards = (api: Api) =>
         const colours = (picture: typeof pair) => pixel(picture.pixels, middle)
         return {
           name,
+          scaledColumns: scaled ? [Math.min(...columns), Math.max(...columns)] : undefined,
           names: graph.names,
           skipped: before.late,
           drawn: soft.late,
@@ -159,5 +172,8 @@ export const lateCards = (api: Api) =>
         graph.destroy()
       }
     }
-    return { backend: owner.gpu.api, results: [await look('vintage'), await look('modern'), await look('hdr')] }
+    return {
+      backend: owner.gpu.api,
+      results: [await look('vintage'), await look('vintage', true), await look('modern'), await look('hdr')],
+    }
   })

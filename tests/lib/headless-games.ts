@@ -46,7 +46,9 @@ function find(path: string) {
   return readFileSync(join(folder, path))
 }
 const read = async (path: string) => new Uint8Array(find(path))
-const readAsset = async (path: string) => new Response(find(path))
+const stockTextures = new URL('../../packages/3d/presets/textures/', import.meta.url)
+const readAsset = async (path: string) =>
+  new Response(path.startsWith(stockTextures.href) ? readFileSync(new URL(path)) : find(path))
 
 mock.module('@automataframework/shell', () => ({
   readAsset,

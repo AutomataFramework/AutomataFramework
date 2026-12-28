@@ -87,7 +87,7 @@ export function journeys() {
   const env = { ...process.env }
   delete env.PLAYWRIGHT_JSON_OUTPUT_FILE
   delete env.PLAYWRIGHT_JSON_OUTPUT_NAME
-  const report = execFileSync(process.execPath, [cli, 'test', '--list', '--reporter=json'], {
+  const report = execFileSync('node', [cli, 'test', '--list', '--reporter=json'], {
     encoding: 'utf8',
     env,
     maxBuffer: 64 * 1024 * 1024,

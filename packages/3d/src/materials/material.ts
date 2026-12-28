@@ -1,25 +1,12 @@
 import { stencilTest, type StencilTest, envelope, field, kind, type Json } from '@automataframework/core'
 import { z } from 'zod'
-import { channels, checkSwatch, colourFields, hex, id, linear, type LinearColour } from './colour.ts'
+import { channels, checkSwatch, colourFields, hex, id, type LinearColour } from './colour.ts'
 
 const share = z.number().min(0).max(1)
 const amount = z.number().nonnegative()
 const roughness = { label: 'Roughness', unit: 'share' } as const
 const normal = { label: 'Normal strength', unitless: 'Normal map scale' }
 const emission = { label: 'Emission', unitless: 'Glow multiplier' }
-const physicalSchema = z.strictObject({
-  directOnly: field(z.boolean(), { label: 'Direct light only' }),
-  calibration: field(z.boolean(), { label: 'Calibration' }),
-  baked: field(z.string().min(1), { label: 'Baked light', reference: 'image' }),
-  albedo: field(linear.optional(), { label: 'Albedo', unitless: 'Linear RGB', control: 'vector3D' }),
-  emission: field(amount.optional(), emission),
-  roughness: field(share.optional(), roughness),
-  normalStrength: field(amount.optional(), normal),
-  tile: field(z.enum(['brick', 'plaster', 'cobble', 'wood', 'iron', 'brass', 'slate', 'stone']).optional(), {
-    label: 'Tile',
-  }),
-  referenceRoughness: field(share.optional(), { label: 'Tile roughness', unit: 'share' }),
-})
 const image = (label: string) => field(z.string().min(1).optional(), { label, control: 'asset', reference: 'image' })
 const repeat = z.number().positive()
 const shading = field(z.enum(['lit', 'unlit', 'raw']).optional(), { label: 'Shading' })
@@ -65,25 +52,17 @@ const schema = z.strictObject({
   }),
   shader: field(id.optional(), { label: 'Shader', reference: 'shader' }),
   params: z.record(z.string(), field(z.json(), { label: 'Parameter', unitless: 'Defined by the shader' })).optional(),
-  physical: physicalSchema.partial().optional(),
 })
 
-/** Describes a surface for physically based shading. */
-export type PhysicalMaterial = Omit<z.infer<typeof physicalSchema>, 'albedo'> & {
-  albedo?: LinearColour | undefined
-}
-type Overrides<Value> = { [Key in keyof Value]?: Value[Key] | undefined }
 /** Specifies how a surface is shaded. */
 export type Material = Omit<
   z.infer<typeof schema>,
-  'format' | 'kind' | 'uid' | 'id' | 'repeat' | 'linearColour' | 'params' | 'physical'
+  'format' | 'kind' | 'uid' | 'id' | 'repeat' | 'linearColour' | 'params'
 > & {
   readonly id: string
   linearColour?: LinearColour | undefined
   repeat: readonly [number, number]
   params?: Readonly<Record<string, Json>> | undefined
-  /** @deprecated Preserves approved Modern pictures until M4A.0. */
-  physical?: Overrides<PhysicalMaterial> | undefined
 }
 
 /** Defines the material content kind. */
@@ -98,9 +77,8 @@ export const material = kind({
   },
 })
 
-export function baseColour(surface: Material, look: 'vintage' | 'modern') {
-  const common = surface.linearColour ?? channels(surface.colour)
-  return look === 'modern' ? (surface.physical?.albedo ?? common) : common
+export function baseColour(surface: Material) {
+  return surface.linearColour ?? channels(surface.colour)
 }
 
 export function glow(surface: Material) {

@@ -16,13 +16,13 @@ test('1,000 poses round trip through both default rigs within a tenth of a degre
   expect(node.maximum).toBeLessThan(0.1)
 }, 30000)
 
-function arms(out: boolean) {
+function arms(out: boolean, forward = 0) {
   const joints: RigJoint[] = []
   const height = out ? 2 : 1
-  function add(name: string, parent: number, x: number, y: number) {
-    const position3D = at(x, y)
+  function add(name: string, parent: number, x: number, y: number, z = 0) {
+    const position3D = at(x, y, z)
     const base = joints[parent]?.bind
-    const bind = compose(at(x + (base?.[12] ?? 0), y + (base?.[13] ?? 0)))
+    const bind = compose(at(x + (base?.[12] ?? 0), y + (base?.[13] ?? 0), z))
     joints.push({
       name,
       parent,
@@ -36,7 +36,7 @@ function arms(out: boolean) {
   add('hips', -1, 0, height)
   for (const side of [-1, 1]) {
     add('arm' + side, 0, side * 0.25, 1)
-    add('hand' + side, joints.length - 1, out ? side : 0, out ? 0 : -1)
+    add('hand' + side, joints.length - 1, out ? side : 0, out ? 0 : -1, forward)
   }
   const map = { hips: 'hips', leftUpperArm: 'arm-1', rightUpperArm: 'arm1', leftHand: 'hand-1', rightHand: 'hand1' }
   return { rig: { joints }, map }
@@ -73,6 +73,33 @@ test('a capture with T rest puts both lowered hands at the hips on an arms-down 
     expect(raised[index]![13]).toBeCloseTo(2)
     expect(lowered[index]![12]).toBeCloseTo(side * 0.25)
     expect(lowered[index]![13]).toBeCloseTo(1)
+    // A finger pointing down at rest follows the hand when raised and points down again at the hip.
+    expect(-raised[index]![4]!).toBeCloseTo(side)
+    expect(-lowered[index]![5]!).toBeCloseTo(-1)
+  }
+})
+
+test('an angled rest arm keeps the forward bend plane of a straight capture', () => {
+  const source = arms(true)
+  const target = arms(false, 0.5)
+  const rotations = new Float32Array(source.rig.joints.flatMap(() => [0, 0, 0, 1]))
+  const fitted = fitPose({ ...source, rotations, hips3D: at(0, 2) }, target, alignRigs(source, target))
+  const matrices: number[] = []
+  poseFigure(
+    target.rig,
+    [
+      (local) => {
+        local.rotations = Array.from(fitted.rotations)
+      },
+    ],
+    compose(at(0)),
+    matrices,
+  )
+  for (const side of [-1, 1]) {
+    // The target's elbow hinge is along X. The outstretched source bends about Y.
+    const arm = jointWorld(target.rig, matrices, 'arm' + side, new Float32Array(16))
+    expect(arm[1]).toBeCloseTo(side)
+    expect(arm[2]).toBeCloseTo(0)
   }
 })
 

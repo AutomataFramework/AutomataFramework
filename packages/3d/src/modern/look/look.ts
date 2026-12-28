@@ -1,3 +1,5 @@
+import { stockSceneFiles } from '../../look/stock.ts'
+import { defaultSplatLod } from '../../figure-draw/render/shared.ts'
 import { lampFrame } from '../../light/lamps.ts'
 import { filmFromLook } from '../post/grade.ts'
 import type { PlaceLamp3D, LookState } from '../../look-definition/definition.ts'
@@ -25,7 +27,7 @@ export function modernState3D(initial: ModernLookOptions & { film?: ModernSettin
   frameTime: ReturnType<typeof resolutionFeedback>['frameTime']
 } {
   const options: ModernLookOptions = {}
-  const settings: ModernSettings = { splatLod: { nearPixels: 120, farPixels: 28, farStride: 5, nearScale: 1.16 } }
+  const settings: ModernSettings = { splatLod: { ...defaultSplatLod } }
   const selection = lampFrame('physical')
   let stageShadows = 0
   let lamps: ModernSettings['points']
@@ -102,10 +104,10 @@ export function modernState3D(initial: ModernLookOptions & { film?: ModernSettin
   let assetOwner: Parameters<LookState['nodes']>[0] | undefined
   const nodes: LookState['nodes'] = (owner, appearance, passes, orthographic = false) => {
     if (assetOwner && assetOwner !== owner)
-      return physicalNodes(owner, passes, settings, scene, false, undefined, orthographic, appearance.edges)
+      return physicalNodes(owner, passes, settings, scene, false, undefined, orthographic, appearance.edges, () => look)
     assetOwner = owner
     assets ??= physicalAssets(owner, passes, settings, scene)
-    return physicalNodes(owner, passes, settings, scene, false, assets, orthographic, appearance.edges)
+    return physicalNodes(owner, passes, settings, scene, false, assets, orthographic, appearance.edges, () => look)
   }
   return {
     nodes,
@@ -115,6 +117,7 @@ export function modernState3D(initial: ModernLookOptions & { film?: ModernSettin
       assets = undefined
       assetOwner = undefined
     },
+    splatLod: () => settings.splatLod,
     frameTime,
     revision: () => version,
     activeQuality: () => active,
@@ -162,7 +165,9 @@ export function modernState3D(initial: ModernLookOptions & { film?: ModernSettin
       settings.contactPools = options.contactPools ? [...options.contactPools, ...pools] : pools
     },
     configure,
-    prepare,
+    async prepare(current, read) {
+      await prepare(await stockSceneFiles(current, read))
+    },
     update,
   }
 }

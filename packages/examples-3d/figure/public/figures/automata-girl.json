@@ -7,12 +7,55 @@
   "rig": {
     "names": "humanoid"
   },
-  "clips": [],
+  "clips": [
+    {
+      "id": "idle",
+      "name": "idle",
+      "clip": "idle",
+      "model": "automata-girl-idle-motion"
+    },
+    {
+      "id": "walk",
+      "name": "walk",
+      "clip": "walk",
+      "model": "automata-girl-walk-motion"
+    },
+    {
+      "id": "run",
+      "name": "run",
+      "clip": "run",
+      "model": "automata-girl-run-motion"
+    },
+    {
+      "id": "walk-back",
+      "name": "walk-back",
+      "clip": "walk-back",
+      "model": "automata-girl-walk-back-motion"
+    },
+    {
+      "id": "run-back",
+      "name": "run-back",
+      "clip": "run-back",
+      "model": "automata-girl-run-back-motion"
+    },
+    {
+      "id": "sidestep-walk",
+      "name": "sidestep-walk",
+      "clip": "sidestep-walk",
+      "model": "automata-girl-sidestep-walk-motion"
+    },
+    {
+      "id": "sidestep-run",
+      "name": "sidestep-run",
+      "clip": "sidestep-run",
+      "model": "automata-girl-sidestep-run-motion"
+    }
+  ],
   "bake": {
     "seed": 1,
-    "count": 20000,
+    "count": 48000,
     "density": {
-      "face": 4,
+      "face": 12,
       "hands": 3
     }
   }

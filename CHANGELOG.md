@@ -7,7 +7,63 @@
 - Set `afterFinish: true` on a material to blend hair or lashes over silhouette ink. The cards test scene depth, leave picking and depth unchanged, and cast no shadows. Set `sortingLayer` and `order` on a placement or sprite to keep each owner's cards together as the camera turns.
 - Use `draws: 'late'` for the card pass in a custom graph. The built-in looks report `no late draw` when the list is empty.
 
-<!-- Public API: d9987c2a475169df1ffd2c04ccca9f181b2efca1359f3dc53a379642637e29d6 -->
+<!-- Public API: d7201372fbcae12f237e0ec463a5cef46f0f11a3e5f524dc0756b0f6f8b6fb7c -->
+
+### M4A.0g - Puddles and glass
+
+- Rain grows puddles over 90 seconds. Dry weather drains them over 240 seconds. Use `stage.setWeather(id, strength, grown)` to set the coverage for a capture. Omit `grown` for settled weather. Reduced motion freezes the rings and wind drift.
+- Give a built surface an `opacity` below one to draw both faces as glass in Vintage and Modern. The frame darkens near the edges of its metre UV region. Camera fades still use their own coverage.
+
+<!-- Public API: e90737d7c339a8ad65bf03bc66e5fd5d00fb3b03fb82837809b37d43dcab4cc6 -->
+
+### M4A.0f2 - Shared stock materials
+
+- Remove the `physical` block from material files. Both looks read the shared colour, roughness, metallic, normal strength and emission. Omitted mesh conditions now mean `weathered` under both lights.
+- Replace `modernMaterials` texture lookups with `loadStockTextures` and the material map keys. Supply baked light through the scene's `bakedMeshes`.
+
+<!-- Public API: 90204056144f358dd7e83002d59346a63eed2579a8108d7fa2c29b2b1686578c -->
+
+### M4A.1f–i - Bake garments by layer and inspect exposed surfaces
+
+- Authored figures now keep atlas coordinates on their splats. The baker samples visible layers and gives more points to cloth that stretches in a check pose.
+- Supply an empty outfit or any subset of garments. RGBA templates can leave skin transparent where the recipe should apply dye.
+- Use `buildOutfit().groups` for surfaces and bands in layer order. This replaces the two slot-specific vertex lists.
+- Pass a layer report and its picture size to `leakProblems` from `@automataframework/3d/bake` for repair instructions. The advisory threshold is `leakLimit` pixels at 256 by 512, scaled by area.
+
+<!-- Public API: 0cbbc0a1408f1091c3a388e7901a9c8d68c2638ec4c57bbaa7afd0645d1b00e7 -->
+
+### M4A.0j - Filtered splat levels
+
+- Figures and clouds prepare two smaller levels for each region when they load. The renderer blends between levels over eight frames, or changes immediately with reduced motion. Existing splat files work without rebaking.
+- Set `nearPixels` and `farPixels` under `splatLod` in Vintage and Modern. Remove `farStride` and `nearScale` from existing settings.
+
+<!-- Public API: 3969a5a8bf0950731468da2de946c69e6cb3faa5280f1f49d2c737d68be66c9f -->
+
+### M4A.1x - Walk and run with the base figures
+
+- Choose seven 60 Hz Neutral gaits for either base figure from `@automataframework/base-figures/clips/*`. The [100STYLE credit](packages/base-figures/clips/NOTICE.md) travels with each fitted clip.
+- The 3D starter blends walk and run by speed. Open `/figure/?motion=route` to see both rigs accelerate and slow down together.
+
+<!-- Public API: 3969a5a8bf0950731468da2de946c69e6cb3faa5280f1f49d2c737d68be66c9f -->
+
+### M4A.1o - Animated splat faces
+
+- Call `prepareSplatFace` once per cloud and pass `applySplatFace` output to `updateFigure` for expressions, gaze and speech. The figure gallery opens on dressed splats. Choose `?pair=bare&surface=mesh` for the base meshes.
+
+<!-- Public API: 388184d08fe9b420d42924140cf6ff460ae5f2ed9ec1cdd1e86bdedc65a89f5c -->
+
+### M4A.1p - Mouth shapes from loudness
+
+- Use `loudnessCues` for mono samples or run `automata sound mouth <id>` to replace a sound's mouth markers from its WAV file. The characters authoring entry exposes `loudnessMarkers` and the world builder exposes `readWav`.
+
+<!-- Public API: 2b6cbe3f146ba821420ad310763aec8cf9258c247924ba57e4cd9122761a0041 -->
+
+### M4A.1o - Expressions and gaze
+
+- Use `expressions` or `mixExpressions` for `intent.face.pose`. Set `intent.gaze` to turn the eyes before the head. Pass the running simulation to `proceduralLayer` for subject targets.
+- Existing angle controls and neutral faces still work.
+
+<!-- Public API: 8f57e03de041f21b89a18aaaa369fb663d73d7f123c20796a3fbd02d1e70c5d1 -->
 
 ### M4A.0n - Outlines and bloom keys
 

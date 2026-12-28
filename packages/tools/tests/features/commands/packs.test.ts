@@ -349,14 +349,16 @@ test('RST-2 figure limits and check are discovered together on the CLI and MCP',
     'figure_author',
     'figure_record',
     'figure_pose',
+    'sound_mouth',
   ])
-  expect((await loadCommands(cwd)).slice(-6).map(({ name }) => name)).toEqual([
+  expect((await loadCommands(cwd)).slice(-7).map(({ name }) => name)).toEqual([
     'validate-template',
     'figure limits',
     'figure check',
     'figure author',
     'figure record',
     'figure pose',
+    'sound mouth',
   ])
   expect((await cli(cwd, ['validate-template', '--help'])).said).toContain('base figure template')
   expect((await cli(cwd, ['validate-template', 'no-such-id'])).code).toBe(1)

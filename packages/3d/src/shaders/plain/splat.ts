@@ -6,7 +6,7 @@ import type { ShaderSource } from '@automataframework/core/render'
 import { behindScene } from '../shared/fade.ts'
 import { retroLight } from '../shared/light.ts'
 import { boneRows, skinMatrix } from '../shared/skin.ts'
-import { indexedSplat, rowInputs } from '../shared/splat-rows.ts'
+import { indexedSplat, levelMask, rowInputs } from '../shared/splat-rows.ts'
 import { splatColour } from '../splat/footprint.ts'
 import { splatAxis, splatAxes, splatVertex } from '../splat/splat.ts'
 
@@ -45,6 +45,7 @@ export const plainSplat: ShaderSource = {
   build(context) {
     const { input, choice } = context
     const point = indexedSplat(context)
+    const mask = levelMask(context, point)
     const skinned = choice.features.includes('SKINNED')
     const transform = input('transform') as Node<'mat4'>
     const centre = vec4(point?.centre ?? attribute<'vec3'>('centre', 'vec3'), 1)
@@ -75,7 +76,7 @@ export const plainSplat: ShaderSource = {
     const clip = varying(position)
     const colour = Fn(() => {
       if (choice.features.includes('FADED')) Discard(behindScene(input('sceneDepth') as TextureNode, clip))
-      const finish = splatColour(local, pigment.a, filter, point?.sorted)
+      const finish = splatColour(local, pigment.a, filter, mask, point?.sorted)
       if (choice.features.includes('RAW'))
         return displayColour(input, clip, vec4(pigment.rgb.mul(input('tint') as Vector3), 1))
       const lit = choice.features.includes('UNLIT')

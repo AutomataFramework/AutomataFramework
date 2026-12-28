@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import { pack } from '../../packages/3d/src/bake-write/write.ts'
 import { bake } from '../../scripts/characterization/bakes.ts'
-import { compare } from '../../scripts/characterization/compare.ts'
+import { compare, compareFrame } from '../../scripts/characterization/compare.ts'
 import { plainData } from '../../scripts/characterization/plain-data.ts'
 import { alone } from '../../scripts/select-browser-tests.ts'
 
@@ -164,8 +164,18 @@ test('each M4A.0 picture names its status, recording unit and replaced picture',
   const { frames, goldens, history, previous: originals } = snapshot('frames-m4a-0')
   const previous = snapshot('frames-a-24d').frames
   const retained = Object.keys(frames).filter((name) => name in previous)
-  expect(retained.toSorted()).toEqual(['webgpu/modern/high', 'webgpu/modern/ultra'])
-  for (const name of retained) expect(frames[name].replaces).toBe(previous[name].presented)
+  const modern = [
+    'modern',
+    ...['webgl2', 'webgpu'].flatMap((backend) =>
+      ['low', 'medium', 'high', 'ultra'].map((tier) => backend + '/modern/' + tier),
+    ),
+  ]
+  expect(retained.toSorted()).toEqual(modern.toSorted())
+  for (const name of retained) expect((history[name] ?? frames[name]).replaces).toBe(previous[name].presented)
+  const shared = Object.keys(frames).filter((name) => frames[name].unit === 'M4A.0f2')
+  expect(shared.toSorted()).toEqual(['props', ...modern].toSorted())
+  expect(history.props.unit).toBe('M4A.0f1')
+  for (const tier of ['high', 'ultra']) expect(history['webgpu/modern/' + tier].unit).toBe('M4A.0m')
   type Picture = { unit: string; status: string; replaces: string } & (
     { presented: string } | { frame: string | { presented: string } }
   )
@@ -173,7 +183,7 @@ test('each M4A.0 picture names its status, recording unit and replaced picture',
   const active = Object.entries<Picture>(current)
   const replaced = Object.entries<Picture>(history)
   const earlier = Object.entries<Picture>(originals)
-  expect(replaced).toHaveLength(34)
+  expect(replaced).toHaveLength(37)
   expect(earlier).toHaveLength(7)
   for (const [name, picture] of [...replaced, ...earlier]) {
     const frame = 'frame' in picture ? picture.frame : picture
@@ -190,7 +200,6 @@ test('each M4A.0 picture names its status, recording unit and replaced picture',
     'orbit',
     'physics',
     'pose',
-    'props',
     'sectors',
     'troupe',
     'world',
@@ -243,4 +252,53 @@ test('each M4A.0 picture names its status, recording unit and replaced picture',
     expect(Bun.CryptoHasher.hash('sha256', readFileSync('packages/3d/tests/goldens/' + name), 'hex')).toBe(
       goldens[name].frame,
     )
+})
+
+test('M4A.0g updates only the Vintage WebGL2 scene program in the four dry passes', () => {
+  const { frames } = snapshot('frames-m4a-0')
+  for (const tier of ['low', 'medium', 'high', 'ultra']) {
+    const entry = frames['webgl2/vintage/' + tier]
+    expect(entry.unit).toBe('M4A.0f1')
+    const programs = entry.frame.passes.map((pass: string) => pass.split(' ')[0])
+    expect(programs).toContain('b5897c818d136180567d15d2b92e6798ef497a52cde0a285cd681c217f7bc24b')
+    expect(programs).not.toContain('edbe612a2416a22767333ba707cb1c948845882bbc2ae13124053eb574c034e2')
+  }
+})
+
+const hash = (record: object) => Bun.CryptoHasher.hash('sha256', JSON.stringify(record), 'hex')
+
+test('a host comparison checks both complete records and rejects drift on either side', () => {
+  const reference = { presented: first, passes: ['render scene'] }
+  const measured = { presented: second, passes: ['render scene'] }
+  const host = { reference: hash(reference), measured: hash(measured) }
+  compareFrame('sample', reference, measured, host)
+  expect(() => compareFrame('sample', reference, measured)).toThrow('sample.presented')
+  expect(() => compareFrame('sample', measured, measured, host)).toThrow('sample.reference')
+  expect(() => compareFrame('sample', reference, { ...measured, passes: [] }, host)).toThrow('sample.measured')
+  expect(() => compareFrame('sample', reference, undefined, host)).toThrow('sample differs')
+  const { darwinArm64, frames } = snapshot('frames-m4a-0')
+  expect(Object.keys(darwinArm64)).toHaveLength(37)
+  const legacy = snapshot('frames-a-24d').frames
+  const approved = snapshot('frames').frames
+  for (const name of Object.keys(darwinArm64)) {
+    const entry = frames[name]
+    expect(entry?.unit).not.toBe('M4A.0f2')
+    const { status: _status, unit: _unit, replaces: _replaces, ...record } = entry ?? {}
+    const original = entry ? (entry.frame ?? record) : (legacy[name] ?? approved[name])
+    expect(darwinArm64[name].reference, name).toBe(hash(original))
+    expect(darwinArm64[name].measured, name).toMatch(/^[a-f0-9]{64}$/)
+  }
+})
+
+test('the ten shared-material pictures use direct comparisons on every host', () => {
+  const { frames, darwinArm64 } = snapshot('frames-m4a-0')
+  const names = Object.keys(frames).filter((name) => frames[name].unit === 'M4A.0f2')
+  expect(names).toHaveLength(10)
+  for (const name of names) {
+    const { status: _status, unit: _unit, replaces, ...record } = frames[name]
+    expect(darwinArm64[name], name).toBeUndefined()
+    expect('presented' in record, name).toBe(!('frame' in record))
+    const frame = record.frame ?? record
+    expect(() => compareFrame(name, frame, { ...frame, presented: replaces })).toThrow(name + '.presented')
+  }
 })

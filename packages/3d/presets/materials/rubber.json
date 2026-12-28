@@ -11,10 +11,5 @@
   "normalStrength": 0.17,
   "opacity": 1,
   "repeat": [1, 1],
-  "maps": {},
-  "physical": {
-    "albedo": [0.43, 0.42, 0.38],
-    "roughness": 0.85,
-    "normalStrength": 0.3
-  }
+  "maps": {}
 }

@@ -1,3 +1,4 @@
+import { puddleClock } from './weather/clock.ts'
 import type { PassSettings } from '../appearance/types.ts'
 /** Records a render setting reduced from its requested value. */
 export type LoweredPass = {
@@ -21,6 +22,7 @@ export function adaptLook3D(
   lessMotion: boolean,
   files?: Appearance,
   weather?: { id: string; strength: number },
+  clock = puddleClock(),
 ) {
   function find(id: string) {
     const air = files?.atmospheres.get(id) ?? (Object.hasOwn(atmospherePresets, id) ? atmospherePresets[id] : undefined)
@@ -33,6 +35,23 @@ export function adaptLook3D(
   const key = weather
     ? { from: from.lightKey ?? '', to: to.lightKey ?? '', mix: weather.strength }
     : (from.lightKey ?? '')
-  return { look, air, key, passes: look.passes[level], grade: gradeOf(look, air), lessMotion }
+  const sample = clock.sample(air.rain)
+  return {
+    look,
+    air,
+    key,
+    passes: look.passes[level],
+    grade: gradeOf(look, air),
+    lessMotion,
+    get grown() {
+      return sample.grown
+    },
+    get still() {
+      return sample.still
+    },
+    get seconds() {
+      return sample.seconds
+    },
+  }
 }
 export type FrameLook3D = ReturnType<typeof adaptLook3D>

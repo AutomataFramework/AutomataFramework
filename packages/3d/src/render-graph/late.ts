@@ -3,6 +3,7 @@ import type { FrameView3D, NodeContext, RenderNode, ScenePass } from './types.ts
 
 export type CardLayer = { draw(camera: Camera, frame: FrameView3D): number; destroy(): void }
 export const lateState = { blend: 'over', depth: { test: true, write: false } } as const
+export const noLateDraw = 'no late draw'
 export const hasLate = (frame: FrameView3D) => !!frame.draws.late?.some((group) => group.draws.length)
 
 export function lateCards(

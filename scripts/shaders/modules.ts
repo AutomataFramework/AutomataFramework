@@ -1,3 +1,4 @@
+import { surfaceWeather } from '../../packages/3d/src/look/weather/uniforms.ts'
 import { lightLength, pointLimit } from '../../packages/3d/src/shaders/modern/frame/layout.ts'
 import {
   groundShadowShader2D,
@@ -223,6 +224,7 @@ async function buildCompute(owner: RenderOwner) {
 export async function buildModules(api: 'webgpu' | 'webgl2') {
   const owner = await openRenderOwner(document.createElement('canvas'), api === 'webgl2' ? { api } : {})
   try {
+    surfaceWeather(owner)()
     const { programs, gpu } = owner
     if (gpu.api !== api) throw Error(`The check asked for ${api} and got ${gpu.api}.`)
     programs.add(Object.values(modules).map(({ source }) => source))

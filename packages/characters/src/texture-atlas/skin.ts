@@ -1,22 +1,14 @@
+import { headRegion } from '../face/regions.ts'
 import { smoothStep, clamp } from '@automataframework/core'
 import type { BodyMesh } from '../garment-cut/garment-fit.ts'
 
 // Classify before head tilt and scaling. The tags follow the same vertices through every pose.
 export function bodyRegions3D(body: BodyMesh, reference: Float32Array) {
-  const { centre, nose, eye, mouth } = body.landmarks
   const regions = new Uint8Array(reference.length / 3)
   for (let i = 0; i < regions.length; i++) {
     const joint = body.rig.joints[body.joints[i * 4]!]!.name
     if (/^(hand|thumb|index|middle|ring|pinky)_/.test(joint)) regions[i] = joint.endsWith('_l') ? 2 : 3
-    if (joint !== 'head') continue
-    const x = Math.abs(reference[3 * i]! * 1000 - centre)
-    const y = reference[3 * i + 1]! * 1000 - nose
-    regions[i] = 1
-    if (reference[3 * i + 2]! < 0.035 || x > 82) continue
-    if (x < 36 && Math.abs(y - mouth) < 12) regions[i] = 9
-    else if (x > 14 && x < 72 && Math.abs(y - eye) < 16) regions[i] = 8
-    else if (x > 14 && Math.abs(y - eye - 27) < 14) regions[i] = 10
-    else regions[i] = 4
+    if (joint === 'head') regions[i] = headRegion(reference, 3 * i, body.landmarks)
   }
   return regions
 }
@@ -85,14 +77,22 @@ function faceMask(body: BodyMesh, regions: Uint8Array, size: number, pixels: Uin
   const skin = Math.max(1, values[values.length >> 1] ?? 180)
   return { mask, skin, brow }
 }
-export function dyeSkin3D(body: BodyMesh, regions: Uint8Array, pixels: Uint8Array, size: number, dye: number[]) {
-  const { mask, skin, brow } = faceMask(body, regions, size, pixels)
+export function dyeSkin3D(
+  body: BodyMesh,
+  regions: Uint8Array,
+  pixels: Uint8Array,
+  size: number,
+  dye: number[],
+  preservePaint = false,
+) {
+  const face = preservePaint ? undefined : faceMask(body, regions, size, pixels)
   const bright = body.skinPaint.lightSkinCorrection * clamp((light(dye[0]!, dye[1]!, dye[2]!) - 175) / 58)
   const tone = [dye[0]! * (1 - 0.045 * bright), dye[1]! * (1 - 0.18 * bright), dye[2]! * (1 - 0.31 * bright ** 0.7)]
-  for (let i = 0; i < mask.length; i++) {
+  for (let i = 0; i < size * size; i++) {
     const at = i * 4
+    if (preservePaint && pixels[at + 3]) continue
     const luma = light(pixels[at]!, pixels[at + 1]!, pixels[at + 2]!)
-    const amount = 1 - Math.max(mask[i]!, brow[i]! * smooth((0.75 - luma / skin) / 0.18))
+    const amount = face ? 1 - Math.max(face.mask[i]!, face.brow[i]! * smooth((0.75 - luma / face.skin) / 0.18)) : 1
     for (let channel = 0; channel < 3; channel++) {
       const source = pixels[at + channel]!
       const target = Math.min(255, Math.round((luma / 180) * tone[channel]!))

@@ -1,0 +1,42 @@
+{
+  "format": 3,
+  "id": "hood",
+  "uid": "uid://1lra3js56bml8",
+  "kind": "outfit3D",
+  "garments": [
+    {
+      "id": "cowl",
+      "layer": 1,
+      "slot": "cowl",
+      "worn": true,
+      "thickness": 0.004,
+      "pattern": "solid",
+      "fabric": {
+        "shell": "#745052",
+        "lining": "#ece3cd",
+        "trim": "#884433"
+      },
+      "panels": [
+        {
+          "id": "panel",
+          "on": "head",
+          "around": [0.11, 0.89],
+          "nu": 21,
+          "nv": 15,
+          "along": [
+            {
+              "id": "lower",
+              "at": 0.08,
+              "ease": 0.023
+            },
+            {
+              "id": "upper",
+              "at": 0.98,
+              "ease": 0.023
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

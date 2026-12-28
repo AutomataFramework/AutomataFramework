@@ -118,6 +118,7 @@ const drawingParts = new Set([
   'scene-loading',
   'module',
   'look',
+  'look/weather',
 ])
 const looks = ['vintage', 'modern']
 const lookParts = looks.flatMap((look) => readdirSync(join(source, look)).map((name) => look + '/' + name))

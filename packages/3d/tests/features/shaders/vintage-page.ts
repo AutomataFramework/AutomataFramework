@@ -1,3 +1,4 @@
+import { surfaceWeather } from '../../../src/look/weather/uniforms.ts'
 import { vintageLightLength, vintageLightRows } from '../../../src/shaders/vintage/light/layout.ts'
 import { Fn, screenCoordinate, float, vec2, vec3, vec4 } from 'three/tsl'
 import { drawGraphScreen } from '../render-graph/reference.ts'
@@ -34,12 +35,9 @@ import {
 import { lightingInputs, litInputs, rows, type Triple } from '../../../src/shaders/vintage/light/inputs.ts'
 import { rainPosition, rainOpacity } from '../../../src/shaders/vintage/scene/rain.ts'
 import { skyLight, vintageScene, vintageDecal } from '../../../src/shaders/vintage/scene/scene.ts'
-import {
-  finishSurface,
-  wetPuddleMask,
-  windowReflection,
-  skyReflection,
-} from '../../../src/shaders/vintage/scene/finish.ts'
+import { finishSurface } from '../../../src/shaders/vintage/scene/finish.ts'
+import { glassSurface } from '../../../src/shaders/surface/glass.ts'
+import { puddleMask, skyReflection } from '../../../src/shaders/surface/puddles.ts'
 import { bandLimit, hashCell, noiseAt } from '../../../src/shaders/surface/band-limit.ts'
 import { bumpNormal } from '../../../src/shaders/surface/bump.ts'
 import { wornColour } from '../../../src/shaders/surface/tint.ts'
@@ -61,7 +59,7 @@ export const materials = (api: Api) =>
         hashCell(uv.floor()),
         noiseAt(uv),
         bandLimit(pixel, 0.18),
-        wetPuddleMask(uv, pixel),
+        puddleMask(uv, pixel, float(1), vec4(1, 0, 0, 0), float(1)),
         ...channels(normal),
         ...channels(worn),
       ]
@@ -78,16 +76,7 @@ export const lights = (api: Api) =>
       const haze = vec4(0.72, 0.85, 0.98, 0.17)
       const grade = vintageGrade(light, world, vec3(0), haze, first.w).toVar()
       const reflection = skyReflection(world, haze.xyz, light).toVar()
-      const window = windowReflection(
-        light,
-        world,
-        world.xy,
-        haze.xyz,
-        light,
-        vec3(0.04, 0.01, 0.03),
-        second.w,
-        float(0.68),
-      ).toVar()
+      const window = glassSurface(light, reflection, vec3(0.04, 0.01, 0.03), world.xy, second.w, float(0.68)).toVar()
       const cone = first.w.greaterThan(0).select(vec4(0, -2.8, 0, 0.4), vec4(0))
       return [
         lampLight(world, float(3), cone, vec3(0, 1, 0), float(0.63)),
@@ -167,8 +156,8 @@ const finishes: ShaderSource = {
         const world = vec3(0),
           normal = vec3(0, 1, 0)
         const light = illuminate(data, world, normal, vec3(0.08, 0.12, 0.16), float(0.7))
-        const id = screenCoordinate.x.lessThan(1).select(6, 0)
-        return finishSurface(data, light, world, normal, vec2(0), id, float(0.01))
+        const pane = screenCoordinate.x.lessThan(1)
+        return finishSurface(data, light, world, normal, vec2(0), pane.select(0.32, 0), pane.select(0, 1), normal)
       })(),
     }
   },
@@ -212,6 +201,7 @@ async function drawSurface(owner: RenderOwner, shadow: GpuTexture, source: Shade
 const film = (sharpen: number) => [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, -1, 0, sharpen, 0]
 export const screens = (api: Api) =>
   withOwner(api, async (owner) => {
+    surfaceWeather(owner)()
     const image = (name: string, bytes: number[]) => {
       const made = owner.texture(name, { width, height, format: 'rgba8unorm', use: ['read'] })
       made.write(Uint8Array.from(bytes))

@@ -27,6 +27,7 @@
   "bake",
   "bake-write",
   "built-scene",
+  "look/weather",
   "look",
   "shaders/shared",
   "shaders/surface",

@@ -22,9 +22,10 @@ import { stockMaterial } from '../packages/3d/src/look/stock.ts'
 import { vintageSceneOffset } from '../packages/3d/src/shaders/vintage/scene/layout.ts'
 import { surfaceMaterials } from '../packages/3d/src/built-scene/material.ts'
 import { calibrationSphere } from '../packages/3d/tests/fixtures/calibration/sphere.ts'
-import { packScene3D } from '../packages/3d/src/modern/pbr/vertices.ts'
+import { materialBinding } from '../packages/3d/src/material-draw/bind.ts'
+import { mapRows } from '../packages/3d/src/shaders/shared/layout.ts'
 import { physicalSurface } from '../packages/3d/src/modern/materials/file.ts'
-import { modernMaterials, surfaceData } from '../packages/3d/src/modern/materials/settings.ts'
+import { surfaceData } from '../packages/3d/src/modern/materials/settings.ts'
 import { passes3D, prepareMaterial3D } from '../packages/3d/src/vintage/figures/order.ts'
 import { adapter3D } from '../packages/3d/src/vintage/settings/adapter.ts'
 import { lookLamps } from '../packages/3d/src/light/lamps.ts'
@@ -80,11 +81,10 @@ function vintage(surface: ReturnType<typeof prepareMaterial3D>) {
   return { vertices: surface.vertices, material: surface.material, uniforms: blocks[0] }
 }
 
-test('Vintage binds all 22 stock files at every wear level while Modern keeps its original uniforms', async () => {
+test('Both looks bind the same 22 stock materials at every wear level', async () => {
   const folder = 'packages/3d/presets/materials/'
   const names = Object.keys(surfaceMaterials)
   expect(names).toHaveLength(22)
-  expect(names.filter((name) => !Object.hasOwn(modernMaterials, name))).toHaveLength(12)
   expect(readdirSync(folder).toSorted()).toEqual(names.map((name) => name + '.json').toSorted())
   const pictures = await loadStockTextures(
     async (path) => new Blob([readFileSync('packages/3d/presets/textures/' + path)]),
@@ -97,6 +97,9 @@ test('Vintage binds all 22 stock files at every wear level while Modern keeps it
     expect(writeContent(material, file)).toBe(source)
     expect(stockMaterial(name)).toEqual(file)
     expect(material.schema.safeParse({ ...file, retro: { texture: 'absent' } }).success).toBe(false)
+    expect(material.schema.safeParse({ ...file, physical: {} }).success).toBe(false)
+    const common = new Float32Array([...file.linearColour!, file.metallic, file.roughness, file.normalStrength])
+    for (const physical of [true, false]) expect(materialBinding(file, physical).values.slice(16, 22)).toEqual(common)
     const path = 'content/' + name + '.json'
     const assets = Object.keys(pictures).map((id) => ({
       kind: 'image',
@@ -138,17 +141,26 @@ test('Vintage binds all 22 stock files at every wear level while Modern keeps it
         expect(prepared.maps?.normal).toBe(pictures[file.maps.normal!])
         expect(prepared.maps?.roughnessMap).toBe(pictures[file.maps.roughness!])
       }
-      const vertices = packScene3D(mesh)
-      expect(physicalSurface(file, mesh), name).toEqual({ vertices, ...surfaceData(mesh, settings) })
+      const packed = physicalSurface(file, mesh, settings, pictures)
+      const step = { pristine: 0, weathered: 0.09, worn: 0.2 }[condition]
+      expect(packed.material).toMatchObject({
+        albedo: bound.material.colour,
+        metallic: file.metallic,
+        roughness: Math.min(1, file.roughness + step),
+        normalStrength: file.normalStrength + step,
+      })
+      expect(packed.data[mapRows.surface.w]).toBe(bound.material.wear)
+      expect(packed.material).toEqual(surfaceData(mesh, settings).material)
+      for (const key of ['image', 'normal', 'roughnessMap'] as const)
+        expect(packed.mapped?.[key]).toBe(prepared.maps?.[key])
       if (overrides[name]) {
         const changed = contentValue(
           material,
           JSON.parse(text('packages/examples-3d/modern/presets/materials/' + name + '.json')),
         )
-        expect(physicalSurface(changed, mesh)).toEqual({
-          vertices,
-          ...surfaceData(mesh, { ...settings, materials: overrides }),
-        })
+        const custom = physicalSurface(changed, mesh, { ...settings, materials: overrides }, pictures)
+        expect(custom.material).toMatchObject(overrides[name])
+        expect(custom.mapped?.image).toBe(packed.mapped?.image)
         expect(vintage(prepareMaterial3D(mesh, changed, pictures))).toEqual(bound)
       }
     }

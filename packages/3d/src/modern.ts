@@ -5,7 +5,6 @@ export * from './modern/tiers/table.ts'
 export * from './modern/tiers/scale.ts'
 export { gpuTiming } from './modern/tiers/timing.ts'
 export {
-  modernMaterials,
   modernMaterial,
   surfaceData,
   contactPool,

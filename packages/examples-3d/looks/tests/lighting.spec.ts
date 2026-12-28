@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { join } from 'node:path'
 import type { Stage3D, Targets } from '@automataframework/3d'
 import { buildLooks, buildModern, buildOrbit, buildProps, buildSectors } from '../../../../scripts/preview.ts'
-import { options } from '../../camera/browser.ts'
+import { chromium3DLaunchOptions } from '../../../../scripts/chromium-3d.ts'
 type Pools = { strength: number }[]
 type Browser = typeof globalThis & {
   __automata: { state(): { game: { progress: number } } }
@@ -16,7 +16,8 @@ type Browser = typeof globalThis & {
   }
 }
 test.use({
-  ...options,
+  hasTouch: true,
+  launchOptions: async ({ browserName }, use) => use(browserName === 'chromium' ? chromium3DLaunchOptions() : {}),
   viewport: { width: 640, height: 480 },
   reducedMotion: 'reduce',
   deviceScaleFactor: 1,

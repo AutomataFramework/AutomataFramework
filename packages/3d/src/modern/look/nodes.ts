@@ -1,3 +1,6 @@
+import { paneSides } from '../../surfaces/world.ts'
+import { surfaceWeather } from '../../look/weather/uniforms.ts'
+import type { FrameLook3D } from '../../look/adapter.ts'
 import { modernSprite } from '../../shaders/modern/figures/sprite.ts'
 import { figureOffset, floatsPerRow } from '../../shaders/shared/layout.ts'
 import { drawView, filmLength, filmOffset } from '../../shaders/modern/frame/layout.ts'
@@ -28,9 +31,6 @@ import type { Command3D } from '../pbr/vertices.ts'
 
 export const sources = [modernSprite, modernScene, modernMesh, modernSplat, modernPond] as const
 
-// An absent normal map must leave the interpolated normal unchanged.
-const flatNormal = { width: 1, height: 1, bytes: new Uint8Array([128, 128, 255, 255]) }
-
 // Geometry and uploaded materials belong to the scene. A change in resolution replaces only the view targets.
 export function physicalAssets(
   owner: RenderOwner,
@@ -59,7 +59,9 @@ export function physicalNodes(
   assets?: ReturnType<typeof physicalAssets>,
   orthographic = false,
   edges = false,
+  current?: () => FrameLook3D | undefined,
 ) {
+  const weather = surfaceWeather(owner)
   if (orthographic) passes = { ...passes, shadowCascades: Math.min(1, passes.shadowCascades) }
   const { width, height } = owner.targets
   const { cache, figure, meshes } = assets ?? physicalAssets(owner, passes, settings, scene)
@@ -91,12 +93,12 @@ export function physicalNodes(
     Object.assign(inputs, {
       sky,
       atlas: cache.picture(command.atlas),
-      bumps: inputs.bumps ?? cache.picture(command.normal ?? flatNormal),
       grid: cache.picture(),
       previousAO: cache.picture(),
     })
     return surface
   }
+  const opaque = meshes.filter((command) => !command.blend)
   const built: Surface[] = []
   const surfaces: Surface[] = []
   const transparent = new Scene()
@@ -117,7 +119,7 @@ export function physicalNodes(
       orthographic,
       deband: !!settings.film?.grade?.deband,
       casters(index, layer) {
-        const command = meshes[index]
+        const command = opaque[index]
         if (!command) return true
         if (command.decal || command.data[materialOffset.emission] || command.data[sceneOffset.pond]) return false
         const light = lighting.slots[Math.floor((layer - shadowCascades) / 6)]
@@ -138,6 +140,13 @@ export function physicalNodes(
     } = frame
     const { projection, data: values } = camera(draws.projection, eye)
     film.set(values)
+    const look = current?.()
+    weather(
+      look?.air,
+      settings.film?.time ?? (frame.photo ? 0 : look?.seconds),
+      frame.photo ? look?.still : look?.grown,
+      look?.lessMotion,
+    )
     // A new run can reuse the graph after the owner has discarded its previous pictures.
     if (accumulated && !owner.targets.previous(accumulated)) film[filmOffset.hasPreviousFrame] = 0
     Object.assign(clear, orthographic ? draws.solid.background : skyClear3D(values, hdr))
@@ -169,28 +178,30 @@ export function physicalNodes(
         surfaces.push(surface)
         return
       }
-      const program = owner.programs.program(
-        source,
-        {
-          features: [
-            ...(orthographic ? ['ORTHOGRAPHIC'] : []),
-            ...(hdr ? ['HDR'] : settings.film?.grade?.deband ? ['DEBAND'] : []),
-            ...(surface.features ?? []),
-          ],
-          parameters: { lights: passes.lights },
-        },
-        clearState(surface),
-      )
-      const mesh = pool.add(geometry, program.material)
-      stencilMesh(mesh, surface.stencil)
-      const bindings: Record<string, import('@automataframework/core/render').InputValue> = {
-        ...inputs,
-        lights: lighting.data,
-        film,
-        shadows: owner.targets.get('shadows'),
-        ...(passes.clusteredLights && { grid: owner.targets.get('grid') }),
+      for (const cull of paneSides(source === modernScene)) {
+        const program = owner.programs.program(
+          source,
+          {
+            features: [
+              ...(orthographic ? ['ORTHOGRAPHIC'] : []),
+              ...(hdr ? ['HDR'] : settings.film?.grade?.deband ? ['DEBAND'] : []),
+              ...(surface.features ?? []),
+            ],
+            parameters: { lights: passes.lights },
+          },
+          { ...clearState(surface), cull },
+        )
+        const mesh = pool.add(geometry, program.material)
+        stencilMesh(mesh, surface.stencil)
+        const bindings: Record<string, import('@automataframework/core/render').InputValue> = {
+          ...inputs,
+          lights: lighting.data,
+          film,
+          shadows: owner.targets.get('shadows'),
+          ...(passes.clusteredLights && owner.gpu.api === 'webgpu' && { grid: owner.targets.get('grid') }),
+        }
+        setInputs(mesh, Object.fromEntries(program.inputs.map(({ name }) => [name, bindings[name]!])))
       }
-      setInputs(mesh, Object.fromEntries(program.inputs.map(({ name }) => [name, bindings[name]!])))
     }
     scene?.meshes.forEach(({ owner: id }, i) => (meshes[i]!.data[sceneOffset.opacity] = scene.opacity?.(id) ?? 1))
     for (const [index, mesh] of meshes.entries()) submit(mesh, (built[index] ??= bind(mesh)))

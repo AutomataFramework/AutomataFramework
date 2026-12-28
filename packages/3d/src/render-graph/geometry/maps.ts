@@ -24,7 +24,7 @@ export function surfaceMaps(file: Material, mesh: BuiltMesh, pictures: Readonly<
     normal,
     roughnessMap,
     pack(data: Float32Array) {
-      data.set([...repeat, Number(!!tintMask), wear], mapRows.surface.x)
+      data.set([...repeat, Number(!!tintMask && !!image), wear], mapRows.surface.x)
       data.set([Number(!!normal), period, roughness, strength], mapRows.detail.x)
     },
   }

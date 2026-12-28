@@ -16,11 +16,5 @@
     "colour": "wood-colour",
     "normal": "wood-normal",
     "roughness": "wood-roughness"
-  },
-  "physical": {
-    "albedo": [0.52, 0.245, 0.1],
-    "roughness": 0.68,
-    "normalStrength": 0.56,
-    "tile": "wood"
   }
 }

@@ -382,7 +382,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Bind stock materials per look and render owner | `packages/3d/tests/features/materials/binding.test.ts` | "binds stock materials only on an opened owner" |
 | Blend translucent rain over the sky | `packages/core/tests/features/render/programs.spec.ts` | "translucent rain leaves only uncovered sky in destination alpha" |
 | Compare Day cobbles in Vintage and Modern, check Vintage iron against Dusk paving and check that Night and Rain floors stay readable and darker than Day | `packages/examples-3d/looks/tests/lighting.spec.ts` | "surface lighting and grounding on" |
-| Check [blue clay](../examples/blue-clay.json) and compare stock surfaces in both looks | `tests/material-kinds.test.ts` | "Vintage binds all 22 stock files at every wear level while Modern keeps its original uniforms" |
+| Check [blue clay](../examples/blue-clay.json) and compare stock surfaces in both looks | `tests/material-kinds.test.ts` | "Both looks bind the same 22 stock materials at every wear level" |
 | Repair colour previews and locate an unregistered shader | `packages/tools/tests/features/check/materials.test.ts` | "check repairs swatches once and refuses ambiguous suns and unknown shaders" |
 | Switch the lighthouse and reflected light at [Lantern Bay](../../examples/lit2d/src/main.ts) (`?quality=low` keeps the beacon and doorway lit) | `packages/3d/tests/features/sprites/harbour.spec.ts` | "A-25c switch the lighthouse and reflected light at" |
 | Rotate the phone in Lantern Bay and return to portrait | `packages/3d/tests/features/sprites/harbour.spec.ts` | "A-25c keep the whole harbour framed through a round trip from portrait" |
@@ -408,6 +408,10 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Draw lit, unlit and raw meshes and figures with each look | `packages/3d/tests/features/shading/shading.spec.ts` | "A-24e shading on boxes, skinned meshes and splats on" |
 | Keep unlit pixels unchanged beside a shadowed floor and wall | `packages/3d/tests/features/shading/shading.spec.ts` | "Modern High and Ultra preserve unlit colour beside an occluded corner on webgpu" |
 | Draw a sphere with both looks and [ink](../examples/ink.json), then recover from a failed shader | `packages/3d/tests/features/materials/material.spec.ts` | "A-24 lit sphere, studio shader and mapped fallback" |
+| Preserve the colour of mortar in Modern texture mipmaps | `packages/3d/tests/modern/materials.test.ts` | "Modern filters the tinted body and the original mortar together without changing the shared picture" |
+| Grow and dry puddles across look changes | `packages/3d/tests/features/materials/puddles-glass.test.ts` | "a shared presentation clock carries wetness across looks and resets for stills and rewinds" |
+| Capture settled rain and freeze ripple motion | `packages/3d/tests/features/shaders/weather.spec.ts` | 'M4A.0g rain settles, freezes and overlaps drops on ' + api |
+| See the far side of a glass box in both looks | `packages/3d/tests/features/shaders/weather.spec.ts` | 'M4A.0g a glass box shows its far face under both lights on ' + api |
 | Compare light lists for 32 lamps | `packages/3d/tests/features/materials/material.spec.ts` | "A-24 compares the light-clusters candidate with the framework on WebGPU" |
 
 ## 3D texture preparation and inspection

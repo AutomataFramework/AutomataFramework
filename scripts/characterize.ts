@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { bakes } from './characterization/bakes.ts'
-import { compare } from './characterization/compare.ts'
+import { compare, compareFrame } from './characterization/compare.ts'
 import { measure, withBuild } from './characterization/games.ts'
 import { recordPipelines } from './characterization/pipelines.ts'
 import { journeys, publicApi } from './characterization/inventory.ts'
@@ -50,6 +50,13 @@ if (mode === '--times' && output) {
       check('api', publicApi())
       check('journeys', journeys())
       const { digests, stamps } = bakes(directory)
+      // Beacon Bay copies the test game's sounds, just like the levels preview.
+      for (const [path, digest] of Object.entries(digests)) {
+        if (!path.startsWith('levels/sounds/')) continue
+        const copy = path.replace('levels/', 'beacon-bay/')
+        compare(copy, digest, digests[copy])
+        delete digests[copy]
+      }
       check('digests', digests)
       check('stamps', stamps)
       // oxlint-disable-next-line no-await-in-loop -- compare three sequential runs on the same build.
@@ -57,25 +64,24 @@ if (mode === '--times' && output) {
       check('states', states)
       check('plain-data', findings)
       const approved = JSON.parse(readFileSync(join(baseline, 'frames.snap'), 'utf8'))
-      const { starter, shell, ...provisional } = frames
-      compare('frames.starter', approved.frames.starter, starter)
-      compare('frames.shell', approved.frames.shell, shell)
       const current = JSON.parse(readFileSync(join(baseline, 'frames-m4a-0.snap'), 'utf8'))
       const legacy = JSON.parse(readFileSync(join(baseline, 'frames-a-24d.snap'), 'utf8'))
+      const expected = { ...legacy.frames, starter: approved.frames.starter, shell: approved.frames.shell }
+      const host = process.platform === 'darwin' && process.arch === 'arm64' ? current.darwinArm64 : {}
       for (const name of Object.keys(current.frames)) {
         const entry = current.frames[name]
-        if ('frame' in entry) entry.frame = provisional[name]
-        else if ('passes' in entry) {
-          const { status: _status, unit: _unit, replaces: _replaces, ...record } = entry
-          compare('frames-m4a-0.' + name, record, provisional[name])
-          if (name in legacy.frames) {
-            compare(name + '.replaces', legacy.frames[name].presented, entry.replaces)
-            delete legacy.frames[name]
-          }
-        } else continue
-        delete provisional[name]
+        if (!('frame' in entry || 'passes' in entry)) continue
+        if (name in legacy.frames) {
+          const first = current.history[name] ?? entry
+          compare(name + '.replaces', legacy.frames[name].presented, first.replaces)
+        }
+        if (mode === '--record' && 'frame' in entry && !host[name]) entry.frame = frames[name]
+        const { status: _status, unit: _unit, replaces: _replaces, ...record } = entry
+        expected[name] = entry.frame ?? record
       }
-      compare('frames-a-24d', legacy, { chromium, frames: provisional })
+      compare('frames-a-24d.chromium', legacy.chromium, chromium)
+      compare('frames.names', Object.keys(expected).toSorted(), Object.keys(frames).toSorted())
+      for (const name of Object.keys(expected)) compareFrame('frames.' + name, expected[name], frames[name], host[name])
       check('frames-m4a-0', { ...current, chromium })
       const previous: string[] = JSON.parse(readFileSync(join(baseline, 'shaders-a-24d.snap'), 'utf8'))
       const original: string[] = JSON.parse(readFileSync(join(baseline, 'shaders.snap'), 'utf8'))

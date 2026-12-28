@@ -18,7 +18,7 @@ test('a missing colour map leaves the previous scene and shared model on screen'
         },
       ],
     }
-  files['yard-paint'] = { ...clay, id: 'yard-paint', maps: { colour: 'wood' }, physical: { baked: 'light' } }
+  files['yard-paint'] = { ...clay, id: 'yard-paint', maps: { colour: 'wood', roughness: 'light' } }
   files['hall-paint'] = { ...clay, id: 'hall-paint', maps: { colour: 'missing' } }
   const released: string[] = []
   const assets = createAssetServer({

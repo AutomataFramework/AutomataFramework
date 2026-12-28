@@ -1,6 +1,19 @@
 # Changelog
 
 ## Unreleased
+### M4A.0g - Puddles and glass
+
+- Rain grows puddles over 90 seconds. Dry weather drains them over 240 seconds. Use `stage.setWeather(id, strength, grown)` to set the coverage for a capture. Omit `grown` for settled weather. Reduced motion freezes the rings and wind drift.
+- Give a built surface an `opacity` below one to draw both faces as glass in Vintage and Modern. The frame darkens near the edges of its metre UV region. Camera fades still use their own coverage.
+
+<!-- Public API: e90737d7c339a8ad65bf03bc66e5fd5d00fb3b03fb82837809b37d43dcab4cc6 -->
+
+### M4A.0f2 - Shared stock materials
+
+- Remove the `physical` block from material files. Both looks read the shared colour, roughness, metallic, normal strength and emission. Omitted mesh conditions now mean `weathered` under both lights.
+- Replace `modernMaterials` texture lookups with `loadStockTextures` and the material map keys. Supply baked light through the scene's `bakedMeshes`.
+
+<!-- Public API: 90204056144f358dd7e83002d59346a63eed2579a8108d7fa2c29b2b1686578c -->
 
 ### M4A.1f–i - Bake garments by layer and inspect exposed surfaces
 

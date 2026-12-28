@@ -26,9 +26,8 @@ type Browser = typeof globalThis & {
 // SimulationHost creation can outlast the default minute on a software renderer.
 test.describe.configure({ timeout: 180000 })
 test.use({
-  browserName: 'chromium',
   hasTouch: true,
-  launchOptions: chromium3DLaunchOptions(),
+  launchOptions: async ({ browserName }, use) => use(browserName === 'chromium' ? chromium3DLaunchOptions() : {}),
 })
 async function courtyard(page: Page, folder: string, backend: string) {
   await buildLooks(folder)

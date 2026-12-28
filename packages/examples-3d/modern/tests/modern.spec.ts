@@ -29,9 +29,8 @@ type Browser = typeof globalThis & {
 // Cover browser context setup too. A timeout set inside the gallery starts after setup.
 test.describe.configure({ timeout: 360000 })
 test.use({
-  browserName: 'chromium',
   hasTouch: true,
-  launchOptions: chromium3DLaunchOptions(),
+  launchOptions: async ({ browserName }, use) => use(browserName === 'chromium' ? chromium3DLaunchOptions() : {}),
 })
 async function routeGallery(page: Page, folder: string, backend: string) {
   await limitExtensions(page)

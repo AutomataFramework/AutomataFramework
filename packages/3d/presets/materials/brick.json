@@ -16,11 +16,5 @@
     "colour": "brick-colour",
     "normal": "brick-normal",
     "roughness": "brick-roughness"
-  },
-  "physical": {
-    "albedo": [0.55, 0.29, 0.21],
-    "roughness": 0.88,
-    "normalStrength": 0.85,
-    "tile": "brick"
   }
 }

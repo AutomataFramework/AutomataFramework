@@ -15,9 +15,9 @@ export const colourMatrix: ShaderSource = {
   ],
   build({ input }) {
     const picture = (input('picture') as TextureNode).sample(screenUV)
-    const exposed = picture.mul((input('exposure') as Node<'float'>).exp2()).clamp(0, 1)
-    const colour = vec4(exposed.rgb, 1)
+    const exposed = picture.rgb.mul((input('exposure') as Node<'float'>).exp2()).clamp(0, 1)
+    const colour = vec4(exposed, 1)
     const channel = (name: string) => dot(colour, input(name) as Node<'vec4'>).clamp(0, 1)
-    return { colour: vec4(channel('red'), channel('green'), channel('blue'), exposed.a) }
+    return { colour: vec4(channel('red'), channel('green'), channel('blue'), picture.a) }
   },
 }

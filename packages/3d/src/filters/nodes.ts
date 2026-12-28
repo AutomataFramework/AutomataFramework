@@ -25,7 +25,9 @@ export function screenFilters(
   if (photo) steps.splice(steps.findLastIndex(({ filter }) => filter.space === 'scene') + 1, 0, photo.step)
   let output = 'screen'
   let original: string | undefined
-  const current = (name: string) => (name === 'photo' && original && !photo?.active() ? original : name)
+  let photoFrame = false
+  const current = (name: string, takingPhoto: boolean) =>
+    name === 'photo' && original && (!takingPhoto || !photo?.active()) ? original : name
   const nodes = steps.map((item): RenderNode => {
     const source = output
     const appended = item === photo?.step
@@ -63,15 +65,20 @@ export function screenFilters(
       destroy: () => table?.destroy(),
       update(frame) {
         step.update(
-          targets.get(current(source)),
+          targets.get(current(source, frame.photo)),
           step.history ? targets.previous(name) : undefined,
           { ...frame, width, height },
           { ...filterAccess(player), paletteTable: passes.paletteTable },
         )
       },
     }
-    if (appended) node.when = (frame) => frame.photo && photo.active()
+    if (appended) {
+      node.when = (frame) => {
+        photoFrame = frame.photo
+        return photoFrame && photo.active()
+      }
+    }
     return node
   })
-  return { nodes, output: () => current(output), warm: nodes.find((node) => node.name === 'photo') }
+  return { nodes, output: () => current(output, photoFrame), warm: nodes.find((node) => node.name === 'photo') }
 }

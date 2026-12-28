@@ -35,7 +35,11 @@ export function colours(api: Api) {
       let worst = 0
       for (let index = 0; index < bytes.length; index += 4) {
         const channel = (offset: number) => bytes[index + offset]! / 255
-        const expected = applyPhotoFilter3D([channel(0), channel(1), channel(2), channel(3)], filter, exposure)
+        const expected = applyPhotoFilter3D([channel(0), channel(1), channel(2), channel(3)], filter, exposure).slice(
+          0,
+          3,
+        )
+        if (output[index + 3] !== bytes[index + 3]) throw Error(`Photo changed alpha at pixel ${index / 4}.`)
         expected.forEach((value, offset) => {
           worst = Math.max(worst, Math.abs(output[index + offset]! - Math.round(value * 255)))
         })
@@ -116,11 +120,12 @@ export async function photographs(api: Api) {
     const pixels = new Uint8Array(captured.bytes[0]!)
     const screen = await stage.readScreen3D()
     const trace = stage.trace3D()
-    const expected = applyPhotoFilter3D([152 / 255, 100 / 255, 60 / 255, 1], name, stops).map((value) =>
-      Math.round(value * 255),
-    )
+    const expected = applyPhotoFilter3D([152 / 255, 100 / 255, 60 / 255, 1], name, stops)
+      .slice(0, 3)
+      .map((value) => Math.round(value * 255))
     const matches = (image: Uint8Array) =>
-      image.length > 0 && image.every((byte, index) => index % 4 === 3 || Math.abs(byte - expected[index % 4]!) <= 1)
+      image.length > 0 &&
+      image.every((byte, index) => (index % 4 === 3 ? byte === 255 : Math.abs(byte - expected[index % 4]!) <= 1))
     return {
       pixels: matches(pixels) && matches(screen),
       size: pixels.length === canvas.width * canvas.height * 4,
@@ -148,6 +153,7 @@ export async function photographs(api: Api) {
       photos.push(await photograph(name))
     }
     const brighter = await photograph('none', 0.5)
+    const darker = await photograph('none', -1)
     releaseCamera3D(simulation, request, { blendTicks: 0 })
     cameraRig3D(simulation, 'view')
     const closed = await photograph('none')
@@ -158,6 +164,7 @@ export async function photographs(api: Api) {
       ordinary,
       photos,
       brighter,
+      darker,
       closed,
     }
   }

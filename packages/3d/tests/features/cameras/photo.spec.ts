@@ -22,14 +22,14 @@ for (const api of ['webgpu', 'webgl2'] as const) {
     expect(errors).toEqual([])
     expect(result.api).toBe(api)
     expect(result.series.map((item) => item.look)).toEqual(['plain', 'vintage', 'modern'])
-    for (const { look, fills, programs, ordinary, photos, brighter, closed } of result.series) {
+    for (const { look, fills, programs, ordinary, photos, brighter, darker, closed } of result.series) {
       expect(fills, look).toBe(true)
       expect(programs, look).toBe(0)
       const normal = { pixels: true, size: true, skipped: true, unchanged: true }
       expect(ordinary, look).toEqual(normal)
       expect(closed, look).toEqual(normal)
       expect(photos, look).toHaveLength(6)
-      for (const [index, photo] of [...photos, brighter].entries())
+      for (const [index, photo] of [...photos, brighter, darker].entries())
         expect(photo, look).toEqual({ ...normal, skipped: index === 0, focus: 'Depth of field arrives in M4B.6.' })
     }
   })

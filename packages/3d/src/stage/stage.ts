@@ -107,7 +107,7 @@ export async function openSurface3D(
     globalUniforms?: Readonly<Record<string, import('@automataframework/core').GlobalUniformType>>
     shaders?: readonly import('@automataframework/core').ShaderModule[]
     filters?: readonly import('@automataframework/core').ScreenFilter[]
-    photoCamera?: import('../module/module.ts').ModuleOptions3D['photoCamera']
+    photoCamera?: import('../cameras/drawing/prepare.ts').PhotoCameraProvider
     nodes?: readonly RenderNode[]
     light?: import('../light/field.ts').LightField
     scene?: BuiltScene | null

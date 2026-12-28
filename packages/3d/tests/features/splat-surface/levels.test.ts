@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { srgbToLinear } from '@automataframework/core'
 import { levelBytes, line } from './level-fixture.ts'
 import { prepareSplats, spacing, splatLevels } from '../../../src/figure-draw/splats/levels.ts'
+import { splatIndices } from '../../../src/figure-draw/splats/rows.ts'
 import { area } from '../../../src/figure-draw/splats/moments.ts'
 import { translucent, splatTransition } from '../../../src/figure-draw/splats/split.ts'
 import { splatLod3D } from '../../../src/figure-draw/render/shared.ts'
@@ -31,6 +32,38 @@ test('the two largest axes give the area and the rest grid uses the median neare
   expect(splatLevels({ vertices: new Float32Array() })).toEqual([])
   expect(splatLevels(line(1))[0]!.levels.map((part) => part.vertices.length)).toEqual([16, 16, 16])
   expect(splatLevels(line(4, 0))[0]!.levels.every((part) => part.vertices.every(Number.isFinite))).toBe(true)
+})
+
+test('nearest distances match an exhaustive search across split planes and coincident points', () => {
+  const { vertices } = line(101)
+  const indices = Array.from({ length: 51 }, (_, i) => 2 * i)
+  for (const i of indices) vertices.set([(i * 23) % 17, i % 5, (i * i) % 13], i * 16)
+  vertices.copyWithin(32, 0, 3)
+  const nearest = indices
+    .map((i) => {
+      let best = Infinity
+      for (const j of indices) {
+        if (j === i) continue
+        let squared = 0
+        for (let axis = 0; axis < 3; axis++) squared += (vertices[i * 16 + axis]! - vertices[j * 16 + axis]!) ** 2
+        best = Math.min(best, squared)
+      }
+      return Math.sqrt(best)
+    })
+    .toSorted((a, b) => a - b)
+  expect(spacing(vertices, indices)).toBe(nearest[25]!)
+  expect(spacing(vertices, indices.toReversed())).toBe(nearest[25]!)
+})
+
+test('distant cells keep first-seen order and equal masses keep the first representative', () => {
+  const { vertices } = line(8)
+  const positions = [2 ** 33, 0, -2, 2, 2 ** 33, 1, -1, 3]
+  for (const [i, x] of positions.entries()) vertices[16 * i] = x
+  vertices[15] = vertices[4 * 16 + 15] = 0
+  const level = splatLevels({ vertices })[0]!.levels[1]!
+  expect(level.vertices.filter((_, index) => index % 16 === 0)).toEqual(Float32Array.of(2 ** 33, 0.5, -1.5, 2.5))
+  expect(splatIndices.get(level)).toEqual([0, 1, 2, 3])
+  expect(level.vertices[15]).toBe(0)
 })
 
 test('each level merges original samples by region and preserves linear energy, spread and joint mass', () => {

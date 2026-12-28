@@ -2,17 +2,18 @@ import { Vector3 } from 'three/webgpu'
 import type { Geometry } from '../../geometry/batches.ts'
 import { attachment } from '../../geometry/attachment.ts'
 import { derived } from '../../geometry/lifetime.ts'
-import { mergeCell } from './moments.ts'
+import { mergeCells } from './moments.ts'
 import { selectRows, splatIndices } from './rows.ts'
 import { splitSplats } from './split.ts'
 
 /** Exact rest-space nearest neighbours. Prune the opposite half when its splitting plane is too far away. */
 export function spacing(vertices: Float32Array, indices: number[]) {
   if (indices.length < 2) return 0
-  const order = indices.slice()
+  const order = new Int32Array(indices)
+  const leafSize = 12
   const at = (point: number, axis: number) => vertices[point * 16 + axis]!
   function build(begin: number, end: number, axis: number) {
-    if (end - begin < 2) return
+    if (end - begin <= leafSize) return
     const middle = (begin + end) >>> 1
     // Partition around the median without sorting or copying each subtree.
     let left = begin,
@@ -38,28 +39,58 @@ export function spacing(vertices: Float32Array, indices: number[]) {
     build(middle + 1, end, (axis + 1) % 3)
   }
   build(0, order.length, 0)
-  const distances = indices
-    .map((point) => {
-      let best = Infinity
-      function visit(begin: number, end: number, axis: number) {
-        if (begin >= end || best === 0) return
+  // Query in tree order so nearby points reuse the same branches and contiguous leaves.
+  const positions = new Float32Array(order.length * 3)
+  for (let i = 0; i < order.length; i++)
+    for (let axis = 0; axis < 3; axis++) positions[3 * i + axis] = at(order[i]!, axis)
+  const distances = new Float64Array(order.length)
+  const depth = Math.ceil(Math.log2(order.length))
+  const pending = new Int32Array(depth * 3)
+  const gaps = new Float64Array(depth)
+  for (let point = 0; point < order.length; point++) {
+    const x = positions[3 * point]!,
+      y = positions[3 * point + 1]!,
+      z = positions[3 * point + 2]!
+    let best = Infinity,
+      begin = 0,
+      end = order.length,
+      axis = 0,
+      count = 0
+    while (true) {
+      while (end - begin > leafSize) {
         const middle = (begin + end) >>> 1
-        const other = order[middle]!
-        const delta = (i: number) => at(point, i) - at(other, i)
-        if (point !== other) best = Math.min(best, delta(0) ** 2 + delta(1) ** 2 + delta(2) ** 2)
-        const gap = delta(axis)
-        const next = (axis + 1) % 3
-        if (gap < 0) visit(begin, middle, next)
-        else visit(middle + 1, end, next)
+        const dx = x - positions[3 * middle]!,
+          dy = y - positions[3 * middle + 1]!,
+          dz = z - positions[3 * middle + 2]!
+        if (middle !== point) best = Math.min(best, dx * dx + dy * dy + dz * dz)
+        const gap = axis === 0 ? dx : axis === 1 ? dy : dz
+        axis = (axis + 1) % 3
         if (gap * gap < best) {
-          if (gap < 0) visit(middle + 1, end, next)
-          else visit(begin, middle, next)
+          pending[3 * count] = gap < 0 ? middle + 1 : begin
+          pending[3 * count + 1] = gap < 0 ? end : middle
+          pending[3 * count + 2] = axis
+          gaps[count++] = gap * gap
         }
+        if (gap < 0) end = middle
+        else begin = middle + 1
       }
-      visit(0, order.length, 0)
-      return Math.sqrt(best)
-    })
-    .toSorted((a, b) => a - b)
+      for (let i = begin; i < end; i++) {
+        if (i === point) continue
+        const dx = x - positions[3 * i]!,
+          dy = y - positions[3 * i + 1]!,
+          dz = z - positions[3 * i + 2]!
+        best = Math.min(best, dx * dx + dy * dy + dz * dz)
+      }
+      while (count && gaps[count - 1]! >= best) count--
+      if (!count) break
+      count--
+      begin = pending[3 * count]!
+      end = pending[3 * count + 1]!
+      axis = pending[3 * count + 2]!
+    }
+    distances[point] = Math.sqrt(best)
+  }
+  distances.sort()
   return (distances[(distances.length - 1) >>> 1]! + distances[distances.length >>> 1]!) / 2
 }
 
@@ -84,25 +115,47 @@ function regionLevels(source: Geometry, indices: number[], region: number) {
     full.regions = new Uint8Array(indices.length).fill(region)
   }
   splatIndices.set(full, indices)
+  const head = new Int32Array(indices.length)
+  const tail = new Int32Array(indices.length)
+  const next = new Int32Array(indices.length)
+  const table = new Int32Array(2 ** Math.ceil(Math.log2(2 * indices.length)))
+  const mask = table.length - 1
   function filter(size: number) {
     if (!size) return full
-    const cells = new Map<string, number[]>()
-    for (const point of indices) {
-      const cell = (axis: number) => Math.floor(vertices[point * 16 + axis]! / size)
-      const key = cell(0) + ',' + cell(1) + ',' + cell(2)
-      const group = cells.get(key)
-      if (group) group.push(point)
-      else cells.set(key, [point])
+    table.fill(-1)
+    next.fill(-1)
+    let count = 0
+    for (let row = 0; row < indices.length; row++) {
+      const offset = 16 * indices[row]!
+      const x = Math.floor(vertices[offset]! / size)
+      const y = Math.floor(vertices[offset + 1]! / size)
+      const z = Math.floor(vertices[offset + 2]! / size)
+      // Hashes only locate candidates. Compare all three coordinates, including values outside Int32.
+      let slot = (Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791)) & mask
+      while (table[slot] !== -1) {
+        const first = 16 * indices[head[table[slot]!]!]!
+        if (
+          Math.floor(vertices[first]! / size) === x &&
+          Math.floor(vertices[first + 1]! / size) === y &&
+          Math.floor(vertices[first + 2]! / size) === z
+        )
+          break
+        slot = (slot + 1) & mask
+      }
+      // Number cells on first encounter and append members in input order for reproducible sums.
+      let cell = table[slot]!
+      if (cell === -1) {
+        table[slot] = cell = count++
+        head[cell] = row
+      } else next[tail[cell]!] = row
+      tail[cell] = row
     }
-    if (cells.size === indices.length) return full
+    if (count === indices.length) return full
     const level: Geometry = Object.create(source)
-    level.vertices = derived(vertices, new Float32Array(cells.size * 16))
-    if (skin) level.skin = derived(vertices, new Float32Array(cells.size * 8))
-    if (source.regions) level.regions = new Uint8Array(cells.size).fill(region)
-    splatIndices.set(
-      level,
-      Array.from(cells.values(), (members, i) => mergeCell(source, members, level, i)),
-    )
+    level.vertices = derived(vertices, new Float32Array(count * 16))
+    if (skin) level.skin = derived(vertices, new Float32Array(count * 8))
+    if (source.regions) level.regions = new Uint8Array(count).fill(region)
+    splatIndices.set(level, mergeCells(source, level, indices, head.subarray(0, count), next))
     return level
   }
   const levels = [full, filter(2 * step), filter(4 * step)]
@@ -145,10 +198,8 @@ function prepareRegion(source: Geometry, { levels, ...bounds }: ReturnType<typeo
   }
   clear.vertices = pack(16, 'vertices')
   if (source.skin) clear.skin = pack(8, 'skin')
-  splatIndices.set(
-    clear,
-    rows.flatMap((row) => splatIndices.get(row)!),
-  )
+  const original = rows.flatMap((row) => splatIndices.get(row)!)
+  splatIndices.set(clear, original)
   return { ...bounds, clear, levels: parts.map((part) => part ?? parts[0]!) }
 }
 

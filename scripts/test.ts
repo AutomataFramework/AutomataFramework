@@ -27,6 +27,14 @@ export function testParallelism(windows: boolean, cores: number): number {
   return windows ? 2 : Math.min(4, Math.max(2, count))
 }
 
+type Environment = Record<string, string | undefined>
+
+/** Limit Rayon workers per build when multiple test suites build games at once. */
+export function testEnvironment(windows: boolean, environment: Environment): Environment {
+  const defaults = windows || environment.CI ? { RAYON_NUM_THREADS: windows ? '4' : '2' } : {}
+  return { ...defaults, ...environment, AUTOMATA_BUILT: '1' }
+}
+
 /** These suites build the same games and contend for the same build locks, so Windows gives each a turn of its own. */
 const buildSuites = ['tests/scripts/preview.test.ts', 'tests/scripts/figure.test.ts']
 
@@ -161,7 +169,7 @@ if (import.meta.main) {
     }
     const tests = Bun.spawn([process.execPath, 'test', ...options, ...paths], {
       cwd: root,
-      env: { ...(windows ? { RAYON_NUM_THREADS: '4' } : {}), ...process.env, AUTOMATA_BUILT: '1' },
+      env: testEnvironment(windows, process.env),
       stdin: 'inherit',
       stdout: 'inherit',
       stderr: 'inherit',

@@ -86,7 +86,7 @@ test('RST-54 tier caps and sustained desktop headroom', () => {
     expect(Object.keys(row)).toEqual(
       'passes smaller compute triangles draws figures textureMB gpuMB heapMB gpuMilliseconds'.split(' '),
     )
-  expect(modernTier(3, false)).toBe('low')
+  expect(([1, 2, 3] as const).map((level) => modernTier(level, false))).toEqual(['low', 'medium', 'medium'])
   for (const touch of [false, true]) {
     const frame = dynamicResolution('high', { webgpu: true, ultra: true, touch })
     for (let i = 0; i < 119; i++) expect(frame(10).tier).toBe('high')

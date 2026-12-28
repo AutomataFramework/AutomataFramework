@@ -27,5 +27,5 @@ export const modernTiers = {
  * @param webgpu - Whether WebGPU is available.
  */
 export function modernTier(quality: 1 | 2 | 3, webgpu: boolean) {
-  return webgpu ? (['low', 'medium', 'high'] as const)[quality - 1]! : 'low'
+  return (['low', 'medium', webgpu ? 'high' : 'medium'] as const)[quality - 1]!
 }

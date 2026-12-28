@@ -103,8 +103,8 @@ export function selectLook3D(
     passes: () => fitted.passes,
     quality: () => level,
     qualities: () =>
-      (Object.keys(selected.start.passes) as QualityLevel[]).filter(
-        (quality) => fit(selected.start.passes[quality]).lowered.length === 0,
+      (Object.keys(selected.start.passes) as QualityLevel[]).filter((quality) =>
+        fit(selected.start.passes[quality]).lowered.every(({ pass }) => pass === 'clusteredLights'),
       ),
     current: () => selected.name,
     deband: () => deband,

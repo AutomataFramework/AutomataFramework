@@ -48,10 +48,10 @@ export function modernLook(
         if (pass === 'lineDistance' || pass === 'lineScale') continue
         if (pass === 'pixelRatio' || pass === 'resolutionScale' || pass === 'minimumScale') continue
         const from = passes[pass],
-          to = qualityPresets.low[pass]
-        if (from === to) continue
+          to = pass === 'clusteredLights' ? false : qualityPresets.medium[pass]
+        if (from === to || from === qualityPresets.low[pass]) continue
         Object.assign(fitted, { [pass]: to })
-        lowered.push({ pass, from, to, reason: 'A4 limits physical lighting on WebGL2 to the low preset.' })
+        lowered.push({ pass, from, to, reason: 'WebGL2 supports up to medium without compute.' })
       }
       return { passes: fitted, lowered }
     },

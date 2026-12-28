@@ -79,32 +79,22 @@ test('Plain uploads built meshes once, refreshes opacity and releases every buff
   expect(backend.bytes()).toBe(0)
 })
 
-test('WebGL2 offers Modern Low even when the Vintage file requests bloom', () => {
+test('WebGL2 offers Modern Low and Medium even when the Vintage file requests bloom', () => {
   const gpu = { api: 'webgl2' } as RenderOwner['gpu']
   const selection = selectLook3D([modernLook()], new Map(), 'vintage', undefined, gpu)
   expect(selection.current()).toBe('modern')
   expect(selection.look3D().lighting).toBe('retro')
   expect(selection.look3D().passes.low.bloom).toBe(1)
-  expect(selection.qualities()).toEqual(['low'])
+  expect(selection.qualities()).toEqual(['low', 'medium'])
 })
 
-test('WebGL2 fits every changed program line to A4 and preserves the three sizes', () => {
+test('WebGL2 caps Modern at Medium without compute and preserves the three sizes', () => {
   const modern = modernLook()
   const gpu = { api: 'webgl2' } as RenderOwner['gpu']
   const selection = selectLook3D([modern], new Map(), 'modern', undefined, gpu)
-  expect(selection.qualities()).toEqual(['low'])
-  expect(selection.lowered()).toContainEqual({
-    pass: 'shadowReach',
-    from: 8,
-    to: 16,
-    reason: expect.stringContaining('A4'),
-  })
-  expect(selection.lowered()).toContainEqual({
-    pass: 'clusteredLights',
-    from: true,
-    to: false,
-    reason: expect.stringContaining('A4'),
-  })
+  expect(selection.qualities()).toEqual(['low', 'medium'])
+  expect(selection.lowered().map(({ pass }) => pass)).toEqual(['clusteredLights'])
+  expect(selection.passes()).toMatchObject({ lights: 16, clusteredLights: false, exposure: 'reduction' })
   for (const preset of Object.values(qualityPresets)) {
     const sizes = {
       outlineSeams: true,
@@ -117,17 +107,18 @@ test('WebGL2 fits every changed program line to A4 and preserves the three sizes
     }
     const file = { ...preset, ...sizes }
     const fit = modern.fit(gpu, file)
-    expect(fit.passes).toEqual({ ...qualityPresets.low, ...sizes })
+    const cap = preset === qualityPresets.low ? preset : { ...qualityPresets.medium, clusteredLights: false }
+    expect(fit.passes).toEqual({ ...cap, ...sizes })
     const changes = (Object.keys(qualityPresets.low) as (keyof typeof file)[]).filter(
       (key): key is Exclude<keyof typeof file, keyof typeof sizes> =>
-        !Object.hasOwn(sizes, key) && file[key] !== qualityPresets.low[key],
+        !Object.hasOwn(sizes, key) && file[key] !== cap[key],
     )
     expect(fit.lowered).toEqual(
       changes.map((pass) => ({
         pass,
         from: file[pass],
-        to: qualityPresets.low[pass],
-        reason: expect.stringContaining('A4'),
+        to: cap[pass],
+        reason: expect.stringContaining('WebGL2'),
       })),
     )
     expect(modern.fit({ ...gpu, api: 'webgpu' }, file)).toEqual({ passes: file, lowered: [] })

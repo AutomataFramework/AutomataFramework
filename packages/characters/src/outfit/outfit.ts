@@ -1,9 +1,9 @@
 import { layerRoom } from '../garment-drape/layers.ts'
 import type { Garment3D } from '../recipe-outfit/outfit.ts'
-import { point3D, type BodyMesh, type surface } from '../garment-cut/garment-fit.ts'
+import type { BodyMesh } from '../garment-cut/garment-fit.ts'
 import { finishGarment3D } from './finish.ts'
 import { fitting3D, type Fitting3D } from '../garment-drape/fitting.ts'
-import { facets, syncStacked, tuckBoots } from '../outfit-sync/sync.ts'
+import { facets, syncStacked, tuckWaist, tuckBoots } from '../outfit-sync/sync.ts'
 import { type Facet3D } from '../garment-sew/cast.ts'
 import { bandVertices, coverBody3D } from './cover.ts'
 import { bindCloth } from '../cloth/cloth-bind.ts'
@@ -25,6 +25,20 @@ export function fitOutfit3D(fitting: Fitting3D, outfit: Garment3D[]) {
   const order = [...outfit.keys()].toSorted((a, b) => ranks[a]! - ranks[b]!)
   const layers: (ReturnType<typeof finishGarment3D> & { coverPositions?: Float32Array })[] = []
   const worn: number[] = []
+  outfit = outfit.map((item) => {
+    if (item.panels.length === 1 && !item.seams?.length) {
+      const panel = item.panels[0]!
+      if (panel.on === 'band') return { ...item, panels: [{ ...panel, nu: 2 * panel.nu - 1 }] }
+      if (
+        !item.cut &&
+        panel.on === 'torso' &&
+        panel.along.at(-1)?.at === 'neck_01' &&
+        Math.abs(panel.around[1] - panel.around[0]) < 1
+      )
+        return { ...item, panels: [{ ...panel, nv: 2 * panel.nv - 1 }] }
+    }
+    return item
+  })
 
   for (const index of order) {
     const garment = outfit[index]!
@@ -46,6 +60,16 @@ export function fitOutfit3D(fitting: Fitting3D, outfit: Garment3D[]) {
       beneath,
       outfit.some((item, i) => item.worn && ranks[i]! > rank),
     )
+    if (
+      garment.panels.some((p) => p.on.startsWith('leg-')) &&
+      outfit.some(
+        (item, i) =>
+          item.worn &&
+          ranks[i]! > rank &&
+          item.panels.some((p) => p.on === 'torso' && p.along.some((s) => s.at === 'pelvis' && (s.drop ?? 0) > 0)),
+      )
+    )
+      tuckWaist(fitting, layer)
     layers[index] = layer
     if (garment.worn) {
       const prior = worn.filter((i) => ranks[i]! < rank)

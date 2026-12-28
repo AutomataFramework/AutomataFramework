@@ -19,8 +19,8 @@ function checked<Value>(result: Result<Value>) {
 const hash = (data: Uint8Array | string) => createHash('sha256').update(data).digest('hex')
 type Primitive = { attributes: { POSITION: number } }
 const fingerprints = {
-  keeper: 'db8d72eb9e39733753594b2fc170c5ca61b94b1db9b01654990342e0703f45d9',
-  watchman: 'da2a14b2668e4627cd7daffc5d24e9ecc6606241532d729faf234697f1cee298',
+  keeper: '714ae56a9032083839abbf92d80fda0fad276c82d7141cc8bc825b8bce45d030',
+  watchman: 'ad3eb1c45b348b68c746338b0f242a6308fa008e720f294f6e81a44f58b80754',
 }
 /** Fixed since format 2, so a figure made from an older recipe stays valid. */
 const recipeHashes = new Map([
@@ -29,11 +29,11 @@ const recipeHashes = new Map([
 ])
 const regionHashes = new Map([
   ['keeper', '3ceff91dc6ccfc5e30774c70099c4796adb9dc154680c038abaa7c6c17d11690'],
-  ['watchman', 'f4bc467843287af72de6337e5295ae2a283107631034c9c43d1bb739fb668d40'],
+  ['watchman', '1591fd6bcd51b37f112d0bf0d5d9f40d1ddb4ca6cc241d60fe97b0b0a1faeb63'],
 ])
 const detailedRegions = new Map([
   ['keeper', 'b4ba7cd5a30186ac3e6ece8d12ee15f47091786177422fc57d10402b275a66e7'],
-  ['watchman', '16bd767c364faddb7cc8bc2f929abe5e2ed58052882011f067491721998d6cf8'],
+  ['watchman', '493bdd39901c2b07a892083d7aed37b7fd4bbf0258c0719985a0ee7b59c9bf15'],
 ])
 const layer = (extras: unknown) => (extras as { automataLayer: number }).automataLayer
 const count = (parts: { indices: ArrayLike<number> }[]) => parts.reduce((sum, part) => sum + part.indices.length / 3, 0)

@@ -46,7 +46,7 @@ describe('keeper bake', () => {
           expect(result.format).toBeNull()
           expect(result.kept).toBe(0)
           expect(result.mesh).toBe(expected['keeper.glb'])
-          expect(result.bake).toBe('bd53cb562a1f852ffa78f61448d453d97daed21da3876c9542f32bf4ab694dd1')
+          expect(result.bake).toBe('864f5c6085a171dac8f78f723a6dbb9304fd3772bdec97c6235aa0d034d76fd0')
         }
       },
       60000,
@@ -89,7 +89,7 @@ test('keeper.glb selects one same-facing garment triangle per covered skin trian
   const skin = parts.find((part) => coveredSkin.get(part))!
   const mask = (model.source.extras as { automataLayerMask: number }).automataLayerMask
   const { rows, corners } = projections(skin, garmentSamples(parts, mask))
-  expect(corners).toBe(16668)
+  expect(corners).toBe(16563)
   let mixed = 0
   for (let i = 6; i < rows.length; i += 24) if (!rows[i] || rows[i] !== rows[i + 8] || rows[i] !== rows[i + 16]) mixed++
   expect(mixed).toBe(0)
@@ -122,7 +122,7 @@ test('keeper.splat.glb with wears and no cloth projects onto the facing side of 
   const parts = draws(host).get('hero')!.parts
   const part = parts[0]!
   const { rows, corners } = projections(part, garmentSamples(parts))
-  expect(corners).toBe(904)
+  expect(corners).toBe(893)
   const coat = Array.from(part.regions!.keys()).filter(
     (i) => part.regions![i] === 20 && !cloudSurface.get(part)!.covered![i],
   )

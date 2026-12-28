@@ -11,7 +11,7 @@
 - Apply `gripPose(hand, prop)` to an open hand. Provide the prop's radial distances in metres through `ConvexSupport`.
 - Adjust eight additional body controls and five face controls. Omit the new controls or set them to 0.5 to keep existing proportions.
 
-<!-- Public API: c8fb8faf472bee882e6c655ed5cbd5273bf372154372f98af7f85c445788d70a -->
+<!-- Public API: d99294052da4cb971a1e291752e6539928e6048ba986206c1dba6088afd0c808 -->
 
 ### M4A.0q2 - Record 3D look combinations
 

@@ -72,7 +72,7 @@ function crossing(vertices: Float64Array, indices: Uint32Array, slope: number) {
     const bin = row * width + col
     return p.z <= near[bin]! && p.z >= far[bin]!
   }
-  function votes(p: Vector3D, needBoth: boolean) {
+  function votes(p: Vector3D, needBoth: boolean, signed: boolean) {
     const x = p.x + slope * p.z
     const col = Math.floor(x * 100) - left,
       row = Math.floor(p.y * 100) - bottom
@@ -103,10 +103,11 @@ function crossing(vertices: Float64Array, indices: Uint32Array, slope: number) {
       if (v < 0 || u + v > 1) continue
       const az = vertices[first * 3 + 2]!
       const z = az + u * (vertices[second * 3 + 2]! - az) + v * (vertices[third * 3 + 2]! - az)
-      if (z > p.z) ahead ^= 1
-      if (z < p.z) behind ^= 1
+      const winding = det > 0 ? 1 : -1
+      if (z > p.z) ahead = signed ? ahead + winding : ahead ^ 1
+      if (z < p.z) behind = signed ? behind + winding : behind ^ 1
     }
-    return ahead + behind
+    return signed ? Number(ahead > 0) + Number(behind < 0) : ahead + behind
   }
   return Object.assign(votes, { spans })
 }
@@ -156,15 +157,15 @@ function obstacles(body: BodyMesh, checks: Poses) {
     let front: ReturnType<typeof crossing> | undefined,
       diagonal: ReturnType<typeof crossing> | undefined,
       right: ReturnType<typeof crossing> | undefined
-    function inside(world: Vector3D) {
+    function inside(world: Vector3D, signed = false) {
       front ??= crossing(vertices, triangles, 0)
       diagonal ??= crossing(vertices, triangles, 1.5)
       right ??= crossing(vertices, triangles, -1.5)
       // With no line spanning the query, each contributes at most one vote.
       if (!front.spans(world) && !diagonal.spans(world) && !right.spans(world)) return false
-      const first = front(world, false)
-      const votes = first + diagonal(world, first === 0)
-      return votes >= 2 && votes + right(world, votes === 2) > 3
+      const first = front(world, false, signed)
+      const votes = first + diagonal(world, first === 0, signed)
+      return votes >= 2 && votes + right(world, votes === 2, signed) > 3
     }
     return { inside, transform, joint, moved, box }
   })
@@ -173,7 +174,7 @@ function obstacles(body: BodyMesh, checks: Poses) {
 const digest = (values: Float32Array | Float64Array | Uint32Array) =>
   bakeDigest(new Uint8Array(values.buffer, values.byteOffset, values.byteLength))
 
-export function clearance(body: BodyMesh, checks?: Poses) {
+export function clearance(body: BodyMesh, checks?: Poses, signed = false) {
   const tests = checks ?? checkPoses(body.rig)
   const key = bakeDigest(
     JSON.stringify([
@@ -185,11 +186,15 @@ export function clearance(body: BodyMesh, checks?: Poses) {
       tests.map(({ rotations }) => digest(rotations)),
     ]),
   )
-  const poses = grids.get(key) ?? obstacles(body, tests)
+  const cached = grids.get(key) ?? obstacles(body, tests)
   grids.delete(key)
-  grids.set(key, poses)
+  grids.set(key, cached)
+  // A raised thigh can overlap the belly. Count both volumes under a waist band.
+  const poses = signed
+    ? cached.map((pose) => ({ ...pose, inside: (world: Vector3D) => pose.inside(world, true) }))
+    : cached
   if (grids.size > 4) grids.delete(grids.keys().next().value!)
-  function settleMesh(mesh: Mesh, mode: 'full' | 'contour' | 'chords' | 'vertices' = 'full') {
+  function settleMesh(mesh: Mesh, mode: 'full' | 'contour' | 'chords' | 'vertices' = 'full', pad = 0.0015) {
     const { positions, normals, indices } = mesh
     if (!poses.length) return
     const chordsOnly = mode === 'chords'
@@ -202,7 +207,7 @@ export function clearance(body: BodyMesh, checks?: Poses) {
       (i) => point(positions, i),
       (i) => point(initial, i),
     )
-    const settle = vertexSolver(body, mesh, poses)
+    const settle = vertexSolver(body, mesh, poses, pad)
     const links = Array.from({ length: count }, () => new Set<number>())
     for (let i = 0; i < indices.length; i++) {
       const a = indices[i]!,

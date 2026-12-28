@@ -15,6 +15,25 @@ export function facets(layer: Mesh) {
   }))
   return facets3D(vertices, layer.indices)
 }
+// The front of the trouser fork sits behind a long coat's split hem.
+// Pull only the overlap inwards and stop at the first clear allowance.
+export function tuckWaist(fitting: Fitting3D, legs: Mesh) {
+  const { axis, joint, crotch } = fitting.figure()
+  const poses = fitting.settle().poses.slice()
+  for (let i = 0; i < legs.positions.length / 3; i++) {
+    const p = point(legs.positions, i)
+    if (p.y > joint('pelvis').y || p.y < crotch - 0.04 || p.z <= axis.z || Math.abs(p.x - axis.x) > 0.09) continue
+    const ray = normalize3D({ x: p.x - axis.x, y: 0, z: p.z - axis.z })
+    for (let mm = 14; mm > 0; mm -= 2) {
+      const q = add3D(p, scale3D(ray, -mm / 1000))
+      if (!clearVertex(poses, legs, i, q, true)) continue
+      legs.positions.set([q.x, q.y, q.z], 3 * i)
+      break
+    }
+  }
+  legs.normals = smoothNormals3D(legs.positions, legs.indices)
+}
+
 export function tuckBoots(
   fitting: Fitting3D,
   legs: Mesh,

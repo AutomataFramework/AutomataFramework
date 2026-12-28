@@ -53,7 +53,7 @@ export function clearVertex(order: Obstacle[], mesh: Skin, i: number, p: Vector3
   }
   return true
 }
-export function vertexSolver(body: BodyMesh, mesh: Mesh, poses: Obstacle[]) {
+export function vertexSolver(body: BodyMesh, mesh: Mesh, poses: Obstacle[], pad = 0.0015) {
   const { positions, normals } = mesh
   const original = mesh.joints.slice()
   const shares = mesh.weights.slice()
@@ -183,8 +183,8 @@ export function vertexSolver(body: BodyMesh, mesh: Mesh, poses: Obstacle[]) {
       }
     }
     if (!Number.isFinite(best)) throw Error('Cannot clear the body at garment vertex ' + i + '.')
-    const padded = offset(axis, best + 0.0015)
-    const p = best + 0.0015 <= 0.017 && clear(padded) ? padded : offset(axis, best)
+    const padded = offset(axis, best + pad)
+    const p = best + pad <= 0.017 && clear(padded) ? padded : offset(axis, best)
     positions.set([p.x, p.y, p.z], 3 * i)
     return true
   }

@@ -96,7 +96,8 @@ export function clothWeights3D(body: BodyMesh) {
         ['_l', blend, left],
         ['_r', 1 - blend, right],
       ] as const) {
-        const bend = hinge.knee(point)
+        const calf = joint('calf' + end)
+        const bend = Math.max(hinge.knee(point), smooth((calf.y + 0.03 - y) / 0.11))
         add('thigh' + end, swing * share * (1 - bend))
         add('calf' + end, swing * share * bend)
       }

@@ -102,7 +102,7 @@ function drapePanel3D(
       sample(u, v) {
         const { at, ease, turn } = spot(u, v)
         const center = { ...pivot, y: head ? pivot.y + (top - pivot.y) * at : at }
-        const point = ring(support, center, turn, ease)
+        const point = ring(support, center, turn, head ? ease : ease + 0.012)
         if (head && at === 1) return { point: { ...center, y: top + ease }, place: { region: 'head', side: 0 }, ease }
         return { point, place: { region: head ? 'head' : 'skirt', side: 0 }, ease }
       },

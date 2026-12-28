@@ -22,7 +22,7 @@ export function blendTwo(a: Binding, b: Binding, alpha = 0.5) {
   return { joints: top.map(([j]) => j), weights: top.map(([, w]) => w / sum) }
 }
 
-function solveMid(mesh: Panel, a: number, b: number, poses: Obstacle[]) {
+function solveMid(mesh: Panel, a: number, b: number, poses: Obstacle[], pad: number, preserveClear: boolean) {
   const start = half(point(mesh.positions, a), point(mesh.positions, b))
   const normal = normalize3D(half(point(mesh.normals, a), point(mesh.normals, b)))
   const first = binding(mesh, a),
@@ -47,8 +47,9 @@ function solveMid(mesh: Panel, a: number, b: number, poses: Obstacle[]) {
           const p = at(mm / 1000)
           const clearAt = (next: Vector3D) => clearVertex(poses, skin, 0, next, true)
           if (!clearAt(p)) continue
-          const padded = at(mm / 1000 + 0.0015)
-          return { p: mm <= 15 && clearAt(padded) ? padded : p, normal, ...skin }
+          if (!mm && preserveClear) return { p, normal, ...skin }
+          const padded = at(mm / 1000 + pad)
+          return { p: mm / 1000 + pad <= 0.017 && clearAt(padded) ? padded : p, normal, ...skin }
         }
     }
   return null
@@ -67,9 +68,16 @@ function penetrates(a: Vector3D, b: Vector3D, c: Vector3D, { inside }: Obstacle,
   )
 }
 
-// Mark all three edges of a penetrating triangle. Its neighbours consume the same
+// Mark the long edges of a penetrating triangle. Its neighbours consume the same
 // midpoint even if only one or two of their edges are marked.
-export function refineChords(mesh: Panel, poses: Obstacle[], remap: number[], rounds: number, minimumY = -Infinity) {
+export function refineChords(
+  mesh: Panel,
+  poses: Obstacle[],
+  remap: number[],
+  rounds: number,
+  minimumY = -Infinity,
+  { minEdge = 0, pad = 0.0015, preserveClear = false } = {},
+) {
   const extraUVs: [number, number][] = []
   const { positions, normals, joints, weights } = mesh
   const canonical = remap.slice()
@@ -107,7 +115,21 @@ export function refineChords(mesh: Panel, poses: Obstacle[], remap: number[], ro
           continue
         if (!penetrates(vertex(a), vertex(b), vertex(c), obstacle, round > 0)) continue
         touched[k / 3] = 1
-        marked.add(edge(a, b)).add(edge(b, c)).add(edge(c, a))
+        for (const [start, end] of [
+          [a, b],
+          [b, c],
+          [c, a],
+        ] as const) {
+          if (
+            !minEdge ||
+            [0, 1, 2].reduce(
+              (sum, axis) => sum + (positions[3 * start + axis]! - positions[3 * end + axis]!) ** 2,
+              0,
+            ) >=
+              minEdge ** 2
+          )
+            marked.add(edge(start, end))
+        }
       }
     }
     if (!marked.size) break
@@ -122,7 +144,7 @@ export function refineChords(mesh: Panel, poses: Obstacle[], remap: number[], ro
       const index = positions.length / 3
       const other = solved.get(id)
       if (other === undefined) {
-        const mid = solveMid(mesh, a, b, order)
+        const mid = solveMid(mesh, a, b, order, pad, preserveClear)
         if (!mid) {
           marked.delete(id)
           return -1

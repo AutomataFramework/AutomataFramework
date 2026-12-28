@@ -18,16 +18,10 @@ import { tileShapes } from './geometry/tiles.ts'
 import { changeLight } from './action.ts'
 import { components2D } from './components.ts'
 import { polygon, type Shape, type Placement } from './geometry/polygon.ts'
-import { capacity } from './model/projection.ts'
+import { choose } from './quality.ts'
+export { lightQualityPresets2D } from './quality.ts'
 import { select, type Source } from './rank.ts'
-import type {
-  GroundShadow2D,
-  Light2D,
-  LightModuleOptions2D,
-  LightQuality2D,
-  LightReport2D,
-  TilemapOccluder2D,
-} from './types.ts'
+import type { GroundShadow2D, Light2D, LightModuleOptions2D, LightReport2D, TilemapOccluder2D } from './types.ts'
 export { tilemapNotes2D } from './notes.ts'
 export type {
   GroundShadow2D,
@@ -38,50 +32,6 @@ export type {
   TilemapOccluder2D,
 } from './types.ts'
 
-/** Default per-frame limits for each quality level. */
-export const lightQualityPresets2D: Readonly<Record<QualityLevel, LightQuality2D>> = {
-  low: {
-    maximumLights: 8,
-    maximumShadowLights: 4,
-    maximumSegments: 128,
-    shadowMapWidth: 512,
-    softSamples: 0,
-    maximumPenumbra: 0,
-    lightScale: 0.5,
-    maximumGroundShadows: 32,
-  },
-  medium: {
-    maximumLights: 16,
-    maximumShadowLights: 8,
-    maximumSegments: 256,
-    shadowMapWidth: 1024,
-    softSamples: 8,
-    maximumPenumbra: 16,
-    lightScale: 1,
-    maximumGroundShadows: 64,
-  },
-  high: {
-    maximumLights: 24,
-    maximumShadowLights: 16,
-    maximumSegments: 512,
-    shadowMapWidth: 1024,
-    softSamples: 12,
-    maximumPenumbra: 24,
-    lightScale: 1,
-    maximumGroundShadows: 128,
-  },
-  ultra: {
-    maximumLights: 32,
-    maximumShadowLights: 24,
-    maximumSegments: 1024,
-    shadowMapWidth: 2048,
-    softSamples: 16,
-    maximumPenumbra: 32,
-    lightScale: 1,
-    maximumGroundShadows: 256,
-  },
-}
-
 type Project = ReturnType<typeof import('./draw/open.ts').open>
 type Frame = {
   gain?: (light: Light2D) => number
@@ -89,6 +39,8 @@ type Frame = {
   shapes: Shape[]
   tiles: ReturnType<typeof tileShapes>
   ground: import('./draw/frame.ts').Caster[]
+  options: LightModuleOptions2D
+  level: ReturnType<typeof choose>
   report: LightReport2D
   project?: Project
   look: boolean
@@ -104,6 +56,8 @@ const lighting: RendererKey<Frame> = rendererShared<Frame>('light2D', {
     tiles: tileShapes(),
     ground: [],
     look: false,
+    options: {},
+    level: choose('medium', {}, Infinity),
     report: { quality: 'medium', lights: 0, shadowLights: 0, segments: 0, instances: 0, groundShadows: 0, lowered: [] },
   }),
   shutdown(frame) {
@@ -160,10 +114,8 @@ function collect(frame: Frame, item: Placed, index: number, card?: import('../co
     frame.ground.push({ ...at, index, card, id: item.id, shadow: groundShadow2D as GroundShadow2D })
 }
 
-function finish(frame: Frame, view: View, options: LightModuleOptions2D, note: (message: string) => void) {
-  const { quality } = frame.report
-  const caps = { ...lightQualityPresets2D[quality], ...options.presets?.[quality] }
-  caps.maximumLights = Math.min(caps.maximumLights, capacity)
+function finish(frame: Frame, view: View, note: (message: string) => void) {
+  const { quality, caps } = frame.level
   const selection = select(frame.lights, frame.shapes, frame.ground, view, caps, note)
   const { drawn, rows, segments, shadows, lowered } = selection
   const groups = Map.groupBy(shadows, (item) => item.plane + '/' + (item.shadow.order ?? 0))
@@ -173,7 +125,8 @@ function finish(frame: Frame, view: View, options: LightModuleOptions2D, note: (
   for (const extra of slots.splice(4))
     for (const item of extra) lowered.push({ setting: item.id, reason: 'ground shadow slots' })
   for (const light of drawn) light.gain = frame.gain?.(light) ?? 1
-  if (frame.look) lowered.push(lookLevel)
+  for (const { reason } of lowered) note('2D lighting reduced by ' + reason + '. See lightReport2D for details.')
+  lowered.push(...frame.level.lowered)
   frame.report = {
     quality,
     lights: drawn.length,
@@ -219,12 +172,16 @@ export function lightModule2D(options: LightModuleOptions2D = {}): Module {
       const { open } = await import('./draw/open.ts')
       const frame = renderer.shared(lighting)
       frame.look = renderer.plan.moduleNames.includes('3d')
-      frame.report.quality = (frame.look ? renderer.quality : options.quality) ?? 'medium'
       frame.project = open(
         renderer,
         (item, index, card) => collect(frame, item, index, card),
-        (view, note) => finish(frame, view, options, note),
+        (view, note) => finish(frame, view, note),
+        () => frame.level.caps.lightScale,
       )
+      frame.options = options
+      const requested = (frame.look ? renderer.quality : options.quality) ?? 'medium'
+      frame.level = choose(requested, options, frame.look ? Infinity : frame.project.maximum)
+      frame.report = { ...frame.report, quality: frame.level.quality, lowered: frame.level.lowered }
     },
   }
 }
@@ -235,10 +192,14 @@ export function lightModule2D(options: LightModuleOptions2D = {}): Module {
  */
 export function setLightQuality2D(renderer: Renderer, level: QualityLevel): void {
   const frame = renderer.shared(lighting)
-  frame.report = frame.look ? { ...frame.report, lowered: [lookLevel] } : { ...frame.report, quality: level }
+  if (frame.look) {
+    if (frame.level.lowered.includes(lookLevel)) return
+    frame.level.lowered = [lookLevel]
+    frame.report.lowered = [...frame.report.lowered, lookLevel]
+  } else frame.level = choose(level, frame.options, frame.project!.maximum)
 }
 
-/** Read the lighting counts and reductions for the last frame.
+/** Read a copy of the last frame’s counts and reductions. A quality change takes effect on the next draw.
  * @param renderer - Renderer of the game.
  */
 export function lightReport2D(renderer: Renderer): LightReport2D {

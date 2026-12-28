@@ -9,6 +9,13 @@
 
 <!-- Public API: d09538a0b71e60fd60a0951ce493a2dc8075f1dcef44bdafbaffbae46848e6b1 -->
 
+### RL-7 - 2D lighting quality and budgets
+
+- Use `setLightQuality2D` to choose a level and `lightReport2D` to inspect the last frame. Low quality keeps pixel art sharp and halves the lighting resolution in smooth mode. Dropped tile blocks now include their index.
+- Run `automata check` to find scenes over the low limits. Measure both rooms at medium quality on the preview’s `/budget/` page.
+
+<!-- Public API: fcf8b217762edec8e2073022988dc036cd82f74115317b8de5417e2486dbf0ca -->
+
 ### M4A.0l - Palette tables and ordered dithering
 
 - Set `dither` from 0 to 1 on `paletteSnap` to blend nearby swatches in a fixed four-by-four pattern. Both 2D and 3D keep the exact search by default.

@@ -83,6 +83,7 @@ export default defineConfig({
         '**/3d/tests/features/blockout.spec.ts',
         '**/3d/tests/features/splat-surface/mixed.spec.ts',
         '**/2d/tests/features/draw/draw.spec.ts',
+        '**/2d/tests/features/run/radial-budget.spec.ts',
         '**/tools/tests/journeys/newcomer.spec.ts',
       ],
       use: { browserName: 'chromium', viewport: { width: 1280, height: 720 }, launchOptions },

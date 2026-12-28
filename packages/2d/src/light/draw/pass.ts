@@ -1,4 +1,7 @@
+import type { Renderer } from '@automataframework/core'
 import {
+  filterAccess,
+  filterRunner,
   programGeometry,
   screenPass,
   setInputs,
@@ -11,12 +14,12 @@ import type { PictureView } from '../../camera/projection.ts'
 import type { started } from '../../renderer/renderer.ts'
 import { shadowSlots } from './slots.ts'
 import { receiver, hasReceiver } from './receiver.ts'
-import type { Limits, Selection } from './frame.ts'
+import type { LightQuality2D, Selection } from './frame.ts'
 import { uniforms } from '../model/uniforms.ts'
 import { lightShader2D } from '../shaders/light.ts'
 import { radialShadowShader2D } from '../shaders/map.ts'
 
-function shadowMap(owner: RenderOwner, caps: Limits) {
+function shadowMap(owner: RenderOwner, caps: LightQuality2D) {
   const { renderer } = owner
   const width = caps.shadowMapWidth
   const height = Math.max(1, caps.maximumShadowLights)
@@ -74,11 +77,37 @@ function shadowMap(owner: RenderOwner, caps: Limits) {
   }
 }
 
-export function lightPass(stage: ReturnType<typeof started>, caps: Limits) {
+export function lightPass(
+  stage: ReturnType<typeof started>,
+  caps: LightQuality2D,
+  grid: () => { width: number; height: number },
+  player: Renderer,
+) {
   const {
     cards: { owner },
     pixelArt,
   } = stage
+  const resize = !pixelArt && caps.lightScale !== 1 ? filterRunner(owner, [], []) : undefined
+  let reduced: RenderTexture | undefined
+  function scaled(picture: GpuTexture, width: number, height: number) {
+    if (!resize) return picture
+    if (reduced?.width !== width || reduced.height !== height) {
+      reduced?.destroy()
+      reduced = owner.renderTexture('light input', { width, height, colour: 'rgba8unorm' })
+    }
+    const previous = owner.renderer.getRenderTarget()
+    try {
+      owner.renderer.setRenderTarget(reduced.target)
+      resize.draw(
+        picture,
+        { width, height, tick: stage.frame, milliseconds: player.milliseconds, tickProgress: player.tickProgress },
+        filterAccess(player),
+      )
+      return reduced.texture
+    } finally {
+      owner.renderer.setRenderTarget(previous)
+    }
+  }
   const mask = receiver(stage)
   const map = shadowMap(owner, caps)
   const screen = screenPass(owner.renderer)
@@ -92,7 +121,7 @@ export function lightPass(stage: ReturnType<typeof started>, caps: Limits) {
     prepare(next: Selection) {
       frame = next
       lit = hasReceiver(stage)
-      if (frame.slots.length) (ground ??= shadowSlots(stage, map.strip)).prepare(frame)
+      if (frame.slots.length) (ground ??= shadowSlots(stage, map.strip, grid)).prepare(frame)
       effects = values.update(frame)
     },
     before() {
@@ -102,13 +131,13 @@ export function lightPass(stage: ReturnType<typeof started>, caps: Limits) {
     after(picture: GpuTexture, view: PictureView) {
       ground?.restore()
       if (!lit) return picture
-      const { width, height } = picture.description
+      const { width, height } = grid()
       if (output?.width !== width || output.height !== height) {
         output?.destroy()
         output = owner.renderTexture('lit stage', { width, height, colour: 'rgba8unorm' })
       }
-      values.inputs.receivers = mask.draw(view, values.planes)
-      values.inputs.picture = picture
+      values.inputs.receivers = mask.draw(view, values.planes, { width, height })
+      values.inputs.picture = scaled(picture, width, height)
       const features = pixelArt ? ['PIXEL_ART'] : []
       const { spot, soft, cones, filter } = effects
       if (spot) features.push('SPOT')
@@ -123,6 +152,8 @@ export function lightPass(stage: ReturnType<typeof started>, caps: Limits) {
     },
     destroy() {
       ground?.destroy()
+      resize?.destroy()
+      reduced?.destroy()
       mask.destroy()
       map.destroy()
       output?.destroy()

@@ -72,3 +72,23 @@ export type GroundShadow2D = {
 }
 
 export type Source = Light2D & Vector2D & { plane: number; stageRadius?: number; gain?: number }
+
+/** Limits the lighting work in a frame at one quality level. */
+export type LightQuality2D = {
+  /** Radial lights kept in the view, up to 32. Ambient and sun lights take no slots. */
+  maximumLights: number
+  /** Radial lights that can occupy a row of the map. */
+  maximumShadowLights: number
+  /** Edges of occluders, after the edges outside every light are left out. */
+  maximumSegments: number
+  /** Texels of one light in the radial shadow map, over all four faces. */
+  shadowMapWidth: number
+  /** Samples that a soft edge takes. 0 draws every soft edge crisp. */
+  softSamples: number
+  /** Output pixels. No penumbra and no blocker search is wider. */
+  maximumPenumbra: number
+  /** Share of the stage resolution that the light is worked out at. Always 1 with `pixelArt`. */
+  lightScale: number
+  /** Sprites with a ground shadow. */
+  maximumGroundShadows: number
+}

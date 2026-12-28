@@ -3,7 +3,6 @@ import type { Loaded } from '../check-words/words.ts'
 
 export async function tileNotes(cwd: string, files: readonly Loaded[], say: (message: string) => void) {
   const maps = files.filter((file) => file.kind === 'tilemap2D').map((file) => file.value)
-  if (!maps.length) return
   const lighting = await besideOrNext<{ tilemapNotes2D?(scene: unknown, maps: unknown[]): string[] }>(
     cwd,
     '@automataframework/2d',

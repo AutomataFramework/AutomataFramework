@@ -23,7 +23,7 @@ import {
 } from 'three/tsl'
 import type { TextureNode } from 'three/webgpu'
 import type { ShaderContext, ShaderSource } from '@automataframework/core/render'
-import { bayerThreshold } from '../../shared/bayer.ts'
+import { bayerThreshold } from '@automataframework/core/render'
 import { parallelEye } from '../../shared/view-position.ts'
 import { illuminate, vintageGrade } from '../light/light.ts'
 import { lightingInputs, litInputs, recordAt, type Triple } from '../light/inputs.ts'

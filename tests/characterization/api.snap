@@ -1453,6 +1453,9 @@
     "worldStateSchema",
     "writeContent"
   ],
+  "@automataframework/core/presets/palettes/*.json": [
+    "./presets/palettes/*.json"
+  ],
   "@automataframework/core/browser": [
     "AudioState",
     "InputEnv",
@@ -1507,6 +1510,7 @@
     "TextureDescription",
     "TextureFormat",
     "applyStencil",
+    "bayerThreshold",
     "crtFilter",
     "depthReader",
     "filterAccess",
@@ -1519,6 +1523,7 @@
     "openRenderOwner",
     "packOwner",
     "paletteSnapFilter",
+    "paletteTable",
     "pipelineEntry",
     "programGeometry",
     "quadCard",

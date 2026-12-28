@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### M4A.0l - Palette tables and ordered dithering
+
+- Set `dither` from 0 to 1 on `paletteSnap` to blend nearby swatches in a fixed four-by-four pattern. Both 2D and 3D keep the exact search by default.
+- Set `paletteTable` to 64 on a 3D quality level to trade 1 MiB per active palette for a single texture lookup. A live change to the palette rebuilds its table.
+- Copy `automata56.json` or `resurrect64.json` from `@automataframework/core/presets/palettes/` and list it in the game manifest. Custom screen filters can select shader features through `features(settings, access)`.
+
+<!-- Public API: fcf8b217762edec8e2073022988dc036cd82f74115317b8de5417e2486dbf0ca -->
+
 ### M4A.0k - Camera distance and render lines
 
 - Set `lineScale` per quality level and use `lineDistance` to change the grid between two camera distances. Read the current count from `FrameView3D.lines`. Custom frame producers supply zero for a look without a grid.

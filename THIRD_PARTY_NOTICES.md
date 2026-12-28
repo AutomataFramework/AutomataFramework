@@ -39,6 +39,13 @@ For Mediabunny’s unmodified video encoder, the [published source](https://www.
 
 `three` brings no package of its own. `@types/three` 0.188.0 is MIT and is used for development only.
 
+## Palettes
+
+[Resurrect 64](https://lospec.com/palette-list/resurrect-64) by Kerrie Lake comes from the Lospec palette list.
+On 2026-12-27 we checked all 64 colours in order against the [JSON download](https://lospec.com/palette-list/resurrect-64.json).
+The [site terms](https://lospec.com/terms-and-conditions) restrict copying the service without written permission.
+Neither those terms nor the palette page states a separate licence for the downloaded colours.
+
 ## Clip data
 
 The export includes the applicable licence text from [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/legalcode.txt),

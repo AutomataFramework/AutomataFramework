@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### M4A.0j - Filtered splat levels
+
+- Figures and clouds prepare two smaller levels for each region when they load. The renderer blends between levels over eight frames, or changes immediately with reduced motion. Existing splat files work without rebaking.
+- Use `SplatLod3D` to set `nearPixels` and `farPixels` in Vintage and Modern. Remove `farStride` and `nearScale` from existing settings.
+
+<!-- Public API: ddf5ded97889eba88199804d52a65fd9325c4c1854f106d9afd36d144e4ec8b8 -->
+
 ### M4A.0n - Outlines and bloom keys
 
 - Turn on `edges` to draw one render line on the near side of silhouettes in Plain, Automata, Vintage and Modern. Automata keeps edges on by default. Add `outlineSeams: false` when constructing a complete `PassSettings` object. Set it to true for lighter lines at creases and figure region boundaries.

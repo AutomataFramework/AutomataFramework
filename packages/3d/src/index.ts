@@ -29,6 +29,7 @@ export { listenFromShot } from './stage/frame/listener.ts'
 export { materialTextures, loadMaterialPictures, loadStockTextures } from './look/textures.ts'
 export { drawLandingMark } from './draw/landing.ts'
 export { drawPuff } from './draw/puff.ts'
+export type { SplatLod3D } from './figure-draw/render/shared.ts'
 export { figureCloth, type FigureCloth } from './figure-draw/cloth/binding.ts'
 export {
   drawFigure,

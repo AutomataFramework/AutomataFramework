@@ -2,7 +2,8 @@ import { expect, test } from 'bun:test'
 import { Vector3 } from 'three/webgpu'
 import { depthOrder, splatOrder } from '../../../src/figure-draw/splats/order/sort.ts'
 import { splatRoot } from '../../../src/figure-draw/splats/rows.ts'
-import { split, splitSplats, translucent } from '../../../src/figure-draw/splats/split.ts'
+import { splitSplats, translucent } from '../../../src/figure-draw/splats/split.ts'
+import { prepareSplats } from '../../../src/figure-draw/splats/levels.ts'
 import { splatView } from '../../../src/stage/frame/splats.ts'
 import { compose } from '../../../src/geometry/matrix.ts'
 import { figureOffset } from '../../../src/shaders/shared/layout.ts'
@@ -31,11 +32,12 @@ test('stable 16-bit buckets preserve file order on ties, including an entirely f
 test('split at float32 0.9 preserves skin correspondence and total instance bytes', () => {
   const vertices = points([1, 2, 3, 4], [0.9, 0.899, 1, 0])
   const skin = Float32Array.from({ length: 32 }, (_, i) => i)
-  const { solid, clear } = split.get(splitSplats({ vertices, skin }))!
-  expect(solid!.vertices).toEqual(points([1, 3], [0.9, 1]))
+  const { solid, clear } = splitSplats({ vertices, skin })
+  if (!solid || !clear) throw Error('Missing splat batch')
+  expect(solid.vertices).toEqual(points([1, 3], [0.9, 1]))
   expect(clear.vertices).toEqual(points([2, 4], [0.899, 0]))
   expect([...clear.skin!]).toEqual([...skin.slice(8, 16), ...skin.slice(24)])
-  const lengths = [solid!, clear].map((part) => part.vertices.byteLength + part.skin!.byteLength)
+  const lengths = [solid, clear].map((part) => part.vertices.byteLength + part.skin!.byteLength)
   expect(lengths[0]! + lengths[1]!).toBe(vertices.byteLength + skin.byteLength)
 })
 
@@ -50,7 +52,7 @@ test('motion accumulates from the last sort, with no write at exactly two percen
 })
 
 test('two roots sharing one cloud keep independent orders and the nearest one wins a tight cap', () => {
-  const geometry = splitSplats({ vertices: points([-1, 1]) })
+  const geometry = prepareSplats({ vertices: points([-1, 1]) })
   function copy(z: number, owner: number): Batch {
     const joints = new Float32Array(12)
     const uniforms = new Float32Array(64)
@@ -65,7 +67,9 @@ test('two roots sharing one cloud keep independent orders and the nearest one wi
     const frame = {
       quality: 'medium',
       camera: { position3D: { x: 0, y: 0, z: 5 }, target3D: { x: 0, y: 0, z: 0 } },
-      draws: { solid: { draws: [far, near] } },
+      width: 100,
+      height: 100,
+      draws: { projection: compose({ x: 0, y: 0, z: 0 }), solid: { draws: [far, near] } },
     } as FrameView3D
     const trace = prepare(frame, cap)
     return { ...trace, orders: frame.draws.solid.draws.map((batch) => translucent.get(batch)?.order) }

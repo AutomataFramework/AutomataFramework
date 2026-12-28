@@ -1,3 +1,4 @@
+import { defaultSplatLod } from '../../figure-draw/render/shared.ts'
 import { atmospherePresets, type Atmosphere } from '../../scene.ts'
 import type { ClothBinding, SplatLod3D } from '../../figure-draw/render/shared.ts'
 import type { Vector3D } from '@automataframework/core'
@@ -62,5 +63,5 @@ export const vintageDefaults: VintageSettings = {
   atmosphere: atmospherePresets['vintage-day']!,
   edges: false,
   bloom: true,
-  splatLod: { nearPixels: 120, farPixels: 28, farStride: 5, nearScale: 1.16 },
+  splatLod: { ...defaultSplatLod },
 }

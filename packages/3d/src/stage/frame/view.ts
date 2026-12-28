@@ -247,7 +247,12 @@ export function graphView(
           height: lines || targets.height,
         }
         const frame = frameView(size, draws, shot, level, milliseconds, frames++, projection, photo)
-        splats = prepareSplats(frame, selection.passes().translucentSplats)
+        splats = prepareSplats(
+          frame,
+          selection.passes().translucentSplats,
+          selection.state()?.splatLod?.(),
+          selection.lessMotion(),
+        )
         if (!secondary) selection.state()?.observe?.(frame)
         draws.faded.sort((a, b) => b.distance - a.distance || a.owner - b.owner)
         if (first) {

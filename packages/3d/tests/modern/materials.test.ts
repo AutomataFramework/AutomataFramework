@@ -69,7 +69,7 @@ for (const tier of ['low', 'medium', 'high'] as const)
   test(tier + ' refreshes contacts in the light buffer without extra draws', () => {
     const settings = {
       contactPools: [contactPool(origin)],
-      splatLod: { nearPixels: 120, farPixels: 28, farStride: 5, nearScale: 1 },
+      splatLod: { nearPixels: 120, farPixels: 28 },
     }
     const lights = lights3D(qualityPresets[tier], settings)
     expect(lights.caps.contactShadows).toBe(qualityPresets[tier].contactShadows)

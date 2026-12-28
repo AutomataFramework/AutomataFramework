@@ -224,3 +224,27 @@ for (const surface of ['mesh', 'splat'])
       expect(new Set(geometry.regions)).toEqual(new Set([0, 128, 255]))
     }
   })
+
+test('live splat edits rebuild region levels and release their exact allocation', () => {
+  const { own, backend, live } = setup()
+  const points = {
+    ...cloud,
+    positions: Float32Array.of(0, 0, 0, 1, 0, 0, 2, 0, 0, 3, 0, 0),
+    colors: new Uint8Array(12).fill(255),
+    scales: new Float32Array(12).fill(1),
+    rotations: new Float32Array(16),
+    weights: Float32Array.from({ length: 16 }, (_, i) => Number(i % 4 === 0)),
+    joints: new Uint16Array(16),
+    opacity: new Float32Array(4).fill(1),
+  }
+  registerFigure(own, 'panel', points, rig)
+  expect(backend.gpuBytes()).toBe((4 + 2 + 1) * 96)
+  updateFigure(own, 'panel', { regions: Uint8Array.of(1, 2, 3, 4) })
+  live.flush()
+  expect(backend.gpuBytes()).toBe(4 * 97)
+  updateFigure(own, 'panel', { regions: Uint8Array.of(4, 4, 4, 4) })
+  live.flush()
+  expect(backend.gpuBytes()).toBe((4 + 2 + 1) * 97)
+  releaseFigure(own, 'panel')
+  expect(backend.gpuBytes()).toBe(0)
+})

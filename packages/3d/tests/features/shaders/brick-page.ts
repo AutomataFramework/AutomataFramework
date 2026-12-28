@@ -8,7 +8,6 @@ import { loadStockTextures } from '../../../src/look/textures.ts'
 import { surfaceCache } from '../../../src/render-graph/geometry/surfaces.ts'
 import { renderView3D } from '../../../src/render-graph/execution/graph.ts'
 import { sceneCommands3D } from '../../../src/modern/surface/scene.ts'
-import { modernMaterials } from '../../../src/modern/materials/settings.ts'
 import { neutral3D } from '../../../src/modern/baked-light/atlas.ts'
 import { vintageLightLength, vintageLightRows } from '../../../src/shaders/vintage/light/layout.ts'
 import { passes3D, prepareMaterial3D } from '../../../src/vintage/figures/order.ts'
@@ -60,8 +59,8 @@ function wallDraw(owner: RenderOwner, physical: boolean) {
   if (!physical) lights[vintageLightRows.sunTintAmbient.w] = 1
   const cache = surfaceCache(owner, physical)
   const target = owner.renderTexture('wall', { width: 256, height: 256, colour: 'rgba8unorm', depth: true })
-  async function draw(material: Material, pictures: Pictures, generated = false) {
-    const files = generated ? undefined : { materials: { brick: material }, pictures }
+  async function draw(material: Material, pictures: Pictures) {
+    const files = { materials: { brick: material }, pictures }
     const command = physical
       ? sceneCommands3D([wall], { splatLod: vintageDefaults.splatLod }, neutral3D, false, files)[0]!
       : vintageCommand(material, pictures)
@@ -69,7 +68,6 @@ function wallDraw(owner: RenderOwner, physical: boolean) {
     if (physical) {
       command.data.set(identity)
       command.data.set([0, 0, 2, 1], 36)
-      if (generated) inputs.bumps = cache.picture(modernMaterials.brick.normal)
     }
     const program = owner.programs.program(source, physical ? { parameters: { lights: 4 } } : {})
     const mesh = new Mesh(geometry, program.material)
@@ -97,7 +95,7 @@ function wallDraw(owner: RenderOwner, physical: boolean) {
   }
 }
 
-function differences(mask: Uint8Array, red: Uint8Array, yellow: Uint8Array, generated: Uint8Array) {
+function differences(mask: Uint8Array, red: Uint8Array, yellow: Uint8Array, reference: Uint8Array) {
   let mortar = 0,
     body = 0,
     bound = 0,
@@ -107,7 +105,7 @@ function differences(mask: Uint8Array, red: Uint8Array, yellow: Uint8Array, gene
     if (mask[i + 3] === 1) joints++
     for (let channel = i; channel < i + 3; channel++) {
       const delta = Math.abs(red[channel]! - yellow[channel]!)
-      const difference = Math.abs(red[channel]! - generated[channel]!)
+      const difference = Math.abs(red[channel]! - reference[channel]!)
       if (mask[i + 3] === 1) mortar = Math.max(mortar, delta)
       if (mask[i + 3] === 255 && delta > 5) body++
       bound = Math.max(bound, difference)
@@ -124,12 +122,18 @@ export const brickWall = (api: Api) =>
       try {
         const red = await wallView.draw(file, pictures)
         const yellow = await wallView.draw({ ...file, linearColour: [0.92, 0.78, 0.18] }, pictures)
-        const generated = await wallView.draw(
-          { ...file, tintMask: false },
-          { ...pictures, [maps.colour]: modernMaterials.brick.texture! },
-          true,
+        // Bake the tint on the CPU as an independent reference for the shader.
+        const image = pictures[maps.colour]!
+        const bytes = image.bytes.map((value, i) => {
+          if (i % 4 === 3) return 255
+          const alpha = image.bytes[i - (i % 4) + 3]! / 255
+          return Math.round(value * (1 - alpha + alpha * file.linearColour![i % 4]!))
+        })
+        const reference = await wallView.draw(
+          { ...file, linearColour: [1, 1, 1], tintMask: false },
+          { ...pictures, [maps.colour]: { ...image, bytes } },
         )
-        return differences(pictures[maps.colour]!.bytes, red, yellow, generated)
+        return differences(image.bytes, red, yellow, reference)
       } finally {
         wallView.close()
       }

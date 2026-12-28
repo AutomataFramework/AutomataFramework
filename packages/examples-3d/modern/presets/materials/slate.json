@@ -16,11 +16,5 @@
     "colour": "slate-colour",
     "normal": "slate-normal",
     "roughness": "slate-roughness"
-  },
-  "physical": {
-    "albedo": [0.23, 0.27, 0.32],
-    "roughness": 0.46,
-    "normalStrength": 0.54,
-    "tile": "slate"
   }
 }

@@ -31,11 +31,11 @@ export function sceneCommands3D(
   const corners = shellCorners(meshes)
   const solid = meshes.map((mesh): Command3D => {
     const file = files?.materials[mesh.material ?? 'stone']
-    const packed = file && physicalSurface(file, mesh, files?.pictures)
+    const packed = file && physicalSurface(file, mesh, settings, files?.pictures)
     const { material, data } = packed ?? surfaceData(mesh, settings)
-    const maps = packed && 'mapped' in packed ? packed.mapped : undefined
+    const maps = packed?.mapped
     data[sceneOffset.opacity] = 1
-    const vertices = packed?.vertices ?? packScene3D(mesh)
+    const vertices = packScene3D(mesh)
     corners(mesh, data)
     const decal = mesh.material?.startsWith('decal-') ?? false
     data[sceneOffset.decalCutout] = Number(decal)
@@ -60,7 +60,7 @@ export function sceneCommands3D(
         )
       }
     }
-    const { texture: image, baked, normal } = material
+    const { texture: image, baked } = material
     const atlas = baked ?? settings.lightmap ?? neutral
     return {
       shader,
@@ -69,7 +69,6 @@ export function sceneCommands3D(
       decal,
       image: maps ? maps.image : image,
       atlas,
-      normal,
       maps,
       nearest: !!maps && settings.textureFilter === 'nearest',
       blend: false,

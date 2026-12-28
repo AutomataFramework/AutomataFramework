@@ -1,3 +1,4 @@
+import { stockSceneFiles } from '../../look/stock.ts'
 import { lampFrame } from '../../light/lamps.ts'
 import { filmFromLook } from '../post/grade.ts'
 import type { PlaceLamp3D, LookState } from '../../look-definition/definition.ts'
@@ -162,7 +163,9 @@ export function modernState3D(initial: ModernLookOptions & { film?: ModernSettin
       settings.contactPools = options.contactPools ? [...options.contactPools, ...pools] : pools
     },
     configure,
-    prepare,
+    async prepare(current, read) {
+      await prepare(await stockSceneFiles(current, read))
+    },
     update,
   }
 }

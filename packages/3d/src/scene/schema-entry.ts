@@ -16,7 +16,7 @@ export * from '../blueprints/schema.ts'
 import { material } from '../materials/material.ts'
 export { material }
 export { lightSchema, type Light } from '../materials/light.ts'
-export type { Material, PhysicalMaterial } from '../materials/material.ts'
+export type { Material } from '../materials/material.ts'
 export type { LinearColour } from '../materials/colour.ts'
 import { look, atmosphere } from '../appearance/schema.ts'
 /** Lists content kinds for scenes and their dependencies. */

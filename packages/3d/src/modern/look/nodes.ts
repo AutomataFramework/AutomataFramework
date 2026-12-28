@@ -28,9 +28,6 @@ import type { Command3D } from '../pbr/vertices.ts'
 
 export const sources = [modernSprite, modernScene, modernMesh, modernSplat, modernPond] as const
 
-// An absent normal map must leave the interpolated normal unchanged.
-const flatNormal = { width: 1, height: 1, bytes: new Uint8Array([128, 128, 255, 255]) }
-
 // Geometry and uploaded materials belong to the scene. A change in resolution replaces only the view targets.
 export function physicalAssets(
   owner: RenderOwner,
@@ -91,7 +88,6 @@ export function physicalNodes(
     Object.assign(inputs, {
       sky,
       atlas: cache.picture(command.atlas),
-      bumps: inputs.bumps ?? cache.picture(command.normal ?? flatNormal),
       grid: cache.picture(),
       previousAO: cache.picture(),
     })

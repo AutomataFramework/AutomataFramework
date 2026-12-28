@@ -1,13 +1,14 @@
 import { lightingMode } from '../lighting/layout.ts'
 import { drawEye } from '../frame/slots.ts'
-import { mappedSurface } from '../../surface/tint.ts'
+import { footprintOf } from '../../surface/band-limit.ts'
+import { mapRows } from '../../shared/layout.ts'
+import { mappedSurface, wornColour } from '../../surface/tint.ts'
 import { modernSceneSlots } from './slots.ts'
 import {
   Discard,
   Fn,
   If,
   attribute,
-  cross,
   dot,
   exp,
   float,
@@ -55,24 +56,18 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
   const { point, axis, tangent, sky, uv } = v
   const sceneDraw = modernSceneSlots(draw)
   const maps = mappedSurface(context.input, draw, uv, axis, tangent)
-  const tiled = sceneDraw.repeatWidth.greaterThan(0)
-  const st = tiled.select(uv.mul(sceneDraw.repeat), uv)
-  const bump = imageAt(context.input, 'bumps').sample(st)
-  const original = tiled.select(bump.a.add(sceneDraw.roughnessOffset).clamp(0.04, 1), sceneDraw.roughness)
-  const rough = maps.enabled.select(maps.rough, original)
-  const delta = bump.xy.mul(255).sub(128).div(127).mul(sceneDraw.normalStrength)
-  const sign = step(0.5, sceneDraw.hasLightmapRegion).mul(2).mul(step(0.001, axis.y)).oneMinus()
-  const generated = normalize(axis.add(tangent.mul(delta.x)).add(cross(axis, tangent).mul(delta.y).mul(sign)))
-  const surfaceNormal = maps.enabled.select(maps.normal(), generated)
+  const rough = maps.enabled.select(maps.rough, sceneDraw.roughness)
+  const surfaceNormal = maps.enabled.select(maps.normal(), axis)
   const atlas = imageAt(context.input, 'atlas').sample(v.atlas).level(float(0))
   const mode = sceneDraw.lightingMode
   const ao = mode.greaterThan(lightingMode.baked).select(sky.x.mul(sky.z.mul(0.12).add(0.55)).add(0.09), 1)
-  const texel = imageAt(context.input, 'picture').sample(st)
+  const texel = imageAt(context.input, 'picture').sample(uv)
   const ambient = mode.equal(lightingMode.probes).select(sky.xyz, atlas.rgb.mul(atlas.a).mul(8).mul(ao))
   const colour = Fn(() => {
     // Both implicit-LOD texture reads need derivatives before any fragment is discarded.
     const pigment = texel.toVar()
-    const base = maps.enabled.select(maps.colour(sceneDraw.albedo), sceneDraw.albedo.mul(pigment.rgb)).toVar()
+    const flat = wornColour(sceneDraw.albedo.mul(pigment.rgb), uv, footprintOf(uv), draw(mapRows.surface.index).w)
+    const base = maps.enabled.select(maps.colour(sceneDraw.albedo), flat).toVar()
     const fragmentNormal = surfaceNormal.toVar()
     Discard(sceneDraw.opacity.lessThan(0.99).and(sceneDraw.opacity.lessThan(bayerThreshold(screenCoordinate.xy))))
     Discard(

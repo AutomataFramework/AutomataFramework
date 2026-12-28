@@ -11,6 +11,4 @@ export type Material = {
   emissive: number
   baked?: TextureSource
   texture?: TextureSource
-  repeat?: [acrossPerMetre: number, alongPerMetre: number, referenceRoughness: number]
-  normal?: TextureSource
 }

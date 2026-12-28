@@ -1,5 +1,5 @@
 import type { BuiltScene } from '../built-scene/types.ts'
-import { material, type Material } from '../materials/material.ts'
+import { stockFields, type Material } from '../materials/material.ts'
 import { loadStockTextures } from './textures.ts'
 import brick from '../../presets/materials/brick.json' with { type: 'json' }
 import plaster from '../../presets/materials/plaster.json' with { type: 'json' }
@@ -24,36 +24,15 @@ import copper from '../../presets/materials/copper.json' with { type: 'json' }
 import rubber from '../../presets/materials/rubber.json' with { type: 'json' }
 import enamel from '../../presets/materials/enamel.json' with { type: 'json' }
 
-const presets = {
-  brick,
-  plaster,
-  cobble,
-  wood,
-  iron,
-  brass,
-  glass,
-  slate,
-  stone,
-  glow,
-  concrete,
-  asphalt,
-  stucco,
-  tile,
-  steel,
-  shutter,
-  canvas,
-  fabric,
-  chrome,
-  copper,
-  rubber,
-  enamel,
-} as const
+const walls = { brick, plaster, concrete, stucco, shutter, wood }
+const paving = { cobble, slate, stone, asphalt, tile }
+const presets = { ...walls, ...paving, iron, brass, canvas, fabric, glass, glow, steel, chrome, copper, rubber, enamel }
 export function stockMaterial(name?: string): Material {
   const key = name && Object.hasOwn(presets, name) ? (name as keyof typeof presets) : 'stone'
-  return material.schema.parse(presets[key])
+  return stockFields.parse(presets[key])
 }
 
-export async function vintageSceneFiles(
+export async function stockSceneFiles(
   scene: BuiltScene | null,
   read: (path: string) => Promise<Blob>,
   overrides?: Readonly<Record<string, unknown>>,

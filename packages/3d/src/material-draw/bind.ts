@@ -112,8 +112,7 @@ export function materialBinding(material: Material, physical: boolean, owner?: R
     }
   }
   const values = new Float32Array(materialLength * floatsPerRow)
-  const look = physical ? 'modern' : 'vintage'
-  values.set([...baseColour(material, look), material.metallic], materialOffset.albedo)
+  values.set([...baseColour(material), material.metallic], materialOffset.albedo)
   const features = physical ? ['PHYSICAL'] : []
   if (material.shading === 'unlit') features.push('UNLIT')
   if (material.shading === 'raw') {
@@ -121,12 +120,8 @@ export function materialBinding(material: Material, physical: boolean, owner?: R
     values.set(channels(material.colour), materialOffset.albedo)
   }
   values[materialOpacity] = material.opacity
-  const override = physical ? material.physical : undefined
-  const roughness = override?.roughness ?? material.roughness
-  values.set(
-    [roughness, override?.normalStrength ?? material.normalStrength, override?.emission ?? glow(material)],
-    materialOffset.roughness,
-  )
+  const { roughness, normalStrength } = material
+  values.set([roughness, normalStrength, glow(material)], materialOffset.roughness)
   values.set(material.repeat, materialOffset.repeat)
   if (physical) values.set(directionalEnergy3D(roughness), materialOffset.energy)
   return {

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### M4A.0f2 - Shared stock materials
+
+- Remove the `physical` block from material files. Both looks read the shared colour, roughness, metallic, normal strength and emission. Omitted mesh conditions now mean `weathered` under both lights.
+- Replace `modernMaterials` texture lookups with `loadStockTextures` and the material map keys. Supply baked light through the scene's `bakedMeshes`.
+
+<!-- Public API: 90204056144f358dd7e83002d59346a63eed2579a8108d7fa2c29b2b1686578c -->
+
 ### M4A.0n - Outlines and bloom keys
 
 - Turn on `edges` to draw one render line on the near side of silhouettes in Plain, Automata, Vintage and Modern. Automata keeps edges on by default. Add `outlineSeams: false` when constructing a complete `PassSettings` object. Set it to true for lighter lines at creases and figure region boundaries.

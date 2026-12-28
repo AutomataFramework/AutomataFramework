@@ -5,7 +5,9 @@ import { contactStart } from '../../src/shaders/modern/frame/layout.ts'
 import { qualityPresets } from '../../src/scene.ts'
 import { films, suns } from './presets.ts'
 import { test, expect } from 'bun:test'
-import { modernMaterials, contactPool, type Material } from '../../src/modern.ts'
+import { readFileSync } from 'node:fs'
+import { loadStockTextures } from '../../src/look/textures.ts'
+import { contactPool, type Material } from '../../src/modern.ts'
 import { lights3D } from '../../src/modern/lights/lights.ts'
 import { sceneCommands3D } from '../../src/modern/surface/scene.ts'
 import { neutral3D as white3D } from '../../src/modern/baked-light/atlas.ts'
@@ -14,13 +16,18 @@ import { bloomLimit3D } from '../../src/modern/post/chain.ts'
 import { cameraFrame3D } from '../../src/modern/post/frame.ts'
 const origin = { x: 0, y: 0, z: 0 }
 for (const name of ['brick', 'cobble', 'stone', 'plaster', 'wood', 'slate', 'iron', 'brass'] as const)
-  test(name + ' has filtered colour, tangent normals and roughness across both repeat axes', () => {
-    const { texture, normal } = modernMaterials[name]
+  test(name + ' has filtered colour, tangent normals and roughness across both repeat axes', async () => {
+    const files = await loadStockTextures(
+      async (path) => new Blob([readFileSync(new URL('../../presets/textures/' + path, import.meta.url))]),
+      ['colour', 'normal', 'roughness'].map((key) => name + '-' + key),
+    )
+    const texture = files[name + '-colour']
+    const normal = files[name + '-normal']
     for (const [map, channel] of [
       [texture, 0],
       [normal, 0],
       [normal, 1],
-      [normal, 3],
+      [files[name + '-roughness'], 1],
     ] as const) {
       const { width, height, bytes } = map!
       const count = width * height

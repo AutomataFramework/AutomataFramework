@@ -1,7 +1,7 @@
 import { forms, hullDigest } from './supports.ts'
 import { checkPoses } from '@automataframework/3d/bake'
 import { shapeBody as prepare } from '../src/author.ts'
-import { clearance } from '../src/garment-support/clearance.ts'
+import { clearance } from '../src/garment-clearance/clearance.ts'
 import { convexHull } from '../src/garment-support/hull.ts'
 import { bodySupports, tailor, poseMatrices, type ConvexSupport } from '../src/garment-support/support.ts'
 import { shapeBody } from './files.ts'

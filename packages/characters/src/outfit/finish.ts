@@ -91,7 +91,7 @@ export function finishGarment3D(
     const fast = tailored && !panels.some(({ on }) => ['skirt', 'hat', 'band'].includes(on))
     fitting.settle()(
       draped,
-      fast ? 'chords' : 'full',
+      fast ? 'chords' : contoured ? 'contour' : 'full',
       !fast && surface ? (matrices) => clearLining(draped, surface, matrices, axis) : undefined,
     )
     draped.normals = smoothNormals3D(draped.positions, draped.indices)

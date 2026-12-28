@@ -45,7 +45,8 @@ export type DepthGate = {
   expected: Uint16Array
   depths: Float64Array[]
   exits: Float64Array[]
-  associated?: ((outer: number, face: number, splat: number) => boolean) | undefined
+  faces: Uint32Array[]
+  associated?: ((outer: number, outerFace: number, face: number, splat: number) => boolean) | undefined
   layers: { order: number }[]
   tolerance: number
 }
@@ -103,12 +104,16 @@ function ellipse(
         const outer = gate.expected[pixel]!
         if (gate.layers[layer]!.order < gate.layers[outer]!.order) {
           const target = gate.depths[outer]![pixel]!
-          if (depth > target + gate.tolerance || (gate.associated && !gate.associated(outer, -1, index))) continue
           if (
-            gate.depths[layer]![centre]! > target &&
-            (gate.depths[outer]![centre] === -Infinity || gate.exits[layer]![centre]! > target + 0.002)
+            depth > target + gate.tolerance ||
+            (gate.associated && !gate.associated(outer, gate.faces[outer]![pixel]!, -1, index))
           )
             continue
+          const innerDepth = gate.depths[layer]![centre]!
+          const outerDepth = gate.depths[outer]![centre]!
+          const exit = gate.exits[layer]![centre]!
+          const front = Math.max(innerDepth, exit)
+          if (front > target && (outerDepth < front - gate.tolerance || exit > outerDepth + 0.002)) continue
         }
       }
       const alpha = opacity[index]! * weights[clamp(roundPixel((distance * 4096) / edge), 0, 4096)]!

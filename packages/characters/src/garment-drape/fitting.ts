@@ -1,5 +1,5 @@
 import { skirtSupport } from '../garment-support/skirt.ts'
-import { clearance } from '../garment-support/clearance.ts'
+import { clearance } from '../garment-clearance/clearance.ts'
 import { bodySupports } from '../garment-support/support.ts'
 import type { BodyMesh } from '../garment-cut/garment-fit.ts'
 import { mannequin3D, type Mannequin3D } from '../garment-form/mannequin.ts'

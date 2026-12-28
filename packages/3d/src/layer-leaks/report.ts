@@ -64,7 +64,8 @@ function holes(depth: Float64Array, width: number, scratch: Scratch, layer: numb
     let closed = true,
       head = 0,
       tail = 1
-    let near = -Infinity,
+    let maxNearest = -Infinity,
+      near = -Infinity,
       far = Infinity
     queue[0] = seed
     seen[seed] = 2
@@ -82,12 +83,13 @@ function holes(depth: Float64Array, width: number, scratch: Scratch, layer: numb
     }
     while (head < tail) {
       const pixel = queue[head++]!
+      maxNearest = Math.max(maxNearest, nearest[pixel]!)
       visit(pixel + 1)
       visit(pixel - 1)
       visit(pixel + width)
       visit(pixel - width)
     }
-    if (!closed || near - far > 2 * tolerance) return
+    if (!closed || maxNearest > near + tolerance || near - far > 2 * tolerance) return
     for (let i = 0; i < tail; i++) {
       const pixel = queue[i]!
       if (Math.abs(nearest[pixel]! - (near + far) / 2) <= tolerance) expected[pixel] = layer
@@ -252,7 +254,7 @@ export function compareLayers(
   reverse: boolean,
   cloud?: Cloud,
   paint?: ReturnType<typeof ink>,
-  associated?: (outer: number, face: number, splat?: number) => boolean,
+  associated?: (outer: number, outerFace: number, face: number, splat?: number) => boolean,
 ) {
   const { nearest, visible, expected, mesh, splats } = scratch
   const { width } = frame
@@ -273,7 +275,11 @@ export function compareLayers(
         expected[i] = 0
         continue
       }
-      if (associated && depths[outer]![i] !== -Infinity && !associated(outer, faces[visible[i]!]![i]!)) {
+      if (
+        associated &&
+        depths[outer]![i] !== -Infinity &&
+        !associated(outer, faces[outer]![i]!, faces[visible[i]!]![i]!)
+      ) {
         expected[i] = 0
         continue
       }
@@ -286,6 +292,7 @@ export function compareLayers(
   if (cloud) {
     const cover = drawSplats(cloud, frame, layers.length, expected, paint, reverse, {
       associated,
+      faces,
       expected,
       depths,
       exits,

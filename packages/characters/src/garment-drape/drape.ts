@@ -1,3 +1,4 @@
+import { guard } from '../garment-clearance/guard.ts'
 import {
   scale3D,
   add3D,
@@ -147,7 +148,7 @@ function surfaceContacts(body: BodyMesh) {
       }
       return { nearest, contact }
     }
-    return (settle = false, torso = false) => {
+    return (settle = false, torso = false, valid?: (next: Vector3D) => boolean) => {
       if (settle) escapeFold()
       const initial = point.z
       const direction = point.z >= 0 ? 1 : -1
@@ -156,8 +157,11 @@ function surfaceContacts(body: BodyMesh) {
       for (let attempt = 0; attempt < (settle ? 32 : 1); attempt++) {
         const { nearest, contact } = nearestSurface()
         if (!contact || length3D(contact) < 1e-7) return torso && nearest?.arm ? nearestSurface(true).nearest : nearest
-        if (attempt >= 3) point.z = initial + direction * (attempt - 2) * 0.004
-        else add3D(point, contact, point)
+        if (attempt >= 3) {
+          const z = initial + direction * (attempt - 2) * 0.004
+          if (valid && !valid({ ...point, z })) return nearest
+          point.z = z
+        } else add3D(point, contact, point)
         if (!settle) return nearest
       }
       return nearestSurface(torso).nearest
@@ -178,15 +182,17 @@ export function drapePanels(body: BodyMesh, mesh: ReturnType<typeof stitchGarmen
   const pins = new Set(mesh.pins)
   const segments = capsules(body)
   const contacts = surfaceContacts(body)
+  const points = mesh.ease.map((_, i) => point3D(mesh.positions, i * 3))
+  const valid = guard(mesh.indices, points.length, (i) => points[i]!)
   const particles = mesh.ease.map((gap, index) => {
-    const position = point3D(mesh.positions, 3 * index)
+    const position = points[index]!
     const project = contacts(position, gap + mesh.thickness / 2)
     const bounds = segments.map((segment) => ({ start: segment.start, end: segment.end, radius: segment.radius + gap }))
     function push() {
       for (const capsule of bounds) collide3D(position, capsule)
     }
     push()
-    project(true)
+    project(true, false, (next) => valid(index, next))
     return { position, previous: { ...position }, pinned: pins.has(index), push, project }
   })
   const constraints = mesh.links.map(([first, last]) => {
@@ -207,7 +213,7 @@ export function drapePanels(body: BodyMesh, mesh: ReturnType<typeof stitchGarmen
   const joints: number[] = [],
     weights: number[] = []
   for (const [index, { position, project }] of particles.entries()) {
-    const face = project(true, torso.has(index))
+    const face = project(true, torso.has(index), (next) => valid(index, next))
     if (face) {
       const { a, b, c, i } = face
       const ab = subtract3D(b, a),

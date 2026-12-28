@@ -75,6 +75,7 @@ export function clothWeights3D(body: BodyMesh) {
     function trunk(share: number) {
       const high = centers.findIndex((center) => center > y)
       if (high < 1) return add(high ? 'neck_02' : 'pelvis', share)
+      if (spine[high] === 'neck_01' && y < joint('neck_01').y - 0.015) return add('spine_05', share)
       const t = smooth((y - centers[high - 1]!) / (centers[high]! - centers[high - 1]!))
       add(spine[high - 1]!, share * (1 - t))
       add(spine[high]!, share * t)
@@ -122,7 +123,8 @@ export function clothWeights3D(body: BodyMesh) {
     } else {
       // Below the crotch each trouser leg follows its own thigh, even beside the inseam.
       const parted = region === 'leg' ? smooth((hip.y - 0.09 - y) / 0.06) : 0
-      const swing = smooth((hip.y + 0.045 - y) / 0.17) * Math.max(smooth(across / 0.07 + 0.12), parted)
+      const front = region === 'torso' ? 0.035 * smooth((point.z - hip.z) / 0.09) : 0
+      const swing = smooth((hip.y + 0.045 + front - y) / 0.17) * Math.max(smooth(across / 0.07 + 0.12), parted)
       const lower = region === 'leg' ? limb.knee(point) : 0
       add('thigh' + suffix, swing * (1 - lower))
       add('calf' + suffix, swing * lower)

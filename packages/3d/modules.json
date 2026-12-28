@@ -25,6 +25,7 @@
   "layer-raster",
   "layer-leaks",
   "bake/stretch",
+  "bake/surface",
   "bake",
   "bake-write",
   "built-scene",

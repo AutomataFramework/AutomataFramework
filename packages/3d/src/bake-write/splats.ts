@@ -1,5 +1,5 @@
 import { overlayEdges } from './edges.ts'
-import { samplePoint, type Border } from '../bake/visibility.ts'
+import { samplePoint, type Border } from '../bake/surface/sampling.ts'
 import { clamp, dot, subtract3D, normalize3D } from '@automataframework/core'
 import type { Model } from '../models/model.ts'
 import type { Skin } from '../models/skins.ts'
@@ -143,8 +143,8 @@ export function splats(model: Model, skin: Skin | undefined, options: BakeOption
     let size = radius,
       depth = 0.1
     if (point.sleeve) {
-      size *= point.sleeve === 'lower' ? 2.15 : 1.82
-      depth = point.sleeve === 'lower' ? 0.88 : 0.68
+      size *= point.sleeve === 'lower' ? 1.45 : 1.3
+      depth = point.sleeve === 'lower' ? 0.45 : 0.35
     } else if (point.coverage === 'cuff') {
       size *= 1.25
       depth = 0.32
@@ -167,7 +167,7 @@ export function splats(model: Model, skin: Skin | undefined, options: BakeOption
       const limit = edges.radius(centre, direction, panel.rank, size)
       axes[0] = clamp(axes[0]!, 0, limit)
       axes[1] = clamp(axes[1]!, 0, limit)
-      axes[2] = clamp(gap / 3, 0.0001, axes[2]!)
+      axes[2] = clamp(gap / 3, 0, axes[2]!)
     }
     scales.set(axes, index * 3)
     const u = atlasUV || image ? blend(mesh.coordinates, 2, 0) : 0

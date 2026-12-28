@@ -122,8 +122,8 @@ export function findLayerLeaks(
     for (const [first, second] of pairs.slice(0, 3)) {
       const frame = view(posed, directions[first]!, { width: 64, height: 128 })
       rasterPair(frame, posed, buffers)
-      coverage.record(frame, buffers.front)
-      coverage.record(view(posed, directions[second]!, frame, frame), buffers.back)
+      coverage.record(frame, buffers.front, buffers.faces)
+      coverage.record(view(posed, directions[second]!, frame, frame), buffers.back, buffers.oppositeFaces)
     }
   }
   for (const { name: pose, rotations } of poses) {
@@ -140,8 +140,8 @@ export function findLayerLeaks(
       const opposite = view(posed, directions[second]!, { width, height }, frame)
       results[second] = compareLayers(opposite, layers, scratch, true, cloud, paint, associated)
       if (coverage && recordRest && pose === 'rest') {
-        coverage.record(frame, scratch.front)
-        coverage.record(opposite, scratch.back)
+        coverage.record(frame, scratch.front, scratch.faces)
+        coverage.record(opposite, scratch.back, scratch.oppositeFaces)
       }
     }
     for (const [index, group] of results.entries())

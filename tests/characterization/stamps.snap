@@ -4,42 +4,42 @@
     "asset.extras.automataAuthor.recipeSha256": "327882bca986da8578d9ac73a5836b5dad86476c4f9330e19bf44421c392e8f9"
   },
   "camera/built/keeper.splat.glb": {
-    "asset.extras.automataBake.source": "39c0b164846f032df0f1902fccd096e67a260275fa49f15240463a6bdea92f94"
+    "asset.extras.automataBake.source": "3ef1e010d7f602ba122ad45abb2fbc6cc5c22e66b0f05d73d354e79e1c07f326"
   },
   "camera/built/watchman.glb": {
     "asset.extras.automataAuthor.baseSha256": "cb67eaf6f804a486c29411c3613bfaf060ab6545e9de5151b6f22418d19d63ce",
     "asset.extras.automataAuthor.recipeSha256": "c48a09d936c146a64ce17ffb8a6ede3fa5550a34541e5bfe3ec4404b20938f27"
   },
   "camera/built/watchman.splat.glb": {
-    "asset.extras.automataBake.source": "aa1cfea3d49b567d5868247091764d39e5c92d0d31d8a3ba71f2b58cfdfa14e9"
+    "asset.extras.automataBake.source": "a2f6d8408fce6ae0a8b84cedace33ec6563a5a43e3a08fccc828ea4fab0830c1"
   },
   "capsule/built/keeper.glb": {
     "asset.extras.automataAuthor.baseSha256": "e850e7eef8dd551e00263f6cfbb83b8add8c65743da6486f2a2f2d323ea5524a",
     "asset.extras.automataAuthor.recipeSha256": "327882bca986da8578d9ac73a5836b5dad86476c4f9330e19bf44421c392e8f9"
   },
   "capsule/built/keeper.splat.glb": {
-    "asset.extras.automataBake.source": "39c0b164846f032df0f1902fccd096e67a260275fa49f15240463a6bdea92f94"
+    "asset.extras.automataBake.source": "3ef1e010d7f602ba122ad45abb2fbc6cc5c22e66b0f05d73d354e79e1c07f326"
   },
   "capsule/built/watchman.glb": {
     "asset.extras.automataAuthor.baseSha256": "cb67eaf6f804a486c29411c3613bfaf060ab6545e9de5151b6f22418d19d63ce",
     "asset.extras.automataAuthor.recipeSha256": "c48a09d936c146a64ce17ffb8a6ede3fa5550a34541e5bfe3ec4404b20938f27"
   },
   "capsule/built/watchman.splat.glb": {
-    "asset.extras.automataBake.source": "aa1cfea3d49b567d5868247091764d39e5c92d0d31d8a3ba71f2b58cfdfa14e9"
+    "asset.extras.automataBake.source": "a2f6d8408fce6ae0a8b84cedace33ec6563a5a43e3a08fccc828ea4fab0830c1"
   },
   "figure/built/keeper.glb": {
     "asset.extras.automataAuthor.baseSha256": "e850e7eef8dd551e00263f6cfbb83b8add8c65743da6486f2a2f2d323ea5524a",
     "asset.extras.automataAuthor.recipeSha256": "327882bca986da8578d9ac73a5836b5dad86476c4f9330e19bf44421c392e8f9"
   },
   "figure/built/keeper.splat.glb": {
-    "asset.extras.automataBake.source": "39c0b164846f032df0f1902fccd096e67a260275fa49f15240463a6bdea92f94"
+    "asset.extras.automataBake.source": "3ef1e010d7f602ba122ad45abb2fbc6cc5c22e66b0f05d73d354e79e1c07f326"
   },
   "figure/built/watchman.glb": {
     "asset.extras.automataAuthor.baseSha256": "cb67eaf6f804a486c29411c3613bfaf060ab6545e9de5151b6f22418d19d63ce",
     "asset.extras.automataAuthor.recipeSha256": "c48a09d936c146a64ce17ffb8a6ede3fa5550a34541e5bfe3ec4404b20938f27"
   },
   "figure/built/watchman.splat.glb": {
-    "asset.extras.automataBake.source": "aa1cfea3d49b567d5868247091764d39e5c92d0d31d8a3ba71f2b58cfdfa14e9"
+    "asset.extras.automataBake.source": "a2f6d8408fce6ae0a8b84cedace33ec6563a5a43e3a08fccc828ea4fab0830c1"
   },
   "figure/models/automata-boy.splat.glb": {
     "asset.extras.automataBake.source": "cb67eaf6f804a486c29411c3613bfaf060ab6545e9de5151b6f22418d19d63ce"
@@ -52,70 +52,70 @@
     "asset.extras.automataAuthor.recipeSha256": "327882bca986da8578d9ac73a5836b5dad86476c4f9330e19bf44421c392e8f9"
   },
   "looks/built/keeper.splat.glb": {
-    "asset.extras.automataBake.source": "39c0b164846f032df0f1902fccd096e67a260275fa49f15240463a6bdea92f94"
+    "asset.extras.automataBake.source": "3ef1e010d7f602ba122ad45abb2fbc6cc5c22e66b0f05d73d354e79e1c07f326"
   },
   "looks/built/watchman.glb": {
     "asset.extras.automataAuthor.baseSha256": "cb67eaf6f804a486c29411c3613bfaf060ab6545e9de5151b6f22418d19d63ce",
     "asset.extras.automataAuthor.recipeSha256": "c48a09d936c146a64ce17ffb8a6ede3fa5550a34541e5bfe3ec4404b20938f27"
   },
   "looks/built/watchman.splat.glb": {
-    "asset.extras.automataBake.source": "aa1cfea3d49b567d5868247091764d39e5c92d0d31d8a3ba71f2b58cfdfa14e9"
+    "asset.extras.automataBake.source": "a2f6d8408fce6ae0a8b84cedace33ec6563a5a43e3a08fccc828ea4fab0830c1"
   },
   "modern/built/keeper.glb": {
     "asset.extras.automataAuthor.baseSha256": "e850e7eef8dd551e00263f6cfbb83b8add8c65743da6486f2a2f2d323ea5524a",
     "asset.extras.automataAuthor.recipeSha256": "327882bca986da8578d9ac73a5836b5dad86476c4f9330e19bf44421c392e8f9"
   },
   "modern/built/keeper.splat.glb": {
-    "asset.extras.automataBake.source": "39c0b164846f032df0f1902fccd096e67a260275fa49f15240463a6bdea92f94"
+    "asset.extras.automataBake.source": "3ef1e010d7f602ba122ad45abb2fbc6cc5c22e66b0f05d73d354e79e1c07f326"
   },
   "modern/built/watchman.glb": {
     "asset.extras.automataAuthor.baseSha256": "cb67eaf6f804a486c29411c3613bfaf060ab6545e9de5151b6f22418d19d63ce",
     "asset.extras.automataAuthor.recipeSha256": "c48a09d936c146a64ce17ffb8a6ede3fa5550a34541e5bfe3ec4404b20938f27"
   },
   "modern/built/watchman.splat.glb": {
-    "asset.extras.automataBake.source": "aa1cfea3d49b567d5868247091764d39e5c92d0d31d8a3ba71f2b58cfdfa14e9"
+    "asset.extras.automataBake.source": "a2f6d8408fce6ae0a8b84cedace33ec6563a5a43e3a08fccc828ea4fab0830c1"
   },
   "orbit/built/keeper.glb": {
     "asset.extras.automataAuthor.baseSha256": "e850e7eef8dd551e00263f6cfbb83b8add8c65743da6486f2a2f2d323ea5524a",
     "asset.extras.automataAuthor.recipeSha256": "327882bca986da8578d9ac73a5836b5dad86476c4f9330e19bf44421c392e8f9"
   },
   "orbit/built/keeper.splat.glb": {
-    "asset.extras.automataBake.source": "39c0b164846f032df0f1902fccd096e67a260275fa49f15240463a6bdea92f94"
+    "asset.extras.automataBake.source": "3ef1e010d7f602ba122ad45abb2fbc6cc5c22e66b0f05d73d354e79e1c07f326"
   },
   "orbit/built/watchman.glb": {
     "asset.extras.automataAuthor.baseSha256": "cb67eaf6f804a486c29411c3613bfaf060ab6545e9de5151b6f22418d19d63ce",
     "asset.extras.automataAuthor.recipeSha256": "c48a09d936c146a64ce17ffb8a6ede3fa5550a34541e5bfe3ec4404b20938f27"
   },
   "orbit/built/watchman.splat.glb": {
-    "asset.extras.automataBake.source": "aa1cfea3d49b567d5868247091764d39e5c92d0d31d8a3ba71f2b58cfdfa14e9"
+    "asset.extras.automataBake.source": "a2f6d8408fce6ae0a8b84cedace33ec6563a5a43e3a08fccc828ea4fab0830c1"
   },
   "pose/built/keeper.glb": {
     "asset.extras.automataAuthor.baseSha256": "e850e7eef8dd551e00263f6cfbb83b8add8c65743da6486f2a2f2d323ea5524a",
     "asset.extras.automataAuthor.recipeSha256": "327882bca986da8578d9ac73a5836b5dad86476c4f9330e19bf44421c392e8f9"
   },
   "pose/built/keeper.splat.glb": {
-    "asset.extras.automataBake.source": "39c0b164846f032df0f1902fccd096e67a260275fa49f15240463a6bdea92f94"
+    "asset.extras.automataBake.source": "3ef1e010d7f602ba122ad45abb2fbc6cc5c22e66b0f05d73d354e79e1c07f326"
   },
   "pose/built/watchman.glb": {
     "asset.extras.automataAuthor.baseSha256": "cb67eaf6f804a486c29411c3613bfaf060ab6545e9de5151b6f22418d19d63ce",
     "asset.extras.automataAuthor.recipeSha256": "c48a09d936c146a64ce17ffb8a6ede3fa5550a34541e5bfe3ec4404b20938f27"
   },
   "pose/built/watchman.splat.glb": {
-    "asset.extras.automataBake.source": "aa1cfea3d49b567d5868247091764d39e5c92d0d31d8a3ba71f2b58cfdfa14e9"
+    "asset.extras.automataBake.source": "a2f6d8408fce6ae0a8b84cedace33ec6563a5a43e3a08fccc828ea4fab0830c1"
   },
   "props/built/keeper.glb": {
     "asset.extras.automataAuthor.baseSha256": "e850e7eef8dd551e00263f6cfbb83b8add8c65743da6486f2a2f2d323ea5524a",
     "asset.extras.automataAuthor.recipeSha256": "327882bca986da8578d9ac73a5836b5dad86476c4f9330e19bf44421c392e8f9"
   },
   "props/built/keeper.splat.glb": {
-    "asset.extras.automataBake.source": "39c0b164846f032df0f1902fccd096e67a260275fa49f15240463a6bdea92f94"
+    "asset.extras.automataBake.source": "3ef1e010d7f602ba122ad45abb2fbc6cc5c22e66b0f05d73d354e79e1c07f326"
   },
   "props/built/watchman.glb": {
     "asset.extras.automataAuthor.baseSha256": "cb67eaf6f804a486c29411c3613bfaf060ab6545e9de5151b6f22418d19d63ce",
     "asset.extras.automataAuthor.recipeSha256": "c48a09d936c146a64ce17ffb8a6ede3fa5550a34541e5bfe3ec4404b20938f27"
   },
   "props/built/watchman.splat.glb": {
-    "asset.extras.automataBake.source": "aa1cfea3d49b567d5868247091764d39e5c92d0d31d8a3ba71f2b58cfdfa14e9"
+    "asset.extras.automataBake.source": "a2f6d8408fce6ae0a8b84cedace33ec6563a5a43e3a08fccc828ea4fab0830c1"
   },
   "sample-3d/models/keeper.splat.glb": {
     "asset.extras.automataBake.source": "c36d51119d323068bdef8d35ebcb7c703095c266e8f6ab433ed136449c1c36ed"
@@ -125,42 +125,42 @@
     "asset.extras.automataAuthor.recipeSha256": "327882bca986da8578d9ac73a5836b5dad86476c4f9330e19bf44421c392e8f9"
   },
   "sectors/built/keeper.splat.glb": {
-    "asset.extras.automataBake.source": "39c0b164846f032df0f1902fccd096e67a260275fa49f15240463a6bdea92f94"
+    "asset.extras.automataBake.source": "3ef1e010d7f602ba122ad45abb2fbc6cc5c22e66b0f05d73d354e79e1c07f326"
   },
   "sectors/built/watchman.glb": {
     "asset.extras.automataAuthor.baseSha256": "cb67eaf6f804a486c29411c3613bfaf060ab6545e9de5151b6f22418d19d63ce",
     "asset.extras.automataAuthor.recipeSha256": "c48a09d936c146a64ce17ffb8a6ede3fa5550a34541e5bfe3ec4404b20938f27"
   },
   "sectors/built/watchman.splat.glb": {
-    "asset.extras.automataBake.source": "aa1cfea3d49b567d5868247091764d39e5c92d0d31d8a3ba71f2b58cfdfa14e9"
+    "asset.extras.automataBake.source": "a2f6d8408fce6ae0a8b84cedace33ec6563a5a43e3a08fccc828ea4fab0830c1"
   },
   "troupe/built/keeper.glb": {
     "asset.extras.automataAuthor.baseSha256": "e850e7eef8dd551e00263f6cfbb83b8add8c65743da6486f2a2f2d323ea5524a",
     "asset.extras.automataAuthor.recipeSha256": "327882bca986da8578d9ac73a5836b5dad86476c4f9330e19bf44421c392e8f9"
   },
   "troupe/built/keeper.splat.glb": {
-    "asset.extras.automataBake.source": "39c0b164846f032df0f1902fccd096e67a260275fa49f15240463a6bdea92f94"
+    "asset.extras.automataBake.source": "3ef1e010d7f602ba122ad45abb2fbc6cc5c22e66b0f05d73d354e79e1c07f326"
   },
   "troupe/built/watchman.glb": {
     "asset.extras.automataAuthor.baseSha256": "cb67eaf6f804a486c29411c3613bfaf060ab6545e9de5151b6f22418d19d63ce",
     "asset.extras.automataAuthor.recipeSha256": "c48a09d936c146a64ce17ffb8a6ede3fa5550a34541e5bfe3ec4404b20938f27"
   },
   "troupe/built/watchman.splat.glb": {
-    "asset.extras.automataBake.source": "aa1cfea3d49b567d5868247091764d39e5c92d0d31d8a3ba71f2b58cfdfa14e9"
+    "asset.extras.automataBake.source": "a2f6d8408fce6ae0a8b84cedace33ec6563a5a43e3a08fccc828ea4fab0830c1"
   },
   "world/built/keeper.glb": {
     "asset.extras.automataAuthor.baseSha256": "e850e7eef8dd551e00263f6cfbb83b8add8c65743da6486f2a2f2d323ea5524a",
     "asset.extras.automataAuthor.recipeSha256": "327882bca986da8578d9ac73a5836b5dad86476c4f9330e19bf44421c392e8f9"
   },
   "world/built/keeper.splat.glb": {
-    "asset.extras.automataBake.source": "39c0b164846f032df0f1902fccd096e67a260275fa49f15240463a6bdea92f94"
+    "asset.extras.automataBake.source": "3ef1e010d7f602ba122ad45abb2fbc6cc5c22e66b0f05d73d354e79e1c07f326"
   },
   "world/built/watchman.glb": {
     "asset.extras.automataAuthor.baseSha256": "cb67eaf6f804a486c29411c3613bfaf060ab6545e9de5151b6f22418d19d63ce",
     "asset.extras.automataAuthor.recipeSha256": "c48a09d936c146a64ce17ffb8a6ede3fa5550a34541e5bfe3ec4404b20938f27"
   },
   "world/built/watchman.splat.glb": {
-    "asset.extras.automataBake.source": "aa1cfea3d49b567d5868247091764d39e5c92d0d31d8a3ba71f2b58cfdfa14e9"
+    "asset.extras.automataBake.source": "a2f6d8408fce6ae0a8b84cedace33ec6563a5a43e3a08fccc828ea4fab0830c1"
   },
   "camera/built/courtyard/colliders.json": {
     "revision": "1f50fd0cf3147f429211730ac78a7ec34f8148372dbd69e4135e1b3a859c71be"

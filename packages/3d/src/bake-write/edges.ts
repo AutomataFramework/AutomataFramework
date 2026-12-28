@@ -1,5 +1,5 @@
 import { add3D, clamp, dot, scale3D, subtract3D, type Vector3D } from '@automataframework/core'
-import type { Border } from '../bake/visibility.ts'
+import type { Border } from '../bake/surface/sampling.ts'
 
 type Edge = Border[number] & { rank: number }
 const cell = (value: number) => Math.floor(value / 0.06)
@@ -50,10 +50,10 @@ export function overlayEdges() {
         const along = clamp(-dot(offset, edge.tangent), 0, edge.length)
         const delta = add3D(offset, scale3D(edge.tangent, along))
         const depth = dot(delta, normal)
-        if (depth < 0 || depth > 0.06) continue
+        if (depth <= -0.03 || depth > 0.06) continue
         limit = clamp(dot(delta, delta) - depth * depth, 0, limit)
       }
-      return clamp(Math.sqrt(limit), clamp(size, 0, 0.0014), size)
+      return clamp(Math.sqrt(limit), clamp(size, 0, 0.0032), size)
     },
   }
 }

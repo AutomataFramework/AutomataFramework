@@ -137,7 +137,7 @@ export function last3D(
     }
     let point = add3D(center, scale3D(ray, near + clamp(reach(center, ray) + ease - near, 0, 0.002)))
     if (clearance && point.y > soleTop)
-      point = add3D(point, scale3D(ray, clearance(point, ray) * smooth((point.y - ankle.y) / 0.03)))
+      point = add3D(point, scale3D(ray, clearance(point, ray) * smooth((point.y - soleTop) / 0.025)))
     // Stand the upper on the sole instead of the ground.
     const base = soleTop - 0.005
     return point.y < base && ray.y < 0 ? add3D(center, scale3D(ray, (base - center.y) / ray.y)) : point

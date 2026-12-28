@@ -62,7 +62,7 @@ test('a cube, sphere and single splat match the CPU reference table', () => {
   expect(new Set(directions.map((direction) => direction.name)).size).toBe(14)
 })
 
-function dressed(halfSize = 0, depth = 0.01, mask = 3, exit?: number, offset = 0) {
+function dressed(halfSize = 0, depth = 0.01, mask = 3, exit?: number, offset = 0, extra?: 'plug' | 'patch') {
   const positions: number[][] = [[], []]
   function panel(part: number, left: number, right: number, bottom: number, top: number, z = part * depth) {
     positions[part]!.push(
@@ -87,6 +87,8 @@ function dressed(halfSize = 0, depth = 0.01, mask = 3, exit?: number, offset = 0
     )
   }
   panel(0, -1, 1, -1 + offset, 1 + offset)
+  if (extra === 'plug') panel(0, -0.1, 0.1, -0.1, 0.1, 0.06)
+  if (extra === 'patch') panel(1, -0.75, -0.5, -1, -0.8)
   if (exit !== undefined) panel(0, 1, -1, -1, 1, exit)
   if (halfSize) {
     panel(1, -1, 1, -1, -halfSize)
@@ -192,7 +194,7 @@ function cloud(withCoat: boolean, innerDepth = 0) {
   })
 }
 
-function hinged(mesh: Uint8Array, joint: string, binding: 'shared' | 'stationary' | 'unskinned' = 'shared') {
+function hinged(mesh: Uint8Array, joint: string, binding: 'shared' | 'stationary' | 'unskinned' | 'patch' = 'shared') {
   const file = Buffer.from(mesh)
   const end = 20 + file.readUInt32LE(12)
   const source = JSON.parse(file.toString('utf8', 20, end))
@@ -208,7 +210,10 @@ function hinged(mesh: Uint8Array, joint: string, binding: 'shared' | 'stationary
       binary = Buffer.concat([binary, values])
       return source.accessors.push({ type: 'VEC4', bufferView, componentType, count }) - 1
     }
-    attributes.JOINTS_0 = attach(new Uint8Array(4 * count).fill(binding === 'stationary' && part ? 1 : 0), 5121)
+    const joints = new Uint8Array(4 * count)
+    if (part && binding === 'stationary') joints.fill(1)
+    if (part && binding === 'patch') joints.fill(1, 6 * 4)
+    attributes.JOINTS_0 = attach(joints, 5121)
     const weights = Float32Array.from({ length: 4 * count }, (_, index) => (index % 4 ? 0 : 1))
     attributes.WEIGHTS_0 = attach(new Uint8Array(weights.buffer), 5126)
   }
@@ -236,6 +241,22 @@ test('a disjoint limb crossing a stationary panel during a single bend is not a 
     }).filter(({ direction }) => direction === 'front')
   expect(overlap(1.95).length).toBeGreaterThan(0)
   expect(overlap(2.05)).toEqual([])
+})
+
+test('a distant patch on the moving joint does not associate a stationary face with the limb', () => {
+  const mesh = hinged(dressed(0, -0.01, 3, undefined, 2.05, 'patch'), 'spine_01', 'patch')
+  const leaks = findLayerLeaks(mesh, undefined, { ...picture, poses: ['spine.z.most'] })
+  expect(leaks.filter(({ direction }) => direction === 'front')).toEqual([])
+})
+
+const frontHoles = (plug?: 'plug') =>
+  findLayerLeaks(dressed(0.25, 0.01, 3, undefined, 0, plug), undefined, picture).filter(
+    ({ direction }) => direction === 'front',
+  )
+
+test('a limb emerging through an opening leaves the rim clear while a cut-out exposes the lining', () => {
+  expect(frontHoles()).toMatchObject([{ pixels: 64 }])
+  expect(frontHoles('plug')).toEqual([])
 })
 
 test('a panel missing its skin cannot produce a clean bend report', () => {
@@ -283,7 +304,7 @@ test('an explicit layer rank takes precedence over the visibility bit', () => {
   )
 })
 
-test('a foreground splat can only spill onto adjacent cloth while its source touches that cloth', () => {
+function spill(depth: number, cloth: number, exit: number) {
   const frame = view([sphere()], directions[0]!, { width: 9, height: 9 })
   const centre = 4 * frame.width + 4
   const target = centre + 1
@@ -296,15 +317,21 @@ test('a foreground splat can only spill onto adjacent cloth while its source tou
     opacity: Float32Array.of(1),
     radius: Float64Array.of(0),
   }
-  function spill(depth: number, cloth: number, exit: number) {
-    const depths = [new Float64Array(81), new Float64Array(81)]
-    const exits = [new Float64Array(81), new Float64Array(81)]
-    depths[0]![centre] = depth
-    depths[1]![centre] = cloth
-    exits[0]![centre] = exit
-    const gate = { expected, depths, exits, layers: [{ order: 0 }, { order: 1 }], tolerance: 0.04 }
-    return drawSplats(sample, frame, 2, expected, undefined, false, gate)[0]![target]
-  }
+
+  const depths = [new Float64Array(81), new Float64Array(81)]
+  const exits = [new Float64Array(81), new Float64Array(81)]
+  depths[0]![centre] = depth
+  depths[1]![centre] = cloth
+  exits[0]![centre] = exit
+  const gate = { faces: [], expected, depths, exits, layers: [{ order: 0 }, { order: 1 }], tolerance: 0.04 }
+  return drawSplats(sample, frame, 2, expected, undefined, false, gate)[0]![target]
+}
+
+test('a distant outer surface at the splat centre cannot turn foreground spill into a leak', () => {
+  expect(spill(0.02, -0.03, -Infinity)).toBe(0)
+})
+
+test('a foreground splat can only spill onto adjacent cloth while its source touches that cloth', () => {
   expect(spill(0.02, -Infinity, -Infinity)).toBe(0)
   expect(spill(0.02, 0, 0.0021)).toBe(0)
   expect(spill(0.02, 0, 0.002)).toBeGreaterThan(0)

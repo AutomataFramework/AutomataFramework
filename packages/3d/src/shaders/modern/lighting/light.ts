@@ -22,7 +22,7 @@ import {
   vec3,
   vec4,
 } from 'three/tsl'
-import type { Node, TextureNode } from 'three/webgpu'
+import { WebGLCoordinateSystem, type Node, type NodeBuilder, type TextureNode } from 'three/webgpu'
 import type { ShaderContext } from '@automataframework/core/render'
 import { recordAt, rows, type Scalar, type Triple } from '../../shared/records.ts'
 import { frame, imageAt, onScreen } from '../frame/frame.ts'
@@ -219,10 +219,15 @@ function clusterMask(data: Lighting, point: Triple) {
   }
 }
 export function localLights(data: Lighting, s: MaterialLight | FigureLight) {
+  return Fn((builder: NodeBuilder) =>
+    pointLights(data, s, builder.renderer.coordinateSystem !== WebGLCoordinateSystem),
+  )()
+}
+function pointLights(data: Lighting, s: MaterialLight | FigureLight, clustered: boolean) {
   const { lights, draw } = data
   const { point, normal, base } = s
   const sum = vec3(0).toVar()
-  const skipEmptyCell = clusterMask(data, point)
+  const skipEmptyCell = clustered ? clusterMask(data, point) : undefined
   Loop(int(lights.pointCount), ({ i }) => {
     skipEmptyCell?.(i)
     const pointLight = lights.pointLight(i)

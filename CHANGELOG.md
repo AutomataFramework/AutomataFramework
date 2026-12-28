@@ -6,7 +6,7 @@
 
 - Call `prepareSplatFace` once per cloud and pass `applySplatFace` output to `updateFigure` for expressions, gaze and speech. The figure gallery opens on dressed splats. Choose `?pair=bare&surface=mesh` for the base meshes.
 
-<!-- Public API: 417c5c65b665efb11aabbf16472a346ca23b1bfd9e8cf695b51d39ec571964d3 -->
+<!-- Public API: 3bc239ebea1fd755986b321971246198e5f2d763597b5c58f9744d8716bc36b2 -->
 
 ### M4A.1p - Mouth shapes from loudness
 
@@ -20,6 +20,13 @@
 - Existing angle controls and neutral faces still work.
 
 <!-- Public API: 8f57e03de041f21b89a18aaaa369fb663d73d7f123c20796a3fbd02d1e70c5d1 -->
+
+### M4A.1e - Inspect clothing at joint limits
+
+- Use `checkPoses` and `bendLimits` from `@automataframework/3d/bake` to inspect rest and both ends of each local bend. Pass a `boneMap` to `findLayerLeaks` for custom joint names. The ten old pose filters remain aliases for one release.
+- Authoring, baking and template validation use the same automatic picture size. Leaks remain advisory.
+
+<!-- Public API: d09538a0b71e60fd60a0951ce493a2dc8075f1dcef44bdafbaffbae46848e6b1 -->
 
 ### RL-7 - 2D lighting quality and budgets
 

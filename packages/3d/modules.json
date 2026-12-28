@@ -21,6 +21,7 @@
   "camera-modes",
   "camera-rig",
   "effects",
+  "check-poses",
   "layer-leaks",
   "bake",
   "bake-write",

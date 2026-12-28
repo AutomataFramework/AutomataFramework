@@ -1,3 +1,4 @@
+import { mappedParts } from '../check-poses/poses.ts'
 import { bakeDigest } from '../bake/sha256.ts'
 import type { Problem, Result } from '@automataframework/core'
 import { readGlb } from '../models/model.ts'
@@ -76,7 +77,7 @@ export function bakeModel(
     }))
     // The baker accepts rigs outside the pose reader's limits. A report cannot invalidate their bytes.
     try {
-      const layerLeaks = findLayerLeaks(bytes, value, { width: 48, height: 96 })
+      const layerLeaks = findLayerLeaks(bytes, value, { width: 'auto', boneMap: mappedParts(options.names.joints) })
       return { ok: true, value, layerLeaks }
     } catch (error) {
       return { ok: true, value, layerReportError: error instanceof Error ? error.message : 'Cannot inspect layers.' }

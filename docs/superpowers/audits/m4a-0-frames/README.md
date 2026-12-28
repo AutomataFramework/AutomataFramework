@@ -5,7 +5,7 @@ The current set has 69 entries in `frames`, 57 in `mixes` and four in `goldens`.
 `previous` preserve earlier versions. Use the section and key together to find the full hash and the picture
 it replaces. The 37 `darwinArm64` comparisons are machine measurements without a provisional status.
 
-All rows below await independent visual review and owner approval. Hash prefixes identify the recorded
+The full batch awaits owner approval at the milestone review stop. Hash prefixes identify the recorded
 picture, including the presented image for entries with multiple targets.
 
 ## M4A.0q2 (57)
@@ -16,7 +16,14 @@ The last pairs retro lighting with the dithered palette filter.
 
 The [capture notes](q2/README.md) explain the [recording spec](../../../../packages/3d/tests/fixtures/mixes/record.spec.ts) and the [WebKit results](q2/webkit.json).
 Both browsers passed all 57 cases. The full Chromium repeat matched 57 of 57 RGBA hashes on the same Mac.
-Independent visual review and owner approval are pending.
+Independent visual review is complete. The owner approved retaining all 45 mixes as pre-Look-Parity evidence.
+
+Each browser produced 29 distinct stills because the 21 `plain` stills collapse to six images.
+Of 12 motion strips, nine are distinct and nine have identical moving and settled rows.
+Physical lighting overexposes `vintage-*` in `still-28`, `still-30`, `still-34`, `still-37` and `still-44`,
+turning `vintage-night` into bright daylight. In `still-24`, retro lighting with Modern `rain` and `crt`
+crushes 23.3% of the sampled interior pixels to pure black.
+[Both defects](q2/README.md#known-baseline-defects-and-capture-notes) are queued for Look Parity after the milestone stop.
 
 Each row links the Chromium evidence. The hash is the first 12 digits of the provisional SHA-256.
 Draw counts give trace rows with positive draws and total draws for the final frame.

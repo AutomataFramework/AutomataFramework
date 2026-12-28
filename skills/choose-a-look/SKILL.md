@@ -50,7 +50,9 @@ and adjustments and `render.trace` for the nodes.
 
 Replace old `moods3D` choices with atmosphere ids. Stock files include `day`, `day-outdoors`, `dusk`, `night`, `rain`,
 `fog`, `vintage-day`, `vintage-dusk`, `vintage-night`, `vintage-rain` and `vintage-fog`.
-For a repeatable picture, `stage.setWeather('rain', 1, 1)` sets full rain and fully grown puddles.
+Until Look Parity, pair `vintage-*` with `vintage` (retro) and other atmospheres with `modern` (physical).
+`modern` overexposes `vintage-*` (`vintage-night` looks bright), `vintage` with Modern `rain` and `crt` crushes darks,
+and `plain` ignores atmosphere and rain. Use `stage.setWeather('rain', 1, 1)` for full rain and fully grown puddles.
 
 For palette textures, set `"palette": "resurrect64"` on a sectors plan and run `automata environment build`.
 Pass the decoded `public/built/<id>/materials/<name>.palette.png` copies to both adapters by material name.

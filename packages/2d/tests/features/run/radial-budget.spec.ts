@@ -114,7 +114,7 @@ async function checkLighting(page: Page, image: Buffer, pixelArt: boolean) {
   function checkAxis(lines: number[], size: number) {
     const edge = Math.round((lines.length - size * scale) / 2)
     if (!edge) return
-    const band = Math.min(edge, Math.round(16 * scale))
+    const band = Math.min(edge, Math.round(40 * scale))
     const interior = mean(lines.slice(edge, lines.length - edge))
     // Average across mortar and brick. An unlit tile brightens the whole strip at the room boundary.
     for (const side of [lines, lines.toReversed()]) {

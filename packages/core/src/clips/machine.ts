@@ -54,6 +54,7 @@ export function playAnimation2D(simulation: Simulation, entity: Entity, id: stri
  * @param simulation - Simulation that owns the state.
  * @param entity - Entity to animate.
  * @param id - Animation resource ID.
+ * @example `playAnimation3D(simulation, actor, 'locomotion')`
  */
 export function playAnimation3D(simulation: Simulation, entity: Entity, id: string) {
   start(simulation, entity, 'animation3D', id)
@@ -84,6 +85,7 @@ export function setAnimation2D(simulation: Simulation, entity: Entity, name: str
  * @param entity - Animated entity.
  * @param name - Parameter name.
  * @param value - New parameter value.
+ * @example `setAnimation3D(simulation, actor, 'speed', 1.7)`
  */
 export function setAnimation3D(simulation: Simulation, entity: Entity, name: string, value: number | boolean) {
   set(simulation, entity, name, value, 'animation3D')

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### M4A.1x - Walk and run with the base figures
+
+- Choose seven 60 Hz Neutral gaits for either base figure from `@automataframework/base-figures/clips/*`. The [100STYLE credit](packages/base-figures/clips/NOTICE.md) travels with each fitted clip.
+- The 3D starter blends walk and run by speed. Open `/figure/?motion=route` to see both rigs accelerate and slow down together.
+
+<!-- Public API: f5f9508ca92c5522e2a6dd7e276a5efeb0ac1d447536e93df7258f951d12ea16 -->
+
 ### M4A.0l - Palette tables and ordered dithering
 
 - Set `dither` from 0 to 1 on `paletteSnap` to blend nearby swatches in a fixed four-by-four pattern. Both 2D and 3D keep the exact search by default.

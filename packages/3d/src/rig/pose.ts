@@ -34,6 +34,7 @@ export const pose = trait('pose3D', () => ({
 /**
  * Adds animation clip layers to an entity.
  * @param params - Initial field overrides for this trait.
+ * @example `actor.get(clips)?.layers`
  */
 export const clips = trait('clips3D', () => ({ layers: [] as ClipLayer[] }))
 

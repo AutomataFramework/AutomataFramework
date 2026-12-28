@@ -1,3 +1,4 @@
+import source from '../packages/base-figures/clips/sources/100style.json' with { type: 'json' }
 import { automataBase } from '../packages/base-figures/src/index.ts'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -61,6 +62,21 @@ export function pairManifest(manifest: Content['manifest']) {
     return [entry, { ...entry, id, uid: firstUid(entry.kind, id), path: entry.path.replace('.json', '-splat.json') }]
   })
   const assets = [...manifest.assets, ...automataBase.map((f) => f.asset)]
+  for (const { id } of source.clips) {
+    for (const [index, base] of automataBase.entries()) {
+      const model = (index ? base.id + '-' : '') + id + '-motion'
+      assets.push({
+        id: model,
+        kind: 'model3D',
+        uid: firstUid('model3D', model),
+        path: 'clips/' + base.id + '/' + id + '.glb',
+      })
+    }
+  }
   const screens = manifest.content.filter(({ kind }) => kind !== 'appearance3D' && kind !== 'figure3D')
+  for (const { id } of [...source.clips, { id: 'locomotion' }]) {
+    const kind = id === 'locomotion' ? 'animation3D' : 'clip3D'
+    screens.push({ id, kind, uid: firstUid(kind, id), path: 'clips/content/' + id + '.json' })
+  }
   return { ...manifest, assets, content: [...content, ...screens] }
 }

@@ -19,10 +19,10 @@ Hand-edit JSON only where commands fall short. Read Nano Stores game state with 
    The default removes steady horizontal travel. Add `--root travel` to move the hips across the scene.
 
    ```sh
-   automata clip import walk.bvh --template automata-boy --map bones.json --id walk \
+   automata clip import walk.bvh --template automata-boy --map bones.json --id custom-walk \
      --frames 1:33 --loop --credit credit.json
    ```
 
-4. Add the model `walk-motion` and the animation `walk` to the figure's clips. Start it once with
-   `playClip3D(world, actor, 'walk')`. Run `npm run check`, then watch the feet through two strides.
+4. Add the model `custom-walk-motion` and the animation `custom-walk` to the figure's clips. Start it once with
+   `playClip3D(world, actor, 'custom-walk')`. Run `npm run check`, then watch the feet through two strides.
    If a knee bends the wrong way, check the left and right joint names before editing the motion.

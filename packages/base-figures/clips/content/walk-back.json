@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "id": "walk-back",
+  "uid": "uid://dj3mvb98s6aps",
+  "kind": "clip3D",
+  "source": {
+    "model": "walk-back-motion",
+    "clip": "walk-back"
+  },
+  "framesPerSecond": 60,
+  "loop": true,
+  "markers": []
+}

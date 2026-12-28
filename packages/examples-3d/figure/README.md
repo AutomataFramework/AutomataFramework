@@ -5,3 +5,18 @@ Open [the glass example](/figure/?surface=splat&glass) and turn the camera halfw
 Open [the figure example](/figure/?surface=splat). Choose **Authored** under **Pair** and **Face & hands** under **View**. Drag to turn the figures and watch the outlines as they approach the edge of the picture. Double-tap to centre them again.
 
 Use **Surface** to switch between **Mesh** and **Splat**, or choose **Compare** to see both side by side. Watch the sleeves while the cloth moves.
+
+## Walk the route
+
+Open [the route](/figure/?motion=route) with **Pair** set to **Bare**. Both figures walk,
+accelerate into a run over four seconds and slow back to a walk over the next four.
+Drag to see the stride from the side or switch **Surface** while they move.
+The centre marks are a metre apart. The camera follows the actors along the track.
+
+To see one loop in place, open [idle](/figure/?motion=idle), [walk](/figure/?motion=walk),
+[run](/figure/?motion=run), [backward walk](/figure/?motion=walk-back),
+[backward run](/figure/?motion=run-back), [sidestep walk](/figure/?motion=sidestep-walk)
+or [sidestep run](/figure/?motion=sidestep-run).
+
+The 100STYLE Dataset - Ian Mason, Sebastian Starke and Taku Komura.
+[Source, licence and changes](../../base-figures/clips/NOTICE.md).

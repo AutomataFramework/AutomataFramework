@@ -4,16 +4,48 @@
   "uid": "uid://dbs2dl0nfgb0q",
   "kind": "figure3D",
   "model": "automata-boy-body",
-  "rig": {
-    "names": "humanoid"
-  },
-  "clips": [],
-  "bake": {
-    "seed": 1,
-    "count": 20000,
-    "density": {
-      "face": 4,
-      "hands": 3
+  "clips": [
+    {
+      "id": "idle",
+      "name": "idle",
+      "clip": "idle",
+      "model": "idle-motion"
+    },
+    {
+      "id": "walk",
+      "name": "walk",
+      "clip": "walk",
+      "model": "walk-motion"
+    },
+    {
+      "id": "run",
+      "name": "run",
+      "clip": "run",
+      "model": "run-motion"
+    },
+    {
+      "id": "walk-back",
+      "name": "walk-back",
+      "clip": "walk-back",
+      "model": "walk-back-motion"
+    },
+    {
+      "id": "run-back",
+      "name": "run-back",
+      "clip": "run-back",
+      "model": "run-back-motion"
+    },
+    {
+      "id": "sidestep-walk",
+      "name": "sidestep-walk",
+      "clip": "sidestep-walk",
+      "model": "sidestep-walk-motion"
+    },
+    {
+      "id": "sidestep-run",
+      "name": "sidestep-run",
+      "clip": "sidestep-run",
+      "model": "sidestep-run-motion"
     }
-  }
+  ]
 }

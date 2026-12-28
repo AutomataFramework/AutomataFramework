@@ -1,3 +1,4 @@
+import { movePair, route, selectedTake } from './route.ts'
 import { glass } from './glass.ts'
 import { modernLook } from '@automataframework/3d/modern'
 import { stagePlace3D, galleryTools } from '../../camera/src/stage.ts'
@@ -21,6 +22,7 @@ async function start() {
   const stations = ['duo-front', 'duo-angle', 'face-hands', 'compare']
   const modes = ['mesh', 'splat', 'compare']
   const query = new URLSearchParams(location.search)
+  const take = selectedTake(query)
   const { look: inspection, connect } = studio.inspection()
 
   const motion = clothDraw(() => current.tick, wind)
@@ -51,13 +53,15 @@ async function start() {
       select(Math.max(0, modes.indexOf(query.get('surface') ?? '')))
       for (const x of [-0.55, 0.55])
         for (const id of figures) scene.spawnFigure(world, id, { position3D: { x, y: 0, z: 0 } })
-      scene.stepFigures(world)
+      if (take) movePair(simulation, figures.slice(0, 4), take, true)
+      else scene.stepFigures(world)
       return status()
     },
     systems: {
       onTick: [
         (simulation) => {
           const state = simulation.state
+          if (take) movePair(simulation, figures.slice(0, 4), take)
           controls.toggle(simulation)
           if (core.wasPressed(simulation, 'surface')) select((mode + 1) % 3)
           if (core.wasPressed(simulation, 'view')) select(view === 2 ? 2 : mode % 2, (view + 1) % 4)
@@ -84,6 +88,8 @@ async function start() {
         (simulation, renderer) => {
           const state = simulation.state
           current = state
+          const travelling = take === 'route' && !pair
+          const z = travelling ? route(core.gameTick(simulation)).z : 0
           const angle = -yaw + (view === 1 ? 0.55 : 0)
           const { top, bottom, left, right } = stage.view().uncovered
           const room = core.clamp(bottom - top, 1, right - left)
@@ -94,26 +100,38 @@ async function start() {
           studio.light(renderer, { ambient: 0.52, sunDirection3D: at(-0.55, 0.72, 0.8) })
           const focus = view === 2 ? -0.55 : 0,
             eye = Math.max(0.3, y + distance * (0.1 - pitch))
-          const position3D = at(focus + Math.sin(angle) * distance, eye, Math.cos(angle) * distance)
-          studio.camera(renderer, { position3D, target3D: at(focus, y, 0), near: 0.2, far: 12 })
+          const position3D = at(focus + Math.sin(angle) * distance, eye, z + Math.cos(angle) * distance)
+          studio.camera(renderer, { position3D, target3D: at(focus, y, z), near: 0.2, far: 12 })
           studio.drawBox(renderer, {
-            position3D: stagePlace3D(simulation, 'platform'),
-            scale3D: at(3, 0.18, 1.65),
+            position3D: { ...stagePlace3D(simulation, 'platform'), z },
+            scale3D: at(3, 0.18, travelling ? 18 : 1.65),
             color: '#34445b',
             owner: 1,
           })
+          if (travelling) {
+            for (let line = Math.floor(z) - 8; line <= z + 4; line++)
+              studio.drawBox(renderer, {
+                position3D: at(0, 0, line),
+                scale3D: at(0.04, 0.005, 0.45),
+                color: '#dbd4b7',
+                owner: 1,
+              })
+          }
           if (query.has('glass') && !inspecting) glass(renderer, glassRenderers)
-          const poses = [...simulation.query(scene.pose)]
+          const poses = [...simulation.query(scene.pose, scene.rig)]
           for (const [side, x] of [-0.55, 0.55].entries()) {
             if (view === 2 && side) continue
             studio.drawCapsule(renderer, {
-              position3D: at(x, 0, 0),
+              position3D: at(x, 0, z),
               scale3D: at(0.68, 0.004, 0.44),
               color: '#182636',
               owner: 1,
             })
             const index = pair * 4 + (view === 3 ? subject + side : (view === 2 ? subject : side * 2) + mode)
-            const pose = poses[side * figures.length + index]!.get(scene.pose)!
+            const selected = poses.find(
+              (actor) => actor.get(scene.rig)!.figure === figures[index] && actor.get(scene.pose)!.root[12]! * x > 0,
+            )!
+            const pose = selected.get(scene.pose)!
             if (!hidden) studio.drawFigure(renderer, figures[index]!, pose, { owner: 2 + side })
           }
         },

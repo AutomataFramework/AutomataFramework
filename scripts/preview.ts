@@ -420,6 +420,8 @@ async function buildStudio(
     cpSync(join(source, '../figure/public/built'), join(to, 'built'), { recursive: true })
     return
   }
+  for (const { path } of [...pair.content, ...pair.assets])
+    if (path.startsWith('clips/')) cpSync(join(source, '../../base-figures', path), join(to, path))
   for (const { asset, splat } of automataBase)
     for (const path of [asset.path, splat]) cpSync(join(source, '../../base-figures', path), join(to, path))
 }

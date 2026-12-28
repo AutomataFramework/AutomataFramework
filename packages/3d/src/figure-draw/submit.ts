@@ -4,6 +4,7 @@ import { previewPose } from './preview.ts'
 import { type Shading, type Entity, type Renderer } from '@automataframework/core'
 import { matrixAt } from '../motion/motion.ts'
 import { pose as poseComponent } from '../rig/pose.ts'
+import { cardOwner } from './parts/cards.ts'
 import { layerMask3D } from './parts/layers.ts'
 import { own as sceneOwn } from '../geometry/lifetime.ts'
 import { boneRows } from '../geometry/rows.ts'
@@ -22,6 +23,8 @@ export type FigureOptions = {
   morphs?: Readonly<Record<string, number>>
   bark?: boolean
   owner?: number
+  /** Scene sorting layer for late parts. */
+  sortingLayer?: string
   shading?: Shading
   material?: string
   instanceUniforms?: import('../geometry/batches.ts').InstanceUniforms
@@ -99,15 +102,19 @@ export function drawFigure(renderer: Renderer, figure: string, source: FigurePos
       Object.assign(root, rootOf(pose))
     })
   }
+  const layer = options.sortingLayer ? drawing.sortingLayers.indexOf(options.sortingLayer) : 0
+  if (layer < 0) throw Error('Unknown sorting layer "' + options.sortingLayer + '".')
+  const data = { figure, joints, layerMask: mask, tag, [cardOwner]: { root, owner, layer } }
   queueFigure3D(
     renderer,
-    { parts, root, data: { figure, joints, layerMask: mask, tag } },
+    { parts, root, data },
     {
       ...(material && { material }),
       ...(options.shading && { shading: options.shading }),
       ...(options.instanceUniforms && { instanceUniforms: options.instanceUniforms }),
       position3D: { x: 0, y: 0, z: 0 },
       color: colour,
+      sortingLayer: options.sortingLayer,
       bark: options.bark ?? false,
       ...(owner !== undefined && { owner }),
     },

@@ -19,8 +19,8 @@ function checked<Value>(result: Result<Value>) {
 const hash = (data: Uint8Array | string) => createHash('sha256').update(data).digest('hex')
 type Primitive = { attributes: { POSITION: number } }
 const fingerprints = {
-  keeper: '001a8fd3c6ca1542afb7685d526883e2edc8aa18e5c696cb5fb014cdd464ccb6',
-  watchman: 'ad703c81b91d52c4347e4d975c7261c617c1cc5a2485144e97247009a45d84f1',
+  keeper: 'c999aec4db4388f848a828d4d1e9e535fae1bd8d17d38fa80498fa75b810919a',
+  watchman: '71f9937e0ce30d32b7c604b3a884fee6ca0597bc2d92f6165097f7943e080bf9',
 }
 /** Fixed since format 2, so a figure made from an older recipe stays valid. */
 const recipeHashes = new Map([
@@ -67,19 +67,28 @@ for (const [id, fingerprint] of Object.entries(fingerprints)) {
     const source = Buffer.from(figure.bytes)
     const json = JSON.parse(source.toString('utf8', 20, 20 + source.readUInt32LE(12)))
     assert.equal(json.asset.generator, undefined)
-    assert.equal(json.materials.length, 1)
-    assert.equal(json.images.length, 1)
+    assert.equal(json.materials.length, 3)
+    assert.equal(json.images.length, 3)
     assert.deepEqual(
       model.meshes.map((part) => part.extras),
       [
         { automataLayer: 0, automataSlot: 'body' },
         ...recipe.outfit.map(({ slot }, index) => ({ automataLayer: index + 1, automataSlot: slot })),
         { automataLayer: 30, automataSlot: 'covered' },
-        { automataLayer: 31, automataSlot: 'hair' },
+        { automataLayer: 31, automataSlot: 'hair', automataCardLayer: 0 },
+        ...[1, 2, 3, 4, 5].map((automataCardLayer) => ({
+          automataLayer: 31,
+          automataSlot: 'hair',
+          automataCardLayer,
+          automataAfterFinish: true,
+        })),
       ],
     )
     assert.equal(json.extras.automataLayerMask, 0x8000003f)
-    assert.ok(json.meshes[0].primitives.every((part: { material: number }) => part.material === 0))
+    assert.deepEqual(
+      json.meshes[0].primitives.map((part: { material: number }) => part.material),
+      [0, ...recipe.outfit.map(() => 0), 0, 0, 1, 2, 2, 2, 2],
+    )
     const atlas = Buffer.from(mesh.material.texture!.bytes)
     assert.deepEqual([atlas.readUInt32BE(16), atlas.readUInt32BE(20)], [2048, 2048])
     assert.deepEqual(figure.record, {

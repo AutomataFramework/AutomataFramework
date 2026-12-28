@@ -1,3 +1,4 @@
+import { radialLighting } from '../../shared/radial.ts'
 import { lightingMode } from './layout.ts'
 import { contactLimit, contactRows } from '../../shared/layout.ts'
 import { previousClipTransform } from '../frame/slots.ts'
@@ -28,10 +29,12 @@ import { frame, imageAt, onScreen } from '../frame/frame.ts'
 import { localShadow, shadowData, sunlight } from '../shadow/filter.ts'
 import { directLight, eyeDirection, scattering, studioDirection, studioShade, type Surface } from './brdf.ts'
 
-export function modernLighting({ input, choice }: ShaderContext) {
+export function modernLighting(context: ShaderContext) {
+  const { input, choice } = context
   const limit = Number(choice.parameters.lights)
   return {
     ...shadowData(input, choice.features.includes('ORTHOGRAPHIC')),
+    radial: radialLighting(context),
     film: frame(input),
     draw: rows(input, 'draw'),
     sky: imageAt(input, 'sky'),
@@ -239,7 +242,7 @@ export function localLights(data: Lighting, s: MaterialLight | FigureLight) {
         colour.rgb
           .mul(colour.w)
           .mul(brdf)
-          .mul(gain)
+          .mul(data.radial ? gain.mul(data.radial(pointLight.reserved, ray)) : gain)
           .mul(localShadow(data, ray.negate(), normal, int(pointLight.shadowSlot))),
       )
     })

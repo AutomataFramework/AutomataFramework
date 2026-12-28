@@ -7,7 +7,24 @@
 - Use `setFigureOverlay` to stack up to four atlas pictures on a figure. Use `paintFigureOverlay` to update a rectangle in overlay texels. Clouds without atlas coordinates use the region settings alone.
 - Mark a garment with `wears: true` to keep the splats directly underneath. Pass `wearGarment` a layer from 1 to 30 and a mask with one byte per texel. Clear it with `null` to restore the garment.
 
-<!-- Public API: 4cebb1c102f5acf09524799a0e20a75b44be7431b0407aa8e697cd5af4ff5b3a -->
+<!-- Public API: e20d02f5f4eb1eb38a2a8d986fe3b22052fc7da24cee087f3dbbdce1cee6c68f -->
+
+### M4A.1m - Hair and lash cards
+
+- Mesh figures keep their scalp and main locks solid. Wisps and lashes blend over the outline and fade when viewed edge-on. Set `FigureMesh.afterFinish` to use the same pass for custom cards. Their `layer` sets the order within each owner.
+- `buildAtlas` returns `cards.wisp` and `cards.lash` as separate PNGs with shared `cards.uv` coordinates. Their mipmaps keep skin and solid hair colours out of the soft edges.
+
+<!-- Public API: 7ac8ac5908dd3a4cc79236aa52671ecb6ab4573ff42d1311e19d86fbd7e35570 -->
+
+### RL-5 - Light stage cards under Vintage and Modern
+
+- Mount `lightModule2D()` alongside both stage modules to cast radial and ground shadows. Vintage keeps point lights and spots. Modern reports skipped spots through `lightReport2D`.
+- Native lamps take priority. At low quality the four available places are shared. Use `reach: 'scene'` to light other planes while keeping the radial shadow on its own plane.
+- A grounded sprite casts only its ground shadow. A ground shadow may still overlap the sun shadow of another plane.
+- `automata check` explains ignored ambient lights, bands and non-smooth falloff. `tilemapNotes2D` accepts an optional flag for these notes.
+- Custom stage renderers can read the optional radial data on `CardFrame2D`, mark ground shadow targets on `StageImage2D` and sample the strip with `radialShadow` from `@automataframework/core/render`. The standalone pass uses `sampledRadialShadow` only with a positive sample count.
+
+<!-- Public API: 16a79d9040c01371888852def5dc707aad6ca1b0d74d434f457880cb29ff947b -->
 
 ### M4A.1z - Figure deformation
 

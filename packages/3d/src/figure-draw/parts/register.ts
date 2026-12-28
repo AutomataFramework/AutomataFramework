@@ -8,6 +8,8 @@ export type FigurePoints = { joints: Uint16Array; weights: Float32Array; regions
 /** Stores a figure surface as skinned mesh geometry. */
 export type FigureMesh = FigurePoints & {
   kind: 'mesh'
+  /** Draws in `late-cards`, blended, after the finish. Its `layer` is its `order` there. Left out, the part is solid. */
+  afterFinish?: boolean
   /** Rest-space XYZ deltas per original vertex, keyed by target name. */
   morphs?: Readonly<Record<string, Float32Array>>
   positions: Float32Array
@@ -78,6 +80,9 @@ export function length(id: string, name: string, expected: number, received: num
 }
 export function checkPart(id: string, input: FigurePart, count: number) {
   figureLayer3D(input.layer)
+  const afterFinish: unknown = Reflect.get(input, 'afterFinish')
+  if (afterFinish !== undefined && (typeof afterFinish !== 'boolean' || (input.kind === 'cloud' && afterFinish)))
+    throw new TypeError('Only figure meshes can draw afterFinish.')
   const part = Object.assign({}, input)
   for (const [name, value] of Object.entries(input))
     if (typeof value === 'object') Reflect.set(part, name, structuredClone(value))

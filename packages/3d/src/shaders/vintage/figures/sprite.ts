@@ -1,3 +1,4 @@
+import { radialInputs, radialLighting } from '../../shared/radial.ts'
 import { clipTransform } from '../../shared/slots.ts'
 import type { ShaderSource } from '@automataframework/core/render'
 import { Fn, vec4 } from 'three/tsl'
@@ -7,11 +8,11 @@ import { figureColour } from './figure.ts'
 
 export const vintageSprite: ShaderSource = {
   name: 'vintage sprite',
-  features: ['UNLIT', 'DEPTH_ONLY', 'LINEAR', 'ORTHOGRAPHIC'],
+  features: ['UNLIT', 'DEPTH_ONLY', 'LINEAR', 'ORTHOGRAPHIC', 'RADIAL'],
   parameters: [],
-  inputs: [...litInputs, ...spriteInputs],
+  inputs: [...litInputs, ...spriteInputs, ...radialInputs],
   build(context) {
-    const data = lightingInputs(context.input)
+    const data = { ...lightingInputs(context.input), radial: radialLighting(context) }
     const { place, point, normal, texel, outputs } = spriteVertex(context)
     const finish = spriteFinish(context, point, normal, texel.rgb, data.lights.sunDirectionStrength.xyz)
     const position = clipTransform(data.draw).mul(vec4(place, 1))

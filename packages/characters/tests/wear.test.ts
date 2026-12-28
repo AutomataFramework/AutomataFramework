@@ -23,7 +23,7 @@ for (const wears of [true, false])
         expect(result.format).toBeNull()
         expect(result.kept).toBe(0)
         expect(result.mesh).toBe(expected['keeper.glb'])
-        expect(result.bake).toBe('1e3234617ee4538075ca2c7687c7494af582368ce1c811ba79a74fb5f0288fd3')
+        expect(result.bake).toBe('bd53cb562a1f852ffa78f61448d453d97daed21da3876c9542f32bf4ab694dd1')
       }
     },
     60000,

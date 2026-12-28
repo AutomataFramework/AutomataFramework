@@ -1,3 +1,4 @@
+import { cardLayer } from '../../figure-draw/parts/cards.ts'
 import { liveBuffers } from '../../figure-draw/parts/buffers.ts'
 import { drawnCloth, figureShaders } from '../../figure-draw/deform/bind.ts'
 import { splatTransition } from '../../figure-draw/splats/split.ts'
@@ -160,6 +161,7 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
     const cloth = batch ? drawnCloth(batch, command.cloth) : command.cloth
     const features: string[] = []
     if (batch?.shading === 'unlit') features.push('UNLIT')
+    if (batch && cardLayer.get(batch.geometry)?.afterFinish) features.push('CARD')
     let mesh = meshes.get(vertices)
     const indexed = batch && buffers.bind(batch, features)
     if (indexed) mesh = indexed
@@ -167,6 +169,7 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
     if (cards) {
       if (!physical && cards.items[0]?.stageEye) features.push('ORTHOGRAPHIC')
       if (!cards.nearest) features.push('LINEAR')
+      if (cards.items[0]!.radial && source.features.includes('RADIAL')) features.push('RADIAL')
       mesh = { geometry: sprites.geometry(cards, physical && batch?.shading === 'unlit') }
     } else if (batch?.instances) {
       features.push('INSTANCES')
@@ -206,14 +209,26 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
     const inputs: Record<string, InputValue> = {
       ...indexed?.inputs,
       draw: data,
-      picture: picture(command.image, cards?.nearest ?? command.nearest, !!command.maps),
+      picture:
+        cards?.items[0]!.card?.image.target ??
+        picture(command.image, cards?.nearest ?? command.nearest, !!command.maps),
     }
     if (batch?.geometry.program?.pass === 'splat') inputs.splatTransition = splatTransition(batch)
     if (command.maps || source.inputs.some(({ name }) => name === 'roughnessMap')) {
       inputs.roughnessMap = picture(command.maps?.roughnessMap, command.nearest, true)
       inputs.bumps = picture(command.maps?.normal, command.nearest, true)
     }
-    if (cards) Object.assign(inputs, spriteInputs(cards, picture))
+    if (cards) {
+      Object.assign(inputs, spriteInputs(cards, picture))
+      const radial = cards.items[0]!.radial
+      if (radial)
+        Object.assign(inputs, {
+          radialMap: radial.strip,
+          radialSettings: radial.settings,
+          radialFilter: radial.filter,
+          cardPlane: cards.layer,
+        })
+    }
     if (mesh.details) inputs.details = mesh.details
     if (rows) {
       inputs.boneRows = poseUniforms(rows, batch)

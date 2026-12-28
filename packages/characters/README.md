@@ -175,9 +175,15 @@ folded locks then run from the part to the guide. `lift` raises the roots, `swee
 forehead beside the part, `wave` bends the locks, `flick` turns the tips and `shag` varies their length.
 Optional pieces follow cubic curves in head space.
 
+`buildHair` keeps the cap, lining, both sets of locks and optional pieces in solid layer 0.
+Layer 1 adds fine wisps that follow the nearest hair springs. The mesh author traces each painted
+upper and lower eyelid on the reference face and fits the four lash strips to the sculpted face.
+Only the wisps and lashes blend over the finished picture and fade as they turn edge-on.
+The solid layer supplies the shadow, outline, pick and baked splat surface.
+
 ### Layers
 
-The mesh has one primitive per layer. Body and hair use layers 0 and 31. Garments use layers
+The visibility mask uses bit 0 for the body and bit 31 for all hair and lash primitives. Garments use bits
 1 through 30 in list order. The default mask shows the body, hair and each `worn` garment.
 Only one garment per `slot` can be worn. To swap layer 2 for layer 3 in a draw, pass
 `{ layerMask: ((mask & ~(1 << 2)) | (1 << 3)) >>> 0 }` to `drawFigure`.
@@ -189,6 +195,9 @@ putting a similar one on. Splat bakes skip it. A recipe with 30 garments keeps a
 Use the four indices and weights in each of `cloth.garment` and `cloth.hair` with the shared
 node list. Each entry describes a spring or a flexion node. Use `atlas.coordinates.body`,
 `atlas.coordinates.garment` and `atlas.coordinates.hair` with the same 2,048 × 2,048 `atlas.png`.
+For wisps and lashes, use `atlas.cards.uv` with `atlas.cards.wisp` or `atlas.cards.lash`.
+Each 64 × 64 PNG uses one hair colour and a soft alpha mask. The sampler clamps both axes
+so the cards stay dark as the camera pulls back.
 The builders leave the input UVs unchanged. Use `garmentColour(recipe.outfit[0]!, u, v)`
 to sample the fabric before the atlas remaps its coordinates.
 

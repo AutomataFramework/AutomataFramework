@@ -3,7 +3,22 @@ import { noise } from '../garment-detail/weave.ts'
 import { smooth } from '../cloth/tube.ts'
 
 /** Tufts painted side by side. The first two are the dark lining. */
-export const tufts = 8
+export const solidTufts = 8
+export const wispTuft = 8
+export const lashTuft = wispTuft + 1
+export const tufts = lashTuft + 1
+
+export function cardAlpha3D(tuft: number, u: number, v: number) {
+  if (tuft < solidTufts) return 1
+  const span = 2 * Math.abs(u - 0.5)
+  if (tuft === wispTuft) {
+    const edge = smooth((0.88 - span - 0.73 * v) / 0.55)
+    return 0.26 * edge * smooth((v - 0.03) / 0.23) * smooth((0.95 - v) / 0.55)
+  }
+  const strands = 0.5 + 0.5 * wave(14 * u - 0.32 * v)
+  const line = 1 - smooth((v - 0.12) / 0.36)
+  return 0.78 * smooth((0.91 - span) / 0.38) * smooth((0.93 - v) / 0.58) * (line + (1 - line) * strands ** 3)
+}
 const wave = (value: number) => sine((value - Math.floor(value)) * 2 * Math.PI)
 
 /** Short hair that thins into the skin along the hairline. */
@@ -25,6 +40,8 @@ export function hairTone3D(u: number, height: number): [number, number, number] 
   const place = clamp(u, 0, 0.99999) * tufts
   const tuft = Math.floor(place),
     w = place - tuft
+  if (tuft === wispTuft) return [0, 0.62, 0]
+  if (tuft === lashTuft) return [0, 0.35, 0]
   const drift = w + 0.05 * sine(v * 5 + tuft * 1.9) + 0.03 * noise(tuft * 3 + v * 4, 2)
   const strand =
     0.55 * wave((12 * drift) / (2 * Math.PI) + 0.31 * tuft) + 0.45 * wave((27 * drift) / (2 * Math.PI) + 0.57 * tuft)

@@ -194,5 +194,5 @@ export function cap3D(scalp: Scalp3D, lift: number) {
       if (row > 1) indices.push(d - around - 1, d, d - around)
       indices.push(d - around - 1, d - 1, d)
     }
-  return { points, coordinates, indices }
+  return { layer: 0, points, coordinates, indices }
 }

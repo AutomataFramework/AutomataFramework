@@ -56,6 +56,7 @@ export function spriteDraws(images: Map<string, TextureSource>, finishes: Map<st
       material: finish?.file,
       nearest: sprite.filter !== 'linear',
       blend,
+      groundOrder: shape.afterGround ? index + 1 : 0,
       layer: shape.card?.layer ?? layer,
       order: sprite.order ?? 0,
       castsShadow: !!sprite.castsShadow && !blend && shading !== 'raw',

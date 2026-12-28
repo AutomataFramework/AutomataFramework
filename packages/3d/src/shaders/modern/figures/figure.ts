@@ -1,4 +1,5 @@
 import { layerOverlays } from '../../figure-surface/overlays.ts'
+import { glancingFade } from '../../figure-surface/cards.ts'
 import { restNormal } from '../../splat/splat.ts'
 import { movePoint } from '../../shared/deform/point.ts'
 import { unitNormal } from '../../shared/light.ts'
@@ -12,6 +13,7 @@ import type { ShaderContext, ShaderInput, ShaderSource } from '@automataframewor
 import { boneRows, skinMatrix } from '../../shared/skin.ts'
 import type { Rows, Triple } from '../../shared/records.ts'
 import { imageAt, pictures } from '../frame/frame.ts'
+import { eyeDirection } from '../lighting/brdf.ts'
 import { modernLighting, illuminateModern } from '../lighting/light.ts'
 import { shadowResult, forwardInputs, lightLimit, projection, surfaceResult } from '../forward/surface.ts'
 
@@ -58,6 +60,7 @@ export function pose(
   return {
     data,
     box,
+    vertexPoint: world.xyz,
     point: varying(world.xyz),
     prior: varying(prior.xyz),
     position: view.mul(world),
@@ -128,19 +131,24 @@ export function figureResult(
 }
 export const modernMesh: ShaderSource = {
   name: 'modern mesh',
-  features: ['ORTHOGRAPHIC', 'DEBAND', 'DEPTH_ONLY', 'HDR', 'CONTACT', 'UNLIT', 'INSTANCES', 'LATE'],
+  features: ['ORTHOGRAPHIC', 'DEBAND', 'DEPTH_ONLY', 'HDR', 'CONTACT', 'UNLIT', 'INSTANCES', 'LATE', 'CARD'],
   parameters: lightLimit,
   inputs: [...figureBindings, ...pictures('picture')],
   build(context) {
     const vertex = pose(context, false),
       { position, normals, data, box } = vertex
     if (context.choice.features.includes('DEPTH_ONLY')) return shadowResult(position)
-    const axis = varying(vertex.movedNormal ?? normals.mul(attribute<'vec3'>('normal', 'vec3')))
+    const normal = vertex.movedNormal ?? normals.mul(attribute<'vec3'>('normal', 'vec3'))
+    const axis = varying(normal)
     const uv = varying(attribute<'vec2'>('coordinates', 'vec2'))
     const pigment = varying(box ? box.tint : attribute<'vec3'>('tint', 'vec3').mul(figureTint(data.draw)))
     const texel = imageAt(context.input, 'picture').sample(uv)
     const base = texel.rgb.mul(pigment)
     const result = figureResult(context, vertex, axis, base, false)
+    if (context.choice.features.includes('CARD')) {
+      const fade = glancingFade(normal, eyeDirection(data.draw, vertex.vertexPoint, data.orthographic))
+      return { position, colour: vec4(result.colour.rgb, result.colour.a.mul(texel.a).mul(fade)) }
+    }
     if (context.choice.features.includes('LATE'))
       return { position, colour: vec4(result.colour.rgb, result.colour.a.mul(texel.a)) }
     if (box) return { position, ...result, outputs: { ...result.outputs, ...box.outputs } }

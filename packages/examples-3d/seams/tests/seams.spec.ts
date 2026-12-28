@@ -48,9 +48,12 @@ async function start(page: Page, backend: string, width: number, height: number,
   }
   await page.goto('http://localhost/seams/' + query)
   const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true })
-  await button(/^(Tap|Click) to try$/).tap()
-  await button('Start').tap()
-  return { errors, button }
+  async function play() {
+    await button(/^(Tap|Click) to try$/).tap()
+    await button('Start').tap()
+  }
+  await play()
+  return { errors, button, play }
 }
 
 async function checkControls(page: Page, width: number, height: number) {
@@ -324,13 +327,7 @@ for (const backend of ['webgl2', 'webgpu'])
   for (const look of ['vintage', 'modern'])
     for (const surface of ['mesh', 'splat'])
       test('paper overlays and lining on ' + surface + ' in ' + look + ' on ' + backend, async ({ page }) => {
-        const { errors, button } = await start(
-          page,
-          backend,
-          640,
-          480,
-          '?look=' + (look === 'vintage' ? 'automata' : look) + '&surface=' + surface,
-        )
+        const { errors, button } = await start(page, backend, 640, 480, '?look=' + look + '&surface=' + surface)
         async function change(action: string, label: string) {
           await button(action).tap()
           await expect(page.locator('.hud .words-chip').filter({ hasText: label })).toBeVisible()
@@ -364,24 +361,38 @@ for (const backend of ['webgl2', 'webgpu'])
 for (const backend of ['webgl2', 'webgpu']) {
   for (const surface of ['mesh', 'splat'])
     test('paper fills the screen clear of touch controls on ' + surface + ' with ' + backend, async ({ page }) => {
-      const { errors, button } = await start(page, backend, 360, 640, '?surface=' + surface)
-      await button('Trim').tap()
-      await expect(page.locator('.hud .words-chip').filter({ hasText: 'Trim: None' })).toBeVisible()
-      async function checkFrame(width: number, height: number) {
-        await page.setViewportSize({ width, height })
-        await expect
-          .poll(() => page.evaluate(paperPixels))
-          .toMatchObject({ backend, canvas: [0, 0, width, height], overlap: 0, clipped: false })
-        await checkControls(page, width, height)
-        const pixels = await page.evaluate(paperPixels)
-        expect(pixels.span).toBeGreaterThan(100)
-        expect(pixels.hole[1]!).toBeGreaterThan(Math.max(pixels.hole[0]!, pixels.hole[2]!))
+      const { errors, button, play } = await start(page, backend, 360, 640, '?surface=' + surface)
+      async function checkLayout(standalone: boolean) {
+        await button('Trim').tap()
+        await expect(page.locator('.hud .words-chip').filter({ hasText: 'Trim: None' })).toBeVisible()
+        async function checkFrame(width: number, height: number) {
+          await page.setViewportSize({ width, height })
+          const banner = width < 720 ? 96 : 64
+          const canvas = standalone ? [0, 0, width, height] : [0, 52, width, height - 52 - banner]
+          await expect
+            .poll(() => page.evaluate(paperPixels))
+            .toMatchObject({ backend, canvas, overlap: 0, clipped: false })
+          await checkControls(page, width, height)
+          const pixels = await page.evaluate(paperPixels)
+          expect(pixels.span).toBeGreaterThan(100)
+          expect(pixels.hole[1]!).toBeGreaterThan(Math.max(pixels.hole[0]!, pixels.hole[2]!))
+        }
+        await checkFrame(360, 640)
+        await checkFrame(640, 360)
+        await checkFrame(810, 1080)
+        await checkFrame(1080, 810)
+        await checkFrame(1280, 720)
       }
-      await checkFrame(360, 640)
-      await checkFrame(640, 360)
-      await checkFrame(810, 1080)
-      await checkFrame(1080, 810)
-      await checkFrame(1280, 720)
+      await checkLayout(false)
+      // A standalone game has the same touch controls but no page header or controls banner.
+      const config = JSON.parse(readFileSync(join(folder, 'config/page.json'), 'utf8'))
+      await page.route('**/config/page.json', (route) =>
+        route.fulfill({ json: { ...config, topBar: undefined, controlsBanner: false } }),
+      )
+      await page.setViewportSize({ width: 360, height: 640 })
+      await page.reload()
+      await play()
+      await checkLayout(true)
       expect(errors).toEqual([])
     })
 

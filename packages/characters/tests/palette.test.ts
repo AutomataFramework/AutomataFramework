@@ -39,10 +39,14 @@ test(
     assert.equal(hash(bytes), hash(await compile()))
     const model = readGlb(recipe.id, bytes)
     assert.ok(model.ok)
-    const { pixels } = readRgba(model.value.meshes[0]!.material.texture!.bytes)
     const allowed = new Set(colours.map((hex) => parseInt(hex.slice(1), 16)))
-    for (let i = 0; i < pixels.length; i += 4)
-      if (!allowed.has(pixels[i]! * 65536 + pixels[i + 1]! * 256 + pixels[i + 2]!))
-        throw Error('Off-palette atlas texel ' + i / 4)
+    for (const mesh of [model.value.meshes[0]!, ...model.value.meshes.slice(-5, -3)]) {
+      const texture = mesh.material.texture!
+      const { pixels } = readRgba(texture.bytes)
+      for (let i = 0; i < pixels.length; i += 4)
+        if (!allowed.has(pixels[i]! * 65536 + pixels[i + 1]! * 256 + pixels[i + 2]!))
+          throw Error('Off-palette texel ' + i / 4 + ' in texture ' + texture.index)
+      if (texture.index) assert.ok(pixels.some((value, i) => i % 4 === 3 && value > 0 && value < 255))
+    }
   },
 )

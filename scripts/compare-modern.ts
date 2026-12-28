@@ -5,7 +5,7 @@ import { readRgba } from '../packages/3d/src/bake/read.ts'
 import { serve } from '../packages/shell/tests/lib/test-game.ts'
 import { chromium3DLaunchOptions } from '../tests/lib/chromium-3d.ts'
 import { limitExtensions } from '../tests/lib/three-extensions.ts'
-import { instrument, play, type Run } from './characterization/driver.ts'
+import { instrument, lateCardPasses, play, type Run } from './characterization/driver.ts'
 import { count, draw } from './characterization/pipelines.ts'
 import { plainData } from './characterization/plain-data.ts'
 
@@ -38,6 +38,7 @@ async function compare(browser: Browser, url: string, variant: string, webgl: bo
         quality,
         ultra: tier === 'ultra' && !webgl,
         picture: true,
+        cardPasses: lateCardPasses.get([backend, 'modern', tier].join('/')),
       } satisfies Run)
       if (result.frame?.renderer !== backend || !('png' in result) || !result.png) throw Error('Missing ' + backend)
       const { passes } = result.frame

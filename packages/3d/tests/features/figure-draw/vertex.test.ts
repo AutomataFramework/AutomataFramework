@@ -1,3 +1,5 @@
+import { clamp, smoothStep } from '@automataframework/core'
+import { cutoutCard } from '../../../src/shaders/figure-surface/cards.ts'
 import { expect, test } from 'bun:test'
 import { programGeometry, shaderInput, type ShaderSource } from '@automataframework/core/render'
 import { Mesh, NodeMaterial, PerspectiveCamera, Scene, WebGPURenderer, type BufferGeometry } from 'three/webgpu'
@@ -77,6 +79,7 @@ function shaders(renderer: WebGPURenderer, geometry: BufferGeometry, source: Sha
   builder.build()
   checkLayout(builder.attributes.map(({ name }) => geometry.getAttribute(name)))
   expect(builder.fragmentShader).toContain('main')
+  if (source.name.endsWith(' cutout card')) expect(builder.fragmentShader).toContain('discard')
   return { vertex: builder.vertexShader, fragment: builder.fragmentShader }
 }
 function compile(...args: Parameters<typeof shaders>) {
@@ -183,5 +186,32 @@ for (const gl of [false, true])
         ])
         shaders(renderer, geometry, external, features)
       }
+    }
+  })
+
+for (const gl of [false, true])
+  test((gl ? 'GLSL' : 'WGSL') + ' fades late figure cards in the vertex stage and cuts solid hair in shadows', () => {
+    const renderer = gl ? offline(true) : gpu
+    const geometry = geometryFor(masked(false), false, true)
+    for (const source of [vintageMesh, modernMesh]) {
+      const solid = cutoutCard(source)
+      for (const features of [[], ['DEPTH_ONLY']]) compile(renderer, geometry, solid, features)
+      for (const projection of [[], ['ORTHOGRAPHIC']])
+        for (const lighting of [[], ['UNLIT']])
+          for (const extra of source === modernMesh ? [[], ['HDR'], ['DEBAND']] : [[]]) {
+            const features = ['LATE', ...projection, ...lighting, ...extra]
+            const base = compile(renderer, geometry, source, features)
+            const card = compile(renderer, geometry, source, [...features, 'CARD'])
+            expect(card).not.toBe(base)
+            const fade = card.match(/smoothstep\(\s*(0\.08\d*),\s*(0\.3\d*),\s*abs\(\s*dot\(/)
+            expect(fade).toBeTruthy()
+            const low = Number(fade![1]),
+              high = Number(fade![2])
+            const alpha = (cosine: number) => smoothStep(clamp((Math.abs(cosine) - low) / (high - low)))
+            expect(alpha(0.1)).toBeLessThan(0.05)
+            expect(alpha(-0.09)).toBeLessThan(0.05)
+            expect(alpha(1)).toBe(1)
+            expect(alpha(-1)).toBe(1)
+          }
     }
   })

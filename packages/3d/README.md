@@ -43,7 +43,12 @@ A scene object's `sprite3D` component takes `picture` and the same options. The 
 
 ## Blend hair over an outline
 
-Set `"afterFinish": true` in the `hair` material file. Give each card the same owner as its figure.
+For a skinned figure, keep the scalp and main locks solid. Register the wisps and lashes as
+`FigureMesh` parts with `afterFinish: true`. Give each part a positive `layer`, starting with the
+innermost wisp. The renderer uses that number as its draw order. Pass `owner` and, if needed,
+`sortingLayer` to `drawFigure`. A splat cloud cannot draw as a card.
+
+For sprites, set `"afterFinish": true` in the `hair` material file. Give each card the same owner as its figure.
 
 ```ts
 import { drawSprite3D } from '@automataframework/3d'

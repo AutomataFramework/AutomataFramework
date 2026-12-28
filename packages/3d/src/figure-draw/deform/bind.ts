@@ -6,6 +6,8 @@ import type { Batch } from '../../geometry/batches.ts'
 import { figureOffset } from '../../shaders/shared/layout.ts'
 import { withSteps } from '../../shaders/shared/deform/point.ts'
 import { maskPoint } from '../../shaders/shared/mask.ts'
+import { cutoutCard } from '../../shaders/figure-surface/cards.ts'
+import { cardLayer } from '../parts/cards.ts'
 import { coverage } from '../parts/coverage.ts'
 import { figureCloth } from '../cloth/binding.ts'
 import { posedRows } from '../../draw/figure.ts'
@@ -43,6 +45,7 @@ export function drawnCloth(batch: Batch, provided?: Binding) {
   return { attributes, offsets: rows }
 }
 type Variant = { callbacks: unknown[]; source: ShaderSource }
+const cutouts = attachment<ShaderSource, ShaderSource>()
 const shaders = attachment<object, Map<ShaderSource, Map<string, Variant[]>>>()
 export function figureShaders(manager: object, ...cache: Parameters<typeof surfacePictures> | []) {
   const picture = cache.length ? surfacePictures(...cache) : undefined
@@ -55,6 +58,11 @@ export function figureShaders(manager: object, ...cache: Parameters<typeof surfa
     record: (rows: Float32Array, refresh?: boolean) => GpuTexture,
   ) => {
     const { geometry, joints } = batch
+    const card = cardLayer.get(geometry)
+    if (card && !card.afterFinish) {
+      if (!cutouts.get(source)) cutouts.set(source, cutoutCard(source))
+      source = cutouts.get(source)!
+    }
     const base = maskPoint(
       bindSurface(source, geometry, inputs, (rows) => record(rows, false), picture),
       coverage(geometry),

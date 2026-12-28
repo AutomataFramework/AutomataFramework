@@ -187,6 +187,8 @@
   "3d/tests/features/sprites/stage.spec.ts / A-25c the stage takes light, haze, shadows and palette colours on webgpu",
   "3d/tests/features/sprites/stage.spec.ts / A-25g a Studio handle moves a stage light outside the captured picture on webgl2",
   "3d/tests/features/sprites/stage.spec.ts / A-25g a Studio handle moves a stage light outside the captured picture on webgpu",
+  "3d/tests/features/sprites/stage.spec.ts / M4A.0l the 2D runner dithers an exact two-colour ramp on webgl2",
+  "3d/tests/features/sprites/stage.spec.ts / M4A.0l the 2D runner dithers an exact two-colour ramp on webgpu",
   "3d/tests/features/stage.spec.ts / 3D-10 neither backend available",
   "3d/tests/features/stage.spec.ts / 3D-12 and 3D-13 the lens keeps its edges and each game has its own camera",
   "3d/tests/features/stage.spec.ts / a refused device leaves the canvas available for WebGL2",

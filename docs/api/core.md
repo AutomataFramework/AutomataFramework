@@ -475,7 +475,7 @@ export type FieldUnit = (typeof fieldUnits)[number];
 ### `FilterAccess`
 
 ```typescript
-export type FilterAccess = { readonly lessMotion: boolean; readonly lessFlashing: boolean; readonly flags?: Readonly<Record<string, boolean>>; };
+export type FilterAccess = { readonly lessMotion: boolean; readonly lessFlashing: boolean; readonly paletteTable?: 0 | 64; readonly flags?: Readonly<Record<string, boolean>>; };
 ```
 
 ### `FilterEntry`
@@ -1399,7 +1399,7 @@ export type ScheduleName = 'onStart' | 'onTick' | 'onPrepare' | 'onDraw';
 ### `ScreenFilter`
 
 ```typescript
-export type ScreenFilter = { readonly name: string; readonly space: 'scene' | 'display'; readonly settings: ContentKind; readonly shader: ScreenShader; open?(manifest: import('../kinds/manifest.ts').Manifest, read: (path: string) => Promise<Blob>): Promise<ScreenFilter>; safe?(settings: Json, access: FilterAccess): Json; uniforms(settings: Json, frame: FrameView): Float32Array; };
+export type ScreenFilter = { readonly name: string; readonly space: 'scene' | 'display'; readonly settings: ContentKind; readonly shader: ScreenShader; open?(manifest: import('../kinds/manifest.ts').Manifest, read: (path: string) => Promise<Blob>): Promise<ScreenFilter>; features?(settings: Json, access: FilterAccess): readonly string[]; safe?(settings: Json, access: FilterAccess): Json; uniforms(settings: Json, frame: FrameView): Float32Array; };
 ```
 
 ### `ScreenProblem`
@@ -4378,6 +4378,10 @@ worldStateSchema: z.ZodObject<{ format: z.ZodType<1, number, z.core.$ZodTypeInte
 export declare function writeContent(kind: Pick<ContentKind, 'schema'>, value: unknown): string;
 ```
 
+## `@automataframework/core/presets/palettes/*.json`
+
+Exports `./presets/palettes/*.json`.
+
 ## `@automataframework/core/browser`
 
 ### `AudioState`
@@ -4463,7 +4467,7 @@ export type DrawState = { readonly stencil?: Omit<StencilTest, 'reference'>; rea
 ### `FilterAccess`
 
 ```typescript
-export type FilterAccess = { readonly lessMotion: boolean; readonly lessFlashing: boolean; readonly flags?: Readonly<Record<string, boolean>>; };
+export type FilterAccess = { readonly lessMotion: boolean; readonly lessFlashing: boolean; readonly paletteTable?: 0 | 64; readonly flags?: Readonly<Record<string, boolean>>; };
 ```
 
 ### `FilterEntry`
@@ -4589,7 +4593,7 @@ export type RenderTextureDescription = { readonly width: number; readonly height
 ### `ScreenFilter`
 
 ```typescript
-export type ScreenFilter = { readonly name: string; readonly space: 'scene' | 'display'; readonly settings: ContentKind; readonly shader: ScreenShader; open?(manifest: import('../kinds/manifest.ts').Manifest, read: (path: string) => Promise<Blob>): Promise<ScreenFilter>; safe?(settings: Json, access: FilterAccess): Json; uniforms(settings: Json, frame: FrameView): Float32Array; };
+export type ScreenFilter = { readonly name: string; readonly space: 'scene' | 'display'; readonly settings: ContentKind; readonly shader: ScreenShader; open?(manifest: import('../kinds/manifest.ts').Manifest, read: (path: string) => Promise<Blob>): Promise<ScreenFilter>; features?(settings: Json, access: FilterAccess): readonly string[]; safe?(settings: Json, access: FilterAccess): Json; uniforms(settings: Json, frame: FrameView): Float32Array; };
 ```
 
 ### `ScreenShader`
@@ -4688,6 +4692,12 @@ export type TextureFormat = 'rgba8unorm' | 'rgba16float' | 'rg16float' | 'rgba32
 export declare function applyStencil(material: Material, state: NonNullable<DrawState['stencil']>, reference?: number): void;
 ```
 
+### `bayerThreshold`
+
+```typescript
+bayerThreshold: import("three/tsl").FnNode<[import("three/webgpu").Vector2 | Node<"vec2">], Node<"float">>
+```
+
 ### `crtFilter`
 
 ```typescript
@@ -4715,7 +4725,7 @@ export declare function filterRunner(owner: RenderOwner, filters: readonly Scree
 ### `filterStep`
 
 ```typescript
-export declare function filterStep({ filter, settings }: Step, globals?: RenderOwner['globalUniforms']['node']): { colour: ShaderNode; history: boolean; update(image: GpuTexture, previous: GpuTexture | undefined, frame: FrameView, access: FilterAccess): void; };
+export declare function filterStep({ filter, settings }: Step, globals?: RenderOwner['globalUniforms']['node'], access?: FilterAccess): { features: readonly string[]; bindTable: ((value: import("../programs/program.ts").InputValue) => void) | undefined; colour: ShaderNode; history: boolean; update(image: GpuTexture, previous: GpuTexture | undefined, frame: FrameView, current: FilterAccess): void; };
 ```
 
 ### `filterSteps`
@@ -4757,7 +4767,13 @@ packOwner: (id: Node<'float'>) => Node<"vec4">
 ### `paletteSnapFilter`
 
 ```typescript
-paletteSnapFilter: ScreenFilter
+paletteSnapFilter: ScreenFilter & { live: typeof live; }
+```
+
+### `paletteTable`
+
+```typescript
+export declare function paletteTable(owner: RenderOwner, step: ReturnType<typeof filterSteps>[number]): import("../contract/types.ts").GpuTexture;
 ```
 
 ### `pipelineEntry`

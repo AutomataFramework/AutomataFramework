@@ -1,5 +1,8 @@
 import {
   createEngine,
+  createSimulationHost,
+  loadGame,
+  replaceContent,
   createSimulation,
   drawFrame,
   editorOverlay,
@@ -9,7 +12,7 @@ import {
   type Renderer,
   type Manifest,
 } from '@automataframework/core'
-import { openRenderOwner, paletteSnapFilter } from '@automataframework/core/render'
+import { filterAccess, filterRunner, openRenderOwner, paletteSnapFilter } from '@automataframework/core/render'
 import {
   editorModule2D,
   changeObject2D,
@@ -108,7 +111,8 @@ function blended(renderer: Renderer) {
 export async function stage(api: Api) {
   history.replaceState(null, '', '?cold')
   const canvas = document.createElement('canvas')
-  const { programs } = await openRenderOwner(canvas, api === 'webgl2' ? { api } : {})
+  const owner = await openRenderOwner(canvas, api === 'webgl2' ? { api } : {})
+  const { programs } = owner
   let mode = 'fog'
   function draw(renderer: Renderer) {
     const solid = { cutout: 0.5, scale: 96 }
@@ -148,7 +152,11 @@ export async function stage(api: Api) {
     .build({
       read: async (path) => new TextEncoder().encode(file(path)),
     })
+  using host = createSimulationHost()
+  const loaded = await loadGame(async (path) => file(path), host, { kinds: Object.fromEntries(plan.kinds) })
+  if (!loaded.ok) throw Error(JSON.stringify(loaded.problems))
   using renderer = await openRenderer(plan, {
+    host,
     canvas,
     parent: document.body,
     manifest,
@@ -157,12 +165,15 @@ export async function stage(api: Api) {
   using simulation = createSimulation(plan, content, { seed: 1, players: 1 })
   const look = renderer.shared(sceneRender)
   look.quality(2)
-  function settings(shadows = true, bloom = false, on = false) {
+  function settings(shadows = true, bloom = false, on = false, paletteTable: 0 | 64 = 0, dither = 0) {
     const { passes } = look.look3D()
     look.setLook3D({
       gridLines: 0,
-      filters: [{ ...snap, on }],
-      passes: { ...passes, medium: { ...passes.medium, shadowCascades: shadows ? 1 : 0, bloom: bloom ? 1 : 0 } },
+      filters: [{ ...snap, on, settings: { ...snap.settings, dither } }],
+      passes: {
+        ...passes,
+        medium: { ...passes.medium, paletteTable, shadowCascades: shadows ? 1 : 0, bloom: bloom ? 1 : 0 },
+      },
     })
   }
   async function render(next: string, run = simulation) {
@@ -195,6 +206,36 @@ export async function stage(api: Api) {
   const source = await render('palette')
   settings(true, false, true)
   const snapped = await render('palette')
+  const filter = await paletteSnapFilter.open!(manifest, async (path) => new Blob([file(path)]))
+  const runner = filterRunner(owner, [filter], [{ ...snap, on: true }])
+  const frame = { width: 96, height: 96, tick: 0, tickProgress: 0, milliseconds: 0 }
+  const output = runner.draw(owner.targets.get('screen'), frame, filterAccess())
+  const drawn = await owner.read(output)
+  const sameBytes = (await look.readScreen3D()).every((byte, index) => byte === drawn[index])
+  runner.destroy()
+  const before = owner.bytes().textures
+  const allocate = owner.texture
+  let builds = 0
+  owner.texture = (name, description) => {
+    if (name === 'palette:inks') builds++
+    return allocate(name, description)
+  }
+  settings(true, false, true, 64)
+  const table = await render('palette')
+  const bytes = owner.bytes().textures - before
+  await render('palette')
+  const changed = replaceContent('inks', JSON.stringify({ ...paper, colours: ['#000000', '#ffffff'] }), host)
+  if (!changed.ok) throw Error(JSON.stringify(changed.problems))
+  const replaced = await render('palette')
+  await render('palette')
+  const rebuilds = builds
+  settings(true, false, true, 64, 1)
+  const dithered = await render('palette')
+  const repeat = await render('palette')
+  owner.texture = allocate
+  const sampleRow = (picture: typeof table) => Array.from({ length: 96 }, (_, x) => picture(x, 40))
+  const block = (picture: typeof table) =>
+    Array.from({ length: 384 }, (_, index) => picture(index % 96, Math.floor(index / 96)))
   settings()
   changeObject2D(simulation, 'sun', {
     plane: 'screen',
@@ -235,6 +276,13 @@ export async function stage(api: Api) {
   changeObject2D(simulation, 'bulb', { position2D: { x: 300, y: 300 } })
   const distant = await render('flat')
   return {
+    sameBytes,
+    table: sampleRow(table),
+    replaced: sampleRow(replaced),
+    bytes,
+    rebuilds,
+    dithered: block(dithered),
+    repeat: block(repeat),
     vintageRestart,
     modernRestart,
     both: both(24, 20),

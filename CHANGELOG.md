@@ -7,7 +7,15 @@
 - Use `checkPoses` and `bendLimits` from `@automataframework/3d/bake` to inspect rest and both ends of each local bend. Pass a `boneMap` to `findLayerLeaks` for custom joint names. The ten old pose filters remain aliases for one release.
 - Authoring, baking and template validation use the same automatic picture size. Leaks remain advisory.
 
-<!-- Public API: 45ffef26971c2357834cf34f14d5984a0ef88974657452f442e14a065a9331e3 -->
+<!-- Public API: d09538a0b71e60fd60a0951ce493a2dc8075f1dcef44bdafbaffbae46848e6b1 -->
+
+### M4A.0l - Palette tables and ordered dithering
+
+- Set `dither` from 0 to 1 on `paletteSnap` to blend nearby swatches in a fixed four-by-four pattern. Both 2D and 3D keep the exact search by default.
+- Set `paletteTable` to 64 on a 3D quality level to trade 1 MiB per active palette for a single texture lookup. A live change to the palette rebuilds its table.
+- Copy `automata56.json` or `resurrect64.json` from `@automataframework/core/presets/palettes/` and list it in the game manifest. Custom screen filters can select shader features through `features(settings, access)`.
+
+<!-- Public API: fcf8b217762edec8e2073022988dc036cd82f74115317b8de5417e2486dbf0ca -->
 
 ### M4A.0k - Camera distance and render lines
 

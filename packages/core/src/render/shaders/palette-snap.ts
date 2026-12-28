@@ -1,6 +1,7 @@
-import { Fn, If, Loop, dot, float, screenUV, vec3, vec4 } from 'three/tsl'
+import { Fn, If, Loop, dot, float, screenCoordinate, screenUV, vec2, vec3, vec4 } from 'three/tsl'
 import type { Node, TextureNode, UniformArrayNode } from 'three/webgpu'
-import type { ShaderSource } from '../contract/types.ts'
+import type { ShaderContext, ShaderNode } from '../contract/types.ts'
+import { bayerThreshold } from './bayer.ts'
 
 const channel = (value: Node<'float'>) =>
   value.lessThanEqual(0.04045).select(value.div(12.92), value.add(0.055).div(1.055).pow(2.4))
@@ -20,38 +21,38 @@ function lab(rgb: Node<'vec3'>) {
   )
 }
 
-export function paletteShader(count: number): ShaderSource {
-  return {
-    name: 'palette snap',
-    features: [],
-    parameters: [],
-    inputs: [
-      { name: 'picture', type: 'texture' },
-      { name: 'swatches', type: 'vec4', length: count },
-    ],
-    build({ input }) {
-      const picture = input('picture') as TextureNode
-      const swatches = input('swatches') as unknown as UniformArrayNode<'vec4'>
-      const colour = Fn(() => {
-        const sample = picture.sample(screenUV).toVar()
-        const target = lab(sample.rgb).toVar()
-        const best = float(100).toVar()
-        const chosen = float(0).toVar()
-        Loop(count, ({ i }) => {
-          const swatch = swatches.element(i) as unknown as Node<'vec4'>
-          const delta = target.sub(swatch.xyz)
-          const distance = dot(delta, delta)
-          If(distance.lessThan(best), () => {
-            best.assign(distance)
-            chosen.assign(swatch.w)
-          })
-        })
-        // A float stores the 24 display bits exactly.
-        const rgb = vec3(chosen.div(65536).floor(), chosen.div(256).floor().mod(256), chosen.mod(256))
-        return vec4(rgb.div(255), sample.a)
-      })()
-      return { colour }
-    },
-  }
+export function nearestSwatch(shade: Node<'vec3'>, values: ShaderNode, count: number) {
+  const swatches = values as unknown as UniformArrayNode<'vec4'>
+  const target = lab(shade).toVar()
+  const best = float(100).toVar()
+  const chosen = float(0).toVar()
+  Loop(count, ({ i }) => {
+    const swatch = swatches.element(i) as unknown as Node<'vec4'>
+    const delta = target.sub(swatch.xyz)
+    const distance = dot(delta, delta)
+    If(distance.lessThan(best), () => {
+      best.assign(distance)
+      chosen.assign(swatch.w)
+    })
+  })
+  // A float stores the 24 display bits exactly.
+  const rgb = vec3(chosen.div(65536).floor(), chosen.div(256).floor().mod(256), chosen.mod(256))
+  return rgb.div(255)
 }
-export const paletteSnap: ShaderSource = paletteShader(16)
+
+export function snapColour(count: number, { input, choice: { features } }: ShaderContext) {
+  const colour = Fn(() => {
+    const sample = (input('picture') as TextureNode).sample(screenUV).toVar()
+    let shade = sample.rgb
+    if (features.includes('DITHER')) {
+      const offset = bayerThreshold(screenCoordinate.xy).sub(0.5)
+      shade = shade.add(offset.mul(input('strength') as Node<'float'>)).clamp()
+    }
+    if (!features.includes('TABLE')) return vec4(nearestSwatch(shade, input('swatches'), count), sample.a)
+    const cell = shade.mul(64).floor().min(63).toVar()
+    const tile = vec2(cell.b.mod(8), cell.b.div(8).floor())
+    const uv = tile.mul(64).add(cell.rg).add(0.5).div(512)
+    return vec4((input('table') as TextureNode).sample(uv).level(float(0)).rgb, sample.a)
+  })()
+  return { colour }
+}

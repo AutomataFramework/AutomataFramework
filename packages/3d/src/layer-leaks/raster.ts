@@ -11,13 +11,14 @@ export function drawTriangles(
   const { positions, indices } = surface
   const { width, height, scale, offsetX, offsetY } = frame
   const flipY = frame.front.y === 1
+  const axis = frame.front.x === 1 ? 0 : flipY ? 1 : frame.front.z === 1 ? 2 : -1
   let split = false
   for (let i = 0; i < positions.length; i += 3) {
-    const x = project(positions, i, frame.right) * scale,
-      y = project(positions, i, frame.up) * scale
+    const x = (axis < 0 ? project(positions, i, frame.right) : axis === 0 ? -positions[i + 2]! : positions[i]!) * scale,
+      y = (axis < 0 ? project(positions, i, frame.up) : axis === 1 ? -positions[i + 2]! : positions[i + 1]!) * scale
     points[i] = roundPixel(unit * (x + offsetX))
     points[i + 1] = roundPixel(unit * (y + offsetY))
-    points[i + 2] = project(positions, i, frame.front)
+    points[i + 2] = axis < 0 ? project(positions, i, frame.front) : positions[i + axis]!
     // Ties round toward +infinity. A reflected half subpixel needs its own raster.
     if (
       back &&
@@ -58,21 +59,21 @@ export function drawTriangles(
     if (!area || (area < 0 && !back)) continue
     const sign = area > 0 ? 1 : -1,
       target = area > 0 ? depths : back!,
-      z = points[a + 2]!
+      z = points[a + 2]!,
+      zb = points[b + 2]! - z,
+      zc = points[c + 2]! - z
+    const dx = start * unit - x,
+      step = area < 0 && !flipY ? -1 : 1
     for (let row = bottom; row <= top; row++) {
       const dy = row * unit - y
-      for (let column = start; column <= end; column++) {
-        const dx = column * unit - x
-        const u = dx * cy - dy * cx,
-          v = dy * bx - dx * by
+      // Fixed-point edge functions remain exact integers through a 4096-pixel picture.
+      let u = dx * cy - dy * cx,
+        v = dy * bx - dx * by
+      const base = (area < 0 && flipY ? height - 1 - row : row) * width
+      let pixel = base + (step < 0 ? width - 1 - start : start)
+      for (let column = start; column <= end; column++, pixel += step, u += unit * cy, v -= unit * by) {
         if (u * sign < 0 || v * sign < 0 || (u + v - area) * sign > 0) continue
-        const depth = sign * (z + ((points[b + 2]! - z) * u + (points[c + 2]! - z) * v) / area)
-        const pixel =
-          area > 0
-            ? row * width + column
-            : flipY
-              ? (height - 1 - row) * width + column
-              : row * width + width - 1 - column
+        const depth = sign * (z + (zb * u + zc * v) / area)
         target[pixel] = Math.max(depth, target[pixel]!)
       }
     }

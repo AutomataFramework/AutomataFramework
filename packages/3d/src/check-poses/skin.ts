@@ -71,22 +71,29 @@ function transform(
   const x = values[index]!,
     y = values[index + 1]!,
     z = values[index + 2]!
-  for (let row = 0; row < 3; row++) {
-    const i = start + row
-    into[index + row] = matrix[i]! * x + matrix[i + 4]! * y + matrix[i + 8]! * z + (point ? matrix[i + 12]! : 0)
-  }
+  into[index] = matrix[start]! * x + matrix[start + 4]! * y + matrix[start + 8]! * z + (point ? matrix[start + 12]! : 0)
+  into[index + 1] =
+    matrix[start + 1]! * x + matrix[start + 5]! * y + matrix[start + 9]! * z + (point ? matrix[start + 13]! : 0)
+  into[index + 2] =
+    matrix[start + 2]! * x + matrix[start + 6]! * y + matrix[start + 10]! * z + (point ? matrix[start + 14]! : 0)
+}
+
+function dot(axes: Float64Array, a: number, b: number) {
+  return axes[a]! * axes[b]! + axes[a + 1]! * axes[b + 1]! + axes[a + 2]! * axes[b + 2]!
 }
 
 // The largest absolute row sum of the axes' Gram matrix bounds every
 // projected variance. Include a margin for floating-point projection error.
 function reach(axes: Float64Array, i: number) {
-  const dot = (a: number, b: number) => axes[a]! * axes[b]! + axes[a + 1]! * axes[b + 1]! + axes[a + 2]! * axes[b + 2]!
   const j = i + 3,
     k = i + 6
-  const xy = Math.abs(dot(i, j)),
-    yz = Math.abs(dot(j, k)),
-    zx = Math.abs(dot(i, k))
-  return Math.sqrt(Math.max(dot(i, i) + xy + zx, dot(j, j) + xy + yz, dot(k, k) + yz + zx)) * (1 + 32 * Number.EPSILON)
+  const xy = Math.abs(dot(axes, i, j)),
+    yz = Math.abs(dot(axes, j, k)),
+    zx = Math.abs(dot(axes, i, k))
+  return (
+    Math.sqrt(Math.max(dot(axes, i, i) + xy + zx, dot(axes, j, j) + xy + yz, dot(axes, k, k) + yz + zx)) *
+    (1 + 32 * Number.EPSILON)
+  )
 }
 
 export function skinPose(
@@ -112,7 +119,19 @@ export function skinPose(
           const weight = weights[j]!
           if (!weight) continue
           const bone = 16 * order[joints[j]!]!
-          for (let k = 0; k < 15; k++) blend[k]! += pose[bone + k]! * weight
+          // Only the three affine rows contribute to positions and axes.
+          blend[0]! += pose[bone]! * weight
+          blend[1]! += pose[bone + 1]! * weight
+          blend[2]! += pose[bone + 2]! * weight
+          blend[4]! += pose[bone + 4]! * weight
+          blend[5]! += pose[bone + 5]! * weight
+          blend[6]! += pose[bone + 6]! * weight
+          blend[8]! += pose[bone + 8]! * weight
+          blend[9]! += pose[bone + 9]! * weight
+          blend[10]! += pose[bone + 10]! * weight
+          blend[12]! += pose[bone + 12]! * weight
+          blend[13]! += pose[bone + 13]! * weight
+          blend[14]! += pose[bone + 14]! * weight
         }
         matrix = blend
         start = 0

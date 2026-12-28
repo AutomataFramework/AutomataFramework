@@ -49,9 +49,11 @@ function ellipse(cloud: Cloud, index: number, frame: View, scratch: Ink, x: numb
   let xx = 0,
     yy = 0,
     xy = 0
+  const axial = !right.x || !right.z
   for (let i = index * 9; i < index * 9 + 9; i += 3) {
-    const horizontal = project(axes, i, right) * scale,
-      vertical = project(axes, i, up) * scale
+    const horizontal =
+        (axial ? (right.x ? axes[i]! * right.x : axes[i + 2]! * right.z) : project(axes, i, right)) * scale,
+      vertical = (axial ? (up.y ? axes[i + 1]! : axes[i + 2]! * up.z) : project(axes, i, up)) * scale
     xx += horizontal * horizontal
     yy += vertical * vertical
     xy += horizontal * vertical
@@ -147,18 +149,15 @@ export function drawSplats(
 
   for (let i = reverse ? order.length - 1 : 0; i >= 0 && i < order.length; i += step) {
     if (!paint.openPixels) break
-    if (reverse && i > 0 && keys[order[i]!] === keys[order[i - 1]!]) {
-      const end = i
-      while (i > 0 && keys[order[i]!] === keys[order[i - 1]!]) i--
-      for (let j = i; j <= end; j++) draw(j)
-    } else draw(i)
-  }
-  function draw(i: number) {
-    const x = sortedXYR[i * 4 + horizontal]!,
-      y = sortedXYR[i * 4 + vertical]!,
-      r = sortedXYR[i * 4 + 3]!
-    if (r < smallRadius && covered(rows, stride, x, y, r, width, height)) return
-    ellipse(cloud, order[i]!, frame, paint, x, y)
+    const end = i
+    if (reverse) while (i > 0 && keys[order[i]!] === keys[order[i - 1]!]) i--
+    for (let j = i; j <= end; j++) {
+      const x = sortedXYR[j * 4 + horizontal]!,
+        y = sortedXYR[j * 4 + vertical]!,
+        r = sortedXYR[j * 4 + 3]!
+      if (r < smallRadius && covered(rows, stride, x, y, r, width, height)) continue
+      ellipse(cloud, order[j]!, frame, paint, x, y)
+    }
   }
   return cover
 }

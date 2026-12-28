@@ -106,6 +106,8 @@ function level(base: PassSettings) {
       exposure: field(z.enum(['off', 'areas', 'reduction', 'bloom-histogram']).default(base.exposure), {
         label: 'Exposure',
       }),
+      lineScale: field(scale.default(base.lineScale), { label: 'Line scale', unitless: 'Multiplier' }),
+      lineDistance: lineDistance.optional(),
       pixelRatio: field(z.number().positive().optional(), {
         label: 'Pixel ratio',
         unitless: 'Device pixels per CSS pixel',
@@ -114,8 +116,6 @@ function level(base: PassSettings) {
         label: 'Resolution scale',
         unit: 'share',
       }),
-      lineScale: field(scale.default(base.lineScale), { label: 'Line scale', unitless: 'Multiplier' }),
-      lineDistance: lineDistance.optional(),
       minimumScale: field(share.default(base.minimumScale), { label: 'Minimum scale', unit: 'share' }),
     })
     .default(base)

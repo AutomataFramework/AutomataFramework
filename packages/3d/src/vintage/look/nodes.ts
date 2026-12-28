@@ -67,13 +67,15 @@ export function vintageNodes(
   })
   const clearColour: [number, number, number, number] = [0, 0, 0, 1]
   const features = settings.grade?.deband ? ['DEBAND'] : []
-  const scaled = gridLines && passes?.lineDistance ? ['LINE_DISTANCE'] : []
+  // Fixed and scaled grids need the same one-sided depth normals at their edges.
+  const gridFeatures = gridLines ? ['LINE_DISTANCE'] : []
+  const scaled = passes?.lineDistance ? gridFeatures : []
   features.push(...scaled)
   const screen = new Float32Array(36)
   const ambient = passes?.ambientOcclusion ?? 'off'
   const film = new Float32Array(filmLength * 4)
   const scale = ambient === 'half' ? 0.5 : 1
-  const gridSizes = scaled.length ? new Float32Array(4) : undefined
+  const gridSizes = gridLines && ambient !== 'off' ? new Float32Array(4) : undefined
   const sizes = gridSizes ? { grid: gridSizes } : {}
   const picture = ambient === 'off' ? 'colour' : 'finished'
   const finish: RenderNode[] = []
@@ -86,13 +88,13 @@ export function vintageNodes(
         source: modernOcclusion,
         output: 'occlusion',
         inputs: { depth: 'depth', film, ...sizes },
-        choice: { features: orthographic ? ['ORTHOGRAPHIC', ...scaled] : scaled },
+        choice: { features: orthographic ? ['ORTHOGRAPHIC', ...gridFeatures] : gridFeatures },
       }),
       screenNode({
         name: 'finish',
         source: retroFinish,
         output: 'finished',
-        inputs: { image: 'colour', depth: 'depth', occlusion: 'occlusion', ...sizes },
+        inputs: { image: 'colour', depth: 'depth', occlusion: 'occlusion', ...(scaled.length ? sizes : {}) },
         choice: { features: scaled },
       }),
     )

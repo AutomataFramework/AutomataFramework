@@ -65,11 +65,11 @@ export const sweep = (api: Api) =>
     graph.controls.resize(320, 121)
     draw(9)
     const shrunk = counts.at(-1)
-    // Raised bars cross both boundaries so cleared neighbours would lighten the last row and column.
+    // The shelf crosses both columns with its underside between pixel centres on the 48-line grid.
     scene.meshes = [
       slab3D(-9, -5, -0.2, 18, 10, 0.2, 'plaster', 2),
-      slab3D(-9, 0.6, 0, 18, 0.25, 0.2, 'plaster', 3),
-      slab3D(0.1, -5, 0, 0.35, 10, 0.25, 'plaster', 4),
+      slab3D(-9, 0.62, 0, 18, 0.25, 0.2, 'plaster', 3),
+      slab3D(0.15, -5, 0, 0.35, 10, 0.25, 'plaster', 4),
       slab3D(-0.6, -5, 0, 0.3, 10, 0.2, 'plaster', 5),
     ]
     graph.controls.resize(320, 180)
@@ -98,11 +98,16 @@ export const sweep = (api: Api) =>
           return value !== result.pixels[index + 4 * row * (result.width - expected.width)]
         }).length
       }
+      const red = pixels.filter((_, index) => index % 4 === 0)
+      function shaded(edge: typeof red) {
+        return edge.every((value) => value > 0) && edge.some((value) => value < 240)
+      }
       return {
         size: [width, rows],
         padded: [actual.finished.width, actual.finished.height],
-        right: pixels.some((value, index) => index % (4 * width) === 4 * (width - 1) && value < 240),
-        bottom: pixels.slice(-4 * width).some((value, index) => index % 4 === 0 && value < 240),
+        left: shaded(red.filter((_, index) => index % width === 0)),
+        right: shaded(red.filter((_, index) => index % width === width - 1)),
+        bottom: shaded(red.slice(-width)),
         ambient: differences('ambient'),
         finished: differences('finished'),
       }

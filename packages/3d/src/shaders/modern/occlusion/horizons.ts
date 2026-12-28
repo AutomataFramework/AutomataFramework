@@ -119,7 +119,7 @@ export const modernOcclusion: ShaderSource = {
         result.z.assign(range)
         if (steps) result.y.assign(contactShadow(plane, (input('sun') as Node<'vec4'>).xyz, steps))
         if (choice.features.includes('CONTACT_ONLY')) return
-        if (!surface) result.x.assign(integrate(plane, z, depthNormal(plane)))
+        if (!surface) result.x.assign(integrate(plane, z, depthNormal(plane, grid ? vec2(coord) : undefined)))
         else
           If(surface.w.notEqual(0), () => {
             const channels = steps ? surface.xyz.mod(256).div(255) : surface.xyz

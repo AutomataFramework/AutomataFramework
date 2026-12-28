@@ -255,7 +255,7 @@ export declare function folderSync(folder: FolderFiles, kinds: ProjectKinds): Pr
 ### `memoryFolder`
 
 ```typescript
-export declare function memoryFolder(files?: Readonly<Record<string, Uint8Array>>): { stopAfter(count: number): void; readonly writes: number; list(folder: string): Promise<{ path: string; changed: number; bytes: number; }[]>; read(path: string): Promise<Uint8Array<ArrayBuffer>>; writeWhole(path: string, bytes: Uint8Array): Promise<void>; remove(path: string): Promise<void>; watch(listener: (paths: readonly string[]) => void): () => void; };
+export declare function memoryFolder(files?: Readonly<Record<string, Uint8Array>>): FolderFiles & { readonly writes: number; stopAfter(count: number): void; };
 ```
 
 ### `packZip`

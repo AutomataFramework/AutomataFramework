@@ -1,3 +1,4 @@
+import { nodeFolder } from '../../packages/tools/src/lib/node-folder.ts'
 // Every example and starter, played with no browser and no pictures.
 import { afterAll, beforeAll, mock } from 'bun:test'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
@@ -17,7 +18,7 @@ import {
 import { giveFigures, loadFigures } from '@automataframework/3d/scene'
 import * as vintage from '@automataframework/3d/vintage'
 import { bakeModel } from '../../packages/3d/src/bake.ts'
-import { buildEnvironment, coarseBakeProfile } from '../../packages/world-builder/src/index.ts'
+import { buildEnvironment, coarseBakeProfile } from '../../packages/world-builder/src/environment/build.ts'
 import { authorGame3D } from '../../packages/characters/src/authoring/commands.ts'
 import { makeAssets } from '../../packages/sample-3d/make-assets.ts'
 import { coreText } from '../../packages/tools/src/check-models/models.ts'
@@ -59,7 +60,6 @@ const { vintageLook } = vintage
 const steered: Pick<NonNullable<Parameters<typeof vintageLook>[0]>, 'ready'> = {}
 mock.module('@automataframework/3d/vintage', () => ({
   ...vintage,
-  vintageInspection: async () => ({}),
   vintageLook(settings: Parameters<typeof vintageLook>[0]) {
     steered.ready = settings?.ready ?? (() => {})
     return vintageLook(settings)
@@ -91,7 +91,7 @@ const stage = {
 
 export const games = [
   ...readdirSync(join(packages, 'examples-3d'), { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && entry.name !== 'node_modules')
+    .filter((entry) => entry.isDirectory() && existsSync(join(packages, 'examples-3d', entry.name, 'src/main.ts')))
     .map(({ name }) => 'examples-3d/' + name),
   'sample-3d',
   'create-automata/template',
@@ -130,9 +130,12 @@ function prepare(game: string) {
 
 const pair = join(built, 'pair')
 const crate = join(built, 'crate/built')
-beforeAll(() => {
+beforeAll(async () => {
   copy('examples-3d/figure', pair)
-  const authored = authorGame3D({ cwd: pair, say() {} })
+  const authored = await authorGame3D({
+    files: { project: nodeFolder(join(pair, 'public')), supplied: nodeFolder(join(packages, 'base-figures')) },
+    say() {},
+  })
   if (!authored.ok) throw Error(authored.problems[0]!.message)
   for (const name of ['watchman', 'keeper']) {
     const figure = JSON.parse(readFileSync(join(pair, `public/built/${name}.json`), 'utf8'))

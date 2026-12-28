@@ -60,6 +60,8 @@ test('A-23 gets the old pipeline numbers at every level of every look file', () 
       const old = modernTiers[level]
       const { passes } = adaptLook3D(look, level, false)
       expect<unknown>(passes, id + '/' + level).toEqual({
+        paletteTable: 0,
+        translucentSplats: { low: 0, medium: 16384, high: 65536, ultra: 131072 }[level],
         shadowCascades: old.cascades,
         shadowReach: level === 'low' ? 16 : 8,
         localShadows: old.localShadows,
@@ -82,6 +84,7 @@ test('A-23 gets the old pipeline numbers at every level of every look file', () 
         exposure: old.exposure === 'histogram' ? 'bloom-histogram' : old.exposure,
         resolutionScale: 'dynamic',
         minimumScale: old.minimumScale,
+        lineScale: 1,
       })
       verifyGraph(passes, level, id === 'vintage' ? 1 : old.bloom)
       expect(passes).not.toHaveProperty('pixelRatio')

@@ -15,11 +15,15 @@ const water: Rule = (passes) => (passes.refraction ? 'read' : 'unread')
 export const traceTable: Record<Setting, Row> = {
   uid: { plain: 'read', retro: 'read', physical: 'read' },
   passes: { plain: 'read', retro: 'read', physical: 'read' },
+  paletteTable: { plain: 'read', retro: 'read', physical: 'read' },
+  lineScale: { plain: 'read', retro: 'read', physical: 'read' },
+  lineDistance: { plain: 'read', retro: 'read', physical: 'read' },
   gridLines: { plain: 'read', retro: 'read', physical: 'read' },
   edges: { plain: 'read', retro: 'read', physical: 'read' },
   outlineSeams: { plain: 'read', retro: 'read', physical: 'read' },
   bloomKeys: { plain: 'unread', retro: 'read', physical: 'read' },
   ditherFades: { plain: 'read', retro: 'read', physical: 'unread' },
+  translucentSplats: { plain: 'read', retro: 'read', physical: 'read' },
   shadowCascades: { plain: 'read', retro: 'unread', physical: 'read' },
   shadowReach: { plain: 'read', retro: 'unread', physical: 'read' },
   localShadows: { plain: 'read', retro: 'unread', physical: 'read' },
@@ -110,6 +114,8 @@ export function passNotes3D(look: LookSettings, passes: PassSettings, defaults?:
   // Retro traces list passes in the order supplied, before look settings and grid overrides.
   const first = lighting === 'retro' ? Object.keys(passes).filter((key) => unread.includes(key)) : []
   if (look.gridLines) unread.push('resolutionScale', 'minimumScale')
+  else if (look.gridLines === 0 || passes.lineDistance || passes.lineScale !== 1)
+    unread.push('lineScale', 'lineDistance')
   return { unread: [...new Set([...first, ...unread])], omitted }
 }
 

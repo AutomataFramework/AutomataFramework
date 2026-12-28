@@ -1,3 +1,4 @@
+import { splitSplats } from '../figure-draw/splats/split.ts'
 import { attributes3D } from './skin.ts'
 import type { Skin } from '../models/skins.ts'
 import type { BatchStore3D, ProgramSource3D } from '../geometry/batches.ts'
@@ -52,15 +53,17 @@ export function splatSurface3D(backend: BatchStore3D) {
   const surface: Surface = {
     name: 'splat',
     program,
-    prepare: (vertices) => backend.createGeometry({ vertices, program }),
+    prepare: (vertices) => splitSplats(backend.createGeometry({ vertices, program })),
     draw: place3D,
   }
   function prepareSkin(points: Splats, skin: Skin['primitives'][number]) {
-    return backend.createGeometry({
-      vertices: instances(points),
-      program: backend.createProgram(animatedCloud3D),
-      skin: attributes3D(skin),
-    })
+    return splitSplats(
+      backend.createGeometry({
+        vertices: instances(points),
+        program: backend.createProgram(animatedCloud3D),
+        skin: attributes3D(skin),
+      }),
+    )
   }
   return { ...surface, prepareSkin, prepareModel: (points: Splats) => surface.prepare(instances(points)) }
 }

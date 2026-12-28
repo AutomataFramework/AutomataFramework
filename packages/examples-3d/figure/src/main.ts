@@ -1,3 +1,4 @@
+import { glass } from './glass.ts'
 import { modernLook } from '@automataframework/3d/modern'
 import { stagePlace3D, galleryTools } from '../../camera/src/stage.ts'
 import { lookControls } from '../../pose/src/looks.ts'
@@ -16,6 +17,7 @@ async function start() {
   let stage: studio.Stage3D
   let figures: string[]
   let current: { tick: number }
+  const glassRenderers = new WeakSet<core.Renderer>()
   const stations = ['duo-front', 'duo-angle', 'face-hands', 'compare']
   const modes = ['mesh', 'splat', 'compare']
   const query = new URLSearchParams(location.search)
@@ -100,6 +102,7 @@ async function start() {
             color: '#34445b',
             owner: 1,
           })
+          if (query.has('glass') && !inspecting) glass(renderer, glassRenderers)
           const poses = [...simulation.query(scene.pose)]
           for (const [side, x] of [-0.55, 0.55].entries()) {
             if (view === 2 && side) continue

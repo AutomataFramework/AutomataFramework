@@ -1,5 +1,5 @@
 import { cell } from '../../../src/look/cell.ts'
-import { automata56 } from '../../../src/shaders/plain/palette.ts'
+import automataPalette from '@automataframework/core/presets/palettes/automata56.json' with { type: 'json' }
 import { expect, test } from 'bun:test'
 import { palette, level, referenceLook, samples } from '../../lib/reference-looks.ts'
 
@@ -12,9 +12,9 @@ test('3D-27 both looks read the supplied targets without changing them', async (
   }
 })
 test('3D-28 five light bands, 56 distinct colours and opaque output', () => {
-  expect(new Set(automata56).size).toBe(56)
-  expect(automata56).toHaveLength(56)
-  for (const hex of automata56) expect(hex).toMatch(/^#[a-f0-9]{6}$/)
+  expect(new Set(automataPalette.colours).size).toBe(56)
+  expect(automataPalette.colours).toHaveLength(56)
+  for (const hex of automataPalette.colours) expect(hex).toMatch(/^#[a-f0-9]{6}$/)
   const output = referenceLook(samples(), false, 1, 10)
   for (let lit = 0; lit < 256; lit++) {
     expect(level(lit)).toBe(lit < 52 ? 92 : lit < 103 ? 140 : lit < 154 ? 186 : lit < 205 ? 224 : 255)

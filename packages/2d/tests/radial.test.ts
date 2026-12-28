@@ -1,9 +1,10 @@
 import { expect, test } from 'bun:test'
 import { execFileSync } from 'node:child_process'
 import { lightQualityPresets2D } from '../src/light/index.ts'
-import { polygon, blockers } from '../src/light/geometry.ts'
+import { polygon, blockers } from '../src/light/geometry/polygon.ts'
+import { choose } from '../src/light/quality.ts'
 import { rank, select, type Source } from '../src/light/rank.ts'
-import { clip, texel } from '../src/light/shaders/projection.ts'
+import { clip, texel } from '../src/light/model/projection.ts'
 import { radialMap } from '../src/light/reference.ts'
 
 const at = { x: 0, y: 0, rotation: 0, scale: 1, plane: 0 }
@@ -137,4 +138,26 @@ test('only pixel art snaps corners, after turning and scaling the polygon', () =
   expect(crisp.edges.flat()).toEqual(smooth.edges.flat().map(Math.round))
   expect(crisp.edges[0]).toEqual([12, 9, 18, 15])
   expect(smooth.edges[0]![2]).toBeCloseTo(12.4 + 4 * Math.SQRT2, 8)
+})
+
+test('only a target limit lowers the requested level, with preset overrides applied before selection', () => {
+  const options = { presets: { high: { shadowMapWidth: 2048 }, medium: { maximumLights: 12 } } }
+  const fallback = choose('ultra', options, 1024)
+  expect(fallback.quality).toBe('medium')
+  expect(fallback.caps.maximumLights).toBe(12)
+  expect(fallback.lowered).toEqual([{ setting: 'quality', reason: expect.stringContaining('1024') }])
+  expect(choose('ultra', options, 2048).lowered).toEqual([])
+  expect(choose('medium', options, 512).caps).toEqual(lightQualityPresets2D.low)
+  expect(() => choose('low', options, 256)).toThrow('256')
+})
+
+test('a bright cone turned away ranks behind a narrow beam crossing a side and a dim lamp inside', () => {
+  const beam = { ...torch, x: -20, type: 'spot', innerAngle: 1, outerAngle: 2, direction: 12, intensity: 2 } as const
+  const lights = [
+    { ...beam, id: 'away', direction: 180, intensity: 100 },
+    { ...beam, id: 'short', radius: 11, direction: 40, intensity: 50 },
+    { ...beam, id: 'across' },
+    torch,
+  ]
+  expect(rank(lights, view).map((light) => light.id)).toEqual(['across', 'torch', 'away', 'short'])
 })

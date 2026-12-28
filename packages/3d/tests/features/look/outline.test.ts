@@ -4,7 +4,7 @@ import { passes, qualityPresets } from '../../../src/appearance/passes.ts'
 import { lookNotes, passNotes3D } from '../../../src/look/notes.ts'
 import { lookPresets } from '../../../src/look/appearance-settings.ts'
 import defaults from '../../../src/shaders/screen/defaults.json' with { type: 'json' }
-import { automata56 } from '../../../src/shaders/plain/palette.ts'
+import automataPalette from '@automataframework/core/presets/palettes/automata56.json' with { type: 'json' }
 
 test('outline and bloom defaults keep the original ink and choose thresholds by lighting', () => {
   for (const level of Object.values(qualityPresets)) {
@@ -14,7 +14,7 @@ test('outline and bloom defaults keep the original ink and choose thresholds by 
   expect(defaults.outline).toEqual({
     share: 0.05,
     length: 0.02,
-    inkColour: automata56[0],
+    inkColour: automataPalette.colours[0]!,
     creaseDegrees: 40,
     seamStrength: 0.6,
   })

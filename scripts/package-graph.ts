@@ -59,6 +59,7 @@ export const unitReads: Record<string, string[]> = {
   'base-figures': ['world-builder'],
   'world-builder': ['worlds', 'examples-3d/'],
   characters: ['examples-3d/'],
+  core: ['tools/'],
   'create-automata': ['tools'],
   physics: ['create-automata'],
   shell: ['create-automata/template/', 'tools/src/check-look/'],

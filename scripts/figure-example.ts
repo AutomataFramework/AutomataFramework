@@ -1,10 +1,10 @@
 import { automataBase } from '../packages/base-figures/src/index.ts'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { sourceHook } from './source-3d.ts'
-import { processModels } from '../packages/tools/src/check-models/bake.ts'
 import type { Content } from '@automataframework/core'
-import { contentValue, firstUid } from '../packages/core/src/index.ts'
+import { firstUid } from '../packages/core/src/index.ts'
 
 let ready: Promise<Content['manifest']> | undefined
 export function buildPair() {
@@ -12,38 +12,17 @@ export function buildPair() {
 }
 
 async function preparePair() {
-  const hook = await sourceHook()
-  try {
-    const cwd = join(import.meta.dirname, '../packages/examples-3d/figure')
-    const folder = join(cwd, 'public')
-    const read = (path: string) => JSON.parse(readFileSync(join(folder, path), 'utf8'))
-    const manifest: Content['manifest'] = read('automata.json')
-    // Global setup prepares the pair before workers start. Direct preview builds prepare it once per process.
-    if (!process.env.TEST_WORKER_INDEX) {
-      const { authorGame3D } = await import('../packages/characters/src/authoring/commands.ts')
-      const reader = await import('../packages/3d/src/scene.ts')
-      const baker = await import('../packages/3d/src/bake.ts')
-      const io = { cwd, say() {} }
-      const result = authorGame3D(io)
-      if (!result.ok) throw Error(result.problems[0]!.message)
-      const files: Content['files'] = {}
-      for (const { id, kind, path } of manifest.content) {
-        if (kind !== 'figure3D') continue
-        const written = read(path)
-        const figure = contentValue(reader.figureKinds.figure3D, written)
-        files[id] = figure
-        writeFileSync(
-          join(folder, path.replace('.json', '-splat.json')),
-          JSON.stringify({ ...figure, format: written.format, id: id + '-splat', surface: 'splat' }),
-        )
-      }
-      const problems = processModels(cwd, { manifest, files }, reader, baker, io)
-      if (problems.length) throw Error(problems[0]!.message)
-    }
-    return pairManifest(manifest)
-  } finally {
-    hook?.deregister()
+  const path = join(import.meta.dirname, '../packages/examples-3d/figure/public/automata.json')
+  const manifest: Content['manifest'] = JSON.parse(readFileSync(path, 'utf8'))
+  // Each registered outfit owns its own mesh, splats and records. Playwright prepares both before its workers start.
+  if (!process.env.TEST_WORKER_INDEX) {
+    const prepare = promisify(execFile)
+    const outfits = manifest.content.filter(({ kind }) => kind === 'appearance3D')
+    const script = join(import.meta.dirname, 'prepare-figure.ts')
+    const results = await Promise.allSettled(outfits.map(({ id }) => prepare('node', [script, id])))
+    for (const result of results) if (result.status === 'rejected') throw result.reason
   }
+  return pairManifest(manifest)
 }
 
 export function pairManifest(manifest: Content['manifest']) {

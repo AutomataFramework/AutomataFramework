@@ -1,6 +1,6 @@
 # Third-party notices
 
-Every package of this repository is MIT. Outside packages keep their own licences. The table covers direct dependencies and peers of the public packages, including authoring tools.
+Every package of this repository is MIT. Outside packages keep their own licences. Clip data keeps the licence of its dataset. The table covers direct dependencies and peers of the public packages, including authoring tools.
 The shell carries the [debug overlay notices](packages/shell/THIRD_PARTY_NOTICES.md) and [font credits and OFL 1.1](packages/shell/fonts/OFL.txt).
 The pixel tools carry [unfake’s MIT licence](packages/art/src/pixels/unfake/LICENSE) and [source history](packages/art/src/pixels/unfake/SOURCE.md).
 For Mediabunny’s unmodified video encoder, the [published source](https://www.npmjs.com/package/mediabunny/v/1.66.4) is available under MPL-2.0.
@@ -16,7 +16,7 @@ For Mediabunny’s unmodified video encoder, the [published source](https://www.
 | [`math`](https://github.com/pmndrs/math) | 0.2.0 | MIT | `@pmndrs/klipp`, `world-builder` and `navcat` |
 | [`three`](https://github.com/mrdoob/three.js) | 0.188.0 | MIT | `core` (the `/render` entry only), `2d` and `3d` |
 | [`three-mesh-bvh`](https://github.com/gkjohnson/three-mesh-bvh) | 0.10.1 | MIT | `3d` |
-| [`fflate`](https://github.com/101arrowz/fflate) | 0.8.4 | MIT | `tools` (zip exports) and `world-builder` (baked pictures) |
+| [`fflate`](https://github.com/101arrowz/fflate) | 0.8.4 | MIT | `3d` (PNG decoding), `tools` (zip exports) and `world-builder` (baked pictures) |
 | [`meshoptimizer`](https://github.com/zeux/meshoptimizer) | 1.3.0 | MIT | `world-builder` (mesh levels) |
 | [`@clack/prompts`](https://www.npmjs.com/package/@clack/prompts) | 1.9.0 | MIT | `create-automata` |
 | [`@colyseus/core`](https://www.npmjs.com/package/@colyseus/core) | 0.18.30 | MIT | `rooms` |
@@ -38,6 +38,18 @@ For Mediabunny’s unmodified video encoder, the [published source](https://www.
 | [`zod`](https://www.npmjs.com/package/zod) | 4.6.6 | MIT | `3d`, `characters`, `core`, `extensions`, `physics`, `rooms`, `shell`, `tools`, `world-builder`, `worlds` |
 
 `three` brings no package of its own. `@types/three` 0.188.0 is MIT and is used for development only.
+
+## Palettes
+
+[Resurrect 64](https://lospec.com/palette-list/resurrect-64) by Kerrie Lake comes from the Lospec palette list.
+On 2026-12-27 we checked all 64 colours in order against the [JSON download](https://lospec.com/palette-list/resurrect-64.json).
+The [site terms](https://lospec.com/terms-and-conditions) restrict copying the service without written permission.
+Neither those terms nor the palette page states a separate licence for the downloaded colours.
+
+## Clip data
+
+The export includes the applicable licence text from [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/legalcode.txt),
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/legalcode.txt) or [MIT](LICENSE).
 
 ## @pmndrs/klipp 0.20.1
 

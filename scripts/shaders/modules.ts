@@ -1,6 +1,12 @@
 import { lightLength, pointLimit } from '../../packages/3d/src/shaders/modern/frame/layout.ts'
-import { radialShadowShader2D, lightReceiverShader2D, lightShader2D } from '../../packages/2d/src/shaders.ts'
-import { paletteSnap } from '../../packages/core/src/render/shaders/palette-snap.ts'
+import {
+  groundShadowShader2D,
+  radialShadowShader2D,
+  lightReceiverShader2D,
+  lightShader2D,
+} from '../../packages/2d/src/shaders.ts'
+import { paletteGrid } from '../../packages/core/src/render/filters/palette-table.ts'
+import { paletteSnap } from '../../packages/core/src/render/filters/palette.ts'
 import { vintageSprite } from '../../packages/3d/src/shaders/vintage/figures/sprite.ts'
 import { modernSprite } from '../../packages/3d/src/shaders/modern/figures/sprite.ts'
 import { plainSprite } from '../../packages/3d/src/shaders/plain/sprite.ts'
@@ -34,7 +40,7 @@ import { modernScene, modernPond } from '../../packages/3d/src/shaders/modern/fo
 import { modernMesh } from '../../packages/3d/src/shaders/modern/figures/figure.ts'
 import { modernSplat } from '../../packages/3d/src/shaders/modern/figures/splat.ts'
 import { modernCopy, modernPresent, modernTemporal } from '../../packages/3d/src/shaders/modern/screen/resolve.ts'
-import { screenFinish } from '../../packages/3d/src/shaders/screen/outline.ts'
+import { screenFinish, retroFinish } from '../../packages/3d/src/shaders/screen/outline.ts'
 import { modernOcclusion, modernBlur } from '../../packages/3d/src/shaders/modern/occlusion/horizons.ts'
 import { modernWater } from '../../packages/3d/src/shaders/modern/water/surface.ts'
 import {
@@ -82,6 +88,7 @@ export const modules: Record<string, Module> = {
   litSurface: { source: litSurface, targets: ['rgba8unorm', 'depth24plus'], geometry: () => 'mesh' },
   depthReader: { source: depthReader, ...step },
   grade: { source: grade, ...step },
+  paletteGrid: { source: paletteGrid, ...step },
   paletteSnap: { source: paletteSnap, ...step },
   crtScreen: { source: crtScreen, ...step },
   lcdScreen: { source: lcdScreen, ...step },
@@ -118,6 +125,7 @@ export const modules: Record<string, Module> = {
   modernCopy: { source: modernCopy, ...step },
   modernTemporal: { source: modernTemporal, ...step },
   modernPresent: { source: modernPresent, ...step },
+  retroFinish: { source: retroFinish, ...step },
   screenFinish: { source: screenFinish, ...step },
   modernOcclusion: {
     source: modernOcclusion,
@@ -138,6 +146,11 @@ export const modules: Record<string, Module> = {
   modernBloomUp: { source: modernBloomUp, ...step },
   modernExposure: { source: modernExposure, ...step },
   modernComposite: { source: modernComposite, ...step },
+  groundShadowShader2D: {
+    source: groundShadowShader2D,
+    targets: ['rgba8unorm', 'depth24plus'],
+    geometry: () => 'sprite2D',
+  },
   radialShadowShader2D: { source: radialShadowShader2D, targets: ['depth24plus'], geometry: () => 'sprite2D' },
   lightReceiverShader2D: {
     source: lightReceiverShader2D,
@@ -153,6 +166,8 @@ const choices = (features: readonly string[]) =>
   Array.from({ length: 2 ** features.length }, (_, mask) =>
     features.filter((_feature, bit) => (mask >> bit) & 1),
   ).filter((set) => {
+    if (set.includes('SORTED') && !set.includes('ROWS')) return false
+    if (set.includes('ROWS') && set.some((key) => ['DEPTH_ONLY', 'RAW'].includes(key))) return false
     if (set.includes('CONTACT') && features.includes('HDR') && !set.includes('HDR')) return false
     if (
       set.includes('CONTACT') &&
@@ -161,6 +176,7 @@ const choices = (features: readonly string[]) =>
       !set.includes('OCCLUSION')
     )
       return false
+    if (set.includes('LINE_DISTANCE') && (set.includes('NORMALS') || set.includes('CONTACT'))) return false
     if (set.includes('CONTACT_ONLY') && !set.includes('CONTACT')) return false
     if (set.includes('CONTACT') && set.includes('DEPTH_ONLY')) return false
     if (set.includes('RAW') && (set.includes('FADED') || set.includes('UNLIT'))) return false

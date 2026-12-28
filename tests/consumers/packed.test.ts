@@ -42,6 +42,14 @@ beforeAll(async () => {
   for (const result of results) if (result.status === 'rejected') throw result.reason
   for (const name of ['2d', '3d']) cpSync(join(import.meta.dir, name), join(outside, name), { recursive: true })
   cpSync(join(root, 'tests/fixtures/external-extension'), extension, { recursive: true })
+  writeFileSync(
+    join(extension, 'folder.ts'),
+    `import { memoryFolder } from '@automataframework/core'
+import { type FolderFiles, folderSync } from '@automataframework/tools/sync'
+const folder: FolderFiles = memoryFolder()
+void folderSync(folder, new Map())
+`,
+  )
   // Published dependencies name versions. Keep every framework edge on the tarballs under test.
   writeFileSync(
     join(outside, 'pnpm-workspace.yaml'),
@@ -56,6 +64,35 @@ overrides:
   )
   execFileSync('pnpm', ['install', '--prefer-offline', '--ignore-scripts'], { cwd: outside })
 }, 90_000)
+
+test('the installed 2D game lists both core palettes in its manifest', async () => {
+  const folder = join(outside, '2d')
+  const coreFolder = join(folder, 'node_modules/@automataframework/core')
+  const { loadGame, palette } = await import(pathToFileURL(join(coreFolder, 'dist/index.js')).href)
+  const content = ['automata56', 'resurrect64'].map((id) => ({
+    id,
+    kind: 'palette',
+    path: 'presets/palettes/' + id + '.json',
+  }))
+  const manifest = {
+    format: 1,
+    id: 'game',
+    name: 'Game',
+    start: 'play',
+    languages: ['en'],
+    size: [320, 180],
+    content,
+    assets: [],
+  }
+  const result = await loadGame(
+    async (path: string) =>
+      path === 'automata.json' ? JSON.stringify(manifest) : readFileSync(join(coreFolder, path), 'utf8'),
+    undefined,
+    { kinds: { palette } },
+  )
+  expect(result.ok, JSON.stringify(result.problems)).toBe(true)
+  expect(Object.keys(result.value.files).toSorted()).toEqual(['automata56', 'resurrect64'])
+})
 
 async function compile(folder: string, resolution: string, ...files: string[]) {
   const module = resolution === 'nodenext' ? 'nodenext' : 'esnext'
@@ -115,7 +152,7 @@ for (const resolution of ['nodenext', 'bundler']) {
           folder,
           resolution,
           ...(folder === extension
-            ? ['play.ts', 'tools.ts', 'frame.ts', 'actions.ts', 'inspect.ts', 'state.ts']
+            ? ['play.ts', 'tools.ts', 'frame.ts', 'actions.ts', 'inspect.ts', 'state.ts', 'folder.ts']
             : ['game.ts']),
         )
         expect(result.status, result.stdout + result.stderr).toBe(0)

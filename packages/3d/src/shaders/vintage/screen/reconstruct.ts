@@ -12,7 +12,7 @@ const weather = Fn(([colour, row, height, id, sky, horizon]: [Row, Scalar, Scala
 
 type Pixel = Node<'ivec2'>
 export function reconstruction(image: TextureNode, owners: TextureNode, settings: ScreenSettings) {
-  const size = ivec2(textureSize(image, int(0))).toVar()
+  const size = ivec2(settings.gridSize ?? textureSize(image, int(0))).toVar()
   const clamp = (point: Pixel) => ivec2(vec2(point).max(vec2(0)).min(vec2(size).sub(1)))
   const labelAt = (point: Pixel) => unpackOwnerNode(textureLoad(owners, clamp(point)))
   const nativeAt = (position: Pixel) =>

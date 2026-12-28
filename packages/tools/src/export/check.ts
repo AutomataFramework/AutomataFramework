@@ -1,7 +1,7 @@
 import { assetSettings } from '../lib/asset-settings.ts'
 import { exportKind } from '../lib/export-settings.ts'
-import { configuration } from '../extensions/configuration.ts'
-import { checkExtensions } from '../extensions/check.ts'
+import { configuration, figureFiles } from '../extensions/configuration.ts'
+import { checkExtensions } from '../extension-checks/check.ts'
 import { extensionKind } from '../extensions/manifest.ts'
 import type { BakeRequest } from '../check-models/bake.ts'
 import { gameOf } from '../check-game/code.ts'
@@ -50,8 +50,13 @@ export async function gate(
   const config = configured ?? (await configuration(cwd))
   const checkedExtensions = await checkExtensions(cwd, config.on, config.tools)
   const { extensions, problems, inspect, content, listedAssets } = await extensionsFor(cwd)
-  const game = Array.isArray(content) && content.some((row) => row?.kind === 'shader') ? await gameOf(cwd) : undefined
+  const game =
+    Array.isArray(content) && content.some((row) => row?.kind === 'shader' || row?.kind === 'scene2D')
+      ? await gameOf(cwd)
+      : undefined
   const modules = game && 'modules' in game ? (game.modules ?? []) : []
+  const components = { ...checkedExtensions.components2D }
+  for (const module of modules) Object.assign(components, module.offers?.components2D)
   const names = [...extensions, ...modules].flatMap((item) => item.offers?.shaders ?? [])
   const scenes = await scenesFor(cwd, request)
   const kinds = {
@@ -59,7 +64,7 @@ export async function gate(
     extension: extensionKind,
     export: exportKind,
     assetSettings,
-    ...(await shellKindsFor(cwd, extensions, checkedExtensions.components2D)),
+    ...(await shellKindsFor(cwd, extensions, components)),
     ...scenes.kinds,
     shader: shaderKind(names),
   }
@@ -89,21 +94,24 @@ export async function gate(
         fix: 'Add @automataframework/world-builder beside the game.',
       })
   }
+  type FigureFiles = ReturnType<typeof figureFiles>
   type Author = {
     appearanceKinds: KindMap
-    appearanceKindsFor?(directory: string): KindMap
-    checkTemplates?(cwd: string, content: Manifest['content']): Promise<Problem[]>
-    checkAuthored(cwd: string, content: Manifest['content']): Problem[]
+    appearanceKindsFor?(project: FigureFiles['project'], content: Manifest['content']): Promise<KindMap>
+    checkTemplates?(files: FigureFiles, content: Manifest['content']): Promise<Problem[]>
+    checkAuthored(files: FigureFiles, content: Manifest['content']): Promise<Problem[]>
   }
   const author = await beside<Author>(cwd, '@automataframework/characters', 'author')
-  Object.assign(kinds, author?.appearanceKindsFor?.(join(cwd, 'public')) ?? author?.appearanceKinds)
+  Object.assign(kinds, author?.appearanceKinds)
   if (
     author?.checkAuthored &&
     Array.isArray(content) &&
     content.some((entry) => ['baseFigureTemplate3D', 'appearance3D', 'outfit3D', 'hair3D'].includes(entry?.kind))
   ) {
-    if (author.checkTemplates) problems.push(...(await author.checkTemplates(cwd, content)))
-    problems.push(...author.checkAuthored(cwd, content))
+    const files = figureFiles(cwd)
+    if (author.appearanceKindsFor) Object.assign(kinds, await author.appearanceKindsFor(files.project, content))
+    if (author.checkTemplates) problems.push(...(await author.checkTemplates(files, content)))
+    problems.push(...(await author.checkAuthored(files, content)))
   }
   async function read(path: string) {
     const text = await readFile(join(cwd, 'public', path), 'utf8')

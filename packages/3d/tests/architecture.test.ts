@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 import { readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
+import { references } from '../../../scripts/module-paths.ts'
 import layers from '../modules.json' with { type: 'json' }
 
 const root = resolve(import.meta.dirname, '..')
@@ -30,6 +31,7 @@ test('3D-4 no dependency on the 2D renderer', () => {
   expect(Object.keys(manifest.dependencies).toSorted()).toEqual([
     '@automataframework/core',
     '@pmndrs/klipp',
+    'fflate',
     'three',
     'three-mesh-bvh',
     'zod',
@@ -80,6 +82,7 @@ const sceneParts = new Set([
   'effects',
   'light',
   'built-scene',
+  'check-poses',
   'layer-leaks',
 ])
 const bakeParts = new Set(['bake', 'bake-write'])
@@ -93,6 +96,7 @@ const drawingParts = new Set([
   'look-definition',
   'figure-draw',
   'figure-draw/render',
+  'figure-draw/splats',
   'render-graph/geometry',
   'render-graph/order',
   'render-graph',
@@ -135,6 +139,12 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
   )
   // The shared lamp adapter packs shader rows. The rest of light stays portable.
   const lampAdapter = join(source, 'light/lamps.ts')
+  const presets = join(root, 'presets/materials')
+  const filesOfStock = new Set(
+    readdirSync(presets)
+      .filter((file) => file.endsWith('.json'))
+      .map((file) => join(presets, file)),
+  )
   const portable = new Set(
     [
       'draw/figure',
@@ -162,7 +172,7 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
         const path = resolve(dirname(file), name)
         const target = domain(path)
         if (look) {
-          const entry = ['stage', 'module', 'figure-draw', 'sprites', 'light'].includes(target)
+          const entry = ['stage', 'module', 'figure-draw', 'sprites', 'light', 'surfaces'].includes(target)
             ? relative(source, path).split(sep).join('/')
             : target
           expect(
@@ -179,21 +189,28 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
               'sprites/batch.ts',
               'figure-draw/render/geometry.ts',
               'look-definition',
+              'surfaces/world.ts',
               'light/lamps.ts',
               'figure-draw/render/shared.ts',
+              'figure-draw/splats/buffers.ts',
+              'figure-draw/splats/split.ts',
             ],
             file + ' imports ' + name,
           ).toContain(entry)
           continue
         }
         expect(
-          portable.has(path) ||
+          (file === join(source, 'look/stock.ts') && filesOfStock.has(path)) ||
+            portable.has(path) ||
             (sceneParts.has(target) && (path !== lampAdapter || (!scene && !bake))) ||
             (bake && bakeParts.has(target)) ||
             (!scene && !bake && (target === 'shaders' || drawingParts.has(target))),
           file + ' imports ' + name,
         ).toBe(true)
-      } else if (name.startsWith('node:')) expect(bakeParts.has(part)).toBe(true)
+      } else if (name === 'fflate' || name.startsWith('fflate/')) {
+        expect(file).toBe(join(source, 'bake/read.ts'))
+        expect(name).toBe('fflate')
+      } else if (name.startsWith('node:')) throw Error(file + ' imports ' + name)
       else if (scene || bake) expect(['@automataframework/core', 'zod']).toContain(name)
     }
   }
@@ -291,11 +308,38 @@ test('PHY-28 and FIG-13 pose arithmetic and its transitive maths imports stay ex
   }
 })
 
+function checkBakeEntry(load = read) {
+  const reachable = new Set([join(source, 'bake.ts')])
+  for (const file of reachable) {
+    for (const { value: name } of references(file, load(file))) {
+      if (/^(?:node:|(?:navcat|math)(?:\/|$))/.test(name)) throw Error(file + ' imports ' + name)
+      reachable.add(Bun.resolveSync(name === 'fflate' ? 'fflate/browser' : name, dirname(file)))
+    }
+  }
+}
+
+const portableBakeParts = [...bakeParts, 'check-poses', 'layer-leaks']
+
+test('the full bake entry loads without Node or navigation dependencies', () => {
+  const entry = JSON.parse(read(join(root, 'package.json'))).exports['./bake']
+  expect(entry.browser ?? entry.import).toBe('./dist/bake.js')
+  checkBakeEntry()
+  const reader = join(source, 'bake/read.ts')
+  expect(() => checkBakeEntry((file) => (file === reader ? "import 'node:fs'" : read(file)))).toThrow('imports node:fs')
+  for (const part of portableBakeParts)
+    for (const file of files(join(source, part))) expect(read(file), relative(source, file)).not.toMatch(/\bBuffer\b/)
+})
+
 test('BAKE-10 bake sums use only portable Math operations', () => {
-  for (const part of bakeParts)
+  for (const part of portableBakeParts)
     for (const file of files(join(source, part))) {
       for (const [, member] of read(file).matchAll(/\bMath\s*\.\s*(\w+)/g))
-        expect(['sqrt', 'floor', 'fround', 'imul', 'PI'], file).toContain(member!)
+        expect(
+          bakeParts.has(part)
+            ? ['sqrt', 'floor', 'fround', 'imul', 'PI']
+            : ['sqrt', 'floor', 'ceil', 'round', 'max', 'min', 'abs', 'PI'],
+          file,
+        ).toContain(member!)
     }
 })
 

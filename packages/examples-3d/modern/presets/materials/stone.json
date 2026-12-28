@@ -3,17 +3,19 @@
   "id": "stone",
   "uid": "uid://5e1igrrkmqnht",
   "kind": "material3D",
-  "colour": "#a19988",
-  "linearColour": [0.63, 0.6, 0.535],
-  "roughness": 0.85,
+  "colour": "#6e6b61",
+  "linearColour": [0.43, 0.42, 0.38],
+  "roughness": 0.996078431372549,
   "metallic": 0,
   "emissive": "#000000",
-  "normalStrength": 0.36,
+  "normalStrength": 0.3,
   "opacity": 1,
   "repeat": [0.7692307692307692, 0.7352941176470588],
-  "maps": {},
-  "retro": {
-    "texture": "stone"
+  "tintMask": true,
+  "maps": {
+    "colour": "stone-colour",
+    "normal": "stone-normal",
+    "roughness": "stone-roughness"
   },
   "physical": {
     "albedo": [0.23, 0.215, 0.18],

@@ -4,10 +4,15 @@ import type { FrameView } from './stage.ts'
 import type { RenderType } from '../pipelines/render-type.ts'
 import type { ShaderModule } from '../pipelines/shader.ts'
 
+/** Names reserved for future screen filters. Entries with these names draw nothing. */
+export const reservedFilterNames = ['pixel'] as const
+
 /** Exposes motion, flashing and presentation preferences to filters. */
 export type FilterAccess = {
   readonly lessMotion: boolean
   readonly lessFlashing: boolean
+  /** Cells per channel in the palette table. Omit or set to zero for an exact search. */
+  readonly paletteTable?: 0 | 64
   readonly flags?: Readonly<Record<string, boolean>>
 }
 /** Describes the shader used for a full-screen effect. */
@@ -20,6 +25,8 @@ export type ScreenFilter = {
   readonly shader: ScreenShader
   /** Bind file-backed settings once per renderer, before the first filter step. */
   open?(manifest: import('../kinds/manifest.ts').Manifest, read: (path: string) => Promise<Blob>): Promise<ScreenFilter>
+  /** Selects program features once when the filter step is built. */
+  features?(settings: Json, access: FilterAccess): readonly string[]
   safe?(settings: Json, access: FilterAccess): Json
   uniforms(settings: Json, frame: FrameView): Float32Array
 }

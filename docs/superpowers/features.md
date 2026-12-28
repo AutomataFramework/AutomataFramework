@@ -80,6 +80,9 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Recover moved assets by digest | `packages/tools/tests/features/commands/assets.test.ts` | "A-32 repairs a unique digest move without changing author settings or guessing between copies" |
 | Check budgets before packaging | `packages/tools/tests/features/commands/assets.test.ts` | "A-32 check and export enforce the strictest enabled target, asset and class budgets" |
 | Run build steps before an export | `packages/tools/tests/features/commands/export.test.ts` | "A-31b runs every step in order once before each read and packages equal output twice" |
+| Check clip sources, licence texts and notices | `tests/licences.test.ts` | "every shipped clip has one verified source" |
+| Keep clip notices with the game | `packages/tools/tests/features/commands/export.test.ts` | "export puts the same clip notices and credit lines in web and itch" |
+| Catch incomplete clip credits | `packages/tools/tests/features/commands/export.test.ts` | "check names the empty CC-BY-4.0 field" |
 | Link to external credits in an itch.io game | `packages/tools/tests/features/commands/export.test.ts` | "itch allows expressions, relative imports and external links" |
 | Pack the same files across engines and time zones | `packages/tools/tests/features/sync/zip.test.ts` | "A-31b one build has identical zip bytes in Node and Bun east and west of Greenwich" |
 | Play both exported starters on a different origin | `packages/tools/tests/journeys/export.spec.ts` | "'A-31b packed ' + target + ' saves, reloads and replays in a cross-origin frame, isolation ' + isolated" |
@@ -165,7 +168,13 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Aim hard and graded beams, including a turned parent | `packages/2d/tests/features/run/radial-beams.spec.ts` | "RL-3 turns a hard beam with its parent and fades a graded cone on" |
 | Measure soft edges and their quality limits | `packages/2d/tests/features/run/radial-beams.spec.ts` | "RL-3 widens penumbrae across faces and falls back to crisp shadows on" |
 | Replay a flickering light and reduce its motion | `packages/2d/tests/features/run/radial-beams.spec.ts` | "RL-3 replays a light sequence and respects flashing preferences on" |
+| Check lamp rank through flicker and report every dropped shape and ground shadow | `packages/2d/tests/features/run/radial-budget.spec.ts` | "RL-7 ranks whole shapes, lamps and feet through flicker on" |
+| Keep the player and hazard visible at low quality | `packages/2d/tests/features/run/radial-budget.spec.ts` | "RL-7 keeps the player and hazard visible with crisp low shadows on" |
+| Check full-screen lighting and touch targets, then measure the [lighting budget](../../examples/budget/main.ts) in both rooms and modes | `packages/2d/tests/features/run/radial-budget.spec.ts` | "RL-7 measures 600 frames and fills the screen in" |
+| Project a sprite or group onto the floor in the [yard at dusk](../../examples/yard/main.ts) and move the lantern around it | `packages/2d/tests/features/run/ground-shadow.spec.ts` | "RL-4 fills the yard at dusk and turns the lantern through eight positions on" |
+| Pick the floor through a ground shadow in a flat editor pane and leave empty space unselected | `packages/2d/tests/features/run/ground-shadow.spec.ts` | "RL-4 a flat editor pane picks through a ground shadow on" |
 | Fill the screen and swap hard and soft edges in the [flashlight corridor](../../examples/corridor/main.ts) | `packages/2d/tests/features/run/radial-beams.spec.ts` | "RL-3 compares the flashlight corridor at six review sizes on" |
+| Move a torch between rooms in the [tiled dungeon](../../examples/dungeon/main.ts) and see which tiles block it | `packages/2d/tests/features/run/radial-tiles.spec.ts` | "RL-6 lights one tiled dungeon room through the platform and above both ramps on" |
 | Leave the background unlit and explain missing lighting | `packages/2d/tests/features/run/radial-light.spec.ts` | "RL-2b keeps the background unlit and warns only without lighting on" |
 | Blend smoke and glass over lit cards, groups and water | `packages/2d/tests/features/run/radial-light.spec.ts` | "RL-2b assigns blended cards, groups and water to receivers on" |
 | Compare hand-drawn lights and shadows with a scene file | `packages/2d/tests/features/run/radial-light.spec.ts` | "RL-2b matches hand and scene lights and keeps shadows on their plane on" |
@@ -177,6 +186,8 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Add a light to a scene and change it by id | `packages/2d/tests/light.test.ts` | "a timed action changes the light by its own id and clears flicker" |
 | Fade overlapping sprites together and reflect a frozen copy in water | `packages/2d/tests/features/run/composition.spec.ts` | "A-25i groups fade once and water mirrors the copy before later draws on" |
 | Toggle the gull shadow in [Lantern Bay](../../examples/lit2d/src/effects.ts) with O (`?effect=shadow`, `?effect=water` or `?effect=group`) | `packages/3d/tests/features/sprites/harbour.spec.ts` | "A-25i the gull casts a sharp shadow without painting a bird" |
+| Dither a two-colour ramp with exact palette search | `packages/3d/tests/features/sprites/stage.spec.ts` | "M4A.0l the 2D runner dithers an exact two-colour ramp on" |
+| Rebuild a 3D palette table after a live edit | `packages/3d/tests/features/sprites/stage.spec.ts` | "A-25c the stage takes light, haze, shadows and palette colours on" |
 | Move an invisible polygon across a lit wall | `packages/3d/tests/features/sprites/stage.spec.ts` | "A-25c the stage takes light, haze, shadows and palette colours on" |
 | Draw a prefab clip, shape and label with selection outside capture | `packages/2d/tests/features/run/webgpu.spec.ts` | "A-25g the stage draws prefab clips, shapes and labels and keeps selection out of capture" |
 | Restart Vintage and Modern on the same lit 2D canvas | `packages/3d/tests/features/sprites/stage.spec.ts` | "A-25c the stage takes light, haze, shadows and palette colours on" |
@@ -195,8 +206,8 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Journey | Test file | Test |
 | --- | --- | --- |
 | Move a coin through four editing routes | `packages/tools/tests/features/sync/local.test.ts` | "code, JSON, the CLI and a live sync port give the same edit hash" |
-| Recover a project after an interrupted save | `packages/tools/tests/features/sync/folder.test.ts` | "every interrupted write recovers either the old project or the entire transaction" |
-| Keep a file changed outside the editor | `packages/tools/tests/features/sync/folder.test.ts` | "replaying a committed journal preserves and reports an intervening file edit" |
+| Recover a project after an interrupted save | `packages/core/tests/features/files/folder.test.ts` | "every interrupted write recovers either the old project or the entire transaction" |
+| Keep a file changed outside the editor | `packages/core/tests/features/files/folder.test.ts` | "replaying a committed journal preserves and reports an intervening file edit" |
 | Share edits across three clients | `packages/rooms/tests/sync.test.ts` | "three clients converge on 1000 mixed submits across delayed blob checks" |
 | Reconnect after history compaction | `packages/rooms/tests/sync.test.ts` | "a compacted client rebases dependent edits and reports conflicts without losing work" |
 | Retry a Git decision after later edits | `packages/rooms/tests/sync.test.ts` | "retrying Git decisions after compaction preserves later edits to both files" |
@@ -221,6 +232,8 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Recover from late online input. | `packages/core/tests/features/rollback/session.test.ts` | "corrected ticks keep entity and camera motion but a loaded memento cuts both" |
 | Catch up without blending across missed frames. | `packages/3d/tests/motion.test.ts` | "two ticks without a drawing discard old camera, mesh and figure values but resample a live actor" |
 | Scale words and sprites. | `packages/2d/tests/motion.test.ts` | "detached sprite options expire after catch-up and scaled text keeps its anchor" |
+| Reduce Vintage render lines with camera distance while keeping GPU memory flat and matching fixed-grid ambient occlusion through the last row and column. | `packages/3d/tests/vintage/line-scale.spec.ts` | "Vintage reduces lines with camera distance at constant GPU bytes" |
+| Reserve the pixel filter without changing the order of other filters. | `packages/core/tests/features/render/filters.test.ts` | "pixel cannot be registered and never runs or changes the order of other filters" |
 | Move spotlights and shadows. | `packages/3d/tests/motion.test.ts` | "Vintage spotlights follow their ids and turn the short way with moving shadows and sunlight" |
 | Update a lamp in the current frame. | `packages/3d/tests/module.test.ts` | "a Vintage lamp updated during game preparation is blended before drawing" |
 | Rank local lights before the quality or capacity cut. | `packages/3d/tests/features/look/lamp-contract.test.ts` | "C3 both looks rank before the cut and report the limiting resource" |
@@ -365,7 +378,8 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Rebuild a view while keeping a custom node alive until release | `packages/3d/tests/features/render-graph/graph.spec.ts` | "module3D keeps custom nodes across view rebuilds and shuts them down between runs" |
 | Bind stock materials per look and render owner | `packages/3d/tests/features/materials/binding.test.ts` | "binds stock materials only on an opened owner" |
 | Blend translucent rain over the sky | `packages/core/tests/features/render/programs.spec.ts` | "translucent rain leaves only uncovered sky in destination alpha" |
-| Check [blue clay](../examples/blue-clay.json) and compare stock surfaces in both looks | `tests/material-kinds.test.ts` | "all 22 materials pack the same vertices and uniforms for both looks and every wear level" |
+| Compare Day cobbles in Vintage and Modern, check Vintage iron against Dusk paving and check that Night and Rain floors stay readable and darker than Day | `packages/examples-3d/looks/tests/lighting.spec.ts` | "surface lighting and grounding on" |
+| Check [blue clay](../examples/blue-clay.json) and compare stock surfaces in both looks | `tests/material-kinds.test.ts` | "Vintage binds all 22 stock files at every wear level while Modern keeps its original uniforms" |
 | Repair colour previews and locate an unregistered shader | `packages/tools/tests/features/check/materials.test.ts` | "check repairs swatches once and refuses ambiguous suns and unknown shaders" |
 | Switch the lighthouse and reflected light at [Lantern Bay](../../examples/lit2d/src/main.ts) (`?quality=low` keeps the beacon and doorway lit) | `packages/3d/tests/features/sprites/harbour.spec.ts` | "A-25c switch the lighthouse and reflected light at" |
 | Rotate the phone in Lantern Bay and return to portrait | `packages/3d/tests/features/sprites/harbour.spec.ts` | "A-25c keep the whole harbour framed through a round trip from portrait" |
@@ -445,6 +459,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Keep the `FigureBatch` tag and mask specific to each draw. | `packages/3d/tests/features/figure-live/live.test.ts` | "RST-103 and RST-108 figure defaults, overrides and tags belong to the queued draw" |
 | Draw two outfits through a custom pipeline with region bytes, unsigned layer masks and per-draw tags. | `packages/3d/tests/journeys/outfits.spec.ts` | 'RST-103 and RST-108 a public pipeline draws only the selected layers on ' + backend |
 | Decode manifest layer numbers in primitive order. | `packages/3d/tests/features/figure-live/live.test.ts` | "RST-108 manifest primitives carry their own layer in decoded order" |
+| Author both supplied figures in a browser over `memoryFolder`. | `packages/characters/tests/author.spec.ts` | "author both supplied figures in memory without Node" |
 | Hide a garment and swap a belt with `layerMask`. | `packages/characters/tests/standalone.test.ts` | "RST-108 draw a default outfit, hide a layer and swap a belt" |
 | Expand indexed regions, copy live updates and free the region buffer. | `packages/3d/tests/features/figure-live/live.test.ts` | "RST-104 live region bytes follow indexed corners, copy updates and release their storage" |
 | Read manifest region bytes in mesh and splat draw order. | `packages/3d/tests/features/figure-live/live.test.ts` | 'RST-104 manifest regions follow ' + surface + ' geometry order' |
@@ -472,11 +487,11 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Load regional lightmaps in Modern and allow explicit overrides. | `packages/3d/tests/modern/look.test.ts` | "Modern loads region maps on stage preparation unless the game supplies its own" |
 | Compare a probe-lit box with the lightmapped wall at four stations in [/modern/](/modern/). | `packages/examples-3d/modern/tests/modern.spec.ts` | 'RST-87 compare a probe-lit box with the lightmapped terrace at four stations ' + backend + ' ' + level |
 | Reuse fresh coarse bakes and enforce the 60-second preview budget. | `tests/scripts/environment-examples.test.ts` | "RST-86 selected examples bake once and full setup skips fresh coarse profiles" |
-| Record the coarse profile and reject stale test manifests. | `packages/world-builder/tests/bake-profile.test.ts` | "RST-86 only the coarse profile is exported and old test manifests are stale" |
+| Record the coarse profile and reject stale test manifests. | `packages/world-builder/tests/bake-profile.test.ts` | "RST-86 the coarse profile is internal and old test manifests are stale" |
 | Rebake light with the recorded profile and compare coarse and default [lightmaps](../../packages/world-builder/README.md#baked-light). | `packages/world-builder/tests/bake-profile.test.ts` | "RST-86 coarse and default bakes share shell UVs, atlas dimensions and two-texel gutters" |
 | Bake regional lightmaps and check the gutters and PNG bytes. | `packages/world-builder/tests/lightmaps.test.ts` | "RST-87 regional RGBM charts have disjoint two-texel gutters and identical bytes in both runtimes" |
 | Run `automata measure /modern/ --local` or omit `--local` and open the printed address on a phone. Add `--heat` for ten minutes. | `packages/world-builder/tests/measure.test.ts` | "automata measure records a fixed tier and checks all six frame gates" |
-| Switch tiers to compare Bay reflections, Hall lantern bloom and Pool terrace shadows. Cycle Mood at the pool to see height fog, colour grading, foam and refracted light. Check FXAA, temporal anti-aliasing and High occlusion with Less motion. | `packages/examples-3d/modern/tests/modern.spec.ts` | "Modern gallery ${backend}" |
+| Walk through the Bay without calibration samples. Switch tiers to compare Hall lantern bloom and Pool terrace shadows. Cycle Mood at the pool to see height fog, colour grading, foam and refracted light. Check FXAA, temporal anti-aliasing and High occlusion with Less motion. | `packages/examples-3d/modern/tests/modern.spec.ts` | "Modern gallery ${backend}" |
 | Drag to look and double tap to recenter | `packages/3d/tests/features/touch-look.spec.ts` | "CAM-31 touch look and recenter" |
 | Keep the sprint field of view steady with Less motion | `packages/3d/tests/features/touch-look.spec.ts` | "CAM-32 Less motion during a sprint" |
 | Slow stick and drag turns over visible aim targets | `packages/3d/tests/features/aim-help/aim.test.ts` | "CAM-34 stronger aim help takes longer to cross a target" |
@@ -493,6 +508,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Load a scene file and replay the same game as a scene built in code | `packages/3d/tests/features/scene/scene.test.ts` | "3D-43 a recording made in code replays from either source" |
 | Open the blockout and starter from the preview comment | `tests/scripts/preview.test.ts` | "3D-49 both 3D links lead to builds with relative imports" |
 | Save and resume a waving figure | `packages/3d/tests/features/figure-read/play.test.ts` | "FIG-18 and FIG-19 hand crosses the switch and a mid-wave save continues identically" |
+| [Import a BVH walk](../guides/characters.md#fit-a-walk-to-a-figure) | `packages/world-builder/tests/clip-import/play.test.ts` | "playClip3D plants each stance foot on both default figures" |
 | Play rotation, scale and translation keys in a clip | `packages/3d/tests/features/clips/clips.test.ts` | "FIG-9 Wave follows the short arc, linear scale and stepped head keys" |
 | Bake figures and keep unchanged files | `packages/tools/tests/features/commands/bake.test.ts` | "bake: command line writes once and leaves unchanged files alone" |
 | Detect missing, outdated or edited splats | `packages/tools/tests/features/commands/bake.test.ts` | "BAKE-13 check detects missing, stale and edited output until rebaked" |
@@ -812,6 +828,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Speed up the credits or wait for them to end | `packages/shell/tests/journeys/game-pieces.spec.ts` | "A34: Enter and Use quadruple travel, Escape leaves and the last line sends done" |
 | Hold and leave credits on a phone or gamepad | `packages/shell/tests/journeys/game-pieces.spec.ts` | "A34: pad A holds, B leaves, a finger holds and Back is always there in a short box" |
 | Hold the second pad to roll credits faster with no text scale | `packages/shell/tests/journeys/game-pieces.spec.ts` | "the second connected pad speeds up credits" |
+| Read clip credits in both orientations and move through them with a gamepad | `packages/shell/tests/journeys/credits.spec.ts` | "clip credits" |
 | Read still credits with reduced motion | `packages/shell/tests/journeys/game-pieces.spec.ts` | "A34: still credits have Back and no hint" |
 | Keep the countdown ring inside its card, pause during the count and replay a finished round | `packages/shell/tests/journeys/game-pieces.spec.ts` | "A35: resume holds ticks, can pause again and replays exactly" |
 | Resume with Escape, browser Back, B or Start | `packages/shell/tests/journeys/game-pieces.spec.ts` | "on Pause starts the countdown before play steps" |
@@ -852,6 +869,9 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Discover optional 3D command packs | `packages/tools/tests/features/commands/packs.test.ts` | "RST-2 each game lists and runs its own pack commands on the command line and MCP" |
 | Reject a format 1 recipe and locate invalid seam joins. | `packages/characters/tests/appearance.test.ts` | "RST-116 format 1 points to outfit and bad joins point to the offending edge" |
 | Upgrade [garment layers](../examples/outfit3D.json) in their original order. | `tests/character-kinds.test.ts` | "outfit layers upgrade in mask order and accept independent nonnegative ranks" |
+| Check mirrored limb motion and flexion on both supplied rigs. | `packages/3d/tests/features/bake/check-poses.test.ts` | "paired limbs mirror each bend and flex in the anatomical direction on both figures" |
+| Compare browser poses and garment leaks without a graphics device. | `packages/3d/tests/journeys/pose-leaks.spec.ts` | "M4A.1e check poses and layer leaks match the Node and Bun report" |
+| Compare joint limits and garment leaks across runtimes. | `packages/3d/tests/features/bake/check-poses.test.ts` | "Node and Bun produce identical check poses and layer reports" |
 | Find a hole even when both layers are white. | `packages/3d/tests/features/bake/layer-leaks.test.ts` | "a hole in a white coat reveals a white body while an intact coat passes" |
 | Identify missing splats independently of mesh faults. | `packages/3d/tests/features/bake/layer-leaks.test.ts` | "removing coat splats exposes the inner layer only in the splat report" |
 | Share an [outfit](../examples/outfit3D.json) and [hair](../examples/hair3D.json) between recipes | `tests/character-kinds.test.ts` | "listed clothes and hair bake exactly like the inline recipe" |
@@ -909,6 +929,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Exclude hidden triangles from sampling even when they carry cloth weights. | `packages/3d/tests/features/bake-sample/sample.test.ts` | "covered triangles are never sampled, with or without cloth weights" |
 | Keep seam samples inside the atlas gutter | `packages/3d/tests/features/png/read.test.ts` | "cloth seam taps stay in the four-pixel gutter and never wrap a scanline" |
 | Check coat leaks, exposed forearms and strap visibility in jumps, runs and reaches | `packages/examples-3d/figure/tests/figure.spec.ts` | "RST-43 both coats hide inner splats in rear and three-quarter jumps" |
+| [Turn around overlapping translucent splats](../../packages/examples-3d/figure/README.md) and switch to ordered coverage at Low. | `packages/3d/tests/features/splat-surface/sorted.spec.ts` | "sorted splat colours, hysteresis and buffer writes on ${backend}" |
 | [Compare cloth on meshes and splats](../../packages/characters/README.md#draw-cloth-in-vintage-and-modern) on `/figure/` in Vintage and Modern. | `packages/examples-3d/figure/tests/figure.spec.ts` | "RST-43 and RST-88 cloth coverage and release in Vintage and Modern on ${backend}" |
 | Keep planted feet steady on the deck, ramp and steps. | `packages/characters/tests/motion.test.ts` | "RST-40 stance stays locked on the deck and legs reach the ramp and steps" |
 | Check eight distinct gestures. | `packages/characters/tests/motion.test.ts` | "eight gestures drive distinct poses and preserve finite joint matrices" |
@@ -964,7 +985,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Walk past dithered posts, railings and trees at full shoulder distance and shorten the arm against a wall | `packages/examples-3d/camera/tests/camera.spec.ts` | "RST-13, RST-34, RST-67, RST-68 walk past props in camera" |
 | Orbit behind a dithered partition, clear both rows of props and stop the arm at a solid wall | `packages/examples-3d/orbit/tests/orbit.spec.ts` | "RST-13, RST-34, RST-67, RST-68 walk past props in orbit" |
 | Walk the harbour through a gate, up a slope and onto the pier on both renderers | `packages/examples-3d/world/tests/world.spec.ts` | "RST-19, RST-67, RST-68 cross the harbour and return" |
-| Render the [Vintage courtyard](../../packages/3d/vintage.md) with meshes and splats | `packages/3d/tests/vintage/vintage-surfaces.spec.ts` | "RST-22, RST-85, RST-89 Vintage courtyard on both software backends" |
+| Render shared stock textures and flat finishes in the [Vintage courtyard](../../packages/3d/vintage.md) with meshes and splats | `packages/3d/tests/vintage/vintage-surfaces.spec.ts` | "RST-22, RST-85, RST-89 Vintage courtyard on both software backends" |
 | Move the sun across a column and select the nearest 32 lamps | `packages/3d/tests/vintage/vintage-lights-shadows.spec.ts` | "RST-22, RST-23, RST-24, RST-85 nearest lights, soft contacts and moving sun on both backends" |
 | Match window, door and perimeter vertices across the shell | `packages/world-builder/tests/shell.test.ts` | "RST-17 adjacent columns, floors and ceilings share every opening vertex" |
 | Explore the sloped terrace and hall by touch, keys or gamepad and compare crate and wall brightness at four views | `packages/examples-3d/sectors/tests/sectors.spec.ts` | "RST-22, RST-67, RST-68, RST-87 explore Lantern Hall" |
@@ -991,7 +1012,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Orbit the Vintage courtyard and check scaling and opening seams | `packages/examples-3d/looks/tests/looks.spec.ts` | 'RST-67, RST-68 explore the Vintage courtyard on ' + backend |
 | Block lamps behind walls and closed doors, shelter rain and keep outdoor puddles | `packages/3d/tests/vintage/vintage-environment.spec.ts` | "Walls and moving doors block light while roofs shelter rain" |
 | Keep finish IDs stable across procedural materials and wear levels | `packages/3d/tests/vintage/core.test.ts` | "All finishes and three wear levels share stable material indices" |
-| Check three passes, silhouette edges and bilinear scaling | `packages/3d/tests/vintage/vintage-atmospheres.spec.ts` | "RST-22, RST-26, RST-89 true colour, silhouettes and bilinear scaling on both backends" |
+| Check three passes at Medium, silhouette edges and bilinear scaling | `packages/3d/tests/vintage/vintage-atmospheres.spec.ts` | "RST-22, RST-26, RST-89 true colour, silhouettes and bilinear scaling on both backends" |
 | Check frame stability in each atmosphere | `packages/3d/tests/vintage/vintage-atmospheres.spec.ts` | "RST-89 still and sliding frames in every atmosphere" |
 | Change weather, freeze motion and switch looks | `packages/3d/tests/vintage/vintage-atmospheres.spec.ts` | "RST-25, RST-47, RST-60, RST-85, RST-114 weather, motion and look switching" |
 | Light mesh and splat figures at a doorway | `packages/3d/tests/vintage/vintage-lights-shadows.spec.ts` | "Vintage courtyard lanterns light both figures and the shop on both backends" |

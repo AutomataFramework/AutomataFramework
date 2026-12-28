@@ -17,7 +17,7 @@ import { countLight, resolveLight } from '../../shaders/modern/compute/histogram
 import type { RenderNode } from '../types.ts'
 import { lightingNodes, type View } from './lighting/lighting.ts'
 import { screenNode, type Screen } from '../passes/screen.ts'
-import { finishScreen } from '../passes/finish.ts'
+import { finishScreen } from '../finish.ts'
 import { candidate } from './candidates.ts'
 
 import type { PassSettings } from '../../appearance/types.ts'

@@ -52,6 +52,7 @@ With @automataframework/world-builder, use these commands to build and inspect a
 | `automata asset place` | `asset_place` | Place an asset in a sector. |
 | `automata asset list` | `asset_list` | Find prepared assets and where they appear. |
 | `automata asset budget` | `asset_budget` | Check how much each sector uses. |
+| `automata clip import` | `clip_import` | Fit a BVH capture to a figure and save its credit. |
 | `automata splats scatter` | `splats_scatter` | Add soft shapes such as bushes and clouds. |
 | `automata inspect` | `inspect_frames` | Save pictures from the inspection stations. |
 | `automata inspect compare` | `inspect_compare` | Compare two inspections. |

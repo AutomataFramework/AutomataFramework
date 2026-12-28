@@ -1,96 +1,80 @@
-import { cross, normalize3D, type Vector3D } from '@automataframework/core'
+import { directions, project, roundPixel, view, type Surface, type View } from '../check-poses/views.ts'
 
-export type Surface = { positions: Float64Array; indices: number[]; layer: number }
-export type Picture = { width: number; height: number }
 const unit = 256
-function camera(name: string, x: number, y: number, z: number) {
-  const front = normalize3D({ x, y, z })
-  const right = normalize3D({ x: z || (x ? 0 : 1), y: 0, z: -x })
-  return { name, front, right, up: cross(front, right) }
-}
-export const directions = [
-  camera('front', 0, 0, 1),
-  camera('back', 0, 0, -1),
-  camera('right', 1, 0, 0),
-  camera('left', -1, 0, 0),
-  camera('top', 0, 1, 0),
-  camera('bottom', 0, -1, 0),
-]
-for (const x of [-1, 1])
-  for (const y of [-1, 1])
-    for (const z of [-1, 1])
-      directions.push(
-        camera([y > 0 ? 'top' : 'bottom', z > 0 ? 'front' : 'back', x > 0 ? 'right' : 'left'].join('-'), x, y, z),
-      )
-
-export function project(points: Float64Array, index: number, axis: Vector3D) {
-  return points[index]! * axis.x + points[index + 1]! * axis.y + points[index + 2]! * axis.z
-}
-export function view(surfaces: Surface[], direction: (typeof directions)[number], { width, height }: Picture) {
-  let left = Infinity,
-    right = -Infinity,
-    low = Infinity,
-    high = -Infinity
-  for (const { positions } of surfaces) {
-    for (let i = 0; i < positions.length; i += 3) {
-      const x = project(positions, i, direction.right),
-        y = project(positions, i, direction.up)
-      left = Math.min(left, x)
-      right = Math.max(right, x)
-      low = Math.min(low, y)
-      high = Math.max(high, y)
-    }
-  }
-  const spanX = Math.max(right - left, 1e-9),
-    spanY = Math.max(high - low, 1e-9)
-  const scale = Math.min((width - 2) / spanX, (height - 2) / spanY)
-  const offsetX = (width - 1 - (left + right) * scale) / 2,
-    offsetY = (height - 1 - (low + high) * scale) / 2
-  function position(pixel: number, depth: number) {
-    const x = ((pixel % width) - offsetX) / scale,
-      y = (Math.floor(pixel / width) - offsetY) / scale
-    const coordinate = (axis: keyof Vector3D) =>
-      direction.right[axis] * x + direction.up[axis] * y + direction.front[axis] * depth
-    return { x: coordinate('x'), y: coordinate('y'), z: coordinate('z') }
-  }
-  return { width, height, scale, offsetX, offsetY, position, ...direction }
-}
-export type View = ReturnType<typeof view>
-
-export function drawTriangles(surface: Surface, frame: View, depths: Float64Array) {
+export function drawTriangles(
+  surface: Surface,
+  frame: View,
+  depths: Float64Array,
+  back?: Float64Array,
+  points = new Float64Array(surface.positions.length),
+) {
   const { positions, indices } = surface
-  const points = new Float64Array(positions.length)
+  const { width, height, scale, offsetX, offsetY } = frame
+  const flipY = frame.front.y === 1
+  const axis = frame.front.x === 1 ? 0 : flipY ? 1 : frame.front.z === 1 ? 2 : -1
+  let split = false
   for (let i = 0; i < positions.length; i += 3) {
-    points[i] = Math.round(unit * (project(positions, i, frame.right) * frame.scale + frame.offsetX))
-    points[i + 1] = Math.round(unit * (project(positions, i, frame.up) * frame.scale + frame.offsetY))
-    points[i + 2] = project(positions, i, frame.front)
+    const x = (axis < 0 ? project(positions, i, frame.right) : axis === 0 ? -positions[i + 2]! : positions[i]!) * scale,
+      y = (axis < 0 ? project(positions, i, frame.up) : axis === 1 ? -positions[i + 2]! : positions[i + 1]!) * scale
+    points[i] = roundPixel(unit * (x + offsetX))
+    points[i + 1] = roundPixel(unit * (y + offsetY))
+    points[i + 2] = axis < 0 ? project(positions, i, frame.front) : positions[i + axis]!
+    // Ties round toward +infinity. A reflected half subpixel needs its own raster.
+    if (
+      back &&
+      (flipY
+        ? points[i + 1]! + roundPixel(unit * (frame.reverseY - y)) !== (height - 1) * unit
+        : points[i]! + roundPixel(unit * (frame.reverseX - x)) !== (width - 1) * unit)
+    )
+      split = true
+  }
+  if (split) {
+    const opposite = directions.find(
+      (d) => d.front.x === -frame.front.x && d.front.y === -frame.front.y && d.front.z === -frame.front.z,
+    )!
+    drawTriangles(surface, view([], opposite, frame, frame), back!)
+    back = undefined
   }
   for (let i = 0; i < indices.length; i += 3) {
     const a = indices[i]! * 3,
       b = indices[i + 1]! * 3,
       c = indices[i + 2]! * 3
-    const x = points[a]!,
-      y = points[a + 1]!,
-      z = points[a + 2]!
-    const bx = points[b]! - x,
-      by = points[b + 1]! - y,
-      cx = points[c]! - x,
-      cy = points[c + 1]! - y
+    const x = points[a]! | 0,
+      xb = points[b]! | 0,
+      xc = points[c]! | 0
+    const start = (Math.min(x, xb, xc) + 255) >> 8,
+      end = Math.max(x, xb, xc) >> 8
+    if (start > end) continue
+    const y = points[a + 1]! | 0,
+      yb = points[b + 1]! | 0,
+      yc = points[c + 1]! | 0
+    const bottom = (Math.min(y, yb, yc) + 255) >> 8,
+      top = Math.max(y, yb, yc) >> 8
+    if (bottom > top) continue
+    const bx = xb - x,
+      by = yb - y,
+      cx = xc - x,
+      cy = yc - y
     const area = bx * cy - by * cx
-    if (area <= 0) continue
-    const start = Math.ceil((x + Math.min(0, bx, cx)) / unit),
-      end = Math.floor((x + Math.max(0, bx, cx)) / unit)
-    const top = Math.floor((y + Math.max(0, by, cy)) / unit)
-    for (let row = Math.ceil((y + Math.min(0, by, cy)) / unit); row <= top; row++) {
+    if (!area || (area < 0 && !back)) continue
+    const sign = area > 0 ? 1 : -1,
+      target = area > 0 ? depths : back!,
+      z = points[a + 2]!,
+      zb = points[b + 2]! - z,
+      zc = points[c + 2]! - z
+    const dx = start * unit - x,
+      step = area < 0 && !flipY ? -1 : 1
+    for (let row = bottom; row <= top; row++) {
       const dy = row * unit - y
-      for (let column = start; column <= end; column++) {
-        const dx = column * unit - x
-        const u = dx * cy - dy * cx,
-          v = dy * bx - dx * by
-        if (u < 0 || v < 0 || u + v > area) continue
-        const depth = z + ((points[b + 2]! - z) * u + (points[c + 2]! - z) * v) / area
-        const pixel = row * frame.width + column
-        if (depth > depths[pixel]!) depths[pixel] = depth
+      // Fixed-point edge functions remain exact integers through a 4096-pixel picture.
+      let u = dx * cy - dy * cx,
+        v = dy * bx - dx * by
+      const base = (area < 0 && flipY ? height - 1 - row : row) * width
+      let pixel = base + (step < 0 ? width - 1 - start : start)
+      for (let column = start; column <= end; column++, pixel += step, u += unit * cy, v -= unit * by) {
+        if (u * sign < 0 || v * sign < 0 || (u + v - area) * sign > 0) continue
+        const depth = sign * (z + (zb * u + zc * v) / area)
+        target[pixel] = Math.max(depth, target[pixel]!)
       }
     }
   }

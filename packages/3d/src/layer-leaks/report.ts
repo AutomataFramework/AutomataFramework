@@ -1,6 +1,7 @@
 import type { Vector3D } from '@automataframework/core'
-import { drawTriangles, type Surface, type View } from './raster.ts'
-import { drawSplats, type Cloud } from './cover.ts'
+import type { Surface, View } from '../check-poses/views.ts'
+import { drawTriangles } from './raster.ts'
+import { drawSplats, ink, type Cloud } from './cover.ts'
 
 /** Identifies where an inner layer shows through an outer layer in a test pose. */
 export type LayerLeak = {
@@ -18,71 +19,75 @@ const tolerance = 0.04
 
 // A cut-out has no depth of its own. Only bridge a fully enclosed gap,
 // never a neckline or a hem open to the outside of the garment.
-function holes(depth: Float64Array, width: number, inner: Float64Array, expected: Uint16Array, layer: number) {
-  const seen = new Uint8Array(depth.length)
-  const queue = new Uint32Array(depth.length)
-  const steps = [1, -1, width, -width]
+function holes(depth: Float64Array, width: number, scratch: Scratch, layer: number, start: number, end: number) {
+  const { seen, queue, nearest, expected } = scratch
+  seen.fill(0, start, end)
+  seen.fill(1, start - width, start)
+  seen.fill(1, end, end + width)
   // Discard the exterior spans on each row before searching the few gaps between them.
-  for (let row = 0; row < depth.length; row += width) {
+  for (let row = start; row < end; row += width) {
     let left = row,
       right = row + width - 1
     while (left <= right && depth[left] === -Infinity) seen[left++] = 1
     while (right >= left && depth[right] === -Infinity) seen[right--] = 1
   }
-  function fillGap(start: number) {
+  function fillGap(seed: number) {
     let closed = true,
       head = 0,
       tail = 1
     let near = -Infinity,
       far = Infinity
-    queue[0] = start
-    seen[start] = 2
+    queue[0] = seed
+    seen[seed] = 2
+    function visit(next: number) {
+      if (seen[next] === 1) closed = false
+      if (seen[next]) return
+      const value = depth[next]!
+      if (value === -Infinity) {
+        seen[next] = 2
+        queue[tail++] = next
+      } else if (closed) {
+        near = Math.max(near, value)
+        far = Math.min(far, value)
+      }
+    }
     while (head < tail) {
       const pixel = queue[head++]!
-      if (pixel < width || pixel >= depth.length - width || pixel % width === 0 || pixel % width === width - 1)
-        closed = false
-      for (const step of steps) {
-        const next = pixel + step
-        if (next < 0 || next >= depth.length) continue
-        if (seen[next] === 1) closed = false
-        if (seen[next]) continue
-        const value = depth[next]!
-        if (value === -Infinity) {
-          seen[next] = 2
-          queue[tail++] = next
-        } else if (closed) {
-          near = Math.max(near, value)
-          far = Math.min(far, value)
-        }
-      }
+      visit(pixel + 1)
+      visit(pixel - 1)
+      visit(pixel + width)
+      visit(pixel - width)
     }
     if (!closed || near - far > 2 * tolerance) return
     for (let i = 0; i < tail; i++) {
       const pixel = queue[i]!
-      if (Math.abs(inner[pixel]! - (near + far) / 2) <= tolerance) expected[pixel] = layer
+      if (Math.abs(nearest[pixel]! - (near + far) / 2) <= tolerance) expected[pixel] = layer
     }
   }
-  for (let start = 0; start < depth.length; start++) if (!seen[start] && depth[start] === -Infinity) fillGap(start)
+  for (let i = start; i < end; i++) if (!seen[i] && depth[i] === -Infinity) fillGap(i)
 }
 
-function groups(frame: View, pixels: Uint32Array, nearest: Float64Array) {
+function groups(frame: View, pixels: Uint32Array, { nearest, queue, candidates }: Scratch, countPixels: number) {
   const { width } = frame
-  const queue = new Uint32Array(pixels.length)
-  const steps = [1, -1, width, -width]
   const results = []
-  for (let start = 0; start < pixels.length; start++) {
+  for (let index = 0; index < countPixels; index++) {
+    const start = candidates[index]!
     const pair = pixels[start]!
     if (!pair) continue
     queue[0] = start
     pixels[start] = 0
     let count = 1
+    function visit(next: number) {
+      if (pixels[next] !== pair) return
+      pixels[next] = 0
+      queue[count++] = next
+    }
     for (let i = 0; i < count; i++) {
-      for (const step of steps) {
-        const next = queue[i]! + step
-        if (pixels[next] !== pair) continue
-        pixels[next] = 0
-        queue[count++] = next
-      }
+      const pixel = queue[i]!
+      visit(pixel + 1)
+      visit(pixel - 1)
+      visit(pixel + width)
+      visit(pixel - width)
     }
     if (count < 4) continue
     const middle = queue[Math.floor(count / 2)]!
@@ -91,27 +96,77 @@ function groups(frame: View, pixels: Uint32Array, nearest: Float64Array) {
   return results
 }
 
-function meshPictures(frame: View, surfaces: Surface[], layers: Layer[]) {
-  const size = frame.width * frame.height
-  const depths = layers.map(() => new Float64Array(size).fill(-Infinity))
-  for (const surface of surfaces) drawTriangles(surface, frame, depths[surface.layer]!)
-  const nearest = new Float64Array(size).fill(-Infinity)
-  const visible = new Uint16Array(size)
+type Scratch = ReturnType<typeof workspace>
+export function workspace(size: number, layers: Layer[], surfaces: Surface[]) {
+  const depths = () => layers.map(() => new Float64Array(size))
+  return {
+    front: depths(),
+    back: depths(),
+    points: new Float64Array(surfaces.reduce((length, surface) => Math.max(length, surface.positions.length), 0)),
+    nearest: new Float64Array(size),
+    visible: new Uint16Array(size),
+    expected: new Uint16Array(size),
+    queue: new Uint32Array(size),
+    candidates: new Uint32Array(size),
+    seen: new Uint8Array(size),
+    mesh: new Uint32Array(size),
+    splats: new Uint32Array(size),
+    cache: new Map<string, { frame: View; front: Float64Array; back: Float64Array }>(),
+  }
+}
+
+export function rasterPair(frame: View, surfaces: Surface[], scratch: Scratch) {
+  const { front, back, cache, points } = scratch
+  for (let layer = 0; layer < front.length; layer++) {
+    const first = front[layer]!,
+      second = back[layer]!
+    // Limit the extra depth copies to the two smaller report sizes.
+    const rest = first.length <= 128 * 256 && !surfaces.some((s) => s.layer === layer && s.moved)
+    const key = frame.name + layer
+    const cached = rest && cache.get(key)
+    if (
+      cached &&
+      cached.frame.scale === frame.scale &&
+      cached.frame.offsetX === frame.offsetX &&
+      cached.frame.offsetY === frame.offsetY &&
+      cached.frame.reverseX === frame.reverseX &&
+      cached.frame.reverseY === frame.reverseY
+    ) {
+      first.set(cached.front)
+      second.set(cached.back)
+      continue
+    }
+    first.fill(-Infinity)
+    second.fill(-Infinity)
+    for (const surface of surfaces) if (layer === surface.layer) drawTriangles(surface, frame, first, second, points)
+    if (rest && !cached) cache.set(key, { frame, front: first.slice(), back: second.slice() })
+  }
+}
+
+function meshPictures(width: number, layers: Layer[], scratch: Scratch, depths: Float64Array[]) {
+  const { nearest, visible, expected } = scratch
+  nearest.fill(-Infinity)
+  expected.fill(0)
   for (const [layer, depth] of depths.entries()) {
-    for (let i = 0; i < size; i++)
+    for (let i = 0; i < depth.length; i++)
       if (depth[i] !== -Infinity && depth[i]! >= nearest[i]!) {
         nearest[i] = depth[i]!
         visible[i] = layer
       }
   }
-  const expected = new Uint16Array(size)
   for (let layer = 1; layer < layers.length; layer++) {
     if (layers[layer]!.order === Infinity) continue
     const depth = depths[layer]!
-    holes(depth, frame.width, nearest, expected, layer)
-    for (let i = 0; i < size; i++) if (nearest[i]! - depth[i]! <= tolerance) expected[i] = layer
+    let first = 0,
+      last = depth.length - 1
+    while (first <= last && depth[first] === -Infinity) first++
+    if (first > last) continue
+    while (depth[last] === -Infinity) last--
+    const start = Math.floor(first / width) * width,
+      end = (Math.floor(last / width) + 1) * width
+    holes(depth, width, scratch, layer, start, end)
+    for (let i = start; i < end; i++) if (nearest[i]! - depth[i]! <= tolerance) expected[i] = layer
   }
-  return { nearest, visible, expected }
 }
 
 function insideSilhouette(nearest: Float64Array, pixel: number, width: number) {
@@ -124,25 +179,46 @@ function insideSilhouette(nearest: Float64Array, pixel: number, width: number) {
   )
 }
 
-export function compareLayers(frame: View, surfaces: Surface[], layers: Layer[], cloud?: Cloud) {
-  const { nearest, visible, expected } = meshPictures(frame, surfaces, layers)
-  const size = nearest.length
-  const cover = cloud && drawSplats(cloud, frame, layers.length, expected)
-  const mesh = new Uint32Array(size),
-    splats = new Uint32Array(size)
+export function compareLayers(
+  frame: View,
+  layers: Layer[],
+  scratch: Scratch,
+  reverse: boolean,
+  cloud?: Cloud,
+  paint?: ReturnType<typeof ink>,
+) {
+  const { nearest, visible, expected, mesh, splats } = scratch
   const { width } = frame
+  const size = nearest.length
+  meshPictures(width, layers, scratch, reverse ? scratch.back : scratch.front)
+  let meshCount = 0,
+    splatCount = 0
   for (let i = width; i < size - width; i++) {
     const outer = expected[i]!
-    if (!outer || !insideSilhouette(nearest, i, width)) continue
-    const rank = layers[outer]!.order
-    if (layers[visible[i]!]!.order < rank) mesh[i] = outer * layers.length + visible[i]!
-    if (!cover || mesh[i]) continue
-    let dominant = 0
-    for (let j = 1; j < cover.length; j++) if (cover[j]![i]! > cover[dominant]![i]!) dominant = j
-    if (cover[dominant]![i]! > 0 && layers[dominant]!.order < rank) splats[i] = outer * layers.length + dominant
+    if (!outer) continue
+    if (!insideSilhouette(nearest, i, width)) expected[i] = 0
+    else if (layers[visible[i]!]!.order < layers[outer]!.order) {
+      mesh[i] = outer * layers.length + visible[i]!
+      expected[i] = 0
+      scratch.candidates[meshCount++] = i
+    }
   }
-  function collect(picture: Uint32Array, source: LayerLeak['source']) {
-    return groups(frame, picture, nearest).map(({ pair, pixels, position3D }) => ({
+  const results = meshCount ? collect(mesh, 'mesh', meshCount) : []
+  if (cloud) {
+    const cover = drawSplats(cloud, frame, layers.length, expected, paint, reverse)
+    for (let i = width; i < size - width; i++) {
+      const outer = expected[i]!
+      if (!outer) continue
+      let dominant = 0
+      for (let j = 1; j < cover.length; j++) if (cover[j]![i]! > cover[dominant]![i]!) dominant = j
+      if (cover[dominant]![i]! > 0 && layers[dominant]!.order < layers[outer]!.order) {
+        splats[i] = outer * layers.length + dominant
+        scratch.candidates[splatCount++] = i
+      }
+    }
+  }
+  function collect(picture: Uint32Array, source: LayerLeak['source'], count: number) {
+    return groups(frame, picture, scratch, count).map(({ pair, pixels, position3D }) => ({
       pixels,
       position3D,
       source,
@@ -150,5 +226,5 @@ export function compareLayers(frame: View, surfaces: Surface[], layers: Layer[],
       outer: layers[Math.floor(pair / layers.length)]!.name,
     }))
   }
-  return [...collect(mesh, 'mesh'), ...(cover ? collect(splats, 'splats') : [])]
+  return splatCount ? results.concat(collect(splats, 'splats', splatCount)) : results
 }

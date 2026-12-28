@@ -143,7 +143,7 @@ export async function openSurface3D(
         if (!state) return
         states.set(look, state)
         if (light) await state.environment?.(light)
-        await state.prepare?.(scene)
+        await state.prepare?.(scene, options.read)
       }),
     )
     const definitions = await loadMaterials(
@@ -239,7 +239,8 @@ export async function openSurface3D(
   let released = false
   const cards = stageView(renderer, pipelines)
   const lowered = () => [
-    ...pipelines.lowered(),
+    ...pipelines.lowered().filter(({ pass }) => !graph.lowered().some((entry) => entry.pass === pass)),
+    ...graph.lowered(),
     ...(pipelines.state()?.lampFrame?.lowered ?? []),
     ...graph.trace().flatMap(({ node, reason }) => (reason ? [{ pass: node, from: true, to: false, reason }] : [])),
   ]

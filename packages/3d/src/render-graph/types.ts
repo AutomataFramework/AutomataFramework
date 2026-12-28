@@ -10,6 +10,8 @@ import type { CameraView } from '../figure-draw/frame.ts'
 
 /** Supplies the camera, draw list and quality settings for a 3D frame. */
 export type FrameView3D = FrameView & {
+  /** Current render lines, or zero when the look has no grid. */
+  readonly lines: number
   readonly camera: CameraView
   readonly draws: DrawList
   readonly quality: QualityLevel
@@ -74,6 +76,9 @@ export type RenderGraph = {
 }
 /** Reports work performed or skipped by a render node. */
 export type NodeTrace = {
+  /** Rest-space splat sorts and index bytes submitted during this frame. */
+  splatSorts?: number
+  splatOrderBytes?: number
   reason?: string
   unread?: readonly string[]
   node: string

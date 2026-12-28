@@ -7,7 +7,7 @@ import { panelOffset } from '../../shared/cloth.ts'
 import { Discard, Fn, attribute, dot, mat3, mix, screenCoordinate, varying, vec3, vec4 } from 'three/tsl'
 import type { TextureNode, UniformArrayNode } from 'three/webgpu'
 import type { ShaderContext, ShaderInput, ShaderSource } from '@automataframework/core/render'
-import { bayerThreshold } from '../../shared/bayer.ts'
+import { bayerThreshold } from '@automataframework/core/render'
 import { boneRows, skinMatrix } from '../../shared/skin.ts'
 import { illuminate, unitDirection, vintageGrade } from '../light/light.ts'
 import { lightingInputs, litInputs, type Lighting, type Rows, type Scalar, type Triple } from '../light/inputs.ts'
@@ -19,19 +19,23 @@ export const figureInputs: readonly ShaderInput[] = [
   { name: 'offsets', type: 'texture' },
 ] as const
 
-export function figureVertex({ input, choice }: ShaderContext, splat: boolean) {
+export function figureVertex(
+  { input, choice }: ShaderContext,
+  splat: boolean,
+  point?: ReturnType<typeof import('../../shared/splat-rows.ts').indexedSplat>,
+) {
   const data = lightingInputs(input),
     { draw } = data
   const skin = skinMatrix(
     input('boneRows') as unknown as UniformArrayNode<'vec4'>,
-    attribute<'uvec4'>('joints', 'uvec4'),
-    attribute<'vec4'>('weights', 'vec4'),
+    point?.joints ?? attribute<'uvec4'>('joints', 'uvec4'),
+    point?.weights ?? attribute<'vec4'>('weights', 'vec4'),
   )
-  const delta = panelOffset(input, splat)
+  const delta = panelOffset(input, splat, point?.order)
   const box = instance(choice)
   const model = box ? box.model : figureModel(draw),
     transform = clipTransform(draw)
-  const place = attribute<'vec3'>(splat ? 'centre' : 'position', 'vec3')
+  const place = point?.centre ?? attribute<'vec3'>(splat ? 'centre' : 'position', 'vec3')
   const world = box ? model.mul(vec4(place, 1)) : model.mul(skin.mul(vec4(place, 1)).add(vec4(delta, 0)))
   const normals = box ? box.normals : figureNormals(draw).mul(mat3(skin))
   return {

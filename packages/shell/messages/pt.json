@@ -384,6 +384,7 @@
   "roomOpen": "Livre",
   "deaths": "Mortes: {count}",
   "resumeIn": "Retomando em {count}",
+  "creditsAttributions": "Atribuições",
   "creditsFaster": "Segure para acelerar",
   "sign": "Placa",
   "checkpointReached": "Ponto de controle alcançado",

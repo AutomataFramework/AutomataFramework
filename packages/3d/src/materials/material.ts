@@ -1,5 +1,4 @@
 import { stencilTest, type StencilTest, envelope, field, kind, type Json } from '@automataframework/core'
-import { surfaceMaterials } from './stock.ts'
 import { z } from 'zod'
 import { channels, checkSwatch, colourFields, hex, id, linear, type LinearColour } from './colour.ts'
 
@@ -8,12 +7,6 @@ const amount = z.number().nonnegative()
 const roughness = { label: 'Roughness', unit: 'share' } as const
 const normal = { label: 'Normal strength', unitless: 'Normal map scale' }
 const emission = { label: 'Emission', unitless: 'Glow multiplier' }
-const retroSchema = z.strictObject({
-  texture: field(z.enum(Object.keys(surfaceMaterials)), { label: 'Texture' }),
-  shine: field(amount, { label: 'Shine', unitless: 'Specular scale' }),
-  tint: field(hex, { label: 'Tint', control: 'colour' }),
-  linearTint: field(linear.optional(), { label: 'Exact tint', unitless: 'Linear RGB', control: 'vector3D' }),
-})
 const physicalSchema = z.strictObject({
   directOnly: field(z.boolean(), { label: 'Direct light only' }),
   calibration: field(z.boolean(), { label: 'Calibration' }),
@@ -71,14 +64,9 @@ const schema = z.strictObject({
   }),
   shader: field(id.optional(), { label: 'Shader', reference: 'shader' }),
   params: z.record(z.string(), field(z.json(), { label: 'Parameter', unitless: 'Defined by the shader' })).optional(),
-  retro: retroSchema.partial().optional(),
   physical: physicalSchema.partial().optional(),
 })
 
-/** Controls the surface response under retro lighting. */
-export type RetroMaterial = Omit<z.infer<typeof retroSchema>, 'linearTint'> & {
-  linearTint?: LinearColour | undefined
-}
 /** Describes a surface for physically based shading. */
 export type PhysicalMaterial = Omit<z.infer<typeof physicalSchema>, 'albedo'> & {
   albedo?: LinearColour | undefined
@@ -87,14 +75,12 @@ type Overrides<Value> = { [Key in keyof Value]?: Value[Key] | undefined }
 /** Specifies how a surface is shaded. */
 export type Material = Omit<
   z.infer<typeof schema>,
-  'format' | 'kind' | 'uid' | 'id' | 'repeat' | 'linearColour' | 'params' | 'retro' | 'physical'
+  'format' | 'kind' | 'uid' | 'id' | 'repeat' | 'linearColour' | 'params' | 'physical'
 > & {
   readonly id: string
   linearColour?: LinearColour | undefined
   repeat: readonly [number, number]
   params?: Readonly<Record<string, Json>> | undefined
-  /** @deprecated Preserves approved Vintage pictures until M4A.0. */
-  retro?: Overrides<RetroMaterial> | undefined
   /** @deprecated Preserves approved Modern pictures until M4A.0. */
   physical?: Overrides<PhysicalMaterial> | undefined
 }
@@ -107,19 +93,13 @@ export const material = kind({
   schema,
   check(value, project) {
     const file = project.find('material3D', value.id) ?? 'content/' + value.id + '.json'
-    return [
-      ...checkSwatch(file, ['colour'], value.colour, value.linearColour),
-      ...checkSwatch(file, ['retro', 'tint'], value.retro?.tint, value.retro?.linearTint),
-    ]
+    return checkSwatch(file, ['colour'], value.colour, value.linearColour)
   },
 })
 
 export function baseColour(surface: Material, look: 'vintage' | 'modern') {
-  const { retro, physical, colour, linearColour } = surface
-  const common = linearColour ?? channels(colour)
-  if (surface.maps.colour || surface.maps.normal || surface.maps.roughness) return common
-  if (look === 'modern') return physical?.albedo ?? common
-  return retro?.linearTint ?? (retro?.tint ? channels(retro.tint) : common)
+  const common = surface.linearColour ?? channels(surface.colour)
+  return look === 'modern' ? (surface.physical?.albedo ?? common) : common
 }
 
 export function glow(surface: Material) {

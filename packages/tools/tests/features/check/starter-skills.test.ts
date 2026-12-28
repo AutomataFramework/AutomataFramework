@@ -14,6 +14,7 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import * as drawing from '../../../../2d/src/index.ts'
+import { commands as builder } from '../../../../world-builder/src/index.ts'
 import * as core from '@automataframework/core'
 import { install3D } from '../../lib/install-3d.ts'
 import { create } from '../../../../create-automata/src/index.ts'
@@ -49,6 +50,7 @@ const skills = [
   'direct-a-performance',
   'dress-with-anatomy',
   'find-an-example',
+  'import-a-clip',
   'inspect-before-showing',
   'make-pixel-art',
   'prepare-a-prop',
@@ -240,6 +242,7 @@ const packTools = [
   'asset_place',
   'asset_list',
   'asset_budget',
+  'clip_import',
   'splats_scatter',
   'inspect_frames',
   'inspect_compare',
@@ -313,6 +316,8 @@ test('everything a skill or the guide names is really there', () => {
         expect(
           commands.some(({ tool }) => tool === span) ||
             (file === skillPath('use-the-tools') && [...packTools, 'validate_template'].includes(span)) ||
+            (file === skillPath('import-a-clip') &&
+              builder.some(({ name, tool }) => name === 'clip import' && tool === span)) ||
             (file === skillPath('make-pixel-art') && span === 'asset_prepare'),
           span,
         ).toBe(true)

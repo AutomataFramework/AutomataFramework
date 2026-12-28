@@ -120,7 +120,7 @@ for (const backend of ['webgl2', 'webgpu']) {
         timeout: 30000,
       })
     }
-    async function check() {
+    async function check(look: 'vintage' | 'modern') {
       const day = await sample()
       expect(day.mood).toBe('day')
       let rainLight = 0
@@ -138,8 +138,9 @@ for (const backend of ['webgl2', 'webgpu']) {
         expect(Math.sign(frame.light - day.light), mood).toBe(value)
         expect(Math.sign(frame.warmth - day.warmth), mood).toBe(hue)
         if (mood === 'rain') {
-          // Overcast fill brightens the shaded paving while cooling the courtyard.
-          expect(frame.floor).toBeGreaterThan(day.floor)
+          // Overcast fill cools both courtyards. Wet Vintage paving absorbs more of that light.
+          if (look === 'vintage') expect(frame.floor).toBeLessThan(day.floor)
+          else expect(frame.floor).toBeGreaterThan(day.floor)
           expect(frame.warmth).toBeLessThan(day.warmth - 20)
           rainLight = frame.light
         }
@@ -152,10 +153,10 @@ for (const backend of ['webgl2', 'webgpu']) {
       await button('Textures').tap()
       await expect(page.getByRole('group', { name: 'Art: Source' })).toBeVisible({ timeout: 30000 })
     }
-    await check()
+    await check('vintage')
     await button('Style').tap()
     await expect(page.getByRole('group', { name: 'Style: Modern' })).toBeVisible({ timeout: 30000 })
-    await check()
+    await check('modern')
     const runs = await page.evaluate(() => {
       const { stage, newState, hostOf, step, hash } = (globalThis as Host)['__automata3D']
       return new Promise<string[][]>((resolve, reject) => {

@@ -1,12 +1,12 @@
 import { type Manifest, type Problem, type Result } from '@automataframework/core'
 import { projectFigure3D, verified, TemplateFileError } from '../base-figure/load.ts'
-import { publicFolder } from '../recipe/files.ts'
+import type { FigureFiles } from '../recipe-files/files.ts'
 import { validateTemplate } from './validate.ts'
 
-export async function checkTemplate(cwd: string, id: string, file = 'automata.json'): Promise<Result<string>> {
+export async function checkTemplate(files: FigureFiles, id: string, file = 'automata.json'): Promise<Result<string>> {
   try {
-    const source = projectFigure3D(publicFolder(cwd), id)
-    const { template, bytes } = typeof source === 'string' ? verified(source) : source
+    const source = await projectFigure3D(files.project, id)
+    const { template, bytes } = typeof source === 'string' ? await verified(files.supplied, source) : source
     const report = await validateTemplate(template, bytes)
     if (report.ok) return { ok: true, value: JSON.stringify(report, null, 2) }
     return {
@@ -41,15 +41,15 @@ export async function checkTemplate(cwd: string, id: string, file = 'automata.js
 
 /**
  * Checks project templates against their source models.
- * @param cwd - Game project directory.
+ * @param files - Project and supplied figure files.
  * @param content - Content definitions to inspect.
  */
-export async function checkTemplates(cwd: string, content: Manifest['content']): Promise<Problem[]> {
+export async function checkTemplates(files: FigureFiles, content: Manifest['content']): Promise<Problem[]> {
   const problems: Problem[] = []
   for (const entry of content) {
     if (entry?.kind !== 'baseFigureTemplate3D') continue
     // oxlint-disable-next-line no-await-in-loop -- keep one model and its fitted meshes in memory at a time.
-    const result = await checkTemplate(cwd, entry.id, entry.path)
+    const result = await checkTemplate(files, entry.id, entry.path)
     if (!result.ok) problems.push(...result.problems)
   }
   return problems

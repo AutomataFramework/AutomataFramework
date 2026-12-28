@@ -1,14 +1,6 @@
+import { bindRegions } from '../regions.ts'
 import { figureOffset } from '../../shaders/shared/layout.ts'
-import {
-  BufferAttribute,
-  InstancedInterleavedBuffer,
-  InterleavedBufferAttribute,
-  WebGLCoordinateSystem,
-  Mesh,
-  type Scene,
-  type Material,
-  type BufferGeometry,
-} from 'three/webgpu'
+import { WebGLCoordinateSystem, Mesh, type Scene, type Material, type BufferGeometry } from 'three/webgpu'
 import { attachment } from '../../geometry/attachment.ts'
 
 import type { StencilState } from '../../materials/material.ts'
@@ -21,25 +13,6 @@ function columns(data: Float32Array | Uint32Array, stride: number) {
       { length: (data.length / stride) * size },
       (_, index) => data[Math.floor(index / size) * stride + offset + (index % size)]!,
     )
-}
-
-function bindRegions(geometry: BufferGeometry, source: Batch['geometry'], splat: boolean) {
-  const { regions, bodyRegions } = source
-  if (!regions) return
-  // The character atlas reserves 0-15 for anatomy and hair. Ink clothing boundaries, not facial features.
-  const value = (byte: number) => (bodyRegions && byte < 16 ? 1 : byte) / 255
-  if (!splat) {
-    geometry.setAttribute('ownerRegion', new BufferAttribute(Float32Array.from(regions, value), 1))
-    return
-  }
-  // A skinned splat already uses all eight WebGPU vertex buffers. Share the centre buffer.
-  const centres = geometry.getAttribute('centre')
-  const data = new InstancedInterleavedBuffer(new Float32Array(centres.count * 4), 4)
-  const packed = new InterleavedBufferAttribute(data, 4, 0)
-  for (let i = 0; i < centres.count; i++)
-    packed.setXYZW(i, centres.getX(i), centres.getY(i), centres.getZ(i), value(regions[i]!))
-  geometry.setAttribute('centre', new InterleavedBufferAttribute(data, 3, 0))
-  geometry.setAttribute('ownerRegion', new InterleavedBufferAttribute(data, 1, 3))
 }
 
 export const heldGeometry = attachment<Float32Array, BufferGeometry>()

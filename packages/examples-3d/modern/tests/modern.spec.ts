@@ -92,7 +92,7 @@ async function bayColours(page: Page) {
     await new Promise(requestAnimationFrame)
     await new Promise(requestAnimationFrame)
     const { owner, colour } = await (globalThis as Browser)['__automata3D'].read()
-    // Terrace back wall and the skinned figure, excluding foreground samples.
+    // Terrace back wall and the skinned figure, across graphics tiers.
     return [8, 60001].map((id) => {
       const sums = [0, 0, 0]
       let count = 0
@@ -204,7 +204,7 @@ for (const backend of ['webgl2', 'webgpu'])
           count,
           mean: sum / count,
           wall: owner.filter((id) => id > 0 && id < 1000).length,
-          reference: owner.filter((id) => id === 1004).length,
+          samples: owner.some((id) => id >= 1000 && id < 1020),
           width,
           height,
           format: look.targets().colour,
@@ -240,15 +240,7 @@ for (const backend of ['webgl2', 'webgpu'])
       initialTime,
     )
     const first = await sample()
-    const highlights = await page.evaluate(async () => {
-      await new Promise(requestAnimationFrame)
-      const { owner, colour } = await (globalThis as Browser)['__automata3D'].read()
-      const green = []
-      for (const [i, id] of owner.entries()) if (id === 1010) green.push(colour[4 * i + 1]!)
-      if (!green.length) throw Error('Missing metallic sphere in the rendered Bay')
-      return green.toSorted((a, b) => a - b)[Math.floor(green.length * 0.85)]!
-    })
-    expect(highlights).toBeGreaterThan(135)
+    expect(first.samples).toBe(false)
     const medium = backend === 'webgpu' && info.project.name === 'computer' ? await bayColours(page) : undefined
     async function passes(tier: ModernTier) {
       const attachments = await page.evaluate(async () => {
@@ -284,44 +276,8 @@ for (const backend of ['webgl2', 'webgpu'])
     }
     if (backend === 'webgpu') await passes('medium')
 
-    if (info.project.name === 'computer') {
-      const samples = await page.evaluate(async () => {
-        const { colour, owner, width, height } = await (globalThis as Browser)['__automata3D'].read()
-        const canvas = document.querySelector('canvas')!.getBoundingClientRect()
-        const buttons = Array.from(document.querySelectorAll('button'), (element) => element.getBoundingClientRect())
-        const visible = new Set<number>()
-        for (const [i, id] of owner.entries()) {
-          if (id < 1000 || id >= 1020) continue
-          visible.add(id)
-          const x = canvas.left + (((i % width) + 0.5) * canvas.width) / width
-          const y = canvas.top + ((Math.floor(i / width) + 0.5) * canvas.height) / height
-          if (buttons.some((rect) => x > rect.left && x < rect.right && y > rect.top && y < rect.bottom))
-            throw Error('Touch control covers sample ' + id)
-        }
-        if (visible.size !== 20) throw Error('Missing calibration samples')
-        let left = width,
-          right = 0,
-          top = height,
-          bottom = 0
-        for (const [i, id] of owner.entries())
-          if (id === 1004) {
-            left = Math.min(left, i % width)
-            right = Math.max(right, i % width)
-            top = Math.min(top, Math.floor(i / width))
-            bottom = Math.max(bottom, Math.floor(i / width))
-          }
-        return [0.2, 0.35, 0.5, 0.65, 0.8].map((t) => {
-          const pixel = Math.round((top + bottom) / 2) * width + Math.round(left + (right - left) * t)
-          if (owner[pixel] !== 1004) throw Error('Reference sphere hidden')
-          return Array.from(colour.subarray(4 * pixel, 4 * pixel + 3))
-        })
-      })
-      // Centreline through the 18% grey reference sphere, including its studio highlight.
-      for (const [i, expected] of [145, 151, 122, 97, 69].entries())
-        for (const value of samples[i]!) expect(Math.abs(value - expected)).toBeLessThanOrEqual(2)
-    }
     expect(first.format).toBe(backend === 'webgpu' ? 'rgba16float' : 'rgba8unorm')
-    expect(Math.min(first.count, first.wall, first.reference)).toBeGreaterThan(20)
+    expect(Math.min(first.count, first.wall)).toBeGreaterThan(20)
     await button('Walk').tap()
     await page.waitForFunction(() => (globalThis as Browser)['__automata'].state().game.progress === 1)
     const dark = await sample()
@@ -535,7 +491,7 @@ for (const backend of ['webgl2', 'webgpu'])
       try {
         await routeGallery(low, folder, 'webgl2')
         await low.goto('http://localhost/modern/')
-        await low.waitForFunction(() => !!(globalThis as Browser)['__automata3D'])
+        await low.waitForFunction(() => !!(globalThis as Browser)['__automata3D'], undefined, { timeout: 60000 })
         await low.getByRole('button', { name: /^(Tap|Click) to try$/ }).tap()
         await low.getByRole('button', { name: 'Start', exact: true }).tap()
         await low.waitForFunction(() => (globalThis as Browser)['__automata3D'].tier() === 'low')

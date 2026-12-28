@@ -10,10 +10,12 @@
   "emissive": "#000000",
   "normalStrength": 0.29,
   "opacity": 1,
-  "repeat": [1, 1],
-  "maps": {},
-  "retro": {
-    "texture": "fabric"
+  "repeat": [1.7904931097838226, 1.7904931097838226],
+  "tintMask": true,
+  "maps": {
+    "colour": "fabric-colour",
+    "normal": "fabric-normal",
+    "roughness": "fabric-roughness"
   },
   "physical": {
     "albedo": [0.43, 0.42, 0.38],

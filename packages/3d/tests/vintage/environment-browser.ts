@@ -1,4 +1,4 @@
-import { lantern } from '../../src/vintage.ts'
+import { lantern } from '../../src/light/lamps.ts'
 import { atmospherePresets as air } from '../../src/scene.ts'
 import { openFixture, fixtureLook } from './fixture.ts'
 import { type PointLight } from '../../src/vintage.ts'

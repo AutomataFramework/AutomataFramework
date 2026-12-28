@@ -6,15 +6,12 @@ import {
   Fn,
   If,
   attribute,
-  dFdx,
-  dFdy,
   dot,
-  fwidth,
   int,
-  length,
   mix,
   normalize,
   screenCoordinate,
+  smoothstep,
   varying,
   vec2,
   vec3,
@@ -23,13 +20,13 @@ import {
 } from 'three/tsl'
 import type { TextureNode } from 'three/webgpu'
 import type { ShaderContext, ShaderSource } from '@automataframework/core/render'
-import { bayerThreshold } from '../../shared/bayer.ts'
+import { bayerThreshold } from '@automataframework/core/render'
 import { parallelEye } from '../../shared/view-position.ts'
-import { illuminate, vintageGrade } from '../light/light.ts'
+import { illuminate, peak, vintageGrade } from '../light/light.ts'
 import { lightingInputs, litInputs, recordAt, type Triple } from '../light/inputs.ts'
-import { finishSurface, perturbNormalTan } from './finish.ts'
-import { mappedSurface } from '../../surface/tint.ts'
-import { surface } from './material.ts'
+import { finishSurface } from './finish.ts'
+import { mappedSurface, wornColour } from '../../surface/tint.ts'
+import { footprintOf } from '../../surface/band-limit.ts'
 
 export const skyLight = Fn(([sky, tint]: [Triple, Triple]) => {
   const z = sky.y.abs().oneMinus().sub(sky.z.abs())
@@ -76,27 +73,42 @@ function sceneProgram({ input, choice }: ShaderContext, decal: boolean) {
     position,
     colour: Fn(() => {
       const maps = mappedSurface(input, draw, uv, axis, tangent)
-      const base = mix(sceneDraw.colour, picture.sample(uv).rgb, sceneDraw.hasPicture).toVar()
+      const metal = sceneDraw.metallic
+      const ambient = data.lights.sunTintAmbient.w
+      // Strong ambient gain already lifts shadows. Reserve the full tint lift for daylight.
+      const lift = smoothstep(0.75, 1, ambient)
+      const exposure = lift.mul(smoothstep(2.4, 3.7, ambient).mul(0.22).oneMinus())
+      const albedo = mix(sceneDraw.colour, sceneDraw.colour.sqrt(), exposure.mul(metal.oneMinus())).toVar()
+      const base = mix(albedo, picture.sample(uv).rgb, sceneDraw.hasPicture).toVar()
       const normal = axis.toVar()
-      const footprint = length(fwidth(uv)).toVar()
+      const footprint = footprintOf(uv).toVar()
+      const properties = sceneDraw.finish
+      const sheen = metal.mul(lift.oneMinus()).mul(0.08).add(0.16)
       If(maps.enabled, () => {
         normal.assign(maps.normal())
-        const sheen = maps.rough.oneMinus().mul(0.16)
-        base.assign(maps.colour(sceneDraw.colour).add(sheen))
-      }).Else(() => {
-        normal.assign(perturbNormalTan(axis, tangent, uv, footprint, sceneDraw.finish))
+        base.assign(maps.colour(albedo).add(maps.rough.oneMinus().mul(sheen)))
+      }).ElseIf(sceneDraw.hasPicture.equal(0), () => {
+        const wear = info.y
+        const roughness = properties.x.add(wear.equal(2).select(0.2, wear.mul(0.09))).min(1)
+        base.assign(wornColour(base, uv, footprint, wear).add(roughness.oneMinus().mul(sheen)))
       })
-      const lit = surface(
-        uv,
-        base,
-        info,
-        sceneDraw.finish,
-        lighting(normal),
-        sceneDraw.glowRegion,
-        footprint,
-        dFdx(uv),
-        dFdy(uv),
-      ).toVar()
+      const irradiance = lighting(normal).toVar()
+      const daylight = smoothstep(0.5, 1, data.lights.sunDirectionStrength.w).mul(exposure)
+      const diffuse = irradiance.mul(daylight.mul(normal.y.max(0)).mul(0.24).add(1))
+      // Compress the reflected light before tinting it so a strong blue sky cannot bleach the metal.
+      const energy = dot(irradiance, vec3(0.2126, 0.7152, 0.0722)).toVar()
+      const sky = sceneDraw.skyTop.mul(0.08).add(air.fog.rgb.mul(daylight).mul(0.1))
+      // As the low sun brightens, dim reflections instead of adding warm diffuse light to metal.
+      const lowSun = air.lowSun.mul(smoothstep(0.15, 0.45, data.lights.sunDirectionStrength.w))
+      const gain = mix(0.72, lift.mul(0.5).add(0.22), lowSun)
+      const reflection = sky.add(energy.div(energy.add(0.3)).mul(gain))
+      const reflected = metal.mul(mix(lift.mul(0.85).add(0.15), 1, lowSun))
+      const lit = base.mul(mix(diffuse, reflection, reflected)).toVar()
+      If(properties.z.greaterThan(0), () => {
+        // Keep the hue of the light when its brightest channel exceeds the display range.
+        const emission = sceneDraw.colour.mul(properties.z).add(base.mul(irradiance).mul(properties.y)).toVar()
+        lit.assign(emission.div(peak(emission).max(1)))
+      })
       Discard(air.ditherFade.greaterThan(bayerThreshold(screenCoordinate.xy)).or(back.and(sceneDraw.opacity.equal(1))))
       const finish = finishSurface(data, lit, world, normal, uv, info.x, footprint, eye).toVar()
       return vec4(grade(finish.rgb), finish.a)

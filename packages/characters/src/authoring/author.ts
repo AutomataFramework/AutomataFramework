@@ -1,12 +1,13 @@
 import { bodyRegions3D } from '../texture-atlas/skin.ts'
 import { readBody3D } from '../base-figure/model.ts'
-import { projectFigure3D, verified, type PreparedFigure } from '../base-figure/load.ts'
+import { preparedFigure, projectFigure3D, verified, type PreparedFigure } from '../base-figure/load.ts'
 export type { PreparedFigure } from '../base-figure/load.ts'
 import type { Base } from '../recipe/controls.ts'
 import { validateRecipe } from '../recipe-files/validate.ts'
 import { madeFrom, type Appearance, type AppearanceFile } from '../recipe/schema.ts'
 import { sculptBody3D } from '../body/body.ts'
 
+import type { FigureFiles } from '../recipe-files/files.ts'
 import type { Result } from '@automataframework/core'
 import { bakeDigest, findLayerLeaks, type LayerLeak } from '@automataframework/3d/bake'
 import { figureFile } from '../figure-file/write.ts'
@@ -36,18 +37,17 @@ export type AuthoredFigure = {
   record: AuthorRecord
   readonly layerLeaks: readonly LayerLeak[]
 }
-function shapeBase3D(base: Base | PreparedFigure, body: Appearance['body']) {
-  const { template, bytes, baseSha256 } = verified(base)
+function shapeBase3D({ template, bytes, baseSha256 }: ReturnType<typeof preparedFigure>, body: Appearance['body']) {
   const shaped = sculptBody3D(template, body, readBody3D(template, bytes))
   return { template, shaped, baseSha256 }
 }
 /**
  * Shapes a base mesh and retains its source digest.
- * @param base - Base or prepared figure.
+ * @param base - Prepared model with its template.
  * @param body - Body proportions to apply.
  */
-export function shapeBody(base: Base | PreparedFigure, body: Appearance['body']) {
-  const { shaped, baseSha256 } = shapeBase3D(base, body)
+export function shapeBody(base: Required<PreparedFigure>, body: Appearance['body']) {
+  const { shaped, baseSha256 } = shapeBase3D(preparedFigure(base), body)
   return { ...shaped, baseSha256 }
 }
 /**
@@ -55,44 +55,51 @@ export function shapeBody(base: Base | PreparedFigure, body: Appearance['body'])
  * @param figure - Authored figure or its GLB bytes.
  */
 export function authorRecord(figure: AuthoredFigure | Uint8Array): AuthorRecord {
-  const data = Buffer.from(figure instanceof Uint8Array ? figure : figure.bytes)
-  if (data.toString('ascii', 0, 4) !== 'glTF' || data.readUInt32LE(4) !== 2 || data.readUInt32LE(8) !== data.length)
+  const bytes = figure instanceof Uint8Array ? figure : figure.bytes
+  const data = new DataView(bytes.buffer, bytes.byteOffset, bytes.length)
+  if (
+    bytes.length < 20 ||
+    data.getUint32(0, true) !== 0x46546c67 ||
+    data.getUint32(4, true) !== 2 ||
+    data.getUint32(8, true) !== bytes.length
+  )
     throw Error('Expected an authored figure.')
-  return mark.parse(JSON.parse(data.toString('utf8', 20, 20 + data.readUInt32LE(12))).asset.extras.automataAuthor)
+  const json = new TextDecoder().decode(bytes.subarray(20, 20 + data.getUint32(12, true)))
+  return mark.parse(JSON.parse(json).asset.extras.automataAuthor)
 }
 
 /**
  * Bakes an appearance recipe into a figure.
  * @param base - Base model or prepared figure.
  * @param appearance - Appearance file to apply.
- * @param directory - Directory for referenced resources.
+ * @param files - Project and supplied figure files.
  */
 export function authorFigure(
   base: Base | PreparedFigure,
   appearance: AppearanceFile,
-  directory?: string,
-): Result<AuthoredFigure> {
-  return bakeFigure3D(new Map(), base, appearance, directory)
+  files: FigureFiles,
+): Promise<Result<AuthoredFigure>> {
+  return bakeFigure3D(new Map(), base, appearance, files)
 }
 
-export function bakeFigure3D(
+export async function bakeFigure3D(
   fittings: Map<string, Fitting3D>,
   base: Base | PreparedFigure,
   appearance: AppearanceFile,
-  directory?: string,
-): Result<AuthoredFigure> {
+  files: FigureFiles,
+): Promise<Result<AuthoredFigure>> {
   try {
     let palette: readonly string[] | undefined
-    const kind = kindFor(directory, (value) => {
+    const kind = kindFor(files.project, (value) => {
       palette = value
     })
-    const checked = validateRecipe(kind, appearance, appearance.id + '.json', directory)
+    const checked = await validateRecipe(kind, appearance, appearance.id + '.json', files.project)
     if (!checked.ok) return checked
     const recipe = checked.value
     const id = typeof base === 'string' ? base : base.id
     if (recipe.base !== id) throw Error('The recipe and base do not match.')
-    const source = typeof base === 'string' && directory ? projectFigure3D(directory, base) : base
-    const { template, shaped, baseSha256 } = shapeBase3D(source, recipe.body)
+    const source = typeof base === 'string' ? await projectFigure3D(files.project, base) : base
+    const { template, shaped, baseSha256 } = shapeBase3D(await verified(files.supplied, source), recipe.body)
     const body = shapeFace(shaped, recipe.face)
     // Different sizes and joint maps on the same model need separate mannequins.
     const key = JSON.stringify([
@@ -127,7 +134,7 @@ export function bakeFigure3D(
     const output = figureFile(body, layers, { regions, png, record })
     return {
       ok: true,
-      value: { bytes: output, record, layerLeaks: findLayerLeaks(output, undefined, { width: 48, height: 96 }) },
+      value: { bytes: output, record, layerLeaks: findLayerLeaks(output, undefined, { width: 'auto' }) },
     }
   } catch (error) {
     return {

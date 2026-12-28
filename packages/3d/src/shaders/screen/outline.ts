@@ -1,20 +1,34 @@
-import { Fn, Loop, dot, float, ivec2, mix, screenCoordinate, screenUV, textureLoad, vec2, vec3, vec4 } from 'three/tsl'
-import type { ShaderSource } from '@automataframework/core/render'
+import {
+  Fn,
+  Loop,
+  dot,
+  float,
+  ivec2,
+  mix,
+  screenCoordinate,
+  screenUV,
+  textureLoad,
+  textureSize,
+  vec2,
+  vec3,
+  vec4,
+} from 'three/tsl'
+import type { ShaderSource, ShaderContext } from '@automataframework/core/render'
 import { unpackOwnerNode } from '@automataframework/core/render'
 import defaults from './defaults.json' with { type: 'json' }
 import { viewFilm, filmInput, imageAt, sizeOf } from '../shared/screen.ts'
 import { parallelBack, worldPosition } from '../shared/view-position.ts'
 import type { Pair, Triple } from '../shared/records.ts'
-import { depthNormal } from './occlusion.ts'
+import { depthNormal, activeGrid, gridInput } from './occlusion.ts'
 
 const { share, length, creaseDegrees, seamStrength, inkColour } = defaults.outline
 const channel = (start: number) => Number.parseInt(inkColour.slice(start, start + 2), 16) / 255
 
-export function outline(input: Parameters<typeof viewFilm>[0], colour: Triple, seams: boolean) {
+export function outline(input: Parameters<typeof viewFilm>[0], colour: Triple, seams: boolean, grid?: Pair) {
   const film = viewFilm(input)
   const owners = imageAt(input, 'owners'),
     depth = imageAt(input, 'depth')
-  const size = sizeOf(depth).toVar()
+  const size = grid ?? sizeOf(depth).toVar()
   const back = parallelBack(film.projection).toVar()
   function sample(pixel: Pair) {
     const centre = pixel.add(0.5).div(size)
@@ -24,7 +38,7 @@ export function outline(input: Parameters<typeof viewFilm>[0], colour: Triple, s
     const normal = seams ? depthNormal({ film, depth, size, centre, point }, true).toVar() : undefined
     return { id: unpackOwnerNode(label), region: label.b, distance, normal }
   }
-  const pixel = screenUV.mul(size).floor().toVar()
+  const pixel = (grid ? screenCoordinate.xy : screenUV.mul(size)).floor().toVar()
   const margin = (p: Pair) => {
     const room = p.min(size.sub(1).sub(p))
     return room.x.min(room.y)
@@ -75,20 +89,51 @@ export const screenFinish: ShaderSource = {
     { name: 'occlusion', type: 'texture', feature: 'OCCLUSION' },
     ...edgeInputs,
   ],
-  build: ({ input, choice: { features } }) => ({
+  build: (context) => finish(context, context.choice.features),
+}
+
+export function vintageFinish(features: string[]): ShaderSource {
+  return {
+    name: 'retro finish',
+    features: ['LINE_DISTANCE'],
+    parameters: [],
+    inputs: [
+      gridInput,
+      { name: 'image', type: 'texture' },
+      ...(features.includes('OCCLUSION') ? [{ name: 'occlusion', type: 'texture' } as const] : []),
+      { name: 'depth', type: 'depth' },
+      ...(features.includes('EDGES') ? [{ name: 'owners', type: 'texture' } as const, filmInput] : []),
+    ],
+    build: (context) => finish(context, features),
+  }
+}
+export const retroFinish: ShaderSource = vintageFinish(['OCCLUSION'])
+
+function finish(context: ShaderContext, features: readonly string[]) {
+  const { input } = context
+  return {
     colour: Fn(() => {
+      const grid = activeGrid(context, 'depth')
       const pixel = ivec2(screenCoordinate.xy)
       const original = textureLoad(imageAt(input), pixel)
       let colour = original.rgb
       if (features.includes('OCCLUSION')) {
-        const red = imageAt(input, 'occlusion').sample(screenUV).level(float(0)).r
+        const occlusion = imageAt(input, 'occlusion')
+        const uv = grid
+          ? screenCoordinate.xy
+              .div(grid.depth)
+              .mul(grid.occlusion)
+              .clamp(vec2(0.5), grid.occlusion.sub(0.5))
+              .div(vec2(textureSize(occlusion, 0)))
+          : screenUV
+        const red = occlusion.sample(uv).level(float(0)).r
         const factor = textureLoad(imageAt(input, 'depth'), pixel)
           .r.lessThan(1)
           .select(mix(1, red, 0.6), 1)
         colour = colour.mul(factor)
       }
-      if (features.includes('EDGES')) colour = outline(input, colour, features.includes('SEAMS'))
+      if (features.includes('EDGES')) colour = outline(input, colour, features.includes('SEAMS'), grid?.depth)
       return vec4(colour, original.a)
     })(),
-  }),
+  }
 }

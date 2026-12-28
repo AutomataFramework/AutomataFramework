@@ -1,7 +1,7 @@
 import type { Targets } from '../../src/index.ts'
-import { automata56 } from '../../src/shaders/plain/palette.ts'
+import automataPalette from '@automataframework/core/presets/palettes/automata56.json' with { type: 'json' }
 
-export const palette = automata56.map((hex) =>
+export const palette = automataPalette.colours.map((hex) =>
   [1, 3, 5].map((start) => Number.parseInt(hex.slice(start, start + 2), 16)),
 )
 export const level = (lit: number) => [92, 140, 186, 224, 255][(lit * 5) >> 8]!

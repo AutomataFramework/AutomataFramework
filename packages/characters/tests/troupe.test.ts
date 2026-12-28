@@ -1,3 +1,4 @@
+import { files } from './files.ts'
 import { automataBase } from '@automataframework/base-figures'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
@@ -25,16 +26,16 @@ const script: ActorScript[] = JSON.parse(
 const bases = ['boy', 'girl'].map((name) =>
   readFileSync(new URL('../../base-figures/models/automata-' + name + '.glb', import.meta.url)),
 )
-function authored(name: string) {
+async function authored(name: string) {
   const file = new URL('../../examples-3d/figure/public/content/' + name + '.json', import.meta.url)
   const recipe = appearance(JSON.parse(readFileSync(file, 'utf8')))
-  const result = authorFigure(recipe.base, recipe)
+  const result = await authorFigure(recipe.base, recipe, files)
   if (!result.ok) throw Error(result.problems[0]!.message)
   return result.value.bytes
 }
 test('RST-41 hands clear the other torso throughout the pass and meet at the grip', () => checkPass(bases))
-test('RST-41 and RST-42 Watchman and Keeper clear the parcel, heads and necks', { timeout: 30000 }, () => {
-  const pair = ['watchman', 'keeper'].map(authored)
+test('RST-41 and RST-42 Watchman and Keeper clear the parcel, heads and necks', { timeout: 30000 }, async () => {
+  const pair = await Promise.all(['watchman', 'keeper'].map(authored))
   checkPass(pair)
   checkQuartet(pair)
 })

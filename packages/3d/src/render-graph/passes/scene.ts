@@ -1,3 +1,4 @@
+import { translucent } from '../../figure-draw/splats/split.ts'
 import { finishSolids } from '../../material-draw/instances.ts'
 import { withStencil } from '../order/stencil.ts'
 import { attachment } from '../../geometry/attachment.ts'
@@ -8,6 +9,7 @@ import { batchPass } from '../../figure-draw/render/pass.ts'
 import { viewCamera } from '../geometry/camera.ts'
 import type { FrameView3D, ScenePass } from '../types.ts'
 
+export const clearSplats: ScenePass = { name: 'sorted splats', draws: 'clear' }
 export const afterSolid = attachment<FrameView3D, () => void>()
 function draw(
   owner: RenderOwner,
@@ -34,10 +36,22 @@ function draw(
   if (!batches) return
   const colour = pass.into?.texture ?? owner.targets.get(pass.colour ?? 'colour')
   const { solid, faded } = frame.draws
-  if (pass.draws !== 'clear') batches.draw(colour, solid, camera, prepare)
-  if (pass.draws && pass.draws !== 'clear') return
+  const shadow = pass.draws === 'shadow-casters'
+  const sorted = solid.draws.filter((batch) => translucent.get(batch)?.order)
+  if (pass.draws !== 'clear') {
+    const draws = shadow
+      ? solid.draws.filter((batch) => !translucent.get(batch))
+      : sorted.length
+        ? solid.draws.filter((batch) => !translucent.get(batch)?.order)
+        : solid.draws
+    batches.draw(colour, { ...solid, draws }, camera, prepare)
+  }
   if (pass.draws === 'clear' && owner.renderer.autoClear) owner.renderer.clear()
   owner.renderer.autoClear = false
+  if (shadow || pass.draws === 'solid') return
+  if (sorted.length) batches.draw(colour, { draws: sorted }, camera)
+  // Plain composites faded objects separately, once per object.
+  if (pass === clearSplats) return
   for (const group of faded) batches.draw(colour, { draws: group.draws, blend: true }, camera)
 }
 
@@ -80,7 +94,8 @@ export function scenePass(
   return {
     pictures,
     destroy: () => batches?.destroy(),
-    run(frame: FrameView3D) {
+    run(frame: FrameView3D): void | false {
+      if (pass === clearSplats && !frame.draws.solid.draws.some((batch) => translucent.get(batch)?.order)) return false
       // Bind the exact owner attachments, including a history pair that may have turned since build.
       const current = target()
       attachments.forEach((name, index) => {

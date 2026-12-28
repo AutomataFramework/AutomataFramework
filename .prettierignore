@@ -12,6 +12,7 @@ packages/**/public/**/*.json
 packages/core/src/render/quads/pipelines.json
 packages/3d/src/stage/pipelines/looks.json
 packages/3d/tests/fixtures/**/*.json
+packages/characters/tests/fixtures/**/*.json
 packages/physics/tests/fixtures/**/*.json
 packages/worlds/tests/fixtures/**/*.json
 packages/shell/tests/fixtures/themes/*.json

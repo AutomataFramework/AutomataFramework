@@ -88,7 +88,6 @@ async function measure(
       }
       const differences = joints.map(([left, right, axis]) => seam(left, right, axis === 'x' ? 1 : width))
       return ids.map((id) => {
-        const highlights: number[] = []
         let crushed = 0,
           green = 0,
           near = 0,
@@ -97,6 +96,7 @@ async function measure(
           middleCount = 0
         let count = 0,
           sum = 0,
+          luma = 0,
           warm = 0,
           signal = 0,
           energy = 0,
@@ -110,8 +110,8 @@ async function measure(
           if (owner[i] !== id) continue
           const light = value(colour, i)
           sum += light
+          luma += 0.2126 * colour[4 * i]! + 0.7152 * colour[4 * i + 1]! + 0.0722 * colour[4 * i + 2]!
           if (light < 0.012) crushed++
-          if (id >= 1000 && id < 1010) highlights.push(light)
           if (id >= 3000 && id < 4000) green += colour[4 * i + 1]! - Math.max(colour[4 * i]!, colour[4 * i + 2]!)
           if (id === 1 && mode !== 'contact') {
             // Equal-width patches at the same depth on the floor, excluding fixtures and feet.
@@ -154,23 +154,13 @@ async function measure(
         }
         if (!count) throw Error('Missing surface ' + id)
         const mean = sum / count
-        const sorted = highlights.toSorted((a, b) => b - a)
-        const brightest = sorted.slice(0, Math.ceil(count * 0.05))
-        const highlight = brightest.reduce((total, x) => total + x, 0) / Math.max(1, brightest.length)
-        const peak = 116 * Math.cbrt(highlight)
-        const median = 116 * Math.cbrt(sorted[Math.floor(count / 2)] ?? 0)
-        // Area at half maximum above the sphere’s median lightness.
-        const half = (116 * Math.cbrt(sorted[0] ?? 0) + median) / 2
         return {
           id,
           count,
           mean,
+          luma: luma / count,
           green: green / count,
           poolRatio: nearCount && middleCount ? near / nearCount / (middle / middleCount) : 0,
-          // The brightest 5% spans the highlight even on the smallest projected sphere.
-          highlight,
-          contrast: peak - median,
-          area: sorted.filter((x) => 116 * Math.cbrt(x) > half).length / count,
           crushed: crushed / count,
           differences,
           corner,
@@ -242,23 +232,16 @@ for (const backend of ['webgl2', 'webgpu']) {
         await open('modern')
         const level = backend === 'webgpu' ? 3 : 1
         expect(await quality(level)).toBe(level)
-        const row = await measure(
-          page,
-          Array.from({ length: 10 }, (_, i) => 1000 + i),
-        )
-        for (const [i, sphere] of row.slice(1).entries()) {
-          expect(row[i]!.highlight, 'dielectric ' + sphere.id).toBeGreaterThan(sphere.highlight)
-          expect(row[i]!.contrast - sphere.contrast).toBeGreaterThan(1.5)
-          expect(sphere.area).toBeGreaterThan(row[i]!.area)
-        }
+        // The terrace wall and watchman in the opening Bay view.
+        textured(await measure(page, [8, 60001]))
         await tap('Walk')
         await page.waitForFunction(() => (globalThis as Browser)['__automata'].state().game.progress === 1)
         await tap('Mood')
         await tap('Mood')
-        const [floor, metal, bulb, figure] = await measure(page, [1, 1010, 2000, 60001], 'lamps')
+        const [floor, wall, bulb, figure] = await measure(page, [1, 5, 2000, 60001], 'lamps')
         expect(floor!.mean).toBeGreaterThanOrEqual(0.12)
         expect(floor!.warm).toBeGreaterThan(100)
-        expect(metal!.mean).toBeGreaterThan(0.015)
+        expect(wall!.mean).toBeGreaterThan(0.015)
         expect(figure!.mean).toBeGreaterThan(0.065)
         expect(bulb!.clipped).toBeLessThan(0.05)
         await page.evaluate(() => {
@@ -287,10 +270,13 @@ for (const backend of ['webgl2', 'webgpu']) {
       async function check(look: string) {
         await open(look)
         const day = []
+        const ironHood = 1069
+        const ironShaft = 1090
         for (const level of levels) {
           // oxlint-disable-next-line no-await-in-loop -- reconfigure the same scene between measurements
           expect(await quality(level)).toBe(level)
           const ids = name === 'orbit' ? [60001, 1, 3000, 3001, 3002] : [60001, 60002, 1, 14, 18, 26]
+          if (name === 'looks' && look === 'vintage') ids.push(ironHood)
           // Use the same lit frame for surface detail, Day parity and the contact comparison.
           // oxlint-disable-next-line no-await-in-loop
           const rows = await measure(page, ids, 'contact', name !== 'orbit' && look === 'modern' ? [[5, 1, 'y']] : [])
@@ -323,7 +309,8 @@ for (const backend of ['webgl2', 'webgpu']) {
             }
           }
           if (name !== 'orbit') {
-            const patches = rows.filter((row) => row.id < 60001)
+            const patches = rows.filter((row) => row.id < 60001 && row.id !== ironHood)
+            if (name === 'looks' && look === 'vintage') expect(rows.at(-1)!.mean).toBeLessThan(0.25)
             if (look === 'modern') {
               textured(patches)
               expect(Math.abs(patches[0]!.differences[0]!)).toBeLessThan(3)
@@ -333,16 +320,32 @@ for (const backend of ['webgl2', 'webgpu']) {
         }
         if (name === 'looks') {
           await tap('Sky')
+          if (look === 'vintage') {
+            const [paving, shaft, hood] = await measure(page, [1, ironShaft, ironHood])
+            expect(paving!.luma).toBeGreaterThan(0)
+            expect(hood!.mean).toBeLessThan(0.25)
+            for (const iron of [shaft!, hood!]) {
+              expect(iron.count).toBeGreaterThan(0)
+              expect(iron.luma / paving!.luma, 'Dusk iron ' + iron.id).toBeLessThanOrEqual(1.1)
+            }
+          }
           await tap('Sky')
-          const [night] = await measure(page, [1], look === 'modern' ? 'lamps' : 'day')
+          const owners = look === 'vintage' ? [1, ironHood] : [1]
+          const [night, nightHood] = await measure(page, owners, look === 'modern' ? 'lamps' : 'day')
           expect(night!.mean).toBeGreaterThanOrEqual(0.12)
-          if (look === 'modern') {
+          expect(night!.mean).toBeLessThan(day.at(-1)![0]!.mean)
+          if (look === 'vintage') expect(nightHood!.mean).toBeLessThan(0.25)
+          else {
             expect(night!.warm).toBeGreaterThan(100)
-            expect(night!.mean).toBeLessThan(day.at(-1)![0]!.mean)
             expect(night!.poolRatio).toBeGreaterThanOrEqual(1.3)
           }
           await tap('Sky')
-          expect((await measure(page, [1]))[0]!.mean).toBeGreaterThanOrEqual(0.12)
+          const [rain, rainHood] = await measure(page, owners)
+          expect(rain!.mean).toBeGreaterThanOrEqual(0.12)
+          if (look === 'vintage') {
+            expect(rain!.mean).toBeLessThan(day.at(-1)![0]!.mean)
+            expect(rainHood!.mean).toBeLessThan(0.25)
+          }
         }
         return day
       }

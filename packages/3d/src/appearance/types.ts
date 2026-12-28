@@ -27,6 +27,10 @@ export type LookSettings = {
 }
 /** Controls shadow quality and the cost of rendering passes. */
 export type PassSettings = {
+  /** Use 64 cells per channel for palette lookup, or zero for an exact search. */
+  paletteTable: 0 | 64
+  /** Maximum number of see-through splats to sort per frame. Zero uses ordered coverage. */
+  translucentSplats: number
   shadowCascades: number
   shadowReach: number
   localShadows: number
@@ -54,6 +58,10 @@ export type PassSettings = {
   pixelRatio?: number
   resolutionScale: number | 'dynamic'
   minimumScale: number
+  /** Multiplies the grid line count, up to the output height. */
+  lineScale: number
+  /** Changes the line scale between two camera distances in metres. */
+  lineDistance?: { near: number; far: number; farScale: number }
 }
 /** Defines sky colours and environmental lighting at a time of day. */
 export type Atmosphere = {

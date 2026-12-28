@@ -1,15 +1,14 @@
 import type { Vector2D, View } from '@automataframework/core'
-import { blockers, type Shape } from './geometry.ts'
-import { clip } from './shaders/projection.ts'
-import type { Light2D, LightQuality2D } from './types.ts'
+import { distance, reaches } from './geometry/view.ts'
+import { blockers, type Shape } from './geometry/polygon.ts'
+import { clip } from './model/projection.ts'
+import type { LightQuality2D } from './types.ts'
 
-export type Source = Light2D & Vector2D & { plane: number; stageRadius?: number; gain?: number }
+import type { Source } from './model/sources.ts'
+export type { Source } from './model/sources.ts'
 type Ground = Vector2D & { id: string }
 type Radial = Extract<Source, { radius: number }>
 
-function distance({ x, y }: Vector2D, box: View) {
-  return Math.max(0, box.left - x, x - box.right) ** 2 + Math.max(0, box.top - y, y - box.bottom) ** 2
-}
 function byId(left: Ground | Shape, right: Ground | Shape) {
   return left.id < right.id ? -1 : left.id > right.id ? 1 : 0
 }
@@ -17,8 +16,10 @@ function strength(light: Source) {
   return 'radius' in light ? (light.intensity ?? 1) * (light.stageRadius ?? light.radius) ** 2 : Infinity
 }
 export function rank(lights: readonly Source[], view: View) {
-  const visible = (light: Source) => !('radius' in light) || distance(light, view) <= light.radius ** 2
-  return lights.toSorted((a, b) => Number(visible(b)) - Number(visible(a)) || strength(b) - strength(a) || byId(a, b))
+  const visible = new Set(lights.filter((light) => reaches(light, view)))
+  return lights.toSorted(
+    (a, b) => Number(visible.has(b)) - Number(visible.has(a)) || strength(b) - strength(a) || byId(a, b),
+  )
 }
 
 function touched(light: Radial, face: number) {
@@ -56,10 +57,10 @@ const cut =
   (reason: string) =>
   ({ id }: { id: string }) => ({ setting: id, reason })
 
-export function select(
+export function select<Caster extends Ground>(
   lights: Source[],
   shapes: Shape[],
-  ground: Ground[],
+  ground: Caster[],
   view: View,
   caps: LightQuality2D,
   note?: (message: string) => void,
@@ -91,7 +92,10 @@ export function select(
     ...(caps.softSamples >= 2 && caps.maximumPenumbra >= 1
       ? []
       : lamps.filter((light) => light.softness).map(cut('softSamples'))),
-    ...dropped.map((item) => cut('maximumSegments')(item.shape)),
+    ...dropped.map(({ shape }) => ({
+      setting: shape.forLight ? shape.id + '[' + shape.block + ']' : shape.id,
+      reason: 'maximumSegments',
+    })),
     ...shadows.splice(caps.maximumGroundShadows).map(cut('maximumGroundShadows')),
   ]
   return { drawn, rows, segments, shadows, lowered }

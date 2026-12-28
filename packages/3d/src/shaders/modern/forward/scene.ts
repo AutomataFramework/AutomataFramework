@@ -24,7 +24,7 @@ import {
 } from 'three/tsl'
 import type { ShaderContext, ShaderSource } from '@automataframework/core/render'
 import { recordAt, type Pair, type Row, type Scalar, type Triple } from '../../shared/records.ts'
-import { bayerThreshold } from '../../shared/bayer.ts'
+import { bayerThreshold } from '@automataframework/core/render'
 import { imageAt, pictures } from '../frame/frame.ts'
 import { illuminateModern, modernLighting, type Lighting } from '../lighting/light.ts'
 import { eyeDirection, studioDirection } from '../lighting/brdf.ts'

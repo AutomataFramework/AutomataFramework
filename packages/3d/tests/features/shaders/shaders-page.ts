@@ -5,7 +5,7 @@ import { mat3, uvec4 } from 'three/tsl'
 import type { Node, UniformArrayNode } from 'three/webgpu'
 import { drawGraphScreen as drawScreen } from '../render-graph/reference.ts'
 import { evaluate, withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
-import { bayerThreshold } from '../../../src/shaders/shared/bayer.ts'
+import { bayerThreshold } from '@automataframework/core/render'
 import { clipDepth } from '../../../src/shaders/shared/fade.ts'
 import { retroLight, studioLight } from '../../../src/shaders/shared/light.ts'
 import { skinMatrix } from '../../../src/shaders/shared/skin.ts'
@@ -20,7 +20,7 @@ import {
 } from '../../../src/shaders/splat/splat.ts'
 import { automataLook } from '../../../src/shaders/plain/automata.ts'
 import { plainLook } from '../../../src/shaders/plain/look.ts'
-import { automata56 } from '../../../src/shaders/plain/palette.ts'
+import automataPalette from '@automataframework/core/presets/palettes/automata56.json' with { type: 'json' }
 import { samples } from '../../lib/reference-looks.ts'
 import { axes, covers, depths, ellipses, lights, rows, skins, thresholds } from './reference.ts'
 import { unpackOwner, unpackDepth, screenPass, targetWriter, type GpuNumbers } from '@automataframework/core/render'
@@ -116,7 +116,7 @@ export const compareLooks = (api: Api, source: ReturnType<typeof samples>, near:
       186,
       224,
       255,
-      ...automata56.map((hex) => Number.parseInt(hex.slice(1), 16)),
+      ...automataPalette.colours.map((hex) => Number.parseInt(hex.slice(1), 16)),
     ])
     const film = new Float32Array(filmLength * 4)
     film.set(

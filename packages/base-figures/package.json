@@ -1,7 +1,7 @@
 {
   "name": "@automataframework/base-figures",
   "version": "0.0.1",
-  "description": "Two rigged base figures with mesh and splat surfaces for 3D games.",
+  "description": "Two rigged base figures with locomotion clips, mesh and splat surfaces for 3D games.",
   "license": "MIT",
   "author": "McThayDT",
   "homepage": "https://automataframework.com",
@@ -22,11 +22,13 @@
     },
     "./figures/*": "./figures/*",
     "./templates/*": "./templates/*",
-    "./models/*": "./models/*"
+    "./models/*": "./models/*",
+    "./clips/*": "./clips/*"
   },
   "files": [
     "dist",
     "figures",
+    "clips",
     "models",
     "templates",
     "SOURCE.md",

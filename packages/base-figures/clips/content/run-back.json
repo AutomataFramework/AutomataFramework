@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "id": "run-back",
+  "uid": "uid://ce24u20b4o2vm",
+  "kind": "clip3D",
+  "source": {
+    "model": "run-back-motion",
+    "clip": "run-back"
+  },
+  "framesPerSecond": 60,
+  "loop": true,
+  "markers": []
+}

@@ -636,6 +636,9 @@
   "@automataframework/base-figures/models/*": [
     "./models/*"
   ],
+  "@automataframework/base-figures/clips/*": [
+    "./clips/*"
+  ],
   "@automataframework/characters": [
     "ActorScript",
     "Appearance",

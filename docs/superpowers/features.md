@@ -80,6 +80,9 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Recover moved assets by digest | `packages/tools/tests/features/commands/assets.test.ts` | "A-32 repairs a unique digest move without changing author settings or guessing between copies" |
 | Check budgets before packaging | `packages/tools/tests/features/commands/assets.test.ts` | "A-32 check and export enforce the strictest enabled target, asset and class budgets" |
 | Run build steps before an export | `packages/tools/tests/features/commands/export.test.ts` | "A-31b runs every step in order once before each read and packages equal output twice" |
+| [Seven 100STYLE gaits for both base figures](../../packages/base-figures/README.md#walk-and-run) | `packages/base-figures/tests/gate.test.ts` | "the starter pack fits both figures at 60 Hz within 2 MB" |
+| [Fingertips clear the projected hips and thighs through the walk-run blend](../../packages/base-figures/README.md#walk-and-run) | `packages/3d/tests/features/rig/locomotion.test.ts` | "keeps wrists, knees and sole contact through every stride and the walk-run blend" |
+| [Walk and run the figure route](../../packages/examples-3d/figure/README.md#walk-the-route) | `packages/examples-3d/figure/tests/locomotion.spec.ts` | "M4A.1x both figures blend a walk into a run on the route" |
 | Check clip sources, licence texts and notices | `tests/licences.test.ts` | "every shipped clip has one verified source" |
 | Keep clip notices with the game | `packages/tools/tests/features/commands/export.test.ts` | "export puts the same clip notices and credit lines in web and itch" |
 | Catch incomplete clip credits | `packages/tools/tests/features/commands/export.test.ts` | "check names the empty CC-BY-4.0 field" |
@@ -427,6 +430,8 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Register sector plans with `@automataframework/world-builder/kinds` in the browser. | `tests/package-boundaries.test.ts` | "the public sectors kinds entry has no transitive Node imports" |
 | Keep shared settings and grade data independent of both adapters. | `packages/3d/tests/architecture.test.ts` | "RST-45 shared settings and grade data have no shader or renderer dependencies" |
 | Wrap a built-in look with a game-side `FramePipeline3D`. | `packages/3d/tests/features/frame-pipeline/stage.test.ts` | "a game can wrap Plain without changing what the built-in look draws" |
+| Compare filtered splat vertices and skin weights across engines. | `packages/3d/tests/features/splat-surface/levels.test.ts` | "Node and Bun produce identical vertex, joint and region bytes for both filtered levels" |
+| [Pull back from a figure](../../packages/examples-3d/figure/README.md) through both detail changes while tracking coverage and GPU bytes. | `packages/3d/tests/features/splat-surface/levels.spec.ts` | "filtered splat levels through a four-second pullback on ${backend}" |
 | Cap opaque splats and cull hidden centres. | `packages/3d/tests/features/splat-surface/reference.test.ts` | "opaque splats respect the 0.45 NDC cap and cull hidden centres" |
 | Fade splats over their depth radius. | `packages/3d/tests/features/splat-surface/reference.test.ts` | "the near walk fades across one depth radius without exceeding the cap" |
 | Filter skinned splat radii and opacity. | `packages/3d/tests/features/splat-surface/reference.test.ts` | "skinned reference splats use filtered coverage within the 0.45 NDC cap" |

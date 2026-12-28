@@ -7,7 +7,9 @@ export const splatIndices = attachment<Geometry, number[]>()
 
 export function selectRows(data: Float32Array, indices: number[], width: number) {
   const rows = derived(data, new Float32Array(indices.length * width))
-  for (const [index, source] of indices.entries())
-    rows.set(data.subarray(source * width, source * width + width), index * width)
+  const input = new Uint32Array(data.buffer, data.byteOffset, data.length)
+  const output = new Uint32Array(rows.buffer)
+  let offset = 0
+  for (const point of indices) for (let i = 0; i < width; i++) output[offset++] = input[point * width + i]!
   return rows
 }

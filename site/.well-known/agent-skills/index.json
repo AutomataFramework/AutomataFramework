@@ -83,7 +83,7 @@
       "type": "skill-md",
       "description": "Use when fitting a BVH motion capture to a 3D figure and saving its credit with the clip.",
       "url": "/skills/import-a-clip/SKILL.md",
-      "digest": "sha256:1363b2ac4e074f481dc3674a212991135c3f9ce422230803de5e1650362ac7dc"
+      "digest": "sha256:3ee0ca364ef4f96f0d2e8a4c89947c3841d9c4cd935973bf7f6b4bfc0f22d8e4"
     },
     {
       "name": "inspect-before-showing",

@@ -1,4 +1,4 @@
-import { splatRadius } from '../splats/split.ts'
+import { splatRadius, splatTransition } from '../splats/split.ts'
 import { splatBuffers, splatBlend } from '../splats/buffers.ts'
 import { spriteShader } from '../../sprites/shader.ts'
 import { spriteBatch, spriteInputs } from '../../sprites/batch.ts'
@@ -71,6 +71,7 @@ export function batchPass(owner: RenderOwner, scene = new Scene()) {
           tint: uniforms.subarray(figureOffset.tint, figureOffset.owner),
           light: uniforms.subarray(figureOffset.sunDirection, batchFloats),
         }
+    if (splat) inputs.splatTransition = splatTransition(batch)
     if (splat && !look) {
       const radius = splatRadius(batch, joints && !geometry.live ? splatExtent : 1)
       inputs.splatSettings = [radius, splatPixel(width), splatPixel(height), uniforms[figureRows.surface.w]!]

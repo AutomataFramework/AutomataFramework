@@ -343,6 +343,8 @@ for (const backend of ['webgl2', 'webgpu']) {
     test.setTimeout(240000)
     await limitExtensions(page)
     await page.addInitScript((renderer) => {
+      // Auto counts slow readbacks as slow play while the test controls the shell clock.
+      localStorage.setItem('automata:figure:settings', JSON.stringify({ graphics: 'medium' }))
       if (renderer === 'webgl2') Object.defineProperty(navigator, 'gpu', { value: undefined })
     }, backend)
     async function prepare() {

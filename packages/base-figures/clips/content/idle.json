@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "id": "idle",
+  "uid": "uid://dunrtvj60abln",
+  "kind": "clip3D",
+  "source": {
+    "model": "idle-motion",
+    "clip": "idle"
+  },
+  "framesPerSecond": 60,
+  "loop": true,
+  "markers": []
+}

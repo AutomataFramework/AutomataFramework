@@ -7,7 +7,26 @@
 - Figures and clouds prepare two smaller levels for each region when they load. The renderer blends between levels over eight frames, or changes immediately with reduced motion. Existing splat files work without rebaking.
 - Set `nearPixels` and `farPixels` under `splatLod` in Vintage and Modern. Remove `farStride` and `nearScale` from existing settings.
 
-<!-- Public API: 81318f26412b9a76e5d03c3380db5bf122539eb15fd159b68e69490726cf7e53 -->
+<!-- Public API: 388184d08fe9b420d42924140cf6ff460ae5f2ed9ec1cdd1e86bdedc65a89f5c -->
+
+### M4A.1o - Animated splat faces
+
+- Call `prepareSplatFace` once per cloud and pass `applySplatFace` output to `updateFigure` for expressions, gaze and speech. The figure gallery opens on dressed splats. Choose `?pair=bare&surface=mesh` for the base meshes.
+
+<!-- Public API: 388184d08fe9b420d42924140cf6ff460ae5f2ed9ec1cdd1e86bdedc65a89f5c -->
+
+### M4A.1p - Mouth shapes from loudness
+
+- Use `loudnessCues` for mono samples or run `automata sound mouth <id>` to replace a sound's mouth markers from its WAV file. The characters authoring entry exposes `loudnessMarkers` and the world builder exposes `readWav`.
+
+<!-- Public API: 2b6cbe3f146ba821420ad310763aec8cf9258c247924ba57e4cd9122761a0041 -->
+
+### M4A.1o - Expressions and gaze
+
+- Use `expressions` or `mixExpressions` for `intent.face.pose`. Set `intent.gaze` to turn the eyes before the head. Pass the running simulation to `proceduralLayer` for subject targets.
+- Existing angle controls and neutral faces still work.
+
+<!-- Public API: 8f57e03de041f21b89a18aaaa369fb663d73d7f123c20796a3fbd02d1e70c5d1 -->
 
 ### M4A.0n - Outlines and bloom keys
 

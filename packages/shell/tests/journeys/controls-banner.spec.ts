@@ -89,9 +89,11 @@ test('1, 5: asked for, the strip shows under the game on the slide of the device
     await opened(page, copy.url)
     await expect(strip(page)).toBeVisible()
     expect(await slideNow(page)).toBe(info.project.name === 'computer' ? 'desk' : 'touch')
-    await expect(strip(page).getByRole('group', { name: 'Touch' })).toHaveCount(1)
-    await expect(strip(page).getByRole('group', { name: 'Gamepad' })).toHaveCount(1)
-    await expect(strip(page).getByRole('group', { name: 'Keyboard and mouse' })).toHaveCount(1)
+    await expect(strip(page).locator('.slide[inert]')).toHaveCount(2)
+    await expect(strip(page).locator('.slide:not([inert])')).toBeInViewport({ ratio: 1 })
+    await expect(strip(page).getByRole('group', { name: 'Touch', includeHidden: true })).toHaveCount(1)
+    await expect(strip(page).getByRole('group', { name: 'Gamepad', includeHidden: true })).toHaveCount(1)
+    await expect(strip(page).getByRole('group', { name: 'Keyboard and mouse', includeHidden: true })).toHaveCount(1)
   } finally {
     await copy.close()
   }
@@ -698,9 +700,9 @@ test('13: in Spanish at once, with the words of every slide', async ({ page, ser
     await page.evaluate(() => window['__automata'].send('language'))
     await page.getByRole('radio', { name: 'Español' }).dispatchEvent('click')
     await expect(strip(page)).toHaveAttribute('aria-label', 'Controles')
-    await expect(strip(page).getByRole('group', { name: 'Táctil' })).toHaveCount(1)
-    await expect(strip(page).getByRole('group', { name: 'Mando' })).toHaveCount(1)
-    await expect(strip(page).getByRole('group', { name: 'Teclado y ratón' })).toHaveCount(1)
+    await expect(strip(page).getByRole('group', { name: 'Táctil', includeHidden: true })).toHaveCount(1)
+    await expect(strip(page).getByRole('group', { name: 'Mando', includeHidden: true })).toHaveCount(1)
+    await expect(strip(page).getByRole('group', { name: 'Teclado y ratón', includeHidden: true })).toHaveCount(1)
     expect(await hintText(page, 'touch')).toBe('Toca un botón')
   } finally {
     await copy.close()

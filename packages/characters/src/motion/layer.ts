@@ -1,10 +1,11 @@
-import { angleOf, type Entity } from '@automataframework/core'
+import { angleOf, type Entity, type Simulation } from '@automataframework/core'
 import { pose as poseComponent, type PoseLayer, type Figure } from '@automataframework/3d/scene'
 import { motion, type GroundQuery } from '../gait/motion-intent.ts'
 import { frame3D } from '../gait/frame.ts'
 import { action } from './actions.ts'
 import { body } from '../gait/body.ts'
 import { hands } from './hands.ts'
+import { gazePoint } from '../face/gaze.ts'
 import { face } from './face.ts'
 import { cycle } from '../gait/cycle.ts'
 import { gait } from '../gait/gait.ts'
@@ -14,8 +15,14 @@ import { gait } from '../gait/gait.ts'
  * @param entity - Entity with motion state.
  * @param figure - Figure whose rig will be posed.
  * @param ground - Ground sampler for the feet.
+ * @param simulation - Resolves a named gaze subject each tick.
  */
-export function proceduralLayer(entity: Entity, figure: Figure, ground: GroundQuery): PoseLayer {
+export function proceduralLayer(
+  entity: Entity,
+  figure: Figure,
+  ground: GroundQuery,
+  simulation?: Simulation,
+): PoseLayer {
   return (local, rig, root) => {
     if (rig !== figure.rig) throw Error('Use the figure being stepped.')
     const { intent, feet } = entity.get(motion)!
@@ -27,7 +34,8 @@ export function proceduralLayer(entity: Entity, figure: Figure, ground: GroundQu
     body(frame, pose, feet.tick, stride)
     gait(frame, pose, feet, ground, stride)
     hands(frame, pose, stride.run * stride.weight)
-    face(frame, pose, feet)
+    const target = pose.gaze && gazePoint(frame, pose.gaze.target, figure, simulation)
+    face(frame, pose, feet, target)
     feet.tick++
   }
 }

@@ -90,7 +90,7 @@ for (const [name, build] of Object.entries(builds))
       const root = mkdtempSync(join(tmpdir(), 'figure-'))
       try {
         await build(join(root, name))
-        if (name === 'figure') checkModels(join(import.meta.dirname, '../../packages/examples-3d'), 4)
+        if (name === 'figure') checkModels(join(import.meta.dirname, '../../packages/examples-3d'), 6)
         checkModels(root, name === 'physics' ? 0 : name === 'figure' ? 8 : 4)
       } finally {
         rmSync(root, { recursive: true, force: true })

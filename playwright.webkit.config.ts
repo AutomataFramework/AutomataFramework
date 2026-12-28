@@ -8,6 +8,7 @@ export default defineConfig({
       name: 'webkit-motion',
       testMatch: [
         '**/3d/tests/journeys/moving-camera.spec.ts',
+        '**/examples-3d/figure/tests/figure.spec.ts',
         '**/3d/tests/features/sprites/*.spec.ts',
         '**/3d/tests/features/splat-surface/levels.spec.ts',
         '**/2d/tests/features/run/composition.spec.ts',
@@ -21,8 +22,8 @@ export default defineConfig({
     },
     ...['webkit-3d', 'webkit-webgl2'].map((name) => ({
       name,
-      testMatch: '**/examples-3d/world/tests/sustained.spec.ts',
-      grep: /sustained play/,
+      testMatch: ['**/examples-3d/world/tests/sustained.spec.ts', '**/examples-3d/figure/tests/faces.spec.ts'],
+      grep: /sustained play|M4A\.1o/,
       use: { browserName: 'webkit' as const },
     })),
   ],

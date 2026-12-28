@@ -44,13 +44,31 @@ function collapsed({ positions, indices }: { positions: ArrayLike<number>; indic
     (i) => new Set([corner(i), corner(i + 1), corner(i + 2)]).size < 3,
   )
 }
+
+async function authored(id: string) {
+  const path = new URL('../../examples-3d/figure/public/content/' + id + '.json', import.meta.url)
+  const recipe = appearance(JSON.parse(readFileSync(path, 'utf8')))
+  const bytes = readFileSync(new URL('../../base-figures/models/' + recipe.base + '.glb', import.meta.url))
+  const figure = checked(await authorFigure({ id: recipe.base, bytes }, recipe, files))
+  const model = checked(readGlb(id, figure.bytes))
+  const source = Buffer.from(figure.bytes)
+  const json = JSON.parse(source.toString('utf8', 20, 20 + source.readUInt32LE(12)))
+  const shown = model.meshes.filter(({ extras }) => (json.extras.automataLayerMask >>> layer(extras)) & 1)
+  const binding = checked(readSkin(model, id))
+  const options = { count: 20000, seed: 1, density: { face: 4, hands: 3 }, names: { names: 'humanoid' as const } }
+  const baked = checked(readSplats(id, checked(bakeModel(id, figure.bytes, options))))
+  const weights = checked(readSkin(baked, id))
+  const triangles = [...samples(model, binding, options)]
+  return { recipe, bytes, figure, model, json, shown, binding, options, baked, weights, triangles }
+}
+
 for (const [id, fingerprint] of Object.entries(fingerprints)) {
+  let cached: ReturnType<typeof authored> | undefined
+  const getFigure = () => (cached ??= authored(id))
+
   const title = 'RST-37 and RST-44 ' + id + ' compiles deterministically and follows ten poses'
   test(title, { timeout: 60000 }, async () => {
-    const path = new URL('../../examples-3d/figure/public/content/' + id + '.json', import.meta.url)
-    const recipe = appearance(JSON.parse(readFileSync(path, 'utf8')))
-    const bytes = readFileSync(new URL('../../base-figures/models/' + recipe.base + '.glb', import.meta.url))
-    const figure = checked(await authorFigure({ id: recipe.base, bytes }, recipe, files))
+    const { recipe, bytes, figure, model, json, shown, binding, options, baked, weights, triangles } = await getFigure()
     const again = checked(await authorFigure(recipe.base, recipe, files))
     assert.deepEqual(again.layerLeaks, figure.layerLeaks)
     assert.ok(figure.layerLeaks.some((leak) => leak.source === 'mesh' && leak.pose !== 'rest'))
@@ -62,10 +80,7 @@ for (const [id, fingerprint] of Object.entries(fingerprints)) {
     assert.deepEqual(authorRecord(figure.bytes), again.record)
     assert.deepEqual(authorRecord(figure), figure.record)
     assert.equal((await authorFigure({ id: recipe.base, bytes: figure.bytes }, recipe, files)).ok, false)
-    const model = checked(readGlb(id, figure.bytes))
     const mesh = model.meshes[0]!
-    const source = Buffer.from(figure.bytes)
-    const json = JSON.parse(source.toString('utf8', 20, 20 + source.readUInt32LE(12)))
     assert.equal(json.asset.generator, undefined)
     assert.equal(json.materials.length, 3)
     assert.equal(json.images.length, 3)
@@ -103,7 +118,6 @@ for (const [id, fingerprint] of Object.entries(fingerprints)) {
       ),
       triangles: model.meshes.reduce((sum, part) => sum + part.indices.length / 3, 0),
     })
-    const shown = model.meshes.filter(({ extras }) => (json.extras.automataLayerMask >>> layer(extras)) & 1)
     assert.ok(count(shown) <= 20000, count(shown) + ' visible triangles')
     assert.ok(count(model.meshes) <= 25200, count(model.meshes) + ' triangles')
     assert.equal(model.meshes.slice(1).flatMap(collapsed).length, 0)
@@ -119,7 +133,6 @@ for (const [id, fingerprint] of Object.entries(fingerprints)) {
       assert.equal(accessor.type, 'SCALAR')
       assert.equal(part.regions?.length, part.positions.length / 3)
     }
-    const binding = checked(readSkin(model, id))
 
     assert.equal(binding.joints.length, 63)
     for (const part of model.meshes) {
@@ -127,8 +140,30 @@ for (const [id, fingerprint] of Object.entries(fingerprints)) {
       for (let i = 0; i < raw.length; i += 4)
         assert.ok(Math.abs(raw.slice(i, i + 4).reduce((a, b) => a + b, 0) - 1) < 1e-6)
     }
-    const options = { count: 20000, seed: 1, density: { face: 4, hands: 3 }, names: { names: 'humanoid' as const } }
-    const baked = checked(readSplats(id, checked(bakeModel(id, figure.bytes, options))))
+    checkGutters(model)
+    assert.ok(checkEnclosure(model) > 0)
+    const rig = checked(readRig(model, id, boneNames('own')))
+    for (const pose of poses.slice(1)) {
+      const transforms = matrices({ rig }, pose)
+      const vertices = model.meshes.map((part, i) =>
+        skin({ ...binding.primitives[i]!, positions: part.positions }, transforms),
+      )
+      const points = skin({ ...weights.primitives[0]!, positions: baked.splats[0]!.positions }, transforms)
+      assert.equal(points.length, options.count)
+      let maximum = 0
+      for (const [index, { part, corners, shares }] of triangles.entries()) {
+        const delta = (axis: 'x' | 'y' | 'z') =>
+          points[index]![axis] -
+          corners.reduce((sum, corner, i) => sum + shares[i]! * vertices[part]![corner]![axis], 0)
+        maximum = Math.max(maximum, Math.hypot(delta('x'), delta('y'), delta('z')))
+      }
+      assert.ok(maximum <= 1 / 65536, pose.join() + ' drift ' + maximum)
+    }
+  })
+
+  const bakeTitle = 'RST-37 and RST-44 ' + id + ' bakes deterministic 20k and 48k splats without hidden skin'
+  test(bakeTitle, { timeout: 60000 }, async () => {
+    const { figure, model, shown, binding, options, baked, weights, triangles } = await getFigure()
     const cloud = baked.splats[0]!
     assert.ok(cloud.regions instanceof Uint8Array)
     assert.equal(cloud.regions.length, options.count)
@@ -167,8 +202,6 @@ for (const [id, fingerprint] of Object.entries(fingerprints)) {
     )
     assert.equal(glints.length, 2)
     assert.equal(new Set(glints.map((i) => Math.sign(detailed.positions[i * 3]!))).size, 2)
-    checkGutters(model)
-    assert.ok(checkEnclosure(model) > 0)
     const coveredByGarment = garmentIndex(model)
     const underShirt = frontShirt(model)
     const detailedSkin = checked(readSkin(detailedModel, id))
@@ -201,13 +234,10 @@ for (const [id, fingerprint] of Object.entries(fingerprints)) {
     assert.ok(face >= 0 && garment >= 0)
     assert.ok(detailed.scales[3 * face]! < detailed.scales[3 * garment]!)
     assert.ok(detailed.scales[3 * face]! < cloud.scales[3 * cloud.regions.indexOf(8)]!)
-    const weights = checked(readSkin(baked, id))
     assert.deepEqual(
       weights.joints.map((j) => j.name),
       binding.joints.map((j) => j.name),
     )
-    const rig = checked(readRig(model, id, boneNames('own')))
-    const triangles = [...samples(model, binding, options)]
     assert.equal(triangles.length, options.count)
     // Hidden skin carries cloth attributes too, and must still stay out of the bake.
     assert.ok(triangles.every(({ part }) => shown.includes(model.meshes[part]!)))
@@ -239,22 +269,6 @@ for (const [id, fingerprint] of Object.entries(fingerprints)) {
           assert.ok(Math.abs(output.weights[at + slot]! - (pair ? pair[1] / total : 0)) < 1e-6)
         }
       }
-    }
-    for (const pose of poses.slice(1)) {
-      const transforms = matrices({ rig }, pose)
-      const vertices = model.meshes.map((part, i) =>
-        skin({ ...binding.primitives[i]!, positions: part.positions }, transforms),
-      )
-      const points = skin({ ...weights.primitives[0]!, positions: baked.splats[0]!.positions }, transforms)
-      assert.equal(points.length, options.count)
-      let maximum = 0
-      for (const [index, { part, corners, shares }] of triangles.entries()) {
-        const delta = (axis: 'x' | 'y' | 'z') =>
-          points[index]![axis] -
-          corners.reduce((sum, corner, i) => sum + shares[i]! * vertices[part]![corner]![axis], 0)
-        maximum = Math.max(maximum, Math.hypot(delta('x'), delta('y'), delta('z')))
-      }
-      assert.ok(maximum <= 1 / 65536, pose.join() + ' drift ' + maximum)
     }
   })
 }

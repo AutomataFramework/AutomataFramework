@@ -135,7 +135,9 @@ async function exercise(owner: RenderOwner, look: Look) {
   await drawing.load({
     manifest: { ...manifest, content: [{ kind: 'material3D', id: 'paint', path: 'paint.json' }] },
     read: async () =>
-      new Blob([JSON.stringify({ ...brick, id: 'paint', colour: '#ffffff', linearColour: [1, 1, 1], shading: 'raw' })]),
+      new Blob([
+        JSON.stringify({ ...brick, maps: {}, id: 'paint', colour: '#ffffff', linearColour: [1, 1, 1], shading: 'raw' }),
+      ]),
   })
   const lit = await row('lit')
   const extra = programs.seen().filter((entry) => /UNLIT|RAW|INSTANCES/.test(entry.id)).length

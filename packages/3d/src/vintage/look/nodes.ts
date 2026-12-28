@@ -1,4 +1,4 @@
-import { retroFinish } from '../../shaders/screen/occlusion.ts'
+import { finishScreen } from '../../render-graph/finish.ts'
 import { modernOcclusion } from '../../shaders/modern/occlusion/horizons.ts'
 import { filmLength, filmOffset } from '../../shaders/modern/frame/layout.ts'
 import type { PassSettings } from '../../appearance/types.ts'
@@ -20,7 +20,7 @@ import { passes3D, prepareMaterial3D } from '../figures/order.ts'
 import { screenData3D, gridOffset3D } from '../screen/screen.ts'
 import { environmentFlag, lighting3D, resolution } from '../light/sun.ts'
 import type { VintageSettings } from '../settings/settings.ts'
-import { vintageScreen } from '../../shaders/vintage/screen/screen.ts'
+import { retroScreen, vintageScreen } from '../../shaders/vintage/screen/screen.ts'
 import { screenNode } from '../../render-graph/passes/screen.ts'
 import type { RenderNode } from '../../render-graph/types.ts'
 import { surfaceCache } from '../../render-graph/geometry/surfaces.ts'
@@ -75,13 +75,12 @@ export function vintageNodes(
   const ambient = passes?.ambientOcclusion ?? 'off'
   const film = new Float32Array(filmLength * 4)
   const scale = ambient === 'half' ? 0.5 : 1
-  const gridSizes = gridLines && ambient !== 'off' ? new Float32Array(4) : undefined
+  const gridSizes = gridLines && (settings.edges || ambient !== 'off') ? new Float32Array(4) : undefined
   const sizes = gridSizes ? { grid: gridSizes } : {}
-  const picture = ambient === 'off' ? 'colour' : 'finished'
+  const picture = settings.edges || ambient !== 'off' ? 'finished' : 'colour'
   const finish: RenderNode[] = []
   if (ambient !== 'off') {
     targets.add('occlusion', { format: 'rgba8unorm', scale, filter: 'linear' })
-    targets.add('finished', { format: 'rgba8unorm', filter: 'linear' })
     finish.push(
       screenNode({
         name: 'ambient-occlusion',
@@ -90,13 +89,21 @@ export function vintageNodes(
         inputs: { depth: 'depth', film, ...sizes },
         choice: { features: orthographic ? ['ORTHOGRAPHIC', ...gridFeatures] : gridFeatures },
       }),
-      screenNode({
-        name: 'finish',
-        source: retroFinish,
-        output: 'finished',
-        inputs: { image: 'colour', depth: 'depth', occlusion: 'occlusion', ...(scaled.length ? sizes : {}) },
-        choice: { features: scaled },
-      }),
+    )
+  }
+  if (picture === 'finished') {
+    targets.add('finished', { format: 'rgba8unorm', filter: 'linear' })
+    finish.push(
+      screenNode(
+        finishScreen(
+          'colour',
+          film,
+          settings.edges,
+          passes?.outlineSeams,
+          ambient !== 'off',
+          scaled.length ? gridSizes : undefined,
+        ),
+      ),
     )
   }
   nativeColour.set(owner, async () => {
@@ -110,7 +117,6 @@ export function vintageNodes(
       pass.draw(owner.programs.program(vintageScreen, { features }), output.target, {
         picture: targets.get(picture),
         owners: targets.get('owner'),
-        depth: targets.get('depth'),
         settings: values.subarray(0, screenOffset.film),
         film: values.subarray(screenOffset.film),
       })
@@ -255,13 +261,12 @@ export function vintageNodes(
     ...finish,
     screenNode({
       name: 'screen',
-      source: vintageScreen,
+      source: passes?.bloomKeys ? retroScreen(passes.bloomKeys) : vintageScreen,
       choice: { features },
       output: 'screen',
       inputs: {
         picture,
         owners: 'owner',
-        depth: 'depth',
         settings: screen.subarray(0, screenOffset.film),
         film: screen.subarray(screenOffset.film),
       },

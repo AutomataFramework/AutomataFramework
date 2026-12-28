@@ -10,10 +10,12 @@
   "emissive": "#000000",
   "normalStrength": 0.22,
   "opacity": 1,
-  "repeat": [1, 1],
-  "maps": {},
-  "retro": {
-    "texture": "canvas"
+  "repeat": [1.7904931097838226, 1.7904931097838226],
+  "tintMask": true,
+  "maps": {
+    "colour": "canvas-colour",
+    "normal": "canvas-normal",
+    "roughness": "canvas-roughness"
   },
   "physical": {
     "albedo": [0.43, 0.42, 0.38],

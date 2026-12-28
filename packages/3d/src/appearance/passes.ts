@@ -19,6 +19,7 @@ function preset(index: number): PassSettings {
     ambientOcclusion: pick('off', 'off', 'half', 'full'),
     contactShadows: pick(0, 0, 8, 16),
     specularOcclusion: index >= 2,
+    outlineSeams: false,
     bloom: pick(0, 3, 4, 6),
     antiAliasing: index ? 'temporal' : 'fast',
     hdr: index > 0,
@@ -51,6 +52,7 @@ const lineDistance = z
   })
 
 function level(base: PassSettings) {
+  const signed = z.number().min(-1).max(1)
   const count = z.int().nonnegative()
   const share = z.number().positive().max(1)
   return z
@@ -80,6 +82,21 @@ function level(base: PassSettings) {
         unit: 'count',
       }),
       specularOcclusion: field(z.boolean().default(base.specularOcclusion), { label: 'Specular occlusion' }),
+      outlineSeams: field(z.boolean().default(base.outlineSeams), { label: 'Outline seams' }),
+      bloomKeys: z
+        .strictObject({
+          brightness: field(z.tuple([z.number().nonnegative(), z.number().nonnegative()]).readonly(), {
+            label: 'Brightness key',
+            control: 'vector2D',
+            unitless: 'Largest channel',
+          }),
+          warmth: field(z.tuple([signed, signed]).readonly(), {
+            label: 'Warmth key',
+            control: 'vector2D',
+            unitless: 'Red less blue',
+          }),
+        })
+        .optional(),
       bloom: field(count.default(base.bloom), { label: 'Bloom steps', unit: 'count' }),
       antiAliasing: field(z.enum(['off', 'fast', 'temporal']).default(base.antiAliasing), { label: 'Anti-aliasing' }),
       hdr: field(z.boolean().default(base.hdr), { label: 'High dynamic range' }),

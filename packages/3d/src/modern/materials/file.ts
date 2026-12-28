@@ -2,7 +2,7 @@ import { surfaceMaps } from '../../render-graph/geometry/maps.ts'
 import { baseColour, glow, type Material } from '../../materials/material.ts'
 import type { BuiltMesh, TextureSource } from '../../index.ts'
 import type { Material as Surface } from './names.ts'
-import { packPhysical, weathered } from './settings.ts'
+import { modernMaterials, packPhysical, weathered } from './settings.ts'
 import { packScene3D } from '../pbr/vertices.ts'
 import { tile } from './tiles.ts'
 
@@ -12,8 +12,8 @@ export function physicalSurface(
   pictures: Readonly<Record<string, TextureSource>> = {},
 ) {
   const { physical, metallic } = file
-  const mapped = surfaceMaps(file, mesh, pictures)
-  const roughness = mapped ? file.roughness : (physical?.roughness ?? file.roughness)
+  const mapped = physical ? undefined : surfaceMaps(file, mesh, pictures)
+  const roughness = physical?.roughness ?? (physical?.tile ? modernMaterials[physical.tile].roughness : file.roughness)
   const surface: Surface = {
     albedo: [...baseColour(file, 'modern')],
     metallic,

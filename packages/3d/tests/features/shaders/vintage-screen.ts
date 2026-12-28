@@ -19,23 +19,26 @@ export const pixels = Array.from({ length: width * height }, (_, i) => ({
 }))
 
 const pixel = (x: number, y: number) => pixels[clamp(y, 0, height - 1) * width + clamp(x, 0, width - 1)]!
-function native(x: number, y: number, edges: number) {
+function finished(x: number, y: number, edges: number) {
   x = clamp(x, 0, width - 1)
   y = clamp(y, 0, height - 1)
   const { colour, depth, owner } = pixel(x, y)
-  const alpha = colour[3]! / 255
-  const outline =
+  const ink =
     edges &&
-    owner &&
-    [pixel(x + 1, y), pixel(x - 1, y), pixel(x, y + 1), pixel(x, y - 1)].some((next) =>
-      alpha ? next.depth > depth + Math.max(0.0002, 0.12 * (1 - depth)) : next.owner !== owner,
+    [pixel(x + 1, y), pixel(x - 1, y), pixel(x, y + 1), pixel(x, y - 1)].some(
+      (next) => next.owner !== owner && next.depth - depth > Math.max(depth * 0.05, 0.02),
     )
-  const background = smooth(-0.025, 0.42, (y - 0.5) / height)
-  return sky.map(
-    (c, i) => (colour[i]! / 255 + (owner ? 0 : mix(c, horizon[i]!, background) * alpha)) * (outline ? 0.65 : 1),
-  )
+  return ink ? [16, 15, 32, colour[3]!] : colour
 }
-function halo(x: number, y: number) {
+function native(x: number, y: number, edges: number) {
+  const colour = finished(x, y, edges)
+  const { owner } = pixel(x, y)
+  const alpha = colour[3]! / 255
+  y = clamp(y, 0, height - 1)
+  const background = smooth(-0.025, 0.42, (y - 0.5) / height)
+  return sky.map((c, i) => colour[i]! / 255 + (owner ? 0 : mix(c, horizon[i]!, background) * alpha))
+}
+function halo(x: number, y: number, edges: number) {
   const sum = [0, 0, 0]
   for (let i = 0; i < 24; i++) {
     const ring = Math.floor(i / 6),
@@ -44,11 +47,12 @@ function halo(x: number, y: number) {
     const u = x + distance * Math.cos(angle) - 0.5,
       v = y + distance * Math.sin(angle) - 0.5
     const colour = sum.map((_, channel) => {
-      const at = (a: number, b: number) => pixel(Math.floor(u) + a, Math.floor(v) + b).colour[channel]! / 255
+      const at = (a: number, b: number) => finished(Math.floor(u) + a, Math.floor(v) + b, edges)[channel]! / 255
       const row = (dy: number) => mix(at(0, dy), at(1, dy), fraction(u))
       return mix(row(0), row(1), fraction(v))
     })
-    const weight = (1 - ring * 0.21) * smooth(0.58, 0.89, colour[0]!) * smooth(0.16, 0.42, colour[0]! - colour[2]!)
+    const weight =
+      (1 - ring * 0.21) * smooth(0.58, 0.89, Math.max(...colour)) * smooth(0.16, 0.42, colour[0]! - colour[2]!)
     colour.forEach((value, index) => {
       sum[index]! += value * weight * 0.051
     })
@@ -72,7 +76,7 @@ export function screenReference({ scale, edges, bloom, sharpen = 0 }: (typeof mo
       y = (Math.floor(index / (width * scale)) + 0.5) / scale
     const base = bloom < 0 ? native(Math.floor(x), Math.floor(y), edges) : composite(x, y)
     if (bloom > 0)
-      halo(x, y).forEach((value, i) => {
+      halo(x, y, edges).forEach((value, i) => {
         base[i]! += value * (1 - base[i]!)
       })
     if (sharpen) {

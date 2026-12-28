@@ -10,10 +10,12 @@
   "emissive": "#000000",
   "normalStrength": 0.38,
   "opacity": 1,
-  "repeat": [1, 1],
-  "maps": {},
-  "retro": {
-    "texture": "stucco"
+  "repeat": [0.6875, 0.6875],
+  "tintMask": true,
+  "maps": {
+    "colour": "stucco-colour",
+    "normal": "stucco-normal",
+    "roughness": "stucco-roughness"
   },
   "physical": {
     "albedo": [0.43, 0.42, 0.38],

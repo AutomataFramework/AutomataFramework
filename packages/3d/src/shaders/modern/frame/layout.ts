@@ -1,17 +1,6 @@
 import { lampRows } from '../../shared/lamps.ts'
-import { contactLimit, contactRows, floatsPerRow, lens, uniformRow } from '../../shared/layout.ts'
-
-export const filmLayout = {
-  lens,
-  fog: uniformRow(5),
-  viewport: uniformRow(6),
-  eye: uniformRow(7),
-  projection: uniformRow(8),
-  waterBounds: uniformRow(12),
-  water: uniformRow(13),
-  jitter: uniformRow(14),
-  bounce: uniformRow(15),
-} as const
+import { contactLimit, contactRows, filmLayout, floatsPerRow, lens, uniformRow } from '../../shared/layout.ts'
+export { filmLayout, filmLength } from '../../shared/layout.ts'
 export const filmOffset = {
   time: lens.y,
   hasFixedExposure: lens.w,
@@ -25,7 +14,6 @@ export const filmOffset = {
   jitterY: filmLayout.jitter.y,
   emissionGain: filmLayout.jitter.z,
 } as const
-export const filmLength = filmLayout.bounce.index + 1
 export const drawView = uniformRow(9)
 
 export const lightRows = {

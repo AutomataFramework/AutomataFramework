@@ -3,17 +3,19 @@
   "id": "wood",
   "uid": "uid://2p75fb52vdukt",
   "kind": "material3D",
-  "colour": "#704225",
-  "linearColour": [0.44, 0.26, 0.145],
-  "roughness": 0.72,
+  "colour": "#52220f",
+  "linearColour": [0.32, 0.135, 0.06],
+  "roughness": 0.8588235294117647,
   "metallic": 0,
   "emissive": "#000000",
-  "normalStrength": 0.25,
+  "normalStrength": 0.56,
   "opacity": 1,
   "repeat": [0.6944444444444444, 0.5263157894736842],
-  "maps": {},
-  "retro": {
-    "texture": "wood"
+  "tintMask": true,
+  "maps": {
+    "colour": "wood-colour",
+    "normal": "wood-normal",
+    "roughness": "wood-roughness"
   },
   "physical": {
     "albedo": [0.32, 0.135, 0.06],

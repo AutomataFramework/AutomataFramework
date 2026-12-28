@@ -30,7 +30,7 @@ export async function walls(api: Api) {
       },
       read: async (path) => {
         if (path === 'pin.svg') return new Blob(['<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"/>'])
-        return path.endsWith('.png') ? canvas.convertToBlob() : new Blob([JSON.stringify(brick)])
+        return path.endsWith('.png') ? canvas.convertToBlob() : new Blob([JSON.stringify({ ...brick, maps: {} })])
       },
     })
     async function compare(look: 'vintage' | 'low') {

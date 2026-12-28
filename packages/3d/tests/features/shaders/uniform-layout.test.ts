@@ -38,7 +38,7 @@ import { screenOffset } from '../../../src/shaders/vintage/screen/layout.ts'
 import { screenSlots } from '../../../src/shaders/vintage/screen/slots.ts'
 import { air3D } from '../../../src/vintage/light/atmosphere.ts'
 import { vintageDefaults } from '../../../src/vintage/settings/settings.ts'
-import { glowRegion3D } from '../../../src/vintage/materials/material.ts'
+import { paneRegion3D } from '../../../src/surfaces/world.ts'
 import { rain3D } from '../../../src/vintage/scene/rain.ts'
 import { environmentFlag } from '../../../src/vintage/light/sun.ts'
 import { packPhysical } from '../../../src/modern/materials/settings.ts'
@@ -156,7 +156,6 @@ test('material and scene draws agree on the shared finish and use distinct fourt
     channels(slots.repeat, [materialOffset.repeat, 26])
   }
   channels(scene.repeatWidth, materialOffset.repeat)
-  channels(material.baseOpacity, 19)
   channels(material.opacity, materialOpacity)
   channels(scene.lightingMode, sceneOffset.lightingMode)
   channels(scene.normalStrength, 21)
@@ -232,12 +231,11 @@ test('Vintage air, rain, finish and screen offsets match their shader channels',
   channels(scene.rain, vintageSceneOffset.rain)
   channels(scene.regionCentre, [28, 29])
   channels(scene.regionScale, [30, 31])
-  channels(scene.glowRegion.x, vintageSceneOffset.glowRegion)
+  channels(scene.metallic, vintageSceneOffset.metallic)
   channels(scene.skyTop, [vintageSceneOffset.skyTop, 33, 34])
   const screen = screenSlots(addresses)
   expect(screen.gridSize).toBeUndefined()
   channels(screenSlots(addresses, true).gridSize, [screenOffset.gridWidth, screenOffset.gridHeight])
-  channels(screen.edges, 1)
   channels(screen.bloomMode, screenOffset.bloomMode)
   channels(screen.skyWeather.x, screenOffset.skyWeather)
   channels(screen.horizon, [8, 9, 10])
@@ -251,7 +249,7 @@ test('Vintage packs complete rows for the eye, fog and luminous panel', () => {
   const { data } = rain3D(new Float32Array(16), eye, 4)
   const atmosphere = { ...vintageDefaults.atmosphere, knee: 5 }
   data.set(air3D(atmosphere, eye), atmosphereOffset.eye)
-  data.set(glowRegion3D(new Float32Array([0, 2, 4, 10])), vintageSceneOffset.glowRegion)
+  data.set(paneRegion3D(new Float32Array([0, 2, 4, 10])), vintageSceneOffset.glowRegion)
   expect(Array.from(data.slice(16, 20))).toEqual([1, 2, 3, 4])
   expect(Array.from(data.slice(28, 32))).toEqual([2, 6, 0.5, 0.25])
   expect(Array.from(data.slice(72, 80))).toEqual(

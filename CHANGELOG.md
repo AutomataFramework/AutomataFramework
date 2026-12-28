@@ -7,7 +7,21 @@
 - Choose seven 60 Hz Neutral gaits for either base figure from `@automataframework/base-figures/clips/*`. The [100STYLE credit](packages/base-figures/clips/NOTICE.md) travels with each fitted clip.
 - The 3D starter blends walk and run by speed. Open `/figure/?motion=route` to see both rigs accelerate and slow down together.
 
-<!-- Public API: 8c54ce93eba96a37328500108f08af3019282fcd3535702799466ff5b50e12ac -->
+<!-- Public API: e863617c5b5f1db35c36f172e72ba4a4e28aebc9e9c43c30f9f3739d3bb2f9cd -->
+
+### M4A.0n - Outlines and bloom keys
+
+- Turn on `edges` to draw one render line on the near side of silhouettes in Plain, Automata, Vintage and Modern. Automata keeps edges on by default. Add `outlineSeams: false` when constructing a complete `PassSettings` object. Set it to true for lighter lines at creases and figure region boundaries.
+- Set `bloomKeys.brightness` and `bloomKeys.warmth` to pairs of thresholds for the largest colour channel and red minus blue. Equal thresholds make a hard step. Use `[-1, -1]` for warmth to let every colour glow. Omit `bloomKeys` for the lighting defaults.
+
+<!-- Public API: 81318f26412b9a76e5d03c3380db5bf122539eb15fd159b68e69490726cf7e53 -->
+
+### M4A.0f1 - Vintage stock materials
+
+- Remove `retro` from material files. Vintage reads the shared colour, roughness, metallic and normal strength. The 15 textured stock materials use the pictures shipped with the package. Modern keeps its physical overrides.
+- Use `surfaceMaterials` for vertex identifiers and `surfaceMaterial(name, condition)` for the identifier and wear level. The Vintage aliases return the same data.
+
+<!-- Public API: 02b8128d833f5988b978bd752476fa133cc6ca627ffc1f3adc32557d95b19f78 -->
 
 ### M4A.1e - Inspect clothing at joint limits
 

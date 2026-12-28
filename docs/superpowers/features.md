@@ -381,7 +381,8 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Rebuild a view while keeping a custom node alive until release | `packages/3d/tests/features/render-graph/graph.spec.ts` | "module3D keeps custom nodes across view rebuilds and shuts them down between runs" |
 | Bind stock materials per look and render owner | `packages/3d/tests/features/materials/binding.test.ts` | "binds stock materials only on an opened owner" |
 | Blend translucent rain over the sky | `packages/core/tests/features/render/programs.spec.ts` | "translucent rain leaves only uncovered sky in destination alpha" |
-| Check [blue clay](../examples/blue-clay.json) and compare stock surfaces in both looks | `tests/material-kinds.test.ts` | "all 22 materials pack the same vertices and uniforms for both looks and every wear level" |
+| Compare Day cobbles in Vintage and Modern, check Vintage iron against Dusk paving and check that Night and Rain floors stay readable and darker than Day | `packages/examples-3d/looks/tests/lighting.spec.ts` | "surface lighting and grounding on" |
+| Check [blue clay](../examples/blue-clay.json) and compare stock surfaces in both looks | `tests/material-kinds.test.ts` | "Vintage binds all 22 stock files at every wear level while Modern keeps its original uniforms" |
 | Repair colour previews and locate an unregistered shader | `packages/tools/tests/features/check/materials.test.ts` | "check repairs swatches once and refuses ambiguous suns and unknown shaders" |
 | Switch the lighthouse and reflected light at [Lantern Bay](../../examples/lit2d/src/main.ts) (`?quality=low` keeps the beacon and doorway lit) | `packages/3d/tests/features/sprites/harbour.spec.ts` | "A-25c switch the lighthouse and reflected light at" |
 | Rotate the phone in Lantern Bay and return to portrait | `packages/3d/tests/features/sprites/harbour.spec.ts` | "A-25c keep the whole harbour framed through a round trip from portrait" |
@@ -520,6 +521,9 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Compare 287 splats against the CPU raster in three box poses and check twelve independently posed cloth panels on both backends. | `packages/3d/tests/journeys/figure.spec.ts` | 'A-22a robot and twelve clothed figures on ' + backend |
 | Draw the same animated figure as triangles or splats on both backends | `packages/3d/tests/journeys/figure.spec.ts` | 'FIG-23 to FIG-27 software ' + backend |
 | Change looks on the next frame while keeping camera and game state | `packages/3d/tests/journeys/frame-pipeline.spec.ts` | 'RST-14 and RST-85 switch looks and read frame targets on ' + backend |
+| Outline the near side of a sphere and add creases and region seams | `packages/3d/tests/features/shaders/outline.spec.ts` | "draws one line on the sphere, three cube creases and a flat region seam under every look" |
+| Keep Modern High silhouettes dark through successive jittered frames | `packages/3d/tests/features/shaders/outline.spec.ts` | "Modern High keeps one pixel of dark ink after temporal resolve and bloom" |
+| Let a lantern glow without making the sunlit wall glow | `packages/3d/tests/features/shaders/outline.spec.ts` | "bloom separates a white wall and a warm lantern, including hard thresholds" |
 | Switch between the default pixel grid, plain lighting and a package look | `packages/3d/tests/journeys/look.spec.ts` | "3D-27 to 3D-32 looks agree on both backends" |
 
 ## 2D physics
@@ -984,7 +988,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Walk past dithered posts, railings and trees at full shoulder distance and shorten the arm against a wall | `packages/examples-3d/camera/tests/camera.spec.ts` | "RST-13, RST-34, RST-67, RST-68 walk past props in camera" |
 | Orbit behind a dithered partition, clear both rows of props and stop the arm at a solid wall | `packages/examples-3d/orbit/tests/orbit.spec.ts` | "RST-13, RST-34, RST-67, RST-68 walk past props in orbit" |
 | Walk the harbour through a gate, up a slope and onto the pier on both renderers | `packages/examples-3d/world/tests/world.spec.ts` | "RST-19, RST-67, RST-68 cross the harbour and return" |
-| Render the [Vintage courtyard](../../packages/3d/vintage.md) with meshes and splats | `packages/3d/tests/vintage/vintage-surfaces.spec.ts` | "RST-22, RST-85, RST-89 Vintage courtyard on both software backends" |
+| Render shared stock textures and flat finishes in the [Vintage courtyard](../../packages/3d/vintage.md) with meshes and splats | `packages/3d/tests/vintage/vintage-surfaces.spec.ts` | "RST-22, RST-85, RST-89 Vintage courtyard on both software backends" |
 | Move the sun across a column and select the nearest 32 lamps | `packages/3d/tests/vintage/vintage-lights-shadows.spec.ts` | "RST-22, RST-23, RST-24, RST-85 nearest lights, soft contacts and moving sun on both backends" |
 | Match window, door and perimeter vertices across the shell | `packages/world-builder/tests/shell.test.ts` | "RST-17 adjacent columns, floors and ceilings share every opening vertex" |
 | Explore the sloped terrace and hall by touch, keys or gamepad and compare crate and wall brightness at four views | `packages/examples-3d/sectors/tests/sectors.spec.ts` | "RST-22, RST-67, RST-68, RST-87 explore Lantern Hall" |

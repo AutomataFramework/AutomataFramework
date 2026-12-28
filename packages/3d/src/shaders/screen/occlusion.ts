@@ -1,32 +1,28 @@
 import {
   Discard,
-  Fn,
   If,
   Loop,
   cross,
   dot,
   float,
   ivec2,
-  mix,
   normalize,
   screenCoordinate,
-  screenUV,
   smoothstep,
   step,
   textureLoad,
-  textureSize,
   vec2,
   vec4,
 } from 'three/tsl'
 import type { TextureNode } from 'three/webgpu'
-import { bayerThreshold, type ShaderContext, type ShaderSource } from '@automataframework/core/render'
+import { bayerThreshold, type ShaderContext } from '@automataframework/core/render'
 import type { Pair, Row, Triple } from '../shared/records.ts'
 import { parallelBack, worldPosition } from '../shared/view-position.ts'
 type Film = Parameters<typeof worldPosition>[0]
 
 type Surface = { film: Film; depth: TextureNode; size: Pair; centre: Pair; point: Triple }
 
-export function depthNormal({ film, depth, size, centre, point }: Surface, coord?: Pair) {
+export function depthNormal({ film, depth, size, centre, point }: Surface, coord?: Pair | true) {
   const back = parallelBack(film.projection)
   function neighbour(offset: Pair) {
     const pixel = centre.mul(size).add(offset).floor()
@@ -37,6 +33,18 @@ export function depthNormal({ film, depth, size, centre, point }: Surface, coord
     const axis = dimension === 'x' ? vec2(1, 0) : vec2(0, -1)
     const plus = neighbour(axis).sub(point)
     const minus = point.sub(neighbour(axis.negate()))
+    // At a ridge the shortest difference can cross the fold. Prefer the side
+    // whose next sample continues the same plane (device depth is affine).
+    if (coord === true) {
+      const pixel = centre.mul(size).floor()
+      const z = (offset: Pair) => textureLoad(depth, ivec2(pixel.add(offset).clamp(vec2(0), size.sub(1)))).r
+      const error = (offset: Pair) =>
+        z(offset.mul(2))
+          .sub(z(offset).mul(2))
+          .add(z(vec2(0)))
+          .abs()
+      return error(axis).lessThan(error(axis.negate())).select(plus, minus)
+    }
     const nearer = dot(plus, back).abs().lessThan(dot(minus, back).abs())
     // On Metal, reconstructing the same clamped texel can leave a nonzero tangent.
     if (coord) {
@@ -93,37 +101,4 @@ export function activeGrid({ input, choice }: ShaderContext, output: 'depth' | '
   const size = output === 'occlusion' ? sizes.occlusion.add(1) : sizes.depth
   Discard(screenCoordinate.x.greaterThan(size.x).or(screenCoordinate.y.greaterThan(size.y)))
   return sizes
-}
-
-export const retroFinish: ShaderSource = {
-  name: 'retro finish',
-  features: ['LINE_DISTANCE'],
-  parameters: [],
-  inputs: [
-    gridInput,
-    { name: 'image', type: 'texture' },
-    { name: 'occlusion', type: 'texture' },
-    { name: 'depth', type: 'depth' },
-  ],
-  build: (context) => ({
-    colour: Fn(() => {
-      const { input } = context
-      const grid = activeGrid(context, 'depth')
-      const occlusion = input('occlusion') as TextureNode
-      const pixel = ivec2(screenCoordinate.xy)
-      const original = textureLoad(input('image') as TextureNode, pixel)
-      const uv = grid
-        ? screenCoordinate.xy
-            .div(grid.depth)
-            .mul(grid.occlusion)
-            .clamp(vec2(0.5), grid.occlusion.sub(0.5))
-            .div(vec2(textureSize(occlusion, 0)))
-        : screenUV
-      const red = occlusion.sample(uv).level(float(0)).r
-      const factor = textureLoad(input('depth') as TextureNode, pixel)
-        .r.lessThan(1)
-        .select(mix(1, red, 0.6), 1)
-      return vec4(original.rgb.mul(factor), original.a)
-    })(),
-  }),
 }

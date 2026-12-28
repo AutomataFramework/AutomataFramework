@@ -17,12 +17,15 @@ import { material, lightSchema, sceneKinds } from '@automataframework/3d/scene'
 import { registrationOf } from '../packages/core/src/content-set/registry.ts'
 import { kindOf, text } from './lib/content-files.ts'
 import { contentKinds } from './lib/content-kinds.ts'
+import { loadStockTextures } from '../packages/3d/src/look/textures.ts'
+import { stockMaterial } from '../packages/3d/src/look/stock.ts'
+import { vintageSceneOffset } from '../packages/3d/src/shaders/vintage/scene/layout.ts'
 import { surfaceMaterials } from '../packages/3d/src/built-scene/material.ts'
 import { calibrationSphere } from '../packages/3d/tests/fixtures/calibration/sphere.ts'
 import { packScene3D } from '../packages/3d/src/modern/pbr/vertices.ts'
 import { physicalSurface } from '../packages/3d/src/modern/materials/file.ts'
 import { modernMaterials, surfaceData } from '../packages/3d/src/modern/materials/settings.ts'
-import { passes3D, prepareSurface3D, prepareMaterial3D } from '../packages/3d/src/vintage/figures/order.ts'
+import { passes3D, prepareMaterial3D } from '../packages/3d/src/vintage/figures/order.ts'
 import { adapter3D } from '../packages/3d/src/vintage/settings/adapter.ts'
 import { lookLamps } from '../packages/3d/src/light/lamps.ts'
 import { lighting3D } from '../packages/3d/src/vintage/light/sun.ts'
@@ -66,7 +69,7 @@ for (const name of ['look3D', 'atmosphere3D'] as const) {
 
 const origin = { x: 0, y: 0, z: 0 }
 const eye = { x: 0, y: 0, z: 3 }
-function vintage(surface: ReturnType<typeof prepareSurface3D>) {
+function vintage(surface: ReturnType<typeof prepareMaterial3D>) {
   const draw = passes3D([surface], vintageDefaults)
   const program = { pass: 'mesh', vertex: '', fragment: '', wgsl: '' } as const
   const frame = { projection: new Float32Array(16), solid: { program, background: [], draws: [] }, faded: [] }
@@ -77,26 +80,64 @@ function vintage(surface: ReturnType<typeof prepareSurface3D>) {
   return { vertices: surface.vertices, material: surface.material, uniforms: blocks[0] }
 }
 
-test('all 22 materials pack the same vertices and uniforms for both looks and every wear level', () => {
+test('Vintage binds all 22 stock files at every wear level while Modern keeps its original uniforms', async () => {
   const folder = 'packages/3d/presets/materials/'
   const names = Object.keys(surfaceMaterials)
   expect(names).toHaveLength(22)
   expect(names.filter((name) => !Object.hasOwn(modernMaterials, name))).toHaveLength(12)
   expect(readdirSync(folder).toSorted()).toEqual(names.map((name) => name + '.json').toSorted())
+  const pictures = await loadStockTextures(
+    async (path) => new Blob([readFileSync('packages/3d/presets/textures/' + path)]),
+    names.flatMap((name) => Object.values(stockMaterial(name).maps).filter((key): key is string => !!key)),
+  )
   const overrides = JSON.parse(text('packages/examples-3d/modern/public/content/materials.json'))
   for (const name of names) {
     const source = text(folder + name + '.json')
     const file = contentValue(material, JSON.parse(source))
     expect(writeContent(material, file)).toBe(source)
-    expect(file.retro?.texture).toBe(name)
+    expect(stockMaterial(name)).toEqual(file)
     expect(material.schema.safeParse({ ...file, retro: { texture: 'absent' } }).success).toBe(false)
-    expect(
-      checkProject(new Map([['content/' + name + '.json', JSON.parse(source)]]), projectKinds(sceneKinds)),
-    ).toEqual([])
+    const path = 'content/' + name + '.json'
+    const assets = Object.keys(pictures).map((id) => ({
+      kind: 'image',
+      id,
+      uid: firstUid('image', id),
+      path: id + '.png',
+    }))
+    const manifest = {
+      format: 2,
+      id: 'game',
+      name: 'Wall',
+      size: [640, 360],
+      languages: ['en'],
+      start: 'menu',
+      uid: firstUid('manifest', 'game'),
+      assets,
+      content: [{ path, id: name, kind: 'material3D', uid: JSON.parse(source).uid }],
+    }
+    const files = new Map([
+      [path, JSON.parse(source)],
+      ['automata.json', JSON.parse(writeContent(kindOf('manifest'), manifest))],
+    ])
+    expect(checkProject(files, projectKinds(sceneKinds))).toEqual([])
     for (const condition of ['pristine', 'weathered', 'worn'] as const) {
       const mesh = { ...calibrationSphere(origin, 1, name, 1), condition }
       const settings = { splatLod: vintageDefaults.splatLod }
-      expect(vintage(prepareMaterial3D(mesh, file)), name).toEqual(vintage(prepareSurface3D(mesh)))
+      const prepared = prepareMaterial3D(mesh, file, pictures)
+      const bound = vintage(prepared)
+      expect(bound.material).toMatchObject({
+        colour: file.linearColour,
+        roughness: file.roughness,
+        metallic: file.metallic,
+        bump: file.normalStrength,
+      })
+      expect(bound.uniforms![vintageSceneOffset.metallic]).toBeCloseTo(file.metallic)
+      expect(bound.vertices[15]).toBe(['pristine', 'weathered', 'worn'].indexOf(condition))
+      if (file.maps.colour) {
+        expect(prepared.maps?.image).toBe(pictures[file.maps.colour])
+        expect(prepared.maps?.normal).toBe(pictures[file.maps.normal!])
+        expect(prepared.maps?.roughnessMap).toBe(pictures[file.maps.roughness!])
+      }
       const vertices = packScene3D(mesh)
       expect(physicalSurface(file, mesh), name).toEqual({ vertices, ...surfaceData(mesh, settings) })
       if (overrides[name]) {
@@ -108,7 +149,7 @@ test('all 22 materials pack the same vertices and uniforms for both looks and ev
           vertices,
           ...surfaceData(mesh, { ...settings, materials: overrides }),
         })
-        expect(vintage(prepareMaterial3D(mesh, changed))).toEqual(vintage(prepareSurface3D(mesh)))
+        expect(vintage(prepareMaterial3D(mesh, changed, pictures))).toEqual(bound)
       }
     }
   }

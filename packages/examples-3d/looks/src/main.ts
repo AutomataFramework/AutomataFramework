@@ -60,13 +60,16 @@ async function start() {
               : skies[sky]!,
       })
     controls.vintage!.update(lighting(sky))
-    if (controls.active() === 'vintage') {
-      stage.setLook3D({ edges })
-      if (query.get('lines') === 'distance') {
-        const passes = structuredClone(stage.look3D().passes)
-        for (const level of Object.values(passes)) level.lineDistance = { near: 3.45, far: 3.9, farScale: 0.5 }
-        stage.setLook3D({ passes })
+    stage.setLook3D({ edges })
+    const seams = query.get('seams') === '1'
+    const distance = controls.active() === 'vintage' && query.get('lines') === 'distance'
+    if (seams || distance) {
+      const passes = structuredClone(stage.look3D().passes)
+      for (const level of Object.values(passes)) {
+        if (seams) level.outlineSeams = true
+        if (distance) level.lineDistance = { near: 3.45, far: 3.9, farScale: 0.5 }
       }
+      stage.setLook3D({ passes })
     }
   }
   function lighting(index: number): Partial<VintageSettings> {
@@ -84,7 +87,7 @@ async function start() {
   }
   function status() {
     const surface = splat ? 'splat' : 'mesh'
-    const suffix = !shortLandscape() && controls.active() === 'vintage' && edges ? 'Edges' : ''
+    const suffix = !shortLandscape() && edges ? 'Edges' : ''
     const { textures } = stage.look3D()
     return { textures, look: controls.active(), sky: skies[sky]!, surface: surface + suffix }
   }

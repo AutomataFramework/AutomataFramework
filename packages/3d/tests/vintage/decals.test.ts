@@ -2,7 +2,7 @@ import { panel } from '../fixtures/room.ts'
 import { expect, test } from 'bun:test'
 import type { DrawList } from '@automataframework/3d'
 import { vintageDefaults } from '../../src/vintage.ts'
-import { passes3D, prepareSurface3D } from '../../src/vintage/figures/order.ts'
+import { passes3D, prepareMaterial3D } from '../../src/vintage/figures/order.ts'
 import type { Command3D } from '../../src/vintage/scene/scene.ts'
 import { vintageDecal as decal3D } from '../../src/shaders/vintage/scene/scene.ts'
 
@@ -11,7 +11,10 @@ test('RST-89 decals use the wall owner between shadow casters and glass', () => 
   const wall = panel('brick', 47, 0, 1)
   const meshes = [{ ...wall, material: 'glass', owner: 92 }, { ...wall, material: 'decal-pier' }, wall]
   const pier = { width: 1, height: 1, bytes: new Uint8Array([238, 124, 42, 255]) }
-  const passes = passes3D(meshes.map(prepareSurface3D), { ...vintageDefaults, textures: { pier } })
+  const passes = passes3D(
+    meshes.map((mesh) => prepareMaterial3D(mesh)),
+    { ...vintageDefaults, textures: { pier } },
+  )
   const frame: DrawList = {
     projection: new Float32Array(16),
     solid: { background: [], draws: [], program: { pass: 'mesh' } },

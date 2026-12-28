@@ -1,39 +1,6 @@
 {
   "chromium": "159.0.8154.6",
   "frames": {
-    "capsule": {
-      "renderer": "webgpu",
-      "width": 640,
-      "height": 360,
-      "presented": "b3c9e370fee010c96a66e648587fa706b10d00f48155f39ded7d93090dceb53f",
-      "colour": "0c7605def9653e2d6dbf9f40fc7ccbd9ef82a5bd4b36ae3011421e5780e57ca3",
-      "owner": "7027dc8b19d101d22ef108c860042d406c6750d009460bf7367ea95a1becf48e",
-      "depth": "a9c22201aff8188bd25acb8993a5b0b58092b33eb0ab05d601f292218c94c182",
-      "passes": [
-        "render shadow",
-        "render scene",
-        "render screen",
-        "render screen",
-        "render screen"
-      ],
-      "nodes": [
-        {
-          "node": "shadow",
-          "passes": 1,
-          "skipped": false
-        },
-        {
-          "node": "forward",
-          "passes": 2,
-          "skipped": false
-        },
-        {
-          "node": "screen",
-          "passes": 1,
-          "skipped": false
-        }
-      ]
-    },
     "figure": {
       "renderer": "webgpu",
       "width": 640,
@@ -55,39 +22,6 @@
         },
         {
           "node": "present",
-          "passes": 1,
-          "skipped": false
-        }
-      ]
-    },
-    "looks": {
-      "renderer": "webgpu",
-      "width": 640,
-      "height": 360,
-      "presented": "98481a48a7d5b2a48f8bc202ceaa72ed4c7abda70a26ee16115675c2ac5cf5ca",
-      "colour": "a03f4d9ad7cadae6eb542586e00cbb8e33bf88ef10252d84c36e2de1f7b2de62",
-      "owner": "d345a79000913374100485913889b76f2b9b11abbdfbc28518d90cc2b81c2a51",
-      "depth": "c37af8cc0cf6a39c8750731ee4b7507e3553cca64fa5716dfb110526da000069",
-      "passes": [
-        "render shadow",
-        "render scene",
-        "render screen",
-        "render screen",
-        "render screen"
-      ],
-      "nodes": [
-        {
-          "node": "shadow",
-          "passes": 1,
-          "skipped": false
-        },
-        {
-          "node": "forward",
-          "passes": 2,
-          "skipped": false
-        },
-        {
-          "node": "screen",
           "passes": 1,
           "skipped": false
         }
@@ -199,105 +133,6 @@
         }
       ]
     },
-    "physics": {
-      "renderer": "webgpu",
-      "width": 640,
-      "height": 360,
-      "presented": "fdfa67e4ace1a1bf4fc425ef173507220a90b9af70b5ceb2979798be0fe5f1ba",
-      "colour": "fdfa67e4ace1a1bf4fc425ef173507220a90b9af70b5ceb2979798be0fe5f1ba",
-      "owner": "47f99b82db3ed6344fc08e474f2d329c05f754b63b336cc3893be658b73a072f",
-      "depth": "75bd294a7571982d78a03f008dce254991e7304530ffa0b5453d769f7d4bcc29",
-      "passes": [
-        "render shadow",
-        "render scene",
-        "render screen",
-        "render screen",
-        "render screen"
-      ],
-      "nodes": [
-        {
-          "node": "shadow",
-          "passes": 1,
-          "skipped": false
-        },
-        {
-          "node": "forward",
-          "passes": 2,
-          "skipped": false
-        },
-        {
-          "node": "screen",
-          "passes": 1,
-          "skipped": false
-        }
-      ]
-    },
-    "pose": {
-      "renderer": "webgpu",
-      "width": 640,
-      "height": 360,
-      "presented": "11ce34e292ec885f516f94a0ef25413075c7c7ff55e4f97e19f62d1d48c1746d",
-      "colour": "2a3c1034294ab1240768b7fde79dfa1bc6174172bc03b466e0732f7500b33761",
-      "owner": "1b040dfcf84393dc8b8a217174efdccb79ab0cc57f09172ccf3c5c43c765a533",
-      "depth": "bd4bc4d9f2edd7596c6aae527592915deecb16623a50b7b041bab7ef2a351a2a",
-      "passes": [
-        "render shadow",
-        "render scene",
-        "render screen",
-        "render screen",
-        "render screen"
-      ],
-      "nodes": [
-        {
-          "node": "shadow",
-          "passes": 1,
-          "skipped": false
-        },
-        {
-          "node": "forward",
-          "passes": 2,
-          "skipped": false
-        },
-        {
-          "node": "screen",
-          "passes": 1,
-          "skipped": false
-        }
-      ]
-    },
-    "props": {
-      "renderer": "webgpu",
-      "width": 640,
-      "height": 360,
-      "presented": "cc2b0c18e350249dc1466886995097f2e9b0e4d03bf94a42b75c15864ef9ba64",
-      "colour": "76cf556d7f79312252dd6b60f9a8572261aad43d59cf2f953d3def52844b5ea1",
-      "owner": "2436c2029d1927623955283128f4607c989fe85d5300db08e8781f12a39cee6e",
-      "depth": "b4e8638a21e8dd107c884526da9529f0a49fcfe1def60d67872ccd5e791ef892",
-      "passes": [
-        "render shadow",
-        "render scene",
-        "render screen",
-        "render screen",
-        "render screen"
-      ],
-      "nodes": [
-        {
-          "node": "shadow",
-          "passes": 1,
-          "skipped": false
-        },
-        {
-          "node": "forward",
-          "passes": 2,
-          "skipped": false
-        },
-        {
-          "node": "screen",
-          "passes": 1,
-          "skipped": false
-        }
-      ]
-    },
     "seams": {
       "renderer": "webgpu",
       "width": 640,
@@ -306,138 +141,6 @@
       "colour": "a32f26b2c566a244d82e21bcfb0733e11da25dd177300509e95d6aceff71d645",
       "owner": "5f68f40c37da7848544e63adae0bbe7643045e42bd20eb99eba2a986814c8e5b",
       "depth": "5876a772de3d6abce6158d3d1202e432f985432b13520e9cecfa5cadfd23799c",
-      "passes": [
-        "render shadow",
-        "render scene",
-        "render screen",
-        "render screen",
-        "render screen"
-      ],
-      "nodes": [
-        {
-          "node": "shadow",
-          "passes": 1,
-          "skipped": false
-        },
-        {
-          "node": "forward",
-          "passes": 2,
-          "skipped": false
-        },
-        {
-          "node": "screen",
-          "passes": 1,
-          "skipped": false
-        }
-      ]
-    },
-    "sectors": {
-      "renderer": "webgpu",
-      "width": 640,
-      "height": 360,
-      "presented": "f1b96dc2ad88cb31d9afa81d522f26f00c4c49de9735c588f1c6c17dbdc6ddd5",
-      "colour": "0de5f617438b7bfa5aa48a4746239b078ef19a4e59bce655d2f8ff3a027b73e1",
-      "owner": "6bfd7a8708ac3166242cbf0dafa3fa7ce39ddf3bbdd2e066a75ee130fc30b50a",
-      "depth": "39aee2af7c88c28f1a46170a505311d57a8daa23f182765d40baa765f9c067e4",
-      "passes": [
-        "render shadow",
-        "render scene",
-        "render screen",
-        "render screen",
-        "render screen"
-      ],
-      "nodes": [
-        {
-          "node": "shadow",
-          "passes": 1,
-          "skipped": false
-        },
-        {
-          "node": "forward",
-          "passes": 2,
-          "skipped": false
-        },
-        {
-          "node": "screen",
-          "passes": 1,
-          "skipped": false
-        }
-      ]
-    },
-    "troupe": {
-      "renderer": "webgpu",
-      "width": 640,
-      "height": 360,
-      "presented": "6c52eeb1c5f6694eec01b338ad8f2eb9de9cb0fa1175400de1f74555723b658a",
-      "colour": "6c52eeb1c5f6694eec01b338ad8f2eb9de9cb0fa1175400de1f74555723b658a",
-      "owner": "53853587dde6eaa760893f479fe0436cad6554204546fad64b351584695e5bd7",
-      "depth": "727fb3b0003dfb2d522f67b7e6bd09401355cf3d0448aaa965226f31a4cd1d2f",
-      "passes": [
-        "render shadow",
-        "render scene",
-        "render screen",
-        "render screen",
-        "render screen"
-      ],
-      "nodes": [
-        {
-          "node": "shadow",
-          "passes": 1,
-          "skipped": false
-        },
-        {
-          "node": "forward",
-          "passes": 2,
-          "skipped": false
-        },
-        {
-          "node": "screen",
-          "passes": 1,
-          "skipped": false
-        }
-      ]
-    },
-    "world": {
-      "renderer": "webgpu",
-      "width": 640,
-      "height": 360,
-      "presented": "f5926150e0a3b8084fd0edbdadf5258c6367b8e1bfbaad2ed4765fb09d8907f4",
-      "colour": "d8c8483ea7593afe6d017c7690241eeafbedce15c477a0e7f8a6982358aa54a0",
-      "owner": "f683dce18bd4899ab86e70d9717b9f559c1abd2c4d01ef5fd4f528057a2030ae",
-      "depth": "6f4a8a805c16eb7bd845d8a24a45909a57116812152e9b3c23d724d3cbf712a8",
-      "passes": [
-        "render shadow",
-        "render scene",
-        "render screen",
-        "render screen",
-        "render screen"
-      ],
-      "nodes": [
-        {
-          "node": "shadow",
-          "passes": 1,
-          "skipped": false
-        },
-        {
-          "node": "forward",
-          "passes": 2,
-          "skipped": false
-        },
-        {
-          "node": "screen",
-          "passes": 1,
-          "skipped": false
-        }
-      ]
-    },
-    "starter-3d": {
-      "renderer": "webgpu",
-      "width": 640,
-      "height": 360,
-      "presented": "88d3964659b43c9afc0b61a041ce1811c5ef57a341d1ce3f84da1d5c1c4ff877",
-      "colour": "d15b79dafaf3cfd144e47e692b0949393850eba8f6189448a4a716ac476b4dd4",
-      "owner": "d0b26702f57784ccf82732af8f8e3dfd1d51c094250bc2043acbd69209b59bf6",
-      "depth": "433d19a472f34f360cb3d661ccb529cde849e70c84355c47e89bafa0a47a999c",
       "passes": [
         "render shadow",
         "render scene",
@@ -562,143 +265,6 @@
         },
         {
           "node": "present",
-          "passes": 1,
-          "skipped": false
-        }
-      ]
-    },
-    "webgpu/automata/low": {
-      "renderer": "webgpu",
-      "width": 320,
-      "height": 180,
-      "presented": "63f478981b69b4f52d97c3bc67bfeb71ea4399c5f64e80008ab17c4e233c9a37",
-      "colour": "9bcfa19b2a205386a8104edabf74f87a42c2ad8edcf6fecab47e78fb773b2bfa",
-      "owner": "b9b6d1f035aac88c3514374cb523a5e7438b8ad5ee1c91f22dc88d9114ab15fb",
-      "depth": "38974ed3a29c722157ab99e6f6b551f35437ae900aeb0c37de84ced7b5fb8b78",
-      "passes": [
-        "render scene",
-        "render screen",
-        "render screen"
-      ],
-      "nodes": [
-        {
-          "node": "forward",
-          "passes": 1,
-          "skipped": false
-        },
-        {
-          "node": "present",
-          "passes": 1,
-          "skipped": false
-        }
-      ]
-    },
-    "webgpu/automata/medium": {
-      "renderer": "webgpu",
-      "width": 320,
-      "height": 180,
-      "presented": "63f478981b69b4f52d97c3bc67bfeb71ea4399c5f64e80008ab17c4e233c9a37",
-      "colour": "9bcfa19b2a205386a8104edabf74f87a42c2ad8edcf6fecab47e78fb773b2bfa",
-      "owner": "b9b6d1f035aac88c3514374cb523a5e7438b8ad5ee1c91f22dc88d9114ab15fb",
-      "depth": "38974ed3a29c722157ab99e6f6b551f35437ae900aeb0c37de84ced7b5fb8b78",
-      "passes": [
-        "render scene",
-        "render screen",
-        "render screen"
-      ],
-      "nodes": [
-        {
-          "node": "forward",
-          "passes": 1,
-          "skipped": false
-        },
-        {
-          "node": "present",
-          "passes": 1,
-          "skipped": false
-        }
-      ]
-    },
-    "webgpu/automata/high": {
-      "renderer": "webgpu",
-      "width": 320,
-      "height": 180,
-      "presented": "63f478981b69b4f52d97c3bc67bfeb71ea4399c5f64e80008ab17c4e233c9a37",
-      "colour": "9bcfa19b2a205386a8104edabf74f87a42c2ad8edcf6fecab47e78fb773b2bfa",
-      "owner": "b9b6d1f035aac88c3514374cb523a5e7438b8ad5ee1c91f22dc88d9114ab15fb",
-      "depth": "38974ed3a29c722157ab99e6f6b551f35437ae900aeb0c37de84ced7b5fb8b78",
-      "passes": [
-        "render scene",
-        "render screen",
-        "render screen"
-      ],
-      "nodes": [
-        {
-          "node": "forward",
-          "passes": 1,
-          "skipped": false
-        },
-        {
-          "node": "present",
-          "passes": 1,
-          "skipped": false
-        }
-      ]
-    },
-    "webgpu/automata/ultra": {
-      "renderer": "webgpu",
-      "width": 320,
-      "height": 180,
-      "presented": "63f478981b69b4f52d97c3bc67bfeb71ea4399c5f64e80008ab17c4e233c9a37",
-      "colour": "9bcfa19b2a205386a8104edabf74f87a42c2ad8edcf6fecab47e78fb773b2bfa",
-      "owner": "b9b6d1f035aac88c3514374cb523a5e7438b8ad5ee1c91f22dc88d9114ab15fb",
-      "depth": "38974ed3a29c722157ab99e6f6b551f35437ae900aeb0c37de84ced7b5fb8b78",
-      "passes": [
-        "render scene",
-        "render screen",
-        "render screen"
-      ],
-      "nodes": [
-        {
-          "node": "forward",
-          "passes": 1,
-          "skipped": false
-        },
-        {
-          "node": "present",
-          "passes": 1,
-          "skipped": false
-        }
-      ]
-    },
-    "webgpu/vintage/medium": {
-      "renderer": "webgpu",
-      "width": 640,
-      "height": 360,
-      "presented": "98481a48a7d5b2a48f8bc202ceaa72ed4c7abda70a26ee16115675c2ac5cf5ca",
-      "colour": "a03f4d9ad7cadae6eb542586e00cbb8e33bf88ef10252d84c36e2de1f7b2de62",
-      "owner": "d345a79000913374100485913889b76f2b9b11abbdfbc28518d90cc2b81c2a51",
-      "depth": "c37af8cc0cf6a39c8750731ee4b7507e3553cca64fa5716dfb110526da000069",
-      "passes": [
-        "render shadow",
-        "render scene",
-        "render screen",
-        "render screen",
-        "render screen"
-      ],
-      "nodes": [
-        {
-          "node": "shadow",
-          "passes": 1,
-          "skipped": false
-        },
-        {
-          "node": "forward",
-          "passes": 2,
-          "skipped": false
-        },
-        {
-          "node": "screen",
           "passes": 1,
           "skipped": false
         }
@@ -843,6 +409,336 @@
         }
       ]
     },
+    "webgpu/modern/high": {
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "ed1373ba33f0a181283c2942f209ca3db274c242826dfd557db6c2861ad1eb2d",
+      "colour": "ed1373ba33f0a181283c2942f209ca3db274c242826dfd557db6c2861ad1eb2d",
+      "owner": "b8d030344a342bd47dbd4190fd90827d70821ad24b4d90047a4efaebc3a535c7",
+      "depth": "7c5da32a94a69dc078eeb3c92d1c8f9a1a28e43ec91d3287a4c409548a9b96e4",
+      "passes": [
+        "compute computeGroup_35237",
+        "render screen",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render scene",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "compute computeGroup_35337",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "compute computeGroup_35625",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "light-clusters",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-1",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-3",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "shadow-local-1",
+          "passes": 6,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "ambient-occlusion",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "blur-x",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "blur-y",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "colour-copy",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "clear-and-water",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "temporal-aa",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-1",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-3",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-4",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-4",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-3",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-1",
+          "passes": 3,
+          "skipped": false
+        },
+        {
+          "node": "composite",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
+    "webgpu/modern/ultra": {
+      "renderer": "webgpu",
+      "width": 640,
+      "height": 360,
+      "presented": "d2f0c42024ff0bc9b0f192b1637b6c1131394af82dcbe55e2d9949da5a047c1d",
+      "colour": "d2f0c42024ff0bc9b0f192b1637b6c1131394af82dcbe55e2d9949da5a047c1d",
+      "owner": "b8d030344a342bd47dbd4190fd90827d70821ad24b4d90047a4efaebc3a535c7",
+      "depth": "7c5da32a94a69dc078eeb3c92d1c8f9a1a28e43ec91d3287a4c409548a9b96e4",
+      "passes": [
+        "compute computeGroup_53284",
+        "render screen",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render shadow",
+        "render scene",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "compute computeGroup_53385",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen",
+        "compute computeGroup_53859",
+        "render screen",
+        "render screen",
+        "render screen",
+        "render screen"
+      ],
+      "nodes": [
+        {
+          "node": "light-clusters",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-1",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-3",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "shadow-cascade-4",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "shadow-local-1",
+          "passes": 6,
+          "skipped": false
+        },
+        {
+          "node": "forward",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "ambient-occlusion",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "blur-x",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "blur-y",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "colour-copy",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "clear-and-water",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "temporal-aa",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-1",
+          "passes": 2,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-3",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-4",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-5",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-down-6",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-6",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-5",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-4",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-3",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-2",
+          "passes": 1,
+          "skipped": false
+        },
+        {
+          "node": "bloom-up-1",
+          "passes": 3,
+          "skipped": false
+        },
+        {
+          "node": "composite",
+          "passes": 1,
+          "skipped": false
+        }
+      ]
+    },
     "webgl2/plain/low": {
       "renderer": "webgl2",
       "width": 640,
@@ -950,165 +846,6 @@
         },
         {
           "node": "present",
-          "passes": 1,
-          "skipped": false
-        }
-      ]
-    },
-    "webgl2/automata/low": {
-      "renderer": "webgl2",
-      "width": 320,
-      "height": 180,
-      "presented": "a83ad3a7a2de383eb931cd99618e0603ac754704227473b4a67580d58d165f0f",
-      "colour": "8f64dedb55be8b8d253e7262193e5a5e07811ec145e4e06835fe74a5f1a7e376",
-      "owner": "c5f697477f04a09996232c51715d93fc49f49aeb9aa40f18e89d04d4adf8fa85",
-      "depth": "0c10b87135e87eca1372071d71dbb93848c04b45600d7640f90e28baa9451286",
-      "passes": [
-        "109cad61da840b7e07806baf1a1566be58b03b20ba2c812704a978b6374fb478 66,6,18,24,24,24,12,18,6,6,6,6,24,24,24,12,18,6,6,6,30,6,6,6,30,6,6,6,21,6,21,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,18,6,12,6,6,12,6,9,6,9,6,6,6,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,6,6,6",
-        "205bc2e2065e7318984ac4abea6cd053cf3cef8a9c60f78616ae92dc978372c9 36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36",
-        "6f2d3d9c25335414837be493790cdb85fb629ee73f78a5ca6c944d1aa179f613 16974,6216,11532,960,10530,1758,10548,14028,5664,11532,1440,12768,1038,10812",
-        "a7952d7923796a03e9c3c71ecb7d6d5a4892d3435a3f1893a4812e10ce285610 3",
-        "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
-      ],
-      "nodes": [
-        {
-          "node": "forward",
-          "passes": 1,
-          "skipped": false
-        },
-        {
-          "node": "present",
-          "passes": 1,
-          "skipped": false
-        }
-      ]
-    },
-    "webgl2/automata/medium": {
-      "renderer": "webgl2",
-      "width": 320,
-      "height": 180,
-      "presented": "a83ad3a7a2de383eb931cd99618e0603ac754704227473b4a67580d58d165f0f",
-      "colour": "8f64dedb55be8b8d253e7262193e5a5e07811ec145e4e06835fe74a5f1a7e376",
-      "owner": "c5f697477f04a09996232c51715d93fc49f49aeb9aa40f18e89d04d4adf8fa85",
-      "depth": "0c10b87135e87eca1372071d71dbb93848c04b45600d7640f90e28baa9451286",
-      "passes": [
-        "109cad61da840b7e07806baf1a1566be58b03b20ba2c812704a978b6374fb478 66,6,18,24,24,24,12,18,6,6,6,6,24,24,24,12,18,6,6,6,30,6,6,6,30,6,6,6,21,6,21,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,18,6,12,6,6,12,6,9,6,9,6,6,6,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,6,6,6",
-        "205bc2e2065e7318984ac4abea6cd053cf3cef8a9c60f78616ae92dc978372c9 36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36",
-        "6f2d3d9c25335414837be493790cdb85fb629ee73f78a5ca6c944d1aa179f613 16974,6216,11532,960,10530,1758,10548,14028,5664,11532,1440,12768,1038,10812",
-        "a7952d7923796a03e9c3c71ecb7d6d5a4892d3435a3f1893a4812e10ce285610 3",
-        "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
-      ],
-      "nodes": [
-        {
-          "node": "forward",
-          "passes": 1,
-          "skipped": false
-        },
-        {
-          "node": "present",
-          "passes": 1,
-          "skipped": false
-        }
-      ]
-    },
-    "webgl2/automata/high": {
-      "renderer": "webgl2",
-      "width": 320,
-      "height": 180,
-      "presented": "a83ad3a7a2de383eb931cd99618e0603ac754704227473b4a67580d58d165f0f",
-      "colour": "8f64dedb55be8b8d253e7262193e5a5e07811ec145e4e06835fe74a5f1a7e376",
-      "owner": "c5f697477f04a09996232c51715d93fc49f49aeb9aa40f18e89d04d4adf8fa85",
-      "depth": "0c10b87135e87eca1372071d71dbb93848c04b45600d7640f90e28baa9451286",
-      "passes": [
-        "109cad61da840b7e07806baf1a1566be58b03b20ba2c812704a978b6374fb478 66,6,18,24,24,24,12,18,6,6,6,6,24,24,24,12,18,6,6,6,30,6,6,6,30,6,6,6,21,6,21,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,18,6,12,6,6,12,6,9,6,9,6,6,6,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,6,6,6",
-        "205bc2e2065e7318984ac4abea6cd053cf3cef8a9c60f78616ae92dc978372c9 36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36",
-        "6f2d3d9c25335414837be493790cdb85fb629ee73f78a5ca6c944d1aa179f613 16974,6216,11532,960,10530,1758,10548,14028,5664,11532,1440,12768,1038,10812",
-        "a7952d7923796a03e9c3c71ecb7d6d5a4892d3435a3f1893a4812e10ce285610 3",
-        "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
-      ],
-      "nodes": [
-        {
-          "node": "forward",
-          "passes": 1,
-          "skipped": false
-        },
-        {
-          "node": "present",
-          "passes": 1,
-          "skipped": false
-        }
-      ]
-    },
-    "webgl2/automata/ultra": {
-      "renderer": "webgl2",
-      "width": 320,
-      "height": 180,
-      "presented": "a83ad3a7a2de383eb931cd99618e0603ac754704227473b4a67580d58d165f0f",
-      "colour": "8f64dedb55be8b8d253e7262193e5a5e07811ec145e4e06835fe74a5f1a7e376",
-      "owner": "c5f697477f04a09996232c51715d93fc49f49aeb9aa40f18e89d04d4adf8fa85",
-      "depth": "0c10b87135e87eca1372071d71dbb93848c04b45600d7640f90e28baa9451286",
-      "passes": [
-        "109cad61da840b7e07806baf1a1566be58b03b20ba2c812704a978b6374fb478 66,6,18,24,24,24,12,18,6,6,6,6,24,24,24,12,18,6,6,6,30,6,6,6,30,6,6,6,21,6,21,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,18,6,12,6,6,12,6,9,6,9,6,6,6,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,6,6,6",
-        "205bc2e2065e7318984ac4abea6cd053cf3cef8a9c60f78616ae92dc978372c9 36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36",
-        "6f2d3d9c25335414837be493790cdb85fb629ee73f78a5ca6c944d1aa179f613 16974,6216,11532,960,10530,1758,10548,14028,5664,11532,1440,12768,1038,10812",
-        "a7952d7923796a03e9c3c71ecb7d6d5a4892d3435a3f1893a4812e10ce285610 3",
-        "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
-      ],
-      "nodes": [
-        {
-          "node": "forward",
-          "passes": 1,
-          "skipped": false
-        },
-        {
-          "node": "present",
-          "passes": 1,
-          "skipped": false
-        }
-      ]
-    },
-    "webgl2/vintage/medium": {
-      "renderer": "webgl2",
-      "width": 640,
-      "height": 360,
-      "presented": "b23d538a81fe18c6d12d1670113d10aea74f1402f3940d089158fde1ec247b22",
-      "colour": "8018848b0fa21e6fd267a0f727d6032d6db36885d45cdbc8a547712f2867e45b",
-      "owner": "f1ff0f11a29d94166486e9c12a6cc13cc414af37d7a2feb8d43f573fe124bae3",
-      "depth": "e214dc55c78b53dd26349ba584e6b7acbab8008d37953bfae528b8c402fc1870",
-      "passes": [
-        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 6,6,6,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,6,6,66,6,6,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,6,36,6,6,36,36,6",
-        "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 10548",
-        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 36",
-        "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 10812",
-        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 6,6",
-        "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 16974",
-        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 36,18,36",
-        "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 1758,960,14028,10530,1038,1440,12768",
-        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 36,36,30,36,36,36,12,30,6,6,6,36,18,6,6,6,36,36,21,36,18,9,6,6,6,12",
-        "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 6216",
-        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 36",
-        "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 5664",
-        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 36,36,6",
-        "a8c51cc4b9c4b2a5115f14755ab13a9ff0415963b99ffb3899e8e7a146e3544a 11532,11532",
-        "fdfd5e4c5c88cdafd5951897b1ea1133437e82ec9a275aced61baa9a72658b13 6,36,36,9,21,6,36,6,36,36,30,6,36,36,12,24,30,6,6,6,36,18,36,6,6,18,30,6,6,12,36,36,6,30,36,36,36,12,30,36,6,6,36,18,18,6,6,18,6,6,6,12,36,36,6,6,24,6,24,6,6,36,6,24,36,6,6,6,36,6,6,24,6,24,6,6,18,6,6,18,6,36,36,36,36,12,6,6,12,12,6,6,6,12,6",
-        "1cc6107bfd46db68168b4f93bc7c82e0e8062f94011b25d4a9442999ed732e9b 66,6,18,24,24,24,12,18,6,6,6,6,24,24,24,12,18,6,6,6,30,6,6,6,30,6,6,6,21,6,21,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,30,6,6,6,18,6,12,6,6,12,6,9,6,9,6,6,6,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,12,6,18,6,18,6,12,6,6,6,6,6,6,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36,36",
-        "b173f6d66e2b69cd76df61e12c6b6741bab390c89db3e5bb2a228afb0d87e0d8 16974,6216,11532,960,10530,1758,10548,14028,5664,11532,1440,12768,1038,10812",
-        "b62d62d3fbc4c2303c95064c46ac5658cf3901127cd222adc3f9e0aa0f705df0 3",
-        "0f3930b7f026282af913be2d45f9d2071ef9ca1e2515836ce010a8132f71b718 3"
-      ],
-      "nodes": [
-        {
-          "node": "shadow",
-          "passes": 1,
-          "skipped": false
-        },
-        {
-          "node": "forward",
-          "passes": 2,
-          "skipped": false
-        },
-        {
-          "node": "screen",
           "passes": 1,
           "skipped": false
         }

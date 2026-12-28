@@ -10,10 +10,12 @@
   "emissive": "#000000",
   "normalStrength": 0.12,
   "opacity": 1,
-  "repeat": [1, 1],
-  "maps": {},
-  "retro": {
-    "texture": "tile"
+  "repeat": [0.6944444444444444, 0.6944444444444444],
+  "tintMask": true,
+  "maps": {
+    "colour": "tile-colour",
+    "normal": "tile-normal",
+    "roughness": "tile-roughness"
   },
   "physical": {
     "albedo": [0.43, 0.42, 0.38],

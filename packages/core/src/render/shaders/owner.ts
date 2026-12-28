@@ -1,5 +1,5 @@
-import { mrt, uniform, vec4 } from 'three/tsl'
-import type { Node, Object3D } from 'three/webgpu'
+import { Fn, attribute, varying, mrt, uniform, vec4 } from 'three/tsl'
+import type { NodeBuilder, Node, Object3D } from 'three/webgpu'
 
 const ownerId = Symbol('owner id')
 type Pickable = Object3D & { [ownerId]?: number }
@@ -39,5 +39,11 @@ export const unpackOwner = (bytes: Uint8Array) =>
 /** The one output that every program of a renderer shares, so no material has to know about picking. */
 export function ownerOutput() {
   const id = uniform(0)
-  return { id, output: mrt({ owner: packOwner(id) }).setClearColor('owner', 0x000000, 0) }
+  const owner = Fn((builder: NodeBuilder) => {
+    const packed = packOwner(id)
+    if (!builder.geometry?.hasAttribute('ownerRegion')) return packed
+    const region = varying(attribute<'float'>('ownerRegion', 'float')).setInterpolation('flat')
+    return vec4(packed.rg, region, packed.a)
+  })()
+  return { id, output: mrt({ owner }).setClearColor('owner', 0x000000, 0) }
 }

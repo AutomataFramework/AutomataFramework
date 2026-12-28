@@ -145,6 +145,7 @@ export function modernState3D(initial: ModernLookOptions & { film?: ModernSettin
     },
 
     prepareLights(place: PlaceLamp3D) {
+      selection.owned = options.points?.length ?? 0
       if (options.points) settings.points = lamps = options.points.map(place)
     },
     lampFrame: selection,

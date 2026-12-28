@@ -127,7 +127,7 @@ export type CapturePort = { picture(): Promise<Blob>; frame(): Promise<Uint8Arra
 ### `CardFrame2D`
 
 ```typescript
-export type CardFrame2D = { front: number; back: number; area: Rectangle; background: string; cards: StageCard2D[]; occluders?: readonly { polygon: readonly { x: number; y: number; }[]; position3D: Vector3D; rotation: number; scale: number; oneWay?: boolean; }[] | undefined; lights: { component: unknown; position3D: Vector3D; }[]; atmosphere?: string | undefined; filters?: readonly FilterEntry[] | undefined; };
+export type CardFrame2D = { front: number; back: number; area: Rectangle; background: string; cards: StageCard2D[]; occluders?: readonly { polygon: readonly { x: number; y: number; }[]; position3D: Vector3D; rotation: number; scale: number; oneWay?: boolean; }[] | undefined; lights: { component: unknown; position3D: Vector3D; }[]; radial?: { strip: RenderType<'texture'>; pixelsPerUnit: number; pixelArt: boolean; softSamples: number; maximumPenumbra: number; lamps: { id: string; position3D: Vector3D; range: number; colour: string; intensity: number; direction3D?: Vector3D; cone?: { inner: number; outer: number; }; plane: number; row: number; radius: number; softness: number; scene: boolean; }[]; }; atmosphere?: string | undefined; filters?: readonly FilterEntry[] | undefined; };
 ```
 
 ### `Change`
@@ -1567,7 +1567,7 @@ export type StageCard2D = { layer?: number; image: StageImage2D; picture: string
 ### `StageImage2D`
 
 ```typescript
-export type StageImage2D = { width: number; height: number; bytes: Uint8Array<ArrayBuffer>; };
+export type StageImage2D = { width: number; height: number; bytes: Uint8Array<ArrayBuffer>; target?: RenderType<'texture'>; };
 ```
 
 ### `Start`
@@ -4834,6 +4834,12 @@ export declare function quads(owner: RenderOwner, scene: Scene): { prepare(pool:
 
 ```typescript
 export declare function radialBlocker(map: TextureNode, offset: Node<'vec2'>, radius: Node<'float'>, row: Node<'float'>, width: Node<'float'>): Node<'float'>;
+```
+
+### `radialShadow`
+
+```typescript
+export declare function radialShadow(sample: { strip: TextureNode; offset: Point; distance: Scalar; radius: Scalar; row: Scalar; width: Scalar; same: Node<'bool'>; pixelArt: boolean | Node<'bool'>; filter?: Point; softness?: Scalar; bands?: Scalar; }): import("three/webgpu").VarNode<"float", import("three/webgpu").ConstNode<"float", number>>;
 ```
 
 ### `radialVisibility`

@@ -1548,6 +1548,7 @@
     "quadState",
     "quads",
     "radialBlocker",
+    "radialShadow",
     "radialVisibility",
     "reservedFilterNames",
     "screenPass",

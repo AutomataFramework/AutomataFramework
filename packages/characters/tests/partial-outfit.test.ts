@@ -42,7 +42,9 @@ test('a listed empty outfit resolves to the same garment list as a bare recipe',
 
 for (const name of ['bare', 'trousers', 'painted face']) {
   test(
-    'bake the ' + name + ' figure',
+    name === 'painted face'
+      ? 'preserve painted eyes and dye transparent facial features'
+      : 'bake the ' + name + ' figure',
     async () => {
       const recipe = defaultAppearance(source.id)
       recipe.outfit = []
@@ -69,7 +71,13 @@ for (const name of ['bare', 'trousers', 'painted face']) {
         const pixel = (x: number, y: number) =>
           Array.from(pixels.subarray(4 * (y * width + x), 4 * (y * width + x + 1)))
         expect(pixel(602, 613)).toEqual(paint)
-        expect(pixel(204, 419)).toEqual([136, 85, 51, 255])
+        const skin = [136, 85, 51, 255]
+        expect({
+          cheek: pixel(204, 419),
+          lip: pixel(174, 377),
+          sclera: pixel(225, 423),
+          iris: pixel(602, 622),
+        }).toEqual({ cheek: skin, lip: skin, sclera: skin, iris: skin })
       }
       const baked = bakeModel(name, authored.value.bytes, {
         count: 48000,

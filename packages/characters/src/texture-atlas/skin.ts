@@ -93,14 +93,14 @@ export function dyeSkin3D(
   dye: number[],
   preservePaint = false,
 ) {
-  const { mask, skin, brow } = faceMask(body, regions, size, pixels)
+  const face = preservePaint ? undefined : faceMask(body, regions, size, pixels)
   const bright = body.skinPaint.lightSkinCorrection * clamp((light(dye[0]!, dye[1]!, dye[2]!) - 175) / 58)
   const tone = [dye[0]! * (1 - 0.045 * bright), dye[1]! * (1 - 0.18 * bright), dye[2]! * (1 - 0.31 * bright ** 0.7)]
-  for (let i = 0; i < mask.length; i++) {
+  for (let i = 0; i < size * size; i++) {
     const at = i * 4
     if (preservePaint && pixels[at + 3]) continue
     const luma = light(pixels[at]!, pixels[at + 1]!, pixels[at + 2]!)
-    const amount = 1 - Math.max(mask[i]!, brow[i]! * smooth((0.75 - luma / skin) / 0.18))
+    const amount = face ? 1 - Math.max(face.mask[i]!, face.brow[i]! * smooth((0.75 - luma / face.skin) / 0.18)) : 1
     for (let channel = 0; channel < 3; channel++) {
       const source = pixels[at + channel]!
       const target = Math.min(255, Math.round((luma / 180) * tone[channel]!))

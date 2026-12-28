@@ -17,6 +17,10 @@ export type LayerLeak = {
 /** Minimum connected leak area in pixels at 256 by 512. */
 export const leakLimit = 4
 
+function scaledLeakLimit({ width, height }: Picture) {
+  return (leakLimit * width * height) / (256 * 512)
+}
+
 /**
  * Convert leaks at or above the area-scaled limit into actionable diagnostics.
  * @param file - Source asset or recipe to repair.
@@ -24,7 +28,7 @@ export const leakLimit = 4
  * @param picture - Dimensions used for the report, in pixels.
  */
 export function leakProblems(file: string, leaks: readonly LayerLeak[], picture: Picture): readonly Problem[] {
-  const limit = (leakLimit * picture.width * picture.height) / (256 * 512)
+  const limit = scaledLeakLimit(picture)
   return leaks
     .filter(({ pixels }) => pixels >= limit)
     .map(({ pose, direction, inner, outer, position3D, source }) => {
@@ -94,6 +98,7 @@ function holes(depth: Float64Array, width: number, scratch: Scratch, layer: numb
 
 function groups(frame: View, pixels: Uint32Array, { nearest, queue, candidates }: Scratch, countPixels: number) {
   const { width } = frame
+  const minimumPixels = Math.min(leakLimit, scaledLeakLimit(frame))
   const results = []
   for (let index = 0; index < countPixels; index++) {
     const start = candidates[index]!
@@ -114,7 +119,7 @@ function groups(frame: View, pixels: Uint32Array, { nearest, queue, candidates }
       visit(pixel + width)
       visit(pixel - width)
     }
-    if (count < leakLimit) continue
+    if (count < minimumPixels) continue
     const middle = queue[Math.floor(count / 2)]!
     results.push({ pair, pixels: count, position3D: frame.position(middle, nearest[middle]!) })
   }

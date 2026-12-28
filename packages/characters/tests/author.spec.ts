@@ -16,6 +16,7 @@ test('author both supplied figures in memory without Node', async ({ page }) => 
   page.on('pageerror', (error) => errors.push(error.message))
   const content = await bundle(resolve(import.meta.dirname, 'author-page.ts'))
   await page.addScriptTag({ type: 'module', content })
+  await page.waitForFunction(() => typeof (globalThis as typeof globalThis & { run?: typeof run }).run === 'function')
   const result = await page.evaluate(
     (input) => {
       if ('Buffer' in globalThis || 'process' in globalThis) throw Error('Unexpected Node globals')

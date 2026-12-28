@@ -157,3 +157,9 @@ These ran on Windows on 16 logical cores. The limit itself was not reached there
 | Whole gallery test | 4.3 min | 3.0 min |
 
 Check the tablet time at the next gate.
+
+## Follow-up on 5309d826
+
+The built Figure capture in `tools/tests/features/commands/packs.spec.ts` reached its 600-second limit on main.
+It renders all eight views twice and shared the runner with another worker. Run it alone like the other SwiftShader
+captures. Inspection now skips pipeline warmup and Figure starts directly in its inspection look.

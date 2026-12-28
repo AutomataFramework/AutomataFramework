@@ -1,4 +1,4 @@
-import { portrait } from './portrait.ts'
+import { portrait, portraitFile } from './portrait.ts'
 import { motion as actorMotion } from '@automataframework/characters'
 import { glass } from './glass.ts'
 import { modernLook } from '@automataframework/3d/modern'
@@ -29,7 +29,7 @@ async function start() {
   const motion = clothDraw(() => current.tick, wind)
   const vintage = vintageLook({ cloth: motion.cloth, ready: (value) => (controls.vintage = value) })
   const controls = lookControls()
-  let { view, mode, yaw, pitch, subject, pair } = { view: 0, mode: 0, yaw: 0, pitch: 0, subject: 0, pair: 0 }
+  let { view, mode, yaw, pitch, subject, pair } = { view: 0, mode: 1, yaw: 0, pitch: 0, subject: 0, pair: 1 }
   let { inspecting, hidden } = { inspecting: false, hidden: false }
   const speed = { x: 0, y: 0 }
   function select(next: number, camera = next === 2 ? 3 : view % 3) {
@@ -50,8 +50,10 @@ async function start() {
     versions: [],
     start(_, simulation) {
       const world = simulation.entities
-      pair = view = 0
-      select(Math.max(0, modes.indexOf(query.get('surface') ?? '')))
+      pair = query.get('pair') === 'bare' ? 0 : 1
+      view = 0
+      const surface = modes.indexOf(query.get('surface') ?? '')
+      select(surface < 0 ? 1 : surface)
       if (face) {
         face.update(simulation)
         return status()
@@ -100,7 +102,7 @@ async function start() {
             (view === 2 ? 1.29 - subject * 0.05 : 0.88) + (inspecting ? 0 : ((top + bottom - 288) * distance) / 618)
           studio.clear3D(renderer, '#52677e')
           studio.light(renderer, { ambient: 0.52, sunDirection3D: at(-0.55, 0.72, 0.8) })
-          if (face) return face.draw(simulation, renderer)
+          if (face) return face.draw(simulation, renderer, stage.canvas.width / stage.canvas.height)
           const focus = view === 2 ? -0.55 : 0,
             eye = Math.max(0.3, y + distance * (0.1 - pitch))
           const position3D = at(focus + Math.sin(angle) * distance, eye, Math.cos(angle) * distance)
@@ -130,70 +132,75 @@ async function start() {
     },
   })
   const tools = {}
-  startGame({
-    ...game,
-    modules: [
-      ...(game.modules ?? []),
-      studio.module3D({
-        scene: 'stage',
-        looks: [
-          vintage,
-          modernLook({ ready: (value) => (controls.modern = value), cloth: motion.cloth }),
-          studio.plainLook(),
-          inspection,
-        ],
-      }),
-      galleryTools(tools, (surface, options) => {
-        figures = options.manifest.content.filter(({ kind }) => kind === 'figure3D').map(({ id }) => id)
-        stage = surface
-        controls.connect(stage)
-        // Inspection owns its viewport while the shell is paused and may draw several poses per tick.
-        const inspectionStage = { ...surface }
-        let redraw: (() => void) | undefined
-        const inspect = connect(inspectionStage, {
-          owners: ['sky', 'stage', 'left', 'right'],
-          figure: 'left',
-          lights: 1,
-          stations(id) {
-            if (!redraw) throw Error('Wait for the first figure frame before inspecting.')
-            inspecting = true
-            const index = figures.findIndex((figure) => figure === id || figure === id + '-figure')
-            pair = index >= 4 ? 1 : 0
-            subject = index % 4 >= 2 ? 2 : 0
-            inspectionStage.fit(512, 288)
-            return stations.flatMap((station) => modes.slice(0, 2).map((look) => ({ station, look })))
-          },
-          select: ({ station, look }) => select(modes.indexOf(look), stations.indexOf(station)),
-          draw(background) {
-            hidden = background
-            redraw?.()
-          },
-        })
-        const modern = controls.modern
+  startGame(
+    {
+      ...game,
+      modules: [
+        ...(game.modules ?? []),
+        studio.module3D({
+          scene: 'stage',
+          look: face ? 'plain' : (query.get('look') ?? (query.get('pair') === 'bare' ? 'plain' : 'vintage')),
+          looks: [
+            vintage,
+            modernLook({ ready: (value) => (controls.modern = value), cloth: motion.cloth }),
+            studio.plainLook(),
+            inspection,
+          ],
+        }),
+        galleryTools(tools, async (surface, options) => {
+          if (face) await face.open(options)
+          figures = options.manifest.content.filter(({ kind }) => kind === 'figure3D').map(({ id }) => id)
+          stage = surface
+          controls.connect(stage)
+          // Inspection owns its viewport while the shell is paused and may draw several poses per tick.
+          const inspectionStage = { ...surface }
+          let redraw: (() => void) | undefined
+          const inspect = connect(inspectionStage, {
+            owners: ['sky', 'stage', 'left', 'right'],
+            figure: 'left',
+            lights: 1,
+            stations(id) {
+              if (!redraw) throw Error('Wait for the first figure frame before inspecting.')
+              inspecting = true
+              const index = figures.findIndex((figure) => figure === id || figure === id + '-figure')
+              pair = index >= 4 ? 1 : 0
+              subject = index % 4 >= 2 ? 2 : 0
+              inspectionStage.fit(512, 288)
+              return stations.flatMap((station) => modes.slice(0, 2).map((look) => ({ station, look })))
+            },
+            select: ({ station, look }) => select(modes.indexOf(look), stations.indexOf(station)),
+            draw(background) {
+              hidden = background
+              redraw?.()
+            },
+          })
+          const modern = controls.modern
 
-        Object.assign(tools, {
-          portrait: face,
-          inspect,
-          yaw: () => yaw,
-          stage: inspectionStage,
-          vintage: controls.vintage,
-          modern,
-          motion,
-          pose3D: scene.pose,
-          redraw: () => redraw?.(),
-          select,
-        })
-        surface.fit = (...args) => {
-          if (!inspecting) inspectionStage.fit(...args)
-        }
-        surface.draw = (active, state) => {
-          if (inspecting) return
-          redraw = () => inspectionStage.draw(active, state)
-          redraw()
-        }
-      }),
-    ],
-  })
+          Object.assign(tools, {
+            portrait: face,
+            inspect,
+            yaw: () => yaw,
+            stage: inspectionStage,
+            vintage: controls.vintage,
+            modern,
+            motion,
+            pose3D: scene.pose,
+            redraw: () => redraw?.(),
+            select,
+          })
+          surface.fit = (...args) => {
+            if (!inspecting) inspectionStage.fit(...args)
+          }
+          surface.draw = (active, state) => {
+            if (inspecting) return
+            redraw = () => inspectionStage.draw(active, state)
+            redraw()
+          }
+        }),
+      ],
+    },
+    face ? { read: portraitFile } : {},
+  )
 }
 
 await start()

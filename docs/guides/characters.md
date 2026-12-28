@@ -2,8 +2,8 @@
 
 ![The figure comparison scene](pictures/characters.png)
 
-Press B to see the authored pair, V to compare mesh and splat views and Space to inspect faces
-and hands. Check sleeve seams and the shape of each hand before adding motion.
+The gallery opens on dressed splats. Press B to switch pairs, V to compare surfaces and
+Space twice to inspect faces and hands. Check sleeve seams and the shape of each hand before adding motion.
 
 Choose a template from `automataTemplates` in `@automataframework/base-figures`. Pass its `id` to `defaultAppearance` from
 `@automataframework/characters/author` to make a recipe. Change one body measurement, rebuild the
@@ -86,11 +86,33 @@ The relative weights set the brows, lids, cheeks and mouth corners. Set
 `intent.gaze = { target: { position3D: { x: 1, y: 1.6, z: 3 } }, maxDegrees: 20 }` to lead with the
 eyes and turn the head for the remaining angle. A target can also name a subject or a socket.
 `poseCast` finds subjects in a running simulation. Pass the simulation as the fourth argument
-when calling `proceduralLayer` directly. Set `intent.face.pupil` between 0 and 1 to size the iris.
+when calling `proceduralLayer` directly. Set `intent.face.pupil` between 0 and 1 to size the pupil.
 
-For painted faces, draw each capsule from `paintedFace` with the head skin matrix, the solved
-`feet.face` and the template's eye and lip positions in metres. The eye's x coordinate is the
-distance from the lip centre. Leave gaze and pupil unset for the original neutral face.
+For a live splat figure, call `prepareSplatFace(cloud)` once on its resting `FigureCloud`. For
+an untagged base cloud, pass `{ head, faceLandmarks }` as the second argument. Use the index of
+the head joint in the cloud and the template’s landmarks in millimetres. The animator measures
+the rest positions after body and face customization.
+
+```ts
+import { applySplatFace, prepareSplatFace, type MotionFeet } from '@automataframework/characters'
+import { drawFigure, registerFigure, updateFigure, type FigureCloud, type FigurePose } from '@automataframework/3d'
+import type { Rig } from '@automataframework/3d/scene'
+import type { Renderer } from '@automataframework/core'
+
+export function portrait(renderer: Renderer, id: string, cloud: FigureCloud, rig: Rig) {
+  const face = prepareSplatFace(cloud)
+  registerFigure(renderer, id, cloud, rig)
+
+  return (feet: MotionFeet, pose: FigurePose) => {
+    updateFigure(renderer, id, applySplatFace(face, feet.face))
+    drawFigure(renderer, id, pose, { owner: 2 })
+  }
+}
+```
+
+Each sample starts from rest and reuses the output arrays. Use a separate registered id and
+face for each independently animated actor. See [the portrait](/figure/?expression=joy) and
+[an open mouth](/figure/?expression=neutral&mouth=open&figure=watchman).
 
 ## Make mouth shapes from a recording
 

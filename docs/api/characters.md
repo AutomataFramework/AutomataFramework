@@ -112,6 +112,12 @@ export type Troupe = { tick: number; actors: MotionIntent[]; script: readonly Ac
 export declare function advanceMotion(intent: MotionIntent, position: Vector3D, legLength?: number): void;
 ```
 
+### `applySplatFace`
+
+```typescript
+export declare function applySplatFace(prepared: ReturnType<typeof prepareSplatFace>, face: Motion): Frame;
+```
+
 ### `contactTick`
 
 ```typescript
@@ -188,6 +194,12 @@ parcelWidth = 0.18
 
 ```typescript
 export declare function poseCast(world: World, { actors, tick }: Pick<Troupe, 'actors' | 'tick'>, ground: GroundQuery): void;
+```
+
+### `prepareSplatFace`
+
+```typescript
+export declare function prepareSplatFace(cloud: FigureCloud, fallback?: { head: number; faceLandmarks: Landmarks; }): { centre3D: { x: number; y: number; z: number; }; span: number; sample(face: Motion): Frame; };
 ```
 
 ### `proceduralLayer`

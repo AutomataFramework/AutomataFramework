@@ -934,9 +934,11 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Hold, scrub and change scenes with the clothed cast on `/troupe/`. | `packages/examples-3d/troupe/tests/troupe.spec.ts` | 'Plaza troupe ' + backend |
 | Compare saved pose numbers in browsers | `packages/characters/tests/motion.spec.ts` | "RST-36 compare the 240-tick walk with Object.is" |
 | Curl each finger independently, spread the hand and point with a straight index finger. | `packages/characters/tests/expression.test.ts` | "RST-119 each curl moves only three joints, spread only the first joints and point keeps the index straight" |
+| Keep the eyes and lips aligned after body and face customization. | `packages/characters/tests/splat-face.test.ts` | "body and face sliders move the animation with the sculpted eyes and lips" |
+| Match untagged eyes to authored regions and replay poses. | `packages/characters/tests/splat-face.test.ts` | " infers the same face as the author and seeks back to rest without drift" |
 | Mix seven expressions without changing neutral blinks or speech. | `packages/characters/tests/expression.test.ts` | "seven distinct expressions mix by weight and neutral preserves blink and speech bytes" |
 | Lead with the eyes and keep irises within the lids. | `packages/characters/tests/expression.test.ts` | "eyes lead until the gaze limit and both iris discs stay inside the lids for 1,000 seeded targets" |
-| Compare expression stills on both supplied figures and Harbour. | `packages/examples-3d/figure/tests/faces.spec.ts` | "M4A.1o seven expressions on three templates at " |
+| Compare seven splat expressions on the dressed pair, both base figures and Harbour. | `packages/examples-3d/figure/tests/faces.spec.ts` | "M4A.1o seven expressions on three templates at " |
 | Apply eye lead, automatic blinks and per-side lid and brow controls to mapped joints. | `packages/characters/tests/expression.test.ts` | "RST-119 mapped face joints follow eye lead, side controls and the automatic blink" |
 | Keep shared blink and brow defaults and clamp side overrides. | `packages/characters/tests/expression.test.ts` | "RST-119 legacy expressions set both sides and overrides stay in range" |
 | Save and replay hand and face motion with identical hashes. | `packages/characters/tests/expression.test.ts` | "RST-119 a saved and replayed performance has the same game and world hash" |

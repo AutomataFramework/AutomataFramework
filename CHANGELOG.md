@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M4A.1o - Animated splat faces
+
+- Call `prepareSplatFace` once per cloud and pass `applySplatFace` output to `updateFigure` for expressions, gaze and speech. The figure gallery opens on dressed splats. Choose `?pair=bare&surface=mesh` for the base meshes.
+
+<!-- Public API: 417c5c65b665efb11aabbf16472a346ca23b1bfd9e8cf695b51d39ec571964d3 -->
+
 ### M4A.1p - Mouth shapes from loudness
 
 - Use `loudnessCues` for mono samples or run `automata sound mouth <id>` to replace a sound's mouth markers from its WAV file. The characters authoring entry exposes `loudnessMarkers` and the world builder exposes `readWav`.
@@ -11,7 +17,7 @@
 ### M4A.1o - Expressions and gaze
 
 - Use `expressions` or `mixExpressions` for `intent.face.pose`. Set `intent.gaze` to turn the eyes before the head. Pass the running simulation to `proceduralLayer` for subject targets.
-- Draw the rotations returned by `paintedFace` for creases, mouth corners and iris discs. Existing angle controls and neutral faces still work.
+- Existing angle controls and neutral faces still work.
 
 <!-- Public API: 8f57e03de041f21b89a18aaaa369fb663d73d7f123c20796a3fbd02d1e70c5d1 -->
 

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### M4A.0q2 - Record 3D look combinations
+
+- The fixed seed selects 45 stills covering all 393 pairs of settings. The capture tests also prepare 12 motion strips for comparing Plain, Vintage and Modern across four quality levels.
+- The [look guide](skills/choose-a-look/SKILL.md) explains how to read adjustments and skipped passes. The [frame index](docs/superpowers/audits/m4a-0-frames/README.md) lists provisional pictures awaiting review.
+
+<!-- Public API: e20d02f5f4eb1eb38a2a8d986fe3b22052fc7da24cee087f3dbbdce1cee6c68f -->
+
 ### M4A.1aa - Surface overlays and garment tears
 
 - Use `setFigureOverlay` to stack up to four atlas pictures on a figure. Use `paintFigureOverlay` to update a rectangle in overlay texels. Clouds without atlas coordinates use the region settings alone.

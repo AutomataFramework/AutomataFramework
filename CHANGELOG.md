@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### M4A.0g - Puddles and glass
+
+- Rain grows puddles over 90 seconds. Dry weather drains them over 240 seconds. Use `stage.setWeather(id, strength, grown)` to set the coverage for a capture. Omit `grown` for settled weather. Reduced motion freezes the rings and wind drift.
+- Give a built surface an `opacity` below one to draw both faces as glass in Vintage and Modern. The frame darkens near the edges of its metre UV region. Camera fades still use their own coverage.
+
+<!-- Public API: 8f4b6d79f4ecb4c4df4524c8a386b97a95bb44434e26a9e0b8a68b5ad89ee452 -->
+
 ### M4A.0f2 - Shared stock materials
 
 - Remove the `physical` block from material files. Both looks read the shared colour, roughness, metallic, normal strength and emission. Omitted mesh conditions now mean `weathered` under both lights.

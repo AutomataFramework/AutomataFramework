@@ -1,3 +1,7 @@
+import { mapRows } from '../../shared/layout.ts'
+import { faceViewer } from '../../surface/glass.ts'
+import { wetColour, wetRoughness, wetSurface } from '../../surface/puddles.ts'
+import { sheltered } from '../light/environment.ts'
 import { clipTransform } from '../../shared/slots.ts'
 import { atmosphereSlots } from '../light/slots.ts'
 import { vintageSceneSlots } from './slots.ts'
@@ -36,7 +40,7 @@ export const skyLight = Fn(([sky, tint]: [Triple, Triple]) => {
   return vec4(tint.mul(vec3(0.27, 0.23, 0.21).add(hemi.mul(sky.x.mul(0.46).add(0.2)))), sky.x.mul(0.75).add(0.25))
 })
 const inputs = [...litInputs, { name: 'picture', type: 'texture' }] as const
-function sceneProgram({ input, choice }: ShaderContext, decal: boolean) {
+function sceneProgram({ input, choice, globals }: ShaderContext, decal: boolean) {
   const data = lightingInputs(input),
     { draw } = data
   const place = attribute<'vec3'>('position', 'vec3')
@@ -83,14 +87,32 @@ function sceneProgram({ input, choice }: ShaderContext, decal: boolean) {
       const normal = axis.toVar()
       const footprint = footprintOf(uv).toVar()
       const properties = sceneDraw.finish
+      const rough = properties.x.toVar()
       const sheen = metal.mul(lift.oneMinus()).mul(0.08).add(0.16)
       If(maps.enabled, () => {
         normal.assign(maps.normal())
-        base.assign(maps.colour(albedo).add(maps.rough.oneMinus().mul(sheen)))
+        rough.assign(maps.rough)
+        base.assign(maps.colour(albedo))
       }).ElseIf(sceneDraw.hasPicture.equal(0), () => {
         const wear = info.y
-        const roughness = properties.x.add(wear.equal(2).select(0.2, wear.mul(0.09))).min(1)
-        base.assign(wornColour(base, uv, footprint, wear).add(roughness.oneMinus().mul(sheen)))
+        rough.assign(properties.x.add(wear.equal(2).select(0.2, wear.mul(0.09))).min(1))
+        base.assign(wornColour(base, uv, footprint, wear))
+      })
+      const view = normalize((eye ?? air.eye).sub(world)).toVar()
+      const transmission = draw(mapRows.transmission.index).x
+      If(transmission.greaterThan(0), () => {
+        normal.assign(faceViewer(normal, view))
+      })
+      const wet = wetSurface(globals, world, normal, footprintOf(world.xz), () =>
+        transmission
+          .greaterThan(0)
+          .or(sheltered(data.record, data.lights.hasEnvironment, world))
+          .select(0, 1),
+      ).toVar()
+      normal.assign(wet.xyz)
+      base.assign(wetColour(base, wet.w))
+      If(maps.enabled.or(sceneDraw.hasPicture.equal(0)), () => {
+        base.addAssign(wetRoughness(rough, wet.w).oneMinus().mul(sheen))
       })
       const irradiance = lighting(normal).toVar()
       const daylight = smoothstep(0.5, 1, data.lights.sunDirectionStrength.w).mul(exposure)
@@ -110,7 +132,7 @@ function sceneProgram({ input, choice }: ShaderContext, decal: boolean) {
         lit.assign(emission.div(peak(emission).max(1)))
       })
       Discard(air.ditherFade.greaterThan(bayerThreshold(screenCoordinate.xy)).or(back.and(sceneDraw.opacity.equal(1))))
-      const finish = finishSurface(data, lit, world, normal, uv, info.x, footprint, eye).toVar()
+      const finish = finishSurface(data, lit, world, normal, uv, transmission, wet.w, view).toVar()
       return vec4(grade(finish.rgb), finish.a)
     })(),
   }

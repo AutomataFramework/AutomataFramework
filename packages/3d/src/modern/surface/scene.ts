@@ -1,3 +1,5 @@
+import { paneRegion3D } from '../../surfaces/world.ts'
+import { mapRows } from '../../shaders/shared/layout.ts'
 import { filmOffset, filmLayout } from '../../shaders/modern/frame/layout.ts'
 import { lightingMode, materialOffset } from '../../shaders/modern/lighting/layout.ts'
 import { sceneOffset } from '../../shaders/modern/forward/layout.ts'
@@ -35,6 +37,11 @@ export function sceneCommands3D(
     const { material, data } = packed ?? surfaceData(mesh, settings)
     const maps = packed?.mapped
     data[sceneOffset.opacity] = 1
+    const transmission = 1 - (material.opacity ?? 1)
+    if (transmission > 0) {
+      data[mapRows.transmission.x] = transmission
+      data.set(paneRegion3D(mesh.uv), mapRows.pane.x)
+    }
     const vertices = packScene3D(mesh)
     corners(mesh, data)
     const decal = mesh.material?.startsWith('decal-') ?? false
@@ -71,7 +78,7 @@ export function sceneCommands3D(
       atlas,
       maps,
       nearest: !!maps && settings.textureFilter === 'nearest',
-      blend: false,
+      blend: transmission > 0,
     }
   })
   const { water } = settings

@@ -226,7 +226,6 @@ test('Vintage air, rain, finish and screen offsets match their shader channels',
   channels(scene.finish.y, vintageSceneOffset.emissiveReflection)
   channels(scene.hasPicture, 23)
   channels(scene.daylight, [vintageSceneOffset.daylight, 25, 26])
-  channels(scene.rain, vintageSceneOffset.rain)
   channels(scene.regionCentre, [28, 29])
   channels(scene.regionScale, [30, 31])
   channels(scene.metallic, vintageSceneOffset.metallic)

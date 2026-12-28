@@ -34,26 +34,14 @@ export function lightReference(values: number[]) {
     shoulder = Math.max(0, peak - 0.85)
   const grade = graded.map((c) => c * (1 - shoulder ** 2 / ((0.145 + shoulder) * Math.max(peak, 0.001))))
   const reflected = light.map((c, i) => mix(horizon[i]!, c, smooth(-0.09, 0.32, y)))
-  const fresnel = 0.48 + 0.47 * (1 - cosine) ** 4
-  const window = light.map((c, i) => {
-    const reflection = mix(horizon[i]!, c * 0.85, smooth(-0.17, 0.08, 1.12 * y))
-    const result =
-      (mix(c, reflection, fresnel) + [0.04, 0.01, 0.03][i]!) *
-      (1 - 0.2 * smooth(0.82, 1, Math.max(Math.abs(x), Math.abs(y))))
-    const stripe = 1 - smooth(0.02, 0.18, Math.abs(x * Math.sign(cosine) - 0.57 * y + 0.6 * x - 0.15))
-    return (result + 0.25 * horizon[i]! * stripe) * [0.74, 0.93, 1][i]!
-  })
-  return [
-    lamp,
-    bias,
-    contact,
-    ...sky,
-    0.25 + 0.75 * r,
-    ...grade,
-    ...reflected,
-    ...window,
-    Math.min(1, 0.68 * (1 + 2.4 * (fresnel - 0.48))),
-  ]
+  const fresnel = 0.04 + 0.96 * (1 - Math.abs(cosine)) ** 5
+  const share = (2 * fresnel) / (1 + fresnel)
+  const window = light.map(
+    (c, i) =>
+      (mix(c, reflected[i]!, share) + [0.04, 0.01, 0.03][i]!) *
+      (1 - 0.2 * smooth(0.82, 1, Math.max(Math.abs(x), Math.abs(y)))),
+  )
+  return [lamp, bias, contact, ...sky, 0.25 + 0.75 * r, ...grade, ...reflected, ...window, 0.68 + 0.32 * share]
 }
 
 export const probes = Float32Array.from({ length: 17 * 4 }, (_, i) => i / 80)

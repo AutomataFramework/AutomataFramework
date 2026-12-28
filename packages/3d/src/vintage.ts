@@ -37,7 +37,7 @@ export function vintageLook(
         sceneFiles = await stockSceneFiles(current, read, settings.textures)
       },
       nodes: (owner, look, passes, orthographic) =>
-        vintageNodes(owner, state.settings, sceneFiles, passes, orthographic, look.gridLines),
+        vintageNodes(owner, state.settings, sceneFiles, passes, orthographic, look.gridLines, state.current),
       environment: (lightField) => state.update({ lightField }),
     }
   })

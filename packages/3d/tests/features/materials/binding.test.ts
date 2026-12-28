@@ -18,7 +18,7 @@ for (const look of [plainLook(), vintageLook(), modernLook()])
     expect(() => look.material(material.schema.parse(glass), {} as RenderOwner)).toThrow('Open ' + look.name)
     const physical = look.name === 'modern'
     const pane = bind(glass)
-    expect(pane.solid).toBe(physical)
+    expect(pane.solid).toBe(false)
     expect(pane.choice.features).toEqual(physical ? ['PHYSICAL'] : [])
     expect(pane.values.slice(16, 23)).toEqual(new Float32Array([0.39, 0.61, 0.7, 0, 0.1, 0.3, 0]))
     expect(pane.values[23]).toBeCloseTo(glass.opacity)

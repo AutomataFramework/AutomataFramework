@@ -21,6 +21,7 @@ import { qualityPresets } from '../../../src/appearance/passes.ts'
 import { modernNodes } from '../../../src/render-graph/modern/nodes.ts'
 import type { NodeContext } from '../../../src/render-graph/types.ts'
 import { filmInput } from '../../../src/shaders/modern/frame/frame.ts'
+import { vintageScene } from '../../../src/shaders/vintage/scene/scene.ts'
 import { modernScene } from '../../../src/shaders/modern/forward/scene.ts'
 import { modernCopy, modernTemporal } from '../../../src/shaders/modern/screen/resolve.ts'
 
@@ -172,11 +173,27 @@ test('forward specular occlusion rejects previous AO on frame zero', () => {
   expect(inputs.has('previousAO')).toBe(true)
   inputs.set('previousAO', read('previousAO'))
   const { colour } = modernScene.build({
-    globals: () => {
-      throw Error('Unexpected global')
-    },
+    globals: weatherGlobal,
     choice: { features: ['HDR', 'OCCLUSION'], parameters: { lights: 4 } },
     input: (name) => inputs.get(name)!,
   })
   expectGatedHistory(fragment(colour), 'previousAO')
 })
+
+function weatherGlobal(name: string) {
+  if (name === 'grown' || name === 'surfaceRain')
+    return shaderInput({ name, type: name === 'grown' ? 'f32' : 'vec4' }).node
+  throw Error('Unexpected global ' + name)
+}
+
+for (const source of [modernScene, vintageScene])
+  test(source.name + ' builds the rain and glass branches offline', () => {
+    const parameters = { lights: 4 }
+    const inputs = new Map(source.inputs.map((input) => [input.name, shaderInput(input, parameters).node]))
+    const { colour } = source.build({
+      globals: weatherGlobal,
+      choice: { features: ['ORTHOGRAPHIC'], parameters },
+      input: (name) => inputs.get(name)!,
+    })
+    expect(fragment(colour).some((node) => node instanceof ConditionalNode)).toBe(true)
+  })

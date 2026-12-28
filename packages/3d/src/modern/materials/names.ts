@@ -7,6 +7,7 @@ export type Material = {
   albedo: number[]
   roughness: number
   metallic: number
+  opacity?: number
   normalStrength: number
   emissive: number
   baked?: TextureSource

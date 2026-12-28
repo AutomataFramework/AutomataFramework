@@ -130,6 +130,6 @@ export function materialBinding(material: Material, physical: boolean, owner?: R
     values,
     instanceUniforms: [],
     textures: {},
-    solid: physical || material.opacity === 1,
+    solid: material.opacity === 1,
   }
 }

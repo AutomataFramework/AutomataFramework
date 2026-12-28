@@ -1,5 +1,6 @@
+import { faceViewer, glassSurface } from '../../surface/glass.ts'
+import { wetColour, wetRoughness, wetSurface } from '../../surface/puddles.ts'
 import { lightingMode } from '../lighting/layout.ts'
-import { drawEye } from '../frame/slots.ts'
 import { footprintOf } from '../../surface/band-limit.ts'
 import { mapRows } from '../../shared/layout.ts'
 import { mappedSurface, wornColour } from '../../surface/tint.ts'
@@ -14,6 +15,7 @@ import {
   float,
   int,
   normalize,
+  reflect,
   screenCoordinate,
   smoothstep,
   step,
@@ -27,7 +29,7 @@ import type { ShaderContext, ShaderSource } from '@automataframework/core/render
 import { recordAt, type Pair, type Row, type Scalar, type Triple } from '../../shared/records.ts'
 import { bayerThreshold } from '@automataframework/core/render'
 import { imageAt, pictures } from '../frame/frame.ts'
-import { illuminateModern, modernLighting, type Lighting } from '../lighting/light.ts'
+import { illuminateModern, localLights, modernLighting, radiance, type Lighting } from '../lighting/light.ts'
 import { eyeDirection, studioDirection } from '../lighting/brdf.ts'
 import { pondVertex, pondColour } from '../water/waves.ts'
 import { shadowResult, forwardInputs, lightLimit, projection, surfaceResult } from './surface.ts'
@@ -56,8 +58,14 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
   const { point, axis, tangent, sky, uv } = v
   const sceneDraw = modernSceneSlots(draw)
   const maps = mappedSurface(context.input, draw, uv, axis, tangent)
-  const rough = maps.enabled.select(maps.rough, sceneDraw.roughness)
-  const surfaceNormal = maps.enabled.select(maps.normal(), axis)
+  const view = eyeDirection(draw, point, data.orthographic)
+  const transmission = draw(mapRows.transmission.index).x
+  const glass = transmission.greaterThan(0)
+  const dry = maps.enabled.select(maps.normal(), axis)
+  const normal = glass.select(faceViewer(dry, view), dry)
+  const wet = wetSurface(context.globals, point, normal, footprintOf(point.xz), () => glass.select(0, 1)).toVar()
+  const surfaceNormal = wet.xyz
+  const rough = wetRoughness(maps.enabled.select(maps.rough, sceneDraw.roughness), wet.w)
   const atlas = imageAt(context.input, 'atlas').sample(v.atlas).level(float(0))
   const mode = sceneDraw.lightingMode
   const ao = mode.greaterThan(lightingMode.baked).select(sky.x.mul(sky.z.mul(0.12).add(0.55)).add(0.09), 1)
@@ -67,21 +75,17 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
     // Both implicit-LOD texture reads need derivatives before any fragment is discarded.
     const pigment = texel.toVar()
     const flat = wornColour(sceneDraw.albedo.mul(pigment.rgb), uv, footprintOf(uv), draw(mapRows.surface.index).w)
-    const base = maps.enabled.select(maps.colour(sceneDraw.albedo), flat).toVar()
+    const base = wetColour(maps.enabled.select(maps.colour(sceneDraw.albedo), flat), wet.w).toVar()
     const fragmentNormal = surfaceNormal.toVar()
     Discard(sceneDraw.opacity.lessThan(0.99).and(sceneDraw.opacity.lessThan(bayerThreshold(screenCoordinate.xy))))
-    Discard(
-      sceneDraw.hasLightmapRegion
-        .greaterThan(0)
-        .and(dot(axis, data.orthographic ? eyeDirection(draw, point, true) : drawEye(draw).sub(point)).lessThan(0)),
-    )
+    Discard(sceneDraw.hasLightmapRegion.greaterThan(0).and(glass.not()).and(dot(axis, view).lessThan(0)))
     Discard(sceneDraw.decalCutout.greaterThan(0).and(pigment.a.lessThan(0.5)))
     const visibility = float(1).toVar()
     If(sceneDraw.hasLightmapRegion.greaterThan(0), () => {
       visibility.assign(crease(data, v, context.choice.features.includes('HDR')))
     })
     const bent = normalize(surfaceNormal.add(vec3(sky.yz, 0).mul(0.5)))
-    const lit = illuminateModern(data, {
+    const surface = {
       base,
       metal: sceneDraw.metallic,
       rough,
@@ -93,8 +97,8 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
       ao,
       bent,
       visibility,
-    })
-    const view = eyeDirection(draw, point, data.orthographic)
+    }
+    const lit = illuminateModern(data, surface)
     const result = lit.mul(visibility.mul(0.28).add(0.72)).toVar()
     data.direct?.mulAssign(visibility.mul(0.28).add(0.72))
     If(mode.equal(lightingMode.calibration), () => {
@@ -108,15 +112,24 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
       data.direct?.mulAssign(0.05)
       result.assign(result.mul(0.05).add(emission))
     })
-    return result
+    const output = vec4(result, 1).toVar()
+    If(glass, () => {
+      const region = draw(mapRows.pane.index)
+      const pane = uv.sub(region.xy).mul(region.zw)
+      const ray = reflect(view.negate(), fragmentNormal)
+      const reflection = radiance(data.sky, ray, float(0))
+      const glint = localLights(data, { ...surface, base: vec3(0), metal: float(0), rough: float(0.05) })
+      output.assign(glassSurface(result, reflection, glint, pane, dot(view, fragmentNormal), transmission.oneMinus()))
+    })
+    return output
   })()
   return surfaceResult(context, data, {
     point,
     prior: point,
     normal: surfaceNormal,
     rough: rough.max(0.004),
-    colour,
-    alpha: float(1),
+    colour: colour.rgb,
+    alpha: colour.a,
   })
 }
 

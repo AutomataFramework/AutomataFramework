@@ -1,10 +1,13 @@
+import { paneSides } from '../../surfaces/world.ts'
+import { surfaceWeather } from '../../look/weather/uniforms.ts'
+import type { FrameLook3D } from '../../look/adapter.ts'
 import { finishScreen } from '../../render-graph/finish.ts'
 import { modernOcclusion } from '../../shaders/modern/occlusion/horizons.ts'
 import { filmLength, filmOffset } from '../../shaders/modern/frame/layout.ts'
 import type { PassSettings } from '../../appearance/types.ts'
 import { vintageSprite } from '../../shaders/vintage/figures/sprite.ts'
 import { splatBlend } from '../../figure-draw/splats/buffers.ts'
-import { figureOffset } from '../../shaders/shared/layout.ts'
+import { figureOffset, mapRows } from '../../shaders/shared/layout.ts'
 import { vintageLightRows } from '../../shaders/vintage/light/layout.ts'
 import { screenOffset } from '../../shaders/vintage/screen/layout.ts'
 import { vintageScene, vintageDecal } from '../../shaders/vintage/scene/scene.ts'
@@ -37,7 +40,9 @@ export function vintageNodes(
   passes?: PassSettings,
   orthographic = false,
   gridLines = 0,
+  current?: () => FrameLook3D | undefined,
 ): RenderNode[] {
+  const weather = surfaceWeather(owner)
   const { targets, renderer } = owner
   const viewport: [number, number, number, number] = [0, 0, targets.width, targets.height]
   const screenSize = nativeScreen.get(owner) ? targets : renderer.domElement
@@ -130,7 +135,7 @@ export function vintageNodes(
     name: 'shadow',
     reads: [],
     writes: ['shadow'],
-    update({ draws, camera, width, height }) {
+    update({ draws, camera, width, height, photo }) {
       viewport[2] = width
       viewport[3] = height
       if (finish.length) {
@@ -141,7 +146,14 @@ export function vintageNodes(
       }
       cache.begin()
       for (const pool of pools) pool.begin()
+      const look = current?.()
       const time = settings.time?.() ?? 0
+      weather(
+        settings.atmosphere,
+        settings.time || photo ? time : look?.seconds,
+        photo ? look?.still : look?.grown,
+        settings.lessMotion,
+      )
       const lights = lighting3D(settings, camera.target3D, time)
       const air = environment()
       lights[environmentFlag] = Number(!!air)
@@ -167,47 +179,49 @@ export function vintageNodes(
           shadow: targets.get('shadow'),
         }
         const stencil = command.batch && batchStencil.get(command.batch)
-        const program = owner.programs.program(
-          source,
-          { features: surfaceFeatures },
-          surfaceFeatures.includes('SORTED')
-            ? splatBlend
-            : { ...(command.blend && { blend: 'over' }), ...(stencil && { stencil }) },
-        )
-        const valuesForDraw = Object.fromEntries(program.inputs.map(({ name }) => [name, bindings[name]!]))
-        const shadowOnly = command.batch?.geometry.shadowOnly
-        if (!shadowOnly) {
-          const mesh = (command.blend ? transparent : opaque).add(geometry, program.material)
-          stencilMesh(mesh, stencil)
-          setOwner(mesh, id)
-          setInputs(mesh, valuesForDraw)
-        }
-        if (
-          settings.shadows !== false &&
-          castsShadow !== false &&
-          !command.blend &&
-          source.features.includes('DEPTH_ONLY')
-        ) {
-          const depth = owner.programs.program(
+        for (const cull of paneSides(source === vintageScene && draw[mapRows.transmission.x]! > 0)) {
+          const program = owner.programs.program(
             source,
-            {
-              features: [
-                'DEPTH_ONLY',
-                ...surfaceFeatures.filter(
-                  (feature) => feature === 'INSTANCES' || feature === 'LINEAR' || feature === 'ORTHOGRAPHIC',
-                ),
-              ],
-            },
-            shadowOnly === 'front' ? { cull: 'back' } : {},
+            { features: surfaceFeatures },
+            surfaceFeatures.includes('SORTED')
+              ? splatBlend
+              : { cull, ...(command.blend && { blend: 'over' }), ...(stencil && { stencil }) },
           )
-          const caster = shadows.add(geometry, depth.material)
-          // Shadow casters keep the depth sort used by the recorded Vintage pass.
-          caster.renderOrder = 0
-          const values = draw.slice()
-          values.set(projection)
-          if (source === vintageSplat)
-            values[figureOffset.pixelWidth] = values[figureOffset.pixelHeight] = 1.7 / resolution
-          setInputs(caster, { ...valuesForDraw, draw: values })
+          const valuesForDraw = Object.fromEntries(program.inputs.map(({ name }) => [name, bindings[name]!]))
+          const shadowOnly = command.batch?.geometry.shadowOnly
+          if (!shadowOnly) {
+            const mesh = (command.blend ? transparent : opaque).add(geometry, program.material)
+            stencilMesh(mesh, stencil)
+            setOwner(mesh, id)
+            setInputs(mesh, valuesForDraw)
+          }
+          if (
+            settings.shadows !== false &&
+            castsShadow !== false &&
+            !command.blend &&
+            source.features.includes('DEPTH_ONLY')
+          ) {
+            const depth = owner.programs.program(
+              source,
+              {
+                features: [
+                  'DEPTH_ONLY',
+                  ...surfaceFeatures.filter(
+                    (feature) => feature === 'INSTANCES' || feature === 'LINEAR' || feature === 'ORTHOGRAPHIC',
+                  ),
+                ],
+              },
+              shadowOnly === 'front' ? { cull: 'back' } : {},
+            )
+            const caster = shadows.add(geometry, depth.material)
+            // Shadow casters keep the depth sort used by the recorded Vintage pass.
+            caster.renderOrder = 0
+            const values = draw.slice()
+            values.set(projection)
+            if (source === vintageSplat)
+              values[figureOffset.pixelWidth] = values[figureOffset.pixelHeight] = 1.7 / resolution
+            setInputs(caster, { ...valuesForDraw, draw: values })
+          }
         }
       }
       const pass = prepare(draws, camera, width, height, submit)

@@ -56,6 +56,7 @@ export function resolveSurface(file: FileMaterial, mesh: BuiltMesh, settings: Mo
     albedo: [...baseColour(file)],
     roughness: Math.min(1, file.roughness + step),
     metallic: file.metallic,
+    opacity: file.opacity,
     normalStrength: file.normalStrength + step,
     emissive: glow(file),
     ...settings.materials?.[mesh.material ?? 'stone'],

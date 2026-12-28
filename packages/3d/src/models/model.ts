@@ -38,7 +38,12 @@ function readMaterial({ source, views }: Container, slot?: number) {
     },
   }
 }
-function triangle(container: Container, primitive: Primitive, matrix: Matrix4) {
+function triangle(
+  container: Container,
+  primitive: Primitive,
+  matrix: Matrix4,
+  mesh: Container['source']['meshes'][number],
+) {
   const { source, accessor } = container
   const { attributes } = primitive
   if (primitive.extensions?.KHR_draco_mesh_compression) throw new ModelError('uses Draco compression')
@@ -93,6 +98,22 @@ function triangle(container: Container, primitive: Primitive, matrix: Matrix4) {
     attributes.COLOR_0 === undefined
       ? []
       : attribute(attributes.COLOR_0, ['VEC3', 'VEC4'], [float32, unsignedByte, unsignedShort])
+  const morphs: Record<string, Float32Array> = Object.create(null)
+  const extras = mesh.extras
+  const names = extras && typeof extras === 'object' && 'targetNames' in extras ? extras.targetNames : undefined
+  for (const [slot, target] of (primitive.targets ?? []).entries()) {
+    if (target.POSITION === undefined) continue
+    const name = Array.isArray(names) ? (names[slot] ?? String(slot)) : String(slot)
+    if (typeof name !== 'string' || !name.trim() || Object.hasOwn(morphs, name))
+      throw new ModelError('has invalid morph target names')
+    const values = attribute(target.POSITION, ['VEC3'])
+    const deltas = new Float32Array(values.length)
+    for (let i = 0; i < values.length; i += 3) {
+      const { x, y, z } = transform(matrix, vector(values, i), 0)
+      deltas.set([x, y, z], i)
+    }
+    morphs[name] = deltas
+  }
   const appearance = readMaterial(container, primitive.material)
   if (appearance.texture && !coordinates.length) throw new ModelError('needs TEXCOORD_0 for its texture')
   if (primitive.indices !== undefined) {
@@ -124,6 +145,7 @@ function triangle(container: Container, primitive: Primitive, matrix: Matrix4) {
     colours,
     indices,
     material: appearance,
+    ...(Object.keys(morphs).length && { morphs }),
     attributes,
     ...(region !== undefined && { regions: new Uint8Array(accessor(region)) }),
     ...(primitive.extras !== undefined && { extras: primitive.extras }),
@@ -168,7 +190,13 @@ export function readPrimitives3D<Part>(
   file: string,
   bytes: Uint8Array,
   mode: number,
-  decode: (container: Container, primitive: Primitive, matrix: Matrix4, skin?: number) => Part | undefined,
+  decode: (
+    container: Container,
+    primitive: Primitive,
+    matrix: Matrix4,
+    mesh: Container['source']['meshes'][number],
+    skin?: number,
+  ) => Part | undefined,
 ): Result<Container & { meshes: Part[] }> {
   try {
     const container = container3D(bytes)
@@ -176,9 +204,10 @@ export function readPrimitives3D<Part>(
     const meshes: Part[] = []
     const identity = compose(vector([0, 0, 0]))
     function append(slot: number, matrix: Matrix4, skin?: number) {
-      for (const primitive of required(source.meshes[slot]).primitives) {
+      const mesh = required(source.meshes[slot])
+      for (const primitive of mesh.primitives) {
         if (primitive.mode === mode) {
-          const part = decode(container, primitive, matrix, skin)
+          const part = decode(container, primitive, matrix, mesh, skin)
           if (part) meshes.push(part)
         } else if (primitive.mode !== 0 && primitive.mode !== 4) throw new ModelError('needs triangle primitives')
       }

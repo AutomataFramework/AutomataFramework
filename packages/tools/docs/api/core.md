@@ -841,7 +841,7 @@ export type ModifierTarget = z.infer<typeof target>;
 ### `Module`
 
 ```typescript
-export type Module = { readonly monitors?: readonly MonitorChannel[]; readonly extensionPackage?: string; readonly presentationFlags?: readonly PresentationFlag[]; readonly audioQuality?: ((simulation: Simulation, name: string) => number | boolean) | undefined; readonly requestMusic?: MusicRequest | undefined; readonly camera2D?: CameraDirector | undefined; readonly camera3D?: CameraDirector | undefined; readonly offers?: { readonly nodes?: readonly string[]; readonly shaders?: readonly string[]; readonly components2D?: Readonly<Record<string, ContentKind['schema']>>; }; readonly name: string; readonly needs?: readonly string[]; readonly after?: readonly string[]; build(engine: Engine): void; load?(context: LoadContext): Promise<void>; openRenderer?(renderer: Renderer): Promise<void>; };
+export type Module = { readonly monitors?: readonly MonitorChannel[]; readonly extensionPackage?: string; readonly presentationFlags?: readonly PresentationFlag[]; readonly audioQuality?: ((simulation: Simulation, name: string) => number | boolean) | undefined; readonly requestMusic?: MusicRequest | undefined; readonly camera2D?: CameraDirector | undefined; readonly camera3D?: CameraDirector | undefined; readonly offers?: { readonly nodes?: readonly string[]; readonly shaders?: readonly string[]; readonly deformers?: readonly string[]; readonly components2D?: Readonly<Record<string, ContentKind['schema']>>; }; readonly name: string; readonly needs?: readonly string[]; readonly after?: readonly string[]; build(engine: Engine): void; load?(context: LoadContext): Promise<void>; openRenderer?(renderer: Renderer): Promise<void>; };
 ```
 
 ### `MonitorChannel`

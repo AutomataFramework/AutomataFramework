@@ -1,3 +1,4 @@
+import { movePoint } from '../shared/deform/point.ts'
 import { rawInputs, displayColour } from './raw.ts'
 import { clothInputs, panelOffset } from '../shared/cloth.ts'
 import { Discard, Fn, If, dot, attribute, mat3, varying, vec4 } from 'three/tsl'
@@ -58,7 +59,8 @@ export const plainSplat: ShaderSource = {
         point?.weights ?? attribute<'vec4'>('weights', 'vec4'),
       )
     const axes = skin ? shortestFirst(mat3(skin).mul(raw)) : raw
-    const posed = skin ? skin.mul(centre) : centre
+    const moved = skin ? movePoint(context, centre.xyz, skin, true, point?.order, splatAxis(raw, 0)) : undefined
+    const posed = moved ? vec4(moved.position, 1) : skin ? skin.mul(centre) : centre
     const dressed = choice.features.includes('CLOTH')
       ? posed.add(vec4(panelOffset(input, true, point?.order), 0))
       : posed
@@ -72,6 +74,7 @@ export const plainSplat: ShaderSource = {
       false,
       point,
     )
+    const direction = moved ? varying(mat3(input('normals') as Node<'mat4'>).mul(moved.normal)) : axis
     const pigment = varying(point?.tint ?? attribute<'vec4'>('tint', 'vec4'))
     const clip = varying(position)
     const colour = Fn(() => {
@@ -81,7 +84,7 @@ export const plainSplat: ShaderSource = {
         return displayColour(input, clip, vec4(pigment.rgb.mul(input('tint') as Vector3), 1))
       const lit = choice.features.includes('UNLIT')
         ? 1
-        : retroLight(axis, input('light') as Node<'vec4'>, input('surface') as Node<'vec2'>)
+        : retroLight(direction, input('light') as Node<'vec4'>, input('surface') as Node<'vec2'>)
       return finish(vec4(pigment.rgb.mul(input('tint') as Vector3), lit), true)
     })()
     return { position, colour }

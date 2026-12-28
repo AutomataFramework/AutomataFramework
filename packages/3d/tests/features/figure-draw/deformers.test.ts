@@ -1,0 +1,173 @@
+import { execFileSync } from 'node:child_process'
+import { replayBytes } from './replay.ts'
+import { expect, test } from 'bun:test'
+import { createEngine, createSimulationHost, setMotion } from '@automataframework/core'
+import { addFigureDeformer, drawFigure, registerFigure, updateFigure, type FigureDeformer } from '../../../src/index.ts'
+import { compose, readGlb } from '../../../src/scene.ts'
+import { drawing3D } from '../../../src/draw/draw.ts'
+import { draws } from '../../../src/figure-draw/submit.ts'
+import { liveFigures3D } from '../../../src/figure-draw/prepare.ts'
+import { beginDeformation, frameFor } from '../../../src/figure-draw/deform/deformers.ts'
+import { drawnCloth, figureShaders } from '../../../src/figure-draw/deform/bind.ts'
+import { bindCloth } from '../../../src/figure-draw/cloth/binding.ts'
+import { writeMorphs } from '../../../src/figure-draw/deform/morphs.ts'
+import { plainMesh } from '../../../src/shaders/plain/mesh.ts'
+import { plainSplat } from '../../../src/shaders/plain/splat.ts'
+import { fixtureRenderer } from '../../lib/renderer.ts'
+import { referenceBackend3D } from '../../lib/reference-backend.ts'
+import { crate, glb } from '../../lib/glb.ts'
+import { mesh, cloud, rig, origin, pose } from '../figure-live/parts.ts'
+import { bend } from '../../../../../tests/fixtures/external-extension/bend.ts'
+
+function setup() {
+  const host = createSimulationHost(),
+    engine = createEngine()
+  const renderer = fixtureRenderer(host)
+  const backend = referenceBackend3D()
+  const live = liveFigures3D(host, backend, draws(host))
+  const frame = drawing3D(renderer, backend)
+  const parts = [
+    { ...mesh, indices: Uint32Array.of(2, 0, 1), morphs: { lift: Float32Array.of(1, 0, 0, 2, 0, 0, 3, 0, 0) } },
+    cloud,
+  ]
+  registerFigure(host, 'test', parts, { joints: [rig.joints[0]!, { ...rig.joints[0]!, parent: 0 }] })
+  function draw(tick: number, weights?: Record<string, number>) {
+    frame.begin()
+    beginDeformation(engine, renderer, tick)
+    drawFigure(
+      renderer,
+      'test',
+      { matrices: [...pose.matrices, ...pose.matrices] },
+      { owner: 1, ...(weights && { morphs: weights }) },
+    )
+    live.flush()
+    return frame.list(compose(origin), () => {}).solid.draws
+  }
+  return { host, engine, draw, live }
+}
+test('deformers replay in stage, order and id order', () => {
+  const { host, engine, draw, live } = setup()
+  const calls: string[] = []
+  setMotion(1, host)
+  function add(id: string, stage: FigureDeformer['stage'], order: number) {
+    return addFigureDeformer(engine, {
+      id,
+      stage,
+      order,
+      update(frame) {
+        calls.push(id)
+        expect(frame.lessMotion).toBe(true)
+        expect(frame.figure).toBe('test')
+        if (stage === 'beforeSkin') frame.bones[3] = frame.bones[3]! + frame.tick
+        else frame.bones[3] = 999
+        frame.morphs.lift = (frame.morphs.lift ?? 0) + 0.25
+      },
+    })
+  }
+  const remove = add('late', 'afterSkin', -1)
+  add('b', 'beforeSkin', 0)
+  add('a', 'beforeSkin', 0)
+  add('z', 'beforeSkin', -1)
+  function sample(tick: number) {
+    const [batch] = draw(tick)
+    const rows = batch!.joints!
+    const data = new Float32Array(12)
+    writeMorphs(batch!.geometry, frameFor.get(rows)!.frame.morphs, data)
+    return [rows[3], ...data]
+  }
+  const first = sample(4)
+  expect(calls).toEqual(['z', 'a', 'b', 'late'])
+  expect(first).toEqual([12, 3, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0])
+  expect(sample(25)[0]).toBe(75)
+  expect(sample(4)).toEqual(first)
+  remove()
+  remove()
+  expect(sample(4)[1]).toBe(2.25)
+  for (const part of [0, 1]) updateFigure(host, 'test', { part, posed: true })
+  calls.length = 0
+  expect(draw(10).map((batch) => batch.joints![3])).toEqual([0, 0])
+  expect(calls).toEqual([])
+  live.close()
+})
+test('a fixture node applies to both kinds, uses a stable program and leaves on removal', () => {
+  const { engine, draw, live } = setup()
+  const remove = addFigureDeformer(engine, bend)
+  expect(() => addFigureDeformer(engine, bend)).toThrow(/score.bend/)
+  const manager = {}
+  let shader = figureShaders(manager)
+  function variants() {
+    return draw(2).map((batch, index) => shader(index ? plainSplat : plainMesh, batch, {}, () => ({}) as never))
+  }
+  const first = variants()
+  expect(first.every((source) => source.name.includes(bend.id))).toBe(true)
+  shader = figureShaders(manager)
+  expect(variants()[0]).toBe(first[0]!)
+  remove()
+  expect(variants()[1]).toBe(plainSplat)
+  const unload = addFigureDeformer(engine, { ...bend, node: (point) => point })
+  expect(variants()[0]!.name).not.toBe(first[0]!.name)
+  unload()
+  for (const id of ['a', 'b', 'c', 'd']) addFigureDeformer(engine, { ...bend, id })
+  expect(() => addFigureDeformer(engine, bend)).toThrow(/a, b, c, d, score.bend/)
+  expect(() => draw(2)).toThrow(/morphs, a, b, c, d/)
+  live.close()
+})
+test('flexion is computed from the pose without a cloth callback or integration history', () => {
+  const { engine, host, live, draw } = setup()
+  const surface = draws(host).get('test')!.parts[0]!
+  const root = rig.joints[0]!
+  const attributes = new Float32Array(24)
+  bindCloth(surface, {
+    order: [0, 1],
+    rig: { joints: [root, { ...root, parent: 0 }] },
+    attributes,
+    particles: [{ kind: 'flexion', joint: 1, gain: 0.5, direction: [1, 0, 0] }],
+  })
+  addFigureDeformer(engine, {
+    id: 'fold',
+    stage: 'beforeSkin',
+    order: -1,
+    update(frame) {
+      const matrices = frame.bones
+      if (frame.tick === 7) {
+        matrices[12] = -1
+        matrices[17] = -1
+      }
+    },
+  })
+  const sample = (tick: number) => drawnCloth(draw(tick)[0]!)!.offsets[0]
+  expect(sample(7)).toBe(0.5)
+  expect(sample(9)).toBe(0)
+  expect(sample(7)).toBe(0.5)
+  live.close()
+})
+test('morph weights and replacement deltas are checked before drawing', () => {
+  const { host, draw, live } = setup()
+  expect(() => draw(1, { lift: NaN })).toThrow(/finite/)
+  expect(() => draw(1, Object.fromEntries(Array.from({ length: 9 }, (_, index) => [index, 1])))).toThrow(/eight/)
+  expect(() => updateFigure(host, 'test', { replace: { ...mesh, morphs: { short: new Float32Array(8) } } })).toThrow(
+    /morphs.short/,
+  )
+  live.close()
+})
+test('glTF targets keep their names and transform as vectors without translation', () => {
+  const file = crate()
+  const surface = file.source.meshes[0]!
+  Object.assign(surface, { extras: { targetNames: ['rise'] } })
+  Object.assign(file.source.nodes[0]!, { translation: [4, 5, 6], scale: [1, 1, 2] })
+  Object.assign(surface.primitives[0]!, { targets: [{ POSITION: surface.primitives[0]!.attributes.NORMAL }] })
+  const result = readGlb('morph.glb', glb(file))
+  if (!result.ok) throw Error(result.problems[0]!.message)
+  expect(result.value.meshes[0]!.morphs!.rise!.slice(0, 3)).toEqual(Float32Array.of(0, 0, 2))
+})
+
+test('Node and Bun agree on external cloud levels, masks, walk, morphs and flexion after seeking', () => {
+  const file = new URL('./replay.ts', import.meta.url).href
+  const script = "import {replayBytes} from '" + file + "'; process.stdout.write(replayBytes())"
+  const data = replayBytes()
+  expect(data.length).toBeGreaterThan(1000)
+  const sample = (24 + 12 + 4) * 4
+  expect(data.subarray(-sample)).toEqual(data.subarray(-3 * sample, -2 * sample))
+  expect(data.subarray(-sample)).not.toEqual(data.subarray(-2 * sample, -sample))
+  expect(execFileSync('node', ['--input-type=module', '-e', script])).toEqual(data)
+})

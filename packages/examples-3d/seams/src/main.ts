@@ -66,6 +66,7 @@ async function start() {
       kind: 'mesh',
       layer,
       positions: new Float32Array(positions),
+      ...(dust && { morphs: { flutter: Float32Array.from(positions, (value, i) => (i % 3 === 1 ? value * 0.2 : 0)) } }),
       regions: new Uint8Array(regions),
       colors: paint(regions, natural),
       joints: new Uint16Array(bones),
@@ -150,7 +151,12 @@ async function start() {
             renderer,
             'wings',
             { matrices },
-            { owner: 7, layerMask: masks[game.marks] | (dust ? 8 : 0), tag },
+            {
+              owner: 7,
+              layerMask: masks[game.marks] | (dust ? 8 : 0),
+              tag,
+              ...(dust && { morphs: { flutter: angle } }),
+            },
           )
         },
       ],

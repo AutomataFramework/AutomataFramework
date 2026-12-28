@@ -15,7 +15,7 @@ export const vintageSplat: ShaderSource = {
     const point = indexedSplat(context)
     const mask = levelMask(context, point)
     const depthOnly = context.choice.features.includes('DEPTH_ONLY')
-    const { position: centre, world, projection, normals, data } = figureVertex(context, true, point)
+    const { position: centre, world, projection, normals, data, movedNormal } = figureVertex(context, true, point)
     const { position, axis, local, filter } = splatVertex(
       centre,
       projection,
@@ -35,7 +35,7 @@ export const vintageSplat: ShaderSource = {
           figureColour(
             data,
             world,
-            axis,
+            movedNormal ?? axis,
             tint.rgb.mul(figureTint(data.draw)),
             false,
             context.choice.features.includes('UNLIT'),

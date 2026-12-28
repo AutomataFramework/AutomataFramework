@@ -459,6 +459,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Apply specular occlusion only on tiers with GTAO. | `packages/3d/tests/modern/effects.test.ts` | "RST-115 only the two GTAO tiers attenuate specular light" |
 | Load an external cloud and keep opaque and translucent points in their regions. | `packages/3d/tests/features/gltf-splats/cloud.test.ts` | "outside clouds use the live figure levels" |
 | Resize a cloud and keep its existing draw buffers. | `packages/3d/tests/features/figure-live/update.test.ts` | "a hundred swaps reuse the largest cloud buffers" |
+| Replay a pose after seeking and check stage order and removal. | `packages/3d/tests/features/figure-draw/deformers.test.ts` | "deformers replay in stage, order and id order" |
 | Call `registerFigure` after opening the stage, move a mesh and cloud with `updateFigure`, then free both with `releaseFigure`. | `packages/3d/tests/journeys/figure-live.spec.ts` | "RST-106 and RST-107 live figure and RST-105 region parity on ${backend} with ${look}" |
 | Keep live geometry out of saves and coalesce repeated edits to each part. | `packages/3d/tests/features/figure-live/live.test.ts` | "RST-107 only the stage holds the copies and each dirty part uploads once" |
 | Reject invalid live figure edits without changing the figure. | `packages/3d/tests/features/figure-live/live.test.ts` | "RST-106 invalid registrations and updates leave the old figure intact" |

@@ -16,6 +16,7 @@ function registrationEdges(files: ContentFiles, identities: Set<string>) {
     }
     if (path.at(-2) === 'components' && typeof field === 'string') link('component', field)
     if (typeof value === 'string') {
+      if (field === 'deformer' || path.at(-2) === 'deformers') link('deformer', value)
       if (field === 'source' && isShader(files.get(file))) link('shader', value)
       if (field === 'shows' || field === 'subject' || field === 'of' || path.at(-2) === 'gaps')
         link('state', value.replace(/^game\./, '').split('.')[0]!)
@@ -57,7 +58,7 @@ export function forTarget(
     for (const name of offers.state ?? []) identities.add('state/' + name)
     for (const flag of entry.flags ?? []) identities.add('flag/' + flag.id)
     for (const name of offers.kinds ?? []) kinds.add(name)
-    for (const field of ['components', 'effects', 'nodes', 'actions', 'shaders'] as const)
+    for (const field of ['components', 'effects', 'nodes', 'actions', 'shaders', 'deformers'] as const)
       for (const name of offers[field] ?? []) identities.add(field.slice(0, -1) + '/' + name)
     prefixes.push('extensions/' + id, 'assets/extensions/' + id)
     for (const step of tools.get(key)?.builds ?? [])

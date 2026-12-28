@@ -1,3 +1,5 @@
+import { movePoint } from '../../shared/deform/point.ts'
+import { splatAxis } from '../../splat/splat.ts'
 import { previousModel, probeSlots, splatSky, splatTransmission } from './slots.ts'
 import { figureModel, figureNormals, figureTint, figureOpacity } from '../../shared/slots.ts'
 import { instance } from '../../shared/instances.ts'
@@ -36,8 +38,12 @@ export function pose(
   const box = instance(choice)
   const model = box ? box.model : figureModel(draw)
   const place = vec4(point?.centre ?? attribute<'vec3'>(splat ? 'centre' : 'position', 'vec3'), 1)
-  const world = box ? model.mul(place) : model.mul(matrix.mul(place).add(vec4(delta, 0)))
-  const prior = !box && choice.features.includes('HDR') ? previousModel(draw).mul(skin('priorRows')).mul(place) : world
+  const moved = movePoint(context, place.xyz, matrix, splat, point?.order, point && splatAxis(point.axes, 0))
+  const world = box
+    ? model.mul(place)
+    : model.mul((moved ? vec4(moved.position, 1) : matrix.mul(place)).add(vec4(delta, 0)))
+  const prior =
+    !moved && !box && choice.features.includes('HDR') ? previousModel(draw).mul(skin('priorRows')).mul(place) : world
   const view = projection(context, data)
   const normals = box ? box.normals : figureNormals(draw).mul(mat3(matrix))
   return {
@@ -47,6 +53,7 @@ export function pose(
     prior: varying(prior.xyz),
     position: view.mul(world),
     normals,
+    movedNormal: moved ? varying(figureNormals(draw).mul(moved.normal)) : undefined,
     transform: view.mul(model).mul(matrix),
   }
 }
@@ -116,7 +123,7 @@ export const modernMesh: ShaderSource = {
     const vertex = pose(context, false),
       { position, normals, data, box } = vertex
     if (context.choice.features.includes('DEPTH_ONLY')) return shadowResult(position)
-    const axis = varying(normals.mul(attribute<'vec3'>('normal', 'vec3')))
+    const axis = vertex.movedNormal ?? varying(normals.mul(attribute<'vec3'>('normal', 'vec3')))
     const uv = varying(attribute<'vec2'>('coordinates', 'vec2'))
     const pigment = varying(box ? box.tint : attribute<'vec3'>('tint', 'vec3').mul(figureTint(data.draw)))
     const base = imageAt(context.input, 'picture').sample(uv).rgb.mul(pigment)

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M4A.1z - Figure deformation
+
+- Register `addFigureDeformer` callbacks before or after skinning. Use `FigureMesh.morphs` or glTF position targets and pass up to eight active weights to `drawFigure`. Joint flexion works without a cloth callback. Extensions declare their ids in `offers.deformers`.
+
+<!-- Public API: d61af4ddacaa0416e19314ff43a8259685f50bade9ece02412e6cd83e993173e -->
+
 ### M4A.1y - Live figure parts
 
 - Pass `replace`, `mask` or `posed` to `updateFigure` to resize a part, hide regions or points, or draw model-space positions. An empty mask restores visibility.

@@ -33,6 +33,7 @@ const offers = z.strictObject({
   effects: field(names, { label: 'Effects' }),
   nodes: field(names, { label: 'Nodes' }),
   shaders: field(names, { label: 'Shaders' }),
+  deformers: field(names, { label: 'Figure deformers' }),
   commands: field(names, { label: 'Commands' }),
   state: field(names, { label: 'Saved stores' }),
 })

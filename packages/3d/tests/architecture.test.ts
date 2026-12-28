@@ -97,6 +97,7 @@ const drawingParts = new Set([
   'look-definition',
   'figure-draw/parts',
   'figure-draw/cloth',
+  'figure-draw/deform',
   'figure-draw',
   'figure-draw/render',
   'figure-draw/splats/order',

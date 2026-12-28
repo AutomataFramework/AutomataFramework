@@ -1,3 +1,4 @@
+import { movePoint } from '../shared/deform/point.ts'
 import { instance } from '../shared/instances.ts'
 import { rawInputs, displayColour } from './raw.ts'
 import { clothInputs, panelOffset } from '../shared/cloth.ts'
@@ -25,7 +26,8 @@ export const plainMesh: ShaderSource = {
     ...clothInputs,
     ...rawInputs,
   ],
-  build({ input, choice }) {
+  build(context) {
+    const { input, choice } = context
     const place = vec4(attribute<'vec3'>('position', 'vec3'), 1)
     const normal = attribute<'vec3'>('normal', 'vec3')
     const skin =
@@ -36,12 +38,19 @@ export const plainMesh: ShaderSource = {
         attribute<'vec4'>('weights', 'vec4'),
       )
     const box = instance(choice)
-    const posed = box ? box.model.mul(place) : skin ? skin.mul(place) : place
+    const moved = skin ? movePoint(context, place.xyz, skin, false) : undefined
+    const posed = moved ? vec4(moved.position, 1) : box ? box.model.mul(place) : skin ? skin.mul(place) : place
     const dressed = choice.features.includes('CLOTH') ? posed.add(vec4(panelOffset(input, false), 0)) : posed
     const position = (input('transform') as Node<'mat4'>).mul(dressed)
     // WebGPU used to leave the normals matrix out for a skin, and WebGL2 did not. Both use it here.
     const side = mat3(input('normals') as Node<'mat4'>).mul(
-      box ? box.normals.mul(normal) : skin ? normalize(mat3(skin).mul(normal)) : normal,
+      moved
+        ? normalize(moved.normal)
+        : box
+          ? box.normals.mul(normal)
+          : skin
+            ? normalize(mat3(skin).mul(normal))
+            : normal,
     )
     const direction = varying(side)
     const uv = varying(attribute<'vec2'>('coordinates', 'vec2'))

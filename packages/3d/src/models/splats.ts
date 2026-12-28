@@ -18,6 +18,7 @@ function points(
   { source, accessor }: Omit<Model, 'meshes'>,
   primitive: Primitive,
   matrix: Matrix4,
+  _mesh: Model['source']['meshes'][number],
   skinIndex?: number,
 ) {
   const raw = primitive.extensions?.[extension]

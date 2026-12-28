@@ -1,3 +1,4 @@
+import { bindMorphs } from './deform/morphs.ts'
 import { regionBytes3D } from '../draw/figure.ts'
 import { allLayers, figureLayer3D, layerMask3D } from './parts/layers.ts'
 import { z } from 'zod'
@@ -93,6 +94,7 @@ export async function loadFigureDraws3D(backend: BatchStore3D, options: Options,
         extras && typeof extras === 'object' && 'automataLayer' in extras ? extras.automataLayer : undefined,
       )
       const indices = 'meshes' in file ? file.meshes[index]!.indices : undefined
+      if ('meshes' in file) bindMorphs(geometry, file.meshes[index]!.morphs, indices)
       if (regions) {
         geometry.regions = regionBytes3D(regions, indices)
         // Character splat bakes retain the cloth lattice but omit the mesh region schema marker.

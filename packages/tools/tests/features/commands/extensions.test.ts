@@ -158,7 +158,13 @@ test('target rules take the stricter choice and report all external edges, inclu
   const entry = {
     ...description('ink'),
     files: { module: 'ink.ts' },
-    offers: { kinds: ['paint'], components: ['inkTint'], state: ['ink:run'], shaders: ['ink.wash'] },
+    offers: {
+      kinds: ['paint'],
+      components: ['inkTint'],
+      state: ['ink:run'],
+      shaders: ['ink.wash'],
+      deformers: ['ink.bend'],
+    },
     targets: { web: 'strip', mobile: 'refuse' },
   } as const
   const on = new Map([['ink-tools', entry]])
@@ -197,6 +203,8 @@ test('target rules take the stricter choice and report all external edges, inclu
   expect(() => forTarget('itch', manifest, graph, on, new Map(), files)).toThrow(
     /gallery.json.*components.*inkTint[\s\S]*hud.json.*shows.*ink:run/,
   )
+  const mesh = new Map([['figure.json', { deformers: ['ink.bend'] }]])
+  expect(() => forTarget('itch', manifest, graph, on, new Map(), mesh)).toThrow(/figure.json.*deformers.*ink.bend/)
   const references = new Map([
     ['hud.json', { kind: 'hud', items: [{ of: 'game.ink:run.limit', gaps: { score: 'game.ink:run.points' } }] }],
     ['wash.json', { kind: 'shader', source: 'ink.wash' }],

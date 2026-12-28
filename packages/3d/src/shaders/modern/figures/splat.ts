@@ -39,7 +39,7 @@ export const modernSplat: ShaderSource = {
         })(),
       }
     }
-    const result = figureResult(context, vertex, axis, tint.rgb.mul(figureTint(data.draw)), true)
+    const result = figureResult(context, vertex, vertex.movedNormal ?? axis, tint.rgb.mul(figureTint(data.draw)), true)
     return {
       ...result,
       position,

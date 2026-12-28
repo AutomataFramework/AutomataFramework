@@ -1,3 +1,4 @@
+import { beginDeformation } from '../figure-draw/deform/deformers.ts'
 import { photoActions, resolvePhotoRig } from '../camera-rig/photo.ts'
 import type { CameraRig } from '../camera-content/requests.ts'
 import type { PhotoCamera } from '../cameras/photo/photo.ts'
@@ -22,6 +23,7 @@ import {
   createAssetServer,
   loadAssetBundle,
   group,
+  gameTick,
   rendererShared,
   stageCards2D,
   type ContentKind,
@@ -222,9 +224,18 @@ export function module3D<Source extends ShaderModule = ShaderModule>(
             group('follow sockets 3D', [followSockets3D], { phase: 'late', after: ['step clips 3D'] }),
           ],
           onPrepare: [
-            group('begin 3D', [(simulation, renderer) => begin(simulation, renderer, options, subjects)], {
-              before: ['*'],
-            }),
+            group(
+              'begin 3D',
+              [
+                (simulation, renderer) => {
+                  beginDeformation(engine, renderer, gameTick(simulation))
+                  begin(simulation, renderer, options, subjects)
+                },
+              ],
+              {
+                before: ['*'],
+              },
+            ),
             group(
               'place lights 3D',
               [

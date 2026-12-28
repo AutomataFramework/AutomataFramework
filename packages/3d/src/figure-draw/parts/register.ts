@@ -8,6 +8,8 @@ export type FigurePoints = { joints: Uint16Array; weights: Float32Array; regions
 /** Stores a figure surface as skinned mesh geometry. */
 export type FigureMesh = FigurePoints & {
   kind: 'mesh'
+  /** Rest-space XYZ deltas per original vertex, keyed by target name. */
+  morphs?: Readonly<Record<string, Float32Array>>
   positions: Float32Array
   normals: Float32Array
   uvs?: Float32Array
@@ -82,7 +84,13 @@ export function checkPart(id: string, input: FigurePart, count: number) {
   length(id, 'weights', points * 4, part.weights.length)
   if (part.regions) length(id, 'regions', points, part.regions.length)
   if (part.kind === 'mesh') {
-    if ((part.indices?.length ?? points) % 3) throw new RangeError(`Figure "${id}" needs complete triangles.`)
+    if (part.indices?.length === 0 || (part.indices?.length ?? points) % 3)
+      throw new RangeError(`Figure "${id}" needs complete triangles.`)
+    for (const [name, values] of Object.entries(part.morphs ?? {})) {
+      length(id, 'morphs.' + name, points * 3, values.length)
+      if (!name.trim() || values.some((value) => !Number.isFinite(value)))
+        throw new RangeError('Invalid morph ' + name + ' on ' + id)
+    }
     length(id, 'normals', points * 3, part.normals.length)
     if (part.uvs) length(id, 'uvs', points * 2, part.uvs.length)
     if (part.indices?.some((index) => index >= points)) throw Error(`Figure "${id}" uses a missing vertex.`)

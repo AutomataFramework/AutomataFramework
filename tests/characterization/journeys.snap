@@ -407,6 +407,7 @@
   "examples-3d/figure/tests/figure.spec.ts / RST-43 both coats hide inner splats in rear and three-quarter jumps",
   "examples-3d/figure/tests/figure.spec.ts / RST-68 figure controls and inspection on webgl2",
   "examples-3d/figure/tests/figure.spec.ts / RST-68 figure controls and inspection on webgpu",
+  "examples-3d/figure/tests/locomotion.spec.ts / M4A.1x both figures blend a walk into a run on the route",
   "examples-3d/looks/tests/lighting.spec.ts / looks surface lighting and grounding on webgl2",
   "examples-3d/looks/tests/lighting.spec.ts / looks surface lighting and grounding on webgpu",
   "examples-3d/looks/tests/lighting.spec.ts / modern surface lighting and grounding on webgl2",

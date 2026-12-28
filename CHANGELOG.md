@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### M4A.1x - Walk and run with the base figures
+
+- Choose seven 60 Hz Neutral gaits for either base figure from `@automataframework/base-figures/clips/*`. The [100STYLE credit](packages/base-figures/clips/NOTICE.md) travels with each fitted clip.
+- The 3D starter blends walk and run by speed. Open `/figure/?motion=route` to see both rigs accelerate and slow down together.
+
+<!-- Public API: 3969a5a8bf0950731468da2de946c69e6cb3faa5280f1f49d2c737d68be66c9f -->
+
 ### M4A.1o - Animated splat faces
 
 - Call `prepareSplatFace` once per cloud and pass `applySplatFace` output to `updateFigure` for expressions, gaze and speech. The figure gallery opens on dressed splats. Choose `?pair=bare&surface=mesh` for the base meshes.

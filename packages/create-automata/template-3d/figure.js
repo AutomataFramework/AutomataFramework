@@ -3,7 +3,13 @@ import { join } from 'node:path'
 
 export function copyFigures(folder, bases, source) {
   const read = (path) => JSON.parse(readFileSync(join(folder, path), 'utf8'))
-  const { content } = read('automata.json')
+  const { content, assets = [] } = read('automata.json')
+  for (const { path } of [...content, ...assets]) {
+    if (!path.startsWith('base-figures/clips/')) continue
+    if (!/^base-figures\/clips\/[a-z0-9-]+\/[a-z0-9-]+\.(json|glb)$/.test(path))
+      throw Error('Invalid clip path ' + path)
+    cpSync(source(path.slice('base-figures/'.length)), join(folder, path))
+  }
   const selected = new Set()
   for (const { kind, id, path } of content) {
     if (kind === 'appearance3D') selected.add(read(path).base)
@@ -12,7 +18,11 @@ export function copyFigures(folder, bases, source) {
   }
   for (const { id, template, content: figure, asset } of bases) {
     if (!selected.has(id)) continue
-    for (const path of [template, figure.path, asset.path]) cpSync(source(path), join(folder, 'base-figures', path))
+    const animated = content.some(
+      (row) => row.kind === 'figure3D' && row.id === id && row.path.startsWith('base-figures/clips/'),
+    )
+    const paths = animated ? [template, asset.path] : [template, figure.path, asset.path]
+    for (const path of paths) cpSync(source(path), join(folder, 'base-figures', path))
   }
 }
 

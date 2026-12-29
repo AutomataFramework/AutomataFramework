@@ -8,7 +8,15 @@
 - First-person views lean forward to see the feet, limit landing dip above high collars and hide nearby head geometry while preserving shadows. Try `/camera/?rig=firstPerson` and walk to see the stride timing.
 - Set `setHeadBob` and `setPlayerFieldOfView` on the host to adjust the drawn view without changing aim or saves. Reduced motion halves shake and removes roll, landing dip and lens widening.
 
-<!-- Public API: 6a28987ad0015c40d0e66bb29f0ce0ba753653b27058cc12b5e77c785aec1ef5 -->
+<!-- Public API: 20e258025485f8f8dc67965bfea7d6a816426093cdd9b44f548a257e65c7ef30 -->
+
+### Capsule cameras and figures
+
+- In the capsule course, steer relative to the orbit camera with WASD or the left stick. A half-tilt gives half speed.
+- Pass `capsuleCameraTarget(simulation, capsule)` to a follow camera for feet position, support, landing speed and stride phase. The 3D sample now follows the keeper's feet and dips on impact.
+- Call `syncCapsuleFigure` from `@automataframework/worlds/play` to blend the walk clip by speed and plant the feet. The pose stores the solver and optional reach and gaze targets. Pass a figure as the third argument to `stepFigures` to advance only that figure.
+
+<!-- Public API: 5acd955c5659f0b467c1b4cfe46817350f8d8980d88cbbca5c49756c52717e70 -->
 
 ### Turntable camera
 

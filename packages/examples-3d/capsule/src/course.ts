@@ -7,6 +7,7 @@ import { readBuiltWorld } from '@automataframework/worlds'
 import { advanceMotion, jumpMotion, motion, proceduralLayer, type MotionIntent } from '@automataframework/characters'
 
 const at = (x: number, y: number, z: number) => ({ x, y, z })
+type CourseState = physics.FloatingCapsule3D & { status: string; camera?: scene.OrbitCamera }
 type ReadAsset = (path: string) => Promise<Response>
 export async function course(
   readAsset: ReadAsset,
@@ -21,6 +22,25 @@ export async function course(
     ({ x, y, z }: core.Vector3D) =>
       physics.worldQuery3D(simulation).ground(at(x, y + 0.6, z), 1, { skip: ['player'] })?.position3D.y ?? null
   const id = mode === 'pose' ? 'watchman-figure' : 'keeper-figure'
+  const orbit =
+    mode === 'capsule'
+      ? scene.cameras3D({ format: 4, orbit: { distance: 3.55, pitch: -10 }, shoulder: { headHeight: 0.9 } })
+      : undefined
+  function follow(simulation: core.Simulation, capsule: CourseState) {
+    if (!orbit) return
+    capsule.camera = scene.stepOrbitCamera(
+      simulation,
+      capsule.camera ?? scene.createOrbitCamera(orbit),
+      {
+        target: physics.capsuleCameraTarget(simulation, capsule),
+        look: scene.readLook(simulation),
+        recenter: core.wasPressed(simulation, 'recenter'),
+      },
+      physics.worldQuery3D(simulation),
+      gameTick(simulation),
+      orbit,
+    )
+  }
   const aim = { height: 1.32, forward: true }
   let gait = 0
   let position = at(3, 0, 5),
@@ -28,7 +48,7 @@ export async function course(
     started = false,
     action: '' | 'wave' | 'reach' | 'jump' = '',
     elapsed = 0
-  const game = core.defineGame<[], physics.FloatingCapsule3D & { status: string }>({
+  const game = core.defineGame<[], CourseState>({
     traits: [motion],
     modules: [physics.physicsModule3D(engine)],
     kinds: [],
@@ -46,12 +66,17 @@ export async function course(
       actor.add(motion)
       actor.get(motion)!.intent.position3D = position
       scene.stepFigures(world)
-      return Object.assign(
+      const capsule = Object.assign(
         { status: 'statusIdle' },
         physics.addFloatingCapsule3D(simulation, 'player', at(position.x, position.y + 1.1, position.z), {
           heightTolerance: 0.02,
         }),
       )
+      if (orbit) {
+        capsule.facing3D = at(0, 0, -1)
+        follow(simulation, capsule)
+      }
+      return capsule
     },
     systems: {
       onTick: [
@@ -60,14 +85,21 @@ export async function course(
           const capsule = state.game
           if (mode === 'pose' && core.wasPressed(simulation, 'gait')) gait = (gait + 1) % 3
           const keys = Number(core.isDown(simulation, 'forward')) - Number(core.isDown(simulation, 'back'))
-          const direction = keys || core.stick(simulation, 'move')[0]
+          const [stickX, stickY] = core.stick(simulation, 'move')
+          const horizontal = keys || stickX
+          const direction3D = orbit
+            ? scene.moveDirection(
+                core.clampLength2D({ x: horizontal, y: stickY }, 1),
+                capsule.camera?.yaw ?? orbit.orbit.yaw,
+              )
+            : at(horizontal, 0, 0)
           physics.updateFloatingCapsule(simulation, capsule)
           const jumpPressed = mode === 'capsule' && core.wasPressed(simulation, 'act')
           physics.moveFloatingCapsule3D(
             simulation,
             capsule,
             {
-              direction3D: at(direction, 0, 0),
+              direction3D,
               jumpPressed,
               jumpHeld: mode === 'capsule' && core.isDown(simulation, 'act'),
               sprint: gait === 1,
@@ -75,6 +107,7 @@ export async function course(
             gameTick(state),
             { speed: gait === 2 ? 0.78 : 1.45, sprint: 2 },
           )
+          follow(simulation, capsule)
           position = physics.capsuleFeet(simulation, capsule)
           contact = physics.landingMark(simulation, capsule, physics.worldQuery3D(simulation))?.position3D ?? position
           const { intent } = [...simulation.entities.query(motion)][0]!.get(motion)!
@@ -83,7 +116,8 @@ export async function course(
           if (capsule.grounded) started = true
           if (started && mode === 'capsule')
             jumpMotion(intent, capsule.grounded, physics.bodyVelocity3D(simulation, 'player').y)
-          if (direction) intent.facing3D = at(Math.sign(direction), 0, 0)
+          if (orbit) intent.facing3D = { ...capsule.facing3D }
+          else if (horizontal) intent.facing3D = at(horizontal < 0 ? -1 : 1, 0, 0)
           if (core.wasPressed(simulation, 'act') || core.wasPressed(simulation, 'wave')) {
             action = core.wasPressed(simulation, 'wave') ? 'wave' : mode === 'pose' ? 'reach' : 'jump'
             elapsed = 0
@@ -114,7 +148,7 @@ export async function course(
           const stride =
             mode === 'pose'
               ? ['statusWalk', 'statusRun', 'statusCrouch'][gait]!
-              : direction
+              : horizontal || stickY
                 ? 'statusWalk'
                 : 'statusIdle'
           const labels = { reach: 'statusReach', wave: 'statusWave', jump: 'statusJump' }
@@ -139,5 +173,5 @@ export async function course(
       ],
     },
   })
-  return { game, aim, position: () => position, contact: () => contact, action: () => action }
+  return { game, aim, orbit, position: () => position, contact: () => contact, action: () => action }
 }

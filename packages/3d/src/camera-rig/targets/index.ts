@@ -25,7 +25,7 @@ export type CameraTargetSource = (simulation: Simulation | SimulationView, subje
 
 const sources = Symbol('camera target sources')
 function providers(simulation: Simulation) {
-  return hostOf(simulation.entities).parts.get(sources) as Set<CameraTargetSource> | undefined
+  return hostOf(simulation.state).parts.get(sources) as Set<CameraTargetSource> | undefined
 }
 
 /**
@@ -35,7 +35,7 @@ function providers(simulation: Simulation) {
  */
 export function addCameraTargetSource(simulation: Simulation, source: CameraTargetSource): () => void {
   const registered = providers(simulation) ?? new Set<CameraTargetSource>()
-  hostOf(simulation.entities).parts.set(sources, registered)
+  hostOf(simulation.state).parts.set(sources, registered)
   registered.add(source)
   return () => {
     registered.delete(source)

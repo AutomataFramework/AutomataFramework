@@ -1,6 +1,7 @@
 {
   "format": 1,
   "id": "cloth",
+  "uid": "uid://3cmi4oep1mos1",
   "kind": "extension",
   "label": "Cloth and secondary motion",
   "version": "0.0.1",

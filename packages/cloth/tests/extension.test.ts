@@ -99,10 +99,11 @@ test('extensionTargets strips cloth, rejects component references and honors ref
     target('web', new Map([['scene.json', { components: { clothCollider: { shape: 'ball', radius: 1 } } }]])),
   ).toThrow('clothCollider')
 })
-async function play(active: boolean, quiet = false) {
+async function play(source: 'off' | 'module' | 'renderer', quiet = false) {
   let clock = 0
   const engine = createEngine().add(developModule())
-  if (active) engine.add(cloth({ wind: () => 4, now: () => ++clock }))
+  const now = () => ++clock
+  if (source !== 'off') engine.add(cloth({ wind: () => 4, ...(source === 'module' && { now }) }))
   const surface = {} as Geometry
   const prepared = { parts: [surface], rig, order: [0], layerMask: 1 }
   bindCloth(surface, {
@@ -144,7 +145,7 @@ async function play(active: boolean, quiet = false) {
     })
     .build()
   using simulation = createSimulation(plan, content, { players: 1, seed: 7 })
-  using renderer = await openRenderer(plan, { parent: {} as HTMLElement })
+  using renderer = await openRenderer(plan, { parent: {} as HTMLElement, now: source === 'renderer' ? now : () => 0 })
   const samples: unknown[] = []
   debugSession(hostOf(simulation.state)).samples.listeners.add((sample) => samples.push(sample.values))
   rendererHost(renderer).flags = { 'cloth:motion': !quiet }
@@ -155,16 +156,17 @@ async function play(active: boolean, quiet = false) {
   return { hash: hashState(simulation), frames, clock, samples }
 }
 test('the same seed and ticks hash equally while the drawing provider moves hair', async () => {
-  const without = await play(false),
-    withCloth = await play(true)
+  const without = await play('off'),
+    withCloth = await play('module')
   expect(withCloth.hash).toEqual(without.hash)
   expect(withCloth.frames).not.toEqual(without.frames)
   expect(withCloth.clock).toBe(16)
   expect(withCloth.samples).toContainEqual({ 'cloth:step': 1, 'cloth:chains': 1 })
-  const reduced = await play(true, true)
+  const reduced = await play('module', true)
   expect(reduced.hash).toBe(without.hash)
   expect(Math.abs(reduced.frames[4]!)).toBeLessThan(Math.abs(withCloth.frames[4]!))
-  expect(await play(true)).toEqual(withCloth)
+  expect(await play('module')).toEqual(withCloth)
+  expect(await play('renderer')).toEqual(withCloth)
 })
 
 test('a collider component follows the pose root written by a figure socket', async () => {

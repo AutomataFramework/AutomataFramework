@@ -100,9 +100,20 @@ test('socket poses transform capsule ends and rotate plane normals without trans
   expect(result).toMatchObject({ offset3D: { x: 2.026, y: 3.2, z: 3.9 }, tail3D: { x: 2.026, y: 3.2, z: 4.1 } })
   expect(resolveCollider(obstacles[2]!, root)).toMatchObject({ normal3D: { x: -1, y: 0, z: 0 } })
 })
+test('socket scale uses the largest axis for a round collider', () => {
+  const root = [...compose(origin, joint.rotation3D, { x: 2, y: 4, z: 3 })]
+  expect(resolveCollider({ shape: 'ball', radius: 0.125 }, root)).toMatchObject({ radius: 0.5 })
+})
 test('a springBone modifier rotates only the drawn rows, even without a garment', () => {
   const { sample } = run({ springs: [], chains: [{ joints: ['tail'], stiffness: 1, damping: 0.3, gravity: 0 }] })
   const { bones, offsets } = sample(1, 0.6)
   expect(Math.abs(bones[1]!)).toBeLessThan(0.4)
   expect(offsets).toEqual(new Float32Array(6))
+})
+test('spring weights stay between the original pose and full rotation', () => {
+  const chain = { joints: ['tail'], stiffness: 1, damping: 0.3, gravity: 0 }
+  const draw = (weight: number) => run({ springs: [], chains: [{ ...chain, weight }] }).sample(1, 0.6).bones
+  expect(draw(0)).not.toEqual(draw(1))
+  expect(draw(2)).toEqual(draw(1))
+  expect(draw(-1)).toEqual(draw(0))
 })

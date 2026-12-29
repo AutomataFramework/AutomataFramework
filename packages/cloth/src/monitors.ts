@@ -1,10 +1,12 @@
 import { monitor, type Simulation } from '@automataframework/core'
-export function measurements(now: () => number) {
+export function measurements() {
+  let now: (() => number) | undefined
   let chains = 0,
     milliseconds = 0,
     pending = false
   return {
-    begin() {
+    begin(clock?: () => number) {
+      now = clock
       chains = 0
       milliseconds = 0
       pending = true
@@ -13,6 +15,7 @@ export function measurements(now: () => number) {
       chains += value
     },
     measure(step: () => void) {
+      if (!now) return step()
       const start = now()
       step()
       milliseconds += now() - start

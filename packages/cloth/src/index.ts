@@ -1,6 +1,5 @@
 import { group, presentationFlag, presentationFlagOn, type Module } from '@automataframework/core'
 import { setSecondaryMotion } from '@automataframework/3d'
-import { springbone } from './chains/springbone.ts'
 import { clothCollider, sceneColliders } from './colliders.ts'
 import { measurements } from './monitors.ts'
 export { clothCollider }
@@ -14,6 +13,7 @@ export function cloth(
   options: { wind?: (tick: number) => number; now?: () => number } = {},
 ): Module & { reset(): void } {
   let generation = 0
+  let springbone: typeof import('./chains/springbone.ts').springbone
   return {
     name: 'cloth',
     after: ['3d'],
@@ -25,13 +25,18 @@ export function cloth(
     reset() {
       generation++
     },
+    async openRenderer() {
+      springbone = (await import('./chains/springbone.ts')).springbone
+    },
     build(engine) {
-      const stats = measurements(options.now ?? (() => performance.now()))
-      const provider = springbone(options.wind ?? (() => 0), stats.count)
+      const stats = measurements()
+      let provider: ReturnType<typeof springbone>
       let seen = generation
       setSecondaryMotion(engine, {
-        id: provider.id,
-        release: provider.release,
+        id: 'cloth',
+        release(figure) {
+          provider.release(figure)
+        },
         step(...args) {
           stats.measure(() => provider.step(...args))
         },
@@ -42,11 +47,12 @@ export function cloth(
             'prepare cloth',
             [
               (view, renderer) => {
+                provider ??= springbone(options.wind ?? (() => 0), stats.count)
                 if (seen !== generation) {
                   provider.reset()
                   seen = generation
                 }
-                stats.begin()
+                stats.begin(options.now ?? renderer.now)
                 provider.prepare(sceneColliders(view), presentationFlagOn(renderer, motion.id))
               },
             ],

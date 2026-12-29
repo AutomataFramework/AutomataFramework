@@ -1,3 +1,4 @@
+import { clamp } from '@automataframework/core'
 import { Matrix4, Object3D, Quaternion, Vector3 } from 'three/webgpu'
 import type { BoneRows, SecondaryFigure } from '@automataframework/3d'
 
@@ -99,11 +100,12 @@ function jointLine(figure: SecondaryFigure, chain: SecondaryFigure['chains'][num
       for (const link of segments) link.align()
     },
     draw(bones: BoneRows, weight: number) {
+      const blend = clamp(weight, 0, 1)
       const rotation = new Quaternion()
       for (const [index, link] of segments.entries()) {
         const { rest } = points[index]!,
           next = points[index + 1]!
-        rotation.copy(identity).slerp(link.pivot.quaternion, weight)
+        rotation.copy(identity).slerp(link.pivot.quaternion, blend)
         rotation.premultiply(next.orientation).multiply(next.orientation.clone().invert())
         const change = changes[index]!.makeRotationFromQuaternion(rotation)
         change.setPosition(rest.clone().sub(rest.clone().applyMatrix4(change)))

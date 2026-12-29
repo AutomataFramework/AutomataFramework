@@ -1,4 +1,4 @@
-import { secondsFromTicks, type Vector3D } from '@automataframework/core'
+import { length2D, secondsFromTicks, type Vector3D } from '@automataframework/core'
 import type { BoneRows, ClothCollider, SecondaryFigure, SecondaryMotion } from '@automataframework/3d'
 import { Vector3 } from 'three/webgpu'
 import {
@@ -76,7 +76,7 @@ function actor(figure: SecondaryFigure) {
           const link = proxy.links[index]!
           settings.stiffness = quiet ? Math.max(1200, link.stiffness) : link.stiffness
           settings.dragForce = quiet ? 1 : Math.min(1, link.damping)
-          settings.gravityPower = Math.hypot(breeze, link.gravity)
+          settings.gravityPower = length2D({ x: breeze, y: link.gravity })
           settings.gravityDir.set(breeze, -link.gravity, 0).normalize()
         }
         manager.update(seconds)

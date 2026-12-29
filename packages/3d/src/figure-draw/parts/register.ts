@@ -61,7 +61,7 @@ type Prepared = {
 type Live = Prepared & { count: number; parts: FigurePart[]; dirty: Set<number> }
 type Registry = {
   figures: Map<string, Live>
-  prepare?: (id: string, parts: FigurePart[], count: number) => Prepared
+  prepare?: (id: string, parts: FigurePart[], rig: Rig) => Prepared
 }
 const key = Symbol('live figures')
 export type Owner = Renderer | SimulationHost
@@ -131,5 +131,5 @@ export function registerFigure(owner: Owner, id: string, parts: FigurePart | rea
   const inputs = 'kind' in parts ? [parts] : parts
   if (!inputs.length) throw Error(`Figure "${id}" needs at least one part.`)
   const copies = inputs.map((input) => checkPart(id, input, count))
-  figures.set(id, { count, parts: copies, dirty: new Set(), ...prepare(id, copies, count) })
+  figures.set(id, { count, parts: copies, dirty: new Set(), ...prepare(id, copies, rig) })
 }

@@ -17,6 +17,8 @@ function violations(file: string, text: string) {
   const look = lookOf(file)
   return references(file, text)
     .filter(({ value: specifier, start }) => {
+      if (specifier.startsWith('@pixiv/'))
+        return file !== join(packages, 'cloth/src/chains/springbone.ts') || specifier !== '@pixiv/three-vrm-springbone'
       if (name !== 'world-builder' && /^(?:navcat|math)(?:\/|$)/.test(specifier)) return true
       if (name !== 'physics' && specifier.startsWith('@dimforge/rapier2d')) return true
       if ((name === '2d' || name === '3d') && /^@automataframework\/physics(?:\/|$)/.test(specifier)) return true
@@ -254,7 +256,7 @@ test('only the development CLI installs the QR encoder and Vite belongs to the g
 
 const imports = (file: string) => references(file, readFileSync(file, 'utf8')).map((item) => item.value)
 
-function checkEncoders(name: string, version: string, owners: string[], writers: string[]) {
+function checkDependency(name: string, version: string, owners: string[], writers: string[], peer = '') {
   for (const manifest of new Bun.Glob('*/package.json').scanSync(packages)) {
     const owner = manifest.split(/[\\/]/)[0]!
     expect(dependencies(owner)?.[name], owner).toBe(owners.includes(owner) ? version : undefined)
@@ -264,19 +266,37 @@ function checkEncoders(name: string, version: string, owners: string[], writers:
     snapshots: Record<string, unknown>
   }
   for (const group of [lock.packages, lock.snapshots])
-    expect(Object.keys(group).filter((key) => key.startsWith(name + '@'))).toEqual([name + '@' + version])
+    expect(Object.keys(group).filter((key) => key.startsWith(name + '@'))).toEqual([
+      name + '@' + version + (group === lock.snapshots ? peer : ''),
+    ])
 
   const found = []
   for (const file of new Bun.Glob('**/src/**/*.{ts,js,mjs,cjs,mts,cts,svelte,css}').scanSync(packages)) {
     const path = file.replaceAll('\\', '/')
     if (path.includes('/node_modules/') || path.includes('/dist/')) continue
-    if (imports(join(packages, file)).some((item) => item.split('/')[0] === name)) found.push(path)
+    if (imports(join(packages, file)).some((item) => item === name || item.startsWith(name + '/'))) found.push(path)
   }
   expect(found.toSorted()).toEqual(writers)
 }
 
+test('only the cloth adapter imports the pinned springbone library', () => {
+  const lock = Bun.YAML.parse(readFileSync(join(packages, '../pnpm-lock.yaml'), 'utf8')) as {
+    packages: Record<string, { resolution: { integrity: string } }>
+  }
+  expect(lock.packages['@pixiv/three-vrm-springbone@3.7.0']!.resolution.integrity).toBe(
+    'sha512-5mGQDK6IXj1OhWbG6bF6XgcTUUVwGcDMV3Czdp7AzkPQWMSycSx2/TSI4Qo5Of4UxOzfVjH0eSiOOdxWuc/GCA==',
+  )
+  checkDependency(
+    '@pixiv/three-vrm-springbone',
+    '3.7.0',
+    ['cloth'],
+    ['cloth/src/chains/springbone.ts'],
+    '(three@0.188.0)',
+  )
+})
+
 test('A-31b only 3d, tools and world-builder depend on the pinned fflate', () => {
-  checkEncoders(
+  checkDependency(
     'fflate',
     '0.8.4',
     ['3d', 'tools', 'world-builder'],
@@ -285,7 +305,7 @@ test('A-31b only 3d, tools and world-builder depend on the pinned fflate', () =>
 })
 
 test('only world-builder depends on the pinned meshoptimizer', () => {
-  checkEncoders('meshoptimizer', '1.3.0', ['world-builder'], ['world-builder/src/asset-shape/levels.ts'])
+  checkDependency('meshoptimizer', '1.3.0', ['world-builder'], ['world-builder/src/asset-shape/levels.ts'])
 })
 
 test('the 3D starter ships neither bake encoder', async () => {

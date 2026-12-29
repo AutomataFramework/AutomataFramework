@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### M4A.1ab - Draw spring chains with the cloth extension
+
+- Enable `@automataframework/cloth` to move hair, hems and animation joints while drawing. The Figure, Pose and Troupe examples now install the extension. Existing games can keep their look callback until they opt in.
+- Use `setSecondaryMotion` from `@automataframework/3d` to supply a drawing provider. Pass collision shapes per copy or attach a `clothCollider` to a socket. The [extension guide](docs/guides/writing-an-extension.md#move-hair-and-cloth-during-drawing) describes the frame and export behavior.
+
+<!-- Public API: 9589c4a070248daa3c46687c21d246ae222357a19c6187d4a7f7edc5be7f37bc -->
+
 ### M4A.0q2 - Record 3D look combinations
 
 - The fixed seed selects 45 stills covering all 393 pairs of settings. The capture tests also prepare 12 motion strips for comparing Plain, Vintage and Modern across four quality levels.

@@ -28,6 +28,12 @@ export {
   wearGarment,
   type SurfaceOverlay,
 } from './figure-draw/deform/overlays.ts'
+export {
+  setSecondaryMotion,
+  type SecondaryMotion,
+  type SecondaryFigure,
+  type ClothCollider,
+} from './figure-draw/deform/secondary.ts'
 export { addFigureDeformer } from './figure-draw/deform/deformers.ts'
 export type { FigureDeformer, DeformFrame, DeformPoint } from './figure-draw/deform/types.ts'
 export { applyFlexion } from './figure-draw/deform/flexion.ts'

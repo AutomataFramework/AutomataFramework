@@ -1,3 +1,4 @@
+import { secondaryRows } from '../../draw/figure.ts'
 import { splatRadius, translucent } from '../../figure-draw/splats/split.ts'
 import { spriteBatch } from '../../sprites/batch.ts'
 import { modernSprite } from '../../shaders/modern/figures/sprite.ts'
@@ -51,7 +52,7 @@ export function figures3D(settings: ModernSettings, bindProbes = settings.bindPr
     const radius = splat ? splatRadius(batch) : 1
     const near = batch.uniforms[figureRows.surface.w]!
     data.set([bakedRegions ? -radius : radius, splatPixel(width), splatPixel(height), near], figureOffset.splatSettings)
-    const cloth = isFigureBatch(batch) ? settings.cloth?.(batch) : undefined
+    const cloth = isFigureBatch(batch) && !secondaryRows.get(batch.joints) ? settings.cloth?.(batch) : undefined
     return {
       figure: !!batch.joints,
       rows: batch.joints ?? identity,

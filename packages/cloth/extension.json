@@ -1,0 +1,56 @@
+{
+  "format": 1,
+  "id": "cloth",
+  "kind": "extension",
+  "label": "Cloth and secondary motion",
+  "version": "0.0.1",
+  "framework": "0.0.1",
+  "files": {
+    "module": "./dist/index.js",
+    "tools": "./dist/tools.js"
+  },
+  "offers": {
+    "components": [
+      "clothCollider",
+      "clothSheet"
+    ],
+    "nodes": [
+      "cloth.sheet"
+    ],
+    "shaders": [
+      "cloth.sheet-step"
+    ],
+    "commands": [
+      "cloth-chains"
+    ]
+  },
+  "flags": [
+    {
+      "id": "cloth:motion",
+      "label": "Cloth and hair move",
+      "default": true
+    }
+  ],
+  "inspectorActions": [
+    {
+      "id": "chains",
+      "label": "List spring chains",
+      "tool": "cloth-chains",
+      "on": "outfit3D"
+    }
+  ],
+  "monitors": [
+    {
+      "id": "cloth:step",
+      "label": "Cloth step",
+      "type": "graph",
+      "unit": "millisecond"
+    },
+    {
+      "id": "cloth:chains",
+      "label": "Live chains",
+      "type": "graph",
+      "unit": "count"
+    }
+  ]
+}

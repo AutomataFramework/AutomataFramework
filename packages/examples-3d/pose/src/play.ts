@@ -1,6 +1,6 @@
 import { modernLook } from '@automataframework/3d/modern'
 import { lookControls } from './looks.ts'
-import { clothDraw } from '@automataframework/characters/draw'
+import { cloth } from '@automataframework/cloth'
 import { galleryTools, shortLandscape } from '../../camera/src/stage.ts'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
@@ -14,20 +14,14 @@ export async function play(readAsset: Parameters<typeof course>[0], source: Retu
   const { game, aim, position, action, contact } = await source
   const lightField = studio.readLightField(await built('light.bin'))
   const shell = studio.readBuiltScene(await built('shell.glb'), { light: lightField })
-  let tick = 0
-  const motion = clothDraw(() => tick, wind)
+  const motion = cloth({ wind })
   const direction3D = { x: -1, y: 0.79, z: 0.61 }
   const look = vintageLook({
     lightField,
-    cloth: motion.cloth,
     sun: { sunKey: 'day', direction3D, colour: [1, 0.9, 0.71], strength: 1.05, shadowRadius: 7 },
   })
   const controls = lookControls()
-  const looks = [
-    look,
-    modernLook({ scene: { meshes: shell.meshes }, lightField, cloth: motion.cloth }),
-    studio.plainLook(),
-  ]
+  const looks = [look, modernLook({ scene: { meshes: shell.meshes }, lightField }), studio.plainLook()]
   const speed = { x: 0, y: 0 }
   let yaw = 0,
     pitch = 0
@@ -52,8 +46,7 @@ export async function play(readAsset: Parameters<typeof course>[0], source: Retu
     ...(game.systems!.onTick ?? []),
   ]
   game.systems!.onPrepare = [
-    ({ state }, renderer) => {
-      tick = core.gameTick(state)
+    (_, renderer) => {
       const { x, y, z } = position()
       studio.drawContactPool(renderer, { position3D: contact(), radius: 0.44, strength: 0.78 })
       const angle = -yaw + (action() === 'reach' && aim.forward ? 1.05 : -0.32)
@@ -80,6 +73,7 @@ export async function play(readAsset: Parameters<typeof course>[0], source: Retu
     ...game,
     modules: [
       ...(game.modules ?? []),
+      motion,
       studio.module3D({ scene: 'stage', looks }),
       galleryTools({ yaw: () => yaw, position, action }, (view) => {
         controls.connect(view)

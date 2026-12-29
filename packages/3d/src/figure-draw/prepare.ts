@@ -18,7 +18,8 @@ import { type PreparedFigure, surfaceState } from './deform/overlays.ts'
 import { cloudSurface } from './parts/surface.ts'
 export function liveFigures3D(own: SimulationHost, backend: BatchStore3D, draws: Map<string, PreparedFigure>) {
   const registry = registry3D(own)
-  registry.prepare = (id, inputs, count) => {
+  registry.prepare = (id, inputs, rig) => {
+    const count = rig.joints.length
     if (draws.has(id)) throw Error(`Figure "${id}" already exists.`)
     const lifetime: Lifetime = new Set()
     const parts: Geometry[] = []
@@ -95,7 +96,7 @@ export function liveFigures3D(own: SimulationHost, backend: BatchStore3D, draws:
       release()
       throw error
     }
-    const draw = { parts, order: [...Array(count).keys()], lifetime, layerMask: allLayers }
+    const draw = { rig, parts, order: [...Array(count).keys()], lifetime, layerMask: allLayers }
     draws.set(id, draw)
     return {
       release,

@@ -42,6 +42,10 @@
       "entry": ["tests/**/*.test.ts", "tests/**/*.spec.ts"],
       "project": ["src/**/*.ts", "tests/**/*.ts"]
     },
+    "packages/cloth": {
+      "entry": ["src/index.ts", "index.ts", "tools.ts", "tests/**/*.test.ts"],
+      "project": ["src/**/*.ts", "tests/**/*.ts"]
+    },
     "packages/characters": {
       "entry": ["src/{index,draw,author}.ts", "tests/**/*.test.ts", "tests/**/*.spec.ts", "tests/motion-page.ts"],
       "project": ["src/**/*.ts", "tests/**/*.ts"]

@@ -1,6 +1,6 @@
 import { localPort, type Clock, type Host } from './demo/local.ts'
 import { createRooms } from './logic.ts'
-import { type RoomListener, type RoomPort, serverMessage } from './protocol.ts'
+import { createRoomPort, type RoomListener, type RoomPort } from './transport/protocol.ts'
 
 const channelName = 'automata-rooms'
 /**
@@ -60,26 +60,16 @@ export function sameBrowser(listener: RoomListener, name: string | Host = channe
   const channel = new BroadcastChannel(name)
   const post = channel.postMessage.bind(channel)
   const from = crypto.randomUUID()
-  let closed = false
-  function close() {
-    if (closed) return
-    closed = true
-    post({ from, closed: true })
-    channel.close()
-  }
-  channel.addEventListener('message', ({ data }) => {
-    if (closed || data?.to !== from) return
-    const parsed = serverMessage.safeParse(data.message)
-    if (parsed.success) listener.receive(parsed.data)
-    else {
-      close()
-      listener.closed()
-    }
-  })
-  return {
-    send(message) {
-      if (!closed) post({ from, message })
+  const { port, receive } = createRoomPort(
+    listener,
+    (message) => post({ from, message }),
+    () => {
+      post({ from, closed: true })
+      channel.close()
     },
-    close,
-  }
+  )
+  channel.addEventListener('message', ({ data }) => {
+    if (data?.to === from) receive(data.message)
+  })
+  return port
 }

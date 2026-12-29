@@ -1,3 +1,4 @@
+import { copyScreens } from '../../packages/create-automata/src/lib/shared.ts'
 import { expect } from 'bun:test'
 import { spawnSync } from 'node:child_process'
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
@@ -16,6 +17,7 @@ export function packedGame(extension: string) {
       recursive: true,
     })
   }
+  copyScreens(cwd)
   for (const file of ['extension.json', 'index.ts', 'bend.ts', 'tools.ts'])
     write('extensions/score/' + file, readFileSync(join(extension, file), 'utf8'))
   write('index.html', '<script type="module" src="./src/main.ts"></script>')

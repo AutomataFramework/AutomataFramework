@@ -2,24 +2,34 @@ import type { Simulation } from '@automataframework/core'
 import type { SequenceRun, StepData } from '../sequence-flow/paths.ts'
 import type { Leaf } from '../sequence-content/sequence-actions-schema.ts'
 
+type Camera = Extract<Leaf, { type: 'camera2D' | 'camera3D' }>
+type Key = Camera['type']
+type CameraContext = {
+  simulation: Simulation
+  run: SequenceRun
+  place: { own: StepData }
+  event: { tick: number }
+  skipping: boolean
+}
+
+function camera(key: Key) {
+  return Object.freeze({ key, director: (simulation: Simulation) => simulation.plan[key], run: cameraStep })
+}
+
+export const cameraSteps = Object.freeze({ camera2D: camera('camera2D'), camera3D: camera('camera3D') })
+
 export function releaseShots(simulation: Simulation, run: SequenceRun) {
-  for (const key of ['camera2D', 'camera3D'] as const) {
+  for (const { key, director } of Object.values(cameraSteps)) {
     const id = run[key]
-    if (id) simulation.plan[key]?.release(simulation, id, { blendTicks: 0 })
+    if (id) director(simulation)?.release(simulation, id, { blendTicks: 0 })
     delete run[key]
   }
 }
-export function cameraStep(
-  simulation: Simulation,
-  run: SequenceRun,
-  step: Extract<Leaf, { type: 'camera2D' | 'camera3D' }>,
-  own: StepData,
-  tick: number,
-  skipping: boolean,
-) {
+
+function cameraStep(step: Camera, { simulation, run, place: { own }, event: { tick }, skipping }: CameraContext) {
   if (own.until !== undefined) return skipping || tick >= Number(own.until)
   const { type, shot } = step
-  const director = simulation.plan[type]
+  const director = cameraSteps[type].director(simulation)
   if (!director) throw Error('Register a director for ' + type + '.')
   const previous = run[type]
   if ('release' in shot) {

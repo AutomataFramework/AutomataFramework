@@ -18,7 +18,7 @@ import {
   type Transaction,
 } from '@automataframework/core'
 import { z } from 'zod'
-import { codeFiles } from '../check-game/code.ts'
+import { codeFiles } from '../check-game-state/code.ts'
 import { finish, tried } from '../edit/edit.ts'
 import { writeProject } from '../edit/folder.ts'
 import { diskPath, readProject, type Project } from '../export/read-project.ts'

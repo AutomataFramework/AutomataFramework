@@ -1,5 +1,7 @@
 import { expect, test } from 'bun:test'
-import { readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { create } from '../../../../create-automata/src/index.ts'
 import { resolve } from 'node:path'
 import { readContent } from '@automataframework/core'
 import { craftPiece, type CraftedPiece, environment, worldKinds } from '../../../src/index.ts'
@@ -73,12 +75,15 @@ test('a mistake in a model piece names each field, and a model is a mesh unless 
   })
 })
 test('PHY-71 both starter skill copies build the same solid bench', () => {
-  const [skill, copy] = ['.agents', '.claude'].map((folder) =>
-    readFileSync(
-      resolve(import.meta.dir, '../../../../create-automata/template-3d', folder, 'skills/build-a-piece/SKILL.md'),
-      'utf8',
-    ),
-  )
-  expect(skill).toBe(copy)
-  expect(closed(JSON.parse(skill!.split('```json')[1]!.split('```')[0]!))).toHaveLength(3)
+  const game = mkdtempSync(resolve(tmpdir(), 'solid-bench-'))
+  try {
+    create(game, resolve(import.meta.dir, '../../../../create-automata/template-3d'), '1.0.0')
+    const [skill, copy] = ['.agents', '.claude'].map((folder) =>
+      readFileSync(resolve(game, folder, 'skills/build-a-piece/SKILL.md'), 'utf8'),
+    )
+    expect(skill).toBe(copy)
+    expect(closed(JSON.parse(skill!.split('```json')[1]!.split('```')[0]!))).toHaveLength(3)
+  } finally {
+    rmSync(game, { recursive: true, force: true })
+  }
 })

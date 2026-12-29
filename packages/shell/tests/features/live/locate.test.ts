@@ -68,3 +68,22 @@ test('production loads by uid without the development lookup', async () => {
     rmSync(root, { recursive: true, force: true })
   }
 })
+
+test('moved assets match the recorded SHA-256 digests of empty, text and binary files', async () => {
+  const folder = mkdtempSync(join(tmpdir(), 'live-digests-'))
+  const fixtures = [
+    ['empty.bin', Buffer.alloc(0), 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'],
+    ['yard.txt', Buffer.from('yard\n'), '196204c3dbec044e47e99b66ea694ee8959e992f8772614bbefa88b392df3de1'],
+    ['image.bin', Buffer.from([0, 255, 128, 1]), '6509423fd9da5c225d2f8619ffae394b40f9f7686fee55a38c54b1424ac65f46'],
+  ] as const
+  try {
+    const assets = fixtures.map(([file, bytes, sha256]) => {
+      writeFileSync(join(folder, file), bytes)
+      return { uid: firstUid('asset', file), sha256 }
+    })
+    writeFileSync(join(folder, 'automata.json'), JSON.stringify({ assets }))
+    expect(await Promise.all(assets.map(({ uid }) => findFile(folder, uid)))).toEqual(fixtures.map(([file]) => file))
+  } finally {
+    rmSync(folder, { recursive: true, force: true })
+  }
+})

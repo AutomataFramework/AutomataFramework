@@ -2,8 +2,8 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { checkedMark, clean } from './clean/clean.ts'
 import { loadPixelMark, sidecarPath } from './sidecar.ts'
 import { decodePng, encodeCleanPng } from '../lib/png.ts'
-import { checkPixelArt, type Picture } from '../pixels/index.ts'
-import { tiledEdgeDetect } from '../pixels/unfake/edge-detect.js'
+import { checkPixelArt, type Picture } from '../pixel-cleanup/index.ts'
+import { tiledEdgeDetect } from '../vendor/unfake/edge-detect.js'
 
 // A free palette can retain several shades per block. Measure the grid before quantizing.
 function originalGrid({ width, height, rgba }: Picture, cell?: number): number | undefined {

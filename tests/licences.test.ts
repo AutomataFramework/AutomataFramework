@@ -237,7 +237,7 @@ function copied(directory: string, root = directory): string[] {
 
 test('copied code keeps MIT notices and the shell fonts keep OFL 1.1', () => {
   expect(copied(packages)).toEqual([])
-  expect(existsSync(join(packages, 'art/src/pixels/unfake/LICENSE'))).toBe(true)
+  expect(existsSync(join(packages, 'art/src/vendor/unfake/LICENSE'))).toBe(true)
   expect(existsSync(join(packages, 'shell/fonts/OFL.txt'))).toBe(true)
 })
 

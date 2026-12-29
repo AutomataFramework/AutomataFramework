@@ -78,8 +78,8 @@ export function createCameraRigState<
   return rigKey<Request, Pose, RigState<Request, Pose>, Blend & { from: Pose }, []>(name, {
     open: (saved) => saved ?? { next: 0, shots: [] },
     ...(adapter.remap && { remap: adapter.remap }),
-    frame: (simulation, state, active) =>
-      state.tick === gameTick(simulation) ? undefined : simpleFrame(simulation, state, adapter, active),
+    frame: (simulation, rig, active) =>
+      rig.tick === gameTick(simulation) ? undefined : simpleFrame(simulation, rig, adapter, active),
   })
 }
 
@@ -315,7 +315,17 @@ export { inspectorFields, fieldActionsAt } from './edits/inspector.ts'
 export { fieldActionOps } from './edits/action-ops.ts'
 export { field, fieldUnits, fieldActionSchema, contentStep } from './fields/field.ts'
 export type { FieldAction, FieldControl, FieldMeta, FieldUnit, ContentPath, ContentStep } from './fields/field.ts'
-export { envelope, recordId, fileUid, uniqueIds } from './fields/shapes.ts'
+export { describeZodIssue } from './kinds/say.ts'
+export {
+  slugId,
+  positiveNumber,
+  unitShare,
+  angleDegrees,
+  envelope,
+  recordId,
+  fileUid,
+  uniqueIds,
+} from './fields/shapes.ts'
 export { byType, changeEach, changeFields, withIds, type FieldChange } from './fields/steps.ts'
 export { firstUid, newUid, type ResourceUID } from './fields/uid.ts'
 export type { Reference, ProjectView } from './kinds/kind.ts'
@@ -582,6 +592,16 @@ export {
 } from './assets/server.ts'
 export { loadAssetBundle } from './assets/bundle.ts'
 export { requestLoad, createLoadBoundary, type PrepareLoad } from './requests/load.ts'
+export {
+  joinBytes,
+  crc32,
+  adler32,
+  paeth,
+  type PngChunk,
+  readPngChunks,
+  writePngChunks,
+  unfilterPng,
+} from './byte-formats/png.ts'
 export { assetDigest } from './assets/digest.ts'
 export type {
   SyncPort,

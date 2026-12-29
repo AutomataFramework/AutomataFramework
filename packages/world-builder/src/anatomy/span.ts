@@ -1,5 +1,5 @@
 import { length2D, normalize3D } from '@automataframework/core'
-import type { CompiledSectors } from '../plan-compile/check.ts'
+import type { CompiledSectors } from '../plan-compile/compile.ts'
 import { floorAt, ceilingAt } from '../plan-compile/compile.ts'
 import { wallThickness } from '../surfaces/build.ts'
 import type { Point2D } from '@automataframework/3d/scene'

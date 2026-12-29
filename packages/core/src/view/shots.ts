@@ -103,31 +103,31 @@ export type RigFrame<Pose, Travel extends Blend> = {
 }
 
 export function resolveShot<Request, Pose, Travel extends Blend>(
-  state: RigState<Request, Pose, Travel>,
+  rig: RigState<Request, Pose, Travel>,
   tick: number,
   frame: RigFrame<Pose, Travel>,
 ) {
-  const changed = state.active !== frame.id
-  const end = frame.destination(changed || state.blend ? undefined : state.current)
+  const changed = rig.active !== frame.id
+  const end = frame.destination(changed || rig.blend ? undefined : rig.current)
   if (changed) {
-    delete state.blend
-    if (state.current !== undefined) {
-      const blend = frame.blend(state.current, tick - 1)
-      if (blend) state.blend = blend
+    delete rig.blend
+    if (rig.current !== undefined) {
+      const blend = frame.blend(rig.current, tick - 1)
+      if (blend) rig.blend = blend
     }
-    delete state.back
+    delete rig.back
   }
-  state.active = frame.id
-  state.tick = tick
-  const blend = state.blend
+  rig.active = frame.id
+  rig.tick = tick
+  const blend = rig.blend
   if (blend && tick - blend.start < blend.ticks) {
     const share = (tick - blend.start) / blend.ticks
-    state.current = frame.between(blend, end, blend.straight ? share : smoothStep(share))
+    rig.current = frame.between(blend, end, blend.straight ? share : smoothStep(share))
   } else {
-    delete state.blend
-    state.current = end
+    delete rig.blend
+    rig.current = end
   }
-  return state.current
+  return rig.current
 }
 
 export function openShots<Request, State extends RigState<Request, unknown, Blend>>(

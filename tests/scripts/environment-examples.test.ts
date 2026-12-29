@@ -17,6 +17,21 @@ import { buildEnvironment, isBuiltFresh } from '../../packages/world-builder/src
 import { needsPair, selectedFiles } from '../../scripts/playwright-setup-3d.ts'
 import { buildExamples } from '../../scripts/environment-examples.ts'
 
+test('plain Node loads environment and crate sources before core is built', () => {
+  const run = `
+    import { registerHooks } from 'node:module'
+    registerHooks({
+      resolve(name, context, next) {
+        if (name === '@automataframework/core') throw Error('core has no dist')
+        return next(name, context)
+      },
+    })
+    const { prepareCrate } = await import('./scripts/environment-examples.ts')
+    process.stdout.write(typeof prepareCrate)
+  `
+  expect(execFileSync('node', ['--input-type=module', '-e', run], { encoding: 'utf8' })).toBe('function')
+})
+
 for (const route of ['camera', 'orbit'])
   test(route + ' prepares the pair even when its journey runs alone', () => {
     const file = join(import.meta.dirname, '../../packages/examples-3d', route, 'tests', route + '.spec.ts')

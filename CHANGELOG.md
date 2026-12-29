@@ -7,7 +7,15 @@
 - Register a camera with `createCameraRigState` in core. Each simulation keeps its own priority stack, target handles and blend timing.
 - The 3D rig now saves the start tick of each blend. Loading an older save converts the elapsed ticks so the camera finishes on the same tick.
 
-<!-- Public API: e1d122a2b4352ebd73f9e9534b5ffa1522ce9a7f70e7f64ebae903d817008938 -->
+<!-- Public API: 79c0b6ef6f418e8c25d4be71106d19ea98a9acbfcc5ad4848c3f2df3832493b0 -->
+
+### Shared validation and PNG helpers
+
+- Use `slugId`, `positiveNumber`, `unitShare` and `angleDegrees` from core to validate content fields. Supply domain wording to `describeZodIssue` by issue code.
+- Read and write PNG chunks, calculate checksums, join bytes and undo PNG filters with core. The 3D bake entry still exports `joinBytes`. Its `packGlb` result now specifies an ArrayBuffer.
+- Stock textures and baked RGBM lightmaps load all IDAT chunks, including images split across multiple chunks.
+
+<!-- Public API: 629073af44d10fb8d9351112a40d47f0ef3ab24fe976a7917131a602b2868651 -->
 
 ### M4A.1j–l - Garment supports, prop grips and figure controls
 

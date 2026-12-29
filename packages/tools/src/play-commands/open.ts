@@ -1,9 +1,9 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync, statSync } from 'node:fs'
+import { readFileSync, realpathSync, statSync } from 'node:fs'
 import { type Server, createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { createRequire } from 'node:module'
-import { dirname, extname, join, normalize } from 'node:path'
+import { dirname, extname, join, sep } from 'node:path'
 import { type Browser, type Page, chromium } from 'playwright-core'
 
 const types: Record<string, string> = {
@@ -18,19 +18,25 @@ const types: Record<string, string> = {
 }
 
 /** Serves the built game's folder on this computer only, the way a link would. */
-function serve(dir: string): Promise<Server> {
+export function serve(dir: string): Promise<Server> {
+  const root = realpathSync(dir)
+  const host = '127.0.0.1'
   const server = createServer((request, response) => {
-    const path = normalize(decodeURIComponent(new URL(request.url ?? '/', 'http://x').pathname)).replace(
-      /^(\.\.[/\\])+/,
-      '',
-    )
-    let file = join(dir, path)
-    if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html')
-    if (!existsSync(file)) return void response.writeHead(404).end()
-    response.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' })
-    response.end(readFileSync(file))
+    try {
+      const address = server.address() as AddressInfo
+      if (request.headers.host !== host + ':' + address.port) throw Error()
+      const path = decodeURIComponent(new URL(request.url ?? '/', 'http://game').pathname)
+      let file = realpathSync(join(root, path))
+      if (file !== root && !file.startsWith(root + sep)) throw Error()
+      if (statSync(file).isDirectory()) file = realpathSync(join(file, 'index.html'))
+      if (!file.startsWith(root + sep) || !statSync(file).isFile()) throw Error()
+      const bytes = readFileSync(file)
+      response.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' }).end(bytes)
+    } catch {
+      response.writeHead(404).end()
+    }
   })
-  return new Promise((done) => server.listen(0, '127.0.0.1', () => done(server)))
+  return new Promise((done) => server.listen(0, host, () => done(server)))
 }
 
 // A machine's graphics chip is often turned off in a browser with no window; these keep it on where there is one.

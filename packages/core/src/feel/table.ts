@@ -36,6 +36,7 @@ const entry = z.strictObject({
   haptics: z
     .strictObject({
       strength,
+      minimumStrength: field(share.optional(), { label: 'Minimum vibration', unitless: 'Fraction of full vibration' }),
       milliseconds: field(z.int().positive().max(1000), { label: 'Vibration', unit: 'millisecond' }),
       phone: field(z.boolean().optional(), { label: 'Vibrate phone' }),
     })

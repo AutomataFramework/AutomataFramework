@@ -9,10 +9,11 @@ import {
   finishWalks,
   saveCharacters,
   loadCharacters,
+  savedPhase,
   movementFiles,
 } from '../shared/characters.ts'
 import { liveWorld, type Character3D } from '../world/world.ts'
-import { floatingSchema3D, movementKind3D } from '../world/movement.ts'
+import { floatingSchema3D, movementKind3D, movement3D } from '../world/movement.ts'
 import type { PhysicsSource } from '../world/world.ts'
 import { loadSnapshot, snapshot } from '../shared/snapshot.ts'
 import { setShapeEnabled3D } from './bodies.ts'
@@ -35,9 +36,10 @@ import { stepTouches, saveTouches, loadTouches, type TouchState } from '../world
 
 const vector = z.object({ x: z.number(), y: z.number(), z: z.number() })
 const character = z.object({
-  distanceSinceStep: distance,
+  distanceSinceStep: distance.exactOptional(),
   capsule: z.object({
     id: z.string(),
+    stepPhase: distance.exactOptional(),
     floating: floatingSchema3D,
     ...supportFields,
     grounded: z.boolean(),
@@ -140,7 +142,21 @@ export function physicsModule3D(
           const data = savedWorld.parse(value)
           restoreWorld(own, data)
           loadTouches(own, data)
-          loadCharacters(liveWorld(own), data, (entry) => entry.capsule.id)
+          loadCharacters(
+            liveWorld(own),
+            data,
+            (entry) => entry.capsule.id,
+            ({ capsule, distanceSinceStep }, file) => ({
+              capsule: {
+                ...capsule,
+                stepPhase: savedPhase(
+                  capsule.stepPhase,
+                  distanceSinceStep,
+                  () => movement3D(file ? simulation.content('movement3D', file) : {}).movement.stepDistance ?? 1.4,
+                ),
+              },
+            }),
+          )
         })
         return own
       } catch (error) {

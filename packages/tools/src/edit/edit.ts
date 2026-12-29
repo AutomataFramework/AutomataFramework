@@ -1,3 +1,4 @@
+import { issuesToProblems } from '../lib/issues-to-problems.ts'
 import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -69,9 +70,10 @@ function readOps(cwd: string, text: string): Result<AtomicOp[]> {
   }
   const ops = opsSchema.safeParse(json)
   if (ops.success) return ok(ops.data as AtomicOp[])
-  const at = ops.error.issues[0]!.path.join('.')
+  const { file, line, path } = issuesToProblems(inline ? '' : text, ops.error.issues.slice(0, 1), () => 1)[0]!
+  const at = path.join('.')
   return fail([
-    problem(inline ? '' : text, `The ops are not right${at && ` at "${at}"`}.`, `Write them like ${example}.`),
+    { file, line, message: `The ops are not right${at && ` at "${at}"`}.`, fix: `Write them like ${example}.` },
   ])
 }
 

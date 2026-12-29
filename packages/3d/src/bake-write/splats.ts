@@ -169,7 +169,7 @@ export function splats(model: Model, skin: Skin | undefined, options: BakeOption
     const axes = aligned?.scales ?? [size, size, size * depth]
     if (panel && direction && regions && options.interpolateBindings) {
       const gap = surface.hidden!.overlay(centre, direction, regions[index]!, 0)
-      const cuff = point.sleeve === 'lower' && !aligned
+      const cuff = !!point.sleeve && !aligned
       if (cuff || panel.rank < surface.hidden!.outerRank) {
         const limit = edges.radius(centre, direction, panel.rank, size, cuff)
         axes[0] = clamp(axes[0]!, 0, limit)

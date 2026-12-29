@@ -6,10 +6,10 @@ import { bendyFull, checked } from '../../lib/figure-fixture.ts'
 import { glb } from '../../lib/glb.ts'
 import { options } from '../bake/fixture.ts'
 
-test('lower sleeve splats stop at the open cuff and keep their full overlap mid-sleeve', () => {
+function checkSleeve(joint: string, overlap: number) {
   const model = checked(readGlb('sleeve', glb(bendyFull())))
   const skin = checked(readSkin(model, 'sleeve'))
-  const arm = skin.joints.findIndex(({ name }) => name === 'lowerarm_l')
+  const arm = skin.joints.findIndex(({ name }) => name === joint)
   const settings = { ...options, interpolateBindings: true }
   Object.assign(model.source, { extras: { automataRegions: 1 } })
   // The short first row puts interior triangles just behind the cuff at y = 0.
@@ -26,20 +26,31 @@ test('lower sleeve splats stop at the open cuff and keep their full overlap mid-
   const cloud = splats(model, skin, settings)
   let nearest = 0,
     near = 0,
-    middle = 0
+    middle = 0,
+    opposite = 0,
+    rim = 0
   for (const [index, point] of [...samples(model, skin, settings)].entries()) {
-    if (point.border.length || Math.abs(cloud.positions[3 * index]!) > 0.04) continue
-    const distance = cloud.positions[3 * index + 1]!
-    const radius = point.size * 2.15
+    if (Math.abs(cloud.positions[3 * index]!) > 0.04) continue
+    const height = cloud.positions[3 * index + 1]!
+    const distance = Math.min(height, 0.16 - height)
+    const radius = point.size * overlap
     const [length, width, depth] = cloud.scales.slice(3 * index, 3 * index + 3)
+    if (point.border.length) {
+      if (point.border.length === 1 && distance < radius && point.border[0]!.tangent.x) {
+        rim++
+        expect(length).toBe(Math.fround(radius))
+      }
+      continue
+    }
     if (distance < radius) {
-      if (distance < radius / 2) nearest++
+      if (height > 0.08) opposite++
+      else if (distance < radius / 2) nearest++
       else near++
       const limit = Math.max(distance, radius / 2)
       expect(length).toBeCloseTo(limit, 7)
       expect(width).toBeCloseTo(limit, 7)
       expect(depth!).toBeLessThanOrEqual(limit * 0.99 + 1e-8)
-    } else if (distance > 0.06 && distance < 0.1) {
+    } else if (height > 0.06 && height < 0.1) {
       middle++
       expect(length).toBe(Math.fround(radius))
       expect(width).toBe(Math.fround(radius))
@@ -48,4 +59,11 @@ test('lower sleeve splats stop at the open cuff and keep their full overlap mid-
   expect(nearest).toBeGreaterThan(0)
   expect(near).toBeGreaterThan(0)
   expect(middle).toBeGreaterThan(0)
+  expect(opposite).toBeGreaterThan(0)
+  expect(rim).toBeGreaterThan(0)
+}
+
+test('upper and lower sleeve splats stop at open cuffs and keep their full overlap mid-sleeve', () => {
+  checkSleeve('lowerarm_l', 2.15)
+  checkSleeve('upperarm_l', 1.82)
 })

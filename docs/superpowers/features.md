@@ -966,7 +966,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Diagnose visible layers by rank and normal distance. | `packages/3d/tests/features/bake/layers.test.ts` | "only a higher worn layer hides a sample within four centimetres of its footprint" |
 | Keep fabric colours inside the atlas gutter. | `packages/characters/tests/atlas-seams.test.ts` | "red and blue pieces keep their own colour at every sampled seam" |
 | Spend more samples where sleeves stretch. | `packages/3d/tests/features/bake/stretch.test.ts` | "a bending sleeve spends more of its sample budget on the elbow than the cuff" |
-| Keep lower sleeve splats inside open cuffs. | `packages/3d/tests/features/bake-splats/cuff.test.ts` | "lower sleeve splats stop at the open cuff and keep their full overlap mid-sleeve" |
+| Limit upper and lower sleeve splats at open cuffs and keep full overlap mid-sleeve. | `packages/3d/tests/features/bake-splats/cuff.test.ts` | "upper and lower sleeve splats stop at open cuffs and keep their full overlap mid-sleeve" |
 | Distinguish a passing limb from a penetration. | `packages/3d/tests/features/bake/layer-leaks.test.ts` | "a foreground limb must exit clear of the outer face to occlude it" |
 | Limit foreground splat coverage to the contact range. | `packages/3d/tests/features/bake/layer-leaks.test.ts` | "foreground splats stop occluding the report beyond the four centimetre contact range" |
 | Resolve support sections on renamed rigs. | `packages/characters/tests/clearance.test.ts` | "joint aliases and explicit bone maps preserve the same support sections" |

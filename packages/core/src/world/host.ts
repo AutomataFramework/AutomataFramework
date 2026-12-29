@@ -96,6 +96,7 @@ export type SimulationHost = {
   flags?: Readonly<Record<string, boolean>>
   hitFlash: boolean
   motion: 0 | 1 | 2
+  shakeStrength: number
   facing?: Facing
   listener2D?: Listener2D
   listener3D?: Listener3D
@@ -152,6 +153,7 @@ class Host {
   worldRules: WorldRules | undefined = undefined
   hitFlash = true
   motion: SimulationHost['motion'] = 0
+  shakeStrength = 1
   facing: Facing | undefined = undefined
   listener2D: Listener2D | undefined = undefined
   listener3D: Listener3D | undefined = undefined

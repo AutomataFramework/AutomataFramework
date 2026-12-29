@@ -5,46 +5,17 @@ export * from './game-actions/near.ts'
 export * as sceneFields from './scene-fields/index.ts'
 import { sharedObject } from './engine/keys.ts'
 import type { Json, SharedKey, Simulation, SimulationView } from './engine/types.ts'
-import { gameTick } from './numbers/timers.ts'
-import {
-  openShots,
-  resolveShot,
-  simpleFrame,
-  shotStack,
-  type RigState,
-  type RigFrame,
-  type Blend,
-  type ShotRequest,
-  type ShotStack,
-  type Remap,
-} from './view/shots.ts'
+import * as shots from './view/shots.ts'
 export { directShots, shotStack, type HandBack, type ShotStack } from './view/shots.ts'
 
 /** Resolve the winning request and interpolate its pose. Remap handles to creation indices on save and back on load. */
-export type CameraRigAdapter<Request, Pose> = {
-  /** The prior pose is available only on an unchanged shot outside a blend. */
-  destination(simulation: Simulation, request: Request | undefined, previous: Pose | undefined): Pose
-  between(from: Pose, to: Pose, share: number): Pose
-  blend(request: Request | undefined): { ticks: number; straight: boolean }
-  remap?: Remap<Request>
-}
+export type CameraRigAdapter<Request, Pose> = shots.RigAdapter<Simulation, Request, Pose>
 /** A simulation's shot stack, last pose and tick-driven resolver. */
-export type CameraRig<Request, Pose, State = RigState<Request, Pose>, Inputs extends unknown[] = []> = {
+export type CameraRig<Request, Pose, State = shots.RigState<Request, Pose>, Inputs extends unknown[] = []> = {
   state: State
-  shots: ShotStack<Request>
+  shots: shots.ShotStack<Request>
   resolve(simulation: Simulation, ...inputs: Inputs): Pose
   current(simulation: Simulation | SimulationView): Pose | undefined
-}
-
-type StatefulAdapter<Request, Pose, State, Travel extends Blend, Inputs extends unknown[]> = {
-  open(saved?: State): State
-  remap?: Remap<Request>
-  frame(
-    simulation: Simulation,
-    state: State,
-    active: ShotStack<Request>['shots'][number] | undefined,
-    ...inputs: Inputs
-  ): RigFrame<Pose, Travel> | undefined
 }
 
 /**
@@ -53,53 +24,49 @@ type StatefulAdapter<Request, Pose, State, Travel extends Blend, Inputs extends 
  * @param name - Unique key in the saved game.
  * @param adapter - Resolves poses and supplies transition defaults or a frame with rig-specific state.
  */
-export function createCameraRigState<Request extends ShotRequest, Pose>(
+export function createCameraRigState<Request extends shots.ShotRequest, Pose>(
   name: string,
   adapter: CameraRigAdapter<Request, Pose>,
 ): SharedKey<CameraRig<Request, Pose>>
 export function createCameraRigState<
-  Request extends ShotRequest,
+  Request extends shots.ShotRequest,
   Pose,
-  State extends RigState<Request, Pose, Travel>,
-  Travel extends Blend,
+  State extends shots.RigState<Request, Pose, Travel>,
+  Travel extends shots.Blend,
   Inputs extends unknown[],
 >(
   name: string,
-  adapter: StatefulAdapter<Request, Pose, State, Travel, Inputs>,
+  adapter: shots.StatefulAdapter<Simulation, Request, Pose, State, Travel, Inputs>,
 ): SharedKey<CameraRig<Request, Pose, State, Inputs>>
 export function createCameraRigState<
-  Request extends ShotRequest,
+  Request extends shots.ShotRequest,
   Pose,
-  State extends RigState<Request, Pose, Travel>,
-  Travel extends Blend,
+  State extends shots.RigState<Request, Pose, Travel>,
+  Travel extends shots.Blend,
   Inputs extends unknown[],
->(name: string, adapter: CameraRigAdapter<Request, Pose> | StatefulAdapter<Request, Pose, State, Travel, Inputs>) {
+>(
+  name: string,
+  adapter: CameraRigAdapter<Request, Pose> | shots.StatefulAdapter<Simulation, Request, Pose, State, Travel, Inputs>,
+) {
   if ('frame' in adapter) return rigKey(name, adapter)
-  return rigKey<Request, Pose, RigState<Request, Pose>, Blend & { from: Pose }, []>(name, {
-    open: (saved) => saved ?? { next: 0, shots: [] },
-    ...(adapter.remap && { remap: adapter.remap }),
-    frame: (simulation, rig, active) =>
-      rig.tick === gameTick(simulation) ? undefined : simpleFrame(simulation, rig, adapter, active),
-  })
+  return rigKey(name, shots.adaptShots(adapter))
 }
 
 function rigKey<
-  Request extends ShotRequest,
+  Request extends shots.ShotRequest,
   Pose,
-  State extends RigState<Request, Pose, Travel>,
-  Travel extends Blend,
+  State extends shots.RigState<Request, Pose, Travel>,
+  Travel extends shots.Blend,
   Inputs extends unknown[],
->(name: string, adapter: StatefulAdapter<Request, Pose, State, Travel, Inputs>) {
+>(name: string, adapter: shots.StatefulAdapter<Simulation, Request, Pose, State, Travel, Inputs>) {
   function open(owner: Simulation, saved?: Json) {
-    const opened = openShots<Request, State>(owner.entities, adapter.open, saved, adapter.remap)
     return {
-      ...opened,
-      shots: opened.state,
-      resolve(simulation: Simulation, ...inputs: Inputs): Pose {
-        const { state } = simulation.shared(key)
-        const frame = adapter.frame(simulation, state, shotStack(state).active(), ...inputs)
-        return frame ? resolveShot(state, gameTick(simulation), frame) : state.current!
-      },
+      ...shots.createCameraRigState(
+        owner.entities,
+        adapter,
+        saved,
+        (simulation): State => simulation.shared(key).state,
+      ),
       current(simulation: Simulation | SimulationView): Pose | undefined {
         return simulation.shared(key).state.current as Pose | undefined
       },
@@ -152,7 +119,7 @@ export { gameTick, type Pace } from './numbers/timers.ts'
 import { feel } from './feel/table.ts'
 export { feel, type FeelTable, type FeelEntry } from './feel/table.ts'
 export { combineFeel, type FeltEvent, type FeelMoment } from './feel/moment.ts'
-export { feelParticles, feelTarget, feelShake } from './feel/display.ts'
+export { feelParticles, feelTarget, feelShake, cameraShake } from './feel/display.ts'
 export { createFeel } from './feel/module.ts'
 import { emitter } from './emitters/schema.ts'
 export { emitter, type Emitter } from './emitters/schema.ts'
@@ -516,8 +483,27 @@ export type {
   WorldQuery3D,
 } from './numbers/world-query.ts'
 export { springToward, type Spring } from './numbers/spring.ts'
-export { setMotion, motionLevel } from './requests/motion.ts'
-export { type Quaternion, multiplyQuaternions } from './numbers/quaternion-3d.ts'
+export * from './camera-shake/shake.ts'
+export { setMotion, motionLevel, setShakeStrength, shakeStrength } from './requests/motion.ts'
+export * from './numbers/quaternion-3d.ts'
+export {
+  decayVelocity,
+  secondOrderAngleState,
+  secondOrderCeiling,
+  secondOrderState,
+  secondOrderStep,
+  secondOrderValue,
+  secondOrderVelocity,
+  stepSecondOrder,
+  stepSecondOrderAngle,
+  wrapAngle,
+  type SecondOrderAngleState,
+  type SecondOrderSettings,
+  type SecondOrderState,
+  type SecondOrderStep,
+} from './dynamics/second-order.ts'
+export * from './dynamics/vectors.ts'
+export { secondOrderSchema } from './dynamics/schema.ts'
 export { srgbToLinear, brightness, oklab } from './colour/colour.ts'
 
 export { defineGame, type GameDefinition, type SharedThings, type ObjectsOf } from './engine/definition.ts'

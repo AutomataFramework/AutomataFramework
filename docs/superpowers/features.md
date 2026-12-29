@@ -143,6 +143,12 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 
 | Journey | Test file | Test |
 | --- | --- | --- |
+| Track a moving target without steady lag | `packages/core/tests/features/maths/dynamics.test.ts` | "response two cancels constant-speed lag and response zero retains the damping lag" |
+| Blend rotations along the shorter arc | `packages/core/tests/features/maths/quaternion.test.ts` | "yaw blends take the short arc and stay normalized near coincident endpoints" |
+| Reduce camera shake and directional kick together | `packages/core/tests/features/feel/camera-shake.test.ts` | "reduced motion halves offset and kick, removes roll and leaves saves unchanged" |
+| Let a camera kick finish when an empty kick arrives | `packages/core/tests/features/feel/camera-shake.test.ts` | "empty kicks leave the original decay deadline intact" |
+| Keep short squashes within the frequency ceiling | `packages/core/tests/features/feel/squash.test.ts` | "a six-tick squash rings at the ceiling without softening" |
+| Stack squash hits on the same target | `packages/core/tests/features/feel/squash.test.ts` | "overlapping hits preserve velocity, stack once per tick and clear on rewind" |
 | [Make a hit sound and pause the action](../examples/feel.md) | `packages/core/tests/features/feel/feel.test.ts` | "ten hits give one impact and ten sounds" |
 | Interrupt a camera blend with a new shot | `packages/core/tests/camera-rig.test.ts` | "smooth and straight blends count game ticks and restart from the displayed pose" |
 | Resume a 3D camera move from an older save | `packages/3d/tests/features/camera/rig.test.ts` | "a saved elapsed glide resumes at the same tick and saves its start instead" |

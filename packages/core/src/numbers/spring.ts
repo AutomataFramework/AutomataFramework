@@ -1,8 +1,8 @@
-/** Tracks the value and velocity of a spring. */
+/** Tracks the value and velocity of a spring. Legacy: prefer stepSecondOrder. */
 export type Spring = { value: number; velocity: number }
 
 /**
- * Advances a spring towards a target.
+ * Advances a spring towards a target. Legacy: prefer stepSecondOrder.
  * @param spring - Spring state to update.
  * @param target - Desired resting value.
  * @param seconds - Elapsed time in seconds.

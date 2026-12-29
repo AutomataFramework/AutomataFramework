@@ -7,7 +7,16 @@
 - Register a camera with `createCameraRigState` in core. Each simulation keeps its own priority stack, target handles and blend timing.
 - The 3D rig now saves the start tick of each blend. Loading an older save converts the elapsed ticks so the camera finishes on the same tick.
 
-<!-- Public API: 79c0b6ef6f418e8c25d4be71106d19ea98a9acbfcc5ad4848c3f2df3832493b0 -->
+<!-- Public API: 653e17e6c16cb5d83c17896baac651a8cf6dfa034b8d6ccafe35c78fcb5a27f5 -->
+
+### Core dynamics and camera feedback
+
+- Follow scalar, vector and angle targets with `stepSecondOrder` and its variants. Use `secondOrderCeiling` to find the highest frequency that preserves the response at your step length. In array loops, pass the result of `secondOrderValue` and the target velocity to `secondOrderVelocity`.
+- Normalize rotations, build yaw rotations and blend along the shorter arc with `slerpQuaternions`.
+- Sample decaying camera shake and directional kick with `cameraShake(renderer)`. Set each player's gain with `setShakeStrength`. Empty kicks leave the decay timer unchanged. Reduced motion halves translation and removes roll.
+- Repeated squash hits add to each target's current displacement and preserve its return velocity. Squashes shorter than ten ticks use the frequency ceiling. Rewinding clears squash and camera motion.
+
+<!-- Public API: 12f62e16285e6383101bc070515af04e0791f6ab103a38e5cb62d6a3dc443bb6 -->
 
 ### Shared validation and PNG helpers
 

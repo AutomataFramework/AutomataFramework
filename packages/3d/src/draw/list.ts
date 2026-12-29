@@ -1,6 +1,6 @@
 import type { FadedFrame, SurfaceFrame3D, Targets } from '../geometry/batches.ts'
 import type { Matrix4 } from '../geometry/matrix.ts'
-export type { Shot } from '../cameras/camera.ts'
+export type { Shot, ShotMask, ShotSway } from '../cameras/camera.ts'
 export type { BuiltMesh, BuiltScene } from '../built-scene/types.ts'
 export type { Batch } from '../geometry/batches.ts'
 export { isFigureBatch, type FigureBatch } from './figure.ts'

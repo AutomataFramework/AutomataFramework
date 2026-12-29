@@ -11,7 +11,7 @@ export const cameraShakeLimits = {
   offsetPixels: { x: 14, y: 11 },
   offset3D: { x: 0.14, y: 0.11 },
   rollRadians: 0.045,
-  rotateRadians: 0.021,
+  rotateRadians: 0.0209,
   kickPixels: 10,
   kick3D: 0.1,
 } as const

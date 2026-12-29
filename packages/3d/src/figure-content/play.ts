@@ -22,8 +22,11 @@ const key = Symbol('figures')
 export function giveFigures(figures: Figures, into: SimulationHost) {
   into.parts.set(key, figures)
 }
+export function registeredFigure(world: World, id: string) {
+  return (hostOf(world).parts.get(key) as Figures | undefined)?.get(id)
+}
 export function loaded(world: World, id: string) {
-  const figure = (hostOf(world).parts.get(key) as Figures | undefined)?.get(id)
+  const figure = registeredFigure(world, id)
   if (!figure)
     throw new Error(
       `This game steps the figure "${id}", but it was not loaded. List its figure3D file in automata.json.`,

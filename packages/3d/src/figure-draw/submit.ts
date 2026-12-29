@@ -1,3 +1,4 @@
+import { actors } from './view-mask/actors.ts'
 import { stepSecondary, type ClothCollider } from './deform/secondary.ts'
 import { deformFigure } from './deform/deformers.ts'
 import { splatRoot } from './splats/rows.ts'
@@ -96,6 +97,11 @@ export function drawFigure(renderer: Renderer, figure: string, source: FigurePos
     ((import.meta as { env?: { DEV?: boolean } }).env?.DEV ? previewPose(renderer, figure, source) : undefined) ??
     blendPose(from, pose, renderer.tickProgress)
   const joints = sceneOwn(prepared.lifetime, boneRows(order, shown.matrices))
+  if (entity || owner !== undefined)
+    actors.set(joints, {
+      subject: entity ? source : owner!,
+      head: order.findIndex((index) => prepared.rig?.joints[index]?.name === 'head'),
+    })
   stepSecondary(
     renderer,
     prepared,

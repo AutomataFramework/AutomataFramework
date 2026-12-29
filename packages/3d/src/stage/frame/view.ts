@@ -1,3 +1,4 @@
+import { maskView } from '../../figure-draw/view-mask/index.ts'
 import { splatView } from './splats.ts'
 import { pickingView } from '../../picking/view.ts'
 import { prepareMaterials } from '../../material-draw/instances.ts'
@@ -277,6 +278,7 @@ export function graphView(
           selection.state()?.splatLod?.(),
           selection.lessMotion(),
         )
+        maskView(draws, shot)
         if (!secondary) selection.state()?.observe?.(frame)
         draws.faded.sort((a, b) => b.distance - a.distance || a.owner - b.owner)
         if (first) {

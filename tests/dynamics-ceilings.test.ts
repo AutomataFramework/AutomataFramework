@@ -7,6 +7,7 @@ import { eyes, eyeSeconds, headGaze, expression, gaitIntent } from '../packages/
 import { meterFill, sliceSeconds, stickReturn } from '../packages/shell/src/lib/response.ts'
 import { cameras3D } from '../packages/3d/src/camera-content/settings.ts'
 import { footPlant, armReach, headLook } from '../packages/3d/src/pose/responses.ts'
+import { railFollow } from '../packages/3d/src/camera-rig/poses.ts'
 import { starterMovement, starterTurn } from '../packages/create-automata/template-3d/src/responses.ts'
 import { walkerTurn } from '../packages/worlds/src/agents/walker.ts'
 import { movement3D } from '../packages/physics/src/world/movement.ts'
@@ -18,7 +19,7 @@ import { curves, response } from '../packages/cloth/src/strands/curves.ts'
 test('follow cameras and the 3D starter use deterministic maths and the fixed clock', () => {
   const folders = ['packages/3d/src/follow-look', 'packages/create-automata/template-3d/src']
   const files = folders.flatMap((folder) =>
-    readdirSync(folder)
+    readdirSync(folder, { recursive: true, encoding: 'utf8' })
       .filter((name) => name.endsWith('.ts'))
       .map((name) => folder + '/' + name),
   )
@@ -75,6 +76,7 @@ const responses = [
     'camera follow': camera.follow.response,
     'camera lead': camera.follow.leadResponse,
     'ground anchor': camera.anchor.response,
+    'rail follow': railFollow,
     'arm recovery': camera.arm.recoverResponse,
     'field of view': camera.feel.widenResponse,
     'orbit dip': camera.orbit.dip.response,

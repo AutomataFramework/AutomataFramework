@@ -2,6 +2,7 @@ import { beginDeformation } from '../figure-draw/deform/deformers.ts'
 import { photoActions, resolvePhotoRig } from '../camera-rig/photo.ts'
 import type { CameraRig } from '../camera-content/requests.ts'
 import type { PhotoCamera } from '../cameras/photo/photo.ts'
+import { swayState } from '../cameras/sway/state.ts'
 import { drawnRig, prepareRig } from '../cameras/drawing/prepare.ts'
 import type { CameraQuery } from '../cameras/drawing/frame.ts'
 import { cameraState3D, cameraDirector3D, cameraBlendTicks3D } from '../camera-rig/rig.ts'
@@ -204,7 +205,16 @@ export function module3D<Source extends ShaderModule = ShaderModule>(
         )
         .traits(sprite3D, rig, pose, clips, attachedTo3D, heldSocket3D)
         .actions(...sceneActions, ...photoActions)
-        .shared(picking, sceneLighting, render, commands3D, cameraState3D, drawnRig, ...(subjects?.keys ?? []))
+        .shared(
+          picking,
+          sceneLighting,
+          render,
+          commands3D,
+          cameraState3D,
+          drawnRig,
+          swayState,
+          ...(subjects?.keys ?? []),
+        )
         .subjects(...(subjects ? [subjects.finder] : []))
         .systems({
           onTick: [

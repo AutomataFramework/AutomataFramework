@@ -21,6 +21,7 @@ import { blendPose, fixedPose } from './poses.ts'
 
 type Blend = {
   from: CameraPose
+  head?: NonNullable<Drive['head']>
   start: number
   ticks: number
   straight: boolean
@@ -66,15 +67,19 @@ export const cameraState3D = createCameraRigState<
     if (!changedPhoto && rig.tick === gameTick(simulation) && rig.current?.id === settings) return
     const request = active?.request ?? {}
     const config = simulation.content(camerasKind, settings) as CameraSettings
-    const goal = destination(simulation, request, config, query)
+    const previousDrive = rig.active === undefined ? undefined : rig.drives[rig.active]
+    const goal = destination(simulation, request, config, query, previousDrive)
     const id = active?.id ?? (goal.area ? 'area:' + goal.area : '')
     if (rig.active !== id && !active && rig.current?.mode !== 'photo') delete rig.drives[id]
     const start =
       rig.current?.pose ??
       fixedPose(simulation, config.fixed, config.projection ?? { type: 'perspective', fieldOfView: 50 })
     const control = (rig.drives[id] ??= { start, elapsed: 0, value: 0, velocity: 0 })
-    const end = drive(simulation, control, goal, query)
-    if (goal.mode !== 'photo' && goal.mode !== 'shoulder' && end.projection.type === 'perspective' && goal.widen)
+    const outgoing = rig.active !== id ? previousDrive : undefined
+    const end = drive(simulation, control, goal, query, outgoing)
+    if (outgoing && goal.mode !== 'photo' && !rig.shots.some((shot) => shot.id === rig.active))
+      delete rig.drives[rig.active!]
+    if ((goal.mode === 'fixed' || goal.mode === 'rail') && end.projection.type === 'perspective' && goal.widen)
       end.projection = {
         ...end.projection,
         fieldOfView: end.projection.fieldOfView + Math.min(goal.widen, config.shoulder.widenMost),
@@ -92,6 +97,7 @@ export const cameraState3D = createCameraRigState<
         if (!(ticks > 0)) return
         return timed(rig, {
           from: structuredClone(previous.pose),
+          ...(outgoing?.head && { head: structuredClone(outgoing.head) }),
           start: startTick,
           ticks,
           glide: !rig.back && !!request.shot,
@@ -135,7 +141,7 @@ export function useCamera3D(simulation: Simulation, request: CameraRequest3D): s
 export function releaseCamera3D(simulation: Simulation, id: string, back?: Omit<HandBack, 'release'>): void {
   const { state } = simulation.shared(cameraState3D)
   shotStack(state).release(id, back)
-  delete state.drives[id]
+  if (state.active !== id) delete state.drives[id]
 }
 /** Resolve the active 3D shot and its transitions for the current tick.
  * @param simulation - Running game.
@@ -164,7 +170,7 @@ export function cameraFacing3D(simulation: Simulation | SimulationView): Facing 
 export function cameraFades(simulation: Simulation | SimulationView): Readonly<Record<string, number>> {
   const { state } = simulation.shared(cameraState3D)
   const activeDrive = state.drives[state.active ?? '']
-  return activeDrive?.orbit?.fades ?? activeDrive?.shoulder?.fades ?? activeDrive?.walls?.fades ?? {}
+  return activeDrive?.camera?.fades ?? activeDrive?.walls?.fades ?? {}
 }
 
 export function cameraBlendTicks3D(simulation: Simulation) {

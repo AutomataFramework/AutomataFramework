@@ -16,8 +16,13 @@ export type CameraTarget = {
   velocity3D: Vector3D
   grounded: boolean
   landed: number
-  stridePhase?: number
   eyeHeight?: number
+  /** Highest centreline garment point above the feet, in metres. */
+  collarHeight?: number
+  /** Bind-pose head, hair and headwear radius about the eye-height centre, in metres. */
+  headRadius?: number
+  stridePhase?: number
+  subject?: number
 }
 
 /** Format 1 wrote the orbit camera's turn speed in radians per second. */

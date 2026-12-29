@@ -42,6 +42,7 @@ export type Surface = {
   castsShadow?: boolean
   stencil?: import('../../materials/material.ts').StencilState | undefined
   geometry: BufferGeometry
+  shadowGeometry?: BufferGeometry
   id: number
   inputs: Record<string, InputValue>
   features?: string[]

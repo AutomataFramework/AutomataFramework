@@ -1,3 +1,4 @@
+import { readFileSync, readdirSync } from 'node:fs'
 import { expect, test } from 'bun:test'
 import { secondOrderCeiling, secondsFromTicks } from '../packages/core/src/index.ts'
 import { followSettings } from '../packages/2d/src/camera/follow.ts'
@@ -9,6 +10,17 @@ import { walkerTurn } from '../packages/worlds/src/agents/walker.ts'
 import { movement3D } from '../packages/physics/src/world/movement.ts'
 import { movement2D } from '../packages/physics/src/world-2d/movement.ts'
 import { steeringResponse } from '../packages/physics/src/capsule/steer.ts'
+
+test('follow cameras use deterministic maths and the fixed clock', () => {
+  const folder = 'packages/3d/src/follow-look'
+  for (const file of readdirSync(folder).filter((name) => name.endsWith('.ts'))) {
+    const code = readFileSync(folder + '/' + file, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')
+    expect(code, file).not.toMatch(
+      /Math\.(a?sin|a?cos|a?tan|atan2|pow|exp|log|hypot|random)\b|\*\*|\b(Date|performance)\b|\b60\b/,
+    )
+    expect(code, file).not.toMatch(/Math\.(min|max)\(\s*Math\.(min|max)\(/)
+  }
+})
 
 const camera = cameras3D({ format: 4 })
 const spatial = movement3D({}).movement

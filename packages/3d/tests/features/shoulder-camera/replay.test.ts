@@ -14,7 +14,7 @@ import {
 } from '@automataframework/core'
 import { loadPhysics3D } from '../../../../physics/src/index.ts'
 import { cameraYard, type YardState } from '../../fixtures/camera-yard/game.ts'
-import { shoulderShot } from '../../../src/scene.ts'
+import { projection, shoulderShot } from '../../../src/scene.ts'
 
 test('CAM-22 and CAM-24 yard replay, save, rollback and motion levels agree', async () => {
   const game = cameraYard(await loadPhysics3D())
@@ -29,7 +29,7 @@ test('CAM-22 and CAM-24 yard replay, save, rollback and motion levels agree', as
       },
     },
   ])
-  function record(level: 0 | 2) {
+  function record(level: 0 | 1 | 2, width: number, height: number) {
     const own = createSimulationHost()
     try {
       setMotion(level, own)
@@ -37,7 +37,8 @@ test('CAM-22 and CAM-24 yard replay, save, rollback and motion levels agree', as
       const saves: Serialized<YardState>[] = []
       const hashes = inputs.map((frame) => {
         const state = recording.push(frame)
-        shoulderShot(state.game.camera, undefined, motionLevel(own))
+        const shot = shoulderShot(state.game.camera, undefined, motionLevel(own))
+        projection(shot, [width, height], { left: 0, top: 0, right: width, bottom: height })
         if (state.tick === 300 || state.tick === 584 || state.tick === 592)
           saves.push(structuredClone(serialize(state)))
         return hashState(state)
@@ -45,9 +46,9 @@ test('CAM-22 and CAM-24 yard replay, save, rollback and motion levels agree', as
       const play = recording.finish()
       expect(replayPlay(game, play, own).same).toBe(true)
       expect(saves).toHaveLength(3)
-      expect(saves[1]!.game.camera.speed.x).toBeGreaterThan(0)
-      expect(saves[2]!.game.camera.center).not.toBeNull()
-      expect(saves[2]!.game.camera.leadZ.velocity).not.toBe(0)
+      expect(saves[1]!.game.camera.look.stickSpeed).toBeGreaterThan(0)
+      expect(saves[2]!.game.camera.recenter).not.toBeNull()
+      expect(saves[2]!.game.camera.lead3D.velocity3D.z).not.toBe(0)
       for (const saved of saves) {
         const loaded = restoreState<YardState>(JSON.parse(JSON.stringify(saved)), own)
         if (!loaded.ok) throw new Error(loaded.missing)
@@ -63,5 +64,7 @@ test('CAM-22 and CAM-24 yard replay, save, rollback and motion levels agree', as
       own.destroy()
     }
   }
-  expect(record(2)).toEqual(record(0))
+  const hashes = record(0, 1280, 720)
+  expect(record(1, 768, 1024)).toEqual(hashes)
+  expect(record(2, 390, 844)).toEqual(hashes)
 }, 30000)

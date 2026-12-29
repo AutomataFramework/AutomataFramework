@@ -2,10 +2,11 @@ import { shapeBody } from './files.ts'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { add3D, clamp, cross, dot, normalize3D, subtract3D } from '@automataframework/core'
+import { add3D, clamp, cross, distance3D, dot, normalize3D, subtract3D } from '@automataframework/core'
 import { automataBase } from '@automataframework/base-figures'
 import { boneNames, compose, poseFigure, readGlb, readRig, readSkin } from '@automataframework/3d/scene'
 import { controlLimits, defaultAppearance, shapeFace } from '../src/author.ts'
+import { smoothNormals3D } from '../src/body/body.ts'
 import { bodyRegions3D } from '../src/texture-atlas/skin.ts'
 
 type Mesh = ReturnType<typeof shapeFace>
@@ -70,7 +71,7 @@ function smooth(reference: Float32Array, mesh: Mesh, control: string) {
   }
 }
 
-function checkSeams(reference: Float32Array, mesh: Mesh) {
+function checkSeams(reference: Float32Array, mesh: Mesh, authored?: Float32Array) {
   const first = new Map<string, number>()
   let seams = 0
   for (let index = 0; index < reference.length; index += 3) {
@@ -78,8 +79,12 @@ function checkSeams(reference: Float32Array, mesh: Mesh) {
     const other = first.get(key)
     if (other === undefined) first.set(key, index)
     else {
-      for (const buffer of [mesh.positions, mesh.normals])
-        assert.deepEqual(buffer.subarray(index, index + 3), buffer.subarray(other, other + 3))
+      assert.deepEqual(read(mesh.positions, index), read(mesh.positions, other))
+      // Some GLB copies have distinct normals. A shared rotation preserves their separation.
+      const gap = (values: Float32Array) => distance3D(read(values, index), read(values, other))
+      const original = authored ? gap(authored) : 0
+      if (original === 0) assert.deepEqual(read(mesh.normals, index), read(mesh.normals, other))
+      else assert.ok(Math.abs(gap(mesh.normals) - original) < 2e-7)
       seams++
     }
   }
@@ -168,8 +173,39 @@ function eyeClearance(reference: Float32Array, eyes: Set<number>, side: number) 
   return (positions: Float32Array, start: number) => distance(positions, start) - radius
 }
 
-function checkContours(neutral: Mesh, eyes: Set<number>) {
+function checkUnchanged(neutral: Mesh, mesh: Mesh, start: number) {
+  for (const buffer of ['positions', 'normals'] as const)
+    for (let axis = start; axis < start + 3; axis++) assert.equal(mesh[buffer][axis], neutral[buffer][axis], buffer)
+}
+
+function checkLids(neutral: Mesh, mesh: Mesh) {
+  const { positions, indices, landmarks } = neutral
+  const before = smoothNormals3D(positions, indices)
+  const after = smoothNormals3D(mesh.positions, indices)
+  const sides = new Set<number>()
+  for (let start = 0; start < positions.length; start += 3) {
+    const point = read(positions, start)
+    const moved = distance3D(point, read(mesh.positions, start)) > 0
+    const above = point.y * 1000 - landmarks.nose - landmarks.eye
+    if (moved) {
+      const side = Math.abs(point.x * 1000 - landmarks.centre)
+      assert.ok(above > 17 && above < 51 && side > 7 && side < 75 && point.z * 1000 > landmarks.front - 39)
+    }
+    if (!moved && distance3D(read(before, start), read(after, start)) === 0) {
+      checkUnchanged(neutral, mesh, start)
+      continue
+    }
+    const normal = read(mesh.normals, start)
+    const original = read(neutral.normals, start)
+    assert.ok(Math.abs(dot(normal, read(after, start)) - dot(original, read(before, start))) < 1e-6)
+    if (moved && distance3D(original, normal) > 0.01) sides.add(Math.sign(point.x))
+  }
+  assert.equal(sides.size, 2, 'upper lid normals should turn on both sides')
+}
+
+function checkContours(neutral: Mesh, eyes: Set<number>, regions: Uint8Array) {
   const { positions: reference, indices } = neutral
+  const height = restHeight(neutral)
   const clearance = [-1, 1].map((side) => eyeClearance(reference, eyes, side))
   const keys = Array.from({ length: reference.length / 3 }, (_, vertex) =>
     reference.subarray(vertex * 3, vertex * 3 + 3).join(),
@@ -196,9 +232,12 @@ function checkContours(neutral: Mesh, eyes: Set<number>) {
     Math.acos(clamp(dot(values[first]!, values[second]!), -1, 1))
   return (mesh: Mesh) => {
     const { positions } = mesh
+    checkSeams(reference, mesh, neutral.normals)
+    assert.ok(Math.abs(restHeight(mesh) - height) < tolerance)
     for (let start = 0; start < reference.length; start += 3) {
-      if (eyes.has(start / 3)) assert.deepEqual(read(positions, start), read(reference, start), 'eyeball moved')
-      else
+      const vertex = start / 3
+      if (eyes.has(vertex) || [0, 2, 3].includes(regions[vertex]!)) checkUnchanged(neutral, mesh, start)
+      if (!eyes.has(vertex))
         for (const distance of clearance)
           assert.ok(distance(positions, start) >= Math.min(0, distance(reference, start)), 'skin pushed into eyeball')
     }
@@ -233,6 +272,7 @@ for (const { id, asset } of automataBase) {
     for (const mesh of [neutral, shapeFace(neutral, face)]) {
       assert.deepEqual(mesh.positions, new Float32Array(source.positions))
       assert.deepEqual(mesh.normals, new Float32Array(source.normals))
+      checkSeams(reference, mesh, new Float32Array(source.normals))
       assert.deepEqual(mesh.rig, rig.value)
       assert.deepEqual(mesh.weights, skin.value.primitives[0]!.weights)
       assert.deepEqual(mesh.joints, skin.value.primitives[0]!.joints)
@@ -264,6 +304,7 @@ for (const { id, asset } of automataBase) {
     }
     for (const key of Object.keys(face)) {
       const mesh = shapeFace(neutral, { ...face, [key]: 1 })
+      checkSeams(reference, mesh, neutral.normals)
       smooth(reference, mesh, key)
       assert.ok(Math.abs(restHeight(mesh) - body.height / 100) < 0.001)
       for (let index = 0; index < reference.length; index += 3)
@@ -275,7 +316,7 @@ for (const { id, asset } of automataBase) {
   test(id + ' cheek, brow and lid contours sculpt skin without moving the eyes or folding the mesh', () => {
     const regions = bodyRegions3D(neutral, neutral.faceFrame.reference)
     const { skin, eyes } = faceVertices(neutral, regions)
-    const check = checkContours(neutral, eyes)
+    const check = checkContours(neutral, eyes, regions)
     const keys = ['cheekHeight', 'cheekWidth', 'browWeight', 'eyelidCrease', 'eyelidHood'] as const
     for (const value of [0, 1]) {
       const direction = value === 1 ? 1 : -1
@@ -307,14 +348,15 @@ for (const { id, asset } of automataBase) {
             key + ' should sculpt both sides by more than 1 mm',
           )
       }
-      check(shapeFace(neutral, { ...face, eyelidCrease: value, eyelidHood: value }))
+      const lids = shapeFace(neutral, { ...face, eyelidCrease: value, eyelidHood: value })
+      check(lids)
+      checkLids(neutral, lids)
     }
     for (let mask = 0; mask < 2 ** keys.length; mask++) {
       const combined = { ...face }
       for (const [bit, key] of keys.entries()) combined[key] = (mask >> bit) & 1
       const mesh = shapeFace(neutral, combined)
       check(mesh)
-      checkSeams(reference, mesh)
     }
   })
 
@@ -335,6 +377,7 @@ for (const { id, asset } of automataBase) {
     checkNormalAtFront(tilted)
     const sculpted = shapeFace(tilted, { ...face, nose: 1, bridge: 0.1, asymmetry: 0.9 })
     checkNormalAtFront(sculpted)
+    assert.deepEqual(sculpted.normals, smoothNormals3D(sculpted.positions, sculpted.indices))
     assert.notDeepEqual(sculpted.normals, tilted.normals)
   })
 

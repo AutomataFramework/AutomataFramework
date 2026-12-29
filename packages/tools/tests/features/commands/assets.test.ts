@@ -76,6 +76,9 @@ test('A-32 detects 2000 colours without marks on a sprite and inside a GLB, then
   expect(clean.code, clean.said).toBe(0)
   const meta = 'content/assets/actor.meta.json'
   const settings = JSON.parse(read(meta))
+  expect(settings.sha256).toBe(hash('sha256', bytes))
+  const prepared = JSON.parse(read('automata.json')).assets.find((asset: { id: string }) => asset.id === 'actor')
+  expect(prepared.sha256).toBe(hash('sha256', readFileSync(join(cwd, 'public/actor.glb'))))
   expect(settings.images[0].pixelArt).toMatchObject({ origin: 'unknown', rawSha256: hash('sha256', picture) })
   settings.images = { coat: { pixelArt: { origin: 'hand', maxColours: 16 } } }
   write(meta, writeContent(assetSettings, settings))

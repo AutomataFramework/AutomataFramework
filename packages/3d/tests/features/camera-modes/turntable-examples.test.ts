@@ -1,9 +1,9 @@
 import { expect, test } from 'bun:test'
 import { followTarget, forward } from '@automataframework/3d/scene'
-import { wall, world3D } from '../../../3d/tests/lib/world.ts'
-import { orbitRoom } from '../../orbit/src/turntable.ts'
-import { crateShot } from '../../props/src/orbit.ts'
-import { shotAtHeight } from '../src/turntable.ts'
+import { wall, world3D } from '../../lib/world.ts'
+import { orbitRoom } from '../../../../examples-3d/orbit/src/turntable.ts'
+import { crateShot } from '../../../../examples-3d/props/src/orbit.ts'
+import { shotAtHeight } from '../../../../examples-3d/shared/src/turntable.ts'
 
 test('the gallery keeps horizontal distance and moves the aim with the camera', () => {
   const shot = shotAtHeight(-45, 1.52, {

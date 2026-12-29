@@ -68,10 +68,9 @@ the asset list. Copy the figure file into `public/content/` with a new id, `keep
 `"surface": "splat"`. List it as kind `figure3D` in `content`. Bake again after each change.
 Hair, free hems and soft fabric follow springs. Joint envelopes lift cloth as elbows, knees, shoulders and hips bend.
 Above 128 nodes, lower the named panel’s `nu` or `nv`, or reduce `hair.locks`. Author and bake again.
-Install `@automataframework/cloth` and list it in the game's `extensions` array.
-Vintage and Modern use the same motion. Give each drawn copy a stable `owner`.
-Keep motion out of saves. When assembling modules by hand, add `const motion = cloth()` alongside `module3D`.
-Call `motion.reset()` after a cut.
+Install @automataframework/cloth and list it in `extensions`. Vintage and Modern use the same motion.
+Give each drawn copy a stable `owner`. Keep motion out of saves. For manual setup, store the result of `cloth`
+in `motion`, add it alongside `module3D` and call `motion.reset` after a cut.
 
 From @automataframework/3d/bake, pass `findLayerLeaks(mesh, splats, picture)` to `leakProblems(file, leaks, picture)`.
 Use the same dimensions for both. This advisory report names the pose, view, layers and position in metres.

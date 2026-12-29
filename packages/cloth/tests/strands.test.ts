@@ -45,6 +45,41 @@ test('locked knots interpolate linearly in depth and cannot be retuned at runtim
   expect(response(curves.soft, 1)).toEqual(curves.soft[0]!)
 })
 
+test('ungraded parentless springs stay fixed under acceleration and wind', () => {
+  const root = { ...anchor, pinned: false }
+  const { step, offsets } = draw(() => 6, [root, { ...root, cap: 0.05 }])
+  for (let tick = 1; tick <= 60; tick++) {
+    step(tick, 5 * secondsFromTicks(tick) ** 2)
+    expect(offsets).toEqual(new Float32Array(6))
+  }
+})
+
+test('ungraded links move like explicit one-third, two-thirds and full-depth links', () => {
+  const chain: Spring[] = [
+    anchor,
+    ...[0, 1, 2].map((parent): Spring => ({
+      ...anchor,
+      parent,
+      pinned: false,
+      position: [0, -(parent + 1) * 0.1, 0],
+    })),
+  ]
+  const wind = (tick: number) => (tick <= 60 ? 6 : 60)
+  const legacy = draw(wind, chain)
+  const graded = draw(
+    wind,
+    chain.map((spring, index) => ({ ...spring, depth: index / 3 })),
+  )
+  for (let tick = 1; tick <= 120; tick++) {
+    legacy.step(tick)
+    graded.step(tick)
+    expect(legacy.offsets).toEqual(graded.offsets)
+  }
+  for (const [index, cap] of [0, 0.018, 0.036, 0.055].entries()) {
+    expect(Math.hypot(...legacy.offsets.slice(index * 3, index * 3 + 3))).toBeCloseTo(cap, 6)
+  }
+})
+
 for (const speed of [1.4, 6])
   test('only air trails a steady figure at ' + speed + ' m/s', () => {
     const carried = draw(() => speed)

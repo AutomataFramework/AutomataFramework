@@ -5,7 +5,7 @@ import type { ClothSheet } from '../components/sheet.ts'
 import { sheetColliders } from '../components/pose.ts'
 import { skinned } from '../chains/proxies.ts'
 import { fallback, panelRows, pinned } from './fallback.ts'
-import { sheetStep, windAcceleration } from './step.ts'
+import { sheetStep, windAcceleration } from '../sheet-step/step.ts'
 
 type Slot = {
   offsets: GpuBuffer

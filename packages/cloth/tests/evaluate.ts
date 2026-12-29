@@ -169,7 +169,7 @@ mock.module('three/tsl', () => ({
     }),
   }),
 }))
-const { sheetStep } = await import('../src/sheet/step.ts')
+const { sheetStep } = await import('../src/sheet-step/step.ts')
 const owner = {
   buffer: (name: string, use: 'storage', data: Float32Array<ArrayBuffer>, size: number) =>
     makeBuffer(name, use, data, size, () => {}),

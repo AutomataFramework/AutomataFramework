@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Core dynamics and camera feedback
+
+- Follow scalar, vector and angle targets with `stepSecondOrder` and its variants. Use `secondOrderStep` to share coefficients across an array.
+- Normalize rotations, build yaw rotations and blend along the shorter arc with `slerpQuaternions`.
+- Sample decaying camera shake and directional kick with `cameraShake(renderer)`. Set each player's gain with `setShakeStrength`. Reduced motion halves translation and removes roll.
+- Repeated squash hits add to each target's current displacement and preserve its return velocity. Rewinding clears squash and camera motion.
+
+<!-- Public API: 7660dce14850a610927b47eb5c75e1778726922bda819ad04960121ff03e72ef -->
+
 ### M4A.1j–l - Garment supports, prop grips and figure controls
 
 - Fit panels against convex body sections sampled over the check poses. Use `skirt`, `hat` and `band` as panel locations. Rebuild affected outfits and splats. Layer reports remain advisory.

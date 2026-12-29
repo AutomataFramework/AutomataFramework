@@ -37,7 +37,7 @@ test('tween is lerp of the eased share, linear when no ease is named', () => {
 })
 
 // A trig, power or log call may differ in its last digit between browser engines, which would split a replay.
-const forbidden = /Math\.(sin|cos|tan|pow|exp|log|hypot|random)\b|\*\*|Date\.now|performance\.now|new Date/
+const forbidden = /Math\.(sin|cos|tan|asin|acos|atan|atan2|pow|exp|log|hypot|random)\b|\*\*|\b(Date|performance)\b/
 
 const withoutComments = (text: string): string =>
   text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1')
@@ -45,7 +45,9 @@ const withoutComments = (text: string): string =>
 const source = join(import.meta.dir, '../../../src')
 
 test('no helper uses a trig, power, log or hypot call, `**`, Math.random or a clock', () => {
-  const helpers = readdirSync(join(source, 'numbers')).map((file) => 'numbers/' + file)
+  const helpers = ['numbers', 'dynamics', 'camera-shake'].flatMap((folder) =>
+    readdirSync(join(source, folder)).map((file) => folder + '/' + file),
+  )
   const found = [...helpers, 'requests/hints.ts'].flatMap((file) =>
     [...withoutComments(readFileSync(join(source, file), 'utf8')).matchAll(new RegExp(forbidden, 'g'))].map((m) => [
       file,

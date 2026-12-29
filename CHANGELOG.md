@@ -6,6 +6,8 @@
 
 - Bend locks over worn collars and necklines across the check poses. A worn hat presses the cap and locks inside its shell and trims the locks at the brim. Rebuild authored figures and splats to pick up the fit.
 
+<!-- Public API: e40bda388be8f3ea6eae89aabe1ee0b842543bbbb6692ec39e960ec9d0004ea3 -->
+
 ### M4A.1j–l - Garment supports, prop grips and figure controls
 
 - Fit panels against convex body sections sampled over the check poses. Use `skirt`, `hat` and `band` as panel locations. Rebuild affected outfits and splats. Layer reports remain advisory.

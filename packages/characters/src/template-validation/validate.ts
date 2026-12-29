@@ -9,7 +9,7 @@ import { fitting3D } from '../garment-drape/fitting.ts'
 import { bakeDigest, findLayerLeaks, readRgba, type LayerLeak } from '@automataframework/3d/bake'
 import { figureFile } from '../figure-file/write.ts'
 import { fitOutfit3D, outfitLayers3D } from '../outfit/outfit.ts'
-import { garmentSupports } from '../garment-support/worn.ts'
+import { garmentSupports } from '../garment-contact/worn.ts'
 import { fitHair3D } from '../hair/hair-build.ts'
 
 /** Reports measured proportions, layer leaks and validation problems. */

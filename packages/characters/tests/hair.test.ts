@@ -13,9 +13,10 @@ import { automataBase } from '@automataframework/base-figures'
 import { harbour } from '../fixtures/harbour.ts'
 import { suppliedBytes } from './figure-input.ts'
 import { assertClear, assertFolds } from './hair-contact.ts'
-import { garmentSupports } from '../src/garment-support/worn.ts'
+import { garmentSupports } from '../src/garment-contact/worn.ts'
 import { fitOutfit3D, outfitLayers3D } from '../src/outfit/outfit.ts'
 import { fitting3D } from '../src/garment-drape/fitting.ts'
+import { trim } from '../src/hair/contact.ts'
 import { fitHair3D } from '../src/hair/hair-build.ts'
 import { figureFile } from '../src/figure-file/write.ts'
 import {
@@ -158,11 +159,54 @@ for (const id of ['keeper', 'watchman']) {
   })
 }
 
+test('trim keeps the final segment when its crossing rounds to the last row', () => {
+  const brimY = 0.5
+  const path = [2, 1.5, brimY - 1e-16].map((y) => ({ x: 0, y, z: 0 }))
+  const rows = trim(path, brimY)
+  assert.deepEqual(
+    rows.map(({ y }) => Math.fround(y)),
+    [2, 1.5, brimY],
+  )
+})
+
+test('trim discards stubs too short to resample into distinct rows', () => {
+  for (const [height, drop] of [
+    [1e-9, 0.02],
+    [5e-5, 1e-4],
+  ] as const) {
+    const path = Array.from({ length: 12 }, (_, row) => ({ x: 0, y: 1 + height - row * drop, z: 0 }))
+    assert.deepEqual(trim(path, 1), [])
+  }
+})
+
 const { third, body: customBytes } = harbour()
 const bases = [
   ...automataBase.map(({ id, asset }) => ({ id, template: defaultTemplate(id), bytes: suppliedBytes[asset.path]! })),
   { id: third.id, template: third, bytes: customBytes },
 ]
+for (const [base, at, ease] of [
+  [bases[1]!, 0.75, 0.01],
+  [bases[0]!, 0.2, 0.01],
+  [bases[1]!, 0.2, 0.018],
+] as const)
+  test(base.id + ' hair stays above the brim and clear of a hat starting at ' + at, { timeout: 60000 }, () => {
+    const recipe = defaultAppearance(base.template)
+    recipe.outfit = hatRecipe()
+    const brim = recipe.outfit[0]!.panels[0]!.along[0]!
+    brim.at = at
+    brim.ease = ease
+    const body = shapePrepared(base, recipe.body)
+    const fitting = fitting3D(body)
+    const garment = fitOutfit3D(fitting, recipe.outfit)
+    const supports = garmentSupports(body, garment.layers, recipe.outfit)
+    const hair = fitHair3D(body, recipe.hair, fitting.figure(), false, supports)
+    const end = hair.positions.length / 3
+    assert.ok(hair.rigid.length > 0)
+    assertFolds(hair, scalp3D(body).center, hair.rigid.length, end)
+    for (let i = 0; i < end; i++) assert.ok(vertex(hair, i).y >= supports.hat!.brimY)
+    assertClear(body, hair, garment.layers[0]!)
+  })
+
 for (const base of bases)
   test(base.id + ' fits locks inside the hat and cuts them at the brim in every check pose', { timeout: 60000 }, () => {
     const recipe = defaultAppearance(base.template)

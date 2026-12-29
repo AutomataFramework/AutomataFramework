@@ -2,10 +2,9 @@ import { checkPoses } from '@automataframework/3d/bake'
 import { cross, dot, normalize3D, scale3D, subtract3D, type Vector3D } from '@automataframework/core'
 import { landmarks3D, point3D, type BodyMesh } from '../garment-cut/garment-fit.ts'
 import { collarRows } from '../garment-sew/collar.ts'
-import type { buildOutfit } from '../outfit/outfit.ts'
 import type { Garment3D } from '../recipe-outfit/outfit.ts'
-import { clipRay, convexHull } from './hull.ts'
-import { poseMatrices, relativeTo, type Segment } from './support.ts'
+import { clipRay, convexHull } from '../garment-support/hull.ts'
+import { poseMatrices, relativeTo, type GarmentSupports, type Segment } from '../garment-support/support.ts'
 
 /** Thicken a triangle on both sides and across its three edges, including the open brim. */
 function shellFacet(a: Vector3D, b: Vector3D, c: Vector3D, inset: number) {
@@ -30,10 +29,16 @@ function innerSurface(facets: Shell) {
   }
 }
 
-type Layers = ReturnType<typeof buildOutfit>['layers']
-export type GarmentSupports = ReturnType<typeof garmentSupports>
+type Layer = {
+  positions: Float32Array
+  indices: number[]
+  joints: number[]
+  weights: number[]
+  patches: { name?: string; nu: number; nv: number }[]
+  extraUVs: [number, number][]
+}
 
-function regions(mesh: Layers[number], panels: Garment3D['panels']) {
+function regions(mesh: Layer, panels: Garment3D['panels']) {
   const neck = new Set<number>(),
     hat = new Set<number>(),
     brim = new Set<number>()
@@ -55,7 +60,7 @@ function regions(mesh: Layers[number], panels: Garment3D['panels']) {
 }
 
 /** Keep the union of collar positions and the intersection of the spaces inside hats, relative to the hair. */
-export function garmentSupports(body: BodyMesh, layers: Layers, outfit: Garment3D[]) {
+export function garmentSupports(body: BodyMesh, layers: Layer[], outfit: Garment3D[]): GarmentSupports {
   const head = body.rig.joints.findIndex(({ name }) => name === 'head')
   const joint = landmarks3D(body)
   const collars: Segment[] = []
@@ -68,16 +73,15 @@ export function garmentSupports(body: BodyMesh, layers: Layers, outfit: Garment3
     const { neck, hat, brim } = regions(mesh, panels)
     if (!neck.size && !hat.size) continue
     matrices ??= poseMatrices(body, checkPoses(body.rig))
-    const local = (vertex: number, pose?: number[]) => {
-      const point = point3D(mesh.positions, vertex * 3)
-      return pose ? relativeTo(head, point, mesh, vertex, pose) : point
-    }
+    const rest = (vertices: Set<number>) =>
+      new Map([...vertices].map((vertex) => [vertex, point3D(mesh.positions, vertex * 3)]))
     if (neck.size) {
-      const points = [...neck].map((vertex) => local(vertex))
+      const original = rest(neck)
+      const points = [...original.values()]
       for (const pose of matrices)
-        for (const vertex of neck) {
-          const point = local(vertex, pose)
-          const delta = subtract3D(point, local(vertex))
+        for (const [vertex, start] of original) {
+          const point = relativeTo(head, start, mesh, vertex, pose)
+          const delta = subtract3D(point, start)
           if (dot(delta, delta) > 1e-10) points.push(point)
         }
       // Close the underside so a hanging tip cannot take a shortcut under the fall.
@@ -87,12 +91,15 @@ export function garmentSupports(body: BodyMesh, layers: Layers, outfit: Garment3
     }
     if (!hat.size) continue
     const { indices } = mesh
+    const original = rest(hat)
     for (const pose of [undefined, ...matrices]) {
-      const vertices = new Map([...hat].map((vertex) => [vertex, local(vertex, pose)]))
+      const vertices = pose
+        ? new Map([...original].map(([vertex, start]) => [vertex, relativeTo(head, start, mesh, vertex, pose)]))
+        : original
       if (
         pose &&
         ![...vertices].some(([vertex, point]) => {
-          const delta = subtract3D(point, local(vertex))
+          const delta = subtract3D(point, original.get(vertex)!)
           return dot(delta, delta) > 1e-10
         })
       )

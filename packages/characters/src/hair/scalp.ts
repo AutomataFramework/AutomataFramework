@@ -167,23 +167,46 @@ export function scalp3D(body: BodyMesh) {
 
 const around = 61,
   down = 11
+/** Find the brim on the skull at this turn, since the radius changes with elevation. */
+function capEdge(scalp: Scalp3D, turn: number, brimY?: number) {
+  let low = hairline3D(turn)
+  if (brimY === undefined) return low
+  const height = (rise: number) => {
+    const direction = facing3D(turn, rise)
+    const radius = direction.y < 0 ? scalp.bulk(direction) + 0.001 : scalp.skull(direction)
+    return scalp.center.y + direction.y * radius
+  }
+  if (height(low) >= brimY) return low
+  let high = quarter - 1e-3
+  for (let step = 0; step < 16; step++) {
+    const middle = (low + high) / 2
+    if (height(middle) < brimY) low = middle
+    else high = middle
+  }
+  return high
+}
+
 /** A closed cap over the scalp that ends on the hairline, so no parting can show bare skin. */
 export function cap3D(scalp: Scalp3D, lift: number, brimY?: number) {
   const points: Vector3D[] = [],
     coordinates: number[] = [],
     indices: number[] = []
-  const brim = brimY === undefined ? -quarter : angleOf(brimY - scalp.center.y, scalp.radius)
+  const edges = Array.from({ length: around }, (_, column) =>
+    capEdge(scalp, (2 * Math.PI * column) / (around - 1), brimY),
+  )
   for (let row = 0; row < down; row++)
     for (let column = 0; column < around; column++) {
       const turn = (2 * Math.PI * column) / (around - 1)
       // Crowd the rows towards the hairline, where the cap sinks into the skin.
       const rest = 1 - row / (down - 1)
       const share = 1 - rest * Math.sqrt(rest)
-      const edge = Math.max(hairline3D(turn), brim)
+      const edge = edges[column]!
       const direction = facing3D(turn, quarter + (edge - quarter) * share)
       // The edge sinks into the skin and the body of the cap clears it.
       const height = lift * smooth((1 - share) / 0.08) - 0.0012 * smooth((share - 0.96) / 0.04)
-      points.push(scalp.at(direction, scalp.skull(direction) + scalp.swell(direction) + height))
+      const point = scalp.at(direction, scalp.skull(direction) + scalp.swell(direction) + height)
+      if (!row && brimY !== undefined) point.y = scalp.crown + lift
+      points.push(point)
       const mirror = ((column / (around - 1)) * 4) % 2
       coordinates.push(
         0.02 + 0.96 * (mirror > 1 ? 2 - mirror : mirror),

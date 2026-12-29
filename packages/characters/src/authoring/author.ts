@@ -17,7 +17,7 @@ import { kindFor } from '../recipe-files/palette.ts'
 import { shapeFace } from '../body/face.ts'
 import { fitting3D, type Fitting3D } from '../garment-drape/fitting.ts'
 import { fitOutfit3D, outfitLayers3D } from '../outfit/outfit.ts'
-import { garmentSupports } from '../garment-support/worn.ts'
+import { garmentSupports } from '../garment-contact/worn.ts'
 import { fitHair3D } from '../hair/hair-build.ts'
 import { buildAtlas } from '../texture-atlas/atlas.ts'
 

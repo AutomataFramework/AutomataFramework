@@ -143,6 +143,10 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 
 | Journey | Test file | Test |
 | --- | --- | --- |
+| Use default feedback only for events the game leaves out | `packages/core/tests/features/feel/feel.test.ts` | "defaults belong to one simulation and any authored row owns its whole event" |
+| Keep footfalls in sync as speed changes | `packages/physics/tests/features/characters/scene.test.ts` | "walk, transition, run and sprint keep one phase across speed changes" |
+| [Feel a hard landing](../examples/feel.md) | `packages/worlds/tests/features/landing-feel/feel.test.ts` | "stock landings scale trauma and downward kick from the hard threshold to twice its speed" |
+| Keep surface sounds when overriding landing feedback | `packages/worlds/tests/features/landing-feel/feel.test.ts` | "authored land and step rows receive positions alongside the surface sounds" |
 | Track a moving target without steady lag | `packages/core/tests/features/maths/dynamics.test.ts` | "response two cancels constant-speed lag and response zero retains the damping lag" |
 | Blend rotations along the shorter arc | `packages/core/tests/features/maths/quaternion.test.ts` | "yaw blends take the short arc and stay normalized near coincident endpoints" |
 | Keep a shaken camera inside its sweep (use Walk in `/camera/?shake`) | `packages/3d/tests/features/camera/shake.test.ts` | "full trauma and kick at 200 percent stay inside the swept room for 600 frames" |
@@ -624,6 +628,9 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Reset a spatial capsule at a checkpoint | `packages/physics/tests/features/movement/movement.test.ts` | "resetting a turning capsule clears jump, lean, velocity and landing history" |
 | Replay capsule movement through a save and load | `packages/physics/tests/features/characters/scene.test.ts` | "second-order character hashes agree every tick and after a tick-300 restore" |
 | Accelerate, sprint and steer a capsule | `packages/physics/tests/features/movement/movement.test.ts` | "PHY-36 accelerate, stop, sprint and steer in the air" |
+| Follow a capsule through landing and footfalls | `packages/physics/tests/features/movement/camera.test.ts` | "the camera follows the feet and sees impact speed only on the landing tick" |
+| Blend the keeper's walk and plant its feet | `packages/sample-3d/tests/features/player/figure.test.ts` | "capsule figures blend planar speed, respect hip limits and skip their own body" |
+| Steer at variable speed relative to the orbit camera | `tests/capsule-steering.test.ts` | "the capsule steers at half speed after an orbit turn and replays through a save" |
 | Walk and jump with Keeper through the sector course | `packages/examples-3d/capsule/tests/replay.spec.ts` | "PHY-41 walk and jump by stick and replay the capsule course" |
 | Walk through a 3D world and open its map | `packages/worlds/tests/journeys/world.spec.ts` | "PHY-79 walk the quay to the gate and open the harbour map" |
 | Craft solid 3D pieces | `packages/worlds/tests/features/solid-parts/craft.test.ts` | "PHY-63 solid faces, hulls and decorative parts" |

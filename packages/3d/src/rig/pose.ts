@@ -1,6 +1,7 @@
 import { trait, ticksPerSecond, sine, cosine, clamp } from '@automataframework/core'
 import { compose, multiply, type Matrix4 } from '../geometry/matrix.ts'
 import { applyTrack3D, type Clip3D } from './clips.ts'
+import type { PoseIntent, PoseSolverState } from './pose-state.ts'
 import type { Rig } from './rig.ts'
 
 /** Controls the timing, weight and joint mask of a playing clip. */
@@ -23,13 +24,19 @@ export type ClipLayer = {
 export type LocalPose = { positions: number[]; rotations: number[]; scales: number[] }
 /** Modifies a rig's local pose during animation. */
 export type PoseLayer = (local: LocalPose, rig: Rig, root: Matrix4) => void
+type FigurePose = {
+  root: number[]
+  matrices: number[]
+  solver?: PoseSolverState
+  intent?: Pick<PoseIntent, 'reach' | 'lookAt3D'>
+}
 /** Store the root transform and joint matrices of a posed figure.
  * @param params - Initial pose fields when constructing the trait.
  * @example `simulation.query(pose)`
  */
-export const pose = trait('pose3D', () => ({
+export const pose = trait('pose3D', (): FigurePose => ({
   root: Array.from(compose({ x: 0, y: 0, z: 0 })),
-  matrices: [] as number[],
+  matrices: [],
 }))
 /**
  * Adds animation clip layers to an entity.

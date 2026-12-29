@@ -8,7 +8,23 @@
 - First-person views sweep from the neck and hide nearby head geometry while preserving shadows. Try `/camera/?rig=firstPerson` and walk to see the stride timing.
 - Set `setHeadBob` and `setPlayerFieldOfView` on the host to adjust the drawn view without changing aim or saves. Reduced motion halves shake and removes roll, landing dip and lens widening.
 
-<!-- Public API: 2641673f0bac240556ca71f4c5a2d60533bd41dd86f00b712cd47db244689dfb -->
+<!-- Public API: b3ad954bb1ea3881837aa8f59b8434d2f75751fbed42aaba2567b1ce3140a6f2 -->
+
+### Capsule cameras and figures
+
+- In the capsule course, steer relative to the orbit camera with WASD or the left stick. A half-tilt gives half speed.
+- Pass `capsuleCameraTarget(simulation, capsule)` to a follow camera for feet position, support, landing speed and stride phase. The 3D sample now follows the keeper's feet and dips on impact.
+- Call `syncCapsuleFigure` from `@automataframework/worlds/play` to blend the walk clip by speed and plant the feet. The pose stores the solver and optional reach and gaze targets. Pass a figure as the third argument to `stepFigures` to advance only that figure.
+
+<!-- Public API: e8bd81fe64156852c089301c556998e59b3b2905acea46a91bd05f79c089d42d -->
+
+### Landing and footstep feedback
+
+- Capsules count fractional steps in `stepPhase`. Walks use shorter steps than runs. Physics converts saved `distanceSinceStep` values on load. Use `capsule.stepPhase` in place of `LandingFeel.distance` for progress in steps.
+- `updateLandingFeel` emits `land` and `step` and keeps the surface sounds. Pass `{ stride: 0.8 }` to keep the previous fixed spacing. Add `createFeel` for hard-landing shake, kick and vibration.
+- `registerFeelDefaults` applies rows such as `landingFeelEntries` only when the game's table omits the event. Set `haptics.minimumStrength` to scale vibration above a threshold.
+
+<!-- Public API: 60b74fa1b4b053a0d01202c4183a2952aef97aa2d7371ffe2bf3f6d72130d541 -->
 
 ### Follow-look cameras
 

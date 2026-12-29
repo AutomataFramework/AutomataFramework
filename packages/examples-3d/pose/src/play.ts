@@ -11,7 +11,7 @@ import type { course } from '../../capsule/src/course.ts'
 const wind = (tick: number) => 12 * Math.sin(tick * 0.07)
 export async function play(readAsset: Parameters<typeof course>[0], source: ReturnType<typeof course>) {
   const built = async (name: string) => new Uint8Array(await (await readAsset('built/course/' + name)).arrayBuffer())
-  const { game, aim, position, action, contact } = await source
+  const { game, aim, orbit, position, action, contact } = await source
   const lightField = studio.readLightField(await built('light.bin'))
   const shell = studio.readBuiltScene(await built('shell.glb'), { light: lightField })
   const motion = cloth({ wind })
@@ -35,6 +35,7 @@ export async function play(readAsset: Parameters<typeof course>[0], source: Retu
   game.systems!.onTick = [
     (simulation) => {
       controls.toggle(simulation)
+      if (orbit) return
       const turns = scene.lookTurns(speed, scene.readLook(simulation), scene.cameras3D().look, core.secondsFromTicks(1))
       for (const turn of Object.values(turns)) {
         yaw += (turn.x * Math.PI) / 180
@@ -46,9 +47,15 @@ export async function play(readAsset: Parameters<typeof course>[0], source: Retu
     ...(game.systems!.onTick ?? []),
   ]
   game.systems!.onPrepare = [
-    (_, renderer) => {
-      const { x, y, z } = position()
+    (simulation, renderer) => {
       studio.drawContactPool(renderer, { position3D: contact(), radius: 0.44, strength: 0.78 })
+      if (orbit) {
+        const camera = simulation.game.camera!
+        yaw = camera.yaw
+        studio.camera(renderer, { ...scene.orbitShot(camera, orbit), near: 0.1, far: 35 })
+        return
+      }
+      const { x, y, z } = position()
       const angle = -yaw + (action() === 'reach' && aim.forward ? 1.05 : -0.32)
       const waving = action() === 'wave'
       const distance = waving ? 2.15 : 3.5

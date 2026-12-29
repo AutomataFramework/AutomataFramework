@@ -1,5 +1,6 @@
 import {
   type SimulationHost,
+  type FeelEntry,
   createSimulationHost,
   newState,
   restoreState,
@@ -9,16 +10,16 @@ import {
 } from '@automataframework/core'
 import { playRoom, start } from './game.ts'
 
-export function run(check: (room: ReturnType<typeof begin>) => void) {
+export function run(check: (room: ReturnType<typeof begin>) => void, entries?: readonly FeelEntry[]) {
   const own = createSimulationHost()
   try {
-    check(begin(own))
+    check(begin(own, entries))
   } finally {
     own.destroy()
   }
 }
-function begin(own: SimulationHost) {
-  const { game, scene } = playRoom()
+function begin(own: SimulationHost, entries?: readonly FeelEntry[]) {
+  const { game, scene } = playRoom(undefined, entries)
   const state = newState(game, start, own)
   let current = state
   function advance(ticks: number, ...down: string[]) {

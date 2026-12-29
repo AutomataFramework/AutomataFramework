@@ -1,4 +1,11 @@
-import { createRuleMemory, defineGame, isDown, type Simulation } from '@automataframework/core'
+import {
+  createFeel,
+  type FeelEntry,
+  createRuleMemory,
+  defineGame,
+  isDown,
+  type Simulation,
+} from '@automataframework/core'
 import { resolveScene, sceneKind3D, type ResolvedScene } from '@automataframework/3d/scene'
 import { createLife } from '@automataframework/extensions/life'
 import { createLevels } from '@automataframework/extensions/levels'
@@ -42,12 +49,12 @@ function begin(simulation: Simulation, scene: ResolvedScene) {
   }
 }
 export type PlayRoomState = ReturnType<typeof begin>
-export function playRoom(source: unknown = room) {
+export function playRoom(source: unknown = room, entries: readonly FeelEntry[] = []) {
   const scene = resolveScene(
     sceneKind3D({ components: { ...physicsComponents3D, ...worldComponents } }).schema.parse(source),
   )
   const game = defineGame<[], PlayRoomState>({
-    modules: [physicsModule3D(engine)],
+    modules: [physicsModule3D(engine), createFeel({ format: 1, id: 'feel', kind: 'feel', entries })],
     start: (_options, simulation) => begin(simulation, scene),
     update(things, simulation) {
       const { state } = simulation

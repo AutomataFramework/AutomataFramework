@@ -8,7 +8,13 @@
 - `updateLandingFeel` emits `land` and `step` and keeps the surface sounds. Pass `{ stride: 0.8 }` to keep the previous fixed spacing. Add `createFeel` for hard-landing shake, kick and vibration.
 - `registerFeelDefaults` applies rows such as `landingFeelEntries` only when the game's table omits the event. Set `haptics.minimumStrength` to scale vibration above a threshold.
 
-<!-- Public API: e215de5ae65d178e58cce0ff20b0c12ed201499379fdc19a5021c2e344e7cbcc -->
+<!-- Public API: b6b351e8e6ac0ea3ec002553d87af4ff4ed7c498dc445f381869159810fecd76 -->
+
+### Cloth body colliders
+
+- Rebuild authored figures and their splats to let hair and cloth collide with the torso, shoulders, arms and legs. Use `bodyColliders` from `@automataframework/characters/author` to fit the same capsules to a shaped base figure.
+
+<!-- Public API: 3db5759a98697eff640aee6a01953be7005a01c1cce668cee52af4818cdccf93 -->
 
 ### Floating capsule movement
 

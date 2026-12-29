@@ -1,4 +1,5 @@
-import { clamp } from '@automataframework/core'
+import { clamp, secondOrderState2D, stepSecondOrder2D } from '@automataframework/core'
+import { responseFrames, settled, stickReturn } from '../lib/response.ts'
 import { type Spot, controlMeant } from '../touch-layout/nearest.ts'
 import { drawnBox, type Placed, type Box } from '../touch-layout/places.ts'
 
@@ -26,9 +27,29 @@ export function stickHome(stick: Placed, box: Box): Spot {
   return { x: (left + right) / 2, y: (top + bottom) / 2, radius: (right - left) / 2 }
 }
 
-export function returnStick(stick: HTMLElement, from: { left: string; top: string }): void {
-  const to = getComputedStyle(stick)
-  if (!(Number.parseFloat(to.getPropertyValue('--mo')) >= 1)) return
-  const frames = { left: [from.left, to.left], top: [from.top, to.top] }
-  stick.animate(frames, { duration: 220, easing: 'cubic-bezier(0, 0, 0.58, 1)' })
+export function returnStick(stick: HTMLElement, from: [number, number]): () => void {
+  const home = stick.ownerDocument.defaultView!.getComputedStyle(stick)
+  const zero = { x: 0, y: 0 }
+  let state = secondOrderState2D({ x: from[0] - parseFloat(home.left), y: from[1] - parseFloat(home.top) })
+  // Svelte owns left/top and the sign above the controls owns translate.
+  function draw() {
+    const { value2D, velocity2D } = state
+    stick.style.marginLeft = `${value2D.x}px`
+    stick.style.marginTop = `${value2D.y}px`
+    return settled(value2D.x, velocity2D.x) && settled(value2D.y, velocity2D.y)
+  }
+  const frames = responseFrames(
+    stick,
+    (seconds) => {
+      state = stepSecondOrder2D(state, zero, stickReturn, seconds)
+    },
+    draw,
+    () => {
+      stick.style.marginLeft = ''
+      stick.style.marginTop = ''
+    },
+  )
+  draw()
+  frames.start()
+  return frames.stop
 }

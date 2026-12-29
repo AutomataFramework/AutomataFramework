@@ -468,7 +468,7 @@ test('A32: a floating stick follows the thumb while a sign holds its home higher
     expect(floating.left + floating.width / 2).toBeCloseTo(finger.clientX, 0)
     expect(floating.top + floating.height / 2).toBeCloseTo(finger.clientY, 0)
     await page.locator('.hud').dispatchEvent('pointerup', finger)
-    await page.clock.runFor(32)
+    await page.clock.runFor(400)
     await settle()
     expect((await pads(page))[0]!.top).toBeCloseTo(raised.top, 0)
 
@@ -478,10 +478,6 @@ test('A32: a floating stick follows the thumb while a sign holds its home higher
     await page.locator('.signpost').evaluate(
       (sign) =>
         new Promise<void>((done) => {
-          for (const move of document.querySelector('.pad.stick')!.getAnimations()) {
-            move.pause()
-            move.currentTime = 0
-          }
           const observer = new ResizeObserver(() => {
             observer.disconnect()
             done()
@@ -490,6 +486,7 @@ test('A32: a floating stick follows the thumb while a sign holds its home higher
           sign.style.height = `${sign.getBoundingClientRect().height + 12}px`
         }),
     )
+    await page.clock.runFor(400)
     await settle()
     expect((await pads(page))[0]!.top).toBeCloseTo(raised.top - 12, 0)
   } finally {

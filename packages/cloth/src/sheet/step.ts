@@ -20,6 +20,7 @@ import { Vector4, type Node } from 'three/webgpu'
 import { clamp, secondsFromTicks } from '@automataframework/core'
 import type { ClothCollider } from '@automataframework/3d'
 import type { GpuBuffer, RenderOwner } from '@automataframework/core/render'
+import { sheetColliderLimit } from '../components/pose.ts'
 import type { ClothSheet } from '../components/sheet.ts'
 
 const seconds = secondsFromTicks(1)
@@ -43,7 +44,7 @@ export function sheetStep(owner: RenderOwner, sheet: ClothSheet, offsets: GpuBuf
     strength = uniform(0),
     drag = uniform(0),
     breeze = uniform(0)
-  const shapes = Array.from({ length: 32 }, () => new Vector4())
+  const shapes = Array.from({ length: sheetColliderLimit * 2 }, () => new Vector4())
   const surfaces = uniformArray(shapes, 'vec4' as const)
   const size = uniform(0, 'int')
   function project(point: Node<'vec3'>) {
@@ -149,7 +150,7 @@ export function sheetStep(owner: RenderOwner, sheet: ClothSheet, offsets: GpuBuf
       drag.value = quiet ? 0 : 1 - clamp(sheet.damping)
       size.value = 0
       for (const value of objects) {
-        if (size.value === 16) break
+        if (size.value === sheetColliderLimit) break
         const a = value.offset3D ?? { x: 0, y: 0, z: 0 }
         const b = value.shape === 'plane' ? value.normal3D : value.shape === 'ball' ? a : value.tail3D
         const radius = value.shape === 'plane' ? -1 : Math.max(0, value.radius)

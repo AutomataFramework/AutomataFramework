@@ -2011,6 +2011,7 @@
     "bodyRotation3D",
     "bodySchema3D",
     "bodyVelocity3D",
+    "capsuleCameraTarget",
     "capsuleFeet",
     "capsuleRotation",
     "footsteps",
@@ -2418,6 +2419,7 @@
     "worldQuestions"
   ],
   "@automataframework/worlds/play": [
+    "CapsuleFigureOptions",
     "LandingFeel",
     "WorldPlay",
     "appearAt",
@@ -2427,6 +2429,7 @@
     "openBuiltWorld",
     "portalAction",
     "setPortal",
+    "syncCapsuleFigure",
     "updateLandingFeel",
     "updateWorldPlay"
   ]

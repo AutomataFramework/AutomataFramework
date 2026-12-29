@@ -23,7 +23,7 @@ export const drawn = (angle: number) => shorterTurn(0, angle * degreesPerRadian)
 
 /** One tick of controls, subject motion and optional scene influences. */
 export type FollowLookInput = {
-  target: CameraTarget & { stridePhase?: number; eyeHeight?: number }
+  target: CameraTarget
   look: LookInput
   recenter: boolean
   aimTargets?: AimTarget[]

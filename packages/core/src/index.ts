@@ -43,7 +43,7 @@ export { gameTick, type Pace } from './numbers/timers.ts'
 import { feel } from './feel/table.ts'
 export { feel, type FeelTable, type FeelEntry } from './feel/table.ts'
 export { combineFeel, type FeltEvent, type FeelMoment } from './feel/moment.ts'
-export { feelParticles, feelTarget, feelShake } from './feel/display.ts'
+export { feelParticles, feelTarget, feelShake, cameraShake } from './feel/display.ts'
 export { createFeel } from './feel/module.ts'
 import { emitter } from './emitters/schema.ts'
 export { emitter, type Emitter } from './emitters/schema.ts'
@@ -206,7 +206,17 @@ export { inspectorFields, fieldActionsAt } from './edits/inspector.ts'
 export { fieldActionOps } from './edits/action-ops.ts'
 export { field, fieldUnits, fieldActionSchema, contentStep } from './fields/field.ts'
 export type { FieldAction, FieldControl, FieldMeta, FieldUnit, ContentPath, ContentStep } from './fields/field.ts'
-export { envelope, recordId, fileUid, uniqueIds } from './fields/shapes.ts'
+export { describeZodIssue } from './kinds/say.ts'
+export {
+  slugId,
+  positiveNumber,
+  unitShare,
+  angleDegrees,
+  envelope,
+  recordId,
+  fileUid,
+  uniqueIds,
+} from './fields/shapes.ts'
 export { byType, changeEach, changeFields, withIds, type FieldChange } from './fields/steps.ts'
 export { firstUid, newUid, type ResourceUID } from './fields/uid.ts'
 export type { Reference, ProjectView } from './kinds/kind.ts'
@@ -397,8 +407,27 @@ export type {
   WorldQuery3D,
 } from './numbers/world-query.ts'
 export { springToward, type Spring } from './numbers/spring.ts'
-export { setMotion, motionLevel } from './requests/motion.ts'
-export { type Quaternion, multiplyQuaternions } from './numbers/quaternion-3d.ts'
+export * from './camera-shake/shake.ts'
+export { setMotion, motionLevel, setShakeStrength, shakeStrength } from './requests/motion.ts'
+export * from './numbers/quaternion-3d.ts'
+export {
+  decayVelocity,
+  secondOrderAngleState,
+  secondOrderCeiling,
+  secondOrderState,
+  secondOrderStep,
+  secondOrderValue,
+  secondOrderVelocity,
+  stepSecondOrder,
+  stepSecondOrderAngle,
+  wrapAngle,
+  type SecondOrderAngleState,
+  type SecondOrderSettings,
+  type SecondOrderState,
+  type SecondOrderStep,
+} from './dynamics/second-order.ts'
+export * from './dynamics/vectors.ts'
+export { secondOrderSchema } from './dynamics/schema.ts'
 export { srgbToLinear, brightness, oklab } from './colour/colour.ts'
 
 export { defineGame, type GameDefinition, type SharedThings, type ObjectsOf } from './engine/definition.ts'
@@ -473,6 +502,16 @@ export {
 } from './assets/server.ts'
 export { loadAssetBundle } from './assets/bundle.ts'
 export { requestLoad, createLoadBoundary, type PrepareLoad } from './requests/load.ts'
+export {
+  joinBytes,
+  crc32,
+  adler32,
+  paeth,
+  type PngChunk,
+  readPngChunks,
+  writePngChunks,
+  unfilterPng,
+} from './byte-formats/png.ts'
 export { assetDigest } from './assets/digest.ts'
 export type {
   SyncPort,

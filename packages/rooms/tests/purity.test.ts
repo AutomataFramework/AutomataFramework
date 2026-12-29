@@ -12,7 +12,8 @@ function imports(path: string) {
 }
 
 test('protocol uses only Zod and neither logic nor the demo can reach Node or Colyseus', () => {
-  expect([...imports(resolve(root, 'protocol.ts'))]).toEqual(['zod'])
+  const protocol = resolve(root, 'transport/protocol.ts')
+  expect([...imports(protocol)]).toEqual(['zod'])
   const seen = new Set<string>()
   function visit(path: string) {
     if (seen.has(path)) return
@@ -24,7 +25,8 @@ test('protocol uses only Zod and neither logic nor the demo can reach Node or Co
   }
   visit(resolve(root, 'logic.ts'))
   visit(resolve(root, 'same-browser.ts'))
-  expect(seen.has(resolve(root, 'protocol.ts'))).toBe(true)
+  expect(seen.has(protocol)).toBe(true)
+  visit(resolve(root, 'protocol.ts'))
 })
 
 test('only the sync entry can reach core', () => {

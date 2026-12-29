@@ -143,6 +143,12 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 
 | Journey | Test file | Test |
 | --- | --- | --- |
+| Track a moving target without steady lag | `packages/core/tests/features/maths/dynamics.test.ts` | "response two cancels constant-speed lag and response zero retains the damping lag" |
+| Blend rotations along the shorter arc | `packages/core/tests/features/maths/quaternion.test.ts` | "yaw blends take the short arc and stay normalized near coincident endpoints" |
+| Reduce camera shake and directional kick together | `packages/core/tests/features/feel/camera-shake.test.ts` | "reduced motion halves offset and kick, removes roll and leaves saves unchanged" |
+| Let a camera kick finish when an empty kick arrives | `packages/core/tests/features/feel/camera-shake.test.ts` | "empty kicks leave the original decay deadline intact" |
+| Keep short squashes within the frequency ceiling | `packages/core/tests/features/feel/squash.test.ts` | "a six-tick squash rings at the ceiling without softening" |
+| Stack squash hits on the same target | `packages/core/tests/features/feel/squash.test.ts` | "overlapping hits preserve velocity, stack once per tick and clear on rewind" |
 | [Make a hit sound and pause the action](../examples/feel.md) | `packages/core/tests/features/feel/feel.test.ts` | "ten hits give one impact and ten sounds" |
 | Draw a damped camera and return to the saved pose | `packages/3d/tests/features/camera/drawing.test.ts` | "orbit follows the saved target with damping and settles exactly" |
 | Replay, load and correct a camera blend while the picture shakes | `packages/3d/tests/features/camera/drawing.test.ts` | "a body, shake and blend replay, load and roll back eight ticks identically in V8 and JavaScriptCore" |
@@ -491,6 +497,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Hide a garment and swap a belt with `layerMask`. | `packages/characters/tests/standalone.test.ts` | "RST-108 draw a default outfit, hide a layer and swap a belt" |
 | Expand indexed regions, copy live updates and free the region buffer. | `packages/3d/tests/features/figure-live/live.test.ts` | "RST-104 live region bytes follow indexed corners, copy updates and release their storage" |
 | Read manifest region bytes in mesh and splat draw order. | `packages/3d/tests/features/figure-live/live.test.ts` | 'RST-104 manifest regions follow ' + surface + ' geometry order' |
+| Load baked RGBM pixels across split PNG data chunks. | `packages/3d/tests/features/baked-light/atlas.test.ts` | "RGBM pixels are identical with one or four IDAT chunks" |
 | Read all five PNG row filters in baked RGBM lightmaps. | `packages/3d/tests/features/baked-light/atlas.test.ts` | "every baked region matches the original RGBA pixels in both readers" |
 | Preserve optional texture coordinates and covering layers on splats. | `packages/3d/tests/features/glb-write/regions.test.ts` | "optional splat atlas coordinates and covering layers preserve the original bytes when absent" |
 | Round-trip `_REGION` and primitive extras through mesh and splat files. | `packages/3d/tests/features/glb-write/regions.test.ts` | "RST-104 region bytes and primitive extras round trip through both readers" |

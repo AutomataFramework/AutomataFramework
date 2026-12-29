@@ -29,4 +29,23 @@ List the `guard` image and bind `attack` in your game. The first matching row wi
 
 Each hit plays its own sound and burst. Both stages draw each particle in the colour sampled from its emitter. The strongest shake, kick, flash and vibration play once per tick, including requests from commands. A stronger online correction adds the extra kick to the movement still visible. Ten heavy hits still freeze only six ticks. Use `gameTick(simulation)` for deadlines and animation. In 3D, `cameraRig3D` holds the current pose during hitstop and continues the blend on the next active tick. During a freeze the input clock keeps recording, and the first active tick receives the waiting presses and commands.
 
+Squashes shorter than ten ticks ring at the frequency ceiling for one step per tick. A second squash hit adds to the guard's current squash and keeps its velocity. To move a custom camera, sample the renderer once per frame and apply the result to the resting pose. The sample includes the player's gain. Less motion halves both offsets and kick and removes roll.
+
+```ts
+import { cameraShake, cameraShakeLimits, clamp, type Renderer } from '@automataframework/core'
+
+function cameraOffset(renderer: Renderer) {
+  const shake = cameraShake(renderer)
+  if (!shake) return { x: 0, y: 0, roll: 0 }
+  const { offsetPixels, kickPixels, rollRadians } = cameraShakeLimits
+  const x = shake.across * offsetPixels.x + shake.kick2D.x * kickPixels
+  const y = -(shake.up * offsetPixels.y + shake.kick2D.y * kickPixels)
+  return {
+    x: clamp(x, -2 * offsetPixels.x, 2 * offsetPixels.x),
+    y: clamp(y, -2 * offsetPixels.y, 2 * offsetPixels.y),
+    roll: shake.roll * rollRadians,
+  }
+}
+```
+
 Less motion reduces movement and skips slow motion. Hit flash and controller vibration use the player's settings. Online games ignore slow motion. Hitstop always lasts the same number of input ticks for everyone.

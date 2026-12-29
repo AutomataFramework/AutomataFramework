@@ -80,6 +80,10 @@ function receiver(simulation: Simulation, table?: FeelTable) {
       const source = table ?? simulation.content(feel, 'feel')
       const moment = resolveFeel(source, events, tick, present)
       if (moment.trauma) display.impulse(moment.trauma, seed)
+      if (moment.kickPercent) {
+        const [x, y, z] = moment.kickDirection
+        display.kick(moment.kickPercent / 100, { x, y: y || -z })
+      }
       send(simulation, moment)
       if (moment.slowMotion)
         slow = {

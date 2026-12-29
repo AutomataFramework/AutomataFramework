@@ -1,7 +1,9 @@
-import { expect, test } from 'bun:test'
+import { create } from '../packages/create-automata/src/index.ts'
+import { afterAll, expect, test } from 'bun:test'
 import { createHash } from 'node:crypto'
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { tmpdir } from 'node:os'
 import { coreKinds } from '../packages/core/src/index.ts'
 import { scene2D } from '../packages/2d/src/index.ts'
 import { figureKinds, sceneKinds } from '../packages/3d/src/scene.ts'
@@ -87,8 +89,10 @@ test('the lighting and palette samples come from Lantern Bay', () => {
 
 test('skill examples compile against installed declarations', () => compileExamples(files), 60_000)
 
+const starter = mkdtempSync(join(tmpdir(), 'starter-skills-'))
+afterAll(() => rmSync(starter, { recursive: true, force: true }))
 test('every skill teaches real command pairs first and names public exports, kinds and starter files', async () => {
-  const starter = 'packages/create-automata/template'
+  create(starter, 'packages/create-automata/template', '1.0.0')
   const scripts = JSON.parse(read(starter + '/package.json')).scripts
   const builtins = await loadCommands(resolve(starter))
   const commands = [...builtins, ...characters, ...builder]

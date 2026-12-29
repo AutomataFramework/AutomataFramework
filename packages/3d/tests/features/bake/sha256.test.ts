@@ -3,10 +3,9 @@ import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { crc32 as nodeCrc32 } from 'node:zlib'
-import { seededRandom } from '@automataframework/core'
+import { crc32, seededRandom } from '@automataframework/core'
 import { bakeDigest, joinBytes, readRgba } from '../../../src/bake.ts'
 import { image } from '../../lib/glb.ts'
-import { crc32 } from '../../../src/bake/read.ts'
 
 const sha256 = (data: Uint8Array | string) => createHash('sha256').update(data).digest('hex')
 

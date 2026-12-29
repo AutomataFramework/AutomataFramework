@@ -1,3 +1,4 @@
+import { copyScreens } from '../packages/create-automata/src/lib/shared.ts'
 // Spec A, section 3.10: editing the coin's place in the starter's scene file moves the live coin, and the same play
 // with the same edit ends in the same state.
 import { playZones } from './lib/gameplay.ts'
@@ -40,10 +41,16 @@ import { clips, giveFigures, loadFigures } from '@automataframework/3d/scene'
 const cache = join(import.meta.dir, '../node_modules/.cache')
 mkdirSync(cache, { recursive: true })
 const copies = mkdtempSync(join(cache, 'starter-scene-'))
-for (const template of ['template', 'template-3d'])
+for (const template of ['template', 'template-3d']) {
   cpSync(join(import.meta.dir, '../packages/create-automata', template, 'src'), join(copies, template), {
     recursive: true,
   })
+  const folder = join(copies, template)
+  cpSync(join(import.meta.dir, '../packages/create-automata', template, 'public'), join(folder, 'public'), {
+    recursive: true,
+  })
+  copyScreens(folder)
+}
 afterAll(() => rmSync(copies, { recursive: true, force: true }))
 const { game: flat }: typeof import('../packages/create-automata/template/src/game.ts') = await import(
   join(copies, 'template/game.ts')
@@ -67,7 +74,7 @@ const same: Edit = (text) => text
 const base3D = join(import.meta.dir, '../packages/base-figures')
 /** Reads a starter's own files, with one of them edited. The base figure is copied in when a 3D game is installed. */
 function reader(template: string, file = '', edit = same) {
-  const folder = join(import.meta.dir, '../packages/create-automata', template, 'public')
+  const folder = join(copies, template, 'public')
   return async (path: string) => {
     const source = path.startsWith('base-figures/')
       ? join(base3D, path.slice('base-figures/'.length))

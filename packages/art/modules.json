@@ -1,1 +1,1 @@
-["lib", "palette", "pixels", "make"]
+["lib", "palette", "vendor", "pixels", "pixel-cleanup", "make"]

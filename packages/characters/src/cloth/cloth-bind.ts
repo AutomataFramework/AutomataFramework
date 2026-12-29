@@ -11,7 +11,7 @@ type Surface = Pick<ReturnType<typeof surface>, 'positions' | 'pins' | 'joints' 
   strandIds?: Uint16Array
   strandArc?: Float32Array
   capVertices?: number
-  supports?: import('../garment-support/support.ts').GarmentSupports
+  supports?: import('../garment-contact/worn.ts').GarmentSupports
 }
 type Garment = Surface & {
   rig: Rig

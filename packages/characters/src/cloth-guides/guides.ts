@@ -11,7 +11,7 @@ import {
 } from '@automataframework/core'
 import type { ClothParticle } from '@automataframework/3d'
 import { point3D } from '../garment-cut/garment-fit.ts'
-import type { GarmentSupports } from '../garment-support/support.ts'
+import type { GarmentSupports } from '../garment-contact/worn.ts'
 
 type Hair = {
   positions: Float32Array

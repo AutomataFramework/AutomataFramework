@@ -5,7 +5,7 @@ import { appearance, bindCloth, buildOutfit, buildHair } from '../src/author.ts'
 import { shapeBody } from './files.ts'
 import { rig } from '../../3d/tests/features/figure-live/parts.ts'
 
-const squared = (a: readonly number[], b: readonly number[]) => a.reduce((sum, v, i) => sum + (v - b[i]!) ** 2, 0)
+const squared = (a: readonly number[], b: ArrayLike<number>) => a.reduce((sum, v, i) => sum + (v - b[i]!) ** 2, 0)
 for (const name of ['keeper', 'watchman'])
   test(name + ' blends garment springs by distance and orders parents by depth', { timeout: 60000 }, () => {
     const recipe = appearance(
@@ -46,10 +46,27 @@ for (const name of ['keeper', 'watchman'])
         Math.min(...nearer.map((entry) => squared(node.position, entry.node.position))),
       )
     }
+    const beneath: number[] = []
+    const bands = new Set<number>()
+    const position = (vertex: number) => garment.positions.subarray(vertex * 3, vertex * 3 + 3)
+    for (const group of garment.groups) {
+      for (const vertex of group.bands) {
+        if (!beneath.length) continue
+        const point = Array.from(position(vertex))
+        const distance = (other: number) => squared(point, position(other))
+        const nearest = beneath.reduce((best, other) => (distance(other) < distance(best) ? other : best))
+        for (const slots of [indices, weights])
+          assert.deepEqual(slots.slice(vertex * 4, vertex * 4 + 4), slots.slice(nearest * 4, nearest * 4 + 4))
+        bands.add(vertex)
+      }
+      beneath.push(...group.surface)
+    }
+    assert.ok(bands.size > 0)
     const fixed = new Set(garment.rigid)
     for (let i = 0; i < weights.length; i += 4) {
       const slots = weights.slice(i, i + 4)
       assert.ok(Math.abs(slots.reduce((sum, v) => sum + v, 0) - 1) < 1e-6)
+      if (bands.has(i / 4)) continue
       const point = Array.from(garment.positions.slice((i / 4) * 3, (i / 4) * 3 + 3))
       const closest = springs
         .map(({ node, index }) => ({ index, squared: squared(point, node.position), pinned: node.pinned }))

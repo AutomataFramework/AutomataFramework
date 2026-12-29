@@ -6,15 +6,20 @@ import { bindCloth } from '../src/cloth/cloth-bind.ts'
 import { simulateCloth } from '../src/cloth/secondary.ts'
 
 const rows = 13
-function bind(count = 24, hat = false, closed = false) {
+function bind(count = 24, hat: boolean | 'interleaved' = false, closed = false) {
   const ids = [0xffff],
     arc = [0],
     positions = [0, 0, 0]
   for (let id = 0; id < count; id++) {
-    const angle = closed ? (id * 2 * Math.PI) / count : id * 0.12 - 1.4
+    const turn = hat === 'interleaved' ? id - (id % 2) : id
+    const angle = closed ? (turn * 2 * Math.PI) / count : turn * 0.12 - 1.4
     for (let row = 0; row < rows; row++) {
       const distance = ((id === 1 ? 0.05 : 0.3) * row) / (rows - 1)
-      positions.push(Math.sin(angle) * 0.1, (hat && id < 7 ? 0.1 : 0) - distance, Math.cos(angle) * 0.1)
+      positions.push(
+        Math.sin(angle) * 0.1,
+        ((hat === 'interleaved' ? id % 2 === 0 : hat && id < 7) ? 0.1 : 0) - distance,
+        Math.cos(angle) * 0.1,
+      )
       arc.push(distance)
       ids.push(id)
     }
@@ -27,7 +32,12 @@ function bind(count = 24, hat = false, closed = false) {
     strandArc: Float32Array.from(arc),
     weights: ids.flatMap(() => [1, 0, 0, 0]),
     joints: ids.flatMap(() => [0, 0, 0, 0]),
-    ...(hat && { supports: { hat: { brimY: 0.05, inside: () => Infinity }, collars: [] } }),
+    ...(hat && {
+      supports: {
+        hat: { brimY: 0.05, inside: () => Infinity, brim: () => ({ height: Infinity, radius: Infinity }) },
+        collars: [],
+      },
+    }),
   }
   return bindCloth(
     { positions: new Float32Array(), pins: [], joints: [], weights: [], free: [], groups: [], rig, panels: [] },
@@ -119,3 +129,35 @@ test('legacy simulation stays finite and bounded for 120 ticks on fresh guides',
     if (tick > 1) assert.ok(offsets.some(Boolean))
   }
 })
+
+for (const closed of [true, false])
+  test('interleaved hat roots keep separate ' + (closed ? 'closed' : 'open') + ' guide rings', () => {
+    const { particles, hair } = bind(48, 'interleaved', closed)
+    assert.equal(particles.length, 49)
+    const guides = [new Set<number>(), new Set<number>()]
+    for (let id = 0; id < 48; id++) {
+      const at = (1 + id * rows) * 4
+      const covered = id % 2 === 0
+      const first = hair['_CLOTH_PARTICLES'][at]!
+      const second = hair['_CLOTH_PARTICLES'][at + 2]!
+      if (id < 2 || id >= 46) assert.equal(first === second, !closed)
+      for (const start of [first, second]) {
+        guides[id % 2]!.add(start)
+        const root = particles[start]!
+        assert.ok(root.kind === 'spring' && Math.abs(root.position[1] - (covered ? 0.1 : 0)) < 1e-6)
+        for (let level = 0; level < 4; level++) {
+          const node = particles[start + level]!
+          assert.ok(node.kind === 'spring')
+          assert.equal(node.cap, covered && level < 2 ? 0 : undefined)
+        }
+      }
+      if (first !== second) {
+        const share = hair['_CLOTH_WEIGHTS'][at]!
+        assert.ok(share > 0 && share < 1)
+      }
+    }
+    assert.deepEqual(
+      guides.map((set) => set.size),
+      [6, 6],
+    )
+  })

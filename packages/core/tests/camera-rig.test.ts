@@ -22,7 +22,7 @@ type Request = {
   target?: Entity | string
 }
 
-async function fixture() {
+async function fixture(ticks = 0) {
   const history: (number | undefined)[] = []
   const key = createCameraRigState<Request, number>('view', {
     destination(_simulation, request, previous) {
@@ -30,7 +30,7 @@ async function fixture() {
       return request?.position ?? 0
     },
     between: lerp,
-    blend: () => ({ ticks: 0, straight: false }),
+    blend: () => ({ ticks, straight: false }),
     remap(request, entityOf) {
       return typeof request.target === 'number'
         ? { ...request, target: entityOf(request.target) ?? 'missing' }
@@ -51,6 +51,7 @@ test('each run resolves once per tick and cuts only when its winning shot change
   using first = run()
   using second = run()
   const rig = first.shared(key)
+  expect(rig).not.toHaveProperty('save')
   expect(rig.current(first)).toBeUndefined()
   expect(serialize(first).shared?.view).toBeUndefined()
   expect(rig.resolve(first)).toBe(0)
@@ -127,4 +128,60 @@ test('saved shots use creation order and restore live targets without disturbing
     expect(next(second)).toBe(position)
     expect(hashState(first)).toBe(hashState(second))
   }
+})
+
+test('a blend from an initial pose starts at tick zero', async () => {
+  const { run, key } = await fixture()
+  using simulation = run()
+  const rig = simulation.shared(key)
+  rig.state.current = 0
+  shotStack(rig.shots).take({ position: 8, blendTicks: 4, ease: 'straight' })
+  expect(rig.resolve(simulation)).toBe(2)
+  expect(serialize(simulation).shared!.view).toMatchObject({ blend: { start: 0 } })
+})
+
+test('a 2D save counts the start tick as the first frame of a blend', async () => {
+  const { run, key, next } = await fixture()
+  using original = run()
+  step(original, [])
+  const saved = serialize(original)
+  saved.shared = {
+    view: {
+      next: 1,
+      shots: [{ id: '1', request: { position: 8 } }],
+      active: '1',
+      tick: 1,
+      current: 2,
+      blend: { from: 0, start: 1, ticks: 4, straight: true },
+    },
+  }
+  using resumed = run()
+  expect(restoreState(saved, resumed).ok).toBe(true)
+  expect(resumed.shared(key).resolve(resumed)).toBe(2)
+  for (const position of [4, 6, 8]) expect(next(resumed)).toBe(position)
+  expect(resumed.shared(key).state.blend).toBeUndefined()
+})
+
+test('a destroyed shot target stays missing across a save and restore', async () => {
+  const { run, key } = await fixture()
+  using first = run()
+  using second = run()
+  const gone = first.spawn()
+  shotStack(first.shared(key).shots).take({ position: 1, target: gone })
+  gone.destroy()
+  const saved = structuredClone(serialize(first))
+  expect(restoreState(saved, second).ok).toBe(true)
+  expect(shotStack(second.shared(key).shots).active()?.request.target).toBe('missing')
+  expect(serialize(second)).toEqual(saved)
+  expect(hashState(second)).toBe(hashState(first))
+})
+
+test.each([-1, NaN])('a default blend length of %s cuts to the destination', async (ticks) => {
+  const { run, key, next } = await fixture(ticks)
+  using simulation = run()
+  const rig = simulation.shared(key)
+  rig.resolve(simulation)
+  shotStack(rig.shots).take({ position: 8 })
+  expect(next(simulation)).toBe(8)
+  expect(rig.state.cut).toBe(true)
 })

@@ -37,7 +37,7 @@ type Rig = ShotStack<CameraRequest3D> & {
 }
 
 function timed(rig: Rig, blend: Omit<Blend, 'elapsed'>): Blend {
-  return Object.defineProperty(blend, 'elapsed', { get: () => rig.tick! - blend.start, enumerable: false }) as Blend
+  return Object.defineProperty(blend, 'elapsed', { get: () => rig.tick! - blend.start + 1, enumerable: false }) as Blend
 }
 
 export const cameraState3D = createCameraRigState<
@@ -50,7 +50,7 @@ export const cameraState3D = createCameraRigState<
   open(rig = { next: 0, shots: [], drives: {} }) {
     if (rig.blend) {
       const { elapsed, ...blend } = rig.blend
-      blend.start ??= rig.tick! - elapsed
+      blend.start ??= rig.tick! - elapsed + 1
       rig.blend = timed(rig, blend)
     }
     return rig
@@ -89,7 +89,7 @@ export const cameraState3D = createCameraRigState<
           (!rig.back && (request.orbit || (request.rail && 'ticks' in request.rail))) ||
           distance3D(previous.pose.position3D, end.position3D) > config.blend.cutDistance
         const ticks = hand.blendTicks ?? (cut ? 0 : ticksFromSeconds(config.blend.seconds))
-        if (!ticks) return
+        if (!(ticks > 0)) return
         return timed(rig, {
           from: structuredClone(previous.pose),
           start: startTick,

@@ -235,7 +235,7 @@ test('a saved elapsed glide resumes at the same tick and saves its start instead
   rig.blend = { ...blend, elapsed: 2 }
   using resumed = await run()
   expect(restoreState(saved, resumed).ok).toBe(true)
-  expect(serialize(resumed).shared!.cameraRig3D).toMatchObject({ blend: { ...blend, start: rig.tick - 2 } })
+  expect(serialize(resumed).shared!.cameraRig3D).toMatchObject({ blend: { ...blend, start: rig.tick - 1 } })
   expect(serialize(resumed).shared!.cameraRig3D).not.toHaveProperty('blend.elapsed')
   expect(resumed.shared(cameraState3D).state.blend?.elapsed).toBe(2)
   expect(cameraRig3D(resumed, 'rig').pose.position3D.x).toBe(2)

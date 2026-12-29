@@ -126,7 +126,7 @@ function resolveShot<Request, Pose, Travel extends Blend>(
   if (changed) {
     delete rig.blend
     if (rig.current !== undefined) {
-      const blend = frame.blend(rig.current, tick - 1)
+      const blend = frame.blend(rig.current, tick)
       if (blend) rig.blend = blend
     }
     delete rig.back
@@ -134,8 +134,9 @@ function resolveShot<Request, Pose, Travel extends Blend>(
   rig.active = frame.id
   rig.tick = tick
   const blend = rig.blend
-  if (blend && tick - blend.start < blend.ticks) {
-    const share = (tick - blend.start) / blend.ticks
+  const elapsed = blend ? tick - blend.start + 1 : 0
+  if (blend && elapsed < blend.ticks) {
+    const share = elapsed / blend.ticks
     rig.current = frame.between(blend, end, blend.straight ? share : smoothStep(share))
   } else {
     delete rig.blend
@@ -164,7 +165,9 @@ export function createCameraRigState<
     const entityOf = (value: unknown) => {
       if (typeof value !== 'number') return
       entities ??= entitiesOf(world)
-      return loading ? entities[value] : (entities.indexOf(value as Entity) as Entity)
+      if (loading) return entities[value]
+      const index = entities.indexOf(value as Entity)
+      return index < 0 ? undefined : (index as Entity)
     }
     return { ...state, shots: state.shots.map(({ id, request }) => ({ id, request: remap(request, entityOf) })) }
   }
@@ -200,7 +203,7 @@ export function adaptShots<Context extends { state: Ticking }, Request extends S
           const transition = rig.back ?? request
           const defaults = adapter.blend(rig.back ? undefined : request)
           const ticks = transition?.blendTicks ?? defaults.ticks
-          if (!ticks) {
+          if (!(ticks > 0)) {
             rig.cut = true
             return
           }

@@ -29,7 +29,7 @@ import {
   moveDirection,
   readLook,
   shoulderShot,
-  updateShoulderCamera,
+  stepShoulderCamera,
   type ShoulderCamera,
 } from '../../../src/scene.ts'
 
@@ -116,7 +116,7 @@ export function cameraYard(engine: PhysicsEngine3D, observe?: (fieldOfView: numb
         grounded: capsule.grounded,
         landed: capsule.landed?.speed ?? 0,
       }
-      updateShoulderCamera(
+      game.camera = stepShoulderCamera(
         simulation,
         camera,
         { look: readLook(simulation), recenter: wasPressed(simulation, 'recenter'), target },

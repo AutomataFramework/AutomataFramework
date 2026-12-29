@@ -321,7 +321,15 @@ for (const mode of ['orbit', 'shoulder', 'firstPerson'])
     expect(initial.position3D.y).toBeGreaterThan(initial.target3D.y)
     expect(initial.pitch).toBeCloseTo(-20, 10)
     step(simulation, [{ down: [], sticks: { 'look-drag': [0, 0.1] } }])
-    const turned = cameraRig3D(simulation, 'rig').pose
+    let turned = cameraRig3D(simulation, 'rig').pose
+    if (mode !== 'firstPerson') {
+      expect(turned.pitch).toBe(initial.pitch)
+      for (let tick = 0; tick < 45; tick++) {
+        step(simulation, [])
+        turned = cameraRig3D(simulation, 'rig').pose
+        if (tick === 0) expect(turned.pitch).toBeLessThan(initial.pitch)
+      }
+    }
     checkPitch(turned)
     expect(turned.pitch - initial.pitch).toBeCloseTo(-4, 10)
   })

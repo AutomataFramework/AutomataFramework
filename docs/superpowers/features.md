@@ -150,6 +150,11 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Keep short squashes within the frequency ceiling | `packages/core/tests/features/feel/squash.test.ts` | "a six-tick squash rings at the ceiling without softening" |
 | Stack squash hits on the same target | `packages/core/tests/features/feel/squash.test.ts` | "overlapping hits preserve velocity, stack once per tick and clear on rewind" |
 | [Make a hit sound and pause the action](../examples/feel.md) | `packages/core/tests/features/feel/feel.test.ts` | "ten hits give one impact and ten sounds" |
+| Restore the eye and direction of an older camera save | `packages/3d/tests/features/follow-look/core.test.ts` | "old orbit and shoulder saves keep the same eye and direction for a second" |
+| Turn with a pointer or ease into a stick turn | `packages/3d/tests/features/follow-look/core.test.ts` | "pointer turns immediately and stops on release while stick still eases in" |
+| Resume smooth tracking at running speed | `packages/3d/tests/features/follow-look/core.test.ts` | "orbit hands off at 8.5 metres per second without drifting behind" |
+| Keep a subject framed without jitter at the dead zone | `packages/3d/tests/features/follow-look/core.test.ts` | "the soft zone starts and stops correction at separate frame offsets" |
+| Limit sprint widening and landing motion | `packages/3d/tests/features/follow-look/core.test.ts` | "first person uses one sprint response and caps the lens and landing dip" |
 | Draw a damped camera and return to the saved pose | `packages/3d/tests/features/camera/drawing.test.ts` | "orbit follows the saved target with damping and settles exactly" |
 | Replay, load and correct a camera blend while the picture shakes | `packages/3d/tests/features/camera/drawing.test.ts` | "a body, shake and blend replay, load and roll back eight ticks identically in V8 and JavaScriptCore" |
 | Pause a 3D camera move during a hit | `packages/3d/tests/features/camera/rig.test.ts` | "hitstop holds a camera blend and resumes on the next pose" |

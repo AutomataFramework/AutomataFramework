@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Follow-look cameras
+
+- Store the result of `stepOrbitCamera` or `stepShoulderCamera` each tick. Both keep yaw and pitch in degrees. The existing update functions still change the camera in place. Load older camera saves with `upgradeFollowLookCamera`.
+- Orbit and shoulder views now ease into turns, track ground height and recover after a wall clears. Format 4 keeps the subject inside a screen-space soft zone. Reduced motion removes landing dip and field of view changes.
+
+<!-- Public API: da6eb2b73fb8ba7dad58ac405760cec2a896328b82552b7b9b21ca568242dfe9 -->
+
 ### Camera settings and character movement
 
 - Use `cameras3D` format 4 to tune look, follow, ground anchoring and field of view. Orbit, shoulder and first person each have their own pointer smoothing and landing dip. Older files keep box framing, move the stick dead zone to `look.stickDeadZone` and move `shoulder.dipMost` and `shoulder.dipFrom` into `shoulder.dip`.

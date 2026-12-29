@@ -17,6 +17,26 @@ export type {
 export * from './geometry/rows.ts'
 export * from './draw/list.ts'
 export type { FrameHooks } from './stage/frame/listener.ts'
+export {
+  createFollowLookCamera,
+  stepFollowLookCamera,
+  followLookShot,
+  followTarget,
+  switchFollowLookMode,
+  upgradeFollowLookCamera,
+  type FollowLookCamera,
+  type FollowLookInput,
+  createOrbitCamera,
+  stepOrbitCamera,
+  orbitShot,
+  updateOrbitCamera,
+} from './camera-modes/orbit.ts'
+export {
+  createShoulderCamera,
+  stepShoulderCamera,
+  shoulderShot,
+  updateShoulderCamera,
+} from './camera-modes/shoulder.ts'
 export type { Projected } from './cameras/camera.ts'
 export { listenFromShot } from './stage/frame/listener.ts'
 export { materialTextures, loadMaterialPictures, loadStockTextures } from './look/textures.ts'

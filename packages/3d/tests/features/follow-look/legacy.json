@@ -1,0 +1,122 @@
+{
+  "target": {
+    "body": "hero",
+    "position3D": {
+      "x": 3,
+      "y": 2,
+      "z": -1
+    },
+    "facing3D": {
+      "x": 0.5735764363510462,
+      "y": 0,
+      "z": -0.8191520442889919
+    },
+    "velocity3D": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "grounded": true,
+    "landed": 0
+  },
+  "orbit": {
+    "yaw": 35,
+    "pitch": -25,
+    "compassYaw": 35,
+    "speed": {
+      "x": 0,
+      "y": 0
+    },
+    "aimStrength": 0.5,
+    "center": null,
+    "pivot3D": {
+      "x": 3,
+      "y": 3.55,
+      "z": -1
+    },
+    "velocity3D": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "arm": {
+      "value": 5,
+      "velocity": 0
+    },
+    "holds": {},
+    "fades": {}
+  },
+  "shoulder": {
+    "tier": "middle",
+    "length": 1.35,
+    "floorY": 2,
+    "velocity": 0,
+    "aimStrength": 0.5,
+    "yaw": 35,
+    "pitch": 12,
+    "compassYaw": 35,
+    "speed": {
+      "x": 0,
+      "y": 0
+    },
+    "center": null,
+    "follow3D": {
+      "x": 3,
+      "y": 2,
+      "z": -1
+    },
+    "pivot3D": {
+      "x": 3.3604268994871562,
+      "y": 3.55,
+      "z": -0.7476263680055397
+    },
+    "height": {
+      "value": 2,
+      "velocity": 0
+    },
+    "leadX": {
+      "value": 0,
+      "velocity": 0
+    },
+    "leadZ": {
+      "value": 0,
+      "velocity": 0
+    },
+    "widen": {
+      "value": 0,
+      "velocity": 0
+    },
+    "dip": {
+      "value": 0,
+      "velocity": 0
+    },
+    "holds": {},
+    "fades": {}
+  },
+  "orbitShot": {
+    "position3D": {
+      "x": 0.40081604637157753,
+      "y": 5.663091308703496,
+      "z": 2.71201938253052
+    },
+    "target3D": {
+      "x": 3,
+      "y": 3.55,
+      "z": -1
+    },
+    "fieldOfView": 56
+  },
+  "shoulderShot": {
+    "position3D": {
+      "x": 2.603019639163956,
+      "y": 3.2693192173960246,
+      "z": 0.33406330111704396
+    },
+    "target3D": {
+      "x": 3.3604268994871562,
+      "y": 3.55,
+      "z": -0.7476263680055397
+    },
+    "fieldOfView": 52
+  }
+}

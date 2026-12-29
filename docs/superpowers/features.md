@@ -875,6 +875,9 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Distinguish bar levels in every palette | `packages/shell/tests/features/theme/palettes.test.ts` | "words read, the focus ring shows, the players differ" |
 | Pause a level change and cross the swap at each motion level | `packages/shell/tests/journeys/game-pieces.spec.ts` | "A30: fade holds on pause and covers the swap" |
 | Read one sign for three seconds at full speed or six seconds at half speed | `packages/shell/tests/journeys/game-pieces.spec.ts` | "A31, A32: one live sign for 180 ticks" |
+| Follow rapid meter updates without restarting the fill | `packages/shell/tests/features/theme/responses.test.ts` | "rapid meter updates preserve momentum through a reversal" |
+| Return a floating stick and fill a meter consistently across display rates | `packages/shell/tests/features/theme/responses.test.ts` | "meter and floating stick follow the same path across refresh rates" |
+| Snap meter and stick with Less motion | `packages/shell/tests/features/theme/responses.test.ts` | "Less motion snaps both parts on release and during a move" |
 | Return a floating stick above a sign even if the sign resizes mid-slide | `packages/shell/tests/journeys/game-pieces.spec.ts` | "A32: a floating stick follows the thumb while a sign holds its home higher" |
 | Read a sign between the stick and buttons in a short game | `packages/shell/tests/journeys/game-pieces.spec.ts` | "the short sign fits between unmoved controls" |
 | Watch a fade or sign in a replay and clear it by seeking or closing | `packages/shell/tests/journeys/game-pieces.spec.ts` | "at Normal and clears it on seek and close" |

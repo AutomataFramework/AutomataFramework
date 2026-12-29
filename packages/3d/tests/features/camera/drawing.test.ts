@@ -1,3 +1,4 @@
+import { drawnShotFor } from '../../../src/cameras/shake.ts'
 import { cameraState3D } from '../../../src/camera-rig/rig.ts'
 import { expect, test } from 'bun:test'
 import { execFileSync } from 'node:child_process'
@@ -179,15 +180,48 @@ test('feel impulse and noise use the simulation seed and fractional tick, and ob
     view.simulation.trigger(Events.hit)
     view.next()
   }
-  const frame = first.draw(0.5)
-  expect(first.draw(0.5).shot).toEqual(frame.shot)
-  expect(second.draw(0.5).shot.position3D.x).not.toBe(frame.shot.position3D.x)
-  expect(first.draw(1).shot.position3D).not.toEqual(frame.shot.position3D)
-  for (const level of [1, 2] as const) {
-    rendererHost(first.renderer).motion = level
-    const still = first.next()
-    expect(still.shot).toBe(still.saved)
+  function drawn(view: typeof first, progress: number) {
+    const { shot, saved } = view.draw(progress)
+    expect(shot).toBe(saved)
+    return drawnShotFor(view.renderer, shot, [320, 180], { card: false, photo: false })
   }
+  const full = drawn(first, 0.5)
+  expect(drawn(first, 0.5)).toEqual(full)
+  expect(drawn(second, 0.5).position3D.x).not.toBe(full.position3D.x)
+  expect(drawn(first, 1).position3D).not.toEqual(full.position3D)
+  const { shot } = first.draw(0.5)
+  for (const frame of [
+    { card: true, photo: false },
+    { card: false, photo: true },
+  ])
+    expect(drawnShotFor(first.renderer, shot, [320, 180], frame)).toBe(shot)
+  const wide = drawnShotFor(first.renderer, shot, [320, 180], {
+    card: false,
+    photo: false,
+    view: { left: -600, right: 320, top: 0, bottom: 180 },
+  })
+  expect(wide.position3D).toEqual(shot.position3D)
+  expect(wide.up3D).toEqual(full.up3D)
+  rendererHost(first.renderer).motion = 1
+  const less = drawn(first, 0.5)
+  expect(less.position3D.x).toBeCloseTo(full.position3D.x / 2, 9)
+  expect(less.up3D?.x).toBe(0)
+  rendererHost(first.renderer).motion = 2
+  expect(drawn(first, 0.5)).toBe(shot)
+})
+
+test('the same impact reaches the drawn shot with and without the camera adapter', async () => {
+  using direct = await run({ extensions: [] })
+  using adapted = await run({ aim: 'HardLookAtAim' })
+  const frames = [direct, adapted].map((view) => {
+    view.next()
+    view.simulation.trigger(Events.hit)
+    const { shot } = view.next()
+    const drawn = drawnShotFor(view.renderer, shot, [320, 180], { card: false, photo: false })
+    expect(drawn.position3D).not.toEqual(shot.position3D)
+    return drawn
+  })
+  expect(frames[0]).toEqual(frames[1])
 })
 test('a body, shake and blend replay, load and roll back eight ticks identically in V8 and JavaScriptCore', async () => {
   const result = await play()

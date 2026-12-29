@@ -2431,7 +2431,7 @@ export declare function createAssetServer({ read, manifest, development }: Optio
 ### `createCameraRigState`
 
 ```typescript
-export declare function createCameraRigState<Request extends shots.ShotRequest, Pose>(name: string, adapter: CameraRigAdapter<Request, Pose>): SharedKey<CameraRig<Request, Pose>>; export declare function createCameraRigState<Request extends shots.ShotRequest, Pose, State extends shots.RigState<Request, Pose, Travel>, Travel extends shots.Blend, Inputs extends unknown[]>(name: string, adapter: shots.StatefulAdapter<Simulation, Request, Pose, State, Travel, Inputs>): SharedKey<CameraRig<Request, Pose, State, Inputs>>;
+export declare function createCameraRigState<Request extends shots.ShotRequest, Pose>(name: string, adapter: CameraRigAdapter<Request, Pose>): SharedKey<CameraRig<Request, Pose>>; export declare function createCameraRigState<Request extends shots.ShotRequest, Pose, State extends shots.RigState<Request, Pose, Travel>, Travel extends shots.Blend, Inputs extends unknown[]>(name: string, adapter: shots.StatefulAdapter<Simulation, Request, Pose, State, Travel, Inputs>): SharedKey<CameraRig<Request, Pose, State, Inputs> & { readonly rig: State; }>;
 ```
 
 ### `createContentOps`

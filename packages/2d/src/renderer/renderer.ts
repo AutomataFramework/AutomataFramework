@@ -1,5 +1,7 @@
 import {
   pickViews,
+  type Rectangle,
+  type View,
   type Renderer,
   type SimulationView,
   type Vector2D,
@@ -15,7 +17,6 @@ import { palette, paintOf } from './color.ts'
 import type { Quad } from '@automataframework/core/render'
 import { white, type Picture } from './pictures.ts'
 import type { openCards } from './cards.ts'
-import type { Rectangle, View } from './fit.ts'
 import { gameArea, gameView, sortLayers, type PictureView } from '../camera/projection.ts'
 import type { Placed } from '../objects/resolve.ts'
 import type { Camera2D } from '../scene/cameras.ts'

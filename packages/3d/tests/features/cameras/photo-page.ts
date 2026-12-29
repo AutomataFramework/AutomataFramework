@@ -9,7 +9,7 @@ import {
   type Manifest,
 } from '@automataframework/core'
 import { colourMatrixFilter, lcdFilter, openRenderOwner, paletteSnapFilter } from '@automataframework/core/render'
-import { capture } from '../../../../core/src/remote/capture.ts'
+import { capture } from '../../../../core/src/remote-ports/capture.ts'
 import { drawScreen, withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
 import { module3D, plainLook, render } from '../../../src/index.ts'
 import { vintageLook } from '../../../src/vintage.ts'

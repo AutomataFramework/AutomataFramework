@@ -4,7 +4,7 @@ import type { Renderer } from '../engine/types.ts'
 import type { Rectangle } from '../view/fit-rectangle.ts'
 import type { Stage } from '../view/stage.ts'
 import { picking, type Picking, type PlacedThing } from '../picking/picking.ts'
-import { capture } from './capture.ts'
+import { capture } from '../remote-ports/capture.ts'
 
 type StageView = Stage & {
   look?(): unknown

@@ -49,7 +49,7 @@ export type PathMap3D = PathMap & { sectors?: ReadonlySet<string>; positions3D: 
 ### `Walker3D`
 
 ```typescript
-export type Walker3D = { position3D: Vector3D; facing3D: Vector3D; walk: Walk; flat2D: Vector2D; from2D: Vector2D | null; };
+export type Walker3D = { position3D: Vector3D; facing3D: Vector3D; turn?: SecondOrderAngleState; walk: Walk; flat2D: Vector2D; from2D: Vector2D | null; };
 ```
 
 ### `compileEnvironment`

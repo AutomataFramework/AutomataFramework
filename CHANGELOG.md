@@ -10,7 +10,14 @@
 - `appearAt` accepts a `FloatingCapsule3D`. Teleports and respawns clear support history and jump lockout. Idle characters keep their assigned facing.
 - Old saves load. Replays recorded before the support and hover changes can follow different paths.
 
-<!-- Public API: 8a3ed1d0b7a49ce5f1fb327f0a4ab79d434bf7fae1f1bc33967df4127449c578 -->
+<!-- Public API: 13cd0475ec3df13ec758829d2a85116129d1029405389590850fe8a14755c513 -->
+
+### Camera settings and character movement
+
+- Use `cameras3D` format 4 to tune look, follow, ground anchoring and field of view. Orbit, shoulder and first person each have their own pointer smoothing and landing dip. Older files keep box framing, move the stick dead zone to `look.stickDeadZone` and move `shoulder.dipMost` and `shoulder.dipFrom` into `shoulder.dip`.
+- Foot plants, arm reach and grip, and head turns now ease at different rates. Walkers turn gradually along a route and reach each waypoint on the same tick. Older pose and walker saves still load.
+
+<!-- Public API: 44bd8bb054d58dfa4d5ae0330a7d35a3e63f82b2e9d43f480c7b675e5eaa77ec -->
 
 ### V-01 and V-03 - Shared camera rig state
 

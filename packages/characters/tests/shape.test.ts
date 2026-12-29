@@ -110,7 +110,7 @@ function checkNormalAtFront(mesh: Mesh) {
 }
 
 // Follow both eyeballs from the painted openings, joining duplicated vertices at UV seams.
-function eyeTriangles(mesh: Mesh, regions: Uint8Array) {
+function faceVertices(mesh: Mesh, regions: Uint8Array) {
   const { positions, indices, landmarks } = mesh
   const keys = Array.from(regions, (_, vertex) => positions.subarray(3 * vertex, 3 * vertex + 3).join())
   const incident = new Map<string, number[]>()
@@ -131,42 +131,87 @@ function eyeTriangles(mesh: Mesh, regions: Uint8Array) {
     )
       eyes.add(triangle)
   }
-  for (const triangle of eyes)
-    for (const vertex of indices.slice(triangle, triangle + 3))
-      for (const neighbour of incident.get(keys[vertex]!)!) eyes.add(neighbour)
+  function connected(triangles: Set<number>) {
+    const vertices = new Set<number>()
+    for (const triangle of triangles)
+      for (const vertex of indices.slice(triangle, triangle + 3)) {
+        vertices.add(vertex)
+        for (const neighbour of incident.get(keys[vertex]!)!) triangles.add(neighbour)
+      }
+    return vertices
+  }
   for (const side of [-1, 1])
     assert.ok(
       [...eyes].some((triangle) => positions[indices[triangle]! * 3]! * side > 0),
       'missing eye triangles',
     )
-  return Array.from(eyes, (triangle) => indices.slice(triangle, triangle + 3))
+  const cheek = regions.indexOf(4)
+  assert.ok(cheek >= 0, 'missing facial skin')
+  const skin = connected(new Set(incident.get(keys[cheek]!)))
+  const eyeballs = connected(eyes)
+  assert.ok(!eyeballs.has(cheek), 'eye selection reached the skin')
+  return { skin, eyes: eyeballs }
 }
 
-function checkEyes(triangles: number[][], rest: Float32Array, baseline: Float32Array, positions: Float32Array) {
-  type Normal = ReturnType<typeof read>
-  const edges = new Map<string, { before: Normal; after: Normal }>()
-  const angle = (a: Normal, b: Normal) => Math.acos(clamp(dot(a, b), -1, 1))
-  for (const triangle of triangles) {
-    function normal(points: Float32Array) {
-      const [a, b, c] = triangle.map((vertex) => read(points, vertex * 3))
-      return normalize3D(cross(subtract3D(b!, a!), subtract3D(c!, a!)))
+// The shells can be open at the back. Estimate the centre one half-width behind the
+// front pole, then enclose every eye vertex, including the ones behind the lids.
+function eyeClearance(reference: Float32Array, eyes: Set<number>, side: number) {
+  const vertices = [...eyes].filter((vertex) => reference[vertex * 3]! * side > 0)
+  const axis = (offset: number) => vertices.map((vertex) => reference[vertex * 3 + offset]!)
+  const middle = (offset: number) => (Math.min(...axis(offset)) + Math.max(...axis(offset))) / 2
+  const x = middle(0),
+    y = middle(1)
+  const z = Math.max(...axis(2)) - (Math.max(...axis(0)) - x)
+  const distance = (positions: Float32Array, start: number) =>
+    Math.hypot(positions[start]! - x, positions[start + 1]! - y, positions[start + 2]! - z)
+  const radius = Math.max(...vertices.map((vertex) => distance(reference, vertex * 3)))
+  return (positions: Float32Array, start: number) => distance(positions, start) - radius
+}
+
+function checkContours(neutral: Mesh, eyes: Set<number>) {
+  const { positions: reference, indices } = neutral
+  const clearance = [-1, 1].map((side) => eyeClearance(reference, eyes, side))
+  const keys = Array.from({ length: reference.length / 3 }, (_, vertex) =>
+    reference.subarray(vertex * 3, vertex * 3 + 3).join(),
+  )
+  const edges = new Map<string, number>()
+  const neighbours: [number, number][] = []
+  for (let corner = 0; corner < indices.length; corner++) {
+    const next = corner % 3 === 2 ? corner - 2 : corner + 1
+    const key = [keys[indices[corner]!]!, keys[indices[next]!]!].toSorted().join('|')
+    const triangle = Math.floor(corner / 3)
+    const other = edges.get(key)
+    if (other === undefined) edges.set(key, triangle)
+    else neighbours.push([triangle, other])
+  }
+  function normals(points: Float32Array) {
+    return Array.from({ length: indices.length / 3 }, (_, triangle) => {
+      const point = (corner: number) => read(points, indices[triangle * 3 + corner]! * 3)
+      const first = point(0)
+      return normalize3D(cross(subtract3D(point(1), first), subtract3D(point(2), first)))
+    })
+  }
+  const rest = normals(reference)
+  const angle = (values: typeof rest, first: number, second: number) =>
+    Math.acos(clamp(dot(values[first]!, values[second]!), -1, 1))
+  return (mesh: Mesh) => {
+    const { positions } = mesh
+    for (let start = 0; start < reference.length; start += 3) {
+      if (eyes.has(start / 3)) assert.deepEqual(read(positions, start), read(reference, start), 'eyeball moved')
+      else
+        for (const distance of clearance)
+          assert.ok(distance(positions, start) >= Math.min(0, distance(reference, start)), 'skin pushed into eyeball')
     }
-    const before = normal(rest),
-      after = normal(positions)
-    assert.ok(dot(before, after) > 0, 'eye triangle inverted')
-    for (const [index, vertex] of triangle.entries()) {
-      const start = vertex * 3
-      assert.deepEqual(read(positions, start), read(baseline, start), 'eyelids moved an eyeball vertex')
-      const other = triangle[(index + 1) % 3]!
-      const key = [start, other * 3]
-        .map((offset) => rest.subarray(offset, offset + 3).join())
-        .toSorted()
-        .join('|')
-      const adjacent = edges.get(key)
-      if (adjacent) {
-        const change = angle(after, adjacent.after) - angle(before, adjacent.before)
-        assert.ok(Math.abs(change) < Math.PI / 9, 'eye edge changed by 20 degrees or more')
-      } else edges.set(key, { before, after })
+    const shaped = normals(positions)
+    for (const [triangle, before] of rest.entries()) {
+      const after = shaped[triangle]!
+      assert.ok(dot(before, after) > 0, 'inverted triangle')
+      if (eyes.has(indices[triangle * 3]!)) assert.deepEqual(after, before, 'eyeball normal rotated')
+    }
+    for (const [first, second] of neighbours) {
+      const change = angle(shaped, first, second) - angle(rest, first, second)
+      if (eyes.has(indices[first * 3]!)) assert.equal(change, 0, 'eyeball edge folded')
+      else assert.ok(Math.abs(change) < Math.PI / 9, 'skin edge changed by 20 degrees or more')
     }
   }
 }
@@ -227,34 +272,49 @@ for (const { id, asset } of automataBase) {
     }
   })
 
-  test(id + ' eyelids sculpt the skin above the eyes without folding the eyeballs', () => {
+  test(id + ' cheek, brow and lid contours sculpt skin without moving the eyes or folding the mesh', () => {
     const regions = bodyRegions3D(neutral, neutral.faceFrame.reference)
-    const eyes = eyeTriangles(neutral, regions)
+    const { skin, eyes } = faceVertices(neutral, regions)
+    const check = checkContours(neutral, eyes)
+    const keys = ['cheekHeight', 'cheekWidth', 'browWeight', 'eyelidCrease', 'eyelidHood'] as const
     for (const value of [0, 1]) {
       const direction = value === 1 ? 1 : -1
-      const lids = { eyelidCrease: value, eyelidHood: value }
-      const cheeksAndBrow = { cheekHeight: value, cheekWidth: value, browWeight: value }
-      const baseline = shapeFace(neutral, { ...face, ...cheeksAndBrow })
-      for (const key of ['eyelidCrease', 'eyelidHood'] as const) {
+      for (const key of keys) {
         const mesh = shapeFace(neutral, { ...face, [key]: value })
-        checkEyes(eyes, reference, reference, mesh.positions)
+        check(mesh)
         smooth(reference, mesh, key)
         for (const side of [-1, 1])
           assert.ok(
             regions.some((region, vertex) => {
               const start = vertex * 3
-              if (region !== 10 || reference[start]! * side <= 0) return false
-              if (reference[start + 1]! * 1000 - neutral.landmarks.nose >= neutral.skinPaint.brow.height) return false
+              const x = (reference[start]! * 1000 - neutral.landmarks.centre) * side
+              const y = reference[start + 1]! * 1000 - neutral.landmarks.nose
+              if (x <= 0 || !skin.has(vertex)) return false
               const change = (axis: number) => direction * (mesh.positions[start + axis]! - reference[start + axis]!)
+              if (key === 'cheekHeight' || key === 'cheekWidth')
+                return (
+                  region === 4 &&
+                  x > 30 &&
+                  x < 75 &&
+                  Math.abs(y) < 20 &&
+                  (key === 'cheekHeight' ? change(1) : side * change(0)) > 0.001
+                )
+              if (region !== 10) return false
+              if (key === 'browWeight') return y >= neutral.skinPaint.brow.height && change(2) > 0.001
+              if (y >= neutral.skinPaint.brow.height) return false
               return key === 'eyelidCrease' ? change(2) < -0.001 : change(1) < -0.001 && change(2) > 0
             }),
-            key + ' should sculpt both upper lids',
+            key + ' should sculpt both sides by more than 1 mm',
           )
       }
-      checkEyes(eyes, reference, reference, shapeFace(neutral, { ...face, ...lids }).positions)
-      const combined = shapeFace(neutral, { ...face, ...cheeksAndBrow, ...lids })
-      checkEyes(eyes, reference, baseline.positions, combined.positions)
-      checkSeams(reference, combined)
+      check(shapeFace(neutral, { ...face, eyelidCrease: value, eyelidHood: value }))
+    }
+    for (let mask = 0; mask < 2 ** keys.length; mask++) {
+      const combined = { ...face }
+      for (const [bit, key] of keys.entries()) combined[key] = (mask >> bit) & 1
+      const mesh = shapeFace(neutral, combined)
+      check(mesh)
+      checkSeams(reference, mesh)
     }
   })
 

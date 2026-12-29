@@ -1,4 +1,4 @@
-import { limits, type Relay } from './protocol.ts'
+import { limits, type Relay } from '../transport/protocol.ts'
 
 function lastTick(message: Relay) {
   if (message.type === 'inputs') return message.from + message.list.length - 1

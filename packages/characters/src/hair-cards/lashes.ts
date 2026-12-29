@@ -1,4 +1,4 @@
-import { add3D, scale3D, type Vector3D } from '@automataframework/core'
+import { add3D, clamp, scale3D, type Vector3D } from '@automataframework/core'
 import { readRgba } from '@automataframework/3d/bake'
 import { compose, transform } from '@automataframework/3d/scene'
 import { point3D, type BodyMesh } from '../garment-cut/garment-fit.ts'
@@ -129,8 +129,11 @@ export function lashes3D(
       c = 3 * body.indices[i + 2]!
     if (Math.min(reference[a + 1]!, reference[b + 1]!, reference[c + 1]!) > centreY + 0.021) continue
     if (Math.max(reference[a + 1]!, reference[b + 1]!, reference[c + 1]!) < centreY - 0.015) continue
-    const first = Math.max(0, columnOf(Math.min(reference[a]!, reference[b]!, reference[c]!)))
-    const last = Math.min(faces.length - 1, columnOf(Math.max(reference[a]!, reference[b]!, reference[c]!)))
+    const low = columnOf(Math.min(reference[a]!, reference[b]!, reference[c]!))
+    const high = columnOf(Math.max(reference[a]!, reference[b]!, reference[c]!))
+    if (high < 0 || low >= faces.length) continue
+    const first = clamp(low, 0, faces.length - 1)
+    const last = clamp(high, 0, faces.length - 1)
     for (let x = first; x <= last; x++) faces[x]!.push(i)
   }
   const { headScale, turn } = body.faceFrame

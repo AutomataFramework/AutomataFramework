@@ -17,6 +17,13 @@
 
 <!-- Public API: 44bd8bb054d58dfa4d5ae0330a7d35a3e63f82b2e9d43f480c7b675e5eaa77ec -->
 
+### Camera shake across stages
+
+- The 2D and 3D stages apply camera shake and directional kicks at draw time. The shell covers the canvas edges on stages that use its fallback.
+- Set `Shot.shakeMode` to `'rotate'` to keep the eye fixed. Use `shakeShare` to reduce the effect and `shakeRoom` to match the camera sweep radius in metres.
+
+<!-- Public API: 106ac47be5b69ce2d2b4ceca84ab9f0c28b6cab23cc7404611437323e5f7d329 -->
+
 ### V-01 and V-03 - Shared camera rig state
 
 - Register a camera with `createCameraRigState` in core. Each simulation keeps its own priority stack, target handles and blend timing.

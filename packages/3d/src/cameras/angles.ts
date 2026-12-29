@@ -1,6 +1,8 @@
 import {
   type Simulation,
   type Vector3D,
+  add3D,
+  scale3D,
   clamp,
   sine,
   cosine,
@@ -10,6 +12,10 @@ import {
   normalize3D,
   hudEvent,
 } from '@automataframework/core'
+export function turnToward(from: Vector3D, toward: Vector3D, angle: number) {
+  return add3D(scale3D(from, cosine(angle)), scale3D(toward, sine(angle)))
+}
+
 const radians = (value: number) => value * 0.017453292519943295
 const degrees = (value: number) => value * 57.29577951308232
 /**

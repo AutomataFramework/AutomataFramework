@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### V-01 and V-03 - Shared camera rig state
+
+- Register a camera with `createCameraRigState` in core. Each simulation keeps its own priority stack, target handles and blend timing.
+- The 3D rig now saves the start tick of each blend. Loading an older save converts the elapsed ticks so the camera finishes on the same tick.
+
+<!-- Public API: e1d122a2b4352ebd73f9e9534b5ffa1522ce9a7f70e7f64ebae903d817008938 -->
+
 ### M4A.1j–l - Garment supports, prop grips and figure controls
 
 - Fit panels against convex body sections sampled over the check poses. Use `skirt`, `hat` and `band` as panel locations. Rebuild affected outfits and splats. Layer reports remain advisory.

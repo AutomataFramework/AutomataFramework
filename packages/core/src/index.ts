@@ -3,7 +3,116 @@ export type { GameAction, ActionCall } from './engine/types.ts'
 export * from './game-actions/actions.ts'
 export * from './game-actions/near.ts'
 export * as sceneFields from './scene-fields/index.ts'
+import { sharedObject } from './engine/keys.ts'
+import type { Json, SharedKey, Simulation, SimulationView } from './engine/types.ts'
+import { gameTick } from './numbers/timers.ts'
+import {
+  openShots,
+  resolveShot,
+  simpleFrame,
+  shotStack,
+  type RigState,
+  type RigFrame,
+  type Blend,
+  type ShotRequest,
+  type ShotStack,
+  type Remap,
+} from './view/shots.ts'
 export { directShots, shotStack, type HandBack, type ShotStack } from './view/shots.ts'
+
+/** Resolve the winning request and interpolate its pose. Remap handles to creation indices on save and back on load. */
+export type CameraRigAdapter<Request, Pose> = {
+  /** The prior pose is available only on an unchanged shot outside a blend. */
+  destination(simulation: Simulation, request: Request | undefined, previous: Pose | undefined): Pose
+  between(from: Pose, to: Pose, share: number): Pose
+  blend(request: Request | undefined): { ticks: number; straight: boolean }
+  remap?: Remap<Request>
+}
+/** A simulation's shot stack, last pose and tick-driven resolver. */
+export type CameraRig<Request, Pose, State = RigState<Request, Pose>, Inputs extends unknown[] = []> = {
+  state: State
+  shots: ShotStack<Request>
+  resolve(simulation: Simulation, ...inputs: Inputs): Pose
+  current(simulation: Simulation | SimulationView): Pose | undefined
+}
+
+type StatefulAdapter<Request, Pose, State, Travel extends Blend, Inputs extends unknown[]> = {
+  open(saved?: State): State
+  remap?: Remap<Request>
+  frame(
+    simulation: Simulation,
+    state: State,
+    active: ShotStack<Request>['shots'][number] | undefined,
+    ...inputs: Inputs
+  ): RigFrame<Pose, Travel> | undefined
+}
+
+/**
+ * Register the returned key with engine.shared(). Each simulation owns its shots, cuts and saved blend.
+ * @example `const rig = simulation.shared(cameraKey); shotStack(rig.shots).take(request); rig.resolve(simulation)`
+ * @param name - Unique key in the saved game.
+ * @param adapter - Resolves poses and supplies transition defaults or a frame with rig-specific state.
+ */
+export function createCameraRigState<Request extends ShotRequest, Pose>(
+  name: string,
+  adapter: CameraRigAdapter<Request, Pose>,
+): SharedKey<CameraRig<Request, Pose>>
+export function createCameraRigState<
+  Request extends ShotRequest,
+  Pose,
+  State extends RigState<Request, Pose, Travel>,
+  Travel extends Blend,
+  Inputs extends unknown[],
+>(
+  name: string,
+  adapter: StatefulAdapter<Request, Pose, State, Travel, Inputs>,
+): SharedKey<CameraRig<Request, Pose, State, Inputs>>
+export function createCameraRigState<
+  Request extends ShotRequest,
+  Pose,
+  State extends RigState<Request, Pose, Travel>,
+  Travel extends Blend,
+  Inputs extends unknown[],
+>(name: string, adapter: CameraRigAdapter<Request, Pose> | StatefulAdapter<Request, Pose, State, Travel, Inputs>) {
+  if ('frame' in adapter) return rigKey(name, adapter)
+  return rigKey<Request, Pose, RigState<Request, Pose>, Blend & { from: Pose }, []>(name, {
+    open: (saved) => saved ?? { next: 0, shots: [] },
+    ...(adapter.remap && { remap: adapter.remap }),
+    frame: (simulation, state, active) =>
+      state.tick === gameTick(simulation) ? undefined : simpleFrame(simulation, state, adapter, active),
+  })
+}
+
+function rigKey<
+  Request extends ShotRequest,
+  Pose,
+  State extends RigState<Request, Pose, Travel>,
+  Travel extends Blend,
+  Inputs extends unknown[],
+>(name: string, adapter: StatefulAdapter<Request, Pose, State, Travel, Inputs>) {
+  function open(owner: Simulation, saved?: Json) {
+    const opened = openShots<Request, State>(owner.entities, adapter.open, saved, adapter.remap)
+    return {
+      ...opened,
+      shots: opened.state,
+      resolve(simulation: Simulation, ...inputs: Inputs): Pose {
+        const { state } = simulation.shared(key)
+        const frame = adapter.frame(simulation, state, shotStack(state).active(), ...inputs)
+        return frame ? resolveShot(state, gameTick(simulation), frame) : state.current!
+      },
+      current(simulation: Simulation | SimulationView): Pose | undefined {
+        return simulation.shared(key).state.current as Pose | undefined
+      },
+    }
+  }
+  const key: SharedKey<ReturnType<typeof open>> = sharedObject(name, {
+    create: (simulation) => open(simulation),
+    load: (saved, simulation) => open(simulation, saved),
+    save: ({ save }) => save(),
+  })
+  return key
+}
+
 export type { Shading, Billboard, QuadOptions } from './view/quad.ts'
 export { stencilTest } from './pipelines/schema.ts'
 export type { GlobalUniformType, StencilTest } from './pipelines/types.ts'

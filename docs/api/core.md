@@ -118,6 +118,18 @@ export type BlendSpace = Omit<z.infer<typeof space>, 'points'> & { points: reado
 export type BuiltEngine = { readonly plan: EnginePlan; readonly content: ContentSet; };
 ```
 
+### `CameraRig`
+
+```typescript
+export type CameraRig<Request, Pose, State = RigState<Request, Pose>, Inputs extends unknown[] = []> = { state: State; shots: ShotStack<Request>; resolve(simulation: Simulation, ...inputs: Inputs): Pose; current(simulation: Simulation | SimulationView): Pose | undefined; };
+```
+
+### `CameraRigAdapter`
+
+```typescript
+export type CameraRigAdapter<Request, Pose> = { destination(simulation: Simulation, request: Request | undefined, previous: Pose | undefined): Pose; between(from: Pose, to: Pose, share: number): Pose; blend(request: Request | undefined): { ticks: number; straight: boolean; }; remap?: Remap<Request>; };
+```
+
 ### `CapturePort`
 
 ```typescript
@@ -2294,6 +2306,12 @@ cosine: (radians: number) => number
 
 ```typescript
 export declare function createAssetServer({ read, manifest, development }: Options): AssetServer;
+```
+
+### `createCameraRigState`
+
+```typescript
+export declare function createCameraRigState<Request extends ShotRequest, Pose>(name: string, adapter: CameraRigAdapter<Request, Pose>): SharedKey<CameraRig<Request, Pose>>; export declare function createCameraRigState<Request extends ShotRequest, Pose, State extends RigState<Request, Pose, Travel>, Travel extends Blend, Inputs extends unknown[]>(name: string, adapter: StatefulAdapter<Request, Pose, State, Travel, Inputs>): SharedKey<CameraRig<Request, Pose, State, Inputs>>;
 ```
 
 ### `createContentOps`

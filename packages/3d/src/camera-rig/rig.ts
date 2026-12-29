@@ -1,15 +1,12 @@
 import {
   distance3D,
-  entitiesOf,
+  createCameraRigState,
   gameTick,
-  sharedObject,
   directShots,
   shotStack,
   ticksFromSeconds,
-  type Entity,
   type Facing,
   type HandBack,
-  type Json,
   type ShotStack,
   type Simulation,
   type SimulationView,
@@ -20,36 +17,92 @@ import { camerasKind, type CameraSettings } from '../camera-content/settings.ts'
 import { conflicting, type CameraRequest3D, type CameraRig, type CameraPose } from '../camera-content/requests.ts'
 import { path3D, lastPlace } from '../camera-content/path.ts'
 import { drive, destination, type Drive } from './drive.ts'
-import { blendPose, fixedPose, progress } from './poses.ts'
+import { blendPose, fixedPose } from './poses.ts'
 
+type Blend = {
+  from: CameraPose
+  start: number
+  ticks: number
+  straight: boolean
+  glide: boolean
+  readonly elapsed: number
+}
 type Rig = ShotStack<CameraRequest3D> & {
   current?: CameraRig
   photo?: { request: string; paused: { id: string; since: number }[] }
   tick?: number
   active?: string
   drives: Record<string, Drive>
-  blend?: { from: CameraPose; elapsed: number; ticks: number; straight: boolean; glide: boolean }
+  blend?: Blend
 }
-function remap(state: Rig, translate: (target: Entity) => number) {
-  return {
-    ...state,
-    shots: state.shots.map(({ id, request }) => ({
+
+function timed(rig: Rig, blend: Omit<Blend, 'elapsed'>): Blend {
+  return Object.defineProperty(blend, 'elapsed', { get: () => rig.tick! - blend.start, enumerable: false }) as Blend
+}
+
+export const cameraState3D = createCameraRigState<
+  CameraRequest3D,
+  CameraRig,
+  Rig,
+  Blend,
+  [string, WorldQuery3D | null]
+>('cameraRig3D', {
+  open(rig = { next: 0, shots: [], drives: {} }) {
+    if (rig.blend) {
+      const { elapsed, ...blend } = rig.blend
+      blend.start ??= rig.tick! - elapsed
+      rig.blend = timed(rig, blend)
+    }
+    return rig
+  },
+  remap(request, entityOf) {
+    return typeof request.target === 'number'
+      ? { ...request, target: (entityOf(request.target) ?? -1) as Subject }
+      : request
+  },
+  frame(simulation, rig, active, settings, query) {
+    const changedPhoto =
+      rig.active !== active?.id && (rig.current?.mode === 'photo' || active?.request.mode === 'photo')
+    if (!changedPhoto && rig.tick === gameTick(simulation) && rig.current?.id === settings) return
+    const request = active?.request ?? {}
+    const config = simulation.content(camerasKind, settings) as CameraSettings
+    const goal = destination(simulation, request, config, query)
+    const id = active?.id ?? (goal.area ? 'area:' + goal.area : '')
+    if (rig.active !== id && !active && rig.current?.mode !== 'photo') delete rig.drives[id]
+    const start =
+      rig.current?.pose ??
+      fixedPose(simulation, config.fixed, config.projection ?? { type: 'perspective', fieldOfView: 50 })
+    const control = (rig.drives[id] ??= { start, elapsed: 0, value: 0, velocity: 0 })
+    const end = drive(simulation, control, goal, query)
+    if (goal.mode !== 'photo' && goal.mode !== 'shoulder' && end.projection.type === 'perspective' && goal.widen)
+      end.projection = {
+        ...end.projection,
+        fieldOfView: end.projection.fieldOfView + Math.min(goal.widen, config.shoulder.widenMost),
+      }
+    return {
       id,
-      request:
-        typeof request.target === 'number' ? { ...request, target: translate(request.target) as Subject } : request,
-    })),
-  }
-}
-function open(simulation: Simulation, saved?: Rig) {
-  const entities = () => entitiesOf(simulation.entities)
-  const state: Rig = saved ? remap(saved, (index) => entities()[index] ?? -1) : { next: 0, shots: [], drives: {} }
-  return { state, save: () => remap(state, (entity) => entities().indexOf(entity)) }
-}
-export const cameraState3D = sharedObject('cameraRig3D', {
-  create: (simulation) => open(simulation),
-  load: (saved, simulation) => open(simulation, saved as Rig),
-  save: ({ state, save }) => (state.next || state.current ? (save() as Json) : undefined),
+      destination: () => ({ id: settings, mode: goal.mode, pose: end }),
+      blend(previous, startTick) {
+        if (goal.mode === 'photo') return
+        const hand = rig.back ?? request
+        const cut =
+          (!rig.back && (request.orbit || (request.rail && 'ticks' in request.rail))) ||
+          distance3D(previous.pose.position3D, end.position3D) > config.blend.cutDistance
+        const ticks = hand.blendTicks ?? (cut ? 0 : ticksFromSeconds(config.blend.seconds))
+        if (!ticks) return
+        return timed(rig, {
+          from: structuredClone(previous.pose),
+          start: startTick,
+          ticks,
+          glide: !rig.back && !!request.shot,
+          straight: hand.ease === 'straight',
+        })
+      },
+      between: (blend, to, share) => ({ ...to, pose: blendPose(blend.from, to.pose, share, blend.glide) }),
+    }
+  },
 })
+
 /** Request a 3D camera shot and return the id used to release it.
  * @param simulation - Running game.
  * @param request - Target, camera movement and transition settings.
@@ -91,52 +144,7 @@ export function releaseCamera3D(simulation: Simulation, id: string, back?: Omit<
  * @example `cameraRig3D(simulation, 'orbit')`
  */
 export function cameraRig3D(simulation: Simulation, settings: string, query: WorldQuery3D | null = null): CameraRig {
-  const { state: rig } = simulation.shared(cameraState3D)
-  const tick = gameTick(simulation)
-  const active = shotStack(rig).active()
-  const changedPhoto = rig.active !== active?.id && (rig.current?.mode === 'photo' || active?.request.mode === 'photo')
-  if (!changedPhoto && rig.tick === tick && rig.current?.id === settings) return rig.current
-  const request = active?.request ?? {}
-  const config = simulation.content(camerasKind, settings) as CameraSettings
-  const goal = destination(simulation, request, config, query)
-  const id = active?.id ?? (goal.area ? 'area:' + goal.area : '')
-  if (rig.active !== id && !active && rig.current?.mode !== 'photo') delete rig.drives[id]
-  const from = rig.current?.pose
-  const start =
-    from ?? fixedPose(simulation, config.fixed, config.projection ?? { type: 'perspective', fieldOfView: 50 })
-  const control = (rig.drives[id] ??= { start, elapsed: 0, value: 0, velocity: 0 })
-  const end = drive(simulation, control, goal, query)
-  if (goal.mode !== 'photo' && goal.mode !== 'shoulder' && end.projection.type === 'perspective' && goal.widen)
-    end.projection = {
-      ...end.projection,
-      fieldOfView: end.projection.fieldOfView + Math.min(goal.widen, config.shoulder.widenMost),
-    }
-  if (rig.active !== id) {
-    const hand = rig.back ?? request
-    const cut =
-      (!rig.back && (request.orbit || (request.rail && 'ticks' in request.rail))) ||
-      distance3D(start.position3D, end.position3D) > config.blend.cutDistance
-    const ticks = hand.blendTicks ?? (cut ? 0 : ticksFromSeconds(config.blend.seconds))
-    delete rig.blend
-    if (from && ticks > 0 && goal.mode !== 'photo')
-      rig.blend = {
-        from: structuredClone(from),
-        elapsed: 0,
-        ticks,
-        glide: !rig.back && !!request.shot,
-        straight: hand.ease === 'straight',
-      }
-    delete rig.back
-  }
-  const blend = rig.blend
-  let pose = end
-  if (blend && ++blend.elapsed < blend.ticks)
-    pose = blendPose(blend.from, end, progress(blend.elapsed, blend.ticks, blend.straight), blend.glide)
-  else delete rig.blend
-  rig.active = id
-  rig.tick = tick
-  rig.current = { id: settings, mode: goal.mode, pose }
-  return rig.current
+  return simulation.shared(cameraState3D).resolve(simulation, settings, query)
 }
 
 /**

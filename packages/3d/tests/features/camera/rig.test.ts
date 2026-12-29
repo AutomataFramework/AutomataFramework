@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { automataBase } from '../../../../base-figures/src/index.ts'
 import type { sceneSubjects3D } from '../../../src/module/subjects.ts'
 import { createSequenceRunner, sequenceKind, type SequenceFile } from '../../../../extensions/src/entries/sequences.ts'
 import { expect, test } from 'bun:test'
@@ -735,17 +736,16 @@ test('the default drive keeps its turn through photo mode', async () => {
 
 test('base figures use their own bind-pose eye heights', async () => {
   using simulation = await run()
-  const ids = ['automata-boy', 'automata-girl']
   const figures = await loadFigures(
     {
-      content: ids.map((id) => ({ id, kind: 'figure3D', path: 'figures/' + id + '.json' })),
-      assets: ids.map((id) => ({ id: id + '-body', kind: 'model3D', role: 'figure', path: 'models/' + id + '.glb' })),
+      content: automataBase.map(({ content }) => content),
+      assets: automataBase.map(({ asset }) => asset),
     },
     (file) => readFile(join(import.meta.dirname, '../../../../base-figures', file)),
   )
   if (!figures.ok) throw Error(figures.problems[0]!.message)
   giveFigures(figures.value, hostOf(simulation.entities))
-  const [boy, girl] = ids.map((id) => {
+  const [boy, girl] = automataBase.map(({ id }) => {
     const actor = spawnFigure(simulation.entities, id)
     return resolveTarget(simulation, actor).target.eyeHeight
   })

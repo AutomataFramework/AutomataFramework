@@ -71,6 +71,19 @@ const start = { players: 2, seed: 7 }
 const idle = (): PlayerInput => ({ down: [], sticks: {} })
 const jump = { down: ['jump'], sticks: {}, commands: [{ name: 'up' }] }
 
+function vibration(fromStrength: number, minimumStrength: number, strength: number) {
+  const haptics = { strength: 0.6, minimumStrength, milliseconds: 90 }
+  const entries = [{ id: 'hard', event: 'hit', fromStrength, haptics }]
+  return combineFeel({ ...table, entries }, [{ name: 'hit', impact: { strength } }], 0).haptics
+}
+
+test('haptics scale from the row threshold up to the configured strength', () => {
+  expect(vibration(1, 0.2, 1)?.strength).toBe(0.6)
+  expect(vibration(0.5, 0, 0.5)).toBeUndefined()
+  expect(vibration(0.5, 0, 0.75)?.strength).toBeCloseTo(0.3)
+  expect(vibration(0.5, 0.2, 0.5)?.strength).toBeCloseTo(0.12)
+})
+
 test('ten hits give one impact and ten sounds', async () => {
   const hit = { name: 'hit', impact: { strength: 0.75, direction3D: { x: 1, y: 0, z: 0 } } }
   const ten = Array.from({ length: 10 }, () => hit)

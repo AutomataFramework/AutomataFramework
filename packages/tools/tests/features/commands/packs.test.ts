@@ -428,7 +428,7 @@ test('RST-2 figure limits and check are discovered together on the CLI and MCP',
   expect(invalidTemplate.said).toContain('Cannot read the template or model.')
 })
 
-test('RST-37 author, record, bake and reject edited figures in a game', async () => {
+async function authorKeeper() {
   const cwd = templateGame()
   roots.push(cwd)
   const modules = join(cwd, 'node_modules/@automataframework')
@@ -453,6 +453,11 @@ test('RST-37 author, record, bake and reject edited figures in a game', async ()
   const source = readFileSync(join(import.meta.dirname, '../../../../../docs/examples/appearance3D.json'), 'utf8')
   writeFileSync(recipe, source)
   expect(await cli(cwd, ['figure', 'author', 'keeper'])).toEqual({ code: 0, said: 'Authored keeper.' })
+  return { cwd, folder, base, template, templatePath, sourceRoot, recipe, source }
+}
+
+test('RST-37 author, record, bake and reject edited figures in a game', async () => {
+  const { cwd, folder, base, template, templatePath, sourceRoot } = await authorKeeper()
   const [checked, validation] = await Promise.all([
     cli(cwd, ['validate-template', base.id]),
     mcp(cwd, 'validate_template', { id: base.id }),
@@ -501,6 +506,10 @@ test('RST-37 author, record, bake and reject edited figures in a game', async ()
   expect(stale.said).toContain('keeper.splat.glb is a format 1 bake and has no cloth. Run `automata bake` again.')
   writeFileSync(splatPath, bound)
   writeFileSync(figurePath, original)
+}, 120000)
+
+test('RST-37 reject edits to an authored model and its recipe after repair', async () => {
+  const { cwd, folder, recipe, source } = await authorKeeper()
   const model = join(folder, 'built/keeper.glb')
   const bytes = readFileSync(model)
   bytes[bytes.length - 1] = bytes[bytes.length - 1]! ^ 1

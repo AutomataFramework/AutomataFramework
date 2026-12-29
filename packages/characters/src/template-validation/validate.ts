@@ -6,7 +6,7 @@ import { defaultAppearance } from '../recipe/schema.ts'
 import { BoneMapError, readBody3D } from '../base-figure/model.ts'
 import { sculptBody3D } from '../body/body.ts'
 import { fitting3D } from '../garment-drape/fitting.ts'
-import { findLayerLeaks, type LayerLeak } from '@automataframework/3d/bake'
+import { findLayerLeaks, readRgba, type LayerLeak } from '@automataframework/3d/bake'
 import { figureFile } from '../figure-file/write.ts'
 import { fitOutfit3D, outfitLayers3D } from '../outfit/outfit.ts'
 import { fitHair3D } from '../hair/hair-build.ts'
@@ -86,7 +86,9 @@ function dress(template: BaseFigureTemplate, model: Model) {
   const body = sculptBody3D(template, recipe.body, model)
   const fitting = fitting3D(body)
   const garment = fitOutfit3D(fitting, recipe.outfit)
-  const hair = fitHair3D(body, recipe.hair, fitting.figure())
+  const hair = fitHair3D(body, recipe.hair, fitting.figure(), false)
+  // Keep rejecting corrupt skin images even without the decorative lash cards.
+  if (body.material.texture) readRgba(body.material.texture.bytes)
   for (const [index, layer] of [...garment.layers, hair].entries()) {
     const name = recipe.outfit[index]?.id ?? recipe.hair.id
     if (!layer.positions.length || !layer.positions.every(Number.isFinite))

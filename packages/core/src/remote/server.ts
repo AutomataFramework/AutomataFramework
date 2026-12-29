@@ -1,8 +1,8 @@
 import { gameTick } from '../numbers/timers.ts'
 import type { Json, Renderer } from '../engine/types.ts'
 import { activeSession, methods } from './methods.ts'
-import { checkSize, type RemotePort } from './port.ts'
-import type { RemoteAnswer } from './client.ts'
+import { checkSize, type RemotePort } from '../remote-ports/port.ts'
+import type { RemoteAnswer } from '../remote-ports/client.ts'
 
 /**
  * Serves remote inspection requests for a renderer.

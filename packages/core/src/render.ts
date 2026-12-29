@@ -1,6 +1,6 @@
 export { applyStencil } from './render/state/stencil.ts'
 export { targetSet } from './render/pictures/targets.ts'
-export { filterAccess } from './requests/presentation.ts'
+export { filterAccess } from './feedback-requests/presentation.ts'
 export { filterSteps, filterStep, filterRunner } from './render/filters/runner.ts'
 export { bayerThreshold } from './render/shaders/bayer.ts'
 export { paletteTable } from './render/filters/palette-table.ts'

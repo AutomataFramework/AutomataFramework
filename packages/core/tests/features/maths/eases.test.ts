@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { clampLines } from '../../../../../tests/lib/clamp-lines.ts'
 import { type EaseName, ease, eases, lerp, tween } from '../../../src/index.ts'
 
 const names = Object.keys(eases) as EaseName[]
@@ -42,18 +43,27 @@ const forbidden = /Math\.(sin|cos|tan|asin|acos|atan|atan2|pow|exp|log|hypot|ran
 const withoutComments = (text: string): string =>
   text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1')
 
+function cameraForbidden(code: string) {
+  return [...(code.match(/\b60\b/g) ?? []), ...clampLines(code).map((line) => 'clamp on line ' + line)]
+}
+
 const source = join(import.meta.dir, '../../../src')
 
 test('no helper uses a trig, power, log or hypot call, `**`, Math.random or a clock', () => {
   const helpers = ['numbers', 'dynamics', 'camera-shake'].flatMap((folder) =>
     readdirSync(join(source, folder)).map((file) => folder + '/' + file),
   )
-  const found = [...helpers, 'feedback-requests/hints.ts'].flatMap((file) =>
-    [...withoutComments(readFileSync(join(source, file), 'utf8')).matchAll(new RegExp(forbidden, 'g'))].map((m) => [
-      file,
-      m[0],
-    ]),
-  )
+  const camera = '../../2d/src/camera'
+  const files = readdirSync(join(source, camera), { recursive: true, encoding: 'utf8' })
+    .filter((file) => file.endsWith('.ts'))
+    .map((file) => camera + '/' + file)
+  expect(files.length).toBeGreaterThan(0)
+  const found = [...helpers, 'feedback-requests/hints.ts', ...files].flatMap((file) => {
+    const code = withoutComments(readFileSync(join(source, file), 'utf8'))
+    const matches: string[] = code.match(new RegExp(forbidden, 'g')) ?? []
+    if (files.includes(file)) matches.push(...cameraForbidden(code))
+    return matches.map((match) => [file, match])
+  })
   expect(found).toEqual([])
 })
 
@@ -61,5 +71,15 @@ test('the guard does catch what it looks for, outside comments only', () => {
   expect(forbidden.test(withoutComments('/** A doc. */ const x = 1 // never Math.hypot'))).toBe(false)
   for (const planted of ['Math.sin(a)', 'Math.hypot(x, y)', 'x ** 2', 'Math.random()', 'Date.now()', 'Math.pow(a, 3)'])
     expect([planted, forbidden.test(planted)]).toEqual([planted, true])
+  for (const planted of [
+    'ticks / 60',
+    'Math.min(Math.max(x, a), b)',
+    'Math.max(Math.min(x, b), a)',
+    'Math.min(b, Math.max(x, a))',
+    'Math.min(limit(x), Math.max(a, b))',
+    'Math.max (limit(x), Math.min (a, b))',
+  ])
+    expect(cameraForbidden(planted)).toHaveLength(1)
+  expect(cameraForbidden('Math.min(limit(x), y) + Math.max(a, b)')).toEqual([])
   expect(forbidden.test('Math.sqrt(x * x + y * y)')).toBe(false)
 })

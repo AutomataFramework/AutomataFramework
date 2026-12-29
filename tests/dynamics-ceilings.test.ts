@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { expect, test } from 'bun:test'
 import { secondOrderCeiling, secondsFromTicks } from '../packages/core/src/index.ts'
+import { followSettings } from '../packages/2d/src/camera/follow.ts'
 import { squashSettings } from '../packages/core/src/feel/squash.ts'
 import { meterFill, sliceSeconds, stickReturn } from '../packages/shell/src/lib/response.ts'
 import { cameras3D } from '../packages/3d/src/camera-content/settings.ts'
@@ -31,6 +32,11 @@ const camera = cameras3D({ format: 4 })
 const spatial = movement3D({}).movement
 const seconds = secondsFromTicks(1)
 const responses = [
+  ...[2, 4, 5.5].map((ticks) => ({
+    name: ticks + '-tick 2D camera follow',
+    settings: followSettings(ticks),
+    seconds: secondsFromTicks(1),
+  })),
   { name: 'meter fill', settings: meterFill, seconds: sliceSeconds },
   { name: 'floating stick return', settings: stickReturn, seconds: sliceSeconds },
   ...[movement2D({}), movement3D({})].flatMap(({ kind, movement }) => [

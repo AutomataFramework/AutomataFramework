@@ -3,7 +3,7 @@
   import { ticksFromSeconds, type Feedback } from '@automataframework/core'
   import { getHost, type OverlayProps } from '@automataframework/shell/kit'
   import Bulb from './Bulb.svelte'
-  import TipWords from './TipWords.svelte'
+  import TipWords from '../ui-shared/TipWords.svelte'
   import { tipRoom } from './room.ts'
   const host = getHost()
   let { visible, show }: OverlayProps = $props()

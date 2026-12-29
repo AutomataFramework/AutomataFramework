@@ -7,7 +7,7 @@
 - Use `createTurntableCamera`, `stepTurntableCamera` and `turntableShot` to circle a subject. Set yaw and pitch limits in degrees and use `offsetAcross` to frame the subject off centre.
 - The harbour example now follows the walker with the 3D camera rig in orbit mode.
 
-<!-- Public API: fb2fef3beb073728aff1175793658b417094d20f53546323aacf2703dc089074 -->
+<!-- Public API: ea0b1f7f174602bd2bf4a49ba4526dcb654ac9f32dc7689beea3024f7e00c9ec -->
 
 ### Follow-look cameras
 
@@ -15,7 +15,13 @@
 - Use `createFirstPersonCamera`, `stepFirstPersonCamera` and `firstPersonShot` to follow a jump at eye height. Older saves keep their turn and stick speed when loaded.
 - Orbit and shoulder views now ease into turns, track ground height and recover after a wall clears. Format 4 keeps the subject inside a screen-space soft zone. Reduced motion removes landing dip and field of view changes.
 
-<!-- Public API: 2478e8c3f3b786c4f78400999d445a0535dd199e33b32cee457774a3cc0cee6c -->
+<!-- Public API: 57a66bb9cd3ea796f60789c070ef92a811f1c1cb8d3733c27ebeb5547db0154b -->
+
+### Cloth body colliders
+
+- Rebuild authored figures and their splats to let hair and cloth collide with the torso, shoulders, arms and legs. Use `bodyColliders` from `@automataframework/characters/author` to fit the same capsules to a shaped base figure.
+
+<!-- Public API: 3db5759a98697eff640aee6a01953be7005a01c1cce668cee52af4818cdccf93 -->
 
 ### Floating capsule movement
 

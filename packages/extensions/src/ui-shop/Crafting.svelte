@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { dock } from '../ui-wheel/dock.ts'
+  import { dock } from '../ui-shared/dock.ts'
   import { getHost, type ScreenProps } from '@automataframework/shell/kit'
   import { itemCountOf } from '@automataframework/core'
   import { itemOf, type ItemsFile } from '../items/items.ts'
   import type { RecipesFile } from '../trade/schema.ts'
-  import Rows from '../ui-wheel/Rows.svelte'
+  import Rows from '../ui-shared/Rows.svelte'
   let { screen, short = false, bar }: ScreenProps = $props()
   const { game, t, assetUrl, drawnTick, access } = getHost()
   const file = $derived(game.file('recipes', screen.id) as RecipesFile)

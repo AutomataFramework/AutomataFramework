@@ -2,12 +2,29 @@ import assert from 'node:assert/strict'
 import { checkPoses } from '@automataframework/3d/bake'
 import { cross, dot, length3D, subtract3D, type Vector3D } from '@automataframework/core'
 import { poseMatrices } from '../src/garment-support/support.ts'
+import type { finishGarment3D } from '../src/outfit/finish.ts'
 import type { BodyMesh } from '../src/garment-cut/garment-fit.ts'
 import { strike } from './layers.ts'
 import { skin } from './poses.ts'
 import { distanceTo } from './surface.ts'
 
 type Surface = Parameters<typeof skin>[0] & { indices: ArrayLike<number>; normals: ArrayLike<number> }
+
+export function collarIndices(mesh: ReturnType<typeof finishGarment3D>) {
+  const collar = mesh.patches.findIndex(({ name }) => name === 'collar')
+  assert.ok(collar >= 0)
+  const first = mesh.patches.slice(0, collar).reduce((sum, { nu, nv }) => sum + nu * nv, 0)
+  const { nu, nv } = mesh.patches[collar]!
+  const vertices = new Set(Array.from({ length: nu * nv }, (_, i) => first + i))
+  const refined = mesh.patches.reduce((sum, patch) => sum + patch.nu * patch.nv, 0)
+  for (const [i, [a, b]] of mesh.extraUVs.entries()) if (vertices.has(a) && vertices.has(b)) vertices.add(refined + i)
+  const indices: number[] = []
+  for (let i = 0; i < mesh.indices.length; i += 3) {
+    const triangle = mesh.indices.slice(i, i + 3)
+    if (triangle.every((index) => vertices.has(index))) indices.push(...triangle)
+  }
+  return indices
+}
 
 function faces(points: Vector3D[], indices: ArrayLike<number>) {
   return Array.from({ length: indices.length / 3 }, (_, i) => {

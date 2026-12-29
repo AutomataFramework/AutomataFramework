@@ -10,7 +10,7 @@ import { fitOutfit3D, outfitLayers3D } from '../../characters/src/outfit/outfit.
 import { hairColliders } from '../../characters/src/garment-contact/hair.ts'
 import { garmentSupports } from '../../characters/src/garment-contact/worn.ts'
 import { fitHair3D } from '../../characters/src/hair/hair-build.ts'
-import { crossing } from '../../characters/tests/hair-contact.ts'
+import { collarIndices, crossing } from '../../characters/tests/hair-contact.ts'
 import { skin, displace } from '../../characters/tests/poses.ts'
 import { fixtureRenderer } from '../../3d/tests/lib/renderer.ts'
 import { bindCloth } from '../../3d/src/figure-draw/cloth/binding.ts'
@@ -109,17 +109,8 @@ for (const testId of ['H8', 'H9', 'H11', 'H12'])
         const slot = testId === 'H8' ? 'hat' : testId === 'H12' ? 'skirt' : 'coat'
         const target = parts.find((part) => part.extras.automataSlot === slot)!
         const other = parts.find((part) => part.extras.automataSlot === (slot === 'skirt' ? 'body' : 'hair'))!
-        let indices = target.mesh.indices
-        if (slot === 'coat') {
-          let start = 0
-          for (const { name, nu, nv } of garment.layers[target.extras.automataLayer - 1]!.patches) {
-            if (name === 'collar') {
-              indices = indices.filter((i) => i >= start && i < start + nu * nv)
-              break
-            }
-            start += nu * nv
-          }
-        }
+        const indices =
+          slot === 'coat' ? collarIndices(garment.layers[target.extras.automataLayer - 1]!) : target.mesh.indices
         const body = parts[0]!.mesh
         const head = body.indices.filter((_, i, a) =>
           [0, 1, 2].some((k) => body.positions[3 * a[i - (i % 3) + k]! + 1]! > 1.32),

@@ -12,14 +12,17 @@ declare global {
 }
 
 const capture = process.env.STRAND_CAPTURE
-const compare = capture === 'legacy-vs-new'
-const items = compare
-  ? ['H8', 'H9']
-  : capture === 'all'
-    ? Object.keys(takes)
-    : capture
-      ? [capture]
-      : ['H1', 'H13', 'H14']
+const compare = capture === 'legacy-vs-new' || capture?.startsWith('legacy-vs-new:')
+function captureItems() {
+  if (!capture) return ['H1', 'H13', 'H14']
+  if (capture === 'all') return Object.keys(takes)
+  if (capture === 'legacy-vs-new') return ['H1', 'H8', 'H9', 'H11']
+  const ids = compare ? capture.slice('legacy-vs-new:'.length).split(',') : [capture]
+  const items = new Set(ids.map((id) => id.trim()))
+  for (const id of items) if (!Object.hasOwn(takes, id)) throw Error('Unknown capture ' + JSON.stringify(id))
+  return [...items]
+}
+const items = captureItems()
 const quality = process.env.STRAND_QUALITY ?? 'medium'
 const look = process.env.STRAND_LOOK ?? 'plain'
 let fixture: Awaited<ReturnType<typeof prepareStrandCapture>>

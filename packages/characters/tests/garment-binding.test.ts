@@ -1,0 +1,69 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { readFileSync } from 'node:fs'
+import { appearance, bindCloth, buildOutfit, buildHair } from '../src/author.ts'
+import { shapeBody } from './files.ts'
+
+for (const name of ['keeper', 'watchman'])
+  test(name + ' blends garment springs by distance and orders parents by depth', { timeout: 60000 }, () => {
+    const recipe = appearance(
+      JSON.parse(
+        readFileSync(new URL('../../examples-3d/figure/public/content/' + name + '.json', import.meta.url), 'utf8'),
+      ),
+    )
+    const body = shapeBody(recipe.base, recipe.body)
+    const garment = buildOutfit(body, recipe.outfit)
+    const hair = buildHair(body, recipe.hair)
+    const binding = bindCloth(garment, hair)
+    assert.deepEqual(binding, bindCloth(garment, hair))
+    const {
+      particles,
+      garment: { _CLOTH_PARTICLES: indices, _CLOTH_WEIGHTS: weights },
+    } = binding
+    const springs = particles.flatMap((node, index) =>
+      node.kind === 'spring' && node.region !== 'hair' ? [{ node, index }] : [],
+    )
+    const squared = (a: readonly number[], b: readonly number[]) => a.reduce((sum, v, i) => sum + (v - b[i]!) ** 2, 0)
+    const pins = springs.filter(({ node }) => node.pinned)
+    const gaps = springs.map(({ node }) =>
+      Math.sqrt(Math.min(...pins.map((pin) => squared(node.position, pin.node.position)))),
+    )
+    const longest = Math.max(...gaps)
+    assert.ok(longest > 0)
+    for (const [i, { node, index }] of springs.entries()) {
+      assert.equal(node.depth, gaps[i]! / longest)
+      if (i) assert.ok(node.depth! >= springs[i - 1]!.node.depth!)
+      if (node.pinned) {
+        assert.equal(node.depth, 0)
+        continue
+      }
+      const parent = particles[node.parent]!
+      assert.ok(node.parent < index && parent.kind === 'spring' && parent.depth! < node.depth!)
+      const nearer = springs.filter((entry) => entry.node.depth! < node.depth!)
+      assert.equal(
+        squared(node.position, parent.position),
+        Math.min(...nearer.map((entry) => squared(node.position, entry.node.position))),
+      )
+    }
+    const fixed = new Set(garment.rigid)
+    for (let i = 0; i < weights.length; i += 4) {
+      const slots = weights.slice(i, i + 4)
+      assert.ok(Math.abs(slots.reduce((sum, v) => sum + v, 0) - 1) < 1e-6)
+      const point = Array.from(garment.positions.slice((i / 4) * 3, (i / 4) * 3 + 3))
+      const closest = springs
+        .map(({ node, index }) => ({ index, squared: squared(point, node.position), pinned: node.pinned }))
+        .sort((a, b) => a.squared - b.squared)
+      if (fixed.has(i / 4) || (closest[0]!.pinned && closest[0]!.squared === 0)) {
+        assert.deepEqual([...slots], [1, 0, 0, 0])
+        continue
+      }
+      assert.ok(Math.max(...slots) < 1)
+      const inverse = closest.slice(0, 3).map((item) => 1 / (item.squared + 1e-6))
+      const total = inverse.reduce((sum, v) => sum + v, 0)
+      for (let j = 0; j < 3; j++) {
+        assert.equal(indices[i + j], closest[j]!.index)
+        assert.ok(Math.abs(slots[j]! - ((1 - slots[3]!) * inverse[j]!) / total) < 1e-6)
+      }
+      if (slots[3]) assert.equal(particles[indices[i + 3]!]!.kind, 'flexion')
+    }
+  })

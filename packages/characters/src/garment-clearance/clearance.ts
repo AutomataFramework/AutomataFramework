@@ -126,8 +126,12 @@ function obstacles(body: BodyMesh, checks: Poses) {
     const vertices = new Float64Array(body.positions.length)
     if (!index) rest = vertices
     const changed = new Uint8Array(vertices.length / 3)
+    const scratch = { x: 0, y: 0, z: 0 }
     for (let i = 0; i < vertices.length; i += 3) {
-      const p = posed(point(body.positions, i / 3), body, i / 3, transform)
+      scratch.x = body.positions[i]!
+      scratch.y = body.positions[i + 1]!
+      scratch.z = body.positions[i + 2]!
+      const p = posed(scratch, body, i / 3, transform, scratch)
       vertices[i] = p.x
       vertices[i + 1] = p.y
       vertices[i + 2] = p.z
@@ -167,7 +171,7 @@ function obstacles(body: BodyMesh, checks: Poses) {
       const votes = first + diagonal(world, first === 0, signed)
       return votes >= 2 && votes + right(world, votes === 2, signed) > 3
     }
-    return { inside, transform, joint, moved, box }
+    return { inside, transform, joint, moved, box, scratch }
   })
 }
 
@@ -220,6 +224,23 @@ export function clearance(body: BodyMesh, checks?: Poses, signed = false) {
       untangle()
       return
     }
+    const vertices = Array.from({ length: count }, () => ({ x: 0, y: 0, z: 0 }))
+    const updated = new Uint8Array(count)
+    const raised = Array.from({ length: 3 }, () => ({ x: 0, y: 0, z: 0 }))
+    const sample = { x: 0, y: 0, z: 0 }
+    function midpoint(a: Vector3D, b: Vector3D) {
+      sample.x = (a.x + b.x) * 0.5
+      sample.y = (a.y + b.y) * 0.5
+      sample.z = (a.z + b.z) * 0.5
+      return sample
+    }
+    function interior(a: Vector3D, b: Vector3D, c: Vector3D, weight = 1) {
+      const scale = 1 / (2 + weight)
+      sample.x = (a.x + b.x + c.x * weight) * scale
+      sample.y = (a.y + b.y + c.y * weight) * scale
+      sample.z = (a.z + b.z + c.z * weight) * scale
+      return sample
+    }
     const corners = new Set<number>()
     const moved = new Set<number>()
     let dirty: Set<number> | undefined
@@ -254,8 +275,22 @@ export function clearance(body: BodyMesh, checks?: Poses, signed = false) {
           }
           if (!any) continue
         }
-        const vertices: Vector3D[] = []
-        const vertex = (i: number) => (vertices[i] ??= posed(point(positions, i), mesh, i, transform))
+        updated.fill(0)
+        function vertex(i: number) {
+          const position = vertices[i]!
+          if (updated[i]) return position
+          updated[i] = 1
+          position.x = positions[3 * i]!
+          position.y = positions[3 * i + 1]!
+          position.z = positions[3 * i + 2]!
+          return posed(position, mesh, i, transform, position)
+        }
+        function front(i: number, position: Vector3D) {
+          position.x = positions[3 * i]! + normals[3 * i]! * 0.01
+          position.y = positions[3 * i + 1]! + normals[3 * i + 1]! * 0.01
+          position.z = positions[3 * i + 2]! + normals[3 * i + 2]! * 0.01
+          return posed(position, mesh, i, transform, position)
+        }
         for (let k = 0; k < pending.length; k += 3) {
           const a = pending[k]!,
             b = pending[k + 1]!,
@@ -266,22 +301,20 @@ export function clearance(body: BodyMesh, checks?: Poses, signed = false) {
             y = vertex(b),
             z = vertex(c)
           if (
-            inside(scale3D(add3D(add3D(x, y), z), 1 / 3)) ||
-            inside(scale3D(add3D(x, y), 0.5)) ||
-            inside(scale3D(add3D(y, z), 0.5)) ||
-            inside(scale3D(add3D(z, x), 0.5)) ||
-            inside(scale3D(add3D(add3D(x, y), scale3D(z, 2)), 0.25)) ||
-            inside(scale3D(add3D(add3D(y, z), scale3D(x, 2)), 0.25)) ||
-            inside(scale3D(add3D(add3D(z, x), scale3D(y, 2)), 0.25))
+            inside(interior(x, y, z)) ||
+            inside(midpoint(x, y)) ||
+            inside(midpoint(y, z)) ||
+            inside(midpoint(z, x)) ||
+            inside(interior(x, y, z, 2)) ||
+            inside(interior(y, z, x, 2)) ||
+            inside(interior(z, x, y, 2))
           ) {
             if (chordsOnly) {
               // At a folded hinge the nearest exit can be into the crease.
               // A normal offset there inverts the adjoining triangles.
               if ([a, b, c].some((i) => mesh.weights[i * 4]! < 0.999 || mesh.joints[i * 4] !== mesh.joints[a * 4]))
                 continue
-              const front = (i: number) =>
-                posed(add3D(point(positions, i), scale3D(point(normals, i), 0.01)), mesh, i, transform)
-              if (inside(scale3D(add3D(add3D(front(a), front(b)), front(c)), 1 / 3))) continue
+              if (inside(interior(front(a, raised[0]!), front(b, raised[1]!), front(c, raised[2]!)))) continue
             }
             corners.add(a)
             corners.add(b)

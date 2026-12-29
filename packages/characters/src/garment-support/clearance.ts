@@ -30,6 +30,7 @@ export const unitSphere = Array.from({ length: 48 }, (_, j) => {
 })
 export type Obstacle = {
   transform: number[]
+  scratch?: Vector3D
   joint: number
   inside: (world: Vector3D) => boolean
   moved: boolean[]
@@ -40,11 +41,14 @@ function moves(mesh: Skin, i: number, obstacle: Obstacle) {
   for (let k = i * 4; k < i * 4 + 4; k++) if (mesh.weights[k] && obstacle.moved[mesh.joints[k]!]) return true
   return false
 }
+function blocked(obstacle: Obstacle, mesh: Skin, i: number, position: Vector3D) {
+  return obstacle.inside(posed(position, mesh, i, obstacle.transform, obstacle.scratch))
+}
 export function clearVertex(order: Obstacle[], mesh: Skin, i: number, p: Vector3D, reorder = false) {
   for (let j = 0; j < order.length; j++) {
     const obstacle = order[j]!
     if (!obstacle.box(p) && !moves(mesh, i, obstacle)) continue
-    if (!obstacle.inside(posed(p, mesh, i, obstacle.transform))) continue
+    if (!blocked(obstacle, mesh, i, p)) continue
     if (reorder && j) {
       order.copyWithin(1, 0, j)
       order[0] = obstacle
@@ -60,14 +64,17 @@ export function vertexSolver(body: BodyMesh, mesh: Mesh, poses: Obstacle[], pad 
   // Adjacent vertices often hit the same pair of poses. Keep the most
   // recent blockers at the front without reordering the shared grids.
   const order = poses.slice()
+  const shifted = { x: 0, y: 0, z: 0 }
   function settle(i: number, retry = false) {
     const start = point(positions, i)
     const clear = (p: Vector3D) => clearVertex(order, mesh, i, p, true)
     if (clear(start)) return false
     const normal = point(normals, i)
     const offset = (direction: Vector3D, t: number) => {
-      const next = add3D(start, scale3D(direction, t))
-      return { x: Math.fround(next.x), y: Math.fround(next.y), z: Math.fround(next.z) }
+      shifted.x = Math.fround(start.x + direction.x * t)
+      shifted.y = Math.fround(start.y + direction.y * t)
+      shifted.z = Math.fround(start.z + direction.z * t)
+      return shifted
     }
     let best = Infinity,
       axis = normal
@@ -83,7 +90,7 @@ export function vertexSolver(body: BodyMesh, mesh: Mesh, poses: Obstacle[], pad 
           for (let j = 0; j < 7; j++) {
             const mid = (low + high) / 2
             const candidate = offset(direction, mid)
-            if (all ? clear(candidate) : !limit.inside(posed(candidate, mesh, i, limit.transform))) high = mid
+            if (all ? clear(candidate) : !blocked(limit, mesh, i, candidate)) high = mid
             else low = mid
           }
           return high
@@ -123,7 +130,7 @@ export function vertexSolver(body: BodyMesh, mesh: Mesh, poses: Obstacle[], pad 
       }
       add(parent)
       for (const obstacle of poses) {
-        if (obstacle.joint >= 0 && obstacle.inside(posed(start, mesh, i, obstacle.transform))) {
+        if (obstacle.joint >= 0 && blocked(obstacle, mesh, i, start)) {
           add(obstacle.joint)
         }
       }

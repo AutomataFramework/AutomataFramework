@@ -29,7 +29,13 @@ export function poseMatrices(body: BodyMesh, poses: Poses) {
     return matrices
   })
 }
-export function posed(point: Vector3D, mesh: Binding, vertex: number, matrices: number[]) {
+export function posed(
+  point: Vector3D,
+  mesh: Binding,
+  vertex: number,
+  matrices: number[],
+  into: Vector3D = { x: 0, y: 0, z: 0 },
+) {
   let x = 0,
     y = 0,
     z = 0
@@ -56,7 +62,10 @@ export function posed(point: Vector3D, mesh: Binding, vertex: number, matrices: 
         matrices[offset + 10]! * point.z +
         matrices[offset + 14]!)
   }
-  return { x, y, z }
+  into.x = x
+  into.y = y
+  into.z = z
+  return into
 }
 function segments(body: BodyMesh, poses: Poses, map?: BoneMap) {
   const { joints } = body.rig

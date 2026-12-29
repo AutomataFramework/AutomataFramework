@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { spawnSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { reachedBy, readPackages } from '../../scripts/package-graph.ts'
 import {
@@ -276,6 +276,33 @@ describe('unit test pieces', () => {
     }
   })
 
+  test('weighted files break ties by filename then lowest worker index', () => {
+    const weights = new Map([
+      ['a', 6],
+      ['b', 9],
+      ['c', 3],
+      ['d', 2],
+      ['e', 2],
+      ['f', 2],
+    ])
+    const selected = [...weights.keys()]
+    for (const expected of [
+      [selected],
+      [
+        ['b', 'd', 'f'],
+        ['a', 'c', 'e'],
+      ],
+      [['b'], ['a'], ['c', 'f'], ['d', 'e']],
+    ]) {
+      const pieces = expected.length
+      for (const order of [selected, selected.toReversed()]) {
+        const shards = expected.map((_, index) => partitionFiles(order, index + 1, pieces, weights))
+        expect(shards).toEqual(expected)
+        expect(shards.flat().toSorted()).toEqual(selected)
+      }
+    }
+  })
+
   test('the longest suites go first and unmeasured files keep their own rotation', () => {
     const weights = new Map([
       ['a', 9],
@@ -294,7 +321,14 @@ describe('unit test pieces', () => {
   test('four workers split the longest suites and carry similar measured loads', () => {
     const shards = Array.from({ length: 4 }, (_, index) => partitionFiles(files, index + 1, 4))
     const worker = (file: string) => shards.findIndex((shard) => shard.includes(file))
-    expect(slowSuites.slice(0, 4).map(worker)).toEqual([0, 1, 2, 3])
+    const longest = [
+      'packages/characters/tests/template.test.ts',
+      'packages/characters/tests/clearance.test.ts',
+      'tests/scripts/figure.test.ts',
+      'tests/scripts/preview.test.ts',
+    ]
+    expect(slowSuites.slice(0, 4)).toEqual(longest)
+    expect(longest.map(worker)).toEqual([0, 1, 2, 3])
     expect(worker('tests/scripts/preview.test.ts')).not.toBe(worker('tests/scripts/figure.test.ts'))
     const characters = ['outfit', 'cloth', 'troupe'].map((name) => worker(`packages/characters/tests/${name}.test.ts`))
     expect(characters.toSorted()).toEqual([1, 2, 3])
@@ -302,12 +336,12 @@ describe('unit test pieces', () => {
     expect(Math.max(...loads) / Math.min(...loads)).toBeLessThan(1.15)
   })
 
-  test('a characters-only run splits author, outfit and troupe across three workers', () => {
+  test('a characters-only run splits its four longest suites across four workers', () => {
     const shards = Array.from({ length: 4 }, (_, index) => partitionFiles(testsOf('characters'), index + 1, 4))
-    const workers = ['author', 'outfit', 'troupe'].map((name) =>
+    const workers = ['template', 'clearance', 'outfit', 'author', 'troupe'].map((name) =>
       shards.findIndex((shard) => shard.includes(`packages/characters/tests/${name}.test.ts`)),
     )
-    expect(workers).toEqual([0, 1, 3])
+    expect(workers).toEqual([0, 1, 2, 3, 3])
   })
 
   test('consecutive files in one package run on different workers', () => {
@@ -430,11 +464,11 @@ describe('slow suites start first on parallel workers', () => {
 
   test('only file arguments move, leaving folders, flags and their values in place', () => {
     const options = ['-t', 'gate', './packages/core/tests/', '--bail']
-    expect(orderTestFiles([figure, ...options, preview])).toEqual([preview, ...options, figure])
+    expect(orderTestFiles([preview, ...options, figure])).toEqual([figure, ...options, preview])
     expect(orderTestFiles(options)).toEqual(options)
     for (const flag of ['-t', '--path-ignore-patterns']) {
       const filter = [flag, './match.test.ts']
-      expect(orderTestFiles([...filter, figure, preview])).toEqual([...filter, preview, figure])
+      expect(orderTestFiles([...filter, preview, figure])).toEqual([...filter, figure, preview])
     }
     expect(testTurns([figure, ...options, preview], true)).toEqual([
       [preview, '-t', 'gate', '--bail'],
@@ -443,17 +477,25 @@ describe('slow suites start first on parallel workers', () => {
     ])
   })
 
+  test('every measured suite is a tracked unit test', () => {
+    const tracked = execFileSync('git', ['ls-files', '-z', '*.test.ts'], { encoding: 'utf8' }).split('\0')
+    for (const file of suiteDurations.keys()) {
+      expect(tracked).toContain(file)
+      expect(files).toContain(file)
+    }
+  })
+
   test('Bun receives relative weights for ordinary files as well as slow suites', () => {
     const { files: weights } = testTimings([...ordinary, figure, preview, ...slowSuites])
-    expect(slowSuites).toHaveLength(31)
-    expect(weights[slowSuites[0]!]).toBe(145_000)
-    expect(weights['tests/scripts/preview.test.ts']).toBe(136_800)
-    expect(weights['tests/scripts/figure.test.ts']).toBe(116_500)
-    expect(weights['tests/consumers/packed.test.ts']).toBe(83_100)
-    expect(weights['packages/world-builder/tests/environment.test.ts']).toBe(12_000)
+    expect(slowSuites).toHaveLength(40)
+    expect(weights[slowSuites[0]!]).toBe(307_500)
+    expect(weights['tests/scripts/preview.test.ts']).toBe(124_400)
+    expect(weights['tests/scripts/figure.test.ts']).toBe(130_400)
+    expect(weights['tests/consumers/packed.test.ts']).toBe(113_400)
+    expect(weights['packages/characters/tests/flexion.test.ts']).toBe(10_100)
     expect(weights['tests/gate.test.ts']).toBe(200)
-    expect(weights['tests/scripts/preview.test.ts']!).toBeGreaterThan(weights['tests/scripts/figure.test.ts']!)
-    expect(weights['tests/scripts/figure.test.ts']!).toBeGreaterThan(weights['tests/gate.test.ts']!)
+    expect(weights['tests/scripts/figure.test.ts']!).toBeGreaterThan(weights['tests/scripts/preview.test.ts']!)
+    expect(weights['tests/scripts/preview.test.ts']!).toBeGreaterThan(weights['tests/gate.test.ts']!)
     expect(weights['tests/gate.test.ts']).toBeGreaterThan(0)
   })
 

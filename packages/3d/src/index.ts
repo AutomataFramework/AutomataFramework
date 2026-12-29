@@ -58,7 +58,7 @@ export {
 export { addFigureDeformer } from './figure-draw/deform/deformers.ts'
 export type { FigureDeformer, DeformFrame, DeformPoint } from './figure-draw/deform/types.ts'
 export { applyFlexion } from './figure-draw/deform/flexion.ts'
-export { figureCloth, type FigureCloth } from './figure-draw/cloth/binding.ts'
+export { figureCloth, type FigureCloth, type JointCollider } from './figure-draw/cloth/binding.ts'
 export {
   drawFigure,
   type FigurePose,

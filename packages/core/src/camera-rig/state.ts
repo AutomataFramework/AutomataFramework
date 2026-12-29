@@ -14,6 +14,7 @@ export type CameraRig<Request, Pose, State = shots.RigState<Request, Pose>, Inpu
 
 /**
  * Register the returned key with engine.shared(). Each simulation owns its shots, cuts and saved blend.
+ * With a stateful adapter, `rig` and `state` refer to the same saved state.
  * @example `const rig = simulation.shared(cameraKey); shotStack(rig.shots).take(request); rig.resolve(simulation)`
  * @param name - Unique key in the saved game.
  * @param adapter - Resolves poses and supplies transition defaults or a frame with rig-specific state.
@@ -31,7 +32,7 @@ export function createCameraRigState<
 >(
   name: string,
   adapter: shots.StatefulAdapter<Simulation, Request, Pose, State, Travel, Inputs>,
-): SharedKey<CameraRig<Request, Pose, State, Inputs>>
+): SharedKey<CameraRig<Request, Pose, State, Inputs> & { readonly rig: State }>
 export function createCameraRigState<
   Request extends shots.ShotRequest,
   Pose,
@@ -63,6 +64,9 @@ function rigKey<
     )
     const camera = {
       ...rig,
+      get rig(): State {
+        return this.state
+      },
       current(simulation: Simulation | SimulationView): Pose | undefined {
         return simulation.shared(key).state.current as Pose | undefined
       },
@@ -70,7 +74,7 @@ function rigKey<
     saves.set(camera, save)
     return camera
   }
-  const key: SharedKey<CameraRig<Request, Pose, State, Inputs>> = sharedObject(name, {
+  const key: SharedKey<CameraRig<Request, Pose, State, Inputs> & { readonly rig: State }> = sharedObject(name, {
     create: (simulation) => open(simulation),
     load: (saved, simulation) => open(simulation, saved),
     save: (camera) => saves.get(camera)!(),

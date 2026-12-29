@@ -3,9 +3,25 @@ import { compass } from '../src/entries/goals.ts'
 import { catalog } from '../src/entries/catalog.ts'
 import { expect, test } from 'bun:test'
 import { globSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, posix } from 'node:path'
+import { references } from '../../../scripts/module-paths.ts'
 
 const source = join(import.meta.dir, '../src')
+
+test('UI modules share components only through ui-shared', () => {
+  const violations: string[] = []
+  for (const path of globSync('ui-*/**/*.{ts,js,svelte,css}', { cwd: source })) {
+    const file = path.replaceAll('\\', '/')
+    const [owner] = file.split('/')
+    for (const { value } of references(file, readFileSync(join(source, file), 'utf8'))) {
+      if (!value.startsWith('.')) continue
+      const [target] = posix.join(posix.dirname(file), value).split('/')
+      if (target?.startsWith('ui-') && target !== owner && target !== 'ui-shared')
+        violations.push(file + ' imports ' + value)
+    }
+  }
+  expect(violations).toEqual([])
+})
 
 test('extensions use the shell through its kit', () => {
   const root = join(source, '..')

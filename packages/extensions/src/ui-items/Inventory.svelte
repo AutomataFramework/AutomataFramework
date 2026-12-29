@@ -1,7 +1,8 @@
 <script lang="ts">
   import { getHost, ScrollBar, type TabProps } from '@automataframework/shell/kit'
   import { heldItems, type ItemsFile } from '../items/items.ts'
-  import ItemTile from '../ui-wheel/ItemTile.svelte'
+  import { dock } from '../ui-shared/dock.ts'
+  import ItemTile from '../ui-shared/ItemTile.svelte'
   let { tab, screen, short, bar }: TabProps = $props()
   const { game, t, drawnTick, assetUrl } = getHost()
   const { depth } = game
@@ -26,15 +27,11 @@
     game.command(name, { id }, screen.player)
     revision++
   }
-  function dock(node: HTMLElement) {
-    bar?.lastElementChild?.before(node)
-    return { destroy: () => node.remove() }
-  }
 </script>
 
 <div data-pack class:short>
   {#if short && bar}
-    <button use:dock disabled={$depth > 1} onclick={() => (filter = (filter + 1) % labels.length)}
+    <button use:dock={bar} disabled={$depth > 1} onclick={() => (filter = (filter + 1) % labels.length)}
       >{labels[filter]} ▾</button
     >
   {:else}

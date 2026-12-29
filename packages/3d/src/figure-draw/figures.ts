@@ -15,7 +15,7 @@ import { remapJoints } from '../rig/rig.ts'
 import { meshSurface3D } from '../surfaces/mesh.ts'
 import { splatSurface3D } from '../surfaces/splat.ts'
 
-import { particle, jointCollider, bindCloth } from './cloth/binding.ts'
+import { clothParticleSchema, jointCollider, bindCloth } from './cloth/binding.ts'
 import { draws } from './submit.ts'
 function checked<Value>(result: Result<Value>) {
   if (result.ok) return result.value
@@ -87,7 +87,7 @@ export async function loadFigureDraws3D(backend: BatchStore3D, options: Options,
       throw Error(path + ' has invalid cloth colliders.')
     const lattice =
       modelExtras && typeof modelExtras === 'object' && 'automataCloth' in modelExtras ? modelExtras.automataCloth : []
-    const parsed = z.array(particle).max(1024).safeParse(lattice)
+    const parsed = z.array(clothParticleSchema).max(1024).safeParse(lattice)
     if (!parsed.success) throw Error(path + ' has an invalid cloth lattice.')
     const particles = parsed.data
     if (

@@ -405,7 +405,7 @@ baseFigureTemplate: import("@automataframework/core").ContentKind<{ format: 1; i
 ### `bindCloth`
 
 ```typescript
-export declare function bindCloth(garment: Garment, hair: Surface): { particles: ({ kind: "spring"; panel?: string | undefined; region: "hair" | "hem" | "soft"; parent: number; pinned: boolean; position: [number, number, number]; joints: [number, number, number, number]; weights: [number, number, number, number]; } | { kind: "flexion"; joint: number; direction: [number, number, number]; gain: number; })[]; garment: { _CLOTH_PARTICLES: Uint8Array<ArrayBuffer>; _CLOTH_WEIGHTS: Float32Array<ArrayBuffer>; }; hair: { _CLOTH_PARTICLES: Uint8Array<ArrayBuffer>; _CLOTH_WEIGHTS: Float32Array<ArrayBuffer>; }; };
+export declare function bindCloth(garment: Garment, hair: Surface): { particles: ({ kind: "spring"; panel?: string | undefined; region: "hair" | "hem" | "soft"; parent: number; pinned: boolean; depth?: number | undefined; normal?: [number, number, number] | undefined; cap?: number | undefined; position: [number, number, number]; joints: [number, number, number, number]; weights: [number, number, number, number]; } | { kind: "flexion"; joint: number; direction: [number, number, number]; gain: number; })[]; garment: { _CLOTH_PARTICLES: Uint8Array<ArrayBuffer>; _CLOTH_WEIGHTS: Float32Array<ArrayBuffer>; }; hair: { _CLOTH_PARTICLES: Uint8Array<ArrayBuffer>; _CLOTH_WEIGHTS: Float32Array<ArrayBuffer>; }; };
 ```
 
 ### `bodyColliders`
@@ -423,7 +423,7 @@ export declare function buildAtlas(body: BodyMesh, outfit: { layers: (Pick<Surfa
 ### `buildHair`
 
 ```typescript
-export declare function buildHair(body: BodyMesh, hair: Appearance['hair']): ReturnType<typeof surface> & { rigid: number[]; layers: { layer: number; afterFinish: boolean; indices: number[]; }[]; };
+export declare function buildHair(body: BodyMesh, hair: Appearance['hair']): ReturnType<typeof surface> & { strandIds: Uint16Array; strandArc: Float32Array; rigid: number[]; layers: { layer: number; afterFinish: boolean; indices: number[]; }[]; };
 ```
 
 ### `buildOutfit`

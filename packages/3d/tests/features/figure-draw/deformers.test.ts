@@ -3,6 +3,11 @@ import { replayBytes } from './replay.ts'
 import { expect, test } from 'bun:test'
 import { createEngine, createSimulationHost, setMotion } from '@automataframework/core'
 import {
+  setFigureCloth,
+  clothParticleSchema,
+  figureCloth,
+  type FigureClothLattice,
+  type JointCollider,
   setSecondaryMotion,
   addFigureDeformer,
   drawFigure,
@@ -280,5 +285,134 @@ test('a provider steps once per drawn copy, preserves flexion indices and releas
   setSecondaryMotion(engine, null)
   expect(released).toEqual([2, 1])
   expect(drawnCloth(draw(9)[0]!)!.offsets[8]).toBe(0)
+  live.close()
+})
+
+test('a stale remover cannot remove a later registration of the same deformer', () => {
+  const { engine, draw, live } = setup()
+  let calls = 0
+  const effect: FigureDeformer = {
+    ...bend,
+    update() {
+      calls++
+    },
+  }
+  const first = addFigureDeformer(engine, effect)
+  first()
+  const second = addFigureDeformer(engine, effect)
+  first()
+  first()
+  draw(1)
+  expect(calls).toBe(1)
+  second()
+  draw(2)
+  expect(calls).toBe(1)
+  live.close()
+})
+
+function lattice(count: number): FigureClothLattice {
+  const attributes = new Float32Array(count * 8)
+  for (let i = 0; i < count; i++) attributes[8 * i + 4] = 1
+  return {
+    attributes,
+    particles: [
+      {
+        kind: 'spring',
+        region: 'hair',
+        pinned: false,
+        parent: -1,
+        position: [0, 0, 0],
+        joints: [0, 0, 0, 0],
+        weights: [1, 0, 0, 0],
+      },
+    ],
+  }
+}
+test('runtime cloth combines part-local rows, poses capsules and releases old copies on replacement and clear', () => {
+  const { host, engine, renderer, live, draw } = setup()
+  const first = lattice(3),
+    second = lattice(1)
+  first.order = [1, 0]
+  const root = first.particles[0]!
+  if (root.kind !== 'spring') throw Error('Expected a spring')
+  first.particles.push({ ...root, parent: 0, depth: 1 })
+  first.attributes[16] = 1
+  second.colliders = [{ shape: 'capsule', joint: 0, offset3D: [1, 0, 0], tail3D: [1, 1, 0], radius: 0.1 }]
+  const released: number[] = []
+  const seen: import('../../../src/index.ts').SecondaryFigure[] = []
+  setSecondaryMotion(engine, {
+    id: 'runtime',
+    step(figure) {
+      seen.push(figure)
+    },
+    release(figure) {
+      released.push(figure.owner)
+    },
+  })
+  setFigureCloth(renderer, 'test', [first, second])
+  const batches = draw(1)
+  expect(drawnCloth(batches[0]!)!.attributes[0]).toBe(1)
+  expect(drawnCloth(batches[1]!)!.attributes[0]).toBe(2)
+  expect(second.attributes[0]).toBe(0)
+  expect(seen[0]!.springs.map((s) => [s.parent, s.joints[0]])).toEqual([
+    [-1, 1],
+    [0, 1],
+    [-1, 0],
+  ])
+  expect(seen[0]!.colliders).toEqual([
+    { shape: 'capsule', offset3D: { x: 1, y: 0, z: 0 }, tail3D: { x: 1, y: 1, z: 0 }, radius: 0.1 },
+  ])
+  setFigureCloth(host, 'test', [undefined, second])
+  expect(released).toEqual([1])
+  expect(drawnCloth(draw(2)[0]!)).toBeUndefined()
+  expect(seen[1]!.springs).toHaveLength(1)
+  setFigureCloth(host, 'test')
+  expect(released).toEqual([1, 1])
+  expect(drawnCloth(draw(3)[1]!)).toBeUndefined()
+  expect(seen[2]!.springs).toHaveLength(0)
+  live.close()
+})
+test('invalid runtime lattices leave all parts and active copies intact', () => {
+  const { host, engine, live, draw } = setup()
+  const part = draws(host).get('test')!.parts[0]!
+  const first = lattice(3),
+    second = lattice(1)
+  let releases = 0
+  setSecondaryMotion(engine, {
+    id: 'validation',
+    step() {},
+    release() {
+      releases++
+    },
+  })
+  setFigureCloth(host, 'test', [first, undefined])
+  draw(0)
+  const before = figureCloth(part)
+  expect(() => setFigureCloth(host, 'absent')).toThrow(RangeError)
+  expect(() => setFigureCloth(host, 'test', [first])).toThrow(RangeError)
+  expect(() => setFigureCloth(host, 'test', [first, first])).toThrow(RangeError)
+  for (const index of [-1, 1, 0.5, NaN]) {
+    second.attributes[3] = index
+    expect(() => setFigureCloth(host, 'test', [undefined, second])).toThrow(RangeError)
+  }
+  second.attributes[3] = 0
+  second.particles = Array(128).fill(first.particles[0])
+  expect(() => setFigureCloth(host, 'test', [first, second])).toThrow(RangeError)
+  second.particles = [first.particles[0]!]
+  for (const change of [{ depth: 2 }, { cap: -1 }, { normal: [0, 0, 0] }, { parent: 0 }])
+    expect(() =>
+      setFigureCloth(host, 'test', [
+        undefined,
+        { ...second, particles: [Object.assign({}, second.particles[0]!, change)] },
+      ]),
+    ).toThrow()
+  second.colliders = [{ shape: 'capsule', radius: -1 } as JointCollider]
+  expect(() => setFigureCloth(host, 'test', [undefined, second])).toThrow()
+  expect(figureCloth(part)).toBe(before)
+  expect(releases).toBe(0)
+  const old = first.particles[0]!
+  expect(clothParticleSchema.parse({ ...old, unknown: true })).toEqual(old)
+  const root = { ...old, depth: 0, normal: [0, 1, 0] as [number, number, number], cap: 0 }
+  expect(clothParticleSchema.parse(root)).toEqual(root)
   live.close()
 })

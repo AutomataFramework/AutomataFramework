@@ -8,7 +8,15 @@
 - First-person views lean forward to see the feet, limit landing dip above high collars and hide nearby head geometry while preserving shadows. Try `/camera/?rig=firstPerson` and walk to see the stride timing.
 - Set `setHeadBob` and `setPlayerFieldOfView` on the host to adjust the drawn view without changing aim or saves. Reduced motion halves shake and removes roll, landing dip and lens widening.
 
-<!-- Public API: 20e258025485f8f8dc67965bfea7d6a816426093cdd9b44f548a257e65c7ef30 -->
+<!-- Public API: 12ccf959fbfd0864abc08cf0d003072e74d613da4ac093068dec7700b43ceef5 -->
+### Figure cloth and directional wind
+
+- Attach, replace or clear cloth on registered figures with `setFigureCloth`. Use `clothParticleSchema` to validate springs and flexion nodes. Existing figures still load.
+- Rebuild fitted figures and splats to blend neighbouring hair guides and garment springs. Covered guides mark their first two nodes with a zero displacement cap.
+- Pass a drawing-space velocity in metres per second to the cloth wind callback. A number still means speed along positive X.
+- Removing a deformer twice now leaves a later registration intact. Bake tools can hash a typed array slice with `digestValues`.
+
+<!-- Public API: 7961374661744c1d83c3095d463ad9dc73732c3e6a1a3831c33e168ffef62bdd -->
 
 ### Capsule cameras and figures
 
@@ -60,6 +68,12 @@
 - Stateful cameras created with `createCameraRigState` expose the same state through `rig` and `state`.
 
 <!-- Public API: 3cedddf367f7cb2c5acd0c47dd6e138fe52607e3a97fdf872bba620406b8653a -->
+
+### M4A.1n - Fit hair to collars and hats
+
+- Bend locks over worn collars and necklines across the check poses. A fitted hat tucks hair inside the crown and lets the locks fall below the brim. Rebuild authored figures and splats to pick up the fit.
+
+<!-- Public API: 3db5759a98697eff640aee6a01953be7005a01c1cce668cee52af4818cdccf93 -->
 
 ### Cloth body colliders
 

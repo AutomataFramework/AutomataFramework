@@ -512,6 +512,15 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | On `/seams/?dust=1`, switch the wings to hide one dust region and switch back to restore it. | `packages/examples-3d/seams/tests/seams.spec.ts` | "external dust follows the wing change on" |
 | Load an external cloud and keep opaque and translucent points in their regions. | `packages/3d/tests/features/gltf-splats/cloud.test.ts` | "outside clouds use the live figure levels" |
 | Keep masked meshes and splats within eight WebGPU vertex buffers, including after a resize. | `packages/3d/tests/features/figure-draw/vertex.test.ts` | "masked figure buffers fit WebGPU before and after capacity reuse" |
+| Replace cloth on a registered figure and restart each drawn copy. | `packages/3d/tests/features/figure-draw/deformers.test.ts` | "runtime cloth combines part-local rows, poses capsules and releases old copies on replacement and clear" |
+| Remove and register the same deformer again. | `packages/3d/tests/features/figure-draw/deformers.test.ts` | "a stale remover cannot remove a later registration of the same deformer" |
+| Keep a short bang near the scalp while longer locks swing. | `packages/characters/tests/guides.test.ts` | "open guides preserve strand order, linear displacement and the short bang limit" |
+| Mark covered roots and upper guide nodes with zero displacement under a hat. | `packages/characters/tests/guides.test.ts` | "hat boundaries separate guides and only restrain the first two nodes" |
+| Keep wisps on their outer locks without moving the roots. | `packages/characters/tests/strands.test.ts` | name + ' measures fitted rows across lining, layers, pieces and wisps, excluding scalp and lashes' |
+| Separate overlapping rows of covered and exposed roots. | `packages/characters/tests/guides.test.ts` | 'interleaved hat roots keep separate ' + (closed ? 'closed' : 'open') + ' guide rings' |
+| Let the tips move below the fitted brim. | `packages/characters/tests/strands.test.ts` | "Keeper binds the fitted separates hat without restraining the lower locks" |
+| Blend garment springs and carry narrow bands with the fabric beneath them. | `packages/characters/tests/garment-binding.test.ts` | name + ' blends garment springs by distance and orders parents by depth' |
+| Turn a gust across the figure. | `packages/cloth/tests/lifecycle.test.ts` | "scalar wind matches positive X velocity and crosswind moves the tip along Z" |
 | Keep resting springs clear of the body and block windblown hair and cloth with posed capsules. | `packages/cloth/tests/figure.test.ts` | id + ' rests outside body capsules and clears them in a gust' |
 | Move a figure’s hair after a turn and let it settle. | `packages/cloth/tests/chains.test.ts` | "hair swings after a turn, settles and repeats at equal ticks" |
 | Keep spring motion out of saved state. | `packages/cloth/tests/extension.test.ts` | "the same seed and ticks hash equally while the drawing provider moves hair" |
@@ -975,6 +984,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Diagnose visible layers by rank and normal distance. | `packages/3d/tests/features/bake/layers.test.ts` | "only a higher worn layer hides a sample within four centimetres of its footprint" |
 | Keep fabric colours inside the atlas gutter. | `packages/characters/tests/atlas-seams.test.ts` | "red and blue pieces keep their own colour at every sampled seam" |
 | Spend more samples where sleeves stretch. | `packages/3d/tests/features/bake/stretch.test.ts` | "a bending sleeve spends more of its sample budget on the elbow than the cuff" |
+| Limit upper and lower sleeve splats at open cuffs and keep full overlap mid-sleeve. | `packages/3d/tests/features/bake-splats/cuff.test.ts` | "upper and lower sleeve splats stop at open cuffs and keep their full overlap mid-sleeve" |
 | Distinguish a passing limb from a penetration. | `packages/3d/tests/features/bake/layer-leaks.test.ts` | "a foreground limb must exit clear of the outer face to occlude it" |
 | Limit foreground splat coverage to the contact range. | `packages/3d/tests/features/bake/layer-leaks.test.ts` | "foreground splats stop occluding the report beyond the four centimetre contact range" |
 | Resolve support sections on renamed rigs. | `packages/characters/tests/clearance.test.ts` | "joint aliases and explicit bone maps preserve the same support sections" |
@@ -1028,6 +1038,10 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Check skin coverage at rest, during actions and in deep folds. | `packages/characters/tests/cover.test.ts` | 'RST-142 ' + id + ' keeps skin under its cloth at rest, in four actions and at 120 degree folds' |
 | Check that collar points rest on the coat. | `packages/characters/tests/collar.test.ts` | 'RST-145 ' + id + ' collar points rest on the coat in every pose' |
 | Keep the strap outside the coat and collar in every pose. | `packages/characters/tests/collar.test.ts` | 'RST-145 ' + id + ' baldric stays outside the coat and collar in every pose' |
+| Bend locks over a collar without crossing either fold. | `packages/characters/tests/collar.test.ts` | id + ' hair clears the stand and fall in every check pose' |
+| [Fit hair under a hat and leave lashes on the eyelids](../../packages/characters/README.md#hair) | `packages/characters/tests/hair.test.ts` | base.id + ' keeps long and short hair clear of the hat in every check pose' |
+| Keep the temples, fringe and nape covered under a hat with or without a high collar. | `packages/characters/tests/hair.test.ts` | 'Keeper keeps her hair below the brim' + (coat ? ' and clears the high collar' : '') |
+| Tuck a lock that starts directly above the scalp centre. | `packages/characters/tests/hair.test.ts` | 'Keeper tucks a lock starting on the crown axis under the hat in every check pose' |
 | [Build hair and lashes in a stable order](../../packages/characters/README.md#hair) | `packages/characters/tests/hair.test.ts` | 'Node and Bun replay the same hair and four lid strips in the same order' |
 | Keep skin colour out of distant wisps and lashes | `packages/characters/tests/hair.test.ts` | "authored wisps and lashes stay dark and feathered down to the last mip" |
 | [Cover the scalp and layer sculpted hair](../../packages/characters/README.md#hair) | `packages/characters/tests/hair.test.ts` | 'RST-143 ' + id + ' hair leaves no bare scalp from any side' |

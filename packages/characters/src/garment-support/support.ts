@@ -1,4 +1,4 @@
-import { bakeDigest, checkPoses } from '@automataframework/3d/bake'
+import { bakeDigest, checkPoses, digestValues } from '@automataframework/3d/bake'
 import { boneNames, humanJoints, type BoneMap, type HumanBone, compose, poseFigure } from '@automataframework/3d/scene'
 import { add3D, dot, subtract3D, type Vector3D } from '@automataframework/core'
 import type { shapeFace } from '../body/face.ts'
@@ -67,6 +67,17 @@ export function posed(
   into.z = z
   return into
 }
+/** Express a skinned vertex in the rest frame of the joint carrying its support. */
+export function relativeTo(owner: number, point: Vector3D, mesh: Binding, vertex: number, transform: number[]) {
+  const base = owner * 16
+  const local = subtract3D(posed(point, mesh, vertex, transform), read(transform, base + 12))
+  return {
+    x: dot(local, read(transform, base)),
+    y: dot(local, read(transform, base + 4)),
+    z: dot(local, read(transform, base + 8)),
+  }
+}
+
 function segments(body: BodyMesh, poses: Poses, map?: BoneMap) {
   const { joints } = body.rig
   const resolve = boneNames()
@@ -114,15 +125,8 @@ function segments(body: BodyMesh, poses: Poses, map?: BoneMap) {
     clouds.set(owner, points)
     const original = read(body.positions, vertex * 3)
     points.push(original)
-    const base = owner * 16
-    // Undo the segment's rigid motion. Only relative motion at a bend expands its hull.
     for (const transform of matrices) {
-      const local = subtract3D(posed(original, body, vertex, transform), read(transform, base + 12))
-      const point = {
-        x: dot(local, read(transform, base)),
-        y: dot(local, read(transform, base + 4)),
-        z: dot(local, read(transform, base + 8)),
-      }
+      const point = relativeTo(owner, original, body, vertex, transform)
       const offset = subtract3D(point, original)
       if (dot(offset, offset) > 1e-10) points.push(point)
     }
@@ -145,23 +149,19 @@ function segments(body: BodyMesh, poses: Poses, map?: BoneMap) {
 
 const cache = new Map<string, Segment[]>()
 const warm = new WeakMap<BodyMesh, { poses?: Poses | undefined; map?: BoneMap | undefined; result: Segment[] }>()
-const digest = (values: Float32Array | Float64Array | Uint32Array) =>
-  bakeDigest(new Uint8Array(values.buffer, values.byteOffset, values.byteLength))
 
+export function supportKey(body: BodyMesh, checks: Poses, map?: BoneMap) {
+  const positions = digestValues(body.positions)
+  const joints = digestValues(Uint32Array.from(body.joints))
+  const weights = digestValues(Float64Array.from(body.weights))
+  const rotations = digestValues(Float32Array.from(checks.flatMap((pose) => Array.from(pose.rotations))))
+  return bakeDigest(JSON.stringify([positions, body.rig.joints, map, joints, weights, rotations]))
+}
 export function bodySupports(body: BodyMesh, poses?: Poses, map?: BoneMap): readonly Segment[] {
   const prior = warm.get(body)
   if (prior && prior.poses === poses && prior.map === map) return prior.result
   const checks = poses ?? checkPoses(body.rig, map)
-  const key = bakeDigest(
-    JSON.stringify([
-      digest(body.positions),
-      body.rig.joints,
-      map,
-      digest(Uint32Array.from(body.joints)),
-      digest(Float64Array.from(body.weights)),
-      digest(Float32Array.from(checks.flatMap(({ rotations }) => Array.from(rotations)))),
-    ]),
-  )
+  const key = supportKey(body, checks, map)
   let result = cache.get(key)
   if (!result) {
     result = segments(body, checks, map)
@@ -171,7 +171,7 @@ export function bodySupports(body: BodyMesh, poses?: Poses, map?: BoneMap): read
   warm.set(body, { poses, map, result })
   return result
 }
-function clearPoint(point: Vector3D, supports: readonly Segment[], ease: number) {
+export function clearPoint(point: Vector3D, supports: readonly Segment[], ease: number) {
   for (let pass = 0; pass < 8; pass++) {
     let moved = false
     for (const support of supports) {

@@ -52,6 +52,19 @@ export function physicalAssets(
   return { cache: surfaceCache(owner, true), figure, meshes }
 }
 
+function surfaceKindsChanged(previous: ReadonlyMap<number, number>, current: ReadonlyMap<number, number>) {
+  let addedKinds = 0
+  for (const [id, mask] of current) {
+    const prior = previous.get(id)
+    if (prior === undefined) addedKinds |= mask
+    else if (prior !== mask) return true
+  }
+  if (!addedKinds) return false
+  let removedKinds = 0
+  for (const [id, mask] of previous) if (!current.has(id)) removedKinds |= mask
+  return removedKinds !== 0 && removedKinds !== addedKinds
+}
+
 export function physicalNodes(
   owner: RenderOwner,
   passes: PassSettings,
@@ -88,6 +101,7 @@ export function physicalNodes(
   const history = poseHistory3D()
   let previous: Float32Array | undefined
   let previousSurfaces = new Map<number, number>()
+  let currentSurfaces = passes.antiAliasing === 'temporal' ? new Map<number, number>() : undefined
   const film = new Float32Array(filmLength * floatsPerRow)
   const shadowViews = Array.from({ length: shadowCascades + lighting.slots.length * 6 }, () => new Float32Array(16))
   function bind(command: Command3D) {
@@ -169,7 +183,7 @@ export function physicalNodes(
         ),
       )
     })
-    const currentSurfaces = passes.antiAliasing === 'temporal' ? new Map<number, number>() : undefined
+    currentSurfaces?.clear()
     const remember = history()
     cache.begin()
     pool.begin()
@@ -231,20 +245,17 @@ export function physicalNodes(
     cards.finish()
     pool.finish()
     if (currentSurfaces) {
-      for (const [id, mask] of currentSurfaces) {
-        const prior = previousSurfaces.get(id)
-        if (prior !== undefined && prior !== mask) {
-          film[filmOffset.hasPreviousFrame] = 0
-          break
-        }
-      }
+      if (surfaceKindsChanged(previousSurfaces, currentSurfaces)) film[filmOffset.hasPreviousFrame] = 0
+      const reusable = previousSurfaces
       previousSurfaces = currentSurfaces
+      currentSurfaces = reusable
     }
     previous = draws.projection.slice()
     refresh?.(frame)
   }
   first.destroy = () => {
     previousSurfaces.clear()
+    currentSurfaces?.clear()
     cards.destroy()
     pool.destroy()
     close?.()

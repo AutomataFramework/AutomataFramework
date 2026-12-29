@@ -1,3 +1,5 @@
+import { clamp, secondOrderState, stepSecondOrder } from '@automataframework/core'
+import { meterFill, responseFrames, settled } from '../lib/response.ts'
 import { animate } from 'animejs/animation'
 import { cubicBezier, linear, steps } from 'animejs/easings'
 import { type WAAPIAnimation, waapi } from 'animejs/waapi'
@@ -171,18 +173,31 @@ export function moves(root: HTMLElement): { destroy(): void } {
   }
 }
 
-/** A Svelte action for a filling bar: it grows (or shrinks) to its new width, on anime.js. */
-export function fill(node: HTMLElement, percent: number): { update(percent: number): void } {
-  node.style.width = `${percent}%`
-  return {
-    update(next: number): void {
-      const from = getComputedStyle(node).width
-      moving.get(node)?.revert()
-      node.style.width = `${next}%`
-      // The loading bar shows before any setting is read, so it moves at full motion there.
-      const level = Number.parseFloat(getComputedStyle(node).getPropertyValue('--mo'))
-      const motion = Number.isNaN(level) ? 1 : level
-      if (motion > 0) slide(node, { width: [from, `${next}%`] }, 200 * motion)
+/** Retarget the moving bar without discarding its velocity. */
+export function fill(node: HTMLElement, percent: number) {
+  let state = secondOrderState(percent)
+  let target = percent
+  function snap() {
+    state = secondOrderState(target)
+    node.style.width = `${target}%`
+  }
+  snap()
+  const frames = responseFrames(
+    node,
+    (seconds) => {
+      state = stepSecondOrder(state, target, meterFill, seconds)
     },
+    () => {
+      node.style.width = `${clamp(state.value, 0, 100)}%`
+      return settled(state.value, state.velocity, target)
+    },
+    snap,
+  )
+  return {
+    update(next: number) {
+      target = next
+      frames.start()
+    },
+    destroy: frames.stop,
   }
 }

@@ -1,6 +1,7 @@
 import { clamp } from '@automataframework/core'
 import type { BoneRows, SecondaryFigure } from '@automataframework/3d'
 import type { ClothSheet } from '../components/sheet.ts'
+import { sheetColliders } from '../components/pose.ts'
 import { actor } from '../chains/springbone.ts'
 
 export function panelRows(figure: SecondaryFigure, sheet: ClothSheet) {
@@ -59,8 +60,8 @@ export function fallback(figure: SecondaryFigure, sheet: ClothSheet, indices: nu
       quiet: boolean,
       objects: SecondaryFigure['colliders'],
     ) {
-      panel.colliders = figure.colliders
-      chains.step(bones, tick, packed, (next) => sheet.wind * wind(next), quiet, objects)
+      const surfaces = sheetColliders(figure, bones, objects)
+      chains.step(bones, tick, packed, (next) => sheet.wind * wind(next), quiet, surfaces)
       order.forEach((row, i) => offsets.set(packed.subarray(i * 3, i * 3 + 3), row * 3))
     },
   }

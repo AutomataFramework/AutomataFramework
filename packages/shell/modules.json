@@ -1,6 +1,7 @@
 [
   "lib",
   "platform",
+  "screen-formats",
   "formats",
   "remap",
   "local-input",

@@ -20,7 +20,9 @@
   let box: HTMLElement | undefined = $state()
   let pushes: Record<string, [number, number]> = $state({})
   const holding = new SvelteMap<string, 'button' | 'stick'>()
+  let stopReturn: (() => void) | undefined
   function letGo(): void {
+    stopReturn?.()
     for (const [action, kind] of holding) host.touchInput(action, kind === 'stick' ? [0, 0] : false)
     holding.clear()
     followed.clear()
@@ -138,6 +140,7 @@
     event.stopPropagation()
     if (event.isTrusted) box.setPointerCapture(event.pointerId)
     if (floats) {
+      stopReturn?.()
       buttons[at]?.getAnimations().forEach((animation) => animation.cancel())
       floatOrigin = point
       floatAt = stickPlace(point, home.radius, r)
@@ -173,10 +176,10 @@
   /** The floating stick goes home, sliding, or there at once with Less motion. */
   async function slideHome(): Promise<void> {
     const stick = pads().find((pad) => pad.classList.contains('stick'))
-    const from = { left: stick?.style.left ?? '', top: stick?.style.top ?? '' }
+    const from = floatAt
     floatAt = null
     await tick()
-    if (stick) returnStick(stick, from)
+    if (stick?.isConnected && from && !floatAt) stopReturn = returnStick(stick, from)
   }
   onMount(() => {
     const heard = {

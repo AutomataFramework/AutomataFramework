@@ -22,6 +22,7 @@ export {
   type AuthoredFigure,
   type PreparedFigure,
 } from './authoring/author.ts'
+export { bodyColliders } from './garment-support/colliders.ts'
 export { fitGarment } from './garment-cut/garment-fit.ts'
 export { bindCloth } from './cloth/cloth-bind.ts'
 export { garmentColour } from './garment-detail/garment-pattern.ts'

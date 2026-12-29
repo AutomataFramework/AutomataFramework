@@ -7,9 +7,10 @@
 - Format 2 uses second-order steering and turning in 3D. A flick finishes after release. Braking switches to air values on the first unsupported tick. In 2D, set `dynamics` to `'secondOrder'` to opt in. The default jump still clears two 16-pixel tiles.
 - Read `supported` for contact this tick and `grounded` for sustained support. Landings fire on contact. Use `resetFloatingCapsule2D` or `resetFloatingCapsule3D` to clear motion at a checkpoint.
 - Existing format-1 files upgrade automatically. For the same tuning in code, use `movement3D({ format: 1 })` or `movement2D({ format: 1 })`. Both select linear steering, `airSteer: 0.35`, world gravity, six airborne ticks, no landing cooldown or step-up rule, no support grace or jump lockout, and a fixed step length. In 3D this also selects five rays, `jumpSpeed: 6.5` and `apexSpeed: 1`. Set `fallGravity: null` to keep world gravity in 3D.
+- `appearAt` accepts a `FloatingCapsule3D`. Teleports and respawns clear support history and jump lockout. Idle characters keep their assigned facing.
 - Old saves load. Replays recorded before the support and hover changes can follow different paths.
 
-<!-- Public API: e812d2700aa38170c09fed87c7d24cc584b8a4ea226a019a04845080059370cb -->
+<!-- Public API: f26d61b4b440d12205f782213a2c46f35d25fea10e4fb341e62f02658dbf2d91 -->
 
 ### Core dynamics and camera feedback
 

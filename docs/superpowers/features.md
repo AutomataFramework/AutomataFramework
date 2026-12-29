@@ -595,6 +595,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Count strides and keep the remainder on rollback | `packages/physics/tests/features/characters/scene.test.ts` | "ticks and repeats each step after rollback" |
 | Stop a pushed crate in zero gravity | `packages/physics/tests/features/characters/crates.test.ts` | "a top-down push ends at tick 36 and damping stops the crate within 240 more ticks" |
 | Upgrade movement files while retaining authored settings | `packages/physics/tests/features/movement/policy.test.ts` | "format 1 keeps authored tuning, world gravity and the old jump, probe and landing rules" |
+| Keep an idle capsule facing its assigned direction | `packages/physics/tests/features/movement/movement.test.ts` | "an idle capsule keeps its initial facing and a new facing after a turn settles" |
 | Finish a turn after releasing the stick | `packages/physics/tests/features/movement/movement.test.ts` | "a one-tick reverse flick finishes turning after release" |
 | Brake in the air immediately after leaving a ledge | `packages/physics/tests/features/movement/movement.test.ts` | "stick release three ticks beyond a ledge uses air brakes during steering grace" |
 | Descend a staircase and land once after a drop | `packages/physics/tests/features/movement/movement.test.ts` | "walking and running down twelve stairs cause no landings, a metre drop lands once on contact" |

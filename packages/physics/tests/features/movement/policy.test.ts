@@ -1,7 +1,9 @@
 import { expect, test } from 'bun:test'
-import { secondsFromTicks, springToward } from '@automataframework/core'
+import { projectView, secondOrderCeiling, secondsFromTicks, springToward } from '@automataframework/core'
 import { movement2D } from '../../../src/2d.ts'
 import { addFloatingCapsule3D, loadPhysics3D, movement3D } from '../../../src/index.ts'
+import { movementKind2D } from '../../../src/world-2d/movement.ts'
+import { movementKind3D } from '../../../src/world/movement.ts'
 import { hoverSpeed } from '../../../src/capsule/hover.ts'
 import { lands, supportState } from '../../../src/capsule/support.ts'
 import { emptyWorld, point } from '../../lib/physics.ts'
@@ -41,6 +43,21 @@ test('format 1 keeps authored tuning, world gravity and the old jump, probe and 
     jumpSpeed: 8.5,
     apexSpeed: 1.5,
   })
+})
+
+test('both movement kinds flag hover frequencies only above the damping ceiling', () => {
+  const project = projectView(new Map(), { format: 1, nodes: [], edges: [], code: [] })
+  const dampingRatio = 1.5
+  const ceiling = secondOrderCeiling(dampingRatio, secondsFromTicks(1))
+  for (const hoverFrequency of [ceiling - 1, ceiling, ceiling + 1]) {
+    const settings = { floating: { hoverFrequency, dampingRatio } }
+    const expected = hoverFrequency > ceiling ? [['floating', 'hoverFrequency']] : []
+    for (const problems of [
+      movementKind2D.check!(movement2D(settings), project),
+      movementKind3D.check!(movement3D(settings), project),
+    ])
+      expect(problems.map((problem) => problem.path)).toEqual(expected)
+  }
 })
 
 test('old capsule saves derive immediate support from stable grounding', () => {

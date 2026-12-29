@@ -62,7 +62,7 @@ const character = z.object({
         lean: z.object({ value: z.number(), velocity: z.number(), previousTarget: z.number().exactOptional() }),
         leanNormal3D: vector.exactOptional(),
         steering: savedSteering,
-        turnTarget: z.number().exactOptional(),
+        turnTarget: z.number().nullable().exactOptional(),
         turnVelocity: z.number().exactOptional(),
         takeoff: z.number().exactOptional(),
         lastLandTick: count.nullable().exactOptional(),

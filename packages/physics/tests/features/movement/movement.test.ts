@@ -274,6 +274,18 @@ test('stick release three ticks beyond a ledge uses air brakes during steering g
   })
 })
 
+test('an idle capsule keeps its initial facing and a new facing after a turn settles', () => {
+  run((advance) => {
+    advance(0).facing3D = right
+    expect(advance(8).facing3D).toEqual(right)
+    advance(1, { direction3D: { x: 0, y: 0, z: 1 } })
+    const settled = advance(80)
+    expect(settled.facing3D.z).toBeCloseTo(1, 6)
+    settled.facing3D = right
+    expect(advance(8).facing3D).toEqual(right)
+  })
+})
+
 test('a one-tick reverse flick finishes turning after release', () => {
   run((advance) => {
     advance(5)

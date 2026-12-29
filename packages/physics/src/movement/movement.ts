@@ -44,7 +44,7 @@ function initialMotion(tick: number, height: number) {
     lastLandTick: null as number | null,
     steering: steerState(),
     turnVelocity: 0,
-    turnTarget: 0,
+    turnTarget: null as number | null,
     leanNormal3D: { x: 0, y: 1, z: 0 },
     fall: 0,
     lean: { value: 0, velocity: 0, previousTarget: 0 },
@@ -99,7 +99,7 @@ function steer(
     input.direction3D,
     {
       turnVelocity: motion.turnVelocity ?? 0,
-      turnTarget: motion.turnTarget ?? angleOf(facing3D.x, facing3D.z),
+      turnTarget: motion.turnTarget ?? null,
     },
     settings,
     seconds,

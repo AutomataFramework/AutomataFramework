@@ -17,15 +17,15 @@ type TurnRules = {
   turnFrequency: number
   turnDampingRatio: number
 }
-type Turn = { turnVelocity: number; turnTarget: number }
+type Turn = { turnVelocity: number; turnTarget: number | null }
 
 export function turnFacing(facing: Vector3D, direction: Vector3D, turn: Turn, rules: TurnRules, seconds: number) {
   const { x, z } = direction
   const length = Math.sqrt(x * x + z * z)
   const rate = rules.turnRate * radians
-  if (!rate) return { facing, turnVelocity: 0, turnTarget: angleOf(facing.x, facing.z) }
+  if (!rate) return { facing, turnVelocity: 0, turnTarget: null }
   if (rules.dynamics === 'linear') {
-    if (length <= 0.1) return { facing, turnVelocity: 0, turnTarget: angleOf(facing.x, facing.z) }
+    if (length <= 0.1) return { facing, turnVelocity: 0, turnTarget: null }
     const angle = angleOf(facing.z * x - facing.x * z || 0, facing.x * x + facing.z * z)
     const step = rate * seconds
     const side = sine(step) * (angle < 0 ? -1 : 1)
@@ -40,11 +40,12 @@ export function turnFacing(facing: Vector3D, direction: Vector3D, turn: Turn, ru
     return { facing: next, turnVelocity: 0, turnTarget: angleOf(next.x, next.z) }
   }
   const turnTarget = length > 0.1 ? angleOf(x, z) : turn.turnTarget
+  if (turnTarget === null) return { facing, turnVelocity: 0, turnTarget: null }
   const next = stepSecondOrderAngle(
     {
       value: angleOf(facing.x, facing.z),
       velocity: clamp(turn.turnVelocity, -rate, rate),
-      previousTarget: turn.turnTarget,
+      previousTarget: turn.turnTarget ?? turnTarget,
     },
     turnTarget,
     { frequency: rules.turnFrequency, dampingRatio: rules.turnDampingRatio },
@@ -55,7 +56,7 @@ export function turnFacing(facing: Vector3D, direction: Vector3D, turn: Turn, ru
   return {
     facing: { x: sine(yaw), y: 0, z: cosine(yaw) },
     turnVelocity: settled ? 0 : clamp(next.velocity, -rate, rate),
-    turnTarget,
+    turnTarget: settled && length <= 0.1 ? null : turnTarget,
   }
 }
 

@@ -27,7 +27,7 @@ test('shared capsule policies use only replay-safe arithmetic and fixed steps', 
   const files = Array.from(new Bun.Glob('**/*.ts').scanSync({ cwd: folder }))
   expect(files).toContain('hover.ts')
   const forbidden =
-    /Math\s*\.\s*(?:sin|cos|tan|asin|acos|atan|atan2|pow|exp|log|hypot|random)\b|\*\*|\b(?:Date|performance|60)\b|Math\.(?:min|max)\(\s*Math\.(?:min|max)\(/
+    /Math\s*\.\s*(?:sin|cos|tan|asin|acos|atan|atan2|pow|exp|log|hypot|random)\b|\*\*|\b(?:Date|performance|60)\b|Math\.(?:min|max)\([^)]*Math\.(?:min|max)\(/
   for (const file of files) {
     const code = readFileSync(resolve(folder, file), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')
     expect(code, file).not.toMatch(forbidden)

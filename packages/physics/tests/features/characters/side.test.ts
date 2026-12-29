@@ -8,6 +8,7 @@ import {
   removeBody2D,
   setBodyVelocity2D,
   moveBodyTo2D,
+  moveFloatingCapsule2D,
   placeBody2D,
   resetFloatingCapsule2D,
 } from '../../../src/2d.ts'
@@ -166,6 +167,20 @@ test('a wall slide caps the fall on tick 5 and the wall jump pushes away on tick
   expect(frames[6]!.speed.x).toBeCloseTo(-64)
   expect(frames[7]!.speed.x).toBeCloseTo(-64)
   expect(frames[6]!.speed.y).toBeLessThan(-85)
+})
+test('a stiff hover cannot push up against a crushing ceiling', () => {
+  const game = play(course(engine, { y: -12, settings: { floating: { hoverFrequency: 20 } } }))
+  using own = game.own
+  const { capsule } = game.state.game
+  addBody2D(own, 'ceiling', { type: 'static', shapes: [{ shape: 'box', size2D: { x: 100, y: 2 } }] }, { x: 0, y: -19 })
+  const input = { direction2D: { x: 0, y: 0 }, jumpHeld: false, jumpPressed: false, dropDown: false }
+  for (let tick = 0; tick < 3; tick++) {
+    expect(moveFloatingCapsule2D(own, capsule, input, tick)).toBe(tick === 2 ? 'crushed' : 'free')
+    expect(bodyVelocity2D(own, 'hero').y).toBe(0)
+  }
+  removeBody2D(own, 'ceiling')
+  expect(moveFloatingCapsule2D(own, capsule, input, 3)).toBe('free')
+  expect(bodyVelocity2D(own, 'hero').y).toBe(-capsule.floating.maxUpSpeed)
 })
 test('a closing ceiling crushes on tick 7 and room resets the count on tick 8', () => {
   const frames = run(

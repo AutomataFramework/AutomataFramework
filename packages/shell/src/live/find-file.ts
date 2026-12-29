@@ -1,4 +1,3 @@
-import { assetDigest } from '@automataframework/core'
 import { z } from 'zod'
 import { readdir, readFile } from 'node:fs/promises'
 import { join, relative, sep } from 'node:path'
@@ -19,6 +18,9 @@ async function json<Value>(path: string, schema: z.ZodType<Value>) {
 
 /** Look on demand so a move needs neither a watcher event nor a manifest edit. */
 export async function findFile(folder: string, uid: string) {
+  // Resolve core only on a live request. Vite bundles this plugin's config before core is built.
+  const core = '@automataframework/core'
+  const { assetDigest }: typeof import('@automataframework/core') = await import(core)
   const manifest = await json(join(folder, 'automata.json'), manifestSchema)
   const digest = manifest?.assets?.find((file) => file.uid === uid)?.sha256
   let found: string | undefined

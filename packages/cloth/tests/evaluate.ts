@@ -2,11 +2,11 @@
 import { mock } from 'bun:test'
 import assert from 'node:assert/strict'
 import { clamp, secondsFromTicks } from '@automataframework/core'
-import type { ClothCollider } from '@automataframework/3d'
+import type { ClothCollider, FrameView3D, RenderNode } from '@automataframework/3d'
 import type { RenderOwner } from '@automataframework/core/render'
 import type { BufferAttribute, Vector4 } from 'three/webgpu'
 import { makeBuffer } from '../../core/src/render/pictures/buffers.ts'
-import { skirt, figure } from './panels.ts'
+import { bones, flag, skirt, figure } from './panels.ts'
 
 type Input = Value | number
 const numberOf = (value: Input) => (typeof value === 'number' ? value : value.value)
@@ -243,3 +243,62 @@ const contact = simulate(1, [ground, ball])
 const hem = ((rows - 1) * columns + 2) * 4
 const y = rest[hem + 1]! + contact[hem + 1]!
 assert(y >= centre.y - 0.00001, 'a later contact pushed the hem through the ground')
+
+const { sheetNode } = await import('../src/sheet/node.ts')
+function drape(api: 'webgpu' | 'webgl2', wind: number, speed: number) {
+  const sheet = { ...flag, pinned: 'top' } as const
+  const copy = figure(sheet)
+  const air = new Value([0, 0, 0])
+  let node!: RenderNode
+  const sheets = sheetNode({
+    addFigureNode(pass) {
+      node = pass
+      const globalUniforms = {
+        declare() {},
+        node: () => air,
+        set: (_name: string, values: number[]) => air.values.splice(0, 3, ...values),
+      }
+      return {
+        owner: { ...owner, gpu: { api }, globalUniforms } as unknown as RenderOwner,
+        quality: () => 'medium',
+        wind: () => ({ direction: 0, speed }),
+      }
+    },
+  })
+  const panel = sheets.panel(copy, sheet)
+  const offsets = new Float32Array(copy.springs.length * 3)
+  for (let tick = 0; tick < 30; tick++) {
+    sheets.begin()
+    panel(bones, tick, offsets, () => wind, false, [])
+    node.update!({ quality: 'medium' } as FrameView3D)
+  }
+  const storage = sheets.storage(copy)
+  assert.equal(!!storage, api === 'webgpu')
+  const data = storage?.attribute.array ?? offsets
+  const stride = storage ? 4 : 3
+  return copy.springs.map(({ position }, i) => ({
+    x: position[0] + data[i * stride]!,
+    y: position[1] + data[i * stride + 1]!,
+  }))
+}
+
+for (const [wind, speed] of [
+  [12, 0],
+  [0, 2],
+] as const) {
+  const compute = drape('webgpu', wind, speed)
+  const chains = drape('webgl2', wind, speed)
+  for (let i = columns; i < compute.length; i++) {
+    const angles = [compute, chains].map((points) => {
+      const point = points[i]!,
+        parent = points[i - columns]!,
+        pin = points[i % columns]!
+      assert(point.x > parent.x && point.y < parent.y, 'each row hangs downwind')
+      return (Math.atan2(point.x - pin.x, pin.y - point.y) * 180) / Math.PI
+    })
+    if (i >= (rows - 1) * columns) {
+      for (const angle of angles) assert(angle > 5 && angle < 35, 'hem deflection in degrees: ' + angle)
+    }
+    assert(Math.abs(angles[0]! - angles[1]!) < 6, 'row deflections in degrees: ' + angles)
+  }
+}

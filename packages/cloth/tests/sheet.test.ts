@@ -13,7 +13,7 @@ import { plainMesh } from '../../3d/src/shaders/plain/mesh.ts'
 import { sheetNode } from '../src/sheet/node.ts'
 import { bones, figure, flag, skirt } from './panels.ts'
 
-test('chessboard neighbours, Verlet acceleration, distance constraints and collider clearance', () => {
+test('sheet constraints and collisions work and wind deflection agrees with the chain fallback', () => {
   execFileSync(process.execPath, [fileURLToPath(import.meta.resolve('./evaluate.ts'))], { stdio: 'inherit' })
 })
 
@@ -106,6 +106,25 @@ test('sheet dispatches integrate, four chessboard rounds and collision projectio
   expect(bytes()).toBe(held)
   node.destroy!()
   expect(bytes()).toBe(0)
+})
+
+test('an eight-row hanging sheet keeps a smooth chain through the hem without contact', () => {
+  const sheet = { ...flag, rows: 8, pinned: 'top' } as const
+  const { sheets } = fixture('webgl2')
+  const copy = figure(sheet)
+  const panel = sheets.panel(copy, sheet)
+  const offsets = new Float32Array(copy.springs.length * 3)
+  for (let tick = 0; tick < 30; tick++) {
+    sheets.begin()
+    panel(bones, tick, offsets, () => 12, false, [])
+  }
+  for (let i = sheet.columns; i < copy.springs.length; i++) {
+    const parent = i - sheet.columns
+    const drift = offsets[i * 3]! - offsets[parent * 3]!
+    const height = (row: number) => copy.springs[row]!.position[1] + offsets[row * 3 + 1]!
+    expect(drift).toBeGreaterThan(0)
+    expect((Math.atan2(drift, height(parent) - height(i)) * 180) / Math.PI).toBeLessThan(35)
+  }
 })
 
 test('four 32 by 32 sheets use storage and the fifth panel falls back to chains', () => {

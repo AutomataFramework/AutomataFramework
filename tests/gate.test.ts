@@ -17,6 +17,7 @@ interface Job {
   name?: string
   if?: string
   'runs-on'?: string
+  strategy?: unknown
   needs?: string | string[]
   'timeout-minutes'?: number
   steps: { with?: Record<string, unknown>; run?: string; if?: string; env?: Record<string, string> }[]
@@ -26,7 +27,7 @@ const read = (name: string) =>
   Bun.YAML.parse(readFileSync(`.github/workflows/${name}.yml`, 'utf8')) as {
     name: string
     on: unknown
-    jobs: Record<string, Job> & { gate: Job & { needs: string[] }; fast: Job }
+    jobs: Record<string, Job> & { gate: Job & { needs: string[] }; fast: Job; unit: Job }
     concurrency: { group: string; 'cancel-in-progress': string | boolean }
   }
 const { name, on, jobs, concurrency } = read('ci')
@@ -82,15 +83,11 @@ test('every change gets one fast install and all checks, only main gets journey 
     'pnpm lint',
     'pnpm knip',
     'pnpm typecheck',
-    'pnpm test:ci',
     'bun scripts/check-line-budgets.ts',
   ])
-  expect(manifest.scripts['test:ci']).toStartWith('pnpm build && ')
-  // Both selectors diff the merge commit against its first parent, which a checkout of one commit does not have.
-  for (const job of [jobs.fast, jobs.browser]) expect(job?.steps[0]?.with).toEqual({ 'fetch-depth': 2 })
-  expect(jobs.fast.steps.find((step) => step.run === 'pnpm test:ci')?.env).toEqual({
-    GITHUB_EVENT_NAME: '${{ github.event_name }}',
-  })
+  expect(manifest.scripts['test:ci']).toBe('pnpm build && bun scripts/select-unit-tests.ts')
+  // Both selectors diff the merge commit against its first parent.
+  for (const job of [jobs.unit, jobs.browser]) expect(job?.steps[0]?.with).toEqual({ 'fetch-depth': 2 })
   expect(jobs['private-names']?.name).toBe('private-names on main')
   expect(jobs['private-names']?.if).toBe("github.event_name == 'push'")
   expect(jobs['private-names']?.steps.at(-1)?.run).toBe('node scripts/check-private-names.ts')
@@ -109,9 +106,27 @@ test('every change gets one fast install and all checks, only main gets journey 
   expect(gate.steps[0]?.env?.RESULTS).toBe('${{ toJSON(needs) }}')
 })
 
+test('four independent unit jobs build and run the selected files alongside static checks', () => {
+  const unit = jobs.unit
+  expect(unit.if).toBeUndefined()
+  expect(unit.needs).toBeUndefined()
+  expect(unit.name).toBe('unit ${{ matrix.piece }} of 4')
+  expect(unit.strategy).toEqual({ 'fail-fast': false, matrix: { piece: [1, 2, 3, 4] } })
+  expect(unit.steps.slice(0, 5)).toEqual(jobs.fast.steps.slice(0, 5))
+  expect(unit.steps.slice(5)).toEqual([
+    { run: 'pnpm build' },
+    {
+      run: 'node scripts/select-unit-tests.ts --piece "${{ matrix.piece }}" --pieces 4',
+      env: { GITHUB_EVENT_NAME: '${{ github.event_name }}' },
+    },
+  ])
+})
+
 for (const event of ['pull_request', 'push']) {
   const required = new Set(
-    event === 'push' ? ['fast', 'shaders', 'private-names', 'timings', 'browser', 'browser-all'] : ['fast', 'shaders'],
+    event === 'push'
+      ? ['fast', 'unit', 'shaders', 'private-names', 'timings', 'browser', 'browser-all']
+      : ['fast', 'unit', 'shaders'],
   )
   const results = Object.fromEntries(
     Object.keys(jobs)
@@ -136,6 +151,9 @@ for (const event of ['pull_request', 'push']) {
   for (const [job, expected] of Object.entries(results))
     rejects(job, expected.result === 'success' ? 'skipped' : 'success')
   rejects('fast', 'failure')
+  rejects('unit', 'failure')
+  rejects('unit', 'cancelled')
+  rejects('unit')
   rejects('shaders', 'failure')
   rejects('shaders', 'cancelled')
   rejects('shaders')

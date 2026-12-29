@@ -43,7 +43,7 @@ export { gameTick, type Pace } from './numbers/timers.ts'
 import { feel } from './feel/table.ts'
 export { feel, type FeelTable, type FeelEntry } from './feel/table.ts'
 export { combineFeel, type FeltEvent, type FeelMoment } from './feel/moment.ts'
-export { feelParticles, feelTarget, feelShake } from './feel/display.ts'
+export { feelParticles, feelTarget, feelShake, cameraShake } from './feel/display.ts'
 export { createFeel } from './feel/module.ts'
 import { emitter } from './emitters/schema.ts'
 export { emitter, type Emitter } from './emitters/schema.ts'
@@ -407,8 +407,27 @@ export type {
   WorldQuery3D,
 } from './numbers/world-query.ts'
 export { springToward, type Spring } from './numbers/spring.ts'
-export { setMotion, motionLevel } from './requests/motion.ts'
-export { type Quaternion, multiplyQuaternions } from './numbers/quaternion-3d.ts'
+export * from './camera-shake/shake.ts'
+export { setMotion, motionLevel, setShakeStrength, shakeStrength } from './requests/motion.ts'
+export * from './numbers/quaternion-3d.ts'
+export {
+  decayVelocity,
+  secondOrderAngleState,
+  secondOrderCeiling,
+  secondOrderState,
+  secondOrderStep,
+  secondOrderValue,
+  secondOrderVelocity,
+  stepSecondOrder,
+  stepSecondOrderAngle,
+  wrapAngle,
+  type SecondOrderAngleState,
+  type SecondOrderSettings,
+  type SecondOrderState,
+  type SecondOrderStep,
+} from './dynamics/second-order.ts'
+export * from './dynamics/vectors.ts'
+export { secondOrderSchema } from './dynamics/schema.ts'
 export { srgbToLinear, brightness, oklab } from './colour/colour.ts'
 
 export { defineGame, type GameDefinition, type SharedThings, type ObjectsOf } from './engine/definition.ts'

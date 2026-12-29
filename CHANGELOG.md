@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Core dynamics and camera feedback
+
+- Follow scalar, vector and angle targets with `stepSecondOrder` and its variants. Use `secondOrderCeiling` to find the highest frequency that preserves the response at your step length. In array loops, pass the result of `secondOrderValue` and the target velocity to `secondOrderVelocity`.
+- Normalize rotations, build yaw rotations and blend along the shorter arc with `slerpQuaternions`.
+- Sample decaying camera shake and directional kick with `cameraShake(renderer)`. Set each player's gain with `setShakeStrength`. Empty kicks leave the decay timer unchanged. Reduced motion halves translation and removes roll.
+- Repeated squash hits add to each target's current displacement and preserve its return velocity. Squashes shorter than ten ticks use the frequency ceiling. Rewinding clears squash and camera motion.
+
+<!-- Public API: 12f62e16285e6383101bc070515af04e0791f6ab103a38e5cb62d6a3dc443bb6 -->
+
 ### Shared validation and PNG helpers
 
 - Use `slugId`, `positiveNumber`, `unitShare` and `angleDegrees` from core to validate content fields. Supply domain wording to `describeZodIssue` by issue code.

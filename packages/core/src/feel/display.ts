@@ -6,13 +6,25 @@ import type { EmitterTime } from '../emitters/particles.ts'
 import { checking } from '../lib/development.ts'
 import { gameTick, ticksPerSecond } from '../numbers/timers.ts'
 import { rendererHost } from '../simulation/renderer.ts'
+import { motionLevel, shakeStrength } from '../requests/motion.ts'
+import { scale2D, type Vector2D } from '../numbers/vector-2d.ts'
+import {
+  addCameraKick,
+  addCameraTrauma,
+  cameraShakeState,
+  cameraTrauma,
+  sampleCameraShake,
+  type CameraShakeSample,
+  type CameraShakeState,
+} from '../camera-shake/shake.ts'
+import { squashResponses } from './squash.ts'
 import type { FeelEntry } from './table.ts'
 
 type Burst = { file: Emitter; startTick: number; impact: Impact }
-type Stretch = { startTick: number; amount: number; ticks: number; impact: Impact; flash: number }
+type Flash = { startTick: number; ticks: number; impact: Impact; flash: number }
 type Shake = { tick: number; strength: number; seed: number }
 export type Frame = {
-  shake?: Shake | undefined
+  shake?: { state: CameraShakeState; time: number; legacy?: Shake | undefined } | undefined
   bursts: (Burst & { time: EmitterTime })[]
   targets: Map<unknown, { squash: number; flash: number }>
 }
@@ -26,11 +38,33 @@ export const feelFrame = rendererShared<Frame>('feel frame', {
 })
 
 /**
- * Latest camera impulse from the feel table, without consuming the shell's feedback queue.
+ * Samples camera motion at the current rendering time with the player's preferences applied.
+ * @param renderer - Renderer for the current view.
+ */
+export function cameraShake(renderer: Renderer): CameraShakeSample | undefined {
+  if (!renderer.plan?.moduleNames?.includes('feel')) return
+  const motion = motionLevel(renderer)
+  const shake = renderer.shared(feelFrame).shake
+  if (!shake || motion >= 2) return
+  const gain = shakeStrength(renderer) * (motion === 1 ? 0.5 : 1)
+  const sample = sampleCameraShake(shake.state, shake.time)
+  if (!gain || !(sample.amount || sample.kick2D.x || sample.kick2D.y)) return
+  return {
+    across: sample.across * gain,
+    up: sample.up * gain,
+    roll: motion === 1 ? 0 : sample.roll * gain,
+    kick2D: scale2D(sample.kick2D, gain),
+    amount: sample.amount * gain,
+  }
+}
+
+/**
+ * Returns the remaining trauma and its seed. Legacy: prefer cameraShake.
  * @param renderer - Renderer for the current view.
  */
 export function feelShake(renderer: Renderer): Readonly<Shake> | undefined {
-  if (renderer.plan?.moduleNames?.includes('feel')) return renderer.shared(feelFrame).shake
+  if (!renderer.plan?.moduleNames?.includes('feel')) return
+  return renderer.shared(feelFrame).shake?.legacy
 }
 
 /**
@@ -51,12 +85,16 @@ export function feelTarget(renderer: Renderer, source: unknown) {
 }
 
 export function displayOf(simulation: Simulation, clock = () => gameTick(simulation)) {
-  let shake: Shake | undefined
+  let shake = cameraShakeState()
+  const responses = squashResponses()
+  function kick(strength: number, direction2D: Vector2D) {
+    shake = addCameraKick(shake, strength, direction2D, clock())
+  }
   function impulse(strength: number, seed: number) {
-    shake = { tick: clock(), strength, seed }
+    shake = addCameraTrauma(shake, strength, clock(), seed)
   }
   let bursts: Burst[] = []
-  let stretches: Stretch[] = []
+  let flashes: Flash[] = []
   let flashed = -Infinity
   function burst(id: string, impact: Impact, scale: number, seed: number) {
     const source = simulation.content<Emitter>(emitter.name, id)
@@ -75,29 +113,40 @@ export function displayOf(simulation: Simulation, clock = () => gameTick(simulat
       if (now - flashed < ticksPerSecond / 3) flash = 0
       else flashed = now
     }
-    const { amount = 0, ticks = 0 } = row.squash ?? {}
-    stretches.push({ startTick: clock(), impact, amount, ticks, flash })
+    if (row.squash) responses.hit(subject.key, impact, now, row.squash.amount, row.squash.ticks)
+    if (row.flash) flashes.push({ startTick: now, ticks: row.squash?.ticks ?? 0, impact, flash })
   }
   // Keep earlier bursts visible. The corrected ticks rebuild their own bursts, including identical copies.
   function rewind() {
     const now = clock()
-    if (shake && shake.tick >= now) shake = undefined
+    shake = cameraShakeState()
+    responses.clear()
     bursts = bursts.filter(({ startTick }) => startTick < now)
-    stretches = stretches.filter(({ startTick }) => startTick < now)
-    flashed = stretches.reduce((last, item) => (item.flash ? Math.max(last, item.startTick) : last), -Infinity)
+    flashes = flashes.filter(({ startTick }) => startTick < now)
+    flashed = flashes.reduce((last, item) => (item.flash ? Math.max(last, item.startTick) : last), -Infinity)
   }
   function expire() {
     const now = clock()
     if (bursts.length) bursts = bursts.filter(({ file, startTick }) => now - startTick < file.life * ticksPerSecond)
-    if (stretches.length)
-      stretches = stretches.filter(({ startTick, ticks }) => now - startTick < Math.max(ticks, ticksPerSecond / 3))
+    if (flashes.length)
+      flashes = flashes.filter(({ startTick, ticks }) => now - startTick < Math.max(ticks, ticksPerSecond / 3))
+    responses.expire(now)
   }
   function prepare(renderer: Renderer, frame = renderer.shared(feelFrame)) {
-    frame.shake = shake
     frame.targets.clear()
     frame.bursts.length = 0
     const motion = rendererHost(renderer).motion
     const tick = clock()
+    const time = tick + renderer.tickProgress
+    const strength = cameraTrauma(shake, time)
+    const camera = (frame.shake ??= { state: shake, time })
+    // Legacy camera rigs start a new impulse when the reference changes.
+    if (!strength) camera.legacy = undefined
+    else if (!camera.legacy || camera.legacy.tick !== shake.tick || camera.legacy.seed !== shake.seed)
+      camera.legacy = { tick: shake.tick, strength, seed: shake.seed }
+    else camera.legacy.strength = strength
+    camera.state = shake
+    camera.time = time
     for (const request of bursts) {
       if (motion && request.file.lessMotion === 'none') continue
       const { startTick } = request
@@ -106,23 +155,25 @@ export function displayOf(simulation: Simulation, clock = () => gameTick(simulat
         time: { startTick, tick: motion ? startTick : tick, tickProgress: motion ? 0 : renderer.tickProgress },
       })
     }
-    for (const { impact, startTick, amount, ticks, flash } of stretches) {
+    function show(impact: Impact, squash: number, flash: number) {
       const subject = thingOf(simulation, impact.target!, impact.player)
-      if (!subject) continue
-      const age = Math.max(0, tick - startTick - 1 + renderer.tickProgress)
-      const share = ticks ? Math.min(1, age / ticks) : 1
-      const squash = amount * Math.cos(share * 3 * Math.PI) * (1 - share) ** 2 * (1 - motion / 2)
-      const brightness = Number(rendererHost(renderer).hitFlash) * flash * Math.max(0, 1 - age / 18) * (1 - motion / 2)
+      if (!subject) return
       const target = subject.source as { position2D?: object; position3D?: object } | undefined
       for (const source of [subject.source, target?.position2D, target?.position3D, subject.entity, subject.key]) {
         if (source === undefined) continue
         const prior = frame.targets.get(source)
         frame.targets.set(source, {
-          squash: prior && Math.abs(prior.squash) > Math.abs(squash) ? prior.squash : squash,
-          flash: Math.max(prior?.flash ?? 0, brightness),
+          squash: squash || prior?.squash || 0,
+          flash: Math.max(prior?.flash ?? 0, flash),
         })
       }
     }
+    const gain = 1 - motion / 2
+    for (const { impact, state } of responses.draw(tick)) show(impact, state.value * gain, 0)
+    for (const { impact, startTick, flash } of flashes) {
+      const age = Math.max(0, tick - startTick - 1 + renderer.tickProgress)
+      show(impact, 0, Number(rendererHost(renderer).hitFlash) * flash * Math.max(0, 1 - age / 18) * gain)
+    }
   }
-  return { impulse, burst, stretch, rewind, expire, prepare }
+  return { impulse, kick, burst, stretch, rewind, expire, prepare }
 }

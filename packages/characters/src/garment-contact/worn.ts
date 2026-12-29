@@ -35,6 +35,7 @@ type Edge = { a: Vector3D; b: Vector3D; inset: number }
 function brimContour(edges: Edge[]) {
   return (center: Vector3D, point: Vector3D) => {
     const ray = normalize3D({ x: point.x - center.x, y: 0, z: point.z - center.z })
+    if (!ray.x && !ray.z) return { height: -Infinity, radius: Infinity }
     let height = Infinity,
       radius = Infinity
     const side = (p: Vector3D) => (p.x - center.x) * ray.z - (p.z - center.z) * ray.x

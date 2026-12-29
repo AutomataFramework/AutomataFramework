@@ -64,7 +64,6 @@ export const effectCheck = makeEffectCheck3D(areaAt)
 export { type AimTarget, cameraCommand } from './cameras/aim.ts'
 export { fadeable, aimTargets, cameraComponents } from './cameras/targets.ts'
 export * from './light/retro.ts'
-export * from './camera-modes/orbit.ts'
 export { wallFade, type WallFades } from './cameras/fade.ts'
 export { builtScene } from './light/built-scene.ts'
 export { readBuiltScene } from './built-scene/read.ts'

@@ -1,6 +1,6 @@
 import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
-import { length3D, subtract3D } from '@automataframework/core'
+import { length3D, subtract3D, ticksPerSecond } from '@automataframework/core'
 import {
   cameras3D,
   createOrbitCamera,
@@ -10,6 +10,7 @@ import {
   orbitShot,
   updateOrbitCamera,
   updateShoulderCamera,
+  shorterTurn,
   yaw,
 } from '../../../src/scene.ts'
 import { wall, world3D } from '../../lib/world.ts'
@@ -54,10 +55,10 @@ test('CAM-66 default shot and overrides from camera data', () => {
   })
   run()
   input.target.position3D.x = 10
-  run()
-  expect(camera.pivot3D.x).toBeGreaterThan(0)
-  expect(camera.pivot3D.x).toBeLessThan(10)
-  expect(camera.pivot3D.y).toBe(1.55)
+  run(2)
+  expect(camera.pivot3D.value3D.x).toBeGreaterThan(0)
+  expect(camera.pivot3D.value3D.x).toBeLessThan(10)
+  expect(camera.anchor.value).toBe(0)
   expect(camera).toMatchObject({ pitch: -30, yaw: 45, arm: { value: 7 } })
   expect(orbitShot(camera, settings).fieldOfView).toBe(55)
   expect(settings.orbit.turnSpeed).toBeCloseTo(57.296)
@@ -66,20 +67,26 @@ test('CAM-66 default shot and overrides from camera data', () => {
 test('CAM-67 stick rate, locks and pitch stops', () => {
   const { camera, look, run } = rig()
   look.stick.x = 1
-  run(10)
+  run(40)
   const start = camera.yaw
-  run(60)
-  expect(camera.yaw - start).toBeCloseTo(114.6, 1)
+  run(ticksPerSecond)
+  expect(shorterTurn(start, camera.yaw)).toBeCloseTo(114.6, 1)
   look.mouse.y = 10
   run()
+  expect(camera.pitchTarget * 57.29577951308232).toBeCloseTo(-80)
+  look.mouse.y = 0
+  run(50)
   expect(camera.pitch).toBe(-80)
   look.mouse.y = -10
   run()
+  expect(camera.pitchTarget * 57.29577951308232).toBeCloseTo(-5)
+  look.mouse.y = 0
+  run(50)
   expect(camera.pitch).toBe(-5)
   for (const options of [{ playerTurns: false }, { lockYaw: true }, { lockPitch: true }]) {
     const locked = rig(options)
     for (const channel of Object.values(locked.look)) channel.x = channel.y = 1
-    locked.run()
+    locked.run(2)
     expect(locked.camera.yaw === 0).toBe(!options.lockPitch)
     expect(locked.camera.pitch === -20).toBe(!options.lockYaw)
   }
@@ -112,7 +119,7 @@ test('CAM-69 pull in immediately, skip the player and at most four fadeable bodi
   expect(orbitShot(camera).position3D.z).toBeCloseTo(2.4)
   updateOrbitCamera(simulation, camera, input, world3D([wall(pillar.id, 2)]), 2, settings)
   expect(orbitShot(camera).position3D.z).toBeCloseTo(1.4)
-  for (let tick = 3; tick < 60; tick++) {
+  for (let tick = 3; tick < ticksPerSecond; tick++) {
     const before = camera.arm.value
     updateOrbitCamera(simulation, camera, input, null, tick, settings)
     expect(camera.arm.value).toBeGreaterThanOrEqual(before)
@@ -131,7 +138,7 @@ test('CAM-71 same coast as shoulder, recenter in 18 ticks', () => {
     updateShoulderCamera(testSimulation(), shoulder, input, null, tick)
     expect(camera.yaw).toBe(shoulder.yaw)
   }
-  expect(camera.speed.x).toBe(0)
+  expect(camera.look.stickSpeed).toBe(0)
   input.recenter = true
   run()
   input.recenter = false
@@ -148,10 +155,11 @@ test('aim help slows a drag over a visible target and leaves the mouse alone', (
     const { camera, input, look } = rig()
     look[channel].x = 0.05
     updateOrbitCamera(testSimulation(), camera, { ...input, aimTargets }, null, 1)
-    if (channel === 'mouse') expect(camera.yaw).toBeCloseTo(1.25)
-    else {
-      expect(camera.yaw).toBeGreaterThan(0)
-      expect(camera.yaw).toBeLessThan(2)
-    }
+    look[channel].x = 0
+    updateOrbitCamera(testSimulation(), camera, input, null, 2)
+    const requested = camera.yawTarget * 57.29577951308232
+    expect(camera.yaw).toBeGreaterThan(0)
+    if (channel === 'mouse') expect(requested).toBeCloseTo(1.25)
+    else expect(requested).toBeLessThan(2)
   }
 })

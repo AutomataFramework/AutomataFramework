@@ -36,6 +36,7 @@ export function normalizeQuaternion(quaternion: Quaternion): Quaternion {
 /**
  * Rotates around the positive Y axis.
  * @param radians - Signed yaw angle.
+ * @example `yawQuaternion(player.facing.value)`
  */
 export function yawQuaternion(radians: number): Quaternion {
   return { x: 0, y: sine(radians / 2), z: 0, w: cosine(radians / 2) }

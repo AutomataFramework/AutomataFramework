@@ -19,9 +19,7 @@
       "id": "forward",
       "label": "Walk",
       "kind": "button",
-      "keys": [
-        "KeyD"
-      ],
+      "keys": [],
       "pad": [
         "button:1"
       ]
@@ -30,9 +28,7 @@
       "id": "back",
       "label": "Back",
       "kind": "button",
-      "keys": [
-        "KeyA"
-      ],
+      "keys": [],
       "pad": [
         "button:2"
       ]
@@ -41,8 +37,12 @@
       "id": "move",
       "label": "Move",
       "kind": "stick",
-      "axis": "horizontal",
-      "keys": [],
+      "keys": [
+        "KeyA",
+        "KeyD",
+        "KeyW",
+        "KeyS"
+      ],
       "pad": [
         "stick:left"
       ]

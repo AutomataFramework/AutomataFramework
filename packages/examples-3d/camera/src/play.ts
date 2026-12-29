@@ -137,7 +137,10 @@ export async function play(readAsset: ReadAsset, orbit: boolean) {
         (simulation, renderer) => {
           if (follow) followCamera.fades = studio.drawnCameraFades(renderer)
           else {
-            const shot = orbit ? scene.orbitShot(around, settings) : scene.shoulderShot(shoulder, settings)
+            const motion = core.motionLevel(renderer)
+            const shot = orbit
+              ? scene.orbitShot(around, settings, motion)
+              : scene.shoulderShot(shoulder, settings, motion)
             shot.position3D.y = Math.max(0.3, shot.position3D.y)
             studio.camera(renderer, shot)
           }

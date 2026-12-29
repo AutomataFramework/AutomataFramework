@@ -44,6 +44,7 @@ function visit(found?: string, settings = stored) {
     return () => events.delete(name)
   }
   const safe = createSafeStart({
+    events: new EventTarget(),
     lifecycle: { onPause: listen('pause'), onResume: listen('resume') },
     frame: (run) => void (frame = run),
     reload: () => reloads++,

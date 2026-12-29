@@ -60,7 +60,7 @@ test('reload protects startup without pausing gameplay until pagehide', async ()
   try {
     const host = browserHost()
     const activity = watchActivity(host)
-    const safe = createSafeStart({ lifecycle: host.lifecycle, frame() {}, reload() {} })
+    const safe = createSafeStart({ events: page, lifecycle: host.lifecycle, frame() {}, reload() {} })
     safe.open(store, 'game')
     expect(store.get('automata:game:start')).toBe('starting')
     page.dispatchEvent(new Event('beforeunload'))

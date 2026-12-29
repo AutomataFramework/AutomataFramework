@@ -6,6 +6,9 @@ import { cameras3D } from '../packages/3d/src/camera-content/settings.ts'
 import { footPlant, armReach, headLook } from '../packages/3d/src/pose/responses.ts'
 import { railFollow } from '../packages/3d/src/camera-rig/poses.ts'
 import { walkerTurn } from '../packages/worlds/src/agents/walker.ts'
+import { movement3D } from '../packages/physics/src/world/movement.ts'
+import { movement2D } from '../packages/physics/src/world-2d/movement.ts'
+import { steeringResponse } from '../packages/physics/src/capsule/steer.ts'
 
 test('follow cameras use deterministic maths and the fixed clock', () => {
   const folder = 'packages/3d/src/follow-look'
@@ -21,7 +24,23 @@ test('follow cameras use deterministic maths and the fixed clock', () => {
 })
 
 const camera = cameras3D({ format: 4 })
+const spatial = movement3D({}).movement
+const seconds = secondsFromTicks(1)
 const responses = [
+  ...[movement2D({}), movement3D({})].flatMap(({ kind, movement }) => [
+    { name: kind + ' ground steering', settings: steeringResponse(movement, true), seconds },
+    { name: kind + ' air steering', settings: steeringResponse(movement, false), seconds },
+  ]),
+  {
+    name: 'capsule turn',
+    settings: { frequency: spatial.turnFrequency, dampingRatio: spatial.turnDampingRatio },
+    seconds,
+  },
+  {
+    name: 'capsule lean',
+    settings: { frequency: spatial.leanFrequency, dampingRatio: spatial.leanDampingRatio },
+    seconds,
+  },
   ...Object.entries({
     'camera look': camera.look.response,
     'camera follow': camera.follow.response,
@@ -40,14 +59,14 @@ const responses = [
     armReach,
     headLook,
     walkerTurn,
-  }).map(([name, settings]) => ({ name, settings, seconds: secondsFromTicks(1) })),
-  { name: 'shortest squash', settings: squashSettings(1), seconds: secondsFromTicks(1) },
-  { name: 'nine-tick squash', settings: squashSettings(9), seconds: secondsFromTicks(1) },
-  { name: 'ten-tick squash', settings: squashSettings(10), seconds: secondsFromTicks(1) },
+  }).map(([name, settings]) => ({ name, settings, seconds })),
+  { name: 'shortest squash', settings: squashSettings(1), seconds },
+  { name: 'nine-tick squash', settings: squashSettings(9), seconds },
+  { name: 'ten-tick squash', settings: squashSettings(10), seconds },
 ]
 
-for (const { name, settings, seconds } of responses) {
+for (const { name, settings, seconds: interval } of responses) {
   test(name + ' stays within its frequency ceiling at its run rate', () => {
-    expect(settings.frequency).toBeLessThanOrEqual(secondOrderCeiling(settings.dampingRatio, seconds))
+    expect(settings.frequency).toBeLessThanOrEqual(secondOrderCeiling(settings.dampingRatio, interval))
   })
 }

@@ -597,6 +597,8 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Build colliders for a named plane without a scene | `packages/physics/tests/features/physics-2d/tiles.test.ts` | "a standalone tilemap collides even when its layer names a plane" |
 | Explain why a saved world cannot load | `packages/physics/tests/features/physics-2d/world.test.ts` | "2D saves distinguish an unsupported format from damaged world data" |
 | Ride a moving platform | `packages/physics/tests/features/physics-2d/world.test.ts` | "a position-driven platform carries a crate in 2D" |
+| Clear two tiles with either steering model | `packages/physics/tests/features/characters/side.test.ts` | "default side-view jumps clear two 16-pixel tiles in both steering modes" |
+| Reset a planar capsule after a jump | `packages/physics/tests/features/characters/side.test.ts` | "a planar reset leaves the platform and clears a buffered jump and steering" |
 | Find ground and sensors | `packages/physics/tests/features/physics-2d/world.test.ts` | "pixel queries see enabled layers, ground tags, rotated shapes and sorted sensors" |
 
 ## 3D physics
@@ -612,6 +614,13 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Reload a 3D capsule after editing its radius | `packages/physics/tests/features/characters/scene.test.ts` | "a floating radius edit rebuilds a 3D character with the same movement file" |
 | Count strides and keep the remainder on rollback | `packages/physics/tests/features/characters/scene.test.ts` | "ticks and repeats each step after rollback" |
 | Stop a pushed crate in zero gravity | `packages/physics/tests/features/characters/crates.test.ts` | "a top-down push ends at tick 36 and damping stops the crate within 240 more ticks" |
+| Upgrade movement files while retaining authored settings | `packages/physics/tests/features/movement/policy.test.ts` | "format 1 keeps authored tuning, world gravity and the old jump, probe and landing rules" |
+| Keep an idle capsule facing its assigned direction | `packages/physics/tests/features/movement/movement.test.ts` | "an idle capsule keeps its initial facing and a new facing after a turn settles" |
+| Finish a turn after releasing the stick | `packages/physics/tests/features/movement/movement.test.ts` | "a one-tick reverse flick finishes turning after release" |
+| Brake in the air immediately after leaving a ledge | `packages/physics/tests/features/movement/movement.test.ts` | "stick release three ticks beyond a ledge uses air brakes during steering grace" |
+| Descend a staircase and land once after a drop | `packages/physics/tests/features/movement/movement.test.ts` | "walking and running down twelve stairs cause no landings, a metre drop lands once on contact" |
+| Reset a spatial capsule at a checkpoint | `packages/physics/tests/features/movement/movement.test.ts` | "resetting a turning capsule clears jump, lean, velocity and landing history" |
+| Replay capsule movement through a save and load | `packages/physics/tests/features/characters/scene.test.ts` | "second-order character hashes agree every tick and after a tick-300 restore" |
 | Accelerate, sprint and steer a capsule | `packages/physics/tests/features/movement/movement.test.ts` | "PHY-36 accelerate, stop, sprint and steer in the air" |
 | Walk and jump with Keeper through the sector course | `packages/examples-3d/capsule/tests/replay.spec.ts` | "PHY-41 walk and jump by stick and replay the capsule course" |
 | Walk through a 3D world and open its map | `packages/worlds/tests/journeys/world.spec.ts` | "PHY-79 walk the quay to the gate and open the harbour map" |

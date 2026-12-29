@@ -9,6 +9,7 @@ const read = (file: string) => readFileSync(resolve(root, file), 'utf8')
 const rapier = '@dimforge/rapier3d-deterministic-compat'
 const kinds = [
   'shared/fields.ts',
+  'shared/movement.ts',
   'world-2d/settings.ts',
   'world/layers.ts',
   'world/shapes.ts',

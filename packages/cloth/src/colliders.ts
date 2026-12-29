@@ -2,6 +2,8 @@ import { length3D, normalize3D, trait, type SimulationView, type Vector3D } from
 import { pose, transform } from '@automataframework/3d/scene'
 import type { ClothCollider } from '@automataframework/3d'
 
+export { poseBodyColliders } from './components/pose.ts'
+
 /** A collision surface relative to an object's pose, including a pose driven by attachTo.
  * @param params - Shape and dimensions in local space.
  */

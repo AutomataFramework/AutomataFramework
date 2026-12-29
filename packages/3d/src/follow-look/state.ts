@@ -41,7 +41,7 @@ export type FollowLookCamera = {
   yawTarget: number
   pitchTarget: number
   look: { across: number; up: number; activeUntil: number; stickSpeed: number; verticalSpeed: number }
-  recenter: { startTick: number; fromYaw: number; fromPitch: number; endYaw: number } | null
+  recenter: { startTick: number; fromYaw: number; fromPitch: number } | null
   pivot3D: SecondOrderState3D
   follow3D: Vector3D | null
   anchor: SecondOrderState
@@ -157,7 +157,7 @@ type Legacy = {
   speed: Vector2D
   holds: WallFades
   fades: WallFades
-  center: { start: number; yaw: number; pitch: number; end: number } | null
+  center: { start: number; yaw: number; pitch: number } | null
 } & (
   | { arm: Spring; velocity3D: Vector3D | null }
   | {
@@ -194,8 +194,7 @@ export function upgradeFollowLookCamera(saved: unknown, settings = defaults): Fo
   camera.pitch = drawn(camera.pitchTarget)
   camera.look.stickSpeed = speed.x
   camera.look.verticalSpeed = speed.y
-  if (center)
-    camera.recenter = { startTick: center.start, fromYaw: center.yaw, fromPitch: center.pitch, endYaw: center.end }
+  if (center) camera.recenter = { startTick: center.start, fromYaw: center.yaw, fromPitch: center.pitch }
   camera.pivot3D = secondOrderState3D(pivot3D)
   if ('arm' in old) {
     camera.arm = { ...old.arm, previousTarget: old.arm.value }

@@ -8,7 +8,13 @@
 - Use `createFirstPersonCamera`, `stepFirstPersonCamera` and `firstPersonShot` to follow a jump at eye height. Older saves keep their turn and stick speed when loaded.
 - Orbit and shoulder views now ease into turns, track ground height and recover after a wall clears. Format 4 keeps the subject inside a screen-space soft zone. Reduced motion removes landing dip and field of view changes.
 
-<!-- Public API: 2478e8c3f3b786c4f78400999d445a0535dd199e33b32cee457774a3cc0cee6c -->
+<!-- Public API: 57a66bb9cd3ea796f60789c070ef92a811f1c1cb8d3733c27ebeb5547db0154b -->
+
+### Cloth body colliders
+
+- Rebuild authored figures and their splats to let hair and cloth collide with the torso, shoulders, arms and legs. Use `bodyColliders` from `@automataframework/characters/author` to fit the same capsules to a shaped base figure.
+
+<!-- Public API: 3db5759a98697eff640aee6a01953be7005a01c1cce668cee52af4818cdccf93 -->
 
 ### Floating capsule movement
 

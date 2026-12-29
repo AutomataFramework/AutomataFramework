@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { expect, test } from 'bun:test'
 import { secondOrderCeiling, secondsFromTicks } from '../packages/core/src/index.ts'
 import { squashSettings } from '../packages/core/src/feel/squash.ts'
+import { meterFill, sliceSeconds, stickReturn } from '../packages/shell/src/lib/response.ts'
 import { cameras3D } from '../packages/3d/src/camera-content/settings.ts'
 import { footPlant, armReach, headLook } from '../packages/3d/src/pose/responses.ts'
 import { starterMovement, starterTurn } from '../packages/create-automata/template-3d/src/responses.ts'
@@ -30,6 +31,8 @@ const camera = cameras3D({ format: 4 })
 const spatial = movement3D({}).movement
 const seconds = secondsFromTicks(1)
 const responses = [
+  { name: 'meter fill', settings: meterFill, seconds: sliceSeconds },
+  { name: 'floating stick return', settings: stickReturn, seconds: sliceSeconds },
   ...[movement2D({}), movement3D({})].flatMap(({ kind, movement }) => [
     { name: kind + ' ground steering', settings: steeringResponse(movement, true), seconds },
     { name: kind + ' air steering', settings: steeringResponse(movement, false), seconds },

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { getHost, type TabProps } from '@automataframework/shell/kit'
   import { earned, statCount, type StatsFile } from '../items/stats.ts'
-  import Rows from '../ui-wheel/Rows.svelte'
+  import Rows from '../ui-shared/Rows.svelte'
   let { tab, screen, short = false }: TabProps = $props()
   const { game, t, assetUrl, drawnTick, readPath } = getHost()
   const file = $derived(game.file('stats', String(tab['stats'])) as StatsFile)

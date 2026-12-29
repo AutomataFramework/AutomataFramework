@@ -4,7 +4,7 @@ import { rendererHost } from '../simulation/renderer.ts'
 import { sceneEffects } from '../game-actions/scene.ts'
 import { takeEffects } from '../simulation/run.ts'
 import { sharedCache } from '../engine/keys.ts'
-import { feelEvents } from '../engine/plan.ts'
+import { feelEvents, planOf } from '../engine/plan.ts'
 import type { Module, Simulation, Impact } from '../engine/types.ts'
 import { gameTick } from '../numbers/timers.ts'
 import { seededRandom } from '../numbers/random.ts'
@@ -39,8 +39,21 @@ function receiver(simulation: Simulation, table?: FeelTable) {
   const events: FeltEvent[] = []
   const seed = simulation.state.seed
   let slow: FeelMoment['slowMotion']
-  function hear(name: string, payload: unknown) {
+  const defaults = new Map<string, FeelEntry>()
+  let previous: FeelTable | undefined
+  let merged: FeelTable
+  function currentTable() {
     const source = table ?? simulation.content(feel, 'feel')
+    if (!defaults.size) return source
+    if (previous !== source) {
+      const extra = [...defaults.values()].filter((row) => !source.entries.some((entry) => entry.event === row.event))
+      merged = { ...source, entries: [...source.entries, ...extra] }
+      previous = source
+    }
+    return merged
+  }
+  function hear(name: string, payload: unknown) {
+    const source = currentTable()
     if (!source.entries.some((row) => row.event === name)) return
     const impact = (payload ?? {}) as Impact
     events.push({
@@ -77,7 +90,7 @@ function receiver(simulation: Simulation, table?: FeelTable) {
     display.expire()
     if (slow && tick >= slow.untilTick) slow = undefined
     if (events.length) {
-      const source = table ?? simulation.content(feel, 'feel')
+      const source = currentTable()
       const moment = resolveFeel(source, events, tick, present)
       if (moment.trauma) display.impulse(moment.trauma, seed)
       if (moment.kickPercent) {
@@ -101,6 +114,13 @@ function receiver(simulation: Simulation, table?: FeelTable) {
   }
   return {
     ...(inspecting && { table }),
+    defaults(entries: readonly FeelEntry[]) {
+      for (const row of entries) {
+        if (defaults.get(row.id) === row) continue
+        defaults.set(row.id, row)
+        previous = undefined
+      }
+    },
     hear,
     finish,
     rewind,
@@ -128,4 +148,17 @@ export function createFeel(table?: FeelTable): Module {
     },
   } satisfies Module & { [feelEvents]: typeof key }
   return module
+}
+
+/**
+ * Registers fallback rows for events absent from this simulation's feel table.
+ * Reusing an id replaces that default. Games without a feel module ignore registration.
+ * @param simulation - Simulation that receives the defaults.
+ * @param entries - Rows in matching order.
+ */
+export function registerFeelDefaults(simulation: Simulation, entries: readonly FeelEntry[]): void {
+  const { feeling } = planOf(simulation.plan)
+  if (!feeling) return
+  const listener = simulation.shared(feeling) as ReturnType<typeof receiver>
+  listener.defaults(entries)
 }

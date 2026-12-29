@@ -80,7 +80,7 @@ export function sceneBodies(current: (source: PhysicsSource) => SceneWorld) {
           settings.floating,
           settings.movement,
         )
-        live.characters.set(id, { capsule, distanceSinceStep: 0 })
+        live.characters.set(id, { capsule })
         if (movement) live.movementFiles.set(id, movement)
         records.set(id, { matrix, description, meshes: [] })
         continue

@@ -31,7 +31,7 @@ export type CharacterInput3D = { direction3D: Vector3D; jumpHeld: boolean; jumpP
 ### `FloatingCapsule3D`
 
 ```typescript
-export type FloatingCapsule3D = { id: string; floating: z.output<typeof floatingSchema3D>; supported?: boolean; lastSupportTick?: number; ignoreSupportUntil?: number; grounded: boolean; steadyFrames: number; slopeNormal3D: Vector3D; hits: number; ground: string | null; facing3D: Vector3D; landed: { tick: number; drop: number; speed: number; ground: string; position3D: Vector3D; } | null; };
+export type FloatingCapsule3D = { id: string; floating: z.output<typeof floatingSchema3D>; stepPhase: number; supported?: boolean; lastSupportTick?: number; ignoreSupportUntil?: number; grounded: boolean; steadyFrames: number; slopeNormal3D: Vector3D; hits: number; ground: string | null; facing3D: Vector3D; landed: { tick: number; drop: number; speed: number; ground: string; position3D: Vector3D; } | null; };
 ```
 
 ### `FloatingSettings3D`
@@ -134,6 +134,12 @@ export declare function capsuleFeet(source: PhysicsSource, capsule: FloatingCaps
 
 ```typescript
 export declare function capsuleRotation(capsule: Capsule, into?: Quaternion): Quaternion;
+```
+
+### `footsteps`
+
+```typescript
+export declare function footsteps(simulation: Simulation, capsule: { stepPhase: number; }, walked: number, { speed, walkShare, walkStepDistance, stepDistance }: Gait, impact: Impact, stride?: number): number;
 ```
 
 ### `landingMark`
@@ -303,7 +309,7 @@ export type CharacterInput2D = { direction2D: Vector2D; jumpHeld: boolean; jumpP
 ### `FloatingCapsule2D`
 
 ```typescript
-export type FloatingCapsule2D = { id: string; mode: 'sideView' | 'topDown'; floating: z.output<typeof floating>; jump: JumpTimers; air: { ticks: number; peak: number; fallSpeed: number; takeoff?: number; }; lastLandTick?: number; steering?: { acceleration2D: Vector2D; previousTarget2D: Vector2D; }; crushedTicks: number; supported?: boolean; lastSupportTick?: number; ignoreSupportUntil?: number; grounded: boolean; steadyFrames: number; hits: number; ground: string | null; slopeNormal2D: Vector2D; facing2D: Vector2D; standingOn: string | null; dropUntil: number; landed: { tick: number; drop: number; speed: number; ground: string; position2D: Vector2D; } | null; appeared: number; distanceSinceStep: number; };
+export type FloatingCapsule2D = { id: string; mode: 'sideView' | 'topDown'; floating: z.output<typeof floating>; jump: JumpTimers; air: { ticks: number; peak: number; fallSpeed: number; takeoff?: number; }; lastLandTick?: number; steering?: { acceleration2D: Vector2D; previousTarget2D: Vector2D; }; crushedTicks: number; supported?: boolean; lastSupportTick?: number; ignoreSupportUntil?: number; grounded: boolean; steadyFrames: number; hits: number; ground: string | null; slopeNormal2D: Vector2D; facing2D: Vector2D; standingOn: string | null; dropUntil: number; landed: { tick: number; drop: number; speed: number; ground: string; position2D: Vector2D; } | null; appeared: number; stepPhase: number; };
 ```
 
 ### `FloatingSettings2D`
@@ -575,13 +581,13 @@ export type CharacterInput2D = { direction2D: Vector2D; jumpHeld: boolean; jumpP
 ### `FloatingCapsule2D`
 
 ```typescript
-export type FloatingCapsule2D = { id: string; mode: 'sideView' | 'topDown'; floating: z.output<typeof floating>; jump: JumpTimers; air: { ticks: number; peak: number; fallSpeed: number; takeoff?: number; }; lastLandTick?: number; steering?: { acceleration2D: Vector2D; previousTarget2D: Vector2D; }; crushedTicks: number; supported?: boolean; lastSupportTick?: number; ignoreSupportUntil?: number; grounded: boolean; steadyFrames: number; hits: number; ground: string | null; slopeNormal2D: Vector2D; facing2D: Vector2D; standingOn: string | null; dropUntil: number; landed: { tick: number; drop: number; speed: number; ground: string; position2D: Vector2D; } | null; appeared: number; distanceSinceStep: number; };
+export type FloatingCapsule2D = { id: string; mode: 'sideView' | 'topDown'; floating: z.output<typeof floating>; jump: JumpTimers; air: { ticks: number; peak: number; fallSpeed: number; takeoff?: number; }; lastLandTick?: number; steering?: { acceleration2D: Vector2D; previousTarget2D: Vector2D; }; crushedTicks: number; supported?: boolean; lastSupportTick?: number; ignoreSupportUntil?: number; grounded: boolean; steadyFrames: number; hits: number; ground: string | null; slopeNormal2D: Vector2D; facing2D: Vector2D; standingOn: string | null; dropUntil: number; landed: { tick: number; drop: number; speed: number; ground: string; position2D: Vector2D; } | null; appeared: number; stepPhase: number; };
 ```
 
 ### `FloatingCapsule3D`
 
 ```typescript
-export type FloatingCapsule3D = { id: string; floating: z.output<typeof floatingSchema3D>; supported?: boolean; lastSupportTick?: number; ignoreSupportUntil?: number; grounded: boolean; steadyFrames: number; slopeNormal3D: Vector3D; hits: number; ground: string | null; facing3D: Vector3D; landed: { tick: number; drop: number; speed: number; ground: string; position3D: Vector3D; } | null; };
+export type FloatingCapsule3D = { id: string; floating: z.output<typeof floatingSchema3D>; stepPhase: number; supported?: boolean; lastSupportTick?: number; ignoreSupportUntil?: number; grounded: boolean; steadyFrames: number; slopeNormal3D: Vector3D; hits: number; ground: string | null; facing3D: Vector3D; landed: { tick: number; drop: number; speed: number; ground: string; position3D: Vector3D; } | null; };
 ```
 
 ### `FloatingSettings2D`

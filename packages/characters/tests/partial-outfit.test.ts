@@ -94,7 +94,8 @@ for (const name of ['bare', 'trousers', 'painted face']) {
       const leaks = baked.layerLeaks!
       const problems = leakProblems(name, leaks, { width: 64, height: 128 })
       if (name === 'trousers') {
-        // Until the leg supports fit in every pose, expose each finding to the caller.
+        expect(authored.value.layerLeaks).toHaveLength(0)
+        expect(leaks).toHaveLength(0)
         expect(leaks.filter((leak) => leak.source === 'mesh')).toEqual([...authored.value.layerLeaks])
         expect(leaks.every((leak) => leak.inner === 'body' && leak.outer === recipe.outfit[0]!.slot)).toBe(true)
         expect(problems).toHaveLength(leaks.length)

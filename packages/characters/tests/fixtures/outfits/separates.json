@@ -1,0 +1,113 @@
+{
+  "format": 3,
+  "id": "separates",
+  "uid": "uid://5lbt3bosiagv4",
+  "kind": "outfit3D",
+  "garments": [
+    {
+      "id": "skirt",
+      "layer": 1,
+      "slot": "skirt",
+      "worn": true,
+      "thickness": 0.004,
+      "cut": "tailored",
+      "pattern": "solid",
+      "fabric": {
+        "shell": "#526878",
+        "lining": "#ecdfca",
+        "trim": "#a75132"
+      },
+      "panels": [
+        {
+          "id": "panel",
+          "on": "skirt",
+          "around": [0, 1],
+          "nu": 25,
+          "nv": 12,
+          "along": [
+            {
+              "id": "start",
+              "at": 0,
+              "ease": 0.018
+            },
+            {
+              "id": "end",
+              "at": 0.75,
+              "ease": 0.02
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hat",
+      "layer": 2,
+      "slot": "hat",
+      "worn": true,
+      "thickness": 0.004,
+      "cut": "tailored",
+      "pattern": "solid",
+      "fabric": {
+        "shell": "#526878",
+        "lining": "#ecdfca",
+        "trim": "#a75132"
+      },
+      "panels": [
+        {
+          "id": "panel",
+          "on": "hat",
+          "around": [0, 1],
+          "nu": 25,
+          "nv": 12,
+          "along": [
+            {
+              "id": "start",
+              "at": 0.45,
+              "ease": 0.018
+            },
+            {
+              "id": "end",
+              "at": 1,
+              "ease": 0.02
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "band",
+      "layer": 3,
+      "slot": "band",
+      "worn": true,
+      "thickness": 0.004,
+      "cut": "tailored",
+      "pattern": "solid",
+      "fabric": {
+        "shell": "#526878",
+        "lining": "#ecdfca",
+        "trim": "#a75132"
+      },
+      "panels": [
+        {
+          "id": "panel",
+          "on": "band",
+          "around": [0, 1],
+          "nu": 25,
+          "nv": 4,
+          "along": [
+            {
+              "id": "start",
+              "at": "spine_01",
+              "ease": 0.018
+            },
+            {
+              "id": "end",
+              "at": "spine_02",
+              "ease": 0.02
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

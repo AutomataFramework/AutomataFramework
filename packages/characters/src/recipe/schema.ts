@@ -11,7 +11,7 @@ import {
 } from '@automataframework/core'
 import { z } from 'zod'
 import type { BaseFigureTemplate } from './template.ts'
-import { type Base, baseSchema3D, controls, controlLimits, neutrals } from './controls.ts'
+import { type Base, baseSchema3D, contours, controls, controlLimits, neutrals } from './controls.ts'
 import { id, colour, outfit as outfitSchema, layeredOutfit } from '../recipe-outfit/outfit.ts'
 export { colour }
 const share = z.number().min(0).max(1)
@@ -119,10 +119,19 @@ const dropIds = changeEach((record) => {
   return rest
 })
 const withoutIds = changeFields({ outfit: garments(dropIds, dropIds), hair: changeFields({ pieces: dropIds }) })
+// Preserve the recipe digest of figures authored before these optional controls.
+function explicitContours(group: 'body' | 'face', values: Record<string, number>) {
+  return Object.fromEntries(
+    Object.entries(values).filter(([name, value]) => value !== 0.5 || !Object.hasOwn(contours[group], name)),
+  )
+}
+
 /** What a figure is made from, as format 2 wrote it. Names change no figure, so a figure of any format stays valid. */
 export const madeFrom = ({ uid: _uid, ...recipe }: Appearance) =>
   withoutIds({
     ...recipe,
+    body: explicitContours('body', recipe.body),
+    face: explicitContours('face', recipe.face),
     format: 2,
     outfit: recipe.outfit.map(({ layer: _layer, wears, ...item }) => (wears ? { ...item, wears } : item)),
   }) as Omit<Recipe, 'uid'>

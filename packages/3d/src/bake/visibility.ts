@@ -1,17 +1,10 @@
-import { clamp, cross, dot, normalize3D, subtract3D } from '@automataframework/core'
+import { lower, upper, vertexPoint, key, girths } from './surface/sampling.ts'
+import { add3D, scale3D, cross, dot, normalize3D, subtract3D } from '@automataframework/core'
 import type { Mesh, Model } from '../models/model.ts'
 
 type Point = { x: number; y: number; z: number }
 type Face = { origin: Point; first: Point; second: Point; region: number; normal: Point }
 export type Coverage = 'rigid' | 'contact' | 'cuff' | 'enclosed'
-const lower = (a: number, b: number, c = a) => (a < b ? (a < c ? a : c) : b < c ? b : c)
-const upper = (a: number, b: number, c = a) => (a > b ? (a > c ? a : c) : b > c ? b : c)
-const vertexPoint = (values: number[], index: number) => ({
-  x: values[index * 3]!,
-  y: values[index * 3 + 1]!,
-  z: values[index * 3 + 2]!,
-})
-const key = (x: number, y: number, z: number) => (x * 4096 + y) * 4096 + z
 function hit(face: Face, origin: Point, direction: Point, start: number, end: number) {
   const across = cross(direction, face.second)
   const determinant = dot(face.first, across)
@@ -33,6 +26,7 @@ export function garmentIndex(model: Model) {
   }
   const panels = new Map<Mesh, { girth: Map<number, number>; narrow: boolean; rank: number }>()
   let outerRank = -Infinity
+  const overlays = new Set<number>()
   const wear = new Map<number, number>()
   const ranks = new Map<number, number>()
   let width = 0.03
@@ -42,6 +36,8 @@ export function garmentIndex(model: Model) {
   const metadata = model.source.extras as { automataLayerMask?: unknown } | undefined
   const layers = typeof metadata?.automataLayerMask === 'number' ? metadata.automataLayerMask : -1
   const grid = new Map<number, Face[]>()
+  const shadows = new Map<number, Face[]>()
+  const span = 0.06
   for (const mesh of model.meshes) {
     const { indices, positions, regions } = mesh
     const extras = mesh.extras as
@@ -60,6 +56,7 @@ export function garmentIndex(model: Model) {
       const region = regions?.[indices[i]!] ?? 0
       if (region < 16) continue
       ranks.set(region, rank)
+      if (narrow) overlays.add(region)
       if (extras?.automataWears) wear.set(region, slot)
       const origin = vertexPoint(positions, indices[i]!),
         b = vertexPoint(positions, indices[i + 1]!),
@@ -67,14 +64,30 @@ export function garmentIndex(model: Model) {
       const first = subtract3D(b, origin),
         second = subtract3D(c, origin)
       const face = { origin, first, second, region, normal: normalize3D(cross(first, second)) }
-      for (let x = cell(lower(origin.x, b.x, c.x)); x <= cell(upper(origin.x, b.x, c.x)); x++)
-        for (let y = cell(lower(origin.y, b.y, c.y)); y <= cell(upper(origin.y, b.y, c.y)); y++)
-          for (let z = cell(lower(origin.z, b.z, c.z)); z <= cell(upper(origin.z, b.z, c.z)); z++) {
-            const id = key(x, y, z)
-            const bucket = grid.get(id)
-            if (bucket) bucket.push(face)
-            else grid.set(id, [face])
-          }
+      // Index the prism behind each face once. Overlay samples then need a single cell.
+      for (const [cells, depth] of [
+        [grid, 0],
+        [shadows, span],
+      ] as const) {
+        const bounds = (axis: keyof Point) => {
+          const delta = depth * face.normal[axis]
+          return [
+            cell(lower(origin[axis], b[axis], c[axis]) - upper(0, delta)),
+            cell(upper(origin[axis], b[axis], c[axis]) - lower(0, delta)),
+          ] as const
+        }
+        const [left, right] = bounds('x'),
+          [bottom, top] = bounds('y'),
+          [back, front] = bounds('z')
+        for (let x = left; x <= right; x++)
+          for (let y = bottom; y <= top; y++)
+            for (let z = back; z <= front; z++) {
+              const id = key(x, y, z)
+              const bucket = cells.get(id)
+              if (bucket) bucket.push(face)
+              else cells.set(id, [face])
+            }
+      }
     }
   }
   function covered(origin: Point, direction: Point, region: number, mode: Coverage, shell = false) {
@@ -113,8 +126,34 @@ export function garmentIndex(model: Model) {
         }
     return blocker
   }
+  const highest = [...ranks.values()].reduce((value, rank) => upper(value, rank), -Infinity)
+  function overlay(origin: Point, normal: Point, region: number, margin: number) {
+    const rank = ranks.get(region)
+    if (rank === undefined || rank === highest) return Infinity
+    let nearest = Infinity
+    const faces = shadows.get(key(cell(origin.x), cell(origin.y), cell(origin.z)))
+    if (!faces) return nearest
+    for (const face of faces) {
+      if (ranks.get(face.region)! <= rank || dot(face.normal, normal) < 0.25) continue
+      const distance = dot(subtract3D(face.origin, origin), face.normal)
+      if (distance < 0 || distance > span || distance >= nearest) continue
+      if (!hit(face, origin, face.normal, 0, span)) continue
+      if (margin) {
+        if (!overlays.has(face.region)) continue
+        const across = normalize3D(face.first)
+        const along = cross(face.normal, across)
+        const coveredAt = (ray: Point, delta: number) =>
+          covered(add3D(origin, scale3D(ray, delta)), face.normal, region, 'contact') === face.region
+        if (![across, along].every((ray) => coveredAt(ray, margin) && coveredAt(ray, -margin))) continue
+      }
+      nearest = distance
+    }
+    return nearest
+  }
   function covering(origin: Point, normal: Point, region: number, mode: Coverage = 'rigid') {
     const direct = covered(origin, normal, region, mode)
+    if (direct && region >= 16 && mode === 'enclosed' && overlays.has(direct))
+      return overlay(origin, normal, region, 0.01) < Infinity ? direct : false
     if (direct) {
       if (mode !== 'cuff') return direct
       // A bent joint can expose skin on either side of an opening.
@@ -123,6 +162,7 @@ export function garmentIndex(model: Model) {
       return direct
     }
     if (mode !== 'enclosed') return false
+    if (region >= 16 && overlay(origin, normal, region, 0.01) < Infinity) return -1
     // Beyond contact distance, require the same fabric around the whole point.
     const layer = covered(origin, normal, region, mode, true)
     if (!layer) return false
@@ -132,98 +172,5 @@ export function garmentIndex(model: Model) {
     return layer
   }
   const hidden = (...args: Parameters<typeof covering>) => Boolean(covering(...args))
-  return Object.assign(hidden, { panels, outerRank, body, covering, wear })
-}
-
-export function boundaries(mesh: Mesh) {
-  const counts = new Map<number, number>()
-  const edge = (a: number, b: number) => lower(a, b) * mesh.positions.length + upper(a, b)
-  const { indices } = mesh
-  for (let i = 0; i < indices.length; i++) {
-    const id = edge(indices[i]!, indices[i % 3 === 2 ? i - 2 : i + 1]!)
-    counts.set(id, (counts.get(id) ?? 0) + 1)
-  }
-  return (corners: number[]) =>
-    corners.flatMap((a, i) => {
-      const b = corners[(i + 1) % 3]!
-      if (counts.get(edge(a, b)) !== 1) return []
-      const start = vertexPoint(mesh.positions, a)
-      const delta = subtract3D(vertexPoint(mesh.positions, b), start)
-      return [{ start, tangent: normalize3D(delta), length: Math.sqrt(dot(delta, delta)) }]
-    })
-}
-export type Border = ReturnType<ReturnType<typeof boundaries>>
-export function samplePoint(values: number[], corners: number[], shares: number[]) {
-  const axis = (offset: number) =>
-    corners.reduce((sum, vertex, i) => sum + shares[i]! * values[3 * vertex + offset]!, 0)
-  return { x: axis(0), y: axis(1), z: axis(2) }
-}
-// Pick the least crowded of several uniform samples. Neighbouring triangles
-// share a grid so narrow faces and UV seams do not create rows of gaps.
-export function spread(random: () => number, cell: number) {
-  const grid = new Map<number, number[]>()
-  return (positions: number[], corners: number[], radius: number) => {
-    let best = -1,
-      selected = 0
-    let shares: number[] = [],
-      point: number[] = []
-    for (let trial = 0; trial < 8; trial++) {
-      const root = Math.sqrt(random()),
-        third = random()
-      const candidate = [1 - root, root * (1 - third), root * third]
-      const axis = (i: number) =>
-        corners.reduce((sum, vertex, j) => sum + positions[vertex * 3 + i]! * candidate[j]!, 0)
-      const x = axis(0),
-        y = axis(1),
-        z = axis(2)
-      const column = Math.floor(x / cell),
-        row = Math.floor(y / cell),
-        depth = Math.floor(z / cell)
-      const limit = clamp(radius, 0, cell) ** 2
-      let distance = limit
-      for (let a = column - 1; a <= column + 1; a++)
-        for (let b = row - 1; b <= row + 1; b++)
-          for (let c = depth - 1; c <= depth + 1; c++) {
-            const near = grid.get(key(a, b, c))
-            if (!near) continue
-            for (let i = 0; i < near.length; i += 3)
-              distance = clamp((x - near[i]!) ** 2 + (y - near[i + 1]!) ** 2 + (z - near[i + 2]!) ** 2, 0, distance)
-          }
-      if (distance <= best) continue
-      best = distance
-      shares = candidate
-      point = [x, y, z]
-      selected = key(column, row, depth)
-      if (best >= limit) break
-    }
-    const bucket = grid.get(selected) ?? []
-    bucket.push(...point)
-    grid.set(selected, bucket)
-    return shares
-  }
-}
-
-export function spacing(region: number, density: { face: number; hands: number }) {
-  if (region === 4 || (region >= 8 && region <= 10))
-    return (region === 8 ? 0.00102 : region === 9 ? 0.00108 : 0.002) * Math.sqrt(4 / density.face)
-  if (region >= 16) return 0.0029
-  if (region === 2 || region === 3) return 0.0032 * Math.sqrt(3 / density.hands)
-  return region === 5 ? 0.0028 : region === 1 ? 0.0032 : 0.0042
-}
-
-// Sum horizontal cross sections in centimetre slices. A bin stores the
-// projected area crossing it divided by its height, an average girth.
-function girths(mesh: Mesh, lengths = new Map<number, number>()) {
-  const { positions, indices } = mesh
-  for (let i = 0; i < indices.length; i += 3) {
-    const a = vertexPoint(positions, indices[i]!)
-    const b = vertexPoint(positions, indices[i + 1]!)
-    const c = vertexPoint(positions, indices[i + 2]!)
-    const first = Math.floor(100 * lower(a.y, b.y, c.y))
-    const last = Math.floor(100 * upper(a.y, b.y, c.y))
-    const normal = cross(subtract3D(b, a), subtract3D(c, a))
-    const length = (50 * Math.sqrt(normal.x ** 2 + normal.z ** 2)) / (last - first + 1)
-    for (let row = first; row <= last; row++) lengths.set(row, (lengths.get(row) ?? 0) + length)
-  }
-  return lengths
+  return Object.assign(hidden, { panels, outerRank, body, overlay, covering, wear })
 }

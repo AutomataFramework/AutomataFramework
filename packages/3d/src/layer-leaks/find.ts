@@ -1,13 +1,14 @@
+import { association } from './association.ts'
 import { automaticWidth } from '../check-poses/limits.ts'
 import { selectedPoses } from '../check-poses/poses.ts'
 import type { BoneMap } from '../rig/human.ts'
 import { type Model, readGlb } from '../models/model.ts'
 import { readSplats } from '../models/splats.ts'
 import { binding, restPose, rigFor, skinPose, transforms } from '../check-poses/skin.ts'
-import { ellipsoids } from './pose.ts'
+import { ellipsoids } from '../layer-raster/pose.ts'
 import { compareLayers, rasterPair, workspace, type LayerLeak } from './report.ts'
 import { directions, pairs, view } from '../check-poses/views.ts'
-import { extent, ink } from './cover.ts'
+import { extent, ink } from '../layer-raster/cover.ts'
 
 function wardrobe(model: Model) {
   const { automataLayerMask: mask } = (model.source.extras ?? {}) as { automataLayerMask?: number }
@@ -52,6 +53,7 @@ function prepareCloud(bytes: Uint8Array, regions: Map<number, number>, rest: Ret
   const positions = new Float64Array(count * 3),
     axes = new Float64Array(count * 9),
     radius = new Float64Array(count)
+  const triangles = new Int32Array(count).fill(-1)
   let offset = 0
   const updates = model.splats.map((part) => {
     const { centres, axes: local } = ellipsoids(part)
@@ -61,6 +63,7 @@ function prepareCloud(bytes: Uint8Array, regions: Map<number, number>, rest: Ret
       axes: axes.subarray(offset * 9, end * 9),
       radius: radius.subarray(offset, end),
     }
+    if (part.cloth) for (let i = 0; i < part.count; i++) triangles[offset + i] = part.cloth.triangles[4 * i]!
     opacity.set(part.opacity, offset)
     part.covered?.forEach((layer, i) => {
       if (layer) opacity[offset + i] = 0
@@ -68,7 +71,7 @@ function prepareCloud(bytes: Uint8Array, regions: Map<number, number>, rest: Ret
     for (let i = 0; i < part.count; i++) layers[offset++] = regions.get(part.regions?.[i] ?? 0) ?? 0
     return skinPose(rest, order, part, { positions: centres, axes: local }, target, extent)
   })
-  return { positions, axes, layers, opacity, radius, updates }
+  return { positions, axes, layers, opacity, radius, updates, triangles }
 }
 
 /**
@@ -97,17 +100,34 @@ export function findLayerLeaks(
   const height = options?.height ?? (options?.width === 'auto' ? 2 * width : 512)
   const rest = restPose(rig)
   const order = binding(model, rig)
+  const offsets = new Map<Model['meshes'][number], number>()
+  let triangleCount = 0
+  for (const part of model.meshes) {
+    offsets.set(part, triangleCount)
+    triangleCount += part.indices.length / 3
+  }
   const posed = surfaces.map(({ mesh: part, skin, layer }) => {
     const positions = new Float64Array(part.positions.length)
     const update = skinPose(rest, order, skin, { positions: Float64Array.from(part.positions) }, { positions })
-    return { positions, indices: part.indices, layer, update, moved: false }
+    return { positions, indices: part.indices, first: offsets.get(part)!, layer, skin, update, moved: false }
   })
   const cloud = splats && prepareCloud(splats, regions, rest)
   const scratch = workspace(width * height, layers, posed)
   const paint = cloud && ink({ width, height }, layers.length, cloud.radius.length)
   const leaks: LayerLeak[] = []
+  const coverage = rig && order ? association(posed, triangleCount, cloud?.triangles) : undefined
+  if (coverage) {
+    const buffers = width === 64 && height === 128 ? scratch : workspace(64 * 128, layers, posed)
+    for (const [first, second] of pairs.slice(0, 3)) {
+      const frame = view(posed, directions[first]!, { width: 64, height: 128 })
+      rasterPair(frame, posed, buffers)
+      coverage.record(frame, buffers.front, buffers.faces)
+      coverage.record(view(posed, directions[second]!, frame, frame), buffers.back, buffers.oppositeFaces)
+    }
+  }
   for (const { name: pose, rotations } of poses) {
     const joint = rotations.findIndex((value, i) => rest.rotations[i] !== value) >> 2
+    const associated = coverage?.associated
     const matrices = transforms(rig, rotations)
     for (const surface of posed) surface.moved = surface.update(joint, matrices)
     if (cloud) for (const update of cloud.updates) update(joint, matrices)
@@ -115,9 +135,9 @@ export function findLayerLeaks(
     for (const [first, second] of pairs) {
       const frame = view(posed, directions[first]!, { width, height })
       rasterPair(frame, posed, scratch)
-      results[first] = compareLayers(frame, layers, scratch, false, cloud, paint)
+      results[first] = compareLayers(frame, layers, scratch, false, cloud, paint, associated)
       const opposite = view(posed, directions[second]!, { width, height }, frame)
-      results[second] = compareLayers(opposite, layers, scratch, true, cloud, paint)
+      results[second] = compareLayers(opposite, layers, scratch, true, cloud, paint, associated)
     }
     for (const [index, group] of results.entries())
       for (const leak of group) leaks.push({ pose, direction: directions[index]!.name, ...leak })

@@ -1,6 +1,6 @@
 import { cross, normalize3D, type Vector3D } from '@automataframework/core'
 
-export type Surface = { positions: Float64Array; indices: number[]; layer: number; moved?: boolean }
+export type Surface = { positions: Float64Array; indices: number[]; layer: number; first?: number; moved?: boolean }
 export type Picture = { width: number; height: number }
 function camera(name: string, x: number, y: number, z: number) {
   const front = normalize3D({ x, y, z })

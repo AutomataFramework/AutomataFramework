@@ -1,3 +1,5 @@
+import { contours } from '../src/recipe/controls.ts'
+import { madeFrom } from '../src/recipe/schema.ts'
 import { files } from './files.ts'
 import { expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
@@ -40,6 +42,18 @@ test('RST-35 the published recipe matches the spec and keeps custom colours by d
 })
 
 for (const { id, asset } of automataBase) {
+  test(id + ' neutral contours preserve the earlier recipe and each adjustment enters its digest', () => {
+    const neutral = defaultAppearance(id)
+    for (const group of ['body', 'face'] as const) {
+      for (const name of Object.keys(contours[group])) {
+        const changed = defaultAppearance(id)
+        expect(neutral[group]).toHaveProperty(name, 0.5)
+        expect(madeFrom(neutral)[group]).not.toHaveProperty(name)
+        Object.assign(changed[group], { [name]: 0.75 })
+        expect(madeFrom(changed)[group]).toHaveProperty(name, 0.75)
+      }
+    }
+  })
   test(id + ' defaults use real landmarks and every control obeys its printed limits', async () => {
     const defaults = defaultAppearance(id)
     expect(defaults.body.height).toBe(id === automataBase[0].id ? 176 : 164)
@@ -52,7 +66,7 @@ for (const { id, asset } of automataBase) {
       expect(rig.value.joints.map(({ name }) => name)).toContain(String(section.at))
     const limits = controlLimits(id)
     for (const group of ['body', 'face'] as const) {
-      expect(Object.keys(limits[group])).toHaveLength(group === 'body' ? 22 : 18)
+      expect(Object.keys(limits[group])).toHaveLength(group === 'body' ? 30 : 23)
       for (const [name, { min, neutral, max }] of Object.entries(limits[group])) {
         expect(defaults[group]).toHaveProperty(name, neutral)
         for (const value of [min - 0.01, min, max, max + 0.01]) {

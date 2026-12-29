@@ -913,6 +913,9 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Diagnose visible layers by rank and normal distance. | `packages/3d/tests/features/bake/layers.test.ts` | "only a higher worn layer hides a sample within four centimetres of its footprint" |
 | Keep fabric colours inside the atlas gutter. | `packages/characters/tests/atlas-seams.test.ts` | "red and blue pieces keep their own colour at every sampled seam" |
 | Spend more samples where sleeves stretch. | `packages/3d/tests/features/bake/stretch.test.ts` | "a bending sleeve spends more of its sample budget on the elbow than the cuff" |
+| Distinguish a passing limb from a penetration. | `packages/3d/tests/features/bake/layer-leaks.test.ts` | "a foreground limb must exit clear of the outer face to occlude it" |
+| Limit foreground splat coverage to the contact range. | `packages/3d/tests/features/bake/layer-leaks.test.ts` | "foreground splats stop occluding the report beyond the four centimetre contact range" |
+| Resolve support sections on renamed rigs. | `packages/characters/tests/clearance.test.ts` | "joint aliases and explicit bone maps preserve the same support sections" |
 | Explain layer leaks and suggest a repair (advisory). | `packages/3d/tests/features/bake/layer-leaks.test.ts` | "same-colour holes and removed outer splats both produce repair instructions" |
 | Find a hole even when both layers are white. | `packages/3d/tests/features/bake/layer-leaks.test.ts` | "a hole in a white coat reveals a white body while an intact coat passes" |
 | Report small holes at 64, 128 and 256 pixels wide. | `packages/3d/tests/features/bake/layer-leaks.test.ts` | "a small hole in the coat produces a diagnostic at every report size" |
@@ -948,6 +951,9 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Upgrade character files and inspect their schemas | `tests/character-kinds.test.ts` | "upgrades once and writes the public example byte for byte" |
 | Fit and stitch panels in a [format 2 outfit](../examples/appearance3D.json) | `packages/characters/tests/outfit.test.ts` | 'RST-116 and RST-38 ' + base + (closed ? ' closed' : ' open') |
 | Weld a cuff and share normals across the seam. | `packages/characters/tests/outfit.test.ts` | "RST-116 a single cuff weld removes one column and shares every normal" |
+| Fit both hands to a ball, rod and box | `packages/characters/tests/motion.test.ts` | 'both hands close each pad onto a ball, rod and box without penetration' |
+| Shape a figure with 30 body and 23 face controls | `packages/characters/tests/shape.test.ts` | id + ' each body and face control deforms a continuous surface' |
+| Check trouser clearance with the rest of the outfit removed. | `packages/characters/tests/partial-outfit.test.ts` | 'bake the ' + name + ' figure' |
 | Check draped garment clearance | `packages/characters/tests/clearance.test.ts` | 'RST-117 stitched vertex clearance in rest and ten poses on ' + base |
 | [Validate a base figure](../examples/baseFigureTemplate3D.json) and identify missing or repeated joints. | `packages/characters/tests/template.test.ts` | "missing, unknown and shared joints identify the part to repair" |
 | Fit the same clothes to a different body and bake its motion. | `packages/characters/tests/template.test.ts` | "a third template wears the existing outfit and hair, walks and bakes bound splats" |

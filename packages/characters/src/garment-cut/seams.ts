@@ -29,6 +29,27 @@ export function stitchGarment(grid: ReturnType<typeof fitGarment>, seams: Garmen
       if (paint) trim.add(vertex)
     })
   }
+  for (const [name, left] of free) {
+    if (!name.endsWith('.u0')) continue
+    const other = name.slice(0, -1) + '1',
+      right = free.get(other)
+    if (
+      !right ||
+      !left.every((a, k) => {
+        const b = right[k]!
+        let distance = 0
+        for (let axis = 0; axis < 3; axis++)
+          distance += (grid.positions[3 * a + axis]! - grid.positions[3 * b + axis]!) ** 2
+        return distance < 1e-8
+      })
+    )
+      continue
+    left.forEach((a, k) => {
+      parent[root(right[k]!)] = root(a)
+    })
+    free.delete(name)
+    free.delete(other)
+  }
   const groups = new Map<number, number[]>()
   for (let i = 0; i < parent.length; i++) {
     const key = root(i)

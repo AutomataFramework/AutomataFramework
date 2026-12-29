@@ -1,4 +1,4 @@
-import { scale3D, add3D, length3D, normalize3D, subtract3D, type Vector3D } from '@automataframework/core'
+import { clamp, scale3D, add3D, length3D, normalize3D, subtract3D, type Vector3D } from '@automataframework/core'
 import type { Garment3D } from '../recipe-outfit/outfit.ts'
 import {
   applique3D,
@@ -35,7 +35,9 @@ function sole3D(last: Last3D, bind: Bind, height: number, colour: string, welt: 
     line.map(({ point, ray, share }): Bound3D => {
       // Lift the arch between the heel block and the ball.
       const arch = row < 3 && share > 0.3 && share < 0.46 ? 0.006 : 0
-      const edge = add3D(point, scale3D(ray, out))
+      const origin = { ...last.center, y: height * level }
+      const room = last.reach(origin, ray) - length3D(subtract3D(point, { ...origin, y: point.y }))
+      const edge = add3D(point, scale3D(ray, out + clamp(room, 0, 0.002)))
       const place = { ...(row ? edge : last.center), y: level * height + arch }
       return {
         point: place,

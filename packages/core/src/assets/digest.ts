@@ -1,6 +1,6 @@
 // SHA-256 (FIPS 180-4). Development servers on a LAN can lack Web Crypto.
 // Pad only the final blocks so checking a large model costs constant extra space.
-const constants = Object.freeze([
+const constants = new Int32Array([
   0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98,
   0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786,
   0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8,
@@ -10,6 +10,8 @@ const constants = Object.freeze([
   0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7,
   0xc67178f2,
 ])
+const words = new Int32Array(64)
+const hex = (value: number) => (value >>> 0).toString(16).padStart(8, '0')
 const rotate = (word: number, count: number) => (word >>> count) | (word << (32 - count))
 
 /**
@@ -17,13 +19,31 @@ const rotate = (word: number, count: number) => (word >>> count) | (word << (32 
  * @param bytes - Asset bytes to hash.
  */
 export function assetDigest(bytes: Uint8Array) {
-  const state = [
-    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
-  ] as const
-  const sums = Uint32Array.from(state)
-  const words = new Uint32Array(64)
-  function block(data: DataView, offset: number) {
-    for (let index = 0; index < 16; index++) words[index] = data.getUint32(offset + 4 * index)
+  let s0 = 0x6a09e667 | 0
+  let s1 = 0xbb67ae85 | 0
+  let s2 = 0x3c6ef372 | 0
+  let s3 = 0xa54ff53a | 0
+  let s4 = 0x510e527f | 0
+  let s5 = 0x9b05688c | 0
+  let s6 = 0x1f83d9ab | 0
+  let s7 = 0x5be0cd19 | 0
+  const length = bytes.length
+  const end = Math.ceil((length + 9) / 64) * 64
+  for (let offset = 0; offset < end; offset += 64) {
+    if (offset + 64 <= length) {
+      for (let i = 0; i < 16; i++) {
+        const at = offset + 4 * i
+        words[i] = (bytes[at]! << 24) | (bytes[at + 1]! << 16) | (bytes[at + 2]! << 8) | bytes[at + 3]!
+      }
+    } else {
+      words.fill(0, 0, 16)
+      for (let i = 0; i < 64 && offset + i <= length; i++)
+        words[i >> 2]! |= (offset + i === length ? 128 : bytes[offset + i]!) << (24 - 8 * (i % 4))
+      if (offset + 64 === end) {
+        words[14] = Math.floor(length / 0x20000000)
+        words[15] = length << 3
+      }
+    }
     for (let index = 16; index < 64; index++) {
       const first = words[index - 15]!
       const last = words[index - 2]!
@@ -31,14 +51,14 @@ export function assetDigest(bytes: Uint8Array) {
       const high = rotate(last, 17) ^ rotate(last, 19) ^ (last >>> 10)
       words[index] = words[index - 16]! + low + words[index - 7]! + high
     }
-    let a = sums[0]!,
-      b = sums[1]!,
-      c = sums[2]!,
-      d = sums[3]!,
-      e = sums[4]!,
-      f = sums[5]!,
-      g = sums[6]!,
-      h = sums[7]!
+    let a = s0,
+      b = s1,
+      c = s2,
+      d = s3,
+      e = s4,
+      f = s5,
+      g = s6,
+      h = s7
     for (let index = 0; index < 64; index++) {
       const choose = (e & f) ^ (~e & g)
       const majority = (a & b) ^ (a & c) ^ (b & c)
@@ -47,23 +67,20 @@ export function assetDigest(bytes: Uint8Array) {
       h = g
       g = f
       f = e
-      e = (d + first) >>> 0
+      e = (d + first) | 0
       d = c
       c = b
       b = a
-      a = (first + second) >>> 0
+      a = (first + second) | 0
     }
-    const next = [a, b, c, d, e, f, g, h]
-    for (let index = 0; index < 8; index++) sums[index] = sums[index]! + next[index]!
+    s0 = (s0 + a) | 0
+    s1 = (s1 + b) | 0
+    s2 = (s2 + c) | 0
+    s3 = (s3 + d) | 0
+    s4 = (s4 + e) | 0
+    s5 = (s5 + f) | 0
+    s6 = (s6 + g) | 0
+    s7 = (s7 + h) | 0
   }
-  const source = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
-  const rest = bytes.length % 64
-  for (let offset = 0; offset < bytes.length - rest; offset += 64) block(source, offset)
-  const tail = new Uint8Array(rest < 56 ? 64 : 128)
-  tail.set(bytes.subarray(bytes.length - rest))
-  tail[rest] = 128
-  const final = new DataView(tail.buffer)
-  final.setBigUint64(tail.length - 8, BigInt(bytes.length) * 8n)
-  for (let offset = 0; offset < tail.length; offset += 64) block(final, offset)
-  return Array.from(sums, (word) => word.toString(16).padStart(8, '0')).join('')
+  return hex(s0) + hex(s1) + hex(s2) + hex(s3) + hex(s4) + hex(s5) + hex(s6) + hex(s7)
 }

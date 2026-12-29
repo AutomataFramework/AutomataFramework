@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### M4A.1j–l - Garment supports, prop grips and figure controls
+
+- Fit panels against convex body sections sampled over the check poses. Use `skirt`, `hat` and `band` as panel locations. Rebuild affected outfits and splats. Layer reports remain advisory.
+- Subdivide cloth where a triangle passes through a bent limb. Fit outer panels to the cloth beneath them and tuck trouser cuffs inside boot shafts. Layer reports distinguish a passing limb from a penetration and account for the depth of foreground splats.
+- Pass `extraUVs` for each refined layer from `buildOutfit` to `buildAtlas` to interpolate its new texture coordinates.
+- Reuse verified figure builds and posed body measurements. Support sections resolve joint aliases and explicit bone maps.
+- Apply `gripPose(hand, prop)` to an open hand. Provide the prop's radial distances in metres through `ConvexSupport`.
+- Adjust eight additional body controls and five face controls. Omit the new controls or set them to 0.5 to keep existing proportions.
+
+<!-- Public API: e40bda388be8f3ea6eae89aabe1ee0b842543bbbb6692ec39e960ec9d0004ea3 -->
+
 ### M4A.1ac - Draw cloth sheets
 
 - Add [`clothSheet`](packages/cloth/README.md#cloth-sheets) to move a named grid of garment springs. WebGPU computes the offsets before drawing. Low quality, WebGL2 and the fifth sheet use spring chains and report the panel in `lowered()`.

@@ -44,6 +44,7 @@ export function collar3D(
     line[i] = between3D(line[i]!, between3D(line[i - 1]!, line[i + 1]!, 0.5), 0.5)
   const nu = line.length
   const coat = cloths.flatMap(({ vertices, nu: across, nv }) => facets3D(vertices, gridIndices3D(across, nv)))
+  const neck = figure.supports.filter(({ joints: [name] }) => name.startsWith('neck_'))
   const heart = { ...figure.axis, y: figure.neck - 0.16 }
   /** Rest a `share` of the way onto the cloth below, and move with that cloth as far as it is `held`. */
   function settle(place: Bound3D, share: number, held: number, gap: number): Bound3D {
@@ -53,7 +54,10 @@ export function collar3D(
     const hit = cast3D(heart, ray, coat)
     if (!hit) return place
     const under = blend3D(hit.facet.map((corner, i) => [corner, hit.shares[i]!]))
-    const floor = hit.distance + gap / Math.max(0.4, dot(ray, under.normal))
+    const floor = Math.max(
+      hit.distance + gap / Math.max(0.4, dot(ray, under.normal)),
+      ...neck.map((section) => section.cast(heart, ray) + gap),
+    )
     return {
       point: add3D(heart, scale3D(ray, Math.max(floor, distance + (floor - distance) * share))),
       normal: place.normal,

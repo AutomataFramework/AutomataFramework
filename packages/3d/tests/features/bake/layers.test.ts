@@ -1,3 +1,4 @@
+import { splats } from '../../../src/bake-write/splats.ts'
 import { expect, test } from 'bun:test'
 import { readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -97,4 +98,40 @@ test('a textured figure writes one UV pair per splat using only the established 
   expect(uv).toHaveLength(options.count * 2)
   expect(uv.every(Number.isFinite)).toBe(true)
   expect(new Set(uv).size).toBeGreaterThan(1)
+})
+
+test('a narrow overlay clips inner tangents but leaves the outer shell continuous', () => {
+  const model = checked(readGlb('layers', bytes))
+  const panel = (region: number, left: number, right: number, z: number) => ({
+    ...model.meshes[0]!,
+    positions: [left, 0, z, right, 0, z, right, 0.2, z, left, 0.2, z],
+    normals: [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1],
+    indices: [0, 1, 2, 0, 2, 3],
+    regions: new Uint8Array(4).fill(region),
+  })
+  // Two broad panels at different depths, each beside a matching strip starting at x = 0.
+  const meshes = [
+    panel(0, -0.05, 0.05, -0.2),
+    panel(17, -0.1, 0.1, 0),
+    panel(18, -0.1, 0.1, 0.1),
+    panel(19, 0, 0.02, 0.01),
+    panel(20, 0, 0.02, 0.11),
+  ]
+  const source = { ...model.source, extras: { automataRegions: 1 } }
+  const cloud = splats({ ...model, meshes, source }, undefined, { ...options, interpolateBindings: true })
+  const tangents = (region: number, edge: number) =>
+    [...cloud.regions!.keys()].flatMap((index) => {
+      const x = cloud.positions[3 * index]!
+      const y = cloud.positions[3 * index + 1]!
+      return cloud.regions![index] === region && x > edge - 0.003 && x < edge && y > 0.04 && y < 0.16
+        ? [cloud.scales[3 * index]!, cloud.scales[3 * index + 1]!]
+        : []
+    })
+  const inner = tangents(17, 0)
+  const outer = tangents(18, 0)
+  expect(inner.length).toBeGreaterThan(0)
+  expect(outer.length).toBeGreaterThan(0)
+  expect(new Set(inner)).toEqual(new Set([Math.fround(0.0032)]))
+  expect(new Set(outer)).toEqual(new Set(tangents(18, -0.04)))
+  expect(Math.min(...outer)).toBeGreaterThan(0.0032)
 })

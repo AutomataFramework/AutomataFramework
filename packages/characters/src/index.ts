@@ -1,5 +1,6 @@
 export type { Appearance } from './recipe/schema.ts'
 export * from './gait/motion-intent.ts'
+export { gripPose } from './motion/grip.ts'
 export { proceduralLayer } from './motion/layer.ts'
 export * from './motion/speech.ts'
 export { expressions, mixExpressions, type Expression } from './motion/expression.ts'

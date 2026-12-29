@@ -37,8 +37,16 @@ export type AuthoredFigure = {
   record: AuthorRecord
   readonly layerLeaks: readonly LayerLeak[]
 }
+// Sculpting changes positions in place. Keep a pristine decode for successive
+// control adjustments and hand each sculpt its own arrays.
+let decoded: { key: string; model: ReturnType<typeof readBody3D> } | undefined
 function shapeBase3D({ template, bytes, baseSha256 }: ReturnType<typeof preparedFigure>, body: Appearance['body']) {
-  const shaped = sculptBody3D(template, body, readBody3D(template, bytes))
+  const key = JSON.stringify([baseSha256, template])
+  if (decoded?.key !== key) decoded = { key, model: readBody3D(template, bytes) }
+  const shaped = sculptBody3D(template, body, {
+    ...decoded.model,
+    mesh: { ...decoded.model.mesh, positions: decoded.model.mesh.positions.slice() },
+  })
   return { template, shaped, baseSha256 }
 }
 /**
@@ -82,6 +90,8 @@ export function authorFigure(
   return bakeFigure3D(new Map(), base, appearance, files)
 }
 
+// Repeated CLI and MCP checks read the files again. Reuse only an identical, verified compilation.
+let lastFigure: { key: string; value: AuthoredFigure } | undefined
 export async function bakeFigure3D(
   fittings: Map<string, Fitting3D>,
   base: Base | PreparedFigure,
@@ -99,7 +109,10 @@ export async function bakeFigure3D(
     const id = typeof base === 'string' ? base : base.id
     if (recipe.base !== id) throw Error('The recipe and base do not match.')
     const source = typeof base === 'string' ? await projectFigure3D(files.project, base) : base
-    const { template, shaped, baseSha256 } = shapeBase3D(await verified(files.supplied, source), recipe.body)
+    const prepared = await verified(files.supplied, source)
+    const fingerprint = JSON.stringify([prepared.baseSha256, prepared.template, recipe, palette])
+    if (lastFigure?.key === fingerprint) return { ok: true, value: structuredClone(lastFigure.value) }
+    const { template, shaped, baseSha256 } = shapeBase3D(prepared, recipe.body)
     const body = shapeFace(shaped, recipe.face)
     // Different sizes and joint maps on the same model need separate mannequins.
     const key = JSON.stringify([
@@ -132,10 +145,9 @@ export async function bakeFigure3D(
       triangles: parts.reduce((total, { mesh }) => total + mesh.indices.length / 3, 0),
     }
     const output = figureFile(body, layers, { regions, png, cards, record })
-    return {
-      ok: true,
-      value: { bytes: output, record, layerLeaks: findLayerLeaks(output, undefined, { width: 'auto' }) },
-    }
+    const value = { bytes: output, record, layerLeaks: findLayerLeaks(output, undefined, { width: 'auto' }) }
+    lastFigure = { key: fingerprint, value: structuredClone(value) }
+    return { ok: true, value }
   } catch (error) {
     return {
       ok: false,

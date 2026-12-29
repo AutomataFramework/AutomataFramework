@@ -48,7 +48,9 @@ export function wearReport({ bytes, cloud, wears }: ReturnType<typeof bakeKeeper
   }
   if (!wears) return { ...result, intact: null, leaks: null }
 
-  const inspect = (data: Uint8Array) => findLayerLeaks(bytes, data, { poses: ['rest'], width: 64, height: 128 })
+  // Keep a positive control alongside rest, where the fitted coat is intact.
+  const inspect = (data: Uint8Array) =>
+    findLayerLeaks(bytes, data, { poses: ['rest', 'hips.x.least'], width: 64, height: 128 })
   const report = inspect(cloud)
   // Move the hidden points through the coat. They cannot contribute to the intact leak report.
   const shifted = cloud.slice()

@@ -87,7 +87,9 @@ type Surface = ReturnType<typeof surface>
  */
 export function buildAtlas(
   body: BodyMesh,
-  outfit: { layers: (Pick<Surface, 'indices'> & { patches: Patch3D[]; joints: number[] })[] },
+  outfit: {
+    layers: (Pick<Surface, 'indices'> & { patches: Patch3D[]; joints: number[]; extraUVs?: [number, number][] })[]
+  },
   hair: Surface,
   recipe: Appearance,
   palette?: readonly string[],
@@ -122,6 +124,18 @@ export function buildAtlas(
           (tile + slot.x + slot.width * (patch.columns?.[column] ?? column / (patch.nu - 1))) / size,
           (slot.y + slot.height * (patch.rows?.[row] ?? row / (patch.nv - 1))) / size,
         )
+  }
+  let cursor = 0
+  for (const { patches: tiles, extraUVs = [] } of outfit.layers) {
+    const count = tiles.reduce((sum, p) => sum + p.nu * p.nv, 0)
+    const start = cursor
+    cursor += 2 * count
+    const added: number[] = []
+    const uv = (index: number) => (index < count * 2 ? fabric[start + index]! : added[index - 2 * count]!)
+    for (const [a, b] of extraUVs)
+      for (let axis = 0; axis < 2; axis++) added.push((uv(2 * a + axis) + uv(2 * b + axis)) / 2)
+    fabric.splice(cursor, 0, ...added)
+    cursor += added.length
   }
   const bright = channels(recipe.hair.highlight)
   const under = scalpColour(body, skin)

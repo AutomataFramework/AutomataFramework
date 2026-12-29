@@ -1,4 +1,6 @@
-import { clamp } from '@automataframework/core'
+import { facets } from '../outfit-sync/sync.ts'
+import { refineChords } from '../garment-refine/refine.ts'
+import { clamp, dot, subtract3D } from '@automataframework/core'
 import { smoothNormals3D } from '../body/body.ts'
 import { fitGarment, point3D } from '../garment-cut/garment-fit.ts'
 import {
@@ -11,12 +13,15 @@ import {
 import { collar3D } from '../garment-sew/collar.ts'
 import { trims3D } from '../garment-detail/trims.ts'
 import { bootTrims3D, counter3D } from '../footwear/boot.ts'
+import { stack, contactGrid, clearLining } from '../garment-sew/stack.ts'
 import type { Facet3D } from '../garment-sew/cast.ts'
 import type { Fitting3D } from '../garment-drape/fitting.ts'
-import { bootRise, tailorGarment3D } from '../garment-sew/tailor.ts'
+import { bootRise } from '../garment-drape/layers.ts'
+import { tailorGarment3D } from '../garment-sew/tailor.ts'
 import type { Crease3D } from '../garment-detail/crease.ts'
 import { stitchGarment } from '../garment-cut/seams.ts'
-import { drapeGarment } from '../garment-drape/drape.ts'
+import { tailor } from '../garment-support/support.ts'
+import { drapePanels } from '../garment-drape/drape.ts'
 import { garmentColour } from '../garment-detail/garment-pattern.ts'
 import type { Garment3D } from '../recipe-outfit/outfit.ts'
 
@@ -29,16 +34,89 @@ export function finishGarment3D(
   garment: Garment3D,
   depth: number,
   beneath: readonly Facet3D[] = [],
+  outerLayers = false,
 ) {
   const { body } = fitting
   const { panels, seams = [], trims = [], fabric, weave = 'plain' } = garment
   const tailored = garment.cut === 'tailored'
-  const cut = tailored ? tailorGarment3D(fitting, garment, depth, beneath) : undefined
+  const arms = body.rig.joints.map(({ name }) => /^(upperarm|lowerarm|hand)_/.test(name))
+  const sling = panels.some(({ on }) => on.startsWith('sling'))
+  const trunk = panels.every(({ on }) => on === 'torso' || on === 'band')
+  const sleeved = tailored && panels.some(({ on }) => on.startsWith('arm'))
+  const support =
+    sling || trunk || sleeved
+      ? beneath.filter(([a]) => a.joints.reduce((sum, [joint, weight]) => sum + (arms[joint] ? weight : 0), 0) <= 0.5)
+      : beneath
+  const boots = panels.every(({ on }) => on.startsWith('foot-'))
+  const lining = boots && support.length ? contactGrid(support, 0.2) : undefined
+  const lastFor = fitting.lasts(
+    lining &&
+      ((point, ray) => {
+        const hit = lining(point, ray)
+        let reach = hit?.distance ?? -Infinity
+        // Carry the hem into the next ring. A ray just below an open edge misses the cloth.
+        for (const facet of lining.nearby(point) ?? [])
+          for (const vertex of facet) {
+            const delta = subtract3D(vertex.point, point)
+            const projection = dot(delta, ray)
+            const lateral = Math.sqrt(Math.max(0, dot(delta, delta) - projection * projection))
+            if (delta.y >= 0 && lateral <= 0.04 && projection < 0.07)
+              reach = Math.max(reach, projection - 0.7 * lateral)
+          }
+        return Math.max(0, reach + 2 * garment.thickness)
+      }),
+  )
+  const contoured =
+    tailored || panels.every((panel) => panel.on === 'torso' && panel.along.every(({ at }) => at !== 'neck_01'))
+  const cut = contoured ? tailorGarment3D(fitting, garment, depth, lastFor, support) : undefined
   const grid = cut ?? fitGarment(body, garment)
   const stitched = stitchGarment(grid, seams)
-  const draped = tailored
+  const torso = new Set<number>()
+  let panelStart = 0
+  for (const { on, nu, nv } of panels) {
+    if (on === 'torso') for (let i = panelStart; i < panelStart + nu * nv; i++) torso.add(stitched.remap[i]!)
+    panelStart += nu * nv
+  }
+  const draped = contoured
     ? { ...stitched, normals: smoothNormals3D(stitched.positions, stitched.indices) }
-    : drapeGarment(body, stitched)
+    : drapePanels(body, stitched, torso)
+  if (panels.every(({ on }) => on === 'head'))
+    draped.positions = tailor(
+      draped.positions,
+      fitting.figure().supports.filter(({ joints }) => joints[0] === 'head'),
+      garment.thickness,
+    )
+  // The last fits the shaft as a closed surface. Moving its vertices separately
+  // opens a gap between the boot and the sole.
+  const legs = panels.some(({ on }) => on.startsWith('leg'))
+  const waist = legs && !outerLayers
+  const band = panels.every(({ on }) => on === 'band')
+  const skirt = panels.every(({ on }) => on === 'skirt')
+  const fast = tailored && !panels.some(({ on }) => ['skirt', 'hat', 'band'].includes(on))
+  const loose = skirt || (!contoured && panels.length === 1 && !seams.length)
+  const pad = loose ? 0.004 : 0.0015
+  if (!boots) {
+    const axis = trunk || sleeved ? fitting.figure().axis : undefined
+    const surface = support.length ? contactGrid(support, axis ? 0.3 : 0.72) : undefined
+
+    fitting.settle(band)(draped, fast ? 'chords' : contoured ? 'contour' : 'full', pad)
+    if (waist) {
+      const flesh = contactGrid(facets(body), 0.5)
+      stack(draped, flesh, garment.thickness, false, fitting.figure().axis, torso)
+      clearLining(draped, flesh, fitting.settle(band).poses, fitting.figure().axis, torso)
+    }
+    draped.normals = smoothNormals3D(draped.positions, draped.indices)
+    if (surface) {
+      if (sleeved) {
+        stack(draped, contactGrid(beneath), garment.thickness, false)
+        draped.normals = smoothNormals3D(draped.positions, draped.indices)
+      }
+      if (!fast || sleeved) clearLining(draped, surface, fitting.settle(band).poses, axis, sleeved ? torso : undefined)
+      stack(draped, surface, garment.thickness, sling, axis, sleeved ? torso : undefined)
+      if (!fast) fitting.settle(band)(draped, 'vertices', pad)
+      draped.normals = smoothNormals3D(draped.positions, draped.indices)
+    }
+  }
   // UV cuts need separate attribute tuples. Both sides use the same welded position and normal.
   const expand = (values: ArrayLike<number>, width: number) =>
     Array.from(
@@ -52,8 +130,7 @@ export function finishGarment3D(
     weights = expand(draped.weights, 4),
     joints = expand(draped.joints, 4)
   const pins = draped.remap.flatMap((index, i) => (pinned.has(index) ? [i] : []))
-  const indices = grid.indices.slice()
-
+  const details: number[] = []
   const cloths = new Map<string, ClothPanel3D>()
   const patches: Patch3D[] = []
   let start = 0
@@ -108,7 +185,10 @@ export function finishGarment3D(
   const boot = (id: string) => {
     const panel = panels.find((item) => item.id === id)!
     const side = panel.on.endsWith('-right') ? -1 : 1
-    return { side, last: fitting.last(garment.hang, side, panel.along[0]!.ease, bootRise(panel)) }
+    return {
+      side,
+      last: lastFor(garment.hang, side, panel.along[0]!.ease, bootRise(panel), panel.along.at(-1)!.ease),
+    }
   }
   const pieces = [
     ...trims3D(garment, read),
@@ -135,7 +215,7 @@ export function finishGarment3D(
   for (const { patch, vertices, indices: faces } of pieces) {
     const offset = positions.length / 3
     patches.push(patch)
-    indices.push(...faces.map((index) => index + offset))
+    details.push(...faces.map((index) => index + offset))
     for (const { point, normal, joints: bound } of vertices) {
       positions.push(point.x, point.y, point.z)
       normals.push(normal.x, normal.y, normal.z)
@@ -145,11 +225,34 @@ export function finishGarment3D(
       }
     }
   }
+  const panelMesh = { positions, normals, joints, weights, indices: grid.indices.slice() }
+
+  const neck = fast && (trunk || sleeved)
+  const highNeck = neck && !sleeved && panels.every((panel) => !panel.along.at(-1)?.drop)
+  const rounds = band ? 5 : neck ? (highNeck ? 2 : 1) : panels.length > 1 ? 2 : contoured && !skirt ? 3 : 4
+  const extraUVs =
+    !boots && ((!fast && !support.length) || neck || waist || panels.some(({ on }) => on === 'band'))
+      ? refineChords(
+          panelMesh,
+          fitting.settle(band).poses,
+          draped.remap,
+          rounds,
+          neck
+            ? fitting.figure().joint('neck_01').y - (sleeved ? 0.03 : 0.12)
+            : waist
+              ? fitting.figure().joint('pelvis').y
+              : -Infinity,
+          { minEdge: band ? 0.001 : skirt ? 0.002 : 0, pad: band ? 0.0055 : pad, preserveClear: loose },
+        )
+      : []
+  const indices = panelMesh.indices.concat(details)
+
   return {
     positions: new Float32Array(positions),
     normals: new Float32Array(normals),
     weights,
     joints,
+    extraUVs,
     coordinates: grid.coordinates,
     // A row gathered to a point, such as the tip of a boot, leaves triangles without area.
     indices: indices.filter((_, i) => {

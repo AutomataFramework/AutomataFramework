@@ -41,11 +41,30 @@ function covered(rows: Uint32Array, stride: number, x: number, y: number, r: num
   return true
 }
 
-function ellipse(cloud: Cloud, index: number, frame: View, scratch: Ink, x: number, y: number) {
+export type DepthGate = {
+  expected: Uint16Array
+  depths: Float64Array[]
+  exits: Float64Array[]
+  faces: Uint32Array[]
+  associated?: ((outer: number, outerFace: number, face: number, splat: number) => boolean) | undefined
+  layers: { order: number }[]
+  tolerance: number
+}
+function ellipse(
+  cloud: Cloud,
+  index: number,
+  frame: View,
+  scratch: Ink,
+  x: number,
+  y: number,
+  gate?: DepthGate,
+  depth = 0,
+) {
   const { axes, opacity } = cloud
   const { right, up, scale, width, height } = frame
   const { remaining, rows, stride } = scratch
-  const cover = scratch.cover[cloud.layers[index]!]!
+  const layer = cloud.layers[index]!
+  const cover = scratch.cover[layer]!
   let xx = 0,
     yy = 0,
     xy = 0
@@ -67,6 +86,7 @@ function ellipse(cloud: Cloud, index: number, frame: View, scratch: Ink, x: numb
     c = roundPixel(xx * factor)
   const edge = roundPixel((xx * yy - xy * xy) * factor * unit * unit * extent * extent)
   if (edge <= 0) return
+  const centre = clamp(roundPixel(y / unit), 0, height - 1) * width + clamp(roundPixel(x / unit), 0, width - 1)
   const rx = extent * Math.sqrt(xx),
     ry = extent * Math.sqrt(yy)
   const start = clamp(Math.ceil(x / unit - rx), 0, width),
@@ -80,6 +100,28 @@ function ellipse(cloud: Cloud, index: number, frame: View, scratch: Ink, x: numb
       const dx = column * unit - x
       const distance = a * dx * dx + b * dx * dy + c * dy * dy
       if (distance > edge) continue
+      if (gate) {
+        const outer = gate.expected[pixel]!
+        if (gate.layers[layer]!.order < gate.layers[outer]!.order) {
+          const target = gate.depths[outer]![pixel]!
+          if (
+            depth > target + gate.tolerance ||
+            (gate.associated && !gate.associated(outer, gate.faces[outer]![pixel]!, -1, index))
+          )
+            continue
+          const innerDepth = gate.depths[layer]![centre]!
+          const outerDepth = gate.depths[outer]![centre]!
+          const exit = gate.exits[layer]![centre]!
+          if (
+            depth > target &&
+            gate.depths[layer]![pixel]! < target - 0.001 &&
+            (outerDepth < depth - gate.tolerance || (gate.associated && innerDepth < depth - 0.01))
+          )
+            continue
+          const front = Math.max(innerDepth, exit)
+          if (front > target && (outerDepth < front - gate.tolerance || exit > outerDepth + 0.002)) continue
+        }
+      }
       const alpha = opacity[index]! * weights[clamp(roundPixel((distance * 4096) / edge), 0, 4096)]!
       const contribution = remaining[pixel]! * alpha
       cover[pixel]! += contribution
@@ -119,6 +161,7 @@ export function drawSplats(
   expected?: Uint16Array,
   paint = ink(frame, layerCount, cloud.radius.length),
   reverse = false,
+  gate?: DepthGate,
 ) {
   const { remaining, rows, cover, stride, order, keys, sortedXYR } = paint
   const { width, height } = frame
@@ -156,7 +199,7 @@ export function drawSplats(
         y = sortedXYR[j * 4 + vertical]!,
         r = sortedXYR[j * 4 + 3]!
       if (r < smallRadius && covered(rows, stride, x, y, r, width, height)) continue
-      ellipse(cloud, order[j]!, frame, paint, x, y)
+      ellipse(cloud, order[j]!, frame, paint, x, y, gate, paint.depth[order[j]!]! * (reverse ? -1 : 1))
     }
   }
   return cover

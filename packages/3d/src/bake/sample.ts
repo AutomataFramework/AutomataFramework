@@ -1,4 +1,5 @@
 import { garmentStretch } from './stretch/stretch.ts'
+import * as sampling from './surface/sampling.ts'
 import * as visibility from './visibility.ts'
 import { seededRandom, normalize3D } from '@automataframework/core'
 import { boneNames } from '../rig/names.ts'
@@ -39,7 +40,7 @@ type Triangle = {
   hem: number | undefined
   sleeve: 'upper' | 'lower' | undefined
   coverage: visibility.Coverage
-  border: visibility.Border
+  border: sampling.Border
   triangle: number
   part: number
   corners: number[]
@@ -68,7 +69,7 @@ export function triangles(model: Model, skin: Skin | undefined, options: BakeOpt
     const stretch = growth?.get(part)
     const tags = hidden && mesh.regions
     const panel = hidden?.panels.get(mesh)
-    const edges = tags && visibility.boundaries(mesh)
+    const edges = tags && sampling.boundaries(mesh)
     const weights = skin?.primitives[part]
     const joint = (i: number) => skin?.joints[weights!.joints[i * 4]!]!.name ?? ''
     const shell = !!(options.interpolateBindings && panel && !panel.narrow && panel.rank === hidden?.outerRank)
@@ -89,7 +90,7 @@ export function triangles(model: Model, skin: Skin | undefined, options: BakeOpt
             : band || panel?.narrow
               ? 2
               : 1
-      if (tags) return rate / (0.82 * visibility.spacing(region, options.density) ** 2)
+      if (tags) return rate / (0.82 * sampling.spacing(region, options.density) ** 2)
       if (!weights) return 1
       let value = 0
       for (let slot = index * 4; slot < index * 4 + 4; slot++)
@@ -147,7 +148,7 @@ export function* samples(
   const increment = 0x6d2b79f5
   const random = seededRandom(((options.seed + increment) | 0) - increment)
   const distribute =
-    authored && options.interpolateBindings && visibility.spread(random, 0.003 * Math.sqrt(total / options.count))
+    authored && options.interpolateBindings && sampling.spread(random, 0.003 * Math.sqrt(total / options.count))
   let remaining = options.count
   for (let pass = 0; remaining; pass++) {
     if (pass >= 32) throw new ModelError('has no triangles with area visible')
@@ -200,10 +201,15 @@ export function* samples(
         const region = mesh.regions![triangle.corners[0]!]!
         const [x, y, z] = triangle.normal
         const normal = mesh.normals.length
-          ? normalize3D(visibility.samplePoint(mesh.normals, triangle.corners, shares))
+          ? normalize3D(sampling.samplePoint(mesh.normals, triangle.corners, shares))
           : { x: x!, y: y!, z: z! }
-        const centre = visibility.samplePoint(mesh.positions, triangle.corners, shares)
-        const blocker = hidden.covering(centre, normal, region, triangle.coverage)
+        const centre = sampling.samplePoint(mesh.positions, triangle.corners, shares)
+        // The writer assigns the dominant corner's region. A mixed wrist triangle
+        // can produce a hand sample, which needs contact coverage even at a cuff.
+        const dominant = shares.reduce((best, share, i) => (share > shares[best]! ? i : best), 0)
+        const sampled = mesh.regions![triangle.corners[dominant]!]!
+        const coverage = triangle.coverage === 'cuff' && sampled !== 0 ? 'contact' : triangle.coverage
+        const blocker = hidden.covering(centre, normal, region, coverage)
         if (blocker) {
           covered = hidden.wear.get(blocker) ?? 0
           if (!covered) continue

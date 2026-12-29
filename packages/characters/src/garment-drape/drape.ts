@@ -1,14 +1,5 @@
-import {
-  scale3D,
-  add3D,
-  subtract3D,
-  dot,
-  cross,
-  normalize3D,
-  length3D,
-  clamp,
-  type Vector3D,
-} from '@automataframework/core'
+import { guard } from '../garment-clearance/guard.ts'
+import { add3D, subtract3D, dot, cross, normalize3D, length3D, clamp, type Vector3D } from '@automataframework/core'
 import { bindSurface3D, landmarks3D, point3D, type BodyMesh } from '../garment-cut/garment-fit.ts'
 import type { stitchGarment } from '../garment-cut/seams.ts'
 import { distanceConstraint3D, collide3D } from './constraints.ts'
@@ -44,6 +35,7 @@ function border(a: Vector3D, b: Vector3D) {
   return { a, edge, length }
 }
 function surfaceContacts(body: BodyMesh) {
+  const arms = body.rig.joints.map(({ name }) => /^(upperarm|lowerarm|hand)_/.test(name))
   const vertices = Array.from({ length: body.positions.length / 3 }, (_, i) => point3D(body.positions, 3 * i))
   const triangles = Array.from({ length: body.indices.length / 3 }, (_, i) => {
     const a = vertices[body.indices[3 * i]!]!,
@@ -61,6 +53,7 @@ function surfaceContacts(body: BodyMesh) {
     const wide = Math.max(...[a, b, c].map((corner) => length3D(subtract3D(corner, heart)))) + 1e-6
     return {
       i,
+      arm: [0, 1, 2].some((k) => arms[body.joints[4 * body.indices[3 * i + k]!]!]),
       normal,
       solid,
       edges,
@@ -99,12 +92,15 @@ function surfaceContacts(body: BodyMesh) {
       if (Number.isFinite(front) && Number.isFinite(back))
         point.z = front - point.z < point.z - back ? front + ease : back - ease
     }
-    function nearestSurface() {
+    const delta = { x: 0, y: 0, z: 0 },
+      correctionVector = { ...delta }
+    function nearestSurface(torso = false) {
       let best = Infinity,
         away = Infinity,
         contact: Vector3D | undefined
       let nearest: (typeof near)[number] | undefined
       for (const face of near) {
+        if (torso && face.arm) continue
         const { normal, solid, edges, a, heart, wide } = face
         // A face is no nearer than the sphere around it.
         const hx = point.x - heart.x,
@@ -114,7 +110,7 @@ function surfaceContacts(body: BodyMesh) {
         const height = normal.x * (point.x - a.x) + normal.y * (point.y - a.y) + normal.z * (point.z - a.z)
         if (height * height > best || !solid) continue
         let closest = Infinity
-        const delta = { x: 0, y: 0, z: 0 }
+
         for (const { a: start, edge, inward, length } of edges) {
           const x = point.x - start.x,
             y = point.y - start.y,
@@ -138,13 +134,22 @@ function surfaceContacts(body: BodyMesh) {
         nearest = face
         best = squared
         const distance = (away = Math.sqrt(squared))
-        const direction = outside && distance > 0 ? scale3D(delta, (height < 0 ? -1 : 1) / distance) : normal
         const correction = ease - (height < 0 ? -distance : distance)
-        contact = correction > 0 ? scale3D(direction, correction) : undefined
+        if (correction <= 0) {
+          contact = undefined
+          continue
+        }
+        const outsideEdge = outside && distance > 0
+        const outward = outsideEdge ? delta : normal
+        const sign = outsideEdge ? (height < 0 ? -1 : 1) / distance : 1
+        correctionVector.x = outward.x * sign * correction
+        correctionVector.y = outward.y * sign * correction
+        correctionVector.z = outward.z * sign * correction
+        contact = correctionVector
       }
       return { nearest, contact }
     }
-    return (settle = false) => {
+    return (settle = false, torso = false, valid?: (next: Vector3D) => boolean) => {
       if (settle) escapeFold()
       const initial = point.z
       const direction = point.z >= 0 ? 1 : -1
@@ -152,12 +157,15 @@ function surfaceContacts(body: BodyMesh) {
       // Slide toward the opening until the full thickness clears both.
       for (let attempt = 0; attempt < (settle ? 32 : 1); attempt++) {
         const { nearest, contact } = nearestSurface()
-        if (!contact || length3D(contact) < 1e-7) return nearest
-        if (attempt >= 3) point.z = initial + direction * (attempt - 2) * 0.004
-        else add3D(point, contact, point)
+        if (!contact || length3D(contact) < 1e-7) return torso && nearest?.arm ? nearestSurface(true).nearest : nearest
+        if (attempt >= 3) {
+          const z = initial + direction * (attempt - 2) * 0.004
+          if (valid && !valid({ ...point, z })) return nearest
+          point.z = z
+        } else add3D(point, contact, point)
         if (!settle) return nearest
       }
-      return nearestSurface().nearest
+      return nearestSurface(torso).nearest
     }
   }
 }
@@ -168,18 +176,31 @@ function surfaceContacts(body: BodyMesh) {
  * @param mesh - Garment geometry to drape.
  */
 export function drapeGarment(body: BodyMesh, mesh: ReturnType<typeof stitchGarment>) {
+  return drapePanels(body, mesh, new Set())
+}
+
+export function drapePanels(body: BodyMesh, mesh: ReturnType<typeof stitchGarment>, torso: Set<number>) {
   const pins = new Set(mesh.pins)
   const segments = capsules(body)
   const contacts = surfaceContacts(body)
+  const points = mesh.ease.map((_, i) => point3D(mesh.positions, i * 3))
+  const valid = guard(mesh.indices, points.length, (i) => points[i]!)
   const particles = mesh.ease.map((gap, index) => {
-    const position = point3D(mesh.positions, 3 * index)
+    const position = points[index]!
     const project = contacts(position, gap + mesh.thickness / 2)
-    const bounds = segments.map((segment) => ({ start: segment.start, end: segment.end, radius: segment.radius + gap }))
+    const bounds = segments.map(({ start, end, radius }) => ({
+      start,
+      end,
+      radius: radius + gap,
+      low: Math.min(start.y, end.y) - radius - gap - 1e-6,
+      high: Math.max(start.y, end.y) + radius + gap + 1e-6,
+    }))
     function push() {
-      for (const capsule of bounds) collide3D(position, capsule)
+      for (const capsule of bounds)
+        if (position.y >= capsule.low && position.y <= capsule.high) collide3D(position, capsule)
     }
     push()
-    project(true)
+    project(true, false, (next) => valid(index, next))
     return { position, previous: { ...position }, pinned: pins.has(index), push, project }
   })
   const constraints = mesh.links.map(([first, last]) => {
@@ -200,7 +221,7 @@ export function drapeGarment(body: BodyMesh, mesh: ReturnType<typeof stitchGarme
   const joints: number[] = [],
     weights: number[] = []
   for (const [index, { position, project }] of particles.entries()) {
-    const face = project(true)
+    const face = project(true, torso.has(index), (next) => valid(index, next))
     if (face) {
       const { a, b, c, i } = face
       const ab = subtract3D(b, a),

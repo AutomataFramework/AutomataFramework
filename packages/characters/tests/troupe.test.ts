@@ -33,9 +33,19 @@ async function authored(name: string) {
   if (!result.ok) throw Error(result.problems[0]!.message)
   return result.value.bytes
 }
+
+let watchmanCache: ReturnType<typeof authored> | undefined
+let keeperCache: ReturnType<typeof authored> | undefined
+const getWatchman = () => (watchmanCache ??= authored('watchman'))
+const getKeeper = () => (keeperCache ??= authored('keeper'))
+
 test('RST-41 hands clear the other torso throughout the pass and meet at the grip', () => checkPass(bases))
+test('RST-41 Watchman authors and clears the parcel pass', { timeout: 30000 }, async () => {
+  const watchman = await getWatchman()
+  checkPass([watchman, bases[1]!])
+})
 test('RST-41 and RST-42 Watchman and Keeper clear the parcel, heads and necks', { timeout: 30000 }, async () => {
-  const pair = await Promise.all(['watchman', 'keeper'].map(authored))
+  const pair = await Promise.all([getWatchman(), getKeeper()])
   checkPass(pair)
   checkQuartet(pair)
 })

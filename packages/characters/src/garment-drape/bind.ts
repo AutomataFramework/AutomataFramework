@@ -5,7 +5,11 @@ import { bindShoe } from '../footwear/last.ts'
 
 const spine = ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'spine_04', 'spine_05', 'neck_01', 'neck_02']
 /** `along` is metres from the shoulder on a sleeve and metres ahead of the ankle on a boot. */
-export type Place3D = { region: 'torso' | 'arm' | 'leg' | 'foot'; side: number; along?: number }
+export type Place3D = {
+  region: 'torso' | 'head' | 'arm' | 'leg' | 'foot' | 'skirt' | 'band'
+  side: number
+  along?: number
+}
 
 /** Read how far the skin around a point follows the outer half of its limb, so a sleeve bends exactly like its elbow. */
 function hinge3D(body: BodyMesh, side: '_l' | '_r', upper: string, outer: string[]) {
@@ -71,6 +75,7 @@ export function clothWeights3D(body: BodyMesh) {
     function trunk(share: number) {
       const high = centers.findIndex((center) => center > y)
       if (high < 1) return add(high ? 'neck_02' : 'pelvis', share)
+      if (spine[high] === 'neck_01' && y < joint('neck_01').y - 0.015) return add('spine_05', share)
       const t = smooth((y - centers[high - 1]!) / (centers[high]! - centers[high - 1]!))
       add(spine[high - 1]!, share * (1 - t))
       add(spine[high]!, share * t)
@@ -81,7 +86,23 @@ export function clothWeights3D(body: BodyMesh) {
       add('clavicle' + suffix, share * carried)
       trunk(share * (1 - carried))
     }
-    if (region === 'foot') {
+    if (region === 'head') add('head', 1)
+    else if (region === 'band') trunk(1)
+    else if (region === 'skirt') {
+      const blend = smooth(0.5 + (x - middle) / Math.abs(hip.x - middle))
+      const front = smooth((point.z - hip.z) / 0.09)
+      const swing = smooth((hip.y + 0.045 + 0.072 * front - y) / 0.19)
+      for (const [end, share, hinge] of [
+        ['_l', blend, left],
+        ['_r', 1 - blend, right],
+      ] as const) {
+        const calf = joint('calf' + end)
+        const bend = Math.max(hinge.knee(point), smooth((calf.y + 0.03 - y) / 0.11))
+        add('thigh' + end, swing * share * (1 - bend))
+        add('calf' + end, swing * share * bend)
+      }
+      trunk(1 - swing)
+    } else if (region === 'foot') {
       const { shin, foot } = bindShoe(smooth((y - 0.45 * ankle.y) / (0.75 * ankle.y)), y, ankle.y)
       const bend = smooth((along! - toes + 0.02) / 0.045) * foot
       add('calf' + suffix, shin)
@@ -103,7 +124,8 @@ export function clothWeights3D(body: BodyMesh) {
     } else {
       // Below the crotch each trouser leg follows its own thigh, even beside the inseam.
       const parted = region === 'leg' ? smooth((hip.y - 0.09 - y) / 0.06) : 0
-      const swing = smooth((hip.y + 0.045 - y) / 0.17) * Math.max(smooth(across / 0.07 + 0.12), parted)
+      const front = 0.035 * smooth((point.z - hip.z) / 0.09)
+      const swing = smooth((hip.y + 0.045 + front - y) / 0.17) * Math.max(smooth(across / 0.07), parted)
       const lower = region === 'leg' ? limb.knee(point) : 0
       add('thigh' + suffix, swing * (1 - lower))
       add('calf' + suffix, swing * lower)

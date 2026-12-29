@@ -19,7 +19,8 @@ export function intersections(body: Body, transforms: number[], slope: number) {
   }
   return (x: number, y: number, z: number) => {
     x += slope * z
-    const hits: number[] = []
+    let ahead = 0,
+      behind = 0
     for (const { left, right, i } of bins.get(cell(y)) ?? []) {
       if (x < left || x > right) continue
       const a = points[body.indices[i]!]!,
@@ -29,8 +30,11 @@ export function intersections(body: Body, transforms: number[], slope: number) {
       if (!det) continue
       const u = ((x - a.x) * (c.y - a.y) - (y - a.y) * (c.x - a.x)) / det
       const v = ((b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x)) / det
-      if (u >= 0 && v >= 0 && u + v <= 1) hits.push(a.z + u * (b.z - a.z) + v * (c.z - a.z))
+      if (u < 0 || v < 0 || u + v > 1) continue
+      const height = a.z + u * (b.z - a.z) + v * (c.z - a.z)
+      if (height > z) ahead++
+      if (height < z) behind++
     }
-    return (hits.filter((value) => value > z).length % 2) + (hits.filter((value) => value < z).length % 2)
+    return (ahead % 2) + (behind % 2)
   }
 }

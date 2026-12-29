@@ -53,6 +53,8 @@ function regions(rig: Rig, body: Body) {
     muscle = amount('muscle') * 0.25
   const shoulders = frame + amount('shoulders') * 0.32,
     hips = frame + amount('hips') * 0.32
+  const padding = amount('fat') * 0.26
+  const bulk = amount('bulk') * 0.22
   const posture = amount('posture') * 0.22 + amount('age') * 0.06
   const turn = pitch(body.headTilt),
     rotation = compose(zero, turn)
@@ -65,6 +67,7 @@ function regions(rig: Rig, body: Body) {
     const end = rig.joints.find((child) => child.parent === index)
     const axis = end ? normalize3D(subtract3D(origin(end), start)) : zero
     function limb(length: number, girth: number) {
+      girth += padding * 0.45 + bulk * (name === 'upperarm' || name === 'thigh' ? 1 : 0.4)
       return (offset: Vector3D) =>
         add3D(scale3D(offset, 1 + girth), scale3D(axis, (length - girth) * dot(axis, offset)))
     }
@@ -74,17 +77,17 @@ function regions(rig: Rig, body: Body) {
     function deformation() {
       switch (name) {
         case 'pelvis':
-          return trunk(hips, frame, 0)
+          return trunk(hips + padding, frame + padding, 0)
         case 'spine': {
           const chest = joint.name >= 'spine_04'
           const width = chest ? shoulders : frame + amount('waist') * 0.3
           const depth = frame + (chest ? amount('chest') * 0.32 + muscle : amount('waist') * 0.3)
-          return trunk(width, depth, amount('torso') * 0.25)
+          return trunk(width + padding + (chest ? bulk : 0), depth + padding, amount('torso') * 0.25)
         }
         case 'clavicle':
           return trunk(shoulders, muscle, 0)
         case 'neck':
-          return trunk(frame, frame, amount('neck') * 0.34)
+          return trunk(frame, frame, amount('neck') * 0.34 + amount('neckLength') * 0.48)
         case 'head':
           return (offset: Vector3D) => scale3D(transform(rotation, offset, 0), headScale)
         case 'upperarm':
@@ -107,6 +110,14 @@ function regions(rig: Rig, body: Body) {
     maps.push((position) => {
       const offset = subtract3D(position, start)
       const result = add3D(moved, deform(offset))
+      // Blend each contour through the same skin weights as its neighbouring joints.
+      if (name === 'spine' && joint.name >= 'spine_04') {
+        result.z += offset.y * amount('hunch') * 0.36
+        if (offset.z > 0) result.z += offset.z * amount('bust') * 0.45
+      }
+      if (name === 'pelvis' && offset.z < 0) result.z += offset.z * amount('seat') * 0.42
+      if (name === 'neck') result.z += offset.y * amount('faceForward') * 0.5
+      if (name === 'clavicle') result.y += offset.x * amount('bodyAsymmetry') * 0.24
       if (!taper || !end) return result
       const distance = subtract3D(position, origin(end))
       const radial = subtract3D(distance, scale3D(axis, dot(axis, distance)))

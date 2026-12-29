@@ -55,7 +55,7 @@ test('3D-5 no cost to games using other packages', () => {
 })
 function domain(file: string) {
   const [part, nested] = relative(source, file).split(sep)
-  if (part === 'bake' && nested === 'stretch') return 'bake/stretch'
+  if (part === 'bake' && (nested === 'stretch' || nested === 'surface')) return 'bake/' + nested
   return part === 'cameras' && (nested === 'drawing' || nested === 'photo') ? 'cameras/' + nested : part!
 }
 const sceneParts = new Set([
@@ -85,9 +85,10 @@ const sceneParts = new Set([
   'light',
   'built-scene',
   'check-poses',
+  'layer-raster',
   'layer-leaks',
 ])
-const bakeParts = new Set(['bake/stretch', 'bake', 'bake-write'])
+const bakeParts = new Set(['bake/stretch', 'bake/surface', 'bake', 'bake-write'])
 const drawingParts = new Set([
   'surfaces',
   'sprites',
@@ -336,7 +337,7 @@ function checkBakeEntry(load = read) {
   }
 }
 
-const portableBakeParts = [...bakeParts, 'check-poses', 'layer-leaks']
+const portableBakeParts = [...bakeParts, 'check-poses', 'layer-raster', 'layer-leaks']
 
 test('the full bake entry loads without Node or navigation dependencies', () => {
   const entry = JSON.parse(read(join(root, 'package.json'))).exports['./bake']

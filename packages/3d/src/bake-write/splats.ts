@@ -1,4 +1,5 @@
-import { samplePoint, type Border } from '../bake/visibility.ts'
+import { overlayEdges } from './edges.ts'
+import { lower, samplePoint, type Border } from '../bake/surface/sampling.ts'
 import { clamp, dot, subtract3D, normalize3D } from '@automataframework/core'
 import type { Model } from '../models/model.ts'
 import type { Skin } from '../models/skins.ts'
@@ -88,6 +89,12 @@ export function splats(model: Model, skin: Skin | undefined, options: BakeOption
     if (texture.mimeType === 'image/jpeg') throw new ModelError('is a JPEG')
     images.set(texture.index, readPng(texture.bytes))
   }
+  const edges = overlayEdges()
+  if (options.interpolateBindings && surface.hidden)
+    for (const { part, border } of surface.result) {
+      const panel = surface.hidden.panels.get(model.meshes[part]!)
+      if (panel && border.length) edges.add(border, panel.rank)
+    }
   type Sample = (typeof surface.result)[number] & { shares: number[]; size: number }
   const eyes = new Map<boolean, Sample & { brightness: number }>()
   if (authored && options.interpolateBindings && count >= 2)
@@ -159,7 +166,17 @@ export function splats(model: Model, skin: Skin | undefined, options: BakeOption
     const overlap = image && border.length ? gutterWidth(mesh, corners, image.width, image.height) : 0
     const aligned = border.length ? footprint(border, centre, orientation, size, overlap) : undefined
     rotations.set(highlight ? rotation(0, 0, 1) : (aligned?.rotation ?? orientation), index * 4)
-    scales.set(aligned?.scales ?? [size, size, size * depth], index * 3)
+    const axes = aligned?.scales ?? [size, size, size * depth]
+    if (panel && direction && regions && options.interpolateBindings) {
+      const gap = surface.hidden!.overlay(centre, direction, regions[index]!, 0)
+      if (panel.rank < surface.hidden!.outerRank) {
+        const limit = edges.radius(centre, direction, panel.rank, size)
+        axes[0] = clamp(axes[0]!, 0, limit)
+        axes[1] = clamp(axes[1]!, 0, limit)
+      }
+      axes[2] = clamp(gap / 3, 0, clamp(axes[2]!, 0, lower(axes[0]!, axes[1]!) * 0.99))
+    }
+    scales.set(axes, index * 3)
     const u = atlasUV || image ? blend(mesh.coordinates, 2, 0) : 0
     const v = atlasUV || image ? blend(mesh.coordinates, 2, 1) : 0
     atlasUV?.set([u, v], 2 * index)

@@ -19,8 +19,8 @@ function checked<Value>(result: Result<Value>) {
 const hash = (data: Uint8Array | string) => createHash('sha256').update(data).digest('hex')
 type Primitive = { attributes: { POSITION: number } }
 const fingerprints = {
-  keeper: 'c999aec4db4388f848a828d4d1e9e535fae1bd8d17d38fa80498fa75b810919a',
-  watchman: '71f9937e0ce30d32b7c604b3a884fee6ca0597bc2d92f6165097f7943e080bf9',
+  keeper: '714ae56a9032083839abbf92d80fda0fad276c82d7141cc8bc825b8bce45d030',
+  watchman: 'ad3eb1c45b348b68c746338b0f242a6308fa008e720f294f6e81a44f58b80754',
 }
 /** Fixed since format 2, so a figure made from an older recipe stays valid. */
 const recipeHashes = new Map([
@@ -28,12 +28,12 @@ const recipeHashes = new Map([
   ['watchman', 'c48a09d936c146a64ce17ffb8a6ede3fa5550a34541e5bfe3ec4404b20938f27'],
 ])
 const regionHashes = new Map([
-  ['keeper', '417628b78b9cf681a67116d3f46fade48c9f0a36187ac121dc4a7776b00f57b8'],
-  ['watchman', '7622775f0c632e70dba3d3d5a73cf53b62479b657f0d16904fc55f75770f52a1'],
+  ['keeper', '3ceff91dc6ccfc5e30774c70099c4796adb9dc154680c038abaa7c6c17d11690'],
+  ['watchman', '1591fd6bcd51b37f112d0bf0d5d9f40d1ddb4ca6cc241d60fe97b0b0a1faeb63'],
 ])
 const detailedRegions = new Map([
-  ['keeper', '725bac7d71b2289c3afe6276ac96cc4a1b779d0c247c4a1972a56c3ccfa0d770'],
-  ['watchman', '9cad423faa5dbf9ac580ae7a794bdf8ea4bb09b141b180b959a85b083ad96e16'],
+  ['keeper', 'b4ba7cd5a30186ac3e6ece8d12ee15f47091786177422fc57d10402b275a66e7'],
+  ['watchman', '493bdd39901c2b07a892083d7aed37b7fd4bbf0258c0719985a0ee7b59c9bf15'],
 ])
 const layer = (extras: unknown) => (extras as { automataLayer: number }).automataLayer
 const count = (parts: { indices: ArrayLike<number> }[]) => parts.reduce((sum, part) => sum + part.indices.length / 3, 0)
@@ -74,7 +74,7 @@ for (const [id, fingerprint] of Object.entries(fingerprints)) {
     assert.ok(figure.layerLeaks.some((leak) => leak.source === 'mesh' && leak.pose !== 'rest'))
     const problems = leakProblems(id + '.json', figure.layerLeaks, { width: 64, height: 128 })
     assert.equal(problems.length, figure.layerLeaks.length)
-    assert.ok(problems.some(({ message }) => message.includes('"legs" shows through "feet"')))
+    assert.equal(problems.filter(({ message }) => message.includes('"legs" shows through "feet"')).length, 0)
     assert.equal(hash(again.bytes), fingerprint)
     assert.equal(hash(figure.bytes), fingerprint)
     assert.deepEqual(authorRecord(figure.bytes), again.record)
@@ -181,6 +181,10 @@ for (const [id, fingerprint] of Object.entries(fingerprints)) {
     const detailed = detailedModel.splats[0]!
     assert.equal(detailed.regions!.length, detailed.positions.length / 3)
     assert.equal(detailed.regions!.length, detail.count)
+    const axes = detailed.scales
+    for (let i = 0; i < axes.length; i += 3) {
+      assert.ok(axes[i + 2]! <= Math.min(axes[i]!, axes[i + 1]!), id + ' inverted normal at ' + i / 3)
+    }
     const head = detailed.regions!.filter((region) => [1, 4, 8, 9, 10].includes(region)).length
     assert.ok(head >= (id === 'keeper' ? 6800 : 8000), id + ' head coverage ' + head)
     const minimum = new Map([

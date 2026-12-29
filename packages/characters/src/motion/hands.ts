@@ -3,9 +3,9 @@ import type { Finger, MotionIntent } from '../gait/motion-intent.ts'
 import type { Frame3D } from '../gait/frame.ts'
 const fan: Record<Finger, number> = { index: 0.26, middle: 0.08, ring: -0.08, pinky: -0.26, thumb: 0.38 }
 const delay = { pinky: 0, ring: 0.06, middle: 0.12, index: 0.18, thumb: 0.23 }
-const fingers = Object.keys(fan) as Finger[]
+export const fingers = Object.keys(fan) as Finger[]
 
-function palmNormal(frame: Frame3D, side: string, suffix: string) {
+export function palmNormal(frame: Frame3D, side: string, suffix: string) {
   const wrist = frame.place('hand' + side)
   const ray = (finger: Finger) => subtract3D(frame.place(finger + '_01' + suffix), wrist)
   return normalize3D(cross(ray('pinky'), ray('index')))

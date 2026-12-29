@@ -1,11 +1,11 @@
-import { type Model, readGlb, vertices3D } from '../models/model.ts'
+import { type Model, readGlb, vertices3D } from '../../models/model.ts'
 import { type OpenStage, type Renderer } from '@automataframework/core'
-import { splatSurface3D } from '../surfaces/splat.ts'
-import type { BatchStore3D, Geometry } from '../geometry/batches.ts'
-import type { meshSurface3D } from '../surfaces/mesh.ts'
-import { readModel } from '../models/splats.ts'
-import { cardVertices3D } from '../built-scene/card.ts'
-import { store } from './models.ts'
+import { splatSurface3D } from '../../surfaces/splat.ts'
+import type { BatchStore3D, Geometry } from '../../geometry/batches.ts'
+import type { meshSurface3D } from '../../surfaces/mesh.ts'
+import { readModel } from '../../models/splats.ts'
+import { cardVertices3D } from '../../built-scene/card.ts'
+import { store } from './store.ts'
 type SurfaceName = 'mesh' | 'splat'
 export type PreparedModel3D = { preferred: SurfaceName; mesh?: Geometry[]; splat?: Geometry[] }
 export function modelStore3D(renderer: Renderer, backend: BatchStore3D) {

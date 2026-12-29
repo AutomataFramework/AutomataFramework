@@ -8,7 +8,7 @@ import { spriteShader } from '../../sprites/shader.ts'
 import { spriteBatch, spriteInputs } from '../../sprites/batch.ts'
 import { figureOffset } from '../../shaders/shared/layout.ts'
 import { keeper3D } from '../../geometry/lifetime.ts'
-import { mip3D } from '../../draw/mips.ts'
+import { mip3D } from '../../draw/load/mips.ts'
 import {
   programGeometry,
   type RenderOwner,
@@ -22,7 +22,7 @@ import { batchStencil, geometryFor } from '../../figure-draw/render/geometry.ts'
 import type { ClothBinding } from '../../figure-draw/render/shared.ts'
 import type { Batch, TextureSource } from '../../geometry/batches.ts'
 import { poseUniforms } from '../../figure-draw/render/poses.ts'
-import { textureWrap } from '../../draw/wrapping.ts'
+import { textureWrap } from '../../draw/load/wrapping.ts'
 
 type Command = {
   shader: ShaderSource

@@ -3,36 +3,25 @@ import { lateDraws } from '../sprites/late.ts'
 import { spriteDraws } from '../sprites/submit.ts'
 import { hasSprites, joinSprites, spriteBatch } from '../sprites/batch.ts'
 import { figureRows, figureOffset, batchFloats } from '../shaders/shared/layout.ts'
-import { loadFinishes, type Finish } from '../surfaces/finishes.ts'
 import { groupBoxes } from '../surfaces/instances.ts'
-import { loadModels3D, modelStore3D } from './load.ts'
-import { type OpenStage, length3D, subtract3D, type Renderer } from '@automataframework/core'
+import { drawAssets3D } from './load/assets.ts'
+import { length3D, subtract3D, type Renderer } from '@automataframework/core'
 import { defaultShot3D } from '../cameras/camera.ts'
 import { type BatchStore3D, type Batch } from '../geometry/batches.ts'
 import type { DrawList, FigureBatch } from './list.ts'
 import { commands3D, sunlight } from './commands.ts'
 import { worldUniforms } from '../surfaces/world.ts'
 import { channels3D } from '../geometry/colour.ts'
-import { meshSurface3D } from '../surfaces/mesh.ts'
-import { shapes } from './shapes.ts'
 export function drawing3D(renderer: Renderer, backend: BatchStore3D) {
-  const surface = meshSurface3D(backend)
-  const geometry = new Map<keyof typeof shapes, Batch['geometry']>()
-  const models = modelStore3D(renderer, backend)
-  const finishes = new Map<string, Finish>()
-  const images = new Map<string, import('../geometry/batches.ts').TextureSource>()
+  const assets = drawAssets3D(renderer, backend)
+  const { surface, images, finishes } = assets
   const sprite = spriteDraws(images, finishes)
   const pool: Batch[] = []
   const draws: Batch[] = []
   const drawing = renderer.shared(commands3D)
   return {
-    async load(
-      options: Pick<Parameters<OpenStage>[0], 'read' | 'manifest'>,
-      definitions?: Parameters<typeof loadFinishes>[2],
-    ) {
-      await loadFinishes(options, finishes, definitions, images)
-      for (const finish of finishes.values()) if (finish.shading) drawing.shading.add(finish.shading)
-      for (const [id, model] of await loadModels3D(backend, surface, options)) models.set(id, model)
+    load(options: Parameters<typeof assets.load>[1], definitions?: Parameters<typeof assets.load>[2]) {
+      return assets.load(drawing, options, definitions)
     },
     begin() {
       drawing.slot = undefined
@@ -136,28 +125,11 @@ export function drawing3D(renderer: Renderer, backend: BatchStore3D) {
             for (const part of shape.parts) submit(part)
             continue
           }
-          const model = models.get(shape.asset)
-          if (!model) throw new Error('List ' + shape.asset + ' as a model3D asset in automata.json.')
-          const requested = shape.surface ?? model.preferred
-          const parts = model[requested]
-          if (!parts)
-            throw new Error(
-              shape.asset +
-                (requested === 'splat' ? ' has no splats in it.' : ' has no triangle mesh.') +
-                ' Set the surface to "' +
-                model.preferred +
-                '".',
-            )
-          for (const part of parts) submit(part)
+          for (const part of assets.parts(shape)) submit(part)
           count('model3D')
           continue
         }
-        let prepared = geometry.get(shape)
-        if (!prepared) {
-          prepared = surface.prepare(shapes[shape]())
-          geometry.set(shape, prepared)
-        }
-        submit(prepared)
+        submit(assets.primitive(shape))
         count(shape)
       }
       boxes.finish()

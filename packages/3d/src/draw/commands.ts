@@ -12,12 +12,12 @@ import {
 } from '@automataframework/core'
 import { type Shot, defaultShot3D } from '../cameras/camera.ts'
 import type { Batch, FigureBatch } from './list.ts'
-import type { PreparedModel3D } from './load.ts'
+import type { PreparedModel3D } from './load/load.ts'
 import type { ResolvedScene } from '../scene/resolve.ts'
 import type { Matrix4 } from '../geometry/matrix.ts'
 import type { Placement, SceneLight3D, LightSlot3D } from '../surfaces/surfaces.ts'
 import { cameraAt, contactAt, placementAt, sunlightAt, worldAt } from '../motion/motion.ts'
-import type { shapes } from './shapes.ts'
+import type { shapes } from './load/shapes.ts'
 type DrawnRig = {
   photo?: import('../cameras/photo/photo.ts').PhotoSettings
   saved: Shot

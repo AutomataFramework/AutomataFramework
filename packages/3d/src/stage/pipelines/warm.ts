@@ -6,7 +6,7 @@ import { plainMesh } from '../../shaders/plain/mesh.ts'
 import { plainScene } from '../../shaders/plain/scene.ts'
 import { plainCard } from '../../shaders/plain/card.ts'
 import { plainSplat } from '../../shaders/plain/splat.ts'
-import recorded from './looks.json' with { type: 'json' }
+import recorded from './looks.generated.json' with { type: 'json' }
 
 export async function warmLooks(
   owner: RenderOwner,

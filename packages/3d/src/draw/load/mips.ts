@@ -1,4 +1,4 @@
-import type { TextureSource } from '../geometry/batches.ts'
+import type { TextureSource } from '../../geometry/batches.ts'
 export function mip3D(source: TextureSource) {
   const width = Math.max(1, source.width >> 1),
     height = Math.max(1, source.height >> 1)

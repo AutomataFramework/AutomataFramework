@@ -1,4 +1,4 @@
-import { shapes } from '../draw/shapes.ts'
+import { shapes } from '../draw/load/shapes.ts'
 
 /** Defines triangles by indexing a shared position buffer. */
 export type TriangleMesh = { positions: ArrayLike<number>; indices: ArrayLike<number> }

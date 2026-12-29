@@ -155,6 +155,8 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Resume smooth tracking at running speed | `packages/3d/tests/features/follow-look/core.test.ts` | "orbit hands off at 8.5 metres per second without drifting behind" |
 | Keep a subject framed without jitter at the dead zone | `packages/3d/tests/features/follow-look/core.test.ts` | "the soft zone starts and stops correction at separate frame offsets" |
 | Limit sprint widening and landing motion | `packages/3d/tests/features/follow-look/core.test.ts` | "first person uses one sprint response and caps the lens and landing dip" |
+| Interrupt a camera blend with a new shot | `packages/core/tests/camera-rig.test.ts` | "smooth and straight blends count game ticks and restart from the displayed pose" |
+| Resume a 3D camera move from an older save | `packages/3d/tests/features/camera/rig.test.ts` | "a saved elapsed glide resumes at the same tick and saves its start instead" |
 | Draw a damped camera and return to the saved pose | `packages/3d/tests/features/camera/drawing.test.ts` | "orbit follows the saved target with damping and settles exactly" |
 | Replay, load and correct a camera blend while the picture shakes | `packages/3d/tests/features/camera/drawing.test.ts` | "a body, shake and blend replay, load and roll back eight ticks identically in V8 and JavaScriptCore" |
 | Pause a 3D camera move during a hit | `packages/3d/tests/features/camera/rig.test.ts` | "hitstop holds a camera blend and resumes on the next pose" |

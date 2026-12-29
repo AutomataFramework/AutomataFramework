@@ -1,17 +1,22 @@
-import { hash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { glbPictures, preparePixelPng } from '@automataframework/art'
-import { coreKinds, newUid, writeContent, type AssetSettings, type PixelArtSettings } from '@automataframework/core'
+import {
+  assetDigest,
+  coreKinds,
+  newUid,
+  writeContent,
+  type AssetSettings,
+  type PixelArtSettings,
+} from '@automataframework/core'
 import { z } from 'zod'
 import type { Command } from '../lib/command-types.ts'
 import { fail, ok } from '../lib/result.ts'
 import { assetSettings, local, readSettings, request, settingsKey } from '../lib/asset-settings.ts'
 
-const digest = (bytes: Uint8Array) => hash('sha256', bytes)
 const unknown = (source: Uint8Array): PixelArtSettings => ({
   origin: 'unknown',
-  rawSha256: digest(source),
+  rawSha256: assetDigest(source),
   maxColours: 256,
 })
 async function prepare(root: string, path: string) {
@@ -31,7 +36,7 @@ async function prepare(root: string, path: string) {
     newUid(new Set([...game.content, ...game.assets].flatMap((item) => item.uid ?? [])), row.kind, id)
   const input = local(root, path)
   const source = readFileSync(input)
-  const settings: AssetSettings = existing ?? { format: 1, id, kind: 'assetSettings', uid, sha256: digest(source) }
+  const settings: AssetSettings = existing ?? { format: 1, id, kind: 'assetSettings', uid, sha256: assetDigest(source) }
   let output: Uint8Array = source
   if (row.kind === 'image') {
     if (!existing) settings.pixelArt = unknown(source)
@@ -72,7 +77,7 @@ async function prepare(root: string, path: string) {
     writeFileSync(meta, writeContent(assetSettings, settings), { flag: 'wx' })
   }
   if (output !== source) writeFileSync(input, output)
-  Object.assign(manifest.assets[game.assets.indexOf(row)], { uid, sha256: digest(output), bytes: output.length })
+  Object.assign(manifest.assets[game.assets.indexOf(row)], { uid, sha256: assetDigest(output), bytes: output.length })
   writeFileSync(file, writeContent(coreKinds.manifest, manifest))
   return path
 }

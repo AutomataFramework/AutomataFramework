@@ -142,14 +142,14 @@ export const characterization = {
       return source.replace(entries, "...(location.search.includes('cold') ? [] : gpu.quadPipelines.entries)")
     }
     if (!id.endsWith('/shell/src/start/start.ts')) return
-    const anchor = 'const graphics = stageGraphics('
+    const anchor = 'const play = Object.assign(hosts, await wirePlay(hosts))'
     if (!source.includes(anchor)) throw Error('Cannot find the loaded stage for characterization')
     return (
-      `import { gameStore, simulationOf as activeRun, newState, step, recordPlay, replayPlay } from '@automataframework/core'\n` +
+      `import { gameStore, simulationOf as activeRun, newState, step, recordPlay, replayPlay, hashState } from '@automataframework/core'\n` +
       source.replace(
         anchor,
         `
-      Object.assign(window, { corpus: { game, stage, first,
+      Object.assign(window, { corpus: { game: hosts.game, stage: hosts.stage, first,
         listen() {
           const simulation = activeRun(setup.own)
           for (const name of Object.keys(simulation.game)) gameStore(simulation, name)?.listen(() => {})

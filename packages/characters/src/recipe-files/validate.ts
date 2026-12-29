@@ -4,6 +4,7 @@ import {
   type Explanation,
   type Path,
   type Problem,
+  describeZodIssue,
   parseJson,
   readContent,
 } from '@automataframework/core'
@@ -35,25 +36,26 @@ function recipeWords(issue: z.core.$ZodIssue, file: unknown): Explanation | Expl
   if (path.length === 1 && path[0] === 'outfit' && issue.code === 'invalid_type')
     return say('needs a garment list or an outfit id.', 'Use [] for a bare figure.')
   if (issue.input === undefined && issue.code !== 'custom') return say('is missing.', 'Add it.')
-  switch (issue.code) {
-    case 'invalid_union':
-      if (path[0] === 'colours') return say('must be custom, resurrect64 or a palette file.')
-      if (path[0] === 'outfit') return say('needs a spine landmark or a share from 0 to 1.')
-      return say('must be source or a colour written as #rrggbb.')
-    case 'too_small':
-    case 'too_big': {
-      const small = issue.code === 'too_small'
-      const bound = small ? issue.minimum : issue.maximum
-      const words = issue.inclusive ? (small ? 'at least' : 'at most') : small ? 'more than' : 'less than'
-      return say(issue.origin === 'array' ? `needs ${words} ${bound} items.` : `must be ${words} ${bound}.`)
-    }
-    case 'invalid_value':
-      return say('must be ' + issue.values.join(' or ') + '.')
-    case 'invalid_type':
-      return say(`needs a value of type ${issue.expected}.`)
-    default:
-      return say(issue.message)
-  }
+  if (!['invalid_union', 'invalid_type', 'invalid_value', 'too_small', 'too_big'].includes(issue.code))
+    return say(issue.message)
+  const words = describeZodIssue(issue, {
+    invalid_union: () => {
+      if (path[0] === 'colours') return 'must be custom, resurrect64 or a palette file'
+      if (path[0] === 'outfit') return 'needs a spine landmark or a share from 0 to 1'
+      return 'must be source or a colour written as #rrggbb'
+    },
+    invalid_type: () => (issue.code === 'invalid_type' ? 'needs a value of type ' + issue.expected : undefined),
+    too_small: () => {
+      if (issue.code !== 'too_small') return undefined
+      if (issue.inclusive) return issue.origin === 'string' ? 'must be at least ' + issue.minimum : undefined
+      return issue.origin === 'array'
+        ? 'needs more than ' + issue.minimum + ' items'
+        : 'must be more than ' + issue.minimum
+    },
+    too_big: () =>
+      issue.code === 'too_big' && issue.origin === 'string' ? 'must be at most ' + issue.maximum : undefined,
+  })
+  return say(words + '.')
 }
 
 export async function validateRecipe(

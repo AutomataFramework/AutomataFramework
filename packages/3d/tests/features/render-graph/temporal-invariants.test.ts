@@ -232,7 +232,7 @@ function batch(id: number, pass: 'mesh' | 'splat'): Batch {
   return { uniforms, geometry: { program: { pass }, vertices: new Float32Array(pass === 'mesh' ? 3 * 11 : 16) } }
 }
 
-test('temporal history skips one frame when a visible figure changes surface kinds', () => {
+function temporalHistory() {
   const view = frame(32, 32)
   let previous = false
   const owner = {
@@ -257,6 +257,20 @@ test('temporal history skips one frame when a visible figure changes surface kin
     previous = true
     return (film.array as Vector4[]).flatMap((row) => row.toArray())[filmOffset.hasPreviousFrame]
   }
+  return {
+    draw,
+    reset() {
+      previous = false
+    },
+    [Symbol.dispose]() {
+      for (const node of nodes) node.destroy?.()
+    },
+  }
+}
+
+test('temporal history skips one frame when a visible figure changes surface kinds', () => {
+  using history = temporalHistory()
+  const { draw } = history
   const mesh = batch(1, 'mesh')
   const splat = batch(1, 'splat')
   const other = batch(2, 'splat')
@@ -269,10 +283,37 @@ test('temporal history skips one frame when a visible figure changes surface kin
   expect(draw(mesh)).toBe(1)
   expect(draw(mesh, splat)).toBe(0)
   expect(draw(splat, mesh)).toBe(1)
+  expect(draw(other)).toBe(0)
   expect(draw(other)).toBe(1)
   expect(draw(mesh, other)).toBe(1)
-  previous = false
+  history.reset()
   expect(draw(mesh)).toBe(0)
   expect(draw(mesh)).toBe(1)
-  for (const node of nodes) node.destroy?.()
+})
+
+test('temporal history skips one frame when replacement entities draw different surface kinds', () => {
+  using history = temporalHistory()
+  const { draw } = history
+  const mesh = batch(2, 'mesh')
+  const splat = batch(4, 'splat')
+  expect(draw(mesh)).toBe(0)
+  expect(draw(mesh)).toBe(1)
+  expect(draw(splat)).toBe(0)
+  expect(draw(splat)).toBe(1)
+  expect(draw(mesh)).toBe(0)
+  expect(draw(mesh)).toBe(1)
+  expect(draw(batch(6, 'mesh'))).toBe(1)
+})
+
+test('temporal history resets when the figure pair switches between mesh and splat entities', () => {
+  using history = temporalHistory()
+  const { draw } = history
+  const meshes = [batch(2, 'mesh'), batch(3, 'mesh')]
+  const splats = [batch(4, 'splat'), batch(5, 'splat')]
+  expect(draw(...meshes)).toBe(0)
+  expect(draw(...meshes)).toBe(1)
+  expect(draw(...splats)).toBe(0)
+  expect(draw(...splats)).toBe(1)
+  expect(draw(...meshes)).toBe(0)
+  expect(draw(...meshes)).toBe(1)
 })

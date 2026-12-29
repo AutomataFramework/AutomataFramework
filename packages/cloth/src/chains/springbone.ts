@@ -29,8 +29,8 @@ function collider(value: ClothCollider) {
   }
 }
 
-function actor(figure: SecondaryFigure) {
-  const proxy = proxies(figure)
+export function actor(figure: SecondaryFigure, response?: { stiffness: number; damping: number }) {
+  const proxy = proxies(figure, response)
   const manager = new VRMSpringBoneManager()
   const group = { colliders: [] as VRMSpringBoneCollider[] }
   const joints = proxy.links.map(({ pivot, tip }) => {
@@ -52,7 +52,7 @@ function actor(figure: SecondaryFigure) {
       objects: readonly ClothCollider[],
     ) {
       if (!joints.length) return
-      const elapsed = tick - last
+      const elapsed = response ? Math.min(4, tick - last) : tick - last
       last = tick
       if (!Number.isInteger(elapsed) || elapsed < 0 || elapsed > 8) {
         initializedAt = tick

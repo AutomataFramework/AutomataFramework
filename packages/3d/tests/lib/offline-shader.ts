@@ -9,7 +9,13 @@ import {
   WGSLNodeBuilder,
 } from 'three/webgpu'
 
-export function offlineShader(source: ShaderSource, webgl: boolean, features: string[], lights = 4) {
+export function offlineShader(
+  source: ShaderSource,
+  webgl: boolean,
+  features: string[],
+  lights = 4,
+  geometry: Parameters<typeof programGeometry>[0] = 'sprite2D',
+) {
   const renderer = new WebGPURenderer({ forceWebGL: webgl, canvas: { width: 320, height: 180 } as HTMLCanvasElement })
   Object.assign(renderer, { _bindings: undefined })
   Object.assign(renderer.backend, { renderer, extensions: new Set() })
@@ -34,7 +40,7 @@ export function offlineShader(source: ShaderSource, webgl: boolean, features: st
   material.fragmentNode = colour
   material.depthNode = depth ?? null
   const Builder = webgl ? GLSLNodeBuilder : WGSLNodeBuilder
-  const builder = new Builder(new Mesh(programGeometry('sprite2D'), material), renderer)
+  const builder = new Builder(new Mesh(programGeometry(geometry), material), renderer)
   builder.scene = new Scene()
   builder.camera = new PerspectiveCamera()
   const program = builder as unknown as { build(): void; vertexShader: string; fragmentShader: string }

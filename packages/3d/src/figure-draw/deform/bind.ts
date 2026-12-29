@@ -36,7 +36,7 @@ export function drawnCloth(batch: Batch, provided?: Binding) {
   const cloth = figureCloth(geometry)
   const attributes = provided?.attributes ?? cloth?.attributes
   if (!attributes) return
-  const rows = storage(offsets, cloth?.particles ?? attributes, batch, 512)
+  const rows = storage(offsets, cloth?.particles ?? attributes, batch, state.frame.offsets.length)
   rows.set(state.frame.offsets)
   if (provided)
     for (let i = 0; i < provided.offsets.length; i++) {

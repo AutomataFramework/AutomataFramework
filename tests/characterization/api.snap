@@ -750,8 +750,10 @@
     "simulateCloth"
   ],
   "@automataframework/cloth": [
+    "ClothSheet",
     "cloth",
     "clothCollider",
+    "clothSheet",
     "default"
   ],
   "@automataframework/core": [

@@ -25,8 +25,23 @@ attachTo(simulation, guard, actor, 'shoulder')
 
 The socket must exist on the figure. To limit collisions to one drawn copy, pass drawing-space shapes in the `colliders` option of `drawFigure`.
 
+## Cloth sheets
+
+Tag the panel's spring particles in the model's `automataCloth` lattice with the same `panel` name. List those springs in row-major order and bind the mesh or splat weights to their particle indices. The grid includes its pinned edge. For example, a skirt with 32 springs can use this component on the entity passed to `drawFigure`.
+
+```ts
+import { clothSheet } from '@automataframework/cloth'
+
+const actor = simulation.spawn(clothSheet({
+  panel: 'skirt', columns: 8, rows: 4, pinned: 'top',
+  stiffness: 0.9, damping: 0.05, wind: 1,
+}))
+```
+
+Each dimension accepts 2 to 32 particles. Use `top`, `bottom`, `left` or `right` to pin an edge. Wind scales the atmosphere and the optional tick callback. WebGPU advances up to four sheets and four ticks per frame. Additional sheets, low quality and WebGL2 use spring chains from the pinned edge. The stage lists these panels under `cloth.sheet` in `lowered()`. Only the drawing keeps the evolving particle positions.
+
 ## Inspect a garment
 
 Choose **List spring chains** on an `outfit3D` file or run `automata cloth-chains --key content/coat.json`. The command follows each appearance that names the outfit and reads its built model. Each chain lists particle rows from its pinned root to a free end. Hair belongs to the appearance and is excluded from this garment list.
 
-The development monitors show the latest drawn frame's step time in milliseconds and live chain count at the next simulation tick. A target can strip the extension if no component or other owned registration remains in use. A refusal stops the export. The sheet names in the manifest reserve a later compute pass.
+The development monitors show the latest drawn frame's step time in milliseconds and live chain count at the next simulation tick. A target can strip the extension if no component or other owned registration remains in use. A refusal stops the export.

@@ -1,1 +1,1 @@
-export { default, cloth, clothCollider } from './src/index.ts'
+export { default, cloth, clothCollider, clothSheet, type ClothSheet } from './src/index.ts'

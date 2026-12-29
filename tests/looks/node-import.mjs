@@ -30,6 +30,7 @@ registerHooks({
   },
 })
 const games = [
+  'packages/cloth/index.ts',
   'tests/fixtures/external-extension/index.ts',
   'packages/create-automata/template/src/game.ts',
   'packages/create-automata/template-3d/src/game.ts',

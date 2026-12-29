@@ -9,7 +9,15 @@
 - Pass a drawing-space velocity in metres per second to the cloth wind callback. A number still means speed along positive X.
 - Removing a deformer twice now leaves a later registration intact. Bake tools can hash a typed array slice with `digestValues`.
 
-<!-- Public API: 36c2fafde1cc87a6573e8174a2c233fc22af2b865d22243992e30e534dcc9d43 -->
+<!-- Public API: 7e967b2cd40695cdd5f5b10ed34a772e2501f1a1e74cc1053a1e98e737a34438 -->
+
+### Landing and footstep feedback
+
+- Capsules count fractional steps in `stepPhase`. Walks use shorter steps than runs. Physics converts saved `distanceSinceStep` values on load. Use `capsule.stepPhase` in place of `LandingFeel.distance` for progress in steps.
+- `updateLandingFeel` emits `land` and `step` and keeps the surface sounds. Pass `{ stride: 0.8 }` to keep the previous fixed spacing. Add `createFeel` for hard-landing shake, kick and vibration.
+- `registerFeelDefaults` applies rows such as `landingFeelEntries` only when the game's table omits the event. Set `haptics.minimumStrength` to scale vibration above a threshold.
+
+<!-- Public API: fd8d55ef216fa9561c07abb0bc7ab4626225c12c102d295db035182a3a06b25a -->
 
 ### Camera shake across stages
 

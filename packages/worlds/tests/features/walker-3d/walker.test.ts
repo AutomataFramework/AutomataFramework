@@ -1,6 +1,12 @@
 import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
-import { createRuleManager, createRuleMemory } from '@automataframework/core'
+import {
+  createRuleManager,
+  createRuleMemory,
+  secondOrderAngleState,
+  stepSecondOrderAngle,
+  secondsFromTicks,
+} from '@automataframework/core'
 import { type PathsFile, createBlockers, createWalk, setBlocker } from '@automataframework/extensions/paths'
 import { type SequenceFile, createSequencer, createSequences } from '@automataframework/extensions/sequences'
 import { createPathMap3D, createWalker, settleWalker, walkerFor } from '../../../src/index.ts'
@@ -57,12 +63,16 @@ function scene(steps: Steps, speed = 1.875) {
 
 test('CUT-20 a move climbs a ramp in 241 ticks', () => {
   const { guide, advance, sequences } = scene([move])
+  let expected = secondOrderAngleState()
   for (let tick = 1; tick <= 240; tick++) {
     advance()
     expect(sequences.runs).toHaveLength(1)
     expect(guide.position3D.y).toBeCloseTo((4.5 * (tick - 1)) / 240, 12)
     expect(guide.position3D.x).toBeCloseTo((6 * (tick - 1)) / 240, 12)
-    expect(guide.facing3D).toEqual({ x: 1, y: 0, z: -0 })
+    expected = stepSecondOrderAngle(expected, Math.PI / 2, { frequency: 3, dampingRatio: 0.85 }, secondsFromTicks(1))
+    expect(guide.turn).toEqual(expected)
+    expect(guide.facing3D.x).toBeCloseTo(Math.sin(expected.value), 12)
+    expect(guide.facing3D.z).toBeCloseTo(Math.cos(expected.value), 12)
   }
   advance()
   expect(sequences.runs).toHaveLength(0)
@@ -75,10 +85,20 @@ test('CUT-20 a move climbs a ramp in 241 ticks', () => {
 
 test('CUT-20 a bend changes edge speed and arrival faces from the start', () => {
   const { guide, advance } = scene([{ ...move, to: 'top' }], 30)
-  for (let tick = 0; tick < 17; tick++) advance()
-  expect(guide.position3D).toEqual({ x: 6, y: 4.5, z: 0.5 })
-  expect(guide.facing3D).toEqual({ x: 0, y: 0, z: 1 })
   for (let tick = 0; tick < 15; tick++) advance()
+  expect(guide.position3D.x).toBe(5.6)
+  advance()
+  expect(guide.position3D).toEqual({ x: 6, y: 4.5, z: 0 })
+  expect(guide.facing3D.x).toBeGreaterThan(0.99)
+  advance()
+  expect(guide.position3D).toEqual({ x: 6, y: 4.5, z: 0.5 })
+  expect(guide.facing3D.x).toBeGreaterThan(0.9)
+  expect(guide.facing3D.z).toBeGreaterThan(0)
+  for (let tick = 0; tick < 14; tick++) advance()
+  expect(guide.position3D.z).toBe(7.5)
+  expect(guide.facing3D.z).toBeGreaterThan(0.99)
+  advance()
+  expect(guide.turn).toBeUndefined()
   expect(guide.position3D).toEqual(map.positions3D[2]!)
   expect(guide.facing3D).toEqual({ x: 0.6, y: 0, z: 0.8 })
 })
@@ -155,4 +175,41 @@ test('CUT-23 closing the next edge mid-walk leaves the guest at the bend', () =>
   for (let tick = 0; tick < 15; tick++) advance()
   expect(guest.position3D).toEqual(map.positions3D[1]!)
   expect(guest.walk.places).toEqual([])
+})
+
+function cornerTrace(save: 'none' | 'current' | 'older') {
+  const { guide, advance } = scene([{ ...move, to: 'top' }], 30)
+  const hashes = []
+  for (let tick = 1; tick <= 32; tick++) {
+    if (tick === 19 && save !== 'none') {
+      Object.assign(guide, JSON.parse(JSON.stringify(guide)))
+      if (save === 'older') delete guide.turn
+    }
+    const previous = guide.facing3D
+    advance()
+    if (save === 'older' && tick === 19) {
+      expect(guide.facing3D.x).toBeCloseTo(previous.x, 12)
+      expect(guide.facing3D.z).toBeCloseTo(previous.z, 12)
+      expect(guide.turn!.velocity).toBeLessThan(0)
+    }
+    hashes.push(Bun.hash(JSON.stringify(guide)))
+  }
+  return hashes
+}
+
+test('walker corner turns replay and continue through current and older saves', () => {
+  expect(cornerTrace('none')).toEqual(cornerTrace('current'))
+  expect(cornerTrace('older')).toEqual(cornerTrace('older'))
+})
+
+test('facing crosses the angle boundary along the shorter arc', () => {
+  const corner = createPathMap3D(paths, [{ x: 0, y: 0, z: 0 }, { x: -0.01, y: 0, z: -1 }, ...map.positions3D.slice(2)])
+  const actor = createWalker(corner, 'foot', { x: 0.01, y: 0, z: -1 })
+  actor.from2D = { ...actor.flat2D }
+  actor.walk = { goal: 1, places: [0, 1], index: 0, version: 0 }
+  for (let tick = 0; tick < 20; tick++) {
+    settleWalker(actor, corner)
+    expect(actor.facing3D.z).toBeLessThan(-0.999)
+  }
+  expect(actor.facing3D.x).toBeLessThan(0)
 })

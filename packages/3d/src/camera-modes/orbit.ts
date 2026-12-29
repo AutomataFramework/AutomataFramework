@@ -83,7 +83,7 @@ function turn(camera: OrbitCamera, input: Input, query: WorldQuery3D | null, tic
     },
     seconds,
   )
-  const turning = length2D(input.look.stick) > look.deadZone || drag.x || drag.y
+  const turning = length2D(input.look.stick) > look.stickDeadZone || drag.x || drag.y
   if (turning && camera.aimStrength && input.aimTargets?.length)
     helpTurn3D(
       camera,

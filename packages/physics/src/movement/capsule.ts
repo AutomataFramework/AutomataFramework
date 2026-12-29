@@ -46,6 +46,7 @@ export function addFloatingCapsule3D(
   return {
     id,
     floating,
+    stepPhase: 0,
     supported: false,
     grounded: false,
     steadyFrames: 0,

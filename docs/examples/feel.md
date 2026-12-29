@@ -49,3 +49,15 @@ function cameraOffset(renderer: Renderer) {
 ```
 
 Less motion reduces movement and skips slow motion. Hit flash and controller vibration use the player's settings. Online games ignore slow motion. Hitstop always lasts the same number of input ticks for everyone.
+
+## Give a landing weight
+
+For a floating 3D capsule, keep one `createLandingFeel()` result per character. Import it and `updateLandingFeel` from `@automataframework/worlds/play`. After moving the capsule each tick, call `updateLandingFeel(simulation, feel, capsule, tick, appearedAt)`. A stone floor uses `land-stone` and `step-stone`. The capsule counts fractional steps in `stepPhase`. Pass `{ stride: 0.8 }` as the last argument for a fixed 0.8 metre step.
+
+With `createFeel()`, a landing at 9 metres per second adds 0.2 camera trauma and a downward kick. At twice that speed, trauma reaches 0.4. Any `land` row in your table replaces the stock feedback, even below that row's threshold. For example, this row keeps the surface sounds and gives hard landings a smaller shake without vibration.
+
+```json
+{ "id": "light-landing", "event": "land", "fromStrength": 0.5, "camera": { "trauma": 0.1 } }
+```
+
+For variable vibration, set `haptics.minimumStrength` to a fraction of `haptics.strength`. Vibration grows from the row's threshold to full impact, with that fraction as its floor. Omit it for fixed vibration.

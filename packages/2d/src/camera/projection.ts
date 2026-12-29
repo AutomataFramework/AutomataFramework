@@ -47,27 +47,9 @@ export type PictureView = {
 export function flatView(area: Rectangle) {
   const { left, top, width, height } = area
   // Only a layers pane sees z. In the game, draw order wins even outside the clip depth range.
-  return {
-    area,
-    matrix: [
-      2 / width,
-      0,
-      0,
-      0,
-      0,
-      -2 / height,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      -1 - (2 * left) / width,
-      1 + (2 * top) / height,
-      0,
-      1,
-    ],
-  }
+  const x = -1 - (2 * left) / width
+  const y = 1 + (2 * top) / height
+  return { area, matrix: [2 / width, 0, 0, 0, 0, -2 / height, 0, 0, 0, 0, 0, 0, x, y, 0, 1] }
 }
 
 type StageView = {

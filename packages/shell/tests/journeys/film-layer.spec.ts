@@ -330,7 +330,7 @@ test('G37, G39: a live hit leaves no trace on the next film, and Stop restores t
         }),
       ),
     )
-    await open(page, copy.url, '?repeat&feedback')
+    await open(page, copy.url, '?repeat&feedback&fallback')
     await page.evaluate(() => {
       window['__automata'].send('skip')
       window['__automata'].send('new-game')

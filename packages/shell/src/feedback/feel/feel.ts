@@ -1,27 +1,61 @@
-import { clampLength2D, type Feedback } from '@automataframework/core'
+import {
+  addCameraKick,
+  addCameraTrauma,
+  cameraShakeLimits,
+  cameraShakeState,
+  clamp,
+  length2D,
+  sampleCameraShake,
+  simulationOf,
+  type SimulationHost,
+  type CameraShakeState,
+  type Feedback,
+} from '@automataframework/core'
 import type { Settings } from '../../settings/settings.ts'
 
 import { sidesFrom2D } from '../../touch-layout/edge-pointer.ts'
 type Options = Pick<Settings, 'shakeStrength' | 'hitFlash' | 'motion'>
 
-/** Shake and flash run on the display clock. Death follows the game's tick, including pauses. */
-export function createFeelDisplay() {
-  let trauma = 0
-  let shaken = 0
-  let kicked = 0
-  let kick = { x: 0, y: 0 }
+type Picture = { clientWidth: number; clientHeight: number }
+
+function movement(state: CameraShakeState, tick: number, gain: number, picture?: Picture, scale = 1) {
+  const still = { x: 0, y: 0, translate: '', scale: '', moving: false }
+  if (!gain) return still
+  const { across, up, kick2D, amount } = sampleCameraShake(state, tick)
+  const { offsetPixels, kickPixels } = cameraShakeLimits
+  const reach = length2D(kick2D) * kickPixels
+  if (!amount && !reach) return still
+  const x = (across * offsetPixels.x + kick2D.x * kickPixels) * gain
+  const y = -(up * offsetPixels.y + kick2D.y * kickPixels) * gain
+  const cover =
+    picture?.clientWidth && picture.clientHeight && scale
+      ? 2 *
+        scale *
+        gain *
+        Math.max(
+          (amount * offsetPixels.x + reach) / picture.clientWidth,
+          (amount * offsetPixels.y + reach) / picture.clientHeight,
+        )
+      : 0
+  return {
+    x,
+    y,
+    translate: cover && (x || y) ? `${x * scale}px ${y * scale}px` : '',
+    // Leave one part in 100,000 for CSS to round down to six significant digits.
+    scale: cover ? String((1 + cover) * 1.00001) : '',
+    moving: true,
+  }
+}
+
+export function createFeelDisplay(own?: SimulationHost) {
+  let state = cameraShakeState()
   let flashed = -Infinity
   let sides = sidesFrom2D()
   let peak = 0
   let death: Extract<Feedback, { type: 'death' }> | undefined
-  const remaining = (now: number) => Math.max(0, trauma - (now - shaken) / 500)
-  function remainingKick(now: number) {
-    const share = Math.max(0, 1 - (now - kicked) / 150)
-    return { x: kick.x * share, y: kick.y * share }
-  }
   return {
     held: (): Feedback[] => (death ? [death] : []),
-    add(items: Feedback[], now: number) {
+    add(items: Feedback[], now: number, tick: number, suppressShake = false) {
       let shake = 0
       let strongest: Extract<Feedback, { type: 'kick' }> | undefined
       for (const item of items) {
@@ -36,39 +70,31 @@ export function createFeelDisplay() {
           } else peak = Math.max(peak, item.strength)
         }
       }
+      if (suppressShake) return
       if (strongest) {
         const [x, y, z] = strongest.direction
-        const prior = remainingKick(now)
-        kick = clampLength2D({ x: prior.x + x * strongest.strength, y: prior.y + (y || -z) * strongest.strength }, 1)
-        kicked = now
+        state = addCameraKick(state, strongest.strength, { x, y: y || -z }, tick)
       }
       if (shake) {
-        trauma = Math.min(1, remaining(now) + shake)
-        shaken = now
+        const seed = own && simulationOf(own)?.state.seed
+        state = addCameraTrauma(state, shake, tick, seed ?? tick)
       }
     },
-    frame(now: number, tick: number, settings: Options, suppressShake = false, clientWidth = 0, scale = 1) {
-      const width = clientWidth / (scale || 1)
+    frame(now: number, tick: number, settings: Options, suppressShake = false, picture?: Picture, scale = 1) {
       const motion = 1 - settings.motion / 2
       const light = settings.hitFlash ? motion : 0
-      const distance = suppressShake ? 0 : ((8 * remaining(now) ** 2 * settings.shakeStrength) / 100) * motion
-      const impulse = suppressShake ? 0 : (width * motion * settings.shakeStrength) / 100
-      const offset = remainingKick(now)
-      const angle = (now - shaken) * 0.15
+      const gain = suppressShake ? 0 : clamp(settings.shakeStrength / 100, 0, 2) * motion
+      const shake = movement(state, tick, gain, picture, scale)
       const fade = Math.max(0, 1 - (now - flashed) / 300)
-      const x = distance * Math.cos(angle) + impulse * offset.x
-      const y = distance * Math.sin(angle) + impulse * offset.y
       if (death && (tick < death.at || tick >= death.at + death.ticks)) death = undefined
       return {
-        x,
-        y,
-        translate: scale && (x || y) ? `${x * scale}px ${y * scale}px` : '',
+        ...shake,
         sides,
         flash: peak * fade * light,
         band: peak < 0.5 ? 4 : 9,
         edge: fade * light,
         dark: death ? Math.min(1, (tick - death.at) / 18) * light : 0,
-        running: (impulse > 0 && (offset.x !== 0 || offset.y !== 0)) || distance > 0 || fade > 0 || !!death,
+        running: shake.moving || fade > 0 || !!death,
       }
     },
   }

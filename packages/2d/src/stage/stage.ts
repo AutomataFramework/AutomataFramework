@@ -1,6 +1,5 @@
 import type { ModuleOptions2D } from './options.ts'
 import {
-  cameraShake,
   coreKinds,
   stepClips2D,
   sceneActions,
@@ -8,28 +7,29 @@ import {
   sceneLighting,
   doorAction,
   stageCards2D,
-  type FilterEntry,
+  type Rectangle,
+  type Shown,
   type Module,
   type Place,
-  type SimulationView,
   type Simulation,
   type Renderer,
   group,
   doorChanged,
+  insideView,
   pagePoint2D,
+  viewOf,
 } from '@automataframework/core'
-import { type Shown, type Rectangle, insideView, viewOf } from '../renderer/fit.ts'
 import * as drawing from '../renderer/renderer.ts'
-import { gameArea, sortLayers, stageUnits } from '../camera/projection.ts'
-import { cameraForFrame, cameraRig2D, cameraState2D, cameraDirector2D, between } from '../camera/rig.ts'
-import { shakenCamera } from '../camera/shake.ts'
+import { gameArea, stageUnits } from '../camera/projection.ts'
+import { cameraRig2D, cameraState2D, cameraDirector2D } from '../camera/rig.ts'
+import { prepare } from '../stage-prepare/prepare.ts'
 import { cameras2D } from '../scene/cameras.ts'
 import { path2D } from '../scene/path.ts'
 import { tilemap2D } from '../scene/tilemap.ts'
-import { tileBlocks, releaseOldBlocks } from '../draw/tiles.ts'
+import { tileBlocks } from '../draw/tiles.ts'
 import { plane2D, drawSet2D, label2D, shape2D, sprite2D, spriteStyle2D } from '../draw/draw.ts'
 import { scene2D, sceneKind2D } from '../scene/scene.ts'
-import { sceneObjects, sceneSubjects2D } from '../scene/subjects.ts'
+import { sceneSubjects2D } from '../scene/subjects.ts'
 import { coverOf, edgeFill2D } from './edge.ts'
 
 // How soft the edge fill is: its blur, and how far past the box it runs so the blur does not fade to black.
@@ -100,36 +100,6 @@ export function module2D(options: ModuleOptions2D = {}): Module {
     },
     openRenderer: (renderer) => open(renderer, options, units),
   }
-}
-
-const readCamera = ({ simulation, settings }: { simulation: SimulationView; settings: string | undefined }) =>
-  cameraForFrame(simulation, settings)
-
-function prepare(simulation: SimulationView, renderer: Renderer, id?: string) {
-  const live = drawing.started(renderer)
-  releaseOldBlocks(renderer)
-  drawing.beginFrame(renderer)
-  live.content = simulation.content
-  const scene = id ? simulation.content(scene2D, id) : undefined
-  if (live.planes.scene !== scene) live.planes = sortLayers(scene)
-  live.layer = live.planes.player
-  if (!live.composed && scene?.filters) live.cards.list(scene.filters as unknown as readonly FilterEntry[])
-  const source = { simulation, settings: scene?.camera }
-  const camera = readCamera(source)
-  const from = camera && renderer.previous(source, readCamera, 'camera2D')
-  const interpolated =
-    from && camera && renderer.tickProgress < 1 && !simulation.shared(cameraState2D).rig.cut
-      ? between(from, camera, renderer.tickProgress)
-      : camera
-  const shake = cameraShake(renderer)
-  live.camera = shake
-    ? shakenCamera(
-        interpolated ?? { position2D: { x: live.width / 2, y: live.height / 2 }, zoom: 1 },
-        shake,
-        scene?.camera ? simulation.content(cameras2D, scene.camera).limits : undefined,
-      )
-    : interpolated
-  if (scene) live.drawScene?.(simulation, sceneObjects(simulation, scene), scene.tilemaps)
 }
 
 async function open(renderer: Renderer, options: ModuleOptions2D, units: ReturnType<typeof stageUnits>) {

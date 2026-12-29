@@ -309,6 +309,10 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Learn who holds the open worlds. | `packages/core/tests/features/engine/lifecycle.test.ts` | "a development build warns at 12 open worlds and refuses the 17th, naming each holder" |
 | Learn everything that failed to stop. | `packages/core/tests/features/engine/lifecycle.test.ts` | "shared things stop newest first, and all their errors come in one" |
 | Follow a subject while it crosses a still area and reaches the camera limits | `packages/2d/tests/camera.test.ts` | "the camera follows once per tick, respects the still area and clamps its centre" |
+| Hold at the stage edge and leave it consistently | `packages/2d/tests/camera.test.ts` | "a stationary subject beyond the limits leaves the camera at rest on odd and even ticks" |
+| Keep following until the subject returns inside 90% of the still area | `packages/2d/tests/camera.test.ts` | "follow continues through the outer tenth of the still area and stops inside it" |
+| Start at rest after a target change or cut | `packages/2d/tests/camera.test.ts` | "changing the subject or cutting to a shot discards follow velocity" |
+| Resume 2D camera follow after a save | `packages/2d/tests/camera.test.ts` | "two runs and a save during follow give identical hashes every tick" |
 | Load a saved camera move and return to a previous subject | `packages/2d/tests/camera.test.ts` | "a saved blend resumes on the same tick and hands back to the newest winning request" |
 | Convert stage pixels to world units at three scales | `packages/2d/tests/camera.test.ts` | "stage pixels map to world units and back with y inverted and independent depth" |
 | Choose terrain tiles by sides or corners | `packages/2d/tests/terrain.test.ts` | "all 16 side and 47 corner patterns select the matching tile" |
@@ -999,7 +1003,8 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Check that collar points rest on the coat. | `packages/characters/tests/collar.test.ts` | 'RST-145 ' + id + ' collar points rest on the coat in every pose' |
 | Keep the strap outside the coat and collar in every pose. | `packages/characters/tests/collar.test.ts` | 'RST-145 ' + id + ' baldric stays outside the coat and collar in every pose' |
 | Bend locks over a collar without crossing either fold. | `packages/characters/tests/collar.test.ts` | id + ' hair clears the stand and fall in every check pose' |
-| [Fit hair under a hat and leave lashes on the eyelids](../../packages/characters/README.md#hair) | `packages/characters/tests/hair.test.ts` | base.id + ' fits locks inside the hat and cuts them at the brim in every check pose' |
+| [Fit hair under a hat and leave lashes on the eyelids](../../packages/characters/README.md#hair) | `packages/characters/tests/hair.test.ts` | base.id + ' keeps long and short hair clear of the hat in every check pose' |
+| Keep the temples, fringe and nape covered under a hat with or without a high collar. | `packages/characters/tests/hair.test.ts` | 'Keeper keeps her hair below the brim' + (coat ? ' and clears the high collar' : '') |
 | [Build hair and lashes in a stable order](../../packages/characters/README.md#hair) | `packages/characters/tests/hair.test.ts` | 'Node and Bun replay the same hair and four lid strips in the same order' |
 | Keep skin colour out of distant wisps and lashes | `packages/characters/tests/hair.test.ts` | "authored wisps and lashes stay dark and feathered down to the last mip" |
 | [Cover the scalp and layer sculpted hair](../../packages/characters/README.md#hair) | `packages/characters/tests/hair.test.ts` | 'RST-143 ' + id + ' hair leaves no bare scalp from any side' |

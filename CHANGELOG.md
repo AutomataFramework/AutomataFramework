@@ -10,10 +10,16 @@
 - Removing a deformer twice now leaves a later registration intact. Bake tools can hash a typed array slice with `digestValues`.
 
 <!-- Public API: 49f7146c2501273eedc287d942214d25250601bb960c90f5abcd1917f665371a -->
+### V-02 - 2D camera follow
+
+- The 2D camera now uses a damped response and stops following when the target returns inside 90% of the still area. Existing saves resume without a content upgrade.
+- Stateful cameras created with `createCameraRigState` expose the same state through `rig` and `state`.
+
+<!-- Public API: 3cedddf367f7cb2c5acd0c47dd6e138fe52607e3a97fdf872bba620406b8653a -->
 
 ### M4A.1n - Fit hair to collars and hats
 
-- Bend locks over worn collars and necklines across the check poses. A worn hat presses the cap and locks inside its shell and trims the locks at the brim. Rebuild authored figures and splats to pick up the fit.
+- Bend locks over worn collars and necklines across the check poses. A fitted hat tucks hair inside the crown and lets the locks fall below the brim. Rebuild authored figures and splats to pick up the fit.
 
 <!-- Public API: 3db5759a98697eff640aee6a01953be7005a01c1cce668cee52af4818cdccf93 -->
 

@@ -10,6 +10,7 @@ import {
   serialize,
   shotStack,
   step,
+  type CameraRig,
   type Entity,
   type Simulation,
 } from '../src/index.ts'
@@ -45,6 +46,20 @@ async function fixture(ticks = 0) {
   }
   return { run, key, next, history }
 }
+
+test('a stateful camera aliases its state as rig without saving the alias', async () => {
+  type State = CameraRig<Request, number>['state']
+  const key = createCameraRigState<Request, number, State, NonNullable<State['blend']>, []>('view', {
+    open: (saved) => saved ?? { next: 0, shots: [] },
+    frame: () => undefined,
+  })
+  const { plan, content } = await createEngine().shared(key).build()
+  using simulation = createSimulation(plan, content, { players: 1, seed: 7 })
+  const camera = simulation.shared(key)
+  expect(camera.rig).toBe(camera.state)
+  camera.rig.current = 3
+  expect(serialize(simulation).shared?.view).toEqual({ next: 0, shots: [], current: 3 })
+})
 
 test('each run resolves once per tick and cuts only when its winning shot changes', async () => {
   const { run, key, next, history } = await fixture()

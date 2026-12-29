@@ -175,13 +175,16 @@ export async function play(readAsset: ReadAsset, orbit?: ReturnType<typeof orbit
             followCamera.facing = scene.cameraFacing3D(simulation)
           } else if (orbit) orbit.step(controls, worldQuery3D(simulation))
           else
-            scene.updateShoulderCamera(
-              simulation,
+            Object.assign(
               shoulder,
-              controls,
-              worldQuery3D(simulation),
-              gameTick(state),
-              settings,
+              scene.stepShoulderCamera(
+                simulation,
+                shoulder,
+                controls,
+                worldQuery3D(simulation),
+                gameTick(state),
+                settings,
+              ),
             )
           state.game.status = direction ? 'statusWalking' : position3D.x < 0 ? 'statusReady' : 'statusBack'
         },

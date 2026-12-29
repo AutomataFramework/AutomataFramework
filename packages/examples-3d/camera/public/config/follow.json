@@ -1,5 +1,5 @@
 {
-  "format": 3,
+  "format": 4,
   "id": "follow",
   "uid": "uid://7a26b1k35cam9",
   "kind": "cameras3D",
@@ -10,6 +10,9 @@
   "extensions": [
     "FollowZoomExtension"
   ],
+  "softZone": {
+    "enabled": false
+  },
   "shoulder": {
     "headHeight": 1.1
   },

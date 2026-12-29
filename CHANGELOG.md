@@ -8,7 +8,7 @@
 - `updateLandingFeel` emits `land` and `step` and keeps the surface sounds. Pass `{ stride: 0.8 }` to keep the previous fixed spacing. Add `createFeel` for hard-landing shake, kick and vibration.
 - `registerFeelDefaults` applies rows such as `landingFeelEntries` only when the game's table omits the event. Set `haptics.minimumStrength` to scale vibration above a threshold.
 
-<!-- Public API: 2da7462c8169e63ff32baf01c658d137265e02fbe4f44bd32e295268fbb22794 -->
+<!-- Public API: e215de5ae65d178e58cce0ff20b0c12ed201499379fdc19a5021c2e344e7cbcc -->
 
 ### Floating capsule movement
 
@@ -19,6 +19,13 @@
 - Old saves load. Replays recorded before the support and hover changes can follow different paths.
 
 <!-- Public API: 8a3ed1d0b7a49ce5f1fb327f0a4ab79d434bf7fae1f1bc33967df4127449c578 -->
+
+### Camera settings and character movement
+
+- Use `cameras3D` format 4 to tune look, follow, ground anchoring and field of view. Orbit, shoulder and first person each have their own pointer smoothing and landing dip. Older files keep box framing, move the stick dead zone to `look.stickDeadZone` and move `shoulder.dipMost` and `shoulder.dipFrom` into `shoulder.dip`.
+- Foot plants, arm reach and grip, and head turns now ease at different rates. Walkers turn gradually along a route and reach each waypoint on the same tick. Older pose and walker saves still load.
+
+<!-- Public API: 44bd8bb054d58dfa4d5ae0330a7d35a3e63f82b2e9d43f480c7b675e5eaa77ec -->
 
 ### V-01 and V-03 - Shared camera rig state
 

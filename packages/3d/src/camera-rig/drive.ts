@@ -11,6 +11,7 @@ import { clearView, type Walls } from './obstruction.ts'
 import { forward } from '../cameras/angles.ts'
 import { readLook } from '../cameras/look.ts'
 import type { CameraMode, CameraRequest3D, CameraPose } from '../camera-content/requests.ts'
+import { overrideSettings } from '../camera-settings/overrides.ts'
 import { cameras3D, type CameraSettings } from '../camera-content/settings.ts'
 import { runningScene, sceneCameras } from '../camera-content/scene.ts'
 import { aimTargets, fadeable } from '../cameras/targets.ts'
@@ -69,10 +70,8 @@ export function destination(
     (request.rail ? 'rail' : request.orbit || request.shot ? 'fixed' : (settings.mode ?? 'orbit'))
   const overrides = named?.settings
   if (overrides) {
-    const fields = mode === 'fixed' ? overrides : { ...settings[mode], ...overrides }
-    if ('tiers' in fields && typeof fields.tiers === 'object')
-      fields.tiers = { ...settings.shoulder.tiers, ...fields.tiers }
-    settings = cameras3D({ ...settings, format: 3, [mode]: fields })
+    const fields = mode === 'fixed' ? overrides : overrideSettings(settings[mode], overrides)
+    settings = cameras3D({ ...settings, format: 4, [mode]: fields })
   }
   if (named?.projection) settings = { ...settings, projection: named.projection }
   if (named?.aim) settings = { ...settings, rail: { ...settings.rail, aim: named.aim } }

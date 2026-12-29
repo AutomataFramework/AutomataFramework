@@ -628,6 +628,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Reset a spatial capsule at a checkpoint | `packages/physics/tests/features/movement/movement.test.ts` | "resetting a turning capsule clears jump, lean, velocity and landing history" |
 | Replay capsule movement through a save and load | `packages/physics/tests/features/characters/scene.test.ts` | "second-order character hashes agree every tick and after a tick-300 restore" |
 | Accelerate, sprint and steer a capsule | `packages/physics/tests/features/movement/movement.test.ts` | "PHY-36 accelerate, stop, sprint and steer in the air" |
+| Follow a named scene character with the 3D camera rig | `packages/physics/tests/features/movement/camera-rig.test.ts` | "the rig follows capsule motion and bind-pose eyes through landing and restore" |
 | Follow a capsule through landing and footfalls | `packages/physics/tests/features/movement/camera.test.ts` | "the camera follows the feet and sees impact speed only on the landing tick" |
 | Blend the keeper's walk and plant its feet | `packages/sample-3d/tests/features/player/figure.test.ts` | "capsule figures blend planar speed, respect hip limits and skip their own body" |
 | Steer at variable speed relative to the orbit camera | `tests/capsule-steering.test.ts` | "the capsule steers at half speed after an orbit turn and replays through a save" |

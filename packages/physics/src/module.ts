@@ -1,5 +1,6 @@
-import { pickViews } from '@automataframework/core'
-import { worldQuery3D } from './queries.ts'
+import { addCameraTargetSource } from '@automataframework/3d/scene'
+import { capsuleCameraTarget } from './movement/capsule.ts'
+import { worldQuery3D } from './bodies/queries.ts'
 import { z } from 'zod'
 import {
   count,
@@ -11,28 +12,37 @@ import {
   loadCharacters,
   savedPhase,
   movementFiles,
-} from '../shared/characters.ts'
-import { liveWorld, type Character3D } from '../world/world.ts'
-import { floatingSchema3D, movementKind3D, movement3D } from '../world/movement.ts'
-import type { PhysicsSource } from '../world/world.ts'
-import { loadSnapshot, snapshot } from '../shared/snapshot.ts'
-import { setShapeEnabled3D } from './bodies.ts'
+} from './shared/characters.ts'
+import { floatingSchema3D, movementKind3D, movement3D } from './world/movement.ts'
+import { loadSnapshot, snapshot } from './shared/snapshot.ts'
+import { setShapeEnabled3D } from './bodies/bodies.ts'
 import {
   action,
+  pickViews,
   sceneActionParams,
   effectorForces,
   scale3D,
   ticksPerSecond,
-  hostOf,
+  subjectName,
   group,
   sharedObject,
   type Module,
   type Simulation,
 } from '@automataframework/core'
-import type { PhysicsEngine3D } from '../world/engine.ts'
-import { physics3D, type PhysicsSettings3D } from '../world/settings.ts'
-import { type WorldSnapshot, restoreWorld, saveWorld, startWorld, stepWorld, stopWorld } from '../world/world.ts'
-import { stepTouches, saveTouches, loadTouches, type TouchState } from '../world/touches.ts'
+import type { PhysicsEngine3D } from './world/engine.ts'
+import { physics3D, type PhysicsSettings3D } from './world/settings.ts'
+import {
+  liveWorld,
+  type Character3D,
+  type PhysicsSource,
+  type WorldSnapshot,
+  restoreWorld,
+  saveWorld,
+  startWorld,
+  stepWorld,
+  stopWorld,
+} from './world/world.ts'
+import { stepTouches, saveTouches, loadTouches, type TouchState } from './world/touches.ts'
 
 const vector = z.object({ x: z.number(), y: z.number(), z: z.number() })
 const character = z.object({
@@ -129,8 +139,14 @@ export function physicsModule3D(
 ): Module {
   function create(simulation: Simulation) {
     const { layers, gravity3D } = physics3D(settings(simulation))
-    startWorld(simulation, engine, layers, gravity3D)
-    return hostOf(simulation.state)
+    const owner = startWorld(simulation, engine, layers, gravity3D)
+    const live = liveWorld(owner)
+    live.onStop = addCameraTargetSource(simulation, (current, subject) => {
+      const name = subject.get(subjectName)?.name
+      const capsule = name && live.characters.get(name)?.capsule
+      return capsule ? capsuleCameraTarget(current, capsule) : undefined
+    })
+    return owner
   }
   const world = sharedObject('physics', {
     create,

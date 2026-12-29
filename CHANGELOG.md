@@ -4,6 +4,7 @@
 
 ### First-person views and 3D camera transitions
 
+- Give a camera target the same `subjectName` as a scene object with `characterController3D`. The rig follows the capsule's feet, dips on landing and keeps the figure's eye height.
 - Use `addCameraTargetSource` to supply subject motion. The rig follows bind-pose eye height, keeps turns through Photo Mode and eases into wider zones. Without an eye socket or joint, the loader measures `Figure.bindEyeHeight` from eye regions or head landmarks.
 - First-person views sweep from the neck and hide nearby head geometry while preserving shadows. Try `/camera/?rig=firstPerson` and walk to see the stride timing.
 - Set `setHeadBob` and `setPlayerFieldOfView` on the host to adjust the drawn view without changing aim or saves. Reduced motion halves shake and removes roll, landing dip and lens widening.

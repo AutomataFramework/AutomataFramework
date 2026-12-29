@@ -45,7 +45,7 @@ export function worldRegistry<
       grounds: new Map<string, string>(),
     }
   }
-  type Live = ReturnType<typeof make> & Handles
+  type Live = ReturnType<typeof make> & Handles & { onStop?: () => void }
   function slot(source: PhysicsSource) {
     return physicsHost(source) as SimulationHost & { [key]?: Live }
   }
@@ -58,6 +58,7 @@ export function worldRegistry<
     const owner = slot(source)
     const current = owner[key]
     if (!current) return
+    current.onStop?.()
     current.world.free()
     adapter.count(current.engine, -1)
     delete owner[key]

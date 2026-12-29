@@ -10,8 +10,8 @@ export { physics3D, physicsSchema3D, bodySchema3D, shapeSchema3D } from './kinds
 export type { PhysicsSettings3D, BodyDescription3D, ShapeDescription3D } from './kinds.ts'
 export { loadPhysics3D, physicsStats3D } from './world/engine.ts'
 export type { PhysicsEngine3D } from './world/engine.ts'
-export { physicsModule3D } from './bodies/part.ts'
-export type { SavedPhysics3D } from './bodies/part.ts'
+export { physicsModule3D } from './module.ts'
+export type { SavedPhysics3D } from './module.ts'
 export {
   addBody3D,
   removeBody3D,

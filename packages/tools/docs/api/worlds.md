@@ -222,6 +222,12 @@ export declare function worldQuestions(query: WorldQuery3D, pathMap: PathMap3D, 
 
 ## `@automataframework/worlds/play`
 
+### `CapsuleFigureOptions`
+
+```typescript
+export type CapsuleFigureOptions = { walkLayer?: number; walkSpeed?: number; hipLow?: number; hipHigh?: number; };
+```
+
 ### `LandingFeel`
 
 ```typescript
@@ -274,6 +280,12 @@ export declare function portalAction(read: (simulation: Simulation) => Blockers)
 
 ```typescript
 export declare function setPortal(simulation: SimulationHost | Simulation, blockers: Blockers, id: string, closed: boolean): void;
+```
+
+### `syncCapsuleFigure`
+
+```typescript
+export declare function syncCapsuleFigure(simulation: Simulation, entity: Entity, capsule: FloatingCapsule3D, options?: CapsuleFigureOptions): void;
 ```
 
 ### `updateLandingFeel`

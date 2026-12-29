@@ -12,7 +12,7 @@ import type { course } from '../../capsule/src/course.ts'
 const wind = (tick: number) => 12 * Math.sin(tick * 0.07)
 export async function play(readAsset: Parameters<typeof course>[0], source: ReturnType<typeof course>) {
   const built = async (name: string) => new Uint8Array(await (await readAsset('built/course/' + name)).arrayBuffer())
-  const { game, aim, position, action, contact } = await source
+  const { game, aim, orbit, position, action, contact } = await source
   const lightField = studio.readLightField(await built('light.bin'))
   const shell = studio.readBuiltScene(await built('shell.glb'), { light: lightField })
   const motion = cloth({ wind })
@@ -29,9 +29,11 @@ export async function play(readAsset: Parameters<typeof course>[0], source: Retu
     pitchLow: -0.25 * degreesPerRadian,
     pitchHigh: 0.5 * degreesPerRadian,
   }
+  let orbitYaw = 0
   let camera = startTurntable(framing)
   const init = game.start!
   game.start = (start, simulation) => {
+    orbitYaw = 0
     camera = startTurntable(framing)
     aim.height = 1.32
     motion.reset()
@@ -40,6 +42,7 @@ export async function play(readAsset: Parameters<typeof course>[0], source: Retu
   game.systems!.onTick = [
     (simulation) => {
       controls.toggle(simulation)
+      if (orbit) return
       turnView(scene.readLook(simulation), camera, framing)
       if (core.wasPressed(simulation, 'recenter')) camera = startTurntable(framing)
       aim.height = 1.32 + (camera.pitch / degreesPerRadian) * 0.85
@@ -47,9 +50,15 @@ export async function play(readAsset: Parameters<typeof course>[0], source: Retu
     ...(game.systems!.onTick ?? []),
   ]
   game.systems!.onPrepare = [
-    (_, renderer) => {
-      const { x, y, z } = position()
+    (simulation, renderer) => {
       studio.drawContactPool(renderer, { position3D: contact(), radius: 0.44, strength: 0.78 })
+      if (orbit) {
+        const follow = simulation.game.camera!
+        orbitYaw = follow.yaw
+        studio.camera(renderer, { ...scene.orbitShot(follow, orbit), near: 0.1, far: 35 })
+        return
+      }
+      const { x, y, z } = position()
       const yaw = camera.yaw - (action() === 'reach' && aim.forward ? 1.05 : -0.32) * degreesPerRadian
       const waving = action() === 'wave'
       const height = waving ? 1.35 : 0.9
@@ -72,7 +81,7 @@ export async function play(readAsset: Parameters<typeof course>[0], source: Retu
       ...(game.modules ?? []),
       motion,
       studio.module3D({ scene: 'stage', looks }),
-      galleryTools({ yaw: () => camera.yaw / degreesPerRadian, position, action }, (view) => {
+      galleryTools({ yaw: () => (orbit ? orbitYaw : camera.yaw / degreesPerRadian), position, action }, (view) => {
         controls.connect(view)
       }),
     ],

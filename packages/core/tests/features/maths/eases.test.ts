@@ -50,7 +50,7 @@ function cameraForbidden(code: string) {
 const source = join(import.meta.dir, '../../../src')
 
 test('no helper uses a trig, power, log or hypot call, `**`, Math.random or a clock', () => {
-  const helpers = ['numbers', 'dynamics', 'camera-shake'].flatMap((folder) =>
+  const helpers = ['numbers', 'dynamics', 'camera-shake', '../../cloth/src/strands'].flatMap((folder) =>
     readdirSync(join(source, folder)).map((file) => folder + '/' + file),
   )
   const camera = '../../2d/src/camera'
@@ -61,7 +61,7 @@ test('no helper uses a trig, power, log or hypot call, `**`, Math.random or a cl
   const found = [...helpers, 'feedback-requests/hints.ts', ...files].flatMap((file) => {
     const code = withoutComments(readFileSync(join(source, file), 'utf8'))
     const matches: string[] = code.match(new RegExp(forbidden, 'g')) ?? []
-    if (files.includes(file)) matches.push(...cameraForbidden(code))
+    if (files.includes(file) || file.startsWith('../../cloth/src/strands/')) matches.push(...cameraForbidden(code))
     return matches.map((match) => [file, match])
   })
   expect(found).toEqual([])

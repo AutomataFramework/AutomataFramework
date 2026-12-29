@@ -21,6 +21,12 @@ class Value {
   set value(next: number) {
     this.values[0] = next
   }
+  get x() {
+    return scalar(this.values[0]!)
+  }
+  get y() {
+    return scalar(this.values[1]!)
+  }
   get w() {
     return scalar(this.values[3]!)
   }
@@ -169,6 +175,7 @@ mock.module('three/tsl', () => ({
     }),
   }),
 }))
+const { rowResponse } = await import('../src/sheet-step/grade.ts')
 const { sheetStep } = await import('../src/sheet-step/step.ts')
 const owner = {
   buffer: (name: string, use: 'storage', data: Float32Array<ArrayBuffer>, size: number) =>
@@ -190,6 +197,38 @@ function simulate(stiffness: number, objects: ClothCollider[] = [], ticks = 1) {
   step.prepare(rest, objects, false, true)
   for (let i = 0; i < ticks; i++) step.run(i, 0)
   return Array.from(offsets.attribute.array)
+}
+// Isolate the integration pass so constraint iterations cannot mask a wrong row or damping.
+for (const pinned of ['left', 'right', 'top', 'bottom'] as const) {
+  const sheet = { ...skirt, pinned }
+  const storage = new Map<string, Float32Array>()
+  const probe = {
+    ...owner,
+    buffer(...args: Parameters<RenderOwner['buffer']>) {
+      const buffer = owner.buffer(...args)
+      storage.set(args[0], buffer.attribute.array as Float32Array)
+      return buffer
+    },
+    renderer: {
+      compute(steps: (() => void)[]) {
+        steps[0]!()
+      },
+    },
+  } as unknown as RenderOwner
+  const step = sheetStep(probe, sheet, owner.buffer('offsets', 'storage', new Float32Array(rest.length), 4))
+  const zero = new Float32Array(rest.length)
+  step.prepare(zero, [], false, true)
+  storage.get('cloth.oldPlaces')!.fill(-1)
+  step.run(0, 0)
+  const scratch = storage.get('cloth.scratch')!
+  for (let index = 0; index < columns * rows; index++) {
+    const row = Math.floor(index / columns),
+      column = index % columns
+    const depth = { left: column, right: columns - 1 - column, top: row, bottom: rows - 1 - row }[pinned]
+    const count = pinned === 'left' || pinned === 'right' ? columns : rows
+    const { damping } = rowResponse(sheet, depth, count)
+    assert(Math.abs(scratch[index * 4]! - (1 - damping)) < 1e-6)
+  }
 }
 const free = simulate(0)
 const colour = (i: number) => ((i % columns) + Math.floor(i / columns)) % 2

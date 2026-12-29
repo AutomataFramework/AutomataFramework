@@ -8,6 +8,14 @@ Open [the dressed meshes](/figure/?surface=mesh) and choose **Face & hands**. Tu
 Watch the fine wisps move with the outer locks near the hair tips. The upper and lower lashes should meet the painted lids and fade as they turn edge-on.
 Return to **Front** and check that the wisps stay dark against the crown and ears. Switch to **Splats** to compare the baked hair.
 
+## Strand motion
+
+Watch the Keeper's hair and the Watchman's coat in [alternating crosswinds](/figure/?surface=mesh&gust). The wind blows from the side, then from behind, then stops. Turn on reduced motion to hold the hair and hems still.
+
+For the motion record, run `STRAND_CAPTURE=all pnpm test:browser strands.spec.ts --project=small-phone` and `STRAND_CAPTURE=all pnpm test:browser:3d:webkit strands.spec.ts` on the review Mac with FFmpeg available. Set `STRAND_CAPTURE` to a single item such as `H8` to repeat it. Set `STRAND_LOOK` to plain, vintage or modern and `STRAND_QUALITY` to low, medium, high or ultra. Each take writes the seed, cast, inputs, framing and samples alongside its 60 and 30 fps clips. Without a capture setting the journey checks H1, H13 and H14 without encoding video.
+
+## Other outfits
+
 Open [the bare meshes](/figure/?pair=bare&surface=mesh) or switch **Pair** to change outfits. Use **Surface** to switch between **Mesh** and **Splats**, or choose **Compare** to see both side by side. Watch the sleeves while the cloth moves. Check that Keeper’s belt and Watchman’s shoulder strap follow the coats beneath them.
 
 Turn the camera behind the pair during a jump. The sleeves should cover the fabric beneath them while leaving the wrists visible.

@@ -10,10 +10,22 @@ import { movement3D } from '../packages/physics/src/world/movement.ts'
 import { movement2D } from '../packages/physics/src/world-2d/movement.ts'
 import { steeringResponse } from '../packages/physics/src/capsule/steer.ts'
 
+import { curves, response } from '../packages/cloth/src/strands/curves.ts'
+
 const camera = cameras3D({ format: 4 })
 const spatial = movement3D({}).movement
 const seconds = secondsFromTicks(1)
 const responses = [
+  ...Object.entries(curves).flatMap(([region, curve]) =>
+    curve.flatMap(({ depth }, index) => {
+      const next = curve[index + 1]
+      return (next ? [depth, (depth + next.depth) / 2] : [depth]).map((at) => ({
+        name: region + ' strand at depth ' + at,
+        settings: response(curve, at),
+        seconds: seconds / 4,
+      }))
+    }),
+  ),
   ...[2, 4, 5.5].map((ticks) => ({
     name: ticks + '-tick 2D camera follow',
     settings: followSettings(ticks),

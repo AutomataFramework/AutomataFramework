@@ -12,7 +12,11 @@ import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
 import { startGame } from '@automataframework/shell'
 
-const wind = (tick: number) => 12 * Math.sin(tick * 0.07)
+const wind = (tick: number) => 12 * core.sine(tick * 0.07)
+function gust(tick: number) {
+  const phase = Math.floor(core.secondsFromTicks(tick)) % 3
+  return { x: phase === 0 ? 6 : 0, y: 0, z: phase === 1 ? 6 : 0 }
+}
 
 const at = (x: number, y: number, z: number) => ({ x, y, z })
 
@@ -28,7 +32,7 @@ async function start() {
   const bare = !!take || query.get('pair') === 'bare'
   const { look: inspection, connect } = studio.inspection()
 
-  const motion = cloth({ wind })
+  const motion = cloth({ wind: query.has('gust') ? gust : wind })
   let engine: core.Engine
   const controls = lookControls()
   const capture = query.has('inspect')

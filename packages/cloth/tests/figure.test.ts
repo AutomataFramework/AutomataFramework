@@ -20,7 +20,7 @@ import { bindCloth } from '../../3d/src/figure-draw/cloth/binding.ts'
 import { beginDeformation } from '../../3d/src/figure-draw/deform/deformers.ts'
 import { stepSecondary } from '../../3d/src/figure-draw/deform/secondary.ts'
 import { secondaryRows } from '../../3d/src/draw/figure.ts'
-import { springbone } from '../src/chains/springbone.ts'
+import { provider } from '../src/provider.ts'
 import { poseBodyColliders } from '../src/colliders.ts'
 import { skinned } from '../src/chains/proxies.ts'
 
@@ -54,13 +54,14 @@ test('the public Keeper hair binding swings and settles when the neck turns', as
   const { rig, order, particles } = prepared
   const engine = createEngine(),
     renderer = fixtureRenderer(createSimulationHost())
-  setSecondaryMotion(
-    engine,
-    springbone(
+  setSecondaryMotion(engine, {
+    id: 'cloth',
+    ...provider(
+      undefined,
       () => 0,
       () => {},
     ),
-  )
+  })
   const rest = matrices({ rig }, ['neck_01', 1, 0])
   const turned = matrices({ rig }, ['neck_01', 1, 30])
   const hair = particles.flatMap((node, index) =>
@@ -96,7 +97,8 @@ for (const id of ['keeper', 'watchman', ...automataBase.map((base) => base.id)])
       expect(colliders).toHaveLength(13)
       const engine = createEngine()
       const renderer = fixtureRenderer(createSimulationHost())
-      const motion = springbone(
+      const motion = provider(
+        undefined,
         (tick) => (tick < 30 ? 1200 : -1200),
         () => {},
       )
@@ -105,6 +107,7 @@ for (const id of ['keeper', 'watchman', ...automataBase.map((base) => base.id)])
       let frames = 0
       setSecondaryMotion(engine, {
         ...motion,
+        id: 'cloth',
         step(figure, bones, tick, offsets) {
           motion.step(figure, bones, tick, offsets)
           expect(figure.bodyColliders).toHaveLength(13)

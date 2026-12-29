@@ -47,6 +47,21 @@ for (const [filter, row] of encoded.entries())
     expect((await decode(picture([start[filter]!, row]))).bytes).toEqual(Uint8Array.from([...first, ...second]))
   })
 
+test('RGBM pixels are identical with one or four IDAT chunks', async () => {
+  const single = picture(encoded)
+  const compressed = single.subarray(41, 41 + single.readUInt32BE(33))
+  const split = Buffer.concat([
+    single.subarray(0, 33),
+    chunk('IDAT', compressed.subarray(0, 1)),
+    chunk('IDAT', compressed.subarray(1, 5)),
+    chunk('IDAT', compressed.subarray(5, -2)),
+    chunk('IDAT', compressed.subarray(-2)),
+    single.subarray(-12),
+  ])
+  expect(await decode(split)).toEqual(await decode(single))
+  expect((await decode(split)).bytes).toEqual(readRgba(single).pixels)
+})
+
 test('filters can change between rows and unknown filters fail', async () => {
   const mixed = picture(encoded)
   expect((await decode(mixed)).bytes).toEqual(readRgba(mixed).pixels)

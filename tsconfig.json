@@ -15,7 +15,7 @@
     "types": ["node", "bun"],
     "paths": {
       "@automataframework/tools/sync": ["./packages/tools/src/sync/index.ts"],
-      "@automataframework/art/pixels": ["./packages/art/src/pixels/index.ts"],
+      "@automataframework/art/pixels": ["./packages/art/src/pixel-cleanup/index.ts"],
       "@automataframework/worlds": ["./packages/worlds/src/index.ts"],
       "@automataframework/worlds/play": ["./packages/worlds/src/play.ts"],
       "@automataframework/physics": ["./packages/physics/src/index.ts"],

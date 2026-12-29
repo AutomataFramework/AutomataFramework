@@ -13,9 +13,7 @@ import {
     logger,
     finalizePixels,
     getPaletteFromImage,
-    quantizeImage,
 } from './utils.js';
-import { runCoreOp, ensureCoreWorker, CORE_DS } from '../core.ts';
 import { findOptimalCropOffset, cropImageData } from './cvfree.js';
 import { tiledEdgeDetect, singleRegionEdgeDetect } from './edge-detect.js';
 
@@ -58,19 +56,16 @@ export function runsBasedDetect(imgData) {
 }
 
 /**
- * Edge-aware scale detection, single ROI (TypeScript core, JS canonical fallback).
+ * Edge-aware scale detection, single ROI.
  * @param {ImageData} imgData The input image data.
  * @returns {Promise<number>} The detected scale factor.
  */
 export async function legacyEdgeAwareDetect(imgData) {
-    if (await ensureCoreWorker()) {
-        return runCoreOp('detectLegacy', { image: imgData });
-    }
     return singleRegionEdgeDetect(imgData);
 }
 
 /**
- * Detects pixel art scale via tiled edge-aware algorithm (TypeScript core, JS canonical fallback).
+ * Detects pixel art scale via tiled edge-aware algorithm.
  * @param {ImageData} imgData The input image data.
  * @returns {Promise<number>} The detected scale factor.
  */
@@ -81,11 +76,6 @@ export async function edgeAwareDetect(imgData) {
     }
 
     try {
-        if (await ensureCoreWorker()) {
-            const bestScale = await runCoreOp('detectTiled', { image: imgData });
-            logger.log(`Edge-aware (TypeScript core) scale: ${bestScale}`);
-            return bestScale;
-        }
         const bestScale = tiledEdgeDetect(imgData);
         logger.log(`Edge-aware (JS canonical) scale: ${bestScale}`);
         return bestScale;
@@ -95,13 +85,6 @@ export async function edgeAwareDetect(imgData) {
     }
 }
 
-async function coreDownscale(imgData, scale, methodId) {
-    return runCoreOp('downscale', {
-        image: imgData,
-        scale,
-        method: methodId,
-    });
-}
 
 
 /**
@@ -198,8 +181,24 @@ export function downscaleByDominantColor(imgData, scale, threshold = 0.15) {
 }
 
 
-/** Main image processing pipeline. */
-export async function processImage({
+/**
+ * @typedef {{width: number, height: number, data: Uint8ClampedArray}} Raster
+ * @typedef {{periodX: number, periodY: number, offsetX: number, offsetY: number}} Grid
+ * @typedef {Grid & {cellsX: number, cellsY: number}} MeasuredGrid
+ * @typedef {{x: number[], y: number[], cellsX: number, cellsY: number, adapted: boolean[]}} Bounds
+ */
+
+/** Main image processing pipeline.
+ * @param {{
+ *   gridForScale(image: Raster, scale: number): MeasuredGrid,
+ *   detectGrid(image: Raster): MeasuredGrid | null,
+ *   elasticBounds(image: Raster, grid: Grid): Bounds | null,
+ *   quantize(image: Raster, limit: number, palette: readonly string[] | null): {quantized: Raster, colorsUsed: number},
+ *   downscaleGrid(image: Raster, grid: Grid): Raster,
+ *   downscaleBounds(image: Raster, bounds: Bounds): Raster
+ * }} operations Grid, sampling and palette operations.
+ */
+export async function processImage(operations, {
     image,
     maxColors = 32,
     manualScale = /** @type {number|null} */ (null),
@@ -238,8 +237,8 @@ export async function processImage({
     if (manualScale) {
         scale = Math.max(1, Array.isArray(manualScale) ? manualScale[0] : manualScale);
         logger.log(`Using manual scale: ${scale}`);
-        if (!Number.isInteger(scale) && await ensureCoreWorker()) {
-            grid = await runCoreOp('gridForScale', { image: current, scale });
+        if (!Number.isInteger(scale)) {
+            grid = await operations.gridForScale(current, scale);
         }
     } else {
         const detectionFn = {
@@ -250,15 +249,13 @@ export async function processImage({
         const heuristicScale = await detectionFn(originalForAdaptiveScale);
         scale = heuristicScale;
 
-        if (await ensureCoreWorker()) {
-            grid = await runCoreOp('detectGrid', { image: originalForAdaptiveScale });
-            if (grid) {
-                scale = (grid.periodX + grid.periodY) / 2;
-                logger.log(
-                    `Fractional grid: ${grid.periodX.toFixed(4)} x ${grid.periodY.toFixed(4)} px/cell ` +
-                    `(${grid.cellsX}x${grid.cellsY} cells; integer detector said ${heuristicScale}).`
-                );
-            }
+        grid = await operations.detectGrid(originalForAdaptiveScale);
+        if (grid) {
+            scale = (grid.periodX + grid.periodY) / 2;
+            logger.log(
+                `Fractional grid: ${grid.periodX.toFixed(4)} x ${grid.periodY.toFixed(4)} px/cell ` +
+                `(${grid.cellsX}x${grid.cellsY} cells; integer detector said ${heuristicScale}).`
+            );
         }
     }
     if (!grid && !Number.isInteger(scale)) {
@@ -270,13 +267,13 @@ export async function processImage({
     // somewhere and doubles or drops a pixel. Where fitting the boundaries to
     // the drawn edges captures clearly more of them, sample those cells instead.
     let bounds = null;
-    if (elasticGrid && scale >= 8 && await ensureCoreWorker()) {
+    if (elasticGrid && scale >= 8) {
         let base = grid;
         if (!base) {
-            const off = await runCoreOp('cropOffset', { image: current, scale });
+            const off = await findOptimalCropOffset(current, scale);
             base = { periodX: scale, periodY: scale, offsetX: off.x, offsetY: off.y };
         }
-        bounds = await runCoreOp('elasticBounds', { image: current, grid: base });
+        bounds = await operations.elasticBounds(current, base);
         if (bounds) {
             const axes = ['x', 'y'].filter((_, i) => bounds.adapted[i]).join(' and ');
             logger.log(`Elastic grid on ${axes}: ${bounds.cellsX}x${bounds.cellsY} cells.`);
@@ -290,30 +287,16 @@ export async function processImage({
     // A fractional grid carries its own phase — cells are sampled in place.
     if (snapGrid && scale > 1 && !grid && !bounds) {
         logger.log('Snapping to grid via auto-crop...');
-        if (await ensureCoreWorker()) {
-            const autoCrop = await runCoreOp('cropOffset', { image: current, scale });
-            const cropX = (autoCrop.x + gridPhase.x) % scale;
-            const cropY = (autoCrop.y + gridPhase.y) % scale;
-            const newWidth = Math.floor((current.width - cropX) / scale) * scale;
-            const newHeight = Math.floor((current.height - cropY) / scale) * scale;
-            if (newWidth >= scale && newHeight >= scale) {
-                current = cropImageData(current, cropX, cropY, newWidth, newHeight);
-                logger.log(`Image cropped to: ${current.width} x ${current.height} (unfake-core)`);
-            } else {
-                logger.warn('Snapping skipped: resulting image would be too small.');
-            }
+        const autoCrop = findOptimalCropOffset(current, scale);
+        const cropX = (autoCrop.x + gridPhase.x) % scale;
+        const cropY = (autoCrop.y + gridPhase.y) % scale;
+        const newWidth = Math.floor((current.width - cropX) / scale) * scale;
+        const newHeight = Math.floor((current.height - cropY) / scale) * scale;
+        if (newWidth >= scale && newHeight >= scale) {
+            current = cropImageData(current, cropX, cropY, newWidth, newHeight);
+            logger.log(`Image cropped to: ${current.width} x ${current.height}`);
         } else {
-            const autoCrop = findOptimalCropOffset(current, scale);
-            const cropX = (autoCrop.x + gridPhase.x) % scale;
-            const cropY = (autoCrop.y + gridPhase.y) % scale;
-            const newWidth = Math.floor((current.width - cropX) / scale) * scale;
-            const newHeight = Math.floor((current.height - cropY) / scale) * scale;
-            if (newWidth >= scale && newHeight >= scale) {
-                current = cropImageData(current, cropX, cropY, newWidth, newHeight);
-                logger.log(`Image cropped to: ${current.width} x ${current.height} (cv-free fallback)`);
-            } else {
-                logger.warn('Snapping skipped: resulting image would be too small.');
-            }
+            logger.warn('Snapping skipped: resulting image would be too small.');
         }
     }
 
@@ -324,17 +307,17 @@ export async function processImage({
 
     // 4. Color Quantization (before downscaling)
     const initialColors = countColors(current);
-    const { quantized, colorsUsed } = await quantizeImage(current, maxColors, fixedPalette);
-    current = quantized;
+    const { quantized, colorsUsed } = await operations.quantize(current, maxColors, fixedPalette);
+    current = finalizePixels(quantized);
 
     // 5. Downscaling
     if (scale > 1) {
         if (bounds) {
-            current = await runCoreOp('downscaleBounds', { image: current, bounds, method: CORE_DS.dominant });
+            current = await operations.downscaleBounds(current, bounds);
         } else if (grid) {
-            current = await runCoreOp('downscaleGrid', { image: current, grid, method: CORE_DS.dominant });
+            current = await operations.downscaleGrid(current, grid);
         } else {
-            current = await coreDownscale(current, scale, CORE_DS.dominant);
+            current = await operations.downscaleGrid(current, { periodX: scale, periodY: scale, offsetX: 0, offsetY: 0 });
         }
         current = finalizePixels(current);
     }

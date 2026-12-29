@@ -4,7 +4,6 @@
  * image manipulation, color quantization, and mathematical calculations.
  */
 
-import { runCoreOp } from '../core.ts';
 import { morphologicalCleanupCvFree } from './cvfree.js';
 
 let progressHandler = null;
@@ -144,21 +143,6 @@ export function finalizePixels(imgData) {
 
 // --- Color and Palette -------------------------------------------------------
 
-/**
- * Quantize with a free or a fixed palette.
- * @param {ImageData} imgData The input image data.
- * @param {number} maxColors The maximum number of colors.
- * @param {readonly string[]|null} [fixedPalette=null] Optional fixed palette.
- * @returns {Promise<{quantized: ImageData, colorsUsed: number, palette: object[]}>}
- */
-export async function quantizeImage(imgData, maxColors, fixedPalette = null) {
-    const r = await runCoreOp('quantize', { image: imgData, maxColors, fixedPalette });
-    return {
-        quantized: finalizePixels(r.quantized),
-        colorsUsed: r.colorsUsed,
-        palette: r.palette,
-    };
-}
 
 /**
  * Counts the number of unique opaque colors in an ImageData object.

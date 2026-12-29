@@ -228,7 +228,7 @@ test('a newcomer makes a game with one line, plays it, and puts it on a link', a
   run(outside, 'npm', ['install', '--no-audit', '--no-fund', ...Object.values(tarballs)])
 
   for (const file of ['LICENSE', 'SOURCE.md'])
-    expect(existsSync(join(outside, 'node_modules/@automataframework/art/src/pixels/unfake', file))).toBe(true)
+    expect(existsSync(join(outside, 'node_modules/@automataframework/art/src/vendor/unfake', file))).toBe(true)
   // 2. One line makes a game.
   run(outside, 'npx', ['--no-install', 'create-automata', 'my-game'])
   const game = join(outside, 'my-game')

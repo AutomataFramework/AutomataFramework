@@ -24,14 +24,14 @@
       "import": "./dist/index.js"
     },
     "./pixels": {
-      "types": "./dist/pixels/index.d.ts",
-      "import": "./dist/pixels/index.js"
+      "types": "./dist/pixel-cleanup/index.d.ts",
+      "import": "./dist/pixel-cleanup/index.js"
     }
   },
   "files": [
     "dist",
-    "src/pixels/unfake/LICENSE",
-    "src/pixels/unfake/SOURCE.md",
+    "src/vendor/unfake/LICENSE",
+    "src/vendor/unfake/SOURCE.md",
     "LICENSE"
   ],
   "scripts": {

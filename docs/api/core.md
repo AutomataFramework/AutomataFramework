@@ -118,6 +118,18 @@ export type BlendSpace = Omit<z.infer<typeof space>, 'points'> & { points: reado
 export type BuiltEngine = { readonly plan: EnginePlan; readonly content: ContentSet; };
 ```
 
+### `CameraRig`
+
+```typescript
+export type CameraRig<Request, Pose, State = shots.RigState<Request, Pose>, Inputs extends unknown[] = []> = { state: State; shots: shots.ShotStack<Request>; resolve(simulation: Simulation, ...inputs: Inputs): Pose; current(simulation: Simulation | SimulationView): Pose | undefined; };
+```
+
+### `CameraRigAdapter`
+
+```typescript
+export type CameraRigAdapter<Request, Pose> = shots.RigAdapter<Simulation, Request, Pose>;
+```
+
 ### `CameraShakeSample`
 
 ```typescript
@@ -2414,6 +2426,12 @@ export declare function crc32(bytes: Uint8Array, seed?: number): number;
 
 ```typescript
 export declare function createAssetServer({ read, manifest, development }: Options): AssetServer;
+```
+
+### `createCameraRigState`
+
+```typescript
+export declare function createCameraRigState<Request extends shots.ShotRequest, Pose>(name: string, adapter: CameraRigAdapter<Request, Pose>): SharedKey<CameraRig<Request, Pose>>; export declare function createCameraRigState<Request extends shots.ShotRequest, Pose, State extends shots.RigState<Request, Pose, Travel>, Travel extends shots.Blend, Inputs extends unknown[]>(name: string, adapter: shots.StatefulAdapter<Simulation, Request, Pose, State, Travel, Inputs>): SharedKey<CameraRig<Request, Pose, State, Inputs>>;
 ```
 
 ### `createContentOps`

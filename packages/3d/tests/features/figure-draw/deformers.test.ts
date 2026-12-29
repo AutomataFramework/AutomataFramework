@@ -282,3 +282,25 @@ test('a provider steps once per drawn copy, preserves flexion indices and releas
   expect(drawnCloth(draw(9)[0]!)!.offsets[8]).toBe(0)
   live.close()
 })
+
+test('a stale remover cannot remove a later registration of the same deformer', () => {
+  const { engine, draw, live } = setup()
+  let calls = 0
+  const effect: FigureDeformer = {
+    ...bend,
+    update() {
+      calls++
+    },
+  }
+  const first = addFigureDeformer(engine, effect)
+  first()
+  const second = addFigureDeformer(engine, effect)
+  first()
+  first()
+  draw(1)
+  expect(calls).toBe(1)
+  second()
+  draw(2)
+  expect(calls).toBe(1)
+  live.close()
+})

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { create, gameId } from '../src/index.ts'
@@ -22,6 +22,15 @@ test('it makes a game with its name and the packages at its own version', () => 
   expect(existsSync(join(folder, '.gitignore'))).toBe(true)
   expect(existsSync(join(folder, '.github/workflows/pages.yml'))).toBe(true)
   expect(readFileSync(join(folder, 'src/game.ts'), 'utf8').split('\n').length).toBeLessThan(40)
+})
+
+test('custom templates receive only their own files', () => {
+  const source = fresh()
+  writeFileSync(join(source, 'name.txt'), '__TITLE__')
+  const folder = join(fresh(), 'custom-game')
+  create(folder, source, '1.0.0')
+  expect(readdirSync(folder)).toEqual(['name.txt'])
+  expect(readFileSync(join(folder, 'name.txt'), 'utf8')).toBe('Custom game')
 })
 
 test('it never writes over a folder that has things in it', () => {

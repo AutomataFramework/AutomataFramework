@@ -41,6 +41,8 @@ export const rootReads: Record<string, readonly string[] | '*'> = {
     'art',
     'shell',
     'create-automata/template/',
+    'create-automata/shared/',
+    'create-automata/src/lib/shared.ts',
   ],
   'tests/lib/chromium-3d.test.ts': '*',
   'tests/looks/look.test.ts': ['sample-3d'],

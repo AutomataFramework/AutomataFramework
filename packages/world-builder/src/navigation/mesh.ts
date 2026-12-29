@@ -1,7 +1,7 @@
 import { DEFAULT_QUERY_FILTER, findPath, FindPathResultFlags, type NavMesh } from 'navcat'
 import { generateSoloNavMesh } from 'navcat/blocks'
 import type { Vec3 } from 'math'
-import type { CompiledSectors } from '../plan-compile/check.ts'
+import type { CompiledSectors } from '../plan-compile/compile.ts'
 import { standingHeight } from '../plan-compile/compile.ts'
 import { wallCorners } from '../surfaces/spans.ts'
 import { coordinates, walkableGround3D } from '../plan-compile/ground.ts'

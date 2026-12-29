@@ -23,6 +23,8 @@ import type { GpuBuffer, RenderOwner } from '@automataframework/core/render'
 import type { ClothSheet } from '../components/sheet.ts'
 
 const seconds = secondsFromTicks(1)
+const gravity = 9.81
+export const windAcceleration = seconds * gravity
 const epsilon = 0.000001
 const colours = [0, 1] as const
 
@@ -86,7 +88,7 @@ export function sheetStep(owner: RenderOwner, sheet: ClothSheet, offsets: GpuBuf
         .add(vec3(breeze, 0, 0))
         .mul(sheet.wind)
         .mul(time.sin().mul(0.1).add(1))
-        .add(vec3(0, -9.81, 0))
+        .add(vec3(0, -gravity, 0))
       const advanced = position.add(velocity).add(force.mul(seconds * seconds))
       temp.element(index).assign(vec4(select(anchor.w.lessThan(0), anchor.xyz, advanced), 1))
     })
@@ -160,7 +162,7 @@ export function sheetStep(owner: RenderOwner, sheet: ClothSheet, offsets: GpuBuf
     },
     run(tick: number, extra: number) {
       time.value = secondsFromTicks(tick)
-      breeze.value = extra
+      breeze.value = extra * windAcceleration
       owner.renderer.compute(steps[side]!)
       side = 1 - side
     },

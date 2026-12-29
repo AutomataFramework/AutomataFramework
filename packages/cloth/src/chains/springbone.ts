@@ -1,6 +1,6 @@
 import { length2D, secondsFromTicks, type Vector3D } from '@automataframework/core'
 import type { BoneRows, ClothCollider, SecondaryFigure, SecondaryMotion } from '@automataframework/3d'
-import { Vector3 } from 'three/webgpu'
+import { Object3D, Vector3 } from 'three/webgpu'
 import {
   VRMSpringBoneManager,
   VRMSpringBoneJoint,
@@ -29,12 +29,29 @@ function collider(value: ClothCollider) {
   }
 }
 
+// Follow the preceding row's position. Inheriting its rotation compounds the swing down long sheets.
+class SheetJoint extends VRMSpringBoneJoint {
+  private followRow() {
+    this.center ??= new Object3D()
+    this.center.matrixWorld.copyPosition(this.bone.matrixWorld)
+  }
+  override setInitState() {
+    this.followRow()
+    super.setInitState()
+  }
+  override update(delta: number) {
+    this.followRow()
+    super.update(delta)
+  }
+}
+
 export function actor(figure: SecondaryFigure, response?: { stiffness: number; damping: number }) {
   const proxy = proxies(figure, response)
   const manager = new VRMSpringBoneManager()
   const group = { colliders: [] as VRMSpringBoneCollider[] }
-  const joints = proxy.links.map(({ pivot, tip }) => {
-    const joint = new VRMSpringBoneJoint(pivot, tip, {}, [group])
+  const joints = proxy.links.map(({ pivot, tip, followRow }) => {
+    const Joint = followRow ? SheetJoint : VRMSpringBoneJoint
+    const joint = new Joint(pivot, tip, {}, [group])
     manager.addJoint(joint)
     return joint
   })

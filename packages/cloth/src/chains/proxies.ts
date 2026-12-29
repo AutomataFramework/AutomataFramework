@@ -68,7 +68,7 @@ function segment(parent: Point, child: Point) {
     },
   }
 }
-type Link = ReturnType<typeof segment> & { stiffness: number; damping: number; gravity: number }
+type Link = ReturnType<typeof segment> & { stiffness: number; damping: number; gravity: number; followRow?: boolean }
 
 function jointLine(figure: SecondaryFigure, chain: SecondaryFigure['chains'][number], links: Link[]) {
   const { rig, order } = figure
@@ -132,7 +132,10 @@ export function proxies(figure: SecondaryFigure, response?: { stiffness: number;
     }
     const link = segment(points[spring.parent]!, current)
     const stiffness = { hair: 1.4, hem: 3, soft: 6 }[spring.region]
-    links.push({ ...link, stiffness, damping: 0.32, gravity: 0.03, ...response })
+    if (response) {
+      const followRow = !figure.springs[spring.parent]!.pinned
+      links.push({ ...link, ...response, gravity: 1, followRow })
+    } else links.push({ ...link, stiffness, damping: 0.32, gravity: 0.03 })
     return link
   })
   const lines = figure.chains.map((chain) => jointLine(figure, chain, links))

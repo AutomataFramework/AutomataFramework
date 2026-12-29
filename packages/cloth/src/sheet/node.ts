@@ -4,7 +4,7 @@ import { Vector3 } from 'three/webgpu'
 import type { ClothSheet } from '../components/sheet.ts'
 import { skinned } from '../chains/proxies.ts'
 import { fallback, panelRows, pinned } from './fallback.ts'
-import { sheetStep } from './step.ts'
+import { sheetStep, windAcceleration } from './step.ts'
 
 type Slot = {
   offsets: GpuBuffer
@@ -119,7 +119,7 @@ export function sheetNode(stage?: Pick<Stage3D, 'addFigureNode'>) {
         const slot = acquire(figure, sheet)
         if (!slot) {
           chains ??= fallback(figure, sheet, indices)
-          chains.step(bones, tick, offsets, (next) => wind(next) + air, quiet, objects)
+          chains.step(bones, tick, offsets, (next) => wind(next) + air / windAcceleration, quiet, objects)
           return chains.count
         }
         chains = undefined

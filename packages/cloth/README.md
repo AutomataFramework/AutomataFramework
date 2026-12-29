@@ -38,7 +38,9 @@ const actor = simulation.spawn(clothSheet({
 }))
 ```
 
-Each dimension accepts 2 to 32 particles. Use `top`, `bottom`, `left` or `right` to pin an edge. Wind scales the atmosphere and the optional tick callback. WebGPU advances up to four sheets and four ticks per frame. Additional sheets, low quality and WebGL2 use spring chains from the pinned edge. The stage lists these panels under `cloth.sheet` in `lowered()`. Only the drawing keeps the evolving particle positions.
+Each dimension accepts 2 to 32 particles. Use `top`, `bottom`, `left` or `right` to pin an edge. The sheet's `wind` scales both stage wind and the tick callback. With `wind: 1`, the callback above peaks at a fifth of gravity, about the same push as stage wind at 2 metres per second along the x-axis.
+
+WebGPU advances up to four sheets and four ticks per frame. Additional sheets, low quality and WebGL2 use spring chains from the pinned edge. The stage lists these panels under `cloth.sheet` in `lowered()`. Only the drawing keeps the evolving particle positions.
 
 ## Inspect a garment
 

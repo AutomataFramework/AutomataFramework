@@ -251,8 +251,8 @@ function drape(api: 'webgpu' | 'webgl2', wind: number, speed: number) {
   const air = new Value([0, 0, 0])
   let node!: RenderNode
   const sheets = sheetNode({
-    addFigureNode(pass) {
-      node = pass
+    addFigureNode(renderNode) {
+      node = renderNode
       const globalUniforms = {
         declare() {},
         node: () => air,

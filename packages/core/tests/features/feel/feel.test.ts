@@ -14,6 +14,7 @@ import {
   Events,
   combineFeel,
   createFeel,
+  registerFeelDefaults,
   createSimulation,
   createRollbackSession,
   defineGame,
@@ -69,6 +70,19 @@ const table: FeelTable = {
 const start = { players: 2, seed: 7 }
 const idle = (): PlayerInput => ({ down: [], sticks: {} })
 const jump = { down: ['jump'], sticks: {}, commands: [{ name: 'up' }] }
+
+function vibration(fromStrength: number, minimumStrength: number, strength: number) {
+  const haptics = { strength: 0.6, minimumStrength, milliseconds: 90 }
+  const entries = [{ id: 'hard', event: 'hit', fromStrength, haptics }]
+  return combineFeel({ ...table, entries }, [{ name: 'hit', impact: { strength } }], 0).haptics
+}
+
+test('haptics scale from the row threshold up to the configured strength', () => {
+  expect(vibration(1, 0.2, 1)?.strength).toBe(0.6)
+  expect(vibration(0.5, 0, 0.5)).toBeUndefined()
+  expect(vibration(0.5, 0, 0.75)?.strength).toBeCloseTo(0.3)
+  expect(vibration(0.5, 0.2, 0.5)?.strength).toBeCloseTo(0.12)
+})
 
 test('ten hits give one impact and ten sounds', async () => {
   const hit = { name: 'hit', impact: { strength: 0.75, direction3D: { x: 1, y: 0, z: 0 } } }
@@ -453,3 +467,30 @@ async function checkFlash(lastTick: number, squash?: { amount: number; ticks: nu
   expect(flash()).toBe(0)
   renderer.destroy()
 }
+
+test('defaults belong to one simulation and any authored row owns its whole event', async () => {
+  const feedbackGame = defineGame({
+    modules: [
+      createFeel({ ...table, entries: [{ id: 'strong', event: 'hit', fromStrength: 0.8, camera: { trauma: 0.9 } }] }),
+    ],
+  })
+  const { plan, content } = await engineFor(feedbackGame).build()
+  using first = createSimulation(plan, content, start)
+  using second = createSimulation(plan, content, start)
+  const defaults = [
+    { id: 'land', event: 'land', sound: { id: 'thud' } },
+    { id: 'hit', event: 'hit', camera: { trauma: 0.3 } },
+  ]
+  registerFeelDefaults(first, defaults)
+  registerFeelDefaults(first, defaults)
+  for (const simulation of [first, second]) {
+    simulation.trigger(Events.land, {})
+    simulation.trigger(Events.hit, { strength: 0.5 })
+    step(simulation, [])
+    expect(takeSounds(simulation).map((sound) => sound.id)).toEqual(simulation === first ? ['thud'] : [])
+    expect(takeFeedback(simulation)).toEqual([])
+    simulation.trigger(Events.hit, { strength: 1 })
+    step(simulation, [])
+    expect(takeFeedback(simulation)).toEqual([{ type: 'shake', strength: 0.9 }])
+  }
+})

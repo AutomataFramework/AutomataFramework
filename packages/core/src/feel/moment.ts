@@ -1,6 +1,6 @@
 import type { Impact } from '../engine/types.ts'
 import type { FeelEntry, FeelTable } from './table.ts'
-import { clamp } from '../numbers/numbers.ts'
+import { clamp, inverseLerp } from '../numbers/numbers.ts'
 
 /** Records an event that contributes to game feedback. */
 export type FeltEvent = { name: string; impact: Impact }
@@ -60,8 +60,15 @@ export function resolveFeel(
     moment.trauma = Math.max(moment.trauma, (row.camera?.trauma ?? 0) * scale)
     moment.flash = Math.max(moment.flash, (row.flash?.strength ?? 0) * scale)
     moment.hitstopTicks = Math.max(moment.hitstopTicks, row.hitstopTicks ?? 0)
-    if (row.haptics && row.haptics.strength > (moment.haptics?.strength ?? 0))
-      moment.haptics = { ...row.haptics, phone: row.haptics.phone ?? false }
+    if (row.haptics) {
+      const { strength: maximum, minimumStrength, milliseconds, phone = false } = row.haptics
+      const threshold = row.fromStrength ?? 0
+      const vibration =
+        minimumStrength === undefined || threshold === 1
+          ? maximum
+          : maximum * clamp(inverseLerp(threshold, 1, strength), minimumStrength)
+      if (vibration > (moment.haptics?.strength ?? 0)) moment.haptics = { strength: vibration, milliseconds, phone }
+    }
     if (row.slowMotion)
       moment.slowMotion = {
         scale: Math.min(moment.slowMotion?.scale ?? 1, row.slowMotion.scale),

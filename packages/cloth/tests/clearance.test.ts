@@ -10,7 +10,9 @@ import { fitOutfit3D, outfitLayers3D } from '../../characters/src/outfit/outfit.
 import { hairColliders } from '../../characters/src/garment-contact/hair.ts'
 import { garmentSupports } from '../../characters/src/garment-contact/worn.ts'
 import { fitHair3D } from '../../characters/src/hair/hair-build.ts'
-import { collarIndices, crossing } from '../../characters/tests/hair-contact.ts'
+import { height } from '../../characters/tests/layers.ts'
+import { distanceTo } from '../../characters/tests/surface.ts'
+import { collarIndices, crossing, patchIndices } from '../../characters/tests/hair-contact.ts'
 import { skin, displace } from '../../characters/tests/poses.ts'
 import { fixtureRenderer } from '../../3d/tests/lib/renderer.ts'
 import { bindCloth } from '../../3d/src/figure-draw/cloth/binding.ts'
@@ -48,7 +50,77 @@ function fit(id: string) {
   })
   const prepared = { parts: [geometry], rig, order, layerMask: 1 }
   const pose = motionPose(rig, recipe.base)
-  return { prepared, parts, pose, garment, hair }
+  return { prepared, parts, pose, garment, hair, outfit: recipe.outfit }
+}
+
+type Points = ReturnType<typeof skin>
+
+function triangle(points: Points, indices: ArrayLike<number>, face: number) {
+  return [0, 1, 2].map((corner) => points[indices[3 * face + corner]!]!)
+}
+
+// Tailored layers already touch in the skinned pose. Flag intersections that close
+// more than a fabric thickness along either triangle's normal.
+function separated(points: Points, face: Points, thickness: number) {
+  const distances = points.map((point) => height(point, face))
+  return Math.min(...distances) > thickness || Math.max(...distances) < -thickness
+}
+
+function jacketProbe({ garment, outfit, parts }: ReturnType<typeof fit>) {
+  const index = outfit.findIndex(({ slot }) => slot === 'coat')
+  const { panels, thickness } = outfit[index]!
+  const coat = garment.layers[index]!
+  const collar = coat.patches.findIndex(({ name }) => name === 'collar')
+  const first = coat.patches.slice(0, collar).reduce((sum, { nu, nv }) => sum + nu * nv, 0)
+  const base = Array.from({ length: coat.patches[collar]!.nu }, (_, i) => first + i)
+  const shell = patchIndices(
+    coat,
+    0,
+    panels.reduce((sum, { nu, nv }) => sum + nu * nv, 0),
+  )
+  const shirt = parts.find((part) => part.extras.automataSlot === 'shirt')!
+  const body = parts[0]!.mesh
+  const bodyHits: number[] = [],
+    shirtHits: number[] = []
+  let opening = 0,
+    peak = 0
+  const peaks = { hem: 0, soft: 0 }
+  return {
+    shirt,
+    peaks,
+    check(tick: number, transforms: number[], worn: Points, knit: Points, flesh: Points) {
+      const rest = skin(coat, transforms)
+      const before = distanceTo(rest, shell),
+        after = distanceTo(worn, shell)
+      for (const i of base) opening = Math.max(opening, after(worn[i]!) - before(rest[i]!))
+      for (const [i, point] of worn.entries()) {
+        const { x, y, z } = rest[i]!
+        peak = Math.max(peak, Math.hypot(point.x - x, point.y - y, point.z - z))
+      }
+      function pierced(points: Points, indices: ArrayLike<number>, posed: Points) {
+        return (
+          crossing(worn, coat.indices, points, indices, (outer, inner) => {
+            const a = triangle(rest, coat.indices, outer)
+            const b = triangle(posed, indices, inner)
+            return separated(a, b, thickness) || separated(b, a, thickness)
+          }) !== undefined
+        )
+      }
+      if (pierced(flesh, body.indices, flesh)) bodyHits.push(tick)
+      if (pierced(knit, shirt.mesh.indices, skin(shirt.mesh, transforms))) shirtHits.push(tick)
+    },
+    verify() {
+      // The collar stand starts 3 mm inside the neckline.
+      expect(opening).toBeLessThan(0.003)
+      expect(peak).toBeLessThanOrEqual(0.005)
+      for (const offset of Object.values(peaks)) {
+        expect(offset).toBeGreaterThan(0)
+        expect(offset).toBeLessThanOrEqual(0.005)
+      }
+      expect(bodyHits).toEqual([])
+      expect(shirtHits).toEqual([])
+    },
+  }
 }
 
 for (const testId of ['H8', 'H9', 'H11', 'H12'])
@@ -57,8 +129,13 @@ for (const testId of ['H8', 'H9', 'H11', 'H12'])
     () => {
       const take = takes[testId]!
       const log = frames(take)
-      const { prepared, parts, pose, garment, hair } = fit(take.cast[0]!)
+      const fitted = fit(take.cast[0]!)
+      const { prepared, parts, pose, garment, hair } = fitted
+      const probes: ReturnType<typeof jacketProbe>[] = []
       for (const stride of [1, 2]) {
+        const slot = testId === 'H8' ? 'hat' : testId === 'H12' ? 'skirt' : 'coat'
+        const jacket = slot === 'coat' ? jacketProbe(fitted) : undefined
+        if (jacket) probes.push(jacket)
         const engine = createEngine(),
           renderer = fixtureRenderer(createSimulationHost())
         const solver = provider(
@@ -79,10 +156,13 @@ for (const testId of ['H8', 'H9', 'H11', 'H12'])
               expect(contacts.some((surface) => surface.shape === 'plane')).toBe(testId === 'H8')
             }
             for (const [index, node] of figure.springs.entries()) {
-              if (node.region !== 'hair') continue
+              const delta = new Vector3().fromArray(offsets, index * 3)
+              if (node.region !== 'hair') {
+                if (jacket) jacket.peaks[node.region] = Math.max(jacket.peaks[node.region], delta.length())
+                continue
+              }
               const rest = new Vector3()
               skinned(bones, node, rest)
-              const delta = new Vector3().fromArray(offsets, index * 3)
               swing = Math.max(swing, delta.length())
               const point = rest.clone().add(delta)
               for (const surface of contacts) {
@@ -106,7 +186,6 @@ for (const testId of ['H8', 'H9', 'H11', 'H12'])
             }
           },
         })
-        const slot = testId === 'H8' ? 'hat' : testId === 'H12' ? 'skirt' : 'coat'
         const target = parts.find((part) => part.extras.automataSlot === slot)!
         const other = parts.find((part) => part.extras.automataSlot === (slot === 'skirt' ? 'body' : 'hair'))!
         const indices =
@@ -149,7 +228,11 @@ for (const testId of ['H8', 'H9', 'H11', 'H12'])
             )
           }
           const points = move(other)
-          if (testId === 'H11' && crossing(points, cards, skin(body, transforms), head) !== undefined) faces.push(tick)
+          if (jacket) {
+            const flesh = skin(body, transforms)
+            jacket.check(tick, transforms, worn, move(jacket.shirt), flesh)
+            if (testId === 'H11' && crossing(points, cards, flesh, head) !== undefined) faces.push(tick)
+          }
           if (crossing(points, opposite, worn, indices) !== undefined) hits.push(tick)
         }
         expect(hits).toEqual([])
@@ -158,6 +241,7 @@ for (const testId of ['H8', 'H9', 'H11', 'H12'])
         expect(swing).toBeGreaterThan(0.001)
         expect(worst).toBeLessThan(1e-6)
       }
+      for (const probe of probes) probe.verify()
     },
     120000,
   )

@@ -15,7 +15,11 @@ export function collarIndices(mesh: ReturnType<typeof finishGarment3D>) {
   assert.ok(collar >= 0)
   const first = mesh.patches.slice(0, collar).reduce((sum, { nu, nv }) => sum + nu * nv, 0)
   const { nu, nv } = mesh.patches[collar]!
-  const vertices = new Set(Array.from({ length: nu * nv }, (_, i) => first + i))
+  return patchIndices(mesh, first, nu * nv)
+}
+
+export function patchIndices(mesh: ReturnType<typeof finishGarment3D>, first: number, count: number) {
+  const vertices = new Set(Array.from({ length: count }, (_, i) => first + i))
   const refined = mesh.patches.reduce((sum, patch) => sum + patch.nu * patch.nv, 0)
   for (const [i, [a, b]] of mesh.extraUVs.entries()) if (vertices.has(a) && vertices.has(b)) vertices.add(refined + i)
   const indices: number[] = []
@@ -32,6 +36,7 @@ function faces(points: Vector3D[], indices: ArrayLike<number>) {
       b = points[indices[3 * i + 1]!]!,
       c = points[indices[3 * i + 2]!]!
     return {
+      index: i,
       corners: [a, b, c],
       left: Math.min(a.x, b.x, c.x),
       right: Math.max(a.x, b.x, c.x),
@@ -67,7 +72,13 @@ export function assertClear(body: BodyMesh, hair: Surface, garment: Surface, thi
 }
 
 const row = (y: number) => Math.floor(y / 0.02)
-export function crossing(points: Vector3D[], cards: ArrayLike<number>, worn: Vector3D[], indices: ArrayLike<number>) {
+export function crossing(
+  points: Vector3D[],
+  cards: ArrayLike<number>,
+  worn: Vector3D[],
+  indices: ArrayLike<number>,
+  accept?: (a: number, b: number) => boolean,
+) {
   const cloth = faces(worn, indices)
   // Bucket in height so a full motion log need not compare every pair of faces.
   const buckets = new Map<number, typeof cloth>()
@@ -89,7 +100,11 @@ export function crossing(points: Vector3D[], cards: ArrayLike<number>, worn: Vec
           card.front < facet.back
         )
           continue
-        if (intersects(card.corners, facet.corners) || intersects(facet.corners, card.corners)) return i
+        if (
+          (intersects(card.corners, facet.corners) || intersects(facet.corners, card.corners)) &&
+          (!accept || accept(i, facet.index))
+        )
+          return i
       }
   }
 }

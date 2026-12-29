@@ -21,3 +21,15 @@ test('PHY-28 simulation sources avoid engine-dependent maths', () => {
   }
   expect(problems).toEqual([])
 })
+
+test('shared capsule policies use only replay-safe arithmetic and fixed steps', () => {
+  const folder = resolve(import.meta.dirname, '../../../src/capsule')
+  const files = Array.from(new Bun.Glob('**/*.ts').scanSync({ cwd: folder }))
+  expect(files).toContain('hover.ts')
+  const forbidden =
+    /Math\s*\.\s*(?:sin|cos|tan|asin|acos|atan|atan2|pow|exp|log|hypot|random)\b|\*\*|\b(?:Date|performance|60)\b|Math\.(?:min|max)\([^)]*Math\.(?:min|max)\(/
+  for (const file of files) {
+    const code = readFileSync(resolve(folder, file), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')
+    expect(code, file).not.toMatch(forbidden)
+  }
+})

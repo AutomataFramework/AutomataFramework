@@ -231,7 +231,7 @@ export type WorldPlay = { respawn3D: Vector3D | null; checkpoint: string | null;
 ### `appearAt`
 
 ```typescript
-export declare function appearAt(simulation: Simulation, play: WorldPlay, capsule: Capsule, scene: ResolvedScene, name: string, query: WorldQuery3D, tick: number, cameraPosition3D?: Vector3D): boolean;
+export declare function appearAt(simulation: Simulation, play: WorldPlay, capsule: FloatingCapsule3D, scene: ResolvedScene, name: string, query: WorldQuery3D, tick: number, cameraPosition3D?: Vector3D): boolean;
 ```
 
 ### `createLandingFeel`

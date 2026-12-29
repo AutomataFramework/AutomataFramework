@@ -9,7 +9,7 @@
 - First-person views sweep from the neck and hide nearby head geometry while preserving shadows. Try `/camera/?rig=firstPerson` and walk to see the stride timing.
 - Set `setHeadBob` and `setPlayerFieldOfView` on the host to adjust the drawn view without changing aim or saves. Reduced motion halves shake and removes roll, landing dip and lens widening.
 
-<!-- Public API: b3ad954bb1ea3881837aa8f59b8434d2f75751fbed42aaba2567b1ce3140a6f2 -->
+<!-- Public API: 97c3ce6c983060f36174360dcebb2917df3d74acf157e36d092ca39248943a2d -->
 
 ### Capsule cameras and figures
 
@@ -34,6 +34,12 @@
 - Orbit and shoulder views now ease into turns, track ground height and recover after a wall clears. Format 4 keeps the subject inside a screen-space soft zone. Reduced motion removes landing dip and field of view changes.
 
 <!-- Public API: 4fce66d5b6d20dc1baf0520fdfa431204c0c0d032f714f978eb47e866a81cca8 -->
+
+### Cloth body colliders
+
+- Rebuild authored figures and their splats to let hair and cloth collide with the torso, shoulders, arms and legs. Use `bodyColliders` from `@automataframework/characters/author` to fit the same capsules to a shaped base figure.
+
+<!-- Public API: 3db5759a98697eff640aee6a01953be7005a01c1cce668cee52af4818cdccf93 -->
 
 ### Floating capsule movement
 

@@ -408,6 +408,12 @@ baseFigureTemplate: import("@automataframework/core").ContentKind<{ format: 1; i
 export declare function bindCloth(garment: Garment, hair: Surface): { particles: ({ kind: "spring"; panel?: string | undefined; region: "hair" | "hem" | "soft"; parent: number; pinned: boolean; position: [number, number, number]; joints: [number, number, number, number]; weights: [number, number, number, number]; } | { kind: "flexion"; joint: number; direction: [number, number, number]; gain: number; })[]; garment: { _CLOTH_PARTICLES: Uint8Array<ArrayBuffer>; _CLOTH_WEIGHTS: Float32Array<ArrayBuffer>; }; hair: { _CLOTH_PARTICLES: Uint8Array<ArrayBuffer>; _CLOTH_WEIGHTS: Float32Array<ArrayBuffer>; }; };
 ```
 
+### `bodyColliders`
+
+```typescript
+export declare function bodyColliders(body: ReturnType<typeof shapeFace>, supports?: readonly Segment[]): JointCollider[];
+```
+
 ### `buildAtlas`
 
 ```typescript

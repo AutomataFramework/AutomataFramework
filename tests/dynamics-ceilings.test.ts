@@ -13,6 +13,8 @@ import { movement3D } from '../packages/physics/src/world/movement.ts'
 import { movement2D } from '../packages/physics/src/world-2d/movement.ts'
 import { steeringResponse } from '../packages/physics/src/capsule/steer.ts'
 
+import { curves, response } from '../packages/cloth/src/strands/curves.ts'
+
 test('follow cameras and the 3D starter use deterministic maths and the fixed clock', () => {
   const folders = ['packages/3d/src/follow-look', 'packages/create-automata/template-3d/src']
   const files = folders.flatMap((folder) =>
@@ -33,6 +35,16 @@ const camera = cameras3D({ format: 4 })
 const spatial = movement3D({}).movement
 const seconds = secondsFromTicks(1)
 const responses = [
+  ...Object.entries(curves).flatMap(([region, curve]) =>
+    curve.flatMap(({ depth }, index) => {
+      const next = curve[index + 1]
+      return (next ? [depth, (depth + next.depth) / 2] : [depth]).map((at) => ({
+        name: region + ' strand at depth ' + at,
+        settings: response(curve, at),
+        seconds: seconds / 4,
+      }))
+    }),
+  ),
   { name: 'eyes', settings: eyes, seconds: eyeSeconds },
   { name: 'headGaze', settings: headGaze, seconds },
   { name: 'expression', settings: expression, seconds },

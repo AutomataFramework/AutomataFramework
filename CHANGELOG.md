@@ -4,12 +4,13 @@
 
 ### Figure cloth and directional wind
 
+- Rebuild fitted meshes and splats for head, neck, hat and collar contacts. Hair guides limit the movement of folded cards. Hats and raised collars follow the skeleton, and skirts leave more room for walking.
 - Attach, replace or clear cloth on registered figures with `setFigureCloth`. Use `clothParticleSchema` to validate springs and flexion nodes. Existing figures still load.
 - Rebuild fitted figures and splats to blend neighbouring hair guides and garment springs. Covered guides mark their first two nodes with a zero displacement cap.
 - Pass a drawing-space velocity in metres per second to the cloth wind callback. A number still means speed along positive X.
 - Removing a deformer twice now leaves a later registration intact. Bake tools can hash a typed array slice with `digestValues`.
 
-<!-- Public API: 7961374661744c1d83c3095d463ad9dc73732c3e6a1a3831c33e168ffef62bdd -->
+<!-- Public API: 01fe85e744676803939cbad0bf67093b49b3455313d10f3f64f9894c26870209 -->
 
 ### Capsule cameras and figures
 

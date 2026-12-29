@@ -15,6 +15,7 @@ import { z } from 'zod'
 import { baseSchema3D } from '../recipe/controls.ts'
 import { kindFor } from '../recipe-files/palette.ts'
 import { shapeFace } from '../body/face.ts'
+import { hairColliders } from '../garment-contact/hair.ts'
 import { bodyColliders } from '../garment-support/colliders.ts'
 import { fitting3D, type Fitting3D } from '../garment-drape/fitting.ts'
 import { fitOutfit3D, outfitLayers3D } from '../outfit/outfit.ts'
@@ -153,6 +154,7 @@ export async function bakeFigure3D(
       cards,
       record,
       colliders: bodyColliders(body, fitting.figure().supports),
+      hairColliders: hairColliders(body, supports, hair.scalp),
     })
     const value = { bytes: output, record, layerLeaks: findLayerLeaks(output, undefined, { width: 'auto' }) }
     lastFigure = { key: fingerprint, value: structuredClone(value) }

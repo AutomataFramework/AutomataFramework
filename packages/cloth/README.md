@@ -9,7 +9,7 @@ const motion = cloth({ wind: (tick) => 12 * Math.sin(tick * 0.07) })
 // Include motion in the game's modules alongside module3D.
 ```
 
-Use a stable owner for each copy when passing matrices to `drawFigure`. Call `motion.reset()` after a cut. The solver advances up to eight missed ticks. It resets after a larger gap or a backwards seek. The player's reduced motion preference and turning off `cloth:motion` both increase stiffness and damping while retaining wind and gravity.
+Use a stable owner for each copy when passing matrices to `drawFigure`. Call `motion.reset()` after a cut. The solver advances up to eight missed ticks. It resets after a larger gap or a backwards seek. Hair roots slide along the scalp by up to 4 mm. Each guide responds more slowly toward the tip. Pass a vector such as `{ x: 0, y: 0, z: 6 }` for a gust along Z. Reduced motion and turning off `cloth:motion` hold hair and garment particles at rest.
 
 ## Collisions
 
@@ -42,7 +42,7 @@ const actor = simulation.spawn(clothSheet({
 }))
 ```
 
-Each dimension accepts 2 to 32 particles. Use `top`, `bottom`, `left` or `right` to pin an edge. The sheet's `wind` scales both stage wind and the tick callback. With `wind: 1`, the callback above peaks at a fifth of gravity, about the same push as stage wind at 2 metres per second along the x-axis.
+Rows near the pinned edge resist stretching and lose momentum faster. The free edge keeps the configured stiffness and damping. Each dimension accepts 2 to 32 particles. Use `top`, `bottom`, `left` or `right` to pin an edge. The sheet's `wind` scales both stage wind and the tick callback. With `wind: 1`, the callback above peaks at a fifth of gravity, about the same push as stage wind at 2 metres per second along the x-axis.
 
 WebGPU advances up to four sheets and four ticks per frame. Additional sheets, low quality and WebGL2 use spring chains from the pinned edge. The stage lists these panels under `cloth.sheet` in `lowered()`. Only the drawing keeps the evolving particle positions.
 

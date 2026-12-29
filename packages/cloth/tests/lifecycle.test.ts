@@ -3,12 +3,13 @@ import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
 import { Object3D } from 'three/webgpu'
 import type { ClothCollider } from '@automataframework/3d'
+import { springbone } from '../src/chains/springbone.ts'
 import { provider } from '../src/provider.ts'
 import type { Wind } from '../src/components/wind.ts'
 import { figure, flag, bones } from './panels.ts'
 
-function moving(wind: Wind) {
-  const motion = provider(undefined, wind, () => {})
+function moving(wind: Wind, pooled = false) {
+  const motion = pooled ? springbone(wind, () => {}) : provider(undefined, wind, () => {})
   const copy = figure(flag)
   const springs = copy.springs.slice(0, 2)
   Object.assign(springs[0]!, { pinned: true })
@@ -33,7 +34,7 @@ test('scalar wind matches positive X velocity and crosswind moves the tip along 
 })
 
 test('600 moving contact steps construct only three collider objects', () => {
-  const { motion, step, offsets } = moving(() => 0)
+  const { motion, step, offsets } = moving(() => 0, true)
   const objects: ClothCollider[] = [
     { shape: 'ball', radius: 0.02 },
     { shape: 'capsule', radius: 0.01, tail3D: { x: 2, y: 1, z: 0 } },
@@ -55,7 +56,7 @@ test('plain Node loads cloth without a GPU and listener counts stabilize after r
 })
 
 test('the pool replaces only a changed shape and removes absent colliders', () => {
-  const { motion, step, offsets } = moving(() => 0)
+  const { motion, step, offsets } = moving(() => 0, true)
   const objects: ClothCollider[] = [
     { shape: 'ball', radius: 0.01 },
     { shape: 'ball', radius: 0.01 },

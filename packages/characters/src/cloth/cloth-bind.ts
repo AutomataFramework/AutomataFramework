@@ -15,6 +15,7 @@ type Surface = Pick<ReturnType<typeof surface>, 'positions' | 'pins' | 'joints' 
 }
 type Garment = Surface & {
   rig: Rig
+  skirts?: Set<number>
   free: number[]
   panels: Panel3D[]
   groups: { surface: number[]; bands: number[] }[]
@@ -100,6 +101,7 @@ export function bindCloth(garment: Garment, hair: Surface) {
         parent,
         depth: gap / maximum,
         pinned: gap === 0,
+        ...(mesh === garment && garment.skirts?.has(vertex) && { cap: 0.004 }),
         region: mesh === hair ? 'hair' : free.has(vertex) && gap > 0 ? 'hem' : 'soft',
         position: [positions[vertex * 3]!, positions[vertex * 3 + 1]!, positions[vertex * 3 + 2]!],
         joints: quad(joints),

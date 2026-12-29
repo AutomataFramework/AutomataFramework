@@ -17,7 +17,8 @@ import {
   vec4,
 } from 'three/tsl'
 import { Vector4, type Node } from 'three/webgpu'
-import { clamp, secondsFromTicks } from '@automataframework/core'
+import { rowResponse } from './grade.ts'
+import { secondsFromTicks } from '@automataframework/core'
 import type { ClothCollider } from '@automataframework/3d'
 import type { GpuBuffer, RenderOwner } from '@automataframework/core/render'
 import { velocity, type Wind } from '../components/wind.ts'
@@ -33,6 +34,16 @@ const colours = [0, 1] as const
 export function sheetStep(owner: RenderOwner, sheet: ClothSheet, offsets: GpuBuffer) {
   const { columns, rows } = sheet
   const count = columns * rows
+  const vertical = sheet.pinned === 'top' || sheet.pinned === 'bottom'
+  const reversed = sheet.pinned === 'right' || sheet.pinned === 'bottom'
+  const depth = vertical ? rows : columns
+  const responses = Array.from({ length: depth }, (_, index) => {
+    const row = reversed ? depth - 1 - index : index
+    const { stiffness, damping } = rowResponse(sheet, row, depth)
+    return new Vector4(stiffness, 1 - damping, 0, 0)
+  })
+  const grades = uniformArray(responses, 'vec4' as const)
+  const grade = (index: Node<'int'>) => grades.element(vertical ? index.div(columns) : index.mod(columns))
   const buffer = (name: string) => owner.buffer('cloth.' + name, 'storage', new Float32Array(count * 4), 4)
   const rest = buffer('rest'),
     places = buffer('places'),
@@ -42,8 +53,7 @@ export function sheetStep(owner: RenderOwner, sheet: ClothSheet, offsets: GpuBuf
   const output = storage(offsets.attribute, 'vec4')
   const wind = owner.globalUniforms.node('clothWind') as Node<'vec3'>
   const time = uniform(0),
-    strength = uniform(0),
-    drag = uniform(0),
+    motion = uniform(1),
     windX = uniform(0),
     windY = uniform(0),
     windZ = uniform(0)
@@ -87,7 +97,7 @@ export function sheetStep(owner: RenderOwner, sheet: ClothSheet, offsets: GpuBuf
     const integrate = dispatch((index) => {
       const anchor = anchors.element(index)
       const position = from.element(index).xyz
-      const momentum = position.sub(next.element(index).xyz).mul(drag)
+      const momentum = position.sub(next.element(index).xyz).mul(grade(index).y.mul(motion))
       const force = wind
         .add(vec3(windX, windY, windZ))
         .mul(sheet.wind)
@@ -119,6 +129,7 @@ export function sheetStep(owner: RenderOwner, sheet: ClothSheet, offsets: GpuBuf
           If(column.lessThan(columns - 1), () => pull(index.add(1)))
           If(row.greaterThan(0), () => pull(index.sub(columns)))
           If(row.lessThan(rows - 1), () => pull(index.add(columns)))
+          const strength = grade(index).x.sub(1).mul(motion).add(1)
           result.addAssign(correction.mul(strength.div(degree)))
         })
         target.element(index).assign(vec4(result, 1))
@@ -149,8 +160,7 @@ export function sheetStep(owner: RenderOwner, sheet: ClothSheet, offsets: GpuBuf
         oldPlaces.write(data)
         offsets.write(new Float32Array(offsets.bytes / 4))
       }
-      strength.value = quiet ? 1 : clamp(sheet.stiffness)
-      drag.value = quiet ? 0 : 1 - clamp(sheet.damping)
+      motion.value = quiet ? 0 : 1
       size.value = 0
       for (const value of objects) {
         if (size.value === sheetColliderLimit) break

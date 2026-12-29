@@ -12,16 +12,17 @@ import type { BoneRows } from '../../geometry/rows.ts'
 import type { SheetRows } from '../../geometry/sheet.ts'
 import type { Rig } from '../../rig/rig.ts'
 import { attachment } from '../../geometry/attachment.ts'
-import { releaseCopies, liveColliders, posedColliders } from '../cloth/lattice.ts'
+import { releaseCopies, liveColliders, posedColliders, poseCollider } from '../cloth/lattice.ts'
 import { figureCloth, type FigureCloth, type JointCollider } from '../cloth/binding.ts'
 import type { PreparedFigure } from '../overlays/overlays.ts'
 import { secondaryRows, sheetRows } from '../../draw/figure.ts'
 
 /** A collision surface in drawing space, or relative to a socket when attached. */
-export type ClothCollider =
+export type ClothCollider = (
   | { shape: 'ball'; radius: number; offset3D?: Vector3D }
   | { shape: 'capsule'; radius: number; offset3D?: Vector3D; tail3D: Vector3D }
   | { shape: 'plane'; offset3D?: Vector3D; normal3D: Vector3D }
+) & { readonly hairOnly?: boolean }
 
 /** One drawn copy. Spring parents index springs, and order maps bone rows to rig joints. */
 export type SecondaryFigure = {
@@ -53,7 +54,11 @@ export type SecondaryMotion = {
 }
 
 function createCopy(prepared: PreparedFigure, owner: number, rig: Rig) {
-  const { particles = [], colliders = [] } = prepared.parts.map(figureCloth).find(Boolean) ?? {}
+  const { particles = [], colliders = [], hairColliders = [] } = prepared.parts.map(figureCloth).find(Boolean) ?? {}
+  const hair = hairColliders.flatMap((surface) => {
+    const joint = prepared.order.indexOf(surface.joint)
+    return joint < 0 ? [] : [{ ...surface, joint }]
+  })
   const bodyColliders = liveColliders.get(prepared)
     ? []
     : colliders.flatMap((capsule) => {
@@ -81,6 +86,7 @@ function createCopy(prepared: PreparedFigure, owner: number, rig: Rig) {
   return {
     figure,
     rows,
+    hair,
     packed: new Float32Array(rows.length * 3),
     offsets: new Float32Array(Math.max(512, particles.length * 4)),
     bones: new Float32Array(prepared.order.length * 12),
@@ -167,9 +173,10 @@ export function stepSecondary(
   if (copy.frame !== provider.frame) {
     copy.frame = provider.frame
     const posed = posedColliders(prepared, bones)
+    const contacts = copy.hair.map((surface) => ({ ...poseCollider(bones, surface), hairOnly: true }))
     Object.assign(copy.figure, {
       chains: chains(view, entity),
-      colliders: posed ? colliders.concat(posed) : colliders,
+      colliders: colliders.concat(posed ?? [], contacts),
       lessMotion: !!motionLevel(renderer),
     })
     provider.motion.step(copy.figure, bones, tick, copy.packed.fill(0), entity)

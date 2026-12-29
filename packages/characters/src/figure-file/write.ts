@@ -1,4 +1,4 @@
-import type { JointCollider } from '@automataframework/3d'
+import type { FigureCloth, JointCollider } from '@automataframework/3d'
 import { bounds, joinBytes, packGlb } from '@automataframework/3d/bake'
 import type { BodyMesh } from '../garment-cut/garment-fit.ts'
 import type { outfitLayers3D } from '../outfit/outfit.ts'
@@ -19,6 +19,7 @@ export function figureFile(
     cards: { wisp: Uint8Array; lash: Uint8Array }
     record: object
     colliders: JointCollider[]
+    hairColliders: NonNullable<FigureCloth['hairColliders']>
   },
 ) {
   const pieces: Uint8Array[] = []
@@ -117,6 +118,7 @@ export function figureFile(
         automataLayerMask: mask,
         automataCloth: particles,
         automataClothColliders: atlas?.colliders,
+        automataHairColliders: atlas?.hairColliders,
       },
       asset: { version: '2.0', extras: { automataAuthor: atlas?.record } },
       buffers: [{ byteLength }],

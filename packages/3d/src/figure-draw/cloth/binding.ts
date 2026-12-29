@@ -16,6 +16,7 @@ export const jointCollider = z.object({
 })
 /** A bind-pose capsule in model space, attached to a rig joint. */
 export type JointCollider = z.infer<typeof jointCollider>
+export const hairCollider = z.union([jointCollider, z.object({ shape: z.literal('brim'), joint, offset3D: triple })])
 const distance = number.nonnegative()
 const direction = triple.refine((axis) => axis.some((value) => value !== 0))
 /** Validates a spring or a joint flexion correction. */
@@ -29,6 +30,7 @@ export const clothParticleSchema = z.discriminatedUnion('kind', [
     depth: weight.optional(),
     normal: direction.optional(),
     cap: distance.optional(),
+    cardCone: z.object({ axis: direction, sine: weight, travel: distance }).optional(),
     position: triple,
     joints: z.tuple([joint, joint, joint, joint]),
     weights: z.tuple([weight, weight, weight, weight]),
@@ -40,6 +42,7 @@ export type ClothParticle = z.infer<typeof clothParticleSchema>
 /** Stores the particles and rig used to animate cloth. */
 export type FigureCloth = {
   readonly colliders?: readonly JointCollider[]
+  readonly hairColliders?: readonly z.infer<typeof hairCollider>[]
   particles: ClothParticle[]
   rig: Rig
   order: number[]

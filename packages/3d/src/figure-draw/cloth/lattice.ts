@@ -1,4 +1,4 @@
-import { length3D } from '@automataframework/core'
+import { add3D, length3D, scale3D } from '@automataframework/core'
 import { registry3D, type Owner, length } from '../parts/register.ts'
 import { attachment } from '../../geometry/attachment.ts'
 import { bindCloth, clothParticleSchema, jointCollider, type ClothParticle, type JointCollider } from './binding.ts'
@@ -18,16 +18,19 @@ export const liveColliders = attachment<object, readonly JointCollider[]>()
 export function posedColliders(draw: object, bones: Float32Array) {
   return liveColliders.get(draw)?.map(({ joint, offset3D, tail3D, radius }) => {
     const at = joint * 12
-    const scale = (i: number) => length3D({ x: bones[at + i]!, y: bones[at + i + 4]!, z: bones[at + i + 8]! })
+    const column = (i: number) => ({ x: bones[at + i]!, y: bones[at + i + 4]!, z: bones[at + i + 8]! })
+    const right = column(0),
+      up = column(1),
+      forward = column(2),
+      origin = column(3)
     function point([x, y, z]: [number, number, number]) {
-      const row = (i: number) => bones[i]! * x + bones[i + 1]! * y + bones[i + 2]! * z + bones[i + 3]!
-      return { x: row(at), y: row(at + 4), z: row(at + 8) }
+      return add3D(add3D(add3D(scale3D(right, x), scale3D(up, y)), scale3D(forward, z)), origin)
     }
     return {
       shape: 'capsule' as const,
       offset3D: point(offset3D),
       tail3D: point(tail3D),
-      radius: radius * Math.max(scale(0), scale(1), scale(2)),
+      radius: radius * Math.max(length3D(right), length3D(up), length3D(forward)),
     }
   })
 }

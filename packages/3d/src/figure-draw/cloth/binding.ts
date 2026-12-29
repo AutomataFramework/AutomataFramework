@@ -1,3 +1,4 @@
+import { attachment } from '../../geometry/attachment.ts'
 import { selectRows, splatIndices } from '../splats/rows.ts'
 import type { Geometry } from '../../geometry/batches.ts'
 import type { Rig } from '../../rig/rig.ts'
@@ -48,7 +49,7 @@ const cloth = Symbol('figure cloth')
 export function bindCloth(geometry: Geometry, value: FigureCloth | undefined) {
   Object.defineProperty(geometry, cloth, { value, configurable: true })
 }
-const selected = new WeakMap<Geometry, { source: FigureCloth; part: FigureCloth }>()
+const selected = attachment<Geometry, { source: FigureCloth; indices: number[]; part: FigureCloth }>()
 /**
  * Looks up cloth data attached to geometry.
  * @param geometry - Geometry carrying the cloth binding.
@@ -58,8 +59,8 @@ export function figureCloth(geometry: Geometry) {
   const indices = splatIndices.get(geometry)
   if (!value || !indices || Object.hasOwn(geometry, cloth)) return value
   const cached = selected.get(geometry)
-  if (cached?.source === value) return cached.part
+  if (cached?.source === value && cached.indices === indices) return cached.part
   const part = { ...value, attributes: selectRows(value.attributes, indices, 8) }
-  selected.set(geometry, { source: value, part })
+  selected.set(geometry, { source: value, indices, part })
   return part
 }

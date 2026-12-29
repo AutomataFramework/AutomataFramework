@@ -1,3 +1,4 @@
+import type { JointCollider } from '@automataframework/3d'
 import { bounds, joinBytes, packGlb } from '@automataframework/3d/bake'
 import type { BodyMesh } from '../garment-cut/garment-fit.ts'
 import type { outfitLayers3D } from '../outfit/outfit.ts'
@@ -12,7 +13,13 @@ const garmentRegionBase = 16
 export function figureFile(
   body: BodyMesh,
   { parts, particles, mask, covered }: ReturnType<typeof outfitLayers3D>,
-  atlas?: { regions: Uint8Array; png: Uint8Array; cards: { wisp: Uint8Array; lash: Uint8Array }; record: object },
+  atlas?: {
+    regions: Uint8Array
+    png: Uint8Array
+    cards: { wisp: Uint8Array; lash: Uint8Array }
+    record: object
+    colliders: JointCollider[]
+  },
 ) {
   const pieces: Uint8Array[] = []
   const bufferViews: { buffer: number; byteOffset: number; byteLength: number; byteStride?: number }[] = []
@@ -109,6 +116,7 @@ export function figureFile(
         automataCovered: covered,
         automataLayerMask: mask,
         automataCloth: particles,
+        automataClothColliders: atlas?.colliders,
       },
       asset: { version: '2.0', extras: { automataAuthor: atlas?.record } },
       buffers: [{ byteLength }],

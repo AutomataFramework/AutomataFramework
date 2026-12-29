@@ -326,6 +326,10 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Learn who holds the open worlds. | `packages/core/tests/features/engine/lifecycle.test.ts` | "a development build warns at 12 open worlds and refuses the 17th, naming each holder" |
 | Learn everything that failed to stop. | `packages/core/tests/features/engine/lifecycle.test.ts` | "shared things stop newest first, and all their errors come in one" |
 | Follow a subject while it crosses a still area and reaches the camera limits | `packages/2d/tests/camera.test.ts` | "the camera follows once per tick, respects the still area and clamps its centre" |
+| Hold at the stage edge and leave it consistently | `packages/2d/tests/camera.test.ts` | "a stationary subject beyond the limits leaves the camera at rest on odd and even ticks" |
+| Keep following until the subject returns inside 90% of the still area | `packages/2d/tests/camera.test.ts` | "follow continues through the outer tenth of the still area and stops inside it" |
+| Start at rest after a target change or cut | `packages/2d/tests/camera.test.ts` | "changing the subject or cutting to a shot discards follow velocity" |
+| Resume 2D camera follow after a save | `packages/2d/tests/camera.test.ts` | "two runs and a save during follow give identical hashes every tick" |
 | Load a saved camera move and return to a previous subject | `packages/2d/tests/camera.test.ts` | "a saved blend resumes on the same tick and hands back to the newest winning request" |
 | Convert stage pixels to world units at three scales | `packages/2d/tests/camera.test.ts` | "stage pixels map to world units and back with y inverted and independent depth" |
 | Choose terrain tiles by sides or corners | `packages/2d/tests/terrain.test.ts` | "all 16 side and 47 corner patterns select the matching tile" |
@@ -498,6 +502,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | On `/seams/?dust=1`, switch the wings to hide one dust region and switch back to restore it. | `packages/examples-3d/seams/tests/seams.spec.ts` | "external dust follows the wing change on" |
 | Load an external cloud and keep opaque and translucent points in their regions. | `packages/3d/tests/features/gltf-splats/cloud.test.ts` | "outside clouds use the live figure levels" |
 | Keep masked meshes and splats within eight WebGPU vertex buffers, including after a resize. | `packages/3d/tests/features/figure-draw/vertex.test.ts` | "masked figure buffers fit WebGPU before and after capacity reuse" |
+| Keep resting springs clear of the body and block windblown hair and cloth with posed capsules. | `packages/cloth/tests/figure.test.ts` | id + ' rests outside body capsules and clears them in a gust' |
 | Move a figure’s hair after a turn and let it settle. | `packages/cloth/tests/chains.test.ts` | "hair swings after a turn, settles and repeats at equal ticks" |
 | Keep spring motion out of saved state. | `packages/cloth/tests/extension.test.ts` | "the same seed and ticks hash equally while the drawing provider moves hair" |
 | Enable joint flexion with `flexion: true` on its own, or disable it with `flexion: false` when a deformer is active. | `packages/3d/tests/features/figure-draw/deformers.test.ts` | "flexion is computed from the pose without a cloth callback or integration history" |

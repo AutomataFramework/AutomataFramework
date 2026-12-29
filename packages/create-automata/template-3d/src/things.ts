@@ -1,10 +1,20 @@
 import { placeOf3D, scene3D } from '@automataframework/3d'
-import { type Simulation, sharedDeepMap, sharedMap, ticksPerSecond } from '@automataframework/core'
+import {
+  type Simulation,
+  angleOf,
+  secondOrderAngleState,
+  secondOrderState2D,
+  sharedDeepMap,
+  sharedMap,
+  ticksPerSecond,
+} from '@automataframework/core'
 
 /** Places are in metres. The gold cube is the coin. A save keeps all of this. */
 export const yard = sharedDeepMap('yard', {
   player: {
     position3D: { x: 0, y: 0, z: 0 },
+    velocity2D: secondOrderState2D(),
+    facing: secondOrderAngleState(angleOf(0, -1)),
     facing3D: { x: 0, y: 0, z: -1 },
     speed: 5 / ticksPerSecond,
   },

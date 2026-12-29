@@ -4,12 +4,18 @@ import { secondOrderCeiling, secondsFromTicks } from '../packages/core/src/index
 import { squashSettings } from '../packages/core/src/feel/squash.ts'
 import { cameras3D } from '../packages/3d/src/camera-content/settings.ts'
 import { footPlant, armReach, headLook } from '../packages/3d/src/pose/responses.ts'
+import { starterMovement, starterTurn } from '../packages/create-automata/template-3d/src/responses.ts'
 import { walkerTurn } from '../packages/worlds/src/agents/walker.ts'
 
-test('follow cameras use deterministic maths and the fixed clock', () => {
-  const folder = 'packages/3d/src/follow-look'
-  for (const file of readdirSync(folder).filter((name) => name.endsWith('.ts'))) {
-    const code = readFileSync(folder + '/' + file, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')
+test('follow cameras and the 3D starter use deterministic maths and the fixed clock', () => {
+  const folders = ['packages/3d/src/follow-look', 'packages/create-automata/template-3d/src']
+  const files = folders.flatMap((folder) =>
+    readdirSync(folder)
+      .filter((name) => name.endsWith('.ts'))
+      .map((name) => folder + '/' + name),
+  )
+  for (const file of files) {
+    const code = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')
     expect(code, file).not.toMatch(
       /Math\.(a?sin|a?cos|a?tan|atan2|pow|exp|log|hypot|random)\b|\*\*|\b(Date|performance)\b|\b60\b/,
     )
@@ -36,6 +42,8 @@ const responses = [
     armReach,
     headLook,
     walkerTurn,
+    starterMovement,
+    starterTurn,
   }).map(([name, settings]) => ({ name, settings, seconds: secondsFromTicks(1) })),
   { name: 'shortest squash', settings: squashSettings(1), seconds: secondsFromTicks(1) },
   { name: 'nine-tick squash', settings: squashSettings(9), seconds: secondsFromTicks(1) },

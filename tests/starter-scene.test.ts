@@ -27,7 +27,9 @@ import {
   placeSubject,
   contentSet,
   replaceContent,
+  restoreState,
   runReload,
+  serialize,
   simulationOf,
   step,
   swapContent,
@@ -173,20 +175,86 @@ async function openDeep(host: SimulationHost) {
   return { game, text, state: newState(game, { players: 1, seed: 1 }, host) }
 }
 
+const released: Inputs = [{ down: [], sticks: {} }]
+
+test('the 3D starter eases into a turn, coasts on release and resets both responses', async () => {
+  using host = createSimulationHost()
+  const { game, state } = await openDeep(host)
+  const player = () => simulationOf(host)!.shared(deepYard).get().player
+  const initial = structuredClone(player())
+  function travel(input: Inputs) {
+    const before = player().position3D.x
+    step(game, state, input)
+    return player().position3D.x - before
+  }
+  travel(right)
+  const first = travel(right)
+  expect(first).toBeGreaterThan(0)
+  expect(first).toBeLessThan(initial.speed)
+  expect(player().facing3D.x).toBeGreaterThan(0)
+  expect(player().facing3D.x).toBeLessThan(1)
+  for (let tick = 0; tick < 26; tick++) travel(right)
+  const cruising = travel(right)
+  expect(cruising).toBeGreaterThan(first)
+  expect(travel(released)).toBeGreaterThan(0)
+  for (let tick = 0; tick < 8; tick++) travel(released)
+  const coasting = travel(released)
+  expect(coasting).toBeGreaterThan(0)
+  expect(coasting).toBeLessThan(cruising)
+  expect(player().facing3D.x).toBeCloseTo(1)
+  for (let tick = 0; tick < 40; tick++) travel(released)
+  expect(host.world.queryFirst(clips)!.get(clips)!.layers).toEqual([])
+  travel([{ down: [], sticks: { move: [0, -1] } }])
+  newState(game, { players: 1, seed: 1 }, host)
+  expect(player()).toEqual(initial)
+})
+
+test('the 3D starter replays each tick and resumes a turn from a save', async () => {
+  using host = createSimulationHost()
+  const { game, state } = await openDeep(host)
+  const log = Array.from({ length: 24 }, (_, tick) => (tick < 14 ? right : released))
+  const play = (run: typeof state, inputs: Inputs[]) => inputs.map((input) => hashState(step(game, run, input)))
+  const expected = play(state, log)
+  const restarted = newState(game, { players: 1, seed: 1 }, host)
+  expect(play(restarted, log.slice(0, 8))).toEqual(expected.slice(0, 8))
+  const saved = JSON.parse(JSON.stringify(serialize(restarted)))
+  expect(play(restarted, log.slice(8))).toEqual(expected.slice(8))
+  const restored = restoreState<typeof state.game>(saved, host)
+  if (!restored.ok) throw Error(restored.missing)
+  expect(play(restored.state, log.slice(8))).toEqual(expected.slice(8))
+})
+
+test('the 3D starter continues an older save facing the same direction at rest', async () => {
+  using host = createSimulationHost()
+  const { game, state } = await openDeep(host)
+  const saved = JSON.parse(JSON.stringify(serialize(state)))
+  const player = saved.game.yard.player
+  delete player.velocity2D
+  delete player.facing
+  player.facing3D = { x: 1, y: 0, z: 0 }
+  const restored = restoreState<typeof state.game>(saved, host)
+  if (!restored.ok) throw Error(restored.missing)
+  step(game, restored.state, released)
+  const resumed = simulationOf(host)!.shared(deepYard).get().player
+  expect(resumed.position3D).toEqual(player.position3D)
+  expect(resumed.facing3D.x).toBeCloseTo(1)
+})
+
 test('the 3D starter blends by distance travelled and returns to rest at a wall', async () => {
   using host = createSimulationHost()
   const { game, state } = await openDeep(host)
   const actor = host.world.queryFirst(clips)!
-  function moveRight(amount: number) {
-    step(game, state, [{ down: [], sticks: { move: [amount, 0] } }])
+  function moveRight(amount: number, ticks = 1) {
+    for (let tick = 0; tick < ticks; tick++) step(game, state, [{ down: [], sticks: { move: [amount, 0] } }])
     return actor.get(clips)!.layers[0]?.samples?.map((sample) => sample.weight)
   }
+  expect(moveRight(0.5)).toBeUndefined()
   expect(moveRight(0.5)).toEqual([1, 0])
-  const blend = moveRight(0.8)!
+  const blend = moveRight(0.8, 21)!
   expect(blend[0]).toBeGreaterThan(0)
   expect(blend[1]).toBeGreaterThan(0)
-  expect(moveRight(1)![1]).toBeCloseTo(1)
-  for (let tick = 0; tick < 70; tick++) moveRight(1)
+  expect(moveRight(1, 30)![1]).toBeCloseTo(1)
+  moveRight(1, 70)
   expect(simulationOf(host)!.shared(deepYard).get().player.position3D.x).toBe(4)
   expect(actor.get(clips)!.layers).toEqual([])
 })
@@ -194,6 +262,7 @@ test('the 3D starter blends by distance travelled and returns to rest at a wall'
 test("a saved edit of the 3D starter's scene file moves the live coin, as the shell hands it over", async () => {
   using host = createSimulationHost()
   const { game, text, state } = await openDeep(host)
+  step(game, state, right)
   step(game, state, right)
   const simulation = simulationOf(host)!
   expect(findSubject(simulation, 'yard.coin')?.place).toEqual({ x: 0.33, y: 0, z: -2.08 })

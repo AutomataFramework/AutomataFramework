@@ -1,5 +1,5 @@
 import { bodyRegions3D, dyeSkin3D } from './skin.ts'
-import { readRgba } from '@automataframework/3d/bake'
+import { skinForAtlas } from '../hair-cards/lashes.ts'
 import { convertPicture, dilateGutter, uvCoverage, writePng } from '@automataframework/world-builder/pictures'
 import type { Appearance } from '../recipe/schema.ts'
 import type { BodyMesh, surface } from '../garment-cut/garment-fit.ts'
@@ -30,7 +30,7 @@ function cardTexture(tuft: number, base: number[], palette?: readonly string[]) 
 function sourceSkin(body: BodyMesh) {
   const texture = body.material.texture
   if (!texture) throw new Error('The base needs a skin texture.')
-  const { width, height, pixels: rows } = readRgba(texture.bytes)
+  const { width, height, pixels: rows } = skinForAtlas(texture.bytes)
   const alpha = texture.bytes[25] === 6
   if (width !== size || height !== size || (!alpha && texture.bytes[25] !== 2))
     throw new Error('Expected a 2048 by 2048 RGB or RGBA skin.')

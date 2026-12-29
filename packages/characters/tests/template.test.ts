@@ -147,6 +147,15 @@ test('a third template wears the existing outfit and hair, walks and bakes bound
   expect(splats.value.splats[0]!.cloth).toBeDefined()
 }, 60000)
 
+test('template validation rejects a corrupt skin PNG', async () => {
+  const { data, binary } = modelParts()
+  const image = data.bufferViews[data.images[0].bufferView]
+  binary[image.byteOffset] = 0
+  const report = await validateTemplate(template, packGlb(data, binary))
+  expect(report.ok).toBe(false)
+  expect(report.problems[0]?.message).toContain('is not a valid PNG')
+})
+
 test('the triangle budget is checked before fitting clothes', async () => {
   const { data, binary, indices } = modelParts()
   const view = data.bufferViews[indices.bufferView]

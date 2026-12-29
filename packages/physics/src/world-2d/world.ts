@@ -1,16 +1,11 @@
 import Rapier from '@dimforge/rapier2d-deterministic-compat'
-import { type SimulationHost, type Simulation, gameTick, scale2D, ticksPerSecond } from '@automataframework/core'
+import { scale2D } from '@automataframework/core'
 import type { Scene2D } from '@automataframework/2d'
-import {
-  physicsHost,
-  type PhysicsSource,
-  type Handles,
-  type WorldSnapshot,
-  restoreSnapshot,
-} from '../shared/snapshot.ts'
+import { worldRegistry } from '../shared/world-registry.ts'
+import type { PhysicsSource, WorldSnapshot } from '../shared/snapshot.ts'
 import { nextTouches, type TouchState, type PhysicsTouch } from '../shared/touches.ts'
 import { physics2D, type PhysicsSettings2D } from './settings.ts'
-import { roster, type Roster, finishWalks } from '../shared/characters.ts'
+import { roster, finishWalks } from '../shared/characters.ts'
 import type { FloatingCapsule2D } from './movement.ts'
 
 // Solver membership is independent of the game's sixteen collision layers.
@@ -30,71 +25,34 @@ export async function loadPhysics2D(): Promise<PhysicsEngine2D> {
  */
 export const physicsStats2D = (engine: PhysicsEngine2D) => ({ worlds: engine[worlds] })
 
-const key = Symbol('physics2D')
-type LiveWorld2D = Handles &
-  Roster<FloatingCapsule2D> & {
-    world: Rapier.World
-    engine: PhysicsEngine2D
-    layers: string[]
-    pixelsPerMetre: number
-    oneWay: Set<string>
-    hasCapsule: boolean
-    overlaps: TouchState
-    now: () => number
-    content: Simulation['content']
-    scene: Map<string, string>
-    maps: readonly string[]
-    planes: Scene2D['planes']
-  }
-function slot(source: PhysicsSource) {
-  return physicsHost(source) as SimulationHost & { [key]?: LiveWorld2D }
-}
-export function liveWorld2D(source: PhysicsSource) {
-  const live = slot(source)[key]
-  if (!live) throw Error('Add physicsModule2D(engine) before using 2D physics.')
-  return live
-}
-export function startWorld2D(simulation: Simulation, engine: PhysicsEngine2D, settings: PhysicsSettings2D) {
-  const { layers, pixelsPerMetre, gravity2D } = physics2D(settings)
-  const own = slot(simulation)
-  const world = new Rapier.World(scale2D(gravity2D, 1 / pixelsPerMetre))
-  world.timestep = 1 / ticksPerSecond
-  stopWorld2D(own)
-  own[key] = {
-    ...roster<FloatingCapsule2D>(),
-    world,
-    engine,
-    layers,
-    pixelsPerMetre,
-    bodies: new Map(),
-    colliders: new Map(),
-    grounds: new Map(),
-    oneWay: new Set(),
-    hasCapsule: false,
-    overlaps: { inside: [], touches: [] },
-    now: () => gameTick(simulation),
-    content: simulation.content,
-    planes: undefined,
-    scene: new Map(),
-    maps: [],
-  }
-  engine[worlds]++
-  return own
-}
-export function stopWorld2D(source: PhysicsSource) {
-  const own = slot(source)
-  const live = own[key]
-  if (!live) return
-  live.world.free()
-  live.engine[worlds]--
-  delete own[key]
-}
+const registry = worldRegistry('physics2D', {
+  missing: 'Add physicsModule2D(engine) before using 2D physics.',
+  create(settings: PhysicsSettings2D) {
+    const { layers, pixelsPerMetre, gravity2D } = physics2D(settings)
+    return {
+      world: new Rapier.World(scale2D(gravity2D, 1 / pixelsPerMetre)),
+      layers,
+      pixelsPerMetre,
+      oneWay: new Set<string>(),
+      hasCapsule: false,
+      overlaps: { inside: [], touches: [] } as TouchState,
+      planes: undefined as Scene2D['planes'],
+      scene: new Map<string, string>(),
+      maps: [] as readonly string[],
+    }
+  },
+  roster: roster<FloatingCapsule2D>,
+  count(engine: PhysicsEngine2D, change) {
+    engine[worlds] += change
+  },
+  deserialize: (world, data) => world.serializationPipeline.raw.deserializeAll(data),
+  fromRaw: Rapier.World.fromRaw,
+})
+export const { live: liveWorld2D, start: startWorld2D, stop: stopWorld2D, save: saveWorld2D } = registry
 
 export function stepWorld2D(source: PhysicsSource) {
-  const live = liveWorld2D(source)
+  const live = registry.step(source)
   const { world, bodies } = live
-  world.step()
-  delete live.saved
   finishWalks(live)
   live.overlaps = nextTouches(bodies, live.overlaps.inside, (handle, hit) => {
     const body = world.getRigidBody(handle)
@@ -126,13 +84,7 @@ export function touches2D(source: PhysicsSource): readonly PhysicsTouch[] {
   return liveWorld2D(source).overlaps.touches
 }
 export function restoreWorld2D(source: PhysicsSource, saved: WorldSnapshot & TouchState & { oneWay: string[] }) {
-  const live = liveWorld2D(source)
-  restoreSnapshot(
-    live,
-    saved,
-    (bytes) => live.world.serializationPipeline.raw.deserializeAll(bytes),
-    Rapier.World.fromRaw,
-  )
+  const live = registry.restore(source, saved)
   live.oneWay = new Set(saved.oneWay)
   live.hasCapsule = [...live.colliders.values()].some(
     (handle) => live.world.getCollider(handle).solverGroups() === characterGroup,

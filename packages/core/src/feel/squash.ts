@@ -1,17 +1,31 @@
-import { secondOrderState, stepSecondOrder, type SecondOrderState } from '../dynamics/second-order.ts'
+import {
+  secondOrderCeiling,
+  secondOrderState,
+  stepSecondOrder,
+  type SecondOrderState,
+} from '../dynamics/second-order.ts'
 import type { Impact } from '../engine/types.ts'
 import { clamp } from '../numbers/numbers.ts'
 import { secondsFromTicks } from '../numbers/timers.ts'
 
 type Response = { state: SecondOrderState; tick: number; ticks: number; impact: Impact }
 const catchUp = 8
+const dampingRatio = 0.45
+const seconds = secondsFromTicks(1)
+const ceiling = secondOrderCeiling(dampingRatio, seconds)
+
+export function squashSettings(ticks: number) {
+  const duration = secondsFromTicks(Math.max(1, ticks))
+  const frequency = Math.min(1.5 / duration, ceiling)
+  return { frequency, dampingRatio, initialResponse: 0 }
+}
 
 function advance(response: Response, tick: number) {
   const elapsed = tick - response.tick
   if (elapsed > catchUp || elapsed < 0) return false
-  const settings = { frequency: 1.5 / secondsFromTicks(response.ticks), dampingRatio: 0.45, initialResponse: 0 }
+  const settings = squashSettings(response.ticks)
   while (response.tick < tick) {
-    response.state = stepSecondOrder(response.state, 0, settings, secondsFromTicks(1))
+    response.state = stepSecondOrder(response.state, 0, settings, seconds)
     response.tick++
   }
   return Math.abs(response.state.value) > 0.0001 || Math.abs(response.state.velocity) > 0.0001

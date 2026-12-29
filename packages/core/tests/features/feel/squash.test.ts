@@ -8,12 +8,30 @@ import {
   feelShake,
   feelTarget,
   openRenderer,
+  secondOrderCeiling,
   secondOrderState,
+  secondOrderStep,
   secondsFromTicks,
   shared,
   stepSecondOrder,
 } from '../../../src/index.ts'
 import { displayOf } from '../../../src/feel/display.ts'
+import { squashResponses } from '../../../src/feel/squash.ts'
+
+test('a six-tick squash rings at the ceiling without softening', () => {
+  const seconds = secondsFromTicks(1)
+  const frequency = secondOrderCeiling(0.45, seconds)
+  const settings = { frequency, dampingRatio: 0.45 }
+  const rate = 2 * Math.PI * frequency
+  expect(secondOrderStep(settings, seconds).stableK2).toBe(1 / (rate * rate))
+  const responses = squashResponses()
+  responses.hit('guard', {}, 0, 1, 6)
+  let expected = { ...secondOrderState(), value: 1 }
+  for (let tick = 1; tick <= 6; tick++) {
+    expected = stepSecondOrder(expected, 0, settings, seconds)
+    expect(responses.draw(tick).next().value?.state).toEqual(expected)
+  }
+})
 
 const advance = (state: ReturnType<typeof secondOrderState>) =>
   stepSecondOrder(state, 0, { frequency: 1.5 / secondsFromTicks(24), dampingRatio: 0.45 }, secondsFromTicks(1))

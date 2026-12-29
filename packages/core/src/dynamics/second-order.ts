@@ -1,4 +1,6 @@
-const turn = 2 * Math.PI
+// oxlint-disable-next-line oxc/approx-constant -- The replay contract specifies both constants as literals.
+const PI = 3.141592653589793
+const TAU = 6.283185307179586
 
 /** Frequency in hertz, damping relative to critical damping and response to target motion. */
 export type SecondOrderSettings = { frequency: number; dampingRatio: number; initialResponse?: number }
@@ -34,8 +36,8 @@ export function secondOrderAngleState(radians = 0): SecondOrderAngleState {
  */
 export function secondOrderStep(settings: SecondOrderSettings, seconds: number): SecondOrderStep {
   const frequency = Math.max(settings.frequency, 0.0001)
-  const rate = turn * frequency
-  const k1 = settings.dampingRatio / (Math.PI * frequency)
+  const rate = TAU * frequency
+  const k1 = settings.dampingRatio / (PI * frequency)
   const k2 = 1 / (rate * rate)
   const k3 = ((settings.initialResponse ?? 0) * settings.dampingRatio) / rate
   const step = seconds > 0 ? Math.min(seconds, 0.25) : 0
@@ -44,39 +46,68 @@ export function secondOrderStep(settings: SecondOrderSettings, seconds: number):
 }
 
 /**
- * Advances one scalar position without allocating state.
- * @param value - Previous position.
- * @param velocity - Previous velocity.
- * @param target - Current target, also the recovery position.
- * @param step - Coefficients for this interval.
+ * Highest frequency in hertz that preserves the authored response. A stopped step has no upper bound.
+ * @param dampingRatio - Damping relative to critical damping.
+ * @param seconds - Time per substep, capped at a quarter second.
  */
-export function secondOrderValue(value: number, velocity: number, target: number, step: SecondOrderStep): number {
-  if (!step.seconds || !Number.isFinite(target)) return value
-  const next = value + step.seconds * velocity
-  return Number.isFinite(next) ? next : target
+export function secondOrderCeiling(dampingRatio: number, seconds: number): number {
+  if (!(seconds > 0)) return Infinity
+  const step = Math.min(seconds, 0.25)
+  const damping = Math.max(0, dampingRatio)
+  if (!Number.isFinite(damping)) return 0
+  const accelerationBound = Math.sqrt(damping * damping + 2) - damping
+  const bound = damping > 0.5 ? Math.min(1 / (2 * damping), accelerationBound) : accelerationBound
+  const frequency = bound / (TAU * step)
+  // Rounding the boundary up can engage stabilization by a few units in the last place.
+  const rate = TAU * frequency
+  const { stableK2 } = secondOrderStep({ frequency, dampingRatio: damping }, step)
+  return stableK2 > 1 / (rate * rate) ? frequency * (1 - 4 * Number.EPSILON) : frequency
 }
 
 /**
- * Advances velocity from the same inputs as secondOrderValue. Write both results after computing them.
+ * Advances one scalar position without allocating state.
  * @param value - Previous position.
  * @param velocity - Previous velocity.
- * @param previousTarget - Target at the previous sample.
+ * @param step - Coefficients for this interval.
+ */
+export function secondOrderValue(value: number, velocity: number, step: SecondOrderStep): number {
+  return value + step.seconds * velocity
+}
+
+/**
+ * Advances velocity after computing the new position with secondOrderValue.
+ * @param nextValue - Position at the end of this interval.
+ * @param velocity - Previous velocity.
  * @param target - Current target.
+ * @param targetVelocity - Change in target divided by the step length in seconds.
  * @param step - Coefficients for this interval.
  */
 export function secondOrderVelocity(
+  nextValue: number,
+  velocity: number,
+  target: number,
+  targetVelocity: number,
+  step: SecondOrderStep,
+): number {
+  const { seconds, k1, k3, stableK2 } = step
+  return velocity + (seconds * (target + k3 * targetVelocity - nextValue - k1 * velocity)) / stableK2
+}
+
+export function stepComponent(
   value: number,
   velocity: number,
   previousTarget: number,
   target: number,
   step: SecondOrderStep,
-): number {
-  const { seconds, k1, k3, stableK2 } = step
-  if (!seconds || !Number.isFinite(target)) return velocity
-  const targetVelocity = (target - previousTarget) / seconds
-  const nextValue = value + seconds * velocity
-  const next = velocity + (seconds * (target + k3 * targetVelocity - nextValue - k1 * velocity)) / stableK2
-  return Number.isFinite(next) ? next : 0
+): SecondOrderState {
+  const targetVelocity = (target - previousTarget) / step.seconds
+  const nextValue = secondOrderValue(value, velocity, step)
+  const nextVelocity = secondOrderVelocity(nextValue, velocity, target, targetVelocity, step)
+  return {
+    value: Number.isFinite(nextValue) ? nextValue : target,
+    velocity: Number.isFinite(nextVelocity) ? nextVelocity : 0,
+    previousTarget: target,
+  }
 }
 
 /**
@@ -93,10 +124,7 @@ export function stepSecondOrder(
   seconds: number,
 ): SecondOrderState {
   if (!(seconds > 0) || !Number.isFinite(target)) return { ...state }
-  const step = secondOrderStep(settings, seconds)
-  const value = secondOrderValue(state.value, state.velocity, target, step)
-  const velocity = secondOrderVelocity(state.value, state.velocity, state.previousTarget, target, step)
-  return { value, velocity, previousTarget: target }
+  return stepComponent(state.value, state.velocity, state.previousTarget, target, secondOrderStep(settings, seconds))
 }
 
 /**
@@ -104,7 +132,7 @@ export function stepSecondOrder(
  * @param radians - Angle to wrap.
  */
 export function wrapAngle(radians: number): number {
-  return radians - turn * Math.round(radians / turn)
+  return radians - TAU * Math.round(radians / TAU)
 }
 
 /**

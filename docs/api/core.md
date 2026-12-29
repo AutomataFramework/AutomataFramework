@@ -2155,7 +2155,7 @@ cameraShakeDefaults: CameraShakeSettings
 ### `cameraShakeLimits`
 
 ```typescript
-cameraShakeLimits: { readonly offsetPixels: { readonly x: 14; readonly y: 11; }; readonly offset3D: { readonly x: 0.14; readonly y: 0.11; }; readonly rollRadians: 0.045; readonly kickPixels: 10; readonly kick3D: 0.1; }
+cameraShakeLimits: { readonly offsetPixels: { readonly x: 14; readonly y: 11; }; readonly offset3D: { readonly x: 0.14; readonly y: 0.11; }; readonly rollRadians: 0.045; readonly rotateRadians: 0.021; readonly kickPixels: 10; readonly kick3D: 0.1; }
 ```
 
 ### `cameraShakeState`
@@ -3892,6 +3892,12 @@ export declare function schemaFromJson<Value>(shape: object): ZodType<Value>;
 export declare function secondOrderAngleState(radians?: number): SecondOrderAngleState;
 ```
 
+### `secondOrderCeiling`
+
+```typescript
+export declare function secondOrderCeiling(dampingRatio: number, seconds: number): number;
+```
+
 ### `secondOrderSchema`
 
 ```typescript
@@ -3925,13 +3931,13 @@ export declare function secondOrderStep(settings: SecondOrderSettings, seconds: 
 ### `secondOrderValue`
 
 ```typescript
-export declare function secondOrderValue(value: number, velocity: number, target: number, step: SecondOrderStep): number;
+export declare function secondOrderValue(value: number, velocity: number, step: SecondOrderStep): number;
 ```
 
 ### `secondOrderVelocity`
 
 ```typescript
-export declare function secondOrderVelocity(value: number, velocity: number, previousTarget: number, target: number, step: SecondOrderStep): number;
+export declare function secondOrderVelocity(nextValue: number, velocity: number, target: number, targetVelocity: number, step: SecondOrderStep): number;
 ```
 
 ### `secondsFromTicks`

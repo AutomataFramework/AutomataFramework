@@ -4,6 +4,7 @@ import {
   addCameraTrauma,
   cameraShake,
   cameraShakeDefaults,
+  cameraShakeLimits,
   cameraShakeState,
   cameraTrauma,
   createFeel,
@@ -60,7 +61,23 @@ test('kicks decay independently, combine as vectors and default to no displaceme
   expect(sampleCameraShake(limited, 3 * half).kick2D.x).toBe(0)
 })
 
+test('empty kicks leave the original decay deadline intact', () => {
+  const first = addCameraKick(cameraShakeState(), 1, { x: 1, y: 0 }, 0)
+  for (const [strength, direction] of [
+    [0, { x: 1, y: 0 }],
+    [-1, { x: 1, y: 0 }],
+    [1, { x: 0, y: 0 }],
+    [1, undefined],
+  ] as const) {
+    const next = addCameraKick(first, strength, direction, 5)
+    expect(next).not.toBe(first)
+    expect(next).toEqual(first)
+    expect(sampleCameraShake(next, cameraShakeDefaults.kickTicks).kick2D).toEqual({ x: 0, y: 0 })
+  }
+})
+
 test('noise is continuous, bounded and seeded across three independent channels', () => {
+  expect(cameraShakeLimits.rotateRadians).toBe(0.021)
   expect(cameraShakeDefaults).toEqual({ noiseSpeed: 18, decayPerSecond: 2, kickTicks: 9 })
   for (let index = -1000; index <= 1000; index++) {
     const position = index / 13

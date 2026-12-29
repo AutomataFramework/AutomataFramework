@@ -400,7 +400,22 @@ export { springToward, type Spring } from './numbers/spring.ts'
 export * from './camera-shake/shake.ts'
 export { setMotion, motionLevel, setShakeStrength, shakeStrength } from './requests/motion.ts'
 export * from './numbers/quaternion-3d.ts'
-export * from './dynamics/second-order.ts'
+export {
+  decayVelocity,
+  secondOrderAngleState,
+  secondOrderCeiling,
+  secondOrderState,
+  secondOrderStep,
+  secondOrderValue,
+  secondOrderVelocity,
+  stepSecondOrder,
+  stepSecondOrderAngle,
+  wrapAngle,
+  type SecondOrderAngleState,
+  type SecondOrderSettings,
+  type SecondOrderState,
+  type SecondOrderStep,
+} from './dynamics/second-order.ts'
 export * from './dynamics/vectors.ts'
 export { secondOrderSchema } from './dynamics/schema.ts'
 export { srgbToLinear, brightness, oklab } from './colour/colour.ts'

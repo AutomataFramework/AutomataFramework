@@ -1,6 +1,6 @@
 import type { Vector2D } from '../numbers/vector-2d.ts'
 import type { Vector3D } from '../numbers/vector-3d.ts'
-import { secondOrderStep, secondOrderValue, secondOrderVelocity, type SecondOrderSettings } from './second-order.ts'
+import { secondOrderStep, stepComponent, type SecondOrderSettings } from './second-order.ts'
 
 /** Tracks position, velocity and the previous target in 2D. */
 export type SecondOrderState2D = { value2D: Vector2D; velocity2D: Vector2D; previousTarget2D: Vector2D }
@@ -26,19 +26,16 @@ export function stepSecondOrder2D(
   settings: SecondOrderSettings,
   seconds: number,
 ): SecondOrderState2D {
-  if (!(seconds > 0) || !Number.isFinite(target2D.x) || !Number.isFinite(target2D.y)) return { ...state }
-  const step = secondOrderStep(settings, seconds)
   const { value2D, velocity2D, previousTarget2D } = state
-  const next2D = {
-    x: secondOrderValue(value2D.x, velocity2D.x, target2D.x, step),
-    y: secondOrderValue(value2D.y, velocity2D.y, target2D.y, step),
+  if (!(seconds > 0) || !Number.isFinite(target2D.x) || !Number.isFinite(target2D.y)) {
+    return { value2D: { ...value2D }, velocity2D: { ...velocity2D }, previousTarget2D: { ...previousTarget2D } }
   }
+  const step = secondOrderStep(settings, seconds)
+  const x = stepComponent(value2D.x, velocity2D.x, previousTarget2D.x, target2D.x, step)
+  const y = stepComponent(value2D.y, velocity2D.y, previousTarget2D.y, target2D.y, step)
   return {
-    value2D: next2D,
-    velocity2D: {
-      x: secondOrderVelocity(value2D.x, velocity2D.x, previousTarget2D.x, target2D.x, step),
-      y: secondOrderVelocity(value2D.y, velocity2D.y, previousTarget2D.y, target2D.y, step),
-    },
+    value2D: { x: x.value, y: y.value },
+    velocity2D: { x: x.velocity, y: y.velocity },
     previousTarget2D: { ...target2D },
   }
 }
@@ -67,22 +64,17 @@ export function stepSecondOrder3D(
   settings: SecondOrderSettings,
   seconds: number,
 ): SecondOrderState3D {
-  if (!(seconds > 0) || !Number.isFinite(target3D.x) || !Number.isFinite(target3D.y) || !Number.isFinite(target3D.z))
-    return { ...state }
-  const step = secondOrderStep(settings, seconds)
   const { value3D, velocity3D, previousTarget3D } = state
-  const next3D = {
-    x: secondOrderValue(value3D.x, velocity3D.x, target3D.x, step),
-    y: secondOrderValue(value3D.y, velocity3D.y, target3D.y, step),
-    z: secondOrderValue(value3D.z, velocity3D.z, target3D.z, step),
+  if (!(seconds > 0) || !Number.isFinite(target3D.x) || !Number.isFinite(target3D.y) || !Number.isFinite(target3D.z)) {
+    return { value3D: { ...value3D }, velocity3D: { ...velocity3D }, previousTarget3D: { ...previousTarget3D } }
   }
+  const step = secondOrderStep(settings, seconds)
+  const x = stepComponent(value3D.x, velocity3D.x, previousTarget3D.x, target3D.x, step)
+  const y = stepComponent(value3D.y, velocity3D.y, previousTarget3D.y, target3D.y, step)
+  const z = stepComponent(value3D.z, velocity3D.z, previousTarget3D.z, target3D.z, step)
   return {
-    value3D: next3D,
-    velocity3D: {
-      x: secondOrderVelocity(value3D.x, velocity3D.x, previousTarget3D.x, target3D.x, step),
-      y: secondOrderVelocity(value3D.y, velocity3D.y, previousTarget3D.y, target3D.y, step),
-      z: secondOrderVelocity(value3D.z, velocity3D.z, previousTarget3D.z, target3D.z, step),
-    },
+    value3D: { x: x.value, y: y.value, z: z.value },
+    velocity3D: { x: x.velocity, y: y.velocity, z: z.velocity },
     previousTarget3D: { ...target3D },
   }
 }

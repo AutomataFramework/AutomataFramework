@@ -6,11 +6,12 @@ import { add2D, clampLength2D, scale2D, type Vector2D } from '../numbers/vector-
 export type CameraShakeSettings = { decayPerSecond: number; noiseSpeed: number; kickTicks: number }
 /** Default timing for camera feedback. */
 export const cameraShakeDefaults: CameraShakeSettings = { decayPerSecond: 2, noiseSpeed: 18, kickTicks: 9 }
-/** Maximum travel per unit of noise or kick, in pixels or world units, and roll in radians. */
+/** Maximum travel per unit of noise or kick, in pixels or world units, and rotation in radians. */
 export const cameraShakeLimits = {
   offsetPixels: { x: 14, y: 11 },
   offset3D: { x: 0.14, y: 0.11 },
   rollRadians: 0.045,
+  rotateRadians: 0.021,
   kickPixels: 10,
   kick3D: 0.1,
 } as const
@@ -75,8 +76,9 @@ export function addCameraKick(
   tick: number,
   settings = cameraShakeDefaults,
 ): CameraShakeState {
+  if (!(strength > 0) || !direction2D || (!direction2D.x && !direction2D.y)) return { ...state }
   const prior = remainingKick(state, tick, settings)
-  const kick = direction2D ? add2D(prior, scale2D(direction2D, strength)) : prior
+  const kick = add2D(prior, scale2D(direction2D, strength))
   return { ...state, kick2D: clampLength2D(kick, 1), kickTick: tick }
 }
 

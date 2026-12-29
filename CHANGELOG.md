@@ -4,12 +4,12 @@
 
 ### Core dynamics and camera feedback
 
-- Follow scalar, vector and angle targets with `stepSecondOrder` and its variants. Use `secondOrderStep` to share coefficients across an array.
+- Follow scalar, vector and angle targets with `stepSecondOrder` and its variants. Use `secondOrderCeiling` to find the highest frequency that preserves the response at your step length. In array loops, pass the result of `secondOrderValue` and the target velocity to `secondOrderVelocity`.
 - Normalize rotations, build yaw rotations and blend along the shorter arc with `slerpQuaternions`.
-- Sample decaying camera shake and directional kick with `cameraShake(renderer)`. Set each player's gain with `setShakeStrength`. Reduced motion halves translation and removes roll.
-- Repeated squash hits add to each target's current displacement and preserve its return velocity. Rewinding clears squash and camera motion.
+- Sample decaying camera shake and directional kick with `cameraShake(renderer)`. Set each player's gain with `setShakeStrength`. Empty kicks leave the decay timer unchanged. Reduced motion halves translation and removes roll.
+- Repeated squash hits add to each target's current displacement and preserve its return velocity. Squashes shorter than ten ticks use the frequency ceiling. Rewinding clears squash and camera motion.
 
-<!-- Public API: 7660dce14850a610927b47eb5c75e1778726922bda819ad04960121ff03e72ef -->
+<!-- Public API: d29df773c511fbded4ecb432c4a981907b2b3daeec40686163a0a04d9db64009 -->
 
 ### M4A.1j–l - Garment supports, prop grips and figure controls
 

@@ -18,6 +18,8 @@ Set `STRAND_CAPTURE=legacy-vs-new` to compare the bareheaded pair (H1), fitted h
 
 Each clip shows both solvers side by side. The legacy solver on the left uses the crosswind component it supports. The graded solver on the right also takes rear wind. Both runs use the same fitted mesh, camera and pose log.
 
+In H9, check the base of the collar as the head turns. In H11, watch the lapels and sleeve edges through the running turn at ticks 184 to 202. The jacket should stay over the shirt and arms at both draw rates.
+
 ## Other outfits
 
 Open [the bare meshes](/figure/?pair=bare&surface=mesh) or switch **Pair** to change outfits. Use **Surface** to switch between **Mesh** and **Splats**, or choose **Compare** to see both side by side. Watch the sleeves while the cloth moves. Check that Keeper’s belt and Watchman’s shoulder strap follow the coats beneath them.

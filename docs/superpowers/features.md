@@ -509,7 +509,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Mark covered roots and upper guide nodes with zero displacement under a hat. | `packages/characters/tests/guides.test.ts` | "hat boundaries separate guides and only restrain the first two nodes" |
 | Keep wisps on their outer locks without moving the roots. | `packages/characters/tests/strands.test.ts` | name + ' measures fitted rows across lining, layers, pieces and wisps, excluding scalp and lashes' |
 | Separate overlapping rows of covered and exposed roots. | `packages/characters/tests/guides.test.ts` | 'interleaved hat roots keep separate ' + (closed ? 'closed' : 'open') + ' guide rings' |
-| Keep folded locks clear of the fitted hat, collar and face, and the skirt clear of the walking calf at 60 and 30 fps. | `packages/cloth/tests/clearance.test.ts` | testId + ' fitted mesh clearance' |
+| At 60 and 30 fps, keep hair clear of the hat, collar and face, the skirt clear of the calf and the jacket over the shirt and skin with its collar closed. | `packages/cloth/tests/clearance.test.ts` | testId + ' fitted mesh clearance' |
 | Let the tips move below the fitted brim. | `packages/characters/tests/strands.test.ts` | "Keeper binds the fitted separates hat without restraining the lower locks" |
 | Blend garment springs and carry narrow bands with the fabric beneath them. | `packages/characters/tests/garment-binding.test.ts` | name + ' blends garment springs by distance and orders parents by depth' |
 | Turn a gust across the figure. | `packages/cloth/tests/lifecycle.test.ts` | "scalar wind matches positive X velocity and crosswind moves the tip along Z" |

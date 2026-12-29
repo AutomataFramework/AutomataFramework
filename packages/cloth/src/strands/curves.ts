@@ -11,8 +11,9 @@ export const curves = Object.freeze({
     knot(2 / 3, 4.5, 0.68, -0.1, 0.036),
     knot(1, 3, 0.55, -0.2, 0.055),
   ]),
-  hem: Object.freeze([knot(0, 10, 1, 0.1, 0.01), knot(1, 3.8, 0.62, -0.15, 0.12)]),
-  soft: Object.freeze([knot(0, 9, 0.95, 0.1, 0.02)]),
+  // Free edges include the neckline, where the collar stand overlaps the coat by 3 mm.
+  hem: Object.freeze([knot(0, 10, 1, 0.1, 0.003), knot(1, 3.8, 0.62, -0.15, 0.003)]),
+  soft: Object.freeze([knot(0, 9, 0.95, 0.1, 0.005)]),
 })
 
 export function response(curve: typeof curves.hair, depth: number) {

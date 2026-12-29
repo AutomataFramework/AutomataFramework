@@ -293,9 +293,9 @@ export {
   death,
   takeFeedback,
 } from './requests/player-feedback.ts'
-export { buzz, takeBuzzes } from './requests/buzz.ts'
-export type { Popup } from './requests/popups.ts'
-export { notice, popup, takePopupDetails, takePopups } from './requests/popups.ts'
+export { buzz, takeBuzzes } from './feedback-requests/buzz.ts'
+export type { Popup } from './feedback-requests/popups.ts'
+export { notice, popup, takePopupDetails, takePopups } from './feedback-requests/popups.ts'
 export {
   hint,
   hudEvent,
@@ -306,8 +306,8 @@ export {
   nextHoldTicks,
   nextLit,
   takeHints,
-} from './requests/hints.ts'
-export type { Hint, Marker } from './requests/hints.ts'
+} from './feedback-requests/hints.ts'
+export type { Hint, Marker } from './feedback-requests/hints.ts'
 export { clamp, curveComponent, inverseLerp, lerp, smoothStep } from './numbers/numbers.ts'
 export { ease, eases, tween } from './numbers/eases.ts'
 export { startTimeline, startTween, stopTween } from './tweens/tweens.ts'
@@ -339,13 +339,13 @@ export {
   hasListener,
   placeSound3D,
 } from './requests/sound-position-3d.ts'
-export { faceFrom, takeFacing, type Facing } from './requests/facing.ts'
+export { faceFrom, takeFacing, type Facing } from './feedback-requests/facing.ts'
 export { listenFrom2D, takeListener2D, placeSound2D } from './requests/position.ts'
 export type { Listener2D, Heard } from './requests/position.ts'
 export { playSound, takeSounds, type Ask, type SoundOptions } from './requests/position.ts'
 export type { TrackOptions } from './requests/queue.ts'
-export { cue } from './requests/cues.ts'
-export type { Cue, CueSide } from './requests/cues.ts'
+export { cue } from './feedback-requests/cues.ts'
+export type { Cue, CueSide } from './feedback-requests/cues.ts'
 export type { Problem, Result } from './lib/result.ts'
 export { createRollbackSession } from './rollback/session.ts'
 export type { RollbackOptions } from './rollback/session.ts'
@@ -408,7 +408,7 @@ export type {
 } from './numbers/world-query.ts'
 export { springToward, type Spring } from './numbers/spring.ts'
 export * from './camera-shake/shake.ts'
-export { setMotion, motionLevel, setShakeStrength, shakeStrength } from './requests/motion.ts'
+export { setMotion, motionLevel, setShakeStrength, shakeStrength } from './feedback-requests/motion.ts'
 export * from './numbers/quaternion-3d.ts'
 export {
   decayVelocity,
@@ -433,7 +433,7 @@ export { srgbToLinear, brightness, oklab } from './colour/colour.ts'
 export { defineGame, type GameDefinition, type SharedThings, type ObjectsOf } from './engine/definition.ts'
 export { gameFromPlan } from './runtime/game.ts'
 export { isSavedStore } from './shared/stores.ts'
-export { presentationFlag, presentationFlagOn } from './requests/presentation.ts'
+export { presentationFlag, presentationFlagOn } from './feedback-requests/presentation.ts'
 export { createEngine, engineFor, group, orderProblemDetails, planFor } from './runtime/definition.ts'
 export type { AtomStore, NestedData, NestedStore, ReadableStore, RecordStore, Viewed } from './engine/stores/types.ts'
 export { sharedAtom, sharedComputed, sharedDeepMap, sharedMap, type StoreValues } from './shared/stores.ts'
@@ -562,8 +562,8 @@ export * from './colour/images.ts'
 export { drawGizmo, type GizmoStyle, type Gizmos } from './editor/gizmos.ts'
 export type { MonitorChannel } from './engine/types.ts'
 export { monitor, type MonitorValue, type PlanOrder } from './development-input/monitor.ts'
-export { messagePort, memoryPorts, type RemotePort, type RemoteGuard, type RemoteSession } from './remote/port.ts'
-export { connectRemote, type RemoteClient } from './remote/client.ts'
+export { messagePort, memoryPorts, type RemotePort, type RemoteGuard, type RemoteSession } from './remote-ports/port.ts'
+export { connectRemote, type RemoteClient } from './remote-ports/client.ts'
 export { serveRemote } from './remote/server.ts'
 export { inspectionClient } from './replay/inspection.ts'
 export type { PlacedThing } from './picking/picking.ts'

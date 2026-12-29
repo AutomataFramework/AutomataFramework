@@ -6,7 +6,7 @@ import type { EmitterTime } from '../emitters/particles.ts'
 import { checking } from '../lib/development.ts'
 import { gameTick, ticksPerSecond } from '../numbers/timers.ts'
 import { rendererHost } from '../simulation/renderer.ts'
-import { motionLevel, shakeStrength } from '../requests/motion.ts'
+import { motionLevel, shakeStrength } from '../feedback-requests/motion.ts'
 import { scale2D, type Vector2D } from '../numbers/vector-2d.ts'
 import {
   addCameraKick,

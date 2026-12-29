@@ -11,6 +11,7 @@ import {
 import { boneNames, readGlb, readRig } from '@automataframework/3d/scene'
 import { createEngine, createSimulationHost } from '@automataframework/core'
 import { Line3, Vector3 } from 'three/webgpu'
+import { automataBase } from '../../base-figures/src/index.ts'
 import { appearance, authorFigure, defaultAppearance } from '../../characters/src/author.ts'
 import { files } from '../../characters/tests/files.ts'
 import { matrices } from '../../characters/tests/poses.ts'
@@ -24,7 +25,7 @@ import { poseBodyColliders } from '../src/colliders.ts'
 import { skinned } from '../src/chains/proxies.ts'
 
 async function prepare(id: string) {
-  const recipe = id.startsWith('automata-')
+  const recipe = automataBase.some((base) => base.id === id)
     ? defaultAppearance(id)
     : appearance(
         JSON.parse(
@@ -86,7 +87,7 @@ test('the public Keeper hair binding swings and settles when the neck turns', as
   expect(difference(draw(91))).toBeLessThan(0.0001)
 }, 60000)
 
-for (const id of ['keeper', 'watchman', 'automata-girl', 'automata-boy'])
+for (const id of ['keeper', 'watchman', ...automataBase.map((base) => base.id)])
   test(
     id + ' rests outside body capsules and clears them in a gust',
     async () => {

@@ -127,7 +127,25 @@ test('a tip on the capsule axis has a finite escape direction', () => {
   expect(Math.hypot(x, y)).toBeGreaterThanOrEqual(0.045)
 })
 
-test('a moving body joint intercepts a swinging hair tip', () => {
+for (const radius of [NaN, Infinity])
+  test('a ball with radius ' + radius + ' leaves the spring tip unchanged', () => {
+    const { sample } = run({ colliders: [{ shape: 'ball', offset3D: center, radius }] })
+    expect(sample(1).offsets).toEqual(run().sample(1).offsets)
+  })
+
+test('an undefined contact distance leaves the spring tip unchanged', () => {
+  const { sample } = run({ colliders: [{ shape: 'ball', offset3D: { ...center, x: NaN }, radius: 0.045 }] })
+  expect(sample(1).offsets).toEqual(run().sample(1).offsets)
+})
+
+test('a tip at the center of a ball escapes with finite offsets', () => {
+  const { sample } = run({ colliders: [{ shape: 'ball', offset3D: { ...origin, y: -0.2 }, radius: 0.045 }] })
+  const { offsets } = sample(1)
+  expect(offsets.every(Number.isFinite)).toBe(true)
+  expect(Math.hypot(...offsets.subarray(3))).toBeGreaterThanOrEqual(0.045)
+})
+
+test.each([1, 2])('a body joint moved after tick 1 clears the hair tip at tick %i', (tick) => {
   const figure = strand({
     bodyColliders: [
       {
@@ -149,7 +167,7 @@ test('a moving body joint intercepts a swinging hair tip', () => {
   motion.step(figure, rows, 1, offsets)
   expect(offsets[3]).toBe(0)
   rows.set([0, -1, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0], 12)
-  motion.step(figure, rows, 2, offsets)
+  motion.step(figure, rows, tick, offsets)
   expect(Math.hypot(offsets[3]! - center.x, offsets[4]!)).toBeGreaterThanOrEqual(0.045)
 })
 

@@ -1,11 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { automataBase } from '@automataframework/base-figures'
 import { add3D, dot, length3D, scale3D, subtract3D } from '@automataframework/core'
 import { bodyColliders, defaultAppearance } from '../src/author.ts'
 import { bodySupports } from '../src/garment-support/support.ts'
 import { shapeBody } from './files.ts'
 
-for (const id of ['automata-boy', 'automata-girl']) {
+for (const { id } of automataBase) {
   test(id + ' fits both capsule caps inside each bind-pose support', () => {
     const body = shapeBody(id, defaultAppearance(id).body)
     const supports = bodySupports(body)

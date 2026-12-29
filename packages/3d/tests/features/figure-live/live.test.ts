@@ -2,8 +2,8 @@ import { fixtureRenderer } from '../../lib/renderer.ts'
 import { test, expect } from 'bun:test'
 import { createSimulationHost, newState } from '@automataframework/core'
 import { registerFigure, updateFigure, releaseFigure } from '../../../src/scene.ts'
-import { bendy, heroFiles } from '../../lib/figure-fixture.ts'
-import { bake, options } from '../bake/fixture.ts'
+import { bendy, bendyFull, heroFiles } from '../../lib/figure-fixture.ts'
+import { bake, json, options } from '../bake/fixture.ts'
 import { glb } from '../../lib/glb.ts'
 import { drawing3D } from '../../../src/draw/draw.ts'
 import { compose, isFigureBatch as sceneGuard } from '../../../src/scene.ts'
@@ -17,15 +17,20 @@ import { settings } from '../figures/game.ts'
 import { reader } from '../figures/files.ts'
 import { mesh, cloud, rig, move, pose, origin } from './parts.ts'
 
-async function loadCapsules(colliders: unknown) {
+function loadCapsules(colliders: unknown) {
   const model = bendy()
   Reflect.deleteProperty(model.source.meshes[0]!.primitives[0]!, 'material')
   Object.assign(model.source, { extras: { automataClothColliders: colliders } })
-  const files = heroFiles('mesh', false).set('bendy.glb', glb(model))
+  return loadHero(heroFiles('mesh', false).set('bendy.glb', glb(model)))
+}
+
+async function loadHero(files: ReturnType<typeof heroFiles>) {
   const read = async (path: string) => new Blob([new Uint8Array(files.get(path)!)])
   const own = createSimulationHost()
   try {
     await loadFigureDraws3D(referenceBackend3D(), { manifest: settings, read }, own)
+    const hero = draws(own).get('hero')!
+    return { order: hero.order, jointCount: hero.rig!.joints.length }
   } finally {
     own.destroy()
   }
@@ -41,6 +46,23 @@ test('the figure loader rejects malformed, excessive and out-of-range cloth caps
   await expect(loadCapsules([{ ...capsule, joint: bendy().source.skins[0]!.joints.length }])).rejects.toThrow(
     'invalid cloth colliders',
   )
+})
+
+test('a subset skin validates capsule indices against the full rig', async () => {
+  const files = heroFiles('splat').set('bendy.glb', glb(bendyFull()))
+  const baked = bake({ ...options, count: 101 })
+  const source = JSON.parse(json(baked))
+  const binary = baked.subarray(28 + baked.readUInt32LE(12))
+  function load(joint: number) {
+    const capsule = { shape: 'capsule', joint, radius: 1, offset3D: [0, 0, 0], tail3D: [0, 1, 0] }
+    source.extras = { automataClothColliders: [capsule] }
+    return loadHero(files.set('bendy.splat.glb', glb({ source, binary })))
+  }
+  const { order, jointCount } = await load(0)
+  const joint = Math.max(...order)
+  expect(joint).toBeGreaterThanOrEqual(order.length)
+  await load(joint)
+  await expect(load(jointCount)).rejects.toThrow('invalid cloth colliders')
 })
 
 function setup() {

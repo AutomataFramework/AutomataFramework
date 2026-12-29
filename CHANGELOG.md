@@ -2,7 +2,11 @@
 
 ## Unreleased
 
+### Cloth body colliders
+
 - Rebuild authored figures and their splats to let hair and cloth collide with the torso, shoulders, arms and legs. Use `bodyColliders` from `@automataframework/characters/author` to fit the same capsules to a shaped base figure.
+
+<!-- Public API: d513748024efbc610fe5c3c41757c78e51ef19c148cf3963ad7312491f4d0dd5 -->
 
 ### M4A.1j–l - Garment supports, prop grips and figure controls
 

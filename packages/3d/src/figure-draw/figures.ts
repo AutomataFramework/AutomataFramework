@@ -83,7 +83,7 @@ export async function loadFigureDraws3D(backend: BatchStore3D, options: Options,
           ? modelExtras.automataClothColliders
           : [],
       )
-    if (!colliders.success || colliders.data.some(({ joint }) => joint >= order.length))
+    if (!colliders.success || colliders.data.some(({ joint }) => joint >= rig.joints.length))
       throw Error(path + ' has invalid cloth colliders.')
     const lattice =
       modelExtras && typeof modelExtras === 'object' && 'automataCloth' in modelExtras ? modelExtras.automataCloth : []

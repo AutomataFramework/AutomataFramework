@@ -7,7 +7,7 @@ import { type keeper3D, own } from '../../geometry/lifetime.ts'
 import type { Geometry } from '../../geometry/batches.ts'
 import { splatIndices } from '../splats/rows.ts'
 import { cloudSurface, coveredSkin, garmentSamples, surfaceRecords } from '../parts/surface.ts'
-import { surfaceState, type Picture } from './overlays.ts'
+import { surfaceState, type Picture } from '../overlays/overlays.ts'
 
 type State = NonNullable<ReturnType<typeof surfaceState.get>>
 function regionRows(state: State) {

@@ -13,7 +13,7 @@ import type { SheetRows } from '../../geometry/sheet.ts'
 import type { Rig } from '../../rig/rig.ts'
 import { attachment } from '../../geometry/attachment.ts'
 import { figureCloth, type FigureCloth, type JointCollider } from '../cloth/binding.ts'
-import type { PreparedFigure } from './overlays.ts'
+import type { PreparedFigure } from '../overlays/overlays.ts'
 import { secondaryRows, sheetRows } from '../../draw/figure.ts'
 
 /** A collision surface in drawing space, or relative to a socket when attached. */

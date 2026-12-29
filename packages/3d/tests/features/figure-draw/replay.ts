@@ -17,7 +17,7 @@ import {
   paintFigureOverlay,
   wearGarment,
   surfaceState,
-} from '../../../src/figure-draw/deform/overlays.ts'
+} from '../../../src/figure-draw/overlays/overlays.ts'
 import { writeMorphs } from '../../../src/figure-draw/deform/morphs.ts'
 import { applyFlexion } from '../../../src/figure-draw/deform/flexion.ts'
 import { fixtureRenderer } from '../../lib/renderer.ts'

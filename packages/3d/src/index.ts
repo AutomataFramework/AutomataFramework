@@ -27,7 +27,7 @@ export {
   paintFigureOverlay,
   wearGarment,
   type SurfaceOverlay,
-} from './figure-draw/deform/overlays.ts'
+} from './figure-draw/overlays/overlays.ts'
 export {
   setSecondaryMotion,
   type SecondaryMotion,

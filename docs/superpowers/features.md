@@ -1041,11 +1041,11 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | [Author and bake two skinned characters](../../packages/characters/README.md#author-a-figure) with face detail and no chest skin under the shirt | `packages/characters/tests/author.test.ts` | 'RST-37 and RST-44 ' + id + ' compiles deterministically and follows ten poses' |
 | Read flexion from relative joint rotation | `packages/characters/tests/cloth.test.ts` | "RST-43 flexion reads both bone rows and ignores shared rotation" |
 | Check folded sleeves and knees | `packages/characters/tests/flexion.test.ts` | 'RST-117 flexion holds elbow and knee panels clear through ten poses on ' + base |
-| Share a texture across layers | `packages/characters/tests/secondary.test.ts` | "RST-43 layers share one offset texture upload per drawn tick" |
-| Keep contact tests in the drape | `packages/characters/tests/secondary.test.ts` | "RST-118 a live step calls neither authoring constraint nor capsule test" |
+| Step each copy once and release its motion when it leaves the scene. | `packages/3d/tests/features/figure-draw/deformers.test.ts` | "a provider steps once per drawn copy, preserves flexion indices and releases its copies" |
+| Check hair displacement at each guide depth. | `packages/characters/tests/guides.test.ts` | "graded motion stays finite and bounded for 120 ticks on fresh guides" |
 | Preserve spring motion across skipped draws | `packages/characters/tests/cloth.test.ts` | "RST-43 springs keep moving at half rate and over a dropped frame" |
 | Identify the oversized panel | `packages/characters/tests/cloth.test.ts` | "RST-118 a 129th node names the panel to resize" |
-| Step the 128-node lattice once per tick with `secondaryMotion3D` and restart springs at rest. | `packages/characters/tests/cloth.test.ts` | "RST-118 one visit per node and rest on load, seek and reset" |
+| Restart graded springs at rest after a seek or reset. | `packages/characters/tests/cloth.test.ts` | "RST-118 springs start at rest on load, seek and reset" |
 | Refuse an oversized lattice | `packages/characters/tests/cloth.test.ts` | "RST-118 a 129th node names the hair setting to lower" |
 | Replay a game with cloth and hair motion | `packages/characters/tests/cloth.test.ts` | "RST-39 recorded play has identical hashes with motion on, off and reset every 60 ticks" |
 | Load a bound format 2 splat figure without fetching its mesh. | `packages/characters/tests/standalone.test.ts` | "RST-88 a format 2 splat-only actor opens without fetching the source mesh" |

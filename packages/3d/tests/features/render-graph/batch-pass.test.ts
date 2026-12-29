@@ -1,3 +1,4 @@
+import { clothFrame } from '../../lib/cloth.ts'
 import { expect, test } from 'bun:test'
 import { Mesh, MeshBasicMaterial, OrthographicCamera, Scene } from 'three/webgpu'
 import type { GpuTexture, RenderOwner, TextureDescription } from '@automataframework/core/render'
@@ -46,8 +47,10 @@ test('plain batches retain draw slots and uploads until the pass releases them',
   const pass = batchPass(owner, scene)
   const camera = new OrthographicCamera()
   const colour = { description: { width: 8, height: 8 } } as GpuTexture
-  const cloth = { attributes: new Float32Array(24), offsets: new Float32Array(4) }
-  const batch = { geometry: { vertices: new Float32Array(33) }, uniforms: new Float32Array(40), cloth }
+  const geometryData = { vertices: new Float32Array(33) }
+  const joints = new Float32Array(12)
+  const cloth = clothFrame(geometryData, new Float32Array(24))(joints, new Float32Array(4))
+  const batch = { geometry: geometryData, uniforms: new Float32Array(40), joints }
   function frame() {
     pass.begin()
     pass.draw(colour, { draws: [batch] }, camera)

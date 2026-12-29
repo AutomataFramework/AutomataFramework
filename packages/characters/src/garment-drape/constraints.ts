@@ -1,5 +1,5 @@
 import { clamp, type Vector3D } from '@automataframework/core'
-import { type Particle3D } from '../cloth/particle.ts'
+type Particle3D = { position: Vector3D; pinned: boolean }
 export type Capsule3D = { start: Vector3D; end: Vector3D; radius: number }
 export function distanceConstraint3D(a: Particle3D, b: Particle3D, length: number, compliance: number) {
   let lambda = 0

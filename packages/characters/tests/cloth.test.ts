@@ -15,7 +15,8 @@ import {
 import { bakeModel, bakeProblems } from '@automataframework/3d/bake'
 import { readGlb, readSkin, readRig, readSplats, boneNames } from '@automataframework/3d/scene'
 import { authorFigure, appearance, bindCloth } from '../src/author.ts'
-import { simulateCloth, type SecondaryNode } from '../src/draw.ts'
+import type { ClothParticle } from '@automataframework/3d'
+import { outfitMotion } from '../../cloth/tests/outfit.ts'
 import { matrices, poses } from './poses.ts'
 
 function checked<Value>(result: Result<Value>) {
@@ -29,10 +30,10 @@ async function prepareOutfit() {
   const { bytes } = checked(await authorFigure(recipe.base, recipe, files))
   const source = checked(readGlb('keeper.glb', bytes))
   const rig = checked(readRig(source, 'keeper.glb', boneNames('own')))
-  const particles: SecondaryNode[] = JSON.parse(
+  const particles: ClothParticle[] = JSON.parse(
     Buffer.from(bytes).toString('utf8', 20, 20 + Buffer.from(bytes).readUInt32LE(12)),
   ).extras.automataCloth
-  const motion = simulateCloth({ particles, rig, order: rig.joints.map((_, i) => i) })
+  const motion = outfitMotion({ particles, rig, order: rig.joints.map((_, i) => i) })
   const rows = poses.map((pose) => {
     const transforms = matrices({ rig }, pose)
     return Float32Array.from(
@@ -145,7 +146,7 @@ test('RST-43 and RST-88 bound splats follow their source triangle through ten po
 test('RST-43 flexion reads both bone rows and ignores shared rotation', () => {
   const rig = { joints: outfit().rig.joints.slice(0, 2) }
   rig.joints[1] = { ...rig.joints[1]!, parent: 0 }
-  const motion = simulateCloth({
+  const motion = outfitMotion({
     rig,
     order: [1, 0],
     particles: [{ kind: 'flexion', joint: 0, direction: [0, 0, -1], gain: 0.03 }],
@@ -165,31 +166,19 @@ test('RST-43 flexion reads both bone rows and ignores shared rotation', () => {
     assert.ok(Math.abs(offset[2]! + c * 0.03) < 1e-8)
   }
 })
-test('RST-118 one visit per node and rest on load, seek and reset', { timeout: 60000 }, () => {
+test('RST-118 springs start at rest on load, seek and reset', { timeout: 60000 }, () => {
   const { particles, rig, rows } = outfit()
-  const visits = particles.map(() => 0)
-  const nodes = new Proxy(particles, {
-    get(target, key, receiver) {
-      if (typeof key === 'string' && /^\d+$/.test(key)) visits[Number(key)]!++
-      return Reflect.get(target, key, receiver)
-    },
-  })
-  const motion = simulateCloth({ particles: nodes, rig, order: rig.joints.map((_, i) => i) })
+  const motion = outfitMotion({ particles, rig, order: rig.joints.map((_, i) => i) })
   assert.deepEqual(
     new Set(particles.map((node) => (node.kind === 'spring' ? node.region : node.kind))),
     new Set(['soft', 'hair', 'hem', 'flexion']),
   )
   for (const tick of [0, 1, 40, 41, 42]) {
     if (tick === 42) motion.reset()
-    visits.fill(0)
     const offsets = motion.step(rows[0]!, tick, 5)
     assert.equal(offsets.length, 512)
     assert.equal(offsets.some(Boolean), tick === 1 || tick === 41)
-    motion.step(rows[0]!, tick, 5)
-    assert.deepEqual(
-      visits,
-      particles.map(() => 1),
-    )
+    assert.deepEqual(motion.step(rows[0]!, tick, 5), offsets)
   }
 })
 test('RST-118 a 129th node names the hair setting to lower', { timeout: 60000 }, async () => {
@@ -221,8 +210,8 @@ test('RST-118 a 129th node names the panel to resize', () => {
 test('RST-43 springs keep moving at half rate and over a dropped frame', () => {
   const { particles, rig, rows } = outfit()
   const source = { particles, rig, order: rig.joints.map((_, i) => i) }
-  const full = simulateCloth(source),
-    half = simulateCloth(source)
+  const full = outfitMotion(source),
+    half = outfitMotion(source)
   let previous = new Float32Array(512)
   for (let tick = 0; tick <= 60; tick++) {
     const expected = full.step(rows[0]!, tick, 1)

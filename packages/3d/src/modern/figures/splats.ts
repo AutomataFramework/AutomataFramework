@@ -1,4 +1,3 @@
-import { secondaryRows } from '../../draw/figure.ts'
 import { splatRadius, translucent } from '../../figure-draw/splats/split.ts'
 import { spriteBatch } from '../../sprites/batch.ts'
 import { modernSprite } from '../../shaders/modern/figures/sprite.ts'
@@ -6,7 +5,7 @@ import { splatPixel } from '../../shaders/splat/constants.ts'
 import { figureRows, figureOffset } from '../../shaders/shared/layout.ts'
 import { splatOffset } from '../../shaders/modern/figures/layout.ts'
 import { origin3D } from '../../figure-draw/render/shared.ts'
-import { type Batch, isFigureBatch, derived } from '../../index.ts'
+import { type Batch, derived } from '../../index.ts'
 import { srgbToLinear } from '@automataframework/core'
 import type { DrawList, TextureSource } from '../../index.ts'
 import type { ModernSettings } from '../materials/settings.ts'
@@ -52,7 +51,6 @@ export function figures3D(settings: ModernSettings, bindProbes = settings.bindPr
     const radius = splat ? splatRadius(batch) : 1
     const near = batch.uniforms[figureRows.surface.w]!
     data.set([bakedRegions ? -radius : radius, splatPixel(width), splatPixel(height), near], figureOffset.splatSettings)
-    const cloth = isFigureBatch(batch) && !secondaryRows.get(batch.joints) ? settings.cloth?.(batch) : undefined
     return {
       figure: !!batch.joints,
       rows: batch.joints ?? identity,
@@ -61,7 +59,6 @@ export function figures3D(settings: ModernSettings, bindProbes = settings.bindPr
       vertices: geometry.vertices,
       data,
       image: albedo(batch.picture ?? settings.modelTextures?.[data[figureOffset.owner]!] ?? geometry.texture),
-      cloth,
       blend: !!translucent.get(batch)?.order || opacity < 1,
     }
   }

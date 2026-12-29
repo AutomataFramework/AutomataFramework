@@ -4,13 +4,14 @@
 
 ### Figure cloth and directional wind
 
+- Replace `clothDraw` and `simulateCloth` with the `@automataframework/cloth` extension. Remove the `cloth` option from `vintageLook` and `modernLook`. Both looks read the same figure offsets. Use `ClothParticle` from `@automataframework/3d` in place of `SecondaryNode`.
 - Rebuild fitted meshes and splats for head, neck, hat and collar contacts. Hair guides limit the movement of folded cards. Hats and raised collars follow the skeleton, and skirts leave more room for walking.
 - Attach, replace or clear cloth on registered figures with `setFigureCloth`. Use `clothParticleSchema` to validate springs and flexion nodes. Existing figures still load.
 - Rebuild fitted figures and splats to blend neighbouring hair guides and garment springs. Covered guides mark their first two nodes with a zero displacement cap.
 - Pass a drawing-space velocity in metres per second to the cloth wind callback. A number still means speed along positive X.
 - Removing a deformer twice now leaves a later registration intact. Bake tools can hash a typed array slice with `digestValues`.
 
-<!-- Public API: 01fe85e744676803939cbad0bf67093b49b3455313d10f3f64f9894c26870209 -->
+<!-- Public API: 5acc890ff006637651d27a075d9b18a114f894bc9126b476aa6d3ea51d5af942 -->
 
 ### Capsule cameras and figures
 

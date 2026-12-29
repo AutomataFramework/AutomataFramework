@@ -1,5 +1,5 @@
 import { materialOffset, lightingMode } from '../../shaders/modern/lighting/layout.ts'
-import type { ClothBinding, SplatLod3D } from '../../figure-draw/render/shared.ts'
+import type { SplatLod3D } from '../../figure-draw/render/shared.ts'
 import type { Vector3D } from '@automataframework/core'
 import type { Material } from './names.ts'
 import { stockMaterial } from '../../look/stock.ts'
@@ -7,7 +7,7 @@ import { baseColour, glow, type Material as FileMaterial } from '../../materials
 import { wearLevels } from '../../materials/stock.ts'
 import { mapRows } from '../../shaders/shared/layout.ts'
 import type { FrameEffects3D } from '../post/frame.ts'
-import type { BuiltMesh, ContactPool, FigureBatch, LightField, TextureSource, LookSettings } from '../../index.ts'
+import type { BuiltMesh, ContactPool, LightField, TextureSource, LookSettings } from '../../index.ts'
 import { directionalEnergy3D } from '../../materials/energy.ts'
 import { uniforms3D } from '../pbr/vertices.ts'
 /** One local light shared by both looks. */
@@ -34,7 +34,6 @@ export type ModernSettings = FrameEffects3D &
     lightmap?: TextureSource
     bakedMeshes?: ReadonlyMap<BuiltMesh, TextureSource> | undefined
     materials?: Record<string, Partial<Material>>
-    cloth?: ((batch: FigureBatch) => ClothBinding | undefined) | undefined
     splatLod: SplatLod3D
   }
 export type { Material } from './names.ts'

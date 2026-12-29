@@ -257,32 +257,31 @@ still bake as format 1. Older bakes draw in the fitted pose. Run `automata bake`
 
 ## Draw cloth in Vintage and Modern
 
-Create one controller per stage. Set its clock to the game tick being drawn. Use a distinct owner
-for each figure. The controller samples the solved joint rows and advances once per tick.
+Install [@automataframework/cloth](../cloth/README.md) and add it to the game's `extensions` array.
+Vintage and Modern read the same offsets when you switch looks. Give each copy a stable
+`owner` when you pass matrices to `drawFigure`. Motion stays out of saved game state.
+
+If you assemble modules by hand, add `cloth()` alongside `module3D`. This example applies a
+crosswind of 6 metres per second for the first 120 ticks.
 
 ```ts
-import { clothDraw } from '@automataframework/characters/draw'
+import { cloth } from '@automataframework/cloth'
+import { module3D } from '@automataframework/3d'
 import { modernLook } from '@automataframework/3d/modern'
 import { vintageLook } from '@automataframework/3d/vintage'
 
-const motion = clothDraw(() => state.tick)
-const vintage = vintageLook({ cloth: motion.cloth })
-const modern = modernLook({ cloth: motion.cloth })
+const motion = cloth({ wind: (tick) => (tick < 120 ? 6 : 0) })
+const modules = [module3D({ looks: [vintageLook(), modernLook()] }), motion]
 ```
 
-Pass both adapters to the same [stage](../3d/README.md#switch-presets).
-Call `motion.reset()` after loading or seeking. Springs start at rest. The controller catches up
-after gaps of up to eight ticks and restarts on a larger gap or a backward jump.
-Keep the controller outside `state.game`. Plain and Automata use joint transforms alone.
+Call `motion.reset()` after a cut. Springs catch up after gaps of up to eight ticks and restart after a longer gap or a backward seek.
 
 The compiler binds hair, free hems and soft fabric to springs. A `flexion` node lifts fabric
 as a joint bends relative to its parent. Turning both together leaves the bend unchanged.
 The lattice holds at most 128 nodes per figure across hair and garments. If it overflows,
 lower the named panel resolution or hair lock count.
 
-At runtime, `simulateCloth` visits each node once per simulated tick. Contact tests run during
-authoring. Vintage and Modern read offsets from a 128 × 1 floating-point texture shared by the
-actor's layers. Compare meshes and splats on `/figure/` or scrub the cast on `/troupe/`.
+Compare meshes and splats on `/figure/` or scrub the cast on `/troupe/`.
 
 Format 2 splats carry their skeleton and bindings, so an actor using only that bake can
 draw without loading a separate triangle mesh. A bake captures the default outfit as one surface. Where corner joint weights differ, a sample can use only compatible

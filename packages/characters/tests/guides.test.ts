@@ -3,8 +3,9 @@ import assert from 'node:assert/strict'
 import { boneRows } from '@automataframework/3d'
 import { rig, pose } from '../../3d/tests/features/figure-live/parts.ts'
 import { bindCloth } from '../src/cloth/cloth-bind.ts'
-import { simulateCloth } from '../src/cloth/secondary.ts'
+import { outfitMotion } from '../../cloth/tests/outfit.ts'
 
+const limits = [0.004, 0.018, 0.036, 0.055]
 const rows = 13
 function bind(count = 24, hat: boolean | 'interleaved' = false, closed = false) {
   const ids = [0xffff],
@@ -70,7 +71,7 @@ test('open guides preserve strand order, linear displacement and the short bang 
           assert.ok(Math.abs(Math.hypot(...node.normal!) - 1) < 1e-6)
         } else assert.equal(node.parent, index - 1)
         sum += w
-        limit += w * [0.004, 0.018, 0.036, 0.055][(index - 1) % 4]!
+        limit += w * limits[(index - 1) % 4]!
         shift += w * node.depth! * 0.03
       }
       assert.ok(Math.abs(1 - sum) < 1e-6)
@@ -113,14 +114,20 @@ test('closed guides wrap, small sets keep every strand and dense sets stop at tw
   })
   assert.equal(wrapped.filter(Boolean).length, 3)
 })
-test('legacy simulation stays finite and bounded for 120 ticks on fresh guides', () => {
+test('graded motion stays finite and bounded for 120 ticks on fresh guides', () => {
   const { particles } = bind()
-  const motion = simulateCloth({ particles, rig, order: [0] })
+  const motion = outfitMotion({ particles, rig, order: [0] })
   const bones = boneRows([0], pose.matrices)
   for (let tick = 0; tick < 120; tick++) {
     bones[3] = 0.03 * Math.sin(tick / 4)
     const offsets = motion.step(bones, tick, 3)
-    assert.ok(offsets.every((value) => Number.isFinite(value) && Math.abs(value) <= 0.050001))
+    assert.ok(offsets.every(Number.isFinite))
+    for (const [index, node] of particles.entries()) {
+      assert.ok(node.kind === 'spring')
+      const limit = node.pinned ? 0 : limits[Math.round(node.depth! * 3)]!
+      const start = index * 4
+      assert.ok(Math.hypot(...offsets.subarray(start, start + 3)) <= limit + 1e-6)
+    }
     if (tick > 1) assert.ok(offsets.some(Boolean))
   }
 })

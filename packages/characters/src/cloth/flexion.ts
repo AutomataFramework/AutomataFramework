@@ -1,9 +1,9 @@
 import type { Rig } from '@automataframework/3d/scene'
-import type { SecondaryNode } from './secondary.ts'
+import type { ClothParticle } from '@automataframework/3d'
 import { point3D } from '../garment-cut/garment-fit.ts'
 import { length3D, subtract3D, dot, clamp } from '@automataframework/core'
 
-type Envelope = Extract<SecondaryNode, { kind: 'flexion' }>
+type Envelope = Extract<ClothParticle, { kind: 'flexion' }>
 export function envelopes3D(rig: Rig, positions: Float32Array) {
   return rig.joints.flatMap(({ name, bind }, joint) => {
     const [bone, side] = name.split('_')

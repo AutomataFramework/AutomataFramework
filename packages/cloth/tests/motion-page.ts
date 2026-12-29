@@ -16,8 +16,6 @@ import {
   light,
   plainLook,
   setSecondaryMotion,
-  type BoneRows,
-  type SecondaryFigure,
   type SecondaryMotion,
 } from '@automataframework/3d'
 import { vintageLook } from '@automataframework/3d/vintage'
@@ -27,7 +25,6 @@ import { EventDispatcher } from 'three/webgpu'
 import { fixtureRenderer } from '../../3d/tests/lib/renderer.ts'
 import { fixtureStage } from '../../3d/tests/lib/stage.ts'
 import { beginDeformation } from '../../3d/src/figure-draw/deform/deformers.ts'
-import { legacyMotion } from '../../../tests/lib/legacy-motion.ts'
 import { provider } from '../src/provider.ts'
 import { seed, frames, takes } from './motion-log.ts'
 
@@ -56,26 +53,6 @@ const cameras = {
   side: [1.15, 1.4, 0.16],
   hems: [0, 0.79, -2.7],
 } as const
-
-export function legacyPlayback() {
-  const legacy = new Map<SecondaryFigure, ReturnType<typeof legacyMotion>>()
-  return {
-    step(figure: SecondaryFigure, bones: BoneRows, tick: number, wind: number, offsets: Float32Array) {
-      let simulate = legacy.get(figure)
-      if (!simulate) {
-        simulate = legacyMotion(figure)
-        legacy.set(figure, simulate)
-      }
-      simulate(bones, tick, wind, offsets)
-    },
-    release(figure: SecondaryFigure) {
-      legacy.delete(figure)
-    },
-    clear() {
-      legacy.clear()
-    },
-  }
-}
 
 async function open(look: string, quality: 'low' | 'medium' | 'high' | 'ultra') {
   const own = createSimulationHost()
@@ -116,21 +93,16 @@ async function open(look: string, quality: 'low' | 'medium' | 'high' | 'ultra') 
     (tick) => log[tick]!.wind,
     () => {},
   )
-  const legacy = legacyPlayback()
-  let compare = false
   const motion: SecondaryMotion = {
     id: 'cloth',
     release(figure) {
       releases++
-      legacy.release(figure)
       solver.release(figure)
     },
     step(figure, bones, tick, offsets) {
-      if (compare) legacy.step(figure, bones, tick, log[tick]!.wind.x, offsets)
-      else solver.step(figure, bones, tick, offsets)
+      solver.step(figure, bones, tick, offsets)
       if (!offsets.every(Number.isFinite) || !bones.every(Number.isFinite))
         throw Error('Non-finite pose at tick ' + tick)
-      if (compare) return
       for (const [i, node] of figure.springs.entries()) {
         const distance = Math.hypot(offsets[3 * i]!, offsets[3 * i + 1]!, offsets[3 * i + 2]!)
         maximum = Math.max(maximum, distance)
@@ -222,9 +194,7 @@ async function open(look: string, quality: 'low' | 'medium' | 'high' | 'ultra') 
     }
   }
   return {
-    start(id: string, previous = false) {
-      compare = previous
-      legacy.clear()
+    start(id: string) {
       take = takes[id]!
       log = frames(take)
       for (const actor of world.query(rig)) actor.destroy()
@@ -243,7 +213,7 @@ const journey = {
   async open(...options: Parameters<typeof open>) {
     session = await open(...options)
   },
-  start: (id: string, previous = false) => session.start(id, previous),
+  start: (id: string) => session.start(id),
   frame: (tick: number) => session.frame(tick),
   close: () => session.close(),
 }

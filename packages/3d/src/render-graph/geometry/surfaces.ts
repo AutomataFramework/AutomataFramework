@@ -19,7 +19,6 @@ import {
 import { srgbToLinear } from '@automataframework/core'
 import { type BufferGeometry } from 'three/webgpu'
 import { batchStencil, geometryFor } from '../../figure-draw/render/geometry.ts'
-import type { ClothBinding } from '../../figure-draw/render/shared.ts'
 import type { Batch, TextureSource } from '../../geometry/batches.ts'
 import { poseUniforms } from '../../figure-draw/render/poses.ts'
 import { textureWrap } from '../../draw/wrapping.ts'
@@ -33,7 +32,6 @@ type Command = {
   maps?: ReturnType<typeof import('./maps.ts').surfaceMaps>
   rows?: Float32Array
   prior?: Float32Array
-  cloth?: ClothBinding | undefined
   nearest?: boolean
   unlit?: boolean
 }
@@ -158,7 +156,7 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
   }
   function bind(command: Command): Surface {
     const { vertices, shader: source, data, batch, rows, prior } = command
-    const cloth = batch ? drawnCloth(batch, command.cloth) : command.cloth
+    const cloth = batch && drawnCloth(batch)
     const features: string[] = []
     if (batch?.shading === 'unlit') features.push('UNLIT')
     if (batch && cardLayer.get(batch.geometry)?.afterFinish) features.push('CARD')

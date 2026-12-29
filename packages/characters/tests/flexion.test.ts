@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { intersections } from './intersections.ts'
 import { defaultAppearance, buildOutfit, buildHair, bindCloth } from '../src/author.ts'
-import { simulateCloth } from '../src/draw.ts'
+import { outfitMotion } from '../../cloth/tests/outfit.ts'
 import { boneRows } from '@automataframework/3d'
 import { skin, matrices, fold, displace, yaw } from './poses.ts'
 import { distanceTo } from './surface.ts'
@@ -34,7 +34,7 @@ for (const base of automataBase.map(({ id }) => id))
       particles,
       garment: { _CLOTH_PARTICLES: joints, _CLOTH_WEIGHTS: weights },
     } = bindCloth(garment, buildHair(body, recipe.hair))
-    const motion = simulateCloth({ particles, order, rig })
+    const motion = outfitMotion({ particles, order, rig })
 
     const poses: [string, number, number][] = [
       ['pelvis', 0, 0],

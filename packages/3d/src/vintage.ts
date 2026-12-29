@@ -3,7 +3,6 @@ export {
   nativeGrid,
   vintageDefaults,
   type VintageSettings,
-  type ClothBinding,
   type ContactPool,
   type Sun,
   type PointLight,

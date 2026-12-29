@@ -12,7 +12,7 @@ import {
   registerFigure,
   updateFigure,
   releaseFigure,
-  type DrawList,
+  setFigureCloth,
 } from '@automataframework/3d'
 
 import { cloud, mesh, move, origin, pose, rig } from '../../packages/3d/tests/features/figure-live/parts.ts'
@@ -20,12 +20,7 @@ import { settings } from '../../packages/3d/tests/features/figures/game.ts'
 
 async function exercise(name: string) {
   const own = createSimulationHost()
-  // A stable cloth binding must not keep the previous frame's mesh positions alive.
-  const binding = { attributes: new Float32Array(24), offsets: new Float32Array(4) }
-  const cloth = ({ geometry }: DrawList['solid']['draws'][number]) =>
-    geometry.program?.pass === 'mesh' ? binding : undefined
-  const makePipeline = () =>
-    name === 'modern' ? modernLook({ cloth }) : name === 'vintage' ? vintageLook({ cloth }) : plainLook()
+  const makePipeline = () => (name === 'modern' ? modernLook() : name === 'vintage' ? vintageLook() : plainLook())
   const pipeline = makePipeline()
   const blocks = new Set<Float32Array>()
   const submitted = new WeakSet<object>()
@@ -99,7 +94,7 @@ async function exercise(name: string) {
       if (separate) {
         drawFigure(fixtureRenderer(hostOf(frameState)), 'bird', pose, { owner: 28 })
         drawFigure(fixtureRenderer(hostOf(frameState)), 'mist', pose, { owner: 29 })
-      } else drawFigure(fixtureRenderer(hostOf(frameState)), 'bird', pose, { owner: 27 })
+      } else drawFigure(fixtureRenderer(hostOf(frameState)), 'bird', pose, { owner: 27, flexion: true })
     },
   }
   const state = newState(game, { players: 1, seed: 1 }, own)
@@ -111,6 +106,14 @@ async function exercise(name: string) {
   const parts = [mesh, cloud, { ...cloud, positions: new Float32Array([10, 0, 0]) }]
   const register = () => registerFigure(own, 'bird', parts, rig)
   register()
+  // A stable cloth binding must not keep the previous frame's mesh positions alive.
+  const binding = new Float32Array(24)
+  for (let i = 4; i < binding.length; i += 8) binding[i] = 1
+  setFigureCloth(own, 'bird', [
+    { attributes: binding, particles: [{ kind: 'flexion', joint: 0, direction: [1, 0, 0], gain: 0 }] },
+    undefined,
+    undefined,
+  ])
   const refusals = [
     register,
     () => registerFigure(own, 'hero', mesh, rig),

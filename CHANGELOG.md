@@ -7,7 +7,14 @@
 - The 2D camera now uses a damped response and stops following when the target returns inside 90% of the still area. Existing saves resume without a content upgrade.
 - Stateful cameras created with `createCameraRigState` expose the same state through `rig` and `state`.
 
-<!-- Public API: 20b82e581dd6f051f2adb38a079487e09da664a13f17c0f07e80dc18169da179 -->
+<!-- Public API: 157676c5b2ed8be51771df21ea8399157db286c9b9d7649fc7ac84390fd2bae2 -->
+
+### Camera settings and character movement
+
+- Use `cameras3D` format 4 to tune look, follow, ground anchoring and field of view. Orbit, shoulder and first person each have their own pointer smoothing and landing dip. Older files keep box framing, move the stick dead zone to `look.stickDeadZone` and move `shoulder.dipMost` and `shoulder.dipFrom` into `shoulder.dip`.
+- Foot plants, arm reach and grip, and head turns now ease at different rates. Walkers turn gradually along a route and reach each waypoint on the same tick. Older pose and walker saves still load.
+
+<!-- Public API: 44bd8bb054d58dfa4d5ae0330a7d35a3e63f82b2e9d43f480c7b675e5eaa77ec -->
 
 ### V-01 and V-03 - Shared camera rig state
 

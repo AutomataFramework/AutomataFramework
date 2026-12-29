@@ -1,7 +1,10 @@
 import { expect, test } from 'bun:test'
 import {
   decayVelocity,
+  scale3D,
   secondsFromTicks,
+  smoothStep,
+  ticksFromSeconds,
   ticksPerSecond,
   subtract3D,
   normalize3D,
@@ -58,6 +61,42 @@ test('old orbit and shoulder saves keep the same eye and direction for a second'
     }
     expect(upgradeFollowLookCamera(JSON.parse(JSON.stringify(camera)))).toEqual(camera)
   }
+})
+
+test.each([
+  [12.345, -25.123456],
+  [180, 35.7],
+])('a saved turn at yaw %s and pitch %s keeps recentring and coasting', (yaw, pitch) => {
+  const settings = cameras3D()
+  const speed = { x: 90, y: -60 }
+  const center = { start: 1, yaw, pitch, end: yaw + 30 }
+  const camera = upgradeFollowLookCamera({ ...legacy.orbit, yaw, pitch, speed, center })
+  const input = { ...controls(), target: legacy.target }
+  const next = stepFollowLookCamera(simulation, camera, input, null, 1, settings)
+  expect(next.recenter).toEqual({ startTick: 1, fromYaw: yaw, fromPitch: pitch, endYaw: center.end })
+  const slowdown = settings.look.slowDown * seconds
+  expect(next.look.stickSpeed).toBe(speed.x - slowdown)
+  expect(next.look.verticalSpeed).toBe(speed.y + slowdown)
+  const share = smoothStep(1 / ticksFromSeconds(settings.look.recenterSeconds))
+  const direction = forward(yaw + 30 * share, pitch + (settings.orbit.pitch - pitch) * share)
+  const eye = subtract3D(legacy.orbit.pivot3D, scale3D(direction, legacy.orbit.arm.value))
+  const shot = followLookShot(next)
+  expect(length3D(subtract3D(shot.position3D, eye))).toBeLessThan(0.000001)
+  const facing = normalize3D(subtract3D(shot.target3D, shot.position3D))
+  expect(length3D(subtract3D(facing, direction))).toBeLessThan(0.000001)
+})
+
+test('first person follows a jump inside the air band immediately', () => {
+  const input = controls()
+  const ground = stepFollowLookCamera(simulation, createFollowLookCamera('firstPerson'), input, null, 1)
+  input.target.grounded = false
+  input.target.position3D.y = cameras3D().shoulder.airBand / 2
+  const jump = stepFollowLookCamera(simulation, ground, input, null, 2)
+  expect(jump.anchor.value).toBe(input.target.position3D.y)
+  expect(followLookShot(jump).position3D.y).toBeCloseTo(
+    followLookShot(ground).position3D.y + input.target.position3D.y,
+    6,
+  )
 })
 
 test('step leaves nested state alone and the in-place forms return the updated object', () => {

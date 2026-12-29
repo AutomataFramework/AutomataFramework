@@ -4,7 +4,7 @@
   import { length2D } from '@automataframework/core'
   import { getHost, type OverlayProps } from '@automataframework/shell/kit'
   import { heldItems, type ItemsFile } from '../items/items.ts'
-  import ItemTile from './ItemTile.svelte'
+  import ItemTile from '../ui-shared/ItemTile.svelte'
   import { place } from './place.ts'
   let { show }: OverlayProps = $props()
   const host = getHost()

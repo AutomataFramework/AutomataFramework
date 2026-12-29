@@ -245,9 +245,20 @@ const y = rest[hem + 1]! + contact[hem + 1]!
 assert(y >= centre.y - 0.00001, 'a later contact pushed the hem through the ground')
 
 const { sheetNode } = await import('../src/sheet/node.ts')
-function drape(api: 'webgpu' | 'webgl2', wind: number, speed: number) {
+function drape(api: 'webgpu' | 'webgl2', wind: number, speed: number, sceneCount?: number) {
   const sheet = { ...flag, pinned: 'top' } as const
   const copy = figure(sheet)
+  const posed = new Float32Array([...bones, ...bones])
+  posed[15] = 1
+  if (sceneCount !== undefined)
+    Object.assign(copy, {
+      order: [0, 1],
+      colliders: [distant],
+      bodyColliders: [
+        { shape: 'capsule', joint: 1, radius: 0.045, offset3D: [-0.98, -0.3, -0.1], tail3D: [-0.98, -0.3, 0.1] },
+      ],
+    })
+  const scene = sixteen.slice(0, sceneCount ?? 0)
   const air = new Value([0, 0, 0])
   let node!: RenderNode
   const sheets = sheetNode({
@@ -269,8 +280,10 @@ function drape(api: 'webgpu' | 'webgl2', wind: number, speed: number) {
   const offsets = new Float32Array(copy.springs.length * 3)
   for (let tick = 0; tick < 30; tick++) {
     sheets.begin()
-    panel(bones, tick, offsets, () => wind, false, [])
+    panel(posed, tick, offsets, () => wind, false, scene)
+    posed[15] = 2
     node.update!({ quality: 'medium' } as FrameView3D)
+    posed[15] = 1
   }
   const storage = sheets.storage(copy)
   assert.equal(!!storage, api === 'webgpu')
@@ -280,6 +293,13 @@ function drape(api: 'webgpu' | 'webgl2', wind: number, speed: number) {
     x: position[0] + data[i * stride]!,
     y: position[1] + data[i * stride + 1]!,
   }))
+}
+
+const gap = (point: { x: number; y: number }) => Math.hypot(point.x - 0.02, point.y + 0.3) - 0.045
+const corner = (rows - 1) * columns
+for (const api of ['webgpu', 'webgl2'] as const) {
+  assert(gap(drape(api, 0, 0, 14)[corner]!) >= 0, api + ' missed the sixteenth collider')
+  assert(gap(drape(api, 0, 0, 15)[corner]!) < 0, api + ' used more than sixteen colliders')
 }
 
 for (const [wind, speed] of [

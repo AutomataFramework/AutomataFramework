@@ -1,3 +1,4 @@
+import { issuesToProblems } from '../lib/issues-to-problems.ts'
 import { writtenPath } from './location.ts'
 import {
   type Problem,
@@ -44,9 +45,8 @@ export function ruleProblems(
           source ??= parseJson(file.text)
           if (!source.ok) continue
           const { lineOf, value } = source
-          checkAction(action, files, extensions, catalog, (field, message, fix) => {
-            problems.push({ file: file.path, line: lineOf(writtenPath(value, [...path, ...field])), message, fix })
-          })
+          const at = (field: Path) => lineOf(writtenPath(value, [...path, ...field]))
+          problems.push(...actionProblems(action, files, extensions, catalog, file.path, at))
         }
       continue
     }
@@ -74,61 +74,63 @@ export function ruleProblems(
             )
           }
           if (action.type !== 'custom') continue
-          const report = (path: Path, message: string, fix: string): void => {
-            const line = parsed.lineOf(['rules', index, branch, position, ...path])
-            problems.push({ file: file.path, line, message, fix })
-          }
-          checkAction(action, files, extensions, catalog, report)
+          const at = (path: Path) => parsed.lineOf(['rules', index, branch, position, ...path])
+          problems.push(...actionProblems(action, files, extensions, catalog, file.path, at))
         }
     }
   }
   return problems
 }
 
-function checkAction(
+function actionProblems(
   action: { name: string; params?: unknown },
   files: Loaded[],
   extensions: readonly Extension[],
   catalog: ReturnType<typeof actionCatalog>,
-  report: (path: Path, message: string, fix: string) => void,
-): void {
+  file: string,
+  lineOf: (path: Path) => number,
+): Problem[] {
+  const problems: Problem[] = []
+  const report = (path: Path, message: string, fix: string) => problems.push({ file, line: lineOf(path), message, fix })
   const { name, params = {} } = action
   const { shapes, prefixes, nearest: suggestion } = catalog
   if (!Object.hasOwn(shapes, name)) {
-    if (!prefixes.some((prefix) => name.startsWith(prefix))) return
+    if (!prefixes.some((prefix) => name.startsWith(prefix))) return []
     const nearest = suggestion(name)
     report(
       ['name'],
       `Unknown framework action "${name}".`,
       nearest ? `Did you mean "${nearest}"?` : 'Use a registered action outside this reserved prefix.',
     )
-    return
+    return problems
   }
   const schema = shapes[name]!
   const checked = schema.safeParse(params)
   const fields =
     params && typeof params === 'object' && !Array.isArray(params) ? (params as Record<string, unknown>) : {}
   if (!checked.success) {
-    for (const issue of checked.error.issues) {
-      if (issue.code === 'unrecognized_keys') {
-        for (const key of issue.keys)
-          report(['params', ...issue.path.map(String), key], `"${name}" has no parameter "${key}".`, `Remove "${key}".`)
+    const at = (path: Path) => lineOf(['params', String(path[0])])
+    for (const { keys, path, line } of issuesToProblems(file, checked.error.issues, at)) {
+      if (keys) {
+        for (const key of keys)
+          report(['params', ...path.map(String), key], `"${name}" has no parameter "${key}".`, `Remove "${key}".`)
       } else {
-        const field = String(issue.path[0])
+        const field = String(path[0])
         const expected =
           ('shape' in schema
             ? (schema.shape as Record<string, { description?: string }>)[field]?.description
             : undefined) ?? 'nonempty text'
         const message =
           fields[field] === undefined ? `"${name}" needs "${field}".` : `"${name}" has an invalid "${field}".`
-        report(['params', field], message, `Set "${field}" to ${expected}.`)
+        problems.push({ file, line, message, fix: `Set "${field}" to ${expected}.` })
       }
     }
-    return
+    return problems
   }
   for (const extension of extensions)
     for (const issue of extension.check?.action?.(name, fields, files) ?? [])
       report(issue.path, issue.message, issue.fix)
+  return problems
 }
 
 function* namedConditions(value: unknown, path: Path): Generator<{ path: Path; name: string; is: string }> {

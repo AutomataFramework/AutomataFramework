@@ -19,7 +19,7 @@ test('plain Node imports, plays and replays the 2D starter without loading three
         ['@automataframework/core', 'core/src/index.ts'],
         ['@automataframework/2d', '2d/src/index.ts'],
         ['@automataframework/art', 'art/src/index.ts'],
-        ['@automataframework/art/pixels', 'art/src/pixels/index.ts'],
+        ['@automataframework/art/pixels', 'art/src/pixel-cleanup/index.ts'],
       ])
       const loaded = []
       registerHooks({

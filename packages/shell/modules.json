@@ -1,6 +1,7 @@
 [
   "lib",
   "platform",
+  "screen-formats",
   "formats",
   "remap",
   "local-input",
@@ -65,5 +66,7 @@
   "first-steps",
   "stage",
   "previews",
+  "start-hosts",
+  "start-wiring",
   "start"
 ]

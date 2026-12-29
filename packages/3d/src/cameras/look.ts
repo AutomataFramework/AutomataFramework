@@ -39,7 +39,7 @@ function approach(speed: number, wanted: number, settings: LookSettings, seconds
  */
 export function lookTurns(speed: Vector2D, input: LookInput, settings: LookSettings, seconds: number): LookInput {
   const { stick, drag, mouse } = input
-  const { deadZone, stickSpeed, dragSpeed, mouseSpeed, flipVertical } = settings
+  const { stickDeadZone: deadZone, stickSpeed, dragSpeed, mouseSpeed, flipVertical } = settings
   const length = Math.sqrt(stick.x * stick.x + stick.y * stick.y)
   const scale = length <= deadZone ? 0 : (Math.min(1, length) - deadZone) / ((1 - deadZone) * length)
   const vertical = flipVertical ? 1 : -1

@@ -143,7 +143,15 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 
 | Journey | Test file | Test |
 | --- | --- | --- |
+| Track a moving target without steady lag | `packages/core/tests/features/maths/dynamics.test.ts` | "response two cancels constant-speed lag and response zero retains the damping lag" |
+| Blend rotations along the shorter arc | `packages/core/tests/features/maths/quaternion.test.ts` | "yaw blends take the short arc and stay normalized near coincident endpoints" |
+| Reduce camera shake and directional kick together | `packages/core/tests/features/feel/camera-shake.test.ts` | "reduced motion halves offset and kick, removes roll and leaves saves unchanged" |
+| Let a camera kick finish when an empty kick arrives | `packages/core/tests/features/feel/camera-shake.test.ts` | "empty kicks leave the original decay deadline intact" |
+| Keep short squashes within the frequency ceiling | `packages/core/tests/features/feel/squash.test.ts` | "a six-tick squash rings at the ceiling without softening" |
+| Stack squash hits on the same target | `packages/core/tests/features/feel/squash.test.ts` | "overlapping hits preserve velocity, stack once per tick and clear on rewind" |
 | [Make a hit sound and pause the action](../examples/feel.md) | `packages/core/tests/features/feel/feel.test.ts` | "ten hits give one impact and ten sounds" |
+| Interrupt a camera blend with a new shot | `packages/core/tests/camera-rig.test.ts` | "smooth and straight blends count game ticks and restart from the displayed pose" |
+| Resume a 3D camera move from an older save | `packages/3d/tests/features/camera/rig.test.ts` | "a saved elapsed glide resumes at the same tick and saves its start instead" |
 | Draw a damped camera and return to the saved pose | `packages/3d/tests/features/camera/drawing.test.ts` | "orbit follows the saved target with damping and settles exactly" |
 | Replay, load and correct a camera blend while the picture shakes | `packages/3d/tests/features/camera/drawing.test.ts` | "a body, shake and blend replay, load and roll back eight ticks identically in V8 and JavaScriptCore" |
 | Pause a 3D camera move during a hit | `packages/3d/tests/features/camera/rig.test.ts` | "hitstop holds a camera blend and resumes on the next pose" |
@@ -473,6 +481,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | On `/seams/?dust=1`, switch the wings to hide one dust region and switch back to restore it. | `packages/examples-3d/seams/tests/seams.spec.ts` | "external dust follows the wing change on" |
 | Load an external cloud and keep opaque and translucent points in their regions. | `packages/3d/tests/features/gltf-splats/cloud.test.ts` | "outside clouds use the live figure levels" |
 | Keep masked meshes and splats within eight WebGPU vertex buffers, including after a resize. | `packages/3d/tests/features/figure-draw/vertex.test.ts` | "masked figure buffers fit WebGPU before and after capacity reuse" |
+| Keep resting springs clear of the body and block windblown hair and cloth with posed capsules. | `packages/cloth/tests/figure.test.ts` | id + ' rests outside body capsules and clears them in a gust' |
 | Move a figure’s hair after a turn and let it settle. | `packages/cloth/tests/chains.test.ts` | "hair swings after a turn, settles and repeats at equal ticks" |
 | Keep spring motion out of saved state. | `packages/cloth/tests/extension.test.ts` | "the same seed and ticks hash equally while the drawing provider moves hair" |
 | Enable joint flexion with `flexion: true` on its own, or disable it with `flexion: false` when a deformer is active. | `packages/3d/tests/features/figure-draw/deformers.test.ts` | "flexion is computed from the pose without a cloth callback or integration history" |
@@ -491,6 +500,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Hide a garment and swap a belt with `layerMask`. | `packages/characters/tests/standalone.test.ts` | "RST-108 draw a default outfit, hide a layer and swap a belt" |
 | Expand indexed regions, copy live updates and free the region buffer. | `packages/3d/tests/features/figure-live/live.test.ts` | "RST-104 live region bytes follow indexed corners, copy updates and release their storage" |
 | Read manifest region bytes in mesh and splat draw order. | `packages/3d/tests/features/figure-live/live.test.ts` | 'RST-104 manifest regions follow ' + surface + ' geometry order' |
+| Load baked RGBM pixels across split PNG data chunks. | `packages/3d/tests/features/baked-light/atlas.test.ts` | "RGBM pixels are identical with one or four IDAT chunks" |
 | Read all five PNG row filters in baked RGBM lightmaps. | `packages/3d/tests/features/baked-light/atlas.test.ts` | "every baked region matches the original RGBA pixels in both readers" |
 | Preserve optional texture coordinates and covering layers on splats. | `packages/3d/tests/features/glb-write/regions.test.ts` | "optional splat atlas coordinates and covering layers preserve the original bytes when absent" |
 | Round-trip `_REGION` and primitive extras through mesh and splat files. | `packages/3d/tests/features/glb-write/regions.test.ts` | "RST-104 region bytes and primitive extras round trip through both readers" |
@@ -533,6 +543,8 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Fade a whole wall behind the orbit camera | `packages/3d/tests/features/fade.spec.ts` | "CAM-81 walk behind a fading wall" |
 | Circle the capsule with the orbit camera | `packages/3d/tests/features/orbit.spec.ts` | "CAM-72 circle the capsule" |
 | Turn with stick, drag and mouse look input | `packages/3d/tests/features/look-input/look.test.ts` | "only the stick eases and all three channels flip vertically" |
+| Tune pointer smoothing and landing dip for each camera mode | `packages/3d/tests/features/camera-settings/settings.test.ts` | "format 4 gives each mode its own dip and pointer smoothing" |
+| Keep shoulder tuning when upgrading a camera file | `packages/3d/tests/features/camera-settings/settings.test.ts` | "format 3 keeps box framing and moves shoulder dip tuning without changing the file" |
 | Use the same camera settings in code and JSON | `packages/3d/tests/features/camera-settings/settings.test.ts` | "settings in code and JSON agree and nested fields default independently" |
 | Walk a figure between retro light areas while walls keep their light | `packages/3d/tests/features/retro-light.spec.ts` | "BFY-26 BFY-29 BFY-32 retro rooms" |
 | View the blockout on WebGL2 and WebGPU | `packages/3d/tests/features/blockout.spec.ts` | "3D-9 and 3D-10 blockout on" |
@@ -547,6 +559,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Detect missing, outdated or edited splats | `packages/tools/tests/features/commands/bake.test.ts` | "BAKE-13 check detects missing, stale and edited output until rebaked" |
 | On `/figure/`, compare bare figures and format 2 outfits as meshes and splats. | `packages/examples-3d/figure/tests/figure.spec.ts` | 'RST-68 figure controls and inspection on ' + backend |
 | Check that the baked Wave covers the mesh at 88 pixels | `packages/3d/tests/journeys/baked-figure.spec.ts` | "BAKE-17 baked Wave covers the mesh on WebGL2 and WebGPU" |
+| Replay foot plants, reaches, grips and head turns after a save | `packages/3d/tests/features/pose-solver/solver.test.ts` | "PHY-89 spring transitions, replay and JSON save preserve pose bits and hash" |
 | Plant Watchman’s feet on a slope, reach and look at a box | `packages/examples-3d/pose/tests/reach.spec.ts` | 'PHY-91 plants both feet and reaches for the box on ' + backend |
 | Compare 287 splats against the CPU raster in three box poses and check twelve independently posed cloth panels on both backends. | `packages/3d/tests/journeys/figure.spec.ts` | 'A-22a robot and twelve clothed figures on ' + backend |
 | Draw the same animated figure as triangles or splats on both backends | `packages/3d/tests/journeys/figure.spec.ts` | 'FIG-23 to FIG-27 software ' + backend |
@@ -570,6 +583,8 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Build colliders for a named plane without a scene | `packages/physics/tests/features/physics-2d/tiles.test.ts` | "a standalone tilemap collides even when its layer names a plane" |
 | Explain why a saved world cannot load | `packages/physics/tests/features/physics-2d/world.test.ts` | "2D saves distinguish an unsupported format from damaged world data" |
 | Ride a moving platform | `packages/physics/tests/features/physics-2d/world.test.ts` | "a position-driven platform carries a crate in 2D" |
+| Clear two tiles with either steering model | `packages/physics/tests/features/characters/side.test.ts` | "default side-view jumps clear two 16-pixel tiles in both steering modes" |
+| Reset a planar capsule after a jump | `packages/physics/tests/features/characters/side.test.ts` | "a planar reset leaves the platform and clears a buffered jump and steering" |
 | Find ground and sensors | `packages/physics/tests/features/physics-2d/world.test.ts` | "pixel queries see enabled layers, ground tags, rotated shapes and sorted sensors" |
 
 ## 3D physics
@@ -585,6 +600,13 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Reload a 3D capsule after editing its radius | `packages/physics/tests/features/characters/scene.test.ts` | "a floating radius edit rebuilds a 3D character with the same movement file" |
 | Count strides and keep the remainder on rollback | `packages/physics/tests/features/characters/scene.test.ts` | "ticks and repeats each step after rollback" |
 | Stop a pushed crate in zero gravity | `packages/physics/tests/features/characters/crates.test.ts` | "a top-down push ends at tick 36 and damping stops the crate within 240 more ticks" |
+| Upgrade movement files while retaining authored settings | `packages/physics/tests/features/movement/policy.test.ts` | "format 1 keeps authored tuning, world gravity and the old jump, probe and landing rules" |
+| Keep an idle capsule facing its assigned direction | `packages/physics/tests/features/movement/movement.test.ts` | "an idle capsule keeps its initial facing and a new facing after a turn settles" |
+| Finish a turn after releasing the stick | `packages/physics/tests/features/movement/movement.test.ts` | "a one-tick reverse flick finishes turning after release" |
+| Brake in the air immediately after leaving a ledge | `packages/physics/tests/features/movement/movement.test.ts` | "stick release three ticks beyond a ledge uses air brakes during steering grace" |
+| Descend a staircase and land once after a drop | `packages/physics/tests/features/movement/movement.test.ts` | "walking and running down twelve stairs cause no landings, a metre drop lands once on contact" |
+| Reset a spatial capsule at a checkpoint | `packages/physics/tests/features/movement/movement.test.ts` | "resetting a turning capsule clears jump, lean, velocity and landing history" |
+| Replay capsule movement through a save and load | `packages/physics/tests/features/characters/scene.test.ts` | "second-order character hashes agree every tick and after a tick-300 restore" |
 | Accelerate, sprint and steer a capsule | `packages/physics/tests/features/movement/movement.test.ts` | "PHY-36 accelerate, stop, sprint and steer in the air" |
 | Walk and jump with Keeper through the sector course | `packages/examples-3d/capsule/tests/replay.spec.ts` | "PHY-41 walk and jump by stick and replay the capsule course" |
 | Walk through a 3D world and open its map | `packages/worlds/tests/journeys/world.spec.ts` | "PHY-79 walk the quay to the gate and open the harbour map" |
@@ -657,6 +679,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Change difficulty in a recorded game | `packages/extensions/tests/features/journal/story.test.ts` | "C33 replay and mid-play load keep the difficulty change on the same tick" |
 | Apply a late difficulty command online | `packages/extensions/tests/features/journal/story.test.ts` | "C33 late difficulty.set converges to the on-time confirmed hash" |
 | Skip the crossing without losing the ticket or dialogue | `packages/extensions/tests/features/sequences/sequences.test.ts` | "C25 skip at every ferry tick leaves the same facts, items, log and places" |
+| Turn at a corner without changing arrival time | `packages/worlds/tests/features/walker-3d/walker.test.ts` | "CUT-20 a bend changes edge speed and arrival faces from the start" |
 | Walk a sequence's `move` in a 3D world | `packages/worlds/tests/features/walker-3d/walker.test.ts` | "CUT-20 a move climbs a ramp in 241 ticks" |
 | Check camera steps in a sequence | `packages/tools/tests/features/check/sequences.test.ts` | "CUT-3 check camera steps in a sequence" |
 | Check the extension needed for a gift | `packages/tools/tests/features/check/sequences.test.ts` | "A give step needs items listed" |
@@ -853,6 +876,9 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Distinguish bar levels in every palette | `packages/shell/tests/features/theme/palettes.test.ts` | "words read, the focus ring shows, the players differ" |
 | Pause a level change and cross the swap at each motion level | `packages/shell/tests/journeys/game-pieces.spec.ts` | "A30: fade holds on pause and covers the swap" |
 | Read one sign for three seconds at full speed or six seconds at half speed | `packages/shell/tests/journeys/game-pieces.spec.ts` | "A31, A32: one live sign for 180 ticks" |
+| Follow rapid meter updates without restarting the fill | `packages/shell/tests/features/theme/responses.test.ts` | "rapid meter updates preserve momentum through a reversal" |
+| Return a floating stick and fill a meter consistently across display rates | `packages/shell/tests/features/theme/responses.test.ts` | "meter and floating stick follow the same path across refresh rates" |
+| Snap meter and stick with Less motion | `packages/shell/tests/features/theme/responses.test.ts` | "Less motion snaps both parts on release and during a move" |
 | Return a floating stick above a sign even if the sign resizes mid-slide | `packages/shell/tests/journeys/game-pieces.spec.ts` | "A32: a floating stick follows the thumb while a sign holds its home higher" |
 | Read a sign between the stick and buttons in a short game | `packages/shell/tests/journeys/game-pieces.spec.ts` | "the short sign fits between unmoved controls" |
 | Watch a fade or sign in a replay and clear it by seeking or closing | `packages/shell/tests/journeys/game-pieces.spec.ts` | "at Normal and clears it on seek and close" |

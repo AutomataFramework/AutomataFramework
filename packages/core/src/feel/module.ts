@@ -10,7 +10,7 @@ import { gameTick } from '../numbers/timers.ts'
 import { seededRandom } from '../numbers/random.ts'
 import { hashText } from '../lib/hash-json.ts'
 import { slowMotion } from '../runtime/game.ts'
-import { pairedBuzz } from '../requests/buzz.ts'
+import { pairedBuzz } from '../feedback-requests/buzz.ts'
 import { feedback, hitFlash, shake } from '../requests/player-feedback.ts'
 import { playSound } from '../requests/position.ts'
 import { feel, type FeelTable, type FeelEntry } from './table.ts'
@@ -80,6 +80,10 @@ function receiver(simulation: Simulation, table?: FeelTable) {
       const source = table ?? simulation.content(feel, 'feel')
       const moment = resolveFeel(source, events, tick, present)
       if (moment.trauma) display.impulse(moment.trauma, seed)
+      if (moment.kickPercent) {
+        const [x, y, z] = moment.kickDirection
+        display.kick(moment.kickPercent / 100, { x, y: y || -z })
+      }
       send(simulation, moment)
       if (moment.slowMotion)
         slow = {

@@ -1,4 +1,4 @@
-import { files } from './files.ts'
+import { files, shapeBody } from './files.ts'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createHash } from 'node:crypto'
@@ -8,7 +8,7 @@ import { bakeModel, leakProblems } from '@automataframework/3d/bake'
 import { readGlb, readSkin, readSplats, readRig, boneNames } from '@automataframework/3d/scene'
 import { garmentIndex } from '../../3d/src/bake/visibility.ts'
 import { samples } from '../../3d/src/bake/sample.ts'
-import { authorFigure, authorRecord, appearance } from '../src/author.ts'
+import { authorFigure, authorRecord, appearance, bodyColliders, shapeFace } from '../src/author.ts'
 import { poses, matrices, skin } from './poses.ts'
 import { checkEnclosure, checkGutters, frontShirt } from './coat.ts'
 
@@ -19,8 +19,8 @@ function checked<Value>(result: Result<Value>) {
 const hash = (data: Uint8Array | string) => createHash('sha256').update(data).digest('hex')
 type Primitive = { attributes: { POSITION: number } }
 const fingerprints = {
-  keeper: 'eab7e3b798d38e76afa387d6fa8341927f9d6ea73d58bff14e6e8214190c927f',
-  watchman: 'ad3eb1c45b348b68c746338b0f242a6308fa008e720f294f6e81a44f58b80754',
+  keeper: '31c7005231758cd933f853d6b3097f6f534967e40673cc9f5d79beda19391f8d',
+  watchman: 'e1c5b6e4ed8a2bb4058cd5e086f046ed380012c83396ed27437f34f9b71165af',
 }
 /** Fixed since format 2, so a figure made from an older recipe stays valid. */
 const recipeHashes = new Map([
@@ -75,6 +75,9 @@ for (const [id, fingerprint] of Object.entries(fingerprints)) {
     const problems = leakProblems(id + '.json', figure.layerLeaks, { width: 64, height: 128 })
     assert.equal(problems.length, figure.layerLeaks.length)
     assert.equal(problems.filter(({ message }) => message.includes('"legs" shows through "feet"')).length, 0)
+    const capsules = bodyColliders(shapeFace(shapeBody(recipe.base, recipe.body), recipe.face))
+    assert.deepEqual(json.extras.automataClothColliders, capsules)
+    assert.deepEqual((baked.source.extras as typeof json.extras).automataClothColliders, capsules)
     assert.equal(hash(again.bytes), fingerprint)
     assert.equal(hash(figure.bytes), fingerprint)
     assert.deepEqual(authorRecord(figure.bytes), again.record)

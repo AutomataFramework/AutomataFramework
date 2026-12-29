@@ -3,35 +3,39 @@ import { once } from 'node:events'
 import { type Client, Room, Server, createEndpoint, createRouter } from '@colyseus/core'
 import { WebSocketTransport } from '@colyseus/ws-transport'
 import { createRooms } from './logic.ts'
-import { limits } from './protocol.ts'
+import { limits, type RoomPort } from './protocol.ts'
+import { localPort } from './demo/local.ts'
 
 type Options = { port: number; now?: () => number; delayMs?: number; host?: string }
 
 /** One Colyseus connection can try several codes. The relay owns the places, even across sockets. */
 export async function startRoomServer({ port, now = Date.now, delayMs = 0, host = '127.0.0.1' }: Options) {
   const rooms = createRooms({ now, dice: () => randomInt(2 ** 32) })
-  const clients = new Map<Client, ReturnType<typeof rooms.connect>>()
+  const clients = new Map<Client, RoomPort>()
   class Gateway extends Room {
     onCreate() {
       this.onMessage('*', (client, type, message) => {
-        clients.get(client)?.receive(type === 'message' ? message : undefined)
+        clients.get(client)?.send(type === 'message' ? message : undefined)
       })
     }
     onJoin(client: Client) {
-      const connection = rooms.connect({
-        send(message) {
-          const deliver = () => {
-            if (clients.has(client)) client.send('message', message)
-          }
-          if (delayMs) setTimeout(deliver, delayMs)
-          else deliver()
+      const connection = localPort(
+        {
+          receive(message) {
+            const deliver = () => {
+              if (clients.has(client)) client.send('message', message)
+            }
+            if (delayMs) setTimeout(deliver, delayMs)
+            else deliver()
+          },
+          closed: () => client.leave(),
         },
-        close: () => client.leave(),
-      })
-      if (connection) clients.set(client, connection)
+        rooms,
+      )
+      clients.set(client, connection)
     }
     onLeave(client: Client) {
-      clients.get(client)?.disconnect()
+      clients.get(client)?.close()
       clients.delete(client)
     }
   }

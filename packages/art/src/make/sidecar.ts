@@ -1,4 +1,4 @@
-import type { PixelArtMark } from '../pixels/index.ts'
+import type { PixelArtMark } from '../pixel-cleanup/index.ts'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { loadPalette } from '../palette/read.ts'

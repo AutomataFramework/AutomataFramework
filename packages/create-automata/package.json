@@ -22,6 +22,7 @@
   },
   "files": [
     "dist",
+    "shared",
     "template",
     "template-3d",
     "README.md",

@@ -1,20 +1,7 @@
+import { packGlb } from '@automataframework/3d/bake'
 import type { SurfaceSpan3D } from './types.ts'
 import { unsignedInt, float32 } from '../codecs/gltf.ts'
-function pack(json: unknown, binary: Buffer) {
-  const text = Buffer.from(JSON.stringify(json))
-  const length = Math.ceil(text.length / 4) * 4
-  const output = Buffer.alloc(28 + length + binary.length, 32)
-  output.write('glTF')
-  output.writeUInt32LE(2, 4)
-  output.writeUInt32LE(output.length, 8)
-  output.writeUInt32LE(length, 12)
-  output.write('JSON', 16)
-  text.copy(output, 20)
-  output.writeUInt32LE(binary.length, 20 + length)
-  output.writeUInt32LE(0x004e4942, 24 + length)
-  binary.copy(output, 28 + length)
-  return new Uint8Array(output)
-}
+
 export function writeShell(
   spans: (SurfaceSpan3D & { normals?: number[]; tag?: string })[],
   charts: Map<string, number[]> | undefined,
@@ -86,7 +73,7 @@ export function writeShell(
       extras: { ranges, name, condition },
     }
   })
-  return pack(
+  return packGlb(
     {
       asset: { version: '2.0' },
       scene: 0,

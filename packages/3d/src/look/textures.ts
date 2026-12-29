@@ -1,4 +1,4 @@
-import { predictor } from '../appearance/png-predictor.ts'
+import { joinBytes, readPngChunks, unfilterPng } from '@automataframework/core'
 import type { TextureSource } from '../geometry/batches.ts'
 type Pictures = Readonly<Record<string, TextureSource>>
 /** Share one selection between Vintage textures and Modern material overrides. */
@@ -45,33 +45,41 @@ export async function loadMaterialPictures(read: (path: string) => Promise<Blob>
 
 // Stock textures and baked lightmaps use one RGBA stream. Canvas loses RGB at zero alpha.
 export async function decodeRgba(png: Uint8Array) {
-  const view = new DataView(png.buffer, png.byteOffset, png.length)
-  if (png.length < 45 || 41 + view.getUint32(33) > png.length) throw Error('Invalid RGBM PNG')
-  const width = view.getUint32(16),
-    height = view.getUint32(20),
-    stride = width * 4
-  if (width > 2048 || height > 2048 || view.getUint32(37) !== 0x49444154 || png[25] !== 6)
-    throw Error('Invalid RGBM PNG')
-  const stream = new Blob([Uint8Array.from(png.subarray(41, 41 + view.getUint32(33)))]).stream()
-  const rows = new Uint8Array(await new Response(stream.pipeThrough(new DecompressionStream('deflate'))).arrayBuffer())
-  if (rows.length !== height * (stride + 1)) throw Error('Invalid RGBM rows')
-  const bytes = new Uint8Array(height * stride)
-  for (let y = 0; y < height; y++) {
-    const filter = rows[y * (stride + 1)]!
-    if (filter > 4) throw Error('Invalid RGBM filter')
-    for (let i = y * stride; i < (y + 1) * stride; i++) {
-      const previous = i % stride >= 4
-      bytes[i] =
-        rows[i + y + 1]! +
-        predictor(
-          filter,
-          previous ? bytes[i - 4]! : 0,
-          bytes[i - stride] ?? 0,
-          previous ? (bytes[i - stride - 4] ?? 0) : 0,
-        )
-    }
+  const invalid = Error('Invalid RGBM PNG')
+  let chunks
+  try {
+    chunks = readPngChunks(png)
+  } catch {
+    throw invalid
   }
-  return { width, height, bytes }
+  const header = chunks[0]
+  if (header?.type !== 'IHDR' || header.data.length !== 13) throw invalid
+  const fields = header.data
+  const view = new DataView(fields.buffer, fields.byteOffset, fields.length)
+  const width = view.getUint32(0)
+  const height = view.getUint32(4)
+  if (
+    !width ||
+    !height ||
+    width > 2048 ||
+    height > 2048 ||
+    fields[8] !== 8 ||
+    fields[9] !== 6 ||
+    fields[10] ||
+    fields[11] ||
+    fields[12]
+  )
+    throw invalid
+  const parts = chunks.filter((chunk) => chunk.type === 'IDAT').map((chunk) => chunk.data)
+  if (!parts.length) throw invalid
+  const stream = new Blob([Uint8Array.from(joinBytes(parts))]).stream()
+  const rows = new Uint8Array(await new Response(stream.pipeThrough(new DecompressionStream('deflate'))).arrayBuffer())
+  if (rows.length !== height * (width * 4 + 1)) throw Error('Invalid RGBM rows')
+  try {
+    return { width, height, bytes: unfilterPng(rows, width, height, 4) }
+  } catch {
+    throw Error('Invalid RGBM filter')
+  }
 }
 
 /**

@@ -114,5 +114,21 @@ export function convexHull(joints: readonly [string, string], start: Vector3D, e
     }
     return scale3D(normal, ease - nearest)
   }
-  return { joints, reach, cast, contact, start, axis, length, points }
+  // A capsule is inside the hull if both centers clear every face by its radius.
+  function inset(radius: number, begin: number) {
+    const along = (length + begin) / 2
+    const center = add3D(start, scale3D(axis, along))
+    for (const plane of planes) radius = Math.min(radius, -distance(center, plane))
+    if (!(radius > 0)) return
+    let forward = Math.max(0, length - along - radius)
+    let back = Math.max(0, along - begin - radius)
+    for (const plane of planes) {
+      const gap = -distance(center, plane) - radius
+      const rate = dot(axis, plane.normal)
+      if (rate > 0) forward = Math.min(forward, gap / rate)
+      if (rate < 0) back = Math.min(back, -gap / rate)
+    }
+    return { radius, from: along - back, to: along + forward }
+  }
+  return { joints, reach, cast, contact, start, axis, length, points, inset }
 }

@@ -118,6 +118,36 @@ export type BlendSpace = Omit<z.infer<typeof space>, 'points'> & { points: reado
 export type BuiltEngine = { readonly plan: EnginePlan; readonly content: ContentSet; };
 ```
 
+### `CameraRig`
+
+```typescript
+export type CameraRig<Request, Pose, State = shots.RigState<Request, Pose>, Inputs extends unknown[] = []> = { state: State; shots: shots.ShotStack<Request>; resolve(simulation: Simulation, ...inputs: Inputs): Pose; current(simulation: Simulation | SimulationView): Pose | undefined; };
+```
+
+### `CameraRigAdapter`
+
+```typescript
+export type CameraRigAdapter<Request, Pose> = shots.RigAdapter<Simulation, Request, Pose>;
+```
+
+### `CameraShakeSample`
+
+```typescript
+export type CameraShakeSample = { across: number; up: number; roll: number; kick2D: Vector2D; amount: number; };
+```
+
+### `CameraShakeSettings`
+
+```typescript
+export type CameraShakeSettings = { decayPerSecond: number; noiseSpeed: number; kickTicks: number; };
+```
+
+### `CameraShakeState`
+
+```typescript
+export type CameraShakeState = { trauma: number; tick: number; seed: number; kick2D: Vector2D; kickTick: number; };
+```
+
 ### `CapturePort`
 
 ```typescript
@@ -1066,6 +1096,12 @@ export type PlayerSubject = string | ((simulation: SimulationView, player: numbe
 export type PluralCategory = (typeof pluralCategoryNames)[number];
 ```
 
+### `PngChunk`
+
+```typescript
+export type PngChunk = { type: string; data: Uint8Array; };
+```
+
 ### `Popup`
 
 ```typescript
@@ -1420,6 +1456,42 @@ export type ScreenShader = ShaderModule<RenderType<'node'>>;
 export type Seat = { pad?: number; keys?: number; mouse?: boolean; } | null;
 ```
 
+### `SecondOrderAngleState`
+
+```typescript
+export type SecondOrderAngleState = SecondOrderState;
+```
+
+### `SecondOrderSettings`
+
+```typescript
+export type SecondOrderSettings = { frequency: number; dampingRatio: number; initialResponse?: number; };
+```
+
+### `SecondOrderState2D`
+
+```typescript
+export type SecondOrderState2D = { value2D: Vector2D; velocity2D: Vector2D; previousTarget2D: Vector2D; };
+```
+
+### `SecondOrderState3D`
+
+```typescript
+export type SecondOrderState3D = { value3D: Vector3D; velocity3D: Vector3D; previousTarget3D: Vector3D; };
+```
+
+### `SecondOrderState`
+
+```typescript
+export type SecondOrderState = { value: number; velocity: number; previousTarget: number; };
+```
+
+### `SecondOrderStep`
+
+```typescript
+export type SecondOrderStep = { seconds: number; k1: number; k3: number; stableK2: number; };
+```
+
 ### `Serialized`
 
 ```typescript
@@ -1489,7 +1561,7 @@ export type Simulation<GameState = unknown> = Reading & { readonly state: Simula
 ### `SimulationHost`
 
 ```typescript
-export type SimulationHost = { readonly name?: string | undefined; readonly children: Set<SimulationHost>; plan?: SavedPlan; worldRules?: WorldRules | undefined; flags?: Readonly<Record<string, boolean>>; hitFlash: boolean; motion: 0 | 1 | 2; facing?: Facing; listener2D?: Listener2D; listener3D?: Listener3D; rules: FiredRule[]; traces: RuleTrace[]; timing: { clock?: () => number; times: SystemTimes; }; [Symbol.dispose](): void; destroy(): void; loaded?: true; now: Inputs; before: Inputs; seen: Inputs; seenBefore: Inputs; masked: string[][]; frozenPresses: string[][]; frozenCommands: { player: number; command: Command; }[]; pending: Map<number, Command[]>; recorded?: { inputs: Inputs; counts: number[]; }; replaying?: true; joined?: readonly number[]; left?: readonly number[]; presses: Presses[]; readonly [slot]: { made(): World | undefined; drop(): void; }; readonly world: World; readonly parts: Map<symbol, unknown>; };
+export type SimulationHost = { readonly name?: string | undefined; readonly children: Set<SimulationHost>; plan?: SavedPlan; worldRules?: WorldRules | undefined; flags?: Readonly<Record<string, boolean>>; hitFlash: boolean; motion: 0 | 1 | 2; shakeStrength: number; facing?: Facing; listener2D?: Listener2D; listener3D?: Listener3D; rules: FiredRule[]; traces: RuleTrace[]; timing: { clock?: () => number; times: SystemTimes; }; [Symbol.dispose](): void; destroy(): void; loaded?: true; now: Inputs; before: Inputs; seen: Inputs; seenBefore: Inputs; masked: string[][]; frozenPresses: string[][]; frozenCommands: { player: number; command: Command; }[]; pending: Map<number, Command[]>; recorded?: { inputs: Inputs; counts: number[]; }; replaying?: true; joined?: readonly number[]; left?: readonly number[]; presses: Presses[]; readonly [slot]: { made(): World | undefined; drop(): void; }; readonly world: World; readonly parts: Map<symbol, unknown>; };
 ```
 
 ### `SimulationState`
@@ -1942,6 +2014,18 @@ add2D: (one: Vector2D, two: Vector2D, into?: Vector2D) => Vector2D
 add3D: (one: Vector3D, two: Vector3D, into?: Vector3D) => Vector3D
 ```
 
+### `addCameraKick`
+
+```typescript
+export declare function addCameraKick(state: CameraShakeState, strength: number, direction2D: Vector2D | undefined, tick: number, settings?: CameraShakeSettings): CameraShakeState;
+```
+
+### `addCameraTrauma`
+
+```typescript
+export declare function addCameraTrauma(state: CameraShakeState, amount: number, tick: number, seed: number, settings?: CameraShakeSettings): CameraShakeState;
+```
+
 ### `addEffectorEffect2D`
 
 ```typescript
@@ -1970,6 +2054,18 @@ export declare function addItem(memory: RuleMemory, name: string, count?: number
 
 ```typescript
 export declare function addQuality(memory: RuleMemory, name: string, by: number): void;
+```
+
+### `adler32`
+
+```typescript
+export declare function adler32(bytes: Uint8Array): number;
+```
+
+### `angleDegrees`
+
+```typescript
+export declare function angleDegrees(low?: number, high?: number): z.ZodNumber;
 ```
 
 ### `angleOf`
@@ -2072,6 +2168,36 @@ export declare function buzz(simulation: Simulation, ms: number): void;
 
 ```typescript
 byType: ({ type }: Readonly<Record<string, unknown>>) => string
+```
+
+### `cameraShake`
+
+```typescript
+export declare function cameraShake(renderer: Renderer): CameraShakeSample | undefined;
+```
+
+### `cameraShakeDefaults`
+
+```typescript
+cameraShakeDefaults: CameraShakeSettings
+```
+
+### `cameraShakeLimits`
+
+```typescript
+cameraShakeLimits: { readonly offsetPixels: { readonly x: 14; readonly y: 11; }; readonly offset3D: { readonly x: 0.14; readonly y: 0.11; }; readonly rollRadians: 0.045; readonly rotateRadians: 0.021; readonly kickPixels: 10; readonly kick3D: 0.1; }
+```
+
+### `cameraShakeState`
+
+```typescript
+export declare function cameraShakeState(): CameraShakeState;
+```
+
+### `cameraTrauma`
+
+```typescript
+export declare function cameraTrauma(impulse: CameraShakeState, time: number, settings?: CameraShakeSettings): number;
 ```
 
 ### `canonicalFiles`
@@ -2290,10 +2416,22 @@ coreKinds: { manifest: import("./kinds/kind.ts").ContentKind<{ format: 2; id: st
 cosine: (radians: number) => number
 ```
 
+### `crc32`
+
+```typescript
+export declare function crc32(bytes: Uint8Array, seed?: number): number;
+```
+
 ### `createAssetServer`
 
 ```typescript
 export declare function createAssetServer({ read, manifest, development }: Options): AssetServer;
+```
+
+### `createCameraRigState`
+
+```typescript
+export declare function createCameraRigState<Request extends shots.ShotRequest, Pose>(name: string, adapter: CameraRigAdapter<Request, Pose>): SharedKey<CameraRig<Request, Pose>>; export declare function createCameraRigState<Request extends shots.ShotRequest, Pose, State extends shots.RigState<Request, Pose, Travel>, Travel extends shots.Blend, Inputs extends unknown[]>(name: string, adapter: shots.StatefulAdapter<Simulation, Request, Pose, State, Travel, Inputs>): SharedKey<CameraRig<Request, Pose, State, Inputs>>;
 ```
 
 ### `createContentOps`
@@ -2416,10 +2554,28 @@ export declare function cue(simulation: Simulation, words: string, options?: { s
 export declare function curveComponent(a: number, b: number, c: number, d: number, fraction: number): number;
 ```
 
+### `damageTrauma`
+
+```typescript
+export declare function damageTrauma(share: number): number;
+```
+
 ### `death`
 
 ```typescript
 death: (simulation: Simulation, at: number, ticks?: number) => void
+```
+
+### `deathTrauma`
+
+```typescript
+deathTrauma = 0.5
+```
+
+### `decayVelocity`
+
+```typescript
+export declare function decayVelocity(velocity: number, ratePerSecond: number, seconds: number): number;
 ```
 
 ### `defaultBindings`
@@ -2438,6 +2594,12 @@ export declare function defineGame<const Keys extends readonly SharedKey<object>
 
 ```typescript
 export declare function deleteContentOps(project: ProjectView, kind: ContentKind, id: string): Plan;
+```
+
+### `describeZodIssue`
+
+```typescript
+export declare function describeZodIssue(issue: core.$ZodIssue, overrides?: Partial<Record<string, (issue: core.$ZodIssue) => string | undefined>>): string;
 ```
 
 ### `developModule`
@@ -2956,6 +3118,12 @@ export declare function isSavedStore(key: SharedKey<unknown>): boolean;
 itemCountOf: (memory: RuleMemory, name: string) => number
 ```
 
+### `joinBytes`
+
+```typescript
+export declare function joinBytes(parts: readonly Uint8Array[]): Uint8Array;
+```
+
 ### `jsonKeyRow`
 
 ```typescript
@@ -2984,6 +3152,12 @@ export declare function kindOf(file: string, value: Json, kinds: ProjectKinds): 
 
 ```typescript
 export declare function kindsOf(extensions: readonly Extension[]): Record<string, ZodType | ContentKind>;
+```
+
+### `landingTrauma`
+
+```typescript
+export declare function landingTrauma(speed: number, hardLanding: number): number;
 ```
 
 ### `layoutBindings`
@@ -3256,6 +3430,12 @@ export declare function normalize2D(vector: Vector2D, into?: Vector2D): Vector2D
 export declare function normalize3D(vector: Vector3D, into?: Vector3D): Vector3D;
 ```
 
+### `normalizeQuaternion`
+
+```typescript
+export declare function normalizeQuaternion(quaternion: Quaternion): Quaternion;
+```
+
 ### `notice`
 
 ```typescript
@@ -3308,6 +3488,12 @@ export declare function ordered<Item extends Ordered>(group: string, sets: reado
 
 ```typescript
 over: <GameState>(state: State<GameState>) => boolean
+```
+
+### `paeth`
+
+```typescript
+export declare function paeth(left: number, above: number, upperLeft: number): number;
 ```
 
 ### `pagePoint2D`
@@ -3466,6 +3652,12 @@ export declare function popup(simulation: Simulation, word: string, { player }?:
 position2D: TraitDefinition<{ x: number; y: number; }>
 ```
 
+### `positiveNumber`
+
+```typescript
+export declare function positiveNumber(): z.ZodNumber;
+```
+
 ### `presentationFlag`
 
 ```typescript
@@ -3524,6 +3716,12 @@ export declare function randomPick<Item>(state: Seeded, list: readonly Item[]): 
 
 ```typescript
 export declare function readContent<Value>(kind: ContentKind<Value>, data: unknown, given?: { file?: string; shape?: Shape | undefined; }): Result<Value, PlacedProblem>;
+```
+
+### `readPngChunks`
+
+```typescript
+export declare function readPngChunks(bytes: Uint8Array): PngChunk[];
 ```
 
 ### `rebase`
@@ -3700,6 +3898,12 @@ export declare function runCommandsNow<GameState>(game: Game<GameState>, state: 
 export declare function runReload<GameState>(source: Playable<GameState>, state: State<GameState>, ids: readonly string[]): void;
 ```
 
+### `sampleCameraShake`
+
+```typescript
+export declare function sampleCameraShake(state: CameraShakeState, time: number, settings?: CameraShakeSettings): CameraShakeSample;
+```
+
 ### `scale2D`
 
 ```typescript
@@ -3752,6 +3956,60 @@ sceneLighting: import("../engine/types.ts").SharedKey<Lighting, "sceneLighting">
 
 ```typescript
 export declare function schemaFromJson<Value>(shape: object): ZodType<Value>;
+```
+
+### `secondOrderAngleState`
+
+```typescript
+export declare function secondOrderAngleState(radians?: number): SecondOrderAngleState;
+```
+
+### `secondOrderCeiling`
+
+```typescript
+export declare function secondOrderCeiling(dampingRatio: number, seconds: number): number;
+```
+
+### `secondOrderSchema`
+
+```typescript
+export declare function secondOrderSchema(defaults: SecondOrderSettings): z.ZodObject<{ frequency: z.ZodPrefault<z.ZodNumber>; dampingRatio: z.ZodPrefault<z.ZodNumber>; initialResponse: z.ZodPrefault<z.ZodNumber>; }, z.core.$strict>;
+```
+
+### `secondOrderState2D`
+
+```typescript
+export declare function secondOrderState2D(value2D?: Vector2D): SecondOrderState2D;
+```
+
+### `secondOrderState3D`
+
+```typescript
+export declare function secondOrderState3D(value3D?: Vector3D): SecondOrderState3D;
+```
+
+### `secondOrderState`
+
+```typescript
+export declare function secondOrderState(value?: number): SecondOrderState;
+```
+
+### `secondOrderStep`
+
+```typescript
+export declare function secondOrderStep(settings: SecondOrderSettings, seconds: number): SecondOrderStep;
+```
+
+### `secondOrderValue`
+
+```typescript
+export declare function secondOrderValue(value: number, velocity: number, step: SecondOrderStep): number;
+```
+
+### `secondOrderVelocity`
+
+```typescript
+export declare function secondOrderVelocity(nextValue: number, velocity: number, target: number, targetVelocity: number, step: SecondOrderStep): number;
 ```
 
 ### `secondsFromTicks`
@@ -3832,6 +4090,12 @@ export declare function setMotion(level: Level, own: SimulationHost): void;
 export declare function setQuality(memory: RuleMemory, name: string, value: number | boolean): void;
 ```
 
+### `setShakeStrength`
+
+```typescript
+export declare function setShakeStrength(share: number, own: SimulationHost): void;
+```
+
 ### `shader`
 
 ```typescript
@@ -3848,6 +4112,18 @@ export declare function shaderKind(names: readonly string[]): import("../kinds/k
 
 ```typescript
 shake: (simulation: Simulation, strength: number) => void
+```
+
+### `shakeNoise`
+
+```typescript
+export declare function shakeNoise(seed: number, position: number): number;
+```
+
+### `shakeStrength`
+
+```typescript
+export declare function shakeStrength(own: SimulationHost | Renderer): number;
 ```
 
 ### `shared`
@@ -3922,6 +4198,12 @@ export declare function sine(radians: number): number;
 skipEveryTicks = 10
 ```
 
+### `slerpQuaternions`
+
+```typescript
+export declare function slerpQuaternions(from: Quaternion, to: Quaternion, share: number): Quaternion;
+```
+
 ### `slots`
 
 ```typescript
@@ -3932,6 +4214,12 @@ slots: readonly ['auto', '1', '2', '3']
 
 ```typescript
 export declare function slowMotion(simulation: Simulation, speed: number): void;
+```
+
+### `slugId`
+
+```typescript
+slugId: z.ZodString
 ```
 
 ### `smoothStep`
@@ -4022,6 +4310,30 @@ export declare function stepAnimation(simulation: Simulation, entity: Entity, ki
 
 ```typescript
 export declare function stepClips2D(simulation: Simulation): void;
+```
+
+### `stepSecondOrder2D`
+
+```typescript
+export declare function stepSecondOrder2D(state: SecondOrderState2D, target2D: Vector2D, settings: SecondOrderSettings, seconds: number): SecondOrderState2D;
+```
+
+### `stepSecondOrder3D`
+
+```typescript
+export declare function stepSecondOrder3D(state: SecondOrderState3D, target3D: Vector3D, settings: SecondOrderSettings, seconds: number): SecondOrderState3D;
+```
+
+### `stepSecondOrder`
+
+```typescript
+export declare function stepSecondOrder(state: SecondOrderState, target: number, settings: SecondOrderSettings, seconds: number): SecondOrderState;
+```
+
+### `stepSecondOrderAngle`
+
+```typescript
+export declare function stepSecondOrderAngle(state: SecondOrderAngleState, target: number, settings: SecondOrderSettings, seconds: number): SecondOrderAngleState;
 ```
 
 ### `stick`
@@ -4306,10 +4618,22 @@ export declare function tween(from: number, to: number, share: number, name?: Ea
 export declare function uidIndex(files: ContentFiles): UidIndex;
 ```
 
+### `unfilterPng`
+
+```typescript
+export declare function unfilterPng(rows: Uint8Array, width: number, height: number, bytesPerPixel: number): Uint8Array<ArrayBuffer>;
+```
+
 ### `uniqueIds`
 
 ```typescript
 export declare function uniqueIds(rows: readonly { id: string; }[], check: z.RefinementCtx): void;
+```
+
+### `unitShare`
+
+```typescript
+export declare function unitShare(): z.ZodNumber;
 ```
 
 ### `upgrade`
@@ -4372,10 +4696,28 @@ worldStateKind: import("../kinds/kind.ts").ContentKind<{ format: 1; id: string; 
 worldStateSchema: z.ZodObject<{ format: z.ZodType<1, number, z.core.$ZodTypeInternals<1, number>>; id: z.ZodString; uid: z.ZodOptional<z.ZodType<import("../index.ts").ResourceUID, import("../index.ts").ResourceUID, z.core.$ZodTypeInternals<import("../index.ts").ResourceUID, import("../index.ts").ResourceUID>>>; kind: z.ZodLiteral<"worldState">; qualities: z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{ id: z.ZodType<string, string | undefined, z.core.$ZodTypeInternals<string, string | undefined>> & { _zod: { optin: 'optional'; }; }; label: z.ZodString; type: z.ZodLiteral<"flag">; start: z.ZodBoolean; }, z.core.$strict>, z.ZodObject<{ id: z.ZodType<string, string | undefined, z.core.$ZodTypeInternals<string, string | undefined>> & { _zod: { optin: 'optional'; }; }; label: z.ZodString; type: z.ZodLiteral<"number">; start: z.ZodNumber; least: z.ZodOptional<z.ZodNumber>; most: z.ZodOptional<z.ZodNumber>; names: z.ZodOptional<z.ZodArray<z.ZodObject<{ id: z.ZodType<string, string | undefined, z.core.$ZodTypeInternals<string, string | undefined>> & { _zod: { optin: 'optional'; }; }; label: z.ZodString; from: z.ZodNumber; }, z.core.$strict>>>; }, z.core.$strict>], "type">>; }, z.core.$strict>
 ```
 
+### `wrapAngle`
+
+```typescript
+export declare function wrapAngle(radians: number): number;
+```
+
 ### `writeContent`
 
 ```typescript
 export declare function writeContent(kind: Pick<ContentKind, 'schema'>, value: unknown): string;
+```
+
+### `writePngChunks`
+
+```typescript
+export declare function writePngChunks(chunks: readonly PngChunk[]): Uint8Array;
+```
+
+### `yawQuaternion`
+
+```typescript
+export declare function yawQuaternion(radians: number): Quaternion;
 ```
 
 ## `@automataframework/core/presets/palettes/*.json`

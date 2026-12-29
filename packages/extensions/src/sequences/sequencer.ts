@@ -33,7 +33,7 @@ import {
 } from '../sequence-flow/paths.ts'
 import { sequenceStates } from '../sequence-flow/state.ts'
 import { canSkipRun } from '../sequence-flow/permission.ts'
-import { cameraStep, releaseShots } from './camera.ts'
+import { cameraSteps, releaseShots } from './camera.ts'
 export type { Sequences, SequenceRun, StepData, SequencePlace }
 export type { SequenceState, ConditionTrace } from '../sequence-flow/state.ts'
 import type { PathsFile } from '../paths/schema.ts'
@@ -58,6 +58,23 @@ type Params = Record<string, unknown>
 /** Advances one scripted step and reports its status. */
 export type StepRun<Subject> = (event: StepEvent<Subject>, params: Params, own: StepData) => 'running' | 'done'
 type Finish<Subject> = (event: StepEvent<Subject>, params: Params, own: StepData) => void
+type InputsByStep = { [Step in Leaf as Step['type']]: Step } & Record<`call:${string}`, Params>
+type Context<Subject> = {
+  simulation: Simulation
+  event: StepEvent<Subject>
+  place: SequencePlace
+  skipping: boolean
+  run: SequenceRun
+  file: string
+  elapsed(ticks?: number): boolean
+  options: RuleEvent<Subject>
+}
+type Registry<Subject> = {
+  [Key in keyof InputsByStep]: {
+    run(input: InputsByStep[Key], context: Context<Subject>): boolean
+    schema?: z.ZodType
+  }
+}
 type Reader<Subject> = (player?: number) => { memory: RuleMemory; subject?: Subject }
 /** Combines navigation state, position and speed for scripted movement. */
 export type Walker = { map: PathMap; blockers: Blockers; walk: Walk; position2D: Vector2D; speed: number }
@@ -119,7 +136,6 @@ export function createSequencer<Subject = undefined>(
 ) {
   const definitions = new Map(files.map((file) => [file.id, readSequence(file)]))
   validateSequences([...definitions.values()])
-  const steps = new Map<string, { run: StepRun<Subject>; schema?: z.ZodType; finish?: Finish<Subject> }>()
   function registerStep(
     name: string,
     run: StepRun<Subject>,
@@ -137,7 +153,14 @@ export function createSequencer<Subject = undefined>(
           : reserved
             ? frameworkStepParams[name]
             : undefined
-    steps.set(name, { run, ...(schema ? { schema } : {}), ...options })
+    steps[`call:${name}`] = {
+      ...(schema && { schema }),
+      run(values, { event, place: { own }, skipping }) {
+        if (!skipping) return run(event, values, own) === 'done'
+        options?.finish?.(event, values, own)
+        return true
+      },
+    }
   }
   function start(state: Ticking | Simulation, sequences: Sequences, id: string, who: Who<Subject> = {}) {
     const { player } = who
@@ -161,7 +184,7 @@ export function createSequencer<Subject = undefined>(
       return false
     for (const { step } of leaves(file)) {
       if (step.type !== 'call') continue
-      const named = steps.get(step.name)
+      const named = steps[`call:${step.name}`]
       const definition = 'plan' in state ? manager.gameAction(state, step.name) : undefined
       if (!named && !definition && !manager.hasAction(step.name))
         throw Error('Register the step "' + step.name + '" first.')
@@ -180,8 +203,8 @@ export function createSequencer<Subject = undefined>(
     run: SequenceRun,
     file: string,
   ) {
-    const { own, path } = place
-    const { tick, memory } = event
+    const { own } = place
+    const { tick } = event
     function elapsed(ticks?: number) {
       if (skipping) return true
       if (ticks === undefined) return false
@@ -189,8 +212,14 @@ export function createSequencer<Subject = undefined>(
       return tick >= Number(own.until)
     }
     const options = { ...event, view: simulation, trigger: 'sequence', finish: skipping }
-    switch (step.type) {
-      case 'move': {
+    return dispatch(step.type, step, { simulation, event, place, skipping, run, file, elapsed, options })
+  }
+  function dispatch<Key extends Leaf['type']>(key: Key, step: InputsByStep[Key], context: Context<Subject>) {
+    return steps[key].run(step, context)
+  }
+  const steps: Registry<Subject> = {
+    move: {
+      run(step, { simulation, event, skipping, file }) {
         const actor = parts.walker?.(step.who, event)
         if (skipping && !actor && findSubject(simulation, step.who, event.player)) {
           const map = createPathMap(simulation.content<PathsFile>('paths', definitions.get(file)!.paths!))
@@ -201,8 +230,11 @@ export function createSequencer<Subject = undefined>(
         }
         if (!actor) throw new Error(`Provide a walker for "${step.who}".`)
         return move(actor, step.to, skipping)
-      }
-      case 'say': {
+      },
+    },
+    say: {
+      run(step, { simulation, event, skipping, run, place: { own, path }, elapsed }) {
+        const { memory } = event
         const talks = parts.talks?.(event)
         if (!talks || !parts.talker) throw new Error('Provide a talker and talks for "say".')
         if (step.words) {
@@ -229,12 +261,15 @@ export function createSequencer<Subject = undefined>(
         own.opened = parts.talker.open(simulation, event, talks, memory, step.talk!, step.card!, event)
         if (own.opened) talks.open[player]!.owner = owner
         return false
-      }
-      case 'wait':
-        return elapsed(step.ticks)
-      case 'waitFor':
-        return skipping || manager.test(memory, step.when, options) || elapsed(step.ticks)
-      case 'give':
+      },
+    },
+    wait: { run: (step, { elapsed }) => elapsed(step.ticks) },
+    waitFor: {
+      run: (step, { event, skipping, options, elapsed }) =>
+        skipping || manager.test(event.memory, step.when, options) || elapsed(step.ticks),
+    },
+    give: {
+      run(step, { simulation, event: { memory }, options }) {
         manager.run(
           simulation,
           memory,
@@ -242,17 +277,32 @@ export function createSequencer<Subject = undefined>(
           options,
         )
         return true
-      case 'run':
+      },
+    },
+    run: {
+      run(step, { simulation, event: { memory }, options }) {
         manager.run(simulation, memory, step.then, options)
         return true
-      case 'camera2D':
-      case 'camera3D':
-        return cameraStep(simulation, run, step, own, tick, skipping)
-      case 'checkpoint':
+      },
+    },
+    ...cameraSteps,
+    checkpoint: {
+      run(_step, { simulation, run, skipping, place: { path } }) {
         run.checkpoint = path
         if (!skipping) checkpoint(simulation)
         return true
-      case 'call': {
+      },
+    },
+    call: {
+      run(step, context) {
+        const {
+          simulation,
+          event,
+          place: { own },
+          options,
+          skipping,
+        } = context
+        const { memory } = event
         const definition = manager.gameAction(simulation, step.name)
         const params = step.params === undefined ? {} : step.params
         if (definition) {
@@ -272,17 +322,13 @@ export function createSequencer<Subject = undefined>(
         }
         if (!params || typeof params !== 'object' || Array.isArray(params))
           throw Error('Use named settings for a legacy action.')
-        const named = steps.get(step.name)
-        if (named) {
-          if (!skipping) return named.run(event, params, own) === 'done'
-          named.finish?.(event, params, own)
-          return true
-        }
+        const named = steps[`call:${step.name}`]
+        if (named) return named.run(params, context)
         if (!manager.hasAction(step.name)) throw Error('Register the step "' + step.name + '" first.')
         manager.run(simulation, memory, [{ type: 'custom', name: step.name, params }], options)
         return true
-      }
-    }
+      },
+    },
   }
   const active = new Map<SequenceRun, { scopes: readonly (readonly string[])[] | undefined }>()
   function advance(

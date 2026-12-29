@@ -42,7 +42,7 @@ export function bounds(positions: Float32Array) {
  * @param json - glTF JSON object.
  * @param binary - Bytes for the binary chunk.
  */
-export function pack(json: unknown, binary: Uint8Array): Uint8Array {
+export function pack(json: unknown, binary: Uint8Array): Uint8Array<ArrayBuffer> {
   const encoder = new TextEncoder()
   const text = encoder.encode(JSON.stringify(json))
   const length = text.length + ((4 - (text.length % 4)) % 4)
@@ -64,7 +64,10 @@ export function writeGlb(model: Model, skin: Skin | undefined, data: SplatData, 
   const extras = model.source.extras
   const lattice =
     data.cloth && extras && typeof extras === 'object' && 'automataCloth' in extras
-      ? { automataCloth: extras.automataCloth }
+      ? {
+          automataCloth: extras.automataCloth,
+          ...('automataClothColliders' in extras && { automataClothColliders: extras.automataClothColliders }),
+        }
       : undefined
   return encode(
     model.meshes.length === 1 && data.regions ? { ...data, extras: model.meshes[0]!.extras } : data,

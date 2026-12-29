@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { createEngine, animation3D, writeContent } from '@automataframework/core'
-import { animationProblems } from '../../../src/check-game/animation.ts'
+import { animationProblems } from '../../../src/check-game-runtime/animation.ts'
 
 function loaded(kind: string, value: unknown) {
   return { kind, path: kind + '.json', text: JSON.stringify(value), value }

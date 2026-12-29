@@ -8,7 +8,12 @@ export {
   type CharacterInput2D,
   type CharacterController2D,
 } from './world-2d/movement.ts'
-export { addFloatingCapsule2D, moveFloatingCapsule2D, moveCharacter2D } from './movement-2d/movement.ts'
+export {
+  addFloatingCapsule2D,
+  resetFloatingCapsule2D,
+  moveFloatingCapsule2D,
+  moveCharacter2D,
+} from './movement-2d/movement.ts'
 export type { BodyType } from './shared/fields.ts'
 export type { PhysicsSource } from './shared/snapshot.ts'
 export type { PhysicsTouch as PhysicsTouch2D } from './shared/touches.ts'

@@ -1,3 +1,4 @@
+import { issuesToProblems } from '../lib/issues-to-problems.ts'
 import { exportGame } from '../targets/command.ts'
 import { bake } from '../export/bake.ts'
 import type { Problem, Result } from '@automataframework/core'
@@ -103,10 +104,10 @@ export async function runCommand(c: Command, raw: unknown, io: Io): Promise<Resu
       : `Try: npm run ${c.name}${c.name === 'check' ? '' : ' -- --help'}`
     return {
       ok: false,
-      problems: input.error.issues.map((i) => ({
-        file: '',
-        line: 0,
-        message: `"${i.path.join('.') || 'input'}" is not right: ${i.message}.`,
+      problems: issuesToProblems('', input.error.issues, () => 0).map(({ file, line, path, message }) => ({
+        file,
+        line,
+        message: `"${path.join('.') || 'input'}" is not right: ${message}.`,
         fix,
       })),
     }

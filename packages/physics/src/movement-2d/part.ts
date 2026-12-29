@@ -12,7 +12,7 @@ import {
   observe,
 } from '@automataframework/core'
 import { z } from 'zod'
-import { type PhysicsSource, loadSnapshot, saveSnapshot, snapshot } from '../shared/snapshot.ts'
+import { type PhysicsSource, loadSnapshot, snapshot } from '../shared/snapshot.ts'
 import {
   type PhysicsEngine2D,
   liveWorld2D,
@@ -20,10 +20,19 @@ import {
   stopWorld2D,
   stepWorld2D,
   restoreWorld2D,
+  saveWorld2D,
 } from '../world-2d/world.ts'
 import { type PhysicsSettings2D, physicsComponents2D, physicsKinds2D } from '../world-2d/settings.ts'
 import { activeScene, addSceneBodies2D, reloadScene } from './scene.ts'
-import { count, distance, saveCharacters, loadCharacters, movementFiles } from '../shared/characters.ts'
+import {
+  count,
+  distance,
+  supportFields,
+  savedSteering,
+  saveCharacters,
+  loadCharacters,
+  movementFiles,
+} from '../shared/characters.ts'
 import { movementSchema2D, type FloatingCapsule2D } from '../world-2d/movement.ts'
 
 const vector = z.object({ x: z.number(), y: z.number() })
@@ -32,8 +41,11 @@ const character = z.object({
   mode: movementSchema2D.shape.mode,
   floating: movementSchema2D.shape.floating,
   jump: z.object({ lastGround: count.nullable(), pressed: count.nullable(), airJumps: count, cut: z.boolean() }),
-  air: z.object({ ticks: count, peak: z.number(), fallSpeed: distance }),
+  air: z.object({ ticks: count, peak: z.number(), fallSpeed: distance, takeoff: z.number().exactOptional() }),
+  lastLandTick: count.exactOptional(),
+  steering: savedSteering,
   crushedTicks: count,
+  ...supportFields,
   grounded: z.boolean(),
   steadyFrames: count,
   hits: count,
@@ -70,7 +82,7 @@ function save(source: PhysicsSource): SavedPhysics2D {
   const live = liveWorld2D(source)
   return {
     format: 1,
-    ...saveSnapshot(live),
+    ...saveWorld2D(source),
     ...structuredClone(live.overlaps),
     oneWay: [...live.oneWay].toSorted(),
     ...(live.characters.size && saveCharacters(live)),

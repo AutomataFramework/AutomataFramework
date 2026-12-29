@@ -44,6 +44,7 @@ import {
 } from '@automataframework/core'
 import { takeCues } from '@automataframework/core/browser'
 import { createEvents } from '../../../src/events/bus.ts'
+import * as input from '../../../src/play-input/input.ts'
 import { createSession } from '../../../src/play/session.ts'
 
 // Step 5: the play session counts play time (criterion 1), takes a picture with each save (2), saves the Autosave at a
@@ -159,6 +160,25 @@ const made: ReturnType<typeof createSimulationHost>[] = []
 beforeEach(() => void (next = 'none'))
 afterEach(() => {
   for (const own of made.splice(0)) own.destroy()
+})
+
+test('device recovery stops the old reader and pointer before listening on the replacement stage', () => {
+  const calls: string[] = []
+  const listen = input.playInput
+  const watch = spyOn(input, 'playInput').mockImplementation((stage, _, bindings) => {
+    calls.push('listen')
+    const current = listen(stage, { format: 1, id: 'game', actions: [], players: [{}] }, bindings)
+    spyOn(current.reader!, 'stop').mockImplementation(() => void calls.push('reader.stop'))
+    spyOn(current.pointer, 'stop').mockImplementation(() => void calls.push('pointer.stop'))
+    return current
+  })
+  try {
+    const { session } = make()
+    session.reconnect()
+    expect(calls).toEqual(['listen', 'reader.stop', 'pointer.stop', 'listen'])
+  } finally {
+    watch.mockRestore()
+  }
 })
 
 test('play time: a new game starts at 0, each step counts one, a retry keeps counting, a load takes the save', async () => {

@@ -46,7 +46,7 @@ describe('keeper bake', () => {
           expect(result.format).toBeNull()
           expect(result.kept).toBe(0)
           expect(result.mesh).toBe(expected['keeper.glb'])
-          expect(result.bake).toBe('c1c5141cce644744731b6af3902651f25c8a623b17b2950bc64a74ac537051ac')
+          expect(result.bake).toBe('780527752567e48e1b19b1437a9c4fabb65a92cd6eebec415a456fbd99bc0ad2')
         }
       },
       60000,
@@ -122,7 +122,8 @@ test('keeper.splat.glb with wears and no cloth projects onto the facing side of 
   const parts = draws(host).get('hero')!.parts
   const part = parts[0]!
   const { rows, corners } = projections(part, garmentSamples(parts))
-  expect(corners).toBe(893)
+  expect(corners).toBe(889)
+  expect(corners).toBe(cloudSurface.get(part)!.covered!.filter(Boolean).length)
   const coat = Array.from(part.regions!.keys()).filter(
     (i) => part.regions![i] === 20 && !cloudSurface.get(part)!.covered![i],
   )

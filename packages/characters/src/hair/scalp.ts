@@ -168,17 +168,18 @@ export function scalp3D(body: BodyMesh) {
 const around = 61,
   down = 11
 /** A closed cap over the scalp that ends on the hairline, so no parting can show bare skin. */
-export function cap3D(scalp: Scalp3D, lift: number) {
+export function cap3D(scalp: Scalp3D, lift: number, brimY?: number) {
   const points: Vector3D[] = [],
     coordinates: number[] = [],
     indices: number[] = []
+  const brim = brimY === undefined ? -quarter : angleOf(brimY - scalp.center.y, scalp.radius)
   for (let row = 0; row < down; row++)
     for (let column = 0; column < around; column++) {
       const turn = (2 * Math.PI * column) / (around - 1)
       // Crowd the rows towards the hairline, where the cap sinks into the skin.
       const rest = 1 - row / (down - 1)
       const share = 1 - rest * Math.sqrt(rest)
-      const edge = hairline3D(turn)
+      const edge = Math.max(hairline3D(turn), brim)
       const direction = facing3D(turn, quarter + (edge - quarter) * share)
       // The edge sinks into the skin and the body of the cap clears it.
       const height = lift * smooth((1 - share) / 0.08) - 0.0012 * smooth((share - 0.96) / 0.04)

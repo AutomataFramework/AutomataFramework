@@ -2,7 +2,7 @@ import { scale3D, add3D, clamp, cross, dot, length3D, normalize3D, subtract3D } 
 import { mix3D, smooth } from '../cloth/tube.ts'
 import type { Mannequin3D } from '../garment-form/mannequin.ts'
 import { cast3D, facets3D } from './cast.ts'
-import type { Trim3D } from '../recipe-outfit/outfit.ts'
+import type { Panel3D, Trim3D } from '../recipe-outfit/outfit.ts'
 import {
   between3D,
   blend3D,
@@ -14,6 +14,12 @@ import {
   type Paint3D,
   type PatchMesh3D,
 } from '../garment-detail/patch.ts'
+
+/** The stand and fall include the gusset corners. The last strip of a torso panel forms the neckline. */
+export function collarRows(name: string | undefined, rows: number, panel?: Panel3D) {
+  if (name === 'collar') return rows
+  return panel?.on === 'torso' && panel.along.at(-1)?.at === 'neck_01' ? 2 : 0
+}
 
 // Shares of the stand up to 1, then of the fall from 1 to 2. The last row turns the edge under.
 const rows = [0, 0.6, 1, 1.08, 1.3, 1.6, 2, 2]

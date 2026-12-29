@@ -2,7 +2,9 @@ import { shapeBody } from './files.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { cross, dot, normalize3D, subtract3D, type Vector3D } from '@automataframework/core'
-import { buildOutfit } from '../src/author.ts'
+import { assertClear, assertFolds } from './hair-contact.ts'
+import { scalp3D } from '../src/hair/scalp.ts'
+import { buildHair, buildOutfit } from '../src/author.ts'
 import { actions, authored, beside, strike } from './layers.ts'
 import { boneRows } from '@automataframework/3d'
 import { simulateCloth } from '../src/draw.ts'
@@ -55,7 +57,8 @@ for (const id of ['keeper', 'watchman']) {
   const { recipe, bytes, names, layers } = await authored(
     new URL('../../examples-3d/figure/public/content/' + id + '.json', import.meta.url),
   )
-  const outfit = buildOutfit(shapeBody(recipe.base, recipe.body), recipe.outfit)
+  const body = shapeBody(recipe.base, recipe.body)
+  const outfit = buildOutfit(body, recipe.outfit)
   /** Skin garments into every pose. */
   function posed(check: (pose: string, skinned: (garment: number) => Vector3D[]) => void) {
     const play = walker(bytes)
@@ -77,6 +80,28 @@ for (const id of ['keeper', 'watchman']) {
   const coat = recipe.outfit.findIndex(({ slot }) => slot === 'coat')
   const { indices, joints, weights } = outfit.layers[coat]!
   const parts = patches(outfit.layers[coat]!)
+
+  test(id + ' hair clears the stand and fall in every check pose', { timeout: 30000 }, () => {
+    const coatMesh = layers.find((part) => part.layer === coat + 1)!
+    const { first, end } = parts.find((part) => part.name === 'collar')!
+    const collar = Array.from(coatMesh.indices).filter((vertex) => vertex >= first && vertex < end)
+    const [solid, wisps] = layers.filter((part) => part.layer === 31)
+    const hair = { ...solid!, indices: [...Array.from(solid!.indices), ...Array.from(wisps!.indices)] }
+    assertClear(body, hair, { ...coatMesh, indices: collar })
+    const loose = buildHair(body, recipe.hair)
+    assertFolds(hair, scalp3D(body).center, loose.rigid.length, Math.max(...hair.indices) + 1)
+    if (id === 'keeper') {
+      const offsets = loose.pins
+        .filter((_, i) => i % 3 === 1)
+        .map((root) =>
+          Array.from({ length: 12 }, (_, row) => {
+            const at = 3 * (root + 3 * row)
+            return Math.hypot(...[0, 1, 2].map((axis) => hair.positions[at + axis]! - loose.positions[at + axis]!))
+          }),
+        )
+      assert.ok(offsets.some((lock) => lock.at(-1)! > 0.01 && lock[10]! > 0.001 && lock[9]! > 0.001))
+    }
+  })
 
   test('RST-145 ' + id + ' collar points rest on the coat in every pose', () => {
     const cut = parts[recipe.outfit[coat]!.panels.length - 1]!.end

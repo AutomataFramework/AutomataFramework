@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### M4A.1n - Fit hair to collars and hats
+
+- Bend locks over worn collars and necklines across the check poses. A worn hat presses the cap and locks inside its shell and trims the locks at the brim. Rebuild authored figures and splats to pick up the fit.
+
 ### M4A.1j–l - Garment supports, prop grips and figure controls
 
 - Fit panels against convex body sections sampled over the check poses. Use `skirt`, `hat` and `band` as panel locations. Rebuild affected outfits and splats. Layer reports remain advisory.

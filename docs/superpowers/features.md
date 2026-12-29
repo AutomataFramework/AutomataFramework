@@ -966,6 +966,8 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Check skin coverage at rest, during actions and in deep folds. | `packages/characters/tests/cover.test.ts` | 'RST-142 ' + id + ' keeps skin under its cloth at rest, in four actions and at 120 degree folds' |
 | Check that collar points rest on the coat. | `packages/characters/tests/collar.test.ts` | 'RST-145 ' + id + ' collar points rest on the coat in every pose' |
 | Keep the strap outside the coat and collar in every pose. | `packages/characters/tests/collar.test.ts` | 'RST-145 ' + id + ' baldric stays outside the coat and collar in every pose' |
+| Bend locks over a collar without crossing either fold. | `packages/characters/tests/collar.test.ts` | id + ' hair clears the stand and fall in every check pose' |
+| [Fit hair under a hat and leave lashes on the eyelids](../../packages/characters/README.md#hair) | `packages/characters/tests/hair.test.ts` | base.id + ' fits locks inside the hat and cuts them at the brim in every check pose' |
 | [Build hair and lashes in a stable order](../../packages/characters/README.md#hair) | `packages/characters/tests/hair.test.ts` | 'Node and Bun replay the same hair and four lid strips in the same order' |
 | Keep skin colour out of distant wisps and lashes | `packages/characters/tests/hair.test.ts` | "authored wisps and lashes stay dark and feathered down to the last mip" |
 | [Cover the scalp and layer sculpted hair](../../packages/characters/README.md#hair) | `packages/characters/tests/hair.test.ts` | 'RST-143 ' + id + ' hair leaves no bare scalp from any side' |

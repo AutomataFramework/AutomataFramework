@@ -3,6 +3,21 @@ import { add3D, cross, dot, length3D, normalize3D, scale3D, subtract3D, type Vec
 type Plane = { normal: Vector3D; limit: number }
 const distance = (point: Vector3D, plane: Plane) => dot(point, plane.normal) - plane.limit
 
+/** Distances where a unit ray enters and leaves a convex solid. */
+export function clipRay(planes: readonly Plane[], origin: Vector3D, ray: Vector3D) {
+  let near = 0,
+    far = Infinity
+  for (const plane of planes) {
+    const rate = dot(ray, plane.normal)
+    const gap = -distance(origin, plane)
+    if (rate > 0) far = Math.min(far, gap / rate)
+    else if (rate < 0) near = Math.max(near, gap / rate)
+    else if (gap < 0) return
+    if (far < near) return
+  }
+  return { near, far }
+}
+
 // Each new point replaces the faces it sees with a fan around their horizon.
 function faces(points: readonly Vector3D[]) {
   function furthest(score: (point: Vector3D) => number) {
@@ -75,17 +90,7 @@ export function convexHull(joints: readonly [string, string], start: Vector3D, e
     return cast(origin, normalize3D(direction3D))
   }
   function cast(origin: Vector3D, ray: Vector3D) {
-    let near = 0,
-      far = Infinity
-    for (const plane of planes) {
-      const rate = dot(ray, plane.normal)
-      const gap = -distance(origin, plane)
-      if (rate > 0) far = Math.min(far, gap / rate)
-      else if (rate < 0) near = Math.max(near, gap / rate)
-      else if (gap < 0) return 0
-      if (far < near) return 0
-    }
-    return far
+    return clipRay(planes, origin, ray)?.far ?? 0
   }
   function contact(point: Vector3D, ease: number) {
     if (

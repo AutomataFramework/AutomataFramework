@@ -19,6 +19,9 @@ import { smoothNormals3D } from '../body/body.ts'
 import { mannequin3D, type Mannequin3D } from '../garment-form/mannequin.ts'
 import { smooth } from '../cloth/tube.ts'
 import { noise } from '../garment-detail/weave.ts'
+import { clearPoint } from '../garment-support/support.ts'
+import type { GarmentSupports } from '../garment-support/worn.ts'
+import { bend, press, trim } from './contact.ts'
 import { cap3D, facing3D, hairline3D, scalp3D } from './scalp.ts'
 import { cardStrip, lashes3D } from '../hair-cards/lashes.ts'
 import { lashTuft, scalpBand, solidTufts, tufts, wispTuft } from './texture.ts'
@@ -63,11 +66,19 @@ export function buildHair(
   return fitHair3D(body, hair, mannequin3D(body), false)
 }
 
-export function fitHair3D(body: BodyMesh, hair: Appearance['hair'], figure: Mannequin3D, lashes = true) {
+export function fitHair3D(
+  body: BodyMesh,
+  hair: Appearance['hair'],
+  figure: Mannequin3D,
+  lashes = true,
+  garments?: GarmentSupports,
+) {
+  const { collars = [], hat } = garments ?? {}
   const scalp = scalp3D(body)
   const { center, radius, height, crown } = scalp
   const { lift = 0.12, wave = 0.2, flick = 0.1, sweep = 0, shag = 0.2 } = hair
-  const cap = cap3D(scalp, 0.004)
+  const cap = cap3D(scalp, 0.004, hat?.brimY)
+  if (hat) cap.points = cap.points.map((point) => press(scalp, hat, point, 0))
   const positions = cap.points.flatMap(({ x, y, z }) => [x, y, z])
   const { coordinates, indices } = cap
   const normals = Array.from(smoothNormals3D(new Float32Array(positions), indices))
@@ -103,6 +114,9 @@ export function fitHair3D(body: BodyMesh, hair: Appearance['hair'], figure: Mann
     return flat < girth ? add3D({ ...figure.axis, y: outside.y }, scale3D(side, girth)) : outside
   }
   function strip(path: Vector3D[], widthAt: (t: number) => number, tuft: number, gap: number, pin = true) {
+    if (hat) path = trim(path, hat.brimY)
+    if (path.length < 2) return
+    if (collars.length) bend(path, collars, gap)
     const start = positions.length / 3
     if (pin) pins.push(...across.map((_, i) => start + i))
     for (const [row, point] of path.entries()) {
@@ -115,7 +129,15 @@ export function fitHair3D(body: BodyMesh, hair: Appearance['hair'], figure: Mann
       for (const u of across) {
         // Fold the card along its spine so it keeps a silhouette edge-on.
         const raised = add3D(add3D(point, scale3D(beside, width * u)), scale3D(face, width * (0.23 - 0.48 * u * u)))
-        const { x, y, z } = clear(raised, gap)
+        const outside = clearPoint(clear(raised, gap), collars, gap)
+        const { x, y, z } = hat
+          ? press(
+              scalp,
+              hat,
+              { ...outside, y: point.y <= hat.brimY + 1e-7 ? hat.brimY : outside.y },
+              Math.abs(u) * 0.002,
+            )
+          : outside
         const normal = normalize3D(add3D(add3D(face, scale3D(out, 0.5)), scale3D(beside, 0.95 * u)))
         positions.push(x, y, z)
         normals.push(normal.x, normal.y, normal.z)
@@ -192,7 +214,7 @@ export function fitHair3D(body: BodyMesh, hair: Appearance['hair'], figure: Mann
     for (let i = 0; i < locks; i++) {
       const index = i + layer * 100
       const outer = layer === 2
-      if (outer) outerLocks.push(positions.length / 3)
+      const startVertex = positions.length / 3
       const away = spread(i, locks, (outer ? 0.5 : 0) + 0.7 * (random(index, 1) - 0.5))
       lay({
         away: angleOf(sine(away), cosine(away)),
@@ -206,6 +228,7 @@ export function fitHair3D(body: BodyMesh, hair: Appearance['hair'], figure: Mann
         tuft: 2 + Math.floor(random(index, 10) * (solidTufts - 2.01)),
         lining: false,
       })
+      if (outer && positions.length / 3 > startVertex) outerLocks.push(startVertex)
     }
   }
   for (const [index, piece] of (hair.pieces ?? []).entries()) {
@@ -229,9 +252,9 @@ export function fitHair3D(body: BodyMesh, hair: Appearance['hair'], figure: Mann
   finishLayer(cap.layer)
   const solidVertices = positions.length / 3
   // Follow the folded ridge of ten outer locks, lifting only the last few millimetres.
-  const wisps = Math.min(10, locks)
+  const wisps = Math.min(10, outerLocks.length)
   for (let i = 0; i < wisps; i++) {
-    const start = outerLocks[Math.floor((i * locks) / wisps)]!
+    const start = outerLocks[Math.floor((i * outerLocks.length) / wisps)]!
     const path = [8, 9, 10].map((row, step) => {
       const at = (start + row * across.length + 1) * 3
       const point = { x: positions[at]!, y: positions[at + 1]!, z: positions[at + 2]! }

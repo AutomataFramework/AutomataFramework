@@ -1,18 +1,35 @@
 import { mip3D } from '../../3d/src/draw/mips.ts'
 import { readGlb } from '@automataframework/3d/scene'
-import { readRgba } from '@automataframework/3d/bake'
+import { findLayerLeaks, readRgba } from '@automataframework/3d/bake'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { cardBytes } from './hair-replay.ts'
+import { cardBytes, hatRecipe } from './hair-replay.ts'
 import { files, shapeBody } from './files.ts'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { cross, dot, subtract3D, type Vector3D } from '@automataframework/core'
-import { appearance, authorFigure, buildHair } from '../src/author.ts'
+import { cross, dot, length3D, normalize3D, subtract3D, type Vector3D } from '@automataframework/core'
+import { automataBase } from '@automataframework/base-figures'
+import { harbour } from '../fixtures/harbour.ts'
+import { suppliedBytes } from './figure-input.ts'
+import { assertClear, assertFolds } from './hair-contact.ts'
+import { garmentSupports } from '../src/garment-support/worn.ts'
+import { fitOutfit3D, outfitLayers3D } from '../src/outfit/outfit.ts'
+import { fitting3D } from '../src/garment-drape/fitting.ts'
+import { fitHair3D } from '../src/hair/hair-build.ts'
+import { figureFile } from '../src/figure-file/write.ts'
+import {
+  appearance,
+  authorFigure,
+  buildHair,
+  defaultTemplate,
+  defaultAppearance,
+  shapeBody as shapePrepared,
+} from '../src/author.ts'
 import { hairline3D, scalp3D } from '../src/hair/scalp.ts'
 import { hairTone3D, scalpBand } from '../src/hair/texture.ts'
 import { lashes3D } from '../src/hair-cards/lashes.ts'
+import { distanceTo } from './surface.ts'
 import { intersections } from './intersections.ts'
 import { matrices, poses } from './poses.ts'
 
@@ -141,6 +158,76 @@ for (const id of ['keeper', 'watchman']) {
   })
 }
 
+const { third, body: customBytes } = harbour()
+const bases = [
+  ...automataBase.map(({ id, asset }) => ({ id, template: defaultTemplate(id), bytes: suppliedBytes[asset.path]! })),
+  { id: third.id, template: third, bytes: customBytes },
+]
+for (const base of bases)
+  test(base.id + ' fits locks inside the hat and cuts them at the brim in every check pose', { timeout: 60000 }, () => {
+    const recipe = defaultAppearance(base.template)
+    recipe.outfit = hatRecipe()
+    const body = shapePrepared(base, recipe.body)
+    const scalp = scalp3D(body)
+    const fitting = fitting3D(body)
+    const garment = fitOutfit3D(fitting, recipe.outfit)
+    const supports = garmentSupports(body, garment.layers, recipe.outfit)
+    const hat = garment.layers[0]!
+    const gap = distanceTo(
+      Array.from({ length: hat.positions.length / 3 }, (_, i) => vertex(hat, i)),
+      hat.indices,
+    )
+    // Refined vertices inherit their row from both endpoints of the split edge.
+    const { nu, nv } = hat.patches[0]!
+    const rows = Array.from({ length: nu * nv }, (_, i) => Math.floor(i / nu))
+    for (const [a, b] of hat.extraUVs) rows.push((rows[a]! + rows[b]!) / 2)
+    const brimY = Math.max(...rows.map((row, i) => (row === 0 ? vertex(hat, i).y : -Infinity)))
+    assert.equal(supports.hat?.brimY, brimY)
+    for (const change of [{ worn: false }, { layer: 0 }]) {
+      const ignored = garmentSupports(
+        body,
+        garment.layers,
+        recipe.outfit.map((item) => ({ ...item, ...change })),
+      )
+      assert.equal(ignored.hat, undefined)
+    }
+    const long = appearance(JSON.parse(readFileSync(new URL('./fixtures/author/keeper.json', import.meta.url), 'utf8')))
+    for (const style of [recipe.hair, long.hair]) {
+      const loose = fitHair3D(body, style, fitting.figure())
+      const hair = fitHair3D(body, style, fitting.figure(), true, supports)
+      const cards = hair.layers.slice(0, 2).flatMap((layer) => layer.indices)
+      const end = Math.max(...cards) + 1
+      assertClear(body, { ...hair, indices: cards }, hat)
+      assertFolds({ ...hair, indices: cards }, scalp.center, hair.pins[0]!, end)
+      assert.ok(hair.coordinates.every((value) => value >= 0 && value <= 1))
+      let tips = 0
+      for (let i = 0; i < end; i++) {
+        const point = vertex(hair, i)
+        assert.ok(point.y >= brimY)
+        assert.ok(gap(point) > recipe.outfit[0]!.thickness, 'shell gap ' + gap(point))
+        const delta = subtract3D(point, scalp.center)
+        assert.ok(length3D(delta) >= scalp.bulk(normalize3D(delta)))
+        if (i >= hair.pins[0]! && point.y === brimY) tips++
+      }
+      assert.ok(tips > 0)
+      const lashes = (mesh: typeof hair) =>
+        mesh.layers
+          .slice(2)
+          .map((layer) =>
+            layer.indices.map((i) => [
+              vertex(mesh, i),
+              mesh.normals.slice(3 * i, 3 * i + 3),
+              mesh.coordinates.slice(2 * i, 2 * i + 2),
+            ]),
+          )
+      assert.equal(hair.layers.length, 6)
+      assert.deepEqual(lashes(hair), lashes(loose))
+      const layers = outfitLayers3D(body, garment, hair, recipe.outfit, { body: [], garment: [], hair: [], cards: [] })
+      assert.equal(layers.parts.at(-1)!.extras.automataLayer, 31)
+      assert.deepEqual(findLayerLeaks(figureFile(body, layers), undefined, { width: 'auto' }), [])
+    }
+  })
+
 const mean = (v: number, part: 0 | 1 | 2) =>
   Array.from({ length: 200 }, (_, i) => hairTone3D(0.26 + (0.7 * i) / 200, v * scalpBand)[part]).reduce(
     (a, b) => a + b,
@@ -155,7 +242,7 @@ test('RST-143 strands darken at the root, vary across a tuft and fade into the s
 })
 
 const digest = () => createHash('sha256').update(cardBytes()).digest('hex')
-test('Node and Bun replay the same hair and four lid strips in the same order', () => {
+test('Node and Bun replay the same hair and four lid strips in the same order', { timeout: 60000 }, () => {
   const first = digest()
   assert.equal(digest(), first)
   const file = new URL('./hair-replay.ts', import.meta.url).href

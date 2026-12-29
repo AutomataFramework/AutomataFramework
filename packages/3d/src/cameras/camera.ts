@@ -20,6 +20,12 @@ export type Shot = {
   fieldOfView?: number
   near?: number
   far?: number
+  /** Slide the eye and target together (default) or rotate about a fixed eye. */
+  shakeMode?: 'offset' | 'rotate'
+  /** Fraction of camera shake to apply, from zero to one. Defaults to one. */
+  shakeShare?: number
+  /** Sweep radius kept clear around the eye, in metres. Defaults to 0.3. */
+  shakeRoom?: number
 }
 export const defaultShot3D: Shot = { position3D: { x: 0, y: 4, z: 10 }, target3D: { x: 0, y: 0, z: 0 } }
 export function focalLength3D(height: number, fieldOfView = 50) {

@@ -169,9 +169,9 @@ export async function switchFrames() {
       const before = pixels()
       if (name === 'modern') {
         const feel = createFeelDisplay()
-        feel.add([{ type: 'shake', strength: 1 }], 0)
-        const shake = feel.frame(0, 0, { motion: 0, shakeStrength: 100, hitFlash: true }, stage.shakesItself?.())
-        if (shake.x !== (less ? 0 : 8)) throw Error('Unexpected camera shake')
+        feel.add([{ type: 'shake', strength: 1 }], 0, 0)
+        const shake = feel.frame(0, 1, { motion: 0, shakeStrength: 100, hitFlash: true }, stage.shakesItself?.())
+        if (!stage.shakesItself?.() || shake.running || shake.x || shake.y) throw Error('The shell shook a 3D stage')
       }
       time = 0.321
       void modern.update({ film: { time, manualEV100: 14 } })

@@ -23,6 +23,7 @@ import {
 } from '@automataframework/core'
 import { module3D, plainLook, render } from '../../../src/index.ts'
 import { cameraRig3D, camerasKind, path3D, useCamera3D } from '../../../src/scene.ts'
+import { drawnShotFor } from '../../../src/cameras/shake.ts'
 import { commands3D } from '../../../src/draw/commands.ts'
 
 export const point = (x: number, y = 0, z = 0) => ({ x, y, z })
@@ -112,7 +113,8 @@ export async function play() {
     const before = hashState(state)
     drawFrame(simulation, renderer, 0, 0.5)
     assert.equal(hashState(state), before)
-    const { shot, rig } = picture(renderer)
+    const { shot: source, rig } = picture(renderer)
+    const shot = drawnShotFor(renderer, source, [320, 180], { card: false, photo: false })
     assert.ok(rig)
     if (tick === 4) {
       saved = structuredClone(serialize(state))

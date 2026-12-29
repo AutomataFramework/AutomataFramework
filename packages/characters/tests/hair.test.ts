@@ -222,7 +222,7 @@ for (const coat of [false, true])
       const indices: number[] = []
       for (let i = 0; i < mesh.indices.length; i += 3) {
         const triangle = mesh.indices.slice(i, i + 3)
-        if (triangle.every((vertex) => vertices.has(vertex))) indices.push(...triangle)
+        if (triangle.every((index) => vertices.has(index))) indices.push(...triangle)
       }
       assertClear(body, hair, { ...mesh, indices })
     }

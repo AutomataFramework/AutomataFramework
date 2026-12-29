@@ -145,6 +145,10 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | --- | --- | --- |
 | Track a moving target without steady lag | `packages/core/tests/features/maths/dynamics.test.ts` | "response two cancels constant-speed lag and response zero retains the damping lag" |
 | Blend rotations along the shorter arc | `packages/core/tests/features/maths/quaternion.test.ts` | "yaw blends take the short arc and stay normalized near coincident endpoints" |
+| Keep a shaken camera inside its sweep (use Walk in `/camera/?shake`) | `packages/3d/tests/features/camera/shake.test.ts` | "full trauma and kick at 200 percent stay inside the swept room for 600 frames" |
+| Keep audio and lights steady through a hit, and skip shake in photos and 2D card frames | `packages/3d/tests/features/frame-pipeline/stage.test.ts` | "a hit shakes projection, figures and the graph together while audio, lights, photos and cards stay steady" |
+| Keep pixel art on the grid when the camera shakes | `packages/2d/tests/shake.test.ts` | "shake combines noise and kick in screen pixels before zoom and pixel snapping" |
+| Cover canvas edges during a shell kick | `packages/shell/tests/features/feel/feel.test.ts` | "a kick with little or no trauma keeps every corner covered at 200 percent" |
 | Reduce camera shake and directional kick together | `packages/core/tests/features/feel/camera-shake.test.ts` | "reduced motion halves offset and kick, removes roll and leaves saves unchanged" |
 | Let a camera kick finish when an empty kick arrives | `packages/core/tests/features/feel/camera-shake.test.ts` | "empty kicks leave the original decay deadline intact" |
 | Keep short squashes within the frequency ceiling | `packages/core/tests/features/feel/squash.test.ts` | "a six-tick squash rings at the ceiling without softening" |
@@ -999,6 +1003,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Bend locks over a collar without crossing either fold. | `packages/characters/tests/collar.test.ts` | id + ' hair clears the stand and fall in every check pose' |
 | [Fit hair under a hat and leave lashes on the eyelids](../../packages/characters/README.md#hair) | `packages/characters/tests/hair.test.ts` | base.id + ' keeps long and short hair clear of the hat in every check pose' |
 | Keep the temples, fringe and nape covered under a hat with or without a high collar. | `packages/characters/tests/hair.test.ts` | 'Keeper keeps her hair below the brim' + (coat ? ' and clears the high collar' : '') |
+| Tuck a lock that starts directly above the scalp centre. | `packages/characters/tests/hair.test.ts` | 'Keeper tucks a lock starting on the crown axis under the hat in every check pose' |
 | [Build hair and lashes in a stable order](../../packages/characters/README.md#hair) | `packages/characters/tests/hair.test.ts` | 'Node and Bun replay the same hair and four lid strips in the same order' |
 | Keep skin colour out of distant wisps and lashes | `packages/characters/tests/hair.test.ts` | "authored wisps and lashes stay dark and feathered down to the last mip" |
 | [Cover the scalp and layer sculpted hair](../../packages/characters/README.md#hair) | `packages/characters/tests/hair.test.ts` | 'RST-143 ' + id + ' hair leaves no bare scalp from any side' |

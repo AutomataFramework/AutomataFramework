@@ -32,6 +32,7 @@ import {
   moveCharacter3D,
   physicsComponents3D,
   physicsModule3D,
+  physicsStats3D,
 } from '../../../src/index.ts'
 import { liveWorld, stopWorld } from '../../../src/world/world.ts'
 import { point } from '../../lib/physics.ts'
@@ -167,4 +168,31 @@ test('stopping physics removes the capsule source from the rig', () => {
     capsuleFeet(other, liveWorld(other).characters.get('hero')!.capsule).y + eyeHeight,
   )
   expect(cameraRig3D(simulation, 'view').pose.position3D.y).toBeCloseTo(12 + eyeHeight)
+})
+
+test('entity-free physics simulations leave Koota world slots available', async () => {
+  const engine = await loadPhysics3D()
+  const { plan, content } = await createEngine().add(physicsModule3D(engine)).build()
+  const simulations = []
+  try {
+    for (let seed = 0; seed < 20; seed++) simulations.push(createSimulation(plan, content, { players: 1, seed }))
+    expect(physicsStats3D(engine).worlds).toBe(20)
+  } finally {
+    for (const simulation of simulations) simulation.destroy()
+  }
+  expect(physicsStats3D(engine).worlds).toBe(0)
+})
+
+test('a failed camera source registration releases the physics world', async () => {
+  const engine = await loadPhysics3D()
+  const failure = new Error('Registration failed')
+  const physics = physicsModule3D(engine, (simulation) => {
+    hostOf(simulation.state).parts.set = () => {
+      throw failure
+    }
+    return {}
+  })
+  const { plan, content } = await createEngine().add(physics).build()
+  expect(() => createSimulation(plan, content, { players: 1, seed: 7 })).toThrow(failure)
+  expect(physicsStats3D(engine).worlds).toBe(0)
 })

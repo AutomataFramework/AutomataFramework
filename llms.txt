@@ -22,6 +22,7 @@
 - [art](docs/api/art.md)
 - [base-figures](docs/api/base-figures.md)
 - [characters](docs/api/characters.md)
+- [cloth](docs/api/cloth.md)
 - [core](docs/api/core.md)
 - [create-automata](docs/api/create-automata.md)
 - [extensions](docs/api/extensions.md)

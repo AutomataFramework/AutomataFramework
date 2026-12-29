@@ -6,6 +6,7 @@
     "@automataframework/3d": "workspace:*",
     "@automataframework/base-figures": "workspace:*",
     "@automataframework/characters": "workspace:*",
+    "@automataframework/cloth": "workspace:*",
     "@automataframework/core": "workspace:*",
     "@automataframework/shell": "workspace:*"
   }

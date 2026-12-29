@@ -1,14 +1,19 @@
-/** A private, non-enumerable slot on a render object. Its lifetime is the object's own. */
+/** Keeps private values for the lifetime of their hosts, even when the hosts are frozen. */
 export function attachment<Host extends object, Value>() {
-  const key = Symbol()
-  type WithValue = Host & { [key]?: Value }
+  const values = new WeakMap<Host, Value>()
   return {
-    get: (host: Host) => (host as WithValue)[key],
+    get(host: Host): Value | undefined {
+      // Splat levels and draw parts inherit attachments from their source geometry.
+      for (let current: Host | null = host; current !== null; current = Object.getPrototypeOf(current)) {
+        if (values.has(current)) return values.get(current)
+      }
+      return undefined
+    },
     set(host: Host, value: Value) {
-      Object.defineProperty(host, key, { configurable: true, value })
+      values.set(host, value)
     },
     delete(host: Host) {
-      delete (host as WithValue)[key]
+      values.delete(host)
     },
   }
 }

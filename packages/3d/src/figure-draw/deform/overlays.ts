@@ -7,7 +7,13 @@ import type { Owner } from '../parts/register.ts'
 import { coveredSkin } from '../parts/layers.ts'
 import type { garmentSamples } from '../parts/surface.ts'
 
-export type PreparedFigure = { parts: Geometry[]; order: number[]; layerMask: number; lifetime?: Lifetime }
+export type PreparedFigure = {
+  rig?: import('../../rig/rig.ts').Rig
+  parts: Geometry[]
+  order: number[]
+  layerMask: number
+  lifetime?: Lifetime
+}
 const key = Symbol('figure draws')
 export function draws(owner: SimulationHost) {
   const host = owner as SimulationHost & { [key]?: Map<string, PreparedFigure> }

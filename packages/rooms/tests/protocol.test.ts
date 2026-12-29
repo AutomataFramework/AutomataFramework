@@ -1,3 +1,4 @@
+import { createRoomPort } from '../src/transport/protocol.ts'
 import { expect, test } from 'bun:test'
 import { clientMessage, limits, serverMessage } from '../src/protocol.ts'
 import { input, inputs, saved, setup } from './fixtures.ts'
@@ -108,4 +109,21 @@ test('B6: only valid player commands reach the other seat', () => {
   expect(second.messages.length).toBe(before)
   send([buy])
   expect(second.messages.at(-1)).toMatchObject({ type: 'inputs', list: [{ ...input, commands: [buy] }] })
+})
+
+test('invalid server data closes the port once and silences both directions', () => {
+  const calls: string[] = []
+  const { port, receive, failed } = createRoomPort(
+    { receive: (message) => calls.push(message.type), closed: () => calls.push('closed') },
+    (message) => calls.push(message.type),
+    () => calls.push('close'),
+  )
+  port.send({ type: 'ready' })
+  receive({ type: 'capture' })
+  receive({ type: 'gone', place: 4, tick: 1 })
+  receive({ type: 'capture' })
+  port.send({ type: 'ready' })
+  failed()
+  port.close()
+  expect(calls).toEqual(['ready', 'capture', 'close', 'closed'])
 })

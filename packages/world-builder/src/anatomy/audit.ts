@@ -12,7 +12,7 @@ import {
 } from '@automataframework/core'
 import type { Blueprint } from '../kits/schema.ts'
 import { kitLibrary, packAnatomy, type Groups3D } from './kits/pack.ts'
-import type { CompiledSectors } from '../plan-compile/check.ts'
+import type { CompiledSectors } from '../plan-compile/compile.ts'
 const epsilon = 1e-7
 type Face = { points: Vector3D[]; normal: Vector3D; edges: Vector3D[]; id: string; part: number }
 function separated(a: Face, b: Face, axis: Vector3D, tolerance: number) {

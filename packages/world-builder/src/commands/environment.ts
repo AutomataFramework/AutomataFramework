@@ -3,7 +3,7 @@ import { join, sep } from 'node:path'
 import { parseJson, type Problem, type Result } from '@automataframework/core'
 import { z } from 'zod'
 import { checkLayers3D } from '../environment/build.ts'
-import { checkSectors } from '../plan-compile/check.ts'
+import { checkSectors } from '../plan-check/check.ts'
 import { listing, pictureClasses } from '../plan/listing.ts'
 const input = z.object({ id: z.string().optional().describe('The sector plan to check.') })
 export const environmentCheck = {

@@ -1,5 +1,5 @@
 import { length2D, normalize3D } from '@automataframework/core'
-import type { CompiledSectors } from './check.ts'
+import type { CompiledSectors } from './compile.ts'
 import { floorAt, ceilingAt } from './compile.ts'
 import {
   crossProduct2D as cross,

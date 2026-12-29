@@ -15,7 +15,7 @@ export {
   winding2D,
   type Triangle2D,
 } from './plan/polygon-geometry.ts'
-export { compileSectors, checkSectors, type CompiledSectors } from './plan-compile/check.ts'
+export { compileSectors, checkSectors, type CompiledSectors } from './plan-check/check.ts'
 export { unwrapLightmaps } from './surfaces/pack.ts'
 export { surfaceSpans, buildSurfaces } from './surfaces/spans.ts'
 export { buildColliders } from './surfaces/build.ts'

@@ -9,10 +9,7 @@ docs/api/*.md text eol=lf
 # Run node scripts/sync-skills.ts to refresh these files.
 packages/tools/skills/** text eol=lf linguist-generated=true
 packages/tools/docs/** text eol=lf linguist-generated=true
-packages/create-automata/template/.agents/skills/** text eol=lf linguist-generated=true
-packages/create-automata/template/.claude/skills/** text eol=lf linguist-generated=true
-packages/create-automata/template-3d/.agents/skills/** text eol=lf linguist-generated=true
-packages/create-automata/template-3d/.claude/skills/** text eol=lf linguist-generated=true
+packages/create-automata/shared/skills/** text eol=lf linguist-generated=true
 site/.well-known/agent-skills/index.json text eol=lf linguist-generated=true
 llms.txt text eol=lf linguist-generated=true
 llms-full.txt text eol=lf linguist-generated=true

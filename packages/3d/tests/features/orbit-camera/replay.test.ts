@@ -45,8 +45,8 @@ test('CAM-70 orbit room replay, save, rollback and motion levels agree', async (
       const play = recording.finish()
       expect(replayPlay(game, play, own).same).toBe(true)
       expect(saves).toHaveLength(3)
-      expect(saves[1]!.game.camera.speed.x).toBeGreaterThan(0)
-      expect(saves[2]!.game.camera.center).not.toBeNull()
+      expect(saves[1]!.game.camera.look.stickSpeed).toBeGreaterThan(0)
+      expect(saves[2]!.game.camera.recenter).not.toBeNull()
       for (const saved of saves) {
         const loaded = restoreState<RoomState>(JSON.parse(JSON.stringify(saved)), own)
         if (!loaded.ok) throw new Error(loaded.missing)

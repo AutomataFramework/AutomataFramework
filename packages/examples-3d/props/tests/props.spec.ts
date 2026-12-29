@@ -95,10 +95,19 @@ for (const backend of ['webgl2', 'webgpu']) {
     const sweep = await page.evaluate(async () => {
       const { yaw, read } = (globalThis as Browser)['__automata3D']
       // Read the first frame to cross each 15-degree mark, including the return to the starting view.
+      let previous = 0
+      let swept = 0
+      function reached(angle: number) {
+        const current = yaw()
+        const delta = current - previous
+        swept += delta < -Math.PI ? delta + 2 * Math.PI : delta
+        previous = current
+        return swept >= angle
+      }
       return Promise.all(
         Array.from({ length: 24 }, async (_, index) => {
           const angle = ((index + 1) * Math.PI) / 12
-          const { owner } = await read(() => Math.abs(yaw()) >= angle)
+          const { owner } = await read(() => reached(angle))
           return owner.includes(60002)
         }),
       )

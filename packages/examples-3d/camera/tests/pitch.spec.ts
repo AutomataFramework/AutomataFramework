@@ -23,10 +23,11 @@ function cameraHeight(page: Page, centre: readonly [number, number, number]) {
   return page.evaluate(([x, y, z]) => {
     const { stage, position, camera } = (
       globalThis as typeof globalThis & {
-        __automata3D: { stage: Stage3D; position?(): Vector3D; camera?: { pivot3D: Vector3D } }
+        __automata3D: { stage: Stage3D; position?(): Vector3D; camera?: { pivot3D: Vector3D | { value3D: Vector3D } } }
       }
     )['__automata3D']
-    const pivot = camera?.pivot3D
+    const rawPivot = camera?.pivot3D
+    const pivot = rawPivot && 'value3D' in rawPivot ? rawPivot.value3D : rawPivot
     const origin = pivot ?? position?.() ?? { x, y: 0, z }
     const row = (height: number, depth: number) =>
       stage.project3D({ x: origin.x, y: origin.y + height, z: origin.z + depth }).y

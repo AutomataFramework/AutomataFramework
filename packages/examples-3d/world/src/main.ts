@@ -1,3 +1,4 @@
+import { degreesPerRadian } from '../../shared/src/turntable.ts'
 import { vintageBox } from '../../shared/src/room.ts'
 import { readAsset } from '@automataframework/shell'
 import { modernLook } from '@automataframework/3d/modern'
@@ -88,9 +89,12 @@ async function bootWorld() {
     sun: { sunKey: 'day', direction3D: at(-1, 0.79, 0.61), colour: [1, 0.9, 0.71], strength: 1.05, shadowRadius: 14 },
   })
   const controls = lookControls()
-  const lookSpeed = { x: 0, y: 0 }
-  let yaw = 0,
-    pitch = 0
+  const walker = core.shared('walker', { position3D: actor.position3D })
+  let pose: scene.CameraRig['pose']
+  function track(simulation: core.Simulation) {
+    Object.assign(simulation.shared(walker).position3D, actor.position3D)
+    pose = scene.cameraRig3D(simulation, 'harbour-view').pose
+  }
   const id = 'watchman-figure'
   const game = core.defineGame<[], { status: string }>({
     traits: [],
@@ -100,7 +104,8 @@ async function bootWorld() {
       const world = simulation.entities
       actor = createWalker(map, start)
       here = start
-      tick = yaw = pitch = lookSpeed.x = lookSpeed.y = 0
+      tick = 0
+      track(simulation)
       scene.spawnFigure(world, id, { position3D: actor.position3D })
       scene.stepFigures(world)
       return { status: 'toPier' }
@@ -117,17 +122,7 @@ async function bootWorld() {
             followRoute2D(map, blockers, walk, position2D, speed)
             settleWalker(actor, map)
           }
-          const turns = scene.lookTurns(
-            lookSpeed,
-            scene.readLook(simulation),
-            scene.cameras3D().look,
-            core.secondsFromTicks(1),
-          )
-          for (const turn of Object.values(turns)) {
-            yaw += (turn.x * Math.PI) / 180
-            pitch = core.clamp(pitch + (turn.y * Math.PI) / 180, -0.47, 0.32)
-          }
-          if (core.wasPressed(simulation, 'recenter')) yaw = pitch = lookSpeed.x = lookSpeed.y = 0
+          track(simulation)
           const entity = [...simulation.entities.query(scene.pose)][0]!
           const angle = Math.atan2(actor.facing3D.x, actor.facing3D.z) / 2
           scene.placeFigure(entity, {
@@ -147,10 +142,14 @@ async function bootWorld() {
       ],
       onPrepare: [
         (simulation, renderer) => {
-          const { x, y, z } = actor.position3D
-          const rise = core.clamp((x - 11) / 3.5) * 1.2
-          const position3D = at(x - Math.sin(yaw) * 3.6, y + 1.48 - pitch * 3 + rise, z + Math.cos(yaw) * 3.6)
-          studio.camera(renderer, { position3D, target3D: at(x, y + 0.95, z), near: 0.1, far: 35 })
+          const { target3D, projection, pitch } = pose
+          // Keep the eye between the walls as it rises over the pier.
+          const rise = core.clamp((target3D.x - 11) / 3.5) * 1.2
+          const offset = core.subtract3D(pose.position3D, target3D)
+          const horizontal = core.normalize3D({ ...offset, y: 0 })
+          const position3D = core.add3D(target3D, core.scale3D(horizontal, core.length3D(offset)))
+          position3D.y += 0.53 - (pitch / degreesPerRadian) * 3 + rise
+          studio.camera(renderer, { position3D, target3D, projection, near: 0.1, far: 35 })
           studio.drawPlane(renderer, {
             position3D: stagePlace3D(simulation, 'water'),
             scale3D: at(7, 1, 8),
@@ -178,6 +177,12 @@ async function bootWorld() {
     ...game,
     modules: [
       ...(game.modules ?? []),
+      {
+        name: 'walker',
+        build(engine) {
+          engine.shared(walker)
+        },
+      },
       studio.module3D({
         scene: 'stage',
         looks: [
@@ -186,9 +191,16 @@ async function bootWorld() {
           studio.plainLook(),
         ],
       }),
-      galleryTools({ yaw: () => yaw, pitch: () => pitch, position: () => actor.position3D }, (view) => {
-        controls.connect(view)
-      }),
+      galleryTools(
+        {
+          yaw: () => pose.yaw / degreesPerRadian,
+          pitch: () => pose.pitch / degreesPerRadian,
+          position: () => actor.position3D,
+        },
+        (view) => {
+          controls.connect(view)
+        },
+      ),
     ],
   })
 }

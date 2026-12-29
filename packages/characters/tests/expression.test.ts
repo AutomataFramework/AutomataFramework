@@ -225,14 +225,22 @@ test('RST-119 a saved and replayed performance has the same game and world hash'
       return intent
     },
     update(state, inputs) {
-      if (inputs[0]!.down.length) state.game.right.spread = -0.5
+      if (inputs[0]!.down.length) {
+        state.game.right.spread = -0.5
+        state.game.shift = state.game.crouch = 0.3
+        state.game.lean = state.game.react = 0.2
+        state.game.face.pose = expressions.anger
+        state.game.gaze = { target: { position3D: { x: -1, y: 1, z: 1 } }, maxDegrees: 15 }
+      }
       poseCast(state.world, { actors: [state.game], tick: state.tick }, () => 0)
       return state
     },
   }
   const recording = recordPlay(game, { players: 1, seed: 7 }, undefined, context)
-  const saved = JSON.stringify(serialize(recording.push([{ down: [], sticks: {} }])))
-  const input = [{ down: ['turn'], sticks: {} }]
+  const input = [{ down: [], sticks: {} }]
+  recording.push(input)
+  recording.push([{ down: ['turn'], sticks: {} }])
+  const saved = JSON.stringify(serialize(recording.push(input)))
   recording.push(input)
   const play = recording.finish()
   const restored = restoreState<MotionIntent>(JSON.parse(saved), context)

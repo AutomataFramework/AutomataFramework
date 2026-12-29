@@ -1,4 +1,4 @@
-import { smoothStep, clamp } from '@automataframework/core'
+import { add3D, clamp, cross, dot, normalize3D, scale3D, smoothStep, type Vector3D } from '@automataframework/core'
 import { compose, transform } from '@automataframework/3d/scene'
 import { controls } from '../recipe/controls.ts'
 import type { Appearance } from '../recipe/schema.ts'
@@ -12,7 +12,7 @@ function fade(distance: number) {
   return 1 - smoothStep(fraction)
 }
 
-function eyeballVertices(mesh: ShapedBody3D) {
+function eyeballVertices(mesh: ShapedBody3D, keys: string[]) {
   const {
     indices,
     faceFrame: { reference },
@@ -20,8 +20,7 @@ function eyeballVertices(mesh: ShapedBody3D) {
   } = mesh
   // Each triangle forms a directed cycle. UV copies share the same outgoing edges.
   const welded = new Map<string, number[]>()
-  const neighbours = Array.from({ length: reference.length / 3 }, (_, vertex) => {
-    const key = reference.subarray(vertex * 3, vertex * 3 + 3).join()
+  const neighbours = keys.map((key) => {
     const adjacent = welded.get(key) ?? []
     welded.set(key, adjacent)
     return adjacent
@@ -60,6 +59,49 @@ function eyeballVertices(mesh: ShapedBody3D) {
       for (const vertex of shell) eyes.add(vertex)
   }
   return eyes
+}
+
+function rotateNormal(authored: Vector3D, before: Vector3D, after: Vector3D) {
+  if (
+    Math.abs(authored.x - before.x) < 1e-6 &&
+    Math.abs(authored.y - before.y) < 1e-6 &&
+    Math.abs(authored.z - before.z) < 1e-6
+  )
+    return after
+
+  // Carry the authored normal through the shortest rotation between geometric normals.
+  const from = normalize3D(before)
+  const to = normalize3D(after)
+  const denominator = 1 + dot(from, to)
+  if (denominator < 1e-6) return after
+  const axis = cross(from, to)
+  const change = cross(axis, authored)
+  return normalize3D(add3D(add3D(authored, change), scale3D(cross(axis, change), 1 / denominator)))
+}
+
+function faceNormals(mesh: ShapedBody3D, positions: Float32Array, keys: string[], movedKeys: Set<string>) {
+  const { indices } = mesh
+  const normals = mesh.normals.slice()
+  const touchedKeys = new Set<string>()
+  for (let corner = 0; corner < indices.length; corner += 3) {
+    const first = keys[indices[corner]!]!
+    const second = keys[indices[corner + 1]!]!
+    const third = keys[indices[corner + 2]!]!
+    if (movedKeys.has(first) || movedKeys.has(second) || movedKeys.has(third))
+      touchedKeys.add(first).add(second).add(third)
+  }
+  if (!touchedKeys.size) return normals
+
+  const baseNormals = smoothNormals3D(mesh.positions, indices)
+  const movedNormals = smoothNormals3D(positions, indices)
+  for (const [vertex, key] of keys.entries()) {
+    if (!touchedKeys.has(key)) continue
+    const start = vertex * 3
+    const read = (values: Float32Array) => ({ x: values[start]!, y: values[start + 1]!, z: values[start + 2]! })
+    const { x, y, z } = rotateNormal(read(mesh.normals), read(baseNormals), read(movedNormals))
+    normals.set([x, y, z], start)
+  }
+  return normals
 }
 
 function displacement(landmarks: ShapedBody3D['landmarks'], face: Face) {
@@ -145,7 +187,11 @@ export function shapeFace(mesh: ShapedBody3D, input: Face): ShapedBody3D {
     face.browWeight !== 0.5 ||
     face.eyelidCrease !== 0.5 ||
     face.eyelidHood !== 0.5
-  const eyes = contours ? eyeballVertices(mesh) : undefined
+  const keys = Array.from({ length: reference.length / 3 }, (_, vertex) =>
+    reference.subarray(vertex * 3, vertex * 3 + 3).join(),
+  )
+  const movedKeys = new Set<string>()
+  const eyes = contours ? eyeballVertices(mesh, keys) : undefined
   const rotation = compose({ x: 0, y: 0, z: 0 }, turn)
   const offset = displacement(mesh.landmarks, face)
   const positions = mesh.positions.slice()
@@ -156,10 +202,17 @@ export function shapeFace(mesh: ShapedBody3D, input: Face): ShapedBody3D {
       reference[index + 2]! * 1000,
       eyes !== undefined && !eyes.has(index / 3),
     )
+    if (change.x === 0 && change.y === 0 && change.z === 0) continue
     const { x, y, z } = transform(rotation, change, 0)
     positions[index] = positions[index]! + (x * headScale) / 1000
     positions[index + 1] = positions[index + 1]! + (y * headScale) / 1000
     positions[index + 2] = positions[index + 2]! + (z * headScale) / 1000
+    if (
+      positions[index] !== mesh.positions[index] ||
+      positions[index + 1] !== mesh.positions[index + 1] ||
+      positions[index + 2] !== mesh.positions[index + 2]
+    )
+      movedKeys.add(keys[index / 3]!)
   }
-  return { ...mesh, positions, normals: smoothNormals3D(positions, mesh.indices) }
+  return { ...mesh, positions, normals: faceNormals(mesh, positions, keys, movedKeys) }
 }

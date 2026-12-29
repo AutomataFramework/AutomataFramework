@@ -18,7 +18,7 @@
 - `appearAt` accepts a `FloatingCapsule3D`. Teleports and respawns clear support history and jump lockout. Idle characters keep their assigned facing.
 - Old saves load. Replays recorded before the support and hover changes can follow different paths.
 
-<!-- Public API: 8a3ed1d0b7a49ce5f1fb327f0a4ab79d434bf7fae1f1bc33967df4127449c578 -->
+<!-- Public API: 13cd0475ec3df13ec758829d2a85116129d1029405389590850fe8a14755c513 -->
 
 ### Camera settings and character movement
 

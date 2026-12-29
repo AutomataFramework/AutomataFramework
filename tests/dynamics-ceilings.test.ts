@@ -4,7 +4,6 @@ import { squashSettings } from '../packages/core/src/feel/squash.ts'
 import { cameras3D } from '../packages/3d/src/camera-content/settings.ts'
 import { footPlant, armReach, headLook } from '../packages/3d/src/pose/responses.ts'
 import { walkerTurn } from '../packages/worlds/src/agents/walker.ts'
-
 import { movement3D } from '../packages/physics/src/world/movement.ts'
 import { movement2D } from '../packages/physics/src/world-2d/movement.ts'
 import { steeringResponse } from '../packages/physics/src/capsule/steer.ts'
@@ -45,9 +44,9 @@ const responses = [
     headLook,
     walkerTurn,
   }).map(([name, settings]) => ({ name, settings, seconds })),
-  { name: 'shortest squash', settings: squashSettings(1), seconds: secondsFromTicks(1) },
-  { name: 'nine-tick squash', settings: squashSettings(9), seconds: secondsFromTicks(1) },
-  { name: 'ten-tick squash', settings: squashSettings(10), seconds: secondsFromTicks(1) },
+  { name: 'shortest squash', settings: squashSettings(1), seconds },
+  { name: 'nine-tick squash', settings: squashSettings(9), seconds },
+  { name: 'ten-tick squash', settings: squashSettings(10), seconds },
 ]
 
 for (const { name, settings, seconds: interval } of responses) {

@@ -6,10 +6,10 @@ import { bendyFull, checked } from '../../lib/figure-fixture.ts'
 import { glb } from '../../lib/glb.ts'
 import { options } from '../bake/fixture.ts'
 
-function checkSleeve(joint: string, overlap: number) {
-  const model = checked(readGlb('sleeve', glb(bendyFull())))
-  const skin = checked(readSkin(model, 'sleeve'))
-  const arm = skin.joints.findIndex(({ name }) => name === joint)
+function* panelSplats(joint: string, overlap: number) {
+  const model = checked(readGlb('panel', glb(bendyFull())))
+  const skin = checked(readSkin(model, 'panel'))
+  const jointIndex = skin.joints.findIndex(({ name }) => name === joint)
   const settings = { ...options, interpolateBindings: true }
   Object.assign(model.source, { extras: { automataRegions: 1 } })
   // The short first row puts interior triangles just behind the cuff at y = 0.
@@ -20,21 +20,27 @@ function checkSleeve(joint: string, overlap: number) {
     regions: new Uint8Array(12).fill(17),
   })
   skin.primitives[0] = {
-    joints: Array.from({ length: 12 }, () => [arm, 0, 0, 0]).flat(),
+    joints: Array.from({ length: 12 }, () => [jointIndex, 0, 0, 0]).flat(),
     weights: Array.from({ length: 12 }, () => [1, 0, 0, 0]).flat(),
   }
   const cloud = splats(model, skin, settings)
-  let nearest = 0,
-    near = 0,
-    middle = 0,
-    opposite = 0,
-    rim = 0
   for (const [index, point] of [...samples(model, skin, settings)].entries()) {
     if (Math.abs(cloud.positions[3 * index]!) > 0.04) continue
     const height = cloud.positions[3 * index + 1]!
     const distance = Math.min(height, 0.16 - height)
     const radius = point.size * overlap
     const [length, width, depth] = cloud.scales.slice(3 * index, 3 * index + 3)
+    yield { point, height, distance, radius, length, width, depth }
+  }
+}
+
+function checkSleeve(joint: string, overlap: number) {
+  let nearest = 0,
+    near = 0,
+    middle = 0,
+    opposite = 0,
+    rim = 0
+  for (const { point, height, distance, radius, length, width, depth } of panelSplats(joint, overlap)) {
     if (point.border.length) {
       if (point.border.length === 1 && distance < radius && point.border[0]!.tangent.x) {
         rim++
@@ -66,4 +72,15 @@ function checkSleeve(joint: string, overlap: number) {
 test('upper and lower sleeve splats stop at open cuffs and keep their full overlap mid-sleeve', () => {
   checkSleeve('lowerarm_l', 2.15)
   checkSleeve('upperarm_l', 1.82)
+})
+
+test('torso splats keep both axes at full size near open shell borders', () => {
+  let near = 0
+  for (const { point, distance, radius, length, width } of panelSplats('spine_01', 1.04)) {
+    if (point.border.length || distance >= radius) continue
+    near++
+    expect(length).toBe(Math.fround(radius))
+    expect(width).toBe(Math.fround(radius))
+  }
+  expect(near).toBeGreaterThan(0)
 })

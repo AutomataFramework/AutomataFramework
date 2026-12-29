@@ -3,8 +3,9 @@ import { createHash } from 'node:crypto'
 import {
   createSimulationHost,
   newState,
-  springToward,
-  ticksPerSecond,
+  stepSecondOrder,
+  secondOrderState,
+  secondsFromTicks,
   type WorldQuery3D,
 } from '@automataframework/core'
 import {
@@ -124,7 +125,9 @@ test('PHY-88 walk advances by travel, clips survive outside chains, missing chai
     const base: number[] = [],
       after: number[] = []
     poseFigure(skeleton, [clip], root, base)
-    poseFigure(skeleton, [clip, poseSolverLayer(intent, ramp, state)], root, after)
+    const layer = poseSolverLayer(intent, ramp, state)
+    poseFigure(skeleton, [clip, layer], root, after)
+    poseFigure(skeleton, [clip, layer], root, after)
     for (const [index, joint] of skeleton.joints.entries()) {
       const slice = (values: number[]) => values.slice(index * 16, index * 16 + 16)
       if (joint.name === 'head') expect(slice(after)).not.toEqual(slice(base))
@@ -153,9 +156,12 @@ test('PHY-85 ankle offset, maximum tilt and ground loss on a rig without hips', 
   expect(foot[4]! * 2).toBeCloseTo(0.5, 4)
   const before = Object.values(state.feet!)[0]!.value
   poseFigure(skeleton, [poseSolverLayer({ stance: 'stand' }, air, state)], root, matrices)
-  const after = Object.values(state.feet!)[0]!.value
-  expect(after).toBeLessThan(before)
-  expect(after).toBeGreaterThan(0.8)
+  const released = Object.values(state.feet!)[0]!
+  expect(released.velocity).toBeLessThan(0)
+  poseFigure(skeleton, [poseSolverLayer({ stance: 'stand' }, air, state)], root, matrices)
+  expect(released.value).toBeLessThan(before)
+  const rate = 2 * Math.PI * 4.7 * secondsFromTicks(1)
+  expect(released.value).toBeCloseTo(before * (1 - rate * rate), 8)
 })
 test('PHY-88 standing on flat ground preserves the rest pose', () => {
   const flat = {
@@ -174,7 +180,9 @@ function run(save: boolean) {
   let state = createPoseSolver()
   const matrices: number[] = []
   const hash = createHash('sha256')
-  const expected = { value: 0, velocity: 0 }
+  let expectedLook = secondOrderState()
+  let expectedReach = secondOrderState()
+  let expectedPlant = secondOrderState()
   for (let tick = 0; tick < 300; tick++) {
     if (save && tick === 150) state = JSON.parse(JSON.stringify(state))
     const active = tick < 250
@@ -184,9 +192,19 @@ function run(save: boolean) {
       compose({ x: 0, y: 1.25, z: tick / 100 }),
       matrices,
     )
-    springToward(expected, active ? 1 : 0, { speed: 3, bounce: 0 }, 1 / ticksPerSecond)
-    expect(state.look).toEqual(expected)
-    expect(state.arms.right!.weight).toEqual(expected)
+    const seconds = secondsFromTicks(1)
+    expectedLook = stepSecondOrder(
+      expectedLook,
+      active ? 1 : 0,
+      { frequency: 3.5, dampingRatio: 0.85, initialResponse: 0.2 },
+      seconds,
+    )
+    expectedReach = stepSecondOrder(expectedReach, active ? 1 : 0, { frequency: 4, dampingRatio: 0.9 }, seconds)
+    expectedPlant = stepSecondOrder(expectedPlant, 1, { frequency: 4.7, dampingRatio: 1 }, seconds)
+    expect(state.look).toEqual(expectedLook)
+    expect(state.arms.right!.weight).toEqual(expectedReach)
+    expect(state.arms.right!.grip).toEqual(expectedReach)
+    for (const foot of Object.values(state.feet!)) expect(foot).toEqual(expectedPlant)
     hash.update(new Uint8Array(new Float32Array(matrices).buffer))
   }
   return { matrices, hash: hash.digest('hex'), state }
@@ -218,4 +236,24 @@ test('PHY-91 the solver raises the wrist and gaze without moving either planted 
   expect(end.handHeight - start.handHeight).toBeGreaterThan(1)
   expect(end.facingUp - start.facingUp).toBeGreaterThan(0.2)
   for (const [index, height] of start.feet.entries()) expect(end.feet[index]).toBeCloseTo(height, 2)
+})
+
+test('older pose saves take the previous target from each weight', () => {
+  const state = createPoseSolver()
+  const layer = poseSolverLayer(intent, ramp, state)
+  poseFigure(rig, [layer], root, [])
+  const weights = [state.look!, state.arms.right!.weight, state.arms.right!.grip, ...Object.values(state.feet!)]
+  for (const weight of weights) Object.assign(weight, { value: 0.4, velocity: 0.2 })
+  const restored = structuredClone(state)
+  for (const weight of weights) delete weight.previousTarget
+  for (const weight of [
+    restored.look!,
+    restored.arms.right!.weight,
+    restored.arms.right!.grip,
+    ...Object.values(restored.feet!),
+  ])
+    weight.previousTarget = weight.value
+  poseFigure(rig, [layer], root, [])
+  poseFigure(rig, [poseSolverLayer(intent, ramp, restored)], root, [])
+  expect(state).toEqual(restored)
 })

@@ -17,7 +17,7 @@ export type { BodyDescription3D, ShapeDescription3D } from './world/shapes.ts'
 import { physicsKinds3D as worldKinds } from './world/settings.ts'
 export { physicsComponents3D } from './world/shapes.ts'
 export { physicsProblems } from './world/check.ts'
-import { movementSchema3D } from './world/movement.ts'
+import { movementKind3D, movement3D } from './world/movement.ts'
 export {
   movement3D,
   movementSchema3D,
@@ -26,7 +26,7 @@ export {
   type MovementSettings3D,
 } from './world/movement.ts'
 /** Groups content definitions for 3D physics. */
-export const physicsKinds3D = Object.freeze({ ...worldKinds, movement3D: movementSchema3D })
+export const physicsKinds3D = Object.freeze({ ...worldKinds, movement3D: { ...movementKind3D, parse: movement3D } })
 export {
   physics2D,
   physicsSchema2D,

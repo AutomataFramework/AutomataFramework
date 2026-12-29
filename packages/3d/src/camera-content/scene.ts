@@ -9,9 +9,10 @@ import {
 import { z } from 'zod'
 import { listedPrefabs, resolveScene, type ResolvedScene } from '../scene/resolve.ts'
 import type { Scene3D } from '../scene/schema.ts'
-import { cameraModes, projectionSchema } from './fields.ts'
+import { cameraModes, projectionSchema } from '../camera-settings/fields.ts'
 import { conflicting } from './requests.ts'
-import { cameras3D, modeOverrides } from './settings.ts'
+import { modeOverrides } from '../camera-settings/schema.ts'
+import { cameras3D } from './settings.ts'
 
 export const cameraComponent = z
   .strictObject({
@@ -30,7 +31,7 @@ export const cameraComponent = z
     if (!settings) return
     try {
       if (!mode) throw Error()
-      cameras3D({ format: 3, [mode]: settings })
+      cameras3D({ format: 4, [mode]: settings })
     } catch {
       context.addIssue({ code: 'custom', path: ['settings'], message: 'Use settings for this camera mode.' })
     }

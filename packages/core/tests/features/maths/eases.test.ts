@@ -48,7 +48,7 @@ test('no helper uses a trig, power, log or hypot call, `**`, Math.random or a cl
   const helpers = ['numbers', 'dynamics', 'camera-shake'].flatMap((folder) =>
     readdirSync(join(source, folder)).map((file) => folder + '/' + file),
   )
-  const found = [...helpers, 'requests/hints.ts'].flatMap((file) =>
+  const found = [...helpers, 'feedback-requests/hints.ts'].flatMap((file) =>
     [...withoutComments(readFileSync(join(source, file), 'utf8')).matchAll(new RegExp(forbidden, 'g'))].map((m) => [
       file,
       m[0],

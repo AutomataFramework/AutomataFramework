@@ -1,8 +1,8 @@
 import { type Ask, takeSounds } from '../requests/position.ts'
-import { type Cue, takeCues } from '../requests/cues.ts'
+import { type Cue, takeCues } from '../feedback-requests/cues.ts'
 import { type Feedback, takeFeedback } from '../requests/player-feedback.ts'
-import { takeBuzzes } from '../requests/buzz.ts'
-import { type Popup, takePopupDetails } from '../requests/popups.ts'
+import { takeBuzzes } from '../feedback-requests/buzz.ts'
+import { type Popup, takePopupDetails } from '../feedback-requests/popups.ts'
 import type { Simulation } from '../engine/types.ts'
 import { takeCheckpoint, takeSlowMotion } from '../runtime/game.ts'
 

@@ -3,6 +3,7 @@ import { createSequenceRunner, sequenceKind, type SequenceFile } from '../../../
 import { expect, test } from 'bun:test'
 import {
   createEngine,
+  entitiesOf,
   createRuleManager,
   contentValue,
   sceneLighting,
@@ -18,6 +19,7 @@ import {
   secondsFromTicks,
   distance3D,
 } from '@automataframework/core'
+import { cameraState3D } from '../../../src/camera-rig/rig.ts'
 import { plan as planCamera } from '../../../src/module/overlay.ts'
 import { module3D, plainLook } from '../../../src/index.ts'
 import {
@@ -192,6 +194,62 @@ for (const [name, request] of cases)
     expect(restoreState(save, simulation).ok).toBe(true)
     expect(finish()).toEqual(expected)
   })
+test('3D saves replace live targets with creation indices and preserve named and missing targets', async () => {
+  using original = await run()
+  const missing = original.spawn()
+  const target = original.spawn()
+  useCamera3D(original, { target: 'door' })
+  useCamera3D(original, { target: missing })
+  useCamera3D(original, { target })
+  missing.destroy()
+  const index = entitiesOf(original.entities).indexOf(target)
+  const saved = structuredClone(serialize(original))
+  expect(saved.shared!.cameraRig3D).toMatchObject({
+    shots: [{ request: { target: 'door' } }, { request: { target: -1 } }, { request: { target: index } }],
+  })
+  using resumed = await run()
+  expect(restoreState(saved, resumed).ok).toBe(true)
+  const targets: (string | number | undefined)[] = resumed
+    .shared(cameraState3D)
+    .state.shots.map((shot) => shot.request.target)
+  expect(targets).toEqual(['door', -1, entitiesOf(resumed.entities)[index]])
+  expect(targets[2]).not.toBe(target)
+  expect(hashState(resumed)).toBe(hashState(original))
+})
+
+test('a saved elapsed glide resumes at the same tick and saves its start instead', async () => {
+  using original = await run()
+  cameraRig3D(original, 'rig')
+  step(original, [])
+  step(original, [])
+  useCamera3D(original, { shot: end, blendTicks: 4, ease: 'straight' })
+  cameraRig3D(original, 'rig')
+  step(original, [])
+  expect(cameraRig3D(original, 'rig').pose.position3D.x).toBe(2)
+  const saved = structuredClone(serialize(original))
+  const rig = saved.shared!.cameraRig3D as {
+    tick: number
+    blend: { from: CameraPose; start?: number; elapsed?: number }
+  }
+  const blend = { from: rig.blend.from, ticks: 4, straight: true, glide: true }
+  rig.blend = { ...blend, elapsed: 2 }
+  using resumed = await run()
+  expect(restoreState(saved, resumed).ok).toBe(true)
+  expect(serialize(resumed).shared!.cameraRig3D).toMatchObject({ blend: { ...blend, start: rig.tick - 1 } })
+  expect(serialize(resumed).shared!.cameraRig3D).not.toHaveProperty('blend.elapsed')
+  expect(resumed.shared(cameraState3D).state.blend?.elapsed).toBe(2)
+  expect(cameraRig3D(resumed, 'rig').pose.position3D.x).toBe(2)
+  for (const x of [3, 4]) {
+    step(original, [])
+    step(resumed, [])
+    const pose = cameraRig3D(resumed, 'rig').pose
+    expect(pose).toEqual(cameraRig3D(original, 'rig').pose)
+    expect(pose.target3D.x).toBe(x)
+    expect(hashState(resumed)).toBe(hashState(original))
+  }
+  expect(serialize(resumed).shared!.cameraRig3D).not.toHaveProperty('blend')
+})
+
 test('hitstop holds a camera blend and resumes on the next pose', async () => {
   const feel = createFeel({
     format: 1,
@@ -252,6 +310,10 @@ test('a scene override changes only the fields it names', () => {
     expect(cameraComponents.camera3D.parse({ mode, settings: { fieldOfView: 65 } }).settings).toEqual({
       fieldOfView: 65,
     })
+  for (const mode of ['shoulder', 'orbit', 'firstPerson']) {
+    const settings = { dip: { response: { frequency: 2 } }, pointerSmoothing: false }
+    expect(cameraComponents.camera3D.parse({ mode, settings }).settings).toEqual(settings)
+  }
   expect(() => cameraComponents.camera3D.parse({ mode: 'orbit', rail: 'route' })).toThrow('Choose one camera')
 })
 test('a rail following a subject stops at walls and fades blocking props', async () => {

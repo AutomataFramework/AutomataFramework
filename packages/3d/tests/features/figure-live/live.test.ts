@@ -17,6 +17,32 @@ import { settings } from '../figures/game.ts'
 import { reader } from '../figures/files.ts'
 import { mesh, cloud, rig, move, pose, origin } from './parts.ts'
 
+async function loadCapsules(colliders: unknown) {
+  const model = bendy()
+  Reflect.deleteProperty(model.source.meshes[0]!.primitives[0]!, 'material')
+  Object.assign(model.source, { extras: { automataClothColliders: colliders } })
+  const files = heroFiles('mesh', false).set('bendy.glb', glb(model))
+  const read = async (path: string) => new Blob([new Uint8Array(files.get(path)!)])
+  const own = createSimulationHost()
+  try {
+    await loadFigureDraws3D(referenceBackend3D(), { manifest: settings, read }, own)
+  } finally {
+    own.destroy()
+  }
+}
+
+test('the figure loader rejects malformed, excessive and out-of-range cloth capsules', async () => {
+  const capsule = { shape: 'capsule', joint: 0, radius: 1, offset3D: [0, 0, 0], tail3D: [0, 1, 0] }
+  await loadCapsules(Array.from({ length: 32 }, () => ({ ...capsule })))
+  await expect(loadCapsules(Array.from({ length: 33 }, () => ({ ...capsule })))).rejects.toThrow(
+    'invalid cloth colliders',
+  )
+  await expect(loadCapsules([{ ...capsule, radius: 0 }])).rejects.toThrow('invalid cloth colliders')
+  await expect(loadCapsules([{ ...capsule, joint: bendy().source.skins[0]!.joints.length }])).rejects.toThrow(
+    'invalid cloth colliders',
+  )
+})
+
 function setup() {
   const own = createSimulationHost()
   let bytes = 0

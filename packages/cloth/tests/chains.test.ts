@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { boneRows, type ClothCollider, type SecondaryFigure } from '@automataframework/3d'
 import { compose } from '@automataframework/3d/scene'
 import { springbone } from '../src/chains/springbone.ts'
-import { resolveCollider } from '../src/colliders.ts'
+import { poseBodyColliders, resolveCollider } from '../src/colliders.ts'
 
 const origin = { x: 0, y: 0, z: 0 }
 const bind = compose(origin)
@@ -94,6 +94,65 @@ for (const obstacle of obstacles)
       expect(clearance).toBeGreaterThan(-0.0001)
     }
   })
+test('body capsules rotate with the current bone row and use the largest column scale', () => {
+  const figure = strand({
+    bodyColliders: [
+      {
+        shape: 'capsule',
+        joint: 1,
+        radius: 0.125,
+        offset3D: [1, 0, 0],
+        tail3D: [1, 1, 0],
+      },
+    ],
+  })
+  const rows = boneRows([0, 1], [...bind, ...bind])
+  expect(poseBodyColliders(figure, rows)[0]).toMatchObject({ radius: 0.125, offset3D: { x: 1, y: 0, z: 0 } })
+  rows.set([3, -2, 0, 2, 4, 1.5, 0, 3, 0, 0, 2, 4], 12)
+  expect(poseBodyColliders(figure, rows)).toEqual([
+    {
+      shape: 'capsule',
+      radius: 0.625,
+      offset3D: { x: 5, y: 7, z: 4 },
+      tail3D: { x: 3, y: 8.5, z: 4 },
+    },
+  ])
+})
+
+test('a tip on the capsule axis has a finite escape direction', () => {
+  const { sample } = run({
+    bodyColliders: [{ shape: 'capsule', joint: 0, radius: 0.045, offset3D: [0, -0.2, -0.1], tail3D: [0, -0.2, 0.1] }],
+  })
+  const { x, y } = sample(1)
+  expect(Math.hypot(x, y)).toBeGreaterThanOrEqual(0.045)
+})
+
+test('a moving body joint intercepts a swinging hair tip', () => {
+  const figure = strand({
+    bodyColliders: [
+      {
+        shape: 'capsule',
+        joint: 1,
+        radius: 0.045,
+        offset3D: [-0.2, 0.026, -0.1],
+        tail3D: [-0.2, 0.026, 0.1],
+      },
+    ],
+  })
+  const motion = springbone(
+    () => 0,
+    () => {},
+  )
+  const offsets = new Float32Array(6)
+  const rows = boneRows([0, 1], [...bind, ...bind])
+  motion.step(figure, rows, 0, offsets)
+  motion.step(figure, rows, 1, offsets)
+  expect(offsets[3]).toBe(0)
+  rows.set([0, -1, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0], 12)
+  motion.step(figure, rows, 2, offsets)
+  expect(Math.hypot(offsets[3]! - center.x, offsets[4]!)).toBeGreaterThanOrEqual(0.045)
+})
+
 test('socket poses transform capsule ends and rotate plane normals without translating them', () => {
   const root = [...compose({ x: 2, y: 3, z: 4 }, { x: 0, y: 0, z: 1, w: 0 })]
   const result = resolveCollider(obstacles[1]!, root)

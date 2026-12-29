@@ -2,6 +2,7 @@ import type { BoneRows, LoweredPass, RenderNode, SecondaryFigure, Stage3D } from
 import type { GpuBuffer } from '@automataframework/core/render'
 import { Vector3 } from 'three/webgpu'
 import type { ClothSheet } from '../components/sheet.ts'
+import { sheetColliders } from '../components/pose.ts'
 import { skinned } from '../chains/proxies.ts'
 import { fallback, panelRows, pinned } from './fallback.ts'
 import { sheetStep, windAcceleration } from './step.ts'
@@ -132,9 +133,10 @@ export function sheetNode(stage?: Pick<Stage3D, 'addFigureNode'>) {
         })
         const restart = last === undefined || last > tick
         const start = restart ? tick : Math.max(tick - 3, last + 1)
+        const surfaces = sheetColliders(figure, bones, objects)
         pending.set(figure, () => {
           const step = slot.step!
-          step.prepare(data, objects.concat(figure.colliders), quiet, restart)
+          step.prepare(data, surfaces, quiet, restart)
           for (let next = start; next <= tick; next++) step.run(next, wind(next))
           slot.tick = tick
         })

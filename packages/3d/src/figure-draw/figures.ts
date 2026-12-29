@@ -15,7 +15,7 @@ import { remapJoints } from '../rig/rig.ts'
 import { meshSurface3D } from '../surfaces/mesh.ts'
 import { splatSurface3D } from '../surfaces/splat.ts'
 
-import { particle, bindCloth } from './cloth/binding.ts'
+import { particle, jointCollider, bindCloth } from './cloth/binding.ts'
 import { draws } from './submit.ts'
 function checked<Value>(result: Result<Value>) {
   if (result.ok) return result.value
@@ -75,6 +75,16 @@ export async function loadFigureDraws3D(backend: BatchStore3D, options: Options,
       parts = file.splats.map((points, index) => renderer.prepareSkin(points, skin.primitives[index]!))
     }
     const modelExtras = file.source.extras
+    const colliders = z
+      .array(jointCollider)
+      .max(32)
+      .safeParse(
+        modelExtras && typeof modelExtras === 'object' && 'automataClothColliders' in modelExtras
+          ? modelExtras.automataClothColliders
+          : [],
+      )
+    if (!colliders.success || colliders.data.some(({ joint }) => joint >= order.length))
+      throw Error(path + ' has invalid cloth colliders.')
     const lattice =
       modelExtras && typeof modelExtras === 'object' && 'automataCloth' in modelExtras ? modelExtras.automataCloth : []
     const parsed = z.array(particle).max(1024).safeParse(lattice)
@@ -121,7 +131,7 @@ export async function loadFigureDraws3D(backend: BatchStore3D, options: Options,
           attributes[i * 8 + 4 + j] = binding.weights[start + j]!
         }
       }
-      bindCloth(geometry, { attributes, particles, rig, order })
+      bindCloth(geometry, { attributes, particles, colliders: colliders.data, rig, order })
     })
     const mask =
       modelExtras && typeof modelExtras === 'object' && 'automataLayerMask' in modelExtras

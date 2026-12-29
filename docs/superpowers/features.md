@@ -473,6 +473,7 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | On `/seams/?dust=1`, switch the wings to hide one dust region and switch back to restore it. | `packages/examples-3d/seams/tests/seams.spec.ts` | "external dust follows the wing change on" |
 | Load an external cloud and keep opaque and translucent points in their regions. | `packages/3d/tests/features/gltf-splats/cloud.test.ts` | "outside clouds use the live figure levels" |
 | Keep masked meshes and splats within eight WebGPU vertex buffers, including after a resize. | `packages/3d/tests/features/figure-draw/vertex.test.ts` | "masked figure buffers fit WebGPU before and after capacity reuse" |
+| Keep resting springs clear of the body and block windblown hair and cloth with posed capsules. | `packages/cloth/tests/figure.test.ts` | id + ' rests outside body capsules and clears them in a gust' |
 | Move a figure’s hair after a turn and let it settle. | `packages/cloth/tests/chains.test.ts` | "hair swings after a turn, settles and repeats at equal ticks" |
 | Keep spring motion out of saved state. | `packages/cloth/tests/extension.test.ts` | "the same seed and ticks hash equally while the drawing provider moves hair" |
 | Enable joint flexion with `flexion: true` on its own, or disable it with `flexion: false` when a deformer is active. | `packages/3d/tests/features/figure-draw/deformers.test.ts` | "flexion is computed from the pose without a cloth callback or integration history" |

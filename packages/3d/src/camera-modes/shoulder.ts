@@ -205,5 +205,10 @@ export function shoulderShot(camera: ShoulderCamera, settings = defaults, motion
   const position3D = subtract3D(target3D, scale3D(forwardVector(camera.yaw, camera.pitch), camera.length))
   if (!motion) position3D.y += camera.dip.value
   position3D.y = Math.max(camera.floorY + 0.25, position3D.y)
-  return { position3D, target3D, fieldOfView: settings.shoulder.fieldOfView + (motion ? 0 : camera.widen.value) }
+  return {
+    position3D,
+    target3D,
+    shakeRoom: settings.shoulder.armRadius,
+    fieldOfView: settings.shoulder.fieldOfView + (motion ? 0 : camera.widen.value),
+  }
 }

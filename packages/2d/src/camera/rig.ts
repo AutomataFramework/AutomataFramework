@@ -4,6 +4,7 @@ import {
   type Facing,
   type HandBack,
   type Json,
+  type Rectangle,
   type Simulation,
   type SimulationView,
   type Subject,
@@ -92,14 +93,17 @@ function follow(settings: DeepReadonly<Cameras2D>, target: Vector2D, previous?: 
     const edge = clamp(from, value - size / 2, value + size / 2)
     return lerp(from, edge, 1 / Math.max(1, smoothTicks))
   }
-  let x = move(target.x, previous?.x, stillArea?.width)
-  let y = move(target.y, previous?.y, stillArea?.height)
-  const { limits, zoom } = settings
-  if (limits) {
-    x = clamp(x, limits.left, limits.left + limits.width)
-    y = clamp(y, limits.top, limits.top + limits.height)
+  const x = move(target.x, previous?.x, stillArea?.width)
+  const y = move(target.y, previous?.y, stillArea?.height)
+  return { position2D: withinLimits({ x, y }, settings.limits), zoom: settings.zoom }
+}
+
+export function withinLimits(position: Vector2D, limits?: Rectangle): Vector2D {
+  if (!limits) return position
+  return {
+    x: clamp(position.x, limits.left, limits.left + limits.width),
+    y: clamp(position.y, limits.top, limits.top + limits.height),
   }
-  return { position2D: { x, y }, zoom }
 }
 
 function destination(

@@ -183,6 +183,7 @@ export function orbitShot(camera: OrbitCamera, settings = defaults, _motion: 0 |
   return {
     position3D: position(camera, camera.arm.value),
     target3D: { ...camera.pivot3D },
+    shakeRoom: settings.shoulder.armRadius,
     fieldOfView: settings.orbit.fieldOfView,
   }
 }

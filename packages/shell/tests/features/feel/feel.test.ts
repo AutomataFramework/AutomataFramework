@@ -124,6 +124,33 @@ test('a zero view scale keeps the kick finite and clears both picture transforms
   expect(feel.frame(0, 0, full, false, picture, 0)).toMatchObject({ x: 10, translate: '', scale: '' })
 })
 
+test.each([
+  [360, 640],
+  [390, 844],
+  [1280, 720],
+] as const)('CSS scale covers the full kick and shake reach at %i by %i', (width, height) => {
+  const canvas = { clientWidth: width, clientHeight: height }
+  const { kickPixels, offsetPixels } = cameraShakeLimits
+  for (const strength of [0, 1]) {
+    const feel = createFeelDisplay()
+    feel.add([kick, { type: 'shake', strength }], 0, 0)
+    for (const [motion, shakeStrength, gain] of [
+      [0, 100, 1],
+      [1, 100, 0.5],
+      [0, 200, 2],
+      [1, 200, 1],
+    ] as const) {
+      const maxReachAcross = (kickPixels + strength * offsetPixels.x) * gain
+      const maxReachUp = (kickPixels + strength * offsetPixels.y) * gain
+      const scale = Number(feel.frame(0, 0, { ...full, motion, shakeStrength }, false, canvas).scale)
+      for (const serialized of [Number(String(scale)), Number(scale.toPrecision(6))]) {
+        expect(((serialized - 1) * width) / 2).toBeGreaterThanOrEqual(maxReachAcross)
+        expect(((serialized - 1) * height) / 2).toBeGreaterThanOrEqual(maxReachUp)
+      }
+    }
+  }
+})
+
 test('a kick with little or no trauma keeps every corner covered at 200 percent', () => {
   for (const strength of [0, 0.01, 1]) {
     const feel = createFeelDisplay()

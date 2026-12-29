@@ -5,7 +5,7 @@ import { glass } from './glass.ts'
 import { modernLook } from '@automataframework/3d/modern'
 import { stagePlace3D, galleryTools } from '../../camera/src/stage.ts'
 import { lookControls } from '../../pose/src/looks.ts'
-import { clothDraw } from '@automataframework/characters/draw'
+import { cloth } from '@automataframework/cloth'
 import { vintageLook } from '@automataframework/3d/vintage'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
@@ -19,7 +19,6 @@ const at = (x: number, y: number, z: number) => ({ x, y, z })
 async function start() {
   let stage: studio.Stage3D
   let figures: string[]
-  let current: { tick: number }
   const glassRenderers = new WeakSet<core.Renderer>()
   const stations = ['duo-front', 'duo-angle', 'face-hands', 'compare']
   const modes = ['mesh', 'splat', 'compare']
@@ -29,7 +28,8 @@ async function start() {
   const bare = !!take || query.get('pair') === 'bare'
   const { look: inspection, connect } = studio.inspection()
 
-  const motion = clothDraw(() => current.tick, wind)
+  const motion = cloth({ wind })
+  let engine: core.Engine
   const controls = lookControls()
   const capture = query.has('inspect')
   const initialLook = face ? 'plain' : (query.get('look') ?? (bare ? 'plain' : 'vintage'))
@@ -99,7 +99,6 @@ async function start() {
       onPrepare: [
         (simulation, renderer) => {
           const state = simulation.state
-          current = state
           const travelling = take === 'route' && !pair
           const z = travelling ? route(core.gameTick(simulation)).z : 0
           const angle = -yaw + (view === 1 ? 0.55 : 0)
@@ -153,7 +152,7 @@ async function start() {
               (actor) => actor.get(scene.rig)!.figure === figures[index] && actor.get(scene.pose)!.root[12]! * x > 0,
             )!
             const pose = selected.get(scene.pose)!
-            if (!hidden) studio.drawFigure(renderer, figures[index]!, pose, { owner: 2 + side })
+            if (!hidden) studio.drawFigure(renderer, figures[index]!, pose, { owner: 2 + side, flexion: true })
           }
         },
       ],
@@ -165,14 +164,21 @@ async function start() {
       ...game,
       modules: [
         ...(game.modules ?? []),
+        {
+          ...motion,
+          build(target) {
+            engine = target
+            motion.build(target)
+          },
+        },
         studio.module3D({
           scene: 'stage',
           look: capture ? inspection.name : initialLook,
           looks: capture
             ? [inspection]
             : [
-                vintageLook({ cloth: motion.cloth, ready: (value) => (controls.vintage = value) }),
-                modernLook({ ready: (value) => (controls.modern = value), cloth: motion.cloth }),
+                vintageLook({ ready: (value) => (controls.vintage = value) }),
+                modernLook({ ready: (value) => (controls.modern = value) }),
                 studio.plainLook(),
                 inspection,
               ],
@@ -213,7 +219,20 @@ async function start() {
             stage: inspectionStage,
             vintage: controls.vintage,
             modern,
-            motion,
+            springOffset(shift?: number) {
+              studio.setSecondaryMotion(
+                engine,
+                shift === undefined
+                  ? null
+                  : {
+                      id: 'inspection',
+                      release() {},
+                      step(_figure, _bones, _tick, offsets) {
+                        for (let i = 0; i < offsets.length; i += 3) offsets[i] = shift
+                      },
+                    },
+              )
+            },
             pose3D: scene.pose,
             redraw: () => redraw?.(),
             select,

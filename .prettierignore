@@ -21,5 +21,6 @@ packages/3d/presets/materials/*.json
 packages/examples-3d/modern/presets/materials/*.json
 packages/world-builder/kits/*.json
 docs/examples/*.json
+packages/cloth/extension.json
 tests/fixtures/external-extension/extension.json
 examples/beacon-bay/theme.json

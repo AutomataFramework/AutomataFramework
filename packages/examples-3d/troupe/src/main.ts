@@ -2,7 +2,7 @@ import { readAsset } from '@automataframework/shell'
 import { modernLook } from '@automataframework/3d/modern'
 import { stagePlace3D, galleryTools } from '../../camera/src/stage.ts'
 import { lookControls } from '../../pose/src/looks.ts'
-import { clothDraw } from '@automataframework/characters/draw'
+import { cloth } from '@automataframework/cloth'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
@@ -27,10 +27,9 @@ async function start() {
   const script: cast.ActorScript[] = await (await readAsset('content/quartet.json')).json()
 
   const lightField = studio.readLightField(await built('light.bin'))
-  let frame = 0
 
-  const motion = clothDraw(() => frame, wind)
-  const look = vintageLook({ lightField, cloth: motion.cloth })
+  const motion = cloth({ wind })
+  const look = vintageLook({ lightField })
   const courtyard = studio.readBuiltScene(await built('shell.glb'), { light: lightField })
   const controls = lookControls()
   let stage: studio.Stage3D
@@ -107,7 +106,6 @@ async function start() {
       onPrepare: [
         (simulation, renderer) => {
           const { game: show } = simulation.state
-          frame = show.tick
           const { actors } = show.scene === 'sceneHandoff' ? show.pair : show.troupe
           const aspect = stage.canvas.width / stage.canvas.height
           const pair = actors.length === 2
@@ -145,9 +143,10 @@ async function start() {
     ...game,
     modules: [
       ...(game.modules ?? []),
+      motion,
       studio.module3D({
         scene: 'stage',
-        looks: [look, modernLook({ scene: courtyard, lightField, cloth: motion.cloth }), studio.plainLook()],
+        looks: [look, modernLook({ scene: courtyard, lightField }), studio.plainLook()],
       }),
       galleryTools(tools, (view) => {
         stage = view

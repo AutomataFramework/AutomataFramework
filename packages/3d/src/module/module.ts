@@ -228,7 +228,7 @@ export function module3D<Source extends ShaderModule = ShaderModule>(
               'begin 3D',
               [
                 (simulation, renderer) => {
-                  beginDeformation(engine, renderer, gameTick(simulation))
+                  beginDeformation(engine, renderer, gameTick(simulation), simulation)
                   begin(simulation, renderer, options, subjects)
                 },
               ],

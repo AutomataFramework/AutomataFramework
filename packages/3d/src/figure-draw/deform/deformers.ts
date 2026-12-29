@@ -1,8 +1,9 @@
+import { beginSecondary } from './secondary.ts'
 import { motionLevel, type Engine, type Renderer } from '@automataframework/core'
 import type { DeformFrame, FigureDeformer } from './types.ts'
 import type { Geometry } from '../../geometry/batches.ts'
 import { attachment } from '../../geometry/attachment.ts'
-import { posedRows } from '../../draw/figure.ts'
+import { posedRows, secondaryRows } from '../../draw/figure.ts'
 import { figureCloth } from '../cloth/binding.ts'
 import { flexion } from './flexion.ts'
 import { morphTargets, morphs } from './morphs.ts'
@@ -36,7 +37,13 @@ export function addFigureDeformer(engine: Engine, deformer: FigureDeformer): () 
     if (effects.get(id) === deformer) effects.delete(id)
   }
 }
-export function beginDeformation(engine: Engine, renderer: Renderer, tick: number) {
+export function beginDeformation(
+  engine: Engine,
+  renderer: Renderer,
+  tick: number,
+  view?: import('@automataframework/core').SimulationView,
+) {
+  beginSecondary(engine, renderer, tick, view)
   current.set(renderer, { tick, effects: Array.from(registrations.get(engine)?.values() ?? []) })
 }
 function compare(a: FigureDeformer, b: FigureDeformer) {
@@ -56,7 +63,8 @@ export function deformFigure(
   if (!active.length) return
   const drawing = current.get(renderer)
   const targets = active.some((part) => morphTargets.get(part))
-  const deform = targets || !!drawing?.effects.length
+  const secondary = secondaryRows.get(bones)
+  const deform = !!secondary || targets || !!drawing?.effects.length
   if (!deform && !enableFlexion) return
   const cloth =
     (enableFlexion ?? deform) &&
@@ -72,7 +80,7 @@ export function deformFigure(
     tick: drawing?.tick ?? 0,
     lessMotion: !!motionLevel(renderer),
     bones,
-    offsets: new Float32Array(512),
+    offsets: secondary?.slice() ?? new Float32Array(512),
     morphs: Object.assign(Object.create(null), weights),
   }
   let after: DeformFrame | undefined

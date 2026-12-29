@@ -32,6 +32,7 @@ const contexts: Record<string, string> = {
     'declare const base: Parameters<typeof defaultAppearance>[0], mesh: Parameters<typeof buildOutfit>[0]',
   'characters-5': 'declare const state: Core.State<object>',
   'characters-6': 'declare const actor: Core.Entity, ground: Parameters<typeof proceduralLayer>[2], tick: number',
+  'cloth-2': 'declare const actor: Core.Entity',
   'core-2': `
  declare const arrivals: Core.RollbackMessage[], readMyInput: () => Core.PlayerInput
  declare function relay(packet: Core.RollbackMessage): void

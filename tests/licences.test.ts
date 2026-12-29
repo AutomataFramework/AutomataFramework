@@ -284,6 +284,19 @@ test('packages are MIT and their installed runtime dependencies declare a licenc
   }
 })
 
+test('cloth and all four springbone type packages share the recorded MIT licence', () => {
+  const folder = realpathSync(join(packages, 'cloth/node_modules/@pixiv/three-vrm-springbone'))
+  const types = Object.keys(manifest(folder).dependencies!)
+  expect(types).toHaveLength(4)
+  const notices = readFileSync(join(packages, '../THIRD_PARTY_NOTICES.md'), 'utf8')
+  for (const path of [folder, ...types.map((name) => join(folder, '../..', name))]) {
+    const { name, version } = manifest(path)
+    expect(version).toBe('3.7.0')
+    expect(notices).toContain('[`' + name + '`](https://github.com/pixiv/three-vrm) | 3.7.0 | MIT')
+    expect(notices).toContain(readFileSync(join(path, 'LICENSE'), 'utf8').trim())
+  }
+})
+
 test('notices name the installed version of each direct external dependency of public packages', () => {
   const notices = readFileSync(join(packages, '../THIRD_PARTY_NOTICES.md'), 'utf8')
   const versions = new Map(

@@ -4,7 +4,6 @@ import { automataBase } from '@automataframework/base-figures'
 import { test, expect, type Page } from '@playwright/test'
 import { bakeModel, packGlb } from '@automataframework/3d/bake'
 import type { VintageControls } from '@automataframework/3d/vintage'
-import type { clothDraw } from '@automataframework/characters/draw'
 import { mkdtempSync, rmSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -15,7 +14,7 @@ type Studio = {
   redraw(): void
   select(surface: 0 | 1): void
   vintage: VintageControls
-  motion: ReturnType<typeof clothDraw>
+  springOffset(shift?: number): void
   pose3D: typeof import('@automataframework/3d/scene').pose
   stage: Stage3D & Pick<Awaited<ReturnType<import('@automataframework/core').OpenStage>>, 'draw'>
   yaw(): number
@@ -398,7 +397,7 @@ for (const backend of ['webgl2', 'webgpu']) {
     await prepare()
     const result = await page.evaluate(async () => {
       const host = globalThis as Browser
-      const { stage, motion, vintage, modern, redraw, select } = host['__automata3D']
+      const { stage, springOffset, redraw, select } = host['__automata3D']
       async function frame(...down: string[]) {
         host['__automata'].feed([{ down, sticks: {} }])
         host.advance()
@@ -423,17 +422,11 @@ for (const backend of ['webgl2', 'webgpu']) {
       async function compare(surface: 0 | 1) {
         select(surface)
         stage.look('plain')
+        springOffset()
         const fixed = same(await frame(), await frame())
         stage.look('vintage')
-        vintage.update({ cloth: () => undefined })
         const off = await frame()
-        vintage.update({
-          cloth(batch) {
-            const source = motion.cloth(batch)
-            if (source) source.offsets.fill(0)
-            return source
-          },
-        })
+        springOffset(0)
         const zero = await frame()
         return { parity: same(off, zero), fixed, zero }
       }
@@ -479,18 +472,11 @@ for (const backend of ['webgl2', 'webgpu']) {
       stage.look('modern')
       async function displaced(surface: 0 | 1) {
         select(surface)
-        await modern.update({ cloth: () => undefined })
+        springOffset()
         const off = await frame()
-        let shift = 0
-        await modern.update({
-          cloth(batch) {
-            const source = motion.cloth(batch)
-            if (source) for (let i = 0; i < source.offsets.length; i += 4) source.offsets.set([shift, 0, 0, 0], i)
-            return source
-          },
-        })
+        springOffset(0)
         const zero = await frame()
-        shift = 0.14
+        springOffset(0.14)
         const moved = await frame()
         return { parity: same(off, zero), movement: !same(zero, moved), zero }
       }
@@ -577,11 +563,11 @@ test('RST-43 both coats hide inner splats in rear and three-quarter jumps', asyn
   await start(page, '?surface=mesh')
   const result = await page.evaluate(
     async (poses) => {
-      const { stage, redraw, select, inspect, modern, pose3D: pose } = (globalThis as Browser)['__automata3D']
+      const { stage, redraw, select, inspect, springOffset, pose3D: pose } = (globalThis as Browser)['__automata3D']
       inspect.stations('watchman')
       stage.fit(1200, 884)
       stage.look('modern')
-      await modern.update({ cloth: () => undefined })
+      springOffset()
       const draw = stage.draw
       let angle = 0
       stage.draw = (game, state) => {

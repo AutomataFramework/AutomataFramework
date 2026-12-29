@@ -139,7 +139,7 @@ describe('a package change runs the tests of every package that reaches it', () 
     for (const name of ['core', '2d', 'shell', 'extensions', 'rooms'])
       expect(chosenPackages(worlds)).not.toContain(name)
     const example = select(input(['packages/examples-3d/looks/src/main.ts']))
-    expect(chosenPackages(example)).toEqual(['3d', 'art', 'characters', 'tools', 'world-builder'])
+    expect(chosenPackages(example)).toEqual(['3d', 'art', 'characters', 'cloth', 'tools', 'world-builder'])
   })
 
   test('a file that one unit test reads across packages runs that test, and its neighbours do not', () => {

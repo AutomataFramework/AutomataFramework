@@ -128,7 +128,7 @@ export async function loadFigureDraws3D(backend: BatchStore3D, options: Options,
         ? modelExtras.automataLayerMask
         : allLayers
     if (typeof mask !== 'number') throw Error(path + ' has an invalid layer mask.')
-    prepared.set(id, { parts, order, layerMask: layerMask3D(mask) })
+    prepared.set(id, { rig, parts, order, layerMask: layerMask3D(mask) })
   }
   giveFigures(figures, own)
   return { manifest, read, figureModels }

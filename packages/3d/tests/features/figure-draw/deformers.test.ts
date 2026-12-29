@@ -2,7 +2,15 @@ import { execFileSync } from 'node:child_process'
 import { replayBytes } from './replay.ts'
 import { expect, test } from 'bun:test'
 import { createEngine, createSimulationHost, setMotion } from '@automataframework/core'
-import { addFigureDeformer, drawFigure, registerFigure, updateFigure, type FigureDeformer } from '../../../src/index.ts'
+import {
+  setSecondaryMotion,
+  addFigureDeformer,
+  drawFigure,
+  registerFigure,
+  updateFigure,
+  type FigureDeformer,
+  type SecondaryMotion,
+} from '../../../src/index.ts'
 import { compose, readGlb } from '../../../src/scene.ts'
 import { drawing3D } from '../../../src/draw/draw.ts'
 import { draws } from '../../../src/figure-draw/submit.ts'
@@ -43,7 +51,7 @@ function setup() {
     live.flush()
     return frame.list(compose(origin), () => {}).solid.draws
   }
-  return { host, engine, draw, live }
+  return { host, engine, draw, live, renderer }
 }
 test('deformers replay in stage, order and id order', () => {
   const { host, engine, draw, live } = setup()
@@ -183,4 +191,94 @@ test('Node and Bun agree on external cloud levels, masks, walk, morphs and flexi
   expect(data.subarray(-sample)).toEqual(data.subarray(-3 * sample, -2 * sample))
   expect(data.subarray(-sample)).not.toEqual(data.subarray(-2 * sample, -sample))
   expect(execFileSync('node', ['--input-type=module', '-e', script])).toEqual(data)
+})
+
+for (const install of ['during build', 'after build']) {
+  test(`a frozen engine can replace and clear secondary motion installed ${install}`, async () => {
+    const { engine, draw, live } = setup()
+    const events: string[] = []
+    function provider(id: string): SecondaryMotion {
+      return {
+        id,
+        step(figure) {
+          events.push(`step ${id} ${figure.owner}`)
+        },
+        release(figure) {
+          events.push(`release ${id} ${figure.owner}`)
+        },
+      }
+    }
+    if (install === 'during build')
+      engine.add({ name: 'motion', build: (target) => setSecondaryMotion(target, provider('first')) })
+    const { plan } = await engine.build()
+    expect(Object.isFrozen(engine)).toBe(true)
+    if (install === 'after build') setSecondaryMotion(engine, provider('first'))
+    draw(1)
+    setSecondaryMotion(engine, provider('second'))
+    expect(events).toEqual(['step first 1', 'release first 1'])
+    draw(2)
+    setSecondaryMotion(engine, null)
+    draw(3)
+    expect(events).toEqual(['step first 1', 'release first 1', 'step second 1', 'release second 1'])
+    live.close()
+    plan.destroy()
+  })
+}
+
+test('a provider steps once per drawn copy, preserves flexion indices and releases its copies', () => {
+  const { engine, host, renderer, draw, live } = setup()
+  const prepared = draws(host).get('test')!
+  const particles: import('../../../src/index.ts').FigureCloth['particles'] = [
+    { kind: 'flexion', joint: 1, gain: 0.5, direction: [1, 0, 0] },
+    {
+      kind: 'spring',
+      parent: -1,
+      pinned: true,
+      position: [0, 0, 0],
+      joints: [0, 0, 0, 0],
+      weights: [1, 0, 0, 0],
+      region: 'hair',
+    },
+    {
+      kind: 'spring',
+      parent: 1,
+      pinned: false,
+      position: [0, -1, 0],
+      joints: [0, 0, 0, 0],
+      weights: [1, 0, 0, 0],
+      region: 'hair',
+    },
+  ]
+  for (const part of prepared.parts)
+    bindCloth(part, { particles, rig: prepared.rig!, order: [0, 1], attributes: new Float32Array(24) })
+  const calls: number[] = [],
+    released: number[] = []
+  setSecondaryMotion(engine, {
+    id: 'test',
+    step(figure, bones, tick, offsets) {
+      expect(figure.springs[1]!.parent).toBe(0)
+      calls.push(figure.owner)
+      bones[12] = bones[17] = -1
+      offsets.set([tick, 2, 3], 3)
+    },
+    release(figure) {
+      released.push(figure.owner)
+    },
+  })
+  for (const batch of draw(7)) {
+    const offsets = drawnCloth(batch)!.offsets
+    expect(offsets[0]).toBe(0.5)
+    expect(Array.from(offsets.slice(8, 12))).toEqual([7, 2, 3, 0])
+  }
+  const source = { matrices: [...pose.matrices, ...pose.matrices] }
+  for (const owner of [1, 2]) drawFigure(renderer, 'test', source, { owner })
+  expect(calls).toEqual([1, 2])
+  draw(7)
+  expect(calls).toEqual([1, 2, 1])
+  draw(8)
+  expect(released).toEqual([2])
+  setSecondaryMotion(engine, null)
+  expect(released).toEqual([2, 1])
+  expect(drawnCloth(draw(9)[0]!)!.offsets[8]).toBe(0)
+  live.close()
 })

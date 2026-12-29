@@ -14,8 +14,9 @@ For Mediabunny’s unmodified video encoder, the [published source](https://www.
 | [`@pmndrs/klipp`](https://github.com/pmndrs/klipp) | 0.20.1 | MIT | `3d` camera drawing, core entry |
 | [`navcat`](https://github.com/isaac-mason/navcat) | 0.5.0 | MIT | `world-builder` navigation mesh baker |
 | [`math`](https://github.com/pmndrs/math) | 0.2.0 | MIT | `@pmndrs/klipp`, `world-builder` and `navcat` |
-| [`three`](https://github.com/mrdoob/three.js) | 0.188.0 | MIT | `core` (the `/render` entry only), `2d` and `3d` |
+| [`three`](https://github.com/mrdoob/three.js) | 0.188.0 | MIT | `core` (the `/render` entry only), `2d`, `3d` and `cloth` |
 | [`three-mesh-bvh`](https://github.com/gkjohnson/three-mesh-bvh) | 0.10.1 | MIT | `3d` |
+| [`@pixiv/three-vrm-springbone`](https://github.com/pixiv/three-vrm) | 3.7.0 | MIT | `cloth` (spring chains) |
 | [`fflate`](https://github.com/101arrowz/fflate) | 0.8.4 | MIT | `3d` (PNG decoding), `tools` (zip exports) and `world-builder` (baked pictures) |
 | [`meshoptimizer`](https://github.com/zeux/meshoptimizer) | 1.3.0 | MIT | `world-builder` (mesh levels) |
 | [`@clack/prompts`](https://www.npmjs.com/package/@clack/prompts) | 1.9.0 | MIT | `create-automata` |
@@ -137,6 +138,40 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+```
+
+## pixiv three-vrm springbone and its four type packages 3.7.0
+
+The same licence covers the solver and these four indirect dependencies.
+
+- [`@pixiv/types-vrm-0.0`](https://github.com/pixiv/three-vrm) | 3.7.0 | MIT
+- [`@pixiv/types-vrmc-springbone-1.0`](https://github.com/pixiv/three-vrm) | 3.7.0 | MIT
+- [`@pixiv/types-vrmc-springbone-extended-collider-1.0`](https://github.com/pixiv/three-vrm) | 3.7.0 | MIT
+- [`@pixiv/types-vrmc-springbone-limit-1.0`](https://github.com/pixiv/three-vrm) | 3.7.0 | MIT
+
+```text
+Copyright (c) 2019-2026 pixiv Inc.
+
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
 ## fflate 0.8.4

@@ -98,6 +98,25 @@ importers:
         specifier: 4.6.6
         version: 4.6.6
 
+  packages/cloth:
+    dependencies:
+      '@automataframework/3d':
+        specifier: workspace:*
+        version: link:../3d
+      '@automataframework/core':
+        specifier: workspace:*
+        version: link:../core
+      '@pixiv/three-vrm-springbone':
+        specifier: 3.7.0
+        version: 3.7.0(three@0.188.0)
+      three:
+        specifier: 0.188.0
+        version: 0.188.0
+    devDependencies:
+      '@types/three':
+        specifier: 0.188.0
+        version: 0.188.0
+
   packages/core:
     dependencies:
       '@nanostores/deepmap':
@@ -140,6 +159,9 @@ importers:
       '@automataframework/characters':
         specifier: workspace:*
         version: link:../characters
+      '@automataframework/cloth':
+        specifier: workspace:*
+        version: link:../cloth
       '@automataframework/core':
         specifier: workspace:*
         version: link:../core
@@ -1164,6 +1186,23 @@ packages:
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [x64]
     os: [win32]
+
+  '@pixiv/three-vrm-springbone@3.7.0':
+    resolution: {integrity: sha512-5mGQDK6IXj1OhWbG6bF6XgcTUUVwGcDMV3Czdp7AzkPQWMSycSx2/TSI4Qo5Of4UxOzfVjH0eSiOOdxWuc/GCA==}
+    peerDependencies:
+      three: '>=0.137'
+
+  '@pixiv/types-vrm-0.0@3.7.0':
+    resolution: {integrity: sha512-uXU0S16Z7QqnujtTj4/4WoBwMkyUd4f+9X1/EeSlWDYiWxpd2RGQqDhLQ6XcUXEjUNXJkpxh3WSVKlemVyqj6Q==}
+
+  '@pixiv/types-vrmc-springbone-1.0@3.7.0':
+    resolution: {integrity: sha512-pEBBU/96M6LCd8UHgL6koIyB1a4BvjPqGZyKYiuz/v/V8WV8PFNrIQvjm18gdXH+1MHfybsqwn+oRy4yAwrKqA==}
+
+  '@pixiv/types-vrmc-springbone-extended-collider-1.0@3.7.0':
+    resolution: {integrity: sha512-oWNRZWUJlW8r4I701uZtZkwxK7iaRbSekd3sfRIKhgxjqFYRqnkduwJT/jmLpbptS2E4NrHofuVmAQL9KzvsKg==}
+
+  '@pixiv/types-vrmc-springbone-limit-1.0@3.7.0':
+    resolution: {integrity: sha512-CkRh9w6rc8yec8HoFNQOUUKPsQluNXE7S55VjN/hC+rOAqDhiyZUrCEvVsnOUfO0W4XrnFrNn1KDwm1BQvDp+A==}
 
   '@playwright/test@1.65.1':
     resolution: {integrity: sha512-y+NCIRm2LvY4slUVWvGh1nujJ8RF/hEisIsq2mtUPgdQC4L701bq5hZGMhrpeXjACvwvO9tj5dJqhvM6TP9lbw==}
@@ -3046,6 +3085,22 @@ snapshots:
 
   '@oxlint/binding-win32-x64-msvc@1.95.0':
     optional: true
+
+  '@pixiv/three-vrm-springbone@3.7.0(three@0.188.0)':
+    dependencies:
+      '@pixiv/types-vrm-0.0': 3.7.0
+      '@pixiv/types-vrmc-springbone-1.0': 3.7.0
+      '@pixiv/types-vrmc-springbone-extended-collider-1.0': 3.7.0
+      '@pixiv/types-vrmc-springbone-limit-1.0': 3.7.0
+      three: 0.188.0
+
+  '@pixiv/types-vrm-0.0@3.7.0': {}
+
+  '@pixiv/types-vrmc-springbone-1.0@3.7.0': {}
+
+  '@pixiv/types-vrmc-springbone-extended-collider-1.0@3.7.0': {}
+
+  '@pixiv/types-vrmc-springbone-limit-1.0@3.7.0': {}
 
   '@playwright/test@1.65.1':
     dependencies:

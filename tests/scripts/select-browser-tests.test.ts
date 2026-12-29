@@ -294,6 +294,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
       '2d',
       '3d',
       'characters',
+      'cloth',
       'core',
       'examples-3d',
       'extensions',
@@ -308,6 +309,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
     expect(sorted('3d')).toEqual([
       '3d',
       'characters',
+      'cloth',
       'examples-3d',
       'physics',
       'sample-3d',
@@ -318,6 +320,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
     expect(sorted('physics')).toEqual([
       '3d',
       'characters',
+      'cloth',
       'examples-3d',
       'physics',
       'sample-3d',
@@ -329,6 +332,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
       '2d',
       '3d',
       'characters',
+      'cloth',
       'examples-3d',
       'extensions',
       'physics',
@@ -341,6 +345,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
     expect(sorted('shell')).toEqual([
       '3d',
       'characters',
+      'cloth',
       'examples-3d',
       'extensions',
       'physics',
@@ -353,6 +358,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
     expect(sorted('extensions')).toEqual([
       '3d',
       'characters',
+      'cloth',
       'examples-3d',
       'extensions',
       'physics',
@@ -362,6 +368,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
       'world-builder',
       'worlds',
     ])
+    expect(sorted('cloth')).toEqual(['cloth', 'examples-3d'])
     expect(sorted('characters')).toEqual(['characters', 'examples-3d', 'sample-3d', 'tools'])
     expect(specsOf('examples-3d').some((path) => path.endsWith('props.spec.ts'))).toBe(true)
     for (const name of ['camera', 'orbit'])
@@ -369,6 +376,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
     expect(sorted('world-builder')).toEqual([
       '3d',
       'characters',
+      'cloth',
       'examples-3d',
       'physics',
       'sample-3d',
@@ -383,6 +391,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
       '3d',
       'art',
       'characters',
+      'cloth',
       'examples-3d',
       'physics',
       'sample-3d',

@@ -11,7 +11,14 @@
 - Apply `gripPose(hand, prop)` to an open hand. Provide the prop's radial distances in metres through `ConvexSupport`.
 - Adjust eight additional body controls and five face controls. Omit the new controls or set them to 0.5 to keep existing proportions.
 
-<!-- Public API: d99294052da4cb971a1e291752e6539928e6048ba986206c1dba6088afd0c808 -->
+<!-- Public API: b9fd8d8b3b8476127d878e85bd8e9806044a6c1a7a923324e52b1bcf96a69065 -->
+
+### M4A.1ab - Draw spring chains with the cloth extension
+
+- Enable `@automataframework/cloth` to move hair, hems and animation joints while drawing. The Figure, Pose and Troupe examples now install the extension. Existing games can keep their look callback until they opt in.
+- Use `setSecondaryMotion` from `@automataframework/3d` to supply a drawing provider. Pass collision shapes per copy or attach a `clothCollider` to a socket. The [extension guide](docs/guides/writing-an-extension.md#move-hair-and-cloth-during-drawing) describes the frame and export behavior.
+
+<!-- Public API: 9589c4a070248daa3c46687c21d246ae222357a19c6187d4a7f7edc5be7f37bc -->
 
 ### M4A.0q2 - Record 3D look combinations
 

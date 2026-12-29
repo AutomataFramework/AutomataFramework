@@ -1,4 +1,4 @@
-import { checkPixelArt, cleanPixelArt, glbPictures, type Picture } from '../../../src/pixels/index.ts'
+import { checkPixelArt, cleanPixelArt, glbPictures, type Picture } from '../../../src/pixel-cleanup/index.ts'
 import { bundle } from '../../../../../tests/lib/bundle.ts'
 import { test } from 'node:test'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'

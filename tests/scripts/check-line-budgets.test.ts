@@ -25,7 +25,7 @@ test('workspace sources fit their budgets', () => {
     ).toBe(true)
 })
 
-test('warn after 500, fail after 700 for every module', () => {
+test('warn after 500, fail after 700 by default', () => {
   expect([1, 400, 500, 501, 700, 701].map((lines) => status('worlds/play', lines))).toEqual([
     'ok',
     'ok',
@@ -116,4 +116,31 @@ test('only lines wholly inside TSDoc escape the budget', () => {
   expect(sourceLines('a.svelte', component)).toBe(5)
   expect(sourceLines('a.css', '/** style */')).toBe(1)
   expect(sourceLines('a.svelte', '<p>\n/** text */\n</p>')).toBe(3)
+})
+
+test('cloth warns above 350 and fails above 400', () => {
+  expect([350, 351, 400, 401].map((lines) => status('cloth/sheet', lines))).toEqual(['ok', 'warn', 'warn', 'fail'])
+})
+
+test('vendor libraries have separate totals even when a local module shares the name', () => {
+  const root = mkdtempSync(join(tmpdir(), 'modules-'))
+  const folder = join(root, 'packages/game/src')
+  try {
+    for (const file of [
+      'weave/main.ts',
+      'vendor/weave/code.js',
+      'vendor/weave/lib/more.js',
+      'vendor/thread/index.js',
+    ]) {
+      mkdirSync(join(folder, file, '..'), { recursive: true })
+      writeFileSync(join(folder, file), 'x\n'.repeat(701))
+    }
+    expect(counts(root)).toEqual([
+      { name: 'game/thread (vendor)', lines: 701, status: 'separate' },
+      { name: 'game/weave', lines: 701, status: 'fail' },
+      { name: 'game/weave (vendor)', lines: 1402, status: 'separate' },
+    ])
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
 })

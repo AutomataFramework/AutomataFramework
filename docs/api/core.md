@@ -1084,6 +1084,12 @@ export type PlayerSubject = string | ((simulation: SimulationView, player: numbe
 export type PluralCategory = (typeof pluralCategoryNames)[number];
 ```
 
+### `PngChunk`
+
+```typescript
+export type PngChunk = { type: string; data: Uint8Array; };
+```
+
 ### `Popup`
 
 ```typescript
@@ -2038,6 +2044,18 @@ export declare function addItem(memory: RuleMemory, name: string, count?: number
 export declare function addQuality(memory: RuleMemory, name: string, by: number): void;
 ```
 
+### `adler32`
+
+```typescript
+export declare function adler32(bytes: Uint8Array): number;
+```
+
+### `angleDegrees`
+
+```typescript
+export declare function angleDegrees(low?: number, high?: number): z.ZodNumber;
+```
+
 ### `angleOf`
 
 ```typescript
@@ -2386,6 +2404,12 @@ coreKinds: { manifest: import("./kinds/kind.ts").ContentKind<{ format: 2; id: st
 cosine: (radians: number) => number
 ```
 
+### `crc32`
+
+```typescript
+export declare function crc32(bytes: Uint8Array, seed?: number): number;
+```
+
 ### `createAssetServer`
 
 ```typescript
@@ -2552,6 +2576,12 @@ export declare function defineGame<const Keys extends readonly SharedKey<object>
 
 ```typescript
 export declare function deleteContentOps(project: ProjectView, kind: ContentKind, id: string): Plan;
+```
+
+### `describeZodIssue`
+
+```typescript
+export declare function describeZodIssue(issue: core.$ZodIssue, overrides?: Partial<Record<string, (issue: core.$ZodIssue) => string | undefined>>): string;
 ```
 
 ### `developModule`
@@ -3070,6 +3100,12 @@ export declare function isSavedStore(key: SharedKey<unknown>): boolean;
 itemCountOf: (memory: RuleMemory, name: string) => number
 ```
 
+### `joinBytes`
+
+```typescript
+export declare function joinBytes(parts: readonly Uint8Array[]): Uint8Array;
+```
+
 ### `jsonKeyRow`
 
 ```typescript
@@ -3436,6 +3472,12 @@ export declare function ordered<Item extends Ordered>(group: string, sets: reado
 over: <GameState>(state: State<GameState>) => boolean
 ```
 
+### `paeth`
+
+```typescript
+export declare function paeth(left: number, above: number, upperLeft: number): number;
+```
+
 ### `pagePoint2D`
 
 ```typescript
@@ -3592,6 +3634,12 @@ export declare function popup(simulation: Simulation, word: string, { player }?:
 position2D: TraitDefinition<{ x: number; y: number; }>
 ```
 
+### `positiveNumber`
+
+```typescript
+export declare function positiveNumber(): z.ZodNumber;
+```
+
 ### `presentationFlag`
 
 ```typescript
@@ -3650,6 +3698,12 @@ export declare function randomPick<Item>(state: Seeded, list: readonly Item[]): 
 
 ```typescript
 export declare function readContent<Value>(kind: ContentKind<Value>, data: unknown, given?: { file?: string; shape?: Shape | undefined; }): Result<Value, PlacedProblem>;
+```
+
+### `readPngChunks`
+
+```typescript
+export declare function readPngChunks(bytes: Uint8Array): PngChunk[];
 ```
 
 ### `rebase`
@@ -4144,6 +4198,12 @@ slots: readonly ['auto', '1', '2', '3']
 export declare function slowMotion(simulation: Simulation, speed: number): void;
 ```
 
+### `slugId`
+
+```typescript
+slugId: z.ZodString
+```
+
 ### `smoothStep`
 
 ```typescript
@@ -4540,10 +4600,22 @@ export declare function tween(from: number, to: number, share: number, name?: Ea
 export declare function uidIndex(files: ContentFiles): UidIndex;
 ```
 
+### `unfilterPng`
+
+```typescript
+export declare function unfilterPng(rows: Uint8Array, width: number, height: number, bytesPerPixel: number): Uint8Array<ArrayBuffer>;
+```
+
 ### `uniqueIds`
 
 ```typescript
 export declare function uniqueIds(rows: readonly { id: string; }[], check: z.RefinementCtx): void;
+```
+
+### `unitShare`
+
+```typescript
+export declare function unitShare(): z.ZodNumber;
 ```
 
 ### `upgrade`
@@ -4616,6 +4688,12 @@ export declare function wrapAngle(radians: number): number;
 
 ```typescript
 export declare function writeContent(kind: Pick<ContentKind, 'schema'>, value: unknown): string;
+```
+
+### `writePngChunks`
+
+```typescript
+export declare function writePngChunks(chunks: readonly PngChunk[]): Uint8Array;
 ```
 
 ### `yawQuaternion`

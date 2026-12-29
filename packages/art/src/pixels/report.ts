@@ -1,9 +1,6 @@
 import { type PixelArtRequest, validateRequest } from './request.ts'
-import { processImage } from './unfake/pixel.js'
-import { tiledEdgeDetect } from './unfake/edge-detect.js'
+import { tiledEdgeDetect } from '../vendor/unfake/edge-detect.js'
 import type { Picture } from '../lib/picture.ts'
-export { glbPictures } from '../lib/glb.ts'
-export { resurrect64 } from '../palette/resurrect64.ts'
 export type { Picture }
 export type { PixelArtRequest }
 /** Reports pixel grid dimensions, palette use and partial transparency. */
@@ -24,7 +21,7 @@ export type PixelArtProblem = {
 /** What `<name>.art.json` says about a picture that went through the pipeline. The other fields of today stay. */
 export type PixelArtMark = PixelArtRequest & { readonly cell: number }
 
-function validate(picture: Picture, request: PixelArtRequest) {
+export function validate(picture: Picture, request: PixelArtRequest) {
   const { width, height, rgba } = picture
   if (
     !Number.isInteger(width) ||
@@ -36,10 +33,10 @@ function validate(picture: Picture, request: PixelArtRequest) {
     throw Error('Supply one RGBA pixel for each place in the picture.')
   validateRequest(request)
 }
-function imageOf({ width, height, rgba }: Picture) {
+export function imageOf({ width, height, rgba }: Picture) {
   return { width, height, data: new Uint8ClampedArray(rgba.buffer, rgba.byteOffset, rgba.length) }
 }
-function statistics({ rgba }: Picture) {
+export function statistics({ rgba }: Picture) {
   let partlyClearPixels = 0
   const colours = new Set<number>()
   for (let i = 0; i < rgba.length; i += 4) {
@@ -52,31 +49,6 @@ function statistics({ rgba }: Picture) {
     partlyClearPixels,
     palette: Array.from(colours, (colour) => '#' + colour.toString(16).padStart(6, '0')),
   }
-}
-
-/**
- * Cleans raster pixels under a set of art constraints.
- * @param picture - Original image.
- * @param request - Cleanup rules and colour limits.
- */
-export async function cleanPixelArt(
-  picture: Picture,
-  request: PixelArtRequest,
-): Promise<{ readonly picture: Picture; readonly report: PixelArtReport }> {
-  validate(picture, request)
-  if ((request.cell ?? 1) > Math.min(picture.width, picture.height)) throw Error('Use a cell that fits in the picture.')
-  const { imageData, manifest } = await processImage({
-    image: imageOf(picture),
-    maxColors: request.maxColours,
-    manualScale: request.cell ?? null,
-    fixedPalette: request.palette ?? null,
-  })
-  const { width, height, data } = imageData
-  const result = { width, height, rgba: new Uint8Array(data) }
-  const detection = manifest.processing_steps.scale_detection
-  const period = detection.grid?.period
-  const cell = { width: period?.[0] ?? detection.detected_scale, height: period?.[1] ?? detection.detected_scale }
-  return { picture: result, report: { cell, width, height, ...statistics(result) } }
 }
 
 // Every transition must coincide with a cell boundary. Invisible RGB values do

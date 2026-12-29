@@ -9,7 +9,15 @@
 - Sample decaying camera shake and directional kick with `cameraShake(renderer)`. Set each player's gain with `setShakeStrength`. Empty kicks leave the decay timer unchanged. Reduced motion halves translation and removes roll.
 - Repeated squash hits add to each target's current displacement and preserve its return velocity. Squashes shorter than ten ticks use the frequency ceiling. Rewinding clears squash and camera motion.
 
-<!-- Public API: d29df773c511fbded4ecb432c4a981907b2b3daeec40686163a0a04d9db64009 -->
+<!-- Public API: 12f62e16285e6383101bc070515af04e0791f6ab103a38e5cb62d6a3dc443bb6 -->
+
+### Shared validation and PNG helpers
+
+- Use `slugId`, `positiveNumber`, `unitShare` and `angleDegrees` from core to validate content fields. Supply domain wording to `describeZodIssue` by issue code.
+- Read and write PNG chunks, calculate checksums, join bytes and undo PNG filters with core. The 3D bake entry still exports `joinBytes`. Its `packGlb` result now specifies an ArrayBuffer.
+- Stock textures and baked RGBM lightmaps load all IDAT chunks, including images split across multiple chunks.
+
+<!-- Public API: 629073af44d10fb8d9351112a40d47f0ef3ab24fe976a7917131a602b2868651 -->
 
 ### M4A.1j–l - Garment supports, prop grips and figure controls
 

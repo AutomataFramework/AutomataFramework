@@ -14,6 +14,44 @@ export type Shape = {
 
 type Issue = core.$ZodIssue
 
+/**
+ * Describes a failed validation rule without a field name or trailing punctuation.
+ * @param issue - Finding from a Zod schema.
+ * @param overrides - Domain wording by issue code. Return undefined to use the shared wording.
+ */
+export function describeZodIssue(
+  issue: core.$ZodIssue,
+  overrides?: Partial<Record<string, (issue: core.$ZodIssue) => string | undefined>>,
+): string {
+  const description = overrides?.[issue.code]?.(issue)
+  if (description !== undefined) return description
+  switch (issue.code) {
+    case 'too_small':
+    case 'too_big': {
+      const small = issue.code === 'too_small'
+      const bound = small ? issue.minimum : issue.maximum
+      const comparison =
+        issue.inclusive === false ? (small ? 'greater than' : 'less than') : small ? 'at least' : 'at most'
+      const requirement = comparison + ' ' + bound
+      if (issue.origin === 'array') return 'needs ' + requirement + ' items'
+      if (issue.origin === 'string') return 'needs ' + requirement + ' characters'
+      return 'must be ' + requirement
+    }
+    case 'invalid_type':
+      return issue.expected === 'number' ? 'must be a finite number' : 'must be of type ' + issue.expected
+    case 'unrecognized_keys':
+      return 'is unknown and should be removed'
+    case 'invalid_value':
+      return 'must be ' + issue.values.map(String).join(' or ')
+    case 'invalid_union':
+      return 'must match one of the allowed forms'
+    case 'invalid_key':
+      return issue.issues[0]?.message ?? issue.message
+    default:
+      return issue.message
+  }
+}
+
 /** Where a check looked: the file, what kind of file it is, its value and shape, and the kind's own words. */
 type Where = {
   file: string

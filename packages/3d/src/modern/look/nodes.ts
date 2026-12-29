@@ -87,6 +87,7 @@ export function physicalNodes(
   const camera = cameraFrame3D(settings, passes, width, height)
   const history = poseHistory3D()
   let previous: Float32Array | undefined
+  let previousSurfaces = new Map<number, number>()
   const film = new Float32Array(filmLength * floatsPerRow)
   const shadowViews = Array.from({ length: shadowCascades + lighting.slots.length * 6 }, () => new Float32Array(16))
   function bind(command: Command3D) {
@@ -153,7 +154,10 @@ export function physicalNodes(
       look?.lessMotion,
     )
     // A new run can reuse the graph after the owner has discarded its previous pictures.
-    if (accumulated && !owner.targets.previous(accumulated)) film[filmOffset.hasPreviousFrame] = 0
+    if (accumulated && !owner.targets.previous(accumulated)) {
+      film[filmOffset.hasPreviousFrame] = 0
+      previousSurfaces.clear()
+    }
     Object.assign(clear, orthographic ? draws.solid.background : skyClear3D(values, hdr))
     const cascades = lighting.update(eye, upload, orthographic ? frame.camera : undefined, width / height)
     shadowViews.forEach((matrix, index) => {
@@ -165,6 +169,7 @@ export function physicalNodes(
         ),
       )
     })
+    const currentSurfaces = passes.antiAliasing === 'temporal' ? new Map<number, number>() : undefined
     const remember = history()
     cache.begin()
     pool.begin()
@@ -172,7 +177,12 @@ export function physicalNodes(
     surfaces.length = 0
     const transform = clipTransform(projection, owner.renderer.coordinateSystem)
     function submit(command: Command3D, prepared?: Surface, after = false) {
-      const { data } = command
+      const { data, shader } = command
+      if (currentSurfaces && (shader === modernMesh || shader === modernSplat)) {
+        const id = data[figureOffset.owner]!
+        const bit = shader === modernMesh ? 1 : 2
+        currentSurfaces.set(id, (currentSurfaces.get(id) ?? 0) | bit)
+      }
       data.set(transform)
       if (command.atlas && data[sceneOffset.pond]) updatePond3D(data, film)
       data.set([eye.x, eye.y, eye.z], drawView.x)
@@ -220,10 +230,21 @@ export function physicalNodes(
         submit(figure(batch, draws, width, height, batch.opacity), undefined, true)
     cards.finish()
     pool.finish()
+    if (currentSurfaces) {
+      for (const [id, mask] of currentSurfaces) {
+        const prior = previousSurfaces.get(id)
+        if (prior !== undefined && prior !== mask) {
+          film[filmOffset.hasPreviousFrame] = 0
+          break
+        }
+      }
+      previousSurfaces = currentSurfaces
+    }
     previous = draws.projection.slice()
     refresh?.(frame)
   }
   first.destroy = () => {
+    previousSurfaces.clear()
     cards.destroy()
     pool.destroy()
     close?.()

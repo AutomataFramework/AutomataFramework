@@ -8,7 +8,14 @@
 - Use `createFirstPersonCamera`, `stepFirstPersonCamera` and `firstPersonShot` to follow a jump at eye height. Older saves keep their turn and stick speed when loaded.
 - Orbit and shoulder views now ease into turns, track ground height and recover after a wall clears. Format 4 keeps the subject inside a screen-space soft zone. Reduced motion removes landing dip and field of view changes.
 
-<!-- Public API: df076ebdcea50d7c0eb62521406096f94eba703a7a0824ab25b08ccbfd45373c -->
+<!-- Public API: 484636aacc6c15d89e4aff33596426d158011fa5202b845d029e8dbd00af0aac -->
+
+### Camera shake across stages
+
+- The 2D and 3D stages apply camera shake and directional kicks at draw time. The shell covers the canvas edges on stages that use its fallback.
+- Set `Shot.shakeMode` to `'rotate'` to keep the eye fixed. Use `shakeShare` to reduce the effect and `shakeRoom` to match the camera sweep radius in metres.
+
+<!-- Public API: c8083a3fed9ee180a84ee8df73a99e1ef08aca166ca2f9163c8fb1e3a14ab30a -->
 
 ### V-02 - 2D camera follow
 

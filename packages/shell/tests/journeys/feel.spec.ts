@@ -25,7 +25,7 @@ async function start(page: Page, url: string, settings: Record<string, unknown>,
     (kept) => localStorage.setItem('automata:test-game:settings', JSON.stringify(kept)),
     settings,
   )
-  await open(page, url, '?feedback')
+  await open(page, url, '?feedback&fallback')
   await page.evaluate((event) => {
     window['__automata'].send('skip')
     window['__automata'].send(event)
@@ -41,14 +41,14 @@ const send = (page: Page, ...items: Feedback[]) =>
   }, items)
 
 const freeze = async (page: Page) => page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000)
-const shake = { type: 'shake', strength: 1 } as const
+const kick = { type: 'kick', strength: 1, direction: [1, 0, 0] } as const
 const flash = { type: 'flash', strength: 1 } as const
 
 for (const [shakeStrength, motion, expected] of [
-  [100, 0, 8],
-  [200, 0, 16],
+  [100, 0, 10],
+  [200, 0, 20],
   [0, 0, 0],
-  [100, 1, 4],
+  [100, 1, 5],
   [100, 2, 0],
 ] as const)
   test(`A23 and A24: ${shakeStrength}% with motion ${motion} moves only the canvas by ${expected} game pixels`, async ({
@@ -66,13 +66,21 @@ for (const [shakeStrength, motion, expected] of [
     expect(before.length).toBeGreaterThan(1)
     if (await page.evaluate(() => 'ontouchstart' in window))
       expect(await page.locator('.touch .pad').count()).toBeGreaterThan(0)
-    await send(page, shake, flash)
+    await send(page, kick, flash)
     const moved = await page.evaluate(
       () =>
         (Number.parseFloat(document.querySelector('canvas')?.style.translate ?? '') || 0) /
         window['__automata'].view().scale,
     )
     expect(moved).toBeCloseTo(expected, 3)
+    const extra = await page
+      .locator('canvas')
+      .first()
+      .evaluate(
+        (canvas) =>
+          ((Number(canvas.style.scale || 1) - 1) * canvas.clientWidth) / (2 * window['__automata'].view().scale),
+      )
+    expect(extra + 0.001).toBeGreaterThanOrEqual(expected)
     expect(await boxes()).toEqual(before)
     const glow = page.locator('.hit-flash')
     if (motion === 2) await expect(glow).toHaveCount(0)
@@ -93,6 +101,7 @@ for (const [shakeStrength, motion, expected] of [
     await page.clock.runFor(600)
     await expect(glow).toHaveCount(0)
     await expect(page.locator('canvas').first()).toHaveCSS('translate', 'none')
+    await expect(page.locator('canvas').first()).toHaveCSS('scale', 'none')
   })
 
 test('A25: five hits a second light the edge three times, then death rises and clears on game ticks', async ({

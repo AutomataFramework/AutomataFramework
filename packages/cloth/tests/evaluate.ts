@@ -245,7 +245,12 @@ const y = rest[hem + 1]! + contact[hem + 1]!
 assert(y >= centre.y - 0.00001, 'a later contact pushed the hem through the ground')
 
 const { sheetNode } = await import('../src/sheet/node.ts')
-function drape(api: 'webgpu' | 'webgl2', wind: number, speed: number, sceneCount?: number) {
+function drape(
+  api: 'webgpu' | 'webgl2',
+  wind: number | import('@automataframework/core').Vector3D,
+  speed: number,
+  sceneCount?: number,
+) {
   const sheet = { ...flag, pinned: 'top' } as const
   const copy = figure(sheet)
   const posed = new Float32Array([...bones, ...bones])
@@ -292,12 +297,15 @@ function drape(api: 'webgpu' | 'webgl2', wind: number, speed: number, sceneCount
   return copy.springs.map(({ position }, i) => ({
     x: position[0] + data[i * stride]!,
     y: position[1] + data[i * stride + 1]!,
+    z: position[2] + data[i * stride + 2]!,
   }))
 }
 
 const gap = (point: { x: number; y: number }) => Math.hypot(point.x - 0.02, point.y + 0.3) - 0.045
 const corner = (rows - 1) * columns
 for (const api of ['webgpu', 'webgl2'] as const) {
+  assert.deepEqual(drape(api, 12, 0), drape(api, { x: 12, y: 0, z: 0 }, 0))
+  assert(drape(api, { x: 0, y: 0, z: -12 }, 0)[corner]!.z < -0.01)
   assert(gap(drape(api, 0, 0, 14)[corner]!) >= 0, api + ' missed the sixteenth collider')
   assert(gap(drape(api, 0, 0, 15)[corner]!) < 0, api + ' used more than sixteen colliders')
 }

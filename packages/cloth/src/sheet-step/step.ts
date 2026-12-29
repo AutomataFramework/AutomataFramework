@@ -20,6 +20,7 @@ import { Vector4, type Node } from 'three/webgpu'
 import { clamp, secondsFromTicks } from '@automataframework/core'
 import type { ClothCollider } from '@automataframework/3d'
 import type { GpuBuffer, RenderOwner } from '@automataframework/core/render'
+import { velocity, type Wind } from '../components/wind.ts'
 import { sheetColliderLimit } from '../components/pose.ts'
 import type { ClothSheet } from '../components/sheet.ts'
 
@@ -43,7 +44,9 @@ export function sheetStep(owner: RenderOwner, sheet: ClothSheet, offsets: GpuBuf
   const time = uniform(0),
     strength = uniform(0),
     drag = uniform(0),
-    breeze = uniform(0)
+    windX = uniform(0),
+    windY = uniform(0),
+    windZ = uniform(0)
   const shapes = Array.from({ length: sheetColliderLimit * 2 }, () => new Vector4())
   const surfaces = uniformArray(shapes, 'vec4' as const)
   const size = uniform(0, 'int')
@@ -86,7 +89,7 @@ export function sheetStep(owner: RenderOwner, sheet: ClothSheet, offsets: GpuBuf
       const position = from.element(index).xyz
       const velocity = position.sub(next.element(index).xyz).mul(drag)
       const force = wind
-        .add(vec3(breeze, 0, 0))
+        .add(vec3(windX, windY, windZ))
         .mul(sheet.wind)
         .mul(time.sin().mul(0.1).add(1))
         .add(vec3(0, -gravity, 0))
@@ -161,9 +164,12 @@ export function sheetStep(owner: RenderOwner, sheet: ClothSheet, offsets: GpuBuf
         if (value.shape === 'plane') end.normalize()
       }
     },
-    run(tick: number, extra: number) {
+    run(tick: number, extra: ReturnType<Wind>) {
       time.value = secondsFromTicks(tick)
-      breeze.value = extra * windAcceleration
+      const air = velocity(extra)
+      windX.value = air.x * windAcceleration
+      windY.value = air.y * windAcceleration
+      windZ.value = air.z * windAcceleration
       owner.renderer.compute(steps[side]!)
       side = 1 - side
     },

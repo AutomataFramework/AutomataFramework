@@ -1,3 +1,4 @@
+import { velocity, type Wind } from '../components/wind.ts'
 import type { BoneRows, LoweredPass, RenderNode, SecondaryFigure, Stage3D } from '@automataframework/3d'
 import type { GpuBuffer } from '@automataframework/core/render'
 import { Vector3 } from 'three/webgpu'
@@ -40,7 +41,7 @@ export function sheetNode(stage?: Pick<Stage3D, 'addFigureNode'>) {
   const view = stage?.addFigureNode?.(node, () => lowered)
   const owner = view?.owner
   owner?.globalUniforms.declare('clothWind', 'vec3')
-  let air = 0
+  const air = new Vector3()
   function clear(slot: Slot) {
     slot.step?.destroy()
     delete slot.step
@@ -107,20 +108,31 @@ export function sheetNode(stage?: Pick<Stage3D, 'addFigureNode'>) {
         bones: BoneRows,
         tick: number,
         offsets: Float32Array,
-        wind: (tick: number) => number,
+        wind: Wind,
         quiet: boolean,
         objects: SecondaryFigure['colliders'],
       ) => {
         if (!active.size && !lowered.length && view) {
           const { speed, direction } = view.wind()
           const radians = (direction * Math.PI) / 180
-          air = speed * Math.cos(radians)
-          view.owner.globalUniforms.set('clothWind', [air, 0, speed * Math.sin(radians)])
+          air.set(speed * Math.cos(radians), 0, speed * Math.sin(radians))
+          view.owner.globalUniforms.set('clothWind', [air.x, 0, air.z])
         }
         const slot = acquire(figure, sheet)
         if (!slot) {
           chains ??= fallback(figure, sheet, indices)
-          chains.step(bones, tick, offsets, (next) => wind(next) + air / windAcceleration, quiet, objects)
+          chains.step(
+            bones,
+            tick,
+            offsets,
+            (next) =>
+              air
+                .clone()
+                .divideScalar(windAcceleration)
+                .add(velocity(wind(next))),
+            quiet,
+            objects,
+          )
           return chains.count
         }
         chains = undefined

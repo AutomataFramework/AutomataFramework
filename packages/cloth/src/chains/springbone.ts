@@ -1,4 +1,5 @@
-import { length2D, secondsFromTicks, type Vector3D } from '@automataframework/core'
+import { velocity, type Wind } from '../components/wind.ts'
+import { length3D, secondsFromTicks } from '@automataframework/core'
 import type { BoneRows, ClothCollider, SecondaryFigure, SecondaryMotion } from '@automataframework/3d'
 import { Object3D, Vector3, type Matrix4 } from 'three/webgpu'
 import {
@@ -13,7 +14,6 @@ import { poseBodyColliders } from '../components/pose.ts'
 import { proxies } from './proxies.ts'
 
 const seconds = secondsFromTicks(1)
-const vector = (point?: Vector3D) => (point ? new Vector3().copy(point) : new Vector3())
 class Sphere extends VRMSpringBoneColliderShapeSphere {
   override calculateCollision(matrix: Matrix4, point: Vector3, radius: number, normal: Vector3) {
     const gap = super.calculateCollision(matrix, point, radius, normal)
@@ -34,18 +34,28 @@ class Capsule extends VRMSpringBoneColliderShapeCapsule {
   }
 }
 
-function collider(value: ClothCollider) {
-  const offset = vector(value.offset3D)
-  switch (value.shape) {
-    case 'ball':
-      return new VRMSpringBoneCollider(new Sphere({ offset, radius: value.radius }))
-    case 'capsule':
-      return new VRMSpringBoneCollider(new Capsule({ offset, tail: vector(value.tail3D), radius: value.radius }))
-    case 'plane':
-      return new VRMSpringBoneCollider(
-        new VRMSpringBoneColliderShapePlane({ offset, normal: vector(value.normal3D).normalize() }),
-      )
+function updateCollider(previous: VRMSpringBoneCollider | undefined, value: ClothCollider) {
+  const shape = previous?.shape
+  let surface = previous
+  if (value.shape === 'plane') {
+    const plane = shape instanceof VRMSpringBoneColliderShapePlane ? shape : new VRMSpringBoneColliderShapePlane()
+    plane.normal.copy(value.normal3D).normalize()
+    if (plane !== shape) surface = new VRMSpringBoneCollider(plane)
+  } else if (value.shape === 'capsule') {
+    const capsule = shape instanceof Capsule ? shape : new Capsule()
+    capsule.tail.copy(value.tail3D)
+    capsule.radius = value.radius
+    if (capsule !== shape) surface = new VRMSpringBoneCollider(capsule)
+  } else {
+    const sphere = shape instanceof Sphere ? shape : new Sphere()
+    sphere.radius = value.radius
+    if (sphere !== shape) surface = new VRMSpringBoneCollider(sphere)
   }
+  const offset = surface!.shape.offset!
+  if (value.offset3D) offset.copy(value.offset3D)
+  else offset.setScalar(0)
+  surface!.updateWorldMatrix(false, false)
+  return surface!
 }
 
 // Follow the preceding row's position. Inheriting its rotation compounds the swing down long sheets.
@@ -97,7 +107,7 @@ export function actor(figure: SecondaryFigure, response?: { stiffness: number; d
       bones: BoneRows,
       tick: number,
       offsets: Float32Array,
-      wind: (tick: number) => number,
+      wind: Wind,
       quiet: boolean,
       objects: readonly ClothCollider[],
     ) {
@@ -115,24 +125,24 @@ export function actor(figure: SecondaryFigure, response?: { stiffness: number; d
         return
       }
       proxy.pose(bones)
-      if (objects.length || group.colliders.length) {
-        group.colliders = []
-        for (const object of objects) {
-          if (object.shape !== 'plane' && !Number.isFinite(object.radius)) continue
-          const surface = collider(object)
-          surface.updateWorldMatrix(false, false)
-          group.colliders.push(surface)
-        }
+      let count = 0
+      for (const object of objects) {
+        if (object.shape !== 'plane' && !Number.isFinite(object.radius)) continue
+        group.colliders[count] = updateCollider(group.colliders[count], object)
+        count++
       }
+      group.colliders.length = count
       for (let next = tick - elapsed + 1; next <= tick; next++) {
-        const breeze = wind(next) * seconds
+        const breeze = velocity(wind(next))
         for (const [index, joint] of joints.entries()) {
           const { settings } = joint
           const link = proxy.links[index]!
           settings.stiffness = quiet ? Math.max(1200, link.stiffness) : link.stiffness
           settings.dragForce = quiet ? 1 : Math.min(1, link.damping)
-          settings.gravityPower = length2D({ x: breeze, y: link.gravity })
-          settings.gravityDir.set(breeze, -link.gravity, 0).normalize()
+          settings.gravityDir.copy(breeze).multiplyScalar(seconds)
+          settings.gravityDir.y -= link.gravity
+          settings.gravityPower = length3D(settings.gravityDir)
+          settings.gravityDir.normalize()
         }
         manager.update(seconds)
       }
@@ -140,7 +150,7 @@ export function actor(figure: SecondaryFigure, response?: { stiffness: number; d
     },
   }
 }
-export function springbone(wind: (tick: number) => number, record: (count: number) => void) {
+export function springbone(wind: Wind, record: (count: number) => void) {
   let actors = new WeakMap<SecondaryFigure, ReturnType<typeof actor>>()
   let objects: readonly ClothCollider[] = []
   let enabled = true

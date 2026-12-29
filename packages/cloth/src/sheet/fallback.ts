@@ -1,4 +1,5 @@
-import { clamp } from '@automataframework/core'
+import { velocity, type Wind } from '../components/wind.ts'
+import { clamp, scale3D } from '@automataframework/core'
 import type { BoneRows, SecondaryFigure } from '@automataframework/3d'
 import type { ClothSheet } from '../components/sheet.ts'
 import { sheetColliders } from '../components/pose.ts'
@@ -56,12 +57,12 @@ export function fallback(figure: SecondaryFigure, sheet: ClothSheet, indices: nu
       bones: BoneRows,
       tick: number,
       offsets: Float32Array,
-      wind: (tick: number) => number,
+      wind: Wind,
       quiet: boolean,
       objects: SecondaryFigure['colliders'],
     ) {
       const surfaces = sheetColliders(figure, bones, objects)
-      chains.step(bones, tick, packed, (next) => sheet.wind * wind(next), quiet, surfaces)
+      chains.step(bones, tick, packed, (next) => scale3D(velocity(wind(next)), sheet.wind), quiet, surfaces)
       order.forEach((row, i) => offsets.set(packed.subarray(i * 3, i * 3 + 3), row * 3))
     },
   }

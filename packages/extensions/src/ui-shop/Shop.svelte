@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { dock } from '../ui-wheel/dock.ts'
+  import { dock } from '../ui-shared/dock.ts'
   import { getHost, type ScreenProps } from '@automataframework/shell/kit'
   import { itemCountOf } from '@automataframework/core'
   import { itemOf, type ItemsFile } from '../items/items.ts'
   import { stockLeft } from '../trade/trade.ts'
   import type { ShopFile } from '../trade/schema.ts'
-  import Rows from '../ui-wheel/Rows.svelte'
+  import Rows from '../ui-shared/Rows.svelte'
   let { screen, short = false, bar }: ScreenProps = $props()
   const { game, t, assetUrl, drawnTick, access } = getHost()
   const shop = $derived(game.file('shop', screen.id) as ShopFile)

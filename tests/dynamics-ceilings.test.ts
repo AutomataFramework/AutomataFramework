@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test'
 import { secondOrderCeiling, secondsFromTicks } from '../packages/core/src/index.ts'
 import { squashSettings } from '../packages/core/src/feel/squash.ts'
 import { eyes, eyeSeconds, headGaze, expression, gaitIntent } from '../packages/characters/src/gait/responses.ts'
+import { meterFill, sliceSeconds, stickReturn } from '../packages/shell/src/lib/response.ts'
 import { cameras3D } from '../packages/3d/src/camera-content/settings.ts'
 import { footPlant, armReach, headLook } from '../packages/3d/src/pose/responses.ts'
 import { walkerTurn } from '../packages/worlds/src/agents/walker.ts'
@@ -17,6 +18,8 @@ const responses = [
   { name: 'headGaze', settings: headGaze, seconds },
   { name: 'expression', settings: expression, seconds },
   { name: 'gaitIntent', settings: gaitIntent, seconds },
+  { name: 'meter fill', settings: meterFill, seconds: sliceSeconds },
+  { name: 'floating stick return', settings: stickReturn, seconds: sliceSeconds },
   ...[movement2D({}), movement3D({})].flatMap(({ kind, movement }) => [
     { name: kind + ' ground steering', settings: steeringResponse(movement, true), seconds },
     { name: kind + ' air steering', settings: steeringResponse(movement, false), seconds },

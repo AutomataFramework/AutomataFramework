@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Cloth body colliders
+
+- Rebuild authored figures and their splats to let hair and cloth collide with the torso, shoulders, arms and legs. Use `bodyColliders` from `@automataframework/characters/author` to fit the same capsules to a shaped base figure.
+
+<!-- Public API: 3db5759a98697eff640aee6a01953be7005a01c1cce668cee52af4818cdccf93 -->
+
 ### Floating capsule movement
 
 - Format 2 uses second-order steering and turning in 3D. A flick finishes after release. Braking switches to air values on the first unsupported tick. In 2D, set `dynamics` to `'secondOrder'` to opt in. The default jump still clears two 16-pixel tiles.

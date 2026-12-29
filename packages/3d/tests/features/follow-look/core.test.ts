@@ -89,6 +89,19 @@ test.each([
   expect(length3D(subtract3D(facing, direction))).toBeLessThan(0.000001)
 })
 
+test('recenter finishes at the settled facing after a turn overshoots', () => {
+  const input = controls()
+  const duration = ticksFromSeconds(cameras3D().look.recenterSeconds)
+  let camera = createShoulderCamera()
+  for (let tick = 1; tick <= duration; tick++) {
+    input.recenter = tick === 1
+    input.target.facing3D = forward(90 + Math.max(0, 7 - tick))
+    camera = stepShoulderCamera(simulation, camera, input, null, tick)
+  }
+  expect(camera.recenter).toBeNull()
+  expect(camera.yaw).toBeCloseTo(90, 6)
+})
+
 test('first person follows a jump inside the air band immediately', () => {
   const input = controls()
   const ground = stepFirstPersonCamera(simulation, createFirstPersonCamera(), input, null, 1)

@@ -66,9 +66,9 @@ describe('pnpm comes from our cached setup step', () => {
   })
 
   test('every job that used it now uses the setup step, bounded at 3 minutes', () => {
-    expect(setupSteps(ci)).toBe(4)
+    expect(setupSteps(ci)).toBe(5)
     expect(setupSteps(preview)).toBe(1)
-    for (const name of ['fast', 'shaders', 'timings', 'browser']) expect(setupSteps(job(ci, name))).toBe(1)
+    for (const name of ['fast', 'unit', 'shaders', 'timings', 'browser']) expect(setupSteps(job(ci, name))).toBe(1)
   })
 })
 

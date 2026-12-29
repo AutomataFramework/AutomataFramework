@@ -6,6 +6,9 @@ import {
   gather,
   isGuard,
   noteReaders,
+  parseShardArgs,
+  partitionFiles,
+  resolveRunPaths,
   rootReads,
   select,
   testPaths,
@@ -199,6 +202,89 @@ test('a package with every test chosen is passed as its folder, and one with a f
   expect(testPaths(['tests/gate.test.ts'], ['tests/gate.test.ts', 'tests/review.test.ts'])).toEqual([
     './tests/gate.test.ts',
   ])
+})
+
+describe('unit test pieces', () => {
+  for (const [args, message] of [
+    [['--piece', '0', '--pieces', '4'], '1 <= --piece <= --pieces'],
+    [['--piece', '1'], 'Provide --piece and --pieces together'],
+    [['--piece', '5', '--pieces', '4'], '1 <= --piece <= --pieces'],
+    [['--piece', '0x1', '--pieces', '4'], '1 <= --piece <= --pieces'],
+  ] as const)
+    test(`the CLI refuses ${args.join(' ')} before reading Git`, () => {
+      const result = spawnSync('node', ['scripts/select-unit-tests.ts', ...args], {
+        encoding: 'utf8',
+        env: { ...process.env, GIT_DIR: 'scripts/select-unit-tests.ts', GIT_TRACE: '1' },
+      })
+      expect(result.status).toBe(1)
+      expect(result.stderr).toContain(message)
+      expect(result.stderr).not.toContain('trace: built-in: git')
+      expect(result.stdout).toBe('')
+    })
+
+  test('sharding requires exactly one pair of flags and no other arguments', () => {
+    const pair = ['--piece', '1', '--pieces', '4']
+    expect(parseShardArgs([])).toBeUndefined()
+    expect(parseShardArgs(pair)).toEqual({ piece: 1, pieces: 4 })
+    for (const args of [
+      ['--piece', '1'],
+      ['--pieces', '4'],
+      [...pair, '--piece', '1'],
+      [...pair, '--pieces', '4'],
+      [...pair, '--unknown'],
+      [...pair, 'extra'],
+    ])
+      expect(() => parseShardArgs(args), args.join(' ')).toThrow()
+  })
+
+  test('both flags require positive decimal integers in range', () => {
+    for (const value of ['0', '-1', '1.5', '0x1', '1e0', ' 1 ', '01', '9007199254740992']) {
+      expect(() => parseShardArgs(['--piece', value, '--pieces', '4']), value).toThrow()
+      expect(() => parseShardArgs(['--piece', '1', '--pieces', value]), value).toThrow()
+    }
+    expect(() => parseShardArgs(['--piece', '5', '--pieces', '4'])).toThrow()
+  })
+
+  test('only an unsharded full run passes no paths to the test runner', () => {
+    const data = input([], { files: ['c.test.ts', 'b.test.ts', 'a.test.ts'] })
+    const selection = select(data)
+    expect(selection.mode).toBe('all')
+    expect(resolveRunPaths(selection, data)).toEqual([])
+    expect(resolveRunPaths(selection, data, { piece: 1, pieces: 2 })).toEqual(['./a.test.ts', './c.test.ts'])
+    expect(resolveRunPaths(selection, data, { piece: 2, pieces: 2 })).toEqual(['./b.test.ts'])
+  })
+
+  test('an unreadable file list cannot be split, even when the selection is empty', () => {
+    const data = input([], { files: [], errors: ['changed: missing', 'files: it broke'] })
+    expect(() => resolveRunPaths(select(data), data, { piece: 1, pieces: 4 })).toThrow(
+      'Cannot split an unreadable test list.',
+    )
+    expect(resolveRunPaths(select(data), data)).toEqual([])
+  })
+
+  test('an empty piece skips the runner', () => {
+    const data = input([], { files: ['a.test.ts'] })
+    expect(resolveRunPaths(select(data), data, { piece: 2, pieces: 4 })).toBeUndefined()
+  })
+
+  test.each([1, 2, 4])('%i pieces cover every selected file exactly once', (pieces) => {
+    for (const selected of [[], files.slice(0, 1), files.slice(0, 3), files, select(input(['README.md'])).files]) {
+      const shards = Array.from({ length: pieces }, (_, index) => partitionFiles(selected, index + 1, pieces))
+      expect(shards.flat().toSorted()).toEqual(selected)
+    }
+  })
+
+  test('consecutive files in one package run on different workers', () => {
+    expect(partitionFiles(['a', 'b', 'c', 'd', 'e', 'f'], 2, 4)).toEqual(['b', 'f'])
+  })
+
+  test('invalid piece numbers and counts fail even for an empty selection', () => {
+    for (const invalid of [0, -1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
+      expect(() => partitionFiles([], invalid, 4)).toThrow()
+      expect(() => partitionFiles([], 1, invalid)).toThrow()
+    }
+    expect(() => partitionFiles([], 5, 4)).toThrow()
+  })
 })
 
 const run = (...args: string[]) => testArguments(args, (folder) => existsSync(folder))

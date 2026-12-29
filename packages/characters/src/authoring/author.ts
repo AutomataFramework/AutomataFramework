@@ -15,9 +15,11 @@ import { z } from 'zod'
 import { baseSchema3D } from '../recipe/controls.ts'
 import { kindFor } from '../recipe-files/palette.ts'
 import { shapeFace } from '../body/face.ts'
+import { hairColliders } from '../garment-contact/hair.ts'
 import { bodyColliders } from '../garment-support/colliders.ts'
 import { fitting3D, type Fitting3D } from '../garment-drape/fitting.ts'
 import { fitOutfit3D, outfitLayers3D } from '../outfit/outfit.ts'
+import { garmentSupports } from '../garment-contact/worn.ts'
 import { fitHair3D } from '../hair/hair-build.ts'
 import { buildAtlas } from '../texture-atlas/atlas.ts'
 
@@ -128,7 +130,8 @@ export async function bakeFigure3D(
     const fitting = fittings.get(key) ?? fitting3D(body)
     fittings.set(key, fitting)
     const garment = fitOutfit3D(fitting, recipe.outfit)
-    const hair = fitHair3D(body, recipe.hair, fitting.figure())
+    const supports = garmentSupports(body, garment.layers, recipe.outfit)
+    const hair = fitHair3D(body, recipe.hair, fitting.figure(), true, supports)
     const regions = bodyRegions3D(body, shaped.faceFrame.reference)
     const { coordinates, png, cards } = buildAtlas(body, garment, hair, recipe, palette, regions)
     const layers = outfitLayers3D(body, garment, hair, recipe.outfit, { ...coordinates, cards: cards.uv })
@@ -151,6 +154,7 @@ export async function bakeFigure3D(
       cards,
       record,
       colliders: bodyColliders(body, fitting.figure().supports),
+      hairColliders: hairColliders(body, supports, hair.scalp),
     })
     const value = { bytes: output, record, layerLeaks: findLayerLeaks(output, undefined, { width: 'auto' }) }
     lastFigure = { key: fingerprint, value: structuredClone(value) }

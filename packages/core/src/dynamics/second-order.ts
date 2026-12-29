@@ -22,6 +22,7 @@ export function secondOrderState(value = 0): SecondOrderState {
 /**
  * Starts an unwrapped rotation at rest.
  * @param radians - Initial angle.
+ * @example `const facing = secondOrderAngleState(angleOf(0, -1))`
  */
 export function secondOrderAngleState(radians = 0): SecondOrderAngleState {
   return secondOrderState(radians)
@@ -141,6 +142,7 @@ export function wrapAngle(radians: number): number {
  * @param target - Desired angle in radians.
  * @param settings - Frequency, damping and initial response.
  * @param seconds - Elapsed time.
+ * @example `stepSecondOrderAngle(facing, angleOf(direction.x, direction.z), starterTurn, secondsFromTicks(1))`
  */
 export function stepSecondOrderAngle(
   state: SecondOrderAngleState,

@@ -9,6 +9,7 @@ import { fitting3D } from '../garment-drape/fitting.ts'
 import { bakeDigest, findLayerLeaks, readRgba, type LayerLeak } from '@automataframework/3d/bake'
 import { figureFile } from '../figure-file/write.ts'
 import { fitOutfit3D, outfitLayers3D } from '../outfit/outfit.ts'
+import { garmentSupports } from '../garment-contact/worn.ts'
 import { fitHair3D } from '../hair/hair-build.ts'
 
 /** Reports measured proportions, layer leaks and validation problems. */
@@ -87,7 +88,8 @@ function dress(template: BaseFigureTemplate, model: Model) {
   const body = sculptBody3D(template, recipe.body, model)
   const fitting = fitting3D(body)
   const garment = fitOutfit3D(fitting, recipe.outfit)
-  const hair = fitHair3D(body, recipe.hair, fitting.figure(), false)
+  const supports = garmentSupports(body, garment.layers, recipe.outfit)
+  const hair = fitHair3D(body, recipe.hair, fitting.figure(), false, supports)
   // Keep rejecting corrupt skin images even without the decorative lash cards.
   if (body.material.texture) readRgba(body.material.texture.bytes)
   for (const [index, layer] of [...garment.layers, hair].entries()) {

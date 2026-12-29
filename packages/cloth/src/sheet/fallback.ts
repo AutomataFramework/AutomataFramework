@@ -1,4 +1,6 @@
-import { clamp } from '@automataframework/core'
+import { velocity, type Wind } from '../components/wind.ts'
+import { rowResponse } from '../sheet-step/grade.ts'
+import { scale3D } from '@automataframework/core'
 import type { BoneRows, SecondaryFigure } from '@automataframework/3d'
 import type { ClothSheet } from '../components/sheet.ts'
 import { sheetColliders } from '../components/pose.ts'
@@ -48,7 +50,7 @@ export function fallback(figure: SecondaryFigure, sheet: ClothSheet, indices: nu
     parent: i < stride ? -1 : i - stride,
   }))
   const panel = { ...figure, springs, chains: [] }
-  const chains = actor(panel, { stiffness: clamp(sheet.stiffness), damping: clamp(sheet.damping) })
+  const chains = actor(panel, (index) => rowResponse(sheet, Math.floor(index / stride), order.length / stride))
   const packed = new Float32Array(order.length * 3)
   return {
     count: chains.count,
@@ -56,12 +58,12 @@ export function fallback(figure: SecondaryFigure, sheet: ClothSheet, indices: nu
       bones: BoneRows,
       tick: number,
       offsets: Float32Array,
-      wind: (tick: number) => number,
+      wind: Wind,
       quiet: boolean,
       objects: SecondaryFigure['colliders'],
     ) {
       const surfaces = sheetColliders(figure, bones, objects)
-      chains.step(bones, tick, packed, (next) => sheet.wind * wind(next), quiet, surfaces)
+      chains.step(bones, tick, packed, (next) => scale3D(velocity(wind(next)), sheet.wind), quiet, surfaces)
       order.forEach((row, i) => offsets.set(packed.subarray(i * 3, i * 3 + 3), row * 3))
     },
   }

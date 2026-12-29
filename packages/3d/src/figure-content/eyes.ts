@@ -10,7 +10,9 @@ export function eyeMarkerHeight(rig: Rig, sockets?: readonly BoneSocket[]) {
   if (joint) return socket ? transform(joint.bind, socket.position3D).y : joint.bind[13]
 }
 
-export function measureEyeHeight({ source, accessor }: SkinModel, names: BoneNames) {
+export function measureView({ source, accessor }: SkinModel, names: BoneNames, marker?: number) {
+  let collarHeight = -Infinity
+  const headPoints: number[] = []
   let low = Infinity
   let high = -Infinity
   let bottom = Infinity
@@ -36,7 +38,12 @@ export function measureEyeHeight({ source, accessor }: SkinModel, names: BoneNam
           low = Math.min(low, y)
           high = Math.max(high, y)
         }
-        if (joints?.[index * 4] !== head) continue
+        const x = positions[index * 3]!
+        const region = regions?.[index] ?? 0
+        const onHead = joints?.[index * 4] === head
+        if (onHead || region === 5) headPoints.push(x, y, positions[index * 3 + 2]!)
+        else if (region >= 17 && Math.abs(x) <= 0.08) collarHeight = Math.max(collarHeight, y)
+        if (!onHead) continue
         bottom = Math.min(bottom, y)
         top = Math.max(top, y)
         const z = positions[index * 3 + 2]!
@@ -47,7 +54,21 @@ export function measureEyeHeight({ source, accessor }: SkinModel, names: BoneNam
       }
     }
   }
-  if (low <= high) return (low + high) / 2
-  // Untagged base meshes use the character template's landmark one fifth of the way from nose to crown.
-  if (bottom < nose && nose < top) return nose + (top - nose) / 5
+  // Untagged meshes place the eye one fifth of the way from nose to crown.
+  const landmark = bottom < nose && nose < top ? nose + (top - nose) / 5 : undefined
+  const eyeHeight = marker ?? (low <= high ? (low + high) / 2 : landmark)
+  let radiusSquared = 0
+  if (eyeHeight !== undefined) {
+    for (let index = 0; index < headPoints.length; index += 3) {
+      const x = headPoints[index]!
+      const y = headPoints[index + 1]! - eyeHeight
+      const z = headPoints[index + 2]!
+      radiusSquared = Math.max(radiusSquared, x * x + y * y + z * z)
+    }
+  }
+  return {
+    ...(eyeHeight !== undefined && { eyeHeight }),
+    ...(Number.isFinite(collarHeight) && { collarHeight }),
+    ...(radiusSquared && { headRadius: Math.sqrt(radiusSquared) }),
+  }
 }

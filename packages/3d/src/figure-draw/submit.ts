@@ -12,7 +12,7 @@ import { own as sceneOwn } from '../geometry/lifetime.ts'
 import { boneRows } from '../geometry/rows.ts'
 import { commands3D, queueFigure3D } from '../draw/commands.ts'
 
-import { draws, type Colour, wearLayers } from './deform/overlays.ts'
+import { draws, type Colour, wearLayers } from './overlays/overlays.ts'
 export { draws, type Colour }
 
 /** Supplies a pose from an entity or explicit joint and root transforms. */

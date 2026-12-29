@@ -19,8 +19,8 @@ function checked<Value>(result: Result<Value>) {
 const hash = (data: Uint8Array | string) => createHash('sha256').update(data).digest('hex')
 type Primitive = { attributes: { POSITION: number } }
 const fingerprints = {
-  keeper: 'a291a5d82cfe249f3be6a43b8c43b1660c3b9b9f8fe9bd6909307fd849c0211d',
-  watchman: 'e1c5b6e4ed8a2bb4058cd5e086f046ed380012c83396ed27437f34f9b71165af',
+  keeper: '6abce9e55102e867b30f02ca1036d66aa553095ef3e19d44a0de94fe77f43542',
+  watchman: 'f77e5fd6e280208cd98595e217506bc55b16ab1f903b66ad4690e3e1c6bb4e9d',
 }
 /** Fixed since format 2, so a figure made from an older recipe stays valid. */
 const recipeHashes = new Map([
@@ -28,11 +28,11 @@ const recipeHashes = new Map([
   ['watchman', 'c48a09d936c146a64ce17ffb8a6ede3fa5550a34541e5bfe3ec4404b20938f27'],
 ])
 const regionHashes = new Map([
-  ['keeper', '3ceff91dc6ccfc5e30774c70099c4796adb9dc154680c038abaa7c6c17d11690'],
+  ['keeper', '74105f9e9f8fb30bbc96d524107a0c2b606d248d9f62d0156589f2b8a07c6d9b'],
   ['watchman', '1591fd6bcd51b37f112d0bf0d5d9f40d1ddb4ca6cc241d60fe97b0b0a1faeb63'],
 ])
 const detailedRegions = new Map([
-  ['keeper', 'b4ba7cd5a30186ac3e6ece8d12ee15f47091786177422fc57d10402b275a66e7'],
+  ['keeper', '26dbd17b92efebc4fedfbe86b87037b76c6a1a16af7b65e823b885f67d357023'],
   ['watchman', '493bdd39901c2b07a892083d7aed37b7fd4bbf0258c0719985a0ee7b59c9bf15'],
 ])
 const layer = (extras: unknown) => (extras as { automataLayer: number }).automataLayer
@@ -77,6 +77,11 @@ for (const [id, fingerprint] of Object.entries(fingerprints)) {
     assert.equal(problems.filter(({ message }) => message.includes('"legs" shows through "feet"')).length, 0)
     const capsules = bodyColliders(shapeFace(shapeBody(recipe.base, recipe.body), recipe.face))
     assert.deepEqual(json.extras.automataClothColliders, capsules)
+    assert.ok(json.extras.automataHairColliders.length > 2)
+    assert.deepEqual(
+      (baked.source.extras as typeof json.extras).automataHairColliders,
+      json.extras.automataHairColliders,
+    )
     assert.deepEqual((baked.source.extras as typeof json.extras).automataClothColliders, capsules)
     assert.equal(hash(again.bytes), fingerprint)
     assert.equal(hash(figure.bytes), fingerprint)

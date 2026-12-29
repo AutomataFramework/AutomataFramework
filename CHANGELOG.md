@@ -6,10 +6,20 @@
 
 - Give a camera target the same `subjectName` as a scene object with `characterController3D`. The rig follows the capsule's feet, dips on landing and keeps the figure's eye height.
 - Use `addCameraTargetSource` to supply subject motion. The rig follows bind-pose eye height, keeps turns through Photo Mode and eases into wider zones. Without an eye socket or joint, the loader measures `Figure.bindEyeHeight` from eye regions or head landmarks.
-- First-person views sweep from the neck and hide nearby head geometry while preserving shadows. Try `/camera/?rig=firstPerson` and walk to see the stride timing.
+- First-person views lean forward to see the feet, limit landing dip above high collars and hide nearby head geometry while preserving shadows. The first view uses the subject's heading unless you set a starting yaw. In `/camera/?rig=firstPerson`, turn and hold Walk to move in the direction you face.
 - Set `setHeadBob` and `setPlayerFieldOfView` on the host to adjust the drawn view without changing aim or saves. Reduced motion halves shake and removes roll, landing dip and lens widening.
 
-<!-- Public API: 97c3ce6c983060f36174360dcebb2917df3d74acf157e36d092ca39248943a2d -->
+<!-- Public API: 5a7812e6b837d8088f98146f8e851d91d925a8083bcec5410837a097f2040b24 -->
+
+### Figure cloth and directional wind
+
+- Rebuild fitted meshes and splats for head, neck, hat and collar contacts. Hair guides limit the movement of folded cards. Hats and raised collars follow the skeleton, and skirts leave more room for walking.
+- Attach, replace or clear cloth on registered figures with `setFigureCloth`. Use `clothParticleSchema` to validate springs and flexion nodes. Existing figures still load.
+- Rebuild fitted figures and splats to blend neighbouring hair guides and garment springs. Covered guides mark their first two nodes with a zero displacement cap.
+- Pass a drawing-space velocity in metres per second to the cloth wind callback. A number still means speed along positive X.
+- Removing a deformer twice now leaves a later registration intact. Bake tools can hash a typed array slice with `digestValues`.
+
+<!-- Public API: 01fe85e744676803939cbad0bf67093b49b3455313d10f3f64f9894c26870209 -->
 
 ### Capsule cameras and figures
 
@@ -17,7 +27,28 @@
 - Pass `capsuleCameraTarget(simulation, capsule)` to a follow camera for feet position, support, landing speed and stride phase. The 3D sample now follows the keeper's feet and dips on impact.
 - Call `syncCapsuleFigure` from `@automataframework/worlds/play` to blend the walk clip by speed and plant the feet. The pose stores the solver and optional reach and gaze targets. Pass a figure as the third argument to `stepFigures` to advance only that figure.
 
-<!-- Public API: e8bd81fe64156852c089301c556998e59b3b2905acea46a91bd05f79c089d42d -->
+<!-- Public API: 5acd955c5659f0b467c1b4cfe46817350f8d8980d88cbbca5c49756c52717e70 -->
+
+### Turntable camera
+
+- Use `createTurntableCamera`, `stepTurntableCamera` and `turntableShot` to circle a subject. Set yaw and pitch limits in degrees and use `offsetAcross` to frame the subject off centre.
+- The harbour example now follows the walker with the 3D camera rig in orbit mode.
+
+<!-- Public API: 4f186cbdb47ff0ac77a95a9432e251c43933ba86a35dcb83bbe69e89326b02cc -->
+
+### Follow-look cameras
+
+- Store the result of `stepOrbitCamera` or `stepShoulderCamera` each tick. Both keep yaw and pitch in degrees. The existing update functions still change the camera in place. Load older camera saves with `upgradeFollowLookCamera`.
+- Use `createFirstPersonCamera`, `stepFirstPersonCamera` and `firstPersonShot` to follow a jump at eye height. Older saves keep their turn and stick speed when loaded.
+- Orbit and shoulder views now ease into turns, track ground height and recover after a wall clears. Format 4 keeps the subject inside a screen-space soft zone. Reduced motion removes landing dip and field of view changes. Level 1 halves shake and kick and removes roll. Level 2 disables shake and kick.
+
+<!-- Public API: cbc3adc89b0023edbdbb35e2f575eb084f42478a3c31060abfd1edda9093316a -->
+
+### Walking and running turns
+
+- Characters take a shorter step when they reverse direction so the trailing foot no longer pulls the hips into a deep lunge.
+
+<!-- Public API: fd8d55ef216fa9561c07abb0bc7ab4626225c12c102d295db035182a3a06b25a -->
 
 ### Landing and footstep feedback
 
@@ -25,15 +56,27 @@
 - `updateLandingFeel` emits `land` and `step` and keeps the surface sounds. Pass `{ stride: 0.8 }` to keep the previous fixed spacing. Add `createFeel` for hard-landing shake, kick and vibration.
 - `registerFeelDefaults` applies rows such as `landingFeelEntries` only when the game's table omits the event. Set `haptics.minimumStrength` to scale vibration above a threshold.
 
-<!-- Public API: 60b74fa1b4b053a0d01202c4183a2952aef97aa2d7371ffe2bf3f6d72130d541 -->
+<!-- Public API: fd8d55ef216fa9561c07abb0bc7ab4626225c12c102d295db035182a3a06b25a -->
 
-### Follow-look cameras
+### Camera shake across stages
 
-- Store the result of `stepOrbitCamera` or `stepShoulderCamera` each tick. Both keep yaw and pitch in degrees. The existing update functions still change the camera in place. Load older camera saves with `upgradeFollowLookCamera`.
-- Use `createFirstPersonCamera`, `stepFirstPersonCamera` and `firstPersonShot` to follow a jump at eye height. Older saves keep their turn and stick speed when loaded.
-- Orbit and shoulder views now ease into turns, track ground height and recover after a wall clears. Format 4 keeps the subject inside a screen-space soft zone. Reduced motion removes landing dip and field of view changes.
+- The 2D and 3D stages apply camera shake and directional kicks at draw time. The shell covers the canvas edges on stages that use its fallback.
+- Set `Shot.shakeMode` to `'rotate'` to keep the eye fixed. Use `shakeShare` to reduce the effect and `shakeRoom` to match the camera sweep radius in metres.
 
-<!-- Public API: 4fce66d5b6d20dc1baf0520fdfa431204c0c0d032f714f978eb47e866a81cca8 -->
+<!-- Public API: c8083a3fed9ee180a84ee8df73a99e1ef08aca166ca2f9163c8fb1e3a14ab30a -->
+
+### V-02 - 2D camera follow
+
+- The 2D camera now uses a damped response and stops following when the target returns inside 90% of the still area. Existing saves resume without a content upgrade.
+- Stateful cameras created with `createCameraRigState` expose the same state through `rig` and `state`.
+
+<!-- Public API: 3cedddf367f7cb2c5acd0c47dd6e138fe52607e3a97fdf872bba620406b8653a -->
+
+### M4A.1n - Fit hair to collars and hats
+
+- Bend locks over worn collars and necklines across the check poses. A fitted hat tucks hair inside the crown and lets the locks fall below the brim. Rebuild authored figures and splats to pick up the fit.
+
+<!-- Public API: 3db5759a98697eff640aee6a01953be7005a01c1cce668cee52af4818cdccf93 -->
 
 ### Cloth body colliders
 
@@ -57,13 +100,6 @@
 - Foot plants, arm reach and grip, and head turns now ease at different rates. Walkers turn gradually along a route and reach each waypoint on the same tick. Older pose and walker saves still load.
 
 <!-- Public API: 44bd8bb054d58dfa4d5ae0330a7d35a3e63f82b2e9d43f480c7b675e5eaa77ec -->
-
-### Camera shake across stages
-
-- The 2D and 3D stages apply camera shake and directional kicks at draw time. The shell covers the canvas edges on stages that use its fallback.
-- Set `Shot.shakeMode` to `'rotate'` to keep the eye fixed. Use `shakeShare` to reduce the effect and `shakeRoom` to match the camera sweep radius in metres.
-
-<!-- Public API: 106ac47be5b69ce2d2b4ceca84ab9f0c28b6cab23cc7404611437323e5f7d329 -->
 
 ### V-01 and V-03 - Shared camera rig state
 

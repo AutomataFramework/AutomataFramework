@@ -8,7 +8,8 @@ import { figureCloth } from '../cloth/binding.ts'
 import { flexion } from './flexion.ts'
 import { morphTargets, morphs } from './morphs.ts'
 
-const registrations = attachment<Engine, Map<string, FigureDeformer>>()
+type Registration = { deformer: FigureDeformer }
+const registrations = attachment<Engine, Map<string, Registration>>()
 const current = attachment<Renderer, { tick: number; effects: FigureDeformer[] }>()
 export const frameFor = attachment<Float32Array, { frame: DeformFrame; nodes: FigureDeformer[] }>()
 
@@ -24,17 +25,18 @@ function checkNodes(effects: FigureDeformer[]) {
  * @param deformer - Frame or vertex callbacks with a unique id.
  */
 export function addFigureDeformer(engine: Engine, deformer: FigureDeformer): () => void {
-  const effects = registrations.get(engine) ?? new Map<string, FigureDeformer>()
+  const effects = registrations.get(engine) ?? new Map<string, Registration>()
   const { id, order, stage } = deformer
   if (!id.trim() || id === 'flexion' || id === 'morphs' || effects.has(id))
     throw Error('Choose a unique figure deformer id: ' + id)
   if (!Number.isFinite(order) || (stage !== 'beforeSkin' && stage !== 'afterSkin'))
     throw Error('Invalid figure deformer ' + id)
-  checkNodes([...effects.values(), deformer])
-  effects.set(id, deformer)
+  checkNodes([...Array.from(effects.values(), (entry) => entry.deformer), deformer])
+  const registration = { deformer }
+  effects.set(id, registration)
   registrations.set(engine, effects)
   return () => {
-    if (effects.get(id) === deformer) effects.delete(id)
+    if (effects.get(id) === registration) effects.delete(id)
   }
 }
 export function beginDeformation(
@@ -44,7 +46,10 @@ export function beginDeformation(
   view?: import('@automataframework/core').SimulationView,
 ) {
   beginSecondary(engine, renderer, tick, view)
-  current.set(renderer, { tick, effects: Array.from(registrations.get(engine)?.values() ?? []) })
+  current.set(renderer, {
+    tick,
+    effects: Array.from(registrations.get(engine)?.values() ?? [], (entry) => entry.deformer),
+  })
 }
 function compare(a: FigureDeformer, b: FigureDeformer) {
   if (a.stage !== b.stage) return a.stage === 'beforeSkin' ? -1 : 1

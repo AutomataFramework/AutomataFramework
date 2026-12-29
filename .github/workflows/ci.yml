@@ -23,7 +23,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      # The merge commit and its parents, so `test:ci` can read what the pull request changes.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 2
@@ -40,12 +39,35 @@ jobs:
       - run: pnpm lint
       - run: pnpm knip
       - run: pnpm typecheck
-      # A pull request runs the unit tests its packages reach; a push to `main`, or any doubt, runs all of them
-      # (`scripts/select-unit-tests.ts`).
-      - run: pnpm test:ci
+      - run: bun scripts/check-line-budgets.ts
+
+  unit:
+    name: unit ${{ matrix.piece }} of 4
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        piece: [1, 2, 3, 4]
+    steps:
+      # The selector compares the merge commit with its first parent.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+      - uses: ./.github/actions/setup-pnpm
+        timeout-minutes: 3
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24.21.0
+          cache: pnpm
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: node scripts/select-unit-tests.ts --piece "${{ matrix.piece }}" --pieces 4
         env:
           GITHUB_EVENT_NAME: ${{ github.event_name }}
-      - run: bun scripts/check-line-budgets.ts
 
   shaders:
     runs-on: ubuntu-24.04
@@ -288,7 +310,7 @@ jobs:
 
   # Require every applicable job, including the completeness check on main.
   gate:
-    needs: [fast, shaders, private-names, timings, browser, browser-all]
+    needs: [fast, unit, shaders, private-names, timings, browser, browser-all]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -307,6 +329,7 @@ jobs:
           const mainOnly = main ? 'success' : 'skipped'
           assert.deepEqual(actual, {
             fast: 'success',
+            unit: 'success',
             shaders: 'success',
             'private-names': mainOnly,
             timings: mainOnly,

@@ -1,3 +1,4 @@
+import { degreesPerRadian, shotAtHeight, startTurntable, turnView } from '../../shared/src/turntable.ts'
 import { duo, movePair, route, selectedTake } from './route.ts'
 import { portrait, portraitFile } from './portrait.ts'
 import { motion as actorMotion } from '@automataframework/characters'
@@ -12,7 +13,11 @@ import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
 import { startGame } from '@automataframework/shell'
 
-const wind = (tick: number) => 12 * Math.sin(tick * 0.07)
+const wind = (tick: number) => 12 * core.sine(tick * 0.07)
+function gust(tick: number) {
+  const phase = Math.floor(core.secondsFromTicks(tick)) % 3
+  return { x: phase === 0 ? 6 : 0, y: 0, z: phase === 1 ? 6 : 0 }
+}
 
 const at = (x: number, y: number, z: number) => ({ x, y, z })
 
@@ -28,18 +33,24 @@ async function start() {
   const bare = !!take || query.get('pair') === 'bare'
   const { look: inspection, connect } = studio.inspection()
 
-  const motion = cloth({ wind })
+  const motion = cloth({ wind: query.has('gust') ? gust : wind })
   let engine: core.Engine
   const controls = lookControls()
   const capture = query.has('inspect')
   const initialLook = face ? 'plain' : (query.get('look') ?? (bare ? 'plain' : 'vintage'))
-  let { view, mode, yaw, pitch, subject, pair } = { view: 0, mode: 1, yaw: 0, pitch: 0, subject: 0, pair: 1 }
+  let { view, mode, subject, pair } = { view: 0, mode: 1, subject: 0, pair: 1 }
   let { inspecting, hidden } = { inspecting: false, hidden: false }
-  const speed = { x: 0, y: 0 }
+  const framing = {
+    target3D: at(0, duo.height, 0),
+    distance: duo.distance,
+    pitchLow: -0.45 * degreesPerRadian,
+    pitchHigh: 0.35 * degreesPerRadian,
+  }
+  let turntable = startTurntable(framing)
   function select(next: number, camera = next === 2 ? 3 : view % 3) {
     motion.reset()
     ;[mode, view] = [next, camera]
-    yaw = pitch = speed.x = speed.y = 0
+    turntable = startTurntable(framing)
   }
   function status() {
     return {
@@ -82,16 +93,7 @@ async function start() {
             if (controls.active() !== 'modern') stage.look(pair ? 'vintage' : 'plain')
             select(mode, view)
           }
-          const turns = scene.lookTurns(
-            speed,
-            scene.readLook(simulation),
-            scene.cameras3D().look,
-            core.secondsFromTicks(1),
-          )
-          for (const turn of Object.values(turns)) {
-            yaw += (turn.x * Math.PI) / 180
-            pitch = core.clamp(pitch + (turn.y * Math.PI) / 180, -0.45, 0.35)
-          }
+          turnView(scene.readLook(simulation), turntable, framing)
           if (core.wasPressed(simulation, 'recenter')) select(mode, view)
           state.game = status()
         },
@@ -101,24 +103,22 @@ async function start() {
           const state = simulation.state
           const travelling = take === 'route' && !pair
           const z = travelling ? route(core.gameTick(simulation)).z : 0
-          const angle = -yaw + (view === 1 ? 0.55 : 0)
+          const yaw = turntable.yaw - (view === 1 ? 0.55 * degreesPerRadian : 0)
           const { top, bottom, left, right } = stage.view().uncovered
           const room = core.clamp(bottom - top, 1, right - left)
           const pullback = query.has('pullback') && !inspecting && !core.motionLevel(renderer)
           const zoom = pullback ? 12 ** core.clamp(core.secondsFromTicks(state.tick) / 4) : 1
-          const distance = zoom * (view === 2 ? 1.21 : duo.distance) * (inspecting ? 1 : Math.max(1, 246 / room))
+          const distance = zoom * (view === 2 ? 1.21 : framing.distance) * (inspecting ? 1 : Math.max(1, 246 / room))
           const y =
-            (view === 2 ? 1.29 - subject * 0.05 : duo.height) +
+            (view === 2 ? 1.29 - subject * 0.05 : framing.target3D.y) +
             (inspecting ? 0 : ((top + bottom - 288) * distance) / 618)
           studio.clear3D(renderer, '#52677e')
           studio.light(renderer, { ambient: 0.52, sunDirection3D: at(-0.55, 0.72, 0.8) })
           if (face) return face.draw(simulation, renderer, stage.canvas.width / stage.canvas.height)
-          const focus = view === 2 ? duo.sides[0] : 0,
-            eye = Math.max(0.3, y + distance * (duo.slope - pitch))
-          const position3D = at(focus + Math.sin(angle) * distance, eye, z + Math.cos(angle) * distance)
+          const focus = view === 2 ? duo.sides[0] : 0
+          const eye = Math.max(0.3, y + distance * (duo.slope - turntable.pitch / degreesPerRadian))
           studio.camera(renderer, {
-            position3D,
-            target3D: at(focus, y, z),
+            ...shotAtHeight(yaw, eye, { distance, target3D: at(focus, y, z) }),
             near: 0.2,
             far: pullback ? distance + 12 : 12,
           })
@@ -215,7 +215,7 @@ async function start() {
           Object.assign(tools, {
             portrait: face,
             inspect,
-            yaw: () => yaw,
+            yaw: () => turntable.yaw / degreesPerRadian,
             stage: inspectionStage,
             vintage: controls.vintage,
             modern,

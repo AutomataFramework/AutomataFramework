@@ -41,7 +41,8 @@ function movement(state: CameraShakeState, tick: number, gain: number, picture?:
     x,
     y,
     translate: cover && (x || y) ? `${x * scale}px ${y * scale}px` : '',
-    scale: cover ? String(1 + cover) : '',
+    // Leave one part in 100,000 for CSS to round down to six significant digits.
+    scale: cover ? String((1 + cover) * 1.00001) : '',
     moving: true,
   }
 }

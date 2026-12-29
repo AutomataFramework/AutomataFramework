@@ -13,7 +13,7 @@ export type ClothSheet = { panel: string; columns: number; rows: number; stiffne
 ### `cloth`
 
 ```typescript
-export declare function cloth(options?: { wind?: (tick: number) => number; now?: () => number; }): Module & { reset(): void; };
+export declare function cloth(options?: { wind?: (tick: number) => number | Vector3D; now?: () => number; }): Module & { reset(): void; };
 ```
 
 ### `clothCollider`

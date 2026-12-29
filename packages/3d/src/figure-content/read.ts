@@ -1,5 +1,5 @@
 import { checkFile, closestNames, type LoadedManifest, type Result } from '@automataframework/core'
-import { eyeMarkerHeight, measureEyeHeight } from './eyes.ts'
+import { eyeMarkerHeight, measureView } from './eyes.ts'
 import { ModelError } from '../glb/read.ts'
 import { boneNames } from '../rig/names.ts'
 import { bindClip, type Clip3D } from '../rig/clips.ts'
@@ -18,6 +18,8 @@ export type Figure = {
   sockets?: readonly BoneSocket[]
   /** Eye height in metres measured from the bind mesh when the rig has no eye marker. */
   bindEyeHeight?: number
+  /** Bind-pose heights and head enclosure in metres for first-person views. */
+  view?: { eyeHeight?: number; collarHeight?: number; headRadius?: number }
   rig: Rig
   clips: ReadonlyMap<string, Clip3D>
 }
@@ -85,14 +87,13 @@ export function readFigure(
     clips,
     ...(file.sockets && { sockets: file.sockets }),
   }
-  if (eyeMarkerHeight(figure.rig, figure.sockets) === undefined) {
-    try {
-      const height = measureEyeHeight(models[model], names)
-      if (height !== undefined) figure.bindEyeHeight = height
-    } catch (error) {
-      if (!(error instanceof ModelError)) throw error
-      return failure(paths[model] ?? model, error.message, 'Check the figure mesh attributes.')
-    }
+  try {
+    const marker = eyeMarkerHeight(figure.rig, figure.sockets)
+    figure.view = measureView(models[model], names, marker)
+    if (marker === undefined && figure.view.eyeHeight !== undefined) figure.bindEyeHeight = figure.view.eyeHeight
+  } catch (error) {
+    if (!(error instanceof ModelError)) throw error
+    return failure(paths[model] ?? model, error.message, 'Check the figure mesh attributes.')
   }
   return { ok: true, value: figure }
 }

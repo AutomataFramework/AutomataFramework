@@ -1,0 +1,29 @@
+{
+  "format": 4,
+  "id": "harbour-view",
+  "uid": "uid://6alin1mgh122a",
+  "kind": "cameras3D",
+  "mode": "orbit",
+  "target": "walker.position3D",
+  "look": {
+    "recenterSeconds": 0.016666666666666666
+  },
+  "anchor": {
+    "enabled": false
+  },
+  "softZone": {
+    "enabled": false
+  },
+  "shoulder": {
+    "headHeight": 0.95
+  },
+  "orbit": {
+    "pointerSmoothing": false,
+    "distance": 3.6,
+    "pitch": 0,
+    "turnSpeed": 180,
+    "fieldOfView": 50,
+    "pitchLow": -26.92901637114869,
+    "pitchHigh": 18.334649444186343
+  }
+}

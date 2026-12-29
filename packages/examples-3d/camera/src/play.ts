@@ -1,3 +1,4 @@
+import type { orbitRoom } from '../../orbit/src/turntable.ts'
 import { gameTick } from '@automataframework/core'
 import { stagePlace3D, galleryTools, extraAssets } from './stage.ts'
 import * as core from '@automataframework/core'
@@ -5,7 +6,7 @@ import * as studio from '@automataframework/3d'
 import * as scene from '@automataframework/3d/scene'
 import { worldQuery3D } from '@automataframework/physics'
 import { room, at, type ReadAsset } from '../../orbit/src/room.ts'
-export async function play(readAsset: ReadAsset, orbit: boolean) {
+export async function play(readAsset: ReadAsset, orbit?: ReturnType<typeof orbitRoom>) {
   const query = new URLSearchParams(location.search)
   const shake = query.has('shake')
   const firstPerson = !orbit && query.get('rig') === 'firstPerson'
@@ -14,21 +15,19 @@ export async function play(readAsset: ReadAsset, orbit: boolean) {
   const watchman = core.shared('watchman', { position3D: at(-3.5, 0, 0) })
   const settings = scene.cameras3D({
     shoulder:
-      orbit || new URLSearchParams(location.search).get('shoulder') === 'wide'
+      query.get('shoulder') === 'wide'
         ? {
             restTier: 'far',
             shoulder: 0.2,
-            headHeight: orbit ? 1.4 : 1.1,
+            headHeight: 1.1,
             tiers: { near: 1.4, middle: 2.6, far: 4 },
           }
         : { boxAcross: 0.12, boxAlong: 0.12, leadSeconds: 0.03 },
-    orbit: { distance: 4.6, pitch: 0, pitchHigh: 12 },
   })
   let eyes = scene.createFirstPersonCamera(settings)
-  const shoulder = scene.createShoulderCamera(settings),
-    around = scene.createOrbitCamera(settings)
+  const shoulder = scene.createShoulderCamera(settings)
   const followCamera = { facing: undefined as core.Facing | undefined, fades: {} as Readonly<Record<string, number>> }
-  const camera = follow ? followCamera : firstPerson ? eyes : orbit ? around : shoulder
+  const camera = follow ? followCamera : firstPerson ? eyes : (orbit?.camera ?? shoulder)
   const {
     controls: looksControl,
     looks,
@@ -42,6 +41,45 @@ export async function play(readAsset: ReadAsset, orbit: boolean) {
   const position3D = at(-3.5, 0, 0)
   let direction = 0
   const id = 'watchman-figure'
+  let walkDistance = 0
+
+  function poseWatchman(simulation: core.Simulation, entity: core.Entity, half: number, swing: number) {
+    scene.placeFigure(entity, {
+      position3D,
+      rotation3D: { x: 0, y: Math.sin(half), z: 0, w: Math.cos(half) },
+    })
+    scene.stepFigures(simulation.entities, () => [
+      ({ rotations }, rig) => {
+        for (const [i, joint] of rig.joints.entries()) {
+          if (!joint.name.startsWith('upperLeg')) continue
+          const angle = swing * (joint.name.endsWith('Left') ? 0.22 : -0.22)
+          const { x, y, z, w } = joint.rotation3D,
+            c = Math.cos(angle),
+            s = Math.sin(angle)
+          rotations.splice(i * 4, 4, c * x + s * w, c * y - s * z, c * z + s * y, c * w - s * x)
+        }
+      },
+    ])
+  }
+
+  function walkForward(world: core.WorldQuery3D) {
+    const ahead = scene.forward(eyes.yaw)
+    const waist = { ...position3D, y: 0.9 }
+    const next = at(
+      core.clamp(waist.x + ahead.x * 0.035, -7.4, 5.4),
+      waist.y,
+      core.clamp(waist.z + ahead.z * 0.035, -6.1, 6.4),
+    )
+    const step = core.subtract3D(next, waist)
+    const length = core.length3D(step)
+    const hit = world.sweep(waist, next, 0.35, { skip: [id] })
+    const moved = hit && length ? core.scale3D(step, Math.max(0, hit.distance - 0.001) / length) : step
+    position3D.x += moved.x
+    position3D.z += moved.z
+    walkDistance += core.length3D(moved)
+    return core.scale3D(moved, core.ticksPerSecond)
+  }
+
   const game = core.defineGame<[], { status: string }>({
     modules: follow
       ? [
@@ -60,10 +98,11 @@ export async function play(readAsset: ReadAsset, orbit: boolean) {
     start(_, simulation) {
       const world = simulation.entities
       direction = 0
+      walkDistance = 0
       Object.assign(position3D, stagePlace3D(simulation, 'watchman'))
       eyes = scene.createFirstPersonCamera(settings)
       Object.assign(shoulder, scene.createShoulderCamera(settings))
-      Object.assign(around, scene.createOrbitCamera(settings))
+      orbit?.reset()
       init(simulation)
       scene.spawnFigure(world, id, { position3D })
       scene.stepFigures(world)
@@ -74,6 +113,33 @@ export async function play(readAsset: ReadAsset, orbit: boolean) {
         (simulation) => {
           const state = simulation.state
           looksControl.toggle(simulation)
+          const entity = [...simulation.entities.query(scene.pose)][0]!
+          if (firstPerson) {
+            const world = worldQuery3D(simulation)
+            const walking = core.isDown(simulation, 'walk')
+            const target = {
+              body: id,
+              subject: 60001,
+              ...scene.figureCameraView(simulation, entity),
+              position3D,
+              velocity3D: walking ? walkForward(world) : at(0, 0, 0),
+              facing3D: at(0, 0, -1),
+              grounded: true,
+              landed: 0,
+            }
+            const controls = {
+              target,
+              fadeable,
+              look: scene.readLook(simulation),
+              recenter: core.wasPressed(simulation, 'recenter'),
+            }
+            eyes = scene.stepFirstPersonCamera(simulation, eyes, controls, world, gameTick(state), settings)
+            Object.assign(camera, eyes)
+            const half = (Math.PI - (eyes.yaw * Math.PI) / 180) / 2
+            poseWatchman(simulation, entity, half, walking ? Math.sin(walkDistance * 5) : 0)
+            state.game.status = walking ? 'statusWalking' : 'statusReady'
+            return
+          }
           if (core.wasPressed(simulation, 'walk') && !direction) {
             direction = position3D.x < 0 ? 1 : -1
             if (shake) simulation.trigger(core.Events.hit, { direction3D: at(direction, 0, 0) })
@@ -82,24 +148,8 @@ export async function play(readAsset: ReadAsset, orbit: boolean) {
           if (direction * position3D.x >= 3.5) {
             direction = 0
           }
-          const entity = [...simulation.entities.query(scene.pose)][0]!
           const facing = !orbit && !direction ? Math.PI / 2 : (direction * Math.PI) / 4
-          scene.placeFigure(entity, {
-            position3D,
-            rotation3D: { x: 0, y: Math.sin(facing), z: 0, w: Math.cos(facing) },
-          })
-          scene.stepFigures(simulation.entities, () => [
-            ({ rotations }, rig) => {
-              for (const [i, joint] of rig.joints.entries()) {
-                if (!joint.name.startsWith('upperLeg')) continue
-                const angle = direction * Math.sin(position3D.x * 5) * (joint.name.endsWith('Left') ? 0.22 : -0.22)
-                const { x, y, z, w } = joint.rotation3D,
-                  c = Math.cos(angle),
-                  s = Math.sin(angle)
-                rotations.splice(i * 4, 4, c * x + s * w, c * y - s * z, c * z + s * y, c * w - s * x)
-              }
-            },
-          ])
+          poseWatchman(simulation, entity, facing, direction * Math.sin(position3D.x * 5))
           const target = {
             body: id,
             subject: 60001,
@@ -123,18 +173,7 @@ export async function play(readAsset: ReadAsset, orbit: boolean) {
               scene.cameraRig3D(simulation, 'follow', worldQuery3D(simulation))
             }
             followCamera.facing = scene.cameraFacing3D(simulation)
-          } else if (firstPerson) {
-            eyes = scene.stepFirstPersonCamera(
-              simulation,
-              eyes,
-              controls,
-              worldQuery3D(simulation),
-              gameTick(state),
-              settings,
-            )
-            Object.assign(camera, eyes)
-          } else if (orbit)
-            scene.updateOrbitCamera(simulation, around, controls, worldQuery3D(simulation), gameTick(state), settings)
+          } else if (orbit) orbit.step(controls, worldQuery3D(simulation))
           else
             scene.updateShoulderCamera(
               simulation,
@@ -154,9 +193,7 @@ export async function play(readAsset: ReadAsset, orbit: boolean) {
             const motion = core.motionLevel(renderer)
             const shot = firstPerson
               ? scene.firstPersonShot(eyes, settings, motion)
-              : orbit
-                ? scene.orbitShot(around, settings, motion)
-                : scene.shoulderShot(shoulder, settings, motion)
+              : (orbit?.shot(position3D) ?? scene.shoulderShot(shoulder, settings, motion))
             shot.position3D.y = Math.max(0.3, shot.position3D.y)
             studio.camera(renderer, shot)
           }

@@ -89,7 +89,8 @@ export function clothWeights3D(body: BodyMesh) {
     if (region === 'head') add('head', 1)
     else if (region === 'band') trunk(1)
     else if (region === 'skirt') {
-      const blend = smooth(0.5 + (x - middle) / Math.abs(hip.x - middle))
+      // Keep the blend between legs narrow enough to follow the trailing calf.
+      const blend = smooth(0.5 + (x - middle) / (0.5 * Math.abs(hip.x - middle)))
       const front = smooth((point.z - hip.z) / 0.09)
       const swing = smooth((hip.y + 0.045 + 0.072 * front - y) / 0.19)
       for (const [end, share, hinge] of [

@@ -80,3 +80,40 @@ follow('A-26b follow rig fades the timber post and shortens the arm at the west 
   await expect.poll(opacity, { timeout: 30000 }).toBe(1)
   expect([...errors, ...consoleErrors]).toEqual([])
 })
+
+type FirstPersonGallery = typeof globalThis & {
+  __automata: { state(): { entities: { pose3D?: { root: number[] } }[] } }
+  __automata3D: { camera: { yaw: number } }
+}
+
+follow('first person turns the Watchman and walks along the view', async ({ page }, info) => {
+  const consoleErrors: string[] = []
+  page.on('console', (message) => {
+    if (message.type() === 'error') consoleErrors.push(message.text())
+  })
+  const errors = await openExample('camera', page, info, 'webgl2', '?rig=firstPerson')
+  const view = () =>
+    page.evaluate(() => {
+      const host = globalThis as FirstPersonGallery
+      const root = host['__automata'].state().entities.find((entity) => entity.pose3D)!.pose3D!.root
+      return {
+        yaw: host['__automata3D'].camera.yaw,
+        forwardX: root[8]!,
+        forwardZ: root[10]!,
+        x: root[12]!,
+        z: root[14]!,
+      }
+    })
+  await expect.poll(async () => (await view()).forwardZ).toBeCloseTo(-1)
+  await dragCamera(page, 225)
+  await expect.poll(async () => (await view()).yaw, { timeout: 30000 }).toBeCloseTo(90, 0)
+  const turned = await view()
+  const radians = (turned.yaw * Math.PI) / 180
+  expect(turned.forwardX).toBeCloseTo(Math.sin(radians))
+  expect(turned.forwardZ).toBeCloseTo(-Math.cos(radians))
+  await page.keyboard.down('KeyW')
+  await expect.poll(async () => (await view()).x, { timeout: 30000 }).toBeGreaterThan(turned.x + 0.35)
+  await page.keyboard.up('KeyW')
+  expect((await view()).z).toBeCloseTo(turned.z)
+  expect([...errors, ...consoleErrors]).toEqual([])
+})

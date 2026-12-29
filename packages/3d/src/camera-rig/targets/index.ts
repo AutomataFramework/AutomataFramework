@@ -13,7 +13,7 @@ import {
   type Vector3D,
 } from '@automataframework/core'
 import { registeredFigure } from '../../figure-content/play.ts'
-import { transform } from '../../geometry/matrix.ts'
+import { eyeMarkerHeight } from '../../figure-content/eyes.ts'
 import { rig } from '../../rig/rig.ts'
 import { pose } from '../../rig/pose.ts'
 import { forward } from '../../cameras/angles.ts'
@@ -47,9 +47,7 @@ function bindHeight(simulation: Simulation, subject: Entity) {
   if (!figureId) return
   const figure = registeredFigure(simulation.entities, figureId)
   if (!figure) return
-  const socket = figure.sockets?.find(({ id }) => id === 'eyes' || id === 'eye')
-  const joint = figure.rig.joints.find(({ name }) => name === (socket?.joint ?? 'eye_l'))
-  if (joint) return socket ? transform(joint.bind, socket.position3D).y : joint.bind[13]
+  return eyeMarkerHeight(figure.rig, figure.sockets) ?? figure.bindEyeHeight
 }
 
 function provided(simulation: Simulation, entity: Entity) {

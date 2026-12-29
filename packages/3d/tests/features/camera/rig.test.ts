@@ -741,7 +741,7 @@ test('base figures use their own bind-pose eye heights', async () => {
       content: ids.map((id) => ({ id, kind: 'figure3D', path: 'figures/' + id + '.json' })),
       assets: ids.map((id) => ({ id: id + '-body', kind: 'model3D', role: 'figure', path: 'models/' + id + '.glb' })),
     },
-    (path) => readFile(join(import.meta.dirname, '../../../../base-figures', path)),
+    (file) => readFile(join(import.meta.dirname, '../../../../base-figures', file)),
   )
   if (!figures.ok) throw Error(figures.problems[0]!.message)
   giveFigures(figures.value, hostOf(simulation.entities))

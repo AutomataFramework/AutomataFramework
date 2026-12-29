@@ -11,8 +11,8 @@ import {
   distance3D,
   scale3D,
 } from '@automataframework/core'
-import { swayFor } from './sway/state.ts'
-import { turnToward } from './angles.ts'
+import { stepSway } from './sway/state.ts'
+import { strideWave, turnToward } from './angles.ts'
 import { cameraAxes, focalLength3D, type Shot } from './camera.ts'
 
 export const defaultShakeRoom = 0.3
@@ -63,13 +63,18 @@ function presented(renderer: Renderer, shot: Shot): Shot {
     const fieldOfView = Math.min(80, lens.most, current + degrees - lens.base)
     shot = { ...shot, fieldOfView, ...(shot.projection && { projection: { type: 'perspective', fieldOfView } }) }
   }
-  const sway = swayFor(renderer, shot.sway)
-  if (!sway) return shot
+  const sway = stepSway(renderer, shot.sway)
+  if (!sway || !shot.sway) return shot
+  const { bob, stridePhase } = shot.sway
+  const wave = strideWave(stridePhase + 0.75)
+  const step = sway.envelope * wave.vertical
+  const across = bob.across * sway.envelope * wave.across
+  const pitch = bob.nod * step + sway.nod
   const { right, up, back } = cameraAxes(shot)
-  const position3D = add3D(shot.position3D, add3D(scale3D(up, sway.up), scale3D(right, sway.across)))
+  const position3D = add3D(shot.position3D, add3D(scale3D(up, bob.up * step), scale3D(right, across)))
   const reach = distance3D(shot.position3D, shot.target3D)
-  const direction = turnToward(scale3D(back, -1), up, sway.pitch)
-  const up3D = turnToward(turnToward(up, back, sway.pitch), right, sway.roll)
+  const direction = turnToward(scale3D(back, -1), up, pitch)
+  const up3D = turnToward(turnToward(up, back, pitch), right, sway.roll)
   return { ...shot, position3D, target3D: add3D(position3D, scale3D(direction, reach)), up3D }
 }
 
@@ -80,7 +85,7 @@ export function drawnShotFor(
   frame: { card: boolean; photo: boolean; view?: View },
 ) {
   if (frame.card || frame.photo) {
-    swayFor(renderer)
+    stepSway(renderer)
     return shot
   }
   shot = presented(renderer, shot)

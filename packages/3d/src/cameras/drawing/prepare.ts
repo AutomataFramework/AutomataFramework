@@ -13,7 +13,8 @@ import { cameraState3D } from '../../camera-rig/rig.ts'
 import type { CameraRig } from '../../camera-content/requests.ts'
 import { photoShot, type PhotoCamera } from '../photo/photo.ts'
 import type { ResolvedScene } from '../../scene/resolve.ts'
-import { headMask, firstPersonShot } from '../../follow-look/first-person/index.ts'
+import { headMask } from '../../follow-look/first-person/index.ts'
+import { followLookShot } from '../../camera-modes/index.ts'
 import type { Shot } from '../camera.ts'
 import { prepareSway } from '../sway/state.ts'
 import { defaultShakeRoom } from '../shake.ts'
@@ -68,23 +69,31 @@ export function prepareRig(
   let shot: Shot = prepared?.shot ?? rig.pose
   if (camera) {
     const settings = simulation.content(camerasKind, rig.id) as CameraSettings
-    if (camera.mode === 'firstPerson') {
-      const motion = motionLevel(renderer)
-      const config = drive?.firstPerson ? { ...settings, firstPerson: drive.firstPerson } : settings
-      const view = firstPersonShot(camera, config, motion)
-      delete view.mask
-      shot = { ...view, ...shot }
+    const motion = motionLevel(renderer)
+    const config = drive?.firstPerson ? { ...settings, firstPerson: drive.firstPerson } : settings
+    if (camera.mode === 'firstPerson' || motion) {
+      const view = followLookShot(camera, config, motion)
+      if (camera.mode === 'firstPerson') {
+        delete view.mask
+        shot = { ...view, ...shot }
+      }
       if (motion) {
+        const full = followLookShot(camera, config)
         const share = blend ? progress(blend.elapsed, blend.ticks, blend.straight) : 1
-        const rise = -camera.dip.value * share
-        shot.position3D = { ...shot.position3D, y: shot.position3D.y + rise }
-        shot.target3D = { ...shot.target3D, y: shot.target3D.y + rise }
+        const rise = (view.position3D.y - full.position3D.y) * share
+        const aim = (view.target3D.y - full.target3D.y) * share
+        shot = {
+          ...shot,
+          position3D: { ...shot.position3D, y: shot.position3D.y + rise },
+          target3D: { ...shot.target3D, y: shot.target3D.y + aim },
+        }
         if (shot.projection?.type === 'perspective') {
-          const widening = firstPersonShot(camera, config).fieldOfView! - view.fieldOfView!
+          const widening = full.fieldOfView! - view.fieldOfView!
           shot.projection = { type: 'perspective', fieldOfView: shot.projection.fieldOfView - widening * share }
         }
       }
-    } else if (settings.shoulder.armRadius !== defaultShakeRoom)
+    }
+    if (camera.mode !== 'firstPerson' && settings.shoulder.armRadius !== defaultShakeRoom)
       shot = { ...shot, shakeRoom: settings.shoulder.armRadius }
   }
   if (head) {

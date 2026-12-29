@@ -237,13 +237,13 @@ for (const mode of ['firstPerson', 'orbit', 'shoulder'] as const) {
     view.next()
     view.simulation.trigger(Events.hit)
     view.next()
-    const camera = createFollowLookCamera(mode)
-    camera.yaw = 0
-    camera.pitch = 0
+    const tracking = createFollowLookCamera(mode)
+    tracking.yaw = 0
+    tracking.pitch = 0
     const draw = (motion: 0 | 1) => {
       setMotion(motion, rendererHost(view.renderer))
       view.draw(0.5)
-      const shot = followLookShot(camera, undefined, motion)
+      const shot = followLookShot(tracking, undefined, motion)
       const drawn = drawnShotFor(view.renderer, shot, [320, 180], { card: false, photo: false })
       const { position3D, target3D, up3D } = drawn
       const shake =
@@ -270,17 +270,17 @@ for (const mode of ['firstPerson', 'orbit', 'shoulder'] as const) {
     view.next()
     target.landed = 0
     view.next()
-    const camera = simulation.shared(cameraState3D).state.drives[id]!.camera!
-    expect(camera.dip.value).toBeLessThan(0)
-    expect(camera.widen.value).toBeGreaterThan(0)
-    const rest = followLookShot(camera, undefined, 1)
+    const tracking = simulation.shared(cameraState3D).state.drives[id]!.camera!
+    expect(tracking.dip.value).toBeLessThan(0)
+    expect(tracking.widen.value).toBeGreaterThan(0)
+    const rest = followLookShot(tracking, undefined, 1)
     const before = hashState(view.simulation)
     for (const motion of [1, 2] as const) {
       setMotion(motion, rendererHost(view.renderer))
       const { shot } = view.draw()
       expect(shot.position3D.y).toBeCloseTo(rest.position3D.y)
       expect(shot.target3D.y).toBeCloseTo(rest.target3D.y)
-      expect(shot.projection).toEqual({ type: 'perspective', fieldOfView: rest.fieldOfView })
+      expect(shot.projection).toEqual({ type: 'perspective', fieldOfView: rest.fieldOfView! })
       expect(hashState(view.simulation)).toBe(before)
     }
   })

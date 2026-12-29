@@ -155,6 +155,8 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 | Stack squash hits on the same target | `packages/core/tests/features/feel/squash.test.ts` | "overlapping hits preserve velocity, stack once per tick and clear on rewind" |
 | [Make a hit sound and pause the action](../examples/feel.md) | `packages/core/tests/features/feel/feel.test.ts` | "ten hits give one impact and ten sounds" |
 | Restore the eye and direction of an older camera save | `packages/3d/tests/features/follow-look/core.test.ts` | "old orbit and shoulder saves keep the same eye and direction for a second" |
+| Use each base figure's own eye level | `packages/3d/tests/features/camera/rig.test.ts` | "base figures use their own bind-pose eye heights" |
+| Return from Photo Mode without losing a turn | `packages/3d/tests/features/camera/rig.test.ts` | "the default drive keeps its turn through photo mode" |
 | Follow a figure at its bind-pose eye height | `packages/3d/tests/features/camera/rig.test.ts` | "target sources run in order and fall back to the moving figure and its bind-pose eyes" |
 | Step out to orbit or shoulder without losing a turn | `packages/3d/tests/features/camera/rig.test.ts` | "the rig upgrades a saved shoulder drive and hands a live turn back across all modes" |
 | Look down over the chest in `/camera/?rig=firstPerson` | `packages/3d/tests/features/follow-look/first-person.test.ts` | "pitch turns the eye over the chest and sweeps from the neck" |

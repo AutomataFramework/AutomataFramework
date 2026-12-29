@@ -8,7 +8,7 @@
 - First-person views sweep from the neck and hide nearby head geometry while preserving shadows. Try `/camera/?rig=firstPerson` and walk to see the stride timing.
 - Set `setHeadBob` and `setPlayerFieldOfView` on the host to adjust the drawn view without changing aim or saves. Reduced motion halves shake and removes roll, landing dip and lens widening.
 
-<!-- Public API: dab2d102d87ac8574f33063817d12386f2ae6d0d4da34f1d56acaa9e4044b1f8 -->
+<!-- Public API: eaf43d36528382b84cbcd3160f30dc7b40d6e924b8993aa259eec889e64be9d5 -->
 
 ### Follow-look cameras
 
@@ -24,6 +24,13 @@
 - Set `Shot.shakeMode` to `'rotate'` to keep the eye fixed. Use `shakeShare` to reduce the effect and `shakeRoom` to match the camera sweep radius in metres.
 
 <!-- Public API: dd605e767c0dcdf4329f650c53c8df79e96855fed4fdbe4f4f35ea253f3dd58e -->
+
+### V-02 - 2D camera follow
+
+- The 2D camera now uses a damped response and stops following when the target returns inside 90% of the still area. Existing saves resume without a content upgrade.
+- Stateful cameras created with `createCameraRigState` expose the same state through `rig` and `state`.
+
+<!-- Public API: 3cedddf367f7cb2c5acd0c47dd6e138fe52607e3a97fdf872bba620406b8653a -->
 
 ### Cloth body colliders
 

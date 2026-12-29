@@ -14,6 +14,7 @@ import {
   Events,
   combineFeel,
   createFeel,
+  registerFeelDefaults,
   createSimulation,
   createRollbackSession,
   defineGame,
@@ -453,3 +454,30 @@ async function checkFlash(lastTick: number, squash?: { amount: number; ticks: nu
   expect(flash()).toBe(0)
   renderer.destroy()
 }
+
+test('defaults belong to one simulation and any authored row owns its whole event', async () => {
+  const feedbackGame = defineGame({
+    modules: [
+      createFeel({ ...table, entries: [{ id: 'strong', event: 'hit', fromStrength: 0.8, camera: { trauma: 0.9 } }] }),
+    ],
+  })
+  const { plan, content } = await engineFor(feedbackGame).build()
+  using first = createSimulation(plan, content, start)
+  using second = createSimulation(plan, content, start)
+  const defaults = [
+    { id: 'land', event: 'land', sound: { id: 'thud' } },
+    { id: 'hit', event: 'hit', camera: { trauma: 0.3 } },
+  ]
+  registerFeelDefaults(first, defaults)
+  registerFeelDefaults(first, defaults)
+  for (const simulation of [first, second]) {
+    simulation.trigger(Events.land, {})
+    simulation.trigger(Events.hit, { strength: 0.5 })
+    step(simulation, [])
+    expect(takeSounds(simulation).map((sound) => sound.id)).toEqual(simulation === first ? ['thud'] : [])
+    expect(takeFeedback(simulation)).toEqual([])
+    simulation.trigger(Events.hit, { strength: 1 })
+    step(simulation, [])
+    expect(takeFeedback(simulation)).toEqual([{ type: 'shake', strength: 0.9 }])
+  }
+})

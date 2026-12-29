@@ -118,6 +118,12 @@ export declare function fromMap2D({ origin3D, scale }: MapPlane, position2D: Vec
 export declare function hears(query: Sight, ear3D: Vector3D, sound3D: Vector3D, loudness: number): boolean;
 ```
 
+### `landingFeelEntries`
+
+```typescript
+landingFeelEntries: readonly FeelEntry[]
+```
+
 ### `loadEnvironment`
 
 ```typescript
@@ -219,7 +225,7 @@ export declare function worldQuestions(query: WorldQuery3D, pathMap: PathMap3D, 
 ### `LandingFeel`
 
 ```typescript
-export type LandingFeel = { distance: number; puffs: { position3D: Vector3D; tick: number; }[]; };
+export type LandingFeel = { puffs: { position3D: Vector3D; tick: number; }[]; };
 ```
 
 ### `WorldPlay`
@@ -246,6 +252,12 @@ export declare function createLandingFeel(): LandingFeel;
 export declare function createWorldPlay(): WorldPlay;
 ```
 
+### `landingFeelEntries`
+
+```typescript
+landingFeelEntries: readonly FeelEntry[]
+```
+
 ### `openBuiltWorld`
 
 ```typescript
@@ -267,7 +279,7 @@ export declare function setPortal(simulation: SimulationHost | Simulation, block
 ### `updateLandingFeel`
 
 ```typescript
-export declare function updateLandingFeel(simulation: Simulation, feel: LandingFeel, capsule: FloatingCapsule3D, tick: number, appearedAt: number, { stride, speed, sprint, hardLanding }?: { hardLanding?: number | undefined; speed?: number | undefined; sprint?: number | undefined; stride?: number | undefined; }): void;
+export declare function updateLandingFeel(simulation: Simulation, feel: LandingFeel, capsule: FloatingCapsule3D, tick: number, appearedAt: number, { stride, speed, sprint, hardLanding, }?: { stride?: number | undefined; speed?: number | undefined; sprint?: number | undefined; hardLanding?: number | undefined; }): void;
 ```
 
 ### `updateWorldPlay`

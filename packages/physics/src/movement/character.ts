@@ -35,7 +35,7 @@ export function moveCharacter3D(simulation: Simulation, name: string, input: Cha
       const position3D = bodyPosition3D(simulation, name)
       const x = travel(start.x, position3D.x, velocity.x),
         z = travel(start.z, position3D.z, velocity.z)
-      footsteps(simulation, character, Math.sqrt(x * x + z * z), movement.stepDistance ?? 1.4, {
+      footsteps(simulation, capsule, Math.sqrt(x * x + z * z), movement, {
         target: name,
         position3D,
       })

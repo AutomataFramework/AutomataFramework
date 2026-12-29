@@ -114,6 +114,7 @@ export type MovementSettings3D = z.input<typeof movement>
 export type FloatingCapsule3D = {
   id: string
   floating: z.output<typeof floatingSchema3D>
+  stepPhase: number
   supported?: boolean
   lastSupportTick?: number
   ignoreSupportUntil?: number

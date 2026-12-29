@@ -143,6 +143,10 @@ The check reported no problems on `splash`, `menu`, `pause`, `language`, `sound`
 
 | Journey | Test file | Test |
 | --- | --- | --- |
+| Use default feedback only for events the game leaves out | `packages/core/tests/features/feel/feel.test.ts` | "defaults belong to one simulation and any authored row owns its whole event" |
+| Keep footfalls in sync as speed changes | `packages/physics/tests/features/characters/scene.test.ts` | "walk, transition, run and sprint keep one phase across speed changes" |
+| [Feel a hard landing](../examples/feel.md) | `packages/worlds/tests/features/landing-feel/feel.test.ts` | "stock landings scale trauma and downward kick from the hard threshold to twice its speed" |
+| Keep surface sounds when overriding landing feedback | `packages/worlds/tests/features/landing-feel/feel.test.ts` | "authored land and step rows receive positions alongside the surface sounds" |
 | Track a moving target without steady lag | `packages/core/tests/features/maths/dynamics.test.ts` | "response two cancels constant-speed lag and response zero retains the damping lag" |
 | Blend rotations along the shorter arc | `packages/core/tests/features/maths/quaternion.test.ts` | "yaw blends take the short arc and stay normalized near coincident endpoints" |
 | Reduce camera shake and directional kick together | `packages/core/tests/features/feel/camera-shake.test.ts` | "reduced motion halves offset and kick, removes roll and leaves saves unchanged" |

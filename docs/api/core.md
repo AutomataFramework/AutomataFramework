@@ -3766,6 +3766,12 @@ export declare function recordRound(state: State<unknown>, options?: { every?: n
 export declare function referenceGraph(files: ContentFiles, kinds: ReadonlyMap<string, ContentKind>, sourceFiles?: ReadonlyMap<string, string>): ReferenceGraph;
 ```
 
+### `registerFeelDefaults`
+
+```typescript
+export declare function registerFeelDefaults(simulation: Simulation, entries: readonly FeelEntry[]): void;
+```
+
 ### `relation`
 
 ```typescript

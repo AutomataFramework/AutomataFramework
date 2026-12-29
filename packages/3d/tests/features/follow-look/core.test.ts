@@ -74,14 +74,14 @@ test.each([
   const speed = { x: 90, y: -60 }
   const center = { start: 1, yaw, pitch, end: yaw + 30 }
   const camera = upgradeFollowLookCamera({ ...legacy.orbit, yaw, pitch, speed, center })
-  const input = { ...controls(), target: legacy.target }
+  const input = { ...controls(), target: { ...legacy.target, facing3D: forward(yaw - 30) } }
   const next = stepFollowLookCamera(simulation, camera, input, null, 1, settings)
-  expect(next.recenter).toEqual({ startTick: 1, fromYaw: yaw, fromPitch: pitch, endYaw: center.end })
+  expect(next.recenter).toEqual({ startTick: 1, fromYaw: yaw, fromPitch: pitch })
   const slowdown = settings.look.slowDown * seconds
   expect(next.look.stickSpeed).toBe(speed.x - slowdown)
   expect(next.look.verticalSpeed).toBe(speed.y + slowdown)
   const share = smoothStep(1 / ticksFromSeconds(settings.look.recenterSeconds))
-  const direction = forward(yaw + 30 * share, pitch + (settings.orbit.pitch - pitch) * share)
+  const direction = forward(yaw - 30 * share, pitch + (settings.orbit.pitch - pitch) * share)
   const eye = subtract3D(legacy.orbit.pivot3D, scale3D(direction, legacy.orbit.arm.value))
   const shot = followLookShot(next)
   expect(length3D(subtract3D(shot.position3D, eye))).toBeLessThan(0.000001)

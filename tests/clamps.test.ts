@@ -6,6 +6,7 @@
 import { expect, test } from 'bun:test'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
+import { clampLines } from './lib/clamp-lines.ts'
 
 const root = join(import.meta.dir, '..')
 
@@ -68,25 +69,6 @@ export function written(line: string): Kind[] {
   if (/1000 \/ 60\b|= 60\b|[/*] 60\b|\b60 \*|:\s*60\b/.test(line)) kinds.push('step rate')
   if (/Math\.hypot\(/.test(line)) kinds.push('Math.hypot')
   return kinds
-}
-
-/**
- * The lines, counted from 1, where a clamp starts in `text`: a `Math.min` whose own brackets hold a `Math.max`, or the
- * other way round, however many lines the formatter wraps it over.
- */
-export function clampLines(text: string): number[] {
-  const starts = new Set<number>()
-  for (const call of text.matchAll(/Math\.(min|max)\(/g)) {
-    const other = call[1] === 'min' ? 'Math.max(' : 'Math.min('
-    let depth = 0
-    let end = call.index + call[0].length - 1
-    for (; end < text.length; end += 1) {
-      if (text[end] === '(') depth += 1
-      else if (text[end] === ')' && (depth -= 1) === 0) break
-    }
-    if (text.slice(call.index, end).includes(other)) starts.add(text.slice(0, call.index).split('\n').length)
-  }
-  return [...starts]
 }
 
 function files(folder: string): string[] {

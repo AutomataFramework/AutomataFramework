@@ -1,9 +1,18 @@
 import { pickViews } from '@automataframework/core'
 import { worldQuery3D } from './queries.ts'
 import { z } from 'zod'
-import { count, distance, finishWalks, saveCharacters, loadCharacters, movementFiles } from '../shared/characters.ts'
+import {
+  count,
+  distance,
+  supportFields,
+  savedSteering,
+  finishWalks,
+  saveCharacters,
+  loadCharacters,
+  movementFiles,
+} from '../shared/characters.ts'
 import { liveWorld, type Character3D } from '../world/world.ts'
-import { floatingSchema3D, movementSchema3D } from '../world/movement.ts'
+import { floatingSchema3D, movementKind3D } from '../world/movement.ts'
 import type { PhysicsSource } from '../world/world.ts'
 import { loadSnapshot, snapshot } from '../shared/snapshot.ts'
 import { setShapeEnabled3D } from './bodies.ts'
@@ -13,7 +22,6 @@ import {
   effectorForces,
   scale3D,
   ticksPerSecond,
-  kind,
   hostOf,
   group,
   sharedObject,
@@ -25,13 +33,13 @@ import { physics3D, type PhysicsSettings3D } from '../world/settings.ts'
 import { type WorldSnapshot, restoreWorld, saveWorld, startWorld, stepWorld, stopWorld } from '../world/world.ts'
 import { stepTouches, saveTouches, loadTouches, type TouchState } from '../world/touches.ts'
 
-const movement = kind({ name: 'movement3D', format: 1, path: 'config/{id}.json', schema: movementSchema3D })
 const vector = z.object({ x: z.number(), y: z.number(), z: z.number() })
 const character = z.object({
   distanceSinceStep: distance,
   capsule: z.object({
     id: z.string(),
     floating: floatingSchema3D,
+    ...supportFields,
     grounded: z.boolean(),
     steadyFrames: count,
     hits: count,
@@ -51,7 +59,13 @@ const character = z.object({
         air: count,
         peak: z.number(),
         fall: distance,
-        lean: z.object({ value: z.number(), velocity: z.number() }),
+        lean: z.object({ value: z.number(), velocity: z.number(), previousTarget: z.number().exactOptional() }),
+        leanNormal3D: vector.exactOptional(),
+        steering: savedSteering,
+        turnTarget: z.number().nullable().exactOptional(),
+        turnVelocity: z.number().exactOptional(),
+        takeoff: z.number().exactOptional(),
+        lastLandTick: count.nullable().exactOptional(),
         reach: distance,
       })
       .optional(),
@@ -141,7 +155,7 @@ export function physicsModule3D(
     build(target) {
       target
         .actions(collider)
-        .kinds(movement)
+        .kinds(movementKind3D)
         .shared(world)
         .systems({
           onPrepare: [

@@ -8,10 +8,13 @@ import {
   type Simulation,
   type Vector2D,
 } from '@automataframework/core'
+import { gravityScale, leaveSupport, recentlySupported, supportState } from '../capsule/support.ts'
+import { steerPlanar, steerState } from '../capsule/steer.ts'
 import type { PhysicsSource } from '../shared/snapshot.ts'
 import { footsteps, travel } from '../shared/characters.ts'
 import {
   bodyOf,
+  placeBody2D,
   addBody2D,
   bodyPosition2D,
   bodyVelocity2D,
@@ -41,10 +44,12 @@ export function addFloatingCapsule2D(
   source: PhysicsSource,
   id: string,
   position2D: Vector2D,
-  settings?: Pick<Movement2D, 'mode' | 'floating'>,
+  settings?: Pick<Movement2D, 'mode' | 'floating' | 'movement'>,
 ): FloatingCapsule2D {
-  const { floating, mode } = movement2D(settings ?? {})
-  const { height, radius, hoverHeight } = floating
+  const { floating, mode, movement } = movement2D(settings ?? {})
+  const { height, radius } = floating
+  const live = liveWorld2D(source)
+  gravityScale(movement.fallGravity, live.worldGravity)
   const top = mode === 'topDown'
   addBody2D(
     source,
@@ -57,21 +62,20 @@ export function addFloatingCapsule2D(
     },
     position2D,
   )
-  const live = liveWorld2D(source)
   if (!live.hasCapsule) {
     for (const key of live.oneWay) live.world.getCollider(live.colliders.get(key)!).setSolverGroups(floorGroup)
     live.hasCapsule = true
   }
   bodyOf(source, id).collider(0).setSolverGroups(characterGroup)
+  return { id, mode, floating, ...initialState(position2D.y + height / 2 + floating.hoverHeight, top, live.now()) }
+}
+
+function initialState(feet: number, top: boolean, tick: number) {
   return {
-    id,
-    mode,
-    floating,
+    ...supportState({ grounded: top, steadyFrames: 0 }, tick),
     jump: { lastGround: null, pressed: null, airJumps: 0, cut: false },
-    air: { ticks: 0, peak: position2D.y + height / 2 + hoverHeight, fallSpeed: 0 },
+    air: { ticks: 0, peak: feet, takeoff: feet, fallSpeed: 0 },
     crushedTicks: 0,
-    grounded: top,
-    steadyFrames: 0,
     hits: 0,
     ground: null,
     slopeNormal2D: { x: 0, y: -1 },
@@ -79,34 +83,58 @@ export function addFloatingCapsule2D(
     standingOn: null,
     dropUntil: 0,
     landed: null,
-    appeared: live.now(),
+    appeared: tick,
     distanceSinceStep: 0,
   }
 }
-function steer(capsule: FloatingCapsule2D, direction: Vector2D, velocity: Vector2D, rules: Rules, ride: number) {
+/**
+ * Returns a planar capsule to its spawn state and clears its movement history.
+ * @param simulation - Simulation that owns the body.
+ * @param capsule - Controller to reset.
+ * @param position2D - Optional new body centre.
+ */
+export function resetFloatingCapsule2D(
+  simulation: Simulation,
+  capsule: FloatingCapsule2D,
+  position2D?: Vector2D,
+): void {
+  const { id, floating, mode } = capsule
+  if (position2D) placeBody2D(simulation, id, position2D)
+  setBodyVelocity2D(simulation, id, { x: 0, y: 0 })
+  setBodyGravityScale2D(simulation, id, mode === 'topDown' ? 0 : 1)
+  liveWorld2D(simulation).walks.delete(id)
+  delete capsule.steering
+  delete capsule.lastLandTick
+  const feet = bodyPosition2D(simulation, id).y + floating.height / 2 + floating.hoverHeight
+  Object.assign(capsule, initialState(feet, mode === 'topDown', gameTick(simulation)))
+}
+
+function steer(
+  capsule: FloatingCapsule2D,
+  direction: Vector2D,
+  velocity: Vector2D,
+  rules: Rules,
+  ride: number,
+  tick: number,
+) {
   const top = capsule.mode === 'topDown'
   const input = top ? direction : { x: direction.x, y: 0 }
   const size = length2D(input)
   if (size) capsule.facing2D = normalize2D(input)
   const speed = rules.speed / Math.max(1, size)
-  let x = velocity.x - ride,
-    y = top ? velocity.y : 0
-  const current = Math.sqrt(x * x + y * y)
-  const target = size * speed
-  if (current > target && target) {
-    const friction = capsule.grounded ? rules.groundFriction : rules.airFriction
-    const share = Math.max(target / current, 1 - friction / ticksPerSecond)
-    x *= share
-    y *= share
-  }
-  const dx = input.x * speed - x,
-    dy = input.y * speed - y
-  const change =
-    ((size ? rules.acceleration : rules.deceleration) * (capsule.grounded ? 1 : rules.airSteer)) / ticksPerSecond
-  const distance = Math.sqrt(dx * dx + dy * dy)
-  const share = distance ? Math.min(1, change / distance) : 0
-  velocity.x = x + dx * share + ride
-  if (top) velocity.y = y + dy * share
+  const support = supportState(capsule, tick)
+  const next = steerPlanar(
+    { x: velocity.x - ride, y: top ? velocity.y : 0 },
+    { x: input.x * speed, y: input.y * speed },
+    { supported: support.supported, recent: recentlySupported(support, tick, rules.supportGraceTicks) },
+    rules,
+    capsule.steering ?? steerState(),
+    1 / ticksPerSecond,
+  )
+  if (rules.dynamics === 'secondOrder') capsule.steering = next.state
+  else delete capsule.steering
+  velocity.x = next.velocity2D.x + ride
+  if (top) velocity.y = next.velocity2D.y
 }
 function sideView(
   source: PhysicsSource,
@@ -117,18 +145,25 @@ function sideView(
   position: Vector2D,
   velocity: Vector2D,
 ) {
-  if (input.dropDown) capsule.dropUntil = tick + rules.dropTicks
+  const live = liveWorld2D(source)
+  const gravity = gravityScale(rules.fallGravity, live.worldGravity)
+  if (input.dropDown) {
+    capsule.dropUntil = tick + rules.dropTicks
+    if (capsule.standingOn && [...live.oneWay].some((key) => key.slice(0, key.lastIndexOf(':')) === capsule.standingOn))
+      Object.assign(capsule, leaveSupport(supportState(capsule, tick), tick, 1, rules.supportGraceTicks))
+  }
   const previous = capsule.standingOn
   const ride = hover(source, capsule, position, velocity, tick, rules)
   if (capsule.standingOn)
     velocity.x += ride - (previous === capsule.standingOn ? bodyVelocity2D(source, previous).x : 0)
-  steer(capsule, input.direction2D, velocity, rules, ride)
+  steer(capsule, input.direction2D, velocity, rules, ride, tick)
   const side = Math.sign(input.direction2D.x)
-  const against =
+  const contact =
     side &&
-    !capsule.steadyFrames &&
-    (rules.wallJump || rules.wallSlideSpeed !== undefined) &&
+    (rules.dynamics === 'secondOrder' || rules.wallJump || rules.wallSlideSpeed !== undefined) &&
     wall(source, capsule, position, side)
+  if (contact) delete capsule.steering
+  const against = contact && !capsule.supported
   if (against) velocity.x = 0
   const kick = against && input.jumpPressed && rules.wallJump
   if (kick) {
@@ -139,32 +174,35 @@ function sideView(
   const jump = jumpTiming(
     capsule.jump,
     kick ? { jumpPressed: false, jumpHeld: true } : input,
-    { rise: -velocity.y, grounded: capsule.grounded },
+    { rise: -velocity.y, grounded: capsule.supported ?? capsule.grounded },
     tick,
     rules,
   )
   capsule.jump = jump.timers
   velocity.y = -jump.rise
-  if (jump.jumped) {
-    capsule.steadyFrames = 0
-    capsule.grounded = false
+  if (jump.jumped || kick) {
+    Object.assign(
+      capsule,
+      leaveSupport(supportState(capsule, tick), tick, rules.jumpIgnoreSupportTicks, rules.supportGraceTicks),
+    )
     capsule.standingOn = null
   }
   if (velocity.y < 0 && rules.cornerNudge) nudge(source, capsule, position, -velocity.y, rules.cornerNudge)
   const sliding = against && rules.wallSlideSpeed !== undefined && velocity.y >= rules.wallSlideSpeed
   if (sliding) velocity.y = rules.wallSlideSpeed!
-  setBodyGravityScale2D(source, capsule.id, capsule.steadyFrames || sliding ? 0 : jump.gravityShare)
+  setBodyGravityScale2D(source, capsule.id, capsule.supported || sliding ? 0 : gravity * jump.gravityShare)
   return !!kick || jump.jumped
 }
 function move(source: PhysicsSource, capsule: FloatingCapsule2D, input: CharacterInput2D, tick: number, rules: Rules) {
   const position = bodyPosition2D(source, capsule.id)
   const velocity = bodyVelocity2D(source, capsule.id)
   capsule.landed = null
+  const result = crushed(source, capsule, position)
   let jumped = false
-  if (capsule.mode === 'topDown') steer(capsule, input.direction2D, velocity, rules, 0)
+  if (capsule.mode === 'topDown') steer(capsule, input.direction2D, velocity, rules, 0, tick)
   else jumped = sideView(source, capsule, input, tick, rules, position, velocity)
   setBodyVelocity2D(source, capsule.id, velocity)
-  return { jumped, position, velocity, result: crushed(source, capsule, position) }
+  return { jumped, position, velocity, result }
 }
 /**
  * Advances a planar capsule from character controls.

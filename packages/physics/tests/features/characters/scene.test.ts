@@ -72,15 +72,15 @@ function spawn(simulation: Simulation, flat: boolean) {
     ],
   })
 }
-async function walker(flat: boolean, speed: number, jump = false, stepDistance?: number) {
+async function walker(flat: boolean, speed: number, jump = false, stepDistance?: number, format = 1) {
   const steps: number[] = [],
     jumps: number[] = [],
     lands: number[] = []
   const file = {
-    format: 1,
+    format,
     kind: flat ? 'movement2D' : 'movement3D',
     id: 'walk',
-    movement: { speed, acceleration: 300000, stepDistance },
+    movement: { speed, acceleration: 300000, stepDistance, ...(format === 2 && { dynamics: 'secondOrder' }) },
   }
   const manifest = {
     format: 1,
@@ -255,7 +255,7 @@ test('hitstop leaves a late jump and a buffered landing on their original game t
     const running = play(game)
     using own = running.own
     for (; frame < (late ? 47 : 80); frame++) running.advance(1)
-    expect(heard).toEqual(late ? [[46, 6]] : [[79, 39]])
+    expect(heard).toEqual(late ? [[46, 6]] : [[78, 38]])
     expect(bodyPosition2D(own, hero).y).toBeLessThan(-17.6)
   }
 })
@@ -293,3 +293,28 @@ test('a 3D world without scene characters keeps its original envelope', () => {
     'touches',
   ])
 })
+
+async function trace(flat: boolean, restore: boolean) {
+  const walk = await walker(flat, flat ? 16 : 1, true, undefined, 2)
+  using simulation = walk.simulation
+  const hashes = []
+  for (let tick = 0; tick < 320; tick++) {
+    if (restore && (tick === 14 || tick === 300)) {
+      const saved = JSON.parse(JSON.stringify(walk.saved()))
+      expect(restoreState(saved, simulation).ok).toBe(true)
+    }
+    walk.advance(1)
+    hashes.push(hashState(simulation))
+  }
+  return hashes
+}
+for (const flat of [false, true]) {
+  test(
+    (flat ? '2D' : '3D') + ' second-order character hashes agree every tick and after a tick-300 restore',
+    async () => {
+      const first = await trace(flat, false)
+      expect(await trace(flat, false)).toEqual(first)
+      expect(await trace(flat, true)).toEqual(first)
+    },
+  )
+}

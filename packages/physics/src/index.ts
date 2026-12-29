@@ -41,4 +41,10 @@ export {
   type MovementSettings3D,
 } from './kinds.ts'
 export { addFloatingCapsule3D, updateFloatingCapsule, capsuleFeet } from './movement/capsule.ts'
-export { type CharacterInput3D, moveFloatingCapsule3D, capsuleRotation, landingMark } from './movement/movement.ts'
+export {
+  type CharacterInput3D,
+  moveFloatingCapsule3D,
+  resetFloatingCapsule3D,
+  capsuleRotation,
+  landingMark,
+} from './movement/movement.ts'

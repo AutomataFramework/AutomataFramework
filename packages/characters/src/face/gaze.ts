@@ -1,6 +1,12 @@
 import {
   angleOf,
   clamp,
+  clampLength2D,
+  length2D,
+  secondsFromTicks,
+  secondOrderState2D,
+  stepSecondOrder2D,
+  type Vector2D,
   findSubject,
   arcCosine,
   multiplyQuaternions,
@@ -12,6 +18,8 @@ import {
   type Vector3D,
 } from '@automataframework/core'
 import { transform, type Figure, type Matrix4 } from '@automataframework/3d/scene'
+import { eyes, eyeSteps, eyeSeconds, headGaze, type MotionState } from '../gait/responses.ts'
+import type { MotionIntent } from '../gait/motion-intent.ts'
 import { turn, type Frame3D } from '../gait/frame.ts'
 
 export function gazePoint(frame: Frame3D, target: ModifierTarget, figure: Figure, simulation?: Simulation) {
@@ -25,7 +33,7 @@ export function gazePoint(frame: Frame3D, target: ModifierTarget, figure: Figure
   return frame.place(socket.joint, socket.position3D)
 }
 
-export function lookAt(frame: Frame3D, point: Vector3D, maxDegrees = 25) {
+function lookAt(frame: Frame3D, point: Vector3D, maxDegrees = 25) {
   const delta = subtract3D(point, frame.place('head'))
   const matrix = frame.root
   const x = delta.x * matrix[0]! + delta.z * matrix[2]!
@@ -33,20 +41,59 @@ export function lookAt(frame: Frame3D, point: Vector3D, maxDegrees = 25) {
   const z = delta.x * matrix[8]! + delta.z * matrix[10]!
   const radial = Math.sqrt(x * x + y * y)
   const angle = angleOf(radial, z)
-  const eyes = clamp((maxDegrees * arcCosine(-1)) / 180, 0, angle)
+  const limit = clamp((maxDegrees * arcCosine(-1)) / 180, 0, arcCosine(-1))
+  const eyeAngle = clamp(angle, 0, limit)
+  const headAngle = clamp(angle - eyeAngle, 0, 1.25)
   const horizontal = radial ? x / radial : 1
   const vertical = radial ? y / radial : 0
-  // A single cone also limits diagonal turns. The head's bind axis varies between rigs.
-  if (angle > eyes) {
-    const axis = transform(matrix, { x: -vertical, y: horizontal, z: 0 }, 0)
-    frame.rotateAround('head', axis, clamp(angle - eyes, 0, 1.25))
+  return {
+    gaze: { x: horizontal * angle, y: vertical * angle },
+    eyeGaze: { x: horizontal * eyeAngle, y: vertical * eyeAngle },
+    head: { x: horizontal * headAngle, y: vertical * headAngle },
+    limit,
   }
-  return { gaze: { x: horizontal * angle, y: vertical * angle }, eyeGaze: { x: horizontal * eyes, y: vertical * eyes } }
+}
+
+export function followGaze(
+  frame: Frame3D,
+  previous: MotionState['face']['responses'],
+  gaze: Vector2D,
+  intent: MotionIntent,
+  target?: Vector3D,
+) {
+  const aim = target && lookAt(frame, target, intent.gaze?.maxDegrees)
+  const lead = clamp(intent.face.eyeLead ?? 0)
+  const yaw = clamp(gaze.x, -1.25, 1.25)
+  const pitch = clamp(gaze.y, -0.7, 0.7)
+  const eyeTarget = aim?.eyeGaze ?? { x: yaw * lead, y: pitch * lead }
+  const headTarget = aim?.head ?? { x: yaw * (1 - lead), y: pitch * (1 - lead) }
+  let eye = previous?.eyes ?? secondOrderState2D(eyeTarget)
+  for (let step = 0; step < eyeSteps; step++) eye = stepSecondOrder2D(eye, eyeTarget, eyes, eyeSeconds)
+  const head = previous
+    ? stepSecondOrder2D(previous.head, headTarget, headGaze, secondsFromTicks(1))
+    : secondOrderState2D(headTarget)
+  const { x, y } = head.value2D
+  if (aim) {
+    // A single cone also limits diagonal turns. The head's bind axis varies between rigs.
+    const angle = length2D(head.value2D)
+    if (angle) frame.rotateAround('head', transform(frame.root, { x: -y / angle, y: x / angle, z: 0 }, 0), angle)
+  } else if (x || y) {
+    for (const joint of ['neck', 'head']) {
+      frame.rotate(joint, 'y', x * 0.5)
+      frame.rotate(joint, 'x', -y * 0.5)
+    }
+  }
+  return {
+    gaze: aim?.gaze ?? gaze,
+    eyeGaze: aim ? clampLength2D(eye.value2D, aim.limit) : { ...eye.value2D },
+    eyes: eye,
+    head,
+  }
 }
 
 // Keep the lid's long axis aligned with the eye line even when the head rolls.
 export function faceRotation(skin: Matrix4) {
-  const horizontal = Math.sqrt(skin[8]! ** 2 + skin[10]! ** 2)
+  const horizontal = Math.sqrt(skin[8]! * skin[8]! + skin[10]! * skin[10]!)
   const yaw = horizontal ? angleOf(skin[8]!, skin[10]!) : angleOf(-skin[2]!, skin[0]!)
   const pitch = angleOf(-skin[9]!, horizontal)
   const roll = horizontal ? angleOf(skin[1]!, skin[5]!) : 0

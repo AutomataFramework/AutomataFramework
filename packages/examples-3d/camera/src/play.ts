@@ -7,6 +7,7 @@ import { worldQuery3D } from '@automataframework/physics'
 import { room, at, type ReadAsset } from '../../orbit/src/room.ts'
 export async function play(readAsset: ReadAsset, orbit: boolean) {
   const query = new URLSearchParams(location.search)
+  const shake = query.has('shake')
   const follow = !orbit && query.get('rig') === 'follow'
   const photo = follow && query.get('photo') === 'mono'
   const watchman = core.shared('watchman', { position3D: at(-3.5, 0, 0) })
@@ -70,7 +71,10 @@ export async function play(readAsset: ReadAsset, orbit: boolean) {
         (simulation) => {
           const state = simulation.state
           looksControl.toggle(simulation)
-          if (core.wasPressed(simulation, 'walk') && !direction) direction = position3D.x < 0 ? 1 : -1
+          if (core.wasPressed(simulation, 'walk') && !direction) {
+            direction = position3D.x < 0 ? 1 : -1
+            if (shake) simulation.trigger(core.Events.hit, { direction3D: at(direction, 0, 0) })
+          }
           position3D.x += direction * 0.035
           if (direction * position3D.x >= 3.5) {
             direction = 0
@@ -133,7 +137,10 @@ export async function play(readAsset: ReadAsset, orbit: boolean) {
         (simulation, renderer) => {
           if (follow) followCamera.fades = studio.drawnCameraFades(renderer)
           else {
-            const shot = orbit ? scene.orbitShot(around, settings) : scene.shoulderShot(shoulder, settings)
+            const motion = core.motionLevel(renderer)
+            const shot = orbit
+              ? scene.orbitShot(around, settings, motion)
+              : scene.shoulderShot(shoulder, settings, motion)
             shot.position3D.y = Math.max(0.3, shot.position3D.y)
             studio.camera(renderer, shot)
           }
@@ -149,6 +156,16 @@ export async function play(readAsset: ReadAsset, orbit: boolean) {
     ...game,
     modules: [
       extraAssets(assets),
+      ...(shake
+        ? [
+            core.createFeel({
+              format: 1,
+              id: 'feel',
+              kind: 'feel',
+              entries: [{ id: 'hit', event: 'hit', camera: { trauma: 1, kickPercent: 100 } }],
+            }),
+          ]
+        : []),
       ...game.modules!,
       studio.module3D({
         scene: 'stage',

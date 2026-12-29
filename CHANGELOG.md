@@ -8,7 +8,15 @@
 - Pass `capsuleCameraTarget(simulation, capsule)` to a follow camera for feet position, support, landing speed and stride phase. The 3D sample now follows the keeper's feet and dips on impact.
 - Call `syncCapsuleFigure` from `@automataframework/worlds/play` to blend the walk clip by speed and plant the feet. The pose stores the solver and optional reach and gaze targets. Pass a figure as the third argument to `stepFigures` to advance only that figure.
 
-<!-- Public API: 80d75ddc05c159d6b85ee404347a79f3371aba9f42cc204658e8de276ec9b9d8 -->
+<!-- Public API: abe5c4ba1065bd4daf7b5652b94b0cba953b6ce4d6a97d775c15ea56225cfe86 -->
+
+### Follow-look cameras
+
+- Store the result of `stepOrbitCamera` or `stepShoulderCamera` each tick. Both keep yaw and pitch in degrees. The existing update functions still change the camera in place. Load older camera saves with `upgradeFollowLookCamera`.
+- Use `createFirstPersonCamera`, `stepFirstPersonCamera` and `firstPersonShot` to follow a jump at eye height. Older saves keep their turn and stick speed when loaded.
+- Orbit and shoulder views now ease into turns, track ground height and recover after a wall clears. Format 4 keeps the subject inside a screen-space soft zone. Reduced motion removes landing dip and field of view changes. Level 1 halves shake and kick and removes roll. Level 2 disables shake and kick.
+
+<!-- Public API: cbc3adc89b0023edbdbb35e2f575eb084f42478a3c31060abfd1edda9093316a -->
 
 ### Landing and footstep feedback
 
@@ -16,15 +24,14 @@
 - `updateLandingFeel` emits `land` and `step` and keeps the surface sounds. Pass `{ stride: 0.8 }` to keep the previous fixed spacing. Add `createFeel` for hard-landing shake, kick and vibration.
 - `registerFeelDefaults` applies rows such as `landingFeelEntries` only when the game's table omits the event. Set `haptics.minimumStrength` to scale vibration above a threshold.
 
-<!-- Public API: b6b351e8e6ac0ea3ec002553d87af4ff4ed7c498dc445f381869159810fecd76 -->
+<!-- Public API: fd8d55ef216fa9561c07abb0bc7ab4626225c12c102d295db035182a3a06b25a -->
 
-### Follow-look cameras
+### Camera shake across stages
 
-- Store the result of `stepOrbitCamera` or `stepShoulderCamera` each tick. Both keep yaw and pitch in degrees. The existing update functions still change the camera in place. Load older camera saves with `upgradeFollowLookCamera`.
-- Use `createFirstPersonCamera`, `stepFirstPersonCamera` and `firstPersonShot` to follow a jump at eye height. Older saves keep their turn and stick speed when loaded.
-- Orbit and shoulder views now ease into turns, track ground height and recover after a wall clears. Format 4 keeps the subject inside a screen-space soft zone. Reduced motion removes landing dip and field of view changes.
+- The 2D and 3D stages apply camera shake and directional kicks at draw time. The shell covers the canvas edges on stages that use its fallback.
+- Set `Shot.shakeMode` to `'rotate'` to keep the eye fixed. Use `shakeShare` to reduce the effect and `shakeRoom` to match the camera sweep radius in metres.
 
-<!-- Public API: 57a66bb9cd3ea796f60789c070ef92a811f1c1cb8d3733c27ebeb5547db0154b -->
+<!-- Public API: c8083a3fed9ee180a84ee8df73a99e1ef08aca166ca2f9163c8fb1e3a14ab30a -->
 
 ### V-02 - 2D camera follow
 

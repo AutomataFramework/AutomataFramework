@@ -1,4 +1,4 @@
-import type { Rectangle } from '../renderer/fit.ts'
+import type { Rectangle } from '@automataframework/core'
 
 /** The few parts of a 2D canvas the fill uses, so a test can hand it a fake. */
 export type FillCanvas = {

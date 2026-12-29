@@ -1,5 +1,16 @@
 import { expect, test } from 'bun:test'
 import {
+  cameraShake,
+  createEngine,
+  createFeel,
+  createSimulation,
+  dot,
+  drawFrame,
+  Events,
+  openRenderer,
+  rendererHost,
+  setMotion,
+  step as stepSimulation,
   decayVelocity,
   scale3D,
   secondsFromTicks,
@@ -25,6 +36,8 @@ import {
   followTarget,
   forward,
   moveDirection,
+  orbitShot,
+  shoulderShot,
   shorterTurn,
   stepFirstPersonCamera,
   stepFollowLookCamera,
@@ -35,6 +48,8 @@ import {
   updateShoulderCamera,
   upgradeFollowLookCamera,
 } from '../../../src/scene.ts'
+import { cameraAxes } from '../../../src/cameras/camera.ts'
+import { drawnShotFor } from '../../../src/cameras/shake.ts'
 import legacy from './legacy.json' with { type: 'json' }
 
 const seconds = secondsFromTicks(1)
@@ -266,7 +281,7 @@ test('active look suppresses lead and reduced motion never changes the stored ca
   const saved = structuredClone(camera)
   for (const motion of [0, 1, 2] as const) {
     const shot = followLookShot(camera, undefined, motion)
-    expect(shot.shakeShare).toBe(1 - motion / 2)
+    expect(shot.shakeShare).toBeUndefined()
     expect(shot.fieldOfView).toBeCloseTo(motion ? 52 : 67)
   }
   expect(camera).toEqual(saved)
@@ -285,4 +300,54 @@ test('first person uses one sprint response and caps the lens and landing dip', 
   }
   expect(followLookShot(camera).fieldOfView).toBe(80)
   expect(followLookShot(camera, undefined, 1).fieldOfView).toBe(68)
+})
+
+test('reduced motion halves follow camera shake and kick once and removes roll', async () => {
+  const { plan, content } = await createEngine()
+    .add(
+      createFeel({
+        format: 1,
+        id: 'feel',
+        kind: 'feel',
+        entries: [{ id: 'hit', event: 'hit', camera: { trauma: 0.75, kickPercent: 50 } }],
+      }),
+    )
+    .build()
+  using world = createSimulation(plan, content, { players: 1, seed: 7 })
+  using renderer = await openRenderer(plan, { parent: {} as HTMLElement })
+  world.trigger(Events.hit, { direction3D: { x: 1, y: 0, z: 0 } })
+  stepSimulation(world, [])
+  drawFrame(world, renderer, 0, 0.5)
+  expect(cameraShake(renderer)!.kick2D.x).toBeGreaterThan(0)
+
+  for (const [camera, shotFor] of [
+    [createFollowLookCamera('orbit'), followLookShot],
+    [createOrbitCamera(), orbitShot],
+    [createShoulderCamera(), shoulderShot],
+    [createFirstPersonCamera(), firstPersonShot],
+  ] as const) {
+    function draw(motion: 0 | 1 | 2) {
+      setMotion(motion, rendererHost(renderer))
+      const shot = shotFor(camera, undefined, motion)
+      const drawn = drawnShotFor(renderer, shot, [320, 180], { card: false, photo: false })
+      if (motion === 2) expect(drawn).toEqual(shot)
+      const { back, up } = cameraAxes(drawn)
+      const { right } = cameraAxes({ position3D: drawn.position3D, target3D: drawn.target3D })
+      const roll = dot(up, right)
+      if (camera.mode === 'firstPerson') {
+        return { across: Math.atan2(-back.x, back.z), vertical: Math.asin(-back.y), roll }
+      }
+      const offset = subtract3D(drawn.position3D, shot.position3D)
+      return { across: dot(offset, right), vertical: dot(offset, cameraAxes(shot).up), roll }
+    }
+    const full = draw(0)
+    const less = draw(1)
+    expect(full.across).not.toBe(0)
+    expect(full.vertical).not.toBe(0)
+    expect(full.roll).not.toBe(0)
+    expect(less.across).toBeCloseTo(full.across / 2, 9)
+    expect(less.vertical).toBeCloseTo(full.vertical / 2, 9)
+    expect(less.roll).toBeCloseTo(0, 12)
+    draw(2)
+  }
 })

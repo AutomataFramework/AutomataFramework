@@ -140,13 +140,18 @@ export function physicsModule3D(
   function create(simulation: Simulation) {
     const { layers, gravity3D } = physics3D(settings(simulation))
     const owner = startWorld(simulation, engine, layers, gravity3D)
-    const live = liveWorld(owner)
-    live.onStop = addCameraTargetSource(simulation, (current, subject) => {
-      const name = subject.get(subjectName)?.name
-      const capsule = name && live.characters.get(name)?.capsule
-      return capsule ? capsuleCameraTarget(current, capsule) : undefined
-    })
-    return owner
+    try {
+      const live = liveWorld(owner)
+      live.onStop = addCameraTargetSource(simulation, (current, subject) => {
+        const name = subject.get(subjectName)?.name
+        const capsule = name && live.characters.get(name)?.capsule
+        return capsule ? capsuleCameraTarget(current, capsule) : undefined
+      })
+      return owner
+    } catch (error) {
+      stopWorld(owner)
+      throw error
+    }
   }
   const world = sharedObject('physics', {
     create,

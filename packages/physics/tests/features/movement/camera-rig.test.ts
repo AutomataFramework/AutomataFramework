@@ -63,7 +63,7 @@ const manifest = {
   assets: [],
   content: [{ id: camera.id, kind: camera.kind, path: 'view.json' }],
 }
-const { plan, content } = await createEngine()
+const cameraGame = await createEngine()
   .add(
     {
       name: 'camera',
@@ -79,7 +79,7 @@ const { plan, content } = await createEngine()
 
 const eyeHeight = 1.83
 function setup(name: string) {
-  const simulation = createSimulation(plan, content, { players: 1, seed: 7 })
+  const simulation = createSimulation(cameraGame.plan, cameraGame.content, { players: 1, seed: 7 })
   addSceneBodies3D(simulation, resolveScene(scene))
   giveFigures(
     new Map([

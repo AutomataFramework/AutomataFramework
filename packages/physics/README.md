@@ -113,7 +113,7 @@ import { subjectName } from '@automataframework/core'
 import { cameraRig3D, useCamera3D } from '@automataframework/3d/scene'
 
 // At setup, match the scene object with characterController3D.
-actor.add(subjectName({ name: 'hero' }))
+const actor = simulation.spawn(subjectName({ name: 'hero' }))
 useCamera3D(simulation, { target: actor, mode: 'firstPerson' })
 
 // Each tick, after moveCharacter3D, read the shot from the cameras3D file.

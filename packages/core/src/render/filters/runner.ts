@@ -1,7 +1,7 @@
 import { NodeMaterial, QuadMesh } from 'three/webgpu'
 import { colourMatrixFilter } from './matrix.ts'
 import { texture } from 'three/tsl'
-import { filterAccess } from '../../requests/presentation.ts'
+import { filterAccess } from '../../feedback-requests/presentation.ts'
 import type { Json } from '../../lib/json.ts'
 import type { FrameView } from '../../view/stage.ts'
 import { inputLength, shaderInput } from '../programs/program.ts'

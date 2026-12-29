@@ -15,19 +15,12 @@ import {
 import { hurt, kill, type Life } from '@automataframework/extensions/life'
 import { reachCheckpoint, useDoor, type Levels } from '@automataframework/extensions/levels'
 import { completeGoal, type GoalsFile } from '@automataframework/extensions/goals'
-import {
-  bodyPosition3D,
-  placeBody3D,
-  setBodyVelocity3D,
-  touches3D,
-  type FloatingCapsule3D,
-} from '@automataframework/physics'
+import { bodyPosition3D, resetFloatingCapsule3D, touches3D, type FloatingCapsule3D } from '@automataframework/physics'
 import { toMap2D, type MapPlane } from '../agents/plane.ts'
 import type { Area } from './area.ts'
 
-type Capsule = FloatingCapsule3D & { gravityScale?: number; motion?: unknown }
 type Pieces = {
-  capsule: Capsule
+  capsule: FloatingCapsule3D & { gravityScale?: number }
   life: Life
   levels: Levels
   goals: GoalsFile
@@ -47,15 +40,8 @@ export function createWorldPlay(): WorldPlay {
   return { respawn3D: null, checkpoint: null, fallAt: null, appearedAt: -ticksPerSecond }
 }
 
-function appear(simulation: Simulation, play: WorldPlay, capsule: Capsule, position: Vector3D, tick: number) {
-  placeBody3D(simulation, capsule.id, position)
-  setBodyVelocity3D(simulation, capsule.id, origin)
-  delete capsule.motion
-  capsule.grounded = false
-  capsule.steadyFrames = 0
-  capsule.ground = null
-  capsule.landed = null
-  capsule.gravityScale = 1
+function appear(simulation: Simulation, play: WorldPlay, capsule: FloatingCapsule3D, position: Vector3D, tick: number) {
+  resetFloatingCapsule3D(simulation, capsule, position)
   play.fallAt = null
   play.appearedAt = tick
 }
@@ -74,7 +60,7 @@ function appear(simulation: Simulation, play: WorldPlay, capsule: Capsule, posit
 export function appearAt(
   simulation: Simulation,
   play: WorldPlay,
-  capsule: Capsule,
+  capsule: FloatingCapsule3D,
   scene: ResolvedScene,
   name: string,
   query: WorldQuery3D,

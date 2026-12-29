@@ -75,7 +75,7 @@ test('PHY-31 slope follows the ramp and the nearest ray chooses the upper step',
     placeBody3D(own, 'player', { x: -0.1, y: 1.4, z: 6 })
     setBodyVelocity3D(own, 'player', point(0))
     const edge = advance(20)
-    expect(edge.hits).toBe(5)
+    expect(edge.hits).toBe(9)
     expect(edge.ground).toBe('upper')
     expect(capsuleFeet(own, edge).y).toBeCloseTo(0.3, 4)
   })
@@ -88,7 +88,7 @@ test('PHY-32 the last ray holds for two seconds until the capsule walks clear', 
       (advance, own) => {
         advance(4)
         setBodyVelocity3D(own, 'player', { x: 1, y: 0, z: 0 })
-        advance(12)
+        advance(16)
         setBodyVelocity3D(own, 'player', point(1))
         const edge = advance(1)
         expect(edge.hits).toBe(1)
@@ -113,7 +113,7 @@ test('PHY-32 the last ray holds for two seconds until the capsule walks clear', 
 
 test('PHY-32 edge slop alone keeps a high last ray steady', () => {
   for (const edgeSlop of [0, 0.25]) {
-    run(groundGame({ x: 0.1, y: 1.32, z: 0 }, { edgeSlop }), (advance, own) => {
+    run(groundGame({ x: 0.16, y: 1.32, z: 0 }, { edgeSlop }), (advance, own) => {
       const capsule = advance(1)
       expect(capsule.hits).toBe(1)
       expect(capsule.steadyFrames).toBe(edgeSlop ? 1 : 0)

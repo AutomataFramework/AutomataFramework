@@ -2,7 +2,7 @@
   import { filmed } from '../../film-layer/paint.ts'
   import type { ShownFrame } from '../../frames/shown.ts'
   import { untrack } from 'svelte'
-  import type { Feedback } from '@automataframework/core'
+  import type { Feedback, SimulationHost } from '@automataframework/core'
   import type { Events } from '../../events/bus.ts'
   import type { Settings } from '../../settings/settings.ts'
   import { createFeelDisplay } from './feel.ts'
@@ -20,7 +20,7 @@
     events: Events
     picture(): HTMLElement
     settings: Settings
-    hints: { shakesItself?(): boolean; tick(): number; view(): { scale: number } }
+    hints: { own: SimulationHost; shakesItself?(): boolean; tick(): number; view(): { scale: number } }
     playing: boolean
     overMenu: boolean
   } = $props()
@@ -30,7 +30,7 @@
       .map((weight) => 'color-mix(in srgb, #d1242f ' + weight * 100 + '%, transparent)')
       .join(' ')
   }
-  let feel = createFeelDisplay()
+  let feel = untrack(() => createFeelDisplay(hints.own))
   let frame = $state<ReturnType<typeof feel.frame>>()
 
   $effect(() => {
@@ -40,20 +40,14 @@
     const release = shown?.holds(() => feel.held())
     let pending = 0
     function draw() {
-      const next = feel.frame(
-        now(),
-        hints.tick(),
-        settings,
-        hints.shakesItself?.(),
-        picture().clientWidth,
-        hints.view().scale,
-      )
+      const next = feel.frame(now(), hints.tick(), settings, hints.shakesItself?.(), picture(), hints.view().scale)
       frame = next
       picture().style.translate = next.translate
+      picture().style.scale = next.scale
       pending = next.running && !clock?.filming() ? requestAnimationFrame(draw) : 0
     }
     function receive(items: Feedback[]) {
-      feel.add(items, now())
+      feel.add(items, now(), hints.tick(), hints.shakesItself?.())
       cancelAnimationFrame(pending)
       draw()
     }
@@ -65,10 +59,11 @@
     return () => {
       release?.()
       stop?.()
-      feel = createFeelDisplay()
+      feel = createFeelDisplay(hints.own)
       events.off('feedback', receive)
       cancelAnimationFrame(pending)
       picture().style.translate = ''
+      picture().style.scale = ''
     }
   })
 </script>

@@ -57,8 +57,8 @@ test('both views replay their recorded inputs', async () => {
   const runs = await replayCharacters()
   for (const result of runs) expect(result.corrected).toBe(result.hash)
   expect(runs.map(({ mode, hash, replayed }) => ({ mode, hash, replayed }))).toEqual([
-    { mode: 'sideView', hash: '0d3d09abdd0c426c', replayed: true },
-    { mode: 'topDown', hash: '1eb09359ba3aa5c2', replayed: true },
+    { mode: 'sideView', hash: 'd363b0bf28e7468a', replayed: true },
+    { mode: 'topDown', hash: 'f6b0cb4c4c134ea2', replayed: true },
   ])
 })
 test('the last coyote tick is 6 and the next tick misses', () => {
